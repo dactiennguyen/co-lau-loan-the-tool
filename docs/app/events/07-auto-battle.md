@@ -145,7 +145,7 @@ Xu  = 2 × thỏi vàng   (±2)
 | 18 | 13 | 21 | 98 + 26 | 124 | 42 | 44 |
 | 23 | 19 | 16 | 130 + 26 | 156 | 32 | 34 |
 
-Phần cộng 26–30 có thể phụ thuộc cấp quái và cấp mình [Chưa rõ]. Thua thì EXP và tiền đều 0 (B1). Hệ quả: trận dài hơn, ăn nhiều sao hơn thì được nhiều EXP hơn, nên "thắng nhanh" và "nhiều EXP mỗi phút" là hai mục tiêu khác nhau (so sánh ở [10-quests](10-quests.md#đánh-nhanh-hay-ăn-sao)).
+Phần cộng 26–30 có thể phụ thuộc cấp quái và cấp mình [Chưa rõ]. Bảng mốc EXP đủ 249 cặp (cấp 3 → 251) nằm trong mọi gói kết thúc trận; bản server làm lại dùng bảng này (`level_exp` trong `game-server/data/world.toml`). Thua thì EXP và tiền đều 0 (B1). Hệ quả: trận dài hơn, ăn nhiều sao hơn thì được nhiều EXP hơn, nên "thắng nhanh" và "nhiều EXP mỗi phút" là hai mục tiêu khác nhau (so sánh ở [10-quests](10-quests.md#đánh-nhanh-hay-ăn-sao)).
 
 Ăn ≥4 viên bất kỳ loại nào, hoặc hai hàng 3 cùng loại cắt nhau, được thêm lượt.
 
@@ -709,7 +709,9 @@ EXP/giờ = (1 − thua) × EXP thắng × max(0,3, 1 − 0,014 × (cấp mình 
 - Con nhiều EXP mỗi giờ nhất trong các con thua dưới 30% là **Nên farm**; con thua từ 30% là **Khó**. Boss và quái thấp hơn quá 20 cấp không có gợi ý.
 - Chưa chọn quái thì tab chọn con Nên farm thay cho boss đầu danh sách.
 
-**Chưa biết:** EXP mất khi thua (bảng `battles` ghi 0 cho trận thua, nên EXP mỗi giờ chưa trừ phần này); quái chưa ai đánh không có trong bảng nên chỉ có gợi ý khi nick đã đánh nó từ 5 trận.
+**EXP mất khi thua** (29/11): game báo "Thua trận, mất N kinh nghiệm". 245 dòng như vậy trong `logs` của `app/cllt.db`, ghép với trận thua ngay trước, cho N chỉ theo cấp nhân vật, không theo quái: cấp 15 mất 25, 22 mất 41, 30 mất 63, 40 mất 93, 115 mất 391. `round(0,615 × cấp^1,36)` khớp với lệch tối đa 1. Sau trận thua, trận kế tiếp bắt đầu đầy HP ở 243/259 lần (kể cả khi cách 6 s), tức thua là hồi đầy HP; sau trận thắng HP giữ nguyên (607/819). [Đo]
+
+**Chưa biết:** quái chưa ai đánh không có trong bảng nên chỉ có gợi ý khi nick đã đánh nó từ 5 trận.
 
 <a id="quái-mạnh-h1"></a>
 

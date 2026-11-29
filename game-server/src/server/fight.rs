@@ -397,11 +397,13 @@ pub(super) struct Rewards {
     pub exp: u64,
     pub xu: u64,
     pub items: Vec<(u32, u16)>,
+    /// EXP mất khi thua.
+    pub lost_exp: u64,
 }
 
 /// Ghi kết quả trận vào nhân vật: HP (nội lực mất khi hết trận); thắng thì EXP (có thể lên cấp), Xu, đồ rơi,
 /// tiến độ nhiệm vụ.
-/// Thua thì HP còn `lose_hp_percent` phần trăm HP tối đa, không có thưởng.
+/// Thua thì HP về `lose_hp_percent` phần trăm HP tối đa (mặc định hồi đầy như game gốc), mất EXP, không có thưởng.
 pub(super) fn apply_result(
     cat: &Catalog,
     p: &mut Player,
@@ -411,21 +413,33 @@ pub(super) fn apply_result(
     out: &mut Outcome,
 ) -> Rewards {
     let result = b.result.unwrap_or(BattleResult::Fled);
+    let rules = &cat.battle;
     let st = stats::of(cat, p);
     let c = &mut p.character;
     c.hp = match result {
-        BattleResult::Lost => (st.max_hp * cat.battle.lose_hp_percent / 100).max(1),
+        BattleResult::Lost => (st.max_hp as u64 * rules.lose_hp_percent as u64 / 100).max(1) as u32,
         _ => b.player.hp.clamp(1, st.max_hp),
     };
     out.character_changed = true;
     let mut r = Rewards::default();
+    if result == BattleResult::Lost {
+        // Như game gốc: "Thua trận, mất N kinh nghiệm", N theo cấp; không xuống cấp.
+        let lose = (rules.lose_exp_mul * (c.level as f64).powf(rules.lose_exp_pow)).round() as u64;
+        r.lost_exp = lose.min(c.exp);
+        c.exp -= r.lost_exp;
+        out.notices
+            .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+    }
     if result != BattleResult::Won {
         return r;
     }
-    r.exp = mob.exp + b.exp;
+    // Cao cấp hơn quái thì EXP giảm (game gốc: 1,4% mỗi cấp, còn ít nhất 30%).
+    let above = c.level.saturating_sub(mob.level) as f64;
+    let factor = (1.0 - rules.exp_level_penalty * above).max(rules.exp_min_factor);
+    r.exp = ((mob.exp + b.exp) as f64 * factor).round() as u64;
     r.xu = mob.xu + b.xu;
     c.xu = c.xu.saturating_add(r.xu);
-    if characters::gain_exp(c, r.exp, &cat.character) > 0 {
+    if characters::gain_exp(c, r.exp, cat) > 0 {
         stats::refill(cat, p);
         out.notices.push(format!("Lên cấp {}!", p.character.level));
     }
@@ -599,36 +613,54 @@ mod tests {
         let b = battle_with(&cat, BattleResult::Won, 42);
         let mut out = Outcome::default();
         let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
-        // 30 + 10 = 40 EXP, 15 + 4 = 19 Xu, 1 bình máu.
+        // Lợn Rừng 2 EXP + 10 ăn trong trận = 12 EXP (cùng cấp: không bị giảm); Xu chỉ từ thỏi vàng: 4.
         assert_eq!(
             r,
             Rewards {
-                exp: 40,
-                xu: 19,
-                items: vec![(1, 1)]
+                exp: 12,
+                xu: 4,
+                items: vec![(1, 1)],
+                lost_exp: 0
             }
         );
         assert_eq!(
             (p.character.exp, p.character.xu, p.character.hp),
-            (40, 19, 42)
+            (12, 4, 42)
         );
         assert_eq!(crate::items::count(&p.bag, 1), 11);
         assert!(out.character_changed && out.bag_changed);
+        // Cao hơn quái 11 cấp: EXP còn 84,6%.
+        let mut high = player(12, 100);
+        let r = apply_result(&cat, &mut high, &b, &mob, &[], &mut Outcome::default());
+        assert_eq!(r.exp, 10);
     }
 
     #[test]
-    fn a_loss_pays_nothing_and_leaves_a_third_of_the_hp() {
+    fn a_loss_refills_hp_and_costs_exp() {
         let cat = Catalog::builtin();
         let mob = cat.mob(1).unwrap().clone();
-        let mut p = player(1, 100);
+        // Hỏa cấp 22: HP tối đa 6 × 31; game gốc: cấp 22 thua mất 41 EXP.
+        let mut p = player(22, 10);
+        p.character.exp = 100;
         let b = battle_with(&cat, BattleResult::Lost, 0);
-        let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut Outcome::default());
-        assert_eq!(r, Rewards::default());
+        let mut out = Outcome::default();
+        let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
         assert_eq!(
-            // Hỏa cấp 1: HP tối đa 60, còn 33%.
-            (p.character.hp, p.character.exp, p.character.xu),
-            (19, 0, 0)
+            r,
+            Rewards {
+                lost_exp: 41,
+                ..Default::default()
+            }
         );
+        assert_eq!(
+            (p.character.hp, p.character.exp, p.character.xu),
+            (186, 59, 0)
+        );
+        assert_eq!(out.notices, ["Thua trận, mất 41 kinh nghiệm"]);
+        // Không xuống cấp: EXP trong cấp không âm.
+        p.character.exp = 3;
+        apply_result(&cat, &mut p, &b, &mob, &[], &mut Outcome::default());
+        assert_eq!((p.character.level, p.character.exp), (22, 0));
     }
 
     #[test]

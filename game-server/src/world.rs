@@ -163,9 +163,11 @@ pub struct ElementDef {
     pub name: String,
     /// Tiềm năng ở cấp 1: Cường Lực, Thân Pháp, Nội Lực, Thể Lực.
     pub start: [u16; 4],
-    /// Tấn công = ⌊`attack_mul` × tiềm năng `attack_stat` + `attack_add`⌋ + đồ.
+    /// Tấn công = ⌊`attack_mul` × tiềm năng `attack_stat` + `attack_power_mul` × Cường Lực + `attack_add`⌋ + đồ.
     pub attack_stat: Potential,
     pub attack_mul: f64,
+    #[serde(default)]
+    pub attack_power_mul: f64,
     #[serde(default)]
     pub attack_add: f64,
     /// HP tối đa = `hp_per_vitality` × Thể Lực + đồ.
@@ -402,8 +404,8 @@ fn mob_peach() -> f64 {
     4.5
 }
 
-/// Luật trận đấu, khai `[battle]` để đổi. Mặc định là số đo trên game gốc (F2, docs/app/events/07-auto-battle.md),
-/// trừ `lose_hp_percent` (chưa đo).
+/// Luật trận đấu, khai `[battle]` để đổi. Mặc định là số đo trên game gốc (F2 và các trận trong cllt.db,
+/// docs/app/events/07-auto-battle.md).
 ///
 /// Đòn 3 kiếm `H = Tấn công × (1 + level_gap × (cấp bên đánh − cấp bên bị đánh)) × defense_k / (defense_k + P.Thủ
 /// bên bị đánh)`; `n` kiếm gây `n × H / 3`. Đánh hụt (cả đòn gây 0) với xác suất
@@ -422,8 +424,14 @@ pub struct BattleRules {
     pub exp_per_drop: u64,
     pub exp_per_star: u64,
     pub xu_per_gold: u64,
-    /// Thua thì HP còn bấy nhiêu phần trăm HP tối đa.
+    /// EXP thắng giảm `exp_level_penalty` mỗi cấp mình cao hơn quái, còn ít nhất `exp_min_factor`.
+    pub exp_level_penalty: f64,
+    pub exp_min_factor: f64,
+    /// Thua thì HP về bấy nhiêu phần trăm HP tối đa (game gốc: hồi đầy), và mất
+    /// `round(lose_exp_mul × cấp^lose_exp_pow)` EXP (không xuống cấp).
     pub lose_hp_percent: u32,
+    pub lose_exp_mul: f64,
+    pub lose_exp_pow: f64,
 }
 
 impl Default for BattleRules {
@@ -438,7 +446,11 @@ impl Default for BattleRules {
             exp_per_drop: 2,
             exp_per_star: 4,
             xu_per_gold: 2,
-            lose_hp_percent: 33,
+            exp_level_penalty: 0.014,
+            exp_min_factor: 0.3,
+            lose_hp_percent: 100,
+            lose_exp_mul: 0.615,
+            lose_exp_pow: 1.36,
         }
     }
 }
@@ -554,6 +566,10 @@ pub struct Catalog {
     pub character: CharacterRules,
     #[serde(default = "default_elements", rename = "element")]
     pub elements: Vec<ElementDef>,
+    /// Mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), thêm một mốc chặn trên của cấp cao nhất. Bảng của game gốc
+    /// (gói kết thúc trận, 249 cặp + cấp 1, 2). Không khai thì `100 × cấp²` mỗi cấp, tối đa cấp 150.
+    #[serde(default)]
+    pub level_exp: Vec<u64>,
     #[serde(default, rename = "item")]
     pub items: Vec<ItemDef>,
     #[serde(default, rename = "skill")]
@@ -574,60 +590,46 @@ pub struct Catalog {
     pub quests: Vec<QuestDef>,
 }
 
-/// Ba hệ của game, số đo F2. Tiềm năng khởi đầu: Hỏa `[20, 10, 10, 10]` và Thủy `[10, 20, 10, 10]` suy từ chỉ số
-/// đo ở cấp 2–3; Lôi chưa đo, tạm cho Thân Pháp 20.
+/// Ba hệ của game, khớp với 78 lần chụp chỉ số của 6 nhân vật (cllt.db). Tiềm năng khởi đầu suy từ chỉ số ở cấp
+/// 2–3: Hỏa `[20, 10, 10, 10]`, Lôi `[10, 10, 20, 10]`, Thủy `[10, 20, 10, 10]`.
 fn default_elements() -> Vec<ElementDef> {
-    let e = |id, name: &str, start, attack_stat, attack_mul, attack_add, hp, acc, eva, crit| {
-        ElementDef {
-            id,
-            name: name.into(),
-            start,
-            attack_stat,
-            attack_mul,
-            attack_add,
-            hp_per_vitality: hp,
-            accuracy_per_agility: acc,
-            evasion_per_agility: eva,
-            crit_agility_divisor: crit,
-        }
+    let base = ElementDef {
+        id: 1,
+        name: "Hỏa".into(),
+        start: [20, 10, 10, 10],
+        attack_stat: Potential::Power,
+        attack_mul: 1.0,
+        attack_power_mul: 0.0,
+        attack_add: 0.0,
+        hp_per_vitality: 6,
+        accuracy_per_agility: 3.0,
+        evasion_per_agility: 2.0,
+        crit_agility_divisor: 8.0,
     };
     vec![
-        e(
-            1,
-            "Hỏa",
-            [20, 10, 10, 10],
-            Potential::Power,
-            1.0,
-            0.0,
-            6,
-            3.0,
-            2.0,
-            9.0,
-        ),
-        e(
-            2,
-            "Lôi",
-            [10, 20, 10, 10],
-            Potential::Agility,
-            0.8125,
-            4.0,
-            4,
-            3.0,
-            1.5,
-            8.0,
-        ),
-        e(
-            4,
-            "Thủy",
-            [10, 20, 10, 10],
-            Potential::Inner,
-            1.3,
-            0.0,
-            5,
-            2.0,
-            3.0,
-            8.0,
-        ),
+        base.clone(),
+        ElementDef {
+            id: 2,
+            name: "Lôi".into(),
+            start: [10, 10, 20, 10],
+            attack_stat: Potential::Agility,
+            attack_mul: 0.8,
+            attack_power_mul: 0.15625,
+            hp_per_vitality: 4,
+            evasion_per_agility: 1.5,
+            ..base.clone()
+        },
+        ElementDef {
+            id: 4,
+            name: "Thủy".into(),
+            start: [10, 20, 10, 10],
+            attack_stat: Potential::Inner,
+            attack_mul: 1.3,
+            hp_per_vitality: 5,
+            accuracy_per_agility: 2.0,
+            evasion_per_agility: 3.0,
+            ..base
+        },
     ]
 }
 
@@ -681,6 +683,24 @@ impl Catalog {
     /// Số lượng tối đa một ô; mã không có thì 1.
     pub fn stack(&self, id: u32) -> u16 {
         self.item(id).map_or(1, |i| i.stack.max(1))
+    }
+
+    /// Cấp cao nhất: số mốc của `level_exp` trừ 1 (mốc cuối là chặn trên của cấp cao nhất); không khai thì 150.
+    pub fn max_level(&self) -> u16 {
+        if self.level_exp.len() >= 2 {
+            (self.level_exp.len() - 1) as u16
+        } else {
+            150
+        }
+    }
+
+    /// EXP cần để qua cấp `level` (từ 1): hiệu hai mốc liên tiếp; không khai `level_exp` thì `100 × cấp²`.
+    pub fn exp_to_next(&self, level: u16) -> u64 {
+        let l = level.clamp(1, self.max_level()) as usize;
+        match self.level_exp.get(l) {
+            Some(&to) => to - self.level_exp[l - 1],
+            None => 100 * (l as u64) * (l as u64),
+        }
     }
 
     pub fn element(&self, id: u8) -> Option<&ElementDef> {
@@ -831,6 +851,7 @@ impl Catalog {
         for e in &self.elements {
             for (what, n) in [
                 ("attack_mul", e.attack_mul),
+                ("attack_power_mul", e.attack_power_mul),
                 ("attack_add", e.attack_add),
                 ("accuracy_per_agility", e.accuracy_per_agility),
                 ("evasion_per_agility", e.evasion_per_agility),
@@ -850,6 +871,10 @@ impl Catalog {
             ("defense_k", b.defense_k),
             ("miss_scale", b.miss_scale),
             ("crit_multiplier", b.crit_multiplier),
+            ("exp_level_penalty", b.exp_level_penalty),
+            ("exp_min_factor", b.exp_min_factor),
+            ("lose_exp_mul", b.lose_exp_mul),
+            ("lose_exp_pow", b.lose_exp_pow),
         ] {
             floats.push((format!("battle: {what}"), n));
         }
@@ -871,6 +896,17 @@ impl Catalog {
     /// Mọi chỗ sai của dữ liệu.
     fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
+        let max_level = self.max_level();
+        let e = &self.level_exp;
+        if !e.is_empty() && (e.len() < 2 || e[0] != 0 || e.windows(2).any(|w| w[0] >= w[1])) {
+            out.push("level_exp: phải bắt đầu bằng 0, tăng dần, ít nhất 2 mốc".into());
+        }
+        if e.len() > u16::MAX as usize || e.last().is_some_and(|&v| v > XU_MAX) {
+            out.push(format!(
+                "level_exp: tối đa {} mốc, mỗi mốc tối đa {XU_MAX}",
+                u16::MAX
+            ));
+        }
         duplicates(&mut out, "bản đồ", self.maps.iter().map(|m| m.id as u32));
         duplicates(&mut out, "NPC", self.npcs.iter().map(|n| n.id));
         duplicates(&mut out, "cổng", self.portals.iter().map(|p| p.id));
@@ -972,12 +1008,8 @@ impl Catalog {
             if !element_ok(k.element) {
                 out.push(format!("{at}: hệ {} không có", k.element));
             }
-            if k.level == 0 || k.level > characters::MAX_LEVEL {
-                out.push(format!(
-                    "{at}: cấp {} ngoài 1..={}",
-                    k.level,
-                    characters::MAX_LEVEL
-                ));
+            if k.level == 0 || k.level > max_level {
+                out.push(format!("{at}: cấp {} ngoài 1..={max_level}", k.level));
             }
             if k.max_level == 0 {
                 out.push(format!("{at}: max_level phải lớn hơn 0"));
@@ -1013,12 +1045,8 @@ impl Catalog {
         for m in &self.mobs {
             let at = format!("quái {}", m.id);
             long(&mut out, &at, "tên", &m.name, NAME_MAX);
-            if m.level == 0 || m.level > characters::MAX_LEVEL {
-                out.push(format!(
-                    "{at}: cấp {} ngoài 1..={}",
-                    m.level,
-                    characters::MAX_LEVEL
-                ));
+            if m.level == 0 || m.level > max_level {
+                out.push(format!("{at}: cấp {} ngoài 1..={max_level}", m.level));
             }
             if m.hp == 0 {
                 out.push(format!("{at}: hp phải lớn hơn 0"));
@@ -1077,7 +1105,7 @@ impl Catalog {
                 p.to_x,
                 p.to_y,
             );
-            if p.min_level > characters::MAX_LEVEL {
+            if p.min_level > max_level {
                 out.push(format!("{at}: min_level {} quá cấp tối đa", p.min_level));
             }
         }
@@ -1119,11 +1147,8 @@ impl Catalog {
                 }
                 match step {
                     Step::Level { level, .. } => {
-                        if *level == 0 || *level > characters::MAX_LEVEL {
-                            out.push(format!(
-                                "{at}: cấp {level} ngoài 1..={}",
-                                characters::MAX_LEVEL
-                            ));
+                        if *level == 0 || *level > max_level {
+                            out.push(format!("{at}: cấp {level} ngoài 1..={max_level}"));
                         }
                     }
                     Step::Talk { npc, .. } => {
@@ -1216,6 +1241,22 @@ mod tests {
         let cat = Catalog::parse(BUILTIN).unwrap();
         assert_eq!(cat.quests.len(), 3);
         assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
+    }
+
+    #[test]
+    fn the_exp_table_is_the_original_games() {
+        let cat = Catalog::builtin();
+        assert_eq!(cat.max_level(), 251);
+        // Cấp 1: 0 → 50, cấp 3: 150 → 300, cấp 21: 13841 → 15882 (hồ sơ nhân vật trong game gốc).
+        assert_eq!(
+            (cat.exp_to_next(1), cat.exp_to_next(3), cat.exp_to_next(21)),
+            (50, 150, 2041)
+        );
+        assert_eq!(cat.exp_to_next(0), 50);
+        // Không khai bảng thì 100 × cấp², tối đa cấp 150.
+        let mut plain = cat.clone();
+        plain.level_exp.clear();
+        assert_eq!((plain.max_level(), plain.exp_to_next(10)), (150, 10_000));
     }
 
     #[test]

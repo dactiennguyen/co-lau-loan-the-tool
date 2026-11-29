@@ -19,7 +19,39 @@ start = { map = 1, x = 200, y = 400 }
 # Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
 start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
 
-# Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng).
+# Mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), mốc cuối là chặn trên của cấp cao nhất (cấp 251). Bảng của game
+# gốc: 249 cặp gửi trong gói kết thúc trận (cấp 3 là 150 → 300), cấp 1, 2 lấy từ hồ sơ nhân vật (0 → 50 → 150).
+level_exp = [
+    0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250,
+    2750, 3350, 4050, 4850, 5750, 6682, 7761, 9001, 10417, 12025,
+    13841, 15882, 18165, 20709, 23533, 26657, 30101, 33885, 38032, 42563,
+    47502, 52872, 58697, 65002, 71813, 79156, 87058, 95546, 104649, 114395,
+    124814, 135936, 147793, 160415, 173835, 188085, 203200, 219213, 236159, 254073,
+    272992, 292953, 313992, 336149, 359461, 383969, 409712, 436731, 465068, 494765,
+    525864, 558409, 592444, 628013, 665162, 703938, 744386, 786555, 830492, 876246,
+    923866, 973402, 1024905, 1078427, 1134019, 1191734, 1251626, 1313748, 1378155, 1444902,
+    1514046, 1585642, 1659749, 1736424, 1815726, 1897714, 1982448, 2069988, 2160396, 2253734,
+    2350064, 2449450, 2551955, 2657645, 2766584, 2878838, 2994474, 3113559, 3236161, 3362348,
+    3492190, 3625756, 3763117, 3904344, 4049509, 4198684, 4351943, 4509360, 4671008, 4836964,
+    5007302, 5182100, 5361434, 5545382, 5734023, 5927436, 6125701, 6328898, 6537108, 6750413,
+    6968895, 7192637, 7421723, 7656238, 7896266, 8141894, 8393207, 8650293, 8913239, 9182134,
+    9457067, 9738127, 10025405, 10318992, 10618980, 10925461, 11238527, 11558273, 11884793, 12218181,
+    12558534, 12905948, 13260519, 13622346, 13991526, 14368159, 14752344, 15144181, 15543772, 15951217,
+    16366620, 16790083, 17221709, 17661603, 18109870, 18566615, 19031945, 19505966, 19988786, 20480513,
+    20981256, 21491125, 22010230, 22538681, 23076590, 23624069, 24181231, 24748190, 25325060, 25911955,
+    26508991, 27116284, 27733951, 28362109, 29000877, 29650373, 30310717, 30982028, 31664428, 32358038,
+    33062980, 33779377, 34507352, 35247029, 35998533, 36761989, 37537524, 38325264, 39125336, 39937869,
+    40762991, 41600831, 42451520, 43315188, 44191967, 45081988, 45985385, 46902290, 47832838, 48777163,
+    49735400, 50785400, 51852400, 52936400, 54037400, 55155400, 56290400, 57442400, 58611400, 59797400,
+    61000400, 62220400, 63458400, 64714400, 65988400, 67280400, 68590400, 69918400, 71264400, 72628400,
+    74010400, 75410400, 76829400, 78267400, 79724400, 81200400, 82695400, 84209400, 85742400, 87294400,
+    88865400, 90455400, 92065400, 93695400, 95345400, 97015400, 98705400, 100415400, 102145400, 103895400,
+    105665400, 107455400, 109266400, 111098400, 112951400, 114825400, 116720400, 118636400, 120573400, 122531400,
+    124510400, 2147483647,
+]
+
+# Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng), khớp lại trên
+# 78 lần chụp chỉ số của 6 nhân vật.
 # Bốn tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Phần chung cho mọi hệ ở [character], phần riêng ở
 # [[element]]. Không khai thì dùng mặc định trong src/world.rs (cùng các số này).
 [character]
@@ -27,15 +59,15 @@ points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm
 skill_points_per_level = 1
 vitality_per_level = 1
 defense_per_agility = 0.5       # P.Thủ = ⌊Thân Pháp / 2⌋ + đồ
-crit_base = 5.0                 # Chí mạng % = ⌊5 + Thân Pháp / crit_agility_divisor của hệ⌋ + đồ
+crit_base = 5.0                 # Chí mạng % = ⌊5 + Thân Pháp / crit_agility_divisor (8 cả ba hệ)⌋ + đồ
 heart_per_vitality = 0.116667   # HP mỗi viên tim = 0,35/3 × Thể Lực
 yin_per_sqrt_inner = 0.62       # nội lực mỗi viên âm dương = 1,86/3 × √Nội Lực
 peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lực / 10,3) / 3
 peach_per_power = 0.032362
 mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành); vào trận là 0, hết trận là mất
 
-# Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_add⌋ + đồ (attack_stat: power
-# Cường Lực, agility Thân Pháp, inner Nội Lực). HP = hp_per_vitality × Thể Lực + đồ. Chính xác, né tránh =
+# Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_power_mul × Cường Lực +
+# attack_add⌋ + đồ (attack_stat: power Cường Lực, agility Thân Pháp, inner Nội Lực). HP = hp_per_vitality × Thể Lực + đồ. Chính xác, né tránh =
 # hệ số × Thân Pháp + đồ. Không có luật khắc hệ (game gốc không đo được luật nào).
 [[element]]
 id = 1
@@ -46,15 +78,15 @@ attack_mul = 1.0
 hp_per_vitality = 6
 accuracy_per_agility = 3.0
 evasion_per_agility = 2.0
-crit_agility_divisor = 9.0
+crit_agility_divisor = 8.0
 
 [[element]]
 id = 2
 name = "Lôi"
-start = [10, 20, 10, 10]        # chưa đo trên game gốc
+start = [10, 10, 20, 10]        # Nội Lực 20 (nhân vật Lôi cấp 3: [11, 10, 20, 12])
 attack_stat = "agility"
-attack_mul = 0.8125
-attack_add = 4.0                # ⌊0,8125 × Thân Pháp + 4⌋ (= làm tròn 0,8125 × Thân Pháp + 3,5)
+attack_mul = 0.8
+attack_power_mul = 0.15625      # ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋, khớp 36/36 lần chụp
 hp_per_vitality = 4
 accuracy_per_agility = 3.0
 evasion_per_agility = 1.5
@@ -247,40 +279,41 @@ heal_per_level = 10
 # âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
 # sao, vàng người chơi ăn trong trận). ai: trọng số chọn nước (kiếm, tim, âm dương, đào, giọt, sao, vàng), như
 # MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
+# Hai quái mẫu theo thang quái thật cấp thấp: Gà Điên cấp 1 có 50 HP, Heo Mọi cấp 7 có 146 HP, Kẻ Gây Rối cấp 7
+# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. EXP gốc ≈ 0,2 × cấp² + 2 × cấp (phần còn
+# lại đến từ sao, giọt nước ăn trong trận); Xu chỉ đến từ thỏi vàng.
 [[mob]]
 id = 1
 name = "Lợn Rừng"
-level = 2
+level = 1
 element = 1
-hp = 60
-attack = 8
-defense = 4
-accuracy = 200
-evasion = -300
-heart = 3.0
+hp = 50
+attack = 7
+defense = 5
+accuracy = 260
+evasion = -350
+heart = 4.4
 yin = 2.5
-peach = 4.3
-exp = 30
-xu = 15
+peach = 4.5
+exp = 2
 ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
 drops = [{ item = 1, qty = 1, chance = 0.3 }]
 
 [[mob]]
 id = 2
 name = "Sói Xám"
-level = 4
+level = 3
 element = 4
-hp = 100
-attack = 13
-defense = 7
-accuracy = 220
-evasion = -280
-heart = 3.5
+hp = 80
+attack = 11
+defense = 8
+accuracy = 260
+evasion = -300
+heart = 4.6
 yin = 2.7
-peach = 4.4
-exp = 50
-xu = 25
-ai = { piece = [0.45, 0.30, 0.20, 0.20, -0.05, -0.05, -0.05], extra_turn = 1.5, first_found = 0.5 }
+peach = 4.5
+exp = 8
+ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
 drops = [{ item = 2, qty = 1, chance = 0.25 }]
 
 # Quái đứng trên bản đồ: phải đứng trong 3 ô mới thách đấu được; thắng thì quái biến mất respawn_secs giây.
@@ -324,7 +357,7 @@ x = 2200
 y = 400
 respawn_secs = 20
 
-# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2), trừ lose_hp_percent.
+# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
 # Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
 # đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
 [battle]
@@ -336,8 +369,12 @@ miss_scale = 130.0
 crit_multiplier = 1.5
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
-xu_per_gold = 2         # Xu mỗi thỏi vàng
-lose_hp_percent = 33    # thua thì còn 33% HP tối đa (chưa đo trên game gốc)
+xu_per_gold = 2         # Xu mỗi thỏi vàng (quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng)
+exp_level_penalty = 0.014   # cao hơn quái mỗi cấp thì EXP thắng giảm 1,4%, còn ít nhất 30%
+exp_min_factor = 0.3
+lose_hp_percent = 100   # thua thì hồi đầy HP (game gốc: 243/259 trận sau trận thua bắt đầu đầy HP)
+lose_exp_mul = 0.615    # và mất round(0,615 × cấp^1,36) EXP: cấp 15 mất 25, cấp 40 mất 93, cấp 115 mất 391
+lose_exp_pow = 1.36
 
 [[quest]]
 id = 1
@@ -363,7 +400,7 @@ steps = [
   { kind = "give", npc = 2, item = 1, count = 5, text = "Đưa 5 Bình máu nhỏ cho Thợ Rèn", say = "Cảm ơn cậu! Báo Trưởng Làng giúp ta." },
   { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Cậu giỏi lắm." },
 ]
-reward = { exp = 400, xu = 800, items = [[2, 5]] }
+reward = { exp = 120, xu = 800, items = [[2, 5]] }
 
 [[quest]]
 id = 3
@@ -377,4 +414,4 @@ steps = [
   { kind = "kill", mob = 1, count = 5, text = "Diệt 5 Lợn Rừng" },
   { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Ruộng được yên rồi, cảm ơn cậu." },
 ]
-reward = { exp = 600, xu = 1200, items = [[3, 1]] }
+reward = { exp = 300, xu = 1200, items = [[3, 1]] }

@@ -123,7 +123,7 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
     }
     if q.reward.exp > 0 {
         lines.push(format!("{} kinh nghiệm", q.reward.exp));
-        let up = characters::gain_exp(&mut p.character, q.reward.exp, &cat.character);
+        let up = characters::gain_exp(&mut p.character, q.reward.exp, cat);
         if up > 0 {
             stats::refill(cat, p);
             out.notices.push(format!("Lên cấp {}!", p.character.level));

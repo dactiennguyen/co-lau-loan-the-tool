@@ -276,13 +276,18 @@ Cường Lực, Thân Pháp, Nội Lực, Thể Lực dưới đây đã gồm c
 
 | Chỉ số | Hỏa | Thủy | Lôi |
 |---|---|---|---|
-| Tấn công | Cường Lực + đồ | ⌊1,3 × Nội Lực⌋ + đồ | ≈ 0,8125 × Thân Pháp + 3,5 + đồ (lệch ≤1) |
+| Tấn công | Cường Lực + đồ | ⌊1,3 × Nội Lực⌋ + đồ | ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋ + đồ (khớp 36/36, xem dưới) |
 | HP tối đa | 6 × Thể Lực + đồ | 5 × Thể Lực + đồ | 4 × Thể Lực + đồ |
 | P.Thủ | ⌊Thân Pháp / 2⌋ + đồ | như Hỏa | như Hỏa |
 | Chính xác | 3 × Thân Pháp | 2 × Thân Pháp | 3 × Thân Pháp |
 | Né tránh | 2 × Thân Pháp | 3 × Thân Pháp | ⌊1,5 × Thân Pháp⌋ |
-| Chí mạng | ⌊5 + Thân Pháp / 9⌋ + đồ | ⌊5 + Thân Pháp / 8⌋ + đồ | ⌊5 + Thân Pháp / 8⌋ + đồ |
+| Chí mạng | ⌊5 + Thân Pháp / 8⌋ + đồ | ⌊5 + Thân Pháp / 8⌋ + đồ | ⌊5 + Thân Pháp / 8⌋ + đồ |
 
+- **Khớp lại (29/11)** trên 78 lần chụp chỉ số của 6 nhân vật trong `app/cllt.db` (manina, minina3 Hỏa; Hello123, wangpt Lôi; Ttuananh Thủy; header của `battle_data`): [Đo]
+  - **Tấn công Lôi** là `⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋` + đồ, khớp 36/36. Công thức cũ `0,8125 × Thân Pháp + 3,5` chỉ đúng ở Thân Pháp 55–111: Hello123 cấp 3 (Thân Pháp 10, Cường Lực 11) có Tấn công 9, công thức cũ ra 12.
+  - **Chí mạng Hỏa** cũng chia 8: manina Thân Pháp 16 có Chí mạng 7 (chia 9 ra 6).
+  - **Tiềm năng khởi đầu**: Hỏa `[20, 10, 10, 10]`, **Lôi `[10, 10, 20, 10]`** (Hello123 cấp 3: `[11, 10, 20, 12]`, 1 điểm Cường Lực là của bước nhiệm vụ), Thủy `[10, 20, 10, 10]`. Cả ba tổng 50; mỗi cấp 4 điểm và Thể Lực +1 (wangpt cấp 25: Cường Lực + Thân Pháp + Nội Lực = 136 = 40 + 4 × 24).
+  - Chính xác, Né tránh, HP khớp hết; P.Thủ lệch 1/78; Tấn công Hỏa, Thủy lệch 3/78 ở các lần chụp lúc đồ vừa đổi.
 - Ví dụ: manina cấp 34 có Cường Lực 151, Thân Pháp 11 + 34 của đồ, sức tấn công 29 của đồ. Tấn công là 180, P.Thủ 22 + 11 = 33, Chính xác 135, Né tránh 90.
 - Ví dụ: wangpt cấp 39 có Thể Lực 48 và sinh lực 200 của đồ, nên HP là 4 × 48 + 200 = 392.
 - Món có độ bền 0 không cộng gì. Ví dụ Ttuananh cấp 22–25 hỏng vũ khí (Nội Lực −10, sức tấn công −9), Tấn công tụt từ 94 xuống 77. [Đo]

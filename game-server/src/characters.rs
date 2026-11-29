@@ -7,7 +7,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::accounts::SERVER_ERROR;
 use crate::items;
 use crate::store::{Appearance, Character, Store, StoreError};
-use crate::world::{Catalog, CharacterRules};
+use crate::world::Catalog;
 
 pub const NAME_MIN: usize = 5;
 pub const NAME_MAX: usize = 15;
@@ -98,27 +98,20 @@ pub fn check_appearance(a: &Appearance) -> Option<String> {
         .map(|row| format!("Chưa chọn {}", TITLES[row]))
 }
 
-/// EXP cần để lên cấp kế tiếp (tạm).
-pub fn exp_to_next(level: u16) -> u64 {
-    let l = level.max(1) as u64;
-    100 * l * l
-}
-
-/// Cấp cao nhất (tạm).
-pub const MAX_LEVEL: u16 = 150;
-
-/// Cộng EXP, lên cấp khi đủ (có thể lên nhiều cấp một lúc); mỗi cấp cộng điểm tiềm năng và điểm kỹ năng.
-/// Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp. Trả số cấp vừa lên; người gọi hồi đầy HP, nội lực
-/// (`stats::refill`) vì mức tối đa còn tính cả đồ đang mặc.
-pub fn gain_exp(c: &mut Character, exp: u64, rules: &CharacterRules) -> u16 {
+/// Cộng EXP (EXP tính trong cấp hiện tại), lên cấp khi đủ theo bảng mốc `level_exp` (có thể lên nhiều cấp một
+/// lúc); mỗi cấp cộng điểm tiềm năng, điểm kỹ năng. Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp. Trả số cấp
+/// vừa lên; người gọi hồi đầy HP (`stats::refill`) vì mức tối đa còn tính cả đồ đang mặc.
+pub fn gain_exp(c: &mut Character, exp: u64, cat: &Catalog) -> u16 {
+    let rules = &cat.character;
+    let max = cat.max_level();
     let start = c.level;
     c.exp = c.exp.saturating_add(exp);
-    while c.level < MAX_LEVEL && c.exp >= exp_to_next(c.level) {
-        c.exp -= exp_to_next(c.level);
+    while c.level < max && c.exp >= cat.exp_to_next(c.level) {
+        c.exp -= cat.exp_to_next(c.level);
         c.level += 1;
     }
-    if c.level >= MAX_LEVEL {
-        c.exp = c.exp.min(exp_to_next(c.level));
+    if c.level >= max {
+        c.exp = c.exp.min(cat.exp_to_next(c.level));
     }
     let up = (c.level - start) as u32;
     c.points = c
@@ -221,12 +214,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn exp_to_next_grows_with_level() {
-        assert_eq!((exp_to_next(1), exp_to_next(10)), (100, 10_000));
-        assert_eq!(exp_to_next(0), exp_to_next(1));
-    }
-
     #[tokio::test]
     async fn exp_levels_up_and_gives_points() {
         let cat = Catalog::builtin();
@@ -234,15 +221,16 @@ mod tests {
         let mut c = create(&store, &cat, "an", "Lý Công Uẩn", [0; 6])
             .await
             .unwrap();
-        let r = &cat.character;
-        assert_eq!(gain_exp(&mut c, 99, r), 0);
-        assert_eq!((c.level, c.exp, c.points), (1, 99, 0));
-        // 99 + 501 = 600: lên cấp 2 (cần 100), rồi cấp 3 (cần 400), dư 100.
-        assert_eq!(gain_exp(&mut c, 501, r), 2);
+        // Bảng mốc của game gốc: cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150.
+        assert_eq!(gain_exp(&mut c, 49, &cat), 0);
+        assert_eq!((c.level, c.exp, c.points), (1, 49, 0));
+        // 49 + 201 = 250: lên cấp 2 (cần 50), rồi cấp 3 (cần 100), dư 100.
+        assert_eq!(gain_exp(&mut c, 201, &cat), 2);
         assert_eq!((c.level, c.exp, c.points, c.skill_points), (3, 100, 8, 2));
-        c.level = MAX_LEVEL;
-        gain_exp(&mut c, u64::MAX, r);
-        assert_eq!((c.level, c.exp), (MAX_LEVEL, exp_to_next(MAX_LEVEL)));
+        let max = cat.max_level();
+        c.level = max;
+        gain_exp(&mut c, u64::MAX, &cat);
+        assert_eq!((c.level, c.exp), (max, cat.exp_to_next(max)));
     }
 
     #[tokio::test]

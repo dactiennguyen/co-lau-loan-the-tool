@@ -391,7 +391,11 @@ where
                                 let s = cat.start;
                                 (c.map, c.x, c.y) = (s.map, s.x, s.y);
                             }
-                            // Công thức chỉ số hay đồ đổi: HP không vượt mức tối đa mới.
+                            // Công thức chỉ số, bảng EXP hay đồ đổi: lên cấp nếu EXP đã đủ, HP không vượt mức
+                            // tối đa mới.
+                            if characters::gain_exp(c, 0, cat) > 0 {
+                                stats::refill(cat, p);
+                            }
                             stats::clamp(cat, p);
                             quests::refresh(cat, p, &mut out);
                             snap = Some(p.clone());
@@ -801,7 +805,7 @@ fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let st = stats::of(cat, p);
     let w = character(Writer::new(), c)
         .u64(c.exp)
-        .u64(characters::exp_to_next(c.level))
+        .u64(cat.exp_to_next(c.level))
         .u32(c.hp)
         .u32(st.max_hp)
         .u64(c.xu)

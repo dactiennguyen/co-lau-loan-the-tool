@@ -66,7 +66,7 @@ Client đăng ký, đăng nhập sai rồi đúng, Ping, vào game; chưa có nh
 ← Trưởng Làng: Tốt lắm. Cầm lấy ít bình máu mà dùng.
 ← Xong nhiệm vụ "Ngày Đầu Ở Làng": 100 kinh nghiệm, 500 Xu, 5 Bình máu nhỏ
 ← Thông báo: Lên cấp 2!
-← Nhân vật: cấp 2, EXP 0/400, Xu 500
+← Nhân vật: cấp 2, EXP 50/100, Xu 500
 ← Túi: Bình máu nhỏ ×15, Bình nội lực nhỏ ×10, Kiếm gỗ ×1, Áo vải ×1
 ← Nhiệm vụ 2 "Giúp Thợ Rèn": bước 2/4: Nói chuyện với Thợ Rèn (0/1)
 ```
@@ -172,7 +172,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 
 **Nhân vật** (`src/characters.rs`), cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName` bên Unity: sáu hàng Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ (bộ lựa chọn hiện là bộ tạm); tên 5–15 ký tự gồm chữ, số, dấu cách, đưa về NFC; mỗi tài khoản một nhân vật; tên không trùng trên cả server (không phân biệt hoa thường).
 
-Nhân vật mới: cấp 1, đầy HP (theo hệ, xem [Chỉ số](#chỉ-số-theo-hệ)), 0 EXP, 0 Xu, ở chỗ xuất hiện trong `data/world.toml`. EXP lên cấp `100×cấp²` và cấp tối đa 150 là **số tạm** của project, chưa theo game.
+Nhân vật mới: cấp 1, đầy HP (theo hệ, xem [Chỉ số](#chỉ-số-theo-hệ)), 0 EXP, 0 Xu, ở chỗ xuất hiện trong `data/world.toml`. **EXP lên cấp theo bảng mốc của game gốc** (`level_exp` trong `data/world.toml`): 249 cặp lấy từ gói kết thúc trận cộng cấp 1, 2 từ hồ sơ nhân vật. Cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150, cấp 21 cần 2.041; cấp tối đa 251. EXP lưu trong cấp hiện tại (gói CharacterInfo gửi EXP trong cấp và EXP cần để qua cấp).
 
 Lên cấp: EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc; mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP.
 
@@ -259,7 +259,9 @@ Kỹ năng     H + K (K = damage của kỹ năng); nộ đầy thì H gấp đ�
 Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150 (test `hit3_matches_the_measured_hits`). Các hệ số nằm trong `[battle]` (`level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`). Quái chọn nước theo trọng số `ai` (như `MobAi` bên C#).
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
-- **Hết trận**: HP một bên về 0. Thắng: EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Thua: HP còn `lose_hp_percent`% HP tối đa (chưa đo trên game gốc), không thưởng. Bỏ chạy: giữ HP lúc đó, không thưởng.
+- **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng.
+  - **Thắng:** EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Cao cấp hơn quái thì EXP giảm 1,4% mỗi cấp, còn ít nhất 30% (`exp_level_penalty`, `exp_min_factor`). Quái game gốc không cho Xu gốc: Xu chỉ đến từ thỏi vàng.
+  - **Thua:** như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) và **mất EXP** theo cấp: `round(0,615 × cấp^1,36)`, kèm Notice "Thua trận, mất N kinh nghiệm". Công thức khớp 245 dòng nhật ký của game (cấp 15 mất 25, cấp 22 mất 41, cấp 40 mất 93, cấp 115 mất 391; lệch tối đa 1) và không phụ thuộc quái. Không xuống cấp: EXP trong cấp không âm.
 - **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100 (100 = 4 thành), hết trận là mất, như game gốc. Nộ cũng bắt đầu từ 0.
 - **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, vị trí.
 - Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác (server báo "Đang trong trận").
@@ -271,16 +273,15 @@ Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn cô
 [[mob]]
 id = 1
 name = "Lợn Rừng"
-level = 2
+level = 1
 element = 1           # hệ, chỉ để hiện (game gốc không có luật khắc hệ nào đo được)
-hp = 60
-attack = 8            # Tấn công, P.Thủ: tính như của người chơi
-defense = 4
-accuracy = 200        # chính xác, né tránh (quái game gốc: né tránh −400…−130)
-evasion = -300
-heart = 3.0           # HP mỗi viên tim; yin, peach: nội lực, nộ mỗi viên
-exp = 30              # thưởng khi thắng
-xu = 15
+hp = 50
+attack = 7            # Tấn công, P.Thủ: tính như của người chơi
+defense = 5
+accuracy = 260        # chính xác, né tránh (quái game gốc: né tránh −400…−130)
+evasion = -350
+heart = 4.4           # HP mỗi viên tim; yin, peach: nội lực, nộ mỗi viên
+exp = 2               # EXP gốc khi thắng; xu mặc định 0
 ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
 drops = [{ item = 1, qty = 1, chance = 0.3 }]
 
@@ -297,7 +298,13 @@ turn_secs = 30
 level_gap = 0.0175
 ```
 
-Chỉ số của hai quái mẫu là số của project, chọn theo thang của quái game gốc cùng cấp. Mô phỏng 300 trận (người chơi chưa cộng điểm): nhân vật cấp 1 thắng Lợn Rừng 70% (Thủy) tới 93% (Hỏa); Sói Xám (cấp 4) khó hơn rõ. Chưa có: quái dùng kỹ năng, đánh boss nhiều người.
+**Hai quái mẫu** (tên do project đặt) theo thang quái thật cấp thấp trong các trận đã ghi:
+- Gà Điên cấp 1 có 50 HP; Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Thủ 10.
+- Tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên.
+- EXP gốc ≈ 0,2 × cấp² + 2 × cấp.
+- AI là bộ trọng số chung của quái cấp thấp (khôn 33–45%; quái cấp cao và boss khôn hơn, chưa làm).
+
+Mô phỏng 300 trận, người chơi chọn nước khôn và cộng điểm vào chỉ số chính: cấp 1 thắng Lợn Rừng 84% (Lôi, Tấn công khởi đầu chỉ 9 như game gốc) tới 100% (Hỏa); Sói Xám (cấp 3) là con khó hơn. Chưa có: quái dùng kỹ năng, đánh boss nhiều người.
 
 ## Vật phẩm, trang bị, chỉ số, cửa hàng
 
@@ -330,19 +337,19 @@ shop = [3, 4, 5, 6]   # NPC có shop thì bán các món này và mua lại đ�
 
 <a id="chỉ-số-theo-hệ"></a>
 
-**Chỉ số** (`stats.rs`) không lưu mà tính mỗi lần, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi theo. Công thức đo trên game gốc (F2, 66 lần chụp chỉ số của ba nhân vật Hỏa, Thủy, Lôi; [12-skills-items](../docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng)). Bốn tiềm năng: **Cường Lực, Thân Pháp, Nội Lực, Thể Lực** (đã gồm phần đồ cộng):
+**Chỉ số** (`stats.rs`) không lưu mà tính mỗi lần, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi theo. Công thức đo trên game gốc (F2; khớp lại trên 78 lần chụp chỉ số của 6 nhân vật trong `app/cllt.db`; [12-skills-items](../docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng)). Bốn tiềm năng: **Cường Lực, Thân Pháp, Nội Lực, Thể Lực** (đã gồm phần đồ cộng):
 
 | Chỉ số | Hỏa | Thủy | Lôi |
 |---|---|---|---|
-| Tiềm năng ở cấp 1 | 20, 10, 10, 10 | 10, 20, 10, 10 | 10, 20, 10, 10 (chưa đo) |
-| Tấn công | Cường Lực | ⌊1,3 × Nội Lực⌋ | ⌊0,8125 × Thân Pháp + 4⌋ |
+| Tiềm năng ở cấp 1 | 20, 10, 10, 10 | 10, 20, 10, 10 | 10, 10, 20, 10 |
+| Tấn công | Cường Lực | ⌊1,3 × Nội Lực⌋ | ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋ |
 | HP tối đa | 6 × Thể Lực | 5 × Thể Lực | 4 × Thể Lực |
 | P.Thủ | ⌊Thân Pháp / 2⌋ | như Hỏa | như Hỏa |
 | Chính xác | 3 × Thân Pháp | 2 × Thân Pháp | 3 × Thân Pháp |
 | Né tránh | 2 × Thân Pháp | 3 × Thân Pháp | ⌊1,5 × Thân Pháp⌋ |
-| Chí mạng (%) | ⌊5 + Thân Pháp / 9⌋ | ⌊5 + Thân Pháp / 8⌋ | ⌊5 + Thân Pháp / 8⌋ |
+| Chí mạng (%) | ⌊5 + Thân Pháp / 8⌋ | như Hỏa | như Hỏa |
 
-Mỗi chỉ số cộng thêm phần đồ cộng thẳng. Phần riêng của hệ ở `[[element]]`, phần chung ở `[character]`. Kiểm bằng các mẫu đo được: Hỏa cấp 3 với Cường Lực 22 có Tấn công 22, Chính xác 30, Né tránh 20, Chí mạng 6; Thủy cấp 2 có Chính xác 40, Né tránh 60, Chí mạng 7 (test `matches_the_measured_characters`). Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; quái hệ Thủy chỉ có Tấn công cao hơn quái cùng cấp.
+Mỗi chỉ số cộng thêm phần đồ cộng thẳng. Phần riêng của hệ ở `[[element]]`, phần chung ở `[character]`. Độ khớp trên 78 lần chụp: Chính xác, Né tránh, HP, Chí mạng khớp hết; Tấn công lệch 3/78 (lúc đồ đổi giữa chừng); P.Thủ lệch 1/78. Tấn công Lôi khớp 36/36 (công thức F2 cũ `0,8125 × Thân Pháp + 3,5` sai ở Thân Pháp nhỏ: nhân vật Lôi cấp 3 có Tấn công 9, công thức cũ ra 12). Chí mạng Hỏa là `/8` (F2 ghi `/9`, sai ở Thân Pháp 16). Test `matches_the_measured_characters` và `lightning_matches_the_measured_character_and_gear_adds_up` dùng các mẫu này. Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; quái hệ Thủy chỉ có Tấn công cao hơn quái cùng cấp.
 
 - **Điểm**: mỗi lần lên cấp nhận 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP. Gợi ý của game: cộng vào chỉ số chính của hệ (Hỏa Cường Lực, Lôi Thân Pháp, Thủy Nội Lực); Nội Lực còn giúp âm dương nạp nhanh hơn, Thể Lực thêm HP và lượng máu tim hồi.
 - **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Bình nội lực chỉ dùng trong trận. Trong trận: ở lượt mình, dùng xong mất lượt.
@@ -470,4 +477,4 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
 7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).
 8. Trận đấu: quái dùng kỹ năng, kỹ năng phá ô trên bàn (`W × (3 + S) + K` với S kiếm bị phá), boss nhiều người đánh.
-9. Số còn tạm: bảng EXP lên cấp (game gốc có bảng mốc riêng, ví dụ cấp 2: 50 → 150, cấp 3: 150 → 300), tiềm năng khởi đầu của hệ Lôi, HP còn lại khi thua.
+9. Quái khôn theo cấp: quái cấp 31+ và boss chọn nước tốt hơn (trọng số từng bậc ở [07-auto-battle](../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)).

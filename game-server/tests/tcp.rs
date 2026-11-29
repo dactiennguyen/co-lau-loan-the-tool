@@ -348,7 +348,11 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     assert_eq!(quests[0].steps[0], ("Nói chuyện với Trưởng Làng".into(), 1));
     let c = &info.character;
     assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
-    assert_eq!((c.exp, info.exp_to_next), (0, 100));
+    assert_eq!(
+        (c.exp, info.exp_to_next),
+        (0, 50),
+        "bảng mốc của game gốc: cấp 1 cần 50"
+    );
     // Thủy cấp 1: tiềm năng [10, 20, 10, 10], HP 5 × Thể Lực, Tấn công ⌊1,3 × Nội Lực⌋.
     assert_eq!((c.hp, info.max_hp), (50, 50));
     assert_eq!(info.potentials, [10, 20, 10, 10]);
@@ -558,7 +562,8 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(
         (info.character.level, info.character.exp, info.character.xu),
-        (2, 0, 500)
+        (2, 50, 500),
+        "100 EXP: cấp 1 cần 50, dư 50"
     );
     assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 15);
     // Nhiệm vụ 2 nhận ngay, bước "Đạt cấp độ 2" đã thoả nên đang ở bước 2 (chỉ số 1).
@@ -863,7 +868,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         (0, 100),
         "vào trận nội lực là 0"
     );
-    assert_eq!((start.level, start.element), (2, 1));
+    assert_eq!((start.level, start.element), (1, 1));
     assert_eq!((start.turn_secs, start.first), (30, 0));
     assert!(start.board.is_full() && !match3::has_run(&start.board));
 
@@ -907,11 +912,15 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let got = fight_to_the_end(&mut r, &mut w, board).await;
     let (result, exp, xu, items) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(result, 1, "thắng");
-    assert!(exp >= 30 && xu >= 15, "EXP {exp}, Xu {xu}");
+    assert!(
+        exp >= 5,
+        "EXP {exp} (Lợn Rừng cho 5 EXP gốc, cộng sao và giọt nước ăn trong trận)"
+    );
     assert_eq!(items, [(1, "Bình máu nhỏ".to_string(), 1)]);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(info.character.xu, xu);
-    assert_eq!(info.max_hp, 80);
+    // Áo vải + 6 HP mỗi cấp Thể Lực tự cộng nếu trận này lên cấp.
+    assert_eq!(info.max_hp, 80 + 6 * (info.character.level as u32 - 1));
     // 10 − 1 bình đã uống + 1 bình rơi.
     assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 10);
     let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
@@ -1010,9 +1019,13 @@ async fn the_battle_is_saved_on_postgres() {
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, bag, _) = enter_with_character(&mut r, &mut w).await;
-    assert!(info.character.exp >= 30 && info.character.xu >= 15);
+    assert!(info.character.level > 1 || info.character.exp >= 5);
     assert_eq!(bag[0].qty, 10);
-    assert_eq!(info.max_hp, 80, "Áo vải vẫn đang mặc");
+    assert_eq!(
+        info.max_hp,
+        80 + 6 * (info.character.level as u32 - 1),
+        "Áo vải vẫn đang mặc"
+    );
 }
 
 #[tokio::test]

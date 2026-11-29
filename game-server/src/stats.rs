@@ -1,15 +1,16 @@
 //! Chỉ số của nhân vật, tính từ hệ, cấp, điểm tiềm năng đã cộng và đồ đang mặc, theo công thức đo trên game gốc
-//! (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng). Không lưu vào database: đổi `[character]`,
+//! (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng; Lôi và chí mạng khớp lại trên 78 lần chụp chỉ số
+//! trong cllt.db). Không lưu vào database: đổi `[character]`,
 //! `[[element]]` hay chỉ số đồ trong `[[item]]` là mọi nhân vật đổi theo.
 //!
 //! | Chỉ số | Công thức (tiềm năng đã gồm phần đồ cộng) |
 //! |---|---|
 //! | Tiềm năng | khởi đầu của hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + đồ |
-//! | Tấn công | Hỏa: Cường Lực; Thủy: ⌊1,3 × Nội Lực⌋; Lôi: ⌊0,8125 × Thân Pháp + 4⌋; + đồ |
+//! | Tấn công | Hỏa: Cường Lực; Thủy: ⌊1,3 × Nội Lực⌋; Lôi: ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋; + đồ |
 //! | HP tối đa | Hỏa 6, Thủy 5, Lôi 4 × Thể Lực, + đồ |
 //! | P.Thủ | ⌊Thân Pháp / 2⌋ + đồ |
 //! | Chính xác, né tránh | Hỏa 3 và 2, Thủy 2 và 3, Lôi 3 và 1,5 × Thân Pháp, + đồ |
-//! | Chí mạng (%) | ⌊5 + Thân Pháp / 9⌋ (Hỏa) hay / 8 (Thủy, Lôi), + đồ |
+//! | Chí mạng (%) | ⌊5 + Thân Pháp / 8⌋, + đồ |
 //! | Tim, âm dương, đào (mỗi viên) | 0,35/3 × Thể Lực HP; 1,86/3 × √Nội Lực nội lực; (12,4 + Cường Lực / 10,3)/3 nộ |
 
 use crate::store::Player;
@@ -85,7 +86,9 @@ pub fn of(cat: &Catalog, p: &Player) -> Stats {
     Stats {
         potentials: pot.map(|v| v.min(STAT_MAX as u64) as u32),
         attack: plus(
-            el.attack_mul * f[el.attack_stat as usize] + el.attack_add,
+            el.attack_mul * f[el.attack_stat as usize]
+                + el.attack_power_mul * power
+                + el.attack_add,
             g.attack,
         ),
         defense: plus(r.defense_per_agility * agility, g.defense),
@@ -161,13 +164,23 @@ mod tests {
     }
 
     #[test]
-    fn lightning_uses_agility_and_gear_adds_up() {
+    fn lightning_matches_the_measured_character_and_gear_adds_up() {
         let cat = Catalog::builtin();
-        // Lôi: Tấn công ⌊0,8125 × Thân Pháp + 4⌋, HP 4 × Thể Lực, Né tránh ⌊1,5 × Thân Pháp⌋.
-        let mut p = player(2, 1, [0, 12, 0, 0]);
+        // Hello123 (Lôi) đo trên game gốc: cấp 3 tiềm năng [11, 10, 20, 12] (1 điểm Cường Lực của nhiệm vụ),
+        // Tấn công 9, P.Thủ 5, Chính xác 30, Né tránh 15, Chí mạng 6, HP 48.
+        let s = of(&cat, &player(2, 3, [1, 0, 0, 0]));
+        assert_eq!(s.potentials, [11, 10, 20, 12]);
+        assert_eq!(
+            (s.attack, s.defense, s.accuracy, s.evasion, s.crit, s.max_hp),
+            (9, 5, 30, 15, 6, 48)
+        );
+        // Cấp 6, Thân Pháp 29: Tấn công 24, P.Thủ 14, Chính xác 87, Né tránh 43, Chí mạng 8, HP 60.
+        let mut p = player(2, 6, [1, 19, 0, 0]);
         let s = of(&cat, &p);
-        // Thân Pháp 20 + 12 = 32: ⌊26 + 4⌋ = 30, HP 4 × 10, Né tránh ⌊1,5 × 32⌋ = 48.
-        assert_eq!((s.attack, s.max_hp, s.evasion), (30, 40, 48));
+        assert_eq!(
+            (s.attack, s.defense, s.accuracy, s.evasion, s.crit, s.max_hp),
+            (24, 14, 87, 43, 8, 60)
+        );
         // Kiếm gỗ (+2 tấn công), Áo vải (+1 phòng thủ, +20 HP).
         p.equipment = vec![
             Equipped {

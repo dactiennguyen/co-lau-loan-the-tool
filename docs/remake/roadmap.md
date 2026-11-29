@@ -23,7 +23,8 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Quái trên bản đồ: thách đấu khi đứng gần, một người một con, hồi sinh | xong |
 | Vật phẩm trong file dữ liệu, dùng bình (cả trong trận), cửa hàng NPC (mua, bán) | xong |
 | Trang bị 6 ô, điểm tiềm năng 4 chỉ số, chỉ số tính từ cấp + điểm + đồ | xong |
-| Chỉ số và sát thương theo công thức đo trên game gốc (F2): 4 tiềm năng, công thức riêng từng hệ, chênh cấp, P.Thủ, hụt, chí mạng, tim/đào/âm dương theo chỉ số, nội lực 0/100 mỗi trận | xong 29/11; Lôi khởi đầu và HP khi thua chưa đo |
+| Chỉ số và sát thương theo công thức đo trên game gốc (F2): 4 tiềm năng, công thức riêng từng hệ, chênh cấp, P.Thủ, hụt, chí mạng, tim/đào/âm dương theo chỉ số, nội lực 0/100 mỗi trận | xong 29/11 |
+| Bảng EXP lên cấp của game gốc (251 cấp), thua trận hồi đầy HP và mất EXP theo cấp, EXP giảm khi cao cấp hơn quái | xong 29/11 |
 | Kỹ năng theo hệ: học bằng điểm kỹ năng, dùng trong trận | xong; quái chưa dùng kỹ năng |
 
 ### Client (`games/`)
@@ -69,7 +70,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 - Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
 - Quái dùng kỹ năng; kỹ năng tác động lên bàn cờ (đổi viên, nổ hàng).
-- Công thức sát thương, hụt, chí mạng đã theo game gốc (F2). Còn tạm: chỉ số của quái mẫu và kỹ năng mẫu, HP còn lại khi thua.
+- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp. Còn: quái cấp cao và boss khôn hơn; kỹ năng mẫu là số của project.
 
 ### 4. Quái trên bản đồ (phần server xong 29/11)
 
@@ -84,7 +85,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 - Thao tác túi: vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
 - Độ bền trang bị, chế tạo, nâng cấp.
-- Chỉ số theo hệ đã theo game gốc (F2). Còn tạm: bảng EXP lên cấp, cấp tối đa 150, tốc độ đi 5 ô/giây, tiềm năng khởi đầu của Lôi.
+- Chỉ số theo hệ, bảng EXP (cấp tối đa 251) đã theo game gốc. Còn tạm: tốc độ đi 5 ô/giây.
 
 ### 6. Nhiều người chơi (M–L)
 
@@ -142,7 +143,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 
 - `skipValidation = true` trong `GameApp` (Unity): mọi form không kiểm tra, đăng nhập gì cũng vào.
 - Màn Chọn máy chủ và `GameApp.Servers` còn trong Unity dù chỉ có một máy chủ.
-- Công thức chỉ số và sát thương là số đo trên game gốc (F2). Còn tạm: 6 vật phẩm, 6 kỹ năng, 2 loại quái trong `world.toml`, EXP lên cấp, tốc độ đi, tiềm năng khởi đầu của Lôi, HP còn lại khi thua.
+- Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Còn tạm: 6 vật phẩm, 6 kỹ năng, 2 loại quái mẫu trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
 - `data/world.toml` là bộ mẫu: 2 bản đồ, 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
 - Server gửi lại cả túi mỗi khi túi đổi.
