@@ -1,0 +1,7 @@
+QUYỀN SỞ HỮU
+
+Toàn bộ tài nguyên trong thư mục game-assets thuộc
+toàn quyền sở hữu của Phong.
+
+Phong có toàn quyền sử dụng, sao chép, sửa đổi, tích hợp, phân phối
+và phát hành các tài nguyên này cho mọi mục đích, bao gồm thương mại.

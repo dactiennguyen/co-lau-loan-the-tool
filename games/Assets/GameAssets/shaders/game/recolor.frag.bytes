@@ -1,0 +1,25 @@
+// Doi mau nhan vat - docs/CHARACTER_RECOLOR.md 6.9. File shader CHI dung ASCII (xem recolor.vert).
+// Trong mat na: mau = dai[do sang], giu alpha cua art. Ngoai mat na (w = 0) mix tra dung src.rgb, nen pixel
+// ra y het shader mac dinh cua SpriteBatch.
+#ifdef GL_ES
+#define LOWP lowp
+precision mediump float;
+#else
+#define LOWP
+#endif
+varying LOWP vec4 v_color;
+varying vec2 v_texCoords;
+uniform sampler2D u_texture;  // trang atlas - unit 0, SpriteBatch tu bind
+uniform sampler2D u_mask;     // mat na GL_ALPHA - unit 1; ca trang thi texture trang 1x1
+uniform sampler2D u_ramps;    // bang dai mau 256 x 64 - unit 2
+uniform float u_row;          // (hang + 0.5) / 64
+
+void main()
+{
+    vec4 src = texture2D(u_texture, v_texCoords);
+    float w = texture2D(u_mask, v_texCoords).a;
+    // Do sang Rec. 601 tren mau THANG (trang luu alpha thang) - cung cong thuc RecolorColor.luma.
+    float l = dot(src.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 c = texture2D(u_ramps, vec2(l * (255.0 / 256.0) + (0.5 / 256.0), u_row)).rgb;
+    gl_FragColor = v_color * vec4(mix(src.rgb, c, w), src.a);
+}

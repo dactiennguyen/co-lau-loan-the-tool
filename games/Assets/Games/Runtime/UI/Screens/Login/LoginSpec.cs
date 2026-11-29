@@ -6,6 +6,11 @@ namespace Games.UI
     {
         public static class Login
         {
+            // panel-login-3.png đã gồm thẻ tiêu đề cao 12 đơn vị ở trên thân khung.
+            public const float ArtworkTop = 12;
+            public static readonly Vector2 ArtworkPanelSize = new Vector2(455, 357);
+            public static readonly Vector2 ArtworkPanelOffset = new Vector2(0, 1);
+            public static readonly Rect ArtworkTitle = new Rect(92.5f, 2, 270, 31);
             /// <summary>Khung đăng nhập 455×345, giữa màn, lệch xuống 5.</summary>
             public static readonly Vector2 PanelSize = new Vector2(455, 345);
             public static readonly Vector2 PanelOffset = new Vector2(0, -5);

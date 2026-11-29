@@ -64,12 +64,13 @@ namespace Games.EditorTools
         }
     }
 
-    /// <summary>Hình đặt trong Assets/Licensed được nhập thành Sprite, giữ nguyên chất lượng.</summary>
+    /// <summary>Nhập hình trong kho GameAssets và theme cục bộ, giữ nguyên kích thước tấm sprite.</summary>
     public sealed class LicensedTextureImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/Licensed/")) return;
+            bool bundled = assetPath.StartsWith("Assets/GameAssets/", System.StringComparison.Ordinal);
+            if (!bundled && !assetPath.StartsWith("Assets/Licensed/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
@@ -77,6 +78,25 @@ namespace Games.EditorTools
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.filterMode = FilterMode.Bilinear;
+            if (bundled)
+            {
+                // Bộ login dùng toàn ảnh ở kích thước thiết kế. Cắt 9 mảnh làm gãy
+                // cung góc khi nút cao 96 px bị thu xuống 41 đơn vị giao diện.
+                importer.spriteBorder = Vector4.zero;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.maxTextureSize = 4096;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                if (assetPath.StartsWith("Assets/GameAssets/fonts/msdf/"))
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.sRGBTexture = false;
+                    importer.alphaIsTransparency = false;
+                }
+                importer.wrapMode = TextureWrapMode.Clamp;
+            }
         }
     }
 }

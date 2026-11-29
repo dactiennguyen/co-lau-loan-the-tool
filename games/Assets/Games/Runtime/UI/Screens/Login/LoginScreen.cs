@@ -4,16 +4,25 @@ using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
-    public sealed class LoginScreen : UiScreen
+    public sealed partial class LoginScreen : UiScreen
     {
         InputField username, password;
         Toggle remember, agree;
         Button submitButton;
         Text message, fps;
         bool busy;
+        bool usesArtwork;
 
         protected override void Build(RectTransform root)
         {
+            var art = LoginArt.Load();
+            if (art != null)
+            {
+                usesArtwork = true;
+                BuildArtwork(root, art);
+                Keyboard(Submit, username, password);
+                return;
+            }
             fps = AuthChrome.Build(root, App);
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", UiSpec.Login.PanelSize, UiSpec.Login.PanelOffset, UiSpec.Login.Title);
             username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Login.Username);
@@ -72,6 +81,13 @@ namespace Games.UI.Screens
             submitButton.interactable = !on;
             submitButton.GetComponentInChildren<Text>().text = on ? "ĐANG VÀO…" : "ĐĂNG NHẬP";
             username.interactable = password.interactable = !on;
+        }
+
+        // Nền login sáng cần chữ báo lỗi đậm hơn màu dùng trên theme tối mặc định.
+        new void Say(Text target, string text, bool ok = false)
+        {
+            base.Say(target, text, ok);
+            if (usesArtwork) target.color = ok ? new Color32(27, 105, 48, 255) : new Color32(165, 28, 28, 255);
         }
     }
 }

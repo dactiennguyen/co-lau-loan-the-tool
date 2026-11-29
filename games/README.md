@@ -40,7 +40,21 @@ Nối server thật thì viết một lớp mới theo `IAuthService` (`Core/Aut
 
 ## Hình giao diện thật
 
-Giao diện mặc định là màu tạm. Để dùng hình đã được cấp phép, chép vào `games/Assets/Licensed/Resources/Theme/`:
+Kho dùng trong Unity nằm ở `Assets/GameAssets/`, chia thành các nhóm như `characters/`, `maps/`, `audio/` và `vfx/`. Hình, âm thanh và font giữ nguyên file nguồn. Bảng khung hình, metadata của game, dữ liệu nhị phân và mã shader gốc được lưu dưới dạng `TextAsset` với hậu tố `.bytes` (ví dụ `100009.fx.bytes`). Unity tạo file `.meta` riêng cho từng tài nguyên. Dữ liệu khung hình và shader nguồn cần được chuyển đổi khi dựng hoạt hình hoặc material.
+
+### Màn đăng nhập
+
+Bấm **Play** để mở màn đăng nhập với 9 hình và 3 font. `Assets/Games/Resources/GameLogin.asset` giữ tham chiếu trực tiếp vào kho `Assets/GameAssets/`. Menu **Games → Giao diện → Nhập assets đăng nhập** cho phép tạo lại các tham chiếu.
+
+Login dùng nền `bg_login.jpg`, khung `panel-login-3.png` (đã có thẻ tiêu đề), ô nhập `input-tf-0.png`, nút cam/xanh/đỏ, checkbox và ảnh cảnh báo độ tuổi. Font `chelthm_regular.ttf` dùng cho nội dung, `chelthm.ttf` cho tiêu đề/nút, `barmene_bold.ttf` cho ô nhập. Chữ trên nút có viền tối. Khung và nút hiển thị toàn ảnh để giữ cung góc khi thu nhỏ.
+
+`LoginArt` nạp bộ hình riêng; `LoginArtwork` dựng các phần tử uGUI tương tác được. Nếu thiếu GameLogin.asset thì login dùng giao diện mặc định. Các màn khác tiếp tục dùng `ThemeLoader`. Tên ở đầu màn lấy từ `GameApp.title` (hiện là “Tên Game”), phiên bản lấy từ `GameApp.Version`.
+
+Đã chạy trên Unity 2022.3.62f3: render ở 1050×600, 1280×720 và 2306×1080; kiểm glyph tiếng Việt, mật khẩu ẩn, giới hạn độ dài, đồng ý điều khoản, trạng thái chờ, đăng nhập sai, chuyển đăng ký/quay lại và đăng nhập thành công với kho tài khoản trong bộ nhớ. Ảnh thử nằm ở `captures/unity-login-preview/` ngoài project (gitignore). Đây là bản ghép theo assets và ảnh tham chiếu 1.1.0: phần password/ghi nhớ trong ảnh tham chiếu bị thông báo che nên vị trí vẫn là ước lượng, font dùng TTF render bằng Unity thay cho bộ MSDF của game gốc. Đăng nhập vẫn qua `LocalAuthService`, chưa nối server game.
+
+### Theme dùng chung
+
+Để thay hình dùng chung cho các màn còn lại, chép vào `games/Assets/Licensed/Resources/Theme/`:
 
 | File | Dùng cho |
 |---|---|
