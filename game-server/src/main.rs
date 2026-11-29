@@ -4,6 +4,10 @@
 //!
 //! Có biến môi trường `DATABASE_URL` (ví dụ trong `.env`, xem `.env.example`) thì lưu vào PostgreSQL và tự chạy
 //! migration; không có thì lưu trong bộ nhớ (mất khi tắt).
+//!
+//! Dữ liệu thế giới (bản đồ, NPC, cổng, nhiệm vụ) đọc từ `data/world.toml` của mã nguồn, hoặc file khác qua
+//! `--data` / `GAME_DATA`. Dữ liệu sai thì server liệt kê chỗ sai và không chạy. Sửa file xong thì khởi động lại
+//! server (không cần build lại).
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -11,12 +15,15 @@ use std::sync::Arc;
 use game_server::pg::PgStore;
 use game_server::server::{serve, Shared};
 use game_server::store::{MemoryStore, Store};
+use game_server::world::Catalog;
 
 const DEFAULT_ADDR: &str = "127.0.0.1:7777";
+const DEFAULT_DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/data/world.toml");
 
 #[tokio::main]
 async fn main() {
     let mut addr = std::env::var("GAME_SERVER_ADDR").unwrap_or_else(|_| DEFAULT_ADDR.into());
+    let mut data_path = std::env::var("GAME_DATA").unwrap_or_else(|_| DEFAULT_DATA.into());
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -25,8 +32,13 @@ async fn main() {
                     .next()
                     .unwrap_or_else(|| exit("--addr cần một địa chỉ, ví dụ 127.0.0.1:7777"))
             }
+            "--data" => {
+                data_path = args
+                    .next()
+                    .unwrap_or_else(|| exit("--data cần đường dẫn file, ví dụ data/world.toml"))
+            }
             _ => exit(&format!(
-                "Tham số không hiểu: {a}. Dùng: game-server [--addr 127.0.0.1:7777]"
+                "Tham số không hiểu: {a}. Dùng: game-server [--addr 127.0.0.1:7777] [--data data/world.toml]"
             )),
         }
     }
@@ -36,6 +48,8 @@ async fn main() {
     if !addr.ip().is_loopback() {
         exit("Chưa có TLS: chỉ nghe được trên 127.0.0.1 hoặc ::1, để mật khẩu không đi qua mạng dạng chữ thường");
     }
+    let catalog = Catalog::load(&data_path)
+        .unwrap_or_else(|e| exit(&format!("Dữ liệu thế giới sai, server không chạy.\n{e}")));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap_or_else(|e| exit(&format!("Không mở được {addr}: {e}")));
@@ -46,8 +60,13 @@ async fn main() {
         }
         None => (Arc::new(MemoryStore::default()), "bộ nhớ, mất khi tắt"),
     };
-    eprintln!("game-server nghe TCP ở {addr} (lưu: {kind}). Ctrl+C để dừng.");
-    let shared = Shared::new(store);
+    eprintln!(
+        "game-server nghe TCP ở {addr} (lưu: {kind}; {} bản đồ, {} NPC, {} nhiệm vụ từ {data_path}). Ctrl+C để dừng.",
+        catalog.maps.len(),
+        catalog.npcs.len(),
+        catalog.quests.len()
+    );
+    let shared = Shared::new(store).with_catalog(catalog);
     tokio::select! {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
         _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),

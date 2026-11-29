@@ -1,9 +1,14 @@
 //! PostgreSQL qua sqlx. Bảng ở `migrations/`, tự chạy khi server khởi động (`PgStore::connect`).
 
-use sqlx::postgres::{PgPool, PgPoolOptions};
-use sqlx::Row;
+use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
+use sqlx::{PgConnection, Row};
 
-use crate::store::{Account, BagItem, BoxFuture, Character, Store, StoreError};
+use crate::store::{
+    Account, BagItem, BoxFuture, Character, Player, QuestProgress, Store, StoreError, Update,
+};
+
+const CHARACTER_COLUMNS: &str =
+    "id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance";
 
 pub struct PgStore {
     pool: PgPool,
@@ -37,6 +42,42 @@ fn backend(e: sqlx::Error) -> StoreError {
 fn unique_violation(e: &sqlx::Error) -> Option<String> {
     let db = e.as_database_error()?;
     (db.code().as_deref() == Some("23505")).then(|| db.constraint().unwrap_or("").to_string())
+}
+
+fn character_row(r: &PgRow) -> Result<Character, StoreError> {
+    Ok(Character {
+        id: r.get("id"),
+        username: r.get("username"),
+        name: r.get("name"),
+        element: r.get::<i16, _>("element") as u8,
+        level: r.get::<i32, _>("level") as u16,
+        exp: r.get::<i64, _>("exp") as u64,
+        hp: r.get::<i32, _>("hp") as u32,
+        mp: r.get::<i32, _>("mp") as u32,
+        xu: r.get::<i64, _>("xu") as u64,
+        map: r.get::<i32, _>("map_id") as u16,
+        x: r.get::<i32, _>("x") as u16,
+        y: r.get::<i32, _>("y") as u16,
+        appearance: fixed(r.get("appearance"))?,
+    })
+}
+
+async fn bag_rows(db: &mut PgConnection, character_id: i64) -> Result<Vec<BagItem>, StoreError> {
+    let rows = sqlx::query(
+        "SELECT slot, item_id, qty FROM bag_items WHERE character_id = $1 ORDER BY slot",
+    )
+    .bind(character_id)
+    .fetch_all(db)
+    .await
+    .map_err(backend)?;
+    Ok(rows
+        .into_iter()
+        .map(|r| BagItem {
+            slot: r.get::<i16, _>("slot") as u8,
+            item_id: r.get::<i32, _>("item_id") as u32,
+            qty: r.get::<i32, _>("qty") as u16,
+        })
+        .collect())
 }
 
 fn fixed<const N: usize>(v: Vec<u8>) -> Result<[u8; N], StoreError> {
@@ -98,30 +139,14 @@ impl Store for PgStore {
         username: &'a str,
     ) -> BoxFuture<'a, Result<Option<Character>, StoreError>> {
         Box::pin(async move {
-            let row = sqlx::query(
-                "SELECT id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance
-                 FROM characters WHERE username = $1",
-            )
+            let row = sqlx::query(&format!(
+                "SELECT {CHARACTER_COLUMNS} FROM characters WHERE username = $1"
+            ))
             .bind(username)
             .fetch_optional(&self.pool)
             .await
             .map_err(backend)?;
-            let Some(r) = row else { return Ok(None) };
-            Ok(Some(Character {
-                id: r.get("id"),
-                username: r.get("username"),
-                name: r.get("name"),
-                element: r.get::<i16, _>("element") as u8,
-                level: r.get::<i32, _>("level") as u16,
-                exp: r.get::<i64, _>("exp") as u64,
-                hp: r.get::<i32, _>("hp") as u32,
-                mp: r.get::<i32, _>("mp") as u32,
-                xu: r.get::<i64, _>("xu") as u64,
-                map: r.get::<i32, _>("map_id") as u16,
-                x: r.get::<i32, _>("x") as u16,
-                y: r.get::<i32, _>("y") as u16,
-                appearance: fixed(r.get("appearance"))?,
-            }))
+            row.as_ref().map(character_row).transpose()
         })
     }
 
@@ -179,21 +204,107 @@ impl Store for PgStore {
 
     fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>> {
         Box::pin(async move {
-            let rows = sqlx::query(
-                "SELECT slot, item_id, qty FROM bag_items WHERE character_id = $1 ORDER BY slot",
-            )
+            let mut db = self.pool.acquire().await.map_err(backend)?;
+            bag_rows(&mut db, character_id).await
+        })
+    }
+
+    fn update_player<'a>(
+        &'a self,
+        character_id: i64,
+        f: Update<'a>,
+    ) -> BoxFuture<'a, Result<(), StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(backend)?;
+            // FOR UPDATE: kết nối khác cùng nhân vật phải chờ transaction này xong.
+            let row = sqlx::query(&format!(
+                "SELECT {CHARACTER_COLUMNS} FROM characters WHERE id = $1 FOR UPDATE"
+            ))
             .bind(character_id)
-            .fetch_all(&self.pool)
+            .fetch_one(&mut *tx)
             .await
             .map_err(backend)?;
-            Ok(rows
-                .into_iter()
-                .map(|r| BagItem {
-                    slot: r.get::<i16, _>("slot") as u8,
-                    item_id: r.get::<i32, _>("item_id") as u32,
-                    qty: r.get::<i32, _>("qty") as u16,
-                })
-                .collect())
+            let character = character_row(&row)?;
+            let bag = bag_rows(&mut tx, character_id).await?;
+            let quests = sqlx::query(
+                "SELECT quest_id, step, progress, done FROM character_quests
+                 WHERE character_id = $1 ORDER BY quest_id",
+            )
+            .bind(character_id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(backend)?
+            .into_iter()
+            .map(|r| QuestProgress {
+                quest_id: r.get::<i32, _>("quest_id") as u32,
+                step: r.get::<i16, _>("step") as u8,
+                progress: r.get::<i32, _>("progress") as u32,
+                done: r.get("done"),
+            })
+            .collect();
+            let before = Player {
+                character,
+                bag,
+                quests,
+            };
+            let mut p = before.clone();
+            f(&mut p);
+
+            if p.character != before.character {
+                let c = &p.character;
+                sqlx::query(
+                    "UPDATE characters SET level = $2, exp = $3, hp = $4, mp = $5, xu = $6,
+                     map_id = $7, x = $8, y = $9 WHERE id = $1",
+                )
+                .bind(character_id)
+                .bind(c.level as i32)
+                .bind(c.exp as i64)
+                .bind(c.hp as i32)
+                .bind(c.mp as i32)
+                .bind(c.xu as i64)
+                .bind(c.map as i32)
+                .bind(c.x as i32)
+                .bind(c.y as i32)
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            }
+            if p.bag != before.bag {
+                sqlx::query("DELETE FROM bag_items WHERE character_id = $1")
+                    .bind(character_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                for it in &p.bag {
+                    sqlx::query(
+                        "INSERT INTO bag_items (character_id, slot, item_id, qty) VALUES ($1, $2, $3, $4)",
+                    )
+                    .bind(character_id)
+                    .bind(it.slot as i16)
+                    .bind(it.item_id as i32)
+                    .bind(it.qty as i32)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                }
+            }
+            for q in p.quests.iter().filter(|q| !before.quests.contains(q)) {
+                sqlx::query(
+                    "INSERT INTO character_quests (character_id, quest_id, step, progress, done)
+                     VALUES ($1, $2, $3, $4, $5)
+                     ON CONFLICT (character_id, quest_id) DO UPDATE
+                     SET step = $3, progress = $4, done = $5, updated_at = now()",
+                )
+                .bind(character_id)
+                .bind(q.quest_id as i32)
+                .bind(q.step as i16)
+                .bind(q.progress as i32)
+                .bind(q.done)
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            }
+            tx.commit().await.map_err(backend)
         })
     }
 }

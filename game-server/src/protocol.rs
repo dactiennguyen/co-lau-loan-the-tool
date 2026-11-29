@@ -20,6 +20,10 @@ pub mod c2s {
     pub const ENTER_GAME: u16 = 5;
     pub const CHARACTER_OPTIONS: u16 = 6;
     pub const CREATE_CHARACTER: u16 = 7;
+    /// Cần đã vào game (EnterGame có nhân vật).
+    pub const TALK_NPC: u16 = 8;
+    pub const MOVE: u16 = 9;
+    pub const USE_PORTAL: u16 = 10;
 }
 
 /// Opcode server gửi xuống.
@@ -34,6 +38,12 @@ pub mod s2c {
     /// Server tự gửi sau EnterResult có nhân vật.
     pub const CHARACTER_INFO: u16 = 8;
     pub const BAG: u16 = 9;
+    pub const QUESTS: u16 = 10;
+    pub const NPC_SAY: u16 = 11;
+    pub const QUEST_DONE: u16 = 12;
+    pub const NOTICE: u16 = 13;
+    pub const MAP: u16 = 14;
+    pub const POSITION: u16 = 15;
     pub const ERROR: u16 = 255;
 }
 

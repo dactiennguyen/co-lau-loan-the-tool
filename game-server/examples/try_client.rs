@@ -1,13 +1,15 @@
 //! Client thử: kết nối server đang chạy, gửi Hello, đăng ký một tài khoản thử, đăng nhập, Ping,
 //! rồi vào game: chưa có nhân vật thì xem bảng lựa chọn và tạo một nhân vật; sau đó in thông tin
-//! nhân vật và túi đồ server gửi về.
+//! nhân vật, bản đồ, túi đồ, nhiệm vụ server gửi về. Sau đó thử nói chuyện từ xa (bị từ chối), rồi đi bộ tới
+//! Trưởng Làng, Thợ Rèn, Trưởng Làng để làm nhiệm vụ 1 (đi đúng tốc độ nên mất vài giây).
 //!
 //! `cargo run --example try_client` (server ở 127.0.0.1:7777), hoặc
 //! `cargo run --example try_client -- 127.0.0.1:7777 tenthu01 matkhau1 "Tên Nhân Vật"`.
 
-use game_server::protocol::{c2s, s2c, Reader};
+use game_server::protocol::{c2s, s2c, Frame, Reader};
 use game_server::rules::RegisterForm;
 use game_server::server::client::{self, read_frame, write_frame};
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::TcpStream;
 
 #[tokio::main]
@@ -149,10 +151,156 @@ async fn main() {
     );
 
     let f = read_frame(&mut r).await.unwrap();
+    assert_eq!(f.opcode, s2c::MAP);
+    let map = client::map(&f.payload).unwrap();
+    println!(
+        "← Bản đồ {} \"{}\" ({} × {}), đang đứng ở ({}, {})",
+        map.id, map.name, map.width, map.height, map.x, map.y
+    );
+    for (id, name, x, y) in &map.npcs {
+        println!("    NPC {id} {name} ở ({x}, {y})");
+    }
+    for (id, name, x, y) in &map.portals {
+        println!("    Cổng {id} {name} ở ({x}, {y})");
+    }
+    let mut pos = (map.x, map.y);
+    let npc_at = |id: u32| {
+        map.npcs
+            .iter()
+            .find(|n| n.0 == id)
+            .map(|n| (n.2, n.3))
+            .unwrap()
+    };
+
+    let f = read_frame(&mut r).await.unwrap();
     assert_eq!(f.opcode, s2c::BAG);
     let (capacity, rows) = client::bag(&f.payload).unwrap();
     println!("← Túi đồ {}/{capacity} ô:", rows.len());
     for b in rows {
         println!("    ô {}: {} ×{}", b.slot, b.name, b.qty);
+    }
+    let f = read_frame(&mut r).await.unwrap();
+    show(&f);
+
+    println!("→ Nói chuyện với Trưởng Làng ngay tại chỗ (chưa đi tới)");
+    for f in talk(&mut r, &mut w, 1).await {
+        show(&f);
+    }
+    for (npc, who) in [(1, "Trưởng Làng"), (2, "Thợ Rèn"), (1, "Trưởng Làng")] {
+        let (x, y) = npc_at(npc);
+        let to = (x.saturating_sub(40), y);
+        println!("→ Đi bộ tới {who} ({}, {})", to.0, to.1);
+        pos = walk(&mut r, &mut w, pos, to).await;
+        println!("→ Nói chuyện với {who}");
+        for f in talk(&mut r, &mut w, npc).await {
+            show(&f);
+        }
+    }
+}
+
+/// Đi từ `from` tới `to` từng bước 60 đơn vị mỗi 0,4 giây (dưới tốc độ server cho phép). Trả vị trí cuối.
+async fn walk(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
+    from: (u16, u16),
+    to: (u16, u16),
+) -> (u16, u16) {
+    let mut at = from;
+    while at != to {
+        let step = |a: u16, b: u16| {
+            if a < b {
+                a + (b - a).min(60)
+            } else {
+                a - (a - b).min(60)
+            }
+        };
+        at = (step(at.0, to.0), step(at.1, to.1));
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        write_frame(w, c2s::MOVE, &client::move_to(at.0, at.1))
+            .await
+            .unwrap();
+    }
+    // Ping để chắc server đã xử lý hết các bước (Move bị từ chối thì có gói Position trước Pong).
+    write_frame(w, c2s::PING, &2u32.to_be_bytes())
+        .await
+        .unwrap();
+    loop {
+        let f = read_frame(r).await.unwrap();
+        if f.opcode == s2c::PONG {
+            return at;
+        }
+        if f.opcode == s2c::POSITION {
+            let p = client::position(&f.payload).unwrap();
+            println!(
+                "← Server từ chối bước đi, vị trí đúng là ({}, {})",
+                p.0, p.1
+            );
+            at = p;
+        }
+    }
+}
+
+/// Gửi TalkNpc rồi Ping; trả các gói server gửi trước Pong.
+async fn talk(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf, npc: u32) -> Vec<Frame> {
+    write_frame(w, c2s::TALK_NPC, &client::talk(npc))
+        .await
+        .unwrap();
+    write_frame(w, c2s::PING, &1u32.to_be_bytes())
+        .await
+        .unwrap();
+    let mut got = Vec::new();
+    loop {
+        let f = read_frame(r).await.unwrap();
+        if f.opcode == s2c::PONG {
+            return got;
+        }
+        got.push(f);
+    }
+}
+
+fn show(f: &Frame) {
+    match f.opcode {
+        s2c::QUESTS => {
+            for q in client::quests(&f.payload).unwrap() {
+                let now = q
+                    .steps
+                    .get(q.step as usize)
+                    .map_or("chờ nhận thưởng".into(), |(text, need)| {
+                        format!("{text} ({}/{need})", q.progress)
+                    });
+                println!(
+                    "← Nhiệm vụ {} \"{}\": bước {}/{}: {now}",
+                    q.id,
+                    q.name,
+                    q.step as usize + 1,
+                    q.steps.len()
+                );
+            }
+        }
+        s2c::NPC_SAY => {
+            let (_, name, text) = client::npc_say(&f.payload).unwrap();
+            println!("← {name}: {text}");
+        }
+        s2c::QUEST_DONE => {
+            let (_, name, lines) = client::quest_done(&f.payload).unwrap();
+            println!("← Xong nhiệm vụ \"{name}\": {}", lines.join(", "));
+        }
+        s2c::NOTICE => println!("← Thông báo: {}", client::notice(&f.payload).unwrap()),
+        s2c::CHARACTER_INFO => {
+            let i = client::character_info(&f.payload).unwrap();
+            println!(
+                "← Nhân vật: cấp {}, EXP {}/{}, Xu {}",
+                i.character.level, i.character.exp, i.exp_to_next, i.character.xu
+            );
+        }
+        s2c::BAG => {
+            let (_, rows) = client::bag(&f.payload).unwrap();
+            let list: Vec<_> = rows
+                .iter()
+                .map(|b| format!("{} ×{}", b.name, b.qty))
+                .collect();
+            println!("← Túi: {}", list.join(", "));
+        }
+        other => println!("← gói {other}"),
     }
 }

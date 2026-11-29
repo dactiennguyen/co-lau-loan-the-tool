@@ -1,12 +1,16 @@
 //! Server TCP: mỗi kết nối một task, đọc gói theo `protocol`, trả lời từng gói. Bảng gói ở README.md.
 //!
 //! Luồng: Hello trước (sai phiên bản thì bị đóng), rồi Register/Login/Ping; sau khi đăng nhập thì thêm
-//! EnterGame, CharacterOptions, CreateCharacter. Chỉ có một máy chủ (README.md). Không có gói nào trong `IDLE` thì đóng kết nối
-//! (client nên Ping mỗi ~20 s). Sai mật khẩu `MAX_LOGIN_FAILS` lần trong một kết nối thì đóng kết nối.
+//! EnterGame, CharacterOptions, CreateCharacter; sau khi vào game thì thêm TalkNpc, Move, UsePortal. Chỉ có một
+//! máy chủ (README.md). Không có gói nào trong `IDLE` thì đóng kết nối (client nên Ping mỗi ~20 s). Sai mật khẩu
+//! `MAX_LOGIN_FAILS` lần trong một kết nối thì đóng kết nối.
+//!
+//! Server giữ vị trí nhân vật (`Conn::pos`): nhận Move khi hợp lệ (`movement`), nói chuyện với NPC và qua cổng
+//! đều tính theo vị trí này, không có báo cáo từ xa. Vị trí được lưu khi nói chuyện, qua cổng, và khi thoát.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpListener;
@@ -16,11 +20,14 @@ use tokio::time::timeout;
 use crate::accounts::{self, AuthResult, SERVER_ERROR};
 use crate::characters;
 use crate::items::{self, BAG_CAPACITY};
+use crate::movement;
 use crate::protocol::{
     self, c2s, read_frame, s2c, write_frame, FrameError, Reader, Writer, PROTOCOL_VERSION,
 };
+use crate::quests::{self, Outcome};
 use crate::rules::{Date, RegisterForm};
-use crate::store::{Account, Appearance, BagItem, Character, Store};
+use crate::store::{Account, Appearance, BagItem, Character, Player, Store};
+use crate::world::{near, Catalog, PORTAL_RANGE};
 
 pub const IDLE: Duration = Duration::from_secs(60);
 pub const MAX_LOGIN_FAILS: u32 = 5;
@@ -34,6 +41,10 @@ pub struct Shared {
     /// Số lần băm mật khẩu chạy cùng lúc, tối đa bằng số nhân CPU: mỗi lần băm tốn vài chục ms,
     /// nên nhiều kết nối gửi Login liên tục chỉ phải xếp hàng chứ không chiếm hết CPU.
     pub hashing: Arc<Semaphore>,
+    /// Dữ liệu thế giới (`data/world.toml`).
+    pub catalog: Arc<Catalog>,
+    /// Tốc độ đi tối đa (`movement::WALK_SPEED`; test đặt nhanh hơn để khỏi phải chờ).
+    pub walk_speed: u32,
 }
 
 impl Shared {
@@ -47,7 +58,19 @@ impl Shared {
             store,
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
+            catalog: Arc::new(Catalog::builtin()),
+            walk_speed: movement::WALK_SPEED,
         }
+    }
+
+    pub fn with_walk_speed(mut self, speed: u32) -> Self {
+        self.walk_speed = speed;
+        self
+    }
+
+    pub fn with_catalog(mut self, catalog: Catalog) -> Self {
+        self.catalog = Arc::new(catalog);
+        self
     }
 }
 
@@ -72,7 +95,22 @@ struct Conn {
     hello: bool,
     /// Tài khoản đã đăng nhập (hoặc vừa đăng ký) trên kết nối này.
     user: Option<String>,
+    /// Nhân vật đã vào game trên kết nối này.
+    character_id: Option<i64>,
+    /// Vị trí server giữ cho nhân vật đó.
+    pos: Option<Pos>,
     login_fails: u32,
+}
+
+#[derive(Clone, Copy)]
+struct Pos {
+    map: u16,
+    x: u16,
+    y: u16,
+    /// Lúc nhận Move gần nhất (để tính tốc độ).
+    at: Instant,
+    /// Đã đi mà chưa lưu vào database.
+    dirty: bool,
 }
 
 /// Xử lý một kết nối tới khi client đóng, hết giờ chờ, hoặc gửi sai giao thức. Trả lý do đóng (để ghi log).
@@ -87,6 +125,45 @@ where
     W: AsyncWrite + Unpin,
 {
     let mut conn = Conn::default();
+    let r = run(r, w, shared, peer, &mut conn).await;
+    leave_game(shared, &mut conn, peer).await;
+    r
+}
+
+/// Lưu vị trí của nhân vật đang chơi (nếu đã đi mà chưa lưu) rồi coi như rời game.
+async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
+    if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {
+        if pos.dirty {
+            let r = shared
+                .store
+                .update_player(
+                    id,
+                    Box::new(move |p| {
+                        let c = &mut p.character;
+                        (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+                    }),
+                )
+                .await;
+            if let Err(e) = r {
+                eprintln!("[{peer}] không lưu được vị trí: {e:?}");
+            }
+        }
+    }
+    conn.character_id = None;
+    conn.pos = None;
+}
+
+async fn run<R, W>(
+    r: &mut R,
+    w: &mut W,
+    shared: &Shared,
+    peer: SocketAddr,
+    conn: &mut Conn,
+) -> Result<(), String>
+where
+    R: AsyncRead + Unpin,
+    W: AsyncWrite + Unpin,
+{
     loop {
         let frame = match timeout(IDLE, read_frame(r)).await {
             Err(_) => return Err("hết giờ chờ".into()),
@@ -100,12 +177,17 @@ where
         if !conn.hello && frame.opcode != c2s::HELLO {
             return fail(w, "Phải gửi Hello trước").await;
         }
-        let needs_login = matches!(
-            frame.opcode,
-            c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
-        );
+        let in_game = matches!(frame.opcode, c2s::TALK_NPC | c2s::MOVE | c2s::USE_PORTAL);
+        let needs_login = in_game
+            || matches!(
+                frame.opcode,
+                c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
+            );
         if needs_login && conn.user.is_none() {
             return fail(w, "Chưa đăng nhập").await;
+        }
+        if in_game && conn.pos.is_none() {
+            return fail(w, "Chưa vào game").await;
         }
         let mut rd = Reader::new(&frame.payload);
         match frame.opcode {
@@ -142,6 +224,7 @@ where
                 )
                 .await;
                 if let Ok(a) = &result {
+                    leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
                     eprintln!("[{peer}] đăng ký {}", a.username);
                 }
@@ -158,6 +241,7 @@ where
                     accounts::login(shared.store.as_ref(), &shared.hashing, &user, &pass).await;
                 match &result {
                     Ok(a) => {
+                        leave_game(shared, conn, peer).await;
                         conn.user = Some(a.username.clone());
                         eprintln!("[{peer}] đăng nhập {}", a.username);
                     }
@@ -178,24 +262,107 @@ where
                 if !rd.done() {
                     return fail(w, "Gói EnterGame sai bố cục").await;
                 }
-                let user = conn.user.as_deref().unwrap_or_default();
-                let loaded = match shared.store.character(user).await {
-                    Ok(Some(c)) => shared.store.bag(c.id).await.map(|bag| Some((c, bag))),
-                    Ok(None) => Ok(None),
-                    Err(e) => Err(e),
-                };
-                match loaded {
+                leave_game(shared, conn, peer).await;
+                let user = conn.user.clone().unwrap_or_default();
+                let found = match shared.store.character(&user).await {
+                    Ok(found) => found,
                     Err(e) => {
                         eprintln!("[{peer}] lỗi database: {e:?}");
                         return fail(w, SERVER_ERROR).await;
                     }
-                    Ok(None) => send(w, s2c::ENTER_RESULT, &[0]).await?,
-                    Ok(Some((c, bag))) => {
-                        send(w, s2c::ENTER_RESULT, &[1]).await?;
-                        send(w, s2c::CHARACTER_INFO, &info_body(&c)).await?;
-                        send(w, s2c::BAG, &bag_body(&bag)).await?;
-                        eprintln!("[{peer}] {user} vào game với {}", c.name);
-                    }
+                };
+                let Some(c) = found else {
+                    send(w, s2c::ENTER_RESULT, &[0]).await?;
+                    continue;
+                };
+                // Vào game: nhận các nhiệm vụ đủ điều kiện, rồi gửi đủ nhân vật, túi, nhiệm vụ.
+                let cat = shared.catalog.as_ref();
+                let mut out = Outcome::default();
+                let mut snap = None;
+                let r = shared
+                    .store
+                    .update_player(
+                        c.id,
+                        Box::new(|p| {
+                            // Bản đồ bị xoá khỏi dữ liệu, hoặc nhỏ lại: đưa về chỗ xuất hiện.
+                            let c = &mut p.character;
+                            if !cat.inside(c.map, c.x, c.y) {
+                                let s = cat.start;
+                                (c.map, c.x, c.y) = (s.map, s.x, s.y);
+                            }
+                            quests::refresh(cat, p, &mut out);
+                            snap = Some(p.clone());
+                        }),
+                    )
+                    .await;
+                let Some(p) = snap.filter(|_| r.is_ok()) else {
+                    eprintln!("[{peer}] lỗi database: {r:?}");
+                    return fail(w, SERVER_ERROR).await;
+                };
+                conn.character_id = Some(c.id);
+                conn.pos = Some(Pos {
+                    map: p.character.map,
+                    x: p.character.x,
+                    y: p.character.y,
+                    at: Instant::now(),
+                    dirty: false,
+                });
+                send(w, s2c::ENTER_RESULT, &[1]).await?;
+                send(w, s2c::CHARACTER_INFO, &info_body(&p.character)).await?;
+                send(w, s2c::MAP, &map_body(cat, &p.character)).await?;
+                send(w, s2c::BAG, &bag_body(&p.bag)).await?;
+                send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
+                send_outcome(w, cat, &p, &out, false).await?;
+                eprintln!("[{peer}] {user} vào game với {}", c.name);
+            }
+            c2s::TALK_NPC => {
+                let Some(npc) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói TalkNpc sai bố cục").await;
+                };
+                if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                    quests::talk(cat, p, npc, out)
+                })
+                .await?
+                {
+                    send_outcome(w, &shared.catalog, &p, &out, true).await?;
+                }
+            }
+            c2s::MOVE => {
+                let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
+                    return fail(w, "Gói Move sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói Move sai bố cục").await;
+                }
+                let Some(pos) = conn.pos.as_mut() else {
+                    return fail(w, "Chưa vào game").await;
+                };
+                let now = Instant::now();
+                let ok = shared.catalog.inside(pos.map, x, y)
+                    && movement::step_ok((pos.x, pos.y), (x, y), now - pos.at, shared.walk_speed);
+                if ok {
+                    (pos.x, pos.y, pos.at, pos.dirty) = (x, y, now, true);
+                } else {
+                    // Giữ vị trí cũ và báo client quay về đó.
+                    send(
+                        w,
+                        s2c::POSITION,
+                        &Writer::new().u16(pos.x).u16(pos.y).into_bytes(),
+                    )
+                    .await?;
+                }
+            }
+            c2s::USE_PORTAL => {
+                let Some(id) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói UsePortal sai bố cục").await;
+                };
+                if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                    use_portal(cat, p, id, out)
+                })
+                .await?
+                {
+                    send(w, s2c::MAP, &map_body(&shared.catalog, &p.character)).await?;
+                    send_outcome(w, &shared.catalog, &p, &out, true).await?;
                 }
             }
             c2s::CHARACTER_OPTIONS => {
@@ -209,8 +376,14 @@ where
                     return fail(w, "Gói CreateCharacter sai bố cục").await;
                 };
                 let user = conn.user.clone().unwrap_or_default();
-                let result =
-                    characters::create(shared.store.as_ref(), &user, &name, appearance).await;
+                let result = characters::create(
+                    shared.store.as_ref(),
+                    shared.catalog.start,
+                    &user,
+                    &name,
+                    appearance,
+                )
+                .await;
                 if let Ok(c) = &result {
                     eprintln!("[{peer}] {user} tạo nhân vật {}", c.name);
                 }
@@ -223,6 +396,105 @@ where
             other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
         }
     }
+}
+
+/// Chạy một thao tác của người chơi trong `Store::update_player`: đặt vị trí server đang giữ vào nhân vật, chạy
+/// `f`, lưu (cả vị trí). `f` từ chối thì gửi Notice với câu từ chối và trả `None`.
+async fn act<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    f: F,
+) -> Result<Option<(Player, Outcome)>, String>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+{
+    let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
+        return fail(w, "Chưa vào game").await.map(|()| None);
+    };
+    let cat = shared.catalog.as_ref();
+    let mut out = Outcome::default();
+    let mut snap: Option<Player> = None;
+    let mut refused = None;
+    let r = shared
+        .store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let c = &mut p.character;
+                (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+                if let Err(e) = f(cat, p, &mut out) {
+                    refused = Some(e);
+                }
+                snap = Some(p.clone());
+            }),
+        )
+        .await;
+    let Some(p) = snap.filter(|_| r.is_ok()) else {
+        eprintln!("[{peer}] lỗi database: {r:?}");
+        return fail(w, SERVER_ERROR).await.map(|()| None);
+    };
+    let c = &p.character;
+    let moved = (c.map, c.x, c.y) != (pos.map, pos.x, pos.y);
+    conn.pos = Some(Pos {
+        map: c.map,
+        x: c.x,
+        y: c.y,
+        at: if moved { Instant::now() } else { pos.at },
+        dirty: false,
+    });
+    if let Some(e) = refused {
+        send(w, s2c::NOTICE, &Writer::new().str(&e).into_bytes()).await?;
+        return Ok(None);
+    }
+    Ok(Some((p, out)))
+}
+
+/// Qua cổng `id`: phải đứng gần cổng (`PORTAL_RANGE`) và đủ cấp.
+fn use_portal(cat: &Catalog, p: &mut Player, id: u32, out: &mut Outcome) -> Result<(), String> {
+    let portal = cat
+        .portal(id)
+        .ok_or_else(|| format!("Không có cổng {id}"))?;
+    let c = &p.character;
+    if portal.map != c.map || !near(c.x, c.y, portal.x, portal.y, PORTAL_RANGE) {
+        return Err(format!("Hãy lại gần {} để đi qua", portal.name));
+    }
+    if c.level < portal.min_level {
+        return Err(format!(
+            "Cần đạt cấp {} để đi qua {}",
+            portal.min_level, portal.name
+        ));
+    }
+    quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
+    Ok(())
+}
+
+/// Map: `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC:
+/// `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`.
+fn map_body(cat: &Catalog, c: &Character) -> Vec<u8> {
+    let (name, width, height) = cat.map(c.map).map_or((String::new(), 0, 0), |m| {
+        (m.name.clone(), m.width, m.height)
+    });
+    let npcs: Vec<_> = cat.npcs.iter().filter(|n| n.map == c.map).collect();
+    let portals: Vec<_> = cat.portals.iter().filter(|p| p.map == c.map).collect();
+    let mut w = Writer::new()
+        .u16(c.map)
+        .str(&name)
+        .u16(width)
+        .u16(height)
+        .u16(c.x)
+        .u16(c.y)
+        .u16(npcs.len() as u16);
+    for n in npcs {
+        w = w.u32(n.id).str(&n.name).u16(n.x).u16(n.y);
+    }
+    w = w.u16(portals.len() as u16);
+    for p in portals {
+        w = w.u32(p.id).str(&p.name).u16(p.x).u16(p.y);
+    }
+    w.into_bytes()
 }
 
 fn parse_register(rd: &mut Reader) -> Option<RegisterForm> {
@@ -296,6 +568,75 @@ fn bag_body(bag: &[BagItem]) -> Vec<u8> {
                 .u16(it.qty)
         })
         .into_bytes()
+}
+
+/// Quests: các nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm,
+/// u32 tiến độ, u8 số bước`, mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng.
+fn quests_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let active: Vec<_> = p
+        .quests
+        .iter()
+        .filter(|q| !q.done)
+        .filter_map(|q| Some((q, cat.quest(q.quest_id)?)))
+        .collect();
+    let mut w = Writer::new().u16(active.len() as u16);
+    for (q, def) in active {
+        w = w
+            .u32(def.id)
+            .str(&def.name)
+            .str(&def.description)
+            .u8(q.step)
+            .u32(q.progress)
+            .u8(def.steps.len() as u8);
+        w = def
+            .steps
+            .iter()
+            .fold(w, |w, s| w.str(s.text()).u32(s.need()));
+    }
+    w.into_bytes()
+}
+
+/// Gửi các gói cho việc đã xảy ra: lời NPC (`u32 mã NPC, str tên NPC, str lời`), nhiệm vụ xong
+/// (`u32 mã, str tên, u8 n, n × str phần thưởng`), thông báo (`str`), rồi CharacterInfo, Bag, Quests nếu đổi.
+/// Lúc vào game (`resend = false`) ba gói sau đã gửi rồi nên không gửi lại.
+async fn send_outcome<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    cat: &Catalog,
+    p: &Player,
+    out: &Outcome,
+    resend: bool,
+) -> Result<(), String> {
+    for (npc, text) in &out.says {
+        let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
+        let body = Writer::new().u32(*npc).str(name).str(text).into_bytes();
+        send(w, s2c::NPC_SAY, &body).await?;
+    }
+    for (id, lines) in &out.completed {
+        let name = cat.quest(*id).map_or("", |q| q.name.as_str());
+        let body = lines
+            .iter()
+            .fold(
+                Writer::new().u32(*id).str(name).u8(lines.len() as u8),
+                |w, l| w.str(l),
+            )
+            .into_bytes();
+        send(w, s2c::QUEST_DONE, &body).await?;
+    }
+    for n in &out.notices {
+        send(w, s2c::NOTICE, &Writer::new().str(n).into_bytes()).await?;
+    }
+    if resend {
+        if out.character_changed {
+            send(w, s2c::CHARACTER_INFO, &info_body(&p.character)).await?;
+        }
+        if out.bag_changed {
+            send(w, s2c::BAG, &bag_body(&p.bag)).await?;
+        }
+        if out.quests_changed {
+            send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `u8 số hàng`, mỗi hàng: `str tiêu đề, u8 số lựa chọn`, mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB`.
@@ -463,6 +804,121 @@ pub mod client {
             })
             .collect::<Option<Vec<_>>>()?;
         rd.done().then_some((capacity, rows))
+    }
+
+    pub fn talk(npc: u32) -> Vec<u8> {
+        npc.to_be_bytes().to_vec()
+    }
+
+    pub fn move_to(x: u16, y: u16) -> Vec<u8> {
+        Writer::new().u16(x).u16(y).into_bytes()
+    }
+
+    pub fn portal(id: u32) -> Vec<u8> {
+        id.to_be_bytes().to_vec()
+    }
+
+    /// Một NPC hoặc cổng trong gói Map: `(mã, tên, x, y)`.
+    pub type Spot = (u32, String, u16, u16);
+
+    /// Gói Map đã đọc.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MapInfo {
+        pub id: u16,
+        pub name: String,
+        pub width: u16,
+        pub height: u16,
+        pub x: u16,
+        pub y: u16,
+        pub npcs: Vec<Spot>,
+        pub portals: Vec<Spot>,
+    }
+
+    pub fn map(payload: &[u8]) -> Option<MapInfo> {
+        let mut rd = Reader::new(payload);
+        let (id, name, width, height) = (rd.u16()?, rd.str()?, rd.u16()?, rd.u16()?);
+        let (x, y) = (rd.u16()?, rd.u16()?);
+        let mut spots = || -> Option<Vec<Spot>> {
+            (0..rd.u16()?)
+                .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?, rd.u16()?)))
+                .collect()
+        };
+        let npcs = spots()?;
+        let portals = spots()?;
+        rd.done().then_some(MapInfo {
+            id,
+            name,
+            width,
+            height,
+            x,
+            y,
+            npcs,
+            portals,
+        })
+    }
+
+    /// Position: vị trí server giữ, khi Move bị từ chối.
+    pub fn position(payload: &[u8]) -> Option<(u16, u16)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u16()?, rd.u16()?);
+        rd.done().then_some(v)
+    }
+
+    /// Một nhiệm vụ của gói Quests.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct QuestRow {
+        pub id: u32,
+        pub name: String,
+        pub description: String,
+        pub step: u8,
+        pub progress: u32,
+        /// `(nội dung, cần)` của từng bước.
+        pub steps: Vec<(String, u32)>,
+    }
+
+    pub fn quests(payload: &[u8]) -> Option<Vec<QuestRow>> {
+        let mut rd = Reader::new(payload);
+        let rows = (0..rd.u16()?)
+            .map(|_| {
+                let (id, name, description) = (rd.u32()?, rd.str()?, rd.str()?);
+                let (step, progress) = (rd.u8()?, rd.u32()?);
+                let steps = (0..rd.u8()?)
+                    .map(|_| Some((rd.str()?, rd.u32()?)))
+                    .collect::<Option<Vec<_>>>()?;
+                Some(QuestRow {
+                    id,
+                    name,
+                    description,
+                    step,
+                    progress,
+                    steps,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(rows)
+    }
+
+    /// NpcSay: `(mã NPC, tên NPC, lời)`.
+    pub fn npc_say(payload: &[u8]) -> Option<(u32, String, String)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u32()?, rd.str()?, rd.str()?);
+        rd.done().then_some(v)
+    }
+
+    /// QuestDone: `(mã, tên, các dòng phần thưởng)`.
+    pub fn quest_done(payload: &[u8]) -> Option<(u32, String, Vec<String>)> {
+        let mut rd = Reader::new(payload);
+        let (id, name) = (rd.u32()?, rd.str()?);
+        let lines = (0..rd.u8()?)
+            .map(|_| rd.str())
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((id, name, lines))
+    }
+
+    pub fn notice(payload: &[u8]) -> Option<String> {
+        let mut rd = Reader::new(payload);
+        let s = rd.str()?;
+        rd.done().then_some(s)
     }
 
     /// Một hàng của CharacterOptions: tiêu đề và các lựa chọn (tên, bảng màu ARGB).
