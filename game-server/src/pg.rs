@@ -36,6 +36,19 @@ impl PgStore {
     }
 }
 
+/// Số ghi vào cột INTEGER, SMALLINT, BIGINT: lớn quá thì chặn ở mức tối đa thay vì quấn thành số âm.
+fn int(v: u32) -> i32 {
+    v.min(i32::MAX as u32) as i32
+}
+
+fn small(v: u16) -> i16 {
+    v.min(i16::MAX as u16) as i16
+}
+
+fn big(v: u64) -> i64 {
+    v.min(i64::MAX as u64) as i64
+}
+
 fn backend(e: sqlx::Error) -> StoreError {
     StoreError::Backend(e.to_string())
 }
@@ -171,10 +184,10 @@ impl Store for PgStore {
             .bind(&c.name)
             .bind(c.element as i16)
             .bind(c.level as i32)
-            .bind(c.exp as i64)
-            .bind(c.hp as i32)
-            .bind(c.mp as i32)
-            .bind(c.xu as i64)
+            .bind(big(c.exp))
+            .bind(int(c.hp))
+            .bind(int(c.mp))
+            .bind(big(c.xu))
             .bind(c.map as i32)
             .bind(c.x as i32)
             .bind(c.y as i32)
@@ -293,19 +306,19 @@ impl Store for PgStore {
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
-                .bind(c.exp as i64)
-                .bind(c.hp as i32)
-                .bind(c.mp as i32)
-                .bind(c.xu as i64)
+                .bind(big(c.exp))
+                .bind(int(c.hp))
+                .bind(int(c.mp))
+                .bind(big(c.xu))
                 .bind(c.map as i32)
                 .bind(c.x as i32)
                 .bind(c.y as i32)
-                .bind(c.points as i32)
-                .bind(c.skill_points as i32)
-                .bind(c.alloc[0] as i16)
-                .bind(c.alloc[1] as i16)
-                .bind(c.alloc[2] as i16)
-                .bind(c.alloc[3] as i16)
+                .bind(int(c.points))
+                .bind(int(c.skill_points))
+                .bind(small(c.alloc[0]))
+                .bind(small(c.alloc[1]))
+                .bind(small(c.alloc[2]))
+                .bind(small(c.alloc[3]))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
@@ -375,7 +388,7 @@ impl Store for PgStore {
                 .bind(character_id)
                 .bind(q.quest_id as i32)
                 .bind(q.step as i16)
-                .bind(q.progress as i32)
+                .bind(int(q.progress))
                 .bind(q.done)
                 .execute(&mut *tx)
                 .await

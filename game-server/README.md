@@ -184,7 +184,7 @@ Mật khẩu băm PBKDF2-SHA256, 60.000 vòng, muối 16 byte (như `LocalAuthSe
 
 ## Thế giới: bản đồ, NPC, cổng, di chuyển
 
-Nội dung ở **`data/world.toml`** (`src/world.rs`), không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ (kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, nhiệm vụ. Bộ hiện có là bộ mẫu của project: 2 bản đồ (Làng Khởi Đầu, Rừng Tre), 3 NPC, 2 cổng, 3 nhiệm vụ. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào. Sửa file rồi khởi động lại server; muốn dùng file khác thì `--data`.
+Nội dung ở **`data/world.toml`** (`src/world.rs`), không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ (kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, nhiệm vụ. Bộ hiện có là bộ mẫu của project: 2 bản đồ (Làng Khởi Đầu, Rừng Tre), 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào. Sửa file rồi khởi động lại server; muốn dùng file khác thì `--data`.
 
 ```toml
 start = { map = 1, x = 200, y = 400 }       # chỗ nhân vật mới xuất hiện
@@ -374,7 +374,7 @@ reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số l
 | `kill` | thắng `count` trận với quái `mob` | có |
 | `reach` | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) | có |
 
-**Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Ví dụ:
+**Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Số quá lớn cũng bị từ chối, để chỉ số không tràn và vừa cột database: mã vật phẩm/kỹ năng/nhiệm vụ tối đa 2147483647; HP, nội lực, sức đánh, phòng thủ, sát thương, hồi máu và các hệ số `[character]`, `[battle]` tối đa 1000000 (`VALUE_MAX`); giá, EXP, Xu thưởng tối đa 10^12 (`XU_MAX`). Ví dụ:
 
 ```text
 Dữ liệu thế giới sai, server không chạy.

@@ -147,21 +147,28 @@ impl Battle {
         } else {
             me.attack.saturating_sub(foe.defense).max(1)
         };
-        let mut damage = o.count(piece::SWORD) * per_sword;
+        let mut damage = o.count(piece::SWORD).saturating_mul(per_sword);
         let mut doubled = false;
         if damage > 0 && me.rage >= rules.rage_full {
-            damage *= 2;
+            damage = damage.saturating_mul(2);
             doubled = true;
             me.rage = 0;
         }
         foe.hp = foe.hp.saturating_sub(damage);
-        let heal =
-            (o.count(piece::HEART) * rules.heal_per_heart).min(me.max_hp - me.hp.min(me.max_hp));
+        let heal = o
+            .count(piece::HEART)
+            .saturating_mul(rules.heal_per_heart)
+            .min(me.max_hp.saturating_sub(me.hp));
         me.hp += heal;
-        let mana = (o.count(piece::YIN_YANG) * rules.mana_per_yin_yang)
-            .min(me.max_mp - me.mp.min(me.max_mp));
+        let mana = o
+            .count(piece::YIN_YANG)
+            .saturating_mul(rules.mana_per_yin_yang)
+            .min(me.max_mp.saturating_sub(me.mp));
         me.mp += mana;
-        me.rage = (me.rage + o.count(piece::PEACH) * rules.rage_per_peach).min(rules.rage_full);
+        me.rage = me
+            .rage
+            .saturating_add(o.count(piece::PEACH).saturating_mul(rules.rage_per_peach))
+            .min(rules.rage_full);
         let foe_dead = foe.hp == 0;
         if side == Side::Player {
             self.exp += o.count(piece::DROP) as u64 * rules.exp_per_drop

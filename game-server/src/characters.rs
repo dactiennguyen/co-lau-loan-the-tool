@@ -121,8 +121,12 @@ pub fn gain_exp(c: &mut Character, exp: u64, rules: &CharacterRules) -> u16 {
         c.exp = c.exp.min(exp_to_next(c.level));
     }
     let up = (c.level - start) as u32;
-    c.points += up * rules.points_per_level;
-    c.skill_points += up * rules.skill_points_per_level;
+    c.points = c
+        .points
+        .saturating_add(up.saturating_mul(rules.points_per_level));
+    c.skill_points = c
+        .skill_points
+        .saturating_add(up.saturating_mul(rules.skill_points_per_level));
     c.level - start
 }
 

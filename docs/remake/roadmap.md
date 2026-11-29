@@ -15,9 +15,9 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | PostgreSQL (sqlx, migration tự chạy), Docker Compose | xong |
 | Một máy chủ; mỗi tài khoản một nhân vật; tạo nhân vật (bảng lựa chọn do server gửi) | xong |
 | Vào game: server tự gửi nhân vật, bản đồ, túi, nhiệm vụ | xong |
-| Túi 42 ô, xếp chồng, túi khởi đầu | xong, chưa có thao tác của người chơi |
+| Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán được; chưa có vứt, sắp xếp |
 | Dữ liệu thế giới `data/world.toml` (bản đồ, NPC, cổng, quái, nhiệm vụ), kiểm tra lúc khởi động | xong, nội dung là bộ mẫu |
-| Nhiệm vụ: đạt cấp, nói chuyện, đưa đồ, đến bản đồ; tự nhận; trả thưởng trong transaction | xong; bước diệt quái chờ trận đấu |
+| Nhiệm vụ: đạt cấp, nói chuyện, đưa đồ, đến bản đồ; tự nhận; trả thưởng trong transaction | xong |
 | Di chuyển do server kiểm (biên bản đồ, tốc độ), phải lại gần NPC/cổng, đổi bản đồ qua cổng | xong; chưa có tường |
 | Trận đấu match-3 do server tính (luật chép từ `Core/Match3`, AI quái, hết giờ lượt, bỏ chạy), client kiểm bằng CRC | xong |
 | Quái trên bản đồ: thách đấu khi đứng gần, một người một con, hồi sinh | xong |
@@ -62,29 +62,27 @@ Phụ thuộc: mục 1.
 
 Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đến bước diệt quái.
 
-### 3. Trận đấu match-3 do server tính (L)
+### 3. Trận đấu match-3 (phần server xong 29/11)
 
-Phần chơi chính. Phần server làm được ngay, thử bằng test và client mẫu; màn trận đấu Unity để tới mốc 5.
+Đã có: server giữ bàn và bộ sinh số, kiểm nước đi, chạy AI quái, tính sát thương, hồi máu, nội lực, nộ, thêm lượt, hết giờ lượt, bỏ chạy, bình và kỹ năng trong trận, phần thưởng, bước nhiệm vụ `kill`. Còn:
 
-- Server giữ bàn cờ và seed, kiểm từng nước đi, tính rơi viên và combo, chạy AI quái, tính sát thương, HP, nội lực, thêm lượt, thắng thua. Client chỉ gửi nước đi và vẽ lại.
-- Chép luật match-3 sang Rust (`Core/Match3` là bản C#), dùng chung bộ ca test hai bên như luật đăng ký.
-- Kỹ năng theo hệ (Hỏa, Lôi, Thủy), dùng bình trong trận, giới hạn thời gian mỗi lượt.
-- Phần thưởng: EXP, Xu, đồ rơi; nối bước nhiệm vụ `kill` (`quests::won_battle` đã viết sẵn).
-- Màn trận đấu trong Unity, dùng `Core/Match3` để chạy hiệu ứng.
+- Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
+- Quái dùng kỹ năng; kỹ năng tác động lên bàn cờ (đổi viên, nổ hàng).
+- Cân bằng số liệu: mọi số trong `[battle]`, `[[mob]]`, `[[skill]]` đang là số tạm.
 
-### 4. Quái trên bản đồ (M)
+### 4. Quái trên bản đồ (phần server xong 29/11)
 
-Phụ thuộc: mục 3.
+Đã có: `[[spawn]]` trong `world.toml`, gói Mobs, thách đấu khi đứng gần, một người một con, hồi sinh. Còn:
 
-- Bảng quái của từng bản đồ trong `world.toml`: loại, cấp, số lượng, chỗ xuất hiện, thời gian hồi sinh.
-- Gói danh sách quái, gói thách đấu (phải đứng gần), quái biến mất khi đang đánh hoặc đã chết.
+- Báo cho người khác cùng bản đồ khi quái bị đánh, chết, hồi sinh (cần mục 6; hiện chỉ người đánh nhận gói Mobs mới).
+- Boss nhiều người đánh.
 
 ### 5. Nhân vật, túi đồ, trang bị (M–L)
 
-- Danh mục vật phẩm chuyển từ code (`items.rs`) sang file dữ liệu, kiểm tra lúc khởi động như `world.toml`.
-- Thao tác túi: dùng (bình ngoài trận), vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
-- Trang bị: các ô mặc trên người, chỉ số cộng từ đồ, độ bền.
-- Điểm tiềm năng, điểm kỹ năng, cây kỹ năng theo hệ.
+Đã có (29/11): vật phẩm trong `world.toml`, dùng bình, trang bị 6 ô, điểm tiềm năng, điểm kỹ năng, kỹ năng theo hệ. Còn:
+
+- Thao tác túi: vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
+- Độ bền trang bị, chế tạo, nâng cấp.
 - Thay các **công thức tạm**: HP, nội lực, EXP lên cấp, cấp tối đa 150, tốc độ đi 5 ô/giây.
 
 ### 6. Nhiều người chơi (M–L)
@@ -100,7 +98,7 @@ Phụ thuộc: mục 3.
 
 ### 8. Kinh tế (M)
 
-- Cửa hàng NPC: mua, bán bằng Xu; giá trong file dữ liệu.
+- Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11.
 - Sau này: chợ giữa người chơi, gửi thư kèm đồ.
 
 ### 9. Nhiệm vụ mở rộng (S–M)
@@ -124,7 +122,7 @@ Phụ thuộc: mục 3.
 Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do chủ project điền:
 
 - Bản đồ, NPC, cổng, quái, nhiệm vụ: vào `game-server/data/world.toml`.
-- Vật phẩm, kỹ năng, công thức chỉ số: vào các file dữ liệu sẽ có ở mục 5.
+- Vật phẩm, kỹ năng, cửa hàng, công thức chỉ số, luật trận: cũng trong `world.toml` (`[[item]]`, `[[skill]]`, `[character]`, `[battle]`). Số quá lớn bị từ chối lúc khởi động (`VALUE_MAX`, `XU_MAX` trong `world.rs`).
 - Hình, âm thanh: theo giấy phép. Repo đang công khai, nên tài nguyên có bản quyền không đưa lên git (`Assets/Licensed/` đã nằm trong `.gitignore`).
 
 ## Lộ trình đề xuất
@@ -143,7 +141,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 
 - `skipValidation = true` trong `GameApp` (Unity): mọi form không kiểm tra, đăng nhập gì cũng vào.
 - Màn Chọn máy chủ và `GameApp.Servers` còn trong Unity dù chỉ có một máy chủ.
-- Công thức HP, nội lực, EXP, tốc độ đi và danh mục 4 vật phẩm là số tạm.
-- `data/world.toml` là bộ mẫu: 2 bản đồ, 3 NPC, 2 cổng, 3 nhiệm vụ.
+- Mọi con số trong `world.toml` (công thức chỉ số, luật trận, 6 vật phẩm, 6 kỹ năng, 2 loại quái), EXP lên cấp và tốc độ đi là số tạm.
+- `data/world.toml` là bộ mẫu: 2 bản đồ, 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
 - Server gửi lại cả túi mỗi khi túi đổi.

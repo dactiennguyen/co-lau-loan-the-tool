@@ -26,6 +26,12 @@ pub const TEXT_MAX: usize = 500;
 pub const DESCRIPTION_MAX: usize = 2000;
 pub const STEPS_MAX: usize = 50;
 pub const REWARD_ITEMS_MAX: usize = 20;
+/// Mã vật phẩm, kỹ năng, nhiệm vụ lưu vào cột INTEGER.
+pub const ID_MAX: u32 = i32::MAX as u32;
+/// Số lớn nhất cho HP, nội lực, sức đánh, phòng thủ, hồi máu, sát thương và các hệ số trong dữ liệu.
+pub const VALUE_MAX: u32 = 1_000_000;
+/// Giá, EXP và Xu thưởng lớn nhất trong dữ liệu.
+pub const XU_MAX: u64 = 1_000_000_000_000;
 
 /// Hai điểm cách nhau không quá `range`.
 pub fn near(ax: u16, ay: u16, bx: u16, by: u16, range: u32) -> bool {
@@ -192,8 +198,10 @@ impl SkillDef {
     pub fn effect(&self, k: u8) -> (u32, u32) {
         let up = k.max(1) as u32 - 1;
         (
-            self.damage + self.damage_per_level * up,
-            self.heal + self.heal_per_level * up,
+            self.damage
+                .saturating_add(self.damage_per_level.saturating_mul(up)),
+            self.heal
+                .saturating_add(self.heal_per_level.saturating_mul(up)),
         )
     }
 
@@ -557,6 +565,105 @@ impl Catalog {
         self.map(map).is_some_and(|m| x < m.width && y < m.height)
     }
 
+    /// Mã và số quá lớn: chỉ số tính từ chúng phải vừa cột database và không tràn khi cộng nhân.
+    fn number_problems(&self, out: &mut Vec<String>) {
+        let mut id = |at: String, v: u32| {
+            if v > ID_MAX {
+                out.push(format!("{at}: mã {v} lớn hơn {ID_MAX}"));
+            }
+        };
+        self.items
+            .iter()
+            .for_each(|i| id(format!("vật phẩm {}", i.id), i.id));
+        self.skills
+            .iter()
+            .for_each(|k| id(format!("kỹ năng {}", k.id), k.id));
+        self.quests
+            .iter()
+            .for_each(|q| id(format!("nhiệm vụ {}", q.id), q.id));
+
+        let mut values: Vec<(String, u64, u64)> = Vec::new();
+        let mut v = |at: &str, what: &str, n: u32| {
+            values.push((format!("{at}: {what}"), n as u64, VALUE_MAX as u64))
+        };
+        for it in &self.items {
+            let at = format!("vật phẩm {}", it.id);
+            if let Some(e) = &it.use_effect {
+                v(&at, "use.hp", e.hp);
+                v(&at, "use.mp", e.mp);
+            }
+            if let Some(e) = &it.equip {
+                v(&at, "equip.attack", e.attack);
+                v(&at, "equip.defense", e.defense);
+                v(&at, "equip.hp", e.hp);
+                v(&at, "equip.mp", e.mp);
+                v(&at, "equip.level", e.level as u32);
+            }
+        }
+        for k in &self.skills {
+            let at = format!("kỹ năng {}", k.id);
+            v(&at, "mp", k.mp);
+            v(&at, "damage", k.damage);
+            v(&at, "damage_per_level", k.damage_per_level);
+            v(&at, "heal", k.heal);
+            v(&at, "heal_per_level", k.heal_per_level);
+        }
+        for m in &self.mobs {
+            let at = format!("quái {}", m.id);
+            v(&at, "hp", m.hp);
+            v(&at, "mp", m.mp);
+            v(&at, "attack", m.attack);
+            v(&at, "defense", m.defense);
+        }
+        let r = &self.character;
+        for (what, n) in [
+            ("hp_base", r.hp_base),
+            ("hp_per_level", r.hp_per_level),
+            ("hp_per_vitality", r.hp_per_vitality),
+            ("mp_base", r.mp_base),
+            ("mp_per_level", r.mp_per_level),
+            ("mp_per_energy", r.mp_per_energy),
+            ("attack_per_strength", r.attack_per_strength),
+            ("defense_per_point", r.defense_per_point),
+            ("points_per_level", r.points_per_level),
+            ("skill_points_per_level", r.skill_points_per_level),
+        ] {
+            v("character", what, n);
+        }
+        let b = &self.battle;
+        for (what, n) in [
+            ("heal_per_heart", b.heal_per_heart),
+            ("mana_per_yin_yang", b.mana_per_yin_yang),
+            ("rage_per_peach", b.rage_per_peach),
+            ("rage_full", b.rage_full),
+            ("player_attack_base", b.player_attack_base),
+            ("player_attack_per_level", b.player_attack_per_level),
+        ] {
+            v("battle", what, n);
+        }
+        let mut x = |at: String, n: u64| values.push((at, n, XU_MAX));
+        for it in &self.items {
+            x(format!("vật phẩm {}: price", it.id), it.price);
+            x(format!("vật phẩm {}: sell", it.id), it.sell);
+        }
+        for m in &self.mobs {
+            x(format!("quái {}: exp", m.id), m.exp);
+            x(format!("quái {}: xu", m.id), m.xu);
+        }
+        for q in &self.quests {
+            x(format!("nhiệm vụ {}: reward.exp", q.id), q.reward.exp);
+            x(format!("nhiệm vụ {}: reward.xu", q.id), q.reward.xu);
+        }
+        x("battle: exp_per_drop".into(), b.exp_per_drop);
+        x("battle: exp_per_star".into(), b.exp_per_star);
+        x("battle: xu_per_gold".into(), b.xu_per_gold);
+        for (at, n, max) in values {
+            if n > max {
+                out.push(format!("{at} = {n} lớn hơn {max}"));
+            }
+        }
+    }
+
     /// Mọi chỗ sai của dữ liệu.
     fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -718,6 +825,7 @@ impl Catalog {
             }
             place(&mut out, &at, sp.map, sp.x, sp.y);
         }
+        self.number_problems(&mut out);
         let b = &self.battle;
         if b.turn_secs == 0 {
             out.push("battle: turn_secs phải lớn hơn 0".into());
@@ -982,5 +1090,43 @@ mod tests {
         assert!(Catalog::parse("[[quest]]\nid = 1\nkhongco = 2")
             .unwrap_err()
             .starts_with("Sai cú pháp"));
+    }
+
+    #[test]
+    fn numbers_too_big_for_the_database_are_rejected() {
+        let text = r#"
+            start = { map = 1, x = 0, y = 0 }
+            [character]
+            hp_per_vitality = 2000000
+            [battle]
+            xu_per_gold = 2000000000000
+            [[map]]
+            id = 1
+            name = "A"
+            width = 64
+            height = 64
+            [[item]]
+            id = 3000000000
+            name = "Kiếm"
+            price = 2000000000000
+            equip = { slot = "weapon", attack = 1000001 }
+            [[mob]]
+            id = 1
+            name = "Q"
+            level = 1
+            hp = 1000001
+            attack = 1
+        "#;
+        let err = Catalog::parse(text).unwrap_err();
+        for want in [
+            "vật phẩm 3000000000: mã 3000000000 lớn hơn 2147483647",
+            "vật phẩm 3000000000: equip.attack = 1000001 lớn hơn 1000000",
+            "vật phẩm 3000000000: price = 2000000000000 lớn hơn 1000000000000",
+            "quái 1: hp = 1000001 lớn hơn 1000000",
+            "character: hp_per_vitality = 2000000 lớn hơn 1000000",
+            "battle: xu_per_gold = 2000000000000 lớn hơn 1000000000000",
+        ] {
+            assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
+        }
     }
 }

@@ -623,7 +623,7 @@ where
 }
 
 /// Chạy một thao tác của người chơi trong `Store::update_player`: đặt vị trí server đang giữ vào nhân vật, chạy
-/// `f`, lưu (cả vị trí). `f` từ chối thì gửi Notice với câu từ chối và trả `None`.
+/// `f`, lưu (cả vị trí). `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.
 async fn act<W, F>(
     w: &mut W,
     shared: &Shared,
@@ -649,7 +649,11 @@ where
             Box::new(|p| {
                 let c = &mut p.character;
                 (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+                // Từ chối thì bỏ mọi thay đổi `f` đã làm, chỉ lưu vị trí.
+                let before = p.clone();
                 if let Err(e) = f(cat, p, &mut out) {
+                    *p = before;
+                    out = Outcome::default();
                     refused = Some(e);
                 }
                 snap = Some(p.clone());
