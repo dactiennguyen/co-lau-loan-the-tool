@@ -5,7 +5,7 @@
 use unicode_normalization::UnicodeNormalization;
 
 use crate::accounts::SERVER_ERROR;
-use crate::servers;
+use crate::items;
 use crate::store::{Appearance, Character, Store, StoreError};
 
 pub const NAME_MIN: usize = 5;
@@ -97,34 +97,57 @@ pub fn check_appearance(a: &Appearance) -> Option<String> {
         .map(|row| format!("Chưa chọn {}", TITLES[row]))
 }
 
-/// Tạo nhân vật cho `username` ở `server_id`. Trả nhân vật đã lưu, hoặc câu báo lỗi cho người chơi.
+/// Chỗ nhân vật mới xuất hiện (bản đồ, x, y). Tạm, tới khi có dữ liệu bản đồ.
+pub const SPAWN: (u16, u16, u16) = (1, 200, 300);
+
+/// HP tối đa theo cấp. Công thức tạm của project, chưa theo game.
+pub fn max_hp(level: u16) -> u32 {
+    100 + 20 * (level.max(1) as u32 - 1)
+}
+
+/// Nội lực tối đa theo cấp (tạm).
+pub fn max_mp(level: u16) -> u32 {
+    50 + 10 * (level.max(1) as u32 - 1)
+}
+
+/// EXP cần để lên cấp kế tiếp (tạm).
+pub fn exp_to_next(level: u16) -> u64 {
+    let l = level.max(1) as u64;
+    100 * l * l
+}
+
+/// Tạo nhân vật cho `username`, kèm túi đồ khởi đầu. Trả nhân vật đã lưu, hoặc câu báo lỗi cho người chơi.
 pub async fn create(
     store: &dyn Store,
     username: &str,
-    server_id: &str,
     name: &str,
     appearance: Appearance,
 ) -> Result<Character, String> {
-    let Some(server) = servers::find(server_id) else {
-        return Err("Máy chủ không tồn tại".into());
-    };
-    if server.load == 0 {
-        return Err("Máy chủ đang bảo trì, hãy chọn máy chủ khác".into());
-    }
     if let Some(e) = check_name(name).or_else(|| check_appearance(&appearance)) {
         return Err(e);
     }
+    let (map, x, y) = SPAWN;
     let character = Character {
+        id: 0,
         username: username.into(),
-        server_id: server_id.into(),
         name: normalize_name(name),
         element: ELEMENT_IDS[appearance[ELEMENT_ROW] as usize],
         level: 1,
+        exp: 0,
+        hp: max_hp(1),
+        mp: max_mp(1),
+        xu: 0,
+        map,
+        x,
+        y,
         appearance,
     };
-    match store.insert_character(character.clone()).await {
-        Ok(()) => Ok(character),
-        Err(StoreError::ServerTaken) => Err("Tài khoản đã có nhân vật ở máy chủ này".into()),
+    match store
+        .insert_character(character, items::starter_bag())
+        .await
+    {
+        Ok(c) => Ok(c),
+        Err(StoreError::HasCharacter) => Err("Tài khoản đã có nhân vật".into()),
         Err(StoreError::NameTaken) => Err("Tên nhân vật đã có người dùng".into()),
         Err(e) => {
             eprintln!("lỗi database: {e:?}");
@@ -179,39 +202,38 @@ mod tests {
         );
     }
 
+    #[test]
+    fn stats_grow_with_level() {
+        assert_eq!((max_hp(1), max_mp(1), exp_to_next(1)), (100, 50, 100));
+        assert_eq!(
+            (max_hp(10), max_mp(10), exp_to_next(10)),
+            (280, 140, 10_000)
+        );
+        assert_eq!(max_hp(0), max_hp(1));
+    }
+
     #[tokio::test]
-    async fn one_character_per_server_and_unique_names() {
+    async fn one_character_per_account_and_unique_names() {
         let store = MemoryStore::default();
-        let c = create(&store, "an", "s1", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
+        let c = create(&store, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
             .await
             .unwrap();
-        assert_eq!(c.element, 2);
+        assert_eq!((c.element, c.level, c.hp, c.mp), (2, 1, 100, 50));
+        assert_eq!((c.map, c.x, c.y), SPAWN);
+        assert!(c.id > 0);
+        assert_eq!(store.bag(c.id).await.unwrap(), items::starter_bag());
         assert_eq!(
-            create(&store, "an", "s1", "Lê Lợi Lợi", [0; 6])
+            create(&store, "an", "Lê Lợi Lợi", [0; 6])
                 .await
                 .unwrap_err(),
-            "Tài khoản đã có nhân vật ở máy chủ này"
+            "Tài khoản đã có nhân vật"
         );
         assert_eq!(
-            create(&store, "binh", "s1", "LÝ CÔNG UẨN", [0; 6])
+            create(&store, "binh", "LÝ CÔNG UẨN", [0; 6])
                 .await
                 .unwrap_err(),
             "Tên nhân vật đã có người dùng"
         );
-        assert!(create(&store, "binh", "s2", "Lý Công Uẩn", [0; 6])
-            .await
-            .is_ok());
-        assert_eq!(
-            create(&store, "binh", "s0", "Trần Quốc", [0; 6])
-                .await
-                .unwrap_err(),
-            "Máy chủ đang bảo trì, hãy chọn máy chủ khác"
-        );
-        assert_eq!(
-            create(&store, "binh", "zz", "Trần Quốc", [0; 6])
-                .await
-                .unwrap_err(),
-            "Máy chủ không tồn tại"
-        );
+        assert!(create(&store, "binh", "Trần Quốc", [0; 6]).await.is_ok());
     }
 }

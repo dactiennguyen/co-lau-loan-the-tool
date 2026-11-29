@@ -2,9 +2,9 @@
 
 pub mod accounts;
 pub mod characters;
+pub mod items;
 pub mod pg;
 pub mod protocol;
 pub mod rules;
 pub mod server;
-pub mod servers;
 pub mod store;

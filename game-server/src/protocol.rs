@@ -16,8 +16,8 @@ pub mod c2s {
     pub const REGISTER: u16 = 2;
     pub const LOGIN: u16 = 3;
     pub const PING: u16 = 4;
-    /// Cần đăng nhập trước.
-    pub const SERVER_LIST: u16 = 5;
+    /// Từ đây trở xuống cần đăng nhập trước.
+    pub const ENTER_GAME: u16 = 5;
     pub const CHARACTER_OPTIONS: u16 = 6;
     pub const CREATE_CHARACTER: u16 = 7;
 }
@@ -28,9 +28,12 @@ pub mod s2c {
     pub const REGISTER_RESULT: u16 = 2;
     pub const LOGIN_RESULT: u16 = 3;
     pub const PONG: u16 = 4;
-    pub const SERVER_LIST: u16 = 5;
+    pub const ENTER_RESULT: u16 = 5;
     pub const CHARACTER_OPTIONS: u16 = 6;
     pub const CREATE_RESULT: u16 = 7;
+    /// Server tự gửi sau EnterResult có nhân vật.
+    pub const CHARACTER_INFO: u16 = 8;
+    pub const BAG: u16 = 9;
     pub const ERROR: u16 = 255;
 }
 
@@ -116,6 +119,10 @@ impl Writer {
         self.0.extend_from_slice(&v.to_be_bytes());
         self
     }
+    pub fn u64(mut self, v: u64) -> Self {
+        self.0.extend_from_slice(&v.to_be_bytes());
+        self
+    }
     /// Chuỗi dài hơn 65.535 byte bị cắt ở ranh giới ký tự gần nhất.
     pub fn str(mut self, s: &str) -> Self {
         let mut end = s.len().min(u16::MAX as usize);
@@ -157,6 +164,9 @@ impl<'a> Reader<'a> {
     pub fn u32(&mut self) -> Option<u32> {
         let b = self.take(4)?;
         Some(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    }
+    pub fn u64(&mut self) -> Option<u64> {
+        Some(u64::from_be_bytes(self.take(8)?.try_into().ok()?))
     }
     pub fn str(&mut self) -> Option<String> {
         let n = self.u16()? as usize;

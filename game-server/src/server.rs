@@ -1,7 +1,7 @@
 //! Server TCP: mỗi kết nối một task, đọc gói theo `protocol`, trả lời từng gói. Bảng gói ở README.md.
 //!
 //! Luồng: Hello trước (sai phiên bản thì bị đóng), rồi Register/Login/Ping; sau khi đăng nhập thì thêm
-//! ServerList, CharacterOptions, CreateCharacter. Không có gói nào trong `IDLE` thì đóng kết nối
+//! EnterGame, CharacterOptions, CreateCharacter. Chỉ có một máy chủ (README.md). Không có gói nào trong `IDLE` thì đóng kết nối
 //! (client nên Ping mỗi ~20 s). Sai mật khẩu `MAX_LOGIN_FAILS` lần trong một kết nối thì đóng kết nối.
 
 use std::net::SocketAddr;
@@ -15,12 +15,12 @@ use tokio::time::timeout;
 
 use crate::accounts::{self, AuthResult, SERVER_ERROR};
 use crate::characters;
+use crate::items::{self, BAG_CAPACITY};
 use crate::protocol::{
     self, c2s, read_frame, s2c, write_frame, FrameError, Reader, Writer, PROTOCOL_VERSION,
 };
 use crate::rules::{Date, RegisterForm};
-use crate::servers::SERVERS;
-use crate::store::{Account, Appearance, Character, Store};
+use crate::store::{Account, Appearance, BagItem, Character, Store};
 
 pub const IDLE: Duration = Duration::from_secs(60);
 pub const MAX_LOGIN_FAILS: u32 = 5;
@@ -102,7 +102,7 @@ where
         }
         let needs_login = matches!(
             frame.opcode,
-            c2s::SERVER_LIST | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
+            c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
         );
         if needs_login && conn.user.is_none() {
             return fail(w, "Chưa đăng nhập").await;
@@ -174,19 +174,29 @@ where
                 };
                 send(w, s2c::PONG, &Writer::new().u32(token).into_bytes()).await?;
             }
-            c2s::SERVER_LIST => {
+            c2s::ENTER_GAME => {
                 if !rd.done() {
-                    return fail(w, "Gói ServerList sai bố cục").await;
+                    return fail(w, "Gói EnterGame sai bố cục").await;
                 }
                 let user = conn.user.as_deref().unwrap_or_default();
-                let mine = match shared.store.characters(user).await {
-                    Ok(list) => list,
+                let loaded = match shared.store.character(user).await {
+                    Ok(Some(c)) => shared.store.bag(c.id).await.map(|bag| Some((c, bag))),
+                    Ok(None) => Ok(None),
+                    Err(e) => Err(e),
+                };
+                match loaded {
                     Err(e) => {
                         eprintln!("[{peer}] lỗi database: {e:?}");
                         return fail(w, SERVER_ERROR).await;
                     }
-                };
-                send(w, s2c::SERVER_LIST, &server_list_body(&mine)).await?;
+                    Ok(None) => send(w, s2c::ENTER_RESULT, &[0]).await?,
+                    Ok(Some((c, bag))) => {
+                        send(w, s2c::ENTER_RESULT, &[1]).await?;
+                        send(w, s2c::CHARACTER_INFO, &info_body(&c)).await?;
+                        send(w, s2c::BAG, &bag_body(&bag)).await?;
+                        eprintln!("[{peer}] {user} vào game với {}", c.name);
+                    }
+                }
             }
             c2s::CHARACTER_OPTIONS => {
                 if !rd.done() {
@@ -195,15 +205,14 @@ where
                 send(w, s2c::CHARACTER_OPTIONS, &options_body()).await?;
             }
             c2s::CREATE_CHARACTER => {
-                let Some((server_id, name, appearance)) = parse_create(&mut rd) else {
+                let Some((name, appearance)) = parse_create(&mut rd) else {
                     return fail(w, "Gói CreateCharacter sai bố cục").await;
                 };
                 let user = conn.user.clone().unwrap_or_default();
                 let result =
-                    characters::create(shared.store.as_ref(), &user, &server_id, &name, appearance)
-                        .await;
+                    characters::create(shared.store.as_ref(), &user, &name, appearance).await;
                 if let Ok(c) = &result {
-                    eprintln!("[{peer}] {user} tạo nhân vật {} ở {}", c.name, c.server_id);
+                    eprintln!("[{peer}] {user} tạo nhân vật {}", c.name);
                 }
                 let body = match &result {
                     Ok(c) => character(Writer::new().u8(1), c).into_bytes(),
@@ -228,14 +237,13 @@ fn parse_register(rd: &mut Reader) -> Option<RegisterForm> {
     rd.done().then_some(form)
 }
 
-fn parse_create(rd: &mut Reader) -> Option<(String, String, Appearance)> {
-    let server_id = rd.str()?;
+fn parse_create(rd: &mut Reader) -> Option<(String, Appearance)> {
     let name = rd.str()?;
     let mut a = [0u8; 6];
     for v in a.iter_mut() {
         *v = rd.u8()?;
     }
-    rd.done().then_some((server_id, name, a))
+    rd.done().then_some((name, a))
 }
 
 /// `u8 1, str tên tài khoản, str họ tên` khi thành công; `u8 0, str câu báo lỗi` khi không.
@@ -254,23 +262,40 @@ fn auth_body(r: &AuthResult) -> Vec<u8> {
     }
 }
 
-/// Khối nhân vật: `str máy chủ, str tên, u8 mã hệ, u16 cấp, u8×6 lựa chọn`.
+/// Khối nhân vật: `str tên, u8 mã hệ, u16 cấp, u8×6 lựa chọn`.
 fn character(w: Writer, c: &Character) -> Writer {
-    let w = w.str(&c.server_id).str(&c.name).u8(c.element).u16(c.level);
+    let w = w.str(&c.name).u8(c.element).u16(c.level);
     c.appearance.iter().fold(w, |w, &v| w.u8(v))
 }
 
-/// `u8 số máy chủ`, mỗi máy chủ: `str id, str tên, u8 tải, u8 mới, u8 có nhân vật`, rồi khối nhân vật nếu có.
-fn server_list_body(mine: &[Character]) -> Vec<u8> {
-    let mut w = Writer::new().u8(SERVERS.len() as u8);
-    for s in &SERVERS {
-        w = w.str(s.id).str(s.name).u8(s.load).u8(s.is_new as u8);
-        w = match mine.iter().find(|c| c.server_id == s.id) {
-            Some(c) => character(w.u8(1), c),
-            None => w.u8(0),
-        };
-    }
-    w.into_bytes()
+/// CharacterInfo: khối nhân vật, rồi `u64 exp, u64 exp lên cấp, u32 hp, u32 hp tối đa, u32 nội lực,
+/// u32 nội lực tối đa, u64 xu, u16 bản đồ, u16 x, u16 y`.
+fn info_body(c: &Character) -> Vec<u8> {
+    character(Writer::new(), c)
+        .u64(c.exp)
+        .u64(characters::exp_to_next(c.level))
+        .u32(c.hp)
+        .u32(characters::max_hp(c.level))
+        .u32(c.mp)
+        .u32(characters::max_mp(c.level))
+        .u64(c.xu)
+        .u16(c.map)
+        .u16(c.x)
+        .u16(c.y)
+        .into_bytes()
+}
+
+/// Bag: `u8 sức chứa, u8 số ô có đồ`, mỗi ô: `u8 ô, u32 mã vật phẩm, str tên, u16 số lượng`.
+fn bag_body(bag: &[BagItem]) -> Vec<u8> {
+    let w = Writer::new().u8(BAG_CAPACITY).u8(bag.len() as u8);
+    bag.iter()
+        .fold(w, |w, it| {
+            w.u8(it.slot)
+                .u32(it.item_id)
+                .str(&items::name(it.item_id))
+                .u16(it.qty)
+        })
+        .into_bytes()
 }
 
 /// `u8 số hàng`, mỗi hàng: `str tiêu đề, u8 số lựa chọn`, mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB`.
@@ -322,10 +347,10 @@ pub mod client {
         Writer::new().str(user).str(pass).into_bytes()
     }
 
-    pub fn create(server_id: &str, name: &str, appearance: Appearance) -> Vec<u8> {
+    pub fn create(name: &str, appearance: Appearance) -> Vec<u8> {
         appearance
             .iter()
-            .fold(Writer::new().str(server_id).str(name), |w, &v| w.u8(v))
+            .fold(Writer::new().str(name), |w, &v| w.u8(v))
             .into_bytes()
     }
 
@@ -339,8 +364,8 @@ pub mod client {
         }
     }
 
+    /// Đọc khối nhân vật; các trường không có trong khối để 0 hoặc trống.
     fn read_character(rd: &mut Reader) -> Option<Character> {
-        let server_id = rd.str()?;
         let name = rd.str()?;
         let element = rd.u8()?;
         let level = rd.u16()?;
@@ -349,16 +374,23 @@ pub mod client {
             *v = rd.u8()?;
         }
         Some(Character {
+            id: 0,
             username: String::new(),
-            server_id,
             name,
             element,
             level,
+            exp: 0,
+            hp: 0,
+            mp: 0,
+            xu: 0,
+            map: 0,
+            x: 0,
+            y: 0,
             appearance,
         })
     }
 
-    /// Đọc CreateResult: nhân vật vừa tạo (trường `username` để trống) hoặc câu báo lỗi.
+    /// Đọc CreateResult: nhân vật vừa tạo hoặc câu báo lỗi.
     pub fn create_result(payload: &[u8]) -> Option<Result<Character, String>> {
         let mut rd = Reader::new(payload);
         match rd.u8()? {
@@ -368,36 +400,69 @@ pub mod client {
         }
     }
 
-    /// Một dòng của ServerList.
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub struct ServerRow {
-        pub id: String,
-        pub name: String,
-        pub load: u8,
-        pub is_new: bool,
-        pub character: Option<Character>,
+    /// Đọc EnterResult: có nhân vật hay chưa.
+    pub fn enter_result(payload: &[u8]) -> Option<bool> {
+        match payload {
+            [0] => Some(false),
+            [1] => Some(true),
+            _ => None,
+        }
     }
 
-    pub fn server_list(payload: &[u8]) -> Option<Vec<ServerRow>> {
+    /// CharacterInfo đã đọc: nhân vật (không có `id`, `username`) và các chỉ số tối đa.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Info {
+        pub character: Character,
+        pub exp_to_next: u64,
+        pub max_hp: u32,
+        pub max_mp: u32,
+    }
+
+    pub fn character_info(payload: &[u8]) -> Option<Info> {
         let mut rd = Reader::new(payload);
-        let n = rd.u8()?;
-        let mut rows = Vec::with_capacity(n as usize);
-        for _ in 0..n {
-            let (id, name, load, is_new) = (rd.str()?, rd.str()?, rd.u8()?, rd.u8()? == 1);
-            let character = if rd.u8()? == 1 {
-                Some(read_character(&mut rd)?)
-            } else {
-                None
-            };
-            rows.push(ServerRow {
-                id,
-                name,
-                load,
-                is_new,
-                character,
-            });
-        }
-        rd.done().then_some(rows)
+        let mut c = read_character(&mut rd)?;
+        c.exp = rd.u64()?;
+        let exp_to_next = rd.u64()?;
+        c.hp = rd.u32()?;
+        let max_hp = rd.u32()?;
+        c.mp = rd.u32()?;
+        let max_mp = rd.u32()?;
+        c.xu = rd.u64()?;
+        c.map = rd.u16()?;
+        c.x = rd.u16()?;
+        c.y = rd.u16()?;
+        rd.done().then_some(Info {
+            character: c,
+            exp_to_next,
+            max_hp,
+            max_mp,
+        })
+    }
+
+    /// Một ô của Bag.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct BagRow {
+        pub slot: u8,
+        pub item_id: u32,
+        pub name: String,
+        pub qty: u16,
+    }
+
+    /// Đọc Bag: sức chứa và các ô có đồ.
+    pub fn bag(payload: &[u8]) -> Option<(u8, Vec<BagRow>)> {
+        let mut rd = Reader::new(payload);
+        let capacity = rd.u8()?;
+        let rows = (0..rd.u8()?)
+            .map(|_| {
+                Some(BagRow {
+                    slot: rd.u8()?,
+                    item_id: rd.u32()?,
+                    name: rd.str()?,
+                    qty: rd.u16()?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((capacity, rows))
     }
 
     /// Một hàng của CharacterOptions: tiêu đề và các lựa chọn (tên, bảng màu ARGB).

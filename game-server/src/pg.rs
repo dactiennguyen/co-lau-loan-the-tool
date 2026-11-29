@@ -3,7 +3,7 @@
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::Row;
 
-use crate::store::{Account, BoxFuture, Character, Store, StoreError};
+use crate::store::{Account, BagItem, BoxFuture, Character, Store, StoreError};
 
 pub struct PgStore {
     pool: PgPool,
@@ -93,56 +93,107 @@ impl Store for PgStore {
         })
     }
 
-    fn characters<'a>(
+    fn character<'a>(
         &'a self,
         username: &'a str,
-    ) -> BoxFuture<'a, Result<Vec<Character>, StoreError>> {
+    ) -> BoxFuture<'a, Result<Option<Character>, StoreError>> {
         Box::pin(async move {
-            let rows = sqlx::query(
-                "SELECT username, server_id, name, element, level, appearance FROM characters
-                 WHERE username = $1 ORDER BY created_at",
+            let row = sqlx::query(
+                "SELECT id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance
+                 FROM characters WHERE username = $1",
             )
             .bind(username)
-            .fetch_all(&self.pool)
+            .fetch_optional(&self.pool)
             .await
             .map_err(backend)?;
-            rows.into_iter()
-                .map(|r| {
-                    Ok(Character {
-                        username: r.get("username"),
-                        server_id: r.get("server_id"),
-                        name: r.get("name"),
-                        element: r.get::<i16, _>("element") as u8,
-                        level: r.get::<i32, _>("level") as u16,
-                        appearance: fixed(r.get("appearance"))?,
-                    })
-                })
-                .collect()
+            let Some(r) = row else { return Ok(None) };
+            Ok(Some(Character {
+                id: r.get("id"),
+                username: r.get("username"),
+                name: r.get("name"),
+                element: r.get::<i16, _>("element") as u8,
+                level: r.get::<i32, _>("level") as u16,
+                exp: r.get::<i64, _>("exp") as u64,
+                hp: r.get::<i32, _>("hp") as u32,
+                mp: r.get::<i32, _>("mp") as u32,
+                xu: r.get::<i64, _>("xu") as u64,
+                map: r.get::<i32, _>("map_id") as u16,
+                x: r.get::<i32, _>("x") as u16,
+                y: r.get::<i32, _>("y") as u16,
+                appearance: fixed(r.get("appearance"))?,
+            }))
         })
     }
 
-    fn insert_character(&self, c: Character) -> BoxFuture<'_, Result<(), StoreError>> {
+    fn insert_character(
+        &self,
+        mut c: Character,
+        bag: Vec<BagItem>,
+    ) -> BoxFuture<'_, Result<Character, StoreError>> {
         Box::pin(async move {
-            let r = sqlx::query(
-                "INSERT INTO characters (username, server_id, name, element, level, appearance)
-                 VALUES ($1, $2, $3, $4, $5, $6)",
+            let mut tx = self.pool.begin().await.map_err(backend)?;
+            let r = sqlx::query_scalar::<_, i64>(
+                "INSERT INTO characters (username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
             )
             .bind(&c.username)
-            .bind(&c.server_id)
             .bind(&c.name)
             .bind(c.element as i16)
             .bind(c.level as i32)
+            .bind(c.exp as i64)
+            .bind(c.hp as i32)
+            .bind(c.mp as i32)
+            .bind(c.xu as i64)
+            .bind(c.map as i32)
+            .bind(c.x as i32)
+            .bind(c.y as i32)
             .bind(&c.appearance[..])
-            .execute(&self.pool)
+            .fetch_one(&mut *tx)
             .await;
-            match r {
-                Ok(_) => Ok(()),
-                Err(e) => match unique_violation(&e).as_deref() {
-                    Some("characters_one_per_server") => Err(StoreError::ServerTaken),
-                    Some("characters_name_per_server") => Err(StoreError::NameTaken),
-                    _ => Err(backend(e)),
-                },
+            c.id = match r {
+                Ok(id) => id,
+                Err(e) => {
+                    return match unique_violation(&e).as_deref() {
+                        Some("characters_one_per_account") => Err(StoreError::HasCharacter),
+                        Some("characters_name") => Err(StoreError::NameTaken),
+                        _ => Err(backend(e)),
+                    }
+                }
+            };
+            for it in &bag {
+                sqlx::query(
+                    "INSERT INTO bag_items (character_id, slot, item_id, qty) VALUES ($1, $2, $3, $4)",
+                )
+                .bind(c.id)
+                .bind(it.slot as i16)
+                .bind(it.item_id as i32)
+                .bind(it.qty as i32)
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
             }
+            tx.commit().await.map_err(backend)?;
+            Ok(c)
+        })
+    }
+
+    fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT slot, item_id, qty FROM bag_items WHERE character_id = $1 ORDER BY slot",
+            )
+            .bind(character_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .into_iter()
+                .map(|r| BagItem {
+                    slot: r.get::<i16, _>("slot") as u8,
+                    item_id: r.get::<i32, _>("item_id") as u32,
+                    qty: r.get::<i32, _>("qty") as u16,
+                })
+                .collect())
         })
     }
 }

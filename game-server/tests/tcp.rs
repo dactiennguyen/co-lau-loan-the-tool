@@ -190,7 +190,26 @@ async fn too_many_wrong_passwords_close_the_connection() {
     );
 }
 
-/// Đăng nhập xong: danh sách máy chủ, bảng lựa chọn, tạo nhân vật, rồi danh sách máy chủ có nhân vật.
+/// Đọc ba gói server gửi khi vào game có nhân vật: EnterResult, CharacterInfo, Bag.
+async fn enter_with_character(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
+) -> (client::Info, Vec<client::BagRow>) {
+    let f = call(r, w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(f.opcode, s2c::ENTER_RESULT);
+    assert_eq!(client::enter_result(&f.payload), Some(true));
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::CHARACTER_INFO);
+    let info = client::character_info(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::BAG);
+    let (capacity, rows) = client::bag(&f.payload).unwrap();
+    assert_eq!(capacity, 42);
+    (info, rows)
+}
+
+/// Đăng ký xong: vào game (chưa có nhân vật), bảng lựa chọn, tạo nhân vật, vào game lại thì nhận
+/// thông tin nhân vật và túi đồ khởi đầu.
 async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
@@ -207,15 +226,9 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         client::result(&f.payload)
     );
 
-    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
-    assert_eq!(f.opcode, s2c::SERVER_LIST);
-    let rows = client::server_list(&f.payload).unwrap();
-    assert_eq!(
-        rows.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
-        ["s1", "s2", "s3", "s0"]
-    );
-    assert!(rows.iter().all(|s| s.character.is_none()));
-    assert_eq!(rows[3].load, 0);
+    let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(f.opcode, s2c::ENTER_RESULT);
+    assert_eq!(client::enter_result(&f.payload), Some(false));
 
     let f = call(&mut r, &mut w, c2s::CHARACTER_OPTIONS, &[]).await;
     let opts = client::options(&f.payload).unwrap();
@@ -231,7 +244,7 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("s2", "Hùng", [0; 6]),
+        &client::create("Hùng", [0; 6]),
     )
     .await;
     assert_eq!(
@@ -242,43 +255,51 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("s2", name, [1, 2, 3, 4, 5, 2]),
+        &client::create(name, [1, 2, 3, 4, 5, 2]),
     )
     .await;
     assert_eq!(f.opcode, s2c::CREATE_RESULT);
     let c = client::create_result(&f.payload).unwrap().unwrap();
-    assert_eq!(
-        (c.server_id.as_str(), c.name.as_str(), c.element, c.level),
-        ("s2", name, 4, 1)
-    );
+    assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
     assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
     let f = call(
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("s2", "Tên Khác Nữa", [0; 6]),
+        &client::create("Tên Khác Nữa", [0; 6]),
     )
     .await;
     assert_eq!(
         client::create_result(&f.payload),
-        Some(Err("Tài khoản đã có nhân vật ở máy chủ này".into()))
+        Some(Err("Tài khoản đã có nhân vật".into()))
     );
 
-    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
-    let rows = client::server_list(&f.payload).unwrap();
+    let (info, bag) = enter_with_character(&mut r, &mut w).await;
+    let c = &info.character;
+    assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
+    assert_eq!((c.exp, info.exp_to_next), (0, 100));
+    assert_eq!((c.hp, info.max_hp, c.mp, info.max_mp), (100, 100, 50, 50));
+    assert_eq!((c.xu, c.map, c.x, c.y), (0, 1, 200, 300));
+    assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
     assert_eq!(
-        rows[1].character.as_ref().map(|c| c.name.as_str()),
-        Some(name)
+        bag.iter()
+            .map(|b| (b.slot, b.name.as_str(), b.qty))
+            .collect::<Vec<_>>(),
+        [
+            (0, "Bình máu nhỏ", 10),
+            (1, "Bình nội lực nhỏ", 10),
+            (2, "Kiếm gỗ", 1),
+            (3, "Áo vải", 1)
+        ]
     );
-    assert!(rows[0].character.is_none());
 }
 
 #[tokio::test]
-async fn server_list_options_and_character_creation() {
+async fn enter_game_create_character_then_info_and_bag() {
     let addr = start().await;
     character_flow(addr, "tester_02", "Lý Công Uẩn").await;
 
-    // Người khác không lấy được tên đã có ở cùng máy chủ.
+    // Người khác không lấy được tên đã có (không phân biệt hoa thường).
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(
@@ -292,7 +313,7 @@ async fn server_list_options_and_character_creation() {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("s2", "lý công uẩn", [0; 6]),
+        &client::create("lý công uẩn", [0; 6]),
     )
     .await;
     assert_eq!(
@@ -306,7 +327,7 @@ async fn character_packets_need_a_login() {
     let addr = start().await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
-    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
+    let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(f.opcode, s2c::ERROR);
     assert_eq!(
         Reader::new(&f.payload).str().as_deref(),
@@ -334,15 +355,12 @@ async fn the_same_flow_on_postgres() {
     let addr = start_with(Arc::new(pg)).await;
     character_flow(addr, &user, &name).await;
 
-    // Đăng nhập lại ở kết nối mới vẫn thấy nhân vật (đã lưu vào database).
+    // Đăng nhập lại ở kết nối mới vẫn có nhân vật và túi đồ (đã lưu vào database).
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     assert!(matches!(client::result(&f.payload), Some(Ok(_))));
-    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
-    let rows = client::server_list(&f.payload).unwrap();
-    assert_eq!(
-        rows[1].character.as_ref().map(|c| c.name.clone()),
-        Some(name)
-    );
+    let (info, bag) = enter_with_character(&mut r, &mut w).await;
+    assert_eq!(info.character.name, name);
+    assert_eq!(bag.len(), 4);
 }

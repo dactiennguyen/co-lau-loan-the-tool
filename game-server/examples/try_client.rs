@@ -1,8 +1,9 @@
 //! Client thử: kết nối server đang chạy, gửi Hello, đăng ký một tài khoản thử, đăng nhập, Ping,
-//! rồi xem danh sách máy chủ, bảng lựa chọn và tạo một nhân vật ở Máy chủ 2.
+//! rồi vào game: chưa có nhân vật thì xem bảng lựa chọn và tạo một nhân vật; sau đó in thông tin
+//! nhân vật và túi đồ server gửi về.
 //!
 //! `cargo run --example try_client` (server ở 127.0.0.1:7777), hoặc
-//! `cargo run --example try_client -- 127.0.0.1:7777 tenthu01 matkhau1`.
+//! `cargo run --example try_client -- 127.0.0.1:7777 tenthu01 matkhau1 "Tên Nhân Vật"`.
 
 use game_server::protocol::{c2s, s2c, Reader};
 use game_server::rules::RegisterForm;
@@ -18,6 +19,10 @@ async fn main() {
         .unwrap_or_else(|| "127.0.0.1:7777".into());
     let user = args.get(1).cloned().unwrap_or_else(|| "nguoichoi01".into());
     let pass = args.get(2).cloned().unwrap_or_else(|| "matkhau1".into());
+    let hero = args
+        .get(3)
+        .cloned()
+        .unwrap_or_else(|| "Lý Chiêu Hoàng".into());
 
     let stream = TcpStream::connect(&addr)
         .await
@@ -73,42 +78,81 @@ async fn main() {
     let f = read_frame(&mut r).await.unwrap();
     println!("← Pong: {:?}", Reader::new(&f.payload).u32());
 
-    write_frame(&mut w, c2s::SERVER_LIST, &[]).await.unwrap();
+    write_frame(&mut w, c2s::ENTER_GAME, &[]).await.unwrap();
     let f = read_frame(&mut r).await.unwrap();
-    for s in client::server_list(&f.payload).unwrap() {
-        let who = s
-            .character
-            .map(|c| format!("{} (cấp {})", c.name, c.level))
-            .unwrap_or_else(|| "chưa có nhân vật".into());
-        println!(
-            "← Máy chủ {} \"{}\" tải {}{}: {who}",
-            s.id,
-            s.name,
-            s.load,
-            if s.is_new { " MỚI" } else { "" }
-        );
-    }
+    let has_character = client::enter_result(&f.payload).unwrap();
+    println!(
+        "← Vào game: {}",
+        if has_character {
+            "đã có nhân vật"
+        } else {
+            "chưa có nhân vật"
+        }
+    );
 
-    write_frame(&mut w, c2s::CHARACTER_OPTIONS, &[])
+    if !has_character {
+        write_frame(&mut w, c2s::CHARACTER_OPTIONS, &[])
+            .await
+            .unwrap();
+        let f = read_frame(&mut r).await.unwrap();
+        for (title, choices) in client::options(&f.payload).unwrap() {
+            let names: Vec<_> = choices.iter().map(|c| c.0.as_str()).collect();
+            println!("← {title}: {}", names.join(", "));
+        }
+
+        // Giới tính Nữ, mặt 2, tóc 3, da Ngăm, tóc Vàng, hệ Thủy.
+        write_frame(
+            &mut w,
+            c2s::CREATE_CHARACTER,
+            &client::create(&hero, [1, 1, 2, 2, 3, 2]),
+        )
         .await
         .unwrap();
-    let f = read_frame(&mut r).await.unwrap();
-    for (title, choices) in client::options(&f.payload).unwrap() {
-        let names: Vec<_> = choices.iter().map(|c| c.0.as_str()).collect();
-        println!("← {title}: {}", names.join(", "));
+        let f = read_frame(&mut r).await.unwrap();
+        match client::create_result(&f.payload).unwrap() {
+            Ok(c) => println!(
+                "← Tạo nhân vật: {} (hệ {}, cấp {})",
+                c.name, c.element, c.level
+            ),
+            Err(e) => {
+                println!("← Tạo nhân vật: {e}");
+                return;
+            }
+        }
+
+        write_frame(&mut w, c2s::ENTER_GAME, &[]).await.unwrap();
+        let f = read_frame(&mut r).await.unwrap();
+        if client::enter_result(&f.payload) != Some(true) {
+            return;
+        }
     }
 
-    // Giới tính Nữ, mặt 2, tóc 3, da Ngăm, tóc Vàng, hệ Thủy.
-    write_frame(
-        &mut w,
-        c2s::CREATE_CHARACTER,
-        &client::create("s2", "Lý Chiêu Hoàng", [1, 1, 2, 2, 3, 2]),
-    )
-    .await
-    .unwrap();
     let f = read_frame(&mut r).await.unwrap();
+    assert_eq!(f.opcode, s2c::CHARACTER_INFO);
+    let info = client::character_info(&f.payload).unwrap();
+    let c = &info.character;
     println!(
-        "← Tạo nhân vật: {:?}",
-        client::create_result(&f.payload).unwrap()
+        "← Nhân vật {} (hệ {}, cấp {}): HP {}/{}, nội lực {}/{}, EXP {}/{}, Xu {}, bản đồ {} ({}, {})",
+        c.name,
+        c.element,
+        c.level,
+        c.hp,
+        info.max_hp,
+        c.mp,
+        info.max_mp,
+        c.exp,
+        info.exp_to_next,
+        c.xu,
+        c.map,
+        c.x,
+        c.y
     );
+
+    let f = read_frame(&mut r).await.unwrap();
+    assert_eq!(f.opcode, s2c::BAG);
+    let (capacity, rows) = client::bag(&f.payload).unwrap();
+    println!("← Túi đồ {}/{capacity} ô:", rows.len());
+    for b in rows {
+        println!("    ô {}: {} ×{}", b.slot, b.name, b.qty);
+    }
 }

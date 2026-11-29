@@ -1,4 +1,4 @@
-//! Nơi lưu tài khoản và nhân vật. `MemoryStore` cho test và chạy thử; `PgStore` (pg.rs) cho PostgreSQL.
+//! Nơi lưu tài khoản, nhân vật và túi đồ. `MemoryStore` cho test và chạy thử; `PgStore` (pg.rs) cho PostgreSQL.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -21,24 +21,42 @@ pub struct Account {
 /// Lựa chọn ở màn tạo nhân vật: chỉ số trên sáu hàng (giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ).
 pub type Appearance = [u8; 6];
 
+/// Nhân vật đã lưu. Chỉ số tối đa (HP, nội lực, EXP lên cấp) không lưu mà tính theo cấp (`characters`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Character {
+    /// Mã trong database; 0 khi chưa lưu.
+    pub id: i64,
     pub username: String,
-    pub server_id: String,
     pub name: String,
     /// Mã hệ: 1 Hỏa, 2 Lôi, 4 Thủy.
     pub element: u8,
     pub level: u16,
+    pub exp: u64,
+    pub hp: u32,
+    /// Nội lực.
+    pub mp: u32,
+    pub xu: u64,
+    pub map: u16,
+    pub x: u16,
+    pub y: u16,
     pub appearance: Appearance,
+}
+
+/// Một ô có đồ trong túi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BagItem {
+    pub slot: u8,
+    pub item_id: u32,
+    pub qty: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreError {
     /// Tên tài khoản đã có.
     UsernameTaken,
-    /// Tài khoản đã có nhân vật ở máy chủ này.
-    ServerTaken,
-    /// Tên nhân vật đã có người dùng ở máy chủ này.
+    /// Tài khoản đã có nhân vật.
+    HasCharacter,
+    /// Tên nhân vật đã có người dùng.
     NameTaken,
     /// Lỗi của database; nội dung chỉ ghi log, không gửi cho người chơi.
     Backend(String),
@@ -51,12 +69,20 @@ pub trait Store: Send + Sync {
     ) -> BoxFuture<'a, Result<Option<Account>, StoreError>>;
     /// Thêm tài khoản trong một bước (kiểm trùng tên cùng lúc).
     fn insert_account(&self, account: Account) -> BoxFuture<'_, Result<(), StoreError>>;
-    fn characters<'a>(
+    /// Nhân vật của tài khoản (mỗi tài khoản tối đa một).
+    fn character<'a>(
         &'a self,
         username: &'a str,
-    ) -> BoxFuture<'a, Result<Vec<Character>, StoreError>>;
-    /// Thêm nhân vật trong một bước: mỗi tài khoản một nhân vật mỗi máy chủ, tên không trùng trong một máy chủ.
-    fn insert_character(&self, character: Character) -> BoxFuture<'_, Result<(), StoreError>>;
+    ) -> BoxFuture<'a, Result<Option<Character>, StoreError>>;
+    /// Thêm nhân vật cùng túi đồ khởi đầu trong một bước: mỗi tài khoản một nhân vật, tên không trùng.
+    /// Trả nhân vật đã có `id`.
+    fn insert_character(
+        &self,
+        character: Character,
+        bag: Vec<BagItem>,
+    ) -> BoxFuture<'_, Result<Character, StoreError>>;
+    /// Các ô có đồ trong túi, theo thứ tự ô.
+    fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>>;
 }
 
 /// So tên nhân vật không phân biệt hoa thường.
@@ -73,6 +99,7 @@ pub struct MemoryStore {
 struct Memory {
     accounts: HashMap<String, Account>,
     characters: Vec<Character>,
+    bags: HashMap<i64, Vec<BagItem>>,
 }
 
 impl Store for MemoryStore {
@@ -95,41 +122,55 @@ impl Store for MemoryStore {
         Box::pin(async move { r })
     }
 
-    fn characters<'a>(
+    fn character<'a>(
         &'a self,
         username: &'a str,
-    ) -> BoxFuture<'a, Result<Vec<Character>, StoreError>> {
-        let list = self
+    ) -> BoxFuture<'a, Result<Option<Character>, StoreError>> {
+        let found = self
             .inner
             .lock()
             .unwrap()
             .characters
             .iter()
-            .filter(|c| c.username == username)
-            .cloned()
-            .collect();
-        Box::pin(async move { Ok(list) })
+            .find(|c| c.username == username)
+            .cloned();
+        Box::pin(async move { Ok(found) })
     }
 
-    fn insert_character(&self, character: Character) -> BoxFuture<'_, Result<(), StoreError>> {
+    fn insert_character(
+        &self,
+        mut character: Character,
+        bag: Vec<BagItem>,
+    ) -> BoxFuture<'_, Result<Character, StoreError>> {
         let mut m = self.inner.lock().unwrap();
         let key = name_key(&character.name);
         let r = if m
             .characters
             .iter()
-            .any(|c| c.username == character.username && c.server_id == character.server_id)
+            .any(|c| c.username == character.username)
         {
-            Err(StoreError::ServerTaken)
-        } else if m
-            .characters
-            .iter()
-            .any(|c| c.server_id == character.server_id && name_key(&c.name) == key)
-        {
+            Err(StoreError::HasCharacter)
+        } else if m.characters.iter().any(|c| name_key(&c.name) == key) {
             Err(StoreError::NameTaken)
         } else {
-            m.characters.push(character);
-            Ok(())
+            character.id = m.characters.len() as i64 + 1;
+            m.bags.insert(character.id, bag);
+            m.characters.push(character.clone());
+            Ok(character)
         };
         Box::pin(async move { r })
+    }
+
+    fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>> {
+        let mut items = self
+            .inner
+            .lock()
+            .unwrap()
+            .bags
+            .get(&character_id)
+            .cloned()
+            .unwrap_or_default();
+        items.sort_by_key(|i| i.slot);
+        Box::pin(async move { Ok(items) })
     }
 }
