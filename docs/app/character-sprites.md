@@ -130,6 +130,21 @@ Khối ngoại hình trong bản ghi người chơi ([Người chơi và chat](e
 
 Người chưa mặc gì có `trangBị` toàn 0: chỉ còn thân trần, mặt, tóc. Ba số `12, 1, 2, 3` và số `3` đầu khối chưa rõ nghĩa. [Chưa rõ]
 
+## Giới tính
+
+Khối ngoại hình không có trường giới tính riêng, nhưng tóc, mặt, quần áo và mũ chia thành hai nhóm không lẫn nhau. Trên 237 người chơi, không ai dùng tóc của nhóm này với mặt của nhóm kia. [Đo]
+
+| | Nam | Nữ |
+|---|---|---|
+| Tóc (3 kiểu mỗi giới) | `50100`, `50400`, `50500` | `50000`, `50200`, `50300` |
+| Mặt (5 kiểu mỗi giới) | `60300`, `60400`, `60500`, `60600`, `60700` | `60000`, `60100`, `60200`, `60800`, `60900` |
+| Quần áo | `70100`…`74200` | `75300`…`78200` |
+| Mũ | `90200`…`94100` | `95400`…`98300` |
+
+Trường `gender` của vật phẩm trong `data/items.json` cùng quy ước: 0 nam, 1 nữ, 2 cả hai. Người dùng tóc `50000`/`50200`/`50300` mà có mặc áo thì đều mặc áo `75xxx`, là áo có `gender` = 1. Vậy nhóm đó là nữ. [Đo]
+
+Áo khởi đầu "Áo Hào Kiệt" có hai bản: `70100` cho nam (vật phẩm 147) và `75300` cho nữ (vật phẩm 217). Tên từng kiểu tóc, kiểu mặt nằm trong `s2c/8`, chưa bắt được.
+
 ## Đổi màu
 
 Tóc và da không có ảnh riêng cho từng màu. Game đổi màu lúc vẽ bằng shader `assets/shaders/recolor.frag` có sẵn trong APK (giống từng byte giữa 1.0.3 và 1.1.1). [Đo]
@@ -148,12 +163,110 @@ gl_FragColor = v_color * vec4(mix(src.rgb, c, w), src.a);  // w = mặt nạ mN.
 - Bảng màu đi trong khối ngoại hình:
   - **Màu tóc:** chỉ số màu, 9 màu gốc của tóc (`ff525252 ffbfbfbf ffffffff ffa8a8a8 ffbdc3ff ff3a3b59 ff262640 ff56566c ff77778d`), rồi màu đích. Màu số 1 có đích là chính 9 màu gốc (giữ nguyên). Các màu khác chỉ có một màu đích, ví dụ số 2 `ffd1f9ff`, số 4 `ffca1c19`, số 9 `ff335aa3`, số 10 `ff49d2ff`, số 13 `ff278821`. [Đo]
   - **Màu da:** chỉ số, 5 màu gốc của da (`fff2f2f2 fffed3ba ff963903 fffb650e fffc9255`), rồi màu đích. Số 1 giữ nguyên; số 2 `ffffe9d4`; số 4 `ffe2e1e6`. [Đo]
-- Hàm dựng dải màu `u_ramps` từ các màu trên nằm trong code native (`RecolorRamps`), chưa đọc. [Chưa rõ]
+
+### Dải màu
+
+Đọc trong game 1.1.2 đang chạy trên điện thoại bằng Frida, không cần đăng nhập (29/11, `captures/cc1-2026-11-29/`). Lớp ở bản 1.1.2 nằm trong gói `com.mh.ac`; ở bản 1.1.1 là `com.mh.ab`, cùng tên lớp. [Đo]
+
+| Lớp | Vai trò |
+|---|---|
+| `sqk` | Bảng màu gốc tĩnh. `a(kênh)` trả 5 màu gốc xếp tối → sáng; `b(kênh)` trả mốc chính, bằng 3 ở cả hai kênh; `c(1)` là bảng da mở rộng 11 màu (thêm các tông cam của tấm mặt) |
+| `sqb` | Một yêu cầu đổi màu: `a` = kênh (1 da, 2 tóc), `b` = 1, `c` = màu đích; `sqb.a(kênh, màu)` điền các trường này |
+| `sqh` | Bảng dải màu 64 hàng × 256 ô (Pixmap + Texture). `a(sqb)` trả số hàng, dựng hàng nếu chưa có; `d(hàng)` trả 256 màu; `a(hàng)` = (hàng + 0,5)/64, chính là `u_row` của shader |
+| `sql` | Hàm phụ: `a(x, lo, hi)` = `max(lo, min(hi, x))`; `a(int[], int, int)` biến đổi bảng màu, chưa rõ dùng vào đâu |
+| `sqj` | Shader đổi màu (`recolor.vert`/`recolor.frag`) |
+
+| Kênh | 5 màu gốc (tối → sáng) | Mốc chính (chỉ số 3) |
+|---|---|---|
+| 1 da | `963903 fb650e fc9255 fed3ba f2f2f2` | `fed3ba`, độ sáng 221/255 |
+| 2 tóc | `262640 3a3b59 56566c 77778d bdc3ff` | `77778d`, độ sáng 121,5/255 |
+
+Đã cho game dựng dải màu cho 25 màu đích trên mỗi kênh (`sqb.a(kênh, màu)`, `sqh.a(sqb)`, `sqh.d(hàng)`). [Đo]
+- Ô 0 luôn đen, ô 255 luôn trắng.
+- Màu đích nằm đúng ở ô bằng độ sáng của mốc chính. Ví dụ tóc `d1f9ff`: ô 112 = `ccf9ff`, ô 128 = `d6faff`.
+- Bên dưới mốc, dải tối dần về đen nhưng còn giữ chút sắc của màu gốc. Đích xám `808080` trên kênh tóc cho ô 16 = `111116`, hơi xanh như tóc gốc.
+- Bên trên mốc, dải sáng dần về trắng.
+- Màu đích trùng mốc chính (tóc `77778d`, da `fed3ba`) thì `sqh.a` không cấp hàng, báo `ArrayIndexOutOfBounds` −1. Game coi đó là giữ nguyên màu.
+- Cùng một màu đích, kênh da và kênh tóc cho hai dải khác nhau. Da `ff0000` ở ô 128 = `870517`, tóc `ff0000` ở ô 128 = `ff2a29`.
+
+Cách nội suy chính xác giữa các mốc (hằng số 0,97, 0,02, 0,2, 0,025 trong hàm native) chưa đọc. Bản Unity dùng nguyên dải do game dựng cho mọi màu trong bộ lựa chọn (`Recolor.GameRamps.cs`), và một dải xấp xỉ đặt cùng mốc cho màu khác. [Đo dải; công thức Chưa rõ]
+
+## Đồ mặc định
+
+Nhân vật mới tạo không mặc gì. Trong bản ghi `s2c/1167` của 237 người chơi, mọi người chơi cấp 1–3 và gần hết cấp 4 có cả ba ô đồ (mũ, áo, vũ khí) là 0; đồ chỉ có từ cấp 5. [Đo] Lệnh đọc: `.claude/skills/mock-ui/scripts/players.py --max-level 4`.
+
+Ô đồ trống thì game vẽ đồ mặc định. Hai tấm dưới đây không thuộc vật phẩm nào trong `data/items.json`:
+
+| Ô | Tấm | Hình |
+|---|---|---|
+| Áo | 79900 | Yếm cam, quần đen, chân trần |
+| Vũ khí | 89900 | Kiếm gỗ cam |
+
+Ảnh `captures/ct1-2026-11-01/c8.png` có người chơi nữ cấp 3, đồ `[0, 0, 0]`, đứng sau "manina": quần đen, chân trần, cầm kiếm cam, khớp hai tấm trên. [Đo] Tấm 79800 (áo xanh lá, quần nâu) cũng không thuộc vật phẩm nào; chưa rõ dùng khi nào. [Chưa rõ]
+
+Bộ "Hào Kiệt" (áo 70100 / 75300, Kiếm Hào Kiệt 80200) là đồ nhận được sau, khoảng cấp 5, không phải hình lúc tạo nhân vật.
+
+## Màn tạo nhân vật
+
+Đo trong game 1.1.2 bằng Frida: dựng lớp `com.g.t.sqbp` (bản 1.1.1 là `com.g.r.sqbp`), đặt bằng stage, gọi `layout()` và `validate()`, rồi đọc toạ độ từng phần tử. Sau đó gắn màn lên stage để chụp màn hình (`create-screen-1.1.2.png`) và gỡ ra. Không đăng nhập, không gửi gói nào. [Đo]
+
+Stage của game là `ExtendViewport` cao 500 đơn vị; màn 2307 × 1080 cho stage 1068 × 500. Toạ độ bên dưới theo libGDX, gốc ở góc dưới-trái.
+
+| Phần tử | Vị trí, cỡ |
+|---|---|
+| Khung form | 316 × 330, góc dưới-trái ở (534, 85), tức tâm ở (692, 250), lệch phải 158 so với giữa màn |
+| Tiêu đề "Tạo Nhân Vật" | Căn giữa thanh trên của khung, chữ trắng |
+| Nút đóng (đỏ) | 27 × 27, ở (283, 297) trong khung |
+| Ô "Nhập tên nhân vật" | 276 × 40, ở (20, 236) trong khung |
+| 6 hàng chọn | Mỗi hàng 276 × 36, sát nhau, từ y 200 xuống y 20. Chữ rộng 100; bộ chọn rộng 176, gồm giá trị ở giữa và một mũi tên vàng bên phải |
+| Thứ tự hàng, trên xuống | Giới Tính, Hệ, Khuôn Mặt, Kiểu Tóc, Màu Tóc, Màu Da |
+| Nút "Vào game" | 140 × 42, ở (464, 20) trên stage, tức giữa đáy màn |
+| Nút "Thoát" | 140 × 42, ở (10, 20) trên stage, tức góc dưới-trái |
+
+Hình của khung form. Tên ảnh lấy từ `com.mh.q.sqh` bằng Frida; độ dày viền và màu đo trên ảnh chụp:
+
+| Phần | Ảnh | Ghi chú |
+|---|---|---|
+| Khung | `panel_dialog_white` (9 mảnh) | Thanh tiêu đề cao 34 đơn vị, viền trái 9 |
+| Tiêu đề | phông đậm `chelthm` | Chữ trắng, viền tối |
+| Ô nhập tên | `khung-12` (123 × 39) | Nền (231, 242, 254), viền (3, 86, 169), vẽ 1:1. Không phải `input_bg` |
+| Mũi tên | `pointer_arrow` (`sqh.s`, 28 × 28) | Dải 11 khung có vệt sáng chạy qua. `com.g.t.sqer` giữ hằng số 0,08 giây, có lẽ là thời gian mỗi khung. Tâm cách mép phải hàng 18 |
+| Nút "Vào game", "Thoát" | `btn_blue` | Chữ trắng, không viền |
+
+Hằng số tĩnh của lớp: `300, 76, 0…5, 24, 36, 12, 32, 6, 27`. Số 36 là chiều cao hàng; các số khác chưa gán được.
+
+### Nền, bệ đá và nhân vật (`com.mh.sqda`)
+
+`sqbp` chỉ là khung form. Phần còn lại do màn `com.mh.sqda` vẽ (một màn kiểu J2ME, `extends sqai`, số màn 3). Constructor của nó là Java, đọc được trong jadx của APK 1.1.2; `draw` (`c(sql)`) là native. Trên điện thoại, mình dựng `sqda` bằng Frida, chặn các lệnh vẽ ảnh rồi gọi `c(sql)` một lần để ghi lại game vẽ gì. Không đăng nhập. [Đo]
+
+Toạ độ ở đây tính từ góc trên-trái stage, y hướng xuống (stage 1068 × 500, giữa màn ở y 250):
+
+| Lệnh vẽ | Ảnh | Vị trí, cỡ |
+|---|---|---|
+| Nền | `lobby0.png` (2100 × 1200, bản nét của `ui/createcs/bk.png` 700 × 400) | Kéo phủ cả stage 1068 × 500, không giữ tỉ lệ |
+| Dải 18+ | `ui/x1/age_banner.png` (492 × 96) | (0, 0), cỡ 246 × 48 |
+| Bệ đá | `stone.png` (`sqh.a` = `stone`, cỡ gốc 96 × 32; ảnh CDN 294 × 99) | Góc trên-trái (368, 307), cỡ 147 × 49 |
+
+Constructor tính vị trí bệ như sau (`sqo.g` = false ở màn ngang, `sqfr.e/f` = 1068/500, `sqfh.a` = 21 là thanh dưới):
+
+```
+x = (W − 135 − 147 − 50) / 2        // = 368 khi W = 1068; mép trái luôn cách giữa màn 166
+y = (500 − 21 − 255) / 2 + 255 − 60 // = 307
+```
+
+Ở màn dọc (`sqo.g`), bệ nằm giữa màn theo chiều ngang, phía trên khung form: `y = 500 − sqbp.a() − 40 − 49`.
+
+Không có dữ liệu `s2c/8` thì game không vẽ nhân vật. Lần thử truyền lựa chọn giả vào `sqda.a(sqeq[] × 6)` thì game thoát khi Frida gắn vào, nên vị trí nhân vật vẫn là ước lượng [Chưa rõ]:
+
+- **Cỡ:** một điểm ảnh của tấm = một đơn vị stage, như nhân vật trên bản đồ. Trên ảnh chụp trong game, nhân vật cao khoảng 95 đơn vị, ứng với khoảng 100 điểm ảnh của tấm.
+- **Vị trí:** chân ở giữa bệ, lún vào lớp cỏ 8 đơn vị. Điểm chân trên khung chung là giữa đáy khung thân 99000 ở bước đứng đầu: (101, 164).
+- **Đồ:** đồ mặc định, xem [Đồ mặc định](#đồ-mặc-định).
 
 ## Chưa rõ
 
-- **Vị trí và cỡ nhân vật trên màn tạo nhân vật.** Hàm `draw` và `layout` của lớp `com.g.r.sqbp` (bản 1.1.1) đã bị chuyển sang native (`native0`). Bên trong toàn lời gọi JNI, chỉ thấy vài hằng số (76, 24, 20, 10, 2, 0,5); Ghidra hết giờ trên `libgdx-flashds.so`. Cách nhanh hơn là chụp màn tạo nhân vật trên điện thoại rồi đo; hiện chưa có ảnh nào như vậy.
+- **Điểm đặt chính xác của nhân vật trên bệ đá** ở màn tạo nhân vật: nền, dải 18+ và bệ đá đã đo ([Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)); game chỉ vẽ nhân vật khi có dữ liệu `s2c/8`.
+- Công thức nội suy của dải màu giữa các mốc ([Dải màu](#dải-màu)).
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.
-- Danh sách lựa chọn của màn tạo nhân vật và bảng màu thật: nằm trong `s2c/8` ([Đăng nhập](events/02-login.md#s2c8)), chưa lưu được bản byte nào.
+- Danh sách lựa chọn của màn tạo nhân vật và bảng màu thật: nằm trong `s2c/8` ([Đăng nhập](events/02-login.md#s2c8)). Chỉ lưu được 128 byte đầu, trong đó có tên "…Ngô" (cuối một tên, có lẽ "Khôi Ngô"), "Ngố" kèm bảng 9 màu gốc của tóc, rồi "Đen". Chưa biết tên nào thuộc hàng nào, trừ "Đen" là màu tóc.

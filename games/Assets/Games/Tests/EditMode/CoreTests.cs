@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Ai;
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Controls;
 using Games.Core.Match3;
@@ -309,6 +310,142 @@ namespace Games.Tests
             latch.Up(0);
             Assert.IsFalse(latch.Held(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => latch.Down(32));
+        }
+    }
+
+    public class ArtTests
+    {
+        // 60399.meta rút gọn: một khung, một động tác hai bước (đứng thở), như docs/app/character-sprites.md.
+        static readonly byte[] Version3 =
+        {
+            3, 0, 0, 0xEB, 0x8C, 0, 64, 0x01, 0x1E, 1, 0, 1,
+            0, 0, 0, 150, 0, 64, 0, 42,
+            1, 0, 0, 168, 0, 162, 2,
+            0, 0, 0, 60, 0, 44,
+            0, 0, 0, 60, 0, 40,
+        };
+
+        // 91399.meta rút gọn: đồ sự kiện, động tác 0 có hai bước với toạ độ âm.
+        static readonly byte[] Version1 = { 1, 0, 1, 0x64, 0xA4, 1, 0, 1, 2, 0, 0, 12, 0xFF, 0xEE, 0, 0, 12, 0xFF, 0xED };
+
+        [Test]
+        public void A_version_3_meta_gives_frames_and_steps_on_the_shared_canvas()
+        {
+            SpriteMeta m = SpriteMeta.Parse(Version3);
+            Assert.AreEqual(60300, m.id);
+            Assert.AreEqual(286, m.sheetHeight);
+            Assert.AreEqual(1, m.Scale);
+            Assert.AreEqual(150, m.frames[0].y);
+            Assert.AreEqual(168, m.anims[0].canvasWidth);
+            Assert.AreEqual(44, m.Step(0, 0).y);
+            Assert.AreEqual(40, m.Step(0, 3).y, "steps loop");
+        }
+
+        [Test]
+        public void A_version_1_meta_reads_signed_offsets_and_is_drawn_three_times_larger()
+        {
+            SpriteMeta m = SpriteMeta.Parse(Version1);
+            Assert.AreEqual(91300, m.id);
+            Assert.AreEqual(3, m.Scale);
+            Assert.AreEqual(1, m.anims[0].count);
+            Assert.AreEqual(12, m.Step(0, 0).x);
+            Assert.AreEqual(-19, m.Step(0, 1).y);
+        }
+
+        [Test]
+        public void A_meta_with_bytes_left_over_or_cut_short_is_rejected()
+        {
+            var longer = new byte[Version1.Length + 1];
+            Version1.CopyTo(longer, 0);
+            Assert.Throws<FormatException>(() => SpriteMeta.Parse(longer));
+            Assert.Throws<FormatException>(() => SpriteMeta.Parse(new byte[] { 3, 0, 0 }));
+        }
+
+        [Test]
+        public void The_ramp_puts_the_target_at_the_anchor_and_keeps_outlines_dark_and_shine_white()
+        {
+            uint[] ramp = Recolor.Approximate(0xFFCA1C19, 0.4f);
+            Assert.AreEqual(256, ramp.Length);
+            Assert.AreEqual(0xFF000000u, ramp[0]);
+            Assert.AreEqual(0xFFFFFFFFu, ramp[255]);
+            Assert.AreEqual(0xFFCA1C19u, ramp[102]);
+            Assert.AreEqual(1f, Recolor.Luma(0xFFFFFFFF), 1e-5);
+            Assert.AreEqual(0.299f, Recolor.Luma(0xFFFF0000), 1e-3);
+        }
+
+        [Test]
+        public void Colours_of_the_option_list_use_the_ramp_the_game_built()
+        {
+            // Đọc trong game 1.1.2 bằng Frida (captures/cc1-2026-11-29/ramps.json): tóc D1F9FF, ô 112 = CCF9FF, ô 0 đen, ô 255 trắng.
+            uint[] hair = Recolor.Ramp(RecolorChannel.Hair, 0xFFD1F9FF);
+            Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, 0xD1F9FF));
+            Assert.AreEqual(0xFFCCF9FFu, hair[112]);
+            Assert.AreEqual(0xFF000000u, hair[0]);
+            Assert.AreEqual(0xFFFFFFFFu, hair[255]);
+            Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            foreach (int row in new[] { CharacterOptionSet.HairColor, CharacterOptionSet.Skin })
+                foreach (CharacterChoice c in o.rows[row])
+                    if (c.Recolors)
+                        Assert.IsTrue(Recolor.IsExact(row == CharacterOptionSet.HairColor ? RecolorChannel.Hair : RecolorChannel.Skin, c.palette[0]), c.name);
+        }
+
+        [Test]
+        public void The_target_sits_at_the_brightness_of_the_main_source_colour()
+        {
+            Assert.AreEqual(0x77778Du, Recolor.MainColor(RecolorChannel.Hair));
+            Assert.AreEqual(0xFED3BAu, Recolor.MainColor(RecolorChannel.Skin));
+            Assert.IsFalse(Recolor.Changes(RecolorChannel.Hair, 0xFF77778D), "the game builds no ramp for the main colour itself");
+            uint[] ramp = Recolor.Ramp(RecolorChannel.Hair, 0xFF123456);
+            // Mốc tóc ở 121,5/255, giữa hai ô: cả hai ô đều sát màu đích.
+            int at = (int)(Recolor.Anchor(RecolorChannel.Hair) * 255);
+            foreach (int i in new[] { at, at + 1 })
+                for (int shift = 0; shift < 24; shift += 8)
+                    Assert.AreEqual((0x123456 >> shift) & 0xFF, (int)(ramp[i] >> shift) & 0xFF, 2.0);
+        }
+
+        [Test]
+        public void Only_a_one_colour_palette_recolours()
+        {
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            Assert.IsFalse(o.Get(CharacterOptionSet.HairColor, 0).Recolors, "default keeps the drawn colours");
+            Assert.IsTrue(o.Get(CharacterOptionSet.HairColor, 1).Recolors);
+            Assert.IsFalse(o.Get(CharacterOptionSet.Skin, 0).Recolors);
+            Assert.IsTrue(o.Get(CharacterOptionSet.Skin, 1).Recolors);
+        }
+    }
+
+    public class CharacterGenderTests
+    {
+        [Test]
+        public void Each_gender_has_its_own_three_hairs_and_five_faces()
+        {
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            Assert.AreEqual(3, o.Count(CharacterOptionSet.Hair, CharacterChoice.Male));
+            Assert.AreEqual(3, o.Count(CharacterOptionSet.Hair, CharacterChoice.Female));
+            Assert.AreEqual(5, o.Count(CharacterOptionSet.Face, CharacterChoice.Male));
+            Assert.AreEqual(5, o.Count(CharacterOptionSet.Face, CharacterChoice.Female));
+            Assert.AreEqual(50100, o.Get(CharacterOptionSet.Hair, 0, CharacterChoice.Male).sheet);
+            Assert.AreEqual(50000, o.Get(CharacterOptionSet.Hair, 0, CharacterChoice.Female).sheet);
+            CollectionAssert.AreEqual(CharacterOptionSet.MaleHair, o.Choices(CharacterOptionSet.Hair, CharacterChoice.Male).ConvertAll(x => x.sheet));
+            CollectionAssert.AreEqual(CharacterOptionSet.FemaleFaces, o.Choices(CharacterOptionSet.Face, CharacterChoice.Female).ConvertAll(x => x.sheet));
+        }
+
+        [Test]
+        public void The_gender_row_picks_whose_list_is_checked()
+        {
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            var female = new Appearance { gender = 1, hair = 2, face = 4 };
+            Assert.AreEqual(CharacterChoice.Female, CharacterOptionSet.GenderOf(female));
+            Assert.IsNull(o.Check(female));
+            Assert.IsNotNull(o.Check(new Appearance { gender = 1, hair = 3 }), "only three female hairs");
+        }
+
+        [Test]
+        public void Rows_are_shown_in_the_order_of_the_game_screen()
+        {
+            CollectionAssert.AreEqual(new[] { "Giới Tính", "Hệ", "Khuôn Mặt", "Kiểu Tóc", "Màu Tóc", "Màu Da" },
+                Array.ConvertAll(CharacterOptionSet.DisplayOrder, r => CharacterOptionSet.Titles[r]));
         }
     }
 }

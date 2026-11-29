@@ -1,7 +1,7 @@
 {
   "name": "Games.Editor",
   "rootNamespace": "Games.EditorTools",
-  "references": ["Games.Core", "Games.Runtime"],
+  "references": ["Games.Core", "Games.Runtime", "UnityEngine.UI"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

@@ -1,103 +1,175 @@
 using Games.Core.Auth;
 using UnityEngine;
 using UnityEngine.UI;
+using Spec = Games.UI.UiSpec.CharacterCreate;
 
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Tạo nhân vật theo các mục của màn trong game (lớp com.g.r.sqbp, bản 1.1.1): sáu hàng chọn bằng ‹ › hiện tên
-    /// lựa chọn (Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ), ô "Nhập tên nhân vật" 5–15 ký tự,
-    /// nút "Thoát" và "Vào game". Danh sách lựa chọn lấy từ <see cref="GameApp.CharacterOptions"/>.
-    /// Hình xem trước ghép khung đứng từ atlas; phần da, màu sắc và bố cục vẫn đang đối chiếu.
+    /// Tạo nhân vật theo màn của game (com.mh.sqda vẽ nền, bệ đá, nhân vật; com.g.t.sqbp là khung form, bản 1.1.2),
+    /// bố cục đo trong game (<see cref="UiSpec.CharacterCreate"/>): nền trời mây lobby0, dải 18+, nhân vật đứng trên bệ đá
+    /// bên trái, khung form bên phải có thanh tiêu đề "Tạo Nhân Vật" và nút đóng, ô "Nhập tên nhân vật", sáu hàng
+    /// chọn theo thứ tự Giới Tính, Hệ, Khuôn Mặt, Kiểu Tóc, Màu Tóc, Màu Da (mỗi hàng: tên, giá trị, mũi tên vàng sang
+    /// lựa chọn kế tiếp), nút "Thoát" góc dưới-trái và "Vào game" giữa đáy. Kiểu tóc và khuôn mặt theo giới tính đang chọn.
+    /// Danh sách lựa chọn lấy từ <see cref="GameApp.CharacterOptions"/>.
     /// </summary>
     public sealed class CharacterCreateScreen : UiScreen
     {
+        static readonly Color Ink = new Color32(0x1E, 0x24, 0x33, 0xFF);
+        static readonly Color Hint = new Color32(0x59, 0x60, 0x6B, 0xFF);
+
         readonly Appearance look = new Appearance();
         readonly Text[] values = new Text[CharacterOptionSet.Rows];
         CharacterPreview preview;
         CharacterCreatePreview artworkPreview;
         InputField nameInput;
-        Text message;
         Button enterButton;
+        CharacterCreateArt art;
         bool busy;
 
         CharacterOptionSet Options => App.CharacterOptions;
+        int Gender => CharacterOptionSet.GenderOf(look);
 
         protected override void Build(RectTransform root)
         {
-            var art = Resources.Load<CharacterCreateArt>("CharacterCreateArt");
+            art = Resources.Load<CharacterCreateArt>("CharacterCreateArt");
+            // Như draw() của com.mh.sqda: nền kéo phủ cả màn (không giữ tỉ lệ), dải 18+ góc trên-trái, bệ đá, nhân vật.
             if (art != null && art.background != null)
             {
                 Image background = UiKit.Image("Background", root, Color.white, art.background);
                 UiKit.Stretch(background.rectTransform);
-                var fit = background.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = art.background.rect.width / art.background.rect.height;
                 background.raycastTarget = false;
             }
-            Text title = UiKit.Label("Title", root, "Tạo Nhân Vật", 34, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            title.rectTransform.anchorMin = new Vector2(0, 1);
-            title.rectTransform.anchorMax = new Vector2(1, 1);
-            title.rectTransform.pivot = new Vector2(0.5f, 1);
-            title.rectTransform.sizeDelta = new Vector2(0, 60);
-            title.rectTransform.anchoredPosition = new Vector2(0, -20);
+            if (art != null && art.ageBanner != null)
+            {
+                Image age = UiKit.Image("Age", root, Color.white, art.ageBanner);
+                UiKit.Corner(age.rectTransform, new Vector2(0, 1), Spec.AgeBannerSize, Vector2.zero);
+                age.raycastTarget = false;
+            }
+            if (art != null && art.stone != null)
+            {
+                Image stone = UiKit.Image("Stone", root, Color.white, art.stone);
+                UiKit.Center(stone.rectTransform, Spec.StoneSize, Spec.StoneOffset);
+                stone.raycastTarget = false;
+            }
 
-            Image stage = UiKit.Image("Stage", root, Theme.panel, UiKit.Rounded);
-            UiKit.Center(stage.rectTransform, new Vector2(380, 484), new Vector2(-250, -32));
-            if (art != null && art.clothing != null && art.clothingFrames != null &&
-                art.hair != null && art.hairFrames != null && art.hair.Length > 0 && art.hair.Length == art.hairFrames.Length &&
-                art.faces != null && art.faceFrames != null && art.faces.Length > 0 && art.faces.Length == art.faceFrames.Length)
-                artworkPreview = new CharacterCreatePreview(stage.rectTransform, art);
+            if (art != null && art.clothing != null && art.clothingFrames != null && art.hair != null && art.hairFrames != null &&
+                art.faces != null && art.faceFrames != null)
+                artworkPreview = new CharacterCreatePreview(UiKit.Center(UiKit.Node("Stage", root), Vector2.zero, Spec.FeetOffset),
+                    art, Spec.CharacterZoom);
             else
-                preview = new CharacterPreview(stage.rectTransform);
+                preview = new CharacterPreview(UiKit.Center(UiKit.Node("Stage", root), new Vector2(380, 420), Spec.StoneOffset + new Vector2(0, 240)));
 
-            RectTransform form = UiKit.Panel("Form", root, new Vector2(500, 484), 22, 8);
-            form.anchoredPosition = new Vector2(220, -32);
-
-            for (int row = 0; row < CharacterOptionSet.Rows; row++)
+            RectTransform form = BuildPanel(root);
+            for (int i = 0; i < CharacterOptionSet.DisplayOrder.Length; i++)
             {
-                int r = row;
-                values[r] = Stepper(form, CharacterOptionSet.Titles[r], () => Step(r, -1), () => Step(r, 1));
+                int row = CharacterOptionSet.DisplayOrder[i];
+                Rect r = Spec.FirstRow;
+                r.y += i * r.height;
+                values[row] = Selector(form, row, r);
             }
 
-            UiKit.Spacer(form, 2);
-            nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", false, AccountRules.CharacterMax);
-            UiKit.Size(nameInput.gameObject, height: 48);
-            message = Message(form);
-            RectTransform buttons = UiKit.Row("Buttons", form, 12, 50);
-            Button exitButton = UiKit.Button("Exit", buttons, "Thoát", () => App.Show<ServerSelectScreen>(), false);
-            enterButton = UiKit.Button("Enter", buttons, "Vào game", Create);
-            if (art != null && art.button != null)
-            {
-                StyleButton(exitButton, art);
-                StyleButton(enterButton, art);
-            }
+            RectTransform buttons = UiKit.Stretch(UiKit.Node("Buttons", root));
+            Button exit = BottomButton(buttons, "Exit", "Thoát", () => App.Show<ServerSelectScreen>());
+            UiKit.Corner((RectTransform)exit.transform, Vector2.zero, Spec.ButtonSize, new Vector2(Spec.ExitLeft, Spec.ButtonBottom));
+            enterButton = BottomButton(buttons, "Enter", "Vào game", Create);
+            UiKit.Corner((RectTransform)enterButton.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(0, Spec.ButtonBottom));
             Keyboard(Create, nameInput);
         }
 
-        static void StyleButton(Button button, CharacterCreateArt art)
+        /// <summary>Khung form có thanh tiêu đề, nút đóng và ô nhập tên.</summary>
+        RectTransform BuildPanel(RectTransform root)
         {
-            var image = (Image)button.targetGraphic;
-            image.sprite = art.button;
-            image.type = Image.Type.Sliced;
-            image.color = Color.white;
-            image.pixelsPerUnitMultiplier = 1f / 1.2f;
-            Text label = button.GetComponentInChildren<Text>();
-            label.color = Color.white;
-            if (art.buttonFont != null) label.font = art.buttonFont;
+            Sprite panelSprite = art != null && art.panel != null ? art.panel : UiKit.Rounded;
+            Image panel = UiKit.Image("Form", root, art != null && art.panel != null ? Color.white : Theme.panel, panelSprite);
+            panel.pixelsPerUnitMultiplier = Spec.PanelSlice;
+            RectTransform form = UiKit.Center(panel.rectTransform, Spec.PanelSize, Spec.PanelOffset);
+
+            // Chữ đậm trắng viền tối như nhãn tiêu đề của game.
+            Text title = Label(form, "Title", "Tạo Nhân Vật", HeadingFont, Spec.TitleFont, Color.white, TextAnchor.MiddleCenter, false);
+            UiKit.Place(title.rectTransform, Spec.Title);
+            Outline(title, 1.5f);
+
+            Image close = UiKit.Image("Close", form, art != null && art.close != null ? Color.white : Theme.danger,
+                art != null && art.close != null ? art.close : UiKit.Circle);
+            UiKit.Place(close.rectTransform, Spec.Close);
+            close.gameObject.AddComponent<Button>().onClick.AddListener(() => App.Show<ServerSelectScreen>());
+
+            InputStyle style = InputStyle.Default();
+            if (art != null && art.input != null)
+                style = new InputStyle
+                {
+                    sprite = art.input,
+                    pixelsPerUnitMultiplier = Spec.NameSlice,
+                    font = BodyFont,
+                    fontSize = Spec.InputFont,
+                    text = Ink,
+                    placeholder = Hint,
+                    padding = new Vector2(12, 2),
+                    caret = Ink,
+                };
+            style.height = 0;
+            nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", InputKind.Text, AccountRules.CharacterMax, style);
+            UiKit.Place((RectTransform)nameInput.transform, Spec.Name);
+            return form;
         }
 
-        Text Stepper(Transform parent, string label, System.Action prev, System.Action next)
+        /// <summary>Một hàng: tên bên trái, giá trị giữa bộ chọn, mũi tên vàng bên phải sang lựa chọn kế tiếp (vòng lại).</summary>
+        Text Selector(RectTransform form, int row, Rect rect)
         {
-            RectTransform row = UiKit.Row(label, parent, 10, 40);
-            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            Text l = UiKit.Label("Label", row, label, 19, Theme.muted);
-            UiKit.Size(l.gameObject, width: 130);
-            UiKit.Size(UiKit.Button("Prev", row, "‹", prev, false, 40).gameObject, width: 48);
-            Text v = UiKit.Label("Value", row, "", 19, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiKit.Size(v.gameObject, flex: 1);
-            UiKit.Size(UiKit.Button("Next", row, "›", next, false, 40).gameObject, width: 48);
-            return v;
+            RectTransform node = UiKit.Place(UiKit.Node(CharacterOptionSet.Titles[row], form), rect);
+            Text label = Label(node, "Label", CharacterOptionSet.Titles[row], HeadingFont, Spec.LabelFont, Ink, TextAnchor.MiddleLeft, false);
+            UiKit.Place(label.rectTransform, new Rect(0, 0, Spec.LabelWidth, rect.height));
+            Text value = Label(node, "Value", "", BodyFont, Spec.LabelFont, Ink, TextAnchor.MiddleCenter, false);
+            UiKit.Place(value.rectTransform, new Rect(Spec.LabelWidth, 0, rect.width - Spec.LabelWidth, rect.height));
+
+            Image arrow = art != null && art.arrow != null
+                ? UiKit.Frames("Next", node, art.arrow, Spec.ArrowFrameSeconds)
+                : UiKit.Image("Next", node, Theme.primary);
+            UiKit.Place(arrow.rectTransform, new Rect(rect.width - Spec.ArrowCenterFromRight - Spec.Arrow.x / 2,
+                (rect.height - Spec.Arrow.y) / 2, Spec.Arrow.x, Spec.Arrow.y));
+            var next = arrow.gameObject.AddComponent<Button>();
+            next.targetGraphic = arrow;
+            next.onClick.AddListener(() => Step(row, 1));
+            return value;
+        }
+
+        Button BottomButton(Transform parent, string name, string text, System.Action onClick)
+        {
+            Button b = UiKit.Button(name, parent, text, onClick, true, Spec.ButtonSize.y);
+            UiKit.Free(b);
+            var image = (Image)b.targetGraphic;
+            if (art != null && art.button != null)
+            {
+                image.sprite = art.button;
+                image.type = Image.Type.Sliced;
+                image.color = Color.white;
+                image.pixelsPerUnitMultiplier = 1f / 1.2f;
+            }
+            Text label = b.GetComponentInChildren<Text>();
+            label.color = Color.white;
+            label.fontSize = Spec.ButtonFont;
+            if (HeadingFont != null) label.font = HeadingFont;
+            return b;
+        }
+
+        Font HeadingFont => art != null && art.buttonFont != null ? art.buttonFont : UiKit.Font;
+        Font BodyFont => art != null && art.bodyFont != null ? art.bodyFont : UiKit.Font;
+
+        static Text Label(Transform parent, string name, string text, Font font, int size, Color color, TextAnchor align, bool outline)
+        {
+            Text t = UiKit.Label(name, parent, text, size, color, align);
+            t.font = font;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (outline) Outline(t);
+            return t;
+        }
+
+        static void Outline(Text t, float width = 1)
+        {
+            var stroke = t.gameObject.AddComponent<Outline>();
+            stroke.effectColor = new Color(0.02f, 0.03f, 0.07f, 1);
+            stroke.effectDistance = new Vector2(width, -width);
         }
 
         static int Get(Appearance a, int row) =>
@@ -126,9 +198,15 @@ namespace Games.UI.Screens
 
         void Step(int row, int delta)
         {
-            int count = Options.Count(row);
+            int count = Options.Count(row, Gender);
             if (count == 0) return;
             Set(look, row, (Get(look, row) + delta + count) % count);
+            if (row == CharacterOptionSet.Gender)
+            {
+                // Tóc và mặt của giới kia là danh sách khác: về lựa chọn đầu.
+                look.face = 0;
+                look.hair = 0;
+            }
             Refresh();
         }
 
@@ -136,7 +214,6 @@ namespace Games.UI.Screens
         {
             for (int row = 0; row < CharacterOptionSet.Rows; row++) Set(look, row, 0);
             nameInput.text = "";
-            Say(message, $"Máy chủ: {App.Server?.name}", true);
             Refresh();
             Focus(nameInput);
         }
@@ -144,7 +221,7 @@ namespace Games.UI.Screens
         void Refresh()
         {
             for (int row = 0; row < CharacterOptionSet.Rows; row++)
-                values[row].text = Options.Get(row, Get(look, row)).name;
+                values[row].text = Options.Get(row, Get(look, row), Gender).name;
             if (artworkPreview != null) artworkPreview.Show(look, Options);
             else preview.Show(look, Options);
         }
@@ -155,7 +232,7 @@ namespace Games.UI.Screens
             string invalid = App.skipValidation ? null : Options.Check(look);
             if (invalid != null)
             {
-                Say(message, invalid);
+                Toast(invalid);
                 return;
             }
             busy = true;
@@ -172,7 +249,7 @@ namespace Games.UI.Screens
             enterButton.interactable = true;
             if (error != null)
             {
-                Say(message, error);
+                Toast(error);
                 return;
             }
             App.Character = c;

@@ -12,30 +12,75 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 927de1d7f3154ebcb954ba992bb3053c, type: 3}
   m_Name: CharacterCreateArt
   m_EditorClassIdentifier: 
-  background: {fileID: 21300000, guid: 5575f27e660641949e85b2a27ccd437a, type: 3}
-  clothing: {fileID: 21300000, guid: 0cc575fe48a8a4f8c8473ec8d39c1d35, type: 3}
-  clothingFrames: {fileID: 4900000, guid: 3f2ce379bd8e94475b189ac9f821d18a, type: 3}
+  background: {fileID: 21300000, guid: 9ce602dd098944882be5f6e41d49cad4, type: 3}
+  ageBanner: {fileID: 21300000, guid: bdc5fec6f242d48caa41f49b8b839ac0, type: 3}
+  panel: {fileID: 21300000, guid: 8e7e4ed226551464495947cbfaa0bf9f, type: 3}
+  close: {fileID: 21300000, guid: ba8cd3475403e43009d10935ac623dbb, type: 3}
+  arrow: {fileID: 21300000, guid: 7da3c95149b6c4ff1ae84a54bf1ad86c, type: 3}
+  input: {fileID: 21300000, guid: 3c86cbada0f0b4877a6fe20fe7019a95, type: 3}
+  button: {fileID: 21300000, guid: 369a69a4fef3b4e118c97c9dae2bd501, type: 3}
+  buttonFont: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
+  bodyFont: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
+  stone: {fileID: 21300000, guid: 98acf3afb51b2405c89401467d162bf1, type: 3}
+  weapon: {fileID: 21300000, guid: a64f50358e88a40b591391c0ffe91980, type: 3}
+  weaponFrames: {fileID: 4900000, guid: 44d39eac07b664cd48dbeda722a9f307, type: 3}
+  body: {fileID: 21300000, guid: bc572135fb0224ce9b474e7789a5a65e, type: 3}
+  bodyFrames: {fileID: 4900000, guid: 95083646871ca4cb0ac6bffbe69b036c, type: 3}
+  bodyMask: {fileID: 2800000, guid: 88a051ef7f13640d8b4d12058857c225, type: 3}
+  clothing: {fileID: 21300000, guid: abb0fe06788504b2fa9e0d2d9346527b, type: 3}
+  clothingFrames: {fileID: 4900000, guid: 4580223c95d9446698ed3c42a72206a4, type: 3}
   hair:
   - {fileID: 21300000, guid: fe4df8d9dd8c2453781c9572e10be1c2, type: 3}
   - {fileID: 21300000, guid: c9088da369e584965bba4f8f04e7759e, type: 3}
   - {fileID: 21300000, guid: b8058b11d55cb471d9049dd93c4f22a1, type: 3}
   - {fileID: 21300000, guid: 75cf6a67c6d534833ada4809202110d8, type: 3}
   - {fileID: 21300000, guid: 3fcb895fa3e3d4be6802d72bb220a3f9, type: 3}
+  - {fileID: 21300000, guid: 38cbe61320e7c40a181f36dcec2dacc9, type: 3}
   faces:
   - {fileID: 21300000, guid: 3b0e7520f800b4e1e9809411ae8d8ebb, type: 3}
   - {fileID: 21300000, guid: 3678fff66b0524baca1ebd397dc9969d, type: 3}
   - {fileID: 21300000, guid: b449f431b380a4e63a44d6db40d7b1f0, type: 3}
   - {fileID: 21300000, guid: 8fa353a06c5894677850412f0264eca1, type: 3}
+  - {fileID: 21300000, guid: 576d172a6eaec4812974927888dced4d, type: 3}
+  - {fileID: 21300000, guid: 840b6d8d986d044b59aa88e202fe19f4, type: 3}
+  - {fileID: 21300000, guid: 0d2e444b75f344881b189fbb3a9eb145, type: 3}
+  - {fileID: 21300000, guid: 923740182848b46998855b627b4f3aa5, type: 3}
+  - {fileID: 21300000, guid: 43b5217fd12374b9bbe2f7da4f06d8fb, type: 3}
+  - {fileID: 21300000, guid: 1faa9ff0421c84481b65305ecb64524d, type: 3}
   hairFrames:
   - {fileID: 4900000, guid: d93f40c576b664fc5816715b756e67b5, type: 3}
   - {fileID: 4900000, guid: 88b96c686e95c464ca0fb78dcb954d9f, type: 3}
   - {fileID: 4900000, guid: 19b7895e9b5d84767a3d57d7c78096c1, type: 3}
   - {fileID: 4900000, guid: b95666d35149f4d9da0915d8dfadec11, type: 3}
   - {fileID: 4900000, guid: 15bce4edf213c42bc92d02d19ea123be, type: 3}
+  - {fileID: 4900000, guid: 7056d87d67bec484e9a6f5773b1fa2dc, type: 3}
   faceFrames:
   - {fileID: 4900000, guid: ff447032c7346495fbc470cbaf534e4c, type: 3}
   - {fileID: 4900000, guid: 0e93f6fee255549f0917807494e26862, type: 3}
   - {fileID: 4900000, guid: 076e69a34bbb14546936867b29e71d1f, type: 3}
   - {fileID: 4900000, guid: f9011c1fbc8394d1b89f8d1960c6578c, type: 3}
-  button: {fileID: 21300000, guid: 369a69a4fef3b4e118c97c9dae2bd501, type: 3}
-  buttonFont: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
+  - {fileID: 4900000, guid: 22fa8741eb3af4182a3b9ceb3e49e813, type: 3}
+  - {fileID: 4900000, guid: f4dfce21721bd4378b303642e327d109, type: 3}
+  - {fileID: 4900000, guid: b3bd69394ae9a4c6ea79255b20f94a49, type: 3}
+  - {fileID: 4900000, guid: 197e32b19b4a34fc19546875e378f9e8, type: 3}
+  - {fileID: 4900000, guid: e25b47047d4504307966a8ea9d82ba0c, type: 3}
+  - {fileID: 4900000, guid: 6d7ea62f3dfa642108805f4fbae1a20f, type: 3}
+  hairMasks:
+  - {fileID: 2800000, guid: 4d59714216a0e41d58f431cf058ae1dc, type: 3}
+  - {fileID: 2800000, guid: 70371cfba86804d0ba24e2039009b25b, type: 3}
+  - {fileID: 2800000, guid: e214eeaf2623a4002a953457acca3161, type: 3}
+  - {fileID: 2800000, guid: 84960b580f6f44bc383182b914b7f5c8, type: 3}
+  - {fileID: 2800000, guid: 9424ce16c6d834639b2ae2ce1380d0ba, type: 3}
+  - {fileID: 2800000, guid: f256f127217d742e6a520f224b0d473a, type: 3}
+  faceMasks:
+  - {fileID: 2800000, guid: 0eefdc3c8074b40058131e7ae891299b, type: 3}
+  - {fileID: 2800000, guid: 344641f877e2c41f5a057f50ea603a36, type: 3}
+  - {fileID: 2800000, guid: c4b2686a7b0fe407c8c03517285e2e0d, type: 3}
+  - {fileID: 2800000, guid: 62850b53f30374dc1b4d1e6356b062ec, type: 3}
+  - {fileID: 2800000, guid: 2d9cfc1690dfa4194a16145e17aa5a3c, type: 3}
+  - {fileID: 2800000, guid: 19d126273bae0421d8c7e5e31eda3eaf, type: 3}
+  - {fileID: 2800000, guid: 50be4b1a6d6d94a0a844fc864470f573, type: 3}
+  - {fileID: 2800000, guid: 135ea99abe3694afe92a23006edcc16c, type: 3}
+  - {fileID: 2800000, guid: 90f5f6b9937e548668ec5b0e406cd07f, type: 3}
+  - {fileID: 2800000, guid: f1c9e7dee73ae441493e94671334d065, type: 3}
+  recolor: {fileID: 4800000, guid: 53e01c10870f49fab536947d2c3fb8be, type: 3}
