@@ -11,7 +11,7 @@ use crate::view::{LogLine, LogTone};
 use cllt_core::accounts::Account;
 use cllt_core::bot::{
     BachHoPace, BattleSource, DailyAction, FightSettings, FuseLoop, FuseRecipe, ItemAct, LogKind,
-    MailDraft, MailTask, MarketTask, SmithTask, BREAK_EVERY_MAX, BREAK_MINUTES_MAX,
+    MailDraft, MailTask, MarketTask, SmithTask, BREAK_EVERY_MAX, BREAK_MINUTES_MAX, FAST_PICK_MAX,
     MERGE_EVERY_MAX, MOB_DELAY_MAX, POTION_MAX, STEP_DELAY_MAX,
 };
 use cllt_core::net::Command;
@@ -156,6 +156,7 @@ fn bounded_fight(mut settings: FightSettings) -> FightSettings {
     settings.mp_potion_max = settings.mp_potion_max.clamp(1, POTION_MAX);
     settings.merge_up_to = settings.merge_up_to.clamp(2, 12);
     settings.merge_every = settings.merge_every.clamp(1, MERGE_EVERY_MAX);
+    settings.fast_pick_count = settings.fast_pick_count.clamp(1, FAST_PICK_MAX);
     settings.mob_delay_secs = settings.mob_delay_secs.clamp(1, MOB_DELAY_MAX);
     settings.turn_delay_secs = settings.turn_delay_seconds();
     settings.step_delay_secs = settings.step_delay_secs.clamp(1, STEP_DELAY_MAX);

@@ -3,7 +3,7 @@
 //! before its drops and the next challenge, Đầu hàng, and the gaps of a turn battle.
 use cllt_core::atlas::Atlas;
 use cllt_core::battle::{self, Board, N};
-use cllt_core::bot::{Bot, BotOptions, Out};
+use cllt_core::bot::{Bot, BotOptions, FightSettings, Out};
 use cllt_core::human::{self, Human};
 use cllt_core::protocol::Writer;
 use cllt_core::requests::{build, Ctx};
@@ -103,12 +103,16 @@ fn end_of_battle(won: bool) -> Vec<u8> {
         false => w.u8(0).i32(0).i32(0).build(),
     }
 }
-/// s2c/1182 of an item fallen in M2.
+/// s2c/1182 of an item fallen in M2: Xu khóa.
 fn drop_in(uuid: &str) -> Vec<u8> {
+    drop_of(uuid, 41)
+}
+/// s2c/1182 of the item `item_id` fallen in M2 (41 Xu khóa, 412 Đá cấp 2).
+fn drop_of(uuid: &str, item_id: i32) -> Vec<u8> {
     Writer::new()
         .string("M2")
         .u8(0xfe)
-        .i32(41)
+        .i32(item_id)
         .string(uuid)
         .i32(0)
         .i32(-1)
@@ -244,6 +248,88 @@ fn after_a_won_battle_the_map_is_reloaded_then_its_drops_picked_up_then_the_next
     let next = run_to(&mut bot, t + Duration::from_secs(5));
     assert_eq!(next.first().map(|s| s.1), Some(15), "{next:?}");
     assert!(next[0].0 > after[1].0);
+}
+
+/// Nhặt nhanh (FightSettings::fast_pick): each drop of the kinds ticked gets its c2s/1188 fast_pick_count times back to
+/// back, in the tick of the battle's end, before the map reload of Nhịp như người chơi; other kinds wait for the reload
+/// and go 200 ms apart as before. The refusals of the repeats say nothing; an item received by a repeat is said.
+#[test]
+fn nhat_nhanh_sends_each_stone_its_times_back_to_back_at_once_and_leaves_the_rest_for_after_the_reload(
+) {
+    let (mut bot, mut out, entered, setup) = manina(Human::seeded(3));
+    let fast = FightSettings {
+        fast_pick: true,
+        fast_pick_coins: false,
+        fast_pick_stones: true,
+        fast_pick_count: 3,
+        ..FightSettings::default()
+    };
+    bot.set_fight(fast, entered, &mut out);
+    let now = entered + Duration::from_secs(4);
+    bot.fight("Cóc Xanh", 5, 5, now, &mut out);
+    bot.on_packet(22, &setup, now, &mut out).unwrap();
+    run_to(&mut bot, now + Duration::from_millis(1600));
+    let end = now + Duration::from_secs(10);
+    out.clear();
+    for (uuid, item) in [("coin", 41), ("s1", 412), ("s2", 412)] {
+        bot.on_packet(1182, &drop_of(uuid, item), end, &mut out)
+            .unwrap();
+    }
+    bot.on_packet(19, &end_of_battle(true), end, &mut out)
+        .unwrap();
+    let pickup = |uuid: &str| {
+        let ctx = Ctx {
+            uuid: Some(uuid),
+            ..Ctx::default()
+        };
+        (1188, tohex(&build(1188, &ctx).unwrap()))
+    };
+    // s1 three times, then s2 three times, all in the tick of the end; the Xu khóa waits, nothing goes before the reload.
+    let (s1, s2) = (pickup("s1"), pickup("s2"));
+    assert_eq!(
+        sends(&out),
+        [s1.clone(), s1.clone(), s1, s2.clone(), s2.clone(), s2],
+        "{out:?}"
+    );
+    // s1 picked up once, refused twice: one Đã nhặt, no refusal line. s2 refused once, then received once more by a
+    // repeat after its own: said as it comes.
+    let notice = |text: &str| Writer::new().u8(0).string(text).build();
+    let t = end + Duration::from_millis(150);
+    out.clear();
+    for text in [
+        "Bạn vừa nhận được Đá cấp 2",
+        "Không thể thực hiện",
+        "Không thể thực hiện",
+        "Bạn vừa nhận được Đá cấp 2",
+        "Không thể thực hiện",
+        "Bạn vừa nhận được Đá cấp 2",
+    ] {
+        bot.on_packet(1256, &notice(text), t, &mut out).unwrap();
+    }
+    let lines: Vec<String> = out
+        .iter()
+        .filter_map(|o| match o {
+            Out::Log(_, l) => Some(l.clone()),
+            _ => None,
+        })
+        .collect();
+    assert!(!lines.iter().any(|l| l.contains("Không")), "{lines:?}");
+    assert_eq!(
+        lines.iter().filter(|l| l.contains("lần gửi lặp")).count(),
+        1,
+        "{lines:?}"
+    );
+    let picked = out.iter().filter(|o| matches!(o, Out::Pickup(_))).count();
+    assert_eq!(picked, 2, "{out:?}");
+    // Then the reload (nothing before it), and after its c2s/43 the Xu khóa.
+    let before = run_to(&mut bot, end + Duration::from_millis(4700));
+    assert_eq!(before.iter().map(|s| s.1).collect::<Vec<_>>(), [11]);
+    let at = before[0].0;
+    bot.on_packet(11, &map_head("M2", 0), at, &mut out).unwrap();
+    let after = run_to(&mut bot, at + Duration::from_millis(1100));
+    let ops: Vec<(i32, String)> = after.iter().take(2).map(|s| (s.1, s.2.clone())).collect();
+    assert_eq!(ops[1], pickup("coin"), "{after:?}");
+    assert_eq!(ops[0].0, 43);
 }
 
 #[test]

@@ -1026,6 +1026,12 @@ export interface FightSettings {
   pickupStones: boolean;
   pickupGear: boolean;
   pickupMisc: boolean;
+  /** Nhặt nhanh, off unless turned on: after a won battle, each drop Tự nhặt đồ takes that is Xu (fastPickCoins) or đá
+   * (fastPickStones) gets its pickup sent fastPickCount times (5, 1–10), back to back, at once, before the map reload. */
+  fastPick: boolean;
+  fastPickCoins: boolean;
+  fastPickStones: boolean;
+  fastPickCount: number;
   /** Dùng bình máu, off unless turned on: a battle may drink Hoàn Linh Dược when about to die, at most hpPotionMax a
    * battle and never below hpPotionKeep in the bag; none is bought. Dùng bình mana likewise for Kim Đan Dược, when the
    * skills need nội lực. */

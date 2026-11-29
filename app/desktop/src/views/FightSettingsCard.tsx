@@ -54,6 +54,14 @@ const KINDS = [
   { key: "pickupMisc", name: "Đồ khác" },
 ] as const;
 
+/** The boxes of Nhặt nhanh: Xu or đá. */
+const FAST_KINDS = [
+  { key: "fastPickCoins", name: "Xu" },
+  { key: "fastPickStones", name: "Đá" },
+] as const;
+/** The most times Nhặt nhanh sends the pickup of one drop (FAST_PICK_MAX of cllt-core). */
+const FAST_PICK_MAX = 10;
+
 /** Whether the potions under Dùng bình trong trận are shown, the same for every account; kept in localStorage. */
 const POTIONS_OPEN = "potionOptionsOpen";
 /** Likewise the numbers under Tự gộp đá khi túi đầy. */
@@ -155,6 +163,7 @@ const BOUNDS = [
   ["mpPotionMax", 1, POTION_MAX],
   ["mergeUpTo", 2, MERGE_MAX],
   ["mergeEvery", 1, MERGE_EVERY_MAX],
+  ["fastPickCount", 1, FAST_PICK_MAX],
   ["mobDelaySecs", 1, MOB_DELAY_MAX],
   ["turnDelaySecs", 0.5, TURN_DELAY_MAX],
   ["stepDelaySecs", 1, STEP_DELAY_MAX],
@@ -176,6 +185,9 @@ const KEYS = [
   "pickupOwnElement",
   ...QUALITIES.map((q) => q.key),
   ...KINDS.map((k) => k.key),
+  "fastPick",
+  ...FAST_KINDS.map((k) => k.key),
+  "fastPickCount",
   ...POTION_ROWS.flatMap((r) => [r.on, r.max, r.keep]),
   "autoMerge",
   "mergeUpTo",
@@ -525,6 +537,42 @@ export function FightSettingsCard({ account }: { account: Account }) {
               ))}
             </span>
           </div>
+        </div>
+      </div>
+      <SettingRow
+        id={`${id}fast`}
+        on={settings.fastPick}
+        disabled={!settings.pickup}
+        onChange={(fastPick) => save({ ...settings, fastPick })}
+        icon="bolt"
+        title="Nhặt nhanh"
+        hint="Sau mỗi trận thắng, mỗi món Xu hoặc đá được gửi lệnh nhặt nhiều lần riêng (mặc định 5 lần), gửi liền nhau không chờ, ngay lúc hết trận, không chờ xin lại bản đồ của Nhịp như người chơi. Server vẫn mất khoảng 0,03–0,06 giây mới trả lời. Đã đo: nhặt lại một món đã nhặt thì server trả Không thể thực hiện, nên thường chỉ lần đầu được; các câu từ chối của lần gửi lặp không ghi vào Nhật ký, còn nếu lần lặp cũng nhận được đồ thì Nhật ký ghi Nhặt nhanh, lần gửi lặp. Chọn Xu, đá hoặc cả hai; loại khác nhặt như thường. Cần bật Tự nhặt đồ và tích loại đó ở Nhặt loại đồ. Người chơi thật không nhặt nhanh như vậy được, nên dễ bị nhận ra là dùng phần mềm. Mặc định tắt."
+      >
+        <span className={SETTING_FACT}>
+          <Icon name="bolt" size={12} />
+          {settings.fastPick ? (
+            <>
+              {FAST_KINDS.filter((k) => settings[k.key]).map((k) => k.name).join(", ") || "(chưa chọn loại)"} · <b className="px">{settings.fastPickCount}</b> lần mỗi món, gửi liền
+            </>
+          ) : (
+            "Nhặt như thường"
+          )}
+        </span>
+      </SettingRow>
+      {/* Its boxes and number, indented under it; they can be set while it is off. */}
+      <div className="ml-6">
+        <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2 bg-ink text-12 text-fg-2", settings.fastPick && settings.pickup && "shadow-[inset_3px_0_0_var(--good)]")}>
+          <span className="flex items-center gap-x-4" role="group" aria-label="loại đồ nhặt nhanh">
+            {FAST_KINDS.map((k) => (
+              <CheckRow key={k.key} checked={settings[k.key]} disabled={!settings.pickup} onChange={(on) => save({ ...settings, [k.key]: on })}>
+                <span className="font-bold">{k.name}</span>
+              </CheckRow>
+            ))}
+          </span>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            Số lần gửi mỗi món
+            <Stepper value={settings.fastPickCount} min={1} max={FAST_PICK_MAX} label="số lần gửi lệnh nhặt mỗi món" onChange={(v) => save({ ...settings, fastPickCount: v }, true)} />
+          </span>
         </div>
       </div>
       <SettingRow

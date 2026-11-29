@@ -238,6 +238,29 @@ impl Bot {
                 },
             ));
         }
+        let fast = |f: &FightSettings| {
+            (f.fast_pick).then(|| (f.fast_pick_coins, f.fast_pick_stones, f.fast_pick_most()))
+        };
+        if fast(&settings) != fast(&self.fight) {
+            let kinds = match (settings.fast_pick_coins, settings.fast_pick_stones) {
+                (true, true) => "Xu và đá",
+                (true, false) => "Xu",
+                (false, true) => "đá",
+                (false, false) => "",
+            };
+            out.push(Out::Log(
+                LogKind::Item,
+                match fast(&settings) {
+                    None => "Tắt nhặt nhanh".into(),
+                    Some(_) if kinds.is_empty() => {
+                        "Nhặt nhanh: không chọn Xu hay đá, nhặt như thường".into()
+                    }
+                    Some((_, _, times)) => format!(
+                        "Bật nhặt nhanh: sau mỗi trận thắng, mỗi món {kinds} được gửi lệnh nhặt {times} lần liền nhau, ngay lúc hết trận"
+                    ),
+                },
+            ));
+        }
         for (id, kind, name, when) in [
             (0, "máu", "Hoàn Linh Dược", "uống khi sắp chết"),
             (1, "mana", "Kim Đan Dược", "uống khi kỹ năng cần nội lực"),
@@ -314,6 +337,7 @@ impl Bot {
         });
         self.asked.clear();
         self.unanswered.clear();
+        self.fast_extra = 0;
         let own: Vec<Fallen> = self
             .drops
             .iter()
@@ -402,6 +426,11 @@ impl Bot {
             ));
             return false;
         }
+        // Nhặt nhanh: Xu or đá go at once, before the map reload, fast_pick_count times back to back.
+        if self.fight.fast_picks(kind) {
+            self.fast_send(fallen, now, out);
+            return true;
+        }
         self.to_pick.push_back(fallen);
         // After a battle the map is reloaded first (reload.rs): what it queued goes once its c2s/43 went.
         if self.pick_at.is_none() && self.reload.is_none() {
@@ -430,6 +459,27 @@ impl Bot {
         self.unanswered.push_back(fallen);
         (self.picked_at, self.pick_at) = (Some(now), Some(now + PICK_GAP));
     }
+    /// Nhặt nhanh: the c2s/1188 of `fallen` fast_pick_count times back to back, in the same tick, without waiting for
+    /// the map reload or for the drops that go every PICK_GAP. The first send waits for its answer like theirs; each
+    /// repeat adds one answer to swallow (fast_extra): the server refuses an item already picked up ("Không thể thực
+    /// hiện", K3).
+    fn fast_send(&mut self, fallen: Fallen, now: Instant, out: &mut Vec<Out>) {
+        let times = self.fight.fast_pick_most();
+        for _ in 0..times {
+            Self::send(
+                out,
+                1188,
+                Ctx {
+                    uuid: Some(&fallen.uuid),
+                    ..Ctx::default()
+                },
+            );
+        }
+        self.fast_extra += times - 1;
+        self.asked.insert(fallen.uuid.clone());
+        self.unanswered.push_back(fallen);
+        self.picked_at = Some(now);
+    }
     /// The server's answer to a c2s/1188: "Bạn vừa nhận được 137 Xu khóa", or a refusal ("Không thể nhặt vật phẩm của
     /// người khác"). It answers the oldest request not answered yet; a pickup, the one whose item it names, with that
     /// quantity if one does. A refusal is a Vật phẩm line. What was picked up is not: it counts in the fight job or quest
@@ -437,14 +487,28 @@ impl Bot {
     /// keeps for Thống kê.
     pub(super) fn pick_answer(&mut self, text: String, now: Instant, out: &mut Vec<Out>) {
         let got = text.contains("nhận được");
+        // Nhặt nhanh: a refusal is the answer to a repeat while one is still to come.
+        if !got && self.fast_extra > 0 {
+            self.fast_extra -= 1;
+            return;
+        }
         let find = |says: &dyn Fn(&Picked) -> String| {
             self.unanswered
                 .iter()
                 .position(|f| got && text.contains(&says(&f.item)))
         };
-        let at = find(&|i| format!("{} {}", i.quantity, i.name))
-            .or_else(|| find(&|i| i.name.clone()))
-            .or((!self.unanswered.is_empty()).then_some(0));
+        let named =
+            find(&|i| format!("{} {}", i.quantity, i.name)).or_else(|| find(&|i| i.name.clone()));
+        // Nhặt nhanh: an item received that no request waiting names, while a repeat's answer is still to come, is
+        // that repeat's: the server gave the item once more. Said as it comes, so a second pickup shows.
+        if got && named.is_none() && self.fast_extra > 0 {
+            self.fast_extra -= 1;
+            return out.push(Out::Log(
+                LogKind::Item,
+                format!("Nhặt nhanh, lần gửi lặp: {text}"),
+            ));
+        }
+        let at = named.or((!self.unanswered.is_empty()).then_some(0));
         let (Some(fallen), Some(from)) = (
             at.and_then(|i| self.unanswered.remove(i)),
             self.loot_from.clone(),

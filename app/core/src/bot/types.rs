@@ -327,6 +327,18 @@ pub struct FightSettings {
     pub pickup_gear: bool,
     #[serde(default = "on")]
     pub pickup_misc: bool,
+    /// Nhặt nhanh, off unless turned on (29/11/2026, the user's ask): after a won battle, each drop Tự nhặt đồ takes that
+    /// is Xu (fast_pick_coins) or đá (fast_pick_stones), its own and others' alike, gets its c2s/1188 fast_pick_count
+    /// times back to back in the same tick (no gap, not PICK_GAP), at once, without waiting for the map reload of Nhịp
+    /// như người chơi (Bot::fast_send). Other kinds go as before. Does nothing while Tự nhặt đồ is off.
+    #[serde(default)]
+    pub fast_pick: bool,
+    #[serde(default = "on")]
+    pub fast_pick_coins: bool,
+    #[serde(default = "on")]
+    pub fast_pick_stones: bool,
+    #[serde(default = "five")]
+    pub fast_pick_count: u32,
     /// Dùng bình máu, off unless turned on: a v3 battle may drink Hoàn Linh Dược of the bag, at most hp_potion_max a
     /// battle and never so many that fewer than hp_potion_keep are left; best_action drinks one when the mob's answer
     /// could otherwise end the battle (HP_POTION_SHARE). None is ever bought (Bot::battle_potions).
@@ -450,6 +462,8 @@ fn ten() -> u32 {
 fn twelve() -> u32 {
     12
 }
+/// The most times Nhặt nhanh sends the c2s/1188 of one drop (Số lần gửi mỗi món of the UI).
+pub const FAST_PICK_MAX: u32 = 10;
 /// The most minutes Tự gộp đá khi túi đầy may wait between two trips (Mỗi lần sang cách nhau ít nhất of the UI).
 pub const MERGE_EVERY_MAX: u32 = 120;
 fn thirty() -> u32 {
@@ -529,6 +543,10 @@ impl Default for FightSettings {
             pickup_stones: true,
             pickup_gear: true,
             pickup_misc: true,
+            fast_pick: false,
+            fast_pick_coins: true,
+            fast_pick_stones: true,
+            fast_pick_count: five(),
             hp_potion: false,
             hp_potion_max: one(),
             hp_potion_keep: thirty(),
@@ -658,6 +676,20 @@ impl FightSettings {
             DropKind::Gear => self.pickup_gear,
             DropKind::Other => self.pickup_misc,
         }
+    }
+    /// Whether Nhặt nhanh takes a drop of kind `kind`: on, and Xu or Đá ticked for it.
+    pub fn fast_picks(&self, kind: crate::items::DropKind) -> bool {
+        use crate::items::DropKind;
+        self.fast_pick
+            && match kind {
+                DropKind::Coin => self.fast_pick_coins,
+                DropKind::Stone => self.fast_pick_stones,
+                _ => false,
+            }
+    }
+    /// Số lần gửi mỗi món of Nhặt nhanh, 1 to FAST_PICK_MAX whatever the file says.
+    pub fn fast_pick_most(&self) -> u32 {
+        self.fast_pick_count.clamp(1, FAST_PICK_MAX)
     }
     pub fn picks_quality(&self, quality: u8) -> bool {
         self.qualities()

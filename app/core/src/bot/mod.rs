@@ -393,6 +393,9 @@ pub struct Bot {
     asked: HashSet<String>,
     picked_at: Option<Instant>,
     unanswered: VecDeque<Fallen>,
+    /// Nhặt nhanh: the answers still to come to the repeats (every send of a drop but its first), which say nothing in
+    /// the log.
+    fast_extra: u32,
     /// Thời gian chờ (pace.rs): Thời gian ngẫu nhiên; the battles of the fight job or quest run on since it started or
     /// since its last Nghỉ giải lao, and when the break under way ends; whether the wait of Chờ giữa các bước nhiệm vụ is
     /// over for the thing the quest run does next; when the last battle ended (Chờ giữa các trận lets the items of
@@ -513,6 +516,7 @@ impl Bot {
             asked: HashSet::new(),
             picked_at: None,
             unanswered: VecDeque::new(),
+            fast_extra: 0,
             jitter: crate::delay::Jitter::default(),
             since_break: 0,
             break_until: None,
