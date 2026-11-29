@@ -1,0 +1,19 @@
+# Backend của bản Unity (games/): server TCP, giao thức riêng của project (README.md).
+# Project Cargo riêng, không thuộc workspace app/ (công cụ bot).
+[package]
+name = "game-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+tokio = { version = "1.54", features = ["net", "io-util", "time", "rt-multi-thread", "macros", "sync", "signal"] }
+pbkdf2 = { version = "0.13", features = ["hmac"] }
+sha2 = "0.11"
+getrandom = "0.3"
+subtle = "2.6"
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1.54", features = ["full"] }

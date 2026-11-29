@@ -1,0 +1,205 @@
+//! Khung gói và cách ghi/đọc dữ liệu trong gói (bảng opcode ở README.md).
+//!
+//! Một gói trên TCP: `[u32 BE độ dài N][u16 BE opcode][N - 2 byte dữ liệu]`, N tính cả 2 byte opcode.
+//! Trong dữ liệu: số nguyên big-endian; chuỗi là `u16 BE số byte` rồi các byte UTF-8.
+
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+
+/// Phiên bản giao thức, client gửi trong Hello.
+pub const PROTOCOL_VERSION: u16 = 1;
+/// Độ dài N lớn nhất của một gói (opcode + dữ liệu).
+pub const MAX_FRAME: u32 = 64 * 1024;
+
+/// Opcode client gửi lên.
+pub mod c2s {
+    pub const HELLO: u16 = 1;
+    pub const REGISTER: u16 = 2;
+    pub const LOGIN: u16 = 3;
+    pub const PING: u16 = 4;
+}
+
+/// Opcode server gửi xuống.
+pub mod s2c {
+    pub const WELCOME: u16 = 1;
+    pub const REGISTER_RESULT: u16 = 2;
+    pub const LOGIN_RESULT: u16 = 3;
+    pub const PONG: u16 = 4;
+    pub const ERROR: u16 = 255;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Frame {
+    pub opcode: u16,
+    pub payload: Vec<u8>,
+}
+
+#[derive(Debug)]
+pub enum FrameError {
+    /// Kết nối đóng đúng chỗ giữa hai gói.
+    Closed,
+    /// Độ dài N ngoài khoảng 2..=MAX_FRAME.
+    BadLength(u32),
+    Io(std::io::Error),
+}
+
+impl From<std::io::Error> for FrameError {
+    fn from(e: std::io::Error) -> Self {
+        FrameError::Io(e)
+    }
+}
+
+pub async fn read_frame<R: AsyncRead + Unpin>(r: &mut R) -> Result<Frame, FrameError> {
+    let mut head = [0u8; 4];
+    match r.read_exact(&mut head).await {
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Err(FrameError::Closed),
+        Err(e) => return Err(e.into()),
+    }
+    let n = u32::from_be_bytes(head);
+    if !(2..=MAX_FRAME).contains(&n) {
+        return Err(FrameError::BadLength(n));
+    }
+    let mut body = vec![0u8; n as usize];
+    r.read_exact(&mut body).await?;
+    let opcode = u16::from_be_bytes([body[0], body[1]]);
+    body.drain(..2);
+    Ok(Frame {
+        opcode,
+        payload: body,
+    })
+}
+
+pub async fn write_frame<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    opcode: u16,
+    payload: &[u8],
+) -> std::io::Result<()> {
+    let n = 2 + payload.len();
+    if n > MAX_FRAME as usize {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "gói quá lớn",
+        ));
+    }
+    let mut buf = Vec::with_capacity(4 + n);
+    buf.extend_from_slice(&(n as u32).to_be_bytes());
+    buf.extend_from_slice(&opcode.to_be_bytes());
+    buf.extend_from_slice(payload);
+    w.write_all(&buf).await?;
+    w.flush().await
+}
+
+/// Ghi dữ liệu của một gói.
+#[derive(Default)]
+pub struct Writer(pub Vec<u8>);
+
+impl Writer {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn u8(mut self, v: u8) -> Self {
+        self.0.push(v);
+        self
+    }
+    pub fn u16(mut self, v: u16) -> Self {
+        self.0.extend_from_slice(&v.to_be_bytes());
+        self
+    }
+    pub fn u32(mut self, v: u32) -> Self {
+        self.0.extend_from_slice(&v.to_be_bytes());
+        self
+    }
+    /// Chuỗi dài hơn 65.535 byte bị cắt ở ranh giới ký tự gần nhất.
+    pub fn str(mut self, s: &str) -> Self {
+        let mut end = s.len().min(u16::MAX as usize);
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        self.0.extend_from_slice(&(end as u16).to_be_bytes());
+        self.0.extend_from_slice(&s.as_bytes()[..end]);
+        self
+    }
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+}
+
+/// Đọc dữ liệu của một gói; mọi lỗi (thiếu byte, chuỗi không phải UTF-8) trả `None`.
+pub struct Reader<'a> {
+    buf: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Reader<'a> {
+    pub fn new(buf: &'a [u8]) -> Self {
+        Self { buf, at: 0 }
+    }
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let end = self.at.checked_add(n)?;
+        let s = self.buf.get(self.at..end)?;
+        self.at = end;
+        Some(s)
+    }
+    pub fn u8(&mut self) -> Option<u8> {
+        Some(self.take(1)?[0])
+    }
+    pub fn u16(&mut self) -> Option<u16> {
+        let b = self.take(2)?;
+        Some(u16::from_be_bytes([b[0], b[1]]))
+    }
+    pub fn u32(&mut self) -> Option<u32> {
+        let b = self.take(4)?;
+        Some(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    }
+    pub fn str(&mut self) -> Option<String> {
+        let n = self.u16()? as usize;
+        String::from_utf8(self.take(n)?.to_vec()).ok()
+    }
+    /// Đã đọc hết dữ liệu chưa (gói thừa byte bị coi là sai).
+    pub fn done(&self) -> bool {
+        self.at == self.buf.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_frame_round_trips() {
+        let payload = Writer::new().str("Nguyễn Văn An").u16(7).into_bytes();
+        let mut wire = Vec::new();
+        write_frame(&mut wire, c2s::LOGIN, &payload).await.unwrap();
+        assert_eq!(&wire[..4], &((2 + payload.len()) as u32).to_be_bytes());
+        let f = read_frame(&mut wire.as_slice()).await.unwrap();
+        assert_eq!(f.opcode, c2s::LOGIN);
+        let mut r = Reader::new(&f.payload);
+        assert_eq!(r.str().as_deref(), Some("Nguyễn Văn An"));
+        assert_eq!(r.u16(), Some(7));
+        assert!(r.done());
+    }
+
+    #[tokio::test]
+    async fn bad_lengths_are_refused() {
+        let wire = 1u32.to_be_bytes();
+        assert!(matches!(
+            read_frame(&mut &wire[..]).await,
+            Err(FrameError::BadLength(1))
+        ));
+        let wire = (MAX_FRAME + 1).to_be_bytes();
+        assert!(matches!(
+            read_frame(&mut &wire[..]).await,
+            Err(FrameError::BadLength(_))
+        ));
+        assert!(matches!(
+            read_frame(&mut &[][..]).await,
+            Err(FrameError::Closed)
+        ));
+    }
+
+    #[test]
+    fn a_short_string_reads_as_none() {
+        let mut r = Reader::new(&[0, 5, b'a', b'b']);
+        assert_eq!(r.str(), None);
+    }
+}
