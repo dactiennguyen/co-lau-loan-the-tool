@@ -7,9 +7,11 @@ using UnityEngine.UI;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Nhân vật xem trước của màn tạo nhân vật, ghép như game (docs/app/character-sprites.md): nhân vật mới chưa mặc gì nên
-    /// vẽ đồ mặc định của ô trống (kiếm gỗ 89900; áo 79800 nam, 79900 nữ); các lớp vũ khí, thân 99000, áo, mặt, tóc vẽ theo thứ tự đó, mỗi lớp lấy bước đầu của động tác đứng (động tác 0) và đặt ở toạ độ ghi trong
-    /// <c>.meta</c> trên khung chung 168 × 162, phóng ×zoom. Gốc của <c>stage</c> là điểm chân: giữa đáy khung của thân 99000
+    /// Nhân vật xem trước của màn tạo nhân vật, ghép như lớp <c>com.mh.sqci</c> của game (docs/app/character-sprites.md#công-thức-dựng-khung):
+    /// nhân vật mới chưa mặc gì nên vẽ đồ mặc định của ô trống (kiếm gỗ 89900; áo 79800 nam, 79900 nữ). Các lớp vẽ theo thứ tự
+    /// mảng lớp của game: thân 99000, mặt, tóc, áo, kiếm (kiếm cuối cùng, đè lên tay). Mỗi lớp lấy bước của động tác đứng
+    /// (động tác 0) theo nhịp <see cref="CharacterMotion.Stand"/>, cắt khung và đặt ở toạ độ ghi trong <c>.meta</c> cho bước đó
+    /// trên khung chung 168 × 162, phóng ×zoom. Gốc của <c>stage</c> là điểm chân: giữa đáy khung thân ở bước 0
     /// (x 101, y 164 trên khung chung). Tóc, mặt, áo theo giới tính đang chọn.
     /// Tóc đổi theo màu tóc; thân và vùng da của mặt đổi theo màu da, bằng shader Games/UI Recolor, mặt nạ của từng tấm
     /// và dải màu của game (<see cref="Recolor"/>).
@@ -27,14 +29,17 @@ namespace Games.UI.Screens
             public Material material;
         }
 
+        /// <summary>Một tấm: khung và toạ độ của từng bước động tác đứng.</summary>
         sealed class Part
         {
-            public Sprite sprite;
-            public Vector2 position;
+            public Sprite[] sprites;
+            public Vector2[] positions;
             public Texture2D mask;
         }
 
         readonly Layer weapon, body, clothing, face, hair;
+        readonly Dictionary<Layer, Part> shown = new Dictionary<Layer, Part>();
+        int step = -1;
         readonly Part weaponPart, bodyPart, maleClothing, femaleClothing;
         readonly Dictionary<int, Part> sheets = new Dictionary<int, Part>();
         readonly Shader shader;
@@ -46,12 +51,13 @@ namespace Games.UI.Screens
             RectTransform canvas = UiKit.Node("Character", stage);
             shader = art.recolor;
 
-            // Thứ tự tạo = thứ tự vẽ: vũ khí, thân, áo, mặt, tóc.
-            weapon = NewLayer(canvas, "Weapon");
+            // Thứ tự tạo = thứ tự vẽ, như mảng lớp sqci.x của màn tạo nhân vật: thân, mặt, tóc, áo, kiếm.
             body = NewLayer(canvas, "Body");
-            clothing = NewLayer(canvas, "Clothing");
             face = NewLayer(canvas, "Eyes");
             hair = NewLayer(canvas, "Hair");
+            clothing = NewLayer(canvas, "Clothing");
+            weapon = NewLayer(canvas, "Weapon");
+            canvas.gameObject.AddComponent<Ticker>().tick = Animate;
 
             bodyPart = art.body != null && art.bodyFrames != null ? Load(art.body, art.bodyFrames, art.bodyMask, out _) : null;
             maleClothing = Load(art.clothing, art.clothingFrames, null, out _);
@@ -62,12 +68,11 @@ namespace Games.UI.Screens
 
             weaponPart = art.weapon != null && art.weaponFrames != null ? Load(art.weapon, art.weaponFrames, null, out _) : null;
             Show(weapon, weaponPart);
-            body.image.enabled = bodyPart != null;
-            if (bodyPart != null) Place(body, bodyPart);
+            Show(body, bodyPart);
 
             // Khung chung có góc trên-trái lệch sao cho điểm chân rơi đúng gốc của stage.
-            float footX = bodyPart != null ? bodyPart.position.x + bodyPart.sprite.rect.width / 2 : DefaultFootX;
-            float footY = bodyPart != null ? bodyPart.position.y + bodyPart.sprite.rect.height : DefaultFootY;
+            float footX = bodyPart != null ? bodyPart.positions[0].x + bodyPart.sprites[0].rect.width / 2 : DefaultFootX;
+            float footY = bodyPart != null ? bodyPart.positions[0].y + bodyPart.sprites[0].rect.height : DefaultFootY;
             canvas.anchorMin = canvas.anchorMax = new Vector2(0.5f, 0.5f);
             canvas.pivot = new Vector2(0, 1);
             canvas.sizeDelta = new Vector2(SpriteMeta.CanvasWidth * Zoom, SpriteMeta.CanvasHeight * Zoom);
@@ -81,7 +86,7 @@ namespace Games.UI.Screens
             Part facePart = Sheet(options.Get(CharacterOptionSet.Face, appearance.face, gender).sheet);
             Show(hair, hairPart);
             Show(face, facePart);
-            Place(clothing, gender == CharacterChoice.Female ? femaleClothing : maleClothing);
+            Show(clothing, gender == CharacterChoice.Female ? femaleClothing : maleClothing);
 
             CharacterChoice skin = options.Get(CharacterOptionSet.Skin, appearance.skin);
             CharacterChoice hairColor = options.Get(CharacterOptionSet.HairColor, appearance.hairTint);
@@ -96,7 +101,24 @@ namespace Games.UI.Screens
         void Show(Layer layer, Part part)
         {
             layer.image.enabled = part != null;
-            if (part != null) Place(layer, part);
+            shown[layer] = part;
+            if (part != null) Place(layer, part, Mathf.Max(step, 0));
+        }
+
+        /// <summary>Đổi bước động tác đứng theo đồng hồ, như bộ đếm tick sqfa.o của game.</summary>
+        void Animate()
+        {
+            int next = CharacterMotion.Step(CharacterMotion.Stand, Time.unscaledTimeAsDouble);
+            if (next == step) return;
+            step = next;
+            foreach (KeyValuePair<Layer, Part> p in shown)
+                if (p.Value != null) Place(p.Key, p.Value, step);
+        }
+
+        sealed class Ticker : MonoBehaviour
+        {
+            public System.Action tick;
+            void Update() => tick?.Invoke();
         }
 
         static Layer NewLayer(Transform parent, string name)
@@ -106,11 +128,14 @@ namespace Games.UI.Screens
             return new Layer { image = image };
         }
 
-        void Place(Layer layer, Part part)
+        /// <summary>Đặt bước <paramref name="i"/> của tấm: khung của bước đó ở toạ độ (dx, dy) của nó trên khung chung.</summary>
+        void Place(Layer layer, Part part, int i)
         {
-            layer.image.sprite = part.sprite;
-            UiKit.Place(layer.image.rectTransform, new Rect(part.position.x * Zoom, part.position.y * Zoom,
-                part.sprite.rect.width * Zoom, part.sprite.rect.height * Zoom));
+            i = Mathf.Min(i, part.sprites.Length - 1);
+            Sprite sprite = part.sprites[i];
+            layer.image.sprite = sprite;
+            UiKit.Place(layer.image.rectTransform, new Rect(part.positions[i].x * Zoom, part.positions[i].y * Zoom,
+                sprite.rect.width * Zoom, sprite.rect.height * Zoom));
         }
 
         /// <summary>Đổi màu lớp khi lựa chọn có màu đích khác màu gốc và tấm có mặt nạ; không thì vẽ đúng màu gốc.</summary>
@@ -158,7 +183,7 @@ namespace Games.UI.Screens
             }
         }
 
-        /// <summary>Bước đầu của động tác đứng: cắt khung trên tấm và lấy toạ độ của nó trên khung chung.</summary>
+        /// <summary>Các bước của động tác đứng: cắt khung từng bước trên tấm và lấy toạ độ của nó trên khung chung.</summary>
         static Part Load(Sprite sheet, TextAsset metadata, Texture2D mask, out int id)
         {
             SpriteMeta meta = SpriteMeta.Parse(metadata.bytes);
@@ -166,17 +191,19 @@ namespace Games.UI.Screens
             // Phiên bản 1 (đồ sự kiện vẽ pixel) cắt khung theo ảnh riêng từng động tác, cách ghép khác hẳn.
             if (meta.version != 3 || meta.anims.Count == 0 || meta.anims[0].steps.Count == 0)
                 throw new System.ArgumentException($"{metadata.name}: cần .meta phiên bản 3 có động tác đứng (tấm {meta.id}, phiên bản {meta.version})");
-            SpriteStep step = meta.Step(0, 0);
-            SpriteFrame f = meta.frames[step.frame];
             Texture2D texture = sheet.texture;
-            // Toạ độ trong .meta tính từ góc trên-trái của tấm; Unity tính từ góc dưới-trái.
-            var rect = new Rect(f.x, texture.height - f.y - f.height, f.width, f.height);
-            return new Part
+            int n = meta.anims[0].steps.Count;
+            var part = new Part { sprites = new Sprite[n], positions = new Vector2[n], mask = mask };
+            for (int i = 0; i < n; i++)
             {
-                sprite = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100),
-                position = new Vector2(step.x, step.y),
-                mask = mask,
-            };
+                SpriteStep s = meta.Step(0, i);
+                SpriteFrame f = meta.frames[s.frame];
+                // Toạ độ trong .meta tính từ góc trên-trái của tấm; Unity tính từ góc dưới-trái.
+                var rect = new Rect(f.x, texture.height - f.y - f.height, f.width, f.height);
+                part.sprites[i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100);
+                part.positions[i] = new Vector2(s.x, s.y);
+            }
+            return part;
         }
     }
 }

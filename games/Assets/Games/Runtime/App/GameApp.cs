@@ -148,8 +148,8 @@ namespace Games
         }
 
         /// <summary>
-        /// Vào màn nhân vật ngay sau đăng nhập/đăng ký: máy chủ là <paramref name="server"/>, hoặc máy chủ chơi lần trước,
-        /// hoặc máy chủ đầu tiên đang mở. Có nhân vật ở máy chủ đó thì vào sảnh, chưa có thì vào tạo nhân vật.
+        /// Vào game ngay sau đăng nhập/đăng ký: máy chủ là <paramref name="server"/>, hoặc máy chủ chơi lần trước,
+        /// hoặc máy chủ đầu tiên đang mở. Có nhân vật ở máy chủ đó thì vào thẳng bản đồ, chưa có thì vào tạo nhân vật.
         /// Không còn máy chủ nào mở thì về màn chọn máy chủ.
         /// </summary>
         public async Task EnterGame(ServerInfo server = null)
@@ -164,7 +164,7 @@ namespace Games
             Prefs.LastServer = server.id;
             List<CharacterRecord> characters = await Auth.Characters(Session);
             Character = characters.Find(c => c.serverId == server.id);
-            if (Character != null) Show<LobbyScreen>();
+            if (Character != null) Show<WorldScreen>();
             else Show<CharacterCreateScreen>();
         }
 

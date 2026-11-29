@@ -1,0 +1,5 @@
+# Bản đồ nào của world.toml dùng lưới nào trong thư mục này (src/layout.rs).
+# Mã bản đồ = tên file .bin, xuất từ gói s2c/11 của game gốc bằng `npm run export:maps` (M1 Làng Thanh Khê, M4 Hồng Giang…).
+# Bản đồ không có ở đây thì gói Map không kèm lưới. Lưới chỉ để client vẽ; toạ độ đi lại vẫn theo width/height của world.toml.
+[maps]
+1 = "M1"

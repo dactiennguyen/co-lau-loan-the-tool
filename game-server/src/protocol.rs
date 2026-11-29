@@ -165,6 +165,11 @@ impl Writer {
         self.0.extend_from_slice(&s.as_bytes()[..end]);
         self
     }
+    /// Các byte nguyên trạng, không có độ dài đứng trước (người đọc phải biết trước số byte).
+    pub fn raw(mut self, bytes: &[u8]) -> Self {
+        self.0.extend_from_slice(bytes);
+        self
+    }
     pub fn into_bytes(self) -> Vec<u8> {
         self.0
     }
@@ -203,6 +208,10 @@ impl<'a> Reader<'a> {
     pub fn str(&mut self) -> Option<String> {
         let n = self.u16()? as usize;
         String::from_utf8(self.take(n)?.to_vec()).ok()
+    }
+    /// `n` byte nguyên trạng (cặp với `Writer::raw`).
+    pub fn raw(&mut self, n: usize) -> Option<Vec<u8>> {
+        Some(self.take(n)?.to_vec())
     }
     /// Đã đọc hết dữ liệu chưa (gói thừa byte bị coi là sai).
     pub fn done(&self) -> bool {

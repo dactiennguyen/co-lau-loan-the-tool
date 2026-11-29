@@ -89,7 +89,10 @@ Add a row whenever a new screen's class is found.
   list, a popup, a selected tab, a battle), add a scenario: a `case "name":` in `UiMock.Stage` that sets
   the fake data on `GameApp`, calls `app.Show<TheScreen>()` and clicks with `Click(Find<Button>(root, "Path"))`.
   Then add the name to `UiMock.Screens`. Current scenarios: `splash, login, register, server, create,
-  create-female, create-colors, lobby`.
+  create-female, create-colors, lobby, enter, world, world-female` (`enter` = press Đăng nhập with a character: straight into the map, the built-in `Resources/OfflineMap.bytes` while no server; `world-female` stands the character where the M1
+  screenshot `captures/a1-2026-10-31/screens/s0s.png` has it, for `compare.py`). Any map and camera:
+  `world:M8+cx=6132+cy=84+x=4704+y=240+gender=1` (camera top-left in client units, character in server units).
+  Find the camera of a screenshot with `scripts/map-locate.py game-server/data/maps/M8.bin SHOT`, then check it by eye.
 - **Every state of a selector screen:** `create:gender=1+face=2+hair=1+haircolor=6+skin=2+element=1` opens the
   creation screen and clicks each arrow N times (index from 0; gender first). Output
   `create_gender-1_face-2_....png`. Mock each value of a row that changes the look and check that every part
@@ -112,7 +115,9 @@ Use existing screenshots first: `captures/*/` (gitignored) holds phone shots. Ex
 |---|---|---|
 | Login | a new `phone-shot.sh` at the login screen | the phone sits at login when idle; a notice popup may cover the panel |
 | Character creation | `captures/cc1-2026-11-29/create-screen-1.1.2.png` | the form was injected on top of the login screen by Frida, so the login screen shows behind it, and the option values ("Khôi Ngô", "Màu 1") were typed in by us. Real background etc. in `docs/app/character-sprites.md#màn-tạo-nhân-vật` |
-| In-game (map, HUD, NPC, battle) | `captures/o1-*`, `captures/ct1-*`, `captures/q26-*`, ... | taken while playing; check the date/version |
+| Map M1 (Làng Thanh Khê) | `captures/a1-2026-10-31/screens/s0s.png` (camera 0, 604), `captures/o1-2026-11-01/q2.png` (524, 520), `captures/ct1-2026-11-01/c8.png` (776, 568) | o1/ct1 shots are 1200 wide with no black bar: mock them with `CLLT_MOCK_SIZE=2400x1080` |
+| Map M8 (Bạch Nham) | `captures/q26-2026-11-01/a5.png` (camera ~6132, 84) | dark tint (17h) over the scene |
+| In-game (map, HUD, NPC, battle) | `captures/o1-*`, `captures/ct1-*`, `captures/q26-*`, `captures/a1-*/screens` | taken while playing; check the date/version |
 
 New screenshots need the phone. **Ask the user before using the phone**, every time. Never log in; if a
 login is ever needed, check `pidof com.lotasoft.colauloanthe` first (memory rule).
@@ -160,6 +165,7 @@ Binary first, then server data, then screenshots. Do not trust a reference that 
 | Option lists (colours, faces, hairs) | `players.py --colours` (server index → colour), face index = (sheet − 60000) / 100 + 1 in the appearance block |
 | Item names and graphics | `data/items.json` (`graphic` = sheet number; a sheet that no item uses is a default) |
 | How a character is composed | `docs/app/character-sprites.md` |
+| Maps (tiles, tileset, backgrounds, NPC/portal places) | every captured `s2c/11`: `npm run export:maps` writes the server's layouts `game-server/data/maps/<id>.bin` (sent in the Map packet, opcode 14), the client's built-in Map packet `Resources/OfflineMap.bytes` (M1) and `Resources/MapArt.asset` (pictures only); world mocks read the `.bin` from `CLLT_MAPS_DIR`; layout in `docs/app/events/06-map-mobs.md#vẽ-bản-đồ`. The map files on the phone (`rs_map*.bin`) are encrypted |
 
 ## Pitfalls already hit (29/11)
 

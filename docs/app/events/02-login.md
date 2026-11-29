@@ -282,11 +282,11 @@ Nguồn: A2: packet đọc từ native reader, record 94.
 | Nhãn phân tích | character_create_options |
 | Xuất hiện khi | Trả c2s/9 khi nick chưa có nhân vật (Open Beta 20/11 xoá nhân vật Alpha) |
 | Sau đó | Game hiện màn tạo nhân vật; bot dừng với NO_CHARACTER |
-| Bố cục payload | Chưa giải; 4.008 byte, có tên lựa chọn ngoại hình ("Khôi Ngô", "Ngố") và bảng màu ARGB |
-| Độ chắc chắn | Đo 1 lần (tiheo2, 20/11 12:02) |
+| Bố cục payload | i32 số mục, rồi từng mục tóc/mặt/thân kèm giới, tên, bảng màu mặc định và các biến thể. 18 mục: 6 tóc, 10 mặt, 2 thân. [Bố cục theo native và toàn bộ gói](../character-creation-options.md#toàn-bộ-gói-2911) |
+| Độ chắc chắn | Đo 2 lần: tiheo2 20/11 12:02 (lưu 80 byte đầu); tài khoản mới 29/11 (CO1, lưu đủ 4.008 byte, bố cục đọc hết từng byte) |
 | Độ dài payload mẫu | 4.008 byte |
 
-**128 byte đầu sau giải XOR** (đầy đủ chưa lưu):
+**80 byte đầu sau giải XOR còn trong tài liệu**
 
 ```text
 00000012000000c3b4000000054e67e1bb91000000006400000024ff525252ffbfbfbfffffffffffa8a8a8ffbdc3ffff3a3b59ff262640ff56566cff77778d00000004c490656e0000000f0000006400

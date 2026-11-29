@@ -362,13 +362,24 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
 
   | Lớp | Giá trị | Ý nghĩa |
   |---|---|---|
-  | 1 | Nhiều mã (M2: 126 mã), 0 là ô trống | Hình vẽ của ô. Ở M2, bốn hàng cuối (31–34) có hình ở mọi cột: đó là mặt đất. [Đo] |
-  | 2 | M1: 15/27/47/89/…; M2: 6 mã | Trang trí [Chưa rõ] |
+  | 1 | Nhiều mã (M2: 126 mã), 0 là ô trống | Hình vẽ của ô. Ở M2, bốn hàng cuối (31–34) có hình ở mọi cột: đó là mặt đất. Mã n là ô thứ n − 1 (đếm theo hàng) của ảnh tileset, ô 96 × 96 điểm ảnh, vẽ thành 48 đơn vị client (xem [Vẽ bản đồ](#vẽ-bản-đồ)). [Đo] |
+  | 2 | M1: 15, 25, 26, 27, 47, 51, 89, 90; M2: 6 mã | **Loại ô cho di chuyển** (29/11, so chỗ từng mã với hình ở lớp 1 của M1): 15 ô trống (3066 ô), 27 mặt đất và bục (429 ô, nằm trên các ô cỏ 7, 8, 9, 10, 132), 47 thân thang (ô 11, 12), 51 đầu thang (ô 13), 89 và 90 dốc hai hướng (ô 123/16 và 122/14), 25 và 26 ở vài ô mép đất hàng 20–21. Mã khác nhau giữa các map: không khí (mã nhiều nhất) là 15 ở M1, 11 ở M4/M8/M11/M24/M25, 72 ở M7/M12/M15/M18–M21; đất là 27 hoặc 31. Vậy đây là chỉ số vào bảng loại ô riêng của từng tileset. Nghĩa đúng trong code (va chạm, leo thang) chưa đọc. [Đo vị trí; nghĩa là Suy luận] |
   | 3 | M1: `1` 3391 ô, `0` 164 ô, `2` 33 ô. M2: `1` 2937, `0` 182, `2` 31 | Ô `0`/`2` nằm thành từng đoạn ngang trùng với các bục vẽ ở lớp 1 (M2 hàng 30, cột 4–17), mỗi đoạn có một ô `2` (có thể là thang). Mặt đất ở hàng 31–34 lại có giá trị `1`, nên `1` không phải "ô trống" như từng suy luận. Nghĩa đúng của `1`/`0`/`2` [Chưa rõ]. MV1 (23/11): quanh chỗ tiheo1 chạy ở M1 (hàng 6–17, cột 12–30) lớp này toàn `1`, kể cả bục và dốc nhân vật đứng, nên **đây không phải lớp va chạm**. |
 
   **Đứng được ở đâu (MV1, 23/11):** do **mã hình ô của lớp 1** quyết định. Bục nổi ở M1 là dãy 35, 36, 39 (trái, giữa, phải; hàng 13, cột 17–19) và 35, 37, 37, 37 (hàng 11, cột 23–26), ô ngay trên đều là 0. Dốc là 126, 123, 132 (hàng 12) và 127 (hàng 13). Người chơi khác đứng yên chủ yếu trên ô 36, 35, 39, 33, 37, 34, 11, 126, và ô trên đầu gần như luôn là 0. Bảng "mã ô → đặc, bục, dốc" không có trong `s2c/11`. Logic va chạm nằm trong code native (`libgdx-flashds.so`), file map game lưu trên máy (`files/dyncache2/rs_mapM1.bin`, 35.760 byte) bị mã hoá. Muốn có bảng này: học từ chỗ đứng của người chơi trong `s2c/1262` ở từng map, hoặc gỡ code native. [Đo, Suy luận]
 
   App Rust vẽ bản đồ thu nhỏ từ lớp 1 (ô có hình) và lớp 3 (bục), rồi đặt nhân vật, NPC, cổng và boss vào theo cách quy đổi trên ([App Rust](../../integration/rust/features.md#giao-diện)).
+
+- <a id="vẽ-bản-đồ"></a>**Vẽ bản đồ** (29/11, đối chiếu ảnh chụp M1 `captures/a1-2026-10-31/screens/s0s.png` với bản Unity). [Đo]
+  - Ba số nguyên sau lớp 3 là **số ảnh tileset** và **hai ảnh nền** trong `GameAssets/maps`: M1 `1, 10019, 10020`; M12 `3, 10042, 10041`; M8 `4, 10040, 10039`; M15, M18–M21, M24 `5, 10045, 10045`.
+  - Tileset là ảnh ×2: ô 96 px vẽ thành 48 đơn vị client (như ảnh nhân vật vẽ ×0,5). Tileset 1 rộng 960 × 1344 = 10 × 14 ô; mã lớn nhất ở M1 là 140.
+  - Nền xa (`10019`, trời mây) và nền gần (`10020`, đảo và biển) cũng vẽ ở nửa cỡ, lặp ngang.
+  - Nền gần **bám đáy màn**: ở ba ảnh M1 với camera y 520, 568, 604, mép trên đều ở 500 − 528 = −28. Nó **trôi ~0,29** quãng camera đi ngang: camera x 524 → nền lệch 146, x 776 → 230 (camera tìm bằng `map-locate.py`, nền bằng so ảnh; sai số vài đơn vị). [Đo]
+  - Ở M8 (ảnh `q26/a5.png`, camera x 6132 ở mép phải) nền lệch ~45 đơn vị so với công thức trên, và ảnh có lớp màu tối phủ (17h). Một ảnh chưa đủ để biết công thức ở xa mép trái là gì. Nền xa (bám mép trên, trôi 0,1) là ước lượng. [Chưa rõ]
+  - Camera dừng ở mép bản đồ: ở ảnh chụp, mép trái map trùng mép trái màn, mặt đất hàng 21 ở 404 đơn vị từ mép trên (stage cao 500, map cao 1104).
+  - x, y của prefix là chỗ nhân vật lúc server gửi gói. Ở hai gói M1 đã bắt, y cộng 32 mới tới mặt đất/bục nhân vật đứng: (90, 640) → hàng 21, (900, 544) → hàng 18. [Đo 2 lần] Ở M7, M24 y = 5, ở M15 y = 32: nhân vật đặt ở mép trên map rồi rơi xuống; bản Unity cho rơi qua các ô "không khí" của lớp 2. [Đo giá trị; cách rơi là Suy luận]
+  - Cả 13 map đã bắt (M1, M4, M7, M8, M11, M12, M15, M18–M21, M24, M25) ghép liền mạch với tileset của chúng; mã ô lớn nhất luôn nằm trong số ô của tileset (M1 và M11 đúng bằng ô cuối, 140 và 112). Đối chiếu với ảnh chụp: M1 ở ba vị trí camera và M8 khớp từng ô; các map khác chưa có ảnh chụp. [Đo]
+  - Bản Unity: `npm run export:maps` xuất lưới của mọi gói `s2c/11` đã bắt ra `game-server/data/maps/<mã>.bin`; server gửi lưới trong gói Map (opcode 14, [game-server/README.md](../../../game-server/README.md)), client chỉ giữ ảnh (`Resources/MapArt.asset`) và một gói Map dựng sẵn của M1 (`Resources/OfflineMap.bytes`) để lúc chưa nối server vẫn có bản đồ. Bấm Đăng nhập (có nhân vật) là vào thẳng `WorldScreen`; màn vẽ lớp 1 bằng một mesh. Chưa vẽ NPC (chỉ tên), chưa có va chạm.
 
 - **NPC và cổng.** Cuối s2c/11 có danh sách `i32 n; n × {i32 id; string tên; u8 loại; i32 x; i32 y; i32 w; i32 h; u8; i32 p; i32 q}`, đơn vị server, rồi 12 byte chưa rõ. Đọc hết byte M1 và M2 (`mapData` trong [world.ts](../../../src/protocol/world.ts)). [Đo]
 

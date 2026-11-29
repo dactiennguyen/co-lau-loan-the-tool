@@ -29,7 +29,7 @@ namespace Games.UI.Screens
             card.anchoredPosition = new Vector2(220, -30);
             info = UiKit.Label("Info", card, "", 18, Theme.muted, TextAnchor.UpperLeft);
             UiKit.Size(info.gameObject, height: 150);
-            UiKit.Button("Map", card, "Vào bản đồ (sắp có)", null).interactable = false;
+            UiKit.Button("Map", card, "Vào bản đồ", () => App.Show<WorldScreen>());
             UiKit.Button("Battle", card, "Đánh thử (sắp có)", null).interactable = false;
             RectTransform row = UiKit.Row("Row", card, 12, 52);
             UiKit.Button("Servers", row, "Đổi máy chủ", () => App.Show<ServerSelectScreen>(), false);
@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             who.text = $"{c.name}   ·   Cấp {c.level}" + (element.Length > 0 ? $"   ·   Hệ {element}" : "") + $"   ·   {App.Server?.name}";
             string owner = string.IsNullOrEmpty(App.Session.FullName) ? "" : $" ({App.Session.FullName})";
             info.text = $"Tài khoản: {App.Session.Username}{owner}\nMáy chủ: {App.Server?.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
-                        "Đây là sảnh chờ. Bản đồ và trận đấu sẽ nối vào đây ở bước sau.";
+                        "Đây là sảnh chờ. Vào bản đồ để xem Làng Thanh Khê (chưa nối server); trận đấu nối vào ở bước sau.";
             preview.Show(c.appearance, App.CharacterOptions);
         }
     }

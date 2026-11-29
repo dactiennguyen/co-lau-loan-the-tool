@@ -28,6 +28,7 @@ use crate::battle::Battle;
 use crate::characters;
 use crate::inventory;
 use crate::items::BAG_CAPACITY;
+use crate::layout::Layouts;
 use crate::mobs::Mobs;
 use crate::movement;
 use crate::protocol::{
@@ -53,6 +54,8 @@ pub struct Shared {
     pub hashing: Arc<Semaphore>,
     /// Dữ liệu thế giới (`data/world.toml`).
     pub catalog: Arc<Catalog>,
+    /// Lưới ô của bản đồ (`data/maps`), gửi kèm gói Map.
+    pub layouts: Arc<Layouts>,
     /// Tốc độ đi tối đa (`movement::WALK_SPEED`; test đặt nhanh hơn để khỏi phải chờ).
     pub walk_speed: u32,
     /// Trạng thái quái trên bản đồ, chung cho mọi kết nối.
@@ -75,6 +78,7 @@ impl Shared {
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
             catalog: Arc::new(Catalog::builtin()),
+            layouts: Arc::new(Layouts::builtin()),
             walk_speed: movement::WALK_SPEED,
             mobs: Arc::new(Mobs::default()),
             next_conn: Arc::new(AtomicU64::new(1)),
@@ -89,6 +93,11 @@ impl Shared {
 
     pub fn with_walk_speed(mut self, speed: u32) -> Self {
         self.walk_speed = speed;
+        self
+    }
+
+    pub fn with_layouts(mut self, layouts: Layouts) -> Self {
+        self.layouts = Arc::new(layouts);
         self
     }
 
@@ -416,7 +425,7 @@ where
                 });
                 send(w, s2c::ENTER_RESULT, &[1]).await?;
                 send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
-                send(w, s2c::MAP, &map_body(cat, &p.character)).await?;
+                send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
                 fight::send_mobs(w, shared, p.character.map).await?;
                 send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
                 send(w, s2c::EQUIPMENT, &equipment_body(cat, &p)).await?;
@@ -471,7 +480,12 @@ where
                 })
                 .await?
                 {
-                    send(w, s2c::MAP, &map_body(&shared.catalog, &p.character)).await?;
+                    send(
+                        w,
+                        s2c::MAP,
+                        &map_body(&shared.catalog, &shared.layouts, &p.character),
+                    )
+                    .await?;
                     fight::send_mobs(w, shared, p.character.map).await?;
                     send_outcome(w, &shared.catalog, &p, &out, true).await?;
                 }
@@ -729,7 +743,9 @@ fn use_portal(cat: &Catalog, p: &mut Player, id: u32, out: &mut Outcome) -> Resu
 
 /// Map: `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC:
 /// `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`.
-fn map_body(cat: &Catalog, c: &Character) -> Vec<u8> {
+/// Gói Map: bản đồ, chỗ đứng, NPC, cổng, rồi `u8` có lưới hay không và lưới (`MapLayout::write`): client vẽ bản đồ
+/// hoàn toàn từ gói này, chỉ giữ ảnh tileset và ảnh nền.
+fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u8> {
     let (name, width, height) = cat.map(c.map).map_or((String::new(), 0, 0), |m| {
         (m.name.clone(), m.width, m.height)
     });
@@ -750,7 +766,10 @@ fn map_body(cat: &Catalog, c: &Character) -> Vec<u8> {
     for p in portals {
         w = w.u32(p.id).str(&p.name).u16(p.x).u16(p.y);
     }
-    w.into_bytes()
+    match layouts.get(c.map) {
+        Some(layout) => layout.write(w.u8(1)).into_bytes(),
+        None => w.u8(0).into_bytes(),
+    }
 }
 
 fn parse_register(rd: &mut Reader) -> Option<RegisterForm> {
@@ -1180,6 +1199,8 @@ pub mod client {
         pub y: u16,
         pub npcs: Vec<Spot>,
         pub portals: Vec<Spot>,
+        /// Lưới ô, nếu bản đồ có trong `data/maps/maps.toml`.
+        pub layout: Option<crate::layout::MapLayout>,
     }
 
     pub fn map(payload: &[u8]) -> Option<MapInfo> {
@@ -1193,6 +1214,25 @@ pub mod client {
         };
         let npcs = spots()?;
         let portals = spots()?;
+        let layout = match rd.u8()? {
+            0 => None,
+            1 => {
+                let (tileset, far, near, rows, cols) =
+                    (rd.u16()?, rd.u16()?, rd.u16()?, rd.u16()?, rd.u16()?);
+                let n = rows as usize * cols as usize;
+                Some(crate::layout::MapLayout {
+                    tileset,
+                    far,
+                    near,
+                    rows,
+                    cols,
+                    tiles: rd.raw(n)?,
+                    types: rd.raw(n)?,
+                    extra: rd.raw(n)?,
+                })
+            }
+            _ => return None,
+        };
         rd.done().then_some(MapInfo {
             id,
             name,
@@ -1202,6 +1242,7 @@ pub mod client {
             y,
             npcs,
             portals,
+            layout,
         })
     }
 
@@ -1687,4 +1728,49 @@ pub mod client {
     }
 
     pub use protocol::{read_frame, write_frame};
+}
+
+#[cfg(test)]
+mod map_packet_tests {
+    use super::*;
+
+    #[test]
+    fn map_packet_carries_the_layout_of_its_map() {
+        let cat = Catalog::builtin();
+        let layouts = Layouts::builtin();
+        let c = Character {
+            map: 1,
+            x: 200,
+            y: 400,
+            ..Default::default()
+        };
+        let map = client::map(&map_body(&cat, &layouts, &c)).unwrap();
+        assert_eq!((map.id, map.x, map.y), (1, 200, 400));
+        let layout = map
+            .layout
+            .expect("bản đồ 1 dùng lưới M1 (data/maps/maps.toml)");
+        assert_eq!(&layout, layouts.get(1).unwrap());
+        assert_eq!(
+            (
+                layout.tileset,
+                layout.far,
+                layout.near,
+                layout.rows,
+                layout.cols
+            ),
+            (1, 10019, 10020, 23, 156)
+        );
+    }
+
+    #[test]
+    fn a_map_without_layout_says_so() {
+        let cat = Catalog::builtin();
+        let c = Character {
+            map: 2,
+            ..Default::default()
+        };
+        let body = map_body(&cat, &Layouts::default(), &c);
+        assert_eq!(body.last(), Some(&0));
+        assert_eq!(client::map(&body).unwrap().layout, None);
+    }
 }

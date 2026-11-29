@@ -257,7 +257,7 @@ namespace Games.UI.Screens
                 return;
             }
             App.Character = c;
-            App.Show<LobbyScreen>();
+            App.Show<WorldScreen>();
         }
     }
 }

@@ -5,6 +5,7 @@ pub mod battle;
 pub mod characters;
 pub mod inventory;
 pub mod items;
+pub mod layout;
 pub mod match3;
 pub mod mobs;
 pub mod movement;

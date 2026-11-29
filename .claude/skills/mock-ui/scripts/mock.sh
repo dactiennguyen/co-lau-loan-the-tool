@@ -3,7 +3,7 @@
 #
 #   mock.sh [out_dir] [screens]
 #     out_dir  where PNGs + mock.txt go (default: captures/ui-mock)
-#     screens  comma list (default: all): splash,login,register,server,create,create-female,create-colors,lobby
+#     screens  comma list (default: all): splash,login,register,server,create,create-female,create-colors,lobby,world,world-female
 #   env: CLLT_MOCK_SIZE=2307x1080 (default, = game area of the 2400x1080 phone), UNITY=path to Unity binary,
 #        CLLT_MOCK_PROJECT=mirror project to run in (default below).
 #
@@ -38,6 +38,8 @@ fi
 
 mkdir -p "$OUT"
 rm -f "$OUT/mock.txt"
+# World screens build the server's Map packet from the server's map layouts (UiMock.MapsDir).
+export CLLT_MAPS_DIR="$ROOT/game-server/data/maps"
 echo "Running Unity in batch mode ($MIRROR) -> $OUT"
 set +e
 CLLT_MOCK_OUT="$OUT" CLLT_MOCK_SCREENS="$SCREENS" "$UNITY" -batchmode -projectPath "$MIRROR" \

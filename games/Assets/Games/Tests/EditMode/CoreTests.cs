@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Ai;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Controls;
 using Games.Core.Match3;
+using Games.Core.World;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -252,6 +254,44 @@ namespace Games.Tests
             Assert.IsNotNull(o.Check(new Appearance { element = 3 }));
             for (int row = 0; row < CharacterOptionSet.Rows; row++) Assert.Greater(o.Count(row), 0);
         }
+
+        static string[] Names(CharacterOptionSet o, int row, int gender) => o.Choices(row, gender).ConvertAll(c => c.name).ToArray();
+
+        [Test]
+        public void Options_are_the_s2c8_of_an_account_without_character()
+        {
+            // s2c/8 bắt ngày 29/11 (captures/co1-2026-11-29/s2c8-items.json): 18 mục, docs/app/character-creation-options.md.
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            int m = CharacterChoice.Male, f = CharacterChoice.Female;
+            CollectionAssert.AreEqual(new[] { "Khôi Ngô", "Vui Vẻ", "Chất Phác", "Đa Nghi", "Kiên Định" }, Names(o, CharacterOptionSet.Face, m));
+            CollectionAssert.AreEqual(new[] { "Dễ Thương", "Chất Phác", "Vui Vẻ", "Kiên Định", "Ngây Thơ" }, Names(o, CharacterOptionSet.Face, f));
+            CollectionAssert.AreEqual(new[] { "Ngố", "Nhím", "Thư Sinh" }, Names(o, CharacterOptionSet.Hair, m));
+            CollectionAssert.AreEqual(new[] { "Đuôi Gà", "Ngắn", "Búi" }, Names(o, CharacterOptionSet.Hair, f));
+            CollectionAssert.AreEqual(new[] { 50100, 50400, 50500 }, o.Choices(CharacterOptionSet.Hair, m).ConvertAll(c => c.sheet));
+            CollectionAssert.AreEqual(new[] { 60000, 60100, 60200, 60800, 60900 }, o.Choices(CharacterOptionSet.Face, f).ConvertAll(c => c.sheet));
+            CollectionAssert.AreEqual(new[] { "Vàng", "Trắng", "Đen", "Tái", "Đỏ" }, Names(o, CharacterOptionSet.Skin, m));
+            Assert.AreEqual(15, o.Count(CharacterOptionSet.HairColor));
+            Assert.AreEqual(("Đen", 9), (o.Get(CharacterOptionSet.HairColor, 0).name, o.Get(CharacterOptionSet.HairColor, 0).palette.Length));
+            Assert.AreEqual(("Bạc", 0xFFD1F9FFu), (o.Get(CharacterOptionSet.HairColor, 1).name, o.Get(CharacterOptionSet.HairColor, 1).palette[0]));
+            Assert.AreEqual(("Tím", 0xFFB934B7u), (o.Get(CharacterOptionSet.HairColor, 14).name, o.Get(CharacterOptionSet.HairColor, 14).palette[0]));
+            Assert.AreEqual(("Đỏ", 0xFFFF925Cu), (o.Get(CharacterOptionSet.Skin, 4).name, o.Get(CharacterOptionSet.Skin, 4).palette[0]));
+            Assert.AreEqual(5, o.Get(CharacterOptionSet.Skin, 0).palette.Length, "Vàng giữ 5 màu gốc của da");
+        }
+    }
+
+    public class CharacterMotionTests
+    {
+        [Test]
+        public void Standing_holds_step_0_for_10_ticks_and_step_1_for_8_as_the_game()
+        {
+            // sqci.a[0] đọc bằng Frida (game 1.1.2, 29/11); tick 40 ms (video: 0,40 s rồi 0,32 s).
+            Assert.AreEqual(18, CharacterMotion.Stand.Length);
+            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0));
+            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0.39));
+            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.Stand, 0.41));
+            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.Stand, 0.71));
+            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0.73), "18 tick = 0,72 s rồi quay lại");
+        }
     }
 
     public class ControlsTests
@@ -462,6 +502,93 @@ namespace Games.Tests
         {
             CollectionAssert.AreEqual(new[] { "Giới Tính", "Hệ", "Khuôn Mặt", "Kiểu Tóc", "Màu Tóc", "Màu Da" },
                 Array.ConvertAll(CharacterOptionSet.DisplayOrder, r => CharacterOptionSet.Titles[r]));
+        }
+    }
+
+    public class MapTests
+    {
+        /// <summary>Thư mục lưới của server; test đọc file chỉ chạy khi có (mock.sh và lệnh test đặt CLLT_MAPS_DIR).</summary>
+        static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
+
+        static MapLayout Tiny() => new MapLayout
+        {
+            tileset = 1, far = 10019, near = 10020, rows = 1, cols = 2,
+            tiles = new byte[] { 7, 0 }, types = new byte[] { 27, 15 }, extra = new byte[] { 1, 1 },
+        };
+
+        [Test]
+        public void Map_packet_reads_the_bytes_the_server_writes()
+        {
+            // Như map_body của game-server: u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y, NPC, cổng, u8 có lưới, lưới.
+            byte[] payload =
+            {
+                0, 1, 0, 3, (byte)'L', (byte)'a', (byte)'g', 0x13, 0x80, 0x02, 0xE0, 0, 200, 0x01, 0x90,
+                0, 1, 0, 0, 0, 102, 0, 1, (byte)'A', 0x01, 0x60, 0x02, 0x60,
+                0, 0,
+                1, 0, 1, 0x27, 0x23, 0x27, 0x24, 0, 1, 0, 2, 7, 0, 27, 15, 1, 1,
+            };
+            MapData m = MapPacket.Read(payload);
+            Assert.AreEqual(1, m.id);
+            Assert.AreEqual("Lag", m.name);
+            Assert.AreEqual((4992, 736, 200, 400), (m.width, m.height, m.x, m.y));
+            Assert.AreEqual(1, m.places.Count);
+            Assert.AreEqual((MapPlace.Npc, 102u, "A", 352, 608), (m.places[0].type, m.places[0].id, m.places[0].name, m.places[0].x, m.places[0].y));
+            Assert.AreEqual((1, 10019, 10020, 1, 2), (m.layout.tileset, m.layout.far, m.layout.near, m.layout.rows, m.layout.cols));
+            CollectionAssert.AreEqual(new byte[] { 7, 0 }, m.layout.tiles);
+            Assert.AreEqual(96f, m.Width, "rộng vẽ theo lưới: 2 ô × 48");
+            CollectionAssert.AreEqual(payload, MapPacket.Write(m), "ghi lại ra đúng byte của server");
+        }
+
+        [Test]
+        public void Map_packet_without_layout_and_broken_packets()
+        {
+            var m = new MapData { id = 2, name = "Rừng Tre", width = 2400, height = 800, x = 96, y = 400 };
+            m.places.Add(new MapPlace { type = MapPlace.Portal, id = 2, name = "Đường về Làng", x = 32, y = 400 });
+            byte[] bytes = MapPacket.Write(m);
+            MapData back = MapPacket.Read(bytes);
+            Assert.IsNull(back.layout);
+            Assert.AreEqual("Rừng Tre", back.name);
+            Assert.AreEqual(MapPlace.Portal, back.places[0].type);
+            Assert.AreEqual(3600f, back.Width, "không có lưới thì vẽ theo cỡ server × 1,5");
+            Assert.Throws<FormatException>(() => MapPacket.Read(bytes.Take(bytes.Length - 1).ToArray()), "thiếu byte");
+            Assert.Throws<FormatException>(() => MapPacket.Read(bytes.Concat(new byte[] { 0 }).ToArray()), "thừa byte");
+        }
+
+        [Test]
+        public void Tile_codes_count_tileset_cells_row_by_row_from_1()
+        {
+            Assert.AreEqual((0, 0), MapLayout.Cell(1, 10));
+            Assert.AreEqual((9, 0), MapLayout.Cell(10, 10));
+            Assert.AreEqual((0, 1), MapLayout.Cell(11, 10));
+            Assert.AreEqual((9, 13), MapLayout.Cell(140, 10));
+            Assert.AreEqual(27, Tiny().AirType(), "hai mã cùng số lần: lấy mã gặp trước");
+        }
+
+        [Test]
+        public void Server_layout_of_M1_is_the_captured_village()
+        {
+            string file = System.IO.Path.Combine(MapsDir(), "M1.bin");
+            if (!System.IO.File.Exists(file)) Assert.Ignore("Không thấy " + file + " (đặt CLLT_MAPS_DIR)");
+            MapLayout m = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
+            Assert.AreEqual((1, 10019, 10020, 23, 156), (m.tileset, m.far, m.near, m.rows, m.cols));
+            Assert.AreEqual(140, m.tiles.Max(b => (int)b), "tileset 1 = 10 × 14 ô 96 px");
+            Assert.AreEqual(7, m.Tile(21, 0), "hàng 21 là mặt đất");
+            Assert.AreEqual(15, m.AirType());
+            Assert.Throws<FormatException>(() => MapLayout.ReadFile(new byte[] { 1, 2, 3, 4, 5 }));
+        }
+
+        [Test]
+        public void Offline_map_is_a_map_packet_of_M1()
+        {
+            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");   // WorldScreen.OfflineMap
+            Assert.NotNull(asset, "Resources/OfflineMap.bytes (npm run export:maps)");
+            MapData m = MapPacket.Read(asset.bytes);
+            Assert.AreEqual((1, "Làng Thanh Khê", 4992, 736), (m.id, m.name, m.width, m.height));
+            Assert.AreEqual((1, 23, 156), (m.layout.tileset, m.layout.rows, m.layout.cols));
+            Assert.AreEqual(7, m.places.Count(p => p.type == MapPlace.Npc));
+            Assert.AreEqual(3, m.places.Count(p => p.type == MapPlace.Portal));
+            CollectionAssert.AreEqual(asset.bytes, MapPacket.Write(m), "đọc rồi ghi lại ra đúng gói");
         }
     }
 }

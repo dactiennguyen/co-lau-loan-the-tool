@@ -8,10 +8,14 @@
 //! Dữ liệu thế giới (bản đồ, NPC, cổng, nhiệm vụ) đọc từ `data/world.toml` của mã nguồn, hoặc file khác qua
 //! `--data` / `GAME_DATA`. Dữ liệu sai thì server liệt kê chỗ sai và không chạy. Sửa file xong thì khởi động lại
 //! server (không cần build lại).
+//!
+//! Lưới ô của bản đồ (gửi kèm gói Map cho client vẽ) đọc từ `data/maps/` của mã nguồn, hoặc thư mục khác qua
+//! `--maps` / `GAME_MAPS` (src/layout.rs).
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+use game_server::layout::{self, Layouts};
 use game_server::pg::PgStore;
 use game_server::server::{serve, Shared};
 use game_server::store::{MemoryStore, Store};
@@ -24,6 +28,7 @@ const DEFAULT_DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/data/world.toml
 async fn main() {
     let mut addr = std::env::var("GAME_SERVER_ADDR").unwrap_or_else(|_| DEFAULT_ADDR.into());
     let mut data_path = std::env::var("GAME_DATA").unwrap_or_else(|_| DEFAULT_DATA.into());
+    let mut maps_dir = std::env::var("GAME_MAPS").unwrap_or_else(|_| layout::DEFAULT_DIR.into());
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -32,13 +37,18 @@ async fn main() {
                     .next()
                     .unwrap_or_else(|| exit("--addr cần một địa chỉ, ví dụ 127.0.0.1:7777"))
             }
+            "--maps" => {
+                maps_dir = args
+                    .next()
+                    .unwrap_or_else(|| exit("--maps cần một thư mục, ví dụ data/maps"))
+            }
             "--data" => {
                 data_path = args
                     .next()
                     .unwrap_or_else(|| exit("--data cần đường dẫn file, ví dụ data/world.toml"))
             }
             _ => exit(&format!(
-                "Tham số không hiểu: {a}. Dùng: game-server [--addr 127.0.0.1:7777] [--data data/world.toml]"
+                "Tham số không hiểu: {a}. Dùng: game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]"
             )),
         }
     }
@@ -66,7 +76,16 @@ async fn main() {
         catalog.npcs.len(),
         catalog.quests.len()
     );
-    let shared = Shared::new(store).with_catalog(catalog);
+    let layouts = Layouts::load(&maps_dir)
+        .unwrap_or_else(|e| exit(&format!("Lưới bản đồ sai, server không chạy.\n{e}")));
+    eprintln!(
+        "Lưới bản đồ từ {maps_dir}: {} bản đồ có lưới {:?}",
+        layouts.len(),
+        layouts.maps()
+    );
+    let shared = Shared::new(store)
+        .with_catalog(catalog)
+        .with_layouts(layouts);
     tokio::select! {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
         _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),

@@ -50,7 +50,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 
 | Thứ tự | Số bước | Là gì |
 |---:|---:|---|
-| 0 | 2 | Đứng thở (khung nhích lên xuống 4 px) [Đo, xem bằng mắt] |
+| 0 | 2 | Đứng thở: bước 1 nhích mọi lớp lên 4 px, thân và áo đổi sang khung 1 [Đo: đọc sqbn của 5 lớp trên màn tạo nhân vật] |
 | 1 | 6 | Chạy [Đo, xem bằng mắt] |
 | 2 | 4 | Chưa đặt tên |
 | 3 | 2 | Chưa đặt tên |
@@ -59,7 +59,16 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 | 6 | 3 | Chưa đặt tên |
 | 7, 8, 9 | 1 | Chưa đặt tên |
 
-Thời gian mỗi bước và động tác nào dùng lúc nào (nhảy, đánh, bị đánh…) nằm trong code native, chưa đọc. [Chưa rõ]
+<a id="nhịp-động-tác"></a>
+
+### Nhịp động tác
+
+Đọc trong game 1.1.2 bằng Frida, chỉ đọc trường, không chặn hàm (29/11, nhân vật trên màn tạo nhân vật, `captures/co1-2026-11-29/anim.js`, `anim.out`). [Đo]
+
+- Nhân vật ghép là lớp `com.mh.sqci` (cha `sqfa`). `sqfa.o` là **bộ đếm tick**: đọc 15 lần cách 60 ms ra 15, 16, 0, 2, 2, 5, 6, 7, 9, 10, 12, 13, 15, 17, 0, tức chạy 0 → 17 rồi quay lại, **mỗi tick ~40 ms**.
+- `sqfa.m` là **bảng tra tick → bước** của động tác đang chạy. Lúc đứng, nó chính là bảng tĩnh `sqci.a[0]` = mười số 0 rồi tám số 1: **bước 0 giữ 10 tick (0,40 s), bước 1 giữ 8 tick (0,32 s)**, cả vòng 0,72 s. Quay video màn hình 5 s cho cùng nhịp: 0,40 s và 0,32 s xen kẽ, 13 lần đổi.
+- Các bảng tĩnh khác của `sqci`: `c[0]` = 6 bước × 3 tick (khớp số bước động tác 1, chạy), `b[0]` = 4 bước 2-2-2-3 tick (động tác 2 hoặc 5), `d[0]` 9 số 0, `e[0]` 1 số 0, `f[0]` 5 số 0. Hàng thứ hai của mỗi bảng (`a[1]` = `[1]`, `b[1]` = `b[0]`…) chưa rõ dùng khi nào. Động tác nào dùng bảng nào, ngoài đứng = `a`, chưa đo. [Chưa rõ]
+- Unity: [CharacterMotion.cs](../../games/Assets/Games/Core/Art/CharacterMotion.cs) giữ các bảng và tick 40 ms. Màn tạo nhân vật chạy động tác đứng theo bảng `a`.
 
 ### Ví dụ: động tác 0, bước 0
 
@@ -72,9 +81,34 @@ Thời gian mỗi bước và động tác nào dùng lúc nào (nhảy, đánh,
 | Mũ | `91100` | khung 0 | (52, −16) |
 | Vũ khí | `400300` | khung 0 | (32, 112) |
 
+<a id="công-thức-dựng-khung"></a>
+
+## Công thức dựng khung (sqci)
+
+Game dựng nhân vật bằng `com.mh.sqci(sqbm[] lớp, sqp[] ảnh, G, rộng 168, cao 162, chia H)`. Trên màn tạo nhân vật (đọc bằng Frida, 29/11): [Đo]
+
+| Trường | Giá trị | Nghĩa |
+|---|---|---|
+| `x` (`sqbm[]`) | thân `99000`, mặt `60300`, tóc `50100`, áo `79800`, kiếm `89900` | mảng lớp: mỗi `sqbm` là một `.meta` đã đọc (`c` số tấm, `g/h/i/j` x/y/rộng/cao của từng khung trên tấm, `k` 10 động tác `sqbn` với `c` khung, `d` dx, `e` dy của từng bước) |
+| `sqbm.f` | thân 1, mặt 1, tóc 2, áo 0, kiếm 0 | khớp kênh tô màu: 1 da, 2 tóc, 0 không tô [Suy luận] |
+| `M` (`ac.sqd[5]`) | 3 ô có ảnh, 2 ô trống | ảnh đã tô màu (lớp `ac.sqd` có chuỗi "Recolor") của 3 lớp có tô: thân, mặt, tóc |
+| `O` | 89999 | mã `.meta` của kiếm gỗ mặc định (`sqbr` cũng giữ hằng 89999) |
+| `I, J` / `H` / `K, L` | 168, 162 / 2 / 84, 81 | khung chung, số chia, khung sau khi chia |
+| `sqfk.A, B` | 414, 234 | góc trên-trái nơi vẽ (đơn vị stage) |
+
+Với mỗi lớp `i` theo **thứ tự trong mảng `x`**: bước `s = sqfa.m[0][tick]`; `khung = sqbn.c[s]`, `dx = sqbn.d[s]`, `dy = sqbn.e[s]`; cắt ô `(g, h, i, j)[khung]` trên tấm và vẽ cỡ `w/H × h/H` ở
+
+```text
+lật ngang (màn tạo nhân vật):  x = A + K − (dx + w) / H,   y = B + dy / H
+```
+
+Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) khớp đúng công thức: thân khung 0 (216, 164, 82 × 158) vẽ ở (427, 237), áo (433, 278), kiếm (422, 291), cờ lật `2`. Không lật thì có lẽ `x = A + dx / H` [Suy luận, chưa đo]. Mảng lớp của nhân vật trong game (đội mũ, mặc giáp, cầm vũ khí khác) dựng ở đâu, theo thứ tự nào thì chưa đọc: cần đọc `sqci.x` của một nhân vật đã vào bản đồ. [Chưa rõ]
+
 ## Thứ tự vẽ
 
-Ghép đúng theo thứ tự (dưới cùng trước):
+**Màn tạo nhân vật (game 1.1.2):** thân → mặt → tóc → áo → kiếm, đúng thứ tự mảng `sqci.x`; kiếm vẽ cuối nên đè lên tay và chân. Bản đo ba lớp (mặt, tóc giả để trống) vẽ thân `x[0]` → áo `x[3]` → kiếm `x[4]`, tức game duyệt mảng theo chỉ số. [Đo] Unity vẽ theo thứ tự này từ 29/11.
+
+Thứ tự cũ dưới đây là thứ tự dùng để ghép thử bằng ImageMagick, **khác game ở vị trí vũ khí** (game vẽ vũ khí cuối, ít nhất trên màn tạo nhân vật):
 
 1. Vũ khí
 2. Thân `99000`
@@ -143,7 +177,7 @@ Khối ngoại hình không có trường giới tính riêng, nhưng tóc, mặ
 
 Trường `gender` của vật phẩm trong `data/items.json` cùng quy ước: 0 nam, 1 nữ, 2 cả hai. Người dùng tóc `50000`/`50200`/`50300` mà có mặc áo thì đều mặc áo `75xxx`, là áo có `gender` = 1. Vậy nhóm đó là nữ. [Đo]
 
-Áo cũng chia theo giới tính: "Áo Hào Kiệt" có hai bản, `70100` cho nam (vật phẩm 147) và `75300` cho nữ (vật phẩm 217); áo mặc định khi ô áo trống là 79800 cho nam, 79900 cho nữ ([Đồ mặc định](#đồ-mặc-định)). Tên từng kiểu tóc, kiểu mặt nằm trong `s2c/8`, chưa bắt được.
+Áo cũng chia theo giới tính: "Áo Hào Kiệt" có hai bản, `70100` cho nam (vật phẩm 147) và `75300` cho nữ (vật phẩm 217); áo mặc định khi ô áo trống là 79800 cho nam, 79900 cho nữ ([Đồ mặc định](#đồ-mặc-định)). Trong gói tạo nhân vật, mục đầu là tóc nam 50100 “Ngố”. [Dữ liệu từng lựa chọn](character-creation-options.md)
 
 ## Đổi màu
 
@@ -317,4 +351,4 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.
-- Danh sách lựa chọn của màn tạo nhân vật và bảng màu thật: nằm trong `s2c/8` ([Đăng nhập](events/02-login.md#s2c8)). Chỉ lưu được 128 byte đầu, trong đó có tên "…Ngô" (cuối một tên, có lẽ "Khôi Ngô"), "Ngố" kèm bảng 9 màu gốc của tóc, rồi "Đen". Chưa biết tên nào thuộc hàng nào, trừ "Đen" là màu tóc.
+- Tên và thứ tự đầy đủ của các lựa chọn ngoại hình. 80 byte đầu của `s2c/8` xác nhận tóc nam 50100 tên “Ngố” và màu mặc định “Đen” có mã 100. Ghi chép ngày 20/11 có tên “Khôi Ngô”, chưa xác định được mã tấm. [Giải từng byte và đối chiếu các lựa chọn](character-creation-options.md)

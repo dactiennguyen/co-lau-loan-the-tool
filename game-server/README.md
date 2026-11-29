@@ -26,6 +26,7 @@ Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác
 cargo run                                   # nghe 127.0.0.1:7777; đọc DATABASE_URL từ biến môi trường hoặc .env
 cargo run -- --addr 127.0.0.1:9000          # cổng khác (hoặc GAME_SERVER_ADDR=127.0.0.1:9000)
 cargo run -- --data duong/dan/world.toml    # file dữ liệu thế giới khác (hoặc GAME_DATA=...); mặc định data/world.toml
+cargo run -- --maps duong/dan/maps         # thư mục lưới bản đồ khác (hoặc GAME_MAPS=...); mặc định data/maps
 ```
 
 Dòng đầu cho biết đang lưu ở đâu và đọc được gì: `game-server nghe TCP ở 127.0.0.1:7777 (lưu: PostgreSQL; 2 bản đồ, 3 NPC, 3 nhiệm vụ từ …/data/world.toml)`.
@@ -140,7 +141,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời` |
 | 12 | QuestDone | `u32 mã, str tên, u8 n, n × str phần thưởng` ("100 kinh nghiệm", "500 Xu", "5 Bình máu nhỏ") |
 | 13 | Notice | `str thông báo` (lên cấp, túi đầy, chưa lại gần NPC, chưa đủ cấp qua cổng…) |
-| 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`. Gửi lúc vào game và sau khi qua cổng |
+| 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`, rồi `u8 có lưới`. Có lưới (1): `u16 tileset, u16 nền xa, u16 nền gần, u16 số hàng, u16 số cột`, rồi ba lớp, mỗi lớp `hàng × cột` byte (hình ô, loại ô, lớp 3), ô 32 đơn vị (`src/layout.rs`). Client vẽ bản đồ hoàn toàn từ gói này, chỉ giữ ảnh. Gửi lúc vào game và sau khi qua cổng |
 | 15 | Position | `u16 x, u16 y`: vị trí server đang giữ, khi Move bị từ chối. Client phải đưa nhân vật về đây |
 | 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Gửi sau Map và sau mỗi trận |
 | 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ`, khối chỉ số người chơi (`u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ`; nội lực vào trận là 0/100), khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn` |
@@ -185,6 +186,8 @@ Mật khẩu băm PBKDF2-SHA256, 60.000 vòng, muối 16 byte (như `LocalAuthSe
 ## Thế giới: bản đồ, NPC, cổng, di chuyển
 
 Nội dung ở **`data/world.toml`** (`src/world.rs`), không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ (kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, nhiệm vụ. Bộ hiện có là bộ mẫu của project: 2 bản đồ (Làng Khởi Đầu, Rừng Tre), 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào. Sửa file rồi khởi động lại server; muốn dùng file khác thì `--data`.
+
+**Lưới ô của bản đồ** ở `data/maps/` (`src/layout.rs`): mỗi file `<mã gốc>.bin` là lưới một bản đồ của game gốc (tileset, hai ảnh nền, ba lớp ô), xuất từ gói `s2c/11` đã bắt bằng `npm run export:maps` (13 bản đồ: M1, M4, M7, M8, M11, M12, M15, M18–M21, M24, M25). `data/maps/maps.toml` gán lưới cho bản đồ của `world.toml` (hiện `1 = "M1"`). Server gửi lưới trong gói Map; client không giữ dữ liệu bản đồ, chỉ giữ ảnh. Lưới chỉ để vẽ: đi lại vẫn kiểm theo `width`/`height` của `world.toml` (bản đồ 1 hiện 1600 × 800, còn lưới M1 rộng 4992 × 736), và chưa có va chạm theo loại ô.
 
 ```toml
 start = { map = 1, x = 200, y = 400 }       # chỗ nhân vật mới xuất hiện

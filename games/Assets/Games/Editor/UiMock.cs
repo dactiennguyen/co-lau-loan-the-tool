@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.World;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEditor;
@@ -37,7 +38,7 @@ namespace Games.EditorTools
 
         /// <summary>Tên màn → cách dựng. Thứ tự là thứ tự chụp.</summary>
         public static readonly string[] Screens =
-            { "splash", "login", "register", "server", "create", "create-female", "create-colors", "lobby" };
+            { "splash", "login", "register", "server", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
 
         static UiMock()
         {
@@ -115,7 +116,7 @@ namespace Games.EditorTools
                 {
                     list.AddRange(Screens);
                     // Màn đã có kịch bản thì không chụp lại bằng tên lớp.
-                    var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "ServerSelectScreen", "CharacterCreateScreen", "LobbyScreen" };
+                    var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "ServerSelectScreen", "CharacterCreateScreen", "LobbyScreen", "WorldScreen" };
                     list.AddRange(ScreenTypes().Select(t => t.Name).Where(n => !scripted.Contains(n)));
                 }
                 else list.Add(x);
@@ -235,8 +236,26 @@ namespace Games.EditorTools
                     app.Character = new CharacterRecord { name = "testchar", level = 1, serverId = app.Server.id, element = 1 };
                     app.Show<LobbyScreen>();
                     return true;
+                case "enter":
+                {
+                    // Như bấm Đăng nhập với tài khoản đã có nhân vật: EnterGame vào thẳng bản đồ, chưa có server thì
+                    // dùng gói Map dựng sẵn (Resources/OfflineMap.bytes).
+                    await SignIn(app, auth);
+                    var c = new CharacterRecord { name = "testchar", level = 15, serverId = app.Servers[0].id, element = 1 };
+                    if (!(await auth.Characters(app.Session)).Exists(x => x.serverId == c.serverId))
+                        await auth.CreateCharacter(app.Session, c);
+                    await app.EnterGame(app.Servers[0]);
+                    if (!(app.Get<WorldScreen>().Root.gameObject.activeSelf)) throw new InvalidOperationException("EnterGame không vào bản đồ");
+                    return true;
+                }
+                case "world":
+                    return await WorldAt(app, auth, "M1");
+                case "world-female":
+                    // Chỗ đứng như ảnh chụp M1 trong game (s0s.png): chân trên mặt đất (hàng 21), cách mép trái ~360 đơn vị client.
+                    return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
                 default:
                 {
+                    if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));
                     if (name.StartsWith("create:")) return await CreateWith(app, auth, name.Substring(7));
                     // Tên lớp màn bất kỳ: đăng nhập giả, có máy chủ và nhân vật giả, rồi Show<T>().
                     Type type = ScreenTypes().FirstOrDefault(t => t.Name == name);
@@ -248,6 +267,73 @@ namespace Games.EditorTools
                     return true;
                 }
             }
+        }
+
+        /// <summary>Tên các bản đồ gốc có lưới trong game-server/data/maps (gói s2c/11 đã bắt).</summary>
+        static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
+        {
+            { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
+            { "M11", "Tiên Cốc" }, { "M12", "Tam Khê" }, { "M15", "Cổng Luyện Ngục" }, { "M18", "Luyện Ngục 1" },
+            { "M19", "Luyện Ngục 2" }, { "M20", "Luyện Ngục 3" }, { "M21", "Luyện Ngục 4" }, { "M24", "Hang Bạch Hổ" },
+            { "M25", "Rìa Hồng Giang" },
+        };
+
+        /// <summary>NPC và cổng của M1 trong gói s2c/11 gốc, đổi sang chỗ chân (x + w/2, y + h) như gói Map của server.</summary>
+        static readonly (int type, uint id, string name, int x, int y)[] M1Places =
+        {
+            (MapPlace.Npc, 102, "Hương Lão Trần Bá", 352, 608), (MapPlace.Npc, 111, "Vệ Binh Lê Dũng", 1183, 704),
+            (MapPlace.Npc, 129, "Thành Chủ Nguyễn Khang", 1488, 448), (MapPlace.Npc, 103, "Bà Tư Hạnh", 716, 640),
+            (MapPlace.Npc, 106, "Lái Buôn", 592, 448), (MapPlace.Npc, 161, "Pháp sư", 728, 544),
+            (MapPlace.Npc, 104, "Ngọc Nga", 931, 576), (MapPlace.Portal, 1010, "Cổ Phong", 50, 368),
+            (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
+        };
+
+        /// <summary>Thư mục lưới bản đồ của server: biến CLLT_MAPS_DIR (mock.sh đặt), không thì ../game-server/data/maps.</summary>
+        public static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
+
+        /// <summary>
+        /// <c>world:M8+cx=6132+cy=84+x=4704+y=272+gender=1</c>: dựng gói Map như server (lưới từ game-server/data/maps/M8.bin),
+        /// đưa vào <see cref="WorldScreen.Enter"/>; camera có góc trên-trái ở (cx, cy) đơn vị client, chân nhân vật ở (x, y)
+        /// đơn vị server (mặc định (200, 0) rồi rơi xuống). Tên ảnh theo cùng luật: world_M8_cx-6132_cy-84.png.
+        /// </summary>
+        static async Task<bool> WorldAt(GameApp app, LocalAuthService auth, string spec)
+        {
+            string[] parts = spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return false;
+            var values = new Dictionary<string, float>();
+            foreach (string part in parts.Skip(1))
+            {
+                string[] kv = part.Split('=');
+                if (kv.Length != 2 || !float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
+                    throw new ArgumentException("world: cần khoá=số, gặp " + part);
+                values[kv[0]] = v;
+            }
+            string file = Path.Combine(MapsDir(), parts[0] + ".bin");
+            if (!File.Exists(file)) throw new FileNotFoundException("Không có lưới bản đồ (npm run export:maps)", file);
+            MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
+            var map = new MapData
+            {
+                id = 1,
+                name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
+                width = layout.cols * MapData.ServerTile,
+                height = layout.rows * MapData.ServerTile,
+                x = values.TryGetValue("x", out float x) ? (int)x : 200,
+                y = values.TryGetValue("y", out float y) ? (int)y : 0,
+                layout = layout,
+            };
+            if (parts[0] == "M1")
+                foreach (var p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
+
+            await SignIn(app, auth);
+            app.Server = app.Servers[0];
+            app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
+            if (values.TryGetValue("gender", out float g)) app.Character.appearance.gender = (int)g;
+            WorldScreen screen = app.Get<WorldScreen>();
+            screen.Enter(MapPacket.Write(map));
+            screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
+            app.Show<WorldScreen>();
+            return true;
         }
 
         /// <summary>Tên hàng trên màn tạo nhân vật theo khoá dùng trong <c>create:khoá=số+...</c>.</summary>
