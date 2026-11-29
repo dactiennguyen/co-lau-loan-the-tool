@@ -105,9 +105,17 @@ namespace Games.Core.Auth
             this.delayMs = delayMs;
         }
 
+        /// <summary>
+        /// Chế độ thử giao diện: bỏ mọi luật kiểm tra. Đăng ký nhận ô trống (tên trống thì tự đặt), tên đã có thì vào luôn
+        /// tài khoản đó; đăng nhập luôn được (tài khoản chưa có thì tự tạo, không kiểm mật khẩu); tạo nhân vật nhận tên
+        /// và hệ bất kỳ. Chỉ dùng khi chạy thử, không bao giờ bật cho người chơi thật.
+        /// </summary>
+        public bool Relaxed { get; set; }
+
         public async Task<AuthResult> Register(RegisterForm form)
         {
             await Wait();
+            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(form.username, form)));
             string error = AccountRules.CheckRegister(form, DateTime.Now);
             if (error != null) return AuthResult.Fail(error);
             string u = AccountRules.Normalize(form.username);
@@ -129,9 +137,34 @@ namespace Games.Core.Auth
             return AuthResult.Success(NewSession(account));
         }
 
+        /// <summary>Chế độ thử: tài khoản theo tên (tên trống thì đặt "thu_" + giờ), chưa có thì tạo không cần luật nào.</summary>
+        AccountRecord FindOrCreate(string username, RegisterForm form)
+        {
+            string u = AccountRules.Normalize(username);
+            if (u.Length == 0) u = "thu_" + DateTime.Now.ToString("HHmmss");
+            AccountRecord a = store.Find(u);
+            if (a != null) return a;
+            byte[] salt = new byte[16];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
+            a = new AccountRecord
+            {
+                username = u,
+                fullName = AccountRules.NormalizeFullName(form?.fullName),
+                birthDate = form?.birthDate?.ToString(AccountRules.DateFormat, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+                phone = (form?.phone ?? "").Trim(),
+                salt = Convert.ToBase64String(salt),
+                hash = Convert.ToBase64String(Hash(form?.password ?? "", salt, Iterations)),
+                iterations = Iterations,
+                createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            };
+            store.Save(a);
+            return a;
+        }
+
         public async Task<AuthResult> Login(string username, string password)
         {
             await Wait();
+            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(username, new RegisterForm { password = password ?? "" })));
             string u = AccountRules.Normalize(username);
             if (u.Length == 0) return AuthResult.Fail("Hãy nhập tên tài khoản");
             if (string.IsNullOrEmpty(password)) return AuthResult.Fail("Hãy nhập mật khẩu");
@@ -150,9 +183,16 @@ namespace Games.Core.Auth
         public async Task<string> CreateCharacter(Session session, CharacterRecord character)
         {
             await Wait();
-            string error = AccountRules.CheckCharacterName(character.name);
-            if (error != null) return error;
-            if (Array.IndexOf(CharacterOptionSet.ElementIds, character.element) < 0) return "Chưa chọn Hệ";
+            if (Relaxed)
+            {
+                if (string.IsNullOrWhiteSpace(character.name)) character.name = "Nhân Vật Thử";
+            }
+            else
+            {
+                string error = AccountRules.CheckCharacterName(character.name);
+                if (error != null) return error;
+                if (Array.IndexOf(CharacterOptionSet.ElementIds, character.element) < 0) return "Chưa chọn Hệ";
+            }
             AccountRecord a = store.Find(session.Username);
             if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";
             foreach (CharacterRecord c in a.characters)

@@ -241,6 +241,7 @@ namespace Games.UI.Screens
         /// <summary>Báo lỗi của ô vừa sửa ngay khi gõ, chỉ khi ô đó đã có chữ.</summary>
         void Validate(InputField changed)
         {
+            if (App.skipValidation) return;
             string e = null;
             if (changed == username && username.text.Length > 0) e = AccountRules.CheckUsername(username.text);
             else if (changed == confirm && confirm.text.Length > 0) e = AccountRules.CheckConfirm(password.text, confirm.text);
@@ -251,7 +252,7 @@ namespace Games.UI.Screens
         async void Submit()
         {
             if (busy) return;
-            if (!agree.isOn)
+            if (!agree.isOn && !App.skipValidation)
             {
                 message.text = "Hãy đồng ý với Điều khoản và Chính sách bảo mật";
                 return;
@@ -292,7 +293,7 @@ namespace Games.UI.Screens
             }
             App.Session = r.Session;
             GameApp.Prefs.LastUser = r.Session.Username;
-            App.Show<ServerSelectScreen>();
+            await App.EnterGame();
         }
     }
 }

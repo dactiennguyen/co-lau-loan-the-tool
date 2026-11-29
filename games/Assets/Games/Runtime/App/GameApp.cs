@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.UI;
 using Games.UI.Screens;
@@ -61,6 +62,9 @@ namespace Games
         [Tooltip("Chờ giả như gọi server (ms), để thấy trạng thái đang xử lý")]
         public int fakeNetworkDelayMs = 350;
 
+        [Tooltip("Chế độ thử giao diện: bỏ mọi kiểm tra ở đăng ký, đăng nhập, tạo nhân vật và ô đồng ý điều khoản. Tắt trước khi phát hành")]
+        public bool skipValidation = true;
+
         public IAuthService Auth { get; private set; }
         public List<ServerInfo> Servers { get; } = new List<ServerInfo>
         {
@@ -94,7 +98,8 @@ namespace Games
             ThemeLoader.Apply(UiKit.Theme);
             var store = new FileAccountStore();
             Debug.Log($"Tài khoản chạy thử lưu ở {store.FilePath}");
-            Auth = new LocalAuthService(store, fakeNetworkDelayMs);
+            Auth = new LocalAuthService(store, fakeNetworkDelayMs) { Relaxed = skipValidation };
+            if (skipValidation) Debug.LogWarning("Chế độ thử giao diện đang bật (GameApp.skipValidation): mọi kiểm tra đăng ký/đăng nhập/tạo nhân vật bị bỏ qua.");
 
             if (Camera.main == null)
             {
@@ -139,6 +144,27 @@ namespace Games
             next.Root.gameObject.SetActive(true);
             next.OnShow();
             return next;
+        }
+
+        /// <summary>
+        /// Vào màn nhân vật ngay sau đăng nhập/đăng ký: máy chủ là <paramref name="server"/>, hoặc máy chủ chơi lần trước,
+        /// hoặc máy chủ đầu tiên đang mở. Có nhân vật ở máy chủ đó thì vào sảnh, chưa có thì vào tạo nhân vật.
+        /// Không còn máy chủ nào mở thì về màn chọn máy chủ.
+        /// </summary>
+        public async Task EnterGame(ServerInfo server = null)
+        {
+            server ??= Servers.Find(s => s.id == Prefs.LastServer && s.load > 0) ?? Servers.Find(s => s.load > 0);
+            if (server == null || server.load == 0)
+            {
+                Show<ServerSelectScreen>();
+                return;
+            }
+            Server = server;
+            Prefs.LastServer = server.id;
+            List<CharacterRecord> characters = await Auth.Characters(Session);
+            Character = characters.Find(c => c.serverId == server.id);
+            if (Character != null) Show<LobbyScreen>();
+            else Show<CharacterCreateScreen>();
         }
 
         public void Logout()

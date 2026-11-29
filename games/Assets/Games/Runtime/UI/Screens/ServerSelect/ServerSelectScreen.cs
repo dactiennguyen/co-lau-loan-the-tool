@@ -81,13 +81,9 @@ namespace Games.UI.Screens
             }
             busy = true;
             enter.interactable = false;
-            characters = await App.Auth.Characters(App.Session);
+            await App.EnterGame(App.Server);
             busy = false;
             enter.interactable = true;
-            GameApp.Prefs.LastServer = App.Server.id;
-            App.Character = characters.Find(c => c.serverId == App.Server.id);
-            if (App.Character != null) App.Show<LobbyScreen>();
-            else App.Show<CharacterCreateScreen>();
         }
     }
 }

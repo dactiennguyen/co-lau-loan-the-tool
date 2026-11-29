@@ -118,7 +118,7 @@ namespace Games.UI.Screens
         async void Create()
         {
             if (busy) return;
-            string invalid = Options.Check(look);
+            string invalid = App.skipValidation ? null : Options.Check(look);
             if (invalid != null)
             {
                 Say(message, invalid);

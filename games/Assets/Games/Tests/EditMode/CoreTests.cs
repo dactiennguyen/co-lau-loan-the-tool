@@ -172,6 +172,21 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Relaxed_mode_lets_anything_through_for_ui_tests()
+        {
+            var auth = new LocalAuthService(new MemoryAccountStore()) { Relaxed = true };
+            AuthResult reg = Register(auth, new RegisterForm());
+            Assert.IsTrue(reg.Ok, reg.Error);
+            StringAssert.StartsWith("thu_", reg.Session.Username);
+            Assert.IsTrue(auth.Login("ab", "").GetAwaiter().GetResult().Ok);
+            Assert.IsTrue(auth.Login("ab", "khac").GetAwaiter().GetResult().Ok);
+            Session s = auth.Login("ab", "").GetAwaiter().GetResult().Session;
+            var c = new CharacterRecord { name = "", serverId = "s1", element = 0 };
+            Assert.IsNull(auth.CreateCharacter(s, c).GetAwaiter().GetResult());
+            Assert.AreEqual("Nhân Vật Thử", c.name);
+        }
+
+        [Test]
         public void Lengths_follow_the_game()
         {
             Assert.IsNull(AccountRules.CheckUsername(new string('a', 50)));

@@ -53,7 +53,7 @@ namespace Games.UI.Screens
         async void Submit()
         {
             if (busy) return;
-            if (!agree.isOn)
+            if (!agree.isOn && !App.skipValidation)
             {
                 Say(message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
                 return;
@@ -73,7 +73,7 @@ namespace Games.UI.Screens
             GameApp.Prefs.Remember = remember.isOn;
             GameApp.Prefs.LastUser = remember.isOn ? r.Session.Username : "";
             App.Session = r.Session;
-            App.Show<ServerSelectScreen>();
+            await App.EnterGame();
         }
 
         void SetBusy(bool on)
