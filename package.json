@@ -32,7 +32,8 @@
     "test:scenario": "node --experimental-strip-types test/scenario-runner.ts",
     "check:apk": "node --experimental-strip-types src/cli/check-apk.ts",
     "check:capture": "node --experimental-strip-types src/cli/check-capture.ts",
-    "export:rust": "node --experimental-strip-types src/cli/export-rust.ts"
+    "export:rust": "node --experimental-strip-types src/cli/export-rust.ts",
+    "mob-ai": "node --experimental-strip-types --no-warnings src/cli/mob-ai.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

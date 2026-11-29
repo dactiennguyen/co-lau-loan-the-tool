@@ -301,6 +301,29 @@ So sánh các mô hình bằng log-likelihood trên 1011 nước:
 - Kỹ năng: khi nội lực ≥ 25, quái dùng kỹ năng ở 57 trong 114 lượt. Nó cũng có lúc đổi chỗ dù đủ nội lực, ví dụ Sói Xám q16 trận 1: hai lượt liền với nội lực 32. [Đo]
 - Viên rơi xuống (16 919 viên): mỗi loại 14,1–14,8%, riêng kiếm 12,9% cộng Kiếm lửa (mã 10) 1,4%, tức 1/10 số kiếm là Kiếm lửa. Bàn đầu trận không có Kiếm lửa. [Đo]
 
+### Quái khôn theo cấp, boss khôn nhất (28/11)
+
+Bảng trọng số trên là một bộ chung. Tách theo từng loại quái thì thấy **quái càng cao cấp càng chọn nước tốt, và boss của map chọn tốt nhất ở mọi cấp**.
+
+Dữ liệu: 78.625 trận theo lượt (`battle_data` của `captures/f3-2026-11-23/data/cllt.db`, 01–22/11, 77 loại quái cấp 1–155, 1.300 trận boss), phát lại không lệch bàn (62 trận lệch bị bỏ). Có **626.043 nước đổi viên của quái** trên bàn đã biết đủ 64 ô. Script: `npm run mob-ai -- --db=captures/f3-2026-11-23/data/cllt.db` ([src/cli/mob-ai.ts](../../../src/cli/mob-ai.ts)), thêm `--out=<file>` để ghi trọng số từng nhóm. [Đo]
+
+- **Độ khôn**: lấy điểm mỗi nước = số viên tim, kiếm, âm dương, đào của đợt đầu, cộng 10 nếu được thêm lượt. Độ khôn = (điểm nước quái chọn − điểm trung bình các nước hợp lệ) / (điểm cao nhất − điểm trung bình): 0% là chọn bừa, 100% là luôn chọn nước điểm cao nhất.
+- **Chọn nước tốt nhất**: % nước quái đi đúng nước điểm cao nhất.
+
+| Nhóm | Ví dụ | Độ khôn | Chọn nước tốt nhất | Lấy nước thêm lượt khi có | Lấy nước ăn kiếm khi có | Nước đầu tiên khi quét |
+|---|---|---:|---:|---:|---:|---:|
+| Cấp 7–29 | Heo Mọi, Cua Càng, Kẻ Quấy Phá, Hỏa Hầu, Chim Điên | 33–45% | 61–67% | 34–45% | 42–49% | 36–40% |
+| Cấp 31–46 | Cá Sấu, Heo Lửa, Huyết Lang, Cóc Tía, Thỏ Hồng | 50–53% | 67–68% | 47–48% | 51–53% | 29–32% |
+| Cấp 51–83 | Báo Đốm, Báo Đen, Dơi Tím, Quái Điểu, Lam Linh, Báo Hồng, Hỏa Điểu; cả Chỉ Huy Sơn Tặc cấp 10 | 62–66% | 71–77% | 55–60% | 59–63% | 26–35% |
+| Cấp 85 trở lên | Mộc Linh, Thanh Xà, Quái Nhân, Độc Hoa, Lão Yêu Dê, Hổ Nanh Kiếm, Huyết Độc Hoa | 79–81% | 81–84% | 68–71% | 67–71% | 27–35% |
+| Boss của map (mọi cấp) | Thủ Lĩnh Sơn Tặc 11, Hào Trưởng 21, Tướng Xích Vũ 35, Tướng Thiết Kích 65, Tướng Vũ Kình 85, Tướng Nham Hổ 95, Đàm Xuyên 105 | 80–86% | 83–90% | 66–78% | 71–82% | 36–47% |
+
+- Bậc đổi theo **cấp của quái**, không theo map: ở Tiên Cốc, Báo Hồng và Hỏa Điểu (cấp 83) khôn 62–66%, Mộc Linh (cấp 85) 81%. Riêng Chỉ Huy Sơn Tặc cấp 10 khôn như bậc 51–83. [Đo]
+- Boss cấp 11 (Thủ Lĩnh Sơn Tặc, 86%) khôn ngang boss cấp 105 (Đàm Xuyên, 82%): boss có một mức riêng, không theo cấp. [Đo]
+- Trọng số fit riêng từng nhóm (cùng đặc trưng như bảng trên): kiếm 0,34–0,45 ở quái cấp thấp, khoảng 0,85 ở bậc 51–83, 1,25–1,38 ở bậc 85+, 1,45–1,96 ở boss; thêm lượt từ 1,1–1,7 lên 3,5–4,5. Bộ trọng số chung khớp tốt quái cấp ≤ 46 (fit riêng chỉ hơn 0,003–0,02 log-likelihood mỗi nước), nhưng kém ở quái cấp 85+ (hơn 0,2) và boss (hơn 0,26–0,33). [Đo]
+- **Kỹ năng như nhau ở mọi quái:** khi đủ nội lực (từ 25–26), quái dùng kỹ năng ở 47–57% số lượt, kể cả boss. Boss dùng nhiều kỹ năng mỗi trận hơn (0,8–1,6 so với 0,1–0,35) chỉ vì trận dài hơn. [Đo]
+- Boss tính giờ (Sơn Tặc, Bạch Hổ) không đổi viên nên không có trong bảng.
+
 <a id="thuật-toán-của-bot"></a>
 
 ## Thuật toán của bot
