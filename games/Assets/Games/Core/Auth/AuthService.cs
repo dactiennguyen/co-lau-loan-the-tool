@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
+
+namespace Games.Core.Auth
+{
+    /// <summary>Ngoại hình chọn ở màn tạo nhân vật. Màu là ARGB.</summary>
+    [Serializable]
+    public sealed class Appearance
+    {
+        public int face;
+        public int hair;
+        public uint hairColor = 0xFF2B1B10;
+        public uint skinColor = 0xFFF1C9A5;
+    }
+
+    [Serializable]
+    public sealed class CharacterRecord
+    {
+        public string name = "";
+        public int level = 1;
+        public string serverId = "";
+        public Appearance appearance = new Appearance();
+    }
+
+    /// <summary>Tài khoản lưu trên máy: mật khẩu chỉ giữ dạng băm PBKDF2-SHA256 có muối.</summary>
+    [Serializable]
+    public sealed class AccountRecord
+    {
+        public string username = "";
+        public string salt = "";
+        public string hash = "";
+        public int iterations;
+        public long createdAt;
+        public List<CharacterRecord> characters = new List<CharacterRecord>();
+    }
+
+    public sealed class Session
+    {
+        public string Username;
+        public string Token;
+        public DateTime StartedAt;
+    }
+
+    public sealed class AuthResult
+    {
+        public bool Ok;
+        public string Error;
+        public Session Session;
+
+        public static AuthResult Fail(string error) => new AuthResult { Ok = false, Error = error };
+        public static AuthResult Success(Session s) => new AuthResult { Ok = true, Session = s };
+    }
+
+    /// <summary>Nơi giữ tài khoản. Bản chạy trên máy lưu file; bản thật gọi server.</summary>
+    public interface IAccountStore
+    {
+        AccountRecord Find(string username);
+        void Save(AccountRecord account);
+    }
+
+    /// <summary>Đăng ký, đăng nhập, tạo nhân vật. Bản thật sẽ là một lớp gọi server cùng giao diện này.</summary>
+    public interface IAuthService
+    {
+        Task<AuthResult> Register(string username, string password, string confirm);
+        Task<AuthResult> Login(string username, string password);
+        Task<List<CharacterRecord>> Characters(Session session);
+        Task<string> CreateCharacter(Session session, CharacterRecord character);
+    }
+
+    public sealed class MemoryAccountStore : IAccountStore
+    {
+        readonly Dictionary<string, AccountRecord> accounts = new Dictionary<string, AccountRecord>();
+        public AccountRecord Find(string username) => accounts.TryGetValue(username, out var a) ? a : null;
+        public void Save(AccountRecord account) => accounts[account.username] = account;
+    }
+
+    /// <summary>Đăng ký/đăng nhập không cần server, để chạy thử các màn hình trên máy.</summary>
+    public sealed class LocalAuthService : IAuthService
+    {
+        public const int Iterations = 60000;
+        readonly IAccountStore store;
+        readonly int delayMs;
+
+        /// <param name="delayMs">Chờ giả như gọi mạng, để thấy trạng thái "đang xử lý" trên màn hình.</param>
+        public LocalAuthService(IAccountStore store, int delayMs = 0)
+        {
+            this.store = store;
+            this.delayMs = delayMs;
+        }
+
+        public async Task<AuthResult> Register(string username, string password, string confirm)
+        {
+            await Wait();
+            string error = AccountRules.CheckRegister(username, password, confirm);
+            if (error != null) return AuthResult.Fail(error);
+            string u = AccountRules.Normalize(username);
+            if (store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
+            byte[] salt = new byte[16];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
+            var account = new AccountRecord
+            {
+                username = u,
+                salt = Convert.ToBase64String(salt),
+                hash = Convert.ToBase64String(Hash(password, salt, Iterations)),
+                iterations = Iterations,
+                createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            };
+            store.Save(account);
+            return AuthResult.Success(NewSession(u));
+        }
+
+        public async Task<AuthResult> Login(string username, string password)
+        {
+            await Wait();
+            string u = AccountRules.Normalize(username);
+            if (u.Length == 0) return AuthResult.Fail("Hãy nhập tên tài khoản");
+            if (string.IsNullOrEmpty(password)) return AuthResult.Fail("Hãy nhập mật khẩu");
+            AccountRecord a = store.Find(u);
+            if (a == null || !Verify(a, password)) return AuthResult.Fail("Sai tên tài khoản hoặc mật khẩu");
+            return AuthResult.Success(NewSession(u));
+        }
+
+        public async Task<List<CharacterRecord>> Characters(Session session)
+        {
+            await Wait();
+            AccountRecord a = store.Find(session.Username);
+            return a == null ? new List<CharacterRecord>() : new List<CharacterRecord>(a.characters);
+        }
+
+        public async Task<string> CreateCharacter(Session session, CharacterRecord character)
+        {
+            await Wait();
+            string error = AccountRules.CheckCharacterName(character.name);
+            if (error != null) return error;
+            AccountRecord a = store.Find(session.Username);
+            if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";
+            foreach (CharacterRecord c in a.characters)
+                if (c.serverId == character.serverId)
+                    return "Tài khoản đã có nhân vật ở máy chủ này";
+            character.name = character.name.Trim();
+            a.characters.Add(character);
+            store.Save(a);
+            return null;
+        }
+
+        static bool Verify(AccountRecord a, string password)
+        {
+            byte[] expected = Convert.FromBase64String(a.hash);
+            byte[] actual = Hash(password, Convert.FromBase64String(a.salt), a.iterations);
+            if (expected.Length != actual.Length) return false;
+            int diff = 0;
+            for (int i = 0; i < expected.Length; i++) diff |= expected[i] ^ actual[i];
+            return diff == 0;
+        }
+
+        static byte[] Hash(string password, byte[] salt, int iterations)
+        {
+            using (var kdf = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256))
+                return kdf.GetBytes(32);
+        }
+
+        static Session NewSession(string username)
+        {
+            byte[] token = new byte[24];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(token);
+            return new Session { Username = username, Token = Convert.ToBase64String(token), StartedAt = DateTime.UtcNow };
+        }
+
+        Task Wait() => delayMs > 0 ? Task.Delay(delayMs) : Task.CompletedTask;
+    }
+
+    [Serializable]
+    public sealed class ServerInfo
+    {
+        public string id = "";
+        public string name = "";
+        /// <summary>0 bảo trì, 1 vắng, 2 đông, 3 đầy.</summary>
+        public int load = 1;
+        public bool isNew;
+    }
+}

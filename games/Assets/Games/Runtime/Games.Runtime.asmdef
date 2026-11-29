@@ -1,0 +1,14 @@
+{
+  "name": "Games.Runtime",
+  "rootNamespace": "Games",
+  "references": ["Games.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
