@@ -5,14 +5,22 @@ using System.Threading.Tasks;
 
 namespace Games.Core.Auth
 {
-    /// <summary>Ngoại hình chọn ở màn tạo nhân vật. Màu là ARGB.</summary>
+    /// <summary>
+    /// Lựa chọn ở màn tạo nhân vật: chỉ số trên mỗi hàng của <see cref="CharacterOptionSet"/>, như game gửi sáu số
+    /// (giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ). Màu thật lấy từ bảng lựa chọn.
+    /// </summary>
     [Serializable]
     public sealed class Appearance
     {
+        public int gender;
         public int face;
         public int hair;
-        public uint hairColor = 0xFF2B1B10;
-        public uint skinColor = 0xFFF1C9A5;
+        public int skin;
+        public int hairTint;
+        /// <summary>Chỉ số trên hàng Hệ; mã hệ (1, 2, 4) lưu ở <see cref="CharacterRecord.element"/>.</summary>
+        public int element;
+
+        public Appearance Clone() => (Appearance)MemberwiseClone();
     }
 
     [Serializable]
@@ -21,6 +29,8 @@ namespace Games.Core.Auth
         public string name = "";
         public int level = 1;
         public string serverId = "";
+        /// <summary>Mã hệ: 1 Hỏa, 2 Lôi, 4 Thủy (như byte hệ trong s2c/9).</summary>
+        public int element;
         public Appearance appearance = new Appearance();
     }
 
@@ -29,6 +39,10 @@ namespace Games.Core.Auth
     public sealed class AccountRecord
     {
         public string username = "";
+        public string fullName = "";
+        /// <summary>Năm-tháng-ngày, như game gửi (<see cref="AccountRules.DateFormat"/>).</summary>
+        public string birthDate = "";
+        public string phone = "";
         public string salt = "";
         public string hash = "";
         public int iterations;
@@ -39,6 +53,7 @@ namespace Games.Core.Auth
     public sealed class Session
     {
         public string Username;
+        public string FullName;
         public string Token;
         public DateTime StartedAt;
     }
@@ -63,7 +78,7 @@ namespace Games.Core.Auth
     /// <summary>Đăng ký, đăng nhập, tạo nhân vật. Bản thật sẽ là một lớp gọi server cùng giao diện này.</summary>
     public interface IAuthService
     {
-        Task<AuthResult> Register(string username, string password, string confirm);
+        Task<AuthResult> Register(RegisterForm form);
         Task<AuthResult> Login(string username, string password);
         Task<List<CharacterRecord>> Characters(Session session);
         Task<string> CreateCharacter(Session session, CharacterRecord character);
@@ -90,25 +105,28 @@ namespace Games.Core.Auth
             this.delayMs = delayMs;
         }
 
-        public async Task<AuthResult> Register(string username, string password, string confirm)
+        public async Task<AuthResult> Register(RegisterForm form)
         {
             await Wait();
-            string error = AccountRules.CheckRegister(username, password, confirm);
+            string error = AccountRules.CheckRegister(form, DateTime.Now);
             if (error != null) return AuthResult.Fail(error);
-            string u = AccountRules.Normalize(username);
+            string u = AccountRules.Normalize(form.username);
             if (store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
             byte[] salt = new byte[16];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
             var account = new AccountRecord
             {
                 username = u,
+                fullName = AccountRules.NormalizeFullName(form.fullName),
+                birthDate = form.birthDate.Value.ToString(AccountRules.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+                phone = form.phone.Trim(),
                 salt = Convert.ToBase64String(salt),
-                hash = Convert.ToBase64String(Hash(password, salt, Iterations)),
+                hash = Convert.ToBase64String(Hash(form.password, salt, Iterations)),
                 iterations = Iterations,
                 createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             };
             store.Save(account);
-            return AuthResult.Success(NewSession(u));
+            return AuthResult.Success(NewSession(account));
         }
 
         public async Task<AuthResult> Login(string username, string password)
@@ -119,7 +137,7 @@ namespace Games.Core.Auth
             if (string.IsNullOrEmpty(password)) return AuthResult.Fail("Hãy nhập mật khẩu");
             AccountRecord a = store.Find(u);
             if (a == null || !Verify(a, password)) return AuthResult.Fail("Sai tên tài khoản hoặc mật khẩu");
-            return AuthResult.Success(NewSession(u));
+            return AuthResult.Success(NewSession(a));
         }
 
         public async Task<List<CharacterRecord>> Characters(Session session)
@@ -134,6 +152,7 @@ namespace Games.Core.Auth
             await Wait();
             string error = AccountRules.CheckCharacterName(character.name);
             if (error != null) return error;
+            if (Array.IndexOf(CharacterOptionSet.ElementIds, character.element) < 0) return "Chưa chọn Hệ";
             AccountRecord a = store.Find(session.Username);
             if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";
             foreach (CharacterRecord c in a.characters)
@@ -161,11 +180,11 @@ namespace Games.Core.Auth
                 return kdf.GetBytes(32);
         }
 
-        static Session NewSession(string username)
+        static Session NewSession(AccountRecord a)
         {
             byte[] token = new byte[24];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(token);
-            return new Session { Username = username, Token = Convert.ToBase64String(token), StartedAt = DateTime.UtcNow };
+            return new Session { Username = a.username, FullName = a.fullName, Token = Convert.ToBase64String(token), StartedAt = DateTime.UtcNow };
         }
 
         Task Wait() => delayMs > 0 ? Task.Delay(delayMs) : Task.CompletedTask;

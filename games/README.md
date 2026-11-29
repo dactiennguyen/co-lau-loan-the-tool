@@ -25,9 +25,9 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 |---|---|
 | Khởi động | Tên game (hoặc logo), thanh tải |
 | Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ tài khoản, báo lỗi, Tab/Enter |
-| Đăng ký | Kiểm tra tên ngay khi gõ, mật khẩu ≥ 6 ký tự, nhập lại phải khớp |
+| Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), số điện thoại chỉ gõ được chữ số, đồng ý điều khoản. Câu báo lỗi lấy từ game. Vị trí các ô là ước lượng |
 | Chọn máy chủ | Danh sách máy chủ, tình trạng (vắng/đông/bảo trì), nhân vật đã có ở từng máy chủ |
-| Tạo nhân vật | Khuôn mặt, kiểu tóc, màu tóc, màu da, tên, nút Ngẫu nhiên; mỗi máy chủ một nhân vật |
+| Tạo nhân vật | Sáu hàng chọn bằng ‹ › như màn của game (lớp `com.g.r.sqbp`, bản 1.1.1): Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ (Hỏa 1, Lôi 2, Thủy 4); tên 5–15 ký tự; nút Thoát, Vào game; mỗi máy chủ một nhân vật. Danh sách lựa chọn ở `CharacterOptionSet` (trong game do server gửi bằng `s2c/8`; bộ hiện tại là bộ tạm), hình xem trước là khối màu tạm |
 | Sảnh | Tên, cấp, máy chủ; đổi máy chủ, đăng xuất. Bản đồ và trận đấu sẽ nối vào đây |
 
 ### Tài khoản khi chạy thử
@@ -43,6 +43,8 @@ Nối server thật thì viết một lớp mới theo `IAuthService` (`Core/Aut
 Kho dùng trong Unity nằm ở `Assets/GameAssets/`, chia thành các nhóm như `characters/`, `maps/`, `audio/` và `vfx/`. Hình, âm thanh và font giữ nguyên file nguồn. Bảng khung hình, metadata của game, dữ liệu nhị phân và mã shader gốc được lưu dưới dạng `TextAsset` với hậu tố `.bytes` (ví dụ `100009.fx.bytes`). Unity tạo file `.meta` riêng cho từng tài nguyên. Dữ liệu khung hình và shader nguồn cần được chuyển đổi khi dựng hoạt hình hoặc material.
 
 ### Màn đăng nhập và đăng ký
+
+> Màn đăng ký hiện dùng giao diện mặc định với 6 ô của form đăng ký trong game (xem bảng ở trên); phần dưới đây về bộ hình chỉ còn áp dụng cho màn đăng nhập.
 
 Bấm **Play** để mở màn đăng nhập, rồi chọn **ĐĂNG KÝ** để tạo tài khoản. Hai màn dùng chung bộ 9 hình và 3 font. `Assets/Games/Resources/GameLogin.asset` giữ tham chiếu trực tiếp vào kho `Assets/GameAssets/`. Menu **Games → Giao diện → Nhập assets đăng nhập** cho phép tạo lại các tham chiếu.
 

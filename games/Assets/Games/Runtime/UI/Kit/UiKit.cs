@@ -331,6 +331,51 @@ namespace Games.UI
             return toggle;
         }
 
+        /// <summary>Ô chọn một trong danh sách (dropdown), dùng cho ngày/tháng/năm sinh.</summary>
+        public static Dropdown Dropdown(string name, Transform parent, int fontSize = 20)
+        {
+            var resources = new DefaultControls.Resources { standard = Rounded, background = Rounded, inputField = Rounded, knob = Rounded, checkmark = Rounded, dropdown = Rounded, mask = Rounded };
+            GameObject go = DefaultControls.CreateDropdown(resources);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            var dropdown = go.GetComponent<Dropdown>();
+            ((Image)dropdown.targetGraphic).color = Theme.field;
+            go.AddComponent<Outline>().effectColor = Theme.fieldBorder;
+            foreach (Text t in go.GetComponentsInChildren<Text>(true))
+            {
+                t.font = Font;
+                t.fontSize = fontSize;
+                t.color = Theme.text;
+            }
+            // Mũi tên: tam giác nhỏ bằng chữ, vì không có hình mũi tên riêng.
+            Transform arrow = go.transform.Find("Arrow");
+            if (arrow != null)
+            {
+                arrow.GetComponent<Image>().enabled = false;
+                Text a = Label("Glyph", arrow, "▾", fontSize, Theme.muted, TextAnchor.MiddleCenter);
+                Stretch(a.rectTransform);
+            }
+            Transform template = go.transform.Find("Template");
+            if (template != null)
+            {
+                template.GetComponent<Image>().color = Theme.panel;
+                var rt = (RectTransform)template;
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 220);
+                Transform item = template.Find("Viewport/Content/Item");
+                if (item != null)
+                {
+                    ((RectTransform)item).sizeDelta = new Vector2(0, fontSize + 14);
+                    var bg = item.Find("Item Background")?.GetComponent<Image>();
+                    if (bg != null) bg.color = Theme.field;
+                    var check = item.Find("Item Checkmark")?.GetComponent<Image>();
+                    if (check != null) check.color = Theme.primary;
+                }
+                Transform content = template.Find("Viewport/Content");
+                if (content != null) ((RectTransform)content).sizeDelta = new Vector2(0, fontSize + 14);
+            }
+            return dropdown;
+        }
+
         public static void Spacer(Transform parent, float height)
         {
             RectTransform rt = Node("Spacer", parent);

@@ -120,14 +120,33 @@ namespace Games.Tests
 
     public class AuthTests
     {
+        static readonly DateTime Today = new DateTime(2026, 11, 29);
+
+        static RegisterForm Form(string username = "tester_01", string password = "secret1", string confirm = null,
+            string fullName = "Nguyễn Văn An", string phone = "0385123456", DateTime? birth = null) =>
+            new RegisterForm
+            {
+                username = username, password = password, confirm = confirm ?? password,
+                fullName = fullName, phone = phone, birthDate = birth ?? new DateTime(2000, 1, 15),
+            };
+
+        static AuthResult Register(LocalAuthService auth, RegisterForm f) => auth.Register(f).GetAwaiter().GetResult();
+
         [Test]
         public void Register_then_login_with_the_right_password_only()
         {
-            var auth = new LocalAuthService(new MemoryAccountStore());
-            AuthResult reg = auth.Register("Tester_01", "secret1", "secret1").GetAwaiter().GetResult();
+            var store = new MemoryAccountStore();
+            var auth = new LocalAuthService(store);
+            AuthResult reg = Register(auth, Form("Tester_01", fullName: "  Nguyễn   Văn An "));
             Assert.IsTrue(reg.Ok, reg.Error);
             Assert.AreEqual("tester_01", reg.Session.Username);
-            Assert.IsTrue(auth.Login("tester_01", "secret1").GetAwaiter().GetResult().Ok);
+            Assert.AreEqual("Nguyễn Văn An", reg.Session.FullName);
+            AccountRecord saved = store.Find("tester_01");
+            Assert.AreEqual("2000-01-15", saved.birthDate);
+            Assert.AreEqual("0385123456", saved.phone);
+            AuthResult login = auth.Login("tester_01", "secret1").GetAwaiter().GetResult();
+            Assert.IsTrue(login.Ok);
+            Assert.AreEqual("Nguyễn Văn An", login.Session.FullName);
             Assert.IsFalse(auth.Login("tester_01", "wrong!!").GetAwaiter().GetResult().Ok);
         }
 
@@ -135,27 +154,86 @@ namespace Games.Tests
         public void The_same_username_cannot_register_twice()
         {
             var auth = new LocalAuthService(new MemoryAccountStore());
-            Assert.IsTrue(auth.Register("abcd", "123456", "123456").GetAwaiter().GetResult().Ok);
-            Assert.IsFalse(auth.Register("ABCD", "123456", "123456").GetAwaiter().GetResult().Ok);
+            Assert.IsTrue(Register(auth, Form("abcdef")).Ok);
+            Assert.IsFalse(Register(auth, Form("ABCDEF")).Ok);
         }
 
-        [TestCase("ab", "123456", "123456")]
-        [TestCase("có dấu", "123456", "123456")]
-        [TestCase("abcd", "123", "123")]
-        [TestCase("abcd", "123456", "654321")]
-        public void Bad_registrations_are_refused(string u, string p, string c)
+        [TestCase("abcde", "123456", "123456", "Nguyễn An", "0385123456", "Tên tài khoản từ 6 đến 50 ký tự!")]
+        [TestCase("có dấu ạ", "123456", "123456", "Nguyễn An", "0385123456", "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!")]
+        [TestCase("abcdef", "12345", "12345", "Nguyễn An", "0385123456", "Mật khẩu từ 6 đến 50 ký tự!")]
+        [TestCase("abcdef", "123456", "654321", "Nguyễn An", "0385123456", "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!")]
+        [TestCase("abcdef", "123456", "123456", "   ", "0385123456", "Vui lòng nhập họ và tên!")]
+        [TestCase("abcdef", "123456", "123456", "An", "0385123456", "Họ và tên từ 3 đến 100 ký tự!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "", "Vui lòng nhập số điện thoại!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "0385-123", "Số điện thoại chỉ gồm chữ số!")]
+        public void Bad_registrations_are_refused_with_the_game_message(string u, string p, string c, string name, string phone, string message)
         {
-            Assert.IsNotNull(AccountRules.CheckRegister(u, p, c));
+            Assert.AreEqual(message, AccountRules.CheckRegister(Form(u, p, c, name, phone), Today));
+        }
+
+        [Test]
+        public void Lengths_follow_the_game()
+        {
+            Assert.IsNull(AccountRules.CheckUsername(new string('a', 50)));
+            Assert.IsNotNull(AccountRules.CheckUsername(new string('a', 51)));
+            Assert.IsNull(AccountRules.CheckPassword(new string('x', 50)));
+            Assert.IsNotNull(AccountRules.CheckPassword(new string('x', 51)));
+            Assert.IsNull(AccountRules.CheckFullName("Lê Ý"));
+            Assert.IsNull(AccountRules.CheckFullName(new string('a', 100)));
+            Assert.IsNotNull(AccountRules.CheckFullName(new string('a', 101)));
+        }
+
+        [Test]
+        public void Birth_date_must_be_chosen_and_not_in_the_future()
+        {
+            Assert.IsNull(AccountRules.CheckBirthDate(Today, Today));
+            Assert.IsNotNull(AccountRules.CheckBirthDate(null, Today));
+            Assert.IsNotNull(AccountRules.CheckBirthDate(Today.AddDays(1), Today));
+            Assert.IsNotNull(AccountRules.CheckBirthDate(new DateTime(1926, 1, 1), Today));
+            Assert.IsNull(AccountRules.CheckBirthDate(new DateTime(1927, 1, 1), Today));
         }
 
         [Test]
         public void One_character_per_server()
         {
             var auth = new LocalAuthService(new MemoryAccountStore());
-            Session s = auth.Register("abcd", "123456", "123456").GetAwaiter().GetResult().Session;
-            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "Hùng", serverId = "s1" }).GetAwaiter().GetResult());
-            Assert.IsNotNull(auth.CreateCharacter(s, new CharacterRecord { name = "Lan", serverId = "s1" }).GetAwaiter().GetResult());
+            Session s = Register(auth, Form("abcdef")).Session;
+            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 1 }).GetAwaiter().GetResult());
+            Assert.IsNotNull(auth.CreateCharacter(s, new CharacterRecord { name = "Lan Anh", serverId = "s1", element = 4 }).GetAwaiter().GetResult());
             Assert.AreEqual(1, auth.Characters(s).GetAwaiter().GetResult().Count);
+        }
+
+        [TestCase("", "Chưa nhập tên nhân vật")]
+        [TestCase("Hùng", "Tên nhân vật từ 5 đến 15 ký tự!")]
+        [TestCase("Trần Hưng Đạo Vương", "Tên nhân vật từ 5 đến 15 ký tự!")]
+        [TestCase("Hùng_Vương", "Tên nhân vật chỉ gồm chữ, số và dấu cách!")]
+        [TestCase("Lý Công Uẩn", null)]
+        public void Character_names_follow_the_game(string name, string message)
+        {
+            Assert.AreEqual(message, AccountRules.CheckCharacterName(name));
+        }
+
+        [Test]
+        public void A_character_needs_one_of_the_three_elements()
+        {
+            var auth = new LocalAuthService(new MemoryAccountStore());
+            Session s = Register(auth, Form("abcdef")).Session;
+            Assert.AreEqual("Chưa chọn Hệ", auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 3 }).GetAwaiter().GetResult());
+            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 2 }).GetAwaiter().GetResult());
+        }
+
+        [Test]
+        public void The_creation_screen_has_six_rows_in_the_game_order()
+        {
+            CharacterOptionSet o = CharacterOptionSet.Default();
+            CollectionAssert.AreEqual(new[] { "Giới Tính", "Khuôn Mặt", "Kiểu Tóc", "Màu Da", "Màu Tóc", "Hệ" }, CharacterOptionSet.Titles);
+            Assert.AreEqual("Nam", o.Get(CharacterOptionSet.Gender, 0).name);
+            Assert.AreEqual("Nữ", o.Get(CharacterOptionSet.Gender, 1).name);
+            Assert.AreEqual("Lôi", CharacterOptionSet.ElementName(2));
+            Assert.AreEqual("Thủy", CharacterOptionSet.ElementName(4));
+            Assert.IsNull(o.Check(new Appearance()));
+            Assert.IsNotNull(o.Check(new Appearance { element = 3 }));
+            for (int row = 0; row < CharacterOptionSet.Rows; row++) Assert.Greater(o.Count(row), 0);
         }
     }
 }

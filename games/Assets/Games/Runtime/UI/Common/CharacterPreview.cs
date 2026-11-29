@@ -50,11 +50,14 @@ namespace Games.UI
             return img;
         }
 
-        public void Show(Appearance a)
+        public void Show(Appearance a, CharacterOptionSet options)
         {
-            Color skin = UiKit.FromArgb(a.skinColor), hair = UiKit.FromArgb(a.hairColor);
+            Color skin = UiKit.FromArgb(options.Get(CharacterOptionSet.Skin, a.skin).MainColor);
+            Color hair = UiKit.FromArgb(options.Get(CharacterOptionSet.HairColor, a.hairTint).MainColor);
             head.color = skin;
-            body.color = Color.Lerp(skin, new Color(0.25f, 0.3f, 0.45f), 0.75f);
+            // Áo theo giới tính (khối màu tạm): nam xanh, nữ hồng.
+            Color cloth = a.gender == 1 ? new Color(0.62f, 0.3f, 0.45f) : new Color(0.25f, 0.3f, 0.45f);
+            body.color = Color.Lerp(skin, cloth, 0.75f);
             hairBack.color = hairTop.color = hair;
             var eye = new Color(0.12f, 0.1f, 0.1f);
             eyeL.color = eyeR.color = eye;

@@ -70,6 +70,9 @@ namespace Games
             new ServerInfo { id = "s0", name = "Máy chủ bảo trì", load = 0 },
         };
 
+        /// <summary>Các lựa chọn của màn tạo nhân vật. Trong game do server gửi (s2c/8); ở đây là bộ tạm trên máy.</summary>
+        public CharacterOptionSet CharacterOptions { get; set; } = CharacterOptionSet.Default();
+
         /// <summary>Phiên đang đăng nhập, máy chủ và nhân vật đang chọn.</summary>
         public Session Session { get; set; }
         public ServerInfo Server { get; set; }

@@ -39,10 +39,12 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             CharacterRecord c = App.Character;
-            who.text = $"{c.name}   ·   Cấp {c.level}   ·   {App.Server?.name}";
-            info.text = $"Tài khoản: {App.Session.Username}\nMáy chủ: {App.Server?.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
+            string element = CharacterOptionSet.ElementName(c.element);
+            who.text = $"{c.name}   ·   Cấp {c.level}" + (element.Length > 0 ? $"   ·   Hệ {element}" : "") + $"   ·   {App.Server?.name}";
+            string owner = string.IsNullOrEmpty(App.Session.FullName) ? "" : $" ({App.Session.FullName})";
+            info.text = $"Tài khoản: {App.Session.Username}{owner}\nMáy chủ: {App.Server?.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
                         "Đây là sảnh chờ. Bản đồ và trận đấu sẽ nối vào đây ở bước sau.";
-            preview.Show(c.appearance);
+            preview.Show(c.appearance, App.CharacterOptions);
         }
     }
 }

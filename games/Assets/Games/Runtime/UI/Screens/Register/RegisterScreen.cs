@@ -1,72 +1,120 @@
+using System;
+using System.Collections.Generic;
 using Games.Core.Auth;
 using UnityEngine;
 using UnityEngine.UI;
-using static Games.UI.Screens.AuthArtwork;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// Đăng ký với đúng các ô của form trong game: tên đăng nhập, mật khẩu, nhập lại, họ và tên,
+    /// ngày sinh (ba ô chọn ngày/tháng/năm), số điện thoại (chỉ gõ được chữ số), đồng ý điều khoản.
+    /// </summary>
     public sealed class RegisterScreen : UiScreen
     {
-        InputField username, password, confirm;
+        const int DefaultBirthYear = 2000;
+        InputField username, password, confirm, fullName, phone;
+        Dropdown day, month, year;
         Toggle agree;
-        Button submitButton, backButton;
+        Button submitButton;
         Text message, fps;
         bool busy;
+        int thisYear;
 
         protected override void Build(RectTransform root)
         {
-            var art = LoginArt.Load();
-            if (art != null) BuildArtwork(root, art);
-            else BuildFallback(root);
-            Keyboard(Submit, username, password, confirm);
-            username.onValueChanged.AddListener(_ => Validate());
-            password.onValueChanged.AddListener(_ => Validate());
-            confirm.onValueChanged.AddListener(_ => Validate());
-        }
-
-        void BuildArtwork(RectTransform root, LoginArt art)
-        {
-            fps = Chrome(root, App, art);
-            AuthChrome.ClearButton(root);
-            var panel = Panel(root, art, "RegisterPanel", "ĐĂNG KÝ", UiSpec.Register.ArtworkPanelSize, UiSpec.Register.ArtworkPanelOffset);
-            username = ArtInput(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Register.Username, art);
-            var hint = ArtText("Hint", panel, UsernameHint, art.body, 15, new Color32(57, 69, 100, 255), TextAnchor.MiddleLeft);
-            UiKit.Place(hint.rectTransform, ArtworkRect(UiSpec.Register.Hint));
-            password = ArtInput(panel, "Password", PasswordHint, true, AccountRules.PasswordMax, UiSpec.Register.Password, art);
-            confirm = ArtInput(panel, "Confirm", "Nhập lại mật khẩu", true, AccountRules.PasswordMax, UiSpec.Register.Confirm, art);
-            message = ArtText("Message", panel, "", art.body, 16, ErrorColor, TextAnchor.MiddleCenter);
-            UiKit.Place(message.rectTransform, ArtworkRect(UiSpec.Register.Message));
-            submitButton = ArtButton(panel, "Register", "ĐĂNG KÝ", art.green, art, Submit);
-            UiKit.Place((RectTransform)submitButton.transform, ArtworkRect(UiSpec.Register.RegisterButton));
-            backButton = ArtButton(panel, "Back", "QUAY LẠI", art.orange, art, () => App.Show<LoginScreen>());
-            UiKit.Place((RectTransform)backButton.transform, ArtworkRect(UiSpec.Register.BackButton));
-            agree = Agreement(panel, art, new Rect(UiSpec.Register.AgreeBox.x, UiSpec.Register.AgreeText.y,
-                UiSpec.Register.AgreeText.xMax - UiSpec.Register.AgreeBox.x, UiSpec.Register.AgreeText.height));
-        }
-
-        static string UsernameHint => $"{AccountRules.UsernameMin}–{AccountRules.UsernameMax} ký tự gồm chữ không dấu, số hoặc dấu gạch dưới";
-        static string PasswordHint => $"Mật khẩu (ít nhất {AccountRules.PasswordMin} ký tự)";
-
-        void BuildFallback(RectTransform root)
-        {
             fps = AuthChrome.Build(root, App);
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG KÝ", UiSpec.Register.PanelSize, UiSpec.Register.PanelOffset, UiSpec.Register.Title);
-            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Register.Username);
-            Text hint = UiKit.Label("Hint", panel, UsernameHint, 14, Theme.muted);
-            UiKit.Place(hint.rectTransform, UiSpec.Register.Hint);
-            password = AuthChrome.Input(panel, "Password", PasswordHint, true, AccountRules.PasswordMax, UiSpec.Register.Password);
-            confirm = AuthChrome.Input(panel, "Confirm", "Nhập lại mật khẩu", true, AccountRules.PasswordMax, UiSpec.Register.Confirm);
+            username = Field(panel, "Username", "Tên đăng nhập", false, AccountRules.UsernameMax, UiSpec.Register.Username);
+            password = Field(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, UiSpec.Register.Password);
+            confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", true, AccountRules.PasswordMax, UiSpec.Register.Confirm);
+            fullName = Field(panel, "FullName", "Họ và tên", false, AccountRules.FullNameMax, UiSpec.Register.FullName);
+            BuildBirthDate(panel);
+            phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", false, AccountRules.PhoneMax, UiSpec.Register.Phone);
+            // Như game (DigitsOnlyFilter): ô số điện thoại bỏ mọi ký tự không phải chữ số.
+            phone.onValidateInput = (text, index, ch) => ch >= '0' && ch <= '9' ? ch : '\0';
+
             message = Message(panel);
             UiKit.Place(message.rectTransform, UiSpec.Register.Message);
             submitButton = AuthChrome.Button(panel, "Register", "ĐĂNG KÝ", Submit, AuthChrome.Green, UiSpec.Register.RegisterButton);
-            backButton = AuthChrome.Button(panel, "Back", "QUAY LẠI", () => App.Show<LoginScreen>(), AuthChrome.Blue, UiSpec.Register.BackButton);
+            AuthChrome.Button(panel, "Back", "QUAY LẠI", () => App.Show<LoginScreen>(), AuthChrome.Blue, UiSpec.Register.BackButton);
             agree = AuthChrome.Agree(panel, UiSpec.Register.AgreeBox, UiSpec.Register.AgreeText, true);
+            Keyboard(Submit, username, password, confirm, fullName, phone);
+
+            username.onValueChanged.AddListener(_ => Validate(username));
+            confirm.onValueChanged.AddListener(_ => Validate(confirm));
+            fullName.onEndEdit.AddListener(_ => Validate(fullName));
         }
+
+        InputField Field(RectTransform panel, string name, string placeholder, bool secret, int max, UnityEngine.Rect r)
+        {
+            InputField f = AuthChrome.Input(panel, name, placeholder, secret, max, r);
+            f.textComponent.fontSize = UiSpec.Register.InputFont;
+            ((Text)f.placeholder).fontSize = UiSpec.Register.InputFont;
+            return f;
+        }
+
+        void BuildBirthDate(RectTransform panel)
+        {
+            Text label = UiKit.Label("BirthLabel", panel, "Ngày sinh", UiSpec.Register.InputFont, UiKit.Theme.text);
+            UiKit.Place(label.rectTransform, UiSpec.Register.BirthLabel);
+
+            thisYear = DateTime.Now.Year;
+            day = Choice(panel, "BirthDay", UiSpec.Register.BirthDay);
+            month = Choice(panel, "BirthMonth", UiSpec.Register.BirthMonth);
+            year = Choice(panel, "BirthYear", UiSpec.Register.BirthYear);
+            month.AddOptions(Numbers(1, 12, 2));
+            // Như game: năm liệt kê từ năm nay lùi về trước.
+            var years = new List<string>();
+            for (int y = thisYear; y > thisYear - AccountRules.BirthYears; y--) years.Add(y.ToString());
+            year.AddOptions(years);
+            month.onValueChanged.AddListener(_ => RefreshDays());
+            year.onValueChanged.AddListener(_ => RefreshDays());
+        }
+
+        static Dropdown Choice(RectTransform panel, string name, UnityEngine.Rect r)
+        {
+            Dropdown d = UiKit.Dropdown(name, panel, UiSpec.Register.BirthFont);
+            d.ClearOptions();
+            UiKit.Place((RectTransform)d.transform, r);
+            return d;
+        }
+
+        static List<string> Numbers(int from, int to, int width)
+        {
+            var list = new List<string>();
+            for (int i = from; i <= to; i++) list.Add(i.ToString().PadLeft(width, '0'));
+            return list;
+        }
+
+        int SelectedYear => thisYear - year.value;
+        int SelectedMonth => month.value + 1;
+
+        /// <summary>Số ngày theo tháng và năm đang chọn (tháng 2 năm nhuận có 29 ngày); giữ ngày đã chọn nếu còn hợp lệ.</summary>
+        void RefreshDays()
+        {
+            int keep = day.options.Count > 0 ? day.value : 0;
+            int days = DateTime.DaysInMonth(SelectedYear, SelectedMonth);
+            day.ClearOptions();
+            day.AddOptions(Numbers(1, days, 2));
+            day.SetValueWithoutNotify(Mathf.Min(keep, days - 1));
+            day.RefreshShownValue();
+        }
+
+        DateTime BirthDate => new DateTime(SelectedYear, SelectedMonth, day.value + 1);
 
         public override void OnShow()
         {
-            username.text = password.text = confirm.text = "";
-            message.text = "";
+            username.text = password.text = confirm.text = fullName.text = phone.text = "";
+            year.SetValueWithoutNotify(Mathf.Clamp(thisYear - DefaultBirthYear, 0, AccountRules.BirthYears - 1));
+            month.SetValueWithoutNotify(0);
+            year.RefreshShownValue();
+            month.RefreshShownValue();
+            day.ClearOptions();
+            RefreshDays();
+            day.SetValueWithoutNotify(0);
+            day.RefreshShownValue();
+            Say(message, "");
             Focus(username);
         }
 
@@ -75,13 +123,14 @@ namespace Games.UI.Screens
             fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f))}";
         }
 
-        /// <summary>Báo lỗi ngay khi gõ cho tên tài khoản và mật khẩu nhập lại.</summary>
-        void Validate()
+        /// <summary>Báo lỗi của ô vừa sửa ngay khi gõ, chỉ khi ô đó đã có chữ.</summary>
+        void Validate(InputField changed)
         {
             string e = null;
-            if (username.text.Length > 0) e = AccountRules.CheckUsername(username.text);
-            if (e == null && confirm.text.Length > 0 && confirm.text != password.text) e = "Mật khẩu nhập lại không khớp";
-            message.text = e ?? "";
+            if (changed == username && username.text.Length > 0) e = AccountRules.CheckUsername(username.text);
+            else if (changed == confirm && confirm.text.Length > 0) e = AccountRules.CheckConfirm(password.text, confirm.text);
+            else if (changed == fullName && fullName.text.Length > 0) e = AccountRules.CheckFullName(fullName.text);
+            Say(message, e);
         }
 
         async void Submit()
@@ -89,42 +138,33 @@ namespace Games.UI.Screens
             if (busy) return;
             if (!agree.isOn)
             {
-                message.text = "Hãy đồng ý với Điều khoản và Chính sách bảo mật";
+                Say(message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
                 return;
             }
-            SetBusy(true);
-            message.text = "";
-            AuthResult r;
-            try
+            var form = new RegisterForm
             {
-                r = await App.Auth.Register(username.text, password.text, confirm.text);
-            }
-            catch (System.Exception error)
-            {
-                Debug.LogException(error);
-                message.text = "Chưa thể tạo tài khoản. Vui lòng thử lại.";
-                return;
-            }
-            finally
-            {
-                SetBusy(false);
-            }
+                username = username.text,
+                password = password.text,
+                confirm = confirm.text,
+                fullName = fullName.text,
+                birthDate = BirthDate,
+                phone = phone.text,
+            };
+            busy = true;
+            submitButton.interactable = false;
+            submitButton.GetComponentInChildren<Text>().text = "ĐANG TẠO…";
+            AuthResult r = await App.Auth.Register(form);
+            busy = false;
+            submitButton.interactable = true;
+            submitButton.GetComponentInChildren<Text>().text = "ĐĂNG KÝ";
             if (!r.Ok)
             {
-                message.text = r.Error;
+                Say(message, r.Error);
                 return;
             }
             App.Session = r.Session;
             GameApp.Prefs.LastUser = r.Session.Username;
             App.Show<ServerSelectScreen>();
-        }
-
-        void SetBusy(bool value)
-        {
-            busy = value;
-            username.interactable = password.interactable = confirm.interactable = !value;
-            agree.interactable = backButton.interactable = submitButton.interactable = !value;
-            submitButton.GetComponentInChildren<Text>().text = value ? "ĐANG TẠO…" : "ĐĂNG KÝ";
         }
     }
 }
