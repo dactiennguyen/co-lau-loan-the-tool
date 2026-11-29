@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f11dd8136794ff4bbe663142e611e5f, type: 3}
+  m_Name: GameRegister
+  m_EditorClassIdentifier: 
+  panel: {fileID: 21300000, guid: 8e7e4ed226551464495947cbfaa0bf9f, type: 3}
+  title: {fileID: 21300000, guid: b03ff52fd413e4c719d3a731c85ca2d5, type: 3}
+  close: {fileID: 21300000, guid: ba8cd3475403e43009d10935ac623dbb, type: 3}
+  input: {fileID: 21300000, guid: 3c86cbada0f0b4877a6fe20fe7019a95, type: 3}
+  arrow: {fileID: 21300000, guid: b3cd85ce8324f4a9eb79ccc0d1c56d32, type: 3}
+  submit: {fileID: 21300000, guid: 369a69a4fef3b4e118c97c9dae2bd501, type: 3}
+  checkOn: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
+  checkOff: {fileID: 21300000, guid: 1d9483312afc84175b7485390d375d7e, type: 3}
+  topLeft: {fileID: 21300000, guid: dea1c75f028db483a8f6a9a8dd3bc363, type: 3}
+  topRight: {fileID: 21300000, guid: be92ac64625374781a5eaecf14b0d270, type: 3}
+  bottomLeft: {fileID: 21300000, guid: 827406c3e8d86401da3517221d186992, type: 3}
+  bottomRight: {fileID: 21300000, guid: 0212a29ba30054050b357361cffb30ed, type: 3}
+  list: {fileID: 21300000, guid: 98557104ed70440c098ac4cdedc4c1af, type: 3}
+  selected: {fileID: 21300000, guid: e66b6985fa42048f18b09c4e1348feb2, type: 3}
+  scrollTrack: {fileID: 21300000, guid: 9dd0e49f42f514a679cfb530fa8b1a19, type: 3}
+  scrollKnob: {fileID: 21300000, guid: fdd9eafd399d24096a2c6d3f5dd43122, type: 3}
+  regular: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
+  bold: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}

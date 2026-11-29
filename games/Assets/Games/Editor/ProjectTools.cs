@@ -80,9 +80,6 @@ namespace Games.EditorTools
             importer.filterMode = FilterMode.Bilinear;
             if (bundled)
             {
-                // Bộ login dùng toàn ảnh ở kích thước thiết kế. Cắt 9 mảnh làm gãy
-                // cung góc khi nút cao 96 px bị thu xuống 41 đơn vị giao diện.
-                importer.spriteBorder = Vector4.zero;
                 var settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);
                 settings.spriteMeshType = SpriteMeshType.FullRect;
