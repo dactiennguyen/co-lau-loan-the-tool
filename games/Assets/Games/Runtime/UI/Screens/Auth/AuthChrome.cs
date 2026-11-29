@@ -39,11 +39,16 @@ namespace Games.UI.Screens
             Text fps = UiKit.Label("Fps", root, "", UiSpec.Chrome.BottomFont, c, TextAnchor.LowerLeft, FontStyle.Bold);
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), new Vector2(300, 26), new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
 
+            ClearButton(root);
+            return fps;
+        }
+
+        internal static void ClearButton(RectTransform root)
+        {
             Button clear = UiKit.Link("Clear", root, "Xóa dữ liệu", () => ConfirmClear(root), UiSpec.Chrome.BottomFont);
-            clear.GetComponent<Text>().color = c;
+            clear.GetComponent<Text>().color = Color.white;
             clear.GetComponent<Text>().alignment = TextAnchor.LowerRight;
             UiKit.Corner((RectTransform)clear.transform, new Vector2(1, 0), new Vector2(200, 26), new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
-            return fps;
         }
 
         static void Quit()

@@ -87,7 +87,7 @@ namespace Games.UI.Screens
         new void Say(Text target, string text, bool ok = false)
         {
             base.Say(target, text, ok);
-            if (usesArtwork) target.color = ok ? new Color32(27, 105, 48, 255) : new Color32(165, 28, 28, 255);
+            if (usesArtwork) target.color = ok ? new Color32(27, 105, 48, 255) : AuthArtwork.ErrorColor;
         }
     }
 }
