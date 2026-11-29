@@ -69,7 +69,7 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.g.t.sqer` | selector row (value + arrow) | arrow image `sqh.s` = `pointer_arrow`, 0.08 s frames |
 | `com.mh.q.sqh` / `sqc` / `sqj` | named image table / descriptor / tiered image | `images.js` dump: field = name:w×h |
 | `com.mh.sqbr` | character composer (sheet loader) | default sheets: body 99099, outfit 79899(+100), sword 89999 |
-| `com.mh.ac.sqh/sqk/sqb/sql` | hair/skin recolour ramps | `ramps.js` calls them for exact ramps |
+| `com.mh.ac.sqh/sqk/sqb/sql` | hair/skin recolour ramps | `scripts/frida/ramps.js` calls them for exact ramps |
 | `com.mh.sqeq` / `sqer` | creation option / palette entry | fields: id, name, sheet, palettes |
 
 Add a row whenever a new screen's class is found.
@@ -134,6 +134,12 @@ CLI `frida -H 127.0.0.1:27042 -p PID -l script.js -q -t 8`, because the Python A
 - `scripts/frida/drawprobe.js`: construct a J2ME-style native screen (set `SCREEN`, a `com.mh.sqai`
   subclass), hook its image/texture draws, call its draw once. It prints texture size and source, position,
   size and anchor, in stage units with y down from the top.
+- `scripts/frida/ramps.js`: the game's own recolour ramps for hair/skin colours (`com.mh.ac.sqh/sqb/sqk/sql`),
+  pure function calls. Output → `Recolor.GameRamps.cs` (every option colour is exact there; read again only for
+  a new colour or a new game build). Safe on 29/11 (twice).
+- `scripts/frida/creation-character.js`: where the creation screen draws the character, with fake option rows
+  (no s2c/8 needed). Read-only, safe on 29/11. Result: frame 168 × 162 drawn at half size (the character sheets
+  are the ×2 `offline-a2` set), mirrored, top-left (414, 234).
 - Risk: on 29/11 the game exited after `drawprobe.js` detached, and once on attach. `images.js` and
   `layout.js` were safe. After any probe: kill frida-server, `adb forward --remove tcp:27042`, check the game
   pid, relaunch if needed (`adb shell monkey -p com.lotasoft.colauloanthe -c android.intent.category.LAUNCHER 1`)
@@ -175,6 +181,9 @@ Binary first, then server data, then screenshots. Do not trust a reference that 
 - **Unity InputField selects all its text** when text is set while it has focus, which looks like a
   selection bug in the mock. Leave mock inputs empty or set them before focusing.
 - **The game may exit** when Frida detaches after hooking draw methods. Read-only scripts are safe.
+- **Character sheets are ×2.** The game draws them at half size (body 82 × 158 px → 41 × 79 stage units). Never
+  assume 1 sheet pixel = 1 stage unit; read the draw size (`sql.a(..., w/2, h/2, ...)`).
+- **Attaching Frida while the game is starting** killed it once (29/11): wait ~50 s after launch.
 
 ## 3. Compare and measure
 

@@ -189,7 +189,12 @@ gl_FragColor = v_color * vec4(mix(src.rgb, c, w), src.a);  // w = mặt nạ mN.
 - Màu đích trùng mốc chính (tóc `77778d`, da `fed3ba`) thì `sqh.a` không cấp hàng, báo `ArrayIndexOutOfBounds` −1. Game coi đó là giữ nguyên màu.
 - Cùng một màu đích, kênh da và kênh tóc cho hai dải khác nhau. Da `ff0000` ở ô 128 = `870517`, tóc `ff0000` ở ô 128 = `ff2a29`.
 
-Cách nội suy chính xác giữa các mốc (hằng số 0,97, 0,02, 0,2, 0,025 trong hàm native) chưa đọc. Bản Unity dùng nguyên dải do game dựng cho mọi màu trong bộ lựa chọn (`Recolor.GameRamps.cs`), và một dải xấp xỉ đặt cùng mốc cho màu khác. [Đo dải; công thức Chưa rõ]
+Dải là các đoạn thẳng nối nhau, điểm gãy cố định theo kênh: tóc ở ô ~27, 48, 76, 110, 194; da ở ô ~67, 126, 163, 217, 241. [Đo]
+- `sql.a(5 màu gốc, 3, màu đích)` dời 5 màu gốc về phía màu đích, màu đích thay màu chính (ô 3). Ví dụ tóc `d1f9ff` → `31646a 558d93 93bbc1 d1f9ff ffffff`. Các hằng 0,97, 0,2, 0,025, 0,02 nằm trong hàm này. Nó gọi một hàm đổi màu trả `double[]` (có lẽ RGB → HSV/HSL, lớp `sqc`). [Đo]
+- `sqh.b(màu)` = làm tròn(độ sáng Rec. 601 × 255), kẹp 0–255: ô của một màu trong dải. [Đo]
+- Hàm nối các mốc thành 256 ô chưa đọc. Điểm gãy không trùng ô độ sáng của màu gốc (tóc 41, 62, 88, 121, 200), nên còn một bước biến đổi nữa. [Chưa rõ]
+
+Bản Unity dùng nguyên dải do game dựng cho mọi màu trong bộ lựa chọn (`Recolor.GameRamps.cs`). Chỉ màu ngoài bộ lựa chọn mới dùng dải xấp xỉ đặt cùng mốc; màn tạo nhân vật không có màu nào như vậy. [Đo dải; công thức Chưa rõ]
 
 ## Đồ mặc định
 
@@ -231,7 +236,7 @@ Số thứ tự là số server ghi trong khối ngoại hình. Đếm trên b�
 | 14 | 43D540 | |
 | 15 | B934B7 | |
 
-Dải màu đọc được từ game cho tóc số 2, 4, 9, 10, 13 và da số 2, 4. Các màu khác dùng bản xấp xỉ ([Dải màu](#dải-màu)).
+Mọi màu trong bộ lựa chọn (tóc số 2–15, da số 2–5) đều có dải màu do chính game dựng, đọc bằng Frida ngày 29/11 (`captures/cc1-2026-11-29/ramps2.json`, script `.claude/skills/mock-ui/scripts/frida/ramps.js`). 7 dải đọc lần đầu khớp từng byte với lần hai. Bản Unity dùng nguyên các dải này (`Recolor.GameRamps.cs`). [Đo]
 
 Mặt: khối ngoại hình ghi `[số mặt, 12, 1, 2, 3]` hai lần, với số mặt = (tấm − 60000) / 100 + 1. Không có màu mắt riêng; màu mắt vẽ sẵn trong tấm mặt.
 
@@ -285,17 +290,31 @@ y = (500 − 21 − 255) / 2 + 255 − 60 // = 307
 
 Ở màn dọc (`sqo.g`), bệ nằm giữa màn theo chiều ngang, phía trên khung form: `y = 500 − sqbp.a() − 40 − 49`.
 
-Không có dữ liệu `s2c/8` thì game không vẽ nhân vật. Lần thử truyền lựa chọn giả vào `sqda.a(sqeq[] × 6)` thì game thoát khi Frida gắn vào, nên vị trí nhân vật vẫn là ước lượng [Chưa rõ]:
+Không có dữ liệu `s2c/8` thì game không vẽ nhân vật. Ngày 29/11 (tối) mình dựng `sqda` bằng Frida, đưa vào 6 hàng lựa chọn giả qua `sqda.a(sqeq[] × 6)`, rồi đọc nhân vật nó dựng (`sqda.o`, lớp `sqci`). Mỗi lựa chọn giả cần có bảng màu, không thì `sqda.a` báo `NullPointerException`. Không đăng nhập, không gửi gói nào. Script: `.claude/skills/mock-ui/scripts/frida/creation-character.js`, kết quả ở `captures/cc1-2026-11-29/cc-place*.out`. [Đo]
 
-- **Cỡ:** một điểm ảnh của tấm = một đơn vị stage, như nhân vật trên bản đồ. Trên ảnh chụp trong game, nhân vật cao khoảng 95 đơn vị, ứng với khoảng 100 điểm ảnh của tấm.
-- **Vị trí:** chân ở giữa bệ, lún vào lớp cỏ 8 đơn vị. Điểm chân trên khung chung là giữa đáy khung thân 99000 ở bước đứng đầu: (101, 164).
-- **Đồ:** đồ mặc định, xem [Đồ mặc định](#đồ-mặc-định).
+- `sqda.c(sql)` vẽ nhân vật bằng `sqci.a_(sql, 0, 0)`; vị trí nằm sẵn trong nhân vật.
+- Trường của nhân vật: `sqfk.A, B` = 414, 234 (góc trên-trái khung trên stage, y hướng xuống); `sqfk.C, D` = 84, 81 (khung chung 168 × 162 thu một nửa).
+- Ba lệnh vẽ ghi được (thân, áo, kiếm; tóc và mặt giả không có tấm nên không vẽ). Mỗi lớp là `sql.a(ảnh, sx, sy, rộng, cao, 2, x, y, rộng/2, cao/2, 0)`:
+
+| Lớp | Khung trên tấm | (dx, dy) trong `.meta` | Vẽ ở (x, y) | Cỡ vẽ |
+|---|---|---|---|---|
+| Thân 99000 | 216, 164, 82 × 158 | 60, 6 | 427, 237 | 41 × 79 |
+| Áo 79800 | 120, 156, 60 × 68 | 70, 88 | 433, 278 | 30 × 34 |
+| Kiếm 89900 | 880, 70, 128 × 48 | 24, 114 | 422, 291 | 64 × 24 |
+
+Cả ba khớp đúng công thức x = A + 84 − (dx + rộng)/2, y = B + dy/2, không sai điểm nào. Vậy:
+- **Cỡ ×0,5:** tấm nhân vật là bản ×2 (game lưu trong `files/dyncache2/offline-a2/`, giống từng byte với `games/Assets/GameAssets/characters`). Thân cao 158 điểm ảnh vẽ thành 79 đơn vị stage.
+- **Lật ngang:** tham số `2` là lật ngang (`TRANS_MIRROR` của J2ME). Nhân vật quay sang phải, về phía khung form.
+- **Điểm chân:** giữa đáy khung thân, ở (414 + 84 − 101/2; 234 + 164/2) = (447,5; 316). Tức 79,5 bên phải mép trái bệ đá và 9 đơn vị dưới mép trên bệ.
+- Đồ mặc định khi ô trống: xem [Đồ mặc định](#đồ-mặc-định).
+
+Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316), `CharacterZoom` = 0,5, `CharacterMirrored`. Toạ độ chỉ đo ở stage rộng 1068; ở màn tỉ lệ khác, Unity giữ khoảng cách so với bệ. [Đo ở 1068; tỉ lệ khác Chưa rõ]
 
 ## Chưa rõ
 
-- **Điểm đặt chính xác của nhân vật trên bệ đá** ở màn tạo nhân vật: nền, dải 18+ và bệ đá đã đo ([Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)); game chỉ vẽ nhân vật khi có dữ liệu `s2c/8`.
-- Công thức nội suy của dải màu giữa các mốc ([Dải màu](#dải-màu)).
-- Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận.
+- Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
+- Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
+- Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.
 - Danh sách lựa chọn của màn tạo nhân vật và bảng màu thật: nằm trong `s2c/8` ([Đăng nhập](events/02-login.md#s2c8)). Chỉ lưu được 128 byte đầu, trong đó có tên "…Ngô" (cuối một tên, có lẽ "Khôi Ngô"), "Ngố" kèm bảng 9 màu gốc của tóc, rồi "Đen". Chưa biết tên nào thuộc hàng nào, trừ "Đen" là màu tóc.

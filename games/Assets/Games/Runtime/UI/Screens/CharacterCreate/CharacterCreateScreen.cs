@@ -55,8 +55,12 @@ namespace Games.UI.Screens
 
             if (art != null && art.clothing != null && art.clothingFrames != null && art.hair != null && art.hairFrames != null &&
                 art.faces != null && art.faceFrames != null)
-                artworkPreview = new CharacterCreatePreview(UiKit.Center(UiKit.Node("Stage", root), Vector2.zero, Spec.FeetOffset),
-                    art, Spec.CharacterZoom);
+            {
+                RectTransform stage = UiKit.Center(UiKit.Node("Stage", root), Vector2.zero, Spec.FeetOffset);
+                // Game lật ngang cả nhân vật quanh điểm chân: nhân vật quay sang phải, về phía khung form.
+                if (Spec.CharacterMirrored) stage.localScale = new Vector3(-1, 1, 1);
+                artworkPreview = new CharacterCreatePreview(stage, art, Spec.CharacterZoom);
+            }
             else
                 preview = new CharacterPreview(UiKit.Center(UiKit.Node("Stage", root), new Vector2(380, 420), Spec.StoneOffset + new Vector2(0, 240)));
 

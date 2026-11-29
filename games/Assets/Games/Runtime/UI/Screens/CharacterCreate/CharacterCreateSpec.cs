@@ -62,16 +62,21 @@ namespace Games.UI
             public static readonly Vector2 StoneOffset = new Vector2(-166 + 147 / 2f, 250 - (307 + 49 / 2f)) * Scale;
 
             /// <summary>
-            /// Điểm chân nhân vật: giữa bệ, lún vào lớp cỏ 8 đơn vị. Ước lượng: game chỉ vẽ nhân vật khi có dữ liệu s2c/8,
-            /// nên chưa chặn được lệnh vẽ của nó.
+            /// Điểm chân nhân vật (giữa đáy khung thân 99000 ở bước đứng đầu), đo trong game 1.1.2 bằng Frida: com.mh.sqda.a(sqeq[] × 6)
+            /// dựng nhân vật (sqci) với khung 168 × 162 thu ×0,5 thành 84 × 81, góc trên-trái ở (414, 234), lật ngang. Chân ở
+            /// x = 414 + 84 − 101 × 0,5 = 447,5; y = 234 + 164 × 0,5 = 316 (docs/app/character-sprites.md#nền-bệ-đá-và-nhân-vật-commhsqda),
+            /// tức 79,5 bên phải mép trái bệ (368). Chỉ đo ở stage rộng 1068; tính theo bệ để giữ khoảng cách ấy ở tỉ lệ màn khác.
             /// </summary>
-            public static readonly Vector2 FeetOffset = new Vector2(-166 + 147 / 2f, 250 - (307 + 8)) * Scale;
+            public static readonly Vector2 FeetOffset = new Vector2(-166 + 79.5f, 250 - 316) * Scale;
 
             /// <summary>
-            /// Một điểm ảnh của tấm nhân vật = một đơn vị stage, như nhân vật trên bản đồ (đo trên ảnh chụp trong game:
-            /// cao khoảng 95 đơn vị cho khoảng 100 điểm ảnh).
+            /// Tấm nhân vật là bản ×2 (thư mục offline-a2 của game) và game vẽ mỗi lớp ở nửa cỡ: thân 82 × 158 điểm ảnh vẽ
+            /// thành 41 × 79 đơn vị stage. Đo bằng Frida (sql.a(sqp, …, rộng/2, cao/2, …) cho thân, áo, kiếm).
             /// </summary>
-            public const float CharacterZoom = 1 * Scale;
+            public const float CharacterZoom = 0.5f * Scale;
+
+            /// <summary>Game vẽ mọi lớp với phép biến đổi 2 (lật ngang, như TRANS_MIRROR của J2ME): nhân vật quay sang phải.</summary>
+            public const bool CharacterMirrored = true;
 
             public const int TitleFont = 22, LabelFont = 19, InputFont = 19, ButtonFont = 19;
         }

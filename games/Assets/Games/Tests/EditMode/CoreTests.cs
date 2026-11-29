@@ -383,11 +383,15 @@ namespace Games.Tests
             Assert.AreEqual(0xFF000000u, hair[0]);
             Assert.AreEqual(0xFFFFFFFFu, hair[255]);
             Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
-            // Dải màu đã đọc từ game: tóc số 2, 4, 9, 10, 13; da số 2, 4. Các màu khác dùng bản xấp xỉ.
-            foreach (int n in new[] { 2, 4, 9, 10, 13 })
-                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSet.HairColors[n - 1]), "hair " + n);
-            foreach (int n in new[] { 2, 4 })
-                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSet.SkinColors[n - 1]), "skin " + n);
+            // Mọi màu trong bộ lựa chọn (tóc số 2–15, da số 2–5) đều có dải do game dựng (ramps2.json); số 1 giữ nguyên màu.
+            for (int i = 1; i < CharacterOptionSet.HairColors.Length; i++)
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSet.HairColors[i]), "hair " + (i + 1));
+            for (int i = 1; i < CharacterOptionSet.SkinColors.Length; i++)
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSet.SkinColors[i]), "skin " + (i + 1));
+            // Tóc số 3 (82817E, đọc 29/11 lần hai): ô 0 đen, ô 255 trắng như mọi dải.
+            uint[] grey = Recolor.Ramp(RecolorChannel.Hair, 0xFF82817E);
+            Assert.AreEqual(0xFF000000u, grey[0]);
+            Assert.AreEqual(0xFFFFFFFFu, grey[255]);
         }
 
         [Test]
