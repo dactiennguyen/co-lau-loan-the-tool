@@ -1,0 +1,266 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e0072d436f486642d1f32b6221840d4, type: 3}
+  m_Name: HudArt
+  m_EditorClassIdentifier: 
+  sprites:
+  - key: ui/btn_coin_plus
+    sprite: {fileID: 21300000, guid: 677d971a1d39f459b92f9574ff8c8a3a, type: 3}
+  - key: ui/btn_jump
+    sprite: {fileID: 21300000, guid: ec302db07501745019d4e74681a124f4, type: 3}
+  - key: ui/btn_jump_down
+    sprite: {fileID: 21300000, guid: c7b18ed40cda14155a54f7d831d5ebce, type: 3}
+  - key: ui/btn_mail
+    sprite: {fileID: 21300000, guid: d23cf1adbd5724baca9dfe4df7d474d9, type: 3}
+  - key: ui/btn_map
+    sprite: {fileID: 21300000, guid: f0bd6d389d80b46e7ae7174f2526ba3f, type: 3}
+  - key: ui/btn_topup
+    sprite: {fileID: 21300000, guid: f0de1c3c5a71e413eb3a4780789436b4, type: 3}
+  - key: ui/chat_channel_btn
+    sprite: {fileID: 21300000, guid: e3391ca19dfaf4d1781344dd87b0aa33, type: 3}
+  - key: ui/chat_expand
+    sprite: {fileID: 21300000, guid: 03ff041a6060649ccb690db745db7b3b, type: 3}
+  - key: ui/chat_input_bg
+    sprite: {fileID: 21300000, guid: 5efab1c5c640544e083b4425065b874f, type: 3}
+  - key: ui/chat_mini_bg
+    sprite: {fileID: 21300000, guid: ed82ad733508e4d5fae5146b9b147850, type: 3}
+  - key: ui/chat_send
+    sprite: {fileID: 21300000, guid: eaaa5853094944223bf26b83b16d8963, type: 3}
+  - key: ui/gift_btn_close
+    sprite: {fileID: 21300000, guid: a6bf2f98f8eef4f19a4f0a9f09c2cd65, type: 3}
+  - key: ui/gift_card_done
+    sprite: {fileID: 21300000, guid: b444daf7c2b86479c87f1d31ef43288c, type: 3}
+  - key: ui/gift_card_on
+    sprite: {fileID: 21300000, guid: cde9ce6ff9f4646f897485aa972d6554, type: 3}
+  - key: ui/gift_frame
+    sprite: {fileID: 21300000, guid: b5d8fcb8f063f4a19b9ee882f6333aa7, type: 3}
+  - key: ui/gift_ic_diem_danh
+    sprite: {fileID: 21300000, guid: 3e5d473a728244a0dbbae62024fa2491, type: 3}
+  - key: ui/gift_ic_ma_qua
+    sprite: {fileID: 21300000, guid: 8e867292ceae74edb9343a627307886b, type: 3}
+  - key: ui/gift_ic_mua_chung
+    sprite: {fileID: 21300000, guid: e221dc266c506411db6a0af4ab1c459a, type: 3}
+  - key: ui/gift_ic_tri_an
+    sprite: {fileID: 21300000, guid: 28fa7bc79f34d47cf8cd94315a560c60, type: 3}
+  - key: ui/gift_label_gold
+    sprite: {fileID: 21300000, guid: d8252cc5b1f9e40d69dc2b098ec18db9, type: 3}
+  - key: ui/gift_tab
+    sprite: {fileID: 21300000, guid: 7ee001938477e44ec9f8070925f0c4d2, type: 3}
+  - key: ui/gift_tab_on
+    sprite: {fileID: 21300000, guid: d95965809f20a49078168dff58c7206d, type: 3}
+  - key: ui/gift_title_plum
+    sprite: {fileID: 21300000, guid: 19e3951cbf7b048e7870e8afe9ff6477, type: 3}
+  - key: ui/gift_trough
+    sprite: {fileID: 21300000, guid: 385488abccdd44225acb502a37013aa6, type: 3}
+  - key: ui/hud_bar_fill_exp
+    sprite: {fileID: 21300000, guid: 3d36d14fe1b9b4820b671dc286ca7b63, type: 3}
+  - key: ui/hud_bar_fill_hp
+    sprite: {fileID: 21300000, guid: 4be41eb48efd34054a69b2c594326ae2, type: 3}
+  - key: ui/hud_bar_fill_lag
+    sprite: {fileID: 21300000, guid: 9ffa7868420b84522a5209984367ee78, type: 3}
+  - key: ui/hud_bar_trough
+    sprite: {fileID: 21300000, guid: 17c14406ac0424ca6a8a223fe4d85bba, type: 3}
+  - key: ui/hud_broken_equip
+    sprite: {fileID: 21300000, guid: b9ebd695472534421825a8dea3cf462b, type: 3}
+  - key: ui/hud_level_badge
+    sprite: {fileID: 21300000, guid: 4b5e2fa71f83f4998a7d5df1388ce12f, type: 3}
+  - key: ui/hud_panel
+    sprite: {fileID: 21300000, guid: 7eab37c42d7ae4cbc8b75f0b10ebae9e, type: 3}
+  - key: ui/hud_portrait_bg
+    sprite: {fileID: 21300000, guid: 99fdecc82c9974f9bb0c03e7d5232889, type: 3}
+  - key: ui/hud_portrait_fallback
+    sprite: {fileID: 21300000, guid: a8f9b3a6b7f164e02a5874334955c170, type: 3}
+  - key: ui/hud_portrait_ring
+    sprite: {fileID: 21300000, guid: abcb73c7cf70c4f91bd4c832d1fd6faf, type: 3}
+  - key: ui/x1/age_banner
+    sprite: {fileID: 21300000, guid: bdc5fec6f242d48caa41f49b8b839ac0, type: 3}
+  - key: ui/x1/badge_dot_red
+    sprite: {fileID: 21300000, guid: 8b6430e58bcdd4a1696ff5948c19450c, type: 3}
+  - key: ui/x1/bg_fullscreen
+    sprite: {fileID: 21300000, guid: b22a85c4390ea4190b0278d961ca8701, type: 3}
+  - key: ui/x1/box_money
+    sprite: {fileID: 21300000, guid: 8ef3c8e8c44be4108bbb2036557199d0, type: 3}
+  - key: ui/x1/btn_blue
+    sprite: {fileID: 21300000, guid: 369a69a4fef3b4e118c97c9dae2bd501, type: 3}
+  - key: ui/x1/btn_close
+    sprite: {fileID: 21300000, guid: ba8cd3475403e43009d10935ac623dbb, type: 3}
+  - key: ui/x1/btn_gray
+    sprite: {fileID: 21300000, guid: bd74e06e6b3cb42758de415c5976437a, type: 3}
+  - key: ui/x1/checkbox_off
+    sprite: {fileID: 21300000, guid: dd8b4a914db34483496857e09ec91370, type: 3}
+  - key: ui/x1/checkbox_on
+    sprite: {fileID: 21300000, guid: 1dc1b8dd7a75549b18f4dd3c8cc1998a, type: 3}
+  - key: ui/x1/dim_overlay
+    sprite: {fileID: 21300000, guid: 6a2dfd19bcc2a4807aee6d6c88668f91, type: 3}
+  - key: ui/x1/equip_slot_placeholders
+    sprite: {fileID: 21300000, guid: a8abf17be5f214f62a02a243d1c915ed, type: 3}
+  - key: ui/x1/frame_corner_bl
+    sprite: {fileID: 21300000, guid: 827406c3e8d86401da3517221d186992, type: 3}
+  - key: ui/x1/frame_corner_br
+    sprite: {fileID: 21300000, guid: 0212a29ba30054050b357361cffb30ed, type: 3}
+  - key: ui/x1/frame_corner_tl
+    sprite: {fileID: 21300000, guid: dea1c75f028db483a8f6a9a8dd3bc363, type: 3}
+  - key: ui/x1/frame_corner_tr
+    sprite: {fileID: 21300000, guid: be92ac64625374781a5eaecf14b0d270, type: 3}
+  - key: ui/x1/hud_bar_exp
+    sprite: {fileID: 21300000, guid: 0a28323462061452e935d1d4c98da15f, type: 3}
+  - key: ui/x1/hud_bar_gold
+    sprite: {fileID: 21300000, guid: d6499ccefcb5c4e39b891879711953f7, type: 3}
+  - key: ui/x1/hud_bar_hp
+    sprite: {fileID: 21300000, guid: 93bb6d3cea2ef49d693f9aedb11fdb26, type: 3}
+  - key: ui/x1/hud_bar_trough
+    sprite: {fileID: 21300000, guid: e821d5fdd342b473bbe8424e4653a74f, type: 3}
+  - key: ui/x1/ic_copy
+    sprite: {fileID: 21300000, guid: 4594bbf84f5004050a0042a8838a083b, type: 3}
+  - key: ui/x1/icon_mail_closed
+    sprite: {fileID: 21300000, guid: 7daa27c4721d44e369937e386444255f, type: 3}
+  - key: ui/x1/icon_mail_open
+    sprite: {fileID: 21300000, guid: 29ce7942218d247219c4cb92be7715bb, type: 3}
+  - key: ui/x1/icon_minus
+    sprite: {fileID: 21300000, guid: 2aa70f34b35f142068d41aa35f9a1bb6, type: 3}
+  - key: ui/x1/icon_plus
+    sprite: {fileID: 21300000, guid: a0c73eedc407b49b3b18db5010cecf40, type: 3}
+  - key: ui/x1/joystick_knob
+    sprite: {fileID: 21300000, guid: d20cb568367704ce1ba468e42ea31d16, type: 3}
+  - key: ui/x1/joystick_ring
+    sprite: {fileID: 21300000, guid: f2eed98770dac4a29a583c0e319a67d4, type: 3}
+  - key: ui/x1/list_row_bg
+    sprite: {fileID: 21300000, guid: 1caaf95a79c1041ac9481a39b4def45b, type: 3}
+  - key: ui/x1/panel_dialog_white
+    sprite: {fileID: 21300000, guid: 8e7e4ed226551464495947cbfaa0bf9f, type: 3}
+  - key: ui/x1/panel_list
+    sprite: {fileID: 21300000, guid: 98557104ed70440c098ac4cdedc4c1af, type: 3}
+  - key: ui/x1/panel_plain
+    sprite: {fileID: 21300000, guid: 04bd3a89b8c0f42e388606a3825c3955, type: 3}
+  - key: ui/x1/row_card
+    sprite: {fileID: 21300000, guid: cd3958cd30b00441ea9f3cade4fc43d1, type: 3}
+  - key: ui/x1/row_card_dim
+    sprite: {fileID: 21300000, guid: d20783d97bbe8481b88eaf5b53378fd6, type: 3}
+  - key: ui/x1/slot_locked
+    sprite: {fileID: 21300000, guid: a8262db460fb244d29191b7c860767f2, type: 3}
+  - key: ui/x1/slot_zone
+    sprite: {fileID: 21300000, guid: 2b3f2a670b45346acbf71ca1719e759c, type: 3}
+  - key: ui/x1/tab
+    sprite: {fileID: 21300000, guid: 87f9d1ddfabde4b77b1bc89208352c28, type: 3}
+  - key: ui/x1/tab_active
+    sprite: {fileID: 21300000, guid: 871305ef3f02d4c1489a3738b59300c1, type: 3}
+  - key: ui/x1/title_plate
+    sprite: {fileID: 21300000, guid: b03ff52fd413e4c719d3a731c85ca2d5, type: 3}
+  - key: unclassified/a00
+    sprite: {fileID: 21300000, guid: 2b57c26cecc8648aa9bde6d3c5467a26, type: 3}
+  - key: unclassified/a01
+    sprite: {fileID: 21300000, guid: ae7d6db9dd80049a6a53088e669fa4de, type: 3}
+  - key: unclassified/a02
+    sprite: {fileID: 21300000, guid: 2d5f43bc2d7d2488a9a53ebae420c4e6, type: 3}
+  - key: unclassified/a03
+    sprite: {fileID: 21300000, guid: 53dac808c6f024ce8a2071b90e9dbe81, type: 3}
+  - key: unclassified/a04
+    sprite: {fileID: 21300000, guid: 6acadb6b6106c45b48a222daf7dfc9d1, type: 3}
+  - key: unclassified/a05
+    sprite: {fileID: 21300000, guid: 553ca7b31f8904d239ef75dc1a5b94b2, type: 3}
+  - key: unclassified/a06
+    sprite: {fileID: 21300000, guid: 0d514481329bb4d13bd0facd6f668b29, type: 3}
+  - key: unclassified/a07
+    sprite: {fileID: 21300000, guid: 94fba4b5364c04a599c55b3616c93cf9, type: 3}
+  - key: unclassified/a08
+    sprite: {fileID: 21300000, guid: 30cbf5a633df3422da71b046973d6aa8, type: 3}
+  - key: unclassified/a09
+    sprite: {fileID: 21300000, guid: 703cad07da9b749ae9fc71cce43acef3, type: 3}
+  - key: unclassified/a10
+    sprite: {fileID: 21300000, guid: 64371623f09ea4406a16d1efe738b42c, type: 3}
+  - key: unclassified/a11
+    sprite: {fileID: 21300000, guid: 3bf7ff405f4754b67a5a85c8a481219f, type: 3}
+  - key: unclassified/checkbox-0
+    sprite: {fileID: 21300000, guid: 1d9483312afc84175b7485390d375d7e, type: 3}
+  - key: unclassified/checkbox-1
+    sprite: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
+  - key: unclassified/checkin_chest
+    sprite: {fileID: 21300000, guid: 599f89cccdf1d41a599f80927c1e26fe, type: 3}
+  - key: unclassified/elementsicon
+    sprite: {fileID: 21300000, guid: 52231b57fcfd246ab873da21de9aa8a0, type: 3}
+  - key: unclassified/hand
+    sprite: {fileID: 21300000, guid: a815cc859638440399c0f765c3c6d385, type: 3}
+  - key: unclassified/i-auto
+    sprite: {fileID: 21300000, guid: 851db53e9c8f843ee877c0ca1d3252ea, type: 3}
+  - key: unclassified/i-bean
+    sprite: {fileID: 21300000, guid: 7f65bbdb736114f52b260521fa00a9aa, type: 3}
+  - key: unclassified/i-book
+    sprite: {fileID: 21300000, guid: 93592bd2c78ba497a9ef4e7d289a2358, type: 3}
+  - key: unclassified/i-char
+    sprite: {fileID: 21300000, guid: ea17730e2dd014f5ab14c8f11a6a4626, type: 3}
+  - key: unclassified/i-clan
+    sprite: {fileID: 21300000, guid: a15b0d05b2b284d2aaba77c850fe69d8, type: 3}
+  - key: unclassified/i-config
+    sprite: {fileID: 21300000, guid: 762322fa5ef88485c991273ab56a8dbc, type: 3}
+  - key: unclassified/i-ctg
+    sprite: {fileID: 21300000, guid: 573b64516129243c2b83f66eabdea84e, type: 3}
+  - key: unclassified/i-event
+    sprite: {fileID: 21300000, guid: 60764edc5d0b9481b94161f1af1dcb8b, type: 3}
+  - key: unclassified/i-friend
+    sprite: {fileID: 21300000, guid: 80a145628fd3a48fda16fe6e2022b446, type: 3}
+  - key: unclassified/i-heart
+    sprite: {fileID: 21300000, guid: c373878f8f8774fcab06cc78a81dc4c7, type: 3}
+  - key: unclassified/i-logout
+    sprite: {fileID: 21300000, guid: fd2a10a271e7c4986afc720b7dddb5b0, type: 3}
+  - key: unclassified/i-market
+    sprite: {fileID: 21300000, guid: 20a63f6e1ba6f48248554de69f4ec893, type: 3}
+  - key: unclassified/i-rank
+    sprite: {fileID: 21300000, guid: 712087ccd6f8b46389cb428c59bf145a, type: 3}
+  - key: unclassified/i-social
+    sprite: {fileID: 21300000, guid: 4e2342bbe43f640728d55fceebd04053, type: 3}
+  - key: unclassified/i-star
+    sprite: {fileID: 21300000, guid: 5f14443524d064bc58616ebb2c9a216d, type: 3}
+  - key: unclassified/i-task
+    sprite: {fileID: 21300000, guid: 7e2b61cf90e4b4d39984d4c8208ed020, type: 3}
+  - key: unclassified/i-tiger
+    sprite: {fileID: 21300000, guid: 4bb8ba8bc471b4d6f927f1568961d041, type: 3}
+  - key: unclassified/i-title-badge
+    sprite: {fileID: 21300000, guid: ebc6375272c9144639b3b5a89a9d494b, type: 3}
+  - key: unclassified/i-tutorial
+    sprite: {fileID: 21300000, guid: 1aaec0ffa0e464a17b75b567c7f71b27, type: 3}
+  - key: unclassified/icon10
+    sprite: {fileID: 21300000, guid: cd827f3389a4c4e07a56def1dbc04cfd, type: 3}
+  - key: unclassified/iconchat
+    sprite: {fileID: 21300000, guid: 7e74269a6ce76417ab618befa0328af0, type: 3}
+  - key: unclassified/iconmenu
+    sprite: {fileID: 21300000, guid: 47b7af6ab47994df3b5576ed638a2c64, type: 3}
+  - key: unclassified/m-gold
+    sprite: {fileID: 21300000, guid: a134e94fb3d1f46bab3c6f75741a3819, type: 3}
+  - key: unclassified/m-xu
+    sprite: {fileID: 21300000, guid: 8a38dac3454ce4bc0a09eaaf23bd4448, type: 3}
+  - key: unclassified/m-xu-lock
+    sprite: {fileID: 21300000, guid: c00bdd5222ed94ee89025065055ef493, type: 3}
+  - key: unclassified/menu-tamgiac
+    sprite: {fileID: 21300000, guid: cc26d30bdf73c4c7a875480fcece46ce, type: 3}
+  - key: unclassified/menu-tamgiac2
+    sprite: {fileID: 21300000, guid: b3cd85ce8324f4a9eb79ccc0d1c56d32, type: 3}
+  - key: unclassified/quest
+    sprite: {fileID: 21300000, guid: 0e26fe5eb52954a8db28ce624d62afac, type: 3}
+  - key: unclassified/quest-tab-active
+    sprite: {fileID: 21300000, guid: 624cbe03f9f2a4c0cb99018cc6fe2c8c, type: 3}
+  - key: unclassified/quest-tab-inactive
+    sprite: {fileID: 21300000, guid: 2e9d3e50d0d2240e28ab33f027b9ffac, type: 3}
+  - key: unclassified/set_seg_on
+    sprite: {fileID: 21300000, guid: a079ff931bf0840be857f86f843b9781, type: 3}
+  - key: unclassified/set_seg_track
+    sprite: {fileID: 21300000, guid: 2ea2aa22d20294e19846a0fa222938f6, type: 3}
+  - key: unclassified/set_slider_fill
+    sprite: {fileID: 21300000, guid: 6f11f6a11bd31480d8d9bd9dcedbf413, type: 3}
+  - key: unclassified/set_slider_knob
+    sprite: {fileID: 21300000, guid: f11bfed6f3e854510a1f8ad8b1ed3b60, type: 3}
+  - key: unclassified/set_slider_trough
+    sprite: {fileID: 21300000, guid: 7e3040e96310942f38ed3f4f0627c8c2, type: 3}
+  - key: unclassified/stamp_claimed
+    sprite: {fileID: 21300000, guid: baff7cb80f3224b0d9f326cd3ddc6029, type: 3}
+  heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
+  body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
+  title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

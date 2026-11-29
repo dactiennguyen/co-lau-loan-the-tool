@@ -23,10 +23,19 @@ namespace Games.Core.Art
         public static readonly int[] TableC = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
         public static readonly int[] TableB = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
 
-        /// <summary>Bước của bảng <paramref name="table"/> sau <paramref name="seconds"/> giây.</summary>
-        public static int Step(int[] table, double seconds)
+        /// <summary>
+        /// Tư thế nhảy và rơi (đo bằng video so với tấm của chính nhân vật, game 1.1.2): lên dùng động tác 3 (bước 1 khoảng 2 tick
+        /// lúc bật, rồi bước 0), xuống dùng động tác 4 (bước 0 khoảng 2 tick ở đỉnh, rồi bước 1), chạm đất động tác 4 bước 2.
+        /// Không lặp: giữ bước cuối.
+        /// </summary>
+        public const int JumpMotion = 3, FallMotion = 4;
+        public static readonly int[] JumpUp = { 1, 1, 0 }, FallDown = { 0, 0, 1 }, Landing = { 2 };
+
+        /// <summary>Bước của bảng <paramref name="table"/> sau <paramref name="seconds"/> giây; <paramref name="loop"/> false thì giữ bước cuối.</summary>
+        public static int Step(int[] table, double seconds, bool loop = true)
         {
             long tick = (long)System.Math.Floor(seconds / Tick);
+            if (!loop) return table[(int)System.Math.Min(tick, table.Length - 1)];
             return table[(int)(tick % table.Length)];
         }
     }

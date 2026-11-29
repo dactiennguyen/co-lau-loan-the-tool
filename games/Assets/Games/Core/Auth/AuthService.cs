@@ -32,6 +32,9 @@ namespace Games.Core.Auth
         /// <summary>Mã hệ: 1 Hỏa, 2 Lôi, 4 Thủy (như byte hệ trong s2c/9).</summary>
         public int element;
         public Appearance appearance = new Appearance();
+        /// <summary>Tấm đồ đang mặc (trangBị[0..2] của s2c/1167; 0 là ô trống) và Ẩn Nón.</summary>
+        public int hat, clothing, weapon;
+        public bool hideHat;
     }
 
     /// <summary>Tài khoản lưu trên máy: mật khẩu chỉ giữ dạng băm PBKDF2-SHA256 có muối.</summary>

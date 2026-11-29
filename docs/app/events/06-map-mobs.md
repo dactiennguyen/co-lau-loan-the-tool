@@ -393,6 +393,17 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
 
   Loại 0 là cổng: đứng ở cổng thì app hiện nút "Vào", bấm thì gửi `c2s/13 (mapId, id cổng)` và server chuyển sang map đích (B5: cổng Vân Sơn 1015 → M2). Xem [10-quests](10-quests.md#cổng). [Đo]
 
+- <a id="đi-lại"></a>**Đi lại trên bản đồ** (game 1.1.2, đọc code 29–30/11, đối chiếu video `captures/ui1-2026-11-29/mv.mp4`: nhân vật chạy, nhảy). [Đo trừ chỗ ghi khác]
+  - **Tick 40 ms** (`com.mh.sqes`, float 0.04 ở 0xbdbbe0), tối đa 2 tick mỗi khung hình. Vật lý của nhân vật mình: `com.mh.sqcf.a(sqfk, sqt)` (0x8da148), máy trạng thái trên `sqlp.j`.
+  - Trạng thái (cũng là `state` của `c2s/1169`, `s2c/1262`): 0 đứng, 1 chạy, 5 lên, 6 rơi, 7 chạm đất, 2 và 8 ở thang. Hitbox 25 × 48.
+  - **Tốc độ chạy** mỗi tick = `d(min(M/10 + 7, 9))` đơn vị client (10, 12 hoặc 13), **lực nhảy** = `min(M/10 + 14, 16)`, M là chỉ số di chuyển `sqcc.M` (`sqlp.c(sqcc)`, 0x1233408); `d(n) = floor(3n/2)`. Chiều dọc tính theo đơn vị server rồi đổi mỗi tick (`m.b = gốc + d(l)`, 0x8de020).
+  - Mô hình nhảy khớp code và video [Suy luận]: lên với vận tốc 16, trọng lực −1 mỗi tick; rơi +2 mỗi tick, tối đa 16. Cao 136 server = 204 client, lên 16 tick (0,64 s), rơi ≈12 tick; video đo cao 200–206, lên 0,66 s. Không thấy nhảy kép trong code (bấm nhảy lần hai trên không không có tác dụng); có cánh (`sqcq`) thì thành bay [Chưa làm].
+  - **Loại ô (lớp 2) là trường bit** (`com.mh.sqt`): 0x10 mặt đứng được (27, 31, 80, 51, 25, 26, 20…), 0x20 thang (47, 35, 51, 63), `& 0x41 == 0x41` dốc lên bên phải (89, 65), `& 0x42 == 0x42` dốc xuống bên phải (90, 66). Mặt đất chỉ chặn khi đang rơi: 323 lần người chơi nhảy xuyên nền từ dưới lên (s2c/1262). Chân đứng ở mép trên ô đất của lớp 2; lớp 1 vẽ trang trí của nền ở hàng trên.
+  - **Tư thế** (so từng khung video với tấm của nhân vật): đứng động tác 0, chạy động tác 1, lúc bật động tác 3 bước 1 (≈2 tick) rồi bước 0, đỉnh và rơi động tác 4 bước 0 (≈2 tick) rồi bước 1, chạm đất động tác 4 bước 2 một khung. Hướng nhìn không đổi trên không. [Đo video]
+  - **Camera** (`com.mh.sqt.a(sqlp.m)` mỗi tick, 0x72f7b8): mép trái khung nhìn = mép trái hitbox − nửa bề ngang, mép trên = đỉnh hitbox − nửa bề cao; không trễ, không vùng chết. Kẹp ngang trong bản đồ; dọc theo `sqjf.a(y, cao map, cao khung, 110, cao khung / 2)` (màn ngang): được xuống quá đáy 110 và lên quá đỉnh nửa khung [cách kẹp dọc: Suy luận]. Cao khung có lẽ 484 (500 − 16) vì chân ở y ≈ 301 [Suy luận].
+  - Gửi `c2s/1169` (`i32 x; i32 y; i32 state; u8 phím[5]`, `com.mh.sqnh.a` 0x164f624) khi di chuyển, khoảng 100–145 ms một gói, không gửi khi đứng yên; hai gói state 0 khi dừng. [Đo gói]
+  - Unity: `PlatformBody` (games/Assets/Games/Core/World/PlatformBody.cs), `MapView.Move`/`Follow`. Thang, bay, gửi gói chưa làm.
+
 - **Đi tới một con quái** = di chuyển đến khi hitbox nhân vật (trong bộ nhớ là field `Y`, `com.mh.sqlu`, 25×81 đơn vị client) chồng lên `sqiz.g` của quái. Không cần bấm gì. [Đo]
 
 ## Đổi khu vực trong cùng map

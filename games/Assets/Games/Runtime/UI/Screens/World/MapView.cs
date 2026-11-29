@@ -1,3 +1,4 @@
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.World;
 using UnityEngine;
@@ -27,12 +28,14 @@ namespace Games.UI.Screens
         public readonly MapData map;
         public Vector2 Camera;          // góc trên-trái khung nhìn, đơn vị client
         public Vector2 Feet;            // chân nhân vật, đơn vị client
+        /// <summary>Thân vật lý của nhân vật (null khi bản đồ không có lưới ô).</summary>
+        public readonly PlatformBody Body;
 
         readonly RectTransform viewport, world, stage;
         readonly Backdrop far, near;
-        readonly CharacterCreatePreview hero;
+        readonly CharacterRig hero;
 
-        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterCreateArt characterArt)
+        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt)
         {
             this.viewport = viewport;
             this.map = map;
@@ -62,32 +65,55 @@ namespace Games.UI.Screens
 
             foreach (MapPlace p in map.places) PlaceLabel(p);
 
-            Feet = Drop(new Vector2(map.x, map.y) * MapData.ClientPerServer);
+            Feet = new Vector2(map.x, map.y) * MapData.ClientPerServer;
+            if (layout != null)
+            {
+                // Game đặt nhân vật ở chỗ gói Map nói rồi cho rơi (M7, M24: y = 5; M15: y = 32).
+                Body = new PlatformBody(layout, Feet.x, Feet.y);
+                // Vào bản đồ thì đứng xuống đất ngay (không cho xem cảnh rơi lúc mở màn).
+                for (int i = 0; i < 500 && !Body.Grounded; i++) Body.Step(0, false);
+                Feet = new Vector2(Body.X, Body.Y);
+            }
             stage = UiKit.Node("Hero", world);
             stage.anchorMin = stage.anchorMax = new Vector2(0, 1);
             stage.sizeDelta = Vector2.zero;
             if (characterArt != null)
             {
-                stage.localScale = new Vector3(-1, 1, 1);   // quay sang phải như ở màn tạo nhân vật
-                hero = new CharacterCreatePreview(stage, characterArt, PictureScale * Scale);
+                hero = new CharacterRig(stage, characterArt, PictureScale * Scale) { FacingRight = true };
+                hero.SetAnchor(MapAnchorLeft, MapAnchorRight);
             }
         }
 
-        public void ShowHero(Appearance appearance, CharacterOptionSet options) => hero?.Show(appearance, options);
+        /// <summary>
+        /// Neo khung nhân vật trên bản đồ, đọc trong code (sqjl.a → sqlp.a_ → sqci.a; docs/app/character-sprites.md#neo-trên-bản-đồ):
+        /// góc trên-trái khung ở (m.a + d(−17 + am), m.b + 10 + ai) với hitbox 25 × 48 có góc trên-trái (m.a, m.b) = (X − 12,5,
+        /// mặt đất − 48), ai = −33, am = −4 khi quay trái, +2 khi quay phải. Vậy khung ở mặt đất − 71, và cách giữa hitbox −44,5
+        /// (quay trái) hoặc −35,5 (quay phải, khung lật). Tính ra điểm ảnh của khung (×2): (89, 142) và (168 − 71, 142) = (97, 142).
+        /// Đáy thân (điểm ảnh 164) vì thế nằm dưới mặt đất 11 đơn vị: chân lún vào nền như trong game.
+        /// </summary>
+        public static readonly Vector2 MapAnchorLeft = new Vector2(89, 142), MapAnchorRight = new Vector2(97, 142);
+
+        public void ShowHero(CharacterRecord character, CharacterOptionSet options) => hero?.Show(character, options);
 
         /// <summary>
-        /// Cho chân rơi tới ô đầu tiên không phải không khí khi ô dưới chân là không khí (game gốc đặt nhân vật ở mép trên
-        /// M7, M15, M24 rồi cho rơi). Rơi xuyên cây, nhà, đuốc vẽ ở lớp hình. Ước lượng: bảng loại ô chưa đọc trong code.
+        /// Cho nhân vật đi <paramref name="seconds"/> giây theo phím (<paramref name="dir"/> −1, 0, 1; <paramref name="jump"/> vừa bấm
+        /// nhảy), rồi chọn tư thế như game: đứng động tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4.
         /// </summary>
-        public Vector2 Drop(Vector2 feet)
+        public void Move(float seconds, int dir, bool jump)
         {
-            MapLayout l = map.layout;
-            if (l == null) return feet;
-            int col = Mathf.Clamp(Mathf.FloorToInt(feet.x / MapData.ClientTile), 0, l.cols - 1);
-            int row = Mathf.Max(0, Mathf.FloorToInt(feet.y / MapData.ClientTile));
-            int air = l.AirType();
-            while (row < l.rows && l.Type(row, col) == air) row++;
-            return new Vector2(feet.x, Mathf.Min(row, l.rows) * MapData.ClientTile);
+            if (Body == null) return;
+            Body.Update(seconds, dir, jump);
+            Feet = new Vector2(Body.X, Body.Y);
+            if (hero == null) return;
+            hero.FacingRight = Body.FacingRight;
+            switch (Body.State)
+            {
+                case MoveState.Run: hero.Play(CharacterRig.Run, CharacterMotion.TableC); break;
+                case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.JumpUp, false); break;
+                case MoveState.Fall: hero.Play(CharacterMotion.FallMotion, CharacterMotion.FallDown, false); break;
+                case MoveState.Land: hero.Play(CharacterMotion.FallMotion, CharacterMotion.Landing, false); break;
+                default: hero.Play(CharacterRig.Stand, CharacterMotion.Stand); break;
+            }
         }
 
         /// <summary>
@@ -151,8 +177,26 @@ namespace Games.UI.Screens
             rt.anchoredPosition = new Vector2(feet.x, -(feet.y - 90)) * Scale;
         }
 
-        /// <summary>Đặt camera sao cho nhân vật ở giữa, rồi kẹp trong bản đồ như game.</summary>
-        public void Follow() => Look(Feet - new Vector2(0, 60));
+        /// <summary>Phần đáy khung nhìn không tính khi đặt camera (sqfh.a khi sqag.g); 16 cho chân ở y ≈ 301 như video. [Suy luận]</summary>
+        const float ViewBottomBar = 16;
+        /// <summary>Camera được xuống quá đáy bản đồ bao nhiêu (sqjf.a, màn ngang: 110). [Đo]</summary>
+        const float BelowMap = 110;
+
+        /// <summary>
+        /// Camera như com.mh.sqt.a(sqlp.m) mỗi tick (0x72f7b8): khung nhìn có mép trái = mép trái hitbox − nửa bề ngang, mép trên =
+        /// đỉnh hitbox − nửa bề cao; không trễ, không vùng chết. Kẹp ngang trong bản đồ; dọc theo sqjf.a: được lên quá đỉnh nửa
+        /// khung nhìn, xuống quá đáy <see cref="BelowMap"/>. [Đo; cách kẹp dọc là Suy luận từ tham số]
+        /// </summary>
+        public void Follow()
+        {
+            Vector2 view = viewport.rect.size / Scale;
+            float viewH = view.y - ViewBottomBar;
+            float left = Feet.x - 12.5f, top = Feet.y - 48;
+            float x = Mathf.Clamp(left - view.x / 2, 0, Mathf.Max(0, map.Width - view.x));
+            float y = Mathf.Clamp(top - viewH / 2, -viewH / 2, Mathf.Max(-viewH / 2, map.Height - view.y + BelowMap));
+            Camera = new Vector2(x, y);
+            Layout();
+        }
 
         /// <summary>Đặt tâm khung nhìn vào <paramref name="center"/> (đơn vị client), kẹp trong bản đồ.</summary>
         public void Look(Vector2 center)

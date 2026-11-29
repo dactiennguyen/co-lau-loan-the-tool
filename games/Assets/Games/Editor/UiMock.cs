@@ -253,6 +253,9 @@ namespace Games.EditorTools
                 case "world-female":
                     // Chỗ đứng như ảnh chụp M1 trong game (s0s.png): chân trên mặt đất (hàng 21), cách mép trái ~360 đơn vị client.
                     return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
+                // ===== HUD bản đồ (WorldHud): các kịch bản hud* — xem HudScreens / HudAt ở cuối lớp =====
+                case var hudName when HudScreens.Contains(hudName):
+                    return await HudAt(app, auth, hudName);
                 default:
                 {
                     if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));
@@ -329,6 +332,11 @@ namespace Games.EditorTools
             app.Server = app.Servers[0];
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
             if (values.TryGetValue("gender", out float g)) app.Character.appearance.gender = (int)g;
+            if (values.TryGetValue("face", out float fc)) app.Character.appearance.face = (int)fc;
+            if (values.TryGetValue("hat", out float hat)) app.Character.hat = (int)hat;
+            if (values.TryGetValue("cloth", out float cloth)) app.Character.clothing = (int)cloth;
+            if (values.TryGetValue("weapon", out float weapon)) app.Character.weapon = (int)weapon;
+            app.Character.hideHat = values.TryGetValue("hidehat", out float hh) && hh != 0;
             WorldScreen screen = app.Get<WorldScreen>();
             screen.Enter(MapPacket.Write(map));
             screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
@@ -367,6 +375,69 @@ namespace Games.EditorTools
             picks.Sort((x, y) => (y.Key == "gender").CompareTo(x.Key == "gender"));
             foreach (var p in picks)
                 for (int i = 0; i < p.Value; i++) Click(Find<Button>(form, CreateRows[p.Key] + "/Next"));
+            return true;
+        }
+
+        // ===== HUD bản đồ (WorldHud) — kịch bản riêng, không nằm trong danh sách mặc định Screens =====
+
+        /// <summary>
+        /// Kịch bản HUD, so với ảnh captures/ui1-2026-11-29: hud (00-map), hud-dpad (12), hud-collapsed (26), hud-chat (28),
+        /// hud-menu (07), hud-self / hud-self-stats / hud-self-skills (01–03), hud-mail (05), hud-settings (09), hud-worldmap (14),
+        /// hud-zone (16), hud-events (18), hud-welfare (20), hud-baodien (22), hud-bachho (24), hud-todo. Dữ liệu giả như
+        /// nhân vật trong ảnh (cấp 121, nữ, hệ Lôi, M24 Hang Bạch Hổ). Không ghi cài đặt (PlayerPrefs) của HUD.
+        /// </summary>
+        public static readonly string[] HudScreens =
+        {
+            "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
+            "hud-settings", "hud-worldmap", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
+        };
+
+        static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
+        {
+            await WorldAt(app, auth, "M24+gender=1");
+            WorldScreen screen = app.Get<WorldScreen>();
+            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+            CharacterRecord c = app.Character;
+            c.name = "NhanVat";
+            c.level = 121;
+            c.element = 2;
+            HudState s = hud.State;
+            s.hp = 1003; s.maxHp = 1003; s.expPercent = 56.5f; s.zone = 0; s.mailDot = true; s.welfareDot = true;
+            s.questTitle = "Chúa Tể Nguyệt Đàm"; s.questGoal = "Tiêu diệt Mầm Yêu (0/10)";
+            s.id = 100005016; s.xu = 5943; s.xuLock = 9392274; s.luong = 0; s.stamina = 9842; s.maxStamina = 10000;
+            s.potential = 0; s.attributes = new[] { 10, 20, 490, 130 }; s.bagOpen = 42; s.ping = 28; s.skillPoints = 0;
+            s.stats.Clear();
+            foreach (var kv in new[] { ("Cường Lực", "10"), ("Thân Pháp", "615"), ("Tấn Công", "655"), ("Chính Xác", "1845"), ("Sinh Lực", "1003"),
+                ("Nội Lực", "61"), ("Thể Lực", "130"), ("P.Thủ", "444"), ("Né Tránh", "922"), ("Chí Mạng", "43%") })
+                s.stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
+            s.zonePopulation = new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            s.mails.Clear();
+            s.mails.Add(new HudState.Mail { title = "Quà tham gia Bạch Hổ", time = "1 giờ trước", claimed = true });
+            s.mails.Add(new HudState.Mail { title = "Tranh hùng 12 châu", time = "1 giờ trước", gift = true });
+            s.mails.Add(new HudState.Mail { title = "Thưởng Tiểu phi", time = "Hôm qua", claimed = true, read = true });
+            s.luckyFlips = 1; s.checkinDay = 29; s.checkedIn = true;
+            s.bossStatus = "Boss đã bị tiêu diệt"; s.bossSession = "Phiên 29/11/2026 21:00"; s.bossKiller = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
+            s.bossTier = 2; s.bossTierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
+            s.bossTiers[2].Clear();
+            foreach (var r in new[] { ("NguoiChoiA", 145, 1572602L), ("NguoiChoiB", 124, 1021406L), ("NguoiChoiC", 120, 847303L), ("NguoiChoiD", 131, 715932L),
+                ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
+                s.bossTiers[2].Add(new HudState.BossRow { name = r.Item1, level = r.Item2, damage = r.Item3 });
+            s.bossMine = "Bạn: Bậc 3, hạng 18"; s.bossMineValue = "178.747";
+            hud.CloseAll();
+            hud.SetQuickRowOpen(name != "hud-collapsed", true);
+            typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .Invoke(hud, new object[] { name == "hud-dpad" });
+            hud.Refresh();
+            string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
+            if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
+            if (name == "hud-chat")
+            {
+                // Ba dòng như ảnh 28 (kênh Sứ quân màu 8fe07a).
+                Color clan = new Color32(0x8f, 0xe0, 0x7a, 255);
+                hud.AddChat("Sứ quân", "NguoiChoiB", "đi qua bạch hổ đi rồi thành chiến đi nào", clan);
+                hud.AddChat("Sứ quân", "NguoiChoiB", "bach nham", clan);
+                hud.AddChat("Sứ quân", "", "Sứ quân đứng hạng 2 Bạch Hổ hôm nay: Thanh thế +200, mỗi thành viên đã đánh nhận +3 quân công", clan);
+            }
             return true;
         }
 

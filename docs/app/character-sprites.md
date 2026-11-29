@@ -102,7 +102,34 @@ Với mỗi lớp `i` theo **thứ tự trong mảng `x`**: bước `s = sqfa.m[
 lật ngang (màn tạo nhân vật):  x = A + K − (dx + w) / H,   y = B + dy / H
 ```
 
-Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) khớp đúng công thức: thân khung 0 (216, 164, 82 × 158) vẽ ở (427, 237), áo (433, 278), kiếm (422, 291), cờ lật `2`. Không lật thì có lẽ `x = A + dx / H` [Suy luận, chưa đo]. Mảng lớp của nhân vật trong game (đội mũ, mặc giáp, cầm vũ khí khác) dựng ở đâu, theo thứ tự nào thì chưa đọc: cần đọc `sqci.x` của một nhân vật đã vào bản đồ. [Chưa rõ]
+Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) khớp đúng công thức: thân khung 0 (216, 164, 82 × 158) vẽ ở (427, 237), áo (433, 278), kiếm (422, 291), cờ lật `2`. Không lật: `x = A + dx / H`, `y = B + dy / H` (hàm vẽ lớp `sqci.a(sql, float, float, int, bool, int)` ở 0x95b030: `s13 = 1/H`, `x + s13·dx`, `y + s13·dy`). [Đo]
+
+<a id="mặc-đồ"></a>
+
+### Mặc đồ: năm lớp của mọi nhân vật
+
+Đọc ngày 29/11 bằng code (`com.mh.sqbr`) và Frida chỉ đọc trường trên bản đồ (một nhân vật thử ở Hang Bạch Hổ, `captures/ui1-2026-11-29/layers.out`). [Đo]
+
+- Mọi nhân vật trên bản đồ có đúng 5 lớp, theo thứ tự vẽ: **thân 99000 → mặt → mũ hoặc tóc → áo → vũ khí**. Bộ dựng là `sqbr.a(sqcc, int, sqbr×4)` (0x838ac0): ô 0 thân, ô 1 mặt, ô 2 `r[0]`, ô 3 áo (`79899 | 100·giới` khi trống), ô 4 vũ khí (89999 khi trống).
+- **Mũ thay hẳn lớp tóc**: `r[0] = (mũ ≥ 1 && !Ẩn Nón) ? mũ : tóc` (0x876ebc). Tóc không vẽ bên dưới mũ. Nhân vật thử: 99000, 60100, **97400** (mũ), 77400, 83100.
+- **Ẩn Nón** (ô đánh dấu trong cửa sổ Bản thân, `sqcc.ae`, byte 53 của `s2c/1167`) vẽ lại tóc dù đang đội mũ.
+- Ô trống là số < 1 (0 hay −1): áo mặc định 79800 nam / 79900 nữ, vũ khí kiếm gỗ 89900. Tấm không nạp được thì dùng đồ mặc định của ô đó (`sqbr.a(sqbr, int)`, 0x83c0fc).
+- Đổi màu theo `kind` của `.meta` từng tấm: 1 da, 2 tóc, 0 không. Mũ là kind 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật). Áo, vũ khí không đổi màu.
+- Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4..5]` là trang trí riêng (có lẽ cánh), không thuộc 5 lớp. Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp. [Chưa rõ nguồn]
+- Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3, G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G nào là động tác nào: Chưa rõ]
+- Unity: `CharacterLook.Layers()` (games/Assets/Games/Core/Art/CharacterLook.cs), `CharacterRig` (Runtime/UI/Common), bảng tấm `Resources/CharacterSheets.asset` sinh bằng `npm run export:characters` (114 tấm `.meta` v3; đã thêm 12 vũ khí 400000–401100 còn thiếu).
+
+<a id="neo-trên-bản-đồ"></a>
+
+### Neo trên bản đồ
+
+Đọc trong code (sqjl.a 0x10054e8 → sqlp.a_ 0x123950c → sqci.a_ → sqci.b 0x957e04 → sqci.a). [Đo]
+
+- Nhân vật trên bản đồ là `com.mh.sqlp` (của mình là `sqlp.G`). Vị trí logic là hitbox `sqlp.m` 25 × 48, góc trên-trái (m.a, m.b); `c2s/1169` gửi m.a, m.b đổi sang đơn vị server (×2/3), nên m.b = mặt đất − 48.
+- Góc trên-trái khung chung: `x = m.a − camX + d(−17 + am)`, `y = m.b − camY + 10 + ai`, với `d(n) = floor(3n/2)`, ai = 48 − 81 = −33, am = −4 khi quay trái, +2 khi quay phải (khung lật), −2 khi ở thang.
+- Vậy khung nằm ở **mặt đất − 71**, cách mép trái hitbox −32 (quay trái) hoặc −23 (quay phải). Đáy khung thân (điểm ảnh 164, vẽ ×0,5 = 82) nằm **dưới mặt đất 11 đơn vị**: chân lún vào nền như trên ảnh chụp. Tên nhân vật vẽ ở mép trái khung + 42 (0x1293764): dự đoán x 553 / 544, video đo 552 / 543.
+- Lớp `sqea`, `sqeb`, `sqed` (con của `com.mh.sqa`) là nhân vật trong **trận đấu**, không phải trên bản đồ; bóng `sqcg` (ảnh 99099, 26 × 4) là bóng trong trận.
+- Unity: `MapView.MapAnchorLeft/Right` = điểm ảnh (89, 142) và (97, 142) của khung, đặt vào gốc là giữa hitbox ở mặt đất.
 
 ## Thứ tự vẽ
 

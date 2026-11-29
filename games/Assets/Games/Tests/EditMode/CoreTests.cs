@@ -294,6 +294,89 @@ namespace Games.Tests
         }
     }
 
+    public class PlatformBodyTests
+    {
+        /// <summary>
+        /// Bản đồ 10 cột × 8 hàng toàn không khí (15), hàng 6 là đất (27), một nền mỏng (27) ở hàng 3 cột 5–9, và một ô dốc
+        /// lên bên phải (89) ở hàng 5 cột 2.
+        /// </summary>
+        static MapLayout Field()
+        {
+            const int rows = 8, cols = 10;
+            var types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            for (int c = 0; c < cols; c++) types[6 * cols + c] = 27;
+            for (int c = 5; c < cols; c++) types[3 * cols + c] = 27;
+            types[5 * cols + 2] = 89;
+            return new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+        }
+
+        [Test]
+        public void Falls_to_the_ground_and_stands_on_its_top_edge()
+        {
+            var b = new PlatformBody(Field(), 30, 0);
+            Assert.AreEqual(MoveState.Fall, b.State);
+            for (int i = 0; i < 200 && b.State != MoveState.Stand; i++) b.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, b.State);
+            Assert.AreEqual(6 * 48, b.Y, 0.001, "chân ở mép trên ô đất của lớp 2");
+        }
+
+        [Test]
+        public void Runs_and_jumps_204_units_high_like_the_game()
+        {
+            var b = new PlatformBody(Field(), 30, 6 * 48);
+            Assert.AreEqual(MoveState.Stand, b.State);
+            b.Step(1, false);
+            Assert.AreEqual((MoveState.Run, 43f, true), (b.State, b.X, b.FacingRight), "13 đơn vị client mỗi tick 40 ms");
+            float ground = b.Y, top = b.Y;
+            b.Step(0, true);
+            Assert.AreEqual(MoveState.Jump, b.State);
+            int ticks = 1;
+            while (b.State != MoveState.Land && ticks < 500) { b.Step(0, false); top = Math.Min(top, b.Y); ticks++; }
+            Assert.AreEqual(ground, b.Y, 0.001);
+            Assert.AreEqual(204, ground - top, 0.001, "lực nhảy 16, trọng lực 1: 136 đơn vị server = 204 client (video 200–206)");
+            Assert.AreEqual(1.15, ticks * PlatformBody.Tick, 0.08, "video: cả cú nhảy ≈1,18 s");
+        }
+
+        [Test]
+        public void Jumps_up_through_a_platform_and_lands_on_it()
+        {
+            // Nền ở hàng 3 (y 144), mặt đất y 288: cao 144 < 205 nên nhảy xuyên lên rồi đứng trên nền.
+            var b = new PlatformBody(Field(), 6 * 48 + 10, 6 * 48);
+            b.Step(0, true);
+            for (int i = 0; i < 500 && b.State != MoveState.Land; i++) b.Step(0, false);
+            Assert.AreEqual(3 * 48, b.Y, 0.001);
+        }
+
+        [Test]
+        public void Walks_up_a_slope_one_to_one()
+        {
+            // Dốc 89 ở hàng 5 cột 2: mặt dốc = đáy ô − (x − mép trái), từ 288 ở x 96 lên 240 ở x 144.
+            var b = new PlatformBody(Field(), 90, 6 * 48);
+            for (int i = 0; i < 4; i++) b.Step(1, false);
+            Assert.AreEqual(MoveState.Run, b.State);
+            Assert.AreEqual(6 * 48 - (b.X - 96), b.Y, 0.001);
+        }
+    }
+
+    public class CharacterLookTests
+    {
+        [Test]
+        public void Five_layers_in_the_game_order_hat_replaces_hair_empty_slots_draw_defaults()
+        {
+            // Nhân vật thử trên Hang Bạch Hổ (Frida đọc sqci.x, 29/11): 99000, 60100, 97400, 77400, 83100.
+            var worn = new CharacterLook { gender = 1, face = 60100, hair = 50000, hat = 97400, clothing = 77400, weapon = 83100 };
+            CollectionAssert.AreEqual(new[] { 99000, 60100, 97400, 77400, 83100 }, worn.Layers());
+            worn.hideHat = true;
+            Assert.AreEqual(50000, worn.Layers()[2], "Ẩn Nón: vẽ tóc");
+            var fresh = new CharacterLook { gender = 0, face = 60300, hair = 50100 };
+            CollectionAssert.AreEqual(new[] { 99000, 60300, 50100, 79800, 89900 }, fresh.Layers());
+            fresh.gender = 1;
+            Assert.AreEqual(79900, fresh.Layers()[3]);
+            Assert.AreEqual(89900, new CharacterLook { weapon = -1 }.Layers()[4], "ô trống là số < 1");
+        }
+    }
+
     public class ControlsTests
     {
         static float Length((float x, float y) v) => (float)Math.Sqrt(v.x * v.x + v.y * v.y);
