@@ -36,6 +36,15 @@ pub mod c2s {
     pub const SELL: u16 = 20;
     pub const LEARN_SKILL: u16 = 21;
     pub const BATTLE_SKILL: u16 = 22;
+    /// Vật phẩm, trang bị (40–49): sửa đồ bằng búa, vứt bỏ, sắp xếp túi.
+    pub const REPAIR: u16 = 40;
+    pub const DROP_ITEM: u16 = 41;
+    pub const SORT_BAG: u16 = 42;
+    /// Nhiều người chơi (50–59).
+    pub const CHAT: u16 = 50;
+    /// Nhiệm vụ hằng ngày (60–69).
+    pub const DAILY_MENU: u16 = 60;
+    pub const DAILY_ACTION: u16 = 61;
 }
 
 /// Opcode server gửi xuống.
@@ -66,6 +75,20 @@ pub mod s2c {
     pub const BATTLE_ITEM: u16 = 23;
     pub const SKILLS: u16 = 24;
     pub const BATTLE_CAST: u16 = 25;
+    /// Vật phẩm, trang bị (40–49): hiệu ứng có hạn giờ (x2 EXP), độ bền đồ.
+    pub const EFFECTS: u16 = 40;
+    pub const DURABILITY: u16 = 41;
+    /// Nhiều người chơi (50–59): người chơi khác cùng bản đồ, chat, bị đẩy ra.
+    pub const PLAYERS: u16 = 50;
+    pub const PLAYER_ENTER: u16 = 51;
+    pub const PLAYER_LEAVE: u16 = 52;
+    pub const PLAYER_MOVE: u16 = 53;
+    pub const PLAYER_UPDATE: u16 = 54;
+    pub const CHAT: u16 = 55;
+    pub const KICKED: u16 = 56;
+    /// Nhiệm vụ hằng ngày (60–69).
+    pub const DAILY_MENU: u16 = 60;
+    pub const DAILY_QUEST: u16 = 61;
     pub const ERROR: u16 = 255;
 }
 

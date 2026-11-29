@@ -23,7 +23,7 @@ Bộ giải mã: [src/protocol/world.ts](../../../src/protocol/world.ts), [src/b
 | Bước "Tỷ thí với X" làm sao? | Vẫn là `c2s/13 (mapId, npcId)` như nói chuyện, nhưng server không trả `s2c/34` mà trả hộp thoại **`s2c/57`** "Cậu đã sẵn sàng chiến đấu chưa." (0 "Đồng ý", 1 "Từ chối"). Đồng ý là `c2s/57 (0, mapId, npcId)`; server trả **`s2c/1180`** với quái riêng của trận (`mob880`, Võ Quan cấp 20), client thách đấu nó bằng **`c2s/1181 (mobId, 0, npcId)`**, rồi server mở trận. Thắng thì `s2c/34` đưa nhiệm vụ sang bước sau. Bot TS và app Rust làm đủ chuỗi này; bot TS đã thắng Võ Quan ở N4. Xem [Bước Tỷ thí](#tỷ-thí). [Đo N1–N4] |
 | Bước "Trinh sát Thành X" hay "Đến X" làm sao? | Chỉ cần **vào map X**. Bước này không có NPC (`npcId` -1); `thamSố` là thứ tự map trong bản đồ thế giới (3 là M4 "Hồng Giang"). Qua cổng Hồng Giang (1016) từ M25 thì ngay khi vào map server gửi `s2c/34` "Quan sát doanh trại địch…" và nhiệm vụ sang bước sau. Bot TS (N5) và app Rust (manina2) đã làm thật bước này. "Đến Cửu Phong" của nhiệm vụ 19 có `thamSố` 9, và M10 là Cửu Phong: bot coi là cùng loại, kiểm tên map trước khi đi. Xem [Bước Trinh sát](#trinh-sát). [Đo N5; "Đến X" là Suy luận, chưa chạy thật] |
 | Bot còn thiếu gì? | Bước "Sử dụng điểm kỹ năng" bot TS đã làm được (`c2s/1191`, K1); app Rust cũng đã port ([App Rust](../../integration/rust/features.md#kỹ-năng)). Sửa đồ là `c2s/48` và tốn 1 Búa sửa chữa; manina đã dùng chiếc búa duy nhất cho chiếc nón, vũ khí vẫn hỏng. Hồi máu bằng Hoàn Linh Dược (30% sinh lực) chỉ được trong trận, bằng `c2s/44` (+36 HP ở P5, [12](12-skills-items.md#c2s-44)); ngoài trận server từ chối `c2s/84`. Bình và Búa sửa chữa mua ở Lái Buôn bằng Xu hoặc Xu khóa ([12](12-skills-items.md#c2s-1190)). manina còn 67 điểm tiềm năng và 16 điểm kỹ năng chưa dùng; bot TS cộng điểm tiềm năng bằng `--stats` (chưa chạy thật). Bot chưa nhặt đồ rơi. Gói nhặt `c2s/1188 (uuid)` đã bắt được trên máy (P3), nhưng bot chưa gửi thử ([13-drops-items](13-drops-items.md#c2s-1188)). Xem [12-skills-items](12-skills-items.md). [Đo] |
-| Nhiệm vụ hàng ngày? | Nhận ở Hương Lão Trần Bá (M1) → Nhiệm vụ hàng ngày → Nhận nhiệm vụ, tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt). Nhiệm vụ đang làm đến trong **`s2c/1195`** (mã, tên, mẫu "Sử dụng %d vật phẩm trong trận đấu", tiến độ, mục tiêu) và hiện ở tab Phụ. Hoàn thành và phần thưởng chưa đo. Xem [14-npc](14-npc.md#nhiệm-vụ-hàng-ngày). [Đo G1] |
+| Nhiệm vụ hàng ngày? | Nhận ở Hương Lão Trần Bá (M1) → Nhiệm vụ hàng ngày → Nhận nhiệm vụ, tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt). Nhiệm vụ đang làm đến trong **`s2c/1195`** (mã, tên, mẫu "Sử dụng %d vật phẩm trong trận đấu", tiến độ, mục tiêu) và hiện ở tab Phụ. Hoàn thành ở NP1; mục tiêu, phần thưởng theo cấp đo từ nhật ký app ở [14-npc](14-npc.md#số-đo-từ-nhật-ký-app-2911). Xem [14-npc](14-npc.md#nhiệm-vụ-hàng-ngày). [Đo G1] |
 | Còn event nào chưa ghi? | Đã ghi 174 gói theo cặp hướng/opcode ([danh sách](README.md#danh-sách-gói)). Bảng mã của app có 201 opcode, trong đó **74 opcode chưa từng thấy trên dây** ([opcode-map](../opcode-map.md#unseen)). [Đo] |
 
 ## Gói nhiệm vụ
@@ -386,6 +386,31 @@ Trận boss (B4, Thủ Lĩnh Sơn Tặc cấp 11, manina cấp 17 với 2 món �
 - Đi bộ vào một con quái thường gửi `c2s/15` với id của nó, đúng như bot ([B1](05-battle.md)). [Đo]
 
 **Trận bị client tự bỏ (B3, mất 29 EXP).** Script ADB chạm ngay khi lượt vừa bắt đầu nên app bỏ qua (cách thao tác đúng ở mục trên), 12 lượt liền hết 30 s mà không đi. Đến giây thứ 432 của trận, giữa một lượt, client tự gửi `c2s/11 "M1"` rồi `c2s/40`. Server trả `s2c/1256` "Rời trận, mất 29 kinh nghiệm", khác với thua trận (mất 16). Bot Node không bị chuyện này vì gửi nước trực tiếp. Lý do client tự bỏ (giới hạn thời gian trận hay số lượt bỏ) [Chưa rõ].
+
+<a id="chuỗi-nhiệm-vụ-dựng-lại"></a>
+
+## Chuỗi nhiệm vụ dựng lại và nguồn điểm (29/11)
+
+**Điểm tiềm năng và điểm kỹ năng chỉ đến từ lên cấp.** Đã kiểm trên nhật ký của app (bộ F3 và `app/cllt.db`). [Đo]
+- Mỗi cấp cho 4 điểm tiềm năng và 1 điểm kỹ năng.
+  - 1.373/1.392 lần app tự cộng ngay sau khi lên cấp là đúng 4 điểm.
+  - Các số khác (3, 8, 19, 135…) là lúc app chừa 1 điểm cho bước "Nâng điểm tiềm năng", hoặc cộng dồn điểm cũ.
+  - Sau mỗi lần lên cấp, app nâng kỹ năng bằng đúng 1 điểm rồi còn 0.
+- Ba mẫu `s2c/9` khớp `điểm tiềm năng = 4 × (cấp − 1) − điểm đã cộng`: cấp 3 đã cộng 2 nên còn 6; cấp 21 đã cộng 12 nên còn 68. Con số "6 +" trong [user-data](../user-data.md#đuôi-s2c9) là điểm còn lại ở cấp 3, không phải điểm khởi đầu.
+- 620 lần trả nhiệm vụ chỉ cho EXP, Xu khoá và đồ, không lần nào cho điểm.
+
+**Dựng lại chuỗi** bằng `game-server/tools/quests-from-logs.py`, ghi ra `data/quests.json`: 45 nhiệm vụ (2–46), 204 bước. Nguồn gồm: [Đo]
+- 14 gói `s2c/39` đủ byte (nhiệm vụ 3–10, 12, 14, 16, 17, 25, 28), cho tên, mô tả, mọi bước với tham số, số cần, NPC;
+- nhật ký app: dòng "Nhiệm vụ N: tên; bước i/n: …", lời NPC sau mỗi bước, "Đã diệt k/N", "Sát thương lên boss: k/N", "(NPC id)", "Xong nhiệm vụ X: phần thưởng".
+
+Kết quả:
+- 25 bước chưa biết, phần lớn là bước 1 "Đạt cấp độ N": server bỏ qua bước này khi nhân vật đã đủ cấp, nên app không ghi.
+- **Tham số của bước diệt quái là mã loại quái**: Gà Điên 0, Heo Mọi 1, Kẻ Gây Rối 2, Sơn Tặc 3, Sói Xám 4, Cóc Xanh 5, Cua Càng 6, Cá Sấu 10, Cóc Tía 11, Huyết Lang 12, Gà Trống Yêu Tinh 21, Tiểu Yêu Dê 40, Thủ Lĩnh Sơn Tặc 85, Chỉ Huy Sơn Tặc 86, Võ Quan Đinh Mộc 87, Tiên phong Hồng Giang 90, Tướng quân Lạc Cốc 96, Tướng Hùng Liệt 97, Tiên phong Bạch Nham 99, Tướng Thiết Kích 100.
+- **Đồ thưởng:**
+  - nhiệm vụ 2 cho một vũ khí trong 7 loại (Ngư Tinh Kiếm, Kiếm Hào Kiệt, Cành Gai, Đao Đại Hiệp, Rìu Âu Lạc, Chùy Gỗ, Muôi Sắt), khác nhau ngay trong cùng một hệ;
+  - nhiệm vụ 3 cho bộ Áo Hào Kiệt, Giày Hào Kiệt, Nón Lá hoặc bộ Áo Lụa, Giày Lụa, Khăn Vòng. `data/items.json` ghi giới tính của các món: Nón Lá là đồ nam (0), Áo Lụa, Giày Lụa, Khăn Vòng là đồ nữ (1). Nên bộ đồ chọn theo giới tính. [Suy luận mạnh]
+
+Server Unity remake đã nạp nhiệm vụ 2–45 cùng 13 bản đồ thường ([game-server/README.md](../../../game-server/README.md#nhiệm-vụ)).
 
 ## Chưa rõ
 

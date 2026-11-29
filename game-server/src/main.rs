@@ -11,11 +11,16 @@
 //!
 //! Lưới ô của bản đồ (gửi kèm gói Map cho client vẽ) đọc từ `data/maps/` của mã nguồn, hoặc thư mục khác qua
 //! `--maps` / `GAME_MAPS` (src/layout.rs).
+//!
+//! Gõ một dòng vào terminal của server (stdin) là gửi tin của server (chat kênh 2) tới mọi người đang trong game.
+//! Giới hạn kết nối, đăng ký theo IP và tần suất gói đọc từ các biến `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP`,
+//! `GAME_REGISTER_WINDOW_SECS`, `GAME_PACKETS_PER_SEC`, `GAME_PACKET_BURST` (src/limits.rs; 0 là không giới hạn).
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 
 use game_server::layout::{self, Layouts};
+use game_server::limits::Limits;
 use game_server::pg::PgStore;
 use game_server::server::{serve, Shared};
 use game_server::store::{MemoryStore, Store};
@@ -83,9 +88,34 @@ async fn main() {
         layouts.len(),
         layouts.maps()
     );
+    let limits = Limits::from_env()
+        .unwrap_or_else(|e| exit(&format!("Giới hạn sai, server không chạy: {e}")));
+    eprintln!("Giới hạn: {}", limits.describe());
     let shared = Shared::new(store)
         .with_catalog(catalog)
-        .with_layouts(layouts);
+        .with_layouts(layouts)
+        .with_limits(limits);
+    // Tin của server: mỗi dòng gõ vào stdin. Luồng riêng vì đọc stdin là chờ chặn; `announce` không chờ gì.
+    // Chạy nền (`cargo run &`) mà đọc terminal thì hệ điều hành gửi SIGTTIN và dừng cả server: bỏ qua tín hiệu đó,
+    // khi ấy việc đọc trả lỗi và luồng này thôi đọc, server chạy tiếp.
+    #[cfg(unix)]
+    // SAFETY: đặt bỏ qua một tín hiệu lúc khởi động, trước khi có luồng nào khác dùng tín hiệu.
+    unsafe {
+        libc::signal(libc::SIGTTIN, libc::SIG_IGN);
+    }
+    let presence = shared.presence.clone();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines() {
+            let Ok(line) = line else {
+                eprintln!("Thôi đọc tin của server từ stdin (chạy nền).");
+                break;
+            };
+            let n = presence.announce(&line);
+            if !line.trim().is_empty() {
+                eprintln!("Tin của server tới {n} người.");
+            }
+        }
+    });
     tokio::select! {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
         _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),

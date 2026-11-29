@@ -2,7 +2,7 @@
 
 Backend Rust của bản Unity (`games/`): server TCP với giao thức riêng của project. Project Cargo riêng, không thuộc workspace `app/` (công cụ bot).
 
-Hiện có: kết nối TCP, Hello, đăng ký, đăng nhập, Ping, vào game, bảng lựa chọn tạo nhân vật, tạo nhân vật, thông tin nhân vật, túi đồ, nhiệm vụ (nói chuyện với NPC, đưa vật phẩm, đạt cấp, đến bản đồ; nhận thưởng), bản đồ với NPC và cổng, di chuyển do server kiểm (phải lại gần NPC/cổng mới dùng được, không báo cáo từ xa), quái trên bản đồ và trận đấu match-3 do server tính, vật phẩm và cửa hàng NPC, trang bị, điểm tiềm năng, kỹ năng. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
+Hiện có: kết nối TCP, Hello, đăng ký, đăng nhập, Ping, vào game, bảng lựa chọn tạo nhân vật, tạo nhân vật, thông tin nhân vật, túi đồ, nhiệm vụ (nói chuyện với NPC, đưa vật phẩm, đạt cấp, đến bản đồ; nhận thưởng), bản đồ với NPC và cổng, di chuyển do server kiểm (phải lại gần NPC/cổng mới dùng được, không báo cáo từ xa), quái trên bản đồ và trận đấu match-3 do server tính, vật phẩm và cửa hàng NPC, trang bị, điểm tiềm năng, kỹ năng, nhiều người chơi (thấy người cùng bản đồ đi lại, vào trận; chat bản đồ, thế giới, tin của server; mỗi nhân vật một kết nối), nhiệm vụ hằng ngày ở Hương Lão, giới hạn kết nối và đăng ký theo IP, tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
 
 > **Quyết định (29/11): chỉ một máy chủ.** Không có tính năng chọn máy chủ: mỗi tài khoản một nhân vật, tên nhân vật không trùng trên cả server. (Gói ServerList và cột `server_id` của bản đầu đã bỏ, migration 0002.)
 
@@ -114,7 +114,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 11 | Challenge | `u32 mã spawn` (con quái trong gói Mobs). Phải đứng trong 3 ô quanh quái; quái sẵn sàng |
 | 12 | BattleMove | `u8 r1, u8 c1, u8 r2, u8 c2`: đổi chỗ hai ô kề nhau (hàng 0 ở trên). Nước sai hay chưa tới lượt chỉ bị báo (Notice) |
 | 13 | Flee | rỗng. Bỏ chạy: không thưởng |
-| 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận). Trong trận, ở lượt mình: hồi HP/nội lực rồi mất lượt |
+| 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận), Tăng Kinh Nghiệm bật x2 EXP (rồi Effects). Trong trận, ở lượt mình: hồi HP/nội lực rồi mất lượt |
 | 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
 | 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền): cởi vào túi |
 | 17 | AddPoints | `u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm` |
@@ -123,6 +123,12 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng |
 | 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp (tốn điểm kỹ năng của cấp đó, 1–5) |
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
+| 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn 1 búa (như `c2s/48` của game gốc). Không trong trận |
+| 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
+| 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
+| 50 | Chat | `u8 kênh (0 bản đồ, 1 thế giới), str nội dung`. Kênh khác là sai giao thức. Tin trống, dài quá, gửi quá nhanh: chỉ bị báo (Notice). Xem [Nhiều người chơi](#nhiều-người-chơi) |
+| 60 | DailyMenu | `u32 mã NPC`: mở menu "Nhiệm vụ hàng ngày" của NPC giao nhiệm vụ ngày (Hương Lão, 102). Đứng gần (3 ô), không trong trận. Trả DailyMenu |
+| 61 | DailyAction | `u32 mã NPC, u8 việc` (0 Nhận nhiệm vụ, 1 Hoàn thành nhiệm vụ, 2 Hủy nhiệm vụ hiện tại). Không làm được thì chỉ bị báo (Notice) |
 
 ### Server → Client
 
@@ -132,7 +138,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 2 | RegisterResult | thành công: `u8 1, str tên đăng nhập, str họ và tên`; không: `u8 0, str câu báo lỗi`. Thành công thì kết nối coi như đã đăng nhập |
 | 3 | LoginResult | như RegisterResult |
 | 4 | Pong | `u32` số của Ping |
-| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Bag, Equipment, Skills, Quests |
+| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, Bag, Equipment, Skills, Quests, Effects, Durability |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
 | 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%)`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
@@ -144,28 +150,43 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`, rồi `u8 có lưới`. Có lưới (1): `u16 tileset, u16 nền xa, u16 nền gần, u16 số hàng, u16 số cột`, rồi ba lớp, mỗi lớp `hàng × cột` byte (hình ô, loại ô, lớp 3), ô 32 đơn vị (`src/layout.rs`). Client vẽ bản đồ hoàn toàn từ gói này, chỉ giữ ảnh. Gửi lúc vào game và sau khi qua cổng |
 | 15 | Position | `u16 x, u16 y`: vị trí server đang giữ, khi Move bị từ chối. Client phải đưa nhân vật về đây |
 | 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Gửi sau Map và sau mỗi trận |
-| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ`, khối chỉ số người chơi (`u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ`; nội lực vào trận là 0/100), khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn` |
+| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ`, khối chỉ số người chơi, khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn`. **Khối chỉ số** (cả trong gói 18, 23, 25): `u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ, u8 n`, rồi n hiệu ứng đang có trên bên đó, mỗi cái `u32 mã kỹ năng, u8 chỉ số (0 Tấn công, 1 P.Thủ, 2 Né tránh), u8 hướng (0 tăng, 1 giảm), u32 lượng, u8 số nước còn tác dụng` ([Kỹ năng](#kỹ-năng)). Nội lực vào trận là 0/100 |
 | 18 | BattleTurn | một lượt (của người chơi hoặc quái): `u8 bên (0/1), u8 r1, c1, r2, c2, u16 n, n × u8 viên mới rơi, u16×7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ u8×64 bàn mới], u32 CRC của bàn` |
 | 19 | BattleSkip | `u8 bên`: hết giờ, bên đó mất lượt |
-| 20 | BattleEnd | `u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu, u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`; sau đó CharacterInfo, Bag, Quests, Mobs |
+| 20 | BattleEnd | `u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu, u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`; sau đó Notice (lên cấp, "… sắp hỏng, hãy sửa"…), CharacterInfo, Bag, Quests, Durability, Mobs |
 | 21 | Equipment | đồ đang mặc. `u8 n`; mỗi món: `u8 ô trang bị, u32 mã, str tên` |
 | 22 | Shop | `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại` |
 | 23 | BattleItem | dùng bình trong trận: `u8 bên, u32 mã, str tên, u32 HP hồi, u32 nội lực hồi`, khối người chơi |
 | 24 | Skills | cây kỹ năng của hệ nhân vật. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u32 kỹ năng phải học trước (0 không cần), u8 cấp đã học (0 chưa học), u8 cấp tối đa, u16 cấp nhân vật cần cho cấp sau, u8 điểm kỹ năng cho cấp sau (hai số 0 khi đã tối đa), u32 nội lực tốn, u32 sát thương K, u8 dùng được trong trận, str mô tả, str mô tả cấp sau (rỗng khi tối đa)`. Nội lực, K, mô tả ở cấp đã học (chưa học: cấp 1); mô tả đúng chữ game gốc |
-| 25 | BattleCast | dùng kỹ năng trong trận (bên 0 người chơi, bên 1 quái): `u8 bên, u32 mã, str tên, u8 cấp, u32 nội lực tốn, u8 cách (0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa), u16 n, n × u8 ô (hàng × 8 + cột), u16 m, m × u8 viên mới, u16 × 7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ 64 byte], u32 CRC`. Client chạy lại bằng `client::replay_cast` |
+| 25 | BattleCast | dùng kỹ năng trong trận (bên 0 người chơi, bên 1 quái): `u8 bên, u32 mã, str tên, u8 cấp, u32 nội lực tốn, u8 cách (0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa), u16 n, n × u8 ô (hàng × 8 + cột), u16 m, m × u8 viên mới, u16 × 7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt, u32 HP hút được (không gồm trong hồi máu), u32 nội lực đối phương bị trừ, u8 đối phương bị giảm P.Thủ`, khối người chơi, khối quái (đã có hiệu ứng vừa thêm), `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ 64 byte], u32 CRC`. Client chạy lại bằng `client::replay_cast` |
+| 40 | Effects | hiệu ứng có hạn giờ đang có. `u8 n`; mỗi hiệu ứng: `u8 loại (1 x2 EXP), u16 phần trăm (200 là ×2), u64 ms còn lại`. Gửi lúc vào game và khi dùng Tăng Kinh Nghiệm; client tự đếm lùi |
+| 41 | Durability | độ bền mọi món có độ bền, đang mặc trước rồi trong túi. `u8 n`; mỗi món: `u8 nơi (0 đang mặc, 1 túi), u8 ô, u32 độ bền, u32 độ bền tối đa` (0 là hỏng). Gửi lúc vào game và sau mỗi lần túi, đồ đang mặc hay độ bền đổi (sau gói Quests) |
+| 50 | Players | người chơi khác ở bản đồ vừa vào (không có mình). `u16 n`, n **khối người chơi**: `u64 mã nhân vật, str tên, u16 cấp, u8 hệ, u8×6 ngoại hình (như khối nhân vật), u16 x, u16 y, u8 đang trong trận`. Gửi sau Mobs lúc vào game và sau khi qua cổng; thay cả danh sách. Quá 400 người thì phần còn lại đến bằng PlayerEnter |
+| 51 | PlayerEnter | một khối người chơi: người đó vừa tới bản đồ (vào game, qua cổng tới) |
+| 52 | PlayerLeave | `u64 mã nhân vật`: người đó rời bản đồ (qua cổng, thoát, mất kết nối, bị đẩy ra) |
+| 53 | PlayerMove | `u64 mã nhân vật, u16 x, u16 y`. Mỗi người tối đa một gói mỗi 200 ms, mang vị trí mới nhất |
+| 54 | PlayerUpdate | `u64 mã nhân vật, u16 cấp, u8 đang trong trận`: khi người đó lên cấp, vào trận, hết trận |
+| 55 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 2 server), u64 mã người gửi (0 là server), str tên (rỗng với server), str nội dung` (chữ đã làm sạch). Người gửi cũng nhận tin của mình |
+| 56 | Kicked | `str lý do` ("Nhân vật đã vào game ở nơi khác", "Kết nối quá chậm, server đã ngắt"). Server đóng kết nối ngay sau gói này |
+| 60 | DailyMenu | `u32 mã NPC, str tên NPC, str lời ("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày."), u8 đã nhận hôm nay, u8 tối đa, u8 n, n × {u8 việc, str chữ}`. Việc như DailyAction, theo thứ tự hiện: chưa giữ nhiệm vụ thì Nhận; đang giữ thì Hủy, đã đủ tiến độ thì Hoàn thành đứng trước |
+| 61 | DailyQuest | nhiệm vụ ngày, như `s2c/1195` của game gốc. `u8 loại`: 0 không giữ nhiệm vụ (vừa hủy); 1 nhiệm vụ đang giữ: `u32 mã, str tên, str mẫu ("Sử dụng %d vật phẩm trong trận đấu", `%d` là chỗ của tiến độ/mục tiêu), u32 tiến độ, u32 mục tiêu`; 2 vừa trả: `str tên, u8 n, n × str phần thưởng` (đã cộng, CharacterInfo theo sau); 3 tiến độ vừa đổi: `u32 tiến độ, u32 mục tiêu`. Gửi lúc vào game (chỉ khi đang giữ, ngay sau Quests), sau DailyAction, sau mỗi lần tiến độ đổi (dùng bình trong trận, hết trận thắng) |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
-Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, rồi như trên. Hiện server gửi lại **cả** túi khi túi đổi; gói chỉ gửi phần thay đổi để sau.
+Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, Mobs, Players, rồi như trên. Các gói 51–55 đến bất cứ lúc nào (do người khác), xen giữa các trả lời; client không được coi gói nào sau một thao tác là trả lời của nó chỉ vì đến sau. Hiện server gửi lại **cả** túi khi túi đổi; gói chỉ gửi phần thay đổi để sau.
 
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22 khi chưa đăng nhập, hoặc gói 8–22 khi chưa vào game;
-- độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục;
+- gửi gói 5–22, 40–42, 50, 60–61 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61 khi chưa vào game;
+- độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
-- sai mật khẩu 5 lần trong một kết nối.
+- sai mật khẩu 5 lần trong một kết nối;
+- nhân vật vào game ở kết nối khác (gói Kicked trước);
+- client không đọc kịp: 256 gói của người khác đang chờ ghi (Kicked), hoặc ghi một gói quá 10 giây;
+- gửi gói quá nhanh ("Gửi gói quá nhanh", [Giới hạn](#giới-hạn-kết-nối-đăng-ký-tần-suất-gói));
+- IP đã có đủ số kết nối cùng lúc: kết nối mới nhận Error "Quá nhiều kết nối từ địa chỉ này" rồi bị đóng ngay.
 
 ## Luật
 
@@ -185,7 +206,7 @@ Mật khẩu băm PBKDF2-SHA256, 60.000 vòng, muối 16 byte (như `LocalAuthSe
 
 ## Thế giới: bản đồ, NPC, cổng, di chuyển
 
-Nội dung ở **`data/world.toml`** (`src/world.rs`), không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ (kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, nhiệm vụ. Bộ hiện có là bộ mẫu của project: 2 bản đồ (Làng Khởi Đầu, Rừng Tre), 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào. Sửa file rồi khởi động lại server; muốn dùng file khác thì `--data`.
+Nội dung ở **`data/world.toml`** (`src/world.rs`), không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ (kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, nhiệm vụ. Bộ hiện có là **thế giới thật của game gốc**: 13 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M25 Rìa Hồng Giang, M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc, M8 Bạch Nham, M13 Phong Nguyên, M11 Tiên Cốc, M12 Tam Khê, M14 Huyền Hồ, M6 Tân Trạch, M7 Nguyệt Đàm), mã bản đồ = số sau "M", kích thước theo lưới `s2c/11` (M6 chưa bắt được lưới nên theo NPC xa nhất). Có NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích; 82 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`; 7 loại chưa gặp trận nào thì ước lượng theo cấp); 453 chỗ quái (số con một khu như game gốc; chỗ đứng là tạm vì game gốc cho quái đi lại); và nhiệm vụ chính 2–45. Chưa có: các bản đồ sự kiện (Luyện Ngục M15, M18–M23, Hang Bạch Hổ M24); NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu. Phần này sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay. Test dùng thế giới mẫu nhỏ `tests/sample-world.toml` (`Catalog::sample()`). Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào. Sửa file rồi khởi động lại server; muốn dùng file khác thì `--data`.
 
 **Lưới ô của bản đồ** ở `data/maps/` (`src/layout.rs`): mỗi file `<mã gốc>.bin` là lưới một bản đồ của game gốc (tileset, hai ảnh nền, ba lớp ô), xuất từ gói `s2c/11` đã bắt bằng `npm run export:maps` (13 bản đồ: M1, M4, M7, M8, M11, M12, M15, M18–M21, M24, M25). `data/maps/maps.toml` gán lưới cho bản đồ của `world.toml` (hiện `1 = "M1"`). Server gửi lưới trong gói Map; client không giữ dữ liệu bản đồ, chỉ giữ ảnh. Lưới chỉ để vẽ: đi lại vẫn kiểm theo `width`/`height` của `world.toml` (bản đồ 1 hiện 1600 × 800, còn lưới M1 rộng 4992 × 736), và chưa có va chạm theo loại ô.
 
@@ -234,7 +255,35 @@ Toạ độ là đơn vị server, 32 đơn vị = 1 ô lưới (như game).
 
 Không hợp lệ thì server giữ vị trí cũ và gửi Position. Vị trí được lưu vào database khi nói chuyện, qua cổng, đổi tài khoản và thoát.
 
-Chưa có: ô cấm (tường, vực) nên chưa chặn đi xuyên vật cản; dữ liệu lưới ô của bản đồ; người chơi khác và quái trên bản đồ.
+Chưa có: ô cấm (tường, vực) nên chưa chặn đi xuyên vật cản; dữ liệu lưới ô của bản đồ. Người chơi khác cùng bản đồ: mục [Nhiều người chơi](#nhiều-người-chơi).
+
+## Nhiều người chơi
+
+Code ở `src/server/presence.rs` (ai đang trong game, gửi chéo giữa các kết nối) và `src/chat.rs` (luật chat). Mẫu nội dung là game gốc ([09-players-chat](../docs/app/events/09-players-chat.md)): danh sách người trong khu lúc vào (`s2c/1263`), vào/ra (`1167`/`1170`), vị trí (`1262`, mỗi 100 ms), cấp (`1253`), chat. Giao thức là của project (gói 50–56 ở trên).
+
+**Danh sách người chơi** (`Shared::presence`) giữ mỗi nhân vật đang trong game: bản đồ, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không. Mỗi kết nối có một kênh nhận gói của người khác (tối đa 256 gói); vòng chính của kết nối chờ cả gói từ client lẫn kênh này và là nơi duy nhất ghi ra socket, nên gói không chen nhau. Gói của người khác được ghi trước khi xử lý gói mới của client.
+
+| Việc | Ai nhận gì |
+|---|---|
+| Vào game, qua cổng tới | mình: Players (những người đang ở đó); người ở bản đồ đó: PlayerEnter |
+| Qua cổng đi, thoát, mất kết nối, bị đẩy ra | người ở bản đồ cũ: PlayerLeave |
+| Đi (Move được nhận) | người cùng bản đồ: PlayerMove, tối đa một gói mỗi 200 ms mỗi người (`MOVE_EVERY`); các bước ở giữa gộp lại, vị trí cuối luôn được gửi. Move bị từ chối thì không gửi |
+| Vào trận, hết trận, lên cấp | người cùng bản đồ: PlayerUpdate. Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
+
+Gói theo bản đồ còn nằm trong kênh lúc mình qua cổng thì bị bỏ, để người ở bản đồ cũ không hiện lên bản đồ mới. Vị trí người khác thấy là vị trí server đã kiểm (như Position), không phải vị trí client khai.
+
+**Chat** (c2s Chat, s2c Chat):
+- Kênh bản đồ tới người cùng bản đồ; kênh thế giới tới mọi người đang trong game; người gửi cũng nhận lại tin của mình (client hiện đúng chữ server đã làm sạch, như game gốc hiện chữ server trả).
+- Làm sạch: đưa về NFC, bỏ ký tự vô hình (zero-width, đảo chiều chữ), xuống dòng, tab và mọi khoảng trắng thành một dấu cách, gộp dấu cách, bỏ hai đầu. Còn trống thì báo "Chưa nhập nội dung chat." (chữ game gốc); quá 120 ký tự thì báo "Tin nhắn dài quá, tối đa 120 ký tự".
+- Giới hạn tần suất (`chat::RateLimit`, thùng token mỗi nhân vật): bản đồ liền 3 tin rồi 1 tin mỗi 2 giây; thế giới 1 tin mỗi 10 giây. Quá thì báo "Bạn chat quá nhanh" (chữ game gốc).
+- **Tin của server** (kênh 2, mã người gửi 0): `Presence::announce`. Khi chạy `cargo run`, gõ một dòng vào terminal của server là gửi tới mọi người đang trong game.
+- Chưa có: chat riêng, lọc từ cấm (game gốc che bằng `*`), chặn chat và báo cáo người chơi, chat thế giới tốn 5 Lượng như game gốc.
+
+**Mỗi nhân vật một kết nối.** EnterGame với nhân vật đang trong game ở kết nối khác thì kết nối cũ nhận Kicked ("Nhân vật đã vào game ở nơi khác") rồi bị đóng. Kết nối mới **chờ** kết nối cũ rời game xong (đang trong trận thì tính bỏ chạy, thả quái; lưu HP, vị trí) rồi mới đọc nhân vật, nên vị trí và HP luôn là của kết nối cũ lúc bị đẩy ra. Kết nối cũ không rời được trong 15 giây (hiếm: kết nối cũ không đọc thì ghi một gói quá 10 giây là bị đóng) thì kết nối mới nhận Error "Nhân vật đang thoát ở nơi khác, hãy thử lại". Người cùng bản đồ thấy PlayerLeave rồi PlayerEnter cùng mã nhân vật.
+
+**Client không đọc kịp**: kênh 256 gói đầy thì kết nối đó bị đẩy ra ("Kết nối quá chậm, server đã ngắt"); ghi một gói quá 10 giây (`WRITE_TIMEOUT`) thì đóng. Một client chậm không làm chậm người khác: gửi chéo không bao giờ chờ.
+
+Tìm người theo bản đồ hiện là duyệt cả danh sách dưới một khoá chung: đủ cho vài trăm người. Đông hơn thì chia theo bản đồ, hay theo khu như game gốc (mỗi khu tối đa 20 người).
 
 ## Trận đấu
 
@@ -266,7 +315,7 @@ Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn cô
 - Quái bốc đều một kỹ năng trong số đủ nội lực. Có 25–49 nội lực thì chỉ dùng được kỹ năng gốc; từ 50 thì có thêm kỹ năng 50 nội lực.
 - Không dùng kỹ năng thì quái đổi viên.
 - Kỹ năng của quái phá quân, đánh như của người chơi ([Kỹ năng](#kỹ-năng)). Cấp kỹ năng là `mob_skill_level` (1): quái game gốc từ cấp 7 tới cấp 105, cả boss, đều đánh `W × (3 + S) + 11`.
-- Kỹ năng của quái là `skills` nếu khai, không thì mọi kỹ năng cùng hệ với quái; bỏ 4 kỹ năng server chưa làm được hiệu ứng.
+- Kỹ năng của quái là `skills` nếu khai, không thì mọi kỹ năng cùng hệ với quái, kể cả các kỹ năng chỉ tăng chỉ số hay trừ nội lực (Kim Cang Hộ Thể, Độc Thủy Ám Thuật… như game gốc).
 - Server gửi BattleCast với bên 1.
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
@@ -282,8 +331,8 @@ Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn cô
     EXP gốc (quái không khai exp) = round(1,113 × cấp quái^1,522) (cấp 10: 37, cấp 46: 378, cấp 95: 1.141)
     ```
 
-    EXP gốc khớp trong ±5% với 38 loại quái cấp 7–95. Khi khớp phải trừ các trận có vật phẩm x2 EXP (nhân đôi cả EXP gốc lẫn sao, giọt; Xu không đổi). Server chưa có x2.
-  - **Thua:** như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) và **mất EXP** theo cấp: `round(0,615 × cấp^1,36)`, kèm Notice "Thua trận, mất N kinh nghiệm". Công thức khớp 245 dòng nhật ký của game (cấp 15 mất 25, cấp 22 mất 41, cấp 40 mất 93, cấp 115 mất 391; lệch tối đa 1) và không phụ thuộc quái. Không xuống cấp: EXP trong cấp không âm.
+    EXP gốc khớp trong ±5% với 38 loại quái cấp 7–95. Khi khớp phải trừ các trận có vật phẩm x2 EXP (nhân đôi cả EXP gốc lẫn sao, giọt; Xu không đổi). Server làm x2 như vậy ([Vật phẩm](#x2-exp)).
+  - **Thua:** như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) và **mất EXP** theo cấp: `round(0,615 × cấp^1,36)`, kèm Notice "Thua trận, mất N kinh nghiệm". Công thức khớp 245 dòng nhật ký của game (cấp 15 mất 25, cấp 22 mất 41, cấp 40 mất 93, cấp 115 mất 391; lệch tối đa 1) và không phụ thuộc quái. Không xuống cấp: EXP trong cấp không âm. **Thua boss** (`boss = true`) thì không mất EXP, như game gốc (docs/app/events/10-quests.md#boss).
 - **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100 (100 = 4 thành), hết trận là mất, như game gốc. Nộ cũng bắt đầu từ 0.
 - **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, vị trí.
 - Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác (server báo "Đang trong trận").
@@ -390,10 +439,35 @@ shop = [3, 4, 5, 6]   # NPC có shop thì bán các món này và mua lại đ�
 Mỗi chỉ số cộng thêm phần đồ cộng thẳng. Phần riêng của hệ ở `[[element]]`, phần chung ở `[character]`. Độ khớp trên 78 lần chụp: Chính xác, Né tránh, HP, Chí mạng khớp hết; Tấn công lệch 3/78 (lúc đồ đổi giữa chừng); P.Thủ lệch 1/78. Tấn công Lôi khớp 36/36 (công thức F2 cũ `0,8125 × Thân Pháp + 3,5` sai ở Thân Pháp nhỏ: nhân vật Lôi cấp 3 có Tấn công 9, công thức cũ ra 12). Chí mạng Hỏa là `/8` (F2 ghi `/9`, sai ở Thân Pháp 16). Test `matches_the_measured_characters` và `lightning_matches_the_measured_character_and_gear_adds_up` dùng các mẫu này. Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; quái hệ Thủy chỉ có Tấn công cao hơn quái cùng cấp.
 
 - **Điểm**: mỗi lần lên cấp nhận 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP. Gợi ý của game: cộng vào chỉ số chính của hệ (Hỏa Cường Lực, Lôi Thân Pháp, Thủy Nội Lực); Nội Lực còn giúp âm dương nạp nhanh hơn, Thể Lực thêm HP và lượng máu tim hồi.
-- **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Bình nội lực chỉ dùng trong trận. Trong trận: ở lượt mình, dùng xong mất lượt.
-- **Mặc đồ**: đủ cấp; ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống. Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
+- **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Bình nội lực chỉ dùng trong trận, Tăng Kinh Nghiệm chỉ ngoài trận. Trong trận: ở lượt mình, dùng xong mất lượt.
+- **Mặc đồ**: đủ cấp; ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống. Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi). Độ bền đi theo món: cởi món hỏng rồi mặc lại vẫn hỏng.
 - **Cửa hàng**: phải đứng gần NPC (3 ô), như nói chuyện. Mua cần đủ Xu và túi đủ chỗ; bán theo giá `sell`.
-- Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán khi đang trong trận.
+- Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán, sửa, vứt, sắp xếp túi khi đang trong trận.
+
+<a id="x2-exp"></a>
+
+**Vật phẩm thật của game gốc** (phần trên của `data/world.toml`, giữ mã 1–4 của bộ mẫu): Hoàn Linh Dược (mã 0), Kim Đan Dược (10001), Búa Sửa Chữa (10002), Tăng Kinh Nghiệm (7); mã của game, trừ hai món trùng mã 1, 2 của bộ mẫu thì lấy 10000 + mã game. Lái Buôn của thế giới thật chưa bán chúng (vùng sinh bằng `tools/world-from-data.py`). Số đo ở [12-skills-items](../docs/app/events/12-skills-items.md#đo-lại-2911):
+
+| Món | Dữ liệu | Game gốc (đo) |
+|---|---|---|
+| Hoàn Linh Dược | `use = { hp_percent = 25 }`: hồi ⌊25% HP tối đa⌋ | Mô tả ghi 30% nhưng 344/344 lần dùng trong trận (F3) hồi đúng ⌊25%⌋: +36 ở 145, +140 ở 561, +170 ở 682 |
+| Kim Đan Dược | `use = { mp = 25 }` | +25 nội lực mỗi viên (A1), tức 25% của 100 |
+| Tăng Kinh Nghiệm | `use = { exp_hours = 24 }` | x2 EXP 24 giờ, trôi cả lúc offline (`s2c/84`: 86.400.000 ms); dùng thêm khi còn hiệu lực thì **cộng dồn**: monoko dùng lúc còn 8 giờ 23 phút thì thành 32 giờ 23 phút |
+| Búa Sửa Chữa | `repair = true` | 1 búa sửa 1 món về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
+
+- **x2 EXP**: `characters.exp_x2_until` (ms Unix) lưu lúc hết hạn; dùng thêm thì `max(hết hạn, bây giờ) + 24 giờ`. Thắng trận khi còn hiệu lực: EXP (gốc theo chênh cấp + sao, giọt nước) × 2, Xu giữ nguyên (07-auto-battle.md). Gói Effects báo còn bao lâu; Notice "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút".
+
+<a id="độ-bền"></a>
+
+**Độ bền** (`items.rs`, `battle.rs::roll_wear`). Trang bị có `equip.durability` (mặc định 60 như 451/731 món của game gốc; 0 là không hỏng). Món mới luôn đầy. Đo trên 3.672 trận của F3 (header `gear` trước trận so với `s2c/36` cuối trận, 21.000 món-trận):
+
+- Sau **mỗi trận** (thắng, thua, bỏ chạy, cả khi thoát giữa trận) mọi món đang mặc còn độ bền **mất 1**: vũ khí mất đúng 1 ở 96% số trận; nón, áo, nhẫn, giày, dây chuyền mất 1 ở 72%, 2 ở 22%, 3 trở lên ở 4% (1–2% không mất, chưa rõ vì sao).
+- Thêm 1 theo xác suất: vũ khí `wear_skill_chance` = 10% cho mỗi lần dùng kỹ năng (game: +0,098 mỗi kỹ năng, +0,009 mỗi lần đổi viên); các món khác bốc riêng `wear_hit_chance` = 4% cho mỗi lượt của quái (game: +0,031 đến 0,039 mỗi lượt quái; thua thêm ~0,25). Trung bình mỗi trận vũ khí mất ~1,08, món khác ~1,32, như game. Hai số ở `[battle]`.
+- Xuống tới 10% độ bền tối đa (6/60) thì Notice "**X sắp hỏng, hãy sửa**" (1.500/1.503 câu của game đến đúng trận từ ≥ 7 xuống ≤ 6); về 0 thì "**X đã hỏng**" (1.497/1.497 câu đến đúng trận về 0). Món độ bền 0 **không cộng chỉ số** nào (HP bị giới hạn lại ngay) tới khi sửa.
+- Sửa: gói Repair, 1 Búa Sửa Chữa (`repair = true`, lấy ở ô số lớn nhất) cho 1 món về đầy; sửa được cả món trong túi (`nơi` 1; game có biến thể `c2s/48` 3 tham số, chưa đo). Món còn nguyên độ bền thì từ chối, khỏi mất búa (game chưa đo).
+- Database (migration `0008_durability_exp_x2.sql`): cột `durability` của `equipment`, `bag_items`; món có từ trước coi như đầy (server chặn về tối đa lúc vào game), món không có độ bền lưu 0.
+
+**Vứt bỏ** (DropItem): huỷ cả ô như game gốc (K3: không rơi xuống đất). **Sắp xếp** (SortBag): dồn về đầu túi, đánh số lại ô, giữ thứ tự, không gộp chồng (I1; game có gộp chồng không thì chưa đo).
 
 ## Kỹ năng
 
@@ -417,7 +491,8 @@ damage = [11, 19, ..., 168]     # K
 areas = { width = 2, height = 2, min = [1, ...], max = [2, ...] }   # phá 1–2 vùng 2×2
 # requires = 1000: kỹ năng phải học trước. Cách tác động khác: random = { min, max } (quân ngẫu nhiên), rows, cols
 # (hàng ngang, dọc), fire = { min, max } (biến thành kiếm lửa); keep_turn: % đi tiếp; heal, heal_percent: hồi máu.
-# buff, weaken, drain, sap: hiệu ứng nhiều lượt và có tỉ lệ, chỉ có trong dữ liệu và câu mô tả.
+# buff = { stat, amount, turns }: tăng chỉ số; weaken = { chance, amount, turns }: giảm P.Thủ đối phương;
+# drain = { chance, hp }: hút máu; sap: trừ % nội lực đối phương (xem "Hiệu ứng" dưới).
 ```
 
 **Trong trận**, ở lượt mình: tốn nội lực, tác động lên bàn, rồi bàn rơi như sau một nước đi (BattleCast). Quái cũng dùng kỹ năng ([Trận đấu](#trận-đấu)). Luật đo trên game gốc (bộ F3, [07-auto-battle](../docs/app/events/07-auto-battle.md#kỹ-năng-phá-quân-2911)):
@@ -433,13 +508,27 @@ areas = { width = 2, height = 2, min = [1, ...], max = [2, ...] }   # phá 1–2
 - **Được đi tiếp** khi chuỗi rơi có đoạn ≥ 4, hoặc trúng `keep_turn`% (Hỏa Kiếm Thuật 51–60%).
 - Hồi `heal_percent`% HP tối đa (Hàn Lưu Thánh Thủy 11–30%).
 
-Server làm được hiệu ứng chính của 23 kỹ năng. Còn 4 kỹ năng chỉ tăng chỉ số hay triệt tiêu năng lượng (Đại Lực Công 1002, Kim Cang Hộ Thể 2001, Lôi Thần Nhập Thể 2002, Độc Thủy Ám Thuật 4002): vẫn học được, nhưng dùng trong trận thì server báo "chưa dùng được trong trận"; quái cũng bỏ qua các kỹ năng này. Phần có tỉ lệ của bốn kỹ năng khác (hút máu 1005, 2005, 4005; giảm phòng thủ 2004) cũng chưa có, nhưng phần sát thương thì có.
+**Hiệu ứng nhiều lượt và có tỉ lệ** (`Battle::cast`, `Effect`). Cả 27 kỹ năng đều dùng được trong trận, người chơi lẫn quái. Đo trên game gốc (bộ F3, [07-auto-battle](../docs/app/events/07-auto-battle.md#hiệu-ứng-nhiều-lượt-của-kỹ-năng-2911)):
+- **Tăng chỉ số** (`buff`): Đại Lực Công 1002 tăng Tấn công, Kim Cang Hộ Thể 2001 tăng P.Thủ, Lôi Thần Nhập Thể 2002 tăng Né tránh của người dùng `amount` trong `turns` nước. Đại Lực Công còn luôn được đi tiếp (`keep_turn = 100`). Chỉ số tăng được cộng thẳng vào chỉ số trong công thức đòn, hụt.
+- **Giảm P.Thủ** (`weaken`, Chấn Lôi Ma Công 2004): sau phần sát thương, `chance`% làm đối phương giảm `amount` P.Thủ (không dưới 0) trong `turns` nước.
+- **Đếm nước:** hiệu ứng có tác dụng ở `turns` nước ngay sau nước dùng kỹ năng, đếm **mọi nước của cả hai bên**, cả nước được đi tiếp. Mất lượt vì hết giờ hay dùng bình cũng tính là một nước. Game gốc: sau Kim Cang Hộ Thể (6 nước), đòn kiếm của người chơi ở nước thứ 1–6 nhẹ hơn (18/19 lần), từ nước thứ 7 thì như cũ (19/19).
+- **Dùng lại** cùng kỹ năng khi hiệu ứng còn: làm mới (lượng và số nước của lần sau), không cộng dồn. Các kỹ năng khác nhau thì cộng.
+- **Hút máu** (`drain`: Hỏa Long Chưởng 1005, Huyết Lôi Loạn Trảm 2005, Băng Long Chưởng 4005): `chance`% hồi cho người dùng `hp` HP, không quá sát thương vừa gây và HP đã mất. Đối phương không mất thêm HP.
+- **Trừ nội lực** (`sap`, Độc Thủy Ám Thuật 4002): "Triệt tiêu X% năng lượng" là trừ X% **nội lực tối đa** của đối phương (X điểm, vì nội lực tối đa là 100), không dưới 0. Nộ không đổi. Game gốc: cấp 1 trừ đúng 23 nội lực (68 → 45, 18 → 0) ở cả 32 lần, không lần nào đổi nộ.
+- Client biết hiệu ứng đang có qua khối chỉ số của mỗi bên trong BattleStart, BattleTurn, BattleItem, BattleCast (mã kỹ năng, chỉ số, lượng, số nước còn), và biết hút máu, trừ nội lực, giảm P.Thủ vừa xảy ra qua ba trường cuối của BattleCast.
+- **Chưa khớp:** P.Thủ tăng trong game gốc làm đòn nhẹ đi ít hơn công thức của server: Kim Cang Hộ Thể cấp 1 (+10) làm đòn 3 kiếm của người chơi nhẹ 1,2–2,4% (4–8 HP trên 250–600). Cộng 10 vào P.Thủ trong `200 / (200 + P.Thủ)` thì ra khoảng 4%. Server vẫn cộng thẳng `amount`.
 
 Database: migration `0006_original_skills.sql` xoá 6 kỹ năng mẫu cũ (mã 1–6) và trả lại điểm kỹ năng đã dùng cho chúng.
 
 ## Nhiệm vụ
 
-Nhiệm vụ cũng nằm trong `data/world.toml`. Bộ hiện có là chuỗi mẫu 3 nhiệm vụ của project.
+Nhiệm vụ cũng nằm trong `data/world.toml`. Bộ hiện có là **nhiệm vụ chính 2–45 của game gốc** (Trở Về Thanh Khê … Hạ Thành Vọng Nguyệt), dựng lại từ dữ liệu đã ghi:
+- `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi `data/quests.json`: 45 nhiệm vụ, 204 bước, 25 bước chưa biết (phần lớn là bước 1 "Đạt cấp độ N" mà server gốc bỏ qua vì bot đã đủ cấp).
+- `tools/world-from-data.py` nạp nhiệm vụ 2–45 (46 còn thiếu bước). Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy); kiểm lại được với nhiệm vụ 15: ra cấp 24 đúng như tài liệu.
+- Nhiệm vụ sau tự nhận khi xong nhiệm vụ trước; bước 1 "Đạt cấp độ N" giữ nhiệm vụ chờ tới khi đủ cấp, như game gốc.
+- Lời NPC sau mỗi bước (`say`) là lời game gốc.
+- Phần thưởng là EXP và Xu khoá (ở đây là Xu) như game gốc. Nhiệm vụ 2 cho một vũ khí trong 7 loại (`one_of`). Nhiệm vụ 3 cho bộ Hào Kiệt và Nón Lá với nhân vật nam, bộ Áo Lụa, Giày Lụa, Khăn Vòng với nhân vật nữ (`female`). Nhiệm vụ 4 cho Nhẫn Trơn và Dây Chuyền Trơn. Chỉ số đồ là giá trị hay gặp nhất trên đồ thật; game gốc có thêm một chỉ số phụ bốc ngẫu nhiên.
+- **Không có thưởng điểm tiềm năng hay điểm kỹ năng.** Đã kiểm trên dữ liệu đã ghi: game gốc chỉ cho điểm khi lên cấp, mỗi cấp 4 điểm tiềm năng và 1 điểm kỹ năng (điểm còn = 4 × (cấp − 1) − đã cộng; 1.373/1.392 lần tự cộng sau khi lên cấp là đúng 4), và 620 lần trả nhiệm vụ đều chỉ có EXP, Xu khoá, đồ. Server đã làm như vậy.
 
 ```toml
 [[quest]]
@@ -454,6 +543,7 @@ steps = [
   { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng" },
 ]
 reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số lượng]
+# female = [[198, 1]]: thay items khi nhân vật là nữ; one_of = [[246, 1], [249, 1]]: thêm một món trong danh sách
 ```
 
 | Loại bước | Xong khi | Đã chạy được |
@@ -463,6 +553,12 @@ reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số l
 | `give` | nói chuyện với NPC `npc` khi trong túi có đủ `count` món `item`; số đó bị trừ | có |
 | `kill` | thắng `count` trận với quái `mob` | có |
 | `reach` | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) | có |
+| `stat` | cộng ít nhất 1 điểm tiềm năng ("Nâng điểm tiềm năng") | có |
+| `skill` | học hay nâng một kỹ năng ("Sử dụng điểm kỹ năng"); như game gốc, đã học kỹ năng nào từ trước thì xong ngay | có |
+| `damage` | gây đủ `amount` sát thương lên quái `mob`, cộng dồn qua các trận, thắng hay thua ("Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc") | có; boss chưa dùng chung HP giữa nhiều người như game gốc |
+| `duel` | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng là xong ("Tỷ thí với Võ Quan Đinh Mộc") | có; game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
+
+Bước nào cũng có thể có `say`: lời NPC lúc xong bước (NPC của bước, không thì người giao nhiệm vụ), như `s2c/34` của game gốc.
 
 **Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Hệ: phải có đủ ba hệ 1, 2, 4 trong `[[element]]`; kỹ năng và quái chỉ dùng hệ có (hoặc 0). Số quá lớn cũng bị từ chối, để chỉ số không tràn và vừa cột database: mã vật phẩm/kỹ năng/nhiệm vụ tối đa 2147483647; HP, tấn công, phòng thủ, chính xác, né tránh, sát thương, hồi máu và các hệ số `[character]`, `[[element]]`, `[battle]` tối đa 1000000 (`VALUE_MAX`; hệ số thực phải không âm); giá, EXP, Xu thưởng tối đa 10^12 (`XU_MAX`). Ví dụ:
 
@@ -481,11 +577,72 @@ nhiệm vụ 3: nhiệm vụ yêu cầu 7 không có
 4. Sau đó tự nhận các nhiệm vụ vừa đủ điều kiện (cấp, nhiệm vụ trước), lặp tới khi không còn gì đổi.
 5. Nói chuyện với NPC thì phải đứng gần NPC (xem bảng ở mục Thế giới). Game gốc không kiểm, nên bot gửi gói từ xa vẫn được; ở đây không.
 
-Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, tiến độ nhiệm vụ, xử lý, rồi lưu phần đã đổi **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Hai kết nối cùng tài khoản trả nhiệm vụ cùng lúc thì chỉ một bên nhận thưởng (có test).
+Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, tiến độ nhiệm vụ, xử lý, rồi lưu phần đã đổi **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Mỗi nhân vật chỉ một kết nối trong game ([Nhiều người chơi](#nhiều-người-chơi)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL).
+
+## Nhiệm vụ hằng ngày
+
+Như game gốc ([14-npc](../docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày)), code ở `src/daily.rs`, cấu hình ở bảng `[daily]` của `data/world.toml`:
+
+- Nhận ở **Hương Lão Trần Bá** (NPC 102, Làng Thanh Khê): DailyMenu rồi DailyAction. Phải đứng gần NPC (3 ô) như nói chuyện, không trong trận.
+- Tối đa **3 lượt mỗi ngày**, **hủy vẫn tính lượt**, mỗi lần giữ một nhiệm vụ. Ngày tính theo **giờ Việt Nam**, sang ngày mới lúc 0 giờ (`Date::today_vn`). Database lưu ngày của các lượt đã nhận, nên không cần việc chạy lúc 0 giờ. Nhiệm vụ đang giữ qua ngày vẫn giữ, chỉ số lượt về 0 (game gốc chưa đo).
+- Làm xong thì về Hương Lão chọn **Hoàn thành nhiệm vụ**: nhận EXP (có thể lên cấp) và Xu, DailyQuest loại 2.
+- Loại nhiệm vụ bốc đều trong các loại đang bật, theo mã nhân vật, ngày và số lượt: hủy rồi nhận lại là lượt khác.
+- Tiến độ do server tự đếm (móc ở `fight::apply_result` và `fight::use_item`):
+
+| Loại (`kind`) | Game gốc | Tiến độ | Bộ hiện có |
+|---|---|---|---|
+| `xu` | 113 Nhặt xu, "Thu thập %d xu khóa từ đánh quái" | cộng Xu nhận từ mỗi trận thắng | bật, 300 Xu |
+| `use_item` | 116 Sử dụng vật phẩm, "Sử dụng %d vật phẩm trong trận đấu" | mỗi lần dùng bình trong trận | bật, 3 |
+| `boss` | Tiêu diệt Boss, "Tiêu diệt %d Boss" | thắng quái `boss = true` | bật, 1 (mã tạm 114) |
+| `kill` | không có trong dữ liệu đã ghi | thắng quái còn cho thưởng | không dùng |
+| `upgrade` | Nâng cấp trang bị, "Nâng cấp thành công trang bị %d lần" | server chưa có nâng cấp đồ | **tắt** (mã tạm 115); bật là lỗi lúc khởi động |
+
+Mục tiêu = `count + per_level × cấp lúc nhận`. Phần thưởng theo bậc cấp lúc nhận (cấp làm tròn xuống bội số của `reward_step`, ít nhất một bậc), nội suy thẳng giữa các mốc `rewards`, ngoài khoảng thì kéo dài theo đoạn gần nhất. Mục tiêu và cấp lúc nhận lưu cùng tiến độ, nên đổi cấu hình không làm đổi nhiệm vụ đang làm.
+
+Số đo trên nhật ký app (`captures/f3-2026-11-23`, `app/cllt.db`), chi tiết ở [14-npc](../docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày):
+
+- **Phần thưởng**: nhận ở cấp 31–32 (trả ở cấp 33–36) được 727 EXP, 590 Xu khóa (3 lần); cấp 45 (trả ở 47) được 993, 700; trả ở cấp 85 được 1.740, 1.010. Bảng `rewards` là ba mốc này ở bậc 30, 40, 80: cấp 10–19 được 195 EXP, 370 Xu; cấp 60–69 được 1.367, 855; cấp 100 được 2.114, 1.165. Bậc 10 cấp và phần ngoài 30–80 là suy luận; mốc 80 là của Sử dụng vật phẩm, hai mốc kia của Nhặt xu.
+- **Nhặt xu** của game gốc cần `500 + 50 × cấp` Xu khóa (5 lần nhận đều khớp), tức 9–22 trận thắng vì Xu khóa rơi tăng theo cấp. Server chưa có Xu khóa rơi; Xu của server chỉ từ thỏi vàng, trung bình 12–22 Xu mỗi trận thắng ở mọi cấp. Nên bộ hiện có lấy 300 Xu, không theo cấp (14–26 trận).
+- Sử dụng vật phẩm 3, Tiêu diệt Boss 1, Nâng cấp trang bị 1 ở mọi cấp đã gặp.
+
+```toml
+[daily]
+npc = 102                  # 0: không có nhiệm vụ ngày
+per_day = 3
+reward_step = 10
+rewards = [{ level = 30, exp = 727, xu = 590 }, { level = 40, exp = 993, xu = 700 }, { level = 80, exp = 1740, xu = 1010 }]
+
+[[daily.quest]]
+id = 116
+name = "Sử dụng vật phẩm"
+text = "Sử dụng %d vật phẩm trong trận đấu"   # phải có %d
+kind = "use_item"          # xu, use_item, boss, kill, upgrade
+count = 3
+# per_level = 0; enabled = true
+```
+
+Lúc khởi động server kiểm: NPC có thật, `per_day` 1–100, `rewards` tăng dần, mã trùng, `text` có `%d`, mục tiêu khác 0 và vừa cột database, có NPC thì phải có ít nhất một loại bật và một mốc thưởng, `upgrade` phải tắt.
+
+## Giới hạn kết nối, đăng ký, tần suất gói
+
+Để mở server ra ngoài (`src/limits.rs`). Đặt bằng biến môi trường, không đặt thì dùng mặc định; 0 là không giới hạn mục đó:
+
+| Biến | Mặc định | Vượt thì |
+|---|---|---|
+| `GAME_CONNS_PER_IP` | 8 kết nối cùng lúc mỗi IP | kết nối mới nhận Error "Quá nhiều kết nối từ địa chỉ này" và bị đóng; đóng một kết nối thì có chỗ lại |
+| `GAME_REGISTERS_PER_IP` | 3 lần đăng ký thành công mỗi IP | RegisterResult lỗi "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau", **không đóng** kết nối, không băm mật khẩu |
+| `GAME_REGISTER_WINDOW_SECS` | 3600 giây (khoảng trượt) | |
+| `GAME_PACKETS_PER_SEC` | 30 gói mỗi giây mỗi kết nối | Error "Gửi gói quá nhanh" rồi đóng |
+| `GAME_PACKET_BURST` | 60 gói gửi dồn một lúc | |
+| `GAME_LIMIT_LOOPBACK` | 0: kết nối từ 127.0.0.1, ::1 không tính vào hai giới hạn theo IP | 1 thì tính cả loopback |
+
+Tần suất gói tính theo thùng token: thùng đầy `GAME_PACKET_BURST` gói, mỗi gói (kể cả Hello, Ping) tốn một, hồi `GAME_PACKETS_PER_SEC` mỗi giây. Client đi bộ gửi Move vài lần mỗi giây và Ping mỗi ~20 giây nên xa mức này. Server in các mức đang dùng lúc khởi động (`Giới hạn: …`). `Shared::with_today` (test) không giới hạn gì; test giới hạn tự đặt bằng `with_limits` (`tests/limits_tcp.rs`).
+
+Mỗi IP là địa chỉ của kết nối TCP (IPv4 gói trong IPv6 tính như IPv4). Server hiện chỉ nghe trên loopback, nên người ngoài vào qua proxy hay tunnel đều mang địa chỉ 127.0.0.1: tính theo IP sẽ chặn cả server, vì vậy mặc định loopback chỉ bị giới hạn tần suất gói. Sau NAT dùng chung thì nhiều người chung một IP; khi đó tăng `GAME_CONNS_PER_IP`. Lượt đăng ký được giữ ngay lúc kiểm (nhiều kết nối cùng IP gửi Register cùng lúc không vượt được) và trả lại khi đăng ký không thành.
 
 ## Database
 
-`migrations/0001_accounts_characters.sql` … `0005_element_stats.sql`:
+`migrations/0001_accounts_characters.sql` … `0011_drop_sample_items.sql` (không có 0009):
 
 - `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
 - `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào hai ràng buộc này để báo đúng lỗi khi hai người tạo cùng lúc.
@@ -495,6 +652,8 @@ Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, t
 - `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
 - `character_skills`: kỹ năng đã học (`character_id`, `skill_id`, `level`).
 - `character_quests`: tiến độ nhiệm vụ (`character_id`, `quest_id`, `step`, `progress`, `done`). Chỉ lưu tiến độ; nội dung nhiệm vụ ở `data/world.toml`.
+- 0007: xoá tiến độ 3 nhiệm vụ mẫu cũ, đưa mọi nhân vật về Làng Thanh Khê (1, 90, 640) khi nạp thế giới thật; 0011: xoá vật phẩm mẫu 5, 6 (đã bỏ khỏi `world.toml`) khỏi túi và đồ đang mặc.
+- `character_daily` (0010): nhiệm vụ ngày, mỗi nhân vật một dòng: `day` (ngày giờ Việt Nam của các lượt đã nhận), `taken` (số lượt, kể cả lượt hủy), nhiệm vụ đang giữ (`quest_id`, NULL là không giữ), `quest_level` (cấp lúc nhận), `progress`, `target`.
 
 ## Cấu trúc
 
@@ -504,6 +663,7 @@ src/
   rules.rs       luật đăng ký, ngày tháng
   accounts.rs    băm mật khẩu, register/login
   characters.rs  bảng lựa chọn, luật tên, chỉ số theo cấp, tạo nhân vật
+  chat.rs        luật chat: làm sạch chữ, độ dài, giới hạn tần suất
   items.rs       túi 42 ô: thêm (xếp chồng), trừ, lấy theo ô
   stats.rs       chỉ số tính từ hệ, cấp, điểm, đồ đang mặc (công thức F2 của game gốc)
   inventory.rs   dùng vật phẩm, mặc/cởi đồ, cộng điểm, học kỹ năng, mua/bán ở cửa hàng
@@ -514,16 +674,20 @@ src/
   mobs.rs        trạng thái quái trên bản đồ (đang bị đánh, chờ hồi sinh)
   rng.rs         bộ sinh số có seed
   quests.rs      xử lý sự kiện nhiệm vụ, trả thưởng
+  daily.rs       nhiệm vụ hằng ngày: menu ở Hương Lão, nhận/hủy/trả, đếm tiến độ, phần thưởng theo bậc cấp, gói 60–61
+  limits.rs      giới hạn kết nối và đăng ký theo IP, thùng token tần suất gói
   store.rs       trait Store (async), MemoryStore
   pg.rs          PgStore (sqlx), chạy migration
   server/mod.rs  nhận kết nối (task đọc gói riêng, đồng hồ lượt), xử lý từng gói; server::client dựng/đọc gói cho test và client thử
   server/fight.rs  thách đấu, nước đi, lượt quái, hết giờ, bỏ chạy, hết trận
+  server/presence.rs  người chơi đang trong game: gửi chéo vào/ra/di chuyển/chat, mỗi nhân vật một kết nối
   main.rs        đọc địa chỉ và DATABASE_URL, chỉ cho loopback, Ctrl+C để dừng
 data/world.toml  bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ, công thức
 migrations/      SQL tạo bảng
 tools/skills-to-toml.py  sinh các khối [[skill]] từ data/skills.json (gói s2c/30 của game gốc)
 examples/try_client.rs
 tests/tcp.rs     chạy server thật trên cổng ngẫu nhiên, nói chuyện qua TCP (bộ nhớ, và PostgreSQL khi có TEST_DATABASE_URL)
+tests/daily_tcp.rs, tests/limits_tcp.rs  nhiệm vụ ngày và giới hạn qua TCP (hàm chung ở tests/common/)
 docker-compose.yml, .env.example
 ```
 
@@ -532,10 +696,10 @@ docker-compose.yml, .env.example
 Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên làm: [docs/remake/roadmap.md](../docs/remake/roadmap.md). Phần của server:
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
-2. **Túi đồ**: vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi; độ bền đồ, nâng cấp, chế tạo.
-3. **Nhiệm vụ**: nhiệm vụ hằng ngày (số lượt mỗi ngày, reset 0 giờ); trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào).
+2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi; nâng cấp, chế tạo; Lái Buôn của thế giới thật bán Hoàn Linh Dược, Kim Đan Dược, Búa Sửa Chữa (sửa `tools/world-from-data.py`).
+3. **Nhiệm vụ**: trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào). Nhiệm vụ hằng ngày đã có (29/11); còn Nâng cấp trang bị (chờ hệ thống nâng cấp), điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback.
-5. Giới hạn số kết nối và số lần đăng ký theo IP trước khi mở ra ngoài.
-6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
-7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).
-8. Trận đấu: hiệu ứng nhiều lượt và có tỉ lệ của kỹ năng (tăng tấn công, phòng thủ, né tránh; giảm phòng thủ; hút máu; triệt tiêu năng lượng), boss nhiều người đánh, vật phẩm x2 EXP. Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast`.
+5. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](#giới-hạn-kết-nối-đăng-ký-tần-suất-gói)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
+6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường).
+7. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
+8. Trận đấu: boss nhiều người đánh; P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](#kỹ-năng)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.

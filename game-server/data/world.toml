@@ -15,7 +15,7 @@
 # Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
 
 # Chỗ nhân vật mới xuất hiện.
-start = { map = 1, x = 200, y = 400 }
+start = { map = 1, x = 90, y = 640 }
 # Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
 start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
 
@@ -104,9 +104,11 @@ evasion_per_agility = 3.0
 crit_agility_divisor = 8.0
 
 # Vật phẩm. stack: số lượng tối đa một ô. price: giá mua ở cửa hàng; sell: giá cửa hàng mua lại (0 là không bán
-# được). use: công dụng khi dùng (hp hồi máu; mp thêm nội lực, chỉ dùng được trong trận). equip: trang bị (slot:
-# weapon, armor, hat, shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner,
-# vitality; cộng thẳng attack, defense, hp, accuracy, evasion, crit).
+# được). use: công dụng khi dùng (hp hồi máu; hp_percent hồi % HP tối đa; mp thêm nội lực, chỉ dùng được trong trận;
+# exp_hours: x2 EXP thắng trận thêm N giờ, chỉ dùng ngoài trận, cộng dồn). equip: trang bị (slot: weapon, armor, hat,
+# shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner, vitality; cộng thẳng attack,
+# defense, hp, accuracy, evasion, crit; durability: độ bền tối đa, mặc định 60, 0 là không hỏng). repair = true: búa,
+# gói Repair tốn 1 cái để sửa một món về đầy độ bền.
 [[item]]
 id = 1
 name = "Bình máu nhỏ"
@@ -137,84 +139,38 @@ price = 100
 sell = 25
 equip = { slot = "armor", level = 1, defense = 1, hp = 20 }
 
+# Vật phẩm thật của game gốc (data/items.json, stack 999). Mã của game, trừ Kim Đan Dược (1) và Búa Sửa Chữa (2)
+# trùng mã hai bình mẫu ở trên nên lấy 10000 + mã game. Giá là giá Xu ở Lái Buôn (P5); Lái Buôn của thế giới thật
+# (vùng sinh bằng tools/world-from-data.py) chưa bán chúng.
+# Hoàn Linh Dược ghi "Bơm 30% sinh lực" nhưng hồi đúng ⌊25% HP tối đa⌋ (344/344 lần dùng trong trận, F3).
 [[item]]
-id = 5
-name = "Nón lá"
-price = 150
-sell = 40
-equip = { slot = "hat", level = 2, defense = 1, agility = 2 }
+id = 0
+name = "Hoàn Linh Dược"
+stack = 999
+price = 109
+use = { hp_percent = 25 }
+
+# "Bơm 25% công lực": +25 nội lực (1 thành của 100), chỉ trong trận (A1).
+[[item]]
+id = 10001
+name = "Kim Đan Dược"
+stack = 999
+price = 109
+use = { mp = 25 }
 
 [[item]]
-id = 6
-name = "Kiếm sắt"
-price = 500
-sell = 120
-equip = { slot = "weapon", level = 5, attack = 5 }
+id = 10002
+name = "Búa Sửa Chữa"
+stack = 999
+price = 73
+repair = true
 
-[[map]]
-id = 1
-name = "Làng Khởi Đầu"
-width = 1600
-height = 800
-
-[[map]]
-id = 2
-name = "Rừng Tre"
-width = 2400
-height = 800
-
-[[npc]]
-id = 1
-name = "Trưởng Làng"
-map = 1
-x = 320
-y = 400
-
-# shop: vật phẩm NPC bán (NPC có shop cũng mua lại đồ của người chơi). Phải đứng gần mới mua bán được.
-[[npc]]
-id = 2
-name = "Thợ Rèn"
-map = 1
-x = 900
-y = 400
-shop = [3, 4, 5, 6]
-
-[[npc]]
-id = 4
-name = "Bà Bán Thuốc"
-map = 1
-x = 600
-y = 400
-shop = [1, 2]
-
-[[npc]]
-id = 3
-name = "Người Đốn Củi"
-map = 2
-x = 500
-y = 400
-
-# Cổng: đứng gần (x, y) thì sang to_map ở (to_x, to_y). min_level không bắt buộc.
-[[portal]]
-id = 1
-name = "Đường ra Rừng Tre"
-map = 1
-x = 1568
-y = 400
-to_map = 2
-to_x = 96
-to_y = 400
-min_level = 3
-
-[[portal]]
-id = 2
-name = "Đường về Làng"
-map = 2
-x = 32
-y = 400
-to_map = 1
-to_x = 1480
-to_y = 400
+# x2 EXP thắng trận trong 24 giờ kể từ lúc dùng, trôi cả lúc offline; dùng thêm khi còn hiệu lực thì cộng dồn.
+[[item]]
+id = 7
+name = "Tăng Kinh Nghiệm"
+stack = 999
+use = { exp_hours = 24 }
 
 # Kỹ năng: 3 cây × 9 kỹ năng × 20 cấp của game gốc (s2c/30, data/skills.json), sinh bằng
 # `python3 game-server/tools/skills-to-toml.py`. Mỗi số là một số cho mọi cấp hoặc mảng 20 số (cấp 1 trước):
@@ -540,83 +496,11 @@ areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10
 # âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
 # sao, vàng người chơi ăn trong trận). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
 # sao, vàng), như MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
-# Hai quái mẫu theo thang quái thật cấp thấp: Gà Điên cấp 1 có 50 HP, Heo Mọi cấp 7 có 146 HP, Kẻ Gây Rối cấp 7
-# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. Không khai exp thì EXP gốc theo cấp quái
+# Quái của các bản đồ thật ở cuối file (tools/world-from-data.py). Không khai exp thì EXP gốc theo cấp quái
 # (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
 # src/world.rs, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
 # skills: mã các kỹ năng quái dùng trong trận; không khai thì mọi kỹ năng cùng hệ (như game gốc: quái mang cả cây
 # kỹ năng của hệ), [] là không dùng kỹ năng.
-[[mob]]
-id = 1
-name = "Lợn Rừng"
-level = 1
-element = 1
-hp = 50
-attack = 7
-defense = 5
-accuracy = 260
-evasion = -350
-heart = 4.4
-yin = 2.5
-peach = 4.5
-drops = [{ item = 1, qty = 1, chance = 0.3 }]
-
-[[mob]]
-id = 2
-name = "Sói Xám"
-level = 3
-element = 4
-hp = 80
-attack = 11
-defense = 8
-accuracy = 260
-evasion = -300
-heart = 4.6
-yin = 2.7
-peach = 4.5
-drops = [{ item = 2, qty = 1, chance = 0.25 }]
-
-# Quái đứng trên bản đồ: phải đứng trong 3 ô mới thách đấu được; thắng thì quái biến mất respawn_secs giây.
-[[spawn]]
-id = 1
-mob = 1
-map = 2
-x = 800
-y = 400
-respawn_secs = 10
-
-[[spawn]]
-id = 2
-mob = 1
-map = 2
-x = 1100
-y = 400
-respawn_secs = 10
-
-[[spawn]]
-id = 3
-mob = 1
-map = 2
-x = 1400
-y = 400
-respawn_secs = 10
-
-[[spawn]]
-id = 4
-mob = 2
-map = 2
-x = 1900
-y = 400
-respawn_secs = 20
-
-[[spawn]]
-id = 5
-mob = 2
-map = 2
-x = 2200
-y = 400
-respawn_secs = 20
-
 # Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
 # Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
 # đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
@@ -642,42 +526,6018 @@ lose_exp_pow = 1.36
 mob_skill_chance = 0.5   # quái có kỹ năng đủ nội lực thì dùng ở 50% số lượt (game gốc, mọi cấp, cả boss)
 mob_skill_level = 1      # cấp kỹ năng của quái: game gốc quái cấp 7–105 đều đánh 3W + 11 (kỹ năng gốc cấp 1)
 
-[[quest]]
-id = 1
-name = "Ngày Đầu Ở Làng"
-description = "Làm quen với mọi người trong làng."
-giver = 1
-steps = [
-  { kind = "talk", npc = 1, text = "Nói chuyện với Trưởng Làng", say = "Chào người mới! Hãy qua chào Thợ Rèn đi." },
-  { kind = "talk", npc = 2, text = "Chào Thợ Rèn", say = "Ồ, người mới à. Về báo với Trưởng Làng là ta đã gặp cậu." },
-  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Tốt lắm. Cầm lấy ít bình máu mà dùng." },
+# Nhiệm vụ hằng ngày như game gốc (docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): nhận ở Hương Lão Trần Bá (102),
+# tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt), sang ngày mới lúc 0 giờ giờ Việt Nam; làm xong về Hương Lão chọn
+# Hoàn thành nhiệm vụ. Mục tiêu = count + per_level × cấp lúc nhận. Phần thưởng theo bậc cấp lúc nhận (cấp làm
+# tròn xuống bội số của reward_step), nội suy thẳng giữa các mốc rewards, ngoài khoảng thì kéo dài theo đoạn gần nhất.
+# Số đo từ nhật ký app (captures/f3-2026-11-23 và app/cllt.db: 5 lần trả, 11 lần nhận; thêm lần trả ở NP1):
+#   - phần thưởng: nhận ở cấp 31, 32 (trả ở cấp 33–36) → 727 EXP, 590 Xu khóa (3 lần); cấp 45 (trả ở 47) → 993, 700;
+#     trả ở cấp 85 → 1.740, 1.010. Cùng 727/590 từ cấp 31 tới 36 nên là theo bậc; bậc 10 cấp là suy luận.
+#   - Nhặt xu: game gốc cần 500 + 50 × cấp Xu khóa (cấp 31: 2.050, 32: 2.100, 44: 2.700, 45: 2.750, 70: 4.000).
+#     Xu khóa đó là đồ rơi của quái (TB 57–662 mỗi trận thắng, tăng theo cấp), tức 9–22 trận thắng. Server chưa có Xu
+#     khóa rơi; Xu của server chỉ từ thỏi vàng, TB 12–22 Xu mỗi trận thắng ở mọi cấp (66.905 trận thắng). Mục tiêu 300
+#     Xu, không theo cấp, giữ số trận gần như game gốc (14–26 trận).
+#   - Sử dụng vật phẩm: 3 (cấp 16, 34, 47, 81); Tiêu diệt Boss: 1 (cấp 27, 44, 67); Nâng cấp trang bị: 1 (cấp 85, 91).
+#   - mã 113 Nhặt xu, 116 Sử dụng vật phẩm là mã game gốc (s2c/1195); 114, 115 là mã tạm (chưa bắt được gói).
+[daily]
+npc = 102
+per_day = 3
+reward_step = 10
+rewards = [
+  { level = 30, exp = 727, xu = 590 },
+  { level = 40, exp = 993, xu = 700 },
+  { level = 80, exp = 1740, xu = 1010 },
 ]
-reward = { exp = 100, xu = 500, items = [[1, 5]] }
 
+[[daily.quest]]
+id = 113
+name = "Nhặt xu"
+text = "Thu thập %d Xu từ đánh quái"
+kind = "xu"             # Xu nhận từ trận thắng
+count = 300
+
+[[daily.quest]]
+id = 116
+name = "Sử dụng vật phẩm"
+text = "Sử dụng %d vật phẩm trong trận đấu"
+kind = "use_item"       # mỗi lần dùng bình trong trận
+count = 3
+
+[[daily.quest]]
+id = 114
+name = "Tiêu diệt Boss"
+text = "Tiêu diệt %d Boss"
+kind = "boss"           # thắng quái boss = true (Thủ Lĩnh Sơn Tặc, Hào Trưởng phía Bắc, phía Nam)
+count = 1
+
+[[daily.quest]]
+id = 115
+name = "Nâng cấp trang bị"
+text = "Nâng cấp thành công trang bị %d lần"
+kind = "upgrade"
+count = 1
+enabled = false         # server chưa có nâng cấp trang bị
+
+# ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
+
+# Đồ thưởng nhiệm vụ (mã của game gốc).
+[[item]]
+id = 48
+name = "Nón Lá"
+equip = { slot = "hat", level = 1, defense = 3, inner = 5 }
+
+[[item]]
+id = 99
+name = "Khăn Vòng"
+equip = { slot = "hat", level = 1, defense = 3, inner = 4 }
+
+[[item]]
+id = 147
+name = "Áo Hào Kiệt"
+equip = { slot = "armor", level = 1, defense = 6, agility = 4 }
+
+[[item]]
+id = 198
+name = "Áo Lụa"
+equip = { slot = "armor", level = 1, defense = 6, hp = 79 }
+
+[[item]]
+id = 670
+name = "Giày Hào Kiệt"
+equip = { slot = "shoes", level = 1, defense = 5, hp = 45 }
+
+[[item]]
+id = 672
+name = "Giày Lụa"
+equip = { slot = "shoes", level = 1, defense = 5, hp = 70 }
+
+[[item]]
+id = 306
+name = "Nhẫn Trơn"
+equip = { slot = "ring", level = 1, attack = 8, crit = 1 }
+
+[[item]]
+id = 700
+name = "Dây Chuyền Trơn"
+equip = { slot = "necklace", level = 1, attack = 9, crit = 1 }
+
+[[item]]
+id = 246
+name = "Đao Đại Hiệp"
+equip = { slot = "weapon", level = 1, attack = 7, power = 7 }
+
+[[item]]
+id = 249
+name = "Chùy Gỗ"
+equip = { slot = "weapon", level = 1, attack = 11, power = 9 }
+
+[[item]]
+id = 252
+name = "Cành Gai"
+equip = { slot = "weapon", level = 1, attack = 11, agility = 10 }
+
+[[item]]
+id = 255
+name = "Kiếm Hào Kiệt"
+equip = { slot = "weapon", level = 1, attack = 9, agility = 8 }
+
+[[item]]
+id = 261
+name = "Rìu Âu Lạc"
+equip = { slot = "weapon", level = 1, attack = 10, inner = 9 }
+
+[[item]]
+id = 264
+name = "Muôi Sắt"
+equip = { slot = "weapon", level = 1, attack = 11, power = 7 }
+
+[[item]]
+id = 273
+name = "Ngư Tinh Kiếm"
+equip = { slot = "weapon", level = 1, attack = 8, power = 8 }
+
+# M1 Làng Thanh Khê: lưới 156 × 23 ô của s2c/11.
+[[map]]
+id = 1
+name = "Làng Thanh Khê"
+width = 4992
+height = 736
+
+[[npc]]
+id = 102
+name = "Hương Lão Trần Bá"
+map = 1
+x = 336
+y = 576
+
+[[npc]]
+id = 111
+name = "Vệ Binh Lê Dũng"
+map = 1
+x = 1167
+y = 672
+
+[[npc]]
+id = 129
+name = "Thành Chủ Nguyễn Khang"
+map = 1
+x = 1472
+y = 416
+
+[[npc]]
+id = 103
+name = "Bà Tư Hạnh"
+map = 1
+x = 700
+y = 608
+
+[[npc]]
+id = 106
+name = "Lái Buôn"
+map = 1
+x = 576
+y = 416
+shop = [1, 2, 3, 4]  # tạm: hàng của bộ mẫu, chưa phải hàng của game gốc
+
+[[npc]]
+id = 161
+name = "Pháp sư"
+map = 1
+x = 712
+y = 512
+
+[[npc]]
+id = 104
+name = "Ngọc Nga"
+map = 1
+x = 915
+y = 544
+
+# M2 Trại Vân Sơn: lưới 90 × 35 ô của s2c/11.
+[[map]]
+id = 2
+name = "Trại Vân Sơn"
+width = 2880
+height = 1120
+
+[[npc]]
+id = 127
+name = "Trại Chủ Phạm Hùng"
+map = 2
+x = 1600
+y = 800
+
+[[npc]]
+id = 141
+name = "Võ Quan Đinh Mộc"
+map = 2
+x = 1730
+y = 800
+
+[[npc]]
+id = 142
+name = "Dân Phu Vân Sơn"
+map = 2
+x = 1830
+y = 736
+
+# M25 Rìa Hồng Giang: lưới 48 × 24 ô của s2c/11.
+[[map]]
+id = 25
+name = "Rìa Hồng Giang"
+width = 1536
+height = 768
+
+[[npc]]
+id = 162
+name = "Tướng Quân Lê Viễn"
+map = 25
+x = 960
+y = 352
+
+# M4 Hồng Giang: lưới 120 × 24 ô của s2c/11.
+[[map]]
+id = 4
+name = "Hồng Giang"
+width = 3840
+height = 768
+
+[[npc]]
+id = 143
+name = "Tiên phong Hồng Giang"
+map = 4
+x = 1008
+y = 352
+
+[[npc]]
+id = 131
+name = "Lính Hồng Giang"
+map = 4
+x = 1072
+y = 352
+
+[[npc]]
+id = 121
+name = "Tướng Xích Vũ"
+map = 4
+x = 1936
+y = 160
+
+[[npc]]
+id = 144
+name = "Phó Tướng Hồng Giang"
+map = 4
+x = 2032
+y = 160
+
+# M10 Cửu Phong: lưới 156 × 23 ô của s2c/11.
+[[map]]
+id = 10
+name = "Cửu Phong"
+width = 4992
+height = 736
+
+[[npc]]
+id = 145
+name = "Tướng phe Thiết Hổ"
+map = 10
+x = 2448
+y = 224
+
+[[npc]]
+id = 132
+name = "Lính Cửu Phong"
+map = 10
+x = 2032
+y = 224
+
+# M5 Lạc Cốc: lưới 156 × 23 ô của s2c/11.
+[[map]]
+id = 5
+name = "Lạc Cốc"
+width = 4992
+height = 736
+
+[[npc]]
+id = 146
+name = "Tướng quân Lạc Cốc"
+map = 5
+x = 1494
+y = 256
+
+[[npc]]
+id = 133
+name = "Lính Lạc Cốc"
+map = 5
+x = 1219
+y = 160
+
+# M8 Bạch Nham: lưới 150 × 30 ô của s2c/11.
+[[map]]
+id = 8
+name = "Bạch Nham"
+width = 4800
+height = 960
+
+[[npc]]
+id = 109
+name = "Tiên phong Bạch Nham"
+map = 8
+x = 1008
+y = 448
+
+[[npc]]
+id = 134
+name = "Lính Bạch Nham"
+map = 8
+x = 2416
+y = 224
+
+# M13 Phong Nguyên: lưới 150 × 30 ô của s2c/11.
+[[map]]
+id = 13
+name = "Phong Nguyên"
+width = 4800
+height = 960
+
+[[npc]]
+id = 147
+name = "Hào trưởng địa phương"
+map = 13
+x = 2288
+y = 384
+
+# M11 Tiên Cốc: lưới 156 × 23 ô của s2c/11.
+[[map]]
+id = 11
+name = "Tiên Cốc"
+width = 4992
+height = 736
+
+[[npc]]
+id = 115
+name = "Thống Lĩnh Định Phong"
+map = 11
+x = 2480
+y = 352
+
+[[npc]]
+id = 117
+name = "Lính Tiên Cốc"
+map = 11
+x = 272
+y = 160
+
+[[npc]]
+id = 148
+name = "Phó Tướng Trịnh Mộc"
+map = 11
+x = 2448
+y = 160
+
+[[npc]]
+id = 149
+name = "Tướng hộ vệ"
+map = 11
+x = 2256
+y = 352
+
+# M12 Tam Khê: lưới 90 × 35 ô của s2c/11.
+[[map]]
+id = 12
+name = "Tam Khê"
+width = 2880
+height = 1120
+
+[[npc]]
+id = 136
+name = "Lính Tam Khê"
+map = 12
+x = 614
+y = 960
+
+[[npc]]
+id = 150
+name = "Tướng thủ thành"
+map = 12
+x = 841
+y = 864
+
+[[npc]]
+id = 151
+name = "Tướng Tạ Hùng"
+map = 12
+x = 1573
+y = 896
+
+[[npc]]
+id = 124
+name = "Thống Lĩnh Hắc Lang"
+map = 12
+x = 1371
+y = 928
+
+# M14 Huyền Hồ: lưới 156 × 23 ô của s2c/11.
+[[map]]
+id = 14
+name = "Huyền Hồ"
+width = 4992
+height = 736
+
+[[npc]]
+id = 137
+name = "Lính Huyền Hồ"
+map = 14
+x = 304
+y = 608
+
+[[npc]]
+id = 153
+name = "Lính thành Vọng Nguyệt"
+map = 14
+x = 4368
+y = 608
+
+[[npc]]
+id = 152
+name = "Hà Văn Dực"
+map = 14
+x = 1296
+y = 352
+
+[[npc]]
+id = 154
+name = "Tướng Hoàng Nghị"
+map = 14
+x = 4624
+y = 608
+
+[[npc]]
+id = 123
+name = "Thống Lĩnh Thiết Kích"
+map = 14
+x = 2288
+y = 288
+
+# M6 Tân Trạch: lưới chưa bắt được, theo NPC và cổng xa nhất.
+[[map]]
+id = 6
+name = "Tân Trạch"
+width = 3200
+height = 1120
+
+[[npc]]
+id = 157
+name = "Đội Trưởng Hà Bá"
+map = 6
+x = 1840
+y = 1024
+
+[[npc]]
+id = 128
+name = "Thống Lĩnh Thiết Phong"
+map = 6
+x = 1552
+y = 384
+
+[[npc]]
+id = 139
+name = "Lính Tân Trạch"
+map = 6
+x = 272
+y = 576
+
+# M7 Nguyệt Đàm: lưới 100 × 27 ô của s2c/11.
+[[map]]
+id = 7
+name = "Nguyệt Đàm"
+width = 3200
+height = 864
+
+[[npc]]
+id = 138
+name = "Lính Nguyệt Đàm"
+map = 7
+x = 882
+y = 416
+
+[[npc]]
+id = 155
+name = "Phó tướng Trác Nham"
+map = 7
+x = 1376
+y = 416
+
+[[npc]]
+id = 156
+name = "Tướng Quân Nguyệt Đàm"
+map = 7
+x = 1537
+y = 224
+
+[[npc]]
+id = 126
+name = "Thống Lĩnh Thạch Vệ"
+map = 7
+x = 1303
+y = 288
+
+[[portal]]
+id = 101301
+name = "Lạc Cốc"
+map = 1
+x = 4960
+y = 336
+to_map = 5
+to_x = 98
+to_y = 112
+min_level = 40
+
+[[portal]]
+id = 101501
+name = "Vân Sơn"
+map = 1
+x = 4960
+y = 656
+to_map = 2
+to_x = 96
+to_y = 464
+min_level = 10
+
+[[portal]]
+id = 101302
+name = "Lạc Cốc"
+map = 2
+x = 32
+y = 624
+to_map = 5
+to_x = 98
+to_y = 560
+min_level = 40
+
+[[portal]]
+id = 101402
+name = "Làng Thanh Khê"
+map = 2
+x = 32
+y = 464
+to_map = 1
+to_x = 4896
+to_y = 656
+
+[[portal]]
+id = 101702
+name = "Tân Trạch"
+map = 2
+x = 2848
+y = 304
+to_map = 6
+to_x = 96
+to_y = 592
+min_level = 110
+
+[[portal]]
+id = 102402
+name = "Rìa Hồng Giang"
+map = 2
+x = 2848
+y = 880
+to_map = 25
+to_x = 96
+to_y = 400
+min_level = 20
+
+[[portal]]
+id = 101625
+name = "Hồng Giang"
+map = 25
+x = 1504
+y = 624
+to_map = 4
+to_x = 96
+to_y = 400
+min_level = 20
+
+[[portal]]
+id = 101525
+name = "Vân Sơn"
+map = 25
+x = 32
+y = 400
+to_map = 2
+to_x = 2784
+to_y = 880
+min_level = 10
+
+[[portal]]
+id = 102004
+name = "Cửu Phong"
+map = 4
+x = 32
+y = 144
+to_map = 10
+to_x = 4896
+to_y = 624
+min_level = 30
+
+[[portal]]
+id = 102404
+name = "Rìa Hồng Giang"
+map = 4
+x = 32
+y = 400
+to_map = 25
+to_x = 1440
+to_y = 624
+min_level = 20
+
+[[portal]]
+id = 101704
+name = "Tân Trạch"
+map = 4
+x = 3808
+y = 176
+to_map = 6
+to_x = 3104
+to_y = 944
+min_level = 110
+
+[[portal]]
+id = 101804
+name = "Nguyệt Đàm"
+map = 4
+x = 3808
+y = 656
+to_map = 7
+to_x = 3104
+to_y = 752
+min_level = 100
+
+[[portal]]
+id = 101110
+name = "Bạch Nham"
+map = 10
+x = 32
+y = 624
+to_map = 8
+to_x = 4704
+to_y = 240
+min_level = 50
+
+[[portal]]
+id = 101210
+name = "Phong Nguyên"
+map = 10
+x = 32
+y = 176
+to_map = 13
+to_x = 4704
+to_y = 464
+min_level = 60
+
+[[portal]]
+id = 101610
+name = "Hồng Giang"
+map = 10
+x = 4960
+y = 624
+to_map = 4
+to_x = 96
+to_y = 144
+min_level = 20
+
+[[portal]]
+id = 102110
+name = "Tiên Cốc"
+map = 10
+x = 4960
+y = 112
+to_map = 11
+to_x = 4896
+to_y = 176
+min_level = 70
+
+[[portal]]
+id = 102210
+name = "Tam Khê"
+map = 10
+x = 4960
+y = 400
+to_map = 12
+to_x = 2784
+to_y = 1040
+min_level = 80
+
+[[portal]]
+id = 101705
+name = "Tân Trạch"
+map = 5
+x = 4959
+y = 144
+to_map = 6
+to_x = 96
+to_y = 208
+min_level = 110
+
+[[portal]]
+id = 101105
+name = "Bạch Nham"
+map = 5
+x = 4959
+y = 592
+to_map = 8
+to_x = 4704
+to_y = 816
+min_level = 50
+
+[[portal]]
+id = 101405
+name = "Làng Thanh Khê"
+map = 5
+x = 34
+y = 112
+to_map = 1
+to_x = 4896
+to_y = 336
+
+[[portal]]
+id = 101505
+name = "Vân Sơn"
+map = 5
+x = 34
+y = 560
+to_map = 2
+to_x = 96
+to_y = 624
+min_level = 10
+
+[[portal]]
+id = 102008
+name = "Cửu Phong"
+map = 8
+x = 4768
+y = 240
+to_map = 10
+to_x = 96
+to_y = 624
+min_level = 30
+
+[[portal]]
+id = 101308
+name = "Lạc Cốc"
+map = 8
+x = 4768
+y = 816
+to_map = 5
+to_x = 4895
+to_y = 592
+min_level = 40
+
+[[portal]]
+id = 102313
+name = "Huyền Hồ"
+map = 13
+x = 4768
+y = 176
+to_map = 14
+to_x = 96
+to_y = 176
+min_level = 90
+
+[[portal]]
+id = 102013
+name = "Cửu Phong"
+map = 13
+x = 4768
+y = 464
+to_map = 10
+to_x = 96
+to_y = 176
+min_level = 30
+
+[[portal]]
+id = 102213
+name = "Tam Khê"
+map = 13
+x = 4768
+y = 752
+to_map = 12
+to_x = 96
+to_y = 176
+min_level = 80
+
+[[portal]]
+id = 101811
+name = "Nguyệt Đàm"
+map = 11
+x = 32
+y = 176
+to_map = 7
+to_x = 3104
+to_y = 144
+min_level = 100
+
+[[portal]]
+id = 102011
+name = "Cửu Phong"
+map = 11
+x = 4960
+y = 176
+to_map = 10
+to_x = 4896
+to_y = 112
+min_level = 30
+
+[[portal]]
+id = 102012
+name = "Cửu Phong"
+map = 12
+x = 2848
+y = 1040
+to_map = 10
+to_x = 4896
+to_y = 400
+min_level = 30
+
+[[portal]]
+id = 101212
+name = "Phong Nguyên"
+map = 12
+x = 32
+y = 176
+to_map = 13
+to_x = 4704
+to_y = 752
+min_level = 60
+
+[[portal]]
+id = 101214
+name = "Phong Nguyên"
+map = 14
+x = 32
+y = 176
+to_map = 13
+to_x = 4704
+to_y = 176
+min_level = 60
+
+[[portal]]
+id = 101306
+name = "Lạc Cốc"
+map = 6
+x = 32
+y = 208
+to_map = 5
+to_x = 4895
+to_y = 144
+min_level = 40
+
+[[portal]]
+id = 101506
+name = "Vân Sơn"
+map = 6
+x = 32
+y = 592
+to_map = 2
+to_x = 2784
+to_y = 304
+min_level = 10
+
+[[portal]]
+id = 101606
+name = "Hồng Giang"
+map = 6
+x = 3168
+y = 944
+to_map = 4
+to_x = 3744
+to_y = 176
+min_level = 20
+
+[[portal]]
+id = 101806
+name = "Nguyệt Đàm"
+map = 6
+x = 3168
+y = 272
+to_map = 7
+to_x = 96
+to_y = 656
+min_level = 100
+
+[[portal]]
+id = 101707
+name = "Tân Trạch"
+map = 7
+x = 32
+y = 656
+to_map = 6
+to_x = 3104
+to_y = 272
+min_level = 110
+
+[[portal]]
+id = 102107
+name = "Tiên Cốc"
+map = 7
+x = 3168
+y = 144
+to_map = 11
+to_x = 96
+to_y = 176
+min_level = 70
+
+[[portal]]
+id = 101607
+name = "Hồng Giang"
+map = 7
+x = 3168
+y = 752
+to_map = 4
+to_x = 3744
+to_y = 656
+min_level = 20
+
+# Quái. Chỉ số đo trên các trận đã ghi (data/mobs.json); EXP gốc, AI theo cấp như mặc định của [battle].
+# đo 14 trận
+[[mob]]
+id = 0
+name = "Gà Điên"
+level = 1
+element = 4
+hp = 50
+attack = 4
+defense = 24
+
+# đo 157 trận
+[[mob]]
+id = 1
+name = "Heo Mọi"
+level = 7
+element = 2
+hp = 146
+attack = 9
+defense = 17
+
+# đo 144 trận
+[[mob]]
+id = 2
+name = "Kẻ Gây Rối"
+level = 7
+element = 1
+hp = 198
+attack = 18
+defense = 14
+
+# đo 350 trận; Tấn công suy luận
+[[mob]]
+id = 3
+name = "Sơn Tặc"
+level = 9
+element = 1
+hp = 248
+attack = 15
+defense = 18
+
+# đo 936 trận
+[[mob]]
+id = 86
+name = "Chỉ Huy Sơn Tặc"
+level = 10
+element = 2
+hp = 202
+attack = 12
+defense = 18
+
+# đo 275 trận
+[[mob]]
+id = 4
+name = "Sói Xám"
+level = 11
+element = 2
+hp = 220
+attack = 15
+defense = 24
+
+# đo 36 trận
+[[mob]]
+id = 85
+name = "Thủ Lĩnh Sơn Tặc"
+level = 11
+element = 1
+hp = 5000
+attack = 44
+defense = 36
+boss = true
+
+# đo 298 trận
+[[mob]]
+id = 5
+name = "Cóc Xanh"
+level = 13
+element = 4
+hp = 249
+attack = 41
+defense = 23
+
+# đo 405 trận
+[[mob]]
+id = 6
+name = "Cua Càng"
+level = 15
+element = 4
+hp = 283
+attack = 49
+defense = 28
+
+# đo 777 trận
+[[mob]]
+id = 7
+name = "Kẻ Quấy Phá"
+level = 20
+element = 1
+hp = 526
+attack = 50
+defense = 19
+
+# đo 31 trận
+[[mob]]
+id = 87
+name = "Võ Quan Đinh Mộc"
+level = 20
+element = 1
+hp = 526
+attack = 49
+defense = 25
+
+# đo 37 trận
+[[mob]]
+id = 88
+name = "Hào Trưởng phía Bắc"
+level = 21
+element = 1
+hp = 20000
+attack = 94
+defense = 35
+boss = true
+
+# đo 38 trận
+[[mob]]
+id = 89
+name = "Hào Trưởng phía Nam"
+level = 21
+element = 4
+hp = 20000
+attack = 94
+defense = 36
+boss = true
+
+# đo 1975 trận; mã của project
+[[mob]]
+id = 200
+name = "Chim Điên"
+level = 25
+element = 2
+hp = 491
+attack = 34
+defense = 29
+
+# đo 21 trận
+[[mob]]
+id = 90
+name = "Tiên phong Hồng Giang"
+level = 28
+element = 2
+hp = 556
+attack = 39
+defense = 30
+
+# đo 4554 trận; mã của project
+[[mob]]
+id = 201
+name = "Hỏa Hầu"
+level = 29
+element = 1
+hp = 766
+attack = 67
+defense = 19
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 202
+name = "Lính canh Hồng Giang"
+level = 29
+element = 2
+hp = 656
+attack = 80
+defense = 31
+
+# đo 28 trận; mã của project
+[[mob]]
+id = 203
+name = "Phó Tướng Hồng Giang"
+level = 30
+element = 4
+hp = 560
+attack = 103
+defense = 25
+
+# đo 1473 trận
+[[mob]]
+id = 10
+name = "Cá Sấu"
+level = 31
+element = 4
+hp = 577
+attack = 108
+defense = 24
+
+# đo 3139 trận
+[[mob]]
+id = 11
+name = "Cóc Tía"
+level = 35
+element = 4
+hp = 661
+attack = 124
+defense = 26
+
+# đo 33 trận; mã của project
+[[mob]]
+id = 204
+name = "Tướng Xích Vũ"
+level = 35
+element = 1
+hp = 35000
+attack = 170
+defense = 31
+boss = true
+
+# đo 1999 trận; mã của project
+[[mob]]
+id = 205
+name = "Thỏ Hồng"
+level = 39
+element = 4
+hp = 755
+attack = 148
+defense = 29
+
+# đo 3411 trận
+[[mob]]
+id = 12
+name = "Huyết Lang"
+level = 40
+element = 1
+hp = 1080
+attack = 102
+defense = 26
+
+# đo 26 trận; mã của project
+[[mob]]
+id = 206
+name = "Tướng phe Thiết Hổ"
+level = 42
+element = 1
+hp = 1127
+attack = 109
+defense = 26
+
+# đo 36 trận; mã của project
+[[mob]]
+id = 207
+name = "Tướng Thiết Hổ"
+level = 45
+element = 1
+hp = 50000
+attack = 254
+defense = 37
+boss = true
+
+# đo 5059 trận; mã của project
+[[mob]]
+id = 208
+name = "Heo Lửa"
+level = 46
+element = 1
+hp = 1270
+attack = 125
+defense = 31
+
+# đo 2017 trận; mã của project
+[[mob]]
+id = 209
+name = "Báo Đốm"
+level = 51
+element = 2
+hp = 1192
+attack = 135
+defense = 59
+
+# đo 3245 trận; mã của project
+[[mob]]
+id = 210
+name = "Heo Tím"
+level = 51
+element = 2
+hp = 1192
+attack = 131
+defense = 60
+
+# đo 18 trận
+[[mob]]
+id = 96
+name = "Tướng quân Lạc Cốc"
+level = 52
+element = 2
+hp = 1208
+attack = 138
+defense = 58
+
+# đo 824 trận; mã của project
+[[mob]]
+id = 211
+name = "Hổ Vằn"
+level = 53
+element = 1
+hp = 1584
+attack = 177
+defense = 46
+
+# đo 16 trận; mã của project
+[[mob]]
+id = 212
+name = "Lính Bạch Nham"
+level = 53
+element = 4
+hp = 1167
+attack = 329
+defense = 49
+
+# đo 24 trận; mã của project
+[[mob]]
+id = 213
+name = "Thỏ Xanh"
+level = 53
+element = 4
+hp = 1167
+attack = 292
+defense = 56
+
+# đo 30 trận
+[[mob]]
+id = 99
+name = "Tiên phong Bạch Nham"
+level = 55
+element = 2
+hp = 1314
+attack = 172
+defense = 64
+
+# đo 55 trận
+[[mob]]
+id = 97
+name = "Tướng Hùng Liệt"
+level = 55
+element = 1
+hp = 65000
+attack = 341
+defense = 32
+boss = true
+
+# đo 1657 trận; mã của project
+[[mob]]
+id = 214
+name = "Voi Mập"
+level = 56
+element = 4
+hp = 1270
+attack = 289
+defense = 54
+
+# đo 885 trận
+[[mob]]
+id = 40
+name = "Tiểu Yêu Dê"
+level = 58
+element = 2
+hp = 1362
+attack = 181
+defense = 63
+
+# đo 750 trận; mã của project
+[[mob]]
+id = 215
+name = "Gà Lửa"
+level = 61
+element = 1
+hp = 1826
+attack = 211
+defense = 49
+
+# đo 2547 trận; mã của project
+[[mob]]
+id = 216
+name = "Báo Đen"
+level = 62
+element = 2
+hp = 1430
+attack = 174
+defense = 61
+
+# đo 677 trận; mã của project
+[[mob]]
+id = 217
+name = "Đại Yêu Dê"
+level = 62
+element = 4
+hp = 1360
+attack = 296
+defense = 51
+
+# đo 569 trận; mã của project
+[[mob]]
+id = 218
+name = "Gà Tinh"
+level = 65
+element = 4
+hp = 1461
+attack = 358
+defense = 56
+
+# đo 149 trận
+[[mob]]
+id = 100
+name = "Tướng Thiết Kích"
+level = 65
+element = 2
+hp = 80000
+attack = 472
+defense = 32
+boss = true
+
+# đo 1962 trận
+[[mob]]
+id = 21
+name = "Gà Trống Yêu Tinh"
+level = 68
+element = 2
+hp = 1583
+attack = 211
+defense = 64
+
+# đo 312 trận; mã của project
+[[mob]]
+id = 219
+name = "Voi Điên"
+level = 70
+element = 1
+hp = 2083
+attack = 288
+defense = 50
+
+# đo 3849 trận; mã của project
+[[mob]]
+id = 220
+name = "Dơi Tím"
+level = 71
+element = 2
+hp = 1631
+attack = 226
+defense = 62
+
+# đo 16 trận; mã của project
+[[mob]]
+id = 221
+name = "Lính Tiên Cốc"
+level = 72
+element = 4
+hp = 1566
+attack = 400
+defense = 51
+
+# đo 179 trận; mã của project
+[[mob]]
+id = 222
+name = "Yêu Cáo Chiến Sĩ"
+level = 72
+element = 4
+hp = 1566
+attack = 410
+defense = 51
+
+# đo 468 trận; mã của project
+[[mob]]
+id = 223
+name = "Mãnh Hổ"
+level = 73
+element = 1
+hp = 2155
+attack = 294
+defense = 48
+
+# đo 378 trận; mã của project
+[[mob]]
+id = 224
+name = "Hoa Hồng Gai"
+level = 75
+element = 4
+hp = 1611
+attack = 443
+defense = 49
+
+# đo 332 trận; mã của project
+[[mob]]
+id = 225
+name = "Tướng Trấn Vũ"
+level = 75
+element = 1
+hp = 95000
+attack = 589
+defense = 32
+boss = true
+
+# đo 15 trận; mã của project
+[[mob]]
+id = 226
+name = "Phó Tướng Trịnh Mộc"
+level = 78
+element = 4
+hp = 1656
+attack = 441
+defense = 48
+
+# đo 823 trận; mã của project
+[[mob]]
+id = 227
+name = "Lam Linh"
+level = 79
+element = 4
+hp = 1671
+attack = 465
+defense = 48
+
+# đo 7048 trận; mã của project
+[[mob]]
+id = 228
+name = "Quái Điểu"
+level = 80
+element = 2
+hp = 1783
+attack = 233
+defense = 59
+
+# đo 14 trận; mã của project
+[[mob]]
+id = 229
+name = "Tướng hộ vệ"
+level = 80
+element = 2
+hp = 1783
+attack = 238
+defense = 59
+
+# đo 1053 trận; mã của project
+[[mob]]
+id = 230
+name = "Yêu Cáo Chiến Binh"
+level = 82
+element = 4
+hp = 1794
+attack = 558
+defense = 53
+
+# đo 298 trận; mã của project
+[[mob]]
+id = 231
+name = "Báo Hồng"
+level = 83
+element = 2
+hp = 1906
+attack = 274
+defense = 65
+
+# đo 714 trận; mã của project
+[[mob]]
+id = 232
+name = "Hỏa Điểu"
+level = 83
+element = 1
+hp = 2458
+attack = 340
+defense = 51
+
+# đo 464 trận; mã của project
+[[mob]]
+id = 233
+name = "Mộc Linh"
+level = 85
+element = 4
+hp = 1839
+attack = 522
+defense = 44
+
+# đo 365 trận; mã của project
+[[mob]]
+id = 234
+name = "Tướng Vũ Kình"
+level = 85
+element = 1
+hp = 110000
+attack = 701
+defense = 35
+boss = true
+
+# đo 558 trận; mã của project
+[[mob]]
+id = 235
+name = "Quái Nhân Đầu Trọc"
+level = 89
+element = 4
+hp = 1899
+attack = 526
+defense = 50
+
+# đo 1177 trận; mã của project
+[[mob]]
+id = 236
+name = "Thanh Xà"
+level = 89
+element = 2
+hp = 2006
+attack = 259
+defense = 62
+
+# đo 5474 trận; mã của project
+[[mob]]
+id = 237
+name = "Quái Nhân"
+level = 90
+element = 2
+hp = 2022
+attack = 276
+defense = 62
+
+# đo 16 trận; mã của project
+[[mob]]
+id = 238
+name = "Tướng thủ thành"
+level = 90
+element = 4
+hp = 1914
+attack = 518
+defense = 49
+
+# đo 12 trận; mã của project
+[[mob]]
+id = 239
+name = "Tướng Tạ Hùng"
+level = 93
+element = 2
+hp = 2074
+attack = 300
+defense = 61
+
+# đo 1029 trận; mã của project
+[[mob]]
+id = 240
+name = "Độc Điểu"
+level = 93
+element = 4
+hp = 1959
+attack = 565
+defense = 48
+
+# đo 1170 trận; mã của project
+[[mob]]
+id = 241
+name = "Lão Yêu Dê"
+level = 95
+element = 4
+hp = 1989
+attack = 570
+defense = 47
+
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 242
+name = "Lính Huyền Hồ"
+level = 95
+element = 4
+hp = 1989
+attack = 673
+defense = 59
+
+# đo 229 trận; mã của project
+[[mob]]
+id = 243
+name = "Tướng Nham Hổ"
+level = 95
+element = 1
+hp = 125000
+attack = 871
+defense = 36
+boss = true
+
+# đo 7716 trận; mã của project
+[[mob]]
+id = 244
+name = "Độc Hoa"
+level = 95
+element = 2
+hp = 2106
+attack = 291
+defense = 60
+
+# đo 2 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 245
+name = "Hà Văn Dực"
+level = 100
+element = 1
+hp = 2947
+attack = 544
+defense = 60
+
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 246
+name = "Lính thành Vọng Nguyệt"
+level = 100
+element = 4
+hp = 2164
+attack = 807
+defense = 60
+
+# đo 4417 trận; mã của project
+[[mob]]
+id = 247
+name = "Hổ Nanh Kiếm"
+level = 101
+element = 2
+hp = 2301
+attack = 337
+defense = 65
+
+# đo 608 trận; mã của project
+[[mob]]
+id = 248
+name = "Huyết Độc Hoa"
+level = 105
+element = 1
+hp = 3061
+attack = 439
+defense = 53
+
+# đo 3 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 249
+name = "Tướng Hoàng Nghị"
+level = 105
+element = 4
+hp = 2239
+attack = 671
+defense = 62
+
+# đo 30 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 250
+name = "Đàm Xuyên"
+level = 105
+element = 2
+hp = 140000
+attack = 1239
+defense = 36
+boss = true
+
+# đo 17 trận; mã của project
+[[mob]]
+id = 251
+name = "Thủy Xà"
+level = 108
+element = 4
+hp = 2284
+attack = 844
+defense = 53
+
+# đo 37 trận; mã của project
+[[mob]]
+id = 252
+name = "Hồng Xà"
+level = 114
+element = 4
+hp = 2374
+attack = 726
+defense = 53
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 253
+name = "Mầm Yêu"
+level = 120
+element = 0
+hp = 2872
+attack = 584
+defense = 66
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 254
+name = "Thạch Khôi"
+level = 120
+element = 0
+hp = 165993
+attack = 1279
+defense = 37
+boss = true
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 255
+name = "Cam Xà"
+level = 125
+element = 0
+hp = 2996
+attack = 618
+defense = 68
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 256
+name = "Tiểu Mã Diện"
+level = 125
+element = 0
+hp = 2996
+attack = 618
+defense = 68
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 257
+name = "Lôi Tướng"
+level = 130
+element = 0
+hp = 182672
+attack = 1462
+defense = 38
+boss = true
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 258
+name = "Báo Nâu"
+level = 132
+element = 0
+hp = 3171
+attack = 667
+defense = 70
+
+# Quái đứng trên bản đồ: số con một khu như game gốc (s2c/43); chỗ đứng là tạm.
+[[spawn]]
+id = 1
+mob = 0
+map = 1
+x = 1700
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 2
+mob = 0
+map = 1
+x = 1785
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 3
+mob = 0
+map = 1
+x = 1871
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 4
+mob = 0
+map = 1
+x = 1957
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 5
+mob = 0
+map = 1
+x = 2042
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 6
+mob = 0
+map = 1
+x = 2128
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 7
+mob = 0
+map = 1
+x = 2214
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 8
+mob = 0
+map = 1
+x = 2300
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 9
+mob = 1
+map = 1
+x = 2300
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 10
+mob = 1
+map = 1
+x = 2420
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 11
+mob = 1
+map = 1
+x = 2540
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 12
+mob = 1
+map = 1
+x = 2660
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 13
+mob = 1
+map = 1
+x = 2780
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 14
+mob = 1
+map = 1
+x = 2900
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 15
+mob = 2
+map = 1
+x = 2900
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 16
+mob = 2
+map = 1
+x = 3020
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 17
+mob = 2
+map = 1
+x = 3140
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 18
+mob = 2
+map = 1
+x = 3260
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 19
+mob = 2
+map = 1
+x = 3380
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 20
+mob = 2
+map = 1
+x = 3500
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 21
+mob = 3
+map = 1
+x = 3500
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 22
+mob = 3
+map = 1
+x = 3600
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 23
+mob = 3
+map = 1
+x = 3700
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 24
+mob = 3
+map = 1
+x = 3800
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 25
+mob = 3
+map = 1
+x = 3900
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 26
+mob = 3
+map = 1
+x = 4000
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 27
+mob = 86
+map = 1
+x = 4000
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 28
+mob = 86
+map = 1
+x = 4116
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 29
+mob = 86
+map = 1
+x = 4233
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 30
+mob = 86
+map = 1
+x = 4350
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 31
+mob = 86
+map = 1
+x = 4466
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 32
+mob = 86
+map = 1
+x = 4583
+y = 608
+respawn_secs = 15
+
+[[spawn]]
+id = 33
+mob = 86
+map = 1
+x = 4700
+y = 608
+respawn_secs = 15
+
+# boss, ô (133, 19) của s2c/1177
+[[spawn]]
+id = 34
+mob = 85
+map = 1
+x = 4256
+y = 608
+respawn_secs = 60
+
+[[spawn]]
+id = 35
+mob = 1
+map = 2
+x = 150
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 36
+mob = 1
+map = 2
+x = 262
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 37
+mob = 1
+map = 2
+x = 375
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 38
+mob = 1
+map = 2
+x = 487
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 39
+mob = 1
+map = 2
+x = 600
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 40
+mob = 3
+map = 2
+x = 600
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 41
+mob = 3
+map = 2
+x = 712
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 42
+mob = 3
+map = 2
+x = 825
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 43
+mob = 3
+map = 2
+x = 937
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 44
+mob = 3
+map = 2
+x = 1050
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 45
+mob = 4
+map = 2
+x = 1050
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 46
+mob = 4
+map = 2
+x = 1140
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 47
+mob = 4
+map = 2
+x = 1230
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 48
+mob = 4
+map = 2
+x = 1320
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 49
+mob = 4
+map = 2
+x = 1410
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 50
+mob = 4
+map = 2
+x = 1500
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 51
+mob = 5
+map = 2
+x = 2000
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 52
+mob = 5
+map = 2
+x = 2175
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 53
+mob = 5
+map = 2
+x = 2350
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 54
+mob = 5
+map = 2
+x = 2525
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 55
+mob = 5
+map = 2
+x = 2700
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 56
+mob = 6
+map = 2
+x = 2100
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 57
+mob = 6
+map = 2
+x = 2275
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 58
+mob = 6
+map = 2
+x = 2450
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 59
+mob = 6
+map = 2
+x = 2625
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 60
+mob = 6
+map = 2
+x = 2800
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 61
+mob = 7
+map = 2
+x = 300
+y = 1056
+respawn_secs = 15
+
+[[spawn]]
+id = 62
+mob = 7
+map = 2
+x = 575
+y = 1056
+respawn_secs = 15
+
+[[spawn]]
+id = 63
+mob = 7
+map = 2
+x = 850
+y = 1056
+respawn_secs = 15
+
+[[spawn]]
+id = 64
+mob = 7
+map = 2
+x = 1125
+y = 1056
+respawn_secs = 15
+
+[[spawn]]
+id = 65
+mob = 7
+map = 2
+x = 1400
+y = 1056
+respawn_secs = 15
+
+# boss, ô (58, 12) của s2c/1177
+[[spawn]]
+id = 66
+mob = 89
+map = 2
+x = 1856
+y = 384
+respawn_secs = 60
+
+# boss, ô (60, 12) của s2c/1177
+[[spawn]]
+id = 67
+mob = 88
+map = 2
+x = 1920
+y = 384
+respawn_secs = 60
+
+[[spawn]]
+id = 68
+mob = 3
+map = 4
+x = 256
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 69
+mob = 3
+map = 4
+x = 378
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 70
+mob = 3
+map = 4
+x = 501
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 71
+mob = 3
+map = 4
+x = 623
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 72
+mob = 3
+map = 4
+x = 746
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 73
+mob = 200
+map = 4
+x = 810
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 74
+mob = 200
+map = 4
+x = 932
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 75
+mob = 200
+map = 4
+x = 1055
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 76
+mob = 200
+map = 4
+x = 1177
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 77
+mob = 200
+map = 4
+x = 1300
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 78
+mob = 201
+map = 4
+x = 1364
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 79
+mob = 201
+map = 4
+x = 1486
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 80
+mob = 201
+map = 4
+x = 1609
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 81
+mob = 201
+map = 4
+x = 1731
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 82
+mob = 201
+map = 4
+x = 1854
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 83
+mob = 10
+map = 4
+x = 1918
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 84
+mob = 10
+map = 4
+x = 2016
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 85
+mob = 10
+map = 4
+x = 2114
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 86
+mob = 10
+map = 4
+x = 2212
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 87
+mob = 10
+map = 4
+x = 2310
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 88
+mob = 10
+map = 4
+x = 2408
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 89
+mob = 11
+map = 4
+x = 2472
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 90
+mob = 11
+map = 4
+x = 2594
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 91
+mob = 11
+map = 4
+x = 2717
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 92
+mob = 11
+map = 4
+x = 2839
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 93
+mob = 11
+map = 4
+x = 2962
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 94
+mob = 12
+map = 4
+x = 3026
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 95
+mob = 12
+map = 4
+x = 3148
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 96
+mob = 12
+map = 4
+x = 3271
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 97
+mob = 12
+map = 4
+x = 3393
+y = 384
+respawn_secs = 15
+
+[[spawn]]
+id = 98
+mob = 12
+map = 4
+x = 3516
+y = 384
+respawn_secs = 15
+
+# boss, ô (15, 12) của s2c/1177
+[[spawn]]
+id = 99
+mob = 204
+map = 4
+x = 480
+y = 384
+respawn_secs = 60
+
+[[spawn]]
+id = 100
+mob = 208
+map = 10
+x = 256
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 101
+mob = 208
+map = 10
+x = 422
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 102
+mob = 208
+map = 10
+x = 588
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 103
+mob = 208
+map = 10
+x = 755
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 104
+mob = 208
+map = 10
+x = 921
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 105
+mob = 208
+map = 10
+x = 1088
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 106
+mob = 213
+map = 10
+x = 1152
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 107
+mob = 213
+map = 10
+x = 1318
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 108
+mob = 213
+map = 10
+x = 1484
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 109
+mob = 213
+map = 10
+x = 1651
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 110
+mob = 213
+map = 10
+x = 1817
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 111
+mob = 213
+map = 10
+x = 1984
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 112
+mob = 209
+map = 10
+x = 2048
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 113
+mob = 209
+map = 10
+x = 2214
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 114
+mob = 209
+map = 10
+x = 2380
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 115
+mob = 209
+map = 10
+x = 2547
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 116
+mob = 209
+map = 10
+x = 2713
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 117
+mob = 209
+map = 10
+x = 2880
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 118
+mob = 205
+map = 10
+x = 2944
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 119
+mob = 205
+map = 10
+x = 3110
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 120
+mob = 205
+map = 10
+x = 3276
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 121
+mob = 205
+map = 10
+x = 3443
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 122
+mob = 205
+map = 10
+x = 3609
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 123
+mob = 205
+map = 10
+x = 3776
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 124
+mob = 12
+map = 10
+x = 3840
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 125
+mob = 12
+map = 10
+x = 4006
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 126
+mob = 12
+map = 10
+x = 4172
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 127
+mob = 12
+map = 10
+x = 4339
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 128
+mob = 12
+map = 10
+x = 4505
+y = 576
+respawn_secs = 15
+
+[[spawn]]
+id = 129
+mob = 12
+map = 10
+x = 4672
+y = 576
+respawn_secs = 15
+
+# boss, ô (130, 18) của s2c/1177
+[[spawn]]
+id = 130
+mob = 207
+map = 10
+x = 4160
+y = 576
+respawn_secs = 60
+
+[[spawn]]
+id = 131
+mob = 211
+map = 5
+x = 256
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 132
+mob = 211
+map = 5
+x = 464
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 133
+mob = 211
+map = 5
+x = 672
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 134
+mob = 211
+map = 5
+x = 880
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 135
+mob = 211
+map = 5
+x = 1088
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 136
+mob = 209
+map = 5
+x = 1152
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 137
+mob = 209
+map = 5
+x = 1318
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 138
+mob = 209
+map = 5
+x = 1484
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 139
+mob = 209
+map = 5
+x = 1651
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 140
+mob = 209
+map = 5
+x = 1817
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 141
+mob = 209
+map = 5
+x = 1984
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 142
+mob = 214
+map = 5
+x = 2048
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 143
+mob = 214
+map = 5
+x = 2256
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 144
+mob = 214
+map = 5
+x = 2464
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 145
+mob = 214
+map = 5
+x = 2672
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 146
+mob = 214
+map = 5
+x = 2880
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 147
+mob = 40
+map = 5
+x = 2944
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 148
+mob = 40
+map = 5
+x = 3152
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 149
+mob = 40
+map = 5
+x = 3360
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 150
+mob = 40
+map = 5
+x = 3568
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 151
+mob = 40
+map = 5
+x = 3776
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 152
+mob = 210
+map = 5
+x = 3840
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 153
+mob = 210
+map = 5
+x = 4048
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 154
+mob = 210
+map = 5
+x = 4256
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 155
+mob = 210
+map = 5
+x = 4464
+y = 416
+respawn_secs = 15
+
+[[spawn]]
+id = 156
+mob = 210
+map = 5
+x = 4672
+y = 416
+respawn_secs = 15
+
+# boss, ô (111, 13) của s2c/1177
+[[spawn]]
+id = 157
+mob = 97
+map = 5
+x = 3552
+y = 416
+respawn_secs = 60
+
+[[spawn]]
+id = 158
+mob = 215
+map = 8
+x = 256
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 159
+mob = 215
+map = 8
+x = 386
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 160
+mob = 215
+map = 8
+x = 516
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 161
+mob = 215
+map = 8
+x = 646
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 162
+mob = 215
+map = 8
+x = 776
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 163
+mob = 215
+map = 8
+x = 906
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 164
+mob = 216
+map = 8
+x = 970
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 165
+mob = 216
+map = 8
+x = 1100
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 166
+mob = 216
+map = 8
+x = 1230
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 167
+mob = 216
+map = 8
+x = 1360
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 168
+mob = 216
+map = 8
+x = 1490
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 169
+mob = 216
+map = 8
+x = 1620
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 170
+mob = 217
+map = 8
+x = 1684
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 171
+mob = 217
+map = 8
+x = 1814
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 172
+mob = 217
+map = 8
+x = 1944
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 173
+mob = 217
+map = 8
+x = 2074
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 174
+mob = 217
+map = 8
+x = 2204
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 175
+mob = 217
+map = 8
+x = 2334
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 176
+mob = 21
+map = 8
+x = 2398
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 177
+mob = 21
+map = 8
+x = 2528
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 178
+mob = 21
+map = 8
+x = 2658
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 179
+mob = 21
+map = 8
+x = 2788
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 180
+mob = 21
+map = 8
+x = 2918
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 181
+mob = 21
+map = 8
+x = 3048
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 182
+mob = 218
+map = 8
+x = 3112
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 183
+mob = 218
+map = 8
+x = 3242
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 184
+mob = 218
+map = 8
+x = 3372
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 185
+mob = 218
+map = 8
+x = 3502
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 186
+mob = 218
+map = 8
+x = 3632
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 187
+mob = 218
+map = 8
+x = 3762
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 188
+mob = 214
+map = 8
+x = 3826
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 189
+mob = 214
+map = 8
+x = 3988
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 190
+mob = 214
+map = 8
+x = 4151
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 191
+mob = 214
+map = 8
+x = 4313
+y = 800
+respawn_secs = 15
+
+[[spawn]]
+id = 192
+mob = 214
+map = 8
+x = 4476
+y = 800
+respawn_secs = 15
+
+# boss, ô (88, 25) của s2c/1177
+[[spawn]]
+id = 193
+mob = 100
+map = 8
+x = 2816
+y = 800
+respawn_secs = 60
+
+[[spawn]]
+id = 194
+mob = 219
+map = 13
+x = 256
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 195
+mob = 219
+map = 13
+x = 393
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 196
+mob = 219
+map = 13
+x = 530
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 197
+mob = 219
+map = 13
+x = 667
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 198
+mob = 219
+map = 13
+x = 804
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 199
+mob = 220
+map = 13
+x = 868
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 200
+mob = 220
+map = 13
+x = 1005
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 201
+mob = 220
+map = 13
+x = 1142
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 202
+mob = 220
+map = 13
+x = 1279
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 203
+mob = 220
+map = 13
+x = 1416
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 204
+mob = 222
+map = 13
+x = 1480
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 205
+mob = 222
+map = 13
+x = 1589
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 206
+mob = 222
+map = 13
+x = 1699
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 207
+mob = 222
+map = 13
+x = 1808
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 208
+mob = 222
+map = 13
+x = 1918
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 209
+mob = 222
+map = 13
+x = 2028
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 210
+mob = 223
+map = 13
+x = 2092
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 211
+mob = 223
+map = 13
+x = 2229
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 212
+mob = 223
+map = 13
+x = 2366
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 213
+mob = 223
+map = 13
+x = 2503
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 214
+mob = 223
+map = 13
+x = 2640
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 215
+mob = 224
+map = 13
+x = 2704
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 216
+mob = 224
+map = 13
+x = 2841
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 217
+mob = 224
+map = 13
+x = 2978
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 218
+mob = 224
+map = 13
+x = 3115
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 219
+mob = 224
+map = 13
+x = 3252
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 220
+mob = 227
+map = 13
+x = 3316
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 221
+mob = 227
+map = 13
+x = 3453
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 222
+mob = 227
+map = 13
+x = 3590
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 223
+mob = 227
+map = 13
+x = 3727
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 224
+mob = 227
+map = 13
+x = 3864
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 225
+mob = 228
+map = 13
+x = 3928
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 226
+mob = 228
+map = 13
+x = 4065
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 227
+mob = 228
+map = 13
+x = 4202
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 228
+mob = 228
+map = 13
+x = 4339
+y = 736
+respawn_secs = 15
+
+[[spawn]]
+id = 229
+mob = 228
+map = 13
+x = 4476
+y = 736
+respawn_secs = 15
+
+# boss, ô (46, 23) của s2c/1177
+[[spawn]]
+id = 230
+mob = 225
+map = 13
+x = 1472
+y = 736
+respawn_secs = 60
+
+[[spawn]]
+id = 231
+mob = 228
+map = 11
+x = 256
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 232
+mob = 228
+map = 11
+x = 392
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 233
+mob = 228
+map = 11
+x = 528
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 234
+mob = 228
+map = 11
+x = 665
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 235
+mob = 228
+map = 11
+x = 801
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 236
+mob = 228
+map = 11
+x = 938
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 237
+mob = 230
+map = 11
+x = 1002
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 238
+mob = 230
+map = 11
+x = 1172
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 239
+mob = 230
+map = 11
+x = 1343
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 240
+mob = 230
+map = 11
+x = 1513
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 241
+mob = 230
+map = 11
+x = 1684
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 242
+mob = 231
+map = 11
+x = 1748
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 243
+mob = 231
+map = 11
+x = 1884
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 244
+mob = 231
+map = 11
+x = 2020
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 245
+mob = 231
+map = 11
+x = 2157
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 246
+mob = 231
+map = 11
+x = 2293
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 247
+mob = 231
+map = 11
+x = 2430
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 248
+mob = 232
+map = 11
+x = 2494
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 249
+mob = 232
+map = 11
+x = 2630
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 250
+mob = 232
+map = 11
+x = 2766
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 251
+mob = 232
+map = 11
+x = 2903
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 252
+mob = 232
+map = 11
+x = 3039
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 253
+mob = 232
+map = 11
+x = 3176
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 254
+mob = 233
+map = 11
+x = 3240
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 255
+mob = 233
+map = 11
+x = 3376
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 256
+mob = 233
+map = 11
+x = 3512
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 257
+mob = 233
+map = 11
+x = 3649
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 258
+mob = 233
+map = 11
+x = 3785
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 259
+mob = 233
+map = 11
+x = 3922
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 260
+mob = 236
+map = 11
+x = 3986
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 261
+mob = 236
+map = 11
+x = 4122
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 262
+mob = 236
+map = 11
+x = 4258
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 263
+mob = 236
+map = 11
+x = 4395
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 264
+mob = 236
+map = 11
+x = 4531
+y = 352
+respawn_secs = 15
+
+[[spawn]]
+id = 265
+mob = 236
+map = 11
+x = 4668
+y = 352
+respawn_secs = 15
+
+# boss, ô (139, 11) của s2c/1177
+[[spawn]]
+id = 266
+mob = 234
+map = 11
+x = 4448
+y = 352
+respawn_secs = 60
+
+[[spawn]]
+id = 267
+mob = 235
+map = 12
+x = 256
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 268
+mob = 235
+map = 12
+x = 289
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 269
+mob = 235
+map = 12
+x = 322
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 270
+mob = 235
+map = 12
+x = 355
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 271
+mob = 235
+map = 12
+x = 388
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 272
+mob = 235
+map = 12
+x = 421
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 273
+mob = 235
+map = 12
+x = 454
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 274
+mob = 235
+map = 12
+x = 487
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 275
+mob = 235
+map = 12
+x = 520
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 276
+mob = 235
+map = 12
+x = 553
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 277
+mob = 235
+map = 12
+x = 586
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 278
+mob = 237
+map = 12
+x = 650
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 279
+mob = 237
+map = 12
+x = 683
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 280
+mob = 237
+map = 12
+x = 716
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 281
+mob = 237
+map = 12
+x = 749
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 282
+mob = 237
+map = 12
+x = 782
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 283
+mob = 237
+map = 12
+x = 815
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 284
+mob = 237
+map = 12
+x = 848
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 285
+mob = 237
+map = 12
+x = 881
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 286
+mob = 237
+map = 12
+x = 914
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 287
+mob = 237
+map = 12
+x = 947
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 288
+mob = 237
+map = 12
+x = 980
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 289
+mob = 240
+map = 12
+x = 1044
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 290
+mob = 240
+map = 12
+x = 1077
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 291
+mob = 240
+map = 12
+x = 1110
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 292
+mob = 240
+map = 12
+x = 1143
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 293
+mob = 240
+map = 12
+x = 1176
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 294
+mob = 240
+map = 12
+x = 1209
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 295
+mob = 240
+map = 12
+x = 1242
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 296
+mob = 240
+map = 12
+x = 1275
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 297
+mob = 240
+map = 12
+x = 1308
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 298
+mob = 240
+map = 12
+x = 1341
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 299
+mob = 240
+map = 12
+x = 1374
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 300
+mob = 241
+map = 12
+x = 1438
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 301
+mob = 241
+map = 12
+x = 1468
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 302
+mob = 241
+map = 12
+x = 1498
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 303
+mob = 241
+map = 12
+x = 1528
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 304
+mob = 241
+map = 12
+x = 1558
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 305
+mob = 241
+map = 12
+x = 1588
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 306
+mob = 241
+map = 12
+x = 1618
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 307
+mob = 241
+map = 12
+x = 1648
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 308
+mob = 241
+map = 12
+x = 1678
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 309
+mob = 241
+map = 12
+x = 1708
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 310
+mob = 241
+map = 12
+x = 1738
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 311
+mob = 241
+map = 12
+x = 1768
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 312
+mob = 244
+map = 12
+x = 1832
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 313
+mob = 244
+map = 12
+x = 1865
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 314
+mob = 244
+map = 12
+x = 1898
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 315
+mob = 244
+map = 12
+x = 1931
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 316
+mob = 244
+map = 12
+x = 1964
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 317
+mob = 244
+map = 12
+x = 1997
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 318
+mob = 244
+map = 12
+x = 2030
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 319
+mob = 244
+map = 12
+x = 2063
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 320
+mob = 244
+map = 12
+x = 2096
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 321
+mob = 244
+map = 12
+x = 2129
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 322
+mob = 244
+map = 12
+x = 2162
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 323
+mob = 247
+map = 12
+x = 2226
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 324
+mob = 247
+map = 12
+x = 2259
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 325
+mob = 247
+map = 12
+x = 2292
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 326
+mob = 247
+map = 12
+x = 2325
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 327
+mob = 247
+map = 12
+x = 2358
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 328
+mob = 247
+map = 12
+x = 2391
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 329
+mob = 247
+map = 12
+x = 2424
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 330
+mob = 247
+map = 12
+x = 2457
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 331
+mob = 247
+map = 12
+x = 2490
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 332
+mob = 247
+map = 12
+x = 2523
+y = 960
+respawn_secs = 15
+
+[[spawn]]
+id = 333
+mob = 247
+map = 12
+x = 2556
+y = 960
+respawn_secs = 15
+
+# boss, ô (50, 30) của s2c/1177
+[[spawn]]
+id = 334
+mob = 243
+map = 12
+x = 1600
+y = 960
+respawn_secs = 60
+
+[[spawn]]
+id = 335
+mob = 235
+map = 14
+x = 256
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 336
+mob = 235
+map = 14
+x = 392
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 337
+mob = 235
+map = 14
+x = 528
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 338
+mob = 235
+map = 14
+x = 665
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 339
+mob = 235
+map = 14
+x = 801
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 340
+mob = 235
+map = 14
+x = 938
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 341
+mob = 244
+map = 14
+x = 1002
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 342
+mob = 244
+map = 14
+x = 1138
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 343
+mob = 244
+map = 14
+x = 1274
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 344
+mob = 244
+map = 14
+x = 1411
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 345
+mob = 244
+map = 14
+x = 1547
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 346
+mob = 244
+map = 14
+x = 1684
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 347
+mob = 247
+map = 14
+x = 1748
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 348
+mob = 247
+map = 14
+x = 1861
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 349
+mob = 247
+map = 14
+x = 1975
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 350
+mob = 247
+map = 14
+x = 2089
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 351
+mob = 247
+map = 14
+x = 2202
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 352
+mob = 247
+map = 14
+x = 2316
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 353
+mob = 247
+map = 14
+x = 2430
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 354
+mob = 248
+map = 14
+x = 2494
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 355
+mob = 248
+map = 14
+x = 2607
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 356
+mob = 248
+map = 14
+x = 2721
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 357
+mob = 248
+map = 14
+x = 2835
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 358
+mob = 248
+map = 14
+x = 2948
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 359
+mob = 248
+map = 14
+x = 3062
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 360
+mob = 248
+map = 14
+x = 3176
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 361
+mob = 251
+map = 14
+x = 3240
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 362
+mob = 251
+map = 14
+x = 3353
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 363
+mob = 251
+map = 14
+x = 3467
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 364
+mob = 251
+map = 14
+x = 3581
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 365
+mob = 251
+map = 14
+x = 3694
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 366
+mob = 251
+map = 14
+x = 3808
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 367
+mob = 251
+map = 14
+x = 3922
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 368
+mob = 252
+map = 14
+x = 3986
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 369
+mob = 252
+map = 14
+x = 4122
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 370
+mob = 252
+map = 14
+x = 4258
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 371
+mob = 252
+map = 14
+x = 4395
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 372
+mob = 252
+map = 14
+x = 4531
+y = 160
+respawn_secs = 15
+
+[[spawn]]
+id = 373
+mob = 252
+map = 14
+x = 4668
+y = 160
+respawn_secs = 15
+
+# boss, ô (120, 5) của s2c/1177
+[[spawn]]
+id = 374
+mob = 250
+map = 14
+x = 3840
+y = 160
+respawn_secs = 60
+
+[[spawn]]
+id = 375
+mob = 215
+map = 6
+x = 256
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 376
+mob = 215
+map = 6
+x = 346
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 377
+mob = 215
+map = 6
+x = 436
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 378
+mob = 216
+map = 6
+x = 500
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 379
+mob = 216
+map = 6
+x = 560
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 380
+mob = 216
+map = 6
+x = 620
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 381
+mob = 216
+map = 6
+x = 680
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 382
+mob = 223
+map = 6
+x = 744
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 383
+mob = 223
+map = 6
+x = 834
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 384
+mob = 223
+map = 6
+x = 924
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 385
+mob = 228
+map = 6
+x = 988
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 386
+mob = 228
+map = 6
+x = 1078
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 387
+mob = 228
+map = 6
+x = 1168
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 388
+mob = 236
+map = 6
+x = 1232
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 389
+mob = 236
+map = 6
+x = 1322
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 390
+mob = 236
+map = 6
+x = 1412
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 391
+mob = 251
+map = 6
+x = 1476
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 392
+mob = 251
+map = 6
+x = 1566
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 393
+mob = 251
+map = 6
+x = 1656
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 394
+mob = 252
+map = 6
+x = 1720
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 395
+mob = 252
+map = 6
+x = 1780
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 396
+mob = 252
+map = 6
+x = 1840
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 397
+mob = 252
+map = 6
+x = 1900
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 398
+mob = 253
+map = 6
+x = 1964
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 399
+mob = 253
+map = 6
+x = 2054
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 400
+mob = 253
+map = 6
+x = 2144
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 401
+mob = 255
+map = 6
+x = 2208
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 402
+mob = 255
+map = 6
+x = 2298
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 403
+mob = 255
+map = 6
+x = 2388
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 404
+mob = 256
+map = 6
+x = 2452
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 405
+mob = 256
+map = 6
+x = 2542
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 406
+mob = 256
+map = 6
+x = 2632
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 407
+mob = 258
+map = 6
+x = 2696
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 408
+mob = 258
+map = 6
+x = 2756
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 409
+mob = 258
+map = 6
+x = 2816
+y = 864
+respawn_secs = 15
+
+[[spawn]]
+id = 410
+mob = 258
+map = 6
+x = 2876
+y = 864
+respawn_secs = 15
+
+# boss, ô (74, 27) của s2c/1177
+[[spawn]]
+id = 411
+mob = 257
+map = 6
+x = 2368
+y = 864
+respawn_secs = 60
+
+[[spawn]]
+id = 412
+mob = 220
+map = 7
+x = 256
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 413
+mob = 220
+map = 7
+x = 346
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 414
+mob = 220
+map = 7
+x = 437
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 415
+mob = 220
+map = 7
+x = 528
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 416
+mob = 228
+map = 7
+x = 592
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 417
+mob = 228
+map = 7
+x = 660
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 418
+mob = 228
+map = 7
+x = 728
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 419
+mob = 228
+map = 7
+x = 796
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 420
+mob = 228
+map = 7
+x = 864
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 421
+mob = 244
+map = 7
+x = 928
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 422
+mob = 244
+map = 7
+x = 996
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 423
+mob = 244
+map = 7
+x = 1064
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 424
+mob = 244
+map = 7
+x = 1132
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 425
+mob = 244
+map = 7
+x = 1200
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 426
+mob = 247
+map = 7
+x = 1264
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 427
+mob = 247
+map = 7
+x = 1332
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 428
+mob = 247
+map = 7
+x = 1400
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 429
+mob = 247
+map = 7
+x = 1468
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 430
+mob = 247
+map = 7
+x = 1536
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 431
+mob = 248
+map = 7
+x = 1600
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 432
+mob = 248
+map = 7
+x = 1654
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 433
+mob = 248
+map = 7
+x = 1708
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 434
+mob = 248
+map = 7
+x = 1763
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 435
+mob = 248
+map = 7
+x = 1817
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 436
+mob = 248
+map = 7
+x = 1872
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 437
+mob = 251
+map = 7
+x = 1936
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 438
+mob = 251
+map = 7
+x = 2004
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 439
+mob = 251
+map = 7
+x = 2072
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 440
+mob = 251
+map = 7
+x = 2140
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 441
+mob = 251
+map = 7
+x = 2208
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 442
+mob = 252
+map = 7
+x = 2272
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 443
+mob = 252
+map = 7
+x = 2326
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 444
+mob = 252
+map = 7
+x = 2380
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 445
+mob = 252
+map = 7
+x = 2435
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 446
+mob = 252
+map = 7
+x = 2489
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 447
+mob = 252
+map = 7
+x = 2544
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 448
+mob = 253
+map = 7
+x = 2608
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 449
+mob = 253
+map = 7
+x = 2676
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 450
+mob = 253
+map = 7
+x = 2744
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 451
+mob = 253
+map = 7
+x = 2812
+y = 640
+respawn_secs = 15
+
+[[spawn]]
+id = 452
+mob = 253
+map = 7
+x = 2880
+y = 640
+respawn_secs = 15
+
+# boss, ô (48, 20) của s2c/1177
+[[spawn]]
+id = 453
+mob = 254
+map = 7
+x = 1536
+y = 640
+respawn_secs = 60
+
+# Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
 [[quest]]
 id = 2
-name = "Giúp Thợ Rèn"
-description = "Thợ Rèn đang cần bình máu cho người làm."
-giver = 2
-requires = { level = 2, quest = 1 }
+name = "Trở Về Thanh Khê"
+giver = 102
 steps = [
-  { kind = "level", level = 2, text = "Đạt cấp độ 2" },
-  { kind = "talk", npc = 2, text = "Nói chuyện với Thợ Rèn", say = "Cậu có dư bình máu không? Đưa ta 5 bình nhé." },
-  { kind = "give", npc = 2, item = 1, count = 5, text = "Đưa 5 Bình máu nhỏ cho Thợ Rèn", say = "Cảm ơn cậu! Báo Trưởng Làng giúp ta." },
-  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Cậu giỏi lắm." },
+  { kind = "talk", npc = 102, text = "Nói chuyện với Hương Lão Trần Bá", say = "Ta nghe tin con đã trở về sau nhiều năm phiêu bạt.\nLàng Thanh Khê vẫn bình yên như thuở trước, nhưng thiên hạ ngoài kia đang dần loạn lạc.\nTrước tiên hãy đi chà" },
+  { kind = "talk", npc = 103, text = "Nói chuyện với Bà Tư Hạnh", say = "Ôi chà, cuối cùng con cũng trở về rồi.\nMọi người trong làng vẫn thường nhắc tới con đấy.\nNếu cần mua trang phục thì hãy tới tìm ta." },
+  { kind = "talk", npc = 106, text = "Nói chuyện với Lái Buôn", say = "Anh là người từng đi rất xa phải không?\nCần mua đồ tốt thì hãy tới chỗ của tôi." },
+  { kind = "talk", npc = 104, text = "Nói chuyện với Ngọc Nga", say = "Mọi người bảo anh biết võ công.\nNếu có dịp anh nhớ kể chuyện võ lâm cho em nghe nhé." },
+  { kind = "talk", npc = 161, text = "Nói chuyện với Pháp sư", say = "Cậu có trang bị tốt đó.\nNếu cần nâng cấp chúng, hãy tới chỗ ta." },
+  { kind = "talk", npc = 102, text = "Báo cáo với Hương Lão Trần Bá" },
 ]
-reward = { exp = 120, xu = 800, items = [[2, 5]] }
+reward = { exp = 88, xu = 630, one_of = [[273, 1], [255, 1], [252, 1], [246, 1], [261, 1], [249, 1], [264, 1]] }
 
 [[quest]]
 id = 3
-name = "Thú Dữ Ngoài Rừng"
-description = "Lợn Rừng phá hoa màu ở Rừng Tre."
-giver = 1
-requires = { level = 3, quest = 2 }
+name = "Những Việc Đầu Tiên"
+description = "Một chiến binh không thể trưởng thành nếu chưa trải qua thử thách đầu tiên. Hãy giúp dân làng xử lý những rắc rối nhỏ và học cách sử dụng sức mạnh của bản thân."
+giver = 102
+requires = { quest = 2 }
 steps = [
-  { kind = "talk", npc = 1, text = "Nói chuyện với Trưởng Làng", say = "Lợn Rừng lại phá ruộng rồi. Cậu ra Rừng Tre xem sao." },
-  { kind = "reach", map = 2, text = "Đến Rừng Tre" },
-  { kind = "kill", mob = 1, count = 5, text = "Diệt 5 Lợn Rừng" },
-  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Ruộng được yên rồi, cảm ơn cậu." },
+  { kind = "level", level = 2, text = "Đạt cấp độ 2" },
+  { kind = "talk", npc = 102, text = "Nói chuyện với Hương Lão Trần Bá", say = "Mấy hôm nay đám Gà Điên ngoài đồng liên tục phá hoại mùa màng.\nDân làng rất khổ sở vì chúng.\nCon hãy tới bãi cỏ phía tây giúp mọi người xử lý chúng.\nMuốn trở th" },
+  { kind = "stat", text = "Nâng điểm tiềm năng", say = "Sức mạnh không chỉ đến từ thể lực.\nHãy học cách sử dụng võ học và kỹ năng chiến đấu." },
+  { kind = "skill", text = "Sử dụng điểm kỹ năng", say = "Lũ Gà Điên đang phá nát những luống lúa mới gieo.\nHãy dạy cho chúng một bài học." },
+  { kind = "kill", mob = 0, count = 1, text = "Tiêu diệt Gà Điên", say = "Tiếp theo hãy tới gặp Hương Lão Trần Bá" },
+  { kind = "talk", npc = 102, text = "Báo cáo với Hương Lão Trần Bá" },
 ]
-reward = { exp = 300, xu = 1200, items = [[3, 1]] }
+reward = { exp = 127, xu = 660, items = [[147, 1], [670, 1], [48, 1]], female = [[198, 1], [672, 1], [99, 1]] }
+
+[[quest]]
+id = 4
+name = "Ruộng Dưa Bị Tàn Phá"
+description = "Mùa màng là nguồn sống của dân làng Thanh Khê. Lũ Heo Mọi liên tục phá hoại ruộng dưa khiến người dân lâm vào cảnh khó khăn."
+giver = 103
+requires = { quest = 3 }
+steps = [
+  { kind = "level", level = 4, text = "Đạt cấp độ 4" },
+  { kind = "talk", npc = 103, text = "Nói chuyện với Bà Tư Hạnh", say = "Ruộng dưa của ta bị lũ Heo Mọi đào bới tan hoang.\nNếu tiếp tục thế này, vụ mùa năm nay coi như mất trắng.\nCon hãy giúp ta đuổi chúng đi." },
+  { kind = "kill", mob = 1, count = 10, text = "Tiêu diệt Heo Mọi", say = "Tiếp theo hãy quay về gặp Bà Tư Hạnh" },
+  { kind = "talk", npc = 103, text = "Báo cáo với Bà Tư Hạnh" },
+]
+reward = { exp = 216, xu = 710, items = [[306, 1], [700, 1]] }
+
+[[quest]]
+id = 5
+name = "Bóng Đen Trong Làng"
+description = "Không chỉ thú dữ, những kẻ lưu manh cũng đang đe dọa cuộc sống của dân làng. Hãy giúp Vệ Binh Lê Dũng lập lại trật tự."
+giver = 111
+requires = { quest = 4 }
+steps = [
+  { kind = "level", level = 6, text = "Đạt cấp độ 6" },
+  { kind = "talk", npc = 111, text = "Nói chuyện với Vệ Binh Lê Dũng", say = "Một nhóm lưu manh từ nơi khác kéo tới.\nChúng đánh đập dân lành và chiếm đoạt tài sản.\nChúng ta cần xử lý ngay." },
+  { kind = "kill", mob = 2, count = 10, text = "Đánh bại Kẻ Gây Rối", say = "Quay về gặp Vệ Binh Lê Dũng" },
+  { kind = "talk", npc = 111, text = "Báo cáo với Vệ Binh Lê Dũng" },
+]
+reward = { exp = 314, xu = 770 }
+
+[[quest]]
+id = 6
+name = "Dấu Chân Hắc Nham"
+description = "Qua những vụ cướp bóc gần đây, Thành Chủ Nguyễn Khang phát hiện dấu vết của một thế lực bí ẩn mang tên Hắc Nham đang hoạt động quanh vùng."
+giver = 129
+requires = { quest = 5 }
+steps = [
+  { kind = "level", level = 8, text = "Đạt cấp độ 8" },
+  { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham." },
+  { kind = "kill", mob = 3, count = 10, text = "Đánh bại Sơn Tặc", say = "Quay về gặp Thành Chủ Nguyễn Khang" },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang" },
+]
+reward = { exp = 419, xu = 820 }
+
+[[quest]]
+id = 7
+name = "Quét Sạch Sơn Trại"
+description = "Nguồn gốc của mọi rắc rối đã được xác định. Hãy cùng quân lính tiến công sơn trại và tiêu diệt những kẻ đứng sau các cuộc tập kích."
+giver = 129
+requires = { quest = 6 }
+steps = [
+  { kind = "level", level = 9, text = "Đạt cấp độ 9" },
+  { kind = "talk", npc = 129, text = "Bàn bạc với Thành Chủ Nguyễn Khang", say = "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc." },
+  { kind = "kill", mob = 86, count = 4, text = "Đánh bại Chỉ Huy Sơn Tặc", say = "Thế lực sơn tặc đã suy yếu, tiến lên tiêu diệt thủ lĩnh sơn tặc" },
+  { kind = "damage", mob = 85, amount = 500, text = "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc", say = "Các ngươi nghĩ giết ta là kết thúc sao?\nNgoài kia còn nhiều thế lực lớn hơn rất nhiều" },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang" },
+]
+reward = { exp = 1190, xu = 2130 }
+
+[[quest]]
+id = 8
+name = "Tìm Đến Vân Sơn"
+description = "Sau chiến thắng tại Thanh Khê, ngươi được cử tới Trại Vân Sơn, nơi đang tập trung lực lượng chuẩn bị đối phó với các thế lực nổi loạn."
+giver = 129
+requires = { quest = 7 }
+steps = [
+  { kind = "level", level = 10, text = "Đạt cấp độ 10" },
+  { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ngươi đã làm rất tốt tại Thanh Khê.\nNhưng nơi đây quá nhỏ để tài năng của ngươi được phát huy hết.\nTa có một bức thư gửi tới Trại Vân Sơn.\nHãy mang nó tới gặp T" },
+  { kind = "talk", npc = 127, text = "Gặp Trại Chủ Phạm Hùng", say = "Ồ?\nNgươi chính là người được Nguyễn Khang tiến cử sao?\nTa đã nghe nói về việc ngươi tiêu diệt Sơn Tặc Hắc Nham." },
+  { kind = "kill", mob = 4, count = 1, text = "Tiêu diệt 1 Sói Xám" },
+  { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng" },
+]
+reward = { exp = 808, xu = 880 }
+
+[[quest]]
+id = 9
+name = "Thử Sức Tân Binh"
+description = "Những chiến công đầu tiên chưa đủ để chứng minh năng lực. Võ Quan Đinh Mộc sẽ trực tiếp kiểm tra khả năng chiến đấu của ngươi."
+giver = 141
+requires = { quest = 8 }
+steps = [
+  { kind = "level", level = 11, text = "Đạt cấp độ 11" },
+  { kind = "talk", npc = 141, text = "Nói chuyện với Võ Quan Đinh Mộc", say = "Ngươi là người mới được tiến cử tới đây?\nTốt.\nTa sẽ cho ngươi một bài kiểm tra đơn giản." },
+  { kind = "kill", mob = 4, count = 15, text = "Tiêu diệt Sói Xám", say = "Đàn Cóc Xanh phía bắc doanh trại đang trở nên hung dữ bất thường.\nHãy tiêu diệt chúng." },
+  { kind = "kill", mob = 5, count = 15, text = "Tiêu diệt Cóc Xanh" },
+  { kind = "talk", npc = 141, text = "Báo cáo với Võ Quan Đinh Mộc" },
+]
+reward = { exp = 797, xu = 910 }
+
+[[quest]]
+id = 10
+name = "Nguy Cơ Bên Bờ Suối"
+description = "Các đội dân phu tại Vân Sơn liên tục bị sinh vật hung dữ tấn công. Hãy bảo vệ họ để tuyến vận chuyển không bị gián đoạn."
+giver = 142
+requires = { quest = 9 }
+steps = [
+  { kind = "level", level = 14, text = "Đạt cấp độ 14" },
+  { kind = "talk", npc = 142, text = "Hỏi thăm Dân Phu Vân Sơn", say = "Mấy ngày nay bờ suối bị đám Cua Càng đào khoét.\nNếu đê vỡ thì ruộng lúa sẽ mất hết." },
+  { kind = "kill", mob = 6, count = 20, text = "Tiêu diệt Cua Càng" },
+  { kind = "talk", npc = 142, text = "Nói chuyện với Dân Phu Vân Sơn" },
+]
+reward = { exp = 1130, xu = 990 }
+
+[[quest]]
+id = 11
+name = "Truy Quét Đại Ác Bá"
+giver = 141
+requires = { quest = 10 }
+steps = [
+  { kind = "level", level = 16, text = "Đạt cấp độ 16" },  # cấp suy luận
+  { kind = "talk", npc = 141, text = "Gặp Võ Quan Đinh Mộc", say = "Một đám Quấy Phá đang chiêu mộ quanh vùng.\nNếu để hắn lớn mạnh sẽ trở thành mối họa." },
+  { kind = "kill", mob = 7, count = 20, text = "Đánh bại Kẻ Quấy Phá" },
+  { kind = "talk", npc = 141, text = "Báo cáo với Võ Quan Đinh Mộc" },
+]
+reward = { exp = 1050, xu = 1050 }
+
+[[quest]]
+id = 12
+name = "Kiếm Thử Anh Hùng"
+description = "Sau nhiều thử thách, ngươi đã thu hút sự chú ý của các chỉ huy quân đội. Hãy chứng minh bản thân trong trận tỷ thí với Võ Quan Đinh Mộc."
+giver = 127
+requires = { quest = 11 }
+steps = [
+  { kind = "level", level = 18, text = "Đạt cấp độ 18" },
+  { kind = "talk", npc = 127, text = "Gặp Trại Chủ Phạm Hùng", say = "Ngươi đã lập không ít công lao.\nNhưng muốn được trọng dụng tại Vân Sơn, ngươi cần chứng minh thực lực trước toàn doanh trại." },
+  { kind = "duel", npc = 141, mob = 87, text = "Tỷ thí với Võ Quan Đinh Mộc", say = "Khá lắm!\nRất ít người mới có thể ép ta tới mức này." },
+  { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng" },
+]
+reward = { exp = 983, xu = 1100 }
+
+[[quest]]
+id = 13
+name = "Loạn Động Vân Sơn"
+giver = 127
+requires = { quest = 12 }
+steps = [
+  { kind = "level", level = 20, text = "Đạt cấp độ 20" },  # cấp suy luận
+  { kind = "talk", npc = 127, text = "Gặp Trại Chủ Phạm Hùng", say = "Tin xấu.\nMột số hào trưởng địa phương đã bị kẻ xấu kích động.\nChúng đang tập hợp lực lượng chống lại Vân Sơn." },
+  { kind = "damage", mob = 88, amount = 600, text = "Gây 600 sát thương lên Hào Trưởng phía Bắc", say = "Hãy dập tắt cuộc nổi loạn trước khi nó lan rộng." },
+  { kind = "damage", mob = 89, amount = 600, text = "Gây 600 sát thương lên Hào Trưởng phía Nam", say = "Các ngươi chỉ là công cụ của những kẻ cầm quyền!\nTa sẽ không khuất phục!" },
+  { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng" },
+]
+reward = { exp = 3190, xu = 2900 }
+
+[[quest]]
+id = 14
+name = "Trinh Sát Hồng Giang"
+description = "Tướng Quân Lê Viễn nhận được tin báo về những biến động tại Hồng Giang. Ngươi được giao nhiệm vụ đi trước để điều tra tình hình."
+giver = 162
+requires = { quest = 13 }
+steps = [
+  { kind = "talk", npc = 162, text = "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)", say = "Sau khi ngươi lập công tại Vân Sơn, danh tiếng đã truyền tới Hồng Giang.\nNhưng chiến tranh không giống việc tiêu diệt sơn tặc.\nHồng Giang hiện do một thế lực ki" },
+  { kind = "reach", map = 4, text = "Trinh sát Thành Hồng Giang", say = "Quan sát doanh trại địch.\nGhi nhớ vị trí canh gác, kho lương và đường tiếp tế.\nĐừng để bị phát hiện." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1200, xu = 1220 }
+
+[[quest]]
+id = 15
+name = "Giao Tranh Bìa Rừng"
+giver = 162
+requires = { quest = 14 }
+steps = [
+  { kind = "level", level = 24, text = "Đạt cấp độ 24" },  # cấp suy luận
+  { kind = "kill", mob = 200, count = 10, text = "Tiêu diệt Chim Điên" },
+  { kind = "kill", mob = 201, count = 10, text = "Tiêu diệt Hỏa Hầu" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1440, xu = 1270 }
+
+[[quest]]
+id = 16
+name = "Giao Chiến Ven Sông"
+description = "Bến Bạch Thủy là tuyến phòng thủ quan trọng của địch. Nếu chiếm được nơi đây, quân Long Uyên sẽ có lợi thế lớn."
+giver = 162
+requires = { quest = 15 }
+steps = [
+  { kind = "level", level = 26, text = "Đạt cấp độ 26" },
+  { kind = "kill", mob = 10, count = 10, text = "Tiêu diệt Cá Sấu" },
+  { kind = "kill", mob = 11, count = 10, text = "Tiêu diệt Cóc Tía" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1530, xu = 1330 }
+
+[[quest]]
+id = 17
+name = "Giao Tranh Đầu Tiên"
+description = "Quân tiên phong của đối phương đã xuất hiện. Đây là trận đánh thực sự đầu tiên giữa hai thế lực."
+giver = 162
+requires = { quest = 16 }
+steps = [
+  { kind = "level", level = 28, text = "Đạt cấp độ 28" },
+  { kind = "kill", mob = 12, count = 5, text = "Tiêu diệt Huyết Lang", say = "Địch đã điều quân phản công.\nĐây là trận chiến lớn đầu tiên của chiến dịch Hồng Giang." },
+  { kind = "duel", npc = 143, mob = 90, text = "Đánh bại Tiên phong Hồng Giang", say = "Hồng Giang sẽ nghiền nát các ngươi." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1450, xu = 1380 }
+
+[[quest]]
+id = 18
+name = "Quyết Chiến Hồng Giang"
+giver = 121
+requires = { quest = 17 }
+steps = [
+  { kind = "level", level = 30, text = "Đạt cấp độ 30" },  # cấp suy luận
+  { kind = "kill", mob = 12, count = 10, text = "Tiêu diệt Huyết Lang" },
+  { kind = "duel", npc = 131, mob = 202, text = "Đánh bại Lính canh Hồng Giang" },
+  { kind = "duel", npc = 144, mob = 203, text = "Đánh bại Phó Tướng Hồng Giang" },
+  { kind = "damage", mob = 204, amount = 700, text = "Gây 700 sát thương lên Tướng Xích Vũ" },
+  { kind = "talk", npc = 121, text = "Nói chuyện với Tướng Xích Vũ", say = "Ta chinh chiến hơn hai mươi năm.\nKhông ngờ hôm nay lại gặp một đối thủ như ngươi." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4260, xu = 3600 }
+
+[[quest]]
+id = 19
+name = "Thế Lực Tranh Hùng"
+giver = 162
+requires = { quest = 18 }
+steps = [
+  { kind = "talk", npc = 162, text = "Nói chuyện với Tướng Quân Lê Viễn", say = "Sau khi Hồng Giang ổn định, các thế lực tại Cửu Phong bắt đầu tranh giành quyền lực.\nChúng ta cần hiểu rõ tình hình trước khi hành động." },
+  { kind = "reach", map = 10, text = "Đến Cửu Phong", say = "Quay về báo cáo với Tướng Quân Lê Viễn" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1630, xu = 1500 }
+
+[[quest]]
+id = 20
+name = "Dẹp Loạn Cửu Phong I"
+giver = 162
+requires = { quest = 19 }
+steps = [
+  { kind = "level", level = 36, text = "Đạt cấp độ 36" },  # cấp suy luận
+  { kind = "kill", mob = 12, count = 10, text = "Tiêu diệt Huyết Lang" },
+  { kind = "kill", mob = 205, count = 10, text = "Tiêu diệt Thỏ Hồng" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1930, xu = 1520 }
+
+[[quest]]
+id = 21
+name = "Dẹp Loạn Cửu Phong II"
+giver = 162
+requires = { quest = 20 }
+steps = [
+  { kind = "level", level = 38, text = "Đạt cấp độ 38" },  # cấp suy luận
+  { kind = "kill", mob = 208, count = 10, text = "Tiêu diệt Heo Lửa" },
+  { kind = "kill", mob = 205, count = 10, text = "Tiêu diệt Thỏ Hồng" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 1860, xu = 1640 }
+
+[[quest]]
+id = 22
+name = "Dẹp Loạn Cửu Phong III"
+giver = 162
+requires = { quest = 21 }
+steps = [
+  { kind = "level", level = 40, text = "Đạt cấp độ 40" },  # cấp suy luận
+  { kind = "duel", npc = 145, mob = 206, text = "Đánh bại Tướng phe Thiết Hổ" },
+  { kind = "damage", mob = 207, amount = 1000, text = "Gây 1.000 sát thương lên Tướng Thiết Hổ" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 5700, xu = 4300 }
+
+[[quest]]
+id = 23
+name = "Đột Kích Lạc Cốc"
+giver = 162
+requires = { quest = 22 }
+steps = [
+  { kind = "reach", map = 5, text = "Đến vùng đất Lạc Cốc", say = "Bạn đã tới Lạc Cốc" },
+  { kind = "level", level = 43, text = "Đạt cấp độ 43" },
+  { kind = "kill", mob = 210, count = 10, text = "Tiêu diệt Heo Tím" },
+  { kind = "kill", mob = 209, count = 10, text = "Tiêu diệt Báo Đốm" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 2160, xu = 1800 }
+
+[[quest]]
+id = 24
+name = "Tấn Công Thạch Đồn"
+giver = 162
+requires = { quest = 23 }
+steps = [
+  { kind = "level", level = 46, text = "Đạt cấp độ 46" },  # cấp suy luận
+  { kind = "kill", mob = 211, count = 10, text = "Tiêu diệt Hổ Vằn" },
+  { kind = "kill", mob = 214, count = 10, text = "Tiêu diệt Voi Mập" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 2570, xu = 1920 }
+
+[[quest]]
+id = 25
+name = "Quyết Chiến Hùng Liệt"
+description = "Hùng Liệt đã tập trung toàn bộ binh lực cho trận chiến cuối cùng. Hãy kết thúc cuộc nổi loạn này một lần và mãi mãi."
+giver = 162
+requires = { quest = 24 }
+steps = [
+  { kind = "level", level = 50, text = "Đạt cấp độ 50" },
+  { kind = "kill", mob = 40, count = 10, text = "Tiêu diệt Tiểu Yêu Dê" },
+  { kind = "duel", npc = 146, mob = 96, text = "Đánh bại Tướng quân Lạc Cốc" },
+  { kind = "damage", mob = 97, amount = 1300, text = "Gây 1.300 sát thương lên Tướng Hùng Liệt" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 7340, xu = 5000 }
+
+[[quest]]
+id = 26
+name = "Dấu Chân Phương Đông"
+giver = 162
+requires = { quest = 25 }
+steps = [
+  { kind = "reach", map = 8, text = "Đến vùng đất Bạch Nham", say = "Bạn đã tới Bạch Nham" },
+  { kind = "level", level = 53, text = "Đạt cấp độ 53" },
+  { kind = "kill", mob = 214, count = 10, text = "Tiêu diệt Voi Mập" },
+  { kind = "kill", mob = 215, count = 10, text = "Tiêu diệt Gà Lửa" },
+  { kind = "duel", npc = 134, mob = 212, text = "Đánh bại Lính Bạch Nham" },
+  { kind = "duel", npc = 109, mob = 99, text = "Đánh bại Tiên phong Bạch Nham" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 3040, xu = 2080 }
+
+[[quest]]
+id = 27
+name = "Đêm Dài Doanh Trại"
+giver = 162
+requires = { quest = 26 }
+steps = [
+  { kind = "level", level = 56, text = "Đạt cấp độ 56" },  # cấp suy luận
+  { kind = "kill", mob = 216, count = 10, text = "Tiêu diệt Báo Đen" },
+  { kind = "kill", mob = 218, count = 10, text = "Tiêu diệt Gà Tinh" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 3320, xu = 2200 }
+
+[[quest]]
+id = 28
+name = "Chặt Gãy Mũi Giáo"
+description = "Muốn làm suy yếu quân địch, trước tiên phải loại bỏ các đơn vị tiên phong và chỉ huy tiền tuyến của chúng."
+giver = 162
+requires = { quest = 27 }
+steps = [
+  { kind = "level", level = 60, text = "Đạt cấp độ 60" },
+  { kind = "kill", mob = 21, count = 10, text = "Tiêu diệt Gà Trống Yêu Tinh" },
+  { kind = "duel", npc = 109, mob = 99, text = "Đánh bại Tiên phong Bạch Nham" },
+  { kind = "kill", mob = 100, count = 1, text = "Đánh bại Tướng Thiết Kích" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8830, xu = 5700 }
+
+[[quest]]
+id = 29
+name = "Sương Mờ Cổ Lâm"
+giver = 162
+requires = { quest = 28 }
+steps = [
+  { kind = "reach", map = 13, text = "Đến vùng đất Phong Nguyên", say = "Bạn đã tới Phong Nguyên" },
+  { kind = "level", level = 62, text = "Đạt cấp độ 62" },
+  { kind = "kill", mob = 219, count = 10, text = "Tiêu diệt Voi Điên" },
+  { kind = "kill", mob = 220, count = 10, text = "Tiêu diệt Dơi Tím" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 3780, xu = 2340 }
+
+[[quest]]
+id = 30
+name = "Khiên Chắn Thôn Mai"
+giver = 147
+requires = { quest = 29 }
+steps = [
+  { kind = "level", level = 64, text = "Đạt cấp độ 64" },  # cấp suy luận
+  { kind = "kill", mob = 222, count = 10, text = "Tiêu diệt Yêu Cáo Chiến Sĩ" },
+  { kind = "kill", mob = 224, count = 10, text = "Tiêu diệt Hoa Hồng Gai" },
+  { kind = "talk", npc = 147, text = "Nói chuyện với hào trưởng địa phương" },
+]
+reward = { exp = 3900, xu = 2420 }
+
+[[quest]]
+id = 31
+name = "Chặn Đánh Thôn Mai"
+giver = 162
+requires = { quest = 30 }
+steps = [
+  { kind = "level", level = 67, text = "Đạt cấp độ 67" },  # cấp suy luận
+  { kind = "kill", mob = 223, count = 10, text = "Tiêu diệt Mãnh Hổ" },
+  { kind = "kill", mob = 225, count = 1, text = "Đánh bại Tướng Trấn Vũ" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4040, xu = 2480 }
+
+[[quest]]
+id = 32
+name = "Tro Tàn Loạn Thế"
+giver = 162
+requires = { quest = 31 }
+steps = [
+  { kind = "level", level = 69, text = "Đạt cấp độ 69" },  # cấp suy luận
+  { kind = "kill", mob = 227, count = 10, text = "Tiêu diệt Lam Linh" },
+  { kind = "kill", mob = 228, count = 10, text = "Tiêu diệt Quái Điểu" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 10200, xu = 6330 }
+
+[[quest]]
+id = 33
+name = "Tiến quân Tiên Cốc"
+giver = 162
+requires = { quest = 32 }
+steps = [
+  { kind = "level", level = 71, text = "Đạt cấp độ 71" },  # cấp suy luận
+  { kind = "reach", map = 11, text = "Đến vùng đất Tiên Cốc", say = "Bạn đã tới Tiên Cốc" },
+  { kind = "kill", mob = 228, count = 10, text = "Tiêu diệt Quái Điểu" },
+  { kind = "duel", npc = 117, mob = 221, text = "Đánh bại Lính Tiên Cốc" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4270, xu = 2560 }
+
+[[quest]]
+id = 34
+name = "Vành Đai Thành Ngoại"
+giver = 162
+requires = { quest = 33 }
+steps = [
+  { kind = "level", level = 74, text = "Đạt cấp độ 74" },  # cấp suy luận
+  { kind = "kill", mob = 230, count = 10, text = "Tiêu diệt Yêu Cáo Chiến Binh" },
+  { kind = "kill", mob = 231, count = 10, text = "Tiêu diệt Báo Hồng" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4200, xu = 2620 }
+
+[[quest]]
+id = 35
+name = "Phá Cổng Thành Đông"
+giver = 162
+requires = { quest = 34 }
+steps = [
+  { kind = "level", level = 76, text = "Đạt cấp độ 76" },  # cấp suy luận
+  { kind = "kill", mob = 232, count = 10, text = "Tiêu diệt Hỏa Điểu" },
+  { kind = "kill", mob = 233, count = 10, text = "Tiêu diệt Mộc Linh" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4570, xu = 2670 }
+
+[[quest]]
+id = 36
+name = "Chặt Đứt Cánh Tay Phải"
+giver = 162
+requires = { quest = 35 }
+steps = [
+  { kind = "level", level = 78, text = "Đạt cấp độ 78" },  # cấp suy luận
+  { kind = "kill", mob = 236, count = 10, text = "Tiêu diệt Thanh Xà" },
+  { kind = "duel", npc = 148, mob = 226, text = "Đánh bại Phó Tướng Trịnh Mộc" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 4610, xu = 2730 }
+
+[[quest]]
+id = 37
+name = "Trận Chiến Hương Khê"
+giver = 162
+requires = { quest = 36 }
+steps = [
+  { kind = "level", level = 81, text = "Đạt cấp độ 81" },  # cấp suy luận
+  { kind = "kill", mob = 236, count = 15, text = "Tiêu diệt Thanh Xà" },
+  { kind = "duel", npc = 149, mob = 229, text = "Đánh bại Tướng hộ vệ" },
+  { kind = "kill", mob = 234, count = 1, text = "Đánh bại Tướng Vũ Kình" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 12200, xu = 6960 }
+
+[[quest]]
+id = 38
+name = "Tiến quân Tam Khê"
+giver = 162
+requires = { quest = 37 }
+steps = [
+  { kind = "reach", map = 12, text = "Đến vùng đất Tam Khê", say = "Bạn đã tới Tam Khê" },
+  { kind = "level", level = 83, text = "Đạt cấp độ 83" },
+  { kind = "kill", mob = 235, count = 10, text = "Tiêu diệt Quái Nhân Đầu Trọc" },
+  { kind = "kill", mob = 237, count = 10, text = "Tiêu diệt Quái Nhân" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 5700, xu = 2920 }
+
+[[quest]]
+id = 39
+name = "Mở Đường Qua Rừng Sương"
+giver = 162
+requires = { quest = 38 }
+steps = [
+  { kind = "level", level = 86, text = "Đạt cấp độ 86" },  # cấp suy luận
+  { kind = "kill", mob = 240, count = 10, text = "Tiêu diệt Độc Điểu" },
+  { kind = "kill", mob = 244, count = 10, text = "Tiêu diệt Độc Hoa" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 5740, xu = 2980 }
+
+[[quest]]
+id = 40
+name = "Áp Sát Ngoại Thành"
+giver = 162
+requires = { quest = 39 }
+steps = [
+  { kind = "level", level = 88, text = "Đạt cấp độ 88" },  # cấp suy luận
+  { kind = "kill", mob = 241, count = 10, text = "Tiêu diệt Lão Yêu Dê" },
+  { kind = "kill", mob = 247, count = 10, text = "Tiêu diệt Hổ Nanh Kiếm" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 6040, xu = 3040 }
+
+[[quest]]
+id = 41
+name = "Hổ Dữ Sa Lưới"
+giver = 162
+requires = { quest = 40 }
+steps = [
+  { kind = "level", level = 90, text = "Đạt cấp độ 90" },  # cấp suy luận
+  { kind = "duel", npc = 150, mob = 238, text = "Đánh bại Tướng thủ thành" },
+  { kind = "duel", npc = 151, mob = 239, text = "Đánh bại Tướng Tạ Hùng" },
+  { kind = "kill", mob = 243, count = 1, text = "Đánh bại Tướng Nham Hổ" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 14900, xu = 7730 }
+
+[[quest]]
+id = 42
+name = "Hành Quân Đầm Lầy"
+giver = 162
+requires = { quest = 41 }
+steps = [
+  { kind = "reach", map = 14, text = "Đến vùng đất Huyền Hồ", say = "Bạn đã tới Huyền Hồ" },
+  { kind = "level", level = 93, text = "Đạt cấp độ 93" },
+  { kind = "kill", mob = 244, count = 10, text = "Tiêu diệt Độc Hoa" },
+  { kind = "kill", mob = 248, count = 10, text = "Tiêu diệt Huyết Độc Hoa" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 6050, xu = 3200 }
+
+[[quest]]
+id = 43
+name = "Công Phá Huyền Hồ"
+giver = 162
+requires = { quest = 42 }
+steps = [
+  { kind = "level", level = 95, text = "Đạt cấp độ 95" },  # cấp suy luận
+  { kind = "kill", mob = 247, count = 10, text = "Tiêu diệt Hổ Nanh Kiếm" },
+  { kind = "kill", mob = 248, count = 10, text = "Tiêu diệt Huyết Độc Hoa" },
+  { kind = "duel", npc = 137, mob = 242, text = "Đánh bại Lính Huyền Hồ" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 6730, xu = 3260 }
+
+[[quest]]
+id = 44
+name = "Truy Kích Bên Bờ Đại Hà"
+giver = 162
+requires = { quest = 43 }
+steps = [
+  { kind = "level", level = 98, text = "Đạt cấp độ 98" },  # cấp suy luận
+  { kind = "kill", mob = 251, count = 10, text = "Tiêu diệt Thủy Xà" },
+  { kind = "duel", npc = 152, mob = 245, text = "Đánh bại Hà Văn Dực" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 6670, xu = 3320 }
+
+[[quest]]
+id = 45
+name = "Hạ Thành Vọng Nguyệt"
+giver = 162
+requires = { quest = 44 }
+steps = [
+  { kind = "level", level = 100, text = "Đạt cấp độ 100" },  # cấp suy luận
+  { kind = "duel", npc = 153, mob = 246, text = "Đánh bại Lính thành Vọng Nguyệt" },
+  { kind = "kill", mob = 252, count = 10, text = "Tiêu diệt Hồng Xà" },
+  { kind = "duel", npc = 154, mob = 249, text = "Đánh bại Tướng Hoàng Nghị" },
+  { kind = "kill", mob = 250, count = 1, text = "Đánh bại Đàm Xuyên" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 17800, xu = 8430 }
+
+# ---- Thế giới thật: hết ----

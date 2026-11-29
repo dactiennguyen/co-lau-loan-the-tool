@@ -11,8 +11,14 @@
 //!
 //! Trận đấu (`fight`): Challenge, BattleMove, Flee. Mỗi kết nối có một task đọc gói riêng; vòng chính chờ cả gói
 //! tin lẫn đồng hồ lượt, nên hết giờ lượt thì xử lý được mà không cắt ngang gói đang đọc dở.
+//!
+//! Nhiều người chơi (`presence`): vòng chính còn chờ gói của người khác (vào, ra, di chuyển, chat) và lệnh đẩy ra
+//! khi nhân vật vào game ở kết nối khác.
 
 mod fight;
+mod presence;
+
+pub use presence::{PlayerInfo, Presence};
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -26,9 +32,11 @@ use tokio::sync::{mpsc, Semaphore};
 use crate::accounts::{self, AuthResult, SERVER_ERROR};
 use crate::battle::Battle;
 use crate::characters;
+use crate::daily;
 use crate::inventory;
-use crate::items::BAG_CAPACITY;
+use crate::items::{self, BAG_CAPACITY};
 use crate::layout::Layouts;
+use crate::limits::{Bucket, Guard, Limits};
 use crate::mobs::Mobs;
 use crate::movement;
 use crate::protocol::{
@@ -43,6 +51,8 @@ use crate::world::{near, Catalog, PORTAL_RANGE};
 pub const IDLE: Duration = Duration::from_secs(60);
 pub const MAX_LOGIN_FAILS: u32 = 5;
 pub const SERVER_NAME: &str = "game-server";
+/// Ghi một gói lâu hơn thế này (client không đọc) thì đóng kết nối.
+pub const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
 pub struct Shared {
@@ -64,11 +74,16 @@ pub struct Shared {
     pub next_conn: Arc<AtomicU64>,
     /// Seed cố định cho trận đấu (test); `None` là lấy từ hệ điều hành.
     pub seed: Option<u64>,
+    /// Ai đang trong game, ở đâu; gửi chéo giữa các kết nối (`presence`).
+    pub presence: Arc<Presence>,
+    /// Giới hạn kết nối, đăng ký theo IP và tần suất gói (`limits.rs`).
+    pub limits: Arc<Guard>,
 }
 
 impl Shared {
+    /// Server thật: hôm nay theo giờ Việt Nam, giới hạn mặc định (`Limits::default`).
     pub fn new(store: Arc<dyn Store>) -> Self {
-        Self::with_today(store, Date::today_vn)
+        Self::with_today(store, Date::today_vn).with_limits(Limits::default())
     }
 
     pub fn with_today(store: Arc<dyn Store>, today: fn() -> Date) -> Self {
@@ -83,7 +98,15 @@ impl Shared {
             mobs: Arc::new(Mobs::default()),
             next_conn: Arc::new(AtomicU64::new(1)),
             seed: None,
+            presence: Arc::new(Presence::default()),
+            // Test dựng Shared bằng hàm này: không giới hạn, trừ khi tự đặt bằng `with_limits`.
+            limits: Arc::new(Guard::new(Limits::none())),
         }
+    }
+
+    pub fn with_limits(mut self, limits: Limits) -> Self {
+        self.limits = Arc::new(Guard::new(limits));
+        self
     }
 
     pub fn with_seed(mut self, seed: u64) -> Self {
@@ -115,6 +138,12 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
         let shared = shared.clone();
         tokio::spawn(async move {
             let (mut r, mut w) = stream.into_split();
+            // Giữ chỗ của IP tới khi kết nối đóng; IP đã đủ số kết nối thì báo Error rồi đóng ngay.
+            let Some(_slot) = shared.limits.connect(peer.ip()) else {
+                eprintln!("[{peer}] đóng: quá nhiều kết nối từ một IP");
+                let _ = fail(&mut w, "Quá nhiều kết nối từ địa chỉ này").await;
+                return;
+            };
             // Task đọc gói: đọc trọn từng gói rồi chuyển sang vòng chính qua kênh.
             let (tx, rx) = mpsc::channel(32);
             let reader = tokio::spawn(async move {
@@ -152,6 +181,8 @@ struct Conn {
     /// Trận đang đánh.
     fight: Option<Fight>,
     login_fails: u32,
+    /// Phiên trong game (`presence`): có từ lúc EnterGame giữ được nhân vật tới lúc rời game.
+    session: Option<presence::Session>,
 }
 
 struct Fight {
@@ -212,6 +243,8 @@ async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     }
     conn.character_id = None;
     conn.pos = None;
+    // Bỏ phiên sau khi đã lưu: người cùng bản đồ thấy mình rời đi, kết nối đang chờ đẩy mình ra được đi tiếp.
+    conn.session = None;
 }
 
 async fn run<W>(
@@ -225,16 +258,32 @@ where
     W: AsyncWrite + Unpin,
 {
     let mut idle_at = Instant::now() + IDLE;
+    let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
     loop {
+        // Vào trận, hết trận: báo người cùng bản đồ.
+        presence::update(shared, conn, None);
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
-        let wake = turn_at.map_or(idle_at, |t| t.min(idle_at));
+        let wake = [turn_at, presence::due(conn)]
+            .into_iter()
+            .flatten()
+            .fold(idle_at, Instant::min);
         let got = tokio::select! {
+            // Gói của người khác trước gói mới của client: ghi ra trước khi xử lý tiếp.
+            biased;
+            ev = presence::next(&mut conn.session) => {
+                presence::deliver(w, ev).await?;
+                continue;
+            }
             got = rx.recv() => got,
             _ = tokio::time::sleep_until(wake.into()) => {
-                if Instant::now() >= idle_at {
+                let now = Instant::now();
+                if now >= idle_at {
                     return Err("hết giờ chờ".into());
                 }
-                fight::turn_timeout(w, shared, conn, peer).await?;
+                presence::flush(shared, conn, now);
+                if turn_at.is_some_and(|t| now >= t) {
+                    fight::turn_timeout(w, shared, conn, peer).await?;
+                }
                 continue;
             }
         };
@@ -247,6 +296,9 @@ where
             Some(Ok(f)) => f,
         };
         idle_at = Instant::now() + IDLE;
+        if !bucket.take(Instant::now()) {
+            return fail(w, "Gửi gói quá nhanh").await;
+        }
         if !conn.hello && frame.opcode != c2s::HELLO {
             return fail(w, "Phải gửi Hello trước").await;
         }
@@ -267,6 +319,12 @@ where
                 | c2s::SELL
                 | c2s::LEARN_SKILL
                 | c2s::BATTLE_SKILL
+                | c2s::REPAIR
+                | c2s::DROP_ITEM
+                | c2s::SORT_BAG
+                | c2s::CHAT
+                | c2s::DAILY_MENU
+                | c2s::DAILY_ACTION
         );
         let needs_login = in_game
             || matches!(
@@ -294,6 +352,11 @@ where
                 | c2s::BUY
                 | c2s::SELL
                 | c2s::LEARN_SKILL
+                | c2s::REPAIR
+                | c2s::DROP_ITEM
+                | c2s::SORT_BAG
+                | c2s::DAILY_MENU
+                | c2s::DAILY_ACTION
         );
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
@@ -326,6 +389,12 @@ where
                 let Some(form) = parse_register(&mut rd) else {
                     return fail(w, "Gói Register sai bố cục").await;
                 };
+                // Mỗi IP chỉ đăng ký được `registers_per_ip` tài khoản mỗi khoảng: báo như lỗi đăng ký, không đóng.
+                let Some(ticket) = shared.limits.reserve_register(peer.ip(), Instant::now()) else {
+                    let msg = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau";
+                    send(w, s2c::REGISTER_RESULT, &auth_body(&Err(msg.into()))).await?;
+                    continue;
+                };
                 let result = accounts::register(
                     shared.store.as_ref(),
                     &shared.hashing,
@@ -333,6 +402,10 @@ where
                     (shared.today)(),
                 )
                 .await;
+                match &result {
+                    Ok(_) => drop(ticket),
+                    Err(_) => shared.limits.release_register(ticket),
+                }
                 if let Ok(a) = &result {
                     leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
@@ -385,6 +458,11 @@ where
                     send(w, s2c::ENTER_RESULT, &[0]).await?;
                     continue;
                 };
+                // Mỗi nhân vật một kết nối: kết nối khác đang trong game với nhân vật này thì bị đẩy ra; chờ nó lưu
+                // xong rồi mới đọc nhân vật bên dưới.
+                if !presence::claim(shared, conn, c.id).await {
+                    return fail(w, presence::BUSY).await;
+                }
                 // Vào game: nhận các nhiệm vụ đủ điều kiện, rồi gửi đủ nhân vật, túi, nhiệm vụ.
                 let cat = shared.catalog.as_ref();
                 let mut out = Outcome::default();
@@ -394,6 +472,8 @@ where
                     .update_player(
                         c.id,
                         Box::new(|p| {
+                            // Độ bền theo dữ liệu hiện tại (món có từ trước migration 0008 thì đầy).
+                            items::normalize(cat, p);
                             // Bản đồ bị xoá khỏi dữ liệu, hoặc nhỏ lại: đưa về chỗ xuất hiện.
                             let c = &mut p.character;
                             if !cat.inside(c.map, c.x, c.y) {
@@ -427,10 +507,23 @@ where
                 send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
                 send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
                 fight::send_mobs(w, shared, p.character.map).await?;
+                presence::enter_map(w, shared, conn, &p).await?;
                 send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
                 send(w, s2c::EQUIPMENT, &equipment_body(cat, &p)).await?;
                 send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
                 send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
+                send(
+                    w,
+                    s2c::EFFECTS,
+                    &effects_body(&p.character, inventory::now_ms()),
+                )
+                .await?;
+                send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
+                // Nhiệm vụ ngày đang giữ (không giữ thì không gửi gì).
+                if let Some(q) = p.daily.quest {
+                    let body = daily::news_body(cat, &daily::News::Quest(q));
+                    send(w, s2c::DAILY_QUEST, &body).await?;
+                }
                 send_outcome(w, cat, &p, &out, false).await?;
                 eprintln!("[{peer}] {user} vào game với {}", c.name);
             }
@@ -444,6 +537,9 @@ where
                 .await?
                 {
                     send_outcome(w, &shared.catalog, &p, &out, true).await?;
+                    if let Some((_, mob)) = out.duel {
+                        fight::duel(w, shared, conn, peer, &p, mob).await?;
+                    }
                 }
             }
             c2s::MOVE => {
@@ -461,6 +557,7 @@ where
                     && movement::step_ok((pos.x, pos.y), (x, y), now - pos.at, shared.walk_speed);
                 if ok {
                     (pos.x, pos.y, pos.at, pos.dirty) = (x, y, now, true);
+                    presence::moved(shared, conn, x, y, now);
                 } else {
                     // Giữ vị trí cũ và báo client quay về đó.
                     send(
@@ -487,6 +584,7 @@ where
                     )
                     .await?;
                     fight::send_mobs(w, shared, p.character.map).await?;
+                    presence::enter_map(w, shared, conn, &p).await?;
                     send_outcome(w, &shared.catalog, &p, &out, true).await?;
                 }
             }
@@ -548,8 +646,10 @@ where
                 if !rd.done() {
                     return fail(w, "Gói AddPoints sai bố cục").await;
                 }
-                plain(w, shared, conn, peer, |_, p, out| {
-                    inventory::add_points(p, stat, count, out)
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::add_points(p, stat, count, out)?;
+                    quests::added_points(cat, p, out);
+                    Ok(())
                 })
                 .await?;
             }
@@ -599,7 +699,9 @@ where
                     return fail(w, "Gói LearnSkill sai bố cục").await;
                 };
                 plain(w, shared, conn, peer, |cat, p, out| {
-                    inventory::learn_skill(cat, p, skill, out)
+                    inventory::learn_skill(cat, p, skill, out)?;
+                    quests::learned_skill(cat, p, out);
+                    Ok(())
                 })
                 .await?;
             }
@@ -608,6 +710,74 @@ where
                     return fail(w, "Gói BattleSkill sai bố cục").await;
                 };
                 fight::cast(w, shared, conn, peer, skill).await?;
+            }
+            c2s::CHAT => {
+                let (Some(channel), Some(text)) = (rd.u8(), rd.str()) else {
+                    return fail(w, "Gói Chat sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói Chat sai bố cục").await;
+                }
+                presence::chat(w, shared, conn, channel, &text).await?;
+            }
+            c2s::DAILY_MENU => {
+                let Some(npc) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói DailyMenu sai bố cục").await;
+                };
+                let today = (shared.today)();
+                let mut menu = None;
+                act(w, shared, conn, peer, |cat, p, _| {
+                    menu = Some(daily::menu(cat, p, npc, today)?);
+                    Ok(())
+                })
+                .await?;
+                if let Some(m) = menu {
+                    let body = daily::menu_body(&shared.catalog, &m);
+                    send(w, s2c::DAILY_MENU, &body).await?;
+                }
+            }
+            c2s::DAILY_ACTION => {
+                let (Some(npc), Some(action)) = (rd.u32(), rd.u8()) else {
+                    return fail(w, "Gói DailyAction sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói DailyAction sai bố cục").await;
+                }
+                let today = (shared.today)();
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    daily::act(cat, p, npc, action, today, out)
+                })
+                .await?;
+            }
+            c2s::REPAIR => {
+                let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
+                    return fail(w, "Gói Repair sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói Repair sai bố cục").await;
+                }
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::repair(cat, p, place, slot, out)
+                })
+                .await?;
+            }
+            c2s::DROP_ITEM => {
+                let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                    return fail(w, "Gói DropItem sai bố cục").await;
+                };
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::drop_item(cat, p, slot, out)
+                })
+                .await?;
+            }
+            c2s::SORT_BAG => {
+                if !rd.done() {
+                    return fail(w, "Gói SortBag sai bố cục").await;
+                }
+                plain(w, shared, conn, peer, |_, p, out| {
+                    inventory::sort_bag(p, out)
+                })
+                .await?;
             }
             c2s::CHARACTER_OPTIONS => {
                 if !rd.done() {
@@ -693,6 +863,8 @@ where
         at: if moved { Instant::now() } else { pos.at },
         dirty: false,
     });
+    // Lên cấp (sau trận, nhiệm vụ): báo người cùng bản đồ.
+    presence::update(shared, conn, Some(c.level));
     if let Some(e) = refused {
         notice(w, &e).await?;
         return Ok(None);
@@ -919,6 +1091,42 @@ fn bag_body(cat: &Catalog, bag: &[BagItem]) -> Vec<u8> {
         .into_bytes()
 }
 
+/// Effects: hiệu ứng có hạn giờ đang có. `u8 n`; mỗi hiệu ứng: `u8 loại (1 x2 EXP), u16 phần trăm (200 là ×2),
+/// u64 ms còn lại` (như `"ef7"`, tỉ lệ 200000 trong đuôi `s2c/9` của game gốc). Giờ trôi cả lúc offline.
+fn effects_body(c: &Character, now: u64) -> Vec<u8> {
+    let left = inventory::exp_x2_left(c, now);
+    if left == 0 {
+        return vec![0];
+    }
+    Writer::new()
+        .u8(1)
+        .u8(1)
+        .u16((inventory::EXP_X2 * 100) as u16)
+        .u64(left)
+        .into_bytes()
+}
+
+/// Durability: độ bền mọi món có độ bền, đang mặc trước rồi trong túi. `u8 n`; mỗi món: `u8 nơi (0 đang mặc, 1 túi),
+/// u8 ô, u32 độ bền, u32 độ bền tối đa` (như `s2c/36` của game gốc, thêm tối đa). Độ bền 0 là hỏng.
+fn durability_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let rows: Vec<(u8, u8, u32, u32)> = p
+        .equipment
+        .iter()
+        .map(|e| (0, e.slot, e.item_id, e.durability))
+        .chain(p.bag.iter().map(|b| (1, b.slot, b.item_id, b.durability)))
+        .filter_map(|(place, slot, item, d)| {
+            let max = cat.max_durability(item);
+            (max > 0).then_some((place, slot, d, max))
+        })
+        .collect();
+    rows.iter()
+        .fold(
+            Writer::new().u8(rows.len() as u8),
+            |w, &(place, slot, d, max)| w.u8(place).u8(slot).u32(d).u32(max),
+        )
+        .into_bytes()
+}
+
 /// Quests: các nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm,
 /// u32 tiến độ, u8 số bước`, mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng.
 fn quests_body(cat: &Catalog, p: &Player) -> Vec<u8> {
@@ -974,6 +1182,9 @@ async fn send_outcome<W: AsyncWrite + Unpin>(
     for n in &out.notices {
         send(w, s2c::NOTICE, &Writer::new().str(n).into_bytes()).await?;
     }
+    for d in &out.daily {
+        send(w, s2c::DAILY_QUEST, &daily::news_body(cat, d)).await?;
+    }
     if resend {
         if out.character_changed {
             send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
@@ -989,6 +1200,13 @@ async fn send_outcome<W: AsyncWrite + Unpin>(
         }
         if out.quests_changed {
             send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
+        }
+        if out.bag_changed || out.equipment_changed || out.durability_changed {
+            send(w, s2c::DURABILITY, &durability_body(cat, p)).await?;
+        }
+        if out.effects_changed {
+            let body = effects_body(&p.character, inventory::now_ms());
+            send(w, s2c::EFFECTS, &body).await?;
         }
     }
     Ok(())
@@ -1009,14 +1227,16 @@ fn options_body() -> Vec<u8> {
 }
 
 async fn send<W: AsyncWrite + Unpin>(w: &mut W, opcode: u16, body: &[u8]) -> Result<(), String> {
-    write_frame(w, opcode, body)
-        .await
-        .map_err(|e| e.to_string())
+    match tokio::time::timeout(WRITE_TIMEOUT, write_frame(w, opcode, body)).await {
+        Ok(r) => r.map_err(|e| e.to_string()),
+        Err(_) => Err("ghi gói quá lâu (client không đọc)".into()),
+    }
 }
 
 /// Gửi gói Error rồi đóng kết nối.
 async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> Result<(), String> {
-    let _ = write_frame(w, s2c::ERROR, &Writer::new().str(message).into_bytes()).await;
+    // Có hạn giờ như mọi gói khác: client không đọc nữa thì không treo kết nối (và phiên trong game) mãi.
+    let _ = send(w, s2c::ERROR, &Writer::new().str(message).into_bytes()).await;
     Err(message.to_string())
 }
 
@@ -1250,6 +1470,34 @@ pub mod client {
         vec![slot]
     }
 
+    /// Repair: `u8 nơi (0 đang mặc, 1 túi), u8 ô`.
+    pub fn repair(place: u8, slot: u8) -> Vec<u8> {
+        vec![place, slot]
+    }
+
+    /// DropItem: `u8 ô túi`.
+    pub fn drop_item(slot: u8) -> Vec<u8> {
+        vec![slot]
+    }
+
+    /// Effects: `[(loại, phần trăm, ms còn lại)]`.
+    pub fn effects(payload: &[u8]) -> Option<Vec<(u8, u16, u64)>> {
+        let mut rd = Reader::new(payload);
+        let v = (0..rd.u8()?)
+            .map(|_| Some((rd.u8()?, rd.u16()?, rd.u64()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(v)
+    }
+
+    /// Durability: `[(nơi, ô, độ bền, tối đa)]`.
+    pub fn durability(payload: &[u8]) -> Option<Vec<(u8, u8, u32, u32)>> {
+        let mut rd = Reader::new(payload);
+        let v = (0..rd.u8()?)
+            .map(|_| Some((rd.u8()?, rd.u8()?, rd.u32()?, rd.u32()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(v)
+    }
+
     pub fn add_points(stat: u8, count: u16) -> Vec<u8> {
         Writer::new().u8(stat).u16(count).into_bytes()
     }
@@ -1365,6 +1613,12 @@ pub mod client {
         pub heal: u32,
         pub mana: u32,
         pub extra_turn: bool,
+        /// HP hút được (đã cộng vào HP người dùng, không gồm trong `heal`).
+        pub drained: u32,
+        /// Nội lực đối phương bị trừ.
+        pub sapped: u32,
+        /// Đối phương bị giảm P.Thủ (hiệu ứng có trong khối chỉ số của bên đó).
+        pub weakened: bool,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
@@ -1410,6 +1664,9 @@ pub mod client {
             heal: rd.u32()?,
             mana: rd.u32()?,
             extra_turn: rd.u8()? == 1,
+            drained: rd.u32()?,
+            sapped: rd.u32()?,
+            weakened: rd.u8()? == 1,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             next: rd.u8()?,
@@ -1493,23 +1750,53 @@ pub mod client {
         rd.done().then_some(rows)
     }
 
-    /// Khối chỉ số trong trận.
+    /// Một hiệu ứng nhiều lượt đang có trên một bên.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct EffectInfo {
+        /// Kỹ năng gây ra.
+        pub skill: u32,
+        /// 0 Tấn công, 1 P.Thủ, 2 Né tránh.
+        pub stat: u8,
+        /// Lượng: dương là tăng, âm là giảm.
+        pub amount: i64,
+        /// Số nước còn tác dụng, kể cả nước sắp tới (đếm nước của cả hai bên).
+        pub left: u8,
+    }
+
+    /// Khối chỉ số trong trận.
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct FighterInfo {
         pub hp: u32,
         pub max_hp: u32,
         pub mp: u32,
         pub max_mp: u32,
         pub rage: u32,
+        pub effects: Vec<EffectInfo>,
     }
 
     fn read_fighter(rd: &mut Reader) -> Option<FighterInfo> {
+        let (hp, max_hp, mp, max_mp, rage) =
+            (rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?);
+        let effects = (0..rd.u8()?)
+            .map(|_| {
+                let (skill, stat, down, amount, left) =
+                    (rd.u32()?, rd.u8()?, rd.u8()?, rd.u32()?, rd.u8()?);
+                let amount = amount as i64;
+                Some(EffectInfo {
+                    skill,
+                    stat,
+                    amount: if down == 1 { -amount } else { amount },
+                    left,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
         Some(FighterInfo {
-            hp: rd.u32()?,
-            max_hp: rd.u32()?,
-            mp: rd.u32()?,
-            max_mp: rd.u32()?,
-            rage: rd.u32()?,
+            hp,
+            max_hp,
+            mp,
+            max_mp,
+            rage,
+            effects,
         })
     }
 
@@ -1727,6 +2014,7 @@ pub mod client {
         rd.done().then_some(out)
     }
 
+    pub use super::presence::client::*;
     pub use protocol::{read_frame, write_frame};
 }
 

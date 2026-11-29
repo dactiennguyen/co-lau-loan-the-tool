@@ -3,14 +3,15 @@
 use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::{PgConnection, Row};
 
+use crate::rules::Date;
 use crate::store::{
-    Account, BagItem, BoxFuture, Character, Equipped, Player, QuestProgress, SkillLevel, Store,
-    StoreError, Update,
+    Account, BagItem, BoxFuture, Character, Daily, DailyQuest, Equipped, Player, QuestProgress,
+    SkillLevel, Store, StoreError, Update,
 };
 
 const CHARACTER_COLUMNS: &str =
     "id, username, name, element, level, exp, hp, xu, map_id, x, y, appearance, \
-     points, skill_points, p_power, p_agility, p_inner, p_vitality";
+     points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until";
 
 pub struct PgStore {
     pool: PgPool,
@@ -77,12 +78,13 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         skill_points: r.get::<i32, _>("skill_points") as u32,
         alloc: ["p_power", "p_agility", "p_inner", "p_vitality"]
             .map(|col| r.get::<i16, _>(col) as u16),
+        exp_x2_until: r.get::<i64, _>("exp_x2_until").max(0) as u64,
     })
 }
 
 async fn bag_rows(db: &mut PgConnection, character_id: i64) -> Result<Vec<BagItem>, StoreError> {
     let rows = sqlx::query(
-        "SELECT slot, item_id, qty FROM bag_items WHERE character_id = $1 ORDER BY slot",
+        "SELECT slot, item_id, qty, durability FROM bag_items WHERE character_id = $1 ORDER BY slot",
     )
     .bind(character_id)
     .fetch_all(db)
@@ -94,8 +96,40 @@ async fn bag_rows(db: &mut PgConnection, character_id: i64) -> Result<Vec<BagIte
             slot: r.get::<i16, _>("slot") as u8,
             item_id: r.get::<i32, _>("item_id") as u32,
             qty: r.get::<i32, _>("qty") as u16,
+            durability: r.get::<i32, _>("durability").max(0) as u32,
         })
         .collect())
+}
+
+/// Nhiệm vụ ngày của nhân vật (bảng `character_daily`, migration 0010); chưa có dòng thì chưa nhận lượt nào.
+async fn daily_row(db: &mut PgConnection, character_id: i64) -> Result<Daily, StoreError> {
+    let row = sqlx::query(
+        "SELECT to_char(day, 'YYYY-MM-DD') AS day, taken, quest_id, quest_level, progress, target
+         FROM character_daily WHERE character_id = $1",
+    )
+    .bind(character_id)
+    .fetch_optional(db)
+    .await
+    .map_err(backend)?;
+    let Some(r) = row else {
+        return Ok(Daily::default());
+    };
+    Ok(Daily {
+        day: r
+            .get::<Option<String>, _>("day")
+            .and_then(|d| Date::parse(&d)),
+        taken: r.get::<i16, _>("taken").clamp(0, u8::MAX as i16) as u8,
+        quest: r.get::<Option<i32>, _>("quest_id").map(|id| DailyQuest {
+            quest_id: id as u32,
+            level: r.get::<i32, _>("quest_level").clamp(0, u16::MAX as i32) as u16,
+            progress: r.get::<i32, _>("progress") as u32,
+            target: r.get::<i32, _>("target") as u32,
+        }),
+    })
+}
+
+fn date_text(d: Date) -> String {
+    format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
 }
 
 fn fixed<const N: usize>(v: Vec<u8>) -> Result<[u8; N], StoreError> {
@@ -204,12 +238,14 @@ impl Store for PgStore {
             };
             for it in &bag {
                 sqlx::query(
-                    "INSERT INTO bag_items (character_id, slot, item_id, qty) VALUES ($1, $2, $3, $4)",
+                    "INSERT INTO bag_items (character_id, slot, item_id, qty, durability)
+                     VALUES ($1, $2, $3, $4, $5)",
                 )
                 .bind(c.id)
                 .bind(it.slot as i16)
                 .bind(it.item_id as i32)
                 .bind(it.qty as i32)
+                .bind(int(it.durability))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
@@ -260,7 +296,7 @@ impl Store for PgStore {
             })
             .collect();
             let equipment = sqlx::query(
-                "SELECT slot, item_id FROM equipment WHERE character_id = $1 ORDER BY slot",
+                "SELECT slot, item_id, durability FROM equipment WHERE character_id = $1 ORDER BY slot",
             )
             .bind(character_id)
             .fetch_all(&mut *tx)
@@ -270,6 +306,7 @@ impl Store for PgStore {
             .map(|r| Equipped {
                 slot: r.get::<i16, _>("slot") as u8,
                 item_id: r.get::<i32, _>("item_id") as u32,
+                durability: r.get::<i32, _>("durability").max(0) as u32,
             })
             .collect();
             let skills = sqlx::query(
@@ -285,12 +322,14 @@ impl Store for PgStore {
                 level: r.get::<i16, _>("level") as u8,
             })
             .collect();
+            let daily = daily_row(&mut tx, character_id).await?;
             let before = Player {
                 character,
                 bag,
                 quests,
                 equipment,
                 skills,
+                daily,
             };
             let mut p = before.clone();
             f(&mut p);
@@ -300,7 +339,8 @@ impl Store for PgStore {
                 sqlx::query(
                     "UPDATE characters SET level = $2, exp = $3, hp = $4, xu = $5,
                      map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
-                     p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14 WHERE id = $1",
+                     p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14,
+                     exp_x2_until = $15 WHERE id = $1",
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
@@ -316,6 +356,7 @@ impl Store for PgStore {
                 .bind(small(c.alloc[1]))
                 .bind(small(c.alloc[2]))
                 .bind(small(c.alloc[3]))
+                .bind(big(c.exp_x2_until))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
@@ -328,12 +369,14 @@ impl Store for PgStore {
                     .map_err(backend)?;
                 for it in &p.bag {
                     sqlx::query(
-                        "INSERT INTO bag_items (character_id, slot, item_id, qty) VALUES ($1, $2, $3, $4)",
+                        "INSERT INTO bag_items (character_id, slot, item_id, qty, durability)
+                         VALUES ($1, $2, $3, $4, $5)",
                     )
                     .bind(character_id)
                     .bind(it.slot as i16)
                     .bind(it.item_id as i32)
                     .bind(it.qty as i32)
+                    .bind(int(it.durability))
                     .execute(&mut *tx)
                     .await
                     .map_err(backend)?;
@@ -347,11 +390,13 @@ impl Store for PgStore {
                     .map_err(backend)?;
                 for e in &p.equipment {
                     sqlx::query(
-                        "INSERT INTO equipment (character_id, slot, item_id) VALUES ($1, $2, $3)",
+                        "INSERT INTO equipment (character_id, slot, item_id, durability)
+                         VALUES ($1, $2, $3, $4)",
                     )
                     .bind(character_id)
                     .bind(e.slot as i16)
                     .bind(e.item_id as i32)
+                    .bind(int(e.durability))
                     .execute(&mut *tx)
                     .await
                     .map_err(backend)?;
@@ -387,6 +432,28 @@ impl Store for PgStore {
                 .bind(q.step as i16)
                 .bind(int(q.progress))
                 .bind(q.done)
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            }
+            if p.daily != before.daily {
+                let d = &p.daily;
+                let q = d.quest;
+                sqlx::query(
+                    "INSERT INTO character_daily
+                         (character_id, day, taken, quest_id, quest_level, progress, target)
+                     VALUES ($1, $2::date, $3, $4, $5, $6, $7)
+                     ON CONFLICT (character_id) DO UPDATE
+                     SET day = $2::date, taken = $3, quest_id = $4, quest_level = $5,
+                         progress = $6, target = $7, updated_at = now()",
+                )
+                .bind(character_id)
+                .bind(d.day.map(date_text))
+                .bind(d.taken as i16)
+                .bind(q.map(|q| int(q.quest_id)))
+                .bind(q.map_or(0, |q| q.level as i32))
+                .bind(q.map_or(0, |q| int(q.progress)))
+                .bind(q.map_or(0, |q| int(q.target)))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;

@@ -1,0 +1,775 @@
+{
+ "source": "battle_data of cllt.db (F3 23/11 and app); game-server/tools/mobs-from-battles.ts",
+ "mobs": {
+  "Báo Hồng": {
+   "battles": 298,
+   "level": 83,
+   "hp": 1906,
+   "element": 2,
+   "attack": 274,
+   "attackHits": 433,
+   "defense": 65,
+   "defenseHits": 688
+  },
+  "Báo Đen": {
+   "battles": 2547,
+   "level": 62,
+   "hp": 1430,
+   "element": 2,
+   "attack": 174,
+   "attackHits": 3746,
+   "defense": 61,
+   "defenseHits": 5163
+  },
+  "Báo Đốm": {
+   "battles": 2017,
+   "level": 51,
+   "hp": 1192,
+   "element": 2,
+   "attack": 135,
+   "attackHits": 2813,
+   "defense": 59,
+   "defenseHits": 4287
+  },
+  "Bạch Hổ Thống Lĩnh": {
+   "battles": 81,
+   "level": 155,
+   "hp": 1000,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": 2315,
+   "defenseHits": 774
+  },
+  "Chim Điên": {
+   "battles": 1975,
+   "level": 25,
+   "hp": 491,
+   "element": 2,
+   "attack": 34,
+   "attackHits": 1781,
+   "defense": 29,
+   "defenseHits": 4076
+  },
+  "Chỉ Huy Sơn Tặc": {
+   "battles": 936,
+   "level": 10,
+   "hp": 202,
+   "element": 2,
+   "attack": 12,
+   "attackHits": 1073,
+   "defense": 18,
+   "defenseHits": 2013
+  },
+  "Cua Càng": {
+   "battles": 405,
+   "level": 15,
+   "hp": 283,
+   "element": 4,
+   "attack": 49,
+   "attackHits": 536,
+   "defense": 28,
+   "defenseHits": 1310
+  },
+  "Cá Sấu": {
+   "battles": 1473,
+   "level": 31,
+   "hp": 577,
+   "element": 4,
+   "attack": 108,
+   "attackHits": 1928,
+   "defense": 24,
+   "defenseHits": 3864
+  },
+  "Cóc Tía": {
+   "battles": 3139,
+   "level": 35,
+   "hp": 661,
+   "element": 4,
+   "attack": 124,
+   "attackHits": 2697,
+   "defense": 26,
+   "defenseHits": 6014
+  },
+  "Cóc Xanh": {
+   "battles": 298,
+   "level": 13,
+   "hp": 249,
+   "element": 4,
+   "attack": 41,
+   "attackHits": 413,
+   "defense": 23,
+   "defenseHits": 1157
+  },
+  "Dơi Tím": {
+   "battles": 3849,
+   "level": 71,
+   "hp": 1631,
+   "element": 2,
+   "attack": 226,
+   "attackHits": 5084,
+   "defense": 62,
+   "defenseHits": 7313
+  },
+  "Gà Lửa": {
+   "battles": 750,
+   "level": 61,
+   "hp": 1826,
+   "element": 1,
+   "attack": 211,
+   "attackHits": 1096,
+   "defense": 49,
+   "defenseHits": 1850
+  },
+  "Gà Tinh": {
+   "battles": 569,
+   "level": 65,
+   "hp": 1461,
+   "element": 4,
+   "attack": 358,
+   "attackHits": 541,
+   "defense": 56,
+   "defenseHits": 875
+  },
+  "Gà Trống Yêu Tinh": {
+   "battles": 1962,
+   "level": 68,
+   "hp": 1583,
+   "element": 2,
+   "attack": 211,
+   "attackHits": 2343,
+   "defense": 64,
+   "defenseHits": 2829
+  },
+  "Gà Điên": {
+   "battles": 14,
+   "level": 1,
+   "hp": 50,
+   "element": 4,
+   "attack": 4,
+   "attackHits": 11,
+   "defense": 24,
+   "defenseHits": 43
+  },
+  "Heo Lửa": {
+   "battles": 5059,
+   "level": 46,
+   "hp": 1270,
+   "element": 1,
+   "attack": 125,
+   "attackHits": 5840,
+   "defense": 31,
+   "defenseHits": 13021
+  },
+  "Heo Mọi": {
+   "battles": 157,
+   "level": 7,
+   "hp": 146,
+   "element": 2,
+   "attack": 9,
+   "attackHits": 287,
+   "defense": 17,
+   "defenseHits": 811
+  },
+  "Heo Tím": {
+   "battles": 3245,
+   "level": 51,
+   "hp": 1192,
+   "element": 2,
+   "attack": 131,
+   "attackHits": 3608,
+   "defense": 60,
+   "defenseHits": 4882
+  },
+  "Hoa Hồng Gai": {
+   "battles": 378,
+   "level": 75,
+   "hp": 1611,
+   "element": 4,
+   "attack": 443,
+   "attackHits": 317,
+   "defense": 49,
+   "defenseHits": 595
+  },
+  "Huyết Lang": {
+   "battles": 3411,
+   "level": 40,
+   "hp": 1080,
+   "element": 1,
+   "attack": 102,
+   "attackHits": 4169,
+   "defense": 26,
+   "defenseHits": 8307
+  },
+  "Huyết Độc Hoa": {
+   "battles": 608,
+   "level": 105,
+   "hp": 3061,
+   "element": 1,
+   "attack": 439,
+   "attackHits": 1159,
+   "defense": 53,
+   "defenseHits": 1070
+  },
+  "Hà Văn Dực": {
+   "battles": 2,
+   "level": 100,
+   "hp": 2947,
+   "element": 1,
+   "attack": 544,
+   "attackHits": 3,
+   "defense": -32,
+   "defenseHits": 6
+  },
+  "Hào Trưởng phía Bắc": {
+   "battles": 37,
+   "level": 21,
+   "hp": 20000,
+   "element": 1,
+   "attack": 94,
+   "attackHits": 106,
+   "defense": 35,
+   "defenseHits": 155
+  },
+  "Hào Trưởng phía Nam": {
+   "battles": 38,
+   "level": 21,
+   "hp": 20000,
+   "element": 4,
+   "attack": 94,
+   "attackHits": 124,
+   "defense": 36,
+   "defenseHits": 174
+  },
+  "Hỏa Hầu": {
+   "battles": 4554,
+   "level": 29,
+   "hp": 766,
+   "element": 1,
+   "attack": 67,
+   "attackHits": 5038,
+   "defense": 19,
+   "defenseHits": 13636
+  },
+  "Hỏa Điểu": {
+   "battles": 714,
+   "level": 83,
+   "hp": 2458,
+   "element": 1,
+   "attack": 340,
+   "attackHits": 1076,
+   "defense": 51,
+   "defenseHits": 1443
+  },
+  "Hồng Xà": {
+   "battles": 37,
+   "level": 114,
+   "hp": 2374,
+   "element": 4,
+   "attack": 726,
+   "attackHits": 42,
+   "defense": 53,
+   "defenseHits": 70
+  },
+  "Hổ Nanh Kiếm": {
+   "battles": 4417,
+   "level": 101,
+   "hp": 2301,
+   "element": 2,
+   "attack": 337,
+   "attackHits": 7015,
+   "defense": 65,
+   "defenseHits": 8644
+  },
+  "Hổ Vằn": {
+   "battles": 824,
+   "level": 53,
+   "hp": 1584,
+   "element": 1,
+   "attack": 177,
+   "attackHits": 1170,
+   "defense": 46,
+   "defenseHits": 2107
+  },
+  "Kẻ Gây Rối": {
+   "battles": 144,
+   "level": 7,
+   "hp": 198,
+   "element": 1,
+   "attack": 18,
+   "attackHits": 263,
+   "defense": 14,
+   "defenseHits": 662
+  },
+  "Kẻ Quấy Phá": {
+   "battles": 777,
+   "level": 20,
+   "hp": 526,
+   "element": 1,
+   "attack": 50,
+   "attackHits": 1177,
+   "defense": 19,
+   "defenseHits": 3462
+  },
+  "Lam Linh": {
+   "battles": 823,
+   "level": 79,
+   "hp": 1671,
+   "element": 4,
+   "attack": 465,
+   "attackHits": 550,
+   "defense": 48,
+   "defenseHits": 961
+  },
+  "Lão Yêu Dê": {
+   "battles": 1170,
+   "level": 95,
+   "hp": 1989,
+   "element": 4,
+   "attack": 570,
+   "attackHits": 1005,
+   "defense": 47,
+   "defenseHits": 1235
+  },
+  "Lính Bạch Nham": {
+   "battles": 16,
+   "level": 53,
+   "hp": 1167,
+   "element": 4,
+   "attack": 329,
+   "attackHits": 13,
+   "defense": 49,
+   "defenseHits": 26
+  },
+  "Lính Huyền Hồ": {
+   "battles": 1,
+   "level": 95,
+   "hp": 1989,
+   "element": 4,
+   "attack": 673,
+   "attackHits": 1,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Lính Hồng Giang": {
+   "battles": 25,
+   "level": 28,
+   "hp": 740,
+   "element": 1,
+   "attack": 65,
+   "attackHits": 38,
+   "defense": 20,
+   "defenseHits": 54
+  },
+  "Lính Tiên Cốc": {
+   "battles": 16,
+   "level": 72,
+   "hp": 1566,
+   "element": 4,
+   "attack": 400,
+   "attackHits": 19,
+   "defense": 51,
+   "defenseHits": 21
+  },
+  "Lính thành Vọng Nguyệt": {
+   "battles": 1,
+   "level": 100,
+   "hp": 2164,
+   "element": 4,
+   "attack": 807,
+   "attackHits": 2,
+   "defense": -31,
+   "defenseHits": 3
+  },
+  "Mãnh Hổ": {
+   "battles": 468,
+   "level": 73,
+   "hp": 2155,
+   "element": 1,
+   "attack": 294,
+   "attackHits": 722,
+   "defense": 48,
+   "defenseHits": 951
+  },
+  "Mộc Linh": {
+   "battles": 464,
+   "level": 85,
+   "hp": 1839,
+   "element": 4,
+   "attack": 522,
+   "attackHits": 497,
+   "defense": 44,
+   "defenseHits": 670
+  },
+  "Phó Tướng Hồng Giang": {
+   "battles": 28,
+   "level": 30,
+   "hp": 560,
+   "element": 4,
+   "attack": 103,
+   "attackHits": 39,
+   "defense": 25,
+   "defenseHits": 46
+  },
+  "Phó Tướng Trịnh Mộc": {
+   "battles": 15,
+   "level": 78,
+   "hp": 1656,
+   "element": 4,
+   "attack": 441,
+   "attackHits": 24,
+   "defense": 48,
+   "defenseHits": 19
+  },
+  "Quái Nhân Đầu Trọc": {
+   "battles": 558,
+   "level": 89,
+   "hp": 1899,
+   "element": 4,
+   "attack": 526,
+   "attackHits": 472,
+   "defense": 50,
+   "defenseHits": 952
+  },
+  "Quái Nhân": {
+   "battles": 5474,
+   "level": 90,
+   "hp": 2022,
+   "element": 2,
+   "attack": 276,
+   "attackHits": 7984,
+   "defense": 62,
+   "defenseHits": 10423
+  },
+  "Quái Điểu": {
+   "battles": 7048,
+   "level": 80,
+   "hp": 1783,
+   "element": 2,
+   "attack": 233,
+   "attackHits": 9059,
+   "defense": 59,
+   "defenseHits": 12726
+  },
+  "Sói Xám": {
+   "battles": 275,
+   "level": 11,
+   "hp": 220,
+   "element": 2,
+   "attack": 15,
+   "attackHits": 401,
+   "defense": 24,
+   "defenseHits": 1077
+  },
+  "Sơn Tặc": {
+   "battles": 350,
+   "level": 9,
+   "hp": 248,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": 18,
+   "defenseHits": 2057
+  },
+  "Thanh Xà": {
+   "battles": 1177,
+   "level": 89,
+   "hp": 2006,
+   "element": 2,
+   "attack": 259,
+   "attackHits": 2006,
+   "defense": 62,
+   "defenseHits": 2168
+  },
+  "Thỏ Hồng": {
+   "battles": 1999,
+   "level": 39,
+   "hp": 755,
+   "element": 4,
+   "attack": 148,
+   "attackHits": 1537,
+   "defense": 29,
+   "defenseHits": 3807
+  },
+  "Thỏ Xanh": {
+   "battles": 24,
+   "level": 53,
+   "hp": 1167,
+   "element": 4,
+   "attack": 292,
+   "attackHits": 36,
+   "defense": 56,
+   "defenseHits": 79
+  },
+  "Thủ Lĩnh Sơn Tặc": {
+   "battles": 36,
+   "level": 11,
+   "hp": 5000,
+   "element": 1,
+   "attack": 44,
+   "attackHits": 126,
+   "defense": 36,
+   "defenseHits": 188
+  },
+  "Thủy Xà": {
+   "battles": 17,
+   "level": 108,
+   "hp": 2284,
+   "element": 4,
+   "attack": 844,
+   "attackHits": 16,
+   "defense": 53,
+   "defenseHits": 39
+  },
+  "Tiên phong Bạch Nham": {
+   "battles": 30,
+   "level": 55,
+   "hp": 1314,
+   "element": 2,
+   "attack": 172,
+   "attackHits": 46,
+   "defense": 64,
+   "defenseHits": 54
+  },
+  "Tiên phong Hồng Giang": {
+   "battles": 21,
+   "level": 28,
+   "hp": 556,
+   "element": 2,
+   "attack": 39,
+   "attackHits": 14,
+   "defense": 30,
+   "defenseHits": 39
+  },
+  "Tiểu Yêu Dê": {
+   "battles": 885,
+   "level": 58,
+   "hp": 1362,
+   "element": 2,
+   "attack": 181,
+   "attackHits": 1375,
+   "defense": 63,
+   "defenseHits": 2162
+  },
+  "Tướng Hoàng Nghị": {
+   "battles": 3,
+   "level": 105,
+   "hp": 2239,
+   "element": 4,
+   "attack": 671,
+   "attackHits": 2,
+   "defense": 50,
+   "defenseHits": 3
+  },
+  "Tướng Hùng Liệt": {
+   "battles": 55,
+   "level": 55,
+   "hp": 65000,
+   "element": 1,
+   "attack": 341,
+   "attackHits": 119,
+   "defense": 32,
+   "defenseHits": 147
+  },
+  "Tướng Nham Hổ": {
+   "battles": 229,
+   "level": 95,
+   "hp": 125000,
+   "element": 1,
+   "attack": 871,
+   "attackHits": 609,
+   "defense": 36,
+   "defenseHits": 674
+  },
+  "Tướng Thiết Hổ": {
+   "battles": 36,
+   "level": 45,
+   "hp": 50000,
+   "element": 1,
+   "attack": 254,
+   "attackHits": 72,
+   "defense": 37,
+   "defenseHits": 71
+  },
+  "Tướng Thiết Kích": {
+   "battles": 149,
+   "level": 65,
+   "hp": 80000,
+   "element": 2,
+   "attack": 472,
+   "attackHits": 478,
+   "defense": 32,
+   "defenseHits": 586
+  },
+  "Tướng Trấn Vũ": {
+   "battles": 332,
+   "level": 75,
+   "hp": 95000,
+   "element": 1,
+   "attack": 589,
+   "attackHits": 774,
+   "defense": 32,
+   "defenseHits": 1021
+  },
+  "Tướng Tạ Hùng": {
+   "battles": 12,
+   "level": 93,
+   "hp": 2074,
+   "element": 2,
+   "attack": 300,
+   "attackHits": 18,
+   "defense": 61,
+   "defenseHits": 18
+  },
+  "Tướng Vũ Kình": {
+   "battles": 365,
+   "level": 85,
+   "hp": 110000,
+   "element": 1,
+   "attack": 701,
+   "attackHits": 993,
+   "defense": 35,
+   "defenseHits": 1131
+  },
+  "Tướng Xích Vũ": {
+   "battles": 33,
+   "level": 35,
+   "hp": 35000,
+   "element": 1,
+   "attack": 170,
+   "attackHits": 77,
+   "defense": 31,
+   "defenseHits": 83
+  },
+  "Tướng hộ vệ": {
+   "battles": 14,
+   "level": 80,
+   "hp": 1783,
+   "element": 2,
+   "attack": 238,
+   "attackHits": 23,
+   "defense": 59,
+   "defenseHits": 23
+  },
+  "Tướng phe Thiết Hổ": {
+   "battles": 26,
+   "level": 42,
+   "hp": 1127,
+   "element": 1,
+   "attack": 109,
+   "attackHits": 63,
+   "defense": 26,
+   "defenseHits": 57
+  },
+  "Tướng quân Lạc Cốc": {
+   "battles": 18,
+   "level": 52,
+   "hp": 1208,
+   "element": 2,
+   "attack": 138,
+   "attackHits": 39,
+   "defense": 58,
+   "defenseHits": 29
+  },
+  "Tướng thủ thành": {
+   "battles": 16,
+   "level": 90,
+   "hp": 1914,
+   "element": 4,
+   "attack": 518,
+   "attackHits": 19,
+   "defense": 49,
+   "defenseHits": 24
+  },
+  "Voi Mập": {
+   "battles": 1657,
+   "level": 56,
+   "hp": 1270,
+   "element": 4,
+   "attack": 289,
+   "attackHits": 1737,
+   "defense": 54,
+   "defenseHits": 3138
+  },
+  "Voi Điên": {
+   "battles": 312,
+   "level": 70,
+   "hp": 2083,
+   "element": 1,
+   "attack": 288,
+   "attackHits": 442,
+   "defense": 50,
+   "defenseHits": 721
+  },
+  "Võ Quan Đinh Mộc": {
+   "battles": 31,
+   "level": 20,
+   "hp": 526,
+   "element": 1,
+   "attack": 49,
+   "attackHits": 91,
+   "defense": 25,
+   "defenseHits": 156
+  },
+  "Yêu Cáo Chiến Binh": {
+   "battles": 1053,
+   "level": 82,
+   "hp": 1794,
+   "element": 4,
+   "attack": 558,
+   "attackHits": 763,
+   "defense": 53,
+   "defenseHits": 1890
+  },
+  "Yêu Cáo Chiến Sĩ": {
+   "battles": 179,
+   "level": 72,
+   "hp": 1566,
+   "element": 4,
+   "attack": 410,
+   "attackHits": 151,
+   "defense": 51,
+   "defenseHits": 296
+  },
+  "Đàm Xuyên": {
+   "battles": 30,
+   "level": 105,
+   "hp": 140000,
+   "element": 2,
+   "attack": 1239,
+   "attackHits": 64,
+   "defense": -40,
+   "defenseHits": 88
+  },
+  "Đại Yêu Dê": {
+   "battles": 677,
+   "level": 62,
+   "hp": 1360,
+   "element": 4,
+   "attack": 296,
+   "attackHits": 873,
+   "defense": 51,
+   "defenseHits": 1286
+  },
+  "Độc Hoa": {
+   "battles": 7716,
+   "level": 95,
+   "hp": 2106,
+   "element": 2,
+   "attack": 291,
+   "attackHits": 10472,
+   "defense": 60,
+   "defenseHits": 16195
+  },
+  "Độc Điểu": {
+   "battles": 1029,
+   "level": 93,
+   "hp": 1959,
+   "element": 4,
+   "attack": 565,
+   "attackHits": 909,
+   "defense": 48,
+   "defenseHits": 1153
+  }
+ }
+}

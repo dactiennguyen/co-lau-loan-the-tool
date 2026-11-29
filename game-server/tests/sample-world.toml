@@ -1,0 +1,769 @@
+# Thế giới mẫu cho test (bản đồ, NPC, quái, vật phẩm, nhiệm vụ do project đặt), dùng qua `Catalog::sample()`.
+# Thế giới thật của server ở data/world.toml. Phần luật (nhân vật, hệ, kỹ năng, trận đấu) chép từ data/world.toml.
+# Dữ liệu thế giới: bản đồ, NPC, cổng, quái, nhiệm vụ. Server đọc file này lúc khởi động và kiểm tra hết (mã
+# trùng, NPC/cổng nằm ngoài bản đồ, NPC/quái/bản đồ/vật phẩm không có, nhiệm vụ yêu cầu lẫn nhau thành vòng…);
+# sai thì server báo lỗi và không chạy. Sửa xong thì khởi động lại server. Nội dung dưới đây là bộ mẫu của project.
+#
+# Toạ độ là đơn vị server, 32 đơn vị = 1 ô. Toạ độ hợp lệ: 0 ≤ x < width, 0 ≤ y < height.
+# Nói chuyện với NPC phải đứng trong 3 ô (96) quanh NPC; qua cổng phải đứng trong 2 ô (64) quanh cổng.
+#
+# Loại bước (kind):
+#   level  : đạt cấp `level`                       (tự xong khi đủ cấp)
+#   talk   : nói chuyện với NPC `npc`
+#   give   : đưa `count` vật phẩm `item` cho NPC `npc` (nói chuyện với NPC khi trong túi đủ; vật phẩm bị trừ)
+#   kill   : thắng `count` trận với quái `mob`
+#   reach  : vào bản đồ `map`
+# `say` (không bắt buộc): lời NPC khi bước talk/give xong.
+# Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
+
+# Chỗ nhân vật mới xuất hiện.
+start = { map = 1, x = 200, y = 400 }
+# Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
+start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
+
+# Mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), mốc cuối là chặn trên của cấp cao nhất (cấp 251). Bảng của game
+# gốc: 249 cặp gửi trong gói kết thúc trận (cấp 3 là 150 → 300), cấp 1, 2 lấy từ hồ sơ nhân vật (0 → 50 → 150).
+level_exp = [
+    0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250,
+    2750, 3350, 4050, 4850, 5750, 6682, 7761, 9001, 10417, 12025,
+    13841, 15882, 18165, 20709, 23533, 26657, 30101, 33885, 38032, 42563,
+    47502, 52872, 58697, 65002, 71813, 79156, 87058, 95546, 104649, 114395,
+    124814, 135936, 147793, 160415, 173835, 188085, 203200, 219213, 236159, 254073,
+    272992, 292953, 313992, 336149, 359461, 383969, 409712, 436731, 465068, 494765,
+    525864, 558409, 592444, 628013, 665162, 703938, 744386, 786555, 830492, 876246,
+    923866, 973402, 1024905, 1078427, 1134019, 1191734, 1251626, 1313748, 1378155, 1444902,
+    1514046, 1585642, 1659749, 1736424, 1815726, 1897714, 1982448, 2069988, 2160396, 2253734,
+    2350064, 2449450, 2551955, 2657645, 2766584, 2878838, 2994474, 3113559, 3236161, 3362348,
+    3492190, 3625756, 3763117, 3904344, 4049509, 4198684, 4351943, 4509360, 4671008, 4836964,
+    5007302, 5182100, 5361434, 5545382, 5734023, 5927436, 6125701, 6328898, 6537108, 6750413,
+    6968895, 7192637, 7421723, 7656238, 7896266, 8141894, 8393207, 8650293, 8913239, 9182134,
+    9457067, 9738127, 10025405, 10318992, 10618980, 10925461, 11238527, 11558273, 11884793, 12218181,
+    12558534, 12905948, 13260519, 13622346, 13991526, 14368159, 14752344, 15144181, 15543772, 15951217,
+    16366620, 16790083, 17221709, 17661603, 18109870, 18566615, 19031945, 19505966, 19988786, 20480513,
+    20981256, 21491125, 22010230, 22538681, 23076590, 23624069, 24181231, 24748190, 25325060, 25911955,
+    26508991, 27116284, 27733951, 28362109, 29000877, 29650373, 30310717, 30982028, 31664428, 32358038,
+    33062980, 33779377, 34507352, 35247029, 35998533, 36761989, 37537524, 38325264, 39125336, 39937869,
+    40762991, 41600831, 42451520, 43315188, 44191967, 45081988, 45985385, 46902290, 47832838, 48777163,
+    49735400, 50785400, 51852400, 52936400, 54037400, 55155400, 56290400, 57442400, 58611400, 59797400,
+    61000400, 62220400, 63458400, 64714400, 65988400, 67280400, 68590400, 69918400, 71264400, 72628400,
+    74010400, 75410400, 76829400, 78267400, 79724400, 81200400, 82695400, 84209400, 85742400, 87294400,
+    88865400, 90455400, 92065400, 93695400, 95345400, 97015400, 98705400, 100415400, 102145400, 103895400,
+    105665400, 107455400, 109266400, 111098400, 112951400, 114825400, 116720400, 118636400, 120573400, 122531400,
+    124510400, 2147483647,
+]
+
+# Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng), khớp lại trên
+# 78 lần chụp chỉ số của 6 nhân vật.
+# Bốn tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Phần chung cho mọi hệ ở [character], phần riêng ở
+# [[element]]. Không khai thì dùng mặc định trong src/world.rs (cùng các số này).
+[character]
+points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1
+skill_points_per_level = 1
+vitality_per_level = 1
+defense_per_agility = 0.5       # P.Thủ = ⌊Thân Pháp / 2⌋ + đồ
+crit_base = 5.0                 # Chí mạng % = ⌊5 + Thân Pháp / crit_agility_divisor (8 cả ba hệ)⌋ + đồ
+heart_per_vitality = 0.116667   # HP mỗi viên tim = 0,35/3 × Thể Lực
+yin_per_sqrt_inner = 0.62       # nội lực mỗi viên âm dương = 1,86/3 × √Nội Lực
+peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lực / 10,3) / 3
+peach_per_power = 0.032362
+mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành); vào trận là 0, hết trận là mất
+
+# Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_power_mul × Cường Lực +
+# attack_add⌋ + đồ (attack_stat: power Cường Lực, agility Thân Pháp, inner Nội Lực). HP = hp_per_vitality × Thể Lực + đồ. Chính xác, né tránh =
+# hệ số × Thân Pháp + đồ. Không có luật khắc hệ (game gốc không đo được luật nào).
+[[element]]
+id = 1
+name = "Hỏa"
+start = [20, 10, 10, 10]
+attack_stat = "power"
+attack_mul = 1.0
+hp_per_vitality = 6
+accuracy_per_agility = 3.0
+evasion_per_agility = 2.0
+crit_agility_divisor = 8.0
+
+[[element]]
+id = 2
+name = "Lôi"
+start = [10, 10, 20, 10]        # Nội Lực 20 (nhân vật Lôi cấp 3: [11, 10, 20, 12])
+attack_stat = "agility"
+attack_mul = 0.8
+attack_power_mul = 0.15625      # ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋, khớp 36/36 lần chụp
+hp_per_vitality = 4
+accuracy_per_agility = 3.0
+evasion_per_agility = 1.5
+crit_agility_divisor = 8.0
+
+[[element]]
+id = 4
+name = "Thủy"
+start = [10, 20, 10, 10]
+attack_stat = "inner"
+attack_mul = 1.3
+hp_per_vitality = 5
+accuracy_per_agility = 2.0
+evasion_per_agility = 3.0
+crit_agility_divisor = 8.0
+
+# Vật phẩm. stack: số lượng tối đa một ô. price: giá mua ở cửa hàng; sell: giá cửa hàng mua lại (0 là không bán
+# được). use: công dụng khi dùng (hp hồi máu; hp_percent hồi % HP tối đa; mp thêm nội lực, chỉ dùng được trong trận;
+# exp_hours: x2 EXP thắng trận thêm N giờ, chỉ dùng ngoài trận, cộng dồn). equip: trang bị (slot: weapon, armor, hat,
+# shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner, vitality; cộng thẳng attack,
+# defense, hp, accuracy, evasion, crit; durability: độ bền tối đa, mặc định 60, 0 là không hỏng). repair = true: búa,
+# gói Repair tốn 1 cái để sửa một món về đầy độ bền.
+[[item]]
+id = 1
+name = "Bình máu nhỏ"
+stack = 99
+price = 20
+sell = 5
+use = { hp = 50 }
+
+[[item]]
+id = 2
+name = "Bình nội lực nhỏ"
+stack = 99
+price = 20
+sell = 5
+use = { mp = 25 }
+
+[[item]]
+id = 3
+name = "Kiếm gỗ"
+price = 100
+sell = 25
+equip = { slot = "weapon", level = 1, attack = 2 }
+
+[[item]]
+id = 4
+name = "Áo vải"
+price = 100
+sell = 25
+equip = { slot = "armor", level = 1, defense = 1, hp = 20 }
+
+[[item]]
+id = 5
+name = "Nón lá"
+price = 150
+sell = 40
+equip = { slot = "hat", level = 2, defense = 1, agility = 2 }
+
+[[item]]
+id = 6
+name = "Kiếm sắt"
+price = 500
+sell = 120
+equip = { slot = "weapon", level = 5, attack = 5 }
+
+# Vật phẩm thật của game gốc (data/items.json, stack 999). Mã của game, trừ Kim Đan Dược (1) và Búa Sửa Chữa (2)
+# trùng mã hai bình mẫu ở trên nên lấy 10000 + mã game. Giá là giá Xu ở Lái Buôn (P5); Lái Buôn của thế giới thật
+# (vùng sinh bằng tools/world-from-data.py) chưa bán chúng.
+# Hoàn Linh Dược ghi "Bơm 30% sinh lực" nhưng hồi đúng ⌊25% HP tối đa⌋ (344/344 lần dùng trong trận, F3).
+[[item]]
+id = 0
+name = "Hoàn Linh Dược"
+stack = 999
+price = 109
+use = { hp_percent = 25 }
+
+# "Bơm 25% công lực": +25 nội lực (1 thành của 100), chỉ trong trận (A1).
+[[item]]
+id = 10001
+name = "Kim Đan Dược"
+stack = 999
+price = 109
+use = { mp = 25 }
+
+[[item]]
+id = 10002
+name = "Búa Sửa Chữa"
+stack = 999
+price = 73
+repair = true
+
+# x2 EXP thắng trận trong 24 giờ kể từ lúc dùng, trôi cả lúc offline; dùng thêm khi còn hiệu lực thì cộng dồn.
+[[item]]
+id = 7
+name = "Tăng Kinh Nghiệm"
+stack = 999
+use = { exp_hours = 24 }
+
+[[map]]
+id = 1
+name = "Làng Khởi Đầu"
+width = 1600
+height = 800
+
+[[map]]
+id = 2
+name = "Rừng Tre"
+width = 2400
+height = 800
+
+[[npc]]
+id = 1
+name = "Trưởng Làng"
+map = 1
+x = 320
+y = 400
+
+# shop: vật phẩm NPC bán (NPC có shop cũng mua lại đồ của người chơi). Phải đứng gần mới mua bán được.
+[[npc]]
+id = 2
+name = "Thợ Rèn"
+map = 1
+x = 900
+y = 400
+shop = [3, 4, 5, 6]
+
+[[npc]]
+id = 4
+name = "Bà Bán Thuốc"
+map = 1
+x = 600
+y = 400
+shop = [1, 2]
+
+# Giao nhiệm vụ hằng ngày ([daily] bên dưới), như Hương Lão Trần Bá của game gốc.
+[[npc]]
+id = 102
+name = "Hương Lão Trần Bá"
+map = 1
+x = 1200
+y = 400
+
+[[npc]]
+id = 3
+name = "Người Đốn Củi"
+map = 2
+x = 500
+y = 400
+
+# Cổng: đứng gần (x, y) thì sang to_map ở (to_x, to_y). min_level không bắt buộc.
+[[portal]]
+id = 1
+name = "Đường ra Rừng Tre"
+map = 1
+x = 1568
+y = 400
+to_map = 2
+to_x = 96
+to_y = 400
+min_level = 3
+
+[[portal]]
+id = 2
+name = "Đường về Làng"
+map = 2
+x = 32
+y = 400
+to_map = 1
+to_x = 1480
+to_y = 400
+
+# Kỹ năng: 3 cây × 9 kỹ năng × 20 cấp của game gốc (s2c/30, data/skills.json), sinh bằng
+# `python3 game-server/tools/skills-to-toml.py`. Mỗi số là một số cho mọi cấp hoặc mảng 20 số (cấp 1 trước):
+# points: điểm kỹ năng tốn để lên cấp đó; level: cấp nhân vật cần; mp: nội lực tốn (25 = 1 thành); requires: kỹ năng
+# phải học trước. Trong trận: damage (K) đánh W × (3 + số kiếm ăn được) + K; areas phá vùng width × height (cột ×
+# hàng), random phá quân ngẫu nhiên, rows/cols phá hàng ngang/dọc, fire biến quân thành kiếm lửa; viên bị phá tính như
+# viên ăn được; keep_turn: % cơ hội đi tiếp; heal_percent: hồi % HP tối đa. buff, weaken, drain, sap: hiệu ứng nhiều
+# lượt và có tỉ lệ, server chưa làm (chỉ hiện trong câu mô tả).
+[[skill]]
+id = 1000
+name = "Hỏa Cầu Thuật"
+element = 1
+max_level = 20
+points = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+level = [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97]
+mp = 25
+damage = [11, 19, 27, 35, 43, 51, 59, 67, 75, 83, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168]
+areas = { width = 2, height = 2, min = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], max = [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] }
+
+[[skill]]
+id = 1001
+name = "Hỏa Kiếm Thuật"
+element = 1
+requires = 1000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+fire = { min = [5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8], max = [7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }
+keep_turn = [51, 51, 52, 52, 53, 53, 54, 54, 55, 55, 56, 56, 57, 57, 58, 58, 59, 59, 60, 60]
+
+[[skill]]
+id = 1002
+name = "Đại Lực Công"
+element = 1
+requires = 1001
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+keep_turn = 100
+buff = { stat = "attack", amount = [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 82, 89, 96, 103, 110, 117, 124, 131, 138, 145], turns = 5 }
+
+[[skill]]
+id = 1003
+name = "Liệt Hỏa Chi Kiếm"
+element = 1
+requires = 1000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 200, 215, 230, 245, 260, 275, 290, 305, 320, 335]
+
+[[skill]]
+id = 1004
+name = "Phích Lịch Hỏa Sư"
+element = 1
+requires = 1003
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [73, 88, 103, 118, 133, 148, 163, 178, 193, 208, 228, 243, 258, 273, 288, 303, 318, 333, 348, 363]
+
+[[skill]]
+id = 1005
+name = "Hỏa Long Chưởng"
+element = 1
+requires = 1004
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+drain = { chance = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25], hp = [70, 78, 86, 94, 102, 110, 118, 126, 134, 142, 155, 163, 171, 179, 187, 195, 203, 211, 219, 227] }
+
+[[skill]]
+id = 1006
+name = "Thiên Hỏa Kích"
+element = 1
+requires = 1000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 92, 95, 98, 101, 104, 107, 110, 113, 116, 119]
+areas = { width = 3, height = 3, count = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4] }
+
+[[skill]]
+id = 1007
+name = "Dung Nham Địa Ngục"
+element = 1
+requires = 1006
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [55, 62, 69, 76, 83, 90, 97, 104, 111, 118, 130, 137, 144, 151, 158, 165, 172, 179, 186, 193]
+areas = { width = 4, height = 4, min = 1, max = 2 }
+
+[[skill]]
+id = 1008
+name = "Hỏa Phụng Liêu Nguyên"
+element = 1
+requires = 1007
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+cols = [2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5]
+
+[[skill]]
+id = 2000
+name = "Xích Lôi Công"
+element = 2
+max_level = 20
+points = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+level = [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97]
+mp = 25
+damage = [11, 19, 27, 35, 43, 51, 59, 67, 75, 83, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168]
+random = { min = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 8, 9, 9, 10, 11, 11, 12, 12], max = [3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 9, 10, 10, 11, 11, 12, 13, 13, 14, 14] }
+
+[[skill]]
+id = 2001
+name = "Kim Cang Hộ Thể"
+element = 2
+requires = 2000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+buff = { stat = "defense", amount = [10, 18, 26, 34, 42, 50, 58, 66, 74, 82, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167], turns = 6 }
+
+[[skill]]
+id = 2002
+name = "Lôi Thần Nhập Thể"
+element = 2
+requires = 2001
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+buff = { stat = "evasion", amount = [15, 27, 39, 51, 63, 75, 87, 99, 111, 123, 140, 152, 164, 176, 188, 200, 212, 224, 236, 248], turns = 6 }
+
+[[skill]]
+id = 2003
+name = "Lôi Tiễn Công"
+element = 2
+requires = 2000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 200, 215, 230, 245, 260, 275, 290, 305, 320, 335]
+
+[[skill]]
+id = 2004
+name = "Chấn Lôi Ma Công"
+element = 2
+requires = 2003
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [73, 88, 103, 118, 133, 148, 163, 178, 193, 208, 228, 243, 258, 273, 288, 303, 318, 333, 348, 363]
+weaken = { chance = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54], amount = [35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135], turns = 6 }
+
+[[skill]]
+id = 2005
+name = "Huyết Lôi Loạn Trảm"
+element = 2
+requires = 2004
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+drain = { chance = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25], hp = [70, 78, 86, 94, 102, 110, 118, 126, 134, 142, 155, 163, 171, 179, 187, 195, 203, 211, 219, 227] }
+
+[[skill]]
+id = 2006
+name = "Bách Lôi Uy Vũ"
+element = 2
+requires = 2000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 92, 95, 98, 101, 104, 107, 110, 113, 116, 119]
+rows = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4]
+
+[[skill]]
+id = 2007
+name = "Thiên Lôi Oanh Kích"
+element = 2
+requires = 2006
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [55, 62, 69, 76, 83, 90, 97, 104, 111, 118, 130, 137, 144, 151, 158, 165, 172, 179, 186, 193]
+areas = { width = 3, height = 4, min = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], max = [2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] }
+
+[[skill]]
+id = 2008
+name = "Liên Hoàn Lôi Cầu"
+element = 2
+requires = 2007
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+random = { min = [8, 10, 12, 15, 17, 19, 21, 24, 26, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 33], max = [16, 18, 20, 23, 25, 27, 29, 32, 34, 36, 37, 37, 38, 38, 39, 39, 40, 40, 41, 41] }
+
+[[skill]]
+id = 4000
+name = "Băng Tiễn Thuật"
+element = 4
+max_level = 20
+points = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+level = [2, 7, 12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97]
+mp = 25
+damage = [11, 19, 27, 35, 43, 51, 59, 67, 75, 83, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168]
+areas = { width = 2, height = 2, min = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], max = [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] }
+
+[[skill]]
+id = 4001
+name = "Hàn Lưu Thánh Thủy"
+element = 4
+requires = 4000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+heal_percent = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+
+[[skill]]
+id = 4002
+name = "Độc Thủy Ám Thuật"
+element = 4
+requires = 4001
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+sap = [23, 26, 29, 32, 35, 38, 41, 44, 47, 50, 53, 55, 58, 60, 63, 65, 68, 70, 73, 75]
+
+[[skill]]
+id = 4003
+name = "Băng Đao Kích"
+element = 4
+requires = 4000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 200, 215, 230, 245, 260, 275, 290, 305, 320, 335]
+
+[[skill]]
+id = 4004
+name = "Nghịch Thủy Hàn Kiếm"
+element = 4
+requires = 4003
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [73, 88, 103, 118, 133, 148, 163, 178, 193, 208, 228, 243, 258, 273, 288, 303, 318, 333, 348, 363]
+
+[[skill]]
+id = 4005
+name = "Băng Long Chưởng"
+element = 4
+requires = 4004
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+drain = { chance = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25], hp = [70, 78, 86, 94, 102, 110, 118, 126, 134, 142, 155, 163, 171, 179, 187, 195, 203, 211, 219, 227] }
+
+[[skill]]
+id = 4006
+name = "Tuyết Sơn Áp Đỉnh"
+element = 4
+requires = 4000
+max_level = 20
+points = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+level = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105]
+mp = 50
+damage = [57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 92, 95, 98, 101, 104, 107, 110, 113, 116, 119]
+areas = { width = 3, height = 3, count = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4] }
+
+[[skill]]
+id = 4007
+name = "Bách Băng Chi Kiếm"
+element = 4
+requires = 4006
+max_level = 20
+points = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+level = [32, 37, 42, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127]
+mp = 75
+damage = [55, 62, 69, 76, 83, 90, 97, 104, 111, 118, 130, 137, 144, 151, 158, 165, 172, 179, 186, 193]
+areas = { width = 4, height = 4, min = 1, max = 2 }
+
+[[skill]]
+id = 4008
+name = "Mưa Sao Băng"
+element = 4
+requires = 4007
+max_level = 20
+points = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+level = [60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155]
+mp = 100
+damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
+areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11], max = [4, 5, 5, 6, 7, 8, 8, 10, 10, 11, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13] }
+
+# Quái: hệ (chỉ để hiện), Tấn công và P.Thủ tính sát thương như người chơi; accuracy, evasion là chính xác và né
+# tránh (quái game gốc: né tránh −400…−130, chính xác 150…400); heart, yin, peach là HP, nội lực, nộ mỗi viên tim,
+# âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
+# sao, vàng người chơi ăn trong trận). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
+# sao, vàng), như MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
+# Hai quái mẫu theo thang quái thật cấp thấp: Gà Điên cấp 1 có 50 HP, Heo Mọi cấp 7 có 146 HP, Kẻ Gây Rối cấp 7
+# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. Không khai exp thì EXP gốc theo cấp quái
+# (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
+# src/world.rs, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
+# skills: mã các kỹ năng quái dùng trong trận; không khai thì mọi kỹ năng cùng hệ (như game gốc: quái mang cả cây
+# kỹ năng của hệ), [] là không dùng kỹ năng.
+[[mob]]
+id = 1
+name = "Lợn Rừng"
+level = 1
+element = 1
+hp = 50
+attack = 7
+defense = 5
+accuracy = 260
+evasion = -350
+heart = 4.4
+yin = 2.5
+peach = 4.5
+drops = [{ item = 1, qty = 1, chance = 0.3 }]
+
+[[mob]]
+id = 2
+name = "Sói Xám"
+level = 3
+element = 4
+hp = 80
+attack = 11
+defense = 8
+accuracy = 260
+evasion = -300
+heart = 4.6
+yin = 2.7
+peach = 4.5
+drops = [{ item = 2, qty = 1, chance = 0.25 }]
+
+# Quái đứng trên bản đồ: phải đứng trong 3 ô mới thách đấu được; thắng thì quái biến mất respawn_secs giây.
+[[spawn]]
+id = 1
+mob = 1
+map = 2
+x = 800
+y = 400
+respawn_secs = 10
+
+[[spawn]]
+id = 2
+mob = 1
+map = 2
+x = 1100
+y = 400
+respawn_secs = 10
+
+[[spawn]]
+id = 3
+mob = 1
+map = 2
+x = 1400
+y = 400
+respawn_secs = 10
+
+[[spawn]]
+id = 4
+mob = 2
+map = 2
+x = 1900
+y = 400
+respawn_secs = 20
+
+[[spawn]]
+id = 5
+mob = 2
+map = 2
+x = 2200
+y = 400
+respawn_secs = 20
+
+# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
+# Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
+# đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
+[battle]
+turn_secs = 30          # mỗi lượt của người chơi; hết giờ mất lượt
+rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi về 0
+level_gap = 0.0175      # mỗi cấp chênh đổi 1,75% sát thương
+defense_k = 200.0
+miss_scale = 130.0
+crit_multiplier = 1.5
+exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
+exp_per_star = 4        # EXP mỗi ngôi sao
+xu_per_gold = 2         # Xu mỗi thỏi vàng (quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng)
+mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)
+mob_exp_pow = 1.522
+exp_gap_penalty = 0.01   # cao hơn quái mỗi cấp: EXP gốc giảm 1% (sao, giọt nước giữ nguyên)
+exp_gap_bonus = 0.025    # thấp hơn quái mỗi cấp: EXP gốc thêm 2,5%, tối đa 8 cấp
+exp_bonus_levels = 8
+reward_max_gap = 20      # cao hơn quái quá 20 cấp: thắng không được EXP, Xu nào
+lose_hp_percent = 100   # thua thì hồi đầy HP (game gốc: 243/259 trận sau trận thua bắt đầu đầy HP)
+lose_exp_mul = 0.615    # và mất round(0,615 × cấp^1,36) EXP: cấp 15 mất 25, cấp 40 mất 93, cấp 115 mất 391
+lose_exp_pow = 1.36
+mob_skill_chance = 0.5   # quái có kỹ năng đủ nội lực thì dùng ở 50% số lượt (game gốc, mọi cấp, cả boss)
+mob_skill_level = 1      # cấp kỹ năng của quái: game gốc quái cấp 7–105 đều đánh 3W + 11 (kỹ năng gốc cấp 1)
+
+# Nhiệm vụ hằng ngày: nhận ở NPC 102, 3 lượt mỗi ngày; phần thưởng như data/world.toml. Mục tiêu nhỏ cho test.
+[daily]
+npc = 102
+per_day = 3
+reward_step = 10
+rewards = [
+  { level = 30, exp = 727, xu = 590 },
+  { level = 40, exp = 993, xu = 700 },
+  { level = 80, exp = 1740, xu = 1010 },
+]
+
+[[daily.quest]]
+id = 113
+name = "Nhặt xu"
+text = "Thu thập %d Xu từ đánh quái"
+kind = "xu"
+count = 20
+per_level = 2
+
+[[daily.quest]]
+id = 116
+name = "Sử dụng vật phẩm"
+text = "Sử dụng %d vật phẩm trong trận đấu"
+kind = "use_item"
+count = 3
+
+[[daily.quest]]
+id = 114
+name = "Tiêu diệt Boss"
+text = "Tiêu diệt %d Boss"
+kind = "boss"
+count = 1
+
+[[daily.quest]]
+id = 115
+name = "Nâng cấp trang bị"
+text = "Nâng cấp thành công trang bị %d lần"
+kind = "upgrade"
+count = 1
+enabled = false         # server chưa có nâng cấp trang bị
+
+[[quest]]
+id = 1
+name = "Ngày Đầu Ở Làng"
+description = "Làm quen với mọi người trong làng."
+giver = 1
+steps = [
+  { kind = "talk", npc = 1, text = "Nói chuyện với Trưởng Làng", say = "Chào người mới! Hãy qua chào Thợ Rèn đi." },
+  { kind = "talk", npc = 2, text = "Chào Thợ Rèn", say = "Ồ, người mới à. Về báo với Trưởng Làng là ta đã gặp cậu." },
+  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Tốt lắm. Cầm lấy ít bình máu mà dùng." },
+]
+reward = { exp = 100, xu = 500, items = [[1, 5]] }
+
+[[quest]]
+id = 2
+name = "Giúp Thợ Rèn"
+description = "Thợ Rèn đang cần bình máu cho người làm."
+giver = 2
+requires = { level = 2, quest = 1 }
+steps = [
+  { kind = "level", level = 2, text = "Đạt cấp độ 2" },
+  { kind = "talk", npc = 2, text = "Nói chuyện với Thợ Rèn", say = "Cậu có dư bình máu không? Đưa ta 5 bình nhé." },
+  { kind = "give", npc = 2, item = 1, count = 5, text = "Đưa 5 Bình máu nhỏ cho Thợ Rèn", say = "Cảm ơn cậu! Báo Trưởng Làng giúp ta." },
+  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Cậu giỏi lắm." },
+]
+reward = { exp = 120, xu = 800, items = [[2, 5]] }
+
+[[quest]]
+id = 3
+name = "Thú Dữ Ngoài Rừng"
+description = "Lợn Rừng phá hoa màu ở Rừng Tre."
+giver = 1
+requires = { level = 3, quest = 2 }
+steps = [
+  { kind = "talk", npc = 1, text = "Nói chuyện với Trưởng Làng", say = "Lợn Rừng lại phá ruộng rồi. Cậu ra Rừng Tre xem sao." },
+  { kind = "reach", map = 2, text = "Đến Rừng Tre" },
+  { kind = "kill", mob = 1, count = 5, text = "Diệt 5 Lợn Rừng" },
+  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng", say = "Ruộng được yên rồi, cảm ơn cậu." },
+]
+reward = { exp = 300, xu = 1200, items = [[3, 1]] }

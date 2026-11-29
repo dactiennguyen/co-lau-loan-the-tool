@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Sinh phần thế giới thật của data/world.toml từ dữ liệu game gốc ở data/ (gốc repo):
+
+  - bản đồ, NPC, cổng: data/maps.json (quét bản đồ bằng bot), kích thước theo lưới của s2c/11;
+  - quái, boss: danh sách và số con mỗi khu ở data/maps.json, chỉ số đo trên các trận đã ghi (data/mobs.json,
+    tools/mobs-from-battles.ts); quái chưa gặp lần nào thì ước lượng theo cấp;
+  - nhiệm vụ: data/quests.json (tools/quests-from-logs.py);
+  - đồ thưởng: data/items.json (bảng vật phẩm của game), chỉ số hay gặp nhất trên đồ thật (bảng ITEMS dưới).
+
+Ghi đè vùng giữa hai dòng đánh dấu trong data/world.toml:
+
+    python3 game-server/tools/world-from-data.py
+"""
+import json
+import math
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WORLD = ROOT / 'game-server/data/world.toml'
+BEGIN = '# ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----'
+END = '# ---- Thế giới thật: hết ----'
+
+# Bản đồ đưa vào server: mã gốc -> (rộng, cao); mã server = số sau "M". Kích thước = số cột, số hàng của lưới s2c/11
+# × 32 (đã bắt được), riêng M6 chưa bắt được lưới nên lấy theo NPC, cổng xa nhất (suy luận). Chưa đưa các bản đồ sự
+# kiện (M15 Cổng Luyện Ngục, M18–M23 Luyện Ngục, M24 Hang Bạch Hổ).
+MAPS = {'M1': (4992, 736), 'M2': (2880, 1120), 'M25': (1536, 768), 'M4': (3840, 768), 'M10': (4992, 736),
+        'M5': (4992, 736), 'M8': (4800, 960), 'M13': (4800, 960), 'M11': (4992, 736), 'M12': (2880, 1120),
+        'M14': (4992, 736), 'M6': (3200, 1120), 'M7': (3200, 864)}
+QUESTS = range(2, 46)  # nhiệm vụ 2–45 (46 còn thiếu bước)
+
+# Mã loại quái của game gốc (tham số bước diệt quái của s2c/39) chưa có trong data/quests.json: suy ra (Kẻ Quấy Phá
+# theo dãy 4, 5, 6 của M2; Hào Trưởng nằm giữa 87 Võ Quan và 90 Tiên phong Hồng Giang).
+EXTRA_TYPES = {'Kẻ Quấy Phá': 7, 'Hào Trưởng phía Bắc': 88, 'Hào Trưởng phía Nam': 89}
+# Sơn Tặc là trận tính giờ: không có đòn kiếm của quái để đo Tấn công.
+ATTACK = {'Sơn Tặc': 15}
+# Quái không có trận nào trong dữ liệu và không có trong danh sách quái của bản đồ: (cấp, hệ) suy luận.
+GUESS = {'Lính canh Hồng Giang': (29, 2)}
+# Chỗ đặt quái thường trên M1, M2 (game gốc cho quái đi lại; s2c/43 không có toạ độ): (tên, x từ, x tới, y). Các bản
+# đồ khác: chia đều theo bề ngang, đứng ở hàng của boss (không có boss thì hàng NPC cao nhất).
+SPOTS = {
+    'M1': [('Gà Điên', 1700, 2300, 608), ('Heo Mọi', 2300, 2900, 608), ('Kẻ Gây Rối', 2900, 3500, 608),
+           ('Sơn Tặc', 3500, 4000, 608), ('Chỉ Huy Sơn Tặc', 4000, 4700, 608)],
+    'M2': [('Heo Mọi', 150, 600, 800), ('Sơn Tặc', 600, 1050, 800), ('Sói Xám', 1050, 1500, 800),
+           ('Cóc Xanh', 2000, 2700, 384), ('Cua Càng', 2100, 2800, 800), ('Kẻ Quấy Phá', 300, 1400, 1056)],
+}
+
+# Đồ thưởng: chỉ số hay gặp nhất trên đồ thật (đồ game gốc có chỉ số chính trong một khoảng cộng một chỉ số phụ bốc
+# ngẫu nhiên; ở đây cố định). Mã là mã của game (data/items.json).
+ITEMS = {
+    48: ('hat', {'defense': 3, 'inner': 5}),       # Nón Lá (nam)
+    99: ('hat', {'defense': 3, 'inner': 4}),       # Khăn Vòng (nữ)
+    147: ('armor', {'defense': 6, 'agility': 4}),  # Áo Hào Kiệt (nam)
+    198: ('armor', {'defense': 6, 'hp': 79}),      # Áo Lụa (nữ)
+    670: ('shoes', {'defense': 5, 'hp': 45}),      # Giày Hào Kiệt (nam)
+    672: ('shoes', {'defense': 5, 'hp': 70}),      # Giày Lụa (nữ)
+    306: ('ring', {'attack': 8, 'crit': 1}),       # Nhẫn Trơn
+    700: ('necklace', {'attack': 9, 'crit': 1}),   # Dây Chuyền Trơn
+    246: ('weapon', {'attack': 7, 'power': 7}),    # Đao Đại Hiệp
+    249: ('weapon', {'attack': 11, 'power': 9}),   # Chùy Gỗ
+    252: ('weapon', {'attack': 11, 'agility': 10}),  # Cành Gai
+    255: ('weapon', {'attack': 9, 'agility': 8}),  # Kiếm Hào Kiệt
+    261: ('weapon', {'attack': 10, 'inner': 9}),   # Rìu Âu Lạc
+    264: ('weapon', {'attack': 11, 'power': 7}),   # Muôi Sắt
+    273: ('weapon', {'attack': 8, 'power': 8}),    # Ngư Tinh Kiếm
+}
+# Tên trong dòng phần thưởng -> mã, theo giới tính của món (data/items.json: 0 nam, 1 nữ, 2 cả hai).
+MALE = {'Áo Hào Kiệt': 147, 'Giày Hào Kiệt': 670, 'Nón Lá': 48}
+FEMALE = {'Áo Lụa': 198, 'Giày Lụa': 672, 'Khăn Vòng': 99}
+
+
+def s(v: str) -> str:
+    return json.dumps(v, ensure_ascii=False)
+
+
+def power_fit(points):
+    """`y = a × x^b` khớp theo log (bình phương nhỏ nhất)."""
+    xs = [math.log(x) for x, _ in points]
+    ys = [math.log(y) for _, y in points]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    a = math.exp(my - b * mx)
+    return lambda x: max(1, round(a * x ** b))
+
+
+def mob_table(maps, quests):
+    """(mã, tên, cấp, hệ, HP, Tấn công, P.Thủ, boss, ghi chú) của mọi quái trên các bản đồ đưa vào và quái tỷ thí."""
+    measured = json.loads((ROOT / 'data/mobs.json').read_text())['mobs']
+    types = dict(EXTRA_TYPES)
+    for q in quests.values():
+        for st in q['steps']:
+            if st.get('mob_type') is not None and st['kind'] in ('kill', 'damage', 'duel'):
+                types.setdefault(st['mob'], st['mob_type'])
+    listed = {}  # tên -> (cấp, boss)
+    for code in MAPS:
+        for x in maps['maps'][code]['mobs']:
+            listed[x['name']] = (x['level'], False)
+        for x in maps['maps'][code]['bosses']:
+            listed[x['name']] = (x['level'], True)
+    for q in quests.values():
+        if q['id'] in QUESTS:
+            for st in q['steps']:
+                if st['kind'] in ('kill', 'damage', 'duel') and st['mob'] not in listed:
+                    m = measured.get(st['mob'])
+                    listed[st['mob']] = (m['level'] if m else GUESS[st['mob']][0], False)
+    good = [v for v in measured.values() if v['battles'] >= 50 and v['attack'] and (v['defense'] or 0) > 0]
+    fits = {}
+    for kind, rows in (('normal', [v for v in good if v['hp'] < 10000]), ('boss', [v for v in good if v['hp'] >= 10000])):
+        fits[kind] = {k: power_fit([(v['level'], v[k]) for v in rows]) for k in ('hp', 'attack', 'defense')}
+    rows, next_id = [], 200
+    for name, (level, boss) in sorted(listed.items(), key=lambda kv: (kv[1][0], kv[0])):
+        m = measured.get(name)
+        e = fits['boss' if boss else 'normal']
+        notes = []
+        if m:
+            lv, hp, el = m['level'], m['hp'], m['element']
+            atk, df = ATTACK.get(name) or m['attack'], m['defense']
+            notes.append(f'đo {m["battles"]} trận')
+            if name in ATTACK or atk is None:
+                atk = atk or e['attack'](lv)
+                notes.append('Tấn công suy luận')
+            if not df or df <= 0 or m['defenseHits'] < 10:
+                # Ít mẫu, hay âm vì đồ "% sát thương đánh thường lên quái" của nick cấp cao làm đòn mạnh hơn công thức.
+                df = e['defense'](lv)
+                notes.append('P.Thủ ước lượng theo cấp')
+        else:
+            lv, el = level, GUESS.get(name, (level, 0))[1]
+            hp, atk, df = e['hp'](lv), e['attack'](lv), e['defense'](lv)
+            notes.append('chưa có trận nào: chỉ số ước lượng theo cấp')
+        if name in types:
+            mid = types[name]
+        else:
+            mid, next_id = next_id, next_id + 1
+            notes.append('mã của project')
+        rows.append((mid, name, lv, el, hp, atk, df, boss, '; '.join(notes)))
+    return rows
+
+
+def main():
+    maps = json.loads((ROOT / 'data/maps.json').read_text())
+    quests = {q['id']: q for q in json.loads((ROOT / 'data/quests.json').read_text())['quests']}
+    items = {i['id']: i for i in json.loads((ROOT / 'data/items.json').read_text())['items']}
+    by_name = {}
+    for i in items.values():
+        by_name.setdefault(i['name'], i['id'])
+    mobs = mob_table(maps, quests)
+    mob_id = {m[1]: m[0] for m in mobs}
+    map_id = {code: int(code[1:]) for code in MAPS}
+    map_by_name = {maps['maps'][c]['name']: c for c in MAPS}
+    out = [BEGIN, '']
+
+    out.append('# Đồ thưởng nhiệm vụ (mã của game gốc).')
+    for iid, (slot, st) in ITEMS.items():
+        it = items[iid]
+        stats = ', '.join(f'{k} = {v}' for k, v in st.items())
+        out += ['[[item]]', f'id = {iid}', f'name = {s(it["name"])}',
+                f'equip = {{ slot = "{slot}", level = {it["level"]}, {stats} }}', '']
+
+    npc_seen = set()
+    for code, (w, h) in MAPS.items():
+        m = maps['maps'][code]
+        size = 'lưới chưa bắt được, theo NPC và cổng xa nhất' if code == 'M6' else f'lưới {w // 32} × {h // 32} ô của s2c/11'
+        out += [f'# {code} {m["name"]}: {size}.', '[[map]]', f'id = {map_id[code]}', f'name = {s(m["name"])}',
+                f'width = {w}', f'height = {h}', '']
+        for p in m['places']:
+            # Game gốc đặt cùng một NPC (lính canh) ở vài chỗ với cùng mã; server cần mã duy nhất: giữ chỗ đầu tiên.
+            if p['type'] != 2 or p['id'] in npc_seen:
+                continue
+            npc_seen.add(p['id'])
+            out += ['[[npc]]', f'id = {p["id"]}', f'name = {s(p["name"])}', f'map = {map_id[code]}',
+                    f'x = {min(p["x"], w - 1)}', f'y = {min(p["y"], h - 1)}']
+            if p['name'] == 'Lái Buôn':
+                out.append('shop = [1, 2, 3, 4]  # tạm: hàng của bộ mẫu, chưa phải hàng của game gốc')
+            out.append('')
+
+    # Cổng giữa các bản đồ có trong server: tới chỗ cổng ngược lại, lệch vào trong bản đồ 64 đơn vị. Mã cổng của game
+    # gốc trùng giữa các bản đồ (mỗi bản đồ có cổng "Bản đồ"…), nên mã server = mã gốc × 100 + mã bản đồ.
+    portals = {code: [p for p in maps['maps'][code]['places'] if p['type'] == 0] for code in MAPS}
+    for code, ps in portals.items():
+        for p in ps:
+            to = maps['portals'].get(str(p['id']), {}).get('mapId')
+            if to not in MAPS or to == code:
+                continue
+            back = next((q for q in portals[to] if maps['portals'].get(str(q['id']), {}).get('mapId') == code), None)
+            if back is None:
+                continue
+            tw, th = MAPS[to]
+            tx = back['x'] + 64 if back['x'] < tw // 2 else back['x'] - 64
+            level = next((x['level'] for x in maps['world'] if x['mapId'] == to), 0)
+            out += ['[[portal]]', f'id = {p["id"] * 100 + map_id[code]}', f'name = {s(p["name"])}',
+                    f'map = {map_id[code]}', f'x = {p["x"]}', f'y = {p["y"]}', f'to_map = {map_id[to]}',
+                    f'to_x = {min(tx, tw - 1)}', f'to_y = {min(back["y"], th - 1)}']
+            if level:
+                out.append(f'min_level = {level}')
+            out.append('')
+
+    out.append('# Quái. Chỉ số đo trên các trận đã ghi (data/mobs.json); EXP gốc, AI theo cấp như mặc định của [battle].')
+    for mid, name, lv, el, hp, atk, df, boss, note in mobs:
+        out += [f'# {note}', '[[mob]]', f'id = {mid}', f'name = {s(name)}', f'level = {lv}', f'element = {el}',
+                f'hp = {hp}', f'attack = {atk}', f'defense = {df}']
+        if boss:
+            out.append('boss = true')
+        out.append('')
+
+    spawn = 1
+    out.append('# Quái đứng trên bản đồ: số con một khu như game gốc (s2c/43); chỗ đứng là tạm.')
+    for code, (w, h) in MAPS.items():
+        m = maps['maps'][code]
+        counts = {x['name']: len(x['ids'].get('0', [])) for x in m['mobs']}
+        spots = SPOTS.get(code)
+        if spots is None:
+            npc_rows = [p['y'] for p in m['places'] if p['type'] == 2]
+            row = m['bosses'][0]['tile']['at'][1] * 32 if m['bosses'] else min(npc_rows) if npc_rows else h * 2 // 3
+            names = [x['name'] for x in m['mobs']]
+            band = (w - 512) // max(1, len(names))
+            spots = [(n, 256 + i * band, 256 + (i + 1) * band - 64, min(row, h - 32)) for i, n in enumerate(names)]
+        for name, x0, x1, y in spots:
+            n = counts[name]
+            for k in range(n):
+                x = x0 + (x1 - x0) * k // max(1, n - 1)
+                out += ['[[spawn]]', f'id = {spawn}', f'mob = {mob_id[name]}', f'map = {map_id[code]}', f'x = {x}',
+                        f'y = {y}', 'respawn_secs = 15', '']
+                spawn += 1
+        for b in m['bosses']:
+            col, row = b['tile']['at']
+            out += [f'# boss, ô ({col}, {row}) của s2c/1177', '[[spawn]]', f'id = {spawn}', f'mob = {mob_id[b["name"]]}',
+                    f'map = {map_id[code]}', f'x = {min(col * 32, w - 1)}', f'y = {min(row * 32, h - 1)}',
+                    'respawn_secs = 60', '']
+            spawn += 1
+
+    # Cấp của bước 1 "Đạt cấp độ N" chưa thấy: nội suy giữa các nhiệm vụ đã biết cấp.
+    known = sorted((q['id'], st['level']) for q in quests.values() for st in q['steps'] if st['kind'] == 'level')
+
+    def level_for(qid):
+        lo = max((k for k in known if k[0] < qid), default=(qid, 1))
+        hi = min((k for k in known if k[0] > qid), default=None)
+        if hi is None:
+            # Sau mốc cuối: ngoại suy theo độ dốc của hai mốc cuối có khoảng cách xa nhau.
+            a, b = next(k for k in reversed(known) if k[0] <= lo[0] - 5), lo
+            return round(b[1] + (b[1] - a[1]) * (qid - b[0]) / (b[0] - a[0]))
+        return round(lo[1] + (hi[1] - lo[1]) * (qid - lo[0]) / (hi[0] - lo[0]))
+
+    def place_map(st):
+        if st.get('map_index') is not None:
+            return f'M{st["map_index"] + 1}'
+        if st['place'] in map_by_name:
+            return map_by_name[st['place']]
+        return min((c for n, c in map_by_name.items() if st['place'] in n), key=lambda c: len(maps['maps'][c]['name']))
+
+    out.append('# Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.')
+    for qid in QUESTS:
+        q = quests[qid]
+        steps = []
+        for i, st in enumerate(q['steps']):
+            k = st['kind']
+            say = f', say = {s(st["say"])}' if st.get('say') else ''
+            text = st.get('text')
+            if k == 'unknown' and i == 0:
+                lv = level_for(qid)
+                steps.append(f'  {{ kind = "level", level = {lv}, text = {s(f"Đạt cấp độ {lv}")} }},  # cấp suy luận')
+            elif k == 'level':
+                steps.append(f'  {{ kind = "level", level = {st["level"]}, text = {s(text)}{say} }},')
+            elif k == 'talk':
+                steps.append(f'  {{ kind = "talk", npc = {st["npc"]}, text = {s(text)}{say} }},')
+            elif k == 'kill':
+                steps.append(f'  {{ kind = "kill", mob = {mob_id[st["mob"]]}, count = {st["count"]}, text = {s(text)}{say} }},')
+            elif k == 'damage':
+                steps.append(f'  {{ kind = "damage", mob = {mob_id[st["mob"]]}, amount = {st["amount"]}, text = {s(text)}{say} }},')
+            elif k == 'duel':
+                steps.append(f'  {{ kind = "duel", npc = {st["npc"]}, mob = {mob_id[st["mob"]]}, text = {s(text)}{say} }},')
+            elif k in ('stat', 'skill'):
+                steps.append(f'  {{ kind = "{k}", text = {s(text)}{say} }},')
+            elif k == 'reach':
+                steps.append(f'  {{ kind = "reach", map = {map_id[place_map(st)]}, text = {s(text)}{say} }},')
+            else:
+                raise SystemExit(f'nhiệm vụ {qid}, bước {i + 1}: chưa biết làm loại {k}')
+        giver = next(st['npc'] for st in q['steps'] if st['kind'] == 'talk')
+        r = q['reward']
+        sets = [x['items'] for x in r['item_sets']]
+        names = lambda xs: [re.sub(r'^\d+ ', '', x) for x in xs]
+        reward = [f'exp = {r["exp"]}', f'xu = {r["xu_khoa"]}']
+        flat = {n for xs in sets for n in names(xs)}
+        if flat & (set(MALE) | set(FEMALE)):
+            reward.append('items = [' + ', '.join(f'[{MALE[n]}, 1]' for n in MALE) + ']')
+            reward.append('female = [' + ', '.join(f'[{FEMALE[n]}, 1]' for n in FEMALE) + ']')
+        elif len(sets) > 2 and all(len(x) == 1 for x in sets):
+            reward.append('one_of = [' + ', '.join(f'[{by_name[names(x)[0]]}, 1]' for x in sets) + ']')
+        elif sets and sets[0]:
+            reward.append('items = [' + ', '.join(f'[{by_name[n]}, 1]' for n in names(sets[0])) + ']')
+        out += ['[[quest]]', f'id = {qid}', f'name = {s(q["name"])}']
+        if q.get('description'):
+            out.append(f'description = {s(q["description"])}')
+        out.append(f'giver = {giver}')
+        if qid > QUESTS.start:
+            out.append(f'requires = {{ quest = {qid - 1} }}')
+        out += ['steps = [', *steps, ']', 'reward = { ' + ', '.join(reward) + ' }', '']
+    out.append(END)
+
+    text = WORLD.read_text()
+    block = '\n'.join(out) + '\n'
+    if BEGIN in text:
+        text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END) + 1:]
+    else:
+        text = text.rstrip('\n') + '\n\n' + block
+    WORLD.write_text(text)
+    print(f'{len(MAPS)} bản đồ, {len(mobs)} loại quái, {spawn - 1} chỗ quái, {len(QUESTS)} nhiệm vụ -> {WORLD}')
+
+
+if __name__ == '__main__':
+    main()

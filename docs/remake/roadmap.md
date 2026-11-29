@@ -15,7 +15,7 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | PostgreSQL (sqlx, migration tự chạy), Docker Compose | xong |
 | Một máy chủ; mỗi tài khoản một nhân vật; tạo nhân vật (bảng lựa chọn do server gửi) | xong |
 | Vào game: server tự gửi nhân vật, bản đồ, túi, nhiệm vụ | xong |
-| Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán được; chưa có vứt, sắp xếp |
+| Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán, vứt, sắp xếp được; độ bền, sửa bằng búa, x2 EXP xong 29/11 |
 | Dữ liệu thế giới `data/world.toml` (bản đồ, NPC, cổng, quái, nhiệm vụ), kiểm tra lúc khởi động | xong, nội dung là bộ mẫu |
 | Nhiệm vụ: đạt cấp, nói chuyện, đưa đồ, đến bản đồ; tự nhận; trả thưởng trong transaction | xong |
 | Di chuyển do server kiểm (biên bản đồ, tốc độ), phải lại gần NPC/cổng, đổi bản đồ qua cổng | xong; chưa có tường |
@@ -28,7 +28,8 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | EXP thắng như game gốc: EXP gốc theo cấp quái, chênh cấp (−1%/cấp khi cao hơn, +2,5%/cấp khi thấp hơn, quá 20 cấp thì 0); quái khôn theo bậc cấp, boss khôn nhất | xong 29/11 |
 | Kỹ năng theo hệ: học bằng điểm kỹ năng, dùng trong trận | xong |
 | Quái dùng kỹ năng như game gốc: đủ nội lực thì 50% số lượt, bốc đều kỹ năng đủ nội lực, kỹ năng cấp 1 | xong 29/11 |
-| Đủ 27 kỹ năng × 20 cấp của game gốc, luật học (học trước, điểm, cấp), phá quân, kiếm lửa, đi tiếp, hồi % máu | xong 29/11; còn hiệu ứng nhiều lượt và có tỉ lệ |
+| Đủ 27 kỹ năng × 20 cấp của game gốc, luật học (học trước, điểm, cấp), phá quân, kiếm lửa, đi tiếp, hồi % máu, hiệu ứng nhiều lượt và có tỉ lệ | xong 29/11; còn mức tác dụng đúng của P.Thủ tăng, giảm |
+| Thế giới thật: 13 bản đồ thường (NPC, cổng, 82 loại quái và boss đo từ trận thật), nhiệm vụ chính 2–45 dựng lại từ dữ liệu đã ghi (data/quests.json); bước nâng điểm, dùng điểm kỹ năng, gây sát thương, tỷ thí; thưởng theo giới tính, vũ khí ngẫu nhiên | xong 29/11; còn bản đồ sự kiện, chỗ đứng thật của quái |
 
 ### Client (`games/`)
 
@@ -73,7 +74,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 - Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
 - Hiệu ứng kéo dài nhiều lượt và có tỉ lệ của kỹ năng (tăng chỉ số, giảm phòng thủ, hút máu, triệt tiêu năng lượng). Client Unity chạy lại BattleCast (phá ô, kiếm lửa).
-- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Quái dùng kỹ năng như game gốc; 27 kỹ năng của game gốc, có phá quân. Còn: hiệu ứng nhiều lượt, vật phẩm x2 EXP.
+- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Quái dùng kỹ năng như game gốc; 27 kỹ năng của game gốc, có phá quân và hiệu ứng nhiều lượt; vật phẩm x2 EXP. Còn: boss nhiều người đánh.
 
 ### 4. Quái trên bản đồ (phần server xong 29/11)
 
@@ -86,15 +87,21 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 Đã có (29/11): vật phẩm trong `world.toml`, dùng bình, trang bị 6 ô, điểm tiềm năng, điểm kỹ năng, kỹ năng theo hệ. Còn:
 
-- Thao tác túi: vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
-- Độ bền trang bị, chế tạo, nâng cấp.
+- Gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
+- Chế tạo, nâng cấp (vứt, sắp xếp túi, độ bền, sửa đồ đã có 29/11).
 - Chỉ số theo hệ, bảng EXP (cấp tối đa 251) đã theo game gốc. Còn tạm: tốc độ đi 5 ô/giây.
 
 ### 6. Nhiều người chơi (M–L)
 
-- Thấy người chơi khác cùng bản đồ: server gửi vào/ra/di chuyển cho những người xung quanh.
-- Chat (bản đồ, thế giới, riêng), có lọc và giới hạn tần suất.
-- **Mỗi nhân vật một kết nối**: vào game ở máy khác thì đẩy máy cũ ra. Hiện hai máy vào cùng lúc vẫn được; dữ liệu không hỏng nhờ transaction, nhưng vị trí lưu theo máy thoát sau.
+Đã có (29/11, server; [game-server/README.md](../../game-server/README.md#nhiều-người-chơi)):
+- Thấy người chơi khác cùng bản đồ: danh sách lúc vào bản đồ, vào/ra/di chuyển (tối đa một gói mỗi 200 ms mỗi người), lên cấp, vào trận.
+- Chat bản đồ và thế giới: làm sạch khoảng trắng, tối đa 120 ký tự, giới hạn tần suất; tin của server.
+- **Mỗi nhân vật một kết nối**: vào game ở máy khác thì đẩy máy cũ ra; máy mới chờ máy cũ lưu HP, vị trí xong mới đọc nhân vật.
+
+Còn:
+- Chat riêng, lọc từ cấm (game gốc che bằng `*`), chặn chat và báo cáo; chat thế giới tốn Lượng như game gốc.
+- Chia theo khu khi đông (game gốc: mỗi khu tối đa 20 người).
+- Unity: vẽ người chơi khác, bong bóng chat, bảng chat (mốc 5).
 
 ### 7. Bản đồ chi tiết (M)
 
@@ -108,15 +115,14 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 ### 9. Nhiệm vụ mở rộng (S–M)
 
-- Nhiệm vụ hằng ngày: số lượt mỗi ngày, reset 0 giờ giờ Việt Nam, hủy vẫn tính lượt.
+- Nhiệm vụ hằng ngày: **server xong 29/11** (`game-server/src/daily.rs`, gói c2s/s2c 60–61, migration 0010). Nhận ở Hương Lão (102), 3 lượt mỗi ngày, hủy vẫn tính lượt, reset 0 giờ giờ Việt Nam; Nhặt xu, Sử dụng vật phẩm, Tiêu diệt Boss; thưởng EXP, Xu theo bậc cấp đo từ nhật ký app. Còn: Nâng cấp trang bị (tắt, chờ hệ thống nâng cấp), điểm năng động, tab Phụ và menu bên Unity.
 - Nhiệm vụ phụ (tab Phụ).
 - Trang quản trị: xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào; sửa tay tiến độ.
 
 ### 10. Vận hành và bảo mật (M), trước khi mở ra ngoài
 
 - **TLS** (`tokio-rustls`); hiện server chỉ nghe trên 127.0.0.1 vì mật khẩu chưa được mã hoá trên đường truyền.
-- Giới hạn tần suất gói mỗi kết nối: mỗi lần nói chuyện với NPC hay qua cổng là một transaction database.
-- Giới hạn số kết nối và số lần đăng ký theo IP.
+- Giới hạn tần suất gói mỗi kết nối, số kết nối cùng lúc và số lần đăng ký theo IP: **xong 29/11** (`game-server/src/limits.rs`, biến môi trường `GAME_*`, test TCP). Còn: đăng nhập sai theo IP, chặn IP.
 - Log có cấu trúc, số liệu (người đang chơi, lỗi), sao lưu database.
 - Đóng gói Docker cho server, cấu hình qua biến môi trường, quy trình triển khai.
 - Công cụ quản trị: khoá tài khoản, lệnh GM.
@@ -137,16 +143,16 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 | Mốc | Gồm | Kết quả |
 |---|---|---|
 | 1 | Mục 3, 4 (phần server) | Đánh quái match-3 do server tính, nhiệm vụ diệt quái chạy được. **Xong 29/11** |
-| 2 | Mục 5, 8 | Trang bị, kỹ năng, cửa hàng: có vòng chơi lên cấp. **Xong 29/11** (còn: vứt/sắp xếp túi, độ bền, chế tạo, chợ) |
-| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm |
-| 4 | Mục 9, 10 | Hằng ngày, quản trị, TLS và giới hạn |
+| 2 | Mục 5, 8 | Trang bị, kỹ năng, cửa hàng: có vòng chơi lên cấp. **Xong 29/11** (còn: chế tạo, chợ) |
+| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11** (còn chat riêng, lọc từ cấm, chia khu) |
+| 4 | Mục 9, 10 | Hằng ngày, quản trị, TLS và giới hạn. **Hằng ngày và giới hạn xong 29/11** (còn quản trị, TLS) |
 | 5 | Mục 1, 2, màn trận đấu Unity | Nối Unity với server: chơi được trên client |
 
 ## Những chỗ tạm cần nhớ
 
 - `skipValidation = true` trong `GameApp` (Unity): mọi form không kiểm tra, đăng nhập gì cũng vào.
 - Màn Chọn máy chủ và `GameApp.Servers` còn trong Unity dù chỉ có một máy chủ.
-- Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc. Còn tạm: 6 vật phẩm, 2 loại quái mẫu trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
-- `data/world.toml` là bộ mẫu: 2 bản đồ, 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ.
+- Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc; 13 bản đồ thường và nhiệm vụ 2–45 là của game gốc. Còn tạm: 4 vật phẩm (bình, kiếm gỗ, áo vải) và hàng của Lái Buôn, chỗ đứng của quái trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
+- Bộ mẫu nhỏ cho test ở `game-server/tests/sample-world.toml` (2 bản đồ, 3 nhiệm vụ); `data/world.toml` là thế giới thật sinh bằng `tools/world-from-data.py`.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
 - Server gửi lại cả túi mỗi khi túi đổi.

@@ -32,7 +32,7 @@ Nhãn **[Đo]**, **[Suy luận]**, **[Chưa rõ]** như các file khác.
 | Có nút mặc đồ tốt nhất không? | **Không.** Màn Trang bị chỉ có Sắp xếp; popup từng món chỉ có Trang bị và Vứt bỏ (đồ mặc được) hoặc Sử dụng và Vứt bỏ. Thư viện game cũng không có chuỗi nào cho việc này. Muốn có thì bot hay app tự chọn món rồi gửi `c2s/1186 (0, ô túi)` cho từng món. Món phải đúng giới tính (`gender` của [bảng vật phẩm](13-drops-items.md#bảng-vật-phẩm)): server lặng lẽ bỏ qua món sai giới tính ([Mặc và cởi đồ](#mặc-cởi)). [Đo I1] |
 | Ngôi sao xanh "x2" ở góc trái là gì? | Nhân đôi EXP thắng trận của vật phẩm **Tăng Kinh Nghiệm (mã 7)**, 24 giờ, trôi cả lúc offline. Không phải mặc định: server gửi nó trong đuôi `s2c/9` (`"ef7"`, tỉ lệ 200000, ms còn lại), chỉ nick đã dùng món mới có. Xem [x2 EXP](#x2-exp). [Đo] |
 | Sửa đồ bằng gói gì? | **`c2s/48 (u8; i32)`**: sửa chiếc nón đang đội là `00 00000000`. Mỗi lần sửa tốn 1 Búa sửa chữa (mã 2), không tốn Xu. Server trả `s2c/1187` (túi đã mất búa) rồi `s2c/48`. Xem [Sửa đồ](#c2s-48). [Đo] |
-| Hồi máu thế nào? | Hoàn Linh Dược (mã 0, manina có 4 bình) hồi 30% sinh lực tối đa, chỉ dùng được **trong trận**: nút Túi đồ → chạm bình gửi **`c2s/44 (uuidTrận; 0; ô túi)`**, P5 đo hồi +36 (31 → 67 trên 145) ([Dùng trong trận](#c2s-44)). Ngoài trận nút Sử dụng gửi `c2s/84 (i32 ô túi)` nhưng server từ chối bình: "Vật phẩm không thể sử dụng!" ([Dùng vật phẩm](#c2s-84), P4). Từ cấp 11, máu mang sang trận sau; thua vì hết máu thì được hồi đầy (C1, khớp Q16, Q19). |
+| Hồi máu thế nào? | Hoàn Linh Dược (mã 0, manina có 4 bình) ghi "Bơm 30% sinh lực" nhưng hồi đúng ⌊25% HP tối đa⌋ (344/344 lần, [Đo lại 29/11](#đo-lại-2911)), chỉ dùng được **trong trận**: nút Túi đồ → chạm bình gửi **`c2s/44 (uuidTrận; 0; ô túi)`**, P5 đo hồi +36 (31 → 67 trên 145) ([Dùng trong trận](#c2s-44)). Ngoài trận nút Sử dụng gửi `c2s/84 (i32 ô túi)` nhưng server từ chối bình: "Vật phẩm không thể sử dụng!" ([Dùng vật phẩm](#c2s-84), P4). Từ cấp 11, máu mang sang trận sau; thua vì hết máu thì được hồi đầy (C1, khớp Q16, Q19). |
 | Mua đồ ở NPC thế nào? | Lái Buôn (NPC 106, M1): `c2s/13 (M1, 106)` → `s2c/57` (hộp thoại 3 dòng) → `c2s/57 (1, M1, 106)` chọn Dược phẩm → `s2c/1190` (8 món, mỗi món có mã ô cửa hàng, giá và loại tiền) → **`c2s/1190 (0; ô cửa hàng; số lượng)`**. Server trả câu báo `s2c/1256`, rồi cả túi (`s2c/42`, món mới ở ô trống đầu tiên) và tiền (`s2c/46`). Bình máu bán hai giá: 109 Xu (ô 0) hoặc 120 Xu khóa (ô 4); Búa Sửa Chữa 73 Xu hoặc 80 Xu khóa. Bot gửi thẳng được, không cần đứng gần NPC, nhưng **phải đang ở M1**: từ map khác server trả "Không thể thực hiện". Xem [Mua ở Lái Buôn](#c2s-1190). Vũ khí, Cửa hàng [Lượng] và đồ của Bà Tư Hạnh mua bằng cùng gói, chỉ khác ô ([14 cửa hàng](15-shops.md)). [Đo P5, B1, J1] |
 | Nhiệm vụ hằng ngày lấy ở đâu? | Gặp Hương Lão Trần Bá (NPC 102, M1) → "Nhiệm vụ hằng ngày" → "Nhận nhiệm vụ". Tối đa 3 nhiệm vụ một ngày, làm từng cái một (C1). Hộp thoại đã đo ("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", [Hương Lão](14-npc.md#hương-lão)); gói nhận nhiệm vụ chưa bắt. |
 
@@ -738,7 +738,7 @@ Bot TS, nick tiheo2 (akaito cấp 13), 20/11, sau khi nhận món từ thư "Gif
 i32 ô 16; i32 số còn lại 0; i32 256 [Chưa rõ]; string tên nhân vật; i32 n; n × {string mã; i32 tỉ lệ; i32; i32 msCòn}
 ```
 
-Hiệu ứng `"ef7"` tỉ lệ 200000 còn 86.400.000 ms, đúng 24 giờ. Bố cục hiệu ứng giống đuôi `s2c/9`. Bấm Sử dụng lần nữa ở ô đã hết thì server trả `s2c/1256` "Vật phẩm không đủ số lượng" (wangpt, app 1.1.13). Chưa đo dùng khi đang có x2 EXP (cộng dồn hay làm lại 24 giờ). [Đo]
+Hiệu ứng `"ef7"` tỉ lệ 200000 còn 86.400.000 ms, đúng 24 giờ. Bố cục hiệu ứng giống đuôi `s2c/9`. Bấm Sử dụng lần nữa ở ô đã hết thì server trả `s2c/1256` "Vật phẩm không đủ số lượng" (wangpt, app 1.1.13). Dùng khi đang có x2 EXP thì **cộng dồn**, như mô tả: monoko dùng lúc còn 8 giờ 23 phút thì app ghi "x2 EXP còn 32 giờ 23 phút" ([Đo lại 29/11](#đo-lại-2911)). [Đo]
 
 `itemUsed` của bot TS và `items::item_used` của app đọc gói này. App bỏ món khỏi túi, cập nhật huy hiệu x2 EXP và ghi "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút". Trước đó app không đọc `s2c/84` nên tưởng như bị treo.
 - Bảng VIP (`com.g.m.sqfo`) có quyền lợi `EXP_BONUS_PERCENT` ("EXP + x%") và `GOLD_BONUS_PERCENT` ("Vàng + x%"). Đó là cộng EXP theo cấp VIP, khác ngôi sao này. [Đo tĩnh]
@@ -757,6 +757,33 @@ Cẩm nang (C1):
 - Ngoài trận, chạm bình trong túi sẽ có nút "Sử dụng" và "Vứt bỏ".
 
 P4 bấm Sử dụng ở Hoàn Linh Dược: app gửi `c2s/84 (i32 ô túi)`, server trả "Vật phẩm không thể sử dụng!" và số bình không đổi ([Dùng vật phẩm](#c2s-84)). Vậy dù Cẩm nang nói vậy, ngoài trận không hồi máu bằng bình được. [Đo] `c2s/1186` từng được đoán là dùng vật phẩm, nhưng đó là mặc và cởi đồ ([Mặc và cởi đồ](#c2s-1186)). Trong trận là gói khác: `c2s/44 (uuidTrận; 0; ô túi)`, hồi +36 ở P5 ([Dùng trong trận](#c2s-44)). [Đo]
+
+<a id="đo-lại-2911"></a>
+
+## Đo lại cho game-server (29/11): x2 EXP, độ bền, bình
+
+Nguồn: bộ F3 (`captures/f3-2026-11-23/data/cllt.db`, app Rust của 20 nick, tới 23/11): bảng `logs` (câu của server và của app) và `battle_data` (dòng đầu `gear` là độ bền trước trận, theo `s2c/36` của trận trước; gói `s2c/36` cuối trận là độ bền sau trận). Script ở scratchpad (`items/dur*.py`, `warn.py`, `repair.py`, `potion.py`), chỉ đọc. game-server làm theo các số này ([README](../../../game-server/README.md#độ-bền)).
+
+**x2 EXP (Tăng Kinh Nghiệm).** 31 lần "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn …": 29 lần "24 giờ 00 phút" (hay 23 giờ 59), tức đặt 24 giờ khi chưa có. monoko dùng lúc 1795297931886 (24 giờ 00), rồi 56.164.514 ms (15 giờ 36 phút) sau dùng tiếp: còn 8 giờ 23 phút 55 giây + 24 giờ = "32 giờ 23 phút". Vậy **cộng dồn**, như mô tả của món. manina3 "24 giờ 57 phút" cũng là cộng dồn (lần dùng trước không có trong nhật ký). [Đo 2 lần]
+
+<a id="độ-bền"></a>
+
+**Độ bền mỗi trận** (3.672 trận bốc ngẫu nhiên, 21.000 món-trận; bỏ món đang 0 và trận có sửa giữa chừng):
+
+| Ô | Mất 0 | 1 | 2 | 3 | ≥ 4 |
+|---|---:|---:|---:|---:|---:|
+| 0 nón | 59 | 2.645 | 780 | 142 | 27 |
+| 1 áo | 61 | 2.636 | 809 | 122 | 25 |
+| 2 vũ khí | 1 | 3.507 | 50 | 33 | 47 |
+| 3 nhẫn | 91 | 2.510 | 798 | 138 | 23 |
+| 8, 9 (giày, dây chuyền) | 0 | 4.902 | 1.474 | 273 | 35 |
+
+- Mọi trận (thắng, thua, cả trận ngắn 1–2 nước) làm mọi món đang mặc mất ít nhất 1. Mỗi món bốc riêng: trong 3.635 trận có từ 3 món không phải vũ khí, 2.741 trận các món đó giảm khác nhau. [Đo]
+- Phần thêm (hồi quy tuyến tính trên số nước): vũ khí +0,098 mỗi lần dùng kỹ năng (`c2s/20`), +0,009 mỗi lần đổi viên; các món khác +0,031 mỗi lượt đổi viên của quái (+0,039 nếu tính cả hệ số chặn), thua thêm khoảng 0,25. Trung bình mỗi trận vũ khí mất 1,08, món khác 1,32. Cẩm nang: "Độ bền giảm khi đánh và bị đánh". [Đo; dạng xác suất là Suy luận]
+- "X sắp hỏng, hãy sửa" (`s2c/1256`, cuối trận): 1.500/1.503 câu đến đúng trận độ bền từ 7 trở lên xuống 6 trở xuống (6 = 10% của 60); 3 câu còn lại ở 8 → 7, 9 → 7. "X đã hỏng": 1.497/1.497 câu đến đúng trận về 0 (mẫu 3.000 câu đầu). [Đo]
+- Sửa: 1.995/1.999 lần app ghi "Đã sửa X" thì trận sau X có độ bền 60/60 (4 lần 59, tức đã đánh thêm một trận). 1 búa sửa 1 món về đầy, mọi lần sửa đều ở 0/60. Sửa món chưa hỏng có được không: chưa thử. [Đo]
+
+**Hoàn Linh Dược trong trận** (344 lần app ghi "Đã dùng Hoàn Linh Dược"; HP trước lấy ở ghi chú `turn` của bot, HP sau ở `s2c/44`: sau tên nhân vật là `i32 sát thương (-1); u8; i32 HP`): **344/344 lần hồi đúng ⌊25% HP tối đa⌋** (+140 ở 561, +170 ở 682, +36 ở 145 như A1, P5), dù mô tả ghi "Bơm 30% sinh lực". Kim Đan Dược +25 nội lực (A1). [Đo]
 
 ## Cẩm nang: luật liên quan tới bot
 
@@ -782,7 +809,7 @@ P4 bấm Sử dụng ở Hoàn Linh Dược: app gửi `c2s/84 (i32 ô túi)`, s
 
 - Biến thể `a46` của `c2s/48` (`u8; i32; i32`), có lẽ sửa món trong túi.
 - `c2s/47`: chỉ do `sqlm.g28(a, b)` gửi, ghi `string uuidTrận; i32 sqlm.o; i32 a; i32 b` (`b78` ghi tham số 3 trước, như `c2s/20` ghi `seq` trước), và `g28` được gọi từ bộ xử lý chạm bàn cờ `sqij` qua `sqlm.f(II)`. Có lẽ là một thao tác lên ô bàn cờ; không phải dùng món, vì dùng món là `c2s/44` (P5). [Đo tĩnh; nghĩa Suy luận]
-- Hoàn Linh Dược hồi +36 thay vì 30% của 145; Kim Đan Dược hồi bao nhiêu nội lực trong trận.
+- (Đã rõ 29/11: Hoàn Linh Dược hồi ⌊25% HP tối đa⌋, Kim Đan Dược +25 nội lực, [Đo lại](#đo-lại-2911).) Sửa món chưa hỏng có được không, tốn búa không.
 - Món nào dùng được ngoài trận bằng `c2s/84`; nhận và trả nhiệm vụ hằng ngày; dòng Vũ khí và Cửa hàng [Lượng] của Lái Buôn. Gói nhặt đồ `c2s/1188` đã bắt trên máy (P3), bot chưa gửi thử ([13](13-drops-items.md#p3)).
 - `c2s/10` của Nội Lực (1) và Thể Lực (3) chưa đo trực tiếp; nút "Cộng nhiều".
 - Sau sửa đồ, chỉ số có đổi trước lần `s2c/10` sau (sau trận, đăng nhập lại) không.

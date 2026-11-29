@@ -41,10 +41,14 @@ fn element(cat: &Catalog, id: u8) -> &ElementDef {
     cat.element(id).unwrap_or(&cat.elements[0])
 }
 
-/// Tổng chỉ số của đồ đang mặc.
+/// Tổng chỉ số của đồ đang mặc. Món hỏng (độ bền 0) không cộng gì, như game gốc (Q6: món về 0 thì HP tối đa và
+/// sức đánh tụt ngay trận đó; docs/app/events/12-skills-items.md#độ-bền).
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
     for e in &p.equipment {
+        if crate::items::broken(cat, e.item_id, e.durability) {
+            continue;
+        }
         if let Some(eq) = cat.item(e.item_id).and_then(|i| i.equip.as_ref()) {
             for (sum, add) in [
                 (&mut g.power, eq.power),
@@ -130,13 +134,14 @@ mod tests {
             quests: Vec::new(),
             equipment: Vec::new(),
             skills: Vec::new(),
+            daily: Default::default(),
         }
     }
 
     /// Các mẫu đo trên game gốc (docs/app/user-data.md, 12-skills-items.md).
     #[test]
     fn matches_the_measured_characters() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         // manina (Hỏa) cấp 3: tiềm năng [22, 10, 10, 12] (2 điểm vào Cường Lực), Tấn công 22, P.Thủ 5 (chưa tính
         // nón +4), Chính xác 30, Né tránh 20, Chí mạng 6.
         let s = of(&cat, &player(1, 3, [2, 0, 0, 0]));
@@ -165,7 +170,7 @@ mod tests {
 
     #[test]
     fn lightning_matches_the_measured_character_and_gear_adds_up() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         // Hello123 (Lôi) đo trên game gốc: cấp 3 tiềm năng [11, 10, 20, 12] (1 điểm Cường Lực của nhiệm vụ),
         // Tấn công 9, P.Thủ 5, Chính xác 30, Né tránh 15, Chí mạng 6, HP 48.
         let s = of(&cat, &player(2, 3, [1, 0, 0, 0]));
@@ -186,10 +191,12 @@ mod tests {
             Equipped {
                 slot: 0,
                 item_id: 3,
+                durability: 60,
             },
             Equipped {
                 slot: 1,
                 item_id: 4,
+                durability: 1,
             },
         ];
         let s2 = of(&cat, &p);
@@ -200,11 +207,17 @@ mod tests {
         p.character.hp = 9999;
         clamp(&cat, &mut p);
         assert_eq!(p.character.hp, s2.max_hp);
+        // Áo vải hỏng (độ bền 0): không cộng gì nữa, HP bị giới hạn lại.
+        p.equipment[1].durability = 0;
+        let s3 = of(&cat, &p);
+        assert_eq!((s3.defense, s3.max_hp), (s.defense, s.max_hp));
+        clamp(&cat, &mut p);
+        assert_eq!(p.character.hp, s.max_hp);
     }
 
     #[test]
     fn huge_rules_stop_at_the_database_limit() {
-        let mut cat = Catalog::builtin();
+        let mut cat = Catalog::sample();
         cat.elements[0].hp_per_vitality = crate::world::VALUE_MAX;
         let p = player(1, 150, [0, 0, 0, u16::MAX]);
         assert_eq!(of(&cat, &p).max_hp, STAT_MAX);

@@ -107,15 +107,41 @@ impl EquipSlot {
     }
 }
 
-/// Công dụng khi dùng: `hp` hồi máu (trong và ngoài trận), `mp` thêm nội lực (chỉ trong trận, vì nội lực không
-/// giữ qua trận).
+/// Công dụng khi dùng: `hp` hồi máu (trong và ngoài trận), `hp_percent` hồi bấy nhiêu phần trăm HP tối đa (làm tròn
+/// xuống, như Hoàn Linh Dược của game gốc), `mp` thêm nội lực (chỉ trong trận, vì nội lực không giữ qua trận),
+/// `exp_hours` bật x2 EXP thắng trận thêm bấy nhiêu giờ (chỉ ngoài trận; còn hiệu lực thì cộng dồn, như Tăng Kinh
+/// Nghiệm).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UseEffect {
     #[serde(default)]
     pub hp: u32,
     #[serde(default)]
+    pub hp_percent: u32,
+    #[serde(default)]
     pub mp: u32,
+    #[serde(default)]
+    pub exp_hours: u32,
+}
+
+impl UseEffect {
+    /// HP hồi được với HP tối đa `max_hp` (chưa trừ phần đã đầy).
+    pub fn heal(&self, max_hp: u32) -> u32 {
+        let pct = (max_hp as u64 * self.hp_percent as u64 / 100) as u32;
+        self.hp.saturating_add(pct)
+    }
+
+    /// Có hồi HP không.
+    pub fn heals(&self) -> bool {
+        self.hp > 0 || self.hp_percent > 0
+    }
+}
+
+/// Độ bền mặc định của trang bị: 60, như gần hết đồ của game gốc (data/items.json: 451/731 món; đồ cao cấp 300).
+pub const DEFAULT_DURABILITY: u32 = 60;
+
+fn default_durability() -> u32 {
+    DEFAULT_DURABILITY
 }
 
 /// Trang bị: ô mặc, cấp tối thiểu, chỉ số cộng thêm (như các mã chỉ số của đồ trong game: cường lực, thân pháp,
@@ -137,6 +163,9 @@ pub struct EquipDef {
     pub accuracy: u32,
     pub evasion: u32,
     pub crit: u32,
+    /// Độ bền tối đa (mặc định `DEFAULT_DURABILITY`); 0 là không bao giờ hỏng. Độ bền 0 thì món không cộng gì.
+    #[serde(default = "default_durability")]
+    pub durability: u32,
 }
 
 /// Bốn tiềm năng, theo thứ tự trong gói tin và database.
@@ -198,6 +227,16 @@ pub struct ItemDef {
     pub use_effect: Option<UseEffect>,
     #[serde(default)]
     pub equip: Option<EquipDef>,
+    /// Búa sửa đồ: gói Repair tốn 1 món này để đưa một trang bị về đầy độ bền (như Búa Sửa Chữa).
+    #[serde(default)]
+    pub repair: bool,
+}
+
+impl ItemDef {
+    /// Độ bền tối đa; 0 với món không có độ bền (không phải trang bị, hay trang bị không hỏng).
+    pub fn max_durability(&self) -> u32 {
+        self.equip.as_ref().map_or(0, |e| e.durability)
+    }
 }
 
 fn one() -> u16 {
@@ -328,8 +367,9 @@ pub struct Drain {
 /// thành kiếm lửa (`fire`), rồi bàn rơi như sau một nước đi. Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn
 /// được. Kỹ năng có `damage` (K) đánh `W × (3 + số kiếm ăn được) + K`, với `W` là sát thương một viên kiếm của
 /// người dùng; nộ đầy thì phần kiếm gấp đôi; không hụt. Hồi `heal` và `heal_percent`% HP tối đa. Có đoạn ≥ 4 trong
-/// chuỗi rơi, hoặc trúng `keep_turn`% thì được đi tiếp. `buff`, `weaken`, `drain`, `sap` chỉ có trong dữ liệu (và
-/// câu mô tả): server chưa làm hiệu ứng nhiều lượt; kỹ năng chỉ có các hiệu ứng đó chưa dùng được trong trận.
+/// chuỗi rơi, hoặc trúng `keep_turn`% thì được đi tiếp. Hiệu ứng nhiều lượt và có tỉ lệ (`crate::battle`): `buff`
+/// tăng chỉ số của người dùng, `weaken` có tỉ lệ giảm P.Thủ của đối phương, trong một số nước của cả hai bên;
+/// `drain` có tỉ lệ hút máu từ phần sát thương vừa gây; `sap` trừ nội lực của đối phương.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SkillDef {
@@ -390,14 +430,18 @@ impl SkillDef {
         self.element == 0 || self.element == element
     }
 
-    /// Server làm được hiệu ứng chính của kỹ năng (sát thương, hồi máu, phá quân, kiếm lửa). Kỹ năng chỉ tăng chỉ
-    /// số hay triệt tiêu năng lượng thì chưa.
+    /// Kỹ năng có ít nhất một hiệu ứng server làm được trong trận: sát thương, hồi máu, phá quân, kiếm lửa, tăng
+    /// chỉ số, giảm P.Thủ, hút máu, trừ nội lực. Cả 27 kỹ năng của game gốc đều dùng được.
     pub fn usable(&self) -> bool {
         self.damage.values().iter().any(|&v| v > 0)
             || self.heal.values().iter().any(|&v| v > 0)
             || self.heal_percent.values().iter().any(|&v| v > 0)
             || self.breaks()
             || self.fire.is_some()
+            || self.buff.is_some()
+            || self.weaken.is_some()
+            || self.drain.is_some()
+            || self.sap.is_some()
     }
 
     /// Kỹ năng phá quân trên bàn.
@@ -687,6 +731,12 @@ pub struct BattleRules {
     pub mob_skill_chance: f64,
     /// Cấp kỹ năng của quái. Game gốc: quái mọi cấp (7–105, cả boss) đều đánh `3W + 11`, tức kỹ năng gốc cấp 1.
     pub mob_skill_level: u8,
+    /// Hao độ bền sau mỗi trận (thắng, thua hay bỏ chạy), như game gốc (3.672 trận,
+    /// docs/app/events/12-skills-items.md#độ-bền): mọi món đang mặc còn độ bền mất 1; thêm 1 với xác suất
+    /// `wear_skill_chance` cho mỗi lần người chơi dùng kỹ năng (vũ khí), và `wear_hit_chance` cho mỗi lượt đi của
+    /// quái (mỗi món khác, bốc riêng từng món).
+    pub wear_skill_chance: f64,
+    pub wear_hit_chance: f64,
 }
 
 impl Default for BattleRules {
@@ -712,6 +762,8 @@ impl Default for BattleRules {
             lose_exp_pow: 1.36,
             mob_skill_chance: 0.5,
             mob_skill_level: 1,
+            wear_skill_chance: 0.1,
+            wear_hit_chance: 0.04,
         }
     }
 }
@@ -725,14 +777,19 @@ pub struct Start {
     pub y: u16,
 }
 
-/// Một bước của nhiệm vụ.
+/// Một bước của nhiệm vụ. `say` (không bắt buộc) là lời NPC lúc xong bước, như `s2c/34` của game gốc: lời của NPC
+/// trong bước (nói chuyện, đưa đồ, tỷ thí), không thì của người giao nhiệm vụ.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Step {
+    /// "Đạt cấp độ N": xong ngay khi đủ cấp.
     Level {
         level: u16,
         text: String,
+        #[serde(default)]
+        say: Option<String>,
     },
+    /// "Nói chuyện với X", "Báo cáo với X": đứng gần NPC và nói chuyện.
     Talk {
         npc: u32,
         text: String,
@@ -747,14 +804,49 @@ pub enum Step {
         #[serde(default)]
         say: Option<String>,
     },
+    /// "Tiêu diệt X": thắng `count` trận với quái `mob`.
     Kill {
         mob: u32,
         count: u32,
         text: String,
+        #[serde(default)]
+        say: Option<String>,
     },
+    /// "Trinh sát X", "Đến vùng đất X": vào bản đồ `map`.
     Reach {
         map: u16,
         text: String,
+        #[serde(default)]
+        say: Option<String>,
+    },
+    /// "Nâng điểm tiềm năng": cộng ít nhất 1 điểm tiềm năng.
+    Stat {
+        text: String,
+        #[serde(default)]
+        say: Option<String>,
+    },
+    /// "Sử dụng điểm kỹ năng": học hay nâng một kỹ năng. Như game gốc, đã học kỹ năng nào từ trước thì xong ngay.
+    Skill {
+        text: String,
+        #[serde(default)]
+        say: Option<String>,
+    },
+    /// "Gây N sát thương lên X": cộng dồn sát thương gây lên quái `mob` qua các trận, thắng hay thua.
+    Damage {
+        mob: u32,
+        amount: u32,
+        text: String,
+        #[serde(default)]
+        say: Option<String>,
+    },
+    /// "Tỷ thí với X", "Đánh bại X" (X là NPC): nói chuyện với NPC thì vào trận với quái `mob` của NPC đó (không
+    /// đứng trên bản đồ); thắng là xong.
+    Duel {
+        npc: u32,
+        mob: u32,
+        text: String,
+        #[serde(default)]
+        say: Option<String>,
     },
 }
 
@@ -765,7 +857,33 @@ impl Step {
             | Step::Talk { text, .. }
             | Step::Give { text, .. }
             | Step::Kill { text, .. }
-            | Step::Reach { text, .. } => text,
+            | Step::Reach { text, .. }
+            | Step::Stat { text, .. }
+            | Step::Skill { text, .. }
+            | Step::Damage { text, .. }
+            | Step::Duel { text, .. } => text,
+        }
+    }
+
+    pub fn say(&self) -> Option<&str> {
+        match self {
+            Step::Level { say, .. }
+            | Step::Talk { say, .. }
+            | Step::Give { say, .. }
+            | Step::Kill { say, .. }
+            | Step::Reach { say, .. }
+            | Step::Stat { say, .. }
+            | Step::Skill { say, .. }
+            | Step::Damage { say, .. }
+            | Step::Duel { say, .. } => say.as_deref(),
+        }
+    }
+
+    /// NPC của bước (nói chuyện, đưa đồ, tỷ thí).
+    pub fn npc(&self) -> Option<u32> {
+        match self {
+            Step::Talk { npc, .. } | Step::Give { npc, .. } | Step::Duel { npc, .. } => Some(*npc),
+            _ => None,
         }
     }
 
@@ -773,6 +891,7 @@ impl Step {
     pub fn need(&self) -> u32 {
         match self {
             Step::Give { count, .. } | Step::Kill { count, .. } => *count,
+            Step::Damage { amount, .. } => *amount,
             _ => 1,
         }
     }
@@ -797,6 +916,22 @@ pub struct Reward {
     /// `[mã vật phẩm, số lượng]`.
     #[serde(default)]
     pub items: Vec<(u32, u16)>,
+    /// Thay cho `items` khi nhân vật là nữ (game gốc: bộ Áo Lụa, Giày Lụa, Khăn Vòng thay bộ Hào Kiệt, Nón Lá).
+    #[serde(default)]
+    pub female: Option<Vec<(u32, u16)>>,
+    /// Thêm một món bốc ngẫu nhiên trong danh sách (game gốc: vũ khí của nhiệm vụ 2).
+    #[serde(default)]
+    pub one_of: Vec<(u32, u16)>,
+}
+
+impl Reward {
+    /// Mọi món có thể được thưởng (để kiểm dữ liệu).
+    pub fn all_items(&self) -> impl Iterator<Item = &(u32, u16)> {
+        self.items
+            .iter()
+            .chain(self.female.iter().flatten())
+            .chain(&self.one_of)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -955,8 +1090,7 @@ fn skill_problems(out: &mut Vec<String>, at: &str, k: &SkillDef, max_level: u16)
             }
         }
     }
-    if !k.usable() && k.buff.is_none() && k.sap.is_none() && k.weaken.is_none() && k.drain.is_none()
-    {
+    if !k.usable() {
         out.push(format!("{at}: kỹ năng không có hiệu ứng nào"));
     }
 }
@@ -1000,6 +1134,9 @@ pub struct Catalog {
     pub ai_boss: AiWeights,
     #[serde(default, rename = "quest")]
     pub quests: Vec<QuestDef>,
+    /// Nhiệm vụ hằng ngày (`[daily]`, `daily.rs`).
+    #[serde(default)]
+    pub daily: crate::daily::DailyRules,
 }
 
 /// Một bậc AI quái: quái cấp tới `max_level` (và trên bậc trước) chọn nước theo `ai`.
@@ -1118,6 +1255,8 @@ fn default_elements() -> Vec<ElementDef> {
 
 /// File dữ liệu đi kèm mã nguồn; test và server không chỉ định file khác thì dùng file này.
 pub const BUILTIN: &str = include_str!("../data/world.toml");
+/// Thế giới mẫu cho test.
+pub const SAMPLE: &str = include_str!("../tests/sample-world.toml");
 
 impl Catalog {
     /// Đọc và kiểm tra. Lỗi trả về liệt kê hết chỗ sai, mỗi chỗ một dòng.
@@ -1141,6 +1280,13 @@ impl Catalog {
         Self::parse(BUILTIN).expect("data/world.toml đi kèm phải hợp lệ (có test kiểm tra)")
     }
 
+    /// Thế giới mẫu nhỏ cho test (`tests/sample-world.toml`): bản đồ, NPC, quái, nhiệm vụ do project đặt, luật như
+    /// `data/world.toml`. Test dựa vào nội dung cụ thể (Lợn Rừng, Trưởng Làng…) dùng bộ này để không đổi theo dữ
+    /// liệu thật.
+    pub fn sample() -> Self {
+        Self::parse(SAMPLE).expect("tests/sample-world.toml phải hợp lệ")
+    }
+
     pub fn quest(&self, id: u32) -> Option<&QuestDef> {
         self.quests.iter().find(|q| q.id == id)
     }
@@ -1161,6 +1307,11 @@ impl Catalog {
     pub fn item_name(&self, id: u32) -> String {
         self.item(id)
             .map_or_else(|| format!("Vật phẩm #{id}"), |i| i.name.clone())
+    }
+
+    /// Độ bền tối đa của vật phẩm `id`; 0 khi không có độ bền hay không có trong dữ liệu.
+    pub fn max_durability(&self, id: u32) -> u32 {
+        self.item(id).map_or(0, ItemDef::max_durability)
     }
 
     /// Số lượng tối đa một ô; mã không có thì 1.
@@ -1277,6 +1428,7 @@ impl Catalog {
             if let Some(e) = &it.use_effect {
                 v(&at, "use.hp", e.hp);
                 v(&at, "use.mp", e.mp);
+                v(&at, "use.exp_hours", e.exp_hours);
             }
             if let Some(e) = &it.equip {
                 for (what, n) in [
@@ -1291,6 +1443,7 @@ impl Catalog {
                     ("equip.evasion", e.evasion),
                     ("equip.crit", e.crit),
                     ("equip.level", e.level as u32),
+                    ("equip.durability", e.durability),
                 ] {
                     v(&at, what, n);
                 }
@@ -1400,6 +1553,8 @@ impl Catalog {
             ("lose_exp_mul", b.lose_exp_mul),
             ("lose_exp_pow", b.lose_exp_pow),
             ("mob_skill_chance", b.mob_skill_chance),
+            ("wear_skill_chance", b.wear_skill_chance),
+            ("wear_hit_chance", b.wear_hit_chance),
         ] {
             floats.push((format!("battle: {what}"), n));
         }
@@ -1467,6 +1622,25 @@ impl Catalog {
             }
             if it.use_effect.is_some() && it.equip.is_some() {
                 out.push(format!("{at}: không thể vừa dùng được vừa mặc được"));
+            }
+            if let Some(e) = &it.use_effect {
+                if e.hp == 0 && e.hp_percent == 0 && e.mp == 0 && e.exp_hours == 0 {
+                    out.push(format!("{at}: use không có công dụng nào"));
+                }
+                if e.hp_percent > 100 {
+                    out.push(format!("{at}: use.hp_percent phải trong 0..=100"));
+                }
+                // x2 EXP chỉ bật ngoài trận: món vừa hồi máu, nội lực vừa x2 EXP mà dùng trong trận thì mất phần x2.
+                if e.exp_hours > 0 && (e.hp > 0 || e.hp_percent > 0 || e.mp > 0) {
+                    out.push(format!(
+                        "{at}: use.exp_hours không đi cùng hp, hp_percent, mp"
+                    ));
+                }
+            }
+            if it.repair && (it.equip.is_some() || it.use_effect.is_some()) {
+                out.push(format!(
+                    "{at}: búa sửa đồ (repair) không thể mặc hay dùng được"
+                ));
             }
             if it.equip.is_some() && it.stack != 1 {
                 out.push(format!("{at}: trang bị phải có stack = 1"));
@@ -1653,6 +1827,9 @@ impl Catalog {
         if b.mob_skill_chance > 1.0 {
             out.push("battle: mob_skill_chance phải trong 0..=1".into());
         }
+        if b.wear_skill_chance > 1.0 || b.wear_hit_chance > 1.0 {
+            out.push("battle: wear_skill_chance, wear_hit_chance phải trong 0..=1".into());
+        }
         if b.mob_skill_level == 0 {
             out.push("battle: mob_skill_level phải lớn hơn 0".into());
         }
@@ -1696,7 +1873,10 @@ impl Catalog {
             if q.steps.len() > STEPS_MAX {
                 out.push(format!("{at}: quá {STEPS_MAX} bước"));
             }
-            if q.reward.items.len() > REWARD_ITEMS_MAX {
+            let r = &q.reward;
+            let most = r.items.len().max(r.female.as_ref().map_or(0, |f| f.len()))
+                + !r.one_of.is_empty() as usize;
+            if most > REWARD_ITEMS_MAX || r.one_of.len() > REWARD_ITEMS_MAX {
                 out.push(format!("{at}: quá {REWARD_ITEMS_MAX} vật phẩm thưởng"));
             }
             long(&mut out, &at, "tên", &q.name, NAME_MAX);
@@ -1707,8 +1887,7 @@ impl Catalog {
                     out.push(format!("{at}: thiếu text"));
                 }
                 long(&mut out, &at, "text", step.text(), TEXT_MAX);
-                if let Step::Talk { say: Some(say), .. } | Step::Give { say: Some(say), .. } = step
-                {
+                if let Some(say) = step.say() {
                     long(&mut out, &at, "say", say, TEXT_MAX);
                 }
                 match step {
@@ -1748,9 +1927,34 @@ impl Catalog {
                             out.push(format!("{at}: bản đồ {map} không có"));
                         }
                     }
+                    Step::Stat { .. } | Step::Skill { .. } => {}
+                    Step::Damage { mob, amount, .. } => {
+                        if !mobs.contains(mob) {
+                            out.push(format!("{at}: quái {mob} không có"));
+                        }
+                        if *amount == 0 {
+                            out.push(format!("{at}: amount phải lớn hơn 0"));
+                        }
+                    }
+                    Step::Duel { npc, mob, .. } => {
+                        if !npcs.contains(npc) {
+                            out.push(format!("{at}: NPC {npc} không có"));
+                        }
+                        if !mobs.contains(mob) {
+                            out.push(format!("{at}: quái {mob} không có"));
+                        }
+                        // Thắng quái này ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước diệt quái),
+                        // nên quái tỷ thí không được đứng trên bản đồ.
+                        if let Some(sp) = self.spawns.iter().find(|sp| sp.mob == *mob) {
+                            out.push(format!(
+                                "{at}: quái tỷ thí {mob} không được có trên bản đồ (spawn {})",
+                                sp.id
+                            ));
+                        }
+                    }
                 }
             }
-            for &(item, qty) in &q.reward.items {
+            for &(item, qty) in q.reward.all_items() {
                 if !item_ok(item) {
                     out.push(format!("{at}: phần thưởng vật phẩm {item} không có"));
                 }
@@ -1785,6 +1989,7 @@ impl Catalog {
                 at = next;
             }
         }
+        crate::daily::problems(self, &mut out);
         out
     }
 }
@@ -1804,9 +2009,27 @@ mod tests {
 
     #[test]
     fn the_bundled_data_is_valid() {
+        // Thế giới thật: 13 bản đồ của game gốc (M1 Làng Thanh Khê … M14 Huyền Hồ) với nhiệm vụ chính 2–45.
         let cat = Catalog::parse(BUILTIN).unwrap();
-        assert_eq!(cat.quests.len(), 3);
+        assert_eq!(cat.maps.len(), 13);
+        assert_eq!(
+            cat.maps[..2]
+                .iter()
+                .map(|m| (m.id, m.name.as_str(), m.width, m.height))
+                .collect::<Vec<_>>(),
+            [
+                (1, "Làng Thanh Khê", 4992, 736),
+                (2, "Trại Vân Sơn", 2880, 1120)
+            ]
+        );
+        assert_eq!(
+            cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
+            (2..=45).collect::<Vec<_>>()
+        );
         assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
+        assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
+        // Bộ mẫu cho test cũng hợp lệ.
+        assert_eq!(Catalog::sample().quests.len(), 3);
     }
 
     #[test]
@@ -1892,14 +2115,18 @@ mod tests {
             }
         }
         assert_eq!((cat.skills.len(), levels), (27, 540));
-        // Server làm được hiệu ứng chính của 23 kỹ năng; 4 kỹ năng chỉ tăng chỉ số hay triệt tiêu năng lượng thì chưa.
+        // Cả 27 kỹ năng dùng được trong trận, kể cả 4 kỹ năng chỉ tăng chỉ số hay trừ nội lực.
         let not_yet: Vec<u32> = cat
             .skills
             .iter()
             .filter(|k| !k.usable())
             .map(|k| k.id)
             .collect();
-        assert_eq!(not_yet, [1002, 2001, 2002, 4002]);
+        assert!(not_yet.is_empty(), "{not_yet:?}");
+        for id in [1002, 2001, 2002, 4002] {
+            let k = cat.skill(id).unwrap();
+            assert!(k.usable() && (k.buff.is_some() || k.sap.is_some()), "{id}");
+        }
     }
 
     #[test]
@@ -1994,6 +2221,68 @@ mod tests {
         assert!(Catalog::parse("[[quest]]\nid = 1\nkhongco = 2")
             .unwrap_err()
             .starts_with("Sai cú pháp"));
+    }
+
+    /// Vật phẩm của game gốc trong dữ liệu đi kèm, và kiểm tra các trường mới của vật phẩm.
+    #[test]
+    fn items_with_durability_percent_heal_exp_x2_and_hammers() {
+        let cat = Catalog::builtin();
+        let hoan = cat.item(0).unwrap();
+        assert_eq!(hoan.name, "Hoàn Linh Dược");
+        assert_eq!(
+            hoan.use_effect.as_ref().unwrap().heal(145),
+            36,
+            "A1, P5: +36 ở 145"
+        );
+        assert_eq!(
+            hoan.use_effect.as_ref().unwrap().heal(682),
+            170,
+            "F3: +170 ở 682"
+        );
+        assert_eq!(
+            cat.item(7).unwrap().use_effect.as_ref().unwrap().exp_hours,
+            24
+        );
+        assert!(cat.item(10002).unwrap().repair);
+        assert_eq!(
+            cat.max_durability(48),
+            60,
+            "Nón Lá: độ bền 60 như data/items.json"
+        );
+        assert_eq!(cat.max_durability(1), 0);
+
+        let text = r#"
+            start = { map = 1, x = 0, y = 0 }
+            [[map]]
+            id = 1
+            name = "A"
+            width = 64
+            height = 64
+            [[item]]
+            id = 1
+            name = "Rỗng"
+            use = {}
+            [[item]]
+            id = 2
+            name = "Quá tay"
+            use = { hp_percent = 101 }
+            [[item]]
+            id = 3
+            name = "Búa lạ"
+            repair = true
+            equip = { slot = "weapon" }
+            [battle]
+            wear_hit_chance = 1.5
+        "#;
+        let err = Catalog::parse(text).unwrap_err();
+        for want in [
+            "vật phẩm 1: use không có công dụng nào",
+            "vật phẩm 2: use.hp_percent phải trong 0..=100",
+            "vật phẩm 3: búa sửa đồ (repair) không thể mặc hay dùng được",
+            "battle: wear_skill_chance, wear_hit_chance phải trong 0..=1",
+        ] {
+            assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
+        }
     }
 
     #[test]

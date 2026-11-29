@@ -2,18 +2,55 @@
 //! nhớ và trả câu từ chối nếu không hợp lệ; server chạy chúng trong `Store::update_player` (một transaction).
 //! Mua bán phải đứng gần NPC có cửa hàng, như nói chuyện (không có mua bán từ xa).
 
-use crate::items;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::items::{self, BAG_CAPACITY};
 use crate::quests::Outcome;
 use crate::stats;
-use crate::store::{Equipped, Player, STATS};
+use crate::store::{BagItem, Character, Equipped, Player, STATS};
 use crate::world::{near, Catalog, EquipSlot, NpcDef, TALK_RANGE};
 
 /// Số lượng lớn nhất một lần mua hay bán.
 pub const TRADE_MAX: u16 = 999;
 
-/// Dùng món ở ô `slot` ngoài trận: hồi HP tới mức tối đa. Nội lực không giữ qua trận, nên bình chỉ có nội lực
-/// thì chỉ dùng được trong trận (`server::fight::use_item`).
+/// x2 EXP nhân EXP thắng trận (EXP gốc lẫn sao, giọt nước) với số này; Xu không đổi (07-auto-battle.md).
+pub const EXP_X2: u64 = 2;
+pub const HOUR_MS: u64 = 3_600_000;
+
+/// Giờ hiện tại, ms Unix.
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+/// x2 EXP còn bao nhiêu ms lúc `now` (0 là không có).
+pub fn exp_x2_left(c: &Character, now: u64) -> u64 {
+    c.exp_x2_until.saturating_sub(now)
+}
+
+/// "24 giờ 00 phút", như nhật ký của app với game gốc.
+pub fn duration_text(ms: u64) -> String {
+    let m = ms / 60_000;
+    format!("{} giờ {:02} phút", m / 60, m % 60)
+}
+
+/// Dùng món ở ô `slot` ngoài trận, lúc này.
 pub fn use_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
+    use_item_at(cat, p, slot, now_ms(), out)
+}
+
+/// Dùng món ở ô `slot` ngoài trận lúc `now` (ms Unix): hồi HP tới mức tối đa (`hp`, `hp_percent`), bật x2 EXP
+/// (`exp_hours`; đang có thì cộng dồn thời gian, như Tăng Kinh Nghiệm của game gốc: monoko dùng khi còn 8 giờ 23 phút
+/// thì còn 32 giờ 23 phút). Nội lực không giữ qua trận, nên bình chỉ có nội lực thì chỉ dùng được trong trận
+/// (`server::fight::use_item`).
+pub fn use_item_at(
+    cat: &Catalog,
+    p: &mut Player,
+    slot: u8,
+    now: u64,
+    out: &mut Outcome,
+) -> Result<(), String> {
     let it = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
     let def = cat
         .item(it.item_id)
@@ -22,19 +59,123 @@ pub fn use_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> R
         .use_effect
         .as_ref()
         .ok_or(format!("{} không dùng được", def.name))?;
-    if effect.hp == 0 {
+    let mut used = false;
+    if effect.exp_hours > 0 {
+        let c = &mut p.character;
+        c.exp_x2_until = c
+            .exp_x2_until
+            .max(now)
+            .saturating_add(effect.exp_hours as u64 * HOUR_MS);
+        out.notices.push(format!(
+            "Đã dùng {}: x2 EXP còn {}",
+            def.name,
+            duration_text(exp_x2_left(c, now))
+        ));
+        out.effects_changed = true;
+        out.character_changed = true;
+        used = true;
+    }
+    if effect.heals() {
+        let st = stats::of(cat, p);
+        let c = &mut p.character;
+        let hp = effect.heal(st.max_hp).min(st.max_hp.saturating_sub(c.hp));
+        if hp > 0 {
+            c.hp += hp;
+            out.notices.push(heal_text(&def.name, hp, 0));
+            out.character_changed = true;
+            used = true;
+        } else if !used {
+            return Err("HP đã đầy".into());
+        }
+    }
+    if !used {
         return Err(format!("{} chỉ dùng được trong trận", def.name));
     }
-    let st = stats::of(cat, p);
-    let c = &mut p.character;
-    let hp = effect.hp.min(st.max_hp.saturating_sub(c.hp));
-    if hp == 0 {
-        return Err("HP đã đầy".into());
-    }
-    c.hp += hp;
     items::take_at(&mut p.bag, slot, 1);
-    out.notices.push(heal_text(&def.name, hp, 0));
-    out.character_changed = true;
+    out.bag_changed = true;
+    Ok(())
+}
+
+/// Sửa món ở ô `slot` (`place` 0: đồ đang mặc, như `c2s/48 (0, ô)` của game gốc; 1: món trong túi) về đầy độ bền,
+/// tốn 1 búa (`repair = true`, lấy ở ô số lớn nhất), không tốn Xu. Món còn nguyên độ bền thì không sửa (khỏi mất búa).
+pub fn repair(
+    cat: &Catalog,
+    p: &mut Player,
+    place: u8,
+    slot: u8,
+    out: &mut Outcome,
+) -> Result<(), String> {
+    let (item_id, durability) = match place {
+        0 => {
+            let label = EquipSlot::from_index(slot)
+                .ok_or("Ô trang bị không có")?
+                .label();
+            let e = p
+                .equipment
+                .iter()
+                .find(|e| e.slot == slot)
+                .ok_or(format!("Ô {label} đang trống"))?;
+            (e.item_id, e.durability)
+        }
+        1 => {
+            let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
+            (b.item_id, b.durability)
+        }
+        _ => return Err("Chỉ sửa được đồ đang mặc (0) hoặc trong túi (1)".into()),
+    };
+    let name = cat.item_name(item_id);
+    let max = cat.max_durability(item_id);
+    if max == 0 {
+        return Err(format!("{name} không có độ bền"));
+    }
+    if durability >= max {
+        return Err(format!("{name} còn nguyên độ bền ({max}/{max})"));
+    }
+    let hammer = p
+        .bag
+        .iter()
+        .rev()
+        .find(|b| cat.item(b.item_id).is_some_and(|i| i.repair))
+        .map(|b| b.slot)
+        .ok_or("Cần 1 búa để sửa chữa")?;
+    items::take_at(&mut p.bag, hammer, 1);
+    match place {
+        0 => {
+            if let Some(e) = p.equipment.iter_mut().find(|e| e.slot == slot) {
+                e.durability = max;
+            }
+            out.character_changed = true;
+            out.equipment_changed = true;
+        }
+        _ => {
+            if let Some(b) = p.bag.iter_mut().find(|b| b.slot == slot) {
+                b.durability = max;
+            }
+        }
+    }
+    out.notices.push(format!("Đã sửa {name} ({max}/{max})"));
+    out.bag_changed = true;
+    out.durability_changed = true;
+    Ok(())
+}
+
+/// Vứt bỏ cả ô `slot` của túi, như `c2s/1186` action 2 của game gốc (K3): món bị huỷ, không rơi xuống đất.
+pub fn drop_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
+    let it = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
+    p.bag.retain(|b| b.slot != slot);
+    let name = cat.item_name(it.item_id);
+    out.notices.push(if it.qty > 1 {
+        format!("Đã vứt bỏ {name} ×{}", it.qty)
+    } else {
+        format!("Đã vứt bỏ {name}")
+    });
+    out.bag_changed = true;
+    Ok(())
+}
+
+/// Nút Sắp xếp (`c2s/1257` của game gốc): dồn các món về đầu túi, giữ thứ tự. Luôn gửi lại cả túi, như game.
+pub fn sort_bag(p: &mut Player, out: &mut Outcome) -> Result<(), String> {
+    items::sort(&mut p.bag);
     out.bag_changed = true;
     Ok(())
 }
@@ -47,7 +188,8 @@ pub fn heal_text(name: &str, hp: u32, mp: u32) -> String {
     }
 }
 
-/// Mặc món ở ô `slot`. Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống.
+/// Mặc món ở ô `slot`. Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Độ bền đi theo món (mặc món hỏng
+/// vẫn được, như game gốc, nhưng nó không cộng gì).
 pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
     let it = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
     let def = cat
@@ -64,16 +206,18 @@ pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
     items::take_at(&mut p.bag, slot, 1);
     if let Some(i) = p.equipment.iter().position(|e| e.slot == to) {
         let old = p.equipment.remove(i);
-        p.bag.push(crate::store::BagItem {
+        p.bag.push(BagItem {
             slot,
             item_id: old.item_id,
             qty: 1,
+            durability: old.durability,
         });
         p.bag.sort_by_key(|b| b.slot);
     }
     p.equipment.push(Equipped {
         slot: to,
         item_id: it.item_id,
+        durability: it.durability,
     });
     p.equipment.sort_by_key(|e| e.slot);
     stats::clamp(cat, p);
@@ -84,7 +228,7 @@ pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
     Ok(())
 }
 
-/// Cởi món ở ô trang bị `slot` vào túi (cần một ô trống).
+/// Cởi món ở ô trang bị `slot` vào ô túi trống nhỏ nhất, giữ độ bền.
 pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
     let label = EquipSlot::from_index(slot)
         .ok_or("Ô trang bị không có")?
@@ -95,10 +239,17 @@ pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Re
         .position(|e| e.slot == slot)
         .ok_or(format!("Ô {label} đang trống"))?;
     let item = p.equipment[i].item_id;
-    if !items::add(cat, &mut p.bag, &[(item, 1)]) {
-        return Err("Túi đầy, không cởi được".into());
-    }
-    p.equipment.remove(i);
+    let free = (0..BAG_CAPACITY)
+        .find(|s| p.bag.iter().all(|b| b.slot != *s))
+        .ok_or("Túi đầy, không cởi được")?;
+    let old = p.equipment.remove(i);
+    p.bag.push(BagItem {
+        slot: free,
+        item_id: item,
+        qty: 1,
+        durability: old.durability,
+    });
+    p.bag.sort_by_key(|b| b.slot);
     stats::clamp(cat, p);
     out.notices.push(format!("Đã cởi {}", cat.item_name(item)));
     out.equipment_changed = true;
@@ -284,12 +435,13 @@ mod tests {
             quests: Vec::new(),
             equipment: Vec::new(),
             skills: Vec::new(),
+            daily: Default::default(),
         }
     }
 
     #[test]
     fn potions_heal_up_to_the_max() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut p = player(&cat);
         let mut out = Outcome::default();
         use_item(&cat, &mut p, 0, &mut out).unwrap();
@@ -316,7 +468,7 @@ mod tests {
 
     #[test]
     fn equip_swaps_and_unequip_needs_room() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut p = player(&cat);
         equip(&cat, &mut p, 2, &mut Outcome::default()).unwrap(); // kiếm gỗ
         equip(&cat, &mut p, 3, &mut Outcome::default()).unwrap(); // áo vải
@@ -325,11 +477,13 @@ mod tests {
             [
                 Equipped {
                     slot: 0,
-                    item_id: 3
+                    item_id: 3,
+                    durability: 60
                 },
                 Equipped {
                     slot: 1,
-                    item_id: 4
+                    item_id: 4,
+                    durability: 60
                 }
             ]
         );
@@ -367,9 +521,151 @@ mod tests {
         );
     }
 
+    /// Độ bền đi theo món khi mặc, cởi, đổi: cởi rồi mặc lại không làm món hỏng lành lại.
+    #[test]
+    fn durability_travels_with_the_item() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        p.character.level = 5;
+        equip(&cat, &mut p, 2, &mut Outcome::default()).unwrap(); // kiếm gỗ
+        p.equipment[0].durability = 0;
+        unequip(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
+        assert_eq!(items::at(&p.bag, 2).unwrap().durability, 0);
+        equip(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
+        assert_eq!(p.equipment[0].durability, 0);
+        // Đổi sang kiếm sắt: kiếm gỗ hỏng về túi vẫn hỏng, kiếm sắt mới đầy.
+        items::add(&cat, &mut p.bag, &[(6, 1)]);
+        let slot = p.bag.iter().find(|b| b.item_id == 6).unwrap().slot;
+        equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+        assert_eq!(
+            items::at(&p.bag, slot).unwrap(),
+            BagItem {
+                slot,
+                item_id: 3,
+                qty: 1,
+                durability: 0
+            }
+        );
+        assert_eq!(p.equipment[0].durability, 60);
+    }
+
+    #[test]
+    fn repair_costs_one_hammer_and_fills_the_durability() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        equip(&cat, &mut p, 3, &mut Outcome::default()).unwrap(); // áo vải (+20 HP)
+        p.equipment[0].durability = 0;
+        assert_eq!(stats::of(&cat, &p).max_hp, 60, "áo hỏng không cộng HP");
+        let fix =
+            |p: &mut Player, place, slot| repair(&cat, p, place, slot, &mut Outcome::default());
+        assert_eq!(fix(&mut p, 0, 1).unwrap_err(), "Cần 1 búa để sửa chữa");
+        items::add(&cat, &mut p.bag, &[(10002, 2)]);
+        assert_eq!(fix(&mut p, 0, 0).unwrap_err(), "Ô vũ khí đang trống");
+        assert_eq!(
+            fix(&mut p, 1, 0).unwrap_err(),
+            "Bình máu nhỏ không có độ bền"
+        );
+        let mut out = Outcome::default();
+        repair(&cat, &mut p, 0, 1, &mut out).unwrap();
+        assert_eq!(out.notices, ["Đã sửa Áo vải (60/60)"]);
+        assert!(out.bag_changed && out.durability_changed && out.character_changed);
+        assert_eq!(p.equipment[0].durability, 60);
+        assert_eq!(items::count(&p.bag, 10002), 1);
+        assert_eq!(stats::of(&cat, &p).max_hp, 80);
+        assert_eq!(
+            fix(&mut p, 0, 1).unwrap_err(),
+            "Áo vải còn nguyên độ bền (60/60)"
+        );
+        // Món trong túi cũng sửa được.
+        p.bag
+            .iter_mut()
+            .find(|b| b.item_id == 3)
+            .unwrap()
+            .durability = 5;
+        let slot = p.bag.iter().find(|b| b.item_id == 3).unwrap().slot;
+        fix(&mut p, 1, slot).unwrap();
+        assert_eq!(items::at(&p.bag, slot).unwrap().durability, 60);
+        assert_eq!(items::count(&p.bag, 10002), 0);
+    }
+
+    #[test]
+    fn exp_x2_lasts_24_hours_and_stacks() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        items::add(&cat, &mut p.bag, &[(7, 2)]);
+        let slot = p.bag.iter().find(|b| b.item_id == 7).unwrap().slot;
+        let t0 = 1_795_297_931_886; // monoko dùng Tăng Kinh Nghiệm (F3)
+        let mut out = Outcome::default();
+        use_item_at(&cat, &mut p, slot, t0, &mut out).unwrap();
+        assert_eq!(
+            out.notices,
+            ["Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút"]
+        );
+        assert!(out.effects_changed && out.bag_changed && out.character_changed);
+        assert_eq!(exp_x2_left(&p.character, t0), 24 * HOUR_MS);
+        // Dùng thêm 15 giờ 36 phút sau (còn 8 giờ 23 phút): cộng dồn thành 32 giờ 23 phút, như game gốc.
+        let t1 = 1_795_354_096_400;
+        let mut out = Outcome::default();
+        use_item_at(&cat, &mut p, slot, t1, &mut out).unwrap();
+        assert_eq!(
+            out.notices,
+            ["Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 32 giờ 23 phút"]
+        );
+        assert_eq!(items::count(&p.bag, 7), 0);
+        // Hết hạn rồi mới dùng: tính lại từ lúc dùng.
+        let mut p = player(&cat);
+        p.character.exp_x2_until = t0;
+        items::add(&cat, &mut p.bag, &[(7, 1)]);
+        let slot = p.bag.iter().find(|b| b.item_id == 7).unwrap().slot;
+        use_item_at(&cat, &mut p, slot, t1, &mut Outcome::default()).unwrap();
+        assert_eq!(exp_x2_left(&p.character, t1), 24 * HOUR_MS);
+    }
+
+    #[test]
+    fn hoan_linh_duoc_heals_a_quarter_of_max_hp() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat); // HP 10/60
+        items::add(&cat, &mut p.bag, &[(0, 1)]);
+        let slot = p.bag.iter().find(|b| b.item_id == 0).unwrap().slot;
+        let mut out = Outcome::default();
+        use_item(&cat, &mut p, slot, &mut out).unwrap();
+        assert_eq!(p.character.hp, 10 + 15, "⌊25% × 60⌋");
+        assert_eq!(out.notices, ["Dùng Hoàn Linh Dược: +15 HP"]);
+        items::add(&cat, &mut p.bag, &[(10001, 1)]);
+        let slot = p.bag.iter().find(|b| b.item_id == 10001).unwrap().slot;
+        assert_eq!(
+            use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap_err(),
+            "Kim Đan Dược chỉ dùng được trong trận"
+        );
+    }
+
+    #[test]
+    fn drop_and_sort_the_bag() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        let mut out = Outcome::default();
+        drop_item(&cat, &mut p, 1, &mut out).unwrap();
+        assert_eq!(out.notices, ["Đã vứt bỏ Bình nội lực nhỏ ×10"]);
+        assert_eq!(
+            drop_item(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
+            "Ô này không có đồ"
+        );
+        assert_eq!(p.bag.iter().map(|b| b.slot).collect::<Vec<_>>(), [0, 2, 3]);
+        let mut out = Outcome::default();
+        sort_bag(&mut p, &mut out).unwrap();
+        assert!(out.bag_changed);
+        assert_eq!(
+            p.bag
+                .iter()
+                .map(|b| (b.slot, b.item_id))
+                .collect::<Vec<_>>(),
+            [(0, 1), (1, 3), (2, 4)]
+        );
+    }
+
     #[test]
     fn points_go_into_stats() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut p = player(&cat);
         assert_eq!(
             add_points(&mut p, 0, 1, &mut Outcome::default()).unwrap_err(),
@@ -388,7 +684,7 @@ mod tests {
 
     #[test]
     fn learning_skills_follows_the_game() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut p = player(&cat);
         p.character.element = 1; // Hỏa
         let learn = |p: &mut Player, id| learn_skill(&cat, p, id, &mut Outcome::default());
@@ -442,7 +738,7 @@ mod tests {
 
     #[test]
     fn buying_and_selling_at_a_shop() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut p = player(&cat);
         p.character.xu = 250;
         assert_eq!(

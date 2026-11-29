@@ -1,0 +1,2189 @@
+{
+ "source": "captures/**/*.jsonl (s2c/39), test/fixtures*.ts, cllt.db logs of the app; game-server/tools/quests-from-logs.py; docs/app/events/10-quests.md",
+ "quests": [
+  {
+   "id": 2,
+   "name": "Trở Về Thanh Khê",
+   "description": "",
+   "steps": [
+    {
+     "text": "Nói chuyện với Hương Lão Trần Bá",
+     "kind": "talk",
+     "npc": 102,
+     "npc_name": "Hương Lão Trần Bá",
+     "say": "Ta nghe tin con đã trở về sau nhiều năm phiêu bạt.\nLàng Thanh Khê vẫn bình yên như thuở trước, nhưng thiên hạ ngoài kia đang dần loạn lạc.\nTrước tiên hãy đi chà"
+    },
+    {
+     "text": "Nói chuyện với Bà Tư Hạnh",
+     "kind": "talk",
+     "npc": 103,
+     "npc_name": "Bà Tư Hạnh",
+     "say": "Ôi chà, cuối cùng con cũng trở về rồi.\nMọi người trong làng vẫn thường nhắc tới con đấy.\nNếu cần mua trang phục thì hãy tới tìm ta."
+    },
+    {
+     "text": "Nói chuyện với Lái Buôn",
+     "kind": "talk",
+     "npc": 106,
+     "npc_name": "Lái Buôn",
+     "say": "Anh là người từng đi rất xa phải không?\nCần mua đồ tốt thì hãy tới chỗ của tôi."
+    },
+    {
+     "text": "Nói chuyện với Ngọc Nga",
+     "kind": "talk",
+     "npc": 104,
+     "npc_name": "Ngọc Nga",
+     "say": "Mọi người bảo anh biết võ công.\nNếu có dịp anh nhớ kể chuyện võ lâm cho em nghe nhé."
+    },
+    {
+     "text": "Nói chuyện với Pháp sư",
+     "kind": "talk",
+     "npc": 161,
+     "npc_name": "Pháp sư",
+     "say": "Cậu có trang bị tốt đó.\nNếu cần nâng cấp chúng, hãy tới chỗ ta."
+    },
+    {
+     "text": "Báo cáo với Hương Lão Trần Bá",
+     "kind": "talk",
+     "npc": 102,
+     "npc_name": "Hương Lão Trần Bá"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 15
+   },
+   "reward": {
+    "exp": 88,
+    "xu_khoa": 630,
+    "item_sets": [
+     {
+      "items": [
+       "1 Ngư Tinh Kiếm"
+      ],
+      "seen": 4
+     },
+     {
+      "items": [
+       "1 Kiếm Hào Kiệt"
+      ],
+      "seen": 4
+     },
+     {
+      "items": [
+       "1 Cành Gai"
+      ],
+      "seen": 2
+     },
+     {
+      "items": [
+       "1 Đao Đại Hiệp"
+      ],
+      "seen": 1
+     },
+     {
+      "items": [
+       "1 Rìu Âu Lạc"
+      ],
+      "seen": 1
+     },
+     {
+      "items": [
+       "1 Chùy Gỗ"
+      ],
+      "seen": 1
+     },
+     {
+      "items": [
+       "1 Muôi Sắt"
+      ],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "name": "Những Việc Đầu Tiên",
+   "description": "Một chiến binh không thể trưởng thành nếu chưa trải qua thử thách đầu tiên. Hãy giúp dân làng xử lý những rắc rối nhỏ và học cách sử dụng sức mạnh của bản thân.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 2",
+     "kind": "level",
+     "level": 2
+    },
+    {
+     "text": "Nói chuyện với Hương Lão Trần Bá",
+     "kind": "talk",
+     "npc": 102,
+     "npc_name": "Hương Lão Trần Bá",
+     "say": "Mấy hôm nay đám Gà Điên ngoài đồng liên tục phá hoại mùa màng.\nDân làng rất khổ sở vì chúng.\nCon hãy tới bãi cỏ phía tây giúp mọi người xử lý chúng.\nMuốn trở th"
+    },
+    {
+     "text": "Nâng điểm tiềm năng",
+     "kind": "stat",
+     "say": "Sức mạnh không chỉ đến từ thể lực.\nHãy học cách sử dụng võ học và kỹ năng chiến đấu."
+    },
+    {
+     "text": "Sử dụng điểm kỹ năng",
+     "kind": "skill",
+     "say": "Lũ Gà Điên đang phá nát những luống lúa mới gieo.\nHãy dạy cho chúng một bài học."
+    },
+    {
+     "text": "Tiêu diệt Gà Điên",
+     "kind": "kill",
+     "mob": "Gà Điên",
+     "count": 1,
+     "mob_type": 0,
+     "say": "Tiếp theo hãy tới gặp Hương Lão Trần Bá"
+    },
+    {
+     "text": "Báo cáo với Hương Lão Trần Bá",
+     "kind": "talk",
+     "npc": 102,
+     "npc_name": "Hương Lão Trần Bá"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 19
+   },
+   "reward": {
+    "exp": 127,
+    "xu_khoa": 660,
+    "item_sets": [
+     {
+      "items": [
+       "1 Áo Hào Kiệt",
+       "1 Giày Hào Kiệt",
+       "1 Nón Lá"
+      ],
+      "seen": 10
+     },
+     {
+      "items": [
+       "1 Áo Lụa",
+       "1 Giày Lụa",
+       "1 Khăn Vòng"
+      ],
+      "seen": 3
+     },
+     {
+      "items": [
+       "1 Áo Lụa",
+       "1 Khăn Vòng"
+      ],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "name": "Ruộng Dưa Bị Tàn Phá",
+   "description": "Mùa màng là nguồn sống của dân làng Thanh Khê. Lũ Heo Mọi liên tục phá hoại ruộng dưa khiến người dân lâm vào cảnh khó khăn.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 4",
+     "kind": "level",
+     "level": 4
+    },
+    {
+     "text": "Nói chuyện với Bà Tư Hạnh",
+     "kind": "talk",
+     "npc": 103,
+     "npc_name": "Bà Tư Hạnh",
+     "say": "Ruộng dưa của ta bị lũ Heo Mọi đào bới tan hoang.\nNếu tiếp tục thế này, vụ mùa năm nay coi như mất trắng.\nCon hãy giúp ta đuổi chúng đi."
+    },
+    {
+     "text": "Tiêu diệt Heo Mọi",
+     "kind": "kill",
+     "mob": "Heo Mọi",
+     "count": 10,
+     "mob_type": 1,
+     "say": "Tiếp theo hãy quay về gặp Bà Tư Hạnh"
+    },
+    {
+     "text": "Báo cáo với Bà Tư Hạnh",
+     "kind": "talk",
+     "npc": 103,
+     "npc_name": "Bà Tư Hạnh"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 18
+   },
+   "reward": {
+    "exp": 216,
+    "xu_khoa": 710,
+    "item_sets": [
+     {
+      "items": [
+       "1 Nhẫn Trơn",
+       "1 Dây Chuyền Trơn"
+      ],
+      "seen": 13
+     },
+     {
+      "items": [
+       "1 Nhẫn Trơn"
+      ],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "name": "Bóng Đen Trong Làng",
+   "description": "Không chỉ thú dữ, những kẻ lưu manh cũng đang đe dọa cuộc sống của dân làng. Hãy giúp Vệ Binh Lê Dũng lập lại trật tự.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 6",
+     "kind": "level",
+     "level": 6
+    },
+    {
+     "text": "Nói chuyện với Vệ Binh Lê Dũng",
+     "kind": "talk",
+     "npc": 111,
+     "npc_name": "Vệ Binh Lê Dũng",
+     "say": "Một nhóm lưu manh từ nơi khác kéo tới.\nChúng đánh đập dân lành và chiếm đoạt tài sản.\nChúng ta cần xử lý ngay."
+    },
+    {
+     "text": "Đánh bại Kẻ Gây Rối",
+     "kind": "kill",
+     "mob": "Kẻ Gây Rối",
+     "count": 10,
+     "mob_type": 2,
+     "say": "Quay về gặp Vệ Binh Lê Dũng"
+    },
+    {
+     "text": "Báo cáo với Vệ Binh Lê Dũng",
+     "kind": "talk",
+     "npc": 111,
+     "npc_name": "Vệ Binh Lê Dũng"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 23
+   },
+   "reward": {
+    "exp": 314,
+    "xu_khoa": 770,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "name": "Dấu Chân Hắc Nham",
+   "description": "Qua những vụ cướp bóc gần đây, Thành Chủ Nguyễn Khang phát hiện dấu vết của một thế lực bí ẩn mang tên Hắc Nham đang hoạt động quanh vùng.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 8",
+     "kind": "level",
+     "level": 8
+    },
+    {
+     "text": "Nói chuyện với Thành Chủ Nguyễn Khang",
+     "kind": "talk",
+     "npc": 129,
+     "npc_name": "Thành Chủ Nguyễn Khang",
+     "say": "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham."
+    },
+    {
+     "text": "Đánh bại Sơn Tặc",
+     "kind": "kill",
+     "mob": "Sơn Tặc",
+     "count": 10,
+     "mob_type": 3,
+     "say": "Quay về gặp Thành Chủ Nguyễn Khang"
+    },
+    {
+     "text": "Báo cáo với Thành Chủ Nguyễn Khang",
+     "kind": "talk",
+     "npc": 129,
+     "npc_name": "Thành Chủ Nguyễn Khang"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 19
+   },
+   "reward": {
+    "exp": 419,
+    "xu_khoa": 820,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "name": "Quét Sạch Sơn Trại",
+   "description": "Nguồn gốc của mọi rắc rối đã được xác định. Hãy cùng quân lính tiến công sơn trại và tiêu diệt những kẻ đứng sau các cuộc tập kích.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 9",
+     "kind": "level",
+     "level": 9
+    },
+    {
+     "text": "Bàn bạc với Thành Chủ Nguyễn Khang",
+     "kind": "talk",
+     "npc": 129,
+     "npc_name": "Thành Chủ Nguyễn Khang",
+     "say": "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc."
+    },
+    {
+     "text": "Đánh bại Chỉ Huy Sơn Tặc",
+     "kind": "kill",
+     "mob": "Chỉ Huy Sơn Tặc",
+     "count": 4,
+     "mob_type": 86,
+     "say": "Thế lực sơn tặc đã suy yếu, tiến lên tiêu diệt thủ lĩnh sơn tặc"
+    },
+    {
+     "text": "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc",
+     "kind": "damage",
+     "mob": "Thủ Lĩnh Sơn Tặc",
+     "amount": 500,
+     "mob_type": 85,
+     "say": "Các ngươi nghĩ giết ta là kết thúc sao?\nNgoài kia còn nhiều thế lực lớn hơn rất nhiều"
+    },
+    {
+     "text": "Báo cáo với Thành Chủ Nguyễn Khang",
+     "kind": "talk",
+     "npc": 129,
+     "npc_name": "Thành Chủ Nguyễn Khang"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 28
+   },
+   "reward": {
+    "exp": 1190,
+    "xu_khoa": 2130,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 17
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "name": "Tìm Đến Vân Sơn",
+   "description": "Sau chiến thắng tại Thanh Khê, ngươi được cử tới Trại Vân Sơn, nơi đang tập trung lực lượng chuẩn bị đối phó với các thế lực nổi loạn.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 10",
+     "kind": "level",
+     "level": 10
+    },
+    {
+     "text": "Nói chuyện với Thành Chủ Nguyễn Khang",
+     "kind": "talk",
+     "npc": 129,
+     "npc_name": "Thành Chủ Nguyễn Khang",
+     "say": "Ngươi đã làm rất tốt tại Thanh Khê.\nNhưng nơi đây quá nhỏ để tài năng của ngươi được phát huy hết.\nTa có một bức thư gửi tới Trại Vân Sơn.\nHãy mang nó tới gặp T"
+    },
+    {
+     "text": "Gặp Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng",
+     "say": "Ồ?\nNgươi chính là người được Nguyễn Khang tiến cử sao?\nTa đã nghe nói về việc ngươi tiêu diệt Sơn Tặc Hắc Nham."
+    },
+    {
+     "text": "Tiêu diệt 1 Sói Xám",
+     "kind": "kill",
+     "mob": "Sói Xám",
+     "count": 1,
+     "mob_type": 4
+    },
+    {
+     "text": "Báo cáo với Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 18
+   },
+   "reward": {
+    "exp": 808,
+    "xu_khoa": 880,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "name": "Thử Sức Tân Binh",
+   "description": "Những chiến công đầu tiên chưa đủ để chứng minh năng lực. Võ Quan Đinh Mộc sẽ trực tiếp kiểm tra khả năng chiến đấu của ngươi.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 11",
+     "kind": "level",
+     "level": 11
+    },
+    {
+     "text": "Nói chuyện với Võ Quan Đinh Mộc",
+     "kind": "talk",
+     "npc": 141,
+     "npc_name": "Võ Quan Đinh Mộc",
+     "say": "Ngươi là người mới được tiến cử tới đây?\nTốt.\nTa sẽ cho ngươi một bài kiểm tra đơn giản."
+    },
+    {
+     "text": "Tiêu diệt Sói Xám",
+     "kind": "kill",
+     "mob": "Sói Xám",
+     "count": 15,
+     "mob_type": 4,
+     "say": "Đàn Cóc Xanh phía bắc doanh trại đang trở nên hung dữ bất thường.\nHãy tiêu diệt chúng."
+    },
+    {
+     "text": "Tiêu diệt Cóc Xanh",
+     "kind": "kill",
+     "mob": "Cóc Xanh",
+     "count": 15,
+     "mob_type": 5
+    },
+    {
+     "text": "Báo cáo với Võ Quan Đinh Mộc",
+     "kind": "talk",
+     "npc": 141,
+     "npc_name": "Võ Quan Đinh Mộc"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 27
+   },
+   "reward": {
+    "exp": 797,
+    "xu_khoa": 910,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "name": "Nguy Cơ Bên Bờ Suối",
+   "description": "Các đội dân phu tại Vân Sơn liên tục bị sinh vật hung dữ tấn công. Hãy bảo vệ họ để tuyến vận chuyển không bị gián đoạn.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 14",
+     "kind": "level",
+     "level": 14
+    },
+    {
+     "text": "Hỏi thăm Dân Phu Vân Sơn",
+     "kind": "talk",
+     "npc": 142,
+     "npc_name": "Dân Phu Vân Sơn",
+     "say": "Mấy ngày nay bờ suối bị đám Cua Càng đào khoét.\nNếu đê vỡ thì ruộng lúa sẽ mất hết."
+    },
+    {
+     "text": "Tiêu diệt Cua Càng",
+     "kind": "kill",
+     "mob": "Cua Càng",
+     "count": 20,
+     "mob_type": 6
+    },
+    {
+     "text": "Nói chuyện với Dân Phu Vân Sơn",
+     "kind": "talk",
+     "npc": 142,
+     "npc_name": "Dân Phu Vân Sơn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 25
+   },
+   "reward": {
+    "exp": 1130,
+    "xu_khoa": 990,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "name": "Truy Quét Đại Ác Bá",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Gặp Võ Quan Đinh Mộc",
+     "kind": "talk",
+     "npc": 141,
+     "npc_name": "Võ Quan Đinh Mộc",
+     "say": "Một đám Quấy Phá đang chiêu mộ quanh vùng.\nNếu để hắn lớn mạnh sẽ trở thành mối họa."
+    },
+    {
+     "text": "Đánh bại Kẻ Quấy Phá",
+     "kind": "kill",
+     "mob": "Kẻ Quấy Phá",
+     "count": 20
+    },
+    {
+     "text": "Báo cáo với Võ Quan Đinh Mộc",
+     "kind": "talk",
+     "npc": 141,
+     "npc_name": "Võ Quan Đinh Mộc"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 31
+   },
+   "reward": {
+    "exp": 1050,
+    "xu_khoa": 1050,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "name": "Kiếm Thử Anh Hùng",
+   "description": "Sau nhiều thử thách, ngươi đã thu hút sự chú ý của các chỉ huy quân đội. Hãy chứng minh bản thân trong trận tỷ thí với Võ Quan Đinh Mộc.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 18",
+     "kind": "level",
+     "level": 18
+    },
+    {
+     "text": "Gặp Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng",
+     "say": "Ngươi đã lập không ít công lao.\nNhưng muốn được trọng dụng tại Vân Sơn, ngươi cần chứng minh thực lực trước toàn doanh trại."
+    },
+    {
+     "text": "Tỷ thí với Võ Quan Đinh Mộc",
+     "kind": "duel",
+     "npc": 141,
+     "mob": "Võ Quan Đinh Mộc",
+     "mob_type": 87,
+     "say": "Khá lắm!\nRất ít người mới có thể ép ta tới mức này."
+    },
+    {
+     "text": "Báo cáo với Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 36
+   },
+   "reward": {
+    "exp": 983,
+    "xu_khoa": 1100,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "name": "Loạn Động Vân Sơn",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Gặp Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng",
+     "say": "Tin xấu.\nMột số hào trưởng địa phương đã bị kẻ xấu kích động.\nChúng đang tập hợp lực lượng chống lại Vân Sơn."
+    },
+    {
+     "text": "Gây 600 sát thương lên Hào Trưởng phía Bắc",
+     "kind": "damage",
+     "mob": "Hào Trưởng phía Bắc",
+     "amount": 600,
+     "say": "Hãy dập tắt cuộc nổi loạn trước khi nó lan rộng."
+    },
+    {
+     "text": "Gây 600 sát thương lên Hào Trưởng phía Nam",
+     "kind": "damage",
+     "mob": "Hào Trưởng phía Nam",
+     "amount": 600,
+     "say": "Các ngươi chỉ là công cụ của những kẻ cầm quyền!\nTa sẽ không khuất phục!"
+    },
+    {
+     "text": "Báo cáo với Trại Chủ Phạm Hùng",
+     "kind": "talk",
+     "npc": 127,
+     "npc_name": "Trại Chủ Phạm Hùng"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 21
+   },
+   "reward": {
+    "exp": 3190,
+    "xu_khoa": 2900,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "name": "Trinh Sát Hồng Giang",
+   "description": "Tướng Quân Lê Viễn nhận được tin báo về những biến động tại Hồng Giang. Ngươi được giao nhiệm vụ đi trước để điều tra tình hình.",
+   "steps": [
+    {
+     "text": "Gặp Tướng Quân Lê Viễn (đường đi: Vân Sơn - Rìa Hồng Giang)",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn",
+     "say": "Sau khi ngươi lập công tại Vân Sơn, danh tiếng đã truyền tới Hồng Giang.\nNhưng chiến tranh không giống việc tiêu diệt sơn tặc.\nHồng Giang hiện do một thế lực ki"
+    },
+    {
+     "text": "Trinh sát Thành Hồng Giang",
+     "kind": "reach",
+     "place": "Hồng Giang",
+     "map_index": 3,
+     "say": "Quan sát doanh trại địch.\nGhi nhớ vị trí canh gác, kho lương và đường tiếp tế.\nĐừng để bị phát hiện."
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 24
+   },
+   "reward": {
+    "exp": 1200,
+    "xu_khoa": 1220,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 19
+     }
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "name": "Giao Tranh Bìa Rừng",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Chim Điên",
+     "kind": "kill",
+     "mob": "Chim Điên",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Hỏa Hầu",
+     "kind": "kill",
+     "mob": "Hỏa Hầu",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 34
+   },
+   "reward": {
+    "exp": 1440,
+    "xu_khoa": 1270,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "name": "Giao Chiến Ven Sông",
+   "description": "Bến Bạch Thủy là tuyến phòng thủ quan trọng của địch. Nếu chiếm được nơi đây, quân Long Uyên sẽ có lợi thế lớn.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 26",
+     "kind": "level",
+     "level": 26
+    },
+    {
+     "text": "Tiêu diệt Cá Sấu",
+     "kind": "kill",
+     "mob": "Cá Sấu",
+     "count": 10,
+     "mob_type": 10
+    },
+    {
+     "text": "Tiêu diệt Cóc Tía",
+     "kind": "kill",
+     "mob": "Cóc Tía",
+     "count": 10,
+     "mob_type": 11
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 89
+   },
+   "reward": {
+    "exp": 1530,
+    "xu_khoa": 1330,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "name": "Giao Tranh Đầu Tiên",
+   "description": "Quân tiên phong của đối phương đã xuất hiện. Đây là trận đánh thực sự đầu tiên giữa hai thế lực.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 28",
+     "kind": "level",
+     "level": 28
+    },
+    {
+     "text": "Tiêu diệt Huyết Lang",
+     "kind": "kill",
+     "mob": "Huyết Lang",
+     "count": 5,
+     "mob_type": 12,
+     "say": "Địch đã điều quân phản công.\nĐây là trận chiến lớn đầu tiên của chiến dịch Hồng Giang."
+    },
+    {
+     "text": "Đánh bại Tiên phong Hồng Giang",
+     "kind": "duel",
+     "npc": 143,
+     "mob": "Tiên phong Hồng Giang",
+     "mob_type": 90,
+     "say": "Hồng Giang sẽ nghiền nát các ngươi."
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 24
+   },
+   "reward": {
+    "exp": 1450,
+    "xu_khoa": 1380,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 21
+     }
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "name": "Quyết Chiến Hồng Giang",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Huyết Lang",
+     "kind": "kill",
+     "mob": "Huyết Lang",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Lính canh Hồng Giang",
+     "kind": "duel",
+     "npc": 131,
+     "mob": "Lính canh Hồng Giang"
+    },
+    {
+     "text": "Đánh bại Phó Tướng Hồng Giang",
+     "kind": "duel",
+     "npc": 144,
+     "mob": "Phó Tướng Hồng Giang"
+    },
+    {
+     "text": "Gây 700 sát thương lên Tướng Xích Vũ",
+     "kind": "damage",
+     "mob": "Tướng Xích Vũ",
+     "amount": 700
+    },
+    {
+     "text": "Nói chuyện với Tướng Xích Vũ",
+     "kind": "talk",
+     "npc": 121,
+     "npc_name": "Tướng Xích Vũ",
+     "say": "Ta chinh chiến hơn hai mươi năm.\nKhông ngờ hôm nay lại gặp một đối thủ như ngươi."
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 26
+   },
+   "reward": {
+    "exp": 4260,
+    "xu_khoa": 3600,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 23
+     }
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "name": "Thế Lực Tranh Hùng",
+   "description": "",
+   "steps": [
+    {
+     "text": "Nói chuyện với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn",
+     "say": "Sau khi Hồng Giang ổn định, các thế lực tại Cửu Phong bắt đầu tranh giành quyền lực.\nChúng ta cần hiểu rõ tình hình trước khi hành động."
+    },
+    {
+     "text": "Đến Cửu Phong",
+     "kind": "reach",
+     "place": "Cửu Phong",
+     "say": "Quay về báo cáo với Tướng Quân Lê Viễn"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 26
+   },
+   "reward": {
+    "exp": 1630,
+    "xu_khoa": 1500,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 23
+     }
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "name": "Dẹp Loạn Cửu Phong I",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Huyết Lang",
+     "kind": "kill",
+     "mob": "Huyết Lang",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Thỏ Hồng",
+     "kind": "kill",
+     "mob": "Thỏ Hồng",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 26
+   },
+   "reward": {
+    "exp": 1930,
+    "xu_khoa": 1520,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "name": "Dẹp Loạn Cửu Phong II",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Heo Lửa",
+     "kind": "kill",
+     "mob": "Heo Lửa",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Thỏ Hồng",
+     "kind": "kill",
+     "mob": "Thỏ Hồng",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 32
+   },
+   "reward": {
+    "exp": 1860,
+    "xu_khoa": 1640,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 19
+     }
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "name": "Dẹp Loạn Cửu Phong III",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Đánh bại Tướng phe Thiết Hổ",
+     "kind": "duel",
+     "npc": 145,
+     "mob": "Tướng phe Thiết Hổ"
+    },
+    {
+     "text": "Gây 1.000 sát thương lên Tướng Thiết Hổ",
+     "kind": "damage",
+     "mob": "Tướng Thiết Hổ",
+     "amount": 1000
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 31
+   },
+   "reward": {
+    "exp": 5700,
+    "xu_khoa": 4300,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "name": "Đột Kích Lạc Cốc",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Lạc Cốc",
+     "kind": "reach",
+     "place": "Lạc Cốc",
+     "say": "Bạn đã tới Lạc Cốc"
+    },
+    {
+     "text": "Đạt cấp độ 43",
+     "kind": "level",
+     "level": 43
+    },
+    {
+     "text": "Tiêu diệt Heo Tím",
+     "kind": "kill",
+     "mob": "Heo Tím",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Báo Đốm",
+     "kind": "kill",
+     "mob": "Báo Đốm",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 42
+   },
+   "reward": {
+    "exp": 2160,
+    "xu_khoa": 1800,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "name": "Tấn Công Thạch Đồn",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Hổ Vằn",
+     "kind": "kill",
+     "mob": "Hổ Vằn",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Voi Mập",
+     "kind": "kill",
+     "mob": "Voi Mập",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 22
+   },
+   "reward": {
+    "exp": 2570,
+    "xu_khoa": 1920,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 25,
+   "name": "Quyết Chiến Hùng Liệt",
+   "description": "Hùng Liệt đã tập trung toàn bộ binh lực cho trận chiến cuối cùng. Hãy kết thúc cuộc nổi loạn này một lần và mãi mãi.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 50",
+     "kind": "level",
+     "level": 50
+    },
+    {
+     "text": "Tiêu diệt Tiểu Yêu Dê",
+     "kind": "kill",
+     "mob": "Tiểu Yêu Dê",
+     "count": 10,
+     "mob_type": 40
+    },
+    {
+     "text": "Đánh bại Tướng quân Lạc Cốc",
+     "kind": "duel",
+     "npc": 146,
+     "mob": "Tướng quân Lạc Cốc",
+     "mob_type": 96
+    },
+    {
+     "text": "Gây 1.300 sát thương lên Tướng Hùng Liệt",
+     "kind": "damage",
+     "mob": "Tướng Hùng Liệt",
+     "amount": 1300,
+     "mob_type": 97
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 21
+   },
+   "reward": {
+    "exp": 7340,
+    "xu_khoa": 5000,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": 26,
+   "name": "Dấu Chân Phương Đông",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Bạch Nham",
+     "kind": "reach",
+     "place": "Bạch Nham",
+     "say": "Bạn đã tới Bạch Nham"
+    },
+    {
+     "text": "Đạt cấp độ 53",
+     "kind": "level",
+     "level": 53
+    },
+    {
+     "text": "Tiêu diệt Voi Mập",
+     "kind": "kill",
+     "mob": "Voi Mập",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Gà Lửa",
+     "kind": "kill",
+     "mob": "Gà Lửa",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Lính Bạch Nham",
+     "kind": "duel",
+     "npc": 134,
+     "mob": "Lính Bạch Nham"
+    },
+    {
+     "text": "Đánh bại Tiên phong Bạch Nham",
+     "kind": "duel",
+     "npc": 109,
+     "mob": "Tiên phong Bạch Nham"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 51
+   },
+   "reward": {
+    "exp": 3040,
+    "xu_khoa": 2080,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "name": "Đêm Dài Doanh Trại",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Báo Đen",
+     "kind": "kill",
+     "mob": "Báo Đen",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Gà Tinh",
+     "kind": "kill",
+     "mob": "Gà Tinh",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 27
+   },
+   "reward": {
+    "exp": 3320,
+    "xu_khoa": 2200,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 28,
+   "name": "Chặt Gãy Mũi Giáo",
+   "description": "Muốn làm suy yếu quân địch, trước tiên phải loại bỏ các đơn vị tiên phong và chỉ huy tiền tuyến của chúng.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 60",
+     "kind": "level",
+     "level": 60
+    },
+    {
+     "text": "Tiêu diệt Gà Trống Yêu Tinh",
+     "kind": "kill",
+     "mob": "Gà Trống Yêu Tinh",
+     "count": 10,
+     "mob_type": 21
+    },
+    {
+     "text": "Đánh bại Tiên phong Bạch Nham",
+     "kind": "duel",
+     "npc": 109,
+     "mob": "Tiên phong Bạch Nham",
+     "mob_type": 99
+    },
+    {
+     "text": "Đánh bại Tướng Thiết Kích",
+     "kind": "kill",
+     "mob": "Tướng Thiết Kích",
+     "count": 1,
+     "mob_type": 100
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 21
+   },
+   "reward": {
+    "exp": 8830,
+    "xu_khoa": 5700,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 29,
+   "name": "Sương Mờ Cổ Lâm",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Phong Nguyên",
+     "kind": "reach",
+     "place": "Phong Nguyên",
+     "say": "Bạn đã tới Phong Nguyên"
+    },
+    {
+     "text": "Đạt cấp độ 62",
+     "kind": "level",
+     "level": 62
+    },
+    {
+     "text": "Tiêu diệt Voi Điên",
+     "kind": "kill",
+     "mob": "Voi Điên",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Dơi Tím",
+     "kind": "kill",
+     "mob": "Dơi Tím",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 53
+   },
+   "reward": {
+    "exp": 3780,
+    "xu_khoa": 2340,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 12
+     }
+    ]
+   }
+  },
+  {
+   "id": 30,
+   "name": "Khiên Chắn Thôn Mai",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Yêu Cáo Chiến Sĩ",
+     "kind": "kill",
+     "mob": "Yêu Cáo Chiến Sĩ",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Hoa Hồng Gai",
+     "kind": "kill",
+     "mob": "Hoa Hồng Gai",
+     "count": 10
+    },
+    {
+     "text": "Nói chuyện với hào trưởng địa phương",
+     "kind": "talk",
+     "npc": 147,
+     "npc_name": "hào trưởng địa phương"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 19
+   },
+   "reward": {
+    "exp": 3900,
+    "xu_khoa": 2420,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 31,
+   "name": "Chặn Đánh Thôn Mai",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Mãnh Hổ",
+     "kind": "kill",
+     "mob": "Mãnh Hổ",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Tướng Trấn Vũ",
+     "kind": "kill",
+     "mob": "Tướng Trấn Vũ",
+     "count": 1
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 20
+   },
+   "reward": {
+    "exp": 4040,
+    "xu_khoa": 2480,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 32,
+   "name": "Tro Tàn Loạn Thế",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Lam Linh",
+     "kind": "kill",
+     "mob": "Lam Linh",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Quái Điểu",
+     "kind": "kill",
+     "mob": "Quái Điểu",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 21
+   },
+   "reward": {
+    "exp": 10200,
+    "xu_khoa": 6330,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 33,
+   "name": "Tiến quân Tiên Cốc",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Đến vùng đất Tiên Cốc",
+     "kind": "reach",
+     "place": "Tiên Cốc",
+     "say": "Bạn đã tới Tiên Cốc"
+    },
+    {
+     "text": "Tiêu diệt Quái Điểu",
+     "kind": "kill",
+     "mob": "Quái Điểu",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Lính Tiên Cốc",
+     "kind": "duel",
+     "npc": 117,
+     "mob": "Lính Tiên Cốc"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 14
+   },
+   "reward": {
+    "exp": 4270,
+    "xu_khoa": 2560,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 34,
+   "name": "Vành Đai Thành Ngoại",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Yêu Cáo Chiến Binh",
+     "kind": "kill",
+     "mob": "Yêu Cáo Chiến Binh",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Báo Hồng",
+     "kind": "kill",
+     "mob": "Báo Hồng",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 15
+   },
+   "reward": {
+    "exp": 4200,
+    "xu_khoa": 2620,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 35,
+   "name": "Phá Cổng Thành Đông",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Hỏa Điểu",
+     "kind": "kill",
+     "mob": "Hỏa Điểu",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Mộc Linh",
+     "kind": "kill",
+     "mob": "Mộc Linh",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 27
+   },
+   "reward": {
+    "exp": 4570,
+    "xu_khoa": 2670,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 36,
+   "name": "Chặt Đứt Cánh Tay Phải",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Thanh Xà",
+     "kind": "kill",
+     "mob": "Thanh Xà",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Phó Tướng Trịnh Mộc",
+     "kind": "duel",
+     "npc": 148,
+     "mob": "Phó Tướng Trịnh Mộc"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 16
+   },
+   "reward": {
+    "exp": 4610,
+    "xu_khoa": 2730,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 13
+     }
+    ]
+   }
+  },
+  {
+   "id": 37,
+   "name": "Trận Chiến Hương Khê",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Thanh Xà",
+     "kind": "kill",
+     "mob": "Thanh Xà",
+     "count": 15
+    },
+    {
+     "text": "Đánh bại Tướng hộ vệ",
+     "kind": "duel",
+     "npc": 149,
+     "mob": "Tướng hộ vệ"
+    },
+    {
+     "text": "Đánh bại Tướng Vũ Kình",
+     "kind": "kill",
+     "mob": "Tướng Vũ Kình",
+     "count": 1
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 30
+   },
+   "reward": {
+    "exp": 12200,
+    "xu_khoa": 6960,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 14
+     }
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "name": "Tiến quân Tam Khê",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Tam Khê",
+     "kind": "reach",
+     "place": "Tam Khê",
+     "say": "Bạn đã tới Tam Khê"
+    },
+    {
+     "text": "Đạt cấp độ 83",
+     "kind": "level",
+     "level": 83
+    },
+    {
+     "text": "Tiêu diệt Quái Nhân Đầu Trọc",
+     "kind": "kill",
+     "mob": "Quái Nhân Đầu Trọc",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Quái Nhân",
+     "kind": "kill",
+     "mob": "Quái Nhân",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 50
+   },
+   "reward": {
+    "exp": 5700,
+    "xu_khoa": 2920,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 11
+     }
+    ]
+   }
+  },
+  {
+   "id": 39,
+   "name": "Mở Đường Qua Rừng Sương",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Độc Điểu",
+     "kind": "kill",
+     "mob": "Độc Điểu",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Độc Hoa",
+     "kind": "kill",
+     "mob": "Độc Hoa",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 12
+   },
+   "reward": {
+    "exp": 5740,
+    "xu_khoa": 2980,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": 40,
+   "name": "Áp Sát Ngoại Thành",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Lão Yêu Dê",
+     "kind": "kill",
+     "mob": "Lão Yêu Dê",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Hổ Nanh Kiếm",
+     "kind": "kill",
+     "mob": "Hổ Nanh Kiếm",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 10
+   },
+   "reward": {
+    "exp": 6040,
+    "xu_khoa": 3040,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 9
+     }
+    ]
+   }
+  },
+  {
+   "id": 41,
+   "name": "Hổ Dữ Sa Lưới",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Đánh bại Tướng thủ thành",
+     "kind": "duel",
+     "npc": 150,
+     "mob": "Tướng thủ thành"
+    },
+    {
+     "text": "Đánh bại Tướng Tạ Hùng",
+     "kind": "duel",
+     "npc": 151,
+     "mob": "Tướng Tạ Hùng"
+    },
+    {
+     "text": "Đánh bại Tướng Nham Hổ",
+     "kind": "kill",
+     "mob": "Tướng Nham Hổ",
+     "count": 1
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 14
+   },
+   "reward": {
+    "exp": 14900,
+    "xu_khoa": 7730,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 8
+     }
+    ]
+   }
+  },
+  {
+   "id": 42,
+   "name": "Hành Quân Đầm Lầy",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Huyền Hồ",
+     "kind": "reach",
+     "place": "Huyền Hồ",
+     "say": "Bạn đã tới Huyền Hồ"
+    },
+    {
+     "text": "Đạt cấp độ 93",
+     "kind": "level",
+     "level": 93
+    },
+    {
+     "text": "Tiêu diệt Độc Hoa",
+     "kind": "kill",
+     "mob": "Độc Hoa",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Huyết Độc Hoa",
+     "kind": "kill",
+     "mob": "Huyết Độc Hoa",
+     "count": 10
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 21
+   },
+   "reward": {
+    "exp": 6050,
+    "xu_khoa": 3200,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": 43,
+   "name": "Công Phá Huyền Hồ",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Hổ Nanh Kiếm",
+     "kind": "kill",
+     "mob": "Hổ Nanh Kiếm",
+     "count": 10
+    },
+    {
+     "text": "Tiêu diệt Huyết Độc Hoa",
+     "kind": "kill",
+     "mob": "Huyết Độc Hoa",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Lính Huyền Hồ",
+     "kind": "duel",
+     "npc": 137,
+     "mob": "Lính Huyền Hồ"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 7
+   },
+   "reward": {
+    "exp": 6730,
+    "xu_khoa": 3260,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 44,
+   "name": "Truy Kích Bên Bờ Đại Hà",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Thủy Xà",
+     "kind": "kill",
+     "mob": "Thủy Xà",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Hà Văn Dực",
+     "kind": "duel",
+     "npc": 152,
+     "mob": "Hà Văn Dực"
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 1
+   },
+   "reward": {
+    "exp": 6670,
+    "xu_khoa": 3320,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 45,
+   "name": "Hạ Thành Vọng Nguyệt",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Đánh bại Lính thành Vọng Nguyệt",
+     "kind": "duel",
+     "npc": 153,
+     "mob": "Lính thành Vọng Nguyệt"
+    },
+    {
+     "text": "Tiêu diệt Hồng Xà",
+     "kind": "kill",
+     "mob": "Hồng Xà",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Tướng Hoàng Nghị",
+     "kind": "duel",
+     "npc": 154,
+     "mob": "Tướng Hoàng Nghị"
+    },
+    {
+     "text": "Đánh bại Đàm Xuyên",
+     "kind": "kill",
+     "mob": "Đàm Xuyên",
+     "count": 1
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 9
+   },
+   "reward": {
+    "exp": 17800,
+    "xu_khoa": 8430,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 46,
+   "name": "Đường Vào Nguyệt Đàm",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Nguyệt Đàm",
+     "kind": "reach",
+     "place": "Nguyệt Đàm",
+     "say": "Bạn đã tới Nguyệt Đàm"
+    },
+    {
+     "text": "Tiêu diệt Dơi Tím",
+     "kind": "kill",
+     "mob": "Dơi Tím",
+     "count": 20
+    },
+    {
+     "kind": "unknown"
+    },
+    {
+     "kind": "unknown"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 1
+   }
+  }
+ ]
+}

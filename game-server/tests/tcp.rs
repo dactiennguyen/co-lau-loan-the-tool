@@ -7,8 +7,8 @@ use game_server::pg::PgStore;
 use game_server::protocol::{c2s, s2c, write_frame as raw_write, Frame, Reader};
 use game_server::rules::{Date, RegisterForm};
 use game_server::server::client::{self, read_frame, write_frame};
-use game_server::server::{serve, Shared, MAX_LOGIN_FAILS};
-use game_server::store::{MemoryStore, Store};
+use game_server::server::{serve, PlayerInfo, Presence, Shared, MAX_LOGIN_FAILS};
+use game_server::store::{MemoryStore, Player, Store, Update};
 use game_server::world::{Catalog, Start};
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
@@ -31,7 +31,8 @@ async fn start_at_speed(store: Arc<dyn Store>, walk_speed: u32) -> std::net::Soc
         month: 11,
         day: 29,
     })
-    .with_walk_speed(walk_speed);
+    .with_walk_speed(walk_speed)
+    .with_catalog(Catalog::sample());
     tokio::spawn(serve(listener, shared));
     addr
 }
@@ -198,8 +199,28 @@ async fn too_many_wrong_passwords_close_the_connection() {
     );
 }
 
-/// Gửi gói rồi Ping, đọc mọi gói server trả tới khi gặp Pong: biết chắc đã nhận đủ các gói của thao tác đó.
+/// Gói server tự gửi vì người khác (vào, ra, đi lại, đổi cấp/trận, chat): không phải trả lời thao tác của mình.
+fn from_others(opcode: u16) -> bool {
+    matches!(
+        opcode,
+        s2c::PLAYER_ENTER | s2c::PLAYER_LEAVE | s2c::PLAYER_MOVE | s2c::PLAYER_UPDATE | s2c::CHAT
+    )
+}
+
+/// Gửi gói rồi Ping, đọc mọi gói server trả tới khi gặp Pong: biết chắc đã nhận đủ các gói của thao tác đó. Bỏ
+/// các gói vì người khác (`from_others`); cần cả chúng thì dùng `exchange_all`.
 async fn exchange(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
+    opcode: u16,
+    body: &[u8],
+) -> Vec<Frame> {
+    let mut got = exchange_all(r, w, opcode, body).await;
+    got.retain(|f| !from_others(f.opcode));
+    got
+}
+
+async fn exchange_all(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
     opcode: u16,
@@ -237,11 +258,26 @@ async fn walk(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf, x: u16, y: u16) {
     assert!(got.is_empty(), "Move bị từ chối: {:?}", opcodes(&got));
 }
 
-/// Đọc các gói server gửi khi vào game có nhân vật: EnterResult, CharacterInfo, Map, Bag, Quests.
+/// Đọc các gói server gửi khi vào game có nhân vật: EnterResult, CharacterInfo, Map, Mobs, Players, Bag,
+/// Equipment, Skills, Quests, Effects, Durability.
 async fn enter_with_character(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
 ) -> (client::Info, Vec<client::BagRow>, Vec<client::QuestRow>) {
+    let (info, bag, quests, _) = enter_seeing(r, w).await;
+    (info, bag, quests)
+}
+
+/// Như `enter_with_character`, trả thêm những người chơi khác cùng bản đồ (gói Players).
+async fn enter_seeing(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
+) -> (
+    client::Info,
+    Vec<client::BagRow>,
+    Vec<client::QuestRow>,
+    Vec<PlayerInfo>,
+) {
     let f = call(r, w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(f.opcode, s2c::ENTER_RESULT);
     assert_eq!(client::enter_result(&f.payload), Some(true));
@@ -259,6 +295,9 @@ async fn enter_with_character(
     assert_eq!(f.opcode, s2c::MOBS);
     client::mobs(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::PLAYERS);
+    let players = client::players(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::BAG);
     let (capacity, rows) = client::bag(&f.payload).unwrap();
     assert_eq!(capacity, 42);
@@ -271,7 +310,13 @@ async fn enter_with_character(
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::QUESTS);
     let quests = client::quests(&f.payload).unwrap();
-    (info, rows, quests)
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::EFFECTS);
+    client::effects(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::DURABILITY);
+    client::durability(&f.payload).unwrap();
+    (info, rows, quests, players)
 }
 
 /// Đăng ký xong: vào game (chưa có nhân vật), bảng lựa chọn, tạo nhân vật, vào game lại thì nhận
@@ -430,7 +475,7 @@ async fn the_same_flow_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
-    let pg = PgStore::connect(&url).await.unwrap();
+    let pg = Arc::new(PgStore::connect(&url).await.unwrap());
     // Tên riêng cho mỗi lần chạy để chạy lại nhiều lần trên cùng database.
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -439,7 +484,7 @@ async fn the_same_flow_on_postgres() {
         % 100_000_000;
     let user = format!("pg_{tag}");
     let name = format!("Thử {tag}");
-    let addr = start_with(Arc::new(pg)).await;
+    let addr = start_with(pg.clone()).await;
     character_flow(addr, &user, &name).await;
 
     // Đăng nhập lại ở kết nối mới vẫn có nhân vật và túi đồ (đã lưu vào database).
@@ -466,11 +511,12 @@ async fn the_same_flow_on_postgres() {
         [(2, 1)]
     );
 
-    // Hai kết nối cùng tài khoản cùng trả nhiệm vụ 2 một lúc: chỉ một bên nhận thưởng (khoá dòng nhân vật).
+    // Đăng nhập lần hai đẩy lần một ra. Lần một vừa đi về cạnh Trưởng Làng mà chưa lưu: vị trí đó được lưu trước
+    // khi lần hai đọc nhân vật.
     walk(&mut r, &mut w, 880, 400).await;
     exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(2)).await;
     exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(2)).await; // đưa 5 bình máu
-    walk(&mut r, &mut w, 300, 400).await;
+    walk(&mut r, &mut w, 290, 400).await;
     let (mut r2, mut w2) = connect(addr).await;
     call(&mut r2, &mut w2, c2s::HELLO, &client::hello()).await;
     call(
@@ -480,23 +526,33 @@ async fn the_same_flow_on_postgres() {
         &client::login(&user, "secret1"),
     )
     .await;
-    enter_with_character(&mut r2, &mut w2).await;
-    walk(&mut r2, &mut w2, 300, 400).await;
-    let to_chief = client::talk(1);
-    let (a, b) = tokio::join!(
-        exchange(&mut r, &mut w, c2s::TALK_NPC, &to_chief),
-        exchange(&mut r2, &mut w2, c2s::TALK_NPC, &to_chief),
+    let (info, _, _) = enter_with_character(&mut r2, &mut w2).await;
+    assert_eq!((info.character.x, info.character.y), (290, 400));
+    let f = wait_for(&mut r, s2c::KICKED).await;
+    assert_eq!(
+        client::kicked(&f.payload).as_deref(),
+        Some("Nhân vật đã vào game ở nơi khác")
     );
-    let done = [&a, &b]
-        .iter()
-        .filter(|got| got.iter().any(|f| f.opcode == s2c::QUEST_DONE))
-        .count();
-    assert_eq!(done, 1, "{:?} / {:?}", opcodes(&a), opcodes(&b));
+    assert!(read_frame(&mut r).await.is_err());
+    let got = exchange(&mut r2, &mut w2, c2s::TALK_NPC, &client::talk(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::QUEST_DONE));
+
+    // Hai thao tác cùng lúc trên một nhân vật: khoá dòng nhân vật (`SELECT … FOR UPDATE`) giữ cho không mất cái nào.
+    let me = pg.character(&user).await.unwrap().unwrap();
+    let add = |n: u64| -> Update<'static> { Box::new(move |p: &mut Player| p.character.xu += n) };
+    let (a, b) = tokio::join!(
+        pg.update_player(me.id, add(7)),
+        pg.update_player(me.id, add(11))
+    );
+    a.unwrap();
+    b.unwrap();
+    assert_eq!(pg.character(&user).await.unwrap().unwrap().xu, me.xu + 18);
+
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, _, quests) = enter_with_character(&mut r, &mut w).await;
-    assert_eq!((info.character.level, info.character.xu), (3, 1300));
+    assert_eq!((info.character.level, info.character.xu), (3, 1318));
     assert_eq!(quests[0].id, 3);
 }
 
@@ -540,7 +596,8 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             s2c::NOTICE,
             s2c::CHARACTER_INFO,
             s2c::BAG,
-            s2c::QUESTS
+            s2c::QUESTS,
+            s2c::DURABILITY
         ]
     );
     assert_eq!(
@@ -650,8 +707,15 @@ async fn whole_chain_through_the_portal() {
     let got = exchange(&mut r, &mut w, c2s::USE_PORTAL, &client::portal(1)).await;
     assert_eq!(
         opcodes(&got),
-        [s2c::MAP, s2c::MOBS, s2c::CHARACTER_INFO, s2c::QUESTS]
+        [
+            s2c::MAP,
+            s2c::MOBS,
+            s2c::PLAYERS,
+            s2c::CHARACTER_INFO,
+            s2c::QUESTS
+        ]
     );
+    assert_eq!(client::players(find(&got, s2c::PLAYERS)), Some(vec![]));
     let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
     assert_eq!(
         mobs.iter()
@@ -734,7 +798,7 @@ async fn movement_is_checked_by_the_server() {
 /// 20 HP, không gây sát thương, chắc chắn rơi bình máu. `turn_secs` để thử hết giờ lượt. Nhân vật tạo bằng
 /// `arena_player` là hệ Hỏa: cấp 1 có 60 HP, Tấn công 20.
 fn arena(turn_secs: u8) -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = Catalog::sample();
     cat.start = Start {
         map: 2,
         x: 780,
@@ -1206,8 +1270,8 @@ async fn learning_and_using_a_skill() {
         "Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt."
     );
     assert!(
-        !skills[2].usable,
-        "Đại Lực Công (tăng tấn công) chưa dùng được trong trận"
+        skills[2].usable,
+        "Đại Lực Công (tăng tấn công) dùng được trong trận"
     );
     assert_eq!(
         client::character_info(find(&got, s2c::CHARACTER_INFO))
@@ -1263,5 +1327,478 @@ async fn learning_and_using_a_skill() {
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
         1
+    );
+}
+
+/// Bước tỷ thí: nói chuyện với NPC thì server mở trận với quái của NPC (BattleStart mã spawn 0, không có trên bản
+/// đồ); thắng là xong bước, nhiệm vụ sang bước sau.
+#[tokio::test]
+async fn a_duel_step_fights_the_npcs_own_mob() {
+    use game_server::world::{QuestDef, Requires, Reward, Step};
+    let mut cat = arena(30);
+    cat.quests = vec![QuestDef {
+        id: 50,
+        name: "Kiếm Thử".into(),
+        description: String::new(),
+        giver: 3,
+        requires: Requires::default(),
+        steps: vec![
+            Step::Duel {
+                npc: 3,
+                mob: 1,
+                text: "Tỷ thí với Người Đốn Củi".into(),
+                say: Some("Khá lắm!".into()),
+            },
+            Step::Talk {
+                npc: 3,
+                text: "Báo cáo với Người Đốn Củi".into(),
+                say: None,
+            },
+        ],
+        reward: Reward::default(),
+    }];
+    let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
+    let (mut r, mut w) = arena_player(addr, "vo_si_01", "Võ Sĩ Một").await;
+    // Người Đốn Củi ở (500, 400) của đấu trường.
+    walk(&mut r, &mut w, 520, 400).await;
+    let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(3)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert_eq!((start.spawn, start.name.as_str()), (0, "Lợn Rừng"));
+    let got = fight_to_the_end(&mut r, &mut w, start.board).await;
+    assert_eq!(
+        client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
+        1
+    );
+    let quests = client::quests(find(&got, s2c::QUESTS)).unwrap();
+    assert_eq!(
+        (quests[0].id, quests[0].step),
+        (50, 1),
+        "thắng thì sang bước báo cáo"
+    );
+    // Đánh xong không có quái nào bị giữ trên bản đồ.
+    let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
+    assert!(mobs.iter().all(|m| m.state == 0));
+}
+
+/// Đọc tới khi gặp gói `opcode` (bỏ các gói khác), tối đa 5 giây.
+async fn wait_for(r: &mut OwnedReadHalf, opcode: u16) -> Frame {
+    let read = async {
+        loop {
+            let f = read_frame(r).await.unwrap();
+            if f.opcode == opcode {
+                return f;
+            }
+        }
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(5), read)
+        .await
+        .unwrap_or_else(|_| panic!("không nhận được gói {opcode}"))
+}
+
+/// Thế giới mẫu, cổng không cần cấp (nhân vật mới qua được Rừng Tre). Trả cả `Presence` để gửi tin của server.
+async fn start_multi() -> (std::net::SocketAddr, Arc<Presence>) {
+    let mut cat = Catalog::sample();
+    for p in cat.portals.iter_mut() {
+        p.min_level = 1;
+    }
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let shared = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+        year: 2026,
+        month: 11,
+        day: 29,
+    })
+    .with_walk_speed(u32::MAX)
+    .with_catalog(cat)
+    .with_seed(7);
+    let presence = shared.presence.clone();
+    tokio::spawn(serve(listener, shared));
+    (addr, presence)
+}
+
+/// Đăng ký, tạo nhân vật, vào game. Trả kết nối, nhân vật, và những người đang ở bản đồ lúc vào.
+async fn new_player(
+    addr: std::net::SocketAddr,
+    user: &str,
+    name: &str,
+) -> (OwnedReadHalf, OwnedWriteHalf, client::Info, Vec<PlayerInfo>) {
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form(user)),
+    )
+    .await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create(name, [1, 2, 3, 4, 5, 2]),
+    )
+    .await;
+    let (info, _, _, players) = enter_seeing(&mut r, &mut w).await;
+    (r, w, info, players)
+}
+
+/// Vào game lại (đăng nhập ở kết nối mới) với tài khoản đã có nhân vật.
+async fn login_and_enter(
+    addr: std::net::SocketAddr,
+    user: &str,
+) -> (OwnedReadHalf, OwnedWriteHalf, client::Info, Vec<PlayerInfo>) {
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(user, "secret1")).await;
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+    let (info, _, _, players) = enter_seeing(&mut r, &mut w).await;
+    (r, w, info, players)
+}
+
+/// Người khác thấy mình như thế này (mã nhân vật lấy từ gói Players/PlayerEnter của người khác).
+fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> PlayerInfo {
+    let c = &info.character;
+    PlayerInfo {
+        id,
+        name: c.name.clone(),
+        level: c.level,
+        element: c.element,
+        appearance: c.appearance,
+        map: 0,
+        x,
+        y,
+        battle,
+    }
+}
+
+#[tokio::test]
+async fn players_see_each_other_walk_fight_and_leave() {
+    let (addr, presence) = start_multi().await;
+    let (mut ra, mut wa, a, seen) = new_player(addr, "nhieu_01", "Người Chơi An").await;
+    assert!(seen.is_empty(), "bản đồ chưa có ai");
+    let (mut rb, mut wb, b, seen) = new_player(addr, "nhieu_02", "Người Chơi Bình").await;
+
+    // B vào thấy A; A thấy B tới (đủ tên, cấp, hệ, ngoại hình, chỗ đứng).
+    assert_eq!(seen.len(), 1);
+    let a_id = seen[0].id;
+    assert_eq!(seen[0], seen_as(a_id, &a, 200, 400, false));
+    let f = wait_for(&mut ra, s2c::PLAYER_ENTER).await;
+    let b_seen = client::player_enter(&f.payload).unwrap();
+    let b_id = b_seen.id;
+    assert_ne!(a_id, b_id);
+    assert_eq!(b_seen, seen_as(b_id, &b, 200, 400, false));
+    assert_eq!(b_seen.appearance, [1, 2, 3, 4, 5, 2]);
+    assert_eq!(presence.on_map(1).len(), 2);
+
+    // B đi: A thấy B đi. Đi liền nhiều bước thì gói di chuyển gộp lại, bước cuối luôn tới.
+    walk(&mut rb, &mut wb, 260, 400).await;
+    let f = wait_for(&mut ra, s2c::PLAYER_MOVE).await;
+    assert_eq!(client::player_move(&f.payload), Some((b_id, 260, 400)));
+    for x in [270, 280, 290, 300] {
+        walk(&mut rb, &mut wb, x, 400).await;
+    }
+    let mut moves = 0;
+    loop {
+        let f = wait_for(&mut ra, s2c::PLAYER_MOVE).await;
+        moves += 1;
+        if client::player_move(&f.payload) == Some((b_id, 300, 400)) {
+            break;
+        }
+    }
+    assert!(moves <= 4, "{moves} gói cho 4 bước");
+
+    // B qua cổng sang Rừng Tre: biến mất khỏi Làng Khởi Đầu. Rừng Tre chưa có ai.
+    walk(&mut rb, &mut wb, 1560, 400).await;
+    let got = exchange(&mut rb, &mut wb, c2s::USE_PORTAL, &client::portal(1)).await;
+    assert_eq!(client::players(find(&got, s2c::PLAYERS)), Some(vec![]));
+    let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;
+    assert_eq!(client::player_leave(&f.payload), Some(b_id));
+
+    // A theo sang: thấy B ở chỗ cổng đến; B thấy A tới.
+    walk(&mut ra, &mut wa, 1560, 400).await;
+    let got = exchange(&mut ra, &mut wa, c2s::USE_PORTAL, &client::portal(1)).await;
+    assert_eq!(
+        client::players(find(&got, s2c::PLAYERS)),
+        Some(vec![seen_as(b_id, &b, 96, 400, false)])
+    );
+    let f = wait_for(&mut rb, s2c::PLAYER_ENTER).await;
+    assert_eq!(
+        client::player_enter(&f.payload),
+        Some(seen_as(a_id, &a, 96, 400, false))
+    );
+
+    // B đánh Lợn Rừng (spawn 1, ở 800, 400): A thấy B vào trận; B bỏ chạy: A thấy B ra trận.
+    walk(&mut rb, &mut wb, 790, 400).await;
+    let got = exchange(&mut rb, &mut wb, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
+    let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, true)));
+    exchange(&mut rb, &mut wb, c2s::FLEE, &[]).await;
+    let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, false)));
+
+    // B thoát: A thấy B rời đi.
+    drop((rb, wb));
+    let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;
+    assert_eq!(client::player_leave(&f.payload), Some(b_id));
+    assert_eq!(presence.online(), 1);
+}
+
+#[tokio::test]
+async fn chat_reaches_the_right_people() {
+    let (addr, presence) = start_multi().await;
+    let (mut ra, mut wa, _, _) = new_player(addr, "tro_chuyen_1", "Người Nói").await;
+    let (mut rb, _wb, _, seen) = new_player(addr, "tro_chuyen_2", "Người Nghe").await;
+    let a_id = seen[0].id;
+    let (mut rc, mut wc, _, _) = new_player(addr, "tro_chuyen_3", "Người Xa").await;
+    // C sang Rừng Tre.
+    walk(&mut rc, &mut wc, 1560, 400).await;
+    exchange(&mut rc, &mut wc, c2s::USE_PORTAL, &client::portal(1)).await;
+
+    // Chat bản đồ: khoảng trắng thừa bị bỏ; A (người gửi) và B nhận, C ở bản đồ khác thì không.
+    let got = exchange_all(
+        &mut ra,
+        &mut wa,
+        c2s::CHAT,
+        &client::chat(0, "  xin \n  chào\t mọi người  "),
+    )
+    .await;
+    let want = (
+        0,
+        a_id,
+        "Người Nói".to_string(),
+        "xin chào mọi người".to_string(),
+    );
+    assert_eq!(
+        client::chat_message(find(&got, s2c::CHAT)),
+        Some(want.clone())
+    );
+    let f = wait_for(&mut rb, s2c::CHAT).await;
+    assert_eq!(client::chat_message(&f.payload), Some(want));
+
+    // Chat thế giới: cả C nhận. Gói chat đầu tiên C nhận là tin này (tin bản đồ ở trên không tới C).
+    let got = exchange_all(
+        &mut ra,
+        &mut wa,
+        c2s::CHAT,
+        &client::chat(1, "Ai đi Rừng Tre?"),
+    )
+    .await;
+    let want = (
+        1,
+        a_id,
+        "Người Nói".to_string(),
+        "Ai đi Rừng Tre?".to_string(),
+    );
+    assert_eq!(
+        client::chat_message(find(&got, s2c::CHAT)),
+        Some(want.clone())
+    );
+    for r in [&mut rb, &mut rc] {
+        let f = wait_for(r, s2c::CHAT).await;
+        assert_eq!(client::chat_message(&f.payload), Some(want.clone()));
+    }
+
+    // Chat thế giới quá nhanh, tin trống, tin dài quá: chỉ bị báo, không ai nhận.
+    for (channel, text, why) in [
+        (1, "lần nữa".to_string(), "Bạn chat quá nhanh"),
+        (0, " \n\t ".to_string(), "Chưa nhập nội dung chat."),
+        (0, "a".repeat(121), "Tin nhắn dài quá, tối đa 120 ký tự"),
+    ] {
+        let got = exchange_all(&mut ra, &mut wa, c2s::CHAT, &client::chat(channel, &text)).await;
+        assert_eq!(opcodes(&got), [s2c::NOTICE]);
+        assert_eq!(client::notice(&got[0].payload).as_deref(), Some(why));
+    }
+    // Chat bản đồ: liền 3 tin được (tin đầu đã dùng một lượt), tin thứ tư thì quá nhanh.
+    for text in ["hai", "ba"] {
+        let got = exchange_all(&mut ra, &mut wa, c2s::CHAT, &client::chat(0, text)).await;
+        assert_eq!(opcodes(&got), [s2c::CHAT]);
+    }
+    let got = exchange_all(&mut ra, &mut wa, c2s::CHAT, &client::chat(0, "bốn")).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Bạn chat quá nhanh")
+    );
+
+    // Tin của server tới mọi người đang trong game.
+    assert_eq!(presence.announce("Bảo trì lúc 22 giờ"), 3);
+    let want = (2, 0, String::new(), "Bảo trì lúc 22 giờ".to_string());
+    for r in [&mut ra, &mut rb, &mut rc] {
+        // B còn hai tin bản đồ "hai", "ba" của A chưa đọc: bỏ qua tới tin của server.
+        let got = loop {
+            let f = wait_for(r, s2c::CHAT).await;
+            let m = client::chat_message(&f.payload).unwrap();
+            if m.0 == 2 {
+                break m;
+            }
+        };
+        assert_eq!(got, want);
+    }
+
+    // Kênh lạ là sai giao thức: đóng kết nối.
+    let f = call(&mut rc, &mut wc, c2s::CHAT, &client::chat(9, "x")).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+    assert!(read_frame(&mut rc).await.is_err());
+}
+
+#[tokio::test]
+async fn entering_again_kicks_the_first_connection() {
+    let (addr, presence) = start_multi().await;
+    let (mut r1, mut w1, _, _) = new_player(addr, "hai_may_01", "Người Hai Máy").await;
+    let (mut ro, _wo, _, seen) = new_player(addr, "nguoi_xem_1", "Người Đứng Xem").await;
+    let id = seen[0].id;
+    // Máy một đi tới (300, 400): chưa lưu vào database.
+    walk(&mut r1, &mut w1, 300, 400).await;
+    wait_for(&mut ro, s2c::PLAYER_MOVE).await;
+
+    // Máy hai vào game cùng nhân vật: máy một nhận Kicked rồi bị đóng; máy hai vào ở chỗ máy một vừa đứng.
+    let (mut r2, mut w2, info, seen) = login_and_enter(addr, "hai_may_01").await;
+    assert_eq!((info.character.x, info.character.y), (300, 400));
+    assert_eq!(seen.len(), 1, "máy hai thấy người đứng xem");
+    let f = wait_for(&mut r1, s2c::KICKED).await;
+    assert_eq!(
+        client::kicked(&f.payload).as_deref(),
+        Some("Nhân vật đã vào game ở nơi khác")
+    );
+    assert!(read_frame(&mut r1).await.is_err(), "máy một bị đóng");
+
+    // Người đứng xem thấy nhân vật rời đi rồi vào lại, vẫn một người.
+    let f = wait_for(&mut ro, s2c::PLAYER_LEAVE).await;
+    assert_eq!(client::player_leave(&f.payload), Some(id));
+    let f = wait_for(&mut ro, s2c::PLAYER_ENTER).await;
+    assert_eq!(
+        client::player_enter(&f.payload).map(|p| (p.id, p.x)),
+        Some((id, 300))
+    );
+    assert_eq!(presence.online(), 2);
+
+    // Máy hai chơi tiếp bình thường; người xem vẫn thấy.
+    walk(&mut r2, &mut w2, 320, 400).await;
+    let f = wait_for(&mut ro, s2c::PLAYER_MOVE).await;
+    assert_eq!(client::player_move(&f.payload), Some((id, 320, 400)));
+
+    // Bị đẩy ra giữa trận: trận tính là bỏ chạy, quái được thả cho máy mới đánh.
+    walk(&mut r2, &mut w2, 1560, 400).await;
+    exchange(&mut r2, &mut w2, c2s::USE_PORTAL, &client::portal(1)).await;
+    walk(&mut r2, &mut w2, 790, 400).await;
+    let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
+    let (mut r3, mut w3, info, _) = login_and_enter(addr, "hai_may_01").await;
+    assert_eq!((info.character.map, info.character.x), (2, 790));
+    wait_for(&mut r2, s2c::KICKED).await;
+    let got = exchange(&mut r3, &mut w3, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
+}
+
+/// Vật phẩm, trang bị: x2 EXP (Tăng Kinh Nghiệm), độ bền hao sau trận, sửa bằng búa, vứt bỏ, sắp xếp túi; x2 EXP và
+/// độ bền còn nguyên khi vào game lại.
+#[tokio::test]
+async fn exp_x2_durability_repair_drop_and_sort() {
+    let mut cat = arena(30);
+    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().exp = Some(100);
+    // Túi khởi đầu: 0 bình máu, 1 bình nội lực, 2 kiếm gỗ, 3 áo vải, 4 Tăng Kinh Nghiệm, 5 Búa Sửa Chữa.
+    cat.start_items.extend([(7, 1), (10002, 1)]);
+    let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
+    let (mut r, mut w) = arena_player(addr, "tho_ren_01", "Thợ Rèn Một").await;
+
+    let got = exchange(&mut r, &mut w, c2s::EQUIP, &[2]).await;
+    assert_eq!(
+        client::durability(find(&got, s2c::DURABILITY)),
+        Some(vec![(0, 0, 60, 60), (1, 3, 60, 60)]),
+        "kiếm gỗ đang mặc, áo vải trong túi: đầy độ bền"
+    );
+    let got = exchange(&mut r, &mut w, c2s::REPAIR, &client::repair(0, 0)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Kiếm gỗ còn nguyên độ bền (60/60)")
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(4)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút")
+    );
+    let fx = client::effects(find(&got, s2c::EFFECTS)).unwrap();
+    assert_eq!((fx.len(), fx[0].0, fx[0].1), (1, 1, 200));
+    assert!((86_390_000..=86_400_000).contains(&fx[0].2), "{fx:?}");
+
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    let got = exchange(&mut r, &mut w, c2s::SORT_BAG, &[]).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đang trong trận")
+    );
+    let got = fight_to_the_end(&mut r, &mut w, start.board).await;
+    let (result, exp, _, _) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
+    assert_eq!(result, 1);
+    assert!(
+        exp >= 200 && exp % 2 == 0,
+        "x2 EXP: 2 × (100 EXP gốc + sao, giọt nước), được {exp}"
+    );
+    // Không dùng kỹ năng: vũ khí mất đúng 1. Áo vải trong túi không mòn.
+    assert_eq!(
+        client::durability(find(&got, s2c::DURABILITY)),
+        Some(vec![(0, 0, 59, 60), (1, 3, 60, 60)])
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::REPAIR, &client::repair(0, 0)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đã sửa Kiếm gỗ (60/60)")
+    );
+    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
+    assert!(bag.iter().all(|b| b.item_id != 10002), "búa đã dùng");
+    assert_eq!(
+        client::durability(find(&got, s2c::DURABILITY)),
+        Some(vec![(0, 0, 60, 60), (1, 3, 60, 60)])
+    );
+    let got = exchange(&mut r, &mut w, c2s::REPAIR, &client::repair(1, 3)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Áo vải còn nguyên độ bền (60/60)")
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::DROP_ITEM, &client::drop_item(1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đã vứt bỏ Bình nội lực nhỏ ×10")
+    );
+    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
+    assert_eq!(
+        bag.iter().map(|b| b.slot).collect::<Vec<_>>(),
+        [0, 3],
+        "chỉ còn bình máu và áo vải"
+    );
+    let got = exchange(&mut r, &mut w, c2s::SORT_BAG, &[]).await;
+    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
+    assert_eq!(
+        bag.iter()
+            .map(|b| (b.slot, b.name.as_str()))
+            .collect::<Vec<_>>(),
+        [(0, "Bình máu nhỏ"), (1, "Áo vải")]
+    );
+    assert_eq!(
+        client::durability(find(&got, s2c::DURABILITY)),
+        Some(vec![(0, 0, 60, 60), (1, 1, 60, 60)])
+    );
+
+    // Vào game lại: x2 EXP vẫn còn (giờ trôi theo đồng hồ, lưu trong database).
+    let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(client::enter_result(&f.payload), Some(true));
+    let mut frames = Vec::new();
+    loop {
+        let f = read_frame(&mut r).await.unwrap();
+        let last = f.opcode == s2c::DURABILITY;
+        frames.push(f);
+        if last {
+            break;
+        }
+    }
+    let fx = client::effects(find(&frames, s2c::EFFECTS)).unwrap();
+    assert_eq!((fx.len(), fx[0].1), (1, 200));
+    assert_eq!(
+        client::durability(find(&frames, s2c::DURABILITY)),
+        Some(vec![(0, 0, 60, 60), (1, 1, 60, 60)])
     );
 }

@@ -5,6 +5,8 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Mutex;
 
+use crate::rules::Date;
+
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +50,8 @@ pub struct Character {
     pub alloc: [u16; 4],
     /// Điểm kỹ năng chưa dùng.
     pub skill_points: u32,
+    /// x2 EXP (Tăng Kinh Nghiệm) còn hiệu lực tới lúc này, ms Unix; 0 là chưa từng dùng. Giờ trôi cả lúc offline.
+    pub exp_x2_until: u64,
 }
 
 /// Một món đang mặc.
@@ -56,6 +60,8 @@ pub struct Equipped {
     /// Ô trang bị (`world::EquipSlot::index`).
     pub slot: u8,
     pub item_id: u32,
+    /// Độ bền còn lại (tối đa ở `EquipDef::durability`); 0 là hỏng, không cộng chỉ số.
+    pub durability: u32,
 }
 
 /// Một kỹ năng đã học.
@@ -71,6 +77,8 @@ pub struct BagItem {
     pub slot: u8,
     pub item_id: u32,
     pub qty: u16,
+    /// Độ bền của trang bị trong ô (cởi ra vẫn giữ, mặc lại vẫn hỏng); 0 với món không có độ bền.
+    pub durability: u32,
 }
 
 /// Tiến độ một nhiệm vụ của nhân vật.
@@ -84,14 +92,39 @@ pub struct QuestProgress {
     pub done: bool,
 }
 
+/// Nhiệm vụ ngày đang giữ (`daily.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DailyQuest {
+    /// Mã trong `[daily]` của `data/world.toml`.
+    pub quest_id: u32,
+    /// Cấp nhân vật lúc nhận: phần thưởng tính theo cấp này.
+    pub level: u16,
+    pub progress: u32,
+    /// Mục tiêu, tính lúc nhận.
+    pub target: u32,
+}
+
+/// Lượt nhiệm vụ ngày của nhân vật.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Daily {
+    /// Ngày (giờ Việt Nam) của các lượt đã nhận; khác hôm nay thì coi như chưa nhận lượt nào.
+    pub day: Option<Date>,
+    /// Số lượt đã nhận trong ngày `day`, kể cả lượt đã hủy.
+    pub taken: u8,
+    /// Nhiệm vụ đang giữ. Sang ngày mới vẫn giữ, chỉ số lượt về 0.
+    pub quest: Option<DailyQuest>,
+}
+
 /// Những gì một thao tác của người chơi có thể đổi: nhân vật, túi đồ, nhiệm vụ.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Player {
     pub character: Character,
     pub bag: Vec<BagItem>,
     pub quests: Vec<QuestProgress>,
     pub equipment: Vec<Equipped>,
     pub skills: Vec<SkillLevel>,
+    /// Nhiệm vụ ngày (bảng `character_daily`).
+    pub daily: Daily,
 }
 
 /// Việc đổi `Player`, chạy trong `Store::update_player`.
@@ -157,6 +190,7 @@ struct Memory {
     quests: HashMap<i64, Vec<QuestProgress>>,
     equipment: HashMap<i64, Vec<Equipped>>,
     skills: HashMap<i64, Vec<SkillLevel>>,
+    daily: HashMap<i64, Daily>,
 }
 
 impl Store for MemoryStore {
@@ -249,6 +283,7 @@ impl Store for MemoryStore {
                     quests: m.quests.get(&character_id).cloned().unwrap_or_default(),
                     equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
                     skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
+                    daily: m.daily.get(&character_id).copied().unwrap_or_default(),
                 };
                 f(&mut p);
                 m.characters[i] = p.character;
@@ -256,6 +291,7 @@ impl Store for MemoryStore {
                 m.quests.insert(character_id, p.quests);
                 m.equipment.insert(character_id, p.equipment);
                 m.skills.insert(character_id, p.skills);
+                m.daily.insert(character_id, p.daily);
                 Ok(())
             }
         };

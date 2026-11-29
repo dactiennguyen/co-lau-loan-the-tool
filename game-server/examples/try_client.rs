@@ -178,6 +178,8 @@ async fn main() {
     };
     let f = read_frame(&mut r).await.unwrap();
     show(&f); // Mobs
+    let f = read_frame(&mut r).await.unwrap();
+    show(&f); // Players
 
     let f = read_frame(&mut r).await.unwrap();
     assert_eq!(f.opcode, s2c::BAG);
@@ -314,6 +316,28 @@ fn show(f: &Frame) {
         s2c::MOBS => {
             let mobs = client::mobs(&f.payload).unwrap();
             println!("← Quái trên bản đồ: {}", mobs.len());
+        }
+        s2c::PLAYERS => {
+            let list = client::players(&f.payload).unwrap();
+            let names: Vec<_> = list
+                .iter()
+                .map(|p| format!("{} (cấp {}) ở ({}, {})", p.name, p.level, p.x, p.y))
+                .collect();
+            println!(
+                "← Người chơi khác trên bản đồ: {}",
+                if names.is_empty() {
+                    "không có".into()
+                } else {
+                    names.join(", ")
+                }
+            );
+        }
+        s2c::CHAT => {
+            let (channel, _, name, text) = client::chat_message(&f.payload).unwrap();
+            let kind = ["bản đồ", "thế giới", "server"]
+                .get(channel as usize)
+                .unwrap_or(&"?");
+            println!("← Chat {kind} {name}: {text}");
         }
         s2c::EQUIPMENT => {
             let list = client::equipment(&f.payload).unwrap();

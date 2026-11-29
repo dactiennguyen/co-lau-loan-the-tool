@@ -151,6 +151,7 @@ pub async fn create(
         quests: Vec::new(),
         equipment: Vec::new(),
         skills: Vec::new(),
+        daily: Default::default(),
     };
     crate::stats::refill(cat, &mut p);
     let character = p.character;
@@ -216,7 +217,7 @@ mod tests {
 
     #[tokio::test]
     async fn exp_levels_up_and_gives_points() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let store = MemoryStore::default();
         let mut c = create(&store, &cat, "an", "Lý Công Uẩn", [0; 6])
             .await
@@ -235,7 +236,7 @@ mod tests {
 
     #[tokio::test]
     async fn one_character_per_account_and_unique_names() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let store = MemoryStore::default();
         let c = create(&store, &cat, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
             .await

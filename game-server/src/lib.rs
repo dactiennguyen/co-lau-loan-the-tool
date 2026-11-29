@@ -3,9 +3,12 @@
 pub mod accounts;
 pub mod battle;
 pub mod characters;
+pub mod chat;
+pub mod daily;
 pub mod inventory;
 pub mod items;
 pub mod layout;
+pub mod limits;
 pub mod match3;
 pub mod mobs;
 pub mod movement;

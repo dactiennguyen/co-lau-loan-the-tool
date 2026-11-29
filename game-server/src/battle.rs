@@ -14,12 +14,14 @@
 //!
 //! Có đoạn ≥ 4 thì bên đó đi tiếp. Hết nước thì server xếp lại bàn. HP đối thủ về 0 là hết trận.
 //! Kỹ năng (`cast`): tốn nội lực, phá quân hay biến quân thành kiếm lửa, bàn rơi như sau một nước đi; viên bị phá tính
-//! như viên ăn được; kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`, không hụt.
+//! như viên ăn được; kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`, không hụt. Hiệu ứng nhiều lượt (`Effect`):
+//! tăng chỉ số của người dùng, giảm P.Thủ của đối phương, kéo dài một số nước của cả hai bên; hút máu, trừ nội lực
+//! tính ngay (docs/app/events/07-auto-battle.md#hiệu-ứng-nhiều-lượt-của-kỹ-năng-2911).
 //! Gói gửi xuống mang danh sách viên mới đã rơi và CRC của bàn: client chạy lại bằng `ListRefill` và tự kiểm.
 
 use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill, SIZE};
 use crate::rng::Rng;
-use crate::world::{BattleRules, Catalog, MobDef, SkillDef};
+use crate::world::{BattleRules, BuffStat, Catalog, MobDef, SkillDef};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -155,6 +157,15 @@ pub enum BoardEffect {
     },
 }
 
+/// Đổi một chỉ số trong `turns` nước, với xác suất `chance`% (tăng chỉ số của người dùng: 100).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatChange {
+    pub stat: BuffStat,
+    pub amount: u32,
+    pub turns: u8,
+    pub chance: u8,
+}
+
 /// Một kỹ năng ở một cấp, như trận dùng (`SkillUse::of`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SkillUse {
@@ -167,6 +178,14 @@ pub struct SkillUse {
     pub board: Option<BoardEffect>,
     /// Phần trăm cơ hội được đi tiếp.
     pub keep_turn: u8,
+    /// Tăng chỉ số của người dùng (Đại Lực Công, Kim Cang Hộ Thể, Lôi Thần Nhập Thể).
+    pub buff: Option<StatChange>,
+    /// Có tỉ lệ giảm P.Thủ của đối phương (Chấn Lôi Ma Công).
+    pub weaken: Option<StatChange>,
+    /// `(phần trăm cơ hội, HP)`: hút tối đa bấy nhiêu HP trong phần sát thương vừa gây (Hỏa Long Chưởng…).
+    pub drain: Option<(u8, u32)>,
+    /// Trừ bấy nhiêu phần trăm nội lực tối đa của đối phương (Độc Thủy Ám Thuật).
+    pub sap: u8,
 }
 
 impl SkillUse {
@@ -202,8 +221,43 @@ impl SkillUse {
             heal_percent: k.heal_percent.at(level),
             board,
             keep_turn: k.keep_turn.at(level),
+            buff: k.buff.as_ref().map(|b| StatChange {
+                stat: b.stat,
+                amount: b.amount.at(level),
+                turns: b.turns.at(level),
+                chance: 100,
+            }),
+            weaken: k.weaken.as_ref().map(|w| StatChange {
+                stat: BuffStat::Defense,
+                amount: w.amount.at(level),
+                turns: w.turns.at(level),
+                chance: w.chance.at(level),
+            }),
+            drain: k
+                .drain
+                .as_ref()
+                .map(|d| (d.chance.at(level), d.hp.at(level))),
+            sap: k.sap.as_ref().map_or(0, |x| x.at(level)),
         }
     }
+}
+
+/// Hiệu ứng nhiều lượt đang có trên một bên: kỹ năng tăng chỉ số của chính bên đó, hay giảm P.Thủ do đối phương gây.
+///
+/// Như game gốc (bộ F3, Kim Cang Hộ Thể của quái): hiệu ứng kéo dài `turns` nước kể từ nước ngay sau nước dùng kỹ
+/// năng, đếm mọi nước của cả hai bên, cả nước được đi tiếp. Mất lượt vì hết giờ hay dùng bình cũng tính là một
+/// nước. Dùng lại cùng kỹ năng khi hiệu ứng còn thì làm mới (lượng và số nước của lần sau), không cộng dồn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Effect {
+    /// Bên mang hiệu ứng.
+    pub side: Side,
+    /// Kỹ năng gây ra.
+    pub skill: u32,
+    pub stat: BuffStat,
+    /// Lượng tăng (dương) hay giảm (âm).
+    pub amount: i64,
+    /// Số nước còn tác dụng, kể cả nước sắp tới.
+    pub left: u8,
 }
 
 /// Kết quả một lần dùng kỹ năng, đủ để client chạy lại.
@@ -225,12 +279,17 @@ pub struct Cast {
     pub heal: u32,
     pub mana: u32,
     pub extra_turn: bool,
+    /// HP hút được (`drain` trúng), đã cộng vào HP người dùng, không gồm trong `heal`.
+    pub drained: u32,
+    /// Nội lực đối phương bị trừ (`sap`).
+    pub sapped: u32,
+    /// `weaken` trúng: đối phương bị giảm P.Thủ.
+    pub weakened: bool,
     pub reshuffled: Option<Board>,
     pub crc: u32,
 }
 
-/// Kỹ năng quái dùng được (`Catalog::mob_skills`, bỏ kỹ năng server chưa làm được hiệu ứng) ở cấp
-/// `mob_skill_level`.
+/// Kỹ năng quái dùng được (`Catalog::mob_skills`, kỹ năng không có hiệu ứng nào thì bỏ) ở cấp `mob_skill_level`.
 pub fn mob_skills(cat: &Catalog, m: &MobDef) -> Vec<SkillUse> {
     cat.mob_skills(m)
         .into_iter()
@@ -292,6 +351,13 @@ pub struct Battle {
     /// EXP, Xu người chơi gom được từ giọt nước, sao, vàng (chỉ nhận khi thắng).
     pub exp: u64,
     pub xu: u64,
+    /// Tổng sát thương người chơi đã gây (bước nhiệm vụ "Gây N sát thương").
+    pub dealt: u64,
+    /// Hiệu ứng nhiều lượt đang có, của cả hai bên.
+    pub effects: Vec<Effect>,
+    /// Số lần người chơi dùng kỹ năng và số lượt đi của quái, để tính hao độ bền (`roll_wear`).
+    pub casts: u32,
+    pub mob_actions: u32,
     pub result: Option<BattleResult>,
 }
 
@@ -309,7 +375,55 @@ impl Battle {
             turn: Side::Player,
             exp: 0,
             xu: 0,
+            dealt: 0,
+            effects: Vec::new(),
+            casts: 0,
+            mob_actions: 0,
             result: None,
+        }
+    }
+
+    /// Bên `side` như đang đánh: chỉ số gốc cộng các hiệu ứng đang có (Tấn công, P.Thủ không dưới 0).
+    pub fn stats(&self, side: Side) -> Fighter {
+        let mut f = match side {
+            Side::Player => self.player,
+            Side::Mob => self.mob,
+        };
+        for e in self.effects.iter().filter(|e| e.side == side) {
+            let add = |v: i64| (v + e.amount).clamp(0, u32::MAX as i64) as u32;
+            match e.stat {
+                BuffStat::Attack => f.attack = add(f.attack as i64),
+                BuffStat::Defense => f.defense = add(f.defense as i64),
+                BuffStat::Evasion => {
+                    f.evasion =
+                        (f.evasion as i64 + e.amount).clamp(i32::MIN as i64, i32::MAX as i64) as i32
+                }
+            }
+        }
+        f
+    }
+
+    /// Hết một nước (của bên nào cũng vậy): mọi hiệu ứng bớt một nước, hết thì bỏ.
+    fn tick(&mut self) {
+        for e in &mut self.effects {
+            e.left = e.left.saturating_sub(1);
+        }
+        self.effects.retain(|e| e.left > 0);
+    }
+
+    /// Thêm hiệu ứng `amount` lên chỉ số `stat` của bên `side` do kỹ năng `skill`, trong `turns` nước; cùng kỹ năng
+    /// đang có trên bên đó thì làm mới.
+    fn apply(&mut self, side: Side, skill: u32, stat: BuffStat, amount: i64, turns: u8) {
+        self.effects
+            .retain(|e| !(e.side == side && e.skill == skill));
+        if turns > 0 {
+            self.effects.push(Effect {
+                side,
+                skill,
+                stat,
+                amount,
+                left: turns,
+            });
         }
     }
 
@@ -324,6 +438,8 @@ impl Battle {
         rules: &BattleRules,
     ) -> Gains {
         let swords = o.count(piece::SWORD);
+        // Đòn tính theo chỉ số đang có (cả tăng, giảm của hiệu ứng).
+        let (atk, def) = (self.stats(side), self.stats(side.other()));
         let (me, foe) = match side {
             Side::Player => (&mut self.player, &mut self.mob),
             Side::Mob => (&mut self.mob, &mut self.player),
@@ -331,7 +447,7 @@ impl Battle {
         let (mut damage, mut missed, mut crit, mut doubled) = (0, false, false, false);
         match strike {
             Strike::Skill(k) => {
-                let mut h = hit3(me, foe, rules);
+                let mut h = hit3(&atk, &def, rules);
                 if me.rage >= rules.rage_full {
                     h *= 2.0;
                     doubled = true;
@@ -340,10 +456,10 @@ impl Battle {
                 damage = round(h * (3 + swords) as f64 / 3.0).saturating_add(k);
             }
             Strike::Swords if swords > 0 && me.attack > 0 => {
-                if self.rng.next_f64() < miss_chance(me, foe, rules) {
+                if self.rng.next_f64() < miss_chance(&atk, &def, rules) {
                     missed = true;
                 } else {
-                    let mut d = swords as f64 * hit3(me, foe, rules) / 3.0;
+                    let mut d = swords as f64 * hit3(&atk, &def, rules) / 3.0;
                     if self.rng.next_f64() * 100.0 < me.crit as f64 {
                         d *= rules.crit_multiplier;
                         crit = true;
@@ -379,6 +495,7 @@ impl Battle {
             });
         }
         if side == Side::Player {
+            self.dealt += damage as u64;
             self.exp += o.count(piece::DROP) as u64 * rules.exp_per_drop
                 + o.count(piece::STAR) as u64 * rules.exp_per_star;
             self.xu += o.count(piece::GOLD) as u64 * rules.xu_per_gold;
@@ -393,8 +510,10 @@ impl Battle {
         }
     }
 
-    /// Hết lượt của `side` (trừ khi được đi tiếp), xếp lại bàn khi hết nước. Trả bàn mới nếu có xếp lại.
+    /// Hết một nước của `side`: hiệu ứng bớt một nước, hết lượt (trừ khi được đi tiếp), xếp lại bàn khi hết nước.
+    /// Trả bàn mới nếu có xếp lại.
     fn end_turn(&mut self, side: Side, extra_turn: bool) -> Option<Board> {
+        self.tick();
         if self.result.is_none() && !extra_turn {
             self.turn = side.other();
         }
@@ -466,6 +585,7 @@ impl Battle {
             .filter(|k| k.mp <= self.mob.mp)
             .copied()
             .collect();
+        self.mob_actions += 1;
         if !ready.is_empty() && self.rng.next_f64() < rules.mob_skill_chance {
             let k = ready[self.rng.below(ready.len())];
             let c = self.cast(Side::Mob, &k, rules).ok()?;
@@ -533,7 +653,9 @@ impl Battle {
 
     /// Bên `side` dùng kỹ năng `k`: tốn nội lực, tác động lên bàn (phá quân hay biến thành kiếm lửa) rồi bàn rơi
     /// như sau một nước đi; mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được (`gain`). Kỹ năng có K đánh
-    /// `W × (3 + kiếm) + K`. Được đi tiếp khi chuỗi có đoạn ≥ 4 hoặc trúng `keep_turn`%.
+    /// `W × (3 + kiếm) + K`. Rồi hút máu (trúng `drain`%: tối đa HP của kỹ năng, không quá sát thương vừa gây), trừ
+    /// nội lực đối phương (`sap`% nội lực tối đa), giảm P.Thủ đối phương (trúng `weaken`%), tăng chỉ số của mình
+    /// (`buff`); hai hiệu ứng sau bắt đầu từ nước kế tiếp. Được đi tiếp khi chuỗi có đoạn ≥ 4 hoặc trúng `keep_turn`%.
     pub fn cast(&mut self, side: Side, k: &SkillUse, rules: &BattleRules) -> Result<Cast, String> {
         if self.result.is_some() {
             return Err("Trận đã kết thúc".into());
@@ -549,6 +671,9 @@ impl Battle {
             return Err(format!("Không đủ nội lực: cần {}, có {}", k.mp, me.mp));
         }
         me.mp -= k.mp;
+        if side == Side::Player {
+            self.casts += 1;
+        }
         let extra_heal = k
             .heal
             .saturating_add(round(me.max_hp as f64 * k.heal_percent as f64 / 100.0));
@@ -578,9 +703,37 @@ impl Battle {
             Strike::Swords
         };
         let g = self.gain(side, &o, strike, extra_heal, rules);
+        let mut drained = 0;
+        if let Some((chance, hp)) = k.drain {
+            if self.roll(chance) {
+                let me = match side {
+                    Side::Player => &mut self.player,
+                    Side::Mob => &mut self.mob,
+                };
+                drained = hp.min(g.damage).min(me.max_hp.saturating_sub(me.hp));
+                me.hp += drained;
+            }
+        }
+        let foe = match side {
+            Side::Player => &mut self.mob,
+            Side::Mob => &mut self.player,
+        };
+        let sapped = round(foe.max_mp as f64 * k.sap as f64 / 100.0).min(foe.mp);
+        foe.mp -= sapped;
+        let weakened = match k.weaken {
+            Some(w) => self.result.is_none() && self.roll(w.chance),
+            None => false,
+        };
         let lucky = k.keep_turn > 0 && self.rng.next_f64() * 100.0 < k.keep_turn as f64;
         let extra_turn = (o.extra_turn || lucky) && self.result.is_none();
         let reshuffled = self.end_turn(side, extra_turn);
+        // Hiệu ứng mới thêm sau `end_turn`: chưa bớt nước nào, tác dụng từ nước kế tiếp.
+        if let (true, Some(w)) = (weakened, k.weaken) {
+            self.apply(side.other(), k.id, w.stat, -(w.amount as i64), w.turns);
+        }
+        if let (None, Some(b)) = (self.result, k.buff) {
+            self.apply(side, k.id, b.stat, b.amount as i64, b.turns);
+        }
         Ok(Cast {
             cells: cells.into_iter().map(|i| i as u8).collect(),
             fire,
@@ -593,16 +746,29 @@ impl Battle {
             heal: g.heal,
             mana: g.mana,
             extra_turn,
+            drained,
+            sapped,
+            weakened,
             reshuffled,
             crc: self.board.crc32(),
         })
     }
 
-    /// Hết giờ lượt: bên đang đi mất lượt.
+    /// Trúng `chance`% (100: luôn, 0: không bao giờ; hai trường hợp này không bốc số).
+    fn roll(&mut self, chance: u8) -> bool {
+        match chance {
+            0 => false,
+            100.. => true,
+            c => self.rng.next_f64() * 100.0 < c as f64,
+        }
+    }
+
+    /// Bên đang đi mất lượt (hết giờ, hay đã dùng bình): tính là một nước, hiệu ứng bớt một nước.
     pub fn skip(&mut self) -> Side {
         let side = self.turn;
         if self.result.is_none() {
             self.turn = side.other();
+            self.tick();
         }
         side
     }
@@ -611,6 +777,21 @@ impl Battle {
         if self.result.is_none() {
             self.result = Some(BattleResult::Fled);
         }
+    }
+
+    /// Độ bền mỗi ô trang bị mất thêm (ngoài 1 của mỗi trận, `items::wear`), như game gốc: vũ khí (ô 0) bốc
+    /// `wear_skill_chance` cho mỗi lần dùng kỹ năng, các ô khác bốc riêng `wear_hit_chance` cho mỗi lượt của quái.
+    pub fn roll_wear(&mut self, rules: &BattleRules) -> [u32; 6] {
+        let mut extra = [0u32; 6];
+        for (slot, e) in extra.iter_mut().enumerate() {
+            let (n, chance) = if slot == 0 {
+                (self.casts, rules.wear_skill_chance)
+            } else {
+                (self.mob_actions, rules.wear_hit_chance)
+            };
+            *e = (0..n).filter(|_| self.rng.next_f64() < chance).count() as u32;
+        }
+        extra
     }
 
     /// Đồ rơi khi thắng: mỗi loại trong `drops` bốc thăm theo `chance`.
@@ -694,7 +875,7 @@ mod tests {
 
     #[test]
     fn three_swords_hit_and_the_turn_passes() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mob = cat.mob(1).unwrap();
         let mut b = Battle::new(1, mob, player(), Rng::new(1));
         b.board = sword_board();
@@ -728,7 +909,7 @@ mod tests {
 
     #[test]
     fn full_rage_doubles_the_next_sword_hit() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
         b.board = sword_board();
         b.player.rage = 100;
@@ -742,7 +923,7 @@ mod tests {
 
     #[test]
     fn a_whole_battle_ends_with_a_winner() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mob = cat.mob(1).unwrap();
         let rules = BattleRules::default();
         let skills = mob_skills(&cat, mob);
@@ -784,6 +965,10 @@ mod tests {
             heal_percent: 0,
             board: None,
             keep_turn: 0,
+            buff: None,
+            weaken: None,
+            drain: None,
+            sap: 0,
         }
     }
 
@@ -791,16 +976,17 @@ mod tests {
     /// các kỹ năng đủ nội lực.
     #[test]
     fn mobs_cast_half_the_time_when_they_have_the_mana() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mob = cat.mob(1).unwrap();
         let rules = BattleRules::default();
         let skills = mob_skills(&cat, mob);
-        // Lợn Rừng (Hỏa): cả cây Hỏa ở cấp 1, trừ Đại Lực Công (tăng tấn công, server chưa làm).
+        // Lợn Rừng (Hỏa): cả cây Hỏa ở cấp 1, kể cả Đại Lực Công (tăng tấn công).
         assert_eq!(
             skills.iter().map(|k| (k.id, k.mp)).collect::<Vec<_>>(),
             [
                 (1000, 25),
                 (1001, 50),
+                (1002, 75),
                 (1003, 50),
                 (1004, 75),
                 (1005, 100),
@@ -850,7 +1036,7 @@ mod tests {
 
     #[test]
     fn a_skill_hits_like_three_swords_plus_its_damage() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let r = BattleRules::default();
         let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
         b.mob.hp = 1000;
@@ -928,7 +1114,7 @@ mod tests {
     /// (`W × (3 + kiếm) + K`), âm dương ra nội lực.
     #[test]
     fn breaking_skills_follow_the_measured_rules() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let r = BattleRules::default();
         let mob = cat.mob(1).unwrap();
         let skill = |id, level| SkillUse::of(cat.skill(id).unwrap(), level);
@@ -991,7 +1177,7 @@ mod tests {
     /// thành hàng; 51% cơ hội đi tiếp (game gốc, cấp 10: 56% trên 405 lần).
     #[test]
     fn fire_swords_and_keeping_the_turn() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let r = BattleRules::default();
         let mob = cat.mob(1).unwrap();
         let k = SkillUse::of(cat.skill(1001).unwrap(), 1);
@@ -1025,9 +1211,247 @@ mod tests {
         assert!((0.43..0.59).contains(&rate), "{rate} trên {quiet}");
     }
 
+    /// Trận với quái 1 (Lợn Rừng, P.Thủ 5) và người chơi Tấn công 200 (để chênh P.Thủ thấy rõ trong sát thương).
+    fn strong(seed: u64) -> (Catalog, Battle) {
+        let cat = Catalog::sample();
+        let p = Fighter {
+            attack: 200,
+            ..player()
+        };
+        let mut b = Battle::new(1, cat.mob(1).unwrap(), p, Rng::new(seed));
+        b.mob.hp = 100_000;
+        b.mob.max_hp = 100_000;
+        b.player.hp = 100_000;
+        b.player.max_hp = 100_000;
+        (cat, b)
+    }
+
+    /// Kim Cang Hộ Thể của quái (cấp 1: +10 P.Thủ trong 6 nước): như game gốc (F3), hiệu ứng có ở 6 nước ngay sau
+    /// nước dùng, đếm nước của cả hai bên, và hết ở nước thứ 7. Đòn kiếm trong lúc đó đánh vào P.Thủ đã cộng.
+    #[test]
+    fn a_buff_lasts_its_turns_counting_both_sides() {
+        let (cat, mut b) = strong(1);
+        let r = BattleRules::default();
+        let k = SkillUse::of(cat.skill(2001).unwrap(), 1);
+        assert_eq!(
+            k.buff,
+            Some(StatChange {
+                stat: BuffStat::Defense,
+                amount: 10,
+                turns: 6,
+                chance: 100
+            })
+        );
+        b.turn = Side::Mob;
+        b.mob.mp = 50;
+        let c = b.cast(Side::Mob, &k, &r).unwrap();
+        assert_eq!((c.damage, c.heal, b.mob.mp), (0, 0, 0));
+        assert!(c.cells.is_empty() && !c.extra_turn);
+        assert_eq!(
+            b.effects,
+            [Effect {
+                side: Side::Mob,
+                skill: 2001,
+                stat: BuffStat::Defense,
+                amount: 10,
+                left: 6
+            }]
+        );
+        assert_eq!(b.stats(Side::Mob).defense, b.mob.defense + 10);
+        assert_eq!(b.stats(Side::Player), b.player, "bên kia không đổi");
+        // Nước 1: người chơi đánh 3 kiếm vào P.Thủ 15 thay vì 5.
+        b.board = sword_board();
+        let buffed = hit3(&b.player, &b.stats(Side::Mob), &r);
+        assert!(buffed < hit3(&b.player, &b.mob, &r));
+        let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+        assert!(!t.missed);
+        assert_eq!(t.damage, round(t.cleared[0] as f64 * buffed / 3.0).max(1));
+        let moves = 1 + t.extra_turn as u8;
+        if t.extra_turn {
+            b.skip();
+        }
+        // Nước 2–6 (mất lượt cũng là một nước): hiệu ứng còn trước mỗi nước, hết sau nước thứ 6.
+        for n in moves + 1..=6 {
+            assert_eq!(b.effects.len(), 1, "nước {n}");
+            assert_eq!(b.effects[0].left, 7 - n);
+            b.skip();
+        }
+        assert!(b.effects.is_empty(), "nước thứ 7 không còn");
+        assert_eq!(b.stats(Side::Mob).defense, b.mob.defense);
+    }
+
+    /// Đại Lực Công cấp 1: +7 Tấn công trong 5 nước và luôn được đi tiếp, nên đòn ngay sau đó đã mạnh hơn (game gốc:
+    /// Tấn công 564 đánh 3 kiếm 461, sau Đại Lực Công cấp 1 là 467 = 461 × 571 / 564). Dùng lại thì làm mới.
+    #[test]
+    fn an_attack_buff_keeps_the_turn_and_hits_harder() {
+        let (cat, mut b) = strong(2);
+        let r = BattleRules::default();
+        let k = SkillUse::of(cat.skill(1002).unwrap(), 1);
+        b.player.mp = 100;
+        let c = b.cast(Side::Player, &k, &r).unwrap();
+        assert!(c.extra_turn && b.turn == Side::Player);
+        assert_eq!(b.stats(Side::Player).attack, 207);
+        b.board = sword_board();
+        let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+        let h = hit3(
+            &Fighter {
+                attack: 207,
+                ..b.player
+            },
+            &b.mob,
+            &r,
+        );
+        assert_eq!(t.damage, round(t.cleared[0] as f64 * h / 3.0).max(1));
+        // Dùng lại khi còn hiệu ứng: một hiệu ứng, đủ 5 nước, không cộng dồn.
+        b.turn = Side::Player;
+        b.player.mp = 75;
+        b.cast(Side::Player, &k, &r).unwrap();
+        assert_eq!(b.effects.len(), 1);
+        assert_eq!((b.effects[0].left, b.stats(Side::Player).attack), (5, 207));
+        // Cấp cao hơn: lượng của lần dùng sau.
+        b.player.mp = 75;
+        b.cast(
+            Side::Player,
+            &SkillUse::of(cat.skill(1002).unwrap(), 20),
+            &r,
+        )
+        .unwrap();
+        assert_eq!(b.stats(Side::Player).attack, 345);
+    }
+
+    /// Chấn Lôi Ma Công cấp 1: 35% làm đối phương giảm 35 P.Thủ trong 6 nước, sau phần sát thương của chính nó.
+    #[test]
+    fn weaken_lands_at_its_chance() {
+        let cat = Catalog::sample();
+        let r = BattleRules::default();
+        let k = SkillUse::of(cat.skill(2004).unwrap(), 1);
+        let (mut hits, n) = (0, 3000);
+        for seed in 0..n {
+            let (_, mut b) = strong(seed);
+            b.mob.defense = 20;
+            b.player.mp = 75;
+            let h = hit3(&b.player, &b.mob, &r);
+            let c = b.cast(Side::Player, &k, &r).unwrap();
+            assert_eq!(
+                c.damage,
+                round(h * (3 + c.cleared[0]) as f64 / 3.0) + k.damage,
+                "sát thương của chính nó chưa bị giảm P.Thủ"
+            );
+            if c.weakened {
+                hits += 1;
+                assert_eq!(b.effects.len(), 1);
+                let e = b.effects[0];
+                assert_eq!(
+                    (e.side, e.stat, e.amount, e.left),
+                    (Side::Mob, BuffStat::Defense, -35, 6)
+                );
+                assert_eq!(b.stats(Side::Mob).defense, 0, "P.Thủ không dưới 0");
+            } else {
+                assert!(b.effects.is_empty());
+            }
+        }
+        let rate = hits as f64 / n as f64;
+        assert!((0.32..0.38).contains(&rate), "{rate}");
+    }
+
+    /// Hỏa Long Chưởng cấp 1: 10% hút tối đa 70 HP, không quá sát thương vừa gây, không quá HP đã mất.
+    #[test]
+    fn drain_heals_part_of_the_damage_at_its_chance() {
+        let cat = Catalog::sample();
+        let r = BattleRules::default();
+        let k = SkillUse::of(cat.skill(1005).unwrap(), 1);
+        assert_eq!(k.drain, Some((10, 70)));
+        let (mut hits, n) = (0, 4000);
+        for seed in 0..n {
+            let (_, mut b) = strong(seed);
+            b.player.mp = 100;
+            b.player.hp = b.player.max_hp - 50;
+            let c = b.cast(Side::Player, &k, &r).unwrap();
+            assert_eq!(c.heal, 0);
+            if c.drained > 0 {
+                hits += 1;
+                assert_eq!(c.drained, 50, "chỉ hồi phần HP đã mất");
+            }
+            assert_eq!(b.player.hp, b.player.max_hp - 50 + c.drained);
+        }
+        let rate = hits as f64 / n as f64;
+        assert!((0.085..0.115).contains(&rate), "{rate}");
+        // Sát thương nhỏ hơn 70: hút tối đa bằng sát thương.
+        for seed in 0..200 {
+            let (_, mut b) = strong(seed);
+            b.player.mp = 100;
+            b.player.hp = 1;
+            b.mob.hp = 30;
+            let c = b.cast(Side::Player, &k, &r).unwrap();
+            assert_eq!(c.damage, 30);
+            assert!(c.drained == 0 || c.drained == 30, "{}", c.drained);
+        }
+    }
+
+    /// Độc Thủy Ám Thuật cấp 1: trừ 23% nội lực tối đa (23 điểm) của đối phương, như game gốc (68 → 45, 18 → 0);
+    /// nộ không đổi.
+    #[test]
+    fn sap_drains_mana_not_rage() {
+        let cat = Catalog::sample();
+        let r = BattleRules::default();
+        let k = SkillUse::of(cat.skill(4002).unwrap(), 1);
+        for (mp, left) in [(68, 45), (18, 0), (0, 0)] {
+            let (_, mut b) = strong(1);
+            b.turn = Side::Mob;
+            b.mob.mp = 75;
+            b.player.mp = mp;
+            b.player.rage = 64;
+            let c = b.cast(Side::Mob, &k, &r).unwrap();
+            assert_eq!(
+                (c.sapped, b.player.mp, b.player.rage),
+                (mp - left, left, 64)
+            );
+            assert_eq!((c.damage, b.mob.mp), (0, 0));
+            assert!(b.effects.is_empty());
+        }
+    }
+
+    /// Quái dùng được cả 4 kỹ năng chỉ có hiệu ứng (bốc đều trong số đủ nội lực, như mọi kỹ năng khác).
+    #[test]
+    fn mobs_use_the_effect_only_skills() {
+        let cat = Catalog::sample();
+        let r = BattleRules::default();
+        for (element, want) in [(1, vec![1002]), (2, vec![2001, 2002]), (4, vec![4002])] {
+            let mob = MobDef {
+                element,
+                ..cat.mob(1).unwrap().clone()
+            };
+            let skills = mob_skills(&cat, &mob);
+            let mut seen = std::collections::BTreeSet::new();
+            for seed in 0..600 {
+                let mut b = Battle::new(1, &mob, player(), Rng::new(seed));
+                b.player.hp = 100_000;
+                b.player.max_hp = 100_000;
+                b.turn = Side::Mob;
+                b.mob.mp = 75;
+                b.player.mp = 50;
+                if let Some(MobAction::Cast(k, c)) = b.mob_turn(cat.mob_ai(&mob), &skills, &r) {
+                    seen.insert(k.id);
+                    if let Some(s) = k.buff {
+                        assert!(b
+                            .effects
+                            .iter()
+                            .any(|e| e.side == Side::Mob && e.stat == s.stat && e.left == s.turns));
+                    }
+                    if k.sap > 0 {
+                        assert_eq!((c.sapped, b.player.mp), (23, 27));
+                    }
+                }
+            }
+            for id in want {
+                assert!(seen.contains(&id), "hệ {element}: quái chưa dùng {id}");
+            }
+        }
+    }
+
     #[test]
     fn skip_and_flee() {
-        let cat = Catalog::builtin();
+        let cat = Catalog::sample();
         let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
         assert_eq!(b.skip(), Side::Player);
         assert_eq!(b.turn, Side::Mob);

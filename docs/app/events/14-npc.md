@@ -143,7 +143,11 @@ s2c/1195  u8 loại                 0: không có nhiệm vụ ngày (1 byte)
 | Mã | Tên | Mẫu | Mục tiêu |
 |---|---|---|---|
 | 116 | Sử dụng vật phẩm | Sử dụng %d vật phẩm trong trận đấu | 3 |
-| 113 | Nhặt xu | Thu thập %d xu khóa từ đánh quái | 2050 |
+| 113 | Nhặt xu | Thu thập %d xu khóa từ đánh quái | 500 + 50 × cấp lúc nhận (2050 ở cấp 31) |
+| ? | Tiêu diệt Boss | Tiêu diệt %d Boss | 1 |
+| ? | Nâng cấp trang bị | Nâng cấp thành công trang bị %d lần | 1 |
+
+Hai dòng cuối và công thức Nhặt xu đo từ nhật ký app ([dưới](#số-đo-từ-nhật-ký-app-2911)); mã của hai loại đó chưa bắt được gói.
 
 - Bot TS: `npm run daily` đọc nhiệm vụ và menu, Nhận, Hủy hay Hoàn thành với `--confirm`, rồi để menu gốc của Hương Lão là menu cuối ([cách chạy](../../integration/nodejs/mail.md#nhiệm-vụ-ngày)). Đọc và Hoàn thành đã chạy thật ở NP1; Nhận và Hủy bằng bot thì chưa.
 - App: tab Nhiệm vụ ngày của Tiện ích làm cùng bốn việc, và thẻ Nhiệm vụ hiện tiến độ từ `s2c/1195` ([Tiện ích](../../integration/rust/features.md#tiện-ích)). Mới chạy trong test với gói của G1 và NP1.
@@ -159,7 +163,30 @@ s2c/1195  u8 loại                 0: không có nhiệm vụ ngày (1 byte)
 
 - Điểm năng động 16 → 23 cùng lúc. Có lẽ là 5 điểm phần thưởng cộng 2 điểm mốc 10 trận thắng; mốc 20 trận không thấy cộng. Có thể vì quái thấp hơn quá nhiều ("quái không quá thấp so với con") [Suy luận].
 - Bot TS: `npm run daily -- --complete --confirm` ([cách chạy](../../integration/nodejs/mail.md#nhiệm-vụ-ngày)).
-- Chưa đo [Chưa rõ]: nhận lượt thứ 4 trong ngày, mấy giờ thì tính sang ngày mới, các loại nhiệm vụ khác 113 và 116, phần thưởng có đổi theo cấp hay theo loại không. Tiheo2 vẫn giữ 113 (0/2050), đã dùng 2/3 lượt của 01/11.
+- Chưa đo [Chưa rõ]: nhận lượt thứ 4 trong ngày, mấy giờ thì tính sang ngày mới, nhiệm vụ đang giữ qua ngày có mất không, mã của Tiêu diệt Boss và Nâng cấp trang bị, phần thưởng có khác theo loại không. Tiheo2 vẫn giữ 113 (0/2050), đã dùng 2/3 lượt của 01/11.
+
+<a id="số-đo-từ-nhật-ký-app-2911"></a>
+
+**Số đo từ nhật ký app (29/11).** Các dòng "Nhận nhiệm vụ ngày: đã nhận …", "Nhiệm vụ ngày … đã đủ", "Hoàn thành nhiệm vụ ngày: xong …" trong `logs` của `captures/f3-2026-11-23/data/cllt.db` và `app/cllt.db`: 11 lần nhận, 5 lần trả (thêm lần trả ở NP1). Cấp của nhân vật lấy từ bảng `battles` (trận gần nhất của cùng nhân vật). Script: `daily_levels.py`, `daily_xu.py` (scratchpad của phiên, không giữ). [Đo F3]
+
+| Nhân vật | Nhận ở cấp | Nhiệm vụ | Mục tiêu | Trả ở cấp | Thưởng |
+|---|---|---|---|---|---|
+| Ttuananh (Tiheo2) | 31 (G1) | Nhặt xu | 2050 | 34 (01/11 23:07) | 727 kinh nghiệm, 590 xu khóa |
+| manina | 32 (NP1) | Nhặt xu | 2100 | 33 | 727, 590 |
+| Xistz (clouisdz) | ? | Nhặt xu | ? | 36 (21/11) | 727, 590 |
+| wangpt | 45 (02/11) | Nhặt xu | 2750 | 47 | 993, 700 |
+| Ttuananh | 44 (02/11) | Nhặt xu | 2700 | | |
+| kakami | 70 (21/11) | Nhặt xu | 4000 | | |
+| Huntertb | ? | Nhặt xu | 2200 (đủ ở cấp 35) | | |
+| tiheo1 | ≤ 81 (21/11) | Sử dụng vật phẩm | 3 | 85 | 1.740, 1.010 |
+| wangot, Ttuananh, wangpt | 16, 34, 47 | Sử dụng vật phẩm | 3 | | |
+| Hello123, manina, minina3 | 27, 44, 67 | Tiêu diệt Boss | 1 | | |
+| tiheo1, mania4 | 85, 91 | Nâng cấp trang bị | 1 | | |
+
+- **Mục tiêu Nhặt xu = 500 + 50 × cấp lúc nhận**: khớp cả 5 lần biết cấp lúc nhận (31, 32, 44, 45, 70); 2200 của Huntertb là cấp 34. Các loại khác không đổi theo cấp (3 lần dùng bình, 1 boss, 1 lần nâng cấp từ cấp 16 tới 91).
+- **Phần thưởng theo bậc cấp, không theo từng cấp**: cùng 727 EXP, 590 Xu khóa từ nhận ở cấp 31–32, trả ở cấp 33–36. 993/700 ở cấp 45–47, 1.740/1.010 ở cấp 81–85. Bậc 10 cấp (30–39, 40–49, 80–89) khớp mọi lần, nhưng chưa phân biệt được tính theo cấp lúc nhận hay lúc trả (các lần trả đều cùng bậc với lúc nhận), và mốc 80 là của Sử dụng vật phẩm còn hai mốc kia của Nhặt xu [Suy luận]. Không thấy thưởng vật phẩm.
+- **Xu khóa nhặt mỗi trận thắng** (bảng `pickups` nối với `battles` theo `battle_at = ended_at`, 21.390 trận có nhặt trong 66.840 trận thắng): trung bình 57 (cấp 0–9), 63 (10–19), 81 (20–29), 133 (30–49), 172 (50–59), 213 (60–69), 233 (70–79), 380 (80–89), 531 (90–99), 662 (100–109) mỗi trận thắng, tức Nhặt xu cần khoảng 9–22 trận thắng. Xu cuối trận (2 × thỏi vàng) chỉ 12–22 mỗi trận ở mọi cấp.
+- Server của bản remake làm theo các số này ([game-server README](../../../game-server/README.md#nhiệm-vụ-hằng-ngày)): 3 lượt, hủy vẫn tính, thưởng theo bậc 10 cấp nội suy giữa ba mốc. Server chưa có Xu khóa rơi nên Nhặt xu đếm Xu từ trận thắng, mục tiêu 300 không theo cấp (giữ số trận gần như game gốc); Nâng cấp trang bị để tắt.
 
 <a id="điểm-năng-động"></a>
 
