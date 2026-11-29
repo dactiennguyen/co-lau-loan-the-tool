@@ -40,14 +40,12 @@ namespace Games.UI.Screens
             var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, 21, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
             close = Button(panel, "Back", art.close, Layout.Close, () => App.Show<LoginScreen>());
-            username = Field(panel, "Username", "Tên đăng nhập", false, AccountRules.UsernameMax, Layout.Username);
-            fullName = Field(panel, "FullName", "Họ và tên", false, AccountRules.FullNameMax, Layout.FullName);
-            password = Field(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, Layout.Password);
-            confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", true, AccountRules.PasswordMax, Layout.Confirm);
+            username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountRules.UsernameMax, Layout.Username);
+            fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountRules.FullNameMax, Layout.FullName);
+            password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountRules.PasswordMax, Layout.Password);
+            confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountRules.PasswordMax, Layout.Confirm);
             BuildBirthDate(panel);
-            phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", false, AccountRules.PhoneMax, Layout.Phone);
-            phone.keyboardType = TouchScreenKeyboardType.NumberPad;
-            phone.onValidateInput = (text, index, ch) => ch >= '0' && ch <= '9' ? ch : '\0';
+            phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", InputKind.Digits, AccountRules.PhoneMax, Layout.Phone);
 
             var row = UiKit.Place(UiKit.Node("Agree", panel), Layout.Agreement);
             var box = Picture(row, "Box", art.checkOff, new Rect(0, 4, 27, 27));
@@ -100,29 +98,22 @@ namespace Games.UI.Screens
             return button;
         }
 
-        InputField Field(RectTransform panel, string name, string placeholder, bool secret, int max, Rect r)
+        InputField Field(RectTransform panel, string name, string placeholder, InputKind kind, int max, Rect r)
         {
-            var image = Picture(panel, name, art.input, r);
-            image.pixelsPerUnitMultiplier = 1f / .48f;
-            var field = image.gameObject.AddComponent<InputField>();
-            field.targetGraphic = image;
-            field.characterLimit = max;
-            field.textComponent = FieldLabel(image.transform, "Text", "", Color.black);
-            field.placeholder = FieldLabel(image.transform, "Placeholder", placeholder, new Color32(64, 64, 64, 255));
-            field.contentType = secret ? InputField.ContentType.Password : InputField.ContentType.Standard;
-            field.transition = Selectable.Transition.None;
+            var field = UiKit.Input(name, panel, placeholder, kind, max, new InputStyle
+            {
+                sprite = art.input,
+                pixelsPerUnitMultiplier = 1f / .48f,
+                font = art.regular,
+                fontSize = Layout.InputFont,
+                text = Color.black,
+                placeholder = new Color32(64, 64, 64, 255),
+                padding = new Vector2(11, 0),
+                selection = new Color32(168, 206, 255, 192),
+                transition = Selectable.Transition.None,
+            });
+            UiKit.Place((RectTransform)field.transform, r);
             return field;
-        }
-
-        Text FieldLabel(Transform parent, string name, string value, Color color)
-        {
-            var label = AuthArtwork.ArtText(name, parent, value, art.regular, Layout.InputFont, color, TextAnchor.MiddleLeft);
-            UiKit.Stretch(label.rectTransform);
-            label.rectTransform.offsetMin = new Vector2(11, 0);
-            label.rectTransform.offsetMax = new Vector2(-11, 0);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.supportRichText = false;
-            return label;
         }
 
         void BuildBirthDate(RectTransform panel)

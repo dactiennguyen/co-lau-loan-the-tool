@@ -8,13 +8,14 @@ namespace Games.UI.Screens
     /// Tạo nhân vật theo các mục của màn trong game (lớp com.g.r.sqbp, bản 1.1.1): sáu hàng chọn bằng ‹ › hiện tên
     /// lựa chọn (Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ), ô "Nhập tên nhân vật" 5–15 ký tự,
     /// nút "Thoát" và "Vào game". Danh sách lựa chọn lấy từ <see cref="GameApp.CharacterOptions"/>.
-    /// Hình xem trước là khối màu tạm; bố cục là của bản này.
+    /// Hình xem trước ghép khung đứng từ atlas; phần da, màu sắc và bố cục vẫn đang đối chiếu.
     /// </summary>
     public sealed class CharacterCreateScreen : UiScreen
     {
         readonly Appearance look = new Appearance();
         readonly Text[] values = new Text[CharacterOptionSet.Rows];
         CharacterPreview preview;
+        CharacterCreatePreview artworkPreview;
         InputField nameInput;
         Text message;
         Button enterButton;
@@ -24,6 +25,16 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
+            var art = Resources.Load<CharacterCreateArt>("CharacterCreateArt");
+            if (art != null && art.background != null)
+            {
+                Image background = UiKit.Image("Background", root, Color.white, art.background);
+                UiKit.Stretch(background.rectTransform);
+                var fit = background.gameObject.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = art.background.rect.width / art.background.rect.height;
+                background.raycastTarget = false;
+            }
             Text title = UiKit.Label("Title", root, "Tạo Nhân Vật", 34, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.anchorMin = new Vector2(0, 1);
             title.rectTransform.anchorMax = new Vector2(1, 1);
@@ -33,7 +44,12 @@ namespace Games.UI.Screens
 
             Image stage = UiKit.Image("Stage", root, Theme.panel, UiKit.Rounded);
             UiKit.Center(stage.rectTransform, new Vector2(380, 484), new Vector2(-250, -32));
-            preview = new CharacterPreview(stage.rectTransform);
+            if (art != null && art.clothing != null && art.clothingFrames != null &&
+                art.hair != null && art.hairFrames != null && art.hair.Length > 0 && art.hair.Length == art.hairFrames.Length &&
+                art.faces != null && art.faceFrames != null && art.faces.Length > 0 && art.faces.Length == art.faceFrames.Length)
+                artworkPreview = new CharacterCreatePreview(stage.rectTransform, art);
+            else
+                preview = new CharacterPreview(stage.rectTransform);
 
             RectTransform form = UiKit.Panel("Form", root, new Vector2(500, 484), 22, 8);
             form.anchoredPosition = new Vector2(220, -32);
@@ -49,9 +65,26 @@ namespace Games.UI.Screens
             UiKit.Size(nameInput.gameObject, height: 48);
             message = Message(form);
             RectTransform buttons = UiKit.Row("Buttons", form, 12, 50);
-            UiKit.Button("Exit", buttons, "Thoát", () => App.Show<ServerSelectScreen>(), false);
+            Button exitButton = UiKit.Button("Exit", buttons, "Thoát", () => App.Show<ServerSelectScreen>(), false);
             enterButton = UiKit.Button("Enter", buttons, "Vào game", Create);
+            if (art != null && art.button != null)
+            {
+                StyleButton(exitButton, art);
+                StyleButton(enterButton, art);
+            }
             Keyboard(Create, nameInput);
+        }
+
+        static void StyleButton(Button button, CharacterCreateArt art)
+        {
+            var image = (Image)button.targetGraphic;
+            image.sprite = art.button;
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+            image.pixelsPerUnitMultiplier = 1f / 1.2f;
+            Text label = button.GetComponentInChildren<Text>();
+            label.color = Color.white;
+            if (art.buttonFont != null) label.font = art.buttonFont;
         }
 
         Text Stepper(Transform parent, string label, System.Action prev, System.Action next)
@@ -112,7 +145,8 @@ namespace Games.UI.Screens
         {
             for (int row = 0; row < CharacterOptionSet.Rows; row++)
                 values[row].text = Options.Get(row, Get(look, row)).name;
-            preview.Show(look, Options);
+            if (artworkPreview != null) artworkPreview.Show(look, Options);
+            else preview.Show(look, Options);
         }
 
         async void Create()

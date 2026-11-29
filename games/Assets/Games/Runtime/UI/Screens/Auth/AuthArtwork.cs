@@ -103,38 +103,31 @@ namespace Games.UI.Screens
         internal static InputField ArtInput(Transform parent, string name, string placeholder, bool password, int maxLength,
             UnityEngine.Rect rect, LoginArt art)
         {
-            var image = UiKit.Image(name, parent, Color.white, art.input);
-            UiKit.Place(image.rectTransform, ArtworkRect(rect));
-            var text = ArtText("Text", image.transform, "", art.field, UiSpec.Login.InputFont, Ink, TextAnchor.MiddleLeft);
-            var hint = ArtText("Placeholder", image.transform, placeholder, art.field, UiSpec.Login.InputFont,
-                new Color32(87, 110, 149, 255), TextAnchor.MiddleLeft);
-            foreach (var label in new[] { text, hint })
-            {
-                UiKit.Stretch(label.rectTransform);
-                label.rectTransform.offsetMin = new Vector2(12, 4);
-                label.rectTransform.offsetMax = new Vector2(-12, -4);
-                label.supportRichText = false;
-                label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                label.verticalOverflow = VerticalWrapMode.Truncate;
-            }
-            var input = image.gameObject.AddComponent<InputField>();
-            input.targetGraphic = image;
-            input.textComponent = text;
-            input.placeholder = hint;
-            input.characterLimit = maxLength;
-            input.lineType = InputField.LineType.SingleLine;
-            input.contentType = password ? InputField.ContentType.Password : InputField.ContentType.Standard;
-            input.customCaretColor = true;
-            input.caretColor = Ink;
-            input.selectionColor = new Color(0.3f, 0.5f, 0.9f, 0.3f);
-            input.transition = Selectable.Transition.ColorTint;
-            var colors = input.colors;
+            var input = UiKit.Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength, FieldStyle(art));
+            UiKit.Place((RectTransform)input.transform, ArtworkRect(rect));
+            return input;
+        }
+
+        /// <summary>Ô nhập trên hình của màn đăng nhập: chữ xanh đậm, sáng lên khi chọn.</summary>
+        internal static InputStyle FieldStyle(LoginArt art)
+        {
+            var colors = ColorBlock.defaultColorBlock;
             colors.normalColor = Color.white;
             colors.highlightedColor = Color.white;
             colors.selectedColor = new Color(0.94f, 0.98f, 1, 1);
             colors.pressedColor = colors.selectedColor;
-            input.colors = colors;
-            return input;
+            return new InputStyle
+            {
+                sprite = art.input,
+                font = art.field,
+                fontSize = UiSpec.Login.InputFont,
+                text = Ink,
+                placeholder = new Color32(87, 110, 149, 255),
+                padding = new Vector2(12, 4),
+                truncate = true,
+                caret = Ink,
+                colors = colors,
+            };
         }
 
         internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art)

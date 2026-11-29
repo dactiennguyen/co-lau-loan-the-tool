@@ -8,29 +8,9 @@ namespace Games.UI
     /// <summary>Nhân vật xem trước bằng khối màu (hình tạm, không dùng hình của game nào).</summary>
     public sealed class CharacterPreview
     {
-        static Sprite circle;
         readonly Image body, head, hairBack, hairTop, eyeL, eyeR, mouth;
 
-        static Sprite Circle
-        {
-            get
-            {
-                if (circle != null) return circle;
-                const int n = 64;
-                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
-                var px = new Color32[n * n];
-                for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f));
-                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(n / 2f - d) * 255));
-                }
-                tex.SetPixels32(px);
-                tex.Apply();
-                circle = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
-                return circle;
-            }
-        }
+        internal static Sprite Circle => UiKit.Circle;
 
         public CharacterPreview(RectTransform stage)
         {

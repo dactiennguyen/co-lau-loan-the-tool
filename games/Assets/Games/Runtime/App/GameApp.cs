@@ -135,6 +135,7 @@ namespace Games
         public T Show<T>() where T : UiScreen, new()
         {
             T next = Get<T>();
+            Controls.GameInput.Release();
             if (current != null)
             {
                 current.OnHide();

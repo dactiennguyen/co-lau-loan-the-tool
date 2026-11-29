@@ -33,10 +33,10 @@ namespace Games.UI
     }
 
     /// <summary>Dựng các phần tử uGUI bằng code, không cần prefab hay hình có sẵn.</summary>
-    public static class UiKit
+    public static partial class UiKit
     {
         public static Theme Theme = new Theme();
-        static Sprite rounded;
+        static Sprite rounded, circle;
         static Font font;
 
         public static Font Font
@@ -77,6 +77,29 @@ namespace Games.UI
                     SpriteMeshType.FullRect, new Vector4(radius + 2, radius + 2, radius + 2, radius + 2));
                 rounded.name = "Rounded";
                 return rounded;
+            }
+        }
+
+        /// <summary>Hình tròn trắng mép mịn, để tô màu (chấm, nút tròn, joystick).</summary>
+        public static Sprite Circle
+        {
+            get
+            {
+                if (circle != null) return circle;
+                const int n = 64;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[n * n];
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(n / 2f - d) * 255));
+                }
+                tex.SetPixels32(px);
+                tex.Apply();
+                circle = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+                circle.name = "Circle";
+                return circle;
             }
         }
 
@@ -141,28 +164,6 @@ namespace Games.UI
         {
             Size(c.gameObject).ignoreLayout = true;
             return c;
-        }
-
-        /// <summary>Hộp thông báo giữa màn có nền tối phía sau. Bấm nút thì đóng.</summary>
-        public static GameObject Notice(Transform canvas, string title, string body, string button = "Đóng", Action onClose = null)
-        {
-            Image dim = Image("Notice", canvas, new Color(0, 0, 0, 0.45f));
-            Stretch(dim.rectTransform);
-            Image box = Image("Box", dim.transform, Theme.panelSprite != null ? Color.white : (Color)new Color32(0xF2, 0xF5, 0xFA, 0xFF),
-                Theme.panelSprite != null ? Theme.panelSprite : Rounded);
-            Center(box.rectTransform, UiSpec.Notice.Size);
-            var dark = new Color32(0x1A, 0x24, 0x4A, 0xFF);
-            Text t = Label("Title", box.transform, title, UiSpec.Notice.TitleFont, dark, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(t.rectTransform, new UnityEngine.Rect(0, 14, UiSpec.Notice.Size.x, 32));
-            Text b = Label("Body", box.transform, body, UiSpec.Notice.BodyFont, dark, TextAnchor.UpperCenter);
-            Place(b.rectTransform, new UnityEngine.Rect(24, 50, UiSpec.Notice.Size.x - 48, 60));
-            GameObject go = dim.gameObject;
-            Button ok = Button("Close", box.transform, button, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); }, false, UiSpec.Notice.ButtonSize.y);
-            Free(ok);
-            Place((RectTransform)ok.transform, new UnityEngine.Rect((UiSpec.Notice.Size.x - UiSpec.Notice.ButtonSize.x) / 2,
-                UiSpec.Notice.Size.y - UiSpec.Notice.ButtonSize.y - 14, UiSpec.Notice.ButtonSize.x, UiSpec.Notice.ButtonSize.y));
-            ok.GetComponentInChildren<Text>().fontSize = UiSpec.Notice.ButtonFont;
-            return go;
         }
 
         public static RectTransform Center(RectTransform rt, Vector2 size, Vector2 offset = default)
@@ -241,35 +242,72 @@ namespace Games.UI
             return t;
         }
 
-        public static InputField Input(string name, Transform parent, string placeholder, bool password = false, int maxLength = 0)
+        /// <summary>Ô nhập theo bộ màu chung (giữ cho các màn cũ).</summary>
+        public static InputField Input(string name, Transform parent, string placeholder, bool password, int maxLength = 0) =>
+            Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength);
+
+        /// <summary>
+        /// Ô nhập dùng chung cho mọi màn. <paramref name="kind"/> chọn loại (chữ, mật khẩu, số, nhiều dòng…),
+        /// <paramref name="style"/> chọn cách vẽ (mặc định theo <see cref="Theme"/>; màn có hình riêng truyền style của nó).
+        /// </summary>
+        public static InputField Input(string name, Transform parent, string placeholder, InputKind kind = InputKind.Text,
+            int maxLength = 0, InputStyle style = null)
         {
-            Image bg = Image(name, parent, Theme.field, Theme.fieldSprite != null ? Theme.fieldSprite : Rounded);
-            var outline = bg.gameObject.AddComponent<Outline>();
-            outline.effectColor = Theme.fieldBorder;
-            outline.effectDistance = new Vector2(1, -1);
-            Size(bg.gameObject, height: 52);
+            style ??= InputStyle.Default();
+            bool multiline = kind == InputKind.Multiline;
 
-            Text text = Label("Text", bg.transform, "", 20);
-            Stretch(text.rectTransform, 0);
-            text.rectTransform.offsetMin = new Vector2(16, 6);
-            text.rectTransform.offsetMax = new Vector2(-16, -6);
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Image bg = Image(name, parent, style.background, style.sprite);
+            bg.pixelsPerUnitMultiplier = style.pixelsPerUnitMultiplier;
+            if (style.border.HasValue)
+            {
+                var outline = bg.gameObject.AddComponent<Outline>();
+                outline.effectColor = style.border.Value;
+                outline.effectDistance = new Vector2(1, -1);
+            }
+            if (style.height > 0) Size(bg.gameObject, height: style.height);
 
-            Text ph = Label("Placeholder", bg.transform, placeholder, 20, Theme.muted, TextAnchor.MiddleLeft, FontStyle.Italic);
-            Stretch(ph.rectTransform, 0);
-            ph.rectTransform.offsetMin = new Vector2(16, 6);
-            ph.rectTransform.offsetMax = new Vector2(-16, -6);
+            TextAnchor align = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
+            Text InputText(string childName, string value, Color color, FontStyle fontStyle)
+            {
+                Text t = Label(childName, bg.transform, value, style.fontSize, color, align, fontStyle);
+                if (style.font != null) t.font = style.font;
+                Stretch(t.rectTransform);
+                t.rectTransform.offsetMin = style.padding;
+                t.rectTransform.offsetMax = -style.padding;
+                t.supportRichText = false;
+                t.horizontalOverflow = multiline ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+                t.verticalOverflow = multiline || style.truncate ? VerticalWrapMode.Truncate : VerticalWrapMode.Overflow;
+                return t;
+            }
+            Text text = InputText("Text", "", style.text, FontStyle.Normal);
+            Text hint = InputText("Placeholder", placeholder, style.placeholder, style.placeholderStyle);
 
             var input = bg.gameObject.AddComponent<InputField>();
             input.targetGraphic = bg;
             input.textComponent = text;
-            input.placeholder = ph;
-            input.lineType = InputField.LineType.SingleLine;
-            input.contentType = password ? InputField.ContentType.Password : InputField.ContentType.Standard;
+            input.placeholder = hint;
             input.characterLimit = maxLength;
-            input.caretColor = Theme.text;
-            input.selectionColor = new Color(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.35f);
+            input.contentType = kind switch
+            {
+                InputKind.Password => InputField.ContentType.Password,
+                InputKind.Integer => InputField.ContentType.IntegerNumber,
+                InputKind.Decimal => InputField.ContentType.DecimalNumber,
+                InputKind.Email => InputField.ContentType.EmailAddress,
+                _ => InputField.ContentType.Standard,
+            };
+            // Đặt sau contentType: đổi contentType thì Unity đặt lại lineType và keyboardType.
+            input.lineType = multiline ? InputField.LineType.MultiLineNewline : InputField.LineType.SingleLine;
+            if (kind == InputKind.Digits)
+            {
+                // Chỉ chữ số 0–9 (số điện thoại, mã): IntegerNumber còn cho gõ dấu trừ.
+                input.keyboardType = TouchScreenKeyboardType.NumberPad;
+                input.onValidateInput = (_, _, c) => c >= '0' && c <= '9' ? c : '\0';
+            }
+            input.customCaretColor = true;
+            input.caretColor = style.caret;
+            input.selectionColor = style.selection;
+            input.transition = style.transition;
+            if (style.colors.HasValue) input.colors = style.colors.Value;
             return input;
         }
 

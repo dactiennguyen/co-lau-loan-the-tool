@@ -47,6 +47,12 @@ namespace Games.UI
 
         internal void Tick()
         {
+            // Hộp thoại/màn chờ đang mở thì Tab/Enter không chạm tới form phía dưới.
+            if (UiKit.ModalOpen(Root))
+            {
+                Update();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Tab) && tabOrder.Count > 0)
             {
                 int at = tabOrder.FindIndex(i => i.isFocused);
@@ -60,6 +66,18 @@ namespace Games.UI
         }
 
         protected virtual void Update() { }
+
+        /// <summary>Dòng chữ nổi tự mờ, xem <see cref="UiKit.Toast"/>.</summary>
+        protected UiToast Toast(string text, float seconds = 2f) => UiKit.Toast(Root, text, seconds);
+
+        protected GameObject Notice(string title, string body, Action onClose = null) => UiKit.Notice(Root, title, body, onClose: onClose);
+
+        /// <summary>Hỏi lại trước việc khó hoàn tác, xem <see cref="UiKit.Confirm"/>.</summary>
+        protected GameObject Confirm(string title, string body, Action onYes, Action onNo = null) =>
+            UiKit.Confirm(Root, title, body, onYes, onNo);
+
+        /// <summary>Màn chờ chặn thao tác; gọi <c>Close()</c> khi xong (nên để trong finally).</summary>
+        protected UiLoading Loading(string text = "Đang tải...") => UiKit.Loading(Root, text);
 
         /// <summary>Khung giữa màn có tiêu đề, dùng cho đăng nhập/đăng ký.</summary>
         protected RectTransform Card(RectTransform root, string title, string subtitle, float width = 460, float height = 560)
