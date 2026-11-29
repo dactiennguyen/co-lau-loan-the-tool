@@ -2,12 +2,14 @@
 
 use std::sync::Arc;
 
+use game_server::match3::{self, Board};
 use game_server::pg::PgStore;
 use game_server::protocol::{c2s, s2c, write_frame as raw_write, Frame, Reader};
 use game_server::rules::{Date, RegisterForm};
 use game_server::server::client::{self, read_frame, write_frame};
 use game_server::server::{serve, Shared, MAX_LOGIN_FAILS};
 use game_server::store::{MemoryStore, Store};
+use game_server::world::{Catalog, Start};
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
@@ -254,9 +256,18 @@ async fn enter_with_character(
         (info.character.map, info.character.x, info.character.y)
     );
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::MOBS);
+    client::mobs(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::BAG);
     let (capacity, rows) = client::bag(&f.payload).unwrap();
     assert_eq!(capacity, 42);
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::EQUIPMENT);
+    client::equipment(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::SKILLS);
+    client::skills(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::QUESTS);
     let quests = client::quests(&f.payload).unwrap();
@@ -620,7 +631,23 @@ async fn whole_chain_through_the_portal() {
     );
     walk(&mut r, &mut w, 1560, 400).await;
     let got = exchange(&mut r, &mut w, c2s::USE_PORTAL, &client::portal(1)).await;
-    assert_eq!(opcodes(&got), [s2c::MAP, s2c::CHARACTER_INFO, s2c::QUESTS]);
+    assert_eq!(
+        opcodes(&got),
+        [s2c::MAP, s2c::MOBS, s2c::CHARACTER_INFO, s2c::QUESTS]
+    );
+    let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
+    assert_eq!(
+        mobs.iter()
+            .map(|m| (m.spawn, m.name.as_str(), m.state))
+            .collect::<Vec<_>>(),
+        [
+            (1, "Lợn Rừng", 0),
+            (2, "Lợn Rừng", 0),
+            (3, "Lợn Rừng", 0),
+            (4, "Sói Xám", 0),
+            (5, "Sói Xám", 0)
+        ]
+    );
     let map = client::map(find(&got, s2c::MAP)).unwrap();
     assert_eq!(
         (map.id, map.name.as_str(), map.x, map.y),
@@ -683,5 +710,468 @@ async fn movement_is_checked_by_the_server() {
         got.iter().any(|f| f.opcode == s2c::NPC_SAY),
         "{:?}",
         opcodes(&got)
+    );
+}
+
+/// Đấu trường cho test trận: nhân vật mới xuất hiện ở Rừng Tre cạnh Lợn Rừng (spawn 1, ở 800, 400); Lợn Rừng
+/// 20 HP, không gây sát thương, chắc chắn rơi bình máu. `turn_secs` để thử hết giờ lượt.
+fn arena(turn_secs: u8) -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.start = Start {
+        map: 2,
+        x: 780,
+        y: 400,
+    };
+    let m = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
+    m.hp = 20;
+    m.attack = 0;
+    m.drops[0].chance = 1.0;
+    cat.battle.turn_secs = turn_secs;
+    cat
+}
+
+async fn start_arena(store: Arc<dyn Store>, turn_secs: u8) -> std::net::SocketAddr {
+    start_arena_with(store, arena(turn_secs)).await
+}
+
+async fn start_arena_with(store: Arc<dyn Store>, cat: Catalog) -> std::net::SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let shared = Shared::with_today(store, || Date {
+        year: 2026,
+        month: 11,
+        day: 29,
+    })
+    .with_walk_speed(u32::MAX)
+    .with_catalog(cat)
+    .with_seed(42);
+    tokio::spawn(serve(listener, shared));
+    addr
+}
+
+/// Đăng ký, tạo nhân vật, vào game ở đấu trường.
+async fn arena_player(
+    addr: std::net::SocketAddr,
+    user: &str,
+    name: &str,
+) -> (OwnedReadHalf, OwnedWriteHalf) {
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form(user)),
+    )
+    .await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create(name, [0; 6]),
+    )
+    .await;
+    enter_with_character(&mut r, &mut w).await;
+    (r, w)
+}
+
+/// Nước ăn được nhiều kiếm nhất ở đợt đầu.
+fn best_sword_move(b: &Board) -> match3::Move {
+    let moves = match3::legal_moves(b);
+    *moves
+        .iter()
+        .max_by_key(|m| {
+            let mut t = b.clone();
+            t.swap(m);
+            let (hit, _) = match3::find_runs(&t);
+            (0..64)
+                .filter(|&i| hit[i] && match3::piece::kind(t.cells[i]) == match3::piece::SWORD)
+                .count()
+        })
+        .unwrap()
+}
+
+/// Đánh tới hết trận, chạy lại từng lượt trên bàn của mình và kiểm CRC. Trả các gói sau cùng (có BattleEnd).
+async fn fight_to_the_end(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
+    mut board: Board,
+) -> Vec<Frame> {
+    for _ in 0..500 {
+        let got = exchange(
+            r,
+            w,
+            c2s::BATTLE_MOVE,
+            &client::battle_move(&best_sword_move(&board)),
+        )
+        .await;
+        for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_TURN) {
+            let t = client::battle_turn(&f.payload).unwrap();
+            assert!(client::replay(&mut board, &t), "CRC lệch sau lượt {t:?}");
+        }
+        if got.iter().any(|f| f.opcode == s2c::BATTLE_END) {
+            return got;
+        }
+    }
+    panic!("trận không kết thúc");
+}
+
+/// Thắng Lợn Rừng: EXP, Xu, bình máu; quái biến mất tới khi hồi sinh.
+async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
+    let (mut r, mut w) = arena_player(addr, user, name).await;
+
+    // Đứng ở (780, 400): Sói Xám (spawn 4, ở 1900) quá xa.
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(4)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Hãy lại gần Sói Xám để thách đấu")
+    );
+
+    // Mặc Áo vải (+20 HP tối đa): vào trận với 100/120 HP để thử uống bình.
+    let got = exchange(&mut r, &mut w, c2s::EQUIP, &[3]).await;
+    assert_eq!(
+        client::equipment(find(&got, s2c::EQUIPMENT)),
+        Some(vec![(1, 4, "Áo vải".to_string())])
+    );
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert_eq!(
+        (
+            start.spawn,
+            start.name.as_str(),
+            start.foe.hp,
+            start.player.hp,
+            start.player.max_hp
+        ),
+        (1, "Lợn Rừng", 20, 100, 120)
+    );
+    assert_eq!((start.turn_secs, start.first), (30, 0));
+    assert!(start.board.is_full() && !match3::has_run(&start.board));
+
+    // Trong trận: không đi lại, không thách đấu con khác; nước sai chỉ bị báo.
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &client::move_to(790, 400)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đang trong trận")
+    );
+    let bad = match3::Move::new(0, 0, 7, 7);
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_MOVE, &client::battle_move(&bad)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Nước đi không hợp lệ")
+    );
+
+    // Uống bình máu trong trận: hồi 20 HP (tới mức tối đa), mất lượt, quái đi.
+    let mut board = start.board;
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
+    let (side, item, name, hp, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
+    assert_eq!(
+        (side, item, name.as_str(), hp, mp, me.hp),
+        (0, 1, "Bình máu nhỏ", 20, 0, 120)
+    );
+    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 9);
+    let turns: Vec<_> = got
+        .iter()
+        .filter(|f| f.opcode == s2c::BATTLE_TURN)
+        .map(|f| client::battle_turn(&f.payload).unwrap())
+        .collect();
+    assert!(!turns.is_empty() && turns.iter().all(|t| t.side == 1));
+    for t in &turns {
+        assert!(client::replay(&mut board, t));
+    }
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("HP và nội lực đã đầy")
+    );
+
+    let got = fight_to_the_end(&mut r, &mut w, board).await;
+    let (result, exp, xu, items) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
+    assert_eq!(result, 1, "thắng");
+    assert!(exp >= 30 && xu >= 15, "EXP {exp}, Xu {xu}");
+    assert_eq!(items, [(1, "Bình máu nhỏ".to_string(), 1)]);
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu, xu);
+    assert_eq!(info.max_hp, 120);
+    // 10 − 1 bình đã uống + 1 bình rơi.
+    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 10);
+    let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
+    assert_eq!(mobs[0].state, 2, "chưa hồi sinh");
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Quái chưa hồi sinh")
+    );
+}
+
+#[tokio::test]
+async fn winning_a_battle_against_a_mob() {
+    let addr = start_arena(Arc::new(MemoryStore::default()), 30).await;
+    battle_flow(addr, "dau_si_01", "Đấu Sĩ Một").await;
+}
+
+#[tokio::test]
+async fn fleeing_and_disconnecting_free_the_mob() {
+    let addr = start_arena(Arc::new(MemoryStore::default()), 30).await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_02", "Đấu Sĩ Hai").await;
+    exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+
+    // Người khác không đánh được con đang bị đánh.
+    let (mut r2, mut w2) = arena_player(addr, "dau_si_03", "Đấu Sĩ Ba").await;
+    let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Quái đang bị người khác đánh")
+    );
+
+    // Bỏ chạy: không thưởng, quái sẵn sàng ngay.
+    let got = exchange(&mut r, &mut w, c2s::FLEE, &[]).await;
+    assert_eq!(
+        client::battle_end(find(&got, s2c::BATTLE_END)),
+        Some((2, 0, 0, vec![]))
+    );
+    assert_eq!(client::mobs(find(&got, s2c::MOBS)).unwrap()[0].state, 0);
+
+    // Người thứ hai đánh, rồi mất kết nối giữa trận: quái được thả.
+    let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
+    drop((r2, w2));
+    let mut freed = false;
+    for _ in 0..50 {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+        if got.iter().any(|f| f.opcode == s2c::BATTLE_START) {
+            freed = true;
+            break;
+        }
+    }
+    assert!(freed, "quái vẫn bị giữ sau khi người đánh mất kết nối");
+}
+
+#[tokio::test]
+async fn running_out_of_time_loses_the_turn() {
+    let addr = start_arena(Arc::new(MemoryStore::default()), 1).await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_04", "Đấu Sĩ Bốn").await;
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    let mut board = start.board;
+    // Không đi gì: sau 1 giây server báo mất lượt, rồi quái đi.
+    let f = tokio::time::timeout(std::time::Duration::from_secs(3), read_frame(&mut r))
+        .await
+        .expect("server phải báo hết giờ")
+        .unwrap();
+    assert_eq!(
+        (f.opcode, f.payload.as_slice()),
+        (s2c::BATTLE_SKIP, &[0u8][..])
+    );
+    let f = read_frame(&mut r).await.unwrap();
+    assert_eq!(f.opcode, s2c::BATTLE_TURN);
+    let t = client::battle_turn(&f.payload).unwrap();
+    assert_eq!(t.side, 1, "quái đi");
+    assert!(client::replay(&mut board, &t));
+}
+
+#[tokio::test]
+async fn the_battle_is_saved_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    let user = format!("bt_{tag}");
+    let addr = start_arena(Arc::new(pg), 30).await;
+    battle_flow(addr, &user, &format!("Đấu {tag}")).await;
+    // Kết nối mới: EXP, Xu, bình máu đã lưu.
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
+    let (info, bag, _) = enter_with_character(&mut r, &mut w).await;
+    assert!(info.character.exp >= 30 && info.character.xu >= 15);
+    assert_eq!(bag[0].qty, 10);
+    assert_eq!(info.max_hp, 120, "Áo vải vẫn đang mặc");
+}
+
+#[tokio::test]
+async fn shops_gear_and_points() {
+    let addr = start().await;
+    character_flow(addr, "tester_07", "Trần Quang Khải").await;
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::LOGIN,
+        &client::login("tester_07", "secret1"),
+    )
+    .await;
+    enter_with_character(&mut r, &mut w).await;
+    // Xong nhiệm vụ 1: cấp 2, 500 Xu, 15 bình máu, 5 điểm tiềm năng, 1 điểm kỹ năng; đứng cạnh Trưởng Làng.
+    quest_flow(&mut r, &mut w).await;
+
+    // Mở cửa hàng phải đứng gần.
+    let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &2u32.to_be_bytes()).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Hãy lại gần Thợ Rèn để mua bán")
+    );
+    walk(&mut r, &mut w, 880, 400).await;
+    let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &2u32.to_be_bytes()).await;
+    let (npc, name, list) = client::shop(find(&got, s2c::SHOP)).unwrap();
+    assert_eq!((npc, name.as_str()), (2, "Thợ Rèn"));
+    assert_eq!(
+        list.iter().map(|i| (i.0, i.2)).collect::<Vec<_>>(),
+        [(3, 100), (4, 100), (5, 150), (6, 500)]
+    );
+
+    // Bán 4 bình máu (5 Xu mỗi bình), rồi mua thử món Thợ Rèn không bán, món quá tiền.
+    let got = exchange(&mut r, &mut w, c2s::SELL, &client::sell(2, 0, 4)).await;
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu, 520);
+    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 11);
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, 1, 1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Thợ Rèn không bán Bình máu nhỏ")
+    );
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, 6, 2)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Không đủ Xu: cần 1000, có 520")
+    );
+    walk(&mut r, &mut w, 580, 400).await;
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(4, 1, 1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Đã mua 1 Bình máu nhỏ với 20 Xu")
+    );
+    assert_eq!(
+        client::character_info(find(&got, s2c::CHARACTER_INFO))
+            .unwrap()
+            .character
+            .xu,
+        500
+    );
+
+    // Mặc Kiếm gỗ: sức đánh 6 → 8 (cấp 2: 4 + 2).
+    assert_eq!(info.attack, 6);
+    let got = exchange(&mut r, &mut w, c2s::EQUIP, &[2]).await;
+    assert_eq!(
+        client::character_info(find(&got, s2c::CHARACTER_INFO))
+            .unwrap()
+            .attack,
+        8
+    );
+    let got = exchange(&mut r, &mut w, c2s::UNEQUIP, &[0]).await;
+    assert_eq!(client::equipment(find(&got, s2c::EQUIPMENT)), Some(vec![]));
+
+    // Bình máu khi HP đầy (lên cấp thì hồi đầy).
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("HP đã đầy")
+    );
+
+    // Điểm tiềm năng: không cộng quá số đang có; cộng 3 vào Thể lực (+30 HP tối đa).
+    let got = exchange(&mut r, &mut w, c2s::ADD_POINTS, &client::add_points(0, 6)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Chỉ còn 5 điểm tiềm năng")
+    );
+    let got = exchange(&mut r, &mut w, c2s::ADD_POINTS, &client::add_points(1, 3)).await;
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(
+        (
+            info.character.points,
+            info.character.alloc,
+            info.character.skill_points,
+            info.max_hp
+        ),
+        (2, [0, 3, 0, 0], 1, 150)
+    );
+}
+
+#[tokio::test]
+async fn learning_and_using_a_skill() {
+    // Lợn Rừng cho 100 EXP: thắng một trận là lên cấp 2, có 1 điểm kỹ năng.
+    let mut cat = arena(30);
+    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().exp = 100;
+    let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
+    let (mut r, mut w) = arena_player(addr, "phap_su_01", "Pháp Sư Một").await; // hệ Hỏa
+
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Không còn điểm kỹ năng")
+    );
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    let got = fight_to_the_end(&mut r, &mut w, start.board).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Lên cấp 2!")
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(3)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Sấm Sét không thuộc hệ của bạn")
+    );
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1)).await;
+    let skills = client::skills(find(&got, s2c::SKILLS)).unwrap();
+    assert_eq!(
+        skills
+            .iter()
+            .map(|k| (k.id, k.name.as_str(), k.level, k.damage))
+            .collect::<Vec<_>>(),
+        [(1, "Cầu Lửa", 1, 15), (2, "Mưa Lửa", 0, 30)]
+    );
+    assert_eq!(
+        client::character_info(find(&got, s2c::CHARACTER_INFO))
+            .unwrap()
+            .character
+            .skill_points,
+        0
+    );
+
+    // Đánh con Lợn Rừng thứ hai (spawn 2, ở 1100): kỹ năng chưa học bị từ chối; Cầu Lửa gây 15, tốn 10 nội lực.
+    walk(&mut r, &mut w, 1080, 400).await;
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(2)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    assert_eq!(start.player.mp, 60, "lên cấp thì hồi đầy nội lực");
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(2)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Chưa học Mưa Lửa")
+    );
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1)).await;
+    let c = client::battle_cast(find(&got, s2c::BATTLE_CAST)).unwrap();
+    assert_eq!(
+        (
+            c.side,
+            c.name.as_str(),
+            c.damage,
+            c.mp,
+            c.player.mp,
+            c.foe.hp,
+            c.next
+        ),
+        (0, "Cầu Lửa", 15, 10, 50, 5, 1)
+    );
+    let mut board = start.board;
+    for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_TURN) {
+        assert!(client::replay(
+            &mut board,
+            &client::battle_turn(&f.payload).unwrap()
+        ));
+    }
+    let got = fight_to_the_end(&mut r, &mut w, board).await;
+    assert_eq!(
+        client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
+        1
     );
 }

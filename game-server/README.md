@@ -2,7 +2,7 @@
 
 Backend Rust của bản Unity (`games/`): server TCP với giao thức riêng của project. Project Cargo riêng, không thuộc workspace `app/` (công cụ bot).
 
-Hiện có: kết nối TCP, Hello, đăng ký, đăng nhập, Ping, vào game, bảng lựa chọn tạo nhân vật, tạo nhân vật, thông tin nhân vật, túi đồ, nhiệm vụ (nói chuyện với NPC, đưa vật phẩm, đạt cấp, đến bản đồ; nhận thưởng), bản đồ với NPC và cổng, di chuyển do server kiểm (phải lại gần NPC/cổng mới dùng được, không báo cáo từ xa). Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
+Hiện có: kết nối TCP, Hello, đăng ký, đăng nhập, Ping, vào game, bảng lựa chọn tạo nhân vật, tạo nhân vật, thông tin nhân vật, túi đồ, nhiệm vụ (nói chuyện với NPC, đưa vật phẩm, đạt cấp, đến bản đồ; nhận thưởng), bản đồ với NPC và cổng, di chuyển do server kiểm (phải lại gần NPC/cổng mới dùng được, không báo cáo từ xa), quái trên bản đồ và trận đấu match-3 do server tính, vật phẩm và cửa hàng NPC, trang bị, điểm tiềm năng, kỹ năng. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
 
 > **Quyết định (29/11): chỉ một máy chủ.** Không có tính năng chọn máy chủ: mỗi tài khoản một nhân vật, tên nhân vật không trùng trên cả server. (Gói ServerList và cột `server_id` của bản đầu đã bỏ, migration 0002.)
 
@@ -110,6 +110,18 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 8 | TalkNpc | `u32 mã NPC`. Cần đã vào game (EnterGame có nhân vật). Phải đứng trong 3 ô quanh NPC |
 | 9 | Move | `u16 x, u16 y`: vị trí mới. Cần đã vào game. Hợp lệ thì server không trả gì; không thì trả Position |
 | 10 | UsePortal | `u32 mã cổng`. Cần đã vào game. Phải đứng trong 2 ô quanh cổng và đủ cấp |
+| 11 | Challenge | `u32 mã spawn` (con quái trong gói Mobs). Phải đứng trong 3 ô quanh quái; quái sẵn sàng |
+| 12 | BattleMove | `u8 r1, u8 c1, u8 r2, u8 c2`: đổi chỗ hai ô kề nhau (hàng 0 ở trên). Nước sai hay chưa tới lượt chỉ bị báo (Notice) |
+| 13 | Flee | rỗng. Bỏ chạy: không thưởng |
+| 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP/nội lực. Trong trận, ở lượt mình: hồi rồi mất lượt |
+| 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
+| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền): cởi vào túi |
+| 17 | AddPoints | `u8 chỉ số (0 Sức mạnh, 1 Thể lực, 2 Nội công, 3 Phòng thủ), u16 số điểm` |
+| 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng |
+| 19 | Buy | `u32 mã NPC, u32 mã vật phẩm, u16 số lượng` (1–999). Đứng gần, đủ Xu, túi đủ chỗ |
+| 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng |
+| 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp, tốn 1 điểm kỹ năng |
+| 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
 
 ### Server → Client
 
@@ -119,10 +131,10 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 2 | RegisterResult | thành công: `u8 1, str tên đăng nhập, str họ và tên`; không: `u8 0, str câu báo lỗi`. Thành công thì kết nối coi như đã đăng nhập |
 | 3 | LoginResult | như RegisterResult |
 | 4 | Pong | `u32` số của Ping |
-| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Bag, Quests |
+| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Bag, Equipment, Skills, Quests |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
-| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y` |
+| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng, u16×4 điểm đã cộng (Sức mạnh, Thể lực, Nội công, Phòng thủ), u32 điểm kỹ năng, u32 sức đánh, u32 phòng thủ`. Mức tối đa, sức đánh, phòng thủ đã tính cả đồ đang mặc |
 | 9 | Bag | `u8 sức chứa` (42), `u8 số ô có đồ`; mỗi ô: `u8 ô (0..41), u32 mã vật phẩm, str tên, u16 số lượng` |
 | 10 | Quests | nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm (từ 0), u32 tiến độ, u8 số bước`; mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng (túi đầy) |
 | 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời` |
@@ -130,6 +142,16 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 13 | Notice | `str thông báo` (lên cấp, túi đầy, chưa lại gần NPC, chưa đủ cấp qua cổng…) |
 | 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`. Gửi lúc vào game và sau khi qua cổng |
 | 15 | Position | `u16 x, u16 y`: vị trí server đang giữ, khi Move bị từ chối. Client phải đưa nhân vật về đây |
+| 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Gửi sau Map và sau mỗi trận |
+| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp`, khối chỉ số người chơi, khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn` |
+| 18 | BattleTurn | một lượt (của người chơi hoặc quái): `u8 bên (0/1), u8 r1, c1, r2, c2, u16 n, n × u8 viên mới rơi, u16×7 số viên đã ăn, u32 sát thương, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ u8×64 bàn mới], u32 CRC của bàn` |
+| 19 | BattleSkip | `u8 bên`: hết giờ, bên đó mất lượt |
+| 20 | BattleEnd | `u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu, u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`; sau đó CharacterInfo, Bag, Quests, Mobs |
+| 21 | Equipment | đồ đang mặc. `u8 n`; mỗi món: `u8 ô trang bị, u32 mã, str tên` |
+| 22 | Shop | `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại` |
+| 23 | BattleItem | dùng bình trong trận: `u8 bên, u32 mã, str tên, u32 HP hồi, u32 nội lực hồi`, khối người chơi |
+| 24 | Skills | kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần, u8 cấp đã học (0 chưa học), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương, u32 hồi máu` |
+| 25 | BattleCast | dùng kỹ năng trong trận: `u8 bên, u32 mã, str tên, u32 sát thương, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -139,7 +161,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–10 khi chưa đăng nhập, hoặc TalkNpc/Move/UsePortal khi chưa vào game;
+- gửi gói 5–22 khi chưa đăng nhập, hoặc gói 8–22 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối.
@@ -211,6 +233,120 @@ Không hợp lệ thì server giữ vị trí cũ và gửi Position. Vị trí 
 
 Chưa có: ô cấm (tường, vực) nên chưa chặn đi xuyên vật cản; dữ liệu lưới ô của bản đồ; người chơi khác và quái trên bản đồ.
 
+## Trận đấu
+
+Luật bàn cờ ở `src/match3.rs`, chép từ `games/Assets/Games/Core/Match3` (C#) cùng các ca test, để client và server tính giống nhau: bàn 8×8; đổi hai ô kề nhau tạo đoạn ≥ 3; mọi đoạn bị xoá cùng lúc; kiếm lửa bị ăn thì nổ 3×3 (nổ lan); viên rơi xuống; lấp từng cột trái sang phải, từ dưới lên; lặp tới hết đoạn; có đoạn ≥ 4 thì đi tiếp. Hết nước thì server xếp lại bàn.
+
+Trận (`src/battle.rs`, nối gói tin ở `src/server/fight.rs`) **do server tính**: server giữ bàn và bộ sinh số, kiểm từng nước đi, sinh viên mới, chạy AI quái, tính sát thương. Client chỉ gửi nước đi. Mỗi BattleTurn mang danh sách viên mới đã rơi và CRC của bàn: client chạy lại lượt đó bằng `ListRefill` rồi so CRC (`client::replay` trong Rust; `BoardHash.Crc32` bên C#).
+
+| Viên | Hiệu quả (cho bên vừa đi) |
+|---|---|
+| kiếm, kiếm lửa | sát thương = số viên × sức đánh; nộ đầy thì gấp đôi rồi nộ về 0 |
+| tim | hồi `heal_per_heart` HP mỗi viên |
+| âm dương | thêm `mana_per_yin_yang` nội lực mỗi viên |
+| đào | thêm `rage_per_peach` nộ mỗi viên (tối đa `rage_full`) |
+| giọt nước, sao, vàng | chỉ người chơi: EXP, Xu, nhận khi thắng |
+
+Viên bị nổ cũng tính cho bên vừa đi. Sức đánh của người chơi là `player_attack_base + player_attack_per_level × cấp`; của quái là `attack` trong dữ liệu. Quái chọn nước theo trọng số `ai` (như `MobAi` bên C#).
+
+- **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
+- **Hết trận**: HP một bên về 0. Thắng: EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Thua: HP còn `lose_hp_percent`% HP tối đa, không thưởng. Bỏ chạy: giữ HP lúc đó, không thưởng.
+- HP và nội lực **mang qua trận**: vào trận với HP đang có, hết trận lưu lại.
+- **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, nội lực, vị trí.
+- Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác (server báo "Đang trong trận").
+- Kết quả trận (HP, EXP, cấp, Xu, đồ rơi, nhiệm vụ) lưu trong một transaction như mọi thao tác khác.
+
+**Quái trên bản đồ**: mỗi `[[spawn]]` là một con đứng ở (x, y). Một con chỉ một người đánh một lúc; bị đánh thắng thì biến mất `respawn_secs` giây (thua hay bỏ chạy thì sẵn sàng ngay). Trạng thái quái giữ trong bộ nhớ server (`src/mobs.rs`), tắt server thì mọi con hồi sinh.
+
+```toml
+[[mob]]
+id = 1
+name = "Lợn Rừng"
+level = 2
+hp = 60
+mp = 30
+attack = 4            # sát thương mỗi viên kiếm quái ăn
+exp = 30              # thưởng khi thắng
+xu = 15
+ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
+drops = [{ item = 1, qty = 1, chance = 0.3 }]
+
+[[spawn]]
+id = 1
+mob = 1
+map = 2
+x = 800
+y = 400
+respawn_secs = 10
+
+[battle]              # không khai thì dùng mặc định
+turn_secs = 30
+heal_per_heart = 3
+```
+
+Mọi con số (sức đánh, hồi máu, nộ, EXP) là **số tạm** của project, đổi trong `[battle]` và `[[mob]]`. Chưa có: kỹ năng, quái dùng kỹ năng, dùng bình trong trận, đánh boss nhiều người.
+
+## Vật phẩm, trang bị, chỉ số, cửa hàng
+
+Tất cả nằm trong `data/world.toml`: `[[item]]` (vật phẩm), `shop` của NPC, `[character]` (công thức chỉ số), `start_items` (túi khởi đầu). Logic ở `src/inventory.rs` và `src/stats.rs`.
+
+```toml
+[[item]]
+id = 1
+name = "Bình máu nhỏ"
+stack = 99            # số lượng tối đa một ô
+price = 20            # giá mua ở cửa hàng
+sell = 5              # cửa hàng mua lại (0 là không bán được)
+use = { hp = 50 }
+
+[[item]]
+id = 3
+name = "Kiếm gỗ"
+price = 100
+sell = 25
+equip = { slot = "weapon", level = 1, attack = 2 }   # slot: weapon, armor, hat, shoes, ring, necklace
+
+[[npc]]
+id = 2
+name = "Thợ Rèn"
+...
+shop = [3, 4, 5, 6]   # NPC có shop thì bán các món này và mua lại đồ của người chơi
+```
+
+**Chỉ số** (`stats.rs`) không lưu mà tính mỗi lần, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi theo:
+
+| Chỉ số | Công thức (số mặc định, đổi trong `[character]`, `[battle]`) |
+|---|---|
+| HP tối đa | 100 + 20 × (cấp − 1) + 10 × Thể lực + HP của đồ |
+| Nội lực tối đa | 50 + 10 × (cấp − 1) + 5 × Nội công + nội lực của đồ |
+| Sức đánh (mỗi viên kiếm) | 4 + 1 × cấp + 2 × Sức mạnh + sức đánh của đồ |
+| Phòng thủ | 1 × Phòng thủ + phòng thủ của đồ; mỗi viên kiếm đối thủ ăn bớt bấy nhiêu sát thương (còn ít nhất 1) |
+
+- **Điểm**: mỗi lần lên cấp nhận 5 điểm tiềm năng và 1 điểm kỹ năng; lên cấp thì hồi đầy HP, nội lực.
+- **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Trong trận: ở lượt mình, dùng xong mất lượt.
+- **Mặc đồ**: đủ cấp; ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống. Cởi đồ làm mức tối đa giảm thì HP, nội lực bị giới hạn lại.
+- **Cửa hàng**: phải đứng gần NPC (3 ô), như nói chuyện. Mua cần đủ Xu và túi đủ chỗ; bán theo giá `sell`.
+- Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán khi đang trong trận.
+
+## Kỹ năng
+
+`[[skill]]` trong `data/world.toml`. Học hoặc nâng một cấp tốn 1 điểm kỹ năng; chỉ học được kỹ năng đúng hệ (hoặc `element = 0`), đủ cấp nhân vật, chưa tới `max_level`.
+
+```toml
+[[skill]]
+id = 1
+name = "Cầu Lửa"
+element = 1           # 1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ
+level = 1             # cấp nhân vật tối thiểu
+max_level = 5         # mặc định 5
+mp = 10               # nội lực mỗi lần dùng
+damage = 15           # sát thương ở cấp kỹ năng 1
+damage_per_level = 5  # thêm mỗi cấp kỹ năng
+# heal, heal_per_level: hồi máu
+```
+
+Trong trận, ở lượt mình: tốn nội lực, gây sát thương (không bị phòng thủ trừ) và/hoặc hồi máu, rồi mất lượt (BattleCast). Nội lực có được từ viên âm dương. Bộ mẫu có 2 kỹ năng mỗi hệ (tên do project đặt). Chưa có: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ (phá ô, đổi viên), hiệu ứng kéo dài nhiều lượt.
+
 ## Nhiệm vụ
 
 Nhiệm vụ cũng nằm trong `data/world.toml`. Bộ hiện có là chuỗi mẫu 3 nhiệm vụ của project.
@@ -235,7 +371,7 @@ reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số l
 | `level` | nhân vật đạt cấp `level` (tự bỏ qua nếu đã đủ) | có |
 | `talk` | nói chuyện với NPC `npc` | có |
 | `give` | nói chuyện với NPC `npc` khi trong túi có đủ `count` món `item`; số đó bị trừ | có |
-| `kill` | thắng `count` trận với quái `mob` | xử lý xong (`quests::won_battle`), chờ hệ thống trận đấu gọi tới |
+| `kill` | thắng `count` trận với quái `mob` | có |
 | `reach` | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) | có |
 
 **Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Ví dụ:
@@ -259,11 +395,14 @@ Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, t
 
 ## Database
 
-`migrations/0001_accounts_characters.sql`, `0002_single_server_stats_bag.sql`, `0003_character_quests.sql`:
+`migrations/0001_accounts_characters.sql` … `0004_points_equipment_skills.sql`:
 
 - `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
 - `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, nội lực, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào hai ràng buộc này để báo đúng lỗi khi hai người tạo cùng lúc.
 - `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
+- `characters` (0004): thêm điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số (`p_strength`, `p_vitality`, `p_energy`, `p_defense`). Nhân vật có trước được bù điểm của các cấp đã lên.
+- `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
+- `character_skills`: kỹ năng đã học (`character_id`, `skill_id`, `level`).
 - `character_quests`: tiến độ nhiệm vụ (`character_id`, `quest_id`, `step`, `progress`, `done`). Chỉ lưu tiến độ; nội dung nhiệm vụ ở `data/world.toml`.
 
 ## Cấu trúc
@@ -274,15 +413,22 @@ src/
   rules.rs       luật đăng ký, ngày tháng
   accounts.rs    băm mật khẩu, register/login
   characters.rs  bảng lựa chọn, luật tên, chỉ số theo cấp, tạo nhân vật
-  items.rs       danh mục vật phẩm, sức chứa túi, túi khởi đầu, thêm/trừ đồ
-  world.rs       đọc và kiểm tra data/world.toml (bản đồ, NPC, cổng, quái, nhiệm vụ), khoảng cách
+  items.rs       túi 42 ô: thêm (xếp chồng), trừ, lấy theo ô
+  stats.rs       chỉ số tính từ cấp, điểm, đồ đang mặc
+  inventory.rs   dùng vật phẩm, mặc/cởi đồ, cộng điểm, học kỹ năng, mua/bán ở cửa hàng
+  world.rs       đọc và kiểm tra data/world.toml (bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ), khoảng cách
   movement.rs    kiểm tra bước đi (tốc độ)
+  match3.rs      luật bàn cờ, AI quái (chép từ C#)
+  battle.rs      trận đấu: lượt, hiệu quả các viên, thắng thua
+  mobs.rs        trạng thái quái trên bản đồ (đang bị đánh, chờ hồi sinh)
+  rng.rs         bộ sinh số có seed
   quests.rs      xử lý sự kiện nhiệm vụ, trả thưởng
   store.rs       trait Store (async), MemoryStore
   pg.rs          PgStore (sqlx), chạy migration
-  server.rs      nhận kết nối, xử lý từng gói; server::client dựng/đọc gói cho test và client thử
+  server/mod.rs  nhận kết nối (task đọc gói riêng, đồng hồ lượt), xử lý từng gói; server::client dựng/đọc gói cho test và client thử
+  server/fight.rs  thách đấu, nước đi, lượt quái, hết giờ, bỏ chạy, hết trận
   main.rs        đọc địa chỉ và DATABASE_URL, chỉ cho loopback, Ctrl+C để dừng
-data/world.toml  bản đồ, NPC, cổng, quái, nhiệm vụ
+data/world.toml  bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ, công thức
 migrations/      SQL tạo bảng
 examples/try_client.rs
 tests/tcp.rs     chạy server thật trên cổng ngẫu nhiên, nói chuyện qua TCP (bộ nhớ, và PostgreSQL khi có TEST_DATABASE_URL)
@@ -291,10 +437,13 @@ docker-compose.yml, .env.example
 
 ## Việc tiếp theo
 
+Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên làm: [docs/remake/roadmap.md](../docs/remake/roadmap.md). Phần của server:
+
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
-2. **Thao tác túi đồ**: dùng, vứt, sắp xếp; gói cập nhật túi (cả túi / một ô / thêm một món); trang bị (ô mặc trên người).
-3. **Nhiệm vụ**: nối `kill` vào trận đấu khi có; nhiệm vụ hằng ngày (số lượt mỗi ngày, reset 0 giờ); trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào).
+2. **Túi đồ**: vứt, sắp xếp; gói cập nhật túi chỉ gửi phần đổi; độ bền đồ, nâng cấp, chế tạo.
+3. **Nhiệm vụ**: nhiệm vụ hằng ngày (số lượt mỗi ngày, reset 0 giờ); trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào).
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback.
 5. Giới hạn số kết nối và số lần đăng ký theo IP trước khi mở ra ngoài.
-6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh, quái; rồi trận đấu do server tính (nối vào bước `kill`).
+6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
+8. Trận đấu: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ, boss nhiều người đánh.
 7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).

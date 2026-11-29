@@ -171,6 +171,8 @@ async fn main() {
             .map(|n| (n.2, n.3))
             .unwrap()
     };
+    let f = read_frame(&mut r).await.unwrap();
+    show(&f); // Mobs
 
     let f = read_frame(&mut r).await.unwrap();
     assert_eq!(f.opcode, s2c::BAG);
@@ -179,8 +181,11 @@ async fn main() {
     for b in rows {
         println!("    ô {}: {} ×{}", b.slot, b.name, b.qty);
     }
-    let f = read_frame(&mut r).await.unwrap();
-    show(&f);
+    for _ in 0..3 {
+        // Equipment, Skills, Quests
+        let f = read_frame(&mut r).await.unwrap();
+        show(&f);
+    }
 
     println!("→ Nói chuyện với Trưởng Làng ngay tại chỗ (chưa đi tới)");
     for f in talk(&mut r, &mut w, 1).await {
@@ -300,6 +305,30 @@ fn show(f: &Frame) {
                 .map(|b| format!("{} ×{}", b.name, b.qty))
                 .collect();
             println!("← Túi: {}", list.join(", "));
+        }
+        s2c::MOBS => {
+            let mobs = client::mobs(&f.payload).unwrap();
+            println!("← Quái trên bản đồ: {}", mobs.len());
+        }
+        s2c::EQUIPMENT => {
+            let list = client::equipment(&f.payload).unwrap();
+            let names: Vec<_> = list.iter().map(|e| e.2.as_str()).collect();
+            println!(
+                "← Đang mặc: {}",
+                if names.is_empty() {
+                    "không có".into()
+                } else {
+                    names.join(", ")
+                }
+            );
+        }
+        s2c::SKILLS => {
+            for k in client::skills(&f.payload).unwrap() {
+                println!(
+                    "← Kỹ năng {} (cần cấp {}): đã học cấp {}/{}, tốn {} nội lực",
+                    k.name, k.need_level, k.level, k.max_level, k.mp
+                );
+            }
         }
         other => println!("← gói {other}"),
     }

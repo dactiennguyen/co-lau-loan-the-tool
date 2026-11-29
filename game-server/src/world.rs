@@ -8,7 +8,8 @@ use std::collections::{HashMap, HashSet};
 use serde::Deserialize;
 
 use crate::characters;
-use crate::items;
+use crate::items::BAG_CAPACITY;
+use crate::match3::AiWeights;
 
 /// Đơn vị server của một ô lưới.
 pub const TILE: u16 = 32;
@@ -16,6 +17,8 @@ pub const TILE: u16 = 32;
 pub const TALK_RANGE: u32 = 3 * TILE as u32;
 /// Khoảng cách xa nhất để đi qua cổng: 2 ô.
 pub const PORTAL_RANGE: u32 = 2 * TILE as u32;
+/// Khoảng cách xa nhất để thách đấu quái: 3 ô.
+pub const CHALLENGE_RANGE: u32 = 3 * TILE as u32;
 
 /// Giới hạn độ dài (ký tự) và số lượng, để mỗi gói gửi xuống (Map, Quests, QuestDone) nằm gọn trong một khung.
 pub const NAME_MAX: usize = 100;
@@ -49,6 +52,192 @@ pub struct NpcDef {
     pub map: u16,
     pub x: u16,
     pub y: u16,
+    /// Vật phẩm NPC bán (có thì NPC là cửa hàng, cũng mua lại đồ của người chơi).
+    #[serde(default)]
+    pub shop: Vec<u32>,
+}
+
+/// Ô trang bị trên người.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EquipSlot {
+    Weapon,
+    Armor,
+    Hat,
+    Shoes,
+    Ring,
+    Necklace,
+}
+
+impl EquipSlot {
+    pub const ALL: [EquipSlot; 6] = [
+        EquipSlot::Weapon,
+        EquipSlot::Armor,
+        EquipSlot::Hat,
+        EquipSlot::Shoes,
+        EquipSlot::Ring,
+        EquipSlot::Necklace,
+    ];
+
+    /// Số ô trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền.
+    pub fn index(self) -> u8 {
+        self as u8
+    }
+
+    pub fn from_index(i: u8) -> Option<EquipSlot> {
+        Self::ALL.get(i as usize).copied()
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            EquipSlot::Weapon => "vũ khí",
+            EquipSlot::Armor => "áo",
+            EquipSlot::Hat => "nón",
+            EquipSlot::Shoes => "giày",
+            EquipSlot::Ring => "nhẫn",
+            EquipSlot::Necklace => "dây chuyền",
+        }
+    }
+}
+
+/// Công dụng khi dùng (bình máu, bình nội lực).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UseEffect {
+    #[serde(default)]
+    pub hp: u32,
+    #[serde(default)]
+    pub mp: u32,
+}
+
+/// Trang bị: ô mặc, cấp tối thiểu, chỉ số cộng thêm.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EquipDef {
+    pub slot: EquipSlot,
+    #[serde(default)]
+    pub level: u16,
+    #[serde(default)]
+    pub attack: u32,
+    #[serde(default)]
+    pub defense: u32,
+    #[serde(default)]
+    pub hp: u32,
+    #[serde(default)]
+    pub mp: u32,
+}
+
+/// Vật phẩm.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ItemDef {
+    pub id: u32,
+    pub name: String,
+    /// Số lượng tối đa trong một ô (1 là không xếp chồng).
+    #[serde(default = "one")]
+    pub stack: u16,
+    /// Giá mua ở cửa hàng (Xu).
+    #[serde(default)]
+    pub price: u64,
+    /// Giá cửa hàng mua lại (Xu); 0 là không bán được.
+    #[serde(default)]
+    pub sell: u64,
+    #[serde(default, rename = "use")]
+    pub use_effect: Option<UseEffect>,
+    #[serde(default)]
+    pub equip: Option<EquipDef>,
+}
+
+fn one() -> u16 {
+    1
+}
+
+/// Kỹ năng: dùng trong trận ở lượt của mình, tốn nội lực, mất lượt. Hiệu quả ở cấp kỹ năng `k`:
+/// sát thương `damage + damage_per_level × (k − 1)` (không bị phòng thủ trừ), hồi `heal + heal_per_level × (k − 1)`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SkillDef {
+    pub id: u32,
+    pub name: String,
+    /// Hệ học được: 1 Hỏa, 2 Lôi, 4 Thủy; 0 là hệ nào cũng học được.
+    #[serde(default)]
+    pub element: u8,
+    /// Cấp nhân vật tối thiểu để học.
+    #[serde(default = "one_u16")]
+    pub level: u16,
+    #[serde(default = "five")]
+    pub max_level: u8,
+    /// Nội lực tốn mỗi lần dùng.
+    pub mp: u32,
+    #[serde(default)]
+    pub damage: u32,
+    #[serde(default)]
+    pub damage_per_level: u32,
+    #[serde(default)]
+    pub heal: u32,
+    #[serde(default)]
+    pub heal_per_level: u32,
+}
+
+fn one_u16() -> u16 {
+    1
+}
+
+fn five() -> u8 {
+    5
+}
+
+impl SkillDef {
+    /// `(sát thương, hồi máu)` ở cấp kỹ năng `k` (từ 1).
+    pub fn effect(&self, k: u8) -> (u32, u32) {
+        let up = k.max(1) as u32 - 1;
+        (
+            self.damage + self.damage_per_level * up,
+            self.heal + self.heal_per_level * up,
+        )
+    }
+
+    pub fn fits(&self, element: u8) -> bool {
+        self.element == 0 || self.element == element
+    }
+}
+
+/// Công thức chỉ số nhân vật (số tạm của project), khai `[character]` để đổi.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CharacterRules {
+    /// HP tối đa = `hp_base + hp_per_level × (cấp − 1) + hp_per_vitality × Thể lực` + đồ.
+    pub hp_base: u32,
+    pub hp_per_level: u32,
+    pub hp_per_vitality: u32,
+    /// Nội lực tối đa = `mp_base + mp_per_level × (cấp − 1) + mp_per_energy × Nội công` + đồ.
+    pub mp_base: u32,
+    pub mp_per_level: u32,
+    pub mp_per_energy: u32,
+    /// Sức đánh cộng thêm mỗi điểm Sức mạnh (ngoài phần theo cấp ở `[battle]`).
+    pub attack_per_strength: u32,
+    /// Phòng thủ mỗi điểm Phòng thủ: mỗi viên kiếm đối thủ ăn bớt bấy nhiêu sát thương (còn ít nhất 1).
+    pub defense_per_point: u32,
+    /// Điểm tiềm năng và điểm kỹ năng nhận mỗi lần lên cấp.
+    pub points_per_level: u32,
+    pub skill_points_per_level: u32,
+}
+
+impl Default for CharacterRules {
+    fn default() -> Self {
+        CharacterRules {
+            hp_base: 100,
+            hp_per_level: 20,
+            hp_per_vitality: 10,
+            mp_base: 50,
+            mp_per_level: 10,
+            mp_per_energy: 5,
+            attack_per_strength: 2,
+            defense_per_point: 1,
+            points_per_level: 5,
+            skill_points_per_level: 1,
+        }
+    }
 }
 
 /// Cổng: đứng gần (`PORTAL_RANGE`) thì đi được sang `to_map` ở `(to_x, to_y)`.
@@ -68,11 +257,97 @@ pub struct PortalDef {
     pub min_level: u16,
 }
 
+/// Loại quái và chỉ số trong trận.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MobDef {
     pub id: u32,
     pub name: String,
+    pub level: u16,
+    pub hp: u32,
+    /// Nội lực tối đa.
+    #[serde(default)]
+    pub mp: u32,
+    /// Sát thương mỗi viên kiếm quái ăn.
+    pub attack: u32,
+    /// Bớt bấy nhiêu sát thương mỗi viên kiếm người chơi ăn (còn ít nhất 1).
+    #[serde(default)]
+    pub defense: u32,
+    /// EXP và Xu người chơi nhận khi thắng (chưa kể giọt nước, sao, vàng ăn trong trận).
+    #[serde(default)]
+    pub exp: u64,
+    #[serde(default)]
+    pub xu: u64,
+    /// Cách quái chọn nước (như `MobAiWeights` bên C#).
+    #[serde(default)]
+    pub ai: AiWeights,
+    #[serde(default)]
+    pub drops: Vec<Drop>,
+}
+
+/// Đồ rơi khi thắng: `chance` là xác suất 0..1.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drop {
+    pub item: u32,
+    pub qty: u16,
+    pub chance: f64,
+}
+
+/// Một con quái đứng trên bản đồ. Bị đánh thắng thì biến mất `respawn_secs` giây rồi hiện lại.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpawnDef {
+    pub id: u32,
+    pub mob: u32,
+    pub map: u16,
+    pub x: u16,
+    pub y: u16,
+    #[serde(default = "default_respawn")]
+    pub respawn_secs: u32,
+}
+
+fn default_respawn() -> u32 {
+    10
+}
+
+/// Luật trận đấu. Mọi số đều có mặc định (số tạm của project), khai `[battle]` để đổi.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BattleRules {
+    /// Thời gian mỗi lượt của người chơi; hết giờ thì mất lượt.
+    pub turn_secs: u8,
+    pub heal_per_heart: u32,
+    pub mana_per_yin_yang: u32,
+    pub rage_per_peach: u32,
+    /// Nộ đầy thì đòn kiếm kế tiếp gấp đôi, rồi nộ về 0.
+    pub rage_full: u32,
+    pub exp_per_drop: u64,
+    pub exp_per_star: u64,
+    pub xu_per_gold: u64,
+    /// Sát thương mỗi viên kiếm của người chơi: `player_attack_base + player_attack_per_level × cấp`.
+    pub player_attack_base: u32,
+    pub player_attack_per_level: u32,
+    /// Thua thì HP còn bấy nhiêu phần trăm HP tối đa.
+    pub lose_hp_percent: u32,
+}
+
+impl Default for BattleRules {
+    fn default() -> Self {
+        BattleRules {
+            turn_secs: 30,
+            heal_per_heart: 3,
+            mana_per_yin_yang: 2,
+            rage_per_peach: 5,
+            rage_full: 100,
+            exp_per_drop: 2,
+            exp_per_star: 4,
+            xu_per_gold: 2,
+            player_attack_base: 4,
+            player_attack_per_level: 1,
+            lose_hp_percent: 33,
+        }
+    }
 }
 
 /// Chỗ nhân vật mới xuất hiện.
@@ -179,6 +454,15 @@ pub struct QuestDef {
 #[serde(deny_unknown_fields)]
 pub struct Catalog {
     pub start: Start,
+    /// Túi đồ của nhân vật mới: `[mã vật phẩm, số lượng]`.
+    #[serde(default)]
+    pub start_items: Vec<(u32, u16)>,
+    #[serde(default)]
+    pub character: CharacterRules,
+    #[serde(default, rename = "item")]
+    pub items: Vec<ItemDef>,
+    #[serde(default, rename = "skill")]
+    pub skills: Vec<SkillDef>,
     #[serde(default, rename = "map")]
     pub maps: Vec<MapDef>,
     #[serde(default, rename = "npc")]
@@ -187,6 +471,10 @@ pub struct Catalog {
     pub portals: Vec<PortalDef>,
     #[serde(default, rename = "mob")]
     pub mobs: Vec<MobDef>,
+    #[serde(default, rename = "spawn")]
+    pub spawns: Vec<SpawnDef>,
+    #[serde(default)]
+    pub battle: BattleRules,
     #[serde(default, rename = "quest")]
     pub quests: Vec<QuestDef>,
 }
@@ -228,6 +516,33 @@ impl Catalog {
         self.maps.iter().find(|m| m.id == id)
     }
 
+    pub fn item(&self, id: u32) -> Option<&ItemDef> {
+        self.items.iter().find(|i| i.id == id)
+    }
+
+    /// Tên hiện cho người chơi; mã không có trong dữ liệu thì "Vật phẩm #mã".
+    pub fn item_name(&self, id: u32) -> String {
+        self.item(id)
+            .map_or_else(|| format!("Vật phẩm #{id}"), |i| i.name.clone())
+    }
+
+    /// Số lượng tối đa một ô; mã không có thì 1.
+    pub fn stack(&self, id: u32) -> u16 {
+        self.item(id).map_or(1, |i| i.stack.max(1))
+    }
+
+    pub fn skill(&self, id: u32) -> Option<&SkillDef> {
+        self.skills.iter().find(|k| k.id == id)
+    }
+
+    pub fn mob(&self, id: u32) -> Option<&MobDef> {
+        self.mobs.iter().find(|m| m.id == id)
+    }
+
+    pub fn spawn(&self, id: u32) -> Option<&SpawnDef> {
+        self.spawns.iter().find(|s| s.id == id)
+    }
+
     pub fn portal(&self, id: u32) -> Option<&PortalDef> {
         self.portals.iter().find(|p| p.id == id)
     }
@@ -249,12 +564,12 @@ impl Catalog {
         duplicates(&mut out, "NPC", self.npcs.iter().map(|n| n.id));
         duplicates(&mut out, "cổng", self.portals.iter().map(|p| p.id));
         duplicates(&mut out, "quái", self.mobs.iter().map(|m| m.id));
+        duplicates(&mut out, "spawn", self.spawns.iter().map(|s| s.id));
         duplicates(&mut out, "nhiệm vụ", self.quests.iter().map(|q| q.id));
         let npcs: HashSet<u32> = self.npcs.iter().map(|n| n.id).collect();
         let mobs: HashSet<u32> = self.mobs.iter().map(|m| m.id).collect();
         let quests: HashSet<u32> = self.quests.iter().map(|q| q.id).collect();
-        let item_ok = |id: u32| items::find(id).is_some();
-        // Bản đồ có không, điểm có nằm trong không.
+        let item_ok = |id: u32| self.item(id).is_some();
         let place = |out: &mut Vec<String>, at: &str, map: u16, x: u16, y: u16| match self.map(map)
         {
             None => out.push(format!("{at}: bản đồ {map} không có")),
@@ -271,6 +586,76 @@ impl Catalog {
                 out.push(format!("{at}: {what} dài {n} ký tự, tối đa {max}"));
             }
         };
+        duplicates(&mut out, "vật phẩm", self.items.iter().map(|i| i.id));
+        for it in &self.items {
+            let at = format!("vật phẩm {}", it.id);
+            long(&mut out, &at, "tên", &it.name, NAME_MAX);
+            if it.stack == 0 {
+                out.push(format!("{at}: stack phải lớn hơn 0"));
+            }
+            if it.use_effect.is_some() && it.equip.is_some() {
+                out.push(format!("{at}: không thể vừa dùng được vừa mặc được"));
+            }
+            if it.equip.is_some() && it.stack != 1 {
+                out.push(format!("{at}: trang bị phải có stack = 1"));
+            }
+            if it.sell > it.price && it.price > 0 {
+                out.push(format!(
+                    "{at}: giá bán lại ({}) cao hơn giá mua ({})",
+                    it.sell, it.price
+                ));
+            }
+        }
+        if self.start_items.len() > BAG_CAPACITY as usize {
+            out.push(format!("start_items: quá {BAG_CAPACITY} ô"));
+        }
+        for &(item, qty) in &self.start_items {
+            match self.item(item) {
+                None => out.push(format!("start_items: vật phẩm {item} không có")),
+                Some(it) if qty == 0 || qty > it.stack.max(1) => out.push(format!(
+                    "start_items: vật phẩm {item} số lượng {qty} ngoài 1..={}",
+                    it.stack
+                )),
+                Some(_) => {}
+            }
+        }
+        for n in &self.npcs {
+            for &item in &n.shop {
+                match self.item(item) {
+                    None => out.push(format!(
+                        "NPC {}: cửa hàng bán vật phẩm {item} không có",
+                        n.id
+                    )),
+                    Some(it) if it.price == 0 => out.push(format!(
+                        "NPC {}: cửa hàng bán vật phẩm {item} nhưng vật phẩm chưa có giá",
+                        n.id
+                    )),
+                    Some(_) => {}
+                }
+            }
+        }
+        // Bản đồ có không, điểm có nằm trong không.
+        duplicates(&mut out, "kỹ năng", self.skills.iter().map(|k| k.id));
+        for k in &self.skills {
+            let at = format!("kỹ năng {}", k.id);
+            long(&mut out, &at, "tên", &k.name, NAME_MAX);
+            if ![0, 1, 2, 4].contains(&k.element) {
+                out.push(format!("{at}: hệ {} không có (0, 1, 2, 4)", k.element));
+            }
+            if k.level == 0 || k.level > characters::MAX_LEVEL {
+                out.push(format!(
+                    "{at}: cấp {} ngoài 1..={}",
+                    k.level,
+                    characters::MAX_LEVEL
+                ));
+            }
+            if k.max_level == 0 {
+                out.push(format!("{at}: max_level phải lớn hơn 0"));
+            }
+            if k.damage == 0 && k.heal == 0 {
+                out.push(format!("{at}: phải có damage hoặc heal"));
+            }
+        }
         for m in &self.maps {
             if m.width < TILE || m.height < TILE {
                 out.push(format!("bản đồ {}: nhỏ hơn một ô ({TILE} × {TILE})", m.id));
@@ -294,6 +679,54 @@ impl Catalog {
                 &p.name,
                 NAME_MAX,
             );
+        }
+        for m in &self.mobs {
+            let at = format!("quái {}", m.id);
+            long(&mut out, &at, "tên", &m.name, NAME_MAX);
+            if m.level == 0 || m.level > characters::MAX_LEVEL {
+                out.push(format!(
+                    "{at}: cấp {} ngoài 1..={}",
+                    m.level,
+                    characters::MAX_LEVEL
+                ));
+            }
+            if m.hp == 0 {
+                out.push(format!("{at}: hp phải lớn hơn 0"));
+            }
+            if m.drops.len() > REWARD_ITEMS_MAX {
+                out.push(format!("{at}: quá {REWARD_ITEMS_MAX} loại đồ rơi"));
+            }
+            for d in &m.drops {
+                if !item_ok(d.item) {
+                    out.push(format!("{at}: đồ rơi vật phẩm {} không có", d.item));
+                }
+                if d.qty == 0 {
+                    out.push(format!("{at}: đồ rơi vật phẩm {} số lượng 0", d.item));
+                }
+                if !(0.0..=1.0).contains(&d.chance) {
+                    out.push(format!(
+                        "{at}: đồ rơi vật phẩm {} chance {} ngoài 0..1",
+                        d.item, d.chance
+                    ));
+                }
+            }
+        }
+        for sp in &self.spawns {
+            let at = format!("spawn {}", sp.id);
+            if self.mob(sp.mob).is_none() {
+                out.push(format!("{at}: quái {} không có", sp.mob));
+            }
+            place(&mut out, &at, sp.map, sp.x, sp.y);
+        }
+        let b = &self.battle;
+        if b.turn_secs == 0 {
+            out.push("battle: turn_secs phải lớn hơn 0".into());
+        }
+        if b.rage_full == 0 {
+            out.push("battle: rage_full phải lớn hơn 0".into());
+        }
+        if b.lose_hp_percent == 0 || b.lose_hp_percent > 100 {
+            out.push("battle: lose_hp_percent phải trong 1..=100".into());
         }
         let s = self.start;
         place(&mut out, "start", s.map, s.x, s.y);
@@ -480,6 +913,19 @@ mod tests {
             map = 1
             x = 10
             y = 600
+            [[mob]]
+            id = 4
+            name = "Q"
+            level = 0
+            hp = 0
+            attack = 1
+            drops = [{ item = 77, qty = 1, chance = 1.5 }]
+            [[spawn]]
+            id = 1
+            mob = 9
+            map = 1
+            x = 5000
+            y = 0
             [[portal]]
             id = 1
             name = "Cổng"
@@ -516,6 +962,12 @@ mod tests {
             "nhiệm vụ 1: phần thưởng vật phẩm 42 không có",
             "nhiệm vụ 2, bước 1: quái 3 không có",
             "nhiệm vụ 1 → 2 yêu cầu nhau thành vòng",
+            "quái 4: cấp 0 ngoài 1..=150",
+            "quái 4: hp phải lớn hơn 0",
+            "quái 4: đồ rơi vật phẩm 77 không có",
+            "quái 4: đồ rơi vật phẩm 77 chance 1.5 ngoài 0..1",
+            "spawn 1: quái 9 không có",
+            "spawn 1: (5000, 0) nằm ngoài bản đồ 1 (800 × 600)",
         ] {
             assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
         }

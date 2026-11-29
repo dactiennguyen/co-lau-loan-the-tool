@@ -7,7 +7,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::accounts::SERVER_ERROR;
 use crate::items;
 use crate::store::{Appearance, Character, Store, StoreError};
-use crate::world::Start;
+use crate::world::{Catalog, CharacterRules};
 
 pub const NAME_MIN: usize = 5;
 pub const NAME_MAX: usize = 15;
@@ -98,16 +98,6 @@ pub fn check_appearance(a: &Appearance) -> Option<String> {
         .map(|row| format!("Chưa chọn {}", TITLES[row]))
 }
 
-/// HP tối đa theo cấp. Công thức tạm của project, chưa theo game.
-pub fn max_hp(level: u16) -> u32 {
-    100 + 20 * (level.max(1) as u32 - 1)
-}
-
-/// Nội lực tối đa theo cấp (tạm).
-pub fn max_mp(level: u16) -> u32 {
-    50 + 10 * (level.max(1) as u32 - 1)
-}
-
 /// EXP cần để lên cấp kế tiếp (tạm).
 pub fn exp_to_next(level: u16) -> u64 {
     let l = level.max(1) as u64;
@@ -117,9 +107,10 @@ pub fn exp_to_next(level: u16) -> u64 {
 /// Cấp cao nhất (tạm).
 pub const MAX_LEVEL: u16 = 150;
 
-/// Cộng EXP, lên cấp khi đủ (có thể lên nhiều cấp một lúc); lên cấp thì hồi đầy HP và nội lực.
-/// Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp. Trả số cấp vừa lên.
-pub fn gain_exp(c: &mut Character, exp: u64) -> u16 {
+/// Cộng EXP, lên cấp khi đủ (có thể lên nhiều cấp một lúc); mỗi cấp cộng điểm tiềm năng và điểm kỹ năng.
+/// Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp. Trả số cấp vừa lên; người gọi hồi đầy HP, nội lực
+/// (`stats::refill`) vì mức tối đa còn tính cả đồ đang mặc.
+pub fn gain_exp(c: &mut Character, exp: u64, rules: &CharacterRules) -> u16 {
     let start = c.level;
     c.exp = c.exp.saturating_add(exp);
     while c.level < MAX_LEVEL && c.exp >= exp_to_next(c.level) {
@@ -129,17 +120,17 @@ pub fn gain_exp(c: &mut Character, exp: u64) -> u16 {
     if c.level >= MAX_LEVEL {
         c.exp = c.exp.min(exp_to_next(c.level));
     }
-    if c.level > start {
-        c.hp = max_hp(c.level);
-        c.mp = max_mp(c.level);
-    }
+    let up = (c.level - start) as u32;
+    c.points += up * rules.points_per_level;
+    c.skill_points += up * rules.skill_points_per_level;
     c.level - start
 }
 
-/// Tạo nhân vật cho `username` ở `start`, kèm túi đồ khởi đầu. Trả nhân vật đã lưu, hoặc câu báo lỗi cho người chơi.
+/// Tạo nhân vật cho `username` ở chỗ xuất hiện (`cat.start`), đầy HP và nội lực, kèm túi đồ khởi đầu.
+/// Trả nhân vật đã lưu, hoặc câu báo lỗi cho người chơi.
 pub async fn create(
     store: &dyn Store,
-    start: Start,
+    cat: &Catalog,
     username: &str,
     name: &str,
     appearance: Appearance,
@@ -147,24 +138,22 @@ pub async fn create(
     if let Some(e) = check_name(name).or_else(|| check_appearance(&appearance)) {
         return Err(e);
     }
-    let Start { map, x, y } = start;
+    let r = &cat.character;
     let character = Character {
-        id: 0,
         username: username.into(),
         name: normalize_name(name),
         element: ELEMENT_IDS[appearance[ELEMENT_ROW] as usize],
         level: 1,
-        exp: 0,
-        hp: max_hp(1),
-        mp: max_mp(1),
-        xu: 0,
-        map,
-        x,
-        y,
+        hp: r.hp_base,
+        mp: r.mp_base,
+        map: cat.start.map,
+        x: cat.start.x,
+        y: cat.start.y,
         appearance,
+        ..Default::default()
     };
     match store
-        .insert_character(character, items::starter_bag())
+        .insert_character(character, items::starter_bag(cat))
         .await
     {
         Ok(c) => Ok(c),
@@ -181,12 +170,6 @@ pub async fn create(
 mod tests {
     use super::*;
     use crate::store::MemoryStore;
-
-    const START: Start = Start {
-        map: 1,
-        x: 200,
-        y: 400,
-    };
 
     /// Cùng các ca với `Character_names_follow_the_game` bên C#.
     #[test]
@@ -230,55 +213,53 @@ mod tests {
     }
 
     #[test]
-    fn stats_grow_with_level() {
-        assert_eq!((max_hp(1), max_mp(1), exp_to_next(1)), (100, 50, 100));
-        assert_eq!(
-            (max_hp(10), max_mp(10), exp_to_next(10)),
-            (280, 140, 10_000)
-        );
-        assert_eq!(max_hp(0), max_hp(1));
+    fn exp_to_next_grows_with_level() {
+        assert_eq!((exp_to_next(1), exp_to_next(10)), (100, 10_000));
+        assert_eq!(exp_to_next(0), exp_to_next(1));
     }
 
     #[tokio::test]
-    async fn exp_levels_up_and_refills() {
+    async fn exp_levels_up_and_gives_points() {
+        let cat = Catalog::builtin();
         let store = MemoryStore::default();
-        let mut c = create(&store, START, "an", "Lý Công Uẩn", [0; 6])
+        let mut c = create(&store, &cat, "an", "Lý Công Uẩn", [0; 6])
             .await
             .unwrap();
-        c.hp = 1;
-        assert_eq!(gain_exp(&mut c, 99), 0);
-        assert_eq!((c.level, c.exp, c.hp), (1, 99, 1));
+        let r = &cat.character;
+        assert_eq!(gain_exp(&mut c, 99, r), 0);
+        assert_eq!((c.level, c.exp, c.points), (1, 99, 0));
         // 99 + 501 = 600: lên cấp 2 (cần 100), rồi cấp 3 (cần 400), dư 100.
-        assert_eq!(gain_exp(&mut c, 501), 2);
-        assert_eq!((c.level, c.exp, c.hp, c.mp), (3, 100, 140, 70));
+        assert_eq!(gain_exp(&mut c, 501, r), 2);
+        assert_eq!((c.level, c.exp, c.points, c.skill_points), (3, 100, 10, 2));
         c.level = MAX_LEVEL;
-        gain_exp(&mut c, u64::MAX);
+        gain_exp(&mut c, u64::MAX, r);
         assert_eq!((c.level, c.exp), (MAX_LEVEL, exp_to_next(MAX_LEVEL)));
     }
 
     #[tokio::test]
     async fn one_character_per_account_and_unique_names() {
+        let cat = Catalog::builtin();
         let store = MemoryStore::default();
-        let c = create(&store, START, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
+        let c = create(&store, &cat, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
             .await
             .unwrap();
         assert_eq!((c.element, c.level, c.hp, c.mp), (2, 1, 100, 50));
         assert_eq!((c.map, c.x, c.y), (1, 200, 400));
         assert!(c.id > 0);
-        assert_eq!(store.bag(c.id).await.unwrap(), items::starter_bag());
+        assert_eq!(store.bag(c.id).await.unwrap(), items::starter_bag(&cat));
         assert_eq!(
-            create(&store, START, "an", "Lê Lợi Lợi", [0; 6])
+            create(&store, &cat, "an", "Lê Lợi Lợi", [0; 6])
                 .await
                 .unwrap_err(),
             "Tài khoản đã có nhân vật"
         );
         assert_eq!(
-            create(&store, START, "binh", "LÝ CÔNG UẨN", [0; 6])
+            create(&store, &cat, "binh", "LÝ CÔNG UẨN", [0; 6])
                 .await
                 .unwrap_err(),
             "Tên nhân vật đã có người dùng"
         );
-        assert!(create(&store, START, "binh", "Trần Quốc", [0; 6])
+        assert!(create(&store, &cat, "binh", "Trần Quốc", [0; 6])
             .await
             .is_ok());
     }

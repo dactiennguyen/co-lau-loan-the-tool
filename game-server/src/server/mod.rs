@@ -5,27 +5,37 @@
 //! máy chủ (README.md). Không có gói nào trong `IDLE` thì đóng kết nối (client nên Ping mỗi ~20 s). Sai mật khẩu
 //! `MAX_LOGIN_FAILS` lần trong một kết nối thì đóng kết nối.
 //!
-//! Server giữ vị trí nhân vật (`Conn::pos`): nhận Move khi hợp lệ (`movement`), nói chuyện với NPC và qua cổng
-//! đều tính theo vị trí này, không có báo cáo từ xa. Vị trí được lưu khi nói chuyện, qua cổng, và khi thoát.
+//! Server giữ vị trí nhân vật (`Conn::pos`): nhận Move khi hợp lệ (`movement`), nói chuyện với NPC, qua cổng và
+//! thách đấu quái đều tính theo vị trí này, không có báo cáo từ xa. Vị trí được lưu khi nói chuyện, qua cổng, hết
+//! trận, và khi thoát.
+//!
+//! Trận đấu (`fight`): Challenge, BattleMove, Flee. Mỗi kết nối có một task đọc gói riêng; vòng chính chờ cả gói
+//! tin lẫn đồng hồ lượt, nên hết giờ lượt thì xử lý được mà không cắt ngang gói đang đọc dở.
+
+mod fight;
 
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::io::AsyncWrite;
 use tokio::net::TcpListener;
-use tokio::sync::Semaphore;
-use tokio::time::timeout;
+use tokio::sync::{mpsc, Semaphore};
 
 use crate::accounts::{self, AuthResult, SERVER_ERROR};
+use crate::battle::Battle;
 use crate::characters;
-use crate::items::{self, BAG_CAPACITY};
+use crate::inventory;
+use crate::items::BAG_CAPACITY;
+use crate::mobs::Mobs;
 use crate::movement;
 use crate::protocol::{
     self, c2s, read_frame, s2c, write_frame, FrameError, Reader, Writer, PROTOCOL_VERSION,
 };
 use crate::quests::{self, Outcome};
 use crate::rules::{Date, RegisterForm};
+use crate::stats;
 use crate::store::{Account, Appearance, BagItem, Character, Player, Store};
 use crate::world::{near, Catalog, PORTAL_RANGE};
 
@@ -45,6 +55,12 @@ pub struct Shared {
     pub catalog: Arc<Catalog>,
     /// Tốc độ đi tối đa (`movement::WALK_SPEED`; test đặt nhanh hơn để khỏi phải chờ).
     pub walk_speed: u32,
+    /// Trạng thái quái trên bản đồ, chung cho mọi kết nối.
+    pub mobs: Arc<Mobs>,
+    /// Số thứ tự kết nối (để biết ai đang đánh con quái nào).
+    pub next_conn: Arc<AtomicU64>,
+    /// Seed cố định cho trận đấu (test); `None` là lấy từ hệ điều hành.
+    pub seed: Option<u64>,
 }
 
 impl Shared {
@@ -60,7 +76,15 @@ impl Shared {
             hashing: Arc::new(Semaphore::new(cpus)),
             catalog: Arc::new(Catalog::builtin()),
             walk_speed: movement::WALK_SPEED,
+            mobs: Arc::new(Mobs::default()),
+            next_conn: Arc::new(AtomicU64::new(1)),
+            seed: None,
         }
+    }
+
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = Some(seed);
+        self
     }
 
     pub fn with_walk_speed(mut self, speed: u32) -> Self {
@@ -82,16 +106,33 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
         let shared = shared.clone();
         tokio::spawn(async move {
             let (mut r, mut w) = stream.into_split();
-            if let Err(reason) = handle(&mut r, &mut w, &shared, peer).await {
+            // Task đọc gói: đọc trọn từng gói rồi chuyển sang vòng chính qua kênh.
+            let (tx, rx) = mpsc::channel(32);
+            let reader = tokio::spawn(async move {
+                loop {
+                    let f = read_frame(&mut r).await;
+                    let stop = f.is_err();
+                    if tx.send(f).await.is_err() || stop {
+                        break;
+                    }
+                }
+            });
+            if let Err(reason) = handle(rx, &mut w, &shared, peer).await {
                 eprintln!("[{peer}] đóng: {reason}");
             }
+            reader.abort();
         });
     }
 }
 
+/// Gói đọc được (hoặc lỗi đọc), từ task đọc gói.
+pub type Incoming = mpsc::Receiver<Result<protocol::Frame, FrameError>>;
+
 /// Trạng thái của một kết nối.
 #[derive(Default)]
 struct Conn {
+    /// Số thứ tự kết nối.
+    id: u64,
     hello: bool,
     /// Tài khoản đã đăng nhập (hoặc vừa đăng ký) trên kết nối này.
     user: Option<String>,
@@ -99,7 +140,15 @@ struct Conn {
     character_id: Option<i64>,
     /// Vị trí server giữ cho nhân vật đó.
     pos: Option<Pos>,
+    /// Trận đang đánh.
+    fight: Option<Fight>,
     login_fails: u32,
+}
+
+struct Fight {
+    battle: Battle,
+    /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
+    deadline: Option<Instant>,
 }
 
 #[derive(Clone, Copy)]
@@ -114,24 +163,27 @@ struct Pos {
 }
 
 /// Xử lý một kết nối tới khi client đóng, hết giờ chờ, hoặc gửi sai giao thức. Trả lý do đóng (để ghi log).
-pub async fn handle<R, W>(
-    r: &mut R,
+pub async fn handle<W>(
+    mut rx: Incoming,
     w: &mut W,
     shared: &Shared,
     peer: SocketAddr,
 ) -> Result<(), String>
 where
-    R: AsyncRead + Unpin,
     W: AsyncWrite + Unpin,
 {
-    let mut conn = Conn::default();
-    let r = run(r, w, shared, peer, &mut conn).await;
+    let mut conn = Conn {
+        id: shared.next_conn.fetch_add(1, Ordering::Relaxed),
+        ..Conn::default()
+    };
+    let r = run(&mut rx, w, shared, peer, &mut conn).await;
     leave_game(shared, &mut conn, peer).await;
     r
 }
 
-/// Lưu vị trí của nhân vật đang chơi (nếu đã đi mà chưa lưu) rồi coi như rời game.
+/// Rời game: đang trong trận thì tính là bỏ chạy; lưu vị trí (nếu đã đi mà chưa lưu).
 async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
+    fight::abandon(shared, conn, peer).await;
     if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {
         if pos.dirty {
             let r = shared
@@ -153,31 +205,60 @@ async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     conn.pos = None;
 }
 
-async fn run<R, W>(
-    r: &mut R,
+async fn run<W>(
+    rx: &mut Incoming,
     w: &mut W,
     shared: &Shared,
     peer: SocketAddr,
     conn: &mut Conn,
 ) -> Result<(), String>
 where
-    R: AsyncRead + Unpin,
     W: AsyncWrite + Unpin,
 {
+    let mut idle_at = Instant::now() + IDLE;
     loop {
-        let frame = match timeout(IDLE, read_frame(r)).await {
-            Err(_) => return Err("hết giờ chờ".into()),
-            Ok(Err(FrameError::Closed)) => return Ok(()),
-            Ok(Err(FrameError::BadLength(n))) => {
+        let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
+        let wake = turn_at.map_or(idle_at, |t| t.min(idle_at));
+        let got = tokio::select! {
+            got = rx.recv() => got,
+            _ = tokio::time::sleep_until(wake.into()) => {
+                if Instant::now() >= idle_at {
+                    return Err("hết giờ chờ".into());
+                }
+                fight::turn_timeout(w, shared, conn, peer).await?;
+                continue;
+            }
+        };
+        let frame = match got {
+            None | Some(Err(FrameError::Closed)) => return Ok(()),
+            Some(Err(FrameError::BadLength(n))) => {
                 return fail(w, &format!("Độ dài gói sai: {n}")).await
             }
-            Ok(Err(FrameError::Io(e))) => return Err(e.to_string()),
-            Ok(Ok(f)) => f,
+            Some(Err(FrameError::Io(e))) => return Err(e.to_string()),
+            Some(Ok(f)) => f,
         };
+        idle_at = Instant::now() + IDLE;
         if !conn.hello && frame.opcode != c2s::HELLO {
             return fail(w, "Phải gửi Hello trước").await;
         }
-        let in_game = matches!(frame.opcode, c2s::TALK_NPC | c2s::MOVE | c2s::USE_PORTAL);
+        let in_game = matches!(
+            frame.opcode,
+            c2s::TALK_NPC
+                | c2s::MOVE
+                | c2s::USE_PORTAL
+                | c2s::CHALLENGE
+                | c2s::BATTLE_MOVE
+                | c2s::FLEE
+                | c2s::USE_ITEM
+                | c2s::EQUIP
+                | c2s::UNEQUIP
+                | c2s::ADD_POINTS
+                | c2s::OPEN_SHOP
+                | c2s::BUY
+                | c2s::SELL
+                | c2s::LEARN_SKILL
+                | c2s::BATTLE_SKILL
+        );
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -188,6 +269,26 @@ where
         }
         if in_game && conn.pos.is_none() {
             return fail(w, "Chưa vào game").await;
+        }
+        // Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác.
+        let blocked_in_battle = matches!(
+            frame.opcode,
+            c2s::TALK_NPC
+                | c2s::MOVE
+                | c2s::USE_PORTAL
+                | c2s::CHALLENGE
+                | c2s::ENTER_GAME
+                | c2s::EQUIP
+                | c2s::UNEQUIP
+                | c2s::ADD_POINTS
+                | c2s::OPEN_SHOP
+                | c2s::BUY
+                | c2s::SELL
+                | c2s::LEARN_SKILL
+        );
+        if blocked_in_battle && conn.fight.is_some() {
+            notice(w, "Đang trong trận").await?;
+            continue;
         }
         let mut rd = Reader::new(&frame.payload);
         match frame.opcode {
@@ -308,9 +409,12 @@ where
                     dirty: false,
                 });
                 send(w, s2c::ENTER_RESULT, &[1]).await?;
-                send(w, s2c::CHARACTER_INFO, &info_body(&p.character)).await?;
+                send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
                 send(w, s2c::MAP, &map_body(cat, &p.character)).await?;
-                send(w, s2c::BAG, &bag_body(&p.bag)).await?;
+                fight::send_mobs(w, shared, p.character.map).await?;
+                send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
+                send(w, s2c::EQUIPMENT, &equipment_body(cat, &p)).await?;
+                send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
                 send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
                 send_outcome(w, cat, &p, &out, false).await?;
                 eprintln!("[{peer}] {user} vào game với {}", c.name);
@@ -362,8 +466,128 @@ where
                 .await?
                 {
                     send(w, s2c::MAP, &map_body(&shared.catalog, &p.character)).await?;
+                    fight::send_mobs(w, shared, p.character.map).await?;
                     send_outcome(w, &shared.catalog, &p, &out, true).await?;
                 }
+            }
+            c2s::CHALLENGE => {
+                let Some(spawn) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói Challenge sai bố cục").await;
+                };
+                fight::challenge(w, shared, conn, peer, spawn).await?;
+            }
+            c2s::BATTLE_MOVE => {
+                let cells = (rd.u8(), rd.u8(), rd.u8(), rd.u8());
+                let (Some(r1), Some(c1), Some(r2), Some(c2)) = cells else {
+                    return fail(w, "Gói BattleMove sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói BattleMove sai bố cục").await;
+                }
+                let mv =
+                    crate::match3::Move::new(r1 as usize, c1 as usize, r2 as usize, c2 as usize);
+                fight::player_move(w, shared, conn, peer, mv).await?;
+            }
+            c2s::FLEE => {
+                if !rd.done() {
+                    return fail(w, "Gói Flee sai bố cục").await;
+                }
+                fight::flee(w, shared, conn, peer).await?;
+            }
+            c2s::USE_ITEM => {
+                let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                    return fail(w, "Gói UseItem sai bố cục").await;
+                };
+                if conn.fight.is_some() {
+                    fight::use_item(w, shared, conn, peer, slot).await?;
+                } else {
+                    plain(w, shared, conn, peer, |cat, p, out| {
+                        inventory::use_item(cat, p, slot, out)
+                    })
+                    .await?;
+                }
+            }
+            c2s::EQUIP | c2s::UNEQUIP => {
+                let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                    return fail(w, "Gói Equip/Unequip sai bố cục").await;
+                };
+                let on = frame.opcode == c2s::EQUIP;
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    if on {
+                        inventory::equip(cat, p, slot, out)
+                    } else {
+                        inventory::unequip(cat, p, slot, out)
+                    }
+                })
+                .await?;
+            }
+            c2s::ADD_POINTS => {
+                let (Some(stat), Some(count)) = (rd.u8(), rd.u16()) else {
+                    return fail(w, "Gói AddPoints sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói AddPoints sai bố cục").await;
+                }
+                plain(w, shared, conn, peer, |_, p, out| {
+                    inventory::add_points(p, stat, count, out)
+                })
+                .await?;
+            }
+            c2s::OPEN_SHOP => {
+                let Some(npc) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói OpenShop sai bố cục").await;
+                };
+                let mut found = None;
+                if act(w, shared, conn, peer, |cat, p, _| {
+                    found = Some(inventory::shop_near(cat, p, npc)?.id);
+                    Ok(())
+                })
+                .await?
+                .is_some()
+                {
+                    if let Some(id) = found {
+                        send(w, s2c::SHOP, &shop_body(&shared.catalog, id)).await?;
+                    }
+                }
+            }
+            c2s::BUY => {
+                let (Some(npc), Some(item), Some(qty)) = (rd.u32(), rd.u32(), rd.u16()) else {
+                    return fail(w, "Gói Buy sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói Buy sai bố cục").await;
+                }
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::buy(cat, p, npc, item, qty, out)
+                })
+                .await?;
+            }
+            c2s::SELL => {
+                let (Some(npc), Some(slot), Some(qty)) = (rd.u32(), rd.u8(), rd.u16()) else {
+                    return fail(w, "Gói Sell sai bố cục").await;
+                };
+                if !rd.done() {
+                    return fail(w, "Gói Sell sai bố cục").await;
+                }
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::sell(cat, p, npc, slot, qty, out)
+                })
+                .await?;
+            }
+            c2s::LEARN_SKILL => {
+                let Some(skill) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói LearnSkill sai bố cục").await;
+                };
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::learn_skill(cat, p, skill, out)
+                })
+                .await?;
+            }
+            c2s::BATTLE_SKILL => {
+                let Some(skill) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói BattleSkill sai bố cục").await;
+                };
+                fight::cast(w, shared, conn, peer, skill).await?;
             }
             c2s::CHARACTER_OPTIONS => {
                 if !rd.done() {
@@ -378,7 +602,7 @@ where
                 let user = conn.user.clone().unwrap_or_default();
                 let result = characters::create(
                     shared.store.as_ref(),
-                    shared.catalog.start,
+                    &shared.catalog,
                     &user,
                     &name,
                     appearance,
@@ -446,10 +670,32 @@ where
         dirty: false,
     });
     if let Some(e) = refused {
-        send(w, s2c::NOTICE, &Writer::new().str(&e).into_bytes()).await?;
+        notice(w, &e).await?;
         return Ok(None);
     }
     Ok(Some((p, out)))
+}
+
+/// Thao tác thường (không cần gói riêng): chạy trong `act`, xong thì gửi các gói đổi.
+async fn plain<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    f: F,
+) -> Result<(), String>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+{
+    if let Some((p, out)) = act(w, shared, conn, peer, f).await? {
+        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+    }
+    Ok(())
+}
+
+async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Result<(), String> {
+    send(w, s2c::NOTICE, &Writer::new().str(text).into_bytes()).await
 }
 
 /// Qua cổng `id`: phải đứng gần cổng (`PORTAL_RANGE`) và đủ cấp.
@@ -542,29 +788,94 @@ fn character(w: Writer, c: &Character) -> Writer {
 
 /// CharacterInfo: khối nhân vật, rồi `u64 exp, u64 exp lên cấp, u32 hp, u32 hp tối đa, u32 nội lực,
 /// u32 nội lực tối đa, u64 xu, u16 bản đồ, u16 x, u16 y`.
-fn info_body(c: &Character) -> Vec<u8> {
-    character(Writer::new(), c)
+fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let c = &p.character;
+    let st = stats::of(cat, p);
+    let w = character(Writer::new(), c)
         .u64(c.exp)
         .u64(characters::exp_to_next(c.level))
         .u32(c.hp)
-        .u32(characters::max_hp(c.level))
+        .u32(st.max_hp)
         .u32(c.mp)
-        .u32(characters::max_mp(c.level))
+        .u32(st.max_mp)
         .u64(c.xu)
         .u16(c.map)
         .u16(c.x)
         .u16(c.y)
+        .u32(c.points);
+    c.alloc
+        .iter()
+        .fold(w, |w, &v| w.u16(v))
+        .u32(c.skill_points)
+        .u32(st.attack)
+        .u32(st.defense)
         .into_bytes()
 }
 
+/// Equipment: `u8 n`; mỗi món: `u8 ô (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền), u32 mã, str tên`.
+fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    p.equipment
+        .iter()
+        .fold(Writer::new().u8(p.equipment.len() as u8), |w, e| {
+            w.u8(e.slot).u32(e.item_id).str(&cat.item_name(e.item_id))
+        })
+        .into_bytes()
+}
+
+/// Skills: các kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần,
+/// u8 cấp đã học (0 là chưa), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương, u32 hồi máu` (hiệu quả ở cấp đã học,
+/// chưa học thì ở cấp 1).
+fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let mine: Vec<_> = cat
+        .skills
+        .iter()
+        .filter(|k| k.fits(p.character.element))
+        .collect();
+    let mut w = Writer::new().u16(mine.len() as u16);
+    for k in mine {
+        let lv = p
+            .skills
+            .iter()
+            .find(|s| s.skill_id == k.id)
+            .map_or(0, |s| s.level);
+        let (damage, heal) = k.effect(lv);
+        w = w
+            .u32(k.id)
+            .str(&k.name)
+            .u16(k.level)
+            .u8(lv)
+            .u8(k.max_level)
+            .u32(k.mp)
+            .u32(damage)
+            .u32(heal);
+    }
+    w.into_bytes()
+}
+
+/// Shop: `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại`.
+fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
+    let Some(n) = cat.npc(npc) else {
+        return Writer::new().u32(npc).str("").u16(0).into_bytes();
+    };
+    let mut w = Writer::new()
+        .u32(n.id)
+        .str(&n.name)
+        .u16(n.shop.len() as u16);
+    for &id in &n.shop {
+        let (price, sell) = cat.item(id).map_or((0, 0), |i| (i.price, i.sell));
+        w = w.u32(id).str(&cat.item_name(id)).u64(price).u64(sell);
+    }
+    w.into_bytes()
+}
+
 /// Bag: `u8 sức chứa, u8 số ô có đồ`, mỗi ô: `u8 ô, u32 mã vật phẩm, str tên, u16 số lượng`.
-fn bag_body(bag: &[BagItem]) -> Vec<u8> {
+fn bag_body(cat: &Catalog, bag: &[BagItem]) -> Vec<u8> {
     let w = Writer::new().u8(BAG_CAPACITY).u8(bag.len() as u8);
     bag.iter()
         .fold(w, |w, it| {
             w.u8(it.slot)
                 .u32(it.item_id)
-                .str(&items::name(it.item_id))
+                .str(&cat.item_name(it.item_id))
                 .u16(it.qty)
         })
         .into_bytes()
@@ -627,10 +938,16 @@ async fn send_outcome<W: AsyncWrite + Unpin>(
     }
     if resend {
         if out.character_changed {
-            send(w, s2c::CHARACTER_INFO, &info_body(&p.character)).await?;
+            send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
         }
         if out.bag_changed {
-            send(w, s2c::BAG, &bag_body(&p.bag)).await?;
+            send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
+        }
+        if out.equipment_changed {
+            send(w, s2c::EQUIPMENT, &equipment_body(cat, p)).await?;
+        }
+        if out.skills_changed {
+            send(w, s2c::SKILLS, &skills_body(cat, p)).await?;
         }
         if out.quests_changed {
             send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
@@ -715,19 +1032,11 @@ pub mod client {
             *v = rd.u8()?;
         }
         Some(Character {
-            id: 0,
-            username: String::new(),
             name,
             element,
             level,
-            exp: 0,
-            hp: 0,
-            mp: 0,
-            xu: 0,
-            map: 0,
-            x: 0,
-            y: 0,
             appearance,
+            ..Default::default()
         })
     }
 
@@ -753,10 +1062,13 @@ pub mod client {
     /// CharacterInfo đã đọc: nhân vật (không có `id`, `username`) và các chỉ số tối đa.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Info {
+        /// Có cả điểm tiềm năng, điểm đã cộng, điểm kỹ năng.
         pub character: Character,
         pub exp_to_next: u64,
         pub max_hp: u32,
         pub max_mp: u32,
+        pub attack: u32,
+        pub defense: u32,
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {
@@ -772,11 +1084,19 @@ pub mod client {
         c.map = rd.u16()?;
         c.x = rd.u16()?;
         c.y = rd.u16()?;
+        c.points = rd.u32()?;
+        for v in c.alloc.iter_mut() {
+            *v = rd.u16()?;
+        }
+        c.skill_points = rd.u32()?;
+        let (attack, defense) = (rd.u32()?, rd.u32()?);
         rd.done().then_some(Info {
             character: c,
             exp_to_next,
             max_hp,
             max_mp,
+            attack,
+            defense,
         })
     }
 
@@ -855,6 +1175,306 @@ pub mod client {
             npcs,
             portals,
         })
+    }
+
+    pub fn use_item(slot: u8) -> Vec<u8> {
+        vec![slot]
+    }
+
+    pub fn add_points(stat: u8, count: u16) -> Vec<u8> {
+        Writer::new().u8(stat).u16(count).into_bytes()
+    }
+
+    pub fn buy(npc: u32, item: u32, qty: u16) -> Vec<u8> {
+        Writer::new().u32(npc).u32(item).u16(qty).into_bytes()
+    }
+
+    pub fn sell(npc: u32, slot: u8, qty: u16) -> Vec<u8> {
+        Writer::new().u32(npc).u8(slot).u16(qty).into_bytes()
+    }
+
+    /// Equipment: `[(ô, mã, tên)]`.
+    pub fn equipment(payload: &[u8]) -> Option<Vec<(u8, u32, String)>> {
+        let mut rd = Reader::new(payload);
+        let v = (0..rd.u8()?)
+            .map(|_| Some((rd.u8()?, rd.u32()?, rd.str()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(v)
+    }
+
+    /// Shop: `(mã NPC, tên NPC, [(mã, tên, giá mua, giá bán lại)])`.
+    pub type ShopInfo = (u32, String, Vec<(u32, String, u64, u64)>);
+
+    pub fn shop(payload: &[u8]) -> Option<ShopInfo> {
+        let mut rd = Reader::new(payload);
+        let (npc, name) = (rd.u32()?, rd.str()?);
+        let v = (0..rd.u16()?)
+            .map(|_| Some((rd.u32()?, rd.str()?, rd.u64()?, rd.u64()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((npc, name, v))
+    }
+
+    /// BattleItem: `(bên, mã vật phẩm, tên, HP hồi, nội lực hồi, chỉ số người chơi sau đó)`.
+    pub type BattleItem = (u8, u32, String, u32, u32, FighterInfo);
+
+    pub fn battle_item(payload: &[u8]) -> Option<BattleItem> {
+        let mut rd = Reader::new(payload);
+        let v = (
+            rd.u8()?,
+            rd.u32()?,
+            rd.str()?,
+            rd.u32()?,
+            rd.u32()?,
+            read_fighter(&mut rd)?,
+        );
+        rd.done().then_some(v)
+    }
+
+    pub fn skill_id(skill: u32) -> Vec<u8> {
+        skill.to_be_bytes().to_vec()
+    }
+
+    /// Một kỹ năng trong gói Skills.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct SkillRow {
+        pub id: u32,
+        pub name: String,
+        pub need_level: u16,
+        pub level: u8,
+        pub max_level: u8,
+        pub mp: u32,
+        pub damage: u32,
+        pub heal: u32,
+    }
+
+    pub fn skills(payload: &[u8]) -> Option<Vec<SkillRow>> {
+        let mut rd = Reader::new(payload);
+        let v = (0..rd.u16()?)
+            .map(|_| {
+                Some(SkillRow {
+                    id: rd.u32()?,
+                    name: rd.str()?,
+                    need_level: rd.u16()?,
+                    level: rd.u8()?,
+                    max_level: rd.u8()?,
+                    mp: rd.u32()?,
+                    damage: rd.u32()?,
+                    heal: rd.u32()?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(v)
+    }
+
+    /// BattleCast: kỹ năng đã dùng trong trận.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct CastInfo {
+        pub side: u8,
+        pub skill: u32,
+        pub name: String,
+        pub damage: u32,
+        pub heal: u32,
+        pub mp: u32,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
+        pub next: u8,
+    }
+
+    pub fn battle_cast(payload: &[u8]) -> Option<CastInfo> {
+        let mut rd = Reader::new(payload);
+        let v = CastInfo {
+            side: rd.u8()?,
+            skill: rd.u32()?,
+            name: rd.str()?,
+            damage: rd.u32()?,
+            heal: rd.u32()?,
+            mp: rd.u32()?,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            next: rd.u8()?,
+        };
+        rd.done().then_some(v)
+    }
+
+    pub fn challenge(spawn: u32) -> Vec<u8> {
+        spawn.to_be_bytes().to_vec()
+    }
+
+    pub fn battle_move(m: &crate::match3::Move) -> Vec<u8> {
+        vec![m.r1 as u8, m.c1 as u8, m.r2 as u8, m.c2 as u8]
+    }
+
+    /// Một con quái trong gói Mobs.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MobRow {
+        pub spawn: u32,
+        pub mob: u32,
+        pub name: String,
+        pub level: u16,
+        pub x: u16,
+        pub y: u16,
+        /// 0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh.
+        pub state: u8,
+    }
+
+    pub fn mobs(payload: &[u8]) -> Option<Vec<MobRow>> {
+        let mut rd = Reader::new(payload);
+        let rows = (0..rd.u16()?)
+            .map(|_| {
+                Some(MobRow {
+                    spawn: rd.u32()?,
+                    mob: rd.u32()?,
+                    name: rd.str()?,
+                    level: rd.u16()?,
+                    x: rd.u16()?,
+                    y: rd.u16()?,
+                    state: rd.u8()?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(rows)
+    }
+
+    /// Khối chỉ số trong trận.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct FighterInfo {
+        pub hp: u32,
+        pub max_hp: u32,
+        pub mp: u32,
+        pub max_mp: u32,
+        pub rage: u32,
+    }
+
+    fn read_fighter(rd: &mut Reader) -> Option<FighterInfo> {
+        Some(FighterInfo {
+            hp: rd.u32()?,
+            max_hp: rd.u32()?,
+            mp: rd.u32()?,
+            max_mp: rd.u32()?,
+            rage: rd.u32()?,
+        })
+    }
+
+    fn read_board(rd: &mut Reader) -> Option<crate::match3::Board> {
+        let mut b = crate::match3::Board::empty();
+        // Mã viên đều nhỏ hơn 128; 255 là ô trống (-1).
+        for v in b.cells.iter_mut() {
+            *v = rd.u8()? as i8 as i16;
+        }
+        Some(b)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct BattleStart {
+        pub spawn: u32,
+        pub mob: u32,
+        pub name: String,
+        pub level: u16,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        pub turn_secs: u8,
+        /// 0 người chơi đi trước, 1 quái.
+        pub first: u8,
+        pub board: crate::match3::Board,
+    }
+
+    pub fn battle_start(payload: &[u8]) -> Option<BattleStart> {
+        let mut rd = Reader::new(payload);
+        let v = BattleStart {
+            spawn: rd.u32()?,
+            mob: rd.u32()?,
+            name: rd.str()?,
+            level: rd.u16()?,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            turn_secs: rd.u8()?,
+            first: rd.u8()?,
+            board: read_board(&mut rd)?,
+        };
+        rd.done().then_some(v)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct TurnInfo {
+        /// 0 người chơi, 1 quái.
+        pub side: u8,
+        pub mv: crate::match3::Move,
+        pub spawns: Vec<i16>,
+        pub cleared: [u16; 7],
+        pub damage: u32,
+        pub doubled: bool,
+        pub heal: u32,
+        pub mana: u32,
+        pub extra_turn: bool,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
+        pub next: u8,
+        pub reshuffled: Option<crate::match3::Board>,
+        pub crc: u32,
+    }
+
+    pub fn battle_turn(payload: &[u8]) -> Option<TurnInfo> {
+        let mut rd = Reader::new(payload);
+        let side = rd.u8()?;
+        let (r1, c1, r2, c2) = (rd.u8()?, rd.u8()?, rd.u8()?, rd.u8()?);
+        let spawns = (0..rd.u16()?)
+            .map(|_| rd.u8().map(|v| v as i8 as i16))
+            .collect::<Option<Vec<_>>>()?;
+        let mut cleared = [0u16; 7];
+        for c in cleared.iter_mut() {
+            *c = rd.u16()?;
+        }
+        let v = TurnInfo {
+            side,
+            mv: crate::match3::Move::new(r1 as usize, c1 as usize, r2 as usize, c2 as usize),
+            spawns,
+            cleared,
+            damage: rd.u32()?,
+            doubled: rd.u8()? == 1,
+            heal: rd.u32()?,
+            mana: rd.u32()?,
+            extra_turn: rd.u8()? == 1,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            next: rd.u8()?,
+            reshuffled: if rd.u8()? == 1 {
+                Some(read_board(&mut rd)?)
+            } else {
+                None
+            },
+            crc: rd.u32()?,
+        };
+        rd.done().then_some(v)
+    }
+
+    /// Chạy lại một lượt trên bàn của client (đổi chỗ, chuỗi với viên mới server gửi, xếp lại nếu có).
+    /// Trả `true` nếu CRC khớp với server.
+    pub fn replay(board: &mut crate::match3::Board, t: &TurnInfo) -> bool {
+        use crate::match3::{settle, ListRefill};
+        board.swap(&t.mv);
+        let mut refill = ListRefill {
+            list: &t.spawns,
+            used: 0,
+        };
+        settle(board, Some(&mut refill));
+        if let Some(b) = &t.reshuffled {
+            *board = b.clone();
+        }
+        board.crc32() == t.crc
+    }
+
+    /// BattleEnd: `(kết quả 0 thua / 1 thắng / 2 bỏ chạy, EXP, Xu, [(mã, tên, số lượng)])`.
+    pub type BattleEnd = (u8, u64, u64, Vec<(u32, String, u16)>);
+
+    pub fn battle_end(payload: &[u8]) -> Option<BattleEnd> {
+        let mut rd = Reader::new(payload);
+        let (result, exp, xu) = (rd.u8()?, rd.u64()?, rd.u64()?);
+        let items = (0..rd.u8()?)
+            .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((result, exp, xu, items))
     }
 
     /// Position: vị trí server giữ, khi Move bị từ chối.

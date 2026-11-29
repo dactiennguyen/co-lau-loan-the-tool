@@ -13,6 +13,7 @@
 
 use crate::characters;
 use crate::items;
+use crate::stats;
 use crate::store::{Player, QuestProgress};
 use crate::world::{near, Catalog, QuestDef, Step, TALK_RANGE};
 
@@ -31,6 +32,10 @@ pub struct Outcome {
     pub quests_changed: bool,
     pub character_changed: bool,
     pub bag_changed: bool,
+    /// Đồ đang mặc có đổi.
+    pub equipment_changed: bool,
+    /// Kỹ năng đã học có đổi.
+    pub skills_changed: bool,
 }
 
 /// Nhận các nhiệm vụ đủ điều kiện và bỏ qua các bước đã thoả. Gọi lúc vào game và sau mỗi thay đổi lớn.
@@ -104,7 +109,7 @@ fn next_step(p: &mut Player, i: usize, out: &mut Outcome) {
 
 /// Trả thưởng nhiệm vụ thứ `i`. Túi không đủ chỗ thì giữ nhiệm vụ ở trạng thái chờ nhận thưởng.
 fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Outcome) -> bool {
-    if !q.reward.items.is_empty() && !items::add(&mut p.bag, &q.reward.items) {
+    if !q.reward.items.is_empty() && !items::add(cat, &mut p.bag, &q.reward.items) {
         let giver = cat.npc(q.giver).map_or("người giao nhiệm vụ", |n| &n.name);
         out.notices.push(format!(
             "Túi đầy: hãy dọn túi rồi nói chuyện với {giver} để nhận thưởng nhiệm vụ \"{}\"",
@@ -118,8 +123,9 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
     }
     if q.reward.exp > 0 {
         lines.push(format!("{} kinh nghiệm", q.reward.exp));
-        let up = characters::gain_exp(&mut p.character, q.reward.exp);
+        let up = characters::gain_exp(&mut p.character, q.reward.exp, &cat.character);
         if up > 0 {
+            stats::refill(cat, p);
             out.notices.push(format!("Lên cấp {}!", p.character.level));
         }
         out.character_changed = true;
@@ -130,7 +136,7 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
         out.character_changed = true;
     }
     for &(item, qty) in &q.reward.items {
-        lines.push(format!("{qty} {}", items::name(item)));
+        lines.push(format!("{qty} {}", cat.item_name(item)));
     }
     p.quests[i].done = true;
     out.completed.push((q.id, lines));
@@ -191,7 +197,7 @@ pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Re
                         npc_id,
                         format!(
                             "Cậu mới có {have}/{count} {}. Đủ rồi hãy quay lại nhé.",
-                            items::name(*item)
+                            cat.item_name(*item)
                         ),
                     ));
                 }
@@ -274,9 +280,12 @@ mod tests {
                 x: 200,
                 y: 400,
                 appearance: [0; 6],
+                ..Default::default()
             },
-            bag: starter_bag(),
+            bag: starter_bag(&Catalog::builtin()),
             quests: Vec::new(),
+            equipment: Vec::new(),
+            skills: Vec::new(),
         }
     }
 
@@ -334,7 +343,7 @@ mod tests {
         talk_near(&cat, &mut p, 2, &mut out).unwrap();
         assert!(out.says[0].1.contains("3/5"));
         assert_eq!(state(&p, 2), Some((2, 0, false)));
-        items::add(&mut p.bag, &[(1, 2)]);
+        items::add(&cat, &mut p.bag, &[(1, 2)]);
         talk_near(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
         assert_eq!(items::count(&p.bag, 1), 0);
         talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap();

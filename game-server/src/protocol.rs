@@ -24,6 +24,18 @@ pub mod c2s {
     pub const TALK_NPC: u16 = 8;
     pub const MOVE: u16 = 9;
     pub const USE_PORTAL: u16 = 10;
+    pub const CHALLENGE: u16 = 11;
+    pub const BATTLE_MOVE: u16 = 12;
+    pub const FLEE: u16 = 13;
+    pub const USE_ITEM: u16 = 14;
+    pub const EQUIP: u16 = 15;
+    pub const UNEQUIP: u16 = 16;
+    pub const ADD_POINTS: u16 = 17;
+    pub const OPEN_SHOP: u16 = 18;
+    pub const BUY: u16 = 19;
+    pub const SELL: u16 = 20;
+    pub const LEARN_SKILL: u16 = 21;
+    pub const BATTLE_SKILL: u16 = 22;
 }
 
 /// Opcode server gửi xuống.
@@ -44,6 +56,16 @@ pub mod s2c {
     pub const NOTICE: u16 = 13;
     pub const MAP: u16 = 14;
     pub const POSITION: u16 = 15;
+    pub const MOBS: u16 = 16;
+    pub const BATTLE_START: u16 = 17;
+    pub const BATTLE_TURN: u16 = 18;
+    pub const BATTLE_SKIP: u16 = 19;
+    pub const BATTLE_END: u16 = 20;
+    pub const EQUIPMENT: u16 = 21;
+    pub const SHOP: u16 = 22;
+    pub const BATTLE_ITEM: u16 = 23;
+    pub const SKILLS: u16 = 24;
+    pub const BATTLE_CAST: u16 = 25;
     pub const ERROR: u16 = 255;
 }
 

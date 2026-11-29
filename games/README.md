@@ -2,6 +2,8 @@
 
 Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games/` bằng Unity Hub.
 
+Đã có gì, còn phải làm gì (cả Unity và server): [docs/remake/roadmap.md](../docs/remake/roadmap.md).
+
 ## Chạy thử
 
 1. Unity Hub → **Add project from disk** → chọn `games/`.

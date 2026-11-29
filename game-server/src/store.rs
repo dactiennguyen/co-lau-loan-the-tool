@@ -21,8 +21,12 @@ pub struct Account {
 /// Lựa chọn ở màn tạo nhân vật: chỉ số trên sáu hàng (giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ).
 pub type Appearance = [u8; 6];
 
-/// Nhân vật đã lưu. Chỉ số tối đa (HP, nội lực, EXP lên cấp) không lưu mà tính theo cấp (`characters`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Bốn chỉ số cộng bằng điểm tiềm năng, theo thứ tự trong gói tin và `Character::alloc`.
+pub const STATS: [&str; 4] = ["Sức mạnh", "Thể lực", "Nội công", "Phòng thủ"];
+
+/// Nhân vật đã lưu. Chỉ số tối đa (HP, nội lực, sức đánh…) không lưu mà tính từ cấp, điểm đã cộng và đồ đang mặc
+/// (`stats.rs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Character {
     /// Mã trong database; 0 khi chưa lưu.
     pub id: i64,
@@ -40,6 +44,27 @@ pub struct Character {
     pub x: u16,
     pub y: u16,
     pub appearance: Appearance,
+    /// Điểm tiềm năng chưa cộng.
+    pub points: u32,
+    /// Điểm đã cộng vào Sức mạnh, Thể lực, Nội công, Phòng thủ.
+    pub alloc: [u16; 4],
+    /// Điểm kỹ năng chưa dùng.
+    pub skill_points: u32,
+}
+
+/// Một món đang mặc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Equipped {
+    /// Ô trang bị (`world::EquipSlot::index`).
+    pub slot: u8,
+    pub item_id: u32,
+}
+
+/// Một kỹ năng đã học.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SkillLevel {
+    pub skill_id: u32,
+    pub level: u8,
 }
 
 /// Một ô có đồ trong túi.
@@ -67,6 +92,8 @@ pub struct Player {
     pub character: Character,
     pub bag: Vec<BagItem>,
     pub quests: Vec<QuestProgress>,
+    pub equipment: Vec<Equipped>,
+    pub skills: Vec<SkillLevel>,
 }
 
 /// Việc đổi `Player`, chạy trong `Store::update_player`.
@@ -130,6 +157,8 @@ struct Memory {
     characters: Vec<Character>,
     bags: HashMap<i64, Vec<BagItem>>,
     quests: HashMap<i64, Vec<QuestProgress>>,
+    equipment: HashMap<i64, Vec<Equipped>>,
+    skills: HashMap<i64, Vec<SkillLevel>>,
 }
 
 impl Store for MemoryStore {
@@ -220,11 +249,15 @@ impl Store for MemoryStore {
                     character: m.characters[i].clone(),
                     bag: m.bags.get(&character_id).cloned().unwrap_or_default(),
                     quests: m.quests.get(&character_id).cloned().unwrap_or_default(),
+                    equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
+                    skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
                 };
                 f(&mut p);
                 m.characters[i] = p.character;
                 m.bags.insert(character_id, p.bag);
                 m.quests.insert(character_id, p.quests);
+                m.equipment.insert(character_id, p.equipment);
+                m.skills.insert(character_id, p.skills);
                 Ok(())
             }
         };

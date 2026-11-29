@@ -1,53 +1,13 @@
-//! Vật phẩm và túi đồ. Danh mục là bộ tạm của project (sau này đọc từ database hoặc file dữ liệu).
-//! Sức chứa 42 ô như túi trong game (bản 1.1.1).
+//! Túi đồ: 42 ô như túi trong game (bản 1.1.1). Danh mục vật phẩm ở `data/world.toml` (`[[item]]`, `world.rs`).
 
 use crate::store::BagItem;
+use crate::world::Catalog;
 
 pub const BAG_CAPACITY: u8 = 42;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ItemDef {
-    pub id: u32,
-    pub name: &'static str,
-    /// Số lượng tối đa trong một ô (1 là không xếp chồng).
-    pub stack: u16,
-}
-
-pub const ITEMS: [ItemDef; 4] = [
-    ItemDef {
-        id: 1,
-        name: "Bình máu nhỏ",
-        stack: 99,
-    },
-    ItemDef {
-        id: 2,
-        name: "Bình nội lực nhỏ",
-        stack: 99,
-    },
-    ItemDef {
-        id: 3,
-        name: "Kiếm gỗ",
-        stack: 1,
-    },
-    ItemDef {
-        id: 4,
-        name: "Áo vải",
-        stack: 1,
-    },
-];
-
-pub fn find(id: u32) -> Option<&'static ItemDef> {
-    ITEMS.iter().find(|i| i.id == id)
-}
-
-/// Tên hiện cho người chơi; mã không có trong danh mục thì hiện "Vật phẩm #mã".
-pub fn name(id: u32) -> String {
-    find(id).map_or_else(|| format!("Vật phẩm #{id}"), |i| i.name.to_string())
-}
-
-/// Túi đồ của nhân vật mới.
-pub fn starter_bag() -> Vec<BagItem> {
-    [(1, 10), (2, 10), (3, 1), (4, 1)]
+/// Túi đồ của nhân vật mới (`start_items` trong dữ liệu), mỗi món một ô từ ô 0.
+pub fn starter_bag(cat: &Catalog) -> Vec<BagItem> {
+    cat.start_items
         .iter()
         .enumerate()
         .map(|(slot, &(item_id, qty))| BagItem {
@@ -66,12 +26,17 @@ pub fn count(bag: &[BagItem], item_id: u32) -> u32 {
         .sum()
 }
 
+/// Còn bao nhiêu ô trống.
+pub fn free_slots(bag: &[BagItem]) -> usize {
+    BAG_CAPACITY as usize - bag.len().min(BAG_CAPACITY as usize)
+}
+
 /// Thêm các món `(mã, số lượng)` vào túi: dồn vào ô cùng loại còn chỗ trước, rồi sang ô trống nhỏ nhất.
-/// Không đủ chỗ cho tất cả thì không thêm gì và trả `false`. Mã không có trong danh mục coi như không xếp chồng.
-pub fn add(bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool {
+/// Không đủ chỗ cho tất cả thì không thêm gì và trả `false`.
+pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool {
     let mut next = bag.clone();
     for &(item_id, qty) in items {
-        let stack = find(item_id).map_or(1, |d| d.stack.max(1));
+        let stack = cat.stack(item_id);
         let mut left = qty;
         for b in next.iter_mut().filter(|b| b.item_id == item_id) {
             let room = stack.saturating_sub(b.qty).min(left);
@@ -111,27 +76,48 @@ pub fn remove(bag: &mut Vec<BagItem>, item_id: u32, qty: u32) -> bool {
     true
 }
 
+/// Trừ `qty` món ở ô `slot`. Ô trống hoặc không đủ thì trả `None`; được thì trả mã vật phẩm.
+pub fn take_at(bag: &mut Vec<BagItem>, slot: u8, qty: u16) -> Option<u32> {
+    let i = bag.iter().position(|b| b.slot == slot)?;
+    if qty == 0 || bag[i].qty < qty {
+        return None;
+    }
+    let item = bag[i].item_id;
+    bag[i].qty -= qty;
+    if bag[i].qty == 0 {
+        bag.remove(i);
+    }
+    Some(item)
+}
+
+/// Món ở ô `slot`.
+pub fn at(bag: &[BagItem], slot: u8) -> Option<BagItem> {
+    bag.iter().find(|b| b.slot == slot).copied()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_starter_bag_fits_the_catalog() {
-        let bag = starter_bag();
-        assert!(bag.len() <= BAG_CAPACITY as usize);
-        for (i, it) in bag.iter().enumerate() {
-            assert_eq!(it.slot as usize, i);
-            let def = find(it.item_id).expect("món khởi đầu phải có trong danh mục");
-            assert!((1..=def.stack).contains(&it.qty));
-        }
-        assert_eq!(name(1), "Bình máu nhỏ");
-        assert_eq!(name(999), "Vật phẩm #999");
+    fn the_starter_bag_follows_the_data() {
+        let cat = Catalog::builtin();
+        let bag = starter_bag(&cat);
+        assert_eq!(
+            bag.iter()
+                .map(|b| (b.slot, b.item_id, b.qty))
+                .collect::<Vec<_>>(),
+            [(0, 1, 10), (1, 2, 10), (2, 3, 1), (3, 4, 1)]
+        );
+        assert_eq!(cat.item_name(1), "Bình máu nhỏ");
+        assert_eq!(cat.item_name(999), "Vật phẩm #999");
     }
 
     #[test]
     fn add_stacks_first_then_uses_free_slots() {
-        let mut bag = starter_bag(); // ô 0: 10 bình máu, ô 1: 10 bình nội lực, ô 2, 3: kiếm, áo
-        assert!(add(&mut bag, &[(1, 95), (3, 2)]));
+        let cat = Catalog::builtin();
+        let mut bag = starter_bag(&cat);
+        assert!(add(&cat, &mut bag, &[(1, 95), (3, 2)]));
         assert_eq!(count(&bag, 1), 105);
         let slots: Vec<_> = bag.iter().map(|b| (b.slot, b.item_id, b.qty)).collect();
         assert_eq!(
@@ -150,6 +136,7 @@ mod tests {
 
     #[test]
     fn a_full_bag_takes_nothing() {
+        let cat = Catalog::builtin();
         let mut bag: Vec<BagItem> = (0..BAG_CAPACITY)
             .map(|slot| BagItem {
                 slot,
@@ -158,7 +145,8 @@ mod tests {
             })
             .collect();
         let before = bag.clone();
-        assert!(!add(&mut bag, &[(4, 1)]));
+        assert_eq!(free_slots(&bag), 0);
+        assert!(!add(&cat, &mut bag, &[(4, 1)]));
         assert_eq!(bag, before);
         // Còn chỗ trong ô cùng loại thì vẫn thêm được dù túi đã kín ô.
         bag[0] = BagItem {
@@ -166,17 +154,22 @@ mod tests {
             item_id: 1,
             qty: 98,
         };
-        assert!(add(&mut bag, &[(1, 1)]));
-        assert!(!add(&mut bag, &[(1, 1)]));
+        assert!(add(&cat, &mut bag, &[(1, 1)]));
+        assert!(!add(&cat, &mut bag, &[(1, 1)]));
     }
 
     #[test]
-    fn remove_takes_all_or_nothing() {
-        let mut bag = starter_bag();
+    fn remove_and_take_at() {
+        let cat = Catalog::builtin();
+        let mut bag = starter_bag(&cat);
         assert!(!remove(&mut bag, 1, 11));
-        assert_eq!(count(&bag, 1), 10);
         assert!(remove(&mut bag, 1, 10));
-        assert_eq!(count(&bag, 1), 0);
         assert!(bag.iter().all(|b| b.item_id != 1));
+        assert_eq!(take_at(&mut bag, 1, 11), None);
+        assert_eq!(take_at(&mut bag, 1, 4), Some(2));
+        assert_eq!(at(&bag, 1).unwrap().qty, 6);
+        assert_eq!(take_at(&mut bag, 2, 1), Some(3));
+        assert_eq!(at(&bag, 2), None);
+        assert_eq!(take_at(&mut bag, 9, 1), None);
     }
 }

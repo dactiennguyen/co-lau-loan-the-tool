@@ -4,11 +4,13 @@ use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::{PgConnection, Row};
 
 use crate::store::{
-    Account, BagItem, BoxFuture, Character, Player, QuestProgress, Store, StoreError, Update,
+    Account, BagItem, BoxFuture, Character, Equipped, Player, QuestProgress, SkillLevel, Store,
+    StoreError, Update,
 };
 
 const CHARACTER_COLUMNS: &str =
-    "id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance";
+    "id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance, \
+     points, skill_points, p_strength, p_vitality, p_energy, p_defense";
 
 pub struct PgStore {
     pool: PgPool,
@@ -59,6 +61,10 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         x: r.get::<i32, _>("x") as u16,
         y: r.get::<i32, _>("y") as u16,
         appearance: fixed(r.get("appearance"))?,
+        points: r.get::<i32, _>("points") as u32,
+        skill_points: r.get::<i32, _>("skill_points") as u32,
+        alloc: ["p_strength", "p_vitality", "p_energy", "p_defense"]
+            .map(|col| r.get::<i16, _>(col) as u16),
     })
 }
 
@@ -242,10 +248,38 @@ impl Store for PgStore {
                 done: r.get("done"),
             })
             .collect();
+            let equipment = sqlx::query(
+                "SELECT slot, item_id FROM equipment WHERE character_id = $1 ORDER BY slot",
+            )
+            .bind(character_id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(backend)?
+            .into_iter()
+            .map(|r| Equipped {
+                slot: r.get::<i16, _>("slot") as u8,
+                item_id: r.get::<i32, _>("item_id") as u32,
+            })
+            .collect();
+            let skills = sqlx::query(
+                "SELECT skill_id, level FROM character_skills WHERE character_id = $1 ORDER BY skill_id",
+            )
+            .bind(character_id)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(backend)?
+            .into_iter()
+            .map(|r| SkillLevel {
+                skill_id: r.get::<i32, _>("skill_id") as u32,
+                level: r.get::<i16, _>("level") as u8,
+            })
+            .collect();
             let before = Player {
                 character,
                 bag,
                 quests,
+                equipment,
+                skills,
             };
             let mut p = before.clone();
             f(&mut p);
@@ -254,7 +288,8 @@ impl Store for PgStore {
                 let c = &p.character;
                 sqlx::query(
                     "UPDATE characters SET level = $2, exp = $3, hp = $4, mp = $5, xu = $6,
-                     map_id = $7, x = $8, y = $9 WHERE id = $1",
+                     map_id = $7, x = $8, y = $9, points = $10, skill_points = $11,
+                     p_strength = $12, p_vitality = $13, p_energy = $14, p_defense = $15 WHERE id = $1",
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
@@ -265,6 +300,12 @@ impl Store for PgStore {
                 .bind(c.map as i32)
                 .bind(c.x as i32)
                 .bind(c.y as i32)
+                .bind(c.points as i32)
+                .bind(c.skill_points as i32)
+                .bind(c.alloc[0] as i16)
+                .bind(c.alloc[1] as i16)
+                .bind(c.alloc[2] as i16)
+                .bind(c.alloc[3] as i16)
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
@@ -283,6 +324,42 @@ impl Store for PgStore {
                     .bind(it.slot as i16)
                     .bind(it.item_id as i32)
                     .bind(it.qty as i32)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                }
+            }
+            if p.equipment != before.equipment {
+                sqlx::query("DELETE FROM equipment WHERE character_id = $1")
+                    .bind(character_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                for e in &p.equipment {
+                    sqlx::query(
+                        "INSERT INTO equipment (character_id, slot, item_id) VALUES ($1, $2, $3)",
+                    )
+                    .bind(character_id)
+                    .bind(e.slot as i16)
+                    .bind(e.item_id as i32)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                }
+            }
+            if p.skills != before.skills {
+                sqlx::query("DELETE FROM character_skills WHERE character_id = $1")
+                    .bind(character_id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+                for k in &p.skills {
+                    sqlx::query(
+                        "INSERT INTO character_skills (character_id, skill_id, level) VALUES ($1, $2, $3)",
+                    )
+                    .bind(character_id)
+                    .bind(k.skill_id as i32)
+                    .bind(k.level as i16)
                     .execute(&mut *tx)
                     .await
                     .map_err(backend)?;
