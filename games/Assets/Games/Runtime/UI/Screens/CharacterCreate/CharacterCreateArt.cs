@@ -25,17 +25,20 @@ namespace Games.UI.Screens
         [Tooltip("Bệ đá nhân vật đứng (unclassified/stone)")]
         public Sprite stone;
         // Nhân vật mới không mặc gì (ô mũ, áo, vũ khí đều 0 ở người chơi cấp 1–4, bản ghi s2c/1167); khi ô trống game
-        // vẽ đồ mặc định: áo 79900 (yếm cam, quần đen) và kiếm gỗ 89900, cả hai không phải vật phẩm
-        // (docs/app/character-sprites.md#đồ-mặc-định).
+        // vẽ đồ mặc định, không phải vật phẩm: áo nam 79800 (áo xanh lá, quần nâu), áo nữ 79900 (yếm cam, quần đen),
+        // kiếm gỗ 89900 cho cả hai (docs/app/character-sprites.md#đồ-mặc-định).
         [Tooltip("Vũ khí mặc định khi ô vũ khí trống: kiếm gỗ 89900, vẽ sau thân")]
         public Sprite weapon;
         public TextAsset weaponFrames;
         public Sprite body;
         public TextAsset bodyFrames;
         public Texture2D bodyMask;
-        [Tooltip("Áo mặc định khi ô áo trống: 79900, cả nam và nữ")]
+        [Tooltip("Áo mặc định của nam khi ô áo trống: 79800")]
         public Sprite clothing;
         public TextAsset clothingFrames;
+        [Tooltip("Áo mặc định của nữ khi ô áo trống: 79900 (yếm)")]
+        public Sprite clothingFemale;
+        public TextAsset clothingFemaleFrames;
         public Sprite[] hair, faces;
         public TextAsset[] hairFrames, faceFrames;
         public Texture2D[] hairMasks, faceMasks;

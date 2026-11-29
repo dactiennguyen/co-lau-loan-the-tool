@@ -27,8 +27,10 @@ MonoBehaviour:
   body: {fileID: 21300000, guid: bc572135fb0224ce9b474e7789a5a65e, type: 3}
   bodyFrames: {fileID: 4900000, guid: 95083646871ca4cb0ac6bffbe69b036c, type: 3}
   bodyMask: {fileID: 2800000, guid: 88a051ef7f13640d8b4d12058857c225, type: 3}
-  clothing: {fileID: 21300000, guid: abb0fe06788504b2fa9e0d2d9346527b, type: 3}
-  clothingFrames: {fileID: 4900000, guid: 4580223c95d9446698ed3c42a72206a4, type: 3}
+  clothing: {fileID: 21300000, guid: 76ef3a463ac0842cba9204ccd9733e9e, type: 3}
+  clothingFrames: {fileID: 4900000, guid: 29ad2bef981bf4ae494b86cc79edc3d3, type: 3}
+  clothingFemale: {fileID: 21300000, guid: abb0fe06788504b2fa9e0d2d9346527b, type: 3}
+  clothingFemaleFrames: {fileID: 4900000, guid: 4580223c95d9446698ed3c42a72206a4, type: 3}
   hair:
   - {fileID: 21300000, guid: fe4df8d9dd8c2453781c9572e10be1c2, type: 3}
   - {fileID: 21300000, guid: c9088da369e584965bba4f8f04e7759e, type: 3}

@@ -1,16 +1,78 @@
 ---
 name: mock-ui
-description: Mock any screen of the Unity remake (games/) with fake data, screenshot it, and check it against the real game element by element (assets, sizes, positions, colours, fonts, animation). Use when the user asks to mock, screenshot, preview, "chụp lại", "so sánh", "check xem chuẩn chưa" for a games/ screen, when building or changing any screen in games/Assets/Games/Runtime/UI, or when adding a new screen.
+description: Check a screen of the Unity remake (games/) against the real game, using the game's binary as the standard (jadx + the protected arm64 code in libgdx-flashds.so + Frida), then mock it with fake data, screenshot it and compare element by element (assets, sizes, positions, defaults, option lists, texts, colours, fonts, animation). Use when the user asks to mock, screenshot, preview, "chụp lại", "so sánh", "check xem chuẩn chưa" for a games/ screen, when building or changing any screen in games/Assets/Games/Runtime/UI, or when adding a new screen.
 ---
 
-# Mock a screen and compare it with the real game
+# Mock a screen and check it against the real game
 
-The loop: **render the Unity screen → get a real-game reference → compare, measure, fix → render again**.
-Do not report a screen as matching until the overlay lines up and each item on the checklist (step 4) has a
-number or an asset name behind it. Say which numbers are measured and which are estimated.
+**The standard is the app binary.** Every asset name, position, size, default, option list and text must come
+from the game's own code (APK + `libgdx-flashds.so`), or from the data the server sends. Screenshots are only
+for checking the result, and for values the binary cannot give. Anything that comes from a screenshot or a
+guess is marked as an estimate in code (`UiSpec` comments) and in the report.
 
-Accounts are never touched. The mock uses an in-memory `LocalAuthService`; the phone is only screenshotted or
-probed, never logged in.
+The loop:
+**0. read the binary → 1. render the Unity screen → 2. get a real-game picture → 3. compare and measure →
+4. go through the checklist → fix → render again.**
+Do not report a screen as matching until every checklist item has a source (class/method/field, packet,
+or measurement), and the overlay lines up.
+
+Accounts are never touched. The mock uses an in-memory `LocalAuthService`; the phone is only read (pull,
+screenshot, Frida), never logged in. **Ask the user before using the phone**, every time.
+
+## 0. Read the app binary (the standard)
+
+### Get the binary
+
+```bash
+.claude/skills/mock-ui/scripts/pull-app.sh            # from the phone: APKs, lib/libgdx-flashds.so, jadx/, version.txt
+```
+
+Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r.*` → 1.1.2 `com.g.t.*`,
+`com.mh.ab` → `com.mh.ac`, `com.mh.p` → `com.mh.q`). Older builds already pulled: `captures/apk-1.1.1*/`
+(jadx + arm64 lib), the 1.1.2 jadx used on 29/11 lived in the session scratchpad. Check `version.txt`.
+
+### Read it, in this order
+
+1. **jadx (Java)**: the protector keeps constructors, `static final` constants, field types and plain
+   helper classes as Java. Most method bodies are `native`.
+   - Find the class of a screen from its visible texts, which constructors often hold in plain Java:
+     `grep -rn '"Vào game"' jadx/sources`. You can also search by shape: widget base class, fields,
+     interfaces.
+   - Examples: the `com.mh.sqda` constructor gives the pedestal position (`(W − 135 − 147 − 50) / 2`); the
+     `com.g.t.sqer` fields give the arrow image (`sqh.s`) and frame time (0.08 s); `sqbp` gives the button
+     labels.
+2. **Native code (arm64)**: `native` bodies are compiled into `libgdx-flashds.so` with readable symbols
+   (`__ngen_com_mh_sqda_90::__ngen_native_a6` = `com.mh.sqda.a`). Constants are still loaded with MOVZ/MOVK:
+   ```bash
+   N=".claude/skills/mock-ui/scripts/native.py"; SO=captures/apk-<ver>/lib/libgdx-flashds.so
+   /usr/bin/python3 $N methods $SO com.mh.sqda          # the class's compiled methods
+   /usr/bin/python3 $N consts  $SO com_mh_sqda_90       # numbers each method loads
+   /usr/bin/python3 $N find    $SO 79899 89999          # which methods load these numbers
+   /usr/bin/python3 $N dis     $SO 0x84f0b4             # read the logic around it (r2)
+   ```
+   Sheets are referenced by their metadata number (sheet + 99). Example: `com.mh.sqbr.a()` loads `79899`, and
+   `cmp w8, 1; orr w21, w21, 0x64` adds 100 for gender 1, so the default outfit is sheet 79800 for male and
+   79900 for female. `com.mh.sqda.a()` (the creation screen's option setter) loads `79899` and `89999`
+   (wooden sword 89900). Constants 4000–30000 are often string-pool offsets: read the disassembly.
+3. **Runtime (Frida)** for what static reading cannot settle: values computed at runtime, image names
+   behind obfuscated strings, final layout. See step 2.
+4. **Server data** for lists and texts the client receives: the packet docs (`docs/app/events/*.md`), saved
+   packets in `captures/**/*.jsonl`, and `scripts/players.py`, which rebuilds lists from what players carry
+   (`--colours`: hair 1–15, skin 1–5).
+
+### Known classes (1.1.2)
+
+| Class | What it is | Read from it |
+|---|---|---|
+| `com.mh.sqda` | character creation screen (J2ME-style `sqai`, screen 3) | constructor: pedestal position; `a(sqeq[]×6)`: option lists, default outfit/sword |
+| `com.g.t.sqbp` | creation form (scene2d) | layout via `layout.js`; button texts in the constructor |
+| `com.g.t.sqer` | selector row (value + arrow) | arrow image `sqh.s` = `pointer_arrow`, 0.08 s frames |
+| `com.mh.q.sqh` / `sqc` / `sqj` | named image table / descriptor / tiered image | `images.js` dump: field = name:w×h |
+| `com.mh.sqbr` | character composer (sheet loader) | default sheets: body 99099, outfit 79899(+100), sword 89999 |
+| `com.mh.ac.sqh/sqk/sqb/sql` | hair/skin recolour ramps | `ramps.js` calls them for exact ramps |
+| `com.mh.sqeq` / `sqer` | creation option / palette entry | fields: id, name, sheet, palettes |
+
+Add a row whenever a new screen's class is found.
 
 ## 1. Render the Unity screens
 
@@ -28,6 +90,11 @@ probed, never logged in.
   the fake data on `GameApp`, calls `app.Show<TheScreen>()` and clicks with `Click(Find<Button>(root, "Path"))`.
   Then add the name to `UiMock.Screens`. Current scenarios: `splash, login, register, server, create,
   create-female, create-colors, lobby`.
+- **Every state of a selector screen:** `create:gender=1+face=2+hair=1+haircolor=6+skin=2+element=1` opens the
+  creation screen and clicks each arrow N times (index from 0; gender first). Output
+  `create_gender-1_face-2_....png`. Mock each value of a row that changes the look and check that every part
+  depending on it changes: gender → hair, face and outfit lists; colours → hair or skin layer only. Build new
+  screens with the same `screen:key=n+...` pattern when they have selectors.
 - Size: 2307×1080 by default, the game area of the 2400×1080 test phone (its left 93 px is the camera
   cutout). Override with `CLLT_MOCK_SIZE=1280x720` to check other aspect ratios. The canvas is always 600
   units high, as in the game.
@@ -37,7 +104,7 @@ probed, never logged in.
 - No `mock.txt` means Unity stopped before the mock ran. The script prints the compile errors.
 - Look at every PNG with the Read tool.
 
-## 2. Get a real-game reference
+## 2. Get a real-game picture
 
 Use existing screenshots first: `captures/*/` (gitignored) holds phone shots. Examples:
 
@@ -67,10 +134,6 @@ CLI `frida -H 127.0.0.1:27042 -p PID -l script.js -q -t 8`, because the Python A
 - `scripts/frida/drawprobe.js`: construct a J2ME-style native screen (set `SCREEN`, a `com.mh.sqai`
   subclass), hook its image/texture draws, call its draw once. It prints texture size and source, position,
   size and anchor, in stage units with y down from the top.
-- Read the code first. Pull the installed APK (`adb shell pm path com.lotasoft.colauloanthe`, `adb pull`) and
-  run `jadx --no-res`. Constructors and static fields are often plain Java even when the method bodies are
-  native, and they give layout maths and image field names directly. Classes are renamed between builds
-  (1.1.1 `com.g.r.*`, 1.1.2 `com.g.t.*`).
 - Risk: on 29/11 the game exited after `drawprobe.js` detached, and once on attach. `images.js` and
   `layout.js` were safe. After any probe: kill frida-server, `adb forward --remove tcp:27042`, check the game
   pid, relaunch if needed (`adb shell monkey -p com.lotasoft.colauloanthe -c android.intent.category.LAUNCHER 1`)
@@ -78,19 +141,24 @@ CLI `frida -H 127.0.0.1:27042 -p PID -l script.js -q -t 8`, because the Python A
 
 ## Where the truth comes from
 
-Do not trust a reference that we produced ourselves. Check each claim against one of these sources:
+Binary first, then server data, then screenshots. Do not trust a reference that we produced ourselves.
 
-| Question | Source |
+| Question | Source (in order) |
 |---|---|
-| What a screen looks like | phone screenshot (`phone-shot.sh`), `captures/*/*.png` |
-| Which image the game draws | `frida/images.js` names, `frida/drawprobe.js`, jadx constructors and static fields |
-| Where things are and how big | `frida/layout.js` (scene2d), jadx constructor maths, pixel measurement with `zoom.py` |
+| Which image the game draws | jadx field → `images.js` name → `native.py find` of its number → `drawprobe.js` |
+| Where things are and how big | jadx constructor maths → `native.py consts`/`dis` → `layout.js` → `zoom.py` measurement (estimate) |
+| Defaults (gear, first option, fallback sheets) | `native.py find`/`dis` in the composer/screen methods |
+| What a screen looks like | phone screenshot (`phone-shot.sh`), `captures/*/*.png`: for checking only |
 | Texts and options of a screen | the server packet that fills it (`docs/app/events/*.md`, `src/protocol/events.ts`), e.g. `s2c/8` for character creation (only its first 128 bytes are saved: names "Khôi Ngô", "Ngố", hair colour "Đen") |
-| What characters wear | `scripts/players.py` reads every `s2c/1167` in `captures/`: gear `[hat, outfit, weapon]`, level, gender. Level 1–4 players have `[0, 0, 0]` |
+| What characters wear | `scripts/players.py` reads every `s2c/1167` in `captures/`: gear `[hat, outfit, weapon]`, level, gender. Level 1–4 players have `[0, 0, 0]`; the defaults drawn for empty slots are in the native code (`native.py`) |
+| Option lists (colours, faces, hairs) | `players.py --colours` (server index → colour), face index = (sheet − 60000) / 100 + 1 in the appearance block |
 | Item names and graphics | `data/items.json` (`graphic` = sheet number; a sheet that no item uses is a default) |
 | How a character is composed | `docs/app/character-sprites.md` |
 
 ## Pitfalls already hit (29/11)
+
+- **Guessing from pictures when the binary has the answer.** Default outfit, pedestal position, arrow image
+  and option lists were all in the code; guessing them from screenshots got two of them wrong first.
 
 - **Injected text is not a reference.** The creation form was shown on the phone with option names typed
   by hand ("Khôi Ngô", "Màu 1"). They are not the game's values. Write such texts down next to the
@@ -98,8 +166,12 @@ Do not trust a reference that we produced ourselves. Check each claim against on
 - **A look-alike asset is not the asset:** `arrow` vs `pointer_arrow`, `input_bg` vs `khung-12`,
   `createcs/bk` vs `lobby0`. Find the name the game uses.
 - **The starter item is not the default look.** The bag/quest set "Hào Kiệt" (70100 / 75300 / 80200) only
-  appears around level 5. A new character has empty slots, and the game draws the default outfit 79900 and
-  wooden sword 89900, as in a level-3 player on `captures/ct1-2026-11-01/c8.png` (behind "manina").
+  appears around level 5. A new character has empty slots, and the game draws the default outfit (79800 male,
+  79900 female, read from the native code) and the wooden sword 89900.
+- **One gender is not both.** A female screenshot showed 79900, so it was used for both genders; the code
+  switches on gender. Check every value against each state of the row that drives it.
+- **A partial list is not the list.** The first colour table came from part of the captures (6 hair, 3 skin
+  colours). The full one (15 and 5) was in the same data. Count over all captures.
 - **Unity InputField selects all its text** when text is set while it has focus, which looks like a
   selection bug in the mock. Leave mock inputs empty or set them before focusing.
 - **The game may exit** when Frida detaches after hooking draw methods. Read-only scripts are safe.
@@ -118,10 +190,11 @@ $P $K/zoom.py GAME.png MOCK.png X,Y,W,H OUT.png --zoom 3 [--col X | --row Y]
 
 ## 4. Checklist for each element
 
-1. **Asset**: the same image as the game, found by name (`images.js`, jadx strings, `sizes.tsv` in
-   `captures/ui-assets-apk`), not a look-alike. Look-alikes found on 29/11: `arrow` vs `pointer_arrow`,
+1. **Asset**: the same image as the game, found by name or number in the binary (jadx field, `images.js`,
+   `native.py find`, `sizes.tsv` in `captures/ui-assets-apk`), not a look-alike. Look-alikes found on 29/11: `arrow` vs `pointer_arrow`,
    `input_bg` vs `khung-12`, `createcs/bk` vs `lobby0`.
-2. **Position and size**: from code or Frida numbers, converted to Unity units (below). The overlay must not
+2. **Position and size**: from the binary (constructor maths, native constants) or Frida layout,
+   converted to Unity units (below). A value measured on a screenshot is an estimate. The overlay must not
    ghost.
 3. **9-slice scale**: compare border and bar thickness in pixels with `zoom.py`, then set
    `pixelsPerUnitMultiplier` (new = old × mock px / game px).
@@ -132,11 +205,13 @@ $P $K/zoom.py GAME.png MOCK.png X,Y,W,H OUT.png --zoom 3 [--col X | --row Y]
 6. **Animation**: strips (frames stacked vertically) play with `UiKit.Frames(name, parent, sheet, seconds)`.
    Take the frame time from the class constants.
 7. **Characters**: layers, draw order and anchor from `docs/app/character-sprites.md`. Gear from
-   `players.py`, not from guesses: empty slots draw the defaults (outfit 79900, wooden sword 89900).
-   Compare the composed sprite with a real player of the same level in a capture.
-8. **Texts**: every label and option value, word for word, from a real screenshot or the packet that
+   `players.py` and the native code, not from guesses: empty slots draw the defaults (outfit 79800 male /
+   79900 female, wooden sword 89900). Compare the composed sprite with a real player of the same level and
+   gender in a capture.
+8. **State changes**: mock every value of each selector (`create:...`) and check every dependent part.
+9. **Texts**: every label and option value, word for word, from a real screenshot or the packet that
    fills the screen. If the real text is unknown, say so and keep a neutral placeholder.
-9. **Other aspect ratios**: render at 1280×720 too. The game uses ExtendViewport, so the height is fixed at
+10. **Other aspect ratios**: render at 1280×720 too. The game uses ExtendViewport, so the height is fixed at
    500 and the width grows.
 
 ## Converting game numbers to Unity

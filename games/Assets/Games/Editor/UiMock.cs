@@ -152,7 +152,7 @@ namespace Games.EditorTools
                     {
                         if (!await Stage(app, local, name)) throw new ArgumentException("Không có màn " + name + ". Có: " + string.Join(", ", Screens));
                         await Task.Delay(400);
-                        string file = Path.Combine(output, name + ".png");
+                        string file = Path.Combine(output, name.Replace(':', '_').Replace('+', '_').Replace('=', '-') + ".png");
                         await Capture(app, size.x, size.y, file);
                         report.AppendLine($"OK {name} {file}");
                     }
@@ -237,6 +237,7 @@ namespace Games.EditorTools
                     return true;
                 default:
                 {
+                    if (name.StartsWith("create:")) return await CreateWith(app, auth, name.Substring(7));
                     // Tên lớp màn bất kỳ: đăng nhập giả, có máy chủ và nhân vật giả, rồi Show<T>().
                     Type type = ScreenTypes().FirstOrDefault(t => t.Name == name);
                     if (type == null) return false;
@@ -247,6 +248,40 @@ namespace Games.EditorTools
                     return true;
                 }
             }
+        }
+
+        /// <summary>Tên hàng trên màn tạo nhân vật theo khoá dùng trong <c>create:khoá=số+...</c>.</summary>
+        static readonly Dictionary<string, string> CreateRows = new Dictionary<string, string>
+        {
+            { "gender", "Giới Tính" }, { "element", "Hệ" }, { "face", "Khuôn Mặt" },
+            { "hair", "Kiểu Tóc" }, { "haircolor", "Màu Tóc" }, { "skin", "Màu Da" },
+        };
+
+        /// <summary>
+        /// <c>create:gender=1+face=2+haircolor=6</c>: màn tạo nhân vật với lựa chọn thứ N (đếm từ 0) ở từng hàng, bấm
+        /// mũi tên như người chơi (giới tính bấm trước vì nó đưa tóc và mặt về đầu danh sách). Tên ảnh: ':' và '+'
+        /// thành '_', '=' thành '-' (create_gender-1_haircolor-6.png).
+        /// </summary>
+        static async Task<bool> CreateWith(GameApp app, LocalAuthService auth, string spec)
+        {
+            await SignIn(app, auth);
+            app.Server = app.Servers[0];
+            app.Character = null;
+            CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
+            screen.OnShow();
+            Transform form = screen.Root.Find("Form");
+            var picks = new List<KeyValuePair<string, int>>();
+            foreach (string part in spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] kv = part.Split('=');
+                if (kv.Length != 2 || !CreateRows.ContainsKey(kv[0].Trim()) || !int.TryParse(kv[1], out int n) || n < 0)
+                    throw new ArgumentException($"create:{spec}: '{part}' không hợp lệ. Khoá: {string.Join(", ", CreateRows.Keys)}");
+                picks.Add(new KeyValuePair<string, int>(kv[0].Trim(), n));
+            }
+            picks.Sort((x, y) => (y.Key == "gender").CompareTo(x.Key == "gender"));
+            foreach (var p in picks)
+                for (int i = 0; i < p.Value; i++) Click(Find<Button>(form, CreateRows[p.Key] + "/Next"));
+            return true;
         }
 
         static async Task SignIn(GameApp app, LocalAuthService auth)

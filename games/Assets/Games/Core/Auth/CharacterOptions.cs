@@ -115,6 +115,19 @@ namespace Games.Core.Auth
         public static readonly int[] MaleHair = { 50100, 50400, 50500 }, FemaleHair = { 50000, 50200, 50300 };
         public static readonly int[] MaleFaces = { 60300, 60400, 60500, 60600, 60700 }, FemaleFaces = { 60000, 60100, 60200, 60800, 60900 };
 
+        /// <summary>
+        /// Màu tóc theo số thứ tự của server, số 1 ở ô 0 (bảng màu gốc <see cref="HairKeep"/>, ô 0 ở đây chỉ để giữ chỗ).
+        /// Đếm từ khối ngoại hình của 237 người chơi (.claude/skills/mock-ui/scripts/players.py --colours).
+        /// </summary>
+        public static readonly uint[] HairColors =
+        {
+            0, 0xFFD1F9FF, 0xFF82817E, 0xFFCA1C19, 0xFFD35616, 0xFFD8CE27, 0xFFEA2783, 0xFF7D2909,
+            0xFF335AA3, 0xFF49D2FF, 0xFF355C52, 0xFF3BB4B2, 0xFF278821, 0xFF43D540, 0xFFB934B7,
+        };
+
+        /// <summary>Màu da theo số thứ tự của server, số 1 ở ô 0 (bảng màu gốc <see cref="SkinKeep"/>).</summary>
+        public static readonly uint[] SkinColors = { 0, 0xFFFFE9D4, 0xFFA27A4B, 0xFFE2E1E6, 0xFFFF925C };
+
         public static CharacterOptionSet Default()
         {
             var set = new CharacterOptionSet();
@@ -129,18 +142,17 @@ namespace Games.Core.Auth
             Sheets(Face, FemaleFaces, CharacterChoice.Female);
             Sheets(Hair, MaleHair, CharacterChoice.Male);
             Sheets(Hair, FemaleHair, CharacterChoice.Female);
-            // Màu tóc và màu da: các màu đã thấy trong khối ngoại hình (server đánh số tóc 1, 2, 4, 9, 10, 13; da 1, 2, 4).
-            // Lựa chọn đầu là số 1, giữ nguyên màu vẽ. Bảng đầy đủ, tên và thứ tự thật nằm trong s2c/8, chưa lưu được bản đủ.
-            set.rows[Skin].Add(new CharacterChoice("Mặc định", SkinKeep) { swatch = 0xFFFFCCB1 });
-            set.rows[Skin].Add(new CharacterChoice("Trắng hồng", 0xFFFFE9D4));
-            set.rows[Skin].Add(new CharacterChoice("Trắng xám", 0xFFE2E1E6));
-            // "Đen": tên đọc được trong 128 byte đầu của s2c/8, ngay sau bảng 9 màu gốc của tóc (docs/app/events/02-login.md).
-            set.rows[HairColor].Add(new CharacterChoice("Đen", HairKeep) { swatch = 0xFF4E4C63 });
-            set.rows[HairColor].Add(new CharacterChoice("Xanh nhạt", 0xFFD1F9FF));
-            set.rows[HairColor].Add(new CharacterChoice("Đỏ", 0xFFCA1C19));
-            set.rows[HairColor].Add(new CharacterChoice("Lam", 0xFF335AA3));
-            set.rows[HairColor].Add(new CharacterChoice("Xanh ngọc", 0xFF49D2FF));
-            set.rows[HairColor].Add(new CharacterChoice("Xanh lá", 0xFF278821));
+            // Màu tóc và màu da theo số thứ tự server dùng trong khối ngoại hình (số i ở ô i − 1), đủ 15 màu tóc và 5 màu da
+            // như bản ghi s2c/1167 của 237 người chơi. Số 1 là bảng màu gốc, giữ nguyên màu vẽ. Tên thật nằm trong s2c/8:
+            // mới biết màu tóc số 1 là "Đen" (128 byte đầu, docs/app/events/02-login.md); màu khác tạm gọi "Màu N".
+            for (int i = 0; i < SkinColors.Length; i++)
+                set.rows[Skin].Add(i == 0
+                    ? new CharacterChoice("Màu 1", SkinKeep) { swatch = 0xFFFFCCB1 }
+                    : new CharacterChoice("Màu " + (i + 1), SkinColors[i]));
+            for (int i = 0; i < HairColors.Length; i++)
+                set.rows[HairColor].Add(i == 0
+                    ? new CharacterChoice("Đen", HairKeep) { swatch = 0xFF4E4C63 }
+                    : new CharacterChoice("Màu " + (i + 1), HairColors[i]));
             for (int i = 0; i < ElementNames.Length; i++) set.rows[Element].Add(new CharacterChoice(ElementNames[i]));
             return set;
         }

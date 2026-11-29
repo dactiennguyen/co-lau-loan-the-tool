@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """What real players look like: parse every s2c/1167 (player appears) record in captures/**/*.jsonl.
 
-    players.py [--max-level N] [--gender M|F] [--tally]
+    players.py [--max-level N] [--gender M|F] [--tally | --colours]
 
 Per player: level, gender (by face sheet group), gear graphics [hat, outfit, weapon] (0 = slot empty, the
-game then draws the default outfit 79900 and wooden sword 89900), face and hair sheets. Use it before
+game then draws the default outfit 79800 male / 79900 female and the wooden sword 89900, as read from
+com.mh.sqbr in the native code with native.py), face and hair sheets. Use it before
 claiming what a character "wears": e.g. players of level 1-4 all have gear [0, 0, 0].
-`--tally` counts gear per gender and slot instead of listing players.
+`--tally` counts gear per gender and slot instead of listing players. `--colours` prints the hair and skin
+colour tables (server index -> ARGB, "keep" = the source palette = no recolour): the option lists of the
+character creation screen.
 Run from the repo root with /usr/bin/python3 (no extra packages).
 """
 import argparse
@@ -27,14 +30,20 @@ class R:
     def str(self): return self.raw().decode('utf-8', 'replace')
 
 
+COLOURS = {}
+
+
 def appearance(r):
     head = [r.i32(), r.i32(), r.i32()]          # [3, hairSheet, 0]
-    r.u8(); r.raw(); r.i32(); r.raw()           # hair colour index + source palette, target index + palette
+    r.u8(); r.raw(); hair_index = r.i32(); hair_palette = r.raw()   # source palette, then chosen index + palette
     face = r.i32(); r.u8()
-    [r.i32() for _ in range(10)]
+    [r.i32() for _ in range(10)]                # 2 x [faceIndex, 12, 1, 2, 3]
     body = r.i32()
     assert body == 99000, body
-    for _ in range(r.u8()): r.i32(); r.raw()    # skin entries
+    skins = [(r.i32(), r.raw()) for _ in range(r.u8())]   # skin: source palette, then chosen index + palette
+    COLOURS.setdefault('hair', {}).setdefault(hair_index, set()).add(hair_palette)
+    if len(skins) > 1:
+        COLOURS.setdefault('skin', {}).setdefault(skins[1][0], set()).add(skins[1][1])
     return head[1], face
 
 
@@ -76,11 +85,19 @@ def main():
     ap.add_argument('--max-level', type=int, default=999)
     ap.add_argument('--gender', choices=['M', 'F'])
     ap.add_argument('--tally', action='store_true')
+    ap.add_argument('--colours', action='store_true')
     a = ap.parse_args()
     rows = [(lv, n, g, gear, hair, face, f) for n, (lv, g, gear, hair, face, f) in load().items()
             if lv <= a.max_level and (a.gender is None or g == a.gender)]
     rows.sort()
     print(f'{len(rows)} players')
+    if a.colours:
+        for kind in ('hair', 'skin'):
+            print(kind)
+            for index in sorted(COLOURS.get(kind, {})):
+                pals = COLOURS[kind][index]
+                print(f'  {index:>2}', ', '.join(p.hex() if len(p) == 4 else f'keep({len(p) // 4})' for p in pals))
+        return
     if a.tally:
         t = collections.defaultdict(collections.Counter)
         for lv, n, g, gear, hair, face, f in rows:

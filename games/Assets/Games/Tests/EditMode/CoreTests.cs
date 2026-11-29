@@ -383,11 +383,23 @@ namespace Games.Tests
             Assert.AreEqual(0xFF000000u, hair[0]);
             Assert.AreEqual(0xFFFFFFFFu, hair[255]);
             Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
+            // Dải màu đã đọc từ game: tóc số 2, 4, 9, 10, 13; da số 2, 4. Các màu khác dùng bản xấp xỉ.
+            foreach (int n in new[] { 2, 4, 9, 10, 13 })
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSet.HairColors[n - 1]), "hair " + n);
+            foreach (int n in new[] { 2, 4 })
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSet.SkinColors[n - 1]), "skin " + n);
+        }
+
+        [Test]
+        public void Colour_options_follow_the_server_numbering()
+        {
             CharacterOptionSet o = CharacterOptionSet.Default();
-            foreach (int row in new[] { CharacterOptionSet.HairColor, CharacterOptionSet.Skin })
-                foreach (CharacterChoice c in o.rows[row])
-                    if (c.Recolors)
-                        Assert.IsTrue(Recolor.IsExact(row == CharacterOptionSet.HairColor ? RecolorChannel.Hair : RecolorChannel.Skin, c.palette[0]), c.name);
+            Assert.AreEqual(15, o.Count(CharacterOptionSet.HairColor));
+            Assert.AreEqual(5, o.Count(CharacterOptionSet.Skin));
+            Assert.AreEqual("Đen", o.Get(CharacterOptionSet.HairColor, 0).name);
+            // Số 4 của server (ô 3) là đỏ CA1C19, như khối ngoại hình của người chơi.
+            Assert.AreEqual(0xFFCA1C19u, o.Get(CharacterOptionSet.HairColor, 3).palette[0]);
+            Assert.AreEqual(0xFFE2E1E6u, o.Get(CharacterOptionSet.Skin, 3).palette[0]);
         }
 
         [Test]

@@ -143,7 +143,7 @@ Khối ngoại hình không có trường giới tính riêng, nhưng tóc, mặ
 
 Trường `gender` của vật phẩm trong `data/items.json` cùng quy ước: 0 nam, 1 nữ, 2 cả hai. Người dùng tóc `50000`/`50200`/`50300` mà có mặc áo thì đều mặc áo `75xxx`, là áo có `gender` = 1. Vậy nhóm đó là nữ. [Đo]
 
-Áo khởi đầu "Áo Hào Kiệt" có hai bản: `70100` cho nam (vật phẩm 147) và `75300` cho nữ (vật phẩm 217). Tên từng kiểu tóc, kiểu mặt nằm trong `s2c/8`, chưa bắt được.
+Áo cũng chia theo giới tính: "Áo Hào Kiệt" có hai bản, `70100` cho nam (vật phẩm 147) và `75300` cho nữ (vật phẩm 217); áo mặc định khi ô áo trống là 79800 cho nam, 79900 cho nữ ([Đồ mặc định](#đồ-mặc-định)). Tên từng kiểu tóc, kiểu mặt nằm trong `s2c/8`, chưa bắt được.
 
 ## Đổi màu
 
@@ -195,16 +195,45 @@ Cách nội suy chính xác giữa các mốc (hằng số 0,97, 0,02, 0,2, 0,02
 
 Nhân vật mới tạo không mặc gì. Trong bản ghi `s2c/1167` của 237 người chơi, mọi người chơi cấp 1–3 và gần hết cấp 4 có cả ba ô đồ (mũ, áo, vũ khí) là 0; đồ chỉ có từ cấp 5. [Đo] Lệnh đọc: `.claude/skills/mock-ui/scripts/players.py --max-level 4`.
 
-Ô đồ trống thì game vẽ đồ mặc định. Hai tấm dưới đây không thuộc vật phẩm nào trong `data/items.json`:
+Ô đồ trống thì game vẽ đồ mặc định. Số tấm nằm trong code native (`libgdx-flashds.so` bản 1.1.1, đọc bằng `.claude/skills/mock-ui/scripts/native.py`). [Đo]
 
-| Ô | Tấm | Hình |
+- `com.mh.sqbr.a()` (ghép nhân vật) nạp `79899` (file `.meta` của tấm 79800), rồi `cmp w8, 1; orr w21, w21, 0x64`: giới tính 1 (nữ) thì cộng 100 thành `79999` (tấm 79900). Nó cũng nạp `89999` (tấm 89900).
+- `com.mh.sqda.a(sqeq[] × 6)`, hàm nạp lựa chọn của màn tạo nhân vật, nạp cả `79899`, `79899 | 100` và `89999`. Vậy nhân vật xem trước mặc đồ mặc định.
+
+| Ô | Nam | Nữ |
 |---|---|---|
-| Áo | 79900 | Yếm cam, quần đen, chân trần |
-| Vũ khí | 89900 | Kiếm gỗ cam |
+| Áo | 79800: áo xanh lá, quần nâu | 79900: yếm cam, quần đen, chân trần |
+| Vũ khí | 89900: kiếm gỗ cam | 89900 |
 
-Ảnh `captures/ct1-2026-11-01/c8.png` có người chơi nữ cấp 3, đồ `[0, 0, 0]`, đứng sau "manina": quần đen, chân trần, cầm kiếm cam, khớp hai tấm trên. [Đo] Tấm 79800 (áo xanh lá, quần nâu) cũng không thuộc vật phẩm nào; chưa rõ dùng khi nào. [Chưa rõ]
+Ảnh chụp khớp với code. Ở `captures/ct1-2026-11-01/c8.png`, người chơi nữ cấp 3 có đồ `[0, 0, 0]` mặc 79900 và cầm kiếm cam. Ở `captures/g1-2026-11-01/s9.png`, người chơi nam tóc gai mặc 79800 và cầm cùng thanh kiếm. Không tấm nào trong ba tấm này thuộc vật phẩm nào trong `data/items.json`.
 
 Bộ "Hào Kiệt" (áo 70100 / 75300, Kiếm Hào Kiệt 80200) là đồ nhận được sau, khoảng cấp 5, không phải hình lúc tạo nhân vật.
+
+## Bảng màu tóc và da
+
+Số thứ tự là số server ghi trong khối ngoại hình. Đếm trên bản ghi `s2c/1167` của 237 người chơi (`players.py --colours`); số nào cũng có người dùng. [Đo] Số 1 là bảng màu gốc, giữ nguyên màu vẽ. Tên thật nằm trong `s2c/8`; mới biết màu tóc số 1 tên là "Đen".
+
+| Số | Tóc | Da |
+|---|---|---|
+| 1 | gốc (9 màu) | gốc (5 màu) |
+| 2 | D1F9FF | FFE9D4 |
+| 3 | 82817E | A27A4B |
+| 4 | CA1C19 | E2E1E6 |
+| 5 | D35616 | FF925C |
+| 6 | D8CE27 | |
+| 7 | EA2783 | |
+| 8 | 7D2909 | |
+| 9 | 335AA3 | |
+| 10 | 49D2FF | |
+| 11 | 355C52 | |
+| 12 | 3BB4B2 | |
+| 13 | 278821 | |
+| 14 | 43D540 | |
+| 15 | B934B7 | |
+
+Dải màu đọc được từ game cho tóc số 2, 4, 9, 10, 13 và da số 2, 4. Các màu khác dùng bản xấp xỉ ([Dải màu](#dải-màu)).
+
+Mặt: khối ngoại hình ghi `[số mặt, 12, 1, 2, 3]` hai lần, với số mặt = (tấm − 60000) / 100 + 1. Không có màu mắt riêng; màu mắt vẽ sẵn trong tấm mặt.
 
 ## Màn tạo nhân vật
 

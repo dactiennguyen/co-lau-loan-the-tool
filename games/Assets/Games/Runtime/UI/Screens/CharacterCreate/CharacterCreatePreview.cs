@@ -8,9 +8,9 @@ namespace Games.UI.Screens
 {
     /// <summary>
     /// Nhân vật xem trước của màn tạo nhân vật, ghép như game (docs/app/character-sprites.md): nhân vật mới chưa mặc gì nên
-    /// vẽ đồ mặc định của ô trống (kiếm gỗ 89900, áo 79900); các lớp vũ khí, thân 99000, áo, mặt, tóc vẽ theo thứ tự đó, mỗi lớp lấy bước đầu của động tác đứng (động tác 0) và đặt ở toạ độ ghi trong
+    /// vẽ đồ mặc định của ô trống (kiếm gỗ 89900; áo 79800 nam, 79900 nữ); các lớp vũ khí, thân 99000, áo, mặt, tóc vẽ theo thứ tự đó, mỗi lớp lấy bước đầu của động tác đứng (động tác 0) và đặt ở toạ độ ghi trong
     /// <c>.meta</c> trên khung chung 168 × 162, phóng ×zoom. Gốc của <c>stage</c> là điểm chân: giữa đáy khung của thân 99000
-    /// (x 101, y 164 trên khung chung). Tóc và mặt theo giới tính đang chọn; đồ mặc định giống nhau cho hai giới.
+    /// (x 101, y 164 trên khung chung). Tóc, mặt, áo theo giới tính đang chọn.
     /// Tóc đổi theo màu tóc; thân và vùng da của mặt đổi theo màu da, bằng shader Games/UI Recolor, mặt nạ của từng tấm
     /// và dải màu của game (<see cref="Recolor"/>).
     /// </summary>
@@ -35,7 +35,7 @@ namespace Games.UI.Screens
         }
 
         readonly Layer weapon, body, clothing, face, hair;
-        readonly Part weaponPart, bodyPart, clothingPart;
+        readonly Part weaponPart, bodyPart, maleClothing, femaleClothing;
         readonly Dictionary<int, Part> sheets = new Dictionary<int, Part>();
         readonly Shader shader;
         readonly Dictionary<long, Texture2D> ramps = new Dictionary<long, Texture2D>();
@@ -54,8 +54,9 @@ namespace Games.UI.Screens
             hair = NewLayer(canvas, "Hair");
 
             bodyPart = art.body != null && art.bodyFrames != null ? Load(art.body, art.bodyFrames, art.bodyMask, out _) : null;
-            clothingPart = Load(art.clothing, art.clothingFrames, null, out _);
-            Place(clothing, clothingPart);
+            maleClothing = Load(art.clothing, art.clothingFrames, null, out _);
+            femaleClothing = art.clothingFemale != null && art.clothingFemaleFrames != null
+                ? Load(art.clothingFemale, art.clothingFemaleFrames, null, out _) : maleClothing;
             LoadAll(art.hair, art.hairFrames, art.hairMasks);
             LoadAll(art.faces, art.faceFrames, art.faceMasks);
 
@@ -80,6 +81,7 @@ namespace Games.UI.Screens
             Part facePart = Sheet(options.Get(CharacterOptionSet.Face, appearance.face, gender).sheet);
             Show(hair, hairPart);
             Show(face, facePart);
+            Place(clothing, gender == CharacterChoice.Female ? femaleClothing : maleClothing);
 
             CharacterChoice skin = options.Get(CharacterOptionSet.Skin, appearance.skin);
             CharacterChoice hairColor = options.Get(CharacterOptionSet.HairColor, appearance.hairTint);
