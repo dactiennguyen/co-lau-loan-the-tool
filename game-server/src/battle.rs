@@ -15,7 +15,7 @@
 //! Có đoạn ≥ 4 thì bên đó đi tiếp. Hết nước thì server xếp lại bàn. HP đối thủ về 0 là hết trận.
 //! Gói gửi xuống mang danh sách viên mới đã rơi và CRC của bàn: client chạy lại bằng `ListRefill` và tự kiểm.
 
-use crate::match3::{self, piece, Board, Move, RandomRefill};
+use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill};
 use crate::rng::Rng;
 use crate::world::{BattleRules, MobDef};
 
@@ -266,12 +266,12 @@ impl Battle {
         })
     }
 
-    /// Lượt của quái: chọn nước theo trọng số `mob.ai` rồi đi. `None` khi không phải lượt quái.
-    pub fn mob_turn(&mut self, mob: &MobDef, rules: &BattleRules) -> Option<Turn> {
+    /// Lượt của quái: chọn nước theo trọng số `ai` (`Catalog::mob_ai`) rồi đi. `None` khi không phải lượt quái.
+    pub fn mob_turn(&mut self, ai: &AiWeights, rules: &BattleRules) -> Option<Turn> {
         if self.result.is_some() || self.turn != Side::Mob {
             return None;
         }
-        let mv = match3::mob_choose(&self.board, &mob.ai, &mut self.rng)?;
+        let mv = match3::mob_choose(&self.board, ai, &mut self.rng)?;
         self.play(Side::Mob, mv, rules).ok()
     }
 
@@ -450,7 +450,7 @@ mod tests {
         assert!(b.board.is_full());
         if !t.extra_turn {
             assert_eq!(b.turn, Side::Mob);
-            let m = b.mob_turn(mob, &rules).unwrap();
+            let m = b.mob_turn(cat.mob_ai(mob), &rules).unwrap();
             assert_eq!(m.side, Side::Mob);
             assert_eq!(b.player.hp, 100 - m.damage + m.heal);
         }
@@ -487,7 +487,7 @@ mod tests {
                         b.play(Side::Player, mv, &rules).unwrap();
                     }
                     Side::Mob => {
-                        b.mob_turn(mob, &rules).unwrap();
+                        b.mob_turn(cat.mob_ai(mob), &rules).unwrap();
                     }
                 }
                 assert!(!match3::legal_moves(&b.board).is_empty() || b.result.is_some());

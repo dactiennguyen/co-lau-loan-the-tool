@@ -346,14 +346,19 @@ pub struct MobDef {
     pub yin: f64,
     #[serde(default = "mob_peach")]
     pub peach: f64,
-    /// EXP và Xu người chơi nhận khi thắng (chưa kể giọt nước, sao, vàng ăn trong trận).
+    /// Boss của bản đồ: chọn nước theo `ai_boss` (khôn nhất).
     #[serde(default)]
-    pub exp: u64,
+    pub boss: bool,
+    /// EXP gốc khi thắng (chưa kể giọt nước, sao ăn trong trận). Không khai thì
+    /// `round(mob_exp_mul × cấp^mob_exp_pow)` của `[battle]`.
+    #[serde(default)]
+    pub exp: Option<u64>,
+    /// Xu gốc khi thắng. Quái game gốc không cho (Xu chỉ đến từ thỏi vàng), nên mặc định 0.
     #[serde(default)]
     pub xu: u64,
-    /// Cách quái chọn nước (như `MobAiWeights` bên C#).
+    /// Cách quái chọn nước (như `MobAiWeights` bên C#). Không khai thì theo bậc cấp (`[[ai_tier]]`) hay `ai_boss`.
     #[serde(default)]
-    pub ai: AiWeights,
+    pub ai: Option<AiWeights>,
     #[serde(default)]
     pub drops: Vec<Drop>,
 }
@@ -424,9 +429,16 @@ pub struct BattleRules {
     pub exp_per_drop: u64,
     pub exp_per_star: u64,
     pub xu_per_gold: u64,
-    /// EXP thắng giảm `exp_level_penalty` mỗi cấp mình cao hơn quái, còn ít nhất `exp_min_factor`.
-    pub exp_level_penalty: f64,
-    pub exp_min_factor: f64,
+    /// EXP gốc của quái không khai `exp`: `round(mob_exp_mul × cấp^mob_exp_pow)`.
+    pub mob_exp_mul: f64,
+    pub mob_exp_pow: f64,
+    /// EXP gốc theo chênh cấp `d = cấp mình − cấp quái`: `d > 0` giảm `exp_gap_penalty` mỗi cấp; `d < 0` thêm
+    /// `exp_gap_bonus` mỗi cấp, tối đa `exp_bonus_levels` cấp. Phần sao, giọt nước không đổi theo cấp.
+    pub exp_gap_penalty: f64,
+    pub exp_gap_bonus: f64,
+    pub exp_bonus_levels: u16,
+    /// Cao hơn quái quá bấy nhiêu cấp thì thắng không được EXP, Xu nào (kể cả sao, giọt, vàng).
+    pub reward_max_gap: u16,
     /// Thua thì HP về bấy nhiêu phần trăm HP tối đa (game gốc: hồi đầy), và mất
     /// `round(lose_exp_mul × cấp^lose_exp_pow)` EXP (không xuống cấp).
     pub lose_hp_percent: u32,
@@ -446,8 +458,12 @@ impl Default for BattleRules {
             exp_per_drop: 2,
             exp_per_star: 4,
             xu_per_gold: 2,
-            exp_level_penalty: 0.014,
-            exp_min_factor: 0.3,
+            mob_exp_mul: 1.113,
+            mob_exp_pow: 1.522,
+            exp_gap_penalty: 0.01,
+            exp_gap_bonus: 0.025,
+            exp_bonus_levels: 8,
+            reward_max_gap: 20,
             lose_hp_percent: 100,
             lose_exp_mul: 0.615,
             lose_exp_pow: 1.36,
@@ -586,8 +602,84 @@ pub struct Catalog {
     pub spawns: Vec<SpawnDef>,
     #[serde(default)]
     pub battle: BattleRules,
+    /// AI quái theo bậc cấp (bậc đầu có `max_level` ≥ cấp quái), và AI của boss.
+    #[serde(default = "default_ai_tiers", rename = "ai_tier")]
+    pub ai_tiers: Vec<AiTier>,
+    #[serde(default = "default_ai_boss")]
+    pub ai_boss: AiWeights,
     #[serde(default, rename = "quest")]
     pub quests: Vec<QuestDef>,
+}
+
+/// Một bậc AI quái: quái cấp tới `max_level` (và trên bậc trước) chọn nước theo `ai`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AiTier {
+    pub max_level: u16,
+    pub ai: AiWeights,
+}
+
+fn ai(piece: [f64; 7], cascade: f64, extra_turn: f64, first_found: f64) -> AiWeights {
+    AiWeights {
+        piece,
+        cascade,
+        extra_turn,
+        first_found,
+    }
+}
+
+/// Trọng số fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game gốc (`npm run mob-ai`,
+/// docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811): quái càng cao cấp càng khôn.
+fn default_ai_tiers() -> Vec<AiTier> {
+    let t = |max_level, a| AiTier { max_level, ai: a };
+    vec![
+        t(
+            29,
+            ai(
+                [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024],
+                -0.048,
+                1.47,
+                1.045,
+            ),
+        ),
+        t(
+            46,
+            ai(
+                [0.582, 0.446, 0.282, 0.217, -0.055, -0.024, -0.053],
+                -0.073,
+                1.856,
+                0.754,
+            ),
+        ),
+        t(
+            83,
+            ai(
+                [0.827, 0.641, 0.496, 0.362, 0.005, 0.002, 0.008],
+                -0.085,
+                2.385,
+                0.965,
+            ),
+        ),
+        t(
+            u16::MAX,
+            ai(
+                [1.3, 0.988, 0.666, 0.497, 0.084, 0.103, 0.065],
+                -0.104,
+                3.695,
+                1.211,
+            ),
+        ),
+    ]
+}
+
+/// Boss của bản đồ ở mọi cấp khôn như nhau (khôn nhất).
+fn default_ai_boss() -> AiWeights {
+    ai(
+        [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045],
+        -0.118,
+        4.199,
+        1.459,
+    )
 }
 
 /// Ba hệ của game, khớp với 78 lần chụp chỉ số của 6 nhân vật (cllt.db). Tiềm năng khởi đầu suy từ chỉ số ở cấp
@@ -711,6 +803,29 @@ impl Catalog {
         self.skills.iter().find(|k| k.id == id)
     }
 
+    /// Trọng số AI của quái: `ai` nếu khai, không thì `ai_boss` hay bậc cấp.
+    pub fn mob_ai<'a>(&'a self, m: &'a MobDef) -> &'a AiWeights {
+        if let Some(a) = &m.ai {
+            return a;
+        }
+        if m.boss {
+            return &self.ai_boss;
+        }
+        self.ai_tiers
+            .iter()
+            .find(|t| m.level <= t.max_level)
+            .or(self.ai_tiers.last())
+            .map_or(&self.ai_boss, |t| &t.ai)
+    }
+
+    /// EXP gốc của quái: `exp` nếu khai, không thì theo cấp.
+    pub fn mob_exp(&self, m: &MobDef) -> u64 {
+        m.exp.unwrap_or_else(|| {
+            let b = &self.battle;
+            (b.mob_exp_mul * (m.level as f64).powf(b.mob_exp_pow)).round() as u64
+        })
+    }
+
     pub fn mob(&self, id: u32) -> Option<&MobDef> {
         self.mobs.iter().find(|m| m.id == id)
     }
@@ -819,7 +934,7 @@ impl Catalog {
             x(format!("vật phẩm {}: sell", it.id), it.sell);
         }
         for m in &self.mobs {
-            x(format!("quái {}: exp", m.id), m.exp);
+            x(format!("quái {}: exp", m.id), m.exp.unwrap_or(0));
             x(format!("quái {}: xu", m.id), m.xu);
         }
         for q in &self.quests {
@@ -871,8 +986,10 @@ impl Catalog {
             ("defense_k", b.defense_k),
             ("miss_scale", b.miss_scale),
             ("crit_multiplier", b.crit_multiplier),
-            ("exp_level_penalty", b.exp_level_penalty),
-            ("exp_min_factor", b.exp_min_factor),
+            ("mob_exp_mul", b.mob_exp_mul),
+            ("mob_exp_pow", b.mob_exp_pow),
+            ("exp_gap_penalty", b.exp_gap_penalty),
+            ("exp_gap_bonus", b.exp_gap_bonus),
             ("lose_exp_mul", b.lose_exp_mul),
             ("lose_exp_pow", b.lose_exp_pow),
         ] {
@@ -1080,6 +1197,26 @@ impl Catalog {
             place(&mut out, &at, sp.map, sp.x, sp.y);
         }
         self.number_problems(&mut out);
+        if self.ai_tiers.is_empty()
+            || self
+                .ai_tiers
+                .windows(2)
+                .any(|w| w[0].max_level >= w[1].max_level)
+        {
+            out.push("ai_tier: phải có ít nhất một bậc, max_level tăng dần".into());
+        }
+        let finite = |a: &AiWeights| {
+            a.piece.iter().all(|v| v.is_finite())
+                && [a.cascade, a.extra_turn, a.first_found]
+                    .iter()
+                    .all(|v| v.is_finite())
+        };
+        if !self.ai_tiers.iter().all(|t| finite(&t.ai))
+            || !finite(&self.ai_boss)
+            || !self.mobs.iter().all(|m| m.ai.as_ref().is_none_or(finite))
+        {
+            out.push("ai: trọng số phải là số hữu hạn".into());
+        }
         let b = &self.battle;
         if b.turn_secs == 0 {
             out.push("battle: turn_secs phải lớn hơn 0".into());
@@ -1257,6 +1394,28 @@ mod tests {
         let mut plain = cat.clone();
         plain.level_exp.clear();
         assert_eq!((plain.max_level(), plain.exp_to_next(10)), (150, 10_000));
+    }
+
+    #[test]
+    fn mobs_get_smarter_with_level_and_bosses_are_smartest() {
+        let cat = Catalog::builtin();
+        let mut m = cat.mob(1).unwrap().clone();
+        let sword = |m: &MobDef| cat.mob_ai(m).piece[0];
+        let mut last = 0.0;
+        for level in [1, 40, 60, 120] {
+            m.level = level;
+            assert!(sword(&m) > last, "cấp {level}");
+            last = sword(&m);
+        }
+        m.boss = true;
+        assert_eq!(cat.mob_ai(&m), &cat.ai_boss);
+        assert!(cat.ai_boss.extra_turn > cat.ai_tiers[3].ai.extra_turn);
+        m.ai = Some(AiWeights::default());
+        assert_eq!(
+            cat.mob_ai(&m),
+            &AiWeights::default(),
+            "ai khai trong dữ liệu thì dùng"
+        );
     }
 
     #[test]

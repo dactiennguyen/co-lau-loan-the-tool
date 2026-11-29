@@ -260,7 +260,18 @@ Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn cô
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
 - **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng.
-  - **Thắng:** EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Cao cấp hơn quái thì EXP giảm 1,4% mỗi cấp, còn ít nhất 30% (`exp_level_penalty`, `exp_min_factor`). Quái game gốc không cho Xu gốc: Xu chỉ đến từ thỏi vàng.
+  - **Thắng:** EXP, Xu, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Cách tính như game gốc, đo trên 66.807 trận thắng (bộ F3, 01–22/11):
+
+    ```text
+    d   = cấp mình − cấp quái
+    EXP = EXP gốc của quái × f(d) + 2 × giọt nước + 4 × sao      (phần sao, giọt không đổi theo cấp)
+    f(d)= 1 − 1% × d khi d > 0;  1 + 2,5% × min(−d, 8) khi d ≤ 0
+    Xu  = 2 × thỏi vàng                                           (quái không cho Xu gốc)
+    d > 20: không được EXP, Xu nào                               (2.847/2.847 trận ở d = 21 đều 0)
+    EXP gốc (quái không khai exp) = round(1,113 × cấp quái^1,522) (cấp 10: 37, cấp 46: 378, cấp 95: 1.141)
+    ```
+
+    EXP gốc khớp trong ±5% với 38 loại quái cấp 7–95. Khi khớp phải trừ các trận có vật phẩm x2 EXP (nhân đôi cả EXP gốc lẫn sao, giọt; Xu không đổi). Server chưa có x2.
   - **Thua:** như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) và **mất EXP** theo cấp: `round(0,615 × cấp^1,36)`, kèm Notice "Thua trận, mất N kinh nghiệm". Công thức khớp 245 dòng nhật ký của game (cấp 15 mất 25, cấp 22 mất 41, cấp 40 mất 93, cấp 115 mất 391; lệch tối đa 1) và không phụ thuộc quái. Không xuống cấp: EXP trong cấp không âm.
 - **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100 (100 = 4 thành), hết trận là mất, như game gốc. Nộ cũng bắt đầu từ 0.
 - **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, vị trí.
@@ -281,8 +292,8 @@ defense = 5
 accuracy = 260        # chính xác, né tránh (quái game gốc: né tránh −400…−130)
 evasion = -350
 heart = 4.4           # HP mỗi viên tim; yin, peach: nội lực, nộ mỗi viên
-exp = 2               # EXP gốc khi thắng; xu mặc định 0
-ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
+# exp: EXP gốc khi thắng; không khai thì theo cấp. xu mặc định 0. boss = true: AI của boss.
+# ai = { piece = [...], extra_turn = ..., first_found = ... }: không khai thì theo bậc cấp
 drops = [{ item = 1, qty = 1, chance = 0.3 }]
 
 [[spawn]]
@@ -302,7 +313,17 @@ level_gap = 0.0175
 - Gà Điên cấp 1 có 50 HP; Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Thủ 10.
 - Tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên.
 - EXP gốc ≈ 0,2 × cấp² + 2 × cấp.
-- AI là bộ trọng số chung của quái cấp thấp (khôn 33–45%; quái cấp cao và boss khôn hơn, chưa làm).
+- AI theo bậc cấp như dưới.
+
+**Quái khôn theo cấp** (`Catalog::mob_ai`): quái không khai `ai` chọn nước theo bậc cấp `[[ai_tier]]`, boss (`boss = true`) theo `ai_boss`. Trọng số mặc định fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game gốc (`npm run mob-ai`, [07-auto-battle](../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)):
+
+| Bậc | Cấp quái | Kiếm | Tim | Thêm lượt | Độ khôn đo được |
+|---|---|---:|---:|---:|---:|
+| 1 | ≤ 29 | 0,54 | 0,43 | 1,47 | 42% |
+| 2 | 30–46 | 0,58 | 0,45 | 1,86 | 52% |
+| 3 | 47–83 | 0,83 | 0,64 | 2,39 | 64% |
+| 4 | ≥ 84 | 1,30 | 0,99 | 3,70 | 79% |
+| boss | mọi cấp | 1,56 | 1,12 | 4,20 | 84% |
 
 Mô phỏng 300 trận, người chơi chọn nước khôn và cộng điểm vào chỉ số chính: cấp 1 thắng Lợn Rừng 84% (Lôi, Tấn công khởi đầu chỉ 9 như game gốc) tới 100% (Hỏa); Sói Xám (cấp 3) là con khó hơn. Chưa có: quái dùng kỹ năng, đánh boss nhiều người.
 
@@ -476,5 +497,4 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. Giới hạn số kết nối và số lần đăng ký theo IP trước khi mở ra ngoài.
 6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
 7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).
-8. Trận đấu: quái dùng kỹ năng, kỹ năng phá ô trên bàn (`W × (3 + S) + K` với S kiếm bị phá), boss nhiều người đánh.
-9. Quái khôn theo cấp: quái cấp 31+ và boss chọn nước tốt hơn (trọng số từng bậc ở [07-auto-battle](../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)).
+8. Trận đấu: quái dùng kỹ năng (game gốc: đủ 25 nội lực thì dùng ở ~50% số lượt), kỹ năng phá ô trên bàn (`W × (3 + S) + K` với S kiếm bị phá), boss nhiều người đánh, vật phẩm x2 EXP.

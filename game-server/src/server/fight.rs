@@ -215,7 +215,7 @@ async fn next<W: AsyncWrite + Unpin>(
         f.battle.flee();
         return finish(w, shared, conn, peer).await;
     };
-    while let Some(t) = f.battle.mob_turn(mob, &cat.battle) {
+    while let Some(t) = f.battle.mob_turn(cat.mob_ai(mob), &cat.battle) {
         send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?;
     }
     if f.battle.result.is_some() {
@@ -433,11 +433,23 @@ pub(super) fn apply_result(
     if result != BattleResult::Won {
         return r;
     }
-    // Cao cấp hơn quái thì EXP giảm (game gốc: 1,4% mỗi cấp, còn ít nhất 30%).
-    let above = c.level.saturating_sub(mob.level) as f64;
-    let factor = (1.0 - rules.exp_level_penalty * above).max(rules.exp_min_factor);
-    r.exp = ((mob.exp + b.exp) as f64 * factor).round() as u64;
-    r.xu = mob.xu + b.xu;
+    // Như game gốc (78.625 trận): EXP gốc theo chênh cấp, phần sao và giọt nước giữ nguyên; cao hơn quái quá
+    // `reward_max_gap` cấp thì không được gì.
+    let d = c.level as i32 - mob.level as i32;
+    if d <= rules.reward_max_gap as i32 {
+        let factor = if d > 0 {
+            (1.0 - rules.exp_gap_penalty * d as f64).max(0.0)
+        } else {
+            1.0 + rules.exp_gap_bonus * (-d).min(rules.exp_bonus_levels as i32) as f64
+        };
+        r.exp = (cat.mob_exp(mob) as f64 * factor).round() as u64 + b.exp;
+        r.xu = mob.xu + b.xu;
+    } else {
+        out.notices.push(format!(
+            "Cao hơn {} quá {} cấp: không có thưởng",
+            mob.name, rules.reward_max_gap
+        ));
+    }
     c.xu = c.xu.saturating_add(r.xu);
     if characters::gain_exp(c, r.exp, cat) > 0 {
         stats::refill(cat, p);
@@ -613,11 +625,11 @@ mod tests {
         let b = battle_with(&cat, BattleResult::Won, 42);
         let mut out = Outcome::default();
         let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
-        // Lợn Rừng 2 EXP + 10 ăn trong trận = 12 EXP (cùng cấp: không bị giảm); Xu chỉ từ thỏi vàng: 4.
+        // Lợn Rừng cấp 1: EXP gốc round(1,113 × 1^1,522) = 1, + 10 ăn trong trận; Xu chỉ từ thỏi vàng: 4.
         assert_eq!(
             r,
             Rewards {
-                exp: 12,
+                exp: 11,
                 xu: 4,
                 items: vec![(1, 1)],
                 lost_exp: 0
@@ -625,14 +637,38 @@ mod tests {
         );
         assert_eq!(
             (p.character.exp, p.character.xu, p.character.hp),
-            (12, 4, 42)
+            (11, 4, 42)
         );
         assert_eq!(crate::items::count(&p.bag, 1), 11);
         assert!(out.character_changed && out.bag_changed);
-        // Cao hơn quái 11 cấp: EXP còn 84,6%.
-        let mut high = player(12, 100);
-        let r = apply_result(&cat, &mut high, &b, &mob, &[], &mut Outcome::default());
-        assert_eq!(r.exp, 10);
+    }
+
+    /// EXP gốc theo chênh cấp, như game gốc: quái cấp 40 cho 305 EXP gốc; phần sao, giọt nước (10) giữ nguyên.
+    #[test]
+    fn the_level_gap_scales_the_base_exp() {
+        let cat = Catalog::builtin();
+        let mut mob = cat.mob(1).unwrap().clone();
+        mob.level = 40;
+        assert_eq!(cat.mob_exp(&mob), 305);
+        let b = battle_with(&cat, BattleResult::Won, 50);
+        let exp_at = |level| {
+            let mut p = player(level, 50);
+            let mut out = Outcome::default();
+            let r = apply_result(&cat, &mut p, &b, &mob, &[], &mut out);
+            (r.exp, r.xu, out.notices)
+        };
+        assert_eq!(exp_at(40).0, 305 + 10);
+        assert_eq!(exp_at(45).0, 290 + 10, "cao hơn 5 cấp: 95%");
+        assert_eq!(exp_at(60).0, 244 + 10, "cao hơn 20 cấp: 80%");
+        assert_eq!(exp_at(38).0, 320 + 10, "thấp hơn 2 cấp: 105%");
+        assert_eq!(
+            exp_at(28).0,
+            366 + 10,
+            "thấp hơn 12 cấp: chỉ tính 8 cấp, 120%"
+        );
+        let (exp, xu, notices) = exp_at(61);
+        assert_eq!((exp, xu), (0, 0), "cao hơn quá 20 cấp: không được gì");
+        assert_eq!(notices, ["Cao hơn Lợn Rừng quá 20 cấp: không có thưởng"]);
     }
 
     #[test]

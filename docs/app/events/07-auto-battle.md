@@ -709,6 +709,21 @@ EXP/giờ = (1 − thua) × EXP thắng × max(0,3, 1 − 0,014 × (cấp mình 
 - Con nhiều EXP mỗi giờ nhất trong các con thua dưới 30% là **Nên farm**; con thua từ 30% là **Khó**. Boss và quái thấp hơn quá 20 cấp không có gợi ý.
 - Chưa chọn quái thì tab chọn con Nên farm thay cho boss đầu danh sách.
 
+**EXP thắng theo cấp quái và chênh cấp** (29/11): 66.807 trận thắng quái thường, không lệch bàn, của bộ F3 (`captures/f3-2026-11-23/data/cllt.db`). Mỗi trận phát lại để đếm sao, giọt nước, thỏi vàng mình ăn. [Đo]
+
+```text
+d   = cấp mình − cấp quái
+EXP = m × (EXP gốc × f(d) + 2 × giọt + 4 × sao),  m = 2 khi có vật phẩm x2 EXP, không thì 1
+f(d)≈ 1 − 0,01 × d (d > 0; đo 1,007 ở d = 2 tới 0,810 ở d = 20);  thấp hơn quái thì tăng ~2,5% mỗi cấp (đo tới d = −8)
+d > 20: EXP và Xu đều 0 (2.847/2.847 trận ở d = 21; 893/893 trận ở d = 20 có EXP)
+Xu  = 2 × thỏi vàng (63.565/63.786 trận, lệch ≤ 2); x2 EXP không nhân Xu
+EXP gốc ≈ 1,113 × cấp quái^1,522 (±5% với 38 loại quái cấp 7–95: cấp 20 là 108, 46 là 378, 95 là 1.164)
+```
+
+- Hệ số của phần sao, giọt không đổi theo `d`: với Heo Lửa và Hỏa Hầu nó giữ 2,02 ở mọi mức chênh từ 2 tới 20, tức các nick đó đang bật x2 EXP. Header trận không ghi x2, nên mỗi trận được thử cả `m = 1` và `m = 2`.
+- Ở quái cấp cao (≥ 51), chỉ 8–30% số trận khớp đúng từng EXP, nên ở đó có thể còn hệ số khác (sự kiện, khu…). EXP gốc trung bình vẫn theo đúng đường trên. [Chưa rõ]
+- Công thức cũ `EXP thắng × max(0,3, 1 − 0,014 × (cấp mình − cấp quái))` ở [Gợi ý quái](#gợi-ý-quái) là ước lượng thô của cùng hiện tượng.
+
 **EXP mất khi thua** (29/11): game báo "Thua trận, mất N kinh nghiệm". 245 dòng như vậy trong `logs` của `app/cllt.db`, ghép với trận thua ngay trước, cho N chỉ theo cấp nhân vật, không theo quái: cấp 15 mất 25, 22 mất 41, 30 mất 63, 40 mất 93, 115 mất 391. `round(0,615 × cấp^1,36)` khớp với lệch tối đa 1. Sau trận thua, trận kế tiếp bắt đầu đầy HP ở 243/259 lần (kể cả khi cách 6 s), tức thua là hồi đầy HP; sau trận thắng HP giữ nguyên (607/819). [Đo]
 
 **Chưa biết:** quái chưa ai đánh không có trong bảng nên chỉ có gợi ý khi nick đã đánh nó từ 5 trận.

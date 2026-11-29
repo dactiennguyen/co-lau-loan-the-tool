@@ -913,8 +913,8 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let (result, exp, xu, items) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(result, 1, "thắng");
     assert!(
-        exp >= 5,
-        "EXP {exp} (Lợn Rừng cho 5 EXP gốc, cộng sao và giọt nước ăn trong trận)"
+        exp >= 1,
+        "EXP {exp} (Lợn Rừng cấp 1 cho 1 EXP gốc, cộng sao và giọt nước ăn trong trận)"
     );
     assert_eq!(items, [(1, "Bình máu nhỏ".to_string(), 1)]);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
@@ -1019,7 +1019,7 @@ async fn the_battle_is_saved_on_postgres() {
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, bag, _) = enter_with_character(&mut r, &mut w).await;
-    assert!(info.character.level > 1 || info.character.exp >= 5);
+    assert!(info.character.level > 1 || info.character.exp >= 1);
     assert_eq!(bag[0].qty, 10);
     assert_eq!(
         info.max_hp,
@@ -1131,7 +1131,7 @@ async fn shops_gear_and_points() {
 async fn learning_and_using_a_skill() {
     // Lợn Rừng cho 100 EXP: thắng một trận là lên cấp 2, có 1 điểm kỹ năng.
     let mut cat = arena(30);
-    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().exp = 100;
+    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().exp = Some(100);
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
     let (mut r, mut w) = arena_player(addr, "phap_su_01", "Pháp Sư Một").await; // hệ Hỏa
 

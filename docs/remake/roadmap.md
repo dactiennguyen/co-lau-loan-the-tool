@@ -24,7 +24,8 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Vật phẩm trong file dữ liệu, dùng bình (cả trong trận), cửa hàng NPC (mua, bán) | xong |
 | Trang bị 6 ô, điểm tiềm năng 4 chỉ số, chỉ số tính từ cấp + điểm + đồ | xong |
 | Chỉ số và sát thương theo công thức đo trên game gốc (F2): 4 tiềm năng, công thức riêng từng hệ, chênh cấp, P.Thủ, hụt, chí mạng, tim/đào/âm dương theo chỉ số, nội lực 0/100 mỗi trận | xong 29/11 |
-| Bảng EXP lên cấp của game gốc (251 cấp), thua trận hồi đầy HP và mất EXP theo cấp, EXP giảm khi cao cấp hơn quái | xong 29/11 |
+| Bảng EXP lên cấp của game gốc (251 cấp), thua trận hồi đầy HP và mất EXP theo cấp | xong 29/11 |
+| EXP thắng như game gốc: EXP gốc theo cấp quái, chênh cấp (−1%/cấp khi cao hơn, +2,5%/cấp khi thấp hơn, quá 20 cấp thì 0); quái khôn theo bậc cấp, boss khôn nhất | xong 29/11 |
 | Kỹ năng theo hệ: học bằng điểm kỹ năng, dùng trong trận | xong; quái chưa dùng kỹ năng |
 
 ### Client (`games/`)
@@ -70,7 +71,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 - Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
 - Quái dùng kỹ năng; kỹ năng tác động lên bàn cờ (đổi viên, nổ hàng).
-- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp. Còn: quái cấp cao và boss khôn hơn; kỹ năng mẫu là số của project.
+- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Còn: quái dùng kỹ năng, kỹ năng phá ô, vật phẩm x2 EXP; kỹ năng mẫu là số của project.
 
 ### 4. Quái trên bản đồ (phần server xong 29/11)
 

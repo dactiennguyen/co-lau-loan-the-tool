@@ -277,11 +277,12 @@ heal_per_level = 10
 # Quái: hệ (chỉ để hiện), Tấn công và P.Thủ tính sát thương như người chơi; accuracy, evasion là chính xác và né
 # tránh (quái game gốc: né tránh −400…−130, chính xác 150…400); heart, yin, peach là HP, nội lực, nộ mỗi viên tim,
 # âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
-# sao, vàng người chơi ăn trong trận). ai: trọng số chọn nước (kiếm, tim, âm dương, đào, giọt, sao, vàng), như
-# MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
+# sao, vàng người chơi ăn trong trận). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
+# sao, vàng), như MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
 # Hai quái mẫu theo thang quái thật cấp thấp: Gà Điên cấp 1 có 50 HP, Heo Mọi cấp 7 có 146 HP, Kẻ Gây Rối cấp 7
-# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. EXP gốc ≈ 0,2 × cấp² + 2 × cấp (phần còn
-# lại đến từ sao, giọt nước ăn trong trận); Xu chỉ đến từ thỏi vàng.
+# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. Không khai exp thì EXP gốc theo cấp quái
+# (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
+# src/world.rs, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
 [[mob]]
 id = 1
 name = "Lợn Rừng"
@@ -295,8 +296,6 @@ evasion = -350
 heart = 4.4
 yin = 2.5
 peach = 4.5
-exp = 2
-ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
 drops = [{ item = 1, qty = 1, chance = 0.3 }]
 
 [[mob]]
@@ -312,8 +311,6 @@ evasion = -300
 heart = 4.6
 yin = 2.7
 peach = 4.5
-exp = 8
-ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
 drops = [{ item = 2, qty = 1, chance = 0.25 }]
 
 # Quái đứng trên bản đồ: phải đứng trong 3 ô mới thách đấu được; thắng thì quái biến mất respawn_secs giây.
@@ -370,8 +367,12 @@ crit_multiplier = 1.5
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
 xu_per_gold = 2         # Xu mỗi thỏi vàng (quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng)
-exp_level_penalty = 0.014   # cao hơn quái mỗi cấp thì EXP thắng giảm 1,4%, còn ít nhất 30%
-exp_min_factor = 0.3
+mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)
+mob_exp_pow = 1.522
+exp_gap_penalty = 0.01   # cao hơn quái mỗi cấp: EXP gốc giảm 1% (sao, giọt nước giữ nguyên)
+exp_gap_bonus = 0.025    # thấp hơn quái mỗi cấp: EXP gốc thêm 2,5%, tối đa 8 cấp
+exp_bonus_levels = 8
+reward_max_gap = 20      # cao hơn quái quá 20 cấp: thắng không được EXP, Xu nào
 lose_hp_percent = 100   # thua thì hồi đầy HP (game gốc: 243/259 trận sau trận thua bắt đầu đầy HP)
 lose_exp_mul = 0.615    # và mất round(0,615 × cấp^1,36) EXP: cấp 15 mất 25, cấp 40 mất 93, cấp 115 mất 391
 lose_exp_pow = 1.36
