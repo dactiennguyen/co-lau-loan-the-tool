@@ -330,8 +330,8 @@ fn show(f: &Frame) {
         s2c::SKILLS => {
             for k in client::skills(&f.payload).unwrap() {
                 println!(
-                    "← Kỹ năng {} (cần cấp {}): đã học cấp {}/{}, tốn {} nội lực",
-                    k.name, k.need_level, k.level, k.max_level, k.mp
+                    "← Kỹ năng {}: cấp {}/{}, tốn {} nội lực. {}",
+                    k.name, k.level, k.max_level, k.mp, k.text
                 );
             }
         }

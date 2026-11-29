@@ -26,7 +26,9 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Chỉ số và sát thương theo công thức đo trên game gốc (F2): 4 tiềm năng, công thức riêng từng hệ, chênh cấp, P.Thủ, hụt, chí mạng, tim/đào/âm dương theo chỉ số, nội lực 0/100 mỗi trận | xong 29/11 |
 | Bảng EXP lên cấp của game gốc (251 cấp), thua trận hồi đầy HP và mất EXP theo cấp | xong 29/11 |
 | EXP thắng như game gốc: EXP gốc theo cấp quái, chênh cấp (−1%/cấp khi cao hơn, +2,5%/cấp khi thấp hơn, quá 20 cấp thì 0); quái khôn theo bậc cấp, boss khôn nhất | xong 29/11 |
-| Kỹ năng theo hệ: học bằng điểm kỹ năng, dùng trong trận | xong; quái chưa dùng kỹ năng |
+| Kỹ năng theo hệ: học bằng điểm kỹ năng, dùng trong trận | xong |
+| Quái dùng kỹ năng như game gốc: đủ nội lực thì 50% số lượt, bốc đều kỹ năng đủ nội lực, kỹ năng cấp 1 | xong 29/11 |
+| Đủ 27 kỹ năng × 20 cấp của game gốc, luật học (học trước, điểm, cấp), phá quân, kiếm lửa, đi tiếp, hồi % máu | xong 29/11; còn hiệu ứng nhiều lượt và có tỉ lệ |
 
 ### Client (`games/`)
 
@@ -70,8 +72,8 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 Đã có: server giữ bàn và bộ sinh số, kiểm nước đi, chạy AI quái, tính sát thương, hồi máu, nội lực, nộ, thêm lượt, hết giờ lượt, bỏ chạy, bình và kỹ năng trong trận, phần thưởng, bước nhiệm vụ `kill`. Còn:
 
 - Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
-- Quái dùng kỹ năng; kỹ năng tác động lên bàn cờ (đổi viên, nổ hàng).
-- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Còn: quái dùng kỹ năng, kỹ năng phá ô, vật phẩm x2 EXP; kỹ năng mẫu là số của project.
+- Hiệu ứng kéo dài nhiều lượt và có tỉ lệ của kỹ năng (tăng chỉ số, giảm phòng thủ, hút máu, triệt tiêu năng lượng). Client Unity chạy lại BattleCast (phá ô, kiếm lửa).
+- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Quái dùng kỹ năng như game gốc; 27 kỹ năng của game gốc, có phá quân. Còn: hiệu ứng nhiều lượt, vật phẩm x2 EXP.
 
 ### 4. Quái trên bản đồ (phần server xong 29/11)
 
@@ -144,7 +146,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 
 - `skipValidation = true` trong `GameApp` (Unity): mọi form không kiểm tra, đăng nhập gì cũng vào.
 - Màn Chọn máy chủ và `GameApp.Servers` còn trong Unity dù chỉ có một máy chủ.
-- Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Còn tạm: 6 vật phẩm, 6 kỹ năng, 2 loại quái mẫu trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
+- Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc. Còn tạm: 6 vật phẩm, 2 loại quái mẫu trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
 - `data/world.toml` là bộ mẫu: 2 bản đồ, 4 NPC, 2 cổng, 5 con quái, 3 nhiệm vụ.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
 - Server gửi lại cả túi mỗi khi túi đổi.

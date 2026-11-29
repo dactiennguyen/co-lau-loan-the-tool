@@ -2,7 +2,7 @@
 //! Luật trận ở `crate::battle`; ở đây chỉ nối với gói tin, trạng thái quái (`Shared::mobs`) và database.
 
 use super::*;
-use crate::battle::{BattleResult, Fighter, Side, Turn};
+use crate::battle::{mob_skills, BattleResult, Cast, Fighter, MobAction, Side, SkillUse, Turn};
 use crate::items;
 use crate::match3::Move;
 use crate::rng::Rng;
@@ -178,6 +178,49 @@ fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
     w.u32(t.crc).into_bytes()
 }
 
+/// BattleCast: `u8 bên, u32 mã, str tên, u8 cấp, u32 nội lực tốn, u8 cách (0 không đụng bàn, 1 phá ô, 2 biến
+/// thành kiếm lửa), u16 n, n × u8 ô (hàng × 8 + cột), u16 m, m × u8 viên mới, u16 × 7 số viên đã ăn (bị phá và rơi
+/// theo chuỗi), u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối
+/// người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ 64 byte bàn mới], u32 CRC của bàn`.
+fn cast_body(side: Side, k: &SkillUse, name: &str, level: u8, c: &Cast, b: &Battle) -> Vec<u8> {
+    let mode = match (c.fire, c.cells.is_empty()) {
+        (true, _) => 2,
+        (false, false) => 1,
+        (false, true) => 0,
+    };
+    let mut w = Writer::new()
+        .u8(side_code(side))
+        .u32(k.id)
+        .str(name)
+        .u8(level)
+        .u32(k.mp)
+        .u8(mode)
+        .u16(c.cells.len() as u16);
+    w = c.cells.iter().fold(w, |w, &i| w.u8(i));
+    w = w.u16(c.spawns.len() as u16);
+    w = c.spawns.iter().fold(w, |w, &v| w.u8(v as u8));
+    w = c.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
+    w = w
+        .u32(c.damage)
+        .u8(c.missed as u8)
+        .u8(c.crit as u8)
+        .u8(c.doubled as u8)
+        .u32(c.heal)
+        .u32(c.mana)
+        .u8(c.extra_turn as u8);
+    w = fighter(fighter(w, &b.player), &b.mob);
+    w = w.u8(if b.result.is_some() {
+        255
+    } else {
+        side_code(b.turn)
+    });
+    w = match &c.reshuffled {
+        Some(nb) => board(w.u8(1), nb),
+        None => w.u8(0),
+    };
+    w.u32(c.crc).into_bytes()
+}
+
 /// Người chơi đi một nước. Sai luật, chưa tới lượt: chỉ báo, không đóng kết nối.
 pub(super) async fn player_move<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -199,7 +242,8 @@ pub(super) async fn player_move<W: AsyncWrite + Unpin>(
     }
 }
 
-/// Sau lượt người chơi (hoặc khi người chơi mất lượt): quái đi tới khi hết lượt của nó; hết trận thì kết thúc,
+/// Sau lượt người chơi (hoặc khi người chơi mất lượt): quái đi (BattleTurn) hay dùng kỹ năng (BattleCast, bên 1)
+/// tới khi hết lượt của nó; hết trận thì kết thúc,
 /// không thì bắt đầu đếm giờ lượt mới của người chơi.
 async fn next<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -215,8 +259,17 @@ async fn next<W: AsyncWrite + Unpin>(
         f.battle.flee();
         return finish(w, shared, conn, peer).await;
     };
-    while let Some(t) = f.battle.mob_turn(cat.mob_ai(mob), &cat.battle) {
-        send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?;
+    let skills = mob_skills(&cat, mob);
+    while let Some(a) = f.battle.mob_turn(cat.mob_ai(mob), &skills, &cat.battle) {
+        match a {
+            MobAction::Move(t) => send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?,
+            MobAction::Cast(k, c) => {
+                let name = cat.skill(k.id).map_or("", |d| d.name.as_str());
+                let level = cat.battle.mob_skill_level;
+                let body = cast_body(Side::Mob, &k, name, level, &c, &f.battle);
+                send(w, s2c::BATTLE_CAST, &body).await?
+            }
+        }
     }
     if f.battle.result.is_some() {
         return finish(w, shared, conn, peer).await;
@@ -314,9 +367,7 @@ pub(super) async fn use_item<W: AsyncWrite + Unpin>(
     next(w, shared, conn, peer).await
 }
 
-/// Dùng kỹ năng đã học ở lượt của người chơi. Gửi BattleCast (`u8 bên, u32 mã, str tên, u32 sát thương,
-/// u8 gấp đôi, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)`),
-/// rồi lượt quái hoặc hết trận.
+/// Dùng kỹ năng đã học ở lượt của người chơi. Gửi BattleCast (`cast_body`), rồi lượt quái hoặc hết trận.
 pub(super) async fn cast<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -352,27 +403,16 @@ pub(super) async fn cast<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
-    let (damage, heal) = k.effect(learned);
-    match f.battle.cast(Side::Player, k.mp, damage, heal, &cat.battle) {
+    if !k.usable() {
+        return notice(w, &format!("{} chưa dùng được trong trận", k.name)).await;
+    }
+    let skill = SkillUse::of(k, learned);
+    match f.battle.cast(Side::Player, &skill, &cat.battle) {
         Err(e) => notice(w, &e).await,
         Ok(c) => {
             f.deadline = None;
-            let body = Writer::new()
-                .u8(side_code(Side::Player))
-                .u32(k.id)
-                .str(&k.name)
-                .u32(c.damage)
-                .u8(c.doubled as u8)
-                .u32(c.heal)
-                .u32(k.mp);
-            let b = &f.battle;
-            let next_side = if b.result.is_some() {
-                255
-            } else {
-                side_code(b.turn)
-            };
-            let body = fighter(fighter(body, &b.player), &b.mob).u8(next_side);
-            send(w, s2c::BATTLE_CAST, &body.into_bytes()).await?;
+            let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle);
+            send(w, s2c::BATTLE_CAST, &body).await?;
             next(w, shared, conn, peer).await
         }
     }

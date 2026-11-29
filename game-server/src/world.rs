@@ -204,10 +204,132 @@ fn one() -> u16 {
     1
 }
 
-/// Kỹ năng: dùng trong trận ở lượt của mình, tốn nội lực, mất lượt. Ở cấp kỹ năng `k`, kỹ năng có `damage` gây
-/// `3 × W + damage + damage_per_level × (k − 1)`, với `W` là sát thương một viên kiếm của người dùng (như game:
-/// `W × (3 + số kiếm bị phá) + K`; kỹ năng ở đây chưa phá ô nào); nộ đầy thì phần `3 × W` gấp đôi. Hồi
-/// `heal + heal_per_level × (k − 1)`.
+/// Một số theo cấp kỹ năng: một số cho mọi cấp, hoặc mảng đúng `max_level` số (cấp 1 trước).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(untagged)]
+pub enum PerLevel<T> {
+    One(T),
+    Each(Vec<T>),
+}
+
+impl<T: Copy + Default> PerLevel<T> {
+    /// Giá trị ở cấp `k` (từ 1; 0 coi như 1, quá mảng thì lấy phần tử cuối).
+    pub fn at(&self, k: u8) -> T {
+        match self {
+            PerLevel::One(v) => *v,
+            PerLevel::Each(v) => v
+                .get(k.max(1) as usize - 1)
+                .or(v.last())
+                .copied()
+                .unwrap_or_default(),
+        }
+    }
+
+    fn values(&self) -> Vec<T> {
+        match self {
+            PerLevel::One(v) => vec![*v],
+            PerLevel::Each(v) => v.clone(),
+        }
+    }
+
+    fn len_ok(&self, n: u8) -> bool {
+        match self {
+            PerLevel::One(_) => true,
+            PerLevel::Each(v) => v.len() == n as usize,
+        }
+    }
+}
+
+impl<T: Default> Default for PerLevel<T> {
+    fn default() -> Self {
+        PerLevel::One(T::default())
+    }
+}
+
+fn per_one_u32() -> PerLevel<u32> {
+    PerLevel::One(1)
+}
+
+fn per_one_u16() -> PerLevel<u16> {
+    PerLevel::One(1)
+}
+
+/// Phá vùng `width × height` (cột × hàng): `count` vùng ("phá hủy N vùng"), hoặc từ `min` tới `max` vùng.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Areas {
+    pub width: u8,
+    pub height: u8,
+    #[serde(default)]
+    pub count: Option<PerLevel<u8>>,
+    #[serde(default)]
+    pub min: Option<PerLevel<u8>>,
+    #[serde(default)]
+    pub max: Option<PerLevel<u8>>,
+}
+
+impl Areas {
+    /// `(ít nhất, nhiều nhất)` số vùng ở cấp `k`.
+    pub fn range(&self, k: u8) -> (u8, u8) {
+        match (&self.count, &self.min, &self.max) {
+            (Some(n), _, _) => (n.at(k), n.at(k)),
+            (None, Some(a), Some(b)) => (a.at(k), b.at(k)),
+            _ => (0, 0),
+        }
+    }
+}
+
+/// Từ `min` tới `max` (quân bị phá ngẫu nhiên, quân biến thành kiếm lửa).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Range {
+    pub min: PerLevel<u8>,
+    pub max: PerLevel<u8>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuffStat {
+    Attack,
+    Defense,
+    Evasion,
+}
+
+/// Tăng chỉ số của người dùng `amount` trong `turns` lượt.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Buff {
+    pub stat: BuffStat,
+    pub amount: PerLevel<u32>,
+    pub turns: PerLevel<u8>,
+}
+
+/// `chance`% cơ hội làm đối phương giảm `amount` phòng thủ trong `turns` lượt.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Weaken {
+    pub chance: PerLevel<u8>,
+    pub amount: PerLevel<u32>,
+    pub turns: PerLevel<u8>,
+}
+
+/// `chance`% cơ hội hút `hp` sinh lực của đối phương.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drain {
+    pub chance: PerLevel<u8>,
+    pub hp: PerLevel<u32>,
+}
+
+/// Kỹ năng, như cây kỹ năng của game gốc (`s2c/30`, `data/skills.json`; khối `[[skill]]` của `world.toml` sinh bằng
+/// `tools/skills-to-toml.py`). Mọi số có thể khác nhau theo cấp (`PerLevel`).
+///
+/// Dùng trong trận ở lượt của mình: tốn `mp` nội lực, phá quân (`areas`, `random`, `rows`, `cols`) hay biến quân
+/// thành kiếm lửa (`fire`), rồi bàn rơi như sau một nước đi. Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn
+/// được. Kỹ năng có `damage` (K) đánh `W × (3 + số kiếm ăn được) + K`, với `W` là sát thương một viên kiếm của
+/// người dùng; nộ đầy thì phần kiếm gấp đôi; không hụt. Hồi `heal` và `heal_percent`% HP tối đa. Có đoạn ≥ 4 trong
+/// chuỗi rơi, hoặc trúng `keep_turn`% thì được đi tiếp. `buff`, `weaken`, `drain`, `sap` chỉ có trong dữ liệu (và
+/// câu mô tả): server chưa làm hiệu ứng nhiều lượt; kỹ năng chỉ có các hiệu ứng đó chưa dùng được trong trận.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SkillDef {
@@ -216,45 +338,157 @@ pub struct SkillDef {
     /// Hệ học được: 1 Hỏa, 2 Lôi, 4 Thủy; 0 là hệ nào cũng học được.
     #[serde(default)]
     pub element: u8,
-    /// Cấp nhân vật tối thiểu để học.
-    #[serde(default = "one_u16")]
-    pub level: u16,
-    #[serde(default = "five")]
+    /// Kỹ năng phải học trước (cấp 1 trở lên).
+    #[serde(default)]
+    pub requires: Option<u32>,
+    #[serde(default = "one_u8")]
     pub max_level: u8,
+    /// Điểm kỹ năng tốn để lên cấp này.
+    #[serde(default = "per_one_u32")]
+    pub points: PerLevel<u32>,
+    /// Cấp nhân vật cần để học cấp này.
+    #[serde(default = "per_one_u16")]
+    pub level: PerLevel<u16>,
     /// Nội lực tốn mỗi lần dùng.
-    pub mp: u32,
+    pub mp: PerLevel<u32>,
     #[serde(default)]
-    pub damage: u32,
+    pub damage: PerLevel<u32>,
     #[serde(default)]
-    pub damage_per_level: u32,
+    pub heal: PerLevel<u32>,
     #[serde(default)]
-    pub heal: u32,
+    pub heal_percent: PerLevel<u32>,
     #[serde(default)]
-    pub heal_per_level: u32,
+    pub areas: Option<Areas>,
+    #[serde(default)]
+    pub random: Option<Range>,
+    #[serde(default)]
+    pub rows: Option<PerLevel<u8>>,
+    #[serde(default)]
+    pub cols: Option<PerLevel<u8>>,
+    #[serde(default)]
+    pub fire: Option<Range>,
+    /// Phần trăm cơ hội được đi tiếp (100: luôn).
+    #[serde(default)]
+    pub keep_turn: PerLevel<u8>,
+    #[serde(default)]
+    pub buff: Option<Buff>,
+    #[serde(default)]
+    pub weaken: Option<Weaken>,
+    #[serde(default)]
+    pub drain: Option<Drain>,
+    /// Triệt tiêu bấy nhiêu phần trăm năng lượng của đối phương.
+    #[serde(default)]
+    pub sap: Option<PerLevel<u8>>,
 }
 
-fn one_u16() -> u16 {
+fn one_u8() -> u8 {
     1
 }
 
-fn five() -> u8 {
-    5
-}
-
 impl SkillDef {
-    /// `(sát thương, hồi máu)` ở cấp kỹ năng `k` (từ 1).
-    pub fn effect(&self, k: u8) -> (u32, u32) {
-        let up = k.max(1) as u32 - 1;
-        (
-            self.damage
-                .saturating_add(self.damage_per_level.saturating_mul(up)),
-            self.heal
-                .saturating_add(self.heal_per_level.saturating_mul(up)),
-        )
-    }
-
     pub fn fits(&self, element: u8) -> bool {
         self.element == 0 || self.element == element
+    }
+
+    /// Server làm được hiệu ứng chính của kỹ năng (sát thương, hồi máu, phá quân, kiếm lửa). Kỹ năng chỉ tăng chỉ
+    /// số hay triệt tiêu năng lượng thì chưa.
+    pub fn usable(&self) -> bool {
+        self.damage.values().iter().any(|&v| v > 0)
+            || self.heal.values().iter().any(|&v| v > 0)
+            || self.heal_percent.values().iter().any(|&v| v > 0)
+            || self.breaks()
+            || self.fire.is_some()
+    }
+
+    /// Kỹ năng phá quân trên bàn.
+    pub fn breaks(&self) -> bool {
+        self.areas.is_some() || self.random.is_some() || self.rows.is_some() || self.cols.is_some()
+    }
+
+    /// Câu mô tả cấp `k`, đúng chữ của game gốc (`s2c/30`).
+    pub fn describe(&self, k: u8) -> String {
+        let mut s = String::new();
+        let d = self.damage.at(k);
+        if d > 0 {
+            s += &format!("Tấn công và gây {d} sát thương cho đối phương");
+            let then = if let Some(a) = &self.areas {
+                let (lo, hi) = a.range(k);
+                let (w, h) = (a.width, a.height);
+                Some(if a.count.is_some() {
+                    format!("phá hủy {lo} vùng {w}x{h} các quân cờ")
+                } else {
+                    format!("phá hủy từ {lo} đến {hi} vùng {w}x{h} các quân cờ")
+                })
+            } else if let Some(r) = &self.random {
+                Some(format!(
+                    "phá hủy ngẫu nhiên từ {} đến {} quân cờ",
+                    r.min.at(k),
+                    r.max.at(k)
+                ))
+            } else if let Some(n) = &self.rows {
+                Some(format!("phá hủy {} hàng ngang các quân cờ", n.at(k)))
+            } else if let Some(n) = &self.cols {
+                Some(format!("phá hủy {} hàng dọc các quân cờ", n.at(k)))
+            } else if let Some(x) = &self.drain {
+                Some(format!(
+                    "có {}% cơ hội hấp thu {} sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân",
+                    x.chance.at(k),
+                    x.hp.at(k)
+                ))
+            } else {
+                self.weaken.as_ref().map(|x| {
+                    format!(
+                        "có {}% cơ hội làm đối phương bị giảm {} lực phòng thủ trong {} lượt",
+                        x.chance.at(k),
+                        x.amount.at(k),
+                        x.turns.at(k)
+                    )
+                })
+            };
+            if let Some(t) = then {
+                s += ", đồng thời ";
+                s += &t;
+            }
+            s += ".";
+        }
+        let mut add = |t: String| {
+            if !s.is_empty() {
+                s.push(' ');
+            }
+            s += &t;
+        };
+        let p = self.heal_percent.at(k);
+        if p > 0 {
+            add(format!("Phục hồi {p}% sinh lực cho bản thân."));
+        }
+        let h = self.heal.at(k);
+        if h > 0 {
+            add(format!("Phục hồi {h} sinh lực cho bản thân."));
+        }
+        if let Some(b) = &self.buff {
+            let (a, t) = (b.amount.at(k), b.turns.at(k));
+            add(match b.stat {
+                BuffStat::Attack => format!("Tăng {a} lực tấn công trong {t} lượt."),
+                BuffStat::Defense => format!("Tăng {a} lực phòng thủ cho nhân vật trong {t} lượt."),
+                BuffStat::Evasion => format!("Tăng {a} né tránh cho nhân vật trong {t} lượt."),
+            });
+        }
+        if let Some(x) = &self.sap {
+            add(format!("Triệt tiêu {}% năng lượng của kẻ thù.", x.at(k)));
+        }
+        let keep = self.keep_turn.at(k);
+        if let Some(f) = &self.fire {
+            add(format!(
+                "Biến từ {} đến {} quân cờ thành kiếm lửa, và có {keep}% cơ hội đi tiếp 1 lượt.",
+                f.min.at(k),
+                f.max.at(k)
+            ));
+        } else if keep >= 100 {
+            add("Được đi tiếp sau khi dùng.".into());
+        } else if keep > 0 {
+            add(format!("Có {keep}% cơ hội đi tiếp 1 lượt."));
+        }
+        s
     }
 }
 
@@ -359,6 +593,10 @@ pub struct MobDef {
     /// Cách quái chọn nước (như `MobAiWeights` bên C#). Không khai thì theo bậc cấp (`[[ai_tier]]`) hay `ai_boss`.
     #[serde(default)]
     pub ai: Option<AiWeights>,
+    /// Mã các kỹ năng quái dùng trong trận (ở cấp `mob_skill_level` của `[battle]`). Không khai thì mọi kỹ năng
+    /// cùng hệ với quái (hệ 0: kỹ năng không hệ); `[]` là không dùng kỹ năng.
+    #[serde(default)]
+    pub skills: Option<Vec<u32>>,
     #[serde(default)]
     pub drops: Vec<Drop>,
 }
@@ -444,6 +682,11 @@ pub struct BattleRules {
     pub lose_hp_percent: u32,
     pub lose_exp_mul: f64,
     pub lose_exp_pow: f64,
+    /// Lượt của quái: có kỹ năng đủ nội lực thì dùng với xác suất `mob_skill_chance` (game gốc: 50%, như nhau ở mọi
+    /// mức nội lực, mọi cấp quái, cả boss), bốc đều một kỹ năng trong số đủ nội lực; không thì đổi viên.
+    pub mob_skill_chance: f64,
+    /// Cấp kỹ năng của quái. Game gốc: quái mọi cấp (7–105, cả boss) đều đánh `3W + 11`, tức kỹ năng gốc cấp 1.
+    pub mob_skill_level: u8,
 }
 
 impl Default for BattleRules {
@@ -467,6 +710,8 @@ impl Default for BattleRules {
             lose_hp_percent: 100,
             lose_exp_mul: 0.615,
             lose_exp_pow: 1.36,
+            mob_skill_chance: 0.5,
+            mob_skill_level: 1,
         }
     }
 }
@@ -568,6 +813,152 @@ pub struct QuestDef {
     pub steps: Vec<Step>,
     #[serde(default)]
     pub reward: Reward,
+}
+
+/// Lỗi trong một `[[skill]]`: mảng theo cấp phải đủ `max_level` số, cấp nhân vật trong `1..=max_level` của nhân
+/// vật, phần trăm không quá 100, số vùng / quân / hàng vừa bàn 8 × 8, mỗi kỹ năng một cách tác động lên bàn.
+fn skill_problems(out: &mut Vec<String>, at: &str, k: &SkillDef, max_level: u16) {
+    use crate::match3::SIZE;
+    let n = k.max_level;
+    if n == 0 {
+        out.push(format!("{at}: max_level phải lớn hơn 0"));
+        return;
+    }
+    let mut lens: Vec<(&str, bool)> = vec![
+        ("points", k.points.len_ok(n)),
+        ("level", k.level.len_ok(n)),
+        ("mp", k.mp.len_ok(n)),
+        ("damage", k.damage.len_ok(n)),
+        ("heal", k.heal.len_ok(n)),
+        ("heal_percent", k.heal_percent.len_ok(n)),
+        ("keep_turn", k.keep_turn.len_ok(n)),
+    ];
+    let range = |r: &Range| r.min.len_ok(n) && r.max.len_ok(n);
+    if let Some(a) = &k.areas {
+        lens.push((
+            "areas",
+            [&a.count, &a.min, &a.max]
+                .iter()
+                .all(|x| x.as_ref().is_none_or(|v| v.len_ok(n))),
+        ));
+    }
+    if let Some(r) = &k.random {
+        lens.push(("random", range(r)));
+    }
+    if let Some(r) = &k.fire {
+        lens.push(("fire", range(r)));
+    }
+    for (what, x) in [("rows", &k.rows), ("cols", &k.cols), ("sap", &k.sap)] {
+        if let Some(x) = x {
+            lens.push((what, x.len_ok(n)));
+        }
+    }
+    if let Some(b) = &k.buff {
+        lens.push(("buff", b.amount.len_ok(n) && b.turns.len_ok(n)));
+    }
+    if let Some(w) = &k.weaken {
+        lens.push((
+            "weaken",
+            w.chance.len_ok(n) && w.amount.len_ok(n) && w.turns.len_ok(n),
+        ));
+    }
+    if let Some(d) = &k.drain {
+        lens.push(("drain", d.chance.len_ok(n) && d.hp.len_ok(n)));
+    }
+    for (what, ok) in lens {
+        if !ok {
+            out.push(format!("{at}: {what} phải là một số hoặc mảng {n} số"));
+        }
+    }
+    if k.level.values().iter().any(|&l| l == 0 || l > max_level) {
+        out.push(format!(
+            "{at}: level (cấp nhân vật cần) ngoài 1..={max_level}"
+        ));
+    }
+    let percents = [
+        (
+            "heal_percent",
+            k.heal_percent.values().into_iter().max().unwrap_or(0),
+        ),
+        (
+            "keep_turn",
+            k.keep_turn.values().into_iter().max().unwrap_or(0) as u32,
+        ),
+        (
+            "sap",
+            k.sap
+                .as_ref()
+                .map_or(0, |x| x.values().into_iter().max().unwrap_or(0) as u32),
+        ),
+        (
+            "weaken.chance",
+            k.weaken.as_ref().map_or(0, |x| {
+                x.chance.values().into_iter().max().unwrap_or(0) as u32
+            }),
+        ),
+        (
+            "drain.chance",
+            k.drain.as_ref().map_or(0, |x| {
+                x.chance.values().into_iter().max().unwrap_or(0) as u32
+            }),
+        ),
+    ];
+    for (what, p) in percents {
+        if p > 100 {
+            out.push(format!("{at}: {what} = {p} quá 100%"));
+        }
+    }
+    let board = [
+        k.areas.is_some(),
+        k.random.is_some(),
+        k.rows.is_some(),
+        k.cols.is_some(),
+        k.fire.is_some(),
+    ];
+    if board.iter().filter(|&&b| b).count() > 1 {
+        out.push(format!(
+            "{at}: chỉ được một trong areas, random, rows, cols, fire"
+        ));
+    }
+    let cells = (SIZE * SIZE) as u8;
+    let bad_range = |lo: &PerLevel<u8>, hi: &PerLevel<u8>, most: u8| {
+        (1..=n).any(|l| lo.at(l) > hi.at(l) || hi.at(l) == 0 || hi.at(l) > most)
+    };
+    if let Some(a) = &k.areas {
+        if !(1..=SIZE as u8).contains(&a.width) || !(1..=SIZE as u8).contains(&a.height) {
+            out.push(format!("{at}: areas: width, height phải trong 1..={SIZE}"));
+        } else {
+            let spots = (SIZE as u8 - a.width + 1) * (SIZE as u8 - a.height + 1);
+            let ok = match (&a.count, &a.min, &a.max) {
+                (Some(c), None, None) => !bad_range(c, c, spots),
+                (None, Some(lo), Some(hi)) => !bad_range(lo, hi, spots),
+                _ => false,
+            };
+            if !ok {
+                out.push(format!(
+                    "{at}: areas cần count, hoặc min ≤ max, từ 1 tới {spots} vùng"
+                ));
+            }
+        }
+    }
+    for (what, r) in [("random", &k.random), ("fire", &k.fire)] {
+        if let Some(r) = r {
+            if bad_range(&r.min, &r.max, cells) {
+                out.push(format!("{at}: {what} cần min ≤ max, từ 1 tới {cells} quân"));
+            }
+        }
+    }
+    for (what, x) in [("rows", &k.rows), ("cols", &k.cols)] {
+        if let Some(x) = x {
+            if bad_range(x, x, SIZE as u8) {
+                out.push(format!("{at}: {what} phải trong 1..={SIZE}"));
+            }
+        }
+    }
+    if !k.usable() && k.buff.is_none() && k.sap.is_none() && k.weaken.is_none() && k.drain.is_none()
+    {
+        out.push(format!("{at}: kỹ năng không có hiệu ứng nào"));
+    }
 }
 
 /// Toàn bộ dữ liệu của `data/world.toml`, đã kiểm tra.
@@ -818,6 +1209,18 @@ impl Catalog {
             .map_or(&self.ai_boss, |t| &t.ai)
     }
 
+    /// Kỹ năng quái dùng trong trận: `skills` nếu khai, không thì mọi kỹ năng cùng hệ (theo thứ tự trong dữ liệu).
+    pub fn mob_skills(&self, m: &MobDef) -> Vec<&SkillDef> {
+        match &m.skills {
+            Some(ids) => ids.iter().filter_map(|&id| self.skill(id)).collect(),
+            None => self
+                .skills
+                .iter()
+                .filter(|k| k.element == m.element)
+                .collect(),
+        }
+    }
+
     /// EXP gốc của quái: `exp` nếu khai, không thì theo cấp.
     pub fn mob_exp(&self, m: &MobDef) -> u64 {
         m.exp.unwrap_or_else(|| {
@@ -895,11 +1298,15 @@ impl Catalog {
         }
         for k in &self.skills {
             let at = format!("kỹ năng {}", k.id);
-            v(&at, "mp", k.mp);
-            v(&at, "damage", k.damage);
-            v(&at, "damage_per_level", k.damage_per_level);
-            v(&at, "heal", k.heal);
-            v(&at, "heal_per_level", k.heal_per_level);
+            for (what, n) in [
+                ("points", &k.points),
+                ("mp", &k.mp),
+                ("damage", &k.damage),
+                ("heal", &k.heal),
+                ("heal_percent", &k.heal_percent),
+            ] {
+                v(&at, what, n.values().into_iter().max().unwrap_or(0));
+            }
         }
         for m in &self.mobs {
             let at = format!("quái {}", m.id);
@@ -992,6 +1399,7 @@ impl Catalog {
             ("exp_gap_bonus", b.exp_gap_bonus),
             ("lose_exp_mul", b.lose_exp_mul),
             ("lose_exp_pow", b.lose_exp_pow),
+            ("mob_skill_chance", b.mob_skill_chance),
         ] {
             floats.push((format!("battle: {what}"), n));
         }
@@ -1125,14 +1533,24 @@ impl Catalog {
             if !element_ok(k.element) {
                 out.push(format!("{at}: hệ {} không có", k.element));
             }
-            if k.level == 0 || k.level > max_level {
-                out.push(format!("{at}: cấp {} ngoài 1..={max_level}", k.level));
-            }
-            if k.max_level == 0 {
-                out.push(format!("{at}: max_level phải lớn hơn 0"));
-            }
-            if k.damage == 0 && k.heal == 0 {
-                out.push(format!("{at}: phải có damage hoặc heal"));
+            skill_problems(&mut out, &at, k, max_level);
+            if let Some(r) = k.requires {
+                match self.skill(r) {
+                    None => out.push(format!("{at}: kỹ năng học trước {r} không có")),
+                    Some(q) if q.element != k.element => {
+                        out.push(format!("{at}: kỹ năng học trước {r} khác hệ"))
+                    }
+                    _ => {}
+                }
+                // Chuỗi học trước không được quay vòng.
+                let mut cur = Some(r);
+                for _ in 0..=self.skills.len() {
+                    cur = cur.and_then(|id| self.skill(id)).and_then(|q| q.requires);
+                    if cur == Some(k.id) {
+                        out.push(format!("{at}: kỹ năng học trước quay vòng"));
+                        break;
+                    }
+                }
             }
         }
         for m in &self.maps {
@@ -1173,6 +1591,11 @@ impl Catalog {
             }
             if m.drops.len() > REWARD_ITEMS_MAX {
                 out.push(format!("{at}: quá {REWARD_ITEMS_MAX} loại đồ rơi"));
+            }
+            for &k in m.skills.iter().flatten() {
+                if self.skill(k).is_none() {
+                    out.push(format!("{at}: kỹ năng {k} không có"));
+                }
             }
             for d in &m.drops {
                 if !item_ok(d.item) {
@@ -1226,6 +1649,12 @@ impl Catalog {
         }
         if b.lose_hp_percent == 0 || b.lose_hp_percent > 100 {
             out.push("battle: lose_hp_percent phải trong 1..=100".into());
+        }
+        if b.mob_skill_chance > 1.0 {
+            out.push("battle: mob_skill_chance phải trong 0..=1".into());
+        }
+        if b.mob_skill_level == 0 {
+            out.push("battle: mob_skill_level phải lớn hơn 0".into());
         }
         let s = self.start;
         place(&mut out, "start", s.map, s.x, s.y);
@@ -1426,6 +1855,53 @@ mod tests {
         assert!(!near(100, 100, 161, 180, 100));
     }
 
+    /// Cả 27 kỹ năng × 20 cấp khớp gói `s2c/30` của game gốc (`data/skills.json` ở gốc repo): học trước, điểm, cấp
+    /// nhân vật, nội lực, và câu mô tả sinh lại đúng từng chữ.
+    #[test]
+    fn skills_are_the_original_games() {
+        let cat = Catalog::builtin();
+        let text =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../data/skills.json"))
+                .unwrap();
+        let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let mut levels = 0;
+        for (el, tree) in json["trees"].as_object().unwrap() {
+            for s in tree.as_array().unwrap() {
+                let id = s["id"].as_u64().unwrap() as u32;
+                let k = cat
+                    .skill(id)
+                    .unwrap_or_else(|| panic!("thiếu kỹ năng {id}"));
+                assert_eq!(k.name, s["name"].as_str().unwrap());
+                assert_eq!(k.element.to_string(), *el);
+                let pre = s["prerequisite"].as_i64().unwrap();
+                assert_eq!(k.requires, (pre >= 0).then_some(pre as u32), "{id}");
+                let lv = s["levels"].as_array().unwrap();
+                assert_eq!(k.max_level as usize, lv.len());
+                for l in lv {
+                    let n = l["level"].as_u64().unwrap() as u8;
+                    assert_eq!(k.points.at(n) as u64, l["cost"].as_u64().unwrap());
+                    assert_eq!(k.level.at(n) as u64, l["requiredLevel"].as_u64().unwrap());
+                    assert_eq!(k.mp.at(n) as u64, l["mana"].as_u64().unwrap());
+                    assert_eq!(
+                        k.describe(n),
+                        l["description"].as_str().unwrap(),
+                        "{id} cấp {n}"
+                    );
+                    levels += 1;
+                }
+            }
+        }
+        assert_eq!((cat.skills.len(), levels), (27, 540));
+        // Server làm được hiệu ứng chính của 23 kỹ năng; 4 kỹ năng chỉ tăng chỉ số hay triệt tiêu năng lượng thì chưa.
+        let not_yet: Vec<u32> = cat
+            .skills
+            .iter()
+            .filter(|k| !k.usable())
+            .map(|k| k.id)
+            .collect();
+        assert_eq!(not_yet, [1002, 2001, 2002, 4002]);
+    }
+
     #[test]
     fn bad_data_lists_every_problem() {
         let text = r#"
@@ -1453,6 +1929,7 @@ mod tests {
             level = 0
             hp = 0
             attack = 1
+            skills = [12]
             drops = [{ item = 77, qty = 1, chance = 1.5 }]
             [[spawn]]
             id = 1
@@ -1499,6 +1976,7 @@ mod tests {
             "quái 4: cấp 0 ngoài 1..=150",
             "quái 4: hp phải lớn hơn 0",
             "quái 4: đồ rơi vật phẩm 77 không có",
+            "quái 4: kỹ năng 12 không có",
             "quái 4: đồ rơi vật phẩm 77 chance 1.5 ngoài 0..1",
             "spawn 1: quái 9 không có",
             "spawn 1: (5000, 0) nằm ngoài bản đồ 1 (800 × 600)",

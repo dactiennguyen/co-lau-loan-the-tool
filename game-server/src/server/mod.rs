@@ -835,9 +835,10 @@ fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .into_bytes()
 }
 
-/// Skills: các kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần,
-/// u8 cấp đã học (0 là chưa), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương cộng thêm, u32 hồi máu` (hiệu quả ở
-/// cấp đã học, chưa học thì ở cấp 1). Kỹ năng có sát thương đánh thêm một đòn 3 kiếm của người dùng.
+/// Skills: cây kỹ năng của hệ nhân vật. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u32 kỹ năng phải học trước (0 không
+/// cần), u8 cấp đã học (0 là chưa), u8 cấp tối đa, u16 cấp nhân vật cần cho cấp sau, u8 điểm kỹ năng cho cấp sau (hai
+/// số 0 khi đã tối đa), u32 nội lực tốn, u32 sát thương K, u8 dùng được trong trận, str mô tả, str mô tả cấp sau
+/// (rỗng khi đã tối đa)`. Nội lực, K, mô tả ở cấp đã học; chưa học thì ở cấp 1. Mô tả đúng chữ game gốc.
 fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let mine: Vec<_> = cat
         .skills
@@ -851,16 +852,21 @@ fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
             .iter()
             .find(|s| s.skill_id == k.id)
             .map_or(0, |s| s.level);
-        let (damage, heal) = k.effect(lv);
+        let at = lv.max(1);
+        let next = (lv < k.max_level).then_some(lv + 1);
         w = w
             .u32(k.id)
             .str(&k.name)
-            .u16(k.level)
+            .u32(k.requires.unwrap_or(0))
             .u8(lv)
             .u8(k.max_level)
-            .u32(k.mp)
-            .u32(damage)
-            .u32(heal);
+            .u16(next.map_or(0, |n| k.level.at(n)))
+            .u8(next.map_or(0, |n| k.points.at(n).min(u8::MAX as u32) as u8))
+            .u32(k.mp.at(at))
+            .u32(k.damage.at(at))
+            .u8(k.usable() as u8)
+            .str(&k.describe(at))
+            .str(&next.map_or(String::new(), |n| k.describe(n)));
     }
     w.into_bytes()
 }
@@ -1261,12 +1267,18 @@ pub mod client {
     pub struct SkillRow {
         pub id: u32,
         pub name: String,
-        pub need_level: u16,
+        /// Kỹ năng phải học trước, 0 nếu không cần.
+        pub requires: u32,
         pub level: u8,
         pub max_level: u8,
+        /// Cấp nhân vật, điểm kỹ năng cần cho cấp sau (0 khi đã tối đa).
+        pub next_level: u16,
+        pub next_points: u8,
         pub mp: u32,
         pub damage: u32,
-        pub heal: u32,
+        pub usable: bool,
+        pub text: String,
+        pub next_text: String,
     }
 
     pub fn skills(payload: &[u8]) -> Option<Vec<SkillRow>> {
@@ -1276,12 +1288,16 @@ pub mod client {
                 Some(SkillRow {
                     id: rd.u32()?,
                     name: rd.str()?,
-                    need_level: rd.u16()?,
+                    requires: rd.u32()?,
                     level: rd.u8()?,
                     max_level: rd.u8()?,
+                    next_level: rd.u16()?,
+                    next_points: rd.u8()?,
                     mp: rd.u32()?,
                     damage: rd.u32()?,
-                    heal: rd.u32()?,
+                    usable: rd.u8()? == 1,
+                    text: rd.str()?,
+                    next_text: rd.str()?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -1294,31 +1310,105 @@ pub mod client {
         pub side: u8,
         pub skill: u32,
         pub name: String,
+        pub level: u8,
+        pub mp: u32,
+        /// 0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa.
+        pub mode: u8,
+        pub cells: Vec<u8>,
+        pub spawns: Vec<i16>,
+        pub cleared: [u16; 7],
         pub damage: u32,
+        pub missed: bool,
+        pub crit: bool,
         pub doubled: bool,
         pub heal: u32,
-        pub mp: u32,
+        pub mana: u32,
+        pub extra_turn: bool,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
         pub next: u8,
+        pub reshuffled: Option<crate::match3::Board>,
+        pub crc: u32,
     }
 
     pub fn battle_cast(payload: &[u8]) -> Option<CastInfo> {
         let mut rd = Reader::new(payload);
+        let (side, skill, name, level, mp, mode) = (
+            rd.u8()?,
+            rd.u32()?,
+            rd.str()?,
+            rd.u8()?,
+            rd.u32()?,
+            rd.u8()?,
+        );
+        let cells = (0..rd.u16()?)
+            .map(|_| rd.u8())
+            .collect::<Option<Vec<_>>>()?;
+        let spawns = (0..rd.u16()?)
+            .map(|_| rd.u8().map(|v| v as i8 as i16))
+            .collect::<Option<Vec<_>>>()?;
+        let mut cleared = [0u16; 7];
+        for c in cleared.iter_mut() {
+            *c = rd.u16()?;
+        }
         let v = CastInfo {
-            side: rd.u8()?,
-            skill: rd.u32()?,
-            name: rd.str()?,
+            side,
+            skill,
+            name,
+            level,
+            mp,
+            mode,
+            cells,
+            spawns,
+            cleared,
             damage: rd.u32()?,
+            missed: rd.u8()? == 1,
+            crit: rd.u8()? == 1,
             doubled: rd.u8()? == 1,
             heal: rd.u32()?,
-            mp: rd.u32()?,
+            mana: rd.u32()?,
+            extra_turn: rd.u8()? == 1,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             next: rd.u8()?,
+            reshuffled: if rd.u8()? == 1 {
+                Some(read_board(&mut rd)?)
+            } else {
+                None
+            },
+            crc: rd.u32()?,
         };
         rd.done().then_some(v)
+    }
+
+    /// Chạy lại một lần dùng kỹ năng trên bàn của client: phá các ô (`mode` 1) hay biến chúng thành kiếm lửa
+    /// (`mode` 2), rồi rơi với viên mới server gửi, xếp lại nếu có. Trả `true` nếu CRC khớp với server.
+    pub fn replay_cast(board: &mut crate::match3::Board, c: &CastInfo) -> bool {
+        use crate::match3::{destroy, piece, settle, ListRefill};
+        let mut refill = ListRefill {
+            list: &c.spawns,
+            used: 0,
+        };
+        let cells: Vec<usize> = c.cells.iter().map(|&i| i as usize).collect();
+        match c.mode {
+            1 => {
+                destroy(board, &cells, Some(&mut refill));
+            }
+            2 => {
+                for &i in &cells {
+                    if i < board.cells.len() {
+                        board.cells[i] = piece::FIRE_SWORD;
+                    }
+                }
+                settle(board, Some(&mut refill));
+            }
+            _ => {}
+        }
+        if let Some(b) = &c.reshuffled {
+            *board = b.clone();
+        }
+        board.crc32() == c.crc
     }
 
     pub fn challenge(spawn: u32) -> Vec<u8> {

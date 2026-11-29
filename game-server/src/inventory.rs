@@ -129,7 +129,8 @@ pub fn add_points(p: &mut Player, stat: u8, count: u16, out: &mut Outcome) -> Re
     Ok(())
 }
 
-/// Học hoặc nâng một cấp kỹ năng `skill_id`: tốn 1 điểm kỹ năng, đúng hệ, đủ cấp nhân vật, chưa tối đa.
+/// Học hoặc nâng một cấp kỹ năng `skill_id`, như game gốc: đúng hệ, đã học kỹ năng phải học trước, đủ cấp nhân vật
+/// của cấp mới, tốn số điểm kỹ năng của cấp mới (1–5), chưa tối đa.
 pub fn learn_skill(
     cat: &Catalog,
     p: &mut Player,
@@ -143,30 +144,45 @@ pub fn learn_skill(
     if !k.fits(c.element) {
         return Err(format!("{} không thuộc hệ của bạn", k.name));
     }
-    if c.level < k.level {
-        return Err(format!("Cần đạt cấp {} để học {}", k.level, k.name));
+    let level_of = |id: u32| {
+        p.skills
+            .iter()
+            .find(|s| s.skill_id == id)
+            .map_or(0, |s| s.level)
+    };
+    if let Some(r) = k.requires.and_then(|r| cat.skill(r)) {
+        if level_of(r.id) == 0 {
+            return Err(format!("Phải học {} trước", r.name));
+        }
     }
-    let now = p
-        .skills
-        .iter()
-        .find(|s| s.skill_id == skill_id)
-        .map_or(0, |s| s.level);
+    let now = level_of(skill_id);
     if now >= k.max_level {
         return Err(format!("{} đã đạt cấp tối đa", k.name));
     }
-    if c.skill_points == 0 {
-        return Err("Không còn điểm kỹ năng".into());
+    let next = now + 1;
+    let need = k.level.at(next);
+    if c.level < need {
+        return Err(format!("Cần đạt cấp {need} để học {} cấp {next}", k.name));
     }
-    c.skill_points -= 1;
+    let cost = k.points.at(next);
+    if c.skill_points < cost {
+        return Err(format!(
+            "Không đủ điểm kỹ năng: cần {cost}, có {}",
+            c.skill_points
+        ));
+    }
+    c.skill_points -= cost;
     match p.skills.iter_mut().find(|s| s.skill_id == skill_id) {
-        Some(s) => s.level += 1,
+        Some(s) => s.level = next,
         None => {
-            p.skills
-                .push(crate::store::SkillLevel { skill_id, level: 1 });
+            p.skills.push(crate::store::SkillLevel {
+                skill_id,
+                level: next,
+            });
             p.skills.sort_by_key(|s| s.skill_id);
         }
     }
-    out.notices.push(format!("{} cấp {}", k.name, now + 1));
+    out.notices.push(format!("{} cấp {next}", k.name));
     out.skills_changed = true;
     out.character_changed = true;
     Ok(())
@@ -371,34 +387,57 @@ mod tests {
     }
 
     #[test]
-    fn learning_skills() {
+    fn learning_skills_follows_the_game() {
         let cat = Catalog::builtin();
         let mut p = player(&cat);
         p.character.element = 1; // Hỏa
+        let learn = |p: &mut Player, id| learn_skill(&cat, p, id, &mut Outcome::default());
         assert_eq!(
-            learn_skill(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-            "Không còn điểm kỹ năng"
+            learn(&mut p, 2000).unwrap_err(),
+            "Xích Lôi Công không thuộc hệ của bạn"
+        );
+        assert_eq!(
+            learn(&mut p, 1000).unwrap_err(),
+            "Cần đạt cấp 2 để học Hỏa Cầu Thuật cấp 1"
+        );
+        p.character.level = 10;
+        assert_eq!(
+            learn(&mut p, 1000).unwrap_err(),
+            "Không đủ điểm kỹ năng: cần 1, có 0"
         );
         p.character.skill_points = 9;
         assert_eq!(
-            learn_skill(&cat, &mut p, 3, &mut Outcome::default()).unwrap_err(),
-            "Sấm Sét không thuộc hệ của bạn"
+            learn(&mut p, 1003).unwrap_err(),
+            "Phải học Hỏa Cầu Thuật trước"
         );
+        // Hỏa Cầu Thuật: cấp 1 cần cấp 2, cấp 2 cần cấp 7, cấp 3 cần cấp 12; mỗi cấp 1 điểm.
+        learn(&mut p, 1000).unwrap();
+        learn(&mut p, 1000).unwrap();
         assert_eq!(
-            learn_skill(&cat, &mut p, 2, &mut Outcome::default()).unwrap_err(),
-            "Cần đạt cấp 3 để học Mưa Lửa"
+            learn(&mut p, 1000).unwrap_err(),
+            "Cần đạt cấp 12 để học Hỏa Cầu Thuật cấp 3"
         );
-        for _ in 0..5 {
-            learn_skill(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
+        // Liệt Hỏa Chi Kiếm cấp 1: cấp 10, 2 điểm.
+        learn(&mut p, 1003).unwrap();
+        assert_eq!(p.character.skill_points, 9 - 1 - 1 - 2);
+        assert_eq!(
+            p.skills
+                .iter()
+                .map(|s| (s.skill_id, s.level))
+                .collect::<Vec<_>>(),
+            [(1000, 2), (1003, 1)]
+        );
+        // Cấp 20 là tối đa; cấp 11–20 tốn 2 điểm.
+        p.character.level = 150;
+        p.character.skill_points = 100;
+        for _ in 2..20 {
+            learn(&mut p, 1000).unwrap();
         }
-        assert_eq!(p.skills[0].level, 5);
-        assert_eq!(p.character.skill_points, 4);
+        assert_eq!(p.character.skill_points, 100 - 8 - 20);
         assert_eq!(
-            learn_skill(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-            "Cầu Lửa đã đạt cấp tối đa"
+            learn(&mut p, 1000).unwrap_err(),
+            "Hỏa Cầu Thuật đã đạt cấp tối đa"
         );
-        // Như Hỏa Cầu Thuật: K = 11 + 8 mỗi cấp.
-        assert_eq!(cat.skill(1).unwrap().effect(5), (43, 0));
     }
 
     #[test]

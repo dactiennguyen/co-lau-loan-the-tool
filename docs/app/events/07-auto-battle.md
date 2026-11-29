@@ -324,6 +324,49 @@ Dữ liệu: 78.625 trận theo lượt (`battle_data` của `captures/f3-2026-1
 - **Kỹ năng như nhau ở mọi quái:** khi đủ nội lực (từ 25–26), quái dùng kỹ năng ở 47–57% số lượt, kể cả boss. Boss dùng nhiều kỹ năng mỗi trận hơn (0,8–1,6 so với 0,1–0,35) chỉ vì trận dài hơn. [Đo]
 - Boss tính giờ (Sơn Tặc, Bạch Hổ) không đổi viên nên không có trong bảng.
 
+### Quái dùng kỹ năng (29/11)
+
+Cùng bộ F3 như trên. Lấy các trận phát lại không lệch bàn, rồi xét lượt nào quái đổi viên, lượt nào quái dùng kỹ năng. Nội lực của quái trước lượt lấy từ dòng chỉ số của gói trước; số −1 nghĩa là không đổi. Sát thương lên mình tính bằng HP trước trừ HP sau, vì trường sát thương của dòng chỉ số trong F3 luôn là −1. [Đo]
+
+- **Đủ 25 nội lực thì quái dùng kỹ năng ở 50% số lượt.** Đo trên 45.135 lượt quái thường (50,0%) và 2.280 lượt boss (51%). Tỉ lệ không đổi theo nội lực: 50,1% khi có 25–49, 49,7% khi có 50–74, 49,5% khi có 75–99. Không có lần nào quái dùng kỹ năng khi dưới 25 nội lực. [Đo]
+- **Quái bốc đều một kỹ năng trong số đủ nội lực:**
+  - Có 25–49 nội lực: 22.335/22.335 lần là kỹ năng gốc (1000, 2000, 4000), tốn 25.
+  - Có 50–74 nội lực: kỹ năng gốc chỉ còn 26%, phần còn lại là kỹ năng 50 nội lực của cây. Thủy (791 lần): 4000 28%, Hàn Lưu Thánh Thủy 4001 27%, 4003 24%, 4006 21%. Lôi (360 lần): 2000 21%, Kim Cang Hộ Thể 2001 30%, 2003 28%, 2006 22%. Hỏa (59 lần): 1000 36%, 1001 34%, 1006 31%. Riêng 1003 chưa thấy lần nào.
+  - Có từ 75 nội lực: thêm kỹ năng 75 nội lực (4002 30 lần; 2002, 2007, 1002, 1004 mỗi cái 1–3 lần). Chưa thấy 4004, 2005, 1005.
+  - Vì quái hiếm khi gom tới 50 nội lực, 96% số lần dùng là kỹ năng gốc. [Đo]
+- **Kỹ năng của quái là cấp 1 ở mọi cấp quái**, theo công thức `W × (3 + S) + K` (S là số kiếm bị phá). Lấy W là trung vị sát thương mỗi viên kiếm trong các nước đổi viên của chính con quái đó trong trận. Trung vị của K ra 10,1–11,0 ở cả 45 loại quái cấp 7–105 (mỗi loại từ 15 lần dùng), gồm cả boss Thủ Lĩnh Sơn Tặc, Tướng Thiết Kích, Tướng Trấn Vũ, Tướng Vũ Kình. Riêng Tướng Nham Hổ ra 5,2 (82 lần dùng). Tức là quái cấp 105 vẫn đánh kỹ năng gốc như cấp 1: 11 sát thương cộng đòn kiếm. [Đo]
+- Kỹ năng gốc tốn 25 nội lực. Nội lực của quái sau lượt có lúc chỉ giảm 16–24, vì viên âm dương bị phá vẫn cho quái nội lực ([Viên bị phá](#công-thức-sát-thương)). [Đo]
+
+Server Unity remake làm theo ba luật trên: `mob_skill_chance = 0.5`, bốc đều trong số đủ nội lực, `mob_skill_level = 1` ([game-server/README.md](../../../game-server/README.md#trận-đấu)). Server chưa có kỹ năng phá ô và hiệu ứng nhiều lượt như Kim Cang Hộ Thể, Hàn Lưu Thánh Thủy.
+
+### Kỹ năng phá quân (29/11)
+
+Vẫn bộ F3. Lấy 56.798 trận có ít nhất một lần dùng kỹ năng, phát lại không lệch bàn, rồi so từng `s2c/20` (cả của mình lẫn của quái) với bàn trước đó. Từ đó tách viên bị phá (gồm cả 3×3 của kiếm lửa bị phá) khỏi viên rơi theo chuỗi. Sát thương, nội lực, nộ tính bằng hiệu số của dòng chỉ số trước và sau. `W` và nội lực mỗi viên lấy trung vị của các nước đổi viên trong cùng trận. [Đo]
+
+- **Viên bị phá tính y như viên ăn theo hàng**, mỗi viên một lần (24.775 lần dùng):
+  - nội lực nhận được bằng `round(số âm dương × nội lực mỗi viên)`, gộp cả viên bị phá lẫn viên rơi theo chuỗi; ví dụ nội lực mỗi viên 2,0 thì 1 viên bị phá cho 2 (1.712 lần), mỗi viên 2,67 thì cho 3 (1.199 lần);
+  - đào bị phá cho nộ như đào ăn được (894 lần với 1 viên, 342 lần với 2 viên).
+
+  Bảng manina ngày 30/10 ở phần [Công thức sát thương](#công-thức-sát-thương) cho khoảng gấp 3 mỗi viên bị phá; bộ F3 lớn hơn nhiều và không thấy như vậy. [Đo]
+- **Sát thương kỹ năng là `W × (3 + mọi kiếm ăn được) + K`**, tính cả kiếm rơi theo chuỗi:
+  - khi chuỗi không có kiếm, phần dư sau `W × (3 + kiếm bị phá) + K` bằng 0 (3.623 lần Hỏa Cầu Thuật, 2.893 lần Xích Lôi Công);
+  - khi chuỗi có 3, 4, 6 kiếm thì phần dư đúng bằng 3,0, 4,0, 6,0 W (229, 41, 15 lần).
+
+  Kỹ năng không có câu "gây N sát thương" thì không có phần 3W: Hàn Lưu Thánh Thủy của quái ra phần dư −3. [Đo]
+- **Phá vùng:**
+  - số vùng bốc đều trong khoảng của mô tả: Hỏa Cầu Thuật cấp 1 ra 1 vùng 2.817 lần, 2 vùng 2.776 lần;
+  - mục tiêu (`k` của `s2c/20`) là góc trên trái của vùng, vùng luôn nằm trong bàn: góc cao nhất ở hàng/cột 6 với 2×2, 5 với 3×3, 4 với 4×4;
+  - các mục tiêu luôn khác nhau, nhưng vùng có thể chồng nhau: 13% số lần phá 2 vùng 2×2 chỉ ra 6–7 ô, khớp với các góc bốc đều độc lập;
+  - **"vùng 3x4" là 3 cột × 4 hàng** (Thiên Lôi Oanh Kích: góc tới hàng 4, cột 5). `skillEffect` của bot TS đọc ngược (`h = 3, w = 4`). [Đo]
+- **Phá quân ngẫu nhiên:** số quân bốc đều (Xích Lôi Công cấp 1: 1, 2, 3 quân ra 4.238, 4.212, 4.218 lần), các ô khác nhau. **Phá hàng ngang:** các hàng khác nhau, bốc đều (Bách Lôi Uy Vũ 1 hàng: mỗi hàng 7–16 trên 84 lần). Phá hàng dọc (Hỏa Phụng Liêu Nguyên) chưa thấy lần nào. [Đo]
+- **Hỏa Kiếm Thuật** (1.478 lần):
+  - biến quân thường thành kiếm lửa, đủ cả 7 loại (mỗi loại 1.506–2.176 ô), chưa lần nào biến một kiếm lửa có sẵn;
+  - tự nó không gây sát thương: 443/443 lần không có chuỗi rơi đều 0;
+  - kiếm rơi theo chuỗi sau đó đánh như nước đổi viên (khoảng 1 W mỗi kiếm, có lúc hụt);
+  - cấp 10, không có chuỗi rơi: được đi tiếp 228/405 lần (56%; mô tả ghi 55%). [Đo]
+
+Server Unity remake làm theo các luật trên (`Battle::cast`, `match3::destroy`, [game-server/README.md](../../../game-server/README.md#kỹ-năng)), với đủ 27 kỹ năng × 20 cấp sinh từ `data/skills.json`. Câu mô tả server sinh lại khớp từng chữ cả 540 cấp.
+
 <a id="thuật-toán-của-bot"></a>
 
 ## Thuật toán của bot

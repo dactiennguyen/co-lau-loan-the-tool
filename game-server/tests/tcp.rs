@@ -809,6 +809,19 @@ fn best_sword_move(b: &Board) -> match3::Move {
         .unwrap()
 }
 
+/// Chạy lại trên bàn của client mọi BattleTurn, BattleCast trong `got` theo thứ tự, kiểm CRC sau mỗi gói.
+fn replay_all(board: &mut Board, got: &[Frame]) {
+    for f in got {
+        if f.opcode == s2c::BATTLE_TURN {
+            let t = client::battle_turn(&f.payload).unwrap();
+            assert!(client::replay(board, &t), "CRC lệch sau lượt {t:?}");
+        } else if f.opcode == s2c::BATTLE_CAST {
+            let c = client::battle_cast(&f.payload).unwrap();
+            assert!(client::replay_cast(board, &c), "CRC lệch sau kỹ năng {c:?}");
+        }
+    }
+}
+
 /// Đánh tới hết trận, chạy lại từng lượt trên bàn của mình và kiểm CRC. Trả các gói sau cùng (có BattleEnd).
 async fn fight_to_the_end(
     r: &mut OwnedReadHalf,
@@ -823,9 +836,11 @@ async fn fight_to_the_end(
             &client::battle_move(&best_sword_move(&board)),
         )
         .await;
-        for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_TURN) {
-            let t = client::battle_turn(&f.payload).unwrap();
-            assert!(client::replay(&mut board, &t), "CRC lệch sau lượt {t:?}");
+        replay_all(&mut board, &got);
+        // Quái đủ nội lực thì có lúc dùng kỹ năng (phá quân, kiếm lửa: bàn đổi, đã chạy lại ở trên).
+        for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_CAST) {
+            let c = client::battle_cast(&f.payload).unwrap();
+            assert!(c.side == 1 && c.mp >= 25 && c.level == 1, "{c:?}");
         }
         if got.iter().any(|f| f.opcode == s2c::BATTLE_END) {
             return got;
@@ -1135,10 +1150,10 @@ async fn learning_and_using_a_skill() {
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
     let (mut r, mut w) = arena_player(addr, "phap_su_01", "Pháp Sư Một").await; // hệ Hỏa
 
-    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1)).await;
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1000)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Không còn điểm kỹ năng")
+        Some("Cần đạt cấp 2 để học Hỏa Cầu Thuật cấp 1")
     );
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
@@ -1148,19 +1163,51 @@ async fn learning_and_using_a_skill() {
         Some("Lên cấp 2!")
     );
 
-    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(3)).await;
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(2000)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Sấm Sét không thuộc hệ của bạn")
+        Some("Xích Lôi Công không thuộc hệ của bạn")
     );
-    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1)).await;
-    let skills = client::skills(find(&got, s2c::SKILLS)).unwrap();
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1003)).await;
     assert_eq!(
-        skills
-            .iter()
-            .map(|k| (k.id, k.name.as_str(), k.level, k.damage))
-            .collect::<Vec<_>>(),
-        [(1, "Cầu Lửa", 1, 11), (2, "Mưa Lửa", 0, 30)]
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Phải học Hỏa Cầu Thuật trước")
+    );
+    let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1000)).await;
+    let skills = client::skills(find(&got, s2c::SKILLS)).unwrap();
+    // Cây Hỏa của game gốc: 9 kỹ năng, 20 cấp, mô tả đúng chữ.
+    assert_eq!(skills.len(), 9);
+    let k = &skills[0];
+    assert_eq!(
+        (
+            k.id,
+            k.name.as_str(),
+            k.level,
+            k.max_level,
+            k.mp,
+            k.damage,
+            k.usable
+        ),
+        (1000, "Hỏa Cầu Thuật", 1, 20, 25, 11, true)
+    );
+    assert_eq!(
+        k.text,
+        "Tấn công và gây 11 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ."
+    );
+    assert_eq!((k.next_level, k.next_points), (7, 1));
+    assert!(k.next_text.starts_with("Tấn công và gây 19 sát thương"));
+    let k = &skills[1];
+    assert_eq!(
+        (k.id, k.requires, k.level, k.next_level, k.next_points, k.mp),
+        (1001, 1000, 0, 10, 2, 50)
+    );
+    assert_eq!(
+        k.text,
+        "Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt."
+    );
+    assert!(
+        !skills[2].usable,
+        "Đại Lực Công (tăng tấn công) chưa dùng được trong trận"
     );
     assert_eq!(
         client::character_info(find(&got, s2c::CHARACTER_INFO))
@@ -1174,36 +1221,45 @@ async fn learning_and_using_a_skill() {
     walk(&mut r, &mut w, 1080, 400).await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(2)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    let mut board = start.board;
     assert_eq!(start.player.mp, 0);
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(2)).await;
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1003)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Chưa học Mưa Lửa")
+        Some("Chưa học Liệt Hỏa Chi Kiếm")
     );
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1)).await;
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1000)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không đủ nội lực: cần 25, có 0")
     );
-    // Uống bình nội lực (+25, mất lượt, quái đi), rồi Cầu Lửa: đòn 3 kiếm (Tấn công 20 đánh P.Thủ 4: 20) + 11,
-    // Lợn Rừng chỉ còn 20 HP nên hết trận.
+    // Uống bình nội lực (+25, mất lượt, quái đi), rồi Hỏa Cầu Thuật: phá 1–2 vùng 2×2, đánh W × (3 + kiếm) + 11 ≥
+    // đòn 3 kiếm (Tấn công 20 đánh P.Thủ 4: 20) + 11, Lợn Rừng chỉ còn 20 HP nên hết trận.
     let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(1)).await;
     let (_, item, _, _, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
     assert_eq!((item, mp, me.mp), (2, 25, 25));
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1)).await;
+    replay_all(&mut board, &got);
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1000)).await;
     let c = client::battle_cast(find(&got, s2c::BATTLE_CAST)).unwrap();
     assert_eq!(
         (
             c.side,
             c.name.as_str(),
-            c.damage,
+            c.level,
             c.mp,
-            c.player.mp,
+            c.mode,
+            c.damage,
             c.foe.hp,
             c.next
         ),
-        (0, "Cầu Lửa", 20, 25, 0, 0, 255)
+        (0, "Hỏa Cầu Thuật", 1, 25, 1, 20, 0, 255)
     );
+    assert!([4, 6, 7, 8].contains(&c.cells.len()), "{:?}", c.cells);
+    assert_eq!(
+        c.player.mp, c.mana,
+        "nội lực còn lại là phần âm dương bị phá"
+    );
+    replay_all(&mut board, &got);
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
         1

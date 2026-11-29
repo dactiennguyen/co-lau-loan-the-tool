@@ -328,6 +328,37 @@ pub fn settle(b: &mut Board, mut refill: Option<&mut dyn Refill>) -> Outcome {
     o
 }
 
+/// Kỹ năng phá các ô `cells` (chỉ số hàng × 8 + cột): viên đặc biệt bị phá cũng nổ 3×3 (game gốc, Q5), các ô đó
+/// tính như viên ăn được, viên trên rơi xuống, lấp, rồi chạy chuỗi như sau một nước đi (`settle`). Đợt phá không
+/// tính vào `waves` và không cho thêm lượt; đoạn ≥ 4 trong chuỗi sau đó thì có.
+pub fn destroy(b: &mut Board, cells: &[usize], mut refill: Option<&mut dyn Refill>) -> Outcome {
+    let mut hit = [false; SIZE * SIZE];
+    for &i in cells {
+        if i < hit.len() && b.cells[i] >= 0 {
+            hit[i] = true;
+        }
+    }
+    blast(b, &mut hit);
+    let mut broken = [0u32; 7];
+    for (i, h) in hit.iter().enumerate() {
+        if *h {
+            if let Some(k) = piece::kind_index(b.cells[i]) {
+                broken[k] += 1;
+            }
+            b.cells[i] = piece::EMPTY;
+        }
+    }
+    gravity(b);
+    if let Some(r) = refill.as_deref_mut() {
+        fill(b, r);
+    }
+    let mut o = settle(b, refill);
+    for (sum, n) in o.cleared.iter_mut().zip(broken) {
+        *sum += n;
+    }
+    o
+}
+
 /// Mọi nước hợp lệ. Thứ tự: hàng trên xuống, trong hàng trái sang, thử ô dưới trước ô bên phải.
 pub fn legal_moves(b: &Board) -> Vec<Move> {
     let mut moves = Vec::new();

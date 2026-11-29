@@ -120,7 +120,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng |
 | 19 | Buy | `u32 mã NPC, u32 mã vật phẩm, u16 số lượng` (1–999). Đứng gần, đủ Xu, túi đủ chỗ |
 | 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng |
-| 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp, tốn 1 điểm kỹ năng |
+| 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp (tốn điểm kỹ năng của cấp đó, 1–5) |
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
 
 ### Server → Client
@@ -150,8 +150,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 21 | Equipment | đồ đang mặc. `u8 n`; mỗi món: `u8 ô trang bị, u32 mã, str tên` |
 | 22 | Shop | `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại` |
 | 23 | BattleItem | dùng bình trong trận: `u8 bên, u32 mã, str tên, u32 HP hồi, u32 nội lực hồi`, khối người chơi |
-| 24 | Skills | kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần, u8 cấp đã học (0 chưa học), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương cộng thêm (K), u32 hồi máu` |
-| 25 | BattleCast | dùng kỹ năng trong trận: `u8 bên, u32 mã, str tên, u32 sát thương, u8 gấp đôi, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)` |
+| 24 | Skills | cây kỹ năng của hệ nhân vật. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u32 kỹ năng phải học trước (0 không cần), u8 cấp đã học (0 chưa học), u8 cấp tối đa, u16 cấp nhân vật cần cho cấp sau, u8 điểm kỹ năng cho cấp sau (hai số 0 khi đã tối đa), u32 nội lực tốn, u32 sát thương K, u8 dùng được trong trận, str mô tả, str mô tả cấp sau (rỗng khi tối đa)`. Nội lực, K, mô tả ở cấp đã học (chưa học: cấp 1); mô tả đúng chữ game gốc |
+| 25 | BattleCast | dùng kỹ năng trong trận (bên 0 người chơi, bên 1 quái): `u8 bên, u32 mã, str tên, u8 cấp, u32 nội lực tốn, u8 cách (0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa), u16 n, n × u8 ô (hàng × 8 + cột), u16 m, m × u8 viên mới, u16 × 7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ 64 byte], u32 CRC`. Client chạy lại bằng `client::replay_cast` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -253,10 +253,18 @@ Công thức là số đo trên game gốc (F2, 1033 trận đã ghi; [07-auto-b
 Đòn 3 kiếm  H = Tấn công × (1 + 0,0175 × (cấp bên đánh − cấp bên bị đánh)) × 200 / (200 + P.Thủ bên bị đánh)
 Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
 Chí mạng    xác suất = Chí mạng %, sát thương × 1,5 (quái mặc định 0%: game gốc không thấy quái chí mạng)
-Kỹ năng     H + K (K = damage của kỹ năng); nộ đầy thì H gấp đôi; không hụt
+Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi; không hụt
 ```
 
 Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150 (test `hit3_matches_the_measured_hits`). Các hệ số nằm trong `[battle]` (`level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`). Quái chọn nước theo trọng số `ai` (như `MobAi` bên C#).
+
+**Quái dùng kỹ năng** (`Battle::mob_turn`), như game gốc. Đo trên 45.135 lượt quái đủ nội lực, bộ F3 ([07-auto-battle](../docs/app/events/07-auto-battle.md#quái-dùng-kỹ-năng-2911)):
+- Ở lượt của quái, nếu có kỹ năng đủ nội lực thì quái dùng kỹ năng với xác suất `mob_skill_chance` (50%). Tỉ lệ này như nhau ở mọi mức nội lực, mọi cấp quái, cả boss.
+- Quái bốc đều một kỹ năng trong số đủ nội lực. Có 25–49 nội lực thì chỉ dùng được kỹ năng gốc; từ 50 thì có thêm kỹ năng 50 nội lực.
+- Không dùng kỹ năng thì quái đổi viên.
+- Kỹ năng của quái phá quân, đánh như của người chơi ([Kỹ năng](#kỹ-năng)). Cấp kỹ năng là `mob_skill_level` (1): quái game gốc từ cấp 7 tới cấp 105, cả boss, đều đánh `W × (3 + S) + 11`.
+- Kỹ năng của quái là `skills` nếu khai, không thì mọi kỹ năng cùng hệ với quái; bỏ 4 kỹ năng server chưa làm được hiệu ứng.
+- Server gửi BattleCast với bên 1.
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
 - **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng.
@@ -312,8 +320,7 @@ level_gap = 0.0175
 **Hai quái mẫu** (tên do project đặt) theo thang quái thật cấp thấp trong các trận đã ghi:
 - Gà Điên cấp 1 có 50 HP; Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Thủ 10.
 - Tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên.
-- EXP gốc ≈ 0,2 × cấp² + 2 × cấp.
-- AI theo bậc cấp như dưới.
+- EXP gốc theo cấp (công thức trên), AI theo bậc cấp như dưới, kỹ năng là cả cây kỹ năng cùng hệ (ở cấp 1).
 
 **Quái khôn theo cấp** (`Catalog::mob_ai`): quái không khai `ai` chọn nước theo bậc cấp `[[ai_tier]]`, boss (`boss = true`) theo `ai_boss`. Trọng số mặc định fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game gốc (`npm run mob-ai`, [07-auto-battle](../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)):
 
@@ -325,7 +332,14 @@ level_gap = 0.0175
 | 4 | ≥ 84 | 1,30 | 0,99 | 3,70 | 79% |
 | boss | mọi cấp | 1,56 | 1,12 | 4,20 | 84% |
 
-Mô phỏng 300 trận, người chơi chọn nước khôn và cộng điểm vào chỉ số chính: cấp 1 thắng Lợn Rừng 84% (Lôi, Tấn công khởi đầu chỉ 9 như game gốc) tới 100% (Hỏa); Sói Xám (cấp 3) là con khó hơn. Chưa có: quái dùng kỹ năng, đánh boss nhiều người.
+Mô phỏng 1000 trận mỗi ô, nhân vật cấp 1 chưa cộng điểm, chọn nước khôn và dùng kỹ năng 25 nội lực ngay khi đủ:
+
+| Quái | Hỏa | Lôi | Thủy | Quái dùng kỹ năng mỗi trận |
+|---|---:|---:|---:|---:|
+| Lợn Rừng (cấp 1) | 99% | 68% | 91% | 0,2–0,8 |
+| Sói Xám (cấp 3) | 83% | 13% | 45% | 0,5–1,0 |
+
+Lôi yếu nhất ở cấp 1 vì Tấn công khởi đầu chỉ 9, như game gốc. Nếu quái không dùng kỹ năng thì Lôi thắng Lợn Rừng 95%, Sói Xám 42%. Chưa có: đánh boss nhiều người.
 
 ## Vật phẩm, trang bị, chỉ số, cửa hàng
 
@@ -380,22 +394,45 @@ Mỗi chỉ số cộng thêm phần đồ cộng thẳng. Phần riêng của h
 
 ## Kỹ năng
 
-`[[skill]]` trong `data/world.toml`. Học hoặc nâng một cấp tốn 1 điểm kỹ năng; chỉ học được kỹ năng đúng hệ (hoặc `element = 0`), đủ cấp nhân vật, chưa tới `max_level`.
+Đủ **27 kỹ năng của game gốc**: 3 cây Hỏa, Lôi, Thủy, mỗi cây 9 kỹ năng, mỗi kỹ năng 20 cấp. Dữ liệu là gói `s2c/30` bắt từ game (`data/skills.json` ở gốc repo, [12-skills-items](../docs/app/events/12-skills-items.md#bảng-kỹ-năng-s2c30)). Các khối `[[skill]]` trong `data/world.toml` sinh bằng `python3 tools/skills-to-toml.py`.
+
+**Học như game gốc** (`inventory::learn_skill`):
+- chỉ học kỹ năng đúng hệ, và phải học kỹ năng đứng trước trong cây (`requires`);
+- mỗi cấp cần một cấp nhân vật (`level`; kỹ năng gốc: 2, 7, 12… tới 97) và tốn số điểm kỹ năng của cấp đó (`points`; kỹ năng gốc 1 điểm ở cấp 1–10, 2 điểm ở cấp 11–20; nhánh sau 2–5 điểm);
+- tối đa 20 cấp.
 
 ```toml
 [[skill]]
-id = 1
-name = "Cầu Lửa"
-element = 1           # 1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ
-level = 1             # cấp nhân vật tối thiểu
-max_level = 5         # mặc định 5
-mp = 25               # nội lực mỗi lần dùng (25 = 1 thành, thanh nội lực 100)
-damage = 11           # K ở cấp kỹ năng 1
-damage_per_level = 8  # thêm mỗi cấp kỹ năng
-# heal, heal_per_level: hồi máu
+id = 1000
+name = "Hỏa Cầu Thuật"
+element = 1                     # 1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ
+max_level = 20
+points = [1, 1, ..., 2]         # mỗi số: một số cho mọi cấp, hoặc mảng max_level số (cấp 1 trước)
+level = [2, 7, ..., 97]         # cấp nhân vật cần cho từng cấp
+mp = 25                         # nội lực mỗi lần dùng (25 = 1 thành)
+damage = [11, 19, ..., 168]     # K
+areas = { width = 2, height = 2, min = [1, ...], max = [2, ...] }   # phá 1–2 vùng 2×2
+# requires = 1000: kỹ năng phải học trước. Cách tác động khác: random = { min, max } (quân ngẫu nhiên), rows, cols
+# (hàng ngang, dọc), fire = { min, max } (biến thành kiếm lửa); keep_turn: % đi tiếp; heal, heal_percent: hồi máu.
+# buff, weaken, drain, sap: hiệu ứng nhiều lượt và có tỉ lệ, chỉ có trong dữ liệu và câu mô tả.
 ```
 
-Trong trận, ở lượt mình: tốn nội lực rồi mất lượt (BattleCast). Kỹ năng có `damage` đánh **đòn 3 kiếm của người dùng cộng K**, như game gốc (`W × (3 + số kiếm bị phá) + K`; ở đây kỹ năng chưa phá ô nên là `3W + K`); nộ đầy thì phần đòn 3 kiếm gấp đôi; không hụt. Nội lực có được từ viên âm dương hay bình nội lực. Bộ mẫu có 2 kỹ năng mỗi hệ (tên do project đặt). Chưa có: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ (phá ô, đổi viên), hiệu ứng kéo dài nhiều lượt.
+**Trong trận**, ở lượt mình: tốn nội lực, tác động lên bàn, rồi bàn rơi như sau một nước đi (BattleCast). Quái cũng dùng kỹ năng ([Trận đấu](#trận-đấu)). Luật đo trên game gốc (bộ F3, [07-auto-battle](../docs/app/events/07-auto-battle.md#kỹ-năng-phá-quân-2911)):
+- **Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được.** Âm dương cho nội lực, tim hồi máu, đào thêm nộ, giọt nước, sao, vàng cho EXP, Xu. Kiếm lửa bị phá cũng nổ 3×3.
+- **Kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`.** Số kiếm gồm cả kiếm bị phá và kiếm rơi theo chuỗi. Nộ đầy thì phần kiếm gấp đôi. Không hụt, không chí mạng.
+- **Kỹ năng không có K** (Hỏa Kiếm Thuật) không tự đánh. Kiếm rơi theo chuỗi sau nó đánh như nước đi thường: có thể hụt hay chí mạng.
+- **Cách chọn ô:**
+  - phá vùng: số vùng bốc đều trong khoảng; mỗi vùng tính từ góc trên trái và nằm trọn trong bàn; các góc khác nhau, bốc đều, nên vùng có thể chồng nhau;
+  - phá quân ngẫu nhiên: số quân bốc đều trong khoảng, các ô khác nhau;
+  - phá hàng ngang hay hàng dọc: các hàng khác nhau, bốc đều;
+  - kiếm lửa: biến quân thường (không phải viên đặc biệt) thành kiếm lửa.
+- **"Vùng 3x4" là 3 cột × 4 hàng.**
+- **Được đi tiếp** khi chuỗi rơi có đoạn ≥ 4, hoặc trúng `keep_turn`% (Hỏa Kiếm Thuật 51–60%).
+- Hồi `heal_percent`% HP tối đa (Hàn Lưu Thánh Thủy 11–30%).
+
+Server làm được hiệu ứng chính của 23 kỹ năng. Còn 4 kỹ năng chỉ tăng chỉ số hay triệt tiêu năng lượng (Đại Lực Công 1002, Kim Cang Hộ Thể 2001, Lôi Thần Nhập Thể 2002, Độc Thủy Ám Thuật 4002): vẫn học được, nhưng dùng trong trận thì server báo "chưa dùng được trong trận"; quái cũng bỏ qua các kỹ năng này. Phần có tỉ lệ của bốn kỹ năng khác (hút máu 1005, 2005, 4005; giảm phòng thủ 2004) cũng chưa có, nhưng phần sát thương thì có.
+
+Database: migration `0006_original_skills.sql` xoá 6 kỹ năng mẫu cũ (mã 1–6) và trả lại điểm kỹ năng đã dùng cho chúng.
 
 ## Nhiệm vụ
 
@@ -469,8 +506,8 @@ src/
   inventory.rs   dùng vật phẩm, mặc/cởi đồ, cộng điểm, học kỹ năng, mua/bán ở cửa hàng
   world.rs       đọc và kiểm tra data/world.toml (bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ), khoảng cách
   movement.rs    kiểm tra bước đi (tốc độ)
-  match3.rs      luật bàn cờ, AI quái (chép từ C#)
-  battle.rs      trận đấu: lượt, sát thương, hụt, chí mạng, hiệu quả các viên, thắng thua
+  match3.rs      luật bàn cờ (cả phá ô của kỹ năng), AI quái (chép từ C#)
+  battle.rs      trận đấu: lượt, sát thương, hụt, chí mạng, hiệu quả các viên, kỹ năng (chọn ô, phá quân, kiếm lửa), thắng thua
   mobs.rs        trạng thái quái trên bản đồ (đang bị đánh, chờ hồi sinh)
   rng.rs         bộ sinh số có seed
   quests.rs      xử lý sự kiện nhiệm vụ, trả thưởng
@@ -481,6 +518,7 @@ src/
   main.rs        đọc địa chỉ và DATABASE_URL, chỉ cho loopback, Ctrl+C để dừng
 data/world.toml  bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ, công thức
 migrations/      SQL tạo bảng
+tools/skills-to-toml.py  sinh các khối [[skill]] từ data/skills.json (gói s2c/30 của game gốc)
 examples/try_client.rs
 tests/tcp.rs     chạy server thật trên cổng ngẫu nhiên, nói chuyện qua TCP (bộ nhớ, và PostgreSQL khi có TEST_DATABASE_URL)
 docker-compose.yml, .env.example
@@ -497,4 +535,4 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. Giới hạn số kết nối và số lần đăng ký theo IP trước khi mở ra ngoài.
 6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
 7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).
-8. Trận đấu: quái dùng kỹ năng (game gốc: đủ 25 nội lực thì dùng ở ~50% số lượt), kỹ năng phá ô trên bàn (`W × (3 + S) + K` với S kiếm bị phá), boss nhiều người đánh, vật phẩm x2 EXP.
+8. Trận đấu: hiệu ứng nhiều lượt và có tỉ lệ của kỹ năng (tăng tấn công, phòng thủ, né tránh; giảm phòng thủ; hút máu; triệt tiêu năng lượng), boss nhiều người đánh, vật phẩm x2 EXP. Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast`.
