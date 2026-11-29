@@ -1,12 +1,16 @@
 //! `cargo run` hoặc `cargo run -- --addr 127.0.0.1:7777`. Địa chỉ cũng đọc từ biến môi trường `GAME_SERVER_ADDR`.
 //!
 //! Chưa có TLS nên mật khẩu đi dạng chữ thường: server chỉ chịu nghe trên địa chỉ loopback (127.0.0.1, ::1).
+//!
+//! Có biến môi trường `DATABASE_URL` (ví dụ trong `.env`, xem `.env.example`) thì lưu vào PostgreSQL và tự chạy
+//! migration; không có thì lưu trong bộ nhớ (mất khi tắt).
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use game_server::accounts::MemoryStore;
+use game_server::pg::PgStore;
 use game_server::server::{serve, Shared};
+use game_server::store::{MemoryStore, Store};
 
 const DEFAULT_ADDR: &str = "127.0.0.1:7777";
 
@@ -35,14 +39,31 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap_or_else(|e| exit(&format!("Không mở được {addr}: {e}")));
-    eprintln!(
-        "game-server nghe TCP ở {addr} (tài khoản lưu trong bộ nhớ, mất khi tắt). Ctrl+C để dừng."
-    );
-    let shared = Shared::new(Arc::new(MemoryStore::default()));
+    let (store, kind): (Arc<dyn Store>, &str) = match database_url() {
+        Some(url) => {
+            let pg = PgStore::connect(&url).await.unwrap_or_else(|e| exit(&e));
+            (Arc::new(pg), "PostgreSQL")
+        }
+        None => (Arc::new(MemoryStore::default()), "bộ nhớ, mất khi tắt"),
+    };
+    eprintln!("game-server nghe TCP ở {addr} (lưu: {kind}). Ctrl+C để dừng.");
+    let shared = Shared::new(store);
     tokio::select! {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
         _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),
     }
+}
+
+/// `DATABASE_URL` từ biến môi trường, hoặc từ dòng `DATABASE_URL=...` trong file `.env` ở thư mục đang chạy.
+fn database_url() -> Option<String> {
+    if let Ok(url) = std::env::var("DATABASE_URL") {
+        return Some(url).filter(|u| !u.is_empty());
+    }
+    let env = std::fs::read_to_string(".env").ok()?;
+    env.lines()
+        .filter_map(|l| l.trim().strip_prefix("DATABASE_URL="))
+        .map(|v| v.trim().trim_matches('"').to_string())
+        .find(|v| !v.is_empty())
 }
 
 fn exit(message: &str) -> ! {

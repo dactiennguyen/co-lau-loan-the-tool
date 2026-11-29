@@ -1,4 +1,5 @@
-//! Client thử: kết nối server đang chạy, gửi Hello, đăng ký một tài khoản thử, đăng nhập, Ping.
+//! Client thử: kết nối server đang chạy, gửi Hello, đăng ký một tài khoản thử, đăng nhập, Ping,
+//! rồi xem danh sách máy chủ, bảng lựa chọn và tạo một nhân vật ở Máy chủ 2.
 //!
 //! `cargo run --example try_client` (server ở 127.0.0.1:7777), hoặc
 //! `cargo run --example try_client -- 127.0.0.1:7777 tenthu01 matkhau1`.
@@ -71,4 +72,43 @@ async fn main() {
         .unwrap();
     let f = read_frame(&mut r).await.unwrap();
     println!("← Pong: {:?}", Reader::new(&f.payload).u32());
+
+    write_frame(&mut w, c2s::SERVER_LIST, &[]).await.unwrap();
+    let f = read_frame(&mut r).await.unwrap();
+    for s in client::server_list(&f.payload).unwrap() {
+        let who = s
+            .character
+            .map(|c| format!("{} (cấp {})", c.name, c.level))
+            .unwrap_or_else(|| "chưa có nhân vật".into());
+        println!(
+            "← Máy chủ {} \"{}\" tải {}{}: {who}",
+            s.id,
+            s.name,
+            s.load,
+            if s.is_new { " MỚI" } else { "" }
+        );
+    }
+
+    write_frame(&mut w, c2s::CHARACTER_OPTIONS, &[])
+        .await
+        .unwrap();
+    let f = read_frame(&mut r).await.unwrap();
+    for (title, choices) in client::options(&f.payload).unwrap() {
+        let names: Vec<_> = choices.iter().map(|c| c.0.as_str()).collect();
+        println!("← {title}: {}", names.join(", "));
+    }
+
+    // Giới tính Nữ, mặt 2, tóc 3, da Ngăm, tóc Vàng, hệ Thủy.
+    write_frame(
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create("s2", "Lý Chiêu Hoàng", [1, 1, 2, 2, 3, 2]),
+    )
+    .await
+    .unwrap();
+    let f = read_frame(&mut r).await.unwrap();
+    println!(
+        "← Tạo nhân vật: {:?}",
+        client::create_result(&f.payload).unwrap()
+    );
 }

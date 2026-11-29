@@ -16,6 +16,10 @@ pub mod c2s {
     pub const REGISTER: u16 = 2;
     pub const LOGIN: u16 = 3;
     pub const PING: u16 = 4;
+    /// Cần đăng nhập trước.
+    pub const SERVER_LIST: u16 = 5;
+    pub const CHARACTER_OPTIONS: u16 = 6;
+    pub const CREATE_CHARACTER: u16 = 7;
 }
 
 /// Opcode server gửi xuống.
@@ -24,6 +28,9 @@ pub mod s2c {
     pub const REGISTER_RESULT: u16 = 2;
     pub const LOGIN_RESULT: u16 = 3;
     pub const PONG: u16 = 4;
+    pub const SERVER_LIST: u16 = 5;
+    pub const CHARACTER_OPTIONS: u16 = 6;
+    pub const CREATE_RESULT: u16 = 7;
     pub const ERROR: u16 = 255;
 }
 

@@ -2,19 +2,24 @@
 
 use std::sync::Arc;
 
-use game_server::accounts::MemoryStore;
+use game_server::pg::PgStore;
 use game_server::protocol::{c2s, s2c, write_frame as raw_write, Frame, Reader};
 use game_server::rules::{Date, RegisterForm};
 use game_server::server::client::{self, read_frame, write_frame};
 use game_server::server::{serve, Shared, MAX_LOGIN_FAILS};
+use game_server::store::{MemoryStore, Store};
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
 
 async fn start() -> std::net::SocketAddr {
+    start_with(Arc::new(MemoryStore::default())).await
+}
+
+async fn start_with(store: Arc<dyn Store>) -> std::net::SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let shared = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+    let shared = Shared::with_today(store, || Date {
         year: 2026,
         month: 11,
         day: 29,
@@ -182,5 +187,162 @@ async fn too_many_wrong_passwords_close_the_connection() {
     assert_eq!(
         Reader::new(&f.payload).str().as_deref(),
         Some("Sai mật khẩu quá nhiều lần")
+    );
+}
+
+/// Đăng nhập xong: danh sách máy chủ, bảng lựa chọn, tạo nhân vật, rồi danh sách máy chủ có nhân vật.
+async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form(user)),
+    )
+    .await;
+    assert!(
+        matches!(client::result(&f.payload), Some(Ok(_))),
+        "{:?}",
+        client::result(&f.payload)
+    );
+
+    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
+    assert_eq!(f.opcode, s2c::SERVER_LIST);
+    let rows = client::server_list(&f.payload).unwrap();
+    assert_eq!(
+        rows.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
+        ["s1", "s2", "s3", "s0"]
+    );
+    assert!(rows.iter().all(|s| s.character.is_none()));
+    assert_eq!(rows[3].load, 0);
+
+    let f = call(&mut r, &mut w, c2s::CHARACTER_OPTIONS, &[]).await;
+    let opts = client::options(&f.payload).unwrap();
+    assert_eq!(opts.len(), 6);
+    assert_eq!(opts[0].0, "Giới Tính");
+    assert_eq!(
+        opts[5].1.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(),
+        ["Hỏa", "Lôi", "Thủy"]
+    );
+    assert_eq!(opts[4].1[0].1, vec![0xFF2B1B10]);
+
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create("s2", "Hùng", [0; 6]),
+    )
+    .await;
+    assert_eq!(
+        client::create_result(&f.payload),
+        Some(Err("Tên nhân vật từ 5 đến 15 ký tự!".into()))
+    );
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create("s2", name, [1, 2, 3, 4, 5, 2]),
+    )
+    .await;
+    assert_eq!(f.opcode, s2c::CREATE_RESULT);
+    let c = client::create_result(&f.payload).unwrap().unwrap();
+    assert_eq!(
+        (c.server_id.as_str(), c.name.as_str(), c.element, c.level),
+        ("s2", name, 4, 1)
+    );
+    assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create("s2", "Tên Khác Nữa", [0; 6]),
+    )
+    .await;
+    assert_eq!(
+        client::create_result(&f.payload),
+        Some(Err("Tài khoản đã có nhân vật ở máy chủ này".into()))
+    );
+
+    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
+    let rows = client::server_list(&f.payload).unwrap();
+    assert_eq!(
+        rows[1].character.as_ref().map(|c| c.name.as_str()),
+        Some(name)
+    );
+    assert!(rows[0].character.is_none());
+}
+
+#[tokio::test]
+async fn server_list_options_and_character_creation() {
+    let addr = start().await;
+    character_flow(addr, "tester_02", "Lý Công Uẩn").await;
+
+    // Người khác không lấy được tên đã có ở cùng máy chủ.
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form("tester_03")),
+    )
+    .await;
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::CREATE_CHARACTER,
+        &client::create("s2", "lý công uẩn", [0; 6]),
+    )
+    .await;
+    assert_eq!(
+        client::create_result(&f.payload),
+        Some(Err("Tên nhân vật đã có người dùng".into()))
+    );
+}
+
+#[tokio::test]
+async fn character_packets_need_a_login() {
+    let addr = start().await;
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+    assert_eq!(
+        Reader::new(&f.payload).str().as_deref(),
+        Some("Chưa đăng nhập")
+    );
+}
+
+/// Cả luồng trên PostgreSQL thật. Chạy khi có `TEST_DATABASE_URL`, ví dụ
+/// `TEST_DATABASE_URL=postgres://game:...@127.0.0.1:5434/game cargo test` (README.md).
+#[tokio::test]
+async fn the_same_flow_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    // Tên riêng cho mỗi lần chạy để chạy lại nhiều lần trên cùng database.
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    let user = format!("pg_{tag}");
+    let name = format!("Thử {tag}");
+    let addr = start_with(Arc::new(pg)).await;
+    character_flow(addr, &user, &name).await;
+
+    // Đăng nhập lại ở kết nối mới vẫn thấy nhân vật (đã lưu vào database).
+    let (mut r, mut w) = connect(addr).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+    let f = call(&mut r, &mut w, c2s::SERVER_LIST, &[]).await;
+    let rows = client::server_list(&f.payload).unwrap();
+    assert_eq!(
+        rows[1].character.as_ref().map(|c| c.name.clone()),
+        Some(name)
     );
 }
