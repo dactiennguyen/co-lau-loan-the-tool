@@ -349,7 +349,19 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let c = &info.character;
     assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
     assert_eq!((c.exp, info.exp_to_next), (0, 100));
-    assert_eq!((c.hp, info.max_hp, c.mp, info.max_mp), (100, 100, 50, 50));
+    // Thủy cấp 1: tiềm năng [10, 20, 10, 10], HP 5 × Thể Lực, Tấn công ⌊1,3 × Nội Lực⌋.
+    assert_eq!((c.hp, info.max_hp), (50, 50));
+    assert_eq!(info.potentials, [10, 20, 10, 10]);
+    assert_eq!(
+        (
+            info.attack,
+            info.defense,
+            info.accuracy,
+            info.evasion,
+            info.crit
+        ),
+        (13, 10, 40, 60, 7)
+    );
     assert_eq!((c.xu, c.map, c.x, c.y), (0, 1, 200, 400));
     assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
     assert_eq!(
@@ -714,7 +726,8 @@ async fn movement_is_checked_by_the_server() {
 }
 
 /// Đấu trường cho test trận: nhân vật mới xuất hiện ở Rừng Tre cạnh Lợn Rừng (spawn 1, ở 800, 400); Lợn Rừng
-/// 20 HP, không gây sát thương, chắc chắn rơi bình máu. `turn_secs` để thử hết giờ lượt.
+/// 20 HP, không gây sát thương, chắc chắn rơi bình máu. `turn_secs` để thử hết giờ lượt. Nhân vật tạo bằng
+/// `arena_player` là hệ Hỏa: cấp 1 có 60 HP, Tấn công 20.
 fn arena(turn_secs: u8) -> Catalog {
     let mut cat = Catalog::builtin();
     cat.start = Start {
@@ -827,7 +840,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         Some("Hãy lại gần Sói Xám để thách đấu")
     );
 
-    // Mặc Áo vải (+20 HP tối đa): vào trận với 100/120 HP để thử uống bình.
+    // Mặc Áo vải (+20 HP tối đa): vào trận với 60/80 HP để thử uống bình.
     let got = exchange(&mut r, &mut w, c2s::EQUIP, &[3]).await;
     assert_eq!(
         client::equipment(find(&got, s2c::EQUIPMENT)),
@@ -843,8 +856,14 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
             start.player.hp,
             start.player.max_hp
         ),
-        (1, "Lợn Rừng", 20, 100, 120)
+        (1, "Lợn Rừng", 20, 60, 80)
     );
+    assert_eq!(
+        (start.player.mp, start.player.max_mp),
+        (0, 100),
+        "vào trận nội lực là 0"
+    );
+    assert_eq!((start.level, start.element), (2, 1));
     assert_eq!((start.turn_secs, start.first), (30, 0));
     assert!(start.board.is_full() && !match3::has_run(&start.board));
 
@@ -867,7 +886,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let (side, item, name, hp, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
     assert_eq!(
         (side, item, name.as_str(), hp, mp, me.hp),
-        (0, 1, "Bình máu nhỏ", 20, 0, 120)
+        (0, 1, "Bình máu nhỏ", 20, 0, 80)
     );
     assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 9);
     let turns: Vec<_> = got
@@ -882,7 +901,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("HP và nội lực đã đầy")
+        Some("HP đã đầy")
     );
 
     let got = fight_to_the_end(&mut r, &mut w, board).await;
@@ -892,7 +911,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     assert_eq!(items, [(1, "Bình máu nhỏ".to_string(), 1)]);
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(info.character.xu, xu);
-    assert_eq!(info.max_hp, 120);
+    assert_eq!(info.max_hp, 80);
     // 10 − 1 bình đã uống + 1 bình rơi.
     assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 10);
     let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
@@ -993,7 +1012,7 @@ async fn the_battle_is_saved_on_postgres() {
     let (info, bag, _) = enter_with_character(&mut r, &mut w).await;
     assert!(info.character.exp >= 30 && info.character.xu >= 15);
     assert_eq!(bag[0].qty, 10);
-    assert_eq!(info.max_hp, 120, "Áo vải vẫn đang mặc");
+    assert_eq!(info.max_hp, 80, "Áo vải vẫn đang mặc");
 }
 
 #[tokio::test]
@@ -1010,7 +1029,7 @@ async fn shops_gear_and_points() {
     )
     .await;
     enter_with_character(&mut r, &mut w).await;
-    // Xong nhiệm vụ 1: cấp 2, 500 Xu, 15 bình máu, 5 điểm tiềm năng, 1 điểm kỹ năng; đứng cạnh Trưởng Làng.
+    // Xong nhiệm vụ 1: cấp 2, 500 Xu, 15 bình máu, 4 điểm tiềm năng, 1 điểm kỹ năng; đứng cạnh Trưởng Làng.
     quest_flow(&mut r, &mut w).await;
 
     // Mở cửa hàng phải đứng gần.
@@ -1057,14 +1076,14 @@ async fn shops_gear_and_points() {
         500
     );
 
-    // Mặc Kiếm gỗ: sức đánh 6 → 8 (cấp 2: 4 + 2).
-    assert_eq!(info.attack, 6);
+    // Mặc Kiếm gỗ: Tấn công 13 → 15 (Thủy: ⌊1,3 × Nội Lực 10⌋ + 2).
+    assert_eq!(info.attack, 13);
     let got = exchange(&mut r, &mut w, c2s::EQUIP, &[2]).await;
     assert_eq!(
         client::character_info(find(&got, s2c::CHARACTER_INFO))
             .unwrap()
             .attack,
-        8
+        15
     );
     let got = exchange(&mut r, &mut w, c2s::UNEQUIP, &[0]).await;
     assert_eq!(client::equipment(find(&got, s2c::EQUIPMENT)), Some(vec![]));
@@ -1076,13 +1095,13 @@ async fn shops_gear_and_points() {
         Some("HP đã đầy")
     );
 
-    // Điểm tiềm năng: không cộng quá số đang có; cộng 3 vào Thể lực (+30 HP tối đa).
+    // Điểm tiềm năng: không cộng quá số đang có; cộng 3 vào Thể Lực (Thủy cấp 2: HP 5 × 11 → 5 × 14).
     let got = exchange(&mut r, &mut w, c2s::ADD_POINTS, &client::add_points(0, 6)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Chỉ còn 5 điểm tiềm năng")
+        Some("Chỉ còn 4 điểm tiềm năng")
     );
-    let got = exchange(&mut r, &mut w, c2s::ADD_POINTS, &client::add_points(1, 3)).await;
+    let got = exchange(&mut r, &mut w, c2s::ADD_POINTS, &client::add_points(3, 3)).await;
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(
         (
@@ -1091,7 +1110,7 @@ async fn shops_gear_and_points() {
             info.character.skill_points,
             info.max_hp
         ),
-        (2, [0, 3, 0, 0], 1, 150)
+        (1, [0, 0, 0, 3], 1, 70)
     );
 }
 
@@ -1128,7 +1147,7 @@ async fn learning_and_using_a_skill() {
             .iter()
             .map(|k| (k.id, k.name.as_str(), k.level, k.damage))
             .collect::<Vec<_>>(),
-        [(1, "Cầu Lửa", 1, 15), (2, "Mưa Lửa", 0, 30)]
+        [(1, "Cầu Lửa", 1, 11), (2, "Mưa Lửa", 0, 30)]
     );
     assert_eq!(
         client::character_info(find(&got, s2c::CHARACTER_INFO))
@@ -1138,16 +1157,26 @@ async fn learning_and_using_a_skill() {
         0
     );
 
-    // Đánh con Lợn Rừng thứ hai (spawn 2, ở 1100): kỹ năng chưa học bị từ chối; Cầu Lửa gây 15, tốn 10 nội lực.
+    // Đánh con Lợn Rừng thứ hai (spawn 2, ở 1100). Vào trận nội lực là 0: kỹ năng chưa dùng được.
     walk(&mut r, &mut w, 1080, 400).await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(2)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
-    assert_eq!(start.player.mp, 60, "lên cấp thì hồi đầy nội lực");
+    assert_eq!(start.player.mp, 0);
     let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(2)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Chưa học Mưa Lửa")
     );
+    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Không đủ nội lực: cần 25, có 0")
+    );
+    // Uống bình nội lực (+25, mất lượt, quái đi), rồi Cầu Lửa: đòn 3 kiếm (Tấn công 20 đánh P.Thủ 4: 20) + 11,
+    // Lợn Rừng chỉ còn 20 HP nên hết trận.
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(1)).await;
+    let (_, item, _, _, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
+    assert_eq!((item, mp, me.mp), (2, 25, 25));
     let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1)).await;
     let c = client::battle_cast(find(&got, s2c::BATTLE_CAST)).unwrap();
     assert_eq!(
@@ -1160,16 +1189,8 @@ async fn learning_and_using_a_skill() {
             c.foe.hp,
             c.next
         ),
-        (0, "Cầu Lửa", 15, 10, 50, 5, 1)
+        (0, "Cầu Lửa", 20, 25, 0, 0, 255)
     );
-    let mut board = start.board;
-    for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_TURN) {
-        assert!(client::replay(
-            &mut board,
-            &client::battle_turn(&f.payload).unwrap()
-        ));
-    }
-    let got = fight_to_the_end(&mut r, &mut w, board).await;
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
         1

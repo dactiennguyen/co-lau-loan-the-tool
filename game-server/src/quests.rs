@@ -274,7 +274,6 @@ mod tests {
                 level: 1,
                 exp: 0,
                 hp: 100,
-                mp: 50,
                 xu: 0,
                 map: 1,
                 x: 200,

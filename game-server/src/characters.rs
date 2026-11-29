@@ -130,7 +130,7 @@ pub fn gain_exp(c: &mut Character, exp: u64, rules: &CharacterRules) -> u16 {
     c.level - start
 }
 
-/// Tạo nhân vật cho `username` ở chỗ xuất hiện (`cat.start`), đầy HP và nội lực, kèm túi đồ khởi đầu.
+/// Tạo nhân vật cho `username` ở chỗ xuất hiện (`cat.start`), đầy HP (theo hệ), kèm túi đồ khởi đầu.
 /// Trả nhân vật đã lưu, hoặc câu báo lỗi cho người chơi.
 pub async fn create(
     store: &dyn Store,
@@ -142,20 +142,25 @@ pub async fn create(
     if let Some(e) = check_name(name).or_else(|| check_appearance(&appearance)) {
         return Err(e);
     }
-    let r = &cat.character;
-    let character = Character {
-        username: username.into(),
-        name: normalize_name(name),
-        element: ELEMENT_IDS[appearance[ELEMENT_ROW] as usize],
-        level: 1,
-        hp: r.hp_base,
-        mp: r.mp_base,
-        map: cat.start.map,
-        x: cat.start.x,
-        y: cat.start.y,
-        appearance,
-        ..Default::default()
+    let mut p = crate::store::Player {
+        character: Character {
+            username: username.into(),
+            name: normalize_name(name),
+            element: ELEMENT_IDS[appearance[ELEMENT_ROW] as usize],
+            level: 1,
+            map: cat.start.map,
+            x: cat.start.x,
+            y: cat.start.y,
+            appearance,
+            ..Default::default()
+        },
+        bag: Vec::new(),
+        quests: Vec::new(),
+        equipment: Vec::new(),
+        skills: Vec::new(),
     };
+    crate::stats::refill(cat, &mut p);
+    let character = p.character;
     match store
         .insert_character(character, items::starter_bag(cat))
         .await
@@ -234,7 +239,7 @@ mod tests {
         assert_eq!((c.level, c.exp, c.points), (1, 99, 0));
         // 99 + 501 = 600: lên cấp 2 (cần 100), rồi cấp 3 (cần 400), dư 100.
         assert_eq!(gain_exp(&mut c, 501, r), 2);
-        assert_eq!((c.level, c.exp, c.points, c.skill_points), (3, 100, 10, 2));
+        assert_eq!((c.level, c.exp, c.points, c.skill_points), (3, 100, 8, 2));
         c.level = MAX_LEVEL;
         gain_exp(&mut c, u64::MAX, r);
         assert_eq!((c.level, c.exp), (MAX_LEVEL, exp_to_next(MAX_LEVEL)));
@@ -247,7 +252,8 @@ mod tests {
         let c = create(&store, &cat, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
             .await
             .unwrap();
-        assert_eq!((c.element, c.level, c.hp, c.mp), (2, 1, 100, 50));
+        // Lôi cấp 1: HP 4 × Thể Lực 10.
+        assert_eq!((c.element, c.level, c.hp), (2, 1, 40));
         assert_eq!((c.map, c.x, c.y), (1, 200, 400));
         assert!(c.id > 0);
         assert_eq!(store.bag(c.id).await.unwrap(), items::starter_bag(&cat));

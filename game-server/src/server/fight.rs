@@ -28,8 +28,8 @@ fn turn_time(shared: &Shared) -> Duration {
     Duration::from_secs(shared.catalog.battle.turn_secs as u64)
 }
 
-/// Mobs: quái của bản đồ `map`. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u16 x, u16 y,
-/// u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`.
+/// Mobs: quái của bản đồ `map`. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u16 x,
+/// u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`.
 pub(super) async fn send_mobs<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -50,6 +50,7 @@ pub(super) async fn send_mobs<W: AsyncWrite + Unpin>(
             .u32(m.id)
             .str(&m.name)
             .u16(m.level)
+            .u8(m.element)
             .u16(s.x)
             .u16(s.y)
             .u8(shared.mobs.state(s.id, now).code());
@@ -104,11 +105,18 @@ pub(super) async fn challenge<W: AsyncWrite + Unpin>(
     let player = Fighter {
         hp: c.hp.clamp(1, st.max_hp),
         max_hp: st.max_hp,
-        mp: c.mp.min(st.max_mp),
-        max_mp: st.max_mp,
+        mp: 0,
+        max_mp: cat.character.mp_max,
         rage: 0,
+        level: c.level,
         attack: st.attack,
         defense: st.defense,
+        accuracy: st.accuracy.min(i32::MAX as u32) as i32,
+        evasion: st.evasion.min(i32::MAX as u32) as i32,
+        crit: st.crit,
+        heart: st.heart,
+        yin: st.yin,
+        peach: st.peach,
     };
     let rng = match shared.seed {
         Some(s) => Rng::new(s ^ ((spawn_id as u64) << 32) ^ conn.id),
@@ -119,7 +127,8 @@ pub(super) async fn challenge<W: AsyncWrite + Unpin>(
         .u32(spawn_id)
         .u32(mob.id)
         .str(&mob.name)
-        .u16(mob.level);
+        .u16(mob.level)
+        .u8(mob.element);
     let body = fighter(fighter(body, &battle.player), &battle.mob)
         .u8(rules.turn_secs)
         .u8(side_code(battle.turn));
@@ -134,7 +143,8 @@ pub(super) async fn challenge<W: AsyncWrite + Unpin>(
 }
 
 /// BattleTurn: `u8 bên (0 người chơi, 1 quái), u8 r1, u8 c1, u8 r2, u8 c2, u16 n, n × u8 viên mới,
-/// u16 × 7 số viên đã ăn (kiếm, tim, âm dương, đào, giọt, sao, vàng), u32 sát thương, u8 gấp đôi, u32 hồi máu,
+/// u16 × 7 số viên đã ăn (kiếm, tim, âm dương, đào, giọt, sao, vàng), u32 sát thương, u8 hụt, u8 chí mạng,
+/// u8 gấp đôi, u32 hồi máu,
 /// u32 nội lực thêm, u8 thêm lượt`, khối chỉ số người chơi, khối chỉ số quái, `u8 lượt sau (0, 1; 255 hết trận),
 /// u8 có xếp lại [+ 64 byte bàn mới], u32 CRC của bàn`.
 fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
@@ -149,6 +159,8 @@ fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
     w = t.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
     w = w
         .u32(t.damage)
+        .u8(t.missed as u8)
+        .u8(t.crit as u8)
         .u8(t.doubled as u8)
         .u32(t.heal)
         .u32(t.mana)
@@ -263,7 +275,12 @@ pub(super) async fn use_item<W: AsyncWrite + Unpin>(
         let hp = e.hp.min(me.max_hp.saturating_sub(me.hp));
         let mp = e.mp.min(me.max_mp.saturating_sub(me.mp));
         if hp == 0 && mp == 0 {
-            return Err("HP và nội lực đã đầy".into());
+            return Err(match (e.hp, e.mp) {
+                (_, 0) => "HP đã đầy",
+                (0, _) => "Nội lực đã đầy",
+                _ => "HP và nội lực đã đầy",
+            }
+            .into());
         }
         items::take_at(&mut p.bag, slot, 1);
         out.bag_changed = true;
@@ -298,8 +315,8 @@ pub(super) async fn use_item<W: AsyncWrite + Unpin>(
 }
 
 /// Dùng kỹ năng đã học ở lượt của người chơi. Gửi BattleCast (`u8 bên, u32 mã, str tên, u32 sát thương,
-/// u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)`), rồi lượt quái
-/// hoặc hết trận.
+/// u8 gấp đôi, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)`),
+/// rồi lượt quái hoặc hết trận.
 pub(super) async fn cast<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -336,16 +353,17 @@ pub(super) async fn cast<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     let (damage, heal) = k.effect(learned);
-    match f.battle.cast(Side::Player, k.mp, damage, heal) {
+    match f.battle.cast(Side::Player, k.mp, damage, heal, &cat.battle) {
         Err(e) => notice(w, &e).await,
-        Ok((dealt, healed)) => {
+        Ok(c) => {
             f.deadline = None;
             let body = Writer::new()
                 .u8(side_code(Side::Player))
                 .u32(k.id)
                 .str(&k.name)
-                .u32(dealt)
-                .u32(healed)
+                .u32(c.damage)
+                .u8(c.doubled as u8)
+                .u32(c.heal)
                 .u32(k.mp);
             let b = &f.battle;
             let next_side = if b.result.is_some() {
@@ -381,7 +399,8 @@ pub(super) struct Rewards {
     pub items: Vec<(u32, u16)>,
 }
 
-/// Ghi kết quả trận vào nhân vật: HP, nội lực; thắng thì EXP (có thể lên cấp), Xu, đồ rơi, tiến độ nhiệm vụ.
+/// Ghi kết quả trận vào nhân vật: HP (nội lực mất khi hết trận); thắng thì EXP (có thể lên cấp), Xu, đồ rơi,
+/// tiến độ nhiệm vụ.
 /// Thua thì HP còn `lose_hp_percent` phần trăm HP tối đa, không có thưởng.
 pub(super) fn apply_result(
     cat: &Catalog,
@@ -398,7 +417,6 @@ pub(super) fn apply_result(
         BattleResult::Lost => (st.max_hp * cat.battle.lose_hp_percent / 100).max(1),
         _ => b.player.hp.clamp(1, st.max_hp),
     };
-    c.mp = b.player.mp.min(st.max_mp);
     out.character_changed = true;
     let mut r = Rewards::default();
     if result != BattleResult::Won {
@@ -488,8 +506,8 @@ async fn finish<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
-/// Rời game giữa trận (thoát, mất kết nối, đăng nhập tài khoản khác): tính là bỏ chạy, thả quái, lưu HP,
-/// nội lực và vị trí. Không gửi gói nào.
+/// Rời game giữa trận (thoát, mất kết nối, đăng nhập tài khoản khác): tính là bỏ chạy, thả quái, lưu HP và
+/// vị trí. Không gửi gói nào.
 pub(super) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     let Some(Fight { mut battle, .. }) = conn.fight.take() else {
         return;
@@ -501,7 +519,7 @@ pub(super) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos.as_mut()) else {
         return;
     };
-    let (hp, mp, at) = (battle.player.hp, battle.player.mp, *pos);
+    let (hp, at) = (battle.player.hp, *pos);
     let r = shared
         .store
         .update_player(
@@ -509,7 +527,6 @@ pub(super) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
             Box::new(move |p| {
                 let c = &mut p.character;
                 c.hp = hp.max(1);
-                c.mp = mp;
                 (c.map, c.x, c.y) = (at.map, at.x, at.y);
             }),
         )
@@ -535,7 +552,6 @@ mod tests {
                 level,
                 exp: 0,
                 hp,
-                mp: 0,
                 xu: 0,
                 map: 2,
                 x: 800,
@@ -556,10 +572,17 @@ mod tests {
             hp,
             max_hp: 100,
             mp: 7,
-            max_mp: 50,
+            max_mp: 100,
             rage: 0,
-            attack: 5,
+            level: 1,
+            attack: 20,
             defense: 0,
+            accuracy: 0,
+            evasion: 0,
+            crit: 0,
+            heart: 3.0,
+            yin: 2.0,
+            peach: 5.0,
         };
         let mut b = Battle::new(1, mob, f, Rng::new(1));
         b.exp = 10;
@@ -586,13 +609,8 @@ mod tests {
             }
         );
         assert_eq!(
-            (
-                p.character.exp,
-                p.character.xu,
-                p.character.hp,
-                p.character.mp
-            ),
-            (40, 19, 42, 7)
+            (p.character.exp, p.character.xu, p.character.hp),
+            (40, 19, 42)
         );
         assert_eq!(crate::items::count(&p.bag, 1), 11);
         assert!(out.character_changed && out.bag_changed);
@@ -607,8 +625,9 @@ mod tests {
         let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut Outcome::default());
         assert_eq!(r, Rewards::default());
         assert_eq!(
+            // Hỏa cấp 1: HP tối đa 60, còn 33%.
             (p.character.hp, p.character.exp, p.character.xu),
-            (33, 0, 0)
+            (19, 0, 0)
         );
     }
 

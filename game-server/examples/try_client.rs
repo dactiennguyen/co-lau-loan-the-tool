@@ -134,14 +134,19 @@ async fn main() {
     let info = client::character_info(&f.payload).unwrap();
     let c = &info.character;
     println!(
-        "← Nhân vật {} (hệ {}, cấp {}): HP {}/{}, nội lực {}/{}, EXP {}/{}, Xu {}, bản đồ {} ({}, {})",
+        "← Nhân vật {} (hệ {}, cấp {}): HP {}/{}, tiềm năng {:?}, Tấn công {}, P.Thủ {}, chính xác {}, \
+         né tránh {}, chí mạng {}%, EXP {}/{}, Xu {}, bản đồ {} ({}, {})",
         c.name,
         c.element,
         c.level,
         c.hp,
         info.max_hp,
-        c.mp,
-        info.max_mp,
+        info.potentials,
+        info.attack,
+        info.defense,
+        info.accuracy,
+        info.evasion,
+        info.crit,
         c.exp,
         info.exp_to_next,
         c.xu,

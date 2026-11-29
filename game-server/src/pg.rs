@@ -9,8 +9,8 @@ use crate::store::{
 };
 
 const CHARACTER_COLUMNS: &str =
-    "id, username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance, \
-     points, skill_points, p_strength, p_vitality, p_energy, p_defense";
+    "id, username, name, element, level, exp, hp, xu, map_id, x, y, appearance, \
+     points, skill_points, p_power, p_agility, p_inner, p_vitality";
 
 pub struct PgStore {
     pool: PgPool,
@@ -68,7 +68,6 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         level: r.get::<i32, _>("level") as u16,
         exp: r.get::<i64, _>("exp") as u64,
         hp: r.get::<i32, _>("hp") as u32,
-        mp: r.get::<i32, _>("mp") as u32,
         xu: r.get::<i64, _>("xu") as u64,
         map: r.get::<i32, _>("map_id") as u16,
         x: r.get::<i32, _>("x") as u16,
@@ -76,7 +75,7 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         appearance: fixed(r.get("appearance"))?,
         points: r.get::<i32, _>("points") as u32,
         skill_points: r.get::<i32, _>("skill_points") as u32,
-        alloc: ["p_strength", "p_vitality", "p_energy", "p_defense"]
+        alloc: ["p_power", "p_agility", "p_inner", "p_vitality"]
             .map(|col| r.get::<i16, _>(col) as u16),
     })
 }
@@ -177,8 +176,8 @@ impl Store for PgStore {
         Box::pin(async move {
             let mut tx = self.pool.begin().await.map_err(backend)?;
             let r = sqlx::query_scalar::<_, i64>(
-                "INSERT INTO characters (username, name, element, level, exp, hp, mp, xu, map_id, x, y, appearance)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
+                "INSERT INTO characters (username, name, element, level, exp, hp, xu, map_id, x, y, appearance)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
             )
             .bind(&c.username)
             .bind(&c.name)
@@ -186,7 +185,6 @@ impl Store for PgStore {
             .bind(c.level as i32)
             .bind(big(c.exp))
             .bind(int(c.hp))
-            .bind(int(c.mp))
             .bind(big(c.xu))
             .bind(c.map as i32)
             .bind(c.x as i32)
@@ -300,15 +298,14 @@ impl Store for PgStore {
             if p.character != before.character {
                 let c = &p.character;
                 sqlx::query(
-                    "UPDATE characters SET level = $2, exp = $3, hp = $4, mp = $5, xu = $6,
-                     map_id = $7, x = $8, y = $9, points = $10, skill_points = $11,
-                     p_strength = $12, p_vitality = $13, p_energy = $14, p_defense = $15 WHERE id = $1",
+                    "UPDATE characters SET level = $2, exp = $3, hp = $4, xu = $5,
+                     map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
+                     p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14 WHERE id = $1",
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
                 .bind(big(c.exp))
                 .bind(int(c.hp))
-                .bind(int(c.mp))
                 .bind(big(c.xu))
                 .bind(c.map as i32)
                 .bind(c.x as i32)

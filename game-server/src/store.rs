@@ -21,8 +21,8 @@ pub struct Account {
 /// Lựa chọn ở màn tạo nhân vật: chỉ số trên sáu hàng (giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ).
 pub type Appearance = [u8; 6];
 
-/// Bốn chỉ số cộng bằng điểm tiềm năng, theo thứ tự trong gói tin và `Character::alloc`.
-pub const STATS: [&str; 4] = ["Sức mạnh", "Thể lực", "Nội công", "Phòng thủ"];
+/// Bốn tiềm năng cộng bằng điểm tiềm năng, theo thứ tự trong gói tin và `Character::alloc` (`world::Potential`).
+pub const STATS: [&str; 4] = ["Cường Lực", "Thân Pháp", "Nội Lực", "Thể Lực"];
 
 /// Nhân vật đã lưu. Chỉ số tối đa (HP, nội lực, sức đánh…) không lưu mà tính từ cấp, điểm đã cộng và đồ đang mặc
 /// (`stats.rs`).
@@ -37,8 +37,6 @@ pub struct Character {
     pub level: u16,
     pub exp: u64,
     pub hp: u32,
-    /// Nội lực.
-    pub mp: u32,
     pub xu: u64,
     pub map: u16,
     pub x: u16,

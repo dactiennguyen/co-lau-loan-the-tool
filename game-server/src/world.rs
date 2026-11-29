@@ -64,9 +64,10 @@ pub struct NpcDef {
 }
 
 /// Ô trang bị trên người.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EquipSlot {
+    #[default]
     Weapon,
     Armor,
     Hat,
@@ -106,7 +107,8 @@ impl EquipSlot {
     }
 }
 
-/// Công dụng khi dùng (bình máu, bình nội lực).
+/// Công dụng khi dùng: `hp` hồi máu (trong và ngoài trận), `mp` thêm nội lực (chỉ trong trận, vì nội lực không
+/// giữ qua trận).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UseEffect {
@@ -116,21 +118,63 @@ pub struct UseEffect {
     pub mp: u32,
 }
 
-/// Trang bị: ô mặc, cấp tối thiểu, chỉ số cộng thêm.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// Trang bị: ô mặc, cấp tối thiểu, chỉ số cộng thêm (như các mã chỉ số của đồ trong game: cường lực, thân pháp,
+/// nội lực, thể lực, sức tấn công, phòng thủ, sinh lực, chính xác, né tránh, % chí mạng).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct EquipDef {
     pub slot: EquipSlot,
-    #[serde(default)]
     pub level: u16,
-    #[serde(default)]
+    /// Cộng vào tiềm năng (rồi tính ra chỉ số theo hệ).
+    pub power: u32,
+    pub agility: u32,
+    pub inner: u32,
+    pub vitality: u32,
+    /// Cộng thẳng vào chỉ số.
     pub attack: u32,
-    #[serde(default)]
     pub defense: u32,
-    #[serde(default)]
     pub hp: u32,
+    pub accuracy: u32,
+    pub evasion: u32,
+    pub crit: u32,
+}
+
+/// Bốn tiềm năng, theo thứ tự trong gói tin và database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Potential {
+    /// Cường Lực.
+    Power = 0,
+    /// Thân Pháp.
+    Agility = 1,
+    /// Nội Lực.
+    Inner = 2,
+    /// Thể Lực.
+    Vitality = 3,
+}
+
+/// Hệ nhân vật và cách tính chỉ số riêng của hệ (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng).
+/// Tiềm năng ở đây đã gồm phần đồ cộng.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ElementDef {
+    /// 1 Hỏa, 2 Lôi, 4 Thủy (như byte hệ của nhân vật trong game).
+    pub id: u8,
+    pub name: String,
+    /// Tiềm năng ở cấp 1: Cường Lực, Thân Pháp, Nội Lực, Thể Lực.
+    pub start: [u16; 4],
+    /// Tấn công = ⌊`attack_mul` × tiềm năng `attack_stat` + `attack_add`⌋ + đồ.
+    pub attack_stat: Potential,
+    pub attack_mul: f64,
     #[serde(default)]
-    pub mp: u32,
+    pub attack_add: f64,
+    /// HP tối đa = `hp_per_vitality` × Thể Lực + đồ.
+    pub hp_per_vitality: u32,
+    /// Chính xác = ⌊`accuracy_per_agility` × Thân Pháp⌋ + đồ; né tránh tương tự.
+    pub accuracy_per_agility: f64,
+    pub evasion_per_agility: f64,
+    /// Chí mạng (%) = ⌊`crit_base` + Thân Pháp / `crit_agility_divisor`⌋ + đồ.
+    pub crit_agility_divisor: f64,
 }
 
 /// Vật phẩm.
@@ -158,8 +202,10 @@ fn one() -> u16 {
     1
 }
 
-/// Kỹ năng: dùng trong trận ở lượt của mình, tốn nội lực, mất lượt. Hiệu quả ở cấp kỹ năng `k`:
-/// sát thương `damage + damage_per_level × (k − 1)` (không bị phòng thủ trừ), hồi `heal + heal_per_level × (k − 1)`.
+/// Kỹ năng: dùng trong trận ở lượt của mình, tốn nội lực, mất lượt. Ở cấp kỹ năng `k`, kỹ năng có `damage` gây
+/// `3 × W + damage + damage_per_level × (k − 1)`, với `W` là sát thương một viên kiếm của người dùng (như game:
+/// `W × (3 + số kiếm bị phá) + K`; kỹ năng ở đây chưa phá ô nào); nộ đầy thì phần `3 × W` gấp đôi. Hồi
+/// `heal + heal_per_level × (k − 1)`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SkillDef {
@@ -210,40 +256,43 @@ impl SkillDef {
     }
 }
 
-/// Công thức chỉ số nhân vật (số tạm của project), khai `[character]` để đổi.
+/// Công thức chỉ số chung cho mọi hệ (F2, đo trên game gốc), khai `[character]` để đổi. Phần riêng của từng hệ ở
+/// `[[element]]`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CharacterRules {
-    /// HP tối đa = `hp_base + hp_per_level × (cấp − 1) + hp_per_vitality × Thể lực` + đồ.
-    pub hp_base: u32,
-    pub hp_per_level: u32,
-    pub hp_per_vitality: u32,
-    /// Nội lực tối đa = `mp_base + mp_per_level × (cấp − 1) + mp_per_energy × Nội công` + đồ.
-    pub mp_base: u32,
-    pub mp_per_level: u32,
-    pub mp_per_energy: u32,
-    /// Sức đánh cộng thêm mỗi điểm Sức mạnh (ngoài phần theo cấp ở `[battle]`).
-    pub attack_per_strength: u32,
-    /// Phòng thủ mỗi điểm Phòng thủ: mỗi viên kiếm đối thủ ăn bớt bấy nhiêu sát thương (còn ít nhất 1).
-    pub defense_per_point: u32,
-    /// Điểm tiềm năng và điểm kỹ năng nhận mỗi lần lên cấp.
+    /// Mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, và Thể Lực tự cộng.
     pub points_per_level: u32,
     pub skill_points_per_level: u32,
+    pub vitality_per_level: u32,
+    /// P.Thủ = ⌊`defense_per_agility` × Thân Pháp⌋ + đồ.
+    pub defense_per_agility: f64,
+    /// Chí mạng (%) = ⌊`crit_base` + Thân Pháp / hệ số của hệ⌋ + đồ.
+    pub crit_base: f64,
+    /// HP mỗi viên tim = `heart_per_vitality` × Thể Lực (game: một hàng 3 tim hồi ≈ 0,35 × Thể Lực).
+    pub heart_per_vitality: f64,
+    /// Nội lực mỗi viên âm dương = `yin_per_sqrt_inner` × √Nội Lực (hàng 3 viên ≈ 1,86 × √Nội Lực).
+    pub yin_per_sqrt_inner: f64,
+    /// Nộ mỗi viên đào = `peach_base + peach_per_power` × Cường Lực (hàng 3 viên ≈ 12,4 + Cường Lực / 10,3).
+    pub peach_base: f64,
+    pub peach_per_power: f64,
+    /// Thanh nội lực trong trận (game: 100 = 4 thành). Nội lực vào trận là 0 và mất khi hết trận.
+    pub mp_max: u32,
 }
 
 impl Default for CharacterRules {
     fn default() -> Self {
         CharacterRules {
-            hp_base: 100,
-            hp_per_level: 20,
-            hp_per_vitality: 10,
-            mp_base: 50,
-            mp_per_level: 10,
-            mp_per_energy: 5,
-            attack_per_strength: 2,
-            defense_per_point: 1,
-            points_per_level: 5,
+            points_per_level: 4,
             skill_points_per_level: 1,
+            vitality_per_level: 1,
+            defense_per_agility: 0.5,
+            crit_base: 5.0,
+            heart_per_vitality: 0.35 / 3.0,
+            yin_per_sqrt_inner: 1.86 / 3.0,
+            peach_base: 12.4 / 3.0,
+            peach_per_power: 1.0 / 30.9,
+            mp_max: 100,
         }
     }
 }
@@ -272,15 +321,29 @@ pub struct MobDef {
     pub id: u32,
     pub name: String,
     pub level: u16,
-    pub hp: u32,
-    /// Nội lực tối đa.
+    /// Hệ (1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ). Chỉ để hiện: game không có luật khắc hệ nào đo được.
     #[serde(default)]
-    pub mp: u32,
-    /// Sát thương mỗi viên kiếm quái ăn.
+    pub element: u8,
+    pub hp: u32,
+    /// Tấn công và P.Thủ, tính sát thương như của người chơi.
     pub attack: u32,
-    /// Bớt bấy nhiêu sát thương mỗi viên kiếm người chơi ăn (còn ít nhất 1).
     #[serde(default)]
     pub defense: u32,
+    /// Chính xác, né tránh (có thể âm: quái trong game khớp với né tránh −400…−130).
+    #[serde(default = "mob_accuracy")]
+    pub accuracy: i32,
+    #[serde(default = "mob_evasion")]
+    pub evasion: i32,
+    /// Chí mạng (%). Quái trong game không chí mạng lần nào trong 1644 đòn kiếm.
+    #[serde(default)]
+    pub crit: u32,
+    /// HP mỗi viên tim, nội lực mỗi viên âm dương, nộ mỗi viên đào.
+    #[serde(default = "mob_heart")]
+    pub heart: f64,
+    #[serde(default = "mob_yin")]
+    pub yin: f64,
+    #[serde(default = "mob_peach")]
+    pub peach: f64,
     /// EXP và Xu người chơi nhận khi thắng (chưa kể giọt nước, sao, vàng ăn trong trận).
     #[serde(default)]
     pub exp: u64,
@@ -319,23 +382,46 @@ fn default_respawn() -> u32 {
     10
 }
 
-/// Luật trận đấu. Mọi số đều có mặc định (số tạm của project), khai `[battle]` để đổi.
+fn mob_accuracy() -> i32 {
+    250
+}
+
+fn mob_evasion() -> i32 {
+    -250
+}
+
+fn mob_heart() -> f64 {
+    5.0
+}
+
+fn mob_yin() -> f64 {
+    2.5
+}
+
+fn mob_peach() -> f64 {
+    4.5
+}
+
+/// Luật trận đấu, khai `[battle]` để đổi. Mặc định là số đo trên game gốc (F2, docs/app/events/07-auto-battle.md),
+/// trừ `lose_hp_percent` (chưa đo).
+///
+/// Đòn 3 kiếm `H = Tấn công × (1 + level_gap × (cấp bên đánh − cấp bên bị đánh)) × defense_k / (defense_k + P.Thủ
+/// bên bị đánh)`; `n` kiếm gây `n × H / 3`. Đánh hụt (cả đòn gây 0) với xác suất
+/// `1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / miss_scale))`; chí mạng nhân `crit_multiplier`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BattleRules {
     /// Thời gian mỗi lượt của người chơi; hết giờ thì mất lượt.
     pub turn_secs: u8,
-    pub heal_per_heart: u32,
-    pub mana_per_yin_yang: u32,
-    pub rage_per_peach: u32,
-    /// Nộ đầy thì đòn kiếm kế tiếp gấp đôi, rồi nộ về 0.
+    /// Nộ đầy thì đòn kiếm (hay phần kiếm của kỹ năng) kế tiếp gấp đôi, rồi nộ về 0.
     pub rage_full: u32,
+    pub level_gap: f64,
+    pub defense_k: f64,
+    pub miss_scale: f64,
+    pub crit_multiplier: f64,
     pub exp_per_drop: u64,
     pub exp_per_star: u64,
     pub xu_per_gold: u64,
-    /// Sát thương mỗi viên kiếm của người chơi: `player_attack_base + player_attack_per_level × cấp`.
-    pub player_attack_base: u32,
-    pub player_attack_per_level: u32,
     /// Thua thì HP còn bấy nhiêu phần trăm HP tối đa.
     pub lose_hp_percent: u32,
 }
@@ -344,15 +430,14 @@ impl Default for BattleRules {
     fn default() -> Self {
         BattleRules {
             turn_secs: 30,
-            heal_per_heart: 3,
-            mana_per_yin_yang: 2,
-            rage_per_peach: 5,
             rage_full: 100,
+            level_gap: 0.0175,
+            defense_k: 200.0,
+            miss_scale: 130.0,
+            crit_multiplier: 1.5,
             exp_per_drop: 2,
             exp_per_star: 4,
             xu_per_gold: 2,
-            player_attack_base: 4,
-            player_attack_per_level: 1,
             lose_hp_percent: 33,
         }
     }
@@ -467,6 +552,8 @@ pub struct Catalog {
     pub start_items: Vec<(u32, u16)>,
     #[serde(default)]
     pub character: CharacterRules,
+    #[serde(default = "default_elements", rename = "element")]
+    pub elements: Vec<ElementDef>,
     #[serde(default, rename = "item")]
     pub items: Vec<ItemDef>,
     #[serde(default, rename = "skill")]
@@ -485,6 +572,63 @@ pub struct Catalog {
     pub battle: BattleRules,
     #[serde(default, rename = "quest")]
     pub quests: Vec<QuestDef>,
+}
+
+/// Ba hệ của game, số đo F2. Tiềm năng khởi đầu: Hỏa `[20, 10, 10, 10]` và Thủy `[10, 20, 10, 10]` suy từ chỉ số
+/// đo ở cấp 2–3; Lôi chưa đo, tạm cho Thân Pháp 20.
+fn default_elements() -> Vec<ElementDef> {
+    let e = |id, name: &str, start, attack_stat, attack_mul, attack_add, hp, acc, eva, crit| {
+        ElementDef {
+            id,
+            name: name.into(),
+            start,
+            attack_stat,
+            attack_mul,
+            attack_add,
+            hp_per_vitality: hp,
+            accuracy_per_agility: acc,
+            evasion_per_agility: eva,
+            crit_agility_divisor: crit,
+        }
+    };
+    vec![
+        e(
+            1,
+            "Hỏa",
+            [20, 10, 10, 10],
+            Potential::Power,
+            1.0,
+            0.0,
+            6,
+            3.0,
+            2.0,
+            9.0,
+        ),
+        e(
+            2,
+            "Lôi",
+            [10, 20, 10, 10],
+            Potential::Agility,
+            0.8125,
+            4.0,
+            4,
+            3.0,
+            1.5,
+            8.0,
+        ),
+        e(
+            4,
+            "Thủy",
+            [10, 20, 10, 10],
+            Potential::Inner,
+            1.3,
+            0.0,
+            5,
+            2.0,
+            3.0,
+            8.0,
+        ),
+    ]
 }
 
 /// File dữ liệu đi kèm mã nguồn; test và server không chỉ định file khác thì dùng file này.
@@ -537,6 +681,10 @@ impl Catalog {
     /// Số lượng tối đa một ô; mã không có thì 1.
     pub fn stack(&self, id: u32) -> u16 {
         self.item(id).map_or(1, |i| i.stack.max(1))
+    }
+
+    pub fn element(&self, id: u8) -> Option<&ElementDef> {
+        self.elements.iter().find(|e| e.id == id)
     }
 
     pub fn skill(&self, id: u32) -> Option<&SkillDef> {
@@ -593,11 +741,21 @@ impl Catalog {
                 v(&at, "use.mp", e.mp);
             }
             if let Some(e) = &it.equip {
-                v(&at, "equip.attack", e.attack);
-                v(&at, "equip.defense", e.defense);
-                v(&at, "equip.hp", e.hp);
-                v(&at, "equip.mp", e.mp);
-                v(&at, "equip.level", e.level as u32);
+                for (what, n) in [
+                    ("equip.power", e.power),
+                    ("equip.agility", e.agility),
+                    ("equip.inner", e.inner),
+                    ("equip.vitality", e.vitality),
+                    ("equip.attack", e.attack),
+                    ("equip.defense", e.defense),
+                    ("equip.hp", e.hp),
+                    ("equip.accuracy", e.accuracy),
+                    ("equip.evasion", e.evasion),
+                    ("equip.crit", e.crit),
+                    ("equip.level", e.level as u32),
+                ] {
+                    v(&at, what, n);
+                }
             }
         }
         for k in &self.skills {
@@ -611,36 +769,30 @@ impl Catalog {
         for m in &self.mobs {
             let at = format!("quái {}", m.id);
             v(&at, "hp", m.hp);
-            v(&at, "mp", m.mp);
             v(&at, "attack", m.attack);
             v(&at, "defense", m.defense);
+            v(&at, "crit", m.crit);
+            v(&at, "|accuracy|", m.accuracy.unsigned_abs());
+            v(&at, "|evasion|", m.evasion.unsigned_abs());
         }
         let r = &self.character;
         for (what, n) in [
-            ("hp_base", r.hp_base),
-            ("hp_per_level", r.hp_per_level),
-            ("hp_per_vitality", r.hp_per_vitality),
-            ("mp_base", r.mp_base),
-            ("mp_per_level", r.mp_per_level),
-            ("mp_per_energy", r.mp_per_energy),
-            ("attack_per_strength", r.attack_per_strength),
-            ("defense_per_point", r.defense_per_point),
             ("points_per_level", r.points_per_level),
             ("skill_points_per_level", r.skill_points_per_level),
+            ("vitality_per_level", r.vitality_per_level),
+            ("mp_max", r.mp_max),
         ] {
             v("character", what, n);
         }
-        let b = &self.battle;
-        for (what, n) in [
-            ("heal_per_heart", b.heal_per_heart),
-            ("mana_per_yin_yang", b.mana_per_yin_yang),
-            ("rage_per_peach", b.rage_per_peach),
-            ("rage_full", b.rage_full),
-            ("player_attack_base", b.player_attack_base),
-            ("player_attack_per_level", b.player_attack_per_level),
-        ] {
-            v("battle", what, n);
+        for e in &self.elements {
+            v(
+                &format!("hệ {}", e.id),
+                "hp_per_vitality",
+                e.hp_per_vitality,
+            );
         }
+        let b = &self.battle;
+        v("battle", "rage_full", b.rage_full);
         let mut x = |at: String, n: u64| values.push((at, n, XU_MAX));
         for it in &self.items {
             x(format!("vật phẩm {}: price", it.id), it.price);
@@ -661,6 +813,58 @@ impl Catalog {
             if n > max {
                 out.push(format!("{at} = {n} lớn hơn {max}"));
             }
+        }
+
+        // Hệ số thực: hữu hạn, không âm, không quá VALUE_MAX.
+        let mut floats: Vec<(String, f64)> = Vec::new();
+        let r = &self.character;
+        for (what, n) in [
+            ("defense_per_agility", r.defense_per_agility),
+            ("crit_base", r.crit_base),
+            ("heart_per_vitality", r.heart_per_vitality),
+            ("yin_per_sqrt_inner", r.yin_per_sqrt_inner),
+            ("peach_base", r.peach_base),
+            ("peach_per_power", r.peach_per_power),
+        ] {
+            floats.push((format!("character: {what}"), n));
+        }
+        for e in &self.elements {
+            for (what, n) in [
+                ("attack_mul", e.attack_mul),
+                ("attack_add", e.attack_add),
+                ("accuracy_per_agility", e.accuracy_per_agility),
+                ("evasion_per_agility", e.evasion_per_agility),
+                ("crit_agility_divisor", e.crit_agility_divisor),
+            ] {
+                floats.push((format!("hệ {}: {what}", e.id), n));
+            }
+        }
+        for m in &self.mobs {
+            for (what, n) in [("heart", m.heart), ("yin", m.yin), ("peach", m.peach)] {
+                floats.push((format!("quái {}: {what}", m.id), n));
+            }
+        }
+        let b = &self.battle;
+        for (what, n) in [
+            ("level_gap", b.level_gap),
+            ("defense_k", b.defense_k),
+            ("miss_scale", b.miss_scale),
+            ("crit_multiplier", b.crit_multiplier),
+        ] {
+            floats.push((format!("battle: {what}"), n));
+        }
+        for (at, n) in floats {
+            if !(0.0..=VALUE_MAX as f64).contains(&n) {
+                out.push(format!("{at} = {n} phải trong 0..={VALUE_MAX}"));
+            }
+        }
+        for e in &self.elements {
+            if e.crit_agility_divisor <= 0.0 {
+                out.push(format!("hệ {}: crit_agility_divisor phải lớn hơn 0", e.id));
+            }
+        }
+        if b.defense_k <= 0.0 || b.miss_scale <= 0.0 {
+            out.push("battle: defense_k và miss_scale phải lớn hơn 0".into());
         }
     }
 
@@ -742,12 +946,31 @@ impl Catalog {
             }
         }
         // Bản đồ có không, điểm có nằm trong không.
+        duplicates(&mut out, "hệ", self.elements.iter().map(|e| e.id as u32));
+        for id in characters::ELEMENT_IDS {
+            if self.element(id).is_none() {
+                out.push(format!(
+                    "thiếu [[element]] id = {id} (tạo nhân vật chọn được hệ này)"
+                ));
+            }
+        }
+        for e in &self.elements {
+            if !characters::ELEMENT_IDS.contains(&e.id) {
+                out.push(format!(
+                    "hệ {}: chỉ có hệ {:?}",
+                    e.id,
+                    characters::ELEMENT_IDS
+                ));
+            }
+            long(&mut out, &format!("hệ {}", e.id), "tên", &e.name, NAME_MAX);
+        }
+        let element_ok = |id: u8| id == 0 || self.element(id).is_some();
         duplicates(&mut out, "kỹ năng", self.skills.iter().map(|k| k.id));
         for k in &self.skills {
             let at = format!("kỹ năng {}", k.id);
             long(&mut out, &at, "tên", &k.name, NAME_MAX);
-            if ![0, 1, 2, 4].contains(&k.element) {
-                out.push(format!("{at}: hệ {} không có (0, 1, 2, 4)", k.element));
+            if !element_ok(k.element) {
+                out.push(format!("{at}: hệ {} không có", k.element));
             }
             if k.level == 0 || k.level > characters::MAX_LEVEL {
                 out.push(format!(
@@ -799,6 +1022,9 @@ impl Catalog {
             }
             if m.hp == 0 {
                 out.push(format!("{at}: hp phải lớn hơn 0"));
+            }
+            if !element_ok(m.element) {
+                out.push(format!("{at}: hệ {} không có", m.element));
             }
             if m.drops.len() > REWARD_ITEMS_MAX {
                 out.push(format!("{at}: quá {REWARD_ITEMS_MAX} loại đồ rơi"));
@@ -1097,7 +1323,7 @@ mod tests {
         let text = r#"
             start = { map = 1, x = 0, y = 0 }
             [character]
-            hp_per_vitality = 2000000
+            mp_max = 2000000
             [battle]
             xu_per_gold = 2000000000000
             [[map]]
@@ -1123,7 +1349,7 @@ mod tests {
             "vật phẩm 3000000000: equip.attack = 1000001 lớn hơn 1000000",
             "vật phẩm 3000000000: price = 2000000000000 lớn hơn 1000000000000",
             "quái 1: hp = 1000001 lớn hơn 1000000",
-            "character: hp_per_vitality = 2000000 lớn hơn 1000000",
+            "character: mp_max = 2000000 lớn hơn 1000000",
             "battle: xu_per_gold = 2000000000000 lớn hơn 1000000000000",
         ] {
             assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");

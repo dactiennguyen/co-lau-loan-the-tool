@@ -1,67 +1,113 @@
-//! Chỉ số của nhân vật, tính từ cấp, điểm tiềm năng đã cộng và đồ đang mặc. Không lưu vào database: đổi công
-//! thức trong `[character]`, `[battle]` hay chỉ số đồ trong `[[item]]` là mọi nhân vật đổi theo.
+//! Chỉ số của nhân vật, tính từ hệ, cấp, điểm tiềm năng đã cộng và đồ đang mặc, theo công thức đo trên game gốc
+//! (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng). Không lưu vào database: đổi `[character]`,
+//! `[[element]]` hay chỉ số đồ trong `[[item]]` là mọi nhân vật đổi theo.
+//!
+//! | Chỉ số | Công thức (tiềm năng đã gồm phần đồ cộng) |
+//! |---|---|
+//! | Tiềm năng | khởi đầu của hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + đồ |
+//! | Tấn công | Hỏa: Cường Lực; Thủy: ⌊1,3 × Nội Lực⌋; Lôi: ⌊0,8125 × Thân Pháp + 4⌋; + đồ |
+//! | HP tối đa | Hỏa 6, Thủy 5, Lôi 4 × Thể Lực, + đồ |
+//! | P.Thủ | ⌊Thân Pháp / 2⌋ + đồ |
+//! | Chính xác, né tránh | Hỏa 3 và 2, Thủy 2 và 3, Lôi 3 và 1,5 × Thân Pháp, + đồ |
+//! | Chí mạng (%) | ⌊5 + Thân Pháp / 9⌋ (Hỏa) hay / 8 (Thủy, Lôi), + đồ |
+//! | Tim, âm dương, đào (mỗi viên) | 0,35/3 × Thể Lực HP; 1,86/3 × √Nội Lực nội lực; (12,4 + Cường Lực / 10,3)/3 nộ |
 
 use crate::store::Player;
-use crate::world::Catalog;
+use crate::world::{Catalog, ElementDef, EquipDef, Potential};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Chỉ số lớn nhất: HP lưu vào cột INTEGER.
+pub const STAT_MAX: u32 = i32::MAX as u32;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stats {
-    /// Sát thương mỗi viên kiếm.
+    /// Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm phần đồ cộng.
+    pub potentials: [u32; 4],
     pub attack: u32,
-    /// Bớt bấy nhiêu sát thương mỗi viên kiếm đối thủ ăn (còn ít nhất 1).
     pub defense: u32,
+    pub accuracy: u32,
+    pub evasion: u32,
+    /// Phần trăm.
+    pub crit: u32,
     pub max_hp: u32,
-    pub max_mp: u32,
+    /// HP mỗi viên tim, nội lực mỗi viên âm dương, nộ mỗi viên đào.
+    pub heart: f64,
+    pub yin: f64,
+    pub peach: f64,
 }
 
-/// Chỉ số lớn nhất: HP, nội lực lưu vào cột INTEGER.
-pub const STAT_MAX: u32 = i32::MAX as u32;
+/// Hệ của nhân vật; hệ không còn trong dữ liệu thì lấy hệ đầu tiên (dữ liệu luôn có đủ ba hệ).
+fn element(cat: &Catalog, id: u8) -> &ElementDef {
+    cat.element(id).unwrap_or(&cat.elements[0])
+}
+
+/// Tổng chỉ số của đồ đang mặc.
+fn gear(cat: &Catalog, p: &Player) -> EquipDef {
+    let mut g = EquipDef::default();
+    for e in &p.equipment {
+        if let Some(eq) = cat.item(e.item_id).and_then(|i| i.equip.as_ref()) {
+            for (sum, add) in [
+                (&mut g.power, eq.power),
+                (&mut g.agility, eq.agility),
+                (&mut g.inner, eq.inner),
+                (&mut g.vitality, eq.vitality),
+                (&mut g.attack, eq.attack),
+                (&mut g.defense, eq.defense),
+                (&mut g.hp, eq.hp),
+                (&mut g.accuracy, eq.accuracy),
+                (&mut g.evasion, eq.evasion),
+                (&mut g.crit, eq.crit),
+            ] {
+                *sum = sum.saturating_add(add);
+            }
+        }
+    }
+    g
+}
 
 pub fn of(cat: &Catalog, p: &Player) -> Stats {
     let c = &p.character;
     let r = &cat.character;
-    let b = &cat.battle;
-    // Tính bằng u64 rồi chặn ở `STAT_MAX`: hệ số trong dữ liệu tới `VALUE_MAX` nhân điểm tới 32767 vẫn không tràn.
-    let n = |v: u32| v as u64;
-    let above_1 = c.level.max(1) as u64 - 1;
-    let [strength, vitality, energy, defense] = c.alloc.map(|v| v as u64);
-    let mut s = [
-        n(b.player_attack_base)
-            + n(b.player_attack_per_level) * c.level as u64
-            + n(r.attack_per_strength) * strength,
-        n(r.defense_per_point) * defense,
-        n(r.hp_base) + n(r.hp_per_level) * above_1 + n(r.hp_per_vitality) * vitality,
-        n(r.mp_base) + n(r.mp_per_level) * above_1 + n(r.mp_per_energy) * energy,
-    ];
-    for e in &p.equipment {
-        if let Some(eq) = cat.item(e.item_id).and_then(|i| i.equip.as_ref()) {
-            s[0] += n(eq.attack);
-            s[1] += n(eq.defense);
-            s[2] += n(eq.hp);
-            s[3] += n(eq.mp);
-        }
+    let el = element(cat, c.element);
+    let g = gear(cat, p);
+
+    let mut pot: [u64; 4] = std::array::from_fn(|i| el.start[i] as u64 + c.alloc[i] as u64);
+    pot[Potential::Vitality as usize] += r.vitality_per_level as u64 * (c.level.max(1) as u64 - 1);
+    for (v, add) in pot
+        .iter_mut()
+        .zip([g.power, g.agility, g.inner, g.vitality])
+    {
+        *v += add as u64;
     }
-    let [attack, defense, max_hp, max_mp] = s.map(|v| v.min(STAT_MAX as u64) as u32);
+    let f = pot.map(|v| v as f64);
+    let [power, agility, inner, vitality] = f;
+    // ⌊công thức⌋ + phần đồ cộng thẳng, chặn ở STAT_MAX.
+    let plus = |base: f64, add: u32| (base.floor() + add as f64).clamp(0.0, STAT_MAX as f64) as u32;
     Stats {
-        attack,
-        defense,
-        max_hp,
-        max_mp,
+        potentials: pot.map(|v| v.min(STAT_MAX as u64) as u32),
+        attack: plus(
+            el.attack_mul * f[el.attack_stat as usize] + el.attack_add,
+            g.attack,
+        ),
+        defense: plus(r.defense_per_agility * agility, g.defense),
+        accuracy: plus(el.accuracy_per_agility * agility, g.accuracy),
+        evasion: plus(el.evasion_per_agility * agility, g.evasion),
+        crit: plus(r.crit_base + agility / el.crit_agility_divisor, g.crit),
+        max_hp: plus(el.hp_per_vitality as f64 * vitality, g.hp),
+        heart: r.heart_per_vitality * vitality,
+        yin: r.yin_per_sqrt_inner * inner.sqrt(),
+        peach: r.peach_base + r.peach_per_power * power,
     }
 }
 
-/// HP, nội lực không vượt mức tối đa (sau khi cởi đồ hay đổi công thức).
+/// HP không vượt mức tối đa (sau khi cởi đồ hay đổi công thức).
 pub fn clamp(cat: &Catalog, p: &mut Player) {
     let s = of(cat, p);
     p.character.hp = p.character.hp.min(s.max_hp);
-    p.character.mp = p.character.mp.min(s.max_mp);
 }
 
-/// Hồi đầy HP và nội lực (lên cấp).
+/// Hồi đầy HP (lên cấp).
 pub fn refill(cat: &Catalog, p: &mut Player) {
-    let s = of(cat, p);
-    p.character.hp = s.max_hp;
-    p.character.mp = s.max_mp;
+    p.character.hp = of(cat, p).max_hp;
 }
 
 #[cfg(test)]
@@ -69,31 +115,60 @@ mod tests {
     use super::*;
     use crate::store::{Character, Equipped};
 
-    #[test]
-    fn level_points_and_gear_add_up() {
-        let cat = Catalog::builtin();
-        let mut p = Player {
+    fn player(element: u8, level: u16, alloc: [u16; 4]) -> Player {
+        Player {
             character: Character {
-                level: 1,
+                element,
+                level,
+                alloc,
                 ..Default::default()
             },
             bag: Vec::new(),
             quests: Vec::new(),
             equipment: Vec::new(),
             skills: Vec::new(),
-        };
+        }
+    }
+
+    /// Các mẫu đo trên game gốc (docs/app/user-data.md, 12-skills-items.md).
+    #[test]
+    fn matches_the_measured_characters() {
+        let cat = Catalog::builtin();
+        // manina (Hỏa) cấp 3: tiềm năng [22, 10, 10, 12] (2 điểm vào Cường Lực), Tấn công 22, P.Thủ 5 (chưa tính
+        // nón +4), Chính xác 30, Né tránh 20, Chí mạng 6.
+        let s = of(&cat, &player(1, 3, [2, 0, 0, 0]));
+        assert_eq!(s.potentials, [22, 10, 10, 12]);
         assert_eq!(
-            of(&cat, &p),
-            Stats {
-                attack: 5,
-                defense: 0,
-                max_hp: 100,
-                max_mp: 50
-            }
+            (s.attack, s.defense, s.accuracy, s.evasion, s.crit, s.max_hp),
+            (22, 5, 30, 20, 6, 72)
         );
-        p.character.level = 3;
-        p.character.alloc = [2, 1, 1, 3];
-        // Kiếm gỗ (+2 sức đánh), Áo vải (+1 phòng thủ, +20 HP).
+        // Nick thứ hai (Thủy) cấp 2: [10, 20, 10, 11], Chính xác 40, Né tránh 60, Chí mạng 7.
+        let s = of(&cat, &player(4, 2, [0; 4]));
+        assert_eq!(s.potentials, [10, 20, 10, 11]);
+        assert_eq!(
+            (s.attack, s.defense, s.accuracy, s.evasion, s.crit, s.max_hp),
+            (13, 10, 40, 60, 7, 55)
+        );
+        // manina cấp 21 với Cường Lực 32, Thể Lực 30: Tấn công 32, HP 180.
+        let s = of(&cat, &player(1, 21, [12, 0, 0, 0]));
+        assert_eq!((s.attack, s.max_hp), (32, 180));
+        // Hàng 3 viên: Thể Lực 31 hồi 11 HP; Cường Lực 27 nạp 15 nộ; Nội Lực 10 nạp 6 nội lực.
+        let s = of(&cat, &player(1, 22, [7, 0, 0, 0]));
+        assert_eq!((s.potentials[0], s.potentials[3]), (27, 31));
+        assert_eq!((3.0 * s.heart).round(), 11.0);
+        assert_eq!((3.0 * s.peach).round(), 15.0);
+        assert_eq!((3.0 * s.yin).round(), 6.0);
+    }
+
+    #[test]
+    fn lightning_uses_agility_and_gear_adds_up() {
+        let cat = Catalog::builtin();
+        // Lôi: Tấn công ⌊0,8125 × Thân Pháp + 4⌋, HP 4 × Thể Lực, Né tránh ⌊1,5 × Thân Pháp⌋.
+        let mut p = player(2, 1, [0, 12, 0, 0]);
+        let s = of(&cat, &p);
+        // Thân Pháp 20 + 12 = 32: ⌊26 + 4⌋ = 30, HP 4 × 10, Né tránh ⌊1,5 × 32⌋ = 48.
+        assert_eq!((s.attack, s.max_hp, s.evasion), (30, 40, 48));
+        // Kiếm gỗ (+2 tấn công), Áo vải (+1 phòng thủ, +20 HP).
         p.equipment = vec![
             Equipped {
                 slot: 0,
@@ -104,35 +179,21 @@ mod tests {
                 item_id: 4,
             },
         ];
+        let s2 = of(&cat, &p);
         assert_eq!(
-            of(&cat, &p),
-            Stats {
-                attack: 4 + 3 + 2 * 2 + 2,
-                defense: 3 + 1,
-                max_hp: 100 + 40 + 10 + 20,
-                max_mp: 50 + 20 + 5
-            }
+            (s2.attack, s2.defense, s2.max_hp),
+            (s.attack + 2, s.defense + 1, s.max_hp + 20)
         );
         p.character.hp = 9999;
         clamp(&cat, &mut p);
-        assert_eq!(p.character.hp, 170);
+        assert_eq!(p.character.hp, s2.max_hp);
     }
 
     #[test]
     fn huge_rules_stop_at_the_database_limit() {
         let mut cat = Catalog::builtin();
-        cat.character.hp_per_vitality = crate::world::VALUE_MAX;
-        let p = Player {
-            character: Character {
-                level: 150,
-                alloc: [0, u16::MAX, 0, 0],
-                ..Default::default()
-            },
-            bag: Vec::new(),
-            quests: Vec::new(),
-            equipment: Vec::new(),
-            skills: Vec::new(),
-        };
+        cat.elements[0].hp_per_vitality = crate::world::VALUE_MAX;
+        let p = player(1, 150, [0, 0, 0, u16::MAX]);
         assert_eq!(of(&cat, &p).max_hp, STAT_MAX);
     }
 }

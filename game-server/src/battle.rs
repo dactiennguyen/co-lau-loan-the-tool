@@ -1,14 +1,15 @@
 //! Trận đấu match-3 với quái, do server tính. Server giữ bàn và bộ sinh số; client chỉ gửi nước đi.
 //!
 //! Mỗi lượt: kiểm nước đi hợp lệ, đổi chỗ, chạy hết chuỗi (`match3::settle`) với viên mới ngẫu nhiên, rồi tính
-//! hiệu quả cho bên vừa đi theo số viên đã ăn (kể cả viên bị nổ):
+//! hiệu quả cho bên vừa đi theo số viên đã ăn (kể cả viên bị nổ). Công thức đo trên game gốc (F2,
+//! docs/app/events/07-auto-battle.md#công-thức-sát-thương):
 //!
 //! | Viên | Hiệu quả |
 //! |---|---|
-//! | kiếm (cả kiếm lửa) | sát thương = số viên × (`attack` − phòng thủ đối thủ, ít nhất 1); nộ đầy thì gấp đôi rồi nộ về 0 |
-//! | tim | hồi `heal_per_heart` HP mỗi viên |
-//! | âm dương | thêm `mana_per_yin_yang` nội lực mỗi viên |
-//! | đào | thêm `rage_per_peach` nộ mỗi viên (tối đa `rage_full`), tính sau sát thương của chính lượt đó |
+//! | kiếm (cả kiếm lửa) | `n` kiếm gây `n × H / 3`, `H` là đòn 3 kiếm (`hit3`); có thể hụt (gây 0) hay chí mạng; nộ đầy thì gấp đôi rồi nộ về 0 |
+//! | tim | hồi `heart` HP mỗi viên (người chơi: theo Thể Lực) |
+//! | âm dương | thêm `yin` nội lực mỗi viên (theo Nội Lực), tới `max_mp` |
+//! | đào | thêm `peach` nộ mỗi viên (theo Cường Lực), tối đa `rage_full`, tính sau sát thương của chính lượt đó |
 //! | giọt nước, sao, vàng | chỉ người chơi: EXP, Xu, nhận khi thắng |
 //!
 //! Có đoạn ≥ 4 thì bên đó đi tiếp. Hết nước thì server xếp lại bàn. HP đối thủ về 0 là hết trận.
@@ -40,17 +41,66 @@ pub enum BattleResult {
     Fled,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Một bên trong trận.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fighter {
     pub hp: u32,
     pub max_hp: u32,
+    /// Nội lực: vào trận là 0, hết trận là mất.
     pub mp: u32,
     pub max_mp: u32,
     pub rage: u32,
-    /// Sát thương mỗi viên kiếm (trước khi trừ phòng thủ của đối thủ).
+    pub level: u16,
     pub attack: u32,
-    /// Bớt bấy nhiêu sát thương mỗi viên kiếm đối thủ ăn (còn ít nhất 1).
     pub defense: u32,
+    pub accuracy: i32,
+    pub evasion: i32,
+    /// Chí mạng (%).
+    pub crit: u32,
+    /// HP mỗi viên tim, nội lực mỗi viên âm dương, nộ mỗi viên đào.
+    pub heart: f64,
+    pub yin: f64,
+    pub peach: f64,
+}
+
+impl Fighter {
+    pub fn mob(m: &MobDef, max_mp: u32) -> Fighter {
+        Fighter {
+            hp: m.hp,
+            max_hp: m.hp,
+            mp: 0,
+            max_mp,
+            rage: 0,
+            level: m.level,
+            attack: m.attack,
+            defense: m.defense,
+            accuracy: m.accuracy,
+            evasion: m.evasion,
+            crit: m.crit,
+            heart: m.heart,
+            yin: m.yin,
+            peach: m.peach,
+        }
+    }
+}
+
+/// Đòn 3 kiếm của `a` đánh `d`, chưa tính hụt, chí mạng, nộ:
+/// `Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ)`. Hệ số cấp không dưới 0,1.
+pub fn hit3(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    let gap = a.level as f64 - d.level as f64;
+    a.attack as f64 * (1.0 + r.level_gap * gap).max(0.1) * r.defense_k
+        / (r.defense_k + d.defense as f64)
+}
+
+/// Xác suất đòn kiếm của `a` hụt `d`: `1 / (1 + e^(−(Né tránh của d − Chính xác của a) / miss_scale))`.
+pub fn miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    let z = (d.evasion as f64 - a.accuracy as f64) / r.miss_scale;
+    1.0 / (1.0 + (-z).exp())
+}
+
+/// Số thực sang u32, làm tròn (âm, NaN thành 0; quá lớn thành u32::MAX).
+fn round(v: f64) -> u32 {
+    v.round() as u32
 }
 
 /// Một lượt đã đi, đủ để client chạy lại.
@@ -62,6 +112,10 @@ pub struct Turn {
     pub spawns: Vec<i16>,
     pub cleared: [u32; 7],
     pub damage: u32,
+    /// Đòn kiếm hụt (sát thương 0 dù có ăn kiếm).
+    pub missed: bool,
+    /// Chí mạng.
+    pub crit: bool,
     /// Sát thương được nhân đôi nhờ nộ đầy.
     pub doubled: bool,
     pub heal: u32,
@@ -71,6 +125,15 @@ pub struct Turn {
     pub reshuffled: Option<Board>,
     /// CRC của bàn cuối lượt (sau khi xếp lại nếu có).
     pub crc: u32,
+}
+
+/// Kết quả một lần dùng kỹ năng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cast {
+    pub damage: u32,
+    pub heal: u32,
+    /// Phần kiếm của kỹ năng được nhân đôi nhờ nộ đầy.
+    pub doubled: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -89,7 +152,7 @@ pub struct Battle {
 }
 
 impl Battle {
-    /// Trận mới, người chơi đi trước.
+    /// Trận mới, người chơi đi trước. Nội lực hai bên bắt đầu từ 0, tối đa `player.max_mp`.
     pub fn new(spawn_id: u32, mob: &MobDef, player: Fighter, mut rng: Rng) -> Battle {
         let board = match3::new_board(&mut rng);
         Battle {
@@ -97,16 +160,8 @@ impl Battle {
             mob_id: mob.id,
             board,
             rng,
+            mob: Fighter::mob(mob, player.max_mp),
             player,
-            mob: Fighter {
-                hp: mob.hp,
-                max_hp: mob.hp,
-                mp: 0,
-                max_mp: mob.mp,
-                rage: 0,
-                attack: mob.attack,
-                defense: mob.defense,
-            },
             turn: Side::Player,
             exp: 0,
             xu: 0,
@@ -142,32 +197,35 @@ impl Battle {
             Side::Player => (&mut self.player, &mut self.mob),
             Side::Mob => (&mut self.mob, &mut self.player),
         };
-        let per_sword = if me.attack == 0 {
-            0
-        } else {
-            me.attack.saturating_sub(foe.defense).max(1)
-        };
-        let mut damage = o.count(piece::SWORD).saturating_mul(per_sword);
-        let mut doubled = false;
-        if damage > 0 && me.rage >= rules.rage_full {
-            damage = damage.saturating_mul(2);
-            doubled = true;
-            me.rage = 0;
+        let swords = o.count(piece::SWORD);
+        let (mut damage, mut missed, mut crit, mut doubled) = (0, false, false, false);
+        if swords > 0 && me.attack > 0 {
+            if self.rng.next_f64() < miss_chance(me, foe, rules) {
+                missed = true;
+            } else {
+                let mut d = swords as f64 * hit3(me, foe, rules) / 3.0;
+                if self.rng.next_f64() * 100.0 < me.crit as f64 {
+                    d *= rules.crit_multiplier;
+                    crit = true;
+                }
+                if me.rage >= rules.rage_full {
+                    d *= 2.0;
+                    doubled = true;
+                    me.rage = 0;
+                }
+                damage = round(d).max(1);
+            }
         }
         foe.hp = foe.hp.saturating_sub(damage);
-        let heal = o
-            .count(piece::HEART)
-            .saturating_mul(rules.heal_per_heart)
-            .min(me.max_hp.saturating_sub(me.hp));
+        let heal =
+            round(o.count(piece::HEART) as f64 * me.heart).min(me.max_hp.saturating_sub(me.hp));
         me.hp += heal;
-        let mana = o
-            .count(piece::YIN_YANG)
-            .saturating_mul(rules.mana_per_yin_yang)
-            .min(me.max_mp.saturating_sub(me.mp));
+        let mana =
+            round(o.count(piece::YIN_YANG) as f64 * me.yin).min(me.max_mp.saturating_sub(me.mp));
         me.mp += mana;
         me.rage = me
             .rage
-            .saturating_add(o.count(piece::PEACH).saturating_mul(rules.rage_per_peach))
+            .saturating_add(round(o.count(piece::PEACH) as f64 * me.peach))
             .min(rules.rage_full);
         let foe_dead = foe.hp == 0;
         if side == Side::Player {
@@ -197,6 +255,8 @@ impl Battle {
             spawns,
             cleared: o.cleared,
             damage,
+            missed,
+            crit,
             doubled,
             heal,
             mana,
@@ -215,15 +275,16 @@ impl Battle {
         self.play(Side::Mob, mv, rules).ok()
     }
 
-    /// Bên `side` dùng kỹ năng: tốn `mp` nội lực, gây `damage` (không trừ phòng thủ), hồi `heal`, rồi mất lượt.
-    /// Trả `(sát thương, hồi máu)` thật sự.
+    /// Bên `side` dùng kỹ năng: tốn `mp` nội lực, rồi mất lượt. Kỹ năng gây sát thương (`damage` > 0) đánh
+    /// `H + damage` với `H` là đòn 3 kiếm (`hit3`; nộ đầy thì `H` gấp đôi rồi nộ về 0), không hụt. Hồi `heal`.
     pub fn cast(
         &mut self,
         side: Side,
         mp: u32,
         damage: u32,
         heal: u32,
-    ) -> Result<(u32, u32), String> {
+        rules: &BattleRules,
+    ) -> Result<Cast, String> {
         if self.result.is_some() {
             return Err("Trận đã kết thúc".into());
         }
@@ -238,7 +299,18 @@ impl Battle {
             return Err(format!("Không đủ nội lực: cần {mp}, có {}", me.mp));
         }
         me.mp -= mp;
-        let dealt = damage.min(foe.hp);
+        let mut doubled = false;
+        let mut hit = 0;
+        if damage > 0 {
+            let mut h = hit3(me, foe, rules);
+            if me.rage >= rules.rage_full {
+                h *= 2.0;
+                doubled = true;
+                me.rage = 0;
+            }
+            hit = round(h).saturating_add(damage);
+        }
+        let dealt = hit.min(foe.hp);
         foe.hp -= dealt;
         let healed = heal.min(me.max_hp.saturating_sub(me.hp));
         me.hp += healed;
@@ -251,7 +323,11 @@ impl Battle {
         } else {
             self.turn = side.other();
         }
-        Ok((dealt, healed))
+        Ok(Cast {
+            damage: dealt,
+            heal: healed,
+            doubled,
+        })
     }
 
     /// Hết giờ lượt: bên đang đi mất lượt.
@@ -284,16 +360,53 @@ mod tests {
     use super::*;
     use crate::world::Catalog;
 
+    /// Người chơi không bao giờ hụt, không chí mạng.
     fn player() -> Fighter {
         Fighter {
             hp: 100,
             max_hp: 100,
             mp: 0,
-            max_mp: 50,
+            max_mp: 100,
             rage: 0,
-            attack: 5,
+            level: 1,
+            attack: 20,
             defense: 0,
+            accuracy: 1_000_000,
+            evasion: 0,
+            crit: 0,
+            heart: 3.0,
+            yin: 2.0,
+            peach: 5.0,
         }
+    }
+
+    /// Sát thương `n` kiếm theo công thức, như `play`.
+    fn swords(n: u32, b: &Battle, double: bool) -> u32 {
+        let h = hit3(&b.player, &b.mob, &BattleRules::default());
+        round(n as f64 * h / 3.0 * if double { 2.0 } else { 1.0 }).max(1)
+    }
+
+    #[test]
+    fn hit3_matches_the_measured_hits() {
+        let r = BattleRules::default();
+        let f = |level, attack, defense| Fighter {
+            level,
+            attack,
+            defense,
+            ..player()
+        };
+        // Ttuananh, Tấn công 160, cấp 34, đánh Cá Sấu cấp 31 (P.Thủ 24): đòn 3 kiếm 150.
+        assert_eq!(round(hit3(&f(34, 160, 0), &f(31, 0, 24), &r)), 150);
+        // Cá Sấu (Tấn công 109) đánh manina cấp 29, P.Thủ 24: 100–101 (đo 100).
+        let h = hit3(&f(31, 109, 0), &f(29, 0, 24), &r);
+        assert!((100.0..101.5).contains(&h), "{h}");
+        // Né tránh bằng chính xác: hụt một nửa; chênh 130 về phía người đánh: hụt 27%.
+        let (mut a, mut d) = (player(), player());
+        a.accuracy = 200;
+        d.evasion = 200;
+        assert_eq!(miss_chance(&a, &d, &r), 0.5);
+        a.accuracy = 330;
+        assert!((miss_chance(&a, &d, &r) - 0.2689).abs() < 0.001);
     }
 
     fn sword_board() -> Board {
@@ -330,8 +443,9 @@ mod tests {
         );
         let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &rules).unwrap();
         assert!(t.cleared[0] >= 3);
-        assert_eq!(t.damage, t.cleared[0] * 5);
-        assert_eq!(b.mob.hp, 60 - t.damage);
+        assert!(!t.missed && !t.crit);
+        assert_eq!(t.damage, swords(t.cleared[0], &b, false));
+        assert_eq!(b.mob.hp, mob.hp - t.damage);
         assert_eq!(t.crc, b.board.crc32());
         assert!(b.board.is_full());
         if !t.extra_turn {
@@ -352,7 +466,7 @@ mod tests {
             .play(Side::Player, Move::new(6, 2, 7, 2), &BattleRules::default())
             .unwrap();
         assert!(t.doubled);
-        assert_eq!(t.damage, t.cleared[0] * 5 * 2);
+        assert_eq!(t.damage, swords(t.cleared[0], &b, true));
         assert!(b.player.rage < 100);
     }
 
@@ -387,26 +501,46 @@ mod tests {
     }
 
     #[test]
-    fn a_skill_costs_mana_and_the_turn() {
+    fn a_skill_hits_like_three_swords_plus_its_damage() {
         let cat = Catalog::builtin();
+        let r = BattleRules::default();
         let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+        b.mob.hp = 1000;
+        b.mob.max_hp = 1000;
         assert_eq!(
-            b.cast(Side::Player, 10, 15, 0).unwrap_err(),
-            "Không đủ nội lực: cần 10, có 0"
+            b.cast(Side::Player, 25, 11, 0, &r).unwrap_err(),
+            "Không đủ nội lực: cần 25, có 0"
         );
-        b.player.mp = 30;
+        b.player.mp = 60;
         b.player.hp = 90;
-        assert_eq!(b.cast(Side::Player, 10, 15, 20).unwrap(), (15, 10));
+        let h3 = swords(3, &b, false);
+        // Như Hỏa Cầu Thuật: W × 3 + K.
+        let c = b.cast(Side::Player, 25, 11, 20, &r).unwrap();
+        assert_eq!((c.damage, c.heal, c.doubled), (h3 + 11, 10, false));
         assert_eq!(
             (b.mob.hp, b.player.mp, b.player.hp, b.turn),
-            (45, 20, 100, Side::Mob)
+            (1000 - h3 - 11, 35, 100, Side::Mob)
         );
         assert_eq!(
-            b.cast(Side::Player, 10, 15, 0).unwrap_err(),
+            b.cast(Side::Player, 25, 11, 0, &r).unwrap_err(),
             "Chưa tới lượt"
         );
+        // Nộ đầy: phần kiếm gấp đôi, K không.
         b.turn = Side::Player;
-        assert_eq!(b.cast(Side::Player, 10, 999, 0).unwrap(), (45, 0));
+        b.player.rage = 100;
+        let c = b.cast(Side::Player, 25, 11, 0, &r).unwrap();
+        assert_eq!(
+            (c.damage, c.doubled, b.player.rage),
+            (swords(3, &b, true) + 11, true, 0)
+        );
+        // Kỹ năng chỉ hồi máu không đánh.
+        b.turn = Side::Player;
+        b.player.mp = 50;
+        assert_eq!(b.cast(Side::Player, 50, 0, 5, &r).unwrap().damage, 0);
+        b.turn = Side::Player;
+        b.player.mp = 25;
+        b.mob.hp = 5;
+        assert_eq!(b.cast(Side::Player, 25, 11, 0, &r).unwrap().damage, 5);
         assert_eq!(b.result, Some(BattleResult::Won));
     }
 

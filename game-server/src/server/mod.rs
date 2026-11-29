@@ -391,6 +391,8 @@ where
                                 let s = cat.start;
                                 (c.map, c.x, c.y) = (s.map, s.x, s.y);
                             }
+                            // Công thức chỉ số hay đồ đổi: HP không vượt mức tối đa mới.
+                            stats::clamp(cat, p);
                             quests::refresh(cat, p, &mut out);
                             snap = Some(p.clone());
                         }),
@@ -790,8 +792,10 @@ fn character(w: Writer, c: &Character) -> Writer {
     c.appearance.iter().fold(w, |w, &v| w.u8(v))
 }
 
-/// CharacterInfo: khối nhân vật, rồi `u64 exp, u64 exp lên cấp, u32 hp, u32 hp tối đa, u32 nội lực,
-/// u32 nội lực tối đa, u64 xu, u16 bản đồ, u16 x, u16 y`.
+/// CharacterInfo: khối nhân vật, rồi `u64 exp, u64 exp lên cấp, u32 hp, u32 hp tối đa, u64 xu, u16 bản đồ, u16 x,
+/// u16 y, u32 điểm tiềm năng còn, u16 × 4 điểm đã cộng, u32 điểm kỹ năng, u32 × 4 tiềm năng (đã gồm khởi đầu của
+/// hệ, cấp và đồ), u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%)`. Tiềm năng theo thứ tự
+/// Cường Lực, Thân Pháp, Nội Lực, Thể Lực.
 fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let c = &p.character;
     let st = stats::of(cat, p);
@@ -800,19 +804,20 @@ fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u64(characters::exp_to_next(c.level))
         .u32(c.hp)
         .u32(st.max_hp)
-        .u32(c.mp)
-        .u32(st.max_mp)
         .u64(c.xu)
         .u16(c.map)
         .u16(c.x)
         .u16(c.y)
         .u32(c.points);
-    c.alloc
+    let w = c.alloc.iter().fold(w, |w, &v| w.u16(v)).u32(c.skill_points);
+    st.potentials
         .iter()
-        .fold(w, |w, &v| w.u16(v))
-        .u32(c.skill_points)
+        .fold(w, |w, &v| w.u32(v))
         .u32(st.attack)
         .u32(st.defense)
+        .u32(st.accuracy)
+        .u32(st.evasion)
+        .u32(st.crit)
         .into_bytes()
 }
 
@@ -827,8 +832,8 @@ fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
 }
 
 /// Skills: các kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần,
-/// u8 cấp đã học (0 là chưa), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương, u32 hồi máu` (hiệu quả ở cấp đã học,
-/// chưa học thì ở cấp 1).
+/// u8 cấp đã học (0 là chưa), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương cộng thêm, u32 hồi máu` (hiệu quả ở
+/// cấp đã học, chưa học thì ở cấp 1). Kỹ năng có sát thương đánh thêm một đòn 3 kiếm của người dùng.
 fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let mine: Vec<_> = cat
         .skills
@@ -1070,9 +1075,13 @@ pub mod client {
         pub character: Character,
         pub exp_to_next: u64,
         pub max_hp: u32,
-        pub max_mp: u32,
+        /// Cường Lực, Thân Pháp, Nội Lực, Thể Lực.
+        pub potentials: [u32; 4],
         pub attack: u32,
         pub defense: u32,
+        pub accuracy: u32,
+        pub evasion: u32,
+        pub crit: u32,
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {
@@ -1082,8 +1091,6 @@ pub mod client {
         let exp_to_next = rd.u64()?;
         c.hp = rd.u32()?;
         let max_hp = rd.u32()?;
-        c.mp = rd.u32()?;
-        let max_mp = rd.u32()?;
         c.xu = rd.u64()?;
         c.map = rd.u16()?;
         c.x = rd.u16()?;
@@ -1093,15 +1100,22 @@ pub mod client {
             *v = rd.u16()?;
         }
         c.skill_points = rd.u32()?;
-        let (attack, defense) = (rd.u32()?, rd.u32()?);
-        rd.done().then_some(Info {
+        let mut potentials = [0; 4];
+        for v in potentials.iter_mut() {
+            *v = rd.u32()?;
+        }
+        let info = Info {
             character: c,
             exp_to_next,
             max_hp,
-            max_mp,
-            attack,
-            defense,
-        })
+            potentials,
+            attack: rd.u32()?,
+            defense: rd.u32()?,
+            accuracy: rd.u32()?,
+            evasion: rd.u32()?,
+            crit: rd.u32()?,
+        };
+        rd.done().then_some(info)
     }
 
     /// Một ô của Bag.
@@ -1277,6 +1291,7 @@ pub mod client {
         pub skill: u32,
         pub name: String,
         pub damage: u32,
+        pub doubled: bool,
         pub heal: u32,
         pub mp: u32,
         pub player: FighterInfo,
@@ -1292,6 +1307,7 @@ pub mod client {
             skill: rd.u32()?,
             name: rd.str()?,
             damage: rd.u32()?,
+            doubled: rd.u8()? == 1,
             heal: rd.u32()?,
             mp: rd.u32()?,
             player: read_fighter(&mut rd)?,
@@ -1316,6 +1332,7 @@ pub mod client {
         pub mob: u32,
         pub name: String,
         pub level: u16,
+        pub element: u8,
         pub x: u16,
         pub y: u16,
         /// 0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh.
@@ -1331,6 +1348,7 @@ pub mod client {
                     mob: rd.u32()?,
                     name: rd.str()?,
                     level: rd.u16()?,
+                    element: rd.u8()?,
                     x: rd.u16()?,
                     y: rd.u16()?,
                     state: rd.u8()?,
@@ -1375,6 +1393,7 @@ pub mod client {
         pub mob: u32,
         pub name: String,
         pub level: u16,
+        pub element: u8,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         pub turn_secs: u8,
@@ -1390,6 +1409,7 @@ pub mod client {
             mob: rd.u32()?,
             name: rd.str()?,
             level: rd.u16()?,
+            element: rd.u8()?,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             turn_secs: rd.u8()?,
@@ -1407,6 +1427,8 @@ pub mod client {
         pub spawns: Vec<i16>,
         pub cleared: [u16; 7],
         pub damage: u32,
+        pub missed: bool,
+        pub crit: bool,
         pub doubled: bool,
         pub heal: u32,
         pub mana: u32,
@@ -1436,6 +1458,8 @@ pub mod client {
             spawns,
             cleared,
             damage: rd.u32()?,
+            missed: rd.u8()? == 1,
+            crit: rd.u8()? == 1,
             doubled: rd.u8()? == 1,
             heal: rd.u32()?,
             mana: rd.u32()?,

@@ -11,7 +11,8 @@ use crate::world::{near, Catalog, EquipSlot, NpcDef, TALK_RANGE};
 /// Số lượng lớn nhất một lần mua hay bán.
 pub const TRADE_MAX: u16 = 999;
 
-/// Dùng món ở ô `slot` (bình máu, bình nội lực) ngoài trận: hồi HP, nội lực tới mức tối đa.
+/// Dùng món ở ô `slot` ngoài trận: hồi HP tới mức tối đa. Nội lực không giữ qua trận, nên bình chỉ có nội lực
+/// thì chỉ dùng được trong trận (`server::fight::use_item`).
 pub fn use_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
     let it = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
     let def = cat
@@ -21,23 +22,18 @@ pub fn use_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> R
         .use_effect
         .as_ref()
         .ok_or(format!("{} không dùng được", def.name))?;
+    if effect.hp == 0 {
+        return Err(format!("{} chỉ dùng được trong trận", def.name));
+    }
     let st = stats::of(cat, p);
     let c = &mut p.character;
     let hp = effect.hp.min(st.max_hp.saturating_sub(c.hp));
-    let mp = effect.mp.min(st.max_mp.saturating_sub(c.mp));
-    if hp == 0 && mp == 0 {
-        return Err(if effect.hp > 0 && effect.mp == 0 {
-            "HP đã đầy".into()
-        } else if effect.mp > 0 && effect.hp == 0 {
-            "Nội lực đã đầy".into()
-        } else {
-            "HP và nội lực đã đầy".into()
-        });
+    if hp == 0 {
+        return Err("HP đã đầy".into());
     }
     c.hp += hp;
-    c.mp += mp;
     items::take_at(&mut p.bag, slot, 1);
-    out.notices.push(heal_text(&def.name, hp, mp));
+    out.notices.push(heal_text(&def.name, hp, 0));
     out.character_changed = true;
     out.bag_changed = true;
     Ok(())
@@ -260,9 +256,9 @@ mod tests {
     fn player(cat: &Catalog) -> Player {
         Player {
             character: Character {
+                element: 1, // Hỏa: HP 6 × Thể Lực, cấp 1 là 60
                 level: 1,
-                hp: 40,
-                mp: 50,
+                hp: 10,
                 map: 1,
                 x: 880,
                 y: 400, // cạnh Thợ Rèn (900, 400)
@@ -281,22 +277,25 @@ mod tests {
         let mut p = player(&cat);
         let mut out = Outcome::default();
         use_item(&cat, &mut p, 0, &mut out).unwrap();
-        assert_eq!((p.character.hp, items::count(&p.bag, 1)), (90, 9));
-        use_item(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
-        assert_eq!(p.character.hp, 100, "chỉ hồi tới mức tối đa");
+        assert_eq!(
+            (p.character.hp, items::count(&p.bag, 1)),
+            (60, 9),
+            "chỉ hồi tới mức tối đa"
+        );
+        assert_eq!(out.notices, ["Dùng Bình máu nhỏ: +50 HP"]);
         assert_eq!(
             use_item(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
             "HP đã đầy"
         );
         assert_eq!(
             use_item(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-            "Nội lực đã đầy"
+            "Bình nội lực nhỏ chỉ dùng được trong trận"
         );
         assert_eq!(
             use_item(&cat, &mut p, 2, &mut Outcome::default()).unwrap_err(),
             "Kiếm gỗ không dùng được"
         );
-        assert_eq!(items::count(&p.bag, 1), 8);
+        assert_eq!(items::count(&p.bag, 1), 9);
     }
 
     #[test]
@@ -318,7 +317,7 @@ mod tests {
                 }
             ]
         );
-        assert_eq!(stats::of(&cat, &p).max_hp, 120);
+        assert_eq!(stats::of(&cat, &p).max_hp, 60 + 20);
         assert_eq!(
             equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
             "Bình máu nhỏ không mặc được"
@@ -336,10 +335,10 @@ mod tests {
         assert_eq!(items::at(&p.bag, slot).unwrap().item_id, 3);
         assert_eq!(p.equipment[0].item_id, 6);
 
-        // Cởi áo (+20 HP) ở cấp 5: HP tối đa 200 → 180, HP đầy bị giới hạn lại.
-        p.character.hp = 200;
+        // Cởi áo (+20 HP) ở cấp 5 (Thể Lực 14): HP tối đa 104 → 84, HP đầy bị giới hạn lại.
+        p.character.hp = 104;
         unequip(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
-        assert_eq!(p.character.hp, 180);
+        assert_eq!(p.character.hp, 84);
         assert_eq!(
             unequip(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
             "Ô áo đang trống"
@@ -361,9 +360,10 @@ mod tests {
             "Chỉ còn 0 điểm tiềm năng"
         );
         p.character.points = 5;
-        add_points(&mut p, 1, 3, &mut Outcome::default()).unwrap();
-        assert_eq!((p.character.points, p.character.alloc), (2, [0, 3, 0, 0]));
-        assert_eq!(stats::of(&cat, &p).max_hp, 130);
+        // 3 điểm Thể Lực: HP 6 × 13.
+        add_points(&mut p, 3, 3, &mut Outcome::default()).unwrap();
+        assert_eq!((p.character.points, p.character.alloc), (2, [0, 0, 0, 3]));
+        assert_eq!(stats::of(&cat, &p).max_hp, 78);
         assert_eq!(
             add_points(&mut p, 4, 1, &mut Outcome::default()).unwrap_err(),
             "Chỉ số không có"
@@ -397,7 +397,8 @@ mod tests {
             learn_skill(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
             "Cầu Lửa đã đạt cấp tối đa"
         );
-        assert_eq!(cat.skill(1).unwrap().effect(5), (35, 0));
+        // Như Hỏa Cầu Thuật: K = 11 + 8 mỗi cấp.
+        assert_eq!(cat.skill(1).unwrap().effect(5), (43, 0));
     }
 
     #[test]

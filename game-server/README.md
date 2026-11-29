@@ -49,7 +49,7 @@ Client đăng ký, đăng nhập sai rồi đúng, Ping, vào game; chưa có nh
 ← Giới Tính: Nam, Nữ
 …
 ← Tạo nhân vật: Trần Thủ Độ (hệ 4, cấp 1)
-← Nhân vật Trần Thủ Độ (hệ 4, cấp 1): HP 100/100, nội lực 50/50, EXP 0/100, Xu 0, bản đồ 1 (200, 300)
+← Nhân vật Trần Thủ Độ (hệ 4, cấp 1): HP 50/50, tiềm năng [10, 20, 10, 10], Tấn công 13, P.Thủ 10, chính xác 40, né tránh 60, chí mạng 7%, EXP 0/100, Xu 0, bản đồ 1 (200, 300)
 ← Túi đồ 4/42 ô:
     ô 0: Bình máu nhỏ ×10
     ô 1: Bình nội lực nhỏ ×10
@@ -113,10 +113,10 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 11 | Challenge | `u32 mã spawn` (con quái trong gói Mobs). Phải đứng trong 3 ô quanh quái; quái sẵn sàng |
 | 12 | BattleMove | `u8 r1, u8 c1, u8 r2, u8 c2`: đổi chỗ hai ô kề nhau (hàng 0 ở trên). Nước sai hay chưa tới lượt chỉ bị báo (Notice) |
 | 13 | Flee | rỗng. Bỏ chạy: không thưởng |
-| 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP/nội lực. Trong trận, ở lượt mình: hồi rồi mất lượt |
+| 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận). Trong trận, ở lượt mình: hồi HP/nội lực rồi mất lượt |
 | 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
 | 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền): cởi vào túi |
-| 17 | AddPoints | `u8 chỉ số (0 Sức mạnh, 1 Thể lực, 2 Nội công, 3 Phòng thủ), u16 số điểm` |
+| 17 | AddPoints | `u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm` |
 | 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng |
 | 19 | Buy | `u32 mã NPC, u32 mã vật phẩm, u16 số lượng` (1–999). Đứng gần, đủ Xu, túi đủ chỗ |
 | 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng |
@@ -134,7 +134,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Bag, Equipment, Skills, Quests |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
-| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng, u16×4 điểm đã cộng (Sức mạnh, Thể lực, Nội công, Phòng thủ), u32 điểm kỹ năng, u32 sức đánh, u32 phòng thủ`. Mức tối đa, sức đánh, phòng thủ đã tính cả đồ đang mặc |
+| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%)`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
 | 9 | Bag | `u8 sức chứa` (42), `u8 số ô có đồ`; mỗi ô: `u8 ô (0..41), u32 mã vật phẩm, str tên, u16 số lượng` |
 | 10 | Quests | nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm (từ 0), u32 tiến độ, u8 số bước`; mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng (túi đầy) |
 | 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời` |
@@ -142,16 +142,16 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 13 | Notice | `str thông báo` (lên cấp, túi đầy, chưa lại gần NPC, chưa đủ cấp qua cổng…) |
 | 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y`. Gửi lúc vào game và sau khi qua cổng |
 | 15 | Position | `u16 x, u16 y`: vị trí server đang giữ, khi Move bị từ chối. Client phải đưa nhân vật về đây |
-| 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Gửi sau Map và sau mỗi trận |
-| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp`, khối chỉ số người chơi, khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn` |
-| 18 | BattleTurn | một lượt (của người chơi hoặc quái): `u8 bên (0/1), u8 r1, c1, r2, c2, u16 n, n × u8 viên mới rơi, u16×7 số viên đã ăn, u32 sát thương, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ u8×64 bàn mới], u32 CRC của bàn` |
+| 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Gửi sau Map và sau mỗi trận |
+| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ`, khối chỉ số người chơi (`u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ`; nội lực vào trận là 0/100), khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn` |
+| 18 | BattleTurn | một lượt (của người chơi hoặc quái): `u8 bên (0/1), u8 r1, c1, r2, c2, u16 n, n × u8 viên mới rơi, u16×7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ u8×64 bàn mới], u32 CRC của bàn` |
 | 19 | BattleSkip | `u8 bên`: hết giờ, bên đó mất lượt |
 | 20 | BattleEnd | `u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu, u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`; sau đó CharacterInfo, Bag, Quests, Mobs |
 | 21 | Equipment | đồ đang mặc. `u8 n`; mỗi món: `u8 ô trang bị, u32 mã, str tên` |
 | 22 | Shop | `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại` |
 | 23 | BattleItem | dùng bình trong trận: `u8 bên, u32 mã, str tên, u32 HP hồi, u32 nội lực hồi`, khối người chơi |
-| 24 | Skills | kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần, u8 cấp đã học (0 chưa học), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương, u32 hồi máu` |
-| 25 | BattleCast | dùng kỹ năng trong trận: `u8 bên, u32 mã, str tên, u32 sát thương, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)` |
+| 24 | Skills | kỹ năng hệ của nhân vật học được. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u16 cấp nhân vật cần, u8 cấp đã học (0 chưa học), u8 cấp tối đa, u32 nội lực tốn, u32 sát thương cộng thêm (K), u32 hồi máu` |
+| 25 | BattleCast | dùng kỹ năng trong trận: `u8 bên, u32 mã, str tên, u32 sát thương, u8 gấp đôi, u32 hồi máu, u32 nội lực tốn`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận)` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -172,11 +172,11 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 
 **Nhân vật** (`src/characters.rs`), cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName` bên Unity: sáu hàng Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ (bộ lựa chọn hiện là bộ tạm); tên 5–15 ký tự gồm chữ, số, dấu cách, đưa về NFC; mỗi tài khoản một nhân vật; tên không trùng trên cả server (không phân biệt hoa thường).
 
-Nhân vật mới: cấp 1, đầy HP và nội lực, 0 EXP, 0 Xu, ở bản đồ 1 (200, 300). HP tối đa `100 + 20×(cấp−1)`, nội lực tối đa `50 + 10×(cấp−1)`, EXP lên cấp `100×cấp²`: **công thức tạm** của project, chưa theo game.
+Nhân vật mới: cấp 1, đầy HP (theo hệ, xem [Chỉ số](#chỉ-số-theo-hệ)), 0 EXP, 0 Xu, ở chỗ xuất hiện trong `data/world.toml`. EXP lên cấp `100×cấp²` và cấp tối đa 150 là **số tạm** của project, chưa theo game.
 
-Lên cấp: EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc, lên cấp thì hồi đầy HP và nội lực; cấp tối đa 150 (tạm).
+Lên cấp: EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc; mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP.
 
-**Túi đồ** (`src/items.rs`): 42 ô như game. Danh mục vật phẩm là bộ tạm (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải); nhân vật mới có sẵn 10 bình máu, 10 bình nội lực, kiếm gỗ, áo vải.
+**Túi đồ** (`src/items.rs`): 42 ô như game. Nhân vật mới có sẵn `start_items` (bộ mẫu: 10 bình máu, 10 bình nội lực, kiếm gỗ, áo vải).
 
 Thêm đồ vào túi: dồn vào ô cùng loại còn chỗ (bình máu xếp tới 99), rồi sang ô trống nhỏ nhất; không đủ chỗ cho tất cả thì không thêm gì.
 
@@ -239,20 +239,29 @@ Luật bàn cờ ở `src/match3.rs`, chép từ `games/Assets/Games/Core/Match3
 
 Trận (`src/battle.rs`, nối gói tin ở `src/server/fight.rs`) **do server tính**: server giữ bàn và bộ sinh số, kiểm từng nước đi, sinh viên mới, chạy AI quái, tính sát thương. Client chỉ gửi nước đi. Mỗi BattleTurn mang danh sách viên mới đã rơi và CRC của bàn: client chạy lại lượt đó bằng `ListRefill` rồi so CRC (`client::replay` trong Rust; `BoardHash.Crc32` bên C#).
 
+Công thức là số đo trên game gốc (F2, 1033 trận đã ghi; [07-auto-battle](../docs/app/events/07-auto-battle.md#công-thức-sát-thương)):
+
 | Viên | Hiệu quả (cho bên vừa đi) |
 |---|---|
-| kiếm, kiếm lửa | sát thương = số viên × sức đánh; nộ đầy thì gấp đôi rồi nộ về 0 |
-| tim | hồi `heal_per_heart` HP mỗi viên |
-| âm dương | thêm `mana_per_yin_yang` nội lực mỗi viên |
-| đào | thêm `rage_per_peach` nộ mỗi viên (tối đa `rage_full`) |
-| giọt nước, sao, vàng | chỉ người chơi: EXP, Xu, nhận khi thắng |
+| kiếm, kiếm lửa | `n` kiếm gây `n × H / 3` (làm tròn, ít nhất 1), `H` là đòn 3 kiếm dưới đây. Có thể **hụt** (cả đòn gây 0) hay **chí mạng** (× 1,5); nộ đầy thì gấp đôi rồi nộ về 0 |
+| tim | hồi `heart` HP mỗi viên (người chơi: 0,35/3 × Thể Lực) |
+| âm dương | thêm `yin` nội lực mỗi viên (người chơi: 1,86/3 × √Nội Lực), tới 100 |
+| đào | thêm `peach` nộ mỗi viên (người chơi: (12,4 + Cường Lực / 10,3) / 3), tối đa 100 |
+| giọt nước, sao, vàng | chỉ người chơi: 2 EXP, 4 EXP, 2 Xu mỗi viên, nhận khi thắng |
 
-Viên bị nổ cũng tính cho bên vừa đi. Sức đánh của người chơi là `player_attack_base + player_attack_per_level × cấp`; của quái là `attack` trong dữ liệu. Quái chọn nước theo trọng số `ai` (như `MobAi` bên C#).
+```text
+Đòn 3 kiếm  H = Tấn công × (1 + 0,0175 × (cấp bên đánh − cấp bên bị đánh)) × 200 / (200 + P.Thủ bên bị đánh)
+Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
+Chí mạng    xác suất = Chí mạng %, sát thương × 1,5 (quái mặc định 0%: game gốc không thấy quái chí mạng)
+Kỹ năng     H + K (K = damage của kỹ năng); nộ đầy thì H gấp đôi; không hụt
+```
+
+Viên bị nổ cũng tính cho bên vừa đi. Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150 (test `hit3_matches_the_measured_hits`). Các hệ số nằm trong `[battle]` (`level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`). Quái chọn nước theo trọng số `ai` (như `MobAi` bên C#).
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
-- **Hết trận**: HP một bên về 0. Thắng: EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Thua: HP còn `lose_hp_percent`% HP tối đa, không thưởng. Bỏ chạy: giữ HP lúc đó, không thưởng.
-- HP và nội lực **mang qua trận**: vào trận với HP đang có, hết trận lưu lại.
-- **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, nội lực, vị trí.
+- **Hết trận**: HP một bên về 0. Thắng: EXP và Xu của quái cộng phần ăn được trong trận, đồ rơi theo xác suất (túi đầy thì mất món đó, có báo), tiến độ bước nhiệm vụ diệt quái. Thua: HP còn `lose_hp_percent`% HP tối đa (chưa đo trên game gốc), không thưởng. Bỏ chạy: giữ HP lúc đó, không thưởng.
+- **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100 (100 = 4 thành), hết trận là mất, như game gốc. Nộ cũng bắt đầu từ 0.
+- **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, vị trí.
 - Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác (server báo "Đang trong trận").
 - Kết quả trận (HP, EXP, cấp, Xu, đồ rơi, nhiệm vụ) lưu trong một transaction như mọi thao tác khác.
 
@@ -263,9 +272,13 @@ Viên bị nổ cũng tính cho bên vừa đi. Sức đánh của người chơ
 id = 1
 name = "Lợn Rừng"
 level = 2
+element = 1           # hệ, chỉ để hiện (game gốc không có luật khắc hệ nào đo được)
 hp = 60
-mp = 30
-attack = 4            # sát thương mỗi viên kiếm quái ăn
+attack = 8            # Tấn công, P.Thủ: tính như của người chơi
+defense = 4
+accuracy = 200        # chính xác, né tránh (quái game gốc: né tránh −400…−130)
+evasion = -300
+heart = 3.0           # HP mỗi viên tim; yin, peach: nội lực, nộ mỗi viên
 exp = 30              # thưởng khi thắng
 xu = 15
 ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
@@ -279,16 +292,16 @@ x = 800
 y = 400
 respawn_secs = 10
 
-[battle]              # không khai thì dùng mặc định
+[battle]              # không khai thì dùng mặc định (số đo F2)
 turn_secs = 30
-heal_per_heart = 3
+level_gap = 0.0175
 ```
 
-Mọi con số (sức đánh, hồi máu, nộ, EXP) là **số tạm** của project, đổi trong `[battle]` và `[[mob]]`. Chưa có: kỹ năng, quái dùng kỹ năng, dùng bình trong trận, đánh boss nhiều người.
+Chỉ số của hai quái mẫu là số của project, chọn theo thang của quái game gốc cùng cấp. Mô phỏng 300 trận (người chơi chưa cộng điểm): nhân vật cấp 1 thắng Lợn Rừng 70% (Thủy) tới 93% (Hỏa); Sói Xám (cấp 4) khó hơn rõ. Chưa có: quái dùng kỹ năng, đánh boss nhiều người.
 
 ## Vật phẩm, trang bị, chỉ số, cửa hàng
 
-Tất cả nằm trong `data/world.toml`: `[[item]]` (vật phẩm), `shop` của NPC, `[character]` (công thức chỉ số), `start_items` (túi khởi đầu). Logic ở `src/inventory.rs` và `src/stats.rs`.
+Tất cả nằm trong `data/world.toml`: `[[item]]` (vật phẩm), `shop` của NPC, `[character]` và `[[element]]` (công thức chỉ số), `start_items` (túi khởi đầu). Logic ở `src/inventory.rs` và `src/stats.rs`.
 
 ```toml
 [[item]]
@@ -304,7 +317,9 @@ id = 3
 name = "Kiếm gỗ"
 price = 100
 sell = 25
-equip = { slot = "weapon", level = 1, attack = 2 }   # slot: weapon, armor, hat, shoes, ring, necklace
+equip = { slot = "weapon", level = 1, attack = 2 }
+# slot: weapon, armor, hat, shoes, ring, necklace. Cộng tiềm năng: power, agility, inner, vitality.
+# Cộng thẳng: attack, defense, hp, accuracy, evasion, crit (như các mã chỉ số của đồ trong game).
 
 [[npc]]
 id = 2
@@ -313,18 +328,25 @@ name = "Thợ Rèn"
 shop = [3, 4, 5, 6]   # NPC có shop thì bán các món này và mua lại đồ của người chơi
 ```
 
-**Chỉ số** (`stats.rs`) không lưu mà tính mỗi lần, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi theo:
+<a id="chỉ-số-theo-hệ"></a>
 
-| Chỉ số | Công thức (số mặc định, đổi trong `[character]`, `[battle]`) |
-|---|---|
-| HP tối đa | 100 + 20 × (cấp − 1) + 10 × Thể lực + HP của đồ |
-| Nội lực tối đa | 50 + 10 × (cấp − 1) + 5 × Nội công + nội lực của đồ |
-| Sức đánh (mỗi viên kiếm) | 4 + 1 × cấp + 2 × Sức mạnh + sức đánh của đồ |
-| Phòng thủ | 1 × Phòng thủ + phòng thủ của đồ; mỗi viên kiếm đối thủ ăn bớt bấy nhiêu sát thương (còn ít nhất 1) |
+**Chỉ số** (`stats.rs`) không lưu mà tính mỗi lần, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi theo. Công thức đo trên game gốc (F2, 66 lần chụp chỉ số của ba nhân vật Hỏa, Thủy, Lôi; [12-skills-items](../docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng)). Bốn tiềm năng: **Cường Lực, Thân Pháp, Nội Lực, Thể Lực** (đã gồm phần đồ cộng):
 
-- **Điểm**: mỗi lần lên cấp nhận 5 điểm tiềm năng và 1 điểm kỹ năng; lên cấp thì hồi đầy HP, nội lực.
-- **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Trong trận: ở lượt mình, dùng xong mất lượt.
-- **Mặc đồ**: đủ cấp; ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống. Cởi đồ làm mức tối đa giảm thì HP, nội lực bị giới hạn lại.
+| Chỉ số | Hỏa | Thủy | Lôi |
+|---|---|---|---|
+| Tiềm năng ở cấp 1 | 20, 10, 10, 10 | 10, 20, 10, 10 | 10, 20, 10, 10 (chưa đo) |
+| Tấn công | Cường Lực | ⌊1,3 × Nội Lực⌋ | ⌊0,8125 × Thân Pháp + 4⌋ |
+| HP tối đa | 6 × Thể Lực | 5 × Thể Lực | 4 × Thể Lực |
+| P.Thủ | ⌊Thân Pháp / 2⌋ | như Hỏa | như Hỏa |
+| Chính xác | 3 × Thân Pháp | 2 × Thân Pháp | 3 × Thân Pháp |
+| Né tránh | 2 × Thân Pháp | 3 × Thân Pháp | ⌊1,5 × Thân Pháp⌋ |
+| Chí mạng (%) | ⌊5 + Thân Pháp / 9⌋ | ⌊5 + Thân Pháp / 8⌋ | ⌊5 + Thân Pháp / 8⌋ |
+
+Mỗi chỉ số cộng thêm phần đồ cộng thẳng. Phần riêng của hệ ở `[[element]]`, phần chung ở `[character]`. Kiểm bằng các mẫu đo được: Hỏa cấp 3 với Cường Lực 22 có Tấn công 22, Chính xác 30, Né tránh 20, Chí mạng 6; Thủy cấp 2 có Chính xác 40, Né tránh 60, Chí mạng 7 (test `matches_the_measured_characters`). Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; quái hệ Thủy chỉ có Tấn công cao hơn quái cùng cấp.
+
+- **Điểm**: mỗi lần lên cấp nhận 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP. Gợi ý của game: cộng vào chỉ số chính của hệ (Hỏa Cường Lực, Lôi Thân Pháp, Thủy Nội Lực); Nội Lực còn giúp âm dương nạp nhanh hơn, Thể Lực thêm HP và lượng máu tim hồi.
+- **Dùng vật phẩm**: chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo và không mất bình. Bình nội lực chỉ dùng trong trận. Trong trận: ở lượt mình, dùng xong mất lượt.
+- **Mặc đồ**: đủ cấp; ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống. Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
 - **Cửa hàng**: phải đứng gần NPC (3 ô), như nói chuyện. Mua cần đủ Xu và túi đủ chỗ; bán theo giá `sell`.
 - Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán khi đang trong trận.
 
@@ -339,13 +361,13 @@ name = "Cầu Lửa"
 element = 1           # 1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ
 level = 1             # cấp nhân vật tối thiểu
 max_level = 5         # mặc định 5
-mp = 10               # nội lực mỗi lần dùng
-damage = 15           # sát thương ở cấp kỹ năng 1
-damage_per_level = 5  # thêm mỗi cấp kỹ năng
+mp = 25               # nội lực mỗi lần dùng (25 = 1 thành, thanh nội lực 100)
+damage = 11           # K ở cấp kỹ năng 1
+damage_per_level = 8  # thêm mỗi cấp kỹ năng
 # heal, heal_per_level: hồi máu
 ```
 
-Trong trận, ở lượt mình: tốn nội lực, gây sát thương (không bị phòng thủ trừ) và/hoặc hồi máu, rồi mất lượt (BattleCast). Nội lực có được từ viên âm dương. Bộ mẫu có 2 kỹ năng mỗi hệ (tên do project đặt). Chưa có: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ (phá ô, đổi viên), hiệu ứng kéo dài nhiều lượt.
+Trong trận, ở lượt mình: tốn nội lực rồi mất lượt (BattleCast). Kỹ năng có `damage` đánh **đòn 3 kiếm của người dùng cộng K**, như game gốc (`W × (3 + số kiếm bị phá) + K`; ở đây kỹ năng chưa phá ô nên là `3W + K`); nộ đầy thì phần đòn 3 kiếm gấp đôi; không hụt. Nội lực có được từ viên âm dương hay bình nội lực. Bộ mẫu có 2 kỹ năng mỗi hệ (tên do project đặt). Chưa có: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ (phá ô, đổi viên), hiệu ứng kéo dài nhiều lượt.
 
 ## Nhiệm vụ
 
@@ -374,7 +396,7 @@ reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số l
 | `kill` | thắng `count` trận với quái `mob` | có |
 | `reach` | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) | có |
 
-**Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Số quá lớn cũng bị từ chối, để chỉ số không tràn và vừa cột database: mã vật phẩm/kỹ năng/nhiệm vụ tối đa 2147483647; HP, nội lực, sức đánh, phòng thủ, sát thương, hồi máu và các hệ số `[character]`, `[battle]` tối đa 1000000 (`VALUE_MAX`); giá, EXP, Xu thưởng tối đa 10^12 (`XU_MAX`). Ví dụ:
+**Kiểm tra lúc khởi động.** Server đọc file và liệt kê mọi chỗ sai rồi không chạy: mã trùng, điểm xuất hiện/NPC/cổng nằm ngoài bản đồ, cổng dẫn tới bản đồ không có, NPC/quái/bản đồ/vật phẩm không có, NPC ở bản đồ không có, nhiệm vụ yêu cầu nhiệm vụ không có hoặc yêu cầu nhau thành vòng, bước thiếu `text`, `count` bằng 0, trường lạ (gõ sai tên trường cũng bị bắt), chữ quá dài (tên tối đa 100 ký tự, `text`/`say` 500, mô tả 2000), quá 50 bước hay quá 20 vật phẩm thưởng một nhiệm vụ (để mỗi gói gửi xuống nằm gọn trong một khung 64 KB). Hệ: phải có đủ ba hệ 1, 2, 4 trong `[[element]]`; kỹ năng và quái chỉ dùng hệ có (hoặc 0). Số quá lớn cũng bị từ chối, để chỉ số không tràn và vừa cột database: mã vật phẩm/kỹ năng/nhiệm vụ tối đa 2147483647; HP, tấn công, phòng thủ, chính xác, né tránh, sát thương, hồi máu và các hệ số `[character]`, `[[element]]`, `[battle]` tối đa 1000000 (`VALUE_MAX`; hệ số thực phải không âm); giá, EXP, Xu thưởng tối đa 10^12 (`XU_MAX`). Ví dụ:
 
 ```text
 Dữ liệu thế giới sai, server không chạy.
@@ -395,12 +417,13 @@ Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, t
 
 ## Database
 
-`migrations/0001_accounts_characters.sql` … `0004_points_equipment_skills.sql`:
+`migrations/0001_accounts_characters.sql` … `0005_element_stats.sql`:
 
 - `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
-- `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, nội lực, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào hai ràng buộc này để báo đúng lỗi khi hai người tạo cùng lúc.
+- `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào hai ràng buộc này để báo đúng lỗi khi hai người tạo cùng lúc.
 - `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
-- `characters` (0004): thêm điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số (`p_strength`, `p_vitality`, `p_energy`, `p_defense`). Nhân vật có trước được bù điểm của các cấp đã lên.
+- `characters` (0004): thêm điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số. Nhân vật có trước được bù điểm của các cấp đã lên.
+- `characters` (0005): 4 tiềm năng thành `p_power`, `p_agility`, `p_inner`, `p_vitality` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực); điểm đã cộng được trả lại hết (`points = 4 × (cấp − 1)`) vì ý nghĩa đổi; bỏ cột `mp` (nội lực không giữ qua trận).
 - `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
 - `character_skills`: kỹ năng đã học (`character_id`, `skill_id`, `level`).
 - `character_quests`: tiến độ nhiệm vụ (`character_id`, `quest_id`, `step`, `progress`, `done`). Chỉ lưu tiến độ; nội dung nhiệm vụ ở `data/world.toml`.
@@ -414,12 +437,12 @@ src/
   accounts.rs    băm mật khẩu, register/login
   characters.rs  bảng lựa chọn, luật tên, chỉ số theo cấp, tạo nhân vật
   items.rs       túi 42 ô: thêm (xếp chồng), trừ, lấy theo ô
-  stats.rs       chỉ số tính từ cấp, điểm, đồ đang mặc
+  stats.rs       chỉ số tính từ hệ, cấp, điểm, đồ đang mặc (công thức F2 của game gốc)
   inventory.rs   dùng vật phẩm, mặc/cởi đồ, cộng điểm, học kỹ năng, mua/bán ở cửa hàng
   world.rs       đọc và kiểm tra data/world.toml (bản đồ, NPC, cổng, quái, vật phẩm, kỹ năng, nhiệm vụ), khoảng cách
   movement.rs    kiểm tra bước đi (tốc độ)
   match3.rs      luật bàn cờ, AI quái (chép từ C#)
-  battle.rs      trận đấu: lượt, hiệu quả các viên, thắng thua
+  battle.rs      trận đấu: lượt, sát thương, hụt, chí mạng, hiệu quả các viên, thắng thua
   mobs.rs        trạng thái quái trên bản đồ (đang bị đánh, chờ hồi sinh)
   rng.rs         bộ sinh số có seed
   quests.rs      xử lý sự kiện nhiệm vụ, trả thưởng
@@ -445,5 +468,6 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback.
 5. Giới hạn số kết nối và số lần đăng ký theo IP trước khi mở ra ngoài.
 6. Thế giới: lưới ô và ô cấm của bản đồ (chặn đi xuyên tường), người chơi xung quanh.
-8. Trận đấu: quái dùng kỹ năng, kỹ năng tác động lên bàn cờ, boss nhiều người đánh.
 7. Mỗi nhân vật chỉ một kết nối trong game: vào game ở máy khác thì đẩy kết nối cũ ra (hiện hai kết nối cùng lúc vẫn được, transaction giữ cho dữ liệu không hỏng, nhưng vị trí lưu theo kết nối thoát sau).
+8. Trận đấu: quái dùng kỹ năng, kỹ năng phá ô trên bàn (`W × (3 + S) + K` với S kiếm bị phá), boss nhiều người đánh.
+9. Số còn tạm: bảng EXP lên cấp (game gốc có bảng mốc riêng, ví dụ cấp 2: 50 → 150, cấp 3: 150 → 300), tiềm năng khởi đầu của hệ Lôi, HP còn lại khi thua.

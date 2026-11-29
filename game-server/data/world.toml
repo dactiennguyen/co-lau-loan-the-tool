@@ -9,8 +9,8 @@
 #   level  : đạt cấp `level`                       (tự xong khi đủ cấp)
 #   talk   : nói chuyện với NPC `npc`
 #   give   : đưa `count` vật phẩm `item` cho NPC `npc` (nói chuyện với NPC khi trong túi đủ; vật phẩm bị trừ)
-#   kill   : thắng `count` trận với quái `mob`     (chờ có hệ thống trận đấu)
-#   reach  : vào bản đồ `map`                      (chờ có di chuyển)
+#   kill   : thắng `count` trận với quái `mob`
+#   reach  : vào bản đồ `map`
 # `say` (không bắt buộc): lời NPC khi bước talk/give xong.
 # Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
 
@@ -19,23 +19,62 @@ start = { map = 1, x = 200, y = 400 }
 # Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
 start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
 
-# Công thức chỉ số (số tạm). HP tối đa = hp_base + hp_per_level × (cấp − 1) + hp_per_vitality × Thể lực + đồ;
-# nội lực tương tự. Mỗi lần lên cấp nhận points_per_level điểm tiềm năng và skill_points_per_level điểm kỹ năng.
+# Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng).
+# Bốn tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Phần chung cho mọi hệ ở [character], phần riêng ở
+# [[element]]. Không khai thì dùng mặc định trong src/world.rs (cùng các số này).
 [character]
-hp_base = 100
-hp_per_level = 20
-hp_per_vitality = 10
-mp_base = 50
-mp_per_level = 10
-mp_per_energy = 5
-attack_per_strength = 2   # sức đánh mỗi điểm Sức mạnh
-defense_per_point = 1     # mỗi điểm Phòng thủ bớt 1 sát thương mỗi viên kiếm đối thủ ăn
-points_per_level = 5
+points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1
 skill_points_per_level = 1
+vitality_per_level = 1
+defense_per_agility = 0.5       # P.Thủ = ⌊Thân Pháp / 2⌋ + đồ
+crit_base = 5.0                 # Chí mạng % = ⌊5 + Thân Pháp / crit_agility_divisor của hệ⌋ + đồ
+heart_per_vitality = 0.116667   # HP mỗi viên tim = 0,35/3 × Thể Lực
+yin_per_sqrt_inner = 0.62       # nội lực mỗi viên âm dương = 1,86/3 × √Nội Lực
+peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lực / 10,3) / 3
+peach_per_power = 0.032362
+mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành); vào trận là 0, hết trận là mất
+
+# Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_add⌋ + đồ (attack_stat: power
+# Cường Lực, agility Thân Pháp, inner Nội Lực). HP = hp_per_vitality × Thể Lực + đồ. Chính xác, né tránh =
+# hệ số × Thân Pháp + đồ. Không có luật khắc hệ (game gốc không đo được luật nào).
+[[element]]
+id = 1
+name = "Hỏa"
+start = [20, 10, 10, 10]
+attack_stat = "power"
+attack_mul = 1.0
+hp_per_vitality = 6
+accuracy_per_agility = 3.0
+evasion_per_agility = 2.0
+crit_agility_divisor = 9.0
+
+[[element]]
+id = 2
+name = "Lôi"
+start = [10, 20, 10, 10]        # chưa đo trên game gốc
+attack_stat = "agility"
+attack_mul = 0.8125
+attack_add = 4.0                # ⌊0,8125 × Thân Pháp + 4⌋ (= làm tròn 0,8125 × Thân Pháp + 3,5)
+hp_per_vitality = 4
+accuracy_per_agility = 3.0
+evasion_per_agility = 1.5
+crit_agility_divisor = 8.0
+
+[[element]]
+id = 4
+name = "Thủy"
+start = [10, 20, 10, 10]
+attack_stat = "inner"
+attack_mul = 1.3
+hp_per_vitality = 5
+accuracy_per_agility = 2.0
+evasion_per_agility = 3.0
+crit_agility_divisor = 8.0
 
 # Vật phẩm. stack: số lượng tối đa một ô. price: giá mua ở cửa hàng; sell: giá cửa hàng mua lại (0 là không bán
-# được). use: công dụng khi dùng. equip: trang bị (slot: weapon, armor, hat, shoes, ring, necklace; level: cấp
-# tối thiểu; attack, defense, hp, mp: chỉ số cộng thêm).
+# được). use: công dụng khi dùng (hp hồi máu; mp thêm nội lực, chỉ dùng được trong trận). equip: trang bị (slot:
+# weapon, armor, hat, shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner,
+# vitality; cộng thẳng attack, defense, hp, accuracy, evasion, crit).
 [[item]]
 id = 1
 name = "Bình máu nhỏ"
@@ -50,7 +89,7 @@ name = "Bình nội lực nhỏ"
 stack = 99
 price = 20
 sell = 5
-use = { mp = 30 }
+use = { mp = 25 }
 
 [[item]]
 id = 3
@@ -71,7 +110,7 @@ id = 5
 name = "Nón lá"
 price = 150
 sell = 40
-equip = { slot = "hat", level = 2, defense = 1 }
+equip = { slot = "hat", level = 2, defense = 1, agility = 2 }
 
 [[item]]
 id = 6
@@ -146,72 +185,81 @@ to_x = 1480
 to_y = 400
 
 # Kỹ năng: element là hệ học được (1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ); level: cấp nhân vật tối thiểu; mỗi cấp kỹ năng
-# tốn 1 điểm kỹ năng, tối đa max_level. Dùng trong trận ở lượt của mình: tốn mp nội lực, mất lượt; sát thương
-# (không bị phòng thủ trừ) = damage + damage_per_level × (cấp kỹ năng − 1), hồi máu tương tự với heal.
+# tốn 1 điểm kỹ năng, tối đa max_level. Dùng trong trận ở lượt của mình: tốn mp nội lực (25 = 1 thành), mất lượt.
+# Kỹ năng có damage đánh một đòn 3 kiếm của người dùng cộng damage + damage_per_level × (cấp kỹ năng − 1), như
+# game gốc (W × 3 + K); nộ đầy thì phần đòn 3 kiếm gấp đôi. heal hồi máu tương tự.
 [[skill]]
 id = 1
 name = "Cầu Lửa"
 element = 1
 level = 1
-mp = 10
-damage = 15
-damage_per_level = 5
+mp = 25
+damage = 11
+damage_per_level = 8
 
 [[skill]]
 id = 2
 name = "Mưa Lửa"
 element = 1
 level = 3
-mp = 20
+mp = 50
 damage = 30
-damage_per_level = 8
+damage_per_level = 10
 
 [[skill]]
 id = 3
 name = "Sấm Sét"
 element = 2
 level = 1
-mp = 10
-damage = 14
-damage_per_level = 5
+mp = 25
+damage = 11
+damage_per_level = 8
 
 [[skill]]
 id = 4
 name = "Lôi Bạo"
 element = 2
 level = 3
-mp = 20
-damage = 28
-damage_per_level = 8
+mp = 50
+damage = 30
+damage_per_level = 10
 
 [[skill]]
 id = 5
 name = "Mũi Băng"
 element = 4
 level = 1
-mp = 10
-damage = 12
-damage_per_level = 4
+mp = 25
+damage = 11
+damage_per_level = 8
 
 [[skill]]
 id = 6
 name = "Suối Hồi Sinh"
 element = 4
 level = 2
-mp = 15
+mp = 50
 heal = 30
 heal_per_level = 10
 
-# Quái: chỉ số trong trận. attack là sát thương mỗi viên kiếm quái ăn; exp, xu là thưởng khi thắng (cộng thêm
-# giọt nước, sao, vàng người chơi ăn trong trận). ai: trọng số chọn nước (kiếm, tim, âm dương, đào, giọt, sao,
-# vàng), như MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
+# Quái: hệ (chỉ để hiện), Tấn công và P.Thủ tính sát thương như người chơi; accuracy, evasion là chính xác và né
+# tránh (quái game gốc: né tránh −400…−130, chính xác 150…400); heart, yin, peach là HP, nội lực, nộ mỗi viên tim,
+# âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
+# sao, vàng người chơi ăn trong trận). ai: trọng số chọn nước (kiếm, tim, âm dương, đào, giọt, sao, vàng), như
+# MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
 [[mob]]
 id = 1
 name = "Lợn Rừng"
 level = 2
+element = 1
 hp = 60
-mp = 30
-attack = 4
+attack = 8
+defense = 4
+accuracy = 200
+evasion = -300
+heart = 3.0
+yin = 2.5
+peach = 4.3
 exp = 30
 xu = 15
 ai = { piece = [0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03], extra_turn = 1.49, first_found = 1.02 }
@@ -221,9 +269,15 @@ drops = [{ item = 1, qty = 1, chance = 0.3 }]
 id = 2
 name = "Sói Xám"
 level = 4
-hp = 90
-mp = 30
-attack = 6
+element = 4
+hp = 100
+attack = 13
+defense = 7
+accuracy = 220
+evasion = -280
+heart = 3.5
+yin = 2.7
+peach = 4.4
 exp = 50
 xu = 25
 ai = { piece = [0.45, 0.30, 0.20, 0.20, -0.05, -0.05, -0.05], extra_turn = 1.5, first_found = 0.5 }
@@ -270,19 +324,20 @@ x = 2200
 y = 400
 respawn_secs = 20
 
-# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số tạm của project.
+# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2), trừ lose_hp_percent.
+# Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
+# đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
 [battle]
 turn_secs = 30          # mỗi lượt của người chơi; hết giờ mất lượt
-heal_per_heart = 3      # HP hồi mỗi viên tim
-mana_per_yin_yang = 2   # nội lực mỗi viên âm dương
-rage_per_peach = 5      # nộ mỗi viên đào; đủ rage_full thì đòn kiếm sau gấp đôi
-rage_full = 100
+rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi về 0
+level_gap = 0.0175      # mỗi cấp chênh đổi 1,75% sát thương
+defense_k = 200.0
+miss_scale = 130.0
+crit_multiplier = 1.5
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
 xu_per_gold = 2         # Xu mỗi thỏi vàng
-player_attack_base = 4  # sát thương mỗi viên kiếm = base + per_level × cấp
-player_attack_per_level = 1
-lose_hp_percent = 33    # thua thì còn 33% HP tối đa
+lose_hp_percent = 33    # thua thì còn 33% HP tối đa (chưa đo trên game gốc)
 
 [[quest]]
 id = 1
