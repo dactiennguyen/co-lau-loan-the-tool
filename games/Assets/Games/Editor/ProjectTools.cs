@@ -33,6 +33,8 @@ namespace Games.EditorTools
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
+            // Không dừng game khi cửa sổ bị che hay mất focus (sau này còn giữ kết nối server).
+            PlayerSettings.runInBackground = true;
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { MainScene },

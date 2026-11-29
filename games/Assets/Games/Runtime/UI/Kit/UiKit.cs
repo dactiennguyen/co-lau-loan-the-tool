@@ -311,6 +311,8 @@ namespace Games.UI
             RectTransform row = Row(name, parent, 10, 32);
             var layout = row.GetComponent<HorizontalLayoutGroup>();
             layout.childForceExpandWidth = false;
+            // Ô vuông giữ đúng cỡ của nó, không bị kéo cao theo hàng (dòng chữ hai hàng).
+            layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.MiddleLeft;
 
             Image box = Image("Box", row, Theme.field, Rounded);
