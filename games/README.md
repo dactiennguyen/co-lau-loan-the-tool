@@ -59,16 +59,39 @@ Giao diện mặc định là màu tạm. Để dùng hình đã được cấp 
 
 ```text
 Assets/Games/
-  Core/            C# thuần, không phụ thuộc Unity (test được bằng NUnit)
-    Match3/        Bàn cờ: đoạn ≥3, rơi, lấp, chuỗi, thêm lượt, kiếm lửa nổ 3×3, nước hợp lệ, CRC32
-    Ai/            Quái chọn nước bằng bốc thăm có trọng số (chưa nối vào trận)
-    Auth/          Luật tài khoản, đăng ký/đăng nhập/tạo nhân vật trên máy
+  Core/                       C# thuần, không phụ thuộc Unity
+    Match3/                   Bàn cờ: đoạn ≥3, rơi, lấp, chuỗi, thêm lượt, kiếm lửa nổ 3×3, nước hợp lệ, CRC32
+    Ai/                       Quái chọn nước bằng bốc thăm có trọng số (chưa nối vào trận)
+    Auth/                     Luật tài khoản, đăng ký/đăng nhập/tạo nhân vật trên máy
   Runtime/
-    App/GameApp.cs Điểm vào, chuyển màn, lưu tài khoản ra file
-    UI/            Bộ dựng giao diện bằng code (UiKit), Theme, ThemeLoader, các màn hình
-  Editor/          Menu Games: scene chính, build macOS; nhập hình Licensed
-  Tests/EditMode/  Test bàn cờ và tài khoản
+    App/GameApp.cs            Điểm vào, chuyển màn, lưu tài khoản ra file
+    UI/
+      Kit/                    UiKit (dựng phần tử), Theme + ThemeLoader (hình thật), UiSpec (kích thước chung)
+      Framework/UiScreen.cs   Lớp cha của mọi màn: dựng một lần, hiện/ẩn, Tab/Enter
+      Common/                 Phần dùng chung giữa các màn (CharacterPreview)
+      Screens/                Mỗi màn một thư mục: <Tên>Screen.cs, và <Tên>Spec.cs nếu có số đo riêng
+        Splash/  Auth/ (khung, logo, nút thoát dùng chung cho đăng nhập/đăng ký)
+        Login/  Register/  ServerSelect/  CharacterCreate/  Lobby/
+  Editor/                     Menu Games: scene chính, build macOS; nhập hình Licensed
+  Tests/EditMode/             Test bàn cờ và tài khoản
+dotnet/                       Chạy test Core không cần Unity
 ```
+
+Thêm một màn mới:
+1. Tạo `Screens/<Tên>/<Tên>Screen.cs`, kế thừa `UiScreen`, dựng giao diện trong `Build`.
+2. Số đo riêng của màn đặt trong `<Tên>Spec.cs` (`partial class UiSpec`).
+3. Chuyển tới bằng `App.Show<TênScreen>()`.
+
+## Test không cần Unity
+
+.NET SDK cài ở `/Volumes/D/dotnet`:
+
+```sh
+export DOTNET_ROOT=/Volumes/D/dotnet
+/Volumes/D/dotnet/dotnet test games/dotnet/Tests/Games.Core.Tests.csproj
+```
+
+Lệnh này biên dịch `Core` với C# 9, .NET Standard 2.1 (giống Unity 2022.3) và chạy các test trong `Tests/EditMode`. Phần `Runtime`, `Editor` cần thư viện của Unity nên chỉ biên dịch được trong Unity.
 
 ## Việc tiếp theo
 

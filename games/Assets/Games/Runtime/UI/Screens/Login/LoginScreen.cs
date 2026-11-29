@@ -1,0 +1,77 @@
+using Games.Core.Auth;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Games.UI.Screens
+{
+    public sealed class LoginScreen : UiScreen
+    {
+        InputField username, password;
+        Toggle remember, agree;
+        Button submitButton;
+        Text message, fps;
+        bool busy;
+
+        protected override void Build(RectTransform root)
+        {
+            fps = AuthChrome.Build(root, App);
+            RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", UiSpec.Login.PanelSize, UiSpec.Login.PanelOffset, UiSpec.Login.Title);
+            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Login.Username);
+            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, UiSpec.Login.Password);
+            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ tài khoản", GameApp.Prefs.Remember);
+            UiKit.Place((RectTransform)remember.transform, UiSpec.Login.Remember);
+            message = Message(panel);
+            UiKit.Place(message.rectTransform, new UnityEngine.Rect(31, 190, 393, 44));
+            submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, UiSpec.Login.LoginButton);
+            AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, UiSpec.Login.RegisterButton);
+            agree = AuthChrome.Agree(panel, UiSpec.Login.AgreeBox, UiSpec.Login.AgreeText, true);
+            Keyboard(Submit, username, password);
+        }
+
+        public override void OnShow()
+        {
+            Say(message, "");
+            password.text = "";
+            if (GameApp.Prefs.Remember && string.IsNullOrEmpty(username.text)) username.text = GameApp.Prefs.LastUser;
+            Focus(string.IsNullOrEmpty(username.text) ? username : password);
+        }
+
+        protected override void Update()
+        {
+            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f))}";
+        }
+
+        async void Submit()
+        {
+            if (busy) return;
+            if (!agree.isOn)
+            {
+                Say(message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
+                return;
+            }
+            busy = true;
+            SetBusy(true);
+            Say(message, "");
+            AuthResult r = await App.Auth.Login(username.text, password.text);
+            busy = false;
+            SetBusy(false);
+            if (!r.Ok)
+            {
+                Say(message, r.Error);
+                Focus(password);
+                return;
+            }
+            GameApp.Prefs.Remember = remember.isOn;
+            GameApp.Prefs.LastUser = remember.isOn ? r.Session.Username : "";
+            App.Session = r.Session;
+            App.Show<ServerSelectScreen>();
+        }
+
+        void SetBusy(bool on)
+        {
+            submitButton.interactable = !on;
+            submitButton.GetComponentInChildren<Text>().text = on ? "ĐANG VÀO…" : "ĐĂNG NHẬP";
+            username.interactable = password.interactable = !on;
+        }
+    }
+}

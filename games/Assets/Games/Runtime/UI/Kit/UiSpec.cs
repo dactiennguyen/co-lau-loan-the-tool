@@ -10,47 +10,10 @@ namespace Games.UI
     /// và kích thước các hình trong APK (docs: captures/ui-assets-apk/sizes.tsv). Toạ độ trong khung là
     /// (x, y, rộng, cao) tính từ góc trên-trái của khung. Mục ghi "ước lượng" bị hộp thông báo che, cần đo lại.
     /// </summary>
-    public static class UiSpec
+    public static partial class UiSpec
     {
         public static readonly Vector2 Reference = new Vector2(1050, 600);
         public const float MatchHeight = 1f;
-
-        public static class Login
-        {
-            /// <summary>Khung đăng nhập 455×345, giữa màn, lệch xuống 5.</summary>
-            public static readonly Vector2 PanelSize = new Vector2(455, 345);
-            public static readonly Vector2 PanelOffset = new Vector2(0, -5);
-            /// <summary>Thẻ tiêu đề "ĐĂNG NHẬP" nằm vắt trên mép trên của khung.</summary>
-            public static readonly Rect Title = new Rect(92.5f, -12, 270, 33);
-            public static readonly Rect Username = new Rect(31, 36, 393, 45);
-            /// <summary>Ước lượng (bị che): ngay dưới ô tài khoản, cùng cỡ.</summary>
-            public static readonly Rect Password = new Rect(31, 95, 393, 45);
-            /// <summary>Ước lượng (bị che).</summary>
-            public static readonly Rect Remember = new Rect(33, 155, 300, 25);
-            public static readonly Rect LoginButton = new Rect(58, 242, 159, 41);
-            public static readonly Rect RegisterButton = new Rect(238, 242, 159, 41);
-            public static readonly Rect AgreeBox = new Rect(33, 289, 25, 25);
-            public static readonly Rect AgreeText = new Rect(62, 285, 370, 42);
-
-            public const int TitleFont = 21, InputFont = 21, ButtonFont = 21, TextFont = 17;
-        }
-
-        public static class Register
-        {
-            /// <summary>Ước lượng: cùng khung với đăng nhập, cao thêm một ô nhập.</summary>
-            public static readonly Vector2 PanelSize = new Vector2(455, 400);
-            public static readonly Vector2 PanelOffset = new Vector2(0, -5);
-            public static readonly Rect Title = new Rect(92.5f, -12, 270, 33);
-            public static readonly Rect Username = new Rect(31, 36, 393, 45);
-            public static readonly Rect Hint = new Rect(33, 82, 390, 20);
-            public static readonly Rect Password = new Rect(31, 106, 393, 45);
-            public static readonly Rect Confirm = new Rect(31, 162, 393, 45);
-            public static readonly Rect Message = new Rect(31, 212, 393, 22);
-            public static readonly Rect RegisterButton = new Rect(58, 297, 159, 41);
-            public static readonly Rect BackButton = new Rect(238, 297, 159, 41);
-            public static readonly Rect AgreeBox = new Rect(33, 344, 25, 25);
-            public static readonly Rect AgreeText = new Rect(62, 340, 370, 42);
-        }
 
         /// <summary>Các phần quanh màn đăng nhập (toạ độ theo mép màn).</summary>
         public static class Chrome
