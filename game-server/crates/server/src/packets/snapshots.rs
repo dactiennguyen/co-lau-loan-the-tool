@@ -257,7 +257,7 @@ fn mobs_and_players() {
     .with_catalog(cat.clone());
     check(
         "Mobs",
-        &mobs_body(&shared, 2),
+        &mobs_body(&shared, 2, 0),
         "00050000000100000001000c4ce1bba36e2052e1bbab6e6700010103200190000000000200000001000c4ce1bba36e2052e1bbab6e67000101044c0190000000000300000001000c4ce1bba36e2052e1bbab6e6700010105780190000000000400000002000953c3b3692058c3a16d000304076c0190000000000500000002000953c3b3692058c3a16d0003040898019000",
     );
     let p = player(&cat);
@@ -809,4 +809,15 @@ fn gift_code_packets() {
         &result_body(false, "Mã không tồn tại"),
         "0000164dc3a3206b68c3b46e672074e1bb936e2074e1baa169",
     );
+}
+
+#[test]
+fn zone_packets() {
+    use super::zones::{zone_body, zones_body};
+    check(
+        "Zones",
+        &zones_body(&[19, 6, 0, 1]),
+        "0400021314010006140200001403000114",
+    );
+    check("Zone", &zone_body((1, 20)), "00011464");
 }

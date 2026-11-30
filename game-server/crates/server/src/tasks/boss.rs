@@ -113,11 +113,14 @@ fn announce(shared: &Shared, spawn: u32, ev: &Event) {
         } => format!("{boss} đã tẩu thoát khỏi {map_name}"),
     };
     shared.presence.announce(&text);
-    shared.presence.send_on_map(
-        map,
-        s2c::MOBS,
-        &crate::packets::battle::mobs_body(shared, map),
-    );
+    // Mỗi khu có người một danh sách quái của khu đó (boss chung cả bản đồ).
+    for (zone, n) in shared.presence.zone_counts(map).into_iter().enumerate() {
+        if n > 0 {
+            let zone = zone as u8;
+            let body = crate::packets::battle::mobs_body(shared, map, zone);
+            shared.presence.send_in_room((map, zone), s2c::MOBS, &body);
+        }
+    }
 }
 
 pub(crate) fn reward_body(cat: &Catalog, spawn: u32, award: &Award, lines: &[String]) -> Vec<u8> {

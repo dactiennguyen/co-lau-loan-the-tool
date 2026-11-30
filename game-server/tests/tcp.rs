@@ -297,6 +297,9 @@ async fn enter_seeing(
         (info.character.map, info.character.x, info.character.y)
     );
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::ZONE);
+    assert_eq!(client::zones::zone(&f.payload), Some((map.id, 0, 100)));
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::MOBS);
     client::mobs(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
@@ -698,6 +701,7 @@ async fn whole_chain_through_the_portal() {
         opcodes(&got),
         [
             s2c::MAP,
+            s2c::ZONE,
             s2c::MOBS,
             s2c::PLAYERS,
             s2c::CHARACTER_INFO,
@@ -1448,6 +1452,7 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         element: c.element,
         appearance: c.appearance,
         map: 0,
+        zone: 0,
         x,
         y,
         battle,

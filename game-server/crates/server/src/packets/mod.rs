@@ -19,6 +19,7 @@ pub(crate) mod quests;
 pub(crate) mod ranking;
 pub(crate) mod smith;
 pub(crate) mod welfare;
+pub(crate) mod zones;
 
 #[cfg(test)]
 mod snapshots;

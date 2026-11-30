@@ -109,7 +109,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 Còn:
 - Chat riêng, lọc từ cấm (game gốc che bằng `*`), chặn chat và báo cáo; chat thế giới tốn Lượng như game gốc.
-- Chia theo khu khi đông (game gốc: mỗi khu tối đa 20 người).
+- Chia khu: **xong 01/12** ([zones.md](../../game-server/docs/rules/zones.md)).
 - Unity: vẽ người chơi khác, bong bóng chat, bảng chat (mốc 5).
 
 ### 7. Bản đồ chi tiết (M)
@@ -146,7 +146,7 @@ Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên
 - **Bảng xếp hạng**: **xong 30/11**, 7 tab ([ranking.md](../../game-server/docs/rules/ranking.md)); Sứ quân và 12 châu rỗng tới khi có bang hội, châu.
 - **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
 - **Bạn bè, chat riêng**: **xong 30/11** ([friends.md](../../game-server/docs/rules/friends.md)). Còn: **bang hội (sứ quân)**, chặn chat, lọc từ cấm.
-- **Chia khu** khi đông (tối đa 20 người mỗi khu); đồ rơi theo khu.
+- **Chia khu**: **xong 01/12** (100 khu, 20 người mỗi khu, quái và đồ rơi riêng từng khu, [zones.md](../../game-server/docs/rules/zones.md)).
 - **Chế tạo**: **xong 30/11** cho trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm ([craft.md](../../game-server/docs/rules/craft.md)). Còn: ô cánh, thưởng hệ và thưởng bộ của đồ chế tạo.
 
 ### 12. Nội dung game (việc của chủ project)
@@ -165,7 +165,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 |---|---|---|
 | 1 | Mục 3, 4 (phần server) | Đánh quái match-3 do server tính, nhiệm vụ diệt quái chạy được. **Xong 29/11** |
 | 2 | Mục 5, 8 | Trang bị, kỹ năng, cửa hàng: có vòng chơi lên cấp. **Xong 29/11**; đồ rơi, Xu khóa, hòm thư, Chợ trời, Pháp sư, cửa hàng thật **xong 30/11** (còn: chế tạo) |
-| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11**, lưới bản đồ và đồng bộ di chuyển **xong 30/11** (còn chat riêng, lọc từ cấm, chia khu) |
+| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11**, lưới bản đồ và đồng bộ di chuyển **xong 30/11** (chat riêng **xong 30/11**, chia khu **xong 01/12**; còn lọc từ cấm) |
 | 4 | Mục 9, 10, 11 | Hằng ngày, quản trị, TLS và giới hạn. **Hằng ngày và giới hạn xong 29/11** (còn quản trị, TLS) |
 | 5 | Mục 1, 2, màn trận đấu Unity | Nối Unity với server: chơi được trên client |
 

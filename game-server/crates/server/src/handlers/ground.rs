@@ -30,9 +30,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 pub(crate) async fn send_list<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
-    map: u16,
+    room: game_core::zones::Room,
 ) -> Result<(), String> {
-    let items = shared.ground.list(map);
+    let items = shared.ground.list(room);
     let cat = &shared.catalog;
     for (i, chunk) in items.chunks(PER_PACKET).enumerate() {
         let op = if i == 0 {
@@ -40,7 +40,7 @@ pub(crate) async fn send_list<W: AsyncWrite + Unpin>(
         } else {
             s2c::GROUND_ADD
         };
-        send(w, op, &items_body(cat, &shared.ground, map, chunk)).await?;
+        send(w, op, &items_body(cat, &shared.ground, room.0, chunk)).await?;
     }
     Ok(())
 }
@@ -61,9 +61,8 @@ pub(crate) async fn dropped<W: AsyncWrite + Unpin>(
     let max_x = cat
         .map(pos.map)
         .map_or(u16::MAX, |m| m.width.saturating_sub(1));
-    let placed = shared
-        .ground
-        .place(pos.map, id, (pos.x, pos.y), max_x, drops);
+    let room = (pos.map, presence::zone(conn));
+    let placed = shared.ground.place(room, id, (pos.x, pos.y), max_x, drops);
     let mut bodies = Vec::new();
     for &(gone, reason) in &placed.removed {
         bodies.push((s2c::GROUND_REMOVE, remove_body(pos.map, gone, reason)));
@@ -73,7 +72,7 @@ pub(crate) async fn dropped<W: AsyncWrite + Unpin>(
         bodies.push((s2c::GROUND_ADD, body));
     }
     for (op, body) in &bodies {
-        shared.presence.send_on_map_except(pos.map, id, *op, body);
+        shared.presence.send_in_room_except(room, id, *op, body);
     }
     for (op, body) in &bodies {
         send(w, *op, body).await?;
@@ -85,14 +84,14 @@ async fn picked<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     who: i64,
-    map: u16,
+    room: game_core::zones::Room,
     it: &GroundItem,
     reason: u8,
 ) -> Result<(), String> {
-    let body = remove_body(map, it.id, reason);
+    let body = remove_body(room.0, it.id, reason);
     shared
         .presence
-        .send_on_map_except(map, who, s2c::GROUND_REMOVE, &body);
+        .send_in_room_except(room, who, s2c::GROUND_REMOVE, &body);
     send(w, s2c::GROUND_REMOVE, &body).await
 }
 
@@ -107,7 +106,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     let (Some(who), Some(pos)) = (conn.character_id, conn.pos) else {
         return fail(w, "Chưa vào game").await;
     };
-    let map = pos.map;
+    let map = (pos.map, presence::zone(conn));
     let it = match shared.ground.take(map, id, who) {
         Ok(it) => it,
         Err(e) => return notice(w, e.text()).await,

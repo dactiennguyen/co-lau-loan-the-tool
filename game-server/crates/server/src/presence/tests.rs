@@ -18,6 +18,10 @@ fn info(id: i64, name: &str, map: u16, x: u16) -> PlayerInfo {
     PlayerInfo::of(&character(id, name, map, x), false)
 }
 
+fn show(p: &Presence, s: &mut Session, me: PlayerInfo, now: Instant) -> Vec<PlayerInfo> {
+    p.show(s, me, None, now).unwrap().1
+}
+
 fn drain(s: &mut Session) -> Vec<(u16, Vec<u8>)> {
     let mut v = Vec::new();
     while let Ok(p) = s.rx.as_mut().unwrap().try_recv() {
@@ -33,9 +37,9 @@ async fn players_on_a_map_see_each_other_come_and_go() {
     let p = Arc::new(Presence::default());
     let now = Instant::now();
     let mut a = p.claim(1).await.unwrap();
-    assert!(p.show(&mut a, info(1, "An", 1, 100), now).is_empty());
+    assert!(show(&p, &mut a, info(1, "An", 1, 100), now).is_empty());
     let mut b = p.claim(2).await.unwrap();
-    let seen = p.show(&mut b, info(2, "Bình", 1, 200), now);
+    let seen = show(&p, &mut b, info(2, "Bình", 1, 200), now);
     assert_eq!(seen, [info(1, "An", 1, 100)]);
     let got = drain(&mut a);
     assert_eq!(got.len(), 1);
@@ -43,10 +47,10 @@ async fn players_on_a_map_see_each_other_come_and_go() {
     assert_eq!(got[0].1, info(2, "Bình", 1, 200).write(Writer::new()).0);
 
     let mut c = p.claim(3).await.unwrap();
-    assert!(p.show(&mut c, info(3, "Cường", 2, 50), now).is_empty());
+    assert!(show(&p, &mut c, info(3, "Cường", 2, 50), now).is_empty());
     assert!(drain(&mut a).is_empty());
 
-    p.show(&mut b, info(2, "Bình", 2, 60), now);
+    show(&p, &mut b, info(2, "Bình", 2, 60), now);
     assert_eq!(
         drain(&mut a),
         [(s2c::PLAYER_LEAVE, 2u64.to_be_bytes().to_vec())]
@@ -67,9 +71,9 @@ async fn moves_are_sent_at_most_once_per_interval() {
     let p = Arc::new(Presence::default());
     let t0 = Instant::now();
     let mut a = p.claim(1).await.unwrap();
-    p.show(&mut a, info(1, "An", 1, 100), t0);
+    show(&p, &mut a, info(1, "An", 1, 100), t0);
     let mut b = p.claim(2).await.unwrap();
-    p.show(&mut b, info(2, "Bình", 1, 200), t0);
+    show(&p, &mut b, info(2, "Bình", 1, 200), t0);
     drain(&mut a);
 
     assert_eq!(
@@ -94,10 +98,10 @@ async fn old_map_packets_are_dropped_after_a_portal() {
     let p = Arc::new(Presence::default());
     let now = Instant::now();
     let mut a = p.claim(1).await.unwrap();
-    p.show(&mut a, info(1, "An", 1, 100), now);
+    show(&p, &mut a, info(1, "An", 1, 100), now);
     let mut b = p.claim(2).await.unwrap();
-    p.show(&mut b, info(2, "Bình", 1, 200), now);
-    p.show(&mut a, info(1, "An", 2, 100), now);
+    show(&p, &mut b, info(2, "Bình", 1, 200), now);
+    show(&p, &mut a, info(1, "An", 2, 100), now);
     assert!(drain(&mut a).is_empty(), "gói của bản đồ 1 bị bỏ");
     p.say(&b, Channel::World, "chào");
     let got = drain(&mut a);
@@ -108,7 +112,7 @@ async fn old_map_packets_are_dropped_after_a_portal() {
 async fn a_second_claim_kicks_the_first_and_waits_for_it() {
     let p = Arc::new(Presence::default());
     let mut a = p.claim(7).await.unwrap();
-    p.show(&mut a, info(7, "An", 1, 100), Instant::now());
+    show(&p, &mut a, info(7, "An", 1, 100), Instant::now());
     let p2 = p.clone();
     let second = tokio::spawn(async move { p2.claim(7).await });
     let mut slot = Some(a);
@@ -130,9 +134,9 @@ async fn a_second_claim_kicks_the_first_and_waits_for_it() {
 async fn a_full_queue_kicks_the_slow_reader() {
     let p = Arc::new(Presence::default());
     let mut a = p.claim(1).await.unwrap();
-    p.show(&mut a, info(1, "An", 1, 100), Instant::now());
+    show(&p, &mut a, info(1, "An", 1, 100), Instant::now());
     let mut b = p.claim(2).await.unwrap();
-    p.show(&mut b, info(2, "Bình", 1, 100), Instant::now());
+    show(&p, &mut b, info(2, "Bình", 1, 100), Instant::now());
     for _ in 0..QUEUE + 1 {
         p.announce("bảo trì lúc 22 giờ");
     }
@@ -141,4 +145,39 @@ async fn a_full_queue_kicks_the_slow_reader() {
         Ok(KICK_SLOW)
     );
     drain(&mut a);
+}
+
+#[tokio::test]
+async fn zones_split_a_map_and_fill_in_order() {
+    let p = Arc::new(Presence::default());
+    let now = Instant::now();
+    let mut sessions = Vec::new();
+    for id in 1..=21 {
+        let mut s = p.claim(id).await.unwrap();
+        show(&p, &mut s, info(id, "Người", 1, 100), now);
+        sessions.push(s);
+    }
+    // 20 người đầu vào khu 0, người thứ 21 vào khu 1 và không thấy ai.
+    let counts = p.zone_counts(1);
+    assert_eq!((counts[0], counts[1]), (20, 1));
+    assert_eq!(sessions[20].zone(), 1);
+    // Khu 0 đầy: đổi vào bị từ chối; khu 2 trống thì vào được, khu cũ còn 0 người.
+    let me = info(21, "Người", 1, 100);
+    assert_eq!(
+        p.show(&mut sessions[20], me.clone(), Some(0), now)
+            .unwrap_err(),
+        zones::FULL
+    );
+    let (zone, seen) = p.show(&mut sessions[20], me.clone(), Some(2), now).unwrap();
+    assert_eq!((zone, seen.len()), (2, 0));
+    assert_eq!(p.zone_counts(1)[1], 0);
+    assert_eq!(
+        p.show(&mut sessions[20], me, Some(zones::ZONES), now)
+            .unwrap_err(),
+        "Không có khu vực này"
+    );
+    // Người ở khu 0 không nhận tin di chuyển của người ở khu 2.
+    drain(&mut sessions[0]);
+    p.step(&sessions[20], Some((300, 100, 0, 1)), now + MOVE_EVERY);
+    assert!(drain(&mut sessions[0]).is_empty());
 }

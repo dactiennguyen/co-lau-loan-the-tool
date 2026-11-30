@@ -1,12 +1,14 @@
 # Nhiều người chơi
 
+Mọi chỗ ghi "cùng bản đồ" dưới đây là cùng bản đồ **và cùng khu** ([Khu](zones.md)).
+
 Thay mục "Nhiều người chơi" của README cũ (trừ phần luật chat, nay ở [chat.md](chat.md)), cùng các dòng "nhân vật vào game ở kết nối khác" và "client không đọc kịp" của "Server đóng kết nối khi". Code ở `crates/server/src/presence/` (ai đang trong game, gửi chéo giữa các kết nối), `crates/server/src/router.rs` (vòng chính của kết nối), `crates/server/src/session.rs` (`leave_game`).
 
 Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-players-chat.md)): danh sách người trong khu lúc vào (`s2c/1263`), vào/ra (`1167`/`1170`), vị trí (`1262`, mỗi 100 ms), cấp (`1253`), chat. Giao thức là của project (gói 50–56, README, bảng giao thức).
 
 ## Danh sách người chơi
 
-`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển và hướng.
+`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, khu, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển và hướng.
 
 Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người khác (`mpsc`, tối đa `QUEUE` = 256 gói) và kênh lệnh đẩy ra (`oneshot`). Vòng chính của kết nối (`router::run`) chờ cả gói từ client, hai kênh này, đồng hồ lượt và phiên boss, và là nơi duy nhất ghi ra socket, nên gói không chen nhau. Gói của người khác được ghi trước khi xử lý gói mới của client (`select!` có `biased`).
 
@@ -57,4 +59,4 @@ Luật làm sạch, độ dài, tần suất ở [chat.md](chat.md). Đường �
 
 - `Presence` là một khoá chung; dưới khoá không có `.await` và không chờ kênh nào.
 - Khoá của boss thế giới có thể giữ khi đẩy gói vào kênh của `presence` (để các lần phát máu đúng thứ tự), không giữ qua `.await`. `presence` không bao giờ lấy khoá của boss, nên không có vòng khoá.
-- Tìm người theo bản đồ hiện là duyệt cả danh sách dưới khoá chung: đủ cho vài trăm người. Đông hơn thì chia theo bản đồ, hay theo khu như game gốc (mỗi khu tối đa 20 người).
+- Tìm người theo khu hiện là duyệt cả danh sách dưới khoá chung: đủ cho vài trăm người.

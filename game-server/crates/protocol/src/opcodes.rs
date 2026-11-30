@@ -72,6 +72,9 @@ pub mod c2s {
     pub const FRIEND_ADD: u16 = 171;
     pub const FRIEND_REMOVE: u16 = 172;
     pub const WHISPER: u16 = 173;
+    /// Khu của bản đồ (`docs/rules/zones.md`): danh sách khu (rỗng); đổi khu `u8 khu`. Không trong trận.
+    pub const ZONE_LIST: u16 = 180;
+    pub const ZONE_SWITCH: u16 = 181;
 }
 
 pub mod s2c {
@@ -154,5 +157,8 @@ pub mod s2c {
     /// Bạn bè: danh sách; một tin chat riêng (người nhận và người gửi cùng nhận).
     pub const FRIENDS: u16 = 170;
     pub const WHISPER: u16 = 171;
+    /// Khu: danh sách khu của bản đồ đang đứng; khu đang đứng (sau Map, sau khi đổi khu).
+    pub const ZONES: u16 = 180;
+    pub const ZONE: u16 = 181;
     pub const ERROR: u16 = 255;
 }

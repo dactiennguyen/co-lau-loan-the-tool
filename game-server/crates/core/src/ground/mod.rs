@@ -1,6 +1,8 @@
 //! Đồ rơi trên đất: bốc đồ, kho đồ theo bản đồ (chỉ ở bộ nhớ), cộng món nhặt được. Luật: docs/rules/drops.md
 
 use std::collections::{HashMap, VecDeque};
+
+use crate::zones::Room;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -145,7 +147,7 @@ pub struct Placed {
 /// Một `Mutex` (không giữ qua `.await`); đồng hồ là giờ hệ thống cộng `skew` (test tua bằng `advance`).
 pub struct Ground {
     pub rules: GroundRules,
-    maps: Mutex<HashMap<u16, VecDeque<GroundItem>>>,
+    maps: Mutex<HashMap<Room, VecDeque<GroundItem>>>,
     next_id: AtomicU64,
     skew_ms: AtomicU64,
 }
@@ -160,7 +162,7 @@ impl Ground {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<u16, VecDeque<GroundItem>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Room, VecDeque<GroundItem>>> {
         self.maps.lock().unwrap_or_else(|e| e.into_inner())
     }
 
@@ -186,7 +188,7 @@ impl Ground {
 
     pub fn place(
         &self,
-        map: u16,
+        room: Room,
         owner: i64,
         (x, y): (u16, u16),
         max_x: u16,
@@ -195,7 +197,7 @@ impl Ground {
         let now = self.now();
         let mut out = Placed::default();
         let mut maps = self.lock();
-        let list = maps.entry(map).or_default();
+        let list = maps.entry(room).or_default();
         list.retain(|it| {
             let gone = self.expired(it, now);
             if gone {
@@ -230,9 +232,9 @@ impl Ground {
     }
 
     /// Cũ trước.
-    pub fn list(&self, map: u16) -> Vec<GroundItem> {
+    pub fn list(&self, room: Room) -> Vec<GroundItem> {
         let now = self.now();
-        self.lock().get(&map).map_or_else(Vec::new, |l| {
+        self.lock().get(&room).map_or_else(Vec::new, |l| {
             l.iter()
                 .filter(|it| !self.expired(it, now))
                 .copied()
@@ -241,10 +243,10 @@ impl Ground {
     }
 
     /// Lấy ra khỏi đất dưới khoá: hai người cùng nhặt thì chỉ một người được.
-    pub fn take(&self, map: u16, id: u64, who: i64) -> Result<GroundItem, TakeError> {
+    pub fn take(&self, room: Room, id: u64, who: i64) -> Result<GroundItem, TakeError> {
         let now = self.now();
         let mut maps = self.lock();
-        let list = maps.get_mut(&map).ok_or(TakeError::Gone)?;
+        let list = maps.get_mut(&room).ok_or(TakeError::Gone)?;
         let i = list
             .iter()
             .position(|it| it.id == id && !self.expired(it, now))
@@ -256,12 +258,12 @@ impl Ground {
     }
 
     /// Đã hết hạn thì không trả và trả `false` (người gọi báo món đã mất).
-    pub fn put_back(&self, map: u16, it: GroundItem) -> bool {
+    pub fn put_back(&self, room: Room, it: GroundItem) -> bool {
         if self.expired(&it, self.now()) {
             return false;
         }
         let mut maps = self.lock();
-        let list = maps.entry(map).or_default();
+        let list = maps.entry(room).or_default();
         let at = list
             .iter()
             .position(|o| o.dropped_at > it.dropped_at)
@@ -270,15 +272,15 @@ impl Ground {
         true
     }
 
-    pub fn sweep(&self) -> Vec<(u16, u64)> {
+    pub fn sweep(&self) -> Vec<(Room, u64)> {
         let now = self.now();
         let mut out = Vec::new();
         let mut maps = self.lock();
-        for (&map, list) in maps.iter_mut() {
+        for (&room, list) in maps.iter_mut() {
             list.retain(|it| {
                 let gone = self.expired(it, now);
                 if gone {
-                    out.push((map, it.id));
+                    out.push((room, it.id));
                 }
                 !gone
             });

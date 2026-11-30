@@ -15,7 +15,7 @@ fn drop_of(item_id: u32, qty: u32) -> Drop {
 fn packets_round_trip() {
     let cat = Catalog::sample();
     let g = Ground::new(GroundRules::default());
-    let p = g.place(2, 7, (320, 576), 2000, &[drop_of(41, 137)]);
+    let p = g.place((2, 0), 7, (320, 576), 2000, &[drop_of(41, 137)]);
     let (map, rows) = client::ground_items(&items_body(&cat, &g, 2, &p.added)).unwrap();
     assert_eq!(map, 2);
     let r = &rows[0];

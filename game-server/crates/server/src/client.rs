@@ -47,3 +47,7 @@ pub mod friends {
 pub mod giftcode {
     pub use crate::packets::giftcode::client::*;
 }
+
+pub mod zones {
+    pub use crate::packets::zones::client::*;
+}

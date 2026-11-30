@@ -68,9 +68,9 @@ pub(crate) fn turn_time(shared: &Shared) -> Duration {
 pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
-    map: u16,
+    room: game_core::zones::Room,
 ) -> Result<(), String> {
-    send(w, s2c::MOBS, &mobs_body(shared, map)).await
+    send(w, s2c::MOBS, &mobs_body(shared, room.0, room.1)).await
 }
 
 pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
@@ -118,7 +118,10 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
             None => notice(w, &format!("Không có quái {spawn_id}")).await,
         };
     }
-    if let Err(e) = shared.mobs.reserve(spawn_id, conn.id, Instant::now()) {
+    if let Err(e) = shared
+        .mobs
+        .reserve(spawn_id, presence::zone(conn), conn.id, Instant::now())
+    {
         return notice(w, e).await;
     }
     begin(w, shared, conn, peer, &p, spawn_id, mob, None).await
@@ -192,6 +195,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         battle,
         deadline: Some(Instant::now() + turn_time(shared)),
         boss: boss.map(|j| j.session),
+        zone: presence::zone(conn),
     });
     if let Some(j) = boss {
         conn.boss = super::boss::link(shared, spawn_id, j.session);
@@ -429,7 +433,10 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
 ) -> Result<(), String> {
     let Some(Fight {
-        mut battle, boss, ..
+        mut battle,
+        boss,
+        zone,
+        ..
     }) = conn.fight.take()
     else {
         return Ok(());
@@ -450,7 +457,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
                 .map(|s| Duration::from_secs(s.respawn_secs as u64));
             let killed = respawn.filter(|_| result == BattleResult::Won);
             // Thả quái trước khi ghi database: lỗi database đóng kết nối, quái không bị giữ mãi.
-            shared.mobs.release(spawn, conn.id, killed, Instant::now());
+            shared
+                .mobs
+                .release(spawn, zone, conn.id, killed, Instant::now());
         }
     }
     let Some(mob) = cat.mob(battle.mob_id).cloned() else {
@@ -481,7 +490,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     .await?;
     super::ground::dropped(w, shared, conn, &drops).await?;
     send_outcome(w, &cat, &p, &out, true).await?;
-    send_mobs(w, shared, p.character.map).await?;
+    send_mobs(w, shared, (p.character.map, zone)).await?;
     eprintln!(
         "[{peer}] {} {} {} (+{} EXP, +{} Xu)",
         p.character.name,
@@ -502,7 +511,10 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
     // Boss: sát thương đã trừ vào máu chung từng nước; quà vẫn đi bằng thư (`tasks::boss::pay`).
     conn.boss = None;
     let Some(Fight {
-        mut battle, boss, ..
+        mut battle,
+        boss,
+        zone,
+        ..
     }) = conn.fight.take()
     else {
         return;
@@ -515,7 +527,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
     }
     shared
         .mobs
-        .release(battle.spawn_id, conn.id, None, Instant::now());
+        .release(battle.spawn_id, zone, conn.id, None, Instant::now());
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos.as_mut()) else {
         return;
     };

@@ -108,15 +108,18 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?
             {
+                let others = presence::join(shared, conn, &p.character, None).unwrap_or_default();
+                let room = (p.character.map, presence::zone(conn));
                 send(
                     w,
                     s2c::MAP,
                     &map_body(&shared.catalog, &shared.layouts, &p.character),
                 )
                 .await?;
-                super::fight::send_mobs(w, shared, p.character.map).await?;
-                presence::enter_map(w, shared, conn, &p).await?;
-                super::ground::send_list(w, shared, p.character.map).await?;
+                super::zones::send_zone(w, room).await?;
+                super::fight::send_mobs(w, shared, room).await?;
+                presence::send_players(w, &others).await?;
+                super::ground::send_list(w, shared, room).await?;
                 send_outcome(w, &shared.catalog, &p, &out, true).await?;
             }
         }

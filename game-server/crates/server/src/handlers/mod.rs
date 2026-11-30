@@ -18,6 +18,7 @@ pub(crate) mod ranking;
 pub(crate) mod smith;
 pub(crate) mod welfare;
 pub(crate) mod world;
+pub(crate) mod zones;
 
 use game_core::rng::Rng;
 

@@ -31,3 +31,4 @@ pub mod smith;
 pub mod stats;
 pub mod wallet;
 pub mod welfare;
+pub mod zones;

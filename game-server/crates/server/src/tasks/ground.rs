@@ -13,9 +13,11 @@ pub(crate) async fn run(shared: Shared) {
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tick.tick().await;
-        for (map, id) in shared.ground.sweep() {
-            let body = remove_body(map, id, EXPIRED);
-            shared.presence.send_on_map(map, s2c::GROUND_REMOVE, &body);
+        for (room, id) in shared.ground.sweep() {
+            let body = remove_body(room.0, id, EXPIRED);
+            shared
+                .presence
+                .send_in_room(room, s2c::GROUND_REMOVE, &body);
         }
     }
 }

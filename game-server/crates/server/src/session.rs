@@ -143,6 +143,8 @@ pub(crate) struct Fight {
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     pub(crate) deadline: Option<Instant>,
     pub(crate) boss: Option<u32>,
+    /// Khu của con quái (thả đúng bản của khu đó).
+    pub(crate) zone: u8,
 }
 
 #[derive(Clone, Copy)]

@@ -62,7 +62,7 @@ pub(crate) fn board(w: Writer, b: &game_core::match3::Board) -> Writer {
 }
 
 /// Boss thế giới: trạng thái 0 khi đang mở, 2 khi chưa xuất hiện, đã chết hay đã tẩu thoát.
-pub(crate) fn mobs_body(shared: &Shared, map: u16) -> Vec<u8> {
+pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
     let cat = &shared.catalog;
     let now = Instant::now();
     let now_ms = inventory::now_ms();
@@ -91,7 +91,7 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16) -> Vec<u8> {
                         2
                     }
                 }
-                None => shared.mobs.state(s.id, now).code(),
+                None => shared.mobs.state(s.id, zone, now).code(),
             });
     }
     body.into_bytes()

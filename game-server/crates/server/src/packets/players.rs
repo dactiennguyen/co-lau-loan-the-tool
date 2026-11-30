@@ -69,7 +69,7 @@ pub mod client {
         Writer::new().u8(channel).str(text).into_bytes()
     }
 
-    /// `map` để 0: luôn là bản đồ đang đứng.
+    /// `map`, `zone` để 0: luôn là bản đồ và khu đang đứng.
     pub fn read_player(rd: &mut Reader) -> Option<PlayerInfo> {
         let (id, name, level, element) = (rd.u64()? as i64, rd.str()?, rd.u16()?, rd.u8()?);
         let mut appearance = [0u8; 6];
@@ -83,6 +83,7 @@ pub mod client {
             element,
             appearance,
             map: 0,
+            zone: 0,
             x: rd.u16()?,
             y: rd.u16()?,
             battle: rd.u8()? == 1,

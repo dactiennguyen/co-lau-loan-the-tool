@@ -8,6 +8,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 use game_core::chat::{self, Channel, RateLimit};
 use game_core::friends;
+use game_core::zones::{self, Room};
 
 use crate::packets::friends::whisper_body;
 use crate::packets::players::{body, chat_body, leave_body, move_body, players_body, update_body};
@@ -40,6 +41,8 @@ pub struct PlayerInfo {
     pub element: u8,
     pub appearance: Appearance,
     pub map: u16,
+    /// Khu trong bản đồ (`docs/rules/zones.md`); chỉ người cùng bản đồ, cùng khu thấy nhau.
+    pub zone: u8,
     pub x: u16,
     pub y: u16,
     pub battle: bool,
@@ -49,6 +52,10 @@ pub struct PlayerInfo {
 }
 
 impl PlayerInfo {
+    pub fn room(&self) -> Room {
+        (self.map, self.zone)
+    }
+
     pub fn of(c: &Character, battle: bool) -> Self {
         Self {
             id: c.id,
@@ -57,6 +64,7 @@ impl PlayerInfo {
             element: c.element,
             appearance: c.appearance,
             map: c.map,
+            zone: 0,
             x: c.x,
             y: c.y,
             battle,
@@ -117,12 +125,18 @@ pub struct Session {
     map_chat: RateLimit,
     world_chat: RateLimit,
     whisper_chat: RateLimit,
+    zone: u8,
 }
 
 impl Session {
     /// Cấp gần nhất đã báo cho người khác (PlayerUpdate).
     pub(crate) fn level(&self) -> u16 {
         self.level
+    }
+
+    /// Khu đang đứng (đặt khi vào bản đồ hay đổi khu).
+    pub(crate) fn zone(&self) -> u8 {
+        self.zone
     }
 }
 
@@ -148,13 +162,13 @@ fn push(e: &mut Entry, epoch: Option<u64>, opcode: u16, body: &Arc<[u8]>) {
 
 fn send_map(
     players: &mut HashMap<i64, Entry>,
-    map: u16,
+    room: Room,
     except: Option<i64>,
     opcode: u16,
     body: &Arc<[u8]>,
 ) {
     for (&id, e) in players.iter_mut() {
-        if Some(id) == except || e.shown.as_ref().is_none_or(|s| s.me.map != map) {
+        if Some(id) == except || e.shown.as_ref().is_none_or(|s| s.me.room() != room) {
             continue;
         }
         let epoch = e.epoch;
@@ -222,12 +236,25 @@ impl Presence {
         n
     }
 
-    pub(crate) fn send_on_map(&self, map: u16, opcode: u16, body: &[u8]) {
-        send_map(&mut self.lock(), map, None, opcode, &body.into());
+    pub(crate) fn send_in_room(&self, room: Room, opcode: u16, body: &[u8]) {
+        send_map(&mut self.lock(), room, None, opcode, &body.into());
     }
 
-    pub(crate) fn send_on_map_except(&self, map: u16, except: i64, opcode: u16, body: &[u8]) {
-        send_map(&mut self.lock(), map, Some(except), opcode, &body.into());
+    pub(crate) fn send_in_room_except(&self, room: Room, except: i64, opcode: u16, body: &[u8]) {
+        send_map(&mut self.lock(), room, Some(except), opcode, &body.into());
+    }
+
+    /// Số người đang hiện ở từng khu của bản đồ.
+    pub fn zone_counts(&self, map: u16) -> Vec<u8> {
+        let mut counts = vec![0u8; zones::ZONES as usize];
+        for s in self.lock().values().filter_map(|e| e.shown.as_ref()) {
+            if s.me.map == map {
+                if let Some(c) = counts.get_mut(s.me.zone as usize) {
+                    *c = c.saturating_add(1);
+                }
+            }
+        }
+        counts
     }
 
     /// Kết nối khác đang giữ thì đẩy ra và chờ nó rời game (tối đa `KICK_WAIT`); hết giờ thì `None`.
@@ -249,7 +276,7 @@ impl Presence {
                             if let Some(s) = old.shown {
                                 send_map(
                                     &mut players,
-                                    s.me.map,
+                                    s.me.room(),
                                     None,
                                     s2c::PLAYER_LEAVE,
                                     &leave_body(char_id),
@@ -317,6 +344,7 @@ impl Presence {
             map_chat: RateLimit::map(),
             world_chat: RateLimit::world(),
             whisper_chat: RateLimit::map(),
+            zone: 0,
         };
         let entry = Entry {
             token,
@@ -338,7 +366,7 @@ impl Presence {
         if let Some(Shown { me, .. }) = players.remove(&char_id).and_then(|e| e.shown) {
             send_map(
                 &mut players,
-                me.map,
+                me.room(),
                 None,
                 s2c::PLAYER_LEAVE,
                 &leave_body(char_id),
@@ -346,15 +374,44 @@ impl Presence {
         }
     }
 
-    /// Báo PlayerLeave cho bản đồ cũ, PlayerEnter cho bản đồ mới; trả người ở bản đồ mới, trừ mình.
-    fn show(&self, s: &mut Session, me: PlayerInfo, now: Instant) -> Vec<PlayerInfo> {
+    /// Vào một khu: `zone` có thì vào đúng khu đó (đầy thì `Err`), không thì khu đầu còn chỗ của bản đồ.
+    /// Báo PlayerLeave cho khu cũ, PlayerEnter cho khu mới; trả khu và người ở khu mới, trừ mình.
+    fn show(
+        &self,
+        s: &mut Session,
+        mut me: PlayerInfo,
+        zone: Option<u8>,
+        now: Instant,
+    ) -> Result<(u8, Vec<PlayerInfo>), &'static str> {
         let id = s.char_id;
         let mut players = self.lock();
-        let Some(e) = players.get_mut(&id).filter(|e| e.token == s.token) else {
-            return Vec::new();
+        if players.get(&id).is_none_or(|e| e.token != s.token) {
+            return Ok((0, Vec::new()));
+        }
+        let mut counts = vec![0u8; zones::ZONES as usize];
+        for (_, sh) in players
+            .iter()
+            .filter(|(&k, _)| k != id)
+            .filter_map(|(k, e)| e.shown.as_ref().map(|sh| (k, sh)))
+        {
+            if sh.me.map == me.map {
+                if let Some(c) = counts.get_mut(sh.me.zone as usize) {
+                    *c = c.saturating_add(1);
+                }
+            }
+        }
+        me.zone = match zone {
+            Some(z) if z >= zones::ZONES => return Err("Không có khu vực này"),
+            Some(z) if counts[z as usize] >= zones::ZONE_MAX => return Err(zones::FULL),
+            Some(z) => z,
+            None => zones::pick(&counts),
+        };
+        let Some(e) = players.get_mut(&id) else {
+            return Ok((0, Vec::new()));
         };
         e.epoch += 1;
         s.epoch = e.epoch;
+        s.zone = me.zone;
         let shown = Shown {
             me: me.clone(),
             sent: (me.x, me.y, me.state, me.facing),
@@ -363,7 +420,7 @@ impl Presence {
         if let Some(old) = e.shown.replace(shown) {
             send_map(
                 &mut players,
-                old.me.map,
+                old.me.room(),
                 Some(id),
                 s2c::PLAYER_LEAVE,
                 &leave_body(id),
@@ -373,18 +430,18 @@ impl Presence {
             .iter()
             .filter(|&(&k, _)| k != id)
             .filter_map(|(_, e)| e.shown.as_ref())
-            .filter(|o| o.me.map == me.map)
+            .filter(|o| o.me.room() == me.room())
             .map(|o| o.me.clone())
             .collect();
         others.sort_by_key(|p| p.id);
         send_map(
             &mut players,
-            me.map,
+            me.room(),
             Some(id),
             s2c::PLAYER_ENTER,
             &body(me.write(Writer::new())),
         );
-        others
+        Ok((me.zone, others))
     }
 
     /// Phát PlayerMove khi đã qua `MOVE_EVERY`; chưa tới lúc thì trả lúc phải phát lại.
@@ -405,9 +462,9 @@ impl Presence {
             return Some(due);
         }
         (sh.sent, sh.sent_at) = (at, now);
-        let map = sh.me.map;
+        let room = sh.me.room();
         let b = move_body(id, at);
-        send_map(&mut players, map, Some(id), s2c::PLAYER_MOVE, &b);
+        send_map(&mut players, room, Some(id), s2c::PLAYER_MOVE, &b);
         None
     }
 
@@ -422,9 +479,9 @@ impl Presence {
             return;
         };
         (sh.me.level, sh.me.battle) = (level, battle);
-        let map = sh.me.map;
+        let room = sh.me.room();
         let b = update_body(id, level, battle);
-        send_map(&mut players, map, Some(id), s2c::PLAYER_UPDATE, &b);
+        send_map(&mut players, room, Some(id), s2c::PLAYER_UPDATE, &b);
     }
 
     /// Chat riêng: người nhận và người gửi cùng nhận gói Whisper. `Err` khi người nhận không trong game.
@@ -456,7 +513,7 @@ impl Presence {
             .get(&id)
             .filter(|e| e.token == s.token)
             .and_then(|e| e.shown.as_ref())
-            .map(|sh| (sh.me.name.clone(), sh.me.map))
+            .map(|sh| (sh.me.name.clone(), sh.me.room()))
         else {
             return;
         };
@@ -514,25 +571,45 @@ pub(crate) async fn claim(shared: &Shared, conn: &mut Conn, char_id: i64) -> boo
     conn.session.is_some()
 }
 
-pub(crate) async fn enter_map<W: AsyncWrite + Unpin>(
-    w: &mut W,
+/// Vào bản đồ của `p` (sau khi đăng nhập, qua cổng, đổi khu): chọn khu, báo người khác. Gửi danh sách người bằng
+/// `send_players` sau gói Mobs của khu đó.
+pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
-    p: &Player,
-) -> Result<(), String> {
+    c: &Character,
+    zone: Option<u8>,
+) -> Result<Vec<PlayerInfo>, &'static str> {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
-        return Ok(());
+        return Ok(Vec::new());
     };
-    let me = PlayerInfo::of(&p.character, battle);
-    (s.level, s.battle, s.move_due) = (me.level, battle, None);
-    let others = shared.presence.show(s, me, Instant::now());
+    let me = PlayerInfo::of(c, battle);
+    let (level, prev) = (me.level, (s.level, s.battle, s.move_due));
+    (s.level, s.battle, s.move_due) = (level, battle, None);
+    match shared.presence.show(s, me, zone, Instant::now()) {
+        Ok((_, others)) => Ok(others),
+        Err(e) => {
+            (s.level, s.battle, s.move_due) = prev;
+            Err(e)
+        }
+    }
+}
+
+pub(crate) async fn send_players<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    others: &[PlayerInfo],
+) -> Result<(), String> {
     let first = others.len().min(PLAYERS_PER_PACKET);
     send(w, s2c::PLAYERS, &players_body(&others[..first])).await?;
     for o in &others[first..] {
         send(w, s2c::PLAYER_ENTER, &o.write(Writer::new()).into_bytes()).await?;
     }
     Ok(())
+}
+
+/// Khu đang đứng của kết nối (0 khi chưa vào game).
+pub(crate) fn zone(conn: &Conn) -> u8 {
+    conn.session.as_ref().map_or(0, Session::zone)
 }
 
 pub(crate) fn moved(

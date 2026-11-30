@@ -18,7 +18,7 @@ Như game gốc ([13-drops-items](../../../docs/app/events/13-drops-items.md#đ�
 | Xu khóa | Vào ví, `s2c/46`, "Bạn vừa nhận được 474 Xu khóa" [Đo P3, G2] | vào ví (CharacterInfo), Notice "Bạn vừa nhận được 1.639 Xu khóa" (số viết như game, `wallet::amount_text`); tính cho nhiệm vụ ngày Nhặt xu |
 | Món | Vào ô trống, "Bạn vừa nhận được Áo Âu Lạc" [Đo K3, G2] | vào túi **đã khoá giao dịch**, giữ hệ và phẩm chất của món rơi (BagSlots); nhiều cái thì "Bạn vừa nhận được 2 Gỗ Bậc 1" [project đặt: chưa thấy câu của game cho món nhiều cái] |
 | Túi đầy | "Rương đồ không đủ ô trống" [Đo: 373 lần trong log app] | cùng câu, món nằm lại trên đất (giữ mã, lúc rơi); Xu khóa vẫn nhặt được |
-| Lưu | Server gốc giữ, tắt server thì [Chưa rõ] | chỉ trong bộ nhớ (một `Mutex`, không giữ qua `.await`); tắt server là mất. Mỗi bản đồ tối đa `max_per_map` (200) món, quá thì món cũ nhất bị bỏ (GroundRemove lý do 2) [project đặt; P3: M10 khu 0 có 20 món] |
+| Lưu | Server gốc giữ, tắt server thì [Chưa rõ] | chỉ trong bộ nhớ (một `Mutex`, không giữ qua `.await`); tắt server là mất. Mỗi khu của bản đồ ([Khu](zones.md)) có danh sách riêng, tối đa `max_per_map` (200) món, quá thì món cũ nhất bị bỏ (GroundRemove lý do 2) [project đặt; P3: M10 khu 0 có 20 món] |
 
 Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi database) thì trả về chỗ cũ, giữ mã và lúc rơi; đã hết hạn thì không trả và người nhặt được báo món đã mất.
 

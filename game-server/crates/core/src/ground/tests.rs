@@ -14,7 +14,13 @@ fn drop_of(item_id: u32, qty: u32) -> Drop {
 #[test]
 fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
     let g = Ground::new(GroundRules::default());
-    let p = g.place(2, 7, (320, 576), 2000, &[drop_of(41, 137), drop_of(4, 1)]);
+    let p = g.place(
+        (2, 0),
+        7,
+        (320, 576),
+        2000,
+        &[drop_of(41, 137), drop_of(4, 1)],
+    );
     assert!(p.removed.is_empty());
     let xs: Vec<_> = p.added.iter().map(|it| (it.x, it.y)).collect();
     assert_eq!(
@@ -23,38 +29,50 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
         "như G1: (320, 576) và (352, 576)"
     );
     let (a, b) = (p.added[0], p.added[1]);
-    assert_eq!(g.take(2, a.id, 8), Err(TakeError::NotYours));
-    assert_eq!(g.take(1, a.id, 7), Err(TakeError::Gone), "bản đồ khác");
-    assert_eq!(g.take(2, a.id, 7), Ok(a), "người làm rơi nhặt ngay được");
-    assert_eq!(g.take(2, a.id, 7), Err(TakeError::Gone), "nhặt rồi thì hết");
+    assert_eq!(g.take((2, 0), a.id, 8), Err(TakeError::NotYours));
+    assert_eq!(g.take((1, 0), a.id, 7), Err(TakeError::Gone), "bản đồ khác");
+    assert_eq!(
+        g.take((2, 0), a.id, 7),
+        Ok(a),
+        "người làm rơi nhặt ngay được"
+    );
+    assert_eq!(
+        g.take((2, 0), a.id, 7),
+        Err(TakeError::Gone),
+        "nhặt rồi thì hết"
+    );
     g.advance(15_999);
     assert!(g.protect_left(&b, g.now()) > 0);
-    assert_eq!(g.take(2, b.id, 8), Err(TakeError::NotYours));
+    assert_eq!(g.take((2, 0), b.id, 8), Err(TakeError::NotYours));
     g.advance(1);
     assert_eq!(g.protect_left(&b, g.now()), 0);
-    assert_eq!(g.take(2, b.id, 8), Ok(b));
+    assert_eq!(g.take((2, 0), b.id, 8), Ok(b));
 }
 
 #[test]
 fn items_expire_after_600_s_and_the_sweep_reports_them() {
     let g = Ground::new(GroundRules::default());
-    let a = g.place(2, 7, (100, 100), 2000, &[drop_of(41, 5)]).added[0];
+    let a = g
+        .place((2, 0), 7, (100, 100), 2000, &[drop_of(41, 5)])
+        .added[0];
     g.advance(300_000);
-    let b = g.place(2, 7, (100, 100), 2000, &[drop_of(41, 6)]).added[0];
+    let b = g
+        .place((2, 0), 7, (100, 100), 2000, &[drop_of(41, 6)])
+        .added[0];
     assert!(g.sweep().is_empty());
     g.advance(300_000);
     assert_eq!(
-        g.list(2),
+        g.list((2, 0)),
         [b],
         "món đầu đã hết hạn, không còn trong danh sách"
     );
-    assert_eq!(g.take(2, a.id, 7), Err(TakeError::Gone));
-    assert_eq!(g.sweep(), [(2, a.id)]);
+    assert_eq!(g.take((2, 0), a.id, 7), Err(TakeError::Gone));
+    assert_eq!(g.sweep(), [((2, 0), a.id)]);
     assert!(g.sweep().is_empty(), "mỗi món chỉ báo một lần");
-    let it = g.take(2, b.id, 7).unwrap();
+    let it = g.take((2, 0), b.id, 7).unwrap();
     g.advance(300_000);
-    assert!(!g.put_back(2, it), "hết hạn thì không trả về đất");
-    assert!(g.list(2).is_empty());
+    assert!(!g.put_back((2, 0), it), "hết hạn thì không trả về đất");
+    assert!(g.list((2, 0)).is_empty());
 }
 
 #[test]
@@ -64,23 +82,23 @@ fn a_full_map_drops_its_oldest_items_and_items_stay_inside_the_map() {
         ..Default::default()
     };
     let g = Ground::new(rules);
-    let first = g.place(5, 1, (90, 10), 120, &[drop_of(41, 1), drop_of(41, 2)]);
+    let first = g.place((5, 0), 1, (90, 10), 120, &[drop_of(41, 1), drop_of(41, 2)]);
     let xs: Vec<_> = first.added.iter().map(|it| it.x).collect();
     assert_eq!(xs, [90, 120], "không quá mép bản đồ");
-    let next = g.place(5, 1, (10, 10), 120, &[drop_of(41, 3), drop_of(41, 4)]);
+    let next = g.place((5, 0), 1, (10, 10), 120, &[drop_of(41, 3), drop_of(41, 4)]);
     assert_eq!(next.removed, [(first.added[0].id, EVICTED)]);
-    assert_eq!(g.list(5).len(), 3);
+    assert_eq!(g.list((5, 0)).len(), 3);
 }
 
 #[test]
 fn a_taken_item_goes_back_in_its_place() {
     let g = Ground::new(GroundRules::default());
-    let a = g.place(2, 7, (0, 0), 2000, &[drop_of(41, 1)]).added[0];
+    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 1)]).added[0];
     g.advance(10);
-    let b = g.place(2, 7, (0, 0), 2000, &[drop_of(41, 2)]).added[0];
-    let it = g.take(2, a.id, 7).unwrap();
-    assert!(g.put_back(2, it));
-    assert_eq!(g.list(2), [a, b]);
+    let b = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 2)]).added[0];
+    let it = g.take((2, 0), a.id, 7).unwrap();
+    assert!(g.put_back((2, 0), it));
+    assert_eq!(g.list((2, 0)), [a, b]);
 }
 
 fn band_catalog() -> Catalog {
@@ -298,4 +316,17 @@ fn bad_tables_are_reported() {
     ] {
         assert!(all.contains(want), "thiếu {want:?} trong:\n{all}");
     }
+}
+
+#[test]
+fn each_zone_has_its_own_ground() {
+    let g = Ground::new(GroundRules::default());
+    let a = g.place((2, 0), 7, (0, 0), 2000, &[drop_of(41, 1)]).added[0];
+    assert!(g.list((2, 1)).is_empty());
+    assert_eq!(
+        g.take((2, 1), a.id, 7),
+        Err(TakeError::Gone),
+        "khu khác không nhặt được"
+    );
+    assert_eq!(g.take((2, 0), a.id, 7), Ok(a));
 }

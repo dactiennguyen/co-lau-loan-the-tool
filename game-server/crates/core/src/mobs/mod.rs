@@ -24,7 +24,8 @@ impl MobState {
 
 #[derive(Default)]
 pub struct Mobs {
-    inner: Mutex<HashMap<u32, Slot>>,
+    /// Theo `(spawn, khu)`: mỗi khu có một bản của mọi con quái.
+    inner: Mutex<HashMap<(u32, u8), Slot>>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -34,9 +35,9 @@ struct Slot {
 }
 
 impl Mobs {
-    pub fn state(&self, spawn: u32, now: Instant) -> MobState {
+    pub fn state(&self, spawn: u32, zone: u8, now: Instant) -> MobState {
         let m = self.inner.lock().unwrap();
-        let slot = m.get(&spawn).copied().unwrap_or_default();
+        let slot = m.get(&(spawn, zone)).copied().unwrap_or_default();
         if slot.fighter.is_some() {
             MobState::Fighting
         } else if slot.dead_until.is_some_and(|t| now < t) {
@@ -46,9 +47,15 @@ impl Mobs {
         }
     }
 
-    pub fn reserve(&self, spawn: u32, conn: u64, now: Instant) -> Result<(), &'static str> {
+    pub fn reserve(
+        &self,
+        spawn: u32,
+        zone: u8,
+        conn: u64,
+        now: Instant,
+    ) -> Result<(), &'static str> {
         let mut m = self.inner.lock().unwrap();
-        let slot = m.entry(spawn).or_default();
+        let slot = m.entry((spawn, zone)).or_default();
         if slot.fighter.is_some() {
             return Err("Quái đang bị người khác đánh");
         }
@@ -63,9 +70,9 @@ impl Mobs {
     }
 
     /// `killed` là thời gian hồi sinh nếu người chơi thắng.
-    pub fn release(&self, spawn: u32, conn: u64, killed: Option<Duration>, now: Instant) {
+    pub fn release(&self, spawn: u32, zone: u8, conn: u64, killed: Option<Duration>, now: Instant) {
         let mut m = self.inner.lock().unwrap();
-        if let Some(slot) = m.get_mut(&spawn) {
+        if let Some(slot) = m.get_mut(&(spawn, zone)) {
             if slot.fighter == Some(conn) {
                 slot.fighter = None;
                 slot.dead_until = killed.map(|d| now + d);

@@ -1,0 +1,64 @@
+//! Khu của bản đồ (`docs/rules/zones.md`): xem số người từng khu, đổi khu trong cùng bản đồ.
+
+use game_core::zones::{self, Room};
+
+use crate::packets::zones::{zone_body, zones_body};
+use crate::prelude::*;
+
+pub(crate) async fn packet<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    opcode: u16,
+    payload: &[u8],
+) -> Result<(), String> {
+    let Some(pos) = conn.pos else {
+        return fail(w, "Chưa vào game").await;
+    };
+    let mut rd = Reader::new(payload);
+    match opcode {
+        c2s::ZONE_LIST => {
+            if !rd.done() {
+                return fail(w, "Gói ZoneList sai bố cục").await;
+            }
+            let body = zones_body(&shared.presence.zone_counts(pos.map));
+            send(w, s2c::ZONES, &body).await
+        }
+        c2s::ZONE_SWITCH => {
+            let Some(zone) = rd.u8().filter(|_| rd.done()) else {
+                return fail(w, "Gói ZoneSwitch sai bố cục").await;
+            };
+            if zone == presence::zone(conn) {
+                return notice(w, zones::SAME).await;
+            }
+            let Some(user) = conn.user.clone() else {
+                return fail(w, "Chưa đăng nhập").await;
+            };
+            let mut c = match shared.store.character(&user).await {
+                Ok(Some(c)) => c,
+                Ok(None) => return fail(w, "Chưa có nhân vật").await,
+                Err(e) => {
+                    eprintln!("[{peer}] lỗi database: {e:?}");
+                    return fail(w, SERVER_ERROR).await;
+                }
+            };
+            // Vị trí đang đứng là của kết nối (database có thể chưa lưu bước mới nhất).
+            (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+            let others = match presence::join(shared, conn, &c, Some(zone)) {
+                Ok(o) => o,
+                Err(e) => return notice(w, e).await,
+            };
+            let room = (pos.map, zone);
+            send_zone(w, room).await?;
+            super::fight::send_mobs(w, shared, room).await?;
+            presence::send_players(w, &others).await?;
+            super::ground::send_list(w, shared, room).await
+        }
+        other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+    }
+}
+
+pub(crate) async fn send_zone<W: AsyncWrite + Unpin>(w: &mut W, room: Room) -> Result<(), String> {
+    send(w, s2c::ZONE, &zone_body(room)).await
+}

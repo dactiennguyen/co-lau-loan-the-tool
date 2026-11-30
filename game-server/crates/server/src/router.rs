@@ -98,7 +98,8 @@ where
             || frame.opcode == c2s::ITEM_DETAIL
             || (c2s::CRAFT_LIST..=c2s::CRAFT).contains(&frame.opcode)
             || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
-            || frame.opcode == c2s::GIFT_CODE;
+            || frame.opcode == c2s::GIFT_CODE
+            || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -135,7 +136,11 @@ where
         let blocked_in_battle = blocked_in_battle
             || matches!(
                 frame.opcode,
-                c2s::WELFARE_CHECK_IN | c2s::WELFARE_CLAIM | c2s::OPEN_ITEM | c2s::CRAFT
+                c2s::WELFARE_CHECK_IN
+                    | c2s::WELFARE_CLAIM
+                    | c2s::OPEN_ITEM
+                    | c2s::CRAFT
+                    | c2s::ZONE_SWITCH
             );
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
@@ -213,6 +218,10 @@ where
             }
             c2s::ITEM_DETAIL => {
                 handlers::gear::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::ZONE_LIST | c2s::ZONE_SWITCH => {
+                handlers::zones::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
             }
             c2s::GIFT_CODE => {
                 handlers::giftcode::packet(w, shared, conn, peer, &frame.payload).await?;

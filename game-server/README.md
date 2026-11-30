@@ -121,7 +121,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -216,6 +216,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 171 | FriendAdd | `u64 mã nhân vật`: kết bạn một chiều. Được: Notice "Đã thêm X vào danh sách bạn bè.", Friends. Không (đã có, chính mình, không có nhân vật, đủ 100): chỉ Notice |
 | 172 | FriendRemove | `u64 mã nhân vật`. Trả Notice, Friends |
 | 173 | Whisper | `u64 mã người nhận, str chữ`: chat riêng. Người nhận và người gửi cùng nhận Whisper. Tin trống, dài quá, gửi quá nhanh, người nhận không trong game, chính mình: chỉ Notice |
+| 180 | ZoneList | rỗng: số người từng khu của bản đồ đang đứng. Trả Zones. Dùng được trong trận. Xem [Khu](docs/rules/zones.md) |
+| 181 | ZoneSwitch | `u8 khu`: đổi khu trong cùng bản đồ. Được: Zone, Mobs, Players, GroundList (khi có đồ). Không (đầy, đang ở đó, không có khu): chỉ Notice. Không trong trận |
 
 ### Server → Client
 
@@ -292,16 +294,18 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 161 | CraftResult | `u16 mã, u16 số lần, u16 số lần thành công, u8 n, n × u32 món nhận` (mỗi mã một lần) |
 | 170 | Friends | `u16 n, n × {u64 mã, str tên, u16 cấp, u8 đang trong game}`: người online trước, rồi theo tên |
 | 171 | Whisper | `u64 mã người gửi, str tên người gửi, u64 mã người nhận, str tên người nhận, str chữ` (chữ đã làm sạch) |
+| 180 | Zones | `u8 n, n × {u8 khu, u8 độ đông (0 vắng, 1 vừa, 2 đông), u8 số người, u8 tối đa}` |
+| 181 | Zone | `u16 bản đồ, u8 khu, u8 số khu`: khu đang đứng. Gửi ngay sau Map (vào game, qua cổng) và sau khi đổi khu; client bỏ người, quái, đồ trên đất của khu cũ |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
-Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, Mobs, Players, GroundList (khi bản đồ có đồ rơi), rồi như trên. Các gói 51–55 đến bất cứ lúc nào (do người khác), xen giữa các trả lời; client không được coi gói nào sau một thao tác là trả lời của nó chỉ vì đến sau. Sau một thao tác, túi đổi ít (tối đa 8 ô) thì server chỉ gửi các ô đổi (BagSlots), nhiều hơn thì gửi lại cả túi (Bag); chỗ nào trong bảng ghi "Bag" sau một thao tác là một trong hai gói này. Sau trận và khi nhận quà boss, server vẫn gửi cả túi.
+Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, Zone, Mobs, Players, GroundList (khi khu có đồ rơi), rồi như trên. Các gói 51–55 đến bất cứ lúc nào (do người khác), xen giữa các trả lời; client không được coi gói nào sau một thao tác là trả lời của nó chỉ vì đến sau. Sau một thao tác, túi đổi ít (tối đa 8 ô) thì server chỉ gửi các ô đổi (BagSlots), nhiều hơn thì gửi lại cả túi (Bag); chỗ nào trong bảng ghi "Bag" sau một thao tác là một trong hai gói này. Sau trận và khi nhận quà boss, server vẫn gửi cả túi.
 
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -323,6 +327,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Nhiều người chơi: danh sách, PlayerMove, mỗi nhân vật một kết nối | [multiplayer.md](docs/rules/multiplayer.md) |
 | Chat | [chat.md](docs/rules/chat.md) |
 | Bạn bè, chat riêng | [friends.md](docs/rules/friends.md) |
+| Khu của bản đồ: 100 khu, 20 người mỗi khu, quái và đồ riêng từng khu | [zones.md](docs/rules/zones.md) |
 | Trận match-3, sát thương, kỹ năng trong trận, phần thưởng | [battle.md](docs/rules/battle.md) |
 | Boss nhiều người | [boss.md](docs/rules/boss.md) |
 | Túi đồ, tiền, thuộc tính món, trang bị, độ bền | [items.md](docs/rules/items.md) |
@@ -355,8 +360,8 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), nạp nóng world.toml, x2 EXP cả server, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
-8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
-9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
+8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
+9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 11. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
