@@ -167,5 +167,27 @@ namespace Games.Tests
             Assert.IsFalse(ItemSlotRules.Broken(-1, 60));
             Assert.IsFalse(ItemSlotRules.Broken(1, 60));
         }
+
+        [Test]
+        public void Quality_shows_only_for_wearables_with_a_quality_from_0_to_3()
+        {
+            foreach (int type in new[] { 0, 1, 2, 3, 8, 9 })
+            {
+                for (int q = 0; q <= 3; q++) Assert.IsTrue(ItemSlotRules.HasQuality(type, q), "type " + type + " q " + q);
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, -1), "type " + type + " q -1");
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, 4), "type " + type + " q 4");
+            }
+            foreach (int type in new[] { 4, 5, 7, 10, 20, 22, 29 })
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, 3), "type " + type);
+            Assert.AreEqual(ItemSpec.Quality.Max + 1, ItemSpec.Quality.Names.Length);
+            Assert.AreEqual(ItemSpec.Quality.None, new ItemStack().Quality);
+        }
+
+        [Test]
+        public void Title_appends_the_plus_level_from_1()
+        {
+            Assert.AreEqual("Kiếm Anh Hùng", ItemSlotRules.Title("Kiếm Anh Hùng", 0));
+            Assert.AreEqual("Kiếm Anh Hùng +6", ItemSlotRules.Title("Kiếm Anh Hùng", 6));
+        }
     }
 }

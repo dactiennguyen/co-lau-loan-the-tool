@@ -16,7 +16,6 @@ namespace Games.UI.Specs
 
         public static class ItemCell
         {
-            public const float IconInset = 0.1f, IconScale = 0.8f;
             public const float NameSize = 10, NamePad = 2;
             public const float QuantitySize = 14, QuantityInsetX = 3, QuantityInsetY = 1;
             public const string Lock = "unclassified/lock2";

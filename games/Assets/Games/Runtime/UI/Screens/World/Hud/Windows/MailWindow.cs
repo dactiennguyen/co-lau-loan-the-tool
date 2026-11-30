@@ -72,7 +72,7 @@ namespace Games.UI.Screens
                 for (int i = detail.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(detail.GetChild(i).gameObject);
                 if (pick != null) pick.gameObject.SetActive(false);
                 s.MailExtras.TryGetValue(m, out HudState.MailExtra extra);
-                Label(detail, "Title", m.Title, MailContentSpec.TitleSize, QualityOf(0), true, TextAnchor.MiddleLeft, MailContentSpec.Title);
+                Label(detail, "Title", m.Title, MailContentSpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, MailContentSpec.Title);
                 Label(detail, "From", "Người gửi: " + m.Sender + "    " + m.Time, MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleLeft,
                     MailContentSpec.From);
                 Hu.Para(detail, "Body", extra?.Body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, MailContentSpec.Body);

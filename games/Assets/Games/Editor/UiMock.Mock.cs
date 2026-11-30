@@ -14,7 +14,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] MockScreens =
         {
-            "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
         };
 
@@ -51,6 +51,15 @@ namespace Games.EditorTools
                     GameClock.Freeze(FrozenSeconds + (SlotFxTicks + 0.5) * Games.Core.Specs.PhysicsSpec.Tick);
                     break;
                 }
+                case "mock-self-quality":
+                    MockWorld.QualityRow(hud.State, app.Character.element);
+                    hud.Open("self");
+                    break;
+                case "mock-item-epic":
+                    MockWorld.QualityRow(hud.State, app.Character.element);
+                    hud.Open("self");
+                    ClickDeep(root, "Item 9");
+                    break;
                 case "mock-item":
                     hud.Open("self");
                     ClickDeep(root, "Item 14");

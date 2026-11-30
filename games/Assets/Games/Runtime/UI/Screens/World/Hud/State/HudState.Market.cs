@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -12,7 +13,7 @@ namespace Games.UI.Screens
 
         public sealed class MarketItem
         {
-            public int ItemId, Icon = -1, Price, Quantity = 1, Quality, Plus;
+            public int ItemId, Icon = -1, Price, Quantity = 1, Quality = ItemSpec.Quality.None, Plus;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";
         }

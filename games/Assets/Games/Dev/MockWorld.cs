@@ -115,6 +115,17 @@ namespace Games.Dev
             s.BagItems.AddRange(items);
         }
 
+        public static void QualityRow(HudState s, int element)
+        {
+            if (s == null) return;
+            var row = new List<ItemStack>();
+            foreach (int plus in new[] { 0, 6 })
+                for (int quality = -1; quality <= 3; quality++)
+                    row.Add(Gear(286, element, plus, quality).Stat(5, 96).Stat(8, 4));
+            s.BagItems.RemoveRange(0, Math.Min(row.Count, s.BagItems.Count));
+            s.BagItems.InsertRange(0, row);
+        }
+
         public static void Dress(HudState s, CharacterRecord c)
         {
             if (c == null || s == null) return;

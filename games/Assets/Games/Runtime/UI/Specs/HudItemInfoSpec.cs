@@ -34,7 +34,7 @@ namespace Games.UI.Specs
         public const float ElementDy = 3, ElementSize = 15, ElementNameX = 35;
         public const float NameSize = 18, SepGap = 5, SepH = 1, LineGap = 10;
         public const float LineSize = 16, LineH = 20, QualityW = 200, DescH = 80;
-        public const int MaxQuality = 3, RepairWarnPercent = 30;
+        public const int RepairWarnPercent = 30;
         public static readonly int[] UsableTypes = { 20, 23, 24, 29 };
         public const float ButtonH = 42, ButtonGap = 8, ButtonsTop = 6, ButtonPad = 30;
         public const float ProbeSize = 16, ProbeBox = 10;

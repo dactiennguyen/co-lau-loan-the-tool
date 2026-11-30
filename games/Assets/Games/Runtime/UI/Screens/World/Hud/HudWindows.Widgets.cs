@@ -32,7 +32,7 @@ namespace Games.UI.Screens
         {
             UiColor.Of(Palette.QualityCommon), UiColor.Of(Palette.QualityRare), UiColor.Of(Palette.QualityPrecious), UiColor.Of(Palette.QualityEpic),
         };
-        static Color QualityOf(int q) => QualityInk[q >= 0 && q < QualityInk.Length ? q : 0];
+        static Color QualityOf(int q) => q >= 0 && q < QualityInk.Length ? QualityInk[q] : Ink;
         static readonly Color StatInk = Color.blue, TextInk = Color.black;
         static readonly Color PlusInk = UiColor.Of(Palette.Name.Gold);
 
@@ -196,10 +196,9 @@ namespace Games.UI.Screens
         static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool locked, float x, float y, float size,
             int plus = 0, int phase = 0)
         {
-            Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
+            Image cell = Hu.Img(parent, name, ListSpec.SlotEmpty, x, y, size, size);
             if (icon >= 0)
-                Hu.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + icon, size * ListSpec.ItemCell.IconInset, size * ListSpec.ItemCell.IconInset,
-                    size * ListSpec.ItemCell.IconScale, size * ListSpec.ItemCell.IconScale);
+                ItemIcon(cell.transform, "Icon", icon, 0, 0, size);
             else
                 Hu.Para(cell.transform, "Name", label, ListSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, ListSpec.ItemCell.NamePad,
                     ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad);

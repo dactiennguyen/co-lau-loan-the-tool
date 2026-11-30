@@ -6,7 +6,14 @@ namespace Games.Core.Specs
     public static class ItemSpec
     {
         public const int AnyGender = 2;
-        public static readonly string[] QualityNames = { "Thường", "Hiếm", "Quý", "Sử Thi" };
+
+        // docs/app/hud-windows.md#phẩm-chất-của-món
+        public static class Quality
+        {
+            public const int None = -1, Max = 3;
+            public static readonly string[] Names = { "Thường", "Hiếm", "Quý", "Sử Thi" };
+            public static readonly HashSet<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
+        }
 
         public const string DefaultTypeName = "Vật phẩm";
         public static readonly Dictionary<int, string> TypeNames = new Dictionary<int, string>

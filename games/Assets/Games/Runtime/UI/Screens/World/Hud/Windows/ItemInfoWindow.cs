@@ -48,9 +48,9 @@ namespace Games.UI.Screens
                 if (Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
                 nx = InfoSpec.ElementNameX;
             }
-            bool quality = d.IsEquipment;
-            string title = d.name + (it.Plus >= 1 ? " +" + it.Plus : "");
-            Label(b, "Name", title, InfoSpec.NameSize, quality ? QualityOf(it.Quality) : QualityOf(0), false, TextAnchor.MiddleLeft, nx, nameTop, iw - nx - left, nameH);
+            bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
+            string title = ItemSlotRules.Title(d.name, it.Plus);
+            Label(b, "Name", title, InfoSpec.NameSize, quality ? QualityOf(it.Quality) : Ink, false, TextAnchor.MiddleLeft, nx, nameTop, iw - nx - left, nameH);
             Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
             Hu.Put(sep.rectTransform, left, nameTop + nameH + InfoSpec.SepGap, width, InfoSpec.SepH);
@@ -66,7 +66,7 @@ namespace Games.UI.Screens
             {
                 string label = "Phẩm chất: ";
                 Text t = Label(b, "Quality", label, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy - lineH / 2, InfoSpec.QualityW, lineH);
-                Label(b, "QualityName", ItemSpec.QualityNames[Mathf.Clamp(it.Quality, 0, InfoSpec.MaxQuality)], InfoSpec.LineSize, QualityOf(it.Quality), false,
+                Label(b, "QualityName", ItemSpec.Quality.Names[it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += step;
             }

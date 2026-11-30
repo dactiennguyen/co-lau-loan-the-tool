@@ -16,7 +16,7 @@ namespace Games.Core.Items
 
     public sealed class ItemStack
     {
-        public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality;
+        public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality = ItemSpec.Quality.None;
         public bool Locked;
         public string Uid = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();

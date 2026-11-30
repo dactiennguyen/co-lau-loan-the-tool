@@ -929,7 +929,7 @@ Game đang ở Làng Thanh Khê. Một phiên Frida không hook (`scratchpad/hud
 | Hàng dưới | sqdt 260 × 30 ở (404, 380) ("Trang n/N"); nút Làm mới (sqff) 140 × 42 ở (821, 374) |
 | Tab Bán | nhãn "Chọn vật phẩm trong hành trang để rao bán" regular14, màu actor 416cae, (107, 99) 267 × 26, canh trái; ScrollPane (107, 125) 854 × 290; lưới túi sqck (121, 139) 826 × 262: ô 48, cách 2, lề 14 (hằng sqck), 16 cột |
 | Tab Đang bán | ScrollPane (107, 99) 854 × 268, sqar (121, 113); "Bạn chưa ký gửi vật phẩm nào." regular16 đen; hàng dưới như Mua |
-| Tên món | regular16 0b1b59 cho mọi món, cả đồ có phẩm chất. Remake bỏ màu theo phẩm chất |
+| Tên món | regular16 0b1b59 cho mọi món, cả đồ có phẩm chất; thêm " +N" khi cường hoá ≥ 1 (`com.g.a.sqi.a3`, xem [Phẩm chất của món](#phẩm-chất-của-món)). Remake bỏ màu theo phẩm chất |
 
 #### Còn mở (nhóm B)
 
@@ -1011,7 +1011,7 @@ Nội dung giả:
 | Tên | dòng tên cách đỉnh nội dung 54, cao `sqey.J.b()` = (int)(lineHeight × 1,2) = 22 (`com.a.sqd.b` 0x6c84fc; `chelthm_regular.fnt` lineHeight 50 ở cỡ 48); biểu tượng hệ `com.mh.sqds` 15 × 15 (`elementsicon` 60 × 15 chia 4) đáy ở dòng tên − (22 + 15)/2; tên + `" +"` + cấp cường hoá, font `sqey.J` (chelthm_regular 18), căn trái; màu `com.mh.s.sqm.b(món, phẩm chất)`. Các dòng sau: vạch ở dòng tên + 22 + 5, dòng đầu ở + 10, mỗi dòng `sqey.I.b()` = 20 | 0x26da21c…0x26ddae8 [Đo code] |
 | Màu phẩm chất | `sqm.h` = {`sqb.p`, `sqb.w`, `sqb.x`, `sqb.y`}: Thường **0b1b59**, Hiếm **0f7a24**, Quý **1565c0**, Sử Thi **8e24aa**; tên phẩm `sqm.g` = {Thường, Hiếm, Quý, Sử Thi}. Món không có phẩm chất (bình…) dùng `sqb.p` | clinit `sqm` 0x1edbb98 [Đo code; ảnh: Hiếm 1b8030→0f7a24, bình 162661→0b1b59] |
 | Vạch dưới tên | 1 điểm, `Batch.setColor(sqb.u)` **b4cce0**, dưới dòng tên 5 | 0x26dd91c [Đo code; ảnh b4cce0 đúng] |
-| "Phẩm chất: X" | font `sqey.I` (chelthm_regular 16): nhãn `Color.BLACK`, tên phẩm màu phẩm chất; chỉ đồ mặc (`sqm.a`) | `com.g.a.sqe.a` static 0x26ec388 [Đo code] |
+| "Phẩm chất: X" | font `sqey.I` (chelthm_regular 16): nhãn `Color.BLACK`, tên phẩm màu phẩm chất; chỉ khi `sqm.a(sqr, E)`: loại 0, 1, 2, 3, 8, 9 và phẩm chất 0…3 | `com.g.a.sqe.a` static 0x26ec388 [Đo code] |
 | "Yêu cầu cấp: N" | `Color.BLACK`, **`Color.RED`** khi cấp nhân vật (`sqcc.M`) thấp hơn cấp mặc (`sqr.i`) | 0x26df3f8 [Đo code] |
 | "Độ bền: r/l" | `BLACK`, **`RED`** khi r × 100 / l < 30 | 0x26e1468 [Đo code] |
 | Dòng chỉ số | `sqf.v[i].a()` màu **`Color.BLUE`** (0000ff); `com.mh.s.sqj.a()` (0x1ed4f60) thay "#" trong mẫu it0 bằng "+ " + số (âm: "- " + trị tuyệt đối), nên "+ 62 sức tấn công" | 0x26e3be0 [Đo code; ảnh 1011fe] |
@@ -1068,7 +1068,7 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
 
-UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-item`, `mock-item-worn`, `mock-item-phone`, `mock-item-potion`, `mock-notice`, `mock-toast`, `mock-equip` (mặc ba món từ túi rồi về bản đồ), `mock-mail`, `mock-self-stats`, `mock-quests`, `mock-titles`, `mock-market`, `mock-welfare`, `mock-ranking` (khối `// ===== MOCK DATA` trong UiMock.cs). Các kịch bản khác của UiMock tắt dữ liệu giả (`MockWorld.Enabled = false`) để giữ số so ảnh của mình.
+UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-self-quality` (hàng đầu túi: Kiếm Anh Hùng phẩm chất −1, 0, 1, 2, 3 ở +0 rồi ở +6; các ô giống nhau), `mock-item`, `mock-item-epic` (bảng chi tiết món Sử Thi +6), `mock-item-worn`, `mock-item-phone`, `mock-item-potion`, `mock-notice`, `mock-toast`, `mock-equip` (mặc ba món từ túi rồi về bản đồ), `mock-mail`, `mock-self-stats`, `mock-quests`, `mock-titles`, `mock-market`, `mock-welfare`, `mock-ranking` (khối `// ===== MOCK DATA` trong UiMock.cs). Các kịch bản khác của UiMock tắt dữ liệu giả (`MockWorld.Enabled = false`) để giữ số so ảnh của mình.
 
 <a id="ô-vật-phẩm-bản-thân-túi-đồ"></a>
 
@@ -1119,7 +1119,7 @@ Thứ tự vẽ, (x, y) là góc dưới-trái ô, y lên:
 
 | # | Lớp | Khi nào | Ảnh, chỗ, màu | Nguồn |
 |---|---|---|---|---|
-| 1 | icon | luôn | `com.mh.q.sqg.a(Batch, sqr.e, x, y, 0)` → `com.mh.q.sqf.a`: vẽ texture `offline/i<icon>.dat` cỡ (rộng ảnh / d, cao ảnh / d), d là hệ số của file. Nền xám, xanh lá, tím của ô **nằm sẵn trong ảnh icon**; code không vẽ nền theo phẩm chất hay hệ | trace `sqf.a11` 0x1e94cf0, `q.sqf.a5` 0x1d56970; Frida icon 73, 106, 289, 128, 154, 311 ở góc ô [Đo code + Frida] |
+| 1 | icon | luôn | `com.mh.q.sqg.a(Batch, sqr.e, x, y, 0)` → `com.mh.q.sqf.a`: vẽ texture `offline/i<icon>.dat` cỡ (rộng ảnh / d, cao ảnh / d), d là hệ số của file. Nền màu của ô **nằm sẵn trong ảnh icon** và theo loại món, không theo phẩm chất (xem [Phẩm chất của món](#phẩm-chất-của-món)); code không vẽ nền theo phẩm chất hay hệ | trace `sqf.a11` 0x1e94cf0, `q.sqf.a5` 0x1d56970; Frida icon 73, 106, 289, 128, 154, 311 ở góc ô [Đo code + Frida] |
 | 2 | viền động | `field0` (cường hoá, `sqf.q`) ≥ 1 | xem mục sau | `sqf.a11` → `sqd.a13` [Đo code + Frida] |
 | 3 | tim vỡ | `sqf.r` = 0 **và** `sqr.l` > 0 (r, l là độ bền hiện tại và tối đa theo thứ tự bản ghi; xem Còn mở) | `broken_heart.png` (`com.d.sqk.aL`, 14 × 12) góc trên-phải cách 3: (x + 48 − rộng − 3, y + 48 − 12 − 3) | `pdg sqf.a11` (dòng `if (r == 0)`, `if (0 < l)`), trace 0x1e9724c [Đo code; chưa thấy trên máy] |
 | 4 | ổ khoá | cờ `sqf.t` = false (Frida: đúng các ô có ổ khoá trên ảnh `p01.png`) | `lock2` (`sqh.h`, 10 × 12) ở (x + 3, y + 33): góc trên-trái cách 3 | `pdg` (`if (t == 0)`), Frida (135, 412) cho ô (132, 379) [Đo code + Frida] |
@@ -1127,6 +1127,37 @@ Thứ tự vẽ, (x, y) là góc dưới-trái ô, y lên:
 | 6 | số lượng | `sqr.b()` (= `sqr.k` > 1, 0x1eea730; k là số xếp chồng tối đa) **và** `sqf.s` > 0 (nên có "1") | `sqw.b(s)` (gọi một hàm tĩnh chưa đọc tên), cùng font chelthmbd14, màu trắng × màu Batch, cùng chỗ (x + 45, y + 20, căn phải). "+N" và số lượng là hai `if` riêng, có thể cùng vẽ | trace 0x1e9a238, Frida (83, 308, 16) cho ô (38, 288) [Đo code + Frida] |
 
 Không có trong code ô: nền theo phẩm chất, dấu hệ, dấu "mới", dấu đang mặc. Phẩm chất chỉ dùng cho màu tên ở bảng chi tiết.
+
+### Phẩm chất của món
+
+Đọc lại tĩnh ngày 30/11 (JNI trace từng hàm, `scratchpad/q-out/*.trace`), vì người dùng thấy ô đồ Sử Thi trên máy khác ô thường. **Kết luận: phẩm chất không đổi gì trên ô vật phẩm** (nền, khung, viền, quầng, dấu góc, hình icon) ở túi, ô trang bị, bảng chi tiết, quà thư, Chợ trời, và không đổi hiệu ứng vũ khí trên người. Nó chỉ đổi màu chữ tên và dòng "Phẩm chất: X" ở hai bảng chi tiết. Ô trông khác nhau là do viền động theo cấp cường hoá (`plus`) và do nền vẽ sẵn trong icon theo loại món.
+
+| Chỗ | Đọc gì | Nguồn |
+|---|---|---|
+| Phẩm chất nằm ở đâu | `sqf.E` (byte, mặc định −1 trong jadx). Bộ đọc `sqf.a(sqm, sqf)` (`a2` 0x1e8ab28): nếu `sqn.a().c()` thì đọc 1 byte, qua `sqm.a(I)B` rồi ghi `E`. Món Chợ trời: `sqq.y` (mặc định −1) | trace `sqf_a2` [Đo code] |
+| `sqm.a(I)B` (0x1edaa1c) | trả v khi 0 ≤ v ≤ 3 (so sánh không dấu `cmp w19, 3; b.ls`), còn lại −1 | asm [Đo code] |
+| `sqm.b(I)Z` (0x1edb040) | loại < 4 hoặc loại 8, 9 (`and w8, w20, ~1; cmp w8, 8`) | asm [Đo code] |
+| `sqm.a(sqr, q)` (0x1edab68) | `sqm.b(sqr.d)` **và** q ≤ 3 không dấu (`cmp w20, 3; b.hi`): chỉ nón, áo, vũ khí, nhẫn, giày, dây chuyền có phẩm chất 0…3. Cánh (4), thú cưng (5), danh hiệu (7) và mọi món khác thì không | asm [Đo code] |
+| `sqm.b(sqr, q)` (0x1edb544) | `sqm.a(sqr, q)` đúng thì `h[q]`, không thì `sqb.p` 0b1b59 | trace + asm [Đo code] |
+| Ai đọc phẩm chất | chỉ: bảng chi tiết `com.g.a.sqe.a4` (0x26dad9c màu tên, 0x26de2d0 `sqm.a` cho dòng "Phẩm chất"), `sqe.a5` (dòng "Phẩm chất: " + `sqm.c(q)` màu `sqm.b`), `sqe.a7` (chiều cao), bảng chi tiết món Chợ trời `com.g.a.sqb.a1/a6/a12` (`sqq.y`), bảng J2ME `com.mh.s.sqh.b` (0x1eaeb3c). Đây là mọi hàm nạp chữ ký `(Lcom/mh/s/sqr;I)Lcom/badlogic/gdx/graphics/Color;` / `(Lcom/mh/s/sqr;I)Z` (`strref.py str`) | [Đo code] |
+| Ô vật phẩm `com.mh.s.sqf.a11` (0x1e94760) | chỉ đọc `p`, `sqr.e` (icon), `q` (cường hoá), `o` (uuid), `r`, `t`, `sqr.l`, `s`, `sqr.b()`, `G`. Không đọc `E`, không gọi `sqm` | trace `sqf_a11` (37 lệnh JNI, không lệnh nào chưa giải) [Đo code] |
+| Ô Chợ trời `com.mh.s.sqq.a4` (0x1ee2f54) | `h.e` (icon), `x` (cường hoá), `t` (uuid), `g`, `f`; không đọc `y` | trace `sqq_a4` [Đo code] |
+| Icon `com.mh.q.sqg` | `a2(Batch, icon, x, y, neo)` → `b4(icon)` lấy `q.sqf` từ bảng đệm → `q.sqf.a5` vẽ texture cỡ ảnh / `d`. Tên file chỉ là `"i" + icon + ".dat"` (`sqg.e10`); không có số nào khác ghép vào | trace `sqg_*`, `qsqf_a5` [Đo code] |
+| Lưới túi `sqck.a11`, ô trang bị `sqp.draw`/`a17`, quà thư `sqdc.draw`, `com.g.a.sqd.a1` | không đọc `E`, không gọi `sqm` | trace [Đo code] |
+| Hàng Chợ trời `com.g.a.sqi.a3` (0x2712360) | `slot_empty` (`sqk.aM`) rồi `sqq.a`; tên = `sqr.b`, thêm `" +" + x` khi x ≥ 1 (`cmp w8, 1; b.lt` 0x27147ac), màu `sqb.p` **0b1b59 cho mọi món**; không đọc `y` | trace `sqi_a3` [Đo code; khớp walkall 30/11] |
+| Hiệu ứng vũ khí `com.mh.af.sqi.a1` (0x235f1b0), `a6` | đọc `sqcc.J`, `U`, `aq`, `sqf.p`, `sqr.d`, `sqr.b`, `sqf.q`; không đọc `E` | trace `afsqi_*` [Đo code] |
+
+**Icon theo phẩm chất: không có.** Icon là `sqr.e` của mẫu món (bảng it1), phẩm chất là của từng món (`sqf.E`), nên một mẫu chỉ có một ảnh. Nền ảnh (lấy trung bình vùng 8…16 px của 682 ảnh `GameAssets/items/i*.png`, nhóm theo `data/items.json`, bỏ "Ngừng dùng"):
+
+| Loại món (giới tính) | Nền icon |
+|---|---|
+| Nón, áo, giày nam (giới tính 0) | xanh lá (16, 15, 15 món) |
+| Nón, áo, giày nữ (giới tính 1) | hồng tím (14 + 1 be, 15, 15) |
+| Vũ khí (33) | be |
+| Nhẫn (20), dây chuyền (16), danh hiệu (44) | hồng tím |
+| Cánh, đá, bình, búa, trứng, phần lớn nguyên liệu | xanh xám |
+
+Ví dụ: Giày Quỷ (i286, nam) xanh lá, Giày Âu Cơ (i287, nữ) hồng tím, cả hai cấp 51. Vậy "nền xanh/tím" là theo giới tính và loại, không theo phẩm chất. [Đo file]
 
 ### Viền động theo cấp cường hoá
 
@@ -1201,11 +1232,18 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 | Cửa sổ nâng cấp (`sqbm`, `sqd.a16`) | không có cửa sổ | quầng + khung có tỉ lệ, alpha | chưa làm (chưa có cửa sổ) |
 | Dấu chọn ô (`sqbv`) | không có | 4 góc `slot-focus` nhảy ±3 mỗi 200 ms | chưa làm (Còn mở) |
 | Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
-| Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon) | không sửa |
+| Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon, theo loại món) | không sửa |
+| Dòng "Phẩm chất" và màu tên | hiện cho mọi món đặt được vào ô trang bị (cả cánh, thú cưng, danh hiệu); phẩm chất ngoài 0…3 vẫn ghi "Thường" | chỉ loại 0, 1, 2, 3, 8, 9 **và** phẩm chất 0…3 (`sqm.a`); không thì không có dòng, tên màu 0b1b59 | `ItemSlotRules.HasQuality`, `ItemSpec.Quality`, `ItemInfoWindow` (đã sửa 30/11) |
+| Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `ItemSpec.Quality.None` (đã sửa 30/11) |
+| Tên món ở hàng Chợ trời | không có " +N" | `sqr.b + " +" + x` khi x ≥ 1 | `ItemSlotRules.Title` trong `MarketWindow` (đã sửa 30/11) |
+| Ô món ở hàng Chợ trời | thẻ trắng `RowCard`, icon thu 0,8 | `slot_empty` rồi icon cả ô (cùng `sqg.a` như túi) | `HudWindows.ItemCell` (đã sửa 30/11) |
+| Bảng chi tiết món Chợ trời (`com.g.a.sqb`, tên màu theo `sqq.y`) | chưa có | có | chưa làm |
 | Thứ tự 10 ô | `Left` {0, 1, 8, 2, 3}, `Right` {4, 5, 9, 6, 7} (chỉ số ảnh chờ) | khớp `sqp.h` | không sửa |
 
 ### Còn mở (ô vật phẩm)
 
+- **Phẩm chất, đọc tĩnh 30/11, chưa đọc sống**: không dùng máy. Cờ `sqn.a().c()` (khi nào bản ghi món có byte phẩm chất) chưa tra; remake nhận phẩm chất từ dữ liệu giả. Chưa có ảnh máy của cùng một món ở hai phẩm chất để so.
+- **Ô Chợ trời `sqq.a4`**: một `setColor(r, g, b, a)` trước icon theo `sqq.b(sqq)` và một lần vẽ `sqc` có `RED` ở cuối hàm chưa đọc nghĩa (không liên quan phẩm chất). Remake vẽ số lượng như túi.
 - **Đọc sống lần hai chưa làm** (30/11: game đang ở màn đánh với hộp "Mất kết nối với máy chủ!", rồi lead dừng mọi việc trên máy). Đã viết sẵn `captures/items-2026-11-30/fxprobe.js` + `fxdrive.py` (CModule, không Java): ghi `sqd.a3/a13/a15/a16`, các lệnh JNI vẽ từ `sqd`, `sqf.a11`, `sqbv.draw`, `sql.b`, và các lệnh GL ngay sau đó (`glBlendFuncSeparate`, `glUseProgram`, `glBindTexture`, `glDrawElements`, 1024 byte đầu của `glBufferData`: đỉnh, màu, UV của từng hình). Lần chạy đó sẽ xác nhận sống: hoà màu, UV khung sao chổi, và số của dấu chọn ô. Chưa quay `screenrecord`.
 - **Bậc 1, 3, 4, 5 chưa thấy sống**: máy chỉ có đồ +6 (bậc 2). Các bậc khác theo bảng `sqe` đọc tĩnh.
 - **Dấu chọn ô** (`sqbv`): xem mục trên (A, B, `sql.b`, alpha).
