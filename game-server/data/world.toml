@@ -782,6 +782,166 @@ count = 1
 [smith]
 npc = 161
 
+# Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo): Pháp sư → 3 Chế tạo.
+# Trang bị Bậc I, II, III [Đo menu J3, chế thật O1]: 24 + 24 nguyên liệu Bậc 1, 2, 3 và 2.400, 26.500, 90.000 Xu; cần cấp
+# 21, 51, 101 ("Cần đạt cấp 51 mới chế tạo được Áo Bậc II"; cấp 21 của Bậc I là [Đoán]); ra một trang bị ngẫu nhiên
+# của ô đó ở cấp 21, 51, 101, hệ ngẫu nhiên, chưa khoá. Phẩm chất Quý theo một mẫu O1 (Nhẫn Thái Cực) [Đoán].
+# Cánh 50%, thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch; Băng Kiếm 100% [Đo lời cửa sổ]. Đổi Băng Tâm: 8 viên
+# lấy 1 Bình Huyết Linh (Rỗng), đã khoá, không tốn Xu [Đo O1].
+[[craft]]
+id = 1
+group = 0
+name = "Nón Bậc I"
+inputs = [[592, 24], [610, 24]]
+xu = 2400
+level = 21
+output = { slot = "hat", level = 21 }
+quality = 2
+
+[[craft]]
+id = 2
+group = 0
+name = "Nón Bậc II"
+inputs = [[593, 24], [611, 24]]
+xu = 26500
+level = 51
+output = { slot = "hat", level = 51 }
+quality = 2
+
+[[craft]]
+id = 3
+group = 0
+name = "Nón Bậc III"
+inputs = [[594, 24], [612, 24]]
+xu = 90000
+level = 101
+output = { slot = "hat", level = 101 }
+quality = 2
+
+[[craft]]
+id = 4
+group = 0
+name = "Áo Bậc I"
+inputs = [[592, 24], [604, 24]]
+xu = 2400
+level = 21
+output = { slot = "armor", level = 21 }
+quality = 2
+
+[[craft]]
+id = 5
+group = 0
+name = "Áo Bậc II"
+inputs = [[593, 24], [605, 24]]
+xu = 26500
+level = 51
+output = { slot = "armor", level = 51 }
+quality = 2
+
+[[craft]]
+id = 6
+group = 0
+name = "Áo Bậc III"
+inputs = [[594, 24], [606, 24]]
+xu = 90000
+level = 101
+output = { slot = "armor", level = 101 }
+quality = 2
+
+[[craft]]
+id = 7
+group = 0
+name = "Vũ khí Bậc I"
+inputs = [[598, 24], [604, 24]]
+xu = 2400
+level = 21
+output = { slot = "weapon", level = 21 }
+quality = 2
+
+[[craft]]
+id = 8
+group = 0
+name = "Vũ khí Bậc II"
+inputs = [[599, 24], [605, 24]]
+xu = 26500
+level = 51
+output = { slot = "weapon", level = 51 }
+quality = 2
+
+[[craft]]
+id = 9
+group = 0
+name = "Vũ khí Bậc III"
+inputs = [[600, 24], [606, 24]]
+xu = 90000
+level = 101
+output = { slot = "weapon", level = 101 }
+quality = 2
+
+[[craft]]
+id = 10
+group = 0
+name = "Nhẫn Bậc I"
+inputs = [[598, 24], [610, 24]]
+xu = 2400
+level = 21
+output = { slot = "ring", level = 21 }
+quality = 2
+
+[[craft]]
+id = 11
+group = 0
+name = "Nhẫn Bậc II"
+inputs = [[599, 24], [611, 24]]
+xu = 26500
+level = 51
+output = { slot = "ring", level = 51 }
+quality = 2
+
+[[craft]]
+id = 12
+group = 0
+name = "Nhẫn Bậc III"
+inputs = [[600, 24], [612, 24]]
+xu = 90000
+level = 101
+output = { slot = "ring", level = 101 }
+quality = 2
+
+[[craft]]
+id = 13
+group = 1
+name = "Cánh Tiên"
+inputs = [[13, 1], [9, 100], [10, 100]]
+rate = 50
+output = { item = 393 }
+fail_lose = [[13, 1], [9, 50], [10, 50]]
+
+[[craft]]
+id = 14
+group = 1
+name = "Cánh Quỷ"
+inputs = [[14, 1], [9, 100], [10, 100]]
+rate = 50
+output = { item = 396 }
+fail_lose = [[14, 1], [9, 50], [10, 50]]
+
+[[craft]]
+id = 15
+group = 2
+name = "Băng Kiếm"
+inputs = [[21, 20], [9, 30], [10, 30]]
+output = { item = 292 }
+
+[[craft]]
+id = 16
+group = 3
+name = "Đổi Bình Huyết Linh (Rỗng)"
+inputs = [[21, 8]]
+output = { item = 16 }
+locked = true
+repeat = true
+
 # Đổi lượng ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa",
 # không giới hạn mỗi ngày (đo 41 lần liền).
 [luong_exchange]

@@ -87,7 +87,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -96,7 +96,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131, 140–141, 150) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131, 140–141, 150–151, 160–161) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -184,6 +184,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 140 | OpenItem | `u8 ô` (như `c2s/51` của game gốc): đập trứng, mở rương ở ô đó. Cần 3 ô trống, trả phí đúng loại tiền của bảng. Được: OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …", CharacterInfo, BagSlots. Không (thiếu tiền, thiếu chỗ, món không mở được): chỉ Notice. Không trong trận. Xem [Đập trứng](docs/rules/open.md) |
 | 141 | OpenFees | rỗng: hỏi bảng phí. Trả OpenFees |
 | 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
+| 160 | CraftList | rỗng: bảng công thức Chế tạo. Phải đứng gần Pháp sư. Trả CraftList. Xem [Chế tạo](docs/rules/craft.md) |
+| 161 | Craft | `u16 mã công thức, u16 số lần` (1; 0 là hết, chỉ công thức đổi): chế. Được: CraftResult, Notice, CharacterInfo, BagSlots. Không (thiếu nguyên liệu, Xu, cấp, chỗ, xa Pháp sư): chỉ Notice. Không trong trận |
 
 ### Server → Client
 
@@ -255,6 +257,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 141 | OpenResult | `u32 món đã đập, u32 quà (mã món hay tiền 40–42), u32 số lượng, u64 phí, u8 loại tiền` |
 | 150 | ItemDetail | `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc (1, 21, 51, 101), u8 n, n × {u8 mã chỉ số (0 cường lực, 1 thân pháp, 2 nội lực, 3 thể lực, 4 tấn công, 5 phòng thủ, 6 sinh lực, 7 chính xác, 8 né tránh, 9 chí mạng %), str tên, u32 gốc (đã nhân phẩm chất), u32 phần cường hoá}`. Món không phải trang bị: n = 0 |
 | 151 | UpgradePreview | như ItemDetail (nơi 1, ô túi của món, cấp cường hoá = cấp sau): chỉ số món sau lần nâng kế tiếp. Gửi ngay sau SmithQuote của nâng cấp (gói 110 với `bắt đầu` = 0) khi đứng gần Pháp sư và ô có trang bị chưa tới trần cường hoá của bậc, như `s2c/1258` của game gốc |
+| 160 | CraftList | `u16 n`, mỗi công thức: `u16 mã, u8 nhóm (0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm), str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu mỗi lần, u8 làm nhiều lần, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255 không), u16 cấp món ra, u16 số món ra` |
+| 161 | CraftResult | `u16 mã, u16 số lần, u16 số lần thành công, u8 n, n × u32 món nhận` (mỗi mã một lần) |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -264,7 +268,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150, 160–161 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150, 160–161 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -290,6 +294,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Túi đồ, tiền, thuộc tính món, trang bị, độ bền | [items.md](docs/rules/items.md) |
 | Đồ rơi trên đất | [drops.md](docs/rules/drops.md) |
 | Danh mục đủ 731 vật phẩm: ý nghĩa, cách dùng, server dùng được chưa | [item-catalog.md](docs/rules/item-catalog.md) |
+| Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm | [craft.md](docs/rules/craft.md) |
 | Cửa hàng, Đổi lượng | [shops.md](docs/rules/shops.md) |
 | Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá | [smith.md](docs/rules/smith.md) |
 | Hòm thư | [mail.md](docs/rules/mail.md) |
@@ -308,13 +313,13 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên làm: [docs/remake/roadmap.md](../docs/remake/roadmap.md). Phần của server:
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
-2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); còn: **Chế tạo** trang bị Bậc I–III, cánh, Băng Kiếm, Đổi Băng Tâm lấy bình (16-upgrade.md#chế-tạo), cánh nâng tới +16, hào quang khi đủ 4 món +8/+12/+14/+16, chỉ số phụ ngẫu nhiên của đồ mua, Túi vải (thêm ô túi), Tẩy Tủy Đan, Tẩy Kinh Đan; đo lại R, trần, phí nâng cấp từ +8 và Luyện đá thất bại để thay các số đoán.
+2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16, Túi vải (thêm ô túi), Tẩy Tủy Đan, Tẩy Kinh Đan; đo lại R, trần, phí nâng cấp từ +8 và Luyện đá thất bại để thay các số đoán.
 3. **Nhiệm vụ**: trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào). Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback.
 5. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 6. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
 7. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
-8. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Chế tạo (nguyên liệu), Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
+8. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
 9. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 10. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 11. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.

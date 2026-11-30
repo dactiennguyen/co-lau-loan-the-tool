@@ -4,6 +4,7 @@ pub mod battle;
 pub mod boss;
 pub mod characters;
 pub mod chat;
+pub mod craft;
 pub mod daily;
 pub mod data;
 pub mod gear;

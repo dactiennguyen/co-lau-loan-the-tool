@@ -20,6 +20,10 @@ pub mod boss {
     pub use crate::packets::boss::client::*;
 }
 
+pub mod craft {
+    pub use crate::packets::craft::client::*;
+}
+
 pub mod gear {
     pub use crate::packets::gear::client::*;
 }

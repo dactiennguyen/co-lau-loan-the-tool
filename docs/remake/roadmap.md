@@ -147,7 +147,7 @@ Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên
 - **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
 - **Bạn bè, bang hội (sứ quân)**, chat riêng.
 - **Chia khu** khi đông (tối đa 20 người mỗi khu); đồ rơi theo khu.
-- **Chế tạo** trang bị Bậc I–III, cánh, Băng Kiếm ([16-upgrade](../app/events/16-upgrade.md#chế-tạo)).
+- **Chế tạo**: **xong 30/11** cho trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm ([craft.md](../../game-server/docs/rules/craft.md)). Còn: ô cánh, thưởng hệ và thưởng bộ của đồ chế tạo.
 
 ### 12. Nội dung game (việc của chủ project)
 

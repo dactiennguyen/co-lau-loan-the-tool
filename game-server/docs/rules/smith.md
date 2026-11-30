@@ -71,6 +71,10 @@ Số đá chỉ đo ở +1: 2 Đá cấp 1 [Đo J3], không theo đá đã dùng
 
 Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang bị đích phải cùng loại với trang bị nguồn"), cấp mặc bằng hoặc cao hơn; tốn 1 vật phẩm Chuyển hoá (`transmute`: sơ, trung, cao cấp 616–618, nguồn tới +10, +13, +16); luôn thành công, không tốn tiền; đích nhận cấp của nguồn (chặn ở trần của đích) và bị khoá, nguồn về +0 [Đo J3, Cẩm nang]. Thiếu món: "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá".
 
+## Chế tạo
+
+Pháp sư → 3 Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm lấy Bình Huyết Linh: [craft.md](craft.md).
+
 ## Dữ liệu
 
 `[smith] npc` (0: không có Pháp sư). Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.

@@ -737,3 +737,36 @@ fn open_packets() {
          01f401",
     );
 }
+
+#[test]
+fn gear_and_craft_packets() {
+    use super::craft::{list_body, result_body};
+    use super::gear::detail_body;
+    use game_core::craft::Crafted;
+    use game_core::gear::{Detail, Line, Stat};
+    let cat = Catalog::builtin();
+    let d = Detail {
+        place: 1,
+        slot: 7,
+        item_id: 306,
+        quality: 2,
+        plus: 3,
+        element: 4,
+        tier: 1,
+        lines: vec![Line {
+            stat: Stat::Attack,
+            base: 8,
+            plus: 6,
+        }],
+    };
+    check("ItemDetail", &detail_body(&cat, &d), "010700000132000c4e68e1baab6e205472c6a16e02030400010104000b54e1baa56e2063c3b46e670000000800000006");
+    let one = &cat.crafts[15..16];
+    check("CraftList", &list_body(&cat, one), "00010010030022c490e1bb95692042c3ac6e6820487579e1babf74204c696e68202852e1bb976e67290000640000000000000000010100000015000a42c4836e672054c3a26d000800000010ff00000001");
+    let c = Crafted {
+        id: 10,
+        times: 1,
+        successes: 1,
+        items: vec![333],
+    };
+    check("CraftResult", &result_body(&c), "000a00010001010000014d");
+}

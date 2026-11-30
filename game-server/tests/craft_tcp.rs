@@ -1,0 +1,156 @@
+//! Chế tạo qua TCP (`docs/rules/craft.md`): bảng công thức, chế trang bị, đổi Băng Tâm, từ chối, cả trên PostgreSQL.
+
+mod common;
+
+use std::sync::Arc;
+
+use common::*;
+use game_core::data::{Catalog, EquipSlot, Start};
+use game_core::layout::Layouts;
+use game_core::model::BagItem;
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client;
+use game_server::client::craft as cc;
+use game_storage::{MemoryStore, PgStore, Store};
+
+const SMITH: (u16, u16) = (712, 512);
+
+fn world() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.start = Start {
+        map: 1,
+        x: SMITH.0,
+        y: SMITH.1,
+    };
+    cat.welfare = Default::default();
+    cat
+}
+
+fn notices(got: &[Frame]) -> Vec<String> {
+    all(got, s2c::NOTICE)
+        .into_iter()
+        .map(|p| client::notice(p).unwrap())
+        .collect()
+}
+
+fn bag(items: &[(u32, u16)]) -> Vec<BagItem> {
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, &(item_id, qty))| BagItem {
+            slot: i as u8,
+            item_id,
+            qty,
+            ..Default::default()
+        })
+        .collect()
+}
+
+async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
+    let cat = world();
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| {
+        s.with_layouts(Layouts::default()).with_seed(7)
+    })
+    .await;
+    let (mut r, mut w) = new_player(addr, user, name).await;
+    let id = store.character(user).await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                (p.character.level, p.character.xu) = (31, 15_103_600);
+                p.bag = bag(&[(598, 86), (610, 43), (21, 17)]);
+            }),
+        )
+        .await
+        .unwrap();
+
+    let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
+    let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
+    assert_eq!(list.len(), 16);
+    let ring = list.iter().find(|c| c.name == "Nhẫn Bậc I").unwrap();
+    assert_eq!(
+        (ring.xu, ring.level, ring.rate, ring.slot, ring.out_level),
+        (2_400, 21, 100, EquipSlot::Ring.index(), 21)
+    );
+    assert_eq!(
+        ring.inputs,
+        [
+            (598, "Quặng Bậc 1".to_string(), 24),
+            (610, "Linh Thạch Bậc 1".to_string(), 24)
+        ]
+    );
+
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(ring.id, 1)).await;
+    let (rid, times, ok, items) = cc::read_craft_result(find(&got, s2c::CRAFT_RESULT)).unwrap();
+    assert_eq!((rid, times, ok, items.len()), (ring.id, 1, 1, 1));
+    assert_eq!(
+        notices(&got),
+        [format!("Bạn vừa nhận được {}", cat.item_name(items[0]))]
+    );
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu, 15_101_200);
+    let c = store.character(user).await.unwrap().unwrap();
+    let b = store.bag(c.id).await.unwrap();
+    let made = b.iter().find(|x| x.item_id == items[0]).unwrap();
+    assert!(
+        !made.locked && made.quality == 2 && made.roll != 0,
+        "{made:?}"
+    );
+    assert_eq!(b.iter().find(|x| x.item_id == 598).unwrap().qty, 62);
+
+    // Đổi hết Băng Tâm: 17 viên → 2 bình, còn 1.
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 0)).await;
+    assert_eq!(
+        notices(&got),
+        ["Đã đổi 16 Băng Tâm lấy 2 Bình Huyết Linh (Rỗng)"]
+    );
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
+    assert_eq!(
+        notices(&got),
+        ["Cần 8 Băng Tâm để đổi 1 Bình Huyết Linh (Rỗng)"]
+    );
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(2, 1)).await;
+    assert_eq!(
+        notices(&got),
+        ["Cần đạt cấp 51 mới chế tạo được Nón Bậc II"]
+    );
+
+    // Xa Pháp sư.
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &client::move_to(300, 576)).await;
+    assert!(got.is_empty());
+    let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_LIST));
+    assert!(notices(&got)[0].starts_with("Hãy lại gần"));
+}
+
+#[tokio::test]
+async fn crafting_follows_the_measured_recipes() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    craft_flow(store, "craft_01", "Chế Tạo Một").await;
+}
+
+#[tokio::test]
+async fn crafting_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    craft_flow(Arc::new(pg), &format!("cr_{tag}"), &format!("Chế {tag}")).await;
+}
+
+#[tokio::test]
+async fn a_bad_craft_packet_closes_the_connection() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store, world(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, "craft_02", "Chế Tạo Hai").await;
+    let f = call(&mut r, &mut w, c2s::CRAFT, &[0, 1]).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+}

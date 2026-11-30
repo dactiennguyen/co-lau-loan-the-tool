@@ -61,6 +61,9 @@ pub mod c2s {
     pub const OPEN_FEES: u16 = 141;
     /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi), u8 ô`. Dùng được trong trận.
     pub const ITEM_DETAIL: u16 = 150;
+    /// Chế tạo ở Pháp sư (`docs/rules/craft.md`): hỏi bảng công thức (rỗng); chế `u16 mã, u16 số lần (0 là hết)`.
+    pub const CRAFT_LIST: u16 = 160;
+    pub const CRAFT: u16 = 161;
 }
 
 pub mod s2c {
@@ -135,5 +138,8 @@ pub mod s2c {
     /// nâng cấp, như `s2c/1258`).
     pub const ITEM_DETAIL: u16 = 150;
     pub const UPGRADE_PREVIEW: u16 = 151;
+    /// Chế tạo: bảng công thức, kết quả một lần chế.
+    pub const CRAFT_LIST: u16 = 160;
+    pub const CRAFT_RESULT: u16 = 161;
     pub const ERROR: u16 = 255;
 }

@@ -3,6 +3,7 @@
 pub(crate) mod auth;
 pub(crate) mod boss;
 pub(crate) mod chat;
+pub(crate) mod craft;
 pub(crate) mod daily;
 pub(crate) mod fight;
 pub(crate) mod gear;
