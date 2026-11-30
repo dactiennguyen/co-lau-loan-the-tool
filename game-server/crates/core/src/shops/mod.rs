@@ -85,6 +85,15 @@ pub struct BuyRequest {
     pub qty: u16,
 }
 
+/// Dòng hàng của gói Buy bán trang bị có mã bốc chỉ số: chỉ khi đó mới cần lấy số ngẫu nhiên cho `buy`.
+pub fn sells_rolled_gear(cat: &Catalog, req: BuyRequest) -> bool {
+    of_npc(cat, req.npc)
+        .iter()
+        .find(|s| s.id == req.shop)
+        .and_then(|s| s.rows.iter().find(|r| r.slot == req.slot))
+        .is_some_and(|r| crate::gear::rollable(cat, r.item))
+}
+
 /// `gear_roll`: mã bốc chỉ số cho trang bị vừa mua (docs/rules/items.md#chỉ-số-riêng-từng-món).
 pub fn buy(
     cat: &Catalog,

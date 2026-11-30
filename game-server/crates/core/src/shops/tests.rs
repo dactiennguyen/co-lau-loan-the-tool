@@ -86,6 +86,20 @@ fn the_real_shops_follow_the_original_menus() {
 }
 
 #[test]
+fn only_rolled_gear_rows_need_a_roll() {
+    let cat = cat();
+    assert!(!sells_rolled_gear(&cat, req(106, 6, 4, 1)), "thuốc");
+    assert!(!sells_rolled_gear(&cat, req(106, 6, 99, 1)), "không có ô");
+    let gear = of_npc(&cat, 106)[1]
+        .rows
+        .iter()
+        .find(|r| crate::gear::rollable(&cat, r.item))
+        .map(|r| r.slot)
+        .expect("Vũ khí [Xu khóa] bán trang bị bốc chỉ số");
+    assert!(sells_rolled_gear(&cat, req(106, 7, gear, 1)));
+}
+
+#[test]
 fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let cat = cat();
     let mut p = player();

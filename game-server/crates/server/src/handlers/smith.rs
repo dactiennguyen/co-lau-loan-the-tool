@@ -197,20 +197,20 @@ where
         if !rd.done() {
             return fail(w, "Gói Buy sai bố cục").await;
         }
-        let gear_roll = game_core::gear::new_roll(super::conn_rng(shared, conn));
+        let req = shops::BuyRequest {
+            npc,
+            shop: shop_id,
+            slot,
+            qty,
+        };
+        // Chỉ lấy số ngẫu nhiên khi mua trang bị bốc chỉ số, để mua thuốc không làm lệch dãy số của Pháp sư.
+        let gear_roll = if shops::sells_rolled_gear(&shared.catalog, req) {
+            game_core::gear::new_roll(super::conn_rng(shared, conn))
+        } else {
+            0
+        };
         return plain(w, shared, conn, peer, |cat, p, out| {
-            shops::buy(
-                cat,
-                p,
-                shops::BuyRequest {
-                    npc,
-                    shop: shop_id,
-                    slot,
-                    qty,
-                },
-                gear_roll,
-                out,
-            )
+            shops::buy(cat, p, req, gear_roll, out)
         })
         .await;
     }
