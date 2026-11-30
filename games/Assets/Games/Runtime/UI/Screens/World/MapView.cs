@@ -15,7 +15,7 @@ namespace Games.UI.Screens
     /// Ước lượng: nền xa (bám mép trên, trôi 0,1); nhân vật rơi xuống ô không phải không khí. Lớp loại ô và lớp 3 không vẽ.
     /// </para>
     /// </summary>
-    sealed class MapView
+    sealed partial class MapView
     {
         public const float Scale = 600f / 500f;
         /// <summary>Ảnh nền là bản ×2 như tileset: vẽ ở nửa cỡ.</summary>
@@ -129,10 +129,13 @@ namespace Games.UI.Screens
         /// tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4, thang động tác 5 (bám và rời thang bước 0, leo
         /// bước 1-2-3 mỗi tick khi đang bấm, đứng yên trên thang thì giữ bước).
         /// </summary>
-        public void Move(float seconds, int dir, int vertical, bool jump)
+        public void Move(float seconds, int dir, int vertical, bool jump) => Move(seconds, dir, vertical, jump, jump || vertical < 0);
+
+        /// <summary>Như trên; <paramref name="upHeld"/>: phím lên hoặc nút nhảy còn giữ (cờ sqcf.e[0], xem PlatformBody.Update).</summary>
+        public void Move(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
             if (Body == null) return;
-            Body.Update(seconds, dir, vertical, jump);
+            Body.Update(seconds, dir, vertical, jump, upHeld);
             Feet = new Vector2(Body.X, Body.Y);
             if (hero == null) return;
             hero.FacingRight = Body.FacingRight;
@@ -148,6 +151,7 @@ namespace Games.UI.Screens
                 case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.JumpUp, false); break;
                 case MoveState.Fall: hero.Play(CharacterMotion.FallMotion, CharacterMotion.FallDown, false); break;
                 case MoveState.Land: hero.Play(CharacterMotion.FallMotion, CharacterMotion.Landing, false); break;
+                case MoveState.Attack: ShowAttackPose(); break; // chém: động tác 2, bước theo tick của thân (MapView.Attack.cs)
                 default: hero.Play(CharacterRig.Stand, CharacterMotion.Stand); break;
             }
         }
@@ -275,6 +279,7 @@ namespace Games.UI.Screens
             world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * Scale;
             stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * Scale;
             Entities?.Update(Time.time);
+            UpdateTarget(); // chọn quái khi chạm, dấu iconfocus (MapView.Attack.cs)
             float band = view.y > SkyBandFrom ? view.y - SkyBandTrim : 0;
             sky.enabled = band > 0;
             sky.rectTransform.sizeDelta = new Vector2(0, band * Scale);

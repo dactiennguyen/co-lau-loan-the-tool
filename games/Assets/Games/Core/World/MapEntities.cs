@@ -168,6 +168,12 @@ namespace Games.Core.World
 
         public int A, B, C, D;
         public int Dir, Speed, Index;
+        /// <summary>
+        /// Hệ số tốc độ của bản remake (1 = đúng game). Phần lẻ cộng dồn qua các tick nên quái vẫn đi đều; màn chơi đặt
+        /// <c>MapEntityLayer.MobSpeedScale</c>.
+        /// </summary>
+        public float SpeedScale = 1f;
+        float carry;
 
         /// <summary>Tốc độ như game: d(k) với k ∈ [2, 4].</summary>
         public static int RollSpeed(Random rng) => NpcPlacement.Client(rng.Next(2, 5));
@@ -198,7 +204,10 @@ namespace Games.Core.World
         /// <summary>Một tick như <c>sqkg.a</c>.</summary>
         public void Step(MobLanes lanes)
         {
-            A += DirX[Dir] * Speed;
+            carry += Speed * SpeedScale;
+            int dx = (int)carry;
+            carry -= dx;
+            A += DirX[Dir] * dx;
             int front = A + (Dir == DirRight ? HitboxWidth : 0);
             int col = (int)Math.Floor(front / MapData.ClientTile);
             if (col >= 0 && col < lanes.Cols && !lanes.Open(Row, col)) Turn();

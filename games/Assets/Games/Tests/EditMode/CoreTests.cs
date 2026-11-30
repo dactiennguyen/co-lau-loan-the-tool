@@ -501,6 +501,36 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_jump_tap_in_a_frame_without_a_tick_is_not_lost_and_runs_diagonally()
+        {
+            // 60 khung/s: khung 16 ms đầu không có tick 40 ms; trước đây cờ nhảy mất ngay khung đó.
+            var b = new PlatformBody(Field(), 30, 6 * 48);
+            b.Update(1 / 60f, 1, 0, true, true);
+            Assert.AreEqual(MoveState.Stand, b.State, "chưa tới tick");
+            b.Update(1 / 60f, 1, 0, false, false);
+            b.Update(1 / 60f, 1, 0, false, false);
+            Assert.AreEqual(MoveState.Jump, b.State, "cờ sqcf.e[0] còn tới tick đầu tiên");
+            float x = b.X;
+            for (int i = 0; i < 6; i++) b.Update(1 / 60f, 1, 0, false, false);
+            Assert.Greater(b.X, x, "đi ngang trên không");
+            Assert.Less(b.Y, 6 * 48);
+            // Nhảy xoá cờ (0x8f54fc): giữ lên mà không bấm lại thì chạm đất không nhảy tiếp.
+            b.Update(0.04f, 0, -1, false, true);
+            for (int i = 0; i < 80; i++) b.Update(0.04f, 0, -1, false, true);
+            Assert.AreEqual(MoveState.Stand, b.State);
+        }
+
+        [Test]
+        public void Walking_stops_at_a_wall_tile_at_body_height()
+        {
+            MapLayout f = Field();
+            for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 0;
+            var b = new PlatformBody(f, 3 * 48 + 20, 6 * 48);
+            for (int i = 0; i < 10; i++) b.Step(1, false);
+            Assert.AreEqual((4 * 48 - PlatformBody.Width / 2, 6 * 48f), (b.X, b.Y), "sqcf.b lúc chạy: m.a = cột·48 − m.c");
+        }
+
+        [Test]
         public void A_ladder_up_to_row_0_stops_at_the_map_top_and_stays_on_the_ladder()
         {
             // Thang cột 5 từ hàng 0 tới hàng 7 (không có ô 51): hàng (m.b + d(10))/48 chia nguyên kiểu Java vẫn là 0, sqt.b kẹp m.b ≥ 0.
@@ -532,9 +562,9 @@ namespace Games.Tests
         [Test]
         public void Flying_stops_at_walls_but_not_at_slopes_on_their_open_side()
         {
-            // Cột 4 là đá (72 = 0x48: có bit 0x40, không có 0x01, 0x02): tường cả hai phía.
+            // Cột 4 là mã 0 (không bit nào): sqt.g và sqt.h đều true, tường cả hai phía.
             MapLayout f = Field();
-            for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 72;
+            for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 0;
             var b = new PlatformBody(f, 3 * 48 + 20, 6 * 48) { Flying = true };
             for (int i = 0; i < 10; i++) b.Step(1, 0, false);
             Assert.AreEqual(4 * 48 - PlatformBody.Width / 2, b.X, 0.001, "sqcf.b: m.a = cột·48 − m.c");
@@ -543,9 +573,12 @@ namespace Games.Tests
             Assert.AreEqual(5 * 48 + PlatformBody.Width / 2, c.X, 0.001, "sqcf.a: m.a = (cột + 1)·48");
             for (int i = 0; i < 40; i++) c.Step(0, -1, false);
             Assert.AreEqual(PlatformBody.Height, c.Y, 0.001, "không có trần: bay lên tới mép trên bản đồ");
-            Assert.IsTrue(PlatformBody.WallLeft(0x48) && PlatformBody.WallRight(0x48));
-            Assert.IsFalse(PlatformBody.WallRight(89), "dốc lên bên phải (0x41) không chặn khi đi phải");
-            Assert.IsFalse(PlatformBody.WallLeft(90), "dốc xuống bên phải (0x42) không chặn khi đi trái");
+            Assert.IsTrue(PlatformBody.WallLeft(0) && PlatformBody.WallRight(0));
+            Assert.IsFalse(PlatformBody.WallLeft(72) || PlatformBody.WallRight(72), "không khí hang 72 (0x48) có bit 0x40: không chặn");
+            Assert.IsFalse(PlatformBody.WallLeft(15) || PlatformBody.WallRight(15) || PlatformBody.WallLeft(27) || PlatformBody.WallRight(27));
+            Assert.IsTrue(PlatformBody.WallRight(26) && !PlatformBody.WallLeft(26), "ô mép trái 26 (0x1a) chặn khi đi phải");
+            Assert.IsTrue(PlatformBody.WallLeft(25) && !PlatformBody.WallRight(25), "ô mép phải 25 (0x19) chặn khi đi trái");
+            Assert.IsFalse(PlatformBody.WallRight(89) || PlatformBody.WallLeft(89) || PlatformBody.WallLeft(90) || PlatformBody.WallRight(90), "dốc không chặn");
         }
     }
 
@@ -561,8 +594,10 @@ namespace Games.Tests
             string dir = MapsDir();
             if (!System.IO.Directory.Exists(dir)) Assert.Ignore("Không thấy " + dir + " (đặt CLLT_MAPS_DIR)");
             var cliffs = new System.Collections.Generic.HashSet<string>();
+            int maps = 0;
             foreach (string f in System.IO.Directory.GetFiles(dir, "*.bin"))
             {
+                maps++;
                 MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
                 float h = l.rows * 48f, w = l.cols * 48f;
                 foreach (int dirX in new[] { 1, -1 })
@@ -580,12 +615,38 @@ namespace Games.Tests
                         }
                     }
             }
-            // Các chỗ tới đáy đều là vách 1 ô có ô mép 25/26 (M1 cột 39, 48, 94, 114; M5 cột 54): code 1.1.2 đọc được không leo bậc
-            // và ô 25/26 không có bit tường, nên rơi xuống đáy và nằm đó (trạng thái rơi). Xem docs/app/events/06-map-mobs.md#đi-lại.
+            Assert.Greater(maps, 10);
+            CollectionAssert.IsEmpty(cliffs, "ô mép 25/26 là tường khi đi ngang: không còn chỗ rơi xuống đáy");
         }
 
         [Test]
-        public void M1_one_tile_ledge_with_edge_tile_26_drops_to_the_map_bottom_as_the_code_reads()
+        public void Diagonal_jumps_work_on_every_map_floor_and_in_caves()
+        {
+            string dir = MapsDir();
+            if (!System.IO.Directory.Exists(dir)) Assert.Ignore("Không thấy " + dir + " (đặt CLLT_MAPS_DIR)");
+            foreach (string name in new[] { "M1", "M15", "M24", "M7" })
+            {
+                MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir, name + ".bin")));
+                int ok = 0, tried = 0;
+                for (int start = 3; start < l.cols - 3; start += 7)
+                {
+                    var b = new PlatformBody(l, start * 48 + 24, 48);
+                    for (int i = 0; i < 400 && !b.Grounded; i++) b.Step(0, false);
+                    if (!b.Grounded) continue;
+                    tried++;
+                    float x0 = b.X, y0 = b.Y, top = b.Y;
+                    // 60 khung/s, bấm nhảy một khung rồi giữ chéo lên-phải (cờ sqcf.e[0] giữ tới tick sau).
+                    b.Update(1 / 60f, 1, -1, true, true);
+                    for (int i = 0; i < 30; i++) { b.Update(1 / 60f, 1, -1, false, true); top = Math.Min(top, b.Y); }
+                    if (top < y0 - 40 && b.X > x0 + 20) ok++;
+                }
+                Assert.Greater(tried, 0, name);
+                Assert.GreaterOrEqual(ok, tried - 2, name + ": nhảy chéo được ở gần hết các chỗ (trừ chỗ có trần hoặc tường)");
+            }
+        }
+
+        [Test]
+        public void M1_one_tile_ledge_with_edge_tile_26_is_a_wall_and_can_be_jumped_onto()
         {
             string file = System.IO.Path.Combine(MapsDir(), "M1.bin");
             if (!System.IO.File.Exists(file)) Assert.Ignore("Không thấy " + file + " (đặt CLLT_MAPS_DIR)");
@@ -594,7 +655,12 @@ namespace Games.Tests
             var b = new PlatformBody(l, 36 * 48 + 24, 22 * 48);
             Assert.AreEqual(MoveState.Stand, b.State);
             for (int i = 0; i < 20; i++) b.Step(1, false);
-            Assert.AreEqual((MoveState.Fall, l.rows * 48f), (b.State, b.Y), "đi xuyên ô 26 rồi rơi, kẹp ở đáy, không chạm đất");
+            Assert.AreEqual((22 * 48f, 39 * 48 - PlatformBody.Width / 2), (b.Y, b.X), "sqcf.b: ô 26 ở giữa thân chặn, m.a = 39·48 − m.c");
+            Assert.IsTrue(b.Grounded);
+            b.Step(1, true);
+            for (int i = 0; i < 60 && b.State != MoveState.Stand && b.State != MoveState.Run; i++) b.Step(1, false);
+            Assert.LessOrEqual(b.Y, 21 * 48, "nhảy chéo lên bậc (hoặc nền cao hơn)");
+            Assert.Greater(b.X, 39 * 48);
         }
     }
 

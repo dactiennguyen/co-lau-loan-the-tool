@@ -37,7 +37,8 @@ namespace Games.UI.Screens
             Corner(panel, art.bottomRight, 1, 0);
             var title = Picture(panel, "TitlePlate", art.title, Layout.Title);
             title.pixelsPerUnitMultiplier = 1f / 1.2f;
-            var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, 21, Color.white, TextAnchor.MiddleCenter, true);
+            // Tiêu đề: phông sqey.x = chelthmbd18 trắng viền BLACK (com.g.e.sqfx.c 0x2bcd13c). [Đo code]
+            var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, AuthArtwork.Size18, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
             close = Button(panel, "Back", art.close, Layout.Close, () => App.Show<LoginScreen>());
             username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountRules.UsernameMax, Layout.Username);
@@ -52,11 +53,12 @@ namespace Games.UI.Screens
             var tick = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(tick.rectTransform);
             tick.raycastTarget = false;
-            var terms = AuthArtwork.ArtText("Label", row,
-                "Tôi đã đọc và đồng ý với <color=#0000FF><b>Điều khoản</b></color> và <color=#0000FF><b>Chính sách bảo mật</b></color>.",
-                art.regular, 17, Color.black, TextAnchor.MiddleLeft);
+            // Một hàng: "lb-regular-14" + BLACK rồi "lb-white-14" + BLUE, hai lần (com.g.e.sqfx.c 0x2bd2388…0x2bd3d08). [Đo code]
+            var terms = AuthArtwork.ArtText("Label", row, "", art.regular, AuthArtwork.Size14, Color.black, TextAnchor.MiddleLeft);
             UiKit.Place(terms.rectTransform, new Rect(31, 0, Layout.Agreement.width - 31, Layout.Agreement.height));
             terms.raycastTarget = true;
+            AuthArtwork.Runs(row, art.regular, art.bold, 31, 0, Layout.Agreement.height,
+                "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
             agree = row.gameObject.AddComponent<Toggle>();
             agree.targetGraphic = box;
             agree.graphic = tick;
@@ -104,20 +106,23 @@ namespace Games.UI.Screens
             {
                 sprite = art.input,
                 pixelsPerUnitMultiplier = 1f / .48f,
-                font = art.regular,
+                // TextField "default": chelthm16 màu sqb.p 0b1b59, gợi ý regular16 DARK_GRAY (com.g.e.sqfx.c 0x2bcdbdc). [Đo code]
+                font = art.bold,
                 fontSize = Layout.InputFont,
-                text = Color.black,
-                placeholder = new Color32(64, 64, 64, 255),
+                text = AuthArtwork.Ink,
+                placeholder = AuthArtwork.Hint,
                 padding = new Vector2(11, 0),
                 selection = new Color32(168, 206, 255, 192),
                 transition = Selectable.Transition.None,
             });
             UiKit.Place((RectTransform)field.transform, r);
+            ((Text)field.placeholder).font = art.regular;
             return field;
         }
 
         void BuildBirthDate(RectTransform panel)
         {
+            // "Ngày sinh": Label lb-white-16 + setColor(BLACK) = chelthm16 đen (com.g.e.sqfx.c 0x2bd1548). [Đo code]
             var label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", art.bold, Layout.InputFont, Color.black, TextAnchor.MiddleLeft);
             UiKit.Place(label.rectTransform, Layout.BirthLabel);
             thisYear = DateTime.Now.Year;

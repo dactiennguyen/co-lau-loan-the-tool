@@ -37,7 +37,7 @@ namespace Games.UI.Screens
             // Tiêu đề vàng đậm (mép trái 28, chữ hoa 183…195), mục tiêu xanh lá (mép trái 30, tâm ~207), "Ấn để tìm đường" xám (tâm ~224).
             title = Hu.Txt(body, "Title", "", 16, new Color32(0xff, 0xd7, 0x00, 0xff), true, TextAnchor.MiddleLeft, 28, 29, 250, 21); // Color.GOLD [Đo code com.g.t.sqeb.k/m/n]
             goal = Hu.Txt(body, "Goal", "", 14, Hu.Hex(0x00ff00), true, TextAnchor.MiddleLeft, 30, 48, 250, 18); // Color.GREEN [Đo code com.g.t.sqeb.a/n]
-            hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", 14, Hu.Hex(0xbfbfbf), true, TextAnchor.MiddleLeft, 30, 65, 250, 18); // Color.LIGHT_GRAY [Đo code com.g.t.sqeb.a]
+            hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", 14, Hu.Hex(0xd1d1d1), true, TextAnchor.MiddleLeft, 30, 65, 250, 18); // d1d1d1 [Đo Frida 30/11 Label, chelthm14]
             Image tap = Hu.Hit(body, "Tap", 26, 29, 234, 77);
             Hu.Click(tap, () => PathFind?.Invoke());
 

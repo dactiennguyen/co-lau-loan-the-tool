@@ -16,24 +16,44 @@ namespace Games.UI.Screens
         /// <summary>Hộp trắng viền đen rộng 640, giữa ngang, đáy ở 384; cao 62 + 20 × số dòng (82 với 1 dòng, 102 với 2). [Đo ảnh]</summary>
         public const float BoxWidth = 640, BoxBottom = 384, BoxBase = 62, BoxPerLine = 20, Border = 2;
         /// <summary>
-        /// Tên NPC: mép trái cách hộp 19, giữa dòng cách đỉnh hộp 30, chữ thường màu đen; "Hương Lão Trần Bá" rộng 147 trên c2 → cỡ 17
-        /// với phông mặc định của Unity. [Đo ảnh; cỡ: chỉnh theo bề rộng chữ]
+        /// Tên NPC: mép trái cách hộp 19, giữa dòng cách đỉnh hộp 30 [Đo ảnh]. Phông chelthm_regular cỡ 18 = <c>sqey.J</c> "regular18":
+        /// "Hương Lão Trần Bá" rộng 147 trên c2 ứng với em 17,9 của chelthm_regular.ttf (chelthm đậm cho 16,6, không khớp cỡ nào của
+        /// <c>com.mh.sqey</c>). [Đo ảnh bề rộng + khớp bảng phông jadx com.mh.sqey]
         /// </summary>
-        public const float NameLeft = 19, NameMid = 30, NameSize = 17;
-        /// <summary>Lời: căn giữa hộp, giữa dòng đầu cách đỉnh hộp 52, mỗi dòng 16,7; dòng "Chào mừng con đến với Thanh Khê" rộng 239 → cỡ 15. [Đo ảnh]</summary>
-        public const float TextMid = 52, TextLine = 16.7f, TextSize = 15;
+        public const float NameLeft = 19, NameMid = 30, NameSize = 18;
+        /// <summary>
+        /// Lời: căn giữa hộp, giữa dòng đầu cách đỉnh hộp 52, mỗi dòng 16,7 [Đo ảnh]. Phông chelthm_regular cỡ 16 = <c>sqey.I</c>
+        /// "regular16": "Chào mừng con đến với Thanh Khê" rộng 239 ứng với em 15,9. [Đo ảnh bề rộng + khớp bảng phông]
+        /// </summary>
+        public const float TextMid = 52, TextLine = 16.7f, TextSize = 16;
         /// <summary>Chân dung (tấm <c>q</c> của s2c/11, nửa cỡ): mép trái cách hộp 8, đáy thấp hơn đỉnh hộp 6 (khuất sau hộp). [Đo ảnh]</summary>
         public const float PortraitLeft = 8, PortraitSink = 6;
-        /// <summary>Nút xanh 113 × 107, cách nhau 7 (bước 120), đỉnh ở 387, cả hàng giữa màn; chữ trắng đậm, "Mã quà tặng" rộng 92 một dòng → cỡ 16. [Đo ảnh]</summary>
+        /// <summary>
+        /// Nút xanh 113 × 107, cách nhau 7 (bước 120), đỉnh ở 387, cả hàng giữa màn [Đo ảnh]. Chữ chelthm (đậm) cỡ 16 = <c>sqey.r</c>
+        /// "chelthm16", trắng, không viền: "Mã quà tặng" rộng 92 ứng với em 15,8 của chelthm.ttf; điểm ảnh chữ (254, 255, 255).
+        /// [Đo ảnh + khớp bảng phông]
+        /// </summary>
         public const float ButtonWidth = 113, ButtonHeight = 107, ButtonGap = 7, ButtonTop = 387, ButtonText = 16;
         /// <summary>Hàng nút lệch trái giữa màn 3 đơn vị ở cả c2 (4 nút, giữa 530,8) và d3 (3 nút, 530,6). [Đo ảnh]</summary>
         public const float ButtonShift = -3;
-        /// <summary>Màu nút đo trên c2.png: viền ngoài (26, 72, 107), viền sáng (88, 151, 215), nền (62, 138, 212) → (61, 128, 203).</summary>
+        /// <summary>Màu nút đo trên c2.png: viền ngoài (26, 72, 107), viền sáng (88, 151, 215), nền (62, 138, 212) → (61, 128, 203). [Đo ảnh]</summary>
         static readonly Color32 ButtonEdge = new Color32(26, 72, 107, 255), ButtonLight = new Color32(88, 151, 215, 255),
-            ButtonFill = new Color32(62, 136, 210, 255), TextColor = new Color32(16, 16, 16, 255);
+            ButtonFill = new Color32(62, 136, 210, 255);
+        /// <summary>
+        /// Chữ tên và lời: 010101. Hộp vẽ chữ bằng phông chữ đen của game (<c>com.mh.sqbi</c>: <c>font_black.png</c>, mã màu thay
+        /// 65793 = 0x010101); điểm ảnh chữ trên c2.png đúng (1, 1, 1). [Đo code jadx sqbi + ảnh]
+        /// </summary>
+        static readonly Color32 TextColor = new Color32(1, 1, 1, 255);
+        /// <summary>
+        /// Viền hộp đen 2 đơn vị: c2.png có 3 điểm ảnh (0, 0, 0) rồi 1 điểm khử răng cưa ở cả bốn cạnh. Khung J2ME của game
+        /// (<c>com.mh.sqcw.a</c>, 0x9efe54) vẽ viền bằng <c>sqfr.G</c> = 0 (clinit <c>com.mh.sqfr</c> 0xc951d4). [Đo ảnh; Đo code màu viền]
+        /// </summary>
+        static readonly Color32 BorderColor = new Color32(0, 0, 0, 255);
 
         readonly RectTransform root;
         readonly MapEntityArt art;
+        /// <summary>chelthm (đậm) và chelthm_regular của HudArt; null thì dùng phông chung.</summary>
+        readonly Font bold, regular;
         readonly float unit;
         RectTransform content;
 
@@ -41,6 +61,9 @@ namespace Games.UI.Screens
         {
             this.art = art;
             this.unit = unit;
+            HudArt fonts = HudArt.Load();
+            bold = fonts != null ? fonts.heading : null;
+            regular = fonts != null ? fonts.body : null;
             Clear(parent);
             root = UiKit.Stretch(UiKit.Node("NpcDialog", parent));
             root.SetAsLastSibling();
@@ -98,16 +121,16 @@ namespace Games.UI.Screens
                 Put(img.rectTransform, left + PortraitLeft, top + PortraitSink - size.y, size);
             }
 
-            Image edge = UiKit.Image("Box", content, Color.black);
+            Image edge = UiKit.Image("Box", content, BorderColor);
             Put(edge.rectTransform, left, top, new Vector2(BoxWidth, boxHeight));
             Image fill = UiKit.Image("Fill", edge.rectTransform, Color.white);
             UiKit.Stretch(fill.rectTransform, Border * unit);
 
-            Text name = Label("Name", npc.name, NameSize, TextAnchor.MiddleLeft, FontStyle.Normal, TextColor);
+            Text name = Label("Name", npc.name, NameSize, TextAnchor.MiddleLeft, false, TextColor);
             Put(name.rectTransform, left + NameLeft, top + NameMid - 12, new Vector2(BoxWidth - 2 * NameLeft, 24));
             for (int i = 0; i < lines.Length; i++)
             {
-                Text t = Label("Line " + i, lines[i], TextSize, TextAnchor.MiddleCenter, FontStyle.Normal, TextColor);
+                Text t = Label("Line " + i, lines[i], TextSize, TextAnchor.MiddleCenter, false, TextColor);
                 Put(t.rectTransform, left, top + TextMid + i * TextLine - 10, new Vector2(BoxWidth, 20));
             }
 
@@ -127,7 +150,7 @@ namespace Games.UI.Screens
             Image fill = UiKit.Image("Fill", light.rectTransform, ButtonFill, UiKit.Rounded);
             UiKit.Stretch(fill.rectTransform, 1f * unit);
             fill.raycastTarget = false;
-            Text t = Label("Text", label.Replace("\r", ""), ButtonText, TextAnchor.MiddleCenter, FontStyle.Bold, Color.white);
+            Text t = Label("Text", label.Replace("\r", ""), ButtonText, TextAnchor.MiddleCenter, true, Color.white);
             t.rectTransform.SetParent(outer.rectTransform, false);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Stretch(t.rectTransform, 3 * unit);
@@ -136,9 +159,13 @@ namespace Games.UI.Screens
             b.onClick.AddListener(Close);
         }
 
-        Text Label(string name, string text, float size, TextAnchor align, FontStyle style, Color color)
+        /// <summary>Chữ chelthm (<paramref name="heavy"/>) hay chelthm_regular; thiếu HudArt thì phông chung, đậm bằng FontStyle.</summary>
+        Text Label(string name, string text, float size, TextAnchor align, bool heavy, Color color)
         {
-            Text t = UiKit.Label(name, content, text, Mathf.RoundToInt(size * unit), color, align, style);
+            Font font = heavy ? bold : regular;
+            Text t = UiKit.Label(name, content, text, Mathf.RoundToInt(size * unit), color, align,
+                font == null && heavy ? FontStyle.Bold : FontStyle.Normal);
+            if (font != null) t.font = font;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;

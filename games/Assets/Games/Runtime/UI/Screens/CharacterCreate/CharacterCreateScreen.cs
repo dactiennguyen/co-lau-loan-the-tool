@@ -15,8 +15,14 @@ namespace Games.UI.Screens
     /// </summary>
     public sealed class CharacterCreateScreen : UiScreen
     {
-        static readonly Color Ink = new Color32(0x1E, 0x24, 0x33, 0xFF);
-        static readonly Color Hint = new Color32(0x59, 0x60, 0x6B, 0xFF);
+        /// <summary>Nhãn hàng: Label "lb-white-16" + setColor(Color.BLACK) = chelthm16 (đậm) đen (com.g.t.sqbp.b 0x373bb80). [Đo code]</summary>
+        static readonly Color LabelInk = Color.black;
+        /// <summary>Giá trị bộ chọn: com.g.t.sqer vẽ bằng sqey.I (regular16) sau setColor(Color.BLACK) (0x38a7180). [Đo code]</summary>
+        static readonly Color ValueInk = Color.black;
+        /// <summary>Ô tên: TextField "default" = chelthm16 màu sqb.p 0b1b59 (com.g.t.sqbp.b 0x373c9e8 → com.g.sqe.a()). [Đo code]</summary>
+        static readonly Color Ink = new Color32(0x0B, 0x1B, 0x59, 0xFF);
+        /// <summary>Gợi ý ô tên: messageFont regular16, Color.DARK_GRAY 3f3f3f. [Đo code com.g.sqe.a()]</summary>
+        static readonly Color Hint = new Color32(0x3F, 0x3F, 0x3F, 0xFF);
 
         readonly Appearance look = new Appearance();
         readonly Text[] values = new Text[CharacterOptionSet.Rows];
@@ -88,7 +94,7 @@ namespace Games.UI.Screens
             panel.pixelsPerUnitMultiplier = Spec.PanelSlice;
             RectTransform form = UiKit.Center(panel.rectTransform, Spec.PanelSize, Spec.PanelOffset);
 
-            // Chữ đậm trắng viền tối như nhãn tiêu đề của game.
+            // "Tạo Nhân Vật": Label "lb-while-bd-18" = chelthmbd18 trắng viền BLACK (com.g.t.sqbp.b 0x3738fc8). [Đo code]
             Text title = Label(form, "Title", "Tạo Nhân Vật", HeadingFont, Spec.TitleFont, Color.white, TextAnchor.MiddleCenter, false);
             UiKit.Place(title.rectTransform, Spec.Title);
             Outline(title, 1.5f);
@@ -104,7 +110,7 @@ namespace Games.UI.Screens
                 {
                     sprite = art.input,
                     pixelsPerUnitMultiplier = Spec.NameSlice,
-                    font = BodyFont,
+                    font = HeadingFont,
                     fontSize = Spec.InputFont,
                     text = Ink,
                     placeholder = Hint,
@@ -113,6 +119,7 @@ namespace Games.UI.Screens
                 };
             style.height = 0;
             nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", InputKind.Text, AccountRules.CharacterMax, style);
+            if (art != null && art.input != null) ((Text)nameInput.placeholder).font = BodyFont;
             UiKit.Place((RectTransform)nameInput.transform, Spec.Name);
             return form;
         }
@@ -121,9 +128,9 @@ namespace Games.UI.Screens
         Text Selector(RectTransform form, int row, Rect rect)
         {
             RectTransform node = UiKit.Place(UiKit.Node(CharacterOptionSet.Titles[row], form), rect);
-            Text label = Label(node, "Label", CharacterOptionSet.Titles[row], HeadingFont, Spec.LabelFont, Ink, TextAnchor.MiddleLeft, false);
+            Text label = Label(node, "Label", CharacterOptionSet.Titles[row], HeadingFont, Spec.LabelFont, LabelInk, TextAnchor.MiddleLeft, false);
             UiKit.Place(label.rectTransform, new Rect(0, 0, Spec.LabelWidth, rect.height));
-            Text value = Label(node, "Value", "", BodyFont, Spec.LabelFont, Ink, TextAnchor.MiddleCenter, false);
+            Text value = Label(node, "Value", "", BodyFont, Spec.LabelFont, ValueInk, TextAnchor.MiddleCenter, false);
             UiKit.Place(value.rectTransform, new Rect(Spec.LabelWidth, 0, rect.width - Spec.LabelWidth, rect.height));
 
             Image arrow = art != null && art.arrow != null
@@ -171,7 +178,7 @@ namespace Games.UI.Screens
         static void Outline(Text t, float width = 1)
         {
             var stroke = t.gameObject.AddComponent<Outline>();
-            stroke.effectColor = new Color(0.02f, 0.03f, 0.07f, 1);
+            stroke.effectColor = Color.black; // phông "bd": borderColor Color.BLACK (jadx com.mh.sqey) [Đo code]
             stroke.effectDistance = new Vector2(width, -width);
         }
 

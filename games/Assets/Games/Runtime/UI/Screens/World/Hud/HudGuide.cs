@@ -74,7 +74,7 @@ namespace Games.UI.Screens
             const float W = Hu.W0, H = Hu.H0;
             // Tấm tiêu đề 234 × 34 ở y 3, nút đóng 32 ở (1017, 21) — không sát góc. [Đo ảnh p20-camnang]
             Image plate = Hu.Nine(root, "TitlePlate", "ui/x1/title_plate", 20, 20, 8, 8, (W - 234) / 2, 3, 234, 34);
-            Hu.Txt(plate.transform, "Title", "Cẩm nang", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 234, 34, Edge.TL, 1, Hu.Hex(0x123a78));
+            Hu.Txt(plate.transform, "Title", "Cẩm nang", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 234, 34, Edge.TL, 1, Color.black); // tiêu đề sqiu: chelthmbd18 [Đo Frida]
             Image close = Hu.Img(root, "Close", "ui/x1/btn_close", 1017, 21, 32, 32);
             Hu.Click(close, Close);
 
@@ -135,9 +135,10 @@ namespace Games.UI.Screens
             ShowTab(0);
         }
 
-        /// <summary>Chữ xanh đậm của Cẩm nang (0c1c5a), chữ nội dung 3e3e3e, phần đậm cam c45d13, đường kẻ cbab74 + hình thoi e8bb5f. [Đo ảnh p20]</summary>
+        /// <summary>Chữ Cẩm nang theo Frida b5-camnang: mục chelthm16 0b1b59, tiêu đề chelthm18 × 1,2222 (hằng sqd.f4345h) 0b1b59, nội
+        /// dung regular16 3c3c3c, phần đậm chelthm16 c45c12, nhãn icon chelthm14 0b1b59. Đường kẻ cbab74 + hình thoi e8bb5f [Đo ảnh p20].</summary>
         // Chữ mục / tiêu đề: sqb.p 0b1b59 (com.g.i.sqk: new sqc(…, sqb.f12360p, …)); chữ nội dung: com.g.i.sqf.f4350a = new
-        // Color(0x3c3c3cff) (clinit 1397) [Đo code]. Màu cam của phần đậm chưa thấy trong code: đo ảnh c45d13 [Đo ảnh].
+        // Color(0x3c3c3cff) (clinit 1397) [Đo code + Đo Frida]. Phần đậm c45c12 [Đo Frida].
         static readonly Color GuideInk = Hu.Hex(0x0b1b59), GuideBodyInk = Hu.Hex(0x3c3c3c);
 
         /// <summary>
@@ -147,7 +148,7 @@ namespace Games.UI.Screens
         static float GuideBody(RectTransform body, GuideData.GuideTopic topic, float w)
         {
             const float x = 27;
-            Hu.Txt(body, "Title", topic.name, 22.5f, GuideInk, true, TextAnchor.MiddleLeft, x, 18.2f, w, 29);
+            Hu.Txt(body, "Title", topic.name, 18 * 1.2222222f, GuideInk, true, TextAnchor.MiddleLeft, x, 18.2f, w, 29); // chelthm18 × f4345h
             Image line = UiKit.Image("Rule", body, Hu.Hex(0xcbab74));
             line.raycastTarget = false;
             Hu.Put(line.rectTransform, x, 55.4f, w, 1.2f);
@@ -191,7 +192,7 @@ namespace Games.UI.Screens
                             if (!string.IsNullOrEmpty(side.heading))
                             {
                                 GuideIconImage(body, "SideIcon " + b + "." + i, side.icon, sx, sy, 28);
-                                Hu.Txt(body, "SideHeading " + b + "." + i, side.heading, 17, GuideInk, true, TextAnchor.MiddleLeft, sx + 34, sy, sw - 34, 28);
+                                Hu.Txt(body, "SideHeading " + b + "." + i, side.heading, 18, GuideInk, true, TextAnchor.MiddleLeft, sx + 34, sy, sw - 34, 28);
                                 sy += 34;
                             }
                             if (!string.IsNullOrEmpty(side.text)) sy = GuideText(body, "Side " + b + "." + i, side.text, sx, sy, sw) + 4;
@@ -209,7 +210,7 @@ namespace Games.UI.Screens
             bool bullet = text.StartsWith("- ");
             if (bullet && text.StartsWith("- **")) text = "**- " + text.Substring(4);
             text = Bold(text);
-            Text t = Hu.Para(parent, name, text, 17, GuideBodyInk, false, TextAnchor.UpperLeft, x, y, w, 20);
+            Text t = Hu.Para(parent, name, text, 16, GuideBodyInk, false, TextAnchor.UpperLeft, x, y, w, 20);
             return y + WrapHeight(t, x, y, w);
         }
 
@@ -232,7 +233,7 @@ namespace Games.UI.Screens
             bool open = false;
             for (int i = 0; i < s.Length; i++)
             {
-                if (i + 1 < s.Length && s[i] == '*' && s[i + 1] == '*') { sb.Append(open ? "</b></color>" : "<color=#c45d13><b>"); open = !open; i++; }
+                if (i + 1 < s.Length && s[i] == '*' && s[i + 1] == '*') { sb.Append(open ? "</b></color>" : "<color=#c45c12><b>"); open = !open; i++; }
                 else sb.Append(s[i]);
             }
             if (open) sb.Append("</b></color>");

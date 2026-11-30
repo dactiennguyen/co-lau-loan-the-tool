@@ -56,8 +56,10 @@ namespace Games.UI.Screens
             // 11. Huy hiệu cấp M = hud_level_badge 64 × 26, anchor 3 tâm (x + 38, y + 72) (add w23, w22, 0x26; mov w8, 3). [Đo-bin x, Đo-ảnh y]
             Hu.Img(root, "LevelBadge", "ui/hud_level_badge", X + 38 - 32, Y + 72 - 13, 64, 26);
             levelText = Hu.Txt(root, "Level", "", 13, Color.white, true, TextAnchor.MiddleCenter, X + 38 - 20, Y + 72 - 9, 40, 18, Edge.TL, 1, Color.black);
+            // Số cấp vẽ bằng azukibd16 (azuki, trắng viền BLACK) [Đo Frida 30/11 com.a.sqd a11].
+            if (Hu.Art != null && Hu.Art.title != null) levelText.font = Hu.Art.title;
             // 13. Tên, font com.a.sqd.n, trắng: mép trái 92, dòng 8…20. [Đo-ảnh]
-            nameText = Hu.Txt(root, "Name", "", 14, Color.white, true, TextAnchor.MiddleLeft, X + 86, Y + 2, 150, 18, Edge.TL, 0.6f, new Color(0, 0, 0, 0.6f));
+            nameText = Hu.Txt(root, "Name", "", 14, Color.white, true, TextAnchor.MiddleLeft, X + 86, Y + 2, 150, 18, Edge.TL, 1, Color.black); // chelthmbd14 trắng viền BLACK [Đo Frida 30/11 com.a.sqd a10]
             // 14. S = hud_broken_equip 20 × 18 ở (x + 60, y + 52) khi có đồ hết độ bền.
             broken = Hu.Img(root, "Broken", "ui/hud_broken_equip", X + 60, Y + 52, 20, 18);
             broken.gameObject.SetActive(false);

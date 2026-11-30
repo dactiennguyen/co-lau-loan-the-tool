@@ -18,6 +18,7 @@ Mốc phân tích: file `colauloanthe.1.0.3.apk`, SHA-256 `f6173f90481980b4d81ad
 | Kỹ năng và tab Kỹ năng, điểm tiềm năng, túi đồ, mặc, cởi, sửa, dùng đồ, mua ở Lái Buôn, dùng bình trong trận, ngôi sao x2 EXP, luật trong Cẩm nang | [Kỹ năng và vật phẩm](events/12-skills-items.md) |
 | Đồ rơi, nhặt đồ, tên của 727 vật phẩm và 31 mã chỉ số (bảng 29), giải mã icon (dữ liệu game trên máy) | [Đồ rơi và vật phẩm](events/13-drops-items.md) |
 | Ghép hình nhân vật: tấm tóc/mặt/thân/áo/mũ/vũ khí, toạ độ trong `.meta`, thứ tự lớp, đổi màu tóc/da | [Ghép hình nhân vật](character-sprites.md) |
+| Màu và phông chữ đọc từ code: skin scene2d, bảng màu `sqb`, màn đăng nhập/đăng ký/tạo nhân vật, dòng FPS, hộp thoại NPC | [Màu và phông chữ](ui-colors.md) |
 | Màn tạo nhân vật, sáu hàng lựa chọn, dữ liệu gói 8, các tấm và màu theo giới, chênh lệch giữa bản gốc, Unity và server Rust | [Dữ liệu tạo nhân vật](character-creation-options.md) |
 | Bạch Hổ Thống Lĩnh: boss thế giới 21:00–21:59 (9 giờ tối), thưởng, bảng công trạng (`c2s/1252`, `s2c/1252`) | [Bạch Hổ](events/17-bach-ho.md) |
 | Bảng đổi opcode nghiệp vụ ↔ int32 trên dây; 74 opcode chưa thấy | [Opcode map](opcode-map.md) |

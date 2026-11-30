@@ -53,10 +53,11 @@ namespace Games.UI.Screens
             Image row = Card(list, m.title, m.read ? "ui/x1/row_card_dim" : "ui/x1/row_card", x, y, 300, 49);
             Hu.Img(row.transform, "Icon", m.read ? "ui/x1/icon_mail_open" : "ui/x1/icon_mail_closed", 8, 7.5f, 35, 33);
             if (!m.read) Hu.Img(row.transform, "Dot", "ui/x1/badge_dot_red", 33, 4, 12, 12);
-            Label(row.transform, "Title", m.title, 14, m.read ? Muted : Ink, true, TextAnchor.MiddleLeft, 51.4f, 6, 200, 20);
-            Label(row.transform, "From", m.sender, 13, Ink, false, TextAnchor.MiddleLeft, 51.4f, 24, 120, 18);
+            Label(row.transform, "Title", m.title, 14, m.read ? Hu.Hex(0x666666) : Ink, true, // chelthm14 0b1b59 / 666666 [Đo Frida 30/11 com.a.sqd]
+                TextAnchor.MiddleLeft, 51.4f, 6, 200, 20);
+            Label(row.transform, "From", m.sender, 13, m.read ? Hu.Hex(0x666666) : Ink, false, TextAnchor.MiddleLeft, 51.4f, 24, 120, 18);
             // Giờ căn phải ở 292; thư đã nhận có dấu "ĐÃ NHẬN" (stamp_claimed, nghiêng) ở 231…292 nên giờ lùi về 226. [Đo-ảnh 05]
-            Label(row.transform, "Time", m.time, 13, Ink, false, TextAnchor.MiddleRight, m.claimed ? 106 : 172, 24, 120, 18);
+            Label(row.transform, "Time", m.time, 13, Hu.Hex(0x666666), false, TextAnchor.MiddleRight, m.claimed ? 106 : 172, 24, 120, 18);
             if (m.claimed)
             {
                 Image stamp = Hu.Img(row.transform, "Claimed", "unclassified/stamp_claimed", 233, 9, 57, 25);
@@ -86,9 +87,11 @@ namespace Games.UI.Screens
                 float x = i % 2 == 0 ? 12.2f : 206.7f, y = 12.9f + 54 * (i / 2);
                 Image cell = Card(list, "Zone " + i, "ui/x1/row_card", x, y, 175.6f, 46.7f);
                 Image box = Hu.Img(cell.transform, "Number", "ui/x1/slot_zone", 0, 0, 48, 46.7f);
-                Hu.Txt(box.transform, "N", i.ToString(), 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 48, 46.7f, Edge.TL, 1, Color.black); // chelthmbd18 viền BLACK [Đo code com.g.t.sqgc.draw]
+                int popN = i < s.zonePopulation.Length ? s.zonePopulation[i] : 0;
+                bool full = popN >= s.zoneCapacity; // khu đầy: số khu và số người RED ff0000 [Đo Frida 30/11 com.g.t.sqgc.draw]
+                Hu.Txt(box.transform, "N", i.ToString(), 18, full ? Color.red : Color.white, true, TextAnchor.MiddleCenter, 0, 0, 48, 46.7f, Edge.TL, 1, Color.black); // chelthmbd18 viền BLACK [Đo code com.g.t.sqgc.draw]
                 int pop = i < s.zonePopulation.Length ? s.zonePopulation[i] : 0;
-                Label(cell.transform, "Population", $"Dân số: {pop}/{s.zoneCapacity}", 16, Ink, false, TextAnchor.MiddleLeft, 54, 0, 120, 46.7f);
+                Label(cell.transform, "Population", full ? $"Dân số: <color=#ff0000>{pop}/{s.zoneCapacity}</color>" : $"Dân số: {pop}/{s.zoneCapacity}", 16, Color.black, false, TextAnchor.MiddleLeft, 54, 0, 120, 46.7f);
                 Hu.Click(cell, () => { Close(); hud.SelectZone(zone); });
             }
             ContentHeight(list, Mathf.Max(246.6f, 12.9f + 54 * rows));
@@ -106,7 +109,8 @@ namespace Games.UI.Screens
             RectTransform f = Dialog("Events", "Lật hình may mắn", 288, 78, 491, 335, 2, 0, 2, 3);
             Panel(f, "Cards", 19, 45, 199, 199);
             Panel(f, "Info", 224.5f, 45, 246.5f, 199);
-            Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", 16, Ink, false, TextAnchor.MiddleCenter, 240, 110, 215, 60);
+            Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", 16, Color.black, false, // regular16 000000 [Đo Frida 30/11]
+                TextAnchor.MiddleCenter, 240, 110, 215, 60);
             for (int r = 0; r < 3; r++)
                 for (int c = 0; c < 3; c++)
                 {
@@ -118,7 +122,7 @@ namespace Games.UI.Screens
                     Hu.Img(card.transform, "Mark", "unclassified/quest", 9, 3.5f, 30, 41);
                     Hu.Click(card, null);
                 }
-            Label(f, "Flips", "Số lượt lật còn lại của bạn là: " + s.luckyFlips, 16, Ink, false, TextAnchor.MiddleCenter, 0, 250, 491, 22);
+            Label(f, "Flips", "Số lượt lật còn lại của bạn là: " + s.luckyFlips, 16, Color.black, false, TextAnchor.MiddleCenter, 0, 250, 491, 22);
             Btn(f, "Chọn", true, 111, 276.4f, 127, 37.6f, () => UiKit.Toast(f, "Chưa nối máy chủ"));
             Btn(f, "Lật x10", true, 251, 276.4f, 127, 37.6f, () => UiKit.Toast(f, "Chưa nối máy chủ"));
         }
@@ -146,7 +150,8 @@ namespace Games.UI.Screens
             content.rectTransform.anchorMax = new Vector2(1, 1);
             content.rectTransform.offsetMin = new Vector2(12.5f * Hu.S, 53.3f * Hu.S);
             content.rectTransform.offsetMax = new Vector2(-12.5f * Hu.S, -84.4f * Hu.S);
-            Text empty = Hu.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", 16, Muted, false, TextAnchor.MiddleCenter, 0, 0, 0, 0);
+            Text empty = Hu.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", 16, Hu.Hex(0x666666), false, // regular16 666666 [Đo Frida 30/11 Label]
+                TextAnchor.MiddleCenter, 0, 0, 0, 0);
             UiKit.Stretch(empty.rectTransform);
             var tabs = new Image[2];
             string[] names = { "Bảo Điển", "Nhiệm vụ" };
@@ -174,10 +179,14 @@ namespace Games.UI.Screens
         {
             HudState s = hud.State;
             RectTransform f = Dialog("BachHo", "Kết quả Bạch Hổ", 235, 13, 600, 465, 2, 0, 0, 4);
-            Label(f, "Status", s.bossStatus, 17, Ink, true, TextAnchor.MiddleCenter, 0, 48, 600, 20);
-            Label(f, "Session", s.bossSession, 13, Muted, false, TextAnchor.MiddleCenter, 0, 68, 600, 16);
-            Label(f, "Killer", s.bossKiller, 16.5f, Hu.Hex(0xE02020), false, TextAnchor.MiddleCenter, 0, 83, 600, 20);
-            Text info = Label(f, "TierInfo", "", 14, Ink, false, TextAnchor.MiddleCenter, 0, 140, 600, 16);
+            Label(f, "Status", s.bossStatus, 18, Ink, false, // regular18 0b1b59 [Đo Frida 30/11 Label]
+                TextAnchor.MiddleCenter, 0, 48, 600, 20);
+            Label(f, "Session", s.bossSession, 13, Hu.Hex(0x3f3f3f), false, // regular14 DARK_GRAY
+                TextAnchor.MiddleCenter, 0, 68, 600, 16);
+            Label(f, "Killer", s.bossKiller, 16.5f, Hu.Hex(0xfe0000), false, // regular16 sqb.r fe0000
+                TextAnchor.MiddleCenter, 0, 83, 600, 20);
+            Text info = Label(f, "TierInfo", "", 14, Hu.Hex(0x3f3f3f), false, // regular14 DARK_GRAY [Đo Frida 30/11]
+                TextAnchor.MiddleCenter, 0, 140, 600, 16);
             Panel(f, "List", 18.6f, 160, 561, 218);
             RectTransform list = Scroll(f, "Rows", 18.6f, 160, 561, 218, out ScrollRect scroll);
             var tabs = new Image[4];
@@ -211,11 +220,13 @@ namespace Games.UI.Screens
             Image row = UiKit.Image("Row " + i, list, top3 ? Hu.Hex(0xF4C9CC) : Hu.Hex(0xE6EEF8));
             row.raycastTarget = false;
             Hu.Put(row.rectTransform, 3.4f, 16 + 33.3f * i, 531, 31.3f);
-            Color rank = i == 0 ? Hu.Hex(0xE02020) : i == 1 ? Hu.Hex(0x2040D0) : i == 2 ? Hu.Hex(0xF08000) : Ink;
-            Label(row.transform, "Rank", (i + 1).ToString(), 18, rank, false, TextAnchor.MiddleCenter, 22, 0, 26, 31.3f);
-            Label(row.transform, "Name", r.name, 18, Ink, false, TextAnchor.MiddleLeft, 56.8f, 0, 220, 31.3f);
-            Label(row.transform, "Level", "Lv " + r.level, 18, Ink, false, TextAnchor.MiddleLeft, 352, 0, 80, 31.3f);
-            Label(row.transform, "Damage", Dots(r.damage), 18, Ink, false, TextAnchor.MiddleRight, 418, 0, 100, 31.3f);
+            // Hạng chelthm18: RED / BLUE / ORANGE cho 3 hạng đầu, BLACK còn lại; cấp và sát thương regular18 BLACK [Đo Frida 30/11 com.a.sqd a12]
+            Color rank = i == 0 ? Color.red : i == 1 ? Color.blue : i == 2 ? new Color32(0xff, 0xa5, 0x00, 0xff) : Color.black;
+            Label(row.transform, "Rank", (i + 1).ToString(), 18, rank, true, TextAnchor.MiddleCenter, 22, 0, 26, 31.3f);
+            Label(row.transform, "Name", r.name, 18, Color.black, false, // regular18 000000 [Đo Frida 30/11 com.a.sqd]
+                TextAnchor.MiddleLeft, 56.8f, 0, 220, 31.3f);
+            Label(row.transform, "Level", "Lv " + r.level, 18, Color.black, false, TextAnchor.MiddleLeft, 352, 0, 80, 31.3f);
+            Label(row.transform, "Damage", Dots(r.damage), 18, Color.black, false, TextAnchor.MiddleRight, 418, 0, 100, 31.3f);
         }
 
         // ------------------------------------------------------------------------------------------------ Phúc lợi (20)
@@ -240,7 +251,7 @@ namespace Games.UI.Screens
             // HUD group B: tấm tiêu đề vẽ giãn 352,4 × 77,8 ở stage (304,7; 5,1) — đo ở ảnh p07 (30/11) theo dải tím 14,8…53,7 và
             // 341,7…621,3 khớp hàng/cột tím của ảnh 600 × 160 (tỉ lệ ngang 0,587, dọc 0,486). Chữ giữa dải tím. [Đo ảnh]
             Image plate = Hu.Img(w, "TitlePlate", "ui/gift_title_plum", 286.7f, -3.9f, 352.4f, 77.8f);
-            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 9.2f, 352.4f, 40, Edge.TL, 1, Hu.Hex(0x4a1030));
+            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 9.2f, 352.4f, 40, Edge.TL, 1, Color.black); // chelthmbd18 [Đo Frida]
             Image close = Hu.Img(w, "Close", "ui/gift_btn_close", 911, 18.8f, 33.4f, 33.2f);
             Hu.Click(close, Close);
 
@@ -255,6 +266,7 @@ namespace Games.UI.Screens
                 for (int j = 0; j < 6; j++)
                 {
                     tabs[j].sprite = Hu.Art != null ? Hu.Art.Get(j == k ? "ui/gift_tab_on" : "ui/gift_tab") : null;
+                    WelfareTabLabel(tabs[j], j == k); // HUD group B: chelthmsd14 trắng / chelthm14 6e320a [Đo Frida]
                 }
                 if (k == 3) Checkin(page, s);
                 else WelfareTab(k, page, s, hud.Character != null ? hud.Character.level : 0); // HUD group B
@@ -264,7 +276,7 @@ namespace Games.UI.Screens
                 int k = i;
                 tabs[i] = Hu.Img(w, names[i], i == 3 ? "ui/gift_tab_on" : "ui/gift_tab", 922, 48.8f + 71 * i, 122.6f, 62);
                 Hu.Img(tabs[i].transform, "Icon", icons[i], 42, 2, 34, 34);
-                Hu.Txt(tabs[i].transform, "Label", names[i], 14, Color.white, true, TextAnchor.MiddleCenter, 10.5f, 36, 100, 20, Edge.TL, 1, Hu.Hex(0x4a1030));
+                Hu.Txt(tabs[i].transform, "Label", names[i], 14, Color.white, true, TextAnchor.MiddleCenter, 10.5f, 36, 100, 20);
                 Hu.Click(tabs[i], () => Show(k));
             }
             if (s.welfareDot) Hu.Img(w, "Dot", "ui/x1/badge_dot_red", 1027, 46, 12, 12);
@@ -275,11 +287,11 @@ namespace Games.UI.Screens
         {
             Hu.Nine(page, "Trough", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 68.8f, 878.7f, 344.2f);
             Image label = Hu.Img(page, "Today", "ui/gift_label_gold", 350, 83, 230, 28);
-            Hu.Txt(label.transform, "Text", "Quà hôm nay", 15, Hu.Hex(0x5c2e16) /* HUD group B: com.g.g.sqd.a [Đo code] */, true, TextAnchor.MiddleCenter, 0, 0, 230, 28);
+            Hu.Txt(label.transform, "Text", "Quà hôm nay", 16 /* chelthm16 [Đo Frida] */, Hu.Hex(0x5c2e16) /* HUD group B: com.g.g.sqd.a [Đo code] */, true, TextAnchor.MiddleCenter, 0, 0, 230, 28);
             // Thẻ ngày: gift_card_done (đã điểm danh, dấu tích) / gift_card_on (hôm nay), 292 × 404 ×2 vẽ 126 × 176 (đo 51…177 ×
             // 124…300, đúng tỉ lệ ảnh). Rương checkin_chest giữa vòng tròn. [Đo-ảnh 20]
             Hu.Img(page, "DayCard", s.checkedIn ? "ui/gift_card_done" : "ui/gift_card_on", 51.4f, 124.5f, 126, 176);
-            Hu.Txt(page, "Day", "Ngày " + s.checkinDay, 15, Hu.Hex(0x5c2800) /* sqd.e [Đo code] */, true, TextAnchor.MiddleCenter, 64.4f, 136, 100, 20);
+            Hu.Txt(page, "Day", "Ngày " + s.checkinDay, 16, Hu.Hex(0x5c2800) /* sqd.e [Đo code] */, true, TextAnchor.MiddleCenter, 64.4f, 136, 100, 20);
             Hu.Img(page, "Chest", "unclassified/checkin_chest", 87, 186, 55, 53);
             Hu.Txt(page, "Can", "Có thể nhận được", 14, Hu.Hex(0x82321e) /* sqd.b [Đo code] */, true, TextAnchor.MiddleCenter, 450, 128, 200, 20);
             CheckinCells(page, s); // HUD group B: 10 quà ngày (HudWelfareB)
@@ -287,7 +299,7 @@ namespace Games.UI.Screens
             GiftBtn(page, s.checkedIn ? "Đã điểm danh" : "Điểm danh", s.checkedIn ? "ui/btn_yellow_disabled" : "ui/btn_yellow", false,
                 394.5f, 360, 138.8f, 33.6f, null);
             Hu.Nine(page, "Month", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 435, 878.7f, 44);
-            Hu.Txt(page, "MonthLabel", "Mốc tháng", 15, Hu.Hex(0x5c2e16) /* sqd.a [Đo code] */, true, TextAnchor.MiddleLeft, 38, 440, 200, 22);
+            Hu.Txt(page, "MonthLabel", "Mốc tháng", 16, Hu.Hex(0x5c2e16) /* sqd.a [Đo code] */, true, TextAnchor.MiddleLeft, 38, 440, 200, 22);
         }
 
         // ------------------------------------------------------------------------------------------------ Bản đồ thế giới (14)
@@ -320,7 +332,7 @@ namespace Games.UI.Screens
             Image hand = null;
             void Select(int k)
             {
-                for (int j = 0; j < names.Length; j++) names[j].color = j == k ? Hu.Hex(0xE02020) : Color.white;
+                for (int j = 0; j < names.Length; j++) names[j].color = j == k ? Color.red : Color.white; // ff0000 [Đo Frida 30/11 Label sqbz]
                 Hu.Put(hand.rectTransform, towns[k].x - 1.6f, towns[k].y - 32, 22.5f, 27);
             }
             for (int i = 0; i < towns.Length; i++)
@@ -328,11 +340,12 @@ namespace Games.UI.Screens
                 var t = towns[i];
                 int k = i;
                 names[i] = Hu.Txt(map, t.name, t.name, 21, Color.white, true, TextAnchor.MiddleCenter,
-                    t.x - 80, t.y - 13, 160, 26, Edge.TL, 1.4f, Hu.Hex(0x3a2a1a));
+                    t.x - 80, t.y - 13, 160, 26, Edge.TL, 1.4f, Color.black); // azukibd24 viền BLACK
                 if (Hu.Art != null && Hu.Art.title != null) names[i].font = Hu.Art.title;
                 Hu.Click(names[i], () => Select(k));
                 if (t.level >= 0)
-                    Hu.Txt(map, t.name + " Lv", $"(Lv.{t.level})", 14, level < t.level ? Hu.Hex(0xF07070) : Hu.Hex(0x3a2a1a), false,
+                    Hu.Txt(map, t.name + " Lv", $"(Lv.{t.level})", 14, level < t.level ? Hu.Hex(0xff7366) : Color.black, false, // regular14 000000 / ff7366 [Đo Frida 30/11]
+                   
                         TextAnchor.MiddleCenter, t.lx - 50, t.ly - 8, 100, 16);
             }
             hand = Hu.Img(map, "Hand", "unclassified/hand", 0, 0, 22, 26);

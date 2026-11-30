@@ -259,6 +259,9 @@ namespace Games.EditorTools
                 // NPC: NPC, cổng, quái trên bản đồ và hộp thoại NPC — xem NpcScreens / NpcAt ở cuối lớp
                 case var npcName when npcName.StartsWith("npc"):
                     return await NpcAt(app, auth, npcName);
+                // ATTACK: tư thế chém ở một tick — xem AttackScreens / AttackAt ở cuối lớp
+                case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):
+                    return await AttackAt(app, auth, attackName);
                 // ===== HUD bản đồ (WorldHud): các kịch bản hud* — xem HudScreens / HudAt ở cuối lớp =====
                 case var mockName when mockName.StartsWith("mock-"): // MOCK DATA: MockScreens / MockAt
                     return await MockAt(app, auth, mockName);
@@ -712,6 +715,47 @@ namespace Games.EditorTools
                 throw new InvalidOperationException("Chạm NPC không mở hộp thoại");
             return true;
         }
+
+        // ATTACK =====================================================================================================
+        /// <summary>
+        /// attack:N[:world-spec]: bấm chém (MapView.Attack.cs) rồi dừng sau N tick (0…8) để chụp tư thế (động tác 2, bảng
+        /// sqci.b[0]); mặc định đứng như npc-m1 (M1, camera (0, 604)). attack-seq: N = 0…8 liền nhau. So từng khung với video
+        /// điện thoại (captures/atk1-2026-11-30). Không nằm trong danh sách mặc định Screens.
+        /// </summary>
+        public static readonly string[] AttackScreens =
+            { "attack:0", "attack:2", "attack:4", "attack:6", "attack:8", "attack-target" };
+
+        const string AttackWorld = "M1+cx=0+cy=604+x=240+y=672+gender=1";
+
+        static async Task<bool> AttackAt(GameApp app, LocalAuthService auth, string name)
+        {
+            if (name.StartsWith("attack-target"))
+            {
+                // attack-target[:world-spec]: bấm nút đổi mục tiêu một lần, chụp dấu iconfocus trên nhãn quái (bãi Gà Điên như npc-phone).
+                string spec = name.Length > "attack-target:".Length ? name.Substring("attack-target:".Length) : "M1+cx=0+cy=230+x=110+y=320+gender=1";
+                await WorldAt(app, auth, spec);
+                await Task.Delay(100);
+                if (app.Get<WorldScreen>().MockSwitchTarget() < 0) throw new InvalidOperationException("Không có quái trong khung để chọn");
+                await Task.Delay(100);
+                return true;
+            }
+            string[] parts = name.Split(new[] { ':' }, 3);
+            if (parts.Length < 2 || !int.TryParse(parts[1], out int ticks) || ticks < 0) return false;
+            if (parts[0] == "jump")
+            {
+                // jump:N[:world-spec]: bấm nhảy, chạy N tick, chụp tư thế nhảy/rơi (xem chân có hiện không).
+                await WorldAt(app, auth, parts.Length == 3 ? parts[2] : AttackWorld);
+                await Task.Delay(100);
+                app.Get<WorldScreen>().PoseJump(ticks);
+                await Task.Delay(50);
+                return true;
+            }
+            await WorldAt(app, auth, parts.Length == 3 ? parts[2] : AttackWorld);
+            await Task.Delay(100);
+            if (!app.Get<WorldScreen>().PoseAttack(ticks)) throw new InvalidOperationException("Không chém được (nhân vật không đứng trên đất?)");
+            return true;
+        }
+        // ATTACK (hết) =================================================================================================
 
         static async Task SignIn(GameApp app, LocalAuthService auth)
         {

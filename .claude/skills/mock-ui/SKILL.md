@@ -54,6 +54,14 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
    `cmp w8, 1; orr w21, w21, 0x64` adds 100 for gender 1, so the default outfit is sheet 79800 for male and
    79900 for female. `com.mh.sqda.a()` (the creation screen's option setter) loads `79899` and `89999`
    (wooden sword 89900). Constants 4000–30000 are often string-pool offsets: read the disassembly.
+   **Colours and fonts** are mostly JNI call chains (`new Label(text, skin, "lb-white-14")`, `setColor(Color.BLUE)`,
+   `GetStaticObjectField sqb.p`). `scripts/jni/trace.sh ADDR SIZE CLASSKEY NAME` prints every JNI call of one native method
+   with field/method names, class strings and float args (first run builds `jni/strref.json`, about a minute):
+   ```bash
+   OUT=/tmp/jni .claude/skills/mock-ui/scripts/jni/trace.sh 0xe336f0 93292 com_mh_sqht_205 login
+   grep "Skin;Ljava/lang/String;)V\|setColor" /tmp/jni/login.trace
+   ```
+   Then look the style up in docs/app/ui-colors.md (the whole skin is decoded there).
 3. **Runtime (Frida)** for what static reading cannot settle: values computed at runtime, image names
    behind obfuscated strings, final layout. See step 2.
 4. **Server data** for lists and texts the client receives: the packet docs (`docs/app/events/*.md`), saved
@@ -73,7 +81,11 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqeq` / `sqer` | creation option / palette entry | fields: id, name, sheet, palettes |
 | `com.mh.sqkv` / `sqii` / `sqij` | NPC / map place / portal swirl 9206 | docs/app/map-entities.md: placement, name (GOLD, B − 20), select icon |
 | `com.mh.sqkf` / `sqkg` / `sqir` | map mob / mob AI / map scene (spawn) | walk sheet sprite + 8, speed d(2…4), layer 3 = mob lanes |
-| `com.f.sqa.a(String,String,String[],int[],int)` → `com.mh.sqcs` | NPC dialogue (s2c/57) | layout measured on g1/c2.png, ct1/d3.png (`npc-talk:102/104`) |
+| `com.f.sqa.a(String,String,String[],int[],int)` → `com.mh.sqcs` | NPC dialogue (s2c/57) | layout measured on g1/c2.png, ct1/d3.png (`npc-talk:102/104`); text 010101 (`sqbi` key), regular18/16, buttons chelthm16 (docs/app/ui-colors.md) |
+| `com.g.sqe.a()` (0x26513e0) | the scene2d Skin: every style's font and colour | `scripts/jni/trace.sh` + `jni/styles.py`; table in docs/app/ui-colors.md |
+| `com.tlgdx.twelvelord.sqb` | game colours (`p` 0b1b59, `n` 416cae, `a` 666666…) | clinit 0x2544304, docs/app/ui-colors.md |
+| `com.mh.sqht` / `com.g.e.sqfx` / `com.g.t.sqbp` | login / register / creation form | `create` 0xe336f0, `c` 0x2bc8938, `b` 0x3738864: Label(text, skin, style) + setColor |
+| `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |
 
 Add a row whenever a new screen's class is found.
 

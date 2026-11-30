@@ -28,6 +28,11 @@ namespace Games.UI.Screens
         public static readonly Color32 Gold = new Color32(255, 215, 0, 255);
         /// <summary>Tối đa số tick bù trong một khung hình (game: 2 tick mỗi khung, sqes). [Suy luận]</summary>
         const int MaxTicksPerUpdate = 10;
+        /// <summary>
+        /// Quái đi chậm hơn game một chút theo yêu cầu người dùng (30/11): 0,75 lần tốc độ d(2…4) của sqkg.a. Không phải số của
+        /// game; đặt 1 để về đúng game.
+        /// </summary>
+        public const float MobSpeedScale = 0.75f;
 
         readonly RectTransform root, overlayParent;
         readonly MapData map;
@@ -315,6 +320,7 @@ namespace Games.UI.Screens
                 walk = fx?.Action(0);
                 int w = (walk?.width ?? 100) / 2, h = (walk?.height ?? 100) / 2;
                 walker = MobWalker.AtTile(col, row, w, h, speed, dir, index);
+                walker.SpeedScale = MobSpeedScale;
                 if (fx != null) sprite = new FxView("Sprite", node, fx, layer.art.Picture(sheet), layer.unit);
 
                 label = UiKit.Node("Label", node);

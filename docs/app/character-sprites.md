@@ -52,7 +52,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 |---:|---:|---|
 | 0 | 2 | Đứng thở: bước 1 nhích mọi lớp lên 4 px, thân và áo đổi sang khung 1 [Đo: đọc sqbn của 5 lớp trên màn tạo nhân vật] |
 | 1 | 6 | Chạy [Đo, xem bằng mắt] |
-| 2 | 4 | Chưa đặt tên |
+| 2 | 4 | Chém (nút tấn công trên bản đồ, trạng thái 4): giơ kiếm, vung, theo đà, thu kiếm [Đo: Frida + video 30/11, xem [Chém](#chém)] |
 | 3 | 2 | Chưa đặt tên |
 | 4 | 3 | Chưa đặt tên |
 | 5 | 4 | Chưa đặt tên |
@@ -69,6 +69,23 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 - `sqfa.m` là **bảng tra tick → bước** của động tác đang chạy. Lúc đứng, nó chính là bảng tĩnh `sqci.a[0]` = mười số 0 rồi tám số 1: **bước 0 giữ 10 tick (0,40 s), bước 1 giữ 8 tick (0,32 s)**, cả vòng 0,72 s. Quay video màn hình 5 s cho cùng nhịp: 0,40 s và 0,32 s xen kẽ, 13 lần đổi.
 - Các bảng tĩnh khác của `sqci`: `c[0]` = 6 bước × 3 tick (khớp số bước động tác 1, chạy), `b[0]` = 4 bước 2-2-2-3 tick (động tác 2 hoặc 5), `d[0]` 9 số 0, `e[0]` 1 số 0, `f[0]` 5 số 0. Hàng thứ hai của mỗi bảng (`a[1]` = `[1]`, `b[1]` = `b[0]`…) chưa rõ dùng khi nào. Động tác nào dùng bảng nào, ngoài đứng = `a`, chưa đo. [Chưa rõ]
 - Unity: [CharacterMotion.cs](../../games/Assets/Games/Core/Art/CharacterMotion.cs) giữ các bảng và tick 40 ms. Màn tạo nhân vật chạy động tác đứng theo bảng `a`.
+- Bảng `b` là của **chém**: hình `sqlp.f` (động tác 2) có `sqfa.m` = `sqci.b` (Frida 30/11 đọc bảng của từng hình trên nhân vật bản đồ: `e` = `a` đứng, `U` = `c` chạy, `f` = `b` chém, `V` = {0,0,0}/{1} nhảy, `h` = {0,0}/{1,1}/{2,2} rơi, `g` = sqcq thang {0,0,0}/{1,2,3,1,2,3}). [Đo]
+
+<a id="chém"></a>
+
+### Chém (động tác 2, trạng thái 4)
+
+Đọc code game 1.1.2 và đo trên điện thoại ngày 30/11 (`captures/atk1-2026-11-30/`: `atk-noMob.mp4`, `sample2.out`, `box-left-after.out`, `compare.png`).
+
+- Nút tấn công gọi `sqla.c(−5)` (phím FIRE). Bộ xử lý phím của nhân vật đặt `sqlp.f(4)`: **trạng thái 4**, hình `sqlp.d = sqlp.f` (động tác 2 của `.meta`, 4 bước). [Đo code: `sqlp.f(int)` case 4 ở 0x124c440; Frida: `j` 0 → 4 → 0, `d == f` suốt lúc `j = 4`]
+- **Bảng tick** `sqci.b[0]` = `{0, 0, 1, 1, 2, 2, 3, 3, 3}`: bước 0, 1, 2 giữ 2 tick, bước 3 giữ 3 tick, không lặp. Frida đọc `sqfa.o` 0, 1, … 8 trong ~0,30 s rồi `j` về 0 với hình đứng (`o` bắt đầu lại từ 0): **9 tick ≈ 0,36 s**. [Đo]
+- **Hết hoạt ảnh**: `sqlp.a_()` (0x123c048) case 4 (0x123d4d4) gọi `d.c_()` (hết bảng) rồi `sqlp.f(0)`. [Đo code]
+- **Khoá di chuyển**: `sqcf.a(sqfk, sqt)` không có nhánh cho trạng thái 4 (bảng nhảy 0x5c7e30, case 4 = default 0x8f6238): không đi, không rơi, không nhảy trong lúc chém. Frida: hitbox `m` không đổi suốt lúc chém. [Đo code + Frida; phím hướng trong lúc chém bị bỏ: Suy luận]
+- **Hộp đánh** `sqlp.n` (39 × 48) đặt lúc chém, ngay trước mặt: quay phải `n.a = m.a + 25`, quay trái `n.a = m.a − 39`, `n.b = m.b`; đi lại không dời nó. [Đo Frida]
+- **Hiệu ứng**: không có sprite hiệu ứng riêng. Vệt chém là khung động tác 2 của chính tấm vũ khí: kiếm gỗ 89900 có vệt cam, kiếm của nhân vật thử trên điện thoại có vệt xanh. Áo choàng/cánh của nhân vật thử cũng có khung riêng ở động tác này. [Đo: so khung video với ảnh mock]
+- **Hiệu ứng vũ khí** (quầng, vòng hệ của vũ khí +N) khi chém: khung động tác 2 của tấm vũ khí là các mục `subs[i]` có `mode = smear` của `wfx_<meta>.dat` ([Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí)), nên `CharacterRig` (vẽ hiệu ứng theo số khung vũ khí đang vẽ) dùng đúng khung smear mà không cần mã riêng. Trên video, kiếm sét của nhân vật thử có vệt xanh sáng ở bước 1. [Đo dữ liệu; chưa so điểm ảnh vệt sáng với Unity vì nhân vật mock không có vũ khí +N]
+- **Video** (13 khung/s, `atk-noMob.mp4`): khung 19 đứng, 20 giơ kiếm ra sau (bước 0), 21 vung kiếm với vệt lớn (bước 1), 22 theo đà (bước 2), 23 về tư thế như đứng (bước 3 trông gần giống đứng). [Đo]
+- Unity: `MoveState.Attack = 4`, [PlatformBody.Attack.cs](../../games/Assets/Games/Core/World/PlatformBody.Attack.cs) (đếm 9 tick rồi về đứng), [MapAttack.cs](../../games/Assets/Games/Core/World/MapAttack.cs) (bảng, hộp đánh), `MapView` vẽ `CharacterRig.Play(2, Single(bước))` theo tick của thân. Mock: `mock.sh OUT attack:0,attack:2,attack:4,attack:6,attack:8` (bước 0, 1, 2, 3, 3). So khung: bước 0/1/2 của mock khớp khung 20/21/22 của video về dáng người và hướng vệt (`captures/atk1-2026-11-30/compare.png`).
 
 ### Ví dụ: động tác 0, bước 0
 
@@ -116,7 +133,7 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - Ô trống là số < 1 (0 hay −1): áo mặc định 79800 nam / 79900 nữ, vũ khí kiếm gỗ 89900. Tấm không nạp được thì dùng đồ mặc định của ô đó (`sqbr.a(sqbr, int)`, 0x83c0fc).
 - Đổi màu theo **ô**, không theo `kind` của tấm: `com.mh.ac.sqa.a(ô)` (0x2179834) trả 1 (da) cho ô 0, 1 (thân, mặt), 2 (tóc) cho ô 2 (tóc hoặc mũ), 0 cho ô 3, 4. Lớp vẽ `sqci.a(…)` (0x95b030) gọi nó theo chỉ số lớp rồi lấy bảng màu bằng `sqci.f(kênh)` (0x96a360): kênh 2 trả `sqcc.Z`, kênh 1 trả `sqcc.ab` (hai lựa chọn `sqeq` có bảng màu của chính nhân vật đó, từ khối ngoại hình). Mũ ở ô 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật); `kind` 2 của tấm mũ chỉ trùng với điều đó. Áo, vũ khí không đổi màu. [Đo]
 - Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4..5]` là trang trí riêng (có lẽ cánh), không thuộc 5 lớp. Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp: xem [Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí).
-- Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3, G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G nào là động tác nào: Chưa rõ]
+- Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3 (chém, `sqlp.f`), G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G2 là chém: Đo Frida 30/11]
 - Unity: `CharacterLook.Layers()` (games/Assets/Games/Core/Art/CharacterLook.cs), `CharacterRig` (Runtime/UI/Common), bảng tấm `Resources/CharacterSheets.asset` sinh bằng `npm run export:characters` (114 tấm `.meta` v3; đã thêm 12 vũ khí 400000–401100 còn thiếu).
 
 <a id="neo-trên-bản-đồ"></a>

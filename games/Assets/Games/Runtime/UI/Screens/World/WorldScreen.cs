@@ -13,7 +13,7 @@ namespace Games.UI.Screens
     /// joystick lên) để nhảy; đứng ở thang thì lên/xuống để bám và leo, trên thang sang ngang thì bước ra (<see cref="PlatformBody"/>);
     /// camera bám nhân vật như game.
     /// </summary>
-    public sealed class WorldScreen : UiScreen
+    public sealed partial class WorldScreen : UiScreen
     {
         /// <summary>Joystick đẩy lên quá mức này thì nhảy (dữ liệu cũ: joystick lên cũng nhảy). Ngưỡng đặt tạm.</summary>
         const float StickJump = 0.6f;
@@ -36,6 +36,7 @@ namespace Games.UI.Screens
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
             hud = new WorldHud(hudRoot, App);
             // Ẩn Nón đổi trên máy: vẽ lại nhân vật trên bản đồ (mũ hay tóc).
+            hud.SwitchTarget += () => view?.SwitchTarget(); // nút đổi mục tiêu (WorldScreen.Attack.cs)
             hud.AppearanceChanged += () =>
             {
                 if (view != null && App.Character != null) view.ShowHero(App.Character, App.CharacterOptions);
@@ -82,6 +83,7 @@ namespace Games.UI.Screens
             foreach (Transform child in viewport) UnityEngine.Object.Destroy(child.gameObject);
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, viewport));
             view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
+            view.FightStarted += OnFight; // chém trúng quái: chỗ gửi c2s/15 (WorldScreen.Attack.cs)
             MockWorld.Fill(hud.State, App.Character); // MOCK DATA: đồ, thư, chợ… giả khi chưa có server (Runtime/App/MockWorld.cs)
             hud.Show(App.Character, map);
             waiting.text = "Server không gửi lưới cho bản đồ này.";
@@ -116,7 +118,9 @@ namespace Games.UI.Screens
             int vertical = up ? -1 : move.y < -StickJump ? 1 : 0;
             bool jump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
             stickUp = up;
-            view.Move(Time.deltaTime, dir, vertical, jump);
+            bool upHeld = !busy && (up || GameInput.Held(GameAction.Jump));
+            if (!busy && GameInput.Pressed(GameAction.Attack)) view.Attack(); // nút chém / phím J (WorldScreen.Attack.cs)
+            view.Move(Time.deltaTime, dir, vertical, jump, upHeld);
             view.Follow();
         }
     }

@@ -26,7 +26,7 @@ namespace Games.UI.Screens
         static readonly Color MemberInk = Hu.Hex(0xd06a10);  // com.g.p.sqcj "d06a10"; ảnh d06b11
         static readonly Color GoalDoneInk = Hu.Hex(0x1f8a3a); // com.g.p.sqcj "1f8a3a"; ảnh 31934b
         static readonly Color LightGrayA = Hu.Hex(0xbfbfbf); // Color.LIGHT_GRAY (com.g.a.sqc.a: dòng bạn offline)
-        static readonly Color RedA = Hu.Hex(0xfe0000);       // com.tlgdx.twelvelord.sqb.r "fe0000"; ảnh fd0d0e (tên nhiệm vụ)
+        static readonly Color RedA = Hu.Hex(0xff0000);       // Color.RED: tên nhiệm vụ regular18 ff0000 [Đo Frida 30/11 com.a.sqd a13]
         // Màu của com.g.g.sqag: clinit 0x3025a0c dựng 10 màu bằng sqag.a(r, g, b) ("(III)Lcom/badlogic/gdx/graphics/Color;"; r = w8,
         // g = w4, b = w9): 82321e, be1e1e, 8a281a, fffaf0, 4a2c18, 5c2818, 48423e, 5c2e16, fff4d6, 862c12. [Đo code] Chỗ dùng theo ảnh
         // p16: nhãn và số 5c2e16 (ảnh 5d2f16 / 5b2e16), tên gói 4a2c18 (ảnh 4b2c18), dòng ghi chú 82321e (ảnh 82331f).
@@ -150,7 +150,8 @@ namespace Games.UI.Screens
 
             Image have = Hu.Img(w, "HaveLabel", "ui/gift_label_gold", 58, 82, 175, 26.5f);
             Hu.Txt(have.transform, "Text", "Lượng hiện có:", 16, NapBrown, true, TextAnchor.MiddleCenter, 0, 0, 175, 26.5f);
-            Text value = Hu.Txt(w, "Have", Dots(s.luong), 18, NapBrown, true, TextAnchor.MiddleLeft, 247, 85, 200, 26);
+            Text value = Hu.Txt(w, "Have", Dots(s.luong), 18, NapNote, true, // chelthm18 82321e [Đo Frida 30/11]
+                TextAnchor.MiddleLeft, 247, 85, 200, 26);
             Hu.Img(w, "HaveIcon", "unclassified/m-gold", 247 + WidthA(value) + 3, 89.5f, 26, 16);
             string note = s.topUpPending > 0 ? s.topUpPending + " giao dịch đang xử lý, Lượng sẽ về hộp thư."
                 : "Lượng được gửi vào hộp thư sau khi thanh toán.";

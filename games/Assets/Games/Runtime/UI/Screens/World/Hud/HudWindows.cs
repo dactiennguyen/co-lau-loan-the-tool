@@ -226,7 +226,8 @@ namespace Games.UI.Screens
                     Image icon = Hu.Img(content, item.label, item.icon, cx - 22, top + 31 - 22, 44, 44);
                     Action open = item.open;
                     Hu.Click(icon, () => open());
-                    Label(icon.transform, "Label", item.label, 14, Hu.Hex(0x1E3C78), false, TextAnchor.MiddleCenter, -13, 44 + 1.5f, 70, 18);
+                    Label(icon.transform, "Label", item.label, 14, Ink, false, // regular14 0b1b59 [Đo Frida 30/11 com.a.sqd a12]
+                        TextAnchor.MiddleCenter, -13, 44 + 1.5f, 70, 18);
                 }
             }
             ContentHeight(content, 84 * groups.Length + 4);

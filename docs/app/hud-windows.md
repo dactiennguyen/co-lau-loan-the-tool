@@ -307,14 +307,96 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Chữ trắng của HUD, ô Khu, nhãn hàng sự kiện (`WHITE` trong `com.g.t.sqfq`) [Đo code].
   - Font của dòng danh hiệu: chelthm16 cho tên, regular14 cho trạng thái (`com.g.r.sqm.draw`). Chi tiết: chelthm18, regular14 [Đo code].
   - Bạn bè: regular18 (`com.g.a.sqc.a`). Nạp: chelthm14/16/18 (`com.g.g.sqag`) [Đo code].
-- **Còn theo ảnh** [Đo ảnh]: tên bản đồ EDEDED, nhãn icon Menu 1E3C78, khung thông tin nhân vật (lớp J2ME `com.mh.o.*` không có
-  hằng màu đọc được), Bạch Hổ (đỏ E02020, xanh 2040D0, cam F08000; `com.g.e.sqjv` chỉ đọc `DARK_GRAY`), Bảo điển, Sự kiện, ô chọn
-  Cài đặt 3a2400.
-- **Chưa dùng tới:** `FIREBRICK` của `com.g.t.sqdf.e` (trạng thái thư), `RED`/`ORANGE` của `com.g.t.sqgc.draw` (khu đông người),
-  `GREEN`/`SCARLET` của `com.g.t.sqc`, `ORANGE` của `com.g.t.sqg.n`. Chưa biết chỗ dùng nên chưa đổi.
 - **Cỡ chữ:** cỡ trong code (14/16/18) là cỡ font msdf của game. Remake giữ cỡ Unity đã khớp bề rộng chữ trên ảnh.
-- **Bóng chữ:** nhãn hàng sự kiện dùng `chelthmsd12`, tức bóng màu `sqb.v`, không phải viền. Remake vẫn vẽ viền đen vì chưa chắc
-  trường `v` ứng với màu nào.
+
+### Màu đo lúc chạy (Frida, 30/11)
+
+Đo trên máy thật, game 1.1.2, nhân vật ở Làng Thanh Khê. Dữ liệu thô của mọi cửa sổ (cả nhóm B) ở
+`captures/ui2-2026-11-30/colors-runtime.json`. Ảnh và log từng lần chụp ở `captures/ui2-2026-11-30/frida/`.
+
+**Cách đo:**
+- Hook Java (`GlyphLayout.setText`, `Label.draw`, `com.a.sqd.*`) làm game thoát sau 10–20 s, có lẽ do bộ bảo vệ dò ArtMethod.
+  Vì vậy chỉ dùng hai cách không sửa phương thức Java:
+  - `scratchpad/hudart/frida/nativecolors.js`: `Interceptor` trên mã native của `com.a.sqd` (lớp font của game) trong
+    `libgdx-flashds.so`: `setColor` 0x6c752c, các hàm vẽ `a9`…`a14` 0x6c98e0…0x6cbb00 và `b15` 0x6cc040. Ghi chữ, font (tra theo
+    trường `com.mh.sqey`) và màu `BitmapFont` lúc vẽ.
+  - `scratchpad/hudart/frida/stagewalk.js`: đi cây actor scene2d (chỉ đọc, chạy trên luồng vẽ). Ghi chữ, font, `style.fontColor`,
+    màu actor và toạ độ của mọi `Label`.
+- Mỗi lần gắn khoảng 5–8 s. Game không thoát lần nào.
+- Script điều khiển máy: `scratchpad/hudart/frida/phone.sh` (khoá máy, chạm, kiểm tiêu điểm, `cap NAME`).
+- Lưu ý khi chạm:
+  - Thông báo Zalo hay hiện ở giữa phía trên màn; dùng `nobanner` để chờ nó tắt rồi mới chạm.
+  - Chạm vào tab Hoạt động của Sứ quân luôn mở Zalo (có lẽ bong bóng chat Zalo nằm đúng chỗ đó), nên tab này chưa đo được.
+
+**Kết quả** (giá trị dùng trong remake, nhãn [Đo Frida]). Chữ để trống màu là trắng; `bd` = viền đen, `sd` = bóng đen 75 %.
+
+- **HUD:**
+  - "1003/1003", "56,5%": chelthmbd14.
+  - Số cấp: **azukibd16** (font azuki, trắng viền đen; trước đây vẽ chelthm).
+  - Tên nhân vật: chelthmbd14.
+  - Tên bản đồ: regular16 trắng (không phải EDEDED).
+  - Nhãn hàng sự kiện: chelthmsd12, bóng 75 % đen.
+  - "Khu 0", tab "Chính" / "Phụ": chelthmbd14.
+  - Bảng nhiệm vụ: tên chelthm16 `ffd700`, mục tiêu chelthm14 `00ff00`, "Ấn để tìm đường" chelthm14 **`d1d1d1`** (không phải
+    LIGHT_GRAY).
+- **Menu:**
+  - "Menu" regular18 `0b1b59`.
+  - Tiêu đề nhóm regular14 `416cae`.
+  - Nhãn mục regular14 `0b1b59` (trước đây 1E3C78).
+- **Tự động:** mọi nhãn chelthm14 `0b1b59`. Dòng quái là CheckBox, cao 34.
+- **Sổ danh hiệu:**
+  - Tên dòng: chelthm16 `5f6b85` (chưa có).
+  - Trạng thái: regular14 `5f6b85`.
+  - Chi tiết: tên chelthm18 `5f6b85`, mô tả regular14 `26324f`, "Cách lấy" regular14 `d06a10`.
+- **Nhiệm vụ:** tên regular18 **`ff0000`**. Các bước regular16: xong `bfbfbf`, đang làm `228b22`, còn lại và mô tả `000000`.
+- **Bạn bè:** tên regular18 `0b1b59`, "Lv n - Đang online" regular16 `228b22`.
+- **Sứ quân:**
+  - Tên chelthm18 `0b1b59`; "Cấp …", "Chủ soái …" regular16 `26324f`.
+  - Nhãn chỉ số regular16 `0b1b59`, số liệu regular16 `26324f`, cáo thị regular16 `26324f`.
+  - Thành viên: đầu cột và tên Chủ soái chelthm16 `0b1b59`; cấp, chức, quân công regular16 `26324f`.
+  - Nhật ký: giờ regular14 `5f6b85`, nội dung regular16 `26324f`.
+- **Nạp:**
+  - "Lượng hiện có:" chelthm16 `5c2e16`, số Lượng hiện có chelthm18 **`82321e`**.
+  - Ghi chú chelthm16 `82321e`.
+  - "Gói n" chelthm14 `4a2c18`, số Lượng của gói chelthm18 `5c2e16`, giá chelthmbd16 trắng, tiêu đề chelthmbd18 trắng.
+- **Bản thân:**
+  - Tên, "ID", "Ẩn Nón": chelthm14 `0b1b59`.
+  - "+6" chelthmbd14 `ffd700`; chữ thanh thể lực chelthmbd14.
+  - Tab Chỉ số: "ĐIỂM TIỀM NĂNG", "CHỈ SỐ" và số điểm regular16 `0b1b59`. Tên chỉ số regular16 **`000000`** (một dòng đỏ
+    `ff0000`: Thân Pháp của nhân vật hệ Lôi; luật chưa rõ), số chỉ số chelthm16 `000000`.
+  - Số tiền: regular16 `000000`.
+  - Tab Kỹ năng: "Điểm kỹ năng", lời nhắc regular16 `000000`; số cấp kỹ năng chelthmbd14.
+- **Kết quả Bạch Hổ:**
+  - Trạng thái regular18 `0b1b59`.
+  - Phiên và dòng "Cấp … Ngưỡng …" regular14 `3f3f3f` (DARK_GRAY).
+  - Kết liễu regular16 `fe0000`.
+  - Hạng chelthm18 `ff0000` / `0000ff` / `ffa500` / `000000`; tên, cấp, sát thương regular18 `000000`.
+  - "Bạn: …" và số regular18 `0b1b59`.
+- **Bảo Điển:** "Hiện chưa có mùa Bảo Điển nào" regular16 `666666` (bảng màu `a`).
+- **Lật hình may mắn:** "Chọn vật phẩm để xem thông tin.", "Số lượt lật…" regular16 `000000`.
+- **Khu vực:**
+  - Tên bản đồ regular16 `0b1b59`; "Khu vực: N" regular16 `ffa500`.
+  - "Dân số: n/20" regular16 `000000`. Khu đầy: số khu chelthmbd18 `ff0000` và "20/20" `ff0000`.
+  - Đây là chỗ dùng `RED` của `com.g.t.sqgc.draw`. `ORANGE` chưa thấy; có lẽ cho khu gần đầy.
+- **Hòm thư:**
+  - Thư chưa đọc: tiêu đề chelthm14 `0b1b59`, người gửi regular14 `0b1b59`.
+  - Thư đã đọc: cả hai `666666`.
+  - Giờ regular14 `666666`; "quà" regular14 `ffa500`; "Chọn thư để xem nội dung.", "(Không có vật phẩm)" regular14 `666666`.
+  - `FIREBRICK` của `com.g.t.sqdf.e` không hiện ở 4 thư hiện có; có lẽ cho thư sắp hết hạn [Suy luận].
+- **Cài đặt:**
+  - Nhãn chelthm14 `0b1b59`.
+  - Mốc thanh trượt ("50 %", "tối đa 120 %") regular14 `5a6a80`.
+  - Chữ ô chọn chelthmbd16, nhưng ô đang chọn trông nâu đậm trên ảnh nên giữ 3a2400 [Đo ảnh].
+  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake chưa có.
+- **Bản đồ thế giới:**
+  - Bản 1.1.2 là màn scene2d mới (`sqbz`) có hình bản đồ.
+  - Tên thành azukibd24 trắng viền đen, thành đang đứng `ff0000`.
+  - "(Lv.n)" regular14 `000000`, `ff7366` khi chưa đủ cấp.
+  - Remake mới đổi màu, chưa đổi bố cục.
+- **Chưa đo được:** tab Hoạt động của Sứ quân (lý do ở trên). Chữ do game vẽ thẳng bằng `BitmapFont` mà không qua `com.a.sqd` cũng
+  không bắt được, ví dụ tên thành viên không phải Chủ soái; với những chữ này vẫn dùng giá trị code (`d06a10` của `com.g.p.sqcj`).
+- **Bảng màu `sqb`** đã được agent khác sửa ở mục trên: `v` = `Color(0, 0, 0, 0.75)` là bóng của các font `sd`. Remake vẽ bóng này cho
+  nhãn hàng sự kiện (`Shadow` 1 đơn vị). Không màu nào remake đang dùng dựa trên ánh xạ cũ của `w`/`x`/`v`.
 
 ## Bản thân: thứ tự ảnh chờ ô trang bị
 
@@ -557,6 +639,72 @@ Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]
 
 **Cỡ chữ** chưa đọc được từ code. Skin chỉ cho tên kiểu (`lb-regular-14/16/18`, `tf-14/18`); chỗ gán kiểu cho từng chữ nằm trong native. Cỡ chữ vẫn là [Đo ảnh].
 
+### Đối chiếu Frida (nhóm B)
+
+Ngày 30/11 nhóm A chụp màu và phông chữ lúc chạy bằng Frida: `captures/ui2-2026-11-30/colors-runtime.json`, các mục `b1-thegioi` … `b6-napdau`. Tên phông theo bảng `com.mh.sqey` ([ui-colors.md](ui-colors.md)). Trong remake: `chelthm*` là `Hu.Txt(bold: true)` (HudArt.heading), `regular*` là `bold: false` (HudArt.body), `bd` là viền đen, `sd` là bóng đen 75 %, `azuki*` là HudArt.title. Số cuối tên phông là cỡ chữ theo stage.
+
+Mọi dòng dưới đây là **[Đo Frida]**. Phần cỡ chữ đo ảnh và phần gán màu suy luận ở các đợt trước được thay bằng số này.
+
+| Cửa sổ | Chữ | Phông, màu lúc chạy | Remake trước → sau |
+|---|---|---|---|
+| Trò chuyện | "Chưa có tin nhắn nào." | regular16 000000 | giữ |
+| Trò chuyện | tab, "Gửi" | chelthmbd16 trắng | giữ (Tab/Btn chung) |
+| Trò chuyện | " Ẩn chat thế giới…" | chelthm14 0b1b59 | 14,5 → 14 |
+| Cộng đồng | Fanpage, Nhóm Facebook, Zalo | chelthm14 0b1b59 | 14,5 → 14 |
+| Chợ trời | tên món | regular16 0b1b59 | 17 → 16 |
+| Chợ trời | "Giá: N", "Trang n/N" | regular16 ff0000 | fe0000 (sqb.r) → ff0000; 17 → 16 |
+| Chợ trời | thời gian còn | regular16 ff7f00 | 17 → 16 |
+| Chợ trời | số tiền | regular16 000000 | 17 → 16 |
+| Chợ trời | hàng mục (chip) | chelthmbd14 trắng | 15 viền 3a3a3a → 14 viền đen |
+| BXH | đầu bảng | chelthm14 0b1b59 | 16 → 14 |
+| BXH | tên, "Bạn chưa có tên trong bảng" | regular18 0b1b59 | 17 → 18 |
+| BXH | "Đạt lúc …" | regular14 7f7f7f | giữ |
+| BXH | cột số | regular16 3f3f3f | 18 0b1b59 → 16 3f3f3f |
+| BXH | số hạng top 3 | azukibd16 trắng | chelthm 15 viền xanh → azuki 16 viền đen |
+| BXH | số hạng ≥ 4 | azuki24 000000 | chelthm 22 → azuki 24 |
+| Cẩm nang | tên mục | chelthm16 0b1b59 | giữ |
+| Cẩm nang | tiêu đề mục | chelthm18 0b1b59, phóng 1,2222 (hằng `com.g.i.sqd.f4345h`) | 22,5 → 18 × 1,2222 |
+| Cẩm nang | nội dung | regular16 3c3c3c | 17 → 16 |
+| Cẩm nang | phần đậm "- X:" | chelthm16 c45c12 | c45d13 (đo ảnh) → c45c12 |
+| Cẩm nang | nhãn icon | chelthm14 0b1b59 | giữ |
+| Cẩm nang | tiêu đề tấm | chelthmbd18 trắng | viền 123a78 → viền đen |
+| Phúc lợi | tiêu đề tấm | chelthmbd18 trắng | viền 4a1030 → viền đen |
+| Phúc lợi | tab cột phải | chelthmsd14 trắng; tab đang chọn chelthm14 6e320a | viền 4a1030 → bóng 75 % / 6e320a không viền |
+| Phúc lợi | nhãn phần ("Quà thăng cấp:", "Quà nạp:", "Tân thủ:") | chelthm16 5c2e16; nhãn tím ("Quà online:") fff4d6 | 17 (tím có viền) → 16, không viền |
+| Phúc lợi | tiến độ ("Cấp hiện tại", "Đã nạp", "Hôm nay đã online") | chelthm16 82321e | giữ |
+| Phúc lợi | "Chưa đạt mốc" | chelthm16 96281e | giữ |
+| Phúc lợi | nhãn thẻ mốc | chelthm16 4a2c18; thẻ nhận được 5c2800 | 17 một màu → 16, theo trạng thái |
+| Phúc lợi | số lượng ô quà | chelthmbd14 trắng; ô tối 737373 | 13 → 14, ô tối 737373 |
+| Phúc lợi | số lượng ≥ 1.000.000 | "1.5Tr", "1Tr" | "1.5M" → "1.5Tr" |
+| Phúc lợi | hộp thưởng thêm | chelthm14 trắng | giữ |
+| Phúc lợi | nút ("Nhận quà", "Xác nhận", "Mở khoá", "Nạp", "Điểm danh") | chelthmbd16 trắng | 17 viền nâu → 16 viền đen |
+| Mua chung | "Mở bán đến hết ngày…" | chelthm16 5c2e16 | giữ |
+| Mua chung | "Càng nhiều người mua…" | chelthm14 82321e | giữ |
+| Mua chung | "n/N" trên thanh | chelthmbd14 trắng | 15 → 14 viền đen |
+| Mua chung | tên trên thẻ gói | chelthmbd16 fff4d6 | trắng 17 viền nâu → fff4d6 16 viền đen |
+| Giftcode | "Nhập mã quà tặng của bạn:" | chelthm18 5c2e16 | giữ |
+| Giftcode | "Lưu ý…" | chelthm14 82321e | giữ |
+| Giftcode | "Phần thưởng sẽ được gửi vào hộp thư." | chelthm14 826450 | regular → chelthm |
+| Giftcode | "Danh sách mã quà" | chelthm16 5c2e16 | giữ |
+| Giftcode | mã | chelthm18 96877d | giữ |
+| Giftcode | ghi chú mã, "Đã nhập" | chelthm14 96877d | regular 15 → chelthm 14 |
+| Điểm danh | "Quà hôm nay", "Mốc tháng" | chelthm16 5c2e16 | 15 → 16 |
+| Điểm danh | "Ngày n" | chelthm16 5c2800 | 15 → 16 |
+| Điểm danh | "Có thể nhận được" | chelthm14 82321e | giữ |
+| Nạp đầu | nhãn giá ("20K") | chelthm18 5c2800 | 20 → 18 |
+| Nạp đầu | tiêu đề tấm | chelthmbd18 trắng | viền 5a1010 → viền đen |
+
+Như vậy:
+
+- Màu cam đậm của Cẩm nang đã có số lúc chạy.
+- Màu Phúc lợi gán theo bảng `com.g.g.sqd` (đợt trước) khớp đúng mọi chữ Frida chụp được.
+- Màu kênh của tin chat **chưa** kiểm được: khi chụp, Trò chuyện không có tin nào. Remake vẫn dùng `com.g.t.sqba.a(kênh)` [Đo code], còn số kênh ứng với tên nào là suy luận.
+
+Frida còn chụp được hai phần remake chưa dựng:
+
+- Lịch tháng của Điểm danh nằm dưới phần cuộn: "Tháng 11 / 2026" chelthm16 5c2e16, thứ "T2"…"CN" chelthm14 6e503c, ngày đã qua chelthm14 96877d, ngày khác 5c2e16, "Đã điểm danh 9 / 30 ngày" chelthm14 5c2e16. Mốc tháng có "9 / 28 ngày" chelthmbd14 trắng, "7 ngày" chelthm14 6e503c.
+- Thanh "52 / 180 phút" chelthmbd14 trắng của phần Quà online.
+
 ### Còn thiếu (nhóm B)
 
 - Thanh cuộn dọc của BXH và Chợ trời.
@@ -564,7 +712,8 @@ Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]
 - Màu chữ tin chat: ảnh không có tin nào.
 - Quy tắc cuộn hàng thẻ Phúc lợi: mới thấy một trường hợp (hết thẻ chưa nhận thì cuộn tới cuối).
 - Hình vật phẩm: remake chỉ thêm vào HudArt các hình `items/i<n>` mà dữ liệu giả dùng; cần nạp hình theo mã cho mọi món.
-- Màu cam của phần đậm Cẩm nang, màu chữ tin trong Trò chuyện trên nền xanh nhạt, cỡ chữ: chưa có trong code đọc được.
+- Màu chữ tin trong Trò chuyện (Frida chụp lúc không có tin).
+- Lịch tháng của Điểm danh và thanh "n / 180 phút" của Quà online: Frida có chữ, chưa có bố cục.
 
 <a id="dữ-liệu-giả"></a>
 

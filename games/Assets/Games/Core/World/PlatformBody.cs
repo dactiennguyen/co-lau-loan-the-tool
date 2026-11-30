@@ -11,6 +11,8 @@ namespace Games.Core.World
         Ladder = 2,
         /// <summary>Rời thang: trèo qua đỉnh thang lên nền, hoặc bước xuống đất ở chân thang (3 tick).</summary>
         LeaveLadder = 3,
+        /// <summary>Chém (nút tấn công): đứng yên hết bảng tick rồi về đứng (<see cref="MapAttack"/>, PlatformBody.Attack.cs).</summary>
+        Attack = 4,
         Jump = 5,
         Fall = 6,
         Land = 7,
@@ -33,7 +35,7 @@ namespace Games.Core.World
     /// xuống bên phải (0x737bec), a(t) = bit 0x08 đầu đi qua được (0x7376ac; không khí 15, 11, 72 và nền 27 đều có bit này).
     /// </para>
     /// </summary>
-    public sealed class PlatformBody
+    public sealed partial class PlatformBody
     {
         /// <summary>Thời gian một tick (giây): 40 ms, đọc trong com.mh.sqes.</summary>
         public const float Tick = 0.04f;
@@ -134,26 +136,41 @@ namespace Games.Core.World
         /// <summary>Chạy đủ số tick trong <paramref name="seconds"/> giây. <paramref name="dir"/>: −1 trái, 0 đứng, 1 phải.</summary>
         public void Update(float seconds, int dir, bool jump) => Update(seconds, dir, 0, jump);
 
+        /// <summary>Như dưới, coi "lên" còn giữ khi vừa bấm hoặc đang đẩy lên.</summary>
+        public void Update(float seconds, int dir, int vertical, bool jump) => Update(seconds, dir, vertical, jump, jump || vertical < 0);
+
         /// <summary>
-        /// Như trên, thêm <paramref name="vertical"/>: −1 đang giữ lên, 1 đang giữ xuống (leo thang, bay); <paramref name="jump"/>
-        /// là vừa bấm nhảy (nút nhảy hoặc vừa đẩy joystick lên).
+        /// <paramref name="vertical"/>: −1 đang giữ lên, 1 đang giữ xuống (leo thang, bay); <paramref name="jump"/>: vừa bấm nhảy
+        /// (nút nhảy hoặc vừa đẩy joystick lên); <paramref name="upHeld"/>: phím lên hay nút nhảy còn giữ.
+        /// <para>
+        /// Như sqcf.e[0] của game: bấm đặt cờ, nhả phím xoá cờ (sqcf.a(int) 0x93d550), nhảy hoặc bám thang xoá cờ (0x8f54fc). Cờ còn
+        /// tới tick sau dù khung hình này không có tick nào: trước đây lần bấm rơi vào khung không có tick 40 ms (60 khung/s thì
+        /// hơn nửa số khung) bị mất, nên nhảy (cả nhảy chéo) lúc được lúc không.
+        /// </para>
         /// </summary>
-        public void Update(float seconds, int dir, int vertical, bool jump)
+        public void Update(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
+            if (jump) upLatch = true;
             pending += seconds;
             while (pending >= Tick)
             {
                 pending -= Tick;
-                Step(dir, vertical, jump);
-                jump = false;   // một lần bấm chỉ nhảy một lần (game xoá sqcf.e[0] sau khi nhảy, 0x8f54fc)
+                Step(dir, vertical, upLatch);
+                if (upUsed || !upHeld) upLatch = false;
             }
         }
+
+        /// <summary>sqcf.e[0] còn đặt (đã bấm lên/nhảy, chưa dùng, chưa nhả).</summary>
+        bool upLatch;
+        /// <summary>Tick vừa rồi đã dùng cờ lên (nhảy hoặc bám thang).</summary>
+        bool upUsed;
 
         public void Step(int dir, bool jump) => Step(dir, 0, jump);
 
         public void Step(int dir, int vertical, bool jump)
         {
             MoveState before = State;
+            upUsed = false;
             if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall)) Fly(dir, vertical);
             else switch (State)
             {
@@ -162,6 +179,7 @@ namespace Games.Core.World
                     if (StateTicks + 1 >= LadderPoseTicks) Set(MoveState.Ladder);
                     break;
                 case MoveState.LeaveLadder: LeaveLadderTick(); break;
+                case MoveState.Attack: AttackTick(); break;
                 default: Walk(dir, vertical, jump); break;
             }
             StateTicks = State == before ? StateTicks + 1 : 0;
@@ -173,13 +191,14 @@ namespace Games.Core.World
             {
                 // Đứng/chạy: lên (sqcf.e[0]) thì bám thang nếu giữa thân là thang, không thì nhảy nếu đầu đi qua được
                 // (sqcf.a, nhánh trạng thái 0 ở 0x8e02a4 và 0x8ecb94); xuống (e[1]) thì bám thang nếu ô dưới chân là thang (0x8ecee0).
-                if ((jump || vertical < 0) && TryGrabUp()) return;
+                if ((jump || vertical < 0) && TryGrabUp()) { upUsed = true; return; }
                 if (vertical > 0 && TryGrabDown()) return;
                 if (jump && Is(HeadRow(), Col(X), Passable))
                 {
                     airH = 0;
                     airV = JumpStrength;   // sqlp.f(5): l = a (+ sqlp.O = 0), q = 0 (0x12553b8, 0x12558bc)
                     Set(MoveState.Jump);
+                    upUsed = true;
                 }
             }
 
@@ -187,10 +206,11 @@ namespace Games.Core.World
             {
                 // Trên không giữ hướng nhìn (gói chạm đất giữ hướng cũ); vẫn đi ngang theo phím.
                 if (Grounded) FacingRight = dir > 0;
-                // Code chạy và điều khiển trên không còn dò tường trước khi đi (sqcf.a/sqcf.b với sqt.h/sqt.g: bit 0x40), nhưng
-                // không khí của các hang (72 = 0x48) cũng có bit 0x40, nên áp dụng thì không đi được trong hang: lưới loại ô của
-                // client có lẽ khác mã thô của gói Map ở chỗ này. Chưa dùng khi đi bộ. [Chưa rõ]
-                X = Math.Max(Width / 2, Math.Min(width - Width / 2, X + dir * RunSpeed));
+                if (!BlockedAhead(dir, Grounded))
+                {
+                    X = Math.Max(Width / 2, Math.Min(width - Width / 2, X + dir * RunSpeed));
+                    if (Grounded) PushOutOfWall(dir);
+                }
             }
 
             switch (State)
@@ -366,10 +386,55 @@ namespace Games.Core.World
             if (!Is(Row(Y), Col(X), Ground)) StartFall();
         }
 
-        /// <summary>Tường khi đi sang trái: sqt.h(t) = bit 0x40 và không có bit 0x02 (0x7381f0; dốc xuống bên phải 0x42 không chặn).</summary>
-        public static bool WallLeft(int t) => (t & 0x40) != 0 && (t & 0x02) == 0;
-        /// <summary>Tường khi đi sang phải: sqt.g(t) = bit 0x40 và không có bit 0x01 (0x737e9c; dốc lên bên phải 0x41 không chặn).</summary>
-        public static bool WallRight(int t) => (t & 0x40) != 0 && (t & 0x01) == 0;
+        /// <summary>
+        /// Dò tường trước khi đi ngang, như nhánh chạy (sqcf.b ở 0x90ba34, sqcf.a ở 0x90b2dc, cờ đẩy = 1) và điều khiển trên không
+        /// (sqcf.a(sqlp, sqno, sqss, sqt) 0x933078: 0x93475c, 0x935ef0): ô (giữa thân, (m.a − i)/48) là tường khi đi trái, hoặc
+        /// (giữa thân, (m.a + m.c + i)/48) là tường khi đi phải, thì không đi; lúc chạy còn dồn hitbox sát mép tường. Trên không cờ
+        /// đẩy và lần dò thứ hai (0x9347bc, 0x935f50) chưa đọc hết: chỉ chặn. [Suy luận phần trên không]
+        /// </summary>
+        bool BlockedAhead(int dir, bool push)
+        {
+            int mid = Row(Y - Height / 2);
+            if (dir < 0)
+            {
+                int c = Row(X - Width / 2 - RunSpeed);
+                if (!WallLeft(TypeAt(mid, c))) return false;
+                if (push) X = (c + 1) * Tile + Width / 2;
+                return true;
+            }
+            else
+            {
+                int c = Row(X + Width / 2 + RunSpeed);
+                if (!WallRight(TypeAt(mid, c))) return false;
+                if (push) X = c * Tile - Width / 2;
+                return true;
+            }
+        }
+
+        /// <summary>Sau khi chạy ngang (hướng 4 hoặc 8): ô (chân − 1, (m.a − 1)/48) hoặc (chân − 1, (m.a + m.c)/48) là tường theo sqt.h thì dồn ra mép ô (0x926c0c…0x928fb0).</summary>
+        void PushOutOfWall(int dir)
+        {
+            int row = Row(Y - 1);
+            if (dir < 0)
+            {
+                int c = Row(X - Width / 2 - 1);
+                if (WallLeft(TypeAt(row, c))) X = (c + 1) * Tile + Width / 2;
+            }
+            else
+            {
+                int c = Row(X + Width / 2);
+                if (WallLeft(TypeAt(row, c))) X = c * Tile - Width / 2;
+            }
+        }
+
+        /// <summary>
+        /// Tường khi đi sang trái: sqt.h(t) (0x7381f0) = không có bit 0x02 và sqt.l(t) (bit 0x40) false. Ô có bit 0x02 (không khí
+        /// 15, 11, nền 27, ô mép 26, thang) cho đi qua; ô có bit 0x40 (không khí hang 72, đất 80, dốc) cũng cho qua; ô mép phải 25
+        /// (0x19), 20, 0 chặn.
+        /// </summary>
+        public static bool WallLeft(int t) => (t & 0x02) == 0 && (t & 0x40) == 0;
+        /// <summary>Tường khi đi sang phải: sqt.g(t) (0x737e9c) = không có bit 0x01 và không có bit 0x40: ô mép trái 26 (0x1a), 22, 20, 0 chặn.</summary>
+        public static bool WallRight(int t) => (t & 0x01) == 0 && (t & 0x40) == 0;
 
         /// <summary>
         /// Bay (sqlp.t), trạng thái 1 với hướng k từ phím (sqcf.a 0x8eab0c…0x8ff090): đứng bấm lên/xuống thành chạy hướng 1/2

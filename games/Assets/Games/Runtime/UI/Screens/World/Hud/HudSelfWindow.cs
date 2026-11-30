@@ -118,7 +118,8 @@ namespace Games.UI.Screens
             Vector2 size = iconKey.EndsWith("m-gold") ? new Vector2(29, 18) : iconKey.EndsWith("m-xu-lock") ? new Vector2(24, 20) : new Vector2(21, 20);
             size *= 1.25f;
             Hu.Img(f, name + " Icon", iconKey, x + 18 - size.x / 2, 447.5f - size.y / 2, size.x, size.y);
-            Label(f, name + " Value", Dots(value), 16, Ink, false, TextAnchor.MiddleLeft, x + 34, 432, w - 60, 31);
+            Label(f, name + " Value", Dots(value), 16, Color.black, false, // regular16 000000 [Đo Frida 30/11 com.a.sqd a12]
+                TextAnchor.MiddleLeft, x + 34, 432, w - 60, 31);
             // Nút + tròn cam: sqh btn_coin_plus (24 × 24), nhấn btn_coin_plus_pressed.
             if (plus) Hu.Click(Hu.Img(f, name + " Plus", "ui/btn_coin_plus", x + w - 31, 435.5f, 24, 24), TopUp);
         }
@@ -154,8 +155,9 @@ namespace Games.UI.Screens
             {
                 float x = i % 2 == 0 ? 289.3f : 563.8f, y = i < 2 ? 113 : 157.4f, w = i % 2 == 0 ? 267.7f : 265.5f;
                 Card(page, attrs[i], "ui/x1/row_card", x, y, w, 36.7f);
-                Label(page, attrs[i] + " Name", attrs[i], 16, Ink, false, TextAnchor.MiddleLeft, x + 6, y, 140, 36.7f);
-                Label(page, attrs[i] + " Value", s.attributes.Length > i ? s.attributes[i].ToString() : "0", 16, Ink, false, TextAnchor.MiddleRight,
+                Label(page, attrs[i] + " Name", attrs[i], 16, Color.black, false, // regular16 000000 (một dòng đỏ ff0000 trên máy, chưa rõ luật) [Đo Frida 30/11]
+                    TextAnchor.MiddleLeft, x + 6, y, 140, 36.7f);
+                Label(page, attrs[i] + " Value", s.attributes.Length > i ? s.attributes[i].ToString() : "0", 16, Color.black, false, TextAnchor.MiddleRight,
                     x + w - 140, y, 104, 36.7f);
                 Hu.Img(page, attrs[i] + " Plus", "ui/x1/icon_plus", x + w - 29, y + 6.7f, 23.4f, 23.4f);
             }
@@ -168,8 +170,9 @@ namespace Games.UI.Screens
                 bool right = i >= half;
                 int row = right ? i - half : i;
                 float y = 236 + 20 * row, x = right ? 562.6f : 289.3f, vx = right ? 721.6f : 449.3f;
-                Label(page, stats[i].Key, stats[i].Key, 16, Ink, false, TextAnchor.MiddleLeft, x, y, 160, 18);
-                Label(page, stats[i].Key + " Value", stats[i].Value, 16, Ink, true, TextAnchor.MiddleRight, vx, y, 100, 18);
+                Label(page, stats[i].Key, stats[i].Key, 16, Color.black, false, // tên regular16, số chelthm16, BLACK [Đo Frida 30/11]
+                    TextAnchor.MiddleLeft, x, y, 160, 18);
+                Label(page, stats[i].Key + " Value", stats[i].Value, 16, Color.black, true, TextAnchor.MiddleRight, vx, y, 100, 18);
             }
         }
 
@@ -189,8 +192,9 @@ namespace Games.UI.Screens
         {
             Panel(page, "Tree", 277, 74, 253.5f, 348);
             Panel(page, "Detail", 537, 98.5f, 308, 323.5f);
-            Label(page, "Points", "Điểm kỹ năng: " + s.skillPoints, 16, Ink, false, TextAnchor.MiddleLeft, 536, 76, 200, 20);
-            Label(page, "Hint", "Chọn kỹ năng để xem chi tiết.", 16, Ink, false, TextAnchor.MiddleCenter, 540, 240, 302, 22);
+            Label(page, "Points", "Điểm kỹ năng: " + s.skillPoints, 16, Color.black, false, // regular16 000000 [Đo Frida 30/11]
+                TextAnchor.MiddleLeft, 536, 76, 200, 20);
+            Label(page, "Hint", "Chọn kỹ năng để xem chi tiết.", 16, Color.black, false, TextAnchor.MiddleCenter, 540, 240, 302, 22);
             var gold = Hu.Hex(0xE8B04A);
             void Line(float x, float y, float w, float h)
             {

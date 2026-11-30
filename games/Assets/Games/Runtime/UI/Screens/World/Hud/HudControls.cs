@@ -16,7 +16,8 @@ namespace Games.UI.Screens
     sealed class HudControls
     {
         readonly GameObject stick, dpad;
-        Vector2 held;
+        // Các nút 4 hướng đang giữ (mỗi nút một phím riêng như game, sqcf.e[0..3]): giữ lên + phải là nhảy chéo.
+        readonly System.Collections.Generic.HashSet<Vector2> held = new System.Collections.Generic.HashSet<Vector2>();
 
         public event Action SwitchTarget;
 
@@ -72,8 +73,16 @@ namespace Games.UI.Screens
             string normal = "unclassified/a0" + analog, pressed = "unclassified/a0" + (analog + 5);
             Image img = Hu.Img(parent, name, normal, cx - size / 2, cy - size / 2, size, size, Edge.BL);
             HudPress.On(img, normal, pressed,
-                () => { held = v; GameInput.SetStick(v); },
-                () => { if (held == v) { held = Vector2.zero; GameInput.SetStick(Vector2.zero); } });
+                () => { held.Add(v); ApplyHeld(); },
+                () => { held.Remove(v); ApplyHeld(); });
+        }
+
+        /// <summary>Hướng gộp của các nút đang giữ, chuẩn hoá về độ dài 1 (lên + phải → (0,707; 0,707)).</summary>
+        void ApplyHeld()
+        {
+            Vector2 sum = Vector2.zero;
+            foreach (Vector2 v in held) sum += v;
+            GameInput.SetStick(sum.sqrMagnitude > 0 ? sum.normalized : Vector2.zero);
         }
 
         /// <summary>Chế độ di chuyển: 4 nút (true) hay joystick (false, mặc định), như Cài đặt → Di chuyển.</summary>
@@ -81,7 +90,7 @@ namespace Games.UI.Screens
         {
             stick.SetActive(!fourButtons);
             dpad.SetActive(fourButtons);
-            held = Vector2.zero;
+            held.Clear();
             GameInput.SetStick(Vector2.zero);
         }
     }

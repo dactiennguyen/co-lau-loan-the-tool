@@ -83,26 +83,32 @@ namespace Games.UI.Screens
             var label = agree.transform.Find("Label").GetComponent<Text>();
             label.text = "";
             float line = rect.height / 2;
-            Runs(agree.transform, art, 29, 0, line, "Tôi đã đọc và đồng ý với ", "Điều khoản");
-            Runs(agree.transform, art, 36, line, line, " và ", "Chính sách bảo mật.");
+            Runs(agree.transform, art.body, art.heading, 29, 0, line, "Tôi đã đọc và đồng ý với ", "Điều khoản");
+            Runs(agree.transform, art.body, art.heading, 36, line, line, " và ", "Chính sách bảo mật.");
             return agree;
         }
 
-        /// <summary>Một hàng chữ: phần thường đen (regular14) rồi phần đậm xanh (chelthm 14) ngay sau.</summary>
-        internal static void Runs(Transform parent, LoginArt art, float x, float y, float height, string plain, string link) =>
-            Runs(parent, art.body, art.heading, x, y, height, plain, link);
-
-        internal static void Runs(Transform parent, Font regular, Font bold, float x, float y, float height, string plain, string link)
+        /// <summary>
+        /// Một hàng chữ nối tiếp: các phần ở chỉ số chẵn chelthm_regular 14 đen, chỉ số lẻ chelthm 14 đậm màu <see cref="Link"/>,
+        /// như các Label đặt cạnh nhau trong HorizontalGroup của game.
+        /// </summary>
+        internal static RectTransform Runs(Transform parent, Font regular, Font bold, float x, float y, float height, params string[] parts)
         {
-            var a = ArtText("Text", parent, plain, regular, Size14, Color.black, TextAnchor.MiddleLeft);
-            a.horizontalOverflow = HorizontalWrapMode.Overflow;
-            float w = a.preferredWidth;
-            UiKit.Place(a.rectTransform, new UnityEngine.Rect(x, y, w + 2, height));
-            a.raycastTarget = false;
-            var b = ArtText("Link", parent, link, bold, Size14, Link, TextAnchor.MiddleLeft);
-            b.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Place(b.rectTransform, new UnityEngine.Rect(x + w, y, b.preferredWidth + 2, height));
-            b.raycastTarget = false;
+            var row = UiKit.Place(UiKit.Node("Runs", parent), new UnityEngine.Rect(x, y, 10, height));
+            var texts = new Text[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                bool link = i % 2 == 1;
+                var t = ArtText(link ? "Link" : "Text", row, parts[i], link ? bold : regular, Size14, link ? Link : Color.black,
+                    TextAnchor.MiddleLeft);
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.raycastTarget = false;
+                texts[i] = t;
+            }
+            var layout = row.gameObject.AddComponent<TextRow>();
+            layout.texts = texts;
+            layout.Layout();
+            return row;
         }
 
         internal static UnityEngine.Rect ArtworkRect(UnityEngine.Rect rect)
@@ -199,5 +205,38 @@ namespace Games.UI.Screens
             toggle.isOn = on;
             return toggle;
         }
+    }
+
+    /// <summary>
+    /// Đặt các Text con nối tiếp theo bề rộng thật. Bề rộng đo lúc dựng màn sai khi canvas đổi tỉ lệ sau đó (chữ dài thiếu vài
+    /// điểm ảnh), nên đo lại mỗi khi tỉ lệ canvas đổi.
+    /// </summary>
+    sealed class TextRow : MonoBehaviour
+    {
+        public Text[] texts;
+        float scale = -1;
+
+        void LateUpdate()
+        {
+            Canvas canvas = texts.Length > 0 && texts[0] != null ? texts[0].canvas : null;
+            float now = canvas != null ? canvas.scaleFactor : 1;
+            if (Mathf.Approximately(now, scale)) return;
+            scale = now;
+            Layout();
+        }
+
+        public void Layout()
+        {
+            float x = 0, h = ((RectTransform)transform).rect.height;
+            foreach (Text t in texts)
+            {
+                float w = t.preferredWidth;
+                UiKit.Place(t.rectTransform, new UnityEngine.Rect(x, 0, w + 2, h));
+                x += w;
+            }
+            ((RectTransform)transform).sizeDelta = new Vector2(x, h);
+        }
+
+        void OnEnable() => scale = -1;
     }
 }

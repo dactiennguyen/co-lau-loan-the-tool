@@ -45,7 +45,8 @@ namespace Games.UI.Screens
             mailDot = Hu.Img(root, "MailDot", "ui/x1/badge_dot_red", 746.5f, 12.5f, 12, 12, Edge.TR).gameObject;
 
             // Tên map: chữ thường trắng, tâm (992, 35). [Đo-ảnh]
-            mapName = Hu.Txt(root, "MapName", "", 16.5f, Hu.Hex(0xEDEDED), false, TextAnchor.MiddleCenter, 912, 24, 160, 22, Edge.TR);
+            mapName = Hu.Txt(root, "MapName", "", 16.5f, Color.white, false, // regular16 trắng [Đo Frida 30/11 com.a.sqd a14]
+                TextAnchor.MiddleCenter, 912, 24, 160, 22, Edge.TR);
 
             // Ô Khu 919,5…1067,5 × 53…78 (phần vàng quét được 921,5…1065 × 54,9…75,8): 9 mảnh A = new sql(sqh.bn = quest-tab-active, 20, 20, 9, 0) (lề tính theo điểm ảnh bản ×2 = 10, 10, 4,5, 0 đơn vị) — lề dưới 0 nên vẽ nửa trên rồi
             // lật dọc cho nửa dưới (ảnh chụp đối xứng trên/dưới, hai vệt sáng ở mép trái). [Đo-bin 9 mảnh; Đo-ảnh chỗ; Suy luận cách lật]
@@ -78,7 +79,13 @@ namespace Games.UI.Screens
                 float x = 1014 - (names.Length - 1 - i) * 54;
                 Image icon = Hu.Img(row, names[i], icons[i], x, 88, 44, 44);
                 Hu.Click(icon, taps[i]);
-                Hu.Txt(row, names[i] + " Label", names[i], 12, Color.white, true, TextAnchor.MiddleCenter, x - 13, 128, 70, 15, Edge.TL, 1);
+                {
+                    // chelthmsd12: chelthm 12 trắng, bóng sqb.v = Color(0, 0, 0, 0.75) (không viền) [Đo Frida 30/11 com.a.sqd a12; Đo code sqey + bảng màu]
+                    Text label = Hu.Txt(row, names[i] + " Label", names[i], 12, Color.white, true, TextAnchor.MiddleCenter, x - 13, 128, 70, 15, Edge.TL);
+                    var shadow = label.gameObject.AddComponent<Shadow>();
+                    shadow.effectColor = new Color(0, 0, 0, 0.75f);
+                    shadow.effectDistance = new Vector2(1 * Hu.S, -1 * Hu.S);
+                }
                 if (i == 1) welfareDot = Hu.Img(row, "WelfareDot", "ui/x1/badge_dot_red", x + 32, 86.7f, 12, 12).gameObject;
             }
             open = HudPrefs.QuickGridOpen;
