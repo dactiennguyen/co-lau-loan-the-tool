@@ -19,7 +19,7 @@ const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path
 
 interface Item {
   id: number; name: string; desc: string; type: number; icon: number; graphic: number; elementBits: number;
-  level: number; gender: number; stack: number; durability: number;
+  level: number; gender: number; stack: number; durability: number; g: number;
 }
 const data = JSON.parse(readFileSync(join(root, 'data/items.json'), 'utf8')) as
   { version: number; stats: Record<string, string>; items: Item[] };
@@ -28,12 +28,12 @@ const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\
 const lines = [
   `# Bảng vật phẩm của game (data/items.json, bảng it1 bản ${data.version}) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.`,
   '# S <mã chỉ số> <mẫu, # là chỗ của số>',
-  '# I <mã> <loại> <icon> <hình trên người> <bit hệ> <cấp mặc> <giới tính> <xếp chồng> <độ bền tối đa> <tên> <mô tả>',
+  '# I <mã> <loại> <icon> <hình trên người> <bit hệ> <cấp mặc> <giới tính> <xếp chồng> <độ bền tối đa> <tên> <mô tả> <số búa để sửa>',
 ];
 for (const [k, v] of Object.entries(data.stats)) lines.push(`S\t${k}\t${clean(v)}`);
 for (const it of data.items)
   lines.push(['I', it.id, it.type, it.icon, it.graphic, it.elementBits, it.level, it.gender, it.stack, it.durability,
-    clean(it.name), clean(it.desc)].join('\t'));
+    clean(it.name), clean(it.desc), it.g].join('\t'));
 writeFileSync(join(resources, 'ItemCatalog.txt'), lines.join('\n') + '\n');
 const textMeta = join(resources, 'ItemCatalog.txt.meta');
 if (!existsSync(textMeta))

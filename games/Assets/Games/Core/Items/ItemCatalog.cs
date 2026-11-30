@@ -7,7 +7,7 @@ namespace Games.Core.Items
 {
     public sealed class ItemDef
     {
-        public int id, type, icon = -1, graphic = -1, elementBits, level = 1, gender = ItemSpec.AnyGender, stack = 1, durability;
+        public int id, type, icon = -1, graphic = -1, elementBits, level = 1, gender = ItemSpec.AnyGender, stack = 1, durability, hammers = -1;
         public string name = "", description = "";
 
         public bool IsEquipment => ItemCatalog.EquipKind(type) >= 0;
@@ -86,6 +86,7 @@ namespace Games.Core.Items
                         durability = N(9),
                         name = p[10],
                         description = p[11].Replace("\\n", "\n"),
+                        hammers = p.Length >= 13 ? N(12) : -1,
                     };
                     c._items[d.id] = d;
                 }

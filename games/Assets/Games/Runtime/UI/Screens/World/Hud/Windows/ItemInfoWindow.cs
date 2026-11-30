@@ -6,6 +6,7 @@ using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using ActionSpec = Games.Core.Specs.ItemActionSpec;
 using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
 
 namespace Games.UI.Screens
@@ -74,7 +75,7 @@ namespace Games.UI.Screens
             if (d.durability > 0 && it.Durability >= 0)
                 Line("Durability", $"Độ bền: {it.Durability}/{d.durability}", it.Durability * 100 / d.durability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
-            if (!d.IsEquipment && d.description.Length > 0)
+            if (d.description.Length > 0)
             {
                 Text desc = Hu.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy - lineH / 2, iw - left * 2,
                     InfoSpec.DescH);
@@ -82,7 +83,7 @@ namespace Games.UI.Screens
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
             if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
-            if (d.durability > 0) Line("Repair", "Cần 1 búa để sửa chữa", GdxRed);
+            if (d.durability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
 
             void Done(string msg)
             {
@@ -92,20 +93,62 @@ namespace Games.UI.Screens
                 HudToast(msg);
             }
 
+            void Ask(string label, string text, Action yes, string ok = ActionSpec.ConfirmYes, string no = ActionSpec.ConfirmNo) =>
+                UiKit.Confirm(_current.transform, label, text, yes, null, ok, no);
+
+            void OpenItem()
+            {
+                bool listed = s.OpenFees.TryGetValue(it.ItemId, out HudState.OpenFee fee);
+                int amount = listed ? fee.Fee : -1, currency = listed ? fee.Currency : -1;
+                switch (ItemSlotRules.OpenCheck(amount, currency, s.Xu, s.XuLock))
+                {
+                    case ActionSpec.OpenFee.Enough:
+                        Ask(ActionSpec.Open, ItemSlotRules.OpenAsk(d.name, amount, currency), () => Done(WorldData.Source?.Open(s, bagSlot)),
+                            ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        break;
+                    case ActionSpec.OpenFee.NoXuLock:
+                        UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
+                        break;
+                    case ActionSpec.OpenFee.NoXu:
+                        Ask(ActionSpec.Open, ActionSpec.OpenFee.NoXuText, () => { UnityEngine.Object.Destroy(popup); TopUp(); }, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        break;
+                    default:
+                        Done(WorldData.Source?.Open(s, bagSlot));
+                        break;
+                }
+            }
+
+            void Act(ItemAction a)
+            {
+                switch (a)
+                {
+                    case ItemAction.Use:
+                        Done(WorldData.Source?.Use(s, bagSlot));
+                        break;
+                    case ItemAction.Equip:
+                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(ActionSpec.Equip, bind, () => Done(WorldData.Source?.Equip(s, c, bagSlot)));
+                        else Done(WorldData.Source?.Equip(s, c, bagSlot));
+                        break;
+                    case ItemAction.Unequip:
+                        Done(WorldData.Source?.Unequip(s, c, wornKind));
+                        break;
+                    case ItemAction.Repair:
+                        Ask(ActionSpec.Repair, ItemSlotRules.RepairAsk(d.name, d.hammers),
+                            () => Done(wornKind >= 0 ? WorldData.Source?.Repair(s, wornKind) : WorldData.Source?.RepairBag(s, bagSlot)));
+                        break;
+                    case ItemAction.Drop:
+                        Ask(ActionSpec.Drop, ItemSlotRules.DropAsk(d.name), () => Done(WorldData.Source?.Drop(s, bagSlot)));
+                        break;
+                    default:
+                        OpenItem();
+                        break;
+                }
+            }
+
             var buttons = new List<(string label, Action act)>();
-            if (wornKind >= 0)
-            {
-                buttons.Add(("Cởi ra", () => Done(WorldData.Source?.Unequip(s, c, wornKind))));
-                if (d.durability > 0) buttons.Add(("Sửa chữa", () => Done(WorldData.Source?.Repair(s, wornKind))));
-            }
-            else if (bagSlot >= 0)
-            {
-                if (d.IsEquipment) buttons.Add(("Trang bị", () => Done(WorldData.Source?.Equip(s, c, bagSlot))));
-                else if (Array.IndexOf(InfoSpec.UsableTypes, d.type) >= 0)
-                    buttons.Add(("Sử dụng", () => Done(WorldData.Source?.Use(s, bagSlot))));
-                buttons.Add(("Vứt bỏ", () =>
-                    UiKit.Confirm(_current.transform, "Vứt bỏ", $"Vứt bỏ {d.name}? Món sẽ mất hẳn.", () => Done(WorldData.Source?.Drop(s, bagSlot)))));
-            }
+            if (wornKind >= 0 || bagSlot >= 0)
+                foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, d.durability, d.hammers)))
+                    buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
             const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap, by = iy + ih + InfoSpec.ButtonsTop;
             var widths = new List<float>();
             foreach ((string label, Action act) bt in buttons)

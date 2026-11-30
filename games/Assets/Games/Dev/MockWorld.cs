@@ -113,6 +113,26 @@ namespace Games.Dev
             };
             s.BagItems.Clear();
             s.BagItems.AddRange(items);
+            s.OpenFees.Clear();
+            foreach ((int id, int fee, int currency) f in new[] { (3, 500, 0), (4, 2000, 0), (5, 5000, 1), (6, 15000, 1), (12, 35000, 1) })
+                s.OpenFees[f.id] = new HudState.OpenFee { Fee = f.fee, Currency = f.currency };
+        }
+
+        public static void ActionRow(HudState s, int element)
+        {
+            if (s == null) return;
+            var row = new List<ItemStack>
+            {
+                Gear(375, 0, 0, 1, 0),
+                Gear(306, element, 2, 1, 21),
+                new ItemStack { ItemId = 427, Durability = -1 },
+                Thing(412, 25),
+                Thing(3, 12345),
+                Thing(0, 25),
+                new ItemStack { ItemId = 147, Element = element, Quality = 1, Durability = 60, Locked = false, Uid = "mock-unlocked-147" }.Stat(6, 7).Stat(3, 5),
+            };
+            s.BagItems.RemoveRange(0, Math.Min(row.Count, s.BagItems.Count));
+            s.BagItems.InsertRange(0, row);
         }
 
         public static void QualityRow(HudState s, int element)
@@ -200,6 +220,13 @@ namespace Games.Dev
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return "";
             ItemDef d = Cat.Get(it.ItemId);
+            if (d != null && d.type == Games.Core.Specs.ItemActionSpec.TitleType)
+            {
+                int kind = ItemCatalog.EquipKind(d.type);
+                s.BagItems[slot] = s.Equipped[kind];
+                s.Equipped[kind] = it;
+                return "Đã dùng " + d.name;
+            }
             string msg = "Đã dùng " + (d?.name ?? "vật phẩm");
             if (it.ItemId == 0) { s.Hp = Math.Min(s.MaxHp, s.Hp + s.MaxHp * 3 / 10); msg = "Hồi 30% sinh lực"; }
             if (--it.Quantity <= 0) s.BagItems[slot] = null;
@@ -216,15 +243,53 @@ namespace Games.Dev
 
         public static string Repair(HudState s, int kind)
         {
-            ItemStack it = s.Equipped[kind];
-            ItemDef d = it != null ? Cat.Get(it.ItemId) : null;
-            if (d == null || d.durability <= 0 || it.Durability >= d.durability) return "Không cần sửa";
-            int hammer = s.BagItems.FindIndex(b => b != null && b.ItemId == 2);
-            if (hammer < 0) return "Cần 1 búa để sửa chữa";
-            if (--s.BagItems[hammer].Quantity <= 0) s.BagItems[hammer] = null;
+            ItemStack it = kind >= 0 && kind < s.Equipped.Length ? s.Equipped[kind] : null;
+            return it == null ? "" : RepairStack(s, it);
+        }
+
+        public static string RepairBag(HudState s, int slot)
+        {
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            return it == null ? "" : RepairStack(s, it);
+        }
+
+        static string RepairStack(HudState s, ItemStack it)
+        {
+            ItemDef d = Cat.Get(it.ItemId);
+            if (d == null || !ItemSlotRules.CanRepair(it.Durability, d.durability, d.hammers)) return ItemSlotRules.RepairLine(d?.hammers ?? -1);
+            int have = 0;
+            foreach (ItemStack b in s.BagItems)
+                if (b != null && b.ItemId == RepairHammer) have += b.Quantity;
+            if (have < d.hammers) return ItemSlotRules.RepairLine(d.hammers);
+            int left = d.hammers;
+            for (int i = 0; i < s.BagItems.Count && left > 0; i++)
+                if (s.BagItems[i] is ItemStack b && b.ItemId == RepairHammer)
+                {
+                    int take = Math.Min(left, b.Quantity);
+                    b.Quantity -= take;
+                    left -= take;
+                    if (b.Quantity <= 0) s.BagItems[i] = null;
+                }
             it.Durability = d.durability;
             return "Đã sửa " + d.name;
         }
+
+        public static string Open(HudState s, int slot)
+        {
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            ItemDef d = it != null ? Cat.Get(it.ItemId) : null;
+            if (d == null) return "";
+            if (s.OpenFees.TryGetValue(it.ItemId, out HudState.OpenFee f))
+            {
+                if (f.Currency == Games.Core.Specs.ItemActionSpec.OpenFee.CurrencyXu) s.Xu -= f.Fee;
+                else s.XuLock -= f.Fee;
+            }
+            if (--it.Quantity <= 0) s.BagItems[slot] = null;
+            AddToBag(s, new ItemStack { ItemId = RepairHammer, Quantity = 1 });
+            return "Bạn vừa nhận được 1 " + Cat.Name(RepairHammer);
+        }
+
+        const int RepairHammer = 2;
 
         public static void Sort(HudState s) => s.BagItems.RemoveAll(b => b == null);
 

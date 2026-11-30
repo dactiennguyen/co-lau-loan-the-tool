@@ -247,7 +247,7 @@ namespace Games.UI.Screens
             Rect lr = InfoSpec.Slot.LockRect;
             if (it.Locked) Hu.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
             if (ItemSlotRules.ShowPlus(it.Plus)) Corner(cell.transform, "Plus", "+" + it.Plus, PlusInk, size, k);
-            if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", Dots(it.Quantity), Color.white, size, k);
+            if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", ItemSlotRules.Quantity(it.Quantity), Color.white, size, k);
             if (click != null) Hu.Click(cell, click);
             else cell.raycastTarget = false;
             return cell;

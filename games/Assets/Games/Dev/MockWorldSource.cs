@@ -14,6 +14,8 @@ namespace Games.Dev
         public string Equip(HudState s, CharacterRecord c, int slot) => MockWorld.Equip(s, c, slot);
         public string Unequip(HudState s, CharacterRecord c, int kind) => MockWorld.Unequip(s, c, kind);
         public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);
+        public string RepairBag(HudState s, int slot) => MockWorld.RepairBag(s, slot);
+        public string Open(HudState s, int slot) => MockWorld.Open(s, slot);
         public string Use(HudState s, int slot) => MockWorld.Use(s, slot);
         public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
         public void Sort(HudState s) => MockWorld.Sort(s);

@@ -15,6 +15,8 @@ namespace Games.EditorTools
         public static readonly string[] MockScreens =
         {
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
+            "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
         };
 
@@ -81,6 +83,36 @@ namespace Games.EditorTools
                 case "mock-toast":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     break;
+                case "mock-bag-actions":
+                    MockWorld.ActionRow(hud.State, app.Character.element);
+                    hud.Open("self");
+                    break;
+                case "mock-item-ring":
+                case "mock-item-repair":
+                case "mock-item-title":
+                case "mock-item-stone":
+                case "mock-item-egg":
+                case "mock-ask-bind":
+                case "mock-ask-open":
+                case "mock-ask-drop":
+                case "mock-ask-repair":
+                {
+                    MockWorld.ActionRow(hud.State, app.Character.element);
+                    hud.Open("self");
+                    (int slot, string press) = ActionCase(name);
+                    ClickDeep(root, "Item " + slot);
+                    if (press != null)
+                    {
+                        await Task.Delay(100);
+                        ClickDeep(FindDeep(root, "ItemInfo"), press);
+                    }
+                    break;
+                }
+                case "mock-item-worn-repair":
+                    hud.State.Equipped[5].Durability = 21;
+                    hud.Open("self");
+                    ClickDeep(root, "Worn 5");
+                    break;
                 case "mock-item-potion":
                     hud.Open("self");
                     ClickDeep(root, "Item 0");
@@ -106,5 +138,18 @@ namespace Games.EditorTools
             }
             return true;
         }
+
+        static (int slot, string press) ActionCase(string name) => name switch
+        {
+            "mock-item-ring" => (0, null),
+            "mock-item-repair" => (1, null),
+            "mock-item-title" => (2, null),
+            "mock-item-stone" => (3, null),
+            "mock-item-egg" => (4, null),
+            "mock-ask-bind" => (6, "Trang bị"),
+            "mock-ask-open" => (4, "Mở"),
+            "mock-ask-drop" => (3, "Vứt bỏ"),
+            _ => (1, "Sửa chữa"),
+        };
     }
 }

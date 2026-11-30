@@ -7,5 +7,11 @@ namespace Games.UI.Screens
     {
         public List<ItemStack> BagItems = new List<ItemStack>();
         public ItemStack[] Equipped = new ItemStack[10];
+        public Dictionary<int, OpenFee> OpenFees = new Dictionary<int, OpenFee>();
+
+        public struct OpenFee
+        {
+            public int Fee, Currency;
+        }
     }
 }

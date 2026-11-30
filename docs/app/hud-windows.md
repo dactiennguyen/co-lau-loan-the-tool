@@ -1074,6 +1074,8 @@ UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-self-qu
 
 ## Ô vật phẩm (Bản thân, túi đồ)
 
+Hiển thị thêm của ô, tương tác, nút của bảng chi tiết theo loại món và cách dùng từng nút: [inventory.md](inventory.md).
+
 Đọc ngày 30/11 trên game 1.1.2 (`captures/apk-1.1.2-vc9`). Hai nguồn: mã native (`scripts/jni/trace.sh` cho chuỗi gọi JNI, `r2 pdg` cho phần tính toán) và một lần đọc sống bằng Frida khi cửa sổ Bản thân đang mở (`captures/items-2026-11-30/slotprobe.js`: CModule ghi tham số của các hàm vẽ, không hook Java; log `probe1.log`, `probe1.json`; ảnh `p01.png`, `anim1…3.png`). Toạ độ Frida là toạ độ của Batch, y hướng lên, chưa nhân tỉ lệ thu của cửa sổ. Nhãn: **[Đo code]**, **[Đo Frida]**, **[Còn mở]**.
 
 ### Các lớp

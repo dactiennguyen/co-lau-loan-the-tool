@@ -130,7 +130,8 @@ namespace Games.UI.Screens
                 return;
             }
             EmptySlot(f, "Equip " + kind, x, y, SelfSpec.Equip.Size);
-            ItemSlot(f, "Worn " + kind, it, x, y, SelfSpec.Equip.Size, () => ItemInfo(it, kind, -1));
+            bool title = kind == ItemCatalog.EquipKind(ItemActionSpec.TitleType);
+            ItemSlot(f, "Worn " + kind, it, x, y, SelfSpec.Equip.Size, () => { if (title) Titles(); else ItemInfo(it, kind, -1); });
         }
 
         void BagPage(RectTransform page, HudState s)

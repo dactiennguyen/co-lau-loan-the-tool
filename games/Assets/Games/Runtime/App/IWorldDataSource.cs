@@ -10,6 +10,8 @@ namespace Games
         string Equip(HudState s, CharacterRecord c, int slot);
         string Unequip(HudState s, CharacterRecord c, int kind);
         string Repair(HudState s, int kind);
+        string RepairBag(HudState s, int slot);
+        string Open(HudState s, int slot);
         string Use(HudState s, int slot);
         string Drop(HudState s, int slot);
         void Sort(HudState s);
