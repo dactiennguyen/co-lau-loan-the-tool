@@ -5,12 +5,12 @@ using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.UI;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games
 {
-    /// <summary>Lưu tài khoản ra file JSON trong thư mục dữ liệu của ứng dụng (chỉ để chạy thử trên máy).</summary>
     public sealed class FileAccountStore : IAccountStore
     {
         [Serializable]
@@ -21,7 +21,7 @@ namespace Games
 
         public FileAccountStore(string path = null)
         {
-            this.path = path ?? Path.Combine(Application.persistentDataPath, "accounts.json");
+            this.path = path ?? Path.Combine(Application.persistentDataPath, AppSpec.AccountsFile);
         }
 
         public string FilePath => path;
@@ -48,36 +48,24 @@ namespace Games
         }
     }
 
-    /// <summary>
-    /// Điểm vào của game: dựng camera, canvas, các màn hình và chuyển giữa chúng.
-    /// Có sẵn trong scene thì dùng cái đó; không có thì tự tạo khi bấm Play (xem <see cref="Boot"/>).
-    /// </summary>
     public sealed class GameApp : MonoBehaviour
     {
-        public const string Version = "0.1.0";
+        public const string Version = AppSpec.Version;
 
         [Tooltip("Tên hiện ở màn khởi động và đăng nhập")]
-        public string title = "Tên Game";
+        public string title = AppSpec.DefaultTitle;
 
         [Tooltip("Chờ giả như gọi server (ms), để thấy trạng thái đang xử lý")]
-        public int fakeNetworkDelayMs = 350;
+        public int fakeNetworkDelayMs = AppSpec.FakeNetworkDelayMs;
 
         [Tooltip("Chế độ thử giao diện: bỏ mọi kiểm tra ở đăng ký, đăng nhập, tạo nhân vật và ô đồng ý điều khoản. Tắt trước khi phát hành")]
         public bool skipValidation = true;
 
         public IAuthService Auth { get; private set; }
-        public List<ServerInfo> Servers { get; } = new List<ServerInfo>
-        {
-            new ServerInfo { id = "s1", name = "Máy chủ 1", load = 2 },
-            new ServerInfo { id = "s2", name = "Máy chủ 2", load = 1 },
-            new ServerInfo { id = "s3", name = "Máy chủ 3", load = 1, isNew = true },
-            new ServerInfo { id = "s0", name = "Máy chủ bảo trì", load = 0 },
-        };
+        public List<ServerInfo> Servers { get; } = AppSpec.Servers();
 
-        /// <summary>Các lựa chọn của màn tạo nhân vật. Trong game do server gửi (s2c/8); ở đây là bộ tạm trên máy.</summary>
         public CharacterOptionSet CharacterOptions { get; set; } = CharacterOptionSet.Default();
 
-        /// <summary>Phiên đang đăng nhập, máy chủ và nhân vật đang chọn.</summary>
         public Session Session { get; set; }
         public ServerInfo Server { get; set; }
         public CharacterRecord Character { get; set; }
@@ -94,7 +82,7 @@ namespace Games
 
         void Awake()
         {
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = AppSpec.TargetFrameRate;
             ThemeLoader.Apply(UiKit.Theme);
             var store = new FileAccountStore();
             Debug.Log($"Tài khoản chạy thử lưu ở {store.FilePath}");
@@ -147,11 +135,6 @@ namespace Games
             return next;
         }
 
-        /// <summary>
-        /// Vào game ngay sau đăng nhập/đăng ký: máy chủ là <paramref name="server"/>, hoặc máy chủ chơi lần trước,
-        /// hoặc máy chủ đầu tiên đang mở. Có nhân vật ở máy chủ đó thì vào thẳng bản đồ, chưa có thì vào tạo nhân vật.
-        /// Không còn máy chủ nào mở thì về màn chọn máy chủ.
-        /// </summary>
         public async Task EnterGame(ServerInfo server = null)
         {
             server ??= Servers.Find(s => s.id == Prefs.LastServer && s.load > 0) ?? Servers.Find(s => s.load > 0);
@@ -176,25 +159,24 @@ namespace Games
             Show<LoginScreen>();
         }
 
-        /// <summary>Ghi nhớ giữa các lần mở game (chỉ tên tài khoản và máy chủ, không giữ mật khẩu).</summary>
         public static class Prefs
         {
             public static bool Remember
             {
-                get => PlayerPrefs.GetInt("remember", 1) == 1;
-                set { PlayerPrefs.SetInt("remember", value ? 1 : 0); PlayerPrefs.Save(); }
+                get => PlayerPrefs.GetInt(AppSpec.Prefs.Remember, 1) == 1;
+                set { PlayerPrefs.SetInt(AppSpec.Prefs.Remember, value ? 1 : 0); PlayerPrefs.Save(); }
             }
 
             public static string LastUser
             {
-                get => PlayerPrefs.GetString("lastUser", "");
-                set { PlayerPrefs.SetString("lastUser", value ?? ""); PlayerPrefs.Save(); }
+                get => PlayerPrefs.GetString(AppSpec.Prefs.LastUser, "");
+                set { PlayerPrefs.SetString(AppSpec.Prefs.LastUser, value ?? ""); PlayerPrefs.Save(); }
             }
 
             public static string LastServer
             {
-                get => PlayerPrefs.GetString("lastServer", "");
-                set { PlayerPrefs.SetString("lastServer", value ?? ""); PlayerPrefs.Save(); }
+                get => PlayerPrefs.GetString(AppSpec.Prefs.LastServer, "");
+                set { PlayerPrefs.SetString(AppSpec.Prefs.LastServer, value ?? ""); PlayerPrefs.Save(); }
             }
         }
     }

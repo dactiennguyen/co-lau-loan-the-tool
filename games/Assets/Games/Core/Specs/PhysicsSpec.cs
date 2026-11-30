@@ -1,0 +1,27 @@
+namespace Games.Core.Specs
+{
+    // docs/app/events/06-map-mobs.md#đi-lại
+    public static class PhysicsSpec
+    {
+        public const float Tick = 0.04f;
+        public const int GravityUp = 1, GravityDown = 2;
+        public const int FallStart = 1;
+        public const int LandTicks = 1;
+
+        public const int MoveStatStep = 10;
+        public const int RunBase = 7, RunMax = 9;
+        public const int JumpBase = 14, JumpMax = 16;
+
+        public const float Width = 25, Height = 48;
+        public const float Snap = 20f;
+        public const int HeadAi = -33, HeadProbeDrop = 30;
+        public const int HeadProbe = HeadAi + HeadProbeDrop;
+        public const float GroundInset = 7;
+        public const int GroundProbe = 5;
+        public const int BelowProbe = 8;
+
+        public const int DirUp = 1, DirDown = 2, DirLeft = 4, DirRight = 8;
+        public static readonly int[] FlyDirX = { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };
+        public static readonly int[] FlyDirY = { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
+    }
+}

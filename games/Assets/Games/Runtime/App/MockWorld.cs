@@ -7,30 +7,19 @@ using Games.UI.Screens;
 
 namespace Games
 {
-    /// <summary>
-    /// Dữ liệu giả cho client chạy không có server: đổ vào <see cref="HudState"/> một nhân vật cấp 55 với đồ thật của game
-    /// (bảng vật phẩm và hình từ <see cref="ItemArt"/>): ô trang bị, túi đồ, nhiệm vụ, thư có quà, chợ trời, danh hiệu, phúc lợi,
-    /// bảng xếp hạng (tên người chơi là tên giữ chỗ). Mặc, cởi, dùng, vứt, nhận thư chỉ đổi dữ liệu trên máy; mặc/cởi nón, áo,
-    /// vũ khí đổi luôn tấm đồ trong <see cref="CharacterRecord"/> nên nhân vật trên bản đồ mặc theo. Khi nối server, gói
-    /// server sẽ thay cho lớp này (xem docs/app/hud-windows.md#dữ-liệu-giả).
-    /// </summary>
     public static class MockWorld
     {
-        /// <summary>Tắt thì <see cref="Fill"/> không làm gì (UiMock tắt cho các kịch bản so ảnh, bật cho kịch bản mock-*).</summary>
         public static bool Enabled = true;
 
-        /// <summary>Cấp tối thiểu của nhân vật giả: đủ mặc đồ cấp 51.</summary>
         public const int Level = 55;
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
-        /// <summary>Đổ dữ liệu giả một lần cho mỗi <see cref="HudState"/>, rồi mặc đồ cho <paramref name="c"/>.</summary>
         public static void Fill(HudState s, CharacterRecord c)
         {
             if (!Enabled || s == null) return;
             if (s.mockFilled)
             {
-                // Đăng xuất rồi vào nhân vật khác: màn bản đồ (và HudState) dùng lại, chỉ mặc đồ cho nhân vật mới.
                 if (c != null && !ReferenceEquals(c, filledFor)) { Prepare(c); Dress(s, c); filledFor = c; }
                 return;
             }
@@ -55,15 +44,12 @@ namespace Games
 
         static CharacterRecord filledFor;
 
-        /// <summary>Cấp đủ mặc đồ cấp 51 và thẻ sứ quân giữ chỗ trên đầu.</summary>
         static void Prepare(CharacterRecord c)
         {
             if (c == null) return;
             if (c.level < Level) c.level = Level;
             if (c.clan == null) c.clan = new Games.Core.Art.ClanTag { id = 1, name = "SuQuanA", icon = 0, role = 1 };
         }
-
-        // ------------------------------------------------------------------------------------------------ Nhân vật
 
         static void Character(HudState s, int element)
         {
@@ -72,7 +58,6 @@ namespace Games
             s.stamina = 8650; s.maxStamina = 10000;
             s.xu = 125430; s.xuLock = 2350000; s.luong = 120;
             s.potential = 4; s.skillPoints = 2;
-            // Đã cộng: Cường Lực, Nội Lực, Thân Pháp, Thể Lực (thứ tự thẻ trong tab Chỉ số).
             s.attributes = element == 1 ? new[] { 160, 10, 20, 26 } : element == 2 ? new[] { 10, 20, 160, 26 } : new[] { 10, 160, 20, 26 };
             s.bagOpen = 42;
             s.zone = 3;
@@ -92,14 +77,14 @@ namespace Games
         static void Equipment(HudState s, bool female, int element)
         {
             Array.Clear(s.equipped, 0, s.equipped.Length);
-            s.equipped[0] = Gear(female ? 130 : 78, element, 6, 2).Stat(6, 38).Stat(9, 210);          // Vòng Anh Hùng
-            s.equipped[1] = Gear(female ? 229 : 178, element, 6, 2).Stat(6, 52).Stat(3, 18);          // Giáp/Áo Anh Hùng
-            s.equipped[4] = Gear(286, element, 6, 3).Stat(5, 96).Stat(8, 4);                           // Kiếm Anh Hùng
-            s.equipped[5] = Gear(366, element, 6, 1, 55).Stat(5, 41).Stat(2, 12);                      // Nhẫn Quỷ
-            s.equipped[8] = Gear(female ? 689 : 683, element, 4, 1).Stat(7, 60).Stat(16, 45);          // Giày Anh Hùng
-            s.equipped[9] = Gear(711, element, 6, 2).Stat(9, 150).Stat(4, 10);                         // Dây Chuyền Chữ Thập
-            s.equipped[6] = Gear(396, 0, 3, 3, -1).Stat(14, 5).Stat(15, 5);                           // Cánh Quỷ
-            s.equipped[7] = new ItemStack { itemId = 424, durability = -1 }.Stat(1, 19);               // Thú cưng Chồn nhỏ
+            s.equipped[0] = Gear(female ? 130 : 78, element, 6, 2).Stat(6, 38).Stat(9, 210);
+            s.equipped[1] = Gear(female ? 229 : 178, element, 6, 2).Stat(6, 52).Stat(3, 18);
+            s.equipped[4] = Gear(286, element, 6, 3).Stat(5, 96).Stat(8, 4);
+            s.equipped[5] = Gear(366, element, 6, 1, 55).Stat(5, 41).Stat(2, 12);
+            s.equipped[8] = Gear(female ? 689 : 683, element, 4, 1).Stat(7, 60).Stat(16, 45);
+            s.equipped[9] = Gear(711, element, 6, 2).Stat(9, 150).Stat(4, 10);
+            s.equipped[6] = Gear(396, 0, 3, 3, -1).Stat(14, 5).Stat(15, 5);
+            s.equipped[7] = new ItemStack { itemId = 424, durability = -1 }.Stat(1, 19);
         }
 
         static void Bag(HudState s, bool female, int element)
@@ -109,16 +94,16 @@ namespace Games
             {
                 Thing(0, 25), Thing(1, 54), Thing(2, 293), Thing(7, 3, false), Thing(415, 999), Thing(416, 640), Thing(417, 120),
                 Thing(419, 7), Thing(3, 269), Thing(8, 30), Thing(36, 2), Thing(11, 1),
-                Gear(female ? 114 : 63, element, 0, 1).Stat(6, 30).Stat(9, 160),                     // Nón Đại Tướng
-                Gear(female ? 226 : 175, other, 2, 2).Stat(6, 47).Stat(1, 15),                        // Áo Âu Cơ / Áo Long Quân
-                Gear(277, element, 8, 2).Stat(5, 88).Stat(3, 14),                                     // Thanh Lam Đao
-                Gear(283, other, 0, 1).Stat(5, 70).Stat(8, 3),                                        // Xà Kiếm
-                Gear(282, element, 0, 3).Stat(5, 140).Stat(8, 6),                                     // Lôi Kiếm (cấp 101)
-                Gear(female ? 127 : 75, element, 0, 1, 0).Stat(6, 32).Stat(9, 170),                   // Mão Âu Cơ / Khăn Long Quân, hỏng
-                Gear(363, element, 4, 2).Stat(5, 45).Stat(4, 11),                                     // Nhẫn Long Cơ
-                Gear(female ? 688 : 684, other, 0, 1).Stat(7, 55).Stat(16, 40),                       // Giày Đại Tướng
-                Gear(393, 0, 0, 2, -1).Stat(14, 3).Stat(15, 3),                                       // Cánh Tiên
-                new ItemStack { itemId = 423, durability = -1 }.Stat(1, 10),                           // Thú cưng Slime
+                Gear(female ? 114 : 63, element, 0, 1).Stat(6, 30).Stat(9, 160),
+                Gear(female ? 226 : 175, other, 2, 2).Stat(6, 47).Stat(1, 15),
+                Gear(277, element, 8, 2).Stat(5, 88).Stat(3, 14),
+                Gear(283, other, 0, 1).Stat(5, 70).Stat(8, 3),
+                Gear(282, element, 0, 3).Stat(5, 140).Stat(8, 6),
+                Gear(female ? 127 : 75, element, 0, 1, 0).Stat(6, 32).Stat(9, 170),
+                Gear(363, element, 4, 2).Stat(5, 45).Stat(4, 11),
+                Gear(female ? 688 : 684, other, 0, 1).Stat(7, 55).Stat(16, 40),
+                Gear(393, 0, 0, 2, -1).Stat(14, 3).Stat(15, 3),
+                new ItemStack { itemId = 423, durability = -1 }.Stat(1, 10),
                 Thing(593, 999), Thing(599, 999), Thing(605, 704), Thing(611, 502), Thing(18, 12), Thing(19, 9), Thing(20, 4),
                 Thing(39, 1), Thing(432, 2), Thing(730, 2), Thing(720, 1), Thing(716, 120, false), Thing(17, 3), Thing(642, 1),
             };
@@ -126,9 +111,6 @@ namespace Games
             s.bagItems.AddRange(items);
         }
 
-        // ------------------------------------------------------------------------------------------------ Mặc đồ
-
-        /// <summary>Tấm đồ của nón, áo, vũ khí đang mặc → <see cref="CharacterRecord"/> (hình trên người = <c>graphic</c> của bảng vật phẩm).</summary>
         public static void Dress(HudState s, CharacterRecord c)
         {
             if (c == null || s == null) return;
@@ -153,7 +135,6 @@ namespace Games
             s.bagItems[slot] = it;
         }
 
-        /// <summary>Thêm vào túi: dồn vào ô cùng món còn chỗ rồi sang ô trống. Trả false khi túi đầy.</summary>
         public static bool AddToBag(HudState s, ItemStack it)
         {
             ItemDef d = Cat.Get(it.itemId);
@@ -171,7 +152,6 @@ namespace Games
             return true;
         }
 
-        /// <summary>Mặc món ở ô túi <paramref name="slot"/>; món cũ cùng ô trang bị về chỗ vừa trống. Trả câu báo.</summary>
         public static string Equip(HudState s, CharacterRecord c, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.bagItems.Count ? s.bagItems[slot] : null;
@@ -188,7 +168,6 @@ namespace Games
             return "Đã trang bị " + d.name;
         }
 
-        /// <summary>Cởi món ở ô trang bị <paramref name="kind"/> vào ô trống đầu tiên của túi.</summary>
         public static string Unequip(HudState s, CharacterRecord c, int kind)
         {
             ItemStack it = s.equipped[kind];
@@ -201,7 +180,6 @@ namespace Games
             return "Đã cởi " + Cat.Name(it.itemId);
         }
 
-        /// <summary>Dùng một món ở ô túi (bình hồi HP, Tăng Kinh Nghiệm, trứng…): bớt 1, có tác dụng giả trên máy.</summary>
         public static string Use(HudState s, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.bagItems.Count ? s.bagItems[slot] : null;
@@ -221,7 +199,6 @@ namespace Games
             return "Đã vứt bỏ " + Cat.Name(it.itemId);
         }
 
-        /// <summary>Sửa món đang mặc về đầy độ bền, tốn 1 Búa Sửa Chữa (mã 2) như game.</summary>
         public static string Repair(HudState s, int kind)
         {
             ItemStack it = s.equipped[kind];
@@ -234,14 +211,10 @@ namespace Games
             return "Đã sửa " + d.name;
         }
 
-        /// <summary>Gộp các món về đầu túi, giữ thứ tự (nút Sắp xếp).</summary>
         public static void Sort(HudState s) => s.bagItems.RemoveAll(b => b == null);
-
-        // ------------------------------------------------------------------------------------------------ Nhiệm vụ
 
         static void Quests(HudState s)
         {
-            // Nhiệm vụ chính 7 của game (data/quests.json, s2c/39), đang ở bước diệt Chỉ Huy Sơn Tặc.
             s.questId = 7;
             s.questName = "Quét Sạch Sơn Trại";
             s.questDescription = "Nguồn gốc của mọi rắc rối đã được xác định. Hãy cùng quân lính tiến công sơn trại và tiêu diệt những kẻ đứng sau các cuộc tập kích.";
@@ -260,8 +233,6 @@ namespace Games
             s.sideQuestTitle = "Nhiệm vụ hằng ngày";
             s.sideQuestGoal = "Sử dụng 3 vật phẩm trong trận đấu (1/3)";
         }
-
-        // ------------------------------------------------------------------------------------------------ Thư
 
         static HudState.Mail Mail(HudState s, string title, string sender, string time, string body, bool read, bool claimed, params ItemStack[] items)
         {
@@ -290,7 +261,6 @@ namespace Games
                 "Máy chủ bảo trì từ 9:00 đến 10:00 sáng nay. Mong bạn thông cảm.", true, false);
         }
 
-        /// <summary>Nhận quà của thư vào túi (nút Nhận); đủ chỗ mới nhận.</summary>
         public static string ClaimMail(HudState s, HudState.Mail m)
         {
             if (m == null || !s.mailExtras.TryGetValue(m, out HudState.MailExtra extra) || extra.items.Count == 0) return "Thư không có vật phẩm";
@@ -300,7 +270,7 @@ namespace Games
             if (free < extra.items.Count) return "Hành trang không đủ chỗ";
             foreach (ItemStack it in extra.items)
             {
-                if (it.itemId == 44 || it.itemId == 41) s.xuLock += it.quantity;   // Xu khóa vào ví, như game
+                if (it.itemId == 44 || it.itemId == 41) s.xuLock += it.quantity;
                 else if (it.itemId == 40) s.xu += it.quantity;
                 else AddToBag(s, it);
             }
@@ -308,8 +278,6 @@ namespace Games
             m.read = true;
             return "Đã nhận quà";
         }
-
-        // ------------------------------------------------------------------------------------------------ Chợ trời
 
         static HudState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left)
         {
@@ -337,8 +305,6 @@ namespace Games
             s.marketSelling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
         }
 
-        // ------------------------------------------------------------------------------------------------ Danh hiệu
-
         static void Titles(HudState s)
         {
             s.titles.Clear();
@@ -360,8 +326,6 @@ namespace Games
             T(641, 3, false, 0, "Phần thưởng cấp 30 của Bảo Điển mùa 2.");
             s.titleWorn = 658;
         }
-
-        // ------------------------------------------------------------------------------------------------ Phúc lợi
 
         static HudState.Reward R(int id, int qty, bool locked = true)
         {
@@ -416,8 +380,6 @@ namespace Games
             s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Quà mẫu", used = true });
             s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU2", note = "Quà mẫu" });
         }
-
-        // ------------------------------------------------------------------------------------------------ BXH, chat
 
         static void Ranking(HudState s, CharacterRecord c)
         {

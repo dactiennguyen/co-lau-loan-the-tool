@@ -4,13 +4,11 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Tên, thẻ sứ quân và hiệu ứng vũ khí quanh nhân vật bản đồ (docs/app/character-sprites.md#tên-và-thẻ, #hiệu-ứng-vũ-khí).</summary>
     public class CharacterFxTests
     {
         [Test]
         public void Weapon_effect_code_packs_tier_element_and_the_plus_16_flash_like_sqi()
         {
-            // Bậc theo q.sqe.d: +1…+4 không sáng, +5…+8 bậc 1, +9…+12 bậc 2, +13, +14 bậc 3, +15, +16 bậc 4.
             int[] tiers = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4 };
             for (int level = 0; level <= 16; level++) Assert.AreEqual(tiers[level], WeaponFx.Tier(level), $"+{level}");
             Assert.AreEqual(0, WeaponFx.Tier(17), "ngoài bảng");
@@ -53,7 +51,6 @@ namespace Games.Tests
             Assert.AreEqual(0f, WeaponFx.Keep(edge - 15, edge));
         }
 
-        // Rút gọn từ wfx_83199.dat (GameAssets/vfx/world): hai khung loop, một khung smear.
         const string Wfx = @"{
  ""weapon"": ""83199"", ""tier"": ""a2"", ""artScale"": 2, ""pageId"": 83100, ""length"": 141.0,
  ""reach"": {""1"": 4.94, ""2"": 11.28, ""3"": 11.99, ""4"": 14.8},
@@ -101,7 +98,6 @@ namespace Games.Tests
         [Test]
         public void Name_and_tag_sit_above_the_frame_like_sqlp_b_and_sqag()
         {
-            // Khung có đỉnh ở y = 100 (y xuống), mép trái 300; phông 14: tên ở 100 − 14 − 10.
             int cx = CharacterLabelLayout.CenterX(300);
             Assert.AreEqual(342, cx, "mép trái + 84/2");
             int nameTop = CharacterLabelLayout.NameTop(100, 14);
@@ -110,14 +106,12 @@ namespace Games.Tests
             Assert.AreEqual(24, CharacterLabelLayout.RowHeight(24));
             int rowTop = CharacterLabelLayout.RowTop(nameTop, 14);
             Assert.AreEqual(56, rowTop);
-            // Chữ "Chiến" rộng 30: cả hàng 20 + 4 + 30 = 54 căn giữa.
             Assert.AreEqual(342 - 27, CharacterLabelLayout.IconLeft(cx, 30));
             Assert.AreEqual(342 - 27 + 24, CharacterLabelLayout.TextLeft(cx, 30));
             Assert.AreEqual(342 - 27, CharacterLabelLayout.IconLeft(cx, 31), "chia nguyên như Java");
             Assert.AreEqual(56, CharacterLabelLayout.IconTop(rowTop, 14));
             Assert.AreEqual(59, CharacterLabelLayout.TextTop(rowTop, 14));
             Assert.AreEqual(0xFF00FFFFu, CharacterLabelLayout.NameColor(true), "của mình: Color.CYAN");
-            // Frida 30/11: chelthmsd14 getLineHeight 14,583 → b() = (int)(× 1,2) = 17; tên vẽ ở y(sqlp.b) − 27.
             Assert.AreEqual(17, CharacterLabelLayout.NameLineHeight);
             Assert.AreEqual(371 - 27, CharacterLabelLayout.NameTop(371, CharacterLabelLayout.NameLineHeight));
             Assert.AreEqual(1, CharacterLabelLayout.TextTop(0, 17), "chữ sứ quân: (20 − 17)/2");
@@ -134,7 +128,6 @@ namespace Games.Tests
         [Test]
         public void Recolour_channel_follows_the_slot_not_the_sheet()
         {
-            // com.mh.ac.sqa.a(ô): thân, mặt da; ô tóc/mũ màu tóc; áo, vũ khí không đổi.
             Assert.AreEqual(1, CharacterLook.RecolorChannel(0));
             Assert.AreEqual(1, CharacterLook.RecolorChannel(1));
             Assert.AreEqual(2, CharacterLook.RecolorChannel(2));
@@ -146,10 +139,6 @@ namespace Games.Tests
         }
     }
 
-    /// <summary>
-    /// Tư thế nhảy (động tác 3) và rơi (động tác 4) đọc từ chính các tấm trong GameAssets/characters: chân là của lớp thân 99000,
-    /// mọi lớp có cùng số bước nên không lớp nào bị kẹp sang bước khác (docs/app/character-sprites.md#nhảy-và-rơi).
-    /// </summary>
     public class CharacterPoseTests
     {
         static SpriteMeta Load(int sheet)
@@ -187,7 +176,6 @@ namespace Games.Tests
         [Test]
         public void Takeoff_crouches_three_ticks_then_rises_with_legs_out_like_sqci_G3()
         {
-            // sqci G3: m[0] = {0, 0, 0} (Frida), rồi hàng 1 giữ bước 1; G4: m[0] = {0, 0}, rồi bước 1; chạm đất bước 2.
             for (int tick = 0; tick < 3; tick++)
                 Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.JumpUp, tick * CharacterMotion.Tick + 0.001, false), $"tick {tick}");
             Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.JumpUp, 3 * CharacterMotion.Tick + 0.001, false));
@@ -201,12 +189,9 @@ namespace Games.Tests
         public void Falling_legs_hang_below_the_default_outfits_but_the_rising_crouch_hides_them()
         {
             SpriteMeta body = Load(99000);
-            // Rơi bước 1 (tay dang, chân duỗi, như video ở 3,85 s): chân thân 99000 thò dưới áo mặc định của cả hai giới.
             foreach (int outfit in new[] { CharacterLook.MaleClothing, CharacterLook.FemaleClothing })
                 Assert.Greater(Span(body, 4, 1).bottom, Span(Load(outfit), 4, 1).bottom + 10, $"áo {outfit}");
-            // Lên bước 0 (3 tick thu chân lúc bật): đáy thân trùng đáy áo 79900, chân nằm sau váy và kiếm, đúng như tấm vẽ.
             Assert.AreEqual(Span(body, 3, 0).bottom, Span(Load(CharacterLook.FemaleClothing), 3, 0).bottom, 2);
-            // Bộ 77400 của nhân vật trong video có giày đỏ ngay trong tấm áo: đáy áo xuống tới đáy thân khi rơi.
             Assert.GreaterOrEqual(Span(Load(77400), 4, 1).bottom + 4, Span(body, 4, 1).bottom);
         }
     }

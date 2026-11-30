@@ -1,23 +1,17 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.UI.Specs;
 using UnityEngine;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Hình và dữ liệu vẽ thêm quanh nhân vật trên bản đồ: phông tên, 8 biểu tượng thẻ <c>sq_tag_0..7</c> (s2c/1267) và hiệu ứng
-    /// vũ khí <c>wfx_&lt;meta&gt;</c> (JSON đã giải mã + ảnh quầng, độ gần, lửa, sét, băng trong GameAssets/vfx/world).
-    /// Sinh bằng <c>node --experimental-strip-types src/cli/export-character-fx.ts</c>, không sửa tay.
-    /// </summary>
     public sealed class CharacterFxArt : ScriptableObject
     {
         [Serializable]
         public sealed class Weapon
         {
-            /// <summary>Mã <c>.meta</c> của tấm vũ khí (tấm + 99), như <c>sqci.O</c>.</summary>
             public int id;
-            /// <summary>JSON của <c>wfx_&lt;id&gt;.dat</c> đã giải mã (file trong GameAssets vẫn mã hoá AES như trên máy).</summary>
             [TextArea] public string json;
             public Texture2D glow, near, fire, lightning, frost;
 
@@ -53,7 +47,6 @@ namespace Games.UI
             return byId.TryGetValue(metaId, out Weapon weapon) ? weapon : null;
         }
 
-        /// <summary>Định nghĩa đã đọc của vũ khí; null khi không có file (game: <c>sqg.a(O, v, H)</c> trả false, không vẽ).</summary>
         public WfxSheet Sheet(int metaId)
         {
             if (parsed.TryGetValue(metaId, out WfxSheet s)) return s;
@@ -68,6 +61,6 @@ namespace Games.UI
 
         static CharacterFxArt loaded;
 
-        public static CharacterFxArt Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterFxArt>("CharacterFxArt");
+        public static CharacterFxArt Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterFxArt>(CharacterRigSpec.FxArtResource);
     }
 }

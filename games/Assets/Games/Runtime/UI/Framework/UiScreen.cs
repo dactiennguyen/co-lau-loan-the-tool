@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI
 {
-    /// <summary>Một màn hình: dựng giao diện một lần trong <see cref="Build"/>, hiện/ẩn khi chuyển màn.</summary>
     public abstract class UiScreen
     {
         public RectTransform Root { get; private set; }
@@ -25,12 +25,10 @@ namespace Games.UI
 
         protected abstract void Build(RectTransform root);
 
-        /// <summary>Gọi mỗi lần màn hiện ra (sau khi chuyển tới).</summary>
         public virtual void OnShow() { }
 
         public virtual void OnHide() { }
 
-        /// <summary>Thứ tự ô nhập cho phím Tab, và việc làm khi bấm Enter.</summary>
         protected void Keyboard(Action onSubmit, params InputField[] inputs)
         {
             submit = onSubmit;
@@ -47,7 +45,6 @@ namespace Games.UI
 
         internal void Tick()
         {
-            // Hộp thoại/màn chờ đang mở thì Tab/Enter không chạm tới form phía dưới.
             if (UiKit.ModalOpen(Root))
             {
                 Update();
@@ -67,38 +64,33 @@ namespace Games.UI
 
         protected virtual void Update() { }
 
-        /// <summary>Dòng chữ nổi tự mờ, xem <see cref="UiKit.Toast"/>.</summary>
-        protected UiToast Toast(string text, float seconds = 0f) => UiKit.Toast(Root, text, seconds); // 0: thời gian theo game (UiKit.Duration)
+        protected UiToast Toast(string text, float seconds = 0f) => UiKit.Toast(Root, text, seconds);
 
         protected GameObject Notice(string title, string body, Action onClose = null) => UiKit.Notice(Root, title, body, onClose: onClose);
 
-        /// <summary>Hỏi lại trước việc khó hoàn tác, xem <see cref="UiKit.Confirm"/>.</summary>
         protected GameObject Confirm(string title, string body, Action onYes, Action onNo = null) =>
             UiKit.Confirm(Root, title, body, onYes, onNo);
 
-        /// <summary>Màn chờ chặn thao tác; gọi <c>Close()</c> khi xong (nên để trong finally).</summary>
-        protected UiLoading Loading(string text = "Đang tải...") => UiKit.Loading(Root, text);
+        protected UiLoading Loading(string text = DialogSpec.Loading.Text) => UiKit.Loading(Root, text);
 
-        /// <summary>Khung giữa màn có tiêu đề, dùng cho đăng nhập/đăng ký.</summary>
-        protected RectTransform Card(RectTransform root, string title, string subtitle, float width = 460, float height = 560)
+        protected RectTransform Card(RectTransform root, string title, string subtitle, float width = UiScreenSpec.Card.Width, float height = UiScreenSpec.Card.Height)
         {
-            RectTransform panel = UiKit.Panel("Card", root, new Vector2(width, height), 36, 14);
-            Text t = UiKit.Label("Title", panel, title, 34, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UiKit.Size(t.gameObject, height: 46);
+            RectTransform panel = UiKit.Panel("Card", root, new Vector2(width, height), UiScreenSpec.Card.Padding, UiScreenSpec.Card.Spacing);
+            Text t = UiKit.Label("Title", panel, title, UiScreenSpec.Card.TitleFont, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UiKit.Size(t.gameObject, height: UiScreenSpec.Card.TitleHeight);
             if (!string.IsNullOrEmpty(subtitle))
             {
-                Text s = UiKit.Label("Subtitle", panel, subtitle, 17, Theme.muted, TextAnchor.MiddleCenter);
-                UiKit.Size(s.gameObject, height: 26);
+                Text s = UiKit.Label("Subtitle", panel, subtitle, UiScreenSpec.Card.SubtitleFont, Theme.muted, TextAnchor.MiddleCenter);
+                UiKit.Size(s.gameObject, height: UiScreenSpec.Card.SubtitleHeight);
             }
-            UiKit.Spacer(panel, 4);
+            UiKit.Spacer(panel, UiScreenSpec.Card.Spacer);
             return panel;
         }
 
-        /// <summary>Dòng báo lỗi/thông báo dưới form.</summary>
         protected Text Message(Transform parent)
         {
-            Text m = UiKit.Label("Message", parent, "", 17, Theme.danger, TextAnchor.MiddleCenter);
-            UiKit.Size(m.gameObject, height: 24);
+            Text m = UiKit.Label("Message", parent, "", UiScreenSpec.Message.Font, Theme.danger, TextAnchor.MiddleCenter);
+            UiKit.Size(m.gameObject, height: UiScreenSpec.Message.Height);
             return m;
         }
 

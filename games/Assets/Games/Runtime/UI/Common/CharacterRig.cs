@@ -1,42 +1,22 @@
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Một nhân vật ghép như com.mh.sqci của game (docs/app/character-sprites.md#công-thức-dựng-khung): năm lớp
-    /// <see cref="CharacterLook.Layers"/> vẽ theo thứ tự thân, mặt, mũ hoặc tóc, áo, vũ khí. Mỗi lớp là một tấm có <c>.meta</c>:
-    /// động tác đang chạy chọn bước theo bảng tick (<see cref="CharacterMotion"/>), bước cho khung và toạ độ (dx, dy) trên khung
-    /// chung 168 × 162, phóng ×zoom. Tấm không có thì vẽ đồ mặc định của ô đó, như game.
-    /// <para>
-    /// Đổi màu theo <b>ô</b> như <c>com.mh.ac.sqa.a(ô)</c>: ô 0, 1 (thân, mặt) màu da, ô 2 (tóc hoặc mũ) màu tóc, ô 3, 4 không đổi
-    /// (<see cref="CharacterLook.RecolorChannel"/>), bằng mặt nạ <c>mN.png</c> và dải màu của game. Bảng màu là của chính nhân vật
-    /// (<c>sqci.f(kênh)</c> trả <c>sqcc.Z</c> tóc, <c>sqcc.ab</c> da): truyền vào <see cref="Show(CharacterLook, CharacterChoice, CharacterChoice, bool)"/>.
-    /// </para>
-    /// <para>
-    /// Gốc của <c>parent</c> là điểm chân: giữa đáy khung thân ở bước đứng đầu (x 101, y 164 trên khung chung), hoặc điểm đặt
-    /// riêng (<see cref="SetAnchor"/>). Hình gốc quay mặt sang trái; <see cref="FacingRight"/> lật ngang cả khung như game.
-    /// Quanh lớp vũ khí có hiệu ứng sáng (<see cref="WeaponFxView"/>); trên đầu có tên và thẻ sứ quân (<see cref="ShowLabel"/>).
-    /// </para>
-    /// </summary>
     public sealed class CharacterRig
     {
-        /// <summary>Điểm chân mặc định trên khung chung (điểm ảnh): giữa đáy khung thân ở bước đứng đầu (màn tạo nhân vật).</summary>
-        public static readonly Vector2 BodyFoot = new Vector2(101, 164);
-        Vector2 footLeft = BodyFoot, footRight = BodyFoot;
-        public const int Stand = 0, Run = 1;
-        /// <summary>Ô vũ khí trong năm lớp.</summary>
-        const int WeaponSlot = 4;
+        Vector2 footLeft = CharacterRigSpec.BodyFoot, footRight = CharacterRigSpec.BodyFoot;
 
         sealed class Part
         {
             public int id, kind;
-            public Sprite[][] sprites;      // [động tác][bước], null với khung rỗng
+            public Sprite[][] sprites;
             public Vector2[][] positions;
-            public int[][] frames;          // [động tác][bước] số khung trong .meta (−1 khi rỗng)
+            public int[][] frames;
             public Texture2D mask;
         }
 
@@ -45,9 +25,9 @@ namespace Games.UI
         readonly CharacterSheets art;
         readonly float zoom;
         readonly RectTransform root, canvas, parent;
-        readonly Image[] images = new Image[5];
-        readonly Material[] materials = new Material[5];
-        readonly Part[] parts = new Part[5];
+        readonly Image[] images = new Image[CharacterRigSpec.LayerCount];
+        readonly Material[] materials = new Material[CharacterRigSpec.LayerCount];
+        readonly Part[] parts = new Part[CharacterRigSpec.LayerCount];
         readonly Dictionary<long, Texture2D> ramps = new Dictionary<long, Texture2D>();
         CharacterChoice hairColor = new CharacterChoice(), skin = new CharacterChoice();
         int motion;
@@ -72,7 +52,7 @@ namespace Games.UI
             canvas.pivot = new Vector2(0, 1);
             canvas.sizeDelta = new Vector2(SpriteMeta.CanvasWidth * zoom, SpriteMeta.CanvasHeight * zoom);
             PlaceCanvas();
-            string[] names = { "Body", "Face", "Hair", "Clothing", "Weapon" };
+            string[] names = CharacterRigSpec.LayerNames;
             for (int i = 0; i < images.Length; i++)
             {
                 images[i] = UiKit.Image(names[i], canvas, Color.white);
@@ -86,10 +66,8 @@ namespace Games.UI
 
         public RectTransform Root => root;
 
-        /// <summary>Đơn vị stage của game trên giao diện: tấm nhân vật là bản ×2, nên một đơn vị stage là 2 điểm ảnh × zoom.</summary>
-        public float StageUnit => zoom * 2;
+        public float StageUnit => zoom * CharacterRigSpec.SheetScale;
 
-        /// <summary>Quay mặt sang phải: lật ngang cả khung (hình gốc quay trái).</summary>
         public bool FacingRight
         {
             get => root.localScale.x < 0;
@@ -100,10 +78,6 @@ namespace Games.UI
             }
         }
 
-        /// <summary>
-        /// Điểm trên khung chung (điểm ảnh, y xuống, khung chưa lật) đặt trùng gốc của <c>parent</c>, riêng cho từng hướng. Khung
-        /// quay phải được lật quanh gốc, nên điểm (fx, fy) của khung lật nằm ở x = fx − 168 tính từ mép phải.
-        /// </summary>
         public void SetAnchor(Vector2 facingLeft, Vector2 facingRight)
         {
             footLeft = facingLeft;
@@ -118,28 +92,17 @@ namespace Games.UI
             PlaceLabel();
         }
 
-        /// <summary>
-        /// Giữa khung trên màn so với gốc (đơn vị stage, sang phải dương). Quay trái: (84 − fx)/2; quay phải khung lật nên
-        /// (fx − 84)/2. Với neo bản đồ (89, 142) / (97, 142) ra −2,5 / +6,5: tên lệch khỏi giữa hitbox như game.
-        /// </summary>
         public float FrameCenterX => FacingRight
             ? (footRight.x - SpriteMeta.CanvasWidth / 2f) / 2f
             : (SpriteMeta.CanvasWidth / 2f - footLeft.x) / 2f;
 
-        /// <summary>Đỉnh khung cao hơn gốc bao nhiêu đơn vị stage (neo bản đồ: 142/2 = 71).</summary>
         public float FrameTopAbove => (FacingRight ? footRight.y : footLeft.y) / 2f;
 
-        /// <summary>Nhân vật mới ở màn tạo nhân vật: chưa mặc gì, tóc và mặt theo lựa chọn.</summary>
         public void Show(Appearance a, CharacterOptionSet options) => Show(new CharacterRecord { appearance = a }, options);
 
-        /// <summary>
-        /// Nhân vật với ngoại hình, đồ đang mặc và vũ khí của bản ghi. Bản ghi giữ chỉ số màu trên bộ lựa chọn, nên bảng màu tóc,
-        /// da lấy từ <paramref name="options"/> (s2c/8): cùng bảng mà khối ngoại hình của server gửi cho nhân vật này.
-        /// </summary>
         public void Show(CharacterRecord c, CharacterOptionSet options) => Show(Look(c, options),
             options.Get(CharacterOptionSet.HairColor, c.appearance.hairTint), options.Get(CharacterOptionSet.Skin, c.appearance.skin));
 
-        /// <summary>Năm lớp và vũ khí của một bản ghi, tóc và mặt theo bộ lựa chọn.</summary>
         public static CharacterLook Look(CharacterRecord c, CharacterOptionSet options)
         {
             Appearance a = c.appearance;
@@ -158,11 +121,6 @@ namespace Games.UI
             };
         }
 
-        /// <summary>
-        /// Vẽ <paramref name="look"/> với bảng màu tóc <paramref name="hairColor"/> và da <paramref name="skin"/> của chính nhân vật
-        /// (người chơi khác: hai bảng màu trong khối ngoại hình của s2c/1167, dựng bằng <c>new CharacterChoice("", màu)</c>).
-        /// <paramref name="fxEnabled"/> = false tắt hiệu ứng vũ khí, như game với người khác khi tắt cài đặt <c>sqlr.l()</c>.
-        /// </summary>
         public void Show(CharacterLook look, CharacterChoice hairColor, CharacterChoice skin, bool fxEnabled = true)
         {
             this.hairColor = hairColor ?? new CharacterChoice();
@@ -177,26 +135,21 @@ namespace Games.UI
             Place(Mathf.Max(step, 0));
         }
 
-        /// <summary>Số hiệu ứng vũ khí (<see cref="WeaponFx.Code"/>); 0 tắt. Gọi lại <see cref="Show(CharacterLook, CharacterChoice, CharacterChoice, bool)"/> cũng đặt lại.</summary>
         public void SetWeaponFx(int code)
         {
             fxCode = code;
-            Part weapon = parts[WeaponSlot];
+            Part weapon = parts[CharacterRigSpec.WeaponSlot];
             if (code != 0 && weapon != null && fx == null)
             {
                 CharacterFxArt fxArt = CharacterFxArt.Load();
-                if (fxArt != null) fx = new WeaponFxView(canvas, fxArt, images[WeaponSlot].transform.GetSiblingIndex());
+                if (fxArt != null) fx = new WeaponFxView(canvas, fxArt, images[CharacterRigSpec.WeaponSlot].transform.GetSiblingIndex());
             }
-            fx?.Set(weapon != null ? weapon.id + 99 : 0, code);
+            fx?.Set(weapon != null ? weapon.id + CharacterRigSpec.WeaponMetaOffset : 0, code);
             fxFrame = -1;
         }
 
         public int WeaponFxCode => fxCode;
 
-        /// <summary>
-        /// Tên và thẻ sứ quân trên đầu (<see cref="CharacterLabel"/>), đặt theo khung nhân vật và hướng quay. <paramref name="self"/>:
-        /// nhân vật của mình (tên CYAN), người khác tên trắng. <paramref name="clan"/> null là chưa vào sứ quân. Gọi lại để đổi chữ.
-        /// </summary>
         public CharacterLabel ShowLabel(string name, bool self, ClanTag clan)
         {
             if (label == null) label = new CharacterLabel(parent, CharacterFxArt.Load(), StageUnit);
@@ -207,7 +160,6 @@ namespace Games.UI
 
         void PlaceLabel() => label?.Place(FrameCenterX, FrameTopAbove);
 
-        /// <summary>Chạy động tác <paramref name="motion"/> (0–9 trong .meta) theo bảng tick <paramref name="steps"/>, từ bước đầu.</summary>
         public void Play(int motion, int[] steps, bool loop = true)
         {
             if (motion == this.motion && steps == table) return;
@@ -229,9 +181,8 @@ namespace Games.UI
             }
             else if (fx != null && fxCode != 0)
             {
-                // Hiệu ứng chạy theo giờ chung, không theo bước động tác: vẽ lại khi sang khung vòng hoặc bước nhịp mới.
                 double t = Time.unscaledTimeAsDouble;
-                int frame = (int)(t * WeaponFx.LoopFps) * 1000 + (int)(t * WeaponFx.PulseFps) % 1000;
+                int frame = (int)(t * WeaponFx.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFx.PulseFps) % CharacterRigSpec.FxFrameKey;
                 if (frame != fxFrame) PlaceFx(step);
             }
         }
@@ -252,15 +203,14 @@ namespace Games.UI
             PlaceFx(s);
         }
 
-        /// <summary>Hiệu ứng theo khung vũ khí đang vẽ: số khung trong .meta là chỉ số mục <c>subs</c> của wfx (16 khung ↔ 16 mục).</summary>
         void PlaceFx(int s)
         {
             if (fx == null) return;
             double t = Time.unscaledTimeAsDouble;
-            fxFrame = (int)(t * WeaponFx.LoopFps) * 1000 + (int)(t * WeaponFx.PulseFps) % 1000;
-            Part p = parts[WeaponSlot];
+            fxFrame = (int)(t * WeaponFx.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFx.PulseFps) % CharacterRigSpec.FxFrameKey;
+            Part p = parts[CharacterRigSpec.WeaponSlot];
             Sprite[] steps = p != null && motion < p.sprites.Length ? p.sprites[motion] : null;
-            if (fxCode == 0 || steps == null || steps.Length == 0 || !images[WeaponSlot].enabled)
+            if (fxCode == 0 || steps == null || steps.Length == 0 || !images[CharacterRigSpec.WeaponSlot].enabled)
             {
                 fx.Hide();
                 return;
@@ -271,7 +221,6 @@ namespace Games.UI
             fx.Place(p.frames[motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t);
         }
 
-        /// <summary>Tấm theo số, đã cắt sẵn mọi khung của mọi động tác; null nếu không có tấm .meta phiên bản 3.</summary>
         Part Get(int id)
         {
             if (id <= 0 || art == null) return null;
@@ -281,7 +230,7 @@ namespace Games.UI
             if (sheet != null && sheet.image != null && sheet.meta != null)
             {
                 SpriteMeta meta = SpriteMeta.Parse(sheet.meta.bytes);
-                if (meta.version == 3)
+                if (meta.version == CharacterRigSpec.MetaVersion)
                 {
                     Texture2D texture = sheet.image.texture;
                     part = new Part
@@ -308,9 +257,8 @@ namespace Games.UI
                             SpriteFrame f = meta.frames[st.frame];
                             if (f.IsEmpty) continue;
                             part.frames[a][i] = st.frame;
-                            // Toạ độ trong .meta tính từ góc trên-trái của tấm; Unity tính từ góc dưới-trái.
                             var rect = new Rect(f.x, texture.height - f.y - f.height, f.width, f.height);
-                            part.sprites[a][i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100);
+                            part.sprites[a][i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), CharacterRigSpec.SpritePixelsPerUnit);
                         }
                     }
                 }
@@ -319,16 +267,12 @@ namespace Games.UI
             return part;
         }
 
-        /// <summary>
-        /// Đổi màu lớp <paramref name="i"/> theo kênh của ô (<see cref="CharacterLook.RecolorChannel"/>) khi lựa chọn có màu đích
-        /// khác màu gốc và tấm có mặt nạ; không thì giữ màu vẽ.
-        /// </summary>
         void Paint(int i)
         {
             Part p = parts[i];
             Image image = images[i];
             int channelId = CharacterLook.RecolorChannel(i);
-            RecolorChannel channel = channelId == 2 ? RecolorChannel.Hair : RecolorChannel.Skin;
+            RecolorChannel channel = channelId == CharacterRigSpec.HairChannel ? RecolorChannel.Hair : RecolorChannel.Skin;
             CharacterChoice choice = channel == RecolorChannel.Hair ? hairColor : skin;
             if (p == null || channelId == 0 || art == null || art.recolor == null || p.mask == null
                 || !choice.Recolors || !Recolor.Changes(channel, choice.palette[0]))
@@ -337,8 +281,8 @@ namespace Games.UI
                 return;
             }
             if (materials[i] == null) materials[i] = new Material(art.recolor) { name = image.name + " Recolor" };
-            materials[i].SetTexture("_MaskTex", p.mask);
-            materials[i].SetTexture("_RampTex", Ramp(channel, choice.palette[0]));
+            materials[i].SetTexture(CharacterRigSpec.MaskProperty, p.mask);
+            materials[i].SetTexture(CharacterRigSpec.RampProperty, Ramp(channel, choice.palette[0]));
             image.material = materials[i];
         }
 
@@ -362,10 +306,6 @@ namespace Games.UI
             return ramp;
         }
 
-        /// <summary>
-        /// Huỷ các Material đổi màu và dải màu của nhân vật này khi khung bị huỷ (đổi bản đồ, đóng cửa sổ Bản thân): chúng tạo bằng
-        /// <c>new</c> nên Unity không tự giải phóng theo GameObject.
-        /// </summary>
         void Release()
         {
             for (int i = 0; i < materials.Length; i++)
@@ -380,7 +320,6 @@ namespace Games.UI
             fx = null;
         }
 
-        // Test EditMode huỷ bằng DestroyImmediate: khi đó Destroy báo lỗi, nên dùng DestroyImmediate ngoài chế độ chơi.
         static void Free(Object o)
         {
             if (Application.isPlaying) Object.Destroy(o);

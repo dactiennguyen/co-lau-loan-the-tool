@@ -1,28 +1,22 @@
 using System;
+using Games.Core.Specs;
 
 namespace Games.Core.Art
 {
-    /// <summary>Chữ nhật cắt trên tấm ảnh (điểm ảnh, gốc trên-trái).</summary>
     public readonly struct FxFrame
     {
         public readonly int x, y, width, height;
         public FxFrame(int x, int y, int width, int height) { this.x = x; this.y = y; this.width = width; this.height = height; }
     }
 
-    /// <summary>Một mảnh của bước: vẽ khung <see cref="frame"/> ở (<see cref="dx"/>, <see cref="dy"/>) trong hộp động tác.</summary>
     public readonly struct FxPiece
     {
         public readonly int frame, dx, dy;
         public FxPiece(int frame, int dx, int dy) { this.frame = frame; this.dx = dx; this.dy = dy; }
     }
 
-    /// <summary>
-    /// Một động tác của tấm <c>.fx</c>: hộp <see cref="width"/> × <see cref="height"/> (điểm ảnh tấm), cờ neo kiểu J2ME
-    /// <see cref="anchor"/>, các bước (mỗi bước một hay nhiều mảnh) và bảng nhịp → bước (−1 là nhịp không vẽ).
-    /// </summary>
     public sealed class FxAction
     {
-        /// <summary>Cờ neo J2ME, như <c>sqdx.a(sql, …)</c> (0xb1053c) đọc: 1 giữa ngang, 8 phải, 2 giữa dọc, 32 đáy.</summary>
         public const int HCenter = 1, VCenter = 2, Left = 4, Right = 8, Top = 16, Bottom = 32;
 
         public int id, width, height, anchor, extra;
@@ -30,10 +24,8 @@ namespace Games.Core.Art
         public FxPiece[][] steps = new FxPiece[0][];
         public short[] ticks = new short[0];
 
-        /// <summary>Số nhịp của một vòng.</summary>
         public int Length => ticks.Length;
 
-        /// <summary>Bước ở nhịp <paramref name="tick"/> (đếm từ 0): lặp thì quay vòng, không lặp thì dừng ở nhịp cuối; −1 là không vẽ.</summary>
         public int StepAt(long tick)
         {
             if (ticks.Length == 0) return -1;
@@ -43,10 +35,6 @@ namespace Games.Core.Art
             return step >= 0 && step < steps.Length ? step : -1;
         }
 
-        /// <summary>
-        /// Góc trên-trái của hộp khi neo ở (<paramref name="x"/>, <paramref name="y"/>), hộp đã chia <paramref name="divisor"/>
-        /// (<c>sqdx.c</c>): giữa ngang trừ nửa rộng, phải trừ cả rộng, giữa dọc trừ nửa cao, đáy trừ cả cao (0xb115a4…0xb1176c). [Đo code]
-        /// </summary>
         public (int x, int y) Origin(int x, int y, int divisor = 1)
         {
             int w = width / Math.Max(1, divisor), h = height / Math.Max(1, divisor);
@@ -58,26 +46,14 @@ namespace Games.Core.Art
         }
     }
 
-    /// <summary>
-    /// File <c>.fx</c> của tấm quái, NPC và hiệu ứng (<c>N + 9</c> đi với ảnh <c>N.png</c>; docs/app/events/06-map-mobs.md#ảnh-quái,
-    /// docs/app/map-entities.md). Big-endian, đọc hết tới byte cuối ở cả 86 tấm quái, 39 tấm NPC và các tấm hiệu ứng:
-    /// <code>
-    /// u8 2; i32 mã tấm; u16 rộng; u16 cao; u8 0; u16 số khung; số khung × (u16 x, y, w, h)
-    /// u8 số động tác; mỗi động tác: u8 id; u16 rộng hộp; u16 cao hộp; u8 neo; u8 lặp; u16 phụ; u8 số bước;
-    ///   số bước × (u8 số mảnh; số mảnh × (u16 khung; i16 dx; i16 dy)); u16 n; n × i16 bước của mỗi nhịp (−1 không vẽ)
-    /// </code>
-    /// Trong game là <c>com.mh.sqdu</c> (khung <c>m</c>/<c>n</c>) và <c>sqdv</c> (động tác), vẽ bằng <c>com.mh.sqdx</c>.
-    /// </summary>
     public sealed class FxSheet
     {
-        /// <summary>Một nhịp = một tick 40 ms của bộ đếm <c>sqfa.o</c>, lớp chung của NPC, quái và nhân vật (Frida: <c>sqfa.o</c> của <c>sqci</c> tăng ~40 ms mỗi bước, docs/app/character-sprites.md#nhịp-động-tác; tick <c>com.mh.sqes</c> 0.04 ở 0xbdbbe0). [Đo code + Frida]</summary>
-        public const float TickSeconds = 0.04f;
+        public const float TickSeconds = FxSpec.TickSeconds;
 
         public int version, sheet, width, height;
         public FxFrame[] frames = new FxFrame[0];
         public FxAction[] actions = new FxAction[0];
 
-        /// <summary>Động tác có mã <paramref name="id"/>, hoặc null.</summary>
         public FxAction Action(int id)
         {
             foreach (FxAction a in actions)
@@ -90,7 +66,7 @@ namespace Games.Core.Art
             if (bytes == null) throw new ArgumentNullException(nameof(bytes));
             var r = new Reader(bytes);
             var s = new FxSheet { version = r.U8() };
-            if (s.version != 2) throw new FormatException("Phiên bản .fx " + s.version + " chưa biết");
+            if (s.version != FxSpec.FileVersion) throw new FormatException("Phiên bản .fx " + s.version + " chưa biết");
             s.sheet = r.I32();
             s.width = r.U16();
             s.height = r.U16();

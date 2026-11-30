@@ -1,19 +1,16 @@
 using Games.Core.Controls;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace Games.Controls
 {
-    /// <summary>
-    /// Joystick ảo: kéo núm trong vòng nền, hướng đẩy vào <see cref="GameInput.Move"/>.
-    /// Gắn vào vùng chạm (Image trong suốt, raycastTarget bật); tạo sẵn bằng <c>UiKit.Joystick</c>.
-    /// </summary>
     public sealed class VirtualJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         [SerializeField] RectTransform ring;
         [SerializeField] RectTransform knob;
         [Tooltip("Bán kính núm đi được, đơn vị giao diện")]
-        [SerializeField] float radius = 100;
+        [SerializeField] float radius = JoystickSpec.Radius;
         [Tooltip("Chạm chỗ nào trong vùng thì vòng nền dời tới đó")]
         [SerializeField] bool floating = true;
         [SerializeField] float deadZone = Stick.DefaultDeadZone;
@@ -21,7 +18,6 @@ namespace Games.Controls
         Vector2 home;
         int pointer = int.MinValue;
 
-        /// <summary>Hướng hiện tại, độ dài 0–1.</summary>
         public Vector2 Value { get; private set; }
 
         public void Setup(RectTransform ring, RectTransform knob, float radius, bool floating)
@@ -43,7 +39,6 @@ namespace Games.Controls
             if (pointer != int.MinValue) return;
             pointer = e.pointerId;
             var area = (RectTransform)ring.parent;
-            // Điểm chạm tính từ pivot của vùng; vòng nền neo ở giữa vùng nên trừ đi tâm vùng.
             if (floating && RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out Vector2 local))
                 ring.anchoredPosition = local - area.rect.center;
             OnDrag(e);

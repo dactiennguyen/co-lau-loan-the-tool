@@ -44,7 +44,6 @@ namespace Games.Tests
             Board b = Parse(
                 "01230123", "12301230", "23012301", "30123012",
                 "01230123", "12301230", "23012301", "00123012");
-            // Hàng 7: "00123012", đổi (6,2)=0 với (7,2)=1 thành "000" ở hàng 7.
             var m = new Move(6, 2, 7, 2);
             Assert.IsTrue(Rules.IsLegal(b, m));
             Outcome o = Rules.Play(b, m, new ListRefill(new short[] { 4, 5, 4 }));
@@ -86,7 +85,6 @@ namespace Games.Tests
                 "F0012345", "12345123", "23451234", "34512345",
                 "45123451", "51234512", "12345123", "23451234");
             Outcome o = Rules.Settle(b, null);
-            // Đoạn F00 ở hàng 0, nổ 3×3 quanh (0,0) thêm (1,0),(1,1).
             Assert.AreEqual(5, o.Total);
         }
 
@@ -260,7 +258,6 @@ namespace Games.Tests
         [Test]
         public void Options_are_the_s2c8_of_an_account_without_character()
         {
-            // s2c/8 bắt ngày 29/11 (captures/co1-2026-11-29/s2c8-items.json): 18 mục, docs/app/character-creation-options.md.
             CharacterOptionSet o = CharacterOptionSet.Default();
             int m = CharacterChoice.Male, f = CharacterChoice.Female;
             CollectionAssert.AreEqual(new[] { "Khôi Ngô", "Vui Vẻ", "Chất Phác", "Đa Nghi", "Kiên Định" }, Names(o, CharacterOptionSet.Face, m));
@@ -284,7 +281,6 @@ namespace Games.Tests
         [Test]
         public void Standing_holds_step_0_for_10_ticks_and_step_1_for_8_as_the_game()
         {
-            // sqci.a[0] đọc bằng Frida (game 1.1.2, 29/11); tick 40 ms (video: 0,40 s rồi 0,32 s).
             Assert.AreEqual(18, CharacterMotion.Stand.Length);
             Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0));
             Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0.39));
@@ -296,10 +292,6 @@ namespace Games.Tests
 
     public class PlatformBodyTests
     {
-        /// <summary>
-        /// Bản đồ 10 cột × 8 hàng toàn không khí (15), hàng 6 là đất (27), một nền mỏng (27) ở hàng 3 cột 5–9, và một ô dốc
-        /// lên bên phải (89) ở hàng 5 cột 2.
-        /// </summary>
         static MapLayout Field()
         {
             const int rows = 8, cols = 10;
@@ -341,7 +333,6 @@ namespace Games.Tests
         [Test]
         public void Jumps_up_through_a_platform_and_lands_on_it()
         {
-            // Nền ở hàng 3 (y 144), mặt đất y 288: cao 144 < 205 nên nhảy xuyên lên rồi đứng trên nền.
             var b = new PlatformBody(Field(), 6 * 48 + 10, 6 * 48);
             b.Step(0, true);
             for (int i = 0; i < 500 && b.State != MoveState.Land; i++) b.Step(0, false);
@@ -351,7 +342,6 @@ namespace Games.Tests
         [Test]
         public void Walks_up_a_slope_one_to_one()
         {
-            // Dốc 89 ở hàng 5 cột 2: mặt dốc = đáy ô − (x − mép trái), từ 288 ở x 96 lên 240 ở x 144.
             var b = new PlatformBody(Field(), 90, 6 * 48);
             for (int i = 0; i < 4; i++) b.Step(1, false);
             Assert.AreEqual(MoveState.Run, b.State);
@@ -361,7 +351,6 @@ namespace Games.Tests
         [Test]
         public void Falls_like_the_game_l_starts_at_1_adds_2_and_caps_at_the_jump_strength()
         {
-            // sqcf.a trạng thái 6: m.b += d(l); l += 2; l = min(l, a); sqlp.f(6) đặt l = 1. d(1, 3, 5 … 15, 16) = 1, 4, 7 … 22, 24.
             var b = new PlatformBody(Field(), 30, 0);
             Assert.AreEqual(MoveState.Fall, b.State);
             var steps = new System.Collections.Generic.List<float>();
@@ -378,16 +367,13 @@ namespace Games.Tests
         public void Jump_strength_from_the_move_stat_is_also_the_fall_cap()
         {
             var b = new PlatformBody(Field(), 30, 0);
-            b.SetMoveStat(0);   // a = 14, i = d(7) = 10
+            b.SetMoveStat(0);
             Assert.AreEqual((14, 10), (b.JumpStrength, b.RunSpeed));
             float last = 0;
             for (int i = 0; i < 9; i++) { float y = b.Y; b.Step(0, false); last = b.Y - y; }
             Assert.AreEqual(PlatformBody.Server(14), last, 0.001, "rơi tối đa d(14) = 21 mỗi tick");
         }
 
-        /// <summary>
-        /// 10 × 10: đất ở hàng 8, nền ở hàng 4 cột 3–9 với ô 51 (đất + thang) ở cột 5, thang 47 ở cột 5 hàng 5–7.
-        /// </summary>
         static MapLayout LadderField()
         {
             const int rows = 10, cols = 10;
@@ -485,7 +471,6 @@ namespace Games.Tests
         [Test]
         public void Stays_on_a_ledge_while_an_inset_column_is_over_ground_then_falls()
         {
-            // Field: đất hàng 6 khắp nơi; nền hàng 3 cột 5–9. Mép trái nền ở x = 240: cột dò m.a + m.c − 7 = X + 5,5.
             var b = new PlatformBody(Field(), 7 * 48, 3 * 48);
             b.X = 240 - 5;
             b.Step(0, false);
@@ -498,7 +483,6 @@ namespace Games.Tests
         [Test]
         public void Falling_past_the_lowest_row_stays_falling_at_the_map_bottom()
         {
-            // Cột không có đất: sqt.b kẹp chân ở đáy (D), sqss.c ngoài lưới trả 0 nên không chạm đất, vẫn trạng thái rơi.
             MapLayout l = Field();
             for (int r = 0; r < l.rows; r++) l.types[r * l.cols + 0] = 15;
             var b = new PlatformBody(l, 20, 48);
@@ -511,7 +495,6 @@ namespace Games.Tests
         [Test]
         public void A_jump_tap_in_a_frame_without_a_tick_is_not_lost_and_runs_diagonally()
         {
-            // 60 khung/s: khung 16 ms đầu không có tick 40 ms; trước đây cờ nhảy mất ngay khung đó.
             var b = new PlatformBody(Field(), 30, 6 * 48);
             b.Update(1 / 60f, 1, 0, true, true);
             Assert.AreEqual(MoveState.Stand, b.State, "chưa tới tick");
@@ -522,7 +505,6 @@ namespace Games.Tests
             for (int i = 0; i < 6; i++) b.Update(1 / 60f, 1, 0, false, false);
             Assert.Greater(b.X, x, "đi ngang trên không");
             Assert.Less(b.Y, 6 * 48);
-            // Nhảy xoá cờ (0x8f54fc): giữ lên mà không bấm lại thì chạm đất không nhảy tiếp.
             b.Update(0.04f, 0, -1, false, true);
             for (int i = 0; i < 80; i++) b.Update(0.04f, 0, -1, false, true);
             Assert.AreEqual(MoveState.Stand, b.State);
@@ -541,7 +523,6 @@ namespace Games.Tests
         [Test]
         public void A_ladder_up_to_row_0_stops_at_the_map_top_and_stays_on_the_ladder()
         {
-            // Thang cột 5 từ hàng 0 tới hàng 7 (không có ô 51): hàng (m.b + d(10))/48 chia nguyên kiểu Java vẫn là 0, sqt.b kẹp m.b ≥ 0.
             MapLayout l = LadderField();
             for (int r = 0; r < 5; r++) l.types[r * l.cols + 5] = 47;
             var b = new PlatformBody(l, 5 * 48 + 24, 8 * 48);
@@ -555,7 +536,6 @@ namespace Games.Tests
         [Test]
         public void Climbing_up_into_a_ladder_tile_with_ground_stands_on_that_platform()
         {
-            // Thang tiếp lên trên nền (ô 51 ở hàng 4): chân vào ô 51 mà đầu vẫn ở thang thì sqcf.f = chân − đáy ô (âm), rời thang.
             MapLayout l = LadderField();
             for (int r = 1; r < 4; r++) l.types[r * l.cols + 5] = 47;
             var b = new PlatformBody(l, 5 * 48 + 24, 8 * 48) { RunSpeed = 11 };
@@ -570,7 +550,6 @@ namespace Games.Tests
         [Test]
         public void Ladder_animation_runs_forward_both_ways_and_shifts_one_step_on_direction_change()
         {
-            // sqlp.a_() chỉ tăng bước (o + 1) khi sqlp.o; đổi lên → xuống gọi sqcq.k() (o − 1), xuống → lên gọi sqcq.j() (o + 1).
             MapLayout l = LadderField();
             for (int r = 0; r < 5; r++) l.types[r * l.cols + 5] = 47;
             var b = new PlatformBody(l, 5 * 48 + 24, 8 * 48);
@@ -590,7 +569,6 @@ namespace Games.Tests
         [Test]
         public void In_the_air_a_wall_at_feet_height_blocks_without_pushing()
         {
-            // sqcf.a(sqlp, sqno, sqss, sqt) 0x933078: cờ đẩy 0, rồi dò thêm ô ở hàng chân (m.b + m.d)/48 bằng sqt.g khi đi phải.
             MapLayout f = Field();
             f.types[5 * f.cols + 4] = 26;
             var b = new PlatformBody(f, 170, 250);
@@ -605,7 +583,6 @@ namespace Games.Tests
         [Test]
         public void Flying_stops_at_walls_but_not_at_slopes_on_their_open_side()
         {
-            // Cột 4 là mã 0 (không bit nào): sqt.g và sqt.h đều true, tường cả hai phía.
             MapLayout f = Field();
             for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 0;
             var b = new PlatformBody(f, 3 * 48 + 20, 6 * 48) { Flying = true };
@@ -630,7 +607,6 @@ namespace Games.Tests
         static string MapsDir() =>
             Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
 
-        /// <summary>Thả nhân vật ở mỗi 3 cột rồi chạy hết bản đồ hai chiều, mọi lưới server: không bao giờ ra ngoài bản đồ (sqt.b kẹp).</summary>
         [Test]
         public void Walking_every_floor_never_leaves_the_map()
         {
@@ -678,7 +654,6 @@ namespace Games.Tests
                     if (!b.Grounded) continue;
                     tried++;
                     float x0 = b.X, y0 = b.Y, top = b.Y;
-                    // 60 khung/s, bấm nhảy một khung rồi giữ chéo lên-phải (cờ sqcf.e[0] giữ tới tick sau).
                     b.Update(1 / 60f, 1, -1, true, true);
                     for (int i = 0; i < 30; i++) { b.Update(1 / 60f, 1, -1, false, true); top = Math.Min(top, b.Y); }
                     if (top < y0 - 40 && b.X > x0 + 20) ok++;
@@ -723,7 +698,6 @@ namespace Games.Tests
             Assert.AreEqual(0xFFD4B4, DayNight.BackdropTint(20));
             Assert.AreEqual(0x4D619E, DayNight.BackdropTint(23));
             Assert.AreEqual(0x7F7F7F, DayNight.Tint(-50));
-            // Đáy ảnh 10045 (153, 149, 181) × 0x4D619E ≈ (46, 56, 112): màu tối dưới nền ở Hang Bạch Hổ (ảnh 1.1.2).
             Assert.AreEqual(46, 153 * 0x4D / 255);
             Assert.AreEqual(56, 149 * 0x61 / 255);
             Assert.AreEqual(112, 181 * 0x9E / 255);
@@ -732,18 +706,15 @@ namespace Games.Tests
         [Test]
         public void Hour_is_vietnam_time_and_the_setting_and_asset_tier_gate_the_tint()
         {
-            // sqtp.c(ms) = ((ms + 25 200 000) mod 86 400 000)/3 600 000: giờ UTC+7 cố định.
             Assert.AreEqual(7, DayNight.Hour(0));
             Assert.AreEqual(0, DayNight.Hour(17 * 3600000L));
             Assert.AreEqual(22, DayNight.Hour(new DateTimeOffset(2026, 11, 30, 15, 58, 0, TimeSpan.Zero).ToUnixTimeMilliseconds()));
-            // sqst.a(int, int): time_of_day 1–3 thì dùng, 0 (auto) hay lạ thì theo giờ.
             Assert.AreEqual(DayNight.Dusk, DayNight.Period(2, 12));
             Assert.AreEqual(DayNight.Night, DayNight.Period(DayNight.Auto, 23));
             Assert.AreEqual(DayNight.Day, DayNight.Period(4, 12));
-            // sqk.b(int): bậc 1, 2, 4.
             CollectionAssert.AreEqual(new[] { false, true, true, false, true, false }, Enumerable.Range(0, 6).Select(DayNight.Enabled).ToArray());
             Assert.IsFalse(DayNight.Enabled(-1));
-            long night = new DateTimeOffset(2026, 11, 30, 16, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(); // 23:00 ở Việt Nam
+            long night = new DateTimeOffset(2026, 11, 30, 16, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
             Assert.AreEqual(0x4D619E, DayNight.BackdropTint(night, DayNight.Auto, true));
             Assert.AreEqual(-1, DayNight.BackdropTint(night, DayNight.Day, true));
             Assert.AreEqual(-1, DayNight.BackdropTint(night, DayNight.Auto, false));
@@ -782,7 +753,6 @@ namespace Games.Tests
         [Test]
         public void Five_layers_in_the_game_order_hat_replaces_hair_empty_slots_draw_defaults()
         {
-            // Nhân vật thử trên Hang Bạch Hổ (Frida đọc sqci.x, 29/11): 99000, 60100, 97400, 77400, 83100.
             var worn = new CharacterLook { gender = 1, face = 60100, hair = 50000, hat = 97400, clothing = 77400, weapon = 83100 };
             CollectionAssert.AreEqual(new[] { 99000, 60100, 97400, 77400, 83100 }, worn.Layers());
             worn.hideHat = true;
@@ -856,7 +826,6 @@ namespace Games.Tests
 
     public class ArtTests
     {
-        // 60399.meta rút gọn: một khung, một động tác hai bước (đứng thở), như docs/app/character-sprites.md.
         static readonly byte[] Version3 =
         {
             3, 0, 0, 0xEB, 0x8C, 0, 64, 0x01, 0x1E, 1, 0, 1,
@@ -866,7 +835,6 @@ namespace Games.Tests
             0, 0, 0, 60, 0, 40,
         };
 
-        // 91399.meta rút gọn: đồ sự kiện, động tác 0 có hai bước với toạ độ âm.
         static readonly byte[] Version1 = { 1, 0, 1, 0x64, 0xA4, 1, 0, 1, 2, 0, 0, 12, 0xFF, 0xEE, 0, 0, 12, 0xFF, 0xED };
 
         [Test]
@@ -917,19 +885,16 @@ namespace Games.Tests
         [Test]
         public void Colours_of_the_option_list_use_the_ramp_the_game_built()
         {
-            // Đọc trong game 1.1.2 bằng Frida (captures/cc1-2026-11-29/ramps.json): tóc D1F9FF, ô 112 = CCF9FF, ô 0 đen, ô 255 trắng.
             uint[] hair = Recolor.Ramp(RecolorChannel.Hair, 0xFFD1F9FF);
             Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, 0xD1F9FF));
             Assert.AreEqual(0xFFCCF9FFu, hair[112]);
             Assert.AreEqual(0xFF000000u, hair[0]);
             Assert.AreEqual(0xFFFFFFFFu, hair[255]);
             Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
-            // Mọi màu trong bộ lựa chọn (tóc số 2–15, da số 2–5) đều có dải do game dựng (ramps2.json); số 1 giữ nguyên màu.
             for (int i = 1; i < CharacterOptionSet.HairColors.Length; i++)
                 Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSet.HairColors[i]), "hair " + (i + 1));
             for (int i = 1; i < CharacterOptionSet.SkinColors.Length; i++)
                 Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSet.SkinColors[i]), "skin " + (i + 1));
-            // Tóc số 3 (82817E, đọc 29/11 lần hai): ô 0 đen, ô 255 trắng như mọi dải.
             uint[] grey = Recolor.Ramp(RecolorChannel.Hair, 0xFF82817E);
             Assert.AreEqual(0xFF000000u, grey[0]);
             Assert.AreEqual(0xFFFFFFFFu, grey[255]);
@@ -942,7 +907,6 @@ namespace Games.Tests
             Assert.AreEqual(15, o.Count(CharacterOptionSet.HairColor));
             Assert.AreEqual(5, o.Count(CharacterOptionSet.Skin));
             Assert.AreEqual("Đen", o.Get(CharacterOptionSet.HairColor, 0).name);
-            // Số 4 của server (ô 3) là đỏ CA1C19, như khối ngoại hình của người chơi.
             Assert.AreEqual(0xFFCA1C19u, o.Get(CharacterOptionSet.HairColor, 3).palette[0]);
             Assert.AreEqual(0xFFE2E1E6u, o.Get(CharacterOptionSet.Skin, 3).palette[0]);
         }
@@ -954,7 +918,6 @@ namespace Games.Tests
             Assert.AreEqual(0xFED3BAu, Recolor.MainColor(RecolorChannel.Skin));
             Assert.IsFalse(Recolor.Changes(RecolorChannel.Hair, 0xFF77778D), "the game builds no ramp for the main colour itself");
             uint[] ramp = Recolor.Ramp(RecolorChannel.Hair, 0xFF123456);
-            // Mốc tóc ở 121,5/255, giữa hai ô: cả hai ô đều sát màu đích.
             int at = (int)(Recolor.Anchor(RecolorChannel.Hair) * 255);
             foreach (int i in new[] { at, at + 1 })
                 for (int shift = 0; shift < 24; shift += 8)
@@ -1008,7 +971,6 @@ namespace Games.Tests
 
     public class MapTests
     {
-        /// <summary>Thư mục lưới của server; test đọc file chỉ chạy khi có (mock.sh và lệnh test đặt CLLT_MAPS_DIR).</summary>
         static string MapsDir() =>
             Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
 
@@ -1021,7 +983,6 @@ namespace Games.Tests
         [Test]
         public void Map_packet_reads_the_bytes_the_server_writes()
         {
-            // Như map_body của game-server: u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y, NPC, cổng, u8 có lưới, lưới.
             byte[] payload =
             {
                 0, 1, 0, 3, (byte)'L', (byte)'a', (byte)'g', 0x13, 0x80, 0x02, 0xE0, 0, 200, 0x01, 0x90,
@@ -1082,7 +1043,7 @@ namespace Games.Tests
         [Test]
         public void Offline_map_is_a_map_packet_of_M1()
         {
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");   // WorldScreen.OfflineMap
+            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");
             Assert.NotNull(asset, "Resources/OfflineMap.bytes (npm run export:maps)");
             MapData m = MapPacket.Read(asset.bytes);
             Assert.AreEqual((1, "Làng Thanh Khê", 4992, 736), (m.id, m.name, m.width, m.height));

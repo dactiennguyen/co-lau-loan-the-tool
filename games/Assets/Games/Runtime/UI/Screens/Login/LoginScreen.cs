@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,16 +25,16 @@ namespace Games.UI.Screens
                 return;
             }
             fps = AuthChrome.Build(root, App);
-            RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", UiSpec.Login.PanelSize, UiSpec.Login.PanelOffset, UiSpec.Login.Title);
-            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Login.Username);
-            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, UiSpec.Login.Password);
+            RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
+            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, LoginScreenSpec.Username);
+            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, LoginScreenSpec.Password);
             remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", GameApp.Prefs.Remember);
-            UiKit.Place((RectTransform)remember.transform, UiSpec.Login.Remember);
+            UiKit.Place((RectTransform)remember.transform, LoginScreenSpec.Remember);
             message = Message(panel);
-            UiKit.Place(message.rectTransform, new UnityEngine.Rect(31, 190, 393, 44));
-            submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, UiSpec.Login.LoginButton);
-            AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, UiSpec.Login.RegisterButton);
-            agree = AuthChrome.Agree(panel, UiSpec.Login.AgreeBox, UiSpec.Login.AgreeText, true);
+            UiKit.Place(message.rectTransform, LoginScreenSpec.Message);
+            submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
+            AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
+            agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
             Keyboard(Submit, username, password);
         }
 
@@ -48,8 +49,7 @@ namespace Games.UI.Screens
 
         protected override void Update()
         {
-            // Chuỗi của com.mh.x.sqn.a(fps, ping): "FPS: " + fps + " | Ping: " + ping + "ms"; chưa có kết nối thì "--" như HUD. [Đo code]
-            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f))} | Ping: --";
+            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, LoginScreenSpec.FpsMinDeltaTime))} | Ping: --";
         }
 
         async void Submit()
@@ -85,8 +85,6 @@ namespace Games.UI.Screens
             username.interactable = password.interactable = !on;
         }
 
-        // Khung ảnh: hàng máy chủ (sqht.create) chiếm chỗ dòng báo cũ, và game báo lỗi đăng nhập bằng hộp thoại
-        // ("Chưa nhập tài khoản và mật khẩu!" trong bảng chuỗi sqht), nên báo bằng toast thay vì dòng chữ trong khung.
         new void Say(Text target, string text, bool ok = false)
         {
             if (!usesArtwork) { base.Say(target, text, ok); return; }

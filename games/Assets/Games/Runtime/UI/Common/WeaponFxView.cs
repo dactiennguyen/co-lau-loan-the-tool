@@ -1,16 +1,10 @@
 using Games.Core.Art;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Vẽ hiệu ứng vũ khí quanh lớp vũ khí của <see cref="CharacterRig"/>, như <c>sqci.a(sql, x, y, lật, …)</c> 0x95b030 của game:
-    /// trước lớp vũ khí là quầng (<c>af.sqg.a(sql, O, v, khung, …)</c> 0x23337d8), sau lớp vũ khí là vòng lửa/sét/băng
-    /// (<c>af.sqg.a(sql, O, v, khung, bước, …)</c> 0x23368dc) vẽ cộng sáng qua shader wfx.
-    /// Toạ độ là điểm ảnh của khung chung 168 × 162 (tấm ×2), cùng hệ với các lớp của rig.
-    /// <para>Chưa làm: sao lấp lánh của +16 (<c>af.sqg.b</c> 0x2344080, mục flashStar của JSON). [Chưa rõ]</para>
-    /// </summary>
     sealed class WeaponFxView
     {
         readonly CharacterFxArt art;
@@ -26,7 +20,7 @@ namespace Games.UI
             glow = FxQuad.Create("WeaponGlow", canvas);
             element = FxQuad.Create("WeaponFx", canvas);
             glow.transform.SetSiblingIndex(weaponSibling);
-            element.transform.SetSiblingIndex(weaponSibling + 2);
+            element.transform.SetSiblingIndex(weaponSibling + WeaponFxViewSpec.ElementSiblingOffset);
             if (art != null && art.glowShader != null) glowMaterial = new Material(art.glowShader) { name = "WeaponGlow" };
             if (art != null && art.fxShader != null) fxMaterial = new Material(art.fxShader) { name = "WeaponFx" };
             glow.material = glowMaterial;
@@ -35,7 +29,6 @@ namespace Games.UI
             Hide();
         }
 
-        /// <summary>Đặt vũ khí (mã <c>.meta</c> = tấm + 99) và số hiệu ứng (<see cref="WeaponFx.Code"/>); 0 là tắt.</summary>
         public void Set(int weaponMeta, int fxCode)
         {
             code = fxCode;
@@ -50,23 +43,17 @@ namespace Games.UI
             element.Clear();
         }
 
-        /// <summary>Huỷ hai Material tạo bằng <c>new</c> (Unity không tự giải phóng theo GameObject); gọi từ CharacterRig khi khung bị huỷ.</summary>
         public void Release(System.Action<Object> free)
         {
             if (glowMaterial != null) free(glowMaterial);
             if (fxMaterial != null) free(fxMaterial);
         }
 
-        // Bộ đệm dùng lại mỗi khung hình (PlaceFx chạy ~37 lần/giây mỗi nhân vật); FxQuad chép ra mảng riêng của nó.
         static readonly Vector2[] cornerBuf = new Vector2[4], uvBuf = new Vector2[4], posBuf = new Vector2[4], nearBuf = new Vector2[4];
         static readonly int[] rectBuf = new int[4];
-        static readonly int NearTexId = Shader.PropertyToID("_NearTex"), NearRectId = Shader.PropertyToID("_NearRect"),
-            EdgeId = Shader.PropertyToID("_Edge");
+        static readonly int NearTexId = Shader.PropertyToID(WeaponFxViewSpec.NearTexProperty), NearRectId = Shader.PropertyToID(WeaponFxViewSpec.NearRectProperty),
+            EdgeId = Shader.PropertyToID(WeaponFxViewSpec.EdgeProperty);
 
-        /// <summary>
-        /// Vẽ cho khung vũ khí <paramref name="sub"/> đặt ở (<paramref name="dx"/>, <paramref name="dy"/>) cỡ
-        /// <paramref name="w"/> × <paramref name="h"/> (điểm ảnh khung chung), lúc <paramref name="seconds"/>.
-        /// </summary>
         public void Place(int sub, float dx, float dy, int w, int h, double seconds)
         {
             int tier = WeaponFx.TierOf(code);
@@ -76,7 +63,6 @@ namespace Games.UI
                 return;
             }
             WfxSub s = sheet.subs[sub];
-            // Quầng: ô glow của khung = khung vũ khí nới glowPad mỗi phía, tô màu bậc, độ đục có nhịp.
             if (weapon.glow != null && glowMaterial != null && s.glow[2] > 0)
             {
                 uint rgb = WeaponFx.TierColors[tier];
@@ -97,7 +83,6 @@ namespace Games.UI
                 element.Clear();
                 return;
             }
-            // Khung loop vẽ theo toạ độ khung 0 rồi biến đổi affine sang khung này; khung smear đã ở toạ độ khung này.
             float[] affine = s.smear ? null : s.affine;
             Vector2[] local = Corners(f.ox, f.oy, f.w, f.h, affine, cornerBuf);
             Vector2[] pos = posBuf, near = nearBuf;
@@ -105,7 +90,6 @@ namespace Games.UI
             for (int i = 0; i < 4; i++)
             {
                 pos[i] = new Vector2(dx + local[i].x, dy + local[i].y);
-                // Ảnh độ gần của khung = khung vũ khí nới nearPad mỗi phía; toạ độ ảnh y xuống, UV Unity y lên.
                 float px = s.near[0] + sheet.nearPad + local[i].x, py = s.near[1] + sheet.nearPad + local[i].y;
                 near[i] = new Vector2(px / nw, 1 - py / nh);
             }
@@ -118,7 +102,6 @@ namespace Games.UI
             element.SetQuad(pos, Uv(page, rectBuf, uvBuf), near, Color.white);
         }
 
-        /// <summary>Bốn góc (trên-trái, trên-phải, dưới-phải, dưới-trái) của chữ nhật, qua affine 2 × 3 nếu có, ghi vào <paramref name="c"/>.</summary>
         static Vector2[] Corners(float x, float y, float w, float h, float[] a, Vector2[] c)
         {
             c[0] = new Vector2(x, y); c[1] = new Vector2(x + w, y); c[2] = new Vector2(x + w, y + h); c[3] = new Vector2(x, y + h);
@@ -136,12 +119,10 @@ namespace Games.UI
             return uv;
         }
 
-        /// <summary>Một tứ giác bất kỳ của uGUI với UV0 (trang hiệu ứng) và UV1 (ảnh độ gần), toạ độ khung chung × zoom.</summary>
         sealed class FxQuad : MaskableGraphic
         {
             public Texture texture;
             public bool uv1;
-            // Mảng riêng của quad (SetQuad chép vào): bộ đệm của WeaponFxView dùng chung giữa các quad.
             readonly Vector2[] pos = new Vector2[4], uv = new Vector2[4], nearUv = new Vector2[4];
             bool shown, hasNear;
             Texture lastTexture;
@@ -179,7 +160,6 @@ namespace Games.UI
                 shown = true;
                 Canvas c = canvas;
                 if (uv1 && c != null) c.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-                // Material chỉ cần làm bẩn khi đổi trang ảnh; thông số shader đặt thẳng lên Material dùng chung của quad.
                 if (texture != lastTexture)
                 {
                     lastTexture = texture;
@@ -192,7 +172,6 @@ namespace Games.UI
             {
                 vh.Clear();
                 if (!shown) return;
-                // Khung chung dùng điểm ảnh, y xuống; rect của FxQuad cùng cỡ canvas của rig, gốc ở góc trên-trái.
                 float z = rectTransform.parent is RectTransform p && p.sizeDelta.x > 0 ? p.sizeDelta.x / SpriteMeta.CanvasWidth : 1f;
                 for (int i = 0; i < 4; i++)
                 {

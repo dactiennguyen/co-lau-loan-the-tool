@@ -1,0 +1,45 @@
+namespace Games.Core.Specs
+{
+    // docs/app/map-entities.md#quái
+    public static class MobSpec
+    {
+        // docs/app/events/06-map-mobs.md
+        public static class Walker
+        {
+            public static readonly int[] DirX = { 0, 0, -1, 1 };
+            public const int DirLeft = 2, DirRight = 3;
+            public const int HitboxTrim = 18;
+            public const int RowLift = 7;
+            public const int SpeedMin = 2, SpeedMax = 4;
+        }
+
+        // docs/app/map-entities.md#quái
+        public static class Label
+        {
+            public const int SpriteDrop = 3;
+            public const int IconSize = 15, IconGap = 2;
+            public const int Line = 15;
+            public const int LinePad = 2;
+            public const int Height = Line + LinePad;
+            public const int LabelLift = 3;
+            public const int LabelOffset = SpriteDrop - (LabelLift + Height / 2);
+            public const string BoxImage = "ui/x1/dim_plate.png";
+            public const int BoxInset = 4;
+            public const float BoxAlpha = 77 / 255f;
+            public const int MaxElement = 5;
+            public const int BlobSheet = 9000;
+            public const int BlobMaxIcon = 2;
+        }
+
+        // docs/app/map-entities.md#quái
+        public static class NameColor
+        {
+            public const uint White = Palette.Opaque | Palette.NameWhite;
+            public const uint Red = Palette.Opaque | Palette.NameRed;
+            public const uint Gold = Palette.Opaque | Palette.NameGold;
+            public const uint Cyan = Palette.Opaque | Palette.NameCyan;
+            public const int BossKind = 2, EliteKind = 1;
+            public const int CyanLevelGap = 5;
+        }
+    }
+}

@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using Games.Core.Auth;
 using UnityEngine;
 using UnityEngine.UI;
+using Spec = Games.UI.Specs.ServerSelectSpec;
 
 namespace Games.UI.Screens
 {
-    /// <summary>Chọn máy chủ. Vào game: có nhân vật ở máy chủ đó thì tới sảnh, chưa có thì tạo nhân vật.</summary>
     public sealed class ServerSelectScreen : UiScreen
     {
         static readonly string[] LoadNames = { "Bảo trì", "Vắng", "Đông", "Đầy" };
@@ -17,25 +17,25 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
-            RectTransform card = Card(root, "Chọn máy chủ", null, 560, 580);
-            hello = UiKit.Label("Hello", card, "", 18, Theme.muted, TextAnchor.MiddleCenter);
-            UiKit.Size(hello.gameObject, height: 26);
+            RectTransform card = Card(root, "Chọn máy chủ", null, Spec.CardWidth, Spec.CardHeight);
+            hello = UiKit.Label("Hello", card, "", Spec.HelloFont, Theme.muted, TextAnchor.MiddleCenter);
+            UiKit.Size(hello.gameObject, height: Spec.HelloHeight);
             foreach (ServerInfo s in App.Servers)
             {
                 ServerInfo server = s;
-                Button b = UiKit.Button("Server " + s.id, card, "", () => Select(server), false, 56);
+                Button b = UiKit.Button("Server " + s.id, card, "", () => Select(server), false, Spec.RowHeight);
                 Text label = b.GetComponentInChildren<Text>();
                 label.alignment = TextAnchor.MiddleLeft;
-                label.rectTransform.offsetMin = new Vector2(20, 0);
-                label.text = s.name + (s.isNew ? "  <color=#6BD38B>MỚI</color>" : "");
+                label.rectTransform.offsetMin = new Vector2(Spec.RowTextInset, 0);
+                label.text = s.name + (s.isNew ? $"  <color={Hex(Spec.NewGreen)}>MỚI</color>" : "");
                 label.supportRichText = true;
-                Text sub = UiKit.Label("Status", b.transform, "", 16, Theme.muted, TextAnchor.MiddleRight);
+                Text sub = UiKit.Label("Status", b.transform, "", Spec.StatusFont, Theme.muted, TextAnchor.MiddleRight);
                 UiKit.Stretch(sub.rectTransform);
-                sub.rectTransform.offsetMax = new Vector2(-20, 0);
+                sub.rectTransform.offsetMax = new Vector2(-Spec.RowTextInset, 0);
                 rows.Add((s, (Image)b.targetGraphic, sub));
             }
             message = Message(card);
-            RectTransform buttons = UiKit.Row("Buttons", card, 12, 52);
+            RectTransform buttons = UiKit.Row("Buttons", card, Spec.ButtonSpacing, Spec.ButtonRowHeight);
             UiKit.Button("Logout", buttons, "Đăng xuất", () => App.Logout(), false);
             enter = UiKit.Button("Enter", buttons, "Vào game", Enter);
             Keyboard(Enter);
@@ -62,14 +62,16 @@ namespace Games.UI.Screens
             foreach (var (info, bg, sub) in rows)
             {
                 bool selected = App.Server == info;
-                bg.color = selected ? Color.Lerp(Theme.secondary, Theme.primary, 0.35f) : Theme.secondary;
+                bg.color = selected ? Color.Lerp(Theme.secondary, Theme.primary, Spec.SelectedTint) : Theme.secondary;
                 CharacterRecord c = characters.Find(x => x.serverId == info.id);
                 string load = LoadNames[Mathf.Clamp(info.load, 0, 3)];
-                string color = info.load == 0 ? "#F06A6A" : info.load >= 2 ? "#D98E2B" : "#6BD38B";
+                string color = Hex(info.load == 0 ? Spec.LoadDownRed : info.load >= 2 ? Spec.LoadBusyOrange : Spec.LoadOpenGreen);
                 sub.supportRichText = true;
                 sub.text = (c != null ? $"{c.name} · cấp {c.level}   " : "") + $"<color={color}>●</color> {load}";
             }
         }
+
+        static string Hex(uint rgb) => "#" + rgb.ToString("X6");
 
         async void Enter()
         {

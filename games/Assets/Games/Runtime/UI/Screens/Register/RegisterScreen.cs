@@ -4,14 +4,12 @@ using Games.Core.Auth;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using Layout = Games.UI.UiSpec.Register;
+using Games.Core.Specs;
+using Games.UI.Specs;
+using Layout = Games.UI.Specs.RegisterSpec;
 
 namespace Games.UI.Screens
 {
-    /// <summary>
-    /// Đăng ký với đúng các ô của form trong game: tên đăng nhập, mật khẩu, nhập lại, họ và tên,
-    /// ngày sinh (ba ô chọn ngày/tháng/năm), số điện thoại (chỉ gõ được chữ số), đồng ý điều khoản.
-    /// </summary>
     public sealed class RegisterScreen : UiScreen
     {
         RegisterArt art;
@@ -26,19 +24,18 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
-            art = Resources.Load<RegisterArt>("GameRegister");
-            UiKit.Stretch(UiKit.Image("Dim", root, new Color(0, 0, 0, 0.4f)).rectTransform);
+            art = Resources.Load<RegisterArt>(Layout.ArtResource);
+            UiKit.Stretch(UiKit.Image("Dim", root, UiColor.Of(Palette.Black, Layout.DimAlpha)).rectTransform);
             var panelImage = UiKit.Image("RegisterPanel", root, Color.white, art.panel);
-            panelImage.pixelsPerUnitMultiplier = 1f / 1.2f;
-            var panel = UiKit.Center(panelImage.rectTransform, Layout.PanelSize, new Vector2(0, 3));
+            panelImage.pixelsPerUnitMultiplier = Layout.PanelSlice;
+            var panel = UiKit.Center(panelImage.rectTransform, Layout.PanelSize, Layout.PanelOffset);
             Corner(panel, art.topLeft, 0, 1);
             Corner(panel, art.topRight, 1, 1);
             Corner(panel, art.bottomLeft, 0, 0);
             Corner(panel, art.bottomRight, 1, 0);
             var title = Picture(panel, "TitlePlate", art.title, Layout.Title);
-            title.pixelsPerUnitMultiplier = 1f / 1.2f;
-            // Tiêu đề: phông sqey.x = chelthmbd18 trắng viền BLACK (com.g.e.sqfx.c 0x2bcd13c). [Đo code]
-            var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, AuthArtwork.Size18, Color.white, TextAnchor.MiddleCenter, true);
+            title.pixelsPerUnitMultiplier = Layout.PanelSlice;
+            var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, AuthArtSpec.Size18, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
             close = Button(panel, "Back", art.close, Layout.Close, () => App.Show<LoginScreen>());
             username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountRules.UsernameMax, Layout.Username);
@@ -49,25 +46,24 @@ namespace Games.UI.Screens
             phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", InputKind.Digits, AccountRules.PhoneMax, Layout.Phone);
 
             var row = UiKit.Place(UiKit.Node("Agree", panel), Layout.Agreement);
-            var box = Picture(row, "Box", art.checkOff, new Rect(0, 4, 27, 27));
+            var box = Picture(row, "Box", art.checkOff, Layout.AgreeBox);
             var tick = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(tick.rectTransform);
             tick.raycastTarget = false;
-            // Một hàng: "lb-regular-14" + BLACK rồi "lb-white-14" + BLUE, hai lần (com.g.e.sqfx.c 0x2bd2388…0x2bd3d08). [Đo code]
-            var terms = AuthArtwork.ArtText("Label", row, "", art.regular, AuthArtwork.Size14, Color.black, TextAnchor.MiddleLeft);
-            UiKit.Place(terms.rectTransform, new Rect(31, 0, Layout.Agreement.width - 31, Layout.Agreement.height));
+            var terms = AuthArtwork.ArtText("Label", row, "", art.regular, AuthArtSpec.Size14, Color.black, TextAnchor.MiddleLeft);
+            UiKit.Place(terms.rectTransform, new Rect(Layout.AgreeTextX, 0, Layout.Agreement.width - Layout.AgreeTextX, Layout.Agreement.height));
             terms.raycastTarget = true;
-            AuthArtwork.Runs(row, art.regular, art.bold, 31, 0, Layout.Agreement.height,
+            AuthArtwork.Runs(row, art.regular, art.bold, Layout.AgreeTextX, 0, Layout.Agreement.height,
                 "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
             agree = row.gameObject.AddComponent<Toggle>();
             agree.targetGraphic = box;
             agree.graphic = tick;
             agree.toggleTransition = Toggle.ToggleTransition.None;
             submitButton = Button(panel, "Register", art.submit, Layout.RegisterButton, Submit);
-            ((Image)submitButton.targetGraphic).pixelsPerUnitMultiplier = 1f / 1.2f;
-            UiKit.Stretch(AuthArtwork.ArtText("Label", submitButton.transform, "Đăng ký ngay", art.bold, 19,
+            ((Image)submitButton.targetGraphic).pixelsPerUnitMultiplier = Layout.PanelSlice;
+            UiKit.Stretch(AuthArtwork.ArtText("Label", submitButton.transform, "Đăng ký ngay", art.bold, Layout.SubmitFont,
                 Color.white, TextAnchor.MiddleCenter).rectTransform);
-            message = AuthArtwork.ArtText("Message", panel, "", art.bold, 18, Color.white, TextAnchor.MiddleCenter, true);
+            message = AuthArtwork.ArtText("Message", panel, "", art.bold, Layout.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Place(message.rectTransform, Layout.Message);
 
             Keyboard(Submit, username, fullName, password, confirm, phone);
@@ -87,7 +83,7 @@ namespace Games.UI.Screens
         static void Corner(Transform parent, Sprite sprite, int x, int y)
         {
             var image = UiKit.Image(sprite.name, parent, Color.white, sprite);
-            UiKit.Corner(image.rectTransform, new Vector2(x, y), new Vector2(42, 42), Vector2.zero);
+            UiKit.Corner(image.rectTransform, new Vector2(x, y), Layout.CornerSize, Vector2.zero);
             image.raycastTarget = false;
         }
 
@@ -105,14 +101,13 @@ namespace Games.UI.Screens
             var field = UiKit.Input(name, panel, placeholder, kind, max, new InputStyle
             {
                 sprite = art.input,
-                pixelsPerUnitMultiplier = 1f / .48f,
-                // TextField "default": chelthm16 màu sqb.p 0b1b59, gợi ý regular16 DARK_GRAY (com.g.e.sqfx.c 0x2bcdbdc). [Đo code]
+                pixelsPerUnitMultiplier = Layout.FieldSlice,
                 font = art.bold,
                 fontSize = Layout.InputFont,
                 text = AuthArtwork.Ink,
                 placeholder = AuthArtwork.Hint,
-                padding = new Vector2(11, 0),
-                selection = new Color32(168, 206, 255, 192),
+                padding = Layout.FieldPadding,
+                selection = UiColor.Of(Layout.SelectionBlue, Layout.SelectionAlpha),
                 transition = Selectable.Transition.None,
             });
             UiKit.Place((RectTransform)field.transform, r);
@@ -122,7 +117,6 @@ namespace Games.UI.Screens
 
         void BuildBirthDate(RectTransform panel)
         {
-            // "Ngày sinh": Label lb-white-16 + setColor(BLACK) = chelthm16 đen (com.g.e.sqfx.c 0x2bd1548). [Đo code]
             var label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", art.bold, Layout.InputFont, Color.black, TextAnchor.MiddleLeft);
             UiKit.Place(label.rectTransform, Layout.BirthLabel);
             thisYear = DateTime.Now.Year;
@@ -146,37 +140,37 @@ namespace Games.UI.Screens
             go.transform.SetParent(panel, false);
             UiKit.Place((RectTransform)go.transform, bounds);
             var dropdown = go.GetComponent<Dropdown>();
-            ((Image)dropdown.targetGraphic).pixelsPerUnitMultiplier = 1f / .48f;
+            ((Image)dropdown.targetGraphic).pixelsPerUnitMultiplier = Layout.FieldSlice;
             dropdown.ClearOptions();
             dropdown.transition = Selectable.Transition.None;
             var arrow = (RectTransform)go.transform.Find("Arrow");
-            UiKit.Corner(arrow, new Vector2(1, .5f), new Vector2(45, 30), new Vector2(13, 0));
+            UiKit.Corner(arrow, new Vector2(1, .5f), Layout.ChoiceArrowSize, Layout.ChoiceArrowMargin);
             dropdown.captionText.font = dropdown.itemText.font = art.regular;
             dropdown.captionText.color = dropdown.itemText.color = Color.black;
             dropdown.captionText.fontSize = dropdown.itemText.fontSize = Layout.InputFont;
-            dropdown.captionText.rectTransform.offsetMin = new Vector2(10, 0);
-            dropdown.captionText.rectTransform.offsetMax = new Vector2(-52, 0);
+            dropdown.captionText.rectTransform.offsetMin = new Vector2(Layout.ChoiceCaptionLeft, 0);
+            dropdown.captionText.rectTransform.offsetMax = new Vector2(-Layout.ChoiceCaptionRight, 0);
 
             var template = dropdown.template;
             template.anchorMin = new Vector2(0, 1);
             template.anchorMax = new Vector2(1, 1);
             template.pivot = new Vector2(.5f, 0);
             template.anchoredPosition = Vector2.zero;
-            template.sizeDelta = new Vector2(0, 285);
+            template.sizeDelta = new Vector2(0, Layout.ChoiceListHeight);
             var scroll = template.GetComponent<ScrollRect>();
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.viewport.offsetMin = new Vector2(14, 12);
-            scroll.viewport.offsetMax = new Vector2(-30, -12);
+            scroll.viewport.offsetMin = Layout.ChoiceViewportMin;
+            scroll.viewport.offsetMax = Layout.ChoiceViewportMax;
             var item = (RectTransform)dropdown.itemText.transform.parent;
-            item.sizeDelta = new Vector2(0, 44);
-            scroll.content.sizeDelta = new Vector2(0, 44);
+            item.sizeDelta = new Vector2(0, Layout.ChoiceItemHeight);
+            scroll.content.sizeDelta = new Vector2(0, Layout.ChoiceItemHeight);
             item.Find("Item Background").GetComponent<Image>().color = Color.clear;
             var highlight = (Image)item.GetComponent<Toggle>().graphic;
             UiKit.Stretch(highlight.rectTransform);
             highlight.type = Image.Type.Sliced;
-            dropdown.itemText.rectTransform.offsetMin = new Vector2(10, 0);
+            dropdown.itemText.rectTransform.offsetMin = new Vector2(Layout.ChoiceItemTextLeft, 0);
             var bar = scroll.verticalScrollbar;
-            UiKit.Corner((RectTransform)bar.transform, new Vector2(1, .5f), new Vector2(15, 251), new Vector2(18, 0));
+            UiKit.Corner((RectTransform)bar.transform, new Vector2(1, .5f), Layout.ChoiceScrollbarSize, Layout.ChoiceScrollbarMargin);
             bar.GetComponent<Image>().sprite = art.scrollTrack;
             ((Image)bar.targetGraphic).sprite = art.scrollKnob;
             return dropdown;
@@ -192,7 +186,6 @@ namespace Games.UI.Screens
         int SelectedYear => thisYear - year.value;
         int SelectedMonth => month.value + 1;
 
-        /// <summary>Số ngày theo tháng và năm đang chọn (tháng 2 năm nhuận có 29 ngày); giữ ngày đã chọn nếu còn hợp lệ.</summary>
         void RefreshDays()
         {
             int keep = day.options.Count > 0 ? day.value : 0;
@@ -208,7 +201,7 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             username.text = password.text = confirm.text = fullName.text = phone.text = "";
-            year.SetValueWithoutNotify(Mathf.Min(30, AccountRules.BirthYears - 1));
+            year.SetValueWithoutNotify(Mathf.Min(Layout.DefaultYearIndex, AccountRules.BirthYears - 1));
             month.SetValueWithoutNotify(0);
             year.RefreshShownValue();
             month.RefreshShownValue();
@@ -234,7 +227,6 @@ namespace Games.UI.Screens
             loginBehind.interactable = loginBehind.blocksRaycasts = true;
         }
 
-        /// <summary>Báo lỗi của ô vừa sửa ngay khi gõ, chỉ khi ô đó đã có chữ.</summary>
         void Validate(InputField changed)
         {
             if (App.skipValidation) return;

@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Games.UI.Specs;
 using UnityEngine;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Mọi tấm nhân vật có <c>.meta</c> phiên bản 3 trong GameAssets/characters (tóc, mặt, mũ, áo, vũ khí, thân), tra theo số tấm.
-    /// Sinh bằng <c>npm run export:characters</c> (src/cli/export-character-sheets.ts), không sửa tay.
-    /// </summary>
     public sealed class CharacterSheets : ScriptableObject
     {
         [Serializable]
@@ -16,7 +13,6 @@ namespace Games.UI
             public int id;
             public Sprite image;
             public TextAsset meta;
-            /// <summary>Mặt nạ đổi màu <c>mN.png</c>; null với tấm không đổi màu.</summary>
             public Texture2D mask;
         }
 
@@ -38,6 +34,6 @@ namespace Games.UI
 
         static CharacterSheets loaded;
 
-        public static CharacterSheets Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterSheets>("CharacterSheets");
+        public static CharacterSheets Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterSheets>(CharacterRigSpec.SheetsResource);
     }
 }

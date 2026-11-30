@@ -11,7 +11,6 @@ namespace Games.EditorTools
         const string DirectoryPath = "Assets/Games/Resources";
         const string LoginPath = DirectoryPath + "/GameLogin.asset";
 
-        // Giữ GUID của GameLogin.asset khi cập nhật liên kết để các tham chiếu hiện có vẫn dùng được.
         [MenuItem("Games/Giao diện/Nhập assets đăng nhập")]
         public static void Import()
         {

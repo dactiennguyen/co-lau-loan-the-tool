@@ -26,6 +26,9 @@ namespace Games.Core.Specs
         public const uint NameCyan = 0x00FFFF;
         public const uint NameWhite = White;
 
+        public const uint Opaque = 0xFF000000;
+        public const uint RgbMask = 0xFFFFFF;
+
         public const float ShadowAlpha = 0.75f;
     }
 }

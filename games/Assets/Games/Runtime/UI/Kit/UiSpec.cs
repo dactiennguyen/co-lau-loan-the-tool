@@ -2,39 +2,26 @@ using UnityEngine;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Kích thước chuẩn của giao diện, theo đơn vị thiết kế: màn cao 600, rộng 1050 (ảnh nền 1050×600),
-    /// màn rộng hơn thì thêm chiều ngang, giữ chiều cao (CanvasScaler khớp theo chiều cao).
-    ///
-    /// Đo trên ảnh chụp màn đăng nhập thật (2400×1080, 1 đơn vị = 1,8 px; vùng game 2306×1080 sau dải đen 94 px)
-    /// và kích thước các hình trong APK (docs: captures/ui-assets-apk/sizes.tsv). Toạ độ trong khung là
-    /// (x, y, rộng, cao) tính từ góc trên-trái của khung. Mục ghi "ước lượng" bị hộp thông báo che, cần đo lại.
-    /// </summary>
+    // docs/app/code-sources.md#runtimeuikituispeccs
     public static partial class UiSpec
     {
         public static readonly Vector2 Reference = new Vector2(1050, 600);
         public const float MatchHeight = 1f;
 
-        /// <summary>Các phần quanh màn đăng nhập (toạ độ theo mép màn).</summary>
         public static class Chrome
         {
             public static readonly Vector2 LogoSize = new Vector2(153, 97);
             public const float LogoTop = 15;
-            /// <summary>Dòng phiên bản: cách mép phải 40, mép trên 17.</summary>
             public static readonly Vector2 VersionMargin = new Vector2(40, 17);
             public const int VersionFont = 19;
-            /// <summary>Nút thoát: 170×36, cách mép phải 40, mép trên 47.</summary>
             public static readonly Vector2 QuitSize = new Vector2(170, 36);
             public static readonly Vector2 QuitMargin = new Vector2(40, 47);
-            /// <summary>Huy hiệu độ tuổi: 295×57, cách mép trái 38, mép trên 15.</summary>
             public static readonly Vector2 AgeSize = new Vector2(295, 57);
             public static readonly Vector2 AgeMargin = new Vector2(38, 15);
-            /// <summary>Chữ góc dưới (FPS, Xóa dữ liệu): cách mép 38–40, mép dưới 15.</summary>
             public const float BottomMargin = 15, SideMargin = 38;
             public const int BottomFont = 19;
         }
 
-        /// <summary>Hộp thông báo giữa màn: 758×167, nút 117×40.</summary>
         public static class Notice
         {
             public static readonly Vector2 Size = new Vector2(758, 167);
@@ -42,7 +29,6 @@ namespace Games.UI
             public const int TitleFont = 22, BodyFont = 19, ButtonFont = 19;
         }
 
-        /// <summary>Kích thước gốc của các hình trong APK (đơn vị thiết kế = pixel của hình x1).</summary>
         public static class Native
         {
             public static readonly Vector2 Background = new Vector2(1050, 600);

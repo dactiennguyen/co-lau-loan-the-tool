@@ -1,28 +1,25 @@
 using System;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Games.UI
 {
-    /// <summary>
-    /// Màu và hình nền của giao diện. Mặc định là bộ màu tạm, trung tính. Khi có hình được cấp phép,
-    /// gán các Sprite vào đây (hoặc qua <see cref="GameApp"/>) để thay toàn bộ giao diện mà không sửa màn hình.
-    /// </summary>
     [Serializable]
     public sealed class Theme
     {
-        public Color background = new Color32(0x14, 0x17, 0x1F, 0xFF);
-        public Color panel = new Color32(0x1E, 0x23, 0x2E, 0xF2);
-        public Color field = new Color32(0x10, 0x13, 0x1A, 0xFF);
-        public Color fieldBorder = new Color32(0x3A, 0x42, 0x55, 0xFF);
-        public Color text = new Color32(0xEC, 0xEF, 0xF4, 0xFF);
-        public Color muted = new Color32(0x9A, 0xA3, 0xB5, 0xFF);
-        public Color primary = new Color32(0xD9, 0x8E, 0x2B, 0xFF);
-        public Color primaryText = new Color32(0x1A, 0x12, 0x06, 0xFF);
-        public Color secondary = new Color32(0x2D, 0x34, 0x44, 0xFF);
-        public Color danger = new Color32(0xF0, 0x6A, 0x6A, 0xFF);
-        public Color success = new Color32(0x6B, 0xD3, 0x8B, 0xFF);
+        public Color background = UiKit.FromArgb(UiKitSpec.ThemeColors.Background);
+        public Color panel = UiKit.FromArgb(UiKitSpec.ThemeColors.Panel);
+        public Color field = UiKit.FromArgb(UiKitSpec.ThemeColors.Field);
+        public Color fieldBorder = UiKit.FromArgb(UiKitSpec.ThemeColors.FieldBorder);
+        public Color text = UiKit.FromArgb(UiKitSpec.ThemeColors.Text);
+        public Color muted = UiKit.FromArgb(UiKitSpec.ThemeColors.Muted);
+        public Color primary = UiKit.FromArgb(UiKitSpec.ThemeColors.Primary);
+        public Color primaryText = UiKit.FromArgb(UiKitSpec.ThemeColors.PrimaryText);
+        public Color secondary = UiKit.FromArgb(UiKitSpec.ThemeColors.Secondary);
+        public Color danger = UiKit.FromArgb(UiKitSpec.ThemeColors.Danger);
+        public Color success = UiKit.FromArgb(UiKitSpec.ThemeColors.Success);
 
         public Sprite backgroundSprite;
         public Sprite panelSprite;
@@ -32,7 +29,6 @@ namespace Games.UI
         public Font font;
     }
 
-    /// <summary>Dựng các phần tử uGUI bằng code, không cần prefab hay hình có sẵn.</summary>
     public static partial class UiKit
     {
         public static Theme Theme = new Theme();
@@ -46,20 +42,19 @@ namespace Games.UI
                 if (Theme.font != null) return Theme.font;
                 if (font == null)
                 {
-                    try { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { font = null; }
-                    if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                    try { font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Builtin); } catch { font = null; }
+                    if (font == null) font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Fallback);
                 }
                 return font;
             }
         }
 
-        /// <summary>Hình chữ nhật bo góc trắng, cắt 9 mảnh, để tô màu cho nền, nút, ô nhập.</summary>
         public static Sprite Rounded
         {
             get
             {
                 if (rounded != null) return rounded;
-                const int size = 64, radius = 14;
+                const int size = UiKitSpec.Shapes.RoundedSize, radius = UiKitSpec.Shapes.RoundedRadius;
                 var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 var px = new Color32[size * size];
                 for (int y = 0; y < size; y++)
@@ -73,20 +68,19 @@ namespace Games.UI
                 }
                 tex.SetPixels32(px);
                 tex.Apply();
-                rounded = Sprite.Create(tex, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0,
-                    SpriteMeshType.FullRect, new Vector4(radius + 2, radius + 2, radius + 2, radius + 2));
+                rounded = Sprite.Create(tex, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), UiKitSpec.Shapes.PixelsPerUnit, 0,
+                    SpriteMeshType.FullRect, new Vector4(radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad));
                 rounded.name = "Rounded";
                 return rounded;
             }
         }
 
-        /// <summary>Hình tròn trắng mép mịn, để tô màu (chấm, nút tròn, joystick).</summary>
         public static Sprite Circle
         {
             get
             {
                 if (circle != null) return circle;
-                const int n = 64;
+                const int n = UiKitSpec.Shapes.CircleSize;
                 var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 var px = new Color32[n * n];
                 for (int y = 0; y < n; y++)
@@ -140,7 +134,6 @@ namespace Games.UI
             return rt;
         }
 
-        /// <summary>Đặt theo (x, y, rộng, cao) tính từ góc trên-trái của cha, như số đo trong <see cref="UiSpec"/>.</summary>
         public static RectTransform Place(RectTransform rt, UnityEngine.Rect r)
         {
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
@@ -150,7 +143,6 @@ namespace Games.UI
             return rt;
         }
 
-        /// <summary>Đặt theo mép màn: <paramref name="corner"/> (0,1) là trên-trái, (1,1) trên-phải…; margin tính vào trong.</summary>
         public static RectTransform Corner(RectTransform rt, Vector2 corner, Vector2 size, Vector2 margin)
         {
             rt.anchorMin = rt.anchorMax = rt.pivot = corner;
@@ -159,7 +151,6 @@ namespace Games.UI
             return rt;
         }
 
-        /// <summary>Không bị xếp lại bởi layout của cha.</summary>
         public static T Free<T>(T c) where T : Component
         {
             Size(c.gameObject).ignoreLayout = true;
@@ -185,8 +176,7 @@ namespace Games.UI
             return img;
         }
 
-        /// <summary>Khung nội dung có xếp dọc các con.</summary>
-        public static RectTransform Panel(string name, Transform parent, Vector2 size, int padding = 32, float spacing = 14)
+        public static RectTransform Panel(string name, Transform parent, Vector2 size, int padding = UiKitSpec.Layout.PanelPadding, float spacing = UiKitSpec.Layout.PanelSpacing)
         {
             Image img = Image(name, parent, Theme.panel, Theme.panelSprite != null ? Theme.panelSprite : Rounded);
             RectTransform rt = Center(img.rectTransform, size);
@@ -201,7 +191,7 @@ namespace Games.UI
             return rt;
         }
 
-        public static RectTransform Row(string name, Transform parent, float spacing = 12, float height = 48)
+        public static RectTransform Row(string name, Transform parent, float spacing = UiKitSpec.Layout.RowSpacing, float height = UiKitSpec.Layout.RowHeight)
         {
             RectTransform rt = Node(name, parent);
             var layout = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -225,7 +215,7 @@ namespace Games.UI
             return le;
         }
 
-        public static Text Label(string name, Transform parent, string text, int size = 20, Color? color = null,
+        public static Text Label(string name, Transform parent, string text, int size = UiKitSpec.Layout.LabelSize, Color? color = null,
             TextAnchor align = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal)
         {
             RectTransform rt = Node(name, parent);
@@ -242,14 +232,9 @@ namespace Games.UI
             return t;
         }
 
-        /// <summary>Ô nhập theo bộ màu chung (giữ cho các màn cũ).</summary>
         public static InputField Input(string name, Transform parent, string placeholder, bool password, int maxLength = 0) =>
             Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength);
 
-        /// <summary>
-        /// Ô nhập dùng chung cho mọi màn. <paramref name="kind"/> chọn loại (chữ, mật khẩu, số, nhiều dòng…),
-        /// <paramref name="style"/> chọn cách vẽ (mặc định theo <see cref="Theme"/>; màn có hình riêng truyền style của nó).
-        /// </summary>
         public static InputField Input(string name, Transform parent, string placeholder, InputKind kind = InputKind.Text,
             int maxLength = 0, InputStyle style = null)
         {
@@ -295,11 +280,9 @@ namespace Games.UI
                 InputKind.Email => InputField.ContentType.EmailAddress,
                 _ => InputField.ContentType.Standard,
             };
-            // Đặt sau contentType: đổi contentType thì Unity đặt lại lineType và keyboardType.
             input.lineType = multiline ? InputField.LineType.MultiLineNewline : InputField.LineType.SingleLine;
             if (kind == InputKind.Digits)
             {
-                // Chỉ chữ số 0–9 (số điện thoại, mã): IntegerNumber còn cho gõ dấu trừ.
                 input.keyboardType = TouchScreenKeyboardType.NumberPad;
                 input.onValidateInput = (_, _, c) => c >= '0' && c <= '9' ? c : '\0';
             }
@@ -311,7 +294,7 @@ namespace Games.UI
             return input;
         }
 
-        public static Button Button(string name, Transform parent, string label, Action onClick, bool primary = true, float height = 52)
+        public static Button Button(string name, Transform parent, string label, Action onClick, bool primary = true, float height = UiKitSpec.Buttons.Height)
         {
             Image bg = Image(name, parent, primary ? Theme.primary : Theme.secondary,
                 Theme.buttonSprite != null ? Theme.buttonSprite : Rounded);
@@ -319,23 +302,22 @@ namespace Games.UI
             var button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
             ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1);
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1);
-            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
-            colors.fadeDuration = 0.08f;
+            colors.highlightedColor = UiKitSpec.Buttons.Highlighted;
+            colors.pressedColor = UiKitSpec.Buttons.Pressed;
+            colors.disabledColor = UiKitSpec.Buttons.Disabled;
+            colors.fadeDuration = UiKitSpec.Buttons.FadeDuration;
             button.colors = colors;
-            Text t = Label("Label", bg.transform, label, 20, primary ? Theme.primaryText : Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text t = Label("Label", bg.transform, label, UiKitSpec.Buttons.LabelSize, primary ? Theme.primaryText : Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(t.rectTransform);
             if (onClick != null) button.onClick.AddListener(() => onClick());
             return button;
         }
 
-        /// <summary>Chữ bấm được (liên kết), ví dụ "Chưa có tài khoản? Đăng ký".</summary>
-        public static Button Link(string name, Transform parent, string label, Action onClick, int size = 18)
+        public static Button Link(string name, Transform parent, string label, Action onClick, int size = UiKitSpec.Buttons.LinkSize)
         {
             Text t = Label(name, parent, label, size, Theme.primary, TextAnchor.MiddleCenter);
             t.raycastTarget = true;
-            Size(t.gameObject, height: 32);
+            Size(t.gameObject, height: UiKitSpec.Buttons.LinkHeight);
             var button = t.gameObject.AddComponent<Button>();
             button.targetGraphic = t;
             button.transition = Selectable.Transition.ColorTint;
@@ -343,23 +325,21 @@ namespace Games.UI
             return button;
         }
 
-        /// <summary>Ô tích: một nút có ô vuông và chữ.</summary>
         public static Toggle Toggle(string name, Transform parent, string label, bool on)
         {
-            RectTransform row = Row(name, parent, 10, 32);
+            RectTransform row = Row(name, parent, UiKitSpec.Toggle.RowSpacing, UiKitSpec.Toggle.RowHeight);
             var layout = row.GetComponent<HorizontalLayoutGroup>();
             layout.childForceExpandWidth = false;
-            // Ô vuông giữ đúng cỡ của nó, không bị kéo cao theo hàng (dòng chữ hai hàng).
             layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.MiddleLeft;
 
             Image box = Image("Box", row, Theme.field, Rounded);
-            Size(box.gameObject, height: 26, width: 26);
+            Size(box.gameObject, height: UiKitSpec.Toggle.BoxSize, width: UiKitSpec.Toggle.BoxSize);
             box.gameObject.AddComponent<Outline>().effectColor = Theme.fieldBorder;
             Image check = Image("Check", box.transform, Theme.primary, Rounded);
-            Stretch(check.rectTransform, 6);
+            Stretch(check.rectTransform, UiKitSpec.Toggle.CheckInset);
 
-            Text t = Label("Label", row, label, 18, Theme.muted);
+            Text t = Label("Label", row, label, UiKitSpec.Toggle.LabelSize, Theme.muted);
             Size(t.gameObject, flex: 1);
 
             var toggle = row.gameObject.AddComponent<Toggle>();
@@ -369,8 +349,7 @@ namespace Games.UI
             return toggle;
         }
 
-        /// <summary>Ô chọn một trong danh sách (dropdown), dùng cho ngày/tháng/năm sinh.</summary>
-        public static Dropdown Dropdown(string name, Transform parent, int fontSize = 20)
+        public static Dropdown Dropdown(string name, Transform parent, int fontSize = UiKitSpec.Dropdown.FontSize)
         {
             var resources = new DefaultControls.Resources { standard = Rounded, background = Rounded, inputField = Rounded, knob = Rounded, checkmark = Rounded, dropdown = Rounded, mask = Rounded };
             GameObject go = DefaultControls.CreateDropdown(resources);
@@ -385,12 +364,11 @@ namespace Games.UI
                 t.fontSize = fontSize;
                 t.color = Theme.text;
             }
-            // Mũi tên: tam giác nhỏ bằng chữ, vì không có hình mũi tên riêng.
             Transform arrow = go.transform.Find("Arrow");
             if (arrow != null)
             {
                 arrow.GetComponent<Image>().enabled = false;
-                Text a = Label("Glyph", arrow, "▾", fontSize, Theme.muted, TextAnchor.MiddleCenter);
+                Text a = Label("Glyph", arrow, UiKitSpec.Dropdown.ArrowGlyph, fontSize, Theme.muted, TextAnchor.MiddleCenter);
                 Stretch(a.rectTransform);
             }
             Transform template = go.transform.Find("Template");
@@ -398,18 +376,18 @@ namespace Games.UI
             {
                 template.GetComponent<Image>().color = Theme.panel;
                 var rt = (RectTransform)template;
-                rt.sizeDelta = new Vector2(rt.sizeDelta.x, 220);
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, UiKitSpec.Dropdown.TemplateHeight);
                 Transform item = template.Find("Viewport/Content/Item");
                 if (item != null)
                 {
-                    ((RectTransform)item).sizeDelta = new Vector2(0, fontSize + 14);
+                    ((RectTransform)item).sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
                     var bg = item.Find("Item Background")?.GetComponent<Image>();
                     if (bg != null) bg.color = Theme.field;
                     var check = item.Find("Item Checkmark")?.GetComponent<Image>();
                     if (check != null) check.color = Theme.primary;
                 }
                 Transform content = template.Find("Viewport/Content");
-                if (content != null) ((RectTransform)content).sizeDelta = new Vector2(0, fontSize + 14);
+                if (content != null) ((RectTransform)content).sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
             }
             return dropdown;
         }

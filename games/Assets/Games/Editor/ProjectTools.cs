@@ -9,8 +9,6 @@ using UnityEngine.SceneManagement;
 
 namespace Games.EditorTools
 {
-    /// <summary>Menu "Games": tạo scene chính, build bản macOS. Build từ dòng lệnh:
-    /// <c>Unity -batchmode -quit -projectPath games -executeMethod Games.EditorTools.ProjectTools.BuildMac</c></summary>
     public static class ProjectTools
     {
         public const string MainScene = "Assets/Games/Scenes/Main.unity";
@@ -33,7 +31,6 @@ namespace Games.EditorTools
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
-            // Không dừng game khi cửa sổ bị che hay mất focus (sau này còn giữ kết nối server).
             PlayerSettings.runInBackground = true;
             var options = new BuildPlayerOptions
             {
@@ -47,7 +44,6 @@ namespace Games.EditorTools
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
-        /// <summary>Scene chính chỉ có GameApp (GameApp tự dựng camera và giao diện).</summary>
         public static void EnsureMainScene()
         {
             if (!File.Exists(MainScene))
@@ -64,7 +60,6 @@ namespace Games.EditorTools
         }
     }
 
-    /// <summary>Nhập hình trong kho GameAssets và theme cục bộ, giữ nguyên kích thước tấm sprite.</summary>
     public sealed class LicensedTextureImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()

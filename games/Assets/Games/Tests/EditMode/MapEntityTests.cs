@@ -7,7 +7,6 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>NPC, cổng và quái trên bản đồ (docs/app/map-entities.md): tấm .fx, chỗ vẽ, quái đi lại.</summary>
     public class MapEntityTests
     {
         static string Assets(string path) => Path.Combine(UnityEngine.Application.dataPath, "GameAssets", path);
@@ -37,7 +36,6 @@ namespace Games.Tests
             Assert.IsTrue(idle.loop);
             Assert.AreEqual(new FxPiece(0, 1, 2), idle.steps[0][0]);
             Assert.AreEqual(new FxPiece(1, 0, 4), idle.steps[1][0]);
-            // Bước 0 giữ 10 nhịp, bước 1 giữ 8 nhịp (0,40 s + 0,32 s), như nhân vật đứng thở.
             Assert.AreEqual(18, idle.Length);
             Assert.AreEqual(0, idle.StepAt(9));
             Assert.AreEqual(1, idle.StepAt(10));
@@ -80,7 +78,6 @@ namespace Games.Tests
             Assert.AreEqual(100000, chicken.sheet, "Gà Điên: tấm 100000 + .fx 100009");
             FxAction idle = chicken.Action(0);
             Assert.AreEqual(FxAction.Bottom | FxAction.Left, idle.anchor);
-            // Gà Điên lặp bước 0, 1, 2, 1, mỗi bước 7 nhịp (06-map-mobs.md).
             int[] expected = { 0, 1, 2, 1 };
             for (int i = 0; i < 4; i++) Assert.AreEqual(expected[i], idle.StepAt(i * 7 + 3));
             FxAction death = chicken.Action(4);
@@ -115,7 +112,6 @@ namespace Games.Tests
         [Test]
         public void Npc_boxes_match_the_live_sqkv_fields()
         {
-            // Frida 30/11 (mapentities.js) trên M1: (chân trong gói Map = ô s2c/11 + (16, 32), hộp tấm) → A, B, C, D của sqkv.
             var live = new (string name, int feetX, int feetY, int w, int h, int A, int B, int C)[]
             {
                 ("Hương Lão Trần Bá", 352, 608, 94, 138, 480, 835, 47),
@@ -140,15 +136,13 @@ namespace Games.Tests
             Assert.AreEqual(t - 15, NpcPlacement.BubbleBottom(t, false, 25));
             Assert.AreEqual(t - 35, NpcPlacement.BubbleBottom(t, true, 25), "có dấu hỏi: trên dấu hỏi");
             Assert.AreEqual(-3, NpcPlacement.Client(-2), "floor như sqjp.a");
-            // Ảnh s0s (camera (0, 604)): khung 0 của Hương Lão ở (480,5; 842) = B + Drop (mảnh dy 2 → +1 nữa: 843, lệch 1).
             Assert.AreEqual(842, t + MapEntityDraw.Drop);
         }
 
         [Test]
         public void Portal_box_is_centred_on_its_tile()
         {
-            // sqij: hộp 82 × 82 điểm ảnh → C × D = 41 × 41 (Frida).
-            (int left, int top) = PortalPlacement.Box(4976, 368, 82, 82);   // Lạc Cốc, ô (4960, 336)
+            (int left, int top) = PortalPlacement.Box(4976, 368, 82, 82);
             Assert.AreEqual(7416 + (48 - 41) / 2, left);
             Assert.AreEqual(480 + (48 - 41) / 2, top);
             Assert.AreEqual(left + 20, PortalPlacement.NameX(left, 82), "A + sqij.C/2");
@@ -164,7 +158,6 @@ namespace Games.Tests
             foreach ((int row, int col) in cells)
                 Assert.IsTrue((m1.layout.Type(row + 1, col) & 0x10) != 0 || (m1.layout.Type(row + 2, col) & 0x10) != 0,
                     $"dưới ô sinh ({row}, {col}) là đất");
-            // Ảnh bộ nhớ khu 20 (06-map-mobs.md): Gà Điên mob1166 có hitbox (599, 652) đơn vị server → ô (20, 18), trên đường quái.
             Assert.IsTrue(lanes.Open(652 / 32, 599 / 32));
             Assert.IsFalse(lanes.Open(0, 0));
         }
@@ -194,17 +187,14 @@ namespace Games.Tests
         [Test]
         public void Spawned_box_sits_on_the_tile_like_sqir_spawn()
         {
-            // Gà Điên ở ô (5, 10) của M1, tấm đi bộ 100008 hộp 140 × 142 → 70 × 71.
             MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobWalker.DirRight);
             Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
             Assert.AreEqual(10 * 48 + 48 - 71, w.B, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
             Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
             Assert.AreEqual(52, w.HitboxWidth, "C − d(12) (Frida: hitbox.c = C − 18)");
-            // Frida: Gà Điên ô (35, 14) → B 649, Heo Mọi ô (53, 21) hộp 82 × 61 → B 995, Chỉ Huy Sơn Tặc ô (121, 20) 80 × 92 → B 916.
             Assert.AreEqual(649, MobWalker.AtTile(35, 14, 70, 71, 4, 2).B);
             Assert.AreEqual(995, MobWalker.AtTile(53, 21, 82, 61, 4, 2).B);
             Assert.AreEqual(916, MobWalker.AtTile(121, 20, 80, 92, 4, 2).B);
-            // Video mob1, camera (0, 230): hộp vẽ ở 466…537 = B + K + Drop (±1).
             Assert.AreEqual(466, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop, 1);
             Assert.AreEqual(537, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop + w.D, 1);
             Assert.AreEqual(17, MobLabel.Height, "O = 17 (Frida)");
@@ -218,7 +208,6 @@ namespace Games.Tests
         [Test]
         public void Entity_layer_drop_matches_the_live_draw_translate()
         {
-            // drawhook.js: sqkf.a_ nhận y = 17 khi camera sqt.d.b = −10; sqdx.a nhận B + 3 + 17.
             int cameraY = -10, translate = 17;
             Assert.AreEqual(translate, -cameraY + MapEntityDraw.Drop);
             foreach (int b in new[] { 131, 302, 419 })
@@ -258,7 +247,6 @@ namespace Games.Tests
             var layout = new MapLayout { rows = 2, cols = 6, tiles = new byte[12], types = new byte[12] };
             layout.extra = new byte[] { 1, 0, 0, 2, 0, 1, 1, 1, 1, 1, 1, 1 };
             var lanes = new MobLanes(layout);
-            // Hộp 30 × 40 ở hàng 0: mép hitbox phải = A + 12.
             var w = new MobWalker { A = 4 * 48 + 30, B = 48 - 40, C = 30, D = 40, Dir = MobWalker.DirRight, Speed = 6 };
             w.Step(lanes);
             Assert.AreEqual(4 * 48 + 36, w.A, "đi trước");
@@ -290,12 +278,12 @@ namespace Games.Tests
         [Test]
         public void Signposts_hug_the_map_edge_like_sqfu()
         {
-            (int left, int top, bool pointsLeft) = PortalPlacement.Sign(50, 368, 96, 48, 156);   // Cổ Phong, ô (34, 336)
+            (int left, int top, bool pointsLeft) = PortalPlacement.Sign(50, 368, 96, 48, 156);
             Assert.AreEqual(0, left);
             Assert.AreEqual(480, top, "Frida: B = 480 (ảnh điện thoại: đỉnh vẽ 488 ≈ 480 + Drop)");
             Assert.AreEqual(6, PortalPlacement.SignTextTop(48), "sqfu.c: round(48·11/32) − 11");
             Assert.IsTrue(pointsLeft);
-            (left, _, pointsLeft) = PortalPlacement.Sign(4976, 368, 96, 48, 156);                  // Lạc Cốc
+            (left, _, pointsLeft) = PortalPlacement.Sign(4976, 368, 96, 48, 156);
             Assert.AreEqual(156 * 48 - 96, left);
             Assert.IsFalse(pointsLeft);
         }
@@ -313,7 +301,6 @@ namespace Games.Tests
         [Test]
         public void Npc_dialogue_layout_follows_sqey_and_sqe()
         {
-            // Stage 1068 rộng (máy thử): hộp 213 + 640, đáy 116 từ đáy màn; 4 nút: f = 512, nút đầu 294, bước 120.
             Assert.AreEqual(213, NpcDialogLayout.BoxX(1068));
             Assert.AreEqual(640, NpcDialogLayout.BoxWidth(1068));
             Assert.AreEqual(600, NpcDialogLayout.WrapWidth(1068));

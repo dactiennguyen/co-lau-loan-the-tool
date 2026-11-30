@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace Games.UI.Specs
+{
+    // docs/app/code-sources.md#runtimeuiscreensworldmapviewcs
+    public static class MapViewSpec
+    {
+        public const string ArtResource = "MapArt";
+
+        public const float Scale = 600f / 500f;
+        public const float PictureScale = 0.5f;
+        public const float NearDrift = 0.29f;
+
+        public const uint SkyFallback = 0x6DBED4;
+        public const float SkyBandFrom = 600, SkyBandTrim = 590;
+
+        public const int SettleSteps = 500;
+
+        public const float ViewBottomBar = 0;
+        public const float BelowMap = 110;
+        public const float MapHeightTrim = 0;
+
+        public const float FarScaleFrom = 601;
+        public const float FarScaleBase = 600f;
+        public const float FarBase = 634;
+
+        public const float TileUvInset = 0.5f;
+
+        // docs/app/character-sprites.md#neo-trên-bản-đồ
+        public static class Anchor
+        {
+            public static readonly Vector2 Left = new Vector2(89, 142), Right = new Vector2(97, 142);
+        }
+    }
+}

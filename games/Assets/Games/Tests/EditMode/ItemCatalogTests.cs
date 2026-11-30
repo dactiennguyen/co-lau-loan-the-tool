@@ -4,7 +4,6 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Bảng vật phẩm sinh từ data/items.json (npm run export:items) đọc đúng, và mọi món có hình trong GameAssets/items.</summary>
     public class ItemCatalogTests
     {
         static ItemCatalog catalog;
@@ -34,26 +33,25 @@ namespace Games.Tests
             Assert.AreEqual("+ 7 phòng thủ", Catalog.StatText(6, 7));
             Assert.AreEqual("+ 4% chí mạng", Catalog.StatText(8, 4));
             Assert.AreEqual("+ 58 sinh lực", Catalog.StatText(9, 58));
-            Assert.AreEqual("+ 62 sức tấn công", Catalog.StatText(5, 62)); // ảnh máy 02-worn-weapon
+            Assert.AreEqual("+ 62 sức tấn công", Catalog.StatText(5, 62));
         }
 
         [Test]
         public void Item_types_map_to_the_slots_of_the_self_window()
         {
-            Assert.AreEqual(0, ItemCatalog.EquipKind(0));   // nón
-            Assert.AreEqual(1, ItemCatalog.EquipKind(1));   // áo
-            Assert.AreEqual(4, ItemCatalog.EquipKind(2));   // vũ khí
-            Assert.AreEqual(5, ItemCatalog.EquipKind(3));   // nhẫn
-            Assert.AreEqual(6, ItemCatalog.EquipKind(4));   // cánh
-            Assert.AreEqual(8, ItemCatalog.EquipKind(8));   // giày
-            Assert.AreEqual(9, ItemCatalog.EquipKind(9));   // dây chuyền
-            Assert.AreEqual(-1, ItemCatalog.EquipKind(22)); // nguyên liệu
+            Assert.AreEqual(0, ItemCatalog.EquipKind(0));
+            Assert.AreEqual(1, ItemCatalog.EquipKind(1));
+            Assert.AreEqual(4, ItemCatalog.EquipKind(2));
+            Assert.AreEqual(5, ItemCatalog.EquipKind(3));
+            Assert.AreEqual(6, ItemCatalog.EquipKind(4));
+            Assert.AreEqual(8, ItemCatalog.EquipKind(8));
+            Assert.AreEqual(9, ItemCatalog.EquipKind(9));
+            Assert.AreEqual(-1, ItemCatalog.EquipKind(22));
         }
 
         [Test]
         public void Slots_follow_the_game_slot_tables()
         {
-            // com.g.h.sqp clinit 0x30a4538: ô i giữ loại a[i], vẽ ảnh chờ h[i].
             int[] a = { 0, 1, 8, 6, 7, 2, 3, 9, 4, 5 }, h = { 0, 1, 8, 2, 3, 4, 5, 9, 6, 7 };
             for (int i = 0; i < 10; i++)
                 if (a[i] != 6) Assert.AreEqual(h[i], ItemCatalog.EquipKind(a[i]), "loại " + a[i]);

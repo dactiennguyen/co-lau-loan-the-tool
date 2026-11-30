@@ -16,28 +16,14 @@ using UnityEngine.UI;
 
 namespace Games.EditorTools
 {
-    /// <summary>
-    /// Mock các màn của bản Unity với dữ liệu giả rồi chụp từng màn ra PNG, để so với ảnh chụp game thật
-    /// (skill <c>.claude/skills/mock-ui</c>). Có kịch bản riêng cho các màn cần dữ liệu (<see cref="Screens"/>); mọi lớp
-    /// <see cref="UiScreen"/> khác mock được bằng tên lớp (ví dụ <c>LobbyScreen</c>), dựng bằng <c>GameApp.Show&lt;T&gt;()</c>.
-    /// Chạy từ menu "Games/Mock UI/Chụp các màn", hoặc dòng lệnh (project không được mở ở Editor khác):
-    /// <c>Unity -batchmode -projectPath games -executeMethod Games.EditorTools.UiMock.Batch -logFile mock.log</c>.
-    /// Biến môi trường: <c>CLLT_MOCK_OUT</c> thư mục ảnh (mặc định captures/ui-mock), <c>CLLT_MOCK_SCREENS</c> danh sách
-    /// màn cách nhau bởi dấu phẩy (mặc định các kịch bản <see cref="Screens"/>; <c>all</c> thêm mọi lớp màn chưa có kịch
-    /// bản; <c>list</c> chỉ in danh sách), <c>CLLT_MOCK_SIZE</c> cỡ ảnh, mặc định
-    /// 2307x1080 = vùng game trên điện thoại 2400 × 1080 (bỏ phần tai thỏ 93 điểm ảnh bên trái).
-    /// Không đụng tài khoản thật: dùng LocalAuthService với kho tài khoản trong bộ nhớ, trả lại mọi thứ khi xong.
-    /// </summary>
     [InitializeOnLoad]
     public static class UiMock
     {
         const string Pending = "UiMock.Pending", StartedPlay = "UiMock.StartedPlay", Deadline = "UiMock.Deadline";
-        /// <summary>Batch chạy quá chừng này giây thì thoát với mã 2 thay vì treo (không thấy GameApp, lỗi giữa chừng).</summary>
         const double BatchTimeout = 600;
         static bool running;
         static double readyAt;
 
-        /// <summary>Tên màn → cách dựng. Thứ tự là thứ tự chụp.</summary>
         public static readonly string[] Screens =
             { "splash", "login", "register", "server", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
 
@@ -50,7 +36,6 @@ namespace Games.EditorTools
         [MenuItem("Games/Mock UI/Chụp các màn")]
         public static void Menu() => Begin();
 
-        /// <summary>Điểm vào cho <c>-executeMethod</c>.</summary>
         public static void Batch() => Begin();
 
         static void Begin()
@@ -59,7 +44,6 @@ namespace Games.EditorTools
             SessionState.SetFloat(Deadline, (float)(EditorApplication.timeSinceStartup + BatchTimeout));
             readyAt = EditorApplication.timeSinceStartup + 4;
             if (EditorApplication.isPlaying) return;
-            // Play đúng scene chính (chỉ có GameApp), không phải scene đang mở sẵn trong project.
             ProjectTools.EnsureMainScene();
             if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
@@ -102,7 +86,6 @@ namespace Games.EditorTools
             return new Vector2Int(2307, 1080);
         }
 
-        /// <summary>Mọi lớp màn (UiScreen không trừu tượng) trong bản dựng, theo tên lớp.</summary>
         public static Type[] ScreenTypes() => TypeCache.GetTypesDerivedFrom<UiScreen>()
             .Where(t => !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null).OrderBy(t => t.Name).ToArray();
 
@@ -116,7 +99,6 @@ namespace Games.EditorTools
                 if (x == "all")
                 {
                     list.AddRange(Screens);
-                    // Màn đã có kịch bản thì không chụp lại bằng tên lớp.
                     var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "ServerSelectScreen", "CharacterCreateScreen", "LobbyScreen", "WorldScreen" };
                     list.AddRange(ScreenTypes().Select(t => t.Name).Where(n => !scripted.Contains(n)));
                 }
@@ -172,7 +154,7 @@ namespace Games.EditorTools
                 app.Session = previousSession;
                 app.Server = previousServer;
                 app.Character = previousCharacter;
-                MockWorld.Enabled = true; // MOCK DATA
+                MockWorld.Enabled = true;
                 GameApp.Prefs.Remember = rememberBefore;
                 GameApp.Prefs.LastUser = userBefore;
                 GameApp.Prefs.LastServer = serverBefore;
@@ -187,10 +169,9 @@ namespace Games.EditorTools
             }
         }
 
-        /// <summary>Dựng màn <paramref name="name"/> với dữ liệu giả. Trả false nếu không biết tên màn.</summary>
         static async Task<bool> Stage(GameApp app, LocalAuthService auth, string name)
         {
-            MockWorld.Enabled = name.StartsWith("mock-"); // MOCK DATA: dữ liệu giả chỉ cho kịch bản mock-*, các kịch bản so ảnh giữ số của mình
+            MockWorld.Enabled = name.StartsWith("mock-");
             switch (name)
             {
                 case "splash":
@@ -220,8 +201,6 @@ namespace Games.EditorTools
                     app.Character = null;
                     CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
                     Transform form = screen.Root.Find("Form");
-                    // Ô tên để trống (hiện gợi ý) như ảnh chụp game. Gõ chữ vào ô đang được chọn thì Unity bôi đen cả
-                    // chữ, nên không điền tên giả.
                     Find<InputField>(form, "Name").text = "";
                     if (name == "create-female") Click(Find<Button>(form, "Giới Tính/Next"));
                     if (name == "create-colors")
@@ -241,8 +220,6 @@ namespace Games.EditorTools
                     return true;
                 case "enter":
                 {
-                    // Như bấm Đăng nhập với tài khoản đã có nhân vật: EnterGame vào thẳng bản đồ, chưa có server thì
-                    // dùng gói Map dựng sẵn (Resources/OfflineMap.bytes).
                     await SignIn(app, auth);
                     var c = new CharacterRecord { name = "testchar", level = 15, serverId = app.Servers[0].id, element = 1 };
                     if (!(await auth.Characters(app.Session)).Exists(x => x.serverId == c.serverId))
@@ -254,24 +231,19 @@ namespace Games.EditorTools
                 case "world":
                     return await WorldAt(app, auth, "M1");
                 case "world-female":
-                    // Chỗ đứng như ảnh chụp M1 trong game (s0s.png): chân trên mặt đất (hàng 21), cách mép trái ~360 đơn vị client.
                     return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
-                // NPC: NPC, cổng, quái trên bản đồ và hộp thoại NPC — xem NpcScreens / NpcAt ở cuối lớp
                 case var npcName when npcName.StartsWith("npc"):
                     return await NpcAt(app, auth, npcName);
-                // ATTACK: tư thế chém ở một tick — xem AttackScreens / AttackAt ở cuối lớp
                 case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):
                     return await AttackAt(app, auth, attackName);
-                // ===== HUD bản đồ (WorldHud): các kịch bản hud* — xem HudScreens / HudAt ở cuối lớp =====
-                case var mockName when mockName.StartsWith("mock-"): // MOCK DATA: MockScreens / MockAt
+                case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
-                case var hudName when HudScreens.Contains(hudName) || HudScreensB.Contains(hudName): // HUD group B: HudScreensB
+                case var hudName when HudScreens.Contains(hudName) || HudScreensB.Contains(hudName):
                     return await HudAt(app, auth, hudName);
                 default:
                 {
                     if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));
                     if (name.StartsWith("create:")) return await CreateWith(app, auth, name.Substring(7));
-                    // Tên lớp màn bất kỳ: đăng nhập giả, có máy chủ và nhân vật giả, rồi Show<T>().
                     Type type = ScreenTypes().FirstOrDefault(t => t.Name == name);
                     if (type == null) return false;
                     await SignIn(app, auth);
@@ -283,7 +255,6 @@ namespace Games.EditorTools
             }
         }
 
-        /// <summary>Tên các bản đồ gốc có lưới trong game-server/data/maps (gói s2c/11 đã bắt).</summary>
         static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
         {
             { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
@@ -292,7 +263,6 @@ namespace Games.EditorTools
             { "M25", "Rìa Hồng Giang" },
         };
 
-        /// <summary>NPC và cổng của M1 trong gói s2c/11 gốc, đổi sang chỗ chân (x + w/2, y + h) như gói Map của server.</summary>
         static readonly (int type, uint id, string name, int x, int y)[] M1Places =
         {
             (MapPlace.Npc, 102, "Hương Lão Trần Bá", 352, 608), (MapPlace.Npc, 111, "Vệ Binh Lê Dũng", 1183, 704),
@@ -302,15 +272,9 @@ namespace Games.EditorTools
             (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
         };
 
-        /// <summary>Thư mục lưới bản đồ của server: biến CLLT_MAPS_DIR (mock.sh đặt), không thì ../game-server/data/maps.</summary>
         public static string MapsDir() =>
             Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
 
-        /// <summary>
-        /// <c>world:M8+cx=6132+cy=84+x=4704+y=272+gender=1</c>: dựng gói Map như server (lưới từ game-server/data/maps/M8.bin),
-        /// đưa vào <see cref="WorldScreen.Enter"/>; camera có góc trên-trái ở (cx, cy) đơn vị client, chân nhân vật ở (x, y)
-        /// đơn vị server (mặc định (200, 0) rồi rơi xuống). Tên ảnh theo cùng luật: world_M8_cx-6132_cy-84.png.
-        /// </summary>
         static async Task<bool> WorldAt(GameApp app, LocalAuthService auth, string spec)
         {
             string[] parts = spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
@@ -328,7 +292,7 @@ namespace Games.EditorTools
             MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
             var map = new MapData
             {
-                id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1, // NPC: mã số bản đồ để chọn quái của MapEntities.json
+                id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1,
                 name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
                 width = layout.cols * MapData.ServerTile,
                 height = layout.rows * MapData.ServerTile,
@@ -348,7 +312,6 @@ namespace Games.EditorTools
             if (values.TryGetValue("cloth", out float cloth)) app.Character.clothing = (int)cloth;
             if (values.TryGetValue("weapon", out float weapon)) app.Character.weapon = (int)weapon;
             app.Character.hideHat = values.TryGetValue("hidehat", out float hh) && hh != 0;
-            // Màu tóc, màu da, kiểu tóc (chỉ số trên bộ lựa chọn), cấp +N và hệ của vũ khí, sứ quân trên đầu (cờ sq_tag_N).
             if (values.TryGetValue("hair", out float hr)) app.Character.appearance.hair = (int)hr;
             if (values.TryGetValue("haircolor", out float hc)) app.Character.appearance.hairTint = (int)hc;
             if (values.TryGetValue("skin", out float sk)) app.Character.appearance.skin = (int)sk;
@@ -362,18 +325,12 @@ namespace Games.EditorTools
             return true;
         }
 
-        /// <summary>Tên hàng trên màn tạo nhân vật theo khoá dùng trong <c>create:khoá=số+...</c>.</summary>
         static readonly Dictionary<string, string> CreateRows = new Dictionary<string, string>
         {
             { "gender", "Giới Tính" }, { "element", "Hệ" }, { "face", "Khuôn Mặt" },
             { "hair", "Kiểu Tóc" }, { "haircolor", "Màu Tóc" }, { "skin", "Màu Da" },
         };
 
-        /// <summary>
-        /// <c>create:gender=1+face=2+haircolor=6</c>: màn tạo nhân vật với lựa chọn thứ N (đếm từ 0) ở từng hàng, bấm
-        /// mũi tên như người chơi (giới tính bấm trước vì nó đưa tóc và mặt về đầu danh sách). Tên ảnh: ':' và '+'
-        /// thành '_', '=' thành '-' (create_gender-1_haircolor-6.png).
-        /// </summary>
         static async Task<bool> CreateWith(GameApp app, LocalAuthService auth, string spec)
         {
             await SignIn(app, auth);
@@ -396,19 +353,10 @@ namespace Games.EditorTools
             return true;
         }
 
-        // ===== HUD bản đồ (WorldHud) — kịch bản riêng, không nằm trong danh sách mặc định Screens =====
-
-        /// <summary>
-        /// Kịch bản HUD, so với ảnh captures/ui1-2026-11-29: hud (00-map), hud-dpad (12), hud-collapsed (26), hud-chat (28),
-        /// hud-menu (07), hud-self / hud-self-stats / hud-self-skills (01–03), hud-mail (05), hud-settings (09), hud-worldmap (14),
-        /// hud-zone (16), hud-events (18), hud-welfare (20), hud-baodien (22), hud-bachho (24), hud-todo. Dữ liệu giả như
-        /// nhân vật trong ảnh (cấp 121, nữ, hệ Lôi, M24 Hang Bạch Hổ). Không ghi cài đặt (PlayerPrefs) của HUD.
-        /// </summary>
         public static readonly string[] HudScreens =
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-worldmap", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
-            // HUD group A (HudWindowsA.cs; dữ liệu giả trong HudStateA.cs)
             "hud-nap", "hud-auto", "hud-auto-bottom", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log",
         };
@@ -444,14 +392,12 @@ namespace Games.EditorTools
                 ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
                 s.bossTiers[2].Add(new HudState.BossRow { name = r.Item1, level = r.Item2, damage = r.Item3 });
             s.bossMine = "Bạn: Bậc 3, hạng 18"; s.bossMineValue = "178.747";
-            HudFakeB(s); // HUD group B
+            HudFakeB(s);
             hud.CloseAll();
             hud.SetQuickRowOpen(name != "hud-collapsed", true);
             typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .Invoke(hud, new object[] { name == "hud-dpad" });
             hud.Refresh();
-            // HUD group A: các cửa sổ nhóm A so với ảnh captures/ui2-2026-11-30 (p10–p18) nên dùng lại dữ liệu giả của HudStateA (giống ảnh)
-            // thay cho dữ liệu MockWorld đổ khi vào bản đồ.
             if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {
                 var a = new HudState();
@@ -463,7 +409,6 @@ namespace Games.EditorTools
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (name == "hud-chat")
             {
-                // Ba dòng như ảnh 28 (kênh Sứ quân màu 8fe07a).
                 Color clan = new Color32(0x8f, 0xe0, 0x7a, 255);
                 hud.AddChat("Sứ quân", "NguoiChoiB", "đi qua bạch hổ đi rồi thành chiến đi nào", clan);
                 hud.AddChat("Sứ quân", "NguoiChoiB", "bach nham", clan);
@@ -472,11 +417,6 @@ namespace Games.EditorTools
             return true;
         }
 
-        // HUD group B ------------------------------------------------------------------------------------------------------
-        // Thế Giới, Cộng đồng, Bảo Các, BXH, Cẩm nang, các tab Phúc lợi (HudWindowsB/HudGuide/HudWelfareB). Chưa có ảnh chụp
-        // các cửa sổ này (máy không chạy game 30/11): số giả theo hình gói, tên người chơi giả.
-
-        /// <summary>Kịch bản nhóm B: hud-&lt;tên WorldHud.Open&gt;.</summary>
         public static readonly string[] HudScreensB =
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
@@ -495,7 +435,6 @@ namespace Games.EditorTools
                 m.rewards.AddRange(rw);
                 return m;
             }
-            // BXH tab 0 (RK1: 100 dòng theo cấp, có "Đạt lúc"), tab 1 Sứ quân, tab 2 12 châu (không có mốc).
             s.rankLists.Clear();
             var top = new HudState.RankList { myRank = 27, myValue = 121, myReachedAt = 1795440780000 };
             for (int i = 0; i < 30; i++)
@@ -511,7 +450,6 @@ namespace Games.EditorTools
                 chau.rows.Add(new HudState.RankRow { rank = chau.rows.Count + 1, name = n + ": chưa có chủ" });
             s.rankLists.Add(chau);
             s.rankTab = 0;
-            // Trò chuyện.
             s.chatLines.Clear();
             s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiA", text = "ai đi Bạch Hổ không" });
             s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatSystem, text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
@@ -519,12 +457,10 @@ namespace Games.EditorTools
             s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatClan, name = "NguoiChoiC", text = "tối nay tranh châu nhé" });
             s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiD", text = "bán đá cấp 9 giá tốt, ai cần nhắn riêng" });
             s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatPrivate, name = "NguoiChoiE", text = "cảm ơn nhé" });
-            // Chợ trời (s2c/116, s2c/1192; mục và số món như CT1).
             s.marketCategories.Clear();
             foreach (var c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
                 ("Vật Phẩm Khác", 139), ("Đá Quý", 16), ("Vật Dụng", 23) })
                 s.marketCategories.Add(new HudState.MarketCategory { id = s.marketCategories.Count, name = c.Item1, count = c.Item2 });
-            // Số liệu xếp theo các ảnh máy 30/11 (captures/ui2-2026-11-30/p04, p08-*) để so bố cục; tên món là tên vật phẩm, không phải người.
             s.marketCategory = 0; s.marketPage = 1; s.marketPages = 3;
             s.marketItems.Clear();
             foreach (var it in new[] { (419, 175, "Đá cấp 9", 200000, "23h:51m:25s"), (417, 173, "Đá cấp 7", 20000, "23h:51m:5s"),
@@ -532,7 +468,6 @@ namespace Games.EditorTools
                 (36, 36, "Bùa bảo vệ trung cấp", 55000, "18h:41m:17s"), (7, 7, "Tăng Kinh Nghiệm", 10000, "17h:46m:36s") })
                 s.marketItems.Add(new HudState.MarketItem { itemId = it.Item1, icon = it.Item2, name = it.Item3, seller = "NguoiChoiA", price = it.Item4, timeLeft = it.Item5 });
             s.marketSelling.Clear();
-            // Phúc lợi: mốc LEVEL_UP, ONLINE_DAILY như PL1 (18-players-checkin.md), trạng thái như ảnh p08-wel-online.
             s.onlineMinutes = 1;
             s.levelUpMilestones.Clear();
             s.levelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
@@ -547,7 +482,6 @@ namespace Games.EditorTools
             s.onlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
             s.onlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
             s.onlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
-            // Tri ân: mốc và quà Xu khóa như ảnh p08-wel-trian.
             s.rechargeTotal = 0; s.spendTotal = 0;
             s.rechargeMilestones.Clear();
             s.spendMilestones.Clear();
@@ -560,7 +494,6 @@ namespace Games.EditorTools
                 s.rechargeMilestones.Add(m);
                 s.spendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
             }
-            // Mua chung như ảnh p08-wel-muachung: 526/700 người mua, gói "Tân thủ" chưa mở khoá.
             s.groupBuyers = 526; s.groupBuyUntil = "04-12-2026";
             s.groupPacks.Clear();
             foreach (string name in new[] { "Tân thủ", "Cường hoá" })
@@ -578,33 +511,20 @@ namespace Games.EditorTools
             }
             s.giftCodes.Clear();
             s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Giftcode mẫu", used = true });
-            // Điểm danh như ảnh p07: ngày 30 chưa điểm danh; 10 quà ngày của CHECKIN_MONTHLY (18-players-checkin.md), đều khoá.
             s.checkinDay = 30; s.checkedIn = false; s.checkinRewardIndex = -1;
             s.checkinYear = 2026; s.checkinMonth = 11; s.checkinDaysInMonth = 30; s.checkinMask = 0;
-            for (int d = 21; d <= 29; d++) s.checkinMask |= 1 << (d - 1); // như Frida b6-welfare: 9 ngày 21…29
+            for (int d = 21; d <= 29; d++) s.checkinMask |= 1 << (d - 1);
             s.checkinRewards.Clear();
             foreach (var r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
                 (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
                 (7, 7, "Tăng Kinh Nghiệm", 1) })
                 s.checkinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
-            // Nạp đầu như ảnh p08-wel-napdau: 3 mốc 20K, 50K, 100K.
             s.firstChargeMilestones.Clear();
             s.firstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
             s.firstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
             s.firstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
         }
 
-        // ===== MOCK DATA ================================================================================================
-        // Dữ liệu giả của client chạy không có server (Runtime/App/MockWorld.cs, Hud/HudMock.cs): đồ thật của game, thư có quà,
-        // chợ trời… Nhân vật nữ hệ Hỏa (testchar của WorldAt) trên M1, MockWorld đổ dữ liệu khi WorldScreen mở bản đồ.
-
-        /// <summary>
-        /// Kịch bản dữ liệu giả: mock-world (nhân vật mặc bộ Anh Hùng trên M1), mock-world-male, mock-self (Bản thân: ô trang bị
-        /// và túi), mock-item (chi tiết một vũ khí trong túi), mock-item-worn (chi tiết vũ khí đang mặc), mock-item-phone (cùng món
-        /// với ảnh máy 02-worn-weapon, để compare.py), mock-item-potion (như ảnh 03-potion),
-        /// mock-equip (mặc Nón Đại Tướng, Áo Âu Cơ, Thanh Lam Đao từ túi rồi về bản đồ), mock-mail (thư có quà, đã chọn),
-        /// mock-self-stats, mock-quests, mock-titles, mock-market, mock-welfare, mock-ranking.
-        /// </summary>
         public static readonly string[] MockScreens =
         {
             "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
@@ -630,11 +550,11 @@ namespace Games.EditorTools
             if (!MockScreens.Contains(name)) return false;
             WorldScreen screen = app.Get<WorldScreen>();
             var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
-            hud.State.mockFilled = false; // đổ lại từ đầu: kịch bản trước có thể đã mặc, vứt đồ
+            hud.State.mockFilled = false;
             hud.CloseAll();
-            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject); // hộp Thông báo của kịch bản trước
+            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
             foreach (UiToast t in UnityEngine.Object.FindObjectsOfType<UiToast>()) UnityEngine.Object.Destroy(t.gameObject);
-            await Task.Delay(100); // Destroy chạy cuối khung hình: đợi cửa sổ cũ mất hẳn rồi mới tìm theo tên
+            await Task.Delay(100);
             await WorldAt(app, auth, name == "mock-world-male" ? "M1+x=520+y=600+gender=0" : "M1+x=520+y=600+gender=1");
             hud.SetQuickRowOpen(true, true);
             hud.Refresh();
@@ -656,7 +576,6 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-item-phone":
-                    // Cùng món với ảnh máy captures/item1-2026-11-30/02-worn-weapon.png: Kiếm Anh Hùng +6, Hiếm, hệ Lôi, 34/60.
                     hud.State.equipped[4] = new Games.Core.Items.ItemStack { itemId = 286, element = 2, plus = 6, quality = 1, durability = 34, locked = true }
                         .Stat(5, 62).Stat(2, 41).Stat(3, 39);
                     app.Character.level = 121;
@@ -664,11 +583,9 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-notice":
-                    // Hộp "Thông báo" như com.g.e.sqg (UiKit.Notice).
                     UiKit.Notice(root, "Thông báo", "Bạn đã nhận được 30.000 Xu khóa từ thư.");
                     break;
                 case "mock-toast":
-                    // Toast như com.g.o.sqt (UiKit.Toast).
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     break;
                 case "mock-item-potion":
@@ -697,27 +614,17 @@ namespace Games.EditorTools
             return true;
         }
 
-        // ===== NPC: NPC, cổng và quái trên bản đồ (MapEntities.cs, docs/app/map-entities.md) =====
-
-        /// <summary>
-        /// npc-m1: M1 với camera (0, 604) như captures/a1-2026-10-31/screens/s0s.png (Hương Lão Trần Bá, quái đi lại);
-        /// npc-mobs: M1 ở bãi quái phía đông (camera 1900, 520); npc-talk:102 (hay mã NPC khác của M1): chạm NPC rồi chụp hộp
-        /// thoại, so với captures/g1-2026-11-01/c2.png (102) và captures/ct1-2026-11-01/d3.png (104); npc-world:M24+cx=..+cy=..:
-        /// bản đồ bất kỳ như world: (chỉ M1 có NPC trong mock). Không nằm trong danh sách mặc định Screens.
-        /// </summary>
         public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104" };
 
         static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
         {
             if (name == "npc-m1") return await WorldAt(app, auth, "M1+cx=0+cy=604+x=240+y=672+gender=1");
             if (name == "npc-mobs") return await WorldAt(app, auth, "M1+cx=1900+cy=520+x=2400+y=600+gender=1");
-            // NPC: như ảnh điện thoại 30/11 (captures/mob1-2026-11-30/m1-signpost-cam0-230.png): biển Cổ Phong, Gà Điên ở ô (5, 10).
             if (name == "npc-phone") return await WorldAt(app, auth, "M1+cx=0+cy=230+x=110+y=320+gender=1");
             if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
             var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
             if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);
-            // Camera để NPC ở khoảng giữa trái màn như ảnh chụp; nhân vật đứng cạnh NPC.
             int cx = Math.Max(0, (int)(place.x * MapData.ClientPerServer) - 480), cy = 604;
             await WorldAt(app, auth, $"M1+cx={cx}+cy={cy}+x={place.x + 40}+y={place.y}+gender=1");
             await Task.Delay(100);
@@ -729,12 +636,6 @@ namespace Games.EditorTools
             return true;
         }
 
-        // ATTACK =====================================================================================================
-        /// <summary>
-        /// attack:N[:world-spec]: bấm chém (MapView.Attack.cs) rồi dừng sau N tick (0…8) để chụp tư thế (động tác 2, bảng
-        /// sqci.b[0]); mặc định đứng như npc-m1 (M1, camera (0, 604)). attack-seq: N = 0…8 liền nhau. So từng khung với video
-        /// điện thoại (captures/atk1-2026-11-30). Không nằm trong danh sách mặc định Screens.
-        /// </summary>
         public static readonly string[] AttackScreens =
             { "attack:0", "attack:2", "attack:4", "attack:6", "attack:8", "attack-target" };
 
@@ -744,7 +645,6 @@ namespace Games.EditorTools
         {
             if (name.StartsWith("attack-target"))
             {
-                // attack-target[:world-spec]: bấm nút đổi mục tiêu một lần, chụp dấu iconfocus trên nhãn quái (bãi Gà Điên như npc-phone).
                 string spec = name.Length > "attack-target:".Length ? name.Substring("attack-target:".Length) : "M1+cx=0+cy=230+x=110+y=320+gender=1";
                 await WorldAt(app, auth, spec);
                 await Task.Delay(100);
@@ -756,7 +656,6 @@ namespace Games.EditorTools
             if (parts.Length < 2 || !int.TryParse(parts[1], out int ticks) || ticks < 0) return false;
             if (parts[0] == "jump")
             {
-                // jump:N[:world-spec]: bấm nhảy, chạy N tick, chụp tư thế nhảy/rơi (xem chân có hiện không).
                 await WorldAt(app, auth, parts.Length == 3 ? parts[2] : AttackWorld);
                 await Task.Delay(100);
                 app.Get<WorldScreen>().PoseJump(ticks);
@@ -768,7 +667,6 @@ namespace Games.EditorTools
             if (!app.Get<WorldScreen>().PoseAttack(ticks)) throw new InvalidOperationException("Không chém được (nhân vật không đứng trên đất?)");
             return true;
         }
-        // ATTACK (hết) =================================================================================================
 
         static async Task SignIn(GameApp app, LocalAuthService auth)
         {
@@ -786,10 +684,6 @@ namespace Games.EditorTools
         static void Click(Button button) => ExecuteEvents.Execute(button.gameObject,
             new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
 
-        /// <summary>
-        /// Vẽ canvas vào RenderTexture cỡ <paramref name="width"/> × <paramref name="height"/>, canvas cao 600 đơn vị như
-        /// CanvasScaler của game, rồi trả canvas về như cũ.
-        /// </summary>
         public static async Task Capture(GameApp app, int width, int height, string file)
         {
             var canvas = app.GetComponentInChildren<Canvas>();

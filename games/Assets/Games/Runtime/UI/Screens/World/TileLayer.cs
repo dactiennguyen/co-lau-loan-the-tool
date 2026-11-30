@@ -1,14 +1,10 @@
 using Games.Core.World;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
-    /// <summary>
-    /// Một lớp ô của bản đồ vẽ bằng một mesh: mỗi ô có mã khác 0 là một hình vuông lấy ô (mã − 1) của tileset 96 px.
-    /// Gốc ở góc trên-trái (pivot 0, 1), y hướng xuống theo hàng. Toạ độ UV lùi vào nửa điểm ảnh để lọc bilinear không
-    /// lấy màu ô bên cạnh.
-    /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class TileLayer : MaskableGraphic
     {
@@ -19,7 +15,6 @@ namespace Games.UI.Screens
 
         public override Texture mainTexture => tileset != null ? tileset : s_WhiteTexture;
 
-        /// <summary>Vẽ lưới <paramref name="layer"/> (rows × cols mã) với mỗi ô rộng <paramref name="cellSize"/> đơn vị giao diện.</summary>
         public void Show(byte[] layer, int rows, int cols, Texture2D texture, float cellSize)
         {
             codes = layer;
@@ -38,7 +33,7 @@ namespace Games.UI.Screens
             vh.Clear();
             if (codes == null || tileset == null) return;
             int perRow = tileset.width / MapLayout.TilesetCell, perCol = tileset.height / MapLayout.TilesetCell;
-            float w = tileset.width, h = tileset.height, inset = 0.5f;
+            float w = tileset.width, h = tileset.height, inset = MapViewSpec.TileUvInset;
             Color32 c = color;
             for (int r = 0; r < rows; r++)
             for (int col = 0; col < cols; col++)

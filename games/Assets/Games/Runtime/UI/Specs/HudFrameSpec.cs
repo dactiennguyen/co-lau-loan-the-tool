@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace Games.UI.Specs
+{
+    // docs/app/hud-windows.md#khung-chung-nhóm-a
+    public static class HudFrameSpec
+    {
+        public static class Dialog
+        {
+            public const string Frame = "ui/x1/panel_dialog_white";
+            public static readonly Vector4 FrameSlice = new Vector4(20, 20, 44, 20);
+            public const string Plate = "ui/x1/title_plate";
+            public static readonly Vector4 PlateSlice = new Vector4(20, 20, 8, 8);
+            public const float PlateW = 240, PlateH = 40, PlateTop = -5;
+            public const float TitleSize = 18;
+            public const string Close = "ui/x1/btn_close";
+            public const float CloseSize = 36;
+        }
+
+        public static class Corner
+        {
+            public const float Size = 36;
+            public const string TL = "ui/x1/frame_corner_tl", TR = "ui/x1/frame_corner_tr", BL = "ui/x1/frame_corner_bl", BR = "ui/x1/frame_corner_br";
+        }
+
+        public static class Panel
+        {
+            public const string Key = "ui/x1/panel_list";
+            public static readonly Vector4 Slice = new Vector4(8, 8, 8, 8);
+            public static readonly Vector4 CardSlice = new Vector4(8, 8, 8, 8);
+        }
+
+        public static class Button
+        {
+            public const string Blue = "ui/x1/btn_blue", Gray = "ui/x1/btn_gray";
+            public static readonly Vector4 Slice = new Vector4(14, 14, 12, 12);
+            public const float FontSize = 16;
+        }
+
+        public static class Tab
+        {
+            public const string Active = "ui/x1/tab_active", Normal = "ui/x1/tab";
+            public static readonly Vector4 Slice = new Vector4(14, 14, 14, 14);
+            public const float FontSize = 16;
+        }
+
+        public const float ScrollSensitivity = 30;
+
+        public static class Todo
+        {
+            public static readonly Rect Box = new Rect(359, 180, 350, 140);
+            public static readonly Rect Text = new Rect(0, 50, 350, 40);
+            public const float FontSize = 16;
+        }
+
+        // docs/app/code-sources.md#runtimeuiscreensworldhudhudwindowscs
+        public static class Menu
+        {
+            public const string Frame = "ui/x1/panel_plain";
+            public static readonly Vector4 FrameSlice = new Vector4(16, 16, 16, 16);
+            public static readonly Rect Box = new Rect(768, 150, 300, 342);
+            public static readonly Rect Title = new Rect(0, 29, 300, 22);
+            public const float TitleSize = 18;
+            public static readonly Rect Items = new Rect(4, 50, 292, 262);
+            public const float GroupTop = 11.7f, GroupStep = 84, GroupContentPad = 4;
+            public const float GroupLabelX = 6, GroupLabelRise = 10, GroupLabelW = 200, GroupLabelH = 20;
+            public const float GroupSize = 15;
+            public const float ColumnX = 812.5f, ColumnStep = 70, OriginX = 772;
+            public const float IconSize = 44, IconDy = 31;
+            public static readonly Rect ItemLabel = new Rect(-13, 44 + 1.5f, 70, 18);
+            public const float ItemSize = 14;
+
+            public const string Character = "unclassified/i-char", Titles = "unclassified/i-title-badge", Quests = "unclassified/i-task",
+                BaoDien = "unclassified/i-book";
+            public const string Friends = "unclassified/i-friend", Clan = "unclassified/i-clan", World = "unclassified/i-ctg",
+                Community = "unclassified/i-social";
+            public const string Market = "unclassified/i-market", TopUp = "ui/btn_topup", Ranking = "unclassified/i-rank";
+            public const string Guide = "unclassified/i-tutorial", Settings = "unclassified/i-config", Logout = "unclassified/i-logout";
+        }
+    }
+}

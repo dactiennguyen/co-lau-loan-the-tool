@@ -1,0 +1,105 @@
+using UnityEngine;
+
+namespace Games.UI.Specs
+{
+    // docs/app/hud-windows.md#sứ-quân-comgpsqi
+    public static class HudClanSpec
+    {
+        public static readonly Rect Box = new Rect(274, 16, 520, 462);
+        public static readonly Rect Page = new Rect(0, 0, 520, 462);
+        public const float L = 24, W = 472;
+        public const int TabX = 24, TabStep = 118;
+        public const float TabY = 46, TabW = 116, TabH = 32;
+        public const string TagPrefix = "ui/sq_tag_", BannerPrefix = "ui/sq_banner_", GoalPrefix = "ui/sq_goal_", RolePrefix = "ui/sq_role_";
+        public const int MaxFlag = 7, MinGoalIcon = 1, MaxGoalIcon = 3;
+
+        // docs/app/hud-windows.md#sứ-quân-comgpsqi
+        public static class List
+        {
+            public const int SearchMax = 20;
+            public const float SearchY = 50, SearchH = 34, SearchPad = 100, FindW = 92;
+            public static readonly Rect Panel = new Rect(20, 92, 480, 290);
+            public static readonly Rect Rows = new Rect(20, 94, 480, 286);
+            public const float EmptyY = 130, EmptyH = 22;
+            public const float RowH = 70, RowX = 4, RowTop = 8, RowGap = 6;
+            public const float FlagX = 12, FlagW = 29, FlagH = 36;
+            public static readonly Rect Name = new Rect(52, 5, 260, 22);
+            public static readonly Rect Info = new Rect(52, 27, 260, 20);
+            public static readonly Rect Leader = new Rect(52, 46, 260, 18);
+            public const float JoinRight = 100, JoinW = 90, JoinH = 34, JoinSize = 16;
+            public const float MinContentH = 286, ContentPad = 10;
+            public const float BottomY = 396, NavSize = 40, PageDx = 44, PageW = 80, NextDx = 128;
+            public const float ZonesRight = 252, ZonesW = 110, CreateRight = 134, CreateW = 134, BottomH = 40;
+        }
+
+        // docs/app/hud-windows.md#sứ-quân-comgpsqi
+        public static class Overview
+        {
+            public static readonly Rect Banner = new Rect(28, 88, 64, 80);
+            public static readonly Rect Name = new Rect(106, 89, 386, 22);
+            public static readonly Rect Level = new Rect(106, 111, 386, 20);
+            public static readonly Rect Leader = new Rect(106, 131, 386, 20);
+            public const string Prestige = "ui/sq_icon_prestige", Fund = "ui/sq_icon_fund", Merit = "ui/sq_icon_merit";
+            public const int RowTop = 176, RowStep = 30;
+            public const float IconX = 31, IconDy = 3, IconSize = 24;
+            public const float LabelX = 63, LabelW = 126, TextDy = 5, TextH = 20;
+            public const float TroughX = 189, TroughDy = 8, TroughW = 150, TroughH = 14;
+            public const float FillX = 190.5f, FillDy = 9.5f, FillW = 147, FillH = 11;
+            public const float ValueX = 339, ValueW = 150;
+            public static readonly Rect NoticeBox = new Rect(24, 306, 472, 74);
+            public static readonly Rect Notice = new Rect(34, 333, 452, 22);
+            public static readonly Rect Donate = new Rect(131, 384, 124, 40);
+            public static readonly Rect Leave = new Rect(265, 384, 124, 40);
+        }
+
+        // docs/app/hud-windows.md#sứ-quân-comgpsqi
+        public static class Activity
+        {
+            public static readonly Rect Body = new Rect(20, 80, 480, 350);
+            public const float BoxX = 4, ActH = 60;
+            public const float IconX = 14, IconDy = 6, IconSize = 48;
+            public const float TextX = 72, TextW = 394, TitleDy = 11, TitleH = 22, SubDy = 33, SubH = 18;
+            public const string Raid = "ui/sq_act_raid", Boss = "ui/sq_act_boss";
+            public const float RaidY = 6, BossY = 72, WarY = 138;
+            public static readonly Rect View = new Rect(376, 151, 90, 34);
+            public const float StatusY = 206, StatusH = 53;
+            public static readonly Rect StatusTitle = new Rect(16, 214, 448, 20);
+            public static readonly Rect StatusSub = new Rect(16, 234, 448, 18);
+            public static readonly Rect GoalsTitle = new Rect(4, 271, 472, 20);
+            public const float GoalTop = 297, GoalStep = 50, GoalH = 46;
+            public const float GoalIconX = 14, GoalIconDy = 9, GoalIconSize = 28;
+            public const float GoalTextX = 52, GoalTextW = 264, GoalNameDy = 5, GoalNameH = 20, GoalMineDy = 25, GoalMineH = 18;
+            public const float GoalBarX = 316, GoalBarW = 150, GoalDoneDy = 8, GoalDoneH = 18;
+            public const float GoalTroughDy = 26, GoalTroughH = 14;
+            public const float GoalFillX = 317, GoalFillDy = 27, GoalFillW = 148, GoalFillH = 12;
+            public const float MinContentH = 350, ContentPad = 4;
+        }
+
+        // docs/app/hud-windows.md#sứ-quân-comgpsqi
+        public static class Members
+        {
+            public static readonly Rect HeadName = new Rect(43, 85, 196, 20);
+            public static readonly Rect HeadLevel = new Rect(239, 85, 46, 20);
+            public static readonly Rect HeadRole = new Rect(285, 85, 96, 20);
+            public static readonly Rect HeadMerit = new Rect(381, 85, 92, 20);
+            public static readonly Rect List = new Rect(20, 108, 480, 266);
+            public const int RowTop = 20, RowStep = 46, ContentPad = 26, MinContentH = 266;
+            public const float RowX = 24, RowW = 432, RowH = 40;
+            public const float DotX = 34, DotDy = 13, DotW = 14, DotH = 15;
+            public const int RoleLeader = 4, RoleElite = 1, RoleNone = 0;
+            public const float RoleX = 54, TextDy = 10, IconSize = 20, TextH = 20;
+            public const float NameX = 80, NameW = 150, LevelX = 230, LevelW = 46, RoleNameX = 276, RoleNameW = 96;
+            public const float MeritIconX = 376, MeritX = 396, MeritW = 50;
+        }
+
+        // docs/app/hud-windows.md#sứ-quân-comgpsqi
+        public static class Log
+        {
+            public static readonly Rect List = new Rect(20, 84, 480, 342);
+            public static readonly Rect Empty = new Rect(0, 160, 480, 22);
+            public const int RowTop = 20, RowStep = 53, ContentPad = 26, MinContentH = 342;
+            public const float RowX = 16, RowW = 448, RowH = 47;
+            public const float TextX = 26, TextW = 428, TimeDy = 5, TimeH = 18, TextDy = 22, TextH = 20;
+        }
+    }
+}

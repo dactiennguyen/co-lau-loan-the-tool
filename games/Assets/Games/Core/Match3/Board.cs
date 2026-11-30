@@ -1,8 +1,8 @@
 using System;
+using Games.Core.Specs;
 
 namespace Games.Core.Match3
 {
-    /// <summary>Một nước đổi chỗ hai ô kề nhau, toạ độ (hàng, cột), hàng 0 ở trên.</summary>
     public readonly struct Move : IEquatable<Move>
     {
         public readonly int R1, C1, R2, C2;
@@ -17,7 +17,6 @@ namespace Games.Core.Match3
 
         public bool IsAdjacent => Math.Abs(R1 - R2) + Math.Abs(C1 - C2) == 1;
 
-        /// <summary>Cùng hai ô, không kể thứ tự.</summary>
         public bool Equals(Move o) =>
             (R1 == o.R1 && C1 == o.C1 && R2 == o.R2 && C2 == o.C2) ||
             (R1 == o.R2 && C1 == o.C2 && R2 == o.R1 && C2 == o.C1);
@@ -33,21 +32,18 @@ namespace Games.Core.Match3
         public override string ToString() => $"({R1},{C1})↔({R2},{C2})";
     }
 
-    /// <summary>Bàn N×N lưu theo hàng: index = hàng × N + cột.</summary>
     public sealed class Board
     {
-        public const int DefaultSize = 8;
-
         public readonly int Size;
         public readonly short[] Cells;
 
-        public Board(int size = DefaultSize)
+        public Board(int size = Match3Spec.BoardSize)
         {
             Size = size;
             Cells = new short[size * size];
         }
 
-        public Board(short[] cells, int size = DefaultSize)
+        public Board(short[] cells, int size = Match3Spec.BoardSize)
         {
             if (cells.Length != size * size) throw new ArgumentException($"Cần {size * size} ô, có {cells.Length}");
             Size = size;

@@ -1,21 +1,16 @@
 using System;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
-    /// <summary>Góc màn mà một phần tử HUD bám theo (game dùng ExtendViewport: cao 500 cố định, rộng giãn).</summary>
     enum Edge { TL, TR, BL, BR, T, B, C }
 
-    /// <summary>
-    /// Dựng phần tử HUD theo số đo của game. Mọi số là đơn vị stage 1068 × 500 của máy chụp (y tính từ <b>trên</b> xuống, như
-    /// số đo trên ảnh chụp và lệnh vẽ J2ME); <see cref="Edge"/> chọn góc phần tử bám theo khi màn rộng khác 1068. Canvas Unity
-    /// cao 600 nên nhân <see cref="S"/> = 1,2.
-    /// </summary>
     static class Hu
     {
-        public const float S = 600f / 500f, W0 = 1068, H0 = 500;
+        public const float S = HudStageSpec.Scale, W0 = HudStageSpec.Width, H0 = HudStageSpec.Height;
 
         static HudArt art;
         public static HudArt Art => art != null ? art : art = HudArt.Load();
@@ -31,10 +26,6 @@ namespace Games.UI.Screens
             _ => new Vector2(0.5f, 0.5f),
         };
 
-        /// <summary>
-        /// Đặt hộp (x, y, w, h) đo trên stage 1068 × 500; neo theo <paramref name="e"/>. Với <see cref="Edge.TL"/> số tính từ góc
-        /// trên-trái của cha, nên dùng được cho con của cửa sổ.
-        /// </summary>
         public static RectTransform Put(RectTransform rt, Edge e, float x, float y, float w, float h)
         {
             Vector2 a = Anchor(e);
@@ -47,27 +38,35 @@ namespace Games.UI.Screens
 
         public static RectTransform Put(RectTransform rt, float x, float y, float w, float h) => Put(rt, Edge.TL, x, y, w, h);
 
+        public static RectTransform Put(RectTransform rt, Edge e, Rect r) => Put(rt, e, r.x, r.y, r.width, r.height);
+
+        public static RectTransform Put(RectTransform rt, Rect r) => Put(rt, Edge.TL, r.x, r.y, r.width, r.height);
+
         public static RectTransform Node(Transform parent, string name, float x, float y, float w, float h, Edge e = Edge.TL) =>
             Put(UiKit.Node(name, parent), e, x, y, w, h);
 
+        public static RectTransform Node(Transform parent, string name, Rect r, Edge e = Edge.TL) =>
+            Node(parent, name, r.x, r.y, r.width, r.height, e);
+
         public static RectTransform Fill(Transform parent, string name) => UiKit.Stretch(UiKit.Node(name, parent));
 
-        /// <summary>Ảnh <paramref name="key"/> vẽ nguyên cỡ hộp. Không có ảnh thì là ô xám mờ để vẫn thấy chỗ.</summary>
         public static Image Img(Transform parent, string name, string key, float x, float y, float w, float h, Edge e = Edge.TL)
         {
-            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key); // MOCK DATA: mọi hình items/i<N> (ItemArt)
-            Image img = UiKit.Image(name, parent, s != null ? Color.white : new Color(1, 1, 1, 0.25f), s);
+            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key);
+            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColors.MissingSprite, s);
             img.raycastTarget = false;
             Put(img.rectTransform, e, x, y, w, h);
             return img;
         }
 
-        /// <summary>Ảnh 9 mảnh: lề (trái, phải, trên, dưới) theo đơn vị gốc của game, vẽ đúng tỉ lệ stage.</summary>
+        public static Image Img(Transform parent, string name, string key, Rect r, Edge e = Edge.TL) =>
+            Img(parent, name, key, r.x, r.y, r.width, r.height, e);
+
         public static Image Nine(Transform parent, string name, string key, float l, float r, float t, float b,
             float x, float y, float w, float h, Edge e = Edge.TL)
         {
             Sprite s = Art != null ? Art.Sliced(key, l, r, t, b) : null;
-            Image img = UiKit.Image(name, parent, s != null ? Color.white : new Color(1, 1, 1, 0.25f), s);
+            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColors.MissingSprite, s);
             img.type = Image.Type.Sliced;
             img.pixelsPerUnitMultiplier = HudArt.Density(key) / S;
             img.raycastTarget = false;
@@ -75,17 +74,21 @@ namespace Games.UI.Screens
             return img;
         }
 
+        public static Image Nine(Transform parent, string name, string key, Vector4 slice, float x, float y, float w, float h, Edge e = Edge.TL) =>
+            Nine(parent, name, key, slice.x, slice.y, slice.z, slice.w, x, y, w, h, e);
+
+        public static Image Nine(Transform parent, string name, string key, Vector4 slice, Rect r, Edge e = Edge.TL) =>
+            Nine(parent, name, key, slice.x, slice.y, slice.z, slice.w, r.x, r.y, r.width, r.height, e);
+
+        public static Sprite Sliced(string key, Vector4 slice) => Art != null ? Art.Sliced(key, slice.x, slice.y, slice.z, slice.w) : null;
+
         public static void SetSprite(Image img, string key)
         {
-            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key); // MOCK DATA: mọi hình items/i<N> (ItemArt)
+            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key);
             img.sprite = s;
-            img.color = s != null ? Color.white : new Color(1, 1, 1, 0.25f);
+            img.color = s != null ? Color.white : HudColors.MissingSprite;
         }
 
-        /// <summary>
-        /// Chữ cỡ <paramref name="size"/> đơn vị stage. <paramref name="bold"/> dùng chelthm, không thì chelthm_regular.
-        /// <paramref name="outline"/> &gt; 0 thêm viền (đơn vị stage) màu <paramref name="stroke"/> (mặc định đen).
-        /// </summary>
         public static Text Txt(Transform parent, string name, string text, float size, Color color, bool bold,
             TextAnchor align, float x, float y, float w, float h, Edge e = Edge.TL, float outline = 0, Color? stroke = null)
         {
@@ -105,7 +108,10 @@ namespace Games.UI.Screens
             return t;
         }
 
-        /// <summary>Chữ nhiều dòng tự xuống dòng trong hộp.</summary>
+        public static Text Txt(Transform parent, string name, string text, float size, Color color, bool bold,
+            TextAnchor align, Rect r, Edge e = Edge.TL, float outline = 0, Color? stroke = null) =>
+            Txt(parent, name, text, size, color, bold, align, r.x, r.y, r.width, r.height, e, outline, stroke);
+
         public static Text Para(Transform parent, string name, string text, float size, Color color, bool bold,
             TextAnchor align, float x, float y, float w, float h)
         {
@@ -114,7 +120,9 @@ namespace Games.UI.Screens
             return t;
         }
 
-        /// <summary>Bấm vào <paramref name="g"/> thì gọi <paramref name="click"/>; tối đi một chút khi đang giữ.</summary>
+        public static Text Para(Transform parent, string name, string text, float size, Color color, bool bold,
+            TextAnchor align, Rect r) => Para(parent, name, text, size, color, bold, align, r.x, r.y, r.width, r.height);
+
         public static Button Click(Graphic g, Action click)
         {
             g.raycastTarget = true;
@@ -123,18 +131,15 @@ namespace Games.UI.Screens
             ColorBlock c = b.colors;
             c.highlightedColor = Color.white;
             c.selectedColor = Color.white;
-            c.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1);
-            c.fadeDuration = 0.05f;
+            c.pressedColor = HudColors.Pressed;
+            c.fadeDuration = HudStageSpec.PressFadeSeconds;
             b.colors = c;
             b.navigation = new Navigation { mode = Navigation.Mode.None };
-            // Bỏ chọn nút ngay sau khi bấm: nút còn được chọn thì phím Submit của StandaloneInputModule (Enter, và Space là
-            // phím phụ trong InputManager) bấm lại nó mỗi lần nhảy.
             b.onClick.AddListener(() => EventSystem.current?.SetSelectedGameObject(null));
             if (click != null) b.onClick.AddListener(() => click());
             return b;
         }
 
-        /// <summary>Vùng chạm trong suốt (không vẽ gì) phủ hộp.</summary>
         public static Image Hit(Transform parent, string name, float x, float y, float w, float h, Edge e = Edge.TL)
         {
             Image img = UiKit.Image(name, parent, new Color(0, 0, 0, 0));
@@ -142,7 +147,8 @@ namespace Games.UI.Screens
             return img;
         }
 
-        /// <summary>Lật ngang tại chỗ (ảnh menu-tamgiac gốc chỉ sang phải; game vẽ lật cho mũi tên chỉ sang trái).</summary>
+        public static Image Hit(Transform parent, string name, Rect r, Edge e = Edge.TL) => Hit(parent, name, r.x, r.y, r.width, r.height, e);
+
         public static void FlipX(RectTransform rt, bool flip = true)
         {
             Vector2 size = rt.sizeDelta, p = rt.pivot;
@@ -150,14 +156,8 @@ namespace Games.UI.Screens
             rt.anchoredPosition += new Vector2((0.5f - p.x) * size.x, (0.5f - p.y) * size.y);
             rt.localScale = new Vector3(flip ? -1 : 1, 1, 1);
         }
-
-        public static Color Hex(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
     }
 
-    /// <summary>
-    /// Nút giữ của HUD: chạm đổi sang ảnh nhấn (btn_jump_down, btn_attack_pressed, a11, dpad_*_pressed như game), nhấc tay
-    /// hoặc kéo ra ngoài thì về ảnh thường. Gọi <see cref="down"/>/<see cref="up"/> (đẩy vào GameInput).
-    /// </summary>
     sealed class HudPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         public Image image;
@@ -198,10 +198,9 @@ namespace Games.UI.Screens
         }
     }
 
-    /// <summary>Trượt một RectTransform tới vị trí đích trong <see cref="seconds"/> giây (giờ thật), như sqfd(0,25f) của game.</summary>
     sealed class HudSlide : MonoBehaviour
     {
-        public float seconds = 0.25f;
+        public float seconds = HudStageSpec.SlideSeconds;
         Vector2 from, to;
         float t = 1;
         RectTransform rt;
@@ -220,15 +219,14 @@ namespace Games.UI.Screens
         void Update()
         {
             if (t >= 1) return;
-            t = Mathf.Min(1, t + Time.unscaledDeltaTime / Mathf.Max(0.01f, seconds));
+            t = Mathf.Min(1, t + Time.unscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
             rt.anchoredPosition = Vector2.Lerp(from, to, t);
         }
     }
 
-    /// <summary>Thu nhỏ đều (quanh tâm) khi cha hẹp hơn <see cref="width"/> đơn vị stage.</summary>
     sealed class HudFitWidth : MonoBehaviour
     {
-        public float width = 1068;
+        public float width = HudStageSpec.Width;
 
         void LateUpdate()
         {

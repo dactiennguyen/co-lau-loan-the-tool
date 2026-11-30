@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI
 {
-    /// <summary>Nhân vật xem trước bằng khối màu (hình tạm, không dùng hình của game nào).</summary>
     public sealed class CharacterPreview
     {
         readonly Image body, head, hairBack, hairTop, eyeL, eyeR, mouth;
@@ -14,13 +14,13 @@ namespace Games.UI
 
         public CharacterPreview(RectTransform stage)
         {
-            body = Part("Body", stage, UiKit.Rounded, new Vector2(150, 190), new Vector2(0, -110));
-            hairBack = Part("HairBack", stage, Circle, new Vector2(190, 190), new Vector2(0, 70));
-            head = Part("Head", stage, Circle, new Vector2(160, 160), new Vector2(0, 60));
-            hairTop = Part("HairTop", stage, UiKit.Rounded, new Vector2(170, 60), new Vector2(0, 120));
-            eyeL = Part("EyeL", stage, Circle, new Vector2(18, 22), new Vector2(-30, 60));
-            eyeR = Part("EyeR", stage, Circle, new Vector2(18, 22), new Vector2(30, 60));
-            mouth = Part("Mouth", stage, UiKit.Rounded, new Vector2(34, 8), new Vector2(0, 20));
+            body = Part("Body", stage, UiKit.Rounded, CharacterPreviewSpec.Parts.BodySize, CharacterPreviewSpec.Parts.BodyPos);
+            hairBack = Part("HairBack", stage, Circle, CharacterPreviewSpec.Parts.HairBackSize, CharacterPreviewSpec.Parts.HairBackPos);
+            head = Part("Head", stage, Circle, CharacterPreviewSpec.Parts.HeadSize, CharacterPreviewSpec.Parts.HeadPos);
+            hairTop = Part("HairTop", stage, UiKit.Rounded, CharacterPreviewSpec.Parts.HairTopSize, CharacterPreviewSpec.Parts.HairTopPos);
+            eyeL = Part("EyeL", stage, Circle, CharacterPreviewSpec.Parts.EyeSize, CharacterPreviewSpec.Parts.EyeLPos);
+            eyeR = Part("EyeR", stage, Circle, CharacterPreviewSpec.Parts.EyeSize, CharacterPreviewSpec.Parts.EyeRPos);
+            mouth = Part("Mouth", stage, UiKit.Rounded, CharacterPreviewSpec.Parts.MouthSize, CharacterPreviewSpec.Parts.MouthPos);
         }
 
         static Image Part(string name, RectTransform parent, Sprite sprite, Vector2 size, Vector2 pos)
@@ -35,29 +35,26 @@ namespace Games.UI
             Color skin = UiKit.FromArgb(options.Get(CharacterOptionSet.Skin, a.skin).MainColor);
             Color hair = UiKit.FromArgb(options.Get(CharacterOptionSet.HairColor, a.hairTint).MainColor);
             head.color = skin;
-            // Áo theo giới tính (khối màu tạm): nam xanh, nữ hồng.
-            Color cloth = a.gender == 1 ? new Color(0.62f, 0.3f, 0.45f) : new Color(0.25f, 0.3f, 0.45f);
-            body.color = Color.Lerp(skin, cloth, 0.75f);
+            Color cloth = a.gender == CharacterPreviewSpec.Colors.FemaleGender ? CharacterPreviewSpec.Colors.ClothFemale : CharacterPreviewSpec.Colors.ClothMale;
+            body.color = Color.Lerp(skin, cloth, CharacterPreviewSpec.Colors.ClothMix);
             hairBack.color = hairTop.color = hair;
-            var eye = new Color(0.12f, 0.1f, 0.1f);
+            var eye = CharacterPreviewSpec.Colors.Eye;
             eyeL.color = eyeR.color = eye;
-            mouth.color = new Color(0.55f, 0.25f, 0.25f);
+            mouth.color = CharacterPreviewSpec.Colors.Mouth;
 
-            // Khuôn mặt: khoảng cách và cỡ mắt, cỡ miệng.
-            float[] spread = { 30, 26, 34, 28 };
-            Vector2[] eyeSize = { new Vector2(18, 22), new Vector2(22, 14), new Vector2(16, 26), new Vector2(20, 20) };
-            float[] mouthW = { 34, 24, 40, 18 };
+            float[] spread = CharacterPreviewSpec.Face.Spread;
+            Vector2[] eyeSize = CharacterPreviewSpec.Face.EyeSize;
+            float[] mouthW = CharacterPreviewSpec.Face.MouthWidth;
             int f = Mathf.Clamp(a.face, 0, spread.Length - 1);
-            eyeL.rectTransform.anchoredPosition = new Vector2(-spread[f], 60);
-            eyeR.rectTransform.anchoredPosition = new Vector2(spread[f], 60);
+            eyeL.rectTransform.anchoredPosition = new Vector2(-spread[f], CharacterPreviewSpec.Face.EyeY);
+            eyeR.rectTransform.anchoredPosition = new Vector2(spread[f], CharacterPreviewSpec.Face.EyeY);
             eyeL.rectTransform.sizeDelta = eyeR.rectTransform.sizeDelta = eyeSize[f];
-            mouth.rectTransform.sizeDelta = new Vector2(mouthW[f], 8);
+            mouth.rectTransform.sizeDelta = new Vector2(mouthW[f], CharacterPreviewSpec.Face.MouthHeight);
 
-            // Kiểu tóc: phần tóc sau (dài/ngắn) và mái trên.
-            Vector2[] backSize = { new Vector2(190, 190), new Vector2(176, 176), new Vector2(200, 260), new Vector2(210, 150), new Vector2(0, 0) };
-            Vector2[] backPos = { new Vector2(0, 70), new Vector2(0, 66), new Vector2(0, 30), new Vector2(0, 90), Vector2.zero };
-            Vector2[] topSize = { new Vector2(170, 60), new Vector2(150, 40), new Vector2(176, 70), new Vector2(120, 90), new Vector2(160, 30) };
-            Vector2[] topPos = { new Vector2(0, 120), new Vector2(0, 128), new Vector2(0, 118), new Vector2(0, 140), new Vector2(0, 134) };
+            Vector2[] backSize = CharacterPreviewSpec.Hair.BackSize;
+            Vector2[] backPos = CharacterPreviewSpec.Hair.BackPos;
+            Vector2[] topSize = CharacterPreviewSpec.Hair.TopSize;
+            Vector2[] topPos = CharacterPreviewSpec.Hair.TopPos;
             int h = Mathf.Clamp(a.hair, 0, backSize.Length - 1);
             hairBack.rectTransform.sizeDelta = backSize[h];
             hairBack.rectTransform.anchoredPosition = backPos[h];

@@ -1,23 +1,21 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Specs;
 
 namespace Games.Core.Art
 {
-    /// <summary>Một bước của động tác: vẽ khung <see cref="frame"/> ở (<see cref="x"/>, <see cref="y"/>) trên khung chung.</summary>
     public readonly struct SpriteStep
     {
         public readonly int frame, x, y;
         public SpriteStep(int frame, int x, int y) { this.frame = frame; this.x = x; this.y = y; }
     }
 
-    /// <summary>Một động tác: các bước nối nhau; <see cref="count"/> là số khung trong ảnh riêng (chỉ phiên bản 1).</summary>
     public sealed class SpriteAnim
     {
-        public int index, canvasWidth = SpriteMeta.CanvasWidth, canvasHeight = SpriteMeta.CanvasHeight, count;
+        public int index, canvasWidth = SpriteSpec.CanvasWidth, canvasHeight = SpriteSpec.CanvasHeight, count;
         public readonly List<SpriteStep> steps = new List<SpriteStep>();
     }
 
-    /// <summary>Chữ nhật cắt trên tấm ảnh, toạ độ ảnh: gốc trên-trái, y tăng xuống dưới.</summary>
     public readonly struct SpriteFrame
     {
         public readonly int x, y, width, height;
@@ -25,22 +23,15 @@ namespace Games.Core.Art
         public bool IsEmpty => width == 0 || height == 0;
     }
 
-    /// <summary>
-    /// File <c>(N + 99).meta</c> đi kèm tấm nhân vật <c>N.png</c> (docs/app/character-sprites.md), big-endian.
-    /// Phiên bản 3: các khung cắt trên tấm và 10 động tác trên khung chung 168 × 162.
-    /// Phiên bản 1 (đồ sự kiện vẽ pixel): mỗi động tác là ảnh riêng <c>N + thứTự</c>, gồm <c>count</c> khung xếp ngang,
-    /// vẽ phóng ×3 (<see cref="Scale"/>).
-    /// </summary>
     public sealed class SpriteMeta
     {
-        public const int CanvasWidth = 168, CanvasHeight = 162;
+        public const int CanvasWidth = SpriteSpec.CanvasWidth, CanvasHeight = SpriteSpec.CanvasHeight;
 
         public int version, id, sheetWidth, sheetHeight, kind;
         public readonly List<SpriteFrame> frames = new List<SpriteFrame>();
         public readonly List<SpriteAnim> anims = new List<SpriteAnim>();
 
-        /// <summary>Hệ số phóng ảnh và toạ độ: 3 với phiên bản 1, 1 với phiên bản 3.</summary>
-        public int Scale => version == 1 ? 3 : 1;
+        public int Scale => version == SpriteSpec.PixelVersion ? SpriteSpec.PixelScale : 1;
 
         public static SpriteMeta Parse(byte[] data)
         {
@@ -52,7 +43,7 @@ namespace Games.Core.Art
             int U32() => (U16() << 16) | U16();
 
             var meta = new SpriteMeta { version = U8(), id = U32() };
-            if (meta.version == 3)
+            if (meta.version == SpriteSpec.SheetVersion)
             {
                 meta.sheetWidth = U16();
                 meta.sheetHeight = U16();
@@ -65,7 +56,7 @@ namespace Games.Core.Art
                     meta.anims.Add(anim);
                 }
             }
-            else if (meta.version == 1)
+            else if (meta.version == SpriteSpec.PixelVersion)
             {
                 for (int a = U8(); a > 0; a--)
                 {
@@ -79,7 +70,6 @@ namespace Games.Core.Art
             return meta;
         }
 
-        /// <summary>Bước <paramref name="step"/> của động tác <paramref name="anim"/> (vòng lại khi vượt số bước).</summary>
         public SpriteStep Step(int anim, int step)
         {
             List<SpriteStep> steps = anims[anim].steps;

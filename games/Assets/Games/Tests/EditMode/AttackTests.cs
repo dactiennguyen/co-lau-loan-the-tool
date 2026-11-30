@@ -4,10 +4,8 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Nút chém trên bản đồ: trạng thái 4, bảng tick sqci.b[0], hộp đánh, chọn và đổi mục tiêu (MapAttack, PlatformBody.Attack.cs).</summary>
     public class AttackTests
     {
-        /// <summary>10 cột × 8 hàng không khí (15), hàng 6 là đất (27).</summary>
         static MapLayout Floor()
         {
             const int rows = 8, cols = 10;
@@ -38,7 +36,6 @@ namespace Games.Tests
             var steps = new List<int> { b.AttackStep };
             for (int i = 0; i < 8; i++)
             {
-                // Bấm chạy và nhảy trong lúc chém: game không có nhánh cho trạng thái 4 trong sqcf.a, nên không đi, không nhảy.
                 b.Step(1, 0, true);
                 Assert.AreEqual(MoveState.Attack, b.State, "tick " + i);
                 steps.Add(b.AttackStep);
@@ -69,7 +66,6 @@ namespace Games.Tests
         [Test]
         public void Attack_box_is_in_front_like_frida_measured()
         {
-            // Frida 30/11: m = (462, 528, 25, 48) quay phải → n = (487, 528, 39, 48); m = (298, 349) quay trái → n = (259, 349).
             Assert.AreEqual((487f, 528f, 39f, 48f), MapAttack.Box(462 + 12.5f, 528 + 48, true));
             Assert.AreEqual((259f, 349f, 39f, 48f), MapAttack.Box(298 + 12.5f, 349 + 48, false));
             Assert.AreEqual((462f, 528f, 25f, 48f), MapAttack.Body(462 + 12.5f, 528 + 48));
@@ -78,9 +74,7 @@ namespace Games.Tests
         [Test]
         public void Target_needs_the_attack_box_to_touch_a_mob_hitbox()
         {
-            // Giữa hitbox x = 300, chân y = 288: quay phải hộp đánh [312,5; 351,5], quay trái [248,5; 287,5], cao [240; 288].
             var mobs = new List<MobWalker> { Mob(400, 248), Mob(330, 248), Mob(230, 248) };
-            // Hitbox quái rộng C − 18 = 32: con 1 [330; 362] ở bên phải, con 2 [230; 262] ở bên trái, con 0 xa.
             Assert.AreEqual(1, MapAttack.Target(300, 288, true, mobs), "quay phải: con trước mặt");
             Assert.AreEqual(2, MapAttack.Target(300, 288, false, mobs), "quay trái");
             mobs.Insert(0, Mob(320, 248));
@@ -92,7 +86,6 @@ namespace Games.Tests
         [Test]
         public void Auto_select_matches_the_frida_boundaries()
         {
-            // selwatch2.out: m = (2690, 432), Heo Mọi B = 419; chọn ở A − m.a = 54, chưa ở 60; giữ ở 96, bỏ ở 102.
             MobWalker pig = Mob(2750, 419);
             var mobs = new List<MobWalker> { pig };
             Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "A − m.a = 60: chưa chọn");
@@ -111,7 +104,6 @@ namespace Games.Tests
         [Test]
         public void Npc_switch_point_matches_sqjn_read_by_frida()
         {
-            // combo1.out: sqjn.d, e của NPC M1; chỗ chân MapPlace (đơn vị server) như UiMock.M1Places.
             Assert.AreEqual((480f, 840f), NpcPoint(352, 608), "Hương Lão Trần Bá");
             Assert.AreEqual((1727f, 984f), NpcPoint(1183, 704), "Vệ Binh Lê Dũng (1726,5 làm tròn lên)");
             Assert.AreEqual((1349f, 792f), NpcPoint(931, 576), "Ngọc Nga");
@@ -123,9 +115,7 @@ namespace Games.Tests
         [Test]
         public void Switch_target_cycles_candidates_inside_the_camera_inset_by_10()
         {
-            // sqlp.i(): khung = |camX| + 10 … |camX| + rộng − 10, |camY| + 10 … |camY| + cao − 10, so ≤ hai đầu; giữ thứ tự danh sách.
             var c = new List<(float x, float y)> { (600, 248), (320, 248), (995, 248), (150, 248), (300, 495), (5, 248), (990, 490) };
-            // Camera (0, 0), 1000 × 500: khung [10; 990] × [10; 490]. Ngoài: 2 (995), 4 (y 495), 5 (x 5). Trong: 0, 1, 3, 6 (mép).
             int t = MapAttack.NextTarget(c, -1, 0, 0, 1000, 500);
             Assert.AreEqual(0, t, "chưa chọn: món đầu");
             Assert.AreEqual(1, t = MapAttack.NextTarget(c, t, 0, 0, 1000, 500));

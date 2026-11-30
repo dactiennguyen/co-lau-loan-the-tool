@@ -1,36 +1,27 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Net;
+using Games.Core.Specs;
 
 namespace Games.Core.World
 {
-    /// <summary>
-    /// Một bản đồ như server gửi trong gói Map (opcode 14, game-server/README.md): mã, tên, cỡ, chỗ đứng của nhân vật, NPC,
-    /// cổng, và lưới ô <see cref="layout"/> để vẽ. Client không giữ dữ liệu bản đồ nào, chỉ giữ ảnh tileset và ảnh nền.
-    /// Toạ độ theo đơn vị server: ô 32 đơn vị = 48 đơn vị client (stage 1068 × 500 của game gốc); x, y là chỗ chân.
-    /// </summary>
     public sealed class MapData
     {
-        public const int ServerTile = 32;
-        public const float ClientPerServer = 1.5f;
-        public const float ClientTile = ServerTile * ClientPerServer;
+        public const int ServerTile = MapSpec.ServerTile;
+        public const float ClientPerServer = MapSpec.ClientPerServer;
+        public const float ClientTile = MapSpec.ClientTile;
 
         public int id;
         public string name = "";
-        /// <summary>Cỡ bản đồ server dùng để kiểm đi lại (world.toml), đơn vị server.</summary>
         public int width, height;
-        /// <summary>Chỗ chân nhân vật, đơn vị server.</summary>
         public int x, y;
         public List<MapPlace> places = new List<MapPlace>();
-        /// <summary>Lưới ô; null khi server không gửi lưới cho bản đồ này.</summary>
         public MapLayout layout;
 
-        /// <summary>Rộng, cao để vẽ (đơn vị client): theo lưới nếu có, không thì theo cỡ của server.</summary>
-        public float Width => layout != null ? layout.cols * ClientTile : width * ClientPerServer;
-        public float Height => layout != null ? layout.rows * ClientTile : height * ClientPerServer;
+        public float Width => layout != null ? layout.cols * MapSpec.ClientTile : width * MapSpec.ClientPerServer;
+        public float Height => layout != null ? layout.rows * MapSpec.ClientTile : height * MapSpec.ClientPerServer;
     }
 
-    /// <summary>NPC hoặc cổng trong gói Map: mã, tên, chỗ chân (đơn vị server).</summary>
     public sealed class MapPlace
     {
         public const int Portal = 0, Npc = 2;
@@ -40,16 +31,9 @@ namespace Games.Core.World
         public int x, y;
     }
 
-    /// <summary>
-    /// Lưới ô của một bản đồ (game-server/src/layout.rs): <see cref="rows"/> × <see cref="cols"/> ô 32 đơn vị server, lưu theo
-    /// hàng từ trên xuống. <see cref="tiles"/>: mã n ≥ 1 là ô n − 1 của ảnh tileset <see cref="tileset"/> đếm theo hàng, mỗi ô
-    /// 96 × 96 điểm ảnh (ảnh ×2, vẽ nửa cỡ). <see cref="types"/>: loại ô, mã nhiều nhất là không khí (15, 11 hay 72 tuỳ map).
-    /// <see cref="extra"/>: lớp 3, chưa rõ nghĩa. Số liệu đo trong docs/app/events/06-map-mobs.md#vẽ-bản-đồ.
-    /// </summary>
     public sealed class MapLayout
     {
-        /// <summary>Cỡ một ô trên ảnh tileset (điểm ảnh).</summary>
-        public const int TilesetCell = 96;
+        public const int TilesetCell = MapSpec.TilesetCell;
 
         public int tileset, far, near, rows, cols;
         public byte[] tiles = new byte[0], types = new byte[0], extra = new byte[0];
@@ -62,7 +46,6 @@ namespace Games.Core.World
 
         int air = -1;
 
-        /// <summary>Mã "không khí" của lớp loại ô: mã gặp nhiều nhất (M1 15, M4/M8/M11 11, M7/M12/M15 72).</summary>
         public int AirType()
         {
             if (air >= 0) return air;
@@ -73,10 +56,8 @@ namespace Games.Core.World
             return air = best;
         }
 
-        /// <summary>Ô thứ <paramref name="code"/> − 1 trên tileset rộng <paramref name="columns"/> ô: (cột, hàng) từ góc trên-trái.</summary>
         public static (int col, int row) Cell(int code, int columns) => ((code - 1) % columns, (code - 1) / columns);
 
-        /// <summary>Phần lưới trong gói Map: tileset, nền xa, nền gần, số hàng, số cột, rồi ba lớp.</summary>
         public static MapLayout Read(PacketReader r)
         {
             var l = new MapLayout { tileset = r.U16(), far = r.U16(), near = r.U16(), rows = r.U16(), cols = r.U16() };
@@ -91,25 +72,28 @@ namespace Games.Core.World
         public void Write(PacketWriter w) =>
             w.U16(tileset).U16(far).U16(near).U16(rows).U16(cols).Raw(tiles).Raw(types).Raw(extra);
 
-        /// <summary>
-        /// File <c>game-server/data/maps/&lt;mã&gt;.bin</c> của server: <c>"CLMP"</c>, <c>u8</c> 1, rồi như phần lưới của gói.
-        /// Client không dùng file này lúc chạy; chỉ công cụ mock và test đọc để dựng gói như server.
-        /// </summary>
         public static MapLayout ReadFile(byte[] bytes)
         {
-            if (bytes == null || bytes.Length < 5 || bytes[0] != 'C' || bytes[1] != 'L' || bytes[2] != 'M' || bytes[3] != 'P')
+            int header = MapSpec.FileMagic.Length + 1;
+            if (bytes == null || bytes.Length < header || !HasMagic(bytes))
                 throw new FormatException("Không phải file lưới bản đồ (thiếu \"CLMP\")");
-            if (bytes[4] != 1) throw new FormatException("Phiên bản file lưới " + bytes[4] + " chưa biết");
-            var body = new byte[bytes.Length - 5];
-            Array.Copy(bytes, 5, body, 0, body.Length);
+            if (bytes[header - 1] != MapSpec.FileVersion) throw new FormatException("Phiên bản file lưới " + bytes[header - 1] + " chưa biết");
+            var body = new byte[bytes.Length - header];
+            Array.Copy(bytes, header, body, 0, body.Length);
             var r = new PacketReader(body);
             MapLayout l = Read(r);
             r.End();
             return l;
         }
+
+        static bool HasMagic(byte[] bytes)
+        {
+            for (int i = 0; i < MapSpec.FileMagic.Length; i++)
+                if (bytes[i] != MapSpec.FileMagic[i]) return false;
+            return true;
+        }
     }
 
-    /// <summary>Gói Map của server (opcode 14), đọc và ghi theo đúng thứ tự trong game-server/src/server/mod.rs (map_body).</summary>
     public static class MapPacket
     {
         public const int Opcode = 14;

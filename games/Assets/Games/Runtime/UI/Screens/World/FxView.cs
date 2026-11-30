@@ -1,21 +1,13 @@
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
-    /// <summary>
-    /// Vẽ một bước của động tác <c>.fx</c> (<see cref="FxSheet"/>) bằng RawImage: mỗi mảnh là khung cắt trên tấm, đặt ở (dx, dy)
-    /// trong hộp động tác, như <c>com.mh.sqdx.a(sql, …)</c>. Tấm là bản ×2 nên một điểm ảnh tấm là nửa đơn vị stage
-    /// (<see cref="PixelScale"/>, như nhân vật và ô bản đồ). Lật ngang là lật cả hộp. Gốc của <see cref="Root"/> là góc
-    /// trên-trái hộp.
-    /// </summary>
     sealed class FxView
     {
-        /// <summary>Đơn vị stage cho một điểm ảnh tấm (<c>sqdx.c</c> = 2). Frida 30/11: <c>sqdx.c</c> = 2 ở mọi NPC, quái, cổng của M1; C × D của <c>sqfa</c> = hộp ÷ 2 (Hương Lão 94 × 138 → 47 × 69). [Đo Frida]</summary>
-        public const float PixelScale = 0.5f;
-
         readonly RectTransform root;
         readonly List<RawImage> pieces = new List<RawImage>();
         readonly FxSheet sheet;
@@ -25,7 +17,6 @@ namespace Games.UI.Screens
         int lastStep;
         bool lastFlip, shown;
 
-        /// <param name="unit">Đơn vị giao diện cho một đơn vị stage (MapView.Scale).</param>
         public FxView(string name, Transform parent, FxSheet sheet, Texture2D texture, float unit)
         {
             this.sheet = sheet;
@@ -39,10 +30,8 @@ namespace Games.UI.Screens
         public RectTransform Root => root;
         public FxSheet Sheet => sheet;
 
-        /// <summary>Vẽ bước <paramref name="step"/> của <paramref name="action"/> (−1: không vẽ gì).</summary>
         public void Show(FxAction action, int step, bool flip)
         {
-            // NPC và cổng gọi mỗi tick (25 lần/giây) dù bước chưa đổi: bỏ qua để khỏi làm bẩn lưới vẽ của uGUI.
             if (shown && action == lastAction && step == lastStep && flip == lastFlip) return;
             shown = true;
             lastAction = action;
@@ -65,8 +54,8 @@ namespace Games.UI.Screens
                         img.uvRect = new Rect(u + uw, v, -uw, vh);
                     }
                     else img.uvRect = new Rect(u, v, uw, vh);
-                    img.rectTransform.sizeDelta = new Vector2(f.width, f.height) * (PixelScale * unit);
-                    img.rectTransform.anchoredPosition = new Vector2(x, -p.dy) * (PixelScale * unit);
+                    img.rectTransform.sizeDelta = new Vector2(f.width, f.height) * (FxViewSpec.PixelScale * unit);
+                    img.rectTransform.anchoredPosition = new Vector2(x, -p.dy) * (FxViewSpec.PixelScale * unit);
                 }
             }
             for (int i = 0; i < pieces.Count; i++) pieces[i].enabled = i < used;
@@ -86,7 +75,6 @@ namespace Games.UI.Screens
             return pieces[i];
         }
 
-        /// <summary>Đặt góc trên-trái hộp ở (<paramref name="x"/>, <paramref name="y"/>) đơn vị stage trong cha (y xuống dưới).</summary>
         public void Place(float x, float y) => root.anchoredPosition = new Vector2(x, -y) * unit;
     }
 }
