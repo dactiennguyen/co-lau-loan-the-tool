@@ -18,7 +18,7 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán, vứt, sắp xếp được; độ bền, sửa bằng búa, x2 EXP xong 29/11; mỗi món có khoá giao dịch, cấp cường hoá, hệ, phẩm chất, gói chỉ gửi các ô đổi (30/11) |
 | Ba loại tiền Xu, Xu khóa, Lượng như game gốc (`wallet.rs`) | xong 30/11; Lượng chỉ có qua thư quà |
 | Đồ rơi trên đất: cả bản đồ thấy, 16 s đầu chỉ người làm rơi nhặt được, hết hạn 600 s, nhặt từ xa; bảng rơi theo cấp quái | xong 30/11; tỉ lệ đo ở quái cấp 7–20, nhiều bậc cấp còn đoán |
-| Hòm thư: thư quà (tiền, đồ), nhận, nhận hết, xoá; quà boss gửi bằng thư | xong 30/11; mã quà tặng xong 30/11 ([giftcode.md](../../game-server/docs/rules/giftcode.md)); chưa có thư quà đạt cấp, gửi thư giữa người chơi |
+| Hòm thư: thư quà (tiền, đồ), nhận, nhận hết, xoá; quà boss gửi bằng thư | xong 30/11; mã quà tặng xong 30/11 ([giftcode.md](../../game-server/docs/rules/giftcode.md)); gửi thư giữa người chơi kèm món và Thư đã gửi xong 01/12 ([mail.md](../../game-server/docs/rules/mail.md#gửi-thư)); chưa có thư quà đạt cấp |
 | Chợ trời: đăng bán (phí 1.000 Xu, 24 giờ, phí chợ 5%), mua, thu hồi, gia hạn; tiền bán và món hết hạn về hòm thư | xong 30/11; mục theo loại món (chưa có giới tính), chưa tìm kiếm |
 | Pháp sư: nâng cấp Thường/Cẩn thận có bùa, luyện đá, tách đá, chuyển hoá | xong 30/11; công thức đo tới +7, từ +8 trở lên đoán; chưa có chế tạo |
 | Cửa hàng của game gốc (Lái Buôn, Bà Tư Hạnh: 186/193 dòng, Xu / Xu khóa / Lượng), Đổi lượng ở Hương Lão | xong 30/11 |
@@ -121,7 +121,8 @@ Còn:
 
 - Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11. Cửa hàng thật của game gốc với ba loại tiền, Đổi lượng: **xong 30/11**.
 - Đồ rơi, Xu khóa, hòm thư, Chợ trời: **xong 30/11** ([README](../../game-server/docs/rules/drops.md)).
-- Còn: gửi thư kèm đồ giữa người chơi, Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
+- Gửi thư kèm đồ giữa người chơi (6 món, phí 1.000 Xu, Thư đã gửi): **server xong 01/12** ([mail.md](../../game-server/docs/rules/mail.md#gửi-thư)).
+- Còn: Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
 
 ### 9. Nhiệm vụ mở rộng (S–M)
 

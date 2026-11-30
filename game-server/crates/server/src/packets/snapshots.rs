@@ -488,6 +488,49 @@ fn mail_packets() {
 }
 
 #[test]
+fn mail_send_packets() {
+    use super::mailsend::{result_body as send_result_body, sent_list_body};
+    use game_core::mail::send::Sent;
+    let cat = Catalog::sample();
+    check(
+        "MailSendResult",
+        &send_result_body(true, "Đã gửi thư cho Lão Ngư"),
+        "00001dc490c3a32067e1bbad69207468c6b02063686f204cc3a36f204e67c6b0",
+    );
+    check(
+        "MailSendResult refused",
+        &send_result_body(false, "Vật phẩm không thể gửi!"),
+        "01002056e1baad74207068e1baa96d206b68c3b46e67207468e1bb832067e1bbad6921",
+    );
+    let sent = [
+        Sent {
+            id: 41,
+            to: "Lão Ngư".into(),
+            title: "Gửi ít đồ".into(),
+            body: "Cầm lấy".into(),
+            sent_at: 1_000_000,
+            claimed: true,
+            items: vec![MailItem {
+                item_id: 1,
+                qty: 5,
+                ..Default::default()
+            }],
+        },
+        Sent {
+            id: 40,
+            to: "Tiểu Muội".into(),
+            title: "Kiếm".into(),
+            body: String::new(),
+            sent_at: 900_000,
+            claimed: false,
+            items: mail().items,
+        },
+    ];
+    check("MailSentList", &sent_list_body(&cat, &sent), "02000000000000002900094cc3a36f204e67c6b0000f47e1bbad6920c3ad7420c491e1bb93000b43e1baa76d206ce1baa57900000000000f4240020100000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000000000000000028000d5469e1bb8375204d75e1bb996900064b69e1babf6d000000000000000dbba0000100000003000b4b69e1babf6d2067e1bb97000101000401");
+    check("MailSentList empty", &sent_list_body(&cat, &[]), "00");
+}
+
+#[test]
 fn market_packets() {
     let cat = Catalog::sample();
     let counts = [3, 0, 1, 0, 0, 2, 0, 0, 7];

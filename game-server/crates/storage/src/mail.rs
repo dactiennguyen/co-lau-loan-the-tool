@@ -1,6 +1,7 @@
 //! Hòm thư trong `Store` (`docs/rules/mail.md`).
 
 use game_core::data::Catalog;
+use game_core::mail::send::{Draft, PostDone, Sent};
 use game_core::mail::{Claim, Mail, NewMail, Pick};
 
 use crate::{BoxFuture, StoreError};
@@ -24,7 +25,8 @@ pub trait MailStore: Send + Sync {
         mail_id: u64,
     ) -> BoxFuture<'_, Result<Option<Mail>, StoreError>>;
     fn has_unread(&self, character_id: i64) -> BoxFuture<'_, Result<bool, StoreError>>;
-    /// Nhận quà (`claim`) trong một transaction với khoá dòng nhân vật và các dòng thư.
+    /// Nhận quà (`claim`) trong một transaction với khoá dòng nhân vật và các dòng thư; thư người chơi gửi thì
+    /// Thư đã gửi của người gửi thành "đã nhận" trong cùng transaction.
     fn claim_mail<'a>(
         &'a self,
         cat: &'a Catalog,
@@ -44,4 +46,15 @@ pub trait MailStore: Send + Sync {
         character_id: i64,
         now: u64,
     ) -> BoxFuture<'_, Result<u32, StoreError>>;
+    /// Gửi thư người chơi (`mail::send`) trong một transaction: tìm người nhận theo tên (không phân biệt hoa
+    /// thường), khoá dòng người gửi, lấy món và phí (`send::take`), thêm thư cho người nhận, ghi Thư đã gửi.
+    fn send_player_mail<'a>(
+        &'a self,
+        cat: &'a Catalog,
+        from: i64,
+        draft: Draft,
+        now: u64,
+    ) -> BoxFuture<'a, Result<PostDone, StoreError>>;
+    /// Thư đã gửi của `from`, mới trước, tối đa `limit` thư.
+    fn sent_mails(&self, from: i64, limit: usize) -> BoxFuture<'_, Result<Vec<Sent>, StoreError>>;
 }

@@ -12,6 +12,7 @@ pub(crate) mod giftcode;
 pub(crate) mod ground;
 pub(crate) mod items;
 pub(crate) mod mail;
+pub(crate) mod mailsend;
 pub(crate) mod market;
 pub(crate) mod open;
 pub(crate) mod ranking;

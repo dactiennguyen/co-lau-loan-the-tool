@@ -27,6 +27,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - `character_welfare` (0015): Phúc lợi ([welfare.md](welfare.md)), mỗi nhân vật một dòng, đọc và ghi trong `update_player` như nhiệm vụ ngày: `checkin_month` (năm × 100 + tháng), `checkin_days` (bit ngày − 1), `month_claimed`, `level_claimed`, `online_claimed` (`INTEGER[]` mã mốc), `online_day`, `online_secs`. Tháng hay ngày đã lưu khác hôm nay thì coi như về 0, không cần việc chạy lúc 0 giờ. Chưa có dòng là chưa dùng Phúc lợi.
 - 0016 (Bảng xếp hạng, [ranking.md](ranking.md#lưu-trữ)): `characters.level_reached_at` (ms, lúc đạt cấp hiện tại; nhân vật có trước: lúc tạo), `equip_plus` (tổng cấp cường hoá đồ đang mặc, chép từ `equipment`), `plus_reached_at` (ms); ba index theo thứ tự xếp. `update_player` ghi các cột này trong cùng transaction khi cấp hay tổng cấp cường hoá đổi.
 - `friends` (0020, [Bạn bè](friends.md)): `owner_id`, `friend_id` (cả hai khoá ngoại tới `characters`, `ON DELETE CASCADE`), `created_at` (ms). Khoá chính `(owner_id, friend_id)`, không cho tự kết bạn với mình. Một dòng là một chiều: `owner` có `friend` trong danh sách.
+- `sent_mails`, `sent_mail_items` (0021, [Gửi thư](mail.md#gửi-thư)): Thư đã gửi. Mỗi thư người chơi gửi một dòng: `mail_id` (khoá chính, mã thư bên người nhận, không khoá ngoại vì người nhận xoá được thư), `sender_id` (`ON DELETE CASCADE`), `recipient_id` (`ON DELETE SET NULL`), `recipient_name` (tên lúc gửi), tiêu đề, nội dung, `created_at` (ms), `claimed` (đặt khi người nhận nhận quà, trong cùng transaction); chỉ mục `(sender_id, created_at DESC)` cho danh sách và đếm thư trong 24 giờ. Món như `mail_items`.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 
@@ -42,14 +43,15 @@ Phía server, `act` đặt vị trí server đang giữ vào nhân vật trướ
 
 PostgreSQL, ở mọi đường có cả hai:
 
-1. Dòng nhân vật: `update_player` khoá `FOR UPDATE`; hòm thư và Chợ trời khoá `FOR NO KEY UPDATE` (`lock_purse`).
+1. Dòng nhân vật: `update_player` khoá `FOR UPDATE`; hòm thư, gửi thư và Chợ trời khoá `FOR NO KEY UPDATE` (`lock_purse`).
 2. Rồi dòng thư (`FOR UPDATE`, theo `id` giảm dần) hay dòng món đang bán (`FOR UPDATE`).
+3. Rồi dòng `sent_mails` (nhận quà đặt `claimed`); gửi thư chỉ thêm dòng mới.
 
-`FOR NO KEY UPDATE` chặn `update_player` và đường khác của cùng nhân vật như nhau, nhưng không chặn khoá ngoại (`KEY SHARE`) của thư mới gửi tới nhân vật đó. Nhờ vậy người mua (giữ dòng mình rồi dòng món) gửi thư tiền cho người bán đang thu hồi chính món đó (giữ dòng người bán, chờ dòng món) không thành khoá vòng.
+`FOR NO KEY UPDATE` chặn `update_player` và đường khác của cùng nhân vật như nhau, nhưng không chặn khoá ngoại (`KEY SHARE`) của thư mới gửi tới nhân vật đó. Nhờ vậy người mua (giữ dòng mình rồi dòng món) gửi thư tiền cho người bán đang thu hồi chính món đó (giữ dòng người bán, chờ dòng món) không thành khoá vòng; hai người gửi thư cho nhau cùng lúc (mỗi người giữ dòng mình, thư mới lấy `KEY SHARE` dòng người kia) cũng vậy.
 
 Trả món hết hạn chỉ khoá dòng món, bằng `FOR UPDATE SKIP LOCKED` (món đang có người mua hay thu hồi thì để lần quét sau), mỗi lần 100 món một transaction; thư trả món chỉ lấy `KEY SHARE` trên dòng người bán.
 
-`MemoryStore`: `inner` (nhân vật, trong `update_player`) → `market` → `mail`. Gửi thư đi qua `update_player` để nhân vật không có thì báo lỗi như khoá ngoại của PostgreSQL.
+`MemoryStore`: `inner` (nhân vật, trong `update_player`) → `market` → `mail`. Gửi thư đi qua `update_player` để nhân vật không có thì báo lỗi như khoá ngoại của PostgreSQL. Gửi thư giữa người chơi tìm người nhận (khoá `inner` rồi thả) trước khi vào `update_player` của người gửi; Thư đã gửi nằm trong `mail`.
 
 ## Không nhận, không bán hai lần
 

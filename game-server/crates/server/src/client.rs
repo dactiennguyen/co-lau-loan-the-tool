@@ -40,6 +40,10 @@ pub mod welfare {
     pub use crate::packets::welfare::client::*;
 }
 
+pub mod mailsend {
+    pub use crate::packets::mailsend::client::*;
+}
+
 pub mod friends {
     pub use crate::packets::friends::client::*;
 }

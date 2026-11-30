@@ -141,6 +141,7 @@ where
                     | c2s::OPEN_ITEM
                     | c2s::CRAFT
                     | c2s::ZONE_SWITCH
+                    | c2s::MAIL_SEND
             );
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
@@ -199,6 +200,10 @@ where
             }
             c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => {
                 handlers::mail::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::MAIL_SEND | c2s::MAIL_SENT_LIST => {
+                handlers::mailsend::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
             }
             c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => {
                 handlers::market::packet(w, shared, conn, peer, frame.opcode, &frame.payload)

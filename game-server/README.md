@@ -121,7 +121,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -188,6 +188,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 83 | MailClaimAll | rỗng: nhận hết (như `c2s/1218`): Notice tổng kết, CharacterInfo, BagSlots/Bag, Durability (khi có đổi), MailList, MailUnread. Không trong trận |
 | 84 | MailDelete | `u64 mã thư`: xoá một thư, kể cả thư còn quà (như `c2s/1219`; client hỏi lại trước). Trả MailDeleted, MailUnread. Không trong trận |
 | 85 | MailDeleteSpent | rỗng: Xóa hết, nhưng **chỉ thư không còn gì để nhận** (khác `c2s/1221` của game gốc). Trả MailList, MailUnread, Notice "Đã xoá N thư". Không trong trận |
+| 86 | MailSend | `str tên người nhận, str chủ đề, str nội dung, u8 n, n × {u8 ô túi, u16 số lượng}`: gửi thư kèm 1–6 món cho người chơi khác, phí 1.000 Xu (như `c2s/1280`, không có uuid món). Được: CharacterInfo, BagSlots, Durability, MailSendResult 0 "Đã gửi thư cho X"; người nhận đang online có MailNew, MailUnread. Không: MailSendResult 1 và Notice cùng lời. Không trong trận. Xem [Gửi thư](docs/rules/mail.md#gửi-thư) |
+| 87 | MailSentList | rỗng: tab Thư đã gửi (như `c2s/1281`). Trả MailSentList. Dùng được trong trận |
 | 90 | MarketOpen | rỗng: mở Chợ trời (như `c2s/116`), ở bản đồ nào cũng được. Trả MarketInfo. Xem [Chợ trời](docs/rules/market.md) |
 | 91 | MarketPage | `u8 mục (0–8; 255 Đang bán của mình), u16 trang (từ 1)` (như `c2s/1192`). Trả MarketPage (trang ngoài khoảng thì về trang gần nhất); mục lạ thì Notice |
 | 92 | MarketSell | `u8 ô túi, u16 số lượng, u64 giá (Xu, cả lần đăng)` (như `c2s/112` loại 1). Được: CharacterInfo, BagSlots, Durability, MarketListed, Notice "Rao bán vật phẩm thành công". Không: Notice. Không trong trận |
@@ -269,6 +271,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 83 | MailNew | một đầu thư: thư vừa tới, đẩy tới người đang online lúc nào cũng được (như `s2c/1222`) |
 | 84 | MailDeleted | `u64 mã thư, u8 đã xoá` (như `s2c/1219`) |
 | 85 | MailUnread | `u8` 1 khi còn thư chưa đọc (chấm đỏ của nút Thư, như `s2c/1220`). Lúc vào game chỉ gửi khi có (sau mọi gói vào game) |
+| 86 | MailSendResult | `u8 kết quả (0 đã gửi, 1 không gửi được), str lời` (như `s2c/1280`, byte 0 khi gửi được) |
+| 87 | MailSentList | `u8 n` (tối đa 50, mới trước), mỗi thư: `u64 mã thư (bên người nhận), str người nhận, str chủ đề, str nội dung, u64 giờ gửi (ms Unix), u8 trạng thái (0 chưa nhận, 2 đã nhận), u8 k`, mỗi món như một món của MailContent (như `s2c/1281`) |
 | 90 | MarketInfo | `u8 n (9), n × {u8 mục, str tên, u32 số món}, str luật, u64 phí đăng bán (1.000), u16 số giờ bán (24), u8 phí chợ % (5), u64 giá thấp nhất (1.000), u64 giá cao nhất (100.000.000), u8 số món đang bán tối đa (20)` (như `s2c/116`) |
 | 91 | MarketPage | `u8 mục, str tên mục ("Đang bán" với 255), u16 số trang, u16 trang, u8 n` (tối đa 20), mỗi món: `u64 mã tin, u32 mã vật phẩm, str tên, str người bán, u16 số lượng, u8 cấp cường hoá, u8 hệ, u8 phẩm chất, u32 độ bền, u32 độ bền tối đa (0 không có), u64 giá, u64 hết hạn lúc (ms Unix)`, mới đăng trước (như `s2c/1192` loại 1, 2) |
 | 92 | MarketListed | `u64 mã tin, u8 ô túi, u16 số lượng` (như `s2c/112`) |
@@ -336,7 +340,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm | [craft.md](docs/rules/craft.md) |
 | Cửa hàng, Đổi lượng | [shops.md](docs/rules/shops.md) |
 | Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá | [smith.md](docs/rules/smith.md) |
-| Hòm thư | [mail.md](docs/rules/mail.md) |
+| Hòm thư, gửi thư giữa người chơi, Thư đã gửi | [mail.md](docs/rules/mail.md) |
 | Chợ trời | [market.md](docs/rules/market.md) |
 | Nhiệm vụ | [quests.md](docs/rules/quests.md) |
 | Nhiệm vụ hằng ngày | [daily.md](docs/rules/daily.md) |
@@ -363,6 +367,6 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
 9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
-11. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
+11. Hòm thư, gửi thư giữa người chơi, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; đo trên game gốc các lời từ chối khi gửi thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
 13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

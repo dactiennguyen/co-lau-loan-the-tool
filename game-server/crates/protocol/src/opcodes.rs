@@ -36,6 +36,10 @@ pub mod c2s {
     pub const MAIL_CLAIM_ALL: u16 = 83;
     pub const MAIL_DELETE: u16 = 84;
     pub const MAIL_DELETE_SPENT: u16 = 85;
+    /// Gửi thư cho người chơi khác (`docs/rules/mail.md#gửi-thư`, như `c2s/1280`): `str người nhận, str chủ đề,
+    /// str nội dung, u8 n, n × {u8 ô túi, u16 số lượng}`. Không trong trận. Thư đã gửi (như `c2s/1281`): rỗng.
+    pub const MAIL_SEND: u16 = 86;
+    pub const MAIL_SENT_LIST: u16 = 87;
     pub const MARKET_OPEN: u16 = 90;
     pub const MARKET_PAGE: u16 = 91;
     pub const MARKET_SELL: u16 = 92;
@@ -124,6 +128,9 @@ pub mod s2c {
     pub const MAIL_NEW: u16 = 83;
     pub const MAIL_DELETED: u16 = 84;
     pub const MAIL_UNREAD: u16 = 85;
+    /// Kết quả gửi thư `u8 (0 đã gửi), str lời` (như `s2c/1280`); Thư đã gửi (như `s2c/1281`).
+    pub const MAIL_SEND_RESULT: u16 = 86;
+    pub const MAIL_SENT_LIST: u16 = 87;
     pub const MARKET_INFO: u16 = 90;
     pub const MARKET_PAGE: u16 = 91;
     pub const MARKET_LISTED: u16 = 92;
