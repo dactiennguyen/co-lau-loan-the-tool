@@ -1,0 +1,100 @@
+//! Dữ liệu thế giới đang chạy, đổi được lúc chạy khi quản trị viên áp dụng một bản sửa (`game_core::tuning`,
+//! docs/rules/admin.md#cấu-hình).
+//!
+//! Ai cần dữ liệu thì gọi `Shared::cat()` (clone một `Arc`) rồi dùng bản đó tới hết việc đang làm: một lần mua, một gói
+//! xử lý, một bước trận luôn thấy một bản thống nhất. Bản sửa chỉ đổi đồ rơi, cửa hàng, Đổi Lượng, nên những thứ giữ
+//! lâu từ lúc khởi động (bản đồ, quái, lịch boss, `Ground`) không phải đọc lại.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+
+use game_core::data::Catalog;
+use game_core::tuning::{self, Patch};
+use game_storage::{Store, StoreError};
+
+pub struct CatalogCell {
+    /// `world.toml`, không đổi.
+    default: Arc<Catalog>,
+    cur: RwLock<Arc<Catalog>>,
+    /// Tăng mỗi lần cửa hàng hay Đổi Lượng đổi; Buy so với bản lúc gửi gói Shop.
+    shop_version: AtomicU64,
+    /// Bản sửa đã lưu mà không áp dụng được lúc khởi động, theo `key`.
+    invalid: Mutex<BTreeMap<String, Vec<String>>>,
+}
+
+impl CatalogCell {
+    pub fn new(catalog: Catalog) -> Self {
+        let c = Arc::new(catalog);
+        Self {
+            default: c.clone(),
+            cur: RwLock::new(c),
+            shop_version: AtomicU64::new(1),
+            invalid: Mutex::default(),
+        }
+    }
+
+    pub fn load(&self) -> Arc<Catalog> {
+        self.cur.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn default_catalog(&self) -> Arc<Catalog> {
+        self.default.clone()
+    }
+
+    /// Thay bản đang chạy (đã kiểm) sau khi sửa mục `key`.
+    pub fn replace(&self, next: Catalog, key: &str) {
+        *self.cur.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(next);
+        if key == tuning::SHOPS || key == tuning::LUONG_EXCHANGE {
+            self.shop_version.fetch_add(1, Ordering::Relaxed);
+        }
+        self.invalid
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(key);
+    }
+
+    pub fn shop_version(&self) -> u64 {
+        self.shop_version.load(Ordering::Relaxed)
+    }
+
+    pub fn invalid(&self) -> BTreeMap<String, Vec<String>> {
+        self.invalid
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    /// Áp dụng các bản sửa đã lưu (dòng mới nhất mỗi mục, theo thứ tự `tuning::KEYS`). Bản nào không đọc được hay
+    /// làm dữ liệu có lỗi (ví dụ món đã bị xoá khỏi `world.toml`) thì bỏ qua, nhớ lỗi để `GET /config` báo; trả các
+    /// câu cảnh báo để ghi log.
+    pub async fn apply_saved(&self, store: &dyn Store) -> Result<Vec<String>, StoreError> {
+        let rows = store.config_latest().await?;
+        let mut warnings = Vec::new();
+        for key in tuning::KEYS {
+            let Some(row) = rows.iter().find(|r| r.key == key) else {
+                continue;
+            };
+            let Some(text) = &row.value else { continue };
+            let r = serde_json::from_str(text)
+                .map_err(|e| vec![format!("JSON sai: {e}")])
+                .and_then(|v| Patch::from_json(key, &v).map_err(|e| vec![e]))
+                .and_then(|p| tuning::patched(&self.load(), &self.default, &p));
+            match r {
+                Ok(next) => self.replace(next, key),
+                Err(problems) => {
+                    warnings.push(format!(
+                        "Bỏ qua bản sửa {key} (phiên bản {}): {}",
+                        row.id,
+                        problems.join("; ")
+                    ));
+                    self.invalid
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .insert(key.to_string(), problems);
+                }
+            }
+        }
+        Ok(warnings)
+    }
+}

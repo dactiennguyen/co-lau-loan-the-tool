@@ -235,3 +235,16 @@ fn every_battle_wears_the_gear() {
     };
     assert_eq!(b.roll_wear(&rules), [0, 9, 9, 9, 9, 9]);
 }
+
+#[test]
+fn exp_percent_of_an_event_multiplies_the_win_exp_only() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap().clone();
+    let b = battle_with(&cat, BattleResult::Won, 42);
+    let mut p = player(1, 100);
+    let r = apply_result_with(&cat, &mut p, &b, &mob, 0, 200, &mut Outcome::default());
+    assert_eq!((r.exp, r.xu), (22, 4), "EXP gấp đôi, Xu như cũ");
+    let mut p = player(1, 100);
+    let r = apply_result_with(&cat, &mut p, &b, &mob, 0, 100, &mut Outcome::default());
+    assert_eq!(r.exp, 11);
+}

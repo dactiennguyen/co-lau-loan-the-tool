@@ -299,3 +299,81 @@ fn bad_tables_are_reported() {
         assert!(all.contains(want), "thiếu {want:?} trong:\n{all}");
     }
 }
+
+#[test]
+fn expect_matches_a_small_table_worked_out_by_hand() {
+    use crate::data::Drop as MobDrop;
+    let mut cat = Catalog::sample();
+    let plain: Vec<u32> = cat
+        .items
+        .iter()
+        .filter(|i| i.equip.is_none() && crate::wallet::Currency::of_item(i.id).is_none())
+        .map(|i| i.id)
+        .take(2)
+        .collect();
+    cat.drop_bands = vec![DropBand {
+        min_level: 1,
+        max_level: 500,
+        rolls: vec![
+            DropRoll {
+                chance: 0.5,
+                items: vec![crate::wallet::MONEY_XU_KHOA],
+                min: 10,
+                max: 20,
+                quality: 1,
+            },
+            DropRoll {
+                chance: 0.25,
+                items: plain.clone(),
+                min: 1,
+                max: 1,
+                quality: 1,
+            },
+        ],
+    }];
+    let mut mob = cat.mobs[0].clone();
+    mob.drops = vec![MobDrop {
+        item: plain[0],
+        qty: 2,
+        chance: 0.1,
+    }];
+    let rates = Rates {
+        xu_khoa_percent: 200,
+        drop_percent: 100,
+    };
+    let e = expect(&cat, &mob, rates);
+    let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} ≠ {b}");
+    close(e.xu_khoa, 0.5 * 30.0); // (10..=20) × 2, trung bình 30
+    close(e.items, 0.1 * 2.0 + 0.25);
+    close(e.any_item, 1.0 - 0.9 * 0.75);
+    assert_eq!(e.rows.len(), 3);
+    assert_eq!(e.band, Some((1, 500)));
+
+    // Tỉ lệ rơi gấp đôi: dòng món gấp đôi, dòng chỉ có Xu khóa giữ nguyên.
+    let e2 = expect(
+        &cat,
+        &mob,
+        Rates {
+            drop_percent: 200,
+            ..rates
+        },
+    );
+    close(e2.xu_khoa, e.xu_khoa);
+    close(e2.items, 0.2 * 2.0 + 0.5);
+}
+
+#[test]
+fn drop_percent_caps_at_one_and_skips_xu_khoa_rows() {
+    let r = Rates {
+        xu_khoa_percent: 100,
+        drop_percent: 1000,
+    };
+    assert_eq!(r.chance(0.5, false), 1.0);
+    assert_eq!(r.chance(0.05, false), 0.5);
+    assert_eq!(r.chance(0.5, true), 0.5);
+    let same = Rates {
+        xu_khoa_percent: 100,
+        drop_percent: 100,
+    };
+    assert_eq!(same.chance(0.123, false), 0.123);
+}

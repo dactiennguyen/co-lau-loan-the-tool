@@ -236,6 +236,36 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(p["account"]["phone"], "*******456");
     assert_eq!(p["unreadMail"], 1);
 
+    // Cấu hình: lưu vào config_versions (trên PostgreSQL là bảng thật), dựng lại Shared trên cùng store thì còn.
+    let quality = json!([{ "level": 1, "weights": [1, 2, 3, 4] }]);
+    let (st, c) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/drop_quality",
+        Some(json!({ "value": quality, "note": format!("test {tag}") })),
+    )
+    .await;
+    assert_eq!(st, 200, "{c}");
+    assert_eq!(c["applied"], true);
+    let again = Shared::with_today(store.clone(), fixed_day).with_catalog(Catalog::sample());
+    again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert_eq!(again.cat().gear.drop_quality.len(), 1);
+    assert_eq!(again.cat().gear.drop_quality[0].weights, [1, 2, 3, 4]);
+    let (_, h) = http(
+        admin,
+        "GET",
+        "/api/v1/admin/config/drop_quality/history?limit=1",
+        None,
+    )
+    .await;
+    assert_eq!(h["items"][0]["note"], format!("test {tag}"), "{h}");
+    // Về mặc định để database dùng chung (PostgreSQL dev) không giữ bản sửa của test.
+    let (st, _) = http(admin, "DELETE", "/api/v1/admin/config/drop_quality", None).await;
+    assert_eq!(st, 200);
+    let again = Shared::with_today(store.clone(), fixed_day).with_catalog(Catalog::sample());
+    again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert!(again.cat().gear.drop_quality.is_empty());
+
     let (_, rows) = http(admin, "GET", "/api/v1/admin/logs?limit=50", None).await;
     let got: Vec<(String, bool)> = rows["items"]
         .as_array()

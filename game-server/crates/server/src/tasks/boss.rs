@@ -84,7 +84,7 @@ pub(crate) async fn run(shared: Shared) {
 }
 
 fn announce(shared: &Shared, spawn: u32, ev: &Event) {
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     let (boss, map, map_name) = names(cat, spawn);
     let text = match ev {
         Event::Opened { .. } => format!("{boss} đã phá vỡ Phong Ấn, đang ẩn náu tại {map_name}"),
@@ -126,7 +126,7 @@ pub(crate) fn reward_body(cat: &Catalog, spawn: u32, award: &Award, lines: &[Str
 
 /// Mỗi thư có khoá chống trùng (boss, lúc mở phiên, loại quà): lỗi database thì thử lại sau `PAYOUT_RETRY_MS`, thư đã gửi không gửi lại.
 async fn pay(shared: &Shared, spawn: u32, session: u32, id: i64, award: Award) {
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let boss = names(&cat, spawn).0;
     let now = inventory::now_ms();
     let mut sent = Vec::new();

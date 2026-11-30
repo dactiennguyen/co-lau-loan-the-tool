@@ -1,4 +1,4 @@
-//! Boss, sự kiện, kiểm `world.toml`, mô phỏng trận (`docs/rules/admin.md`, giai đoạn 5–6).
+//! Boss, kiểm `world.toml`, mô phỏng trận (`docs/rules/admin.md`). Sự kiện ở `server_events.rs`.
 
 use std::time::Duration;
 
@@ -47,7 +47,7 @@ pub struct BossOut {
 }
 
 fn boss_rows(a: &Admin) -> Vec<BossOut> {
-    let cat = &a.shared.catalog;
+    let cat = &a.shared.cat();
     a.shared
         .bosses
         .spawns()
@@ -133,72 +133,6 @@ pub(crate) async fn boss_start(
         r,
     )
     .await
-}
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct EventsOut {
-    pub xu_khoa_percent: u32,
-    pub xu_khoa_default: u32,
-    pub xu_khoa_min: u32,
-    pub xu_khoa_max: u32,
-}
-
-fn events_out(a: &Admin) -> EventsOut {
-    EventsOut {
-        xu_khoa_percent: a.shared.events.xu_khoa_percent(),
-        xu_khoa_default: a.shared.catalog.ground.xu_khoa_percent,
-        xu_khoa_min: *game_server::events::XU_KHOA_PERCENT.start(),
-        xu_khoa_max: *game_server::events::XU_KHOA_PERCENT.end(),
-    }
-}
-
-/// Sự kiện đang chạy: % Xu khóa rơi (100 = như world.toml).
-#[utoipa::path(get, path = "/events", tag = "Boss và sự kiện",
-    responses((status = 200, body = ApiResponse<EventsOut>)))]
-pub(crate) async fn get_events(State(a): State<Admin>) -> Json<EventsOut> {
-    Json(events_out(&a))
-}
-
-#[derive(Debug, Deserialize, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct EventsReq {
-    /// % Xu khóa rơi so với world.toml (1–1000; 200 = gấp đôi). Mất khi khởi động lại server.
-    #[schema(example = 200)]
-    xu_khoa_percent: u32,
-}
-
-#[derive(Debug, Serialize, ToSchema)]
-pub(crate) struct EventsSet {
-    /// % trước khi đổi.
-    before: u32,
-    after: EventsOut,
-}
-
-/// Đổi sự kiện lúc chạy.
-#[utoipa::path(put, path = "/events", tag = "Boss và sự kiện", request_body = EventsReq,
-    responses((status = 200, body = ApiResponse<EventsSet>)))]
-pub(crate) async fn put_events(
-    State(a): State<Admin>,
-    Extension(actor): Extension<Actor>,
-    Body(req): Body<EventsReq>,
-) -> ApiResult<EventsSet> {
-    let before = a.shared.events.xu_khoa_percent();
-    let r = if a.shared.events.set_xu_khoa_percent(req.xu_khoa_percent) {
-        Ok(EventsSet {
-            before,
-            after: events_out(&a),
-        })
-    } else {
-        let range = game_server::events::XU_KHOA_PERCENT;
-        Err(ApiError::invalid(format!(
-            "% Xu khóa cần {}–{}",
-            range.start(),
-            range.end()
-        )))
-    };
-    let request = serde_json::to_value(&req).unwrap_or_default();
-    done(&a, &actor, "events.set", None, request, r).await
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -388,7 +322,7 @@ pub struct SimOut {
         (status = 429, description = "Đang chạy một mô phỏng khác", body = ApiErrorBody),
     ))]
 pub(crate) async fn sim(State(a): State<Admin>, Body(req): Body<SimReq>) -> ApiResult<SimOut> {
-    let cat = a.shared.catalog.clone();
+    let cat = a.shared.cat();
     let Some(mob) = cat.mob(req.mob).cloned() else {
         return Err(ApiError::invalid(format!("Không có quái {}", req.mob)));
     };

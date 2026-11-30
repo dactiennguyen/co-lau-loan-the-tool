@@ -36,7 +36,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         c2s::MAIL_OPEN => {
             match db(w, peer, store.open_mail(me, mail_id).await).await? {
                 Some(m) => {
-                    let body = content_body(&shared.catalog, &m, now);
+                    let body = content_body(&shared.cat(), &m, now);
                     send(w, s2c::MAIL_CONTENT, &body).await?;
                 }
                 None => notice(w, "Thư không tồn tại").await?,
@@ -114,7 +114,7 @@ async fn claim<W: AsyncWrite + Unpin>(
     pick: Pick,
 ) -> Result<(), String> {
     let me = conn.character_id.unwrap_or(0);
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let now = inventory::now_ms();
     let done = db(w, peer, shared.store.claim_mail(&cat, me, pick, now).await).await?;
     let changed = done.money_changed || done.bag != done.bag_before;
@@ -162,7 +162,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         bag_before: (p.bag == bag).then(|| bag_before.to_vec()),
         ..Default::default()
     };
-    send_outcome(w, &shared.catalog, &p, &out, true).await
+    send_outcome(w, &shared.cat(), &p, &out, true).await
 }
 
 pub fn push(shared: &Shared, to: i64, m: &Mail) {

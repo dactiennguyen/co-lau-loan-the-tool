@@ -603,6 +603,896 @@
         }
       }
     },
+    "/config": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Các mục sửa được: có bản sửa không, phiên bản, ai sửa lúc nào, bản lỗi lúc khởi động.",
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_ConfigKeyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/drops/mobs": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Mọi quái kèm đồ rơi riêng (đang chạy và mặc định) và nhóm cấp quái.",
+        "operationId": "mobs",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_MobDropsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/drops/preview": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Kỳ vọng mỗi trận thắng một quái với bản đang chạy (đã tính sự kiện đang chạy).",
+        "operationId": "preview",
+        "parameters": [
+          {
+            "name": "mob",
+            "in": "query",
+            "description": "Mã quái.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PreviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có quái",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Như `GET`, thêm cột kỳ vọng với bản nháp (chưa lưu).",
+        "operationId": "preview_draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PreviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bản nháp có lỗi; `details.problems`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có quái",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/shops/npcs": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Mọi NPC (để chọn khi thêm cửa hàng), kèm số cửa hàng đang có.",
+        "operationId": "npcs",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_NpcOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/{key}": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Một mục: bản đang chạy và bản mặc định.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "drop_bands, mob_drops, drop_quality, shops, luong_exchange",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ConfigValueOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Thay cả mục (kiểm như lúc khởi động). `dryRun=true` chỉ kiểm và trả khác biệt.",
+        "operationId": "set",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Mục cấu hình",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: chỉ kiểm và trả khác biệt, không lưu, không áp dụng.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không qua kiểm tra; `details.problems` là các lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa (version cũ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Về mặc định `world.toml` (lưu một dòng `value = null`).",
+        "operationId": "reset",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Mục cấu hình",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: chỉ kiểm và trả khác biệt.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "description": "Ghi chú cho lịch sử.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa (version cũ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/{key}/history": {
+      "get": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Các bản đã lưu của một mục, mới nhất trước.",
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Mục cấu hình",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng tối đa (mặc định 20, tối đa 100; lịch sử tối đa 200).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Bỏ chừng này dòng đầu (mặc định 0).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Page_VersionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/{key}/restore/{id}": {
+      "post": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Áp dụng lại một bản cũ (kiểm như thường; bản \"về mặc định\" thì về mặc định).",
+        "operationId": "restore",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Mục cấu hình",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã dòng trong lịch sử",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: chỉ kiểm và trả khác biệt.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "description": "Ghi chú cho lịch sử.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bản cũ không còn hợp lệ với dữ liệu hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục hay phiên bản này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa (version cũ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/overview": {
       "get": {
         "tags": [
@@ -669,7 +1559,7 @@
         "tags": [
           "Boss và sự kiện"
         ],
-        "summary": "Sự kiện đang chạy: % Xu khóa rơi (100 = như world.toml).",
+        "summary": "Sự kiện: mức gốc, đang áp dụng, lịch.",
         "operationId": "get_events",
         "responses": {
           "200": {
@@ -728,13 +1618,13 @@
         "tags": [
           "Boss và sự kiện"
         ],
-        "summary": "Đổi sự kiện lúc chạy.",
+        "summary": "Đổi mức gốc (lưu, còn sau khi khởi động lại).",
         "operationId": "put_events",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EventsReq"
+                "$ref": "#/components/schemas/BaseReq"
               }
             }
           },
@@ -746,7 +1636,285 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_EventsSet"
+                  "$ref": "#/components/schemas/ApiResponse_EventsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ngoài 1–1000",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/schedule": {
+      "post": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Thêm một sự kiện vào lịch.",
+        "operationId": "add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Giờ hay hệ số sai; `details.problems`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/schedule/{id}": {
+      "put": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Sửa một sự kiện trong lịch.",
+        "operationId": "edit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sự kiện",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Giờ hay hệ số sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sự kiện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Xoá một sự kiện khỏi lịch (đang chạy thì kết thúc ngay).",
+        "operationId": "remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sự kiện",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventsOut"
                 }
               }
             }
@@ -763,6 +1931,26 @@
           },
           "401": {
             "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sự kiện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa",
             "content": {
               "application/json": {
                 "schema": {
@@ -806,6 +1994,15 @@
             "name": "q",
             "in": "query",
             "description": "Mã hay một phần tên; bỏ trống là 50 món đầu.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Mã món cách nhau dấu phẩy (tối đa 200): trả đúng các món này, bỏ qua `q`.",
             "required": false,
             "schema": {
               "type": "string"
@@ -1978,6 +3175,13 @@
           "error"
         ],
         "properties": {
+          "details": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Chi tiết cho máy đọc, khi có: `{\"problems\": [\"...\"]}` (bản sửa cấu hình không qua kiểm tra)."
+          },
           "error": {
             "type": "string",
             "description": "Câu báo tiếng Việt, hiện thẳng cho người dùng.",
@@ -2061,6 +3265,89 @@
           }
         }
       },
+      "ApiResponse_ApplyOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "key",
+              "applied",
+              "version",
+              "problems",
+              "warnings",
+              "changes"
+            ],
+            "properties": {
+              "applied": {
+                "type": "boolean",
+                "description": "`false` khi `dryRun` hay khi có lỗi (chỉ ở dry run; áp dụng mà có lỗi thì 400)."
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Khác biệt so với bản đang chạy, từng ô."
+              },
+              "key": {
+                "type": "string"
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lỗi kiểm tra; rỗng là áp dụng được."
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Phiên bản mới (khi đã lưu) hay phiên bản đang có.",
+                "minimum": 0
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Cảnh báo, không chặn (giá đổi quá 50%/200% so với mặc định…)."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_BossQueued": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -2090,6 +3377,66 @@
                 "minimum": 0
               }
             }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_ConfigValueOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConfigKeyOut"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "value",
+                  "default"
+                ],
+                "properties": {
+                  "default": {
+                    "type": "object",
+                    "description": "Bản của `world.toml`."
+                  },
+                  "value": {
+                    "type": "object",
+                    "description": "Bản đang chạy (cùng dạng gửi lên khi sửa). `mob_drops` chỉ gồm quái khác mặc định."
+                  }
+                }
+              }
+            ]
           },
           "path": {
             "type": "string",
@@ -2233,84 +3580,56 @@
           "data": {
             "type": "object",
             "required": [
-              "xuKhoaPercent",
+              "base",
+              "effective",
+              "schedule",
               "xuKhoaDefault",
-              "xuKhoaMin",
-              "xuKhoaMax"
+              "min",
+              "max",
+              "version",
+              "now"
             ],
             "properties": {
+              "base": {
+                "$ref": "#/components/schemas/PercentsOut",
+                "description": "Mức gốc (khi không có sự kiện nào trong giờ)."
+              },
+              "effective": {
+                "$ref": "#/components/schemas/PercentsOut",
+                "description": "Đang áp dụng: lớn nhất của mức gốc và các sự kiện trong giờ."
+              },
+              "max": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "min": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "now": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "schedule": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ScheduledOut"
+                },
+                "description": "Lịch, theo lúc bắt đầu."
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Mã dòng mới nhất trong `config_versions` (0 khi chưa lưu lần nào); gửi lại khi sửa.",
+                "minimum": 0
+              },
               "xuKhoaDefault": {
                 "type": "integer",
                 "format": "int32",
-                "minimum": 0
-              },
-              "xuKhoaMax": {
-                "type": "integer",
-                "format": "int32",
-                "minimum": 0
-              },
-              "xuKhoaMin": {
-                "type": "integer",
-                "format": "int32",
-                "minimum": 0
-              },
-              "xuKhoaPercent": {
-                "type": "integer",
-                "format": "int32",
-                "minimum": 0
-              }
-            }
-          },
-          "path": {
-            "type": "string",
-            "example": "/api/v1/admin/players"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32",
-            "example": 200,
-            "minimum": 0
-          },
-          "success": {
-            "type": "boolean",
-            "example": true
-          },
-          "timestamp": {
-            "type": "string",
-            "example": "2026-11-30T10:00:00Z"
-          },
-          "traceId": {
-            "type": "string",
-            "example": "550e8400-e29b-41d4-a716-446655440000"
-          }
-        }
-      },
-      "ApiResponse_EventsSet": {
-        "type": "object",
-        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
-        "required": [
-          "success",
-          "status",
-          "traceId",
-          "timestamp",
-          "path",
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "required": [
-              "before",
-              "after"
-            ],
-            "properties": {
-              "after": {
-                "$ref": "#/components/schemas/EventsOut"
-              },
-              "before": {
-                "type": "integer",
-                "format": "int32",
-                "description": "% trước khi đổi.",
+                "description": "% Xu khóa của world.toml.",
                 "minimum": 0
               }
             }
@@ -2954,6 +4273,111 @@
           }
         }
       },
+      "ApiResponse_Page_VersionOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Một trang của danh sách.",
+            "required": [
+              "items",
+              "total",
+              "limit",
+              "offset"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "actor",
+                    "reset"
+                  ],
+                  "properties": {
+                    "actor": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reset": {
+                      "type": "boolean",
+                      "description": "Dòng \"về mặc định\"."
+                    },
+                    "value": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "Bản đã lưu (`null` khi `reset`)."
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_PlayerOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -3038,6 +4462,85 @@
               },
               "welfare": {
                 "$ref": "#/components/schemas/WelfareOut"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_PreviewOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "mob",
+              "name",
+              "level",
+              "rates",
+              "current"
+            ],
+            "properties": {
+              "current": {
+                "$ref": "#/components/schemas/ExpectOut"
+              },
+              "draft": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExpectOut",
+                    "description": "Kỳ vọng với bản nháp (khi gửi `draft`)."
+                  }
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "mob": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string"
+              },
+              "rates": {
+                "$ref": "#/components/schemas/RatesOut",
+                "description": "Hệ số sự kiện đang chạy, đã tính vào kỳ vọng."
               }
             }
           },
@@ -3619,6 +5122,104 @@
           }
         }
       },
+      "ApiResponse_Vec_ConfigKeyOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "label",
+                "overridden",
+                "version"
+              ],
+              "properties": {
+                "actor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "at": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "invalid": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Bản đã lưu không áp dụng được lúc khởi động (đang chạy mặc định): các lỗi."
+                },
+                "key": {
+                  "type": "string",
+                  "example": "shops"
+                },
+                "label": {
+                  "type": "string",
+                  "example": "Cửa hàng"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "overridden": {
+                  "type": "boolean",
+                  "description": "Bản đang chạy khác `world.toml`."
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Mã dòng mới nhất trong lịch sử (0 khi chưa sửa lần nào); gửi lại khi sửa để biết có ai vừa sửa không.",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Vec_ItemDefOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -3641,9 +5242,19 @@
                 "kind",
                 "stack",
                 "level",
-                "rollable"
+                "rollable",
+                "sell"
               ],
               "properties": {
+                "gender": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32",
+                  "description": "Trang bị chỉ cho nam (0) hay nữ (1).",
+                  "minimum": 0
+                },
                 "id": {
                   "type": "integer",
                   "format": "int32",
@@ -3662,6 +5273,12 @@
                 },
                 "rollable": {
                   "type": "boolean"
+                },
+                "sell": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Giá cửa hàng mua lại (Xu).",
+                  "minimum": 0
                 },
                 "stack": {
                   "type": "integer",
@@ -3770,6 +5387,104 @@
           }
         }
       },
+      "ApiResponse_Vec_MobDropsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "level",
+                "boss",
+                "drops",
+                "defaultDrops",
+                "overridden"
+              ],
+              "properties": {
+                "band": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  },
+                  "description": "Nhóm cấp quái chứa cấp này (bản đang chạy), `[từ, tới]`."
+                },
+                "boss": {
+                  "type": "boolean"
+                },
+                "defaultDrops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobDropOut"
+                  },
+                  "description": "Đồ rơi riêng trong `world.toml`."
+                },
+                "drops": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobDropOut"
+                  },
+                  "description": "Đồ rơi riêng đang chạy."
+                },
+                "id": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "level": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "overridden": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Vec_MobOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -3820,6 +5535,78 @@
                 },
                 "name": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Vec_NpcOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "map",
+                "mapName",
+                "shops"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "map": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "mapName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shops": {
+                  "type": "integer",
+                  "description": "Số cửa hàng đang chạy của NPC này.",
+                  "minimum": 0
                 }
               }
             }
@@ -3920,6 +5707,53 @@
           }
         }
       },
+      "ApplyOut": {
+        "type": "object",
+        "required": [
+          "key",
+          "applied",
+          "version",
+          "problems",
+          "warnings",
+          "changes"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "description": "`false` khi `dryRun` hay khi có lỗi (chỉ ở dry run; áp dụng mà có lỗi thì 400)."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Khác biệt so với bản đang chạy, từng ô."
+          },
+          "key": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lỗi kiểm tra; rỗng là áp dụng được."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Phiên bản mới (khi đã lưu) hay phiên bản đang có.",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Cảnh báo, không chặn (giá đổi quá 50%/200% so với mặc định…)."
+          }
+        }
+      },
       "AuditOut": {
         "type": "object",
         "required": [
@@ -3964,6 +5798,48 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "BaseReq": {
+        "type": "object",
+        "properties": {
+          "dropPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "% tỉ lệ rơi của mỗi dòng rơi (1–1000, chặn ở 100%; trừ dòng chỉ có Xu khóa).",
+            "minimum": 0
+          },
+          "expPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "% EXP thắng trận (1–1000).",
+            "minimum": 0
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
+            "minimum": 0
+          },
+          "xuKhoaPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "% Xu khóa mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.",
+            "example": 200,
+            "minimum": 0
           }
         }
       },
@@ -4188,6 +6064,89 @@
           }
         }
       },
+      "ConfigKeyOut": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "overridden",
+          "version"
+        ],
+        "properties": {
+          "actor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "invalid": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Bản đã lưu không áp dụng được lúc khởi động (đang chạy mặc định): các lỗi."
+          },
+          "key": {
+            "type": "string",
+            "example": "shops"
+          },
+          "label": {
+            "type": "string",
+            "example": "Cửa hàng"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Bản đang chạy khác `world.toml`."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã dòng mới nhất trong lịch sử (0 khi chưa sửa lần nào); gửi lại khi sửa để biết có ai vừa sửa không.",
+            "minimum": 0
+          }
+        }
+      },
+      "ConfigValueOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConfigKeyOut"
+          },
+          {
+            "type": "object",
+            "required": [
+              "value",
+              "default"
+            ],
+            "properties": {
+              "default": {
+                "type": "object",
+                "description": "Bản của `world.toml`."
+              },
+              "value": {
+                "type": "object",
+                "description": "Bản đang chạy (cùng dạng gửi lên khi sửa). `mob_drops` chỉ gồm quái khác mặc định."
+              }
+            }
+          }
+        ]
+      },
       "DailyOut": {
         "type": "object",
         "required": [
@@ -4258,6 +6217,30 @@
           "ok": {
             "type": "boolean",
             "example": true
+          }
+        }
+      },
+      "DropsDraft": {
+        "type": "object",
+        "description": "Bản nháp: mục nào có thì thay mục đó của bản đang chạy (cùng dạng `PUT /config/{key}`).",
+        "properties": {
+          "drop_bands": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "drop_quality": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "mob_drops": {
+            "type": [
+              "object",
+              "null"
+            ]
           }
         }
       },
@@ -4359,64 +6342,166 @@
       "EventsOut": {
         "type": "object",
         "required": [
-          "xuKhoaPercent",
+          "base",
+          "effective",
+          "schedule",
           "xuKhoaDefault",
-          "xuKhoaMin",
-          "xuKhoaMax"
+          "min",
+          "max",
+          "version",
+          "now"
         ],
         "properties": {
+          "base": {
+            "$ref": "#/components/schemas/PercentsOut",
+            "description": "Mức gốc (khi không có sự kiện nào trong giờ)."
+          },
+          "effective": {
+            "$ref": "#/components/schemas/PercentsOut",
+            "description": "Đang áp dụng: lớn nhất của mức gốc và các sự kiện trong giờ."
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "now": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledOut"
+            },
+            "description": "Lịch, theo lúc bắt đầu."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã dòng mới nhất trong `config_versions` (0 khi chưa lưu lần nào); gửi lại khi sửa.",
+            "minimum": 0
+          },
           "xuKhoaDefault": {
             "type": "integer",
             "format": "int32",
-            "minimum": 0
-          },
-          "xuKhoaMax": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "xuKhoaMin": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          },
-          "xuKhoaPercent": {
-            "type": "integer",
-            "format": "int32",
+            "description": "% Xu khóa của world.toml.",
             "minimum": 0
           }
         }
       },
-      "EventsReq": {
+      "ExpectOut": {
         "type": "object",
         "required": [
-          "xuKhoaPercent"
+          "rows",
+          "xuKhoa",
+          "xu",
+          "items",
+          "anyItem",
+          "gearByQuality"
         ],
         "properties": {
-          "xuKhoaPercent": {
-            "type": "integer",
-            "format": "int32",
-            "description": "% Xu khóa rơi so với world.toml (1–1000; 200 = gấp đôi). Mất khi khởi động lại server.",
-            "example": 200,
-            "minimum": 0
+          "anyItem": {
+            "type": "number",
+            "format": "double",
+            "description": "Xác suất có ít nhất một món."
+          },
+          "band": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Nhóm cấp quái dùng, `[từ, tới]`."
+          },
+          "gearByQuality": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Số trang bị trung bình mỗi trận theo phẩm chất (Thường, Hiếm, Quý, Sử Thi)."
+          },
+          "items": {
+            "type": "number",
+            "format": "double",
+            "description": "Số món (không tính tiền) trung bình mỗi trận."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectRowOut"
+            }
+          },
+          "xu": {
+            "type": "number",
+            "format": "double"
+          },
+          "xuKhoa": {
+            "type": "number",
+            "format": "double",
+            "description": "Xu khóa trung bình mỗi trận thắng."
           }
         }
       },
-      "EventsSet": {
+      "ExpectRowOut": {
         "type": "object",
         "required": [
-          "before",
-          "after"
+          "source",
+          "chance",
+          "items",
+          "min",
+          "max",
+          "avgQty",
+          "quality"
         ],
         "properties": {
-          "after": {
-            "$ref": "#/components/schemas/EventsOut"
+          "avgQty": {
+            "type": "number",
+            "format": "double",
+            "description": "Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện)."
           },
-          "before": {
+          "chance": {
+            "type": "number",
+            "format": "double",
+            "description": "Xác suất dòng này ra mỗi trận thắng (đã nhân % tỉ lệ rơi của sự kiện)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedItem"
+            },
+            "description": "Món có thể ra, mỗi món cùng xác suất."
+          },
+          "max": {
             "type": "integer",
             "format": "int32",
-            "description": "% trước khi đổi.",
             "minimum": 0
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "quality": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "source": {
+            "type": "string",
+            "description": "`mob` (rơi riêng của quái) hay `band` (bảng nhóm cấp quái).",
+            "example": "band"
           }
         }
       },
@@ -4457,9 +6542,19 @@
           "kind",
           "stack",
           "level",
-          "rollable"
+          "rollable",
+          "sell"
         ],
         "properties": {
+          "gender": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Trang bị chỉ cho nam (0) hay nữ (1).",
+            "minimum": 0
+          },
           "id": {
             "type": "integer",
             "format": "int32",
@@ -4478,6 +6573,12 @@
           },
           "rollable": {
             "type": "boolean"
+          },
+          "sell": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Giá cửa hàng mua lại (Xu).",
+            "minimum": 0
           },
           "stack": {
             "type": "integer",
@@ -4925,6 +7026,93 @@
           }
         }
       },
+      "MobDropOut": {
+        "type": "object",
+        "required": [
+          "item",
+          "name",
+          "qty",
+          "chance"
+        ],
+        "properties": {
+          "chance": {
+            "type": "number",
+            "format": "double"
+          },
+          "item": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "MobDropsOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level",
+          "boss",
+          "drops",
+          "defaultDrops",
+          "overridden"
+        ],
+        "properties": {
+          "band": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Nhóm cấp quái chứa cấp này (bản đang chạy), `[từ, tới]`."
+          },
+          "boss": {
+            "type": "boolean"
+          },
+          "defaultDrops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobDropOut"
+            },
+            "description": "Đồ rơi riêng trong `world.toml`."
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobDropOut"
+            },
+            "description": "Đồ rơi riêng đang chạy."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "overridden": {
+            "type": "boolean"
+          }
+        }
+      },
       "MobOut": {
         "type": "object",
         "required": [
@@ -4961,6 +7149,81 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "NamedItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "NpcOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "map",
+          "mapName",
+          "shops"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "map": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mapName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shops": {
+            "type": "integer",
+            "description": "Số cửa hàng đang chạy của NPC này.",
+            "minimum": 0
+          }
+        }
+      },
+      "PercentsOut": {
+        "type": "object",
+        "required": [
+          "xuKhoaPercent",
+          "expPercent",
+          "dropPercent"
+        ],
+        "properties": {
+          "dropPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "expPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "xuKhoaPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -5121,6 +7384,72 @@
           }
         }
       },
+      "PreviewOut": {
+        "type": "object",
+        "required": [
+          "mob",
+          "name",
+          "level",
+          "rates",
+          "current"
+        ],
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/ExpectOut"
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExpectOut",
+                "description": "Kỳ vọng với bản nháp (khi gửi `draft`)."
+              }
+            ]
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mob": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "rates": {
+            "$ref": "#/components/schemas/RatesOut",
+            "description": "Hệ số sự kiện đang chạy, đã tính vào kỳ vọng."
+          }
+        }
+      },
+      "PreviewReq": {
+        "type": "object",
+        "required": [
+          "mob"
+        ],
+        "properties": {
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DropsDraft"
+              }
+            ]
+          },
+          "mob": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "QuestEdit": {
         "type": "object",
         "required": [
@@ -5224,6 +7553,25 @@
           }
         }
       },
+      "RatesOut": {
+        "type": "object",
+        "required": [
+          "xuKhoaPercent",
+          "dropPercent"
+        ],
+        "properties": {
+          "dropPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "xuKhoaPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "Recipients": {
         "oneOf": [
           {
@@ -5240,6 +7588,129 @@
         ],
         "description": "Danh sách mã nhân vật (1–200), hay chuỗi `\"all\"`."
       },
+      "ScheduleReq": {
+        "type": "object",
+        "required": [
+          "name",
+          "startMs",
+          "endMs"
+        ],
+        "properties": {
+          "dropPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "endMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ms Unix, sau `startMs`, dài tối đa 31 ngày.",
+            "minimum": 0
+          },
+          "expPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "example": "Cuối tuần x2 Xu khóa"
+          },
+          "startMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ms Unix.",
+            "minimum": 0
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409.",
+            "minimum": 0
+          },
+          "xuKhoaPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "ScheduledOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "startMs",
+          "endMs",
+          "status",
+          "summary"
+        ],
+        "properties": {
+          "dropPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "endMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "expPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "startMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "description": "`active` (đang trong giờ), `upcoming`, `past`.",
+            "example": "upcoming"
+          },
+          "summary": {
+            "type": "string",
+            "description": "\"Xu khóa ×2, EXP ×1,5\"."
+          },
+          "xuKhoaPercent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "SessionInfo": {
         "type": "object",
         "required": [
@@ -5250,6 +7721,31 @@
             "type": "integer",
             "format": "int64",
             "description": "Hết hạn phiên, ms Unix.",
+            "minimum": 0
+          }
+        }
+      },
+      "SetReq": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Ghi chú cho lịch sử (tối đa 200 ký tự)."
+          },
+          "value": {
+            "type": "object",
+            "description": "Cả mục, cùng dạng `GET /config/{key}` trả trong `value`."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409 (có người vừa sửa). Bỏ trống thì không kiểm.",
             "minimum": 0
           }
         }
@@ -5735,6 +8231,47 @@
           }
         }
       },
+      "VersionOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "reset"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reset": {
+            "type": "boolean",
+            "description": "Dòng \"về mặc định\"."
+          },
+          "value": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Bản đã lưu (`null` khi `reset`)."
+          }
+        }
+      },
       "WelfareOut": {
         "type": "object",
         "required": [
@@ -5843,6 +8380,9 @@
     },
     {
       "name": "Lịch sử"
+    },
+    {
+      "name": "Cấu hình"
     }
   ]
 }

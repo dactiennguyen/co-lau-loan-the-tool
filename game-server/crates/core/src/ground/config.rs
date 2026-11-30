@@ -1,6 +1,6 @@
 //! Bảng `[ground]` và `[[drop_band]]` của `data/world.toml`. Luật: docs/rules/drops.md#cấu-hình
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::Catalog;
 use crate::wallet::Currency;
@@ -30,7 +30,7 @@ impl Default for GroundRules {
 }
 
 /// `quality` chỉ áp cho trang bị.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DropRoll {
     pub chance: f64,
@@ -51,7 +51,7 @@ fn one_u8() -> u8 {
     1
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DropBand {
     pub min_level: u16,

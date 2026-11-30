@@ -24,7 +24,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?;
             if let Some(m) = menu {
-                let body = crate::packets::daily::menu_body(&shared.catalog, &m);
+                let body = crate::packets::daily::menu_body(&shared.cat(), &m);
                 send(w, s2c::DAILY_MENU, &body).await?;
             }
         }

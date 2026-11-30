@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot};
 
@@ -100,7 +100,7 @@ pub struct PlusRow {
 
 /// Tỉ lệ phẩm chất của đồ rơi theo cấp quái: món rơi ở quái cấp ≥ `level` (dòng lớn nhất) bốc theo `weights`
 /// (Thường, Hiếm, Quý, Sử Thi).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct QualityBand {
     pub level: u16,

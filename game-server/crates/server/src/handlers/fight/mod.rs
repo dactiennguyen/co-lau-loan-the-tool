@@ -5,7 +5,7 @@ mod boss;
 pub(crate) use boss::boss_over;
 use boss::{boss_end, boss_hit, boss_sync};
 
-use game_core::battle::rewards::{apply_result, wear_after, Rewards};
+use game_core::battle::rewards::{apply_result_with, wear_after, Rewards};
 use game_core::battle::{mob_skills, BattleResult, Fighter, MobAction, Side, SkillUse};
 use game_core::boss::{JoinError, Joined};
 use game_core::data::{MobDef, CHALLENGE_RANGE};
@@ -62,7 +62,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 }
 
 pub(crate) fn turn_time(shared: &Shared) -> Duration {
-    Duration::from_secs(shared.catalog.battle.turn_secs as u64)
+    Duration::from_secs(shared.cat().battle.turn_secs as u64)
 }
 
 pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
@@ -80,7 +80,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     spawn_id: u32,
 ) -> Result<(), String> {
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let Some(sp) = cat.spawn(spawn_id) else {
         return notice(w, &format!("Không có quái {spawn_id}")).await;
     };
@@ -133,7 +133,7 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
     p: &Player,
     mob_id: u32,
 ) -> Result<(), String> {
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let Some(mob) = cat.mob(mob_id) else {
         return notice(w, &format!("Không có quái {mob_id}")).await;
     };
@@ -154,7 +154,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     mob: &MobDef,
     boss: Option<Joined>,
 ) -> Result<(), String> {
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     let c = &p.character;
     let rules = &cat.battle;
     let st = stats::of(cat, p);
@@ -214,7 +214,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
         return boss_end(w, shared, conn, peer, end).await;
     }
     let before = f.battle.dealt;
-    match f.battle.play(Side::Player, mv, &shared.catalog.battle) {
+    match f.battle.play(Side::Player, mv, &shared.cat().battle) {
         Err(e) => notice(w, e).await,
         Ok(t) => {
             f.deadline = None;
@@ -231,7 +231,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
 ) -> Result<(), String> {
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -348,7 +348,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     f.battle.skip();
     let body = item_body(item, &name, hp, mp, &f.battle);
     send(w, s2c::BATTLE_ITEM, &body).await?;
-    send_outcome(w, &shared.catalog, &p, &out, true).await?;
+    send_outcome(w, &shared.cat(), &p, &out, true).await?;
     next(w, shared, conn, peer).await
 }
 
@@ -377,7 +377,7 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     {
         return Ok(());
     }
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let Some(k) = cat.skill(skill_id) else {
         return notice(w, &format!("Không có kỹ năng {skill_id}")).await;
     };
@@ -434,7 +434,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     else {
         return Ok(());
     };
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let result = battle.result.unwrap_or(BattleResult::Fled);
     let id = conn.character_id.unwrap_or(0);
     let spawn = battle.spawn_id;
@@ -458,14 +458,15 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let won = result == BattleResult::Won && boss.is_none();
     let drops = if won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level) {
-        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, shared.events.xu_khoa_percent())
+        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, shared.events.rates())
     } else {
         Vec::new()
     };
     let extra_wear = battle.roll_wear(&cat.battle);
     let mut rewards = Rewards::default();
+    let exp_percent = shared.events.exp_percent();
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        rewards = apply_result(cat, p, &battle, &mob, out);
+        rewards = apply_result_with(cat, p, &battle, &mob, inventory::now_ms(), exp_percent, out);
         wear_after(cat, p, &extra_wear, out);
         Ok(())
     })
@@ -520,7 +521,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         return;
     };
     let (hp, at) = (battle.player.hp, *pos);
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let extra_wear = battle.roll_wear(&cat.battle);
     let (mob_id, dealt) = (battle.mob_id, battle.dealt);
     let r = shared

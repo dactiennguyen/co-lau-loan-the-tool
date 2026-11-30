@@ -19,7 +19,7 @@ pub(crate) struct Watch {
 }
 
 pub(crate) fn seen(shared: &Shared, conn: &mut Conn, p: &Player) {
-    if conn.welfare.since.is_some() && shared.catalog.welfare.enabled() {
+    if conn.welfare.since.is_some() && shared.cat().welfare.enabled() {
         conn.welfare.seen = Some((p.character.level, p.welfare.clone()));
     }
 }
@@ -32,7 +32,7 @@ pub(crate) async fn enter<W: AsyncWrite + Unpin>(
     p: &Player,
 ) -> Result<(), String> {
     conn.welfare = Watch::default();
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     if !cat.welfare.enabled() {
         return Ok(());
     }
@@ -59,7 +59,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     let now = (shared.clock)();
-    let mask = wf::dots(&shared.catalog, *level, welfare, conn.welfare.since, now);
+    let mask = wf::dots(&shared.cat(), *level, welfare, conn.welfare.since, now);
     if conn.welfare.sent == Some(mask) {
         return Ok(());
     }
@@ -71,7 +71,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
 pub(crate) fn due(shared: &Shared, conn: &Conn) -> Option<Instant> {
     let (_, welfare) = conn.welfare.seen.as_ref()?;
     let now = (shared.clock)();
-    let at = wf::next_change(&shared.catalog, welfare, conn.welfare.since, now)?;
+    let at = wf::next_change(&shared.cat(), welfare, conn.welfare.since, now)?;
     Some(Instant::now() + Duration::from_millis(at.saturating_sub(now)))
 }
 
@@ -81,7 +81,7 @@ pub(crate) async fn leave(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     let (Some(id), Some(since)) = (conn.character_id, watch.since) else {
         return;
     };
-    if shared.catalog.welfare.online.is_empty() {
+    if shared.cat().welfare.online.is_empty() {
         return;
     }
     let now = (shared.clock)();
@@ -143,7 +143,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     if credited.is_some() {
         conn.welfare.since = credited;
     }
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     send_outcome(w, cat, &p, &out, true).await?;
     if let Some(d) = &done {
         send(w, s2c::WELFARE_RESULT, &result_body(d)).await?;

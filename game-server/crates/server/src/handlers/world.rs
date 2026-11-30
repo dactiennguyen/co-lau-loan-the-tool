@@ -22,7 +22,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?
             {
-                send_outcome(w, &shared.catalog, &p, &out, true).await?;
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
                 if let Some((_, mob)) = out.duel {
                     super::fight::duel(w, shared, conn, peer, &p, mob).await?;
                 }
@@ -55,9 +55,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 std::cmp::Ordering::Equal => pos.facing,
             });
             let now = Instant::now();
-            let layout = physics(&shared.catalog, &shared.layouts, pos.map);
+            let layout = physics(&shared.cat(), &shared.layouts, pos.map);
             // Client đứng ở đáy bản đồ là y = cao; toạ độ hợp lệ là 0..cao.
-            let y = match (layout, shared.catalog.map(pos.map)) {
+            let y = match (layout, shared.cat().map(pos.map)) {
                 (Some(_), Some(m)) if y == m.height => y - 1,
                 _ => y,
             };
@@ -76,7 +76,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Đổ thời gian vào thùng quãng đi cả khi bước bị từ chối.
             pos.budget.fill(now - pos.at, shared.walk_speed);
             pos.at = now;
-            let ok = shared.catalog.inside(pos.map, x, y)
+            let ok = shared.cat().inside(pos.map, x, y)
                 && jump_at.is_none_or(|t| now - t <= movement::JUMP_TIME)
                 && layout.is_none_or(|l| movement::check(l, from, pos.ground_y, to).is_ok())
                 && pos.budget.spend((pos.x, pos.y), (x, y));
@@ -111,13 +111,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 send(
                     w,
                     s2c::MAP,
-                    &map_body(&shared.catalog, &shared.layouts, &p.character),
+                    &map_body(&shared.cat(), &shared.layouts, &p.character),
                 )
                 .await?;
                 super::fight::send_mobs(w, shared, p.character.map).await?;
                 presence::enter_map(w, shared, conn, &p).await?;
                 super::ground::send_list(w, shared, p.character.map).await?;
-                send_outcome(w, &shared.catalog, &p, &out, true).await?;
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
             }
         }
         other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,

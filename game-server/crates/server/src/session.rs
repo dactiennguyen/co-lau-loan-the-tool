@@ -27,7 +27,8 @@ pub struct Shared {
     pub today: fn() -> Date,
     /// Số lần băm mật khẩu cùng lúc, tối đa bằng số nhân CPU: Login dồn dập chỉ xếp hàng, không chiếm hết CPU.
     pub hashing: Arc<Semaphore>,
-    pub catalog: Arc<Catalog>,
+    /// Dữ liệu thế giới đang chạy (đổi được lúc chạy); đọc bằng `cat()`.
+    pub catalog: Arc<crate::CatalogCell>,
     pub layouts: Arc<Layouts>,
     pub walk_speed: u32,
     pub mobs: Arc<Mobs>,
@@ -63,7 +64,7 @@ impl Shared {
             store,
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
-            catalog: Arc::new(catalog),
+            catalog: Arc::new(crate::CatalogCell::new(catalog)),
             layouts: Arc::new(Layouts::builtin()),
             walk_speed: movement::WALK_SPEED,
             mobs: Arc::new(Mobs::default()),
@@ -110,6 +111,23 @@ impl Shared {
         self
     }
 
+    /// Áp dụng cấu hình quản trị đã lưu (đồ rơi, cửa hàng…, sự kiện) lúc khởi động; bản lỗi thì bỏ qua, trả câu cảnh
+    /// báo để ghi log.
+    pub async fn apply_saved(&self) -> Result<Vec<String>, game_storage::StoreError> {
+        let mut w = self.catalog.apply_saved(self.store.as_ref()).await?;
+        w.extend(
+            self.events
+                .load_saved(self.store.as_ref(), (self.clock)())
+                .await?,
+        );
+        Ok(w)
+    }
+
+    /// Bản dữ liệu đang chạy; giữ bản này tới hết việc đang làm (catalog_cell.rs).
+    pub fn cat(&self) -> Arc<Catalog> {
+        self.catalog.load()
+    }
+
     pub fn with_catalog(mut self, catalog: Catalog) -> Self {
         self.bosses = Arc::new(crate::tasks::boss::Bosses::new(
             &catalog,
@@ -117,7 +135,7 @@ impl Shared {
         ));
         self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
         self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent));
-        self.catalog = Arc::new(catalog);
+        self.catalog = Arc::new(crate::CatalogCell::new(catalog));
         self
     }
 }
@@ -135,6 +153,9 @@ pub(crate) struct Conn {
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
+    /// `CatalogCell::shop_version` lúc gửi gói Shop hay menu Đổi Lượng gần nhất (0: chưa mở). Admin đổi cửa hàng sau
+    /// đó thì Buy, Đổi Lượng bị từ chối và client nhận bản mới (`handlers/smith.rs`).
+    pub(crate) shop_version: u64,
 }
 
 pub(crate) struct Fight {
@@ -233,7 +254,7 @@ where
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
         return fail(w, "Chưa vào game").await.map(|()| None);
     };
-    let cat = shared.catalog.as_ref();
+    let cat = &*shared.cat();
     let layouts = shared.layouts.as_ref();
     let mut out = Outcome::default();
     let mut snap: Option<Player> = None;
@@ -296,7 +317,7 @@ where
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
 {
     if let Some((p, out)) = act(w, shared, conn, peer, f).await? {
-        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+        send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }

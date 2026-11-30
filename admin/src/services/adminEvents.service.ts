@@ -1,5 +1,5 @@
 import http from '@/api/http'
-import type { Boss, Events, MobDef, SimReq, SimResult, Validate } from '@/types'
+import type { Boss, Events, MobDef, Percents, ScheduleReq, SimReq, SimResult, Validate } from '@/types'
 
 export const AdminEventsService = {
   async bosses(): Promise<Boss[]> {
@@ -14,8 +14,21 @@ export const AdminEventsService = {
     const { data } = await http.get<Events>('/events')
     return data
   },
-  async setXuKhoa(percent: number): Promise<{ before: number }> {
-    const { data } = await http.put('/events', { xuKhoaPercent: percent })
+  /** Đổi mức gốc (lưu vào database). `version` lấy từ lần đọc, khác thì 409. */
+  async setBase(body: Partial<Percents> & { version: number }): Promise<Events> {
+    const { data } = await http.put<Events>('/events', body)
+    return data
+  },
+  async addSchedule(body: ScheduleReq): Promise<Events> {
+    const { data } = await http.post<Events>('/events/schedule', body)
+    return data
+  },
+  async editSchedule(id: number, body: ScheduleReq): Promise<Events> {
+    const { data } = await http.put<Events>(`/events/schedule/${id}`, body)
+    return data
+  },
+  async deleteSchedule(id: number, version: number): Promise<Events> {
+    const { data } = await http.delete<Events>(`/events/schedule/${id}`, { params: { version } })
     return data
   },
   async validateWorld(): Promise<Validate> {

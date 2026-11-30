@@ -86,6 +86,9 @@ pub struct ApiErrorBody {
     /// Câu báo tiếng Việt, hiện thẳng cho người dùng.
     #[schema(example = "Cần lý do khoá")]
     error: String,
+    /// Chi tiết cho máy đọc, khi có: `{"problems": ["..."]}` (bản sửa cấu hình không qua kiểm tra).
+    #[schema(value_type = Option<Object>)]
+    details: Option<Value>,
 }
 
 /// Phần đầu của envelope; `data` (JSON gốc của handler) được nối thẳng vào sau để giữ thứ tự trường.
@@ -99,6 +102,8 @@ struct Envelope<'a> {
     path: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    details: Option<Value>,
 }
 
 /// UUID v4 ngẫu nhiên.
@@ -169,6 +174,11 @@ pub async fn envelope(req: Request, next: Next) -> Response {
         timestamp: iso_utc(now_ms()),
         path: &path,
         error,
+        details: if ok {
+            None
+        } else {
+            value.as_ref().and_then(|v| v.get("details")).cloned()
+        },
     };
     let mut out = serde_json::to_vec(&env).unwrap_or_default();
     if ok {

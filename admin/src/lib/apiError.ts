@@ -2,12 +2,20 @@ import axios from 'axios'
 
 export class ApiError extends Error {
   readonly status: number
+  /** `details` của envelope lỗi (ví dụ `{problems: [...]}` khi bản sửa cấu hình không qua kiểm tra). */
+  readonly details?: { problems?: string[] } & Record<string, unknown>
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, details?: ApiError['details']) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.details = details
   }
+}
+
+/** Các lỗi kiểm tra trong `details.problems`, nếu có. */
+export function errorProblems(error: unknown): string[] {
+  return error instanceof ApiError ? (error.details?.problems ?? []) : []
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
@@ -17,13 +25,13 @@ export function errorMessage(error: unknown, fallback: string): string {
 /** Lỗi của game-server: `{success: false, status, traceId, …, error: "câu tiếng Việt"}`. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
-  if (axios.isAxiosError<{ error?: string }>(error)) {
+  if (axios.isAxiosError<{ error?: string; details?: ApiError['details'] }>(error)) {
     const status = error.response?.status ?? 0
     const message =
       error.response?.data?.error ||
       (status === 0 ? 'Không kết nối được game-server' : error.message) ||
       'Lỗi mạng'
-    return new ApiError(status, message)
+    return new ApiError(status, message, error.response?.data?.details)
   }
   return new ApiError(0, error instanceof Error ? error.message : 'Lỗi không rõ')
 }

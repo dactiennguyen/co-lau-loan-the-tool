@@ -18,7 +18,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     let me = conn.character_id.unwrap_or(0);
     let store = shared.store.as_ref();
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let now = inventory::now_ms();
     let trades = matches!(
         opcode,
@@ -143,5 +143,5 @@ async fn send_page<W: AsyncWrite + Unpin>(
         shared.store.market_page(category, me, page, now).await,
     )
     .await?;
-    send(w, s2c::MARKET_PAGE, &page_body(&shared.catalog, &p)).await
+    send(w, s2c::MARKET_PAGE, &page_body(&shared.cat(), &p)).await
 }

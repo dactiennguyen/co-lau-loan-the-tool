@@ -36,6 +36,20 @@ pub fn apply_result_at(
     now: u64,
     out: &mut Outcome,
 ) -> Rewards {
+    apply_result_with(cat, p, b, mob, now, 100, out)
+}
+
+/// Như `apply_result_at`, EXP thắng trận nhân thêm `exp_percent`% (sự kiện của cả server, docs/rules/admin.md#sự-kiện),
+/// sau mọi luật khác (kể cả x2 của Tăng Kinh Nghiệm).
+pub fn apply_result_with(
+    cat: &Catalog,
+    p: &mut Player,
+    b: &Battle,
+    mob: &MobDef,
+    now: u64,
+    exp_percent: u32,
+    out: &mut Outcome,
+) -> Rewards {
     let result = b.result.unwrap_or(BattleResult::Fled);
     let rules = &cat.battle;
     let st = stats::of(cat, p);
@@ -74,6 +88,9 @@ pub fn apply_result_at(
         r.exp = (cat.mob_exp(mob) as f64 * factor).round() as u64 + b.exp;
         if inventory::exp_x2_left(c, now) > 0 {
             r.exp = r.exp.saturating_mul(inventory::EXP_X2);
+        }
+        if exp_percent != 100 {
+            r.exp = (r.exp as u128 * exp_percent as u128 / 100).min(u64::MAX as u128) as u64;
         }
         r.xu = mob.xu + b.xu;
     } else {

@@ -1,6 +1,6 @@
 //! Quái, chỗ đứng của quái, luật trận và AI quái theo cấp. Luật: docs/rules/battle.md
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 use crate::match3::AiWeights;
@@ -52,7 +52,7 @@ pub struct MobDef {
 }
 
 /// `chance` là xác suất 0..1.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drop {
     pub item: u32,

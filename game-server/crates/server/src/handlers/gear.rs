@@ -26,7 +26,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     })
     .await?;
     if let Some(d) = found {
-        send(w, s2c::ITEM_DETAIL, &detail_body(&shared.catalog, &d)).await?;
+        send(w, s2c::ITEM_DETAIL, &detail_body(&shared.cat(), &d)).await?;
     }
     Ok(())
 }

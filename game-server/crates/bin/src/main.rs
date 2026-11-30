@@ -80,6 +80,15 @@ async fn main() {
         .with_catalog(catalog)
         .with_layouts(layouts)
         .with_limits(limits);
+    // Bản sửa cấu hình của quản trị viên (đồ rơi, cửa hàng…, sự kiện) lưu trong database; bản lỗi thì bỏ qua và báo.
+    match shared.apply_saved().await {
+        Ok(warnings) => {
+            for w in warnings {
+                eprintln!("Cảnh báo cấu hình: {w}");
+            }
+        }
+        Err(e) => exit(&format!("Không đọc được cấu hình đã lưu: {e:?}")),
+    }
     if let Some(cfg) = admin_cfg {
         let listener = tokio::net::TcpListener::bind(cfg.addr)
             .await

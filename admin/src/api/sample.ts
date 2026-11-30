@@ -1,9 +1,21 @@
 // Dữ liệu mẫu cho `npm run sample`: xem giao diện khi không có game-server. Tên đều là tên giả.
 
 import type {
+  ApplyResult,
   AuditRow,
   Boss,
+  ConfigChange,
+  ConfigKey,
+  ConfigVersionRow,
+  DropBand,
   Events,
+  ExchangeRules,
+  Expect,
+  MobDrops,
+  MobDropsMap,
+  QualityBand,
+  ShopDef,
+  ShopNpc,
   Item,
   ItemDef,
   Listing,
@@ -208,13 +220,16 @@ const audit: AuditRow[] = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 const itemDefs: ItemDef[] = [
-  { id: 1, name: "Bình máu nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false },
-  { id: 2, name: "Bình nội lực nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false },
-  { id: 41, name: "Đá Lam cấp 3", kind: "Đá", stack: 999, level: 0, rollable: false },
-  { id: 90, name: "Bùa +5", kind: "Bùa", stack: 99, level: 0, rollable: false },
-  { id: 301, name: "Kiếm Đồng", kind: "Trang bị", stack: 1, level: 10, rollable: true },
-  { id: 305, name: "Kiếm Băng", kind: "Trang bị", stack: 1, level: 30, rollable: true },
-  { id: 331, name: "Giáp Da", kind: "Trang bị", stack: 1, level: 5, rollable: true },
+  { id: 1, name: "Bình máu nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 20 },
+  { id: 2, name: "Bình nội lực nhỏ", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 20 },
+  { id: 40, name: "Xu", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
+  { id: 41, name: "Xu khóa", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
+  { id: 52, name: "Đá Lam cấp 1", kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 },
+  { id: 90, name: "Bùa +5", kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 },
+  { id: 120, name: "Hoàn Linh Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false, sell: 100 },
+  { id: 301, name: "Kiếm Đồng", kind: "Trang bị", stack: 1, level: 10, rollable: true, sell: 300 },
+  { id: 305, name: "Kiếm Băng", kind: "Trang bị", stack: 1, level: 30, rollable: true, sell: 1_200 },
+  { id: 331, name: "Giáp Da", kind: "Trang bị", stack: 1, level: 5, rollable: true, sell: 250 },
 ];
 
 const mobs: MobDef[] = [
@@ -272,7 +287,218 @@ const bosses: Boss[] = [
   },
 ];
 
-let events: Events = { xuKhoaPercent: 100, xuKhoaDefault: 100, xuKhoaMin: 1, xuKhoaMax: 1000 };
+// ---- Sự kiện: mức gốc và lịch, như GET /events ----
+let eventsVersion = 3;
+const schedule: Omit<Events["schedule"][number], "status" | "summary">[] = [
+  { id: 1, name: "Cuối tuần x2 Xu khóa", startMs: now - 5 * H, endMs: now + 43 * H, xuKhoaPercent: 200, expPercent: null, dropPercent: null },
+  { id: 2, name: "Mừng máy chủ mới", startMs: now + 50 * H, endMs: now + 74 * H, xuKhoaPercent: null, expPercent: 150, dropPercent: 120 },
+  { id: 3, name: "Bảo trì đền bù", startMs: now - 80 * H, endMs: now - 70 * H, xuKhoaPercent: 300, expPercent: null, dropPercent: null },
+];
+let base = { xuKhoaPercent: 100, expPercent: 100, dropPercent: 100 };
+
+function factor(p: number) {
+  return `×${(p / 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`;
+}
+
+function events(): Events {
+  const t = Date.now();
+  const rows = [...schedule]
+    .sort((a, b) => a.startMs - b.startMs)
+    .map((s) => ({
+      ...s,
+      status: (t < s.startMs ? "upcoming" : t >= s.endMs ? "past" : "active") as Events["schedule"][number]["status"],
+      summary: [
+        s.xuKhoaPercent != null ? `Xu khóa ${factor(s.xuKhoaPercent)}` : "",
+        s.expPercent != null ? `EXP ${factor(s.expPercent)}` : "",
+        s.dropPercent != null ? `Tỉ lệ rơi ${factor(s.dropPercent)}` : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
+    }));
+  const effective = { ...base };
+  for (const s of rows.filter((r) => r.status === "active")) {
+    effective.xuKhoaPercent = Math.max(effective.xuKhoaPercent, s.xuKhoaPercent ?? 0);
+    effective.expPercent = Math.max(effective.expPercent, s.expPercent ?? 0);
+    effective.dropPercent = Math.max(effective.dropPercent, s.dropPercent ?? 0);
+  }
+  return { base, effective, schedule: rows, xuKhoaDefault: 100, min: 1, max: 1000, version: eventsVersion, now: t };
+}
+
+// ---- Cấu hình sửa lúc chạy: mặc định "world.toml" và bản sửa, như /config/{key} ----
+const npcs: ShopNpc[] = [
+  { id: 101, name: "Trưởng Làng", map: 1, mapName: "Làng Khởi Đầu", shops: 0 },
+  { id: 106, name: "Lái Buôn", map: 1, mapName: "Làng Khởi Đầu", shops: 2 },
+  { id: 120, name: "Thợ Rèn", map: 3, mapName: "Bờ Sông", shops: 1 },
+  { id: 131, name: "Đổi Lượng", map: 12, mapName: "Tam Khê", shops: 0 },
+];
+
+const defaults: Record<ConfigKey, unknown> = {
+  drop_bands: [
+    {
+      min_level: 1,
+      max_level: 30,
+      rolls: [
+        { chance: 1, items: [41], min: 80, max: 160, quality: 1 },
+        { chance: 0.08, items: [52], min: 1, max: 1, quality: 1 },
+        { chance: 0.02, items: [301, 331], min: 1, max: 1, quality: 1 },
+      ],
+    },
+    {
+      min_level: 31,
+      max_level: 60,
+      rolls: [
+        { chance: 1, items: [41], min: 300, max: 600, quality: 1 },
+        { chance: 0.05, items: [305], min: 1, max: 1, quality: 2 },
+      ],
+    },
+  ] satisfies DropBand[],
+  mob_drops: { "800": [{ item: 90, qty: 1, chance: 0.3 }] } satisfies MobDropsMap,
+  drop_quality: [
+    { level: 1, weights: [70, 25, 5, 0] },
+    { level: 40, weights: [55, 32, 11, 2] },
+  ] satisfies QualityBand[],
+  shops: [
+    { id: 5, npc: 106, name: "Vũ khí", currency: 0, rows: [{ slot: 1, item: 301, price: 1_500 }, { slot: 2, item: 331, price: 1_200 }] },
+    {
+      id: 6,
+      npc: 106,
+      name: "Dược phẩm",
+      currency: 1,
+      rows: [
+        { slot: 1, item: 1, price: 50 },
+        { slot: 2, item: 2, price: 60 },
+        { slot: 4, item: 120, price: 1_000 },
+      ],
+    },
+    { id: 9, npc: 120, name: "Bùa", currency: 2, rows: [{ slot: 1, item: 90, price: 20 }, { slot: 2, item: 52, price: 300, currency: 0 }] },
+  ] satisfies ShopDef[],
+  luong_exchange: { npc: 131, luong: 1, xu: 10_000, xu_khoa: 12_000 } satisfies ExchangeRules,
+};
+const LABELS: Record<ConfigKey, string> = {
+  drop_bands: "Đồ rơi theo cấp quái",
+  mob_drops: "Đồ rơi riêng của quái",
+  drop_quality: "Phẩm chất đồ rơi",
+  shops: "Cửa hàng NPC",
+  luong_exchange: "Đổi Lượng",
+};
+const saved: Record<string, ConfigVersionRow[]> = {
+  drop_bands: [
+    { id: 4, at: now - 2 * H, actor: "session:3fa9c2d1", note: "Sự kiện cuối tuần", reset: false, value: null },
+    { id: 2, at: now - 30 * H, actor: "token", note: null, reset: false, value: null },
+  ],
+};
+saved.drop_bands[1].value = defaults.drop_bands;
+saved.drop_bands[0].value = structuredClone(defaults.drop_bands) as DropBand[];
+(saved.drop_bands[0].value as DropBand[])[0].rolls[1].chance = 0.12;
+let versionSeq = 10;
+
+const latest = (key: ConfigKey) => saved[key]?.[0];
+const current = (key: ConfigKey) => {
+  const l = latest(key);
+  return l && !l.reset ? l.value : defaults[key];
+};
+const info = (key: ConfigKey) => {
+  const l = latest(key);
+  return {
+    key,
+    label: LABELS[key],
+    overridden: !!l && !l.reset,
+    version: l?.id ?? 0,
+    at: l?.at ?? null,
+    actor: l?.actor ?? null,
+    note: l?.note ?? null,
+    invalid: null,
+  };
+};
+
+/** Khác biệt từng ô lá, đường dẫn kiểu `[0].rolls[1].chance` (server so mảng theo mã; mẫu so theo chỉ số). */
+function diff(before: unknown, after: unknown, path = "", out: ConfigChange[] = []): ConfigChange[] {
+  if (JSON.stringify(before) === JSON.stringify(after)) return out;
+  const obj = (v: unknown) => v != null && typeof v === "object";
+  if (obj(before) && obj(after) && Array.isArray(before) === Array.isArray(after)) {
+    const b = before as Record<string, unknown>;
+    const a = after as Record<string, unknown>;
+    for (const k of new Set([...Object.keys(b), ...Object.keys(a)])) {
+      diff(b[k], a[k], Array.isArray(after) ? `${path}[${k}]` : path ? `${path}.${k}` : k, out);
+    }
+    return out;
+  }
+  out.push({ path: path || "(cả mục)", before, after });
+  return out;
+}
+
+function shopWarnings(next: ShopDef[]): string[] {
+  const out: string[] = [];
+  for (const s of next) {
+    const def = (defaults.shops as ShopDef[]).find((d) => d.id === s.id);
+    for (const r of s.rows) {
+      const was = def?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.price;
+      if (was && (r.price < was / 2 || r.price > was * 2))
+        out.push(`cửa hàng ${s.id}, ô ${r.slot}: giá ${r.price} lệch xa giá mặc định ${was}`);
+    }
+  }
+  return out;
+}
+
+function applyConfig(key: ConfigKey, next: unknown, dryRun: boolean, note: string | null, reset = false): ApplyResult {
+  const r: ApplyResult = {
+    key,
+    applied: !dryRun,
+    version: latest(key)?.id ?? 0,
+    problems: [],
+    warnings: key === "shops" ? shopWarnings(next as ShopDef[]) : [],
+    changes: diff(current(key), next),
+  };
+  if (key === "shops" && (next as ShopDef[]).some((s) => !s.name.trim() || !s.rows.length))
+    r.problems.push("cửa hàng: tên phải có, có ít nhất một dòng hàng");
+  if (dryRun || r.problems.length) return { ...r, applied: false };
+  versionSeq += 1;
+  (saved[key] ??= []).unshift({ id: versionSeq, at: Date.now(), actor: "session:3fa9c2d1", note, reset, value: reset ? null : next });
+  return { ...r, version: versionSeq };
+}
+
+const mobDrops = (): MobDrops[] =>
+  mobs.map((m) => {
+    const map = current("mob_drops") as MobDropsMap;
+    const def = (defaults.mob_drops as MobDropsMap)[m.id] ?? [];
+    const named = (d: { item: number; qty: number; chance: number }) => ({ ...d, name: itemDefs.find((i) => i.id === d.item)?.name ?? `#${d.item}` });
+    const band = (current("drop_bands") as DropBand[]).find((b) => m.level >= b.min_level && m.level <= b.max_level);
+    return {
+      id: m.id,
+      name: m.name,
+      level: m.level,
+      boss: m.boss,
+      drops: (map[m.id] ?? def).map(named),
+      defaultDrops: def.map(named),
+      overridden: m.id in map,
+      band: band ? [band.min_level, band.max_level] : null,
+    };
+  });
+
+/** Kỳ vọng mỗi trận thắng (mẫu: tính thô từ bảng, không như core `ground::expect`). */
+function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
+  const m = mobs.find((x) => x.id === mobId) ?? mobs[0];
+  const band = bands.find((b) => m.level >= b.min_level && m.level <= b.max_level);
+  const named = (ids: number[]) => ids.map((id) => ({ id, name: itemDefs.find((i) => i.id === id)?.name ?? `#${id}` }));
+  const rows = [
+    ...(map[m.id] ?? []).map((d) => ({ source: "mob" as const, chance: d.chance, items: named([d.item]), min: d.qty, max: d.qty, avgQty: d.qty, quality: 1 })),
+    ...(band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(r.items), min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality })),
+  ];
+  const isXk = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 41;
+  const xuKhoa = rows.filter(isXk).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuKhoaPercent / 100);
+  const others = rows.filter((r) => !isXk(r));
+  const items = others.reduce((a, r) => a + r.chance, 0);
+  const gear = others.filter((r) => r.items.some((i) => i.id >= 300)).reduce((a, r) => a + r.chance, 0);
+  return {
+    band: band ? [band.min_level, band.max_level] : null,
+    rows,
+    xuKhoa,
+    xu: 0,
+    items,
+    anyItem: 1 - others.reduce((a, r) => a * (1 - r.chance), 1),
+    gearByQuality: [gear * 0.7, gear * 0.25, gear * 0.05, 0],
+  };
+}
 
 function page<T>(all: T[], q: URLSearchParams): Page<T> {
   const limit = Number(q.get("limit") ?? 20) || 20;
@@ -308,6 +534,10 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (/^\/accounts\/[^/]+\/unlock$/.test(p)) return { unlocked: true };
   if (p === "/quests/stuck") return stuck;
   if (p === "/logs") return page(audit, q);
+  if (p === "/items" && q.get("ids")) {
+    const ids = q.get("ids")!.split(",").map(Number);
+    return itemDefs.filter((i) => ids.includes(i.id));
+  }
   if (p === "/items") {
     const s = (q.get("q") ?? "").toLowerCase();
     return itemDefs.filter((i) => !s || i.name.toLowerCase().includes(s) || String(i.id) === s);
@@ -323,10 +553,68 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
   if (p === "/bosses") return bosses;
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
-  if (p === "/events" && method === "GET") return events;
+  if (p === "/events" && method === "GET") return events();
   if (p === "/events") {
-    events = { ...events, ...(body as Partial<Events>) };
-    return { before: 100, after: events };
+    const b = body as Partial<Events["base"]>;
+    base = {
+      xuKhoaPercent: b.xuKhoaPercent ?? base.xuKhoaPercent,
+      expPercent: b.expPercent ?? base.expPercent,
+      dropPercent: b.dropPercent ?? base.dropPercent,
+    };
+    eventsVersion += 1;
+    return events();
+  }
+  if (p === "/events/schedule" && method === "POST") {
+    const b = body as (typeof schedule)[number];
+    schedule.push({ ...b, id: Math.max(0, ...schedule.map((s) => s.id)) + 1 });
+    eventsVersion += 1;
+    return events();
+  }
+  m = p.match(/^\/events\/schedule\/(\d+)$/);
+  if (m) {
+    const i = schedule.findIndex((s) => s.id === Number(m![1]));
+    if (method === "DELETE") schedule.splice(i, 1);
+    else schedule[i] = { ...(body as (typeof schedule)[number]), id: schedule[i].id };
+    eventsVersion += 1;
+    return events();
+  }
+  if (p === "/config") return (Object.keys(LABELS) as ConfigKey[]).map(info);
+  if (p === "/config/drops/mobs") return mobDrops();
+  if (p === "/config/drops/preview") {
+    const b = body as { mob: number; draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap } } | undefined;
+    const mob = b?.mob ?? Number(q.get("mob"));
+    const bands = current("drop_bands") as DropBand[];
+    const map = current("mob_drops") as MobDropsMap;
+    const mm = mobs.find((x) => x.id === mob) ?? mobs[0];
+    const e = events().effective;
+    return {
+      mob: mm.id,
+      name: mm.name,
+      level: mm.level,
+      rates: { xuKhoaPercent: e.xuKhoaPercent, dropPercent: e.dropPercent },
+      current: expect(mob, bands, map),
+      draft: b?.draft ? expect(mob, b.draft.drop_bands ?? bands, b.draft.mob_drops ?? map) : null,
+    };
+  }
+  if (p === "/config/shops/npcs") {
+    const shops = current("shops") as ShopDef[];
+    return npcs.map((n) => ({ ...n, shops: shops.filter((s) => s.npc === n.id).length }));
+  }
+  m = p.match(/^\/config\/([a-z_]+)\/history$/);
+  if (m) return page(saved[m[1]] ?? [], q);
+  m = p.match(/^\/config\/([a-z_]+)\/restore\/(\d+)$/);
+  if (m) {
+    const key = m[1] as ConfigKey;
+    const row = saved[key]?.find((r) => r.id === Number(m![2]));
+    return applyConfig(key, row?.reset ? defaults[key] : row?.value, q.get("dryRun") === "true", `Quay lại phiên bản ${m[2]}`, !!row?.reset);
+  }
+  m = p.match(/^\/config\/([a-z_]+)$/);
+  if (m && m[1] in LABELS) {
+    const key = m[1] as ConfigKey;
+    if (method === "GET") return { ...info(key), value: current(key), default: defaults[key] };
+    if (method === "DELETE") return applyConfig(key, defaults[key], q.get("dryRun") === "true", q.get("note"), true);
+    const b = body as { value: unknown; note?: string };
+    return applyConfig(key, b.value, q.get("dryRun") === "true", b.note || null);
   }
   if (p === "/world/validate")
     return { path: "data/world.toml", ok: false, problems: ["quest 19: bước 2 cần quái có trên bản đồ", "drop_band 40–60: thiếu vật phẩm 912"] };

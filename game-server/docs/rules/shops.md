@@ -50,6 +50,10 @@ xu_khoa = 55000
 
 Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2, vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.
 
+## Sửa lúc chạy
+
+Quản trị viên sửa được `[[shop]]` và `[luong_exchange]` lúc server đang chạy (màn Cửa hàng, `PUT /config/shops`, `PUT /config/luong_exchange`; [admin.md](admin.md#cấu-hình)). world.toml là mặc định, bản sửa lưu trong database, cùng các phép kiểm trên. Người chơi đang mở cửa hàng hay menu Đổi lượng lúc giá đổi thì lần mua đó bị từ chối với câu "Cửa hàng vừa cập nhật, hãy mở lại" [project đặt] và nhận lại cửa hàng mới (gói Shop hay LuongMenu), không mua theo giá cũ. Giá lệch quá 50–200% giá mặc định, hay Xu khóa rẻ hơn tỉ lệ Xu khóa/Xu thấp nhất đang có, thì trang quản trị cảnh báo (vẫn áp dụng được).
+
 ## Giá open beta
 
 Đã áp dụng 30/11 (`tools/shops-from-docs.py`, `BETA_*`): Dược phẩm [Xu khóa], trang bị cấp 51 [Xu khóa] và cả Cửa hàng [Lượng] theo giá dưới; giá [Xu] và trang bị cấp khác vẫn theo bảng bản alpha (chưa đo lại). Cửa hàng [Lượng] chỉ bán 8/23 dòng: món server chưa có công dụng (Tẩy Tủy Đan, Tẩy Kinh Đan, Khai Linh Đan, Tẩy Linh Phù, Bùa Tự Động, Ẩn Binh Phù, Vé may mắn, Túi vải, Linh Châu) chưa bán. Giá đo trên open beta [Đo]:

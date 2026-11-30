@@ -71,3 +71,7 @@ path = "craft_tcp.rs"
 [[test]]
 name = "admin_http"
 path = "admin_http.rs"
+
+[[test]]
+name = "admin_config_http"
+path = "admin_config_http.rs"

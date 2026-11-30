@@ -77,24 +77,26 @@ game-server/
       src/model/        Character, BagItem, Equipped, Player… (kiểu dữ liệu chung)
       src/data/         Catalog: đọc world.toml, mỗi phần tự kiểm dữ liệu (check_*)
       src/<tính năng>/  mod.rs (luật), config.rs (phần của world.toml, nếu có), tests.rs
-    storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore; memory/, postgres/; migrations/
+    storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore, ConfigStore; memory/, postgres/; migrations/
     server/           game-server: thư viện cổng game TCP
       src/net.rs        nghe TCP, khung gói, gửi gói, đóng kết nối
       src/router.rs     vòng một kết nối: thứ tự Hello → đăng nhập → vào game, chặn trong trận, chọn handler theo opcode
       src/session.rs    Shared (dùng chung), Conn (một kết nối), act() chạy một thao tác trong transaction, send_outcome
+      src/catalog_cell.rs  catalog đổi được lúc chạy (bản sửa của quản trị viên), `Shared::cat()`, shop_version
       src/handlers/     xử lý gói của client, mỗi tính năng một file
       src/packets/      tạo thân gói server gửi (và client::… đọc lại, cho test), mỗi tính năng một module; snapshots.rs
-      src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn
+      src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn, báo sự kiện bắt đầu và kết thúc
       src/presence/     ai đang ở bản đồ nào, gửi gói cho người khác
       src/accounts/, characters/, limits/   đăng ký, đăng nhập, tạo nhân vật, giới hạn theo IP
-      src/events.rs     sự kiện đổi được lúc chạy (% Xu khóa), admin đổi qua `Shared.events`
+      src/events/       sự kiện cả server (% Xu khóa, EXP, tỉ lệ rơi): mức gốc và lịch, lưu trong database
       src/lib.rs        `admin_support`: phần bên trong server mà crate admin được dùng
       examples/try_client.rs
     admin/            game-admin: API quản trị HTTP (axum) ở cổng riêng, REST /api/v1/admin, Swagger, phát trang admin/dist
       src/lib.rs        Config (GAME_ADMIN_*), router, bảng route và OpenAPI
       src/api.rs        envelope như ola, Page, phần chung của OpenAPI
       src/auth.rs       token, phiên cookie, X-Admin, giới hạn tần suất
-      src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, sự kiện, kiểm world.toml, mô phỏng
+      src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
+      src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
     bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
@@ -110,9 +112,9 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
-| Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
+| Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `admin_http.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -332,7 +334,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
-| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, mô phỏng trận | [admin.md](docs/rules/admin.md) |
+| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo
 
@@ -342,7 +344,7 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16, Túi vải (thêm ô túi), Tẩy Tủy Đan, Tẩy Kinh Đan; đo lại R, trần, phí nâng cấp từ +8 và Luyện đá thất bại để thay các số đoán.
 3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, thêm `Secure` cho cookie quản trị.
-5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), nạp nóng world.toml, x2 EXP cả server, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
+5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
 8. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.

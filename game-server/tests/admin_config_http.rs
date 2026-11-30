@@ -1,0 +1,406 @@
+//! Cấu hình sửa lúc chạy qua HTTP thật, người chơi qua TCP thật (docs/rules/admin.md#cấu-hình): bảng rơi đổi thì
+//! trận sau rơi theo bảng mới; dựng lại server trên cùng database thì bản sửa còn.
+
+mod common;
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use common::*;
+use game_admin::Admin;
+use game_core::data::{Catalog, Start};
+use game_core::ground::{DropBand, DropRoll};
+use game_protocol::{c2s, s2c};
+use game_server::client::{self, GroundRow};
+use game_server::{serve, Shared};
+use game_storage::{MemoryStore, PgStore, Store};
+use serde_json::{json, Value};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+use tokio::net::{TcpListener, TcpStream};
+
+const TOKEN: &str = "admin-config-test-token-0123456789abcdef";
+
+fn roll(item: u32, qty: u32) -> DropRoll {
+    DropRoll {
+        chance: 1.0,
+        items: vec![item],
+        min: qty,
+        max: qty,
+        quality: 1,
+    }
+}
+
+/// Lợn Rừng (quái 1) yếu, hồi sinh ngay; mặc định chỉ rơi 137 Xu khóa.
+fn arena() -> Catalog {
+    let mut cat = Catalog::sample();
+    cat.start = Start {
+        map: 2,
+        x: 780,
+        y: 400,
+    };
+    let m = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
+    (m.hp, m.attack) = (20, 0);
+    m.drops.clear();
+    cat.spawns
+        .iter_mut()
+        .find(|s| s.id == 1)
+        .unwrap()
+        .respawn_secs = 0;
+    cat.drop_bands = vec![DropBand {
+        min_level: 1,
+        max_level: 30,
+        rolls: vec![roll(41, 137)],
+    }];
+    cat
+}
+
+/// Dữ liệu đi kèm, vào game cạnh Lái Buôn (NPC 106: Vũ khí, Dược phẩm, Cửa hàng [Lượng]).
+fn market_world() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.start = Start {
+        map: 1,
+        x: 576,
+        y: 416,
+    };
+    // Như smith_tcp: chỉ nhiệm vụ ngày Nâng cấp (dữ liệu vẫn hợp lệ, không có gói nhiệm vụ chen vào).
+    for q in &mut cat.daily.quests {
+        q.enabled = q.kind == game_core::daily::DailyKind::Upgrade;
+    }
+    cat.welfare = Default::default();
+    cat
+}
+
+fn shared_of(store: Arc<dyn Store>) -> Shared {
+    shared_with(store, arena())
+}
+
+fn shared_with(store: Arc<dyn Store>, cat: Catalog) -> Shared {
+    Shared::with_today(store, fixed_day)
+        .with_walk_speed(u32::MAX)
+        .with_catalog(cat)
+        .with_seed(42)
+}
+
+/// Cổng game và cổng admin trên một `Shared`, đã áp dụng cấu hình đã lưu như lúc khởi động.
+async fn start_both(store: Arc<dyn Store>) -> (SocketAddr, SocketAddr) {
+    start_with(store, arena()).await
+}
+
+async fn start_with(store: Arc<dyn Store>, cat: Catalog) -> (SocketAddr, SocketAddr) {
+    let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addrs = (game.local_addr().unwrap(), admin.local_addr().unwrap());
+    let shared = shared_with(store.clone(), cat);
+    shared.apply_saved().await.unwrap();
+    tokio::spawn(serve(game, shared.clone()));
+    tokio::spawn(game_admin::serve(
+        admin,
+        Admin::new(shared, TOKEN, "test"),
+        None,
+    ));
+    addrs
+}
+
+/// HTTP/1.1 tối thiểu; trả `data` khi thành công, cả envelope khi lỗi.
+async fn http(addr: SocketAddr, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let body = body.map(|b| b.to_string()).unwrap_or_default();
+    let req = format!(
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {TOKEN}\r\n\
+         Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut raw = Vec::new();
+    tokio::time::timeout(Duration::from_secs(30), s.read_to_end(&mut raw))
+        .await
+        .expect("HTTP trả lời kịp")
+        .unwrap();
+    let text = String::from_utf8_lossy(&raw);
+    let (head, rest) = text.split_once("\r\n\r\n").expect("có phần thân");
+    let status: u16 = head.split(' ').nth(1).unwrap().parse().unwrap();
+    let v: Value = serde_json::from_str(rest).unwrap_or_else(|_| panic!("không phải JSON: {rest}"));
+    if v["success"] == true {
+        (status, v["data"].clone())
+    } else {
+        (status, v)
+    }
+}
+
+/// Thắng một trận Lợn Rừng, trả các món rơi xuống đất.
+async fn win(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<GroundRow> {
+    win_exp(r, w).await.1
+}
+
+/// Thắng một trận Lợn Rừng, trả EXP nhận được và các món rơi xuống đất.
+async fn win_exp(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> (u64, Vec<GroundRow>) {
+    let got = exchange(r, w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let board = client::battle_start(find(&got, s2c::BATTLE_START))
+        .unwrap()
+        .board;
+    let got = fight_to_the_end(r, w, board).await;
+    let end = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
+    assert_eq!(end.0, 1, "thắng");
+    let ground = all(&got, s2c::GROUND_ADD)
+        .into_iter()
+        .flat_map(|p| client::ground_items(p).unwrap().1)
+        .collect();
+    (end.1, ground)
+}
+
+async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
+    let (game, admin) = start_both(store.clone()).await;
+    let (mut r, mut w) = new_player(game, &format!("cf{tag}"), &format!("Cấu {tag}")).await;
+    let items: Vec<u32> = win(&mut r, &mut w)
+        .await
+        .iter()
+        .map(|g| g.item_id)
+        .collect();
+    assert_eq!(items, [41], "mặc định chỉ có Xu khóa");
+
+    // Admin thêm một dòng rơi 100% Áo vải (món 4) vào nhóm cấp 1–30.
+    let bands = json!([{ "min_level": 1, "max_level": 30, "rolls": [
+        { "chance": 1.0, "items": [41], "min": 137, "max": 137, "quality": 1 },
+        { "chance": 1.0, "items": [4], "min": 1, "max": 1, "quality": 1 },
+    ] }]);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/drop_bands?dryRun=true",
+        Some(json!({ "value": bands })),
+    )
+    .await;
+    assert_eq!((st, &d["applied"]), (200, &json!(false)), "{d}");
+    assert!(!d["changes"].as_array().unwrap().is_empty(), "{d}");
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/drop_bands",
+        Some(json!({ "value": bands, "note": format!("test {tag}") })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let mut items: Vec<u32> = win(&mut r, &mut w)
+        .await
+        .iter()
+        .map(|g| g.item_id)
+        .collect();
+    items.sort();
+    assert_eq!(items, [4, 41], "trận sau rơi theo bảng mới");
+    drop((r, w));
+
+    // Dựng lại server trên cùng database: bản sửa còn.
+    let again = shared_of(store.clone());
+    again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert_eq!(again.cat().drop_bands[0].rolls.len(), 2);
+
+    // Về mặc định để database dùng chung (PostgreSQL dev) không giữ bản sửa của test.
+    let (st, _) = http(admin, "DELETE", "/api/v1/admin/config/drop_bands", None).await;
+    assert_eq!(st, 200);
+    let again = shared_of(store.clone());
+    again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert_eq!(again.cat().drop_bands[0].rolls.len(), 1);
+}
+
+#[tokio::test]
+async fn drop_table_changes_apply_to_the_next_battle_in_memory() {
+    drops_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn drop_table_changes_apply_to_the_next_battle_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    drops_flow(pg, &format!("{tag:08}")).await;
+}
+
+async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
+    let cat = market_world();
+    let user = format!("cs{tag}");
+    game_server::accounts::register(
+        store.as_ref(),
+        &tokio::sync::Semaphore::new(1),
+        form(&user),
+        fixed_day(),
+    )
+    .await
+    .unwrap();
+    let id = game_server::characters::create(
+        store.as_ref(),
+        &cat,
+        &user,
+        &format!("Shop {tag}"),
+        [0; 6],
+    )
+    .await
+    .unwrap()
+    .id;
+    store
+        .update_player(id, Box::new(|p| p.character.xu_khoa = 100_000))
+        .await
+        .unwrap();
+    let (game, admin) = start_with(store.clone(), cat).await;
+    let (mut r, mut w) = login(game, &user).await;
+    enter(&mut r, &mut w).await;
+
+    // Mở cửa hàng: Hoàn Linh Dược (cửa hàng 6, ô 4) giá 1.000 Xu khóa.
+    let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &106u32.to_be_bytes()).await;
+    let list = client::shop(find(&got, s2c::SHOP)).unwrap();
+    let price = |l: &client::ShopList| {
+        l.shops
+            .iter()
+            .find(|s| s.id == 6)
+            .unwrap()
+            .rows
+            .iter()
+            .find(|r| r.slot == 4)
+            .unwrap()
+            .price
+    };
+    assert_eq!(price(&list), 1_000);
+
+    // Admin đổi giá lúc người chơi đang mở cửa hàng.
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/shops", None).await;
+    let mut shops = cfg["value"].clone();
+    for s in shops.as_array_mut().unwrap() {
+        if s["id"] == 6 {
+            for r in s["rows"].as_array_mut().unwrap() {
+                if r["slot"] == 4 {
+                    r["price"] = json!(2_000);
+                }
+            }
+        }
+    }
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/shops",
+        Some(json!({ "value": shops, "version": cfg["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert!(d["warnings"].as_array().unwrap().is_empty(), "{d}");
+
+    // Mua theo cửa hàng cũ: bị từ chối, nhận lại cửa hàng mới; mở lại thì mua theo giá mới.
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).unwrap(),
+        "Cửa hàng vừa cập nhật, hãy mở lại"
+    );
+    assert_eq!(price(&client::shop(find(&got, s2c::SHOP)).unwrap()), 2_000);
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).unwrap(),
+        "Bạn vừa mua thành công! 1 Hoàn Linh Dược"
+    );
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu_khoa, 100_000 - 2_000);
+    drop((r, w));
+
+    let (st, _) = http(admin, "DELETE", "/api/v1/admin/config/shops", None).await;
+    assert_eq!(st, 200);
+}
+
+#[tokio::test]
+async fn a_price_change_refuses_the_old_shop_then_sells_at_the_new_price() {
+    shop_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn a_price_change_works_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    shop_flow(pg, &format!("{tag:08}")).await;
+}
+
+async fn events_flow(store: Arc<dyn Store>, tag: &str) {
+    // EXP theo ô rơi, ô sao trong trận thay đổi theo bàn cờ; bỏ đi để hai trận so được với nhau.
+    let mut cat = arena();
+    (cat.battle.exp_per_drop, cat.battle.exp_per_star) = (0, 0);
+    let (game, admin) = start_with(store.clone(), cat).await;
+    let xu_khoa = |g: &[GroundRow]| {
+        g.iter()
+            .filter(|g| g.item_id == 41)
+            .map(|g| g.qty)
+            .sum::<u32>()
+    };
+
+    let (mut r, mut w) = new_player(game, &format!("ea{tag}"), &format!("Ev A {tag}")).await;
+    let (exp, ground) = win_exp(&mut r, &mut w).await;
+    assert!(exp > 0);
+    assert_eq!(xu_khoa(&ground), 137, "mức gốc 100%");
+    drop((r, w));
+
+    // Admin bật EXP ×2 và Xu khóa ×2 ở mức gốc; người chơi mới cùng cấp thắng cùng quái.
+    let (_, ev) = http(admin, "GET", "/api/v1/admin/events", None).await;
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/events",
+        Some(json!({ "expPercent": 200, "xuKhoaPercent": 200, "version": ev["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert_eq!(d["effective"]["expPercent"], 200, "{d}");
+    let (mut r, mut w) = new_player(game, &format!("eb{tag}"), &format!("Ev B {tag}")).await;
+    let (doubled, ground) = win_exp(&mut r, &mut w).await;
+    assert_eq!(doubled, exp * 2, "EXP gấp đôi");
+    assert_eq!(xu_khoa(&ground), 274, "Xu khóa gấp đôi");
+    drop((r, w));
+
+    // Dựng lại server trên cùng database: mức gốc còn.
+    let again = shared_of(store.clone());
+    again.apply_saved().await.unwrap();
+    assert_eq!(again.events.exp_percent(), 200);
+
+    // Về mức mặc định để database dùng chung không giữ sự kiện của test.
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/events",
+        Some(
+            json!({ "expPercent": 100, "xuKhoaPercent": ev["xuKhoaDefault"], "dropPercent": 100 }),
+        ),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert_eq!(d["effective"]["expPercent"], 100, "{d}");
+}
+
+#[tokio::test]
+async fn an_exp_event_doubles_the_exp_of_the_next_battle_in_memory() {
+    events_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn an_exp_event_works_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    events_flow(pg, &format!("{tag:08}")).await;
+}

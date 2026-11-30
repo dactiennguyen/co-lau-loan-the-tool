@@ -195,6 +195,10 @@ export interface ItemDef {
   stack: number;
   level: number;
   rollable: boolean;
+  /** Giá cửa hàng mua lại (Xu). */
+  sell?: number;
+  /** Trang bị chỉ cho nam (0) hay nữ (1). */
+  gender?: number | null;
 }
 
 export interface MobDef {
@@ -235,11 +239,46 @@ export interface Boss {
   openMins: number;
 }
 
-export interface Events {
+// ---- Sự kiện cả server (GET /events, docs/rules/admin.md#sự-kiện) ----
+
+export interface Percents {
   xuKhoaPercent: number;
+  expPercent: number;
+  dropPercent: number;
+}
+
+export interface ScheduledEvent {
+  id: number;
+  name: string;
+  startMs: number;
+  endMs: number;
+  xuKhoaPercent: number | null;
+  expPercent: number | null;
+  dropPercent: number | null;
+  status: "active" | "upcoming" | "past";
+  summary: string;
+}
+
+export interface Events {
+  base: Percents;
+  /** Lớn nhất của mức gốc và các sự kiện đang trong giờ. */
+  effective: Percents;
+  schedule: ScheduledEvent[];
   xuKhoaDefault: number;
-  xuKhoaMin: number;
-  xuKhoaMax: number;
+  min: number;
+  max: number;
+  version: number;
+  now: number;
+}
+
+export interface ScheduleReq {
+  name: string;
+  startMs: number;
+  endMs: number;
+  xuKhoaPercent?: number | null;
+  expPercent?: number | null;
+  dropPercent?: number | null;
+  version?: number;
 }
 
 export interface Validate {
@@ -341,4 +380,159 @@ export interface EditResult {
   before: Record<string, unknown>
   after: Record<string, unknown>
   kicked: boolean
+}
+
+// ---- Cấu hình sửa lúc chạy (GET/PUT /config/{key}, docs/rules/admin.md#cấu-hình) ----
+
+export type ConfigKey = "drop_bands" | "mob_drops" | "drop_quality" | "shops" | "luong_exchange";
+
+export interface ConfigInfo {
+  key: ConfigKey;
+  label: string;
+  overridden: boolean;
+  version: number;
+  at: number | null;
+  actor: string | null;
+  note: string | null;
+  invalid: string[] | null;
+}
+
+export interface ConfigValue<T> extends ConfigInfo {
+  value: T;
+  default: T;
+}
+
+export interface ConfigChange {
+  path: string;
+  before?: unknown;
+  after?: unknown;
+}
+
+export interface ApplyResult {
+  key: ConfigKey;
+  applied: boolean;
+  version: number;
+  problems: string[];
+  /** Không chặn áp dụng, chỉ nhắc (ví dụ giá lệch xa mặc định). */
+  warnings: string[];
+  changes: ConfigChange[];
+}
+
+export interface ConfigVersionRow {
+  id: number;
+  at: number;
+  actor: string;
+  note: string | null;
+  reset: boolean;
+  value: unknown;
+}
+
+// Dạng JSON của world.toml (snake_case như file TOML, không đổi tên).
+export interface DropRoll {
+  chance: number;
+  items: number[];
+  min: number;
+  max: number;
+  quality: number;
+}
+
+export interface DropBand {
+  min_level: number;
+  max_level: number;
+  rolls: DropRoll[];
+}
+
+export interface MobDrop {
+  item: number;
+  qty: number;
+  chance: number;
+}
+
+export type MobDropsMap = Record<string, MobDrop[]>;
+
+export interface QualityBand {
+  level: number;
+  weights: [number, number, number, number];
+}
+
+export interface MobDropRow {
+  item: number;
+  name: string;
+  qty: number;
+  chance: number;
+}
+
+export interface MobDrops {
+  id: number;
+  name: string;
+  level: number;
+  boss: boolean;
+  drops: MobDropRow[];
+  defaultDrops: MobDropRow[];
+  overridden: boolean;
+  band: [number, number] | null;
+}
+
+export interface ExpectRow {
+  source: "mob" | "band";
+  chance: number;
+  items: { id: number; name: string }[];
+  min: number;
+  max: number;
+  avgQty: number;
+  quality: number;
+}
+
+export interface Expect {
+  band: [number, number] | null;
+  rows: ExpectRow[];
+  xuKhoa: number;
+  xu: number;
+  items: number;
+  anyItem: number;
+  gearByQuality: [number, number, number, number];
+}
+
+export interface DropPreview {
+  mob: number;
+  name: string;
+  level: number;
+  rates: { xuKhoaPercent: number; dropPercent: number };
+  current: Expect;
+  draft: Expect | null;
+}
+
+// Cửa hàng (PUT /config/shops, /config/luong_exchange), dạng world.toml.
+/** 0 Xu, 1 Xu khóa, 2 Lượng. */
+export type Currency = 0 | 1 | 2;
+
+export interface ShopRowDef {
+  slot: number;
+  item: number;
+  price: number;
+  /** Không có thì theo tiền của cửa hàng. */
+  currency?: Currency;
+}
+
+export interface ShopDef {
+  id: number;
+  npc: number;
+  name: string;
+  currency: Currency;
+  rows: ShopRowDef[];
+}
+
+export interface ExchangeRules {
+  npc: number;
+  luong: number;
+  xu: number;
+  xu_khoa: number;
+}
+
+export interface ShopNpc {
+  id: number;
+  name: string;
+  map: number;
+  mapName: string;
+  shops: number;
 }

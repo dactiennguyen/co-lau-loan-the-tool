@@ -131,7 +131,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !presence::claim(shared, conn, c.id).await {
                 return fail(w, presence::BUSY).await;
             }
-            let cat = shared.catalog.as_ref();
+            let cat = &*shared.cat();
             let layouts = shared.layouts.as_ref();
             let mut out = Outcome::default();
             let mut snap = None;
@@ -204,7 +204,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let user = conn.user.clone().unwrap_or_default();
             let result = crate::characters::create(
                 shared.store.as_ref(),
-                &shared.catalog,
+                &shared.cat(),
                 &user,
                 &name,
                 appearance,

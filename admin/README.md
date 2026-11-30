@@ -61,6 +61,8 @@ src/
 
 Khác ola: đăng nhập bằng một token quản trị (server chưa có tài khoản admin), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host vì CSP của cổng admin chỉ cho `'self'`.
 
+Màn cấu hình (Đồ rơi, Cửa hàng) sửa một **bản nháp** trong trình duyệt (`hooks/useConfigDraft.ts`); thanh `components/config/ConfigBar.tsx` có Kiểm tra (gửi `dryRun=true`, xem khác biệt từng ô, lỗi, cảnh báo), Áp dụng (có ghi chú, gửi `version` để server báo 409 khi có người vừa sửa), Bỏ nháp, Về mặc định, Lịch sử (quay lại bản cũ). Còn nháp mà rời trang thì hỏi lại. Màn Sự kiện sửa mức gốc (Xu khóa, EXP, tỉ lệ rơi) và lịch; ô "Đang áp dụng" là số lớn nhất của mức gốc và các sự kiện trong giờ.
+
 Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với ai; gửi thư cho tất cả phải gõ lại số người nhận. Kết quả và lỗi hiện bằng `message` (câu `error` từ server). Tổng quan, Boss và đầu trang tự làm mới mỗi 5 giây.
 
 ## Màn và endpoint
@@ -76,7 +78,9 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Thông báo | `/announce` | `POST /announcements` |
 | Chợ trời | `/market` | `GET /market/listings?limit=&offset=`, `POST /market/listings/{id}/remove` |
 | Boss | `/bosses` | `GET /bosses`, `POST /bosses/{spawn}/start` |
-| Sự kiện và dữ liệu | `/events` | `GET /events`, `PUT /events`, `POST /world/validate` |
+| Sự kiện và dữ liệu | `/events` | `GET /events`, `PUT /events`, `POST /events/schedule`, `PUT`, `DELETE /events/schedule/{id}`, `POST /world/validate` |
+| Đồ rơi | `/drops` | `GET`, `PUT`, `DELETE /config/{drop_bands, mob_drops, drop_quality}`, `GET /config/{key}/history`, `POST /config/{key}/restore/{id}`, `GET /config/drops/mobs`, `GET`, `POST /config/drops/preview`, `GET /items?ids=`, `GET /items?q=` |
+| Cửa hàng | `/shops` | như Đồ rơi với `shops`, `luong_exchange`; `GET /config/shops/npcs` |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
 | Lịch sử thao tác | `/audit-logs` | `GET /logs?limit=&offset=` |
 | (đầu trang) | | `GET /dashboard/overview` mỗi 5 giây, `POST /auth/logout` |
