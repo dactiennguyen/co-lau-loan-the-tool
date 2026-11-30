@@ -10,6 +10,18 @@ namespace Games.Tests
 {
     public class BattleFlowTests
     {
+        bool _buff;
+
+        [SetUp]
+        public void Unbuff()
+        {
+            _buff = OfflineBattle.BuffPlayer;
+            OfflineBattle.BuffPlayer = false;
+        }
+
+        [TearDown]
+        public void Rebuff() => OfflineBattle.BuffPlayer = _buff;
+
         sealed class Stage : IBattleStage
         {
             public readonly List<string> Log = new List<string>();

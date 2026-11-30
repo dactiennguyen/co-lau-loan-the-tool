@@ -27,8 +27,20 @@ namespace Games.UI.Screens
             float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
             Shell(block.transform, B.Title, x, y, w, h, () => UnityEngine.Object.Destroy(go));
 
-            RectTransform pane = Hu.Node(block.transform, "Pane", x + O.BagPad, y + O.BagTop, B.PaneW, B.PaneH, Edge.C);
-            pane.gameObject.AddComponent<RectMask2D>();
+            RectTransform view = Hu.Node(block.transform, "Pane", x + O.BagPad, y + O.BagTop, B.PaneW, B.PaneH, Edge.C);
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform pane = UiKit.Node("Content", view);
+            pane.anchorMin = new Vector2(0, 1);
+            pane.anchorMax = new Vector2(1, 1);
+            pane.pivot = new Vector2(0, 1);
+            pane.anchoredPosition = Vector2.zero;
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = pane;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
             int rows = (list.Count + B.Columns - 1) / B.Columns;
             float textY = rows * B.Pitch + B.NameGap;
             Text name = Hu.Txt(pane, "Name", "", B.NameFont, UiColor.Of(B.NameColor), false, TextAnchor.UpperLeft, O.NameX, textY, B.PaneW - O.NameX, B.NameLine);
@@ -43,6 +55,9 @@ namespace Games.UI.Screens
                 ItemDef d = ItemArt.Catalog?.Get(list[i].ItemId);
                 name.text = d?.name ?? "";
                 info.text = d?.description ?? "";
+                float infoH = Mathf.Max(B.InfoLine, info.preferredHeight / HudStageSpec.Scale);
+                info.rectTransform.sizeDelta = new Vector2(info.rectTransform.sizeDelta.x, infoH * HudStageSpec.Scale);
+                pane.sizeDelta = new Vector2(0, Mathf.Max(B.PaneH, textY + B.NameLine + infoH) * HudStageSpec.Scale);
                 focus.At(B.Gap + i % B.Columns * B.Pitch, B.Gap + i / B.Columns * B.Pitch);
             }
 
@@ -62,7 +77,11 @@ namespace Games.UI.Screens
             }
             focus.transform.SetAsLastSibling();
             if (list.Count > selected) Select(selected);
-            else focus.gameObject.SetActive(false);
+            else
+            {
+                focus.gameObject.SetActive(false);
+                pane.sizeDelta = new Vector2(0, B.PaneH * HudStageSpec.Scale);
+            }
             return go;
         }
 

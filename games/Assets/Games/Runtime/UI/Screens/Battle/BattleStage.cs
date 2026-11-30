@@ -3,6 +3,7 @@ using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
@@ -10,8 +11,14 @@ namespace Games.UI.Screens
     {
         readonly SidePanelView[] _panels = new SidePanelView[2];
         readonly FighterView[] _fighters = new FighterView[2];
+        readonly RectTransform _center, _rightEdge;
+        readonly Image _background;
+        int _scale, _notice;
+        float _inset;
 
-        public readonly int Width, Height, Cell;
+        public int Width { get; private set; }
+        public int Height { get; private set; }
+        public int Cell { get; private set; }
         public readonly BoardView Board;
         public readonly ClockView Clock;
         public readonly ButtonBar Buttons;
@@ -21,37 +28,75 @@ namespace Games.UI.Screens
         public readonly EndBannerView End;
         public readonly RectTransform Root;
 
-        public BattleStage(RectTransform root, BattleStart start, CharacterRecord look, CharacterOptionSet options, int width, int height, int scalePercent, System.Random rng)
+        public BattleStage(RectTransform root, BattleStart start, CharacterRecord look, CharacterOptionSet options, int width, int height, int scalePercent,
+            System.Random rng, float safeInset = 0)
         {
             Root = root;
             Width = width;
             Height = height;
-            RectTransform center = Group(root, "Center", 0.5f, -width / 2f);
+            _scale = scalePercent;
+            _inset = safeInset;
+            _center = Group(root, "Center", 0.5f, -width / 2f);
             RectTransform leftEdge = Group(root, "Left", 0, 0);
-            RectTransform rightEdge = Group(root, "Right", 1, -width);
-            root = center;
-            Vector2 bg = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
-            Bu.Img(root, "Background", BattleViewSpec.Background, (width - bg.x) / 2, height - bg.y, bg.x, bg.y);
-            Cell = BattleGeometry.Cell(width, height, scalePercent);
+            _rightEdge = Group(root, "Right", 1, -width);
+            root = _center;
+            _background = Bu.Img(root, "Background", BattleViewSpec.Background, 0, 0);
+            Cell = BattleGeometry.Cell(width, height, scalePercent, Mathf.RoundToInt(safeInset));
             (int bx, int by) = BattleGeometry.Origin(width, height, Cell);
-            Board = new BoardView(root, bx, by, Cell);
-            (int left, int right, int top) = BattleGeometry.Panels(bx, by, Cell);
-            _panels[0] = new SidePanelView(root, left, top, false, start.Player);
-            _panels[1] = new SidePanelView(root, right, top, true, start.Opponent);
-            (int cx, int cy) = BattleGeometry.BannerCenter(width, height);
-            Notice = new TurnBannerView(root, "Notice", cx, cy);
-            TurnBanner = new TurnBannerView(root, "Turn Banner", cx, cy);
+            Board = new BoardView(root, bx, by, Cell, BattleGeometry.FramePad(width, height, Cell));
+            _panels[0] = new SidePanelView(root, 0, 0, false, start.Player);
+            _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent);
             RectTransform fighters = Bu.Node(root, "Fighters");
             (int px, int py) = BattleGeometry.Spot(BattleViewSpec.FighterSlotPlayer, width, height, Cell);
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options);
             _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, null, options);
+            Notice = new TurnBannerView(root, "Notice");
+            TurnBanner = new TurnBannerView(root, "Turn Banner");
             Effects = new EffectsLayer(root, rng);
             Skills = new SkillCaster(root, this, rng);
-            Clock = new ClockView(root, width / 2f, by - BattleViewSpec.Open.ClockRaise);
-            End = new EndBannerView(root, cx, cy);
-            Buttons = new ButtonBar(leftEdge, rightEdge, width);
+            Clock = new ClockView(root, 0, 0);
+            End = new EndBannerView(root, 0, 0);
+            Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset);
             Buttons.SetLeave(false);
+            Layout(width, height, scalePercent, safeInset);
+        }
+
+        public bool Stale(int width, int height, int scalePercent, float safeInset) =>
+            width != Width || height != Height || scalePercent != _scale || !Mathf.Approximately(safeInset, _inset) || HudPrefs.NoticeScale != _notice;
+
+        public void Layout(int width, int height, int scalePercent, float safeInset = 0)
+        {
+            Width = width;
+            Height = height;
+            _scale = scalePercent;
+            _inset = safeInset;
+            _center.anchoredPosition = new Vector2(-width / 2f * Bu.S, 0);
+            _rightEdge.anchoredPosition = new Vector2(-width * Bu.S, 0);
+            Vector2 art = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
+            (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
+            Bu.Box(_background.rectTransform, gx, gy, gw, gh);
+            Cell = BattleGeometry.Cell(width, height, scalePercent, Mathf.RoundToInt(safeInset));
+            (int bx, int by) = BattleGeometry.Origin(width, height, Cell);
+            Board.Layout(bx, by, Cell, BattleGeometry.FramePad(width, height, Cell));
+            (int left, int right, int top) = BattleGeometry.Panels(bx, by, Cell);
+            _panels[0].Move(left, top);
+            _panels[1].Move(right, top);
+            for (int side = 0; side < 2; side++)
+            {
+                (int fx, int fy) = BattleGeometry.Spot(side == 0 ? BattleViewSpec.FighterSlotPlayer : BattleViewSpec.FighterSlotOpponent, width, height, Cell);
+                _fighters[side].Rehome(fx, fy);
+            }
+            (int ccx, int ccy) = BattleGeometry.BoardCenter(bx, by, Cell);
+            _notice = HudPrefs.NoticeScale;
+            float bannerScale = BattleGeometry.BannerScale(Cell) * BattleGeometry.NoticeScale(_notice);
+            Notice.Move(ccx, ccy, bannerScale, BattleBoardSpec.Grid * Cell);
+            TurnBanner.Move(ccx, ccy, bannerScale, BattleBoardSpec.Grid * Cell);
+            (int kx, int ky) = BattleGeometry.Clock(height, bx, by, Cell);
+            Clock.Move(kx, ky);
+            (int ex, int ey) = BattleGeometry.BannerCenter(width, height);
+            End.Move(ex, ey);
+            Buttons.Layout(width, height, safeInset);
         }
 
         static RectTransform Group(RectTransform root, string name, float anchorX, float shift)
@@ -67,16 +112,16 @@ namespace Games.UI.Screens
         public SidePanelView Panel(int side) => _panels[side];
         public FighterView Fighter(int side) => _fighters[side];
 
-        public (float x, float y) CrystalTarget(int side, int kind)
+        public GemTarget TargetOf(int side, int kind)
         {
-            SidePanelView own = _panels[side], other = _panels[1 - side];
+            SidePanelView own = _panels[side];
+            (float x, float y, float w, float h) box = _fighters[kind == 0 ? 1 - side : side].Box;
             return kind switch
             {
-                0 => other.HpBar,
-                1 => own.HpBar,
-                2 => own.ManaBar,
-                3 => own.PowerBar,
-                _ => own.Badge,
+                1 => own.HpTarget,
+                2 => own.ManaTarget,
+                3 => own.PowerTarget,
+                _ => GemTarget.Fighter((int)box.x, (int)box.y, (int)box.w, (int)box.h),
             };
         }
 

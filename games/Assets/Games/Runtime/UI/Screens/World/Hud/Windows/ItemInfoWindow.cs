@@ -84,6 +84,7 @@ namespace Games.UI.Screens
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
             if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
             if (d.durability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
+            ScrollBody(b, cy, ih);
 
             void Done(string msg)
             {
@@ -168,6 +169,31 @@ namespace Games.UI.Screens
                 Hu.Click(bg, buttons[i].act);
                 bx += widths[i] + gap;
             }
+        }
+
+        static void ScrollBody(RectTransform body, float contentH, float viewH)
+        {
+            RectTransform view = UiKit.Node("Scroll", body);
+            UiKit.Stretch(view);
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = UiKit.Node("Content", view);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0, 1);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0, Mathf.Max(viewH, contentH) * HudStageSpec.Scale);
+            for (int i = body.childCount - 1; i >= 0; i--)
+            {
+                Transform t = body.GetChild(i);
+                if (t != view) t.SetParent(content, false);
+            }
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
         }
     }
 }

@@ -39,9 +39,11 @@ const npcs = new Map<number, Npc>();
 const menus = new Map<string, { text: string; options: string[] }>();
 // s2c/43 of protocol 0.0.7 (game 1.1.x): each mob has its element `a` (0 Hỏa, 2 Lôi, 4 Thủy), its sheet kind `e` (map sheet
 // sqkh.i = sqkh.a(e) = 100000 + 10·e (0x1069828 madd; Frida 30/11: Chỉ Huy Sơn Tặc e 7 → kh.i 100070, its f 86 is kh.j),
-// + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins.
-interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number }
+// + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins. `b` (the i32 after `a`) is
+// sqkh.e, the IQ the VS dialog names (sqki.a 0x1069b34 writes it at 0x106adb4; sqdm.java:224).
+interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number; iq: number }
 const mobsSeen = new Map<string, MobSeen[]>();
+const iqSeen = new Map<string, number>();
 for (const file of jsonl(join(root, 'captures'))) {
   let lastC2s = -1;
   for (const line of readFileSync(file, 'utf8').split('\n')) {
@@ -61,9 +63,10 @@ for (const file of jsonl(join(root, 'captures'))) {
     } else if (d.op === 43) {
       let m;
       try { m = mapEntities(payload); } catch { continue; }
+      for (const x of m.mobs) if (!iqSeen.has(`${x.name}/${x.level}`)) iqSeen.set(`${x.name}/${x.level}`, x.b);
       if (mobsSeen.has(m.mapId) || !m.mobs.length || m.mobs[0].tile === undefined) continue;
-      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; e?: number; tile?: [number, number] }) =>
-        ({ name: x.name, level: x.level, element: x.a, type: x.e ?? -1, col: x.tile![0], row: x.tile![1] })));
+      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; b: number; e?: number; tile?: [number, number] }) =>
+        ({ name: x.name, level: x.level, element: x.a, type: x.e ?? -1, col: x.tile![0], row: x.tile![1], iq: x.b })));
     } else if (d.op === 57 && lastC2s === 13) {
       let m;
       try { m = npcMenu(payload); } catch { continue; }
@@ -90,12 +93,13 @@ const maps = Object.entries(atlas.maps).map(([code, m]) => ({
       count: Math.max(0, ...Object.values(x.ids).map(ids => ids.length)),
       element: seen?.element ?? -1,
       mapSprite: seen && seen.type >= 0 ? 100000 + 10 * seen.type : -1,
+      iq: iqSeen.get(`${x.name}/${x.level}`) ?? 0,
     };
   }),
   // Spawn tiles of one zone as the server sent them (s2c/43 0.0.7), in list order; empty when never captured.
   spawns: (mobsSeen.get(code) ?? []).map(s => ({
     name: s.name, level: s.level, kind: 0, element: s.element, mapSprite: s.type >= 0 ? 100000 + 10 * s.type : -1,
-    sprite: m.mobs?.find(x => x.name === s.name)?.sprite ?? -1, col: s.col, row: s.row,
+    sprite: m.mobs?.find(x => x.name === s.name)?.sprite ?? -1, col: s.col, row: s.row, iq: s.iq,
   })),
   bosses: (m.bosses ?? []).filter(b => b.sprite && b.tile).map(b => ({
     name: b.name, level: b.level, sprite: b.sprite!, kind: 2, col: b.tile!.at[0], row: b.tile!.at[1],

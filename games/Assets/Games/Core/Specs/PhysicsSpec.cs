@@ -4,11 +4,13 @@ namespace Games.Core.Specs
     public static class PhysicsSpec
     {
         public const float Tick = 0.04f;
+        public const int MaxTicksPerFrame = 2;
+        public const float MaxFrameSeconds = 0.25f;
         public const int GravityUp = 1, GravityDown = 2;
         public const int FallStart = 1;
         public const int LandTicks = 1;
 
-        public const int MoveStatStep = 10;
+        public const int LevelStep = 10;
         public const int RunBase = 7, RunMax = 9;
         public const int JumpBase = 14, JumpMax = 16;
 
@@ -23,5 +25,11 @@ namespace Games.Core.Specs
         public const int DirUp = 1, DirDown = 2, DirLeft = 4, DirRight = 8;
         public static readonly int[] FlyDirX = { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };
         public static readonly int[] FlyDirY = { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
+
+        // docs/app/events/06-map-mobs.md#chém-đệm
+        public static class Buffer
+        {
+            public const int AttackTicks = 6;
+        }
     }
 }

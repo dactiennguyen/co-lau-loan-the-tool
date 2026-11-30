@@ -11,6 +11,7 @@ namespace Games.Dev
     public static class MockWorld
     {
         public static bool Enabled = true;
+        public static int HeroPet = MockPlayersSpec.HeroPet;
 
         public const int Level = 55;
 
@@ -52,6 +53,7 @@ namespace Games.Dev
         {
             if (c == null) return;
             if (c.level < Level) c.level = Level;
+            if (c.pet == 0) c.pet = HeroPet;
             if (c.clan == null) c.clan = new Games.Core.Art.ClanTag { id = 1, name = "SuQuanA", icon = 0, role = 1 };
         }
 

@@ -32,7 +32,18 @@ namespace Games.Dev
             _battle = new OfflineBattle(new System.Random(Seed));
             int element = player != null && Array.IndexOf(BattleSkillSpec.Elements, player.element) >= 0 ? player.element : BattleSkillSpec.Elements[0];
             BattleStart start = _battle.Open(player?.name ?? "", player?.level ?? 1, target, element);
-            Later(OfflineBattleSpec.StartTicks, () => Started?.Invoke(start));
+            Later(OfflineBattleSpec.StartTicks, () => Started?.Invoke(Copy(start)));
+        }
+
+        static BattleStart Copy(BattleStart s)
+        {
+            var c = new BattleStart
+            {
+                Uuid = s.Uuid, Player = s.Player.Clone(), Opponent = s.Opponent.Clone(), Board = (short[])s.Board.Clone(), TurnSeconds = s.TurnSeconds,
+                PlayerFirst = s.PlayerFirst, AutoFight = s.AutoFight,
+            };
+            foreach (BattleItem it in s.Items) c.Items.Add(new BattleItem { Slot = it.Slot, ItemId = it.ItemId, Quantity = it.Quantity });
+            return c;
         }
 
         public void Join()

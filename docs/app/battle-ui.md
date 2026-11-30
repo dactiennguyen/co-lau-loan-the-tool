@@ -142,6 +142,19 @@ Theo [battle-fighters](battle-fighters.md): `Core/Battle/FighterMotion.cs` là m
 - Thua: bên hết máu vào động tác thua (nhân vật 8, quái 4 nháy).
 - Thứ tự vẽ: `BattleStage.Step` đưa bên phải lên trên khi nó vung, lao hoặc về, không thì bên trái.
 
+## Sửa 30/11 đêm
+
+- Túi trong trận cuộn dọc (`sqm.a` 0x2853ea8 `setScrollingDisabled(true, false)`); bảng chi tiết vật phẩm cuộn dọc (`sqcl.java:85`).
+- Cài đặt trận: thanh trượt kéo và chạm vào rãnh được (`sqev.touchDown` 0x38acfbc, `touchDragged` 0x38adc80); "Chữ thông báo" lưu vào
+  `HudPrefs.NoticeScale` (khoá game `match_text_land/port`) và nhân vào cỡ biển lượt (`o.sqo.a(I)`, kẹp 25–100); mức tối đa "Bảng
+  ghép" theo màn (`sqmx.f()` 0x13e5550); ô "Rung máy khi chí mạng" luôn có trên điện thoại (`sqeu.java:58`, `sqo.d()` 0x25b4904),
+  dưới bảng, căn trái, `padBottom 8`, lề ảnh 6.
+- Hộp Kỹ năng: lưới trong ScrollPane 300 × 222 chỉ cuộn dọc, nội dung cao `47·n + 62` (đủ 27 kỹ năng = 6 hàng).
+- Bong bóng chat `sqch` **chưa dựng**: đọc được NinePatch `sqk.aI`, đuôi `sqk.aJ` (Texture), chữ `sqey.I` màu BLACK rồi trả WHITE,
+  `a(String, I)` → `a(String, I, 100, 20)` (rộng gói chữ 100, 20), hàm dựng `b(x, y, w, 20)`, `d = l() + 20`; tick `a_4` đếm `a` về 0 rồi
+  xoá chữ; trong `a_3` (0x94ab60) có các hằng 4, 50, 70, 6 chưa gắn nghĩa. Còn thiếu toạ độ vẽ: chạy `sqch.a_3` trong trình giả lập
+  với hook vẽ (`audit-battle/forkC/draw.py`).
+
 ## Còn mở
 
 | Mục | Đã thử | Hướng tiếp |

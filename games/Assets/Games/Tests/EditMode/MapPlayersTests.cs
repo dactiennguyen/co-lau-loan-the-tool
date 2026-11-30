@@ -44,7 +44,7 @@ namespace Games.Tests
             l.types[8 * 20 + 2] = 27;
             l.types[6 * 20 + 2] = 15;
             Assert.AreEqual(384, PetPlacement.GroundBelow(l, 112, 240));
-            Assert.AreEqual(288, PetPlacement.Ground(l, 100, 240, 12), "lấy mặt đất cao nhất của hai cột x − 12, x + 12 (sqi.a 0x20ac688)");
+            Assert.AreEqual(288, PetPlacement.Ground(l, 100, 240, 12), "lấy mặt đất cao nhất của ba cột x, x − 12, x + 12 (sqi.a 0x20ac688)");
             Assert.AreEqual(PetPlacement.NoGround, PetPlacement.GroundBelow(Flat(4, 4, 99), 10, 0));
         }
 

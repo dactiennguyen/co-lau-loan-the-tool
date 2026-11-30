@@ -49,6 +49,7 @@ namespace Games.Core.Battle
         public short[] Board = new short[0];
         public int TurnSeconds;
         public bool PlayerFirst = true;
+        public bool AutoFight;
 
         public Fighter Side(int side) => side == 0 ? Player : Opponent;
     }
@@ -58,10 +59,11 @@ namespace Games.Core.Battle
         public const int Same = -1;
         public string Id;
         public int Damage, Hp, Mana, Power;
+        public bool Revive;
 
         public UnitChange(string id, int damage, int hp, int mana, int power)
         {
-            Id = id; Damage = damage; Hp = hp; Mana = mana; Power = power;
+            Id = id; Damage = damage; Hp = hp; Mana = mana; Power = power; Revive = false;
         }
     }
 

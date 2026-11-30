@@ -71,6 +71,13 @@ namespace Games.Core.World
             return inView[next >= inView.Count ? 0 : next];
         }
 
+        public static (float x, float y) PlayerSwitchPoint(float feetX, float feetY) =>
+            (feetX - PhysicsSpec.Width / 2, feetY - PhysicsSpec.Height + PhysicsSpec.HeadAi);
+
+        public static string PlayerLabel(MapPlayer p) => p == null || p.Look == null ? "" :
+            p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp
+            + GameText.Grouped(p.Hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(p.HpMax, AttackSpec.Player.Thousands);
+
         public static (float x, float y) NpcSwitchPoint(MapPlace p) =>
             ((float)Math.Ceiling((p.x - AttackSpec.NpcPointLeft) * (double)MapSpec.ClientPerServer), (float)Math.Ceiling((p.y - AttackSpec.NpcPointUp) * (double)MapSpec.ClientPerServer));
     }

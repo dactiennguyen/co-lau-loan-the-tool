@@ -61,7 +61,10 @@ namespace Games.UI.Screens
             }
 
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
-            Players = new MapPlayerLayer(_world, map, WorldData.Source?.Players(map), HudStageSpec.Scale);
+            IPlayerFeed feed = WorldData.Source?.Players(map);
+            RosterFeed roster = feed != null ? new RosterFeed(feed) : null;
+            Roster = roster?.Roster;
+            Players = new MapPlayerLayer(_world, map, roster, HudStageSpec.Scale);
 
             Feet = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
             if (layout != null)
@@ -69,6 +72,7 @@ namespace Games.UI.Screens
                 Body = new PlatformBody(layout, Feet.x, Feet.y);
                 for (int i = 0; i < MapViewSpec.SettleSteps && !Body.Grounded; i++) Body.Step(0, false);
                 Feet = new Vector2(Body.X, Body.Y);
+                Body.AfterStep = HeroStepped;
             }
             _stage = UiKit.Node("Hero", _world);
             _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
@@ -84,8 +88,9 @@ namespace Games.UI.Screens
         {
             _hero?.Show(character, options);
             _hero?.ShowLabel(character.name, true, character.clan);
+            Body?.Apply(character);
             Players.Options = options;
-            Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight);
+            Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight, Body != null ? HeroFlies : PlatformBody.Flies(character));
             if (Entities != null) Entities.PlayerLevel = character.level;
         }
 
@@ -158,9 +163,15 @@ namespace Games.UI.Screens
 
         public void Follow()
         {
+            Camera = SmoothCamera(CameraFor(Feet));
+            Layout();
+        }
+
+        Vector2 CameraFor(Vector2 feet)
+        {
             Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             float viewW = Mathf.Floor(view.x), viewH = Mathf.Floor(view.y - MapViewSpec.ViewBottomBar);
-            float left = Feet.x - PhysicsSpec.Width / 2, top = Feet.y - PhysicsSpec.Height;
+            float left = feet.x - PhysicsSpec.Width / 2, top = feet.y - PhysicsSpec.Height;
             float x = left - Mathf.Floor(viewW / 2);
             if (x + viewW > Map.Width) x = Map.Width - viewW;
             if (x < 0) x = 0;
@@ -168,8 +179,7 @@ namespace Games.UI.Screens
             float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapViewSpec.BelowMap;
             if (y > low) y = low;
             else if (y < -Mathf.Floor(viewH / 2)) y = -Mathf.Floor(viewH / 2);
-            Camera = new Vector2(x, y);
-            Layout();
+            return new Vector2(x, y);
         }
 
         public void Look(Vector2 center)
@@ -203,8 +213,10 @@ namespace Games.UI.Screens
         {
             Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             _world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
-            _stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
+            Vector2 drawn = DrawnFeet;
+            _stage.anchoredPosition = new Vector2(drawn.x, -drawn.y) * HudStageSpec.Scale;
             Entities?.Update(GameTicker.TickAt(GameClock.Time));
+            Players?.SetHero(Feet, Body != null ? (int)Body.State : 0, _hero == null || _hero.FacingRight, Body?.Alpha ?? 1);
             Players?.Update((long)(GameClock.UnscaledTimeAsDouble * 1000));
             UpdateTarget();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;

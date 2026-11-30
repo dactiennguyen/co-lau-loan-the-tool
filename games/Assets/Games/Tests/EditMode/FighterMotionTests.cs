@@ -10,7 +10,7 @@ namespace Games.Tests
         static (FighterMotion player, FighterMotion mob) Duel()
         {
             var player = new FighterMotion(false, 0, 232, 420, F.Player.FrameW, F.Player.FrameH);
-            var mob = new FighterMotion(true, 1, 860 - 116, 420, 116, 71, m => m == F.Swing ? 8 : m == F.Hurt ? 8 : 28, 5);
+            var mob = new FighterMotion(true, 1, 860 - 117, 420, 117, 71, m => m == F.Swing ? 8 : m == F.Hurt ? 8 : m == F.Lunge ? 1 : 28, 5);
             return (player, mob);
         }
 
@@ -21,29 +21,47 @@ namespace Games.Tests
             Assert.AreEqual((860, 420), BattleGeometry.Spot(5, 1068, 500, 48));
         }
 
+        static int Hits => F.Flags.SwordHits - F.Spark.Trim;
+
         [Test]
-        public void The_player_lunges_in_two_ticks_hits_on_tick_twelve_of_the_swing_and_hops_home()
+        public void The_player_swing_loops_while_the_hit_counter_runs_and_hits_on_step_twelve_of_each_loop()
         {
             (FighterMotion p, FighterMotion m) = Duel();
-            p.Attack(m, F.Flags.SwordHits, false, false, false, false, false);
+            p.Attack(m, Hits, false, false, false, false, false);
             Assert.AreEqual(F.Lunge, p.State);
-            int target = m.X + m.W / 2 - p.W;
+            var hurt = new System.Collections.Generic.List<int>();
+            int back = -1, idle = -1, arrive = -1;
+            for (int t = 0; t < 60; t++)
+            {
+                int before = m.State;
+                p.Step();
+                m.Step();
+                if (arrive < 0 && p.State == F.Swing) arrive = t;
+                if (m.State == F.Hurt && (before != F.Hurt || m.Tick == 1)) hurt.Add(t);
+                if (back < 0 && p.State == F.Back) back = t;
+                if (idle < 0 && back >= 0 && p.State == F.Idle) idle = t;
+            }
+            Assert.AreEqual(2, arrive);
+            Assert.AreEqual(new[] { 14, 32 }, hurt.ToArray());
+            Assert.AreEqual(37, back);
+            Assert.AreEqual(40, idle);
+            Assert.AreEqual(232, p.X);
+            Assert.AreEqual(420, p.Y);
+        }
+
+        [Test]
+        public void The_player_hops_home_ten_units_up_for_two_ticks()
+        {
+            (FighterMotion p, FighterMotion m) = Duel();
+            p.Attack(m, Hits, false, false, false, false, false);
+            int t = 0;
+            while (p.State != F.Back && t++ < 100) p.Step();
             p.Step();
-            p.Step();
-            Assert.AreEqual(target, p.X);
-            Assert.AreEqual(F.Swing, p.State);
-            for (int i = 0; i < F.Player.Swing.Length - F.ImpactFromEnd; i++) p.Step();
-            Assert.AreEqual(F.Idle, m.State);
-            p.Step();
-            Assert.AreEqual(F.Hurt, m.State);
-            int ticks = 0;
-            while (p.State == F.Swing && ticks < 100) { p.Step(); ticks++; }
-            Assert.AreEqual(F.Back, p.State);
+            Assert.AreEqual(420 - 10, p.Y);
             p.Step();
             Assert.AreEqual(420 - 10, p.Y);
             p.Step();
             Assert.AreEqual(F.Idle, p.State);
-            Assert.AreEqual(232, p.X);
             Assert.AreEqual(420, p.Y);
         }
 
@@ -53,8 +71,8 @@ namespace Games.Tests
             (FighterMotion p, FighterMotion m) = Duel();
             string text = null;
             p.Text += t => text = t;
-            m.Attack(p, F.Flags.SwordHits, true, false, false, false, false);
-            for (int i = 0; i < 6; i++) m.Step();
+            m.Attack(p, Hits, true, false, false, false, false);
+            for (int i = 0; i < 11; i++) m.Step();
             Assert.AreEqual(F.Fx.Miss, text);
             Assert.AreEqual(F.Dodge, p.State);
             int minX = p.X;
@@ -80,19 +98,25 @@ namespace Games.Tests
         }
 
         [Test]
-        public void The_mob_hits_on_the_first_tick_of_its_swing_then_turns_and_walks_home()
+        public void The_mob_hits_at_the_start_of_every_loop_after_the_first_then_turns_and_walks_home()
         {
             (FighterMotion p, FighterMotion m) = Duel();
             int home = m.X;
-            m.Attack(p, F.Flags.SwordHits, false, false, false, false, false);
-            int ticks = 0;
-            while (m.State != F.Swing && ticks < 20) { m.Step(); ticks++; }
-            Assert.AreEqual(F.Idle, p.State);
-            m.Step();
-            Assert.AreEqual(F.Hurt, p.State);
-            while (!(m.State == F.Lunge && m.FacingAway) && ticks < 100) { m.Step(); ticks++; }
-            Assert.IsTrue(m.FacingAway);
-            while (m.State != F.Idle && ticks < 200) { m.Step(); ticks++; }
+            m.Attack(p, Hits, false, false, false, false, false);
+            var hits = new System.Collections.Generic.List<int>();
+            int turn = -1, idle = -1;
+            for (int t = 0; t < 50; t++)
+            {
+                p.Step();
+                int before = p.State, tick = p.Tick;
+                m.Step();
+                if (p.State == F.Hurt && p.Tick == 0 && (before != F.Hurt || tick != 0)) hits.Add(t);
+                if (turn < 0 && m.FacingAway) turn = t;
+                if (idle < 0 && turn >= 0 && m.State == F.Idle) idle = t;
+            }
+            Assert.AreEqual(new[] { 10, 18, 26 }, hits.ToArray());
+            Assert.AreEqual(33, turn);
+            Assert.AreEqual(36, idle);
             Assert.AreEqual(home, m.X);
             Assert.IsFalse(m.FacingAway);
         }

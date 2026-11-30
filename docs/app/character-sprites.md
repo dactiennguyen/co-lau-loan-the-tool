@@ -311,7 +311,7 @@ Quầng sáng và vòng lửa/sét/băng quanh vũ khí không phải ảnh có 
   - trước lớp: `sqg.a(sql, O, v, khung, x, y, tỉLệ, lật)` (0x23337d8) vẽ quầng;
   - vẽ lớp vũ khí;
   - sau lớp: `sqg.a(sql, khung, rộng, dx, dy, x, y, tỉLệ, lật)` (0x23368dc) vẽ vòng hệ, rồi `sqg.b(…)` cùng tham số (0x2344080) vẽ [sao +16](#sao-16).
-  - Tham số của `sqg.a2/a3/b4` (đọc thanh ghi ở đầu `sqg.b4`): `w3` = số khung (mục `subs`), `w4` = rộng khung, `w5` = dx, `w6` = dy, `s0`/`s1` = x/y, `s2` = tỉ lệ, `w7` = lật. `sqci.a` truyền cho chúng đúng gốc (`d11`, `d10`), tỉ lệ (`d12` = `s13`) và số khung (`sqbn.e[]`) mà nó dùng để vẽ lớp vũ khí (0x95f338). [Đo]
+  - Tham số của `sqg.a2/a3/b4` (đọc thanh ghi ở đầu `sqg.b4`): `w3` = số khung (mục `subs`), `w4` = rộng khung, `w5` = dx, `w6` = dy, `s0`/`s1` = x/y, `s2` = tỉ lệ, `w7` = lật. `sqci.a` truyền cho chúng đúng gốc (`d11`, `d10`), tỉ lệ (`d12` = `s13`) và số khung (`sqbn.c[]`, đọc ở 0x95c92c; `sqbn.d[]` là dx ở 0x95e17c, `sqbn.e[]` là dy ở 0x95e750, 0x95f0e0) mà nó dùng để vẽ lớp vũ khí (0x95f338). [Đo]
   - `sqg.a(meta, mã, H)` (0x23315e4, `(III)Z`) chọn tấm và ghi các biến tĩnh: `i` (tấm `sqe`), `l` = `sqi.a(mã)` (bậc), `n` = `sqi.b(mã)` (bit sao), `m` = `sqi.c(mã)` (hệ), `k` = `sqj.a(m)` (khung hệ). [Đo JNI]
 
 **Dữ liệu `wfx_<meta>.dat`**
@@ -409,7 +409,7 @@ Chỉ vẽ khi `sqg.n` (bit 5 của mã, tức cấp 16), tấm có `flashStar` 
 - [WeaponFxView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponFxView.cs): vẽ quầng trước lớp vũ khí, vòng hệ sau lớp, rồi ba lớp sao (quầng, tia, sao). Mỗi lớp là một mesh uGUI nhiều tứ giác; vòng hệ có UV1 trỏ vào ảnh độ gần, cùng vai trò `u_worldToNear` của game. Sao dựng hai ảnh `sqg.q`, `sqg.r` bằng công thức trên; cỡ logic nhân `artScale` (2) ra điểm ảnh tấm. Nhân vật quay phải trong Unity là lật cả khung, nên góc sao đổi dấu để trên màn vẫn quay ngược chiều kim đồng hồ như libGDX.
 - Shader `Games/UI Weapon Glow`, `Games/UI Weapon Fx`, `Games/UI Weapon Star` (`Blend SrcAlpha One, Zero One`) ([Shaders](../../games/Assets/Games/Runtime/UI/Shaders)).
 - Unity vẽ ba lớp sao theo từng loại ảnh (mọi quầng, rồi mọi tia, rồi mọi sao), game vẽ theo từng điểm. Cộng sáng không phụ thuộc thứ tự, chỉ khác khi kênh màu bị kẹp ở 1.
-- Mọi chỗ dùng `CharacterRig` (bản đồ, chân dung HUD, Bản thân, tạo nhân vật) đều vẽ hiệu ứng theo `weaponLevel`/`weaponElement` của bản ghi, cùng khung với lớp vũ khí ở mọi động tác, kể cả `MapView` khi chém.
+- Mọi chỗ dùng `CharacterRig` (bản đồ, Bản thân, tạo nhân vật) đều vẽ hiệu ứng theo `weaponLevel`/`weaponElement` của bản ghi, cùng khung với lớp vũ khí ở mọi động tác, kể cả `MapView` khi chém. Chân dung HUD thì không: game chụp `sqci` đứng với 4 lớp, không vũ khí, không hiệu ứng ([Khung nhân vật](hud-windows.md#khung-nhân-vật-góc-trên-trái)).
 - `Resources/CharacterFxArt.asset` sinh bằng `node --experimental-strip-types src/cli/export-character-fx.ts`. Lệnh này giải mã JSON.
 - `CharacterRecord.weaponLevel` / `weaponElement`, `CharacterLook.FxCode()`.
 - Mock: `world:M24+plus=5+wel=2+weapon=83100`; `wfx:<cấp>:<hệ>` (cấp 3, 6, 10, 13, 15, 16; hệ 1, 2, 4; đóng băng đồng hồ ở 98,7 s để thấy sao), `wfx-attack:<tick>:<cấp>:<hệ>` (chém), danh sách `wfx-all`.
@@ -475,37 +475,129 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
 
 ### Thú cưng
 
-Gói `com.mh.z` (thẻ log "Pet"). Đọc được: [Đo code]
+Gói `com.mh.z` (thẻ log "Pet"). Đọc tĩnh 30/11 bằng cách chạy chính các hàm native trong bộ giả lập JNI (`scripts/jni/emu/`), từng tick, rồi so từng trường với một bản viết lại bằng Python: các kịch bản ngẫu nhiên (chạy, nhảy, thang, rơi, dịch chuyển, bậc thang, hố, nền hai tầng; ba con thú; 300–400 tick mỗi kịch bản, nhiều hạt giống) khớp **từng tick, từng trường, cả trạng thái bộ sinh số**. Số trong mục này là kết quả chạy code, không phải đoán. [Đo code]
 
-- **Mã.** `sqq.a(int)` (0x20b8278) chỉ nhận 9300…9399 (`sqq.a/b` = 9300/9399). Vật phẩm loại 5 "Thú cưng" có `graphic` 9300 (Chồn nhỏ), 9301 (Dơi nhỏ), 9302 (Slime). Tệp: `pet_<mã>.png` + `pet_<mã>.pet` (`sqq.b/c`: "pet_" + mã + ".dat"/".pet"). Repo: `games/Assets/GameAssets/pets-wings/`.
-- **Gắn vào nhân vật.** `sqlp.h(mã)` (0x126ad50): `sqq.a(mã, u)`, rồi khi hợp lệ `sqlp.w = new z.sqa(mã, sqcc.e)`. `sqcc.e` là id người chơi, dùng làm hạt giống ngẫu nhiên của thú (`sqe.a(long, int)`).
-- **Tệp `.pet`** là JSON: `size` (bản ×1, ảnh ×2), `frames[]` gồm `x, y, w, h, ax, ay`, và `states` (nhóm idle, move, emote; `role` base, variant, sleep; `frames`, `hold`, `loop`; sự kiện `on` như `player_level_up`). Hằng của `z.sqy`: idle gap 75…200, sleepAfter 500.
-- **Vẽ** `z.sqg.a(sql, sqae, khung, x, y, lật)` (0x2096fb4). Góc trên-trái = (x − ax·s, y − ay·s), cỡ (w·s, h·s). Toạ độ ảnh chia cho `size`, nên dùng được cả ảnh ×2. Điểm neo (ax, ay) nằm đúng ở (x, y).
-- **Thông tin chủ.** `sqlp.h()` (0x1266db8) điền `sqlp.at` (`z.sqj`) mỗi tick rồi gọi `z.sqa.a(sqj)`:
+- **Mã.** `sqq.a(int)` (0x20b8278) chỉ nhận 9300…9399. Vật phẩm loại 5 "Thú cưng" có `graphic` 9300 (Chồn nhỏ), 9301 (Dơi nhỏ), 9302 (Slime). Tệp `pet_<mã>.png` + `pet_<mã>.pet`; repo: `games/Assets/GameAssets/pets-wings/`.
+- **Lớp.** `z.sqa` = một con thú (giữ `sqd` động tác, `sqi` di chuyển, `sqsq` nội suy vẽ). `z.sqy` = tệp `.pet` đã đọc. `z.sqf` = bộ sinh số. `z.sqo`/`z.sqb` = dò mặt đất.
 
-  | Trường `z.sqj` | Giá trị |
-  |---|---|
-  | `a` | `m.a + m.c/2` (giữa hitbox) |
-  | `b` | `m.c/2` = 12 |
-  | `c` | `m.b + m.d` (chân) |
-  | `d` | trạng thái |
-  | `e` | `sqlp.t` |
-  | `g` | `sqci.v() ≠ 2`: quay trái |
-  | `i`, `j` | `sqo.h`, `sqo.i` |
-- **Chỗ xuất hiện.** Chạy `z.sqi.a(sqj, sqp, Z)` (0x209dec0) trên nền phẳng: lần đầu thú đặt ở `chủ.a + 48` khi chủ quay trái, `− 48` khi quay phải, tức **sau lưng 48 đơn vị client**.
-  - y là mặt đất: `sqi.a(sqp, x, chân − 48, 12)` (0x20ac688) lấy ô đứng được cao nhất của hai cột x − 12 và x + 12, từ hàng của y trở xuống.
-  - "Đứng được" là bit 0x10 của lớp 2 (`sqo.a` 0x20b7524; `z.sqb.a(r, c)` → `sqss.c(r, c)`, đúng lưới va chạm).
-  - Hằng của thú (`sqi.a(n)` 0x209987c) đã ở đơn vị client: n khi `sqjp.a()` đúng, `floor(2n/3)` khi sai.
-- Unity: `PetSheet` (Core/Art), `PetPlacement` (Core/World), `PetView` trong [MapPlayers.cs](../../games/Assets/Games/Runtime/UI/Screens/World/MapPlayers.cs). Thú hiện ở chỗ xuất hiện, khung 0 của trạng thái `role` base (`stand0`). Mã thú: `CharacterRecord.pet`.
+<a id="thú-cưng-trên-bản-đồ"></a>
+
+#### Bản 1.1.2 có hiện thú trên bản đồ không
+
+**Không, với người chơi thật.** `sqlp.h()` (0x1266db8, mỗi tick) chỉ gọi `sqlp.h(mã)` khi mã khác 0, và mã lấy từ hai hằng gỡ lỗi: `sqq.c` cho mình (`u` = false), `sqq.d` cho người khác (`u` = true). Chạy hàm với `c, d` = 0 thì không có lời gọi; với `c` = 9300, `d` = 9301 thì gọi `h(9300)` / `h(9301)`. `sqq.c`, `sqq.d` là `private static final` = 0, clinit 0x20bb55c đặt 0, và chỉ các hàm của `sqq` đọc chúng (`a()` 0x20baa6c, `b()` 0x20bac90, `a(I,Z)` 0x20baeb4). Ngoài `sqlp.h()` không chỗ nào gọi `sqlp.h(I)` (đã quét mọi hàm của `sqir`, `sqiq`, `sqt`, `sqlp`, `sqll`). `sqq.a(mã, z, c, d)` (0x20bb39c) = `z && d ≠ 0 ? d : !z && c ≠ 0 ? c : mã`.
+
+- Mã thú thật của nhân vật là `sqcc.au`. Nó chỉ được ghi ở `sqpv.e(sqm)` (0x186012c), bộ đọc bản ghi người đánh của gói chuẩn bị trận (`sqpv.k22` "processPrepareData" và `sqpv.K49`): `i32` ngay sau 6 `i32 trangBị` (và 2 byte `aq`, `ar` khi có cờ, rồi cờ `ak`). Trận dùng nó: `sqll.c` (0x11b2afc) gọi `sqq.a(au, z)`. Bản đồ không đọc `au`.
+- Số 9300…9302 trong `s2c/1212` / đuôi `s2c/1263` không đi tới `sqlp.h(I)` và không ghi `au` (không bộ đọc nào của `sqpv` ghi `au` ngoài `e`).
+- Unity: thú trên bản đồ lấy `CharacterRecord.pet`, đóng vai `sqq.c`/`sqq.d`. Dữ liệu Dev đặt nó (nhân vật mình: `MockPlayersSpec.HeroPet` = 9300). Không có server nào gửi mã này cho bản đồ.
+
+<a id="thú-cưng-tệp"></a>
+
+#### Tệp `.pet` (`z.sqy`, nạp bằng `sqy.a(byte[], mã)` 0x214b588)
+
+JSON, đọc bằng `z.sqr` (cho `LinkedHashMap`, nên thứ tự trạng thái là thứ tự trong tệp) rồi `z.sqaa.a(Map, mã)` (0x21057d8). Kết quả chạy trên ba tệp trong repo:
+
+| Trường | Ý nghĩa | Mặc định khi thiếu |
+|---|---|---|
+| `type` | `walk` (A = 0) hoặc `fly` (A = 1) | walk |
+| `size` | khổ ảnh ×1; ảnh repo là ×2 (tầng `sqk.b()` = 2) | |
+| `idle.gap` | khoảng nghỉ giữa các lần đổi idle, tick | 75…200 |
+| `idle.sleepAfter` | số tick idle trước khi được ngủ | 500 |
+| `frames[i]` | `x, y, w, h, ax, ay` (đơn vị ×1), `hold` riêng của khung | hold −1 |
+| `states.<tên>.group` | idle 0, move 1, emote 2 | |
+| `role` | base 1, variant 2, sleep 3 | 0 |
+| `weight` | trọng số chọn variant/ngủ | 1,0 |
+| `loops` | số vòng (min, max) | 1 |
+| `gap` | khoảng nghỉ riêng sau variant | −1 (dùng `idle.gap`) |
+| `chance` | xác suất emote | 1,0 |
+| `cooldown` | tick chờ trước khi emote đó lặp lại | 125 |
+| `on` | có `idle_flavor` thì emote được chọn khi idle | |
+| `hold` | tick mỗi khung (min, max) | −1 |
+| `loop` | đọc nhưng bỏ (không lưu vào `sqad`) | |
+
+- Chỉ số đặc biệt: base = trạng thái idle/base đầu tiên; ngủ = idle/sleep đầu tiên; move, jump, fly, hang = trạng thái có đúng tên đó. Danh sách variant (idle/variant) và emote (nhóm emote) theo thứ tự tệp.
+- `hold` của một bước = `hold` của khung nếu ≥ 0, không thì của trạng thái, âm thì 0 (`sqy.a(II)`/`b(II)`, 0x214fc68/0x214ffa8). Thời gian một bước = `max(1, ngẫuNhiên(min, max))` **tick 40 ms**.
+- `a0` (bảng khung nhỏ hơn, ~2/3) là bảng cho tầng ảnh khác (`sqy.d(tầng)` 0x21524f8); Unity dùng ảnh ×2 nên dùng `frames`.
+- Sáu sự kiện khác `idle_flavor` (`player_chat`, `player_level_up`, `player_hit`, `player_dead`, `pet_summon`, `pet_fed`, `pet_hungry`, bảng `sqy.O`) được đọc nhưng **không có hàm nào kích hoạt**: `z.sqa` chỉ có `a()`, `a(long)`, `a(sqj)`, `a(sql,…)`; `z.sqd` chỉ có `a(int,bool,bool)` và các hàm đọc. Emote lên cấp vì vậy không có trong 1.1.2.
+
+<a id="thú-cưng-ngẫu-nhiên"></a>
+
+#### Bộ sinh số (`z.sqf`)
+
+SplitMix64. `sqe.a(hạt, muối)` (0x2093bb4) = `new sqf(hạt × 0x9E3779B97F4A7C15 ^ muối)`. `b()` cộng 0x9E3779B97F4A7C15 rồi trộn (`>>>30 ×0xBF58476D1CE4E5B9`, `>>>27 ×0x94D049BB133111EB`, `>>>31`). `a(n)` = `(b() >>> 1) % n`, n ≤ 1 trả 0 và không gọi `b()`. `a(lo, hi)` = `lo + a(hi − lo + 1)`, hi ≤ lo trả lo. `a()` = `(b() >>> 11) × 2⁻⁵³`. Mỗi con thú có hai bộ: động tác `sqe.a(idChủ, mã)`, di chuyển `sqe.a(~idChủ, mã)`. Bước đầu của base = `(int)idChủ` chia lấy dư số khung.
+
+<a id="thú-cưng-mặt-đất"></a>
+
+#### Mặt đất (`z.sqo`, `z.sqi.a(sqp,…)`)
+
+- Một ô (`sqo.a(kiểu, hàng, 48, lệch)` 0x20b7d04, chạy đủ 256 kiểu): có bit 0x40 và bit 2 → `đỉnh + lệch` (dốc xuống dần sang phải); bit 0x40 và bit 1 → `đỉnh + 48 − lệch` (dốc lên dần sang phải, khớp `TileSpec.SlopeUp` = 0x41); bit 0x10 → `đỉnh`; còn lại không có. `lệch = x − cột × 48`.
+- Một cột (`sqo.a(sqp, 48, x, y, max)` 0x20b7524): cột = max(0, x / 48), hàng chạy từ max(0, y / 48) xuống; lấy mặt đầu tiên ≥ y. Không có thì `int.MaxValue`. Ô ngoài lưới = kiểu 0 (`sqss.c` 0x194e098).
+- Dưới một bề ngang (`sqi.a(sqp, x, y, nửa)` 0x20ac688): **nhỏ nhất của ba cột** x, x − nửa, x + nửa (nửa = 12).
+
+<a id="thú-cưng-đi-theo"></a>
+
+#### Đi theo chủ (`z.sqi.a(sqj, sqp, Z)` 0x209dec0, mỗi tick)
+
+Chủ (`z.sqj`, điền ở `sqlp.h()`): x giữa hitbox, nửa bề ngang 12, chân, trạng thái `sqlp.j` (cùng mã `c2s/1169`), cờ cánh `sqlp.t` (= `sqcc.ak`: mình là `sqcc.b()` thấy cánh đang mặc; người khác `ak = trangBị[4] ≠ 0`, `sqpv.aa70` 0x18f1334–0x18f16a4; `sqlp.a/b/f` chép sang `t`), quay trái, tốc độ `sqlp.i` (= `sqjp.a(4)` = 6 trong hàm dựng), tầm X = `sqo.h`, tầm Y = `sqo.i`. `sqo.a(Z, rộng, cao)` (0x25b5e28) đặt `sqo.h` = cao sân khấu, `sqo.i` = rộng sân khấu: `[500, 500·rộng/cao]` (chia nguyên) nếu ≥ 889, không thì `[889·cao/rộng, 889]` (1024×768 → 666, 889) (2400×1080 → 500, 1111). Vậy thú dịch chuyển khi lệch ngang quá **500** hoặc lệch dọc quá **1111** đơn vị.
+
+Mỗi tick, theo thứ tự trong code:
+
+1. Chủ "trên không" nếu chân cao hơn mặt đất dưới chủ (dò từ chân − 48) quá 12.
+2. Chưa xuất hiện, lệch ngang > tầm X hoặc lệch dọc > tầm Y → **xuất hiện lại** (`sqi.a(sqj, sqp)` 0x209aea0): x = chủ + 48 sau lưng (thú bay 75; chủ bay 96 / 108); thú đi y = mặt đất dưới đó, không có thì chân chủ; thú bay y = chân − 20. Đổi bản đồ cũng gọi hàm này (`sqa.a(sqj)` so `sqir.f`).
+3. Đích x = chủ ± khoảng cách sau lưng; khi chủ ở thang (trạng thái 2, 3, 8; chỉ thú đi) đích = x của chủ.
+4. Đang đứng mà lệch > 12 thì bắt đầu đi. Chủ đang đi **về phía** thú (dấu vận tốc ngược dấu lệch) thì tick đó thú đứng.
+5. Bước = `sqi.a(tốc độ, |lệch|)` (0x20abbc8): `s = max(1, tốc độ)`; lệch < 96 → s; xa hơn → `min(s + (lệch − 96) / 4, 3s)`. Lệch ≤ bước thì tới nơi và dừng.
+6. Động tác (`sqi.a(IIZZ)` 0x2099c78, chạy đủ bảng): thú đi: thang → 4 treo; "chủ bay" (có cánh, trên không và đang chạy, trạng thái 1) → 3 bay; chủ nhảy/rơi/chạm đất (5, 6, 7) → 2 nhảy; có bước → 1 đi; không → 0. Thú bay: bất kỳ cái nào ở trên → 1, không → 0.
+7. Chủ có cánh, trên không, không chạy, thú đi không treo: nếu không có đất dưới thú hoặc đất thấp hơn chân chủ quá tầm Y / 2 (không lấy trị tuyệt đối) thì động tác thành 3 (0x20a591c → 0x20a6268).
+8. Đích y: thú bay = chân − 20; treo = chân + 3; động tác 3 = chân − `m`, `m` = ngẫuNhiên(12, 18) lấy khi mới vào bay (`l` = 0), giữ khi `l` = 1; nhảy = min(chân, mặt đất dò từ y − |bước| − 4) (không có thì chân); còn lại = mặt đất dò từ min(y − |bước| − 4, chân − 48), không có thì chân.
+9. y đi về đích, mỗi tick tối đa `max(12, 2 × tốc độ, max(|chân − chân trước|, |bước|) + 2)`. Thú đi đang ở trên đích (đang rơi) thì đổi động tác thành 2.
+10. Đứng đất = thú đi, không treo/nhảy, và y = mặt đất. Hướng: bước > 0 → phải, < 0 → trái, = 0 → nhìn về phía chủ (giữ nguyên khi cùng x).
+
+Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y giữ theo chân chủ, không rơi; lên bậc thì đi lên tối đa bước dọc mỗi tick; khi chủ nhảy thì bay theo y của chủ; ở thang thì treo dưới chân chủ 3 đơn vị và về đúng x của chủ.
+
+<a id="thú-cưng-động-tác"></a>
+
+#### Động tác (`z.sqd.a(động tác, yên, đứngĐất)` 0x207a61c)
+
+`yên` = chủ đứng hoặc chém (0, 4), và với thú bay chủ không ở trên không (`sqi.a(int, sqj)` 0x209a048). Chế độ `p`: 0 di chuyển, 1 base, 2 variant, 3 emote, 4/5 nghỉ/ngủ.
+
+- **Đang di chuyển** (động tác ≠ 0): đặt lại đếm idle. Trạng thái = move (thú bay luôn move); 2 → jump, 3 → fly, 4 → hang (`sqd.a(I)` 0x2082aa4). Đổi trạng thái thì về bước 0, không thì chạy khung.
+- **Vừa dừng**: về base bước 0, khoảng nghỉ mới = ngẫuNhiên(`idle.gap`).
+- **Đếm idle** tăng khi `yên`, về 0 khi không.
+- **Variant/emote**: chạy khung; hết một vòng thì giảm số vòng; hết vòng thì về base, khoảng nghỉ = `gap` riêng của trạng thái nếu có, không thì `idle.gap`.
+- **Base**: giảm khoảng nghỉ, chạy khung. Chỉ khi **hết một vòng base** và khoảng nghỉ ≤ 0 mới chọn:
+  1. Emote (`sqd.e()` 0x2083fbc): các emote có `idle_flavor` và hết cooldown; chọn đều một cái, rồi tung `chance`. Trúng thì cooldown = bây giờ + `cooldown`, số vòng = ngẫuNhiên(`loops`).
+  2. Ngủ (`sqd.a(Z)` 0x20872c0): khi có trạng thái ngủ và đếm idle ≥ `sleepAfter`; ngủ thắng nếu `ngẫuNhiên() × (trọngSốNgủ + tổng trọng số variant) < trọngSốNgủ`. Khi thắng (đo 9301, tick 1615 của kịch bản idle): chế độ thành 4, **trạng thái vẫn là base**, khoảng nghỉ = 0, cờ `x` = 1 (chặn chọn ngủ lần nữa tới khi đi/variant/emote đặt lại).
+  3. Variant (`sqd.g()` 0x208ad64): chỉ một variant thì lấy nó, không tung; nhiều thì chọn theo trọng số, bỏ variant vừa chơi.
+- Khung vẽ = `frames[bước]` của trạng thái (`sqd.b()` 0x20818c8).
+
+<a id="thú-cưng-vẽ"></a>
+
+#### Vẽ (`z.sqa.a(sql, …)` 0x206fcdc → `z.sqg.a` 0x2096fb4)
+
+- Vị trí = (x, y) của `sqi` + độ lệch camera + nội suy `sqsq`. Không vẽ khi ngoài màn quá 200. Thú đi ở động tác 3: y − `sqi.b(sqd.c())` = y − (bước lẻ ? `sqi.d` : 0) (0x2071630, đo: bước 1 → −2); thú bay không có.
+- **Nội suy** (`sqsq` + `sqsp`, cùng cách `sqlp.ad` làm cho nhân vật): mỗi tick `sqlp.a(t)` (0x123483c) gọi `sqa.a(t)` → `sqsq.a(x, y, t)` (0x19305d0) ghi vị trí **trước** khi đi. Lúc vẽ, nếu `t` đã ghi = `sqfr.c` (tick hiện tại) thì lệch = `sqsp.a(cũ, mới, sqfr.b, 96)` (0x1932934): `d = cũ − mới`; `d = 0` hoặc `|d| > 96` (`sqsp.a()` = 96) → 0; không thì `(int) rint((1 − kẹp01(α)) × d)`, nhân bằng float, `rint` làm tròn về số chẵn (−4,5 → −4). `α` = `sqfr.b` = phần dư bộ đếm / 0,04 (`sqes` 0xbdbbe0: tối đa 2 tick mỗi khung). Xuất hiện lại (`sqa.a`) đặt `sqsq.c` = −1 nên tick đó không nội suy.
+- Hộp khung: trái-trên = (x − ax, y − ay), cỡ (w, h) **đơn vị `.pet` ×1 = đơn vị client** (`sqh.c = w_ảnh / tầng × sqae.c`, `sqae.c` = rộng ảnh / rộng tầng = 1 với ảnh ×2 đúng khổ). Tỉ lệ thú = 1.
+- Quay trái (`sqi.d()`) → vẽ cùng hộp, ảnh lật ngang (cờ `TRANS_MIRROR` 2), không lật quanh điểm neo. Ảnh gốc nhìn sang phải.
+
+**Unity:** `PetSheet` (Core/Art), `PetRandom`, `PetGround`, `PetFollow`, `PetAnimator`, `PetSmoothing`, `Pet` (Core/World), `PetView` (Runtime/UI/Screens/World).
+- Thú của mình chạy **cùng tick với nhân vật**: `PlatformBody.AfterStep` (gọi sau mỗi bước 40 ms) → `MapPlayerLayer.HeroStepped`, nên mỗi tick thú thấy đúng chân của tick đó; vẽ với `α = PlatformBody.Alpha` (phần dư / 0,04), như `sqfr.b`. Thú người khác chạy theo `GameTicker` (tối đa `MapViewSpec.PetCatchUpTicks` tick mỗi khung), `α` = phần lẻ của thời gian / 0,04.
+- Cờ cánh của chủ = `CharacterRecord.wing ≠ 0`.
+- Hằng: `PetSpec`. Test: `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `MapPlayersTests`.
+
+<a id="thú-cưng-giật"></a>
+
+**Vì sao thú "giật" khi nhảy (sửa 30/11).** Logic tick đã khớp native; lỗi ở cách Unity vẽ: (1) thú chạy theo `GameTicker` (lấy sàn thời gian / 0,04) còn nhân vật theo bộ đếm riêng của `PlatformBody`, hai nhịp lệch pha nên có khung thú lấy chân cũ, có khung lấy hai bước một lúc, y nảy qua lại khi chân đổi nhanh lúc nhảy; (2) chưa có nội suy `sqsq`, nên y đổi 25 lần/giây theo bậc 10–20 đơn vị. Đã sửa cả hai.
 
 <a id="thú-cưng-còn-mở"></a>
 
 **Còn mở (thú cưng)**
 
-- **Đi theo chủ.** Mô phỏng `sqi.a6` với chủ chạy xa thì thú đứng yên, cờ `sqi.i` bật. Bước đi thật nằm ở máy trạng thái `z.sqd` (0x207a61c, 0x2083fbc, 0x208ad64) và `z.sqa.a(sqj)` (0x206a3d4). Hàm này cần sổ định nghĩa `z.sqs`/`z.sqy` (nạp JSON qua `ExecutorService`), chưa dựng được trong giả lập. Unity để thú đứng ở chỗ xuất hiện, không đi theo.
-- **Tỉ lệ vẽ** `sqae.c/d` (từ `z.sqs.b(int, long)` → `sqv`). Unity đặt `PetSpec.Open.UnitsPerPetPixel` = 1 (một đơn vị `.pet` = một đơn vị client), chưa đọc được.
-- **Đơn vị `hold`, hướng lật** của khung, và cách chọn trạng thái idle/emote: chưa đọc. Unity vẽ khung 0 đứng yên, không lật.
-- **Gói báo thú cưng của người khác.** `s2c/1212` và đuôi mỗi mục `s2c/1263` mang số 9300…9302 ([09](events/09-players-chat.md#s2c-1212)), đúng dải mã thú. Nhưng hàm đọc gói gọi `sqlp.h(int)` chưa tìm ra. Lần sau: tìm hàm gọi `sqlp.h(I)V`, quét `com.mh.sqgb` và `com.mh.sqir` bằng `trace.sh`. Thú của chính mình: `sqlp.h()` gọi `h(sqq.b())`, mà `sqq.b()` trả hằng 0 (`sqq.d` private static final), nên nguồn thật ở chỗ khác.
+- **Nghỉ/ngủ**: đã đọc điều kiện và bước vào chế độ 4. Chưa đọc tick sau đó: khi nào chuyển sang trạng thái ngủ (`p` = 5?), cách thoát, các nhánh `p` = 4, 5 trong `sqd.a` (0x207c460, 0x207cb68, 0x207c994). Unity ở chế độ 4 chỉ chạy khung base cho tới khi động tác ≠ 0, nên chưa vẽ khung ngủ. Khi `sqd.d()` đúng thì `sqi` nhận `Z` = true: nhánh thú bay đậu (0x20a5714) và `n ≠ Z` (0x20a5aa8) chưa đọc.
+- **Không emote nào đủ điều kiện** (0x2084ba8): chưa gặp; Unity bỏ qua emote.
+- **Nhân vật trong Unity chưa nội suy** như `sqlp.ad` (vẽ ở vị trí tick 40 ms); thú đã nội suy. Port cho nhân vật nằm ở `MapView`, ngoài phạm vi thú.
+- **`o` của `sqi`** (nhánh `o ≥ 1` 0x20a8af0): chưa gặp giá trị khác 0.
+- **`sqlp.i`** (tốc độ chủ đưa cho thú) có thể đổi ngoài hàm dựng; chưa tìm chỗ ghi.
+- **Kiểm chứng dài**: idle 1800 tick khớp từng tick cho 9300 và 9302 (không vào ngủ); 9301 khớp tới tick 1615, lúc chọn ngủ. Chủ có cánh (bay, qua hố, bậc, dốc 0x41/0x42) khớp 300–400 tick trên 9 kịch bản.
 
 **Unity (cánh, hào quang)**
 
@@ -515,7 +607,7 @@ Gói `com.mh.z` (thẻ log "Pet"). Đọc được: [Đo code]
 - Cánh ẩn ở động tác 3–5 (`WingSpec.Action`); hào quang không lật (`DecorLayout.AuraOffset`).
 - Tranh: `Resources/CharacterExtraArt.asset`.
 - Test: `DecorTests`.
-- Vì `CharacterRig` dùng chung, cánh hiện cả ở chân dung HUD, cửa sổ Bản thân và người đánh trong trận khi bản ghi có cánh. Trong trận, Unity dùng bảng động tác của bản đồ (0–2 có cánh), vì động tác cánh trong trận chưa đọc.
+- Vì `CharacterRig` dùng chung, cánh hiện cả ở cửa sổ Bản thân và người đánh trong trận khi bản ghi có cánh. Chân dung HUD không có cánh, hào quang (đường chụp `sqci.a(sql, x, y)` 0x959d60 không đọc `w`, `v`; [Khung nhân vật](hud-windows.md#khung-nhân-vật-góc-trên-trái)). Trong trận, Unity dùng bảng động tác của bản đồ (0–2 có cánh), vì động tác cánh trong trận chưa đọc.
 
 ## Thứ tự vẽ
 
@@ -761,7 +853,7 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
-- Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD của game có phải là `sqci` gắn `sqcc` không (Unity đang vẽ hiệu ứng ở đó); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác nay nối ở `PlayerView` (`HudPrefs.OtherWeaponFx`, [Người chơi khác](map-players.md)).
+- Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD đã đọc: `sqci` đứng gắn `sqcc`, 4 lớp, không hiệu ứng ([Khung nhân vật](hud-windows.md#khung-nhân-vật-góc-trên-trái)); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác nay nối ở `PlayerView` (`HudPrefs.OtherWeaponFx`, [Người chơi khác](map-players.md)).
 - Danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.

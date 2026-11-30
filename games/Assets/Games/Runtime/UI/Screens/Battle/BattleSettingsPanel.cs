@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
@@ -13,7 +14,6 @@ namespace Games.UI.Screens
     {
         RectTransform _box, _keep;
         Action _closed;
-        int _notice = S.Default100;
 
         public static BattleSettingsPanel Open(Transform parent, float stageWidth, float stageHeight, RectTransform keep, Action closed)
         {
@@ -29,7 +29,7 @@ namespace Games.UI.Screens
         {
             float rowH = O.LabelH + S.SliderH + O.MarkH + O.RowGap;
             float bodyH = S.BodyTop + S.Rows.Length * rowH + S.DefaultTop + S.DefaultH + S.BodyBottom;
-            float h = S.TitleH - S.TitleLift + bodyH + 2 * O.FramePad;
+            float h = S.TitleH - S.TitleLift + bodyH + SetSpec.Check.Size + S.CheckBottom + 2 * O.FramePad;
             float x = Mathf.Max(0, stageW - S.Width - S.Right);
             float y = stageH - Mathf.Max(S.MinY, stageH - S.Top - h) - h;
             Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, S.Width, h);
@@ -45,16 +45,30 @@ namespace Games.UI.Screens
             Hu.Txt(frame.transform, "Title", S.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, S.TitleW,
                 HudFrameSpec.Dialog.PlateH, Edge.TL, 0.5f, Color.black);
             float inner = S.Width - 2 * O.FramePad, top = O.FramePad + S.TitleH - S.TitleLift + S.BodyTop;
-            int[] values = { HudPrefs.BoardScale, HudPrefs.CharacterScale, _notice };
+            int[] values = { HudPrefs.BoardScale, HudPrefs.CharacterScale, HudPrefs.NoticeScale };
+            int[] max = { BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(Bu.SafeInset())), S.Max[1], S.Max[2] };
+            string[] maxMarks = { S.MaxPrefix + max[0] + S.Percent, S.MaxMark[1], S.MaxMark[2] };
             for (int i = 0; i < S.Rows.Length; i++)
             {
                 int k = i;
-                Row(frame.transform, S.Rows[i], O.FramePad, top + i * rowH, inner, S.Min[i], S.Max[i], values[i], S.MinMark[i], S.MaxMark[i], v => Store(k, v));
+                Row(frame.transform, S.Rows[i], O.FramePad, top + i * rowH, inner, S.Min[i], max[i], Mathf.Min(values[i], max[i]), S.MinMark[i], maxMarks[i], v => Store(k, v));
             }
             float by = top + S.Rows.Length * rowH + S.DefaultTop;
             Image def = Hu.Nine(frame.transform, S.Default, HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, (S.Width - S.DefaultW) / 2, by, S.DefaultW, S.DefaultH);
             Hu.Txt(def.transform, "Label", S.Default, HudFrameSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, S.DefaultW, S.DefaultH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
+            float cy = by + S.DefaultH + S.BodyBottom;
+            bool vibrate = HudPrefs.CritVibrate;
+            Image check = Hu.Img(frame.transform, "Check Vibrate", vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, O.FramePad, cy, SetSpec.Check.Size,
+                SetSpec.Check.Size);
+            Hu.Txt(frame.transform, "Vibrate Label", S.Vibrate, SetSpec.LabelSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleLeft,
+                O.FramePad + SetSpec.Check.Size + S.CheckGap, cy, inner - SetSpec.Check.Size - S.CheckGap, SetSpec.Check.Size);
+            Hu.Click(check, () =>
+            {
+                vibrate = !vibrate;
+                HudPrefs.CritVibrate = vibrate;
+                Hu.SetSprite(check, vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
+            });
             Hu.Click(def, () =>
             {
                 for (int i = 0; i < S.Rows.Length; i++) Store(i, S.Default100);
@@ -72,7 +86,7 @@ namespace Games.UI.Screens
         {
             if (row == 0) HudPrefs.BoardScale = v;
             else if (row == 1) HudPrefs.CharacterScale = v;
-            else _notice = v;
+            else HudPrefs.NoticeScale = v;
         }
 
         static void Row(Transform parent, string label, float x, float y, float w, int min, int max, int value, string minMark, string maxMark, Action<int> set)
@@ -103,9 +117,34 @@ namespace Games.UI.Screens
                 Hu.Put(knob.rectTransform, tx + inset + (S.SliderW - 2 * inset) * t - knobSize / 2, sy + (S.SliderH - knobSize) / 2, knobSize, knobSize);
                 text.text = v + " %";
             }
+            Image hit = UiKit.Image(label + " Drag", parent, Color.clear);
+            Hu.Put(hit.rectTransform, Edge.TL, tx, sy, S.SliderW, S.SliderH);
+            SliderDrag drag = hit.gameObject.AddComponent<SliderDrag>();
+            drag.Moved = t =>
+            {
+                v = Mathf.Clamp(min + Mathf.RoundToInt((max - min) * t / SetSpec.Slider.Step) * SetSpec.Slider.Step, min, max);
+                set(v);
+                Show();
+            };
             Hu.Click(minus, () => { v = Mathf.Max(min, v - SetSpec.Slider.Step); set(v); Show(); });
             Hu.Click(plus, () => { v = Mathf.Min(max, v + SetSpec.Slider.Step); set(v); Show(); });
             Show();
+        }
+
+        sealed class SliderDrag : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IDragHandler
+        {
+            public Action<float> Moved;
+
+            void Move(UnityEngine.EventSystems.PointerEventData e)
+            {
+                var rt = (RectTransform)transform;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out Vector2 local)) return;
+                Moved?.Invoke(Mathf.Clamp01((local.x - rt.rect.xMin) / rt.rect.width));
+            }
+
+            public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) => Move(e);
+
+            public void OnDrag(UnityEngine.EventSystems.PointerEventData e) => Move(e);
         }
 
         public void Close()

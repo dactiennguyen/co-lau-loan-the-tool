@@ -7,17 +7,17 @@ namespace Games.UI.Screens
 {
     sealed class ClockView
     {
-        readonly RectTransform _digitsRoot;
+        readonly RectTransform _root, _digitsRoot;
         readonly NumberView _white, _red;
         bool _running;
         int _remaining;
 
         public ClockView(Transform parent, float cx, float cy)
         {
-            RectTransform root = Bu.Node(parent, "Clock");
-            Bu.Img(root, "Plate", BattleViewSpec.Clock.Plate, cx - BattleClockSpec.PlateHalfW, cy - BattleClockSpec.PlateHalfH,
+            _root = Bu.Node(parent, "Clock");
+            Bu.Img(_root, "Plate", BattleViewSpec.Clock.Plate, -BattleClockSpec.PlateHalfW, -BattleClockSpec.PlateHalfH,
                 BattleClockSpec.PlateW, BattleClockSpec.PlateH);
-            _digitsRoot = Bu.Node(root, "Digits", cx, cy);
+            _digitsRoot = Bu.Node(_root, "Digits");
             _digitsRoot.pivot = new Vector2(0.5f, 0.5f);
             float centerX = BattleClockSpec.DigitCenter - BattleClockSpec.PlateHalfW;
             _white = new NumberView(_digitsRoot, "White", BattleViewSpec.Clock.Digits, BattleClockSpec.DigitCount, 1);
@@ -25,7 +25,10 @@ namespace Games.UI.Screens
             _white.Show("0", 0, centerX, BattleClockSpec.DigitTop);
             _red.Show("0", 0, centerX, BattleClockSpec.DigitTop);
             Stop();
+            Move(cx, cy);
         }
+
+        public void Move(float cx, float cy) => Bu.At(_root, cx, cy);
 
         public bool Running => _running;
 

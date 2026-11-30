@@ -2706,52 +2706,18 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 
 ## Runtime/UI/Screens/World/Hud/HudInfo.cs
 
-- `sealed class HudInfo` (dòng 16)
-  > Khung thông tin nhân vật góc trên-trái, như com.mh.o.sqv.a(sql, x, y, squ, boolean, TextureRegion) (native 0x1cfd974)
-  > gọi từ com.mh.o.sql.a(sql). Gốc (x, y) = (6, 4): vòng vàng vẽ ở x + 2 (add w8, w22, 2), nền chân dung và huy hiệu cấp
-  > căn giữa ở x + 38 (add w8, w22, 0x26; anchor 3), nền chân dung ở y + 36 (add w6, w20, 0x24), biểu tượng đồ hỏng ở
-  > (x + 60, y + 52). Giá trị gốc lấy từ ảnh 00-map.png: khung nền hud_panel 178 × 52 có mép phải ở 254, mép trên 24 (quét
-  > điểm ảnh), tức (x + 70, y + 20), và vòng vàng 4…76 tâm (44, 40) — khớp cả hai hằng của binary.
-  > Chạm khung mở Bản thân (com.g.e.sqca).
-- `const float X = 6, Y = 4;` (dòng 19)
-  > Gốc khung (sql.e()/f() + 4); mọi số dưới cộng vào gốc này. [Đo-ảnh khớp hằng Đo-bin]
-- `Hu.Img(root, "Panel", "ui/hud_panel", X + 70, Y + 20, 178, 52);` (dòng 31)
-  > 1. Khung nền N = hud_panel 178 × 52 ở (x + 70, y + 20). [Đo-bin tên ảnh; Đo-ảnh vị trí]
-- `Hu.Img(root, "HpTrough", "ui/hud_bar_trough", X + 83, Y + 26, 156, 18);` (dòng 33)
-  > 2. Rãnh HP O = hud_bar_trough 156 × 18: 89…245, 30…48. [Đo-ảnh]
-- `lagFill = Bar(root, "HpLag", "ui/hud_bar_fill_lag", X + 86, Y + 29, 150, 12);` (dòng 35)
-  > 3. Thanh HP: P vẽ hai lần trong sqv.a → phần "trễ" R = hud_bar_fill_lag rồi P = hud_bar_fill_hp, 150 × 12, lùi 3 vào rãnh.
-- `Hu.Nine(root, "ExpTrough", "ui/hud_bar_trough", 9, 9, 0, 0, X + 83, Y + 48, 148, 14);` (dòng 38)
-  > 4. Rãnh EXP: O vẽ 9 mảnh 148 × 14 (mov w8, 0x94; mov w9, 0xe ngay trước lệnh vẽ), mép trái 89, mép trên 52. [Đo-bin cỡ, Đo-ảnh chỗ]
-- `expFill = Bar(root, "Exp", "ui/hud_bar_fill_exp", X + 86, Y + 51, 142, 8);` (dòng 40)
-  > 5. Thanh EXP Q = hud_bar_fill_exp 142 × 8, lùi 3.
-- `hpText = Hu.Txt(root, "HpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 26, 100, 18, Edge.TL, 1.3f, Color.black); // chelthmbd14: vi` (dòng 42)
-  > 6–7. Chữ HP "hp/max" và EXP "x,y%" căn giữa ở x + 160 (add w24, w22, 0xa0), font com.a.sqd.t, trắng viền tối. [Đo-bin + Đo-ảnh]
-- `hpText = Hu.Txt(root, "HpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 26, 100, 18, Edge.TL, 1.3f, Color.black);` (dòng 42)
-  > chelthmbd14: viền BLACK [Đo code com.mh.sqey; Đo ảnh 00: viền đen]
-- `Hu.Img(root, "PortraitBg", "ui/hud_portrait_bg", X + 38 - 28, Y + 36 - 28, 56, 56);` (dòng 45)
-  > 8. Nền chân dung K = hud_portrait_bg 56 × 56, anchor 3 ở (x + 38, y + 36).
-- `Image mask = UiKit.Image("Portrait", root, Color.white, UiKit.Circle);` (dòng 47)
-  > 9. Chân dung: com.mh.o.sqr dựng sẵn đầu nhân vật; ở đây là CharacterRig cắt theo vòng tròn nền chân dung.
-- `fallback = Hu.Img(portrait, "Fallback", "ui/hud_portrait_fallback", -1, -1, 60, 60);` (dòng 53)
-  > 12. L = hud_portrait_fallback 60 × 60 khi chưa có chân dung.
-- `Hu.Img(root, "Ring", "ui/hud_portrait_ring", X + 2, Y, 72, 72);` (dòng 55)
-  > 10. Vòng vàng J = hud_portrait_ring 72 × 72 ở x + 2.
-- `Hu.Img(root, "LevelBadge", "ui/hud_level_badge", X + 38 - 32, Y + 72 - 13, 64, 26);` (dòng 57)
-  > 11. Huy hiệu cấp M = hud_level_badge 64 × 26, anchor 3 tâm (x + 38, y + 72) (add w23, w22, 0x26; mov w8, 3). [Đo-bin x, Đo-ảnh y]
-- `if (Hu.Art != null && Hu.Art.title != null) levelText.font = Hu.Art.title;` (dòng 60)
-  > Số cấp vẽ bằng azukibd16 (azuki, trắng viền BLACK) [Đo Frida 30/11 com.a.sqd a11].
-- `nameText = Hu.Txt(root, "Name", "", 14, Color.white, true, TextAnchor.MiddleLeft, X + 86, Y + 2, 150, 18, Edge.TL, 1, Color.black); // chelthmbd14 trắng viền BL` (dòng 62)
-  > 13. Tên, font com.a.sqd.n, trắng: mép trái 92, dòng 8…20. [Đo-ảnh]
-- `nameText = Hu.Txt(root, "Name", "", 14, Color.white, true, TextAnchor.MiddleLeft, X + 86, Y + 2, 150, 18, Edge.TL, 1, Color.black);` (dòng 62)
-  > chelthmbd14 trắng viền BLACK [Đo Frida 30/11 com.a.sqd a10]
-- `broken = Hu.Img(root, "Broken", "ui/hud_broken_equip", X + 60, Y + 52, 20, 18);` (dòng 64)
-  > 14. S = hud_broken_equip 20 × 18 ở (x + 60, y + 52) khi có đồ hết độ bền.
-- `const float PortraitZoom = 1.0f;` (dòng 110)
-  > Cỡ và chỗ chân của nhân vật trong vòng chân dung (đầu nhân vật phóng như com.mh.o.sqr). [Đo-ảnh 00-map: đầu rộng gần
-  > hết vòng 58, mắt hơi dưới tâm; ước lượng]
-- `public static string Percent(float p) => (Mathf.Floor(p * 10) / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + "%";` (dòng 114)
-  > EXP một chữ số thập phân, dấu phẩy, như "56,5%" (com.mh.o.sqh có chuỗi "%" và ","). [Đo-bin + Đo-ảnh]
+- `sealed class HudInfo` + `Runtime/UI/Specs/HudInfoSpec.cs`
+  > Khung nhân vật góc trên-trái như `com.mh.o.sqv.a(sql, 6, 4, squ, true, sqr.a(true))` (0x1cfd974), gọi từ `com.mh.o.sql.a5`
+  > (0x1cca9b4). Mọi chỗ, thứ tự vẽ, lề 9 mảnh, độ rộng thanh và chân dung (`com.mh.o.sqr` "PortraitCapture": `sqci` đứng, bước 0,
+  > 4 lớp không vũ khí, cửa sổ 50 × 50 ở khung + (24,5; −4), vẽ 56 × 56, tròn bán kính 27, lật ngang) đọc từ binary ngày 30/11:
+  > [Khung nhân vật góc trên-trái](hud-windows.md#khung-nhân-vật-góc-trên-trái). Còn mở:
+  > [Còn mở (khung nhân vật)](hud-windows.md#còn-mở-khung-nhân-vật).
+- `HudInfo.BarWidth(value, max, full, min)`
+  > `com.mh.o.sqh.a(JJII)I` (0x1cbdaf0): 0 khi value ≤ 0 hoặc max ≤ 0, không thì max(min, floor(min(value, max) · full / max)).
+- `CharacterRig.DrawnLayers`
+  > Số lớp vẽ, như đối số cuối của lệnh vẽ lớp `sqci.a(sql, x, y, bước, lật, sốLớp)` (0x95b030). Chân dung HUD truyền 4.
+- `public static string Percent(float p)`
+  > EXP một chữ số thập phân, dấu phẩy, như "56,5%" (`sqh.a(I)` 0x1cbe36c: phần nghìn / 10, ",", phần nghìn % 10, "%"). [Đo-bin]
 
 ## Runtime/UI/Screens/World/Hud/HudMock.cs
 

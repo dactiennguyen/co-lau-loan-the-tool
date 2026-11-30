@@ -42,6 +42,17 @@ namespace Games.Core.Battle
             Y = _homeY = y;
         }
 
+        public void Shift(int dx, int dy)
+        {
+            X += dx;
+            Y += dy;
+            _homeX += dx;
+            _homeY += dy;
+        }
+
+        public int HomeX => _homeX;
+        public int HomeY => _homeY;
+
         public int Motion => IsMob ? State : PlayerMotion(State, _forward);
 
         public static int PlayerMotion(int state, bool forward) => state switch
@@ -61,13 +72,15 @@ namespace Games.Core.Battle
             F.Player.HurtMotion => F.Player.Hurt,
             F.Player.BackMotion => F.Player.Back,
             F.Player.DownMotion => F.Player.Down,
-            F.Player.CastMotion => F.Open.CastSteps,
+            F.Player.CastMotion => F.Player.Cast,
             _ => MotionSpec.Stand,
         };
 
         int Length(int motion) => IsMob ? (_length?.Invoke(motion) ?? 1) : PlayerSteps(motion).Length;
 
         bool AtEnd => Tick >= Length(Motion) - 1;
+
+        void Advance() => Tick = (Tick + 1) % Math.Max(1, Length(Motion));
 
         public bool Leading => State == F.Swing || State == F.Lunge || State == F.Back;
 
@@ -79,10 +92,7 @@ namespace Games.Core.Battle
         {
             State = state;
             Tick = 0;
-            _changed = true;
         }
-
-        bool _changed;
 
         void Dash()
         {
@@ -135,14 +145,11 @@ namespace Games.Core.Battle
         {
             if (miss)
             {
+                if (!IsMob && _dodgeX != F.Away) return;
                 Text?.Invoke(F.Fx.Miss);
                 int step = IsMob ? F.MobDodge : F.PlayerDodge;
-                if (IsMob)
-                {
-                    _dodging = true;
-                    _dodgeX = X;
-                }
-                else if (_dodgeX == F.Away) _dodgeX = X;
+                _dodging |= IsMob;
+                _dodgeX = X;
                 _targetX = Side == 0 ? X - step : X + step;
                 _speedX = IsMob ? F.MobDodgeSpeed : F.PlayerDodgeSpeed;
                 _forward = false;
@@ -194,7 +201,6 @@ namespace Games.Core.Battle
 
         public void Step()
         {
-            _changed = false;
             if (_g > 0) _g--;
             if (_delay > 0 && --_delay == 0 && _pending == F.Lunge)
             {
@@ -205,7 +211,7 @@ namespace Games.Core.Battle
             if (BallTick >= 0 && ++BallTick >= F.Ball.Ticks) BallTick = -1;
             if (IsMob) StepMob();
             else StepPlayer();
-            if (!_changed) Tick++;
+            Advance();
         }
 
         void StepPlayer()
@@ -245,14 +251,17 @@ namespace Games.Core.Battle
             _g--;
             _hop = 0;
             _speedX = Speed(_homeX, X, F.Steps);
-            _speedY = Speed(_homeY, Y, F.Steps);
             _forward = false;
             if (IsMob)
             {
                 FacingAway = true;
                 Set(F.Lunge);
             }
-            else Set(F.Back);
+            else
+            {
+                _speedY = Speed(_homeY, Y, F.Steps);
+                Set(F.Back);
+            }
         }
 
         void StepMob()

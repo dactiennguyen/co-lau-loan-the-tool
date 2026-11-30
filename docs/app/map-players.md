@@ -13,7 +13,7 @@
 | Rời khu | `s2c/1170` | id |
 | Di chuyển | `s2c/1262` mỗi 100 ms | id, x, y (góc trên-trái hitbox, đơn vị server), trạng thái, cờ hướng |
 | Đổi đồ | `s2c/1166` | 6 số `trangBị` |
-| Hiệu ứng | `s2c/1212` | 9300…9302: đúng dải mã thú cưng (xem [Còn mở](#còn-mở)) |
+| Hiệu ứng | `s2c/1212` | 9300…9302: đúng dải mã thú cưng, nhưng client 1.1.2 không dùng cho thú trên bản đồ ([Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ)) |
 
 - Bộ đọc bản ghi: `sqpv.aa70` (0x18e9474). Thứ tự `trangBị` đọc lại bằng `trace.sh`: `al`, `am`, `an`, (bỏ một số), `ao`, `ap`. [Đo code]
 - Toạ độ: x, y của gói là góc trên-trái hitbox ở đơn vị server ([Neo trên bản đồ](character-sprites.md#neo-trên-bản-đồ)). Chân ở client = (x·1,5 + 12,5, y·1,5 + 48) (`MapPlayer.FeetX/FeetY`).
@@ -61,11 +61,13 @@
 ### Người chơi giả trong Dev
 
 - `Games.Dev.MockPlayers` (bảng `MockPlayersSpec`) sinh 3 người ở hai bên chỗ xuất hiện, đặt trên mặt đất của lưới.
-- Tên giả: NguoiChoiA (Cánh Tiên, Slime), NguoiChoiB (Cánh Quỷ, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ).
+- Tên giả: NguoiChoiA (Cánh Tiên, Slime), NguoiChoiB (Cánh Quỷ, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ). Thú của họ và của nhân vật mình đi cùng một đường: `PetView` + `Pet` (Core/World), chạy theo tick ở `MapPlayerLayer`.
+- Nhân vật mình ở Play mode có thú Chồn nhỏ (`MockPlayersSpec.HeroPet` = 9300, đặt trong `MockWorld`); mock UI tắt nó (`MockWorld.HeroPet` = 0) trừ khi cảnh có `pet=`.
 - Mock UI tắt người giả, trừ khi cảnh có `players=N`.
 - Cảnh mock:
   - `world:M1+cx=0+cy=604+x=400+y=672+gender=0+players=3`;
   - cánh, hào quang và thú của mình qua `wing=`, `aura=`, `pet=`;
+  - thú đi theo: `petticks=N+petdir=1` (nhân vật chạy N tick 40 ms, thú chạy cùng), `petdir=-1` chạy sang trái (thú lật), `petmode=3` chạy tới khi thú vào emote (2 variant); `petjump=F` nhân vật nhảy tại chỗ rồi chụp sau F khung 1/60 s (dãy khung để xem thú nhảy có mượt không);
   - đang chạy `run=1`;
   - cửa sổ Bản thân `self=1`;
   - chém `attack:4:<cảnh>`.
@@ -83,8 +85,8 @@
 
 ## Còn mở
 
-- **Hàm đọc `s2c/1212`** và chỗ gọi `sqlp.h(int)` (gắn thú cưng). Lần sau: quét bằng `trace.sh` các lớp có nhắc `com.mh.z.sqq` (`sqir`, `sqll`, `z.sqm`, `z.sqt`) và các lớp xử lý gói `com.mh.sqgb`. `sqpv.a53` (0x18cdac4), `sqpv.a50` (0x18c5c10) không phải.
-- **Thú cưng đi theo chủ:** [Còn mở (thú cưng)](character-sprites.md#thú-cưng-còn-mở).
+- **Hàm đọc `s2c/1212`**: vẫn chưa biết nó ghi vào đâu. Đã chắc: nó không gọi `sqlp.h(int)` (chỉ `sqlp.h()` gọi, với hằng gỡ lỗi `sqq.c`/`sqq.d` = 0) và không ghi `sqcc.au` (chỉ `sqpv.e` 0x186012c ghi, trong gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ). Lần sau: tìm bộ đọc `sqpv` có dạng `i32 id; u8 kiểu; …` của `1212`.
+- **Thú cưng:** [Còn mở (thú cưng)](character-sprites.md#thú-cưng-còn-mở).
 - **Chỉnh thời điểm** trong `sqmu.b(sqkj)` (0x13bd714), xem [Nội suy vị trí](#nội-suy-vị-trí).
 - **Hòm đồ rơi:**
   - mã ảnh trong `com.mh.sqgp` (`d`, `c`);

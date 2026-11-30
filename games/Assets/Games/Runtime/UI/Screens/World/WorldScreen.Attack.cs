@@ -32,12 +32,12 @@ namespace Games.UI.Screens
             MapEntityArt.Mob kind = _view.Entities.Mobs[mob].Kind;
             var target = new BattleTarget
             {
-                MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Button = true,
+                MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
             };
             HudRoot.gameObject.SetActive(false);
             (int w, int h) = Bu.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
-                App != null ? App.CharacterOptions : null, target, BattleData.Source);
+                App != null ? App.CharacterOptions : null, target, BattleData.Source, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
             _transition.Entered += EnterBattle;
             _transition.Cancelled += CancelFight;
         }

@@ -9,6 +9,8 @@ namespace Games.Dev
 {
     public sealed class OfflineBattle
     {
+        public static bool BuffPlayer = OfflineBattleSpec.TestBuff.On;
+
         sealed class Recorder : IRefill
         {
             readonly IRefill _inner;
@@ -51,7 +53,9 @@ namespace Games.Dev
                     Id = playerName, Name = playerName, Level = playerLevel,
                     Hp = OfflineBattleSpec.PlayerHp, HpMax = OfflineBattleSpec.PlayerHp,
                     ManaMax = OfflineBattleSpec.ManaMax, PowerMax = OfflineBattleSpec.PowerMax,
-                    Element = playerElement, Skills = new[] { playerElement * BattleSkillSpec.Stride },
+                    Mana = BuffPlayer ? OfflineBattleSpec.ManaMax : 0,
+                    Element = playerElement,
+                    Skills = BuffPlayer ? (int[])BattleSkillSpec.Ids.Clone() : new[] { playerElement * BattleSkillSpec.Stride },
                 },
                 Opponent = new Fighter
                 {
@@ -201,8 +205,11 @@ namespace Games.Dev
                 actor.Power = 0;
             }
             actor.Hp = Math.Min(actor.HpMax, actor.Hp + o.Count(Piece.Heart) * OfflineBattleSpec.HeartHeal);
-            actor.Mana = Math.Min(actor.ManaMax, actor.Mana + o.Count(Piece.YinYang) * OfflineBattleSpec.YinYangMana);
-            actor.Power = Math.Min(actor.PowerMax, actor.Power + o.Count(Piece.Peach) * OfflineBattleSpec.PeachPower);
+            bool buff = side == 0 && BuffPlayer;
+            int manaGain = OfflineBattleSpec.YinYangMana * (buff ? OfflineBattleSpec.TestBuff.ManaFactor : 1);
+            int powerGain = OfflineBattleSpec.PeachPower * (buff ? OfflineBattleSpec.TestBuff.PowerFactor : 1);
+            actor.Mana = Math.Min(actor.ManaMax, actor.Mana + o.Count(Piece.YinYang) * manaGain);
+            actor.Power = Math.Min(actor.PowerMax, actor.Power + o.Count(Piece.Peach) * powerGain);
             target.Hp = Math.Max(0, target.Hp - damage);
             r.Units.Add(new UnitChange(actor.Id, damage, actor.Hp, actor.Mana, actor.Power));
             r.Units.Add(new UnitChange(target.Id, UnitChange.Same, target.Hp, UnitChange.Same, UnitChange.Same));

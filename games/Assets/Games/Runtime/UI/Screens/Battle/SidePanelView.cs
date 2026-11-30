@@ -1,6 +1,4 @@
-using System;
 using Games.Core.Battle;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,91 +8,103 @@ namespace Games.UI.Screens
 {
     sealed class SidePanelView
     {
+        readonly RectTransform _root;
         readonly Image _hp, _mana, _power;
         readonly Text _name, _level;
-        readonly int _x, _y;
-        float _hpShown = -1, _manaShown = -1, _powerShown = -1;
-        float _hpTarget, _manaTarget, _powerTarget;
+        readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
+        int _x, _y;
+        int _hpNow, _manaNow, _powerNow;
 
         public readonly bool Right;
 
         public SidePanelView(Transform parent, int x, int y, bool right, Fighter f)
         {
-            _x = x;
-            _y = y;
             Right = right;
-            RectTransform root = Bu.Node(parent, right ? "Opponent Panel" : "Player Panel");
-            RectTransform back = Bu.Node(root, "Back", x, y, L.Width, 0);
-            int c = BattleViewSpec.Open.TallPanel ? 0 : L.ShortShift;
-            string key = BattleViewSpec.Open.TallPanel ? BattleViewSpec.Side.PanelTall : BattleViewSpec.Side.PanelShort;
-            int panelH = BattleViewSpec.Open.TallPanel ? L.PanelHeightTall : L.PanelHeightShort;
-            Bu.Nine(back, "Panel", key, BattleViewSpec.Open.PanelSlice, 0, L.PanelTop, L.Width, panelH);
-            if (right) back.localScale = new Vector3(-1, 1, 1);
-            if (right) back.pivot = new Vector2(0.5f, 1);
-            if (right) Bu.At(back, x + L.FlipCenter, y);
-            Bu.Nine(root, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, x + L.TroughX, y + c + L.TroughY, L.TroughW, L.TroughH);
-            _hp = Bu.Img(root, "Hp", BattleViewSpec.Side.HpFill, x + L.HpX, y + c + L.HpY, L.HpW, L.HpH);
-            _mana = Bar(root, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, y + c + BattleViewSpec.Open.ManaRowY);
-            _power = Bar(root, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, y + c + BattleViewSpec.Open.PowerRowY);
-            float badgeX = x + (right ? L.BadgeRightX : L.BadgeLeftX);
-            Image badge = Bu.Img(root, "Badge", BattleViewSpec.Side.Badge, badgeX - L.BadgeW / 2f, y + L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH);
-            _level = Bu.Txt(root, "Level", f.Level.ToString(), BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter,
-                badgeX - L.BadgeW / 2f, y + L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH, Bu.Title);
+            _root = Bu.Node(parent, right ? "Opponent Panel" : "Player Panel");
+            RectTransform back = Bu.Node(_root, "Back", 0, 0, L.Width, 0);
+            if (right)
+            {
+                back.pivot = new Vector2(0.5f, 1);
+                back.localScale = new Vector3(-1, 1, 1);
+                Bu.At(back, L.FlipCenter, 0);
+            }
+            Bu.Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Open.PanelSlice, 0, L.PanelTop, L.Width, L.PanelHeight);
+            Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY, L.TroughW, L.TroughH);
+            _hp = Bu.Img(back, "Hp", BattleViewSpec.Side.HpFill, L.HpX, L.HpY, L.HpW, L.HpH);
+            _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
+            _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
+            float badgeX = right ? L.BadgeRightX : L.BadgeLeftX;
+            Image badge = Bu.Img(_root, "Badge", BattleViewSpec.Side.Badge, badgeX - L.BadgeW / 2f, L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH);
+            _level = Bu.Txt(_root, "Level", f.Level.ToString(), BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter,
+                badgeX - L.BadgeW / 2f, L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH, Bu.Title, HudFontSpec.Outline);
             string name = badge.sprite != null || f.Level < 1 ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
-            _name = Bu.Txt(root, "Name", name, BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
-                x + (right ? L.NameRightX : L.NameLeftX), y + L.LineY - L.BadgeH / 2f, L.NameW, L.BadgeH, Bu.Heading);
+            _name = Bu.Txt(_root, "Name", name, BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
+                right ? L.NameRightX : L.NameLeftX, L.LineY - L.BadgeH / 2f, L.NameW, L.BadgeH, Bu.Heading, HudFontSpec.Outline);
             _name.horizontalOverflow = HorizontalWrapMode.Wrap;
             _name.verticalOverflow = VerticalWrapMode.Truncate;
-            Set(f, true);
-        }
-
-        Image Bar(Transform root, string name, string trough, string fill, float y)
-        {
-            Bu.Img(root, name + " Trough", trough, _x + L.TroughX, y, L.BarW, L.BarH);
-            return Bu.Img(root, name, fill, _x + L.TroughX + L.FillInset, y + L.FillInset, L.FillW, L.FillH);
-        }
-
-        public (float x, float y) HpBar => (_x + L.HpX + L.HpW / 2f, _y + L.HpY + L.HpH / 2f);
-        public (float x, float y) ManaBar => (_x + L.TroughX + L.BarW / 2f, _y + BattleViewSpec.Open.ManaRowY + L.BarH / 2f);
-        public (float x, float y) PowerBar => (_x + L.TroughX + L.BarW / 2f, _y + BattleViewSpec.Open.PowerRowY + L.BarH / 2f);
-        public (float x, float y) Badge => (_x + (Right ? L.BadgeRightX : L.BadgeLeftX), _y + L.LineY);
-
-        public void Set(Fighter f, bool instant = false)
-        {
-            _hpTarget = Ratio(f.Hp, f.HpMax);
-            _manaTarget = Ratio(f.Mana, f.ManaMax);
-            _powerTarget = Ratio(f.Power, f.PowerMax);
-            _level.text = f.Level.ToString();
-            if (instant || _hpShown < 0)
-            {
-                _hpShown = _hpTarget;
-                _manaShown = _manaTarget;
-                _powerShown = _powerTarget;
-            }
+            _hpBar.Start(0, f.Hp, f.HpMax);
+            _manaBar.Start(0, f.Mana, f.ManaMax);
+            _powerBar.Start(0, f.Power, f.PowerMax);
+            Remember(f);
+            Move(x, y);
             Present();
         }
 
-        static float Ratio(int v, int max) => max <= 0 ? 0 : Mathf.Clamp01(v / (float)max);
+        static Image Bar(Transform back, string name, string trough, string fill, float y)
+        {
+            Bu.Img(back, name + " Trough", trough, L.TroughX, y, L.BarW, L.BarH);
+            Image img = Bu.Img(back, name, fill, L.TroughX + L.FillInset, y + L.FillInset, L.FillW, L.FillH);
+            img.type = Image.Type.Filled;
+            img.fillMethod = Image.FillMethod.Horizontal;
+            img.fillOrigin = (int)Image.OriginHorizontal.Left;
+            return img;
+        }
+
+        public void Move(int x, int y)
+        {
+            _x = x;
+            _y = y;
+            Bu.At(_root, x, y);
+        }
+
+        public (float x, float y) HpBar => (_x + L.HpX + L.HpW / 2f, _y + L.HpY + L.HpH / 2f);
+
+        public GemTarget HpTarget => GemTarget.Bar(_x + L.HpX, _y + L.HpY, L.HpW, L.HpH);
+        public GemTarget ManaTarget => GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH);
+        public GemTarget PowerTarget => GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.PowerY + L.FillInset, L.FillW, L.FillH);
+
+        public void Set(Fighter f, bool instant = false)
+        {
+            _level.text = f.Level.ToString();
+            _hpBar.Start(instant ? f.Hp : _hpNow, f.Hp, f.HpMax);
+            _manaBar.Start(instant ? f.Mana : _manaNow, f.Mana, f.ManaMax);
+            _powerBar.Start(instant ? f.Power : _powerNow, f.Power, f.PowerMax);
+            Remember(f);
+            Present();
+        }
+
+        void Remember(Fighter f)
+        {
+            _hpNow = f.Hp;
+            _manaNow = f.Mana;
+            _powerNow = f.Power;
+        }
+
+        public bool Moving => _hpBar.Moving || _manaBar.Moving || _powerBar.Moving;
 
         public void Step()
         {
-            _hpShown = Toward(_hpShown, _hpTarget);
-            _manaShown = Toward(_manaShown, _manaTarget);
-            _powerShown = Toward(_powerShown, _powerTarget);
-        }
-
-        static float Toward(float a, float b)
-        {
-            float d = b - a;
-            if (Math.Abs(d) < 0.005f) return b;
-            return a + d * BattleViewSpec.Open.BarRate;
+            _hpBar.Tick();
+            _manaBar.Tick();
+            _powerBar.Tick();
         }
 
         public void Present()
         {
-            _hp.rectTransform.sizeDelta = new Vector2(L.HpW * _hpShown, L.HpH) * Bu.S;
-            _mana.rectTransform.sizeDelta = new Vector2(L.FillW * _manaShown, L.FillH) * Bu.S;
-            _power.rectTransform.sizeDelta = new Vector2(L.FillW * _powerShown, L.FillH) * Bu.S;
+            int hp = _hpBar.Shown <= 0 ? 0 : Mathf.Max(L.HpMinW, _hpBar.Width(L.HpW));
+            _hp.rectTransform.sizeDelta = new Vector2(hp, L.HpH) * Bu.S;
+            _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
+            _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
         }
     }
 }

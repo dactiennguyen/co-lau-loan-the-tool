@@ -110,8 +110,9 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.tlgdx.twelvelord.sqb` | game colours (`p` 0b1b59, `n` 416cae, `a` 666666…) | clinit 0x2544304, docs/app/ui-colors.md |
 | `com.mh.sqht` / `com.g.e.sqfx` / `com.g.t.sqbp` | login / register / creation form | `create` 0xe336f0, `c` 0x2bc8938, `b` 0x3738864: Label(text, skin, style) + setColor |
 | `com.g.e.sqkm` / `com.g.h.sqby` / `sqbx` | Bản đồ thế giới 1.1.2 (Dialog + Group, bảng toạ độ 17 vùng) | `sqby` constructor (Java), `sqbx` statics `m/n/o/p/q` via Frida; docs/app/hud-windows.md#bản-đồ-thế-giới-đọc-lúc-chạy-3011 |
-| `com.mh.sqew` / `com.mh.sql` / `com.mh.z.*` | cánh (`trangBị[4]`, `.fx` graphic+99) / hào quang (`trangBị[5]`, `.fx` 9110–9112) / thú cưng 9300–9399 | docs/app/character-sprites.md#cánh-sau-lưng; `sqci.a_` 0x951314 vẽ cánh → 5 lớp → hào quang |
+| `com.mh.sqew` / `com.mh.sql` / `com.mh.z.*` | cánh (`trangBị[4]`, `.fx` graphic+99) / hào quang (`trangBị[5]`, `.fx` 9110–9112) / thú cưng 9300–9399 | docs/app/character-sprites.md#cánh-sau-lưng; `sqci.a_` 0x951314 vẽ cánh → 5 lớp → hào quang; thú: #thú-cưng (`z.sqi` đi theo, `z.sqd` động tác, `z.sqf` SplitMix64). `jni/emu/tracer.py` ghi từng lệnh số học/nhánh/biến cục bộ `[sp,#]` của một hàm khi chạy trong giả lập; `jni/emu/jmap.py` giả Map/List/StringBuilder/Math cho JSON |
 | `com.mh.sqlp.b(sqcc)` / `com.mh.sqmu` | người chơi khác / nội suy vị trí (trễ 200 ms, nội suy thẳng) | docs/app/map-players.md |
+| `com.mh.o.sqv` / `com.mh.o.sqr` / `com.mh.o.sqs` | HUD top-left cluster / "PortraitCapture" (FrameBuffer of the standing `sqci`, 4 layers, circle mask) / its constants | `sqv.a1` 0x1cfd974, `sqr.a` 0x1ce4750; docs/app/hud-windows.md#khung-nhân-vật-góc-trên-trái |
 | `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |
 
 Add a row whenever a new screen's class is found.

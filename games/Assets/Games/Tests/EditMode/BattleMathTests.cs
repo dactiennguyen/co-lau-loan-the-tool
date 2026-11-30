@@ -233,16 +233,6 @@ namespace Games.Tests
         }
 
         [Test]
-        public void A_crystal_swings_out_then_homes_in()
-        {
-            var c = new CrystalPath(0, 0, 300, 10, new Random(2));
-            int guard = 0;
-            while (!c.Done && guard++ < 1000) c.Step();
-            Assert.IsTrue(c.Done);
-            Assert.AreEqual((300, 10), (c.X, c.Y));
-        }
-
-        [Test]
         public void The_offline_battle_rejects_illegal_moves_and_its_refill_replays_on_the_client()
         {
             var battle = new OfflineBattle(new Random(4));

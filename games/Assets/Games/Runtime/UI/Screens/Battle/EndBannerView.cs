@@ -9,7 +9,7 @@ namespace Games.UI.Screens
     sealed class EndBannerView
     {
         readonly Image _image;
-        readonly float _cx, _cy;
+        float _cx, _cy;
         string _key;
         int _tick = -1;
 
@@ -19,6 +19,13 @@ namespace Games.UI.Screens
             _cy = cy;
             _image = Bu.Sprite(parent, "End Banner", null, 0, 0, 0, 0);
             _image.enabled = false;
+        }
+
+        public void Move(float cx, float cy)
+        {
+            _cx = cx;
+            _cy = cy;
+            if (_tick >= 0) Present();
         }
 
         public bool Showing => _tick >= 0 && _tick < BattleEndBanner.Length;

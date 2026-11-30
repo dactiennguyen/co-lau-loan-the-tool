@@ -17,9 +17,10 @@ namespace Games.EditorTools
             "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
             "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
+            "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
         };
 
-        const int BattleSeed = 7;
+        const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
         const string BattleWorld = "M1+cx=0+cy=230+x=110+y=320+gender=1";
 
         static async Task<bool> BattleAt(GameApp app, LocalAuthService auth, string name)
@@ -51,13 +52,12 @@ namespace Games.EditorTools
                 app.Character.weaponLevel = arg;
                 app.Character.weaponElement = parts.Length > 2 && int.TryParse(parts[2], out int el) ? el : 0;
             }
-            int scaleBefore = HudPrefs.BoardScale;
-            HudPrefs.BoardScale = parts[0] == "battle" && arg > 0 ? arg : 100;
             BattleScreen s;
             Vector2Int size = Size();
             int stageWidth = Mathf.RoundToInt(Games.UI.Specs.HudStageSpec.Height * size.x / (float)size.y);
-            try { s = BattlePoses.Open(app, BattleSeed, stageWidth); }
-            finally { HudPrefs.BoardScale = scaleBefore; }
+            int seed = parts[0] == "battle-gem" && parts.Length > 3 && int.TryParse(parts[3], out int sd) ? sd : parts[0] == "battle-fill" ? BattlePeachSeed : BattleSeed;
+            if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
+            s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault);
             await Task.Delay(50);
             bool Input(BattleFlow f) => f.State == BattleFlow.Input && f.AcceptsInput;
             switch (parts[0])
@@ -65,6 +65,11 @@ namespace Games.EditorTools
                 case "battle":
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 40);
+                    break;
+                case "battle-resize":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 40);
+                    BattlePoses.Resize(s, 0);
                     break;
                 case "battle-turn":
                     Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Turn), "turn");
@@ -147,10 +152,33 @@ namespace Games.EditorTools
                 case "battle-attack":
                 case "battle-mobattack":
                 case "battle-miss":
+                case "battle-slash":
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
-                    BattlePoses.Attack(s, parts[0] == "battle-attack" ? 0 : 1, parts[0] == "battle-miss" ? BattleFighterSpec.Flags.Miss : 0);
+                    BattlePoses.Attack(s, parts[0] == "battle-attack" || parts[0] == "battle-slash" ? 0 : 1,
+                        parts[0] == "battle-miss" ? BattleFighterSpec.Flags.Miss : parts[0] == "battle-slash" ? BattleFighterSpec.Flags.Slash : 0);
                     BattlePoses.Step(s, arg);
+                    break;
+                case "battle-sword":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    Require(BattlePoses.KindMove(s, Games.Core.Match3.Piece.Sword), "sword");
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-fill":
+                case "battle-rage":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Charge(s, parts[0] == "battle-rage" ? 0 : BattlePeachRoom);
+                    Require(BattlePoses.KindMove(s, parts[0] == "battle-rage" ? Games.Core.Match3.Piece.Sword : Games.Core.Match3.Piece.Peach), parts[0]);
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-gem":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Wound(s, BattleBagHp);
+                    Require(BattlePoses.KindMove(s, (short)arg), "gem " + arg);
+                    BattlePoses.Step(s, parts.Length > 2 && int.TryParse(parts[2], out int gt) ? gt : 0);
                     break;
                 case "battle-wfx":
                     Require(BattlePoses.StepUntil(s, Input), "input");

@@ -3,7 +3,7 @@ namespace Games.Core.Specs
     // docs/app/battle-screen.md#bàn-cờ
     public static class BattleLayoutSpec
     {
-        public const int BoardScaleMin = 50, BoardScaleMax = 300;
+        public const int BoardScaleMin = 50, BoardScaleMax = 300, BoardScaleDefault = 100;
         public const int CellAt100Max = 56;
         public const int LandscapeTrim = 109;
         public const float MaxCellTrimH = 31.24f;
@@ -11,6 +11,16 @@ namespace Games.Core.Specs
         public const float TopFitTrim = 92.62f;
         public const int TopFitBase = 81;
         public const float TopTrim = 23.24f, TopBase = 11.62f;
+        public const int CharacterScaleDefault = 100, CharacterScaleMin = 50, CharacterScaleMax = 200;
+        public const int NoticeScaleMin = 25, NoticeScaleMax = 100;
+
+        // docs/app/battle-screen.md#khung-và-ô-bàn
+        public static class Frame
+        {
+            public const float Pad = 11.62f, RatioMin = 0.75f, RatioMax = 1.5f;
+            public const int Slice = 21;
+            public const int EvenAlpha = 128, OddAlpha = 179;
+        }
 
         // docs/app/battle-screen.md#hai-bên-chân-dung-tên-thanh
         public static class Side
@@ -19,10 +29,11 @@ namespace Games.Core.Specs
             public const int Raise = 16, MinTop = 48;
             public const int Width = 207;
             public const int PanelTop = 24;
-            public const int PanelHeightShort = 52, PanelHeightTall = 60, ShortShift = 12;
+            public const int PanelHeight = 60;
             public const int TroughX = 12, TroughY = 29, TroughW = 183, TroughH = 18;
-            public const int HpX = 15, HpY = 32, HpW = 177, HpH = 12;
+            public const int HpX = 15, HpY = 32, HpW = 177, HpH = 12, HpMinW = 12;
             public const int BarW = 183, BarH = 14, FillW = 179, FillH = 10, FillInset = 2;
+            public const int ManaY = 49, PowerY = 65;
             public const int BadgeLeftX = 32, BadgeRightX = 175, LineY = 13;
             public const int BadgeW = 64, BadgeH = 26;
             public const int NameLeftX = 68, NameRightX = 4, NameW = 135;
@@ -38,6 +49,30 @@ namespace Games.Core.Specs
             public const int RightGap = 52;
             public const int TierLeft = -60, TierRight = 32;
             public const int Tier = 2;
+        }
+
+        // docs/app/battle-screen.md#đồng-hồ-lượt
+        public static class Clock
+        {
+            public const float Drop = 2f, Half = 39.5f;
+            public const int Aside = 92, HalfW = 39;
+        }
+
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public static class Buttons
+        {
+            public const int Left = 8, Size = 52;
+            public static readonly int[] Bottom = { 248, 172, 96 };
+            public const int LabelLift = 2, LabelX = 26;
+            public const int Small = 44, ChatRight = 105, Pitch = 48;
+        }
+
+        // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
+        public static class Banner
+        {
+            public const float Cell = 52f, Min = 0.6f, Max = 1.3f;
+            public const float BandAlpha = 0.45f, BandHeight = 1.6f, BandEdge = 0.09f;
+            public const int BandEdgeMin = 2;
         }
 
         // docs/app/battle-screen.md#banner-thắngthua

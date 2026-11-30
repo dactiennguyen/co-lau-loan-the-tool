@@ -3,6 +3,7 @@ using Games.Core.Auth;
 using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.UI.Screens;
 
 namespace Games.Dev
@@ -19,7 +20,7 @@ namespace Games.Dev
                 : new BattleTarget { MobId = "mob" + index, Name = m.name, Level = m.level, Sprite = m.sprite, Element = m.element };
         }
 
-        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null)
+        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0)
         {
             var src = new OfflineBattleSource { Seed = seed };
             BattleStart start = null;
@@ -28,9 +29,16 @@ namespace Games.Dev
             for (int i = 0; i < 1000 && start == null; i++) src.Tick();
             BattleScreen screen = app.Get<BattleScreen>();
             screen.StageWidth = stageWidth;
+            screen.BoardScale = boardScale;
             screen.Begin(start, src);
             app.Show<BattleScreen>();
             return screen;
+        }
+
+        public static void Resize(BattleScreen s, int stageWidth)
+        {
+            s.StageWidth = stageWidth;
+            s.Relayout();
         }
 
         public static BattleFlow Flow(BattleScreen s) => s.Controller?.Flow;
@@ -59,6 +67,24 @@ namespace Games.Dev
             return f.TryMove(Rules.LegalMoves(f.Board)[0]);
         }
 
+        public static bool KindMove(BattleScreen s, short kind)
+        {
+            BattleFlow f = Flow(s);
+            if (f == null || !f.AcceptsInput) return false;
+            int n = f.Board.Size;
+            foreach (Move m in Rules.LegalMoves(f.Board))
+            {
+                Board b = f.Board.Clone();
+                short t = b[m.From(n)];
+                b[m.From(n)] = b[m.To(n)];
+                b[m.To(n)] = t;
+                bool[] hit = Rules.FindRuns(b, out _);
+                for (int i = 0; i < hit.Length; i++)
+                    if (hit[i] && Piece.Kind(b[i]) == kind) return f.TryMove(m);
+            }
+            return false;
+        }
+
         public static void Damage(BattleScreen s, int side, int amount, int flag = 0)
         {
             BattleStart start = s.Controller.Start;
@@ -85,14 +111,40 @@ namespace Games.Dev
             s.ShowBag();
         }
 
+        public static void Wound(BattleScreen s, int hp)
+        {
+            Fighter p = s.Controller.Start.Player;
+            p.Hp = hp;
+            p.Mana = 0;
+            p.Power = 0;
+            if (s.Source is OfflineBattleSource src && src.Battle != null)
+            {
+                src.Battle.Start.Player.Hp = hp;
+                src.Battle.Start.Player.Mana = 0;
+                src.Battle.Start.Player.Power = 0;
+            }
+            s.Stage.Panel(0).Set(p, true);
+        }
+
+        public static void Charge(BattleScreen s, int belowMax)
+        {
+            Fighter p = s.Controller.Start.Player;
+            p.Power = Math.Max(0, p.PowerMax - belowMax);
+            if (s.Source is OfflineBattleSource src && src.Battle != null) src.Battle.Start.Player.Power = p.Power;
+            s.Stage.Panel(0).Set(p, true);
+        }
+
         public static bool UseItem(BattleScreen s, int index)
         {
             BattleStart start = s.Controller.Start;
             return index < start.Items.Count && s.Controller.Use(start.Items[index].Slot);
         }
 
-        public static void Attack(BattleScreen s, int side, int flag = 0, bool rage = false) =>
+        public static void Attack(BattleScreen s, int side, int flag = 0, bool rage = false)
+        {
             s.Stage.Fighter(side).Attack(s.Stage.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, flag, rage);
+            s.Stage.Fighter(1 - side).Struck(BattleFighterSpec.Flags.SwordHits, s.Stage.Panel(1 - side).HpBar);
+        }
 
         public static void Chat(BattleScreen s) => s.ShowChat();
 
@@ -129,6 +181,34 @@ namespace Games.Dev
             }
             if (b.Controller != null) return "battle still running after " + ticks + " ticks";
             return w.Root.gameObject.activeSelf && w.View != null ? null : "world not back";
+        }
+
+        public static bool Enter(GameApp app, WorldScreen w, int mob, int ticks)
+        {
+            MapView v = w.View;
+            PlatformBody body = v?.Body;
+            if (body == null || !body.StartAttack()) return false;
+            v.ShowAttackPose();
+            v.Fight(mob);
+            if (w.Transition == null) return false;
+            long tick = GameTicker.Main.Tick;
+            v.Entities?.Update(tick);
+            BattleScreen b = app.Get<BattleScreen>();
+            for (int i = 0; i < ticks; i++)
+            {
+                if (w.Transition == null && b.Controller != null)
+                {
+                    b.StepOnce();
+                    continue;
+                }
+                if (body.State == MoveState.Attack) body.Step(0, false);
+                v.Move(0f, 0, 0, false);
+                v.Entities?.Update(++tick);
+                w.Transition?.Step();
+            }
+            w.Transition?.Dialog?.Present();
+            b.Controller?.Present(0);
+            return true;
         }
 
         public static bool Fight(WorldScreen w, int mob, int ticks)

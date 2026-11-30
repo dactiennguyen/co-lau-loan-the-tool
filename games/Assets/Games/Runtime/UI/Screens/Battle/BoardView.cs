@@ -15,7 +15,8 @@ namespace Games.UI.Screens
         const int N = BattleBoardSpec.Grid;
         const int Cell = BattleBoardSpec.Cell;
 
-        readonly RectTransform _root, _grid, _pieces;
+        readonly RectTransform _root, _grid, _pieces, _checker;
+        readonly Image _frame, _frameRed;
         readonly PieceView[] _cells = new PieceView[N * N];
         readonly List<PieceView> _all = new List<PieceView>();
         readonly SheetView _cursor, _arrow, _hint, _cursorTheirs, _arrowTheirs;
@@ -27,34 +28,33 @@ namespace Games.UI.Screens
         Move _hintMove;
         bool _hintOn;
 
-        public readonly int X, Y, U;
+        public int X { get; private set; }
+        public int Y { get; private set; }
+        public int U { get; private set; }
         public float Zoom => BattleGeometry.Zoom(U);
         public int Selected { get; private set; } = -1;
         public event Action<Move> Swiped;
         public Func<bool> CanTouch;
 
-        public BoardView(Transform parent, int x, int y, int u)
+        public BoardView(Transform parent, int x, int y, int u, int pad)
         {
-            X = x;
-            Y = y;
-            U = u;
-            float side = N * u;
-            Bu.Nine(parent, "Frame", BattleViewSpec.BoardFrame, BattleViewSpec.Open.FrameSlice,
-                x - BattleViewSpec.Open.FrameOut, y - BattleViewSpec.Open.FrameOut, side + 2 * BattleViewSpec.Open.FrameOut, side + 2 * BattleViewSpec.Open.FrameOut);
-            _root = Bu.Node(parent, "Board", x, y, side, side);
+            _checker = Bu.Node(parent, "Checker", 0, 0, N * Cell, N * Cell);
+            for (int r = 0; r < N; r++)
+                for (int c = 0; c < N; c++)
+                {
+                    Image sq = Bu.Sprite(_checker, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
+                    sq.color = new Color(0, 0, 0, BattleGeometry.CheckerAlpha(r, c));
+                }
+            _frame = Bu.Nine(parent, "Frame", BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _frameRed = Bu.Nine(parent, "Frame Red", BattleViewSpec.BoardFrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _frameRed.gameObject.SetActive(false);
+            _root = Bu.Node(parent, "Board");
             _root.gameObject.AddComponent<RectMask2D>();
             Image hit = UiKit.Image("Hit", _root, new Color(0, 0, 0, 0));
             UiKit.Stretch(hit.rectTransform);
             _input = hit.gameObject.AddComponent<BoardInput>();
             _input.Board = this;
             _grid = Bu.Node(_root, "Grid", 0, 0, N * Cell, N * Cell);
-            _grid.localScale = new Vector3(Zoom, Zoom, 1);
-            for (int r = 0; r < N; r++)
-                for (int c = 0; c < N; c++)
-                {
-                    Image sq = Bu.Sprite(_grid, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
-                    sq.color = (r + c) % 2 == 0 ? BattleViewSpec.Open.CheckerDark : BattleViewSpec.Open.CheckerLight;
-                }
             _pieces = Bu.Node(_grid, "Pieces");
             for (int i = 0; i < N * N; i++) _all.Add(new PieceView(_pieces, i));
             _cursor = new SheetView(_grid, "Cursor", BattleViewSpec.CursorSheetMine, BattleViewSpec.SheetDivisor);
@@ -69,6 +69,21 @@ namespace Games.UI.Screens
             _hint.Hide();
             _cursorTheirs.Hide();
             _arrowTheirs.Hide();
+            Layout(x, y, u, pad);
+        }
+
+        public void Layout(int x, int y, int u, int pad)
+        {
+            X = x;
+            Y = y;
+            U = u;
+            float side = N * u;
+            Bu.Box(_frame.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            Bu.Box(_frameRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            Bu.Box(_root, x, y, side, side);
+            _grid.localScale = new Vector3(Zoom, Zoom, 1);
+            Bu.At(_checker, x, y);
+            _checker.localScale = _grid.localScale;
         }
 
         public RectTransform Root => _root;
@@ -106,6 +121,12 @@ namespace Games.UI.Screens
                 int r = i / N, c = i % N;
                 _cells[i].Motion.Fall(c, r - (N + 1), c, r, b[i], (N - 1 - r) + c);
             }
+        }
+
+        public void Morph(IReadOnlyList<int> cells, int code)
+        {
+            for (int i = 0; i < cells.Count; i++)
+                _cells[cells[i]]?.Motion.Morph(code, BattleSkillSpec.Morph.First + i * BattleSkillSpec.Morph.Step);
         }
 
         public void ClearAll()
@@ -242,6 +263,8 @@ namespace Games.UI.Screens
         public void Present(float alpha)
         {
             foreach (PieceView p in _all) p.Present(alpha);
+            _frameRed.gameObject.SetActive(_cursorSide != 0);
+            _frame.gameObject.SetActive(_cursorSide == 0);
             SheetView cursor = _cursorSide == 0 ? _cursor : _cursorTheirs, arrow = _cursorSide == 0 ? _arrow : _arrowTheirs;
             (_cursorSide == 0 ? _cursorTheirs : _cursor).Hide();
             (_cursorSide == 0 ? _arrowTheirs : _arrow).Hide();

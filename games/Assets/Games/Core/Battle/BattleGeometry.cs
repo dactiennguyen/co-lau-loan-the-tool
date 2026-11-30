@@ -31,20 +31,67 @@ namespace Games.Core.Battle
             return Math.Max(100, 5 * (pct / 5));
         }
 
+        public static bool Fits(int h, int u) => u <= (h - BattleLayoutSpec.LandscapeTrim) / (float)G;
+
         public static (int x, int y) Origin(int w, int h, int u)
         {
             int x = (w - G * u) / 2;
-            int y = u <= (h - BattleLayoutSpec.LandscapeTrim) / (float)G
+            int y = Fits(h, u)
                 ? Round((h - G * u - BattleLayoutSpec.TopFitTrim) / 2.0 + BattleLayoutSpec.TopFitBase)
                 : Round((h - G * u - BattleLayoutSpec.TopTrim) / 2.0 + BattleLayoutSpec.TopBase);
             return (x, y);
         }
 
+        public static float FighterScale(int percent) =>
+            Math.Max(BattleLayoutSpec.CharacterScaleMin, Math.Min(BattleLayoutSpec.CharacterScaleMax, percent)) / 100f;
+
         public static float Zoom(int u) => u / (float)BattleBoardSpec.Cell;
 
+        public static int FramePad(int w, int h, int u)
+        {
+            float r = u / (float)Math.Max(1, CellAt100(w, h));
+            r = Math.Max(BattleLayoutSpec.Frame.RatioMin, Math.Min(BattleLayoutSpec.Frame.RatioMax, r));
+            return Round(BattleLayoutSpec.Frame.Pad * r);
+        }
+
+        public static float CheckerAlpha(int row, int col) =>
+            ((row + col) % 2 == 0 ? BattleLayoutSpec.Frame.EvenAlpha : BattleLayoutSpec.Frame.OddAlpha) / 255f;
+
+        public static int PanelTop(int boardY) => Math.Max(boardY - BattleLayoutSpec.Side.Raise, BattleLayoutSpec.Side.MinTop);
+
         public static (int left, int right, int top) Panels(int boardX, int boardY, int u) =>
-            (boardX - BattleLayoutSpec.Side.LeftGap, boardX + G * u + BattleLayoutSpec.Side.RightGap,
-                Math.Max(boardY - BattleLayoutSpec.Side.Raise, BattleLayoutSpec.Side.MinTop));
+            (boardX - BattleLayoutSpec.Side.LeftGap, boardX + G * u + BattleLayoutSpec.Side.RightGap, PanelTop(boardY));
+
+        public static (int x, int y) Clock(int h, int boardX, int boardY, int u)
+        {
+            if (Fits(h, u)) return (boardX + G * u / 2, Round(boardY - BattleLayoutSpec.Clock.Drop - BattleLayoutSpec.Clock.Half));
+            return (boardX - BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW,
+                PanelTop(boardY) + BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW);
+        }
+
+        public static int ButtonLeft(float safeInset = 0) => Round(BattleLayoutSpec.Buttons.Left + safeInset);
+
+        public static int ButtonTop(int h, int slot) => h - BattleLayoutSpec.Buttons.Bottom[slot] - BattleLayoutSpec.Buttons.Size;
+
+        public static int LabelTop(int h, int slot) => h - BattleLayoutSpec.Buttons.Bottom[slot] - BattleLayoutSpec.Buttons.LabelLift;
+
+        public static int ChatX(int w) => w - BattleLayoutSpec.Buttons.ChatRight - BattleLayoutSpec.Buttons.Small;
+
+        public static int SettingsX(int w) => ChatX(w) + BattleLayoutSpec.Buttons.Pitch;
+
+        public static float BannerScale(int u) =>
+            Math.Max(BattleLayoutSpec.Banner.Min, Math.Min(BattleLayoutSpec.Banner.Max, u / BattleLayoutSpec.Banner.Cell));
+
+        public static float NoticeScale(int percent) =>
+            Math.Max(BattleLayoutSpec.NoticeScaleMin, Math.Min(BattleLayoutSpec.NoticeScaleMax, percent)) / 100f;
+
+        public static int BandEdge(int boardSide) => Math.Max(BattleLayoutSpec.Banner.BandEdgeMin, Round(BattleLayoutSpec.Banner.BandEdge * boardSide));
+
+        public static (float x, float y, float w, float h) Cover(float w, float h, float tw, float th)
+        {
+            float s = Math.Max(w / tw, h / th);
+            return ((w - tw * s) / 2, (h - th * s) / 2, tw * s, th * s);
+        }
 
         public static int Inner(int n) => (G * n - BattleLayoutSpec.Spots.Arena) / 2;
 
@@ -59,6 +106,8 @@ namespace Games.Core.Battle
         }
 
         public static (int x, int y) BannerCenter(int w, int h) => (w / 2, h / 2 - BattleLayoutSpec.BannerRaise);
+
+        public static (int x, int y) BoardCenter(int boardX, int boardY, int u) => (boardX + G * u / 2, boardY + G * u / 2);
 
         public static int Round(double v) => (int)Math.Floor(v + 0.5);
     }

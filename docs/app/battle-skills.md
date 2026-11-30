@@ -487,6 +487,16 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 | `skill1/2/4.png`, `skill1/2/4grey.png` | biểu tượng trong hộp | `skills/` | 756×84 (bản ×2 của dải 378×42) |
 | `slot-focus.png` | góc ô đang chọn | `unclassified/slot-focus.png` | 56×56 |
 
+## Sửa 30/11 đêm
+
+- 1001: viên trên màn đổi sang Kiếm lửa lần lượt, viên đầu sau 15 tick, mỗi viên sau +4 (`sqmx.a74` 0x146f2d4, `sqbl.a` 0x146fbb0,
+  +4 ở 0x14706ec) qua `PieceMotion.Morph`.
+- 1004: ba hàng nổ ở `B − 10`, `B − 35`, `B − 60` (`sqnt.b_` 0x16b63e4), trước remake thấp hơn 20.
+- 1005/4005: nổ quanh `g` = x đích ± 10 (0x16bda0c, 0x16be470) kể cả khi lật; mỗi vụ nổ lấy lệch riêng `% 5`, `% 10` trên số có dấu.
+- Đòn trúng của kỹ năng (`SkillHitKind.Struck`) dùng tia `sqlc` của bên bị đánh với đếm của kỹ năng (cùng đường `sqmx.a(bên, n, t,
+  true)` như đòn kiếm). `Bars`, `Recoil` (4001, 4003) vẫn chưa áp: Còn mở (`sqll.g` 0x11f36a0, `sqll.c(side, 10)`).
+- Test `BattleLiveTests.Every_learned_skill_plays_something_when_cast_in_tick_play`: 27/27 mã vẽ ra hình khi dùng trong chế độ tick.
+
 ## Remake cần dựng
 
 Đã dựng (30/11), toạ độ và nhịp theo các mục trên; chưa so với video:

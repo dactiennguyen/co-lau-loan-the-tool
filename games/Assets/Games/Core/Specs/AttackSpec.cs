@@ -15,5 +15,11 @@ namespace Games.Core.Specs
         public const float SwitchInset = 10;
 
         public const int NpcPointLeft = 32, NpcPointUp = 48;
+
+        // docs/app/events/06-map-mobs.md#đổi-mục-tiêu-người-chơi
+        public static class Player
+        {
+            public const string Level = " lv", Hp = ": ", HpMax = "/", Thousands = ".";
+        }
     }
 }

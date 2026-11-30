@@ -10,32 +10,37 @@ namespace Games.Core.World
 
         public static int Server(int n) => (int)Math.Floor(n * (double)MapSpec.ClientPerServer);
 
-        public void SetMoveStat(int m)
+        public void SetLevel(int level)
         {
-            RunSpeed = Server(Math.Min(Math.Max(0, m) / PhysicsSpec.MoveStatStep + PhysicsSpec.RunBase, PhysicsSpec.RunMax));
-            JumpStrength = Math.Min(Math.Max(0, m) / PhysicsSpec.MoveStatStep + PhysicsSpec.JumpBase, PhysicsSpec.JumpMax);
+            RunSpeed = Server(Math.Min(Math.Max(0, level) / PhysicsSpec.LevelStep + PhysicsSpec.RunBase, PhysicsSpec.RunMax));
+            JumpStrength = Math.Min(Math.Max(0, level) / PhysicsSpec.LevelStep + PhysicsSpec.JumpBase, PhysicsSpec.JumpMax);
         }
 
         readonly MapLayout _layout;
         readonly float _width, _height;
-        float _pending;
+        readonly FrameTicks _ticks = new FrameTicks();
 
         public float X, Y;
+        public float PrevX, PrevY;
         int _airH, _airV;
 
         public MoveState State = MoveState.Stand;
         public bool FacingRight = true;
         public int StateTicks;
+        public long Steps;
+        public Action AfterStep;
+
+        public float Alpha => _ticks.Alpha;
 
         public PlatformBody(MapLayout layout, float x, float y)
         {
             _layout = layout;
             _width = layout.cols * MapSpec.ClientTile;
             _height = layout.rows * MapSpec.ClientTile;
-            X = x;
-            Y = y;
+            X = PrevX = x;
+            Y = PrevY = y;
             float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
-            if (s.HasValue) Y = s.Value;
+            if (s.HasValue) Y = PrevY = s.Value;
             else
             {
                 State = MoveState.Fall;
@@ -53,10 +58,8 @@ namespace Games.Core.World
         public void Update(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
             if (jump) _upLatch = true;
-            _pending += seconds;
-            while (_pending >= PhysicsSpec.Tick)
+            for (int n = _ticks.Advance(seconds); n > 0; n--)
             {
-                _pending -= PhysicsSpec.Tick;
                 Step(dir, vertical, _upLatch);
                 if (_upUsed || !upHeld) _upLatch = false;
             }
@@ -70,21 +73,32 @@ namespace Games.Core.World
         public void Step(int dir, int vertical, bool jump)
         {
             MoveState before = State;
+            PrevX = X;
+            PrevY = Y;
             _upUsed = false;
             LadderAnim();
-            if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall)) Fly(dir, vertical);
-            else
-            {
-                switch (State)
-                {
-                    case MoveState.Ladder: OnLadderTick(dir, vertical); break;
-                    case MoveState.GrabLadder: break;
-                    case MoveState.LeaveLadder: LeaveLadderTick(); break;
-                    case MoveState.Attack: AttackTick(); break;
-                    default: Walk(dir, vertical, jump); break;
-                }
-            }
+            AttackAnim();
+            if (!BufferedAttack()) Physics(dir, vertical, jump);
             StateTicks = State == before ? StateTicks + 1 : 0;
+            Steps++;
+            AfterStep?.Invoke();
+        }
+
+        void Physics(int dir, int vertical, bool jump)
+        {
+            if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall))
+            {
+                Fly(dir, vertical, jump);
+                return;
+            }
+            switch (State)
+            {
+                case MoveState.Ladder: OnLadderTick(dir, vertical); break;
+                case MoveState.GrabLadder: break;
+                case MoveState.LeaveLadder: LeaveLadderTick(); break;
+                case MoveState.Attack: break;
+                default: Walk(dir, vertical, jump); break;
+            }
         }
 
         void ClampTop() => Y = Math.Max(Y, PhysicsSpec.Height);

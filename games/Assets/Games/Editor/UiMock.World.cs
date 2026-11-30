@@ -32,6 +32,8 @@ namespace Games.EditorTools
         };
 
         static bool _selfOpened;
+        const int PetModeSearch = 4000, PetModeAfter = 3;
+        const float PetFrameSeconds = 1f / 60;
 
         public static string MapsDir() =>
             Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
@@ -95,6 +97,23 @@ namespace Games.EditorTools
             {
                 await Task.Delay(100);
                 Games.Dev.WorldPoses.Run(screen, run > 0);
+            }
+            if (values.TryGetValue("petticks", out float petTicks))
+            {
+                await Task.Delay(100);
+                int dir = values.TryGetValue("petdir", out float pd) ? (int)pd : 0;
+                Games.Dev.WorldPoses.PetFollow(screen, (int)petTicks, dir);
+            }
+            if (values.TryGetValue("petjump", out float petJump))
+            {
+                await Task.Delay(100);
+                Games.Dev.WorldPoses.PetJump(screen, (int)petJump, PetFrameSeconds);
+            }
+            if (values.TryGetValue("petmode", out float petMode))
+            {
+                await Task.Delay(100);
+                int got = Games.Dev.WorldPoses.PetUntil(screen, (int)petMode, PetModeSearch, PetModeAfter);
+                Debug.Log("[mock] pet mode " + (int)petMode + " after " + got + " ticks");
             }
             if (values.TryGetValue("self", out float self) && self != 0)
             {

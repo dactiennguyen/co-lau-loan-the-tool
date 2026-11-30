@@ -15,10 +15,12 @@ namespace Games.UI.Screens
 
         public int Target { get; private set; } = -1;
         public MapEntityLayer.NpcView TargetNpc { get; private set; }
+        public int TargetPlayer { get; private set; } = -1;
         public string TargetLabel
         {
             get
             {
+                if (TargetPlayer >= 0) return MapAttack.PlayerLabel(Roster?.Find(TargetPlayer));
                 if (TargetNpc != null) return TargetNpc.Place.name;
                 if (Entities == null || Target < 0 || Target >= Entities.Mobs.Count) return "";
                 MapEntityArt.Mob k = Entities.Mobs[Target].Kind;
@@ -43,15 +45,23 @@ namespace Games.UI.Screens
         {
             if (Body == null || Fighting >= 0 || !Body.StartAttack()) return false;
             _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
+            _boxSteps = Body.Steps;
             ShowAttackPose();
-            CheckAttackHit();
             PlaceFocus();
             return true;
         }
 
+        long _boxSteps = -1;
+
         void CheckAttackHit()
         {
-            if (Body == null || Body.State != MoveState.Attack || Fighting >= 0 || Entities == null) return;
+            if (Body == null || Body.State != MoveState.Attack || Fighting >= 0) return;
+            if (Body.AttackElapsed == 0 && _boxSteps != Body.Steps)
+            {
+                _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
+                _boxSteps = Body.Steps;
+            }
+            if (Entities == null) return;
             int hit = MapAttack.Target(_attackBox, Walkers());
             if (hit < 0) return;
             Target = hit;
@@ -64,24 +74,30 @@ namespace Games.UI.Screens
         {
             if (_hero == null || Body == null) return;
             _hero.FacingRight = Body.FacingRight;
-            _hero.Play(AttackSpec.Motion, CharacterMotion.Single(Body.AttackStep), false);
+            _hero.Hold(AttackSpec.Motion, Body.AttackStep);
         }
 
         public int SwitchTarget()
         {
             Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             var candidates = new List<(float x, float y)>();
+            var players = new List<int>();
+            if (Roster != null && Players != null)
+                foreach (MapPlayer p in Roster.List)
+                    if (Players.Players.TryGetValue(p.Id, out PlayerView v)) { players.Add(p.Id); candidates.Add(MapAttack.PlayerSwitchPoint(v.Feet.x, v.Feet.y)); }
             var npcs = new List<MapEntityLayer.NpcView>();
             if (Entities != null)
                 foreach (MapEntityLayer.NpcView n in Entities.Npcs)
                     if (n.Place.type == MapPlace.Npc) { npcs.Add(n); candidates.Add(MapAttack.NpcSwitchPoint(n.Place)); }
             List<MobWalker> mobs = Walkers();
             foreach (MobWalker w in mobs) candidates.Add((w.A, w.B));
-            int current = TargetNpc != null ? npcs.IndexOf(TargetNpc) : Target >= 0 ? npcs.Count + Target : -1;
+            int pc = players.Count, nc = pc + npcs.Count;
+            int current = TargetPlayer >= 0 ? players.IndexOf(TargetPlayer) : TargetNpc != null ? pc + npcs.IndexOf(TargetNpc) : Target >= 0 ? nc + Target : -1;
             int next = MapAttack.NextTarget(candidates, current, Camera.x, Camera.y, view.x, view.y);
             if (TargetNpc != null) TargetNpc.Selected = false;
-            TargetNpc = next >= 0 && next < npcs.Count ? npcs[next] : null;
-            Target = next >= npcs.Count ? next - npcs.Count : -1;
+            TargetPlayer = next >= 0 && next < pc ? players[next] : -1;
+            TargetNpc = next >= pc && next < nc ? npcs[next - pc] : null;
+            Target = next >= nc ? next - nc : -1;
             if (TargetNpc != null) TargetNpc.Selected = true;
             _manualTarget = next >= 0;
             PlaceFocus();
@@ -101,6 +117,7 @@ namespace Games.UI.Screens
             Fighting = index;
             _fightingSpeed = w.Speed;
             w.Speed = 0;
+            Entities.Mobs[index].Fighting = true;
             FightStarted?.Invoke(index);
         }
 
@@ -111,13 +128,13 @@ namespace Games.UI.Screens
             _fightUntil = float.PositiveInfinity;
             if (Fighting < 0 || Entities == null || Fighting >= Entities.Mobs.Count) { Fighting = -1; return; }
             Entities.Mobs[Fighting].Walker.Speed = _fightingSpeed;
+            Entities.Mobs[Fighting].Fighting = false;
             Fighting = -1;
         }
 
         void UpdateTarget()
         {
             if (Fighting >= 0 && GameClock.UnscaledTime >= _fightUntil) EndFight();
-            CheckAttackHit();
             if (Body != null && Entities != null && Fighting < 0 && !_manualTarget)
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
             PlaceFocus();

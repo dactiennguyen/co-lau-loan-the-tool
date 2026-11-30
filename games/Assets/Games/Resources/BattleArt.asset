@@ -88,6 +88,9 @@ MonoBehaviour:
   - key: mb_board_frame
     sprite: {fileID: 21300000, guid: 01d72b2d5561b41d9a4892b218e5bf65, type: 3}
     density: 2
+  - key: mb_board_frame_red
+    sprite: {fileID: 21300000, guid: 1f166c21e3cc047b69b097797f0e3e2b, type: 3}
+    density: 2
   - key: turn_mine
     sprite: {fileID: 21300000, guid: 0986b807dfd6d4094aea0e41bc0c3ddb, type: 3}
     density: 2
@@ -96,6 +99,9 @@ MonoBehaviour:
     density: 2
   - key: txt_no_move
     sprite: {fileID: 21300000, guid: 50aec512e97dd44d69e5b8b5653d56df, type: 3}
+    density: 2
+  - key: txt_revive
+    sprite: {fileID: 21300000, guid: 8138cb80f6b394228a24643d87dbcaf8, type: 3}
     density: 2
   - key: txt_miss
     sprite: {fileID: 21300000, guid: 47e206776d9d742f2925491134afeb07, type: 3}
@@ -217,7 +223,19 @@ MonoBehaviour:
   - key: 1003005
     sprite: {fileID: 21300000, guid: 87313d130bc2a47f7ba9e9252eafda77, type: 3}
     density: 1
+  - key: 99099
+    sprite: {fileID: 21300000, guid: c976107949191481e91168e2ee6e2b72, type: 3}
+    density: 1
   sheets:
+  - id: 9200
+    image: {fileID: 2800000, guid: cde4e8a3396fa4ced85b7be98eb5d9af, type: 3}
+    fx: {fileID: 4900000, guid: 48466e0ca4b5d46939d9ab3ed8408cdf, type: 3}
+  - id: 9207
+    image: {fileID: 2800000, guid: 66b9ababb31a0473d93444d7293fa260, type: 3}
+    fx: {fileID: 4900000, guid: 9e2e896991b5e497a81881fdc3d1a7a5, type: 3}
+  - id: 9210
+    image: {fileID: 2800000, guid: d36cab0067759484a8061fe1832021b9, type: 3}
+    fx: {fileID: 4900000, guid: ae6c20baef41444909e18dedd8c6347d, type: 3}
   - id: 9201
     image: {fileID: 2800000, guid: 7da094fd4fa8242eaa78bd78b35edcfe, type: 3}
     fx: {fileID: 4900000, guid: 1221b0d29debf423096412b35d19a42d, type: 3}
@@ -315,6 +333,16 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 625a97020cfb945c7b30ecbfdd740636, type: 3}
     fx: {fileID: 4900000, guid: 6fe225afc55004d9a9619c02a1c8fe5a, type: 3}
   clips:
+  - key: atk_dash
+    clip: {fileID: 8300000, guid: 73c7e7b52a630474da024a97d6b40ef9, type: 3}
+  - key: atk_miss
+    clip: {fileID: 8300000, guid: 648f579a3fa714433a9a5d76bea4c420, type: 3}
+  - key: atk_block
+    clip: {fileID: 8300000, guid: 56cb52e8e10c74e2c9f2f29eb8679c7b, type: 3}
+  - key: atk_hit_heavy
+    clip: {fileID: 8300000, guid: 3556a0ecb4e5944cf8be734cf7ba680f, type: 3}
+  - key: atk_revive
+    clip: {fileID: 8300000, guid: 1a8b10cedbbdb46baa62158334b486fc, type: 3}
   - key: atk_hit
     clip: {fileID: 8300000, guid: 75745ab48bd234ceca7451abc30c857e, type: 3}
   - key: atk_vs

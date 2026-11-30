@@ -33,13 +33,80 @@ namespace Games.Core.Specs
         public const int GroundProbeUp = 48;
         public const int StandBit = 0x10;
         public const string BaseRole = "base";
+        public const float UnitsPerPetPixel = 1f;
 
         public static bool Valid(int id) => id >= First && id <= Last;
 
-        // docs/app/character-sprites.md#thú-cưng-còn-mở
-        public static class Open
+        public static (int height, int width) Stage(int screenWidth, int screenHeight)
         {
-            public const float UnitsPerPetPixel = 1f;
+            if (screenWidth <= 0 || screenHeight <= 0) return (StageHeight, StageMinWidth);
+            int wide = (int)((long)StageHeight * screenWidth / screenHeight);
+            if (wide >= StageMinWidth) return (StageHeight, wide);
+            return ((int)((long)StageMinWidth * screenHeight / screenWidth), StageMinWidth);
+        }
+
+        public const int StageHeight = 500, StageMinWidth = 889;
+
+        // docs/app/character-sprites.md#thú-cưng-tệp
+        public static class Sheet
+        {
+            public const string FlyType = "fly", Idle = "idle", Emote = "emote", VariantRole = "variant", SleepRole = "sleep";
+            public const string Move = "move", Jump = "jump", Fly = "fly", Hang = "hang", IdleFlavor = "idle_flavor";
+            public const int NoValue = -1, Loops = 1, Cooldown = 125, GapMin = 75, GapMax = 200, SleepAfter = 500;
+            public const double Weight = 1, Chance = 1;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-ngẫu-nhiên
+        public static class Random
+        {
+            public const ulong Golden = 0x9E3779B97F4A7C15UL, MixA = 0xBF58476D1CE4E5B9UL, MixB = 0x94D049BB133111EBUL;
+            public const double UnitScale = 1.0 / (1L << 53);
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-mặt-đất
+        public static class Ground
+        {
+            public const int Tile = 48;
+            public const int SlopeBit = 0x40, DownRightBit = 0x02, UpRightBit = 0x01;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-đi-theo
+        public static class Follow
+        {
+            public const int Behind = 48, BehindFlying = 96, FlyBehind = 75, FlyBehindFlying = 108;
+            public const int Hover = 20, HangBelow = 3;
+            public const int ProbeUp = 48, ProbeDown = 4, OwnerAirGap = 12, StartGap = 12;
+            public const int CatchUpFrom = 96, CatchUpDivisor = 4, CatchUpCap = 3;
+            public const int ClimbMin = 12, ClimbPerSpeed = 2, ClimbExtra = 2;
+            public const int BobMin = 2, BobMax = 5;
+            public const int HoverMin = 12, HoverMax = 18;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-đi-theo
+        public static class Owner
+        {
+            public const int Stand = 0, Run = 1, Slash = 4;
+            public static readonly int[] LadderStates = { 2, 3, 8 }, AirStates = { 5, 6, 7 };
+            public const int Speed = 6;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-động-tác
+        public static class Motion
+        {
+            public const int Idle = 0, Move = 1, Jump = 2, Fly = 3, Hang = 4;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-động-tác
+        public static class Mode
+        {
+            public const int Move = 0, Base = 1, Variant = 2, Emote = 3, Rest = 4, Sleep = 5;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-vẽ
+        public static class Smooth
+        {
+            public const int Limit = 96;
+            public const long NoTick = -1;
         }
     }
 

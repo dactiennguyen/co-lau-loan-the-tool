@@ -148,48 +148,6 @@ namespace Games.Core.Battle
         }
     }
 
-    public sealed class CrystalPath
-    {
-        public int X, Y;
-        readonly int _midX, _midY, _toX, _toY;
-        int _speed;
-        public bool ReachedMid { get; private set; }
-        public bool Done { get; private set; }
-        public int Age { get; private set; }
-
-        public CrystalPath(int x, int y, int toX, int toY, Random rng)
-        {
-            X = x;
-            Y = y;
-            _toX = toX;
-            _toY = toY;
-            int swing = BattleParticleSpec.SwingBase + rng.Next(BattleParticleSpec.SwingRandom);
-            _midX = (x + toX) / 2;
-            _midY = (y + toY) / 2;
-            if (Math.Abs(toX - x) < Math.Abs(toY - y)) _midX += swing;
-            else _midY -= swing;
-        }
-
-        public void Step()
-        {
-            if (Done) return;
-            Age++;
-            if (!ReachedMid)
-            {
-                _speed++;
-                X = Toward(X, _midX, _speed);
-                Y = Toward(Y, _midY, _speed);
-                ReachedMid = X == _midX && Y == _midY;
-                return;
-            }
-            X = Toward(X, _toX, Math.Max(1, Math.Abs(_toX - X) / BattleParticleSpec.HomeDivisor));
-            Y = Toward(Y, _toY, Math.Max(1, Math.Abs(_toY - Y) / BattleParticleSpec.HomeDivisor));
-            Done = X == _toX && Y == _toY;
-        }
-
-        static int Toward(int a, int b, int step) => a < b ? Math.Min(b, a + step) : Math.Max(b, a - step);
-    }
-
     public sealed class VsDialogModel
     {
         public int Slide { get; private set; } = BattleVsSpec.Slide;
@@ -201,6 +159,7 @@ namespace Games.Core.Battle
         public bool Ready;
         public bool Closed { get; private set; }
         public bool TimedOut { get; private set; }
+        public readonly VsSpark Spark = new VsSpark();
 
         public void Step()
         {
@@ -227,6 +186,7 @@ namespace Games.Core.Battle
                 }
             }
             if (Closed) return;
+            Spark.Step();
             Left--;
             if (Left < 0)
             {
@@ -240,5 +200,38 @@ namespace Games.Core.Battle
             Closed = true;
             TimedOut = true;
         }
+    }
+
+    public sealed class VsSpark
+    {
+        public int Ticks { get; private set; }
+        public int Frame { get; private set; }
+        public int Spread { get; private set; }
+        public bool Burst { get; private set; }
+        public bool Done { get; private set; }
+
+        public void Step()
+        {
+            if (Done) return;
+            Ticks++;
+            if (Ticks % 2 == 0) return;
+            if (!Burst)
+            {
+                Frame++;
+                if (Frame < BattleSparkSpec.LastFrame) return;
+                Frame = BattleSparkSpec.LastFrame;
+                Burst = true;
+                return;
+            }
+            Spread += BattleSparkSpec.Spread;
+            Frame--;
+            if (Frame >= 0) return;
+            Frame = 0;
+            Done = true;
+        }
+
+        public int Count => Done ? 0 : Burst ? BattleSparkSpec.Dx.Length : 1;
+
+        public (int dx, int dy) Offset(int i) => Burst ? (BattleSparkSpec.Dx[i] * Spread, BattleSparkSpec.Dy[i] * Spread) : (0, 0);
     }
 }

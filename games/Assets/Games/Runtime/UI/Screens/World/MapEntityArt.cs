@@ -54,6 +54,7 @@ namespace Games.UI.Screens
             public int level, sprite, kind, count, col, row;
             public int element = -1;
             public int mapSprite = -1;
+            public int iq;
         }
 
         [Serializable]

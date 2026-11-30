@@ -20,7 +20,14 @@ namespace Games.UI.Screens
         sealed class Crystal
         {
             public SheetView View;
-            public CrystalPath Path;
+            public CrystalFlight Path;
+            public int Action;
+        }
+
+        sealed class GemSpray
+        {
+            public readonly List<SheetView> Views = new List<SheetView>();
+            public GemBurst Burst;
             public int Action;
         }
 
@@ -42,6 +49,7 @@ namespace Games.UI.Screens
         readonly System.Random _rng;
         readonly Floating[] _damage = new Floating[2];
         readonly List<Crystal> _crystals = new List<Crystal>();
+        readonly List<GemSpray> _sprays = new List<GemSpray>();
         readonly List<Burst> _bursts = new List<Burst>();
         readonly List<Stars> _stars = new List<Stars>();
         Floating _combo;
@@ -59,6 +67,7 @@ namespace Games.UI.Screens
             get
             {
                 foreach (Crystal c in _crystals) if (!c.Path.Done) return true;
+                foreach (GemSpray p in _sprays) if (!p.Burst.Done) return true;
                 foreach (Burst b in _bursts) if (b.Age < b.Length) return true;
                 return false;
             }
@@ -92,15 +101,28 @@ namespace Games.UI.Screens
             _stars.Add(s);
         }
 
-        public void Fly(float x, float y, float toX, float toY, int kind)
+        public void Fly(float x, float y, float toX, float toY, int stageWidth)
         {
             var c = new Crystal
             {
                 View = new SheetView(_root, "Crystal", BattleParticleSpec.CrystalSheet, BattleViewSpec.SheetDivisor),
-                Path = new CrystalPath((int)x, (int)y, (int)toX, (int)toY, _rng),
-                Action = BattleParticleSpec.CrystalActionBase + Math.Max(0, kind),
+                Path = new CrystalFlight((int)x, (int)y, (int)toX, (int)toY, stageWidth, _rng.Next),
+                Action = Gem.Action(0),
             };
+            c.View.Hide();
             _crystals.Add(c);
+        }
+
+        public void Spray(float x, float y, GemTarget box, int sheetIndex)
+        {
+            var p = new GemSpray { Burst = new GemBurst((int)x, (int)y, box, _rng.Next, () => _rng.Next(int.MinValue, int.MaxValue)), Action = Gem.Action(sheetIndex) };
+            for (int i = 0; i < p.Burst.Bits.Length; i++)
+            {
+                var v = new SheetView(_root, "Gem Bit", BattleParticleSpec.CrystalSheet, BattleViewSpec.SheetDivisor);
+                v.Hide();
+                p.Views.Add(v);
+            }
+            _sprays.Add(p);
         }
 
         public void Explode(int sheet, float x, float y, int delay)
@@ -123,8 +145,15 @@ namespace Games.UI.Screens
             if (_combo != null && _combo.Age < _combo.Life) _combo.Age++;
             for (int i = _crystals.Count - 1; i >= 0; i--)
             {
-                _crystals[i].Path.Step();
+                _crystals[i].Path.Tick();
                 if (_crystals[i].Path.Done) Drop(_crystals[i].View, () => _crystals.RemoveAt(i));
+            }
+            for (int i = _sprays.Count - 1; i >= 0; i--)
+            {
+                _sprays[i].Burst.Tick();
+                if (!_sprays[i].Burst.Done) continue;
+                foreach (SheetView v in _sprays[i].Views) UnityEngine.Object.Destroy(v.Root.gameObject);
+                _sprays.RemoveAt(i);
             }
             for (int i = _bursts.Count - 1; i >= 0; i--)
             {
@@ -154,7 +183,14 @@ namespace Games.UI.Screens
         {
             foreach (Floating f in _damage) Show(f);
             Show(_combo);
-            foreach (Crystal c in _crystals) c.View.ShowTick(c.Action, c.Path.Age, c.Path.X, c.Path.Y, false, FxAnchorCenter);
+            foreach (Crystal c in _crystals) c.View.Show(c.Action, c.Path.Frame, c.Path.X, c.Path.Y, false, FxAnchorCenter);
+            foreach (GemSpray p in _sprays)
+                for (int k = 0; k < p.Views.Count; k++)
+                {
+                    GemBurst.Bit b = p.Burst.Bits[k];
+                    if (!p.Burst.Shown || !b.Visible) p.Views[k].Hide();
+                    else p.Views[k].ShowTick(p.Action, b.Phase + b.Age, b.X, b.Y, false, FxAnchorCenter);
+                }
             foreach (Burst b in _bursts)
             {
                 if (b.Delay > 0) b.View.Hide();

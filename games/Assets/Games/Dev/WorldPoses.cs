@@ -55,6 +55,65 @@ namespace Games.Dev
             view.Layout();
         }
 
+        public static int PetFollow(WorldScreen screen, int ticks, int dir)
+        {
+            MapView view = screen.View;
+            PlatformBody body = view?.Body;
+            if (body == null || view.Players == null) return 0;
+            screen.Unfollow();
+            for (int i = 0; i < ticks; i++) body.Step(dir, false);
+            view.Feet = new Vector2(body.X, body.Y);
+            CharacterRig hero = view.Hero;
+            if (hero != null)
+            {
+                hero.FacingRight = body.FacingRight;
+                if (body.State == MoveState.Run) hero.Play(MotionSpec.RunMotion, MotionSpec.RunSteps);
+                else hero.Play(Games.UI.Specs.CharacterRigSpec.Stand, MotionSpec.Stand);
+            }
+            view.Follow();
+            return ticks;
+        }
+
+        public static MoveState PetJump(WorldScreen screen, int frames, float frameSeconds)
+        {
+            MapView view = screen.View;
+            PlatformBody body = view?.Body;
+            if (body == null) return MoveState.Stand;
+            screen.Unfollow();
+            for (int f = 0; f < frames; f++) body.Update(frameSeconds, 0, 0, f == 0);
+            view.Feet = new Vector2(body.X, body.Y);
+            CharacterRig hero = view.Hero;
+            if (hero != null)
+            {
+                int Pick(int[] table) => table[System.Math.Min(System.Math.Max(body.StateTicks, 0), table.Length - 1)];
+                switch (body.State)
+                {
+                    case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, CharacterMotion.Single(Pick(MotionSpec.JumpUp)), false); break;
+                    case MoveState.Fall: hero.Play(MotionSpec.FallMotion, CharacterMotion.Single(Pick(MotionSpec.FallDown)), false); break;
+                    case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
+                    default: hero.Play(Games.UI.Specs.CharacterRigSpec.Stand, MotionSpec.Stand); break;
+                }
+            }
+            view.Layout();
+            return body.State;
+        }
+
+        public static int PetUntil(WorldScreen screen, int mode, int maxTicks, int after)
+        {
+            MapView view = screen.View;
+            PetView pet = view?.Players?.HeroPet;
+            if (pet?.Model == null) return -1;
+            int t = 0;
+            while (t < maxTicks && pet.Model.Animator.Mode != mode)
+            {
+                view.Players.StepPets(1);
+                t++;
+            }
+            if (pet.Model.Animator.Mode == mode) view.Players.StepPets(after);
+            view.Layout();
+            return pet.Model.Animator.Mode == mode ? t : -1;
+        }
+
         public static void SetPlayers(int count) => MockPlayers.Count = count;
 
         public static int PlayerCount(WorldScreen screen) => screen.View?.Players?.Players.Count ?? 0;

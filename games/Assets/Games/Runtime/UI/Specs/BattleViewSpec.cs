@@ -11,7 +11,7 @@ namespace Games.UI.Specs
         public const string PiecePrefix = "chess_piece_";
         public const string Crystal = "chess_crystal";
         public const string Numbers = "mb_numbers";
-        public const string BoardFrame = "mb_board_frame";
+        public const string BoardFrame = "mb_board_frame", BoardFrameRed = "mb_board_frame_red";
         public const string Win = "text_win", Lose = "text_lose";
         public const string TurnMine = "turn_mine", TurnTheirs = "turn_theirs", NoMove = "txt_no_move", Waiting = "txt_waiting";
         public const string CountGold = "txt_con_gold", CountRed = "txt_con_red", TurnsGold = "txt_luot_gold", TurnsRed = "txt_luot_red";
@@ -52,9 +52,8 @@ namespace Games.UI.Specs
             public const string Leave = "Thoát";
             public const string Auto = "battle_manual", AutoLabel = "Tự chơi";
             public const string Chat = "iconchat", ChatLabel = "Chat", Settings = "battle_setting";
-            public const int Size = 52, SmallSize = 44;
-            public const int ChatRight = 105;
             public const int LabelFont = 16;
+            public const float DisabledInk = 0.62f;
             public const string NotYourTurn = "Chưa tới lượt của bạn.";
             public const string AutoOn = "Bạn tự đánh tiếp trận này.";
             public const string ConfirmTitle = "Chú ý", ConfirmBody = "Bạn muốn thoát khỏi trận đấu", Yes = "Có", No = "Không";
@@ -65,27 +64,14 @@ namespace Games.UI.Specs
         {
             public const string Panel = "panel_plain", Dragon = "hdragon", Spark = "crystal_blue";
             public const int PanelSlice = 20;
-            public const int NameTop = 12, LevelTop = 40, IqTop = 64;
+            public static readonly Color Ink = Color.black;
         }
 
-        // docs/app/battle-video.md#bố-cục-một-khung-ảnh-2400×1080
+        // docs/app/battle-screen.md#còn-mở-bố-cục
         public static class Open
         {
-            public const float ClockRaise = 41;
-            public const float ButtonX = 34.5f;
-            public static readonly float[] ButtonY = { 225.5f, 300.9f, 377.3f };
-            public const float AutoY = 150f;
-            public const float LabelDrop = 34f;
-            public const float SettingsRight = 79f, SettingsY = 22.5f;
-            public const float FrameOut = 7f, FrameSlice = 16f;
-            public static readonly Color CheckerDark = new Color(0, 0, 0, 0.45f), CheckerLight = new Color(0, 0, 0, 0.3f);
-            public const bool TallPanel = true;
-            public const int ManaRowY = 49, PowerRowY = 65;
             public const int PanelSlice = 20;
-            public const float BarRate = 0.3f;
-            public const int LungeGap = 25;
             public const float BannerRise = 1f;
-            public const float FighterScale = 1f;
             public const float EndDensity = 1f;
             public const int ExplosionDelay = 0;
         }

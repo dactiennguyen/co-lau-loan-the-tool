@@ -38,6 +38,8 @@ namespace Games.UI.Specs
             public static readonly string[] MaxMark = { "tối đa 120 %", "200 %", "100 %" };
             public const int Default100 = 100;
             public const string Vibrate = "Rung máy khi chí mạng";
+            public const string MaxPrefix = "tối đa ", Percent = " %";
+            public const float CheckGap = 6, CheckBottom = 8;
         }
 
         // docs/app/battle-ui.md#chat-trong-trận-comgesqbq

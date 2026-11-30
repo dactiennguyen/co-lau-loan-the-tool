@@ -41,16 +41,32 @@ namespace Games.Core.Specs
     // docs/app/battle-screen.md#hạt-bay-sau-khi-ăn
     public static class BattleParticleSpec
     {
-        public const int CrystalSheet = 9209, CrystalActionBase = 1;
+        public const int CrystalSheet = 9209, CrystalActionBase = 9;
         public const int Center = 3;
         public const int SwingBase = 20, SwingRandom = 40;
-        public const int HomeDivisor = 28;
+        public const int SwingStep = 14, SpeedRandom = 4;
+        public const int HomeSpeed = 20, HomeSteps = 2;
+        public const int SwordJitter = 10;
         public const int Stars = 20;
         public const float StarStep = 18f;
         public const int StarSheet = 9204;
         public const int StarSpread = 35;
         public const int ComboLife = 12;
         public const int ComboFirst = 2;
+
+        // docs/app/battle-screen.md#chùm-6-hạt-commhsqld
+        public static class Burst
+        {
+            public const int Count = 6, Delay = 4, StartJitter = 13, StepX = 30, StepY = 40, Phase = 13;
+            public const int BarTrim = 2, FighterShrink = 2;
+        }
+    }
+
+    // docs/app/battle-screen.md#thanh-chạy-commhsqoy
+    public static class BattleBarSpec
+    {
+        public const int Divisor = 6, SnapWithin = 5;
+        public const int GrowSnapTenths = 3, Tenths = 10;
     }
 
     // docs/app/battle-transition.md#banner-thắngthua
@@ -72,16 +88,28 @@ namespace Games.Core.Specs
         public const int Hold = 20;
         public const int Timeout = 2000;
         public const int OpponentDrop = 128;
-        public const int PortraitInset = 4, PortraitW = 58, PortraitH = 92, OpponentPortraitX = 238, PortraitFoot = 3;
+        public const int PortraitInset = 4, PortraitW = 58, PortraitH = 92, OpponentPortraitX = 238;
+        public const int PortraitShift = 4;
         public const int MidSize = 20, MidDrop = 104;
-        public const int DragonX = 39, DragonY = 0, DragonW = 68, DragonH = 48, DragonFileW = 107, DragonFileH = 78;
-        public const int DragonInsetX = 9, DragonInsetY = 5;
+        public const int DragonX = 39, DragonY = 0, DragonW = 68, DragonH = 48;
+        public const int DragonInsetX = 9, DragonLift = 5;
         public const int NameFont = 18, LevelFont = 16, NameWidth = 100;
+        public const int NameLine = 22, LevelLine = 20;
+        public const int TextTop = 8, TextGap = 4, IconSize = 15, IconGap = 2;
         public const string Level = "Cấp: ", Iq = "IQ: ";
         public static readonly int[] IqBelow = { 3, 7, 10 };
         public static readonly string[] IqNames = { "Siêu gà", "Bờm", "Ma lanh" };
         public const int IqFast = 11;
         public const string IqFastName = "Tốc chiến", IqTopName = "Tuyệt đỉnh";
-        public const int SparkFrames = 3, SparkSize = 15, SparkFade = 15, SparkFadeStep = 3;
+    }
+
+    // docs/app/battle-transition.md#lấp-lánh-giữa-commhsqeo
+    public static class BattleSparkSpec
+    {
+        public const int Frames = 3, Size = 15;
+        public const int LastFrame = 2;
+        public const int Spread = 5;
+        public static readonly int[] Dx = { 1, 0, -1, 0, 1, 1, -1, -1 };
+        public static readonly int[] Dy = { 0, 1, 0, -1, 1, -1, 1, -1 };
     }
 }

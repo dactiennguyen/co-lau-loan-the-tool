@@ -21,6 +21,7 @@ namespace Games.Core.Specs
             public static readonly int[] Hurt = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
             public static readonly int[] Back = { 0, 0, 0, 0, 0 };
             public static readonly int[] Down = { 0 };
+            public static readonly int[] Cast = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
             public const int FrameW = 84, FrameH = 81;
         }
 
@@ -43,14 +44,39 @@ namespace Games.Core.Specs
             public const int Rage = 9200, Shield = 9207;
             public const int Side = 5, Below = 11;
             public const int TextDrop = 20, TextTicks = 10;
-            public const string Miss = "txt_miss", Block = "txt_block";
+            public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
             public const string Dash = "atk_dash", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
+        }
+
+        // docs/app/battle-fighters.md#bóng-dưới-chân-commhsqcg
+        public static class Shadow
+        {
+            public const string Key = "99099";
+            public const int W = 26, Drop = 2;
+        }
+
+        // docs/app/battle-fighters.md#tia-trúng-đòn-commhsqlc
+        public static class Spark
+        {
+            public const int Count = 15, Sheet = 9209, Action = 1;
+            public const int Trim = 5;
+            public const int StartTicks = 10;
+            public const int BackX = 5, SpreadX = 80, SpreadY = 100;
+            public const int GlideX = 4, GlideY = 8, Jitter = 2;
+            public const int Land = 4, Fall = 5, Floor = 40;
+        }
+
+        // docs/app/battle-fighters.md#vết-chém-sqee
+        public static class SlashMark
+        {
+            public const int Image = SkillFxSpec.Sword.SlashImage, W = SkillFxSpec.Sword.SlashW, H = SkillFxSpec.Sword.SlashH;
+            public static readonly int[][] Frames = SkillFxSpec.Sword.SlashFrames;
+            public static readonly int[] Ticks = SkillFxSpec.Sword.SlashTicks;
         }
 
         // docs/app/battle-fighters.md#còn-mở
         public static class Open
         {
-            public static readonly int[] CastSteps = { 0 };
             public const int RageLastAction = 1;
         }
     }

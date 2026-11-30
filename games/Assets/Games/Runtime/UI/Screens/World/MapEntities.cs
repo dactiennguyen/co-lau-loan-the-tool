@@ -245,7 +245,9 @@ namespace Games.UI.Screens
             readonly MapEntityArt.Mob _kind;
             readonly MobWalker _walker;
             readonly FxView _sprite;
-            readonly FxAction _walk;
+            readonly FxAction _walk, _hit;
+            bool _fighting;
+            long _fightFrom = long.MinValue;
             readonly RectTransform _label;
             readonly Image _box;
             readonly RawImage _icon;
@@ -264,6 +266,7 @@ namespace Games.UI.Screens
                 FxSheet fx = layer._art != null ? layer._art.Fx(sheet) : null;
                 if (fx == null && layer._art != null) fx = layer._art.Fx(sheet = MobLabel.BlobSheet(kind.element));
                 _walk = fx?.Action(0);
+                _hit = fx?.Action(MobSpec.Fight.Action) ?? _walk;
                 int w = (_walk?.Width ?? MapEntityViewSpec.Mob.BoxDefault) / 2, h = (_walk?.Height ?? MapEntityViewSpec.Mob.BoxDefault) / 2;
                 _walker = MobWalker.AtTile(col, row, w, h, speed, dir, index);
                 _walker.SpeedScale = MapEntityViewSpec.Ticks.MobSpeedScale;
@@ -300,6 +303,16 @@ namespace Games.UI.Screens
             public MobWalker Walker => _walker;
             public MapEntityArt.Mob Kind => _kind;
 
+            public bool Fighting
+            {
+                get => _fighting;
+                set
+                {
+                    _fighting = value;
+                    _fightFrom = long.MinValue;
+                }
+            }
+
             public void Recolor() => _name.color = UiKit.FromArgb(MobNameColor.Of(_kind.kind, _kind.level, _layer._playerLevel));
 
             public void Step()
@@ -312,7 +325,9 @@ namespace Games.UI.Screens
                 if (_sprite != null)
                 {
                     _sprite.Place(_walker.A, _walker.B + MobSpec.Label.SpriteDrop);
-                    _sprite.Show(_walk, _walk.StepAt(tick + _walker.Index * MapEntityViewSpec.Ticks.MobPhase), _walker.FacingRight);
+                    if (_fighting && _fightFrom == long.MinValue) _fightFrom = tick;
+                    if (_fighting) _sprite.Show(_hit, _hit.StepAt(tick - _fightFrom), _walker.FacingRight);
+                    else _sprite.Show(_walk, _walk.StepAt(tick + _walker.Index * MapEntityViewSpec.Ticks.MobPhase), _walker.FacingRight);
                 }
                 float nameWidth = _name.preferredWidth / _layer._unit;
                 (float left, float top, float width) = MobLabel.Box(_walker, nameWidth, _kind.element);

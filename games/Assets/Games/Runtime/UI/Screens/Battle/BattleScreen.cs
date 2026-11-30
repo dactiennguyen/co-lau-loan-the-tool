@@ -23,6 +23,7 @@ namespace Games.UI.Screens
 
         internal BattleController Controller => _controller;
         internal int StageWidth;
+        internal int BoardScale;
         internal IBattleSource Source => _source;
         internal BattleStage Stage => _stage;
 
@@ -61,7 +62,8 @@ namespace Games.UI.Screens
             if (StageWidth > 0) w = StageWidth;
             var rng = new System.Random();
             RectTransform node = UiKit.Stretch(UiKit.Node("Stage", _host));
-            _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, HudPrefs.BoardScale, rng);
+            _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, Scale, rng,
+                Bu.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng);
             _controller.Left += OnLeft;
             _stage.Buttons.Skill += () => Gate(OpenSkills);
@@ -74,6 +76,17 @@ namespace Games.UI.Screens
             _lastTick = long.MinValue;
             _controller.Begin();
             _controller.Present(0);
+        }
+
+        int Scale => BoardScale > 0 ? BoardScale : HudPrefs.BoardScale;
+
+        internal void Relayout()
+        {
+            if (_stage == null) return;
+            (int w, int h) = Bu.StageSize();
+            if (StageWidth > 0) w = StageWidth;
+            float inset = Bu.SafeInset();
+            if (_stage.Stale(w, h, Scale, inset)) _stage.Layout(w, h, Scale, inset);
         }
 
         void Close()
@@ -173,6 +186,7 @@ namespace Games.UI.Screens
         void Present()
         {
             if (_controller == null) return;
+            Relayout();
             float exact = GameTicker.Main.Now / PhysicsSpec.Tick;
             float alpha = GameClock.Frozen ? 0 : Mathf.Clamp01(exact - Mathf.Floor(exact));
             _controller.Present(alpha);

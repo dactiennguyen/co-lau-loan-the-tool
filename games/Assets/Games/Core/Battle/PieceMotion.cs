@@ -23,8 +23,9 @@ namespace Games.Core.Battle
         public int Sheet = -1;
         public int Code = -1;
         int _clearAt, _velocity, _bounce = -1, _amplitude, _box;
+        int _morphCode = -1, _morphIn;
 
-        public bool Busy => Delay > 0 || Row == BattleBoardSpec.RowClear || Row == BattleBoardSpec.RowFall ||
+        public bool Busy => _morphIn > 0 || Delay > 0 || Row == BattleBoardSpec.RowClear || Row == BattleBoardSpec.RowFall ||
                             Row == BattleBoardSpec.RowSwap || (Row == BattleBoardSpec.RowBox && _box >= 0) || _bounce >= 0;
 
         public int Bounce => _bounce;
@@ -102,8 +103,19 @@ namespace Games.Core.Battle
             _bounce = -1;
         }
 
+        public void Morph(int code, int delay)
+        {
+            _morphCode = code;
+            _morphIn = Math.Max(1, delay);
+        }
+
         public void Step()
         {
+            if (_morphIn > 0 && --_morphIn == 0)
+            {
+                Code = _morphCode;
+                Sheet = SheetOf(_morphCode);
+            }
             if (_bounce >= 0 && ++_bounce >= BattleBoardSpec.BounceTicks) _bounce = -1;
             if (Delay >= 1)
             {

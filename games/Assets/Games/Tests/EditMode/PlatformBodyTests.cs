@@ -81,10 +81,10 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Jump_strength_from_the_move_stat_is_also_the_fall_cap()
+        public void Jump_strength_from_the_level_is_also_the_fall_cap()
         {
             var b = new PlatformBody(Field(), 30, 0);
-            b.SetMoveStat(0);
+            b.SetLevel(0);
             Assert.AreEqual((14, 10), (b.JumpStrength, b.RunSpeed));
             float last = 0;
             for (int i = 0; i < 9; i++) { float y = b.Y; b.Step(0, false); last = b.Y - y; }

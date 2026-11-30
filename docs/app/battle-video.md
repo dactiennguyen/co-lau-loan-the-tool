@@ -16,6 +16,12 @@ bản đồ → trận → bản đồ: chưa đo, cần một phiên quay khác
 
 ## Bố cục (một khung, ảnh 2400×1080)
 
+> **Đã kiểm bằng binary (30/11 tối).** Ảnh chụp lúc thanh "Bảng ghép" ở **50 %** (u = 24); mặc định game là 100 % (u = 48). Mọi
+> số đo trong bảng khớp công thức với u = 24; cột "Kết luận" dưới đây là kết luận cũ trước khi đọc binary. Bảng đúng ở
+> [battle-screen.md#kiểm-lại-bằng-binary-3011-tối](battle-screen.md#kiểm-lại-bằng-binary-3011-tối): cột nút có **3** ô (đỉnh
+> 200 / 276 / 352), "Tự chơi" thay ô Kỹ năng khi tự đánh trên bản đồ đang bật, Cài đặt ở `W − 101`, chữ dưới nút sát đáy nút
+> (mép trên dòng ở đáy + 2), huy hiệu mây + vòng tròn chính là `hud_level_badge`.
+
 Quy đổi: vùng game bắt đầu ở x = 93 px (tai thỏ), rộng 2307 px; stage 1068×500, tỉ lệ 1080 / 500 = **2,16 px mỗi đơn vị**.
 `x_stage = (x_px − 93) / 2,16`, `y` tính từ trên xuống (`y_lên = 500 − y_xuống`). Sai số đo ±1 px ≈ ±0,5 đơn vị.
 

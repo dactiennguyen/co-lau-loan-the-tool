@@ -29,15 +29,13 @@ namespace Games.Core.Specs
         public const int PalmBack = 60, PalmFlip = 50;
         public const int LionOffset = 20, LionBurstTick = 11;
         public const int Bursts = 3, BurstRow = 25, BurstSpread = 10, BurstJitterX = 5, BurstJitterY = 10, BurstDelay = 6;
-        public const int LionRowFirst = 10, PalmRowFirst = 30;
+        public const int LionRowFirst = -10, PalmRowFirst = 30;
         public const int AnchorBottomLeft = 36, AnchorBottomRight = 40;
 
-        // docs/app/battle-skills.md#phản-ứng-của-hai-bên
-        public static class Hit
+        // docs/app/battle-skills.md#sqns-1001-hỏa-kiếm-thuật
+        public static class Morph
         {
-            public const int Sheet = 9209, Action = 1;
-            public const int MaxSparks = 15;
-            public const int SpreadX = 80, SpreadY = 100, DelayRandom = 10;
+            public const int First = 15, Step = 4;
         }
 
         // docs/app/battle-skills.md#nút-và-hộp-kỹ-năng

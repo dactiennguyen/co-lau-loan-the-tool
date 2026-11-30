@@ -24,7 +24,7 @@ namespace Games.UI.Screens
         readonly Action<float, float, int> _burst;
         readonly float _px, _py;
         int _action, _tick, _delay, _anchor;
-        float _a, _b, _p, _q, _vx, _vy, _accel, _speed;
+        float _a, _b, _p, _q, _vx, _vy, _accel, _speed, _g;
         bool _flip, _fixedAnchor;
 
         public bool Running { get; private set; }
@@ -111,6 +111,7 @@ namespace Games.UI.Screens
                     _a = s.X1 - K.PalmBack;
                     _flip = !(_a < s.X2);
                     _p = _flip ? s.X2 - K.PalmFlip : s.X2;
+                    _g = s.X2;
                     _anchor = X.AnchorLeftMiddle;
                     _speed = 0;
                     _accel = 0;
@@ -167,7 +168,7 @@ namespace Games.UI.Screens
                         _a = Toward(_a, _p, _speed);
                         if (_a == _p)
                         {
-                            Bursts(_p, _b, K.PalmRowFirst);
+                            Bursts(_g, _b, K.PalmRowFirst);
                             Play(0);
                             return;
                         }
@@ -190,9 +191,12 @@ namespace Games.UI.Screens
             var rng = new System.Random(_code + (int)x);
             for (int k = 0; k < K.Bursts; k++)
             {
-                float by = y + first - K.BurstRow * k + rng.Next(K.BurstJitterY);
-                _burst?.Invoke(x - K.BurstSpread + rng.Next(K.BurstJitterX), by, rng.Next(K.BurstDelay));
-                _burst?.Invoke(x + K.BurstSpread + rng.Next(K.BurstJitterX), by, rng.Next(K.BurstDelay));
+                float row = y + first - K.BurstRow * k;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    int jx = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterX, jy = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterY;
+                    _burst?.Invoke(x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay));
+                }
             }
         }
 

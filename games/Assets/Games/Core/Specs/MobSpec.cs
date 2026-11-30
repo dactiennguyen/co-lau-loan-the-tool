@@ -3,6 +3,12 @@ namespace Games.Core.Specs
     // docs/app/map-entities.md#quái-sqkf-sqkg
     public static class MobSpec
     {
+        // docs/app/battle-transition.md#quái-khi-trúng
+        public static class Fight
+        {
+            public const int Action = 1;
+        }
+
         // docs/app/events/06-map-mobs.md
         public static class Walker
         {

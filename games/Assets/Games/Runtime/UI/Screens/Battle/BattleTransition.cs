@@ -15,10 +15,11 @@ namespace Games.UI.Screens
         readonly CharacterOptionSet _options;
         readonly BattleTarget _target;
         readonly IBattleSource _source;
+        readonly int _mobSheet;
         VsDialogView _dialog;
         BattleStart _start;
         long _lastTick = long.MinValue;
-        bool _done;
+        bool _done, _switching;
 
         public int Wait { get; private set; } = BattleVsSpec.ShowAfter;
         public int Ticks { get; private set; }
@@ -27,8 +28,9 @@ namespace Games.UI.Screens
         public event Action<BattleStart> Entered;
         public event Action Cancelled;
 
-        public BattleTransition(RectTransform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, IBattleSource source)
+        public BattleTransition(RectTransform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, IBattleSource source, int mobSheet = -1)
         {
+            _mobSheet = mobSheet;
             _parent = parent;
             _width = width;
             _height = height;
@@ -67,18 +69,28 @@ namespace Games.UI.Screens
             if (_done) return;
             Ticks++;
             _source?.Tick();
+            if (_switching)
+            {
+                Finish();
+                Entered?.Invoke(_start);
+                return;
+            }
             if (Wait > 0 && --Wait == 0)
             {
-                _dialog = new VsDialogView(_parent, _width, _height, _player, _options, _target);
+                _dialog = new VsDialogView(_parent, _width, _height, _player, _options, _target, _mobSheet);
                 _dialog.Model.Ready = _start != null;
             }
             if (_dialog == null) return;
             _dialog.Step();
             if (_source == null && _dialog.Model.Ticks >= BattleViewSpec.DevTimeoutTicks) _dialog.Model.Expire();
             if (!_dialog.Model.Closed) return;
+            if (!_dialog.Model.TimedOut && _start != null)
+            {
+                _switching = true;
+                return;
+            }
             Finish();
-            if (_dialog.Model.TimedOut || _start == null) Cancelled?.Invoke();
-            else Entered?.Invoke(_start);
+            Cancelled?.Invoke();
         }
 
         void Finish()

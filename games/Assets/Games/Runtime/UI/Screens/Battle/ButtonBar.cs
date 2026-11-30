@@ -1,52 +1,63 @@
 using System;
+using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using B = Games.UI.Specs.BattleViewSpec.Buttons;
-using O = Games.UI.Specs.BattleViewSpec.Open;
+using L = Games.Core.Specs.BattleLayoutSpec.Buttons;
 
 namespace Games.UI.Screens
 {
     sealed class ButtonBar
     {
         readonly Image[] _main = new Image[3];
-        readonly Text _leaveLabel;
-        readonly Image _auto;
+        readonly Text[] _labels = new Text[3];
+        readonly Image _chat, _settings;
+        readonly bool _auto;
         bool _enabled = true;
 
         public event Action Skill, Bag, Surrender, Auto, Chat, Settings;
 
-        public ButtonBar(Transform leftEdge, Transform rightEdge, float width)
+        public ButtonBar(Transform leftEdge, Transform rightEdge, int width, int height, bool autoFight, float safeInset = 0)
         {
+            _auto = autoFight;
             RectTransform root = Bu.Node(leftEdge, "Buttons");
             RectTransform right = Bu.Node(rightEdge, "Buttons");
             for (int i = 0; i < _main.Length; i++)
             {
                 int k = i;
-                _main[i] = Button(root, B.Main[i], B.Main[i], B.Labels[i], O.ButtonX, O.ButtonY[i], B.Size, () => Press(k));
+                bool auto = i == 0 && _auto;
+                string key = auto ? B.Auto : B.Main[i];
+                _main[i] = Bu.Img(root, key, key, 0, 0, L.Size, L.Size);
+                Hu.Click(_main[i], () => Press(k));
+                _labels[i] = Bu.Txt(root, key + " Label", auto ? B.AutoLabel : B.Labels[i], B.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * L.Size,
+                    L.Size / 2f, Bu.Title, 1);
             }
-            _leaveLabel = _main[2].transform.parent.Find(B.Main[2] + " Label").GetComponent<Text>();
-            _auto = Button(root, B.Auto, B.Auto, B.AutoLabel, O.ButtonX, O.AutoY, B.Size, () => Auto?.Invoke());
-            Image chat = Bu.Img(right, B.Chat, B.Chat, width - B.ChatRight - B.SmallSize, 0, B.SmallSize, B.SmallSize);
-            Hu.Click(chat, () => Chat?.Invoke());
-            Image settings = Bu.Img(right, B.Settings, B.Settings, width - O.SettingsRight - B.SmallSize / 2f, O.SettingsY - B.SmallSize / 2f, B.SmallSize, B.SmallSize);
-            Hu.Click(settings, () => Settings?.Invoke());
-            SettingsButton = settings.rectTransform;
+            _chat = Bu.Img(right, B.Chat, B.Chat, 0, 0, L.Small, L.Small);
+            Hu.Click(_chat, () => Chat?.Invoke());
+            _settings = Bu.Img(right, B.Settings, B.Settings, 0, 0, L.Small, L.Small);
+            Hu.Click(_settings, () => Settings?.Invoke());
+            Layout(width, height, safeInset);
         }
 
-        public RectTransform SettingsButton { get; }
+        public RectTransform SettingsButton => _settings.rectTransform;
 
-        static Image Button(RectTransform root, string name, string key, string label, float cx, float cy, float size, Action click)
+        public void Layout(int width, int height, float safeInset = 0)
         {
-            Image img = Bu.Img(root, name, key, cx - size / 2, cy - size / 2, size, size);
-            Hu.Click(img, click);
-            Bu.Txt(root, name + " Label", label, B.LabelFont, Color.white, TextAnchor.MiddleCenter, cx - size, cy + O.LabelDrop - size / 4, size * 2, size / 2, Bu.Title, 1);
-            return img;
+            int left = BattleGeometry.ButtonLeft(safeInset);
+            for (int i = 0; i < _main.Length; i++)
+            {
+                Bu.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), L.Size, L.Size);
+                Bu.Box(_labels[i].rectTransform, left + L.LabelX - L.Size, BattleGeometry.LabelTop(height, i), 2 * L.Size, L.Size / 2f);
+            }
+            Bu.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, L.Small, L.Small);
+            Bu.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, L.Small, L.Small);
         }
 
         void Press(int i)
         {
-            if (i == 0) Skill?.Invoke();
+            if (i == 0 && _auto) Auto?.Invoke();
+            else if (i == 0) Skill?.Invoke();
             else if (i == 1) Bag?.Invoke();
             else Surrender?.Invoke();
         }
@@ -56,15 +67,18 @@ namespace Games.UI.Screens
         public void SetEnabled(bool all)
         {
             _enabled = all;
-            for (int i = 0; i < 2; i++)
-            {
-                Sprite s = Bu.Art != null ? Bu.Art.Get(all ? B.Main[i] : B.Disabled[i]) : null;
-                if (s != null) _main[i].sprite = s;
-            }
+            for (int i = _auto ? 1 : 0; i < 2; i++) Paint(i, all);
         }
 
-        public void SetLeave(bool leave) => _leaveLabel.text = leave ? B.Leave : B.Labels[2];
+        void Paint(int i, bool on)
+        {
+            Sprite s = Bu.Art != null ? Bu.Art.Get(on ? B.Main[i] : B.Disabled[i]) : null;
+            if (s != null) _main[i].sprite = s;
+            float ink = on ? 1 : B.DisabledInk;
+            _labels[i].color = new Color(ink, ink, ink, 1);
+        }
 
-        public Image AutoButton => _auto;
+        public void SetLeave(bool leave) => _labels[2].text = leave ? B.Leave : B.Labels[2];
+
     }
 }

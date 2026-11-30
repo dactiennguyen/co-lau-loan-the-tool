@@ -172,6 +172,7 @@ namespace Games.EditorTools
         static async Task<bool> Stage(GameApp app, LocalAuthService auth, string name)
         {
             MockWorld.Enabled = name.StartsWith("mock-");
+            MockWorld.HeroPet = 0;
             switch (name)
             {
                 case "splash":
@@ -232,7 +233,7 @@ namespace Games.EditorTools
                     return await SkillAt(app, auth, skillName);
                 case var battleName when battleName.StartsWith("battle"):
                     return await BattleAt(app, auth, battleName);
-                case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):
+                case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:") || attackName.StartsWith("move:"):
                     return await AttackAt(app, auth, attackName);
                 case var wfxName when wfxName.StartsWith("wfx"):
                     return await WfxAt(app, auth, wfxName);

@@ -36,6 +36,7 @@ namespace Games.UI
         bool _loop = true;
         double _startedAt;
         int _step = -1;
+        int _drawn = CharacterRigSpec.LayerCount;
         WeaponFxView _fx;
         int _fxCode, _fxFrame = -1;
         CharacterLabel _label;
@@ -68,6 +69,16 @@ namespace Games.UI
         }
 
         public RectTransform Root => _root;
+
+        public int DrawnLayers
+        {
+            get => _drawn;
+            set
+            {
+                _drawn = value;
+                Place(Mathf.Max(_step, 0));
+            }
+        }
 
         public float StageUnit => _zoom * CharacterRigSpec.SheetScale;
 
@@ -187,6 +198,21 @@ namespace Games.UI
             Animate();
         }
 
+        public void Hold(int motion, int step)
+        {
+            int[] table = CharacterMotion.Single(step);
+            if (motion != _motion)
+            {
+                Play(motion, table, false);
+                return;
+            }
+            if (table == _table) return;
+            _table = table;
+            _loop = false;
+            _step = -1;
+            Animate();
+        }
+
         internal RigDecor Decor => _decor;
 
         void Animate()
@@ -213,7 +239,7 @@ namespace Games.UI
                 Part p = _parts[i];
                 Sprite[] steps = p != null && _motion < p.Sprites.Length ? p.Sprites[_motion] : null;
                 Sprite sprite = steps != null && steps.Length > 0 ? steps[Mathf.Min(s, steps.Length - 1)] : null;
-                _images[i].enabled = sprite != null;
+                _images[i].enabled = sprite != null && i < _drawn;
                 if (sprite == null) continue;
                 Vector2 at = p.Positions[_motion][Mathf.Min(s, steps.Length - 1)];
                 _images[i].sprite = sprite;

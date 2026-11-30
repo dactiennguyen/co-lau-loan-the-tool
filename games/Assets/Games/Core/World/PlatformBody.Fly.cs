@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Auth;
 using Games.Core.Specs;
 
 namespace Games.Core.World
@@ -7,11 +8,20 @@ namespace Games.Core.World
     {
         public bool Flying;
 
+        public static bool Flies(CharacterRecord c) => c != null && c.wing != 0;
+
+        public void Apply(CharacterRecord c)
+        {
+            if (c == null) return;
+            SetLevel(c.level);
+            Flying = Flies(c);
+        }
+
         public int FlyDir;
 
-        void Fly(int dir, int vertical)
+        void Fly(int dir, int vertical, bool up)
         {
-            int k = (vertical < 0 ? PhysicsSpec.DirUp : vertical > 0 ? PhysicsSpec.DirDown : 0) | (dir < 0 ? PhysicsSpec.DirLeft : dir > 0 ? PhysicsSpec.DirRight : 0);
+            int k = (vertical < 0 || up ? PhysicsSpec.DirUp : 0) | (vertical > 0 ? PhysicsSpec.DirDown : 0) | (dir < 0 ? PhysicsSpec.DirLeft : dir > 0 ? PhysicsSpec.DirRight : 0);
             if (k == (PhysicsSpec.DirUp | PhysicsSpec.DirDown) || k == (PhysicsSpec.DirLeft | PhysicsSpec.DirRight)
                 || k == (PhysicsSpec.DirUp | PhysicsSpec.DirDown | PhysicsSpec.DirLeft | PhysicsSpec.DirRight)) k = 0;
             if (k == 0)

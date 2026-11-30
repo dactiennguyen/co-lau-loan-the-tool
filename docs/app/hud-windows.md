@@ -23,6 +23,84 @@ Các cửa sổ nhóm A đã so với ảnh máy `captures/ui2-2026-11-30/` (p10
 đơn vị stage (1080 px ÷ 500 = 2,16 px), sai số khoảng ±1. Đo bằng `scratchpad/hudart/scan.py` (chỗ màu đổi dọc một hàng hay cột)
 và `scratchpad/hudart/ink.py` (màu chữ). Mock so ảnh: `captures/ui2-2026-11-30/mock2/`, ảnh chồng: `captures/ui2-2026-11-30/cmp/`.
 
+<a id="khung-nhân-vật-góc-trên-trái"></a>
+
+## Khung nhân vật góc trên-trái (com.mh.o.sqv, com.mh.o.sqr)
+
+Đọc ngày 30/11 bằng JNI trace (`jni/trace.sh`) và giả lập unicorn (`jni/emu/emu.py`, các kịch bản gọi thẳng từng hàm native với
+đối tượng giả). Không dùng điện thoại. Đối chiếu bằng ảnh máy `captures/ui1-2026-11-29/00-map.png` và
+`captures/a1-2026-10-31/screens/s0s.png`: vòng, khung, thanh và chỗ đầu nhân vật trong vòng trùng khi chồng ảnh. [Đo-bin]
+
+**Ai vẽ.** `com.mh.o.sql.a5` (0x1cca9b4) gọi `sqv.a(sql, 6, 4, squ, true, sqj.a.a(true))`. `sqv.a1` (0x1cfd974) vẽ cả khung.
+Ô thứ hai `sqj.b.a(false)` là chân dung của người đang chọn (`sql.b()`), chưa làm trong remake.
+
+**Chân dung là ảnh chụp nhân vật trên bản đồ, không phải ảnh đầu riêng.** Lớp `com.mh.o.sqr` (chuỗi `"PortraitCapture"`):
+- `sqr.a(sql, sqci, sqcc)` (0x1ce0f6c) được `sql.a2` (0x1cc5550) gọi với `sqci` = `sqlp.e` (đối tượng **đứng**, G0) của nhân vật
+  mình (`sqjl.d()`) và `sqcc` = `sqin.f`. Nó chỉ chụp lại khi một trong các khoá đổi: chính đối tượng `sqci` (`j`), `sqk.b()`
+  (`n`), `sqcc.Z` (màu tóc, `k`), `sqcc.aa` (`l`), `sqcc.ab` (màu da, `m`).
+- Chụp: `sqr.a(sql, sqci)` (0x1ce4750). FrameBuffer RGBA8888 vuông `sqs.c(sqk.c())` = `max(1, k) · 56` điểm ảnh (0x1cf14cc),
+  `glClearColor(0,0,0,0)`, `setToOrtho2D(100 + sqs.a(G), D − (100 + sqs.b(G)) − 50, 50, 50)`, blend `(770, 771, 1, 771)`, rồi
+  `sqci.a(sql, 100, 100)`. Vậy cửa sổ chụp là ô **50 × 50 đơn vị**, góc trên-trái ở (khung + 24,5; khung − 4) khi G ≠ 3
+  (`sqs.a` 0x1cf120c trả 26,5 khi G = 3, không thì 24,5; `sqs.b` 0x1cf1370 trả −7 khi G = 3, không thì −4).
+- `sqci.a(sql, x, y)` (0x959d60) chỉ đọc `x`, `G` và bảng tĩnh `sqci.a`, rồi gọi lệnh vẽ lớp 0x95b030 với bước
+  `sqci.a[0][0]` (= 0, bước đầu của bảng đứng), **không lật**, số lớp **4**. Lệnh vẽ lớp duyệt `i < 4`: thân, mặt, mũ hoặc tóc,
+  áo. **Không có vũ khí.** Hiệu ứng vũ khí chỉ dựng khi số lớp ≥ 5 (`cmp w21, 5` ở 0x95b578; với 4 không đọc `O`, `N`, không gọi
+  `af.sqi.a`). Cánh (`sqci.w`) và hào quang (`sqci.v`) vẽ ở `sqci.a_` (0x951314), không ở đường này: không hàm nào trên đường chụp
+  đọc hai trường đó.
+- Màu tóc, da: theo lớp như mọi `sqci` (0x95b030 tô màu theo ô), nên mũ và tóc ăn màu tóc.
+- Đọc lại điểm ảnh (`Pixmap.createFromFrameBuffer(0, 0, n, n)`), `sqs.a(byte[], n, sqs.d(n))` (0x1cf1cb4): lật hàng (ảnh GL ngược)
+  và nhân cả 4 kênh với `clamp(r + 0,5 − d, 0, 1)`, `d` = khoảng cách từ tâm ô (n/2) tới tâm điểm ảnh, `r = sqs.d(n) = n·27/56`
+  (0x1cf1700; hàm khoảng cách `sqs.a(FFF)` 0x1cf1798). Kết quả là hình tròn bán kính 27/56 ô, mép mềm 1 điểm ảnh, màu đã nhân alpha.
+- `Texture` lọc Linear; `g` = vùng gốc, `h` = vùng `flip(true, false)`. `sqr.a(true)` trả `h`: chân dung của mình **lật ngang**
+  (quay phải).
+
+**Vẽ.** `sqv.a(sql, TextureRegion, x, y)` (0x1d03b24): blend `(1, 771, 1, 771)` (alpha đã nhân), `draw(vùng, x, y, 56, 56)` ở góc
+trên-trái (x + 10, y + 8). Cửa sổ 50 đơn vị phóng lên 56: tỉ lệ 1,12 so với nhân vật trên bản đồ. Khi vùng null thì vẽ
+`hud_portrait_fallback` 60 × 60 anchor 3 tâm (x + 38, y + 36), không cắt tròn.
+
+**Phần còn lại của khung** (`sqv.a1`, x = 6, y = 4, cờ thứ năm = true khi có thanh EXP):
+
+| Thứ tự | Phần | Chỗ (đơn vị stage, y xuống) |
+|---|---|---|
+| 1 | `hud_panel` (`sqh.N`) | (x + 70, y + 20) |
+| 2 | rãnh HP `hud_bar_trough` (`sqh.O`) | (x + 82, y + 26); khi cờ = false: (x + 82, y + 37), không có thanh EXP |
+| 3 | thanh trễ `sqg.b` (`hud_bar_fill_lag`, 9 mảnh 6, 6, 0, 0) | (x + 85, y + 29), rộng `squ.g`, cao 12; chỉ vẽ khi `g > f` |
+| 4 | thanh HP `sqg.a` (`hud_bar_fill_hp`, 9 mảnh 6, 6, 0, 0) | (x + 85, y + 29), rộng `squ.f`, cao 12 |
+| 5 | rãnh EXP `sqg.c` (`hud_bar_trough`, 9 mảnh 9, 9, 0, 0) | (x + 82, y + 48), 148 × 14 |
+| 6 | thanh EXP `sqg.d` (`hud_bar_fill_exp`, 9 mảnh 4, 4, 0, 0) | (x + 85, y + 51), rộng `squ.h`, cao 8 |
+| 7, 8 | chữ HP `squ.d`, EXP `squ.e`, `sqey.t` chelthmbd14 | tâm (x + 160, y + 35) và (x + 160, y + 55) |
+| 9 | `hud_portrait_bg` (`sqh.K`) rồi chân dung | (x + 10, y + 8) |
+| 10 | vòng `hud_portrait_ring` (`sqh.J`) | (x + 2, y) |
+| 11 | huy hiệu cấp `hud_level_badge` (`sqh.M`), chữ `squ.c` bằng `sqey.n` azukibd16 | tâm (x + 38, y + 72) |
+| 12 | tên `squ.b`, `sqey.t` | x + 86, rộng tối đa 158 (`sqv.c`), cắt thêm `"..."` |
+| 13 | `hud_broken_equip` (`sqh.S`) khi `squ.i` | (x + 60, y + 52) |
+
+- Lề 9 mảnh đọc ở `sqg` clinit (0x1cbb8bc). Thanh **kéo giãn** theo độ rộng, không cắt.
+- Độ rộng (`squ.a` 0x1cf75d0 gọi `sqh.a(JJII)` 0x1cbdaf0): `0` khi giá trị ≤ 0 hoặc tối đa ≤ 0, không thì
+  `max(tốiThiểu, floor(min(v, max) · rộng / max))`. HP: rộng 150, tối thiểu 12. EXP: phần nghìn `sqh.a(JJJ)` (0x1cbe07c,
+  `clamp(floor((exp − S) · 1000 / (T − S + 1)), 0, 1000)`), rộng 142, tối thiểu 8; chữ là phần nghìn chia 10, dấu phẩy.
+- Cập nhật: game chụp lại khi khoá đổi (xem trên). Remake dựng lại chân dung mỗi lần `WorldHud.Refresh()`, có cả
+  `LookChanged()` sau khi đổi đồ, đổi ngoại hình.
+
+**Remake.** `Runtime/UI/Screens/World/Hud/HudInfo.cs` + `Runtime/UI/Specs/HudInfoSpec.cs`. Chân dung là `CharacterRig` bước 0
+động tác đứng, `DrawnLayers = 4`, lật ngang, cánh và hào quang bỏ, tắt hiệu ứng vũ khí; cỡ 0,56 đơn vị stage mỗi điểm ảnh tấm
+(56 / 50 / 2), gốc rig ở điểm ảnh tấm (99, 42) = tâm cửa sổ chụp, cắt bằng vòng tròn đường kính 54 trong ô 56.
+Trước 30/11 remake vẽ cả 5 lớp (có vũ khí, hiệu ứng, cánh) ở cỡ 1,2 mỗi điểm ảnh tấm (to gấp 1,8), thanh dùng kiểu Filled (cắt
+mất mép phải) và lệch phải 1 đơn vị.
+
+<a id="còn-mở-khung-nhân-vật"></a>
+
+### Còn mở (khung nhân vật)
+
+- Dòng chữ tên: `sqv.a(sqd, 15)` (0x1d05888) trả `round(15 + v − 4)`, `v` = `sqv.a(sqd)` (0x1d06070) đọc số đo của BitmapFont,
+  chưa giả lập được (cần dữ liệu phông). Remake giữ tâm dòng ở y + 11 (`HudInfoSpec.Open.NameText`). Tiếp: giả lập 0x1d06070 với
+  `msdf/chelthm.fnt` đã nạp.
+- Thanh trễ HP: `squ.g` chạy dần về `squ.f` trong `squ.a()` (0x1cfbc54, chưa đọc). Remake để trễ bằng HP (không thấy).
+- Mép mềm của vòng tròn (1 điểm ảnh FrameBuffer, k = `sqk.c()`): remake dùng `Mask` với ảnh tròn, mép cứng hơn.
+- `sqcc.aa` (khoá thứ hai của bộ đệm) chưa rõ là lựa chọn ngoại hình nào; `sqk.b()` chưa đọc.
+- Đổi đồ có tạo `sqci` mới cho `sqlp.e` không (để game chụp lại) chưa đọc; tiếp: `sqlp.a(sqcc)` 0x121f800.
+- Ô chân dung thứ hai (`sqj.b`, người đang chọn, `sql.a5` 0x1ccbd8c) chưa làm.
+
 ## Khung chung (nhóm A)
 
 `com.g.e.sqba(String tiêuĐề)` là lớp nền của Sổ danh hiệu, Tự động và Sứ quân [Đo-bin Java]. Gồm:

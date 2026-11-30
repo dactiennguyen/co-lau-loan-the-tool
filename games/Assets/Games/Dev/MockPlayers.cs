@@ -40,7 +40,11 @@ namespace Games.Dev
                 pet = MockPlayersSpec.Pet[i],
             };
             look.appearance.gender = MockPlayersSpec.Gender[i];
-            return new MapPlayer { Id = MockPlayersSpec.FirstId + i, Look = look, X = x, Y = y, State = PlayerTrackSpec.Stand, FacingRight = i % 2 == 0 };
+            return new MapPlayer
+            {
+                Id = MockPlayersSpec.FirstId + i, Look = look, X = x, Y = y, State = PlayerTrackSpec.Stand, FacingRight = i % 2 == 0,
+                Hp = MockPlayersSpec.Hp[i], HpMax = MockPlayersSpec.HpMax[i],
+            };
         }
 
         int GroundTop(int serverX, int serverY)

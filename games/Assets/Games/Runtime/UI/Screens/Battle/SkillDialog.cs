@@ -39,15 +39,30 @@ namespace Games.UI.Screens
                 HudFrameSpec.Dialog.CloseSize, Edge.C);
             Hu.Click(close, () => UnityEngine.Object.Destroy(go));
 
+            RectTransform view = Hu.Node(block.transform, "Pane", x + K.Open.DialogPad, y + K.Open.DialogTop, D.PaneW, D.PaneH, Edge.C);
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform pane = UiKit.Node("Content", view);
+            pane.anchorMin = new Vector2(0, 1);
+            pane.anchorMax = new Vector2(1, 1);
+            pane.pivot = new Vector2(0, 1);
+            pane.anchoredPosition = Vector2.zero;
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = pane;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
+
             int columns = Math.Max(1, Math.Min(D.MaxColumns, learned.Count));
             float gridW = D.Pitch * columns - (D.Pitch - D.Cell);
-            float gx = x + (w - gridW) / 2, gy = y + K.Open.DialogTop;
+            float gx = (D.PaneW - gridW) / 2, gy = 0;
             int rows = (learned.Count + columns - 1) / columns;
+            pane.sizeDelta = new Vector2(0, Mathf.Max(D.PaneH, D.Pitch * rows + D.ExtraHeight) * HudStageSpec.Scale);
             float textY = gy + D.Pitch * rows + K.Open.NameGap;
-            Text name = Hu.Txt(block.transform, "Name", "", D.NameFont, UiColor.Of(D.NameColor), false, TextAnchor.UpperLeft, x + K.Open.DialogPad, textY, D.PaneW, K.Open.LineH, Edge.C);
-            Text cost = Hu.Txt(block.transform, "Cost", "", D.InfoFont, UiColor.Of(D.InfoColor), false, TextAnchor.UpperLeft, x + K.Open.DialogPad, textY + K.Open.LineH, D.PaneW,
-                K.Open.LineH, Edge.C);
-            Image focus = Hu.Img(block.transform, "Focus", "", 0, 0, D.Pitch, D.Pitch, Edge.C);
+            Text name = Hu.Txt(pane, "Name", "", D.NameFont, UiColor.Of(D.NameColor), false, TextAnchor.UpperLeft, 0, textY, D.PaneW, K.Open.LineH);
+            Text cost = Hu.Txt(pane, "Cost", "", D.InfoFont, UiColor.Of(D.InfoColor), false, TextAnchor.UpperLeft, 0, textY + K.Open.LineH, D.PaneW, K.Open.LineH);
+            Image focus = Hu.Img(pane, "Focus", "", 0, 0, D.Pitch, D.Pitch);
             focus.sprite = Bu.Art != null ? Bu.Art.Get(D.Focus) : null;
             focus.color = Color.white;
             int selected = -1;
@@ -58,7 +73,7 @@ namespace Games.UI.Screens
                 int id = learned[i];
                 name.text = K.Name(id);
                 cost.text = D.CostPrefix + K.Cost(id) / K.ManaPerStep + D.CostSuffix;
-                Hu.Put(focus.rectTransform, Edge.C, gx + i % columns * D.Pitch - (D.Pitch - D.Cell) / 2f, gy + i / columns * D.Pitch - (D.Pitch - D.Cell) / 2f, D.Pitch, D.Pitch);
+                Hu.Put(focus.rectTransform, gx + i % columns * D.Pitch - (D.Pitch - D.Cell) / 2f, gy + i / columns * D.Pitch - (D.Pitch - D.Cell) / 2f, D.Pitch, D.Pitch);
             }
 
             for (int i = 0; i < learned.Count; i++)
@@ -66,7 +81,7 @@ namespace Games.UI.Screens
                 int k = i, id = learned[i];
                 bool grey = player.Mana < K.Cost(id);
                 string key = D.IconPrefix + K.Element(id) + (grey ? D.GreySuffix : "");
-                Image icon = Hu.Img(block.transform, "Skill " + id, "", gx + i % columns * D.Pitch, gy + i / columns * D.Pitch, D.Cell, D.Cell, Edge.C);
+                Image icon = Hu.Img(pane, "Skill " + id, "", gx + i % columns * D.Pitch, gy + i / columns * D.Pitch, D.Cell, D.Cell);
                 icon.sprite = Bu.Art != null ? Bu.Art.Cell(key, D.Strip, 1, K.Index(id) % D.Strip, 0) : null;
                 icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
                 Hu.Click(icon, () =>
@@ -76,6 +91,7 @@ namespace Games.UI.Screens
                     if (use != null && use(id)) UnityEngine.Object.Destroy(go);
                 });
             }
+            focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);
             else focus.enabled = false;
             return go;

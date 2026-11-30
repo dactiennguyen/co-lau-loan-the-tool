@@ -25,6 +25,9 @@ namespace Games.UI.Screens
             return (w, h);
         }
 
+        public static float SafeInset() =>
+            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * HudStageSpec.Height / Screen.height : 0;
+
         public static void At(RectTransform rt, float x, float y) => rt.anchoredPosition = new Vector2(x, -y) * S;
 
         public static void Box(RectTransform rt, float x, float y, float w, float h)

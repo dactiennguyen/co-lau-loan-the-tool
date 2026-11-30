@@ -112,20 +112,35 @@ namespace Games.UI.Screens
             bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
-            int keys = StickSectors.Keys(_stickSector);
+            if (_keysClearedAt >= 0 && _stickSector != _keysClearedAt) _keysClearedAt = -1;
+            int keys = _keysClearedAt >= 0 ? 0 : StickSectors.Keys(_stickSector);
             _moveDir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
             bool up = (keys & StickSpec.Up) != 0;
             _moveVertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
             _moveJump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !_stickUp));
             _stickUp = up;
-            _moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump));
+            _moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump) && _keysClearedAt < 0);
             if (!busy && GameInput.Pressed(GameAction.Attack)) _view.Attack();
+            ClearHeldKeys();
+        }
+
+        int _keysClearedAt = -1;
+        long _keysCleared;
+
+        void ClearHeldKeys()
+        {
+            if (_view?.Body == null || _view.Body.KeysCleared == _keysCleared) return;
+            _keysCleared = _view.Body.KeysCleared;
+            _keysClearedAt = _stickSector;
+            _moveDir = _moveVertical = 0;
+            _moveJump = _moveUpHeld = false;
         }
 
         void StepHero()
         {
             if (_view == null || _free) return;
             _view.Move(GameTicker.Main.Delta, _moveDir, _moveVertical, _moveJump, _moveUpHeld);
+            ClearHeldKeys();
         }
 
         void StepMobs() => _view?.Entities?.Update(GameTicker.Main.Tick);

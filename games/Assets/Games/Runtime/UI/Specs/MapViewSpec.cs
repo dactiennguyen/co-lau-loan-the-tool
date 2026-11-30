@@ -25,6 +25,8 @@ namespace Games.UI.Specs
 
         public const float TileUvInset = 0.5f;
 
+        public const int PetCatchUpTicks = 25;
+
         // docs/app/character-sprites.md#neo-trên-bản-đồ
         public static class Anchor
         {

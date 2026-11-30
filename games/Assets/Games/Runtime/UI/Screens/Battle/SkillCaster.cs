@@ -12,7 +12,7 @@ namespace Games.UI.Screens
         readonly BattleStage _stage;
         readonly System.Random _rng;
         readonly List<ISkillFx> _live = new List<ISkillFx>();
-        readonly List<(int wait, int side)> _hits = new List<(int, int)>();
+        readonly List<(int wait, int side, int count)> _hits = new List<(int, int, int)>();
 
         public SkillCaster(Transform parent, BattleStage stage, System.Random rng)
         {
@@ -33,7 +33,7 @@ namespace Games.UI.Screens
             {
                 (float x, float y, float w, float h) = _stage.Fighter(side).Box;
                 s.Boxes[side] = new SkillBox(Mathf.RoundToInt(x), Mathf.RoundToInt(y), Mathf.RoundToInt(w), Mathf.RoundToInt(h),
-                    Games.UI.Specs.BattleViewSpec.Open.FighterScale);
+                    BattleGeometry.FighterScale(HudPrefs.CharacterScale));
             }
             return s;
         }
@@ -45,7 +45,7 @@ namespace Games.UI.Screens
             SkillPlan plan = SkillScript.Plan(r.Skill, r.Side, s, r.Targets, r.Cells, _rng.Next);
             foreach (SkillSpawn spawn in plan.Spawns) _live.Add(Make(spawn));
             foreach (SkillHit hit in plan.Hits)
-                if (hit.Kind == SkillHitKind.Struck) _hits.Add((hit.Delay, hit.Side));
+                if (hit.Kind == SkillHitKind.Struck) _hits.Add((hit.Delay, hit.Side, hit.Count));
             foreach (SkillIcon icon in plan.Icons) Icons.Add(icon.Side, icon.Type, icon.Up);
             if (plan.Sword != null) _live.Add(new SwordEffect(_layer, plan.Sword, _stage.Effects, _rng));
             Flush();
@@ -71,23 +71,14 @@ namespace Games.UI.Screens
             for (int i = _hits.Count - 1; i >= 0; i--)
             {
                 if (_hits[i].wait > 0) continue;
-                Sparks(_hits[i].side);
+                _stage.Fighter(_hits[i].side).Struck(_hits[i].count, _stage.Panel(_hits[i].side).HpBar);
                 _hits.RemoveAt(i);
             }
         }
 
-        void Sparks(int side)
-        {
-            (float x, float y, float w, float h) = _stage.Fighter(side).Box;
-            float cx = x + w / 2, cy = y + h / 2;
-            for (int i = 0; i < K.Hit.MaxSparks; i++)
-                _stage.Effects.Spark(K.Hit.Sheet, K.Hit.Action, cx + _rng.Next(K.Hit.SpreadX) - K.Hit.SpreadX / 2f,
-                    cy + (_rng.Next(2 * K.Hit.SpreadY) - K.Hit.SpreadY) / 2f, _rng.Next(K.Hit.DelayRandom));
-        }
-
         public void Step()
         {
-            for (int i = 0; i < _hits.Count; i++) _hits[i] = (_hits[i].wait - 1, _hits[i].side);
+            for (int i = 0; i < _hits.Count; i++) _hits[i] = (_hits[i].wait - 1, _hits[i].side, _hits[i].count);
             Flush();
             for (int i = _live.Count - 1; i >= 0; i--)
             {

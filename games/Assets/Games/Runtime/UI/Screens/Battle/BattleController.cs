@@ -41,15 +41,14 @@ namespace Games.UI.Screens
 
         void OnTurn(bool mine) => Flow.OnTurn(mine);
 
+        (int x, int y) _swordJitter;
         readonly int[] _flag = new int[2];
-        readonly bool[] _rage = new bool[2];
 
         void OnMoved(MoveResult r)
         {
             if (r != null && r.Side >= 0 && r.Side < 2)
             {
                 _flag[r.Side] = r.ColorFlag;
-                _rage[r.Side] = _start.Side(r.Side).PowerFull;
             }
             Flow.OnResult(r);
         }
@@ -103,16 +102,21 @@ namespace Games.UI.Screens
         {
             List<(int cell, int code)> cleared = _view.Board.Clear(wave);
             if (cleared.Exists(c => Piece.Kind((short)c.code) == Piece.Sword))
-                _view.Fighter(side).Attack(_view.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, _flag[side], _rage[side]);
+            {
+                _view.Fighter(side).Attack(_view.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, _flag[side], _start.Side(side).PowerFull);
+                _view.Fighter(1 - side).Struck(BattleFighterSpec.Flags.SwordHits, _view.Panel(1 - side).HpBar);
+            }
             float sx = 0, sy = 0;
+            _swordJitter = (_rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter, _rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter);
             foreach ((int cell, int code) in cleared)
             {
                 (float x, float y) = _view.Board.CellCenter(cell);
                 sx += x;
                 sy += y;
                 int kind = Piece.KindIndex((short)code);
-                (float tx, float ty) = _view.CrystalTarget(side, kind);
-                _view.Effects.Fly(x, y, tx, ty, kind);
+                GemTarget t = _view.TargetOf(side, kind);
+                if (kind == 0) _view.Effects.Fly(x, y, t.X + _swordJitter.x, t.Y + _swordJitter.y, _view.Width);
+                else _view.Effects.Spray(x, y, t, kind);
                 if (code == BattleBoardSpec.FireSwordCode)
                     _view.Effects.Explode(BattleBoardSpec.Fire.Sheets[BattleBoardSpec.Fire.Variant], x, y, BattleViewSpec.Open.ExplosionDelay);
             }
@@ -159,6 +163,11 @@ namespace Games.UI.Screens
                 if (u.Mana != UnitChange.Same) f.Mana = u.Mana;
                 if (u.Power != UnitChange.Same) f.Power = u.Power;
                 if (f == actor && u.Damage >= 1) dealt = u.Damage;
+                if (u.Revive)
+                {
+                    _view.Fighter(f == _start.Player ? 0 : 1).Say(BattleFighterSpec.Fx.Revive);
+                    Bu.Play(BattleFighterSpec.Fx.ReviveSound);
+                }
             }
             _view.Panel(0).Set(_start.Player);
             _view.Panel(1).Set(_start.Opponent);
@@ -219,6 +228,7 @@ namespace Games.UI.Screens
         {
             _view.Fighter(result.Side).Cast();
             _view.Skills.Cast(result);
+            if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);
         }
 
         public void RequestMobMove() => _source?.RequestMobMove();

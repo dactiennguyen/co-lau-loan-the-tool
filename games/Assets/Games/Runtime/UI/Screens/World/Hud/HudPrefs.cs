@@ -63,6 +63,18 @@ namespace Games.UI.Screens
             set => Set("character_scale", value.ToString());
         }
 
+        public static int NoticeScale
+        {
+            get => int.TryParse(Get("notice_scale", "100"), out int v) ? v : 100;
+            set => Set("notice_scale", value.ToString());
+        }
+
+        public static bool CritVibrate
+        {
+            get => Get("crit_vibrate", "on") == "on";
+            set => Set("crit_vibrate", value ? "on" : "off");
+        }
+
         public static event Action Changed;
         internal static void Notify() => Changed?.Invoke();
     }

@@ -13,6 +13,12 @@ namespace Games.Dev
         public const int TimeoutMs = 34000;
         public const string Uuid = "offline";
 
+        public static class TestBuff
+        {
+            public const bool On = true;
+            public const int ManaFactor = 10, PowerFactor = 5;
+        }
+
         // docs/app/events/12-skills-items.md#c2s-44
         public static class Items
         {
