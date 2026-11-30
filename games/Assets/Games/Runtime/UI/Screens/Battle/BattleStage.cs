@@ -85,6 +85,8 @@ namespace Games.UI.Screens
             Board.Step();
             foreach (SidePanelView p in _panels) p.Step();
             foreach (FighterView f in _fighters) f.Step();
+            if (_fighters[1].Leading) _fighters[1].ToFront();
+            else _fighters[0].ToFront();
             Effects.Step();
             Skills.Step();
             TurnBanner.Step();

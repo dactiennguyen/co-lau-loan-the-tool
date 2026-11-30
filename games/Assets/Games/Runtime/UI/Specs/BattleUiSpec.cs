@@ -1,0 +1,67 @@
+namespace Games.UI.Specs
+{
+    public static class BattleUiSpec
+    {
+        // docs/app/battle-ui.md#túi-đồ-trong-trận-comgesqm
+        public static class Bag
+        {
+            public const string Title = "Túi đồ";
+            public const float PaneW = 323, PaneH = 200;
+            public const float TitleW = 240, TitleH = 24;
+            public const float CloseSize = 36, CornerSize = 36;
+            public const int Columns = 6, Cell = 48, Pitch = 53, Gap = 5, TextRoom = 60;
+            public const float NameGap = 5;
+            public const float NameFont = 18, InfoFont = 16, NameLine = 22, InfoLine = 20;
+            public const uint NameColor = 0x0b1b59;
+            public const int FirstSelected = 0;
+            public const int UseCode = 1008;
+            public const string Focus = "slot-focus";
+            public const float FocusSrc = 10, FocusSize = 12, FocusBounce = 3;
+            public const int FocusTicks = 5;
+        }
+
+        // docs/app/battle-ui.md#cài-đặt-trận-comgesqeu
+        public static class Settings
+        {
+            public const string Title = "Cài đặt trận";
+            public const float Width = 296, TitleW = 200, TitleH = 24, TitleLift = 10;
+            public const float Right = 8, Top = 48, MinY = 8;
+            public const float CornerSize = 30;
+            public const float BodyTop = 4, BodyBottom = 6;
+            public const float Button = 32, SliderW = 200, SliderH = 44, SliderPad = 4, ValueW = 56;
+            public const float DefaultW = 140, DefaultH = 36, DefaultTop = 6;
+            public const string Default = "Mặc định";
+            public static readonly string[] Rows = { "Bảng ghép", "Nhân vật", "Chữ thông báo" };
+            public static readonly int[] Min = { 50, 50, 25 };
+            public static readonly int[] Max = { 120, 200, 100 };
+            public static readonly string[] MinMark = { "50 %", "50 %", "25 %" };
+            public static readonly string[] MaxMark = { "tối đa 120 %", "200 %", "100 %" };
+            public const int Default100 = 100;
+            public const string Vibrate = "Rung máy khi chí mạng";
+        }
+
+        // docs/app/battle-ui.md#chat-trong-trận-comgesqbq
+        public static class Chat
+        {
+            public const string Label = "Chat", Ok = "OK", Close = "Đóng";
+            public const int MaxLength = 100;
+            public const float LabelW = 600, LabelFont = 18;
+            public const float FieldH = 36, FieldTop = 5, FieldFont = 16;
+            public const float ButtonW = 100, ButtonH = 36, ButtonGap = 10, ButtonTop = 10;
+            public const float TablePad = 5, DialogPad = 10;
+            public const uint FieldInk = 0x0b1b59;
+            public const string Field = "unclassified/khung-12";
+            public static readonly UnityEngine.Vector4 FieldSlice = new UnityEngine.Vector4(18, 18, 18, 18);
+        }
+
+        // docs/app/battle-ui.md#còn-mở
+        public static class Open
+        {
+            public const float BagPad = 20, BagTop = 44;
+            public const float LabelH = 22, MarkH = 15, MarkFont = 14, RowGap = 4;
+            public const float ChatBoxH = 120;
+            public const float NameX = 5;
+            public const float FramePad = 12;
+        }
+    }
+}

@@ -5,9 +5,9 @@ jadx (`captures/apk-1.1.2-vc9/jadx`), mã arm64 trong `libgdx-flashds.so` (`.cla
 `jni/trace.sh`) và các tấm `.fx` trong `games/Assets/GameAssets/vfx/`. Chưa đọc Frida trong trận nào (máy đang dùng để quay
 video). Đọc 30/11.
 
-Nhãn: **[bin-Java]** mã Java còn nguyên; **[bin-native]** đọc từ mã arm64 (địa chỉ kèm theo); **[file]** đọc từ tệp `.fx`/`.png`;
-**[đường đi]** đọc bằng cách đi tuyến tính qua `sqmx.a74` (theo nhánh rơi xuống ở mọi lệnh rẽ), cần đối chiếu từng nhánh (xem Còn
-mở). Giá trị chưa đọc được nằm ở **Còn mở**, không đoán.
+Nhãn: **[bin-Java]** mã Java còn nguyên; **[bin-native]** đọc từ mã arm64 (địa chỉ kèm theo); **[file]** đọc từ tệp `.fx`/`.png`.
+Giá trị chưa đọc được nằm ở **Còn mở**, không đoán. Các vị trí trong `a74` trước đây ghi "[đường đi]" (đi tuyến tính) đã đọc lại theo
+từng nhánh ngày 30/11 ([Từng kỹ năng trong `a74`](#từng-kỹ-năng-trong-a74)).
 
 Xem thêm: [battle-screen.md](battle-screen.md) (bàn cờ, hai bên, đồng hồ), [events/05-battle.md](events/05-battle.md#s2c-20)
 (gói `s2c/20`, các ô bị phá), [events/12-skills-items.md](events/12-skills-items.md#bảng-kỹ-năng) (bảng kỹ năng).
@@ -37,6 +37,10 @@ Xem thêm: [battle-screen.md](battle-screen.md) (bàn cờ, hai bên, đồng h�
   động tác `i`, `l = 0`, `C, D` = hộp động tác ÷ số chia, `E` = byte neo của động tác 0. [bin-native]
 - **Trường của `sqfa`/`sqfk`:** `A, B` vị trí; `p, q` đích (`f(II)`); `r, s` tốc độ (`e(II)` hoặc gán thẳng); `h` lật (`e(I)`);
   `E` neo (`a_(I)`); `F` đang chạy; `l` động tác; `o` tick trong động tác. [bin-native]
+- **Số chia `sqdx.c` = 4** cho mọi tấm kỹ năng và 9201–9203, 9209, 9216 ở bậc tài nguyên 2: `sqdw.a(tấm, k)` (0xb246e8) trả `2k` khi
+  `k` là 1 hoặc 2 và tấm nằm trong `sqdw.d`; danh sách đó (clinit 0xb24b6c, đọc lại 30/11) có đủ 20 tấm `1000099…4007099` cùng 9201,
+  9202, 9203, 9209, 9215, 9216, 9220–9228, 9241, 9243–9245; `k = sqk.b()` = 2 trên máy thử (xem
+  [battle-screen.md](battle-screen.md)). [bin-native]
 - **Đổi động tác** `sqfa.b_(n)` (0xc307d0): khi `n ≠ l` thì `o = 0`, `l = n`, và tính lại `C, D` theo động tác mới. `E` không đổi
   theo, chỉ đổi khi gọi `a_(int)`. `sqfa.g(-1)` đặt `o = −1` (tick sau thành 0). [bin-native]
 - **Hết động tác** `sqfa.c_()` (0xc350f4) = `o ≥ len(m[l]) − 1`. [bin-native]
@@ -114,34 +118,56 @@ Mã hiệu ứng và mã tấm nạp ảnh cũ ghi trong hàm dựng Java của 
 - `sqmx.d(i, v)` (0x1494b00) = `round(cx + (v − cx) · sqll.b(i))`, với `cx = A + C·0.5` của `sqll.a[i]`. [bin-native]
 - `sqmx.e(i, v)` (0x1495854) = `round(dy + (v − dy) · sqll.b(i))`, với `dy = B + D` (chân). [bin-native]
 - Nghĩa là toạ độ trong hộp nhân vật được co theo tỉ lệ của nhân vật đó, quanh điểm giữa chân. Ký hiệu dưới đây: `T` = điểm trên bên
-  bị đánh, `Tx = d(t, x + w/2)`; `Ty = e(t, y + h/2)` hoặc `e(t, y + h)` khi ghi "chân"; `ô` = `(sqbl.b(viên.A) + 21,
-  sqbl.c(viên.B) + 21)` của từng ô trong danh sách ô bị phá của `s2c/20`.
+  bị đánh, `Tx = d(t, x + w/2)`; `Ty = e(t, y + h/2)` hoặc `e(t, y + h)` khi ghi "chân". Ô trên bàn: xem mục dưới.
 
-### Từng kỹ năng trong `a74` [đường đi]
+### Hai danh sách ô của `s2c/20` vào `a74`
 
-| Mã | Hiệu ứng tạo bằng `a75` | Tỉ lệ `a76` | Phản ứng |
+- `sqpv.L52` đọc `s2c/20`: số `k` rồi `k` cặp (hàng, cột) vào hai mảng byte mới (0x18cc07c, 0x18cc108), số `j` rồi `j` cặp vào hai
+  mảng nữa (0x18cc84c, 0x18cc8dc); gán `sqsz.u, q` = mảng **j** (hàng, cột), `sqsz.s, r` = mảng **k** (hàng, cột) (0x18cd2e4–0x18cd80c).
+  `sqnc.w69` gọi `a45(…, u, q, s, r)` (0x156db80) → `sqnc.Q, R, S, T` (0x1527be0–0x15280cc) → `a46` → `sqmx.a74(sqon, Q, R, S, T, bên)`
+  (0x1532854). [bin-native]
+- Vậy trong `a74`: tham số 3, 4 (`x3`, `x4`) = **ô bị phá `j`**, tham số 5, 6 (`x5`, `x6`) = **mục tiêu `k`**. Mỗi số là `hàng + 2`,
+  `cột + 2` như trên dây; `a74` trừ lại. Ký hiệu dưới đây: `(h, c)` là hàng, cột tính từ 0 của một mục.
+- Vị trí một ô: `sqbl.c(hàng, cột)` = `e[hàng][cột]` (`sqbl.c9` 0x8118f8), viên đặt ở `x = bàn.A + 42·cột`, `y = bàn.B + 42·hàng`
+  (`sqbl.a4` 0x809e04), tức `A, B` của viên là góc trên-trái. `sqmx.b(v)` (0x13e939c) = `a79(v, sqmx.p.a, sqmx.o)`, `sqmx.c(v)`
+  (0x13e9cb4) = `a79(v, sqmx.p.b, sqmx.o)`; `sqmx.p` là khung bàn `{x, y, rộng, cao}` (`sqno`). Ký hiệu: `X(c)`, `Y(h)` = góc trên-trái
+  ô, `½` = `sqmx.x()` = nửa ô. [bin-native]
+- `a79(a, b, f)` (0x1496594): `f == 1` hoặc `f ≤ 0` thì trả `a`; không thì `round((a − b) / f + b)` (0x149663c–0x1496770). [bin-native]
+
+### Từng kỹ năng trong `a74`
+
+Đọc 30/11 bằng một bộ đi ký hiệu có rẽ nhánh (`scratchpad/skills2/fork.py` trên `mx_a74.s` + `mx_a74.trace`): mã kỹ năng cụ thể
+được đặt vào chỗ rẽ 0x146d618, mỗi lệnh rẽ có điều kiện chưa biết thì tách hai đường, bỏ nhánh ném ngoại lệ và nhánh kiểm tra
+lớp/phương thức đã nạp. Cả 27 mã đều đi tới cuối hàm. Thay cho bảng "[đường đi]" cũ (đi tuyến tính theo nhánh rơi xuống), nên nhiều
+số đã đổi: 1001, 1004, 1005, 1006, 1007, 1008, 2000, 2006, 2007, 4006, 4007 (xem cột cuối). [bin-native]
+
+Ký hiệu: `T`/`C` = hộp bên bị đánh / bên dùng; `Tx = d(t, T.x + T.w/2)`, `Ty = e(t, T.y + T.h/2)`, `Tf = e(t, T.y + T.h)`; `sT`, `sC`
+= tỉ lệ `sqll.b(t)`, `sqll.b(c)`; `o` = `sqmx.o`; `w24 = bên == 0 ? 180 : −180`. Mọi `a76` đặt điểm xoay = điểm đích, trừ 2006.
+
+| Mã | `a75(start, mã, x1, y1, x2, y2, trễ)` và `a76(tỉ lệ)` | Phản ứng | Khác bảng cũ |
 |---|---|---|---|
-| 1000, 4000, 4008 | 1 cái từ `(Tx − w24, Ty − 180)` tới `T`, trễ 10 (0x14788f0); rồi mỗi ô bị phá 1 cái từ `(ô.x − w24, ô.y − 180)` tới `ô`, trễ `10 + rand(15)`, riêng 4008 `rand(20)` (`cmp 0xfa8` ở 0x147db5c; gọi ở 0x147e12c) | cái đầu `s11`, các ô `s10` | `sqmx.a(t, 32, 22, false)` (0x147b41c) |
-| 1001 | mỗi ô 1 cái, đầu = đích = `(b(viên.A), c(viên.B))`, trễ `[sp,0x3c] − 5` (0x14704fc) | `s10` | không |
-| 1004, 4003 | 1 cái, đầu = đích = `(Tx, Ty chân)`, trễ 10 (0x147c534) | `s11` | `sqll.c(t, 10)` (0x14867c8), `sqmx.c(t, 15, 16)` (0x14884b4) |
-| 1005, 4005 | 1 cái từ `a79(C, T, f)` (một điểm giữa hai bên) tới `T`, trễ 4 (0x1486c38) | `s11` | `sqmx.c(t, 26, 16)` (0x14896c8) |
-| 1006 | 1 cái từ `(Tx − w24, Ty chân − 180)` tới đó, trễ 10 (0x14799c0); mỗi ô từ `(ô.x − w24, ô.y − 180)`, trễ `rand(7) + 4` (0x1481968) | `s11`, rồi `s10` | `sqmx.c(t, 36, 26)` (0x147c790) |
-| 1007 | 1 cái tại `(Tx, Ty chân)`, trễ 10 (0x1479b6c); mỗi ô tại `ô`, trễ `rand(7) + 10` (0x1482ca8) | `s11`, rồi `s10` | `sqmx.c(t, 30, 11)` (0x147c944) |
-| 1008 | trước hết `sqmx.c(t, 10, 4)` (0x1471078); mỗi ô tại `ô`, trễ 10 (0x147cc58) | `s10` | như bên trái |
-| 2000 | chưa đi tới `a75`; thấy `a79` nội suy giữa các ô và `T` (0x1484494, 0x1484970) | | Còn mở |
-| 2003 | như cái đầu của 1000: `(Tx − w24, Ty − 180) → T`, trễ 10 (0x147a058) | `s11` | `sqmx.c(t, 36, 26)` (0x147e59c) |
-| 2004 | 1 cái từ `a79(C, T')` tới `T' = (d(t, cx − 60), e(t, y + h/2 + 6))`, trễ 10 (0x1488ae0) | `s11` | `sqmx.c(t, 20, 10)` (0x148987c); nếu `sqce.i()` đúng (giảm thủ trúng) thì `sqmx.a69(t, 1, false, false)` = đầu lâu (0x148c638) |
-| 2006 | cái đầu dùng `rand(150)` và hộp `±12`, trễ 6 (0x14870f0); mỗi ô dọc hàng, trễ 6 (0x148a7d8) | `s11`, rồi `s10` | `sqmx.c(t, 16, 10)` (0x1489440) |
-| 2007 | mỗi ô từ `(b(A), c(B) − 21)`, trễ `[sp,0x1c] + rand(10) + 10` (0x1472b90) | `s10` | |
-| 2008 | 1 cái, `x1 = y1 = 0`, đích `T`, trễ 0 (0x147a5b4); rồi với mỗi ô, một `sqod.e[i]` được đặt bằng `a_(lerp(ô, T))` và `d` = số ô (0x1486234, 0x1488210) | `s11` | |
-| 4001 | 1 cái trên bên dùng tại `(d(c, x + w/2), e(c, y + h − 10))`, trễ 10 (0x1478004) | `s12` | `sqll.g(10)` (0x147c2ac) |
-| 4002 | 1 cái từ `a79(C, T)` tới `(Tx, e(…) + 6)`, trễ 10 (0x147f408) | `s11` | `sqmx.a69(t, 1, false, false)` = đầu lâu (0x1485960) |
-| 4006 | `(Tx, Ty − 180) → T`, trễ 0 (0x147945c); mỗi ô `(ô.x, ô.y − 180) → ô`, trễ `rand(15) + 10` (0x14803ec) | `s11`, rồi `s10` | `sqmx.c(t, 20, 10)` (0x147c12c) |
-| 4007 | mỗi ô, trễ `rand(15) + 10` (0x146eed8) | `s10` | |
-| 1002 / 2001 / 2002 | không tạo hiệu ứng; `sqmx.a69(bên dùng, loại, true, true)` với loại 1 / 0 / 2 (0x14708f4, 0x14712ec, 0x14714ec) | | biểu tượng |
-| 1003 / 2005 / 4004 | không qua `a75`; `sqmx.k(bên dùng)` (0x1460680) | | xem [Kỹ năng kiếm](#kỹ-năng-kiếm-1003-2005-4004) |
+| 1000, 4000, 4008 | `(Tx − w24, Ty − 180) → (Tx, Ty)`, trễ 10, `sT` (0x14788f0, 0x1479eac); rồi **mỗi mục tiêu `k`** `(X(c)+½ − w24, Y(h)+½ − 180) → (X(c)+½, Y(h)+½)`, trễ `10 + rand(15)` (4008: `rand(20)`), `o` (0x147e12c, 0x147e2f8). 4008 tạo lớp `sqoe` như 4000 | `sqmx.a(t, 32, 22, false)` (0x147b41c) | vòng chạy trên `k`, không phải `j` |
+| 1001 | mỗi ô `j` thứ `i`: tại `(X(c), Y(h))` (góc trên-trái, không cộng ½), trễ `10 + 4i` (0x14704fc), `o`. Ngay trước đó `sqbl.a(h, c, sqkt.a(rand(10)), 15 + 4i)` (0x146fbb0) biến viên thành Kiếm lửa | không | trễ `10 + 4i` |
+| 1002, 2001, 2002 | không có hiệu ứng; `sqmx.a69(bên dùng, 1 / 0 / 2, true, true)` (0x14708f4, 0x14712ec, 0x14714ec) | | |
+| 1003, 2005, 4004 | không qua `a75`; `sqmx.k(bên dùng)` (0x1470ad8, 0x1471884, 0x146dbd8) | | xem [Kỹ năng kiếm](#kỹ-năng-kiếm-1003-2005-4004) |
+| 1004 | tại `(Tx, Tf)`, trễ **0** (0x147c534), `sT` | `sqmx.c(t, 26, 16)` (0x148663c) | trễ 0, phản ứng 26/16 |
+| 4003 | tại `(Tx, Tf)`, trễ 10 (0x147c534), `sT` | `sqll.c(t, 10)` (0x14867c8), `sqmx.c(t, 15, 16)` (0x14884b4) | |
+| 1005, 4005 | `(a79(d(c, C.x + C.w/2), Tx, sT), a79(e(c, C.y + C.h/2), Ty, sT)) → (Tx, Ty)`, trễ 4 (0x1486c38), `sT`. Với `sT = 1` điểm đầu là tâm bên dùng | 1005: `sqmx.c(t, 20, 10)` (0x148ac58); 4005: `sqmx.c(t, 26, 16)` (0x14896c8) | hệ số `a79` = `sT` |
+| 1006 | `(Tx − w24, Tf − 180) → (Tx, Tf)`, trễ 10, `sT` (0x14799c0); mỗi mục tiêu `k`: `(X(c+1) − w24, Y(h+1) − 180) → (X(c+1), Y(h+1))`, trễ `4 + rand(7)` (0x1481968), `o` | `sqmx.c(t, 36, 26)` (0x147c790) | ô `(h+1, c+1)`, không cộng ½ |
+| 1007 | tại `(Tx, Tf)`, trễ 10, `sT` (0x1479b6c); mỗi mục tiêu `k`: tại `(X(c+1)+½, Y(h+3)+½)`, trễ `10 + rand(7)` (0x1482ca8), `o` | `sqmx.c(t, 30, 11)` (0x147c944) | ô `(h+3, c+1)` |
+| 1008 | **một** cái theo mục tiêu đầu `k[0]`: `x = X(c+1)+½`, `y1 = Y(7)+½`, `y2 = a79(0, y1, o)`, trễ 10 (0x147cc58), `o`. Gọi phản ứng trước | `sqmx.c(t, 10, 4)` (0x1471078) | một con, hàng 7 |
+| 2000 | `xs[i], ys[i] = a79(X(c), Tx, o), a79(Y(h), Ty, o)` cho mỗi ô `j` (0x1484494, 0x1484970), điểm cuối `(Tx, Ty)` (0x1488f10, 0x148aa58); `n = j + 1`; `a75(0, 2000, Tx, Ty, Tx, Ty, 5n + 15)` (0x148c0d0), `a76(o, Tx, Ty)` (0x148c47c), rồi `H.get(idx).a(xs, ys)` (0x148cca4) | `sqmx.c(t, 5n + 15, 5n + 9)` (0x14863f8) | mới |
+| 2003 | `(Tx − w24, Ty − 180) → (Tx, Ty)`, trễ 10 (0x147a058), `sT` | `sqmx.c(t, 36, 26)` (0x147e59c) | |
+| 2004 | `T' = (d(t, T.x + T.w/2 ± 60), e(t, T.y + T.h/2 + 6))` (+60 khi bên 0, −60 khi bên 1); đầu `(a79(d(c, mép), T'.x, sT), a79(e(c, C.y + C.h/2 + 6), T'.y, sT))` với mép = `C.x + C.w` (bên 0) hoặc `C.x` (bên 1); trễ 10 (0x1488ae0), `sT` | `sqmx.c(t, 20, 10)` (0x148987c); nếu `sqjr.a(t, 0).i()` thì `a69(t, 1, false, false)` = đầu lâu (0x148c638) | mép theo bên |
+| 2006 | xem [`sqob`](#sqob-2006-bách-lôi-uy-vũ): 1 tia đầu, 1 tia mỗi mục tiêu `k`, 3 tia đuôi | `sqmx.c(t, 16, 10)` (0x1489440) | mới |
+| 2007 | mỗi mục tiêu `k` thứ `i`: tại `(X(c+1), Y(h+1) − ½)`, `y2 = a79(0, y, o)`, trễ `15 + 2i + rand(10)` (0x1472b90), `o` | không | ô `(h+1, c+1)`, trễ tăng 2 |
+| 2008 | `a75(0, 2008, 0, 0, Tx, Ty, 0)` (0x147a5b4), `a76(sT)`; `sqod.d = j` (0x1486234); mỗi ô `j`: `e[i].a_(a79(X(c), Tx, sT), a79(Y(h), Ty, sT))` (0x1488210) | không | danh sách `j` |
+| 4001 | tại `(d(c, C.x + C.w/2), e(c, C.y + C.h − 10))`, trễ 10 (0x1478004), `sC` | `sqll.g(10)` (0x147c2ac), không tia trúng | |
+| 4002 | `(a79(d(c, C.x + C.w/2), Tx, sT), e(c, C.y + C.h/2 + 6)) → (Tx, cùng y)`, trễ 10 (0x147f408), `sT` | `a69(t, 1, false, false)` = đầu lâu (0x1485960) | |
+| 4006 | `(Tx, Ty − 180) → (Tx, Ty)`, trễ 0 (0x147945c), `sT`; mỗi mục tiêu `k`: `(X(c+1), Y(h+1) − 180) → (X(c+1), Y(h+1))`, trễ `10 + rand(15)` (0x14803ec), `o` | `sqmx.c(t, 20, 10)` (0x147c12c) | ô `(h+1, c+1)` |
+| 4007 | mỗi mục tiêu `k`: tại `(X(c+1), Y(h+2)+½)`, trễ `10 + rand(15)` (0x146eed8), `o` | không | ô `(h+2, c+1)` |
 
-`a79(a, b, f)` (0x1496594) = `round(b + (a − b) / f)` khi `0 < f`; giá trị `f` ở từng chỗ gọi chưa đọc (Còn mở). [bin-native]
+Nhánh của 1000/4000/4008 cũng gọi `sqtf.a(7)` một lần mà không dùng kết quả (0x147cddc). [bin-native]
 
 ## Giải phẫu từng hiệu ứng
 
@@ -173,8 +199,9 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
   `F = 1`, `e = trễ`.
 - **Tick** (0x16b0e68): `e ≥ 1` → `e−−`, về 0 thì động tác 1. Động tác 1 hết → `F = 0`.
 - **Tấm 1001099:** động tác 1 hộp 240×240, neo 3, `{0,0,1,1,2,2,3,3,4,4,4}` (11 tick, khung lớn dần 56 → 256).
-- Đây là vòng lửa trên từng ô biến thành Kiếm lửa (ô đi kèm danh sách ô của `s2c/20`, xem
-  [05-battle](events/05-battle.md#s2c-20)).
+- Đây là vòng lửa trên từng ô biến thành Kiếm lửa (danh sách `j` của `s2c/20`, xem [05-battle](events/05-battle.md#s2c-20)).
+  `a74` đặt nó ở **góc trên-trái** ô (`X(c), Y(h)`, không cộng ½) với neo 3, nên tâm vòng nằm ở góc ô (0x14704fc). Đã kiểm `sqns.a`
+  (0x16b0560 `a_(x1, y1)`), không có lệch thêm. [bin-native]
 
 ### `sqnt`: 1004 Phích Lịch Hỏa Sư
 
@@ -219,8 +246,9 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 
 - **Đặt** `a(x, y1, _, y2, _)` (0x16c97ac): động tác 0, `o = 0`, `s = 1`. `A = x − C`, `B = y1 − D` (mép phải ở `x`, đáy ở `y1`;
   `sub w3, w21, w24` ở 0x16ca21c, không chia 2). Đích `p = x − C`, `q = y2 − D`. `F = 1`. Không có trễ.
-- **Tick** (0x16ca9b8): động tác 0 hết → động tác 1. Động tác 1: `s += 2` (0x16cb150), `h(q, s)`: rơi thẳng xuống, nhanh dần 3, 5,
-  7… mỗi tick. Tới nơi → `F = 0` (0x16cb8f0).
+- **Tick** (0x16ca9b8): động tác 0 hết → động tác 1. Động tác 1: `s += 2` (0x16cb238), `h(q, s)` (0x16cb754), nhanh dần 3, 5, 7…
+  mỗi tick. Tới nơi → `F = 0` (0x16cb8f0). `a74` truyền `y2 = a79(0, y1, o)`, bằng 0 khi `o = 1`, nên `q = −D`: con phượng **bay
+  thẳng lên** khỏi màn, không rơi xuống. [bin-native]
 - **Tấm 1008099:** động tác 0 hộp 380×780, `[0,0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,8,8]` (26 tick, đứng yên); động tác 1
   một bước, khung 0 (184×168).
 
@@ -232,8 +260,27 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
   (0x16d1508).
 - **Tick** (0x16d1a0c): `u > 0` → `u−−`; không thì `f++` (nếu còn điểm), `u = 5`: mỗi 5 tick (200 ms) hiện thêm một tia. `t ≥ 1` →
   `t−−`, về 0 thì `F = 0`. Nhấp nháy: `v` đổi 0 ↔ 1 mỗi 2 tick.
-- **Vẽ** (0x16d3c7c): với `i < f`, tia lửa động tác 0 của tấm tại `(d[i], e[i])` (2 bước, `[0,0,1,1]`, lặp, neo 3); và đoạn sét từ
-  điểm `i` tới `i + 1`, vẽ bằng `E[0]` (nửa khung theo `v`, neo 20) và `E[1]`; chọn kiểu đoạn theo lệch x, y với ngưỡng ±28.
+- **Tick** đầy đủ (0x16d1a0c, đọc theo nhánh): `u > 0` → `u−−`; không thì (`f < số điểm` → `f++`) và `u = 5` (0x16d2b1c). `t ≥ 1` →
+  `t−−`, về 0 thì `F = 0` (0x16d356c). `w ≥ 1` → `w−−`; không thì `w = 1`, `v = 1 − v` (0x16d32ec, 0x16d3a00/0x16d3b08). [bin-native]
+- **Vẽ** (0x16d3c7c): với `i < f`, tia lửa động tác 0 của tấm tại `(d[i], e[i])` (2 bước, `[0,0,1,1]`, lặp, neo 3); rồi đoạn sét từ
+  điểm `i` tới `i + 1` với `i < max(f − 1, 0)` (0x16d49a0). [bin-native]
+- **Một đoạn sét** (0x16d5278–0x16dc7cc, đọc bằng cách đặt sẵn 8 hướng vào 0x16d5a70): con trỏ `(x, y)` đi từ điểm `i` tới
+  `(nx, ny)`; mỗi bước `x2 = x ± 28` về phía `nx`, quá đích thì kẹp bằng `nx` (cùng cho `y`; `x == nx` cũng bước rồi kẹp). Mỗi bước vẽ
+  một mảnh, vùng ảnh `(v·nửa, 0, nửa, cao)` với `nửa = rộng >> 1` (`sqny.x`, `sqny.y`):
+
+  | Hướng bước | Ảnh | Phép J2ME | Vẽ tại | Neo |
+  |---|---|---|---|---|
+  | phải-xuống | `E[0]` 2000002 | 0 | `(x, y)` | 20 (trái + trên) |
+  | trái-lên | `E[0]` | 0 | `(x2, y2)` | 20 |
+  | trái-xuống | `E[0]` | 2 (gương) | `(x2, y)` | 20 |
+  | phải-lên | `E[0]` | 2 | `(x, y2)` | 20 |
+  | phải | `E[1]` 2000003 | 0 | `(x, y)` | 6 (trái + giữa dọc) |
+  | trái | `E[1]` | 0 | `(x2, y2)` | 6 |
+  | xuống | `E[1]` | 5 (xoay 90°) | `(x, y)` | 17 (giữa ngang + trên) |
+  | lên | `E[1]` | 5 | `(x2, y2)` | 17 |
+
+  Mảnh luôn vẽ từ đầu trên-trái của bước; hai mảnh không xoay vẽ qua `sql.a(sqp, sx, sy, w, h, phép, x, y, neo)`, mảnh thẳng không
+  xoay qua hàm vẽ vùng không phép biến đổi. Lặp tới khi `x == nx && y == ny`. [bin-native]
 - **Tấm 2000099:** động tác 0 hộp 96×100, neo 3, `[0,0,1,1]`.
 
 ### `sqoa`: 2004 Chấn Lôi Ma Công
@@ -247,6 +294,17 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
   (0x16ea970), rồi vẽ từng mảnh 4 số trong `O`. Đầu tia tới `H[o]`: một phần ba đường ở tick 4, tới đích từ tick 5.
 
 ### `sqob`: 2006 Bách Lôi Uy Vũ
+
+Lời gọi trong `a74` (đọc riêng cho bên 0 và bên 1, 4 vòng). `L = p.a − 68`, `R = p.a + p.c + 12` (`p` = khung bàn):
+
+- Tia đầu: `x1 = L − rand(150)` (bên 0) hoặc `R + rand(150)` (bên 1), `y = e(c, C.y + C.h/2 + 4)`, `x2 = a79(Tx, x1, sT)`, trễ 6
+  (0x14870f0), `a76(sT, x1, y)` (0x1488ca4).
+- Mỗi mục tiêu `k` thứ `i`: `y = Y(h)` (đỉnh hàng, không cộng ½), `x1 = L` hoặc `R`, cộng `−40` (bên 0) / `+40` (bên 1) khi `i` lẻ;
+  `x2 = a79(L + p.c + 124, x1, o)` (bên 0) hoặc `a79(p.a − 112, x1, o)` (bên 1); trễ 6 (0x148a7d8), `a76(o, x1, y)` (0x148a9a0).
+- 3 tia đuôi `k = 0…2`: `y = e(c, C.y + C.h/2 + 4 − 40 + 20k)`, `x1` như tia đầu (một `rand(150)` mới), `x2` như tia hàng nhưng hệ
+  số `sC`; trễ 6 (0x148b984), `a76(sC, x1, y)` (0x148bb4c).
+
+Lớp:
 
 - **Đặt** `a(x1, y1, x2, y2, trễ)` (0x16f3aa8): `x1 < x2` → `h = 0`, `E = 10`, lệch +54; không thì `h = 2`, `E = 6`, lệch −54
   (0x16f4228 / 0x16f42bc). `f = trễ`: có trễ → động tác 2 (rỗng), không thì 0. Vị trí `(x1 + lệch, y1)`, đích `(x2, y2)`.
@@ -286,8 +344,8 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 
 - **Đặt** (0x1710280): `x1 < x2` → `h = 0`, `E = 10`, `x1 += 26`; không thì `h = 2`, `E = 6`, `x1 −= 26` (0x17103a8). Động tác 0,
   vị trí `(x1', y1)`, đích `(x2, y2)`, `r = |x2 − x1'| / 6` (0x1711108, không có mức tối thiểu), `F = 1`. Chỉ đi ngang (~6 tick).
-- **Tick** (0x17113f4): động tác 0 → `g(p, r)`, tới nơi → động tác 1; động tác 1 hết → gọi một hàm với 0 ở 0x1711c4c (chưa gỡ tên,
-  có lẽ `d(false)`).
+- **Tick** (0x17113f4): động tác 0 → `g(p, r)`, tới nơi → động tác 1; động tác 1 hết → `d(false)` ở 0x1711c4c, tức `F = 0`: mã
+  phương thức nạp ở 0x1711de4 từ bảng chuỗi (`"d"`, `"(Z)V"`, độ lệch 0x154 và 0x355). [bin-native]
 - **Tấm 4002099** (neo 10): động tác 0 hộp 240×128 `[0,0,1,1,2,2,2]`; động tác 1 hộp 160×84 `[0,0,1,1,2,2,3,3]`.
 
 ### `sqoh`: 4003 Băng Đao Kích
@@ -306,24 +364,32 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 
 ## Kỹ năng kiếm (1003, 2005, 4004)
 
-- `a74` gọi `sqmx.k72(bên dùng)` (0x1460680): tắt `sqjr.f` nếu `sqjr.a(side, 0).b()`; `U[side] = new sqef(side, sqmx)`; dựng hộp
-  `{A, B, C, D}` của hai bên; `v = h / 2` với `h` là trường của `sqcc` của bên dùng; gọi `sqef.a(v, sqll.a[...], hộp.x + hộp.w/2,
-  hộp.y + hộp.h/2)` (0x1465900) rồi `sqmx.j71(side)`. [bin-native]
+- `a74` gọi `sqmx.k72(bên dùng)` (0x1460680): tắt `sqjr.f` nếu `sqjr.a(side, 0).b()` (0x1460f68); `U[side] = new sqef(side, sqmx)`;
+  dựng hộp `{A, B, C, D}` của **bên bị đánh** (`sqll.a[1]` khi bên dùng là 0, nhánh 0x146177c, đọc 30/11); `v = sqjr.a(side, 0).a().h / 2`
+  (`sqcc.h` của bên dùng); gọi `sqef.a(v, sqll.a[side], hộp.x + hộp.w/2, hộp.y + hộp.h/2)` (0x1465900) rồi `sqmx.j71(side)` (0x1465aac).
+  [bin-native]
 - `sqef.a(v, _, x, y)` (0xb8b260): 6 `new sqke(v)` thành 3 hàng `k = 0…2` ở `y + 30 − 25k` (+30, +5, −20): trái tại
   `x − 10 + R % 5`, phải tại `x + 10 + R % 5`, `y` cộng `R % 10`, mỗi cái chờ `25 + rand(6)`. Rồi `c = 10`, `F = 1`. Cuối cùng nạp
   ảnh cũ theo `v`: 0 → `sqgp.a(1003)`, 1 → `a(2005)`, 2 → `a(4004)`; không ai đọc các ảnh đó. [bin-native]
 - `sqef` tick (0xb8ec8c): `c ≥ 1` → `c−−`; về 0 thì `sqmx.a(1 − side, 34, 24, true)` (0xb8ffac) = `sqll.a(bên bị đánh, 34, true)`
   + `sqll.g(24)`. Từ đó 6 `sqke` chạy mỗi tick. Kết quả: đòn trúng ở tick 10, các vụ nổ ở khoảng tick 35–40, mỗi vụ 9 tick. [bin-native]
-- `sqmx.j71`: `V[side] = new sqei(h/2)` đặt ở đáy giữa hộp `(x + w/2, y + h)`, rồi `sqei.b()`. `sqei` (95×62, `E = 33`) dùng ảnh cũ
-  1003003 / 1003004 / 1003005 (95×107, trường `sqgp.w/I/R`). [bin-native]
+- `sqmx.j71` (0x145c2cc): `V[side] = new sqei(h/2)` (0x145d02c) đặt bằng `a_(x + w/2, y + h)` của hộp **bên dùng** (`sqll.a[0]` khi
+  bên 0; 0x1460204), rồi `sqei.b()` (`F = true`, 0x1460554). [bin-native]
+- `sqei` (95×62, `E = 33`, `F = false` lúc dựng) dùng ảnh cũ theo `v`: 0 → `sqgp.w` = 1003003, 1 → `sqgp.I` = 1003004, 2 → `sqgp.R` =
+  1003005 (hằng 0xf4dfb / 0xf4dfc / 0xf4dfd trong `sqgp.b/c/d`, 0xcff258 / 0xcffb9c / 0xd004e0). Bảng khung tĩnh `sqei.a` (clinit
+  0xb91f34): `(0,0,95,11, 0,54)`, `(0,11,95,19, 0,43)`, `(0,30,95,43, 0,17)`, `(0,73,95,34, 0,7)` (vùng ảnh x, y, rộng, cao rồi lệch
+  trong hộp); bảng tick `sqei.b` = `{0,0,1,1,2,2,3,3,3}`. Tick (`b_` 0xb91a5c): `c_()` đúng thì `F = false`. [bin-native]
 - `U[]` (các `sqef`) vẽ ngay sau danh sách hiệu ứng `H`, `V[]` (các `sqei`) vẽ sau `U`. [bin-native]
 - Tấm `1003099`, `2005099`, `4004099` có trong `vfx/skills/` nhưng không mã nào nạp: chỉ `sqc.b` dựng `mã·1000 + 99`, ba mã này không
   có lớp `sqc`, và không có hằng 1003099 / 2005099 / 4004099. [bin-native]
 
 ## Biểu tượng tăng/giảm chỉ số (`sqop`)
 
-- `sqmx.a69(side, loại, z1, z2)` (0x1459b8c) thêm `new sqop(loại, z, 8)` vào `sqmx.E[side]` (0x145ac40), rồi gọi `sqmx.j(I)`.
-  [bin-native]
+- `sqmx.a69(side, loại, z1, z2)` (0x1459b8c): duyệt `sqmx.E[side]`; có `sqop` nào cùng `b == z1` và `a == loại` thì **không thêm**
+  (không chồng, 0x145a6e0, 0x145a8a8); không thì thêm `new sqop(loại, z1, 8)` (0x145ac40). Rồi ghi một dòng chữ (chuỗi 656 hoặc 664
+  theo `z1`, 0x145b034) và gọi `sqmx.j(side)`. Hàm dựng `sqop` bỏ qua số 8 truyền vào, luôn `e = 8`. [bin-Java + bin-native]
+- **Gỡ**: `sqmx.a(side, loại, z)` (`a70`, 0x145b3e4) tìm `sqop` cùng `b, a` trong `E[side]` và `removeIndex` (0x145c180). Trong `sqmx`
+  không ai gọi `a70`; chỉ `t10` (tạo trận) và `c9` dựng lại `E`. [bin-native]
 - Ảnh: tấm `9216` (`vfx/battle/9216.png` 256×216), động tác = `loại` khi `z` đúng, 3 khi sai. Không có tấm thì `skill_stat_updown.png`
   (68×17, bốn ô 17×17 cùng thứ tự, vùng `(f·17, 0, 17, 17)`). [bin-native + file]
 
@@ -334,17 +400,23 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 | 2 | sét | (176,0,76,104) | +16, +4 | 2002 Lôi Thần Nhập Thể |
 | 3 | đầu lâu | (68,0,104,108) | 0, 0 | 2004, 4002 (debuff trên bên bị đánh) |
 
-- Tick (`sqop.a_`, 0x1723dfc): `e` bắt đầu 8, giảm 1 mỗi tick, không vẽ khi `e > 0` (0x1722a38): hiện sau 8 tick = 320 ms. Nhấp nhô:
-  `g++` mỗi tick, `g ≥ 4` thì `g = 0`, `c++`; `c ≥ 7` về 0. Vẽ ở `(x, y + c/2)`: lên xuống 0–3 đơn vị trong chu kỳ 32 tick. [bin-native]
-- Xếp hàng (`sqmx.a40`, 0x141b328–0x141cd14): `n` biểu tượng của một bên, `x0 = A + (C − 17n)/2`, `y = B − 15`, biểu tượng `k` ở
-  `x0 + 15k + lệch`. [bin-native]
+- Tick (`sqop.a_`, 0x1723dfc): `e ≥ 1` → `e−−` và thôi (0x17244a8); không thì `c ≥ 7` → `c = 0` (0x1724840), không thì `g++`, `g ≥ 4`
+  → `c++`, `g = 0`. Chu kỳ 29 tick. Vẽ (`a_` 0x1722700): `e > 0` thì không vẽ (0x1722a38); không thì `i.a_(sql, x, y + c/2)` (0x1723360),
+  `i` là `sqfa` của tấm 9216 động tác `f` (neo của động tác = 0, trên-trái). [bin-native]
+- Xếp hàng (`sqmx.a40`, 0x141b328–0x141cd14, đọc theo nhánh): `n` biểu tượng của bên `i`, biểu tượng `k` ở
+  `x = A + (C − 17n)/2 + 15k + lệch`, `y = B − 15`, với `lệch = C/2 − 20` cho bên 0 và `20 − C/2` cho bên 1 (rẽ ở 0x141c72c); `A, B, C`
+  = `d_()`, `l()`, `m()` của `sqll.a[i]`. Biểu tượng vẽ trước nhân vật nên nằm dưới nhân vật. [bin-native]
 
 ## Phản ứng của hai bên
 
-- **`sqll.a(side, n, z)`** (0x11f743c): gán `aa = z`, lấy nhân vật đang đứng của bên đó (`G[side][T[side]]`), cập nhật bộ đếm
-  `e, f, d` theo `n`, rồi rải tối đa 15 tia trúng đòn (`sqlc` trong `sqll.j[25]`): tấm **9209 động tác 1** (hộp 80×80, neo 0,
+Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né, đỡ, niệm chú, thua): [battle-fighters.md](battle-fighters.md).
+
+- **`sqll.a(side, n, z)`** (0x11f743c): gán `aa = z`, đọc dữ liệu `sqce` của người đang đứng bên đó (`G[side][T[side]]`), cập nhật bộ
+  đếm `e, f, d` **của `sqll`** theo `n` (`d = side`), rồi rải tối đa 15 tia trúng đòn (`sqlc` trong `sqll.j[25]`): tấm **9209 động tác 1** (hộp 80×80, neo 0,
   `{0,0,1,1,2,2,3,3,4,4,5,5,5}`), đặt trong hộp nhân vật (`q[side]`, chỉ số 1 + chỉ số 3 / 2) lệch x `rand(80)`, y `rand() % 100`, mỗi
-  tia chờ `rand(10)` (0x11fac88–0x11fb504). Rồi gọi `sqa.a(int, bool×5)` của nhân vật (0x11fdca0). `sqll.k[10]` giữ tia động tác 2.
+  tia chờ `rand(10)` (0x11fac88–0x11fb504). Rồi, **chỉ khi `z` đúng**, gọi `sqa.a(n, bool×5)` của
+  người **bên kia** (`a[1 − side]`: 0x11fdca0 / 0x11fde40), tức đòn lao tới; kỹ năng gọi với `z` sai nên không ai lao.
+  `sqll.k[10]` giữ tia động tác 2.
   [bin-native]
 - **`sqll.g(n)`** (0x11f36a0): `l = (l == 0) ? n : (l < n ? (l + n)/2 : l)`. Mỗi tick (`sqll.a_30`, 0x11eaa18–0x11eb9c0), khi `l ≥ 1`,
   chạy `sqoy.c()` cho các thanh V, W, X của mỗi bên rồi `l−−`. Tức `n` = số tick thanh máu/nội lực/sức mạnh được chạy. [bin-native]
@@ -352,12 +424,14 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
   dời `e` về `f` mỗi tick (hằng 6 và 30/100 ở 0x173d594, 0x173d924–0x173d938), tới nơi thì `e = f`, `d = false`. Vẽ (`a5`,
   0x173f860) một ảnh lấp duy nhất: **không có thanh "bóng" trễ**. [bin-native]
 - **Tư thế niệm chú**: `casting_ball.png` (`sqgp.r`) chỉ dùng trong `sqll.c6` (0x11b7bec) để dựng `sqnm`, tư thế 6 của nhân vật
-  (`sqeb.b(6)`). Tấm **9210**: động tác 0 `{-1,-1,0,0,1,1,1}`, 1 `{0,0,1,1,2,2}`, 2 `{0,0,1,1,2,2,3,3,4,4,4}`; hộp 204×148, neo 36.
+  (`sqeb.b(6)`). Bật **cùng tick** với hiệu ứng: `sqnc.a46` gọi `sqa.b(Z)` của bên dùng (0x15322a8 / 0x153240c) ngay trước
+  `sqmx.a74` (0x1532854). Tấm **9210**: động tác 0 `{-1,-1,0,0,1,1,1}`, 1 `{0,0,1,1,2,2}`, 2 `{0,0,1,1,2,2,3,3,4,4,4}`; hộp 204×148, neo 36.
   [bin-native + file]
 - **Lửa giận** `fire_rage.png` / `fire_rage_ext.png` (`sqgp.W/X`): trong `sqa.m = new sqec(W, X)`, tấm **9200** (động tác 0 `[0,0,1,1,1]`,
-  1 `[0,0,0,2,2,2]`, 2 `[0,1,1]`, hộp 130×204 neo 36; động tác 3 hộp 150×130). `sqeb.a_14` chạy nó (0xb54858). [bin-native + file]
+  1 `[0,0,0,2,2,2]`, 2 `[0,1,1]`, hộp 130×204 neo 36; động tác 3 hộp 150×130). `sqeb.a_14` chạy nó (0xb54858). Bật bởi `sqa.h()` khi bên
+  ra đòn **nộ đầy** (`sqjr.f`), 13 tick trước khi lao. [bin-native + file]
 - **Khiên** `barrier.png` (`sqgp.s`): `sqa.o = new sqdz()`, tấm **9207** (3 khung 204×204, `{0,0,1,1,2,2}`, neo 33, không lặp). Chạy
-  trong `sqeb.a_14` (0xb5512c). [bin-native + file]
+  trong `sqeb.a_14` (0xb5512c). Bật bởi `sqa.j()` khi người chơi **đỡ** đòn (`flags[2]` = 4, `sqeb.a(ZZ)`). [bin-native + file]
 
 ## Màn hình
 
@@ -415,40 +489,38 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 
 ## Remake cần dựng
 
-1. **Bộ chạy hiệu ứng** (một lớp như `sqfa`): vị trí `A, B`, đích, tốc độ, lật, neo `E`, động tác `l`, tick `o`; `b_(n)`, `c_()`,
-   `g/h/c` đi tới đích, `sqfk.b` tính tốc độ; chạy mỗi 40 ms; vẽ bằng `FxView` với neo lấy từ `E`.
-2. **Danh sách hiệu ứng** (như `sqmx.H`): tái dùng theo mã, `Spawn(mã, x1, y1, x2, y2, trễ)` và tỉ lệ quanh điểm đích; vẽ sau nhân
-   vật, trước đồng hồ.
-3. **20 lớp hiệu ứng** theo [Giải phẫu](#giải-phẫu-từng-hiệu-ứng), cộng `sqke`, `sqef` + `sqei` cho ba kỹ năng kiếm.
-4. **Bảng kỹ năng → lời gọi** theo [Từng kỹ năng trong `a74`](#từng-kỹ-năng-trong-a74-đường-đi), dùng hộp nhân vật và tỉ lệ nhân vật
-   (`sqmx.d/e`), danh sách ô bị phá của `s2c/20`.
-5. **Phản ứng bên bị đánh**: tia trúng đòn 9209 (tối đa 15), chạy thanh `n` tick, không rung màn.
-6. **Biểu tượng chỉ số** 9216 trên đầu nhân vật (hiện sau 8 tick, nhấp nhô).
-7. **Hộp Kỹ năng** và nút trên khung trận theo [Nút và hộp Kỹ năng](#nút-và-hộp-kỹ-năng).
+Đã dựng (30/11), toạ độ và nhịp theo các mục trên; chưa so với video:
+
+- `games/Assets/Games/Core/Battle/SkillScript.cs`: bảng [Từng kỹ năng trong `a74`](#từng-kỹ-năng-trong-a74) thành danh sách lời gọi
+  (`SkillPlan`: hiệu ứng, phản ứng, biểu tượng, kiếm), dùng `MoveResult.Targets` = `k`, `Cells` = `j`. Hằng số ở `SkillScriptSpec`.
+- `SkillEffect.cs` + `SkillEffect.More.cs`: các lớp `sqnr`, `sqns`, `sqnw`, `sqof`/`sqoh`, `sqnt`, `sqnu`, `sqnx`, `sqoa`, `sqob`, `sqoc`,
+  `sqog`. `ChainEffect.cs` (`sqny`, logic ở `Core/Battle/SkillChain.cs`), `OrbEffect.cs` (`sqod`, logic `Core/Battle/OrbSwarm.cs`),
+  `SwordEffect.cs` (`sqef` + `sqei`), `BuffIcons.cs` (`sqop`, logic `Core/Battle/BuffRow.cs`), `LegacyImages.cs` (ảnh cũ 2000002/3,
+  1003003–5 với phép J2ME 2 và 5). Hằng số ở `SkillFxSpec`.
+- Thử: `Tests/EditMode/SkillScriptTests.cs`; ảnh: `mock.sh OUT skill-all` (27 mã, `skill-buffs`, `skill-mob:2000:18`),
+  `skill:<mã>:<tick>[:<bên>]`.
+- Tư thế niệm chú 9210 của bên dùng thuộc `FighterView` (không ở đây).
 
 ## Còn mở
 
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
-| Đối số `a75`/`a76` của từng kỹ năng chỉ đọc theo đường đi tuyến tính qua `a74` (nhánh rơi xuống) | `scratchpad/sk/sym.py`, kết quả `a74sym.txt`, `a74sym2.txt` | Đi từng nhánh của mỗi `case` (bảng 0x5c84a6…); hoặc Frida hook `sqmx.a75` (0x148d7f8) và `a76` (0x1493b84) trong một trận, ghi đủ 7 số và số thực |
-| Kỹ năng 2000: đường đi không tới `a75` | `case` 0x146d85c, thấy `a79` ở 0x1484494, 0x1484970 | Gỡ nhánh 0x146d85c; Frida `a75` khi quái dùng 2000 |
-| Hệ số `f` của `a79` ở từng chỗ gọi (1005, 2004, 4002, 2008) | công thức `a79` đọc ở 0x1496750 | Đọc `s0` ngay trước các lệnh gọi 0x1486950, 0x1486ab0, 0x14887fc, 0x147f288 |
-| Số chia `sqdx.c` của tấm kỹ năng (hộp, khung, lệch đều chia số này) | `sqdw.d6` (0xb2163c) gọi `sqdw.a(II)` (0xb246e8): trả 1 hoặc 2 tuỳ danh sách và `sqcl.b()`, rồi `lsl 1` | Đọc hết `sqdw.a7`; hoặc Frida đọc `sqdx.c` của `sqdw.a(1000099)`. Tấm bản đồ là 2 |
+| Hình học tia sét bước 2 của `sqoa` (2004): `a5` (0x16e0f00) dựng các mảnh bằng `a7(sqdx, sqdv, N)` (0x16e52cc) và `a8(N, A, B, h, H[o], O)` (0x16ea970) rồi vẽ `sqdx.b(sql, …6 số)` từng mảnh 4 số trong `O`; `a7`, `a8` gọi thẳng, trace không có tên | `oa_a5.short`, `oa_draw` (rẽ `b()` ở 0x16e0b14: có tấm → `a5`, không → `b10` ảnh cũ) | Đi ký hiệu `a7`/`a8` với `N`, `H` cụ thể. Remake tạm vẽ bước 2 như tấm (`SkillFxSpec.Open.ShockBoltAsSheet`) |
+| `sqjr.a(t, 0).i()` của 2004 (điều kiện hiện đầu lâu) nghĩa là gì, lấy từ gói nào | 0x148c248 | Đọc `sqce.i` và chỗ gán; remake chưa hiện đầu lâu cho 2004 (`SkillScriptSpec.Open.ShockSkullWithoutState = false`) |
+| `sqmx.o` so với cỡ bàn của remake: `a79(…, o)` cho toạ độ bàn và tỉ lệ `a76` của hiệu ứng trên ô | `sqmx.b/c` 0x13e939c / 0x13e9cb4 dùng `o` quanh `p.a`, `p.b` | Đọc chỗ gán `sqmx.o`; remake coi toạ độ ô đã ở cỡ hiển thị (`Open.BoardFactor = 1`) và dùng `Board.Zoom` cho `a76` |
+| Nửa ô `sqmx.x()` = `sqmx.m >> 1`: `m` là ô 42 cố định hay ô đã co theo cỡ bàn | 0x146d618 trở đi | Đọc chỗ gán `sqmx.m`; remake dùng `21 · Zoom` |
+| Ai gọi `sqmx.a70` (gỡ biểu tượng `sqop`) và sau bao lâu | không có trong `sqmx` (đã trace cả 279 hàm) | Tìm trong `sqnc`/`sqma` (gói hết hiệu lực); remake giữ biểu tượng tới hết trận, có `BuffIcons.Remove` |
+| `sqcc.h` (cho `v = h/2` của kỹ năng kiếm) có phải hệ 1/2/4 không | đọc ở `k72` 0x1464bc4 | Tìm chỗ gán `sqcc.h`; remake dùng `Fighter.Element` của bên dùng, thiếu thì hệ của mã kỹ năng |
+| Danh sách `k` của các kỹ năng phá vùng (1006, 1007, 4006, 4007, 2006, 2007, 1008) là ô gì (góc vùng, tâm vùng)? Các lệch `(h+1, c+1)`, `(h+3, c+1)`, `(h+2, c+1)` đọc đúng từ mã nhưng chưa có gói mẫu | `events/05-battle.md` chỉ có mẫu 1000, 2000, 1001 | Bắt `s2c/20` của các kỹ năng này |
+| Bố cục khung ảnh cũ `{x, y, rộng, cao, lệch x, lệch y}` của `sqfa` (dùng cho `sqei`) | số đọc từ clinit `sqei` | Đọc hàm vẽ ảnh cũ của `sqfa` |
+| Ảnh 2000002/2000003 nạp bản ×1 (APK) hay ×2 (CDN) | bước 28 khớp nửa rộng 27 của bản 54 điểm ảnh | Frida đọc rộng ảnh `sqgp.E[0]` |
+| Thứ tự vẽ tia lửa và đoạn sét của `sqny` | tia lửa đọc trước đoạn sét trong `a_4` | Remake vẽ tia lửa trước (`Open.ChainSparksFirst`) |
 | Neo của động tác nổ 1006 lấy từ `sqc.d` = 1006 (0x3EE: phải + giữa dọc), trông lạ | 0x149308c, 0x6de2b0 | Cần xem video: cột lửa 1006 nằm đâu so với mục tiêu |
-| `sqnu`/`sqoi` với `t = 4` (1005, 4005): sau luồng chưởng đầu có chạy lại và nổ thêm 6 vụ không | máy trạng thái 0x16bbd64 | Cần xem video: có đợt nổ thứ hai sau ~4 tick không |
-| Hình học tia sét `sqny` (chọn đầu đoạn, độ dài lát, cách đặt `E[1]`) và `sqoa` (`a7` 0x16e52cc, `a8` 0x16ea970, vòng `H` thứ hai 0x16de6f0–0x16de77c đọc ra rỗng) | cây nhánh 0x16d4870–0x16dc7cc | Đọc từng nhánh; hoặc Frida đọc `sqoa.H`, `N`, `O` trong một lần dùng 2004 |
-| Ảnh 2000002/2000003 nạp bản ×1 (APK) hay ×2 (CDN) | `sqgp.a7` 0xd11b48 | Frida đọc rộng ảnh `sqgp.E[0]` |
-| `sqll.a(side, n, z)`: nghĩa của `sqce.e/f/d` và cách vẽ (ảnh `k`, `g` khi `e > 6` / `e > 10`) | 0x11f743c, vẽ `sqll.a_27` 0x11dc7b8 | Đọc `a_27`; cần xem video: bên bị đánh có lùi, nháy đỏ hay rung không |
-| `sqll.c(side, 10)` của 1004/4003 | 0x11f4084, đọc tới 0x11f4f78 | Đọc tiếp |
-| Bên dùng kỹ năng có vào tư thế niệm chú (`sqeb.b(6)`, tấm 9210) không, khi nào | `sqeb.b7` 0xb499a4 | Tìm chỗ gọi `sqeb.b(6)`; cần xem video |
-| `sqec` (lửa giận) và `sqdz` (khiên) bật khi nào | `sqeb.a_14` 0xb54858, 0xb5512c | Tìm chỗ gán bật; cần xem video |
-| Biểu tượng `sqop` bị gỡ sau bao nhiêu lượt; nhánh lệch `20 − C/2` hay `C/2 − 20` | `sqmx.a40` 0x141b328–0x141cd14 | Đọc nhánh; theo gói (số lượt hiệu lực) |
+| `sqnu`/`sqoi` với `t = 4` (1005, 4005): sau luồng chưởng đầu có chạy lại và nổ thêm 6 vụ không | máy trạng thái 0x16bbd64; remake theo máy trạng thái: hết `t` thì động tác 1 lại, tới nơi ngay và nổ lần hai | Cần xem video: có đợt nổ thứ hai sau ~4 tick không |
+| `sqll.a(side, n, z)`: bước giảm của `sqll.e` và công thức gộp `e/f` (đã gỡ: `e, f, d` là trường của `sqll`; `e ≤ 6` và không trượt thì vẽ `blood_throw` = `sqll.g`; không lùi, không nháy đỏ, không rung: [battle-fighters](battle-fighters.md#bị-đánh)) | `a34` 0x11f808c…0x11f9354, `a_30` 0x11e8840 | Đọc tuyến tính hai đoạn đó |
+| `sqll.c(side, 10)` của 4003 | 0x11f4084, đọc tới 0x11f4f78 | Đọc tiếp |
 | Công thức bước của `sqoy.c()` | 0x173d5b8–0x173df00 | Đọc từng nhánh |
 | Chữ nổi sát thương của kỹ năng | chưa tới | Bắt đầu từ `sqmx.a(String, int, int, boolean)` và `sqeu` (`R[][]`) |
-| `sqcc.h` (cho `v = h/2` của kỹ năng kiếm, có lẽ là hệ 1/2/4 → 0/1/2) | chỗ đọc ở `k72` | Tìm chỗ gán `sqcc.h` |
-| Hộp của `k72`/`j71` là bên dùng hay bên bị đánh | hai nhánh `NewIntArray` ở 0x146177c | Gỡ nhánh theo `side` |
 | `sqef.a()` (ẩn) do ai gọi, khi nào xoá `sqjr.f` | | Tìm chỗ gọi |
-| `sqod`: vị trí `e[i]` và `d` do `a74` đặt | 0x1486234, 0x1488210 (đường đi) | Cần xem video/Frida: cầu sét tụ 5 tick trên ô bị phá rồi bay 7–16 tick tới mục tiêu |
-| Hàm gọi ở cuối `sqog` (0x1711c4c, đối số 0) | | Gỡ tên trong bảng chuỗi |
 | Nút Kỹ năng: ai nhận `listener.d(mã, 999999)` rồi gửi `c2s/20`; `sqcc.v`, `sqon.e` (có lẽ nội lực hiện tại và nội lực cần); `sqaf.a(−240181, false)` khi đóng hộp; giá trị `sqad.q` 1/2/3 | `sqnc.d39` 0x151267c chưa dò | Frida: hook `d39` và đọc `sqcc.v`, `sqon.e` khi mở hộp |
 | Ảnh 30×30 `1002000`, `2001000`, `2002000`, `4008000` | không thấy hằng nào | `native.py find` các số này và `+1`, `+2` |

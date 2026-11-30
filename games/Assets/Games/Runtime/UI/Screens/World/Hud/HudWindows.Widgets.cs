@@ -223,7 +223,7 @@ namespace Games.UI.Screens
             return tab;
         }
 
-        static Image ItemSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
+        internal static Image ItemSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
         {
             ItemDef d = Items.Get(it.ItemId);
             Sprite icon = d != null ? ItemArt.Icon(d.icon) : null;

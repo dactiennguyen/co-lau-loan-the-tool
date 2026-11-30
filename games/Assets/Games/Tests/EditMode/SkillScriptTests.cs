@@ -1,0 +1,217 @@
+using System.Collections.Generic;
+using System.Linq;
+using Games.Core.Battle;
+using Games.Core.Specs;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    public class SkillScriptTests
+    {
+        static SkillStage Stage(float scale = 1)
+        {
+            var s = new SkillStage { BoardX = 366, BoardY = 80, Zoom = 1, ScreenWidth = 1068 };
+            s.Boxes[0] = new SkillBox(150, 200, 60, 120, scale, 1);
+            s.Boxes[1] = new SkillBox(860, 210, 80, 100, scale, 2);
+            return s;
+        }
+
+        static readonly int[] None = new int[0];
+
+        static SkillPlan Plan(int code, int side, IReadOnlyList<int> targets, IReadOnlyList<int> cells, int roll = 0, float scale = 1) =>
+            SkillScript.Plan(code, side, Stage(scale), targets, cells, n => System.Math.Min(roll, n - 1));
+
+        [Test]
+        public void Fireball_flies_45_degrees_onto_the_target_then_onto_each_cell_centre()
+        {
+            SkillPlan p = Plan(1000, 0, new[] { 10 }, None, roll: 3);
+            SkillSpawn first = p.Spawns[0], cell = p.Spawns[1];
+            Assert.AreEqual((900 - 180, 260 - 180, 900, 260, 10), (first.X1, first.Y1, first.X2, first.Y2, first.Delay));
+            Assert.AreEqual((366 + 2 * 42 + 21, 80 + 42 + 21), (cell.X2, cell.Y2));
+            Assert.AreEqual(13, cell.Delay);
+            Assert.AreEqual((1, 32, 22), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks));
+            SkillSpawn mirrored = Plan(1000, 1, None, None).Spawns[0];
+            Assert.AreEqual(180 + 180, mirrored.X1);
+        }
+
+        [Test]
+        public void Meteor_uses_the_ice_arrow_sheet_and_a_wider_random_delay()
+        {
+            SkillPlan p = Plan(4008, 0, new[] { 0 }, None, roll: 19);
+            Assert.IsTrue(p.Spawns.All(s => s.Sheet == 4000));
+            Assert.AreEqual(29, p.Spawns[1].Delay);
+            Assert.AreEqual(24, Plan(1000, 0, new[] { 0 }, None, roll: 19).Spawns[1].Delay);
+        }
+
+        [Test]
+        public void Cell_offsets_follow_each_skill_branch()
+        {
+            int cell = 2 * 8 + 3;
+            SkillSpawn column = Plan(1006, 0, new[] { cell }, None).Spawns[1];
+            Assert.AreEqual((366 + 4 * 42, 80 + 3 * 42), (column.X2, column.Y2));
+            SkillSpawn lava = Plan(1007, 0, new[] { cell }, None).Spawns[1];
+            Assert.AreEqual((366 + 4 * 42 + 21, 80 + 5 * 42 + 21), (lava.X1, lava.Y1));
+            SkillSpawn snow = Plan(4006, 0, new[] { cell }, None).Spawns[1];
+            Assert.AreEqual((366 + 4 * 42, 80 + 3 * 42 - 180), (snow.X1, snow.Y1));
+            SkillSpawn ice = Plan(4007, 0, new[] { cell }, None).Spawns[0];
+            Assert.AreEqual((366 + 4 * 42, 80 + 4 * 42 + 21), (ice.X1, ice.Y1));
+            SkillSpawn ring = Plan(1001, 0, None, new[] { cell, cell }).Spawns[1];
+            Assert.AreEqual((366 + 3 * 42, 80 + 2 * 42, 14), (ring.X1, ring.Y1, ring.Delay));
+        }
+
+        [Test]
+        public void Phoenix_rises_from_the_bottom_row_one_column_right()
+        {
+            SkillSpawn s = Plan(1008, 1, new[] { 5, 9 }, None).Spawns.Single();
+            Assert.AreEqual((366 + 6 * 42 + 21, 80 + 7 * 42 + 21, 0, 10), (s.X1, s.Y1, s.Y2, s.Delay));
+            SkillHit hit = Plan(1008, 1, new[] { 5 }, None).Hits.Single();
+            Assert.AreEqual((0, 10, 4), (hit.Side, hit.Count, hit.Ticks));
+        }
+
+        [Test]
+        public void Palm_starts_at_the_caster_centre_and_the_factor_only_applies_when_scaled()
+        {
+            SkillSpawn s = Plan(1005, 0, None, None).Spawns[0];
+            Assert.AreEqual((180, 260, 900, 260, 4), (s.X1, s.Y1, s.X2, s.Y2, s.Delay));
+            Assert.AreEqual(SkillStage.Round((180 - 900) / 0.5f + 900), SkillStage.Toward(180, 900, 0.5f));
+        }
+
+        [Test]
+        public void Chain_lightning_joins_the_broken_cells_then_the_target()
+        {
+            SkillPlan p = Plan(2000, 1, None, new[] { 0, 63 });
+            SkillSpawn c = p.Spawns.Single();
+            CollectionAssert.AreEqual(new[] { 366, 366 + 7 * 42, 180 }, c.Xs);
+            CollectionAssert.AreEqual(new[] { 80, 80 + 7 * 42, 260 }, c.Ys);
+            Assert.AreEqual(30, c.Delay);
+            Assert.AreEqual((0, 30, 24), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks));
+        }
+
+        [Test]
+        public void Chain_segments_step_28_and_draw_from_the_top_left_end()
+        {
+            var pieces = new List<ChainPiece>();
+            SkillChain.Walk(0, 0, 60, 0, pieces);
+            CollectionAssert.AreEqual(new[] { 0, 28, 56 }, pieces.Select(p => p.X).ToArray());
+            Assert.IsTrue(pieces.All(p => !p.Diagonal && p.Anchor == 6));
+            pieces.Clear();
+            SkillChain.Walk(0, 60, 0, 0, pieces);
+            CollectionAssert.AreEqual(new[] { 32, 4, 0 }, pieces.Select(p => p.Y).ToArray());
+            Assert.IsTrue(pieces.All(p => p.Transform == 5 && p.Anchor == 17));
+            pieces.Clear();
+            SkillChain.Walk(56, 0, 0, 56, pieces);
+            Assert.AreEqual((true, 2, 28, 0), (pieces[0].Diagonal, pieces[0].Transform, pieces[0].X, pieces[0].Y));
+        }
+
+        [Test]
+        public void Chain_clock_shows_a_point_every_six_ticks_and_blinks_every_two()
+        {
+            var c = new ChainClock(3, 25);
+            var shown = new List<int>();
+            var phase = new List<int>();
+            for (int i = 0; i < 25; i++)
+            {
+                c.Step();
+                shown.Add(c.Shown);
+                phase.Add(c.Phase);
+            }
+            Assert.AreEqual(2, shown[5]);
+            Assert.AreEqual(1, shown[4]);
+            Assert.AreEqual(3, shown[11]);
+            CollectionAssert.AreEqual(new[] { 1, 1, 0, 0, 1, 1 }, phase.Take(6).ToArray());
+            Assert.IsFalse(c.Running);
+        }
+
+        [Test]
+        public void Shock_aims_60_in_front_of_the_target_from_the_casters_near_edge()
+        {
+            SkillSpawn right = Plan(2004, 0, None, None).Spawns[0];
+            Assert.AreEqual((210, 266, 960, 266), (right.X1, right.Y1, right.X2, right.Y2));
+            SkillSpawn left = Plan(2004, 1, None, None).Spawns[0];
+            Assert.AreEqual((860, 266, 120, 266), (left.X1, left.Y1, left.X2, left.Y2));
+        }
+
+        [Test]
+        public void Bolts_cross_each_row_with_alternate_offsets()
+        {
+            SkillPlan p = Plan(2006, 0, new[] { 8, 16 }, None, roll: 7);
+            SkillSpawn first = p.Spawns[0], row0 = p.Spawns[1], row1 = p.Spawns[2];
+            Assert.AreEqual((366 - 68 - 7, 264, 900), (first.X1, first.Y1, first.X2));
+            Assert.AreEqual((298, 80 + 42, 298 + 336 + 124), (row0.X1, row0.Y1, row0.X2));
+            Assert.AreEqual(298 - 40, row1.X1);
+            Assert.AreEqual(1 + 2 + 3, p.Spawns.Count);
+            Assert.AreEqual(264 - 40 + 40, p.Spawns[5].Y1);
+            SkillPlan q = Plan(2006, 1, new[] { 8, 16 }, None);
+            Assert.AreEqual((366 + 336 + 12, 366 - 112), (q.Spawns[1].X1, q.Spawns[1].X2));
+            Assert.AreEqual(366 + 336 + 12 + 40, q.Spawns[2].X1);
+        }
+
+        [Test]
+        public void Pillars_wait_two_more_ticks_per_cell()
+        {
+            SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
+            CollectionAssert.AreEqual(new[] { 16, 18, 20 }, p.Spawns.Select(s => s.Delay).ToArray());
+            Assert.AreEqual((366 + 42, 80 + 42 - 21), (p.Spawns[0].X1, p.Spawns[0].Y1));
+        }
+
+        [Test]
+        public void Buffs_go_on_the_caster_and_debuffs_on_the_target()
+        {
+            SkillIcon up = Plan(1002, 0, None, None).Icons.Single();
+            Assert.AreEqual((0, 1, true), (up.Side, up.Type, up.Up));
+            Assert.AreEqual(0, Plan(2001, 1, None, None).Icons.Single().Type);
+            Assert.AreEqual(2, Plan(2002, 1, None, None).Icons.Single().Type);
+            SkillIcon down = Plan(4002, 0, None, None).Icons.Single();
+            Assert.AreEqual((1, false), (down.Side, down.Up));
+        }
+
+        [Test]
+        public void Swords_burst_on_the_target_and_slash_at_the_casters_feet()
+        {
+            SkillPlan p = Plan(2005, 1, None, None);
+            Assert.AreEqual((1, 1, 180, 260, 900, 310), (p.Sword.Side, p.Sword.Burst, p.Sword.X, p.Sword.Y, p.Sword.SlashX, p.Sword.SlashY));
+            Assert.AreEqual((0, 34, 24, 10), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks, p.Hits[0].Delay));
+            Assert.AreEqual(0, Plan(1003, 0, None, None).Sword.Burst);
+        }
+
+        [Test]
+        public void Body_coordinates_shrink_around_the_feet()
+        {
+            SkillStage s = Stage(0.5f);
+            Assert.AreEqual(SkillStage.Round(180 + (100 - 180) * 0.5f), s.D(0, 100));
+            Assert.AreEqual(SkillStage.Round(320 + (200 - 320) * 0.5f), s.E(0, 200));
+        }
+
+        [Test]
+        public void Buff_icons_appear_after_8_ticks_bob_on_a_29_tick_cycle_and_never_stack()
+        {
+            var row = new BuffRow();
+            Assert.IsTrue(row.Add(1, true));
+            Assert.IsFalse(row.Add(1, true));
+            Assert.IsTrue(row.Add(1, false));
+            Assert.AreEqual(SkillFxSpec.Icons.Down, row.Icons[1].Action);
+            for (int i = 0; i < 8; i++) row.Step();
+            Assert.IsTrue(row.Icons[0].Visible);
+            int start = row.Icons[0].Bob;
+            for (int i = 0; i < 29; i++) row.Step();
+            Assert.AreEqual(start, row.Icons[0].Bob);
+            Assert.AreEqual((150 + (60 - 34) / 2 + 30 - 20 + 15, 200 - 15 + 1), BuffRow.Place(0, 1, 2, 150, 200, 60, 3));
+            Assert.AreEqual((150 + (60 - 17) / 2 + 20 - 30, 185), BuffRow.Place(1, 0, 1, 150, 200, 60, 0));
+            Assert.IsTrue(row.Remove(1, true));
+        }
+
+        [Test]
+        public void Orbs_gather_for_five_ticks_then_fly_and_pop()
+        {
+            var swarm = new OrbSwarm(new[] { 0, 100 }, new[] { 0, 0 }, 500, 300, tick => tick >= 4);
+            swarm.Step(n => 0, () => 0);
+            Assert.AreEqual(1, swarm.Stage);
+            for (int i = 0; i < 5; i++) swarm.Step(n => 0, () => 0);
+            Assert.AreEqual(2, swarm.Stage);
+            int ticks = 0;
+            while (swarm.Running && ticks++ < 200) swarm.Step(n => 0, () => 0);
+            Assert.IsFalse(swarm.Running);
+            Assert.Less(ticks, 20);
+        }
+    }
+}

@@ -31,7 +31,10 @@ namespace Games.UI.Screens
             Hu.Click(chat, () => Chat?.Invoke());
             Image settings = Bu.Img(right, B.Settings, B.Settings, width - O.SettingsRight - B.SmallSize / 2f, O.SettingsY - B.SmallSize / 2f, B.SmallSize, B.SmallSize);
             Hu.Click(settings, () => Settings?.Invoke());
+            SettingsButton = settings.rectTransform;
         }
+
+        public RectTransform SettingsButton { get; }
 
         static Image Button(RectTransform root, string name, string key, string label, float cx, float cy, float size, Action click)
         {

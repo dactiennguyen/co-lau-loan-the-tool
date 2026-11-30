@@ -17,6 +17,7 @@ namespace Games.UI.Screens
         long _lastTick = long.MinValue;
         bool _auto;
         GameObject _dialog;
+        BattleSettingsPanel _settings;
 
         public event Action Finished;
 
@@ -64,7 +65,9 @@ namespace Games.UI.Screens
             _controller = new BattleController(_start, _source, _stage, rng);
             _controller.Left += OnLeft;
             _stage.Buttons.Skill += () => Gate(OpenSkills);
-            _stage.Buttons.Bag += () => Gate(() => _dialog = Notice(BattleViewSpec.Buttons.Labels[1], ""));
+            _stage.Buttons.Bag += () => Gate(OpenBag);
+            _stage.Buttons.Chat += OpenChat;
+            _stage.Buttons.Settings += ToggleSettings;
             _stage.Buttons.Surrender += AskSurrender;
             _stage.Buttons.Auto += ToggleAuto;
             _auto = false;
@@ -77,6 +80,8 @@ namespace Games.UI.Screens
         {
             if (_dialog != null) UnityEngine.Object.Destroy(_dialog);
             _dialog = null;
+            if (_settings != null) UnityEngine.Object.Destroy(_settings.gameObject);
+            _settings = null;
             if (_controller != null)
             {
                 _controller.Left -= OnLeft;
@@ -96,6 +101,27 @@ namespace Games.UI.Screens
                 return;
             }
             open();
+        }
+
+        void OpenBag() => _dialog = BagDialog.Open(Root, _start.Items, slot => _controller != null && _controller.Use(slot));
+
+        void OpenChat()
+        {
+            if (_controller == null) return;
+            _dialog = ChatDialog.Open(Root, text => _source?.Say(text));
+        }
+
+        void ToggleSettings()
+        {
+            if (_controller == null) return;
+            if (_settings != null)
+            {
+                _settings.Close();
+                return;
+            }
+            (int w, int h) = Bu.StageSize();
+            if (StageWidth > 0) w = StageWidth;
+            _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, () => _settings = null);
         }
 
         void OpenSkills() => _dialog = SkillDialog.Open(Root, _start.Player, id => _controller != null && _controller.Cast(id));
@@ -122,6 +148,12 @@ namespace Games.UI.Screens
         }
 
         internal void ShowSkills() => Gate(OpenSkills);
+
+        internal void ShowBag() => Gate(OpenBag);
+
+        internal void ShowChat() => OpenChat();
+
+        internal void ShowSettings() => ToggleSettings();
 
         internal void StepOnce()
         {

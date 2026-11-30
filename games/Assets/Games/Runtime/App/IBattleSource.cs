@@ -15,6 +15,8 @@ namespace Games
         void Join();
         void Swap(Move move);
         void UseSkill(int skill);
+        void UseItem(int slot);
+        void Say(string text);
         void RequestMobMove();
         void Surrender();
         void Tick();

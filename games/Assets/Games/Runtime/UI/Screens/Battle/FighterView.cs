@@ -4,33 +4,38 @@ using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
+using UnityEngine.UI;
+using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.UI.Screens
 {
     sealed class FighterView
     {
-        const int Stand = 0, Slash = 2, Dying = 4;
-
         readonly RectTransform _node;
         readonly CharacterRig _rig;
         readonly FxView _mob;
         readonly FxSheet _sheet;
+        readonly SheetView _rage, _shield, _ball;
         readonly bool _right;
-        readonly int _homeX, _homeY;
-        int _x, _y, _lungeX, _lungeTicks, _slashTicks, _state;
-        long _stateTick, _tick;
+        int _rageTick = -1, _shieldTick = -1, _textTick = -1;
+        Image _text;
+
+        public readonly FighterMotion Motion;
 
         public FighterView(Transform parent, Fighter f, int x, int y, bool right, CharacterRecord look, CharacterOptionSet options)
         {
             _right = right;
-            _homeX = _x = x;
-            _homeY = _y = y;
+            int side = right ? 1 : 0;
             _node = Bu.Node(parent, right ? "Opponent" : "Player");
             if (f.IsMob)
             {
                 MapEntityArt art = MapEntityArt.Load();
                 _sheet = art != null ? art.Fx(f.Sprite) : null;
                 if (_sheet != null) _mob = new FxView("Mob", _node, _sheet, art.Picture(f.Sprite), Bu.S * BattleViewSpec.Open.FighterScale);
+                FxAction stand = _sheet?.Action(F.Idle);
+                int w = stand != null ? Mathf.RoundToInt(stand.Width * FxViewSpec.PixelScale) : (int)PhysicsSpec.Width;
+                int h = stand != null ? Mathf.RoundToInt(stand.Height * FxViewSpec.PixelScale) : (int)PhysicsSpec.Height;
+                Motion = new FighterMotion(true, side, right ? x - w : x, y, w, h, m => _sheet?.Action(m)?.Length ?? 1, _sheet?.Actions.Length ?? 0);
             }
             else
             {
@@ -38,76 +43,117 @@ namespace Games.UI.Screens
                 if (sheets != null)
                 {
                     _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * Bu.S * BattleViewSpec.Open.FighterScale) { FacingRight = !right };
-                    _rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
+                    _rig.SetAnchor(new Vector2(0, SpriteSpec.CanvasHeight), new Vector2(SpriteSpec.CanvasWidth, SpriteSpec.CanvasHeight));
                     if (look != null) _rig.Show(look, options ?? CharacterOptionSet.Default());
-                    _rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
                 }
+                Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH);
             }
+            _rage = new SheetView(_node.parent, "Rage", F.Fx.Rage, BattleViewSpec.SheetDivisor);
+            _shield = new SheetView(_node.parent, "Shield", F.Fx.Shield, BattleViewSpec.SheetDivisor);
+            _ball = new SheetView(_node.parent, "Ball", F.Ball.Sheet, BattleViewSpec.SheetDivisor);
+            _rage.Hide();
+            _shield.Hide();
+            _ball.Hide();
+            Motion.Sound += Bu.Play;
+            Motion.Effect += OnEffect;
+            Motion.Text += OnText;
             Place();
         }
 
-        public bool Busy => _lungeTicks > 0 || _slashTicks > 0;
+        public bool Busy => Motion.Busy;
 
-        public (float x, float y, float w, float h) Box
+        public bool Leading => Motion.Leading;
+
+        public (float x, float y, float w, float h) Box => (Motion.X, Motion.Y - Motion.H, Motion.W, Motion.H);
+
+        public void Attack(FighterView target, int hits, int flag, bool rage) =>
+            Motion.Attack(target.Motion, hits, flag == F.Flags.Miss, flag == F.Flags.Block, flag == F.Flags.Heavy, rage, flag == F.Flags.Slash);
+
+        public void Die() => Motion.Die();
+
+        public void Cast() => Motion.Cast();
+
+        public void ToFront() => _node.SetAsLastSibling();
+
+        void OnEffect(int code)
         {
-            get
-            {
-                if (_mob != null && _sheet?.Action(Stand) is FxAction a)
-                {
-                    float w = a.Width * FxViewSpec.PixelScale, h = a.Height * FxViewSpec.PixelScale;
-                    return (_x - w / 2, _y - h, w, h);
-                }
-                float top = _rig != null ? _rig.FrameTopAbove : PhysicsSpec.Height;
-                return (_x - PhysicsSpec.Width / 2, _y - top, PhysicsSpec.Width, top);
-            }
+            if (code == F.Fx.Rage) _rageTick = 0;
+            else if (code == F.Fx.Shield) _shieldTick = 0;
         }
 
-        public void Lunge(int targetX)
+        void OnText(string key)
         {
-            _lungeX = targetX + (_right ? BattleViewSpec.Open.LungeGap : -BattleViewSpec.Open.LungeGap);
-            _lungeTicks = BattleFlowSpec.Open.LungeTicks;
-        }
-
-        public void Die() => SetState(Dying);
-
-        void SetState(int s)
-        {
-            _state = s;
-            _stateTick = _tick;
+            if (_text != null) Object.Destroy(_text.gameObject);
+            _text = Bu.Img(_node.parent, "Text " + key, key, 0, 0);
+            _textTick = 0;
         }
 
         public void Step()
         {
-            _tick++;
-            if (_lungeTicks > 0)
+            Motion.Step();
+            if (_rageTick >= 0) _rageTick++;
+            if (_shieldTick >= 0) _shieldTick++;
+            if (_textTick >= 0 && ++_textTick > F.Fx.TextTicks)
             {
-                int step = System.Math.Max(1, System.Math.Abs(_lungeX - _x) / _lungeTicks);
-                _x = _x < _lungeX ? System.Math.Min(_lungeX, _x + step) : System.Math.Max(_lungeX, _x - step);
-                if (--_lungeTicks == 0)
-                {
-                    _slashTicks = MotionSpec.AttackSteps.Length;
-                    if (_rig != null) _rig.Play(AttackSpec.Motion, MotionSpec.AttackSteps, false);
-                    if (_mob != null) SetState(Slash);
-                }
-            }
-            else if (_slashTicks > 0 && --_slashTicks == 0)
-            {
-                _x = _homeX;
-                if (_rig != null) _rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
-                if (_mob != null && _state == Slash) SetState(Stand);
+                _textTick = -1;
+                if (_text != null) Object.Destroy(_text.gameObject);
+                _text = null;
             }
             Place();
         }
 
         void Place()
         {
-            Bu.At(_node, _x, _y);
-            if (_mob == null || _sheet == null) return;
-            FxAction a = _sheet.Action(_state) ?? _sheet.Action(Stand);
-            if (a == null) return;
-            float w = a.Width * FxViewSpec.PixelScale, h = a.Height * FxViewSpec.PixelScale;
-            _mob.Root.anchoredPosition = new Vector2(-w / 2, h) * Bu.S;
-            _mob.Show(a, a.StepAt(_tick - _stateTick), _right == false);
+            FighterMotion m = Motion;
+            float cx = m.X + m.W / 2f + (_right ? F.Fx.Side : -F.Fx.Side), fy = m.Y + F.Fx.Below;
+            if (_rig != null)
+            {
+                Bu.At(_node, m.X, m.Y);
+                int motion = m.Motion;
+                int[] steps = FighterMotion.PlayerSteps(motion);
+                int step = motion == F.Player.StandMotion ? steps[m.Tick % steps.Length] : steps[Mathf.Min(m.Tick, steps.Length - 1)];
+                _rig.Pose(motion, step);
+            }
+            else if (_mob != null)
+            {
+                Bu.At(_node, m.X, m.Y);
+                FxAction a = _sheet.Action(m.State) ?? _sheet.Action(_sheet.Actions.Length - 1);
+                if (a != null)
+                {
+                    float h = a.Height * FxViewSpec.PixelScale;
+                    _mob.Root.anchoredPosition = new Vector2(0, h) * Bu.S;
+                    bool flip = !_right ^ m.FacingAway;
+                    _mob.Show(a, a.StepAt(m.Tick), flip);
+                }
+            }
+            _rageTick = ShowSheet(_rage, _rageTick, F.Open.RageLastAction, cx, fy);
+            _shieldTick = ShowSheet(_shield, _shieldTick, 0, cx, fy);
+            if (m.BallTick >= 0) _ball.Show(F.Ball.Action, _ball.Action(F.Ball.Action)?.StepAt(m.BallTick) ?? -1, m.X, m.Y, !_right);
+            else _ball.Hide();
+            if (_text != null)
+            {
+                Vector2 size = Bu.Art != null ? Bu.Art.Size(_text.name.Substring(5)) : Vector2.zero;
+                Bu.Box(_text.rectTransform, m.X + m.W / 2f - size.x / 2, m.Y - m.H + F.Fx.TextDrop - _textTick - size.y / 2, size.x, size.y);
+            }
+        }
+
+        static int ShowSheet(SheetView v, int tick, int last, float x, float y)
+        {
+            if (tick < 0) return tick;
+            int t = tick;
+            for (int action = 0; action <= last; action++)
+            {
+                FxAction a = v.Action(action);
+                if (a == null) break;
+                if (t < a.Length)
+                {
+                    v.Show(action, a.StepAt(t), x, y);
+                    return tick;
+                }
+                t -= a.Length;
+            }
+            v.Hide();
+            return -1;
         }
     }
 }

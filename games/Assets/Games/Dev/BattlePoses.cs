@@ -2,6 +2,7 @@ using System;
 using Games.Core.Auth;
 using Games.Core.Battle;
 using Games.Core.Match3;
+using Games.Core.Specs;
 using Games.UI.Screens;
 
 namespace Games.Dev
@@ -74,6 +75,28 @@ namespace Games.Dev
             s.Stage.Panel(0).Set(s.Controller.Start.Player, true);
             s.ShowSkills();
         }
+
+        public static void Bag(BattleScreen s, int hp)
+        {
+            Fighter p = s.Controller.Start.Player;
+            p.Hp = hp;
+            if (s.Source is OfflineBattleSource src && src.Battle != null) src.Battle.Start.Player.Hp = hp;
+            s.Stage.Panel(0).Set(p, true);
+            s.ShowBag();
+        }
+
+        public static bool UseItem(BattleScreen s, int index)
+        {
+            BattleStart start = s.Controller.Start;
+            return index < start.Items.Count && s.Controller.Use(start.Items[index].Slot);
+        }
+
+        public static void Attack(BattleScreen s, int side, int flag = 0, bool rage = false) =>
+            s.Stage.Fighter(side).Attack(s.Stage.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, flag, rage);
+
+        public static void Chat(BattleScreen s) => s.ShowChat();
+
+        public static void Settings(BattleScreen s) => s.ShowSettings();
 
         public static bool Cast(BattleScreen s, int mana)
         {

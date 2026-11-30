@@ -171,11 +171,11 @@ So với `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/ItemInfoWindow
 
 **Đã sửa 30/11** (chưa commit): `ItemSlotRules.Actions/CanRepair/RepairLine/DropAsk/RepairAsk/BindAsk/OpenCheck/OpenAsk/Quantity` (`Core/Items/ItemSlotRules.cs`), chữ ở `Core/Specs/ItemActionSpec.cs`; `ItemInfoWindow` dựng nút theo bảng mục 3, hỏi lại đúng chữ (OK / Hủy, Có / Không), mô tả cho mọi món, dòng sửa theo `hammers`; cột `hammers` (= `items.json` `g`) thêm vào `ItemCatalog.txt` (`src/cli/export-item-art.ts`); ô danh hiệu đang mặc mở Sổ danh hiệu; số lượng dạng K/Tr/Tỷ. Seam: `IWorldDataSource.RepairBag`, `Open`; bảng phí `HudState.OpenFees`; bản offline ở `Dev/MockWorld.cs`. Test `Tests/EditMode/ItemActionTests.cs`; UiMock: `mock-bag-actions`, `mock-item-ring` (Luyện Ngục hết độ bền), `mock-item-repair`, `mock-item-title`, `mock-item-stone`, `mock-item-egg`, `mock-item-worn-repair`, `mock-ask-bind`, `mock-ask-open`, `mock-ask-drop`, `mock-ask-repair`.
 
-Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữa..." (chưa có server để chờ), phím mũi tên, dấu chọn ô, Sắp xếp qua server, `c2s/44` trong trận.
+Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữa..." (chưa có server để chờ), phím mũi tên, dấu chọn ô, Sắp xếp qua server. Túi đồ trong trận (`c2s/44`) đã dựng ở màn trận ([battle-ui](battle-ui.md)).
 
 ## Còn mở
 
-- **Nơi gọi `c2s/44`** (`sqnh.h(II)`, dùng vật phẩm trong trận): chưa tra hàm gọi. Đã thử: quét hằng `mov w4` của `sqnh` (ra `h88`); chưa có công cụ tìm người gọi theo id phương thức.
+- **Nơi gọi `c2s/44`** (`sqnh.h(II)`, dùng vật phẩm trong trận): hộp Túi đồ trận `com.g.e.sqm.d7` gọi `listener.d(ô, 1008)` = `sqnc.d39` (0x151267c), nhánh món gọi `sqnh.h(II)` ở 0x151b100. Danh sách món lấy từ `sqcc.K` của `s2c/22`, không từ túi. Chi tiết: [battle-ui](battle-ui.md#túi-đồ-trong-trận-comgesqm).
 - **`com.f.sqa.q().z()`** (gọi sau Trang bị, Cởi ra, Vứt bỏ, hết giờ sửa): chưa đọc thân, chưa biết việc gì. `com.f.sqa.q().a(String, F)` hiện "Đang sửa chữa...": số F chưa đọc (trace không in số thực ở lệnh này).
 - **Đơn vị của `sqjp.a(10)`** (hộp chờ): giây hay khung, chưa đọc `sqjk.act`.
 - **Tab 1 (Chỉ số) của nút `sqff`**: nhánh `cmp w21, 1` dẫn tới `setVisible`, chưa đọc tham số boolean.

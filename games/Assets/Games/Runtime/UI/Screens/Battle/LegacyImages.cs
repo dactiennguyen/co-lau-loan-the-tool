@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+using Games.Core.Art;
+using UnityEngine;
+using UnityEngine.UI;
+using C = Games.Core.Specs.SkillFxSpec.Chain;
+
+namespace Games.UI.Screens
+{
+    sealed class LegacyImages
+    {
+        readonly RectTransform _root;
+        readonly List<Image> _pool = new List<Image>();
+        int _used;
+
+        public LegacyImages(Transform parent, string name)
+        {
+            _root = Bu.Node(parent, name);
+        }
+
+        public RectTransform Root => _root;
+
+        public void Begin() => _used = 0;
+
+        public void End()
+        {
+            for (int i = _used; i < _pool.Count; i++) _pool[i].gameObject.SetActive(false);
+        }
+
+        public static (float x, float y) TopLeft(float x, float y, float w, float h, int anchor)
+        {
+            if ((anchor & FxAction.HCenter) != 0) x -= w / 2;
+            else if ((anchor & FxAction.Right) != 0) x -= w;
+            if ((anchor & FxAction.VCenter) != 0) y -= h / 2;
+            else if ((anchor & FxAction.Bottom) != 0) y -= h;
+            return (x, y);
+        }
+
+        public void Draw(string key, Rect region, int transform, float x, float y, int anchor)
+        {
+            bool turned = transform == C.TransRot90;
+            float tw = turned ? region.height : region.width, th = turned ? region.width : region.height;
+            (float left, float top) = TopLeft(x, y, tw, th, anchor);
+            Image img = Next();
+            Sprite s = Bu.Art != null ? Bu.Art.Region(key, region) : null;
+            img.sprite = s;
+            img.color = s != null ? Color.white : Color.clear;
+            RectTransform rt = img.rectTransform;
+            rt.sizeDelta = new Vector2(region.width, region.height) * Bu.S;
+            rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * Bu.S;
+            rt.localEulerAngles = new Vector3(0, 0, turned ? -90 : 0);
+            rt.localScale = new Vector3(transform == C.TransMirror ? -1 : 1, 1, 1);
+        }
+
+        Image Next()
+        {
+            if (_used == _pool.Count)
+            {
+                Image img = UiKit.Image("Piece", _root, Color.white, null);
+                img.raycastTarget = false;
+                RectTransform rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                _pool.Add(img);
+            }
+            Image i = _pool[_used++];
+            i.gameObject.SetActive(true);
+            return i;
+        }
+    }
+}

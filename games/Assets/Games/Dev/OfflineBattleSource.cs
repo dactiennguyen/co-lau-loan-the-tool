@@ -58,6 +58,18 @@ namespace Games.Dev
             if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
         }
 
+        public void UseItem(int slot)
+        {
+            MoveResult r = _battle?.PlayerItem(slot);
+            if (r == null) return;
+            Later(1, () => Moved?.Invoke(r));
+            if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+        }
+
+        public void Say(string text) => Said = text;
+
+        public string Said { get; private set; }
+
         public void RequestMobMove()
         {
             MoveResult r = _battle?.MobMove();

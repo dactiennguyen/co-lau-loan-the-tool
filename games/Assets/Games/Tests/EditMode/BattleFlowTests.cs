@@ -38,6 +38,7 @@ namespace Games.Tests
             public void SendSwap(Move move) => Sent++;
             public void RequestMobMove() => Requests++;
             public void SendSkill(int skill) => Sent++;
+            public void SendItem(int slot) => Sent++;
             public void CastSkill(MoveResult result) => Log.Add("cast" + result.Skill);
         }
 
@@ -294,6 +295,42 @@ namespace Games.Tests
             Assert.AreEqual(-3, s[1].startRow);
             Assert.AreEqual(-2, s[2].startRow);
             Assert.AreEqual(9, BattleFlow.DropRows(w, 8));
+        }
+
+        [Test]
+        public void An_item_waits_for_its_result_then_applies_the_units_and_ends_the_turn()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(11);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Hp = 40;
+            int slot = start.Items[0].Slot;
+            Assert.IsTrue(flow.TryItem(slot));
+            Assert.AreEqual(1, stage.Sent);
+            Assert.IsFalse(flow.AcceptsInput);
+            Run(flow, 5);
+            Assert.AreEqual(0, stage.Units);
+            MoveResult r = battle.PlayerItem(slot);
+            Assert.AreEqual(slot, r.Item);
+            Assert.AreEqual(40 + OfflineBattleSpec.PlayerHp * OfflineBattleSpec.Items.HealPercent / 100, start.Player.Hp);
+            Assert.AreEqual(1, battle.Side);
+            flow.OnResult(r);
+            Run(flow, 2);
+            Assert.AreEqual(1, stage.Units);
+            Assert.IsFalse(flow.AcceptsInput);
+        }
+
+        [Test]
+        public void The_offline_bag_holds_both_potions_and_refuses_an_empty_slot_or_the_mob_turn()
+        {
+            (OfflineBattle battle, BattleStart start) = Open(12);
+            Assert.AreEqual(OfflineBattleSpec.Items.Slots.Length, start.Items.Count);
+            Assert.IsNull(battle.PlayerItem(99));
+            BattleItem mana = start.Items.Find(x => x.ItemId == OfflineBattleSpec.Items.Mana);
+            MoveResult r = battle.PlayerItem(mana.Slot);
+            Assert.AreEqual(OfflineBattleSpec.Items.ManaGain, start.Player.Mana);
+            Assert.AreEqual(OfflineBattleSpec.Items.NoDamage, r.Units[0].Damage);
+            Assert.IsNull(battle.PlayerItem(mana.Slot));
         }
     }
 }

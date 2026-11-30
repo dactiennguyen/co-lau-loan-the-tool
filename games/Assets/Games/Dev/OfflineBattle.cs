@@ -64,6 +64,8 @@ namespace Games.Dev
                 TurnSeconds = BattleFlowSpec.DefaultTurnSeconds,
                 PlayerFirst = target.Button,
             };
+            for (int i = 0; i < OfflineBattleSpec.Items.Slots.Length; i++)
+                Start.Items.Add(new BattleItem { Slot = OfflineBattleSpec.Items.Slots[i], ItemId = OfflineBattleSpec.Items.Ids[i], Quantity = OfflineBattleSpec.Items.Counts[i] });
             Side = target.Button ? 0 : 1;
             return Start;
         }
@@ -81,6 +83,21 @@ namespace Games.Dev
         {
             if (Over || Side != 0 || Array.IndexOf(Start.Player.Skills, skill) < 0 || Start.Player.Mana < BattleSkillSpec.Cost(skill)) return null;
             return Cast(0, skill);
+        }
+
+        public MoveResult PlayerItem(int slot)
+        {
+            if (Over || Side != 0) return null;
+            BattleItem it = Start.Items.Find(x => x.Slot == slot);
+            if (it == null || it.Quantity <= 0) return null;
+            Fighter p = Start.Player;
+            if (it.ItemId == OfflineBattleSpec.Items.Heal) p.Hp = Math.Min(p.HpMax, p.Hp + p.HpMax * OfflineBattleSpec.Items.HealPercent / 100);
+            else if (it.ItemId == OfflineBattleSpec.Items.Mana) p.Mana = Math.Min(p.ManaMax, p.Mana + OfflineBattleSpec.Items.ManaGain);
+            else return null;
+            var r = new MoveResult { Seq = ++_seq, Side = 0, Item = slot };
+            r.Units.Add(new UnitChange(p.Id, OfflineBattleSpec.Items.NoDamage, p.Hp, p.Mana, p.Power));
+            Finish(r, 0, false);
+            return r;
         }
 
         public MoveResult MobMove()

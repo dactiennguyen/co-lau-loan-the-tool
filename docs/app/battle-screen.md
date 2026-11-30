@@ -10,6 +10,9 @@ Nhãn: **[bin-Java]** hằng hoặc mã Java còn nguyên; **[bin-native]** đ�
 gói tin `docs/app/events/`. Tên ảnh lấy từ bảng ảnh `com.mh.q.sqh` (`captures/cc1-2026-11-29/sqh-images.txt`, trường = tên:rộng×cao
 ở cỡ gốc; bản CDN gấp đôi). Giá trị chưa đọc được nằm ở mục **Còn mở**, không đoán.
 
+Hộp Túi đồ, Cài đặt trận, Chat và hiệu ứng vũ khí trong trận: [battle-ui.md](battle-ui.md). Động tác hai bên:
+[battle-fighters.md](battle-fighters.md).
+
 Các phần: **Luồng trận**, **Bố cục màn trận** (vị trí bàn, hai khung, chỗ đứng, banner, chữ nổi), **Hoạt ảnh bàn cờ** (tráo,
 ăn, rơi, dây chuyền, máy trạng thái, lượt đối thủ, hạt bay, kỹ năng), **Hai nhân vật trong trận** (lớp, động tác, lao tới).
 Lần đọc tĩnh thứ hai (30/11 chiều) điền phần lớn mục Còn mở cũ; số liệu ví dụ tính cho stage 1068×500 của máy thử
@@ -36,7 +39,9 @@ Lần đọc tĩnh thứ hai (30/11 chiều) điền phần lớn mục Còn m�
 | `com.g.t.sqad` (scene2d `WidgetGroup`) + `sqae` (InputListener) + `sqaf` (Runnable) | Thanh nút trong trận: Kỹ năng, Túi đồ, Đầu hàng, Tự chơi, Chat, Cài đặt | `special_clinit` 0x36931b4, `a10` 0x368f1c0, `a6` 0x368b794, `a7` 0x368c844 [bin-native] |
 | `com.g.t.sqdk` | Bảng chữ và mã nút của thanh nút: `"Kỹ năng"`, `"Túi đồ"`, `"Thoát"`, `"Đầu hàng"`, `"Tự chơi"`, mã 3000/3001/3002 | jadx, bảng chuỗi [bin-Java] |
 | `com.g.e.sqv` (Dialog) | Hộp **Kỹ năng** trong trận | bảng chuỗi `"Kỹ năng"`, `btn-close`, `draw-bg-dlg-white`, `draw-title-bg` [bin-native] |
-| `com.g.e.sqm` (Dialog) | Hộp **Túi đồ** trong trận | bảng chuỗi `"Túi đồ"`, cùng bộ nền [bin-native] |
+| `com.g.e.sqm` (Dialog) + `com.g.t.sqco` (lưới) | Hộp **Túi đồ** trong trận: 6 cột ô 48 cách 53, chạm ô đang chọn là dùng (`c2s/44` qua `sqnc.d39`) | [battle-ui](battle-ui.md#túi-đồ-trong-trận-comgesqm) [bin-native] |
+| `com.g.e.sqeu` + `com.g.h.sqah` | Bảng **Cài đặt trận** (nút Cài đặt) | [battle-ui](battle-ui.md#cài-đặt-trận-comgesqeu) [bin-Java, bin-native] |
+| `com.g.e.sqbq` | Hộp nhập **Chat** (nút Chat) | [battle-ui](battle-ui.md#chat-trong-trận-comgesqbq) [bin-Java, bin-native] |
 | `com.mh.sqgp` | Kho hình của trận (viên `chess_piece_0..8`, `chess_crystal`, mũi tên chọn…) | jadx hàm dựng [bin-Java]; chi tiết ở phần Hoạt ảnh bàn cờ |
 | `com.mh.sqfp` | Bảng tên âm thanh `sfx_<tên>_NN.wav` | bảng chuỗi: `atk_vs` (chỉ số 50), `board_turn` (40), `board_swap` (41), `atk_revive` (49)… [bin-native] |
 | `com.mh.sqir` | Cảnh bản đồ; log `fightingMonster`, `fightering monster err` | bảng chuỗi [bin-native] |
@@ -220,8 +225,11 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
   - ngang: `X = x[i][0] + off + (phải ? i(p.c/8) + 52 : −i(p.c/8)) + (W − 360)/2`, `Y = x[i][1] + (H − 360)/2`, với
     `i(n) = (8n − 360)/2` (`o.sqb.i`) và `off = (bậc tài nguyên ∈ {1, 2, 4}) ? (phải ? 32 : −60) : 0` (`sqk.b(I)` 0x6f507c).
   - dọc: `X = x[i][0] + (phải ? W − 490 : W/5 + 30)`, `Y = x[i][1] − o() + p.b − 134` (`o.sqb.p`).
-  - Ví dụ 1068×500, u = 48, bậc 2: người chơi (chỗ 0) **(282, 420)**, quái (chỗ 3) **(820, 420)**.
-  - Neo vẽ nhân vật tại `q[i + 6]` và vai trò `q[0..5]`: Còn mở.
+  - Ví dụ 1068×500, u = 48, bậc 2: người chơi (chỗ 0) **(282, 420)**, quái (chỗ 3) **(820, 420)**. Đánh tay đôi dùng chỗ **2 và 5**
+    (`U[bên] = 2` khi đội 1 người), tức **(232, 420)** và **(860, 420)** với cùng giả thiết bậc: xem
+    [battle-fighters](battle-fighters.md#commhsqll-đội-chỗ-đứng-thứ-tự-vẽ).
+  - Neo: `q[i + 6]` là góc dưới-trái hộp người bên trái, góc dưới-phải hộp người bên phải (`sqeb.a_(II)` 0xb4fb90, `sqll.a2`
+    trừ `m()`) [bin-native]. Vai trò `q[0..5]`: Còn mở.
 - Thanh của mỗi bên (`sqoy` là thanh có hoạt ảnh) [bin-Java]: `new sqoy(177, …)` cho thanh thứ nhất (`o.sqb.v = 177`), và
   `new sqoy(179, …)` cho ba thanh còn lại; thanh thời gian `new sqoy(179, sqjr.i)` chỉ tạo khi `sqmb.g != 1`, kèm đồng hồ `sqcz`.
 - **Khung ngang** (`o.sqa.a1` 0x1c8c2b8) [bin-native]: bảng `bhud_panel_tall` 178×60 kéo giãn (9 mảnh `sql`) thành **207×52**
@@ -273,7 +281,9 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
 - Nút **Tự chơi**: `battle_manual` 52×52 + chữ `"Tự chơi"` (`sqad.a10` 0x368f1c0), hệ số `0.62f` (`sqad.h`) [bin-native, bin-Java].
 - Nút **Chat**: chữ `"Chat"` (`sqad.a6`); `draw` (0x3687a40) vẽ `iconchat` 44×44 và `i-rank` 44×44 [bin-native].
 - Nút **Cài đặt**: `battle_setting` 44×44 (`sqad.a7` 0x368c844), đường dẫn `ui/btn_battle_setting.png` (APK
-  `assets/x1/ui/btn_battle_setting.dat`) [bin-native]. Mở mục TRẬN ĐẤU của Cài đặt (`com.g.e.sqgn`, `com.g.h.sqah`).
+  `assets/x1/ui/btn_battle_setting.dat`) [bin-native]. Bật/tắt bảng "Cài đặt trận" `com.g.e.sqeu` (chứa `com.g.h.sqah`), không mở
+  cửa sổ Cài đặt của bản đồ ([battle-ui](battle-ui.md#cài-đặt-trận-comgesqeu)). Nút Chat mở `com.g.e.sqbq`
+  ([battle-ui](battle-ui.md#chat-trong-trận-comgesqbq)).
 - Hằng của `sqad` [bin-Java]: `a = 48`, `b = 100`, `c = 105`, `d = 20`, `e = 10`, `h = 0.62f`, `i = 2`, `n = 0.5f`, `o = 44`,
   `p = 52`.
 - `sqad.layout` (0x3683964) đặt hình chữ nhật chạm `j` = (W − 105 − 44, H − 44, 44, 44) với W, H là `getWidth/getHeight` của
@@ -324,8 +334,9 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
 - **Ảnh chữ Xí Hụt / Đỡ đòn / Hồi sinh** (`com.mh.sqnn`, trường `sqa.p` của mỗi nhân vật) [bin-native]: `sqnn.a(String)`
   (0x169c278): `"Xí Hụt"` → `txt_miss` 77×34, `"Đỡ đòn"` → `txt_block` 87×29, `"Hồi sinh"` → `txt_revive` 98×33. Vẽ (0x169cd38) ở
   `(a + px, b + py − e)`, ảnh nhân tỉ lệ `i` kẹp [0,1; 1,3]; sống `f = 10` tick (400 ms), bay lên 1 đơn vị mỗi tick
-  (`sqpr.a()` 0x17bedd8). "Hồi sinh" do `sqnc.a3` (0x14ad358); "Xí Hụt" do `sqeb.a(ZZ)` (0xb44a5c → 0xb48380); chỗ gọi "Đỡ đòn":
-  Còn mở. Âm `atk_miss`, `atk_block`, `atk_hit`, `atk_hit_heavy`, `atk_revive` (`sqfp`) [bin-native].
+  (`sqpr.a()` 0x17bedd8). "Hồi sinh" do `sqnc.a3` (0x14ad358); "Xí Hụt" do `sqeb.a(ZZ)` (0xb44a5c → 0xb48380); "Đỡ đòn" do
+  nhánh đỡ của `sqeb.a(ZZ)` (cùng hàm, khi cờ thứ hai đúng; quái không có nhánh này), xem
+  [battle-fighters](battle-fighters.md#bị-đánh). Âm `atk_miss`, `atk_block`, `atk_hit`, `atk_hit_heavy`, `atk_revive` (`sqfp`) [bin-native].
 
 ### Biểu tượng trạng thái
 
@@ -568,7 +579,9 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
   (3 khung `{0, 1, 2}`, 1 tick mỗi khung [file]), bước góc 360/20 = 18°, `c = 100`, `e = 35` [bin-Java]; chữ `"x" + N` (hàng kem
   `kind` 6 của `mb_numbers`, font `sqey.A`, sống 12 tick) ở `x = (cột + dài/2)·42 − 84 − (6 | 21) + bàn.x`,
   `y = (hàng + dài/2)·42 − 84 − (7 | 21) + bàn.y` [bin-native]. N đếm gì: Còn mở.
-- `blood_throw` (`sqgp.p`), `casting_ball` (`sqgp.r`, ngoài tư thế niệm `sqnm`): không thấy hàm nào của `sqmx` đọc; Còn mở.
+- `blood_throw` (`sqgp.p`) không do `sqmx` vẽ: `sqll.g = sqgp.p` (hàm dựng `sqll`), vẽ trong `sqll.a_27` trên hộp chỗ 0/3 khi
+  `sqll.e ≤ 6` và đòn không trượt ([battle-fighters](battle-fighters.md#commhsqll-đội-chỗ-đứng-thứ-tự-vẽ)). `casting_ball` (`sqgp.r`) chỉ
+  dùng trong tư thế niệm `sqnm`.
 
 ### Biển báo lượt (`com.mh.o.sqd`)
 
@@ -668,7 +681,7 @@ Phần kỹ năng do một phần việc riêng làm tiếp; dưới đây là n
 | `arrowfocus1.dat`, `focusmovechess2.dat` | dự phòng mũi tên, khung | không có |
 | `chess_crystal.png` 78×117 / tấm `9209` | hạt sau khi ăn (`sqdc`, `sqld`), `sqlc` của nhân vật | `unclassified/`, `vfx/battle/9209.*` |
 | `star_blue.png` 33×11 / tấm `9204` | combo (`sqel`) | `unclassified/`, `vfx/battle/9204.*` |
-| `blood_throw.png` 300×33 | chỗ vẽ Còn mở | `unclassified/` |
+| `blood_throw.png` 300×33 | `sqll.g`, vẽ khi bị đánh ([battle-fighters](battle-fighters.md#bị-đánh)) | `unclassified/` |
 | `casting_ball.png` | tư thế niệm `sqnm` | `unclassified/` |
 | `barrier.png` / tấm `9207`, `fire_rage.png` + `fire_rage_ext.png` / tấm `9200` | `sqdz`, `sqec` đi kèm nhân vật | `unclassified/` |
 | `skill_stat_updown.png` / tấm `9216` | `sqop` tăng/giảm chỉ số | `skills/skill_stat_updown.png` |
@@ -717,7 +730,7 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Khi có tấm fx viên `9220 + i`, `sqck` chạy động tác ăn nào (12 tick trong file hay dãy 8 tick) | Giải `9220.fx.bytes` | Đọc `sqck.a7` / `sqfa.b_(I)` khi `x != null` |
 | Bộ đếm `K`, `J` của `sqck.b_` (hàng `l − 2`, 0x985180) | Thấy đếm, chưa thấy vẽ | Đọc nhánh bảng nhảy 0x985180 và các hàm vẽ dùng `J`/`K` |
 | Trận mới có đi qua trạng thái 0 (cả bàn rơi vào) lúc mở màn không | Ai đặt 0: tick 10 | Đọc chỗ `sqmb.a20` gọi bộ điều khiển; Frida `d9` khi có trận được phép |
-| `blood_throw` dùng ở đâu | Không hàm `sqmx` nào đọc `sqgp.p` | Trace các lớp kỹ năng `sqnr…sqok` (phần kỹ năng) |
+| Khung vẽ `blood_throw` (đã biết chỗ dùng: `sqll.g = sqgp.p`, vẽ trong `sqll.a_27` khi `sqll.e ≤ 6` và đòn không trượt, xem [battle-fighters](battle-fighters.md#commhsqll-đội-chỗ-đứng-thứ-tự-vẽ)) | Hằng 5, 6 ở 0x11de858, 0x11debe4 | Đọc tuyến tính `sqll.a_27` 0x11de65c… |
 | Ý nghĩa đủ đối số `p0…p6` của `a75` cho từng kỹ năng, đường đi các lớp ngoài họ `sqnr`, mã 1002/1003/2001/2002/2005/4004 | 24 chỗ gọi trong `a74`; tấm `1003000`, `2005000`, `4004000` có dạng tấm nhân vật | Phần kỹ năng (agent riêng) |
 | Rung máy khi chí mạng (điều kiện, thời lượng) | Chuỗi `crit_vibrate`, `vibrate` | Trace `sqdb.b`, `MyGame2D.a10` |
 | Hằng `o.sqf` `a…e` (22, 28, 10, 13, 5) | Không có trong `o.sqf.a6` | Đọc `o.sqf.a3/a4` (0x1cb8e68, 0x1cb96d0) |
@@ -725,6 +738,8 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 ## Hai nhân vật trong trận
 
 Đọc tĩnh 30/11; không có Frida trong trận. Chỗ đứng trên màn ở [Hai bên](#hai-bên-chân-dung-tên-thanh).
+
+Đầy đủ trạng thái, đòn lao tới, phản ứng trúng đòn, tư thế niệm chú và dòng thời gian một đòn: [battle-fighters.md](battle-fighters.md).
 
 - **Lớp.** Hàm dựng `sqll` (jadx `--show-bad-code`) [bin-Java]: bên 0 (mình) luôn `sqll.c(sqcc, 0)`; bên 1 là `sqll.a(sqcc, 1)`
   khi đối thủ là quái (`sqce.b()`) và `sqcc.ad > 0`, không thì `sqll.c(sqcc, 1)` (đấu người).
@@ -763,8 +778,10 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
   `c = true`, `i = 13`, `h = 2`; bước `sqfk.b(G.x, đích, 2)` mỗi trục → **lao tới trong 2 tick**; rồi `b(2)` (động tác chém,
   9 tick). `a74` gọi `sqmx.a(bên, 32, 22, false)` (`a66` 0x1453db0) → `sqll.a(bên, 32, false)` + `sqll.g(22)`; `sqll.a(IIZ)` (`a34`
   0x11f743c) bật một `sqlc` (tấm `9209`) rồi `sqa.a(trạng thái, …)` [bin-native]. `sqll` có `j = 25` và `k = 10` `sqlc` tấm `9209`,
-  động tác 1 và 2, bảng `{0,0,1,1,2,2,3,3,4,4,5,5,5}` (13 tick) [bin-Java]. Bên nào lao, quay về thế nào, bao lâu: Còn mở.
-- **Phản ứng trúng đòn** (dời, chớp đỏ, thời lượng): chưa tìm thấy; nhánh chọn `sqll.a[0/1]` (0x11fdb48…0x11fde40) chưa gỡ: Còn mở.
+  động tác 1 và 2, bảng `{0,0,1,1,2,2,3,3,4,4,5,5,5}` (13 tick) [bin-Java]. Đã gỡ: `sqll.a(bên, n, true)` cho **người bên kia** (`a[1 − bên]`) lao; `sqeb.a1` là đòn lao (2 tick), quay về
+  nhảy 2 tick: xem [battle-fighters](battle-fighters.md#ra-đòn).
+- **Phản ứng trúng đòn**: chỉ đổi động tác (nhân vật động tác 7 trong 9 tick, quái động tác 3), không dời, không nháy đỏ; đỡ thì khiên
+  `9207`, trượt thì lùi né: xem [battle-fighters](battle-fighters.md#bị-đánh).
 - **Tỉ lệ nhân vật** `sqll.b(bên)` = `sqll.O[bên]` (float[2], ban đầu {1, 1}; `b12` 0x11c7d58); tính lại trong `sqll.b(Z)` (`b9`
   0x11be338) từ thanh "Nhân vật" (`sqlr.f(Z)`, 50–200), `sqmx.d()`, một `c(II)F`, `a(IIIIIIZZ)F`, `Math.min`, `a(IF)F`
   [bin-native]; công thức: Còn mở (một lớp trợ giúp bị ẩn tên, `cs[32] = None`).
@@ -779,14 +796,13 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Tham số `P` của `o.sqa.a1` (khung 52 hay 60) | Biết nhánh `P < 0` / `≥ 0` | Gỡ đối số ngăn xếp ở `sqll.a28` 0x11e49b4…0x11e4a08 |
 | Toạ độ các thanh nội lực, giờ, nộ trong `o.sqa.a5`; chân dung (`hud_portrait_*` không xuất hiện trong lớp trận đã dò) | Gốc `(x, y + c + 29)` | Đi `o.sqa.a5` 0x1c95518 |
 | Vòng dọc khi `N` false trong `sqll.c(Z)` | Thấy `o.sqb.a(IIZZ)`, `k`, `sqll.a([IIII)V` | Đi tiếp từ 0x11d0230 |
-| Neo vẽ nhân vật tại `q[i + 6]`, vai trò `q[0..5]` | `sqll.layout` | Trace hàm vẽ nhân vật trong `sqll.b5` |
+| Vai trò `q[0..5]` (neo `q[i + 6]` đã gỡ: góc dưới-trái / dưới-phải) | `sqll.layout`, `sqll.a34` đọc `q[0]`/`q[3]` cho tia | Tìm chỗ ghi `q[0..5]` |
 | `o.sqb.b(IIF)` floor hay ceil | cmethods 64 `(D)D` | Gỡ ô 64 của `o.sqb` |
 | Cỡ gốc của `text_win`/`text_lose` (file trong `games/` là gốc hay ×2) | Tỉ lệ file | Bảng ảnh hoặc Frida `sqp.getWidth` |
 | Byte `com.f.sqa.j` (nền arena) do gói nào đặt | Chủ byte đã biết | Tìm `SetStaticByteField j` trong `com.f.sqa` |
 | Nghĩa `flags[2]` = 1 / 3 của `s2c/19` (màu chữ số), cổng `sqmb.q` và `sqcc.U`, tiền tố số âm `cs[22]` | `sqnc.a8`, `sqpv.a50`, `sqpv.k22` | Đếm `flags[2]` trong `captures/**/*.jsonl` so với kỹ năng/viên; opcode của `sqpv.k22` |
-| Chỗ gọi "Đỡ đòn" | Bảng chuỗi `sqeb` có chuỗi | Tìm `p.a("Đỡ đòn", …)` trong `sqeb`/`sqea`/`sqed` |
 | Phần thưởng cuối trận (EXP, xu, đồ) | Chuỗi "nhận được" thuộc lớp khác; chữ số nổi chỉ dùng cho sát thương | Trace trạng thái 9 (`sqmx`/`sqll` theo `sqjr.i`) |
 | Điều kiện nút "Đầu hàng" hay "Thoát" | Cả hai chuỗi trong `sqdk` | Disassemble `sqdk.c(int,int)` (0x38184c8) |
 | Bố cục đủ của `sqad` (nút 52×70, `k`, `l`, nhánh `g`) | Đọc tuyến tính `layout` | Frida `layout.js` với `CLASS = com.g.t.sqad`, khi được phép dùng máy |
 | Lớp nào gọi `new sqmb(...)` khi `s2c/22` về | Danh sách lớp tham chiếu `com.mh.sqmb` | Trace bộ xử lý gói (`com.f.sqa`, `com.mh.sqiq`) |
-| Nhân vật: quái nào dùng `sqea`/`sqed`, nghĩa trạng thái 3/4/7/8/32 và động tác 7/8/9, bên nào lao, phản ứng trúng đòn, công thức tỉ lệ `sqll.O` | Xem [Hai nhân vật](#hai-nhân-vật-trong-trận) | Gỡ switch `sqll.b5`, nhánh 0x11fdb48…0x11fde40, `sqll.b9`; Frida khi có trận được phép |
+| Nhân vật: quái nào dùng `sqea`/`sqed`, công thức tỉ lệ `sqll.O` (trạng thái, động tác, bên lao và phản ứng đã gỡ ở [battle-fighters](battle-fighters.md)) | `sqll.b5` so `sqcc.ad`; `sqll.b9` gọi `com.mh.o.sqo` | Gỡ switch `sqll.b5`; đọc `o.sqo.c(II)F`, `a(IIIIIIZZ)F`; Frida khi có trận được phép |

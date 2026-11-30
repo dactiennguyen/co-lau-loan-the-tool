@@ -24,18 +24,13 @@ namespace Games.Core.Specs
             "Băng Tiễn Thuật", "Hàn Lưu Thánh Thủy", "Độc Thủy Ám Thuật", "Băng Đao Kích", "Nghịch Thủy Hàn Kiếm", "Băng Long Chưởng", "Tuyết Sơn Áp Đỉnh", "Bách Băng Chi Kiếm", "Mưa Sao Băng",
         };
 
-        public const int Diagonal = 180;
+        // docs/app/battle-skills.md#giải-phẫu-từng-hiệu-ứng
         public const int Flight = 10;
-        public const int FirstDelay = 10;
-        public const int CellDelayRandom = 15, MeteorDelayRandom = 20;
-        public const int ColumnDelayRandom = 7, ColumnDelayBase = 4, LavaDelayBase = 10;
-        public const int SnowDelayRandom = 15, SnowDelayBase = 10;
-        public const int PalmDelay = 4, PalmBack = 60, PalmFlip = 50;
+        public const int PalmBack = 60, PalmFlip = 50;
         public const int LionOffset = 20, LionBurstTick = 11;
-        public const int HealRaise = 10;
         public const int Bursts = 3, BurstRow = 25, BurstSpread = 10, BurstJitterX = 5, BurstJitterY = 10, BurstDelay = 6;
         public const int LionRowFirst = 10, PalmRowFirst = 30;
-        public const int AnchorCenter = 3, AnchorBottomCenter = 33, AnchorBottomLeft = 36, AnchorBottomRight = 40, AnchorLeftMiddle = 6;
+        public const int AnchorBottomLeft = 36, AnchorBottomRight = 40;
 
         // docs/app/battle-skills.md#phản-ứng-của-hai-bên
         public static class Hit
@@ -70,9 +65,6 @@ namespace Games.Core.Specs
         public static class Open
         {
             public const int CastWait = 20;
-            public const int SheetDivisor = 4;
-            public const float BetweenFactor = 2f;
-            public const int FireDelay = 0;
             public const int DialogPad = 20, DialogTop = 44, NameGap = 8, LineH = 22;
         }
 

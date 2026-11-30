@@ -41,7 +41,18 @@ namespace Games.UI.Screens
 
         void OnTurn(bool mine) => Flow.OnTurn(mine);
 
-        void OnMoved(MoveResult r) => Flow.OnResult(r);
+        readonly int[] _flag = new int[2];
+        readonly bool[] _rage = new bool[2];
+
+        void OnMoved(MoveResult r)
+        {
+            if (r != null && r.Side >= 0 && r.Side < 2)
+            {
+                _flag[r.Side] = r.ColorFlag;
+                _rage[r.Side] = _start.Side(r.Side).PowerFull;
+            }
+            Flow.OnResult(r);
+        }
 
         public void Begin()
         {
@@ -71,6 +82,8 @@ namespace Games.UI.Screens
 
         public bool Cast(int skill) => Flow.TryCast(skill);
 
+        public bool Use(int slot) => Flow.TryItem(slot);
+
         public void Surrender()
         {
             if (Finished) return;
@@ -89,6 +102,8 @@ namespace Games.UI.Screens
         public void ClearWave(Wave wave, int index, int side)
         {
             List<(int cell, int code)> cleared = _view.Board.Clear(wave);
+            if (cleared.Exists(c => Piece.Kind((short)c.code) == Piece.Sword))
+                _view.Fighter(side).Attack(_view.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, _flag[side], _rage[side]);
             float sx = 0, sy = 0;
             foreach ((int cell, int code) in cleared)
             {
@@ -132,6 +147,7 @@ namespace Games.UI.Screens
 
         public void ApplyUnits(MoveResult r)
         {
+            if (r.Item >= 0) SpendItem(r.Item);
             Fighter actor = _start.Side(r.Side), target = _start.Side(1 - r.Side);
             bool full = actor.PowerFull;
             int dealt = 0;
@@ -148,13 +164,19 @@ namespace Games.UI.Screens
             _view.Panel(1).Set(_start.Opponent);
             if (dealt >= 1)
             {
-                FighterView a = _view.Fighter(r.Side), t = _view.Fighter(1 - r.Side);
-                if (r.Skill <= 0) a.Lunge((int)(t.Box.x + t.Box.w / 2));
-                (float x, float y, float w, float h) box = t.Box;
+                (float x, float y, float w, float h) box = _view.Fighter(1 - r.Side).Box;
                 _view.Effects.Damage(1 - r.Side, BattleNumbers.Damage(dealt), BattleNumbers.ColorRow(r.ColorFlag, full, -dealt), box.x + box.w / 2, box.y);
             }
-            if (r.End && target.Hp <= 0 && target.IsMob) _view.Fighter(1 - r.Side).Die();
-            else if (r.End && actor.Hp <= 0 && actor.IsMob) _view.Fighter(r.Side).Die();
+            if (r.End && target.Hp <= 0) _view.Fighter(1 - r.Side).Die();
+            else if (r.End && actor.Hp <= 0) _view.Fighter(r.Side).Die();
+        }
+
+        void SpendItem(int slot)
+        {
+            BattleItem it = _start.Items.Find(x => x.Slot == slot);
+            if (it == null) return;
+            it.Quantity--;
+            if (it.Quantity <= 0) _start.Items.Remove(it);
         }
 
         public void ShowEnd(bool won)
@@ -191,7 +213,13 @@ namespace Games.UI.Screens
 
         public void SendSkill(int skill) => _source?.UseSkill(skill);
 
-        public void CastSkill(MoveResult result) => _view.Skills.Cast(result);
+        public void SendItem(int slot) => _source?.UseItem(slot);
+
+        public void CastSkill(MoveResult result)
+        {
+            _view.Fighter(result.Side).Cast();
+            _view.Skills.Cast(result);
+        }
 
         public void RequestMobMove() => _source?.RequestMobMove();
     }

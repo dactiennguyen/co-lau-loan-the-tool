@@ -36,10 +36,16 @@ namespace Games.Core.Battle
         public bool Button = true;
     }
 
+    public sealed class BattleItem
+    {
+        public int Slot, ItemId, Quantity;
+    }
+
     public sealed class BattleStart
     {
         public string Uuid = "";
         public Fighter Player = new Fighter(), Opponent = new Fighter();
+        public readonly List<BattleItem> Items = new List<BattleItem>();
         public short[] Board = new short[0];
         public int TurnSeconds;
         public bool PlayerFirst = true;
@@ -69,6 +75,7 @@ namespace Games.Core.Battle
         public readonly List<UnitChange> Units = new List<UnitChange>();
         public int ColorFlag;
         public int Skill;
+        public int Item = -1;
         public readonly List<int> Targets = new List<int>();
         public readonly List<int> Cells = new List<int>();
         public bool Fire;

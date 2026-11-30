@@ -29,6 +29,7 @@ namespace Games.Core.Battle
         void Sound(string key);
         void SendSwap(Move move);
         void SendSkill(int skill);
+        void SendItem(int slot);
         void CastSkill(MoveResult result);
         void RequestMobMove();
     }
@@ -137,6 +138,17 @@ namespace Games.Core.Battle
             _awaiting = true;
             _active = null;
             _stage.SendSkill(skill);
+            Change(Idle);
+            return true;
+        }
+
+        public bool TryItem(int slot)
+        {
+            if (!AcceptsInput) return false;
+            AutoDelay = 0;
+            _awaiting = true;
+            _active = null;
+            _stage.SendItem(slot);
             Change(Idle);
             return true;
         }

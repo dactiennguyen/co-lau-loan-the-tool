@@ -103,6 +103,7 @@ namespace Games.EditorTools
                     list.AddRange(ScreenTypes().Select(t => t.Name).Where(n => !scripted.Contains(n)));
                 }
                 else if (x == "wfx-all") list.AddRange(WfxScreens());
+                else if (x == "skill-all") list.AddRange(SkillScreens());
                 else list.Add(x);
             }
             return list.Distinct().ToArray();
@@ -227,6 +228,8 @@ namespace Games.EditorTools
                     return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
                 case var npcName when npcName.StartsWith("npc"):
                     return await NpcAt(app, auth, npcName);
+                case var skillName when skillName.StartsWith("skill"):
+                    return await SkillAt(app, auth, skillName);
                 case var battleName when battleName.StartsWith("battle"):
                     return await BattleAt(app, auth, battleName);
                 case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):

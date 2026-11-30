@@ -12,5 +12,14 @@ namespace Games.Dev
         public const int TurnTicks = 25;
         public const int TimeoutMs = 34000;
         public const string Uuid = "offline";
+
+        // docs/app/events/12-skills-items.md#c2s-44
+        public static class Items
+        {
+            public static readonly int[] Slots = { 3, 4 }, Ids = { 0, 1 }, Counts = { 4, 2 };
+            public const int Heal = 0, Mana = 1;
+            public const int HealPercent = 25, ManaGain = 25;
+            public const int NoDamage = -1;
+        }
     }
 }

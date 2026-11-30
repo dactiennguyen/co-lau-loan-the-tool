@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Battle;
+using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace Games.EditorTools
         {
             "battle-vs", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
             "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
+            "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
+            "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
         };
 
         const int BattleSeed = 7;
@@ -42,6 +45,12 @@ namespace Games.EditorTools
             await SignIn(app, auth);
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
             app.Character.appearance.gender = 1;
+            if (parts[0] == "battle-wfx")
+            {
+                app.Character.weapon = BattleWfxWeapon;
+                app.Character.weaponLevel = arg;
+                app.Character.weaponElement = parts.Length > 2 && int.TryParse(parts[2], out int el) ? el : 0;
+            }
             int scaleBefore = HudPrefs.BoardScale;
             HudPrefs.BoardScale = parts[0] == "battle" && arg > 0 ? arg : 100;
             BattleScreen s;
@@ -112,10 +121,64 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Skill), "skill");
                     BattlePoses.Step(s, arg);
                     break;
+                case "battle-bag":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Bag(s, BattleBagHp);
+                    if (arg > 0) ClickBagSlot(arg);
+                    break;
+                case "battle-bag-use":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Bag(s, BattleBagHp);
+                    ClickBagSlot(0);
+                    BattlePoses.Step(s, 12);
+                    break;
+                case "battle-settings":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Settings(s);
+                    break;
+                case "battle-chat":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Chat(s);
+                    break;
+                case "battle-attack":
+                case "battle-mobattack":
+                case "battle-miss":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Attack(s, parts[0] == "battle-attack" ? 0 : 1, parts[0] == "battle-miss" ? BattleFighterSpec.Flags.Miss : 0);
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-wfx":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 40);
+                    break;
                 default:
                     return false;
             }
             return true;
+        }
+
+        const int BattleWfxWeapon = 83100, BattleBagHp = 40;
+
+        static void ClickBagSlot(int index)
+        {
+            GameObject dialog = GameObject.Find("Bag Dialog") ?? throw new InvalidOperationException("Không thấy hộp Túi đồ");
+            Transform pane = dialog.transform.Find("Pane");
+            int seen = 0;
+            foreach (Transform child in pane)
+            {
+                if (!child.name.StartsWith("Slot ")) continue;
+                if (seen++ == index)
+                {
+                    Click(child.GetComponent<UnityEngine.UI.Button>());
+                    return;
+                }
+            }
+            throw new InvalidOperationException("Không thấy ô " + index);
         }
 
         static void Require(bool ok, string what)

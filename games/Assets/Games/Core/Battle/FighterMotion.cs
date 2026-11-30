@@ -1,0 +1,298 @@
+using System;
+using Games.Core.Specs;
+using F = Games.Core.Specs.BattleFighterSpec;
+
+namespace Games.Core.Battle
+{
+    public sealed class FighterMotion
+    {
+        readonly Func<int, int> _length;
+        readonly int _motions;
+        int _homeX, _homeY;
+        int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _dodgeX = F.Away;
+        bool _forward, _miss, _block, _heavy, _dodging, _sounded;
+
+        public readonly bool IsMob;
+        public readonly int Side;
+        public int X, Y, W, H;
+        public int State { get; private set; }
+        public int Tick { get; private set; }
+        public int BallTick { get; private set; } = -1;
+        public bool FacingAway { get; private set; }
+        public FighterMotion Opponent;
+
+        public event Action<string> Sound;
+        public event Action<int> Effect;
+        public event Action<string> Text;
+
+        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0)
+        {
+            IsMob = mob;
+            Side = side;
+            W = w;
+            H = h;
+            _length = length;
+            _motions = motions;
+            Place(x, y);
+        }
+
+        public void Place(int x, int y)
+        {
+            X = _homeX = x;
+            Y = _homeY = y;
+        }
+
+        public int Motion => IsMob ? State : PlayerMotion(State, _forward);
+
+        public static int PlayerMotion(int state, bool forward) => state switch
+        {
+            F.Swing => F.Player.SwingMotion,
+            F.Hurt or F.Hurt2 => F.Player.HurtMotion,
+            F.Down => F.Player.DownMotion,
+            F.Cast => F.Player.CastMotion,
+            F.Lunge or F.Back or F.Dodge => forward ? F.Player.LungeMotion : F.Player.BackMotion,
+            _ => F.Player.StandMotion,
+        };
+
+        public static int[] PlayerSteps(int motion) => motion switch
+        {
+            F.Player.SwingMotion => F.Player.Swing,
+            F.Player.LungeMotion => F.Player.Lunge,
+            F.Player.HurtMotion => F.Player.Hurt,
+            F.Player.BackMotion => F.Player.Back,
+            F.Player.DownMotion => F.Player.Down,
+            F.Player.CastMotion => F.Open.CastSteps,
+            _ => MotionSpec.Stand,
+        };
+
+        int Length(int motion) => IsMob ? (_length?.Invoke(motion) ?? 1) : PlayerSteps(motion).Length;
+
+        bool AtEnd => Tick >= Length(Motion) - 1;
+
+        public bool Leading => State == F.Swing || State == F.Lunge || State == F.Back;
+
+        public bool Busy => State != F.Idle && State != F.Down;
+
+        public static int Speed(int a, int b, int n) => Math.Abs(b - a) <= n ? 1 : Math.Abs(b - a) / n;
+
+        void Set(int state)
+        {
+            State = state;
+            Tick = 0;
+            _changed = true;
+        }
+
+        bool _changed;
+
+        void Dash()
+        {
+            _sounded = false;
+            Sound?.Invoke(F.Fx.Dash);
+        }
+
+        public void Attack(FighterMotion target, int hits, bool miss, bool block, bool heavy, bool rage, bool slash)
+        {
+            Opponent = target;
+            bool idle = _delay < 1 && (IsMob || State == F.Idle || State == F.Cast);
+            int mid = target.X + target.W / 2;
+            _miss = miss;
+            _block = block;
+            _heavy = _heavy || heavy;
+            if (IsMob)
+            {
+                _targetX = Side == 1 ? mid - F.MobReach : mid - W;
+                _speedX = Speed(_targetX, X, F.Steps);
+                _targetY = target.Y;
+                _speedY = Speed(_targetY, Y, F.MobRiseSteps);
+            }
+            else
+            {
+                _targetX = Side == 1 ? mid : mid - W;
+                _targetY = target.Y;
+                if (idle)
+                {
+                    _speedX = Math.Max(F.PlayerMinSpeed, Speed(_targetX, X, F.Steps));
+                    _speedY = Speed(_targetY, Y, F.Steps);
+                }
+            }
+            _g = Math.Max(hits, F.MinHits);
+            _forward = true;
+            if (IsMob) FacingAway = false;
+            if (rage || (slash && !IsMob))
+            {
+                Effect?.Invoke(rage ? F.Fx.Rage : F.Flags.Slash);
+                _delay = F.Delay;
+                _pending = F.Lunge;
+            }
+            else if (idle)
+            {
+                Dash();
+                Set(F.Lunge);
+            }
+        }
+
+        public void Hit(bool miss, bool block)
+        {
+            if (miss)
+            {
+                Text?.Invoke(F.Fx.Miss);
+                int step = IsMob ? F.MobDodge : F.PlayerDodge;
+                if (IsMob)
+                {
+                    _dodging = true;
+                    _dodgeX = X;
+                }
+                else if (_dodgeX == F.Away) _dodgeX = X;
+                _targetX = Side == 0 ? X - step : X + step;
+                _speedX = IsMob ? F.MobDodgeSpeed : F.PlayerDodgeSpeed;
+                _forward = false;
+                if (!IsMob) Set(F.Dodge);
+                return;
+            }
+            if (block && !IsMob)
+            {
+                Effect?.Invoke(F.Fx.Shield);
+                Text?.Invoke(F.Fx.Block);
+                return;
+            }
+            if (!IsMob) Set(F.Hurt);
+            else if (_motions >= F.MobHurtMinMotions) Set(F.Hurt);
+        }
+
+        public void Die() => Set(F.Down);
+
+        public void Cast()
+        {
+            if (IsMob) return;
+            BallTick = 0;
+            Set(F.Cast);
+        }
+
+        void Impact()
+        {
+            if (!_sounded)
+            {
+                _sounded = true;
+                Sound?.Invoke(_miss ? F.Fx.HitMiss : _block ? F.Fx.HitBlock : _heavy ? F.Fx.HitHeavy : F.Fx.Hit);
+            }
+            _heavy = false;
+            Opponent?.Hit(_miss, _block);
+        }
+
+        bool MoveX(int to, int speed)
+        {
+            X = X < to ? Math.Min(to, X + speed) : Math.Max(to, X - speed);
+            return X == to;
+        }
+
+        bool MoveTo(int tx, int ty, int sx, int sy)
+        {
+            bool ax = MoveX(tx, sx);
+            Y = Y < ty ? Math.Min(ty, Y + sy) : Math.Max(ty, Y - sy);
+            return ax && Y == ty;
+        }
+
+        public void Step()
+        {
+            _changed = false;
+            if (_g > 0) _g--;
+            if (_delay > 0 && --_delay == 0 && _pending == F.Lunge)
+            {
+                _pending = 0;
+                Dash();
+                Set(F.Lunge);
+            }
+            if (BallTick >= 0 && ++BallTick >= F.Ball.Ticks) BallTick = -1;
+            if (IsMob) StepMob();
+            else StepPlayer();
+            if (!_changed) Tick++;
+        }
+
+        void StepPlayer()
+        {
+            switch (State)
+            {
+                case F.Swing:
+                    if (Tick == Length(Motion) - F.ImpactFromEnd) Impact();
+                    if (AtEnd && _g == 0) GoHome();
+                    break;
+                case F.Lunge when _forward:
+                    if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { _sounded = false; Set(F.Swing); }
+                    break;
+                case F.Lunge:
+                case F.Back:
+                    Y = _homeY + (_hop < F.Hop.Length ? F.Hop[_hop++] : 0);
+                    if (MoveX(_homeX, _speedX)) { Y = _homeY; Set(F.Idle); }
+                    break;
+                case F.Hurt:
+                    if (AtEnd) Set(F.Idle);
+                    break;
+                case F.Cast:
+                    if (BallTick < 0) Set(F.Idle);
+                    break;
+                case F.Dodge when !_forward:
+                    if (MoveX(_targetX, _speedX)) { _forward = true; Set(F.Dodge); _targetX = _dodgeX; _speedX = F.PlayerDodgeSpeed; }
+                    else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
+                    break;
+                case F.Dodge:
+                    if (MoveX(_targetX, _speedX)) { Set(F.Idle); _dodgeX = F.Away; }
+                    break;
+            }
+        }
+
+        void GoHome()
+        {
+            _g--;
+            _hop = 0;
+            _speedX = Speed(_homeX, X, F.Steps);
+            _speedY = Speed(_homeY, Y, F.Steps);
+            _forward = false;
+            if (IsMob)
+            {
+                FacingAway = true;
+                Set(F.Lunge);
+            }
+            else Set(F.Back);
+        }
+
+        void StepMob()
+        {
+            switch (State)
+            {
+                case F.Swing:
+                    if (Tick == 0) Impact();
+                    if (AtEnd && _g == 0) GoHome();
+                    break;
+                case F.Lunge:
+                case F.Back:
+                    if (_forward)
+                    {
+                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { _sounded = false; Set(F.Swing); }
+                    }
+                    else if (MoveTo(_homeX, _homeY, _speedX, _speedY))
+                    {
+                        FacingAway = false;
+                        Set(F.Idle);
+                    }
+                    break;
+                case F.Hurt:
+                    if (AtEnd) Set(F.Idle);
+                    break;
+                default:
+                    if (!_dodging) break;
+                    if (!_forward)
+                    {
+                        if (MoveX(_targetX, _speedX)) { _targetX = _dodgeX; _forward = true; _speedX = F.MobDodgeSpeed; }
+                        else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
+                    }
+                    else if (MoveX(_targetX, _speedX))
+                    {
+                        Set(F.Idle);
+                        _dodgeX = F.Away;
+                        _dodging = false;
+                    }
+                    break;
+            }
+        }
+    }
+}

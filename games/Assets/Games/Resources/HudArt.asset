@@ -233,6 +233,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 7e74269a6ce76417ab618befa0328af0, type: 3}
   - key: unclassified/iconmenu
     sprite: {fileID: 21300000, guid: 47b7af6ab47994df3b5576ed638a2c64, type: 3}
+  - key: unclassified/khung-12
+    sprite: {fileID: 21300000, guid: 3c86cbada0f0b4877a6fe20fe7019a95, type: 3}
   - key: unclassified/m-gold
     sprite: {fileID: 21300000, guid: a134e94fb3d1f46bab3c6f75741a3819, type: 3}
   - key: unclassified/m-xu

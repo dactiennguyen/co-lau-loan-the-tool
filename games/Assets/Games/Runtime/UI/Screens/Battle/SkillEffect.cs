@@ -1,45 +1,53 @@
 using System;
 using Games.Core.Art;
-using Games.Core.Specs;
+using Games.Core.Battle;
 using UnityEngine;
 using K = Games.Core.Specs.BattleSkillSpec;
+using X = Games.Core.Specs.SkillFxSpec;
 
 namespace Games.UI.Screens
 {
-    sealed class SkillEffect
+    interface ISkillFx
     {
-        public enum Family { Projectile, Ring, Drop, Still, Lion, Palm }
+        bool Running { get; }
+        void Step();
+        void Present();
+        void Destroy();
+    }
 
+    sealed partial class SkillEffect : ISkillFx
+    {
         readonly RectTransform _pivot;
         readonly SheetView _view;
-        readonly Family _family;
+        readonly SkillFx _family;
         readonly int _code;
         readonly Action<float, float, int> _burst;
+        readonly float _px, _py;
         int _action, _tick, _delay, _anchor;
         float _a, _b, _p, _q, _vx, _vy, _accel, _speed;
-        bool _flip;
-        readonly float _px, _py;
+        bool _flip, _fixedAnchor;
 
         public bool Running { get; private set; }
 
-        public SkillEffect(Transform parent, int code, Family family, float scale, float pivotX, float pivotY, Action<float, float, int> burst)
+        public SkillEffect(Transform parent, SkillSpawn s, int screenWidth, Action<float, float, int> burst)
         {
-            _code = code;
-            _family = family;
+            _code = s.Sheet;
+            _family = s.Fx;
             _burst = burst;
-            _pivot = Bu.Node(parent, "Skill " + code);
-            _pivot.localScale = new Vector3(scale, scale, 1);
-            Bu.At(_pivot, pivotX, pivotY);
-            _px = _p = pivotX;
-            _py = _q = pivotY;
-            _view = new SheetView(_pivot, "Sheet", code * K.Stride + K.SheetSuffix, K.Open.SheetDivisor);
+            _pivot = Bu.Node(parent, "Skill " + s.Sheet);
+            _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
+            Bu.At(_pivot, s.PivotX, s.PivotY);
+            _px = s.PivotX;
+            _py = s.PivotY;
+            _view = new SheetView(_pivot, "Sheet", s.Sheet * K.Stride + K.SheetSuffix, X.SheetDivisor);
             _view.Hide();
+            Start(s, screenWidth);
         }
 
         FxAction Act(int id) => _view.Sheet?.Action(id);
 
-        float BoxW(int id) => (Act(id)?.Width ?? 0) / (float)K.Open.SheetDivisor;
-        float BoxH(int id) => (Act(id)?.Height ?? 0) / (float)K.Open.SheetDivisor;
+        float BoxW(int id) => (Act(id)?.Width ?? 0) / (float)X.SheetDivisor;
+        float BoxH(int id) => (Act(id)?.Height ?? 0) / (float)X.SheetDivisor;
 
         void Play(int action)
         {
@@ -53,62 +61,65 @@ namespace Games.UI.Screens
 
         static float Toward(float a, float b, float v) => a < b ? Math.Min(b, a + v) : Math.Max(b, a - v);
 
-        public void Projectile(float x1, float y1, float x2, float y2, int delay)
+        void Start(SkillSpawn s, int screenWidth)
         {
             Running = true;
-            _a = x1;
-            _b = y1;
-            _p = x2;
-            _q = y2;
-            _flip = x1 < x2;
-            _vx = Speed(x1, x2, K.Flight);
-            _vy = Speed(y1, y2, K.Flight);
-            _delay = delay;
-            _anchor = Act(0)?.Anchor ?? K.AnchorBottomCenter;
-            Play(0);
-        }
-
-        public void At(float x, float y, int delay, bool flip = false, int anchor = -1)
-        {
-            Running = true;
-            _a = x;
-            _b = y;
-            _delay = delay;
-            _flip = flip;
-            _anchor = anchor >= 0 ? anchor : Act(0)?.Anchor ?? 0;
+            _a = s.X1;
+            _b = s.Y1;
+            _p = s.X2;
+            _q = s.Y2;
+            _delay = s.Delay;
+            _action = -1;
             switch (_family)
             {
-                case Family.Ring:
-                    Play(delay > 0 ? 0 : 1);
+                case SkillFx.Projectile:
+                    _flip = s.X1 < s.X2;
+                    _vx = Speed(s.X1, s.X2, K.Flight);
+                    _vy = Speed(s.Y1, s.Y2, K.Flight);
+                    _anchor = Act(0)?.Anchor ?? X.AnchorBottomCenter;
+                    Play(0);
                     break;
-                case Family.Drop:
-                    Play(delay >= 1 ? 1 : 0);
-                    _a = x - BoxW(_action) / 2;
-                    _b = y - BoxH(_action);
-                    _anchor = 0;
+                case SkillFx.Ring:
+                    _anchor = X.AnchorCenter;
+                    Play(_delay > 0 ? 0 : 1);
                     break;
-                case Family.Lion:
+                case SkillFx.Drop:
+                    Play(_delay >= 1 ? 1 : 0);
+                    _a = s.X1 - BoxW(_action) / 2;
+                    _b = s.Y1 - BoxH(_action);
+                    _anchor = X.AnchorTopLeft;
+                    break;
+                case SkillFx.Still:
                     _delay = 0;
+                    _flip = _code == X.IceSheet && s.X2 < screenWidth / 2f;
+                    _anchor = X.AnchorBottomCenter;
+                    Play(0);
+                    break;
+                case SkillFx.Lion:
+                {
+                    _delay = 0;
+                    bool left = s.X2 < screenWidth / 2f;
+                    _flip = left;
+                    _anchor = left ? K.AnchorBottomLeft : K.AnchorBottomRight;
+                    _a = left ? s.X2 - K.LionOffset : s.X2 + K.LionOffset;
+                    _b = s.Y2;
+                    _p = s.X2;
+                    Play(1);
+                    break;
+                }
+                case SkillFx.Palm:
+                    _a = s.X1 - K.PalmBack;
+                    _flip = !(_a < s.X2);
+                    _p = _flip ? s.X2 - K.PalmFlip : s.X2;
+                    _anchor = X.AnchorLeftMiddle;
+                    _speed = 0;
+                    _accel = 0;
                     Play(1);
                     break;
                 default:
-                    Play(0);
+                    StartMore(s);
                     break;
             }
-        }
-
-        public void Palm(float x1, float y1, float tx, int wait)
-        {
-            Running = true;
-            _a = x1 - K.PalmBack;
-            _b = y1;
-            _flip = !(_a < tx);
-            _p = _flip ? tx - K.PalmFlip : tx;
-            _anchor = K.AnchorLeftMiddle;
-            _delay = wait;
-            _speed = 0;
-            _accel = 0;
-            Play(1);
         }
 
         public void Step()
@@ -116,7 +127,7 @@ namespace Games.UI.Screens
             if (!Running) return;
             switch (_family)
             {
-                case Family.Projectile:
+                case SkillFx.Projectile:
                     if (_delay >= 1) { _delay--; return; }
                     if (_action == 0)
                     {
@@ -124,31 +135,31 @@ namespace Games.UI.Screens
                         _b = Toward(_b, _q, _vy);
                         if (_a == _p && _b == _q)
                         {
-                            _anchor = K.AnchorCenter;
+                            if (_code == X.ColumnSheet) _fixedAnchor = true;
+                            else _anchor = X.AnchorCenter;
                             Play(1);
                             return;
                         }
                     }
                     else if (Ended) Running = false;
                     break;
-                case Family.Ring:
-                case Family.Drop:
+                case SkillFx.Ring:
+                case SkillFx.Drop:
                     if (_delay >= 1)
                     {
-                        if (--_delay == 0) Play(_family == Family.Ring ? 1 : 0);
+                        if (--_delay == 0) Play(_family == SkillFx.Ring ? 1 : 0);
                         break;
                     }
                     if (Ended) Running = false;
                     break;
-                case Family.Still:
-                    if (_delay >= 1) { _delay--; return; }
+                case SkillFx.Still:
                     if (Ended) Running = false;
                     break;
-                case Family.Lion:
-                    if (_action == 1 && _tick == K.LionBurstTick) Bursts(_a, _b, K.LionRowFirst);
+                case SkillFx.Lion:
+                    if (_action == 1 && _tick == K.LionBurstTick) Bursts(_p, _b, K.LionRowFirst);
                     if (_action == 1 && Ended) Running = false;
                     break;
-                case Family.Palm:
+                case SkillFx.Palm:
                     if (_action == 1)
                     {
                         _accel++;
@@ -161,8 +172,14 @@ namespace Games.UI.Screens
                             return;
                         }
                     }
-                    else if (_delay >= 1) _delay--;
+                    else if (_delay >= 1)
+                    {
+                        if (--_delay == 0) Play(1);
+                    }
                     else Running = false;
+                    break;
+                default:
+                    if (!StepMore()) return;
                     break;
             }
             _tick++;
@@ -179,15 +196,19 @@ namespace Games.UI.Screens
             }
         }
 
+        bool Hidden => !Running || Act(_action) == null
+            || (_delay > 0 && _family == SkillFx.Projectile);
+
         public void Present()
         {
-            if (!Running || (_family != Family.Ring && _family != Family.Drop && _delay > 0) || Act(_action) == null)
+            if (Hidden)
             {
                 _view.Hide();
                 return;
             }
             int step = Act(_action).StepAt(_tick);
-            _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
+            if (_fixedAnchor && _action == 1) _view.Show(_action, step, _a - _px, _b - _py, false, X.ColumnBurstAnchor);
+            else _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
         }
 
         public void Destroy() => UnityEngine.Object.Destroy(_pivot.gameObject);

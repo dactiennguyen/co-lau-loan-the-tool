@@ -19,7 +19,7 @@ namespace Games.UI.Specs
         public const int CursorSheetMine = 9243, CursorSheetTheirs = 9245, ArrowMine = 9241, ArrowTheirs = 9244;
         public const int SheetDivisor = 4, SmallSheetDivisor = 2;
 
-        public const int FighterSlotPlayer = 0, FighterSlotOpponent = 3;
+        public const int FighterSlotPlayer = 2, FighterSlotOpponent = 5;
 
         public const int DevTimeoutTicks = 200;
 

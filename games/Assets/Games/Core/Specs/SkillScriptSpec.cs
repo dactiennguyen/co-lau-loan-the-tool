@@ -1,0 +1,61 @@
+namespace Games.Core.Specs
+{
+    // docs/app/battle-skills.md#từng-kỹ-năng-trong-a74
+    public static class SkillScriptSpec
+    {
+        public const int Diagonal = 180;
+        public const int FirstDelay = 10;
+        public const int CellDelayBase = 10, CellDelayRandom = 15, MeteorDelayRandom = 20, Meteor = 4008, MeteorSheet = 4000;
+        public const int ColumnDelayRandom = 7, ColumnDelayBase = 4, LavaDelayBase = 10;
+        public const int SnowDelayRandom = 15, SnowDelayBase = 10;
+        public const int RingDelayBase = 10, RingDelayStep = 4;
+        public const int PalmWait = 4;
+        public const int HealRaise = 10;
+        public const int ShockReach = 60, ShockDrop = 6, PoisonDrop = 6;
+        public const int PhoenixRow = 7;
+        public const int ChainLifeBase = 15, ChainHitBase = 9, ChainStep = 5;
+        public const int PillarDelayBase = 15, PillarDelayStep = 2, PillarDelayRandom = 10;
+        public const int OrbDelay = 0;
+
+        public static readonly int[][] Struck =
+        {
+            new[] { 1000, 32, 22 }, new[] { 4000, 32, 22 }, new[] { 4008, 32, 22 },
+            new[] { 1004, 26, 16 }, new[] { 1005, 20, 10 }, new[] { 4005, 26, 16 },
+            new[] { 1006, 36, 26 }, new[] { 1007, 30, 11 }, new[] { 1008, 10, 4 },
+            new[] { 2003, 36, 26 }, new[] { 2004, 20, 10 }, new[] { 2006, 16, 10 },
+            new[] { 4003, 15, 16 }, new[] { 4006, 20, 10 },
+        };
+
+        public const int HealBars = 10, IceRecoil = 10;
+
+        // docs/app/battle-skills.md#sqob-2006-bách-lôi-uy-vũ
+        public static class Bolt
+        {
+            public const int Rise = 4, Spread = 150, Delay = 6;
+            public const int LeftGap = 68, RightGap = 12, FarRight = 124, FarLeft = 112, RowShift = 40;
+            public const int Tail = 3, TailStart = -40, TailStep = 20;
+        }
+
+        // docs/app/battle-skills.md#biểu-tượng-tănggiảm-chỉ-số-sqop
+        public static class Icons
+        {
+            public static readonly int[] Codes = { 1002, 2001, 2002 };
+            public static readonly int[] Types = { 1, 0, 2 };
+            public const int Debuff = 1;
+        }
+
+        // docs/app/battle-skills.md#kỹ-năng-kiếm-1003-2005-4004
+        public static class Sword
+        {
+            public static readonly int[] Codes = { 1003, 2005, 4004 };
+            public const int HitDelay = 10, HitCount = 34, HitTicks = 24;
+        }
+
+        // docs/app/battle-skills.md#còn-mở
+        public static class Open
+        {
+            public const float BoardFactor = 1f;
+            public const bool ShockSkullWithoutState = false;
+        }
+    }
+}
