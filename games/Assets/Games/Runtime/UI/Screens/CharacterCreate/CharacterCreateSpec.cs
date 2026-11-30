@@ -19,10 +19,11 @@ namespace Games.UI
             public static readonly Vector2 PanelOffset = new Vector2(158, 0) * Scale;
 
             /// <summary>
-            /// pixelsPerUnitMultiplier của khung panel_dialog_white (9 mảnh): đo trên ảnh chụp, thanh tiêu đề của game cao
-            /// 34 đơn vị (73 điểm ảnh ở màn 1080), viền trái 9 đơn vị.
+            /// pixelsPerUnitMultiplier của khung: nền form là drawable skin "draw-bg-dlg-white" (com.g.t.sqbp.b 0x3738b8c) =
+            /// NinePatchDrawable(com.d.sqk.X) = new NinePatch(ui/panel_dialog_white.png, 20, 20, 44, 20) (com.d.sqk.b 0x242598c),
+            /// không đặt tỉ lệ: 1 điểm ảnh ảnh x1 = 1 đơn vị stage = 1,2 đơn vị canvas. Viền sprite trong Unity cũng là 20/20/44/20. [Đo code]
             /// </summary>
-            public const float PanelSlice = 0.82f;
+            public const float PanelSlice = 1f / Scale;
 
             /// <summary>Tiêu đề "Tạo Nhân Vật": nhãn của game rộng 111,8, cao 19,9, cách mép trên 9,5, căn giữa khung.</summary>
             public static readonly Rect Title = new Rect(0, 9.5f * Scale, 316 * Scale, 19.9f * Scale);
@@ -41,10 +42,12 @@ namespace Games.UI
 
             /// <summary>
             /// Mũi tên của bộ chọn: ảnh động pointer_arrow (sqh.s, 28 × 28; dải 11 khung, đổi khung mỗi 0,08 giây theo
-            /// hằng số của com.g.t.sqer). Đo trên ảnh chụp: tâm cách mép phải hàng 18 đơn vị, giữa hàng theo chiều dọc.
+            /// hằng số của com.g.t.sqer), vẽ cỡ gốc giữa vùng bấm 30 rộng ở mỗi đầu bộ chọn: tâm cách mép 15, giữa hàng theo
+            /// chiều dọc (sqer.layout 0x38a5268 / 0x38a5890 đặt vùng (0, 0, 30, h) và (w − 30, 0, 30, h); sqer.draw 0x38a90a8
+            /// x = vùng.x + (vùng.w − 28) / 2). [Đo code]
             /// </summary>
             public static readonly Vector2 Arrow = new Vector2(28, 28) * Scale;
-            public const float ArrowCenterFromRight = 18 * Scale, ArrowFrameSeconds = 0.08f;
+            public const float ArrowCenter = 15 * Scale, ArrowFrameSeconds = 0.08f;
 
             // Phần vẽ của màn com.mh.sqda (constructor là Java, đọc được; draw() là native, chặn lệnh vẽ bằng Frida):
             // nền lobby0 kéo phủ cả stage, dải 18+ ở góc trên-trái, bệ đá "stone" bên trái khung form, nhân vật đứng

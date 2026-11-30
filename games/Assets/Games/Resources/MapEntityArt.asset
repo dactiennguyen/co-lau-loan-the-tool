@@ -18,6 +18,10 @@ MonoBehaviour:
   bubble: {fileID: 2800000, guid: 925466cfad232429c9d81b51c3592b3d, type: 3}
   signpost: {fileID: 2800000, guid: 073d899fe7bb64a7f90ec69210b9958b, type: 3}
   elements: {fileID: 2800000, guid: 52231b57fcfd246ab873da21de9aa8a0, type: 3}
+  labelPlate: {fileID: 2800000, guid: ef83a353c8d8c4f8f8b8f02c72e571ae, type: 3}
+  talkBox: {fileID: 2800000, guid: 4f80bc4cf7bb947218a011406fa8c224, type: 3}
+  button: {fileID: 2800000, guid: 369a69a4fef3b4e118c97c9dae2bd501, type: 3}
+  buttonPressed: {fileID: 2800000, guid: 912ae92f15acf413daab67655073e25d, type: 3}
   sheets:
   - id: 110000
     image: {fileID: 2800000, guid: e495de27eff3d4ce6a7eb3c8448c7fd3, type: 3}

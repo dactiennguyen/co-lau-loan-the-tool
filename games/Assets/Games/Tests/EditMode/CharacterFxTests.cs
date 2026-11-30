@@ -117,6 +117,11 @@ namespace Games.Tests
             Assert.AreEqual(56, CharacterLabelLayout.IconTop(rowTop, 14));
             Assert.AreEqual(59, CharacterLabelLayout.TextTop(rowTop, 14));
             Assert.AreEqual(0xFF00FFFFu, CharacterLabelLayout.NameColor(true), "của mình: Color.CYAN");
+            // Frida 30/11: chelthmsd14 getLineHeight 14,583 → b() = (int)(× 1,2) = 17; tên vẽ ở y(sqlp.b) − 27.
+            Assert.AreEqual(17, CharacterLabelLayout.NameLineHeight);
+            Assert.AreEqual(371 - 27, CharacterLabelLayout.NameTop(371, CharacterLabelLayout.NameLineHeight));
+            Assert.AreEqual(1, CharacterLabelLayout.TextTop(0, 17), "chữ sứ quân: (20 − 17)/2");
+            Assert.AreEqual("Chủ soái", new ClanTag { role = 4 }.RoleName);
             Assert.AreEqual(0xFFFFFFFFu, CharacterLabelLayout.NameColor(false));
             Assert.IsFalse(new ClanTag().Visible, "id 0: chưa vào sứ quân");
             var clan = new ClanTag { id = 3, name = "Chiến", icon = 0, role = 3 };

@@ -14,7 +14,7 @@ namespace Games.UI.Screens
     sealed class HudChat
     {
         // Màu com.g.t.sqba (clinit 1665): o 9fd3ff = tên; sqba.a(kênh): 2 d6d6d6 (Lân cận), 3 ffb347, 4 8fe07a (Sứ quân, ảnh 28), 5 ff9ac1,
-        // khác ff7a6e. [Đo code; số kênh ↔ tên Suy luận trừ Sứ quân]
+        // khác ff7a6e. Số kênh ↔ tên: com.mh.d.sqf.a(int) lúc chạy (0 Chung … 5 Hệ thống). [Đo code + Đo Frida]
         static readonly Color NameColor = Hu.Hex(0x9fd3ff), NearColor = Hu.Hex(0xd6d6d6);
 
         readonly GameObject button, panel;
@@ -32,7 +32,7 @@ namespace Games.UI.Screens
             toastHost = parent;
             RectTransform root = UiKit.Stretch(UiKit.Node("Chat", parent));
 
-            // Khung chat 302…766 × 317…491 (đo 28-chat; mép trái gần trùng nút chat). Chạm ra ngoài khung thì đóng [Suy luận].
+            // Khung chat 302…766 × 317…491 (đo 28-chat; mép trái gần trùng nút chat). Chạm ra ngoài khung thì đóng: [Còn mở], chưa đọc listener.
             Image outside = UiKit.Image("Outside", root, new Color(0, 0, 0, 0));
             UiKit.Stretch(outside.rectTransform);
             Hu.Click(outside, Close).transition = Selectable.Transition.None;

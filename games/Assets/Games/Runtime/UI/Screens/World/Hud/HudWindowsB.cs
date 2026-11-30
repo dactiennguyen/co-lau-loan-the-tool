@@ -9,7 +9,8 @@ namespace Games.UI.Screens
     /// Cửa sổ nhóm B mở từ Menu ≡: Thế Giới (Trò chuyện, com.g.e.sqkb), Cộng đồng (com.g.e.sqai), Bảo Các (Chợ trời,
     /// com.g.e.sqdi), BXH (com.g.e.sqfr + dòng com.g.a.sqj). Cẩm nang ở HudGuide.cs, các tab Phúc lợi ở HudWelfareB.cs.
     /// Chữ lấy từ bảng chuỗi của lớp trong libgdx-flashds.so (1.1.2) [Đo-bin]; cỡ lấy từ hằng Java/native khi có [Đo-bin], còn lại
-    /// là [Suy luận] vì chưa có ảnh chụp các cửa sổ này (máy không chạy game lúc làm, 30/11). Ghi chép: docs/app/hud-windows.md.
+    /// lấy từ ảnh máy hay Frida (walkall/stagewalk/nativecolors) ghi ở từng chỗ; số chưa đọc được từ code hay Frida ghi [Còn mở].
+    /// Ghi chép: docs/app/hud-windows.md.
     /// Không cửa sổ nào gửi gói: nút mua/gửi/nạp chỉ báo "Chưa nối máy chủ".
     /// </summary>
     sealed partial class HudWindows
@@ -19,8 +20,7 @@ namespace Games.UI.Screens
         // ---- Bảng màu đọc từ code (docs/app/hud-windows.md#bảng-màu-nhóm-b). [Đo code]
         // com.tlgdx.twelvelord.sqb (clinit 884: Color.valueOf theo thứ tự khai báo, new Color(0,4,0,4,0,4,1), new Color(0,0,0,0,75)).
         static readonly Color SqbGray = Hu.Hex(0x666666), SqbBlue = Hu.Hex(0x416cae), Navy = Hu.Hex(0x0b1b59), SqbRed = Hu.Hex(0xfe0000),
-            SqbOrange = Hu.Hex(0xff7f00), SqbTeal = Hu.Hex(0x165526), SqbPale = Hu.Hex(0xb4cce0), SqbGreen = Hu.Hex(0x0f7a24),
-            SqbQualityBlue = Hu.Hex(0x1565c0), SqbPurple = Hu.Hex(0x8e24aa);
+            SqbOrange = Hu.Hex(0xff7f00), SqbTeal = Hu.Hex(0x165526), SqbPale = Hu.Hex(0xb4cce0);
         // Đỏ Color.RED ff0000 (giá, "Trang n/N" ở Chợ trời: Frida đo set = ff0000, không phải sqb.r fe0000). [Đo Frida]
         static readonly Color GdxRed = new Color(1, 0, 0, 1);
         // Hằng màu libGDX: GRAY (0,5), DARK_GRAY (0,25), LIGHT_GRAY (0,75).
@@ -43,6 +43,8 @@ namespace Games.UI.Screens
                 case "world": World(); return true;
                 case "world-empty": hud.State.chatLines.Clear(); World(); return true;
                 case "firstcharge": FirstCharge(); return true;
+                case "welfare-calendar": Welfare(); return ScrollToEnd("Fit/Window/Page/Scroll");
+                case "welfare-online-end": Welfare(); Press("Fit/Window/Online"); return ScrollToEnd("Fit/Window/Page/Scroll");
                 case "chat-near": Chat(HudState.ChatNear); return true;
                 case "community": Community(); return true;
                 case "market": Market(); return true;
@@ -68,6 +70,22 @@ namespace Games.UI.Screens
 
         bool Press(string path) => current != null && Press(current.transform.Find(path));
 
+        /// <summary>Cuộn vùng cuộn <paramref name="path"/> của cửa sổ đang mở xuống cuối (mock lịch Điểm danh, thanh Quà online).</summary>
+        bool ScrollToEnd(string path)
+        {
+            // Trang cũ bị Destroy cuối khung nên có thể còn một "Scroll" cũ: lấy con cùng tên sau cùng.
+            int cut = path.LastIndexOf('/');
+            Transform parent = current != null ? current.transform.Find(path.Substring(0, cut)) : null;
+            ScrollRect sr = null;
+            if (parent != null)
+                for (int i = 0; i < parent.childCount; i++)
+                    if (parent.GetChild(i).name == path.Substring(cut + 1)) sr = parent.GetChild(i).GetComponent<ScrollRect>();
+            if (sr == null) return false;
+            Canvas.ForceUpdateCanvases();
+            sr.verticalNormalizedPosition = 0;
+            return true;
+        }
+
         static bool Press(Transform t)
         {
             Button b = t != null ? t.GetComponent<Button>() : null;
@@ -76,7 +94,7 @@ namespace Games.UI.Screens
             return true;
         }
 
-        /// <summary>Ô nhập kiểu tf-18 (nền input_bg ×1, 9 mảnh 6), chữ xanh đậm. [Suy luận: tf-18 vẽ input_bg]</summary>
+        /// <summary>Ô nhập: chữ sqb.p, gợi ý DARK_GRAY (style tf-18, com.g.sqe.a() [Đo code]). Ảnh nền ô (input_bg ×1, 9 mảnh 6): [Còn mở].</summary>
         static InputField Field(Transform parent, string name, string placeholder, int max, float x, float y, float w, float h,
             string bgKey = "ui/x1/input_bg", float slice = 6)
         {
@@ -139,6 +157,28 @@ namespace Games.UI.Screens
                 child.transform.SetParent(null, false);
                 UnityEngine.Object.Destroy(child);
             }
+        }
+
+        /// <summary>
+        /// Thanh cuộn dọc như ScrollPaneStyle "default"/"inventory" của skin (com.g.sqe.a(): vScroll = "kscroll" = ui/scroll_track_v.png,
+        /// vScrollKnob = "scroll" = ui/scroll_knob_v.png; skin trace 0x268a600, 0x268d018) [Đo code]: rộng bằng ảnh (15), sát mép phải
+        /// của vùng cuộn như libGDX vẽ (x = rộng − 15). Ẩn khi nội dung không dài hơn vùng nhìn.
+        /// </summary>
+        static void VBar(ScrollRect scroll, float viewW, float viewH)
+        {
+            Transform view = scroll.transform;
+            Image track = Hu.Nine(view, "VScroll", "ui/x1/scroll_track_v", 7, 7, 8, 8, viewW - 15, 0, 15, viewH);
+            track.raycastTarget = true;
+            Image knob = Hu.Nine(track.transform, "Knob", "ui/x1/scroll_knob_v", 7, 7, 8, 8, 0, 0, 15, 24);
+            var rt = knob.rectTransform;
+            rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(1, 1); rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var bar = track.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = rt;
+            bar.targetGraphic = knob;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.transition = Selectable.Transition.None;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
 
         /// <summary>Đổi chữ sang phông azuki (Hu.Art.title): số hạng BXH azuki24 / azukibd16. [Đo Frida]</summary>
@@ -216,7 +256,7 @@ namespace Games.UI.Screens
                     if (k == HudState.ChatAll && s.hideWorldChat && line.channel == HudState.ChatWorld) continue;
                     string ch = line.channel >= 0 && line.channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.channel] : "";
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.channel));
-                    // Tên: com.g.t.sqba.o 9fd3ff; kênh: sqba.a(kênh) [Đo code]; chữ tin: xanh đậm sqb.p [Suy luận].
+                    // Tên: com.g.t.sqba.o 9fd3ff; kênh: sqba.a(kênh) [Đo Frida]; màu chữ nội dung tin trong cửa sổ: [Còn mở], giữ sqb.p.
                     string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#9fd3ff>{NoTags(line.name)}</color>: ";
                     Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", 16, Navy, false,
                         TextAnchor.UpperLeft, 4, y, W - 24, 20);
@@ -277,13 +317,13 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Màu kênh = com.g.t.sqba.a(int kênh) (native a19): kênh 2 → field p d6d6d6, 3 → q ffb347, 4 → r 8fe07a, 5 → s ff9ac1, khác →
-        /// t ff7a6e; field o 9fd3ff là màu tên (clinit 1665 gán valueOf theo thứ tự 9fd3ff, d6d6d6, ffb347, 8fe07a, ff9ac1, ff7a6e) [Đo
-        /// code]. Số kênh: 2 Lân cận, 3 Thế giới, 4 Sứ quân, 5 Riêng (com.mh.d.sqf 0…6) — gán theo ảnh 28 "[Sứ quân]" 8fe07a [Suy luận
-        /// cho các kênh khác].
+        /// Màu kênh = com.g.t.sqba.a(int kênh), gọi lúc chạy bằng Frida 30/11 (chan.js): 0 Chung d6d6d6, 1 Lân cận d6d6d6, 2 Thế giới ffb347,
+        /// 3 Sứ quân 8fe07a, 4 Riêng ff9ac1, 5 Hệ thống ff7a6e; tên kênh com.mh.d.sqf.a(int) 0…5 = Chung, Lân cận, Thế giới, Sứ quân, Riêng,
+        /// Hệ thống (đúng thứ tự tab, = HudState.Chat*). Màu tên com.g.t.sqba.o 9fd3ff. [Đo Frida]
         /// </summary>
         static Color ChannelColor(int channel) => channel switch
         {
+            HudState.ChatAll => Hu.Hex(0xd6d6d6),
             HudState.ChatNear => Hu.Hex(0xd6d6d6),
             HudState.ChatWorld => Hu.Hex(0xffb347),
             HudState.ChatClan => Hu.Hex(0x8fe07a),
@@ -344,7 +384,8 @@ namespace Games.UI.Screens
             Label(f, "HeadRank", "Hạng", 14, Navy, true /* chelthm14 [Đo Frida] */, TextAnchor.MiddleCenter, 13.7f, 90, 100, 22);
             Label(f, "HeadName", "Tên nhân vật", 14, Navy, true, TextAnchor.MiddleCenter, 112, 90, 200, 22);
             Text headValue = Label(f, "HeadValue", "", 14, Navy, true, TextAnchor.MiddleCenter, 323.7f, 90, 120, 22);
-            RectTransform rows = Scroll(f, "Rows", 33, 115, 420, 207, out ScrollRect scroll);
+            RectTransform rows = Scroll(f, "Rows", 33, 115, 425, 207, out ScrollRect scroll);
+            VBar(scroll, 425, 207); // ScrollPane(list, skin) style "default" (sqfr.c 0x2b99574), setFadeScrollBars(true) [Đo code]
             Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", 18, Navy, false, TextAnchor.MiddleCenter, 33, 115, 405.6f, 207);
             Image mine = Card(f, "Mine", "ui/x1/row_card_selected", 33, 328.8f, 405.6f, 38);
 
@@ -413,15 +454,16 @@ namespace Games.UI.Screens
         public void Market()
         {
             HudState s = hud.State;
-            RectTransform f = Dialog("Market", "Chợ trời", 89, 22, 889, 450);
-            RectTransform page = Hu.Node(f, "Page", 0, 0, 889, 450);
+            // Khung sqas (87, 19, 894, 456) trên stage; nút đóng 36 × 36 ở (945, 19). [Đo Frida walkall 30/11, wa-market-mua.log]
+            RectTransform f = Dialog("Market", "Chợ trời", 87, 19, 894, 456);
+            RectTransform page = Hu.Node(f, "Page", 0, 0, 894, 456);
 
             void Show(int tab)
             {
                 Clear(page);
                 if (tab == 0) MarketBuy(page, s);
                 else if (tab == 1) MarketSell(page, s);
-                else MarketList(page, s.marketSelling, true, "Bạn chưa ký gửi vật phẩm nào.");
+                else MarketSelling(page, s);
                 Money(page, "unclassified/m-xu", Dots(s.xu), 18);
                 Money(page, "unclassified/m-xu-lock", Dots(s.xuLock), 187.7f);
                 Money(page, "unclassified/m-gold", Dots(s.luong), 358);
@@ -430,11 +472,12 @@ namespace Games.UI.Screens
             var tabs = new Image[3];
             string[] names = { "Mua", "Bán", "Đang bán" };
             string[] icons = { "unclassified/mk_tab_buy", "unclassified/mk_tab_sell", "unclassified/mk_tab_listing" };
+            // sqfj tab: TextButton 116 × 32 (tab cuối 125), bước 118, góc (20, 46) trong khung; hình 26 × 26 trái chữ. [Đo Frida walkall]
+            float[] tw = { 116, 116, 125 };
             for (int i = 0; i < 3; i++)
             {
                 int k = i;
-                // Hình tab mk_tab_buy / mk_tab_sell / mk_tab_listing (sqh.aN/aO/aP, 28 × 28). [Đo-bin + Đo ảnh p04]
-                tabs[i] = IconTab(f, names[i], icons[i], i == 0, 19.4f + 117.8f * i, 43.6f, 114, 31, () => { for (int j = 0; j < 3; j++) SetTab(tabs[j], j == k); Show(k); }, 25);
+                tabs[i] = IconTab(f, names[i], icons[i], i == 0, 20 + 118 * i, 46, tw[i], 32, () => { for (int j = 0; j < 3; j++) SetTab(tabs[j], j == k); Show(k); }, 26);
             }
             Show(0);
         }
@@ -483,71 +526,88 @@ namespace Games.UI.Screens
         {
             var cats = new string[s.marketCategories.Count];
             for (int i = 0; i < cats.Length; i++) cats[i] = s.marketCategories[i].name;
+            // Hàng mục: ScrollPane (20, 80, 854, 38) cuộn ngang; chip TextButton 120 × 28 bước 122 ở y +5 ("Vật Phẩm Khác" 126). [Đo Frida walkall]
             if (cats.Length > 0)
-                ChipRow(page, cats, Mathf.Clamp(s.marketCategory, 0, cats.Length - 1), 20.5f, 83.6f, 852, 25.6f, 116, 122,
+                ChipRow(page, cats, Mathf.Clamp(s.marketCategory, 0, cats.Length - 1), 20, 85, 854, 28, 120, 122,
                     k => { s.marketCategory = k; UiKit.Toast(page, Offline); });
-            MarketList(page, s.marketItems, false, "Chưa có vật phẩm nào.");
+            MarketList(page, s.marketItems, 118, 230, "Chưa có vật phẩm nào.");
+            PageRow(page, s);
+        }
+
+        /// <summary>
+        /// Hàng dưới của Mua và Đang bán: com.g.t.sqdt 260 × 30 ở (317, 361) trong khung ("Trang n/N" đỏ regular16 + mũi tên), nút "Làm mới"
+        /// (com.g.e.sqff) 140 × 42 ở (734, 355). [Đo Frida walkall] Chỗ mũi tên trong sqdt: [Còn mở] giữ số đo ảnh p04.
+        /// </summary>
+        void PageRow(RectTransform page, HudState s)
+        {
             Label(page, "PageNo", $"Trang {s.marketPage}/{Mathf.Max(1, s.marketPages)}", 16, GdxRed, false,
-                TextAnchor.MiddleCenter, 384, 362, 120, 22);
-            // Mũi tên vàng unclassified/arrow (sqh.t, 24 × 27), vẽ 22 × 25; trang trước lật ngang. [Đo ảnh p04 + Đo-bin tên]
+                TextAnchor.MiddleCenter, 317, 361, 260, 30);
             if (s.marketPage > 1)
             {
-                Image prev = Hu.Img(page, "Prev", "unclassified/arrow", 363.3f, 360.5f, 22, 25);
+                Image prev = Hu.Img(page, "Prev", "unclassified/arrow", 363.3f, 363.5f, 22, 25);
                 Hu.FlipX(prev.rectTransform);
                 Hu.Click(prev, () => UiKit.Toast(page, Offline));
             }
             if (s.marketPage < s.marketPages)
-                Hu.Click(Hu.Img(page, "Next", "unclassified/arrow", 502.7f, 360.5f, 22, 25), () => UiKit.Toast(page, Offline));
-            Btn(page, "Làm mới", true, 733, 353.6f, 137, 39, () => UiKit.Toast(page, Offline));
+                Hu.Click(Hu.Img(page, "Next", "unclassified/arrow", 502.7f, 363.5f, 22, 25), () => UiKit.Toast(page, Offline));
+            Btn(page, "Làm mới", true, 734, 355, 140, 42, () => UiKit.Toast(page, Offline));
         }
 
+        /// <summary>
+        /// Tab Bán (wa-market-ban.log): nhãn "Chọn vật phẩm trong hành trang để rao bán" regular14, màu actor sqb.n 416cae, góc (20, 80) rộng
+        /// 267 cao 26, canh trái; ScrollPane (20, 106, 854, 290) chứa lưới túi com.g.t.sqck (34, 120, 826 × 262): ô 48, cách 2, lề 14
+        /// (hằng sqck f5604g/f5606i/f5605h), 16 cột vừa 826. Ô chưa mở vẽ ổ khoá. [Đo Frida walkall + Đo-bin] Lề trên của hàng ô: [Còn mở].
+        /// </summary>
         void MarketSell(RectTransform page, HudState s)
         {
-            // Tab Bán chưa có ảnh: dòng hướng dẫn và túi 10 × 5 trong panel như tab Mua [Suy luận: sqar vẽ túi].
-            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", 16, Navy, false, TextAnchor.MiddleCenter, 19.4f, 84, 853, 24);
-            Panel(page, "Bag", 19.4f, 115.8f, 853, 280);
-            const float cell = 47, gap = 6;
-            float x0 = 19.4f + (853 - 10 * cell - 9 * gap) / 2;
-            for (int i = 0; i < 50; i++)
+            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", 14, SqbBlue, false, TextAnchor.MiddleLeft, 20, 80, 267, 26);
+            Panel(page, "Bag", 20, 106, 854, 290);
+            const float cell = 48, step = 50;
+            int cols = (int)((826 - 2 * 14 + 2) / step);
+            int slots = Mathf.Max(s.bagOpen, 48);
+            for (int i = 0; i < slots; i++)
             {
-                float x = x0 + (cell + gap) * (i % 10), y = 126 + (cell + 6) * (i / 10);
+                float x = 34 + 14 + step * (i % cols), y = 120 + 2 + step * (i / cols);
                 if (i < s.bagOpen) Card(page, "Slot " + i, "ui/x1/row_card", x, y, cell, cell);
                 else Hu.Img(page, "Slot " + i, "ui/x1/slot_locked", x, y, cell, cell);
             }
         }
 
-        /// <summary>Danh sách món chợ 2 cột (ảnh p04): tên, "Giá: N" + Xu, thời gian còn. Tab Đang bán thêm nút "Rút về" [Suy luận chỗ].</summary>
-        void MarketList(RectTransform page, List<HudState.MarketItem> items, bool mine, string emptyText)
+        /// <summary>Tab Đang bán (wa-market-dangban.log): ScrollPane (20, 80, 854, 268), danh sách sqar lề 14; rỗng "Bạn chưa ký gửi vật phẩm
+        /// nào." regular16 đen (nativecolors). Hàng dưới như Mua. [Đo Frida]</summary>
+        void MarketSelling(RectTransform page, HudState s)
         {
-            const float x = 19.4f, y = 115.8f, w = 853;
-            float h = mine ? 280 : 228;
-            Panel(page, "List", x, y, w, h);
-            // Vùng cuộn hụt 12 ở đáy panel: dòng thứ 3 bị cắt ở y 403/415 trên ảnh p04. [Đo ảnh]
-            RectTransform rows = Scroll(page, "Rows", x, y + 4, w, h - 16, out _);
-            if (items.Count == 0) Label(page, "Empty", emptyText, 16, Navy, false, TextAnchor.MiddleCenter, x, y, w, h);
+            MarketList(page, s.marketSelling, 80, 268, "Bạn chưa ký gửi vật phẩm nào.", true);
+            PageRow(page, s);
+        }
+
+        /// <summary>
+        /// Danh sách món: ScrollPane style "inventory" ở (20, top) 854 × h, thanh cuộn 15 luôn hiện (fadeScrollBars false lúc chạy), nội dung
+        /// com.g.a.sqar lề 14. Mỗi món: tên regular16 sqb.p cho mọi phẩm chất (Frida: "Lôi Kiếm", "Ma Kiếm" đều 0b1b59), "Giá: N" ff0000,
+        /// thời gian còn ff7f00. [Đo Frida] Thẻ món 396 × 66,7 và chỗ chữ trong thẻ: đo ảnh p04, [Còn mở]. Nút "Rút về" của món đang bán: [Còn mở].
+        /// </summary>
+        void MarketList(RectTransform page, List<HudState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
+        {
+            const float x = 20, w = 854;
+            Panel(page, "List", x, top, w, h);
+            RectTransform rows = Scroll(page, "Rows", x, top, w, h, out ScrollRect listScroll);
+            VBar(listScroll, w, h);
+            listScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            if (items.Count == 0) Label(page, "Empty", emptyText, 16, Color.black, false, TextAnchor.MiddleCenter, x, top, w, h);
             for (int i = 0; i < items.Count; i++)
             {
                 HudState.MarketItem it = items[i];
-                Image row = Card(rows, "Item " + i, "ui/x1/row_card", (i % 2 == 0 ? 36 : 441.6f) - x, 12.7f + 76 * (i / 2), 396, 66.7f);
+                Image row = Card(rows, "Item " + i, "ui/x1/row_card", i % 2 == 0 ? 18 : 423.6f, 17.5f + 76 * (i / 2), 396, 66.7f);
                 ItemCell(row.transform, "Cell", it.icon, it.name, it.quantity, false, 9.4f, 9.4f, 47);
-                Label(row.transform, "Name", it.name, 16, it.quality > 0 ? QualityColor(it.quality) : Navy, false, TextAnchor.MiddleLeft, 63.9f, 5, 220, 22);
+                Label(row.transform, "Name", it.name, 16, Navy, false, TextAnchor.MiddleLeft, 63.9f, 5, 220, 22);
                 Text price = Label(row.transform, "Price", "Giá: " + Dots(it.price), 16, GdxRed, false, TextAnchor.MiddleLeft, 63.9f, 25, 200, 22);
                 Hu.Img(row.transform, "Xu", "unclassified/m-xu", 63.9f + price.preferredWidth / Hu.S + 1, 25.5f, 22, 21);
                 string time = mine && string.IsNullOrEmpty(it.timeLeft) ? "Hết hạn, sẽ về hộp thư" : it.timeLeft;
-                Label(row.transform, "Time", time, 16, SqbOrange /* regular16 ff7f00 [Đo Frida] */, false, TextAnchor.MiddleRight, 187, 5, 200, 22);
+                Label(row.transform, "Time", time, 16, SqbOrange, false, TextAnchor.MiddleRight, 187, 5, 200, 22);
                 if (mine) Btn(row.transform, "Rút về", false, 300, 30, 86, 30, () => UiKit.Toast(page, Offline));
             }
-            ContentHeight(rows, Mathf.Max(h - 16, 29 + 76 * ((items.Count + 1) / 2)));
+            ContentHeight(rows, Mathf.Max(h, 31.5f + 76 * ((items.Count + 1) / 2)));
         }
 
-        /// <summary>Màu tên theo phẩm chất 1 Hiếm / 2 Quý / 3 Sử Thi = sqb.w 0f7a24 / x 1565c0 / y 8e24aa (ba màu cuối của bảng sqb)
-        /// [Đo code giá trị; gán phẩm chất Suy luận theo chữ CT1 "xanh lá", "tím"].</summary>
-        static Color QualityColor(int q) => q switch
-        {
-            1 => SqbGreen,
-            2 => SqbQualityBlue,
-            3 => SqbPurple,
-            _ => Navy,
-        };
     }
 }

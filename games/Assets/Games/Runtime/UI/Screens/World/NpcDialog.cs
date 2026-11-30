@@ -1,54 +1,36 @@
+using Games.Core.World;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Hộp thoại NPC (lời chào <c>s2c/57</c>: tên NPC, lời, các dòng; docs/app/events/14-npc.md#hộp-thoại). Trong game gói đi
-    /// <c>sqlf.a(String, String, Array)</c> → <c>com.f.sqa.a(String, String, String[], int[], int)</c> (0x24e8aa8), dựng hộp
-    /// <c>com.mh.sqcs</c> với chữ <c>sqbw</c> và nút <c>sqmf</c>; bố cục trong hàm đó chưa đọc hết, nên số đo dưới đây lấy trên
-    /// ảnh chụp <c>captures/g1-2026-11-01/c2.png</c> (Hương Lão, lời 2 dòng, 4 nút) và <c>captures/ct1-2026-11-01/d3.png</c>
-    /// (Ngọc Nga, 1 dòng, 3 nút), đổi về đơn vị stage (2,16 điểm ảnh một đơn vị, bỏ 93 điểm ảnh tai thỏ). [Đo ảnh]
-    /// Client offline: chọn dòng nào cũng chỉ đóng hộp, không gửi <c>c2s/57</c>.
+    /// Hộp thoại NPC (lời chào <c>s2c/57</c>: tên NPC, lời, các dòng; docs/app/events/14-npc.md#hộp-thoại), như
+    /// <c>com.g.e.sqey</c> (cha <c>com.g.h.sqg</c>) mà <c>sqlf.a(String, String, Array)</c> (0x1163eb0) mở. Bố cục:
+    /// <see cref="NpcDialogLayout"/> (đọc code 30/11). Client offline: chọn dòng nào cũng chỉ đóng hộp, không gửi <c>c2s/57</c>.
     /// </summary>
     sealed class NpcDialog
     {
-        /// <summary>Hộp trắng viền đen rộng 640, giữa ngang, đáy ở 384; cao 62 + 20 × số dòng (82 với 1 dòng, 102 với 2). [Đo ảnh]</summary>
-        public const float BoxWidth = 640, BoxBottom = 384, BoxBase = 62, BoxPerLine = 20, Border = 2;
         /// <summary>
-        /// Tên NPC: mép trái cách hộp 19, giữa dòng cách đỉnh hộp 30 [Đo ảnh]. Phông chelthm_regular cỡ 18 = <c>sqey.J</c> "regular18":
-        /// "Hương Lão Trần Bá" rộng 147 trên c2 ứng với em 17,9 của chelthm_regular.ttf (chelthm đậm cho 16,6, không khớp cỡ nào của
-        /// <c>com.mh.sqey</c>). [Đo ảnh bề rộng + khớp bảng phông jadx com.mh.sqey]
+        /// Cao dòng <c>sqey.J.b()</c> (regular18) và <c>sqey.I.b()</c> (regular16): <c>com.a.sqd.b()</c> (0x6c84fc) =
+        /// <c>(int)(BitmapFont.getLineHeight() · 1,2)</c> với phông msdf. Frida 30/11 (mapentities.js): getLineHeight() của J = 18,75
+        /// → 22, của I = 16,67 → 20. [Đo code + Frida]
         /// </summary>
-        public const float NameLeft = 19, NameMid = 30, NameSize = 18;
+        public const int NameLine = 22, TextLine = 20;
+        /// <summary>Cỡ chữ theo bảng phông <c>com.mh.sqey</c> (jadx): J = "regular18", I = "regular16", nút <c>sqey.r</c> = "chelthm16".</summary>
+        public const float NameSize = 18, TextSize = 16, ButtonText = 16;
+        /// <summary>Chữ tên và lời: <c>Color.BLACK</c> (0x2b2e30c, 0x2b2f30c), rồi trả <c>Color.WHITE</c>. [Đo code]</summary>
+        static readonly Color TextColor = Color.black;
         /// <summary>
-        /// Lời: căn giữa hộp, giữa dòng đầu cách đỉnh hộp 52, mỗi dòng 16,7 [Đo ảnh]. Phông chelthm_regular cỡ 16 = <c>sqey.I</c>
-        /// "regular16": "Chào mừng con đến với Thanh Khê" rộng 239 ứng với em 15,9. [Đo ảnh bề rộng + khớp bảng phông]
+        /// Hộp NinePatch <c>com.d.sqk.aC</c> = <c>ui/npc_talk_box.png</c> lề 8 (<c>sqk.b</c> 0x241991c: chuỗi pool 0x28f56, trường
+        /// "aC" pool 0x1ce90, <c>sqr(…, 8)</c> 0x2436034; Frida: ảnh 24 × 24, lề 8, màu trắng). [Đo code + Frida]
         /// </summary>
-        public const float TextMid = 52, TextLine = 16.7f, TextSize = 16;
-        /// <summary>Chân dung (tấm <c>q</c> của s2c/11, nửa cỡ): mép trái cách hộp 8, đáy thấp hơn đỉnh hộp 6 (khuất sau hộp). [Đo ảnh]</summary>
-        public const float PortraitLeft = 8, PortraitSink = 6;
+        public const int BoxInset = 8;
         /// <summary>
-        /// Nút xanh 113 × 107, cách nhau 7 (bước 120), đỉnh ở 387, cả hàng giữa màn [Đo ảnh]. Chữ chelthm (đậm) cỡ 16 = <c>sqey.r</c>
-        /// "chelthm16", trắng, không viền: "Mã quà tặng" rộng 92 ứng với em 15,8 của chelthm.ttf; điểm ảnh chữ (254, 255, 255).
-        /// [Đo ảnh + khớp bảng phông]
+        /// Nút: NinePatch <c>com.d.sqk.ab</c> = <c>ui/btn_blue.png</c> (thường), <c>ac</c> = <c>ui/btn_blue_pressed.png</c> (bấm), lề 14
+        /// (chuỗi pool 0x28cbb…; Frida: 124 × 40 và 105 × 40, lề 14). [Đo code + Frida]
         /// </summary>
-        public const float ButtonWidth = 113, ButtonHeight = 107, ButtonGap = 7, ButtonTop = 387, ButtonText = 16;
-        /// <summary>Hàng nút lệch trái giữa màn 3 đơn vị ở cả c2 (4 nút, giữa 530,8) và d3 (3 nút, 530,6). [Đo ảnh]</summary>
-        public const float ButtonShift = -3;
-        /// <summary>Màu nút đo trên c2.png: viền ngoài (26, 72, 107), viền sáng (88, 151, 215), nền (62, 138, 212) → (61, 128, 203). [Đo ảnh]</summary>
-        static readonly Color32 ButtonEdge = new Color32(26, 72, 107, 255), ButtonLight = new Color32(88, 151, 215, 255),
-            ButtonFill = new Color32(62, 136, 210, 255);
-        /// <summary>
-        /// Chữ tên và lời: 010101. Hộp vẽ chữ bằng phông chữ đen của game (<c>com.mh.sqbi</c>: <c>font_black.png</c>, mã màu thay
-        /// 65793 = 0x010101); điểm ảnh chữ trên c2.png đúng (1, 1, 1). [Đo code jadx sqbi + ảnh]
-        /// </summary>
-        static readonly Color32 TextColor = new Color32(1, 1, 1, 255);
-        /// <summary>
-        /// Viền hộp đen 2 đơn vị: c2.png có 3 điểm ảnh (0, 0, 0) rồi 1 điểm khử răng cưa ở cả bốn cạnh. Khung J2ME của game
-        /// (<c>com.mh.sqcw.a</c>, 0x9efe54) vẽ viền bằng <c>sqfr.G</c> = 0 (clinit <c>com.mh.sqfr</c> 0xc951d4). [Đo ảnh; Đo code màu viền]
-        /// </summary>
-        static readonly Color32 BorderColor = new Color32(0, 0, 0, 255);
+        public const int ButtonInset = 14;
 
         readonly RectTransform root;
         readonly MapEntityArt art;
@@ -67,7 +49,7 @@ namespace Games.UI.Screens
             Clear(parent);
             root = UiKit.Stretch(UiKit.Node("NpcDialog", parent));
             root.SetAsLastSibling();
-            // Chạm ra ngoài hộp và nút thì đóng. [Suy luận]
+            // Chạm ra ngoài: com.g.h.sqh.clicked (0x30451c0) → sqg.a() (0x3047830) → hide(), rồi báo người nghe (z()). [Đo code]
             Image catcher = UiKit.Image("Catcher", root, new Color(0, 0, 0, 0));
             UiKit.Stretch(catcher.rectTransform);
             catcher.gameObject.AddComponent<Button>().onClick.AddListener(Close);
@@ -101,69 +83,102 @@ namespace Games.UI.Screens
             if (content != null) Object.Destroy(content.gameObject);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
-            // Gốc ở giữa mép trên màn: hộp và hàng nút căn giữa ngang theo màn, kể cả khi canvas đổi cỡ sau đó (mock chụp ở cỡ khác).
-            content = UiKit.Node("Content", root);
-            content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 1);
-            content.sizeDelta = Vector2.zero;
+            // Phủ màn, y hướng lên từ đáy như libGDX. Hộp neo theo tỉ lệ bề rộng (g = 0,2·W, h = 0,6·W), hàng nút neo giữa đáy, nên
+            // đúng cả khi canvas đổi cỡ sau khi mở (mock chụp ở cỡ khác). Phần lẻ của (int) trong sqey.layout (≤ 1 đơn vị) bỏ qua.
+            content = UiKit.Stretch(UiKit.Node("Content", root));
 
             string[] lines = (npc.text ?? "").Replace("\r", "").Split('\n');
-            float boxHeight = BoxBase + BoxPerLine * lines.Length;
-            float left = -BoxWidth / 2, top = BoxBottom - boxHeight;
+            int j = NpcDialogLayout.BoxHeight(NameLine, TextLine, lines.Length);
+            int bottom = NpcDialogLayout.BoxBottom;
+
+            RectTransform box = UiKit.Node("Dialog", content);
+            box.anchorMin = new Vector2(0.4f * 0.5f, 0);
+            box.anchorMax = new Vector2(0.4f * 0.5f + 0.6f, 0);
+            box.pivot = Vector2.zero;
+            box.anchoredPosition = new Vector2(0, bottom) * unit;
+            box.sizeDelta = new Vector2(0, j) * unit;
 
             Texture2D portrait = art != null ? art.Picture(npc.portrait) : null;
             if (portrait != null)
             {
                 var img = new GameObject("Portrait", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
-                img.rectTransform.SetParent(content, false);
+                img.rectTransform.SetParent(box, false);
                 img.texture = portrait;
                 img.raycastTarget = false;
                 Vector2 size = new Vector2(portrait.width, portrait.height) * FxView.PixelScale;
-                Put(img.rectTransform, left + PortraitLeft, top + PortraitSink - size.y, size);
+                Put(img.rectTransform, NpcDialogLayout.PortraitLeft, j - NpcDialogLayout.PortraitSink, size);
             }
 
-            Image edge = UiKit.Image("Box", content, BorderColor);
-            Put(edge.rectTransform, left, top, new Vector2(BoxWidth, boxHeight));
-            Image fill = UiKit.Image("Fill", edge.rectTransform, Color.white);
-            UiKit.Stretch(fill.rectTransform, Border * unit);
+            // sqey.draw (0x2b2c9cc): sqg.draw (nút), chân dung sqey.a(Batch, float) (0x2b2d470), rồi NinePatch aC đè lên đáy chân
+            // dung, rồi tên và lời. [Đo code]
+            Image panel = Patch("Box", box, art != null ? art.talkBox : null, BoxInset);
+            UiKit.Stretch(panel.rectTransform);
 
-            Text name = Label("Name", npc.name, NameSize, TextAnchor.MiddleLeft, false, TextColor);
-            Put(name.rectTransform, left + NameLeft, top + NameMid - 12, new Vector2(BoxWidth - 2 * NameLeft, 24));
+            // Tên: J.a(…, g + 20, đỉnh − 20, 8) — căn trái, đỉnh dòng 20 dưới đỉnh hộp.
+            Text name = Label("Name", box, npc.name, NameSize, TextAnchor.UpperLeft, false, TextColor);
+            Put(name.rectTransform, NpcDialogLayout.TextInset, j - NpcDialogLayout.TextInset - NameLine, new Vector2(0, NameLine));
+            // Lời: I.a(…, g + 20, đỉnh − 20 − J.b(), i = h − 40, 1) — căn giữa trong bề rộng i, mỗi dòng I.b().
             for (int i = 0; i < lines.Length; i++)
             {
-                Text t = Label("Line " + i, lines[i], TextSize, TextAnchor.MiddleCenter, false, TextColor);
-                Put(t.rectTransform, left, top + TextMid + i * TextLine - 10, new Vector2(BoxWidth, 20));
+                Text t = Label("Line " + i, box, lines[i], TextSize, TextAnchor.UpperCenter, false, TextColor);
+                RectTransform rt = t.rectTransform;
+                rt.anchorMin = new Vector2(0, 0);
+                rt.anchorMax = new Vector2(1, 0);
+                rt.pivot = Vector2.zero;
+                int lineTop = j - NpcDialogLayout.TextInset - NameLine - i * TextLine;
+                rt.offsetMin = new Vector2(NpcDialogLayout.TextInset, lineTop - TextLine) * unit;
+                rt.offsetMax = new Vector2(-NpcDialogLayout.TextInset, lineTop) * unit;
             }
 
             Options = npc.options ?? new string[0];
             int n = Options.Length;
-            float row = n * ButtonWidth + (n - 1) * ButtonGap, x = -row / 2 + ButtonShift;
-            for (int i = 0; i < n; i++) OptionButton(i, Options[i], x + i * (ButtonWidth + ButtonGap));
+            // Nút i: x = (W − f)/2 + 16 + 120·i với f = 32 + 120·n, tức tính từ giữa màn −f/2 + 16 + 120·i.
+            for (int i = 0; i < n; i++)
+                OptionButton(i, Options[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogLayout.ButtonPad + NpcDialogLayout.ButtonPitch * i);
         }
 
         void OptionButton(int i, string label, float x)
         {
-            Image outer = UiKit.Image("Option " + i, content, ButtonEdge, UiKit.Rounded);
-            Put(outer.rectTransform, x, ButtonTop, new Vector2(ButtonWidth, ButtonHeight));
-            Image light = UiKit.Image("Light", outer.rectTransform, ButtonLight, UiKit.Rounded);
-            UiKit.Stretch(light.rectTransform, 2.5f * unit);
-            light.raycastTarget = false;
-            Image fill = UiKit.Image("Fill", light.rectTransform, ButtonFill, UiKit.Rounded);
-            UiKit.Stretch(fill.rectTransform, 1f * unit);
-            fill.raycastTarget = false;
-            Text t = Label("Text", label.Replace("\r", ""), ButtonText, TextAnchor.MiddleCenter, true, Color.white);
+            // Rectangle(x, 0, 114, 114) trong ScrollPane (0, sqg.b() = 2, W, 114).
+            Image outer = Patch("Option " + i, content, art != null ? art.button : null, ButtonInset);
+            Put(outer.rectTransform, x, NpcDialogLayout.RowBottom, Vector2.one * NpcDialogLayout.ButtonSize);
+            outer.rectTransform.anchorMin = outer.rectTransform.anchorMax = new Vector2(0.5f, 0);
+            outer.raycastTarget = true;
+            Text t = Label("Text", outer.rectTransform, label.Replace("\r", ""), ButtonText, TextAnchor.MiddleCenter, true, Color.white);
             t.rectTransform.SetParent(outer.rectTransform, false);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Stretch(t.rectTransform, 3 * unit);
             var b = outer.gameObject.AddComponent<Button>();
             b.targetGraphic = outer;
+            Sprite pressed = art != null ? art.NinePatch(art.buttonPressed, ButtonInset) : null;
+            if (pressed != null)
+            {
+                b.transition = Selectable.Transition.SpriteSwap;
+                b.spriteState = new SpriteState { pressedSprite = pressed };
+            }
             b.onClick.AddListener(Close);
         }
 
+        /// <summary>Ảnh NinePatch cắt 9 mảnh, lề <paramref name="inset"/> đơn vị stage; thiếu ảnh thì ô trắng.</summary>
+        Image Patch(string name, Transform parent, Texture2D texture, int inset)
+        {
+            Image img = UiKit.Image(name, parent, Color.white);
+            Sprite sprite = art != null ? art.NinePatch(texture, inset) : null;
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1f / unit;
+            }
+            img.raycastTarget = false;
+            return img;
+        }
+
         /// <summary>Chữ chelthm (<paramref name="heavy"/>) hay chelthm_regular; thiếu HudArt thì phông chung, đậm bằng FontStyle.</summary>
-        Text Label(string name, string text, float size, TextAnchor align, bool heavy, Color color)
+        Text Label(string name, Transform parent, string text, float size, TextAnchor align, bool heavy, Color color)
         {
             Font font = heavy ? bold : regular;
-            Text t = UiKit.Label(name, content, text, Mathf.RoundToInt(size * unit), color, align,
+            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * unit), color, align,
                 font == null && heavy ? FontStyle.Bold : FontStyle.Normal);
             if (font != null) t.font = font;
             t.raycastTarget = false;
@@ -172,11 +187,11 @@ namespace Games.UI.Screens
             return t;
         }
 
-        /// <summary>Đặt góc trên-trái ở (x, y) đơn vị stage so với giữa mép trên màn, y xuống dưới, cỡ <paramref name="size"/> đơn vị stage.</summary>
+        /// <summary>Đặt góc dưới-trái ở (x, y) đơn vị stage tính từ góc dưới-trái màn (y lên, như libGDX), cỡ <paramref name="size"/>.</summary>
         void Put(RectTransform rt, float x, float y, Vector2 size)
         {
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
-            rt.anchoredPosition = new Vector2(x, -y) * unit;
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(x, y) * unit;
             rt.sizeDelta = size * unit;
         }
     }

@@ -33,7 +33,7 @@ namespace Games.UI.Screens
             RectTransform root = UiKit.Stretch(UiKit.Node("Cluster", parent));
 
             // Nền mờ sau tên map và ô Khu: đen trong suốt 918…1068 × 22…50 (ảnh tối đi ~0,42, khớp ui/x1/dim_overlay alpha 0,4).
-            // [Đo-ảnh; tên ảnh Suy luận]
+            // [Đo-ảnh; tên ảnh: CÒN MỞ — com.g.t.sqfq tự vẽ, không có trong cây actor]
             Hu.Img(root, "NameBacking", "ui/x1/dim_overlay", 918, 22, 150, 28, Edge.TR);
             // Nút tròn vẽ 44 × 44 (hằng c = U = 44; phần đặc đo 42,7 khớp 86/88 của ảnh), bước 50, mép trên 14 (hằng j = 14):
             // thư 718, nạp 768, menu 818, bản đồ 868 (W − 350 … W − 200), tâm 740/790/840/890 × 36. [Đo-ảnh + hằng]
@@ -41,7 +41,7 @@ namespace Games.UI.Screens
             Round(root, "Topup", "ui/btn_topup", 768, a.topup);
             Round(root, "Menu", "unclassified/iconmenu", 818, a.menu);
             Round(root, "Map", "ui/btn_map", 868, a.map);
-            // Chấm đỏ thư: tròn ~12 tâm (752,5; 18,5) (ảnh badge_dot_red, Suy luận). [Đo-ảnh]
+            // Chấm đỏ thư: tròn ~12 tâm (752,5; 18,5). [Đo-ảnh; tên ảnh badge_dot_red: CÒN MỞ]
             mailDot = Hu.Img(root, "MailDot", "ui/x1/badge_dot_red", 746.5f, 12.5f, 12, 12, Edge.TR).gameObject;
 
             // Tên map: chữ thường trắng, tâm (992, 35). [Đo-ảnh]
@@ -49,7 +49,7 @@ namespace Games.UI.Screens
                 TextAnchor.MiddleCenter, 912, 24, 160, 22, Edge.TR);
 
             // Ô Khu 919,5…1067,5 × 53…78 (phần vàng quét được 921,5…1065 × 54,9…75,8): 9 mảnh A = new sql(sqh.bn = quest-tab-active, 20, 20, 9, 0) (lề tính theo điểm ảnh bản ×2 = 10, 10, 4,5, 0 đơn vị) — lề dưới 0 nên vẽ nửa trên rồi
-            // lật dọc cho nửa dưới (ảnh chụp đối xứng trên/dưới, hai vệt sáng ở mép trái). [Đo-bin 9 mảnh; Đo-ảnh chỗ; Suy luận cách lật]
+            // lật dọc cho nửa dưới (ảnh chụp đối xứng trên/dưới, hai vệt sáng ở mép trái). [Đo-bin 9 mảnh; Đo-ảnh chỗ; cách lật nửa dưới: CÒN MỞ]
             RectTransform zone = Hu.Node(root, "Zone", 919.5f, 53, 148, 25, Edge.TR);
             Hu.Nine(zone, "Top", "unclassified/quest-tab-active", 10, 10, 4.5f, 0, 0, 0, 148, 12.5f);
             Image bottom = Hu.Nine(zone, "Bottom", "unclassified/quest-tab-active", 10, 10, 4.5f, 0, 0, 25, 148, 12.5f);

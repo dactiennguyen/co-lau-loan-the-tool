@@ -22,7 +22,7 @@ namespace Games.UI.Screens
         public void Mail()
         {
             HudState s = hud.State;
-            RectTransform f = Dialog("Mail", "HÒM THƯ", 170, 24, 726, 443, 4, 2, 6, 4);
+            RectTransform f = Dialog("Mail", "HÒM THƯ", 170, 24, 726, 443, 4, 1, 6, 4); // khung 166,23 736 × 448 [Đo Frida treewalk]
             var tabs = new Image[3];
             string[] names = { "Danh sách thư", "Thư đã gửi", "Gửi thư" };
             float[] tx = { 178, 314.7f, 431 }, tw = { 133, 113.3f, 116 };
@@ -75,7 +75,7 @@ namespace Games.UI.Screens
         public void Zone()
         {
             HudState s = hud.State;
-            RectTransform f = Dialog("Zone", "Khu vực", 316, 78, 435, 335, 2, 1, 3, 4);
+            RectTransform f = Dialog("Zone", "Khu vực", 316, 78, 435, 335, 2, 0, 3, 4); // khung 314,78 440 × 339 [Đo Frida treewalk]
             Label(f, "Map", hud.MapName, 16, Ink, false, TextAnchor.MiddleLeft, 17.6f, 49, 250, 20);
             Label(f, "Current", "Khu vực: " + s.zone, 16, new Color32(0xff, 0xa5, 0x00, 0xff), false, TextAnchor.MiddleRight, 217.6f, 49, 200, 20);
             Panel(f, "Inner", 19.8f, 69.8f, 397.8f, 246.6f);
@@ -88,7 +88,7 @@ namespace Games.UI.Screens
                 Image cell = Card(list, "Zone " + i, "ui/x1/row_card", x, y, 175.6f, 46.7f);
                 Image box = Hu.Img(cell.transform, "Number", "ui/x1/slot_zone", 0, 0, 48, 46.7f);
                 int popN = i < s.zonePopulation.Length ? s.zonePopulation[i] : 0;
-                bool full = popN >= s.zoneCapacity; // khu đầy: số khu và số người RED ff0000 [Đo Frida 30/11 com.g.t.sqgc.draw]
+                bool full = (i < s.zoneStatus.Length ? s.zoneStatus[i] : 0) == 2; // squd.g = 2: số khu và số người RED ff0000 [Đo Frida 30/11 heap + com.a.sqd]
                 Hu.Txt(box.transform, "N", i.ToString(), 18, full ? Color.red : Color.white, true, TextAnchor.MiddleCenter, 0, 0, 48, 46.7f, Edge.TL, 1, Color.black); // chelthmbd18 viền BLACK [Đo code com.g.t.sqgc.draw]
                 int pop = i < s.zonePopulation.Length ? s.zonePopulation[i] : 0;
                 Label(cell.transform, "Population", full ? $"Dân số: <color=#ff0000>{pop}/{s.zoneCapacity}</color>" : $"Dân số: {pop}/{s.zoneCapacity}", 16, Color.black, false, TextAnchor.MiddleLeft, 54, 0, 120, 46.7f);
@@ -106,7 +106,7 @@ namespace Games.UI.Screens
         public void Events()
         {
             HudState s = hud.State;
-            RectTransform f = Dialog("Events", "Lật hình may mắn", 288, 78, 491, 335, 2, 0, 2, 3);
+            RectTransform f = Dialog("Events", "Lật hình may mắn", 288, 78, 491, 335, 2, -1, 2, 3); // khung 286,79 495 × 337 [Đo Frida treewalk]
             Panel(f, "Cards", 19, 45, 199, 199);
             Panel(f, "Info", 224.5f, 45, 246.5f, 199);
             Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", 16, Color.black, false, // regular16 000000 [Đo Frida 30/11]
@@ -115,7 +115,8 @@ namespace Games.UI.Screens
                 for (int c = 0; c < 3; c++)
                 {
                     // Thẻ úp: ô tím nhạt (màu ô vật phẩm bậc tím trong túi) + dấu hỏi vàng sqh r = quest (25 × 25; ảnh 43 × 59).
-                    // [Đo-ảnh 18; cách ghép Suy luận — ảnh slot_card_back của skin là thẻ xanh, không giống ảnh chụp]
+                    // CÒN MỞ: thẻ do com.g.t.sqfs tự vẽ (lưới 172 × 172 ở (34, 58) trong khung, Frida treewalk 30/11), ảnh và cách ghép chưa đọc được;
+                    // giữ số đo ảnh 18 (ảnh slot_card_back của skin là thẻ xanh, không giống ảnh chụp).
                     Image card = Card(f, $"Card {r}{c}", "ui/x1/row_card", 36.7f + 56.7f * c, 64 + 56.2f * r, 48, 48);
                     card.color = Hu.Hex(0xDCC6F2);
                     // Dấu hỏi vẽ ~30 × 41 (đo; tức ảnh 43 × 59 gần 1 : 1 điểm ảnh), giữa thẻ.
@@ -178,7 +179,7 @@ namespace Games.UI.Screens
         public void BachHo()
         {
             HudState s = hud.State;
-            RectTransform f = Dialog("BachHo", "Kết quả Bạch Hổ", 235, 13, 600, 465, 2, 0, 0, 4);
+            RectTransform f = Dialog("BachHo", "Kết quả Bạch Hổ", 235, 13, 600, 465, 2, 0, 0, 4); // khung 233,13 602 × 469 [Đo Frida treewalk]
             Label(f, "Status", s.bossStatus, 18, Ink, false, // regular18 0b1b59 [Đo Frida 30/11 Label]
                 TextAnchor.MiddleCenter, 0, 48, 600, 20);
             Label(f, "Session", s.bossSession, 13, Hu.Hex(0x3f3f3f), false, // regular14 DARK_GRAY
@@ -235,13 +236,13 @@ namespace Games.UI.Screens
         /// Phúc lợi com.g.g.sqc, mở ở tab Điểm danh: khung gift_frame, tấm tiêu đề gift_title_plum, nút đóng gift_btn_close, 6 tab
         /// phải gift_tab / gift_tab_on (Online, Tri ân, Mua chung, Điểm danh, Giftcode, Nạp đầu), nội dung gift_trough. Chỉ tab Điểm
         /// danh dựng bố cục (thẻ "Ngày n", "Quà hôm nay", "Có thể nhận được", nút Đã điểm danh); tab khác "Chưa làm". Khung
-        /// 18…940 × 44…489; tab 940…1063, bước 71 từ y 58. Icon tab theo tên ảnh gift_ic_* [Suy luận]. Dữ liệu 18-players-checkin.md.
+        /// 18…940 × 44…489; tab 940…1063, bước 71 từ y 58. Icon tab theo tên ảnh gift_ic_* (CÒN MỞ: chưa đọc tab nào dùng ảnh nào). Dữ liệu 18-players-checkin.md.
         /// </summary>
         public void Welfare()
         {
             HudState s = hud.State;
             RectTransform root = Begin("Welfare", false);
-            // Màn hẹp hơn 1068 (16:9): thu nhỏ đều cả cửa sổ quanh tâm để không tràn mép. [Suy luận: chưa có ảnh màn hẹp]
+            // Màn hẹp hơn 1068 (16:9): thu nhỏ đều cả cửa sổ quanh tâm để không tràn mép. CÒN MỞ: cách game xử lý màn hẹp chưa đọc.
             RectTransform fit = Hu.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = 1068;
             RectTransform w = Hu.Node(fit, "Window", 18, 9, 1045, 480, Edge.C);
@@ -285,6 +286,7 @@ namespace Games.UI.Screens
 
         static void Checkin(RectTransform page, HudState s)
         {
+            page = CheckinScroll(page); // HUD group B: trang cuộn dọc (HudWelfareB) [Đo Frida]
             Hu.Nine(page, "Trough", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 68.8f, 878.7f, 344.2f);
             Image label = Hu.Img(page, "Today", "ui/gift_label_gold", 350, 83, 230, 28);
             Hu.Txt(label.transform, "Text", "Quà hôm nay", 16 /* chelthm16 [Đo Frida] */, Hu.Hex(0x5c2e16) /* HUD group B: com.g.g.sqd.a [Đo code] */, true, TextAnchor.MiddleCenter, 0, 0, 230, 28);
@@ -300,6 +302,7 @@ namespace Games.UI.Screens
                 394.5f, 360, 138.8f, 33.6f, null);
             Hu.Nine(page, "Month", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 435, 878.7f, 44);
             Hu.Txt(page, "MonthLabel", "Mốc tháng", 16, Hu.Hex(0x5c2e16) /* sqd.a [Đo code] */, true, TextAnchor.MiddleLeft, 38, 440, 200, 22);
+            CheckinCalendar(page, s); // HUD group B: lịch tháng + mốc tháng (HudWelfareB) [Đo Frida]
         }
 
         // ------------------------------------------------------------------------------------------------ Bản đồ thế giới (14)
@@ -327,7 +330,8 @@ namespace Games.UI.Screens
             };
             int level = hud.Character != null ? hud.Character.level : 0;
             // Vùng đang chọn chữ đỏ + bàn tay (unclassified/hand) phía trên: ảnh 14 chụp khi đứng ở Hang Bạch Hổ mà "Thanh Khê" đỏ, nên
-            // đỏ là vùng đang chọn (mặc định Thanh Khê), không phải vùng đang đứng. Chạm tên vùng để chọn. [Đo-ảnh; Suy luận]
+            // đỏ là vùng đang chọn (mặc định Thanh Khê). Chạm tên vùng để chọn. Màu đỏ ff0000 [Đo Frida 30/11 Label sqbz]; CÒN MỞ: đỏ theo vùng
+            // đang chọn hay vùng đang đứng (lần đọc Frida đứng ở Làng Thanh Khê nên không phân biệt được).
             var names = new Text[towns.Length];
             Image hand = null;
             void Select(int k)

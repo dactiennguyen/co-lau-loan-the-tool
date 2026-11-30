@@ -14,7 +14,7 @@ namespace Games.UI.Screens
         /// <summary>
         /// Một gói nạp: com.mh.iap.sqc(String sản phẩm, int lượng, int tặng thêm, String tên, String nhãn, int thứ tự, bool hot,
         /// bool đã mua). Danh sách đến trong gói s2c/1249 (com.mh.iap.sqb.f7959a = 1249: bool mở, sqc[], String ghi chú) [Đo-bin
-        /// hằng số; thứ tự trường trong gói: Suy luận]. Giá lấy từ cửa hàng Google Play, chưa có thì game ghi "Chưa có giá".
+        /// hằng số; thứ tự trường trong gói: CÒN MỞ]. Giá lấy từ cửa hàng Google Play, chưa có thì game ghi "Chưa có giá".
         /// </summary>
         public sealed class TopUpPack
         {
@@ -39,6 +39,15 @@ namespace Games.UI.Screens
         /// <summary>Số giao dịch đang xử lý (" giao dịch đang xử lý, Lượng sẽ về hộp thư.") và nợ Lượng do hoàn tiền.</summary>
         public int topUpPending;
         public long topUpDebt;
+
+        // ------------------------------------------------------------------------------------------------ Khu vực
+
+        /// <summary>
+        /// Trạng thái từng khu, trường g của com.mh.squd (f số khu, g trạng thái, h số người, i sức chứa) trong danh sách com.g.t.sqgc.f
+        /// [Đo Frida 30/11 heap]. g = 2: số khu và "n/20" vẽ RED (khu 0 16/20 và khu 1 15/20 đều đỏ, nên không theo số người); g = 0:
+        /// trắng / BLACK. g = 1 (thấy ở lần đọc khác, chưa đọc màu cùng lúc): CÒN MỞ. Thiếu phần tử thì coi 0.
+        /// </summary>
+        public int[] zoneStatus = new int[0];
 
         // ------------------------------------------------------------------------------------------------ Tự động
 

@@ -76,9 +76,11 @@ namespace Games.Core.Items
         }
 
         /// <summary>
-        /// Ô trang bị trong cửa sổ Bản thân theo loại món: 0 nón, 1 áo, 2 tóc (không có món nào), 3 huy hiệu/danh hiệu, 4 vũ khí,
-        /// 5 nhẫn, 6 cánh, 7 thú cưng, 8 giày, 9 dây chuyền (thứ tự ảnh equip_slot_placeholders). -1: không mặc được.
-        /// [Đo-ảnh 01 + bảng vật phẩm cho nón, áo, vũ khí, nhẫn, giày, dây chuyền; danh hiệu → huy hiệu là Suy luận]
+        /// Ô trang bị trong cửa sổ Bản thân theo loại món, tính bằng chỉ số ảnh chờ (equip_slot_placeholders: 0 nón, 1 áo, 2 tóc,
+        /// 3 huy hiệu, 4 vũ khí, 5 nhẫn, 6 cánh, 7 thú, 8 giày, 9 dây chuyền). -1: không mặc được.
+        /// Theo <c>com.g.h.sqp</c> (clinit 0x30a4538): ô thứ i (cột trái 0–4 rồi cột phải 5–9) giữ món loại <c>a[i]</c> =
+        /// {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ <c>h[i]</c> = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}; nên loại t → ảnh chờ h[a⁻¹(t)]:
+        /// danh hiệu (7) nằm ô 4, ảnh chờ huy hiệu (3); loại 6 (không món nào trong bảng) là ô tóc. [Đo code]
         /// </summary>
         public static int EquipKind(int type)
         {
@@ -109,7 +111,7 @@ namespace Games.Core.Items
 
         /// <summary>
         /// Một dòng chỉ số theo mẫu it0, như com.mh.s.sqj.a() vẽ trong bảng chi tiết: <c>"# phòng thủ"</c> → <c>"+ 7 phòng thủ"</c>,
-        /// <c>"#% chí mạng"</c> → <c>"+ 3% chí mạng"</c> (dấu, cách, số; ảnh máy "+ 62 sức tấn công"). [Đo-ảnh 02-worn-weapon]
+        /// <c>"#% chí mạng"</c> → <c>"+ 3% chí mạng"</c>: <c>com.mh.s.sqj.a()</c> (0x1ed4f60) thay "#" bằng "+ " + số, số âm "- " + |số|. [Đo code]
         /// </summary>
         public string StatText(int stat, int value)
         {

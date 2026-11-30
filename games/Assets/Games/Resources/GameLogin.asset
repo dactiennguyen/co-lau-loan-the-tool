@@ -14,13 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   background: {fileID: 21300000, guid: 840af661f1bce4f7d98805d61795bbde, type: 3}
   panel: {fileID: 21300000, guid: 08da2f1c5d7904620b7aa15936d8ac96, type: 3}
-  input: {fileID: 21300000, guid: 6faa96302cc10404cadeac838f3a7d39, type: 3}
+  input: {fileID: 21300000, guid: 3c86cbada0f0b4877a6fe20fe7019a95, type: 3}
   orange: {fileID: 21300000, guid: 20d55f4895cfc4839856b51837d612c0, type: 3}
   green: {fileID: 21300000, guid: 21ee09a32a53949b8a369bdf17f93abe, type: 3}
   red: {fileID: 21300000, guid: 62b596f40e4bb4a32b3f9935a8ea7b07, type: 3}
   checkOff: {fileID: 21300000, guid: 1d9483312afc84175b7485390d375d7e, type: 3}
   checkOn: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
   age: {fileID: 21300000, guid: bdc5fec6f242d48caa41f49b8b839ac0, type: 3}
+  blue: {fileID: 21300000, guid: fbe86387bdd0444699d73026149b8e42, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   field: {fileID: 12800000, guid: def89f96f47c848328e438d59acec74e, type: 3}

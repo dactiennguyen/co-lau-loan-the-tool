@@ -28,12 +28,13 @@ namespace Games.UI.Screens
             // Joystick: vòng joystick_ring và núm joystick_knob (320 × 320, bản ×2) cùng vẽ 175 × 175 (hằng 175): vòng ngoài thấy
             // được Ø160 và mép núm Ø95 đo trên ảnh khớp đúng 294/320 và 173/320 của hai ảnh. Tâm đo (198,5; 378), trùng tâm nút
             // "lên" của chế độ 4 nút. (Binary ghi sqct(…, 199, 114): 114 theo y lên là 386, lệch 8 so với ảnh; dùng số đo.)
-            // Vùng chạm 260 × 260 (hằng sqag.i = 260, Suy luận), núm đi tối đa 40 = (175 − 95) / 2 (Suy luận).
-            const float cx = 198.5f, cy = 378, size = 175, area = 260;
+            // Vùng chạm = actor com.g.t.sqct 449 × 250 ở góc dưới-trái (0, 250…500) [Đo Frida 30/11 treewalk.js]. Núm đi tối đa 40:
+            // CÒN MỞ (giữ (175 − 95) / 2, chưa đọc hằng của sqct).
+            const float cx = 198.5f, cy = 378, size = 175, areaW = 449, areaH = 250, areaY = 250;
             Image zone = UiKit.Image("Joystick", root, new Color(0, 0, 0, 0));
-            Hu.Put(zone.rectTransform, Edge.BL, cx - area / 2, cy - area / 2, area, area);
+            Hu.Put(zone.rectTransform, Edge.BL, 0, areaY, areaW, areaH);
             stick = zone.gameObject;
-            Image ring = Hu.Img(zone.transform, "Ring", "ui/x1/joystick_ring", (area - size) / 2, (area - size) / 2, size, size);
+            Image ring = Hu.Img(zone.transform, "Ring", "ui/x1/joystick_ring", cx - size / 2, cy - areaY - size / 2, size, size);
             Image knob = Hu.Img(ring.transform, "Knob", "ui/x1/joystick_knob", 0, 0, size, size);
             // VirtualJoystick dời núm theo anchoredPosition tính từ tâm vòng: neo núm vào giữa.
             knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);

@@ -113,26 +113,45 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Huong_Lao_stands_where_the_m1_screenshot_has_him()
+        public void Npc_boxes_match_the_live_sqkv_fields()
         {
-            // s2c/11: ô (336, 576) 32 × 32 → chân trong gói Map (352, 608). Ảnh s0s, camera (0, 604): hộp ở (480,5; 842), tên giữa 502.
-            (int left, int top) = NpcPlacement.Sprite(352, 608, 94, 138);
-            Assert.AreEqual(481, left);
-            Assert.AreEqual(912 - 69 - 1, top, "đáy hộp ở đáy ô (cao hơn 1 như ảnh)");
-            Assert.AreEqual(504, NpcPlacement.CenterX(left, 94));
-            Assert.AreEqual(top - 20, NpcPlacement.NameTop(top));
-            Assert.AreEqual(top - 15, NpcPlacement.BubbleBottom(top, false, 25));
-            Assert.AreEqual(top - 35, NpcPlacement.BubbleBottom(top, true, 25), "có dấu hỏi: trên dấu hỏi");
+            // Frida 30/11 (mapentities.js) trên M1: (chân trong gói Map = ô s2c/11 + (16, 32), hộp tấm) → A, B, C, D của sqkv.
+            var live = new (string name, int feetX, int feetY, int w, int h, int A, int B, int C)[]
+            {
+                ("Hương Lão Trần Bá", 352, 608, 94, 138, 480, 835, 47),
+                ("Vệ Binh Lê Dũng", 1183, 704, 94, 202, 1727, 947, 47),
+                ("Thành Chủ Nguyễn Khang", 1488, 448, 156, 198, 2169, 565, 78),
+                ("Bà Tư Hạnh", 716, 640, 84, 132, 1029, 886, 42),
+                ("Lái Buôn", 592, 448, 130, 192, 832, 568, 65),
+                ("Pháp sư", 728, 544, 102, 172, 1043, 722, 51),
+                ("Ngọc Nga", 931, 576, 96, 154, 1349, 779, 48),
+            };
+            foreach (var n in live)
+            {
+                (int left, int top) = NpcPlacement.Sprite(n.feetX, n.feetY, n.w, n.h);
+                Assert.AreEqual(n.A, left, n.name + " A");
+                Assert.AreEqual(n.B, top, n.name + " B");
+                Assert.AreEqual(n.A + n.C / 2, NpcPlacement.CenterX(left, n.w), n.name + " A + C/2");
+            }
+            Assert.AreEqual(1727 - (48 - 47) / 2, NpcPlacement.RecordLeft(1183), "jn.d làm tròn lên: 1167 → 1727");
+            Assert.AreEqual(840, NpcPlacement.RecordTop(608), "jn.e của Hương Lão");
+            (int l, int t) = NpcPlacement.Sprite(352, 608, 94, 138);
+            Assert.AreEqual(t - 20, NpcPlacement.NameTop(t));
+            Assert.AreEqual(t - 15, NpcPlacement.BubbleBottom(t, false, 25));
+            Assert.AreEqual(t - 35, NpcPlacement.BubbleBottom(t, true, 25), "có dấu hỏi: trên dấu hỏi");
             Assert.AreEqual(-3, NpcPlacement.Client(-2), "floor như sqjp.a");
+            // Ảnh s0s (camera (0, 604)): khung 0 của Hương Lão ở (480,5; 842) = B + Drop (mảnh dy 2 → +1 nữa: 843, lệch 1).
+            Assert.AreEqual(842, t + MapEntityDraw.Drop);
         }
 
         [Test]
         public void Portal_box_is_centred_on_its_tile()
         {
+            // sqij: hộp 82 × 82 điểm ảnh → C × D = 41 × 41 (Frida).
             (int left, int top) = PortalPlacement.Box(4976, 368, 82, 82);   // Lạc Cốc, ô (4960, 336)
-            Assert.AreEqual(7440 + (48 - 82) / 2, left);
-            Assert.AreEqual(504 - 16 + 3, top);
-            Assert.AreEqual(left + 20, PortalPlacement.NameX(left, 82));
+            Assert.AreEqual(7416 + (48 - 41) / 2, left);
+            Assert.AreEqual(480 + (48 - 41) / 2, top);
+            Assert.AreEqual(left + 20, PortalPlacement.NameX(left, 82), "A + sqij.C/2");
         }
 
         [Test]
@@ -173,21 +192,37 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Spawned_box_sits_on_the_tile_like_sqir_spawn_plus_the_measured_sink()
+        public void Spawned_box_sits_on_the_tile_like_sqir_spawn()
         {
             // Gà Điên ở ô (5, 10) của M1, tấm đi bộ 100008 hộp 140 × 142 → 70 × 71.
             MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobWalker.DirRight);
             Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
-            Assert.AreEqual(10 * 48 + 48 - 71 + MobWalker.SpawnSink, w.B);
+            Assert.AreEqual(10 * 48 + 48 - 71, w.B, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
             Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
-            Assert.AreEqual(52, w.HitboxWidth, "C − d(12)");
-            // Video mob1, camera (0, 230): hộp vẽ ở 466…537, nhãn đáy 464,7.
-            Assert.AreEqual(466, w.B + MobLabel.SpriteDrop, 1);
-            Assert.AreEqual(537, w.B + MobLabel.SpriteDrop + w.D, 1);
+            Assert.AreEqual(52, w.HitboxWidth, "C − d(12) (Frida: hitbox.c = C − 18)");
+            // Frida: Gà Điên ô (35, 14) → B 649, Heo Mọi ô (53, 21) hộp 82 × 61 → B 995, Chỉ Huy Sơn Tặc ô (121, 20) 80 × 92 → B 916.
+            Assert.AreEqual(649, MobWalker.AtTile(35, 14, 70, 71, 4, 2).B);
+            Assert.AreEqual(995, MobWalker.AtTile(53, 21, 82, 61, 4, 2).B);
+            Assert.AreEqual(916, MobWalker.AtTile(121, 20, 80, 92, 4, 2).B);
+            // Video mob1, camera (0, 230): hộp vẽ ở 466…537 = B + K + Drop (±1).
+            Assert.AreEqual(466, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop, 1);
+            Assert.AreEqual(537, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop + w.D, 1);
+            Assert.AreEqual(17, MobLabel.Height, "O = 17 (Frida)");
+            Assert.AreEqual(-8, MobLabel.LabelOffset, "J = −8 (Frida)");
             (float left, float top, float width) = MobLabel.Box(w, 40, 4);
-            Assert.AreEqual(w.B - 16, top, "nhãn: đáy ở B");
+            Assert.AreEqual(w.B - 16, top, "nhãn: đỉnh B + J − O/2");
             Assert.AreEqual(40 + 17, width, "tên + ô hệ 15 + 2");
             Assert.AreEqual(w.CenterX - width / 2, left, 1e-4);
+        }
+
+        [Test]
+        public void Entity_layer_drop_matches_the_live_draw_translate()
+        {
+            // drawhook.js: sqkf.a_ nhận y = 17 khi camera sqt.d.b = −10; sqdx.a nhận B + 3 + 17.
+            int cameraY = -10, translate = 17;
+            Assert.AreEqual(translate, -cameraY + MapEntityDraw.Drop);
+            foreach (int b in new[] { 131, 302, 419 })
+                Assert.AreEqual(b + 3 + translate, b + MobLabel.SpriteDrop + MapEntityDraw.Drop - cameraY);
         }
 
         [Test]
@@ -248,7 +283,7 @@ namespace Games.Tests
             Assert.AreEqual(2, MobLabel.ElementIcon(4), "Thủy → giọt nước (Gà Điên trên video)");
             Assert.AreEqual(-1, MobLabel.ElementIcon(6));
             Assert.AreEqual(-1, MobLabel.ElementIcon(-1));
-            Assert.AreEqual(9001, MobLabel.BlobSheet(2), "Chỉ Huy Sơn Tặc: không có 100868 → quả cầu sét");
+            Assert.AreEqual(9001, MobLabel.BlobSheet(2), "hệ Lôi, thiếu tấm đi bộ → quả cầu sét");
             Assert.AreEqual(9002, MobLabel.BlobSheet(4));
         }
 
@@ -257,7 +292,8 @@ namespace Games.Tests
         {
             (int left, int top, bool pointsLeft) = PortalPlacement.Sign(50, 368, 96, 48, 156);   // Cổ Phong, ô (34, 336)
             Assert.AreEqual(0, left);
-            Assert.AreEqual(488, top, "ảnh điện thoại camera (0, 230): đỉnh biển 488");
+            Assert.AreEqual(480, top, "Frida: B = 480 (ảnh điện thoại: đỉnh vẽ 488 ≈ 480 + Drop)");
+            Assert.AreEqual(6, PortalPlacement.SignTextTop(48), "sqfu.c: round(48·11/32) − 11");
             Assert.IsTrue(pointsLeft);
             (left, _, pointsLeft) = PortalPlacement.Sign(4976, 368, 96, 48, 156);                  // Lạc Cốc
             Assert.AreEqual(156 * 48 - 96, left);
@@ -272,6 +308,32 @@ namespace Games.Tests
             Assert.AreEqual(MobNameColor.Cyan, MobNameColor.Of(0, 15, 10));
             Assert.AreEqual(MobNameColor.White, MobNameColor.Of(0, 14, 10));
             Assert.AreEqual(MobNameColor.White, MobNameColor.Of(0, 7, 32), "Heo Mọi với nhân vật cấp 32 (ảnh g1/c2)");
+        }
+
+        [Test]
+        public void Npc_dialogue_layout_follows_sqey_and_sqe()
+        {
+            // Stage 1068 rộng (máy thử): hộp 213 + 640, đáy 116 từ đáy màn; 4 nút: f = 512, nút đầu 294, bước 120.
+            Assert.AreEqual(213, NpcDialogLayout.BoxX(1068));
+            Assert.AreEqual(640, NpcDialogLayout.BoxWidth(1068));
+            Assert.AreEqual(600, NpcDialogLayout.WrapWidth(1068));
+            Assert.AreEqual(116, NpcDialogLayout.BoxBottom);
+            Assert.AreEqual(22 + 20 * 2 + 40, NpcDialogLayout.BoxHeight(22, 20, 2));
+            Assert.AreEqual(512, NpcDialogLayout.RowWidth(4));
+            Assert.AreEqual(294, NpcDialogLayout.ButtonX(1068, 4, 0), 1e-4);
+            Assert.AreEqual(294 + 360, NpcDialogLayout.ButtonX(1068, 4, 3), 1e-4);
+            Assert.AreEqual(16, NpcDialogLayout.ButtonX(400, 4, 0), 1e-4, "hẹp hơn hàng: bắt đầu ở 16");
+        }
+
+        [Test]
+        public void Spawn_marks_are_walkable_like_sqir_J_clearing_them()
+        {
+            var layout = new MapLayout { rows = 1, cols = 4, tiles = new byte[4], types = new byte[4], extra = new byte[] { 0, 2, 1, 3 } };
+            var lanes = new MobLanes(layout);
+            Assert.IsTrue(lanes.Open(0, 0));
+            Assert.IsTrue(lanes.Open(0, 1), "ô 2 thành 0 sau khi gom chỗ sinh");
+            Assert.IsFalse(lanes.Open(0, 2));
+            Assert.IsFalse(lanes.Open(0, 3), "ô khác 0 thì quay đầu");
         }
     }
 }

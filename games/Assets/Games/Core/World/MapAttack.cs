@@ -58,50 +58,115 @@ namespace Games.Core.World
         public static (float left, float top, float width, float height) Body(float x, float y) =>
             (x - PlatformBody.Width / 2, y - PlatformBody.Height, PlatformBody.Width, PlatformBody.Height);
 
-        /// <summary>sqno.a(sqno): hai hộp (trái, trên, rộng, cao) giao nhau (mép chạm không tính). [Suy luận theo tên hàm]</summary>
+        /// <summary>
+        /// sqno.a(o) = this.b(o.a, o.b, o.c, o.d) (0x16a0528 → 0x16a0eac): rộng hay cao của một hộp &lt; 1 thì không giao (cmp …, 1;
+        /// b.lt ở 0x16a134c…0x16a137c); không thì giao khi x + w &gt; a, y + h &gt; b, a + c &gt; x, b + d &gt; y (b.le ở 0x16a173c…0x16a1804):
+        /// mép chạm nhau không tính. [Đo code]
+        /// </summary>
         public static bool Overlaps((float left, float top, float width, float height) a, (float left, float top, float width, float height) b) =>
+            a.width >= 1 && a.height >= 1 && b.width >= 1 && b.height >= 1 &&
             a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
-        /// <summary>Hitbox quái sqkf.j = kf.b(A, B, C − d(12), D... ) như <see cref="MobWalker"/>: rộng C − 18, cao D.</summary>
-        public static (float left, float top, float width, float height) MobBox(MobWalker w) => (w.A, w.B, w.HitboxWidth, w.D);
+        /// <summary>
+        /// Hitbox quái sqkf.j. Frida 30/11 (selwatch2.out, Heo Mọi hộp A, B, C, D = (A, 419, 82, 61)): j = (A + 3, 450, 64, 30) khi đi
+        /// sang phải, (A + 15, 450, 64, 30) khi đi sang trái: rộng C − 18, cao 30, đáy trùng đáy hộp (B + D). [Đo Frida]
+        /// </summary>
+        public static (float left, float top, float width, float height) MobBox(MobWalker w) =>
+            (w.A + (w.FacingRight ? MobHitRight : MobHitLeft), w.B + w.D - MobHitHeight, w.HitboxWidth, MobHitHeight);
+
+        /// <summary>Lề trái của hitbox quái trong hộp khi đi phải / trái, và cao hitbox (Frida 30/11, xem <see cref="MobBox"/>).</summary>
+        public const float MobHitRight = 3, MobHitLeft = 15, MobHitHeight = 30;
 
         /// <summary>
-        /// Quái bị thách đấu khi bấm chém: quái đang chọn nếu hộp đánh <paramref name="box"/> chạm nó, không thì quái đầu tiên trong
-        /// mảng có hitbox chạm hộp đánh (vòng sqir.e_ duyệt quái theo thứ tự mảng, so n với kf.j ở 0xf30614). Không có thì −1 (chỉ
-        /// chém, như video 30/11 không có quái gần). [Đo code: phép so; ưu tiên con đang chọn: Suy luận]
+        /// Quái bị thách đấu: trong mỗi tick của trạng thái 4, sqir.e_() duyệt mảng quái (sqjl.g), đánh dấu con có kf.y() và hitbox
+        /// kf.j giao hộp đánh sqlp.n (sqno.a(sqno) ở 0xf30620) vào một mảng boolean, rồi com.mh.sqpm.a(boolean[], int, boolean)
+        /// (0x177b9e8, gọi ở 0xf31a38) chọn một chỉ số; ≥ 0 thì sqir.a(sqkf, boolean) (0xf5b6d0: âm thanh "atk_hit" rồi gửi gói).
+        /// Frida 30/11 (captures/atk1-2026-11-30/gate1.out): sqpm.a được gọi mỗi tick (~40 ms) suốt 9 tick của một lần chém, trả −1
+        /// khi không có quái. Unity lấy con đầu tiên trong mảng. [Đo code + Frida; sqpm.a chọn con nào khi nhiều con cùng chạm: Còn mở]
         /// </summary>
-        public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs, int selected)
+        public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs)
         {
-            if (selected >= 0 && selected < mobs.Count && Overlaps(box, MobBox(mobs[selected]))) return selected;
             for (int i = 0; i < mobs.Count; i++)
                 if (Overlaps(box, MobBox(mobs[i]))) return i;
             return -1;
         }
 
-        /// <summary>Bấm chém: hộp đánh trước mặt (<see cref="Box"/>) rồi chọn quái như trên.</summary>
-        public static int Target(float x, float y, bool facingRight, IReadOnlyList<MobWalker> mobs, int selected) =>
-            Target(Box(x, y, facingRight), mobs, selected);
+        /// <summary>Hộp đánh trước mặt (<see cref="Box"/>) rồi chọn quái như trên.</summary>
+        public static int Target(float x, float y, bool facingRight, IReadOnlyList<MobWalker> mobs) => Target(Box(x, y, facingRight), mobs);
 
         /// <summary>
-        /// Đổi mục tiêu (nút btn-analog-10, com.g.t.sqan.touchDown 0x3699c58 gọi com.mh.sqjl.d().i() = sqlp.i() ở 0x126dcb8). sqlp.i()
-        /// dựng lại danh sách sqlp.y khi nhân vật đã dời quá 10 (abs ở 0x126e278, 0x126e498), bằng cách duyệt mảng quái theo thứ tự
-        /// (Array.get ở 0x126ed70) và giữ con có (A, B) nằm trong một khung (a − 10 … a + e + 10, b − 20 … b + f − 20; bốn phép so
-        /// b.gt ở 0x126f184…0x126f6ec), rồi lấy con đứng sau con đang chọn (equals ở 0x126fcdc), hết thì quay về đầu. Khung (a, b,
-        /// e, f) coi là khung camera. [Đo code: thứ tự mảng, nới 10/20, quay vòng; khung là camera: Suy luận]
+        /// Tự chọn quái khi đến gần (com.mh.sqlp.o() ở 0x127dea0, gán sqlp.I ở 0x1288414 / 0x128d32c): duyệt mảng quái, lấy con có
+        /// kf.y() đúng, khoảng cách max(|A − x|, |B − y|) nhỏ nhất (Math.abs ở 0x12874f8, 0x1287808, Math.max ở 0x1287974; A, B =
+        /// d_(), l() của sqfk), trong khung x ± 80, y ± 30 (0x12821d4/0x12821d8: m.a ∓ 0x50; 0x1282094/0x12821e8: m.b ± 0x1e).
+        /// Frida 30/11 (selwatch2.out, đứng yên ở m = (2690, 432), con Heo Mọi đi qua lại 6 đơn vị mỗi tick, B = 419): luôn được chọn
+        /// ở A − m.a = 54 (chưa ở 60), luôn bị bỏ ở A − m.a = 102 (còn giữ ở 96), lặp 4 lần như nhau. Mép phải của khung chọn đo
+        /// được (60) nhỏ hơn m.a + 80 đọc trong code: điểm gốc x thật của phép so còn mở, nên Unity dùng số đo cho mép phải và lấy
+        /// đối xứng cho mép trái. [Đo code: cách chọn, ±30 dọc; Đo Frida: mép phải 60, bỏ chọn sau 96; Còn mở: gốc x, mép trái,
+        /// hàm bỏ chọn]
         /// </summary>
-        public static int NextTarget(IReadOnlyList<MobWalker> mobs, int selected, float viewLeft, float viewTop, float viewWidth, float viewHeight)
+        public static int AutoSelect(float hitLeft, float hitTop, IReadOnlyList<MobWalker> mobs, int current)
         {
-            var inView = new List<int>();
+            if (current >= 0 && current < mobs.Count)
+            {
+                MobWalker c = mobs[current];
+                if (Math.Abs(c.A - hitLeft) <= DeselectAfter && Math.Abs(c.B - hitTop) <= SelectRangeY) return current;
+            }
+            int best = -1;
+            float bestD = float.MaxValue;
             for (int i = 0; i < mobs.Count; i++)
             {
                 MobWalker m = mobs[i];
-                if (m.A < viewLeft - 10 || m.A > viewLeft + viewWidth + 10) continue;
-                if (m.B < viewTop - 20 || m.B > viewTop + viewHeight - 20) continue;
+                float dx = Math.Abs(m.A - hitLeft), dy = Math.Abs(m.B - hitTop);
+                if (dx >= SelectRangeX || dy > SelectRangeY) continue;
+                float d = Math.Max(dx, dy);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Mép ngang của khung tự chọn: A − m.a &lt; 60 (Frida 30/11: 54 chọn, 60 không). [Đo Frida]</summary>
+        public const float SelectRangeX = 60;
+        /// <summary>Khung dọc của tự chọn: |B − m.b| ≤ 30 (sqlp.o: m.b ± 0x1e). [Đo code]</summary>
+        public const float SelectRangeY = 30;
+        /// <summary>Bỏ chọn khi A − m.a vượt 96 (Frida 30/11: 96 còn giữ, 102 bị bỏ; nhảy 6 đơn vị nên mép thật trong (96; 102]). [Đo Frida]</summary>
+        public const float DeselectAfter = 96;
+
+        /// <summary>Khung xét của nút đổi mục tiêu thu vào 10 mỗi phía (sqlp.i: L = |sqt.a| + 10, R = L + sqfr.e − 20, T = |sqt.b| + 10,
+        /// B = T + sqfr.f − 20; 0x126e2b8, 0x126e5f8, 0x126e71c, 0x126e734). [Đo code]</summary>
+        public const float SwitchInset = 10;
+
+        /// <summary>
+        /// Đổi mục tiêu (nút btn-analog-10: com.g.t.sqan.touchDown 0x3699c58 gọi com.mh.sqjl.d().i() = sqlp.i() ở 0x126dcb8). Mỗi lần
+        /// bấm, sqlp.i() xoá danh sách sqlp.y rồi thêm theo thứ tự: người chơi khác (sqjl.d, toạ độ A, B), NPC (sqjl.f, chỉ chỗ có
+        /// sqjn.a == 2, toạ độ sqjn.d, e), quái (sqjl.g, kf.y() đúng, toạ độ d_() = A, l() = B), đồ rơi (sqjl.i); thứ gì có toạ độ
+        /// nằm trong khung camera thu vào <see cref="SwitchInset"/> (so ≤ hai đầu) thì vào danh sách. Con đang chọn (sqlp.G/H/I/J,
+        /// so bằng equals) quyết định chỉ số; lấy món kế tiếp, quá cuối thì về 0 (cmp ở 0x1276830), rồi sqlp.a(Object) (0x1276f90)
+        /// chọn nó; danh sách rỗng thì bỏ chọn hết (sqlp.p/q/r). [Đo code: sqlp.i() qua scripts/jni/trace.sh]
+        /// </summary>
+        /// <param name="candidates">Toạ độ ứng viên đã xếp đúng thứ tự trên (Unity: NPC rồi quái).</param>
+        /// <param name="selected">Chỉ số ứng viên đang chọn, −1 khi chưa chọn.</param>
+        public static int NextTarget(IReadOnlyList<(float x, float y)> candidates, int selected, float cameraX, float cameraY, float viewWidth, float viewHeight)
+        {
+            float left = Math.Abs(cameraX) + SwitchInset, top = Math.Abs(cameraY) + SwitchInset;
+            float right = left + viewWidth - 2 * SwitchInset, bottom = top + viewHeight - 2 * SwitchInset;
+            var inView = new List<int>();
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                (float x, float y) = candidates[i];
+                if (x < left || x > right || y < top || y > bottom) continue;
                 inView.Add(i);
             }
             if (inView.Count == 0) return -1;
-            int at = inView.IndexOf(selected);
-            return inView[(at + 1) % inView.Count];
+            int next = inView.IndexOf(selected) + 1;
+            return inView[next >= inView.Count ? 0 : next];
         }
+
+        /// <summary>
+        /// sqjn.d, e của NPC: Frida 30/11 (combo1.out, M1 khu 0) đọc Hương Lão Trần Bá (480, 840), Bà Tư Hạnh (1026, 888), Ngọc Nga
+        /// (1349, 792), Lái Buôn (840, 600), Vệ Binh Lê Dũng (1727, 984), Thành Chủ Nguyễn Khang (2184, 600), Pháp sư (1044, 744); tức
+        /// góc trên-trái hộp 64 × 48 của s2c/11 (chỗ chân MapPlace trừ (32, 48)) nhân 1,5, làm tròn lên. Khớp cả 7 NPC. [Đo Frida]
+        /// </summary>
+        public static (float x, float y) NpcSwitchPoint(MapPlace p) =>
+            ((float)Math.Ceiling((p.x - 32) * 1.5), (float)Math.Ceiling((p.y - 48) * 1.5));
     }
 }

@@ -579,6 +579,16 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 11cdb2fca7d8446b3991beb5e2fa2e19, type: 3}
   - key: items/i2
     sprite: {fileID: 21300000, guid: f0c891c7156d644e5b6a86e523e15384, type: 3}
+  - key: ui/x1/scroll_track_v
+    sprite: {fileID: 21300000, guid: 9dd0e49f42f514a679cfb530fa8b1a19, type: 3}
+  - key: ui/x1/scroll_knob_v
+    sprite: {fileID: 21300000, guid: fdd9eafd399d24096a2c6d3f5dd43122, type: 3}
+  - key: ui/x1/slot_empty
+    sprite: {fileID: 21300000, guid: 7f0c72fffd8d84f799da31b70535fddc, type: 3}
+  - key: ui/x1/window_bg
+    sprite: {fileID: 21300000, guid: 23a93cf11691140a3a5e0af994637450, type: 3}
+  - key: ui/x1/btn_gray_pressed
+    sprite: {fileID: 21300000, guid: 9450cd74b0b4f412894cb96180d9c52a, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

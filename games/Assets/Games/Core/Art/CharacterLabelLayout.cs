@@ -21,8 +21,8 @@ namespace Games.Core.Art
         public int role;
 
         /// <summary>
-        /// Tên chức (<c>com.mh.ad.sqy</c>, hằng 0…4, clinit 0x220d014): "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư"; chức 4 là
-        /// chuỗi chưa giải, có lẽ "Chủ soái" (cửa sổ Sứ quân ghi "Chủ soái: …"). [Đo 0–3; 4 là Suy luận]
+        /// Tên chức (<c>com.mh.ad.sqy.f</c>, String[5] dựng ở clinit 0x220d014, phần tử 4 ở 0x220d3e4 = chuỗi pool 0x24e55):
+        /// "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái". [Đo]
         /// </summary>
         public static readonly string[] RoleNames = { "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái" };
 
@@ -68,8 +68,9 @@ namespace Games.Core.Art
         public static int TextTop(int rowTop, int lineHeight) => rowTop + (RowHeight(lineHeight) - lineHeight) / 2;
 
         /// <summary>
-        /// Màu tên (<c>sqlp.b</c>): nhân vật của mình (<c>sqlp.u</c> = false) vẽ <c>Color.CYAN</c>; người khác giữ màu đang đặt của
-        /// phông (trắng, vì mỗi lần vẽ xong đều đặt lại <c>Color.WHITE</c>). [Đo; nghĩa của u là Suy luận]
+        /// Màu tên (<c>sqlp.b</c>): <c>sqlp.u</c> = false vẽ <c>Color.CYAN</c>; u = true giữ màu đang đặt của phông (trắng, vì mỗi lần
+        /// vẽ xong đều đặt lại <c>Color.WHITE</c>). Frida 30/11 đọc mọi <c>sqlp</c> trên Làng Thanh Khê: đúng một nhân vật u = false,
+        /// là nhân vật của mình (tên trùng HUD); mọi người khác u = true. [Đo code + Frida]
         /// </summary>
         public static uint NameColor(bool self) => self ? 0xFF00FFFFu : 0xFFFFFFFFu;
 
@@ -77,11 +78,11 @@ namespace Games.Core.Art
         public const uint TagColor = 0xFFFFD660;
 
         /// <summary>
-        /// Cao dòng <c>font.b()</c> của phông tên <c>sqey.p</c> = "chelthmsd14" (msdf chelthm cỡ 14). Chưa đọc được thân <c>com.a.sqd.b()</c>;
-        /// suy từ ảnh chụp: từ tên tới chữ sứ quân cách (cao hàng + cao dòng)/2 = 19,9; cờ trên đỉnh nét chữ tên 20 + 3,7. Cả hai
-        /// cho 20. [Đo trên ảnh]
+        /// Cao dòng <c>font.b()</c> của phông tên <c>sqey.p</c> = "chelthmsd14": <c>com.a.sqd.b()</c> (0x6c84fc) trả
+        /// (int)(getLineHeight() × 1,2) với phông msdf <c>com.a.sqa</c> (hằng 1,2 ở 0x6c8e64). Frida 30/11: lớp com.a.sqa,
+        /// getLineHeight 14,583, <c>b()</c> = 17. Khớp lệnh vẽ: tên ở y = y(sqlp.b) − 27 = − 17 − 10. [Đo code + Frida]
         /// </summary>
-        public const int NameLineHeight = 20;
+        public const int NameLineHeight = 17;
         public const int NameFontSize = 14;
         /// <summary>Bóng chữ của "chelthmsd14": màu <c>sqb.v</c> = (0, 0, 0, 0,75), lệch mặc định Vector2(2, 2) của com.a.sqc. [Đo]</summary>
         public const uint ShadowColor = 0xBF000000;

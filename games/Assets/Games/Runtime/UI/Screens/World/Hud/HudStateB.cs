@@ -53,7 +53,7 @@ namespace Games.UI.Screens
 
         // ------------------------------------------------------------------------------------------------ Thế Giới (Trò chuyện)
 
-        /// <summary>Kênh chat theo thứ tự tab của cửa sổ Trò chuyện (com.mh.d, chuỗi "Chung", "Lân cận"…). [Đo-bin chữ; thứ tự Suy luận]</summary>
+        /// <summary>Kênh chat theo thứ tự tab của cửa sổ Trò chuyện (com.mh.d, chuỗi "Chung", "Lân cận"…). Số kênh 0…5 = com.mh.d.sqf.a(int) lúc chạy [Đo Frida]</summary>
         public static readonly string[] ChatChannels = { "Chung", "Lân cận", "Thế giới", "Sứ quân", "Riêng", "Hệ thống" };
         public const int ChatAll = 0, ChatNear = 1, ChatWorld = 2, ChatClan = 3, ChatPrivate = 4, ChatSystem = 5;
 
@@ -166,6 +166,8 @@ namespace Games.UI.Screens
         /// <summary>10 quà ngày của CHECKIN_MONTHLY (s2c/1236, thứ tự là chỉ số) và chỉ số quà hôm nay đã nhận (s2c/1232, −1 = chưa).</summary>
         public List<Reward> checkinRewards = new List<Reward>();
         public int checkinRewardIndex = -1;
+        /// <summary>Lịch tháng (s2c/1239 CHECKIN_MONTHLY): kỳ "yyyy-MM", mặt nạ ngày đã điểm danh (bit ngày − 1), số ngày của tháng.</summary>
+        public int checkinYear = 2026, checkinMonth = 11, checkinMask, checkinDaysInMonth = 30;
 
         /// <summary>FIRST_CHARGE (Nạp đầu): các mốc quà.</summary>
         public List<Milestone> firstChargeMilestones = new List<Milestone>();

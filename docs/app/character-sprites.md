@@ -36,7 +36,7 @@ Big-endian, đọc hết tới byte cuối ở cả 114 tấm. [Đo]
 | Phiên bản | `u8` | `3` |
 | Mã tấm | `u32` | `60300` (luôn bằng tên file − 99) |
 | Rộng, cao của tấm | `u16`, `u16` | `64`, `286` |
-| Loại | `u8` | `1`. Thấy 0 = quần áo, vũ khí; 1 = thân, mặt; 2 = tóc, mũ [Suy luận từ nhóm số; game dùng vào việc gì thì Chưa rõ] |
+| Loại | `u8` | `1`. Đếm trên 114 tấm: 0 ở 32 tấm quần áo, 35 vũ khí và 5 mũ (91200, 94300, 96200, 96300, 98300); 1 ở thân và 10 mặt; 2 ở 6 tóc và 25 mũ [Đo]. Còn mở: game dùng nó vào việc gì; kênh tô màu đi theo ô, không theo trường này ([Mặc đồ](#mặc-đồ)) |
 | Số khung `n` | `u16` | `8` |
 | `n` khung | `u16 x, y, rộng, cao` | khung 0: `0, 150, 64, 42` (chữ nhật cắt trên tấm). Khung `0, 0, 0, 0` là khung rỗng |
 | Số động tác | `u8` | `10` (luôn 10) |
@@ -80,10 +80,10 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 - Nút tấn công gọi `sqla.c(−5)` (phím FIRE). Bộ xử lý phím của nhân vật đặt `sqlp.f(4)`: **trạng thái 4**, hình `sqlp.d = sqlp.f` (động tác 2 của `.meta`, 4 bước). [Đo code: `sqlp.f(int)` case 4 ở 0x124c440; Frida: `j` 0 → 4 → 0, `d == f` suốt lúc `j = 4`]
 - **Bảng tick** `sqci.b[0]` = `{0, 0, 1, 1, 2, 2, 3, 3, 3}`: bước 0, 1, 2 giữ 2 tick, bước 3 giữ 3 tick, không lặp. Frida đọc `sqfa.o` 0, 1, … 8 trong ~0,30 s rồi `j` về 0 với hình đứng (`o` bắt đầu lại từ 0): **9 tick ≈ 0,36 s**. [Đo]
 - **Hết hoạt ảnh**: `sqlp.a_()` (0x123c048) case 4 (0x123d4d4) gọi `d.c_()` (hết bảng) rồi `sqlp.f(0)`. [Đo code]
-- **Khoá di chuyển**: `sqcf.a(sqfk, sqt)` không có nhánh cho trạng thái 4 (bảng nhảy 0x5c7e30, case 4 = default 0x8f6238): không đi, không rơi, không nhảy trong lúc chém. Frida: hitbox `m` không đổi suốt lúc chém. [Đo code + Frida; phím hướng trong lúc chém bị bỏ: Suy luận]
+- **Khoá di chuyển**: `sqcf.a(sqfk, sqt)` không có nhánh cho trạng thái 4 (bảng nhảy 0x5c7e30, case 4 = default 0x8f6238): không đi, không rơi, không nhảy trong lúc chém. Frida: hitbox `m` không đổi suốt lúc chém, kể cả khi bấm chém lúc đang chạy và vẫn giữ joystick (`sample3.out`: j 1 → 4, m.a giữ 2632). Bấm chém lại trong lúc chém bị bỏ qua (`press1.out`, `press2.out`). [Đo code + Frida]
 - **Hộp đánh** `sqlp.n` (39 × 48) đặt lúc chém, ngay trước mặt: quay phải `n.a = m.a + 25`, quay trái `n.a = m.a − 39`, `n.b = m.b`; đi lại không dời nó. [Đo Frida]
 - **Hiệu ứng**: không có sprite hiệu ứng riêng. Vệt chém là khung động tác 2 của chính tấm vũ khí: kiếm gỗ 89900 có vệt cam, kiếm của nhân vật thử trên điện thoại có vệt xanh. Áo choàng/cánh của nhân vật thử cũng có khung riêng ở động tác này. [Đo: so khung video với ảnh mock]
-- **Hiệu ứng vũ khí** (quầng, vòng hệ của vũ khí +N) khi chém: khung động tác 2 của tấm vũ khí là các mục `subs[i]` có `mode = smear` của `wfx_<meta>.dat` ([Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí)), nên `CharacterRig` (vẽ hiệu ứng theo số khung vũ khí đang vẽ) dùng đúng khung smear mà không cần mã riêng. Trên video, kiếm sét của nhân vật thử có vệt xanh sáng ở bước 1. [Đo dữ liệu; chưa so điểm ảnh vệt sáng với Unity vì nhân vật mock không có vũ khí +N]
+- **Hiệu ứng vũ khí** (quầng, vòng hệ của vũ khí +N) khi chém: khung động tác 2 của tấm vũ khí là các mục `subs[i]` có `mode = smear` của `wfx_<meta>.dat` ([Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí)), nên `CharacterRig` (vẽ hiệu ứng theo số khung vũ khí đang vẽ) dùng đúng khung smear mà không cần mã riêng. Trên video, kiếm sét của nhân vật thử có vệt xanh sáng ở bước 1. [Đo dữ liệu wfx. Còn mở: so điểm ảnh vệt sáng với Unity, vì nhân vật mock không có vũ khí +N]
 - **Video** (13 khung/s, `atk-noMob.mp4`): khung 19 đứng, 20 giơ kiếm ra sau (bước 0), 21 vung kiếm với vệt lớn (bước 1), 22 theo đà (bước 2), 23 về tư thế như đứng (bước 3 trông gần giống đứng). [Đo]
 - Unity: `MoveState.Attack = 4`, [PlatformBody.Attack.cs](../../games/Assets/Games/Core/World/PlatformBody.Attack.cs) (đếm 9 tick rồi về đứng), [MapAttack.cs](../../games/Assets/Games/Core/World/MapAttack.cs) (bảng, hộp đánh), `MapView` vẽ `CharacterRig.Play(2, Single(bước))` theo tick của thân. Mock: `mock.sh OUT attack:0,attack:2,attack:4,attack:6,attack:8` (bước 0, 1, 2, 3, 3). So khung: bước 0/1/2 của mock khớp khung 20/21/22 của video về dáng người và hướng vệt (`captures/atk1-2026-11-30/compare.png`).
 
@@ -107,7 +107,7 @@ Game dựng nhân vật bằng `com.mh.sqci(sqbm[] lớp, sqp[] ảnh, G, rộng
 | Trường | Giá trị | Nghĩa |
 |---|---|---|
 | `x` (`sqbm[]`) | thân `99000`, mặt `60300`, tóc `50100`, áo `79800`, kiếm `89900` | mảng lớp: mỗi `sqbm` là một `.meta` đã đọc (`c` số tấm, `g/h/i/j` x/y/rộng/cao của từng khung trên tấm, `k` 10 động tác `sqbn` với `c` khung, `d` dx, `e` dy của từng bước) |
-| `sqbm.f` | thân 1, mặt 1, tóc 2, áo 0, kiếm 0 | khớp kênh tô màu: 1 da, 2 tóc, 0 không tô [Suy luận] |
+| `sqbm.f` | thân 1, mặt 1, tóc 2, áo 0, kiếm 0 | `kind` của `.meta`. Còn mở: game dùng nó vào việc gì. Lệnh vẽ lớp (0x95b030) không đọc nó; kênh tô màu theo ô (`ac.sqa.a`, [Mặc đồ](#mặc-đồ)) |
 | `M` (`ac.sqd[5]`) | 3 ô có ảnh, 2 ô trống | ảnh đã tô màu (lớp `ac.sqd` có chuỗi "Recolor") của 3 lớp có tô: thân, mặt, tóc |
 | `O` | 89999 | mã `.meta` của kiếm gỗ mặc định (`sqbr` cũng giữ hằng 89999) |
 | `I, J` / `H` / `K, L` | 168, 162 / 2 / 84, 81 | khung chung, số chia, khung sau khi chia |
@@ -166,14 +166,28 @@ Ngày 30/11 kiểm lại khi mock thấy "mất chân" lúc nhảy, rơi. [Đo]
   | `f23` | `e` | [0] | [0] |
   | (đứng) | `a` | 10 × 0, 8 × 1 | [1] |
 
-  Bảng lúc chạy của G3, G4 không trùng các bảng tĩnh này. Frida đọc `m[0]` của G3 = {0, 0, 0}, G4 = {0, 0}. Sau một lần nhảy, dump còn `l` = 1 ở G3 và `l` = 2 ở G4, tức hàng 1 (lên), hàng 2 (chạm đất) đã chạy. Chưa đọc được nơi dựng hàng 1, 2 và nơi `sqlp` gọi `b_(0)` khi vào trạng thái. [Chưa rõ]
-- **Video xác nhận** `captures/ui1-2026-11-29/mv.mp4`, tách 30 khung/s, hai lần nhảy ở 3,1 s và 4,7 s. [Đo bằng mắt]
+  Bảng lúc chạy của G3, G4 không trùng các bảng tĩnh này. **Frida 30/11** (`.claude/skills/mock-ui/scripts/frida/hero.js`, kết quả `captures/frida/hero3.out`, đọc mọi hàng `sqfa.m` của 6 `sqci` rồi theo dõi `sqlp.j`, G, `l`, `o` mỗi 10 ms trong lúc bấm nhảy): [Đo Frida]
+
+  | `sqci` (trường của sqlp) | G | `m` (mọi hàng) |
+  |---|---|---|
+  | `d`, `e` | 0 (đứng) | {10 × 0, 8 × 1}, {1} |
+  | `U` | 1 (chạy) | {6 bước × 3 tick}, {0} |
+  | `f` | 2 | {0,0,1,1,2,2,3,3,3} × 2 |
+  | `V` | 3 (lên) | **{0, 0, 0}, {1}** |
+  | `h` | 4 (rơi) | **{0, 0}, {1, 1}, {2, 2}** |
+
+  - Lúc bấm nhảy: `sqlp.j` 0 → 5, `d` đổi sang G3 với `l` = 0, `o` = 0, 1, 2, rồi `l` = 1, `o` = 0 giữ tới hết lúc lên.
+  - Ở đỉnh: `j` = 6, G4 `l` = 0, `o` = 0, 1, rồi hàng 1.
+  - Chạm đất là hàng 2 (dump trước đó còn `l` = 2).
+  - Mỗi lần vào trạng thái bắt đầu lại từ `l` = 0, `o` = 0.
+  - Mọi `sqci` có `A` = `B` = 0, `E` = 0 (neo trên-trái), `K`, `L` = 84, 81. `sqlp`: `ah` = −17, `am` = 2 (quay phải), `ai` = −33, khớp [neo bản đồ](#neo-trên-bản-đồ).
+- **Video khớp** `captures/ui1-2026-11-29/mv.mp4`, tách 30 khung/s, hai lần nhảy ở 3,1 s và 4,7 s:
   - Ngay khi rời đất: 3–4 khung **thu chân** (động tác 3 bước 0; tóc đuôi ngựa hất ngang).
   - Suốt lúc lên: **duỗi chân, thấy giày** (động tác 3 bước 1).
   - Ở đỉnh: 2–3 khung động tác 4 bước 0 (kiếm chĩa xuống).
   - Khi rơi: bước 1 (tay dang).
   - Khớp hàng 0 = 3 tick bước 0 rồi hàng 1 giữ bước 1 (lên), hàng 0 = 2 tick bước 0 rồi bước 1 (rơi).
-- Unity: `CharacterMotion.JumpUp` = {0, 0, 0, 1}, `FallDown` = {0, 0, 1}, `Landing` = {2}, chạy lại từ đầu mỗi lần vào trạng thái. Bảng cũ {1, 1, 0} lấy từ video bị ngược: nó cho bước duỗi chân lúc bật, rồi thu chân suốt lúc lên, nên mất chân.
+- Unity: `CharacterMotion.JumpUp` = {0, 0, 0, 1}, `FallDown` = {0, 0, 1}, `Landing` = {2}: các hàng Frida đọc được, trải phẳng theo tick. Chạy lại từ đầu mỗi lần vào trạng thái. Bảng cũ {1, 1, 0} lấy từ video bị ngược: nó cho bước duỗi chân lúc bật, rồi thu chân suốt lúc lên, nên mất chân.
 - **Chân là lớp thân 99000**, cộng phần chân/giày vẽ sẵn trong tấm áo. Mọi tấm có cùng số bước ở động tác 3 (2 bước) và 4 (3 bước), nên `Mathf.Min(bước, số bước − 1)` của rig không kẹp lớp nào sang bước khác. Đã kiểm 11 tấm hay dùng.
 - Đáy khung theo `.meta` (y trên khung chung):
 
@@ -205,7 +219,7 @@ Trình tự trong `sqlp.b`, đơn vị stage, y hướng xuống:
 4. Vẽ tên `sqcc.b`:
    - nếu `sqlp.u` = false: `setColor(Color.CYAN)`, `font.a(g, tên, cx, y2, 1)`, rồi `setColor(Color.WHITE)`;
    - nếu `u` = true: vẽ luôn với màu đang đặt (trắng).
-   - Ảnh chụp: tên của mình màu (0, 254, 254), tức `u` = false là nhân vật của mình. [Suy luận về nghĩa của `u`]
+   - Frida 30/11 đọc `u` của mọi `sqlp` trên Làng Thanh Khê: đúng một nhân vật có `u` = false, là nhân vật của mình (tên trùng HUD); mọi người khác `u` = true. Ảnh chụp: tên của mình màu (0, 254, 254). [Đo Frida]
 5. `y3 = this.c(g, cx, y2)`: vẽ thẻ sứ quân, trả đỉnh hàng thẻ.
 6. `y4 = sqls.a(g, this.x, sqcc.e, cx, y3)`: danh hiệu (`sqls` có chuỗi "PlayerTitle"). Trả `Integer.MIN_VALUE` khi không có danh hiệu. [Chưa đọc thân hàm]
 7. Nếu `sqlp.G.equals(this)` (nhân vật của mình): vẽ `sqh.q` = ảnh `iconfocus` (18 × 13) bằng `sqj.b(g, ảnh, cx, y, 0x21)`. Khi `y4` = MIN, y = kết quả của `c()` − 5 + `q.c`; không thì y = `y4`. 19 ảnh chụp của mình đều không thấy ảnh này, nên còn điều kiện khác. [Chưa rõ]
@@ -223,11 +237,9 @@ Phông `sqey.p` là "chelthmsd14", dựng trong constructor `sqey` (jadx):
 
 `font.a(sql, chuỗi, x, y, căn)` dùng cờ căn kiểu libGDX `Align`: 1 là giữa, 8 là trái.
 
-Cao dòng `font.b()` chưa đọc được trong code. Hai số đo trên ảnh chụp đều cho **20**:
-- từ tên tới chữ sứ quân cách (cao hàng + cao dòng)/2 = 19,9;
-- cờ nằm trên đỉnh nét chữ tên 23,7 = cao hàng 20 + 3,7, với đỉnh nét chữ thấp hơn đỉnh dòng 3,7 đơn vị.
+Cao dòng `font.b()`: `com.a.sqd.b()` (0x6c84fc) trả `(int)(getLineHeight() × 1,2)` khi phông là msdf `com.a.sqa` (hằng 1,2 ở 0x6c8e64), không thì `(int)getLineHeight()`. [Đo]
 
-Cả hai đo không cần biết khung ở đâu. [Đo trên ảnh]
+Frida 30/11 đọc `sqey.p`: lớp `com.a.sqa`, `getLineHeight` 14,583, `capHeight` 10,21, `scaleY` 0,2917 = 14/48, `b()` = **17**. Hook native `sqlp.b` (0x1292fa4) và lệnh vẽ chữ `com.a.sqd` (0x6ca8fc) cho cùng nhân vật: y(sqlp.b) = 371, chữ tên vẽ ở y = 344 = 371 − 17 − 10, x = x + 42, căn 1. [Đo Frida]
 
 **Thẻ là sứ quân của nhân vật.** Lớp `com.mh.ad.sqaf` (hằng 1267), giữ ở `sqcc.ag`. [Đo]
 - `sqaf.a(sqm)` (0x223a864) đọc `i32 id; string tên; i8 cờ; i8 chức`, rồi `new sqaf(id, tên, cờ, chức)`.
@@ -236,7 +248,7 @@ Cả hai đo không cần biết khung ở đâu. [Đo trên ảnh]
   - **gói riêng `s2c/1267`** (hằng của `sqaf`). Gói gắn vào người chơi qua `sqgb.a(int, sqaf)` → `sqir.a(int, sqaf)`, ghi vào `sqcc.ag`.
 - `sqaf.a()` (0x223a4cc) = `id > 0`: có sứ quân mới vẽ.
 - Cờ là `sqh.bB[cờ]`. `sqh.bB` = `sqh.a("sq_tag_", 8, 20, 20)`, dựng ở clinit `sqh` 0x1d9893c: 8 ảnh `sq_tag_0..7` 40 × 40 (bản ×2), vẽ 20 × 20. Thứ tự: lông vũ đỏ, sói, hổ, phượng, sóng, rồng, trăng, chim lửa. Pool còn các ảnh khác của sứ quân: `sq_banner_`, `sq_flag_`, `sq_role_`, `sq_icon_*`.
-- Chức có tên trong `com.mh.ad.sqy.a(int)` (clinit 0x220d014): 0 "Quân sĩ", 1 "Tinh binh", 2 "Thống lĩnh", 3 "Quân sư". Chức 4 là chuỗi chưa giải, có lẽ "Chủ soái". [Đo 0–3; 4 là Suy luận]
+- Chức có tên trong `com.mh.ad.sqy.a(int)`. Mảng `String[5]` dựng ở clinit 0x220d014: 0 "Quân sĩ", 1 "Tinh binh", 2 "Thống lĩnh", 3 "Quân sư", 4 "Chủ soái" (phần tử 4 ghi ở 0x220d3e4, chuỗi pool 0x24e55). [Đo]
 - Ô sứ quân trong giao diện `com.g.p.sqcn` (draw 0x3472cbc) vẽ cùng `sqaf`: cờ `sqh.bB[af.e]`, rồi chuỗi "Sứ quân " + `af.d` + " (" + `sqy.a(af.f)` + ")", dài quá thì cắt "...". [Đo]
 - Ảnh chụp 30/11 khớp: cửa sổ Sứ quân của cùng nhân vật (`captures/ui2-2026-11-30/p13-suquan.png`, tab Tổng quan) ghi sứ quân "Chiến", cờ lông vũ đỏ, tức `sq_tag_0`. Gói danh sách và chi tiết sứ quân (`c2s/1265` → `s2c/1265`, [Cửa sổ HUD](hud-windows.md)) chưa so trường cờ với `sqaf.e`. [Đo trên ảnh]
 
@@ -266,7 +278,7 @@ Cả hai đo không cần biết khung ở đâu. [Đo trên ảnh]
 
 Unity:
 - [CharacterLabelLayout.cs](../../games/Assets/Games/Core/Art/CharacterLabelLayout.cs) giữ số đo và `ClanTag` (id, tên, cờ, chức, tên chức).
-- [CharacterLabel.cs](../../games/Assets/Games/Runtime/UI/Common/CharacterLabel.cs) vẽ bằng `chelthm.ttf` cỡ 17 (14 × 1,2). Nét TTF nằm trong hộp khác chữ msdf, nên có bù `TextRaise` −0,5 đơn vị. Cả nhãn hạ thêm `LabelDrop` 2,8 đơn vị so với đỉnh khung tính từ neo bản đồ: tên, cờ và chữ sứ quân đều cao hơn ảnh chụp 5–7 điểm ảnh nếu không bù. Chưa tìm ra trong code chỗ lệch này. [Đo trên ảnh]
+- [CharacterLabel.cs](../../games/Assets/Games/Runtime/UI/Common/CharacterLabel.cs) vẽ bằng `chelthm.ttf` cỡ 17 (14 × 1,2), cao dòng 17 (`b()`, Frida). Với cao dòng 17 nhãn khớp ảnh chụp mà không cần hạ thêm: số `LabelDrop` 2,8 đo trước đó chính là 20 − 17 = 3 đơn vị cao dòng sai, đã bỏ. Còn bù `TextRaise` −0,5 đơn vị: đây là chỗ khác nhau giữa phông TTF của Unity và chữ msdf, không phải số của game (Còn mở: chưa đọc `sqg.a` đặt nét chữ theo y thế nào).
 - `CharacterRig.ShowLabel(tên, củaMình, sứQuân)` đặt nhãn theo giữa khung và hướng quay. `MapView.ShowHero` gọi nó cho nhân vật của mình.
 - Bản ghi: `CharacterRecord.clan` (`ClanTag`). Ảnh và phông: `Resources/CharacterFxArt.asset`.
 
@@ -280,7 +292,7 @@ Quầng sáng và vòng lửa/sét/băng quanh vũ khí không phải ảnh có 
 
 - Nguồn: `af.sqi.a(sqcc)` (0x235f1b0) lấy cấp cường hoá và hệ của vũ khí.
   - Nhân vật của mình (`sqcc.U`, hoặc tên trùng `sqin.f`): lấy từ vật phẩm đang cầm. Cấp là `sqf.q`, hệ là `sqf.a()`, tìm vật phẩm bằng `sqi.a(sqf[] cc.J)`.
-  - Người khác: lấy `sqcc.aq`, `sqcc.ar`. `sqpv.a(sqm, sqcc)` (0x18e89d8) đọc hai byte này khi `sqn.a(m).e()` đúng. `sqpv.aa70` gọi nó ở **giữa** bản ghi người chơi (0x18f1104), trước phần ngoại hình. Hai `u8` cuối của `s2c/1167` là cờ và chức sứ quân, không phải hai byte này. Chỗ đúng trong `s2c/1167` chưa đo. [Đo thứ tự gọi; offset Chưa rõ]
+  - Người khác: lấy `sqcc.aq`, `sqcc.ar`. `sqpv.a(sqm, sqcc)` (0x18e89d8) đọc hai byte này khi `sqn.a(m).e()` đúng. Bộ đọc bản ghi `sqpv.aa70` gọi nó ở 0x18f1104, ngay sau 6 `i32` `trangBị` (`al`, `am`, `an`, …, `ao`, `ap`) và trước khối ngoại hình. Vậy ở bản có cờ đó, `aq`, `ar` là **byte 87, 88** của `s2c/1167` và khối ngoại hình lùi 2 byte. Các bản ghi cũ trong `captures/` không có hai byte này. Hai `u8` cuối của `s2c/1167` là cờ và chức sứ quân. [Đo thứ tự đọc]
   - Hiệu ứng của người khác chỉ bật khi cài đặt `sqlr.l()` bật.
 - Mã hoá: `sqi.a(cấp, hệ, bật)` (0x23610b8) gói thành một số = `(bậc << 2 | 1) + (cấp == 16 ? 32 : 0) + af.sqh.b(hệ)`. Trả 0 khi tắt hoặc bậc 0.
   - Đọc ngược: bậc = `(v >> 2) & 7`, hệ = `(v & 3) − 1`, sao +16 = bit 5 (`sqi.a/c/b`).
@@ -294,11 +306,11 @@ Quầng sáng và vòng lửa/sét/băng quanh vũ khí không phải ảnh có 
   | +13, +14 | 3 |
   | +15, +16 | 4 |
 
-- Hệ: `af.sqh.b` đổi mã hệ 1 → 0, 2 → 1, 4 → 2, khác → −1. Tên hệ là `af.sqh.a` = {fire?, "lightning", "frost"}: chuỗi đầu nằm trong pool chưa giải; "fire" là tên khoá trong JSON.
+- Hệ: `af.sqh.b` đổi mã hệ 1 → 0, 2 → 1, 4 → 2, khác → −1. Tên hệ là `af.sqh.a` = {"fire", "lightning", "frost"} (clinit 0x235dd80; "fire" là chuỗi pool 0x272a6). [Đo]
 - Vẽ: `sqci.a(sql, x, y, lật, …)` (0x95b030) gọi `v = sqi.a(N)` một lần, rồi `sqg.a(O, v, H)`: có file của tấm vũ khí `O` (mã `.meta`) mới vẽ. Với lớp cuối (vũ khí):
   - trước lớp: `sqg.a(sql, O, v, khung, x, y, tỉLệ, lật)` (0x23337d8) vẽ quầng;
   - vẽ lớp vũ khí;
-  - sau lớp: `sqg.a(sql, O, v, khung, bước, …)` (0x23368dc) vẽ vòng hệ, và `sqg.b(…)` (0x2344080), có lẽ vẽ sao +16.
+  - sau lớp: `sqg.a(sql, O, v, khung, bước, …)` (0x23368dc) vẽ vòng hệ, rồi `sqg.b(…)` (0x2344080). Thân `sqg.b` chưa đọc; Unity chưa vẽ nó (Còn mở).
 
 **Dữ liệu `wfx_<meta>.dat`**
 
@@ -320,17 +332,17 @@ Có 35 tấm vũ khí có file: 80099…89999 và 400099…401199. Mỗi file JS
 - Độ đục: `af.sqh.a(bậc, bước)` (0x235b894) = `sqh.c[bậc]` × 0,8 × `q.sqd.a(bậc + 1, bước)`.
   - `sqh.c` = `0, 0,7, 0,8, 0,9, 1`.
   - `q.sqd.a` (0x1d40808) trả 1 khi `q.sqe.l[bậcÔ]` = false. Bảng `l` = `F,F,F,F,T,T`.
-  - Khi `l` đúng, lấy từ bảng nhịp 48 bước `q.sqe.m` (0,85 → 1 → 0,7 → 0,85). Ngoài `m` còn các bảng `n`, `o`, `p`; chọn bảng nào thì chưa đọc. Unity dùng `m`. [Suy luận]
+  - Khi `l` đúng, lấy `q.sqe.m[bước]`: bảng nhịp 48 bước (0,85 → 1 → 0,7 → 0,85). Hàm chỉ đọc trường `m` (0x1d40bbc); các bảng `n`, `o`, `p` dùng ở chỗ khác. [Đo]
+  - Bước = `q.sqd.a(t, 0)` (0x1d4033c) = `b(t + 0, 48)`, tức (t mod 48), với t = `sqfr.c`. [Đo]
 
 **Vòng hệ** (`sqg.a`, 0x23368dc) [Đo]
 - Đặt shader `sqg.d()` (wfx), vẽ khung `elements[hệ].loop[bậc][f]` cộng sáng (`GL_ONE, GL_ONE`, theo chú thích trong `wfx.frag`).
 - Shader chỉ giữ điểm ảnh gần thân vũ khí: `keep = trong_ô_near × clamp((near·255 − u_edge + 15)/30, 0, 1)`. `af.sqh.a(F, F)` (0x235c254) là cùng công thức trên CPU.
 - Chỉ số khung: `af.sqh.a(long t)` (0x235ae68) = (t·480/1000) mod 12, với t = `sqfr.c`.
 
-[Suy luận] trong phần này:
-- `u_edge` = 255 − reach × nearStep.
-- `sqfr.c` đếm tick 40 ms, nên vòng chạy 12 khung/giây; nhịp quầng 25 bước/giây.
-- Màu đỉnh khi vẽ vòng hệ là trắng.
+- `u_edge` = 255 − nearStep × reach (`af.sqh.a(sqj, bậc)`, 0x235bd54). [Đo]
+- `sqfr.c` đếm tick 40 ms: Frida 30/11 thấy nó tăng 163 trong 6,48 s. Vậy vòng chạy 0,48 × 25 = 12 khung/giây, nhịp quầng 25 bước/giây. [Đo Frida]
+- Còn mở: màu đặt bằng `setColor(FFFF)` trước khi vẽ vòng hệ (sqg.a3 0x233c27c) chưa đọc; Unity vẽ màu trắng.
 
 **So với ảnh chụp.** Nhân vật trên `00-map.png` cầm 83100. Mock `world:M24+tag=0+plus=5+wel=2+weapon=83100+hat=97400+cloth=77400+gender=1+face=1+haircolor=1` (bậc 1 Lôi) cho quầng xanh 46B0FF và sét tím trắng trùng ảnh bằng mắt. Cấp thật của vũ khí trong ảnh chưa biết.
 
@@ -592,7 +604,7 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
-- Thân `com.a.sqd.b()` (cao dòng 20 của tên mới suy từ ảnh), bảng nhịp nào trong `q.sqe.m/n/o/p` cho quầng, nơi ghi `sqfr.c` (nhịp khung hiệu ứng), sao +16 (`af.sqg.b`), danh hiệu `sqls.a` và điều kiện vẽ `iconfocus`.
+- Sao +16 (`af.sqg.b`), màu khi vẽ vòng hệ, danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.

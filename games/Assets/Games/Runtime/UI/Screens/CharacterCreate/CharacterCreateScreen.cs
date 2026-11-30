@@ -26,6 +26,8 @@ namespace Games.UI.Screens
 
         readonly Appearance look = new Appearance();
         readonly Text[] values = new Text[CharacterOptionSet.Rows];
+        /// <summary>Mũi tên lùi / tiến của từng hàng (ẩn ở đầu / cuối danh sách như com.g.t.sqer.draw).</summary>
+        readonly Image[] prevArrows = new Image[CharacterOptionSet.Rows], nextArrows = new Image[CharacterOptionSet.Rows];
         CharacterPreview preview;
         CharacterRig artworkPreview;
         InputField nameInput;
@@ -124,7 +126,11 @@ namespace Games.UI.Screens
             return form;
         }
 
-        /// <summary>Một hàng: tên bên trái, giá trị giữa bộ chọn, mũi tên vàng bên phải sang lựa chọn kế tiếp (vòng lại).</summary>
+        /// <summary>
+        /// Một hàng: tên bên trái, bộ chọn com.g.t.sqer bên phải (176 rộng). sqer.layout (0x38a4b94) đặt hai vùng bấm 30 rộng ở hai
+        /// đầu; draw (0x38a5fb4) vẽ pointer_arrow cỡ gốc, giữa vùng: mũi tên lùi (lật ngang) chỉ khi chỉ số ≥ 1, mũi tên tiến chỉ khi
+        /// chỉ số &lt; số lựa chọn − 1. Bấm lùi/tiến (sqer.c 0x38a2820 / d 0x38a37fc) không vòng lại. [Đo code]
+        /// </summary>
         Text Selector(RectTransform form, int row, Rect rect)
         {
             RectTransform node = UiKit.Place(UiKit.Node(CharacterOptionSet.Titles[row], form), rect);
@@ -133,15 +139,27 @@ namespace Games.UI.Screens
             Text value = Label(node, "Value", "", BodyFont, Spec.LabelFont, ValueInk, TextAnchor.MiddleCenter, false);
             UiKit.Place(value.rectTransform, new Rect(Spec.LabelWidth, 0, rect.width - Spec.LabelWidth, rect.height));
 
-            Image arrow = art != null && art.arrow != null
-                ? UiKit.Frames("Next", node, art.arrow, Spec.ArrowFrameSeconds)
-                : UiKit.Image("Next", node, Theme.primary);
-            UiKit.Place(arrow.rectTransform, new Rect(rect.width - Spec.ArrowCenterFromRight - Spec.Arrow.x / 2,
-                (rect.height - Spec.Arrow.y) / 2, Spec.Arrow.x, Spec.Arrow.y));
-            var next = arrow.gameObject.AddComponent<Button>();
-            next.targetGraphic = arrow;
-            next.onClick.AddListener(() => Step(row, 1));
+            prevArrows[row] = Arrow(node, "Prev", rect, Spec.LabelWidth + Spec.ArrowCenter, true, () => Step(row, -1));
+            nextArrows[row] = Arrow(node, "Next", rect, rect.width - Spec.ArrowCenter, false, () => Step(row, 1));
             return value;
+        }
+
+        Image Arrow(RectTransform node, string name, Rect rect, float centerX, bool mirrored, System.Action click)
+        {
+            Image arrow = art != null && art.arrow != null
+                ? UiKit.Frames(name, node, art.arrow, Spec.ArrowFrameSeconds)
+                : UiKit.Image(name, node, Theme.primary);
+            UiKit.Place(arrow.rectTransform, new Rect(centerX - Spec.Arrow.x / 2, (rect.height - Spec.Arrow.y) / 2, Spec.Arrow.x, Spec.Arrow.y));
+            if (mirrored)
+            {
+                arrow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                arrow.rectTransform.anchoredPosition = new Vector2(centerX, -rect.height / 2);
+                arrow.rectTransform.localScale = new Vector3(-1, 1, 1);
+            }
+            var button = arrow.gameObject.AddComponent<Button>();
+            button.targetGraphic = arrow;
+            button.onClick.AddListener(() => click());
+            return arrow;
         }
 
         Button BottomButton(Transform parent, string name, string text, System.Action onClick)
@@ -210,7 +228,9 @@ namespace Games.UI.Screens
         {
             int count = Options.Count(row, Gender);
             if (count == 0) return;
-            Set(look, row, (Get(look, row) + delta + count) % count);
+            int next = Get(look, row) + delta;
+            if (next < 0 || next >= count) return;
+            Set(look, row, next);
             if (row == CharacterOptionSet.Gender)
             {
                 // Tóc và mặt của giới kia là danh sách khác: về lựa chọn đầu.
@@ -231,9 +251,21 @@ namespace Games.UI.Screens
         void Refresh()
         {
             for (int row = 0; row < CharacterOptionSet.Rows; row++)
+            {
                 values[row].text = Options.Get(row, Get(look, row), Gender).name;
+                int i = Get(look, row), count = Options.Count(row, Gender);
+                Show(prevArrows[row], i >= 1);
+                Show(nextArrows[row], i < count - 1);
+            }
             if (artworkPreview != null) artworkPreview.Show(look, Options);
             else preview.Show(look, Options);
+        }
+
+        static void Show(Image arrow, bool on)
+        {
+            if (arrow == null) return;
+            arrow.enabled = on;
+            arrow.raycastTarget = on;
         }
 
         async void Create()

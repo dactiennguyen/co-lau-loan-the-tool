@@ -37,8 +37,9 @@ function* jsonl(dir: string): Generator<string> {
 interface Npc { id: number; name: string; sheet: number; portrait: number; text: string; options: string[]; measured: boolean }
 const npcs = new Map<number, Npc>();
 const menus = new Map<string, { text: string; options: string[] }>();
-// s2c/43 of protocol 0.0.7 (game 1.1.x): each mob has its element `a` (0 Hỏa, 2 Lôi, 4 Thủy), its type `f` (map sheet
-// 100000 + 10·f, + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins.
+// s2c/43 of protocol 0.0.7 (game 1.1.x): each mob has its element `a` (0 Hỏa, 2 Lôi, 4 Thủy), its sheet kind `e` (map sheet
+// sqkh.i = sqkh.a(e) = 100000 + 10·e (0x1069828 madd; Frida 30/11: Chỉ Huy Sơn Tặc e 7 → kh.i 100070, its f 86 is kh.j),
+// + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins.
 interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number }
 const mobsSeen = new Map<string, MobSeen[]>();
 for (const file of jsonl(join(root, 'captures'))) {
@@ -61,8 +62,8 @@ for (const file of jsonl(join(root, 'captures'))) {
       let m;
       try { m = mapEntities(payload); } catch { continue; }
       if (mobsSeen.has(m.mapId) || !m.mobs.length || m.mobs[0].tile === undefined) continue;
-      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; f?: number; tile?: [number, number] }) =>
-        ({ name: x.name, level: x.level, element: x.a, type: x.f ?? -1, col: x.tile![0], row: x.tile![1] })));
+      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; e?: number; tile?: [number, number] }) =>
+        ({ name: x.name, level: x.level, element: x.a, type: x.e ?? -1, col: x.tile![0], row: x.tile![1] })));
     } else if (d.op === 57 && lastC2s === 13) {
       let m;
       try { m = npcMenu(payload); } catch { continue; }
@@ -132,6 +133,12 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  bubble: ${ref(TEXTURE, join(assets, 'unclassified/i-npc-action-normal.png'))}`,
   `  signpost: ${ref(TEXTURE, join(assets, 'unclassified/gate.png'))}`,
   `  elements: ${ref(TEXTURE, join(assets, 'unclassified/elementsicon.png'))}`,
+  // com.d.sqk NinePatches (sqk.b 0x241991c; names decoded from the string pool): az = ui/dim_plate.png (mob label),
+  // aC = ui/npc_talk_box.png (NPC dialogue), ab / ac = ui/btn_blue.png / btn_blue_pressed.png (dialogue buttons).
+  `  labelPlate: ${ref(TEXTURE, join(assets, 'ui/x1/dim_plate.png'))}`,
+  `  talkBox: ${ref(TEXTURE, join(assets, 'ui/x1/npc_talk_box.png'))}`,
+  `  button: ${ref(TEXTURE, join(assets, 'ui/x1/btn_blue.png'))}`,
+  `  buttonPressed: ${ref(TEXTURE, join(assets, 'ui/x1/btn_blue_pressed.png'))}`,
   '  sheets:', ...sheets, ''].join('\n');
 writeFileSync(join(resources, 'MapEntityArt.asset'), asset);
 if (!existsSync(join(resources, 'MapEntityArt.asset.meta')))

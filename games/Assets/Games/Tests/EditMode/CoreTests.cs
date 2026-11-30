@@ -408,22 +408,30 @@ namespace Games.Tests
             b.Step(0, -1, true);
             Assert.AreEqual(MoveState.GrabLadder, b.State, "lên ở ô thang giữa thân: sqlp.d(8, 1)");
             Assert.AreEqual(5 * 48 + 11 + 12.5f, b.X, 0.001, "canh giữa ô: m.a = cột·48 + (48 − 25)/2");
-            b.Step(0, -1, false);
-            b.Step(0, -1, false);
-            Assert.AreEqual(MoveState.GrabLadder, b.State);
-            b.Step(0, -1, false);
-            Assert.AreEqual(MoveState.Ladder, b.State, "bám thang 3 tick (sqcq.g[0])");
+            var steps = new List<int> { b.LadderStep };
+            for (int i = 0; i < 5; i++)
+            {
+                b.Step(0, 0, false);
+                Assert.AreEqual(MoveState.GrabLadder, b.State, "trạng thái 8 chờ hết hàng g[1] (6 bước)");
+                steps.Add(b.LadderStep);
+            }
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 1, 2, 3 }, steps, "bám thang hiện bảng sqcq.g[1] (sqlp.f(8) gọi b_(1))");
             Assert.AreEqual(8 * 48, b.Y, 0.001, "bám thang không dời chân");
             b.Step(0, -1, false);
+            Assert.AreEqual(MoveState.Ladder, b.State, "tick thứ 7: sqlp.a_() thấy bước cuối, f(2), rồi vật lý leo ngay tick đó");
             Assert.AreEqual(8 * 48 - 13, b.Y, 0.001, "leo bằng tốc độ chạy sqlp.i");
+            Assert.AreEqual(1, b.LadderStep, "f(2) giữ bước 5, rồi tăng bước: 0");
             Assert.IsTrue(b.Climbing);
             b.Step(0, 0, false);
             Assert.AreEqual((8 * 48 - 13f, false), (b.Y, b.Climbing), "không bấm thì đứng yên trên thang");
             int ticks = 0;
             while (b.State == MoveState.Ladder && ticks++ < 100) b.Step(0, -1, false);
             Assert.AreEqual(MoveState.LeaveLadder, b.State);
-            for (int i = 0; i < 3; i++) b.Step(0, -1, false);
-            Assert.AreEqual((MoveState.Stand, 4 * 48f), (b.State, b.Y), "trèo qua đỉnh trong 3 tick rồi đứng trên nền");
+            Assert.AreEqual(0, b.LadderStep, "rời thang: b_(0), hàng g[0]");
+            b.Step(0, -1, false);
+            Assert.AreEqual(MoveState.LeaveLadder, b.State);
+            b.Step(0, -1, false);
+            Assert.AreEqual((MoveState.Stand, 4 * 48f), (b.State, b.Y), "trèo qua đỉnh trong 2 tick (bước 1, 2 của g[0]) rồi đứng trên nền");
         }
 
         [Test]
@@ -436,7 +444,7 @@ namespace Games.Tests
             int ticks = 0;
             while (b.State != MoveState.LeaveLadder && ticks++ < 100) b.Step(0, 1, false);
             Assert.AreEqual(8 * 48, b.Y, 0.001, "chân vào ô không phải thang: đặt lên mép trên ô");
-            for (int i = 0; i < 3; i++) b.Step(0, 1, false);
+            for (int i = 0; i < 2; i++) b.Step(0, 1, false);
             Assert.AreEqual(MoveState.Stand, b.State);
             b.Step(0, 1, false);
             Assert.AreEqual(MoveState.Stand, b.State, "dưới chân là đất, không phải thang: không bám");
@@ -555,8 +563,43 @@ namespace Games.Tests
             int ticks = 0;
             while (b.State != MoveState.LeaveLadder && ticks++ < 100) b.Step(0, -1, false);
             Assert.AreEqual(230, b.Y, 0.001, "384 − 11·14: chân vừa vào hàng 4");
-            for (int i = 0; i < 3; i++) b.Step(0, -1, false);
-            Assert.AreEqual((MoveState.Stand, 4 * 48f), (b.State, b.Y), "lùi 3 × 3 rồi m.b về bội 48: đứng trên nền");
+            for (int i = 0; i < 2; i++) b.Step(0, -1, false);
+            Assert.AreEqual((MoveState.Stand, 4 * 48f), (b.State, b.Y), "lùi 2 × 3 rồi m.b về bội 48: đứng trên nền");
+        }
+
+        [Test]
+        public void Ladder_animation_runs_forward_both_ways_and_shifts_one_step_on_direction_change()
+        {
+            // sqlp.a_() chỉ tăng bước (o + 1) khi sqlp.o; đổi lên → xuống gọi sqcq.k() (o − 1), xuống → lên gọi sqcq.j() (o + 1).
+            MapLayout l = LadderField();
+            for (int r = 0; r < 5; r++) l.types[r * l.cols + 5] = 47;
+            var b = new PlatformBody(l, 5 * 48 + 24, 8 * 48);
+            b.Step(0, -1, true);
+            for (int i = 0; i < 5; i++) b.Step(0, 0, false);
+            b.Step(0, -1, false);
+            Assert.AreEqual((MoveState.Ladder, 1), (b.State, b.LadderStep));
+            var steps = new List<int>();
+            foreach (int v in new[] { -1, -1, -1, 1, 1, -1 })
+            {
+                b.Step(0, v, false);
+                steps.Add(b.LadderStep);
+            }
+            CollectionAssert.AreEqual(new[] { 2, 3, 1, 1, 2, 1 }, steps);
+        }
+
+        [Test]
+        public void In_the_air_a_wall_at_feet_height_blocks_without_pushing()
+        {
+            // sqcf.a(sqlp, sqno, sqss, sqt) 0x933078: cờ đẩy 0, rồi dò thêm ô ở hàng chân (m.b + m.d)/48 bằng sqt.g khi đi phải.
+            MapLayout f = Field();
+            f.types[5 * f.cols + 4] = 26;
+            var b = new PlatformBody(f, 170, 250);
+            Assert.AreEqual(MoveState.Fall, b.State);
+            b.Step(1, false);
+            Assert.AreEqual(170, b.X, 0.001, "ô 26 ở hàng chân (hàng 5), giữa thân ở hàng 4 (không khí): vẫn bị chặn, không dồn");
+            var c = new PlatformBody(f, 170, 230);
+            c.Step(1, false);
+            Assert.AreEqual(183, c.X, 0.001, "chân ở hàng 4: đi được");
         }
 
         [Test]
@@ -684,6 +727,53 @@ namespace Games.Tests
             Assert.AreEqual(46, 153 * 0x4D / 255);
             Assert.AreEqual(56, 149 * 0x61 / 255);
             Assert.AreEqual(112, 181 * 0x9E / 255);
+        }
+
+        [Test]
+        public void Hour_is_vietnam_time_and_the_setting_and_asset_tier_gate_the_tint()
+        {
+            // sqtp.c(ms) = ((ms + 25 200 000) mod 86 400 000)/3 600 000: giờ UTC+7 cố định.
+            Assert.AreEqual(7, DayNight.Hour(0));
+            Assert.AreEqual(0, DayNight.Hour(17 * 3600000L));
+            Assert.AreEqual(22, DayNight.Hour(new DateTimeOffset(2026, 11, 30, 15, 58, 0, TimeSpan.Zero).ToUnixTimeMilliseconds()));
+            // sqst.a(int, int): time_of_day 1–3 thì dùng, 0 (auto) hay lạ thì theo giờ.
+            Assert.AreEqual(DayNight.Dusk, DayNight.Period(2, 12));
+            Assert.AreEqual(DayNight.Night, DayNight.Period(DayNight.Auto, 23));
+            Assert.AreEqual(DayNight.Day, DayNight.Period(4, 12));
+            // sqk.b(int): bậc 1, 2, 4.
+            CollectionAssert.AreEqual(new[] { false, true, true, false, true, false }, Enumerable.Range(0, 6).Select(DayNight.Enabled).ToArray());
+            Assert.IsFalse(DayNight.Enabled(-1));
+            long night = new DateTimeOffset(2026, 11, 30, 16, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(); // 23:00 ở Việt Nam
+            Assert.AreEqual(0x4D619E, DayNight.BackdropTint(night, DayNight.Auto, true));
+            Assert.AreEqual(-1, DayNight.BackdropTint(night, DayNight.Day, true));
+            Assert.AreEqual(-1, DayNight.BackdropTint(night, DayNight.Auto, false));
+        }
+    }
+
+    public class StickSectorsTests
+    {
+        [Test]
+        public void Eight_sectors_with_wide_horizontals_dead_zone_and_8_degree_hysteresis()
+        {
+            Assert.AreEqual(-1, StickSectors.Sector(0, 0, -1));
+            Assert.AreEqual(-1, StickSectors.Sector(0.2f, 0, -1), "dx² + dy² ≤ chết² là không đẩy");
+            Assert.AreEqual(StickSectors.Right, StickSectors.Keys(StickSectors.Sector(1, 0, -1)));
+            Assert.AreEqual(StickSectors.Right | StickSectors.Up, StickSectors.Keys(StickSectors.Sector(1, 1, -1)));
+            Assert.AreEqual(StickSectors.Up, StickSectors.Keys(StickSectors.Sector(0, 1, -1)));
+            Assert.AreEqual(StickSectors.Left | StickSectors.Down, StickSectors.Keys(StickSectors.Sector(-1, -1, -1)));
+            Assert.AreEqual(0, StickSectors.Keys(-1));
+            float Rad(float deg) => deg * (float)Math.PI / 180;
+            (float x, float y) At(float deg) => ((float)Math.Cos(Rad(deg)), (float)Math.Sin(Rad(deg)));
+            var a29 = At(29); var a31 = At(31); var a37 = At(37); var a39 = At(39); var a23 = At(23); var a21 = At(21);
+            Assert.AreEqual(0, StickSectors.Sector(a29.x, a29.y, -1), "phải: 330°–30° (rộng 60)");
+            Assert.AreEqual(1, StickSectors.Sector(a31.x, a31.y, -1), "phải-lên: 30°–70°");
+            Assert.AreEqual(0, StickSectors.Sector(a37.x, a37.y, 0), "giữ cung cũ tới 30 + 8");
+            Assert.AreEqual(1, StickSectors.Sector(a39.x, a39.y, 0));
+            Assert.AreEqual(1, StickSectors.Sector(a23.x, a23.y, 1), "giữ cung cũ tới 30 − 8");
+            Assert.AreEqual(0, StickSectors.Sector(a21.x, a21.y, 1));
+            Assert.AreEqual(7, StickSectors.Of(329.9f));
+            Assert.AreEqual(4, StickSectors.Of(150));
+            Assert.AreEqual(5, StickSectors.Of(210));
         }
     }
 

@@ -173,7 +173,10 @@ namespace Games.UI.Screens
             colors.pressedColor = colors.selectedColor;
             return new InputStyle
             {
+                // Nền khung-12 (sqh.cu) như TextField "default" (com.d.sqk.aH, NinePatch 10/10/10/10, com.mh.q.sqk pad 18,
+                // tỉ lệ 0,8 ở 0x2438f6c); hệ số 9 mảnh như màn đăng ký. [Đo code ảnh; hệ số: Còn mở]
                 sprite = art.input,
+                pixelsPerUnitMultiplier = 1f / .48f,
                 font = art.heading,
                 fontSize = Size16,
                 text = Ink,

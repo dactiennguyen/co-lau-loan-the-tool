@@ -62,10 +62,10 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Cửa sổ có thanh tiêu đề: panel_dialog_white 9 mảnh (viền 10, thanh xanh cao 36; đo trên ảnh ×1: thanh tiêu đề ở hàng
-        /// 5…33), 4 góc frame_corner_* (vẽ 26), tấm tiêu đề title_plate (88 × 40, 9 mảnh) rộng 224 cao 35 lồi lên 4 trên mép khung,
-        /// chữ trắng đậm viền xanh, nút đóng btn_close 28 × 28 cách mép phải 30, mép trên 1,6. [Đo-ảnh 01: khung 102…966 × 7…488,
-        /// tấm tiêu đề 418…649 × 3…38, nút đóng 935…964 × 8…36]
+        /// Khung Dialog của game (com.g.e.sqba và các Dialog cùng skin): nền draw-bg-dlg-white = NinePatch(panel_dialog_white,
+        /// 20, 20, 44, 20) và bảng nội dung lùi đúng (20, 44, 20, 20); 4 góc com.g.e.sqas (Image 36 × 36); tấm tiêu đề com.g.e.sqiu
+        /// 240 × 40 giữa khung, đỉnh cao hơn mép khung 5; nút đóng btn-close Button 36 × 36 sát góc trên-phải khung. [Đo Frida 30/11
+        /// treewalk.js: Bạn bè, Nhiệm vụ, Sứ quân, Khu vực, Thư, Sự kiện, Bạch Hổ, Cài đặt cùng các số này; tiêu đề chelthmbd18]
         /// </summary>
         RectTransform Dialog(string name, string title, float x, float y, float w, float h,
             float growL = 0, float growT = 0, float growR = 0, float growB = 0)
@@ -74,18 +74,15 @@ namespace Games.UI.Screens
             // đo bằng edges.py trên ảnh (mép viền xanh nhạt), không phải dời từng phần tử bên trong.
             RectTransform root = Begin(name, false);
             float fw = w + growL + growR, fh = h + growT + growB;
-            // Lề 9 mảnh: 18 hai bên/dưới (gồm cả góc bo của vùng trắng), 44 trên (thanh xanh hàng 5…33 + góc bo) — lề nhỏ hơn làm
-            // góc bo trong bị kéo nhoè.
-            Image frame = Hu.Nine(root, "Frame", "ui/x1/panel_dialog_white", 18, 18, 44, 18, x - growL, y - growT, fw, fh, Edge.C);
+            Image frame = Hu.Nine(root, "Frame", "ui/x1/panel_dialog_white", 20, 20, 44, 20, x - growL, y - growT, fw, fh, Edge.C);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, fw, fh);
-            const float plateW = 224;
-            Image plate = Hu.Nine(f, "TitlePlate", "ui/x1/title_plate", 20, 20, 8, 8, (fw - plateW) / 2, -4 + growT * 0, plateW, 35);
-            Hu.Txt(plate.transform, "Title", title, 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, 35, Edge.TL, 1, Color.black); // chelthmbd18: trắng viền BLACK [Đo code com.mh.sqey]
+            const float plateW = 240, plateH = 40;
+            Image plate = Hu.Nine(f, "TitlePlate", "ui/x1/title_plate", 20, 20, 8, 8, (fw - plateW) / 2, -5, plateW, plateH);
+            Hu.Txt(plate.transform, "Title", title, 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH, Edge.TL, 1, Color.black); // chelthmbd18: trắng viền BLACK [Đo code com.mh.sqey]
             RectTransform content = Hu.Node(f, "Content", growL, growT, w, h);
-            // Nút đóng btn_close vẽ 34 × 34 sát góc trên-phải khung (phần thấy được đo ~27,5, ảnh 09 và 01).
-            Image close = Hu.Img(f, "Close", "ui/x1/btn_close", fw - 34, 0, 34, 34);
+            Image close = Hu.Img(f, "Close", "ui/x1/btn_close", fw - 36, 0, 36, 36);
             Hu.Click(close, Close);
             return content;
         }
@@ -121,7 +118,7 @@ namespace Games.UI.Screens
         /// <summary>Tab: tab_active vàng (đang chọn) / tab xanh (116 × 50 ×1, 9 mảnh), chữ trắng đậm viền tối.</summary>
         static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click)
         {
-            Image bg = Hu.Nine(parent, label, active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 10, x, y, w, h);
+            Image bg = Hu.Nine(parent, label, active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 14, x, y, w, h); // btn-tab NinePatch 14×4 [Đo Frida treewalk]
             Hu.Txt(bg.transform, "Label", label, 16, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, 1,
                 Color.black); // btn-tab / btn-tab-active: chelthmbd16 trắng viền BLACK [Đo code com.g.sqe.a()]
             Hu.Click(bg, click);
@@ -130,7 +127,7 @@ namespace Games.UI.Screens
 
         static void SetTab(Image tab, bool active)
         {
-            tab.sprite = Hu.Art != null ? Hu.Art.Sliced(active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 10) : null;
+            tab.sprite = Hu.Art != null ? Hu.Art.Sliced(active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 14) : null;
             var o = tab.GetComponentInChildren<Outline>();
             if (o != null) o.effectColor = Color.black;
         }
@@ -203,7 +200,7 @@ namespace Games.UI.Screens
                 }),
                 ("Thương quán", new (string, string, Action)[]
                 {
-                    ("unclassified/i-market", "Bảo Các", Market),                           // id 17 → Chợ trời com.g.e.sqdi [Suy luận] (HudWindowsB)
+                    ("unclassified/i-market", "Bảo Các", Market),                           // id 17 → Chợ trời com.g.e.sqdi [Đo trên máy p04: Menu → Bảo Các mở Chợ trời] (HudWindowsB)
                     ("ui/btn_topup", "Nạp Lượng", TopUp),                                    // id 18, chỉ khi IAP bật → com.g.g.sqag
                     ("unclassified/i-rank", "BXH", Ranking),                              // id 7 → com.g.e.sqfr, c2s/1254 (HudWindowsB)
                 }),

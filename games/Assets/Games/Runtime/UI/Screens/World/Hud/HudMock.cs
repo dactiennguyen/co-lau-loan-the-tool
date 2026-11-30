@@ -89,19 +89,10 @@ namespace Games.UI.Screens
             return cell;
         }
 
-        /// <summary>
-        /// Thông báo nổi của HUD: ảnh ui/toast_bg (420 × 44, com.d.sqk nạp "ui/toast_bg.png") chữ trắng giữa, dưới màn, tự mất sau 2 giây.
-        /// [Ảnh: Đo code; chỗ đặt, cỡ chữ, thời gian: Suy luận, chưa bắt được lớp vẽ toast]
-        /// </summary>
+        /// <summary>Thông báo nổi sau mỗi nút của dữ liệu giả: toast của game (<see cref="UiKit.Toast"/>, com.g.o.sqt).</summary>
         void HudToast(string text)
         {
-            if (string.IsNullOrEmpty(text)) return;
-            Transform old = hudRoot.Find("MockToast");
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image bg = Hu.Img(hudRoot, "MockToast", "ui/x1/toast_bg", (1068 - 420) / 2f, 500 - 72 - 44, 420, 44);
-            bg.transform.SetAsLastSibling();
-            Hu.Txt(bg.transform, "Text", text, 16, Color.white, false, TextAnchor.MiddleCenter, 0, 0, 420, 44);
-            UnityEngine.Object.Destroy(bg.gameObject, 2f);
+            if (!string.IsNullOrEmpty(text)) UiKit.Toast(hudRoot, text);
         }
 
         /// <summary>Đồ đang mặc trong 10 ô quanh nhân vật (cùng toạ độ với <see cref="EquipSlot"/>).</summary>
@@ -163,35 +154,46 @@ namespace Games.UI.Screens
             GameObject popup = block.gameObject;
             Hu.Click(block, () => UnityEngine.Object.Destroy(popup)).transition = Selectable.Transition.None;
 
-            const float W = 397, H = 356, X = 334.7f, Y = 69.4f;          // khung ngoài [Đo-ảnh 02]
-            const float IX = 20.6f, IY = 19.5f, IW = 360, IH = 270;        // vùng cuộn 360 × 270 [Đo code; chỗ Đo-ảnh]
-            const float Left = 12, Width = 335, Step = 20;                 // lề chữ, bề rộng vạch, bước dòng [Đo-ảnh; dòng = font 16]
-            Image frame = Hu.Nine(block.transform, "Frame", "ui/x1/panel_plain", 16, 16, 16, 16, X, Y, W, H);
+            // Bảng com.g.e.sqcl: nội dung 360 × (270 + 6 + 42) trong Table nền draw-bg-5 (lề = lề 9 mảnh 20) → 400 × 358 [Đo code],
+            // giữa vùng nội dung Dialog cao 494: góc trên-trái (334, 68) trên stage 1068 × 500 [Đo Frida skinprobe.js 30/11].
+            const float W = 400, H = 358, X = (1068 - W) / 2, Y = (494 - H) / 2;
+            const float IX = 20, IY = 20, IW = 360, IH = 270;              // vùng cuộn 360 × (380 − 110) ở lề 20 [Đo code]
+            // Nội dung com.g.a.sqe.a(Batch, món, x, y, w, h) nằm trong vùng cuộn, lùi lề nền 14 (panel_list): x 14, rộng 332. Dòng tên
+            // cách đỉnh 54, cao sqey.J.b() = (int)(lineHeight × 1,2) = 22 (com.a.sqd.b 0x6c84fc, chelthm_regular lineHeight 50 ở cỡ 48);
+            // vạch dưới dòng tên 5; dòng sau cách 10; mỗi dòng sqey.I.b() = 20. [Đo code]
+            const float Left = 14, Width = IW - 28, NameTop = 14 + 54, NameH = 22, Step = 20;
+            // Chỗ x của tên khi có biểu tượng hệ: Còn mở (code: x + sqds.b() + một số chưa đọc ra); giữ số cũ 35 đo trên ảnh 02.
+            // Nền "draw-bg-5" = NinePatchDrawable(com.d.sqk.Y) = NinePatch(ui/panel_plain, 20, 20, 20, 20) (skin 0x2686108, nạp 0x2426144). [Đo code]
+            Image frame = Hu.Nine(block.transform, "Frame", "ui/x1/panel_plain", 20, 20, 20, 20, X, Y, W, H);
             frame.raycastTarget = true; // chạm trong bảng không đóng bảng
             RectTransform f = frame.rectTransform;
             Corners(f, W, H);
-            Image inner = Panel(f, "Detail", IX, IY, IW, IH);
+            // Vùng cuộn "inventory-detail": nền NinePatch(ui/panel_list, 14, 14, 14, 14) (com.d.sqk.aB, nạp 0x24355a0). [Đo code]
+            Image inner = Hu.Nine(f, "Detail", "ui/x1/panel_list", 14, 14, 14, 14, IX, IY, IW, IH);
             RectTransform b = inner.rectTransform;
-            Image close = Hu.Img(f, "Close", "ui/x1/btn_close", W - 37, -14, 36, 36);
+            Image close = Hu.Img(f, "Close", "ui/x1/btn_close", W - 24, -12, 36, 36); // nút btn-close 36 ở (710, 56) [Đo Frida]
             Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
 
-            ItemSlot(b, "Icon", it, (IW - 48) / 2, 13.9f, 48, null);
+            // Ô 48: com.d.sqk.aM = ui/slot_empty (nạp 0x241a9ac) rồi hình món (com.g.a.sqe.a 0x26d9c28…0x26d9ecc). [Đo code]
+            Hu.Img(b, "IconFrame", "ui/x1/slot_empty", (IW - 48) / 2, 14, 48, 48);
+            ItemSlot(b, "Icon", it, (IW - 48) / 2, 14, 48, null);
             float nx = Left;
             if (it.element > 0)
             {
                 int ei = it.element == 1 ? 0 : it.element == 2 ? 1 : 2;
-                Image el = Hu.Img(b, "Element", "unclassified/elementsicon", 15.5f - 4, 77.8f - 11, 22, 22);
+                // com.mh.sqds.a(Batch, x, y, hệ): ô elementsicon 60 × 15 chia 4 (sqds.b/c = 15), đáy ở dòng tên − (22 + 15) / 2. [Đo code]
+                Image el = Hu.Img(b, "Element", "unclassified/elementsicon", Left, NameTop + 3, 15, 15);
                 if (Hu.Art != null && Hu.Art.Cell("unclassified/elementsicon", 4, ei) is Sprite cell) el.sprite = cell;
                 nx = 35;
             }
             bool quality = d.IsEquipment;
             string title = d.name + (it.plus >= 1 ? " +" + it.plus : "");
-            Label(b, "Name", title, 18, quality ? QualityOf(it.quality) : QualityOf(0), false, TextAnchor.MiddleLeft, nx, 77.8f - 12, IW - nx - Left, 24);
+            Label(b, "Name", title, 18, quality ? QualityOf(it.quality) : QualityOf(0), false, TextAnchor.MiddleLeft, nx, NameTop, IW - nx - Left, NameH);
             Image sep = UiKit.Image("Line", b, LineInk);
             sep.raycastTarget = false;
-            Hu.Put(sep.rectTransform, 12.9f, 93.3f, Width - 3, 1);
+            Hu.Put(sep.rectTransform, Left, NameTop + NameH + 5, Width, 1);
 
-            float cy = 108.9f; // tâm dòng đầu
+            float cy = NameTop + NameH + 10 + Step / 2; // tâm dòng đầu
             void Line(string name, string text, Color color)
             {
                 Label(b, name, text, 16, color, false, TextAnchor.MiddleLeft, Left, cy - 10, IW - Left * 2, 20);
@@ -240,8 +242,8 @@ namespace Games.UI.Screens
                 buttons.Add(("Vứt bỏ", () =>
                     UiKit.Confirm(current.transform, "Vứt bỏ", $"Vứt bỏ {d.name}? Món sẽ mất hẳn.", () => Done(MockWorld.Drop(s, bagSlot)))));
             }
-            // Nút com.g.c.sqa: rộng theo chữ + 30, cao 42 (ảnh 39); hàng nút giữa, cách 10. [Đo code cỡ; Đo-ảnh chỗ, cách]
-            const float bh = 39, gap = 10, by = 296;
+            // Hàng nút com.g.h.sqn cao 42, cách 8 [Đo code]. Rộng nút: Còn mở (com.g.c.sqa(chữ, font) cho max(140, chữ + 30), không khớp máy); giữ chữ + 30.
+            const float bh = 42, gap = 8, by = IY + IH + 6;                // hàng nút com.g.h.sqn cao 42, cách trên 6; nút cách 8 [Đo code]
             var widths = new List<float>();
             foreach (var bt in buttons)
             {
@@ -254,7 +256,7 @@ namespace Games.UI.Screens
             float bx = (W - total) / 2;
             for (int i = 0; i < buttons.Count; i++)
             {
-                Image bg = Hu.Nine(f, buttons[i].label, "ui/x1/btn_blue", 14, 14, 12, 12, bx, by, widths[i], bh);
+                Image bg = Hu.Nine(f, buttons[i].label, "ui/x1/btn_blue", 14, 14, 14, 14, bx, by, widths[i], bh); // com.d.sqk.ab: NinePatch(btn_blue, 14, 14, 14, 14) [Đo code]
                 Hu.Txt(bg.transform, "Label", buttons[i].label, 17, Color.white, true, TextAnchor.MiddleCenter, 0, 0, widths[i], bh, Edge.TL, 1, Hu.Hex(0x123a78));
                 Hu.Click(bg, buttons[i].act);
                 bx += widths[i] + gap;
@@ -263,7 +265,7 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Hòm thư: chạm một dòng thì khung phải hiện tiêu đề, người gửi, nội dung và quà đính kèm (ô vật phẩm, chạm xem chi tiết);
-        /// nút Nhận / Nhận hết nhận quà vào túi trên máy. [Chỗ đặt theo khung có sẵn của HudPanels.Mail; nội dung Suy luận]
+        /// nút Nhận / Nhận hết nhận quà vào túi trên máy. Chỗ đặt trong khung HudPanels.Mail: Còn mở (com.g.t.sqcy.layout chưa đọc hết).
         /// </summary>
         void MockMail(RectTransform f, RectTransform list, HudState s)
         {
@@ -280,7 +282,7 @@ namespace Games.UI.Screens
                 if (pick != null) pick.gameObject.SetActive(false);
                 s.mailExtras.TryGetValue(m, out HudState.MailExtra extra);
                 // com.g.t.sqda (0x37d9c44): tiêu đề font sqey.r (chelthm 16) màu sqb.p #0b1b59; người gửi, giờ font sqey.y
-                // (chelthm_regular 14) màu sqb.a #666666; nội dung đen; vạch sqb.u trước phần quà. [Đo code màu, font; chỗ Suy luận]
+                // (chelthm_regular 14) màu sqb.a #666666; nội dung đen; vạch sqb.u trước phần quà. [Đo code màu, font]; chỗ đặt: Còn mở.
                 Label(detail, "Title", m.title, 16, QualityOf(0), true, TextAnchor.MiddleLeft, 14, 10, 310, 22);
                 Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, 14, SetOffInk, false, TextAnchor.MiddleLeft, 14, 34, 310, 18);
                 Hu.Para(detail, "Body", extra?.body ?? "", 14, TextInk, false, TextAnchor.UpperLeft, 14, 58, 310, 150);

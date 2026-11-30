@@ -1,7 +1,8 @@
 # Cửa sổ HUD của remake (games/)
 
 Các cửa sổ mở từ HUD bản đồ (`games/Assets/Games/Runtime/UI/Screens/World/Hud/`), so với game 1.1.2 (vc9). Nhãn:
-**[Đo-bin]** đọc từ binary (jadx hoặc `libgdx-flashds.so`), **[Đo-ảnh]** đo trên ảnh chụp máy, **[Suy luận]** chưa kiểm được.
+**[Đo-bin]** đọc từ binary (jadx hoặc `libgdx-flashds.so`), **[Đo Frida]** đọc từ game đang chạy, **[Đo-ảnh]** đo trên ảnh chụp
+máy (chỉ để đối chiếu). Giá trị chưa đọc được từ code hay từ game ghi **CÒN MỞ** và có trong danh sách "Còn mở".
 
 ## Cách đọc chữ và bố cục từ binary
 
@@ -76,16 +77,16 @@ Màu chữ đo được [Đo-ảnh]:
   - Số Lượng và thỏi vàng, tâm y cách đỉnh thẻ 188.
   - Nút giá `btn_yellow` 122 × 43, cách đỉnh thẻ 270,5, chữ trắng viền tối ("20.000 đ").
 - **Công thức `com.g.g.sqai`** [Đo-bin Java]: dải đầu 48, thẻ rộng `min(146, (W − 60) / 6)`, cao trong khoảng 272…360. Khoảng
-  cách thật giữa hai thẻ là 12,5, không phải 8 [Đo-ảnh]. Remake dùng số đo; với hơn 6 gói thì thẻ hẹp lại [Suy luận].
+  cách thật giữa hai thẻ là 12,5, không phải 8 [Đo-ảnh]. Ô thẻ đã đọc bằng Frida (146 × 332, cách 8; xem "Bố cục đọc lúc chạy"); hơn 6 gói: CÒN MỞ.
 - **Chưa thấy trên máy:** `iap_card_hot` với dải `iap_ribbon` "HOT", thẻ đã mua `iap_card_off` "Đã mua", nhãn `iap_bonus`
-  "Tặng thêm n". Remake vẽ chúng ở chỗ ước lượng [Suy luận].
+  "Tặng thêm n". Chỗ vẽ: CÒN MỞ (giữ chỗ cũ).
 - **Chữ** [Đo-bin bảng chuỗi `sqag`]: "Nạp Lượng", "Lượng hiện có:", "Số dư:", "Tặng thêm ", "Chưa có giá", "Đã mua",
   "Đang xử lý", "Chờ duyệt", "Thử lại", "Đang tải danh sách gói...", "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.",
   "Chưa tải được giá từ cửa hàng.", "Lượng được gửi vào hộp thư sau khi thanh toán.",
   " giao dịch đang xử lý, Lượng sẽ về hộp thư.", "Nợ ", " Lượng vì đơn nạp bị hoàn tiền; …".
 - **Gói server:** `s2c/1249` (`com.mh.iap.sqb.f7959a = 1249`) mang `bool mở; sqc[] gói; String ghi chú`. Mỗi gói `com.mh.iap.sqc`:
   `String sảnPhẩm, int lượng, int tặngThêm, String tên, String nhãn, int thứ tự, bool hot, bool đãMua` [Đo-bin Java; thứ tự byte:
-  Suy luận].
+  CÒN MỞ].
 - **Dữ liệu giả** `HudState.topUpPacks`: 6 gói như ảnh, Gói 1–6, 16 / 40 / 80 / 160 / 240 / 412 Lượng, giá 20.000–500.000 đ.
   Bấm thẻ không làm gì. Không bao giờ bấm mua trên máy thật.
 
@@ -123,7 +124,7 @@ Màu chữ đo được [Đo-ảnh]:
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng, ảnh `chess_piece_0…6` khung đầu.
 - **Dữ liệu giả** `HudState.auto*`: 0 giờ, không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
-- **Chưa có ảnh:** cách vẽ dòng quái khi map có quái, và mọi phần dưới dải kỹ năng [Suy luận].
+- **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
 
 ## Sổ danh hiệu (com.g.r.sqa)
 
@@ -143,7 +144,7 @@ Màu chữ đo được [Đo-ảnh]:
     bảng vật phẩm (`3d4964`, lùi 12), "Cách lấy: …" màu cam `d17b2e`.
   - Danh hiệu chưa có thì không có nút Đeo.
 - **Chưa thấy trên ảnh:** chỗ nút "Đeo" / "Tháo" (dưới khung chi tiết, theo Java) và màu khi đã có hay sắp hết hạn
-  (`1f8a3a`, `d06a10` trong bảng chuỗi) [Suy luận].
+  (`1f8a3a`, `d06a10` trong bảng chuỗi): CÒN MỞ. Chỗ nút lấy từ hàm dựng Java (y 442).
 - **Chữ** [Đo-bin]: "Sổ danh hiệu", "Danh hiệu #" (khi không có tên), "Chưa có danh hiệu nào trong nhóm này.", "Cách lấy: ",
   "Đang tải...", "Chưa tải được Sổ danh hiệu.", "Máy chủ chưa phản hồi. Vui lòng thử lại!" (chờ 10 s).
   Thời hạn (`com.mh.ae.sqe`): "Vĩnh viễn", "Đã hết hạn", "Còn dưới 1 phút", "Còn … ngày … giờ … phút", "Đang đeo · ", "Chưa có".
@@ -167,7 +168,7 @@ Màu chữ đo được [Đo-ảnh]:
   - **Các bước:** "- …" cỡ 16, lùi 33,8, tâm y 125,1 + 20 × n. Bước xong xám `c1c2c3`, bước đang làm xanh `309232` có "(n/m)", bước
     sau đen `0d0e0f`.
   - **Mô tả:** đen, ngay sau bước cuối, xuống dòng ở khoảng 520.
-- **Tab Phụ:** "Chưa có thông tin nhiệm vụ." [Đo 11-panels.md + bảng chuỗi; chỗ căn: Suy luận].
+- **Tab Phụ:** "Chưa có thông tin nhiệm vụ." [Đo 11-panels.md + bảng chuỗi; regular16 BLACK, Frida treewalk 30/11 `t-quests-side.log`].
 - **Dữ liệu:** `s2c/39`, mở bảng không gửi gói. `HudState.quest*` có đúng các trường của gói. Dữ liệu giả là nhiệm vụ trong ảnh
   ("Chúa Tể Nguyệt Đàm", 5 bước).
 
@@ -181,12 +182,12 @@ Màu chữ đo được [Đo-ảnh]:
   - **Mỗi bạn:** tên cỡ 18 màu `0e1e5c` lùi 22,2 (tâm y 24,3); dòng hai "Lv 140 - Đang online" xanh `2f9131` cỡ 16 (tâm y 46);
     chấm `online` 13 ở (389,5; 29,5).
 - **Chữ dòng** (`com.g.a.sqc`) [Đo-bin]: "Lv " + cấp + " - Đang online" / " - Đang offline".
-- **Chưa thấy trên ảnh** [Suy luận]: chiều cao dòng (60, theo `com.g.t.sqbn.f5474a`; ảnh chỉ có một bạn), màu dòng offline, chấm
-  `stat8_offline`, popup khi chạm.
+- **Bước dòng 46** (hằng `com.g.a.sqc.a` = 46 đọc Frida; `sqbn.f5474a` khởi tạo 60 nhưng `sqbe.b()` nạp 46). Màu dòng offline
+  LIGHT_GRAY (Đo code `com.g.a.sqc.a`). Chấm `stat8_offline` và popup khi chạm: CÒN MỞ.
 - **Chữ khác** [Đo-bin]: "Bạn bè", "Chưa có bạn bè.", "Chat với ", "Xóa", "Xóa ", " khỏi danh sách bạn bè?", "Hủy".
 - **Popup:** `com.g.h.sqbe` dùng ảnh `popup_nub`, `popup_item_*`, `ic_action_*` [Đo-bin tên trường].
 - **Dữ liệu:** `c2s/1196` → `s2c/1196` (`i32 n` + bản ghi `com.mh.sqfd(int id, String tên, int cấp, bool online)`) [thứ tự byte:
-  Suy luận]. Dữ liệu giả: `HudState.friends` (NguoiChoiA/B/C). Xóa hỏi lại rồi chỉ xóa trên máy, không gửi gì.
+  CÒN MỞ]. Dữ liệu giả: `HudState.friends` (NguoiChoiA/B/C). Xóa hỏi lại rồi chỉ xóa trên máy, không gửi gì.
 
 ## Sứ quân (com.g.p.sqi)
 
@@ -195,7 +196,7 @@ Màu chữ đo được [Đo-ảnh]:
   `hud-clan-members` (p13-suquan-thanhvien), `hud-clan-log` (p13-suquan-nhatky). Dữ liệu giả `HudWindows.DemoClan`, tên là chỗ giữ chỗ.
 - **Khung:** 274,1…792,6 × 12,5…476,5; nội dung lùi 24,9, rộng 470,4 [Đo-ảnh p13].
 - **Tab** của thành viên thường: **"Tổng quan", "Hoạt động", "Thành viên", "Nhật ký"**, 113,3 × 30,5, bước 118,2, từ (24,9; 50,3)
-  [Đo-ảnh]. Tab "Đơn xin" không có ở tài khoản thành viên, nên có lẽ chỉ người có quyền mới thấy [Suy luận].
+  [Đo-ảnh]. Tab "Đơn xin" không có ở tài khoản thành viên (Frida treewalk 30/11); ai thấy tab này: CÒN MỞ.
 - **Tổng quan** [Đo-ảnh p13]:
   - Cờ lớn `sq_banner_n` 63 × 79 ở (28,5; 91,9).
   - Tên đậm 18 `0c1c5a`; "Cấp 3, 28 / 30 quân"; "Chủ soái: …" (`38445e`).
@@ -220,7 +221,7 @@ Màu chữ đo được [Đo-ảnh]:
 - **Nhật ký** [Đo-ảnh]:
   - Danh sách `panel_list` (20,3; 88,5) 479,5 × 339,7.
   - Dòng `row_card` 448 × 46,3, bước 52,8. Giờ "HH:mm dd/MM" xám 14, nội dung 16.
-- **Chưa vào sứ quân** (`c2s/1265 00` → 16 byte 0) [Đo-bin bảng chuỗi; Suy luận chỗ đặt, chưa có ảnh]:
+- **Chưa vào sứ quân** (`c2s/1265 00` → 16 byte 0) [Đo-bin bảng chuỗi; chỗ đặt CÒN MỞ]:
   - Ô "Tìm theo tên sứ quân" và nút "Tìm".
   - Mỗi dòng sứ quân: cờ, tên, "Cấp n, a / b quân", "Chủ soái: …", nút "Xin vào" (đã gửi đơn: "Huỷ đơn").
   - Dưới cùng: "<", "Trang n", ">", "12 châu", "Lập sứ quân".
@@ -382,7 +383,7 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Thư chưa đọc: tiêu đề chelthm14 `0b1b59`, người gửi regular14 `0b1b59`.
   - Thư đã đọc: cả hai `666666`.
   - Giờ regular14 `666666`; "quà" regular14 `ffa500`; "Chọn thư để xem nội dung.", "(Không có vật phẩm)" regular14 `666666`.
-  - `FIREBRICK` của `com.g.t.sqdf.e` không hiện ở 4 thư hiện có; có lẽ cho thư sắp hết hạn [Suy luận].
+  - `FIREBRICK` của `com.g.t.sqdf.e` không hiện ở 4 thư hiện có (CÒN MỞ).
 - **Cài đặt:**
   - Nhãn chelthm14 `0b1b59`.
   - Mốc thanh trượt ("50 %", "tối đa 120 %") regular14 `5a6a80`.
@@ -397,6 +398,73 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   không bắt được, ví dụ tên thành viên không phải Chủ soái; với những chữ này vẫn dùng giá trị code (`d06a10` của `com.g.p.sqcj`).
 - **Bảng màu `sqb`** đã được agent khác sửa ở mục trên: `v` = `Color(0, 0, 0, 0.75)` là bóng của các font `sd`. Remake vẽ bóng này cho
   nhãn hàng sự kiện (`Shadow` 1 đơn vị). Không màu nào remake đang dùng dựa trên ánh xạ cũ của `w`/`x`/`v`.
+
+## Bố cục đọc lúc chạy (treewalk.js, 30/11) — thay các số đo ảnh ở trên
+
+Luật 30/11: số nào không đọc từ code hay từ game đang chạy thì là "Còn mở", không suy luận. Các mục nhóm A ở trên có số đo ảnh;
+những số dưới đây thay chúng, và mã (`HudWindowsA.cs`, `HudSettingsWindow.cs`, `HudWindows.Dialog`) đã theo các số này.
+
+**Cách đọc.** Có ba script, đều trong `.claude/skills/mock-ui/scripts/frida/`, đều chỉ đọc:
+- `treewalk.js` đi cả cây scene2d. Mỗi actor ghi lớp, hộp trên stage, chữ, font và màu Label, drawable (lớp, inset 9 mảnh, cỡ vùng ảnh),
+  pad của Table và trạng thái checked của Button.
+- `heapfields.js` / `statfields.js` đọc trường của đối tượng đang sống và trường tĩnh.
+- `treeshow.py LOG` in cây theo hộp y xuống như remake dùng.
+
+Log và ảnh ở `captures/ui2-2026-11-30/tree/`. Toạ độ chữ lấy từ lệnh vẽ `com.a.sqd` (`nativecolors.js`). Ở `a13`/`a14`, tham số
+là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 phải.
+
+| Chỗ | Đọc được | Nguồn |
+|---|---|---|
+| Khung Dialog chung | NinePatch `panel_dialog_white` 20/20/44/20 (bảng nội dung lùi đúng chừng đó); góc `sqas` 36; tiêu đề `sqiu` 240 × 40, đỉnh cao hơn khung 5; nút đóng 36 × 36 sát góc trên-phải; tab `btn-tab` NinePatch 14 bốn phía, TextButton 116 × 32 | treewalk: 8 cửa sổ |
+| Cửa sổ quá cao bị thu | Sổ danh hiệu 1068/1143 = 0,9344, Bản thân 1068/1079 (gốc Dialog lớn hơn stage) | treewalk |
+| Bạn bè | khung 300,70 468 × 354; ScrollPane (20, 44) 428 × 290; danh sách lùi 14; tên regular18 (24, 14), dòng hai regular16 (24, 36); bước dòng 46 (hằng `com.g.a.sqc.a` = 46) | treewalk + sqd + statfields |
+| Nhiệm vụ | khung 233,65 602 × 364; tab (183 / 301, 44); nội dung (20, 76) 562 × 268, chữ lùi 14; tên đỉnh 14, bước 36 + 20n, mô tả ngay sau | treewalk + sqd |
+| Sổ danh hiệu | khung 700 × 518 (thu 0,9344 ở 207,4; 4,8); tab y 46, rộng 116 / 138 / 116 / 116 ở x 103 / 221 / 361 / 479; danh sách (20, 86) 340 × 400, dòng (50, 106 + 66n) 280 × 60, chữ (66, 11) / (66, 33); chi tiết hình (372, 86) 308 × 72, khung (372, 162) 308 × 272, tên đỉnh 14, trạng thái 42, mô tả 65 dòng 20; nút Đeo / Tháo y 442 (Java) | treewalk + sqd + jadx |
+| Sứ quân | khung 274,16 520 × 462; tab x 24 + 118n, y 46; Tổng quan, Hoạt động, Thành viên, Nhật ký: mọi hộp và chữ như chú thích trong mã | treewalk + sqd |
+| Tự động | khung 284,14 500 × 466 (nội dung 460 ở (20, 44), cuộn 348, nút 130 × 40 ở (185, 400)); mọi nhãn chelthm14, CheckBox 32, số thứ tự 1…7 dưới quân | stagewalk + jadx |
+| Nạp Lượng | khung `sqf` (34, 42) 1000 × 454; ScrollPane `sqj` (58, 78) 952 × 400; `sqai`: đầu 48, ô thẻ 146 × 332, cách 8, lề 18; chữ đầu và thẻ theo lệnh vẽ | heapfields + treewalk + sqd |
+| Cài đặt | khung 274,22 520 × 450; nội dung cuộn 480 × 1112 với đủ các mục của 1.1.2 (đã dựng lại: thêm Chữ thông báo, Rung máy, TỰ ĐỘNG, ÂM THANH, Âm lượng, THÔNG BÁO, TÀI KHOẢN); ảnh thanh chọn `set_seg_track/on/press` (sqh cK/cL/cM) và thanh trượt `set_slider_*` (sqh fm/fn/fo/fp) đọc từ bảng chuỗi `sqeq`/`sqeu`; ô sửa đồ mờ 0,35 khi tắt "Tự sửa" | treewalk + bảng chuỗi |
+| Khu vực | khung 314,78 440 × 339; màu đỏ của số khu và "n/20" theo trường `g` = 2 của `com.mh.squd` (không theo số người: 15/20 cũng đỏ); `HudState.zoneStatus` | heapfields + sqd |
+| Thư / Sự kiện / Bạch Hổ | khung 166,23 736 × 448 / 286,79 495 × 337 / 233,13 602 × 469 | treewalk |
+| Chỉ số Bản thân | `com.g.t.sqax`: a = Cường Lực, Nội Lực, Thân Pháp, Thể Lực; b = 6 chỉ số; c = byte [0, 2, 1, 0]; d 40, e 5, f 5, g 24 | statfields |
+
+### Còn mở (nhóm A, phần chung, Cài đặt)
+
+- **Phải trả lại cài đặt "Bảng ghép" trên máy.** Ngày 30/11, một lần vuốt để cuộn Cài đặt đã kéo nhầm thanh "Bảng ghép" từ 100 %
+  xuống 50 % (dump `t-settings.log` trước lúc vuốt vẫn ghi 100 %). Lệnh chạm nút + để trả lại bị chặn. Người dùng cần chỉnh lại
+  100 % trên máy.
+- **Luật tô đỏ chỉ số Bản thân.** Byte `sqax.c` = [0, 2, 1, 0], và nhân vật hệ Lôi có Thân Pháp (c = 1) đỏ. Muốn biết luật (c so
+  với hệ nào) cần đọc một nhân vật hệ khác hoặc đọc mã `sqax.draw` 0x36dc9f0. Remake chưa tô.
+- **Màu chữ mục đang chọn của thanh chọn Cài đặt.** Label đọc là trắng, nhưng ảnh cho thấy nâu, nên màu đổi lúc vẽ. Remake giữ 3a2400.
+- **Màu cam (ORANGE) của khu.** Trường `g` = 1 đã thấy ở một lần đọc, nhưng chưa đọc màu cùng lúc.
+- **FIREBRICK của `sqdf.e` trong Hòm thư.** Bốn thư đều có i/j = true, nên chưa gặp trường hợp dùng màu này.
+- **Hình vẽ tay của lớp tự vẽ** (không có trong cây actor):
+  - nền dòng `com.g.p.sqce` / `sqcb` (`sqen.draw`) và nền ScrollPane "inventory";
+  - thanh `com.g.p.sqat`;
+  - rãnh, viên, núm trong `sqeq` / `sqeu`;
+  - ảnh thẻ Nạp trong ô (lùi ~2, xuống 11,5 trên ảnh), tấm tiêu đề cam, nhãn vàng, hình `iap_pile`, nút giá của Nạp;
+  - chấm online và popup của Bạn bè;
+  - bước dải kỹ năng và ô tích con trong Tự động.
+
+  Các chỗ này giữ số đo ảnh cũ. Cần hook native vẽ (NinePatch / SpriteBatch.draw trong `libgdx.so`), chưa làm.
+- **Trạng thái chưa có trên máy:** chưa vào sứ quân, nút của Chủ soái, Đeo / Tháo khi đã có danh hiệu (chỗ nút lấy từ Java), bạn
+  offline, thẻ HOT / đã mua / tặng thêm.
+- **Bản đồ thế giới 1.1.2** (`com.g.e.sqbz`, màn scene2d mới): chưa dump bố cục, remake chưa dựng lại.
+- **Bản thân:** đã dump (`t-self*.log`, thu 0,9898). Khung khớp số cũ, nhưng chưa đổi từng phần tử bên trong theo dump.
+- **Chuyển sang Còn mở (rà soát 30/11, chưa đọc được từ code hay Frida).** Mã giữ giá trị hiện có, có chú thích
+  "CÒN MỞ" ở từng chỗ:
+  - **Joystick:** núm đi tối đa 40 (cần hằng của `com.g.t.sqct`). Vùng chạm đã sửa theo Frida thành actor `sqct` 449 × 250 ở góc
+    dưới-trái, thay 260 × 260.
+  - **Ô nhập tf-18:** nền chưa đọc (`default`/`tf-14` dùng `khung-12`).
+  - **Chữ thời hạn danh hiệu:** thứ tự ghép trong `com.mh.ae.sqe.a8` 0x2305760.
+  - **Bản đồ thế giới:** chữ đỏ theo vùng đang chọn hay vùng đang đứng (lần đọc Frida đứng đúng ở Thanh Khê nên không phân biệt được).
+  - **Lật hình may mắn:** thẻ do `com.g.t.sqfs` tự vẽ. Lưới 172 × 172 ở (34, 58) và khung chi tiết (225, 44) 250 × 200 đã đọc
+    (treewalk); ảnh thẻ thì chưa.
+  - **Cụm góc phải (`com.g.t.sqfq` tự vẽ):** nền mờ sau tên map, ảnh chấm đỏ thư, cách lật nửa dưới của ô Khu.
+  - **Bảng nhiệm vụ HUD:** trạng thái thu lại (khoảng trượt −290).
+  - **Trò chuyện:** kênh mở đầu khi bấm nút mở rộng khung chat.
+  - **Phúc lợi:** ảnh icon từng tab.
+  - **Màn hẹp hơn 1068:** cách game thu nhỏ.
 
 ## Bản thân: thứ tự ảnh chờ ô trang bị
 
@@ -422,7 +490,7 @@ Làm ngày 30/11 trên game 1.1.2 (jadx `captures/apk-1.1.2-vc9/`, `lib/libgdx-f
 1. **Đọc binary**, lúc điện thoại không chạy game. Chữ lấy từ bảng chuỗi riêng của từng lớp trong file `.so`: mỗi lớp native có một vùng chuỗi kết thúc bằng `special_clinit_<id>_…`, chuỗi đã gộp chung giữa các lớp nên có chữ nằm ở lớp khác. Cỡ lấy từ hằng Java và hằng float/int trong native.
 2. **Ảnh máy** cùng ngày, `captures/ui2-2026-11-30/` (p04 Bảo Các, p06 Thế Giới, p07/p08-wel-* Phúc lợi, p15 Cộng đồng, p17 BXH, p20 Cẩm nang). Máy 2400 × 1080, **lỗ camera bên phải** ở các ảnh này, nên đơn vị stage = px × 500 / 1080 (không trừ 93 như ảnh UI1). Đo từng mép trên ảnh rồi chồng mock bằng `compare.py --crop 0,0,2307,1080`; mọi cửa sổ khớp mép trong khoảng ±2 đơn vị. Màu chữ lấy ở điểm tối nhất của vùng chữ.
 
-Nhãn: **[Đo-bin]** đọc từ mã, **[Đo ảnh]** đo trên ảnh máy 30/11, **[Đo]** đo trên gói, **[Suy luận]** còn ước lượng.
+Nhãn: **[Đo-bin]** đọc từ mã, **[Đo ảnh]** đo trên ảnh máy 30/11, **[Đo]** đo trên gói, **[Còn mở]** chưa đọc được từ code hay Frida (giữ số cũ, xem "Còn mở (nhóm B)").
 
 Mã: `games/Assets/Games/Runtime/UI/Screens/World/Hud/HudWindowsB.cs` (Thế Giới, Cộng đồng, Bảo Các, BXH), `HudGuide.cs` (Cẩm nang), `HudWelfareB.cs` (tab Phúc lợi, hộp Nạp đầu), `HudStateB.cs` (dữ liệu theo hình gói). Mở bằng `WorldHud.Open`: `world`, `world-empty`, `chat-near`, `community`, `market`, `market-sell`, `market-selling`, `ranking`, `ranking-N`, `guide`, `guide-N`, `welfare-online`, `welfare-thanks`, `welfare-groupbuy`, `welfare-giftcode`, `welfare-firstcharge`, `firstcharge`. Mock: `hud-<tên>` (khối `// HUD group B` trong `UiMock.cs`, số liệu xếp theo các ảnh). Thêm hình vào `Resources/HudArt.asset` bằng `scratchpad/hud-b/hud-art-add.py KEY…`.
 
@@ -430,7 +498,7 @@ Toạ độ dưới đây là đơn vị stage. Với cửa sổ có khung sqba 
 
 ### Thế Giới: cửa sổ "Trò chuyện"
 
-Menu id 5 → `com.g.e.sqkb` (chuỗi lớp 1261), hằng 720 × 436 [Đo-bin]. Menu mở ở tab Thế giới [Đo ảnh p06]; nút mở rộng của khung chat nhỏ mở ở tab Lân cận [Suy luận].
+Menu id 5 → `com.g.e.sqkb` (chuỗi lớp 1261), hằng 720 × 436 [Đo-bin]. Menu mở ở tab Thế giới [Đo ảnh p06]; nút mở rộng của khung chat nhỏ mở ở tab nào: [Còn mở], remake mở Lân cận.
 
 | Phần | Giá trị | Nguồn |
 |---|---|---|
@@ -441,7 +509,7 @@ Menu id 5 → `com.g.e.sqkb` (chuỗi lớp 1261), hằng 720 × 436 [Đo-bin]. 
 | Ô nhập | (17,8; 407) 620,6 × 38; gợi ý Thế giới "Chat thế giới mất N lượng / tin" (404041, 16), N = 1 trên ảnh | [Đo ảnh] |
 | Gửi | `btn_blue` (648,4; 408) 87 × 37 | [Đo ảnh] |
 | Gợi ý kênh khác | "Tab Chung chỉ để xem; chọn một kênh để chat", "Nhập để chat lân cận", "Nhập để chat sứ quân", "Chọn một tin riêng để trả lời", "Kênh Hệ thống chỉ để xem; chọn một kênh để chat" | [Đo-bin], chưa chụp |
-| Màu tin | ảnh không có tin nào; remake dùng bản đậm của màu kênh khung chat nhỏ | [Suy luận] |
+| Màu tin | màu kênh `sqba.a(kênh)` [Đo Frida]; cách cửa sổ dùng màu đó cho nội dung tin: chưa thấy tin thật | [Còn mở] |
 | Gói | nhận Lân cận `s2c/1174`, Thế giới `s2c/1205`, Riêng `s2c/1199`; gửi Thế giới chưa bắt (09-players-chat.md) | [Đo] |
 
 Tên và chữ chat chèn ký tự rộng 0 sau `<` trước khi vào Text rich text (`NoTags`), nên tin server không thành thẻ được.
@@ -470,7 +538,7 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 | Trang | "Trang n/N" fe0505 17 tâm (444; 373); mũi tên vàng `unclassified/arrow` 22 × 25 ở x 502,7 (trang trước: lật ngang, ẩn ở trang 1) | [Đo ảnh]; [Đo-bin] tên `sqh.t` |
 | Làm mới | `btn_blue` (733; 353,6) 137 × 39 | [Đo ảnh] |
 | Tiền | 3 ô `box_money` 159,5 × 31 ở x 18 / 187,7 / 358, y 407,5; hình 23, số 020202 17 | [Đo ảnh] |
-| Tab Bán, Đang bán | "Chọn vật phẩm trong hành trang để rao bán", "Bạn chưa ký gửi vật phẩm nào.", dòng `com.g.a.sqi` "Rút về", "Hết hạn, sẽ về hộp thư" | [Đo-bin]; bố cục [Suy luận], chưa chụp |
+| Tab Bán, Đang bán | "Chọn vật phẩm trong hành trang để rao bán", "Bạn chưa ký gửi vật phẩm nào.", dòng `com.g.a.sqi` "Rút về", "Hết hạn, sẽ về hộp thư" | [Đo-bin]; bố cục [Đo Frida walkall], xem mục Chợ trời dưới |
 | Gói | mở: `c2s/116` → `s2c/116`; trang: `c2s/1192 (u8 0; i32 mục; i32 trang)` (14-npc.md) | [Đo CT1] |
 
 Remake chỉ dựng UI: Mua, lật trang, Làm mới, Rút về đều báo "Chưa nối máy chủ".
@@ -507,9 +575,9 @@ Remake chỉ dựng UI: Mua, lật trang, Làm mới, Rút về đều báo "Ch�
 | Nội dung | tiêu đề đậm 0c1c5a 22,5 ở x 27, tâm y 32,7; đường kẻ cbab74 rộng W − 54 ở y 56 với hình thoi e8bb5f giữa | [Đo ảnh] |
 | Chữ | 3e3e3e 17, bước dòng ~26; phần `**…**` cam đậm c45d13; dòng "- **X:** …" in cam cả "- X:"; dòng xuống không thụt; ngắt ở bề rộng W − 46 | [Đo ảnh] |
 | Lưới icon | luôn 4 cột chia đều bề rộng; icon 40; nhãn đậm 0c1c5a 14 dưới đỉnh icon 39; bước hàng 72 | [Đo ảnh] |
-| Hình mã icon | `art:x` → `unclassified/x`, `chess:n` → khung đầu `chess_piece_n`, `element:n` → ô n của `elementsicon`, `skill:n` → `battle_skill` | [Đo ảnh] cho `chess:` và `art:`; còn lại [Suy luận] |
+| Hình mã icon | `art:x` → `unclassified/x`, `chess:n` → khung đầu `chess_piece_n`, `element:n` → ô n của `elementsicon`, `skill:n` → `battle_skill` | [Đo ảnh] cho `chess:` và `art:`; `element:`, `skill:` [Còn mở] |
 
-Remake đặt bố cục theo màn 1068 × 500, thu nhỏ đều khi màn hẹp hơn [Suy luận]. Không gửi gói. Đổi tab giữ được dòng tô vàng: `Clear` tách con khỏi cha trước khi Destroy.
+Remake đặt bố cục theo màn 1068 × 500, thu nhỏ đều khi màn hẹp hơn: [Còn mở] (game đặt theo rộng màn thật). Không gửi gói. Đổi tab giữ được dòng tô vàng: `Clear` tách con khỏi cha trước khi Destroy.
 
 ### Phúc lợi: các tab ngoài Điểm danh
 
@@ -530,10 +598,10 @@ Toạ độ trong bảng là toạ độ của trang Phúc lợi (= stage − (1
 
 | Tab | Bố cục [Đo ảnh] | Chữ | Gói |
 |---|---|---|---|
-| Online (`sqv`) | "Quà thăng cấp:" nhãn vàng, "Cấp hiện tại: N", nút đỏ, thẻ 141 × 196 bước 150, nhãn "Lv.N", ô quà ở y +89. "Quà online:" nhãn tím, "Hôm nay đã online N phút", nút tím, thẻ 124 × 172 bước 134, nhãn "N'". Hàng cuộn tới thẻ đầu chưa nhận; hết thì cuộn tới cuối (ảnh: cuộn sát phải, thẻ đầu bị che) [quy tắc Suy luận] | [Đo-bin sqv] | `LEVEL_UP` (65), `ONLINE_DAILY` (21); Nhận quà `c2s/1233 i64 sự kiện` |
+| Online (`sqv`) | "Quà thăng cấp:" nhãn vàng, "Cấp hiện tại: N", nút đỏ, thẻ 141 × 196 bước 150, nhãn "Lv.N", ô quà ở y +89. "Quà online:" nhãn tím, "Hôm nay đã online N phút", nút tím, thẻ 124 × 172 bước 134, nhãn "N'". Hàng cuộn tới thẻ đầu chưa nhận; hết thì cuộn tới cuối (ảnh: cuộn sát phải, thẻ đầu bị che); quy tắc cuộn [Còn mở] | [Đo-bin sqv] | `LEVEL_UP` (65), `ONLINE_DAILY` (21); Nhận quà `c2s/1233 i64 sự kiện` |
 | Tri ân (`sqae`) | "Quà nạp:" và "Quà tiêu:" đều nhãn vàng, nút đỏ; "Đã nạp N" / "Đã tiêu N" + thỏi vàng; "Chưa đạt mốc" 96291f khi chưa đủ mốc nạp nào. Thẻ 126,7 × 174,4 bước 134, nhãn "N [thỏi vàng]", ô quà ở y +75. Hộp xám 87 % × 40 dưới quà, chữ trắng đậm hai dòng ("+10% EXP / +5% Xu khóa") | [Đo-bin sqae]; "Chưa đạt mốc" [Đo ảnh] | `RECHARGE_TOTAL`, `SPEND_TOTAL`; dòng thêm vào `Milestone.note` |
 | Mua chung (`sqs`) | "Mở bán đến hết ngày dd-MM-yyyy" 5d2f17 đậm 16 bên trái; "Càng nhiều người mua, quà càng nhiều." 82331f 14 bên phải. Huy hiệu `gift_medal` 60 và thanh `gift_bar_track`/`gift_bar_fill` 583 × 24 ghi "n/N" (N = mốc lớn nhất). Mỗi gói: nhãn vàng "Tên:", máng có thẻ gói `gift_pack_gold` 164 × 157 (tên, 2 ô quà, nút vàng "Mở khoá"/"Mua thêm") rồi thẻ mốc 129 × 176,7 bước 136, nhãn số người mua; khối mỗi gói cao 249 | [Đo-bin sqs] | `com.mh.m.sqe` (chưa bắt gói); quà thẻ gói vào `GroupPack.rewards` |
-| Giftcode (`sqn`) | Máng trái 378 × 393, có vé `gift_ic_ma_qua` 64, "Nhập mã quà tặng của bạn:" 5c2e16 đậm 18, ô `gift_input` 330,6 × 54 (gợi ý 826450 16), hai dòng "Lưu ý…" 82321e đậm 14, "Phần thưởng…" 826450 14, nút vàng "Xác nhận" 140,5 × 34. Máng phải 497 × 393, có nhãn vàng "Danh sách mã quà" và dòng `gift_row_dim` 472 × 72; mã đã nhập ghi xám 96877d, "Đã nhập" bên phải | [Đo-bin sqn] | `c2s/1278 u8 0` lúc mở Phúc lợi [Suy luận: danh sách mã] |
+| Giftcode (`sqn`) | Máng trái 378 × 393, có vé `gift_ic_ma_qua` 64, "Nhập mã quà tặng của bạn:" 5c2e16 đậm 18, ô `gift_input` 330,6 × 54 (gợi ý 826450 16), hai dòng "Lưu ý…" 82321e đậm 14, "Phần thưởng…" 826450 14, nút vàng "Xác nhận" 140,5 × 34. Máng phải 497 × 393, có nhãn vàng "Danh sách mã quà" và dòng `gift_row_dim` 472 × 72; mã đã nhập ghi xám 96877d, "Đã nhập" bên phải | [Đo-bin sqn] | `c2s/1278 u8 0` lúc mở Phúc lợi; gói này có phải danh sách mã không: [Còn mở] |
 | Nạp đầu (`sqb`, hộp riêng) | khung `gift_frame` 996 × 450 ở (36, 44); nút đóng (1012, 28); mỗi mốc một cột `gift_column_red` 245,6 × 359, bước 290 từ x 121; nhãn `gift_price_tab` 188 × 43 ("20K", 5d2901 đậm 20); ô quà quanh giữa cột; nút vàng "Nạp" 140,5 × 34 | "Quà Nạp Đầu", "Nạp" [Đo-bin] | `FIRST_CHARGE` |
 
 G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy.
@@ -599,7 +667,7 @@ Java xác nhận hai chỗ dùng: ô Giftcode có `fontColor = sqd.f3807a` và `
 - `sqba.a(kênh)` (native a19, bảng nhảy `kênh − 2`): 2 → p d6d6d6, 3 → q ffb347, 4 → r 8fe07a, 5 → s ff9ac1, kênh khác → t ff7a6e.
 - Ô nhập: `fontColor = Color.WHITE`, `messageFontColor = Color.LIGHT_GRAY` (Java).
 
-Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]" màu 8fe07a). Các kênh còn lại theo thứ tự tab [Suy luận].
+Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]" màu 8fe07a). Frida sau đó đọc đủ cả 6 kênh (bảng "Rà soát" dưới).
 
 **Lớp khác** [Đo code]:
 
@@ -611,10 +679,10 @@ Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]
 
 | Chỗ | Trước | Sau | Nguồn |
 |---|---|---|---|
-| Chữ xanh đậm của cả nhóm B: nhãn, tên, đầu bảng, tên món, chữ tin chat | 1c2a5e / 0c1c5a (đo) | 0b1b59 | sqb.p [Đo code]; chữ tin chat [Suy luận] |
+| Chữ xanh đậm của cả nhóm B: nhãn, tên, đầu bảng, tên món, chữ tin chat | 1c2a5e / 0c1c5a (đo) | 0b1b59 | sqb.p [Đo code]; chữ nội dung tin chat [Còn mở] |
 | Giá "Giá: N", "Trang n/N" (Chợ trời) | ff0101 / fe0505 (đo) | fe0000 | sqb.r [Đo code] |
 | Thời gian còn (Chợ trời) | fe7f01 | ff7f00 | sqb.s [Đo code] |
-| Tên món theo phẩm chất 1/2/3 | 1f9a2e / 2a62d0 / 9a2fc8 | 0f7a24 / 1565c0 / 8e24aa | sqb.w/x/y [Đo code]; gán phẩm chất [Suy luận] |
+| Tên món trong danh sách Chợ trời | 1f9a2e / 2a62d0 / 9a2fc8 theo phẩm chất | luôn 0b1b59 (Frida: "Lôi Kiếm", "Ma Kiếm", "Tiên Kiếm" đều 0b1b59) | [Đo Frida] |
 | Số tiền (Chợ trời), số hạng ≥ 4 (BXH), "Chưa có tin nhắn nào." | 020202 / 101010 | 000000 | đo trên ảnh là đen tuyền; Color.BLACK [Đo ảnh] |
 | "Đạt lúc …" (BXH) | 808080 | 7f7f7f | Color.GRAY trong com.g.a.sqj [Đo code] |
 | Gợi ý ô nhập Trò chuyện | 404041 | 3f3f3f | Color.DARK_GRAY, skin tf [Đo code] |
@@ -705,6 +773,93 @@ Frida còn chụp được hai phần remake chưa dựng:
 - Lịch tháng của Điểm danh nằm dưới phần cuộn: "Tháng 11 / 2026" chelthm16 5c2e16, thứ "T2"…"CN" chelthm14 6e503c, ngày đã qua chelthm14 96877d, ngày khác 5c2e16, "Đã điểm danh 9 / 30 ngày" chelthm14 5c2e16. Mốc tháng có "9 / 28 ngày" chelthmbd14 trắng, "7 ngày" chelthm14 6e503c.
 - Thanh "52 / 180 phút" chelthmbd14 trắng của phần Quà online.
 
+### Rà soát theo luật "phải confirm từ REA, không suy luận" (30/11)
+
+**Đọc tĩnh:**
+
+- **Skin `com.g.sqe.a()`**: trace bằng `jni/trace.sh 0x26513e0 309192`.
+- **BXH `com.g.e.sqfr.c()`** (0x2b8ffcc). Các lệnh gọi:
+  - `new ScrollPane(list, skin)` ở 0x2b99574;
+  - `setScrollingDisabled(true, false)`;
+  - `setFadeScrollBars`;
+  - `setOverscroll`.
+- **Chợ trời `com.g.e.sqdi`**: cs `inventory`.
+- **Quà online `com.g.g.sqv.draw`** (0x2fb0f98). Chuỗi "n / N phút" được vẽ bằng `sqd.a(batch, x, y, w, h, text)` ở 0x2fb9238.
+
+**Đọc lúc chạy**, Frida 17.2, chỉ gọi hàm tĩnh và đọc field, không hook. Script `scratchpad/hud-b/frida/chan.js`, log `captures/ui2-2026-11-30/frida-b/chan2.log`:
+
+- `com.mh.d.sqf.a(int)` cho tên kênh;
+- `com.g.t.sqba.a(int)` cho màu kênh;
+- giá trị các field Color tĩnh.
+
+Lần chạy này game đang mất kết nối, rồi về màn đăng nhập. Tôi không đăng nhập lại: skill quy định máy chỉ được đọc, không đăng nhập. Nên chưa có lần `stagewalk` mới. Bố cục dưới đây lấy từ các log stagewalk/nativecolors mà nhóm A đã chụp (`captures/ui2-2026-11-30/frida/b*-s.log`, `b*-n.log`).
+
+| Mục | Trước | Kết quả | Nguồn |
+|---|---|---|---|
+| Số kênh của từng tab chat | thứ tự tab (cũ) | 0 Chung, 1 Lân cận, 2 Thế giới, 3 Sứ quân, 4 Riêng, 5 Hệ thống (`com.mh.d.sqf.a`), khớp `HudState.Chat*` | [Đo Frida] |
+| Màu dòng chat theo kênh | gán theo bảng nhảy (cũ) | `sqba.a`: 0 d6d6d6, 1 d6d6d6, 2 ffb347, 3 8fe07a, 4 ff9ac1, 5 ff7a6e; tên 9fd3ff. Kênh Chung trước đây vẽ ff7a6e, nay d6d6d6 | [Đo Frida] |
+| Màu thứ hai Cẩm nang | c45d13 [Đo ảnh] | `com.g.i.sqf.b` = c45c12 | [Đo Frida, field tĩnh] |
+| Bảng `com.g.g.sqd`, `sqb`, `sqba`, `com.g.i.sqf.a` | thứ tự khai báo | đọc từng field lúc chạy, khớp hết (sqd.a…l, sqb.a…y) | [Đo Frida] |
+| Thanh cuộn BXH | chưa vẽ | ScrollPane style `default`: vScroll `kscroll` = ui/scroll_track_v.png, knob `scroll` = ui/scroll_knob_v.png, sát mép phải vùng cuộn, mờ khi không cuộn (`setFadeScrollBars`) | [Đo code] |
+| Thanh cuộn Chợ trời | chưa vẽ | ScrollPane style `inventory`: cùng `kscroll`/`scroll` | [Đo code] |
+| BXH cột Hạng / Tên / Cấp | đo ảnh | nhãn đầu bảng x 320 w 64, x 384 w 232, x 616 w 112, đỉnh 137 (stage, y xuống). Khớp remake (tâm 352 / 500 / 672) | [Đo Frida stagewalk b4] |
+| Tab BXH, Cẩm nang | đo ảnh | nhãn tab rộng 88, bước 118 | [Đo Frida stagewalk b4, b5] |
+| Hàng mục Chợ trời | đo ảnh | nhãn chip x 121 + 122·k, w 92, tâm y 118. Khớp remake (tâm 167,5, bước 122) | [Đo Frida stagewalk b3] |
+| Tab Trò chuyện, nút Gửi, ô ẩn chat | đo ảnh | "Gửi" tâm (849; 440), ô ẩn chat (198; 390…406). Khớp remake | [Đo Frida stagewalk b1] |
+| Ô Cộng đồng | đo ảnh | nhãn x 352 / 476 / 600, w 116 (bước 124), đỉnh 287 | [Đo Frida stagewalk b2] |
+| Lưới icon Cẩm nang | 4 cột chia đều [Đo ảnh] | ô nhãn rộng 154, bước 162, ô đầu cách mép bảng 33 | [Đo Frida stagewalk b5]; đã sửa code |
+| Lịch tháng Điểm danh | chưa dựng | "Tháng m / yyyy", T2…CN, số ngày (ngày đã điểm danh và hôm nay 5c2e16, ngày khác 96877d), "Đã điểm danh n / N ngày", "n / 28 ngày", "7…28 ngày"; mọi chữ đặt đúng toạ độ vẽ lúc chạy. Trang Điểm danh cuộn dọc, cao 1100 | [Đo Frida nativecolors b6-welfare]; đã dựng |
+| Chữ "52 / 180 phút" của Quà online | chưa dựng | chelthmbd14 trắng, tâm trang (736; 477) | [Đo Frida nativecolors b6-online]; đã dựng chữ |
+| Bảo Các mở "Chợ trời" | chưa chắc (cũ) | Frida walkall: Dialog đang mở là `com.g.e.sqdi` (30/11) | [Đo Frida] |
+
+#### Chợ trời đọc bằng walkall (30/11, lượt 2)
+
+Game đang ở Làng Thanh Khê. Một phiên Frida không hook (`scratchpad/hud-b/frida/walkall.js`), mở Menu → Bảo Các, rồi bấm tab Bán và tab Đang bán. Log nằm ở `captures/ui2-2026-11-30/frida-b/wa-market-*.log` và `nc-dangban.log`. Không mua, không rao bán. Toạ độ stage, gốc trên-trái. [Đo Frida]
+
+| Phần | Giá trị |
+|---|---|
+| Dialog đang mở | `com.g.e.sqdi`, tức Bảo Các mở đúng Chợ trời |
+| Khung (sqas) | (87, 19) 894 × 456; nút đóng 36 × 36 ở (945, 19); tiêu đề sqiu 240 × 40 ở (414, 14) |
+| Tab (sqfj) | TextButton 116 × 32 ở (107, 65), (225, 65), (343, 65); tab cuối rộng 125; hình tab 26 × 26 |
+| Hàng mục | ScrollPane (107, 99) 854 × 38, cuộn ngang (maxX 250); chip 120 × 28, bước 122, ở y 104; "Vật Phẩm Khác" rộng 126 |
+| Danh sách Mua | ScrollPane (107, 137) 854 × 230, thanh cuộn rộng 15, knob tối thiểu 15 × 24, **luôn hiện** (fadeScrollBars false); nội dung sqar (121, 151), lề 14 |
+| Hàng dưới | sqdt 260 × 30 ở (404, 380) ("Trang n/N"); nút Làm mới (sqff) 140 × 42 ở (821, 374) |
+| Tab Bán | nhãn "Chọn vật phẩm trong hành trang để rao bán" regular14, màu actor 416cae, (107, 99) 267 × 26, canh trái; ScrollPane (107, 125) 854 × 290; lưới túi sqck (121, 139) 826 × 262: ô 48, cách 2, lề 14 (hằng sqck), 16 cột |
+| Tab Đang bán | ScrollPane (107, 99) 854 × 268, sqar (121, 113); "Bạn chưa ký gửi vật phẩm nào." regular16 đen; hàng dưới như Mua |
+| Tên món | regular16 0b1b59 cho mọi món, cả đồ có phẩm chất. Remake bỏ màu theo phẩm chất |
+
+#### Còn mở (nhóm B)
+
+- **Khung và cỡ của các cửa sổ**:
+  - Gồm: chỗ đặt, rộng, cao của khung, panel, thẻ dòng (BXH, Chợ trời), ô quà, thẻ mốc, ô nhập.
+  - Hiện vẫn là số đo trên ảnh p04–p20. Các log stagewalk cũ chỉ có Label, không có khung, panel hay ảnh.
+  - Đã thử: viết `scratchpad/hud-b/frida/walkall.js`, duyệt mọi actor của Dialog đang mở, có x/y/w/h, drawable và thông tin ScrollPane. Chưa chạy được vì game mất kết nối ở lượt này.
+  - Cần: chạy `walkall.js` cho từng cửa sổ khi game đang ở trong bản đồ.
+- **Cỡ chữ không có trong log Frida**: chữ trên nút ảnh của Phúc lợi, chữ trên huy hiệu BXH. Phông thì đã có.
+- **Chợ trời, phần chưa đọc**:
+  - Bố cục trong thẻ món (396 × 66,7: ô hình, chữ, nút "Rút về") vẫn là số đo trên ảnh: walkall không thấy actor con vì com.g.a.sqar tự vẽ.
+  - Chỗ mũi tên trong sqdt.
+  - Lề trên của lưới túi tab Bán (remake dùng 2).
+  - Ô tiền: không phải actor.
+- **Khung các cửa sổ khác** (Trò chuyện, Cộng đồng, BXH, Cẩm nang, Phúc lợi) vẫn đo trên ảnh; walkall chưa chạy cho chúng.
+- **Tab mở khi bấm mở rộng khung chat nhỏ**: chưa đọc listener com.g.t.sqba (remake mở Lân cận).
+- **Chạm ra ngoài khung chat nhỏ thì đóng**: chưa đọc listener.
+- **Ảnh nền ô nhập của Trò chuyện** (remake dùng input_bg): style tf-18 có background, chưa đọc tên ảnh.
+- **Cẩm nang**:
+  - nền hai cột (remake dùng panel_list);
+  - cỡ hình icon và khối figure;
+  - mã `element:`, `skill:` (com.mh.n.sqf.b chưa đọc);
+  - cách co khi màn hẹp.
+- **`c2s/1278 u8 0` có phải danh sách mã quà không.**
+- **Vị trí cuộn của hàng thẻ Phúc lợi**: log nativecolors b6-online có thẻ đầu "Lv.21" ở x 61 trong nội dung, tức hàng **không** cuộn tới cuối khi mọi mốc đã nhận. Quy tắc "cuộn tới thẻ đầu chưa nhận" vẫn chưa có nguồn, và chỗ cuộn khi có thẻ chưa nhận chưa đọc được. Cần đọc `ScrollPane.getScrollX()` lúc chạy (`walkall.js` có in sẵn).
+- **Lịch Điểm danh**: chữ đã đúng toạ độ, nhưng ô nền từng ngày, dấu đã điểm danh, thanh mốc tháng và quà mốc chưa có.
+  - Chúng được vẽ bằng `Batch` trong `com.g.g.sql.a25`/`b26`.
+  - Tên ảnh `gift_cal_cell` / `gift_cal_today` / `gift_cal_missed` có trong GameAssets, nhưng chưa thấy lệnh vẽ nào gắn với chúng.
+- **Thanh tiến độ phía sau "52 / 180 phút"**:
+  - `sqd.a(batch, q, r, s, …)`, với q, r, s tính trong `sqv.a6` (0x2faaa38) từ float 24, 200, 360, 216.
+  - Đã đọc: các hằng float và các field được gán. Chưa đọc: giá trị cuối cùng lúc chạy.
+- **Màu chữ tin chat ngay trong cửa sổ Trò chuyện**: màu `sqba.a(kênh)` đã có, nhưng chưa thấy tin thật nào trên máy để xác nhận cách `com.g.e.sqkb` dùng màu đó.
+
 ### Còn thiếu (nhóm B)
 
 - Thanh cuộn dọc của BXH và Chợ trời.
@@ -737,7 +892,7 @@ Nội dung giả:
 - Hòm thư 5 thư, 3 thư có quà (Xu khóa, đá, Tăng Kinh Nghiệm, nón, bình, danh hiệu). Chạm thư hiện nội dung và quà; **Nhận**/**Nhận hết** đưa quà vào túi (Xu khóa vào ví).
 - Chợ trời (vũ khí cấp 51/101 đủ ba phẩm chất), Sổ danh hiệu (10 danh hiệu thật), Phúc lợi, BXH (tên `NguoiChoiA`… là tên giữ chỗ), vài dòng chat.
 
-**Bảng chi tiết vật phẩm** (chạm một ô trong Bản thân hay quà trong thư): làm theo code ngày 30/11, xem mục ngay dưới. Nút: đồ đang mặc **Cởi ra**, **Sửa chữa** (tốn 1 Búa Sửa Chữa); đồ trong túi **Trang bị** hay **Sử dụng** (bình, Tăng Kinh Nghiệm, trứng), **Vứt bỏ** (hỏi lại). Nút **Sắp xếp** dồn túi. Mọi nút chỉ đổi dữ liệu trên máy; thông báo sau mỗi nút vẽ bằng ảnh `ui/toast_bg` (420 × 44, `com.d.sqk` nạp ảnh này) [chỗ đặt, cỡ chữ: Suy luận].
+**Bảng chi tiết vật phẩm** (chạm một ô trong Bản thân hay quà trong thư): làm theo code ngày 30/11, xem mục ngay dưới. Nút: đồ đang mặc **Cởi ra**, **Sửa chữa** (tốn 1 Búa Sửa Chữa); đồ trong túi **Trang bị** hay **Sử dụng** (bình, Tăng Kinh Nghiệm, trứng), **Vứt bỏ** (hỏi lại). Nút **Sắp xếp** dồn túi. Mọi nút chỉ đổi dữ liệu trên máy; thông báo sau mỗi nút là toast của game (`UiKit.Toast`, xem [Toast và hộp Thông báo](#toast-và-hộp-thông-báo)).
 
 <a id="bảng-vật-phẩm-màu-theo-code"></a>
 
@@ -748,32 +903,66 @@ Nội dung giả:
 | Phần | Theo code | Nguồn |
 |---|---|---|
 | Khung bảng | `com.g.e.sqcl` (Dialog "Chi tiết vật phẩm", không modal, không làm tối nền): bảng 360 × 380 (dọc: min(360, 0,82 × rộng)), nền skin `draw-bg-5`, góc `sqas` 36, vùng cuộn `inventory-detail` 360 × (380 − 110), hàng nút `com.g.h.sqn` cao 42 cách trên 6, nút đóng `btn-close` 36. Chạm ra ngoài bảng thì đóng | jadx `com/g/e/sqcl.java` [Đo code] |
-| Chỗ đặt | khung ngoài 397 × 356 giữa màn; vùng trong lề 20,6 / 19,5; nút đóng lồi ra góc trên-phải | ảnh 02 [Đo ảnh] |
-| Ô vật phẩm | ô 48 giữa trên cùng (`com.d.sqk.aM` + `sqf.a(Batch, x, y)`), cách trên 14 | `com.g.a.sqe.a` 0x26d997c [Đo code cỡ, Đo ảnh chỗ] |
-| Tên | biểu tượng hệ (`sqds`) rồi tên + `" +"` + cấp cường hoá, font `sqey.J` (chelthm_regular 18), căn trái; màu `com.mh.s.sqm.b(món, phẩm chất)` | 0x26daf90 [Đo code] |
+| Chỗ đặt | bảng có nền `draw-bg-5` (lề 9 mảnh 20 thành lề của Table) nên khung ngoài 400 × 358, giữa vùng nội dung Dialog (cao 494): góc (334, 68); vùng cuộn (354, 88) 360 × 270; nội dung `com.g.t.sqcn` (368, 102) 332 × 242 (lùi 14); hàng nút `sqn` (354, 364) 360 × 42; nút đóng `Button` 36 × 36 ở (710, 56), tức (rộng − 24, −12) so với khung | jadx `sqcl` + skin [Đo code]; đọc sống bằng `scripts/frida/skinprobe.js` khi bảng đang mở (30/11) [Đo Frida] |
+| Ô vật phẩm | ô 48 giữa trên cùng (`com.d.sqk.aM` = `ui/slot_empty` rồi `sqf.a(Batch, x, y)`), ở đỉnh nội dung; nội dung lùi lề nền vùng cuộn 14 (`panel_list`) | `com.g.a.sqe.a` 0x26d997c [Đo code] |
+| Tên | dòng tên cách đỉnh nội dung 54, cao `sqey.J.b()` = (int)(lineHeight × 1,2) = 22 (`com.a.sqd.b` 0x6c84fc; `chelthm_regular.fnt` lineHeight 50 ở cỡ 48); biểu tượng hệ `com.mh.sqds` 15 × 15 (`elementsicon` 60 × 15 chia 4) đáy ở dòng tên − (22 + 15)/2; tên + `" +"` + cấp cường hoá, font `sqey.J` (chelthm_regular 18), căn trái; màu `com.mh.s.sqm.b(món, phẩm chất)`. Các dòng sau: vạch ở dòng tên + 22 + 5, dòng đầu ở + 10, mỗi dòng `sqey.I.b()` = 20 | 0x26da21c…0x26ddae8 [Đo code] |
 | Màu phẩm chất | `sqm.h` = {`sqb.p`, `sqb.w`, `sqb.x`, `sqb.y`}: Thường **0b1b59**, Hiếm **0f7a24**, Quý **1565c0**, Sử Thi **8e24aa**; tên phẩm `sqm.g` = {Thường, Hiếm, Quý, Sử Thi}. Món không có phẩm chất (bình…) dùng `sqb.p` | clinit `sqm` 0x1edbb98 [Đo code; ảnh: Hiếm 1b8030→0f7a24, bình 162661→0b1b59] |
 | Vạch dưới tên | 1 điểm, `Batch.setColor(sqb.u)` **b4cce0**, dưới dòng tên 5 | 0x26dd91c [Đo code; ảnh b4cce0 đúng] |
 | "Phẩm chất: X" | font `sqey.I` (chelthm_regular 16): nhãn `Color.BLACK`, tên phẩm màu phẩm chất; chỉ đồ mặc (`sqm.a`) | `com.g.a.sqe.a` static 0x26ec388 [Đo code] |
 | "Yêu cầu cấp: N" | `Color.BLACK`, **`Color.RED`** khi cấp nhân vật (`sqcc.M`) thấp hơn cấp mặc (`sqr.i`) | 0x26df3f8 [Đo code] |
 | "Độ bền: r/l" | `BLACK`, **`RED`** khi r × 100 / l < 30 | 0x26e1468 [Đo code] |
-| Dòng chỉ số | `sqf.v[i].a()` màu **`Color.BLUE`** (0000ff), dạng "+ 62 sức tấn công" | 0x26e3be0 [Đo code; ảnh 1011fe] |
+| Dòng chỉ số | `sqf.v[i].a()` màu **`Color.BLUE`** (0000ff); `com.mh.s.sqj.a()` (0x1ed4f60) thay "#" trong mẫu it0 bằng "+ " + số (âm: "- " + trị tuyệt đối), nên "+ 62 sức tấn công" | 0x26e3be0 [Đo code; ảnh 1011fe] |
 | Dòng bộ đồ | `sqe.b(món)`: dòng đang có `sqb.t` **165526**, chưa có `sqb.a` **666666**. Món của ảnh 02 không có dòng nào; dữ liệu giả chưa có bộ đồ nên bỏ dòng "Bộ cùng hệ" cũ | 0x26e580c [Đo code] |
 | Mô tả | `sqr.c` màu `BLACK` | 0x26e6c34 [Đo code] |
 | Khác giới tính | `RED`, chữ `sqf.n`: "Đồ giành cho NAM", "Đồ giành cho NỮ", "Giành cho cả NAM & NỮ" | 0x26e862c, clinit `sqf` [Đo code] |
 | Sửa chữa | đồ có độ bền tối đa ≥ 1: "Cần " + `sqr.m` + " búa để sửa chữa" (hay "Không thể sửa chữa"), vẫn màu `RED` | 0x26ea478 [Đo code; ảnh fc1112] |
-| Nút | `com.g.c.sqa`: cao 42, rộng max(140, chữ + 30) trong hàng `sqn` (cách 8, lề 12). Ảnh máy: nút xanh `btn_blue` cao 39, rộng chữ + 30 (Cởi ra 77, Sửa chữa 89, Sử dụng 80,5, Vứt bỏ 78), cách 10 | jadx [Đo code], ảnh 02/03 [Đo ảnh] |
+| Nút | hàng `com.g.h.sqn` cao 42, cách 8, lề 12; nút `btn_blue` NinePatch 14/14/14/14. Hàm dựng `com.g.c.sqa(chữ, font)` cho rộng max(140, chữ + 30), nhưng ảnh máy có nút rộng chữ + 30 (Cởi ra 77, Sửa chữa 89): **rộng nút còn mở** (cần đọc `Rectangle` của từng nút bằng Frida `skinprobe.js`) | jadx [Đo code] |
 
 Ô vật phẩm (`com.mh.s.sqf.a(Batch, x, y)`, 0x1e94760; dùng cho túi, ô trang bị, quà thư, bảng chi tiết):
-- ô 48; hình theo `sqr.e` (icon); ổ khoá `sqh.h` (lock2) góc trên-trái cách 3 khi món bị khoá;
+- ô 48; hình theo `sqr.e` (icon) qua `com.mh.q.sqg.a(Batch, icon, x, y, …)` ("SmallImage": đọc file `offline/` + "i" + số + ".dat" bằng `com.tlgdx.twelvelord.sqx.b`, tức thư mục asset tải về trên máy, không có trong APK) [Đo code `sqg.e` 0x1d5c444, `sqg.d` 0x1d5b958]; ổ khoá `sqh.h` (lock2) góc trên-trái cách 3 khi món bị khoá;
 - chữ góc dưới-phải, căn phải (Align 16) cách phải 3, cách dưới 3, font `sqey.t` (chelthm 14, viền đen 1, bóng 1);
 - đồ cường hoá (`field0` ≥ 1): "+N" màu **`Color.GOLD` ffd700** [Đo code; ảnh ffd701];
 - món xếp chồng: số lượng màu trắng [Đo code; ảnh fefefe].
-- Hình icon của máy là bộ mới hơn bộ trong `GameAssets/items` (ví dụ Kiếm Anh Hùng nền xanh trên máy, nền be trong i128.png), nên màu nền ô còn khác ảnh máy cho tới khi cập nhật bộ icon.
+- Trong bảng chi tiết, ô hình vẽ `com.d.sqk.aM` = `ui/slot_empty` (khung xanh) trước rồi mới vẽ hình món [Đo code: nạp `aM` 0x241a9ac, vẽ trong `com.g.a.sqe.a` 0x26d9c28].
 
-Thư (`com.g.t.sqda` 0x37d9c44, `com.g.t.sqdc` 0x37e41ac): tiêu đề font `sqey.r` (chelthm 16) màu `sqb.p` 0b1b59; người gửi, giờ font `sqey.y` (chelthm_regular 14) màu `sqb.a` 666666; nội dung đen; vạch `sqb.u`; quà là ô 48 bước 50, thư đã nhận vẽ mờ (`Batch.setColor` alpha 0,4) [Đo code màu, font, cỡ; chỗ đặt trong khung HudPanels: Suy luận].
+Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.sqcx`) chứa hai ScrollPane: nội dung `com.g.t.sqda` (rộng − 28) và hàng quà `com.g.t.sqdc`; `sqcy.layout` (0x37ec870) đặt hai ScrollPane bằng `setBounds`. `sqda.draw` (0x37d9c44): tiêu đề font `sqey.r` (chelthm 16) màu `sqb.p` 0b1b59; người gửi, giờ font `sqey.y` (chelthm_regular 14) màu `sqb.a` 666666; nội dung đen; vạch `sqb.u`. `sqdc.draw` (0x37e41ac): quà là ô 48 bước 50, thư đã nhận vẽ mờ (`Batch.setColor` alpha 0,4) [Đo code].
 
-Còn chưa đọc được: ảnh của nền skin `draw-bg-5` và `inventory-detail` (remake dùng `panel_plain` và `panel_list`, giống ảnh máy), trường `com.d.sqk` của khung ô `aM` và của `toast_bg`, lớp vẽ toast.
+**Skin của bảng** (`com.g.sqe.a()` 0x26513e0, đọc bằng `scripts/jni/trace.sh`; tên trường `com.d.sqk` → file theo `com.d.sqk.b` 0x241991c) [Đo code]:
+
+| Kiểu skin | Là gì | Lề 9 mảnh (trái, phải, trên, dưới) |
+|---|---|---|
+| `draw-bg-5` (nền bảng chi tiết) | NinePatchDrawable(`sqk.Y`) = `ui/panel_plain` | 20, 20, 20, 20 (nạp 0x2426144) |
+| `draw-bg-dlg-white` | `sqk.X` = `ui/panel_dialog_white` | 20, 20, 44, 20 |
+| `draw-title-bg` | TextureRegion(`sqk.W` = `ui/title_plate`) | |
+| WindowStyle `default` (hộp Thông báo) | NinePatchDrawable(`sqk.aF`) = `ui/window_bg`, tiêu đề chelthmbd18 | 30, 30, 30, 30 |
+| `inventory`, `inventory-no-bar`, `inventory-detail` (ScrollPane) | nền `sqk.aB` = `ui/panel_list` | 14, 14, 14, 14 (nạp 0x24355a0) |
+| góc `sqas(S, T, U, V, 36)` | `ui/frame_corner_tl/tr/bl/br` | |
+| `btn_blue` / `btn_gray` | `sqk.ab` / `sqk.ah` | 14, 14, 14, 14 |
+| toast | `sqk.aa` = `ui/toast_bg` | 110, 110, 11, 11 |
+| hộp nổi `com.g.o.sqi` | `sqk.Z` = `ui/notice_bg` | 110, 110, 0, 0 |
+
+Ô trang bị của Bản thân (`com.g.h.sqp`, clinit 0x30a4538) [Đo code]: ô i (cột trái 0–4 trên xuống, cột phải 5–9) giữ món loại `a[i]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ `h[i]` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}. Vậy danh hiệu (loại 7) nằm ô trái dưới cùng, ảnh chờ huy hiệu (3); loại 6 (không có món nào) là ô tóc. `ItemCatalog.EquipKind` theo đúng bảng này (test `Slots_follow_the_game_slot_tables`).
+
+<a id="toast-và-hộp-thông-báo"></a>
+
+#### Toast và hộp Thông báo
+
+**Toast** (`UiKit.Toast`, dùng cho mọi màn): hệ `com.g.o.sqt` (Group, giữ danh sách), `sqy` (hàng đợi, hằng số), `sqz` (một toast), `squ` (Actor vẽ), `sqv` (bố cục) [Đo code]:
+- `squ.draw` (0x32f9598): NinePatch `sqk.aa` (`toast_bg`, lề 110/110/11/11) phủ hộp actor, màu nhân alpha; chữ font `sqey.r` (chelthm 16) trắng, căn giữa (`sqg.a(…, align 1)`).
+- Rộng (`sqv.a1`, `a3`, `b2`): tối đa max(220, min(600, rộng stage − 64)); rộng = max(220, min(tối đa, ceil(chữ) + 168)); chữ xuống dòng ở rộng − 168.
+- Cao (`sqv.a4`): max(44, ceil(chữ) + 22).
+- Chỗ (`sqv.a5` 0x3309024): toast mới nhất có tâm ở 0,58 × cao stage tính từ dưới; toast cũ hơn xếp lên trên, cách 6; tối đa 3 (`sqy.a`).
+- Thời gian (`sqy.a(String)` 0x3313c68): max(2, min(min(8, 4,5 + 0,75 × (số dòng − 1)), 1,8 + 0,035 × số ký tự)) giây; số dòng theo ký tự xuống dòng (`sqy.b`).
+
+**Hộp Thông báo** (`UiKit.Notice`) như `com.g.e.sqg` (jadx) [Đo code]: Dialog kiểu `default` (nền `window_bg`), modal, không làm tối nền; lề Dialog 10, bảng 5; tiêu đề Label `lb-white-18` màu `sqb.p` 0b1b59, giữa; lời `lb-regular-16` màu BLACK, giữa, xuống dòng, rộng 600, cách trên 6; nút "Đóng" `btn-gray-bd-16` 100 × 36, cách trên 10.
+
+**Còn mở** (đã thử, chưa đọc ra; giữ số cũ, không suy luận):
+- **Rộng nút của bảng chi tiết.** `com.g.c.sqa(chữ, font)` cho rộng max(140, chữ + 30) nhưng ảnh máy có Cởi ra 77, Sửa chữa 89, nên nút này dùng hàm dựng khác. Lần Frida 30/11 đọc mảng nút của `com.g.h.sqn` lỗi (tên trường sai), script đã sửa (tìm trường theo kiểu `Array`/`Rectangle`). Coordinator dặn mỗi lần chỉ gắn Frida một lần (game rớt mạng sau một lần gắn), nên chưa đọc lại. Remake giữ rộng = chữ + 30.
+- **Chỗ x của tên khi có biểu tượng hệ.** Code: x + `sqds.b()` (15) cộng một số đọc từ ô nhớ chưa rõ (0x26dabd4); ảnh máy cho 35 so với mép vùng cuộn. Remake giữ 35.
+- **Nền ô của món trong túi và ô trang bị.** Hình icon trên máy (`files/dyncache2/offline-a2/i*.dat`, nạp qua `com.mh.q.sqg`) **giống từng byte** `GameAssets/items` (i0, i2, i128, i171, i175 kéo về và giải mã ngày 30/11). Vậy nền xanh của Kiếm Anh Hùng trên máy không phải do bộ icon mới, mà do code vẽ ô (`com.mh.s.sqf.a` gọi `com.mh.q.sqd.a(Batch, F, F, I, I)` khi đồ có cường hoá, chưa đọc). Remake vẽ đúng hình icon, nền ô còn khác máy.
+- **Chi tiết thư:** chỗ đặt hai ScrollPane trong `com.g.t.sqcy.layout` (0x37ec870, `setBounds` theo `max/min` của các hằng 54, 14, 96, 53) chưa đọc hết; chưa đọc sống vì chỉ được gắn Frida một lần (đã dùng cho bảng chi tiết). Remake giữ chỗ đặt cũ trong khung HudPanels.Mail.
+- **Toast:** phần kẹp mép trong `sqv.a5` (hằng 146 và −8) và đường mờ vào/ra (`sqy` 0,15 / 0,3 / 0,15) chưa đọc chỗ dùng; remake mờ 0,25 giây như trước.
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
 
-UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-item`, `mock-item-worn`, `mock-item-potion`, `mock-equip` (mặc ba món từ túi rồi về bản đồ), `mock-mail`, `mock-self-stats`, `mock-quests`, `mock-titles`, `mock-market`, `mock-welfare`, `mock-ranking` (khối `// ===== MOCK DATA` trong UiMock.cs). Các kịch bản khác của UiMock tắt dữ liệu giả (`MockWorld.Enabled = false`) để giữ số so ảnh của mình.
+UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-item`, `mock-item-worn`, `mock-item-phone`, `mock-item-potion`, `mock-notice`, `mock-toast`, `mock-equip` (mặc ba món từ túi rồi về bản đồ), `mock-mail`, `mock-self-stats`, `mock-quests`, `mock-titles`, `mock-market`, `mock-welfare`, `mock-ranking` (khối `// ===== MOCK DATA` trong UiMock.cs). Các kịch bản khác của UiMock tắt dữ liệu giả (`MockWorld.Enabled = false`) để giữ số so ảnh của mình.

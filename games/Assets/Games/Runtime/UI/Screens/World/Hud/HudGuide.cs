@@ -51,11 +51,11 @@ namespace Games.UI.Screens
     {
         /// <summary>
         /// Cẩm nang (Menu id 9): com.g.e.sqbw, toàn màn (rộng W = sqo.f(), cao H = sqo.g()) [Đo-bin Java]. Nền draw-bg-vn-1 phủ màn
-        /// (sqat.a(drawable, W, H)) — ảnh ui/bg_fullscreen trong skin [Suy luận gán]. Tiêu đề sqiu(draw-title-bg, 240, 24) "Cẩm nang",
+        /// (sqat.a(drawable, W, H)) = ui/bg_fullscreen.png (skin 0x2655550, 0x2655bcc) [Đo code]. Tiêu đề sqiu(draw-title-bg, 240, 24) "Cẩm nang",
         /// hàng cao 44, padTop −4; hàng tab com.g.t.sqfj cao 32; bảng dưới pad 12: danh sách mục com.g.i.sqh rộng min(330, 0,42 ×
         /// (W − 24)) cao H − 100, nội dung com.g.i.sqd rộng W − 24 − 330 − 8, cách 8; nút đóng 36 × 36 [Đo-bin Java]. Dòng mục
         /// com.g.i.sqk: icon 30 × 30 padLeft 12, chữ padLeft 12 cỡ 0,8; cao dòng 46 (sqh.f4358a) [Đo-bin]. Nội dung: pad 4/15/10/15
-        /// [Đo-bin], khối chữ/icon/hình [Suy luận cỡ]. Nền hai cột panel_list [Suy luận]. Không gửi gói (11-panels.md).
+        /// [Đo-bin], lưới icon ô 154 bước 162 [Đo Frida stagewalk b5]; cỡ hình icon và khối figure: [Còn mở]. Nền hai cột panel_list: [Còn mở]. Không gửi gói (11-panels.md).
         /// </summary>
         public void Guide()
         {
@@ -67,7 +67,7 @@ namespace Games.UI.Screens
             var cover = bg.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = 1376f / 768;
-            // Bố cục tính cho màn 1068 × 500 của máy chụp (game tính theo rộng màn thật); màn hẹp hơn thì thu nhỏ đều. [Suy luận]
+            // Bố cục tính cho màn 1068 × 500 của máy chụp (game tính theo rộng màn thật); màn hẹp hơn thì thu nhỏ đều. [Còn mở]: game đặt theo rộng màn thật, chưa đọc cách co.
             RectTransform fitter = Hu.Fill(screen, "Fit");
             fitter.gameObject.AddComponent<HudFitWidth>().width = Hu.W0;
             RectTransform root = Hu.Node(fitter, "Page", 0, 0, Hu.W0, Hu.H0, Edge.C);
@@ -166,13 +166,15 @@ namespace Games.UI.Screens
                 {
                     const int perRow = 4;
                     const float size = 40;
-                    float cw = w / perRow;
+                    // Ô nhãn icon rộng 154, bước 162, ô đầu cách mép bảng nội dung 33 (stagewalk b5-camnang: nhãn x 383/545/707/869,
+                    // bảng nội dung bắt đầu ở x 350). [Đo Frida]
+                    const float cw = 162;
                     y += 6;
                     for (int i = 0; i < block.icons.Length; i++)
                     {
-                        float ix = x + cw * (i % perRow), iy = y + 72 * (i / perRow);
+                        float ix = 33 - 4 + cw * (i % perRow), iy = y + 72 * (i / perRow);
                         GuideIconImage(body, "Icon " + b + "." + i, block.icons[i].icon, ix + (cw - size) / 2, iy, size);
-                        Hu.Txt(body, "IconLabel " + b + "." + i, block.icons[i].label, 14, GuideInk, true, TextAnchor.MiddleCenter, ix, iy + 39, cw, 20);
+                        Hu.Txt(body, "IconLabel " + b + "." + i, block.icons[i].label, 14, GuideInk, true, TextAnchor.MiddleCenter, ix + 4, iy + 39, 154, 20);
                     }
                     y += 72 * ((block.icons.Length + perRow - 1) / perRow) + 4;
                 }
@@ -241,7 +243,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Hình theo mã Cẩm nang: art:tên → unclassified/tên; chess:n → khung đầu của chess_piece_n (dải 7 khung);
-        /// element:n → ô n của elementsicon (4 ô); skill:n → battle_skill [Suy luận].</summary>
+        /// element:n → ô n của elementsicon (4 ô); skill:n → battle_skill: [Còn mở], chưa đọc com.mh.n.sqf.b.</summary>
         static Image GuideIconImage(Transform parent, string name, string reference, float x, float y, float size)
         {
             string kind = reference ?? "", arg = "";

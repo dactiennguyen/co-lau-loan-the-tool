@@ -51,6 +51,15 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Slots_follow_the_game_slot_tables()
+        {
+            // com.g.h.sqp clinit 0x30a4538: ô i giữ loại a[i], vẽ ảnh chờ h[i].
+            int[] a = { 0, 1, 8, 6, 7, 2, 3, 9, 4, 5 }, h = { 0, 1, 8, 2, 3, 4, 5, 9, 6, 7 };
+            for (int i = 0; i < 10; i++)
+                if (a[i] != 6) Assert.AreEqual(h[i], ItemCatalog.EquipKind(a[i]), "loại " + a[i]);
+        }
+
+        [Test]
         public void Every_item_icon_has_a_picture()
         {
             foreach (ItemDef d in Catalog.All)

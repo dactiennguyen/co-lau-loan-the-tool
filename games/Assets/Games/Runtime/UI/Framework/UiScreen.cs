@@ -68,7 +68,7 @@ namespace Games.UI
         protected virtual void Update() { }
 
         /// <summary>Dòng chữ nổi tự mờ, xem <see cref="UiKit.Toast"/>.</summary>
-        protected UiToast Toast(string text, float seconds = 2f) => UiKit.Toast(Root, text, seconds);
+        protected UiToast Toast(string text, float seconds = 0f) => UiKit.Toast(Root, text, seconds); // 0: thời gian theo game (UiKit.Duration)
 
         protected GameObject Notice(string title, string body, Action onClose = null) => UiKit.Notice(Root, title, body, onClose: onClose);
 

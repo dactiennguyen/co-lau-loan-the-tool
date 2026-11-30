@@ -481,7 +481,8 @@ namespace Games.EditorTools
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
             "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
-            "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty",
+            "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
+            "hud-welfare-online-end",
         };
 
         static void HudFakeB(HudState s)
@@ -579,6 +580,8 @@ namespace Games.EditorTools
             s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Giftcode mẫu", used = true });
             // Điểm danh như ảnh p07: ngày 30 chưa điểm danh; 10 quà ngày của CHECKIN_MONTHLY (18-players-checkin.md), đều khoá.
             s.checkinDay = 30; s.checkedIn = false; s.checkinRewardIndex = -1;
+            s.checkinYear = 2026; s.checkinMonth = 11; s.checkinDaysInMonth = 30; s.checkinMask = 0;
+            for (int d = 21; d <= 29; d++) s.checkinMask |= 1 << (d - 1); // như Frida b6-welfare: 9 ngày 21…29
             s.checkinRewards.Clear();
             foreach (var r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
                 (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
@@ -605,7 +608,7 @@ namespace Games.EditorTools
         public static readonly string[] MockScreens =
         {
             "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
-            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking",
+            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
         };
 
         static Transform FindDeep(Transform root, string name)
@@ -629,6 +632,8 @@ namespace Games.EditorTools
             var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             hud.State.mockFilled = false; // đổ lại từ đầu: kịch bản trước có thể đã mặc, vứt đồ
             hud.CloseAll();
+            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject); // hộp Thông báo của kịch bản trước
+            foreach (UiToast t in UnityEngine.Object.FindObjectsOfType<UiToast>()) UnityEngine.Object.Destroy(t.gameObject);
             await Task.Delay(100); // Destroy chạy cuối khung hình: đợi cửa sổ cũ mất hẳn rồi mới tìm theo tên
             await WorldAt(app, auth, name == "mock-world-male" ? "M1+x=520+y=600+gender=0" : "M1+x=520+y=600+gender=1");
             hud.SetQuickRowOpen(true, true);
@@ -657,6 +662,14 @@ namespace Games.EditorTools
                     app.Character.level = 121;
                     hud.Open("self");
                     ClickDeep(root, "Worn 4");
+                    break;
+                case "mock-notice":
+                    // Hộp "Thông báo" như com.g.e.sqg (UiKit.Notice).
+                    UiKit.Notice(root, "Thông báo", "Bạn đã nhận được 30.000 Xu khóa từ thư.");
+                    break;
+                case "mock-toast":
+                    // Toast như com.g.o.sqt (UiKit.Toast).
+                    UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     break;
                 case "mock-item-potion":
                     hud.Open("self");

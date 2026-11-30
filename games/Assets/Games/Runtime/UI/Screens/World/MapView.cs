@@ -12,7 +12,7 @@ namespace Games.UI.Screens
     /// <para>
     /// Đo trên ảnh chụp M1 (s0s, o1/q2, ct1/c8; camera tìm bằng so ảnh với lớp ô): ô ảnh 96 px vẽ thành 48 đơn vị (như
     /// nhân vật vẽ ×0,5), camera dừng ở mép bản đồ, nền gần vẽ ×0,5, bám đáy màn và trôi ~0,29 quãng camera đi ngang.
-    /// Ước lượng: nền xa (bám mép trên, trôi 0,1); nhân vật rơi xuống ô không phải không khí. Lớp loại ô và lớp 3 không vẽ.
+    /// Nền xa đọc trong code (<see cref="FarTop"/>): đứng yên trên màn, không trôi. Lớp loại ô và lớp 3 không vẽ.
     /// </para>
     /// </summary>
     sealed partial class MapView
@@ -20,8 +20,8 @@ namespace Games.UI.Screens
         public const float Scale = 600f / 500f;
         /// <summary>Ảnh nền là bản ×2 như tileset: vẽ ở nửa cỡ.</summary>
         const float PictureScale = 0.5f;
-        /// <summary>Nền gần trôi 0,29 quãng camera đi ngang (đo: camera 524 → lệch 146, 776 → 230). Nền xa: ước lượng 0,1.</summary>
-        const float FarDrift = 0.1f, NearDrift = 0.29f;
+        /// <summary>Nền gần trôi 0,29 quãng camera đi ngang (đo: camera 524 → lệch 146, 776 → 230).</summary>
+        const float NearDrift = 0.29f;
         /// <summary>
         /// Màu xoá màn của game: sqla.k() (0x10d9bb0) và sqla.show() (0x10d51f8) gọi glClearColor(0, 0, 0, 1). Bộ vẽ bản đồ
         /// com.mh.sqt.b(sql, int, int) (0x726218) không tô gì ngoài vùng bản đồ: chỗ nào nền xa, nền gần và lớp ô không phủ thì
@@ -67,7 +67,8 @@ namespace Games.UI.Screens
 
             far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
             near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
-            SetBackdropTint(DayNight.BackdropTint(System.DateTime.Now.Hour));
+            // Giờ UTC+7 cố định (sqtp.c), cài đặt "Thời gian" (time_of_day), cờ bậc tài nguyên bật (ảnh 1.1.2 lúc 22:58 có nhuộm đêm).
+            SetBackdropTint(DayNight.BackdropTint(System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), HudPrefs.TimeOfDay, true));
 
             world = UiKit.Node("World", viewport);
             world.anchorMin = world.anchorMax = world.pivot = new Vector2(0, 1);
@@ -126,8 +127,8 @@ namespace Games.UI.Screens
         /// <summary>
         /// Cho nhân vật đi <paramref name="seconds"/> giây theo phím (<paramref name="dir"/> −1, 0, 1; <paramref name="jump"/> vừa bấm
         /// nhảy; <paramref name="vertical"/> −1 giữ lên, 1 giữ xuống để leo thang hoặc bay), rồi chọn tư thế như game: đứng động
-        /// tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4, thang động tác 5 (bám và rời thang bước 0, leo
-        /// bước 1-2-3 mỗi tick khi đang bấm, đứng yên trên thang thì giữ bước).
+        /// tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4, thang động tác 5 (bám thang bước 1-2-3-1-2-3, leo
+        /// bước 1-2-3 mỗi tick khi đang bấm, đứng yên trên thang thì giữ bước, rời thang bước 0).
         /// </summary>
         public void Move(float seconds, int dir, int vertical, bool jump) => Move(seconds, dir, vertical, jump, jump || vertical < 0);
 
@@ -142,10 +143,10 @@ namespace Games.UI.Screens
             switch (Body.State)
             {
                 case MoveState.GrabLadder:
-                case MoveState.LeaveLadder: hero.Play(CharacterMotion.LadderMotion, CharacterMotion.LadderHold, false); break;
+                case MoveState.LeaveLadder:
                 case MoveState.Ladder:
-                    int step = CharacterMotion.LadderClimb[Body.ClimbTicks % CharacterMotion.LadderClimb.Length];
-                    hero.Play(CharacterMotion.LadderMotion, CharacterMotion.Single(step), false);
+                    // Bước = sqcq.g[l][o] theo hoạt ảnh thang của thân: bám và leo hàng g[1] (1, 2, 3, …), rời thang g[0] (0).
+                    hero.Play(CharacterMotion.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
                     break;
                 case MoveState.Run: hero.Play(CharacterRig.Run, CharacterMotion.TableC); break;
                 case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.JumpUp, false); break;
@@ -179,10 +180,10 @@ namespace Games.UI.Screens
             public Vector2 Size => texture == null ? Vector2.zero : new Vector2(texture.width, texture.height) * PictureScale;
 
             /// <summary>Vẽ phủ bề ngang <paramref name="viewWidth"/>, mép trên ở <paramref name="top"/>, đã trôi <paramref name="drift"/> (đơn vị client).</summary>
-            public void Place(float viewWidth, float top, float drift)
+            public void Place(float viewWidth, float top, float drift, float scale = 1)
             {
                 if (texture == null) return;
-                Vector2 size = Size;
+                Vector2 size = scale == 1 ? Size : new Vector2(Mathf.Max(1, Mathf.Round(Size.x * scale)), Mathf.Round(Size.y * scale));
                 int need = Mathf.CeilToInt(viewWidth / size.x) + 1;
                 while (copies.Count < need)
                 {
@@ -212,8 +213,10 @@ namespace Games.UI.Screens
         const float ViewBottomBar = 0;
         /// <summary>
         /// B của sqjf.a(y, D, h, B, h/2) (0xfdb470: y &gt; D − h + B thì y = D − h + B, không thì y &lt; −h/2 thì y = −h/2): B =
-        /// sqjf.a(sqo.g, …) = 110 khi com.tlgdx.twelvelord.sqo.g false (0xfdaee0; sqo.g lấy từ OrientationPolicy, máy chơi ngang).
-        /// [Đo code; sqo.g = false khi chơi ngang: Suy luận]
+        /// sqjf.a(sqo.g, …) = 110 khi com.tlgdx.twelvelord.sqo.g false (0xfdaee0). sqo.g = OrientationPolicy.b() (sqo.e5 0x25b5af4
+        /// truyền thẳng vào sqo.a(Z, II)) = cờ tĩnh OrientationPolicy.e (0x25df3c4), cũng là đối số của
+        /// OrientationControl.allowPortrait(e) (0x25e025c), mà AndroidLauncher dịch thành setRequestedOrientation(e ? 7 : 6): e true
+        /// là chơi dọc. Chơi ngang thì e = false, B = 110 (chơi dọc B = max(0, sqag.a(h)) + 140). [Đo code]
         /// </summary>
         const float BelowMap = 110;
         /// <summary>
@@ -273,6 +276,21 @@ namespace Games.UI.Screens
             return t.GetPixel(0, t.height - 1);
         }
 
+        /// <summary>
+        /// Nền xa là com.mh.sqt.e, ảnh nền thứ nhất của gói Map (sqir.J 0xee42f4 dựng sqt từ sqjh.f; ảnh thứ hai sqjh.g thành
+        /// đối tượng squ, nền gần). sqt.a() (0x71db58) tính một lần: hệ số s = sqos.a(cao stage) (0x172797c: cao ≥ 601 thì
+        /// cao/600, không thì 1), rộng f = round(rộng ảnh·s), cao g = round(cao ảnh·s), y đáy j = sqos.a(sqt.a(600, cao ảnh),
+        /// cao stage, s) = cao stage − round((634 − cao ảnh)·s) (sqt.a(int, int) 0x72457c = a + b − 634; sqos.a(int, int, float)
+        /// 0x1727d28 = b − round((600 − a)·s)), số bản k phủ đủ rộng stage. sqt.b(sql, 0, 1) (0x726218) vẽ k bản ở (i·f, j) neo
+        /// trái-dưới (0x24), không cộng camera: nền xa đứng yên trên màn, mép trên ở cao stage − round(634·s) (stage 500: −134).
+        /// [Đo code]
+        /// </summary>
+        static float FarScale(float stageHeight) => stageHeight >= 601 ? stageHeight / 600f : 1;
+
+        /// <summary>Mép trên nền xa (đơn vị client từ mép trên màn), xem <see cref="FarScale"/>.</summary>
+        static float FarTop(float stageHeight, float pictureHeight, float scale) =>
+            stageHeight - Mathf.Round((634 - pictureHeight) * scale) - Mathf.Round(pictureHeight * scale);
+
         public void Layout()
         {
             Vector2 view = viewport.rect.size / Scale;
@@ -283,7 +301,8 @@ namespace Games.UI.Screens
             float band = view.y > SkyBandFrom ? view.y - SkyBandTrim : 0;
             sky.enabled = band > 0;
             sky.rectTransform.sizeDelta = new Vector2(0, band * Scale);
-            far.Place(view.x, 0, Camera.x * FarDrift);
+            float farScale = FarScale(view.y);
+            far.Place(view.x, FarTop(view.y, far.Size.y, farScale), 0, farScale);
             // Nền gần bám đáy màn, không trôi dọc: ở ba ảnh M1 với camera y 520, 568, 604, mép trên đều ở 500 − 528 = −28.
             near.Place(view.x, view.y - near.Size.y, Camera.x * NearDrift);
         }

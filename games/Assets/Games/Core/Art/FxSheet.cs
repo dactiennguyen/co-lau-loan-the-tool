@@ -70,7 +70,7 @@ namespace Games.Core.Art
     /// </summary>
     public sealed class FxSheet
     {
-        /// <summary>Một nhịp: bộ đếm <c>sqfa.o</c> tăng mỗi tick 40 ms như nhân vật (docs/app/character-sprites.md#nhịp-động-tác). [Suy luận cho tấm .fx]</summary>
+        /// <summary>Một nhịp = một tick 40 ms của bộ đếm <c>sqfa.o</c>, lớp chung của NPC, quái và nhân vật (Frida: <c>sqfa.o</c> của <c>sqci</c> tăng ~40 ms mỗi bước, docs/app/character-sprites.md#nhịp-động-tác; tick <c>com.mh.sqes</c> 0.04 ở 0xbdbbe0). [Đo code + Frida]</summary>
         public const float TickSeconds = 0.04f;
 
         public int version, sheet, width, height;

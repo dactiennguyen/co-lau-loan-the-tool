@@ -184,7 +184,7 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Cuộn hàng thẻ để thấy thẻ đầu tiên chưa nhận (hết thẻ chưa nhận thì cuộn tới cuối): ảnh p08-wel-online có 7 mốc đã nhận và
-        /// hàng cuộn sát phải (thẻ cuối cách mép 9, thẻ đầu bị che). [Đo ảnh; quy tắc Suy luận]
+        /// hàng cuộn sát phải (thẻ cuối cách mép 9, thẻ đầu bị che). Quy tắc cuộn: [Còn mở] (log nativecolors b6-online: thẻ "Lv.21" ở x 61, không cuộn hết).
         /// </summary>
         static void FocusRow(RectTransform row, List<HudState.Milestone> list, float x0, float step, float cardW, float viewW = 877)
         {
@@ -232,6 +232,52 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>
+        /// Trang Điểm danh cuộn dọc như game (com.g.g.sql vẽ trong ScrollPane của khung sqf): vùng nhìn (0, 46, 922, 428) của trang; trả nút
+        /// "Inner" có toạ độ bằng toạ độ trang để code cũ của Checkin giữ nguyên số. Cao nội dung 1100: chữ thấp nhất ("Đã điểm danh n /
+        /// N ngày") ở toạ độ trang 1074. [Đo Frida b6-welfare: toạ độ vẽ trong nội dung, trang = (x + 18,5; 1099 − y)]
+        /// </summary>
+        static RectTransform CheckinScroll(RectTransform page)
+        {
+            const float height = 1100;
+            RectTransform content = Scroll(page, "Scroll", 0, 46, 922, 428, out _);
+            ContentHeight(content, height - 46);
+            return Hu.Node(content, "Inner", 0, -46, 922, height);
+        }
+
+        /// <summary>
+        /// Lịch tháng và mốc tháng của Điểm danh, chữ đặt đúng toạ độ Frida đọc lúc chạy (nativecolors b6-welfare, đổi sang toạ độ trang
+        /// x + 18,5, 1099 − y): "Tháng m / yyyy" chelthm16 sqd.a tâm (464,5; 643); thứ "T2"…"CN" chelthm14 sqd.i tâm x 284,5 + 60·k, y 684;
+        /// số ngày chelthm14 canh trái x 263,5 + 60·cột, y 711 + 60·hàng (ngày đã điểm danh và hôm nay sqd.a, ngày khác sqd.j); "Đã điểm danh
+        /// n / N ngày" chelthm14 sqd.a canh trái (257,5; 1074); mốc tháng: "n / 28 ngày" chelthmbd14 trắng tâm (466,5; 554), "7 / 14 / 21 / 28
+        /// ngày" chelthm14 sqd.i tâm x 257,5 / 466,5 / 675,5 / 862,5, y 584. [Đo Frida] Ô lịch, thanh mốc và quà mốc: chưa đọc được, chưa vẽ.
+        /// </summary>
+        static void CheckinCalendar(RectTransform page, HudState s)
+        {
+            void At(string name, string text, float size, Color color, bool bold, TextAnchor align, float x, float y, float outline = 0)
+            {
+                float w = 300, left = align == TextAnchor.MiddleLeft ? x : align == TextAnchor.MiddleRight ? x - w : x - w / 2;
+                Hu.Txt(page, name, text, size, color, bold, align, left, y - 10, w, 20, Edge.TL, outline, Color.black);
+            }
+            At("MonthTitle", $"Tháng {s.checkinMonth} / {s.checkinYear}", 16, GiftInk, true, TextAnchor.MiddleCenter, 464.5f, 643);
+            string[] week = { "T2", "T3", "T4", "T5", "T6", "T7", "CN" };
+            for (int k = 0; k < 7; k++) At("Week " + k, week[k], 14, GiftBrown, true, TextAnchor.MiddleCenter, 284.5f + 60 * k, 684);
+            int first = ((int)new DateTime(s.checkinYear, s.checkinMonth, 1).DayOfWeek + 6) % 7; // 0 = thứ Hai
+            int done = 0;
+            for (int d = 1; d <= s.checkinDaysInMonth; d++)
+            {
+                int cell = first + d - 1, col = cell % 7, row = cell / 7;
+                bool checkedDay = (s.checkinMask & (1 << (d - 1))) != 0;
+                if (checkedDay) done++;
+                bool bright = checkedDay || d == s.checkinDay;
+                At("Day " + d, d.ToString(), 14, bright ? GiftInk : GiftGray, true, TextAnchor.MiddleLeft, 263.5f + 60 * col, 711 + 60 * row);
+            }
+            At("Summary", $"Đã điểm danh {done} / {s.checkinDaysInMonth} ngày", 14, GiftInk, true, TextAnchor.MiddleLeft, 257.5f, 1074);
+            At("MonthBar", $"{done} / 28 ngày", 14, Color.white, true, TextAnchor.MiddleCenter, 466.5f, 554, 1);
+            float[] mx = { 257.5f, 466.5f, 675.5f, 862.5f };
+            for (int i = 0; i < 4; i++) At("Mark " + i, (7 * (i + 1)) + " ngày", 14, GiftBrown, true, TextAnchor.MiddleCenter, mx[i], 584);
+        }
+
         // ---------------------------------------------------------------- Online (com.g.g.sqv: LEVEL_UP + ONLINE_DAILY)
 
         /// <summary>
@@ -260,6 +306,12 @@ namespace Games.UI.Screens
                 GiftCard(row, "Card " + i, m, m.need + "'", false, 3.4f + 134 * i, 9.3f, 124, 172, 78);
             }
             FocusRow(row, s.onlineMilestones, 3.4f, 134, 124);
+            // "n / N phút" chelthmbd14 trắng viền đen, tâm ở toạ độ Frida (718; 110) của nội dung sqv = trang (736; 477), N = mốc lớn nhất.
+            // [Đo Frida b6-online] Thanh tiến độ phía sau (sqd.a(batch, q, r, s, …) với q/r/s tính trong sqv.a6) chưa đọc ra số: chưa vẽ.
+            int maxNeed = 0; foreach (HudState.Milestone m in s.onlineMilestones) maxNeed = Mathf.Max(maxNeed, m.need);
+            if (maxNeed > 0)
+                Hu.Txt(c, "OnlineBar", $"{Mathf.Min(s.onlineMinutes, maxNeed)} / {maxNeed} phút", 14, Color.white, true, TextAnchor.MiddleCenter,
+                    586, 477 - 46 - 10, 300, 20, Edge.TL, 1, Color.black);
         }
 
         // ---------------------------------------------------------------- Tri ân (com.g.g.sqae: RECHARGE_TOTAL + SPEND_TOTAL)

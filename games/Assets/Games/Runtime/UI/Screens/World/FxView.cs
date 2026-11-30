@@ -13,7 +13,7 @@ namespace Games.UI.Screens
     /// </summary>
     sealed class FxView
     {
-        /// <summary>Đơn vị stage cho một điểm ảnh tấm (<c>sqdx.c</c> = 2). [Đo ảnh: NPC trên s0s rộng 47 cho hộp 94]</summary>
+        /// <summary>Đơn vị stage cho một điểm ảnh tấm (<c>sqdx.c</c> = 2). Frida 30/11: <c>sqdx.c</c> = 2 ở mọi NPC, quái, cổng của M1; C × D của <c>sqfa</c> = hộp ÷ 2 (Hương Lão 94 × 138 → 47 × 69). [Đo Frida]</summary>
         public const float PixelScale = 0.5f;
 
         readonly RectTransform root;

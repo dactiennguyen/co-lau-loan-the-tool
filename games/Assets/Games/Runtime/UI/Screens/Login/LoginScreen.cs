@@ -40,6 +40,7 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             Say(message, "");
+            ShowServer();
             password.text = "";
             if (GameApp.Prefs.Remember && string.IsNullOrEmpty(username.text)) username.text = GameApp.Prefs.LastUser;
             Focus(string.IsNullOrEmpty(username.text) ? username : password);
@@ -84,11 +85,13 @@ namespace Games.UI.Screens
             username.interactable = password.interactable = !on;
         }
 
-        // Nền login sáng cần chữ báo lỗi đậm hơn màu dùng trên theme tối mặc định.
+        // Khung ảnh: hàng máy chủ (sqht.create) chiếm chỗ dòng báo cũ, và game báo lỗi đăng nhập bằng hộp thoại
+        // ("Chưa nhập tài khoản và mật khẩu!" trong bảng chuỗi sqht), nên báo bằng toast thay vì dòng chữ trong khung.
         new void Say(Text target, string text, bool ok = false)
         {
-            base.Say(target, text, ok);
-            if (usesArtwork) target.color = ok ? new Color32(27, 105, 48, 255) : AuthArtwork.ErrorColor;
+            if (!usesArtwork) { base.Say(target, text, ok); return; }
+            base.Say(target, "", ok);
+            if (!string.IsNullOrEmpty(text)) Toast(text);
         }
     }
 }

@@ -25,6 +25,17 @@ namespace Games.UI.Screens
         /// <summary>MOCK (UiMock "attack-target"): như bấm nút đổi mục tiêu một lần; trả chỉ số quái được chọn (−1 khi không có).</summary>
         public int MockSwitchTarget() => view != null ? view.SwitchTarget() : -1;
 
+        string shownTarget;
+
+        /// <summary>Thẻ mục tiêu góc trên-trái theo mục tiêu đang chọn (WorldHud.ShowTarget, chữ như sqlp.L).</summary>
+        void SyncTarget()
+        {
+            string text = view?.TargetLabel ?? "";
+            if (text == shownTarget) return;
+            shownTarget = text;
+            hud.ShowTarget(text);
+        }
+
         void OnFight(int mob)
         {
             // HOOK trận: nối server thì gửi c2s/15 (mobId của quái, 1) ở đây và chờ s2c/22 (05-battle.md#c2s-15).

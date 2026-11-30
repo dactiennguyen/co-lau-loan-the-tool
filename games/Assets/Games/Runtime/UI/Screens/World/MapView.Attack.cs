@@ -19,11 +19,26 @@ namespace Games.UI.Screens
 
         /// <summary>Quái đang chọn (sqlp.I), −1 khi chưa chọn.</summary>
         public int Target { get; private set; } = -1;
+        /// <summary>NPC đang chọn (sqlp.H) bằng nút đổi mục tiêu, null khi không có.</summary>
+        public MapEntityLayer.NpcView TargetNpc { get; private set; }
+        /// <summary>Chữ thẻ mục tiêu như sqlp.L (sqlp.j() 0x1279d7c): quái "tên lv cấp", NPC tên, không có thì rỗng.</summary>
+        public string TargetLabel
+        {
+            get
+            {
+                if (TargetNpc != null) return TargetNpc.Place.name;
+                if (Entities == null || Target < 0 || Target >= Entities.Mobs.Count) return "";
+                MapEntityArt.Mob k = Entities.Mobs[Target].Kind;
+                return k != null ? k.name + " lv" + k.level : "";
+            }
+        }
         /// <summary>Quái đang trong trận (đứng yên), −1 khi không có.</summary>
         public int Fighting { get; private set; } = -1;
         int fightingSpeed;
-        /// <summary>Mục tiêu do chạm (bỏ khi hết chạm) hay do nút đổi mục tiêu (giữ).</summary>
-        bool touchTarget;
+        /// <summary>Mục tiêu chọn bằng nút đổi mục tiêu: giữ, không để tự chọn bỏ (cách game bỏ chọn món này: Còn mở).</summary>
+        bool manualTarget;
+        /// <summary>Hộp đánh sqlp.n đặt lúc bấm chém (giữ nguyên suốt 9 tick, Frida 30/11).</summary>
+        (float left, float top, float width, float height) attackBox;
         float fightUntil = float.PositiveInfinity;
         Image focus;
 
@@ -35,22 +50,31 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Bấm chém (phím FIRE −5). Không chém được (trên không, trên thang, đang chém) thì false. Hộp đánh sqlp.n trước mặt chạm
-        /// quái thì quái đó thành mục tiêu và vào trận ngay lúc bấm; không chạm thì chỉ chém (video 30/11). [Suy luận: lúc gửi c2s/15
-        /// so với hoạt ảnh chưa đo, không thử trận vì tài khoản bị cấm EXP]
+        /// Bấm chém (phím FIRE −5). Không chém được (trên không, trên thang, đang chém) thì false; bấm lại trong lúc chém bị bỏ qua
+        /// (Frida 30/11 press2.out: bấm ở tick 3 không có lần chém thứ hai). Đang chạy thì dừng và chém ngay (j 1 → 4). Hộp đánh đặt
+        /// trước mặt lúc bấm; mỗi tick của lần chém, quái nào chạm hộp thì vào trận (<see cref="CheckAttackHit"/>).
         /// </summary>
         public bool Attack()
         {
             if (Body == null || Fighting >= 0 || !Body.StartAttack()) return false;
+            attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             ShowAttackPose();
-            int hit = MapAttack.Target(Body.X, Body.Y, Body.FacingRight, Walkers(), Target);
-            if (hit >= 0)
-            {
-                Target = hit;
-                StartFight(hit);
-            }
+            CheckAttackHit();
             PlaceFocus();
             return true;
+        }
+
+        /// <summary>
+        /// Mỗi tick của trạng thái 4, sqir.e_() so hộp đánh với hitbox từng quái rồi thách đấu con được chọn (Frida 30/11 gate1.out:
+        /// sqpm.a gọi mỗi ~40 ms suốt lần chém). Nên quái đi vào hộp giữa chừng cũng vào trận.
+        /// </summary>
+        void CheckAttackHit()
+        {
+            if (Body == null || Body.State != MoveState.Attack || Fighting >= 0 || Entities == null) return;
+            int hit = MapAttack.Target(attackBox, Walkers());
+            if (hit < 0) return;
+            Target = hit;
+            StartFight(hit);
         }
 
         /// <summary>Chém rồi chạy <paramref name="ticks"/> tick (tối đa hết bảng − 1) và vẽ bước đó: dùng cho ảnh mock.</summary>
@@ -92,14 +116,30 @@ namespace Games.UI.Screens
             hero.Play(MapAttack.Motion, CharacterMotion.Single(Body.AttackStep), false);
         }
 
-        /// <summary>Nút đổi mục tiêu: quái kế tiếp (thứ tự mảng) trong khung camera (<see cref="MapAttack.NextTarget"/>).</summary>
+        /// <summary>
+        /// Nút đổi mục tiêu (sqlp.i(), <see cref="MapAttack.NextTarget"/>): NPC (sqjn.a == 2) rồi quái, món kế tiếp trong khung camera
+        /// thu vào 10. Toạ độ NPC là sqjn.d, e = góc trên-trái hộp chỗ đứng của s2c/11 đổi sang client (<see cref="MapAttack.NpcSwitchPoint"/>);
+        /// quái là A, B. Game còn xét người chơi khác (trước NPC) và đồ rơi (sau quái); Unity chưa có hai loại này.
+        /// </summary>
         public int SwitchTarget()
         {
             Vector2 view = viewport.rect.size / Scale;
-            Target = MapAttack.NextTarget(Walkers(), Target, Camera.x, Camera.y, view.x, view.y);
-            touchTarget = false;
+            var candidates = new List<(float x, float y)>();
+            var npcs = new List<MapEntityLayer.NpcView>();
+            if (Entities != null)
+                foreach (MapEntityLayer.NpcView n in Entities.Npcs)
+                    if (n.Place.type == MapPlace.Npc) { npcs.Add(n); candidates.Add(MapAttack.NpcSwitchPoint(n.Place)); }
+            List<MobWalker> mobs = Walkers();
+            foreach (MobWalker w in mobs) candidates.Add((w.A, w.B));
+            int current = TargetNpc != null ? npcs.IndexOf(TargetNpc) : Target >= 0 ? npcs.Count + Target : -1;
+            int next = MapAttack.NextTarget(candidates, current, Camera.x, Camera.y, view.x, view.y);
+            if (TargetNpc != null) TargetNpc.Selected = false;
+            TargetNpc = next >= 0 && next < npcs.Count ? npcs[next] : null;
+            Target = next >= npcs.Count ? next - npcs.Count : -1;
+            if (TargetNpc != null) TargetNpc.Selected = true;
+            manualTarget = next >= 0;
             PlaceFocus();
-            return Target;
+            return next;
         }
 
         void StartFight(int index)
@@ -125,27 +165,22 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Mỗi khung: hitbox thân chạm quái thì chọn nó (game 1.1.1: "chạm quái chỉ chọn nó"; điện thoại 30/11: chạm Gà Điên thì có
-        /// dấu iconfocus trên nhãn và thẻ "Gà Điên lv1" góc trên-trái, đi ra xa ~30 đơn vị thì cả hai mất). Mục tiêu chọn bằng nút
-        /// đổi mục tiêu thì giữ. [Đo: chọn khi chạm, bỏ khi hết chạm; so bằng hitbox thân m: Suy luận]
+        /// Mỗi khung: tự chọn quái gần (sqlp.o(), <see cref="MapAttack.AutoSelect"/>) và kiểm tra trúng đòn khi đang chém.
         /// </summary>
         void UpdateTarget()
         {
             if (Fighting >= 0 && Time.unscaledTime >= fightUntil) EndFight();
-            if (Body != null && Entities != null && Fighting < 0)
-            {
-                int touch = MapAttack.Target(MapAttack.Body(Body.X, Body.Y), Walkers(), Target);
-                if (touch >= 0) { Target = touch; touchTarget = true; }
-                else if (touchTarget) { Target = -1; touchTarget = false; }
-            }
+            CheckAttackHit();
+            if (Body != null && Entities != null && Fighting < 0 && !manualTarget)
+                Target = MapAttack.AutoSelect(Body.X - PlatformBody.Width / 2, Body.Y - PlatformBody.Height, Walkers(), Target);
             PlaceFocus();
         }
 
         /// <summary>
         /// Dấu iconfocus (ảnh 65 × 47, bản ×2 → 32,5 × 23,5 đơn vị; đo trên ảnh 30/11 s11.png ~67 × 45 điểm ảnh = 31 × 21) giữa ngang
         /// hộp nhãn, đỉnh nhọn cách đỉnh nhãn ~9 đơn vị (s11: 19 điểm ảnh). Dấu nhấp nhô lên xuống (s0: 37 điểm ảnh = 17 đơn vị), nhịp
-        /// chưa đo: Unity vẽ đứng yên ở chỗ s11. Code vẽ trong sqkf.a_(g, x, y) (0x104e4a0, đọc sqh.q ở 0x1050464). [Đo ảnh; nhịp
-        /// nhấp nhô: chưa đo]
+        /// chưa đo: Unity vẽ đứng yên ở chỗ s11. Code vẽ trong sqkf.a_(g, x, y) (0x104e4a0, đọc sqh.q ở 0x1050464). [Đo ảnh. Còn mở: toạ
+        /// độ trong code và nhịp nhấp nhô, xem docs/app/events/06-map-mobs.md#tấn-công]
         /// </summary>
         void PlaceFocus()
         {
@@ -168,7 +203,9 @@ namespace Games.UI.Screens
             focus.enabled = true;
             focus.rectTransform.SetAsLastSibling();
             MobWalker w = Entities.Mobs[Target].Walker;
-            float left = w.CenterX - AttackArt.FocusSize.x / 2, top = w.B - MobLabel.Height - AttackArt.FocusGap - AttackArt.FocusSize.y;
+            // Đỉnh nhãn như MobLabel.Box (B + J − O/2), cộng MapEntityDraw.Drop vì dấu nằm ở world, không trong nút Mobs (đã hạ 7).
+            float labelTop = w.B + MobLabel.LabelOffset - MobLabel.Height / 2 + MapEntityDraw.Drop;
+            float left = w.CenterX - AttackArt.FocusSize.x / 2, top = labelTop - AttackArt.FocusGap - AttackArt.FocusSize.y;
             focus.rectTransform.anchoredPosition = new Vector2(left, -top) * Scale;
         }
     }

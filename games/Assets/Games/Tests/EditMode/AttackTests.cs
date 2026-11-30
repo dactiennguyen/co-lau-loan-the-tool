@@ -81,31 +81,60 @@ namespace Games.Tests
             // Giữa hitbox x = 300, chân y = 288: quay phải hộp đánh [312,5; 351,5], quay trái [248,5; 287,5], cao [240; 288].
             var mobs = new List<MobWalker> { Mob(400, 248), Mob(330, 248), Mob(230, 248) };
             // Hitbox quái rộng C − 18 = 32: con 1 [330; 362] ở bên phải, con 2 [230; 262] ở bên trái, con 0 xa.
-            Assert.AreEqual(1, MapAttack.Target(300, 288, true, mobs, -1), "quay phải: con trước mặt");
-            Assert.AreEqual(2, MapAttack.Target(300, 288, false, mobs, -1), "quay trái: con sau lưng lúc trước");
-            Assert.AreEqual(1, MapAttack.Target(300, 288, true, mobs, 0), "con đang chọn ở xa: lấy con chạm");
-            mobs.Add(Mob(320, 248));
-            Assert.AreEqual(3, MapAttack.Target(300, 288, true, mobs, 3), "con đang chọn được ưu tiên khi chạm");
-            Assert.AreEqual(-1, MapAttack.Target(900, 288, true, mobs, -1), "không có quái: chỉ chém");
-            Assert.AreEqual(-1, MapAttack.Target(300, 100, true, mobs, -1), "khác tầng: không chạm");
+            Assert.AreEqual(1, MapAttack.Target(300, 288, true, mobs), "quay phải: con trước mặt");
+            Assert.AreEqual(2, MapAttack.Target(300, 288, false, mobs), "quay trái");
+            mobs.Insert(0, Mob(320, 248));
+            Assert.AreEqual(0, MapAttack.Target(300, 288, true, mobs), "nhiều con chạm: con đầu mảng");
+            Assert.AreEqual(-1, MapAttack.Target(900, 288, true, mobs), "không có quái: chỉ chém");
+            Assert.AreEqual(-1, MapAttack.Target(300, 100, true, mobs), "khác tầng: không chạm");
         }
 
         [Test]
-        public void Switch_target_cycles_mobs_in_view_in_array_order()
+        public void Auto_select_matches_the_frida_boundaries()
         {
-            var mobs = new List<MobWalker> { Mob(600, 248), Mob(320, 248), Mob(1500, 248), Mob(150, 248), Mob(300, 900) };
-            // Khung camera (0, 0, 1000, 500): con 2 ngoài ngang, con 4 ngoài dọc; còn 0, 1, 3 theo thứ tự mảng, quay vòng.
-            int t = MapAttack.NextTarget(mobs, -1, 0, 0, 1000, 500);
-            Assert.AreEqual(0, t);
-            t = MapAttack.NextTarget(mobs, t, 0, 0, 1000, 500);
-            Assert.AreEqual(1, t);
-            t = MapAttack.NextTarget(mobs, t, 0, 0, 1000, 500);
-            Assert.AreEqual(3, t);
-            t = MapAttack.NextTarget(mobs, t, 0, 0, 1000, 500);
-            Assert.AreEqual(0, t, "quay vòng");
-            Assert.AreEqual(0, MapAttack.NextTarget(mobs, 2, 0, 0, 1000, 500), "con đang chọn đã ra khỏi khung: về đầu");
-            Assert.AreEqual(2, MapAttack.NextTarget(mobs, -1, 1000, 0, 1000, 500), "nới 10 đơn vị: A = 1500 trong 990…2010");
-            Assert.AreEqual(-1, MapAttack.NextTarget(mobs, -1, 5000, 0, 1000, 500));
+            // selwatch2.out: m = (2690, 432), Heo Mọi B = 419; chọn ở A − m.a = 54, chưa ở 60; giữ ở 96, bỏ ở 102.
+            MobWalker pig = Mob(2750, 419);
+            var mobs = new List<MobWalker> { pig };
+            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "A − m.a = 60: chưa chọn");
+            pig.A = 2744;
+            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "54: chọn");
+            pig.A = 2786;
+            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, 0), "96: còn giữ");
+            pig.A = 2792;
+            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, 0), "102: bỏ");
+            pig.A = 2700; pig.B = 432 + 31;
+            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "lệch dọc quá 30 (m.b ± 0x1e)");
+            var two = new List<MobWalker> { Mob(2740, 432), Mob(2700, 440) };
+            Assert.AreEqual(1, MapAttack.AutoSelect(2690, 432, two, -1), "gần nhất theo max(|dx|, |dy|)");
+        }
+
+        [Test]
+        public void Npc_switch_point_matches_sqjn_read_by_frida()
+        {
+            // combo1.out: sqjn.d, e của NPC M1; chỗ chân MapPlace (đơn vị server) như UiMock.M1Places.
+            Assert.AreEqual((480f, 840f), NpcPoint(352, 608), "Hương Lão Trần Bá");
+            Assert.AreEqual((1727f, 984f), NpcPoint(1183, 704), "Vệ Binh Lê Dũng (1726,5 làm tròn lên)");
+            Assert.AreEqual((1349f, 792f), NpcPoint(931, 576), "Ngọc Nga");
+            Assert.AreEqual((2184f, 600f), NpcPoint(1488, 448), "Thành Chủ Nguyễn Khang");
+        }
+
+        static (float x, float y) NpcPoint(int x, int y) => MapAttack.NpcSwitchPoint(new MapPlace { type = MapPlace.Npc, x = x, y = y });
+
+        [Test]
+        public void Switch_target_cycles_candidates_inside_the_camera_inset_by_10()
+        {
+            // sqlp.i(): khung = |camX| + 10 … |camX| + rộng − 10, |camY| + 10 … |camY| + cao − 10, so ≤ hai đầu; giữ thứ tự danh sách.
+            var c = new List<(float x, float y)> { (600, 248), (320, 248), (995, 248), (150, 248), (300, 495), (5, 248), (990, 490) };
+            // Camera (0, 0), 1000 × 500: khung [10; 990] × [10; 490]. Ngoài: 2 (995), 4 (y 495), 5 (x 5). Trong: 0, 1, 3, 6 (mép).
+            int t = MapAttack.NextTarget(c, -1, 0, 0, 1000, 500);
+            Assert.AreEqual(0, t, "chưa chọn: món đầu");
+            Assert.AreEqual(1, t = MapAttack.NextTarget(c, t, 0, 0, 1000, 500));
+            Assert.AreEqual(3, t = MapAttack.NextTarget(c, t, 0, 0, 1000, 500));
+            Assert.AreEqual(6, t = MapAttack.NextTarget(c, t, 0, 0, 1000, 500), "đúng mép 990, 490 vẫn trong");
+            Assert.AreEqual(0, MapAttack.NextTarget(c, t, 0, 0, 1000, 500), "quá cuối thì về 0");
+            Assert.AreEqual(0, MapAttack.NextTarget(c, 2, 0, 0, 1000, 500), "món đang chọn ngoài khung: về đầu");
+            Assert.AreEqual(2, MapAttack.NextTarget(c, 0, -500, 0, 1000, 500), "camera âm: dùng |x| (khung 510…1490: sau 0 là 2)");
+            Assert.AreEqual(-1, MapAttack.NextTarget(c, -1, 5000, 0, 1000, 500), "không có gì trong khung");
         }
     }
 }

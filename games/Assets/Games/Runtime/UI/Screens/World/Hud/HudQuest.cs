@@ -76,7 +76,7 @@ namespace Games.UI.Screens
             Place(false);
         }
 
-        /// <summary>Thu lại: bảng trượt ra mép trái, mũi tên lật quay sang phải. [Suy luận: chưa có ảnh trạng thái thu]</summary>
+        /// <summary>Thu lại: bảng trượt ra mép trái, mũi tên lật quay sang phải. CÒN MỞ: chưa đọc trạng thái thu (khoảng trượt −290 giữ tạm).</summary>
         void Place(bool instant)
         {
             slide.Go(home + new Vector2(open ? 0 : -290 * Hu.S, 0), instant);

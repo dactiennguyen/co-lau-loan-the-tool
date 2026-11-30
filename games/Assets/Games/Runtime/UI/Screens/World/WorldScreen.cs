@@ -15,10 +15,16 @@ namespace Games.UI.Screens
     /// </summary>
     public sealed partial class WorldScreen : UiScreen
     {
-        /// <summary>Joystick đẩy lên quá mức này thì nhảy (dữ liệu cũ: joystick lên cũng nhảy). Ngưỡng đặt tạm.</summary>
-        const float StickJump = 0.6f;
-        /// <summary>Joystick nghiêng ngang quá mức này thì chạy (vùng chết 15 / bán kính trong game; ngưỡng đặt tạm).</summary>
-        const float StickRun = 0.2f;
+        /// <summary>
+        /// Cung joystick của khung trước (sqct.C), −1 là không đẩy. Joystick của game là joystick số (<see cref="StickSectors"/>):
+        /// vùng chết 0,2 bán kính núm, 8 cung, giữ cung cũ khi lệch chưa quá 8°.
+        /// </summary>
+        int stickSector = -1;
+        /// <summary>
+        /// Vùng chết của game (0,2 bán kính núm) đổi sang thang của GameInput.Move: joystick ảo đã bỏ vùng chết riêng
+        /// (Stick.DefaultDeadZone) rồi giãn phần còn lại về 0–1, nên 0,2 bán kính thành (0,2 − 0,15)/(1 − 0,15).
+        /// </summary>
+        static readonly float StickDead = (StickSectors.DeadZone - Games.Core.Controls.Stick.DefaultDeadZone) / (1 - Games.Core.Controls.Stick.DefaultDeadZone);
         bool stickUp;
 
         RectTransform viewport;
@@ -107,21 +113,26 @@ namespace Games.UI.Screens
             {
                 // Camera đặt tay (so ảnh chụp): không cho nhân vật đi.
                 view.Layout();
+                SyncTarget();
                 return;
             }
             // Cửa sổ HUD hoặc hộp thoại NPC đang mở: nhân vật đứng yên.
             bool busy = hud.WindowOpen || (view.Entities?.Dialog?.Open ?? false);
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
-            int dir = move.x > StickRun ? 1 : move.x < -StickRun ? -1 : 0;
-            bool up = move.y > StickJump;
+            // Joystick (hoặc phím mũi tên) thành bốn phím như sqct.f13: cung theo góc, phím theo bảng sqct.k.
+            stickSector = StickSectors.Sector(move.x, move.y, stickSector, StickDead);
+            int keys = StickSectors.Keys(stickSector);
+            int dir = (keys & StickSectors.Right) != 0 ? 1 : (keys & StickSectors.Left) != 0 ? -1 : 0;
+            bool up = (keys & StickSectors.Up) != 0;
             // Giữ lên/xuống (sqcf.e[0], e[1]): leo thang, bay; vừa đẩy lên hoặc bấm nhảy: bám thang nếu đứng ở thang, không thì nhảy.
-            int vertical = up ? -1 : move.y < -StickJump ? 1 : 0;
+            int vertical = up ? -1 : (keys & StickSectors.Down) != 0 ? 1 : 0;
             bool jump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
             stickUp = up;
             bool upHeld = !busy && (up || GameInput.Held(GameAction.Jump));
             if (!busy && GameInput.Pressed(GameAction.Attack)) view.Attack(); // nút chém / phím J (WorldScreen.Attack.cs)
             view.Move(Time.deltaTime, dir, vertical, jump, upHeld);
             view.Follow();
+            SyncTarget(); // thẻ mục tiêu góc trên-trái (WorldScreen.Attack.cs)
         }
     }
 }

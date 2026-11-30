@@ -20,7 +20,10 @@ namespace Games.Core.Art
         /// <summary>Bậc của ô vật phẩm theo cấp +0…+16: bảng <c>com.mh.q.sqe.d</c> (byte[17], clinit 0x1d4c700). [Đo]</summary>
         public static readonly int[] Grade = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 };
 
-        /// <summary>Tên hệ trong file <c>wfx_*.dat</c>, theo chỉ số <c>af.sqh.b</c>: hệ 1 → 0 fire, 2 → 1 lightning, 4 → 2 frost. [Đo]</summary>
+        /// <summary>
+        /// Tên hệ trong file <c>wfx_*.dat</c> = mảng <c>af.sqh.a</c> (clinit 0x235dd80: chuỗi pool 0x272a6 "fire", rồi "lightning",
+        /// "frost"), theo chỉ số <c>af.sqh.b</c>: hệ 1 → 0, 2 → 1, 4 → 2. [Đo]
+        /// </summary>
         public static readonly string[] Elements = { "fire", "lightning", "frost" };
 
         /// <summary>Màu quầng theo bậc 1…4 (<c>af.sqh.b</c> int[5], clinit 0x235dd80): xanh, tím, cam, đỏ. [Đo]</summary>
@@ -44,11 +47,11 @@ namespace Games.Core.Art
         /// <summary>Số khung của một vòng lửa/sét/băng (<c>af.sqh.a(long)</c> 0x235ae68: (t·480/1000) mod 12). [Đo]</summary>
         public const int LoopFrames = 12;
         /// <summary>
-        /// Khung mỗi giây của vòng hiệu ứng. Game lấy (sqfr.c · 0,48) mod 12; sqfr.c tăng theo tick 40 ms thì ra 12 khung/giây.
-        /// [Suy luận: chưa đọc được nơi ghi sqfr.c]
+        /// Khung mỗi giây của vòng hiệu ứng: game lấy (sqfr.c · 480 / 1000) mod 12 (0x235ae68). Frida 30/11: sqfr.c tăng 163 trong
+        /// 6,48 s, tức một tick 40 ms, nên 0,48 khung mỗi tick = 12 khung/giây. [Đo code + Frida]
         /// </summary>
         public const float LoopFps = 12;
-        /// <summary>Bước nhịp sáng mỗi giây (48 bước, tick 40 ms). [Suy luận]</summary>
+        /// <summary>Bước nhịp sáng mỗi giây: bước = sqfr.c mod 48 (0x1d4033c), sqfr.c tăng mỗi tick 40 ms (Frida) → 25 bước/giây. [Đo]</summary>
         public const float PulseFps = 25;
 
         /// <summary>Bậc hiệu ứng 0…4 theo cấp cường hoá (<c>af.sqh.a</c>): +5…+8 là 1, +9…+12 là 2, +13, +14 là 3, +15, +16 là 4.</summary>
@@ -73,8 +76,9 @@ namespace Games.Core.Art
         public static bool Flash(int code) => (code >> 5 & 1) != 0;
 
         /// <summary>
-        /// Độ đục của quầng (<c>af.sqh.a(int, int)</c> 0x235b894): sức[bậc] × 0,8 × nhịp(bậc + 1, bước). Nhịp chỉ có ở bậc ô 4, 5
-        /// (bậc hiệu ứng 3, 4); dùng bảng <see cref="Pulse"/>. [Đo công thức; chọn bảng m cho mọi bậc có nhịp là Suy luận]
+        /// Độ đục của quầng (<c>af.sqh.a(int, int)</c> 0x235b894): sức[bậc] × 0,8 × <c>q.sqd.a(bậc + 1, bước)</c>. Hàm đó (0x1d40808)
+        /// trả 1 khi <c>q.sqe.l[bậc ô]</c> sai, không thì <c>q.sqe.m[bước]</c> (chỉ đọc trường <c>m</c>, 0x1d40bbc). Bước =
+        /// <c>q.sqd.a(t, i)</c> (0x1d4033c) = (t + i) mod 48. [Đo]
         /// </summary>
         public static float GlowAlpha(int tier, int step)
         {
@@ -85,8 +89,8 @@ namespace Games.Core.Art
         }
 
         /// <summary>
-        /// Ngưỡng của shader <c>wfx.frag</c> (u_edge) cho tầm với <paramref name="reach"/>: ảnh "độ gần" là 255 ở thân vũ khí
-        /// và giảm <paramref name="nearStep"/> mỗi đơn vị (đo trên wfx_83199_near.png: 5 mỗi điểm ảnh ×2). [Suy luận]
+        /// Ngưỡng của shader <c>wfx.frag</c>: <c>setUniformf("u_edge", af.sqh.a(sqj, bậc))</c> (sqg 0x2341268), với
+        /// <c>af.sqh.a(sqj, bậc)</c> (0x235bd54) = 255 − <c>sqj.f</c> (nearStep) × <c>sqj.g[bậc]</c> (reach). [Đo]
         /// </summary>
         public static float Edge(float reach, float nearStep) => 255f - reach * nearStep;
 

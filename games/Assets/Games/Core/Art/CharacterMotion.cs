@@ -26,25 +26,25 @@ namespace Games.Core.Art
 
         /// <summary>
         /// Tư thế nhảy và rơi (docs/app/character-sprites.md#nhảy-và-rơi). Bước vẽ là <c>sqfa.m[l][o]</c> (<c>sqci.b</c> 0x957e04:
-        /// hàng <c>l</c>, tick <c>o</c>); hết hàng thì sang hàng sau (<c>sqfa.a_()</c> 0xc31af4 ghi lại <c>l</c>).
+        /// hàng <c>l</c>, tick <c>o</c>); hết hàng thì sang hàng sau. Frida 30/11 (captures/frida/hero3.out), đọc khi bấm nhảy:
         /// <list type="bullet">
-        /// <item>Lên, động tác 3 (sqci G3): hàng 0 = {0, 0, 0} (Frida đọc <c>sqfa.m[0]</c>, layers.out), rồi hàng 1 giữ bước 1 (sau
-        /// một lần nhảy dump còn <c>l</c> = 1). Vậy 3 tick đầu thu chân, rồi duỗi chân cầm kiếm tới hết lúc lên.</item>
-        /// <item>Rơi, động tác 4 (G4): hàng 0 = {0, 0}, hàng 1 giữ bước 1; chạm đất hàng 2 = bước 2 (dump còn <c>l</c> = 2).</item>
+        /// <item>Lên: sqlp.j = 5, sqci G3, <c>m</c> = {{0, 0, 0}, {1}}: o = 0, 1, 2 ở hàng 0 rồi l = 1 giữ bước 1.</item>
+        /// <item>Rơi: sqlp.j = 6, sqci G4, <c>m</c> = {{0, 0}, {1, 1}, {2, 2}}: 2 tick bước 0 rồi hàng 1 (bước 1); chạm đất hàng 2
+        /// (bước 2; dump trước đó còn l = 2).</item>
         /// </list>
-        /// Video mv.mp4 khớp: hai lần nhảy (3,1 s và 4,7 s) đều thu chân 3–4 khung hình 30/s ngay khi rời đất rồi duỗi chân (thấy
-        /// giày) suốt lúc lên; ở đỉnh 2–3 khung bước 0 của động tác 4 rồi bước 1. Mỗi lần vào trạng thái chạy lại từ đầu hàng 0.
-        /// [Hàng 0 Đo bằng Frida; nội dung hàng 1, 2 Suy luận từ l và video]
+        /// Mỗi lần vào trạng thái bắt đầu lại từ l = 0, o = 0. [Đo Frida]
         /// </summary>
         public const int JumpMotion = 3, FallMotion = 4;
         public static readonly int[] JumpUp = { 0, 0, 0, 1 }, FallDown = { 0, 0, 1 }, Landing = { 2 };
 
         /// <summary>
         /// Leo thang: hình thang là sqlp.g (com.mh.sqcq), dựng bằng sqbr.i (0x866dfc) với động tác 5 (tham số 5 của
-        /// sqbr.a(sqcc, int, sqbr×4) ở 0x8670dc), 4 bước. Bảng tick sqcq.g (clinit 0x9a96bc): g[0] = {0, 0, 0} lúc bám thang
-        /// (trạng thái 8) và rời thang (trạng thái 3, sqlp.f(3) đặt chế độ 0), g[1] = {1, 2, 3, 1, 2, 3} lúc leo (trạng thái 2).
-        /// Trên thang chỉ chạy bảng khi sqlp.o (đang bấm lên/xuống); đổi chiều thì sqcq.j()/k() dời một bước (o ± 1). [Đo code;
-        /// leo xuống chạy bảng xuôi: Suy luận]
+        /// sqbr.a(sqcc, int, sqbr×4) ở 0x8670dc), 4 bước. Bảng tick sqcq.g (clinit 0x9a96bc): g[0] = {0, 0, 0}
+        /// lúc rời thang (trạng thái 3, sqlp.f(3) đặt chế độ 0), g[1] = {1, 2, 3, 1, 2, 3} lúc bám (8) và leo (2).
+        /// Sửa 30/11: bám thang (8) và leo (2) cùng gọi sqci.b_(1) nên dùng g[1]: bám kéo dài 6 tick, bước 1, 2, 3, 1, 2, 3;
+        /// chỉ rời thang (3, b_(0)) dùng g[0]. Trên thang chỉ tăng bước khi sqlp.o (đang bấm lên/xuống), cả lúc leo xuống
+        /// (sqlp.a_ chỉ có sqfa.a_(), o + 1); đổi chiều thì sqcq.j() (o + 1) hoặc sqcq.k() (o − 1) một lần. Bước đang hiện lấy
+        /// từ PlatformBody.LadderStep. [Đo code]
         /// </summary>
         public const int LadderMotion = 5;
         public static readonly int[] LadderHold = { 0, 0, 0 }, LadderClimb = { 1, 2, 3, 1, 2, 3 };

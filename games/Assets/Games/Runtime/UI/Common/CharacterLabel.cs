@@ -17,17 +17,17 @@ namespace Games.UI
     public sealed class CharacterLabel
     {
         /// <summary>
-        /// Chữ TTF của Unity (cỡ 17) đặt nét chữ trong hộp gần như chữ msdf của libGDX trong dòng cao 20; còn lệch 0,5 đơn vị.
-        /// [Đo trên ảnh]
+        /// Bù riêng của Unity: phông TTF chelthm của Unity đặt nét chữ trong hộp khác chữ msdf của libGDX. Không phải số của game, nên
+        /// đo trên ảnh chụp (đỉnh nét chữ tên cách viên ngọc băng đô 99 điểm ảnh ở bước thở 0, captures/ui1-2026-11-29/00-map.png và
+        /// captures/ui2-2026-11-30/p21-end.png). Còn mở: chưa đọc cách sqg.a(batch, font, chuỗi, x, y, căn) đặt nét chữ theo y.
         /// </summary>
         public const float TextRaise = -0.5f;
+        /// <summary>Cao hộp Text của Unity (đơn vị stage), riêng cho cách Unity xếp dòng; không phải cao dòng của game.</summary>
+        const float UnityTextBox = 20f;
         /// <summary>
-        /// Cả nhãn thấp hơn đỉnh khung tính từ neo bản đồ 2,8 đơn vị stage. Số này đo bằng cách so với viên ngọc trên băng đô ở
-        /// bước thở 0 (captures/ui1-2026-11-29/00-map.png, captures/ui2-2026-11-30/p21-end.png): tên, cờ và chữ sứ quân đều cao hơn
-        /// 5–7 điểm ảnh nếu không bù. Chưa tìm ra trong code y truyền vào sqlp.b lệch đỉnh khung ở đâu. [Đo trên ảnh]
+        /// Độ lệch bóng chữ, đơn vị stage. Đọc được Vector2(2, 2) (com.a.sqc 0x6c1b34) và tỉ lệ phông <c>scaleY</c> = 0,2917 = 14/48
+        /// (Frida 30/11). Còn mở: chưa đọc shader msdf có nhân lệch bóng với tỉ lệ phông không; Unity dùng 2 × 14/48.
         /// </summary>
-        public const float LabelDrop = 2.8f;
-        /// <summary>Độ lệch bóng chữ, đơn vị stage: Vector2(2, 2) của com.a.sqc ở cỡ sinh 48, thu về cỡ 14. [Suy luận]</summary>
         public const float ShadowOffset = 2f * 14f / 48f;
 
         readonly RectTransform root;
@@ -69,7 +69,8 @@ namespace Games.UI
             RectTransform rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = pivot;
-            rt.sizeDelta = new Vector2(0, CharacterLabelLayout.NameLineHeight * unit);
+            // Hộp chữ Unity cao 20 đơn vị: hộp thấp hơn một dòng TTF cỡ 17 thì Unity dời nét chữ xuống; TextRaise đo với hộp này.
+            rt.sizeDelta = new Vector2(0, UnityTextBox * unit);
             var shadow = t.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Rgb(CharacterLabelLayout.ShadowColor);
             shadow.effectDistance = new Vector2(ShadowOffset, -ShadowOffset) * unit;
@@ -105,7 +106,7 @@ namespace Games.UI
         public void Place(float frameCenterX, float frameTopAbove)
         {
             centerX = frameCenterX;
-            frameTop = frameTopAbove - LabelDrop;
+            frameTop = frameTopAbove;
             Layout();
         }
 

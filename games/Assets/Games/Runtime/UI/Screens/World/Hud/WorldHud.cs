@@ -65,7 +65,7 @@ namespace Games.UI.Screens
             controls.SwitchTarget += () => SwitchTarget?.Invoke();
             chat = new HudChat(root, () => character != null ? character.name : "");
             chat.Send += text => ChatSent?.Invoke(text);
-            chat.Expand += () => windows.Chat(HudState.ChatNear); // HUD group B: cửa sổ Trò chuyện com.g.e.sqkb, mở ở kênh Lân cận [Suy luận]
+            chat.Expand += () => windows.Chat(HudState.ChatNear); // HUD group B: cửa sổ Trò chuyện com.g.e.sqkb, mở ở kênh Lân cận (CÒN MỞ: kênh mở đầu chưa đọc)
 
             // Dải 18+ ui/x1/age_banner (492 × 96) vẽ 246 × 48 ở (255, 0) (tải trong com.d.sqk). [Đo-ảnh 00-map: 254…498 × 0…47]
             Hu.Img(root, "AgeBanner", "ui/x1/age_banner", 255, 0, 246, 48);
@@ -117,6 +117,31 @@ namespace Games.UI.Screens
 
         /// <summary>Thu/mở hàng sự kiện góc phải (mũi tên ◄), trượt 0,25 s; <paramref name="instant"/> đặt ngay.</summary>
         public void SetQuickRowOpen(bool open, bool instant = false) => cluster.SetOpen(open, instant);
+
+        Text targetLabel;
+
+        /// <summary>
+        /// ATTACK: thẻ mục tiêu góc trên-trái (chữ sqlp.L dựng trong sqlp.j() 0x1279d7c: quái "tên lv cấp", NPC tên). Frida 30/11
+        /// (captures/atk1-2026-11-30/combo1.out, chọn Heo Mọi): vẽ "Heo Mọi lv7" bằng com.a.sqd a11 (0x6ca8fc), phông chelthmsd14,
+        /// màu ffd700, tại (22, 132) đơn vị stage, neo 8 (trái-trên như tên quái). Dấu iconfocus đứng trước chữ: Còn mở. null hay
+        /// rỗng thì ẩn.
+        /// </summary>
+        public void ShowTarget(string text)
+        {
+            if (targetLabel == null)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                targetLabel = Hu.Txt(root, "TargetTab", "", 14, new Color32(0xff, 0xd7, 0x00, 0xff), true, TextAnchor.UpperLeft,
+                    22, 132 - CharacterLabel.TextRaise, 300, 20);
+                var shadow = targetLabel.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = Color.black;
+                shadow.effectDistance = new Vector2(CharacterLabel.ShadowOffset, -CharacterLabel.ShadowOffset) * Hu.S;
+                targetLabel.raycastTarget = false;
+                targetLabel.transform.SetSiblingIndex(0);
+            }
+            targetLabel.text = text ?? "";
+            targetLabel.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        }
 
         /// <summary>Thêm một dòng vào khung chat (tin từ server: s2c/1174, s2c/1205).</summary>
         public void AddChat(string channel, string name, string text, Color? channelColor = null) => chat.Add(channel, name, text, channelColor);

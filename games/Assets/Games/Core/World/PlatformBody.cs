@@ -46,13 +46,17 @@ namespace Games.Core.World
         public const int GravityUp = 1, GravityDown = 2;
         /// <summary>sqlp.f(6) đặt l = 1 khi vào trạng thái rơi từ trạng thái khác (0x1253bdc). [Đo code]</summary>
         public const int FallStart = 1;
-        /// <summary>Video: tư thế chạm đất hiện một khung rồi về đứng (game: hết hoạt ảnh chạm đất thì sqlp.f(0)).</summary>
+        /// <summary>
+        /// Chạm đất kéo dài 1 tick: sqlp.f(7) đặt hình rơi sqem chế độ 2 (bảng sqem.g[2] = {2, 2}, clinit 0xbc5ddc); sqlp.a_()
+        /// chạy trước vật lý mỗi tick (sqir.e_ 0xf19ea8: 0xf2676c trước sqcf.a 0xf293ec), tăng bước rồi thấy hết hoạt ảnh và
+        /// sqlp.f(0). [Đo code]
+        /// </summary>
         public const int LandTicks = 1;
         /// <summary>
-        /// Bám thang và rời thang kéo dài đúng bảng sqcq.g[0] = {0, 0, 0} (clinit của com.mh.sqcq ở 0x9a96bc): 3 tick, rồi
-        /// sqlp.a_() thấy hết hoạt ảnh (sqci.c_) và đổi trạng thái. Rời thang lên đỉnh đi f/3 mỗi tick nên đúng 3 tick. [Đo code]
+        /// Hai hàng của bảng tư thế thang sqcq.g (clinit 0x9a96bc): g[0] = {0, 0, 0} (rời thang, sqlp.f(3) đặt chế độ 0),
+        /// g[1] = {1, 2, 3, 1, 2, 3} (bám thang và leo, sqlp.f(8), f(2) đặt chế độ 1). [Đo code]
         /// </summary>
-        public const int LadderPoseTicks = 3;
+        public const int LadderHoldFrames = 3, LadderClimbFrames = 6;
         /// <summary>Rời thang sang ngang: x ± 16 rồi rơi (sqlp.c_(m.a ∓ 16), sqlp.d(6, 4 hoặc 8), 0x903df8). [Đo code]</summary>
         public const float LadderStepOff = 16;
 
@@ -103,8 +107,14 @@ namespace Games.Core.World
         public int LadderDir = 1;
         /// <summary>sqlp.o: đang bấm lên hoặc xuống trên thang (hoạt ảnh leo chỉ chạy khi true).</summary>
         public bool Climbing;
-        /// <summary>Số tick đã leo (để chọn bước của động tác leo).</summary>
-        public int ClimbTicks;
+        /// <summary>
+        /// Hoạt ảnh thang sqcq (lớp sqfa): <see cref="LadderMode"/> là hàng l (0 = g[0], 1 = g[1]), <see cref="LadderFrame"/> là
+        /// bước o. Bước hiện ra là sqcq.g[l][o] (<see cref="LadderStep"/>). Hai giá trị giữ qua các trạng thái như đối tượng sqlp.g
+        /// của game (bước ra khỏi thang sang ngang không đổi chúng).
+        /// </summary>
+        public int LadderMode, LadderFrame;
+        /// <summary>Bước của động tác thang (động tác 5) đang hiện: g[0] luôn 0, g[1] = {1, 2, 3, 1, 2, 3}.</summary>
+        public int LadderStep => LadderMode == 1 ? LadderFrame % 3 + 1 : 0;
         /// <summary>sqcf.g: quãng đi mỗi tick lúc trèo qua đỉnh thang.</summary>
         int leaveStep;
         public MoveState State = MoveState.Stand;
@@ -171,18 +181,40 @@ namespace Games.Core.World
         {
             MoveState before = State;
             upUsed = false;
+            LadderAnim();
             if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall)) Fly(dir, vertical);
             else switch (State)
             {
                 case MoveState.Ladder: OnLadderTick(dir, vertical); break;
-                case MoveState.GrabLadder:
-                    if (StateTicks + 1 >= LadderPoseTicks) Set(MoveState.Ladder);
-                    break;
+                case MoveState.GrabLadder: break; // trạng thái 8: chờ hết hoạt ảnh bám (LadderAnim)
                 case MoveState.LeaveLadder: LeaveLadderTick(); break;
                 case MoveState.Attack: AttackTick(); break;
                 default: Walk(dir, vertical, jump); break;
             }
             StateTicks = State == before ? StateTicks + 1 : 0;
+        }
+
+        /// <summary>
+        /// Phần thang của sqlp.a_() (0x123c048), chạy trước vật lý mỗi tick (sqir.e_ 0xf19ea8): trạng thái 8 xét sqci.c_() (bước
+        /// cuối, 0xc350f4) trước, hết thì sqlp.f(2) (0x123e384; b_(1) cùng chế độ nên giữ bước), rồi luôn tăng bước; trạng thái 2
+        /// tăng bước khi sqlp.o (tick trước có bấm lên/xuống); trạng thái 3 luôn tăng bước. Tăng bước = sqfa.a_() (0xc31af4):
+        /// o = (o + 1) mod độ dài hàng. Vậy bám thang kéo dài 6 tick, hiện bước 1, 2, 3, 1, 2, 3 (không phải tư thế đứng yên).
+        /// </summary>
+        void LadderAnim()
+        {
+            switch (State)
+            {
+                case MoveState.GrabLadder:
+                    if (LadderFrame == LadderClimbFrames - 1) Set(MoveState.Ladder);
+                    LadderFrame = (LadderFrame + 1) % LadderClimbFrames;
+                    break;
+                case MoveState.Ladder:
+                    if (Climbing) LadderFrame = (LadderFrame + 1) % LadderClimbFrames;
+                    break;
+                case MoveState.LeaveLadder:
+                    LadderFrame = (LadderFrame + 1) % LadderHoldFrames;
+                    break;
+            }
         }
 
         void Walk(int dir, int vertical, bool jump)
@@ -319,9 +351,10 @@ namespace Games.Core.World
             Climbing = vertical != 0;
             if (vertical < 0)
             {
+                // Đổi từ xuống sang lên: k = 1 và sqcq.j() (0x8e2dd8; 0x9a710c: o + 1, quá cuối hàng thì 0).
+                if (LadderDir == 2) LadderFrame = (LadderFrame + 1) % LadderClimbFrames;
                 LadderDir = 1;
                 Y -= RunSpeed;
-                ClimbTicks++;
                 int upper = Row(Y - Height + Server(10));
                 if (!Is(upper, col, Ladder))
                 {
@@ -344,9 +377,11 @@ namespace Games.Core.World
             }
             else if (vertical > 0)
             {
+                // Đổi từ lên sang xuống: k = 2 và sqcq.k() (0x8e64cc; 0x9a7d08: o − 1, âm thì bước cuối). Hoạt ảnh vẫn chạy xuôi
+                // bảng g[1] khi leo xuống (sqlp.a_ chỉ tăng bước).
+                if (LadderDir == 1) LadderFrame = (LadderFrame + LadderClimbFrames - 1) % LadderClimbFrames;
                 LadderDir = 2;
                 Y += RunSpeed;
-                ClimbTicks++;
                 int feet = Row(Y);
                 if (!Is(feet, col, Ladder) || Is(feet, col, Ground))
                 {
@@ -373,12 +408,15 @@ namespace Games.Core.World
         /// <summary>sqt.b(sqno): m.b + m.d &gt; D thì m.b = D − m.d.</summary>
         void ClampBottom() => Y = Math.Min(Y, height);
 
-        /// <summary>Trạng thái 3 (0x8dc574): đi lên sqcf.g mỗi tick khi leo lên; hết hoạt ảnh thì m.b về bội 48, đứng, không có đất thì rơi.</summary>
+        /// <summary>
+        /// Trạng thái 3 (0x8dc574): đi lên sqcf.g mỗi tick khi leo lên; hết hoạt ảnh (sqlp.d.c_(), bước 2 của g[0]) thì m.b về bội
+        /// 48, đứng, không có đất thì rơi. Hoạt ảnh tăng bước trước vật lý nên trạng thái 3 đi đúng 2 tick: f/3 hai lần.
+        /// </summary>
         void LeaveLadderTick()
         {
             if (LadderDir == 1) Y -= leaveStep;
             ClampTop();
-            if (StateTicks + 1 < LadderPoseTicks) return;
+            if (LadderFrame != LadderHoldFrames - 1) return;
             leaveStep = 0;
             float top = Row(Y - Height) * Tile;
             Y = top + Height;
@@ -388,26 +426,33 @@ namespace Games.Core.World
 
         /// <summary>
         /// Dò tường trước khi đi ngang, như nhánh chạy (sqcf.b ở 0x90ba34, sqcf.a ở 0x90b2dc, cờ đẩy = 1) và điều khiển trên không
-        /// (sqcf.a(sqlp, sqno, sqss, sqt) 0x933078: 0x93475c, 0x935ef0): ô (giữa thân, (m.a − i)/48) là tường khi đi trái, hoặc
-        /// (giữa thân, (m.a + m.c + i)/48) là tường khi đi phải, thì không đi; lúc chạy còn dồn hitbox sát mép tường. Trên không cờ
-        /// đẩy và lần dò thứ hai (0x9347bc, 0x935f50) chưa đọc hết: chỉ chặn. [Suy luận phần trên không]
+        /// (sqcf.a(sqlp, sqno, sqss, sqt) 0x933078): ô (giữa thân, (m.a − i)/48) là tường khi đi trái, hoặc
+        /// (giữa thân, (m.a + m.c + i)/48) là tường khi đi phải, thì không đi; lúc chạy (cờ đẩy 1) còn dồn hitbox sát mép tường.
+        /// Trên không cờ đẩy = 0 (w7 = 0 ở 0x934758, 0x935eec): chỉ chặn, không dồn; rồi dò thêm ô ở hàng chân (m.b + m.d)/48,
+        /// cùng cột phía trước, bằng sqt.h khi đi trái, sqt.g khi đi phải (0x9347bc, 0x935f50): là tường cũng chặn. [Đo code]
         /// </summary>
-        bool BlockedAhead(int dir, bool push)
+        bool BlockedAhead(int dir, bool grounded)
         {
             int mid = Row(Y - Height / 2);
             if (dir < 0)
             {
                 int c = Row(X - Width / 2 - RunSpeed);
-                if (!WallLeft(TypeAt(mid, c))) return false;
-                if (push) X = (c + 1) * Tile + Width / 2;
-                return true;
+                if (WallLeft(TypeAt(mid, c)))
+                {
+                    if (grounded) X = (c + 1) * Tile + Width / 2;
+                    return true;
+                }
+                return !grounded && WallLeft(TypeAt(Row(Y), c));
             }
             else
             {
                 int c = Row(X + Width / 2 + RunSpeed);
-                if (!WallRight(TypeAt(mid, c))) return false;
-                if (push) X = c * Tile - Width / 2;
-                return true;
+                if (WallRight(TypeAt(mid, c)))
+                {
+                    if (grounded) X = c * Tile - Width / 2;
+                    return true;
+                }
+                return !grounded && WallRight(TypeAt(Row(Y), c));
             }
         }
 
@@ -509,7 +554,14 @@ namespace Games.Core.World
         void Set(MoveState s)
         {
             if (s != State) StateTicks = -1;
-            if (s == MoveState.Ladder && State != MoveState.Ladder) ClimbTicks = 0;
+            // sqlp.f: 8 và 2 gọi sqci.b_(1), 3 gọi b_(0) (0xc307d0: cùng chế độ thì o = o mod độ dài, khác thì o = 0, l = chế độ).
+            int mode = s == MoveState.GrabLadder || s == MoveState.Ladder ? 1 : s == MoveState.LeaveLadder ? 0 : -1;
+            if (mode >= 0)
+            {
+                if (mode != LadderMode) LadderFrame = 0;
+                LadderMode = mode;
+                LadderFrame %= mode == 1 ? LadderClimbFrames : LadderHoldFrames;
+            }
             State = s;
         }
 

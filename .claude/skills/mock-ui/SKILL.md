@@ -5,16 +5,37 @@ description: Check a screen of the Unity remake (games/) against the real game, 
 
 # Mock a screen and check it against the real game
 
-**The standard is the app binary.** Every asset name, position, size, default, option list and text must come
-from the game's own code (APK + `libgdx-flashds.so`), or from the data the server sends. Screenshots are only
-for checking the result, and for values the binary cannot give. Anything that comes from a screenshot or a
-guess is marked as an estimate in code (`UiSpec` comments) and in the report.
+**The standard is the app binary.** Every asset name, position, size, default, option list, text, colour, font,
+timing and animation table must come from the game's own code (APK + `libgdx-flashds.so`), or from the data the
+server sends. Screenshots and videos are only for checking the result.
+
+**Confirming from the binary is mandatory. Do not infer.** (User rule, 30/11: "bắt buộc phải confirm từ rea chứ ko
+suy luận".) A value is done only when it has been read from the code (REA / `native.py` / the JNI tracer / jadx) or
+from the running game (Frida). Never fill a gap with a value guessed from a screenshot, a video, the declaration
+order or "it looks like". Example of what goes wrong: the jump table `{1,1,0}` was taken from video, came out
+backwards, and the character's legs vanished at takeoff; the code (Frida dump of `sqfa.m`) gave `{0,0,0,1}`.
+- If static reading can't reach a value, read it live with Frida before writing any code (see "Frida rules" below).
+- If both fail, the value is **open**, not inferred. Leave it out or keep the old value, list it under "Còn mở" in
+  the report and docs with what was tried (addresses, scripts), and say so to the user. Don't tag it [Suy luận]
+  and move on.
+- Screenshot and video measurements may confirm a code value. They never replace one.
+
+**Frida rules** (the game crashes easily):
+- Attach to the running pid; never spawn.
+- Read once, then detach. Java-bridge hooks (GlyphLayout, Label, `com.a.sqd` Java side) made the game exit within
+  20 s. Native hooks inside `libgdx-flashds.so` and plain memory reads are safe in short sessions (5–10 s).
+- Start `frida-server-17233` only if it isn't running, never kill one somebody else started, and leave the
+  `adb forward tcp:27042` alone if it's there.
+- When several agents share the phone, take the lock `mkdir captures/phone.lock` first. Every command chain stops
+  if the `mkdir` fails, and the lock is released with `rmdir`.
+- Before each tap, check that no notification banner covers the spot. After each tap, check that
+  `dumpsys window | grep mCurrentFocus` is still the game. Never press BACK.
 
 The loop:
 **0. read the binary → 1. render the Unity screen → 2. get a real-game picture → 3. compare and measure →
 4. go through the checklist → fix → render again.**
-Do not report a screen as matching until every checklist item has a source (class/method/field, packet,
-or measurement), and the overlay lines up.
+Do not report a screen as matching until every checklist item has a source in the code (class/method/field and
+address, packet, or a Frida read), and the overlay lines up. A measurement alone is not a source.
 
 Accounts are never touched. The mock uses an in-memory `LocalAuthService`; the phone is only read (pull,
 screenshot, Frida), never logged in. **Ask the user before using the phone**, every time.
@@ -62,8 +83,11 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
    grep "Skin;Ljava/lang/String;)V\|setColor" /tmp/jni/login.trace
    ```
    Then look the style up in docs/app/ui-colors.md (the whole skin is decoded there).
-3. **Runtime (Frida)** for what static reading cannot settle: values computed at runtime, image names
-   behind obfuscated strings, final layout. See step 2.
+3. **Runtime (Frida)**: required for whatever static reading cannot settle, before you write any code. That
+   covers values computed at runtime, image names behind obfuscated strings, animation tables (`sqfa.m/l/o` of
+   each `sqci`), colours read through cached field IDs and the final layout. Proven scripts:
+   `scripts/frida/nativecolors.js` (font draws and colours), `scripts/frida/stagewalk.js` (the scene2d actor tree), and
+   `scripts/frida/statics.js`, `scripts/frida/phone.sh` (lock, guarded tap, focus and banner check, relogin), and a memory scan for grids. See step 2 and the Frida rules above.
 4. **Server data** for lists and texts the client receives: the packet docs (`docs/app/events/*.md`), saved
    packets in `captures/**/*.jsonl`, and `scripts/players.py`, which rebuilds lists from what players carry
    (`--colours`: hair 1–15, skin 1–5).
@@ -81,7 +105,7 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqeq` / `sqer` | creation option / palette entry | fields: id, name, sheet, palettes |
 | `com.mh.sqkv` / `sqii` / `sqij` | NPC / map place / portal swirl 9206 | docs/app/map-entities.md: placement, name (GOLD, B − 20), select icon |
 | `com.mh.sqkf` / `sqkg` / `sqir` | map mob / mob AI / map scene (spawn) | walk sheet sprite + 8, speed d(2…4), layer 3 = mob lanes |
-| `com.f.sqa.a(String,String,String[],int[],int)` → `com.mh.sqcs` | NPC dialogue (s2c/57) | layout measured on g1/c2.png, ct1/d3.png (`npc-talk:102/104`); text 010101 (`sqbi` key), regular18/16, buttons chelthm16 (docs/app/ui-colors.md) |
+| `sqlf.a(String,String,Array)` (0x1163eb0) → `com.g.e.sqey` | NPC dialogue (s2c/57); not `com.f.sqa`/`sqcs` | layout, fonts (regular18/16 BLACK, buttons chelthm16) and NinePatch `sqk.aC` from code: docs/app/map-entities.md#hộp-thoại-npc |
 | `com.g.sqe.a()` (0x26513e0) | the scene2d Skin: every style's font and colour | `scripts/jni/trace.sh` + `jni/styles.py`; table in docs/app/ui-colors.md |
 | `com.tlgdx.twelvelord.sqb` | game colours (`p` 0b1b59, `n` 416cae, `a` 666666…) | clinit 0x2544304, docs/app/ui-colors.md |
 | `com.mh.sqht` / `com.g.e.sqfx` / `com.g.t.sqbp` | login / register / creation form | `create` 0xe336f0, `c` 0x2bc8938, `b` 0x3738864: Label(text, skin, style) + setColor |

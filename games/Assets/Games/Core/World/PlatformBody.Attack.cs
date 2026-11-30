@@ -11,7 +11,7 @@ namespace Games.Core.World
 
         /// <summary>
         /// Bấm chém: chỉ khi đang đứng hoặc chạy trên đất (sqlp.f(4)); trên không, trên thang hay đang chém thì bỏ qua. Đổi sang
-        /// trạng thái 4, giữ hướng nhìn. [Đo code: trạng thái 4 và hết hoạt ảnh thì về 0; chỉ chém khi đứng trên đất: Suy luận]
+        /// trạng thái 4, giữ hướng nhìn. [Đo code + Frida: trạng thái 4, hết hoạt ảnh thì về 0, chém được lúc đứng và lúc chạy (j 1 → 4), bấm lại khi đang chém bị bỏ. Còn mở: chém trên không, trên thang]
         /// </summary>
         public bool StartAttack()
         {

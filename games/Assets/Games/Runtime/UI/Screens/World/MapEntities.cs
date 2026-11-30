@@ -26,8 +26,8 @@ namespace Games.UI.Screens
         public const int NameLine = 20;
         /// <summary>Color.GOLD của libGDX (1, 0,843, 0).</summary>
         public static readonly Color32 Gold = new Color32(255, 215, 0, 255);
-        /// <summary>Tối đa số tick bù trong một khung hình (game: 2 tick mỗi khung, sqes). [Suy luận]</summary>
-        const int MaxTicksPerUpdate = 10;
+        /// <summary>Tối đa 2 tick mỗi khung hình như vòng tick của game (<c>com.mh.sqes</c>, docs/app/events/06-map-mobs.md#đi-lại). [Đo code]</summary>
+        const int MaxTicksPerUpdate = 2;
         /// <summary>
         /// Quái đi chậm hơn game một chút theo yêu cầu người dùng (30/11): 0,75 lần tốc độ d(2…4) của sqkg.a. Không phải số của
         /// game; đặt 1 để về đúng game.
@@ -58,15 +58,18 @@ namespace Games.UI.Screens
             art = MapEntityArt.Load();
             // NPC, cổng và quái vẽ sau lớp ô: Hương Lão trên s0s đè lên cỏ và hoa của ô (hoa hồng sau tay), quái trên g1/c2 đè lên
             // mép cỏ. Nhân vật MapView tạo sau cùng nên đè lên hết. [Đo ảnh]
+            // Lớp vật vẽ thấp hơn lớp ô MapEntityDraw.Drop (7) đơn vị (Frida: sqkf.a_ nhận y = −camera + 7); toạ độ con giữ đúng
+            // A, B của game. [Đo Frida]
+            Vector2 drop = new Vector2(0, -MapEntityDraw.Drop * unit);
             root = UiKit.Node("Places", world);
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(0, 1);
-            root.anchoredPosition = Vector2.zero;
+            root.anchoredPosition = drop;
             root.sizeDelta = Vector2.zero;
             if (map.layout != null) lanes = new MobLanes(map.layout);
 
             RectTransform mobRoot = UiKit.Node("Mobs", world);
             mobRoot.anchorMin = mobRoot.anchorMax = mobRoot.pivot = new Vector2(0, 1);
-            mobRoot.anchoredPosition = Vector2.zero;
+            mobRoot.anchoredPosition = drop;
             mobRoot.sizeDelta = Vector2.zero;
             foreach (MapPlace p in map.places)
             {
@@ -120,7 +123,11 @@ namespace Games.UI.Screens
             foreach (MobView m in mobs) m.Animate(t);
         }
 
-        /// <summary>Chạm NPC: chọn nó (ảnh chọn trên đầu) và mở hộp thoại lời chào. [Suy luận: game chọn NPC gần nhân vật]</summary>
+        /// <summary>
+        /// Chạm NPC: chọn nó (ảnh chọn trên đầu) và mở hộp thoại lời chào — lối tắt của bản offline. Game chọn đích bằng
+        /// <c>sqlp.o()</c> (0x127dea0) theo khoảng cách giữa nhân vật và NPC/quái/người chơi, ghi <c>sqlp.H</c> (0x1284b48); ngưỡng
+        /// chưa đọc (docs/app/map-entities.md, Còn mở).
+        /// </summary>
         public void Talk(NpcView npc)
         {
             if (selected != null && selected != npc) selected.Selected = false;
@@ -258,7 +265,7 @@ namespace Games.UI.Screens
         /// <summary>
         /// Một cổng loại 0: biển gỗ <c>com.mh.sqfu</c> (ảnh <c>gate.png</c> 192 × 96, vẽ nửa cỡ) sát mép bản đồ, tên trắng trên tấm
         /// biển (<see cref="PortalPlacement"/>). Ảnh điện thoại 30/11 (captures/mob1-2026-11-30/m1-signpost-cam0-230.png): biển
-        /// "Cổ Phong" ở M1 có A = 0, đỉnh 488, mũi tên chỉ trái. Vòng xoáy 9206 (<c>sqij</c>) là của loại 1 (gói Map không gửi).
+        /// "Cổ Phong" ở M1 có A = 0, mũi tên chỉ trái; Frida: A = 0, B = 480, C × D = 96 × 48 (đỉnh vẽ 487 sau MapEntityDraw.Drop, ảnh đo 488). Vòng xoáy 9206 (<c>sqij</c>) là của loại 1 (gói Map không gửi).
         /// </summary>
         public sealed class GateView
         {
@@ -282,7 +289,7 @@ namespace Games.UI.Screens
                     img.rectTransform.anchoredPosition = new Vector2(left, -top) * layer.unit;
                 }
                 Text name = layer.Label("Name", node, p.name, NpcFontSize, Color.white);
-                layer.PutText(name, left + w / 2f, top + PortalPlacement.SignTextTop);
+                layer.PutText(name, left + w / 2, top + PortalPlacement.SignTextTop(h));
             }
 
             public void Animate(long tick) { }
@@ -325,7 +332,15 @@ namespace Games.UI.Screens
 
                 label = UiKit.Node("Label", node);
                 label.anchorMin = label.anchorMax = label.pivot = new Vector2(0, 1);
-                box = UiKit.Image("Box", label, new Color(0, 0, 0, MobLabel.BoxAlpha), UiKit.Rounded);
+                // NinePatch com.d.sqk.az = ui/dim_plate.png, lề 4 (MobLabel.BoxImage). [Đo code + Frida]
+                Sprite plate = layer.art != null ? layer.art.NinePatch(layer.art.labelPlate, MobLabel.BoxInset) : null;
+                box = plate != null ? UiKit.Image("Box", label, Color.white) : UiKit.Image("Box", label, new Color(0, 0, 0, MobLabel.BoxAlpha), UiKit.Rounded);
+                if (plate != null)
+                {
+                    box.sprite = plate;
+                    box.type = Image.Type.Sliced;
+                    box.pixelsPerUnitMultiplier = 1f / layer.unit;
+                }
                 box.raycastTarget = false;
                 box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, 1);
                 iconIndex = MobLabel.ElementIcon(kind.element);
@@ -345,6 +360,8 @@ namespace Games.UI.Screens
             }
 
             public MobWalker Walker => walker;
+            /// <summary>Loại quái (tên, cấp: thẻ mục tiêu "tên lv cấp", MapView.Attack.cs).</summary>
+            public MapEntityArt.Mob Kind => kind;
 
             public void Recolor() => name.color = UiKit.FromArgb(MobNameColor.Of(kind.kind, kind.level, layer.playerLevel));
 

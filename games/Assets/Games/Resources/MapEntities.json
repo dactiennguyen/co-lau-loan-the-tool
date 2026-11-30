@@ -347,7 +347,7 @@
      "kind": 0,
      "count": 7,
      "element": 2,
-     "mapSprite": 100860
+     "mapSprite": 100070
     }
    ],
    "spawns": [
@@ -616,7 +616,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 121,
      "row": 20
@@ -626,7 +626,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 126,
      "row": 12
@@ -636,7 +636,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 133,
      "row": 19
@@ -646,7 +646,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 137,
      "row": 8
@@ -656,7 +656,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 142,
      "row": 20
@@ -666,7 +666,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 143,
      "row": 12
@@ -676,7 +676,7 @@
      "level": 10,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100860,
+     "mapSprite": 100070,
      "sprite": 100070,
      "col": 149,
      "row": 20
@@ -2362,7 +2362,7 @@
      "kind": 0,
      "count": 11,
      "element": 4,
-     "mapSprite": 100630
+     "mapSprite": 100640
     },
     {
      "name": "Quái Nhân",
@@ -2371,7 +2371,7 @@
      "kind": 0,
      "count": 11,
      "element": 2,
-     "mapSprite": 100620
+     "mapSprite": 100630
     },
     {
      "name": "Độc Điểu",
@@ -2416,7 +2416,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 1,
      "row": 31
@@ -2426,7 +2426,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 1,
      "row": 14
@@ -2436,7 +2436,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 3,
      "row": 25
@@ -2446,7 +2446,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 6,
      "row": 20
@@ -2456,7 +2456,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 7,
      "row": 29
@@ -2466,7 +2466,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 8,
      "row": 5
@@ -2476,7 +2476,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 9,
      "row": 24
@@ -2486,7 +2486,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 11,
      "row": 21
@@ -2496,7 +2496,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 11,
      "row": 12
@@ -2506,7 +2506,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 13,
      "row": 29
@@ -2516,7 +2516,7 @@
      "level": 89,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100630,
+     "mapSprite": 100640,
      "sprite": 100640,
      "col": 14,
      "row": 25
@@ -2526,7 +2526,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 14,
      "row": 4
@@ -2536,7 +2536,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 16,
      "row": 19
@@ -2546,7 +2546,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 17,
      "row": 14
@@ -2556,7 +2556,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 19,
      "row": 24
@@ -2566,7 +2566,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 20,
      "row": 19
@@ -2576,7 +2576,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 20,
      "row": 7
@@ -2586,7 +2586,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 24,
      "row": 32
@@ -2596,7 +2596,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 24,
      "row": 27
@@ -2606,7 +2606,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 25,
      "row": 22
@@ -2616,7 +2616,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 27,
      "row": 9
@@ -2626,7 +2626,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100620,
+     "mapSprite": 100630,
      "sprite": 100630,
      "col": 28,
      "row": 22
@@ -3261,7 +3261,7 @@
      "level": 30,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100670,
+     "mapSprite": 100680,
      "sprite": -1,
      "col": 3,
      "row": 15
@@ -3271,7 +3271,7 @@
      "level": 30,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100670,
+     "mapSprite": 100680,
      "sprite": -1,
      "col": 5,
      "row": 22
@@ -3281,7 +3281,7 @@
      "level": 30,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100670,
+     "mapSprite": 100680,
      "sprite": -1,
      "col": 4,
      "row": 27
@@ -3291,7 +3291,7 @@
      "level": 30,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100670,
+     "mapSprite": 100680,
      "sprite": -1,
      "col": 9,
      "row": 31
@@ -3301,7 +3301,7 @@
      "level": 30,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100670,
+     "mapSprite": 100680,
      "sprite": -1,
      "col": 2,
      "row": 36
@@ -3311,7 +3311,7 @@
      "level": 40,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100700,
+     "mapSprite": 100710,
      "sprite": -1,
      "col": 4,
      "row": 44
@@ -3321,7 +3321,7 @@
      "level": 40,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100700,
+     "mapSprite": 100710,
      "sprite": -1,
      "col": 25,
      "row": 3
@@ -3331,7 +3331,7 @@
      "level": 40,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100700,
+     "mapSprite": 100710,
      "sprite": -1,
      "col": 18,
      "row": 5
@@ -3341,7 +3341,7 @@
      "level": 40,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100700,
+     "mapSprite": 100710,
      "sprite": -1,
      "col": 23,
      "row": 11
@@ -3351,7 +3351,7 @@
      "level": 40,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100700,
+     "mapSprite": 100710,
      "sprite": -1,
      "col": 26,
      "row": 15
@@ -3361,7 +3361,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 21,
      "row": 24
@@ -3371,7 +3371,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 25,
      "row": 24
@@ -3381,7 +3381,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 25,
      "row": 31
@@ -3391,7 +3391,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 28,
      "row": 40
@@ -3401,7 +3401,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 18,
      "row": 44
@@ -3411,7 +3411,7 @@
      "level": 50,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100680,
+     "mapSprite": 100690,
      "sprite": -1,
      "col": 26,
      "row": 44
@@ -3429,7 +3429,7 @@
      "level": 60,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100710,
+     "mapSprite": 100720,
      "sprite": -1,
      "col": 3,
      "row": 15
@@ -3439,7 +3439,7 @@
      "level": 60,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100710,
+     "mapSprite": 100720,
      "sprite": -1,
      "col": 5,
      "row": 22
@@ -3449,7 +3449,7 @@
      "level": 60,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100710,
+     "mapSprite": 100720,
      "sprite": -1,
      "col": 4,
      "row": 27
@@ -3459,7 +3459,7 @@
      "level": 60,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100710,
+     "mapSprite": 100720,
      "sprite": -1,
      "col": 9,
      "row": 31
@@ -3469,7 +3469,7 @@
      "level": 60,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100710,
+     "mapSprite": 100720,
      "sprite": -1,
      "col": 2,
      "row": 36
@@ -3479,7 +3479,7 @@
      "level": 70,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100720,
+     "mapSprite": 100730,
      "sprite": -1,
      "col": 4,
      "row": 44
@@ -3489,7 +3489,7 @@
      "level": 70,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100720,
+     "mapSprite": 100730,
      "sprite": -1,
      "col": 25,
      "row": 3
@@ -3499,7 +3499,7 @@
      "level": 70,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100720,
+     "mapSprite": 100730,
      "sprite": -1,
      "col": 18,
      "row": 5
@@ -3509,7 +3509,7 @@
      "level": 70,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100720,
+     "mapSprite": 100730,
      "sprite": -1,
      "col": 23,
      "row": 11
@@ -3519,7 +3519,7 @@
      "level": 70,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100720,
+     "mapSprite": 100730,
      "sprite": -1,
      "col": 26,
      "row": 15
@@ -3529,7 +3529,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 21,
      "row": 24
@@ -3539,7 +3539,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 25,
      "row": 24
@@ -3549,7 +3549,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 25,
      "row": 31
@@ -3559,7 +3559,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 28,
      "row": 40
@@ -3569,7 +3569,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 18,
      "row": 44
@@ -3579,7 +3579,7 @@
      "level": 80,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100690,
+     "mapSprite": 100700,
      "sprite": -1,
      "col": 26,
      "row": 44
@@ -3597,7 +3597,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100740,
+     "mapSprite": 100750,
      "sprite": -1,
      "col": 3,
      "row": 15
@@ -3607,7 +3607,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100740,
+     "mapSprite": 100750,
      "sprite": -1,
      "col": 5,
      "row": 22
@@ -3617,7 +3617,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100740,
+     "mapSprite": 100750,
      "sprite": -1,
      "col": 4,
      "row": 27
@@ -3627,7 +3627,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100740,
+     "mapSprite": 100750,
      "sprite": -1,
      "col": 9,
      "row": 31
@@ -3637,7 +3637,7 @@
      "level": 90,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100740,
+     "mapSprite": 100750,
      "sprite": -1,
      "col": 2,
      "row": 36
@@ -3647,7 +3647,7 @@
      "level": 100,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100750,
+     "mapSprite": 100760,
      "sprite": -1,
      "col": 4,
      "row": 44
@@ -3657,7 +3657,7 @@
      "level": 100,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100750,
+     "mapSprite": 100760,
      "sprite": -1,
      "col": 25,
      "row": 3
@@ -3667,7 +3667,7 @@
      "level": 100,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100750,
+     "mapSprite": 100760,
      "sprite": -1,
      "col": 18,
      "row": 5
@@ -3677,7 +3677,7 @@
      "level": 100,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100750,
+     "mapSprite": 100760,
      "sprite": -1,
      "col": 23,
      "row": 11
@@ -3687,7 +3687,7 @@
      "level": 100,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100750,
+     "mapSprite": 100760,
      "sprite": -1,
      "col": 26,
      "row": 15
@@ -3765,7 +3765,7 @@
      "level": 120,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100760,
+     "mapSprite": 100770,
      "sprite": -1,
      "col": 3,
      "row": 15
@@ -3775,7 +3775,7 @@
      "level": 120,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100760,
+     "mapSprite": 100770,
      "sprite": -1,
      "col": 5,
      "row": 22
@@ -3785,7 +3785,7 @@
      "level": 120,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100760,
+     "mapSprite": 100770,
      "sprite": -1,
      "col": 4,
      "row": 27
@@ -3795,7 +3795,7 @@
      "level": 120,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100760,
+     "mapSprite": 100770,
      "sprite": -1,
      "col": 9,
      "row": 31
@@ -3805,7 +3805,7 @@
      "level": 120,
      "kind": 0,
      "element": 2,
-     "mapSprite": 100760,
+     "mapSprite": 100770,
      "sprite": -1,
      "col": 2,
      "row": 36
@@ -3815,7 +3815,7 @@
      "level": 130,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100770,
+     "mapSprite": 100780,
      "sprite": -1,
      "col": 4,
      "row": 44
@@ -3825,7 +3825,7 @@
      "level": 130,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100770,
+     "mapSprite": 100780,
      "sprite": -1,
      "col": 25,
      "row": 3
@@ -3835,7 +3835,7 @@
      "level": 130,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100770,
+     "mapSprite": 100780,
      "sprite": -1,
      "col": 18,
      "row": 5
@@ -3845,7 +3845,7 @@
      "level": 130,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100770,
+     "mapSprite": 100780,
      "sprite": -1,
      "col": 23,
      "row": 11
@@ -3855,7 +3855,7 @@
      "level": 130,
      "kind": 0,
      "element": 4,
-     "mapSprite": 100770,
+     "mapSprite": 100780,
      "sprite": -1,
      "col": 26,
      "row": 15
@@ -3947,7 +3947,7 @@
      "level": 155,
      "kind": 0,
      "element": 0,
-     "mapSprite": 100790,
+     "mapSprite": 101010,
      "sprite": -1,
      "col": -1,
      "row": -1

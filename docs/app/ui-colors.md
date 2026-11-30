@@ -1,8 +1,7 @@
 # Màu và phông chữ đọc từ code (game 1.1.2)
 
 Màu, phông và cỡ chữ của các màn trước khi vào game (đăng nhập, đăng ký, tạo nhân vật), dòng FPS và hộp thoại NPC, đọc từ
-`libgdx-flashds.so` của bản 1.1.2 (vc9). Nhãn: **[Đo code]** đọc từ binary, **[Đo ảnh]** đo trên ảnh chụp máy, **[Suy luận]**
-chưa kiểm được. Cỡ chữ trong game tính theo đơn vị stage (cao 500); Unity cao 600, nên cỡ Unity = cỡ game × 1,2 (14 → 17, 16 → 19, 18 → 22).
+`libgdx-flashds.so` của bản 1.1.2 (vc9). Nhãn: **[Đo code]** đọc từ binary (REA, `native.py`, theo dõi JNI, jadx) hoặc Frida. Giá trị chưa đọc được trong code ghi **Còn mở**, không dùng số đo ảnh thay.
 
 ## Cách đọc
 
@@ -87,13 +86,33 @@ Label màu trắng thường được `setColor` sang màu khác ngay khi tạo,
 | Tiêu đề "ĐĂNG NHẬP" | Label `lb-while-bd-18` (0xe38784) | chelthm 18 trắng viền đen | heading 21, viền 05070f → 22, viền 000000 |
 | Ô tài khoản/mật khẩu | TextField `default` (0xe38bb0, 0xe3a294) | chelthm16 0b1b59, gợi ý "Tài khoản"/"Mật khẩu" regular16 3f3f3f | barmene_bold 21, 152365, gợi ý 576e95 → chelthm 19, 0b1b59, gợi ý chelthm_regular 3f3f3f |
 | "Ghi nhớ đăng nhập" | CheckBox (0xe3bcf8) | chelthm14 0b1b59 | "Ghi nhớ tài khoản", chelthm_regular 17 đen → đúng chữ, chelthm 17 0b1b59 |
-| "Máy chủ: …" + "CHỌN" | TextField `tf-14` (khoá) + TextButton `blue-bd-14` (0xe3d158, 0xe3dbbc) | chelthm14 0b1b59; nút trắng viền | remake chọn máy chủ ở màn riêng, chưa có hàng này |
+| "Máy chủ: …" + "CHỌN" | TextField `tf-14` (khoá) + TextButton `blue-bd-14` nền `btn-blue-2` (`sqh.cy`) (0xe3d158, 0xe3dbbc) | chelthm14 0b1b59; nút chelthmbd14 trắng viền đen | chưa có → đã dựng (nút chuyển máy chủ mở kế tiếp; game mở hộp `com.g.e.sqgj`, remake chưa có hộp này) |
 | "ĐĂNG NHẬP" / "ĐĂNG KÝ" | TextButton `orange` / `green` (0xe3ee44, 0xe3f434) | chelthm 18 trắng viền đen | heading 21 → 22, viền 000000 |
 | Dòng đồng ý | 4 Label: `lb-regular-14`+BLACK, `lb-white-14`+BLUE, ×2 (0xe40b9c…0xe427e0) | "Tôi đã đọc và đồng ý với " + **"Điều khoản"** / " và " + **"Chính sách bảo mật."**; chữ thường đen, chữ đậm 0000ff | một Text chelthm_regular, liên kết 0000ff không đậm → các phần đặt nối tiếp, liên kết chelthm đậm |
 | "Xóa dữ liệu" | Label `lb-white-16` (0xe46860) | chelthm16 trắng | chelthm_regular 19 → chelthm 19 |
 | "Phiên bản: 1.1.2" | Label `lb-white-16` (0xe477c0) | chelthm16 trắng | chelthm_regular 19 → chelthm 19 |
 | "Thoát game" | `com.g.sqe.b(text, "btn-red-new-16")` (0xe4880c) | chelthm 16 trắng viền đen | 21 → 19 |
-| "Quên mật khẩu?" | Label tạo bằng hàm phụ (0xe3c6d4) | chưa rõ style; không thấy trên ảnh chụp | không có |
+| "Quên mật khẩu?" | `sqai.a(text, x, y, w, h, 16, sqao)` (0xe3c6d4) truyền style null (0x7b7128) → `com.g.sqe.d(text)` = `new Label(text, skin, "default")` (0x26a0a28) | chelthm14 0b1b59, căn phải (Align 16) | chưa có → đã dựng (chưa có hành động: hộp quên mật khẩu chưa đọc) |
+| Nền ô nhập | TextField `default`/`tf-14`: background `com.d.sqk.aH` = NinePatch(`khung-12` = `sqh.cu`, 10, 10, 10, 10) bọc `com.mh.q.sqk.a(…, 18, 18, 18, 18, 0.8)` (0x2438c88, 0x2438f6c); focus `aG` = `khung-10` | — | `input-tf-0` (giống mà không phải) → `khung-12` như màn đăng ký |
+
+### Bố cục màn đăng nhập [Đo code]
+
+Toạ độ stage kiểu J2ME (y xuống, cao H = 500). `x0 = (W − 328) / 2` (0xe34e28), `y0 = H / 2 − 150 + 40 = 140` (0xe34f58).
+
+| Phần | (x, y, rộng, cao) | Địa chỉ |
+|---|---|---|
+| Tiêu đề | (x0, y0 − 34, 328, 20) | 0xe38610 |
+| Ô tài khoản | (x0, y0, 328, 40), setPosition(x0, H − y0 − 40) | 0xe3914c, 0xe3943c |
+| Ô mật khẩu | (x0, y0 + 48, 328, 40) | 0xe3a6e0, 0xe3ab20 |
+| Ghi nhớ đăng nhập | (x0, y0 + 92, 164, 24), bật | 0xe3bb88 |
+| Quên mật khẩu? | (W/2, y0 + 96, 164, 16), căn phải | 0xe3c2cc |
+| Máy chủ | (x0, y0 + 120, 328, 40) | 0xe3cff0 |
+| CHỌN | (W/2 + 100, y0 + 124, 60, 32) | 0xe3d7a4 |
+| ĐĂNG NHẬP / ĐĂNG KÝ | (W/2 − 142 / W/2 + 8, y0 + 168, 134, 40) | 0xe3ea54, 0xe3f014 |
+
+`UiSpec.Login.Stage()` đổi các số này sang toạ độ trong khung ảnh. Ô tài khoản khớp đúng số đo cũ trên ảnh (31, 48); khung ảnh
+`panel-login-3` vẫn đặt theo ảnh (lớp vẽ khung chưa tìm ra, xem Còn mở). Báo lỗi đăng nhập hiện bằng toast vì game báo bằng hộp thoại
+và hàng máy chủ chiếm chỗ dòng báo cũ.
 
 ## Dòng FPS [Đo code]
 
@@ -121,30 +140,24 @@ Label màu trắng thường được `setColor` sang màu khác ngay khi tạo,
 | Giá trị (Nam, Hỏa…) | `com.g.t.sqer` vẽ `sqey.I` regular16 sau `setColor(BLACK)` (0x38a7180) | 1e2433 → đen |
 | Ô tên | TextField `default` (0x373c9e8) | chelthm_regular 1e2433, gợi ý 59606b → chelthm 0b1b59, gợi ý chelthm_regular 3f3f3f |
 | "Vào game" / "Thoát" | `com.g.c.sqa(text, sqey.r)`: chelthm16 trắng, không viền | đã đúng |
+| Mũi tên bộ chọn | `com.g.t.sqer.layout` (0x38a4b94) đặt hai vùng (0, 0, 30, h) và (w − 30, 0, 30, h); `draw` (0x38a5fb4) vẽ `pointer_arrow` 28 × 28 giữa vùng: lùi (lật) khi chỉ số ≥ 1 (0x38a8440), tiến khi chỉ số < số lựa chọn − 1 (0x38a95c0); `c` (0x38a2820) / `d` (0x38a37fc) lùi/tiến không vòng | chỉ mũi tên tiến, tâm cách mép phải 18 (ảnh), vòng lại → hai mũi tên, tâm cách mép 15, ẩn ở hai đầu, không vòng |
+| Nền form | `draw-bg-dlg-white` (0x3738b8c) = NinePatch(`ui/panel_dialog_white.png`, 20, 20, 44, 20) (`com.d.sqk.b` 0x242598c), không tỉ lệ | hệ số 9 mảnh 0,82 (ảnh) → 1/1,2 |
 
 ## Hộp thoại NPC
 
-`com.f.sqa.a(String, String, String[], int[], int)` (0x24e8aa8) dựng `com.mh.sqcs`, kiểu menu J2ME. Chữ vẽ bằng phông bitmap của
-`com.mh.sqey` (`sqey.b`/`sqey.c`, lớp `com.mh.sqdh`/`sqbi`) qua `com.mh.sqbw`. Trên máy, chữ hiện mượt, nên bản HD có đường thay
-phông chưa tìm ra. Bảng dưới gom những gì đọc được:
+Hộp là `com.g.e.sqey` (scene2d, cha `com.g.h.sqg`), mở từ `sqlf.a(String, String, Array)` (0x1163eb0); bố cục, phông (tên regular18,
+lời regular16, chữ `Color.BLACK`; nút `com.g.c.sqa` chelthm16) và khung NinePatch `com.d.sqk.aC` đọc từ code ở
+[map-entities.md](map-entities.md#hộp-thoại-npc) (agent bản đồ, 30/11). Ghi chép trước của trang này đi theo `com.f.sqa`/`com.mh.sqcs`
+và màu 010101 của phông bitmap `sqbi`: sai lớp, bỏ.
 
-| Phần | Giá trị | Nguồn |
-|---|---|---|
-| Màu chữ tên và lời | 010101 | `com.mh.sqbi`: `font_black.png` đổi màu khoá 65793 = 0x010101 [Đo code]; điểm ảnh chữ trên `captures/g1-2026-11-01/c2.png` đúng (1, 1, 1) [Đo ảnh] |
-| Phông tên | chelthm_regular 18 (`sqey.J` regular18) | "Hương Lão Trần Bá" rộng 147 đơn vị = em 17,9 của chelthm_regular [Đo ảnh, khớp bảng phông] |
-| Phông lời | chelthm_regular 16 (`sqey.I` regular16) | "Chào mừng con đến với Thanh Khê" rộng 239 = em 15,9 [Đo ảnh, khớp bảng phông] |
-| Chữ nút | chelthm 16 (`sqey.r`), trắng, không viền | "Mã quà tặng" rộng 92 = em 15,8 của chelthm; điểm ảnh (254, 255, 255) [Đo ảnh] |
-| Viền hộp | đen, 2 đơn vị | ảnh: 3 điểm ảnh (0, 0, 0) + 1 điểm khử răng cưa; khung J2ME `com.mh.sqcw.a` (0x9efe54) vẽ viền bằng `sqfr.G` = 0 (clinit `com.mh.sqfr` 0xc951d4) [Đo ảnh; Đo code màu] |
-| Nền hộp | trắng | `sqcw.a` tô bằng `sqfr.E`, gán ngoài clinit, chưa đọc được [Đo ảnh] |
-| Nút | viền 1a486b, viền sáng 5897d7, nền 3e88d2 | [Đo ảnh] |
+## Còn mở
 
-Trước 30/11, Unity vẽ tên và lời bằng phông mặc định của Unity, cỡ 17 và 15, màu 101010, và vẽ chữ nút bằng phông mặc định
-in đậm. Từ 30/11, tên và lời dùng chelthm_regular cỡ 18 và 16, màu 010101; chữ nút dùng chelthm cỡ 16.
-
-## Chưa xong
-
-- Hộp thông báo ("Thông báo", nút xám "Đóng") và dải thông báo nổi ("Bạn vừa nhận được …"): chưa tìm được lớp vẽ. Tiêu đề do server
-  gửi. `UiKit.Notice`/`UiKit.Toast` dùng chung, chưa đổi.
-- Hộp thoại NPC: đường thay phông HD và màu nền `sqfr.E` chưa đọc được trong code.
-- Hàng "Máy chủ: … / CHỌN" của màn đăng nhập và danh sách máy chủ: remake chưa có. Màn khởi động, chọn máy chủ và sảnh của remake
-  không có màn tương ứng trong game để so.
+- Hộp thoại NPC: ảnh NinePatch `com.d.sqk.aC` / `ab` / `ac` (khung và nút) chưa đưa vào Unity, hộp và nút vẫn vẽ bằng màu đo ảnh
+  (NpcDialog.cs, agent bản đồ giữ).
+- Khung ảnh `panel-login-3` của màn đăng nhập: chưa tìm được chỗ đặt (không có trong `sqht.create`; `sqht.c(sql)` 0xe53d68 chỉ vẽ một ảnh
+  `com.d.sqk.f()`). Các ô trong khung đã theo code và khớp vị trí khung đang dùng.
+- Hệ số 9 mảnh của nền ô nhập `khung-12`: NinePatch 10/10/10/10 bọc `com.mh.q.sqk.a(…, 18, 18, 18, 18, 0.8)` (0x2438f6c), chưa rõ ảnh
+  nạp bản x1 hay x2 nên chưa đổi ra hệ số Unity; đang dùng hệ số của màn đăng ký.
+- Nút "Quên mật khẩu?" và "CHỌN": hộp game mở ra (listener `sqao`, `com.g.e.sqgj`) chưa đọc.
+- Hộp thông báo (`com.g.e.sqg`) và toast (`com.g.o.sqt`/`squ`/`sqy`/`sqv`): đã đọc và làm theo code ngày 30/11 trong `UiKit.Notice`/`UiKit.Toast`, xem [hud-windows.md](hud-windows.md#toast-và-hộp-thông-báo).
+- Màn khởi động, chọn máy chủ và sảnh của remake: không có màn tương ứng trong game.
