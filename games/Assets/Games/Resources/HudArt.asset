@@ -597,6 +597,32 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 471f025d5c2814c1f96d45c234ccfd5f, type: 3}
   - key: ui/x1/btn_blue_disabled
     sprite: {fileID: 21300000, guid: 4263f0d76f881450fa4c480576c60f57, type: 3}
+  - key: unclassified/slotfx_glow_t1
+    sprite: {fileID: 21300000, guid: c7fa93d985ee749229c739399aec9a60, type: 3}
+  - key: unclassified/slotfx_glow_t2
+    sprite: {fileID: 21300000, guid: 59a30dd80de654b61a272449e1aa2e98, type: 3}
+  - key: unclassified/slotfx_glow_t3
+    sprite: {fileID: 21300000, guid: b3a51c345df664799bd393f8ac8e3092, type: 3}
+  - key: unclassified/slotfx_glow_t4
+    sprite: {fileID: 21300000, guid: 35198780778e141bba81aa8d819ccde6, type: 3}
+  - key: unclassified/slotfx_glow_t5
+    sprite: {fileID: 21300000, guid: 52d73ae8aefd1458caaf1ed2bfa204c4, type: 3}
+  - key: unclassified/slotfx_frame_t1
+    sprite: {fileID: 21300000, guid: e6da15aa3969242d2b9370343304d5c1, type: 3}
+  - key: unclassified/slotfx_frame_t2
+    sprite: {fileID: 21300000, guid: 2d09f04e4d7a04300997fd4a15cfe536, type: 3}
+  - key: unclassified/slotfx_frame_t3
+    sprite: {fileID: 21300000, guid: 7bc053277184a40368f9ef48267081be, type: 3}
+  - key: unclassified/slotfx_frame_t4
+    sprite: {fileID: 21300000, guid: 10df6c2bca78e49f5a8ad7149275e9c5, type: 3}
+  - key: unclassified/slotfx_frame_t5
+    sprite: {fileID: 21300000, guid: b6db1232715784b77b93ec24baff6146, type: 3}
+  - key: unclassified/slotfx_comet
+    sprite: {fileID: 21300000, guid: 932479abe01834e3081c0ca6d2fe8169, type: 3}
+  - key: unclassified/slotfx_glint
+    sprite: {fileID: 21300000, guid: 4e3970824fd994c32987ff0329d902a2, type: 3}
+  - key: unclassified/broken_heart
+    sprite: {fileID: 21300000, guid: 5716a9932c06c4e7f81b116503b7ac23, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

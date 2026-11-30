@@ -6,7 +6,8 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
     public static class HudSelfSpec
     {
-        public static readonly Rect Box = new Rect(102, 7, 864, 481);
+        public const float BoxX = 102, BoxY = 7;
+        public static readonly Rect Box = new Rect(BoxX, BoxY, 864, 481);
         public static readonly Vector4 Grow = new Vector4(1, 2, 1.5f, 1);
         public static readonly Rect Page = new Rect(0, 0, 864, 481);
         public static readonly Rect LeftPanel = new Rect(20, 42, 246, 380);
@@ -18,11 +19,21 @@ namespace Games.UI.Specs
         public static readonly Rect Id = new Rect(81, 72, 120, 18);
         public static readonly Rect CopyRect = new Rect(182.7f, 73.6f, 16, 16);
 
-        // docs/app/hud-windows.md#bản-thân-thứ-tự-ảnh-chờ-ô-trang-bị
+        // docs/app/hud-windows.md#ô-vật-phẩm-bản-thân-túi-đồ
+        public static class Grid
+        {
+            public const float Shrink = HudStageSpec.Width / 1079f;
+            public const float Cell = 48, Step = 50;
+        }
+
+        // docs/app/hud-windows.md#ô-vật-phẩm-bản-thân-túi-đồ
         public static class Equip
         {
             public static readonly int[] Left = { 0, 1, 8, 2, 3 }, Right = { 4, 5, 9, 6, 7 };
-            public const float LeftX = 29, RightX = 209, Top = 70, Step = 49.5f, Size = 47;
+            public const float BatchLeft = 132, BatchRight = 314, BatchBottom = 379;
+            public const float Size = Grid.Cell * Grid.Shrink, Step = Grid.Step * Grid.Shrink;
+            public const float LeftX = BatchLeft * Grid.Shrink - BoxX, RightX = BatchRight * Grid.Shrink - BoxX;
+            public const float Top = HudStageSpec.Height - (BatchBottom + Grid.Cell) * Grid.Shrink - BoxY;
             public const string Placeholders = "ui/x1/equip_slot_placeholders";
             public const int PlaceholderCells = 10;
         }
@@ -67,11 +78,18 @@ namespace Games.UI.Specs
 
         public static readonly Rect PagePanel = new Rect(277, 74, 568, 348);
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
+        // docs/app/hud-windows.md#lưới-túi-sqck
         public static class Bag
         {
-            public const int Rows = 5, Cols = 10;
-            public const float X = 314.4f, Y = 91.3f, Step = 49.4f, Cell = 46;
+            public const int Cols = 10;
+            public const float PaneBatchX = 382, PaneBatchY = 71, PaneW = 575, PaneH = 353, Inset = 14;
+            public const float CellBatchX = 38, CellBatchBottom = 288;
+            public const float Cell = Grid.Cell * Grid.Shrink, Step = Grid.Step * Grid.Shrink;
+            public const float ViewX = (PaneBatchX + Inset) * Grid.Shrink - BoxX;
+            public const float ViewY = HudStageSpec.Height - (PaneBatchY + PaneH - Inset) * Grid.Shrink - BoxY;
+            public const float ViewW = (PaneW - 2 * Inset) * Grid.Shrink, ViewH = (PaneH - 2 * Inset) * Grid.Shrink;
+            public const float X = (PaneBatchX + CellBatchX) * Grid.Shrink - BoxX;
+            public const float Y = HudStageSpec.Height - (PaneBatchY + CellBatchBottom + Grid.Cell) * Grid.Shrink - BoxY;
             public static readonly Rect SortButton = new Rect(707.7f, 429, 136.3f, 38);
         }
 

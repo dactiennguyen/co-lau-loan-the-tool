@@ -18,7 +18,10 @@ namespace Games.Core.Items
     {
         public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality;
         public bool Locked;
+        public string Uid = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+
+        public string PhaseKey => string.IsNullOrEmpty(Uid) ? ItemId.ToString(CultureInfo.InvariantCulture) : Uid;
 
         public ItemStack Clone()
         {

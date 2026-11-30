@@ -74,7 +74,7 @@ namespace Games.Dev
         }
 
         static ItemStack Gear(int id, int element, int plus, int quality, int durability = 60) =>
-            new ItemStack { ItemId = id, Element = element, Plus = plus, Quality = quality, Durability = durability, Locked = true };
+            new ItemStack { ItemId = id, Element = element, Plus = plus, Quality = quality, Durability = durability, Locked = true, Uid = "mock-" + id };
 
         static ItemStack Thing(int id, int quantity, bool locked = true) => new ItemStack { ItemId = id, Quantity = quantity, Locked = locked };
 
@@ -98,15 +98,15 @@ namespace Games.Dev
             {
                 Thing(0, 25), Thing(1, 54), Thing(2, 293), Thing(7, 3, false), Thing(415, 999), Thing(416, 640), Thing(417, 120),
                 Thing(419, 7), Thing(3, 269), Thing(8, 30), Thing(36, 2), Thing(11, 1),
-                Gear(female ? 114 : 63, element, 0, 1).Stat(6, 30).Stat(9, 160),
+                Gear(female ? 114 : 63, element, 1, 1).Stat(6, 30).Stat(9, 160),
                 Gear(female ? 226 : 175, other, 2, 2).Stat(6, 47).Stat(1, 15),
                 Gear(277, element, 8, 2).Stat(5, 88).Stat(3, 14),
-                Gear(283, other, 0, 1).Stat(5, 70).Stat(8, 3),
-                Gear(282, element, 0, 3).Stat(5, 140).Stat(8, 6),
+                Gear(283, other, 9, 1).Stat(5, 70).Stat(8, 3),
+                Gear(282, element, 13, 3).Stat(5, 140).Stat(8, 6),
                 Gear(female ? 127 : 75, element, 0, 1, 0).Stat(6, 32).Stat(9, 170),
                 Gear(363, element, 4, 2).Stat(5, 45).Stat(4, 11),
-                Gear(female ? 688 : 684, other, 0, 1).Stat(7, 55).Stat(16, 40),
-                Gear(393, 0, 0, 2, -1).Stat(14, 3).Stat(15, 3),
+                Gear(female ? 688 : 684, other, 15, 1).Stat(7, 55).Stat(16, 40),
+                Gear(393, 0, 5, 2, -1).Stat(14, 3).Stat(15, 3),
                 new ItemStack { ItemId = 423, Durability = -1 }.Stat(1, 10),
                 Thing(593, 999), Thing(599, 999), Thing(605, 704), Thing(611, 502), Thing(18, 12), Thing(19, 9), Thing(20, 4),
                 Thing(39, 1), Thing(432, 2), Thing(730, 2), Thing(720, 1), Thing(716, 120, false), Thing(17, 3), Thing(642, 1),

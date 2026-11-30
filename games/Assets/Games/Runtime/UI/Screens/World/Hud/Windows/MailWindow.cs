@@ -85,9 +85,7 @@ namespace Games.UI.Screens
                         ItemStack it = extra.Items[i];
                         Image cell = ItemSlot(detail, "Gift " + i, it, MailContentSpec.GiftX + MailContentSpec.GiftStep * i, MailContentSpec.GiftY,
                             MailContentSpec.GiftSize, () => ItemInfo(it, -1, -1));
-                        if (m.Claimed)
-                            foreach (Graphic g in cell.GetComponentsInChildren<Graphic>())
-                                g.color = new Color(g.color.r, g.color.g, g.color.b, MailContentSpec.ClaimedAlpha);
+                        if (m.Claimed) cell.gameObject.AddComponent<CanvasGroup>().alpha = MailContentSpec.ClaimedAlpha;
                     }
                 if (m.Claimed && hasItems)
                     Label(detail, "Claimed", "Đã nhận", MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleRight, MailContentSpec.Claimed);

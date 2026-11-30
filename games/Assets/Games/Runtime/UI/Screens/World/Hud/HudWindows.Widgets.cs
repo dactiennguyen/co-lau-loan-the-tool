@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Art;
 using Games.Core.Items;
 using Games.Core.Specs;
 using Games.UI.Specs;
@@ -236,16 +237,24 @@ namespace Games.UI.Screens
                     HudListSpec.ItemCell.NamePad, HudListSpec.ItemCell.NamePad, size - HudListSpec.ItemCell.NamePad * 2, size - HudListSpec.ItemCell.NamePad * 2);
             }
             float k = size / InfoSpec.Slot.Base;
+            ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.PhaseKey), k);
+            if (ItemSlotRules.Broken(it.Durability, d?.durability ?? 0))
+                Hu.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
+                    InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;
             if (it.Locked) Hu.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
-            bool plus = d != null && d.IsEquipment && it.Plus >= 1;
-            string corner = plus ? "+" + it.Plus : d != null && d.Stackable ? Dots(it.Quantity) : "";
-            if (corner.Length > 0)
-                Hu.Txt(cell.transform, "Qty", corner, HudListSpec.ItemCell.QuantitySize * k, plus ? PlusInk : Color.white, true, TextAnchor.LowerRight, 0, 0,
-                    size - HudListSpec.ItemCell.QuantityInsetX * k, size - HudListSpec.ItemCell.QuantityInsetY * k, Edge.TL, HudFontSpec.Outline, Color.black);
+            if (ItemSlotRules.ShowPlus(it.Plus)) Corner(cell.transform, "Plus", "+" + it.Plus, PlusInk, size, k);
+            if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", Dots(it.Quantity), Color.white, size, k);
             if (click != null) Hu.Click(cell, click);
             else cell.raycastTarget = false;
             return cell;
+        }
+
+        static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
+        {
+            const float inset = InfoSpec.Slot.CornerInset, box = InfoSpec.Slot.CornerBoxH;
+            return Hu.Txt(cell, name, text, InfoSpec.Slot.CornerSize * k, color, true, TextAnchor.LowerRight, 0, size - (inset + box) * k,
+                size - inset * k, box * k, Edge.TL, HudFontSpec.Outline, Color.black);
         }
 
         static Image ItemIcon(Transform parent, string name, int icon, float x, float y, float size)

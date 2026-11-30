@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Auth;
@@ -13,9 +14,11 @@ namespace Games.EditorTools
     {
         public static readonly string[] MockScreens =
         {
-            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
         };
+
+        const int SlotFxTicks = 6;
 
         static async Task<bool> MockAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -39,6 +42,15 @@ namespace Games.EditorTools
                 case "mock-self":
                     hud.Open("self");
                     break;
+                case "mock-self-fx":
+                {
+                    hud.Open("self");
+                    await Task.Delay(400);
+                    Vector2Int size = Size();
+                    await Capture(app, size.x, size.y, Path.Combine(OutputDir, name + "-a.png"));
+                    GameClock.Freeze(FrozenSeconds + (SlotFxTicks + 0.5) * Games.Core.Specs.PhysicsSpec.Tick);
+                    break;
+                }
                 case "mock-item":
                     hud.Open("self");
                     ClickDeep(root, "Item 14");

@@ -1,0 +1,126 @@
+using Games.Core.Art;
+using Games.Core.Items;
+using Games.Core.Specs;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    public class ItemSlotTests
+    {
+        [Test]
+        public void Tier_and_comet_count_follow_the_level_tables()
+        {
+            int[] tiers = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 };
+            int[] comets = { 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 3, 4, 3, 4 };
+            for (int plus = 0; plus <= 16; plus++)
+            {
+                Assert.AreEqual(tiers[plus], SlotFx.Tier(plus), "tier +" + plus);
+                Assert.AreEqual(comets[plus], SlotFx.Comets(plus), "comets +" + plus);
+            }
+            Assert.AreEqual(0, SlotFx.Tier(-1));
+            Assert.AreEqual(0, SlotFx.Tier(17));
+            Assert.AreEqual(0, SlotFx.Comets(17));
+        }
+
+        [Test]
+        public void Every_animation_table_has_48_steps()
+        {
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlowPulse.Length);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintPulse.Length);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintX.Length);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintY.Length);
+            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.CometTint.Length);
+            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.GlintTint.Length);
+        }
+
+        [Test]
+        public void Step_wraps_the_tick_plus_phase_at_48()
+        {
+            Assert.AreEqual(0, SlotFx.Step(0, 0));
+            Assert.AreEqual(47, SlotFx.Step(47, 0));
+            Assert.AreEqual(0, SlotFx.Step(47, 1));
+            Assert.AreEqual((2500 + 30) % 48, SlotFx.Step(2500, 30));
+            Assert.AreEqual(47, SlotFx.Step(-1, 0));
+        }
+
+        [Test]
+        public void Comets_are_spread_evenly_and_turn_a_quarter_every_12_steps()
+        {
+            Assert.AreEqual(0, SlotFx.CometStep(0, 0, 2));
+            Assert.AreEqual(24, SlotFx.CometStep(0, 1, 2));
+            Assert.AreEqual(new[] { 5, 21, 37 }, new[] { SlotFx.CometStep(5, 0, 3), SlotFx.CometStep(5, 1, 3), SlotFx.CometStep(5, 2, 3) });
+            Assert.AreEqual(4, SlotFx.CometStep(40, 1, 4));
+            Assert.AreEqual(0f, SlotFx.CometAngle(0));
+            Assert.AreEqual(0f, SlotFx.CometAngle(11));
+            Assert.AreEqual(-90f, SlotFx.CometAngle(12));
+            Assert.AreEqual(-180f, SlotFx.CometAngle(24));
+            Assert.AreEqual(-270f, SlotFx.CometAngle(47));
+            Assert.AreEqual(3, SlotFx.CometFrame(27));
+        }
+
+        [Test]
+        public void Only_tiers_4_and_5_pulse_the_glow()
+        {
+            for (int tier = 1; tier <= 3; tier++) Assert.AreEqual(1f, SlotFx.GlowAlpha(tier, 30));
+            Assert.AreEqual(0.731f, SlotFx.GlowAlpha(4, 31), 1e-6);
+            Assert.AreEqual(1f, SlotFx.GlowAlpha(5, 12), 1e-6);
+            Assert.AreEqual(0.7f, SlotFx.GlowAlpha(5, 36), 1e-6);
+        }
+
+        [Test]
+        public void Glint_runs_round_the_cell_with_the_frida_sample()
+        {
+            Assert.AreEqual(0.6271f, SlotFx.GlintX(7), 1e-6);
+            Assert.AreEqual(0.081f, SlotFx.GlintY(7), 1e-6);
+            Assert.AreEqual(0.6853f, SlotFx.GlintAlpha(7), 1e-6);
+            Assert.AreEqual(0.919f, SlotFx.GlintX(12), 1e-6);
+            Assert.AreEqual(0.919f, SlotFx.GlintY(24), 1e-6);
+            Assert.AreEqual(0.081f, SlotFx.GlintX(36), 1e-6);
+            Assert.AreEqual(0.5f, SlotFx.GlintAlpha(36), 1e-6);
+            Assert.AreEqual(1f, SlotFx.GlintAlpha(24), 1e-6);
+        }
+
+        [Test]
+        public void Phase_is_the_java_string_hash_mod_48()
+        {
+            Assert.AreEqual(96354, SlotFx.JavaHash("abc"));
+            Assert.AreEqual(0, SlotFx.JavaHash(""));
+            Assert.AreEqual(96354 % 48, SlotFx.Phase("abc"));
+            Assert.AreEqual((SlotFx.JavaHash("286") & 0x7fffffff) % 48, SlotFx.Phase(new ItemStack { ItemId = 286 }.PhaseKey));
+            Assert.AreEqual(SlotFx.Phase("u-1"), SlotFx.Phase(new ItemStack { ItemId = 286, Uid = "u-1" }.PhaseKey));
+            for (int i = 0; i < 200; i++) Assert.That(SlotFx.Phase("item-uuid-" + i), Is.InRange(0, SlotFxSpec.Steps - 1));
+        }
+
+        [Test]
+        public void Bag_rows_are_open_over_10_plus_one_and_the_rest_is_locked()
+        {
+            Assert.AreEqual(5, ItemSlotRules.Rows(42, 10));
+            Assert.AreEqual(5, ItemSlotRules.Rows(40, 10));
+            Assert.AreEqual(6, ItemSlotRules.Rows(50, 10));
+            Assert.AreEqual(1, ItemSlotRules.Rows(0, 10));
+            Assert.AreEqual(1, ItemSlotRules.Rows(-3, 10));
+            Assert.IsFalse(ItemSlotRules.Locked(41, 42));
+            Assert.IsTrue(ItemSlotRules.Locked(42, 42));
+            Assert.IsTrue(ItemSlotRules.Locked(49, 42));
+            int locked = 0;
+            for (int i = 0; i < ItemSlotRules.Rows(42, 10) * 10; i++) if (ItemSlotRules.Locked(i, 42)) locked++;
+            Assert.AreEqual(8, locked);
+        }
+
+        [Test]
+        public void Corner_texts_and_broken_heart_are_independent()
+        {
+            Assert.IsFalse(ItemSlotRules.ShowPlus(0));
+            Assert.IsTrue(ItemSlotRules.ShowPlus(1));
+            Assert.IsTrue(ItemSlotRules.ShowPlus(16));
+            Assert.IsTrue(ItemSlotRules.ShowQuantity(999, 1));
+            Assert.IsFalse(ItemSlotRules.ShowQuantity(999, 0));
+            Assert.IsFalse(ItemSlotRules.ShowQuantity(1, 5));
+            Assert.IsTrue(ItemSlotRules.ShowPlus(3) && ItemSlotRules.ShowQuantity(10, 2));
+            Assert.IsTrue(ItemSlotRules.Broken(0, 60));
+            Assert.IsFalse(ItemSlotRules.Broken(0, 0));
+            Assert.IsFalse(ItemSlotRules.Broken(-1, 60));
+            Assert.IsFalse(ItemSlotRules.Broken(1, 60));
+        }
+    }
+}

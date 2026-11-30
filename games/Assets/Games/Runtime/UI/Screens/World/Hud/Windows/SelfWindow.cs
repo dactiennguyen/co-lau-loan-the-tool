@@ -27,11 +27,6 @@ namespace Games.UI.Screens
             Label(f, "Id", "ID: " + s.Id, SelfSpec.IdSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Id);
             Image copy = Hu.Img(f, "Copy", HudCommonSpec.Copy, SelfSpec.CopyRect);
             Hu.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, "Đã sao chép ID"); });
-            for (int i = 0; i < HudSelfSpec.Equip.Left.Length; i++)
-            {
-                EquipSlot(f, HudSelfSpec.Equip.Left[i], SelfSpec.Equip.LeftX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
-                EquipSlot(f, HudSelfSpec.Equip.Right[i], SelfSpec.Equip.RightX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
-            }
             WornItems(f, s);
             RectTransform stand = Hu.Node(f, "Character", SelfSpec.CharacterFoot);
             CharacterRig rig = null;
@@ -86,6 +81,8 @@ namespace Games.UI.Screens
             if (Hu.Art != null && Hu.Art.Cell(SelfSpec.Equip.Placeholders, SelfSpec.Equip.PlaceholderCells, kind) is Sprite cell) slot.sprite = cell;
         }
 
+        static void EmptySlot(Transform parent, string name, float x, float y, float size) => Hu.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
+
         static void StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, float y, float ratio, string text)
         {
             float iw = iconSize.x, ih = iconSize.y;
@@ -116,42 +113,52 @@ namespace Games.UI.Screens
 
         void WornItems(RectTransform f, HudState s)
         {
-            for (int i = 0; i < HudSelfSpec.Equip.Left.Length; i++)
+            for (int i = 0; i < SelfSpec.Equip.Left.Length; i++)
             {
-                foreach ((int kind, float x) in new[] { (HudSelfSpec.Equip.Left[i], HudSelfSpec.Equip.LeftX), (HudSelfSpec.Equip.Right[i], HudSelfSpec.Equip.RightX) })
-                {
-                    ItemStack it = s.Equipped[kind];
-                    if (it == null) continue;
-                    int k = kind;
-                    ItemSlot(f, "Worn " + kind, it, x, HudSelfSpec.Equip.Top + HudSelfSpec.Equip.Step * i, HudSelfSpec.Equip.Size, () => ItemInfo(it, k, -1));
-                }
+                float y = SelfSpec.Equip.Top + SelfSpec.Equip.Step * i;
+                WornItem(f, s, SelfSpec.Equip.Left[i], SelfSpec.Equip.LeftX, y);
+                WornItem(f, s, SelfSpec.Equip.Right[i], SelfSpec.Equip.RightX, y);
             }
+        }
+
+        void WornItem(RectTransform f, HudState s, int kind, float x, float y)
+        {
+            ItemStack it = kind < s.Equipped.Length ? s.Equipped[kind] : null;
+            if (it == null)
+            {
+                EquipSlot(f, kind, x, y);
+                return;
+            }
+            EmptySlot(f, "Equip " + kind, x, y, SelfSpec.Equip.Size);
+            ItemSlot(f, "Worn " + kind, it, x, y, SelfSpec.Equip.Size, () => ItemInfo(it, kind, -1));
         }
 
         void BagPage(RectTransform page, HudState s)
         {
             Panel(page, "Bag", SelfSpec.PagePanel);
-            for (int r = 0; r < SelfSpec.Bag.Rows; r++)
-                for (int col = 0; col < SelfSpec.Bag.Cols; col++)
+            RectTransform grid = Scroll(page, "BagGrid", SelfSpec.Bag.ViewX, SelfSpec.Bag.ViewY, SelfSpec.Bag.ViewW, SelfSpec.Bag.ViewH, out _);
+            float x0 = SelfSpec.Bag.X - SelfSpec.Bag.ViewX, y0 = SelfSpec.Bag.Y - SelfSpec.Bag.ViewY;
+            int rows = ItemSlotRules.Rows(s.BagOpen, SelfSpec.Bag.Cols);
+            ContentHeight(grid, Mathf.Max(SelfSpec.Bag.ViewH, y0 + SelfSpec.Bag.Step * rows));
+            for (int i = 0; i < rows * SelfSpec.Bag.Cols; i++)
+            {
+                float x = x0 + SelfSpec.Bag.Step * (i % SelfSpec.Bag.Cols), y = y0 + SelfSpec.Bag.Step * (i / SelfSpec.Bag.Cols);
+                if (ItemSlotRules.Locked(i, s.BagOpen))
                 {
-                    int i = r * SelfSpec.Bag.Cols + col;
-                    float x = SelfSpec.Bag.X + SelfSpec.Bag.Step * col, y = SelfSpec.Bag.Y + SelfSpec.Bag.Step * r;
-                    if (i < s.BagOpen) Card(page, "Cell " + i, HudCommonSpec.RowCard, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
-                    else Hu.Img(page, "Locked " + i, HudListSpec.SlotLocked, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
+                    Hu.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
+                    continue;
                 }
+                EmptySlot(grid, "Cell " + i, x, y, SelfSpec.Bag.Cell);
+                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
+                if (it == null) continue;
+                int slot = i;
+                ItemSlot(grid, "Item " + i, it, x, y, SelfSpec.Bag.Cell, () => ItemInfo(it, -1, slot));
+            }
             Btn(page, "Sắp xếp", true, SelfSpec.Bag.SortButton, null);
         }
 
         void BagItems(RectTransform page, HudState s)
         {
-            for (int i = 0; i < s.BagItems.Count && i < s.BagOpen && i < HudSelfSpec.Bag.Rows * HudSelfSpec.Bag.Cols; i++)
-            {
-                ItemStack it = s.BagItems[i];
-                if (it == null) continue;
-                int slot = i;
-                ItemSlot(page, "Item " + i, it, HudSelfSpec.Bag.X + HudSelfSpec.Bag.Step * (i % HudSelfSpec.Bag.Cols),
-                    HudSelfSpec.Bag.Y + HudSelfSpec.Bag.Step * (i / HudSelfSpec.Bag.Cols), HudSelfSpec.Bag.Cell, () => ItemInfo(it, -1, slot));
-            }
             Transform sort = page.Find("Sắp xếp");
             if (sort != null && sort.GetComponent<Button>() is Button b)
                 b.onClick.AddListener(() => { WorldData.Source?.Sort(s); _hud.OpenSelf(0); });

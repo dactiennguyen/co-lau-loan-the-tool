@@ -5,11 +5,22 @@ namespace Games.UI.Specs
     // docs/app/hud-windows.md#bảng-vật-phẩm-màu-và-bố-cục-theo-code-3011
     public static class HudItemInfoSpec
     {
-        // docs/app/hud-windows.md#bảng-vật-phẩm-màu-và-bố-cục-theo-code-3011
+        // docs/app/hud-windows.md#ô-vật-phẩm-bản-thân-túi-đồ
         public static class Slot
         {
             public const float Base = 48f;
-            public static readonly Rect LockRect = new Rect(3, 1, 10, 12);
+            public static readonly Rect LockRect = new Rect(3, 3, 10, 12);
+            public const string Broken = "unclassified/broken_heart";
+            public const float BrokenW = 14, BrokenH = 12, BrokenInset = 3;
+            public const float CornerInset = 3, CornerBoxH = 17, CornerSize = 14;
+        }
+
+        // docs/app/hud-windows.md#viền-động-theo-cấp-cường-hoá
+        public static class Fx
+        {
+            public const string Glow = "unclassified/slotfx_glow_t", Frame = "unclassified/slotfx_frame_t";
+            public const string Comet = "unclassified/slotfx_comet", Glint = "unclassified/slotfx_glint";
+            public const float Size = 54, Inset = (Slot.Base - Size) / 2, GlintSize = 12;
         }
 
         public const float W = 400, H = 358, X = (HudStageSpec.Width - W) / 2, Y = (494 - H) / 2;

@@ -5,7 +5,7 @@ namespace Games.UI.Specs
     // docs/app/hud-windows.md#nhóm-b-thế-giới-cộng-đồng-bảo-các-bxh-cẩm-nang-các-tab-phúc-lợi
     public static class HudListSpec
     {
-        public const string SlotLocked = "ui/x1/slot_locked";
+        public const string SlotLocked = "ui/x1/slot_locked", SlotEmpty = "ui/x1/slot_empty";
 
         public static class VScroll
         {
