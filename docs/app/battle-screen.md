@@ -600,6 +600,8 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
 
 ### Kỹ năng và hiệu ứng khác
 
+Chi tiết từng kỹ năng (lớp hiệu ứng, tấm, máy trạng thái, toạ độ, biểu tượng chỉ số, hộp Kỹ năng): [battle-skills.md](battle-skills.md).
+
 Phần kỹ năng do một phần việc riêng làm tiếp; dưới đây là những gì lần đọc này đã xác nhận để phần đó dựng lên.
 
 - Hiệu ứng kỹ năng là các lớp con `com.mh.sqc` (cha `sqfa`): `sqnr`, `sqns`, `sqnt`, `sqnu`, `sqnv`, `sqnw`, `sqnx`, `sqny`,
