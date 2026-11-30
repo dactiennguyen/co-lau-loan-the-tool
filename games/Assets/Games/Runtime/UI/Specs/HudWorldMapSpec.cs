@@ -1,24 +1,82 @@
+using Games.Core.Specs;
 using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/hud-windows.md#bản-đồ-thế-giới-đọc-lúc-chạy-3011
     public static class HudWorldMapSpec
     {
-        public static readonly (string name, float x, float y, float lx, float ly, int level)[] Towns =
+        public readonly struct Region
         {
-            ("Lam Linh", 347, 36.7f, 348, 88.9f, 120), ("Cửu Phong", 570, 30, 570.2f, 48.9f, 30), ("Thiên Môn", 818, 36.7f, 0, 0, -1),
-            ("Bạch Nham", 474.7f, 86.7f, 474.7f, 106.7f, 50), ("Nguyệt Đàm", 693.6f, 61, 731.3f, 80, 100), ("Tân Trạch", 636, 96.7f, 637, 161, 110),
-            ("Luyện Ngục", 287, 181, 287, 200, 30), ("Lạc Cốc", 543.6f, 194.4f, 543.6f, 214.4f, 40), ("Hồng Giang", 784.6f, 175.5f, 784.6f, 195.5f, 20),
-            ("Thanh Khê", 423.6f, 287.8f, 0, 0, -1), ("Vân Sơn", 739, 264.4f, 739, 284.4f, 10), ("Cổ Phong", 247, 354.4f, 247, 373.3f, 130),
+            public readonly string Name;
+            public readonly Rect Hit;
+            public readonly Vector2 NameTop, LevelTop, LockTopLeft;
+
+            public Region(string name, float x, float y, float w, float h, float nameX, float nameY, float levelX, float levelY, float lockX, float lockY)
+            {
+                Name = name;
+                Hit = new Rect(x, y, w, h);
+                NameTop = new Vector2(nameX, nameY);
+                LevelTop = new Vector2(levelX, levelY);
+                LockTopLeft = new Vector2(lockX, lockY);
+            }
+        }
+
+        public static readonly Region[] Regions =
+        {
+            new Region("Thanh Khê", 386, 445, 74, 60, 424, 496, 424, 521, 410, 458),
+            new Region("Vân Sơn", 701, 420, 74, 60, 738, 472, 738, 497, 724, 433),
+            new Region("Cổ Phong", 209, 497, 77, 60, 247, 561, 247, 586, 234, 510),
+            new Region("Hồng Giang", 746, 331, 77, 60, 785, 383, 785, 408, 771, 344),
+            new Region("Lạc Cốc", 506, 350, 77, 60, 545, 402, 545, 427, 531, 363),
+            new Region("Tân Trạch", 598, 312, 77, 60, 636, 304, 638, 374, 622, 325),
+            new Region("Nguyệt Đàm", 655, 211, 77, 60, 694, 268, 733, 293, 680, 212),
+            new Region("Bạch Nham", 437, 242, 77, 60, 475, 294, 475, 319, 462, 255),
+            new Region("Lam Lĩnh", 310, 252, 77, 60, 348, 244, 348, 302, 334, 265),
+            new Region("Cửu Phong", 533, 185, 77, 60, 571, 237, 571, 262, 558, 199),
+            new Region("Tiên Cốc", 708, 120, 77, 60, 746, 112, 750, 91, 733, 133),
+            new Region("Tam Khê", 521, 110, 77, 60, 559, 150, 559, 175, 555, 105),
+            new Region("Phong Nguyên", 324, 125, 77, 60, 362, 177, 410, 202, 358, 120),
+            new Region("Huyền Hồ", 233, 82, 77, 60, 271, 134, 271, 158, 267, 77),
+            new Region("Luyện Ngục", 250, 336, 77, 60, 288, 388, 288, 413, 284, 331),
+            new Region("Thiên Môn", 742, 182, 77, 60, 818, 244, 830, 269, 790, 177),
+            new Region("Mẫu Sơn", 461, 48, 77, 60, 499, 76, 499, 101, 495, 43),
         };
-        public const int DefaultTown = 9;
+
+        public const int DefaultRegion = 0;
+
+        public const string Map = "unclassified/mm";
+        public const float MapW = 1080, MapH = 720;
+
+        public const int BlurW = 33, BlurH = 22;
+        public const uint BlurTint = Palette.Gray;
+
+        public const float NameSize = 24, NameH = 26, NameOutline = 1.4f;
+        public const uint NameSelected = Palette.Name.Red, NameNormal = Palette.White;
+
+        public const float LevelSize = 14, LevelH = 14.9f;
+        public const string LevelPrefix = "(Lv.", LevelSuffix = ")";
+        public const int LevelHiddenMax = 1;
+        public const uint LevelTooHigh = HudColorSpec.TownLocked, LevelReachable = Palette.Black;
+
+        public const string Lock = "unclassified/lock";
+        public const float LockW = 26, LockH = 31;
+
         public const string Hand = "unclassified/hand";
-        public static readonly Rect HandRect = new Rect(0, 0, 22, 26);
-        public const float HandDx = 1.6f, HandDy = 32, HandW = 22.5f, HandH = 27;
-        public const float NameSize = 21, NameW = 160, NameH = 26, NameOutline = 1.4f;
-        public const float LevelSize = 14, LevelW = 100, LevelH = 16;
-        public static readonly Rect Enter = new Rect(464.7f, 449, 136.6f, 37.7f);
-        public static readonly Rect CloseRect = new Rect(1015, 19, 33, 33);
+        public const float HandW = 22, HandH = 27;
+
+        public const string Hero = "unclassified/map-hero";
+        public const float HeroW = 40, HeroH = 46;
+        public const float BobPeriod = 1.2f;
+
+        public const string EnterLabel = "Vào thành";
+        public const string EnterUp = "ui/x1/btn_blue", EnterDown = "ui/x1/btn_blue_pressed", EnterDisabled = "ui/x1/btn_blue_disabled";
+        public static readonly Vector4 EnterSlice = new Vector4(14, 14, 14, 14);
+        public const float EnterW = 140, EnterH = 42, EnterBottom = 10, EnterFontSize = 16;
+        public static readonly Rect Enter = new Rect(HudStageSpec.Width / 2 - EnterW / 2, HudStageSpec.Height - EnterBottom - EnterH, EnterW, EnterH);
+
+        public const string Close = HudFrameSpec.Dialog.Close;
+        public const float CloseSize = 36, CloseInset = 18;
+        public static readonly Rect CloseRect = new Rect(HudStageSpec.Width - CloseSize - CloseInset, CloseInset, CloseSize, CloseSize);
     }
 }

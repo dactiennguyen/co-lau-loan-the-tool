@@ -265,6 +265,9 @@ namespace Games.Dev
                 "Máy chủ bảo trì từ 9:00 đến 10:00 sáng nay. Mong bạn thông cảm.", true, false);
         }
 
+        public static string EnterRegion(HudState s, int region) =>
+            WorldMapRules.InRange(region) ? "Vào thành " + Games.UI.Specs.HudWorldMapSpec.Regions[region].Name : null;
+
         public static string ClaimMail(HudState s, HudState.Mail m)
         {
             if (m == null || !s.MailExtras.TryGetValue(m, out HudState.MailExtra extra) || extra.Items.Count == 0) return "Thư không có vật phẩm";

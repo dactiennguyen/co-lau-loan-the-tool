@@ -14,5 +14,6 @@ namespace Games
         string Drop(HudState s, int slot);
         void Sort(HudState s);
         string ClaimMail(HudState s, HudState.Mail m);
+        string EnterRegion(HudState s, int region);
     }
 }

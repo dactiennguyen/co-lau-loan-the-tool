@@ -1,4 +1,5 @@
 using System;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +26,7 @@ namespace Games.UI.Screens
                 case "market-selling": Market(); return Press("Frame/Content/Đang bán");
                 case "ranking": Ranking(); return true;
                 case "guide": Guide(); return true;
+                case "worldmap-select": WorldMap(); return Press("Scroll/Content/" + HudWorldMapSpec.Regions[2].Name);
             }
             if (name.StartsWith("ranking-") && int.TryParse(name.Substring("ranking-".Length), out int r))
             {

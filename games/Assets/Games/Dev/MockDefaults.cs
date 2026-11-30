@@ -5,8 +5,17 @@ namespace Games.Dev
 {
     static class MockDefaults
     {
+        static readonly (int level, bool locked)[] WorldRegions =
+        {
+            (0, false), (10, false), (130, true), (20, false), (40, false), (110, true), (100, false), (50, false), (120, true),
+            (30, false), (70, false), (80, false), (60, false), (90, false), (30, false), (0, true), (0, true),
+        };
+
         public static void Seed(HudState s)
         {
+            s.WorldRegions = new List<HudState.WorldRegion>();
+            foreach ((int level, bool locked) r in WorldRegions) s.WorldRegions.Add(new HudState.WorldRegion { Level = r.level, Locked = r.locked });
+            s.CurrentRegion = 0;
             s.TopUpPacks = new List<HudState.TopUpPack>
             {
                 new HudState.TopUpPack { ProductId = "luong_1", Title = "Gói 1", Luong = 16, Price = "20.000 đ", Sort = 1 },

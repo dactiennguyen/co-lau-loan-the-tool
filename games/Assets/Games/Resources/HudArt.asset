@@ -589,6 +589,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 23a93cf11691140a3a5e0af994637450, type: 3}
   - key: ui/x1/btn_gray_pressed
     sprite: {fileID: 21300000, guid: 9450cd74b0b4f412894cb96180d9c52a, type: 3}
+  - key: unclassified/mm
+    sprite: {fileID: 21300000, guid: 32782e7682b4b46548c72465522dcad9, type: 3}
+  - key: unclassified/lock
+    sprite: {fileID: 21300000, guid: 449c1ea574770426aa2812cf82fa4380, type: 3}
+  - key: unclassified/map-hero
+    sprite: {fileID: 21300000, guid: 471f025d5c2814c1f96d45c234ccfd5f, type: 3}
+  - key: ui/x1/btn_blue_disabled
+    sprite: {fileID: 21300000, guid: 4263f0d76f881450fa4c480576c60f57, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

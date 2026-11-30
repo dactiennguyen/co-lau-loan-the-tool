@@ -20,7 +20,6 @@ namespace Games.UI.Specs
         public const uint LuckyCard = 0xDCC6F2;
         public const uint BossTopRow = 0xF4C9CC;
         public const uint BossRow = 0xE6EEF8;
-        public const uint WorldSand = 0xE9D2A0;
         public const uint TownLocked = 0xFF7366;
 
         public const uint GuideRule = 0xCBAB74;

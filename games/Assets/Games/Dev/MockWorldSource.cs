@@ -18,5 +18,6 @@ namespace Games.Dev
         public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
         public void Sort(HudState s) => MockWorld.Sort(s);
         public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
+        public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
     }
 }
