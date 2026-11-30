@@ -59,7 +59,8 @@ points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm
 skill_points_per_level = 1
 vitality_per_level = 1
 defense_per_agility = 0.5       # P.Thủ = ⌊Thân Pháp / 2⌋ + đồ
-crit_base = 5.0                 # Chí mạng % = ⌊5 + Thân Pháp / crit_agility_divisor (8 cả ba hệ)⌋ + đồ
+crit_base = 5.0                 # Chí mạng % = ⌊min(5 + Thân Pháp / crit_agility_divisor (8 cả ba hệ), 30)⌋ + đồ
+crit_base_max = 30.0            # Thân Pháp 615 ra 30 + 13 của đồ = 43 [Đo MN1, 30/11; 1 mẫu]; Thân Pháp ≤ 127 khớp không chặn
 heart_per_vitality = 0.116667   # HP mỗi viên tim = 0,35/3 × Thể Lực
 yin_per_sqrt_inner = 0.62       # nội lực mỗi viên âm dương = 1,86/3 × √Nội Lực
 peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lực / 10,3) / 3
@@ -9041,6 +9042,18 @@ stack = 999
 [gear]
 quality_percent = [100, 100, 115, 130]   # Thường, Hiếm, Quý, Sử Thi [Đo: 638/638 bản ghi]
 shop_quality = 1
+# "Đúng hệ nhân vật: +x% chỉ số trang bị" theo phẩm chất: x = 0 trên mọi đồ Hiếm, 5 trên một Nhẫn Quý chế tạo
+# [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].
+element_match_percent = [0, 0, 5, 5]
+
+# Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm
+# Hiếm không được cộng gì (tấn công, HP khớp công thức không thưởng; y = z = 0 trên mọi bản ghi đồ Hiếm) [Đo MN1,
+# 30/11], nên chỉ tính món từ Quý [Đoán: min_quality]. Bậc 6 món (B, C trong bản ghi) chưa biết số: chưa khai.
+[[gear.sets]]
+need = 4
+attack_percent = 8
+hp_percent = 8
+min_quality = 2
 
 [[gear.kinds]]
 slot = "weapon"
@@ -9249,7 +9262,7 @@ subs = 1
 pool = [
   { stat = "agility", min = 12, max = 18, weight = 4 },
   { stat = "vitality", min = 12, max = 18, weight = 2 },
-  { stat = "hp", min = 157, max = 215, weight = 7 },
+  { stat = "hp", min = 157, max = 228, weight = 7 },
   { stat = "crit", min = 1, max = 3 },
 ]
 
@@ -9475,12 +9488,12 @@ add = [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93]
 [[gear.plus]]
 tier = 51
 stat = "hp"
-add = [25, 55, 90, 140, 195, 255, 315, 375, 535, 695, 855, 1015]
+add = [25, 55, 90, 140, 195, 255, 320, 385, 535, 695, 855, 1015]
 
 [[gear.plus]]
 tier = 51
 stat = "crit"
-add = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8]
+add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8]
 
 [[gear.plus]]
 tier = 101
@@ -9515,11 +9528,11 @@ add = [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173]
 [[gear.plus]]
 tier = 101
 stat = "hp"
-add = [30, 66, 108, 168, 234, 306, 378, 450, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986]
+add = [30, 66, 108, 168, 234, 306, 384, 462, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986]
 
 [[gear.plus]]
 tier = 101
 stat = "crit"
-add = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12]
+add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]
 
 # ---- Chỉ số riêng từng món: hết ----

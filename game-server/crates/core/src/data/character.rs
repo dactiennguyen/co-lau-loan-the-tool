@@ -33,7 +33,7 @@ pub struct ElementDef {
     pub hp_per_vitality: u32,
     pub accuracy_per_agility: f64,
     pub evasion_per_agility: f64,
-    /// Chí mạng (%) = ⌊`crit_base` + Thân Pháp / `crit_agility_divisor`⌋ + đồ.
+    /// Chí mạng (%) = ⌊min(`crit_base` + Thân Pháp / `crit_agility_divisor`, `crit_base_max`)⌋ + đồ.
     pub crit_agility_divisor: f64,
 }
 
@@ -46,6 +46,8 @@ pub struct CharacterRules {
     pub vitality_per_level: u32,
     pub defense_per_agility: f64,
     pub crit_base: f64,
+    /// Chí mạng từ Thân Pháp (trước khi cộng đồ) không quá số này.
+    pub crit_base_max: f64,
     pub heart_per_vitality: f64,
     pub yin_per_sqrt_inner: f64,
     pub peach_base: f64,
@@ -61,6 +63,7 @@ impl Default for CharacterRules {
             vitality_per_level: 1,
             defense_per_agility: 0.5,
             crit_base: 5.0,
+            crit_base_max: 30.0,
             heart_per_vitality: 0.35 / 3.0,
             yin_per_sqrt_inner: 1.86 / 3.0,
             peach_base: 12.4 / 3.0,

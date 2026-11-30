@@ -395,7 +395,7 @@ pub(crate) async fn mail(
 ) -> ApiResult<MailSent> {
     let r = async {
         let mut rng = game_core::rng::Rng::new(seed());
-        let template = check_mail(&a.shared.catalog, &req, &mut rng)?;
+        let template = check_mail(&a.shared.cat(), &req, &mut rng)?;
         let (ids, all) = match &req.to {
             Recipients::All(s) if s == "all" => (all_ids(&a).await?, true),
             Recipients::All(s) => {
@@ -723,7 +723,7 @@ pub(crate) async fn edit(
     Body(req): Body<EditReq>,
 ) -> ApiResult<Edited> {
     let r = async {
-        let cat = a.shared.catalog.clone();
+        let cat = a.shared.cat();
         check_edit(&cat, &req)?;
         exists(&a, id).await?;
         let pr = a.shared.presence.clone();
@@ -807,7 +807,7 @@ pub(crate) async fn market_remove(
         let Some((l, mail)) = a
             .shared
             .store
-            .market_remove(&a.shared.catalog, id, now)
+            .market_remove(&a.shared.cat(), id, now)
             .await?
         else {
             return Err(ApiError::not_found("Tin không còn trên Chợ trời"));
@@ -816,7 +816,7 @@ pub(crate) async fn market_remove(
             game_server::admin_support::push_mail(&a.shared, l.seller_id, m);
         }
         Ok(ListingRemoved {
-            listing: listing_out(&a.shared.catalog, &l, now),
+            listing: listing_out(&a.shared.cat(), &l, now),
             mailed: mail.is_some(),
         })
     }

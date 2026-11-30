@@ -8,10 +8,12 @@ import {
   CalendarOutlined,
   ExperimentOutlined,
   FireOutlined,
+  GiftOutlined,
   LogoutOutlined,
   MailOutlined,
   NotificationOutlined,
   ShopOutlined,
+  ShoppingCartOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons'
@@ -53,6 +55,14 @@ const MENU_ITEMS = [
   },
   {
     type: 'group' as const,
+    label: 'Cấu hình',
+    children: [
+      { key: '/drops', icon: <GiftOutlined />, label: 'Đồ rơi' },
+      { key: '/shops', icon: <ShoppingCartOutlined />, label: 'Cửa hàng' },
+    ],
+  },
+  {
+    type: 'group' as const,
     label: 'Nhật ký',
     children: [{ key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' }],
   },
@@ -70,6 +80,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/bosses': 'Boss thế giới',
   '/events': 'Sự kiện và dữ liệu',
   '/sim': 'Mô phỏng trận',
+  '/drops': 'Đồ rơi',
+  '/shops': 'Cửa hàng',
   '/audit-logs': 'Lịch sử thao tác',
 }
 

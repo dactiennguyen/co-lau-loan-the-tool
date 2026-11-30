@@ -239,7 +239,8 @@ SUBS = {
     ('weapon', 51): (2, attrs(10, 18, (4, 4, 4, 2)) + [('defense', 10, 18, 1, False), ('crit', 2, 4, 2, False)]),
     ('hat', 51): (1, attrs(12, 20, (5, 8, 4, 12)) + [('hp', 148, 239, 28, False), ('crit', 1, 3, 8, False)]),
     ('armor', 51): (1, attrs(9, 15, (7, 5, 3, 4)) + [('hp', 162, 266, 26, False)]),
-    ('shoes', 51): (1, [('agility', 12, 18, 4, False), ('vitality', 12, 18, 2, False), ('hp', 157, 215, 7, False),
+    # Sinh lực Giày bậc 51: trần 228 theo một Giày Anh Hùng +6 (483 − 255) [Đo MN1, 30/11].
+    ('shoes', 51): (1, [('agility', 12, 18, 4, False), ('vitality', 12, 18, 2, False), ('hp', 157, 228, 7, False),
                         ('crit', 1, 3, 1, False)]),
     ('ring', 51): (1, attrs(19, 31, (4, 6, 6, 8)) + [('crit', 1, 3, 21, False)]),
     # Sinh lực Dây chuyền bậc 51: 1 mẫu (69) [Đoán khoảng 69–110].
@@ -255,6 +256,8 @@ SUBS = {
 
 # Cường hoá: tổng cộng thêm ở +1, +2, … (phẩm chất Hiếm), như nhau cho chính và phụ, mọi loại món cùng bậc [Đo log
 # app: bậc 51 +1…+6 (đậm nhất +5, +6: n 8–10, bước +5→+6 n 37–49), bậc 21 vài ô, bậc 101 vũ khí +5→+6 và +6→+10].
+# Bậc 51 +6→+7 [Đo MN1, 30/11, 6 món]: tấn công +9, phòng thủ, thuộc tính +7, sinh lực +65, chí mạng +1; +8 sinh lực theo
+# bước đó (+65), bậc 101 sinh lực +7, +8 = bậc 51 × 1,2, chí mạng như bậc 51.
 # Ô còn lại [Đoán]: bậc 51 +4 tấn công, +7, +8 theo bước +5→+6 (khớp biên khoảng đo được: tấn công +7 46–54, +8 52–66,
 # phòng thủ +7 38–45, thuộc tính +8 37–42), +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ
 # 116–124, thuộc tính 89–97), sinh lực theo phòng thủ × 8,5; bậc 21 theo dãy của một Nhẫn alpha +0…+8; bậc 1 = bậc 21
@@ -268,13 +271,13 @@ PLUS = {
     51: {'attack': [3, 7, 13, 20, 28, 37, 46, 55, 80, 105, 130, 156],
          'defense': [3, 7, 12, 18, 24, 31, 38, 45, 64, 83, 102, 120],
          'attr': [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93],
-         'hp': [25, 55, 90, 140, 195, 255, 315, 375, 535, 695, 855, 1015],
-         'crit': [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8]},
+         'hp': [25, 55, 90, 140, 195, 255, 320, 385, 535, 695, 855, 1015],
+         'crit': [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8]},
     101: {'attack': [4, 9, 16, 24, 34, 45, 61, 77, 93, 109, 133, 157, 181, 205, 235, 265],
           'defense': [4, 8, 14, 22, 29, 37, 46, 54, 77, 100, 122, 144, 170, 196, 222, 248],
           'attr': [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173],
-          'hp': [30, 66, 108, 168, 234, 306, 378, 450, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986],
-          'crit': [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12]},
+          'hp': [30, 66, 108, 168, 234, 306, 384, 462, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986],
+          'crit': [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]},
 }
 
 
@@ -291,7 +294,20 @@ def gear_block() -> str:
            '# (quà, món có từ trước) dùng chỉ số cố định của [[item]]. Đồ rơi và đồ cửa hàng đều Hiếm [Đo: 137/137 bản ghi',
            '# trên đất, 43/43 món mua ở NPC]: không có bảng drop_quality.',
            '[gear]', 'quality_percent = [100, 100, 115, 130]   # Thường, Hiếm, Quý, Sử Thi [Đo: 638/638 bản ghi]',
-           'shop_quality = 1', '']
+           'shop_quality = 1',
+           '# "Đúng hệ nhân vật: +x% chỉ số trang bị" theo phẩm chất: x = 0 trên mọi đồ Hiếm, 5 trên một Nhẫn Quý chế tạo',
+           '# [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].',
+           'element_match_percent = [0, 0, 5, 5]',
+           '',
+           '# Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm',
+           '# Hiếm không được cộng gì (tấn công, HP khớp công thức không thưởng; y = z = 0 trên mọi bản ghi đồ Hiếm) [Đo MN1,',
+           '# 30/11], nên chỉ tính món từ Quý [Đoán: min_quality]. Bậc 6 món (B, C trong bản ghi) chưa biết số: chưa khai.',
+           '[[gear.sets]]',
+           'need = 4',
+           'attack_percent = 8',
+           'hp_percent = 8',
+           'min_quality = 2',
+           '']
     for (slot, tier), (subs, pool) in SUBS.items():
         lo, hi = RANGE[slot][tier]
         out += ['[[gear.kinds]]', f'slot = "{slot}"', f'tier = {tier}', f'main = {rng(STAT[MAIN[slot]], lo, hi)}',

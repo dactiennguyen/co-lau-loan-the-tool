@@ -174,6 +174,7 @@ impl Catalog {
         for (what, n) in [
             ("defense_per_agility", r.defense_per_agility),
             ("crit_base", r.crit_base),
+            ("crit_base_max", r.crit_base_max),
             ("heart_per_vitality", r.heart_per_vitality),
             ("yin_per_sqrt_inner", r.yin_per_sqrt_inner),
             ("peach_base", r.peach_base),
@@ -220,6 +221,9 @@ impl Catalog {
             if !(0.0..=VALUE_MAX as f64).contains(&n) {
                 out.push(format!("{at} = {n} phải trong 0..={VALUE_MAX}"));
             }
+        }
+        if self.character.crit_base_max < self.character.crit_base {
+            out.push("character: crit_base_max phải ≥ crit_base".into());
         }
         for e in &self.elements {
             if e.crit_agility_divisor <= 0.0 {

@@ -54,9 +54,13 @@ hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + phần đ�
 | P.Thủ | ⌊Thân Pháp / 2⌋ | như Hỏa | như Hỏa |
 | Chính xác | 3 × Thân Pháp | 2 × Thân Pháp | 3 × Thân Pháp |
 | Né tránh | 2 × Thân Pháp | 3 × Thân Pháp | ⌊1,5 × Thân Pháp⌋ |
-| Chí mạng (%) | ⌊5 + Thân Pháp / 8⌋ | như Hỏa | như Hỏa |
+| Chí mạng (%) | ⌊min(5 + Thân Pháp / 8, 30)⌋ | như Hỏa | như Hỏa |
 | Tim, âm dương, đào (mỗi viên) | 0,35/3 × Thể Lực HP; 1,86/3 × √Nội Lực nội lực; (12,4 + Cường Lực / 10,3)/3 nộ | như Hỏa | như Hỏa |
 
+- **Chí mạng từ Thân Pháp chặn ở 30%** (`crit_base_max`), rồi mới cộng chí mạng của đồ: nhân vật Lôi cấp 121 có Thân Pháp
+  615 và 13% chí mạng từ đồ thì game hiện 43 (= 30 + 13), không phải 94 [Đo MN1, 30/11; 1 mẫu]. 67 mẫu Thân Pháp tới
+  127 trong log app khớp công thức không chặn. Cùng nhân vật đó khớp hết Tấn công, P.Thủ, Chính xác, Né tránh, HP.
+- Thưởng đúng hệ của món và bộ cùng hệ: [items.md](items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ).
 - Mỗi chỉ số cộng thêm phần đồ cộng thẳng ([items.md](items.md#chỉ-số-từ-đồ)). Phần riêng của hệ ở `[[element]]`,
   phần chung ở `[character]`.
 - Tim, âm dương, đào: game đo theo một hàng 3 viên (hồi ≈ 0,35 × Thể Lực; ≈ 1,86 × √Nội Lực; ≈ 12,4 + Cường Lực /

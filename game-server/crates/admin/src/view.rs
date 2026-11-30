@@ -62,7 +62,7 @@ pub struct Status {
 #[utoipa::path(get, path = "/dashboard/overview", tag = "Tổng quan",
     responses((status = 200, body = ApiResponse<Status>)))]
 pub(crate) async fn overview(State(a): State<Admin>) -> Json<Status> {
-    let cat = &a.shared.catalog;
+    let cat = &a.shared.cat();
     Json(Status {
         protocol: PROTOCOL_VERSION,
         uptime_secs: a.started.elapsed().as_secs(),
@@ -106,7 +106,7 @@ pub(crate) async fn maps(State(a): State<Admin>) -> Json<Vec<MapRow>> {
     let everyone = a.shared.presence.everyone();
     let rows = a
         .shared
-        .catalog
+        .cat()
         .maps
         .iter()
         .map(|m| MapRow {
@@ -171,7 +171,7 @@ pub(crate) async fn players(
     };
     let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
     let r = a.shared.store.search(&q.q, limit, offset).await?;
-    let cat = &a.shared.catalog;
+    let cat = &a.shared.cat();
     Ok(Json(Page {
         items: r
             .rows
@@ -518,7 +518,7 @@ pub(crate) async fn player(
     let Some((acc, p)) = a.shared.store.player(id).await? else {
         return Err(ApiError::not_found(format!("Không có nhân vật {id}")));
     };
-    let mut out = player_out(&a.shared.catalog, &acc, &p, a.now());
+    let mut out = player_out(&a.shared.cat(), &acc, &p, a.now());
     out.online = a.shared.presence.is_online(id);
     out.live = a
         .shared
@@ -553,7 +553,7 @@ pub struct StuckRow {
 #[utoipa::path(get, path = "/quests/stuck", tag = "Người chơi",
     responses((status = 200, body = ApiResponse<Vec<StuckRow>>)))]
 pub(crate) async fn stuck(State(a): State<Admin>) -> ApiResult<Vec<StuckRow>> {
-    let cat = &a.shared.catalog;
+    let cat = &a.shared.cat();
     let rows = a.shared.store.quest_steps().await?;
     Ok(Json(
         rows.into_iter()
@@ -634,6 +634,8 @@ pub(crate) struct ItemsQ {
     /// Mã hay một phần tên; bỏ trống là 50 món đầu.
     #[serde(default)]
     q: String,
+    /// Mã món cách nhau dấu phẩy (tối đa 200): trả đúng các món này, bỏ qua `q`.
+    ids: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -645,6 +647,10 @@ pub struct ItemDefOut {
     pub stack: u16,
     pub level: u16,
     pub rollable: bool,
+    /// Giá cửa hàng mua lại (Xu).
+    pub sell: u64,
+    /// Trang bị chỉ cho nam (0) hay nữ (1).
+    pub gender: Option<u8>,
 }
 
 pub fn item_kind(cat: &Catalog, id: u32) -> &'static str {
@@ -669,16 +675,25 @@ pub(crate) async fn items(
     State(a): State<Admin>,
     QueryArg(q): QueryArg<ItemsQ>,
 ) -> Json<Vec<ItemDefOut>> {
-    let cat = &a.shared.catalog;
+    let cat = &a.shared.cat();
     let needle = q.q.trim().to_lowercase();
     let id: Option<u32> = needle.parse().ok();
+    let wanted: Option<Vec<u32>> = q.ids.as_ref().map(|s| {
+        s.split(',')
+            .filter_map(|x| x.trim().parse().ok())
+            .take(200)
+            .collect()
+    });
     Json(
         cat.items
             .iter()
-            .filter(|i| {
-                needle.is_empty() || Some(i.id) == id || i.name.to_lowercase().contains(&needle)
+            .filter(|i| match &wanted {
+                Some(w) => w.contains(&i.id),
+                None => {
+                    needle.is_empty() || Some(i.id) == id || i.name.to_lowercase().contains(&needle)
+                }
             })
-            .take(50)
+            .take(if wanted.is_some() { 200 } else { 50 })
             .map(|i| ItemDefOut {
                 id: i.id,
                 name: i.name.clone(),
@@ -686,6 +701,8 @@ pub(crate) async fn items(
                 stack: i.stack.max(1),
                 level: i.equip.as_ref().map_or(0, |e| e.level),
                 rollable: gear::rollable(cat, i.id),
+                sell: i.sell,
+                gender: i.equip.as_ref().and_then(|e| e.gender),
             })
             .collect(),
     )
@@ -708,7 +725,7 @@ pub struct MobOut {
 pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobOut>> {
     Json(
         a.shared
-            .catalog
+            .cat()
             .mobs
             .iter()
             .map(|m| MobOut {
@@ -772,7 +789,7 @@ pub(crate) async fn market(
         items: r
             .rows
             .iter()
-            .map(|l| listing_out(&a.shared.catalog, l, now))
+            .map(|l| listing_out(&a.shared.cat(), l, now))
             .collect(),
         total: r.total,
         limit,

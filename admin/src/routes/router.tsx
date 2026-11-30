@@ -10,6 +10,8 @@ import { MarketPage } from '@/pages/market/MarketPage'
 import { BossesPage } from '@/pages/bosses/BossesPage'
 import { EventsPage } from '@/pages/events/EventsPage'
 import { SimPage } from '@/pages/sim/SimPage'
+import { DropsPage } from '@/pages/drops/DropsPage'
+import { ShopsPage } from '@/pages/shops/ShopsPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
@@ -42,6 +44,8 @@ export const router = createBrowserRouter([
       { path: 'bosses', element: <BossesPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'sim', element: <SimPage /> },
+      { path: 'drops', element: <DropsPage /> },
+      { path: 'shops', element: <ShopsPage /> },
       { path: 'audit-logs', element: <AuditLogsPage /> },
     ],
   },

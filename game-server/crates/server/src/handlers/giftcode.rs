@@ -28,7 +28,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     if let Err(e) = conn.gift.check(now) {
         return result(w, Err(e)).await;
     }
-    let cat = shared.catalog.clone();
+    let cat = shared.cat();
     let Some(g) = gc::find(&cat, &code).filter(|_| code.chars().count() <= gc::CODE_MAX) else {
         conn.gift.record(Outcome::Unknown, now);
         return result(w, Err(gc::UNKNOWN)).await;

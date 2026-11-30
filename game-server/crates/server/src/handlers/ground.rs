@@ -33,7 +33,7 @@ pub(crate) async fn send_list<W: AsyncWrite + Unpin>(
     room: game_core::zones::Room,
 ) -> Result<(), String> {
     let items = shared.ground.list(room);
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     for (i, chunk) in items.chunks(PER_PACKET).enumerate() {
         let op = if i == 0 {
             s2c::GROUND_LIST
@@ -57,7 +57,7 @@ pub(crate) async fn dropped<W: AsyncWrite + Unpin>(
     if drops.is_empty() {
         return Ok(());
     }
-    let cat = &shared.catalog;
+    let cat = &shared.cat();
     let max_x = cat
         .map(pos.map)
         .map_or(u16::MAX, |m| m.width.saturating_sub(1));
@@ -118,7 +118,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     match done {
         Ok(Some((p, out))) => {
             picked(w, shared, who, map, &it, PICKED).await?;
-            send_outcome(w, &shared.catalog, &p, &out, true).await
+            send_outcome(w, &shared.cat(), &p, &out, true).await
         }
         // Từ chối (đã báo): món về chỗ cũ; vừa hết hạn thì báo mất.
         Ok(None) => {

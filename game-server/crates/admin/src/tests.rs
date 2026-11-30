@@ -666,7 +666,10 @@ async fn items_market_bosses_events_and_sim() {
     );
 
     let r = get(&app, "/api/v1/admin/events").await;
-    assert_eq!(r.json()["xuKhoaPercent"], cat.ground.xu_khoa_percent);
+    assert_eq!(
+        r.json()["base"]["xuKhoaPercent"],
+        cat.ground.xu_khoa_percent
+    );
     let r = call(
         &app,
         Method::PUT,
@@ -676,7 +679,7 @@ async fn items_market_bosses_events_and_sim() {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(
-        get(&app, "/api/v1/admin/events").await.json()["xuKhoaPercent"],
+        get(&app, "/api/v1/admin/events").await.json()["effective"]["xuKhoaPercent"],
         200
     );
     let r = call(
@@ -858,7 +861,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 25, "{ops:#?}");
+    assert_eq!(ops.len(), 38, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -870,4 +873,399 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         saved == text,
         "docs/admin-openapi.json cũ; chạy lại với UPDATE_OPENAPI=1 cargo test -p game-admin openapi"
     );
+}
+
+async fn delete(app: &Router, path: &str) -> Res {
+    call(app, Method::DELETE, path, None).await
+}
+
+#[tokio::test]
+async fn config_is_checked_previewed_saved_and_survives_a_restart() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    // Bản đi kèm (có [luong_exchange]); sample-world không có.
+    let full = |s: Arc<dyn Store>| Shared::with_today(s, day).with_catalog(Catalog::builtin());
+    let shared = full(store.clone());
+    let app = app_with(shared.clone(), None);
+    let before = shared.cat().luong_exchange.clone();
+    assert!(before.npc != 0, "sample-world cần [luong_exchange]");
+
+    let r = get(&app, "/api/v1/admin/config").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let keys: Vec<String> = r
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| k["key"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(keys, game_core::tuning::KEYS);
+    assert!(r
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|k| k["overridden"] == false && k["version"] == 0));
+
+    // Thử trước: không lưu, không đổi.
+    let mut next = serde_json::to_value(&before).unwrap();
+    next["xu"] = json!(before.xu + 1000);
+    let path = "/api/v1/admin/config/luong_exchange";
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": next, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = r.json();
+    assert_eq!(
+        (d["applied"].clone(), d["version"].clone()),
+        (json!(false), json!(0))
+    );
+    assert_eq!(d["changes"][0]["path"], "xu", "{d}");
+    assert_eq!(shared.cat().luong_exchange, before);
+    assert!(store.config_latest().await.unwrap().is_empty());
+
+    // Sai luật: 400 kèm details.problems; dry run thì 200 kèm problems.
+    let bad = json!({ "value": { "npc": before.npc, "luong": 0, "xu": 0, "xu_khoa": 0 } });
+    let r = call(&app, Method::PUT, path, Some(bad.clone())).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.error().starts_with("Bản sửa có 1 lỗi"), "{}", r.text);
+    assert_eq!(r.raw()["details"]["problems"].as_array().unwrap().len(), 1);
+    let r = call(&app, Method::PUT, &format!("{path}?dryRun=true"), Some(bad)).await;
+    assert_eq!(
+        r.json()["problems"].as_array().unwrap().len(),
+        1,
+        "{}",
+        r.text
+    );
+
+    // Áp dụng: có hiệu lực ngay, cửa hàng đổi phiên bản, có lịch sử thao tác.
+    let shops_before = shared.catalog.shop_version();
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": next, "version": 0, "note": "Tăng Xu" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    assert_eq!(r.json()["applied"], true);
+    assert_eq!(shared.cat().luong_exchange.xu, before.xu + 1000);
+    assert!(shared.catalog.shop_version() > shops_before);
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": next, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    let g = get(&app, path).await.json();
+    assert_eq!(
+        (g["overridden"].clone(), g["version"].clone()),
+        (json!(true), json!(v1))
+    );
+    assert_eq!(g["default"]["xu"], before.xu);
+    assert_eq!(g["note"], "Tăng Xu");
+
+    // Khởi động lại trên cùng database: bản sửa còn.
+    let again = full(store.clone());
+    assert!(again
+        .catalog
+        .apply_saved(store.as_ref())
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(again.cat().luong_exchange.xu, before.xu + 1000);
+
+    // Về mặc định, rồi quay lại bản 1.
+    let r = delete(&app, &format!("{path}?version={v1}")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().luong_exchange, before);
+    let h = get(&app, &format!("{path}/history")).await.json();
+    assert_eq!(h["total"], 2);
+    assert_eq!(h["items"][0]["reset"], true);
+    let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().luong_exchange.xu, before.xu + 1000);
+    assert_eq!(
+        get(&app, &format!("{path}/history")).await.json()["items"][0]["note"],
+        format!("Quay lại phiên bản {v1}")
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/config/khong_co").await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        post(&app, &format!("{path}/restore/999"), json!({}))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    let logs = get(&app, "/api/v1/admin/logs?limit=50").await.json();
+    let actions: Vec<String> = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap().to_string())
+        .collect();
+    for a in [
+        "config.luong_exchange.set",
+        "config.luong_exchange.reset",
+        "config.luong_exchange.restore",
+    ] {
+        assert!(actions.iter().any(|x| x == a), "{actions:?}");
+    }
+
+    // Bản đã lưu không còn hợp lệ: khởi động vẫn chạy bằng mặc định và GET /config báo.
+    store
+        .config_save(game_storage::ConfigVersion {
+            id: 0,
+            key: "luong_exchange".into(),
+            value: Some(r#"{"npc": 999999, "luong": 1, "xu": 1, "xu_khoa": 0}"#.into()),
+            at: 1,
+            actor: "token".into(),
+            note: None,
+        })
+        .await
+        .unwrap();
+    let broken = full(store.clone());
+    let warnings = broken.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(broken.cat().luong_exchange, before);
+    let list = get(&app_with(broken, None), "/api/v1/admin/config")
+        .await
+        .json();
+    let row = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["key"] == "luong_exchange")
+        .unwrap()
+        .clone();
+    assert!(
+        row["invalid"][0].as_str().unwrap().contains("999999"),
+        "{row}"
+    );
+}
+
+#[tokio::test]
+async fn drops_list_mobs_and_preview_the_running_table_against_a_draft() {
+    let shared = shared_with(Arc::new(MemoryStore::default()));
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let mob = cat
+        .mobs
+        .iter()
+        .find(|m| !m.drops.is_empty())
+        .unwrap()
+        .clone();
+
+    let r = get(&app, "/api/v1/admin/config/drops/mobs").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let list = r.json();
+    assert_eq!(list.as_array().unwrap().len(), cat.mobs.len());
+    let row = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == mob.id)
+        .unwrap()
+        .clone();
+    assert_eq!(row["overridden"], false);
+    assert_eq!(row["drops"][0]["item"], mob.drops[0].item);
+    assert_eq!(row["drops"][0]["name"], cat.item_name(mob.drops[0].item));
+
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/config/drops/preview?mob={}", mob.id),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    let want = game_core::ground::expect(&cat, &mob, shared.events.rates());
+    assert_eq!(p["current"]["items"].as_f64().unwrap(), want.items);
+    assert_eq!(p["current"]["rows"][0]["source"], "mob");
+    assert!(p["draft"].is_null());
+
+    // Bản nháp: quái này rơi 100% món của nó, số lượng 3.
+    let item = mob.drops[0].item;
+    let draft = json!({ "mob": mob.id, "draft": { "mob_drops": { mob.id.to_string(): [{ "item": item, "qty": 3, "chance": 1.0 }] } } });
+    let r = post(&app, "/api/v1/admin/config/drops/preview", draft).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = &r.json()["draft"];
+    assert_eq!(d["rows"][0]["chance"], 1.0);
+    assert!(d["items"].as_f64().unwrap() >= 3.0, "{d}");
+    // Bản nháp chưa lưu: bản đang chạy không đổi.
+    assert_eq!(shared.cat().mob(mob.id).unwrap().drops, mob.drops);
+
+    let bad = json!({ "mob": mob.id, "draft": { "mob_drops": { mob.id.to_string(): [{ "item": item, "qty": 3, "chance": 2.0 }] } } });
+    let r = post(&app, "/api/v1/admin/config/drops/preview", bad).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(
+        r.raw()["details"]["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("chance"),
+        "{}",
+        r.text
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/config/drops/preview?mob=999999")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Lưu thật thì danh sách quái báo đã sửa.
+    let value = json!({ mob.id.to_string(): [{ "item": item, "qty": 3, "chance": 1.0 }] });
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mob_drops",
+        Some(json!({ "value": value })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let list = get(&app, "/api/v1/admin/config/drops/mobs").await.json();
+    let row = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == mob.id)
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (row["overridden"].clone(), row["drops"][0]["qty"].clone()),
+        (json!(true), json!(3))
+    );
+    assert_eq!(row["defaultDrops"][0]["qty"], mob.drops[0].qty);
+}
+
+#[tokio::test]
+async fn shop_edits_warn_on_big_price_jumps_and_list_npcs() {
+    let shared =
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let npcs = get(&app, "/api/v1/admin/config/shops/npcs").await.json();
+    assert!(
+        npcs.as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == 106 && n["shops"].as_u64().unwrap() >= 3),
+        "{npcs}"
+    );
+
+    let cfg = get(&app, "/api/v1/admin/config/shops").await.json();
+    let mut shops = cfg["value"].clone();
+    let old = shops[0]["rows"][0]["price"].as_u64().unwrap();
+    shops[0]["rows"][0]["price"] = json!(old * 3);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/shops?dryRun=true",
+        Some(json!({ "value": shops })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let w = r.json()["warnings"].clone();
+    assert_eq!(w.as_array().unwrap().len(), 1, "{w}");
+    assert!(w[0].as_str().unwrap().contains("300%"), "{w}");
+    assert_eq!(r.json()["changes"][0]["after"], old * 3);
+
+    let items = get(
+        &app,
+        &format!("/api/v1/admin/items?ids={}", shops[0]["rows"][0]["item"]),
+    )
+    .await
+    .json();
+    assert_eq!(items.as_array().unwrap().len(), 1);
+    assert!(items[0]["sell"].as_u64().is_some());
+}
+
+#[tokio::test]
+async fn events_have_a_saved_base_and_a_schedule_that_takes_the_largest_value() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let now = (shared.clock)();
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/events",
+        Some(json!({ "expPercent": 150, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    assert_eq!(r.json()["effective"]["expPercent"], 150);
+
+    // Sự kiện đang trong giờ: lớn nhất của mức gốc và sự kiện.
+    let ev = json!({ "name": "Cuối tuần", "startMs": now - 60_000, "endMs": now + 3_600_000, "expPercent": 120, "xuKhoaPercent": 300, "version": v1 });
+    let r = post(&app, "/api/v1/admin/events/schedule", ev).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let e = r.json();
+    assert_eq!(
+        (
+            e["effective"]["expPercent"].clone(),
+            e["effective"]["xuKhoaPercent"].clone()
+        ),
+        (json!(150), json!(300))
+    );
+    assert_eq!(e["schedule"][0]["status"], "active");
+    assert_eq!(e["schedule"][0]["summary"], "Xu khóa ×3, EXP ×1,2");
+    assert_eq!(shared.events.rates().xu_khoa_percent, 300);
+    assert_eq!(shared.events.exp_percent(), 150);
+    let id = e["schedule"][0]["id"].as_u64().unwrap();
+
+    // Sai giờ, version cũ.
+    let bad = json!({ "name": "x", "startMs": now, "endMs": now - 1, "dropPercent": 200 });
+    let r = post(&app, "/api/v1/admin/events/schedule", bad).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.error().contains("sau lúc bắt đầu"), "{}", r.text);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/events",
+        Some(json!({ "dropPercent": 200, "version": v1 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT);
+
+    // Khởi động lại trên cùng database: còn nguyên.
+    let again = shared_with(store.clone());
+    assert!(again.apply_saved().await.unwrap().is_empty());
+    assert_eq!(again.events.config().base.exp_percent, 150);
+    assert_eq!(again.events.config().schedule.len(), 1);
+
+    let r = delete(&app, &format!("/api/v1/admin/events/schedule/{id}")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        r.json()["effective"]["xuKhoaPercent"],
+        Catalog::sample().ground.xu_khoa_percent
+    );
+    assert_eq!(
+        delete(&app, "/api/v1/admin/events/schedule/999")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    let logs = get(&app, "/api/v1/admin/logs?limit=20").await.json();
+    let actions: Vec<String> = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap().to_string())
+        .collect();
+    for a in [
+        "events.set",
+        "events.schedule.add",
+        "events.schedule.delete",
+    ] {
+        assert!(actions.iter().any(|x| x == a), "{actions:?}");
+    }
 }

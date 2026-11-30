@@ -1,12 +1,12 @@
 //! Bảng `[[shop]]` và `[luong_exchange]` của `data/world.toml`. Luật: docs/rules/shops.md
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::NPC_LIST_SHOP;
 use crate::data::{Catalog, NAME_MAX, XU_MAX};
 use crate::wallet::Currency;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShopDef {
     pub id: u16,
@@ -18,19 +18,20 @@ pub struct ShopDef {
     pub rows: Vec<ShopRowDef>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShopRowDef {
     /// Số gửi khi mua, không phải mã vật phẩm.
     pub slot: u32,
     pub item: u32,
     pub price: u64,
-    #[serde(default)]
+    /// Không có thì theo `currency` của cửa hàng.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<u8>,
 }
 
 /// `xu`, `xu_khoa` 0 là không có lựa chọn đó; `npc` 0 là không có.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ExchangeRules {
     pub npc: u32,

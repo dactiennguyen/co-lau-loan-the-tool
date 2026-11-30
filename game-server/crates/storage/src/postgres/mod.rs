@@ -4,6 +4,7 @@ use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::{PgConnection, Row};
 
 mod admin;
+mod config;
 mod friends;
 mod mail;
 mod market;

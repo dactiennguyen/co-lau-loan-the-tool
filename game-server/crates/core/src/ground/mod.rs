@@ -7,8 +7,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 mod config;
+mod expect;
 
 pub use config::*;
+pub use expect::*;
 
 use crate::data::{Catalog, MobDef};
 use crate::items::{self, Grant};
@@ -78,27 +80,29 @@ pub fn drops_allowed(cat: &Catalog, spawn: u32, mob: &MobDef, player_level: u16)
 
 /// `drops` riêng của quái trước, rồi từng lần bốc trong bậc của cấp quái.
 pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
-    roll_with(cat, mob, rng, cat.ground.xu_khoa_percent)
+    roll_with(cat, mob, rng, Rates::of(cat))
 }
 
-/// Như `roll`, với % Xu khóa của sự kiện đang chạy (server đổi được lúc chạy, docs/rules/admin.md#sự-kiện).
-pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, xu_khoa_percent: u32) -> Vec<Drop> {
+/// Như `roll`, với hệ số của sự kiện đang chạy (server đổi được lúc chạy, docs/rules/admin.md#sự-kiện). Hệ số chỉ
+/// đổi ngưỡng so, không đổi số lần bốc ngẫu nhiên.
+pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Vec<Drop> {
     let mut out = Vec::new();
     for d in &mob.drops {
-        if rng.next_f64() < d.chance {
+        if rng.next_f64() < rates.chance(d.chance, d.item == crate::wallet::MONEY_XU_KHOA) {
             out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));
         }
     }
     if let Some(b) = band(cat, mob.level) {
         for r in &b.rolls {
-            if r.items.is_empty() || rng.next_f64() >= r.chance {
+            let only_xk = r.items.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
+            if r.items.is_empty() || rng.next_f64() >= rates.chance(r.chance, only_xk) {
                 continue;
             }
             let item = r.items[rng.below(r.items.len())];
             let span = r.max.saturating_sub(r.min) as usize + 1;
             let mut qty = r.min + rng.below(span) as u32;
             if item == crate::wallet::MONEY_XU_KHOA {
-                qty = (qty as u64 * xu_khoa_percent as u64 / 100).clamp(1, u32::MAX as u64) as u32;
+                qty = rates.xu_khoa(qty);
             }
             out.push(make(cat, item, qty, r.quality, mob.level, rng));
         }

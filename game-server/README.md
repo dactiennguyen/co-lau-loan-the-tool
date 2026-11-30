@@ -77,24 +77,26 @@ game-server/
       src/model/        Character, BagItem, Equipped, Player… (kiểu dữ liệu chung)
       src/data/         Catalog: đọc world.toml, mỗi phần tự kiểm dữ liệu (check_*)
       src/<tính năng>/  mod.rs (luật), config.rs (phần của world.toml, nếu có), tests.rs
-    storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore; memory/, postgres/; migrations/
+    storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore, ConfigStore; memory/, postgres/; migrations/
     server/           game-server: thư viện cổng game TCP
       src/net.rs        nghe TCP, khung gói, gửi gói, đóng kết nối
       src/router.rs     vòng một kết nối: thứ tự Hello → đăng nhập → vào game, chặn trong trận, chọn handler theo opcode
       src/session.rs    Shared (dùng chung), Conn (một kết nối), act() chạy một thao tác trong transaction, send_outcome
+      src/catalog_cell.rs  catalog đổi được lúc chạy (bản sửa của quản trị viên), `Shared::cat()`, shop_version
       src/handlers/     xử lý gói của client, mỗi tính năng một file
       src/packets/      tạo thân gói server gửi (và client::… đọc lại, cho test), mỗi tính năng một module; snapshots.rs
-      src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn
+      src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn, báo sự kiện bắt đầu và kết thúc
       src/presence/     ai đang ở bản đồ nào, gửi gói cho người khác
       src/accounts/, characters/, limits/   đăng ký, đăng nhập, tạo nhân vật, giới hạn theo IP
-      src/events.rs     sự kiện đổi được lúc chạy (% Xu khóa), admin đổi qua `Shared.events`
+      src/events/       sự kiện cả server (% Xu khóa, EXP, tỉ lệ rơi): mức gốc và lịch, lưu trong database
       src/lib.rs        `admin_support`: phần bên trong server mà crate admin được dùng
       examples/try_client.rs
     admin/            game-admin: API quản trị HTTP (axum) ở cổng riêng, REST /api/v1/admin, Swagger, phát trang admin/dist
       src/lib.rs        Config (GAME_ADMIN_*), router, bảng route và OpenAPI
       src/api.rs        envelope như ola, Page, phần chung của OpenAPI
       src/auth.rs       token, phiên cookie, X-Admin, giới hạn tần suất
-      src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, sự kiện, kiểm world.toml, mô phỏng
+      src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
+      src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
     bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
@@ -110,9 +112,9 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
-| Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
+| Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -294,6 +296,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 141 | OpenResult | `u32 món đã đập, u32 quà (mã món hay tiền 40–42), u32 số lượng, u64 phí, u8 loại tiền` |
 | 150 | ItemDetail | `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc (1, 21, 51, 101), u8 n, n × {u8 mã chỉ số (0 cường lực, 1 thân pháp, 2 nội lực, 3 thể lực, 4 tấn công, 5 phòng thủ, 6 sinh lực, 7 chính xác, 8 né tránh, 9 chí mạng %), str tên, u32 gốc (đã nhân phẩm chất), u32 phần cường hoá}`. Món không phải trang bị: n = 0 |
 | 151 | UpgradePreview | như ItemDetail (nơi 1, ô túi của món, cấp cường hoá = cấp sau): chỉ số món sau lần nâng kế tiếp. Gửi ngay sau SmithQuote của nâng cấp (gói 110 với `bắt đầu` = 0) khi đứng gần Pháp sư và ô có trang bị chưa tới trần cường hoá của bậc, như `s2c/1258` của game gốc |
+| 152 | GearBonus | `u8 nơi, u8 ô, u8 hệ, u16 % đúng hệ, u8 đúng hệ nhân vật (0/1), u8 số món của bộ (0: món không tính vào bộ nào), u16 % tấn công của bộ, u16 % HP của bộ, u8 số món cùng hệ đang mặc, u8 bộ đang chạy (0/1)`. Gửi ngay sau ItemDetail: dòng "Đúng hệ nhân vật: +x%" và "Bộ cùng hệ (n/4)" của cửa sổ chi tiết. Xem [Thưởng hệ và bộ](docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ) |
 | 160 | CraftList | `u16 n`, mỗi công thức: `u16 mã, u8 nhóm (0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm), str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu mỗi lần, u8 làm nhiều lần, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255 không), u16 cấp món ra, u16 số món ra` |
 | 161 | CraftResult | `u16 mã, u16 số lần, u16 số lần thành công, u8 n, n × u32 món nhận` (mỗi mã một lần) |
 | 170 | Friends | `u16 n, n × {u64 mã, str tên, u16 cấp, u8 đang trong game}`: người online trước, rồi theo tên |
@@ -304,7 +307,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
-Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, Zone, Mobs, Players, GroundList (khi khu có đồ rơi), rồi như trên. Các gói 51–55 đến bất cứ lúc nào (do người khác), xen giữa các trả lời; client không được coi gói nào sau một thao tác là trả lời của nó chỉ vì đến sau. Sau một thao tác, túi đổi ít (tối đa 8 ô) thì server chỉ gửi các ô đổi (BagSlots), nhiều hơn thì gửi lại cả túi (Bag); chỗ nào trong bảng ghi "Bag" sau một thao tác là một trong hai gói này. Sau trận và khi nhận quà boss, server vẫn gửi cả túi.
+Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ: server **tự gửi** CharacterInfo, cả túi (Bag) và nhiệm vụ (Quests) lúc vào game, và gửi lại gói nào đổi sau mỗi thao tác. Sau TalkNpc, server gửi theo thứ tự: NpcSay, QuestDone, Notice, rồi CharacterInfo, Bag, Quests (gói nào không có gì thì bỏ). Sau UsePortal: Map, Zone, Mobs, Players, GroundList (khi khu có đồ rơi), rồi như trên. Các gói 51–55 đến bất cứ lúc nào (do người khác), xen giữa các trả lời; client không được coi gói nào sau một thao tác là trả lời của nó chỉ vì đến sau. Sau một thao tác, túi đổi ít (tối đa 8 ô) thì server chỉ gửi các ô đổi (BagSlots), nhiều hơn thì gửi lại cả túi (Bag); chỗ nào trong bảng ghi "Bag" sau một thao tác là một trong hai gói này. Hết trận và khi nhận quà boss (qua hòm thư) cũng theo luật này.
 
 ### Server đóng kết nối khi
 
@@ -351,17 +354,17 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
-| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, mô phỏng trận | [admin.md](docs/rules/admin.md) |
+| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo
 
 Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên làm: [docs/remake/roadmap.md](../docs/remake/roadmap.md). Phần của server:
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
-2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo lại R, trần, phí nâng cấp từ +8 và Luyện đá thất bại để thay các số đoán.
+2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo R, trần, phí nâng cấp từ +7→+8 (và R theo loại món dưới +6) để thay các số đoán (+6→+7 và Luyện đá thất bại đã đo 30/11).
 3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, thêm `Secure` cho cookie quản trị.
-5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), nạp nóng world.toml, x2 EXP cả server, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
+5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
 8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).

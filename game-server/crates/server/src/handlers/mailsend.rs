@@ -25,7 +25,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(
                 w,
                 s2c::MAIL_SENT_LIST,
-                &sent_list_body(&shared.catalog, &list),
+                &sent_list_body(&shared.cat(), &list),
             )
             .await
         }
@@ -37,7 +37,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(d) => d,
                 Err(e) => return result(w, false, &e).await,
             };
-            let cat = shared.catalog.clone();
+            let cat = shared.cat();
             let now = inventory::now_ms();
             let r = shared.store.send_player_mail(&cat, me, draft, now).await;
             let p = match db(w, peer, r).await? {

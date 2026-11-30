@@ -55,10 +55,8 @@ pub(crate) async fn boss_end<W: AsyncWrite + Unpin>(
     f.deadline = None;
     if end == End::Escaped {
         f.battle.result = Some(BattleResult::Fled);
-        let name = shared
-            .catalog
-            .mob(f.battle.mob_id)
-            .map_or("Boss", |m| m.name.as_str());
+        let cat = shared.cat();
+        let name = cat.mob(f.battle.mob_id).map_or("Boss", |m| m.name.as_str());
         notice(w, &format!("{name} đã tẩu thoát")).await?;
     } else {
         f.battle.result = Some(BattleResult::Won);

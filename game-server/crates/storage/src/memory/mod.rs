@@ -1,6 +1,7 @@
 //! `Store` trong bộ nhớ (mất khi tắt), cho test và chạy thử.
 
 mod admin;
+mod config;
 mod friends;
 mod mail;
 mod market;
@@ -40,6 +41,7 @@ struct Memory {
     friends: HashMap<i64, Vec<i64>>,
     /// Lịch sử thao tác quản trị (`admin.rs`).
     audit: Vec<crate::AuditEntry>,
+    config: Vec<crate::ConfigVersion>,
 }
 
 impl Store for MemoryStore {

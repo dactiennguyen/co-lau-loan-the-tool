@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot};
 
@@ -100,11 +100,23 @@ pub struct PlusRow {
 
 /// Tỉ lệ phẩm chất của đồ rơi theo cấp quái: món rơi ở quái cấp ≥ `level` (dòng lớn nhất) bốc theo `weights`
 /// (Thường, Hiếm, Quý, Sử Thi).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct QualityBand {
     pub level: u16,
     pub weights: [u32; 4],
+}
+
+/// Bộ cùng hệ: mặc đủ `need` món cùng hệ (còn độ bền, phẩm chất ≥ `min_quality`) thì tấn công và HP tối đa của nhân
+/// vật thêm `attack_percent`, `hp_percent` %. Nhiều bậc thì lấy bậc cao nhất đạt được, không cộng dồn.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetTier {
+    pub need: u8,
+    pub attack_percent: u32,
+    pub hp_percent: u32,
+    #[serde(default)]
+    pub min_quality: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -117,6 +129,10 @@ pub struct GearRules {
     pub drop_quality: Vec<QualityBand>,
     /// Phẩm chất của đồ mua ở cửa hàng NPC.
     pub shop_quality: u8,
+    /// "Đúng hệ nhân vật: +x% chỉ số trang bị" theo phẩm chất của món (Thường, Hiếm, Quý, Sử Thi).
+    pub element_match_percent: [u32; 4],
+    /// Các bậc của bộ cùng hệ, `need` tăng dần.
+    pub sets: Vec<SetTier>,
 }
 
 impl Default for GearRules {
@@ -127,6 +143,13 @@ impl Default for GearRules {
             plus: Vec::new(),
             drop_quality: Vec::new(),
             shop_quality: 1,
+            element_match_percent: [0, 0, 5, 5],
+            sets: vec![SetTier {
+                need: 4,
+                attack_percent: 8,
+                hp_percent: 8,
+                min_quality: 2,
+            }],
         }
     }
 }
@@ -142,6 +165,26 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     if g.shop_quality > 3 {
         out.push("gear: shop_quality ngoài 0..=3".into());
+    }
+    if g.element_match_percent.iter().any(|&p| p > PERCENT_MAX) {
+        out.push(format!("gear: element_match_percent cần 0–{PERCENT_MAX}"));
+    }
+    let mut last = 0;
+    for t in &g.sets {
+        let slots = crate::data::EquipSlot::ALL.len() as u8;
+        if t.need <= last || !(2..=slots).contains(&t.need) {
+            out.push(format!(
+                "gear.sets need {}: cần 2–{slots}, tăng dần",
+                t.need
+            ));
+        }
+        if t.attack_percent > PERCENT_MAX || t.hp_percent > PERCENT_MAX || t.min_quality > 3 {
+            out.push(format!(
+                "gear.sets need {}: % cần 0–{PERCENT_MAX}, min_quality 0..=3",
+                t.need
+            ));
+        }
+        last = t.need;
     }
     let mut seen = HashSet::new();
     for k in &g.kinds {

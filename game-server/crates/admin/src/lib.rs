@@ -5,8 +5,12 @@
 mod actions;
 pub mod api;
 mod auth;
+mod config;
+mod drops;
 mod error;
 mod events;
+mod server_events;
+mod shops;
 mod view;
 
 use std::net::SocketAddr;
@@ -123,6 +127,8 @@ pub struct Admin {
     pub(crate) data_path: Option<Arc<str>>,
     pub(crate) sim: Arc<tokio::sync::Semaphore>,
     pub(crate) swagger: bool,
+    /// Một lần sửa cấu hình mỗi lúc (`config.rs`).
+    pub(crate) config_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Admin {
@@ -136,6 +142,7 @@ impl Admin {
             data_path: None,
             sim: Arc::new(tokio::sync::Semaphore::new(1)),
             swagger: true,
+            config_lock: Arc::default(),
         }
     }
 
@@ -176,6 +183,7 @@ impl Admin {
         (name = "Boss và sự kiện"),
         (name = "Dữ liệu"),
         (name = "Lịch sử"),
+        (name = "Cấu hình"),
     ),
     components(schemas(api::ApiErrorBody))
 )]
@@ -202,9 +210,21 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(actions::market_remove))
         .routes(routes!(events::bosses))
         .routes(routes!(events::boss_start))
-        .routes(routes!(events::get_events, events::put_events))
+        .routes(routes!(
+            server_events::get_events,
+            server_events::put_events
+        ))
+        .routes(routes!(server_events::add))
+        .routes(routes!(server_events::edit, server_events::remove))
         .routes(routes!(events::validate))
         .routes(routes!(events::sim))
+        .routes(routes!(config::list))
+        .routes(routes!(config::get, config::set, config::reset))
+        .routes(routes!(config::history))
+        .routes(routes!(config::restore))
+        .routes(routes!(drops::mobs))
+        .routes(routes!(drops::preview, drops::preview_draft))
+        .routes(routes!(shops::npcs))
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));
     let (router, mut spec) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(auth::login))

@@ -158,6 +158,7 @@ pub mod s2c {
     /// nâng cấp, như `s2c/1258`).
     pub const ITEM_DETAIL: u16 = 150;
     pub const UPGRADE_PREVIEW: u16 = 151;
+    pub const GEAR_BONUS: u16 = 152;
     /// Chế tạo: bảng công thức, kết quả một lần chế.
     pub const CRAFT_LIST: u16 = 160;
     pub const CRAFT_RESULT: u16 = 161;

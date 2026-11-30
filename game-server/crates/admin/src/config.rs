@@ -1,0 +1,435 @@
+//! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): đồ rơi, cửa hàng, Đổi Lượng. `world.toml` là mặc
+//! định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng ngay vào `CatalogCell`, còn sau khi khởi động lại.
+//! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
+
+use axum::extract::State;
+use axum::{Extension, Json};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use utoipa::{IntoParams, ToSchema};
+
+use game_core::data::Catalog;
+use game_core::tuning::{self, Change, Patch};
+use game_storage::ConfigVersion;
+
+use super::actions::done;
+use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
+use super::auth::Actor;
+use super::error::{ApiError, ApiResult, Body, PathArg, QueryArg};
+use super::Admin;
+
+pub const NOTE_MAX: usize = 200;
+
+pub fn label(key: &str) -> &'static str {
+    match key {
+        tuning::DROP_BANDS => "Đồ rơi theo cấp quái",
+        tuning::MOB_DROPS => "Đồ rơi riêng từng quái",
+        tuning::DROP_QUALITY => "Phẩm chất đồ rơi",
+        tuning::SHOPS => "Cửa hàng",
+        tuning::LUONG_EXCHANGE => "Đổi Lượng",
+        _ => "",
+    }
+}
+
+fn check_key(key: &str) -> Result<(), ApiError> {
+    if tuning::is_key(key) {
+        Ok(())
+    } else {
+        Err(ApiError::not_found(format!(
+            "Không có mục cấu hình {key} (có: {})",
+            tuning::KEYS.join(", ")
+        )))
+    }
+}
+
+/// Dòng mới nhất của mỗi mục.
+async fn latest(a: &Admin) -> Result<Vec<ConfigVersion>, ApiError> {
+    Ok(a.shared.store.config_latest().await?)
+}
+
+async fn version_of(a: &Admin, key: &str) -> Result<Option<ConfigVersion>, ApiError> {
+    Ok(latest(a).await?.into_iter().find(|v| v.key == key))
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigKeyOut {
+    #[schema(example = "shops")]
+    pub key: &'static str,
+    #[schema(example = "Cửa hàng")]
+    pub label: &'static str,
+    /// Bản đang chạy khác `world.toml`.
+    pub overridden: bool,
+    /// Mã dòng mới nhất trong lịch sử (0 khi chưa sửa lần nào); gửi lại khi sửa để biết có ai vừa sửa không.
+    pub version: u64,
+    pub at: Option<u64>,
+    pub actor: Option<String>,
+    pub note: Option<String>,
+    /// Bản đã lưu không áp dụng được lúc khởi động (đang chạy mặc định): các lỗi.
+    pub invalid: Option<Vec<String>>,
+}
+
+fn key_out(a: &Admin, key: &'static str, row: Option<&ConfigVersion>) -> ConfigKeyOut {
+    let cat = a.shared.cat();
+    let def = a.shared.catalog.default_catalog();
+    let overridden = Patch::current(key, &cat, &def) != Patch::current(key, &def, &def);
+    ConfigKeyOut {
+        key,
+        label: label(key),
+        overridden,
+        version: row.map_or(0, |r| r.id),
+        at: row.map(|r| r.at),
+        actor: row.map(|r| r.actor.clone()),
+        note: row.and_then(|r| r.note.clone()),
+        invalid: a.shared.catalog.invalid().remove(key),
+    }
+}
+
+/// Các mục sửa được: có bản sửa không, phiên bản, ai sửa lúc nào, bản lỗi lúc khởi động.
+#[utoipa::path(get, path = "/config", tag = "Cấu hình",
+    responses((status = 200, body = ApiResponse<Vec<ConfigKeyOut>>)))]
+pub(crate) async fn list(State(a): State<Admin>) -> ApiResult<Vec<ConfigKeyOut>> {
+    let rows = latest(&a).await?;
+    Ok(Json(
+        tuning::KEYS
+            .iter()
+            .map(|k| key_out(&a, k, rows.iter().find(|r| r.key == *k)))
+            .collect(),
+    ))
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigValueOut {
+    #[serde(flatten)]
+    pub info: ConfigKeyOut,
+    /// Bản đang chạy (cùng dạng gửi lên khi sửa). `mob_drops` chỉ gồm quái khác mặc định.
+    #[schema(value_type = Object)]
+    pub value: Value,
+    /// Bản của `world.toml`.
+    #[schema(value_type = Object)]
+    pub default: Value,
+}
+
+fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
+    Patch::current(key, cat, def).map_or(Value::Null, |p| p.to_json())
+}
+
+/// Một mục: bản đang chạy và bản mặc định.
+#[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
+    params(("key" = String, Path, description = "drop_bands, mob_drops, drop_quality, shops, luong_exchange")),
+    responses(
+        (status = 200, body = ApiResponse<ConfigValueOut>),
+        (status = 404, description = "Không có mục này", body = ApiErrorBody),
+    ))]
+pub(crate) async fn get(
+    State(a): State<Admin>,
+    PathArg(key): PathArg<String>,
+) -> ApiResult<ConfigValueOut> {
+    check_key(&key)?;
+    let k = tuning::KEYS.into_iter().find(|x| *x == key).unwrap_or("");
+    let row = version_of(&a, k).await?;
+    let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+    Ok(Json(ConfigValueOut {
+        info: key_out(&a, k, row.as_ref()),
+        value: value_of(k, &cat, &def),
+        default: value_of(k, &def, &def),
+    }))
+}
+
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DryRunQ {
+    /// `true`: chỉ kiểm và trả khác biệt, không lưu, không áp dụng.
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SetReq {
+    /// Cả mục, cùng dạng `GET /config/{key}` trả trong `value`.
+    #[schema(value_type = Object)]
+    value: Value,
+    /// `version` lúc đọc; khác bản mới nhất thì 409 (có người vừa sửa). Bỏ trống thì không kiểm.
+    version: Option<u64>,
+    /// Ghi chú cho lịch sử (tối đa 200 ký tự).
+    #[serde(default)]
+    note: String,
+}
+
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ResetQ {
+    /// `true`: chỉ kiểm và trả khác biệt.
+    #[serde(default)]
+    dry_run: bool,
+    /// `version` lúc đọc; khác bản mới nhất thì 409.
+    version: Option<u64>,
+    /// Ghi chú cho lịch sử.
+    #[serde(default)]
+    note: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ApplyOut {
+    key: String,
+    /// `false` khi `dryRun` hay khi có lỗi (chỉ ở dry run; áp dụng mà có lỗi thì 400).
+    applied: bool,
+    /// Phiên bản mới (khi đã lưu) hay phiên bản đang có.
+    version: u64,
+    /// Lỗi kiểm tra; rỗng là áp dụng được.
+    problems: Vec<String>,
+    /// Cảnh báo, không chặn (giá đổi quá 50%/200% so với mặc định…).
+    warnings: Vec<String>,
+    /// Khác biệt so với bản đang chạy, từng ô.
+    #[schema(value_type = Vec<Object>)]
+    changes: Vec<Change>,
+}
+
+/// Kiểm `next` (hay về mặc định khi `None`), so với bản đang chạy, lưu và áp dụng khi không phải dry run.
+#[allow(clippy::too_many_arguments)]
+async fn apply(
+    a: &Admin,
+    actor: &Actor,
+    key: &str,
+    next: Option<Value>,
+    version: Option<u64>,
+    note: &str,
+    dry_run: bool,
+    action: &str,
+) -> ApiResult<ApplyOut> {
+    check_key(key)?;
+    let note = note.trim();
+    if note.chars().count() > NOTE_MAX {
+        return Err(ApiError::invalid(format!(
+            "Ghi chú dài quá (tối đa {NOTE_MAX} ký tự)"
+        )));
+    }
+    // Một lần sửa mỗi lúc: đọc phiên bản, kiểm, lưu, thay bản đang chạy liền một mạch.
+    let _guard = a.config_lock.lock().await;
+    let current_version = version_of(a, key).await?.map_or(0, |r| r.id);
+    let r = async {
+        if let Some(v) = version.filter(|v| *v != current_version) {
+            return Err(ApiError::conflict(format!(
+                "Có người vừa sửa mục này (phiên bản {current_version}, bạn đang sửa trên {v}); tải lại rồi sửa"
+            )));
+        }
+        let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+        let result = match &next {
+            Some(v) => Patch::from_json(key, v)
+                .map_err(|e| vec![e])
+                .and_then(|p| tuning::patched(&cat, &def, &p)),
+            None => tuning::reset(&cat, &def, key).ok_or_else(|| vec!["Không về mặc định được".into()]),
+        };
+        let changes = match &result {
+            Ok(n) => tuning::diff(&value_of(key, &cat, &def), &value_of(key, n, &def)),
+            Err(_) => Vec::new(),
+        };
+        let problems = result.as_ref().err().cloned().unwrap_or_default();
+        let warnings = match &result {
+            Ok(n) => tuning::warnings(key, n, &def),
+            Err(_) => Vec::new(),
+        };
+        let mut out = ApplyOut {
+            key: key.to_string(),
+            applied: false,
+            version: current_version,
+            problems,
+            warnings,
+            changes,
+        };
+        let next_cat = match result {
+            Ok(n) if !dry_run => n,
+            Ok(_) => return Ok(out),
+            Err(p) if dry_run => {
+                out.problems = p;
+                return Ok(out);
+            }
+            Err(p) => {
+                return Err(ApiError::invalid(format!(
+                    "Bản sửa có {} lỗi: {}",
+                    p.len(),
+                    p.first().cloned().unwrap_or_default()
+                ))
+                .with_details(json!({ "problems": p })))
+            }
+        };
+        // Lưu bản chuẩn hoá (đã đọc lại), để lịch sử và lần khởi động sau đọc đúng như vừa kiểm.
+        let saved = next
+            .as_ref()
+            .map(|_| value_of(key, &next_cat, &def).to_string());
+        let id = a
+            .shared
+            .store
+            .config_save(ConfigVersion {
+                id: 0,
+                key: key.to_string(),
+                value: saved,
+                at: a.now(),
+                actor: actor.0.clone(),
+                note: (!note.is_empty()).then(|| note.to_string()),
+            })
+            .await?;
+        a.shared.catalog.replace(next_cat, key);
+        out.applied = true;
+        out.version = id;
+        Ok(out)
+    }
+    .await;
+    if dry_run {
+        return r.map(Json);
+    }
+    let request = json!({ "version": version, "note": note, "reset": next.is_none() });
+    done(a, actor, action, Some(format!("config:{key}")), request, r).await
+}
+
+/// Thay cả mục (kiểm như lúc khởi động). `dryRun=true` chỉ kiểm và trả khác biệt.
+#[utoipa::path(put, path = "/config/{key}", tag = "Cấu hình",
+    params(("key" = String, Path, description = "Mục cấu hình"), DryRunQ),
+    request_body = SetReq,
+    responses(
+        (status = 200, body = ApiResponse<ApplyOut>),
+        (status = 400, description = "Không qua kiểm tra; `details.problems` là các lỗi", body = ApiErrorBody),
+        (status = 404, description = "Không có mục này", body = ApiErrorBody),
+        (status = 409, description = "Có người vừa sửa (version cũ)", body = ApiErrorBody),
+    ))]
+pub(crate) async fn set(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(key): PathArg<String>,
+    QueryArg(q): QueryArg<DryRunQ>,
+    Body(req): Body<SetReq>,
+) -> ApiResult<ApplyOut> {
+    let action = format!("config.{key}.set");
+    apply(
+        &a,
+        &actor,
+        &key,
+        Some(req.value),
+        req.version,
+        &req.note,
+        q.dry_run,
+        &action,
+    )
+    .await
+}
+
+/// Về mặc định `world.toml` (lưu một dòng `value = null`).
+#[utoipa::path(delete, path = "/config/{key}", tag = "Cấu hình",
+    params(("key" = String, Path, description = "Mục cấu hình"), ResetQ),
+    responses(
+        (status = 200, body = ApiResponse<ApplyOut>),
+        (status = 404, description = "Không có mục này", body = ApiErrorBody),
+        (status = 409, description = "Có người vừa sửa (version cũ)", body = ApiErrorBody),
+    ))]
+pub(crate) async fn reset(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(key): PathArg<String>,
+    QueryArg(q): QueryArg<ResetQ>,
+) -> ApiResult<ApplyOut> {
+    let action = format!("config.{key}.reset");
+    apply(
+        &a, &actor, &key, None, q.version, &q.note, q.dry_run, &action,
+    )
+    .await
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct VersionOut {
+    pub id: u64,
+    pub at: u64,
+    pub actor: String,
+    pub note: Option<String>,
+    /// Dòng "về mặc định".
+    pub reset: bool,
+    /// Bản đã lưu (`null` khi `reset`).
+    #[schema(value_type = Option<Object>)]
+    pub value: Option<Value>,
+}
+
+fn version_out(v: ConfigVersion) -> VersionOut {
+    VersionOut {
+        id: v.id,
+        at: v.at,
+        actor: v.actor,
+        note: v.note,
+        reset: v.value.is_none(),
+        value: v.value.and_then(|t| serde_json::from_str(&t).ok()),
+    }
+}
+
+/// Các bản đã lưu của một mục, mới nhất trước.
+#[utoipa::path(get, path = "/config/{key}/history", tag = "Cấu hình",
+    params(("key" = String, Path, description = "Mục cấu hình"), PageQ),
+    responses(
+        (status = 200, body = ApiResponse<Page<VersionOut>>),
+        (status = 404, description = "Không có mục này", body = ApiErrorBody),
+    ))]
+pub(crate) async fn history(
+    State(a): State<Admin>,
+    PathArg(key): PathArg<String>,
+    QueryArg(q): QueryArg<PageQ>,
+) -> ApiResult<Page<VersionOut>> {
+    check_key(&key)?;
+    let (limit, offset) = (q.limit(game_storage::CONFIG_HISTORY_MAX), q.offset());
+    let p = a.shared.store.config_history(&key, limit, offset).await?;
+    Ok(Json(Page {
+        items: p.rows.into_iter().map(version_out).collect(),
+        total: p.total,
+        limit,
+        offset,
+    }))
+}
+
+/// Áp dụng lại một bản cũ (kiểm như thường; bản "về mặc định" thì về mặc định).
+#[utoipa::path(post, path = "/config/{key}/restore/{id}", tag = "Cấu hình",
+    params(
+        ("key" = String, Path, description = "Mục cấu hình"),
+        ("id" = u64, Path, description = "Mã dòng trong lịch sử"),
+        ResetQ,
+    ),
+    responses(
+        (status = 200, body = ApiResponse<ApplyOut>),
+        (status = 400, description = "Bản cũ không còn hợp lệ với dữ liệu hiện tại", body = ApiErrorBody),
+        (status = 404, description = "Không có mục hay phiên bản này", body = ApiErrorBody),
+        (status = 409, description = "Có người vừa sửa (version cũ)", body = ApiErrorBody),
+    ))]
+pub(crate) async fn restore(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg((key, id)): PathArg<(String, u64)>,
+    QueryArg(q): QueryArg<ResetQ>,
+) -> ApiResult<ApplyOut> {
+    check_key(&key)?;
+    let Some(row) = a
+        .shared
+        .store
+        .config_get(id)
+        .await?
+        .filter(|r| r.key == key)
+    else {
+        return Err(ApiError::not_found(format!(
+            "Không có phiên bản {id} của {key}"
+        )));
+    };
+    let value = match row.value {
+        Some(t) => Some(serde_json::from_str(&t).map_err(ApiError::server)?),
+        None => None,
+    };
+    let note = if q.note.trim().is_empty() {
+        format!("Quay lại phiên bản {id}")
+    } else {
+        q.note
+    };
+    let action = format!("config.{key}.restore");
+    apply(
+        &a, &actor, &key, value, q.version, &note, q.dry_run, &action,
+    )
+    .await
+}

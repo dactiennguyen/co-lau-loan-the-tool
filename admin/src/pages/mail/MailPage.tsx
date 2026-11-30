@@ -27,6 +27,7 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, numberInputProps } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
 import type { ItemDef, MailResult } from '@/types'
+import { keyed } from '@/lib/keyed'
 
 const newKey = () =>
   `mail-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}-${Math.random().toString(36).slice(2, 7)}`
@@ -146,10 +147,10 @@ export function MailPage() {
             </Form.Item>
             {items.length > 0 && (
               <Table
-                rowKey={(_, i) => String(i)}
+                rowKey="_key"
                 size="small"
                 pagination={false}
-                dataSource={items}
+                dataSource={keyed(items)}
                 columns={[
                   { title: 'Món', key: 'n', render: (_, it) => <>{it.name} <Typography.Text type="secondary">#{it.item}</Typography.Text></> },
                   {

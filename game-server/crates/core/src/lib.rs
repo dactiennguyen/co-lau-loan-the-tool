@@ -29,6 +29,7 @@ pub mod shops;
 pub mod sim;
 pub mod smith;
 pub mod stats;
+pub mod tuning;
 pub mod wallet;
 pub mod welfare;
 pub mod zones;

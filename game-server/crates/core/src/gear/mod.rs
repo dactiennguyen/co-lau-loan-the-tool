@@ -209,6 +209,94 @@ pub fn drop_quality(cat: &Catalog, mob_level: u16, fallback: u8, rng: &mut Rng) 
     fallback
 }
 
+/// % thưởng "Đúng hệ nhân vật" của một món phẩm chất `quality` (chưa xét hệ).
+pub fn element_match_percent(cat: &Catalog, quality: u8) -> u32 {
+    cat.gear.element_match_percent[(quality as usize).min(3)]
+}
+
+/// Phần cộng thêm của thưởng đúng hệ cho các dòng của một món: `pct`% tổng mỗi dòng, làm tròn.
+pub fn match_bonus(lines: &[Line], pct: u32) -> Vec<Line> {
+    lines
+        .iter()
+        .map(|l| Line {
+            stat: l.stat,
+            base: ((l.total() as u64 * pct as u64 + 50) / 100) as u32,
+            plus: 0,
+        })
+        .filter(|l| l.base > 0)
+        .collect()
+}
+
+/// Bộ cùng hệ của một bậc: số món đang mặc cùng hệ `element`, còn độ bền, phẩm chất ≥ `min_quality`.
+pub fn set_count(cat: &Catalog, p: &crate::model::Player, element: u8, min_quality: u8) -> u8 {
+    p.equipment
+        .iter()
+        .filter(|e| {
+            e.element == element
+                && e.quality >= min_quality
+                && cat.item(e.item_id).is_some_and(|i| i.equip.is_some())
+                && !crate::items::broken(cat, e.item_id, e.durability)
+        })
+        .count() as u8
+}
+
+/// Bậc bộ cùng hệ cao nhất đang đạt (của bất kỳ hệ nào) và hệ của bộ đó.
+pub fn active_set<'a>(cat: &'a Catalog, p: &crate::model::Player) -> Option<(u8, &'a SetTier)> {
+    cat.gear.sets.iter().rev().find_map(|t| {
+        crate::ground::ELEMENTS
+            .iter()
+            .find(|&&el| set_count(cat, p, el, t.min_quality) >= t.need)
+            .map(|&el| (el, t))
+    })
+}
+
+/// Thưởng của một món cho cửa sổ chi tiết (gói GearBonus).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bonus {
+    pub place: u8,
+    pub slot: u8,
+    pub element: u8,
+    /// % đúng hệ của món (theo phẩm chất).
+    pub match_percent: u32,
+    /// Món cùng hệ với nhân vật (có cộng `match_percent` khi mặc).
+    pub match_active: bool,
+    /// Bậc bộ thấp nhất món này tính vào (`need` 0: không tính vào bậc nào).
+    pub set_need: u8,
+    pub set_attack_percent: u32,
+    pub set_hp_percent: u32,
+    /// Số món đang mặc cùng hệ với món này, tính theo bậc đó.
+    pub set_count: u8,
+    /// Bậc bộ cao nhất đang chạy có phải bộ của hệ món này.
+    pub set_active: bool,
+}
+
+pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
+    let equip = cat.item(d.item_id).is_some_and(|i| i.equip.is_some());
+    // Món không phải trang bị hay phẩm chất dưới mọi bậc: không thuộc bộ nào.
+    let tier = cat
+        .gear
+        .sets
+        .iter()
+        .find(|t| d.quality >= t.min_quality)
+        .filter(|_| equip);
+    Bonus {
+        place: d.place,
+        slot: d.slot,
+        element: d.element,
+        match_percent: if equip {
+            element_match_percent(cat, d.quality)
+        } else {
+            0
+        },
+        match_active: equip && d.element == p.character.element,
+        set_need: tier.map_or(0, |t| t.need),
+        set_attack_percent: tier.map_or(0, |t| t.attack_percent),
+        set_hp_percent: tier.map_or(0, |t| t.hp_percent),
+        set_count: tier.map_or(0, |t| set_count(cat, p, d.element, t.min_quality)),
+        set_active: tier.is_some() && active_set(cat, p).is_some_and(|(el, _)| el == d.element),
+    }
+}
+
 pub const WORN: u8 = 0;
 pub const BAG: u8 = 1;
 

@@ -202,7 +202,8 @@ impl Catalog {
         self.map(map).is_some_and(|m| x < m.width && y < m.height)
     }
 
-    fn problems(&self) -> Vec<String> {
+    /// Mọi lỗi của dữ liệu (rỗng là hợp lệ); cũng dùng để kiểm bản sửa của quản trị viên (`tuning`).
+    pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
         check_levels(self, &mut out);
         duplicates(&mut out, "bản đồ", self.maps.iter().map(|m| m.id as u32));

@@ -24,7 +24,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         if !rd.done() {
             return fail(w, "Gói OpenFees sai bố cục").await;
         }
-        return send(w, s2c::OPEN_FEES, &fees_body(&shared.catalog)).await;
+        return send(w, s2c::OPEN_FEES, &fees_body(&shared.cat())).await;
     }
     let Some(slot) = rd.u8().filter(|_| rd.done()) else {
         return fail(w, "Gói OpenItem sai bố cục").await;
@@ -38,7 +38,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
         send(w, s2c::OPEN_RESULT, &result_body(&d)).await?;
-        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+        send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }

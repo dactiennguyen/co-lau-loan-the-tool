@@ -22,3 +22,8 @@ export const QUALITY_COLORS = ['default', 'cyan', 'purple', 'orange']
 
 /** Số dòng mỗi trang của bảng có phân trang (`limit`; server cho tối đa 100). */
 export const PAGE_SIZE = 50
+
+export const QUALITY_NAMES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
+
+/** Mã vật phẩm của tiền (game-server `wallet`): rơi trên đất như một món. */
+export const MONEY_ITEMS: Record<number, string> = { 40: 'Xu', 41: 'Xu khóa' }

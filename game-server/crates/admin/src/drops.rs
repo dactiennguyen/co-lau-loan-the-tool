@@ -1,0 +1,269 @@
+//! Màn Đồ rơi (`docs/rules/admin.md#đồ-rơi`): quái kèm đồ rơi đang chạy và mặc định, kỳ vọng mỗi trận thắng của
+//! bản đang chạy so với bản nháp. Sửa thì đi qua `PUT /config/{drop_bands|mob_drops|drop_quality}` (`config.rs`).
+
+use axum::extract::State;
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use utoipa::{IntoParams, ToSchema};
+
+use game_core::data::Catalog;
+use game_core::ground::{self, Expect, Rates};
+use game_core::tuning::{self, Patch};
+
+use super::api::{ApiErrorBody, ApiResponse};
+use super::error::{ApiError, ApiResult, Body, QueryArg};
+use super::Admin;
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MobDropOut {
+    pub item: u32,
+    pub name: String,
+    pub qty: u16,
+    pub chance: f64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MobDropsOut {
+    pub id: u32,
+    pub name: String,
+    pub level: u16,
+    pub boss: bool,
+    /// Đồ rơi riêng đang chạy.
+    pub drops: Vec<MobDropOut>,
+    /// Đồ rơi riêng trong `world.toml`.
+    pub default_drops: Vec<MobDropOut>,
+    pub overridden: bool,
+    /// Nhóm cấp quái chứa cấp này (bản đang chạy), `[từ, tới]`.
+    pub band: Option<[u16; 2]>,
+}
+
+fn drop_rows(cat: &Catalog, d: &[game_core::data::Drop]) -> Vec<MobDropOut> {
+    d.iter()
+        .map(|x| MobDropOut {
+            item: x.item,
+            name: cat.item_name(x.item),
+            qty: x.qty,
+            chance: x.chance,
+        })
+        .collect()
+}
+
+/// Mọi quái kèm đồ rơi riêng (đang chạy và mặc định) và nhóm cấp quái.
+#[utoipa::path(get, path = "/config/drops/mobs", tag = "Cấu hình",
+    responses((status = 200, body = ApiResponse<Vec<MobDropsOut>>)))]
+pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobDropsOut>> {
+    let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+    Json(
+        cat.mobs
+            .iter()
+            .map(|m| {
+                let d = def.mob(m.id).map(|x| x.drops.as_slice()).unwrap_or(&[]);
+                MobDropsOut {
+                    id: m.id,
+                    name: m.name.clone(),
+                    level: m.level,
+                    boss: m.boss,
+                    drops: drop_rows(&cat, &m.drops),
+                    default_drops: drop_rows(&def, d),
+                    overridden: m.drops != d,
+                    band: ground::band(&cat, m.level).map(|b| [b.min_level, b.max_level]),
+                }
+            })
+            .collect(),
+    )
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct NamedItem {
+    pub id: u32,
+    pub name: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpectRowOut {
+    /// `mob` (rơi riêng của quái) hay `band` (bảng nhóm cấp quái).
+    #[schema(example = "band")]
+    pub source: &'static str,
+    /// Xác suất dòng này ra mỗi trận thắng (đã nhân % tỉ lệ rơi của sự kiện).
+    pub chance: f64,
+    /// Món có thể ra, mỗi món cùng xác suất.
+    pub items: Vec<NamedItem>,
+    pub min: u32,
+    pub max: u32,
+    /// Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện).
+    pub avg_qty: f64,
+    pub quality: u8,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpectOut {
+    /// Nhóm cấp quái dùng, `[từ, tới]`.
+    pub band: Option<[u16; 2]>,
+    pub rows: Vec<ExpectRowOut>,
+    /// Xu khóa trung bình mỗi trận thắng.
+    pub xu_khoa: f64,
+    pub xu: f64,
+    /// Số món (không tính tiền) trung bình mỗi trận.
+    pub items: f64,
+    /// Xác suất có ít nhất một món.
+    pub any_item: f64,
+    /// Số trang bị trung bình mỗi trận theo phẩm chất (Thường, Hiếm, Quý, Sử Thi).
+    pub gear_by_quality: [f64; 4],
+}
+
+fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
+    ExpectOut {
+        band: e.band.map(|(a, b)| [a, b]),
+        rows: e
+            .rows
+            .into_iter()
+            .map(|r| ExpectRowOut {
+                source: r.source,
+                chance: r.chance,
+                items: r
+                    .items
+                    .iter()
+                    .map(|&id| NamedItem {
+                        id,
+                        name: cat.item_name(id),
+                    })
+                    .collect(),
+                min: r.min,
+                max: r.max,
+                avg_qty: r.avg_qty,
+                quality: r.quality,
+            })
+            .collect(),
+        xu_khoa: e.xu_khoa,
+        xu: e.xu,
+        items: e.items,
+        any_item: e.any_item,
+        gear_by_quality: e.gear_by_quality,
+    }
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RatesOut {
+    pub xu_khoa_percent: u32,
+    pub drop_percent: u32,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewOut {
+    pub mob: u32,
+    pub name: String,
+    pub level: u16,
+    /// Hệ số sự kiện đang chạy, đã tính vào kỳ vọng.
+    pub rates: RatesOut,
+    pub current: ExpectOut,
+    /// Kỳ vọng với bản nháp (khi gửi `draft`).
+    pub draft: Option<ExpectOut>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct PreviewQ {
+    /// Mã quái.
+    mob: u32,
+}
+
+/// Bản nháp: mục nào có thì thay mục đó của bản đang chạy (cùng dạng `PUT /config/{key}`).
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub(crate) struct DropsDraft {
+    #[schema(value_type = Option<Object>)]
+    drop_bands: Option<Value>,
+    #[schema(value_type = Option<Object>)]
+    mob_drops: Option<Value>,
+    #[schema(value_type = Option<Object>)]
+    drop_quality: Option<Value>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub(crate) struct PreviewReq {
+    mob: u32,
+    #[serde(default)]
+    draft: Option<DropsDraft>,
+}
+
+fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<PreviewOut, ApiError> {
+    let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+    let Some(m) = cat.mob(mob) else {
+        return Err(ApiError::not_found(format!("Không có quái {mob}")));
+    };
+    let rates: Rates = a.shared.events.rates();
+    let current = expect_out(&cat, ground::expect(&cat, m, rates));
+    let draft = match draft {
+        None => None,
+        Some(d) => {
+            let mut next = (*cat).clone();
+            let mut problems = Vec::new();
+            for (key, v) in [
+                (tuning::DROP_BANDS, &d.drop_bands),
+                (tuning::MOB_DROPS, &d.mob_drops),
+                (tuning::DROP_QUALITY, &d.drop_quality),
+            ] {
+                let Some(v) = v else { continue };
+                match Patch::from_json(key, v)
+                    .and_then(|p| tuning::patched(&next, &def, &p).map_err(|e| e.join("; ")))
+                {
+                    Ok(n) => next = n,
+                    Err(e) => problems.push(format!("{key}: {e}")),
+                }
+            }
+            if !problems.is_empty() {
+                return Err(
+                    ApiError::invalid(format!("Bản nháp có lỗi: {}", problems[0]))
+                        .with_details(json!({ "problems": problems })),
+                );
+            }
+            let m = next.mob(mob).cloned().unwrap_or_else(|| m.clone());
+            Some(expect_out(&next, ground::expect(&next, &m, rates)))
+        }
+    };
+    Ok(PreviewOut {
+        mob,
+        name: m.name.clone(),
+        level: m.level,
+        rates: RatesOut {
+            xu_khoa_percent: rates.xu_khoa_percent,
+            drop_percent: rates.drop_percent,
+        },
+        current,
+        draft,
+    })
+}
+
+/// Kỳ vọng mỗi trận thắng một quái với bản đang chạy (đã tính sự kiện đang chạy).
+#[utoipa::path(get, path = "/config/drops/preview", tag = "Cấu hình", params(PreviewQ),
+    responses(
+        (status = 200, body = ApiResponse<PreviewOut>),
+        (status = 404, description = "Không có quái", body = ApiErrorBody),
+    ))]
+pub(crate) async fn preview(
+    State(a): State<Admin>,
+    QueryArg(q): QueryArg<PreviewQ>,
+) -> ApiResult<PreviewOut> {
+    preview_of(&a, q.mob, None).map(Json)
+}
+
+/// Như `GET`, thêm cột kỳ vọng với bản nháp (chưa lưu).
+#[utoipa::path(post, path = "/config/drops/preview", tag = "Cấu hình", request_body = PreviewReq,
+    responses(
+        (status = 200, body = ApiResponse<PreviewOut>),
+        (status = 400, description = "Bản nháp có lỗi; `details.problems`", body = ApiErrorBody),
+        (status = 404, description = "Không có quái", body = ApiErrorBody),
+    ))]
+pub(crate) async fn preview_draft(
+    State(a): State<Admin>,
+    Body(req): Body<PreviewReq>,
+) -> ApiResult<PreviewOut> {
+    preview_of(&a, req.mob, Some(&req.draft.unwrap_or_default())).map(Json)
+}

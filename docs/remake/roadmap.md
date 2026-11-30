@@ -137,7 +137,7 @@ Còn:
 - Giới hạn tần suất gói mỗi kết nối, số kết nối cùng lúc và số lần đăng ký theo IP: **xong 29/11** (`game-server/crates/server/src/limits/`, biến môi trường `GAME_*`, test TCP). Còn: đăng nhập sai theo IP, chặn IP.
 - Log có cấu trúc, số liệu (người đang chơi, lỗi), sao lưu database.
 - Đóng gói Docker cho server, cấu hình qua biến môi trường, quy trình triển khai.
-- Công cụ quản trị: **xong 30/11** (API HTTP cùng tiến trình, cổng riêng loopback, token + phiên cookie, lịch sử thao tác `admin_audit`; trang React `admin/` do game-server phát): xem người online theo bản đồ, tìm và xem đủ nhân vật, khoá tài khoản có thời hạn và lý do, đẩy ra, gửi thư quà (một người, nhiều người, tất cả) có khoá chống trùng, thông báo cả server, sửa cấp, vị trí, tiền, nhiệm vụ, gỡ tin Chợ trời, gọi boss ra ngay, đổi % Xu khóa rơi lúc chạy, kiểm world.toml, mô phỏng trận. Còn: nhiều tài khoản admin có phân quyền, nạp nóng world.toml, x2 EXP cả server.
+- Công cụ quản trị: **xong 30/11** (API HTTP cùng tiến trình, cổng riêng loopback, token + phiên cookie, lịch sử thao tác `admin_audit`; trang React `admin/` do game-server phát): xem người online theo bản đồ, tìm và xem đủ nhân vật, khoá tài khoản có thời hạn và lý do, đẩy ra, gửi thư quà (một người, nhiều người, tất cả) có khoá chống trùng, thông báo cả server, sửa cấp, vị trí, tiền, nhiệm vụ, gỡ tin Chợ trời, gọi boss ra ngay, sửa đồ rơi, cửa hàng, Đổi lượng lúc chạy (lưu trong database, thử trước, lịch sử, quay lại bản cũ), sự kiện cả server có lịch (Xu khóa, EXP, tỉ lệ rơi; chồng giờ lấy số lớn nhất), kiểm world.toml, mô phỏng trận. Còn: nhiều tài khoản admin có phân quyền, sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật.
 - CI: `cargo test` với Postgres, test EditMode của Unity.
 
 ### 11. Hệ thống của game gốc chưa có (server)
@@ -178,6 +178,5 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc; 13 bản đồ thường và nhiệm vụ 2–45 là của game gốc. Còn tạm: 4 vật phẩm (bình, kiếm gỗ, áo vải) và hàng của Lái Buôn, chỗ đứng của quái trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
 - Bộ mẫu nhỏ cho test ở `game-server/tests/sample-world.toml` (2 bản đồ, 3 nhiệm vụ); `data/world.toml` là thế giới thật sinh bằng `tools/world-from-data.py`.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
-- Sau trận và khi nhận quà boss, server vẫn gửi lại cả túi; các thao tác khác chỉ gửi các ô đổi.
 - Đồ trên đất chỉ ở trong bộ nhớ: tắt server là mất (game gốc cũng vậy).
 - Phải đứng gần NPC mới dùng Pháp sư, cửa hàng, Đổi lượng; game gốc cho làm ở bất cứ đâu trong M1.

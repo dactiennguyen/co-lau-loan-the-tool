@@ -101,10 +101,10 @@ where
         })
         .await?;
         if let Some(q) = quote {
-            send(w, s2c::SMITH_QUOTE, &quote_body(&shared.catalog, job, &q)).await?;
+            send(w, s2c::SMITH_QUOTE, &quote_body(&shared.cat(), job, &q)).await?;
         }
         if let Some(d) = preview {
-            send(w, s2c::UPGRADE_PREVIEW, &detail_body(&shared.catalog, &d)).await?;
+            send(w, s2c::UPGRADE_PREVIEW, &detail_body(&shared.cat(), &d)).await?;
         }
         return Ok(());
     }
@@ -124,8 +124,8 @@ where
     })
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
-        send(w, s2c::SMITH_RESULT, &result_body(&shared.catalog, job, &d)).await?;
-        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+        send(w, s2c::SMITH_RESULT, &result_body(&shared.cat(), job, &d)).await?;
+        send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
@@ -155,11 +155,37 @@ where
         return fail(w, "Gói Đổi lượng sai bố cục").await;
     }
     if op == c2s::LUONG_EXCHANGE {
+        if stale(shared, conn) {
+            notice(w, SHOP_STALE).await?;
+            return luong_menu(w, shared, conn, peer, npc).await;
+        }
         return plain(w, shared, conn, peer, |cat, p, out| {
             shops::exchange(cat, p, npc, option, out)
         })
         .await;
     }
+    luong_menu(w, shared, conn, peer, npc).await
+}
+
+/// Báo khi admin vừa đổi cửa hàng hay Đổi Lượng sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới
+/// mà người chơi chưa thấy).
+pub(crate) const SHOP_STALE: &str = "Cửa hàng vừa cập nhật, hãy mở lại";
+
+fn stale(shared: &Shared, conn: &Conn) -> bool {
+    conn.shop_version != 0 && conn.shop_version != shared.catalog.shop_version()
+}
+
+async fn luong_menu<W>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    npc: u32,
+) -> Result<(), String>
+where
+    W: AsyncWrite + Unpin,
+{
+    let version = shared.catalog.shop_version();
     let mut menu = None;
     act(w, shared, conn, peer, |cat, p, _| {
         menu = Some(shops::exchange_menu(cat, p, npc)?);
@@ -167,12 +193,8 @@ where
     })
     .await?;
     if let Some(m) = menu {
-        send(
-            w,
-            s2c::LUONG_MENU,
-            &luong_menu_body(&shared.catalog, npc, &m),
-        )
-        .await?;
+        send(w, s2c::LUONG_MENU, &luong_menu_body(&shared.cat(), npc, &m)).await?;
+        conn.shop_version = version;
     }
     Ok(())
 }
@@ -197,6 +219,10 @@ where
         if !rd.done() {
             return fail(w, "Gói Buy sai bố cục").await;
         }
+        if stale(shared, conn) {
+            notice(w, SHOP_STALE).await?;
+            return open_shop(w, shared, conn, peer, npc).await;
+        }
         let req = shops::BuyRequest {
             npc,
             shop: shop_id,
@@ -204,7 +230,7 @@ where
             qty,
         };
         // Chỉ lấy số ngẫu nhiên khi mua trang bị bốc chỉ số, để mua thuốc không làm lệch dãy số của Pháp sư.
-        let gear_roll = if shops::sells_rolled_gear(&shared.catalog, req) {
+        let gear_roll = if shops::sells_rolled_gear(&shared.cat(), req) {
             game_core::gear::new_roll(super::conn_rng(shared, conn))
         } else {
             0
@@ -217,6 +243,21 @@ where
     let Some(npc) = rd.u32().filter(|_| rd.done()) else {
         return fail(w, "Gói OpenShop sai bố cục").await;
     };
+    open_shop(w, shared, conn, peer, npc).await
+}
+
+async fn open_shop<W>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    npc: u32,
+) -> Result<(), String>
+where
+    W: AsyncWrite + Unpin,
+{
+    // Đọc phiên bản trước bản dữ liệu: đổi xen giữa thì lần mua sau bị từ chối, không bao giờ mua theo bản chưa thấy.
+    let version = shared.catalog.shop_version();
     let mut found = None;
     act(w, shared, conn, peer, |cat, p, _| {
         found = Some(inventory::shop_near(cat, p, npc)?.id);
@@ -224,7 +265,8 @@ where
     })
     .await?;
     if let Some(id) = found {
-        send(w, s2c::SHOP, &shop_body(&shared.catalog, id)).await?;
+        send(w, s2c::SHOP, &shop_body(&shared.cat(), id)).await?;
+        conn.shop_version = version;
     }
     Ok(())
 }

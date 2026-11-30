@@ -26,7 +26,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         })
         .await?;
         if ok {
-            let cat = &shared.catalog;
+            let cat = &shared.cat();
             send(w, s2c::CRAFT_LIST, &list_body(cat, &cat.crafts)).await?;
         }
         return Ok(());
@@ -38,7 +38,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return fail(w, "Gói Craft sai bố cục").await;
     }
     // Chỉ lấy số ngẫu nhiên khi công thức cần (tỉ lệ dưới 100%, trang bị ngẫu nhiên), như cửa hàng.
-    let seed = if craft::def(&shared.catalog, id).is_some_and(craft::random) {
+    let seed = if craft::def(&shared.cat(), id).is_some_and(craft::random) {
         super::conn_rng(shared, conn).next_u64()
     } else {
         0
@@ -51,7 +51,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
         send(w, s2c::CRAFT_RESULT, &result_body(&d)).await?;
-        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+        send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
