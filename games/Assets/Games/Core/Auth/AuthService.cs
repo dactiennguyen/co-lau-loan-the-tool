@@ -48,7 +48,7 @@ namespace Games.Core.Auth
         public string username = "";
         public string fullName = "";
         public string birthDate = "";
-        public string phone = "";
+        public string email = "";
         public string salt = "";
         public string hash = "";
         public int iterations;
@@ -123,7 +123,7 @@ namespace Games.Core.Auth
                 username = u,
                 fullName = AccountRules.NormalizeFullName(form.FullName),
                 birthDate = form.BirthDate.Value.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
-                phone = form.Phone.Trim(),
+                email = AccountRules.NormalizeEmail(form.Email),
                 salt = Convert.ToBase64String(salt),
                 hash = Convert.ToBase64String(Hash(form.Password, salt, AuthSpec.Iterations)),
                 iterations = AuthSpec.Iterations,
@@ -146,7 +146,7 @@ namespace Games.Core.Auth
                 username = u,
                 fullName = AccountRules.NormalizeFullName(form?.FullName),
                 birthDate = form?.BirthDate?.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture) ?? "",
-                phone = (form?.Phone ?? "").Trim(),
+                email = AccountRules.NormalizeEmail(form?.Email),
                 salt = Convert.ToBase64String(salt),
                 hash = Convert.ToBase64String(Hash(form?.Password ?? "", salt, AuthSpec.Iterations)),
                 iterations = AuthSpec.Iterations,

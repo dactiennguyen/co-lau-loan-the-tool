@@ -47,7 +47,11 @@ namespace Games.UI.Screens
 
         internal static RectTransform Panel(RectTransform root, LoginArt art, string name, string title, Vector2 size, Vector2 offset)
         {
-            Image panelImage = UiKit.Image(name, root, Color.white, art.panel);
+            Sprite src = art.panel;
+            Sprite sliced = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, PanelBorder);
+            Image panelImage = UiKit.Image(name, root, Color.white, sliced);
+            panelImage.type = Image.Type.Sliced;
+            panelImage.pixelsPerUnitMultiplier = src.rect.width / size.x * 100f / src.pixelsPerUnit;
             RectTransform panel = UiKit.Center(panelImage.rectTransform, size, offset);
             Text heading = ArtText("Title", panel, title, art.heading, Size18,
                 Color.white, TextAnchor.MiddleCenter, true);

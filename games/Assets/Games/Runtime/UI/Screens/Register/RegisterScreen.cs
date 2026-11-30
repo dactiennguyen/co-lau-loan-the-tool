@@ -14,7 +14,7 @@ namespace Games.UI.Screens
     {
         RegisterArt _art;
         CanvasGroup _loginBehind;
-        InputField _username, _password, _confirm, _fullName, _phone;
+        InputField _username, _password, _confirm, _fullName, _email;
         Dropdown _day, _month, _year;
         Toggle _agree;
         Button _submitButton, _close;
@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             _password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Password);
             _confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Confirm);
             BuildBirthDate(panel);
-            _phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", InputKind.Digits, AccountSpec.PhoneMax, Spec.Phone);
+            _email = Field(panel, "Email", "Email Gmail VD: tenban@gmail.com", InputKind.Email, AccountSpec.EmailMax, Spec.Email);
 
             RectTransform row = UiKit.Place(UiKit.Node("Agree", panel), Spec.Agreement);
             Image box = Picture(row, "Box", _art.checkOff, Spec.AgreeBox);
@@ -66,11 +66,12 @@ namespace Games.UI.Screens
             _message = AuthArtwork.ArtText("Message", panel, "", _art.bold, Spec.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Place(_message.rectTransform, Spec.Message);
 
-            Keyboard(Submit, _username, _fullName, _password, _confirm, _phone);
+            Keyboard(Submit, _username, _fullName, _password, _confirm, _email);
             _username.onValueChanged.AddListener(_ => Validate(_username));
             _password.onValueChanged.AddListener(_ => Validate(_confirm));
             _confirm.onValueChanged.AddListener(_ => Validate(_confirm));
             _fullName.onEndEdit.AddListener(_ => Validate(_fullName));
+            _email.onEndEdit.AddListener(_ => Validate(_email));
         }
 
         static Image Picture(Transform parent, string name, Sprite sprite, Rect rect)
@@ -206,7 +207,7 @@ namespace Games.UI.Screens
 
         public override void OnShow()
         {
-            _username.text = _password.text = _confirm.text = _fullName.text = _phone.text = "";
+            _username.text = _password.text = _confirm.text = _fullName.text = _email.text = "";
             _year.SetValueWithoutNotify(Mathf.Min(Spec.DefaultYearIndex, AccountSpec.BirthYears - 1));
             _month.SetValueWithoutNotify(0);
             _year.RefreshShownValue();
@@ -240,6 +241,7 @@ namespace Games.UI.Screens
             if (changed == _username && _username.text.Length > 0) e = AccountRules.CheckUsername(_username.text);
             else if (changed == _confirm && _confirm.text.Length > 0) e = AccountRules.CheckConfirm(_password.text, _confirm.text);
             else if (changed == _fullName && _fullName.text.Length > 0) e = AccountRules.CheckFullName(_fullName.text);
+            else if (changed == _email && _email.text.Length > 0) e = AccountRules.CheckEmail(_email.text);
             _message.text = e ?? "";
         }
 
@@ -258,7 +260,7 @@ namespace Games.UI.Screens
                 Confirm = _confirm.text,
                 FullName = _fullName.text,
                 BirthDate = BirthDate,
-                Phone = _phone.text,
+                Email = _email.text,
             };
             _busy = true;
             _close.interactable = _submitButton.interactable = false;

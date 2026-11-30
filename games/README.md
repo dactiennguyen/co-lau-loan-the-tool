@@ -26,8 +26,8 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 | Màn | Làm gì |
 |---|---|
 | Khởi động | Tên game (hoặc logo), thanh tải |
-| Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ tài khoản, báo lỗi, Tab/Enter |
-| Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), số điện thoại chỉ gõ được chữ số, đồng ý điều khoản. Câu báo lỗi lấy từ game. Vị trí các ô là ước lượng |
+| Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ tài khoản, báo lỗi, Tab/Enter. Không có chọn máy chủ (game chỉ có một máy chủ) |
+| Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), email (chỉ nhận Gmail: đuôi `@gmail.com`, phần trước 6–30 ký tự gồm chữ không dấu, số và dấu chấm, không có hai dấu chấm liền nhau hay dấu chấm ở đầu/cuối; lưu chữ thường), đồng ý điều khoản. Không có số điện thoại (game gốc có, remake thay bằng email). Câu báo lỗi lấy từ game, trừ câu của ô email. Vị trí các ô là ước lượng |
 | Chọn máy chủ | Danh sách máy chủ, tình trạng (vắng/đông/bảo trì), nhân vật đã có ở từng máy chủ |
 | Tạo nhân vật | Sáu hàng chọn bằng ‹ › như màn của game (lớp `com.g.r.sqbp`, bản 1.1.1): Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ (Hỏa 1, Lôi 2, Thủy 4); tên 5–15 ký tự; nút Thoát, Vào game; mỗi máy chủ một nhân vật. Danh sách lựa chọn ở `CharacterOptionSet` (trong game do server gửi bằng `s2c/8`; bộ hiện tại là bộ tạm), hình xem trước ghép khung đứng của tóc, mắt, trang phục từ atlas. Khuôn mặt nền và cách tô màu vẫn là bản tạm |
 | Sảnh | Tên, cấp, máy chủ; đổi máy chủ, đăng xuất. Bản đồ và trận đấu sẽ nối vào đây |
@@ -48,7 +48,7 @@ Kho dùng trong Unity nằm ở `Assets/GameAssets/`, chia thành các nhóm nh�
 
 ### Màn đăng nhập và đăng ký
 
-Màn đăng ký được dựng lại dưới dạng hộp thoại trên nền đăng nhập, theo các asset và ảnh tham chiếu phiên bản 1.1.2 đã lưu. Các ô nhập được đặt thành hai cột, bên dưới là ngày sinh, số điện thoại và nút đăng ký.
+Màn đăng ký được dựng lại dưới dạng hộp thoại trên nền đăng nhập, theo các asset và ảnh tham chiếu phiên bản 1.1.2 đã lưu. Các ô nhập được đặt thành hai cột, bên dưới là ngày sinh, email Gmail và nút đăng ký.
 
 Bấm **Play** để mở màn đăng nhập, rồi chọn **ĐĂNG KÝ** để tạo tài khoản. Mỗi màn có bộ tham chiếu hình và font trong Resources. `Assets/Games/Resources/GameLogin.asset` giữ tham chiếu trực tiếp vào kho `Assets/GameAssets/`. Menu **Games → Giao diện → Nhập assets đăng nhập** cho phép tạo lại các tham chiếu.
 

@@ -19,7 +19,6 @@ namespace Games.UI.Screens
             UiKit.Place((RectTransform)_remember.transform, ArtworkRect(LoginScreenSpec.Remember));
             Text forgot = ArtText("Forgot", panel, "Quên mật khẩu?", art.heading, Size14, Ink, TextAnchor.MiddleRight);
             UiKit.Place(forgot.rectTransform, ArtworkRect(LoginScreenSpec.Forgot));
-            BuildServerRow(panel, art);
             _message = ArtText("Message", panel, "", art.body, LoginScreenSpec.ArtworkMessageFont, ErrorColor, TextAnchor.MiddleCenter);
             UiKit.Place(_message.rectTransform, ArtworkRect(LoginScreenSpec.Message));
             _submitButton = ArtButton(panel, "Login", "ĐĂNG NHẬP", art.orange, art, Submit);
@@ -41,27 +40,6 @@ namespace Games.UI.Screens
                 Say(_message, "Đã xóa tài khoản ghi nhớ trên máy.", true);
             });
             UiKit.Corner(clearText.rectTransform, new Vector2(1, 0), LoginScreenSpec.ClearSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
-        }
-
-        Text _serverText;
-
-        void BuildServerRow(RectTransform panel, LoginArt art)
-        {
-            Image field = UiKit.Image("Server", panel, Color.white, art.input);
-            field.type = Image.Type.Sliced;
-            field.pixelsPerUnitMultiplier = AuthArtSpec.FieldSlice;
-            UiKit.Place(field.rectTransform, ArtworkRect(LoginScreenSpec.Server));
-            _serverText = ArtText("Text", field.transform, "", art.heading, Size14, Ink, TextAnchor.MiddleLeft);
-            UiKit.Stretch(_serverText.rectTransform);
-            _serverText.rectTransform.offsetMin = new Vector2(LoginScreenSpec.ServerTextInset, 0);
-            Button pick = ArtButton(panel, "ServerPick", "CHỌN", art.blue != null ? art.blue : art.green, art, ShowServer, Size14);
-            UiKit.Place((RectTransform)pick.transform, ArtworkRect(LoginScreenSpec.ServerPick));
-            ShowServer();
-        }
-
-        void ShowServer()
-        {
-            if (_serverText != null) _serverText.text = "Máy chủ: " + App.Server.name;
         }
     }
 }

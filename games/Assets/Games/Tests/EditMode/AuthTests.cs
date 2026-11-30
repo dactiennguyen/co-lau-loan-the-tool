@@ -11,14 +11,14 @@ namespace Games.Tests
         static readonly DateTime Today = new DateTime(2026, 11, 29);
 
         static RegisterForm Form(string username = "tester_01", string password = "secret1", string confirm = null,
-            string fullName = "Nguyễn Văn An", string phone = "0385123456", DateTime? birth = null) =>
+            string fullName = "Nguyễn Văn An", string email = "nguyenvanan@gmail.com", DateTime? birth = null) =>
             new RegisterForm
             {
                 Username = username,
                 Password = password,
                 Confirm = confirm ?? password,
                 FullName = fullName,
-                Phone = phone,
+                Email = email,
                 BirthDate = birth ?? new DateTime(2000, 1, 15),
             };
 
@@ -35,7 +35,7 @@ namespace Games.Tests
             Assert.AreEqual("Nguyễn Văn An", reg.Session.FullName);
             AccountRecord saved = store.Find("tester_01");
             Assert.AreEqual("2000-01-15", saved.birthDate);
-            Assert.AreEqual("0385123456", saved.phone);
+            Assert.AreEqual("nguyenvanan@gmail.com", saved.email);
             AuthResult login = auth.Login("tester_01", "secret1").GetAwaiter().GetResult();
             Assert.IsTrue(login.Ok);
             Assert.AreEqual("Nguyễn Văn An", login.Session.FullName);
@@ -50,17 +50,40 @@ namespace Games.Tests
             Assert.IsFalse(Register(auth, Form("ABCDEF")).Ok);
         }
 
-        [TestCase("abcde", "123456", "123456", "Nguyễn An", "0385123456", "Tên tài khoản từ 6 đến 50 ký tự!")]
-        [TestCase("có dấu ạ", "123456", "123456", "Nguyễn An", "0385123456", "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!")]
-        [TestCase("abcdef", "12345", "12345", "Nguyễn An", "0385123456", "Mật khẩu từ 6 đến 50 ký tự!")]
-        [TestCase("abcdef", "123456", "654321", "Nguyễn An", "0385123456", "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!")]
-        [TestCase("abcdef", "123456", "123456", "   ", "0385123456", "Vui lòng nhập họ và tên!")]
-        [TestCase("abcdef", "123456", "123456", "An", "0385123456", "Họ và tên từ 3 đến 100 ký tự!")]
-        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "", "Vui lòng nhập số điện thoại!")]
-        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "0385-123", "Số điện thoại chỉ gồm chữ số!")]
-        public void Bad_registrations_are_refused_with_the_game_message(string u, string p, string c, string name, string phone, string message)
+        [TestCase("abcde", "123456", "123456", "Nguyễn An", "nguyenvanan@gmail.com", "Tên tài khoản từ 6 đến 50 ký tự!")]
+        [TestCase("có dấu ạ", "123456", "123456", "Nguyễn An", "nguyenvanan@gmail.com", "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!")]
+        [TestCase("abcdef", "12345", "12345", "Nguyễn An", "nguyenvanan@gmail.com", "Mật khẩu từ 6 đến 50 ký tự!")]
+        [TestCase("abcdef", "123456", "654321", "Nguyễn An", "nguyenvanan@gmail.com", "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!")]
+        [TestCase("abcdef", "123456", "123456", "   ", "nguyenvanan@gmail.com", "Vui lòng nhập họ và tên!")]
+        [TestCase("abcdef", "123456", "123456", "An", "nguyenvanan@gmail.com", "Họ và tên từ 3 đến 100 ký tự!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "  ", "Vui lòng nhập email!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyenvanan@yahoo.com", "Chỉ nhận email Gmail (đuôi @gmail.com)!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyenvanan@googlemail.com", "Chỉ nhận email Gmail (đuôi @gmail.com)!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "0385123456", "Chỉ nhận email Gmail (đuôi @gmail.com)!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyen..an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", ".nguyenan@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyen_an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyen an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        public void Bad_registrations_are_refused_with_the_game_message(string u, string p, string c, string name, string email, string message)
         {
-            Assert.AreEqual(message, AccountRules.CheckRegister(Form(u, p, c, name, phone), Today));
+            Assert.AreEqual(message, AccountRules.CheckRegister(Form(u, p, c, name, email), Today));
+        }
+
+        [TestCase("nguyenvanan@gmail.com")]
+        [TestCase("  Nguyen.Van.An@GMAIL.com ")]
+        [TestCase("an123456@gmail.com")]
+        public void Gmail_addresses_are_accepted(string email)
+        {
+            Assert.IsNull(AccountRules.CheckEmail(email));
+        }
+
+        [Test]
+        public void The_saved_email_is_trimmed_and_lower_case()
+        {
+            var store = new MemoryAccountStore();
+            Assert.IsTrue(Register(new LocalAuthService(store), Form("tester_02", email: "  Nguyen.An99@Gmail.COM ")).Ok);
+            Assert.AreEqual("nguyen.an99@gmail.com", store.Find("tester_02").email);
         }
 
         [Test]

@@ -12,12 +12,13 @@ namespace Games.Core.Auth
         public string Confirm = "";
         public string FullName = "";
         public DateTime? BirthDate;
-        public string Phone = "";
+        public string Email = "";
     }
 
     public static class AccountRules
     {
         static readonly Regex UsernamePattern = new Regex(AccountSpec.UsernamePattern);
+        static readonly Regex GmailLocalPattern = new Regex(AccountSpec.GmailLocalPattern);
 
         public static string Normalize(string username) => (username ?? "").Trim().ToLowerInvariant();
 
@@ -61,20 +62,23 @@ namespace Games.Core.Auth
             return null;
         }
 
-        public static string CheckPhone(string phone)
+        public static string NormalizeEmail(string email) => (email ?? "").Trim().ToLowerInvariant();
+
+        public static string CheckEmail(string email)
         {
-            string p = (phone ?? "").Trim();
-            if (p.Length == 0) return "Vui lòng nhập số điện thoại!";
-            if (p.Length > AccountSpec.PhoneMax) return $"Số điện thoại nhiều nhất {AccountSpec.PhoneMax} chữ số!";
-            foreach (char ch in p)
-                if (ch < '0' || ch > '9') return "Số điện thoại chỉ gồm chữ số!";
+            string e = NormalizeEmail(email);
+            if (e.Length == 0) return "Vui lòng nhập email!";
+            if (!e.EndsWith(AccountSpec.GmailDomain, StringComparison.Ordinal)) return "Chỉ nhận email Gmail (đuôi @gmail.com)!";
+            string local = e.Substring(0, e.Length - AccountSpec.GmailDomain.Length);
+            if (local.Length < AccountSpec.GmailLocalMin || local.Length > AccountSpec.GmailLocalMax || !GmailLocalPattern.IsMatch(local))
+                return "Địa chỉ Gmail không hợp lệ!";
             return null;
         }
 
         public static string CheckRegister(RegisterForm f, DateTime today)
         {
             return CheckUsername(f.Username) ?? CheckPassword(f.Password) ?? CheckConfirm(f.Password, f.Confirm) ??
-                   CheckFullName(f.FullName) ?? CheckBirthDate(f.BirthDate, today) ?? CheckPhone(f.Phone);
+                   CheckFullName(f.FullName) ?? CheckBirthDate(f.BirthDate, today) ?? CheckEmail(f.Email);
         }
 
         public static string CheckCharacterName(string name)

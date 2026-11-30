@@ -42,7 +42,6 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             Say(_message, "");
-            ShowServer();
             _password.text = "";
             if (AppPrefs.Remember && string.IsNullOrEmpty(_username.text)) _username.text = AppPrefs.LastUser;
             Focus(string.IsNullOrEmpty(_username.text) ? _username : _password);

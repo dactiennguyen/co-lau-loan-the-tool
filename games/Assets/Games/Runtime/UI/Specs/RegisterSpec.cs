@@ -16,7 +16,7 @@ namespace Games.UI.Specs
         public static readonly Rect BirthDay = new Rect(36, 203, 201, 48);
         public static readonly Rect BirthMonth = new Rect(242, 203, 202, 48);
         public static readonly Rect BirthYear = new Rect(449, 203, 201, 48);
-        public static readonly Rect Phone = new Rect(36, 258, 614, 48);
+        public static readonly Rect Email = new Rect(36, 258, 614, 48);
         public static readonly Rect Agreement = new Rect(36, 314, 614, 35);
         public static readonly Rect RegisterButton = new Rect(259, 357, 168, 50);
         public static readonly Rect Message = new Rect(12, 435, 662, 38);

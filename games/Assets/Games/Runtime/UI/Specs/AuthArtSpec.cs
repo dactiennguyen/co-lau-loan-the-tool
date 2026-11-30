@@ -15,6 +15,8 @@ namespace Games.UI.Specs
         public static readonly Vector2 VersionSize = new Vector2(300, 28);
         public static readonly Vector2 FpsSize = new Vector2(300, 28);
 
+        public static readonly Vector4 PanelBorder = new Vector4(48, 48, 48, 64);
+
         public static readonly Rect AgreementBox = new Rect(0, 4, 25, 25);
         public const float AgreementFirstRunX = 29, AgreementSecondRunX = 36;
         public const float RunWidth = 10;

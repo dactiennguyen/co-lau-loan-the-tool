@@ -86,7 +86,7 @@ Label màu trắng thường được `setColor` sang màu khác ngay khi tạo,
 | Tiêu đề "ĐĂNG NHẬP" | Label `lb-while-bd-18` (0xe38784) | chelthm 18 trắng viền đen | heading 21, viền 05070f → 22, viền 000000 |
 | Ô tài khoản/mật khẩu | TextField `default` (0xe38bb0, 0xe3a294) | chelthm16 0b1b59, gợi ý "Tài khoản"/"Mật khẩu" regular16 3f3f3f | barmene_bold 21, 152365, gợi ý 576e95 → chelthm 19, 0b1b59, gợi ý chelthm_regular 3f3f3f |
 | "Ghi nhớ đăng nhập" | CheckBox (0xe3bcf8) | chelthm14 0b1b59 | "Ghi nhớ tài khoản", chelthm_regular 17 đen → đúng chữ, chelthm 17 0b1b59 |
-| "Máy chủ: …" + "CHỌN" | TextField `tf-14` (khoá) + TextButton `blue-bd-14` nền `btn-blue-2` (`sqh.cy`) (0xe3d158, 0xe3dbbc) | chelthm14 0b1b59; nút chelthmbd14 trắng viền đen | chưa có → đã dựng (nút chuyển máy chủ mở kế tiếp; game mở hộp `com.g.e.sqgj`, remake chưa có hộp này) |
+| "Máy chủ: …" + "CHỌN" | TextField `tf-14` (khoá) + TextButton `blue-bd-14` nền `btn-blue-2` (`sqh.cy`) (0xe3d158, 0xe3dbbc) | chelthm14 0b1b59; nút chelthmbd14 trắng viền đen | **remake không có** (30/11: game-server chỉ có một máy chủ, nên bỏ cả hàng máy chủ và nút CHỌN; game mở hộp `com.g.e.sqgj`) |
 | "ĐĂNG NHẬP" / "ĐĂNG KÝ" | TextButton `orange` / `green` (0xe3ee44, 0xe3f434) | chelthm 18 trắng viền đen | heading 21 → 22, viền 000000 |
 | Dòng đồng ý | 4 Label: `lb-regular-14`+BLACK, `lb-white-14`+BLUE, ×2 (0xe40b9c…0xe427e0) | "Tôi đã đọc và đồng ý với " + **"Điều khoản"** / " và " + **"Chính sách bảo mật."**; chữ thường đen, chữ đậm 0000ff | một Text chelthm_regular, liên kết 0000ff không đậm → các phần đặt nối tiếp, liên kết chelthm đậm |
 | "Xóa dữ liệu" | Label `lb-white-16` (0xe46860) | chelthm16 trắng | chelthm_regular 19 → chelthm 19 |
@@ -110,9 +110,13 @@ Toạ độ stage kiểu J2ME (y xuống, cao H = 500). `x0 = (W − 328) / 2` (
 | CHỌN | (W/2 + 100, y0 + 124, 60, 32) | 0xe3d7a4 |
 | ĐĂNG NHẬP / ĐĂNG KÝ | (W/2 − 142 / W/2 + 8, y0 + 168, 134, 40) | 0xe3ea54, 0xe3f014 |
 
-`UiSpec.Login.Stage()` đổi các số này sang toạ độ trong khung ảnh. Ô tài khoản khớp đúng số đo cũ trên ảnh (31, 48); khung ảnh
-`panel-login-3` vẫn đặt theo ảnh (lớp vẽ khung chưa tìm ra, xem Còn mở). Báo lỗi đăng nhập hiện bằng toast vì game báo bằng hộp thoại
-và hàng máy chủ chiếm chỗ dòng báo cũ.
+`LoginScreenSpec.Stage()` đổi các số này sang toạ độ trong khung ảnh. Ô tài khoản khớp đúng số đo cũ trên ảnh (31, 48); khung ảnh
+`panel-login-3` vẫn đặt theo ảnh (lớp vẽ khung chưa tìm ra, xem Còn mở). Báo lỗi đăng nhập hiện bằng toast vì game báo bằng hộp thoại.
+
+**Remake không có chọn máy chủ** (30/11): chỉ có một máy chủ, nên màn đăng nhập bỏ hàng "Máy chủ: …" và nút "CHỌN". Hai nút
+ĐĂNG NHẬP / ĐĂNG KÝ lên y0 + 132 (thay cho y0 + 168, cách hàng Ghi nhớ 16), dòng đồng ý lên theo, và khung thấp đi 43,2 đơn vị Unity
+(455 × 313,8). Khung cắt 9 mảnh lúc chạy (viền 48 trái/phải/dưới, 64 trên để giữ thẻ tiêu đề) nên góc và thẻ tiêu đề không méo.
+Đây là bố cục của remake, không phải số đo từ game.
 
 ## Dòng FPS [Đo code]
 
@@ -158,6 +162,6 @@ và màu 010101 của phông bitmap `sqbi`: sai lớp, bỏ.
   `com.d.sqk.f()`). Các ô trong khung đã theo code và khớp vị trí khung đang dùng.
 - Hệ số 9 mảnh của nền ô nhập `khung-12`: NinePatch 10/10/10/10 bọc `com.mh.q.sqk.a(…, 18, 18, 18, 18, 0.8)` (0x2438f6c), chưa rõ ảnh
   nạp bản x1 hay x2 nên chưa đổi ra hệ số Unity; đang dùng hệ số của màn đăng ký.
-- Nút "Quên mật khẩu?" và "CHỌN": hộp game mở ra (listener `sqao`, `com.g.e.sqgj`) chưa đọc.
+- Nút "Quên mật khẩu?": hộp game mở ra (listener `sqao`) chưa đọc. (Nút "CHỌN" / hộp `com.g.e.sqgj` không cần: remake không có chọn máy chủ.)
 - Hộp thông báo (`com.g.e.sqg`) và toast (`com.g.o.sqt`/`squ`/`sqy`/`sqv`): đã đọc và làm theo code ngày 30/11 trong `UiKit.Notice`/`UiKit.Toast`, xem [hud-windows.md](hud-windows.md#toast-và-hộp-thông-báo).
 - Màn khởi động, chọn máy chủ và sảnh của remake: không có màn tương ứng trong game.

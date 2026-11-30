@@ -6,7 +6,7 @@ namespace Games.UI.Specs
     public static class LoginScreenSpec
     {
         public const float ArtworkTop = 12;
-        public static readonly Vector2 ArtworkPanelSize = new Vector2(455, 357);
+        public static readonly Vector2 ArtworkPanelSize = new Vector2(455, 313.8f);
         public static readonly Vector2 ArtworkPanelOffset = new Vector2(0, 1);
         public static readonly Rect ArtworkTitle = new Rect(-164 * 1.2f + 455 / 2f, 179.5f - (250 - 106) * 1.2f, 328 * 1.2f, 20 * 1.2f);
         public static readonly Vector2 PanelSize = new Vector2(455, 345);
@@ -20,10 +20,8 @@ namespace Games.UI.Specs
         public static readonly Rect Password = Stage(-164, 188, 328, 40);
         public static readonly Rect Remember = Stage(-164, 232, 164, 24);
         public static readonly Rect Forgot = Stage(0, 236, 164, 16);
-        public static readonly Rect Server = Stage(-164, 260, 328, 40);
-        public static readonly Rect ServerPick = Stage(100, 264, 60, 32);
-        public static readonly Rect LoginButton = Stage(-142, 308, 134, 40);
-        public static readonly Rect RegisterButton = Stage(8, 308, 134, 40);
+        public static readonly Rect LoginButton = Stage(-142, 272, 134, 40);
+        public static readonly Rect RegisterButton = Stage(8, 272, 134, 40);
         public static readonly Rect AgreeBox = new Rect(33, 289, 25, 25);
         public static readonly Rect AgreeText = new Rect(62, 285, 370, 42);
 
@@ -31,9 +29,8 @@ namespace Games.UI.Specs
 
         public static readonly Rect Message = new Rect(31, 190, 393, 44);
         public const int ArtworkMessageFont = 15;
-        public static readonly Rect ArtworkAgreement = new Rect(33, 285, 393, 42);
+        public static readonly Rect ArtworkAgreement = new Rect(33, 241.8f, 393, 42);
         public static readonly Vector2 ClearSize = new Vector2(200, 28);
-        public const float ServerTextInset = 12;
         public const string ArtResource = "GameLogin";
     }
 }
