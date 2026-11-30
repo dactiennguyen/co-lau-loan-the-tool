@@ -9,7 +9,7 @@ namespace Games.Core.Specs
         public const int EmailMax = 40;
         public const int GmailLocalMin = 6, GmailLocalMax = 30;
         public const string GmailDomain = "@gmail.com";
-        public const string GmailLocalPattern = @"^[a-z0-9](?:\.?[a-z0-9])*$";
+        public const string GmailLocalPattern = @"^[a-z0-9](?:\.?[a-z0-9])*\z"; // \z, không phải $: $ của .NET khớp cả trước \n cuối
         public const int BirthYears = 100;
         public const int CharacterMin = 5, CharacterMax = 15;
         public const string DateFormat = "yyyy-MM-dd";

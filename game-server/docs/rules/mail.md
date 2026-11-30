@@ -26,7 +26,7 @@ Nhận quà chạy trong một transaction: khoá dòng nhân vật (`FOR NO KEY
 
 ## Gửi trùng
 
-Thư có thể mang khoá chống trùng (`dedup_key`, duy nhất theo người nhận): gửi lại cùng khoá thì không thêm thư. Quà boss dùng khoá này để thử lại sau lỗi database mà không thành hai thư ([boss.md](boss.md#thư-quà)).
+Thư có thể mang khoá chống trùng (`dedup_key`, duy nhất theo người nhận): gửi lại cùng khoá thì không thêm thư. Khoá được giữ cả khi thư đã xoá (bảng `mail_keys`, migration 0023), nên nhận quà mã rồi xoá thư cũng không nhập lại mã được. Quà boss dùng khoá này để thử lại sau lỗi database mà không thành hai thư ([boss.md](boss.md#thư-quà)).
 
 ## Gửi thư
 

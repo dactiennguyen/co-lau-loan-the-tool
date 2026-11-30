@@ -66,7 +66,7 @@ namespace Games.UI.Screens
         {
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();
-            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, "Thông báo", "Đã xóa dữ liệu ghi nhớ trên máy (tên tài khoản, máy chủ đã chọn).");
+            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, "Thông báo", "Đã xóa dữ liệu ghi nhớ trên máy (tên tài khoản đã ghi nhớ).");
         }
 
         public static RectTransform Panel(RectTransform root, string title, Vector2 size, Vector2 offset, UnityEngine.Rect titleRect)

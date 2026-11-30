@@ -1,9 +1,9 @@
 # Mã quà tặng
 
 Luật thuần ở `crates/core/src/giftcode/`; gói ở `crates/server/src/handlers/giftcode.rs`. Mã khai trong
-`data/world.toml` (`[[gift_code]]`), quà gửi vào [hòm thư](mail.md). Không có bảng database riêng: mỗi thư quà có khoá
-chống trùng `gift:<MÃ>` theo nhân vật (cột `mails.dedup_key`), nên mỗi nhân vật nhận mỗi mã đúng một lần, kể cả khi hai
-lần nhập chạy cùng lúc.
+`data/world.toml` (`[[gift_code]]`), quà gửi vào [hòm thư](mail.md). Không có bảng riêng cho mã quà: mỗi thư quà có khoá
+chống trùng `gift:<MÃ>` theo nhân vật (cột `mails.dedup_key`, lưu mãi trong bảng `mail_keys`), nên mỗi nhân vật nhận mỗi mã
+đúng một lần, kể cả khi hai lần nhập chạy cùng lúc hay đã nhận quà rồi xoá thư.
 
 Mẫu là game gốc, phiên G1 ([14-npc](../../../docs/app/events/14-npc.md#mã-quà-tặng)): `c2s/1223 str mã` →
 `s2c/1223 u8 ok; str lời`, lỗi thì thêm `s2c/1256` cùng lời. Giao thức (c2s 123 GiftCode, s2c 123 GiftCodeResult)

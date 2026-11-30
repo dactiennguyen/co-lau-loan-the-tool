@@ -106,6 +106,14 @@ async fn bad_zone_switches_are_refused() {
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không có khu vực này")
     );
+    // Đổi khu được, nhưng đổi tiếp ngay thì phải chờ (project: zones::SWITCH_GAP).
+    let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(1)).await;
+    assert_eq!(zc::zone(find(&got, s2c::ZONE)).map(|z| z.1), Some(1));
+    let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(2)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some(zones::TOO_FAST)
+    );
     let f = call(&mut a.0, &mut a.1, c2s::ZONE_SWITCH, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 

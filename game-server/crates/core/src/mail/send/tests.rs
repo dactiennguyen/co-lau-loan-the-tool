@@ -63,7 +63,7 @@ fn texts_of_the_original() {
 #[test]
 fn draft_is_cleaned_and_checked() {
     let d = Draft {
-        to: "  Lão\u{200B} Ngư ".into(),
+        to: "  Lão\u{200B}  Ngư ".into(),
         title: " Gửi   ít đồ ".into(),
         body: "\ndòng một  \n\n  dòng ba\n".into(),
         items: vec![Attach { slot: 0, qty: 1 }],
@@ -72,7 +72,7 @@ fn draft_is_cleaned_and_checked() {
     .unwrap();
     assert_eq!(
         (d.to.as_str(), d.title.as_str(), d.body.as_str()),
-        ("Lão Ngư", "Gửi ít đồ", "dòng một\n\ndòng ba")
+        ("Lão  Ngư", "Gửi ít đồ", "dòng một\n\ndòng ba")
     );
     let long = Draft {
         title: "a".repeat(500),

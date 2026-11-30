@@ -73,7 +73,7 @@ fn bag_cloth_opens_six_slots_a_level_in_order_up_to_90() {
     );
     assert_eq!(
         expand(&mut c, 5).unwrap_err(),
-        "Phải dùng Túi vải cấp 4 trước"
+        "Phải dùng Túi vải cấp 1 trước"
     );
     assert_eq!(expand(&mut c, 1), Ok(48));
     assert_eq!(expand(&mut c, 1).unwrap_err(), "Đã dùng Túi vải cấp 1 rồi");

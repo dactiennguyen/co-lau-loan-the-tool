@@ -32,6 +32,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if zone == presence::zone(conn) {
                 return notice(w, zones::SAME).await;
             }
+            if conn
+                .zone_switched
+                .is_some_and(|t| t.elapsed() < zones::SWITCH_GAP)
+            {
+                return notice(w, zones::TOO_FAST).await;
+            }
             let Some(user) = conn.user.clone() else {
                 return fail(w, "Chưa đăng nhập").await;
             };
@@ -49,7 +55,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(o) => o,
                 Err(e) => return notice(w, e).await,
             };
-            let room = (pos.map, zone);
+            conn.zone_switched = Some(std::time::Instant::now());
+            // Khu thật sự vào (do `show` chọn), không phải khu client xin.
+            let room = (pos.map, presence::zone(conn));
             send_zone(w, room).await?;
             super::fight::send_mobs(w, shared, room).await?;
             presence::send_players(w, &others).await?;

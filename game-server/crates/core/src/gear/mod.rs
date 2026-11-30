@@ -258,7 +258,8 @@ pub struct Bonus {
     pub element: u8,
     /// % đúng hệ của món (theo phẩm chất).
     pub match_percent: u32,
-    /// Món cùng hệ với nhân vật (có cộng `match_percent` khi mặc).
+    /// Món cùng hệ với nhân vật (có cộng `match_percent` khi mặc). Không xét độ bền: món mặc đã hỏng vẫn báo
+    /// `true` dù `stats::gear` bỏ qua nó; `set_active` cũng vậy.
     pub match_active: bool,
     /// Bậc bộ thấp nhất món này tính vào (`need` 0: không tính vào bậc nào).
     pub set_need: u8,

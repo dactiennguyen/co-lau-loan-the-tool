@@ -87,6 +87,20 @@ pub(crate) async fn insert_mail(
     now: u64,
 ) -> Result<Option<Mail>, StoreError> {
     let mail = mail.clamped();
+    // Khoá đã dùng (kể cả thư đã xoá, bảng mail_keys) thì không thêm.
+    if let Some(key) = &mail.key {
+        let fresh = sqlx::query(
+            "INSERT INTO mail_keys (character_id, dedup_key) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        )
+        .bind(to)
+        .bind(key)
+        .execute(&mut *db_)
+        .await
+        .map_err(db)?;
+        if fresh.rows_affected() == 0 {
+            return Ok(None);
+        }
+    }
     let id = sqlx::query_scalar::<_, i64>(
         "INSERT INTO mails (character_id, title, body, sender, created_at, expires_at, xu, xu_khoa, luong, dedup_key)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)

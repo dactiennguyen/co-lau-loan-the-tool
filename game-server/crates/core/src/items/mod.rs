@@ -62,7 +62,11 @@ pub fn expand(c: &mut Character, level: u8) -> Result<u8, String> {
     // Sức chứa ngay trước khi dùng cấp này: 42, 48, 54, 60, 66.
     let need = BAG_CAPACITY + BAG_STEP * (level - 1);
     if cap < need {
-        return Err(format!("Phải dùng Túi vải cấp {} trước", level - 1));
+        // Cấp còn thiếu ngay bây giờ (không phải cấp liền trước): 42 ô dùng cấp 3 thì báo cấp 1.
+        return Err(format!(
+            "Phải dùng Túi vải cấp {} trước",
+            (cap - BAG_CAPACITY) / BAG_STEP + 1
+        ));
     }
     if cap > need && level < BAG_LEVELS {
         return Err(format!("Đã dùng Túi vải cấp {level} rồi"));

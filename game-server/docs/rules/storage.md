@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0022_bag_capacity.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0024_bag_extra_step.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -29,6 +29,8 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - `friends` (0020, [Bạn bè](friends.md)): `owner_id`, `friend_id` (cả hai khoá ngoại tới `characters`, `ON DELETE CASCADE`), `created_at` (ms). Khoá chính `(owner_id, friend_id)`, không cho tự kết bạn với mình. Một dòng là một chiều: `owner` có `friend` trong danh sách.
 - `sent_mails`, `sent_mail_items` (0021, [Gửi thư](mail.md#gửi-thư)): Thư đã gửi. Mỗi thư người chơi gửi một dòng: `mail_id` (khoá chính, mã thư bên người nhận, không khoá ngoại vì người nhận xoá được thư), `sender_id` (`ON DELETE CASCADE`), `recipient_id` (`ON DELETE SET NULL`), `recipient_name` (tên lúc gửi), tiêu đề, nội dung, `created_at` (ms), `claimed` (đặt khi người nhận nhận quà, trong cùng transaction); chỉ mục `(sender_id, created_at DESC)` cho danh sách và đếm thư trong 24 giờ. Món như `mail_items`.
 - 0022 ([Túi vải](items.md#túi-vải)): `characters.bag_extra` (ô túi mở thêm bằng Túi vải, 0…48; sức chứa = 42 + `bag_extra`), ràng buộc ô của `bag_items` thành 0…89. Nhân vật có trước giữ 42 ô. Đọc và ghi cùng các cột khác của `characters` trong `update_player`; hòm thư và Chợ trời đọc cột này trong `lock_purse` để biết túi còn chỗ không.
+- 0023 ([Hòm thư](mail.md)): `mail_keys` (`character_id`, `dedup_key`), mọi khoá chống trùng thư đã dùng, không xoá theo thư. Trước đây chỉ có chỉ mục `mails_dedup`, xoá thư là mất khoá nên mã quà tặng nhập lại được sau khi xoá thư. Migration chép khoá của các thư đang có.
+- 0024 ([Túi vải](items.md#túi-vải)): ràng buộc `bag_extra` là bội của 6.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

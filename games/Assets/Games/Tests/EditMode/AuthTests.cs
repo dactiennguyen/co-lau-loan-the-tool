@@ -65,6 +65,7 @@ namespace Games.Tests
         [TestCase("abcdef", "123456", "123456", "Nguyễn An", ".nguyenan@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
         [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyen_an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
         [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyen an@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
+        [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyenan\n@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
         public void Bad_registrations_are_refused_with_the_game_message(string u, string p, string c, string name, string email, string message)
         {
             Assert.AreEqual(message, AccountRules.CheckRegister(Form(u, p, c, name, email), Today));

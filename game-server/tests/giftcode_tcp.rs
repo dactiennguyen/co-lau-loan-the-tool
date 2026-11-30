@@ -73,6 +73,17 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
     let got = exchange(&mut a.0, &mut a.1, c2s::MAIL_LIST, &[]).await;
     let list = client::mail_list(find(&got, s2c::MAIL_LIST)).unwrap();
     assert_eq!(list.iter().filter(|m| m.title == "Quà Tân Thủ").count(), 1);
+
+    // Nhận quà rồi xoá thư: nhập lại mã vẫn là đã dùng, không có thư quà mới.
+    exchange(&mut a.0, &mut a.1, c2s::MAIL_CLAIM_ALL, &[]).await;
+    exchange(&mut a.0, &mut a.1, c2s::MAIL_DELETE_SPENT, &[]).await;
+    let got = exchange(&mut a.0, &mut a.1, c2s::MAIL_LIST, &[]).await;
+    let list = client::mail_list(find(&got, s2c::MAIL_LIST)).unwrap();
+    assert!(list.iter().all(|m| m.title != "Quà Tân Thủ"));
+    tokio::time::sleep(gc::GAP).await;
+    let got = redeem(&mut a, "TANTHU").await;
+    assert_eq!(said(&got), (false, gc::USED.into()));
+    assert!(all(&got, s2c::MAIL_NEW).is_empty());
 }
 
 #[tokio::test]

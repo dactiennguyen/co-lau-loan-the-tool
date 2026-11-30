@@ -83,7 +83,9 @@ impl Draft {
     /// Làm sạch chữ (bỏ ký tự ẩn, gộp khoảng trắng; nội dung giữ xuống dòng) và kiểm những gì không cần
     /// database. Tiêu đề, nội dung dài quá thì cắt như mọi thư.
     pub fn checked(self) -> Result<Draft, String> {
-        let to = chat::clean_lossy(&self.to);
+        // Tên người nhận: bỏ ký tự ẩn rồi chuẩn hoá như lúc tạo nhân vật, không gộp dấu cách (tên được có hai dấu cách liền).
+        let to: String = self.to.chars().filter(|&c| !chat::invisible(c)).collect();
+        let to = crate::characters::normalize_name(&to);
         let mut title = chat::clean_lossy(&self.title);
         cut(&mut title, TITLE_MAX);
         let mut body = self

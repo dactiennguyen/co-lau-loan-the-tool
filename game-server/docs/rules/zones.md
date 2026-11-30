@@ -19,7 +19,7 @@ Mẫu là game gốc ([08-server-map-zone](../../../docs/app/events/08-server-ma
 | Đồ trên đất | Riêng từng khu; mỗi khu tối đa `max_per_map` món | [Đo P3: danh sách `s2c/1184` riêng từng khu] |
 | Vào bản đồ (đăng nhập, qua cổng) | Khu đầu tiên còn chỗ (từ khu 0); mọi khu đầy thì khu ít người nhất. Không nhớ khu giữa hai lần đăng nhập | [Đo: đăng nhập lại về khu 0; qua cổng vào khu 1 khi khu 0 đông]; "khu đầu còn chỗ" là suy từ hai lần đó |
 | Độ đông | 0 khi 0–7 người, 1 khi 8–14, 2 khi 15–20 | [Đo: 0–7 là 0, 10–13 là 1, 15–20 là 2]; ngưỡng 8 và 14: project |
-| Đổi khu | Trong cùng bản đồ, giữ nguyên chỗ đứng. Khu đầy: "Khu vực này đã đủ người"; đang ở khu đó: "Bạn đang ở khu vực này"; khu không có: "Không có khu vực này" | gói [Đo]; câu: project |
+| Đổi khu | Trong cùng bản đồ, giữ nguyên chỗ đứng. Khu đầy: "Khu vực này đã đủ người"; đang ở khu đó: "Bạn đang ở khu vực này"; khu không có: "Không có khu vực này"; đổi tiếp trong vòng 3 giây: "Đổi khu quá nhanh, vui lòng chờ một lát" | gói [Đo]; câu và 3 giây chờ: project |
 | Trong trận | Không đổi khu ("Đang trong trận"); xem danh sách được | project |
 | Boss thế giới | Một thanh máu chung cả bản đồ (không chia khu); khi boss ra hay chết, mỗi khu có người nhận Mobs của khu mình | project |
 

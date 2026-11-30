@@ -38,7 +38,7 @@ impl Channel {
 }
 
 /// Bỏ hẳn, để không giả được tin trống hay đảo tên người khác.
-fn invisible(c: char) -> bool {
+pub(crate) fn invisible(c: char) -> bool {
     matches!(c,
         '\u{00AD}'
         | '\u{034F}'

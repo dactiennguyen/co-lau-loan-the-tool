@@ -11,6 +11,10 @@ pub const ZONE_MAX: u8 = 20;
 
 pub const FULL: &str = "Khu vực này đã đủ người"; // [project]
 pub const SAME: &str = "Bạn đang ở khu vực này"; // [project]
+pub const TOO_FAST: &str = "Đổi khu quá nhanh, vui lòng chờ một lát"; // [project]
+/// Khoảng cách tối thiểu giữa hai lần đổi khu của một kết nối. [project: game gốc chưa đo; chặn đổi khu liên tục
+/// làm ngập gói PlayerLeave/PlayerEnter của hai khu]
+pub const SWITCH_GAP: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// Một bản đồ và một khu: nơi người chơi thấy nhau, đánh cùng quái, nhặt cùng đồ.
 pub type Room = (u16, u8);
