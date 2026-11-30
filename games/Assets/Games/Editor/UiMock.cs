@@ -1,14 +1,11 @@
-using Games.Core.Specs;
-using Games.UI.Specs;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.World;
+using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEditor;
@@ -19,7 +16,7 @@ using UnityEngine.UI;
 namespace Games.EditorTools
 {
     [InitializeOnLoad]
-    public static class UiMock
+    public static partial class UiMock
     {
         const string Pending = "UiMock.Pending", StartedPlay = "UiMock.StartedPlay", Deadline = "UiMock.Deadline";
         const double BatchTimeout = 600;
@@ -240,7 +237,7 @@ namespace Games.EditorTools
                     return await AttackAt(app, auth, attackName);
                 case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
-                case var hudName when HudScreens.Contains(hudName) || HudScreensB.Contains(hudName):
+                case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
                     return await HudAt(app, auth, hudName);
                 default:
                 {
@@ -255,419 +252,6 @@ namespace Games.EditorTools
                     return true;
                 }
             }
-        }
-
-        static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
-        {
-            { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
-            { "M11", "Tiên Cốc" }, { "M12", "Tam Khê" }, { "M15", "Cổng Luyện Ngục" }, { "M18", "Luyện Ngục 1" },
-            { "M19", "Luyện Ngục 2" }, { "M20", "Luyện Ngục 3" }, { "M21", "Luyện Ngục 4" }, { "M24", "Hang Bạch Hổ" },
-            { "M25", "Rìa Hồng Giang" },
-        };
-
-        static readonly (int type, uint id, string name, int x, int y)[] M1Places =
-        {
-            (MapPlace.Npc, 102, "Hương Lão Trần Bá", 352, 608), (MapPlace.Npc, 111, "Vệ Binh Lê Dũng", 1183, 704),
-            (MapPlace.Npc, 129, "Thành Chủ Nguyễn Khang", 1488, 448), (MapPlace.Npc, 103, "Bà Tư Hạnh", 716, 640),
-            (MapPlace.Npc, 106, "Lái Buôn", 592, 448), (MapPlace.Npc, 161, "Pháp sư", 728, 544),
-            (MapPlace.Npc, 104, "Ngọc Nga", 931, 576), (MapPlace.Portal, 1010, "Cổ Phong", 50, 368),
-            (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
-        };
-
-        public static string MapsDir() =>
-            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
-
-        static async Task<bool> WorldAt(GameApp app, LocalAuthService auth, string spec)
-        {
-            string[] parts = spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) return false;
-            var values = new Dictionary<string, float>();
-            foreach (string part in parts.Skip(1))
-            {
-                string[] kv = part.Split('=');
-                if (kv.Length != 2 || !float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
-                    throw new ArgumentException("world: cần khoá=số, gặp " + part);
-                values[kv[0]] = v;
-            }
-            string file = Path.Combine(MapsDir(), parts[0] + ".bin");
-            if (!File.Exists(file)) throw new FileNotFoundException("Không có lưới bản đồ (npm run export:maps)", file);
-            MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
-            var map = new MapData
-            {
-                id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1,
-                name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
-                width = layout.cols * MapSpec.ServerTile,
-                height = layout.rows * MapSpec.ServerTile,
-                x = values.TryGetValue("x", out float x) ? (int)x : 200,
-                y = values.TryGetValue("y", out float y) ? (int)y : 0,
-                layout = layout,
-            };
-            if (parts[0] == "M1")
-                foreach (var p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
-
-            await SignIn(app, auth);
-            app.Server = app.Servers[0];
-            app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
-            if (values.TryGetValue("gender", out float g)) app.Character.appearance.gender = (int)g;
-            if (values.TryGetValue("face", out float fc)) app.Character.appearance.face = (int)fc;
-            if (values.TryGetValue("hat", out float hat)) app.Character.hat = (int)hat;
-            if (values.TryGetValue("cloth", out float cloth)) app.Character.clothing = (int)cloth;
-            if (values.TryGetValue("weapon", out float weapon)) app.Character.weapon = (int)weapon;
-            app.Character.hideHat = values.TryGetValue("hidehat", out float hh) && hh != 0;
-            if (values.TryGetValue("hair", out float hr)) app.Character.appearance.hair = (int)hr;
-            if (values.TryGetValue("haircolor", out float hc)) app.Character.appearance.hairTint = (int)hc;
-            if (values.TryGetValue("skin", out float sk)) app.Character.appearance.skin = (int)sk;
-            if (values.TryGetValue("plus", out float plus)) app.Character.weaponLevel = (int)plus;
-            if (values.TryGetValue("wel", out float wel)) app.Character.weaponElement = (int)wel;
-            if (values.TryGetValue("tag", out float tag)) app.Character.clan = new ClanTag { id = 1, name = "Chiến", icon = (int)tag };
-            WorldScreen screen = app.Get<WorldScreen>();
-            screen.Enter(MapPacket.Write(map));
-            screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
-            app.Show<WorldScreen>();
-            return true;
-        }
-
-        static readonly Dictionary<string, string> CreateRows = new Dictionary<string, string>
-        {
-            { "gender", "Giới Tính" }, { "element", "Hệ" }, { "face", "Khuôn Mặt" },
-            { "hair", "Kiểu Tóc" }, { "haircolor", "Màu Tóc" }, { "skin", "Màu Da" },
-        };
-
-        static async Task<bool> CreateWith(GameApp app, LocalAuthService auth, string spec)
-        {
-            await SignIn(app, auth);
-            app.Server = app.Servers[0];
-            app.Character = null;
-            CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
-            screen.OnShow();
-            Transform form = screen.Root.Find("Form");
-            var picks = new List<KeyValuePair<string, int>>();
-            foreach (string part in spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                string[] kv = part.Split('=');
-                if (kv.Length != 2 || !CreateRows.ContainsKey(kv[0].Trim()) || !int.TryParse(kv[1], out int n) || n < 0)
-                    throw new ArgumentException($"create:{spec}: '{part}' không hợp lệ. Khoá: {string.Join(", ", CreateRows.Keys)}");
-                picks.Add(new KeyValuePair<string, int>(kv[0].Trim(), n));
-            }
-            picks.Sort((x, y) => (y.Key == "gender").CompareTo(x.Key == "gender"));
-            foreach (var p in picks)
-                for (int i = 0; i < p.Value; i++) Click(Find<Button>(form, CreateRows[p.Key] + "/Next"));
-            return true;
-        }
-
-        public static readonly string[] HudScreens =
-        {
-            "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
-            "hud-settings", "hud-worldmap", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
-            "hud-nap", "hud-auto", "hud-auto-bottom", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
-            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log",
-        };
-
-        static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
-        {
-            await WorldAt(app, auth, "M24+gender=1");
-            WorldScreen screen = app.Get<WorldScreen>();
-            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
-            CharacterRecord c = app.Character;
-            c.name = "NhanVat";
-            c.level = 121;
-            c.element = 2;
-            HudState s = hud.State;
-            s.hp = 1003; s.maxHp = 1003; s.expPercent = 56.5f; s.zone = 0; s.mailDot = true; s.welfareDot = true;
-            s.questTitle = "Chúa Tể Nguyệt Đàm"; s.questGoal = "Tiêu diệt Mầm Yêu (0/10)";
-            s.id = 100005016; s.xu = 5943; s.xuLock = 9392274; s.luong = 0; s.stamina = 9842; s.maxStamina = 10000;
-            s.potential = 0; s.attributes = new[] { 10, 20, 490, 130 }; s.bagOpen = 42; s.ping = 28; s.skillPoints = 0;
-            s.stats.Clear();
-            foreach (var kv in new[] { ("Cường Lực", "10"), ("Thân Pháp", "615"), ("Tấn Công", "655"), ("Chính Xác", "1845"), ("Sinh Lực", "1003"),
-                ("Nội Lực", "61"), ("Thể Lực", "130"), ("P.Thủ", "444"), ("Né Tránh", "922"), ("Chí Mạng", "43%") })
-                s.stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
-            s.zonePopulation = new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-            s.mails.Clear();
-            s.mails.Add(new HudState.Mail { title = "Quà tham gia Bạch Hổ", time = "1 giờ trước", claimed = true });
-            s.mails.Add(new HudState.Mail { title = "Tranh hùng 12 châu", time = "1 giờ trước", gift = true });
-            s.mails.Add(new HudState.Mail { title = "Thưởng Tiểu phi", time = "Hôm qua", claimed = true, read = true });
-            s.luckyFlips = 1; s.checkinDay = 29; s.checkedIn = true;
-            s.bossStatus = "Boss đã bị tiêu diệt"; s.bossSession = "Phiên 29/11/2026 21:00"; s.bossKiller = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
-            s.bossTier = 2; s.bossTierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
-            s.bossTiers[2].Clear();
-            foreach (var r in new[] { ("NguoiChoiA", 145, 1572602L), ("NguoiChoiB", 124, 1021406L), ("NguoiChoiC", 120, 847303L), ("NguoiChoiD", 131, 715932L),
-                ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
-                s.bossTiers[2].Add(new HudState.BossRow { name = r.Item1, level = r.Item2, damage = r.Item3 });
-            s.bossMine = "Bạn: Bậc 3, hạng 18"; s.bossMineValue = "178.747";
-            HudFakeB(s);
-            hud.CloseAll();
-            hud.SetQuickRowOpen(name != "hud-collapsed", true);
-            typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                .Invoke(hud, new object[] { name == "hud-dpad" });
-            hud.Refresh();
-            if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
-            {
-                var a = new HudState();
-                s.titles = a.titles; s.titleWorn = a.titleWorn;
-                s.questId = a.questId; s.questName = a.questName; s.questDescription = a.questDescription;
-                s.questSteps = a.questSteps; s.questStep = a.questStep; s.questProgress = a.questProgress;
-            }
-            string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
-            if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
-            if (name == "hud-chat")
-            {
-                Color clan = UiColor.Of(Palette.Chat.Clan);
-                hud.AddChat("Sứ quân", "NguoiChoiB", "đi qua bạch hổ đi rồi thành chiến đi nào", clan);
-                hud.AddChat("Sứ quân", "NguoiChoiB", "bach nham", clan);
-                hud.AddChat("Sứ quân", "", "Sứ quân đứng hạng 2 Bạch Hổ hôm nay: Thanh thế +200, mỗi thành viên đã đánh nhận +3 quân công", clan);
-            }
-            return true;
-        }
-
-        public static readonly string[] HudScreensB =
-        {
-            "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
-            "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
-            "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
-            "hud-welfare-online-end",
-        };
-
-        static void HudFakeB(HudState s)
-        {
-            HudState.Reward R(int id, int icon, string name, int qty, bool locked = true) =>
-                new HudState.Reward { itemId = id, icon = icon, name = name, quantity = qty, locked = locked };
-            HudState.Milestone M(long id, int need, int state, params HudState.Reward[] rw)
-            {
-                var m = new HudState.Milestone { id = id, need = need, state = state };
-                m.rewards.AddRange(rw);
-                return m;
-            }
-            s.rankLists.Clear();
-            var top = new HudState.RankList { myRank = 27, myValue = 121, myReachedAt = 1795440780000 };
-            for (int i = 0; i < 30; i++)
-                top.rows.Add(new HudState.RankRow { rank = i + 1, id = 1000 + i, name = "NguoiChoi" + (char)('A' + i % 26) + (i >= 26 ? "2" : ""),
-                    value = 150 - i / 3, reachedAt = 1795440780000 - 3600000L * i });
-            s.rankLists.Add(top);
-            var clans = new HudState.RankList();
-            foreach (var c in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
-                clans.rows.Add(new HudState.RankRow { rank = clans.rows.Count + 1, name = c.Item1, value = c.Item2 });
-            s.rankLists.Add(clans);
-            var chau = new HudState.RankList();
-            foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
-                chau.rows.Add(new HudState.RankRow { rank = chau.rows.Count + 1, name = n + ": chưa có chủ" });
-            s.rankLists.Add(chau);
-            s.rankTab = 0;
-            s.chatLines.Clear();
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiA", text = "ai đi Bạch Hổ không" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatSystem, text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatNear, name = "NguoiChoiB", text = "chào cả nhà" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatClan, name = "NguoiChoiC", text = "tối nay tranh châu nhé" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiD", text = "bán đá cấp 9 giá tốt, ai cần nhắn riêng" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatPrivate, name = "NguoiChoiE", text = "cảm ơn nhé" });
-            s.marketCategories.Clear();
-            foreach (var c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
-                ("Vật Phẩm Khác", 139), ("Đá Quý", 16), ("Vật Dụng", 23) })
-                s.marketCategories.Add(new HudState.MarketCategory { id = s.marketCategories.Count, name = c.Item1, count = c.Item2 });
-            s.marketCategory = 0; s.marketPage = 1; s.marketPages = 3;
-            s.marketItems.Clear();
-            foreach (var it in new[] { (419, 175, "Đá cấp 9", 200000, "23h:51m:25s"), (417, 173, "Đá cấp 7", 20000, "23h:51m:5s"),
-                (416, 172, "Đá cấp 6", 300000, "23h:13m:58s"), (415, 171, "Đá cấp 5", 15000, "20h:57m:14s"),
-                (36, 36, "Bùa bảo vệ trung cấp", 55000, "18h:41m:17s"), (7, 7, "Tăng Kinh Nghiệm", 10000, "17h:46m:36s") })
-                s.marketItems.Add(new HudState.MarketItem { itemId = it.Item1, icon = it.Item2, name = it.Item3, seller = "NguoiChoiA", price = it.Item4, timeLeft = it.Item5 });
-            s.marketSelling.Clear();
-            s.onlineMinutes = 1;
-            s.levelUpMilestones.Clear();
-            s.levelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
-            s.levelUpMilestones.Add(M(304, 21, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-            s.levelUpMilestones.Add(M(305, 30, 2, R(0, 0, "Hoàn Linh Dược", 10), R(1, 1, "Kim Đan Dược", 10)));
-            s.levelUpMilestones.Add(M(306, 40, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-            s.levelUpMilestones.Add(M(307, 51, 2, R(617, 243, "Chuyển hoá trang bị trung cấp", 1)));
-            s.levelUpMilestones.Add(M(308, 75, 2, R(419, 175, "Đá cấp 9", 3)));
-            s.levelUpMilestones.Add(M(309, 101, 2, R(36, 36, "Bùa bảo vệ trung cấp", 1)));
-            s.onlineMilestones.Clear();
-            s.onlineMilestones.Add(M(47, 30, 0, R(41, 190, "Xu khóa", 5000, false)));
-            s.onlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
-            s.onlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
-            s.onlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
-            s.rechargeTotal = 0; s.spendTotal = 0;
-            s.rechargeMilestones.Clear();
-            s.spendMilestones.Clear();
-            int[] needs = { 40, 120, 400, 2000, 4000, 10000, 20000 }, xu = { 3000, 10000, 35000, 180000, 400000, 750000, 1500000 };
-            string[] notes = { "", "", "+10% EXP\n+5% Xu khóa", "+20% EXP\n+10% Xu khóa", "+30% EXP\n+15% Xu khóa", "+35% EXP\n+17% Xu khóa", "+40% EXP\n+20% Xu khóa" };
-            for (int i = 0; i < needs.Length; i++)
-            {
-                HudState.Milestone m = M(100 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i]));
-                m.note = notes[i];
-                s.rechargeMilestones.Add(m);
-                s.spendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
-            }
-            s.groupBuyers = 526; s.groupBuyUntil = "04-12-2026";
-            s.groupPacks.Clear();
-            foreach (string name in new[] { "Tân thủ", "Cường hoá" })
-            {
-                var pack = new HudState.GroupPack { name = name, price = 50 };
-                pack.rewards.Add(R(39, 188, "Vé may mắn", 10));
-                pack.rewards.Add(R(41, 190, "Xu khóa", 500000));
-                pack.milestones.Add(M(10, 20, 0, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-                pack.milestones.Add(M(11, 50, 0, R(41, 190, "Xu khóa", 50000)));
-                pack.milestones.Add(M(12, 100, 0, R(417, 173, "Đá cấp 7", 2)));
-                pack.milestones.Add(M(13, 200, 0, R(41, 190, "Xu khóa", 150000)));
-                pack.milestones.Add(M(14, 500, 0, R(416, 172, "Đá cấp 6", 2)));
-                pack.milestones.Add(M(15, 700, 0, R(419, 175, "Đá cấp 9", 1)));
-                s.groupPacks.Add(pack);
-            }
-            s.giftCodes.Clear();
-            s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Giftcode mẫu", used = true });
-            s.checkinDay = 30; s.checkedIn = false; s.checkinRewardIndex = -1;
-            s.checkinYear = 2026; s.checkinMonth = 11; s.checkinDaysInMonth = 30; s.checkinMask = 0;
-            for (int d = 21; d <= 29; d++) s.checkinMask |= 1 << (d - 1);
-            s.checkinRewards.Clear();
-            foreach (var r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
-                (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
-                (7, 7, "Tăng Kinh Nghiệm", 1) })
-                s.checkinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
-            s.firstChargeMilestones.Clear();
-            s.firstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
-            s.firstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
-            s.firstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
-        }
-
-        public static readonly string[] MockScreens =
-        {
-            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
-            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
-        };
-
-        static Transform FindDeep(Transform root, string name)
-        {
-            if (root.name == name) return root;
-            foreach (Transform child in root)
-                if (FindDeep(child, name) is Transform t) return t;
-            return null;
-        }
-
-        static void ClickDeep(Transform root, string name)
-        {
-            Transform t = FindDeep(root, name) ?? throw new InvalidOperationException($"Không thấy {name} dưới {root.name}");
-            Click(t.GetComponent<Button>() ?? throw new InvalidOperationException($"{name} không bấm được"));
-        }
-
-        static async Task<bool> MockAt(GameApp app, LocalAuthService auth, string name)
-        {
-            if (!MockScreens.Contains(name)) return false;
-            WorldScreen screen = app.Get<WorldScreen>();
-            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
-            hud.State.mockFilled = false;
-            hud.CloseAll();
-            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
-            foreach (UiToast t in UnityEngine.Object.FindObjectsOfType<UiToast>()) UnityEngine.Object.Destroy(t.gameObject);
-            await Task.Delay(100);
-            await WorldAt(app, auth, name == "mock-world-male" ? "M1+x=520+y=600+gender=0" : "M1+x=520+y=600+gender=1");
-            hud.SetQuickRowOpen(true, true);
-            hud.Refresh();
-            Transform root = screen.Root;
-            switch (name)
-            {
-                case "mock-world":
-                case "mock-world-male":
-                    break;
-                case "mock-self":
-                    hud.Open("self");
-                    break;
-                case "mock-item":
-                    hud.Open("self");
-                    ClickDeep(root, "Item 14");
-                    break;
-                case "mock-item-worn":
-                    hud.Open("self");
-                    ClickDeep(root, "Worn 4");
-                    break;
-                case "mock-item-phone":
-                    hud.State.equipped[4] = new Games.Core.Items.ItemStack { itemId = 286, element = 2, plus = 6, quality = 1, durability = 34, locked = true }
-                        .Stat(5, 62).Stat(2, 41).Stat(3, 39);
-                    app.Character.level = 121;
-                    hud.Open("self");
-                    ClickDeep(root, "Worn 4");
-                    break;
-                case "mock-notice":
-                    UiKit.Notice(root, "Thông báo", "Bạn đã nhận được 30.000 Xu khóa từ thư.");
-                    break;
-                case "mock-toast":
-                    UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
-                    break;
-                case "mock-item-potion":
-                    hud.Open("self");
-                    ClickDeep(root, "Item 0");
-                    break;
-                case "mock-equip":
-                    foreach (int slot in new[] { 12, 13, 14 })
-                    {
-                        hud.Open("self");
-                        await Task.Delay(100);
-                        ClickDeep(root, "Item " + slot);
-                        ClickDeep(FindDeep(root, "ItemInfo"), "Trang bị");
-                        await Task.Delay(100);
-                    }
-                    hud.CloseAll();
-                    break;
-                case "mock-mail":
-                    hud.Open("mail");
-                    ClickDeep(root, hud.State.mails[0].title);
-                    break;
-                default:
-                    if (!hud.Open(name.Substring(5))) throw new ArgumentException("WorldHud.Open không biết " + name.Substring(5));
-                    break;
-            }
-            return true;
-        }
-
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104" };
-
-        static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
-        {
-            if (name == "npc-m1") return await WorldAt(app, auth, "M1+cx=0+cy=604+x=240+y=672+gender=1");
-            if (name == "npc-mobs") return await WorldAt(app, auth, "M1+cx=1900+cy=520+x=2400+y=600+gender=1");
-            if (name == "npc-phone") return await WorldAt(app, auth, "M1+cx=0+cy=230+x=110+y=320+gender=1");
-            if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
-            if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
-            var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
-            if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);
-            int cx = Math.Max(0, (int)(place.x * MapSpec.ClientPerServer) - 480), cy = 604;
-            await WorldAt(app, auth, $"M1+cx={cx}+cy={cy}+x={place.x + 40}+y={place.y}+gender=1");
-            await Task.Delay(100);
-            WorldScreen screen = app.Get<WorldScreen>();
-            Transform npc = FindDeep(screen.Root, "Npc " + id) ?? throw new InvalidOperationException("Không thấy Npc " + id);
-            Click(Find<Button>(npc, "Hit"));
-            if (FindDeep(screen.Root, "NpcDialog") is not Transform dialog || !dialog.gameObject.activeSelf)
-                throw new InvalidOperationException("Chạm NPC không mở hộp thoại");
-            return true;
-        }
-
-        public static readonly string[] AttackScreens =
-            { "attack:0", "attack:2", "attack:4", "attack:6", "attack:8", "attack-target" };
-
-        const string AttackWorld = "M1+cx=0+cy=604+x=240+y=672+gender=1";
-
-        static async Task<bool> AttackAt(GameApp app, LocalAuthService auth, string name)
-        {
-            if (name.StartsWith("attack-target"))
-            {
-                string spec = name.Length > "attack-target:".Length ? name.Substring("attack-target:".Length) : "M1+cx=0+cy=230+x=110+y=320+gender=1";
-                await WorldAt(app, auth, spec);
-                await Task.Delay(100);
-                if (app.Get<WorldScreen>().MockSwitchTarget() < 0) throw new InvalidOperationException("Không có quái trong khung để chọn");
-                await Task.Delay(100);
-                return true;
-            }
-            string[] parts = name.Split(new[] { ':' }, 3);
-            if (parts.Length < 2 || !int.TryParse(parts[1], out int ticks) || ticks < 0) return false;
-            if (parts[0] == "jump")
-            {
-                await WorldAt(app, auth, parts.Length == 3 ? parts[2] : AttackWorld);
-                await Task.Delay(100);
-                app.Get<WorldScreen>().PoseJump(ticks);
-                await Task.Delay(50);
-                return true;
-            }
-            await WorldAt(app, auth, parts.Length == 3 ? parts[2] : AttackWorld);
-            await Task.Delay(100);
-            if (!app.Get<WorldScreen>().PoseAttack(ticks)) throw new InvalidOperationException("Không chém được (nhân vật không đứng trên đất?)");
-            return true;
         }
 
         static async Task SignIn(GameApp app, LocalAuthService auth)
@@ -686,50 +270,18 @@ namespace Games.EditorTools
         static void Click(Button button) => ExecuteEvents.Execute(button.gameObject,
             new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
 
-        public static async Task Capture(GameApp app, int width, int height, string file)
+        static Transform FindDeep(Transform root, string name)
         {
-            var canvas = app.GetComponentInChildren<Canvas>();
-            var scaler = canvas.GetComponent<CanvasScaler>();
-            Camera camera = Camera.main;
-            RenderMode oldMode = canvas.renderMode;
-            Camera oldCamera = canvas.worldCamera;
-            float oldPlane = canvas.planeDistance, oldScale = canvas.scaleFactor, oldAspect = camera.aspect;
-            RenderTexture oldTarget = camera.targetTexture;
-            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-            target.Create();
-            try
-            {
-                camera.targetTexture = target;
-                camera.aspect = (float)width / height;
-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = camera;
-                canvas.planeDistance = 5;
-                scaler.enabled = false;
-                canvas.scaleFactor = height / 600f;
-                await Task.Delay(150);
-                Canvas.ForceUpdateCanvases();
-                camera.Render();
-                RenderTexture oldActive = RenderTexture.active;
-                RenderTexture.active = target;
-                var pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
-                pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                pixels.Apply();
-                File.WriteAllBytes(file, pixels.EncodeToPNG());
-                UnityEngine.Object.Destroy(pixels);
-                RenderTexture.active = oldActive;
-            }
-            finally
-            {
-                canvas.renderMode = oldMode;
-                canvas.worldCamera = oldCamera;
-                canvas.planeDistance = oldPlane;
-                canvas.scaleFactor = oldScale;
-                scaler.enabled = true;
-                camera.targetTexture = oldTarget;
-                camera.aspect = oldAspect;
-                target.Release();
-                UnityEngine.Object.Destroy(target);
-            }
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+                if (FindDeep(child, name) is Transform t) return t;
+            return null;
+        }
+
+        static void ClickDeep(Transform root, string name)
+        {
+            Transform t = FindDeep(root, name) ?? throw new InvalidOperationException($"Không thấy {name} dưới {root.name}");
+            Click(t.GetComponent<Button>() ?? throw new InvalidOperationException($"{name} không bấm được"));
         }
     }
 }

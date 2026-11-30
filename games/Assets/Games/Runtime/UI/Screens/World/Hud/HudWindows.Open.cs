@@ -1,0 +1,68 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Games.UI.Screens
+{
+    sealed partial class HudWindows
+    {
+        public bool OpenByName(string name)
+        {
+            string[] welfare = { "welfare-online", "welfare-thanks", "welfare-groupbuy", null, "welfare-giftcode", "welfare-firstcharge" };
+            string[] welfareTabs = { "Online", "Tri ân", "Mua chung", "Điểm danh", "Giftcode", "Nạp đầu" };
+            int w = Array.IndexOf(welfare, name);
+            if (w >= 0) { Welfare(); return Press("Fit/Window/" + welfareTabs[w]); }
+            switch (name)
+            {
+                case "world": World(); return true;
+                case "firstcharge": FirstCharge(); return true;
+                case "welfare-calendar": Welfare(); return ScrollToEnd("Fit/Window/Page/Scroll");
+                case "welfare-online-end": Welfare(); Press("Fit/Window/Online"); return ScrollToEnd("Fit/Window/Page/Scroll");
+                case "chat-near": Chat(HudState.ChatNear); return true;
+                case "community": Community(); return true;
+                case "market": Market(); return true;
+                case "market-sell": Market(); return Press("Frame/Content/Bán");
+                case "market-selling": Market(); return Press("Frame/Content/Đang bán");
+                case "ranking": Ranking(); return true;
+                case "guide": Guide(); return true;
+            }
+            if (name.StartsWith("ranking-") && int.TryParse(name.Substring("ranking-".Length), out int r))
+            {
+                hud.State.rankTab = r;
+                Ranking();
+                return true;
+            }
+            if (name.StartsWith("guide-") && int.TryParse(name.Substring("guide-".Length), out int g) && g >= 0)
+            {
+                Guide();
+                Transform tabs = current != null ? current.transform.Find("Fit/Page/Tabs/Content") : null;
+                return tabs != null && g < tabs.childCount && Press(tabs.GetChild(g));
+            }
+            return false;
+        }
+
+        bool Press(string path) => current != null && Press(current.transform.Find(path));
+
+        bool ScrollToEnd(string path)
+        {
+            int cut = path.LastIndexOf('/');
+            Transform parent = current != null ? current.transform.Find(path.Substring(0, cut)) : null;
+            ScrollRect sr = null;
+            if (parent != null)
+                for (int i = 0; i < parent.childCount; i++)
+                    if (parent.GetChild(i).name == path.Substring(cut + 1)) sr = parent.GetChild(i).GetComponent<ScrollRect>();
+            if (sr == null) return false;
+            Canvas.ForceUpdateCanvases();
+            sr.verticalNormalizedPosition = 0;
+            return true;
+        }
+
+        static bool Press(Transform t)
+        {
+            Button b = t != null ? t.GetComponent<Button>() : null;
+            if (b == null) return false;
+            b.onClick.Invoke();
+            return true;
+        }
+    }
+}

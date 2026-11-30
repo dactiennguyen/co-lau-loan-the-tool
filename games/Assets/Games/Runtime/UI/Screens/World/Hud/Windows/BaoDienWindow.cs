@@ -1,0 +1,47 @@
+using Games.Core.Specs;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Games.UI.Screens
+{
+    sealed partial class HudWindows
+    {
+        public void BaoDien()
+        {
+            RectTransform root = Begin("BaoDien", false);
+            Image bg = Hu.Img(root, "Background", HudFrameSpec.FullScreen.Background, 0, 0, 0, 0);
+            UiKit.Stretch(bg.rectTransform);
+            bg.raycastTarget = true;
+            var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = HudFrameSpec.FullScreen.Aspect;
+            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect, Edge.T);
+            Hu.Txt(plate.transform, "Title", "Bảo Điển", HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
+                Edge.TL, HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
+            RectTransform top = Hu.Node(root, "Tabs", HudBaoDienSpec.Tabs, Edge.T);
+            Image content = Panel(root, "Content", 0, 0, 0, 0);
+            content.rectTransform.anchorMin = new Vector2(0, 0);
+            content.rectTransform.anchorMax = new Vector2(1, 1);
+            content.rectTransform.offsetMin = new Vector2(HudBaoDienSpec.ContentMin.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMin.y * HudStageSpec.Scale);
+            content.rectTransform.offsetMax = new Vector2(HudBaoDienSpec.ContentMax.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMax.y * HudStageSpec.Scale);
+            Text empty = Hu.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", HudBaoDienSpec.EmptySize, UiColor.Of(Palette.Gray), false,
+                TextAnchor.MiddleCenter, 0, 0, 0, 0);
+            UiKit.Stretch(empty.rectTransform);
+            string[] names = { "Bảo Điển", "Nhiệm vụ" };
+            var tabs = new Image[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i;
+                tabs[i] = Tab(top, names[i], i == 0, HudBaoDienSpec.TabX + HudBaoDienSpec.TabStep * i, HudBaoDienSpec.TabY, HudBaoDienSpec.TabW,
+                    HudBaoDienSpec.TabH, () =>
+                {
+                    for (int j = 0; j < names.Length; j++) SetTab(tabs[j], j == k);
+                    empty.gameObject.SetActive(k == 0);
+                });
+            }
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudBaoDienSpec.CloseRect, Edge.TR);
+            Hu.Click(close, Close);
+        }
+    }
+}

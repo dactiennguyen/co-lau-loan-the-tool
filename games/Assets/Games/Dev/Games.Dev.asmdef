@@ -1,0 +1,14 @@
+{
+  "name": "Games.Dev",
+  "rootNamespace": "Games.Dev",
+  "references": ["Games.Core", "Games.Runtime"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": ["UNITY_EDITOR || CLLT_MOCK"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,22 @@
+using Games.Core.Auth;
+using Games.UI.Screens;
+using UnityEngine;
+
+namespace Games.Dev
+{
+    sealed class MockWorldSource : IWorldDataSource
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Register() => WorldData.Source = new MockWorldSource();
+
+        public void Seed(HudState s) => MockDefaults.Seed(s);
+        public void Fill(HudState s, CharacterRecord c) => MockWorld.Fill(s, c);
+        public string Equip(HudState s, CharacterRecord c, int slot) => MockWorld.Equip(s, c, slot);
+        public string Unequip(HudState s, CharacterRecord c, int kind) => MockWorld.Unequip(s, c, kind);
+        public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);
+        public string Use(HudState s, int slot) => MockWorld.Use(s, slot);
+        public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
+        public void Sort(HudState s) => MockWorld.Sort(s);
+        public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
+    }
+}

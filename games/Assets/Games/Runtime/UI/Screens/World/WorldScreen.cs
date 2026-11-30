@@ -67,7 +67,7 @@ namespace Games.UI.Screens
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, viewport));
             view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
             view.FightStarted += OnFight;
-            MockWorld.Fill(hud.State, App.Character);
+            WorldData.Source?.Fill(hud.State, App.Character);
             hud.Show(App.Character, map);
             waiting.text = "Server không gửi lưới cho bản đồ này.";
             waiting.gameObject.SetActive(map.layout == null);

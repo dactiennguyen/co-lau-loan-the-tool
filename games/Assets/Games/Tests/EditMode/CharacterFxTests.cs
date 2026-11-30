@@ -119,7 +119,7 @@ namespace Games.Tests
             Assert.AreEqual("Chủ soái", new ClanTag { role = 4 }.RoleName);
             Assert.AreEqual(0xFFFFFFFFu, CharacterLabelLayout.NameColor(false));
             Assert.IsFalse(new ClanTag().Visible, "id 0: chưa vào sứ quân");
-            var clan = new ClanTag { id = 3, name = "Chiến", icon = 0, role = 3 };
+            var clan = new ClanTag { id = 3, name = "SuQuanA", icon = 0, role = 3 };
             Assert.IsTrue(clan.Visible);
             Assert.AreEqual("Quân sư", clan.RoleName, "com.mh.ad.sqy.a(3)");
             Assert.AreEqual("Quân sĩ", new ClanTag { role = 0 }.RoleName);

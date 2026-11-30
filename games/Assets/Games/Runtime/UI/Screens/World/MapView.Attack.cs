@@ -58,34 +58,9 @@ namespace Games.UI.Screens
             StartFight(hit);
         }
 
-        public bool PoseAttack(int ticks)
-        {
-            if (Body == null || !Body.StartAttack()) return false;
-            for (int i = 0; i < System.Math.Min(ticks, MapAttack.Ticks - 1); i++) Body.Step(0, false);
-            ShowAttackPose();
-            return true;
-        }
+        internal CharacterRig Hero => hero;
 
-        public MoveState PoseJump(int ticks)
-        {
-            if (Body == null) return MoveState.Stand;
-            Body.Step(0, 0, true);
-            for (int i = 0; i < ticks; i++) Body.Step(0, false);
-            Feet = new Vector2(Body.X, Body.Y);
-            if (hero == null) return Body.State;
-            hero.FacingRight = Body.FacingRight;
-            int Pick(int[] table) => table[System.Math.Min(System.Math.Max(Body.StateTicks, 0), table.Length - 1)];
-            switch (Body.State)
-            {
-                case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, CharacterMotion.Single(Pick(MotionSpec.JumpUp)), false); break;
-                case MoveState.Fall: hero.Play(MotionSpec.FallMotion, CharacterMotion.Single(Pick(MotionSpec.FallDown)), false); break;
-                case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
-            }
-            Layout();
-            return Body.State;
-        }
-
-        void ShowAttackPose()
+        internal void ShowAttackPose()
         {
             if (hero == null || Body == null) return;
             hero.FacingRight = Body.FacingRight;

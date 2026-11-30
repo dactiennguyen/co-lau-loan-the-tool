@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Games.Core.Art;
+using Games.Core.Auth;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.UI.Screens;
+using UnityEngine;
+
+namespace Games.EditorTools
+{
+    public static partial class UiMock
+    {
+        static readonly Dictionary<string, string> MapNames = new Dictionary<string, string>
+        {
+            { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
+            { "M11", "Tiên Cốc" }, { "M12", "Tam Khê" }, { "M15", "Cổng Luyện Ngục" }, { "M18", "Luyện Ngục 1" },
+            { "M19", "Luyện Ngục 2" }, { "M20", "Luyện Ngục 3" }, { "M21", "Luyện Ngục 4" }, { "M24", "Hang Bạch Hổ" },
+            { "M25", "Rìa Hồng Giang" },
+        };
+
+        static readonly (int type, uint id, string name, int x, int y)[] M1Places =
+        {
+            (MapPlace.Npc, 102, "Hương Lão Trần Bá", 352, 608), (MapPlace.Npc, 111, "Vệ Binh Lê Dũng", 1183, 704),
+            (MapPlace.Npc, 129, "Thành Chủ Nguyễn Khang", 1488, 448), (MapPlace.Npc, 103, "Bà Tư Hạnh", 716, 640),
+            (MapPlace.Npc, 106, "Lái Buôn", 592, 448), (MapPlace.Npc, 161, "Pháp sư", 728, 544),
+            (MapPlace.Npc, 104, "Ngọc Nga", 931, 576), (MapPlace.Portal, 1010, "Cổ Phong", 50, 368),
+            (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
+        };
+
+        public static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
+
+        static async Task<bool> WorldAt(GameApp app, LocalAuthService auth, string spec)
+        {
+            string[] parts = spec.Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return false;
+            var values = new Dictionary<string, float>();
+            foreach (string part in parts.Skip(1))
+            {
+                string[] kv = part.Split('=');
+                if (kv.Length != 2 || !float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
+                    throw new ArgumentException("world: cần khoá=số, gặp " + part);
+                values[kv[0]] = v;
+            }
+            string file = Path.Combine(MapsDir(), parts[0] + ".bin");
+            if (!File.Exists(file)) throw new FileNotFoundException("Không có lưới bản đồ (npm run export:maps)", file);
+            MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
+            var map = new MapData
+            {
+                id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1,
+                name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
+                width = layout.cols * MapSpec.ServerTile,
+                height = layout.rows * MapSpec.ServerTile,
+                x = values.TryGetValue("x", out float x) ? (int)x : 200,
+                y = values.TryGetValue("y", out float y) ? (int)y : 0,
+                layout = layout,
+            };
+            if (parts[0] == "M1")
+                foreach (var p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
+
+            await SignIn(app, auth);
+            app.Server = app.Servers[0];
+            app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
+            if (values.TryGetValue("gender", out float g)) app.Character.appearance.gender = (int)g;
+            if (values.TryGetValue("face", out float fc)) app.Character.appearance.face = (int)fc;
+            if (values.TryGetValue("hat", out float hat)) app.Character.hat = (int)hat;
+            if (values.TryGetValue("cloth", out float cloth)) app.Character.clothing = (int)cloth;
+            if (values.TryGetValue("weapon", out float weapon)) app.Character.weapon = (int)weapon;
+            app.Character.hideHat = values.TryGetValue("hidehat", out float hh) && hh != 0;
+            if (values.TryGetValue("hair", out float hr)) app.Character.appearance.hair = (int)hr;
+            if (values.TryGetValue("haircolor", out float hc)) app.Character.appearance.hairTint = (int)hc;
+            if (values.TryGetValue("skin", out float sk)) app.Character.appearance.skin = (int)sk;
+            if (values.TryGetValue("plus", out float plus)) app.Character.weaponLevel = (int)plus;
+            if (values.TryGetValue("wel", out float wel)) app.Character.weaponElement = (int)wel;
+            if (values.TryGetValue("tag", out float tag)) app.Character.clan = new ClanTag { id = 1, name = "SuQuanA", icon = (int)tag };
+            WorldScreen screen = app.Get<WorldScreen>();
+            screen.Enter(MapPacket.Write(map));
+            screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
+            app.Show<WorldScreen>();
+            return true;
+        }
+    }
+}

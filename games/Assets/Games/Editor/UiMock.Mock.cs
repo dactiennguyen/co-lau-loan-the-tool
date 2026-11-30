@@ -1,0 +1,89 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Games.Core.Auth;
+using Games.Dev;
+using Games.UI;
+using Games.UI.Screens;
+using UnityEngine;
+
+namespace Games.EditorTools
+{
+    public static partial class UiMock
+    {
+        public static readonly string[] MockScreens =
+        {
+            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
+        };
+
+        static async Task<bool> MockAt(GameApp app, LocalAuthService auth, string name)
+        {
+            if (!MockScreens.Contains(name)) return false;
+            WorldScreen screen = app.Get<WorldScreen>();
+            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+            MockWorld.Forget(hud.State);
+            hud.CloseAll();
+            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
+            foreach (UiToast t in UnityEngine.Object.FindObjectsOfType<UiToast>()) UnityEngine.Object.Destroy(t.gameObject);
+            await Task.Delay(100);
+            await WorldAt(app, auth, name == "mock-world-male" ? "M1+x=520+y=600+gender=0" : "M1+x=520+y=600+gender=1");
+            hud.SetQuickRowOpen(true, true);
+            hud.Refresh();
+            Transform root = screen.Root;
+            switch (name)
+            {
+                case "mock-world":
+                case "mock-world-male":
+                    break;
+                case "mock-self":
+                    hud.Open("self");
+                    break;
+                case "mock-item":
+                    hud.Open("self");
+                    ClickDeep(root, "Item 14");
+                    break;
+                case "mock-item-worn":
+                    hud.Open("self");
+                    ClickDeep(root, "Worn 4");
+                    break;
+                case "mock-item-phone":
+                    hud.State.equipped[4] = new Games.Core.Items.ItemStack { itemId = 286, element = 2, plus = 6, quality = 1, durability = 34, locked = true }
+                        .Stat(5, 62).Stat(2, 41).Stat(3, 39);
+                    app.Character.level = 121;
+                    hud.Open("self");
+                    ClickDeep(root, "Worn 4");
+                    break;
+                case "mock-notice":
+                    UiKit.Notice(root, "Thông báo", "Bạn đã nhận được 30.000 Xu khóa từ thư.");
+                    break;
+                case "mock-toast":
+                    UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
+                    break;
+                case "mock-item-potion":
+                    hud.Open("self");
+                    ClickDeep(root, "Item 0");
+                    break;
+                case "mock-equip":
+                    foreach (int slot in new[] { 12, 13, 14 })
+                    {
+                        hud.Open("self");
+                        await Task.Delay(100);
+                        ClickDeep(root, "Item " + slot);
+                        ClickDeep(FindDeep(root, "ItemInfo"), "Trang bị");
+                        await Task.Delay(100);
+                    }
+                    hud.CloseAll();
+                    break;
+                case "mock-mail":
+                    hud.Open("mail");
+                    ClickDeep(root, hud.State.mails[0].title);
+                    break;
+                default:
+                    if (!hud.Open(name.Substring(5))) throw new ArgumentException("WorldHud.Open không biết " + name.Substring(5));
+                    break;
+            }
+            return true;
+        }
+    }
+}

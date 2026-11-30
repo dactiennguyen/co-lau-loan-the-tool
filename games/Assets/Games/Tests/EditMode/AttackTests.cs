@@ -19,7 +19,7 @@ namespace Games.Tests
         [Test]
         public void Tick_table_is_sqci_b_and_lasts_nine_ticks()
         {
-            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 }, MotionSpec.TableB);
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 }, MotionSpec.AttackSteps);
             Assert.AreEqual(9, MapAttack.Ticks);
             Assert.AreEqual((4, 2), (AttackSpec.State, AttackSpec.Motion));
             Assert.AreEqual((int)MoveState.Attack, AttackSpec.State, "số trạng thái như sqlp.j");
@@ -41,7 +41,7 @@ namespace Games.Tests
                 Assert.AreEqual(MoveState.Attack, b.State, "tick " + i);
                 steps.Add(b.AttackStep);
             }
-            CollectionAssert.AreEqual(MotionSpec.TableB, steps);
+            CollectionAssert.AreEqual(MotionSpec.AttackSteps, steps);
             Assert.AreEqual((100f, 6 * 48f, false), (b.X, b.Y, b.FacingRight), "đứng yên, giữ hướng");
             b.Step(0, false);
             Assert.AreEqual(MoveState.Stand, b.State, "hết 9 tick thì sqlp.f(0)");

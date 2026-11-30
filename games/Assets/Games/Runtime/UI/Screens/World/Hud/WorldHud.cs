@@ -1,7 +1,7 @@
 using System;
 using Games.Core.Auth;
-using Games.Core.World;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -148,11 +148,10 @@ namespace Games.UI.Screens
                 case "quests-side": windows.Quests(1); return true;
                 case "friends": windows.Friends(); return true;
                 case "clan": windows.Clan(); return true;
-                case "clan-member": HudWindows.DemoClan(State); windows.Clan(); return true;
-                case "clan-activity": HudWindows.DemoClan(State); windows.Clan(1); return true;
-                case "clan-members": HudWindows.DemoClan(State); windows.Clan(2); return true;
-                case "clan-log": HudWindows.DemoClan(State); windows.Clan(3); return true;
-                default: return windows.OpenB(name);
+                case "clan-activity": windows.Clan(1); return true;
+                case "clan-members": windows.Clan(2); return true;
+                case "clan-log": windows.Clan(3); return true;
+                default: return windows.OpenByName(name);
             }
         }
 

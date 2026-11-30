@@ -6,9 +6,9 @@ namespace Games.Core.World
 {
     public static class MapAttack
     {
-        public static int Ticks => MotionSpec.TableB.Length;
+        public static int Ticks => MotionSpec.AttackSteps.Length;
 
-        public static int StepAt(int tick) => MotionSpec.TableB[Math.Max(0, Math.Min(tick, MotionSpec.TableB.Length - 1))];
+        public static int StepAt(int tick) => MotionSpec.AttackSteps[Math.Max(0, Math.Min(tick, MotionSpec.AttackSteps.Length - 1))];
 
         public static (float left, float top, float width, float height) Box(float x, float y, bool facingRight)
         {

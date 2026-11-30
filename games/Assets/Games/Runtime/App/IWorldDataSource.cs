@@ -1,0 +1,18 @@
+using Games.Core.Auth;
+using Games.UI.Screens;
+
+namespace Games
+{
+    public interface IWorldDataSource
+    {
+        void Seed(HudState s);
+        void Fill(HudState s, CharacterRecord c);
+        string Equip(HudState s, CharacterRecord c, int slot);
+        string Unequip(HudState s, CharacterRecord c, int kind);
+        string Repair(HudState s, int kind);
+        string Use(HudState s, int slot);
+        string Drop(HudState s, int slot);
+        void Sort(HudState s);
+        string ClaimMail(HudState s, HudState.Mail m);
+    }
+}

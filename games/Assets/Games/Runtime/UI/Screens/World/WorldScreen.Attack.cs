@@ -2,16 +2,9 @@ namespace Games.UI.Screens
 {
     public sealed partial class WorldScreen
     {
-        public bool PoseAttack(int ticks) => view != null && view.PoseAttack(ticks);
+        internal MapView View => view;
 
-        public Games.Core.World.MoveState PoseJump(int ticks)
-        {
-            if (view == null) return Games.Core.World.MoveState.Stand;
-            free = true;
-            return view.PoseJump(ticks);
-        }
-
-        public int MockSwitchTarget() => view != null ? view.SwitchTarget() : -1;
+        internal void Unfollow() => free = true;
 
         string shownTarget;
 

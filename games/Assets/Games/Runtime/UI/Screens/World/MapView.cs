@@ -101,7 +101,7 @@ namespace Games.UI.Screens
                 case MoveState.Ladder:
                     hero.Play(MotionSpec.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
                     break;
-                case MoveState.Run: hero.Play(CharacterRigSpec.Run, MotionSpec.TableC); break;
+                case MoveState.Run: hero.Play(CharacterRigSpec.Run, MotionSpec.RunSteps); break;
                 case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false); break;
                 case MoveState.Fall: hero.Play(MotionSpec.FallMotion, MotionSpec.FallDown, false); break;
                 case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;

@@ -1,0 +1,48 @@
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+using WelfareSpec = Games.UI.Specs.HudWelfareSpec;
+
+namespace Games.UI.Screens
+{
+    sealed partial class HudWindows
+    {
+        public void FirstCharge()
+        {
+            HudState s = hud.State;
+            RectTransform root = Begin("FirstCharge", false);
+            RectTransform fit = Hu.Fill(root, "Fit");
+            fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
+            RectTransform w = Hu.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
+            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, WelfareSpec.FirstCharge.FrameRect);
+            frame.raycastTarget = true;
+            Image plate = Hu.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, WelfareSpec.FirstCharge.PlateRect);
+            Hu.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+                WelfareSpec.FirstCharge.Title, Edge.TL, HudFontSpec.Outline, Color.black);
+            Image close = Hu.Img(w, "Close", HudWelfareSpec.Close, WelfareSpec.FirstCharge.CloseRect);
+            Hu.Click(close, Close);
+            const int perRow = WelfareSpec.Card.CellsPerRow;
+            const float step = WelfareSpec.Card.CellStep, gap = WelfareSpec.Card.CellGap, cardW = WelfareSpec.FirstCharge.CardW;
+            for (int i = 0; i < s.firstChargeMilestones.Count && i < WelfareSpec.FirstCharge.MaxCards; i++)
+            {
+                HudState.Milestone m = s.firstChargeMilestones[i];
+                float x = WelfareSpec.FirstCharge.CardX + WelfareSpec.FirstCharge.CardStep * i, y = WelfareSpec.FirstCharge.CardY;
+                Image card = Hu.Nine(w, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, x, y, cardW,
+                    WelfareSpec.FirstCharge.CardH);
+                Image tab = Hu.Img(card.transform, "Price", WelfareSpec.FirstCharge.PriceTab, WelfareSpec.FirstCharge.Price);
+                Hu.Txt(tab.transform, "Text", ShortQty(m.need), WelfareSpec.FirstCharge.PriceSize, GiftDark, true, TextAnchor.MiddleCenter, 0, 0,
+                    WelfareSpec.FirstCharge.Price.width, WelfareSpec.FirstCharge.Price.height);
+                int n = m.rewards.Count, rows = (n + perRow - 1) / perRow;
+                float top = WelfareSpec.FirstCharge.CellsMid - (rows * step - gap) / 2f;
+                for (int r = 0; r < n; r++)
+                {
+                    int inRow = Mathf.Min(perRow, n - (r / perRow) * perRow);
+                    float cx = (cardW - (inRow * step - gap)) / 2 + step * (r % perRow);
+                    GiftCell(card.transform, "Reward " + r, m.rewards[r], false, cx, top + step * (r / perRow));
+                }
+                Transform host = root;
+                GiftBtn(card.transform, "Nạp", true, WelfareSpec.FirstCharge.Button, () => UiKit.Toast(host, Offline));
+            }
+        }
+    }
+}
