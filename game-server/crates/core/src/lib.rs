@@ -16,6 +16,7 @@ pub mod match3;
 pub mod mobs;
 pub mod model;
 pub mod movement;
+pub mod open;
 pub mod quests;
 pub mod ranking;
 pub mod rng;

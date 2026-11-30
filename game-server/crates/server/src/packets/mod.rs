@@ -9,6 +9,7 @@ pub(crate) mod ground;
 pub(crate) mod mail;
 pub(crate) mod map;
 pub(crate) mod market;
+pub(crate) mod open;
 pub(crate) mod players;
 pub(crate) mod quests;
 pub(crate) mod ranking;

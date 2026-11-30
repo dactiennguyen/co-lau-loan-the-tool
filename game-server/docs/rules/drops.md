@@ -17,32 +17,46 @@ Như game gốc ([13-drops-items](../../../docs/app/events/13-drops-items.md#đ�
 | Tranh nhau | | món được lấy ra khỏi đất dưới khoá trước khi cộng: hai người cùng nhặt thì đúng một người được, người kia nhận "Không thể thực hiện" (câu của game gốc khi nhặt món đã mất hay mã không có, K3) |
 | Xu khóa | Vào ví, `s2c/46`, "Bạn vừa nhận được 474 Xu khóa" [Đo P3, G2] | vào ví (CharacterInfo), Notice "Bạn vừa nhận được 1.639 Xu khóa" (số viết như game, `wallet::amount_text`); tính cho nhiệm vụ ngày Nhặt xu |
 | Món | Vào ô trống, "Bạn vừa nhận được Áo Âu Lạc" [Đo K3, G2] | vào túi **đã khoá giao dịch**, giữ hệ và phẩm chất của món rơi (BagSlots); nhiều cái thì "Bạn vừa nhận được 2 Gỗ Bậc 1" [project đặt: chưa thấy câu của game cho món nhiều cái] |
-| Túi đầy | [Chưa đo] | "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (câu của game ở chỗ khác), món nằm lại trên đất (giữ mã, lúc rơi); Xu khóa vẫn nhặt được |
+| Túi đầy | "Rương đồ không đủ ô trống" [Đo: 373 lần trong log app] | cùng câu, món nằm lại trên đất (giữ mã, lúc rơi); Xu khóa vẫn nhặt được |
 | Lưu | Server gốc giữ, tắt server thì [Chưa rõ] | chỉ trong bộ nhớ (một `Mutex`, không giữ qua `.await`); tắt server là mất. Mỗi bản đồ tối đa `max_per_map` (200) món, quá thì món cũ nhất bị bỏ (GroundRemove lý do 2) [project đặt; P3: M10 khu 0 có 20 món] |
 
 Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi database) thì trả về chỗ cũ, giữ mã và lúc rơi; đã hết hạn thì không trả và người nhặt được báo món đã mất.
 
 ## Bảng đồ rơi
 
-`[[drop_band]]`, theo cấp quái. Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items`, số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy; game gốc: cùng một món rơi ra đủ ba hệ) và phẩm chất `quality` (mặc định 1 Hiếm, như mọi trang bị rơi đã thấy); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` (mỗi loại theo `chance`) vẫn rơi thêm, trước các lần bốc của bậc (cũng xuống đất). Quái không thuộc bậc nào thì chỉ rơi `drops` riêng.
+`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm.
 
-Số đo G1 (93 trận thắng cấp 7–20; ở cấp 7–10: 59/93 trận có đồ, 71 món): 63% trận thắng có đồ, trung bình 0,76 món; Xu khóa ở 44% trận thắng, Đá 20%, trang bị 10%, Trứng Gà 2%; trung bình 63 Xu khóa trên đất mỗi trận thắng ở M1. Bốc độc lập theo đúng bốn tỉ lệ này cho 60% trận có đồ (trong khoảng tin cậy 53–73%) và trung bình đúng 0,76 món (test `the_builtin_table_drops_like_the_measured_battles`).
+Hai nguồn đo:
 
-| Cấp quái | Xu khóa mỗi đống (44%) | Đá (20%) | Trang bị (10%) | Trứng Gà (2%) | Nguyên liệu (30%) |
-|---|---|---|---|---|---|
-| 1–10 | 121–148 [Đo M1, quái cấp 7–10] | cấp 1–2 [Đo] | Nón Lá, Khăn Vòng, Muôi Sắt, Nhẫn Trơn [3 món đã thấy ở M1] | có | không |
-| 11–20 | 205–250 [Đo M2, cấp 11–13] | cấp 2–3 [Đo] | Khăn Vòng, Áo Hào Kiệt, Ngư Tinh Kiếm [đã thấy ở M2], Kiếm Hào Kiệt, Rìu Âu Lạc | có | không |
-| 21–30 | 290–360 [Đoán: nội suy] | cấp 2–3 [Đoán] | mọi trang bị cấp 1 của file | có | không |
-| 31–45 | 381–476 [Đo M10 cấp 40, P3, một lần] | cấp 3–4 [Đo] | như trên | có | Gỗ, Quặng, Da, Linh Thạch Bậc 1 ×2–6 [loại, số lượng Đo; tỉ lệ Đoán] |
-| 46–59 | 490–615 [Đoán] | cấp 4–5 [Đoán] | như trên | có | Bậc 1 [Đoán] |
-| 60–79 | 640–795 [Đoán] | cấp 5–6 [Đoán] | như trên | có | Bậc 2 [Đoán] |
-| 80–99 | 1.300–1.620 [Đoán] | cấp 6–7 [Đoán] | như trên | có | Bậc 2 [Đoán] |
-| 100–150 | 1.900–2.370 [Đoán] | cấp 7–8 [Đoán] | như trên | có | Bậc 3 [Đoán] |
+- **G1** (93 trận thắng cấp 7–20, đếm tay): 63% trận thắng có đồ, trung bình 0,76 món; Xu khóa 44%, Đá 20%, trang bị 10%, Trứng Gà 2%. Dùng cho bậc 1–10 và 11–20 (test `the_builtin_table_drops_like_the_measured_battles`).
+- **Log app** (`cllt.db` của app desktop, 01–27/11, khoảng 120.000 trận thắng quái thường của 19+ nick; F3 `captures/f3-2026-11-23` là phần đầu của log này). Bỏ các trận thấp hơn mình quá 20 cấp (3.925 trận, chỉ 2 trận có đồ: luật không rơi đúng) và cộng các lần nhặt bot ghi nhầm là "Không nhặt được … đã hỏng" (15.666 lần, món thật đã vào túi). Tỉ lệ là phần trận thắng có món đó; các lần bốc độc lập (ở 101–150: tính 86,3% có đồ, đo 86,6%). [Đo]
 
-- Đống Xu khóa từ cấp 46 là **đoán**: lấy đống đo ở cấp 40 nhân với tỉ số Xu khóa nhặt trung bình mỗi trận thắng của app theo cấp người chơi ([14-npc](../../../docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): 133 ở cấp 30–49, 172 ở 50–59, 213–233 ở 60–79, 380–531 ở 80–99, 662 ở 100–109). Với bảng này Nhặt xu (500 + 50 × cấp Xu khóa) cần khoảng 12–16 trận thắng tới cấp 79, 6–8 trận từ cấp 80 (đánh quái cùng cấp), game gốc 9–22: các bậc từ 80 có lẽ đang cho nhiều Xu khóa quá.
-- Đá tăng một cấp mỗi bậc, nguyên liệu Bậc 2 từ cấp 60, Bậc 3 từ cấp 100, tỉ lệ nguyên liệu 30%, và bốn tỉ lệ của cấp 7–20 cho mọi bậc: **đoán**. Ở M10 (P3) nguyên liệu là phần lớn đồ còn nằm trên đất (13/20 món), nhưng đó là đồ người chơi bỏ lại, không phải tỉ lệ rơi.
-- Trang bị rơi là các món cấp 1 đã có trong `data/world.toml` (chỉ số cố định của món, game gốc mỗi món rơi ra có 2 chỉ số ngẫu nhiên). Game gốc ở cấp 40 rơi cả trang bị cấp 21 (Nhẫn Thái Cực, Nón Tiên Phong) mà file chưa có.
-- Món mới (`data/world.toml`, cạnh Đá): Da, Quặng, Gỗ, Linh Thạch Bậc 1–3 (mã game 592–594, 598–600, 604–606, 610–612, chồng 999); **Trứng Gà mã 10003** (mã game 3 trùng Kiếm gỗ của bộ mẫu, nên 10000 + mã như Kim Đan Dược), chưa đập được.
+| Cấp quái | Xu khóa (đống thường) | Đá | Trang bị | Trứng Gà / Linh Điểu | Nguyên liệu ×2–6 | Bình Huyết Linh (Rỗng) |
+|---|---|---|---|---|---|---|
+| 1–10 | 44%, 121–148 | 20%, cấp 1 : cấp 2 = 2 : 1 | 10%, cấp 1 | 2% / – | – | – |
+| 11–20 | 44%, 204–250 | 20%, cấp 2 : 3 = 3 : 1 | 10%, cấp 1 | 2% / – | – | – |
+| 21–30 | 40%, 292–357 | 21%, cấp 3 : 4 = 5 : 2 | 3,9%, cấp 21 | 3,0% / – | 69%, Bậc 1 | – |
+| 31–40 | 40%, 379–464 | 21%, cấp 4 : 3 = 2 : 1 | 4,6%, cấp 21 | 3,3% / 0,3% | 70%, Bậc 1 | 1,6% |
+| 41–50 | 40%, 467–571 | 20%, cấp 4 : 5 = 1 : 1 | 3,8%, cấp 21 | 3,1% / 0,3% | 71%, Bậc 1 | 1,4% |
+| 51–60 | 39%, 554–678 | 19%, cấp 5 : 4 = 4 : 1 | 1,7%, cấp 51 | 2,9% / 0,2% | 69%, Bậc 2 | 1,0% |
+| 61–70 | 40%, 642–785 | 20%, cấp 5 | 1,6%, cấp 51 | 2,8% / 0,3% | 70%, Bậc 2 | 1,2% |
+| 71–80 | 40%, 729–891 | 20%, cấp 5 | 1,8%, cấp 51 | 2,7% / 0,3% | 71%, Bậc 2 | 1,4% |
+| 81–90 | 40%, 817–998 | 19%, cấp 5 | 1,0%, cấp 51 | 3,1% / 0,3% | 70%, Bậc 2 | 1,7% |
+| 91–100 | 40%, 904–1.105 | 20%, cấp 5 | 1,1%, cấp 51 | 2,9% / 0,3% | 70%, Bậc 2 | 1,4% |
+| 101–110 | 40%, 992–1.212 | 20%, cấp 5 | không có | 2,9% / 0,3% | 70%, Bậc 3 | 1,5% |
+| 111–120 | 40%, 1.079–1.319 | 20%, cấp 5 | không có | như trên | 70%, Bậc 3 | 1,5% |
+| 121–150 | 40%, 1.166–1.426 [Đoán: theo bước] | 20%, cấp 5 | không có | như trên | 70%, Bậc 3 | 1,5% |
+
+- **Từ cấp 21 tỉ lệ gần như không đổi theo cấp**: Xu khóa 38,7–40,5%, Đá 19–21%, nguyên liệu 69–71%. Ở cấp 1–20 log app cho Xu khóa 40–42%, Đá 19–20%, trang bị 6–9% (10,4% khi cộng đồ bot bỏ qua vì sai giới tính, hệ): server giữ số G1.
+- **Trang bị đúng bậc**: quái 1–20 chỉ rơi đồ cấp 1, 21–50 đồ cấp 21, 51–100 đồ cấp 51; quái từ 101 không rơi trang bị (3 món trong 37.094 trận). Bộ mã thấy được trùng đúng bảng rơi: 30/30 món cấp 1, 30/30 cấp 21, 57/57 cấp 51 (trừ Băng Kiếm, nhẫn Luyện Ngục). Tỉ lệ trang bị là cận dưới (bot bỏ đồ sai giới tính, hệ khi bật lọc).
+- **Đá tối đa cấp 5**; từ 61 chỉ Đá cấp 5.
+- **Nguyên liệu** (Da, Quặng, Gỗ, Linh Thạch đều nhau, số lượng 2–6 đều nhau) từ quái cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101.
+- **Trứng Linh Điểu và Bình Huyết Linh (Rỗng)** từ quái cấp 31; Linh Điểu khoảng 9% số trứng.
+- **Đống Xu khóa**: đống thường bắt đầu ở 121, 204, 292, 379, 467, 554, 642, 729, 817, 904, 992, 1.079 (mỗi 10 cấp min thêm 87–88, max thêm 107; max/min ≈ 1,22).
+- **Đống gấp đôi là của cả server, theo thời gian**: trước 22/11 09:02 không có đống nào gấp đôi (0/14.000+); từ lần server khởi động lại 22/11 09:02–09:22, 100% đống ở mọi nick, mọi bậc nằm trong khoảng [2·min, 2·max] (27.972/27.972 đống của 21 nick; chẵn, lẻ ngang nhau, nên server bốc trong khoảng đã nhân đôi). Có lẽ là sự kiện nhân đôi Xu khóa [Suy luận]. Server chưa có (dùng khoảng thường).
+- **VIP**: nick có VIP nhận thêm ⌊3%⌋ mỗi lần nhặt Xu khóa, "Bạn vừa nhận được 1.805 Xu khóa (VIP +52)" (284/284 dòng của 2 nick). Server chưa có VIP.
+- Bảng trước 30/11: đoán từ cấp 46 (Xu khóa cấp 80–99 đoán 1.300–1.620, Đá tới cấp 8, nguyên liệu 30% từ 31, trang bị cấp 1 mọi bậc), rồi bảng theo F3 (thấp hơn thật vì thiếu các lần nhặt bị ghi nhầm và lẫn trận chênh > 20 cấp): đều đã thay.
+- Món rơi: Da, Quặng, Gỗ, Linh Thạch Bậc 1–3 (mã 592–594, 598–600, 604–606, 610–612), Trứng Gà (10003), Trứng Linh Điểu (10004; mã game 3, 4 trùng mã bộ mẫu nên 10000 + mã), Bình Huyết Linh (Rỗng) (16). Trứng đập được ([open.md](open.md)); Bình Huyết Linh chưa dùng được (Bạch Hổ thật), nguyên liệu chưa có Chế tạo: xem [item-catalog.md](item-catalog.md).
 
 ## Cấu hình
 
@@ -58,7 +72,7 @@ min_level = 1
 max_level = 10
 rolls = [
   { chance = 0.44, items = [41], min = 121, max = 148 },   # 41: Xu khóa, vào ví lúc nhặt
-  { chance = 0.20, items = [411, 412] },                   # Đá cấp 1–2
+  { chance = 0.20, items = [411, 411, 412] },              # Đá cấp 1 : cấp 2 = 2 : 1 (mã lặp lại)
   { chance = 0.10, items = [48, 99, 264, 306] },           # trang bị: hệ ngẫu nhiên, quality mặc định 1 (Hiếm)
   { chance = 0.02, items = [10003] },                      # Trứng Gà
 ]

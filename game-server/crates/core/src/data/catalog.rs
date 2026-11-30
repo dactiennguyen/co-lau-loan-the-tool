@@ -57,6 +57,8 @@ pub struct Catalog {
     pub smith: crate::smith::SmithRules,
     #[serde(default)]
     pub welfare: crate::welfare::WelfareRules,
+    #[serde(default, rename = "open")]
+    pub opens: Vec<crate::open::OpenDef>,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -218,6 +220,7 @@ impl Catalog {
         crate::shops::problems(self, &mut out);
         crate::smith::problems(self, &mut out);
         crate::welfare::problems(self, &mut out);
+        crate::open::problems(self, &mut out);
         out
     }
 }

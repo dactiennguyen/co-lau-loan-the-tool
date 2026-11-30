@@ -49,3 +49,11 @@ xu_khoa = 55000
 ```
 
 Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2, vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.
+
+## Giá open beta (chưa áp dụng vào server)
+
+Cửa hàng trong `data/world.toml` theo giá bản alpha (`tools/shops-from-docs.py`). Giá đo trên open beta [Đo]:
+
+- **Lái Buôn, Dược phẩm** (log app 20–25/11): Búa Sửa Chữa 500 Xu khóa (73 lần, 23 nick; world.toml 80), Hoàn Linh Dược, Kim Đan Dược 1.000 Xu khóa (world.toml 120).
+- **Trang bị cấp 51 [Xu khóa]** (log app 21–24/11, 48 lần): Nón 18.800, Áo, Giày 20.700, Nhẫn, Dây chuyền 23.500, Vũ khí 26.300 (world.toml giữ giá alpha theo từng món).
+- **Cửa hàng [Lượng]** (`s2c/1190` đọc 30/11, nick cấp 121, 23 dòng): Tăng Kinh Nghiệm 7; Tẩy Tủy Đan, Tẩy Kinh Đan, Khai Linh Đan 30; Tẩy Linh Phù 50; Bùa Tự Động 1 giờ 1; Ẩn Binh Phù 7 ngày 15, 30 ngày 50 (món mới của bảng it1 bản 33); Bùa bảo vệ sơ / trung / cao / siêu cấp 10 / 45 / 75 / 250; Vé may mắn 5; Túi vải cấp 1, 2, 4 10, cấp 5 20 (cấp 3 không bán); Chuyển hoá sơ / trung / cao cấp 30 / 75 / 250; Hỏa / Lôi / Thủy Linh Châu 30 Lượng.

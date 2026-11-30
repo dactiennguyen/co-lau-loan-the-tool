@@ -1,6 +1,6 @@
 {
- "source": "files/dyncache2/it1, it0, itv of Cờ Lau Loạn Thế 1.1.0 (2026-11-21); docs/app/events/13-drops-items.md",
- "version": 32,
+ "source": "files/dyncache2/it1, it0, itv of Cờ Lau Loạn Thế 1.1.0 (2026-11-30); docs/app/events/13-drops-items.md",
+ "version": 33,
  "types": {
   "0": "Nón",
   "1": "Áo",
@@ -788,6 +788,8 @@
   {"id":727,"name":"Bùa Tự Động 1 giờ","desc":"Hỗ trợ tự động đánh quái. Dùng để cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn. Giờ chỉ trôi khi đang bật tự động.","type":23,"icon":336,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":728,"name":"Bùa Tự Động 8 giờ","desc":"Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.","type":23,"icon":337,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":729,"name":"Bùa Tự Động 24 giờ","desc":"Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.","type":23,"icon":338,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
-  {"id":730,"name":"Rương Đá Nâng Cấp","desc":"Mở ra ngẫu nhiên 1 đá cường hoá 6,7,8","type":29,"icon":324,"graphic":-1,"elementBits":0,"level":0,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
+  {"id":730,"name":"Rương Đá Nâng Cấp","desc":"Mở ra ngẫu nhiên 1 đá cường hoá 6,7,8","type":29,"icon":324,"graphic":-1,"elementBits":0,"level":0,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":731,"name":"Ẩn Binh Phù (7 ngày)","desc":"Trong 7 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.","type":23,"icon":339,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":732,"name":"Ẩn Binh Phù (30 ngày)","desc":"Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.","type":23,"icon":340,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
  ]
 }

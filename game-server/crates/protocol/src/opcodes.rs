@@ -56,6 +56,9 @@ pub mod c2s {
     /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
     pub const RANKING_OPEN: u16 = 130;
     pub const RANKING_TAB: u16 = 131;
+    /// Đập trứng, mở rương (`docs/rules/open.md`): đập món ở một ô, hỏi bảng phí.
+    pub const OPEN_ITEM: u16 = 140;
+    pub const OPEN_FEES: u16 = 141;
 }
 
 pub mod s2c {
@@ -123,5 +126,8 @@ pub mod s2c {
     /// Bảng xếp hạng: danh sách tab, một tab (top 100 và dòng của mình).
     pub const RANKING_TABS: u16 = 130;
     pub const RANKING_LIST: u16 = 131;
+    /// Đập trứng, mở rương: bảng phí, kết quả một lần đập.
+    pub const OPEN_FEES: u16 = 140;
+    pub const OPEN_RESULT: u16 = 141;
     pub const ERROR: u16 = 255;
 }

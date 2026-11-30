@@ -20,6 +20,10 @@ pub mod boss {
     pub use crate::packets::boss::client::*;
 }
 
+pub mod open {
+    pub use crate::packets::open::client::*;
+}
+
 pub mod ranking {
     pub use crate::packets::ranking::client::*;
 }

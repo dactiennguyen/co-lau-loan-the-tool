@@ -66,6 +66,31 @@ theo. Đồ cộng vào tiềm năng (`power`, `agility`, `inner`, `vitality`, r
 nhân theo cấp cường hoá của món đó. Món hỏng (độ bền 0) không cộng gì. Công thức theo hệ:
 [characters.md](characters.md#chỉ-số).
 
+## Chỉ số trang bị
+
+Bảng `it1` của client không có chỉ số: chỉ số do server gốc bốc cho từng món. Số dưới đây rút từ 697 bản ghi món thật có mã riêng (túi, ô trang bị, đồ trên đất, Nâng cấp, Chợ trời `s2c/1192`), 471 trang bị trong header `gear` trước trận (`app/cllt.db`, F3) và khoảng của cửa hàng `s2c/1190`. 122/160 trang bị còn dùng có ít nhất một số đo. [Đo]
+
+- **Chỉ số chính theo loại**: Nón, Áo, Giày là phòng thủ; Vũ khí, Nhẫn, Dây chuyền là sức tấn công (trừ nhẫn Luyện Ngục: chỉ 50 sinh lực).
+- **Khoảng chính phẩm Hiếm +0**, giống nhau cho mọi món cùng loại và bậc (không bản ghi Hiếm nào ra ngoài):
+
+  | Loại | Bậc 1 | Bậc 21 | Bậc 51 |
+  |---|---|---|---|
+  | Vũ khí (tấn công) | 7–11 | 12–20 | 20–34 |
+  | Nón, Giày (phòng thủ) | 3–5 | 7–11 | 11–19 |
+  | Áo (phòng thủ) | 5–9 | 8–14 | 12–20 |
+  | Nhẫn, Dây chuyền (tấn công) | 5–9 | 8–14 | 11–19 |
+
+  Bậc 101 (đo 30/11 trên 145 món +0 ở Chợ trời, `s2c/1192`, nick cấp 121; Quý, Sử Thi quy về Hiếm): Vũ khí 22–38, Nón, Giày 27–45, Áo 38–64, Nhẫn, Dây chuyền 17–28.
+
+- **Phẩm chất** nhân cả khoảng: Quý × 1,15, Sử Thi × 1,30, làm tròn (638/638 bản ghi khớp; 1,1 và 1,2 bị số đo loại trừ). Đồ cấp 1 rơi ra đều Hiếm.
+- **Số dòng**: bậc 1, 21, 51 có chính + 1 phụ, riêng Vũ khí bậc 51 chính + 2 phụ; bậc 101 Nón, Nhẫn 3 dòng, Vũ khí 4 dòng. Chỉ số phụ bốc từ bộ mã theo loại: Nón {cường lực, nội lực, thân pháp, thể lực, chí mạng, sinh lực}, Áo {cường lực, nội lực, thân pháp, thể lực, sinh lực}, Vũ khí {cường lực, nội lực, thân pháp, thể lực, phòng thủ, chí mạng}, Nhẫn {cường lực, nội lực, thân pháp, thể lực, chí mạng}, Dây chuyền {cường lực, nội lực, thân pháp, chí mạng, sinh lực}, Giày {thân pháp, thể lực, chí mạng, sinh lực} (mẫu ít).
+- **Bậc 101**: Nón, Áo, Giày, Nhẫn, Dây chuyền 3 dòng (chính + 2 phụ; nón, áo, giày thường có sinh lực ~170–360, nhẫn, dây chuyền luôn có 2–5% chí mạng), Vũ khí 4 dòng (chính + 3 trong cường lực, nội lực, thân pháp, thể lực, chí mạng).
+- **Cường hoá cộng một số cố định** theo bậc món và loại chỉ số, không theo chỉ số gốc (log app, header trước trận) [Đo]: bậc 51, tổng thêm ở +1 / +3 / +4 / +5 / +6: tấn công – / 13 / – / 28 / 37; phòng thủ 3 / 12 / 18 / 24 / 31; cường lực, nội lực, thân pháp, thể lực – / 9 / 14 / 20 / 27; sinh lực 25 / 90 / 140 / 195 / 255; chí mạng +5: 3%, +6: 4%. Bậc 21: dây chuyền tấn công +5: 24, +6: 31; bậc 101: vũ khí tấn công +5→+6 thêm 11, +6→+10 thêm 64. Server hiện vẫn cộng 20% chỉ số gốc mỗi cấp (mục Thuộc tính của món): cần đổi theo bảng này khi đủ số +1…+16.
+
+**Server hiện dùng chỉ số cố định** cho mỗi món, chưa bốc ngẫu nhiên: chỉ số chính = giữa khoảng Hiếm +0 (như cửa hàng), chỉ số phụ = mẫu hay gặp nhất trên đồ thật (trung vị, về Hiếm). Bậc 101: giữa khoảng đo (Vũ khí 30, Nón, Giày 36, Áo 51, Nhẫn, Dây chuyền 22), chỉ số phụ theo mẫu Chợ trời của món. Sinh bằng `tools/items-from-data.py` từ `tools/item-stats-observed.json`. Bốc ngẫu nhiên theo khoảng, phẩm chất và chỉ số phụ cần lưu chỉ số riêng từng món (migration mới): chưa làm.
+
+Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dùng được chưa: [item-catalog.md](item-catalog.md).
+
 ## Dùng vật phẩm
 
 - Chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo "HP đã đầy" và không mất bình.

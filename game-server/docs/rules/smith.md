@@ -68,3 +68,13 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 ## Dữ liệu
 
 `[smith] npc` (0: không có Pháp sư). Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
+
+## Số đo open beta (log app 02–27/11, chưa áp dụng vào server)
+
+Từ log của app desktop (`cllt.db`, 1.010 lần nâng của 16 nick, 2.580 lần luyện). Server hiện vẫn theo bảng bản alpha ở trên; đổi sang các số này là việc tiếp theo. [Đo]
+
+- **Phí nâng cấp từ 21/11** chỉ theo loại món (món cấp 21, 51, 101 cùng phí), Xu khóa, cho +0→+1 tới +5→+6: Nhẫn, Dây chuyền 10 / 23 / 83 / 395 / 500 / 800; Nón, Áo, Giày 8 / 18 / 50 / 210 / 290 / 405; Vũ khí 30 / 70 / 205 / 975 / 1.350 / 2.100. (Log 02/11 vẫn ra phí alpha 121, 356, 820.)
+- **Tỉ lệ thật khi đủ đá tới trần**: +0→+1 80,2% (n 96, trần hiện 80%), +1→+2 74,1% (112, 75%), +2→+3 **61,5%** (130, 70%), +3→+4 59,6% (109, 65%), +4→+5 60,9% (266, 60%), +5→+6 **43,6%** (188, 55%; z ≈ −3). Tỉ lệ hiện trên cửa sổ có thể cao hơn tỉ lệ thật ở +2→+3 và +5→+6.
+- **Thất bại**: +5→+6 lùi về +4 (106/106); dưới đó giữ cấp, mất đá.
+- **Luyện đá**: phí ⌈0,4 × 4^(T−1)⌉ Xu khóa đúng tới Đá cấp 10; đủ 4 viên cùng cấp luôn thành công (2.559/2.559); Đá 8 ở tỉ lệ 60%: thành công 13/20.
+- **Chế tạo Bậc I** (02/11, 29/29 thành công): Nón 24 Da + 24 Linh Thạch Bậc 1 + 2.400 Xu; Áo Da + Gỗ; Vũ khí Quặng + Gỗ; món ra là một trang bị cấp 21 ngẫu nhiên của ô đó.

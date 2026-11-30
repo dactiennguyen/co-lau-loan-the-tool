@@ -1,0 +1,2479 @@
+{
+ "0": {
+  "name": "Hoàn Linh Dược",
+  "type": "20 Bình",
+  "deprecated": false,
+  "meaning": "Bình máu, chỉ dùng trong trận: đến lượt mình bấm Túi đồ ở cột trái bàn cờ, chạm bình để dùng (mỗi lượt 1 món, dùng là mất lượt; đấu người chơi vẫn dùng được). Mô tả ghi 'Bơm 30% sinh lực' nhưng đo 344/344 lần hồi đúng ⌊25% HP tối đa⌋ (+36 ở 145, +140 ở 561). Ngoài trận server trả 'Vật phẩm không thể sử dụng!'.",
+  "obtain": "Lái Buôn → Dược phẩm: 109 Xu (ô 0) hoặc 120 Xu khóa (ô 4, món bị khoá); quà ngày Điểm danh (×5); quà thăng cấp 30 (×10); thư Quà Alpha Test Ngày 1 (×10).",
+  "system": "dùng vật phẩm trong trận",
+  "effect": {
+   "hp_percent": 25,
+   "desc_hp_percent": 30,
+   "in_battle_only": true,
+   "ends_turn": true
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/12-skills-items.md#đo-lại-2911"
+ },
+ "1": {
+  "name": "Kim Đan Dược",
+  "type": "20 Bình",
+  "deprecated": false,
+  "meaning": "Bình nội lực, chỉ dùng trong trận (nút Túi đồ): +25 nội lực mỗi viên, đúng 1 thành (25% của 100) để dùng kỹ năng; mỗi lượt 1 món, dùng là mất lượt.",
+  "obtain": "Lái Buôn → Dược phẩm: 109 Xu (ô 1) hoặc 120 Xu khóa (ô 5); quà ngày Điểm danh (×5); quà thăng cấp 30 (×10); có thể ra từ Trứng Gà (đo 1 lần).",
+  "system": "dùng vật phẩm trong trận",
+  "effect": {
+   "mp": 25,
+   "in_battle_only": true,
+   "ends_turn": true
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/12-skills-items.md#c2s-44"
+ },
+ "2": {
+  "name": "Búa Sửa Chữa",
+  "type": "21 Búa",
+  "deprecated": false,
+  "meaning": "Sửa trang bị: 1 búa sửa 1 món về đầy độ bền (0/60 → 60/60), không tốn Xu (gói c2s/48). Món hết độ bền không cộng chỉ số nào cho tới khi sửa; dưới 10% độ bền game báo 'X sắp hỏng, hãy sửa'. Cửa sổ Tự động của game có ô 'Tự sửa đồ hỏng sau trận'.",
+  "obtain": "Lái Buôn → Dược phẩm: 73 Xu (ô 2) hoặc 80 Xu khóa (ô 6); quà ngày Điểm danh (×5); Quà Alpha Test Ngày 1 (×10).",
+  "system": "sửa đồ",
+  "effect": {
+   "repair": "full",
+   "items_per_use": 1
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/12-skills-items.md#đo-lại-2911"
+ },
+ "3": {
+  "name": "Trứng Gà",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 500 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Đã thấy ra 252 Xu khóa, 1 Huyết Thạch, 1 Kim Đan Dược.",
+  "obtain": "Quái rơi (2% trận thắng, M2 Sói Xám…); Chợ trời (1.000–9.000 Xu).",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "fee": 500,
+   "fee_currency": "xu_khoa",
+   "free_slots": 3
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "4": {
+  "name": "Trứng Linh Điểu",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 2.000 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Linh Điểu (627), có thể trứng cho ra thú cưng đó [Đoán]. Đã đập thật được (nhật ký app 21/11).",
+  "obtain": "Chưa ghi được nguồn (nick có trong túi 21/11).",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "fee": 2000,
+   "fee_currency": "xu_khoa",
+   "free_slots": 3
+  },
+  "label": "[Đo]",
+  "source": "docs/integration/rust/features.md#túi-đồ-và-trang-bị"
+ },
+ "5": {
+  "name": "Trứng Thần Ưng",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 5.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Thần Ưng (628), có thể trứng cho ra thú cưng đó [Đoán].",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "fee": 5000,
+   "fee_currency": "xu",
+   "free_slots": 3
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#5"
+ },
+ "6": {
+  "name": "Trứng Phượng Hoàng",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 15.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Phượng Hoàng (629), có thể trứng cho ra thú cưng đó [Đoán].",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "fee": 15000,
+   "fee_currency": "xu",
+   "free_slots": 3
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#6"
+ },
+ "7": {
+  "name": "Tăng Kinh Nghiệm",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": false,
+  "meaning": "x2 kinh nghiệm thắng trận trong 24 giờ kể từ lúc dùng, giờ trôi cả khi offline; dùng thêm khi còn hiệu lực thì cộng dồn (còn 8 giờ 23 phút + 24 giờ = 32 giờ 23 phút). Dùng ngoài trận ở túi (c2s/84 → s2c/84, hiệu ứng 'ef7' tỉ lệ 200000); hiện ngôi sao 'x2' dưới avatar. Xu không nhân đôi.",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 10 Lượng (ô 3); quà ngày Điểm danh; mốc tháng 28 ngày; quà thăng cấp 21 và 40; thư quà đạt cấp 20; giftcode (Open Beta, Alpha Test).",
+  "system": "dùng vật phẩm ngoài trận",
+  "effect": {
+   "exp_mult": 2,
+   "exp_hours": 24,
+   "stack_time": true,
+   "offline_ticks": true,
+   "out_of_battle_only": true
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/12-skills-items.md#x2-exp"
+ },
+ "8": {
+  "name": "Bùa May Mắn",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa tăng 5% tỉ lệ thành công khi đập (nâng cấp) đồ ở Pháp sư. Chưa thấy ở cửa hàng, đồ rơi hay trong túi nick nào; chưa đo Pháp sư còn nhận bùa này không (luật nâng cấp hiện chỉ có đá và bùa bảo vệ).",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "upgrade_rate_add": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#8"
+ },
+ "9": {
+  "name": "Kim Thạch",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế đồ ở Pháp sư → Chế tạo: 100 viên mỗi lần chế cánh (cùng 1 Lông Vũ/Vuốt Quỷ và 100 viên còn lại; thất bại mất 50) và 30 viên khi chế Băng Kiếm (20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100%). Mỗi loại phải đủ số trong một ô.",
+  "obtain": "Mở Bình Huyết Linh (Đầy); phần thưởng Bạch Hổ Thống Lĩnh. Không cửa hàng nào bán.",
+  "system": "Pháp sư: chế tạo (cánh, Băng Kiếm)",
+  "effect": {
+   "craft_wing": 100,
+   "craft_bang_kiem": 30
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "10": {
+  "name": "Huyết Thạch",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế đồ ở Pháp sư → Chế tạo: 100 viên mỗi lần chế cánh (cùng 1 Lông Vũ/Vuốt Quỷ và 100 viên còn lại; thất bại mất 50) và 30 viên khi chế Băng Kiếm (20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100%). Mỗi loại phải đủ số trong một ô.",
+  "obtain": "Mở Bình Huyết Linh (Đầy); phần thưởng Bạch Hổ Thống Lĩnh; Trứng Gà (đo 1 lần ra 1 Huyết Thạch). Không cửa hàng nào bán.",
+  "system": "Pháp sư: chế tạo (cánh, Băng Kiếm)",
+  "effect": {
+   "craft_wing": 100,
+   "craft_bang_kiem": 30
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "11": {
+  "name": "Bùa Bảo Hộ",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa 'bảo hộ đập đồ thất bại không bị mất đồ, tối đa tụt 2 cấp'. Luật nâng cấp hiện tại không làm mất đồ (thất bại tụt về mốc +4/+8/+12/+14) và đã có Bùa bảo vệ 35–38, nên có lẽ là bùa của luật cũ [Suy luận]; chưa thấy ở đâu.",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "upgrade_max_drop": 2
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#11"
+ },
+ "12": {
+  "name": "Trứng Thần Long",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 35.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Thần Long (630), có thể trứng cho ra thú cưng đó [Đoán].",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "fee": 35000,
+   "fee_currency": "xu",
+   "free_slots": 3
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#12"
+ },
+ "13": {
+  "name": "Lông Vũ",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Mảnh hiếm chế Cánh Tiên (393) ở Pháp sư → Chế tạo → Chế tạo cánh: 1 mảnh + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công, không tốn Xu; thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch.",
+  "obtain": "Cơ hội khi mở Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm (642).",
+  "system": "Pháp sư: chế tạo (cánh)",
+  "effect": {
+   "craft": 393,
+   "chance_percent": 50,
+   "fail_lose": {
+    "self": 1,
+    "9": 50,
+    "10": 50
+   }
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "14": {
+  "name": "Vuốt Quỷ",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Mảnh hiếm chế Cánh Quỷ (396) ở Pháp sư → Chế tạo → Chế tạo cánh: 1 mảnh + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công, không tốn Xu; thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch.",
+  "obtain": "Cơ hội khi mở Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm (642).",
+  "system": "Pháp sư: chế tạo (cánh)",
+  "effect": {
+   "craft": 396,
+   "chance_percent": 50,
+   "fail_lose": {
+    "self": 1,
+    "9": 50,
+    "10": 50
+   }
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "15": {
+  "name": "Bí Ngô",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Halloween (bí ngô) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#15"
+ },
+ "16": {
+  "name": "Bình Huyết Linh (Rỗng)",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bình rỗng để lấy nguyên liệu cánh: mặc Băng Kiếm (292, cấp 51) và mang bình trong túi khi đánh Bạch Hổ Thống Lĩnh; gây đủ sát thương thì bình thành Bình Huyết Linh (Đầy), tối đa 3 bình mỗi lần boss xuất hiện. Không mặc Băng Kiếm thì server báo 'Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh'.",
+  "obtain": "Lái Buôn → Dược phẩm 4.000 Xu (ô 415); Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm đổi 1 bình (đã khoá, đo O1).",
+  "system": "Bạch Hổ",
+  "effect": {
+   "boss_fill": true,
+   "max_per_boss": 3,
+   "requires_weapon": 292
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "17": {
+  "name": "Bình Huyết Linh (Đầy)",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Bình đã làm đầy ở Bạch Hổ: mở (Dùng) để nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ, nguyên liệu chế cánh.",
+  "obtain": "Bình Huyết Linh (Rỗng) được làm đầy khi đánh Bạch Hổ với Băng Kiếm.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "gives": [
+    9,
+    10
+   ],
+   "chance_gives": [
+    13,
+    14
+   ]
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#17"
+ },
+ "18": {
+  "name": "Hỏa Linh Châu",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Hỏa [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu.",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi).",
+  "system": "đổi hệ trang bị",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#18"
+ },
+ "19": {
+  "name": "Lôi Linh Châu",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Lôi [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu.",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi).",
+  "system": "đổi hệ trang bị",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#19"
+ },
+ "20": {
+  "name": "Thủy Linh Châu",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Thủy [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu.",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi).",
+  "system": "đổi hệ trang bị",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#20"
+ },
+ "21": {
+  "name": "Băng Tâm",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu Băng Kiếm: Pháp sư → Chế tạo → Chế Băng Kiếm cần 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch (100%, mặc vào thì khoá giao dịch). Hoặc Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng) (Đổi 1, 5 bình hay hết; không tốn Xu).",
+  "obtain": "Lái Buôn → Dược phẩm 500 Xu (ô cửa hàng 487).",
+  "system": "Pháp sư: chế tạo (Băng Kiếm, đổi bình)",
+  "effect": {
+   "craft_bang_kiem": 20,
+   "exchange_bottle": 8
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "22": {
+  "name": "Hộp Quà Noel",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#22"
+ },
+ "23": {
+  "name": "Tất Noel Đỏ",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#23"
+ },
+ "24": {
+  "name": "Tất Noel Xanh",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#24"
+ },
+ "25": {
+  "name": "Bao Lì Xì",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết (lì xì) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#25"
+ },
+ "26": {
+  "name": "Dừa",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: một trong năm quả 'cầu–dừa–đủ–xoài' (Mãng Cầu, Dừa, Đu Đủ, Xoài, Sung), có lẽ gom đủ để có Mâm Ngũ Quả (31) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#26"
+ },
+ "27": {
+  "name": "Sung",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: một trong năm quả 'cầu–dừa–đủ–xoài' (Mãng Cầu, Dừa, Đu Đủ, Xoài, Sung), có lẽ gom đủ để có Mâm Ngũ Quả (31) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#27"
+ },
+ "28": {
+  "name": "Xoài",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: một trong năm quả 'cầu–dừa–đủ–xoài' (Mãng Cầu, Dừa, Đu Đủ, Xoài, Sung), có lẽ gom đủ để có Mâm Ngũ Quả (31) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#28"
+ },
+ "29": {
+  "name": "Đu Đủ",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: một trong năm quả 'cầu–dừa–đủ–xoài' (Mãng Cầu, Dừa, Đu Đủ, Xoài, Sung), có lẽ gom đủ để có Mâm Ngũ Quả (31) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#29"
+ },
+ "30": {
+  "name": "Mãng Cầu",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: một trong năm quả 'cầu–dừa–đủ–xoài' (Mãng Cầu, Dừa, Đu Đủ, Xoài, Sung), có lẽ gom đủ để có Mâm Ngũ Quả (31) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#30"
+ },
+ "31": {
+  "name": "Mâm Ngũ Quả",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: Tết: có lẽ ghép từ năm loại quả 26–30 rồi đổi quà [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#31"
+ },
+ "32": {
+  "name": "Bùa Xanh",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: chưa rõ dịp [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#32"
+ },
+ "33": {
+  "name": "Hộp Quà Ác Ma",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: có lẽ Halloween (ác ma) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#33"
+ },
+ "34": {
+  "name": "Ấn Rồng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vật phẩm sự kiện theo dịp; dịp: chưa rõ dịp, có lẽ năm Rồng [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu.",
+  "obtain": "Sự kiện theo mùa (chưa có nguồn trong repo).",
+  "system": "sự kiện",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#34"
+ },
+ "35": {
+  "name": "Bùa bảo vệ sơ cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa bảo vệ khi nâng cấp ở Pháp sư → Nâng cấp: đặt cùng đá (c2s/97 loại 1); nâng thất bại thì món giữ nguyên cấp thay vì tụt về mốc +4/+8/+12/+14. Dùng cho lần nâng tới +8 (mô tả: 'từ cấp 1 đến cấp 8'). Bùa mất cả khi thành công lẫn thất bại; chỉ có ích ở lần nâng có thể tụt cấp (+5–7, +9–11, +13, +15).",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 10 Lượng (ô 301), món chưa khoá; mốc Điểm danh tháng 21 ngày.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "protect_upgrade_max_plus": 8,
+   "consumed_on_success": true
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#thất-bại-và-bùa"
+ },
+ "36": {
+  "name": "Bùa bảo vệ trung cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa bảo vệ khi nâng cấp ở Pháp sư → Nâng cấp: đặt cùng đá (c2s/97 loại 1); nâng thất bại thì món giữ nguyên cấp thay vì tụt về mốc +4/+8/+12/+14. Dùng cho lần nâng tới +12 (mô tả: 'từ cấp 1 đến cấp 12'). Bùa mất cả khi thành công lẫn thất bại; chỉ có ích ở lần nâng có thể tụt cấp (+5–7, +9–11, +13, +15).",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 45 Lượng (ô 302), món chưa khoá; quà thăng cấp 101.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "protect_upgrade_max_plus": 12,
+   "consumed_on_success": true
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Trang bị 6 bậc, cường hoá +16"
+ },
+ "37": {
+  "name": "Bùa bảo vệ cao cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa bảo vệ khi nâng cấp ở Pháp sư → Nâng cấp: đặt cùng đá (c2s/97 loại 1); nâng thất bại thì món giữ nguyên cấp thay vì tụt về mốc +4/+8/+12/+14. Dùng cho lần nâng tới +14 (mô tả: 'từ cấp 1 đến cấp 14'). Bùa mất cả khi thành công lẫn thất bại; chỉ có ích ở lần nâng có thể tụt cấp (+5–7, +9–11, +13, +15).",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 150 Lượng (ô 303), món chưa khoá.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "protect_upgrade_max_plus": 14,
+   "consumed_on_success": true
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Trang bị 6 bậc, cường hoá +16"
+ },
+ "38": {
+  "name": "Bùa bảo vệ siêu cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bùa bảo vệ khi nâng cấp ở Pháp sư → Nâng cấp: đặt cùng đá (c2s/97 loại 1); nâng thất bại thì món giữ nguyên cấp thay vì tụt về mốc +4/+8/+12/+14. Dùng cho lần nâng tới +16 (mô tả: 'từ cấp 1 đến cấp 16'). Bùa mất cả khi thành công lẫn thất bại; chỉ có ích ở lần nâng có thể tụt cấp (+5–7, +9–11, +13, +15).",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 350 Lượng (ô 304), món chưa khoá.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {
+   "protect_upgrade_max_plus": 16,
+   "consumed_on_success": true
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Trang bị 6 bậc, cường hoá +16"
+ },
+ "39": {
+  "name": "Vé may mắn",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Vé lật hình: nút Sự kiện (góc trên phải) → Lật hình may mắn, mỗi lượt lật tốn 1 vé; chạm 1 trong 9 ô rồi bấm Chọn, quà của ô vào hành trang; Lật x10 cần ít nhất 10 vé; hành trang đầy thì dừng lật.",
+  "obtain": "Cửa hàng [Lượng] của Lái Buôn 5 Lượng (ô 306); quà ngày Điểm danh (×1); mốc Điểm danh tháng 7 ngày và 28 ngày.",
+  "system": "lật hình may mắn",
+  "effect": {
+   "lottery_flips": 1
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Phúc lợi/Sự kiện"
+ },
+ "40": {
+  "name": "Xu",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Xu: tiền dùng ở Chợ trời, góp quân lương, chế tạo trang bị, cửa hàng [Xu]. Mã này là tiền ở dạng vật phẩm trong thư quà và đồ rơi trên đất: số lượng = số tiền, nhặt hay nhận thư thì cộng thẳng vào ví, không chiếm ô túi.",
+  "obtain": "Bán đồ ở Chợ trời, Điểm năng động, đổi Lượng.",
+  "system": "tiền tệ",
+  "effect": {
+   "currency": "xu"
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/13-drops-items.md#trả-lời-nhanh"
+ },
+ "41": {
+  "name": "Xu khóa",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Xu khóa: tiền mua đồ ở cửa hàng NPC (đồ mua bị khoá giao dịch) và trả phí cường hoá/Pháp sư; thiếu thì lấy cả Xu. Mã này là tiền ở dạng vật phẩm trong thư quà và đồ rơi trên đất: số lượng = số tiền, nhặt hay nhận thư thì cộng thẳng vào ví, không chiếm ô túi.",
+  "obtain": "Quái rơi (44% trận thắng, 121–2.370 mỗi đống tuỳ map), nhiệm vụ ngày, Phúc lợi, đầy thanh Vàng 10.000.",
+  "system": "tiền tệ",
+  "effect": {
+   "currency": "xu_khoa"
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/13-drops-items.md#trả-lời-nhanh"
+ },
+ "42": {
+  "name": "Lượng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Lượng: tiền nạp, dùng cho Nâng cấp [Cẩn thận], cửa hàng [Lượng], Bảo Điển, chat Thế giới (1 Lượng/tin), lập sứ quân (500), đổi 50 Lượng lấy 50.000 Xu hoặc 55.000 Xu khóa ở Hương Lão Trần Bá. Mã này là tiền ở dạng vật phẩm trong thư quà và đồ rơi trên đất: số lượng = số tiền, nhặt hay nhận thư thì cộng thẳng vào ví, không chiếm ô túi.",
+  "obtain": "Nạp tiền; thư quà (giftcode, đền bù).",
+  "system": "tiền tệ",
+  "effect": {
+   "currency": "luong"
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/13-drops-items.md#trả-lời-nhanh"
+ },
+ "43": {
+  "name": "Đá cấp 9",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Cùng tên, cùng mô tả 'Nguyên liệu nâng cấp vật phẩm' với Đá cấp 9 (mã 419) nhưng là loại 22. Chưa thấy ở túi, đồ rơi hay cửa hàng; chưa biết Pháp sư có nhận để nâng cấp, luyện đá không.",
+  "obtain": "Chưa thấy.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "44": {
+  "name": "Xu khóa",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Bản thứ hai của Xu khóa (mô tả chỉ ghi 'Xu khóa'); chưa thấy trong thư, đồ rơi hay túi nào. Có lẽ là mã cũ trùng với 41 [Đoán].",
+  "obtain": "Chưa thấy.",
+  "system": "tiền tệ",
+  "effect": {},
+  "label": "[Đoán]",
+  "source": "data/items.json#44"
+ },
+ "45": {
+  "name": "Đá cấp 11",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Cùng tên, cùng mô tả 'Nguyên liệu nâng cấp vật phẩm' với Đá cấp 11 (mã 421) nhưng là loại 22. Chưa thấy ở túi, đồ rơi hay cửa hàng; chưa biết Pháp sư có nhận để nâng cấp, luyện đá không.",
+  "obtain": "Chưa thấy.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "46": {
+  "name": "Đá cấp 12",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Cùng tên, cùng mô tả 'Nguyên liệu nâng cấp vật phẩm' với Đá cấp 12 (mã 422) nhưng là loại 22. Chưa thấy ở túi, đồ rơi hay cửa hàng; chưa biết Pháp sư có nhận để nâng cấp, luyện đá không.",
+  "obtain": "Chưa thấy.",
+  "system": "Pháp sư: nâng cấp",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "47": {
+  "name": "Tẩy Tủy Đan",
+  "type": "24 Tẩy điểm",
+  "deprecated": false,
+  "meaning": "Tẩy điểm tiềm năng: lấy lại toàn bộ điểm đã cộng vào Cường Lực, Nội Lực, Thân Pháp, Thể Lực để cộng lại (Chức năng → Nhân vật → Chỉ số).",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Cửa hàng [Lượng] của Lái Buôn 30 Lượng (ô 305).",
+  "system": "tẩy điểm",
+  "effect": {
+   "reset": "potential"
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Nhân vật/Chỉ số"
+ },
+ "393": {
+  "name": "Cánh Tiên",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Lông Vũ + 100 Kim Thạch + 100 Huyết Thạch (50%).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "394": {
+  "name": "Cánh Tiên cấp 2",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Quà VIP 10 (theo mô tả món).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "395": {
+  "name": "Cánh Tiên cấp 3",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Quà VIP 11 (theo mô tả món).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "396": {
+  "name": "Cánh Quỷ",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch (50%).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "397": {
+  "name": "Cánh Quỷ cấp 2",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Quà VIP 10 (theo mô tả món).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "398": {
+  "name": "Cánh Quỷ cấp 3",
+  "type": "4 Cánh",
+  "deprecated": false,
+  "meaning": "Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được.",
+  "obtain": "Quà VIP 10 (theo mô tả món).",
+  "system": "trang bị: cánh",
+  "effect": {
+   "equip_slot": "wing",
+   "fly": true,
+   "revive_per_battle": 1,
+   "revive_hp_percent": 30,
+   "max_plus": 16
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Trang bị/Chế cánh"
+ },
+ "399": {
+  "name": "Huyết Châu",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán].",
+  "obtain": "Chưa thấy.",
+  "system": "thú cưng",
+  "effect": {},
+  "label": "[Đoán]",
+  "source": "docs/app/events/13-drops-items.md#bảng-vật-phẩm"
+ },
+ "400": {
+  "name": "Huyết Châu",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán].",
+  "obtain": "Chưa thấy.",
+  "system": "thú cưng",
+  "effect": {},
+  "label": "[Đoán]",
+  "source": "docs/app/events/13-drops-items.md#bảng-vật-phẩm"
+ },
+ "401": {
+  "name": "Huyết Châu",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán].",
+  "obtain": "Chưa thấy.",
+  "system": "thú cưng",
+  "effect": {},
+  "label": "[Đoán]",
+  "source": "docs/app/events/13-drops-items.md#bảng-vật-phẩm"
+ },
+ "411": {
+  "name": "Đá cấp 1",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 1 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Quái M1, M2 (Sơn Tặc, Chỉ Huy Sơn Tặc); Tách đá (+1 trả 2 viên). Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 1,
+   "value": 1
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "412": {
+  "name": "Đá cấp 2",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 4 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Quái M1, M2; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 2,
+   "value": 4
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "413": {
+  "name": "Đá cấp 3",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 16 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Quái M2, M10 Cửu Phong; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 3,
+   "value": 16
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "414": {
+  "name": "Đá cấp 4",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 64 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Quái M10 Cửu Phong; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 4,
+   "value": 64
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "415": {
+  "name": "Đá cấp 5",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 256 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Luyện; quà ngày Điểm danh (×2); quà online 60 phút; quà tham gia Bạch Hổ; thư quà đạt cấp 20. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 5,
+   "value": 256
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "416": {
+  "name": "Đá cấp 6",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 1.024 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 2 Lượng (ô 404); luyện; Điểm danh; quà online 180 phút; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 6,
+   "value": 1024
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "417": {
+  "name": "Đá cấp 7",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 4.096 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 7 Lượng (ô 405); luyện; Điểm danh, mốc tháng 14 ngày; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 7,
+   "value": 4096
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "418": {
+  "name": "Đá cấp 8",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 16.384 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng (ô 406); luyện; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 8,
+   "value": 16384
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "419": {
+  "name": "Đá cấp 9",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 65.536 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 120 Lượng (ô 407); luyện; quà thăng cấp 75 (×3). Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 9,
+   "value": 65536
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "420": {
+  "name": "Đá cấp 10",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 262.144 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 480 Lượng (ô 408); luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 10,
+   "value": 262144
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "421": {
+  "name": "Đá cấp 11",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 1.048.576 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 1.900 Lượng (ô 409); luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 11,
+   "value": 1048576
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "422": {
+  "name": "Đá cấp 12",
+  "type": "10 Đá nâng cấp",
+  "deprecated": false,
+  "meaning": "Đá nâng cấp, giá trị 4.194.304 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29.",
+  "obtain": "Chỉ luyện (4 Đá cấp 11), không bán. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá.",
+  "system": "Pháp sư: nâng cấp, luyện đá",
+  "effect": {
+   "stone_level": 12,
+   "value": 4194304
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#các-loại-đá"
+ },
+ "423": {
+  "name": "Thú cưng Slime",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Slime ở Chợ trời có +16 thể lực (CT1), giá rẻ nhất 1.000 Xu); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sinh lực, 1% hấp thu sát thương (2 nick; một con 3% / 2%).",
+  "obtain": "Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. Có trong túi nick một nick (mở khoá ô 2).",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Đo]",
+  "source": "captures/game-assets-137/cam-nang.json#Nhân vật/Thú cưng"
+ },
+ "424": {
+  "name": "Thú cưng Chồn nhỏ",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Chồn nhỏ của symap có +19 cường lực (R3)); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sức tấn công, 1% đánh xuyên giáp (3 nick); con +8 có thêm 3% sinh lực, 9% sát thương kỹ năng lên quái, 3% kinh nghiệm, 6% sức tấn công, 3% sát thương đánh thường lên quái.",
+  "obtain": "Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác.",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Đo]",
+  "source": "captures/game-assets-137/cam-nang.json#Nhân vật/Thú cưng"
+ },
+ "425": {
+  "name": "Thú cưng Dơi nhỏ",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (bay theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng; không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% chí mạng, 1% cản đòn (3 nick).",
+  "obtain": "Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác.",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Đo]",
+  "source": "captures/game-assets-137/cam-nang.json#Nhân vật/Thú cưng"
+ },
+ "426": {
+  "name": "Ngừng dùng",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": true,
+  "meaning": "Mẫu cũ của Thú cưng Slime (cùng hình 9302), thành 'Ngừng dùng' ở bảng 29.",
+  "obtain": "Không còn phát.",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/13-drops-items.md#bảng-29"
+ },
+ "427": {
+  "name": "Tân binh Cờ Lau",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho tân thủ Cờ Lau Loạn Thế. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Chưa có nguồn (dành cho tân thủ).",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#427"
+ },
+ "428": {
+  "name": "Fan Cứng",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Fan Cứng của fanpage game. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Sự kiện fanpage (theo mô tả).",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#428"
+ },
+ "429": {
+  "name": "Streamer",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho streamer của game (colauloanthe.vn). Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Chương trình streamer (theo mô tả).",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#429"
+ },
+ "430": {
+  "name": "Cờ Lau Loạn Thế",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu mang tên game. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Chưa có nguồn.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#430"
+ },
+ "431": {
+  "name": "Danh hiệu 'Top 3' (ngừng dùng)",
+  "type": "7 Danh hiệu",
+  "deprecated": true,
+  "meaning": "Danh hiệu 'Top 3' cũ, ngừng dùng từ V37, không cấp nữa. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Không còn phát.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#431"
+ },
+ "432": {
+  "name": "Túi vải cấp 1",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Túi vải cấp 1: dùng để mở rộng hành trang thêm 6 ô. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 10 Lượng [Đo 30/11]. Cửa hàng [Lượng] 10 Lượng (ô 307).",
+  "system": "mở rộng túi",
+  "effect": {
+   "bag_slots": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/15-shops.md#túi-đầy"
+ },
+ "433": {
+  "name": "Túi vải cấp 2",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Túi vải cấp 2: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 1. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 10 Lượng [Đo 30/11]. Cửa hàng [Lượng] 12 Lượng (ô 403).",
+  "system": "mở rộng túi",
+  "effect": {
+   "bag_slots": 6,
+   "after": 432
+  },
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/15-shops.md#túi-đầy"
+ },
+ "592": {
+  "name": "Da Bậc 1",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 1,
+   "craft_gear_level": 21,
+   "per_craft": 24,
+   "xu": 2400
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "593": {
+  "name": "Da Bậc 2",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 2,
+   "craft_gear_level": 51,
+   "per_craft": 24,
+   "xu": 26500
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "594": {
+  "name": "Da Bậc 3",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 3,
+   "craft_gear_level": 101,
+   "per_craft": 24,
+   "xu": 90000
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "595": {
+  "name": "Da Bậc 4",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 4
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#595"
+ },
+ "596": {
+  "name": "Da Bậc 5",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#596"
+ },
+ "597": {
+  "name": "Da Bậc 6",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#597"
+ },
+ "598": {
+  "name": "Quặng Bậc 1",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 1,
+   "craft_gear_level": 21,
+   "per_craft": 24,
+   "xu": 2400
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "599": {
+  "name": "Quặng Bậc 2",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 2,
+   "craft_gear_level": 51,
+   "per_craft": 24,
+   "xu": 26500
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "600": {
+  "name": "Quặng Bậc 3",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 3,
+   "craft_gear_level": 101,
+   "per_craft": 24,
+   "xu": 90000
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "601": {
+  "name": "Quặng Bậc 4",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 4
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#601"
+ },
+ "602": {
+  "name": "Quặng Bậc 5",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#602"
+ },
+ "603": {
+  "name": "Quặng Bậc 6",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#603"
+ },
+ "604": {
+  "name": "Gỗ Bậc 1",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 1,
+   "craft_gear_level": 21,
+   "per_craft": 24,
+   "xu": 2400
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "605": {
+  "name": "Gỗ Bậc 2",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 2,
+   "craft_gear_level": 51,
+   "per_craft": 24,
+   "xu": 26500
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "606": {
+  "name": "Gỗ Bậc 3",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 3,
+   "craft_gear_level": 101,
+   "per_craft": 24,
+   "xu": 90000
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "607": {
+  "name": "Gỗ Bậc 4",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 4
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#607"
+ },
+ "608": {
+  "name": "Gỗ Bậc 5",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#608"
+ },
+ "609": {
+  "name": "Gỗ Bậc 6",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#609"
+ },
+ "610": {
+  "name": "Linh Thạch Bậc 1",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 1,
+   "craft_gear_level": 21,
+   "per_craft": 24,
+   "xu": 2400
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "611": {
+  "name": "Linh Thạch Bậc 2",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 2,
+   "craft_gear_level": 51,
+   "per_craft": 24,
+   "xu": 26500
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "612": {
+  "name": "Linh Thạch Bậc 3",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý).",
+  "obtain": "Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map).",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 3,
+   "craft_gear_level": 101,
+   "per_craft": 24,
+   "xu": 90000
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chế-tạo"
+ },
+ "613": {
+  "name": "Linh Thạch Bậc 4",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 4
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#613"
+ },
+ "614": {
+  "name": "Linh Thạch Bậc 5",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#614"
+ },
+ "615": {
+  "name": "Linh Thạch Bậc 6",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'.",
+  "obtain": "Chưa mở.",
+  "system": "Pháp sư: chế tạo (trang bị)",
+  "effect": {
+   "craft_tier": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#615"
+ },
+ "616": {
+  "name": "Chuyển hoá trang bị sơ cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Chuyển cấp cường hoá: Pháp sư → Nâng cấp → Chuyển hoá trang bị, đặt món nguồn đã cường hoá (tối đa +10), món đích +0 cùng loại, bậc bằng hoặc cao hơn, và 1 vật phẩm này; luôn thành công, không tốn Xu; nguồn về +0, đích lên đúng cấp của nguồn (chặn ở trần của đích) và bị khoá giao dịch. Món có hạn dùng không chuyển hoá được.",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng (ô 480).",
+  "system": "Pháp sư: chuyển hoá",
+  "effect": {
+   "transmute_max_plus": 10
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chuyển-hoá"
+ },
+ "617": {
+  "name": "Chuyển hoá trang bị trung cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Chuyển cấp cường hoá: Pháp sư → Nâng cấp → Chuyển hoá trang bị, đặt món nguồn đã cường hoá (tối đa +13), món đích +0 cùng loại, bậc bằng hoặc cao hơn, và 1 vật phẩm này; luôn thành công, không tốn Xu; nguồn về +0, đích lên đúng cấp của nguồn (chặn ở trần của đích) và bị khoá giao dịch. Món có hạn dùng không chuyển hoá được.",
+  "obtain": "Cửa hàng [Lượng] 150 Lượng (ô 481); quà thăng cấp 51.",
+  "system": "Pháp sư: chuyển hoá",
+  "effect": {
+   "transmute_max_plus": 13
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chuyển-hoá"
+ },
+ "618": {
+  "name": "Chuyển hoá trang bị cao cấp",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Chuyển cấp cường hoá: Pháp sư → Nâng cấp → Chuyển hoá trang bị, đặt món nguồn đã cường hoá (tối đa +16), món đích +0 cùng loại, bậc bằng hoặc cao hơn, và 1 vật phẩm này; luôn thành công, không tốn Xu; nguồn về +0, đích lên đúng cấp của nguồn (chặn ở trần của đích) và bị khoá giao dịch. Món có hạn dùng không chuyển hoá được.",
+  "obtain": "Cửa hàng [Lượng] 500 Lượng (ô 482).",
+  "system": "Pháp sư: chuyển hoá",
+  "effect": {
+   "transmute_max_plus": 16
+  },
+  "label": "[Đo]",
+  "source": "docs/app/events/16-upgrade.md#chuyển-hoá"
+ },
+ "619": {
+  "name": "Túi vải cấp 3",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Túi vải cấp 3: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 2. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "mở rộng túi",
+  "effect": {
+   "bag_slots": 6,
+   "after": 433
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#619"
+ },
+ "620": {
+  "name": "Túi vải cấp 4",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Túi vải cấp 4: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 3. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 10 Lượng [Đo 30/11]. Chưa có nguồn trong repo.",
+  "system": "mở rộng túi",
+  "effect": {
+   "bag_slots": 6,
+   "after": 619
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#620"
+ },
+ "621": {
+  "name": "Túi vải cấp 5",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Túi vải cấp 5: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 4; dùng được nhiều lần tới tối đa 90 ô. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
+  "obtain": "Cửa hàng [Lượng] 20 Lượng [Đo 30/11]. Chưa có nguồn trong repo.",
+  "system": "mở rộng túi",
+  "effect": {
+   "bag_slots": 6,
+   "after": 620,
+   "repeatable": true,
+   "max_bag": 90
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#621"
+ },
+ "622": {
+  "name": "Ngừng dùng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": true,
+  "meaning": "Mẫu giữ chỗ của túi vải cấp 6–8 cũ, không phát cho người chơi.",
+  "obtain": "Không phát.",
+  "system": "mở rộng túi",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#622"
+ },
+ "623": {
+  "name": "Ngừng dùng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": true,
+  "meaning": "Mẫu giữ chỗ của túi vải cấp 6–8 cũ, không phát cho người chơi.",
+  "obtain": "Không phát.",
+  "system": "mở rộng túi",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#623"
+ },
+ "624": {
+  "name": "Ngừng dùng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": true,
+  "meaning": "Mẫu giữ chỗ của túi vải cấp 6–8 cũ, không phát cho người chơi.",
+  "obtain": "Không phát.",
+  "system": "mở rộng túi",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#624"
+ },
+ "625": {
+  "name": "Thẻ tuần",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Thẻ tuần: dùng để kích hoạt thẻ, mỗi ngày nhận quà trong 7 ngày. Chưa thấy cửa sổ hay gói nhận quà thẻ trong repo, quà mỗi ngày chưa biết.",
+  "obtain": "Chưa có nguồn; thường là gói nạp [Đoán].",
+  "system": "dùng vật phẩm ngoài trận (thẻ quà ngày)",
+  "effect": {
+   "daily_gift_days": 7
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#625"
+ },
+ "626": {
+  "name": "Thẻ tháng",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Thẻ tháng: dùng để kích hoạt thẻ, mỗi ngày nhận quà trong 30 ngày. Chưa thấy cửa sổ hay gói nhận quà thẻ trong repo, quà mỗi ngày chưa biết.",
+  "obtain": "Chưa có nguồn; thường là gói nạp [Đoán].",
+  "system": "dùng vật phẩm ngoài trận (thẻ quà ngày)",
+  "effect": {
+   "daily_gift_days": 30
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#626"
+ },
+ "627": {
+  "name": "Thú cưng Linh Điểu",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Linh Điểu, có lẽ ra từ trứng đó [Đoán].",
+  "obtain": "Chưa có nguồn; có lẽ Trứng Linh Điểu [Đoán].",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#627"
+ },
+ "628": {
+  "name": "Thú cưng Thần Ưng",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Thần Ưng, có lẽ ra từ trứng đó [Đoán].",
+  "obtain": "Chưa có nguồn; có lẽ Trứng Thần Ưng [Đoán].",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#628"
+ },
+ "629": {
+  "name": "Thú cưng Phượng Hoàng",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Phượng Hoàng, có lẽ ra từ trứng đó [Đoán].",
+  "obtain": "Chưa có nguồn; có lẽ Trứng Phượng Hoàng [Đoán].",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#629"
+ },
+ "630": {
+  "name": "Thú cưng Thần Long",
+  "type": "5 Huyết Châu, thú cưng",
+  "deprecated": false,
+  "meaning": "Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Thần Long, có lẽ ra từ trứng đó [Đoán].",
+  "obtain": "Chưa có nguồn; có lẽ Trứng Thần Long [Đoán].",
+  "system": "thú cưng",
+  "effect": {
+   "equip_slot": "pet"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#630"
+ },
+ "631": {
+  "name": "Danh hiệu VIP 1",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 1. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 1 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 1
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#631"
+ },
+ "632": {
+  "name": "Danh hiệu VIP 2",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 2. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 2 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 2
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#632"
+ },
+ "633": {
+  "name": "Danh hiệu VIP 3",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 3. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 3 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 3
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#633"
+ },
+ "634": {
+  "name": "Danh hiệu VIP 4",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 4. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 4 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 4
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#634"
+ },
+ "635": {
+  "name": "Danh hiệu VIP 5",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 5. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 5 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 5
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#635"
+ },
+ "636": {
+  "name": "Danh hiệu VIP 6",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 6. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 6 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 6
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#636"
+ },
+ "637": {
+  "name": "Danh hiệu VIP 7",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 7. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 7 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 7
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#637"
+ },
+ "638": {
+  "name": "Danh hiệu VIP 8",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 8. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 8 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 8
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#638"
+ },
+ "639": {
+  "name": "Danh hiệu VIP 9",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 9. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 9 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 9
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#639"
+ },
+ "640": {
+  "name": "Danh hiệu VIP 10",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu dành cho VIP 10. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Quà cấp VIP 10 ở Đặc quyền (nút Tích lũy → VIP; VIP theo tổng Lượng đã nạp) [Suy luận].",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "vip": 10
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#640"
+ },
+ "641": {
+  "name": "Danh hiệu mùa Bảo Điển 2",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu mùa 2, phần thưởng cấp 30 của Bảo Điển Cao Cấp (Chức năng → Bảo điển; cột Cao Cấp mua bằng Lượng). Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Bảo Điển mùa 2, cấp 30, cột Cao Cấp.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "season": 2
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#641"
+ },
+ "642": {
+  "name": "Rương nguyên liệu hiếm",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Rương mở ra ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ, mảnh hiếm để chế cánh.",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "gives_one_of": [
+    13,
+    14
+   ]
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#642"
+ },
+ "645": {
+  "name": "Tẩy Kinh Đan",
+  "type": "24 Tẩy điểm",
+  "deprecated": false,
+  "meaning": "Tẩy điểm kỹ năng: đưa mọi kỹ năng về cấp 0 và trả lại toàn bộ điểm kỹ năng đã cộng (học lại ở Chức năng → Nhân vật → Kỹ năng).",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Cửa hàng [Lượng] của Lái Buôn 30 Lượng (ô 488).",
+  "system": "tẩy điểm",
+  "effect": {
+   "reset": "skills"
+  },
+  "label": "[Cẩm nang]",
+  "source": "captures/game-assets-137/cam-nang.json#Nhân vật/Kỹ năng"
+ },
+ "646": {
+  "name": "Bá Chủ Hồng Giang",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Hồng Giang (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Hồng Giang",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#646"
+ },
+ "647": {
+  "name": "Bá Chủ Cửu Phong",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Cửu Phong (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Cửu Phong",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#647"
+ },
+ "648": {
+  "name": "Bá Chủ Lạc Cốc",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Lạc Cốc (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Lạc Cốc",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#648"
+ },
+ "649": {
+  "name": "Bá Chủ Bạch Nham",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Bạch Nham (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Bạch Nham",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#649"
+ },
+ "650": {
+  "name": "Bá Chủ Phong Nguyên",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Phong Nguyên (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Phong Nguyên",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#650"
+ },
+ "651": {
+  "name": "Bá Chủ Tiên Cốc",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Tiên Cốc (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tiên Cốc",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#651"
+ },
+ "652": {
+  "name": "Bá Chủ Tam Khê",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Tam Khê (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tam Khê",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#652"
+ },
+ "653": {
+  "name": "Bá Chủ Huyền Hồ",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Huyền Hồ (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Huyền Hồ",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#653"
+ },
+ "654": {
+  "name": "Bá Chủ Nguyệt Đàm",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Nguyệt Đàm (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Nguyệt Đàm",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#654"
+ },
+ "655": {
+  "name": "Bá Chủ Tân Trạch",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Tân Trạch (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tân Trạch",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#655"
+ },
+ "656": {
+  "name": "Bá Chủ Lam Lĩnh",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Lam Lĩnh (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Lam Lĩnh",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#656"
+ },
+ "657": {
+  "name": "Bá Chủ Cổ Phong",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho Chủ soái sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: Chủ soái sứ quân giữ Cổ Phong (BXH có tab 12 châu, 'Hồng Giang: chưa có chủ').",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Cổ Phong",
+   "role": "chủ soái"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#657"
+ },
+ "658": {
+  "name": "Hào Kiệt Hồng Giang",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Hồng Giang.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Hồng Giang",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#658"
+ },
+ "659": {
+  "name": "Hào Kiệt Cửu Phong",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Cửu Phong.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Cửu Phong",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#659"
+ },
+ "660": {
+  "name": "Hào Kiệt Lạc Cốc",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Lạc Cốc.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Lạc Cốc",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#660"
+ },
+ "661": {
+  "name": "Hào Kiệt Bạch Nham",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Bạch Nham.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Bạch Nham",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#661"
+ },
+ "662": {
+  "name": "Hào Kiệt Phong Nguyên",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Phong Nguyên.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Phong Nguyên",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#662"
+ },
+ "663": {
+  "name": "Hào Kiệt Tiên Cốc",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Tiên Cốc.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tiên Cốc",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#663"
+ },
+ "664": {
+  "name": "Hào Kiệt Tam Khê",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Tam Khê.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tam Khê",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#664"
+ },
+ "665": {
+  "name": "Hào Kiệt Huyền Hồ",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Huyền Hồ.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Huyền Hồ",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#665"
+ },
+ "666": {
+  "name": "Hào Kiệt Nguyệt Đàm",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Nguyệt Đàm.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Nguyệt Đàm",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#666"
+ },
+ "667": {
+  "name": "Hào Kiệt Tân Trạch",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Tân Trạch.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Tân Trạch",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#667"
+ },
+ "668": {
+  "name": "Hào Kiệt Lam Lĩnh",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Lam Lĩnh.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Lam Lĩnh",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#668"
+ },
+ "669": {
+  "name": "Hào Kiệt Cổ Phong",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho thành viên sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu; hạn 7 ngày, phát lại mỗi tuần còn giữ châu. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Tranh hùng 12 châu: thành viên sứ quân giữ Cổ Phong.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "chau": "Cổ Phong",
+   "role": "thành viên"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#669"
+ },
+ "716": {
+  "name": "Lệnh bài Lôi Đài",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Tiền riêng của Đấu Trường: đổi đồ ở Cửa hàng Lôi Đài trong Đấu Trường (danh hiệu Võ sĩ Lôi Đài 726 'đổi ở Cửa hàng Lôi Đài'). Chồng 9.999. Cẩm nang ghi Sảnh Lôi Đài 'không cược, không thưởng', nên chưa rõ lệnh bài có từ đâu (có lẽ Đấu trường xếp hạng) [Đoán].",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "Cửa hàng Lôi Đài",
+  "effect": {
+   "currency": "loi_dai"
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#716"
+ },
+ "717": {
+  "name": "Khai Linh Đan",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Dùng ở Pháp sư để Khai Linh linh thú (thú cưng), có lẽ thêm dòng chỉ số cho thú cưng [Suy luận]. Menu Pháp sư đo ngày 01/11 chưa có mục Khai Linh (món mới từ bảng 29, 14/11).",
+  "obtain": "Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo.",
+  "system": "Pháp sư: Khai Linh thú cưng",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#717"
+ },
+ "718": {
+  "name": "Tẩy Linh Phù",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Xoá các dòng Khai Linh của linh thú (để Khai Linh lại).",
+  "obtain": "Cửa hàng [Lượng] 50 Lượng [Đo 30/11]. Chưa có nguồn trong repo.",
+  "system": "Pháp sư: Khai Linh thú cưng",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#718"
+ },
+ "719": {
+  "name": "Định Linh Phù",
+  "type": "22 Nguyên liệu, vật phẩm khác",
+  "deprecated": false,
+  "meaning": "Giữ lại dòng Khai Linh khi Tẩy Linh (dùng kèm Tẩy Linh Phù).",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "Pháp sư: Khai Linh thú cưng",
+  "effect": {},
+  "label": "[Mô tả game]",
+  "source": "data/items.json#719"
+ },
+ "720": {
+  "name": "Lam Thiết Bảo Rương",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Bảo rương mở ra ngẫu nhiên 1 trang bị +12 đúng hệ, đúng giới tính nhân vật; Cấp 51 đến 100 ra trang bị cấp 51, từ cấp 101 ra trang bị cấp 101. Cần cấp 51 để dùng (cấp mặc của món).",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random_gear",
+   "plus": 12,
+   "min_level": 51,
+   "right_element": true,
+   "right_gender": true
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#720"
+ },
+ "721": {
+  "name": "Tử Kim Bảo Rương",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Bảo rương mở ra ngẫu nhiên 1 trang bị +14 đúng hệ, đúng giới tính nhân vật; ra trang bị cấp 101. Cần cấp 101 để dùng (cấp mặc của món).",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random_gear",
+   "plus": 14,
+   "min_level": 101,
+   "right_element": true,
+   "right_gender": true
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#721"
+ },
+ "722": {
+  "name": "Xích Long Bảo Rương",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Bảo rương mở ra ngẫu nhiên 1 trang bị +16 đúng hệ, đúng giới tính nhân vật; ra trang bị cấp 101. Cần cấp 101 để dùng (cấp mặc của món).",
+  "obtain": "Chưa có nguồn trong repo.",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random_gear",
+   "plus": 16,
+   "min_level": 101,
+   "right_element": true,
+   "right_gender": true
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#722"
+ },
+ "723": {
+  "name": "Vô địch Đấu trường",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho người đạt hạng 1 Đấu trường trong tuần; hạn 7 ngày. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Hạng 1 Đấu trường tuần.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "arena_rank": 1
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#723"
+ },
+ "724": {
+  "name": "Á quân Đấu trường",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho người đạt hạng 2 Đấu trường trong tuần; hạn 7 ngày. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Hạng 2 Đấu trường tuần.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "arena_rank": 2
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#724"
+ },
+ "725": {
+  "name": "Hạng ba Đấu trường",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu cho người đạt hạng 3 Đấu trường trong tuần; hạn 7 ngày. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Hạng 3 Đấu trường tuần.",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 7,
+   "arena_rank": 3
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#725"
+ },
+ "726": {
+  "name": "Võ sĩ Lôi Đài",
+  "type": "7 Danh hiệu",
+  "deprecated": false,
+  "meaning": "Danh hiệu đổi ở Cửa hàng Lôi Đài; hạn 30 ngày kể từ lúc mua. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "obtain": "Cửa hàng Lôi Đài (đổi bằng Lệnh bài Lôi Đài 716 [Suy luận]).",
+  "system": "danh hiệu",
+  "effect": {
+   "equip_slot": "title",
+   "days": 30
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#726"
+ },
+ "727": {
+  "name": "Bùa Tự Động 1 giờ",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": false,
+  "meaning": "Bùa cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn; giờ chỉ trôi khi đang bật tự động. Cửa sổ Tự động (mở bằng c2s/1276) hiện 'Giờ tự động còn: H:MM:SS' và 'Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.' hoặc 'Miễn phí hôm nay: a / b (đặt lại lúc 0:00)'.",
+  "obtain": "Cửa hàng [Lượng] 1 Lượng [Đo 30/11]. Cửa hàng Lượng (theo chữ của client, giá chưa đo); Chợ trời mục Vật Dụng (đã thấy).",
+  "system": "tự động đánh",
+  "effect": {
+   "auto_hours": 1,
+   "stack_time": true,
+   "ticks_only_when_auto": true
+  },
+  "label": "[Mô tả game]",
+  "source": "docs/app/hud-windows.md#Tự động (com.g.b.sqa)"
+ },
+ "728": {
+  "name": "Bùa Tự Động 8 giờ",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": true,
+  "meaning": "Bùa 8 giờ tự động đánh quái; đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.",
+  "obtain": "Không còn phát.",
+  "system": "tự động đánh",
+  "effect": {
+   "auto_hours": 8
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#728"
+ },
+ "729": {
+  "name": "Bùa Tự Động 24 giờ",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": true,
+  "meaning": "Bùa 24 giờ tự động đánh quái; đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.",
+  "obtain": "Không còn phát.",
+  "system": "tự động đánh",
+  "effect": {
+   "auto_hours": 24
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json#729"
+ },
+ "730": {
+  "name": "Rương Đá Nâng Cấp",
+  "type": "29 Trứng, bảo rương",
+  "deprecated": false,
+  "meaning": "Rương mở ra ngẫu nhiên 1 đá cường hoá cấp 6, 7 hoặc 8 (dùng ở Pháp sư).",
+  "obtain": "Chưa có nguồn trong repo (món mới bảng 32, game 1.1.0).",
+  "system": "đập trứng, mở rương",
+  "effect": {
+   "open": "random",
+   "gives_one_of": [
+    416,
+    417,
+    418
+   ]
+  },
+  "label": "[Mô tả game]",
+  "source": "docs/app/events/13-drops-items.md#bảng-32-game-110-2011"
+ },
+ "_summary": {
+  "by_system": {
+   "danh hiệu": 44,
+   "Pháp sư: chế tạo (trang bị)": 24,
+   "sự kiện": 14,
+   "Pháp sư: nâng cấp, luyện đá": 12,
+   "đập trứng, mở rương": 11,
+   "thú cưng": 11,
+   "Pháp sư: nâng cấp": 9,
+   "mở rộng túi": 8,
+   "trang bị: cánh": 6,
+   "tiền tệ": 4,
+   "đổi hệ trang bị": 3,
+   "Pháp sư: chuyển hoá": 3,
+   "Pháp sư: Khai Linh thú cưng": 3,
+   "tự động đánh": 3,
+   "dùng vật phẩm trong trận": 2,
+   "tẩy điểm": 2,
+   "Pháp sư: chế tạo (cánh, Băng Kiếm)": 2,
+   "Pháp sư: chế tạo (cánh)": 2,
+   "dùng vật phẩm ngoài trận (thẻ quà ngày)": 2,
+   "sửa đồ": 1,
+   "dùng vật phẩm ngoài trận": 1,
+   "Bạch Hổ": 1,
+   "Pháp sư: chế tạo (Băng Kiếm, đổi bình)": 1,
+   "lật hình may mắn": 1,
+   "Cửa hàng Lôi Đài": 1
+  },
+  "open_questions": [
+   "Hoàn Linh Dược: mô tả 30% nhưng đo ⌊25%⌋ HP tối đa (344/344): game có đổi số không, bản remake theo số đo.",
+   "Trứng 4–6, 12: bảng quà và tỉ lệ; Trứng Linh Điểu… có cho đúng thú cưng 627–630 không; ba loại trả Xu chưa đập thử.",
+   "Bùa May Mắn (8), Bùa Bảo Hộ (11): còn dùng được ở Pháp sư không, đặt thế nào.",
+   "Linh Châu (18–20): đổi hệ ở NPC/cửa sổ nào, tốn bao nhiêu, đổi sang hệ theo tên hay ngẫu nhiên.",
+   "Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù: cửa sổ Khai Linh ở Pháp sư (sau bảng 29) chưa đo; số dòng, chỉ số.",
+   "Đá cấp 9/11/12 loại 22 (43, 45, 46) và Xu khóa 44: còn dùng không.",
+   "Túi vải: túi gốc 42 ô hay 48; cấp 3–5 lấy ở đâu; bảng giá.",
+   "Cánh, Huyết Châu, thú cưng 627–630: chỉ số thật (cản đòn %, hồi sinh %, tấn công, sinh lực); Huyết Châu là gì.",
+   "Vật phẩm sự kiện 15, 22–34: sự kiện nào, đổi gì; nguồn Vé may mắn ngoài Phúc lợi; bảng quà Lật hình.",
+   "Thẻ tuần/tháng: quà mỗi ngày, cách nhận; nguồn Bảo Rương, Rương Đá Nâng Cấp, Lệnh bài Lôi Đài; giá Bùa Tự Động 1 giờ.",
+   "Danh hiệu: có cộng chỉ số không; cách lấy 427–430; Tranh hùng 12 châu chưa thấy chạy.",
+   "Tẩy Tủy Đan: có trả cả Thể Lực tự động mỗi cấp không."
+  ]
+ },
+ "731": {
+  "name": "Ẩn Binh Phù (7 ngày)",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": false,
+  "meaning": "Trong 7 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập; dùng thêm thì cộng dồn, không huỷ sớm (giữ cấp để farm).",
+  "obtain": "Cửa hàng [Lượng] 15 Lượng",
+  "system": "dùng vật phẩm (hiệu ứng có thời hạn)",
+  "effect": {
+   "no_exp_days": 7
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json bản 33"
+ },
+ "732": {
+  "name": "Ẩn Binh Phù (30 ngày)",
+  "type": "23 Tăng Kinh Nghiệm",
+  "deprecated": false,
+  "meaning": "Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập; dùng thêm thì cộng dồn, không huỷ sớm (giữ cấp để farm).",
+  "obtain": "Cửa hàng [Lượng] 50 Lượng",
+  "system": "dùng vật phẩm (hiệu ứng có thời hạn)",
+  "effect": {
+   "no_exp_days": 30
+  },
+  "label": "[Mô tả game]",
+  "source": "data/items.json bản 33"
+ }
+}

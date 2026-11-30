@@ -312,3 +312,104 @@ fn numbers_too_big_for_the_database_are_rejected() {
         assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
     }
 }
+
+// Đo: bảng `it1` của game gốc (`data/items.json` ở gốc repo, bản 33): mọi món còn dùng có trong world.toml với đúng
+// tên, xếp chồng, ô mặc, cấp mặc, giới tính, độ bền. Mã 1–4 của bộ mẫu chiếm chỗ nên món game mã 1–4 lấy 10000 + mã.
+#[test]
+fn items_are_the_original_games() {
+    use crate::data::EquipSlot;
+    let cat = Catalog::builtin();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../data/items.json"
+    ))
+    .unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let game = json["items"].as_array().unwrap();
+    let server_id = |id: u32| {
+        if (1..=4).contains(&id) {
+            10_000 + id
+        } else {
+            id
+        }
+    };
+    let mut checked = 0;
+    let mut wrong = Vec::new();
+    for g in game {
+        let id = g["id"].as_u64().unwrap() as u32;
+        let name = g["name"].as_str().unwrap();
+        let desc = g["desc"].as_str().unwrap();
+        if format!("{name} {desc}")
+            .to_lowercase()
+            .contains("ngừng dùng")
+            || [40, 41, 42, 44].contains(&id)
+        {
+            continue;
+        }
+        let Some(it) = cat.item(server_id(id)) else {
+            wrong.push(format!("thiếu {id} {name}"));
+            continue;
+        };
+        checked += 1;
+        let ty = g["type"].as_u64().unwrap();
+        let mut bad = |what: &str, ok: bool| {
+            if !ok {
+                wrong.push(format!("{id} {name}: {what}"));
+            }
+        };
+        bad("tên", it.name == name);
+        bad("xếp chồng", it.stack as u64 == g["stack"].as_u64().unwrap());
+        let slot = match ty {
+            0 => Some(EquipSlot::Hat),
+            1 => Some(EquipSlot::Armor),
+            2 => Some(EquipSlot::Weapon),
+            3 => Some(EquipSlot::Ring),
+            8 => Some(EquipSlot::Shoes),
+            9 => Some(EquipSlot::Necklace),
+            _ => None,
+        };
+        bad("ô mặc", it.equip.as_ref().map(|e| e.slot) == slot);
+        if let Some(e) = &it.equip {
+            bad("cấp mặc", e.level as u64 == g["level"].as_u64().unwrap());
+            let gender = g["gender"].as_u64().unwrap();
+            bad(
+                "giới tính",
+                e.gender.map(u64::from) == (gender < 2).then_some(gender),
+            );
+            bad(
+                "độ bền",
+                e.durability as u64 == g["durability"].as_u64().unwrap(),
+            );
+        }
+    }
+    let names: std::collections::HashMap<u32, &str> = game
+        .iter()
+        .map(|g| {
+            (
+                g["id"].as_u64().unwrap() as u32,
+                g["name"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    for it in &cat.items {
+        let sample = it.id <= 4 && names.get(&it.id).is_none_or(|n| *n != it.name);
+        let gid = if it.id > 10_000 {
+            it.id - 10_000
+        } else {
+            it.id
+        };
+        if !sample && names.get(&gid) != Some(&it.name.as_str()) {
+            wrong.push(format!(
+                "{} {} không có trong bảng của game",
+                it.id, it.name
+            ));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} lỗi:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+    assert_eq!(checked, 322);
+}

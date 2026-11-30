@@ -93,7 +93,8 @@ where
                 | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
         ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode)
             || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
-            || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode);
+            || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
+            || (c2s::OPEN_ITEM..=c2s::OPEN_FEES).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -127,8 +128,11 @@ where
                 | c2s::PICK_UP
                 | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
         );
-        let blocked_in_battle =
-            blocked_in_battle || matches!(frame.opcode, c2s::WELFARE_CHECK_IN | c2s::WELFARE_CLAIM);
+        let blocked_in_battle = blocked_in_battle
+            || matches!(
+                frame.opcode,
+                c2s::WELFARE_CHECK_IN | c2s::WELFARE_CLAIM | c2s::OPEN_ITEM
+            );
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
             continue;
@@ -198,6 +202,9 @@ where
             c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM => {
                 handlers::welfare::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
+            }
+            c2s::OPEN_ITEM | c2s::OPEN_FEES => {
+                handlers::open::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
             other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
         }

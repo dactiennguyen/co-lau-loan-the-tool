@@ -1,0 +1,764 @@
+{
+ "nhóm Cánh (393–398)": {
+  "name": "Cánh Tiên / Cánh Quỷ cấp 1–3 (loại 4)",
+  "features": [
+   {
+    "what": "Dữ liệu bảng",
+    "value": "cả 6 món: cấp mặc 101, độ bền 300, chồng 1; graphic 130000 (Cánh Tiên 393–395), 130100 (Cánh Quỷ 396–398); asset captures/game-assets-137/130000.png, 130099.fx, 130100.png, 130199.fx",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json id 393–398 (bảng 32)"
+   },
+   {
+    "what": "Nguồn cánh cấp 2 / cấp 3",
+    "value": "Cánh cấp 2 = 'quà VIP 9', Cánh cấp 3 = 'quà VIP 10' (cả Tiên và Quỷ). Lưu ý: item-meanings.json ghi 398 là 'Quà VIP 11' là sai, mô tả món ghi VIP 10",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json desc 394, 395, 397, 398"
+   },
+   {
+    "what": "Công thức chế (chỉ ra cánh cấp 1)",
+    "value": "1 Lông Vũ (→ Cánh Tiên) hoặc 1 Vuốt Quỷ (→ Cánh Quỷ) + 100 Kim Thạch + 100 Huyết Thạch, mỗi loại đủ số trong một ô; 50% thành công; thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch; không tốn Xu. Pháp sư → 3 Chế tạo → 0 Chế tạo cánh, cửa sổ s2c/99 key 'abcd1006', 3 ô",
+    "label": "[Cẩm nang]",
+    "evidence": "cam-nang.json 'Trang bị/Chế cánh'; lời cửa sổ trong captures/n2-2026-11-01/probe-2.jsonl; desc món 13, 14; docs/app/events/16-upgrade.md#chế-tạo. Chưa ai chế thật"
+   },
+   {
+    "what": "Không có công thức cho cấp 2 / cấp 3",
+    "value": "Cửa sổ Chế tạo cánh chỉ ghi 'Cánh Tiên (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ)'; không có dòng nâng cánh cấp 1 → 2 → 3",
+    "label": "[Đo]",
+    "evidence": "lời s2c/99 abcd1006 (n2 probe-2)"
+   },
+   {
+    "what": "Cản đòn trong trận",
+    "value": "chỉ đỡ đòn thường (kỹ năng tấn công 'luôn trúng và không bị đỡ đòn'); mã chỉ số 12 '#% cản đòn' có trong bảng it0; con số % của từng cánh: chưa tìm thấy",
+    "label": "[Cẩm nang]",
+    "evidence": "cam-nang 'Chế cánh', 'Kỹ năng trong trận'; data/items.json stats 12"
+   },
+   {
+    "what": "Hồi sinh trong trận",
+    "value": "tối đa 1 lần mỗi trận, sống lại với 30% máu; mã chỉ số 13 '#% hồi sinh' có trong it0 (có thể là % cơ hội hay % máu: chưa rõ); số trên từng cánh: chưa tìm thấy",
+    "label": "[Cẩm nang]",
+    "evidence": "cam-nang 'Chế cánh'; data/items.json stats 13"
+   },
+   {
+    "what": "Client có hiệu ứng đỡ đòn / hồi sinh",
+    "value": "chuỗi native 'Đỡ đòn' (pool 0x8126), 'Hồi sinh' (0x11687, sqnc.a3 hiện chữ trên người); ảnh txt_block 87×29, txt_revive 98×33; âm atk_block, atk_revive",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so bảng chuỗi; docs/app/battle-screen.md dòng 39, 92, 226"
+   },
+   {
+    "what": "Chỉ số cộng của cánh (tấn công, sinh lực…)",
+    "value": "chưa tìm thấy: không capture nào có bản ghi vật phẩm loại 4 (quét mọi payload captures/**/*.jsonl tìm mã 393–398 + uuid: 0 bản ghi); Chợ trời CT1 không có cánh",
+    "label": "[Đo]",
+    "evidence": "quét bằng scratchpad/items/tools/scanrec.py"
+   },
+   {
+    "what": "Cường hoá",
+    "value": "tới +16 (cùng trần với đồ bậc 101); chuyển hoá được (ô nguồn nhận Cánh); tự sửa đồ có ô 'Cánh' (bit 4 của com.mh.a.sqo)",
+    "label": "[Cẩm nang]",
+    "evidence": "cam-nang 'Trang bị 6 bậc', 'Chuyển hoá trang bị'; docs/app/hud-windows.md dòng 123"
+   },
+   {
+    "what": "Bay trên bản đồ",
+    "value": "sqcc.b() (0x8ccd50) đặt ak = true khi một món đang mặc có loại 4; khi bay bấm lên/xuống để bay (sqlp.d), không rơi",
+    "label": "[Code]",
+    "evidence": "docs/app/events/06-map-mobs.md dòng 420; docs/app/code-sources.md dòng 975"
+   }
+  ]
+ },
+ "423": {
+  "name": "Thú cưng Slime",
+  "features": [
+   {
+    "what": "Chỉ số open beta (21–24/11)",
+    "value": "2% sinh lực, 1% hấp thu sát thương (2 nick; một con 3% / 2%). Chỉ số cố định 10–19 ở các dòng dưới là bản alpha (trước 03/11).",
+    "label": "[Đo]",
+    "evidence": "header gear trước trận, cllt.db của app desktop (ô 5)"
+   },
+   {
+    "what": "Dòng chỉ số",
+    "value": "đúng 1 dòng thể lực, giá trị 10–19 (n = 53 tin Chợ trời: 10×5, 11×8, 12×6, 13×7, 14×6, 15×6, 16×7, 17×2, 18×5, 19×1); một con trong túi +16 thể lực",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; túi s2c/42 trong captures/np1-2026-11-01/19-complete-trace.jsonl"
+   },
+   {
+    "what": "Thuộc tính khác",
+    "value": "độ bền -1, phẩm chất 0, hệ 0xff, chồng 1, mô tả 'Vật phẩm sự kiện', graphic 9302 (pet_9302.pet kiểu 'walk', 400×191)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; data/items.json 423; captures/game-assets-137/pet_9302.pet"
+   },
+   {
+    "what": "Giá Chợ trời 01/11",
+    "value": "1.000 – 5.000.000 Xu, trung vị 80.000 (n = 53)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing"
+   }
+  ]
+ },
+ "424": {
+  "name": "Thú cưng Chồn nhỏ",
+  "features": [
+   {
+    "what": "Chỉ số open beta (21–24/11)",
+    "value": "2% sức tấn công, 1% đánh xuyên giáp (3 nick); con +8 có thêm 3% sinh lực, 9% sát thương kỹ năng lên quái, 3% kinh nghiệm, 6% sức tấn công, 3% sát thương đánh thường lên quái. Chỉ số cố định 10–19 ở các dòng dưới là bản alpha (trước 03/11).",
+    "label": "[Đo]",
+    "evidence": "header gear trước trận, cllt.db của app desktop (ô 5)"
+   },
+   {
+    "what": "Dòng chỉ số",
+    "value": "1 dòng cường lực, 10–19 (n = 36 tin Chợ trời; thêm 1 con đang mặc +19 trong s2c/9)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; captures/b6-2026-11-01/b6-far.jsonl s2c/9"
+   },
+   {
+    "what": "Thuộc tính khác",
+    "value": "độ bền -1, phẩm chất 0, hệ 0xff; graphic 9300 (pet_9300.pet kiểu 'walk', 289×451); idle gap 75–200, ngủ sau 500 (đơn vị theo file)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; captures/game-assets-137/pet_9300.pet"
+   }
+  ]
+ },
+ "425": {
+  "name": "Thú cưng Dơi nhỏ",
+  "features": [
+   {
+    "what": "Chỉ số open beta (21–24/11)",
+    "value": "2% chí mạng, 1% cản đòn (3 nick). Chỉ số cố định 10–19 ở các dòng dưới là bản alpha (trước 03/11).",
+    "label": "[Đo]",
+    "evidence": "header gear trước trận, cllt.db của app desktop (ô 5)"
+   },
+   {
+    "what": "Dòng chỉ số",
+    "value": "1 dòng thân pháp, 10–16 (n = 18 tin Chợ trời)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing"
+   },
+   {
+    "what": "Thuộc tính khác",
+    "value": "độ bền -1, phẩm chất 0; graphic 9301 (pet_9301.pet kiểu 'fly', bay theo)",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; captures/game-assets-137/pet_9301.pet"
+   }
+  ]
+ },
+ "426": {
+  "name": "Ngừng dùng (một loại Thú cưng Slime ở bảng 18)",
+  "features": [
+   {
+    "what": "Dòng chỉ số",
+    "value": "1 dòng nội lực, 10–18 (n = 32 tin Chợ trời 01/11); 1 con trong túi +19 nội lực",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing; captures/b6-2026-11-01/b6-far.jsonl s2c/42"
+   },
+   {
+    "what": "Quy luật chung 4 thú cũ",
+    "value": "mỗi loài 1 chỉ số cố định (Slime thể lực, Chồn nhỏ cường lực, Dơi nhỏ thân pháp, 426 nội lực), giá trị ngẫu nhiên khoảng 10–19; tổng 139 tin",
+    "label": "[Đo]",
+    "evidence": "captures/ct1-2026-11-01/scan-1.jsonl, s2c/1192 (Chợ trời, 01/11), đọc theo src/protocol/market.ts marketListing"
+   }
+  ]
+ },
+ "627–630": {
+  "name": "Thú cưng Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long",
+  "features": [
+   {
+    "what": "Mô tả",
+    "value": "'Thú cưng đồng hành, tăng sức tấn công và sinh lực'; graphic -1 (chưa có hình), e 0",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 627–630"
+   },
+   {
+    "what": "Số tấn công / sinh lực",
+    "value": "chưa tìm thấy (không bản ghi nào trong captures)",
+    "label": "[Đo]",
+    "evidence": "scanrec.py"
+   },
+   {
+    "what": "Trứng có nở ra thú không",
+    "value": "0/121 lần đập Trứng Linh Điểu ra Thú cưng Linh Điểu; 0/2 lần Trứng Thần Ưng ra Thú cưng Thần Ưng; Phượng Hoàng, Thần Long chưa đập",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "399–401": {
+  "name": "Huyết Châu",
+  "features": [
+   {
+    "what": "Dữ liệu bảng",
+    "value": "loại 5, cấp mặc 101, độ bền 300 (giống cánh), không mô tả, graphic -1",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 399–401"
+   },
+   {
+    "what": "Công dụng, chỉ số",
+    "value": "chưa tìm thấy: không có chuỗi 'Huyết Châu' trong client 1.1.2 (Java và libgdx-flashds.so), không có bản ghi trong captures",
+    "label": "[Code]",
+    "evidence": "tìm byte UTF-8 trong captures/apk-1.1.2-vc9/lib/libgdx-flashds.so và jadx"
+   }
+  ]
+ },
+ "717–719": {
+  "name": "Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù",
+  "features": [
+   {
+    "what": "Dữ liệu bảng",
+    "value": "717 chồng 999 'Dùng ở Pháp Sư để Khai Linh linh thú'; 718 chồng 99 'Xoá các dòng Khai Linh của linh thú'; 719 chồng 99 'Giữ lại dòng Khai Linh khi Tẩy Linh'",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 717–719"
+   },
+   {
+    "what": "Cửa sổ Khai Linh ở client",
+    "value": "chưa có: không chuỗi 'Khai Linh', 'Tẩy Linh', 'Định Linh', 'linh thú' trong client 1.1.2 (Java + bảng chuỗi native 1.427 chuỗi tiếng Việt); menu Pháp sư đo 01/11 chỉ có Nâng cấp, Luyện đá, Tách đá, Chế tạo",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/o1-2026-11-01/probe-10.jsonl s2c/57"
+   },
+   {
+    "what": "Số dòng, chỉ số, tỉ lệ, phí",
+    "value": "chưa tìm thấy",
+    "label": "[Đo]",
+    "evidence": "—"
+   }
+  ]
+ },
+ "nhóm Danh hiệu (loại 7)": {
+  "name": "Danh hiệu: 427–431, 631–641, 646–669, 723–726 (44 món, có 431 ngừng dùng)",
+  "features": [
+   {
+    "what": "Có cộng chỉ số không",
+    "value": "chưa tìm thấy chỉ số nào: bản ghi Sổ danh hiệu com.mh.ae.sqb chỉ có (mã vật phẩm, nhóm, đã có, hạn ms, cách lấy), không có trường chỉ số; không capture nào có bản ghi vật phẩm danh hiệu; mô tả 44 món không nhắc chỉ số",
+    "label": "[Code]",
+    "evidence": "docs/app/hud-windows.md dòng 151; docs/app/code-sources.md dòng 3184; scanrec.py"
+   },
+   {
+    "what": "Thời hạn",
+    "value": "Bá Chủ / Hào Kiệt (646–669): 7 ngày, phát lại mỗi tuần còn giữ châu; Vô địch / Á quân / Hạng ba Đấu trường (723–725): 7 ngày; Võ sĩ Lôi Đài (726): 30 ngày từ lúc mua; còn lại không ghi hạn. Sổ lưu hạn bằng ms, 0 = vĩnh viễn",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json desc; com.mh.ae.sqb"
+   },
+   {
+    "what": "Hình",
+    "value": "sheet vfx/battle 9260–9291 cho 427–430, 646–669, 723–726 (asset có trong game-assets-137); 631–641 (VIP 1–10, mùa Bảo Điển 2) graphic -1 nên chưa có hình; 431 graphic 8",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json graphic; captures/game-assets-137/9260…9291.png/.fx"
+   },
+   {
+    "what": "Điều kiện Đấu trường (nguồn 723–725)",
+    "value": "'Đạt cấp 30 để báo danh Đấu trường', '3 trận / ngày nhận thưởng'",
+    "label": "[Code]",
+    "evidence": "jadx com/mh/t/sqb.java f11776m, f11779p"
+   },
+   {
+    "what": "VIP / Bảo Điển",
+    "value": "631–640 'dành cho VIP n'; 641 = phần thưởng cấp 30 của Bảo Điển Cao Cấp mùa 2",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   }
+  ]
+ },
+ "Tranh hùng 12 châu (đi kèm Bá Chủ / Hào Kiệt)": {
+  "name": "Quyền lợi giữ châu (một tuần), chữ trong client",
+  "features": [
+   {
+    "what": "Cấp map của 12 châu (int[] f7183m)",
+    "value": "Hồng Giang 20, Cửu Phong 30, Lạc Cốc 40, Bạch Nham 50, Phong Nguyên 60, Tiên Cốc 70, Tam Khê 80, Huyền Hồ 90, Nguyệt Đàm 100, Tân Trạch 110, Lam Lĩnh 120, Cổ Phong 130 (khớp cấp vào thành của world map: Hồng Giang 20, Lam Lĩnh 120, Cổ Phong 130)",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so special_clinit_731_260 @0x21d3c28 (SetIntArrayRegion 0x14…0x82); docs/app/hud-windows.md dòng 505–511"
+   },
+   {
+    "what": "Quyền lợi riêng từng châu (String[] f7184n, '- Riêng châu: ')",
+    "value": "Hồng Giang +4% Xu khóa nhặt được; Cửu Phong +1 lượt Tiễu phỉ mỗi tuần; Lạc Cốc +4% Xu khóa; Bạch Nham Đá rơi 25% (thường 20%); Phong Nguyên +6% Xu khóa; Tiên Cốc Đá rơi 30%; Tam Khê +1 lượt Tiễu phỉ; Huyền Hồ Đá rơi 30%; Nguyệt Đàm +8% Xu khóa; Tân Trạch +8% Xu khóa; Lam Lĩnh +1 lượt Tiễu phỉ và +1 lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên); Cổ Phong Đá rơi 35% (thường 20%)",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so clinit 731 @0x21d4d28–0x21d51cc (SetObjectArrayElement chỉ số 1–12 lấy chuỗi bảng 71–78 của com.mh.ad.sqc); strref.py table com_mh_ad_sqc_731"
+   },
+   {
+    "what": "Quyền lợi chung",
+    "value": "'Chủ soái nhận 1 Trứng Phượng Hoàng'; 'Thuế châu vào quỹ: ' + '10.000 + 1.000 x cấp map Xu' + ' và 1.000 Thanh thế'",
+    "label": "[Code]",
+    "evidence": "bảng chuỗi com.mh.ad.sqc (chỉ số 9–12)"
+   },
+   {
+    "what": "Điều kiện, lịch",
+    "value": "'Dành cho thành viên ở sứ quân từ 3 ngày, từ trước giờ chốt danh sách'; 'Khởi binh từ thứ Hai đến thứ Bảy. Công thành Chủ nhật 19:00 đến 21:00.'; 'Chỉ Chủ soái mới khởi binh được'",
+    "label": "[Code]",
+    "evidence": "jadx com/mh/ad/sqc.java f7180j; bảng chuỗi com.mh.ad.sqc"
+   },
+   {
+    "what": "Quyền lợi gắn với danh hiệu hay với việc giữ châu",
+    "value": "chữ client gọi là 'Quyền lợi giữ châu'; không có dòng nào nói danh hiệu Bá Chủ/Hào Kiệt tự cộng chỉ số",
+    "label": "[Suy luận]",
+    "evidence": "như trên"
+   }
+  ]
+ },
+ "3": {
+  "name": "Trứng Gà",
+  "features": [
+   {
+    "what": "Phí, điều kiện",
+    "value": "500 Xu khóa mỗi quả (1.320/1.320 lần 'trừ 500 Xu khóa'); thiếu ô: server 'Cần ít nhất 3 ô trống trong hành trang để đập trứng'; thiếu tiền: client 'Bạn không đủ Xu khóa để đập trứng'",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB; jadx chuỗi Java"
+   },
+   {
+    "what": "Bảng quà và tỉ lệ (n = 1.320, 31/10–23/11, nhiều nick)",
+    "value": "Xu khóa 61,4% (250–434, trung bình 327); 1 Búa Sửa Chữa 17,0%; 1 Kim Đan Dược 5,5%; 1 Hoàn Linh Dược 5,5%; 1 Đá cấp 3 5,0%; 1 Kim Thạch 2,8%; 1 Băng Tâm 0,9%; 1 Huyết Thạch 0,8%; 1 Trứng Linh Điểu 0,8%; 2 Búa / 2 Hoàn Linh / 2 Kim Đan mỗi loại 0,1% (1 lần). Mỗi lần đập ra đúng 1 phần",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "4": {
+  "name": "Trứng Linh Điểu",
+  "features": [
+   {
+    "what": "Phí",
+    "value": "2.000 Xu khóa (121/121 lần)",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Bảng quà và tỉ lệ (n = 121, 21–23/11)",
+    "value": "Xu khóa 56,2% (1.302–2.195, trung bình 1.746); 4 Búa Sửa Chữa 10,7%; 3 Búa 8,3%; 2 Hoàn Linh Dược 6,6%; 3 Hoàn Linh Dược 5,0%; 1 Đá cấp 4 3,3%; 3 Kim Đan Dược 3,3%; 2 Kim Đan Dược 3,3%; 2 Kim Thạch 1,7%; 1 Kim Thạch 0,8%; 1 Băng Tâm 0,8%. Không ra Thú cưng Linh Điểu",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Nguồn",
+    "value": "ra từ Trứng Gà 0,8%",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "5": {
+  "name": "Trứng Thần Ưng",
+  "features": [
+   {
+    "what": "Phí",
+    "value": "5.000 Xu (2/2 lần 'trừ 5.000 Xu')",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Quà",
+    "value": "2/2 lần ra 1 Đá cấp 6 (mẫu quá nhỏ cho tỉ lệ)",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "6": {
+  "name": "Trứng Phượng Hoàng",
+  "features": [
+   {
+    "what": "Phí",
+    "value": "15.000 Xu, cần 3 ô trống; thiếu Xu thì client hỏi 'Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không'",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 6; chuỗi Java"
+   },
+   {
+    "what": "Nguồn",
+    "value": "Chủ soái sứ quân giữ châu nhận 1 Trứng Phượng Hoàng (Quyền lợi giữ châu)",
+    "label": "[Code]",
+    "evidence": "bảng chuỗi com.mh.ad.sqc"
+   },
+   {
+    "what": "Bảng quà",
+    "value": "chưa tìm thấy (chưa đập)",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "12": {
+  "name": "Trứng Thần Long",
+  "features": [
+   {
+    "what": "Phí",
+    "value": "35.000 Xu, cần 3 ô trống",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 12"
+   },
+   {
+    "what": "Bảng quà, nguồn",
+    "value": "chưa tìm thấy",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   }
+  ]
+ },
+ "17": {
+  "name": "Bình Huyết Linh (Đầy)",
+  "features": [
+   {
+    "what": "Quà",
+    "value": "'Mở ra nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ'; số lượng và tỉ lệ: chưa tìm thấy (không log mở bình nào)",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 17; logs không có"
+   }
+  ]
+ },
+ "16": {
+  "name": "Bình Huyết Linh (Rỗng)",
+  "features": [
+   {
+    "what": "Làm đầy",
+    "value": "mặc Băng Kiếm + mang bình khi đánh Bạch Hổ, đủ sát thương; tối đa 3 bình mỗi lần boss; không mặc Băng Kiếm: server 'Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh' (21 lần trong log)",
+    "label": "[Đo]",
+    "evidence": "data/items.json 16; captures/f3-2026-11-23/data/cllt.db logs"
+   },
+   {
+    "what": "Ngưỡng sát thương",
+    "value": "chưa tìm thấy",
+    "label": "[Đo]",
+    "evidence": "docs/app/events/17-bach-ho.md dòng 185"
+   }
+  ]
+ },
+ "642, 720–722, 730": {
+  "name": "Rương nguyên liệu hiếm, Lam Thiết / Tử Kim / Xích Long Bảo Rương, Rương Đá Nâng Cấp",
+  "features": [
+   {
+    "what": "Dữ liệu bảng",
+    "value": "642 chồng 999 (1 Lông Vũ hoặc Vuốt Quỷ); 720 cấp 51 chồng 99 (trang bị +12, cấp 51–100 ra đồ 51, từ 101 ra đồ 101); 721, 722 cấp 101 chồng 99 (đồ 101 +14 / +16); 730 cấp 0 chồng 99 (Đá cấp 6, 7 hoặc 8); tất cả 'đúng hệ, đúng giới' với 720–722",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Tỉ lệ, phí mở",
+    "value": "chưa tìm thấy (không log, không capture mở rương)",
+    "label": "[Đo]",
+    "evidence": "logs, captures"
+   }
+  ]
+ },
+ "Chế tạo trang bị (Pháp sư)": {
+  "name": "Chế tạo trang bị Bậc I–III",
+  "features": [
+   {
+    "what": "Công thức",
+    "value": "mỗi món 24 + 24 viên nguyên liệu cùng bậc: Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch; phí 2.400 Xu (Bậc I, cấp 21), 26.500 Xu (Bậc II, cấp 51), 90.000 Xu (Bậc III, cấp 101); server lấy đúng 24 dù client gửi cả chồng",
+    "label": "[Đo]",
+    "evidence": "docs/app/events/16-upgrade.md#chế-tạo (menu J3, chế thật O1)"
+   },
+   {
+    "what": "Tỉ lệ thành công Bậc I",
+    "value": "33/33 lần thành công (Nón 19, Vũ khí 9, Áo 4, Nhẫn 1), không lần nào thất bại",
+    "label": "[Đo]",
+    "evidence": "logs 'Bắt đầu: Chế tạo …' → 'Chế tạo thành công' trong app/cllt.db (4) và captures/f3-2026-11-23/data/cllt.db (29)"
+   },
+   {
+    "what": "Món ra ở Bậc I",
+    "value": "Nón: Nón Hào Kiệt 6, Búi Tóc 5, Nón Tiên Phong 5, Tử Kim Quan 3; Vũ khí: Lam Dù 3, Cự Chùy 2, Vũ Phiến 2, Thiết Côn 2; Áo: Áo Da Thú 2, Áo Chiến 1, Áo Thiếu Nữ 1; Nhẫn: Nhẫn Đại Hiệp 1, Nhẫn Thái Cực 1 (O1, +12 sức tấn công, +20 thể lực, hệ Lôi, Quý). Món chế ra chưa khoá",
+    "label": "[Đo]",
+    "evidence": "logs 'đã chế tạo …'; 16-upgrade.md O1"
+   },
+   {
+    "what": "Bậc II, III",
+    "value": "chưa chế thật (nick cấp thấp bị 'Cần đạt cấp 51/101 mới chế tạo được …'); tỉ lệ, món ra: chưa tìm thấy",
+    "label": "[Đo]",
+    "evidence": "16-upgrade.md"
+   },
+   {
+    "what": "Nguyên liệu Bậc 4–6",
+    "value": "mô tả 'bậc cao (chưa mở)', không có công thức",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 595–597, 601–603, 607–609, 613–615"
+   }
+  ]
+ },
+ "292": {
+  "name": "Băng Kiếm",
+  "features": [
+   {
+    "what": "Dữ liệu bảng",
+    "value": "vũ khí hệ Lôi (elementBits 2), cấp mặc 51, độ bền 60, graphic 83200, gender 2",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json 292"
+   },
+   {
+    "what": "Công thức",
+    "value": "20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100%, mỗi loại đủ trong một ô, mặc vào thì khoá giao dịch (cửa sổ abcd1007); thiếu: 'Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch'",
+    "label": "[Đo]",
+    "evidence": "16-upgrade.md dòng 107, 120"
+   },
+   {
+    "what": "Chỉ số",
+    "value": "chưa tìm thấy (chưa chế, không bản ghi)",
+    "label": "[Đo]",
+    "evidence": "item-stats-observed.json không có 292"
+   }
+  ]
+ },
+ "Đổi Băng Tâm": {
+  "name": "Pháp sư → 3 Chế tạo → 3 Đổi Băng Tâm lấy bình rỗng",
+  "features": [
+   {
+    "what": "Tỉ giá",
+    "value": "8 Băng Tâm = 1 Bình Huyết Linh (Rỗng), bình ra đã khoá; Đổi 1 / 5 / hết; không tốn Xu",
+    "label": "[Đo]",
+    "evidence": "16-upgrade.md (J3, O1)"
+   }
+  ]
+ },
+ "9, 10, 21 (nguồn thêm)": {
+  "name": "Kim Thạch, Huyết Thạch, Băng Tâm",
+  "features": [
+   {
+    "what": "Nguồn ngoài Bạch Hổ / Bình",
+    "value": "Trứng Gà: Kim Thạch 2,8%, Băng Tâm 0,9%, Huyết Thạch 0,8% (1 viên); Trứng Linh Điểu: Kim Thạch 1–2 viên 2,5%, Băng Tâm 0,8%. Mô tả món 9, 10 chỉ ghi 'Bình Huyết Linh và phần thưởng Bạch Hổ'",
+    "label": "[Đo]",
+    "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Bán ở NPC",
+    "value": "Băng Tâm 500 Xu (Dược phẩm, ô 487); Kim Thạch, Huyết Thạch không cửa hàng nào",
+    "label": "[Đo]",
+    "evidence": "docs/app/events/15-shops.md"
+   }
+  ]
+ },
+ "432, 433, 619–621": {
+  "name": "Túi vải cấp 1–5",
+  "features": [
+   {
+    "what": "Hiệu quả",
+    "value": "+6 ô mỗi túi; cấp 3, 4, 5 phải dùng sau cấp trước; cấp 5 dùng nhiều lần tới tối đa 90 ô; chồng 999",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Giá",
+    "value": "cấp 1: 10 Lượng (ô 307), cấp 2: 12 Lượng (ô 403) ở Cửa hàng [Lượng]; cấp 3–5: chưa tìm thấy",
+    "label": "[Đo]",
+    "evidence": "docs/app/events/15-shops.md dòng 201–202"
+   },
+   {
+    "what": "Mua ô bằng Lượng (đường khác)",
+    "value": "client có hộp 'Mua Ô Trống': 'Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là … lượng' (com.mh.sqhe); số Lượng không là hằng trong code, chưa tìm thấy",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so bảng chuỗi com_mh_sqhe_179 chỉ số 50, 60, 63"
+   },
+   {
+    "what": "Túi lúc đầu",
+    "value": "một nick có 54 ô (J3); docs 1.1.1 ghi mặc định 42",
+    "label": "[Đo]",
+    "evidence": "16-upgrade.md#túi-đầy"
+   }
+  ]
+ },
+ "47, 645": {
+  "name": "Tẩy Tủy Đan, Tẩy Kinh Đan",
+  "features": [
+   {
+    "what": "Hiệu quả",
+    "value": "47: đặt lại toàn bộ điểm cường lực, nội lực, thân pháp, thể lực đã cộng; 645: đưa mọi kỹ năng về cấp 0, trả lại toàn bộ điểm kỹ năng",
+    "label": "[Cẩm nang]",
+    "evidence": "cam-nang 'Chỉ số', 'Kỹ năng'; data/items.json"
+   },
+   {
+    "what": "Giá",
+    "value": "30 Lượng mỗi viên (ô 305, ô 488)",
+    "label": "[Đo]",
+    "evidence": "15-shops.md"
+   },
+   {
+    "what": "Có trả cả 1 Thể Lực tự động mỗi cấp không",
+    "value": "chưa tìm thấy (chưa dùng thật)",
+    "label": "[Đo]",
+    "evidence": "—"
+   }
+  ]
+ },
+ "727–729": {
+  "name": "Bùa Tự Động 1 / 8 / 24 giờ",
+  "features": [
+   {
+    "what": "Hiệu quả",
+    "value": "727: +1 giờ tự động đánh quái, cộng dồn không giới hạn, giờ chỉ trôi khi đang bật; chồng 99. 728, 729: 'Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ'",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Giờ miễn phí",
+    "value": "cửa sổ Tự động có dòng 'Miễn phí hôm nay: a / b (đặt lại lúc 0:00)', 'Hôm nay đã hết giờ tự động', 'Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.', 'Đạt cấp n để dùng tự động.'; số a/b và n do server gửi, chưa tìm thấy",
+    "label": "[Code]",
+    "evidence": "jadx com/mh/a/sqf.java; bảng chuỗi native; docs/app/hud-windows.md dòng 118"
+   },
+   {
+    "what": "Giá",
+    "value": "chỉ biết bán ở cửa hàng Lượng ('Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.'); số Lượng chưa tìm thấy",
+    "label": "[Code]",
+    "evidence": "com.mh.a.sqf f6817e"
+   }
+  ]
+ },
+ "625, 626": {
+  "name": "Thẻ tuần, Thẻ tháng",
+  "features": [
+   {
+    "what": "Hiệu quả",
+    "value": "kích hoạt thẻ, mỗi ngày nhận quà trong 7 / 30 ngày; chồng 999",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Quà mỗi ngày, cách nhận",
+    "value": "chưa tìm thấy: client 1.1.2 không có chuỗi 'Thẻ tuần'/'Thẻ tháng'",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so + jadx"
+   }
+  ]
+ },
+ "716": {
+  "name": "Lệnh bài Lôi Đài",
+  "features": [
+   {
+    "what": "Là tiền của Cửa hàng Lôi Đài",
+    "value": "com.mh.s.sqv.f8697a = 716 (mã tiền), chồng 9.999; cửa hàng có giới hạn lượt mua theo tuần: 'Đã hết lượt mua tuần này', 'Làm mới lượt mua: sáng thứ Hai', 'Hết'",
+    "label": "[Code]",
+    "evidence": "jadx com/mh/s/sqv.java"
+   },
+   {
+    "what": "Dữ liệu mẫu của client (cờ debug f3584a = false, 'Mẫu Lôi Đài: 8 món, Bình Huyết Linh hết lượt')",
+    "value": "8 dòng int[3]: {413 Đá cấp 3, 2, 10}, {414 Đá cấp 4, 4, 6}, {415 Đá cấp 5, 8, 3}, {21 Băng Tâm, 2, 10}, {16 Bình Huyết Linh (Rỗng), 3, 3}, {9 Kim Thạch, 3, 5}, {10 Huyết Thạch, 5, 3}, {7 Tăng Kinh Nghiệm, 10, 1}. Là dữ liệu mẫu để vẽ thử, không phải bảng giá thật; nghĩa cột 2, 3 (giá Lệnh bài? lượt/tuần?) chưa rõ",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so com.g.e.sql special_clinit_983_30 @0x2849574"
+   },
+   {
+    "what": "Nguồn lệnh bài",
+    "value": "chưa tìm thấy (Cẩm nang: Sảnh Lôi Đài 'không cược, không thưởng'; Đấu trường '3 trận / ngày nhận thưởng' có thể là nguồn)",
+    "label": "[Suy luận]",
+    "evidence": "cam-nang 'Lôi đài'; com/mh/t/sqb.java"
+   }
+  ]
+ },
+ "18–20": {
+  "name": "Hỏa / Lôi / Thủy Linh Châu",
+  "features": [
+   {
+    "what": "Hiệu quả",
+    "value": "'Nguyên liệu đổi hệ trang bị' (chồng 999)",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Đổi ở đâu, phí",
+    "value": "chưa tìm thấy: client 1.1.2 không có chuỗi 'đổi hệ'/'Linh Châu'; menu Pháp sư 01/11 không có mục đổi hệ",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; o1 probe s2c/57"
+   }
+  ]
+ },
+ "8, 11": {
+  "name": "Bùa May Mắn, Bùa Bảo Hộ",
+  "features": [
+   {
+    "what": "Hiệu quả theo mô tả",
+    "value": "8: +5% tỉ lệ thành công khi đập đồ; 11: đập thất bại không mất đồ, tối đa tụt 2 cấp",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Còn dùng được không",
+    "value": "chưa tìm thấy: không có trong cửa hàng, Chợ trời CT1, túi nào; client không có chuỗi riêng",
+    "label": "[Đo]",
+    "evidence": "15-shops.md; CT1"
+   }
+  ]
+ },
+ "35–38": {
+  "name": "Bùa bảo vệ sơ / trung / cao / siêu cấp (đối chiếu)",
+  "features": [
+   {
+    "what": "Giá",
+    "value": "10 / 45 / 150 / 350 Lượng",
+    "label": "[Đo]",
+    "evidence": "15-shops.md"
+   }
+  ]
+ },
+ "15, 22–34": {
+  "name": "Vật phẩm sự kiện (Bí Ngô, Hộp Quà Noel, Tất Noel Đỏ/Xanh, Bao Lì Xì, Dừa, Sung, Xoài, Đu Đủ, Mãng Cầu, Mâm Ngũ Quả, Bùa Xanh, Hộp Quà Ác Ma, Ấn Rồng)",
+  "features": [
+   {
+    "what": "Mô tả",
+    "value": "tất cả chỉ ghi 'Vật phẩm sự kiện', chồng 999",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json"
+   },
+   {
+    "what": "Đổi gì, ở đâu",
+    "value": "chưa tìm thấy: client 1.1.2 chỉ có sự kiện 'Lật hình may mắn' (nút Sự kiện); không chuỗi Noel, Lì Xì, Ngũ Quả, Bí Ngô, Ác Ma, Ấn Rồng trong Java hay native; Cẩm nang chỉ nói Lật hình",
+    "label": "[Code]",
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; cam-nang 'Sự kiện'"
+   }
+  ]
+ },
+ "_summary": {
+  "found": [
+   "Thú cưng 423–426: mỗi loài 1 dòng chỉ số cố định (Slime thể lực, Chồn nhỏ cường lực, Dơi nhỏ thân pháp, 426 nội lực), giá trị 10–19, 139 tin Chợ trời + 3 bản ghi túi [Đo]",
+   "Trứng Gà: bảng quà 1.320 lần (Xu khóa 61,4% 250–434; Búa 17%; Kim Đan, Hoàn Linh 5,5%; Đá 3 5%; Kim Thạch 2,8%; Băng Tâm 0,9%; Huyết Thạch 0,8%; Trứng Linh Điểu 0,8%) [Đo]",
+   "Trứng Linh Điểu: bảng quà 121 lần (Xu khóa 56% 1.302–2.195; 3–4 Búa 19%; 2–3 Hoàn Linh 11,6%; 2–3 Kim Đan 6,6%; Đá 4 3,3%; Kim Thạch 2,5%; Băng Tâm 0,8%), không ra thú [Đo]",
+   "Trứng Thần Ưng: phí 5.000 Xu thật, 2/2 ra Đá cấp 6 [Đo]",
+   "Chế tạo trang bị Bậc I: 33/33 thành công, danh sách món ra [Đo]",
+   "Quyền lợi giữ châu cho 12 châu (Xu khóa +4/6/8%, Đá rơi 25/30/35%, lượt Tiễu phỉ/Phỉ tướng), cấp map 20–130, Chủ soái nhận Trứng Phượng Hoàng, thuế 10.000 + 1.000 × cấp map Xu [Code]",
+   "Cánh cấp 2 / 3 là quà VIP 9 / 10 (sửa 'VIP 11' trong item-meanings.json) [Mô tả game]",
+   "Cửa hàng Lôi Đài: tiền 716, giới hạn lượt mua theo tuần, làm mới sáng thứ Hai; dữ liệu mẫu 8 món [Code]",
+   "Hộp 'Mua Ô Trống' bằng Lượng có trong client [Code]",
+   "Nguồn mới của Kim Thạch, Huyết Thạch, Băng Tâm: Trứng Gà, Trứng Linh Điểu [Đo]"
+  ],
+  "not_found": [
+   "Cánh: % cản đòn, % hồi sinh, chỉ số cộng của từng cấp (chỉ có luật Cẩm nang 1 lần/trận, 30% máu)",
+   "Thú cưng 627–630, Huyết Châu 399–401: chỉ số, công dụng",
+   "Khai Linh / Tẩy Linh / Định Linh: cửa sổ, số dòng, chỉ số, phí (client 1.1.2 chưa có chữ nào)",
+   "Danh hiệu: chỉ số cộng (không thấy trường nào), cách lấy 427–430",
+   "Trứng Phượng Hoàng, Thần Long; Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm; Bảo Rương 720–722; Rương Đá Nâng Cấp: bảng quà, tỉ lệ",
+   "Chế tạo Bậc II/III: tỉ lệ, món ra; Băng Kiếm: chỉ số; chế cánh chưa ai làm thật",
+   "Giá Bùa Tự Động 1 giờ, Túi vải 3–5, phí Mua Ô Trống; giờ tự động miễn phí mỗi ngày",
+   "Thẻ tuần/tháng: quà mỗi ngày",
+   "Linh Châu: đổi hệ ở đâu, phí; Bùa May Mắn, Bùa Bảo Hộ còn dùng không",
+   "Nguồn và bảng giá thật của Lệnh bài Lôi Đài",
+   "Vật phẩm sự kiện 15, 22–34: đổi gì, ở đâu",
+   "Ngưỡng sát thương làm đầy Bình Huyết Linh"
+  ]
+ },
+ "402 (Luyện Ngục Tầng 2)": {
+  "name": "Nhẫn Luyện Ngục Tầng 2",
+  "features": [
+   {
+    "what": "Chỉ số",
+    "value": "100 sinh lực (1 dòng)",
+    "label": "[Đo]",
+    "evidence": "header gear trước trận, cllt.db của app desktop"
+   }
+  ]
+ },
+ "731, 732": {
+  "name": "Ẩn Binh Phù (7 ngày / 30 ngày), bảng it1 bản 33",
+  "features": [
+   {
+    "what": "Công dụng",
+    "value": "trong 7 / 30 ngày kể từ lúc dùng không nhận kinh nghiệm khi đánh (tính cả lúc không đăng nhập), dùng thêm thì cộng dồn, không huỷ sớm",
+    "label": "[Mô tả game]",
+    "evidence": "data/items.json bản 33 (kéo từ điện thoại 30/11)"
+   },
+   {
+    "what": "Giá",
+    "value": "15 Lượng (7 ngày), 50 Lượng (30 ngày) ở Cửa hàng [Lượng]",
+    "label": "[Đo]",
+    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11"
+   }
+  ]
+ },
+ "Cửa hàng [Lượng] (30/11)": {
+  "name": "23 dòng hàng, giá Lượng",
+  "features": [
+   {
+    "what": "Giá",
+    "value": "Tăng Kinh Nghiệm 7; Tẩy Tủy Đan 30; Tẩy Kinh Đan 30; Khai Linh Đan 30; Tẩy Linh Phù 50; Bùa Tự Động 1 giờ 1; Ẩn Binh Phù 7 ngày 15, 30 ngày 50; Bùa bảo vệ sơ / trung / cao / siêu cấp 10 / 45 / 75 / 250; Vé may mắn 5; Túi vải cấp 1, 2, 4: 10; cấp 5: 20 (cấp 3 không bán); Chuyển hoá sơ / trung / cao cấp 30 / 75 / 250; Hỏa / Lôi / Thủy Linh Châu 30",
+    "label": "[Đo]",
+    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11 (chỉ mở xem)"
+   }
+  ]
+ }
+}

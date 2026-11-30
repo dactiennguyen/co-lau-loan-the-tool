@@ -53,3 +53,7 @@ path = "ranking_tcp.rs"
 [[test]]
 name = "welfare_tcp"
 path = "welfare_tcp.rs"
+
+[[test]]
+name = "open_tcp"
+path = "open_tcp.rs"

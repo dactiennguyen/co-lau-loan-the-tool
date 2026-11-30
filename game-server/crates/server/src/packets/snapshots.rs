@@ -704,3 +704,27 @@ fn welfare_packets() {
         "09",
     );
 }
+
+#[test]
+fn open_packets() {
+    use super::open::{fees_body, result_body};
+    use game_core::open::Opened;
+    check(
+        "OpenFees",
+        &fees_body(&Catalog::builtin()),
+        "00030000271300000000000001f4010000271400000000000007d00100000005000000000000138800",
+    );
+    let o = Opened {
+        item: 10003,
+        gift: 41,
+        qty: 327,
+        fee: 500,
+        currency: Currency::XuKhoa,
+    };
+    check(
+        "OpenResult",
+        &result_body(&o),
+        "000027130000002900000147000000000000\
+         01f401",
+    );
+}

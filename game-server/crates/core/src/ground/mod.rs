@@ -15,7 +15,8 @@ use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::wallet::{self, Currency};
 
-pub const BAG_FULL: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+/// Câu của game gốc khi nhặt mà túi đầy [Đo: 373 lần trong log app 01–27/11].
+pub const BAG_FULL: &str = "Rương đồ không đủ ô trống";
 pub const GONE: &str = "Không thể thực hiện";
 pub const NOT_YOURS: &str = "Không thể nhặt vật phẩm của người khác";
 

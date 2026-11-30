@@ -2,7 +2,7 @@
 
 Backend Rust của bản Unity (`games/`): server TCP với giao thức riêng của project. Workspace Cargo riêng, không thuộc workspace `app/` (công cụ bot).
 
-Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), Bảng xếp hạng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), giới hạn kết nối và tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
+Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, đập trứng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), Bảng xếp hạng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), giới hạn kết nối và tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
 
 > **Quyết định (29/11): chỉ một máy chủ.** Mỗi tài khoản một nhân vật, tên nhân vật không trùng trên cả server.
 
@@ -73,7 +73,7 @@ game-server/
       src/accounts/, characters/, limits/   đăng ký, đăng nhập, tạo nhân vật, giới hạn theo IP
       examples/try_client.rs
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
-  tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, skills-to-toml.py…)
+  tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
 ```
 
 Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` dùng `core`; `server` dùng cả ba; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
@@ -87,7 +87,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -96,7 +96,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131, 140–141) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -181,6 +181,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 122 | WelfareClaim | `u8 phần (1 mốc tháng, 2 thăng cấp, 3 online), u32 mã mốc (0: mọi mốc nhận được, như `c2s/1233`)`: Notice "Đã nhận N phần thưởng" / "Không có phần thưởng nào để nhận", CharacterInfo / BagSlots, Durability (khi có quà), WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Mốc bị từ chối (túi đầy, Xu khóa vượt trần) giữ lại cho lần sau. Phần lạ, mã mốc không thuộc phần: chỉ Notice. Không trong trận |
 | 130 | RankingOpen | rỗng: mở Bảng xếp hạng (như `c2s/1254 00`). Trả RankingTabs rồi RankingList tab 0. Dùng được trong trận, ở bản đồ nào cũng được. Xem [Bảng xếp hạng](docs/rules/ranking.md) |
 | 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
+| 140 | OpenItem | `u8 ô` (như `c2s/51` của game gốc): đập trứng, mở rương ở ô đó. Cần 3 ô trống, trả phí đúng loại tiền của bảng. Được: OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …", CharacterInfo, BagSlots. Không (thiếu tiền, thiếu chỗ, món không mở được): chỉ Notice. Không trong trận. Xem [Đập trứng](docs/rules/open.md) |
+| 141 | OpenFees | rỗng: hỏi bảng phí. Trả OpenFees |
 
 ### Server → Client
 
@@ -248,6 +250,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 122 | WelfareDots | `u8 mặt nạ` chấm đỏ của nút Phúc lợi (như `s2c/1279`): bit 0 quà online nhận được, bit 1 quà thăng cấp, bit 2 mốc tháng, bit 3 hôm nay chưa điểm danh. Lúc vào game chỉ gửi khi khác 0 (sau mọi gói vào game); sau đó gửi lại mỗi khi đổi: nhận quà, lên cấp, đủ phút online, 00:00 |
 | 130 | RankingTabs | `u8 n (7), n × {u8 tab, str tên ("Cao thủ"), str tên cột ("Cấp độ", "Cấp", "Tổng cấp")}` (như `s2c/1254` kiểu 0) |
 | 131 | RankingList | `u8 tab, u8 n` (tối đa 100), mỗi dòng: `u32 hạng (từ 1), u64 mã nhân vật, str tên, u32 giá trị (cấp, tổng cấp cường hoá), u64 đạt lúc (ms Unix)`; rồi dòng của mình: `u32 hạng (0: chưa có tên trong bảng), u32 giá trị, u64 đạt lúc` (như `s2c/1254` kiểu 1). Hạng của mình tính trên cả server, kể cả ngoài 100; top 100 có thể cũ tới 30 giây, dòng của mình luôn mới. Sứ quân, 12 châu: rỗng |
+| 140 | OpenFees | `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`) |
+| 141 | OpenResult | `u32 món đã đập, u32 quà (mã món hay tiền 40–42), u32 số lượng, u64 phí, u8 loại tiền` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -257,7 +261,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -282,6 +286,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Boss nhiều người | [boss.md](docs/rules/boss.md) |
 | Túi đồ, tiền, thuộc tính món, trang bị, độ bền | [items.md](docs/rules/items.md) |
 | Đồ rơi trên đất | [drops.md](docs/rules/drops.md) |
+| Danh mục đủ 731 vật phẩm: ý nghĩa, cách dùng, server dùng được chưa | [item-catalog.md](docs/rules/item-catalog.md) |
 | Cửa hàng, Đổi lượng | [shops.md](docs/rules/shops.md) |
 | Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá | [smith.md](docs/rules/smith.md) |
 | Hòm thư | [mail.md](docs/rules/mail.md) |
@@ -290,6 +295,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Nhiệm vụ hằng ngày | [daily.md](docs/rules/daily.md) |
 | Bảng xếp hạng: 7 tab, hoà điểm theo lúc đạt, bộ nhớ đệm | [ranking.md](docs/rules/ranking.md) |
 | Phúc lợi: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ | [welfare.md](docs/rules/welfare.md) |
+| Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
@@ -305,7 +311,7 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 6. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
 7. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
-8. Đồ rơi ([Đồ rơi](docs/rules/drops.md)): đo tỉ lệ và đống Xu khóa ở các bậc đang đoán (cấp 21–30, từ 46); trang bị cấp 21 rơi ở map cấp 40 (Nhẫn Thái Cực, Nón Tiên Phong chưa có trong `world.toml`) và 2 chỉ số ngẫu nhiên của trang bị rơi; đập Trứng Gà (500 Xu khóa, 3 ô trống); chia đồ trên đất theo khu khi có khu.
+8. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game và bảng rơi theo số đo F3 từ 30/11, [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md)): chỉ số trang bị bốc ngẫu nhiên theo khoảng, phẩm chất, chỉ số phụ (cần lưu chỉ số từng món); khoảng chỉ số bậc 101; hệ thống cho các món chưa dùng được (đập Trứng Gà, Linh Điểu, Thần Ưng đã có, [Đập trứng](docs/rules/open.md)): bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Chế tạo (nguyên liệu), Túi vải, Tẩy điểm, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; đổi sang số open beta đã đo (giá cửa hàng, phí và tỉ lệ nâng cấp, cường hoá cộng số cố định: [shops.md](docs/rules/shops.md#giá-open-beta-chưa-áp-dụng-vào-server), [smith.md](docs/rules/smith.md#số-đo-open-beta-log-app-0227-11-chưa-áp-dụng-vào-server), [items.md](docs/rules/items.md#chỉ-số-trang-bị)); chia đồ trên đất theo khu khi có khu.
 9. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 10. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 11. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
