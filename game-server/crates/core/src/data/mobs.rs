@@ -1,0 +1,311 @@
+//! Quái, chỗ đứng của quái, luật trận và AI quái theo cấp. Luật: docs/rules/battle.md
+
+use serde::Deserialize;
+
+use super::*;
+use crate::match3::AiWeights;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MobDef {
+    pub id: u32,
+    pub name: String,
+    pub level: u16,
+    /// 1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ; chỉ để hiện.
+    #[serde(default)]
+    pub element: u8,
+    pub hp: u32,
+    pub attack: u32,
+    #[serde(default)]
+    pub defense: u32,
+    /// Có thể âm.
+    #[serde(default = "mob_accuracy")]
+    pub accuracy: i32,
+    #[serde(default = "mob_evasion")]
+    pub evasion: i32,
+    /// %.
+    #[serde(default)]
+    pub crit: u32,
+    /// Mỗi viên: tim cho HP, âm dương cho nội lực, đào cho nộ.
+    #[serde(default = "mob_heart")]
+    pub heart: f64,
+    #[serde(default = "mob_yin")]
+    pub yin: f64,
+    #[serde(default = "mob_peach")]
+    pub peach: f64,
+    /// Chọn nước theo `ai_boss`, thua không mất EXP.
+    #[serde(default)]
+    pub boss: bool,
+    /// Không khai thì `round(mob_exp_mul × cấp^mob_exp_pow)` của `[battle]`.
+    #[serde(default)]
+    pub exp: Option<u64>,
+    #[serde(default)]
+    pub xu: u64,
+    /// Không khai thì theo `[[ai_tier]]` hay `ai_boss`.
+    #[serde(default)]
+    pub ai: Option<AiWeights>,
+    /// Không khai thì mọi kỹ năng cùng hệ (hệ 0: kỹ năng không hệ); `[]` là không dùng kỹ năng.
+    #[serde(default)]
+    pub skills: Option<Vec<u32>>,
+    #[serde(default)]
+    pub drops: Vec<Drop>,
+}
+
+/// `chance` là xác suất 0..1.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drop {
+    pub item: u32,
+    pub qty: u16,
+    pub chance: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpawnDef {
+    pub id: u32,
+    pub mob: u32,
+    pub map: u16,
+    pub x: u16,
+    pub y: u16,
+    #[serde(default = "default_respawn")]
+    pub respawn_secs: u32,
+}
+
+fn default_respawn() -> u32 {
+    10
+}
+
+fn mob_accuracy() -> i32 {
+    250
+}
+
+fn mob_evasion() -> i32 {
+    -250
+}
+
+fn mob_heart() -> f64 {
+    5.0
+}
+
+fn mob_yin() -> f64 {
+    2.5
+}
+
+fn mob_peach() -> f64 {
+    4.5
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BattleRules {
+    pub turn_secs: u8,
+    pub rage_full: u32,
+    pub level_gap: f64,
+    pub defense_k: f64,
+    pub miss_scale: f64,
+    pub crit_multiplier: f64,
+    pub exp_per_drop: u64,
+    pub exp_per_star: u64,
+    pub xu_per_gold: u64,
+    pub mob_exp_mul: f64,
+    pub mob_exp_pow: f64,
+    /// Theo `d = cấp mình − cấp quái`: `d > 0` giảm mỗi cấp; `d < 0` thêm, tối đa `exp_bonus_levels` cấp.
+    pub exp_gap_penalty: f64,
+    pub exp_gap_bonus: f64,
+    pub exp_bonus_levels: u16,
+    pub reward_max_gap: u16,
+    /// %; thua còn mất `round(lose_exp_mul × cấp^lose_exp_pow)` EXP (không xuống cấp).
+    pub lose_hp_percent: u32,
+    pub lose_exp_mul: f64,
+    pub lose_exp_pow: f64,
+    pub mob_skill_chance: f64,
+    pub mob_skill_level: u8,
+    /// Mỗi lần dùng kỹ năng (vũ khí), mỗi lượt quái (món khác): docs/rules/items.md#độ-bền
+    pub wear_skill_chance: f64,
+    pub wear_hit_chance: f64,
+}
+
+impl Default for BattleRules {
+    fn default() -> Self {
+        BattleRules {
+            turn_secs: 30,
+            rage_full: 100,
+            level_gap: 0.0175,
+            defense_k: 200.0,
+            miss_scale: 130.0,
+            crit_multiplier: 1.5,
+            exp_per_drop: 2,
+            exp_per_star: 4,
+            xu_per_gold: 2,
+            mob_exp_mul: 1.113,
+            mob_exp_pow: 1.522,
+            exp_gap_penalty: 0.01,
+            exp_gap_bonus: 0.025,
+            exp_bonus_levels: 8,
+            reward_max_gap: 20,
+            lose_hp_percent: 100,
+            lose_exp_mul: 0.615,
+            lose_exp_pow: 1.36,
+            mob_skill_chance: 0.5,
+            mob_skill_level: 1,
+            wear_skill_chance: 0.1,
+            wear_hit_chance: 0.04,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AiTier {
+    pub max_level: u16,
+    pub ai: AiWeights,
+}
+
+pub(crate) fn ai(piece: [f64; 7], cascade: f64, extra_turn: f64, first_found: f64) -> AiWeights {
+    AiWeights {
+        piece,
+        cascade,
+        extra_turn,
+        first_found,
+    }
+}
+
+pub(crate) fn default_ai_tiers() -> Vec<AiTier> {
+    let t = |max_level, a| AiTier { max_level, ai: a };
+    vec![
+        t(
+            29,
+            ai(
+                [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024],
+                -0.048,
+                1.47,
+                1.045,
+            ),
+        ),
+        t(
+            46,
+            ai(
+                [0.582, 0.446, 0.282, 0.217, -0.055, -0.024, -0.053],
+                -0.073,
+                1.856,
+                0.754,
+            ),
+        ),
+        t(
+            83,
+            ai(
+                [0.827, 0.641, 0.496, 0.362, 0.005, 0.002, 0.008],
+                -0.085,
+                2.385,
+                0.965,
+            ),
+        ),
+        t(
+            u16::MAX,
+            ai(
+                [1.3, 0.988, 0.666, 0.497, 0.084, 0.103, 0.065],
+                -0.104,
+                3.695,
+                1.211,
+            ),
+        ),
+    ]
+}
+
+pub(crate) fn default_ai_boss() -> AiWeights {
+    ai(
+        [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045],
+        -0.118,
+        4.199,
+        1.459,
+    )
+}
+
+pub(crate) fn check_mobs(cat: &Catalog, out: &mut Vec<String>) {
+    let max_level = cat.max_level();
+    for m in &cat.mobs {
+        let at = format!("quái {}", m.id);
+        long(out, &at, "tên", &m.name, NAME_MAX);
+        if m.level == 0 || m.level > max_level {
+            out.push(format!("{at}: cấp {} ngoài 1..={max_level}", m.level));
+        }
+        if m.hp == 0 {
+            out.push(format!("{at}: hp phải lớn hơn 0"));
+        }
+        if !element_ok(cat, m.element) {
+            out.push(format!("{at}: hệ {} không có", m.element));
+        }
+        if m.drops.len() > REWARD_ITEMS_MAX {
+            out.push(format!("{at}: quá {REWARD_ITEMS_MAX} loại đồ rơi"));
+        }
+        for &k in m.skills.iter().flatten() {
+            if cat.skill(k).is_none() {
+                out.push(format!("{at}: kỹ năng {k} không có"));
+            }
+        }
+        for d in &m.drops {
+            if cat.item(d.item).is_none() {
+                out.push(format!("{at}: đồ rơi vật phẩm {} không có", d.item));
+            }
+            if d.qty == 0 {
+                out.push(format!("{at}: đồ rơi vật phẩm {} số lượng 0", d.item));
+            }
+            if !(0.0..=1.0).contains(&d.chance) {
+                out.push(format!(
+                    "{at}: đồ rơi vật phẩm {} chance {} ngoài 0..1",
+                    d.item, d.chance
+                ));
+            }
+        }
+    }
+    for sp in &cat.spawns {
+        let at = format!("spawn {}", sp.id);
+        if cat.mob(sp.mob).is_none() {
+            out.push(format!("{at}: quái {} không có", sp.mob));
+        }
+        place(cat, out, &at, sp.map, sp.x, sp.y);
+    }
+}
+
+pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
+    if cat.ai_tiers.is_empty()
+        || cat
+            .ai_tiers
+            .windows(2)
+            .any(|w| w[0].max_level >= w[1].max_level)
+    {
+        out.push("ai_tier: phải có ít nhất một bậc, max_level tăng dần".into());
+    }
+    let finite = |a: &AiWeights| {
+        a.piece.iter().all(|v| v.is_finite())
+            && [a.cascade, a.extra_turn, a.first_found]
+                .iter()
+                .all(|v| v.is_finite())
+    };
+    if !cat.ai_tiers.iter().all(|t| finite(&t.ai))
+        || !finite(&cat.ai_boss)
+        || !cat.mobs.iter().all(|m| m.ai.as_ref().is_none_or(finite))
+    {
+        out.push("ai: trọng số phải là số hữu hạn".into());
+    }
+    let b = &cat.battle;
+    if b.turn_secs == 0 {
+        out.push("battle: turn_secs phải lớn hơn 0".into());
+    }
+    if b.rage_full == 0 {
+        out.push("battle: rage_full phải lớn hơn 0".into());
+    }
+    if b.lose_hp_percent == 0 || b.lose_hp_percent > 100 {
+        out.push("battle: lose_hp_percent phải trong 1..=100".into());
+    }
+    if b.mob_skill_chance > 1.0 {
+        out.push("battle: mob_skill_chance phải trong 0..=1".into());
+    }
+    if b.wear_skill_chance > 1.0 || b.wear_hit_chance > 1.0 {
+        out.push("battle: wear_skill_chance, wear_hit_chance phải trong 0..=1".into());
+    }
+    if b.mob_skill_level == 0 {
+        out.push("battle: mob_skill_level phải lớn hơn 0".into());
+    }
+}

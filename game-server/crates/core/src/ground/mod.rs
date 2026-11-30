@@ -1,0 +1,315 @@
+//! Đồ rơi trên đất: bốc đồ, kho đồ theo bản đồ (chỉ ở bộ nhớ), cộng món nhặt được. Luật: docs/rules/drops.md
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+mod config;
+
+pub use config::*;
+
+use crate::data::{Catalog, MobDef};
+use crate::items::{self, Grant};
+use crate::model::Player;
+use crate::quests::Outcome;
+use crate::rng::Rng;
+use crate::wallet::{self, Currency};
+
+pub const BAG_FULL: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+pub const GONE: &str = "Không thể thực hiện";
+pub const NOT_YOURS: &str = "Không thể nhặt vật phẩm của người khác";
+
+/// Lý do món rời khỏi đất (gói GroundRemove).
+pub const PICKED: u8 = 0;
+pub const EXPIRED: u8 = 1;
+pub const EVICTED: u8 = 2;
+
+/// Tên dài nhất 100 ký tự: gói vẫn dưới 64 KB.
+pub const PER_PACKET: usize = 100;
+pub const ELEMENTS: [u8; 3] = [1, 2, 4];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Drop {
+    pub item_id: u32,
+    pub qty: u32,
+    pub element: u8,
+    pub quality: u8,
+}
+
+fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, rng: &mut Rng) -> Drop {
+    let equip = cat.item(item_id).is_some_and(|i| i.equip.is_some());
+    Drop {
+        item_id,
+        qty,
+        element: if equip {
+            ELEMENTS[rng.below(ELEMENTS.len())]
+        } else {
+            0
+        },
+        quality: if equip { quality } else { 0 },
+    }
+}
+
+pub fn drops_allowed(cat: &Catalog, spawn: u32, mob: &MobDef, player_level: u16) -> bool {
+    spawn != 0
+        && cat.world_boss(spawn).is_none()
+        && player_level as i32 - mob.level as i32 <= cat.battle.reward_max_gap as i32
+}
+
+/// `drops` riêng của quái trước, rồi từng lần bốc trong bậc của cấp quái.
+pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
+    let mut out = Vec::new();
+    for d in &mob.drops {
+        if rng.next_f64() < d.chance {
+            out.push(make(cat, d.item, d.qty as u32, 1, rng));
+        }
+    }
+    if let Some(b) = band(cat, mob.level) {
+        for r in &b.rolls {
+            if r.items.is_empty() || rng.next_f64() >= r.chance {
+                continue;
+            }
+            let item = r.items[rng.below(r.items.len())];
+            let span = r.max.saturating_sub(r.min) as usize + 1;
+            let qty = r.min + rng.below(span) as u32;
+            out.push(make(cat, item, qty, r.quality, rng));
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GroundItem {
+    /// Không trùng trong một lần chạy server.
+    pub id: u64,
+    pub item_id: u32,
+    pub qty: u32,
+    pub x: u16,
+    pub y: u16,
+    pub element: u8,
+    pub quality: u8,
+    pub owner: i64,
+    /// ms Unix, theo đồng hồ của `Ground`.
+    pub dropped_at: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakeError {
+    Gone,
+    NotYours,
+}
+
+impl TakeError {
+    pub fn text(self) -> &'static str {
+        match self {
+            TakeError::Gone => GONE,
+            TakeError::NotYours => NOT_YOURS,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Placed {
+    pub added: Vec<GroundItem>,
+    pub removed: Vec<(u64, u8)>,
+}
+
+/// Một `Mutex` (không giữ qua `.await`); đồng hồ là giờ hệ thống cộng `skew` (test tua bằng `advance`).
+pub struct Ground {
+    pub rules: GroundRules,
+    maps: Mutex<HashMap<u16, VecDeque<GroundItem>>>,
+    next_id: AtomicU64,
+    skew_ms: AtomicU64,
+}
+
+impl Ground {
+    pub fn new(rules: GroundRules) -> Self {
+        Self {
+            rules,
+            maps: Mutex::new(HashMap::new()),
+            next_id: AtomicU64::new(1),
+            skew_ms: AtomicU64::new(0),
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<u16, VecDeque<GroundItem>>> {
+        self.maps.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn now(&self) -> u64 {
+        crate::inventory::now_ms() + self.skew_ms.load(Ordering::Relaxed)
+    }
+
+    pub fn advance(&self, ms: u64) {
+        self.skew_ms.fetch_add(ms, Ordering::Relaxed);
+    }
+
+    fn expired(&self, it: &GroundItem, now: u64) -> bool {
+        now >= it.dropped_at + self.rules.expire_secs as u64 * 1000
+    }
+
+    pub fn protect_left(&self, it: &GroundItem, now: u64) -> u64 {
+        (it.dropped_at + self.rules.protect_secs as u64 * 1000).saturating_sub(now)
+    }
+
+    pub fn expires_in(&self, it: &GroundItem, now: u64) -> u64 {
+        (it.dropped_at + self.rules.expire_secs as u64 * 1000).saturating_sub(now)
+    }
+
+    pub fn place(
+        &self,
+        map: u16,
+        owner: i64,
+        (x, y): (u16, u16),
+        max_x: u16,
+        drops: &[Drop],
+    ) -> Placed {
+        let now = self.now();
+        let mut out = Placed::default();
+        let mut maps = self.lock();
+        let list = maps.entry(map).or_default();
+        list.retain(|it| {
+            let gone = self.expired(it, now);
+            if gone {
+                out.removed.push((it.id, EXPIRED));
+            }
+            !gone
+        });
+        for (i, d) in drops.iter().enumerate() {
+            let dx = (self.rules.spacing as u32 * i as u32).min(u16::MAX as u32) as u16;
+            let it = GroundItem {
+                id: self.next_id.fetch_add(1, Ordering::Relaxed),
+                item_id: d.item_id,
+                qty: d.qty,
+                x: x.saturating_add(dx).min(max_x),
+                y,
+                element: d.element,
+                quality: d.quality,
+                owner,
+                dropped_at: now,
+            };
+            list.push_back(it);
+            out.added.push(it);
+        }
+        while list.len() > self.rules.max_per_map as usize {
+            if let Some(old) = list.pop_front() {
+                out.removed.push((old.id, EVICTED));
+                out.added.retain(|a| a.id != old.id);
+            }
+        }
+        out
+    }
+
+    /// Cũ trước.
+    pub fn list(&self, map: u16) -> Vec<GroundItem> {
+        let now = self.now();
+        self.lock().get(&map).map_or_else(Vec::new, |l| {
+            l.iter()
+                .filter(|it| !self.expired(it, now))
+                .copied()
+                .collect()
+        })
+    }
+
+    /// Lấy ra khỏi đất dưới khoá: hai người cùng nhặt thì chỉ một người được.
+    pub fn take(&self, map: u16, id: u64, who: i64) -> Result<GroundItem, TakeError> {
+        let now = self.now();
+        let mut maps = self.lock();
+        let list = maps.get_mut(&map).ok_or(TakeError::Gone)?;
+        let i = list
+            .iter()
+            .position(|it| it.id == id && !self.expired(it, now))
+            .ok_or(TakeError::Gone)?;
+        if list[i].owner != who && self.protect_left(&list[i], now) > 0 {
+            return Err(TakeError::NotYours);
+        }
+        Ok(list.remove(i).expect("vừa tìm thấy"))
+    }
+
+    /// Đã hết hạn thì không trả và trả `false` (người gọi báo món đã mất).
+    pub fn put_back(&self, map: u16, it: GroundItem) -> bool {
+        if self.expired(&it, self.now()) {
+            return false;
+        }
+        let mut maps = self.lock();
+        let list = maps.entry(map).or_default();
+        let at = list
+            .iter()
+            .position(|o| o.dropped_at > it.dropped_at)
+            .unwrap_or(list.len());
+        list.insert(at, it);
+        true
+    }
+
+    pub fn sweep(&self) -> Vec<(u16, u64)> {
+        let now = self.now();
+        let mut out = Vec::new();
+        let mut maps = self.lock();
+        for (&map, list) in maps.iter_mut() {
+            list.retain(|it| {
+                let gone = self.expired(it, now);
+                if gone {
+                    out.push((map, it.id));
+                }
+                !gone
+            });
+        }
+        maps.retain(|_, l| !l.is_empty());
+        out
+    }
+}
+
+pub fn name(cat: &Catalog, item_id: u32) -> String {
+    match Currency::of_item(item_id) {
+        Some(c) => c.name().to_string(),
+        None => cat.item_name(item_id),
+    }
+}
+
+pub fn received_text(cat: &Catalog, item_id: u32, qty: u32) -> String {
+    let what = name(cat, item_id);
+    if Currency::of_item(item_id).is_some() {
+        format!(
+            "Bạn vừa nhận được {} {what}",
+            wallet::amount_text(qty as u64)
+        )
+    } else if qty > 1 {
+        format!("Bạn vừa nhận được {qty} {what}")
+    } else {
+        format!("Bạn vừa nhận được {what}")
+    }
+}
+
+/// Túi không đủ chỗ thì `BAG_FULL`; người gọi trả món về đất.
+pub fn grant(
+    cat: &Catalog,
+    p: &mut Player,
+    it: &GroundItem,
+    out: &mut Outcome,
+) -> Result<(), String> {
+    if let Some(cur) = Currency::of_item(it.item_id) {
+        if !wallet::fits(&p.character, cur, it.qty as u64) {
+            return Err(wallet::over_cap(cur));
+        }
+        wallet::gain(&mut p.character, cur, it.qty as u64);
+        out.character_changed = true;
+        if cur == Currency::XuKhoa {
+            crate::daily::picked_xu_khoa(cat, p, it.qty as u64, out);
+        }
+    } else {
+        let g = Grant {
+            element: it.element,
+            quality: it.quality,
+            ..Grant::locked(it.item_id, it.qty.min(u16::MAX as u32) as u16)
+        };
+        if !items::add_grants(cat, &mut p.bag, &[g]) {
+            return Err(BAG_FULL.into());
+        }
+        out.bag_changed = true;
+    }
+    out.notices.push(received_text(cat, it.item_id, it.qty));
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,68 @@
+# Boss nhiều người
+
+Thay mục "Boss nhiều người" của README cũ. Luật thuần ở `crates/core/src/boss/` (thời gian truyền vào bằng ms Unix để test được), đồng hồ ở `crates/server/src/tasks/boss.rs`, trận ở `crates/server/src/handlers/fight/boss.rs`, gói ở `crates/server/src/packets/boss/`.
+
+Mẫu là **Bạch Hổ Thống Lĩnh** của game gốc ([17-bach-ho](../../../docs/app/events/17-bach-ho.md)): mỗi tối một phiên, mọi người cùng đánh vào **một thanh máu**, mỗi người vẫn đánh trận match-3 một mình với boss. Boss `boss = true` bình thường không đổi gì: vẫn một người một con.
+
+Nhãn: [Đo] đo trên game gốc, [Cẩm nang] theo Cẩm nang trong game, [Suy luận], [Đoán] chưa đo, [Chưa rõ].
+
+## Cấu hình
+
+Bảng `[[world_boss]]` trỏ vào một `[[spawn]]`:
+
+```toml
+[[world_boss]]
+spawn = 6                 # con quái [[spawn]] là boss; hp của [[mob]] không dùng
+hp = 300                  # máu chung (game gốc giấu máu thật: s2c/21 gửi -1, s2c/1275 gửi phần nghìn)
+daily = "21:00"           # giờ Việt Nam; không khai thì luôn mở, chết thì xuất hiện lại sau respawn_secs của spawn
+open_mins = 60            # mở bao lâu mỗi ngày; hết giờ mà chưa chết thì boss tẩu thoát, không ai có quà
+top = 5                   # số người đứng đầu mỗi bậc nhận top_reward
+top_reward = { xu = 100 }
+killer_reward = { items = [[2, 1]] }      # quà: xu, xu_khoa, items = [[mã, số lượng]] (vào thư, đã khoá)
+
+[[world_boss.tier]]       # không khai thì 4 bậc của Bạch Hổ (dưới)
+min_level = 1             # max_level không khai: không giới hạn trên
+threshold = 20            # sát thương tối thiểu để có quà
+reward = { xu = 50, items = [[1, 1]] }   # quà tham gia (mặc định 5.000 Xu khóa + 1 Đá cấp 5, mã 415)
+```
+
+Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `hp` > 0, `daily` đúng dạng `HH:MM`, `open_mins` 1–1440, 1–255 bậc tăng dần không chồng nhau (`1 ≤ min_level ≤ max_level`), quà không quá `XU_MAX`, vật phẩm có thật, số lượng khác 0.
+
+## Luật
+
+| Luật | Game gốc | Server |
+|---|---|---|
+| Lịch | 21:00 mỗi ngày; người dùng xác nhận 21:00, giờ hết 21:59 là [Suy luận] | `daily`, `open_mins` (mặc định 60). Khung giờ có thể vắt qua nửa đêm |
+| Một trận | Một mình đấu boss trên bàn cờ như đánh quái (`c2s/15`, `s2c/22`), 30 s mỗi lượt [Đo BH2] | trận thường (bàn và bộ sinh số riêng mỗi người, CRC như cũ); không ai giữ riêng con boss (`Mobs` không dùng): ai đứng gần cũng thách đấu được khi boss đang mở |
+| Sát thương | Mọi người cùng đánh vào một thanh máu [Cẩm nang] | mỗi nước (kiếm, kỹ năng) trừ phần sát thương vừa gây vào máu chung dưới `Mutex` của boss (không giữ qua `.await`); quá máu còn lại thì chỉ tính phần còn lại; trước mỗi lượt máu boss trong trận đặt lại bằng máu chung, nên khối chỉ số của quái trong BattleTurn/BattleCast là máu chung; boss hồi máu (tim, kỹ năng) không hồi máu chung [Đoán] |
+| Máu về 0 | Trận đang đánh kết thúc ngay, `won`, 0 EXP [Đo BH2] | đúng một lần chết mỗi phiên, lần trừ đó là người kết liễu; trận của mọi người đang đánh boss kết thúc thắng (BattleEnd 1, 0 EXP, 0 Xu, không đồ rơi); nước đi đến sau lúc đó không được tính |
+| Thua | Hồi đầy máu, không mất EXP, vào lại ngay [Đo BH2] | như thua boss: hồi đầy HP, không mất EXP; chỉ mình ra, sát thương đã gây vẫn giữ, vào lại ngay được |
+| Thoát, mất kết nối, bị đẩy ra | [Chưa rõ] | tính là bỏ chạy như trận thường; sát thương đã gây vẫn giữ (đã trừ từng nước) |
+| Hao đồ | Khoảng 1 độ bền mỗi món mỗi trận [Đo BH2] | như trận thường |
+| Bậc | Theo cấp: 30–50 ngưỡng 3.000; 51–100 ngưỡng 12.000; 101–150 và 151+ ngưỡng 30.000 [Đo BH2, `s2c/1275`] | mặc định đúng như vậy (`bach_ho_tiers`); bậc tính theo cấp lúc vào đánh lần đầu trong phiên; dưới bậc đầu thì không vào được ("Cần đạt cấp 30 …") |
+| Quà tham gia | Ai đủ ngưỡng bậc mình nhận thư "Quà tham gia Bạch Hổ" của Hệ Thống lúc boss chết: "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 51-100", bậc 2 là 5.000 **Xu khóa** + 1 Đá cấp 5 (đã khoá) [Đo BH2] | đủ ngưỡng thì nhận thư `reward` của bậc, mặc định 5.000 Xu khóa + 1 Đá cấp 5 (mã 415), cùng chữ (tiêu đề dùng cả tên boss: "Quà tham gia Bạch Hổ Thống Lĩnh") [Đoán cho bậc 1, 3, 4]. Thế giới không có vật phẩm 415 thì phải khai `reward` cho từng bậc |
+| Top, kết liễu | Top 5 sát thương và người kết liễu (phải đủ sát thương tối thiểu) có quà qua Hòm thư [Cẩm nang]; quà chưa đo | `top` người đầu mỗi bậc (đủ ngưỡng) thêm thư `top_reward` ("Quà hạng N …"); người kết liễu (đủ ngưỡng bậc mình) thêm thư `killer_reward` ("Quà kết liễu …"); mặc định không có gì [Đoán: top theo từng bậc, ngưỡng của người kết liễu là ngưỡng bậc, chữ hai thư này] |
+| Xếp hạng | "Bạn - chưa gây sát thương" | sát thương giảm dần, bằng nhau thì ai vào trước đứng trên; người chưa gây sát thương không có hạng. Bảng công trạng tối đa 64 dòng mỗi bậc (`BOARD_ROWS`, game gốc đọc tối đa 64 dòng của `s2c/1252`) |
+| Hết giờ | Không ai nhận [Cẩm nang] | tẩu thoát: trận đang đánh kết thúc như bỏ chạy, báo "… đã tẩu thoát", không quà |
+| Nhận quà | Hòm thư: `s2c/1222` (thư mới), `s2c/1256` "Quà tham gia Bạch Hổ đã gửi vào hộp thư" ngay lúc boss chết [Đo BH2] | [Hòm thư](mail.md): mỗi phần quà (tham gia, top, kết liễu) một thư, gửi ở nhịp sau của đồng hồ boss cho mọi người có quà, đang đánh, đã ra trận hay đã thoát. Người đang online nhận BossReward (tóm tắt), MailNew mỗi thư, MailUnread, Notice. Quà nằm trong thư tới khi nhận, nên túi đầy không mất gì |
+| Tin của server | `s2c/45`: "… đã phá vỡ Phong Ấn, đang ẩn náu tại …", "… vừa bị tiêu diệt bởi @…, công lớn thuộc về @… (51-100) và @… (30-50)" [Đo BH2] | cùng câu (kênh 2), người đứng đầu mỗi bậc; câu tẩu thoát là [Đoán] |
+| Nhiệm vụ | | bước "Gây N sát thương" cộng phần sát thương thật sự trừ vào máu chung (thắng, thua hay thoát); nhiệm vụ ngày "Tiêu diệt Boss" đếm khi trận thắng (boss chết) và quái có `boss = true` |
+
+## Thư quà
+
+- Ngày trong thư theo giờ Việt Nam của lúc mở phiên. Vật phẩm trong thư đã khoá giao dịch.
+- Mỗi thư có khoá chống trùng `boss:<spawn>:<lúc mở phiên>:<join|top|kill>` (người nhận nằm sẵn trong khoá duy nhất của bảng thư). Gửi lỗi database thì phần quà đó trả lại vào bể và thử lại sau 5 giây (`PAYOUT_RETRY_MS`), không thử mỗi nhịp; thư đã gửi không gửi lại.
+
+## Máu chung tới người chơi
+
+Ai đã vào đánh trong phiên (kể cả đã thua, đang chờ) nhận BossHp qua kênh của `presence`, tối đa một gói mỗi 300 ms (`HP_EVERY_MS`); các lần trừ ở giữa gộp lại, máu cuối luôn được gửi (đồng hồ của boss, nhịp 100 ms); lúc boss chết gửi ngay máu 0. Lúc phiên hết mỗi người nhận BossBoard của mình (như "Kết quả Bạch Hổ", `s2c/1275`), người ở bản đồ của boss nhận lại Mobs. Client hỏi bảng bất cứ lúc nào bằng c2s BossBoard. Trong gói Mobs, boss thế giới có trạng thái 0 khi đang mở (ai cũng thách đấu được), 2 khi chưa xuất hiện, đã chết, đã tẩu thoát.
+
+## Đồng hồ và bộ nhớ
+
+Đồng hồ mở phiên đúng giờ, tẩu thoát khi hết giờ, phát máu đang chờ, gửi thư quà. Trạng thái boss (phiên, máu, sát thương từng người) chỉ ở bộ nhớ: tắt server giữa phiên thì phiên đó mất (game gốc cũng chỉ có một phiên mỗi tối); có lịch thì chạy lại trong giờ là mở phiên mới đầy máu tới hết giờ. Quà chỉ ở bộ nhớ từ lúc boss chết tới nhịp đồng hồ sau (≤ 100 ms) và trong lúc chờ thử lại khi database lỗi: tắt server đúng lúc đó thì mất quà của phiên đó; thư đã gửi thì nằm trong database.
+
+Kết nối giữ phiên boss đã vào đánh (kênh `watch` của boss): vòng chính chờ cả kênh này, nên boss chết thì trận đang đánh kết thúc ngay dù người đó đang chờ tới lượt. Khoá của boss có thể giữ khi đẩy gói vào kênh của người khác (để máu đi đúng thứ tự); `presence` không lấy khoá của boss.
+
+## Chưa có
+
+Bạch Hổ thật trong `data/world.toml` (Hang Bạch Hổ M24 và Luyện Ngục M15 chưa có trong thế giới; chỉ số trận của boss cấp 155 chưa đo: với công thức chênh cấp hiện tại, người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp), mà game gốc mỗi nước khoảng 130 sát thương (app, 21/11)); Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

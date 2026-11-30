@@ -1,0 +1,112 @@
+//! Túi đồ, trang bị, điểm, kỹ năng, bán cho NPC, sửa, vứt, sắp xếp túi (`docs/rules/items.md`).
+
+use crate::prelude::*;
+
+pub(crate) async fn packet<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    opcode: u16,
+    payload: &[u8],
+) -> Result<(), String> {
+    let mut rd = Reader::new(payload);
+    match opcode {
+        c2s::USE_ITEM => {
+            let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                return fail(w, "Gói UseItem sai bố cục").await;
+            };
+            if conn.fight.is_some() {
+                super::fight::use_item(w, shared, conn, peer, slot).await?;
+            } else {
+                plain(w, shared, conn, peer, |cat, p, out| {
+                    inventory::use_item(cat, p, slot, out)
+                })
+                .await?;
+            }
+        }
+        c2s::EQUIP | c2s::UNEQUIP => {
+            let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                return fail(w, "Gói Equip/Unequip sai bố cục").await;
+            };
+            let on = opcode == c2s::EQUIP;
+            plain(w, shared, conn, peer, |cat, p, out| {
+                if on {
+                    inventory::equip(cat, p, slot, out)
+                } else {
+                    inventory::unequip(cat, p, slot, out)
+                }
+            })
+            .await?;
+        }
+        c2s::ADD_POINTS => {
+            let (Some(stat), Some(count)) = (rd.u8(), rd.u16()) else {
+                return fail(w, "Gói AddPoints sai bố cục").await;
+            };
+            if !rd.done() {
+                return fail(w, "Gói AddPoints sai bố cục").await;
+            }
+            plain(w, shared, conn, peer, |cat, p, out| {
+                inventory::add_points(p, stat, count, out)?;
+                quests::added_points(cat, p, out);
+                Ok(())
+            })
+            .await?;
+        }
+        c2s::SELL => {
+            let (Some(npc), Some(slot), Some(qty)) = (rd.u32(), rd.u8(), rd.u16()) else {
+                return fail(w, "Gói Sell sai bố cục").await;
+            };
+            if !rd.done() {
+                return fail(w, "Gói Sell sai bố cục").await;
+            }
+            plain(w, shared, conn, peer, |cat, p, out| {
+                inventory::sell(cat, p, npc, slot, qty, out)
+            })
+            .await?;
+        }
+        c2s::LEARN_SKILL => {
+            let Some(skill) = rd.u32().filter(|_| rd.done()) else {
+                return fail(w, "Gói LearnSkill sai bố cục").await;
+            };
+            plain(w, shared, conn, peer, |cat, p, out| {
+                inventory::learn_skill(cat, p, skill, out)?;
+                quests::learned_skill(cat, p, out);
+                Ok(())
+            })
+            .await?;
+        }
+        c2s::REPAIR => {
+            let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
+                return fail(w, "Gói Repair sai bố cục").await;
+            };
+            if !rd.done() {
+                return fail(w, "Gói Repair sai bố cục").await;
+            }
+            plain(w, shared, conn, peer, |cat, p, out| {
+                inventory::repair(cat, p, place, slot, out)
+            })
+            .await?;
+        }
+        c2s::DROP_ITEM => {
+            let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+                return fail(w, "Gói DropItem sai bố cục").await;
+            };
+            plain(w, shared, conn, peer, |cat, p, out| {
+                inventory::drop_item(cat, p, slot, out)
+            })
+            .await?;
+        }
+        c2s::SORT_BAG => {
+            if !rd.done() {
+                return fail(w, "Gói SortBag sai bố cục").await;
+            }
+            plain(w, shared, conn, peer, |_, p, out| {
+                inventory::sort_bag(p, out)
+            })
+            .await?;
+        }
+        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+    }
+    Ok(())
+}

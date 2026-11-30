@@ -1,33 +1,29 @@
-//! Pháp sư, cửa hàng của game gốc và Đổi lượng qua TCP, trên thế giới thật (`data/world.toml`): nâng cấp thất bại,
-//! thành công, có bùa; luyện đá; tách đá; chuyển hoá; mua bằng Xu, Xu khóa (đồ bị khoá), Lượng; đồ nữ; đổi Lượng ở
-//! Hương Lão; nhiệm vụ ngày "Nâng cấp trang bị". Số may rủi của server đoán trước được: seed cố định, kết nối đầu tiên
-//! (mã 1) dùng `Rng::new(SEED ^ 1)`, mỗi lần bấm Bắt đầu ở Nâng cấp, Luyện đá lấy một số (`smith::roll`).
+//! Pháp sư, cửa hàng, Đổi lượng qua TCP; kết nối đầu tiên dùng `Rng::new(SEED ^ 1)`, mỗi lần Bắt đầu lấy một số.
 
 mod common;
 
 use std::sync::Arc;
 
 use common::*;
-use game_server::daily::client::{self as daily, QuestInfo};
-use game_server::daily::{DailyKind, ACCEPT};
-use game_server::layout::Layouts;
-use game_server::pg::PgStore;
-use game_server::protocol::{c2s, s2c, Frame};
-use game_server::rng::Rng;
-use game_server::server::client::{self, BagRow};
-use game_server::smith;
-use game_server::store::{BagItem, MemoryStore, Store};
-use game_server::world::{Catalog, Start};
+use game_core::daily::{DailyKind, ACCEPT};
+use game_core::data::{Catalog, Start};
+use game_core::layout::Layouts;
+use game_core::model::BagItem;
+use game_core::rng::Rng;
+use game_core::smith;
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client::daily::{self, QuestInfo};
+use game_server::client::{self, BagRow};
+use game_storage::PgStore;
+use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 const SEED: u64 = 42;
-/// Chỗ đứng của các NPC trong thế giới thật (M1).
 const SMITH: (u16, u16) = (712, 512);
 const MERCHANT: (u16, u16) = (576, 416);
 const TAILOR: (u16, u16) = (700, 608);
 const ELDER: (u16, u16) = (336, 576);
 
-/// Thế giới thật, nhân vật mới đứng cạnh Pháp sư, nhiệm vụ ngày chỉ có loại Nâng cấp trang bị.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     assert_eq!(cat.smith.npc, 161);
@@ -55,7 +51,6 @@ fn item(slot: u8, item_id: u32, qty: u16, plus: u8, locked: bool) -> BagItem {
     }
 }
 
-/// Đá cấp k có mã 410 + k.
 fn stone(k: u8) -> u32 {
     410 + k as u32
 }
@@ -119,7 +114,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .unwrap();
     let mut dice = Rng::new(SEED ^ 1);
 
-    // Nhiệm vụ ngày ở Hương Lão: chỉ có Nâng cấp trang bị.
     walk(&mut r, &mut w, ELDER).await;
     let got = exchange(
         &mut r,
@@ -144,7 +138,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         "{news:?}"
     );
 
-    // Xa Pháp sư: hỏi giá trả lời nhắc, bắt đầu chỉ bị báo.
     let ask = client::smith_upgrade(false, false, 0, None, &[(1, 1)]);
     let got = exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await;
     assert_eq!(
@@ -171,7 +164,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     );
     assert_eq!(row(&q.preview[0]), (306, 1, 1, true));
 
-    // Bắt đầu: số may rủi ≥ 16 thì thất bại (J3 X1): mất đá và phí, nhẫn vẫn +0, chưa khoá.
     let n = smith::roll(&mut dice);
     assert!(n >= 16, "SEED phải cho lần đầu thất bại (số {n})");
     let got = exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &go).await;
@@ -188,7 +180,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         "thất bại không tính"
     );
 
-    // Cẩn thận với 2 Đá cấp 5: 100%, thêm 5 Lượng, mất cả hai viên (J3 X3); nhẫn +1, bị khoá; nhiệm vụ ngày 1/1.
     let n = smith::roll(&mut dice);
     let careful = client::smith_upgrade(true, true, 0, None, &[(2, 1), (2, 1)]);
     let got = exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &careful).await;
@@ -206,7 +197,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         })
     );
 
-    // +1 → +2 có bùa, 1 Đá cấp 1 (11%): thất bại vẫn giữ +1, bùa mất.
     let n = smith::roll(&mut dice);
     assert!(n >= 11, "SEED: lần có bùa phải thất bại (số {n})");
     let charm = client::smith_upgrade(true, false, 0, Some(3), &[(1, 1)]);
@@ -225,7 +215,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (3, Some((35, 1, 0, false)))
         ]
     );
-    // Món không phải đá ở chỗ đá.
     let got = exchange(
         &mut r,
         &mut w,
@@ -235,7 +224,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     .await;
     assert_eq!(quote(&got).text, "Vật phẩm không phù hợp");
 
-    // Luyện đá [Xu khóa]: 4 Đá cấp 5 → Đá cấp 6 khoá, 410 Xu khóa, 100% (J3 V1).
     let fuse = client::smith_fuse(true, false, &[(2, 4)]);
     let got = exchange(
         &mut r,
@@ -256,7 +244,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(row(&res.items[0]), (stone(6), 1, 0, true));
     let six = res.items[0].slot;
     assert_eq!(info(&got).character.xu_khoa, 100_000 - 19 - 19 - 49 - 410);
-    // [Xu] với 2 Đá cấp 1 chưa khoá: đá ra chưa khoá, phí 2 Xu (J3 X4) — chỉ hỏi giá.
     let got = exchange(
         &mut r,
         &mut w,
@@ -273,7 +260,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             false
         )
     );
-    // Đá cấp 6 + 1 Đá cấp 1: nhắm Đá cấp 7, 25%: không được bấm.
     smith::roll(&mut dice);
     let got = exchange(
         &mut r,
@@ -292,7 +278,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     .await;
     assert_eq!(quote(&got).text, "Cần chọn đá số lượng 2 đến 24");
 
-    // Tách đá Giáp Đại Tướng +1 → +0 và 2 Đá cấp 1 khoá (vào chồng Đá cấp 1 khoá đang có), không tốn tiền (J3 W3).
     let got = exchange(
         &mut r,
         &mut w,
@@ -324,7 +309,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     .await;
     assert_eq!(notice(&got), "Cần chọn trang bị đã nâng cấp");
 
-    // Chuyển hoá Nhẫn Quỷ +1 → Anh Hùng Nhẫn +0 bằng Chuyển hoá sơ cấp (J3 X7); đích khác loại bị từ chối.
     let got = exchange(
         &mut r,
         &mut w,
@@ -351,7 +335,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     );
     assert!(slots(&got).contains(&(6, None)), "vật phẩm Chuyển hoá mất");
 
-    // Lái Buôn: bốn cửa hàng như menu của game gốc.
     walk(&mut r, &mut w, MERCHANT).await;
     let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &106u32.to_be_bytes()).await;
     let list = client::shop(find(&got, s2c::SHOP)).unwrap();
@@ -377,7 +360,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         ),
         (4, "Hoàn Linh Dược", 1, 120)
     );
-    // 3 Hoàn Linh Dược bằng Xu khóa: khoá; 2 Đá cấp 6 bằng Lượng: chưa khoá.
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 6, 4, 3)).await;
     assert_eq!(notice(&got), "Bạn vừa mua thành công! 3 Hoàn Linh Dược");
     let bought = slots(&got)[0].1.clone().unwrap();
@@ -390,7 +372,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 8, 409, 1)).await;
     assert_eq!(notice(&got), "Không đủ Lượng để thực hiện");
 
-    // Bà Tư Hạnh: Nhẫn Trơn [Xu khóa] khoá, mang hệ người mua (Hỏa); áo nữ không mặc được.
     walk(&mut r, &mut w, TAILOR).await;
     let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(103, 13, 397, 1)).await;
     let ring = slots(&got)[0].1.clone().unwrap();
@@ -403,7 +384,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::EQUIP, &[robe.slot]).await;
     assert_eq!(notice(&got), "Áo Lụa chỉ dành cho nhân vật nữ");
 
-    // Đổi lượng ở Hương Lão: 50 Lượng → 55.000 Xu khóa.
     walk(&mut r, &mut w, ELDER).await;
     let got = exchange(&mut r, &mut w, c2s::LUONG_MENU, &client::luong_menu(102)).await;
     let m = client::read_luong_menu(find(&got, s2c::LUONG_MENU)).unwrap();
@@ -435,7 +415,6 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::LUONG_MENU, &client::luong_menu(103)).await;
     assert_eq!(notice(&got), "Bà Tư Hạnh không đổi lượng");
 
-    // Đã lưu: nhẫn +1 khoá, Anh Hùng Nhẫn +1, Giáp +0.
     let bag = store.bag(id).await.unwrap();
     let at = |slot| bag.iter().find(|b| b.slot == slot).copied().unwrap();
     assert_eq!((at(0).plus, at(0).locked), (1, true));
@@ -463,7 +442,6 @@ async fn smith_shops_and_luong_exchange_on_postgres() {
     smith_flow(Arc::new(pg), &format!("sm_{tag}"), &format!("Phù {tag}")).await;
 }
 
-/// Gói sai bố cục thì server đóng kết nối, như mọi gói khác.
 #[tokio::test]
 async fn a_bad_smith_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());

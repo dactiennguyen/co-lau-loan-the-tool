@@ -1,0 +1,639 @@
+//! Chụp byte các gói chính; `PRINT_SNAPSHOTS=1` in byte hiện tại thay vì so (chỉ khi cố ý đổi gói).
+
+use game_core::battle::rewards::Rewards;
+use game_core::battle::{BattleResult, Effect, Fighter, Side, SkillUse};
+use game_core::boss::{Board, Killer, Mine, Row, Snapshot, TierBoard};
+use game_core::daily::{self as dq, Menu, News};
+use game_core::ground::{self as gr, Drop, GroundItem};
+use game_core::items::Grant;
+use game_core::mail::{self as ml, Mail, MailItem};
+use game_core::market::{self as mk, Listing, Page};
+use game_core::model::{DailyQuest, Equipped, QuestProgress, SkillLevel};
+use game_core::rng::Rng;
+use game_core::shops::Exchange;
+use game_core::smith::{Done, Job, Quote};
+use game_core::wallet::Currency;
+
+use super::auth::{auth_body, options_body};
+use super::battle::{cast_body, end_body, mobs_body, start_body, turn_body};
+use super::boss::{board_body, hp_body, reward_body};
+use super::character::{
+    bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
+    skills_body,
+};
+use super::daily::{menu_body, news_body};
+use super::ground::{items_body, remove_body};
+use super::mail::{content_body, list_body, new_body, result_body, unread_body};
+use super::map::map_body;
+use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
+use super::players::{chat_body, leave_body, move_body, players_body, update_body};
+use super::quests::quests_body;
+use super::smith::{luong_menu_body, quote_body, result_body as smith_result_body, shop_body};
+use crate::prelude::*;
+use crate::presence::PlayerInfo;
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|v| format!("{v:02x}")).collect()
+}
+
+fn fnv(b: &[u8]) -> u64 {
+    b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &v| {
+        (h ^ v as u64).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+/// Gói ngắn: hex cả gói; gói dài hơn 600 byte: `len:N head:<32 byte> fnv:<FNV-1a 64>`.
+fn summary(b: &[u8]) -> String {
+    if b.len() <= 600 {
+        hex(b)
+    } else {
+        format!("len:{} head:{} fnv:{:016x}", b.len(), hex(&b[..32]), fnv(b))
+    }
+}
+
+fn check(name: &str, got: &[u8], want: &str) {
+    let s = summary(got);
+    if std::env::var_os("PRINT_SNAPSHOTS").is_some() {
+        println!("SNAPSHOT {name} = \"{s}\"");
+        return;
+    }
+    assert_eq!(s, want, "gói {name} đổi");
+}
+
+fn player(cat: &Catalog) -> Player {
+    let c = Character {
+        id: 7,
+        username: "tester".into(),
+        name: "Kiếm Khách".into(),
+        element: 1,
+        level: 12,
+        exp: 1234,
+        hp: 150,
+        xu: 98_765,
+        xu_khoa: 4_321,
+        luong: 55,
+        map: 1,
+        x: 300,
+        y: 200,
+        appearance: [1, 2, 3, 4, 5, 1],
+        points: 3,
+        alloc: [4, 3, 2, 1],
+        skill_points: 2,
+        exp_x2_until: 0,
+    };
+    let quests = cat
+        .quests
+        .iter()
+        .take(2)
+        .enumerate()
+        .map(|(i, q)| QuestProgress {
+            quest_id: q.id,
+            step: i as u8,
+            progress: 1,
+            done: false,
+        })
+        .collect();
+    let skills = cat
+        .skills
+        .iter()
+        .filter(|k| k.fits(1))
+        .take(1)
+        .map(|k| SkillLevel {
+            skill_id: k.id,
+            level: 2,
+        })
+        .collect();
+    Player {
+        character: c,
+        bag: vec![
+            BagItem {
+                slot: 0,
+                item_id: 1,
+                qty: 5,
+                ..BagItem::default()
+            },
+            BagItem {
+                slot: 3,
+                item_id: 3,
+                qty: 1,
+                durability: 40,
+                locked: true,
+                plus: 2,
+                element: 4,
+                quality: 1,
+            },
+        ],
+        quests,
+        equipment: vec![Equipped {
+            slot: 0,
+            item_id: 3,
+            durability: 55,
+            locked: true,
+            plus: 1,
+            element: 2,
+            quality: 3,
+        }],
+        skills,
+        daily: Default::default(),
+    }
+}
+
+fn battle(cat: &Catalog) -> Battle {
+    let mob = cat.mob(1).unwrap();
+    let f = Fighter {
+        hp: 300,
+        max_hp: 320,
+        mp: 0,
+        max_mp: 100,
+        rage: 0,
+        level: 5,
+        attack: 30,
+        defense: 4,
+        accuracy: 10,
+        evasion: 5,
+        crit: 3,
+        heart: 3.0,
+        yin: 2.0,
+        peach: 5.0,
+    };
+    Battle::new(1, mob, f, Rng::new(42))
+}
+
+#[test]
+fn character_info_bag_equipment_skills_quests() {
+    let cat = Catalog::sample();
+    let p = player(&cat);
+    check("CharacterInfo", &info_body(&cat, &p), "000d4b69e1babf6d204b68c3a1636801000c01020304050100000000000004d200000000000002bc000000960000008400000000000181cd0001012c00c800000003000400030002000100000002000000180000000d0000000c000000160000001b00000006000000270000001a0000000600000000000010e10000000000000037");
+    check("Bag", &bag_body(&cat, &p.bag), "2a020000000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000300000003000b4b69e1babf6d2067e1bb97000101020401");
+    let slots = vec![(0, Some(p.bag[0])), (1, None)];
+    check(
+        "BagSlots",
+        &bag_slots_body(&cat, &slots),
+        "02000100000001001042c3ac6e68206dc3a175206e68e1bb8f0005000000000100",
+    );
+    check(
+        "Equipment",
+        &equipment_body(&cat, &p),
+        "010000000003000b4b69e1babf6d2067e1bb9701010203",
+    );
+    check("Skills", &skills_body(&cat, &p), "len:2381 head:0009000003e8001348e1bb8f612043e1baa77520546875e1baad740000000002 fnv:8634ef1d388a6b19");
+    check("Quests", &quests_body(&cat, &p), "00020000000100164e67c3a07920c490e1baa77520e1bb9e204cc3a06e67002b4cc3a06d207175656e2076e1bb9b69206de1bb8d69206e67c6b0e1bb9d692074726f6e67206cc3a06e672e00000000010300234ec3b3692063687579e1bb876e2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e670000000100104368c3a06f205468e1bba32052c3a86e00000001001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e67000000010000000200104769c3ba70205468e1bba32052c3a86e00345468e1bba32052c3a86e20c491616e672063e1baa76e2062c3ac6e68206dc3a1752063686f206e67c6b0e1bb9d69206cc3a06d2e0100000001040014c490e1baa1742063e1baa57020c491e1bb99203200000001001e4ec3b3692063687579e1bb876e2076e1bb9b69205468e1bba32052c3a86e000000010027c490c6b06120352042c3ac6e68206dc3a175206e68e1bb8f2063686f205468e1bba32052c3a86e00000005001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e6700000001");
+    check(
+        "Durability",
+        &durability_body(&cat, &p),
+        "020000000000370000003c0103000000280000003c",
+    );
+    let mut c = p.character.clone();
+    c.exp_x2_until = 1_000_000 + 3_600_000;
+    check(
+        "Effects",
+        &effects_body(&c, 1_000_000),
+        "010100c8000000000036ee80",
+    );
+    check(
+        "Effects(none)",
+        &effects_body(&p.character, 1_000_000),
+        "00",
+    );
+    check("CharacterOptions", &options_body(), "06000c4769e1bb9b692054c3ad6e680200034e616d0000044ee1bbaf00000c4b6875c3b46e204de1bab7740400084b69e1bb837520310000084b69e1bb837520320000084b69e1bb837520330000084b69e1bb8375203400000b4b69e1bb83752054c3b3630500084b69e1bb837520310000084b69e1bb837520320000084b69e1bb837520330000084b69e1bb837520340000084b69e1bb837520350000074dc3a07520446105000553c3a16e6701fff6d7bc000648e1bb936e6701fff1c9a500054e67c4836d01ffe0ac8400044ec3a27501ffc68b620006c490e1baad6d01ff8d5a3b00094dc3a0752054c3b363070004c490656e01ff2b1b10000b4ec3a27520c491e1baad6d01ff5a3a2200044ec3a27501ff9c6b3c000556c3a06e6701ffd8c08a0005c490e1bb8f01ff8e2f2f00034c616d01ff3a3f6b000542e1baa16301ffb9b9c2000448e1bb8703000548e1bb8f610000044cc3b4690000065468e1bba77900");
+    let account = Account {
+        username: "tester".into(),
+        full_name: "Nguyễn Văn A".into(),
+        birth_date: "2000-01-01".into(),
+        phone: "0900000000".into(),
+        salt: [0; 16],
+        hash: [0; 32],
+        iterations: 1,
+    };
+    check(
+        "LoginResult(ok)",
+        &auth_body(&Ok(account)),
+        "010006746573746572000f4e677579e1bb856e2056c4836e2041",
+    );
+    check(
+        "LoginResult(err)",
+        &auth_body(&Err("Sai".into())),
+        "000003536169",
+    );
+    check(
+        "CreateResult",
+        &character(Writer::new().u8(1), &p.character).into_bytes(),
+        "01000d4b69e1babf6d204b68c3a1636801000c010203040501",
+    );
+}
+
+#[test]
+fn map_with_and_without_layout() {
+    let cat = Catalog::sample();
+    let layouts = Layouts::builtin();
+    let p = player(&cat);
+    check(
+        "Map(layout)",
+        &map_body(&cat, &layouts, &p.character),
+        "len:10947 head:000100134cc3a06e67204b68e1bb9f6920c490e1baa77506400320012c00c800 fnv:d4438520661f6798",
+    );
+    let mut c = p.character.clone();
+    c.map = 999;
+    check(
+        "Map(no layout)",
+        &map_body(&cat, &layouts, &c),
+        "03e7000000000000012c00c80000000000",
+    );
+}
+
+#[test]
+fn mobs_and_players() {
+    let cat = Catalog::sample();
+    let shared = Shared::with_today(Arc::new(game_storage::MemoryStore::default()), || Date {
+        year: 2026,
+        month: 11,
+        day: 30,
+    })
+    .with_catalog(cat.clone());
+    check(
+        "Mobs",
+        &mobs_body(&shared, 2),
+        "00050000000100000001000c4ce1bba36e2052e1bbab6e6700010103200190000000000200000001000c4ce1bba36e2052e1bbab6e67000101044c0190000000000300000001000c4ce1bba36e2052e1bbab6e6700010105780190000000000400000002000953c3b3692058c3a16d000304076c0190000000000500000002000953c3b3692058c3a16d0003040898019000",
+    );
+    let p = player(&cat);
+    let me = PlayerInfo::of(&p.character, false);
+    let mut other = PlayerInfo::of(&p.character, true);
+    (other.id, other.name, other.state, other.facing) = (9, "Người Khác".into(), 5, 0);
+    check(
+        "Players",
+        &players_body(&[me.clone(), other.clone()]),
+        "00020000000000000007000d4b69e1babf6d204b68c3a16368000c01010203040501012c00c80000010000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c8010500",
+    );
+    check(
+        "PlayerEnter",
+        &other.write(Writer::new()).into_bytes(),
+        "0000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c8010500",
+    );
+    check(
+        "PlayerMove",
+        &move_body(9, (310, 205, 1, 0)),
+        "0000000000000009013600cd0100",
+    );
+    check(
+        "PlayerUpdate",
+        &update_body(9, 13, true),
+        "0000000000000009000d01",
+    );
+    check("PlayerLeave", &leave_body(9), "0000000000000009");
+    check(
+        "Chat",
+        &chat_body(game_core::chat::Channel::Map, 9, "Người Khác", "xin chào"),
+        "000000000000000009000e4e67c6b0e1bb9d69204b68c3a163000978696e206368c3a06f",
+    );
+}
+
+#[test]
+fn battle_start_turn_cast_end() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap().clone();
+    let mut b = battle(&cat);
+    check(
+        "BattleStart",
+        &start_body(1, &mob, &b, cat.battle.turn_secs),
+        "0000000100000001000c4ce1bba36e2052e1bbab6e670001010000012c00000140000000000000006400000000000000003200000032000000000000006400000000001e0005460503034602460001020102000500044605014601020400050100030403010403010400030346010000010546460401050401460500050000044646050501",
+    );
+    b.turn = Side::Player;
+    let mv = game_core::match3::legal_moves(&b.board)[0];
+    let t = b.play(Side::Player, mv, &cat.battle).unwrap();
+    check("BattleTurn", &turn_body(&t, &b), "000202020300030302040000000300000000000000000000000000000000000000000900000000000000013500000140000000000000006400000000000000003200000032000000000000006400000000000100d0f49a1d");
+    b.turn = Side::Mob;
+    b.mob.mp = 50;
+    b.player.hp = 10_000;
+    b.player.max_hp = 10_000;
+    let d = cat.skill(2001).unwrap();
+    let k = SkillUse::of(d, 1);
+    let c = b.cast(Side::Mob, &k, &cat.battle).unwrap();
+    b.effects.push(Effect {
+        side: Side::Player,
+        skill: 2004,
+        stat: game_core::data::BuffStat::Defense,
+        amount: -35,
+        left: 2,
+    });
+    check(
+        "BattleCast",
+        &cast_body(Side::Mob, &k, &d.name, 1, &c, &b),
+        "01000007d100134b696d2043616e672048e1bb99205468e1bb8301000000320000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027100000271000000000000000640000000001000007d401010000002302000000320000003200000000000000640000000001000007d101000000000a060000d0f49a1d",
+    );
+    let rewards = Rewards {
+        exp: 11,
+        xu: 4,
+        lost_exp: 0,
+    };
+    let drops = [
+        Drop {
+            item_id: 1,
+            qty: 2,
+            element: 0,
+            quality: 0,
+        },
+        Drop {
+            item_id: 3,
+            qty: 1,
+            element: 4,
+            quality: 2,
+        },
+    ];
+    check(
+        "BattleEnd",
+        &end_body(&cat, BattleResult::Won, &rewards, &drops),
+        "01000000000000000b00000000000000040200000001001042c3ac6e68206dc3a175206e68e1bb8f000200000003000b4b69e1babf6d2067e1bb970001",
+    );
+    check(
+        "BattleEnd(lost)",
+        &end_body(&cat, BattleResult::Lost, &Rewards::default(), &[]),
+        "000000000000000000000000000000000000",
+    );
+}
+
+#[test]
+fn shop_smith_and_luong() {
+    let cat = Catalog::sample();
+    check(
+        "Shop",
+        &shop_body(&cat, 2),
+        "00000002000a5468e1bba32052c3a86e01ffff000b43e1bbad612068c3a06e6700040000000300000003000b4b69e1babf6d2067e1bb97000000000000000064000000000000001900000004000000040009c3816f2076e1baa3690000000000000000640000000000000019000000050000000500084ec3b36e206cc3a100000000000000009600000000000000280000000600000006000c4b69e1babf6d2073e1baaf740000000000000001f40000000000000078",
+    );
+    let q = Quote {
+        ready: true,
+        text: "Phí 1.000 Xu khóa, tỉ lệ 80%".into(),
+        rate: 80,
+        fee: 1000,
+        fee_currency: Currency::XuKhoa,
+        luong: 0,
+        preview: vec![Grant {
+            item_id: 3,
+            qty: 1,
+            locked: true,
+            plus: 3,
+            element: 1,
+            quality: 2,
+        }],
+    };
+    check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "000100225068c3ad20312e303030205875206b68c3b3612c2074e1bb89206ce1bb87203830255000000000000003e80100000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102");
+    let d = Done {
+        success: false,
+        text: "Thất bại".into(),
+        items: vec![BagItem {
+            slot: 4,
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            locked: true,
+            plus: 1,
+            element: 1,
+            quality: 2,
+        }],
+    };
+    check(
+        "SmithResult",
+        &smith_result_body(&cat, Job::Fuse, &d),
+        "0100000c5468e1baa5742062e1baa169010400000003000b4b69e1babf6d2067e1bb97000101010102",
+    );
+    let menu = [Exchange {
+        option: 1,
+        label: "50 lượng nhận 55.000 Xu khóa".into(),
+        luong: 50,
+        currency: Currency::XuKhoa,
+        amount: 55_000,
+    }];
+    check(
+        "LuongMenu",
+        &luong_menu_body(&cat, 102, &menu),
+        "00000066001748c6b0c6a16e67204cc3a36f205472e1baa76e2042c3a10016436f6e206d75e1bb916e20c491e1bb95692067c3ac2e010100223530206cc6b0e1bba36e67206e68e1baad6e2035352e303030205875206b68c3b361000000000000003201000000000000d6d8",
+    );
+}
+
+fn ground_item(id: u64, item_id: u32, qty: u32) -> GroundItem {
+    GroundItem {
+        id,
+        item_id,
+        qty,
+        x: 400,
+        y: 300,
+        element: 2,
+        quality: 1,
+        owner: 7,
+        dropped_at: 0,
+    }
+}
+
+#[test]
+fn ground_packets() {
+    let cat = Catalog::sample();
+    let g = gr::Ground::new(cat.ground.clone());
+    let items = [ground_item(5, 1, 3), ground_item(6, 40, 1500)];
+    check("GroundList", &items_body(&cat, &g, 2, &items), "00020002000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c02010000000000000007000000000000000000000000000000060000002800025875000005dc0190012c020100000000000000070000000000000000");
+    check("GroundAdd", &items_body(&cat, &g, 2, &items[..1]), "00020001000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c020100000000000000070000000000000000");
+    check(
+        "GroundRemove",
+        &remove_body(2, 5, gr::EXPIRED),
+        "0002000000000000000501",
+    );
+}
+
+fn mail() -> Mail {
+    Mail {
+        id: 12,
+        title: "Quà boss".into(),
+        body: "Phần thưởng tham gia".into(),
+        sender: ml::SYSTEM.into(),
+        sent_at: 1_000_000,
+        expires_at: Some(1_000_000 + 86_400_000),
+        read: false,
+        claimed: false,
+        xu: 0,
+        xu_khoa: 500,
+        luong: 2,
+        items: vec![MailItem {
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            locked: true,
+            plus: 0,
+            element: 4,
+            quality: 1,
+        }],
+    }
+}
+
+#[test]
+fn mail_packets() {
+    let cat = Catalog::sample();
+    let m = mail();
+    let mut read = mail();
+    (read.id, read.read, read.claimed, read.expires_at) = (13, true, true, None);
+    let now = 2_000_000;
+    check("MailList", &list_body(&[m.clone(), read], now), "02000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40000000000000000d00095175c3a020626f7373000c48e1bb87205468e1bb916e670101010000000000000f42400000000000000000");
+    check("MailNew", &new_body(&m, now), "000000000000000c00095175c3a020626f7373000c48e1bb87205468e1bb916e670001000000000000000f42400000000005359e40");
+    check("MailContent", &content_body(&cat, &m, now), "000000000000000c00095175c3a020626f737300195068e1baa76e207468c6b0e1bb9f6e67207468616d20676961000c48e1bb87205468e1bb916e670000000000000000000000000000000001f400000000000000020100000003000b4b69e1babf6d2067e1bb97000101000401");
+    check("MailClaimed", &result_body(12, true), "000000000000000c01");
+    check("MailUnread", &unread_body(true), "01");
+}
+
+#[test]
+fn market_packets() {
+    let cat = Catalog::sample();
+    let counts = [3, 0, 1, 0, 0, 2, 0, 0, 7];
+    check("MarketInfo", &market_info_body(&counts), "0900000856c5a9204b68c3ad000000030100044ec3b36e000000000200054769c3a079000000010300054769c3a1700000000004000d44c3a2792043687579e1bb816e000000000500064e68e1baab6e0000000206001256e1baad74205068e1baa96d204b68c3a16300000000070009c490c3a1205175c3bd0000000008000c56e1baad742044e1bba56e670000000700995068c3ad20c491c4836e672062c3a16e20312e3030302058752c2062c3a16e2074726f6e67203234206769e1bb9d2c207068c3ad206368e1bba3203525206b68692062c3a16e20c491c6b0e1bba3632e205469e1bb816e2062c3a16e20c491c6b0e1bba3632076c3a02076e1baad74207068e1baa96d2068e1babf742068e1baa16e2067e1bbad692076e1bb812068e1bb9970207468c6b02e00000000000003e800180500000000000003e80000000005f5e10014");
+    let page = Page {
+        category: 0,
+        pages: 2,
+        page: 1,
+        rows: vec![Listing {
+            id: 77,
+            seller_id: 7,
+            seller: "Kiếm Khách".into(),
+            category: 0,
+            item: MailItem {
+                item_id: 3,
+                qty: 1,
+                durability: 50,
+                locked: false,
+                plus: 2,
+                element: 1,
+                quality: 0,
+            },
+            price: 25_000,
+            listed_at: 1_000_000,
+            expires_at: 1_000_000 + mk::LIST_MS,
+        }],
+    };
+    check("MarketPage", &page_body(&cat, &page), "00000856c5a9204b68c3ad0002000101000000000000004d00000003000b4b69e1babf6d2067e1bb97000d4b69e1babf6d204b68c3a163680001020100000000320000003c00000000000061a80000000005359e40");
+    check(
+        "MarketListed",
+        &listed_body(77, 3, 1),
+        "000000000000004d030001",
+    );
+    check("MarketBought", &id_body(77), "000000000000004d");
+}
+
+#[test]
+fn boss_packets() {
+    let s = Snapshot {
+        session: 3,
+        hp: 1200,
+        max_hp: 5000,
+        fighting: 2,
+        players: 5,
+    };
+    check(
+        "BossHp",
+        &hp_body(6, &s),
+        "0000000600000003000004b00000138800020005",
+    );
+    let board = Board {
+        spawn: 6,
+        state: 1,
+        session: 3,
+        started: 1_000_000,
+        next_open: 90_000_000,
+        hp: 0,
+        max_hp: 5000,
+        killer: Some(Killer {
+            id: 7,
+            name: "Kiếm Khách".into(),
+            tier: 1,
+            damage: 900,
+        }),
+        tiers: vec![TierBoard {
+            tier: 1,
+            min_level: 30,
+            max_level: 59,
+            threshold: 100,
+            count: 2,
+            rows: vec![
+                Row {
+                    rank: 1,
+                    id: 7,
+                    name: "Kiếm Khách".into(),
+                    level: 40,
+                    damage: 900,
+                },
+                Row {
+                    rank: 2,
+                    id: 9,
+                    name: "Người Khác".into(),
+                    level: 35,
+                    damage: 50,
+                },
+            ],
+        }],
+        me: Some(Mine {
+            tier: 1,
+            rank: 1,
+            damage: 900,
+            reached: true,
+        }),
+    };
+    check("BossBoard", &board_body(&board), "00000006010000000300000000000f424000000000055d4a8000000000000013880000000000000007000d4b69e1babf6d204b68c3a163680100000000000003840101001e003b00000000000000640000000202000000010000000000000007000d4b69e1babf6d204b68c3a1636800280000000000000384000000020000000000000009000e4e67c6b0e1bb9d69204b68c3a163002300000000000000320100000001000000000000038401");
+    let empty = Board {
+        killer: None,
+        tiers: Vec::new(),
+        me: None,
+        ..board
+    };
+    check("BossBoard(empty)", &board_body(&empty), "00000006010000000300000000000f424000000000055d4a80000000000000138800000000000000000000000000000000000000000000000000000000000000000000");
+    check(
+        "BossReward",
+        &reward_body(
+            6,
+            "Bạch Hổ",
+            &["Top 1".into()],
+            &["5000 Xu".into(), "2 Bình máu nhỏ".into()],
+        ),
+        "00000006000b42e1baa163682048e1bb95010005546f702031020007353030302058750012322042c3ac6e68206dc3a175206e68e1bb8f",
+    );
+}
+
+#[test]
+fn daily_packets() {
+    let cat = Catalog::sample();
+    let menu = Menu {
+        npc: 102,
+        taken: 1,
+        per_day: 3,
+        actions: vec![(dq::ACCEPT, "Nhận nhiệm vụ"), (dq::CANCEL, "Hủy nhiệm vụ")],
+    };
+    check("DailyMenu", &menu_body(&cat, &menu), "00000066001748c6b0c6a16e67204cc3a36f205472e1baa76e2042c3a1003648c3b46d206e617920636f6e20c491c3a3206e68e1baad6e20312f33206e6869e1bb876d2076e1bba52068c3a06e67206e67c3a0792e0103020000134e68e1baad6e206e6869e1bb876d2076e1bba502001248e1bba779206e6869e1bb876d2076e1bba5");
+    let q = cat.daily.quests[0].id;
+    let held = DailyQuest {
+        quest_id: q,
+        level: 12,
+        progress: 2,
+        target: 10,
+    };
+    check(
+        "DailyQuest(quest)",
+        &news_body(&cat, &News::Quest(held)),
+        "010000007100094e68e1bab7742078750022546875207468e1baad702025642058752074e1bbab20c491c3a16e68207175c3a169000000020000000a",
+    );
+    check("DailyQuest(none)", &news_body(&cat, &News::None), "00");
+    check(
+        "DailyQuest(done)",
+        &news_body(
+            &cat,
+            &News::Done {
+                name: "Diệt quái".into(),
+                rewards: vec!["100 EXP".into(), "50 Xu khóa".into()],
+            },
+        ),
+        "02000c4469e1bb8774207175c3a16902000731303020455850000b3530205875206b68c3b361",
+    );
+    check(
+        "DailyQuest(progress)",
+        &news_body(
+            &cat,
+            &News::Progress {
+                progress: 3,
+                target: 10,
+            },
+        ),
+        "03000000030000000a",
+    );
+}

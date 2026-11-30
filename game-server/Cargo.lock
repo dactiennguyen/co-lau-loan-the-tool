@@ -370,20 +370,55 @@ dependencies = [
 ]
 
 [[package]]
-name = "game-server"
+name = "game-core"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.3.4",
- "libc",
- "pbkdf2",
  "serde",
  "serde_json",
- "sha2 0.11.2",
- "sqlx",
- "subtle",
- "tokio",
  "toml",
  "unicode-normalization",
+]
+
+[[package]]
+name = "game-protocol"
+version = "0.1.0"
+dependencies = [
+ "tokio",
+]
+
+[[package]]
+name = "game-server"
+version = "0.1.0"
+dependencies = [
+ "game-core",
+ "game-protocol",
+ "game-storage",
+ "getrandom 0.3.4",
+ "libc",
+ "pbkdf2",
+ "sha2 0.11.2",
+ "subtle",
+ "tokio",
+]
+
+[[package]]
+name = "game-storage"
+version = "0.1.0"
+dependencies = [
+ "game-core",
+ "sqlx",
+]
+
+[[package]]
+name = "game-tests"
+version = "0.1.0"
+dependencies = [
+ "game-core",
+ "game-protocol",
+ "game-server",
+ "game-storage",
+ "tokio",
 ]
 
 [[package]]

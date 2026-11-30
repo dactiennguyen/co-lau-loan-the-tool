@@ -1,6 +1,4 @@
-//! Đồ rơi trên đất qua TCP: hai người cùng bản đồ thấy đồ rơi, 16 s đầu chỉ người làm rơi nhặt được, nhặt từ xa, hai
-//! người tranh một món thì chỉ một người được, hết hạn sau 600 s (đồng hồ của kho tua nhanh bằng `Ground::advance`),
-//! túi đầy thì món nằm lại, người vào sau thấy danh sách.
+//! Đồ rơi trên đất qua TCP (`docs/rules/drops.md`).
 
 mod common;
 
@@ -8,18 +6,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use game_server::ground::{
-    client::GroundRow, DropBand, DropRoll, Ground, BAG_FULL, EXPIRED, GONE, NOT_YOURS, PICKED,
-};
-use game_server::pg::PgStore;
-use game_server::protocol::{c2s, s2c, Frame};
-use game_server::server::client::{self, read_frame, write_frame};
-use game_server::store::{MemoryStore, Store};
-use game_server::world::{Catalog, Start};
+use game_core::data::{Catalog, Start};
+use game_core::ground::{DropBand, DropRoll, Ground, BAG_FULL, EXPIRED, GONE, NOT_YOURS, PICKED};
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client::{self, read_frame, write_frame, GroundRow};
+use game_storage::PgStore;
+use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
-/// Rừng Tre: đứng ở (780, 400) cạnh Lợn Rừng (spawn 1, 20 HP, không gây sát thương, hồi sinh ngay). Mỗi trận thắng
-/// rơi đúng hai món: 137 Xu khóa và một Áo vải.
+/// Mỗi trận thắng Lợn Rừng rơi đúng hai món: 137 Xu khóa và một Áo vải.
 fn arena() -> Catalog {
     let mut cat = Catalog::sample();
     cat.start = Start {
@@ -50,7 +45,6 @@ fn arena() -> Catalog {
     cat
 }
 
-/// Server đấu trường; trả cả kho đồ trên đất để tua đồng hồ.
 async fn start_arena(store: Arc<dyn Store>, cat: Catalog) -> (std::net::SocketAddr, Arc<Ground>) {
     let mut ground = None;
     let addr = start(store, cat, fixed_day, |s| {
@@ -61,7 +55,6 @@ async fn start_arena(store: Arc<dyn Store>, cat: Catalog) -> (std::net::SocketAd
     (addr, ground.unwrap())
 }
 
-/// Ping rồi đọc tới Pong: lấy các gói người khác đẩy tới (đồ rơi, nhặt) đang chờ.
 async fn drain(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Frame> {
     write_frame(w, c2s::PING, &7u32.to_be_bytes())
         .await
@@ -76,7 +69,6 @@ async fn drain(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Frame> {
     }
 }
 
-/// Thắng Lợn Rừng; trả các món vừa rơi (GroundAdd gửi thẳng cho mình).
 async fn win(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<GroundRow> {
     let got = exchange(r, w, c2s::CHALLENGE, &client::challenge(1)).await;
     let board = client::battle_start(find(&got, s2c::BATTLE_START))
@@ -87,7 +79,6 @@ async fn win(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<GroundRow> {
     assert_eq!(end.0, 1, "thắng");
     let (map, rows) = client::ground_items(find(&got, s2c::GROUND_ADD)).unwrap();
     assert_eq!(map, 2);
-    // BattleEnd liệt kê đúng các món vừa rơi.
     let listed: Vec<_> = end
         .3
         .iter()
@@ -123,7 +114,6 @@ fn added(got: &[Frame]) -> Vec<GroundRow> {
         .collect()
 }
 
-/// Vào game ở kết nối đã đăng nhập; trả các món trong GroundList (rỗng khi server không gửi).
 async fn enter_list(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<GroundRow> {
     let f = call(r, w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(client::enter_result(&f.payload), Some(true));
@@ -139,8 +129,6 @@ async fn enter_list(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Ground
     }
 }
 
-/// Hai người ở Rừng Tre: người làm rơi nhặt ngay, người kia bị từ chối tới hết 16 s, ai cũng thấy đồ rơi và đồ mất;
-/// người vào sau thấy danh sách.
 async fn two_players(store: Arc<dyn Store>, tag: &str) {
     let (addr, ground) = start_arena(store, arena()).await;
     let (mut ra, mut wa) = new_player(addr, &format!("roi_a_{tag}"), &format!("Rơi A {tag}")).await;
@@ -177,18 +165,15 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
     assert!(xu.protect_ms > 15_000 && xu.protect_ms <= 16_000);
     assert!(xu.expire_ms > 599_000 && xu.expire_ms <= 600_000);
 
-    // Người cùng bản đồ thấy cùng các món.
     let seen = added(&drain(&mut rb, &mut wb).await);
     assert_eq!(
         seen.iter().map(|r| r.id).collect::<Vec<_>>(),
         [xu.id, gear.id]
     );
-    // Chưa tới 16 s: người khác không nhặt được.
     let got = pick(&mut rb, &mut wb, gear.id).await;
     assert_eq!(notices(&got), [NOT_YOURS]);
     assert!(removed(&got).is_empty());
 
-    // Người làm rơi nhặt ngay, đi xa rồi vẫn nhặt được (không cần đứng gần, như game gốc).
     let got = exchange(&mut ra, &mut wa, c2s::MOVE, &client::move_to(300, 400)).await;
     assert!(got.is_empty(), "{:?}", opcodes(&got));
     let got = pick(&mut ra, &mut wa, xu.id).await;
@@ -203,7 +188,6 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
     let got = pick(&mut ra, &mut wa, xu.id).await;
     assert_eq!(notices(&got), [GONE], "nhặt rồi thì hết");
 
-    // Hết 16 s: ai cũng nhặt được. Trang bị vào túi đã khoá, giữ hệ và phẩm chất.
     ground.advance(16_001);
     let got = pick(&mut rb, &mut wb, gear.id).await;
     assert_eq!(notices(&got), ["Bạn vừa nhận được Áo vải"]);
@@ -218,7 +202,6 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
         [(2, gear.id, PICKED)]
     );
 
-    // Người vào sau: bản đồ trống thì không có GroundList; có đồ thì thấy đủ.
     let (mut rc, mut wc) = login(addr, &format!("roi_b_{tag}")).await;
     assert!(enter_list(&mut rc, &mut wc).await.is_empty());
     drop((rb, wb));
@@ -258,7 +241,6 @@ async fn the_ground_works_on_postgres() {
     two_players(Arc::new(pg), &tag.to_string()).await;
 }
 
-/// Hai người cùng nhặt một món (gửi cùng lúc): đúng một người được.
 #[tokio::test]
 async fn racing_for_an_item_only_one_gets_it() {
     let (addr, ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;
@@ -272,7 +254,6 @@ async fn racing_for_an_item_only_one_gets_it() {
             let body = client::pick_up(it.id);
             write_frame(&mut wb, c2s::PICK_UP, &body).await.unwrap();
             write_frame(&mut wa, c2s::PICK_UP, &body).await.unwrap();
-            // Món mất thì người kia được báo qua kênh của mình: đọc thêm một lượt để chắc đã nhận.
             let mut ga = drain(&mut ra, &mut wa).await;
             let mut gb = drain(&mut rb, &mut wb).await;
             ga.extend(drain(&mut ra, &mut wa).await);
@@ -287,7 +268,6 @@ async fn racing_for_an_item_only_one_gets_it() {
                 "{got:?}"
             );
             assert_eq!(got.iter().filter(|n| *n == GONE).count(), 1, "{got:?}");
-            // Mỗi người thấy món đó mất đúng một lần.
             for g in [&ga, &gb] {
                 assert_eq!(removed(g), [(2, it.id, PICKED)]);
             }
@@ -295,7 +275,6 @@ async fn racing_for_an_item_only_one_gets_it() {
     }
 }
 
-/// Đọc gói tới khi gặp GroundRemove (món hết hạn, do server tự gửi), tối đa 5 s.
 async fn wait_removed(r: &mut OwnedReadHalf) -> (u16, u64, u8) {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
@@ -309,7 +288,6 @@ async fn wait_removed(r: &mut OwnedReadHalf) -> (u16, u64, u8) {
     .expect("không thấy món hết hạn")
 }
 
-/// Món mất sau 600 s: mọi người trên bản đồ được báo, không nhặt được nữa, người vào sau không thấy.
 #[tokio::test]
 async fn items_expire_after_600_seconds() {
     let (addr, ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;
@@ -335,7 +313,6 @@ async fn items_expire_after_600_seconds() {
     assert!(enter_list(&mut rc, &mut wc).await.is_empty());
 }
 
-/// Túi đầy: trang bị nằm lại trên đất (vẫn nhặt được sau khi dọn túi), Xu khóa vẫn vào ví.
 #[tokio::test]
 async fn a_full_bag_leaves_the_item_on_the_ground() {
     let mut cat = arena();
@@ -354,7 +331,6 @@ async fn a_full_bag_leaves_the_item_on_the_ground() {
     assert_eq!(removed(&got), [(2, rows[1].id, PICKED)]);
 }
 
-/// Đang trong trận thì không nhặt; thua hay bỏ chạy thì không rơi gì.
 #[tokio::test]
 async fn no_pickup_in_battle_and_no_drops_without_a_win() {
     let (addr, _ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;

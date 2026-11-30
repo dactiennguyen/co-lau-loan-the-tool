@@ -1,0 +1,298 @@
+//! Hòm thư: thư của Hệ Thống mang tiền và vật phẩm; nhận một thư, nhận hết, xoá. Luật: docs/rules/mail.md
+//! `claim` chạy trong một transaction khoá dòng nhân vật và các dòng thư: một thư không bao giờ nhận hai lần.
+
+use crate::data::Catalog;
+use crate::items::{self, Grant, BAG_CAPACITY};
+use crate::model::{BagItem, Character};
+use crate::wallet::{self, Currency};
+
+pub const LIST_MAX: usize = 50;
+pub const SYSTEM: &str = "Hệ Thống";
+pub const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+pub const NOTHING: &str = "Không có quà nào để nhận";
+/// Để mỗi gói nằm gọn trong một khung 64 KB; dài hơn thì cắt.
+pub const TITLE_MAX: usize = 100;
+pub const BODY_MAX: usize = 1000;
+pub const SENDER_MAX: usize = 50;
+pub const ITEMS_MAX: usize = 20;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MailItem {
+    pub item_id: u32,
+    pub qty: u16,
+    /// Giữ nguyên khi đi qua thư, Chợ trời; 0 với món không có độ bền.
+    pub durability: u32,
+    pub locked: bool,
+    pub plus: u8,
+    pub element: u8,
+    pub quality: u8,
+}
+
+impl MailItem {
+    pub fn grant(cat: &Catalog, g: Grant) -> Self {
+        MailItem {
+            item_id: g.item_id,
+            qty: g.qty,
+            durability: cat.max_durability(g.item_id),
+            locked: g.locked,
+            plus: g.plus,
+            element: g.element,
+            quality: g.quality,
+        }
+    }
+
+    pub fn of_bag(b: &BagItem, qty: u16) -> Self {
+        MailItem {
+            item_id: b.item_id,
+            qty,
+            durability: b.durability,
+            locked: b.locked,
+            plus: b.plus,
+            element: b.element,
+            quality: b.quality,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NewMail {
+    pub title: String,
+    pub body: String,
+    pub sender: String,
+    pub xu: u64,
+    pub xu_khoa: u64,
+    pub luong: u64,
+    pub items: Vec<MailItem>,
+    /// ms Unix; `None` là không hết hạn.
+    pub expires_at: Option<u64>,
+    /// Đã có thư cùng khoá của nhân vật đó thì không gửi nữa (`send_mail` trả `None`).
+    pub key: Option<String>,
+}
+
+impl NewMail {
+    pub fn system(title: impl Into<String>, body: impl Into<String>) -> Self {
+        NewMail {
+            title: title.into(),
+            body: body.into(),
+            sender: SYSTEM.into(),
+            ..Default::default()
+        }
+    }
+
+    pub fn with_key(mut self, key: impl Into<String>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+
+    pub fn clamped(mut self) -> Self {
+        cut(&mut self.title, TITLE_MAX);
+        cut(&mut self.body, BODY_MAX);
+        cut(&mut self.sender, SENDER_MAX);
+        self.items.retain(|i| i.qty > 0);
+        self.items.truncate(ITEMS_MAX);
+        self
+    }
+
+    pub fn into_mail(self, id: u64, now: u64) -> Mail {
+        Mail {
+            id,
+            title: self.title,
+            body: self.body,
+            sender: self.sender,
+            sent_at: now,
+            expires_at: self.expires_at,
+            read: false,
+            claimed: false,
+            xu: self.xu,
+            xu_khoa: self.xu_khoa,
+            luong: self.luong,
+            items: self.items,
+        }
+    }
+}
+
+fn cut(s: &mut String, max: usize) {
+    if let Some((i, _)) = s.char_indices().nth(max) {
+        s.truncate(i);
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Mail {
+    pub id: u64,
+    pub title: String,
+    pub body: String,
+    pub sender: String,
+    pub sent_at: u64,
+    pub expires_at: Option<u64>,
+    pub read: bool,
+    pub claimed: bool,
+    pub xu: u64,
+    pub xu_khoa: u64,
+    pub luong: u64,
+    pub items: Vec<MailItem>,
+}
+
+impl Mail {
+    pub fn has_gift(&self) -> bool {
+        self.xu > 0 || self.xu_khoa > 0 || self.luong > 0 || !self.items.is_empty()
+    }
+
+    pub fn expired(&self, now: u64) -> bool {
+        self.expires_at.is_some_and(|t| now >= t)
+    }
+
+    pub fn claimable(&self, now: u64) -> bool {
+        self.has_gift() && !self.claimed && !self.expired(now)
+    }
+
+    /// Xóa hết chỉ xoá các thư này.
+    pub fn spent(&self, now: u64) -> bool {
+        !self.claimable(now)
+    }
+}
+
+/// Cả hoặc không gì; trang bị giữ độ bền, mỗi món vào ô trống thấp nhất.
+pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bool {
+    let mut next = bag.clone();
+    for it in list {
+        if cat.max_durability(it.item_id) == 0 {
+            let g = Grant {
+                item_id: it.item_id,
+                qty: it.qty,
+                locked: it.locked,
+                plus: it.plus,
+                element: it.element,
+                quality: it.quality,
+            };
+            if !items::add_grants(cat, &mut next, &[g]) {
+                return false;
+            }
+            continue;
+        }
+        let stack = cat.stack(it.item_id).max(1);
+        let mut left = it.qty;
+        while left > 0 {
+            let Some(slot) = (0..BAG_CAPACITY).find(|s| next.iter().all(|b| b.slot != *s)) else {
+                return false;
+            };
+            let put = left.min(stack);
+            next.push(BagItem {
+                slot,
+                item_id: it.item_id,
+                qty: put,
+                durability: it.durability,
+                locked: it.locked,
+                plus: it.plus,
+                element: it.element,
+                quality: it.quality,
+            });
+            left -= put;
+        }
+    }
+    next.sort_by_key(|b| b.slot);
+    *bag = next;
+    true
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    One(u64),
+    All,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Claim {
+    pub claimed: Vec<u64>,
+    /// Nhận được một thư thì `None`; không nhận được thì lý do; Nhận hết thì tổng kết.
+    pub notice: Option<String>,
+    pub bag_before: Vec<BagItem>,
+    pub bag: Vec<BagItem>,
+    pub money_changed: bool,
+}
+
+/// Nhận hết đi từ thư mới nhất tới cũ nhất, bỏ qua thư không đủ chỗ.
+pub fn claim(
+    cat: &Catalog,
+    c: &mut Character,
+    bag: &mut Vec<BagItem>,
+    mails: &mut [Mail],
+    pick: Pick,
+    now: u64,
+) -> Claim {
+    let mut out = Claim {
+        bag_before: bag.clone(),
+        ..Default::default()
+    };
+    let mut order: Vec<usize> = (0..mails.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(mails[i].id));
+    let mut skipped = 0;
+    let mut any = false;
+    for i in order {
+        let m = &mut mails[i];
+        if let Pick::One(id) = pick {
+            if m.id != id {
+                continue;
+            }
+            let refused = if !m.has_gift() {
+                Some("Thư này không có quà")
+            } else if m.claimed {
+                Some("Thư này đã nhận quà rồi")
+            } else if m.expired(now) {
+                Some("Thư đã hết hạn, không nhận quà được nữa")
+            } else {
+                None
+            };
+            if let Some(r) = refused {
+                out.notice = Some(r.into());
+                break;
+            }
+        }
+        if !m.claimable(now) {
+            continue;
+        }
+        any = true;
+        // Tiền vượt `XU_MAX` thì không nhận thư (nhận thì mất phần vượt).
+        let money = [
+            (Currency::Xu, m.xu),
+            (Currency::XuKhoa, m.xu_khoa),
+            (Currency::Luong, m.luong),
+        ];
+        if let Some(&(cur, _)) = money.iter().find(|&&(cur, a)| !wallet::fits(c, cur, a)) {
+            if matches!(pick, Pick::One(_)) {
+                out.notice = Some(wallet::over_cap(cur));
+            }
+            skipped += 1;
+            continue;
+        }
+        if !add_items(cat, bag, &m.items) {
+            skipped += 1;
+            continue;
+        }
+        for (cur, amount) in money {
+            if amount > 0 {
+                wallet::gain(c, cur, amount);
+                out.money_changed = true;
+            }
+        }
+        m.claimed = true;
+        out.claimed.push(m.id);
+    }
+    let n = out.claimed.len();
+    match pick {
+        Pick::One(_) if out.notice.is_some() || n > 0 => {}
+        Pick::One(_) if skipped > 0 => out.notice = Some(FULL_BAG.into()),
+        Pick::One(_) => out.notice = Some("Thư không tồn tại".into()),
+        Pick::All if !any => out.notice = Some(NOTHING.into()),
+        Pick::All if n == 0 => out.notice = Some(FULL_BAG.into()),
+        Pick::All if skipped > 0 => {
+            out.notice = Some(format!("Đã nhận quà của {n} thư, rương đã đầy"))
+        }
+        Pick::All => out.notice = Some(format!("Đã nhận quà của {n} thư")),
+    }
+    out.bag = bag.clone();
+    out
+}
+
+#[cfg(test)]
+mod tests;

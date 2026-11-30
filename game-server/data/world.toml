@@ -53,7 +53,7 @@ level_exp = [
 # Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng), khớp lại trên
 # 78 lần chụp chỉ số của 6 nhân vật.
 # Bốn tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Phần chung cho mọi hệ ở [character], phần riêng ở
-# [[element]]. Không khai thì dùng mặc định trong src/world.rs (cùng các số này).
+# [[element]]. Không khai thì dùng mặc định trong crates/core/src/data/ (cùng các số này).
 [character]
 points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1
 skill_points_per_level = 1
@@ -689,10 +689,10 @@ areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10
 # chance là xác suất 0..1.
 # Quái của các bản đồ thật ở cuối file (tools/world-from-data.py). Không khai exp thì EXP gốc theo cấp quái
 # (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
-# src/world.rs, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
+# crates/core/src/data/, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
 # skills: mã các kỹ năng quái dùng trong trận; không khai thì mọi kỹ năng cùng hệ (như game gốc: quái mang cả cây
 # kỹ năng của hệ), [] là không dùng kỹ năng.
-# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
+# Luật trận đấu (không khai thì dùng mặc định trong crates/core/src/data/). Số đo trên game gốc (F2 và các trận đã ghi).
 # Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
 # đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
 [battle]
@@ -770,8 +770,8 @@ text = "Nâng cấp thành công trang bị %d lần"
 kind = "upgrade"        # mỗi lần nâng cấp thành công ở Pháp sư
 count = 1
 
-# Pháp sư (docs/app/events/16-upgrade.md, src/smith.rs): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
-# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Bảng tỉ lệ, phí, Lượng ở src/smith.rs (STEPS).
+# Pháp sư (docs/app/events/16-upgrade.md, crates/core/src/smith/): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
+# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Bảng tỉ lệ, phí, Lượng ở crates/core/src/smith/ (STEPS).
 [smith]
 npc = 161
 
@@ -783,7 +783,7 @@ luong = 50
 xu = 50000
 xu_khoa = 55000
 
-# Đồ rơi trên đất (src/ground.rs, docs/app/events/13-drops-items.md): thắng quái thì đồ rơi xuống chỗ nhân vật đứng,
+# Đồ rơi trên đất (crates/core/src/ground/, docs/app/events/13-drops-items.md): thắng quái thì đồ rơi xuống chỗ nhân vật đứng,
 # các món cách nhau spacing; protect_secs đầu chỉ người làm rơi nhặt được (K3: bị từ chối tới 16 s, nhặt được từ
 # 17 s); món mất sau expire_secs (P3: 601 s). max_per_map: số món tối đa trên một bản đồ (project đặt), đủ thì món cũ
 # nhất bị bỏ. Không khai thì dùng đúng các số này.

@@ -1,0 +1,149 @@
+//! Kiểu dữ liệu chung của nhân vật. Luật: docs/rules/items.md#thuộc-tính-của-món
+
+use crate::rules::Date;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    pub username: String,
+    pub full_name: String,
+    pub birth_date: String,
+    pub phone: String,
+    pub salt: [u8; 16],
+    pub hash: [u8; 32],
+    pub iterations: u32,
+}
+
+/// Sáu hàng: giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ.
+pub type Appearance = [u8; 6];
+
+/// Theo thứ tự trong gói tin và `Character::alloc`.
+pub const STATS: [&str; 4] = ["Cường Lực", "Thân Pháp", "Nội Lực", "Thể Lực"];
+
+/// Chỉ số tối đa (HP, nội lực, sức đánh…) không lưu mà tính lại (`stats`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Character {
+    pub id: i64,
+    pub username: String,
+    pub name: String,
+    /// 1 Hỏa, 2 Lôi, 4 Thủy.
+    pub element: u8,
+    pub level: u16,
+    pub exp: u64,
+    pub hp: u32,
+    pub xu: u64,
+    pub xu_khoa: u64,
+    pub luong: u64,
+    pub map: u16,
+    pub x: u16,
+    pub y: u16,
+    pub appearance: Appearance,
+    pub points: u32,
+    pub alloc: [u16; 4],
+    pub skill_points: u32,
+    /// ms Unix; 0 là chưa từng dùng.
+    pub exp_x2_until: u64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Equipped {
+    pub slot: u8,
+    pub item_id: u32,
+    /// 0 là hỏng, không cộng chỉ số.
+    pub durability: u32,
+    pub locked: bool,
+    pub plus: u8,
+    /// 1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ.
+    pub element: u8,
+    /// 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi.
+    pub quality: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SkillLevel {
+    pub skill_id: u32,
+    pub level: u8,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BagItem {
+    pub slot: u8,
+    pub item_id: u32,
+    pub qty: u16,
+    /// 0 với món không có độ bền.
+    pub durability: u32,
+    /// Cùng loại mà khác cờ khoá thì không chung ô.
+    pub locked: bool,
+    pub plus: u8,
+    pub element: u8,
+    pub quality: u8,
+}
+
+impl BagItem {
+    pub fn unequipped(slot: u8, e: &Equipped) -> Self {
+        BagItem {
+            slot,
+            item_id: e.item_id,
+            qty: 1,
+            durability: e.durability,
+            locked: e.locked,
+            plus: e.plus,
+            element: e.element,
+            quality: e.quality,
+        }
+    }
+}
+
+impl Equipped {
+    pub fn worn(slot: u8, b: &BagItem) -> Self {
+        Equipped {
+            slot,
+            item_id: b.item_id,
+            durability: b.durability,
+            locked: true,
+            plus: b.plus,
+            element: b.element,
+            quality: b.quality,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuestProgress {
+    pub quest_id: u32,
+    /// Bằng số bước là đã xong hết bước, chờ nhận thưởng.
+    pub step: u8,
+    pub progress: u32,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DailyQuest {
+    pub quest_id: u32,
+    /// Phần thưởng tính theo cấp lúc nhận.
+    pub level: u16,
+    pub progress: u32,
+    pub target: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Daily {
+    /// Giờ Việt Nam; khác hôm nay thì coi như chưa nhận lượt nào.
+    pub day: Option<Date>,
+    pub taken: u8,
+    /// Sang ngày mới vẫn giữ, chỉ số lượt về 0.
+    pub quest: Option<DailyQuest>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Player {
+    pub character: Character,
+    pub bag: Vec<BagItem>,
+    pub quests: Vec<QuestProgress>,
+    pub equipment: Vec<Equipped>,
+    pub skills: Vec<SkillLevel>,
+    pub daily: Daily,
+}
+
+pub fn name_key(name: &str) -> String {
+    name.to_lowercase()
+}

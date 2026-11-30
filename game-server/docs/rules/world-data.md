@@ -1,0 +1,301 @@
+# Dữ liệu thế giới: `data/world.toml`
+
+Thay cho phần nội dung `world.toml` của mục **Thế giới: bản đồ, NPC, cổng, di chuyển** trong `README.md`, các khối
+TOML ví dụ của mục **Trận đấu**, **Vật phẩm, trang bị, chỉ số, cửa hàng**, **Kỹ năng**, **Nhiệm vụ**, và đoạn **Kiểm
+tra lúc khởi động**. Code: `crates/core/src/data/` (`Catalog`). Luật dùng các số này ở các file khác trong thư mục
+này.
+
+## Tổng quan
+
+Nội dung thế giới ở **`data/world.toml`**, không ở database và không ở code: điểm xuất hiện của nhân vật mới, bản đồ
+(kích thước), NPC (bản đồ, x, y), cổng (chỗ đứng, chỗ đến, cấp tối thiểu), quái, vật phẩm, kỹ năng, nhiệm vụ, công
+thức. Server đọc lúc khởi động và kiểm tra hết; sai thì liệt kê mọi chỗ sai và không chạy. Sửa file rồi khởi động lại
+server; muốn dùng file khác thì `--data`. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào.
+
+Bộ hiện có là **thế giới thật của game gốc**:
+
+- 13 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M25 Rìa Hồng Giang, M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc,
+  M8 Bạch Nham, M13 Phong Nguyên, M11 Tiên Cốc, M12 Tam Khê, M14 Huyền Hồ, M6 Tân Trạch, M7 Nguyệt Đàm), mã bản đồ =
+  số sau "M", kích thước theo lưới `s2c/11` (M6 chưa bắt được lưới nên theo NPC xa nhất).
+- NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích.
+- 82 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`;
+  7 loại chưa gặp trận nào thì ước lượng theo cấp).
+- 453 chỗ quái (số con một khu như game gốc; chỗ đứng là tạm vì game gốc cho quái đi lại).
+- Nhiệm vụ chính 2–45 ([quests.md](quests.md)).
+- Chưa có: các bản đồ sự kiện (Luyện Ngục M15, M18–M23, Hang Bạch Hổ M24); NPC lính canh có nhiều chỗ đứng cùng mã thì
+  chỉ giữ chỗ đầu.
+
+Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
+gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.
+Các khối `[[skill]]` sinh bằng `python3 tools/skills-to-toml.py` từ `data/skills.json` (gói `s2c/30`). Test dùng thế
+giới mẫu nhỏ `tests/sample-world.toml` (`Catalog::sample()`): bản đồ, NPC, quái, nhiệm vụ do project đặt, luật như
+`data/world.toml`, để test không đổi theo dữ liệu thật.
+
+Mọi bảng đều `deny_unknown_fields`: gõ sai tên trường cũng bị bắt.
+
+## Bản đồ, NPC, cổng
+
+Toạ độ là đơn vị server, 32 đơn vị = 1 ô lưới ([movement.md](movement.md#đơn-vị)). Lưới ô của bản đồ ở `data/maps/`
+([movement.md](movement.md#lưới-bản-đồ)).
+
+```toml
+start = { map = 1, x = 200, y = 400 }       # chỗ nhân vật mới xuất hiện
+
+[[map]]
+id = 1
+name = "Làng Khởi Đầu"
+width = 1600                                # toạ độ hợp lệ 0 ≤ x < 1600, 0 ≤ y < 800
+height = 800
+
+[[npc]]
+id = 1
+name = "Trưởng Làng"
+map = 1
+x = 320
+y = 400
+# shop = [3, 4, 5, 6]: NPC là cửa hàng bộ mẫu, bán các món này bằng Xu theo price, mua lại đồ của người chơi
+
+[[portal]]
+id = 1
+name = "Đường ra Rừng Tre"
+map = 1
+x = 1568
+y = 400
+to_map = 2                                  # sang bản đồ 2 ở (96, 400)
+to_x = 96
+to_y = 400
+min_level = 3                               # 0 là không cần
+```
+
+## Nhân vật
+
+```toml
+start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]   # [mã vật phẩm, số lượng], mỗi món một ô từ ô 0
+
+level_exp = [0, 50, 150, ...]   # mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), thêm một mốc chặn trên của cấp
+                                # cao nhất; cấp cao nhất = số mốc − 1. Không khai: 100 × cấp² mỗi cấp, tối đa cấp 150
+
+[character]                     # không khai thì đúng các số này (F2)
+points_per_level = 4            # mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, Thể Lực tự cộng
+skill_points_per_level = 1
+vitality_per_level = 1
+defense_per_agility = 0.5       # P.Thủ = ⌊defense_per_agility × Thân Pháp⌋ + đồ
+crit_base = 5.0                 # Chí mạng (%) = ⌊crit_base + Thân Pháp / crit_agility_divisor của hệ⌋ + đồ
+heart_per_vitality = 0.11667    # 0,35 / 3: HP mỗi viên tim = hệ số × Thể Lực
+yin_per_sqrt_inner = 0.62       # 1,86 / 3: nội lực mỗi viên âm dương = hệ số × √Nội Lực
+peach_base = 4.1333             # 12,4 / 3: nộ mỗi viên đào = peach_base + peach_per_power × Cường Lực
+peach_per_power = 0.03236       # 1 / 30,9
+mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành)
+
+[[element]]                     # không khai thì ba hệ mặc định dưới đây
+id = 1                          # 1 Hỏa, 2 Lôi, 4 Thủy (như byte hệ của nhân vật trong game)
+name = "Hỏa"
+start = [20, 10, 10, 10]        # tiềm năng ở cấp 1: Cường Lực, Thân Pháp, Nội Lực, Thể Lực
+attack_stat = "power"           # Tấn công = ⌊attack_mul × tiềm năng attack_stat + attack_power_mul × Cường Lực
+attack_mul = 1.0                #            + attack_add⌋ + đồ
+hp_per_vitality = 6             # HP tối đa = hp_per_vitality × Thể Lực + đồ
+accuracy_per_agility = 3.0      # Chính xác = ⌊hệ số × Thân Pháp⌋ + đồ; né tránh tương tự
+evasion_per_agility = 2.0
+crit_agility_divisor = 8.0
+```
+
+Hệ mặc định: Hỏa như trên; Lôi `start = [10, 10, 20, 10]`, `attack_stat = "agility"`, `attack_mul = 0.8`,
+`attack_power_mul = 0.15625`, `hp_per_vitality = 4`, `evasion_per_agility = 1.5`; Thủy `start = [10, 20, 10, 10]`,
+`attack_stat = "inner"`, `attack_mul = 1.3`, `hp_per_vitality = 5`, `accuracy_per_agility = 2.0`,
+`evasion_per_agility = 3.0`. Công thức và số đo: [characters.md](characters.md#chỉ-số).
+
+## Vật phẩm
+
+```toml
+[[item]]
+id = 1
+name = "Bình máu nhỏ"
+stack = 99            # số lượng tối đa một ô (mặc định 1: không xếp chồng)
+price = 20            # giá mua ở cửa hàng (Xu)
+sell = 5              # cửa hàng mua lại (0 là không bán được)
+use = { hp = 50 }     # hp, hp_percent (làm tròn xuống), mp (chỉ trong trận), exp_hours (x2 EXP, chỉ ngoài trận)
+
+[[item]]
+id = 3
+name = "Kiếm gỗ"
+price = 100
+sell = 25
+equip = { slot = "weapon", level = 1, attack = 2 }
+# slot: weapon, armor, hat, shoes, ring, necklace. Cộng tiềm năng: power, agility, inner, vitality.
+# Cộng thẳng: attack, defense, hp, accuracy, evasion, crit (như các mã chỉ số của đồ trong game).
+# durability: độ bền tối đa, mặc định 60; 0 là không hỏng.
+# gender = 0 / 1: chỉ nhân vật nam / nữ mặc được (lựa chọn Giới Tính lúc tạo nhân vật).
+```
+
+Trường khác của `[[item]]`: `repair = true` (búa sửa đồ), `stone = k` (Đá cấp k, 1..=12), `charm = n` (bùa bảo vệ cho
+lần nâng tới +n, Pháp sư), `transmute = n` (vật phẩm Chuyển hoá, món nguồn tối đa +n). Luật: [items.md](items.md).
+
+## Kỹ năng
+
+```toml
+[[skill]]
+id = 1000
+name = "Hỏa Cầu Thuật"
+element = 1                     # 1 Hỏa, 2 Lôi, 4 Thủy, 0 mọi hệ
+max_level = 20
+points = [1, 1, ..., 2]         # mỗi số: một số cho mọi cấp, hoặc mảng max_level số (cấp 1 trước)
+level = [2, 7, ..., 97]         # cấp nhân vật cần cho từng cấp
+mp = 25                         # nội lực mỗi lần dùng (25 = 1 thành)
+damage = [11, 19, ..., 168]     # K
+areas = { width = 2, height = 2, min = [1, ...], max = [2, ...] }   # phá 1–2 vùng 2×2 (cột × hàng); hay count
+# requires = 1000: kỹ năng phải học trước. Cách tác động khác: random = { min, max } (quân ngẫu nhiên), rows, cols
+# (hàng ngang, dọc), fire = { min, max } (biến thành kiếm lửa); keep_turn: % đi tiếp; heal, heal_percent: hồi máu.
+# buff = { stat, amount, turns }: tăng chỉ số (attack, defense, evasion); weaken = { chance, amount, turns }: giảm
+# P.Thủ đối phương; drain = { chance, hp }: hút máu; sap: trừ % nội lực tối đa đối phương.
+```
+
+Mảng theo cấp ngắn hơn cấp đang xét thì lấy phần tử cuối (cấp 0 coi như 1). Luật trong trận:
+[battle.md](battle.md#kỹ-năng); học: [characters.md](characters.md#kỹ-năng-học).
+
+## Quái, chỗ đứng, luật trận
+
+```toml
+[[mob]]
+id = 1
+name = "Lợn Rừng"
+level = 1
+element = 1           # hệ, chỉ để hiện (game gốc không có luật khắc hệ nào đo được); 0 không hệ
+hp = 50
+attack = 7            # Tấn công, P.Thủ: tính như của người chơi
+defense = 5
+accuracy = 260        # chính xác, né tránh; mặc định 250, −250 (quái game gốc: né tránh −400…−130)
+evasion = -350
+heart = 4.4           # HP mỗi viên tim (mặc định 5); yin, peach: nội lực, nộ mỗi viên (mặc định 2,5, 4,5)
+# crit: chí mạng %, mặc định 0. exp: EXP gốc khi thắng; không khai thì round(mob_exp_mul × cấp^mob_exp_pow).
+# xu: Xu gốc, mặc định 0. boss = true: AI của boss, thua không mất EXP.
+# ai = { piece = [...7 số], cascade, extra_turn, first_found }: không khai thì theo bậc cấp hay ai_boss.
+# skills = [1000, ...]: kỹ năng dùng trong trận; không khai thì mọi kỹ năng cùng hệ; [] là không dùng.
+drops = [{ item = 1, qty = 1, chance = 0.3 }]   # rơi xuống đất, thêm vào bảng [[drop_band]] (drops.md)
+
+[[spawn]]
+id = 1
+mob = 1
+map = 2
+x = 800
+y = 400
+respawn_secs = 10     # mặc định 10
+
+[battle]              # không khai thì đúng các số này (số đo F2, F3)
+turn_secs = 30        # thời gian mỗi lượt của người chơi
+rage_full = 100       # nộ đầy: đòn kiếm (hay phần kiếm của kỹ năng) kế tiếp gấp đôi, rồi nộ về 0
+level_gap = 0.0175
+defense_k = 200.0
+miss_scale = 130.0
+crit_multiplier = 1.5
+exp_per_drop = 2      # EXP mỗi giọt nước, mỗi sao; Xu mỗi thỏi vàng
+exp_per_star = 4
+xu_per_gold = 2
+mob_exp_mul = 1.113
+mob_exp_pow = 1.522
+exp_gap_penalty = 0.01     # d > 0: giảm mỗi cấp
+exp_gap_bonus = 0.025      # d < 0: thêm mỗi cấp, tối đa exp_bonus_levels cấp
+exp_bonus_levels = 8
+reward_max_gap = 20        # cao hơn quái quá bấy nhiêu cấp thì không có EXP, Xu nào
+lose_hp_percent = 100      # HP sau khi thua, phần trăm HP tối đa
+lose_exp_mul = 0.615       # thua mất round(lose_exp_mul × cấp^lose_exp_pow) EXP
+lose_exp_pow = 1.36
+mob_skill_chance = 0.5
+mob_skill_level = 1
+wear_skill_chance = 0.1
+wear_hit_chance = 0.04
+
+[[ai_tier]]           # không khai thì bốn bậc mặc định; bậc đầu có max_level ≥ cấp quái
+max_level = 29
+ai = { piece = [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024], cascade = -0.048, extra_turn = 1.47, first_found = 1.045 }
+
+[ai_boss]             # boss bản đồ, mọi cấp
+piece = [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045]
+cascade = -0.118
+extra_turn = 4.199
+first_found = 1.459
+```
+
+`piece` theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng. Bậc mặc định: tới cấp 29, 46, 83, và trên 83. Ý nghĩa
+và số đo: [battle.md](battle.md).
+
+## Nhiệm vụ
+
+```toml
+[[quest]]
+id = 2
+name = "Giúp Thợ Rèn"
+giver = 2                                  # NPC giao nhiệm vụ (nhận thưởng lại ở đây khi lần trước túi đầy)
+requires = { level = 2, quest = 1 }        # tự nhận khi đủ cấp 2 và đã xong nhiệm vụ 1
+steps = [
+  { kind = "level", level = 2, text = "Đạt cấp độ 2" },
+  { kind = "talk", npc = 2, text = "Nói chuyện với Thợ Rèn", say = "…" },
+  { kind = "give", npc = 2, item = 1, count = 5, text = "Đưa 5 Bình máu nhỏ cho Thợ Rèn" },
+  { kind = "talk", npc = 1, text = "Báo cáo với Trưởng Làng" },
+]
+reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số lượng]
+# female = [[198, 1]]: thay items khi nhân vật là nữ; one_of = [[246, 1], [249, 1]]: thêm một món trong danh sách
+# description = "...": mô tả
+```
+
+Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, `damage`, `duel`) và trường của mỗi loại:
+[quests.md](quests.md#các-bước). Bước nào cũng có thể có `say`.
+
+## Phần của các tính năng khác
+
+Mỗi phần có tài liệu và hàm kiểm của module mình: `[daily]` ([daily.md](daily.md)), `[[world_boss]]`
+([boss.md](boss.md)), `[ground]` và `[[drop_band]]` ([drops.md](drops.md)), `[[shop]]` và `[luong_exchange]`
+([shops.md](shops.md)), `[smith]` ([smith.md](smith.md)).
+
+## Kiểm tra lúc khởi động
+
+Server đọc file và liệt kê mọi chỗ sai rồi không chạy. Ví dụ:
+
+```text
+Dữ liệu thế giới sai, server không chạy.
+data/world.toml:
+nhiệm vụ 1, bước 2: NPC 9 không có
+nhiệm vụ 3: nhiệm vụ yêu cầu 7 không có
+```
+
+**Tham chiếu**: mã trùng (bản đồ, NPC, cổng, quái, spawn, nhiệm vụ, vật phẩm, hệ); điểm xuất hiện, NPC, cổng (cả chỗ
+đến), spawn nằm ngoài bản đồ hay ở bản đồ không có; NPC, quái, bản đồ, vật phẩm, kỹ năng không có; nhiệm vụ yêu cầu
+nhiệm vụ không có, yêu cầu chính nó, hoặc yêu cầu nhau thành vòng (khi đó không ai nhận được nhiệm vụ nào trong vòng);
+kỹ năng học trước không có, khác hệ hay quay vòng; quái tỷ thí có trên bản đồ; trường lạ.
+
+**Giới hạn độ dài và số lượng**, để mỗi gói gửi xuống (Map, Quests, QuestDone) nằm gọn trong một khung 64 KB:
+
+| Giới hạn | Số |
+|---|---|
+| tên (bản đồ, NPC, cổng, quái, vật phẩm, hệ, nhiệm vụ) | 100 ký tự |
+| `text`, `say` của bước | 500 ký tự |
+| mô tả nhiệm vụ | 2000 ký tự |
+| bước mỗi nhiệm vụ | 50 (ít nhất 1) |
+| vật phẩm thưởng mỗi nhiệm vụ, loại đồ rơi riêng mỗi quái | 20 |
+| `start_items` | 42 ô, số lượng 1..=stack |
+
+**Số lớn nhất**, để chỉ số không tràn và vừa cột database:
+
+| Giới hạn | Số |
+|---|---|
+| mã vật phẩm, kỹ năng, nhiệm vụ (cột INTEGER) | 2147483647 (`ID_MAX`) |
+| HP, tấn công, phòng thủ, chính xác, né tránh, chí mạng, sát thương, hồi máu, điểm kỹ năng, nội lực, chỉ số đồ, độ bền, các số nguyên của `[character]`, `[[element]]`, `rage_full` | 1000000 (`VALUE_MAX`) |
+| hệ số thực của `[character]`, `[[element]]`, `[battle]`, `heart`/`yin`/`peach` của quái | hữu hạn, trong 0..=1000000 |
+| giá, giá bán lại, EXP, Xu thưởng, EXP/Xu mỗi viên, mốc `level_exp` | 10^12 (`XU_MAX`) |
+
+**Từng phần**:
+
+- Hệ: phải có đủ ba hệ 1, 2, 4 trong `[[element]]` (tạo nhân vật chọn được), không có hệ khác; kỹ năng và quái chỉ dùng
+  hệ có (hoặc 0). `crit_agility_divisor` > 0.
+- `level_exp`: bắt đầu bằng 0, tăng dần, ít nhất 2 mốc, tối đa 65535 mốc.
+- Bản đồ không nhỏ hơn một ô (32 × 32). `min_level` của cổng không quá cấp tối đa.
+- Vật phẩm: `stack` > 0; trang bị có `stack = 1`; không vừa dùng được vừa mặc được; `use` phải có công dụng,
+  `hp_percent` ≤ 100, `exp_hours` không đi cùng `hp`, `hp_percent`, `mp`; búa sửa đồ, đá không mặc hay dùng được;
+  `stone` ≤ 12; không dùng mã 40–42 (tiền); `sell` không cao hơn `price` (khi có giá); món NPC bán phải có giá.
+- Kỹ năng: `max_level` > 0; mảng theo cấp phải là một số hoặc đủ `max_level` số; cấp nhân vật trong 1..=cấp tối đa;
+  phần trăm không quá 100; số vùng, quân, hàng vừa bàn 8 × 8 (`min ≤ max`); mỗi kỹ năng một cách tác động lên bàn; phải
+  có ít nhất một hiệu ứng.
+- Quái: cấp 1..=cấp tối đa, `hp` > 0; đồ rơi có thật, số lượng > 0, `chance` trong 0..1.
+- `[battle]`: `turn_secs`, `rage_full`, `mob_skill_level` > 0; `lose_hp_percent` 1..=100; `mob_skill_chance`,
+  `wear_skill_chance`, `wear_hit_chance` trong 0..=1; `defense_k`, `miss_scale` > 0.
+- `[[ai_tier]]`: ít nhất một bậc, `max_level` tăng dần; mọi trọng số AI hữu hạn.
+- Nhiệm vụ: có tên, có NPC giao; bước có `text`; `count`, `amount` > 0; cấp của bước `level` trong 1..=cấp tối đa.

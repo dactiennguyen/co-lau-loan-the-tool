@@ -1,0 +1,149 @@
+//! Đi lại trên bản đồ, nói chuyện với NPC, qua cổng (`docs/rules/movement.md`).
+
+use crate::packets::map::map_body;
+use crate::prelude::*;
+
+pub(crate) async fn packet<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    opcode: u16,
+    payload: &[u8],
+) -> Result<(), String> {
+    let mut rd = Reader::new(payload);
+    match opcode {
+        c2s::TALK_NPC => {
+            let Some(npc) = rd.u32().filter(|_| rd.done()) else {
+                return fail(w, "Gói TalkNpc sai bố cục").await;
+            };
+            if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                quests::talk(cat, p, npc, out)
+            })
+            .await?
+            {
+                send_outcome(w, &shared.catalog, &p, &out, true).await?;
+                if let Some((_, mob)) = out.duel {
+                    super::fight::duel(w, shared, conn, peer, &p, mob).await?;
+                }
+            }
+        }
+        c2s::MOVE => {
+            let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
+                return fail(w, "Gói Move sai bố cục").await;
+            };
+            // Move bản cũ chỉ có x, y (README, bảng giao thức).
+            let (state, facing) = match (rd.u8(), rd.u8()) {
+                (Some(st), Some(f)) if movement::state::valid(st) && f <= 1 => (st, Some(f)),
+                (None, None) => (movement::state::RUN, None),
+                _ => return fail(w, "Gói Move sai bố cục").await,
+            };
+            if !rd.done() {
+                return fail(w, "Gói Move sai bố cục").await;
+            }
+            let Some(pos) = conn.pos.as_mut() else {
+                return fail(w, "Chưa vào game").await;
+            };
+            let state = if facing.is_none() && x == pos.x {
+                movement::state::STAND
+            } else {
+                state
+            };
+            let facing = facing.unwrap_or(match x.cmp(&pos.x) {
+                std::cmp::Ordering::Less => 0,
+                std::cmp::Ordering::Greater => 1,
+                std::cmp::Ordering::Equal => pos.facing,
+            });
+            let now = Instant::now();
+            let layout = physics(&shared.catalog, &shared.layouts, pos.map);
+            // Client đứng ở đáy bản đồ là y = cao; toạ độ hợp lệ là 0..cao.
+            let y = match (layout, shared.catalog.map(pos.map)) {
+                (Some(_), Some(m)) if y == m.height => y - 1,
+                _ => y,
+            };
+            let from = movement::Spot {
+                x: pos.x,
+                y: pos.y,
+                state: pos.state,
+            };
+            let to = movement::Spot { x, y, state };
+            // Nhảy tiếp thì giữ lúc bắt đầu (`JUMP_TIME`); trạng thái khác rồi nhảy là đã chạm đất ở giữa hai gói.
+            let jump_at = match state {
+                movement::state::JUMP if pos.state == movement::state::JUMP => pos.jump_at,
+                movement::state::JUMP => Some(now),
+                _ => None,
+            };
+            // Đổ thời gian vào thùng quãng đi cả khi bước bị từ chối.
+            pos.budget.fill(now - pos.at, shared.walk_speed);
+            pos.at = now;
+            let ok = shared.catalog.inside(pos.map, x, y)
+                && jump_at.is_none_or(|t| now - t <= movement::JUMP_TIME)
+                && layout.is_none_or(|l| movement::check(l, from, pos.ground_y, to).is_ok())
+                && pos.budget.spend((pos.x, pos.y), (x, y));
+            if ok {
+                (pos.x, pos.y, pos.dirty) = (x, y, true);
+                (pos.state, pos.facing, pos.jump_at) = (state, facing, jump_at);
+                if movement::state::grounded(state)
+                    || movement::state::ladder(state)
+                    || layout.is_some_and(|l| movement::standing(l, x, y))
+                {
+                    pos.ground_y = y;
+                }
+                presence::moved(shared, conn, x, y, state, facing, now);
+            } else {
+                send(
+                    w,
+                    s2c::POSITION,
+                    &Writer::new().u16(pos.x).u16(pos.y).into_bytes(),
+                )
+                .await?;
+            }
+        }
+        c2s::USE_PORTAL => {
+            let Some(id) = rd.u32().filter(|_| rd.done()) else {
+                return fail(w, "Gói UsePortal sai bố cục").await;
+            };
+            if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                use_portal(cat, p, id, out)
+            })
+            .await?
+            {
+                send(
+                    w,
+                    s2c::MAP,
+                    &map_body(&shared.catalog, &shared.layouts, &p.character),
+                )
+                .await?;
+                super::fight::send_mobs(w, shared, p.character.map).await?;
+                presence::enter_map(w, shared, conn, &p).await?;
+                super::ground::send_list(w, shared, p.character.map).await?;
+                send_outcome(w, &shared.catalog, &p, &out, true).await?;
+            }
+        }
+        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+    }
+    Ok(())
+}
+
+pub(crate) fn use_portal(
+    cat: &Catalog,
+    p: &mut Player,
+    id: u32,
+    out: &mut Outcome,
+) -> Result<(), String> {
+    let portal = cat
+        .portal(id)
+        .ok_or_else(|| format!("Không có cổng {id}"))?;
+    let c = &p.character;
+    if portal.map != c.map || !near(c.x, c.y, portal.x, portal.y, PORTAL_RANGE) {
+        return Err(format!("Hãy lại gần {} để đi qua", portal.name));
+    }
+    if c.level < portal.min_level {
+        return Err(format!(
+            "Cần đạt cấp {} để đi qua {}",
+            portal.min_level, portal.name
+        ));
+    }
+    quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
+    Ok(())
+}

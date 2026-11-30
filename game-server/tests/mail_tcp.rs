@@ -1,6 +1,4 @@
-//! Hòm thư (`mail.rs`) và Chợ trời (`market.rs`) qua TCP: thư gửi cho nhân vật, mở, nhận (túi đầy, chỉ có tiền),
-//! nhận hết, xoá; đăng bán, mua, thư tiền bán được tới người bán đang online, thu hồi, gia hạn, hết hạn về hòm thư.
-//! Trên bộ nhớ, và một luồng trên PostgreSQL (có cả hai người cùng mua một món, hai lần nhận cùng một thư).
+//! Hòm thư và Chợ trời qua TCP, trên bộ nhớ và PostgreSQL (cả hai người cùng mua một món, hai lần nhận một thư).
 
 mod common;
 
@@ -8,14 +6,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use game_server::items::{Grant, BAG_CAPACITY};
-use game_server::mail::{MailItem, MailStore, NewMail, Pick, FULL_BAG};
-use game_server::market::{self, MINE};
-use game_server::pg::PgStore;
-use game_server::protocol::{c2s, s2c, Frame};
-use game_server::server::client;
-use game_server::store::{BagItem, MemoryStore, Store};
-use game_server::world::Catalog;
+use game_core::data::Catalog;
+use game_core::items::{Grant, BAG_CAPACITY};
+use game_core::mail::{MailItem, NewMail, Pick, FULL_BAG};
+use game_core::market::{self, MINE};
+use game_core::model::BagItem;
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client;
+use game_storage::MailStore;
+use game_storage::PgStore;
+use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
@@ -31,12 +31,10 @@ async fn id_of(store: &dyn Store, user: &str) -> i64 {
     store.character(user).await.unwrap().unwrap().id
 }
 
-/// Đổi thẳng nhân vật trong store (đặt tiền, làm đầy túi) như việc đã xảy ra ở chỗ khác.
-async fn set(store: &dyn Store, id: i64, f: impl FnOnce(&mut game_server::store::Player) + Send) {
+async fn set(store: &dyn Store, id: i64, f: impl FnOnce(&mut game_core::model::Player) + Send) {
     store.update_player(id, Box::new(f)).await.unwrap();
 }
 
-/// Túi 42 ô, mỗi ô một Kiếm gỗ đã khoá.
 fn full_bag() -> Vec<BagItem> {
     (0..BAG_CAPACITY)
         .map(|slot| BagItem {
@@ -83,7 +81,6 @@ async fn mailbox_over_tcp() {
     let cat = Catalog::sample();
     let t = now();
 
-    // Chưa có thư: danh sách trống, Nhận hết không có gì.
     assert!(mails_in(&ask(&mut a, c2s::MAIL_LIST, &[]).await).is_empty());
     let got = ask(&mut a, c2s::MAIL_CLAIM_ALL, &[]).await;
     assert_eq!(note(&got), "Không có quà nào để nhận");
@@ -110,7 +107,6 @@ async fn mailbox_over_tcp() {
     );
     assert!(list.iter().all(|m| !m.read && m.has_gift && !m.claimed));
 
-    // Mở thư: nội dung, vật phẩm; vẫn còn thư chưa đọc.
     let got = ask(&mut a, c2s::MAIL_OPEN, &client::mail_id(gift_id)).await;
     let c = client::mail_content(find(&got, s2c::MAIL_CONTENT)).unwrap();
     assert_eq!(
@@ -127,7 +123,6 @@ async fn mailbox_over_tcp() {
         Some(true)
     );
 
-    // Túi đầy: thư có vật phẩm không nhận được gì (kể cả tiền); thư chỉ có tiền thì nhận được.
     set(store.as_ref(), me, |p| p.bag = full_bag()).await;
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(gift_id)).await;
     assert_eq!(note(&got), FULL_BAG);
@@ -144,7 +139,6 @@ async fn mailbox_over_tcp() {
     );
     assert!(all(&got, s2c::BAG_SLOTS).is_empty() && all(&got, s2c::BAG).is_empty());
 
-    // Dọn một ô: nhận được cả thư; món vào ô vừa trống, đã khoá.
     set(store.as_ref(), me, |p| {
         p.bag.retain(|b| b.slot != 7);
     })
@@ -160,7 +154,6 @@ async fn mailbox_over_tcp() {
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(gift_id)).await;
     assert_eq!(note(&got), "Thư này đã nhận quà rồi");
 
-    // Thư hết hạn: vẫn trong danh sách, không nhận được.
     let old = NewMail {
         xu: 7,
         expires_at: Some(t),
@@ -177,12 +170,10 @@ async fn mailbox_over_tcp() {
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(old_id)).await;
     assert_eq!(note(&got), "Thư đã hết hạn, không nhận quà được nữa");
 
-    // Xóa hết chỉ xoá thư không còn gì để nhận (khác game gốc): hai thư đã nhận và thư hết hạn; thư còn quà ở lại.
     let got = ask(&mut a, c2s::MAIL_DELETE_SPENT, &[]).await;
     assert_eq!(note(&got), "Đã xoá 3 thư");
     let left = mails_in(&got);
     assert_eq!(left.iter().map(|m| m.id).collect::<Vec<_>>(), [keep_id]);
-    // Xoá từng thư thì xoá được cả thư còn quà (client hỏi lại trước).
     let got = ask(&mut a, c2s::MAIL_DELETE, &client::mail_id(keep_id)).await;
     assert_eq!(
         client::mail_result(find(&got, s2c::MAIL_DELETED)),
@@ -198,7 +189,6 @@ async fn mailbox_over_tcp() {
         Some((keep_id, false))
     );
 
-    // Nhận hết: lấy thư vừa chỗ, bỏ qua thư không vừa.
     set(store.as_ref(), me, |p| {
         p.bag = full_bag();
         p.bag.retain(|b| b.slot != 0);
@@ -228,20 +218,16 @@ async fn mailbox_over_tcp() {
     let got = ask(&mut a, c2s::MAIL_CLAIM_ALL, &[]).await;
     assert_eq!(note(&got), "Đã nhận quà của 2 thư");
 
-    // Vào game lại: có thư chưa đọc thì MailUnread sau các gói vào game.
     drop(a);
     let (mut r, mut w) = login(addr, "hom_thu_01").await;
     enter(&mut r, &mut w).await;
-    let f = game_server::server::client::read_frame(&mut r)
-        .await
-        .unwrap();
+    let f = game_server::client::read_frame(&mut r).await.unwrap();
     assert_eq!(
         (f.opcode, client::mail_unread(&f.payload)),
         (s2c::MAIL_UNREAD, Some(true))
     );
 }
 
-/// Đăng bán món ở ô `slot`; trả mã tin.
 async fn sell(c: &mut Conn, slot: u8, qty: u16, price: u64) -> (u64, Vec<Frame>) {
     let got = ask(c, c2s::MARKET_SELL, &client::market_sell(slot, qty, price)).await;
     let (id, s, q) = client::market_listed(find(&got, s2c::MARKET_LISTED)).unwrap();
@@ -254,7 +240,6 @@ async fn page(c: &mut Conn, category: u8) -> client::MarketPage {
     client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap()
 }
 
-/// Chờ các gói đẩy tới (thư mới) rồi mở hòm thư.
 async fn mailbox(c: &mut Conn) -> (Vec<Frame>, Vec<client::MailHeader>) {
     tokio::time::sleep(Duration::from_millis(50)).await;
     let got = ask(c, c2s::MAIL_LIST, &[]).await;
@@ -262,7 +247,6 @@ async fn mailbox(c: &mut Conn) -> (Vec<Frame>, Vec<client::MailHeader>) {
     (got, list)
 }
 
-/// Luồng Chợ trời trên `store` với hai người `ua`, `ub` (đã có), dùng chung cho bộ nhớ và PostgreSQL.
 async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str, ub: &str) {
     let cat = Catalog::sample();
     let (sa, sb) = (
@@ -281,7 +265,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(info.rules, market::RULES);
     let swords_before = info.categories[0].2;
 
-    // Đăng bán Kiếm gỗ (ô 2, chưa khoá): phí 1.000 Xu, món rời túi.
     let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(2, 1, 999)).await;
     assert_eq!(note(&got), "Giá bán phải từ 1.000 tới 100.000.000 Xu");
     let (lid, got) = sell(&mut a, 2, 1, 20_000).await;
@@ -289,12 +272,10 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     assert_eq!(slots, [(2, None)]);
     assert_eq!(note(&got), "Rao bán vật phẩm thành công");
-    // Món đã khoá thì không đăng được.
     set(store.as_ref(), sa, |p| p.bag[0].locked = true).await;
     let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(0, 1, 5_000)).await;
     assert_eq!(note(&got), "Vật phẩm không thể rao bán!");
 
-    // Người khác thấy món ở mục Vũ Khí; người bán thấy ở Đang bán.
     let got = ask(&mut b, c2s::MARKET_OPEN, &[]).await;
     let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
     assert_eq!(info.categories[0].2, swords_before + 1);
@@ -313,7 +294,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     let mine = page(&mut a, MINE).await;
     assert_eq!(mine.rows.iter().map(|r| r.id).collect::<Vec<_>>(), [lid]);
 
-    // Không mua được món của mình; túi đầy thì không mua được, không mất Xu.
     let got = ask(&mut a, c2s::MARKET_BUY, &client::listing_id(lid)).await;
     assert_eq!(note(&got), "Không thể mua vật phẩm của chính mình");
     let bag_b = store.bag(sb).await.unwrap();
@@ -322,7 +302,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(note(&got), FULL_BAG);
     set(store.as_ref(), sb, move |p| p.bag = bag_b).await;
 
-    // Mua: trả Xu, món vào túi không khoá; người bán (đang online) nhận thư tiền bán được ngay.
     let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
     assert_eq!(xu_of(&got).0, 10_000);
     assert_eq!(client::market_id(find(&got, s2c::MARKET_BOUGHT)), Some(lid));
@@ -352,7 +331,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(header.id)).await;
     assert_eq!(xu_of(&got).0, 4_000 + 19_000, "Xu chỉ cộng khi nhận thư");
 
-    // Người mua đăng bán lại ngay được (món không khoá), rồi thu hồi: món về túi, phí không hoàn.
     let (l2, got) = sell(&mut b, bslot, 1, 15_000).await;
     assert_eq!(xu_of(&got).0, 9_000);
     let got = ask(&mut b, c2s::MARKET_CANCEL, &client::listing_id(l2)).await;
@@ -365,7 +343,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     let got = ask(&mut a, c2s::MARKET_CANCEL, &client::listing_id(l2)).await;
     assert_eq!(note(&got), market::GONE);
 
-    // Gia hạn: 1.000 Xu, cộng 24 giờ vào hạn cũ.
     let (l3, _) = sell(&mut b, bslot, 1, 15_000).await;
     let before = page(&mut b, MINE).await.rows[0].expires_at;
     let got = ask(&mut b, c2s::MARKET_EXTEND, &client::listing_id(l3)).await;
@@ -374,7 +351,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(mine.rows[0].expires_at, before + market::LIST_MS);
     assert_eq!(note(&got), "Gia hạn vật phẩm thành công");
 
-    // Quá hạn: món rời chợ, về hòm thư người bán.
     let sent = store
         .market_expire(&cat, before + 2 * market::LIST_MS)
         .await
@@ -388,7 +364,6 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
         .iter()
         .any(|(_, r)| r.as_ref().is_some_and(|r| r.item_id == 3 && !r.locked)));
 
-    // Thu hồi lúc túi đầy: món về hòm thư [Đoán].
     let (l4, _) = sell(&mut b, bslot, 1, 15_000).await;
     set(store.as_ref(), sb, |p| p.bag = full_bag()).await;
     let got = ask(&mut b, c2s::MARKET_CANCEL, &client::listing_id(l4)).await;
@@ -406,14 +381,12 @@ async fn market_over_tcp() {
     market_flow(store, addr, "cho_troi_01", "cho_troi_02").await;
 }
 
-/// Đăng bán, mua, nhận, xoá khi đang trong trận: chỉ bị báo; xem chợ, xem thư thì được.
 #[tokio::test]
 async fn trades_are_refused_in_battle() {
     let store = Arc::new(MemoryStore::default());
     let mut cat = Catalog::sample();
-    // Đứng ngay cạnh quái 1 của bản đồ 2 (đấu trường như `tcp.rs`).
     let sp = cat.spawns[0].clone();
-    cat.start = game_server::world::Start {
+    cat.start = game_core::data::Start {
         map: sp.map,
         x: sp.x,
         y: sp.y,
@@ -437,13 +410,10 @@ async fn trades_are_refused_in_battle() {
     }
     assert!(!all(&ask(&mut a, c2s::MARKET_OPEN, &[]).await, s2c::MARKET_INFO).is_empty());
     assert!(!all(&ask(&mut a, c2s::MAIL_LIST, &[]).await, s2c::MAIL_LIST).is_empty());
-    // Gói sai bố cục vẫn đóng kết nối.
     let f = call(&mut a.0, &mut a.1, c2s::MARKET_BUY, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
 
-/// Cùng luồng trên PostgreSQL thật, cộng hai việc chỉ khoá dòng mới giữ được: hai người cùng mua một món, hai lần
-/// nhận cùng một thư cùng lúc. Chạy khi có `TEST_DATABASE_URL`.
 #[tokio::test]
 async fn mail_and_market_on_postgres() {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
@@ -466,7 +436,6 @@ async fn mail_and_market_on_postgres() {
         id_of(pg.as_ref(), &users[2]).await,
     ];
 
-    // Hai lần nhận cùng một thư cùng lúc: chỉ một lần được.
     let t = now();
     let m = NewMail {
         xu_khoa: 777,
@@ -491,7 +460,6 @@ async fn mail_and_market_on_postgres() {
             .sum()
     };
     assert_eq!(potions(&after), potions(&before) + 2);
-    // Gửi lại cùng khoá thì không thêm thư.
     let keyed = NewMail::system("Quà boss", "").with_key(format!("t:{tag}"));
     assert!(pg
         .send_mail(ids[2], keyed.clone(), t)
@@ -500,8 +468,6 @@ async fn mail_and_market_on_postgres() {
         .is_some());
     assert!(pg.send_mail(ids[2], keyed, t).await.unwrap().is_none());
 
-    // Hai người cùng mua một món: chỉ một người mua được, người bán nhận một thư. Cả hai đủ Xu và túi trống (luồng
-    // chợ ở trên để túi một người đầy), để người thua chỉ có thể thua vì món đã bán.
     for &id in &ids[1..] {
         pg.update_player(
             id,
@@ -547,7 +513,6 @@ async fn mail_and_market_on_postgres() {
     xus.sort();
     assert_eq!(xus, [40_000, 50_000], "chỉ một người trả tiền");
 
-    // Thư đã nhận, thư không quà bị Xóa hết; thư còn quà ở lại.
     let n = pg.delete_spent_mails(ids[2], t).await.unwrap();
     assert_eq!(n, 2, "thư đã nhận và thư không quà");
     let left = pg.mails(ids[2], 50).await.unwrap();

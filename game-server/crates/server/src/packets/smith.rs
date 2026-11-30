@@ -1,0 +1,277 @@
+//! Gói Pháp sư, Đổi lượng, cửa hàng (README.md, bảng giao thức).
+
+use game_core::shops::{self, Exchange};
+use game_core::smith::{Done, Job, Quote};
+
+use crate::packets::character::{bag_item, traits};
+use crate::prelude::*;
+
+pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
+    let name = cat.npc(npc).map_or("", |n| n.name.as_str());
+    let list = shops::of_npc(cat, npc);
+    let mut w = Writer::new().u32(npc).str(name).u8(list.len() as u8);
+    for s in &list {
+        w = w.u16(s.id).str(&s.name).u16(s.rows.len() as u16);
+        for r in &s.rows {
+            let sell = cat.item(r.item).map_or(0, |i| i.sell);
+            w = w
+                .u32(r.slot)
+                .u32(r.item)
+                .str(&cat.item_name(r.item))
+                .u8(r.currency as u8)
+                .u64(r.price)
+                .u64(sell);
+        }
+    }
+    w.into_bytes()
+}
+
+pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote) -> Vec<u8> {
+    let w = Writer::new()
+        .u8(job as u8)
+        .u8(q.ready as u8)
+        .str(&q.text)
+        .u8(q.rate.min(100) as u8)
+        .u64(q.fee)
+        .u8(q.fee_currency as u8)
+        .u64(q.luong)
+        .u8(q.preview.len() as u8);
+    q.preview
+        .iter()
+        .fold(w, |w, g| {
+            let w = w.u32(g.item_id).str(&cat.item_name(g.item_id)).u16(g.qty);
+            traits(w, g.locked, g.plus, g.element, g.quality)
+        })
+        .into_bytes()
+}
+
+pub(crate) fn result_body(cat: &Catalog, job: Job, d: &Done) -> Vec<u8> {
+    let w = Writer::new()
+        .u8(job as u8)
+        .u8(d.success as u8)
+        .str(&d.text)
+        .u8(d.items.len() as u8);
+    d.items
+        .iter()
+        .fold(w, |w, it| bag_item(cat, w.u8(it.slot), it))
+        .into_bytes()
+}
+
+pub(crate) fn luong_menu_body(cat: &Catalog, npc: u32, menu: &[Exchange]) -> Vec<u8> {
+    let name = cat.npc(npc).map_or("", |n| n.name.as_str());
+    menu.iter()
+        .fold(
+            Writer::new()
+                .u32(npc)
+                .str(name)
+                .str(shops::EXCHANGE_TEXT)
+                .u8(menu.len() as u8),
+            |w, e| {
+                w.u8(e.option)
+                    .str(&e.label)
+                    .u64(e.luong)
+                    .u8(e.currency as u8)
+                    .u64(e.amount)
+            },
+        )
+        .into_bytes()
+}
+
+pub mod client {
+    use crate::packets::character::client::BagRow;
+    use game_protocol::{Reader, Writer};
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ShopRowInfo {
+        pub slot: u32,
+        pub item: u32,
+        pub name: String,
+        pub currency: u8,
+        pub price: u64,
+        pub sell: u64,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ShopTab {
+        pub id: u16,
+        pub name: String,
+        pub rows: Vec<ShopRowInfo>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ShopList {
+        pub npc: u32,
+        pub name: String,
+        pub shops: Vec<ShopTab>,
+    }
+
+    pub fn shop(payload: &[u8]) -> Option<ShopList> {
+        let mut rd = Reader::new(payload);
+        let (npc, name) = (rd.u32()?, rd.str()?);
+        let shops = (0..rd.u8()?)
+            .map(|_| {
+                let (id, name) = (rd.u16()?, rd.str()?);
+                let rows = (0..rd.u16()?)
+                    .map(|_| {
+                        Some(ShopRowInfo {
+                            slot: rd.u32()?,
+                            item: rd.u32()?,
+                            name: rd.str()?,
+                            currency: rd.u8()?,
+                            price: rd.u64()?,
+                            sell: rd.u64()?,
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Some(ShopTab { id, name, rows })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(ShopList { npc, name, shops })
+    }
+
+    pub fn buy(npc: u32, shop: u16, slot: u32, qty: u16) -> Vec<u8> {
+        Writer::new()
+            .u32(npc)
+            .u16(shop)
+            .u32(slot)
+            .u16(qty)
+            .into_bytes()
+    }
+
+    fn stones(w: Writer, stones: &[(u8, u16)]) -> Writer {
+        stones
+            .iter()
+            .fold(w.u8(stones.len() as u8), |w, &(s, n)| w.u8(s).u16(n))
+    }
+
+    /// SmithUpgrade: `start` false là hỏi giá; `charm` None là không có bùa (255).
+    pub fn smith_upgrade(
+        start: bool,
+        careful: bool,
+        item: u8,
+        charm: Option<u8>,
+        stone_slots: &[(u8, u16)],
+    ) -> Vec<u8> {
+        let w = Writer::new()
+            .u8(start as u8)
+            .u8(careful as u8)
+            .u8(item)
+            .u8(charm.unwrap_or(u8::MAX));
+        stones(w, stone_slots).into_bytes()
+    }
+
+    /// SmithFuse: `xu_mode` là cửa sổ [Xu] (false là [Xu khóa]).
+    pub fn smith_fuse(start: bool, xu_mode: bool, stone_slots: &[(u8, u16)]) -> Vec<u8> {
+        stones(Writer::new().u8(start as u8).u8(xu_mode as u8), stone_slots).into_bytes()
+    }
+
+    pub fn smith_split(start: bool, item: u8) -> Vec<u8> {
+        Writer::new().u8(start as u8).u8(item).into_bytes()
+    }
+
+    pub fn smith_transmute(start: bool, source: u8, target: u8, item: u8) -> Vec<u8> {
+        Writer::new()
+            .u8(start as u8)
+            .u8(source)
+            .u8(target)
+            .u8(item)
+            .into_bytes()
+    }
+
+    pub fn luong_menu(npc: u32) -> Vec<u8> {
+        Writer::new().u32(npc).into_bytes()
+    }
+
+    pub fn luong_exchange(npc: u32, option: u8) -> Vec<u8> {
+        Writer::new().u32(npc).u8(option).into_bytes()
+    }
+
+    fn read_item(rd: &mut Reader, slot: u8) -> Option<BagRow> {
+        Some(BagRow {
+            slot,
+            item_id: rd.u32()?,
+            name: rd.str()?,
+            qty: rd.u16()?,
+            locked: rd.u8()? != 0,
+            plus: rd.u8()?,
+            element: rd.u8()?,
+            quality: rd.u8()?,
+        })
+    }
+
+    /// Món xem trước có `slot` 0.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct QuoteInfo {
+        pub job: u8,
+        pub ready: bool,
+        pub text: String,
+        pub rate: u8,
+        pub fee: u64,
+        pub fee_currency: u8,
+        pub luong: u64,
+        pub preview: Vec<BagRow>,
+    }
+
+    pub fn read_smith_quote(payload: &[u8]) -> Option<QuoteInfo> {
+        let mut rd = Reader::new(payload);
+        let q = QuoteInfo {
+            job: rd.u8()?,
+            ready: rd.u8()? != 0,
+            text: rd.str()?,
+            rate: rd.u8()?,
+            fee: rd.u64()?,
+            fee_currency: rd.u8()?,
+            luong: rd.u64()?,
+            preview: (0..rd.u8()?)
+                .map(|_| read_item(&mut rd, 0))
+                .collect::<Option<Vec<_>>>()?,
+        };
+        rd.done().then_some(q)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ResultInfo {
+        pub job: u8,
+        pub success: bool,
+        pub text: String,
+        pub items: Vec<BagRow>,
+    }
+
+    pub fn read_smith_result(payload: &[u8]) -> Option<ResultInfo> {
+        let mut rd = Reader::new(payload);
+        let r = ResultInfo {
+            job: rd.u8()?,
+            success: rd.u8()? != 0,
+            text: rd.str()?,
+            items: (0..rd.u8()?)
+                .map(|_| {
+                    let slot = rd.u8()?;
+                    read_item(&mut rd, slot)
+                })
+                .collect::<Option<Vec<_>>>()?,
+        };
+        rd.done().then_some(r)
+    }
+
+    /// LuongMenu: lựa chọn là `(số chọn, chữ, Lượng, loại tiền nhận, số nhận)`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct LuongMenuInfo {
+        pub npc: u32,
+        pub name: String,
+        pub text: String,
+        pub options: Vec<(u8, String, u64, u8, u64)>,
+    }
+
+    pub fn read_luong_menu(payload: &[u8]) -> Option<LuongMenuInfo> {
+        let mut rd = Reader::new(payload);
+        let m = LuongMenuInfo {
+            npc: rd.u32()?,
+            name: rd.str()?,
+            text: rd.str()?,
+            options: (0..rd.u8()?)
+                .map(|_| Some((rd.u8()?, rd.str()?, rd.u64()?, rd.u8()?, rd.u64()?)))
+                .collect::<Option<Vec<_>>>()?,
+        };
+        rd.done().then_some(m)
+    }
+}

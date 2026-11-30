@@ -1,0 +1,236 @@
+//! Vật phẩm, túi khởi đầu và cửa hàng NPC. Luật: docs/rules/items.md
+
+use serde::Deserialize;
+
+use super::*;
+use crate::items::BAG_CAPACITY;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EquipSlot {
+    #[default]
+    Weapon,
+    Armor,
+    Hat,
+    Shoes,
+    Ring,
+    Necklace,
+}
+
+impl EquipSlot {
+    pub const ALL: [EquipSlot; 6] = [
+        EquipSlot::Weapon,
+        EquipSlot::Armor,
+        EquipSlot::Hat,
+        EquipSlot::Shoes,
+        EquipSlot::Ring,
+        EquipSlot::Necklace,
+    ];
+
+    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền (gói tin và database).
+    pub fn index(self) -> u8 {
+        self as u8
+    }
+
+    pub fn from_index(i: u8) -> Option<EquipSlot> {
+        Self::ALL.get(i as usize).copied()
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            EquipSlot::Weapon => "vũ khí",
+            EquipSlot::Armor => "áo",
+            EquipSlot::Hat => "nón",
+            EquipSlot::Shoes => "giày",
+            EquipSlot::Ring => "nhẫn",
+            EquipSlot::Necklace => "dây chuyền",
+        }
+    }
+}
+
+/// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp_hours` chỉ ngoài trận.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UseEffect {
+    #[serde(default)]
+    pub hp: u32,
+    #[serde(default)]
+    pub hp_percent: u32,
+    #[serde(default)]
+    pub mp: u32,
+    #[serde(default)]
+    pub exp_hours: u32,
+}
+
+impl UseEffect {
+    pub fn heal(&self, max_hp: u32) -> u32 {
+        let pct = (max_hp as u64 * self.hp_percent as u64 / 100) as u32;
+        self.hp.saturating_add(pct)
+    }
+
+    pub fn heals(&self) -> bool {
+        self.hp > 0 || self.hp_percent > 0
+    }
+}
+
+pub const DEFAULT_DURABILITY: u32 = 60;
+
+fn default_durability() -> u32 {
+    DEFAULT_DURABILITY
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct EquipDef {
+    pub slot: EquipSlot,
+    pub level: u16,
+    /// Cộng vào tiềm năng (rồi tính ra chỉ số theo hệ).
+    pub power: u32,
+    pub agility: u32,
+    pub inner: u32,
+    pub vitality: u32,
+    /// Cộng thẳng vào chỉ số.
+    pub attack: u32,
+    pub defense: u32,
+    pub hp: u32,
+    pub accuracy: u32,
+    pub evasion: u32,
+    pub crit: u32,
+    /// 0 là không bao giờ hỏng.
+    #[serde(default = "default_durability")]
+    pub durability: u32,
+    /// Nam 0, nữ 1 (`appearance[0]`); `None` là cả hai.
+    pub gender: Option<u8>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ItemDef {
+    pub id: u32,
+    pub name: String,
+    /// 1 là không xếp chồng.
+    #[serde(default = "one")]
+    pub stack: u16,
+    #[serde(default)]
+    pub price: u64,
+    /// 0 là không bán được.
+    #[serde(default)]
+    pub sell: u64,
+    #[serde(default, rename = "use")]
+    pub use_effect: Option<UseEffect>,
+    #[serde(default)]
+    pub equip: Option<EquipDef>,
+    #[serde(default)]
+    pub repair: bool,
+    /// 1..=12; 0 là không phải đá.
+    #[serde(default)]
+    pub stone: u8,
+    /// Dùng được cho lần nâng tới +`charm`; 0 là không phải bùa.
+    #[serde(default)]
+    pub charm: u8,
+    /// Món nguồn tối đa +`transmute`; 0 là không phải.
+    #[serde(default)]
+    pub transmute: u8,
+}
+
+pub const STONE_MAX: u8 = 12;
+
+impl ItemDef {
+    pub fn stone_value(&self) -> u64 {
+        match self.stone {
+            0 => 0,
+            k => 4u64.pow(k as u32 - 1),
+        }
+    }
+}
+
+impl ItemDef {
+    pub fn max_durability(&self) -> u32 {
+        self.equip.as_ref().map_or(0, |e| e.durability)
+    }
+}
+
+fn one() -> u16 {
+    1
+}
+
+pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
+    duplicates(out, "vật phẩm", cat.items.iter().map(|i| i.id));
+    for it in &cat.items {
+        let at = format!("vật phẩm {}", it.id);
+        long(out, &at, "tên", &it.name, NAME_MAX);
+        if it.stack == 0 {
+            out.push(format!("{at}: stack phải lớn hơn 0"));
+        }
+        if it.use_effect.is_some() && it.equip.is_some() {
+            out.push(format!("{at}: không thể vừa dùng được vừa mặc được"));
+        }
+        if let Some(e) = &it.use_effect {
+            if e.hp == 0 && e.hp_percent == 0 && e.mp == 0 && e.exp_hours == 0 {
+                out.push(format!("{at}: use không có công dụng nào"));
+            }
+            if e.hp_percent > 100 {
+                out.push(format!("{at}: use.hp_percent phải trong 0..=100"));
+            }
+            // x2 EXP chỉ bật ngoài trận: món vừa hồi vừa x2 EXP mà dùng trong trận thì mất phần x2.
+            if e.exp_hours > 0 && (e.hp > 0 || e.hp_percent > 0 || e.mp > 0) {
+                out.push(format!(
+                    "{at}: use.exp_hours không đi cùng hp, hp_percent, mp"
+                ));
+            }
+        }
+        if it.repair && (it.equip.is_some() || it.use_effect.is_some()) {
+            out.push(format!(
+                "{at}: búa sửa đồ (repair) không thể mặc hay dùng được"
+            ));
+        }
+        if crate::wallet::Currency::of_item(it.id).is_some() {
+            out.push(format!(
+                "{at}: mã 40–42 dành cho Xu, Xu khóa, Lượng trong thư và đồ trên đất"
+            ));
+        }
+        if it.stone > STONE_MAX {
+            out.push(format!("{at}: stone phải trong 0..={STONE_MAX}"));
+        }
+        if it.stone > 0 && (it.equip.is_some() || it.use_effect.is_some() || it.repair) {
+            out.push(format!("{at}: đá (stone) không thể mặc, dùng hay sửa đồ"));
+        }
+        if it.equip.is_some() && it.stack != 1 {
+            out.push(format!("{at}: trang bị phải có stack = 1"));
+        }
+        if it.sell > it.price && it.price > 0 {
+            out.push(format!(
+                "{at}: giá bán lại ({}) cao hơn giá mua ({})",
+                it.sell, it.price
+            ));
+        }
+    }
+    if cat.start_items.len() > BAG_CAPACITY as usize {
+        out.push(format!("start_items: quá {BAG_CAPACITY} ô"));
+    }
+    for &(item, qty) in &cat.start_items {
+        match cat.item(item) {
+            None => out.push(format!("start_items: vật phẩm {item} không có")),
+            Some(it) if qty == 0 || qty > it.stack.max(1) => out.push(format!(
+                "start_items: vật phẩm {item} số lượng {qty} ngoài 1..={}",
+                it.stack
+            )),
+            Some(_) => {}
+        }
+    }
+    for n in &cat.npcs {
+        for &item in &n.shop {
+            match cat.item(item) {
+                None => out.push(format!(
+                    "NPC {}: cửa hàng bán vật phẩm {item} không có",
+                    n.id
+                )),
+                Some(it) if it.price == 0 => out.push(format!(
+                    "NPC {}: cửa hàng bán vật phẩm {item} nhưng vật phẩm chưa có giá",
+                    n.id
+                )),
+                Some(_) => {}
+            }
+        }
+    }
+}

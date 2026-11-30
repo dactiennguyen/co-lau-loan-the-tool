@@ -1,0 +1,69 @@
+# Nhiệm vụ chính
+
+Thay cho mục **Nhiệm vụ** của `README.md` (trừ đoạn Kiểm tra lúc khởi động, nay ở
+[world-data.md](world-data.md#kiểm-tra-lúc-khởi-động)). Code: `crates/core/src/quests/`, `data/quests.rs`. Định dạng
+`[[quest]]`: [world-data.md](world-data.md#nhiệm-vụ). Nhiệm vụ hằng ngày: [daily.md](daily.md).
+
+Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "project đặt" là luật riêng của server này.
+
+## Dữ liệu
+
+Bộ hiện có là **nhiệm vụ chính 2–45 của game gốc** (Trở Về Thanh Khê … Hạ Thành Vọng Nguyệt), dựng lại từ dữ liệu đã
+ghi:
+
+- `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
+  tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
+  `data/quests.json`: 45 nhiệm vụ, 204 bước, 25 bước chưa biết (phần lớn là bước 1 "Đạt cấp độ N" mà server gốc bỏ qua
+  vì bot đã đủ cấp).
+- `tools/world-from-data.py` nạp nhiệm vụ 2–45 (46 còn thiếu bước). Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
+  lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy) [Suy luận]; kiểm lại được với nhiệm vụ
+  15: ra cấp 24 đúng như tài liệu.
+- Lời NPC sau mỗi bước (`say`) là lời game gốc (`s2c/34`) [Đo]: lời của NPC trong bước (nói chuyện, đưa đồ, tỷ thí),
+  không thì của người giao nhiệm vụ.
+
+## Phần thưởng
+
+- EXP và Xu khoá (ở đây là Xu) như game gốc [Đo].
+- Nhiệm vụ 2 cho một vũ khí trong 7 loại (`one_of`). Món ngẫu nhiên chọn theo mã nhân vật và nhiệm vụ, để lần nhận lại
+  sau khi túi đầy ra cùng món.
+- Nhiệm vụ 3 cho bộ Hào Kiệt và Nón Lá với nhân vật nam, bộ Áo Lụa, Giày Lụa, Khăn Vòng với nhân vật nữ (`female`).
+- Nhiệm vụ 4 cho Nhẫn Trơn và Dây Chuyền Trơn.
+- Chỉ số đồ là giá trị hay gặp nhất trên đồ thật; game gốc có thêm một chỉ số phụ bốc ngẫu nhiên.
+- **Không có thưởng điểm tiềm năng hay điểm kỹ năng.** Game gốc chỉ cho điểm khi lên cấp; 620 lần trả nhiệm vụ đều chỉ
+  có EXP, Xu khoá, đồ [Đo] ([characters.md](characters.md#cấp-và-exp)).
+
+## Các bước
+
+| Loại bước | Chữ trong game | Xong khi |
+|---|---|---|
+| `level` | "Đạt cấp độ N" | nhân vật đạt cấp `level` (tự bỏ qua nếu đã đủ); giữ nhiệm vụ chờ tới khi đủ cấp, như game gốc |
+| `talk` | "Nói chuyện với X", "Báo cáo với X" | nói chuyện với NPC `npc` (đứng gần) |
+| `give` | "Đưa 5 Bình máu nhỏ cho Thợ Rèn" (bộ mẫu) | nói chuyện với NPC `npc` khi trong túi có đủ `count` món `item`; số đó bị trừ. Chưa đủ thì NPC nói "Cậu mới có a/b X. Đủ rồi hãy quay lại nhé." |
+| `kill` | "Tiêu diệt X" | thắng `count` trận với quái `mob` |
+| `reach` | "Trinh sát X", "Đến vùng đất X" | vào bản đồ `map` qua cổng (tự bỏ qua nếu đang ở đó) |
+| `stat` | "Nâng điểm tiềm năng" | cộng ít nhất 1 điểm tiềm năng |
+| `skill` | "Sử dụng điểm kỹ năng" | học hay nâng một kỹ năng; như game gốc, đã học kỹ năng nào từ trước thì xong ngay [Đo] |
+| `damage` | "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc" | gây đủ `amount` sát thương lên quái `mob`, cộng dồn qua các trận, thắng hay thua. Boss chưa dùng chung HP giữa nhiều người như game gốc |
+| `duel` | "Tỷ thí với Võ Quan Đinh Mộc", "Đánh bại X" | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng là xong. Game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
+
+Quái tỷ thí không được đứng trên bản đồ: thắng quái đó ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước
+diệt quái).
+
+## Cách tính
+
+Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UsePortal), không bao giờ báo "đã xong".
+
+1. Mỗi sự kiện (nói chuyện, thắng trận, vào bản đồ, lên cấp, cộng điểm, học kỹ năng) đi qua các nhiệm vụ đang làm:
+   bước hiện tại khớp thì cộng tiến độ, đủ thì sang bước sau.
+2. Bước đã thoả sẵn (`level` đủ cấp, `reach` đang ở bản đồ đó, `skill` đã học kỹ năng) được bỏ qua ngay.
+3. Hết bước thì trả thưởng: EXP (có thể lên cấp), Xu, đồ vào túi. Túi không đủ chỗ thì nhiệm vụ chờ nhận thưởng,
+   server báo "Túi đầy…"; dọn túi rồi nói chuyện với NPC giao nhiệm vụ để nhận.
+4. Sau đó tự nhận các nhiệm vụ vừa đủ điều kiện (cấp, nhiệm vụ trước), như nhiệm vụ chính trong game; lặp tới khi
+   không còn gì đổi (tối đa 64 vòng, phòng dữ liệu có chuỗi nhiệm vụ tự xong quá dài).
+5. Nói chuyện với NPC thì phải đứng gần NPC ([movement.md](movement.md#không-có-báo-cáo-từ-xa)). Nói chuyện mà không
+   khớp bước nào thì NPC chào "Chào cậu. Hôm nay trời đẹp nhỉ." [project đặt].
+6. Nhiệm vụ đã bị xoá khỏi dữ liệu thì giữ nguyên tiến độ, không làm gì.
+
+Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, tiến độ nhiệm vụ, xử lý, rồi lưu phần đã đổi
+**trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Mỗi nhân vật chỉ một kết nối trong game;
+khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL).

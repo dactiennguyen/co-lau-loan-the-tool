@@ -1,5 +1,4 @@
-//! Nhiệm vụ hằng ngày qua TCP: menu ở Hương Lão, nhận, tiến độ trong trận, hoàn thành, hủy vẫn tính lượt, 3 lượt
-//! mỗi ngày, sang ngày mới (0 giờ giờ Việt Nam) lại được nhận.
+//! Nhiệm vụ hằng ngày qua TCP (`docs/rules/daily.md`).
 
 mod common;
 
@@ -7,18 +6,16 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use common::*;
-use game_server::daily::client::{self as daily, QuestInfo};
-use game_server::daily::{DailyKind, ACCEPT, CANCEL, COMPLETE};
-use game_server::ground::{DropBand, DropRoll};
-use game_server::pg::PgStore;
-use game_server::protocol::{c2s, s2c};
-use game_server::rules::Date;
-use game_server::server::client::{self, read_frame};
-use game_server::store::{MemoryStore, Store};
-use game_server::world::{Catalog, Start};
+use game_core::daily::{DailyKind, ACCEPT, CANCEL, COMPLETE};
+use game_core::data::{Catalog, Start};
+use game_core::ground::{DropBand, DropRoll};
+use game_core::rules::Date;
+use game_protocol::{c2s, s2c};
+use game_server::client::daily::{self, QuestInfo};
+use game_server::client::{self, read_frame};
+use game_storage::PgStore;
+use game_storage::{MemoryStore, Store};
 
-/// Đấu trường: đứng ở (780, 400) của Rừng Tre, cạnh Lợn Rừng (spawn 1, 20 HP, không gây sát thương) và Hương Lão
-/// (đưa sang đây). Chỉ bật loại nhiệm vụ `kind`.
 fn arena(kind: DailyKind) -> Catalog {
     let mut cat = Catalog::sample();
     cat.start = Start {
@@ -38,7 +35,6 @@ fn arena(kind: DailyKind) -> Catalog {
     cat
 }
 
-/// Ngày của server trong test, đổi được giữa chừng (mỗi test một biến, vì các test chạy song song).
 static DAY_MEMORY: AtomicI64 = AtomicI64::new(20_786);
 static DAY_PG: AtomicI64 = AtomicI64::new(20_786);
 
@@ -58,18 +54,17 @@ async fn menu(
     daily::read_menu(find(&got, s2c::DAILY_MENU)).unwrap()
 }
 
-fn quest_news(got: &[game_server::protocol::Frame]) -> Vec<QuestInfo> {
+fn quest_news(got: &[game_protocol::Frame]) -> Vec<QuestInfo> {
     all(got, s2c::DAILY_QUEST)
         .into_iter()
         .map(|p| daily::read_quest(p).unwrap())
         .collect()
 }
 
-fn notice(got: &[game_server::protocol::Frame]) -> String {
+fn notice(got: &[game_protocol::Frame]) -> String {
     client::notice(find(got, s2c::NOTICE)).unwrap()
 }
 
-/// Cả luồng trên `store`; `day` là ngày của server (`today` đọc biến này).
 async fn daily_flow(
     store: Arc<dyn Store>,
     today: fn() -> Date,
@@ -80,7 +75,6 @@ async fn daily_flow(
     let addr = start(store, arena(DailyKind::UseItem), today, |s| s).await;
     let (mut r, mut w) = new_player(addr, user, name).await;
 
-    // NPC khác không có menu nhiệm vụ ngày.
     let got = exchange(&mut r, &mut w, c2s::DAILY_MENU, &daily::menu(3)).await;
     assert_eq!(notice(&got), "NPC này không giao nhiệm vụ hàng ngày");
 
@@ -96,7 +90,6 @@ async fn daily_flow(
     );
     assert_eq!(m.actions, [(ACCEPT, "Nhận nhiệm vụ".to_string())]);
 
-    // Nhận: thông báo như game gốc, rồi DailyQuest với nhiệm vụ mới.
     let got = exchange(
         &mut r,
         &mut w,
@@ -132,7 +125,6 @@ async fn daily_flow(
         "Nhiệm vụ chưa xong: Sử dụng 0/3 vật phẩm trong trận đấu"
     );
 
-    // Trong trận: ba lần uống bình nội lực, mỗi lần một gói tiến độ. Không mở menu được trong trận.
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let mut board = client::battle_start(find(&got, s2c::BATTLE_START))
         .unwrap()
@@ -165,7 +157,7 @@ async fn daily_flow(
         .character
         .xu_khoa;
 
-    // Xong: Hoàn thành đứng trước Hủy. Nhận thưởng theo cấp lúc nhận (cấp 1: bậc 10 của bảng thưởng).
+    // Thưởng theo cấp lúc nhận (cấp 1: bậc 10 của bảng thưởng).
     let m = menu(&mut r, &mut w).await;
     assert_eq!(
         m.actions,
@@ -189,7 +181,6 @@ async fn daily_flow(
             rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
         }]
     );
-    // Thưởng Xu khóa như game gốc ("590 xu khóa").
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(info.character.xu_khoa, xu_before + xu);
     let m = menu(&mut r, &mut w).await;
@@ -198,7 +189,6 @@ async fn daily_flow(
         (1, vec![(ACCEPT, "Nhận nhiệm vụ".to_string())])
     );
 
-    // Lượt 2: vào game lại thì server gửi nhiệm vụ đang giữ ngay sau Quests.
     exchange(
         &mut r,
         &mut w,
@@ -220,7 +210,6 @@ async fn daily_flow(
         })
     ));
 
-    // Hủy vẫn tính lượt.
     let got = exchange(
         &mut r,
         &mut w,
@@ -262,7 +251,6 @@ async fn daily_flow(
     );
     assert!(quest_news(&got).is_empty());
 
-    // Sang ngày mới (0 giờ giờ Việt Nam): lại được 3 lượt.
     day.fetch_add(1, Ordering::SeqCst);
     assert_eq!(menu(&mut r, &mut w).await.taken, 0);
     let got = exchange(
@@ -275,7 +263,6 @@ async fn daily_flow(
     assert_eq!(notice(&got), "Nhận nhiệm vụ hàng ngày thành công.");
     assert_eq!(menu(&mut r, &mut w).await.taken, 1);
 
-    // Đi xa Hương Lão thì không dùng được menu.
     let got = exchange(&mut r, &mut w, c2s::MOVE, &client::move_to(1400, 400)).await;
     assert!(got.is_empty());
     let got = exchange(
@@ -322,7 +309,6 @@ async fn daily_quests_are_saved_on_postgres() {
     .await;
 }
 
-/// Nhặt xu: như game gốc, chỉ Xu khóa nhặt từ đồ quái rơi trên đất mới tính (Xu của trận, đồ khác thì không).
 #[tokio::test]
 async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     let mut cat = arena(DailyKind::Xu);
@@ -387,7 +373,6 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
         rows.iter().map(|r| (r.item_id, r.qty)).collect::<Vec<_>>(),
         [(41, 137), (1, 1)]
     );
-    // Nhặt Bình máu: không tính. Nhặt Xu khóa: cộng đúng 137.
     let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[1].id)).await;
     assert!(quest_news(&got).is_empty(), "nhặt đồ khác không tính");
     let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[0].id)).await;

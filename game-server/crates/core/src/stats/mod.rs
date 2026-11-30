@@ -1,0 +1,112 @@
+//! Chỉ số tính mỗi lần, không lưu. Luật: docs/rules/characters.md#chỉ-số, docs/rules/items.md#chỉ-số-từ-đồ
+
+use crate::data::{Catalog, ElementDef, EquipDef, Potential};
+use crate::model::Player;
+
+/// HP lưu vào cột INTEGER.
+pub const STAT_MAX: u32 = i32::MAX as u32;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stats {
+    /// Đã gồm phần đồ cộng.
+    pub potentials: [u32; 4],
+    pub attack: u32,
+    pub defense: u32,
+    pub accuracy: u32,
+    pub evasion: u32,
+    /// %.
+    pub crit: u32,
+    pub max_hp: u32,
+    /// Mỗi viên: tim cho HP, âm dương cho nội lực, đào cho nộ.
+    pub heart: f64,
+    pub yin: f64,
+    pub peach: f64,
+}
+
+/// Hệ không còn trong dữ liệu thì lấy hệ đầu tiên (dữ liệu luôn có đủ ba hệ).
+fn element(cat: &Catalog, id: u8) -> &ElementDef {
+    cat.element(id).unwrap_or(&cat.elements[0])
+}
+
+pub fn plus_stat(v: u32, plus: u8) -> u32 {
+    if v == 0 || plus == 0 {
+        return v;
+    }
+    let n = plus as u64;
+    let scaled = (v as u64 * (100 + 20 * n) + 50) / 100;
+    scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
+}
+
+fn gear(cat: &Catalog, p: &Player) -> EquipDef {
+    let mut g = EquipDef::default();
+    for e in &p.equipment {
+        if crate::items::broken(cat, e.item_id, e.durability) {
+            continue;
+        }
+        if let Some(eq) = cat.item(e.item_id).and_then(|i| i.equip.as_ref()) {
+            for (sum, add) in [
+                (&mut g.power, eq.power),
+                (&mut g.agility, eq.agility),
+                (&mut g.inner, eq.inner),
+                (&mut g.vitality, eq.vitality),
+                (&mut g.attack, eq.attack),
+                (&mut g.defense, eq.defense),
+                (&mut g.hp, eq.hp),
+                (&mut g.accuracy, eq.accuracy),
+                (&mut g.evasion, eq.evasion),
+                (&mut g.crit, eq.crit),
+            ] {
+                *sum = sum.saturating_add(plus_stat(add, e.plus));
+            }
+        }
+    }
+    g
+}
+
+pub fn of(cat: &Catalog, p: &Player) -> Stats {
+    let c = &p.character;
+    let r = &cat.character;
+    let el = element(cat, c.element);
+    let g = gear(cat, p);
+
+    let mut pot: [u64; 4] = std::array::from_fn(|i| el.start[i] as u64 + c.alloc[i] as u64);
+    pot[Potential::Vitality as usize] += r.vitality_per_level as u64 * (c.level.max(1) as u64 - 1);
+    for (v, add) in pot
+        .iter_mut()
+        .zip([g.power, g.agility, g.inner, g.vitality])
+    {
+        *v += add as u64;
+    }
+    let f = pot.map(|v| v as f64);
+    let [power, agility, inner, vitality] = f;
+    let plus = |base: f64, add: u32| (base.floor() + add as f64).clamp(0.0, STAT_MAX as f64) as u32;
+    Stats {
+        potentials: pot.map(|v| v.min(STAT_MAX as u64) as u32),
+        attack: plus(
+            el.attack_mul * f[el.attack_stat as usize]
+                + el.attack_power_mul * power
+                + el.attack_add,
+            g.attack,
+        ),
+        defense: plus(r.defense_per_agility * agility, g.defense),
+        accuracy: plus(el.accuracy_per_agility * agility, g.accuracy),
+        evasion: plus(el.evasion_per_agility * agility, g.evasion),
+        crit: plus(r.crit_base + agility / el.crit_agility_divisor, g.crit),
+        max_hp: plus(el.hp_per_vitality as f64 * vitality, g.hp),
+        heart: r.heart_per_vitality * vitality,
+        yin: r.yin_per_sqrt_inner * inner.sqrt(),
+        peach: r.peach_base + r.peach_per_power * power,
+    }
+}
+
+pub fn clamp(cat: &Catalog, p: &mut Player) {
+    let s = of(cat, p);
+    p.character.hp = p.character.hp.min(s.max_hp);
+}
+
+pub fn refill(cat: &Catalog, p: &mut Player) {
+    p.character.hp = of(cat, p).max_hp;
+}
+
+#[cfg(test)]
+mod tests;

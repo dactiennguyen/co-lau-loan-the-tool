@@ -1,0 +1,138 @@
+//! Gói bản đồ (README.md, bảng giao thức).
+
+use crate::prelude::*;
+
+pub(crate) fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u8> {
+    let (name, width, height) = cat.map(c.map).map_or((String::new(), 0, 0), |m| {
+        (m.name.clone(), m.width, m.height)
+    });
+    let npcs: Vec<_> = cat.npcs.iter().filter(|n| n.map == c.map).collect();
+    let portals: Vec<_> = cat.portals.iter().filter(|p| p.map == c.map).collect();
+    let mut w = Writer::new()
+        .u16(c.map)
+        .str(&name)
+        .u16(width)
+        .u16(height)
+        .u16(c.x)
+        .u16(c.y)
+        .u16(npcs.len() as u16);
+    for n in npcs {
+        w = w.u32(n.id).str(&n.name).u16(n.x).u16(n.y);
+    }
+    w = w.u16(portals.len() as u16);
+    for p in portals {
+        w = w.u32(p.id).str(&p.name).u16(p.x).u16(p.y);
+    }
+    match layouts.get(c.map) {
+        Some(layout) => write_layout(w.u8(1), layout).into_bytes(),
+        None => w.u8(0).into_bytes(),
+    }
+}
+
+pub(crate) fn write_layout(w: Writer, l: &MapLayout) -> Writer {
+    w.u16(l.tileset)
+        .u16(l.far)
+        .u16(l.near)
+        .u16(l.rows)
+        .u16(l.cols)
+        .raw(&l.tiles)
+        .raw(&l.types)
+        .raw(&l.extra)
+}
+
+pub mod client {
+    use super::*;
+
+    pub fn talk(npc: u32) -> Vec<u8> {
+        npc.to_be_bytes().to_vec()
+    }
+
+    /// Move bản cũ: chỉ vị trí (server coi đi ngang là chạy, không thì đứng).
+    pub fn move_to(x: u16, y: u16) -> Vec<u8> {
+        Writer::new().u16(x).u16(y).into_bytes()
+    }
+
+    /// Move: vị trí chân, trạng thái (`movement::state`), hướng nhìn (0 trái, 1 phải).
+    pub fn move_as(x: u16, y: u16, state: u8, facing: u8) -> Vec<u8> {
+        Writer::new()
+            .u16(x)
+            .u16(y)
+            .u8(state)
+            .u8(facing)
+            .into_bytes()
+    }
+
+    pub fn portal(id: u32) -> Vec<u8> {
+        id.to_be_bytes().to_vec()
+    }
+
+    /// Một NPC hoặc cổng trong gói Map: `(mã, tên, x, y)`.
+    pub type Spot = (u32, String, u16, u16);
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MapInfo {
+        pub id: u16,
+        pub name: String,
+        pub width: u16,
+        pub height: u16,
+        pub x: u16,
+        pub y: u16,
+        pub npcs: Vec<Spot>,
+        pub portals: Vec<Spot>,
+        /// Lưới ô, nếu bản đồ có trong `data/maps/maps.toml`.
+        pub layout: Option<game_core::layout::MapLayout>,
+    }
+
+    pub fn map(payload: &[u8]) -> Option<MapInfo> {
+        let mut rd = Reader::new(payload);
+        let (id, name, width, height) = (rd.u16()?, rd.str()?, rd.u16()?, rd.u16()?);
+        let (x, y) = (rd.u16()?, rd.u16()?);
+        let mut spots = || -> Option<Vec<Spot>> {
+            (0..rd.u16()?)
+                .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?, rd.u16()?)))
+                .collect()
+        };
+        let npcs = spots()?;
+        let portals = spots()?;
+        let layout = match rd.u8()? {
+            0 => None,
+            1 => {
+                let (tileset, far, near, rows, cols) =
+                    (rd.u16()?, rd.u16()?, rd.u16()?, rd.u16()?, rd.u16()?);
+                let n = rows as usize * cols as usize;
+                Some(game_core::layout::MapLayout {
+                    tileset,
+                    far,
+                    near,
+                    rows,
+                    cols,
+                    tiles: rd.raw(n)?,
+                    types: rd.raw(n)?,
+                    extra: rd.raw(n)?,
+                })
+            }
+            _ => return None,
+        };
+        rd.done().then_some(MapInfo {
+            id,
+            name,
+            width,
+            height,
+            x,
+            y,
+            npcs,
+            portals,
+            layout,
+        })
+    }
+
+    /// Position: vị trí server giữ, khi Move bị từ chối.
+    pub fn position(payload: &[u8]) -> Option<(u16, u16)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u16()?, rd.u16()?);
+        rd.done().then_some(v)
+    }
+}
+
+#[cfg(test)]
+mod tests;

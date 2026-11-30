@@ -1,0 +1,413 @@
+use super::*;
+use crate::model::Character;
+
+fn player(cat: &Catalog) -> Player {
+    let npc = cat.npc(161).unwrap();
+    Player {
+        character: Character {
+            element: 1,
+            level: 60,
+            map: npc.map,
+            x: npc.x,
+            y: npc.y,
+            xu: 1_000_000,
+            xu_khoa: 1_000_000,
+            luong: 1_000,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn put(p: &mut Player, slot: u8, item_id: u32, qty: u16, plus: u8, locked: bool) {
+    p.bag.retain(|b| b.slot != slot);
+    p.bag.push(BagItem {
+        slot,
+        item_id,
+        qty,
+        plus,
+        locked,
+        durability: 60,
+        ..Default::default()
+    });
+    p.bag.sort_by_key(|b| b.slot);
+}
+
+fn stone(k: u8) -> u32 {
+    410 + k as u32
+}
+
+#[test]
+fn upgrade_rates_match_every_measured_window() {
+    // Đo 16-upgrade.md: bảng J1/J2 và O1.
+    let cases: &[(u8, &[u8], bool, u32)] = &[
+        (0, &[5], false, 80),
+        (1, &[1], false, 11),
+        (1, &[1, 1], false, 22),
+        (1, &[3], false, 75),
+        (1, &[4], false, 75),
+        (1, &[5], false, 75),
+        (1, &[6], false, 75),
+        (1, &[9], false, 75),
+        (1, &[5, 5, 5], false, 75),
+        (1, &[4, 5], false, 75),
+        (1, &[1, 3], false, 75),
+        (1, &[1], true, 16),
+        (1, &[1, 1], true, 33),
+        (1, &[5], true, 100),
+        (0, &[1], false, 16),
+        (0, &[1, 1], false, 33),
+        (0, &[3], false, 80),
+        (0, &[1, 4], false, 80),
+        (0, &[1], true, 24),
+        (0, &[1, 1], true, 49),
+        (1, &[2, 3], false, 75),
+        (0, &[5], true, 100),
+        (0, &[2], false, 66),
+        (2, &[3], false, 32),
+        (3, &[5], false, 65),
+        (3, &[5, 5], true, 97),
+        (4, &[5], false, 60),
+        (4, &[5, 5], true, 90),
+        (5, &[5], false, 50),
+        (5, &[5, 5], true, 82),
+        (6, &[5], false, 25),
+        (6, &[5, 5, 5, 5], true, 75),
+        (7, &[5], false, 5),
+        (7, &[6], false, 20),
+    ];
+    for &(plus, st, careful, want) in cases {
+        let v: u64 = st.iter().map(|&k| stone_value(k)).sum();
+        assert_eq!(
+            upgrade_rate(plus, v, careful),
+            want,
+            "+{plus} đá {st:?} cẩn thận {careful}"
+        );
+    }
+    // Đo O1: 65/97, 60/90, 55/82, 50/75.
+    for p in 3..=6 {
+        let s = STEPS[p as usize];
+        assert_eq!(upgrade_rate(p, u64::MAX / 200, true), s.cap * 3 / 2);
+    }
+}
+
+#[test]
+fn fees_and_luong_match_the_measured_numbers() {
+    let ring: Vec<u64> = (0..8).map(|p| upgrade_fee(EquipSlot::Ring, p)).collect();
+    assert_eq!(ring, [19, 49, 121, 280, 769, 2_910, 9_440, 22_400]);
+    assert_eq!(upgrade_fee(EquipSlot::Armor, 0), 12);
+    assert_eq!(upgrade_fee(EquipSlot::Armor, 1), 33);
+    let luong: Vec<u64> = STEPS[..7].iter().map(|s| s.luong).collect();
+    assert_eq!(luong, [5, 5, 5, 5, 5, 10, 15]);
+    for w in STEPS.windows(2) {
+        assert!(w[0].need < w[1].need && w[0].cap >= w[1].cap);
+        assert!(w[0].fee_ring < w[1].fee_ring && w[0].fee_other < w[1].fee_other);
+        assert!(w[0].luong <= w[1].luong);
+    }
+    assert!(STEPS.iter().all(|s| s.fee_other < s.fee_ring));
+}
+
+#[test]
+fn caps_failures_and_tiers() {
+    assert_eq!(
+        [1, 20, 21, 50, 51, 100, 101, 200].map(plus_cap),
+        [4, 4, 8, 8, 12, 12, 16, 16]
+    );
+    // Đo O1: +7 thất bại về +4.
+    let got: Vec<u8> = (0..16).map(fail_level).collect();
+    assert_eq!(got, [0, 1, 2, 3, 4, 4, 4, 4, 8, 8, 8, 8, 12, 12, 14, 14]);
+    assert_eq!(tier_name(1), "0");
+    assert_eq!(tier_name(51), "II");
+}
+
+#[test]
+fn fuse_rules_match_every_measured_window() {
+    // Đo bảng Luyện đá: J2, J3, LD1, LD2.
+    let cases: &[(&[u8], u8, u64, u32)] = &[
+        (&[1, 1], 2, 2, 50),
+        (&[4, 4], 5, 103, 50),
+        (&[4, 4, 4], 5, 103, 75),
+        (&[5, 5], 6, 410, 50),
+        (&[5, 5, 5], 6, 410, 75),
+        (&[5, 5, 5, 5], 6, 410, 100),
+        (&[5, 5, 5, 5, 5], 7, 1_639, 31),
+        (&[5, 5, 5, 5, 5, 5], 7, 1_639, 37),
+        (&[5, 5, 5, 5, 5, 5, 5], 7, 1_639, 43),
+        (&[5, 5, 5, 5, 5, 5, 5, 5], 7, 1_639, 50),
+        (&[4, 5], 6, 410, 31),
+        (&[2, 3], 4, 26, 31),
+        (&[2, 2, 2, 2], 3, 7, 100),
+        (&[2, 2, 2, 2, 2, 2, 2, 2], 4, 26, 50),
+        (&[5; 11], 7, 1_639, 68),
+        (&[5; 10], 7, 1_639, 62),
+        (&[5, 5, 5, 5, 5, 8], 9, 26_215, 26),
+        (&[5, 5, 5, 5, 5, 6], 7, 1_639, 56),
+        (&[6, 6], 7, 1_639, 50),
+    ];
+    for &(st, t, fee, rate) in cases {
+        let v: u64 = st.iter().map(|&k| stone_value(k)).sum();
+        let got = fuse_target(v).unwrap();
+        assert_eq!(
+            (got, fuse_fee(got), fuse_rate(v, got)),
+            (t, fee, rate),
+            "{st:?}"
+        );
+    }
+    assert_eq!(
+        [3, 8, 9, 10, 11, 12].map(fuse_fee),
+        [7, 6_554, 26_215, 104_858, 419_431, 1_677_722]
+    );
+    assert_eq!(fuse_target(stone_value(12) + 1), None);
+}
+
+#[test]
+fn split_returns_two_level_one_stones_at_plus_one() {
+    assert_eq!(stones_for(split_value(1)), [(1, 2)]);
+    assert_eq!(stones_for(split_value(2)), [(2, 1), (1, 1)]);
+    let mut last = 0;
+    for p in 1..=PLUS_MAX {
+        assert!(split_value(p) > last);
+        last = split_value(p);
+    }
+}
+
+#[test]
+fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 0, false); // Nhẫn Trơn (bậc 1, trần +4)
+    put(&mut p, 1, stone(1), 3, 0, true);
+    put(&mut p, 2, stone(5), 2, 0, true);
+    let req = |careful, stones: &[(u8, u16)]| UpgradeRequest {
+        careful,
+        item: 0,
+        charm: None,
+        stones: stones.to_vec(),
+    };
+    let q = quote_upgrade(&cat, &p, &req(false, &[(1, 1)]));
+    assert!(q.ready);
+    assert_eq!(
+        q.text,
+        "Cần: 19 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Lượng\nTỉ lệ thành công: 16%"
+    );
+    assert_eq!((q.rate, q.fee, q.luong), (16, 19, 0));
+    assert_eq!(q.preview[0].plus, 1);
+    // Đo J3 X1: 16%.
+    let mut out = Outcome::default();
+    let d = upgrade(&cat, &mut p, &req(false, &[(1, 1)]), 16, &mut out).unwrap();
+    assert!(!d.success);
+    assert_eq!((d.items[0].plus, d.items[0].locked), (0, false));
+    assert_eq!(items::at(&p.bag, 1).unwrap().qty, 2);
+    assert_eq!(p.character.xu_khoa, 1_000_000 - 19);
+    let d = upgrade(&cat, &mut p, &req(false, &[(1, 1)]), 15, &mut out).unwrap();
+    assert!(d.success);
+    assert_eq!((d.items[0].plus, d.items[0].locked), (1, true));
+    let d = upgrade(&cat, &mut p, &req(true, &[(2, 2)]), 99, &mut out).unwrap();
+    assert!(d.success && d.items[0].plus == 2);
+    assert_eq!(p.character.luong, 1_000 - 5);
+    assert!(items::at(&p.bag, 2).is_none());
+}
+
+#[test]
+fn a_charm_keeps_the_level_and_is_used_up_either_way() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 333, 1, 7, true); // Nhẫn Thái Cực +7 (bậc 21, trần +8)
+    put(&mut p, 1, stone(6), 5, 0, true);
+    put(&mut p, 2, 35, 3, 0, false); // Bùa bảo vệ sơ cấp ×3
+    let req = |charm| UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm,
+        stones: vec![(1, 1)],
+    };
+    assert_eq!(quote_upgrade(&cat, &p, &req(Some(2))).rate, 20);
+    assert!(quote_upgrade(&cat, &p, &req(None))
+        .text
+        .ends_with("Thất bại: về +4"));
+    let mut out = Outcome::default();
+    let d = upgrade(&cat, &mut p, &req(Some(2)), 50, &mut out).unwrap();
+    assert!(!d.success && d.items[0].plus == 7);
+    assert_eq!(items::count(&p.bag, 35), 2);
+    let d = upgrade(&cat, &mut p, &req(None), 50, &mut out).unwrap();
+    assert_eq!(d.items[0].plus, 4);
+    let d = upgrade(&cat, &mut p, &req(Some(2)), 0, &mut out).unwrap();
+    assert!(d.success && d.items[0].plus == 5);
+    assert_eq!(items::count(&p.bag, 35), 1);
+    p.bag.iter_mut().find(|b| b.slot == 0).unwrap().plus = 8;
+    assert_eq!(
+        plan_upgrade(&cat, &p, &req(None)).unwrap_err(),
+        "Nhẫn Thái Cực đã đạt cấp cường hoá tối đa (+8)"
+    );
+    put(&mut p, 0, 354, 1, 8, true); // Nhẫn Đại Tướng +8 (bậc 51)
+    assert_eq!(
+        plan_upgrade(&cat, &p, &req(Some(2))).unwrap_err(),
+        "Bùa bảo vệ sơ cấp chỉ dùng cho lần nâng tới +8"
+    );
+}
+
+#[test]
+fn upgrade_refusals() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 0, false);
+    put(&mut p, 1, stone(1), 30, 0, true);
+    put(&mut p, 2, 0, 5, 0, false); // Hoàn Linh Dược
+    let req = |stones: &[(u8, u16)]| UpgradeRequest {
+        careful: true,
+        item: 0,
+        charm: None,
+        stones: stones.to_vec(),
+    };
+    let refuse = |p: &Player, s: &[(u8, u16)]| quote_upgrade(&cat, p, &req(s)).text;
+    assert_eq!(refuse(&p, &[]), NEED_ITEM_AND_STONES);
+    assert_eq!(refuse(&p, &[(2, 1)]), NOT_SUITABLE);
+    assert_eq!(refuse(&p, &[(1, 19)]), "Tối đa 18 viên đá");
+    assert_eq!(refuse(&p, &[(1, 10), (1, 9)]), "Tối đa 18 viên đá");
+    assert_eq!(refuse(&p, &[(1, 31)]), "Vật phẩm không đủ số lượng");
+    p.character.luong = 4;
+    let q = quote_upgrade(&cat, &p, &req(&[(1, 1)]));
+    assert!(!q.ready && q.text.ends_with("\nKhông đủ Lượng để thực hiện"));
+    assert_eq!(
+        upgrade(&cat, &mut p, &req(&[(1, 1)]), 0, &mut Outcome::default()).unwrap_err(),
+        "Không đủ Lượng để thực hiện"
+    );
+    p.character.x = 4000;
+    assert_eq!(refuse(&p, &[(1, 1)]), "Hãy lại gần Pháp sư");
+}
+
+#[test]
+fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, stone(1), 2, 0, false);
+    put(&mut p, 1, stone(5), 4, 0, true);
+    put(&mut p, 2, stone(2), 1, 0, false);
+    put(&mut p, 3, stone(3), 1, 0, false);
+    let req = |xu_mode, stones: &[(u8, u16)]| FuseRequest {
+        xu_mode,
+        stones: stones.to_vec(),
+    };
+    let q = quote_fuse(&cat, &p, &req(true, &[(0, 2)]));
+    assert_eq!(
+        (q.ready, q.text.as_str()),
+        (
+            true,
+            "Luyện thành Đá cấp 2\nCần: 2 Xu\nTỉ lệ thành công: 50%"
+        )
+    );
+    assert!(!q.preview[0].locked);
+    assert_eq!(
+        quote_fuse(&cat, &p, &req(false, &[(0, 1)])).text,
+        NEED_FUSE_COUNT
+    );
+    // Đo J3 Y1: 31%.
+    let q = quote_fuse(&cat, &p, &req(true, &[(2, 1), (3, 1)]));
+    assert!(!q.ready && q.text.ends_with(FUSE_RATE_TOO_LOW));
+    assert_eq!(
+        fuse(
+            &cat,
+            &mut p,
+            &req(true, &[(2, 1), (3, 1)]),
+            0,
+            &mut Outcome::default()
+        )
+        .unwrap_err(),
+        FUSE_RATE_TOO_LOW
+    );
+    let q = quote_fuse(&cat, &p, &req(true, &[(1, 4)]));
+    assert_eq!(
+            q.text,
+            "Luyện thành Đá cấp 6 Khóa\nCần: 410 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%"
+        );
+    let mut out = Outcome::default();
+    let d = fuse(&cat, &mut p, &req(true, &[(1, 4)]), 99, &mut out).unwrap();
+    assert!(d.success);
+    assert_eq!(
+        (d.items[0].item_id, d.items[0].locked, d.items[0].slot),
+        (stone(6), true, 1)
+    );
+    assert_eq!(p.character.xu_khoa, 1_000_000 - 410);
+    // Đo J3 X4: phí 2 Xu.
+    let d = fuse(&cat, &mut p, &req(true, &[(0, 2)]), 50, &mut out).unwrap();
+    assert!(!d.success && d.items.is_empty());
+    assert!(items::at(&p.bag, 0).is_none());
+    assert_eq!(p.character.xu, 1_000_000 - 2);
+}
+
+#[test]
+fn split_and_transmute() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 179, 1, 1, true); // Giáp Đại Tướng +1
+    put(&mut p, 1, 306, 1, 0, false); // Nhẫn Trơn +0
+    let q = quote_split(&cat, &p, 0);
+    assert_eq!(
+        (q.ready, q.text.as_str()),
+        (true, "Nhận được: 2 Đá cấp 1, ")
+    );
+    assert_eq!(quote_split(&cat, &p, 1).text, NEED_UPGRADED);
+    let mut out = Outcome::default();
+    let d = split(&cat, &mut p, 0, &mut out).unwrap();
+    assert_eq!(items::at(&p.bag, 0).unwrap().plus, 0);
+    assert_eq!(
+        d.items
+            .iter()
+            .map(|b| (b.item_id, b.qty, b.locked))
+            .collect::<Vec<_>>(),
+        [(179, 1, true), (stone(1), 2, true)]
+    );
+    put(&mut p, 0, 179, 1, 3, true);
+    for s in 0..crate::items::BAG_CAPACITY {
+        if items::at(&p.bag, s).is_none() {
+            put(&mut p, s, 0, 1, 0, false);
+        }
+    }
+    p.bag.retain(|b| b.item_id != stone(1));
+    put(&mut p, 2, 0, 1, 0, false);
+    assert!(quote_split(&cat, &p, 0).text.ends_with(BAG_NO_ROOM));
+
+    let mut p = player(&cat);
+    put(&mut p, 0, 366, 1, 1, true); // Nhẫn Quỷ +1
+    put(&mut p, 1, 357, 1, 0, false); // Anh Hùng Nhẫn
+    put(&mut p, 2, 616, 1, 0, false); // Chuyển hoá sơ cấp
+    put(&mut p, 3, 179, 1, 0, false); // Giáp Đại Tướng
+    put(&mut p, 4, 35, 1, 0, false); // Bùa
+    let req = |source, target, item| TransmuteRequest {
+        source,
+        target,
+        item,
+    };
+    let q = quote_transmute(&cat, &p, &req(0, 1, 2));
+    assert_eq!(
+            q.text,
+            "Nguồn: Nhẫn Quỷ +1 (bậc II)\nĐích: Anh Hùng Nhẫn (bậc II)\nVật phẩm: Chuyển hoá trang bị sơ cấp \
+             (tối đa +10)\nSau khi chuyển: Anh Hùng Nhẫn +1 và bị khoá giao dịch, Nhẫn Quỷ về +0"
+        );
+    assert!(q.ready);
+    assert_eq!(
+        quote_transmute(&cat, &p, &req(0, 3, 2)).text,
+        TRANSMUTE_SAME_KIND
+    );
+    assert_eq!(
+        quote_transmute(&cat, &p, &req(0, 1, 4)).text,
+        NEED_TRANSMUTE
+    );
+    let d = transmute(&cat, &mut p, &req(0, 1, 2), &mut Outcome::default()).unwrap();
+    assert!(d.success);
+    assert_eq!(
+        d.items
+            .iter()
+            .map(|b| (b.item_id, b.plus, b.locked))
+            .collect::<Vec<_>>(),
+        [(366, 0, true), (357, 1, true)]
+    );
+    assert_eq!(items::count(&p.bag, 616), 0);
+    put(&mut p, 0, 366, 1, 11, true);
+    put(&mut p, 1, 357, 1, 0, false);
+    put(&mut p, 2, 616, 1, 0, false);
+    assert_eq!(
+        quote_transmute(&cat, &p, &req(0, 1, 2)).text,
+        "Chuyển hoá trang bị sơ cấp chỉ chuyển được trang bị tới +10"
+    );
+}

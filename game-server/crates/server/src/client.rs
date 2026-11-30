@@ -1,0 +1,21 @@
+//! Gói client dựng sẵn và hàm đọc gói server, cho test và client thử (README.md, mục "Giao thức").
+
+pub use crate::packets::auth::client::*;
+pub use crate::packets::battle::client::*;
+pub use crate::packets::character::client::*;
+pub use crate::packets::ground::client::*;
+pub use crate::packets::mail::client::*;
+pub use crate::packets::map::client::*;
+pub use crate::packets::market::client::*;
+pub use crate::packets::players::client::*;
+pub use crate::packets::quests::client::*;
+pub use crate::packets::smith::client::*;
+pub use game_protocol::{read_frame, write_frame};
+
+pub mod daily {
+    pub use crate::packets::daily::client::*;
+}
+
+pub mod boss {
+    pub use crate::packets::boss::client::*;
+}

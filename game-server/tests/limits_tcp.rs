@@ -1,5 +1,4 @@
-//! Giới hạn trước khi mở server ra ngoài, qua TCP: số kết nối cùng lúc mỗi IP, số lần đăng ký mỗi IP, gói gửi quá
-//! nhanh thì bị báo rồi đóng.
+//! Giới hạn kết nối, đăng ký, tần suất gói qua TCP (`docs/rules/limits.md`).
 
 mod common;
 
@@ -7,11 +6,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
+use game_core::data::Catalog;
+use game_protocol::{c2s, s2c, Reader};
+use game_server::client::{self, read_frame, write_frame};
 use game_server::limits::Limits;
-use game_server::protocol::{c2s, s2c, Reader};
-use game_server::server::client::{self, read_frame, write_frame};
-use game_server::store::MemoryStore;
-use game_server::world::Catalog;
+use game_storage::MemoryStore;
 
 async fn start_limited(limits: Limits) -> std::net::SocketAddr {
     start(
@@ -27,7 +26,6 @@ fn error_text(payload: &[u8]) -> String {
     Reader::new(payload).str().unwrap()
 }
 
-/// Kết nối rồi Hello: Welcome là đã được nhận.
 async fn hello(
     addr: std::net::SocketAddr,
 ) -> (
@@ -50,7 +48,6 @@ async fn too_many_connections_from_one_ip_are_refused() {
     .await;
     let a = hello(addr).await;
     let _b = hello(addr).await;
-    // Kết nối thứ ba: Error rồi đóng, không cần gửi gì.
     let (mut r, _w) = connect(addr).await;
     let f = read_frame(&mut r).await.unwrap();
     assert_eq!(
@@ -58,7 +55,6 @@ async fn too_many_connections_from_one_ip_are_refused() {
         (s2c::ERROR, "Quá nhiều kết nối từ địa chỉ này")
     );
     assert!(read_frame(&mut r).await.is_err(), "server đã đóng");
-    // Đóng một kết nối thì có chỗ lại (server trả chỗ khi thấy kết nối đóng).
     drop(a);
     let mut ok = false;
     for _ in 0..100 {
@@ -110,7 +106,6 @@ async fn registrations_per_ip_are_limited_without_closing() {
             "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau".into()
         ))
     );
-    // Kết nối vẫn mở; đăng nhập tài khoản đã có vẫn được.
     let f = call(
         &mut r,
         &mut w,
@@ -130,7 +125,6 @@ async fn packets_sent_too_fast_close_the_connection() {
     };
     let addr = start_limited(limits).await;
 
-    // Đều đặn 1 gói mỗi 80 ms (12,5 gói/giây, dưới 20): không bị chặn.
     let (mut r, mut w) = hello(addr).await;
     for i in 0..10u32 {
         tokio::time::sleep(Duration::from_millis(80)).await;
@@ -138,7 +132,6 @@ async fn packets_sent_too_fast_close_the_connection() {
         assert_eq!(f.opcode, s2c::PONG);
     }
 
-    // Dồn 10 gói một lúc: 4 gói đầu (cả Hello) được trả, rồi Error và đóng.
     let (mut r, mut w) = connect(addr).await;
     write_frame(&mut w, c2s::HELLO, &client::hello())
         .await
@@ -152,7 +145,6 @@ async fn packets_sent_too_fast_close_the_connection() {
     while let Ok(f) = read_frame(&mut r).await {
         got.push(f);
     }
-    // Thường là đúng Welcome và 3 Pong; máy chậm thì có thể hồi thêm một token giữa các gói.
     let ops = opcodes(&got);
     let pongs = ops.iter().filter(|&&o| o == s2c::PONG).count();
     assert!(

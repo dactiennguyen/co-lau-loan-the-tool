@@ -1,0 +1,89 @@
+# Nhân vật: tạo, cấp, hệ, tiềm năng, kỹ năng
+
+Thay cho các mục của `README.md`: đoạn **Nhân vật** và **EXP lên cấp** của mục Luật, bảng **Chỉ số** theo hệ và đoạn
+**Điểm** của mục Vật phẩm, trang bị, chỉ số, phần học kỹ năng của mục **Kỹ năng**. Code: `crates/core/src/characters/`,
+`stats/`, `inventory/` (`add_points`, `learn_skill`), `data/character.rs`. Định dạng `[character]`, `[[element]]`,
+`level_exp`, `[[skill]]`: [world-data.md](world-data.md).
+
+Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "project đặt" là luật riêng của server này.
+
+## Tạo nhân vật
+
+Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName` bên Unity (màn tạo nhân vật của game, bản
+1.1.1). Đổi luật thì đổi cả hai bên. Như trong game, server giữ bảng lựa chọn và gửi cho client (gói CharacterOptions).
+
+- Sáu hàng: Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ. Bộ lựa chọn hiện là bộ tạm, giống
+  `CharacterOptionSet.Default()` bên Unity.
+- Hàng Hệ: 1 Hỏa, 2 Lôi, 4 Thủy theo thứ tự, như byte hệ của nhân vật trong game. Hàng Giới Tính: 0 nam, 1 nữ.
+- Tên 5–15 ký tự (đếm UTF-16), bỏ khoảng trắng hai đầu, đưa về NFC (để "Lý" gõ kiểu dựng sẵn hay tổ hợp đều trùng
+  nhau). Chỉ gồm chữ, số, dấu cách [project đặt: game chỉ báo độ dài].
+- Mỗi tài khoản một nhân vật; tên không trùng trên cả server (không phân biệt hoa thường).
+- Nhân vật mới: cấp 1, đầy HP (theo hệ), 0 EXP, 0 Xu, ở chỗ xuất hiện `start` trong `data/world.toml`, túi
+  `start_items`.
+
+## Cấp và EXP
+
+- **EXP lên cấp theo bảng mốc của game gốc** (`level_exp` trong `data/world.toml`): 249 cặp lấy từ gói kết thúc trận
+  cộng cấp 1, 2 từ hồ sơ nhân vật [Đo]. Cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150, cấp 21 cần 2.041; cấp tối đa 251.
+  Không khai bảng thì `100 × cấp²` mỗi cấp, tối đa cấp 150 [project đặt].
+- EXP lưu trong cấp hiện tại (gói CharacterInfo gửi EXP trong cấp và EXP cần để qua cấp).
+- EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc. Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp.
+- Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP.
+- Game gốc chỉ cho điểm khi lên cấp: điểm còn = 4 × (cấp − 1) − đã cộng; 1.373/1.392 lần tự cộng sau khi lên cấp là
+  đúng 4; 620 lần trả nhiệm vụ đều chỉ có EXP, Xu khoá, đồ [Đo].
+- Thua trận thì mất EXP nhưng không xuống cấp: [battle.md](battle.md#thua).
+
+## Điểm tiềm năng
+
+- Bốn tiềm năng: **Cường Lực, Thân Pháp, Nội Lực, Thể Lực** (thứ tự trong gói tin và database).
+- Gợi ý của game: cộng vào chỉ số chính của hệ (Hỏa Cường Lực, Lôi Thân Pháp, Thủy Nội Lực); Nội Lực còn giúp âm dương
+  nạp nhanh hơn, Thể Lực thêm HP và lượng máu tim hồi.
+- Mỗi tiềm năng đã cộng tối đa 32.767 (cột database là SMALLINT).
+
+## Chỉ số
+
+Công thức đo trên game gốc (F2; khớp lại trên 78 lần chụp chỉ số của 6 nhân vật trong `app/cllt.db`;
+[12-skills-items](../../../docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng)) [Đo]. Tiềm năng = khởi đầu của
+hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + phần đồ cộng:
+
+| Chỉ số | Hỏa | Thủy | Lôi |
+|---|---|---|---|
+| Tiềm năng ở cấp 1 | 20, 10, 10, 10 | 10, 20, 10, 10 | 10, 10, 20, 10 |
+| Tấn công | Cường Lực | ⌊1,3 × Nội Lực⌋ | ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋ |
+| HP tối đa | 6 × Thể Lực | 5 × Thể Lực | 4 × Thể Lực |
+| P.Thủ | ⌊Thân Pháp / 2⌋ | như Hỏa | như Hỏa |
+| Chính xác | 3 × Thân Pháp | 2 × Thân Pháp | 3 × Thân Pháp |
+| Né tránh | 2 × Thân Pháp | 3 × Thân Pháp | ⌊1,5 × Thân Pháp⌋ |
+| Chí mạng (%) | ⌊5 + Thân Pháp / 8⌋ | như Hỏa | như Hỏa |
+| Tim, âm dương, đào (mỗi viên) | 0,35/3 × Thể Lực HP; 1,86/3 × √Nội Lực nội lực; (12,4 + Cường Lực / 10,3)/3 nộ | như Hỏa | như Hỏa |
+
+- Mỗi chỉ số cộng thêm phần đồ cộng thẳng ([items.md](items.md#chỉ-số-từ-đồ)). Phần riêng của hệ ở `[[element]]`,
+  phần chung ở `[character]`.
+- Tim, âm dương, đào: game đo theo một hàng 3 viên (hồi ≈ 0,35 × Thể Lực; ≈ 1,86 × √Nội Lực; ≈ 12,4 + Cường Lực /
+  10,3), server chia 3 cho mỗi viên [Suy luận].
+- Tiềm năng khởi đầu suy từ chỉ số ở cấp 2–3 [Suy luận].
+- Độ khớp trên 78 lần chụp: Chính xác, Né tránh, HP, Chí mạng khớp hết; Tấn công lệch 3/78 (lúc đồ đổi giữa chừng);
+  P.Thủ lệch 1/78. Tấn công Lôi khớp 36/36 (công thức F2 cũ `0,8125 × Thân Pháp + 3,5` sai ở Thân Pháp nhỏ: nhân vật
+  Lôi cấp 3 có Tấn công 9, công thức cũ ra 12). Chí mạng Hỏa là `/8` (F2 ghi `/9`, sai ở Thân Pháp 16). Test
+  `matches_the_measured_characters` và `lightning_matches_the_measured_character_and_gear_adds_up` dùng các mẫu này.
+- Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; quái hệ Thủy chỉ có Tấn công cao hơn quái cùng
+  cấp.
+- Thanh nội lực trong trận là 100 (= 4 thành); vào trận là 0 và mất khi hết trận ([battle.md](battle.md#trận-do-server-tính)).
+- Chỉ số lớn nhất `i32::MAX` (HP lưu vào cột INTEGER).
+
+## Kỹ năng: học
+
+Đủ **27 kỹ năng của game gốc**: 3 cây Hỏa, Lôi, Thủy, mỗi cây 9 kỹ năng, mỗi kỹ năng 20 cấp. Dữ liệu là gói `s2c/30`
+bắt từ game (`data/skills.json` ở gốc repo,
+[12-skills-items](../../../docs/app/events/12-skills-items.md#bảng-kỹ-năng-s2c30)) [Đo]. Câu mô tả từng cấp đúng chữ
+của game gốc.
+
+**Học như game gốc** (`inventory::learn_skill`):
+
+- chỉ học kỹ năng đúng hệ (hệ 0 thì hệ nào cũng học được), và phải học kỹ năng đứng trước trong cây (`requires`);
+- mỗi cấp cần một cấp nhân vật (`level`; kỹ năng gốc: 2, 7, 12… tới 97) và tốn số điểm kỹ năng của cấp đó (`points`;
+  kỹ năng gốc 1 điểm ở cấp 1–10, 2 điểm ở cấp 11–20; nhánh sau 2–5 điểm);
+- tối đa 20 cấp.
+
+Database: migration `0006_original_skills.sql` xoá 6 kỹ năng mẫu cũ (mã 1–6) và trả lại điểm kỹ năng đã dùng cho chúng.
+Dùng kỹ năng trong trận: [battle.md](battle.md#kỹ-năng).

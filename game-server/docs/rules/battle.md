@@ -1,0 +1,220 @@
+# Trận đấu: bàn cờ, sát thương, kỹ năng, phần thưởng
+
+Thay cho các mục của `README.md`: **Trận đấu** (trừ phần boss nhiều người), phần trong trận của **Kỹ năng** (Trong
+trận, Hiệu ứng nhiều lượt và có tỉ lệ). Boss nhiều người: [boss.md](boss.md). Code: `crates/core/src/match3/`, `crates/core/src/battle/`,
+`crates/core/src/battle/rewards/`. Định dạng `[battle]`, `[[mob]]`, `[[skill]]` trong `world.toml`:
+[world-data.md](world-data.md).
+
+Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]** suy từ số đo, **[Đoán]** chưa đo, project tự đặt.
+
+## Bàn cờ
+
+Chép từ `games/Assets/Games/Core/Match3` (C#) cùng các ca test (`Match3Tests` bên C#), để client và server tính giống
+nhau. Đổi luật thì đổi cả hai bên.
+
+1. Bàn 8×8. Đổi chỗ hai ô kề nhau, hợp lệ khi tạo được ít nhất một đoạn ≥ 3.
+2. Mọi đoạn ngang, dọc ≥ 3 cùng loại bị xoá trong cùng một đợt. Viên đặc biệt (kiếm lửa) bị xoá thì nổ thêm 3×3,
+   nổ lan.
+3. Trong mỗi cột, viên còn lại rơi xuống đáy.
+4. Lấp ô trống từng cột trái → phải, trong cột từ ô trống dưới cùng lên.
+5. Còn đoạn mới thì lặp lại 2–4.
+6. Có đoạn ≥ 4 ở bất kỳ đợt nào thì được đi tiếp.
+
+Hết nước thì server xếp lại bàn (tới khi không có đoạn sẵn và còn nước). Bàn mới không có viên đặc biệt.
+
+**Mã viên**: viên thường 0..5, vàng 70. Viên đặc biệt 10..69 có loại = mã % 10 (10 là kiếm lửa), ăn chung với viên
+thường cùng loại. Ô trống là −1 (255 trong gói tin).
+
+**Viên mới**: ngẫu nhiên đều 7 loại; 1/10 số kiếm thành kiếm lửa [Đo] (như `RandomRefill` bên C#).
+
+**Đồng bộ với client**: mỗi BattleTurn, BattleCast mang danh sách viên mới đã rơi (theo thứ tự lấp) và CRC32 (IEEE)
+của bàn, mỗi ô một byte theo hàng. Client chạy lại lượt bằng `ListRefill` rồi so CRC (`BoardHash.Crc32` bên C#).
+
+## Trận do server tính
+
+Server giữ bàn và bộ sinh số, kiểm từng nước đi, sinh viên mới, chạy AI quái, tính sát thương. Client chỉ gửi nước đi.
+
+- **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
+- **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng.
+- **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100
+  (100 = 4 thành), hết trận là mất, như game gốc [Đo T1,
+  [07-auto-battle](../../../docs/app/events/07-auto-battle.md#nội-lực-hết-trận-là-mất-t1-2411)]. Nộ cũng bắt đầu từ 0.
+- **Thoát hay mất kết nối giữa trận** tính là bỏ chạy: thả quái, lưu HP, vị trí.
+- Đang trong trận thì không đi lại, nói chuyện, qua cổng, vào game lại hay thách đấu con khác ("Đang trong trận").
+- Kết quả trận (HP, EXP, cấp, Xu, nhiệm vụ) lưu trong một transaction; đồ rơi chỉ ở bộ nhớ (trên đất) tới khi có
+  người nhặt.
+
+## Công thức sát thương
+
+Số đo trên game gốc (F2, 1033 trận đã ghi;
+[07-auto-battle](../../../docs/app/events/07-auto-battle.md#công-thức-sát-thương)) [Đo]. Hiệu quả các viên tính cho
+bên vừa đi, kể cả viên bị nổ:
+
+| Viên | Hiệu quả |
+|---|---|
+| kiếm, kiếm lửa | `n` kiếm gây `n × H / 3` (làm tròn, ít nhất 1), `H` là đòn 3 kiếm. Có thể **hụt** (cả đòn gây 0) hay **chí mạng** (× 1,5); nộ đầy thì gấp đôi rồi nộ về 0 |
+| tim | hồi `heart` HP mỗi viên (người chơi: 0,35/3 × Thể Lực) |
+| âm dương | thêm `yin` nội lực mỗi viên (người chơi: 1,86/3 × √Nội Lực), tới 100 |
+| đào | thêm `peach` nộ mỗi viên (người chơi: (12,4 + Cường Lực / 10,3) / 3), tối đa 100; cộng sau phần sát thương của chính lượt đó |
+| giọt nước, sao, vàng | chỉ người chơi: 2 EXP, 4 EXP, 2 Xu mỗi viên, nhận khi thắng |
+
+```text
+Đòn 3 kiếm  H = Tấn công × (1 + 0,0175 × (cấp bên đánh − cấp bên bị đánh)) × 200 / (200 + P.Thủ bên bị đánh)
+            (hệ số cấp không dưới 0,1 [Đoán: chặn để không âm])
+Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
+Chí mạng    xác suất = Chí mạng %, sát thương × 1,5
+Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi; không hụt
+```
+
+- Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150; quái Tấn công 109 đánh
+  nhân vật cấp 29, P.Thủ 24: 100 (test `hit3_matches_the_measured_hits`) [Đo].
+- Quái mặc định chí mạng 0%: quái game gốc không chí mạng lần nào trong 1644 đòn kiếm [Đo].
+- Quái game gốc khớp với né tránh −400…−130 [Suy luận].
+- Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `rage_full`.
+- Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; hệ của quái chỉ để hiện [Đo].
+
+## Quái chọn nước
+
+Mỗi nước hợp lệ có điểm
+
+```text
+x = Σ piece[k] × số viên loại k của đợt đầu + cascade × số viên các đợt sau
+    + extra_turn (nếu được đi tiếp) + first_found (nếu là nước hợp lệ đầu tiên khi quét)
+```
+
+rồi quái bốc thăm với xác suất tỉ lệ e^x (như `MobAiWeights` bên C#). Thứ tự quét: hàng trên xuống, trong hàng trái
+sang, thử ô dưới trước ô bên phải.
+
+**Quái khôn theo cấp** (`Catalog::mob_ai`): quái không khai `ai` chọn nước theo bậc cấp `[[ai_tier]]`, boss
+(`boss = true`) theo `ai_boss`. Trọng số mặc định fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game
+gốc (`npm run mob-ai`,
+[07-auto-battle](../../../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)) [Đo]:
+
+| Bậc | Cấp quái | Kiếm | Tim | Thêm lượt | Độ khôn đo được |
+|---|---|---:|---:|---:|---:|
+| 1 | ≤ 29 | 0,54 | 0,43 | 1,47 | 42% |
+| 2 | 30–46 | 0,58 | 0,45 | 1,86 | 52% |
+| 3 | 47–83 | 0,83 | 0,64 | 2,39 | 64% |
+| 4 | ≥ 84 | 1,30 | 0,99 | 3,70 | 79% |
+| boss | mọi cấp | 1,56 | 1,12 | 4,20 | 84% |
+
+Mô phỏng 1000 trận mỗi ô, nhân vật cấp 1 chưa cộng điểm, chọn nước khôn và dùng kỹ năng 25 nội lực ngay khi đủ:
+
+| Quái | Hỏa | Lôi | Thủy | Quái dùng kỹ năng mỗi trận |
+|---|---:|---:|---:|---:|
+| Lợn Rừng (cấp 1) | 99% | 68% | 91% | 0,2–0,8 |
+| Sói Xám (cấp 3) | 83% | 13% | 45% | 0,5–1,0 |
+
+Lôi yếu nhất ở cấp 1 vì Tấn công khởi đầu chỉ 9, như game gốc. Nếu quái không dùng kỹ năng thì Lôi thắng Lợn Rừng
+95%, Sói Xám 42%.
+
+**Hai quái mẫu** (tên do project đặt) theo thang quái thật cấp thấp trong các trận đã ghi: Gà Điên cấp 1 có 50 HP;
+Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Thủ 10. Tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên [Đo].
+
+## Quái dùng kỹ năng
+
+Đo trên 45.135 lượt quái đủ nội lực, bộ F3
+([07-auto-battle](../../../docs/app/events/07-auto-battle.md#quái-dùng-kỹ-năng-2911)) [Đo]:
+
+- Ở lượt của quái, nếu có kỹ năng đủ nội lực thì quái dùng kỹ năng với xác suất `mob_skill_chance` (50%). Tỉ lệ này
+  như nhau ở mọi mức nội lực, mọi cấp quái, cả boss.
+- Quái bốc đều một kỹ năng trong số đủ nội lực. Có 25–49 nội lực thì chỉ dùng được kỹ năng gốc; từ 50 thì có thêm kỹ
+  năng 50 nội lực.
+- Không dùng kỹ năng thì quái đổi viên.
+- Kỹ năng của quái đánh như của người chơi. Cấp kỹ năng là `mob_skill_level` (1): quái game gốc từ cấp 7 tới cấp 105,
+  cả boss, đều đánh `W × (3 + S) + 11`, tức kỹ năng gốc cấp 1.
+- Kỹ năng của quái là `skills` nếu khai, không thì mọi kỹ năng cùng hệ với quái, kể cả các kỹ năng chỉ tăng chỉ số hay
+  trừ nội lực (Kim Cang Hộ Thể, Độc Thủy Ám Thuật… như game gốc). Kỹ năng không có hiệu ứng nào server làm được thì bỏ.
+- Server gửi BattleCast với bên 1.
+
+## Kỹ năng
+
+Ở lượt mình: tốn nội lực, tác động lên bàn, rồi bàn rơi như sau một nước đi (BattleCast). Đo trên game gốc (bộ F3,
+[07-auto-battle](../../../docs/app/events/07-auto-battle.md#kỹ-năng-phá-quân-2911)) [Đo]:
+
+- **Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được.** Âm dương cho nội lực, tim hồi máu, đào thêm nộ, giọt
+  nước, sao, vàng cho EXP, Xu. Kiếm lửa bị phá cũng nổ 3×3 [Đo Q5].
+- **Kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`.** Số kiếm gồm cả kiếm bị phá và kiếm rơi theo chuỗi. Nộ đầy
+  thì phần kiếm gấp đôi (K thì không). Không hụt, không chí mạng.
+- **Kỹ năng không có K** (Hỏa Kiếm Thuật) không tự đánh. Kiếm rơi theo chuỗi sau nó đánh như nước đi thường: có thể
+  hụt hay chí mạng.
+- **Cách chọn ô:**
+  - phá vùng: số vùng bốc đều trong khoảng; mỗi vùng tính từ góc trên trái và nằm trọn trong bàn; các góc khác nhau,
+    bốc đều, nên vùng có thể chồng nhau;
+  - phá quân ngẫu nhiên: số quân bốc đều trong khoảng, các ô khác nhau;
+  - phá hàng ngang hay hàng dọc: các hàng khác nhau, bốc đều;
+  - kiếm lửa: biến quân thường (không phải viên đặc biệt) thành kiếm lửa, không phá.
+- **"Vùng 3x4" là 3 cột × 4 hàng.**
+- Đợt phá của kỹ năng không tính là một đợt và không tự cho đi tiếp. **Được đi tiếp** khi chuỗi rơi sau đó có đoạn
+  ≥ 4, hoặc trúng `keep_turn`% (Hỏa Kiếm Thuật 51–60%; game gốc cấp 10: 56% trên 405 lần).
+- Hồi `heal` HP và `heal_percent`% HP tối đa (Hàn Lưu Thánh Thủy 11–30%).
+
+## Hiệu ứng nhiều lượt
+
+Cả 27 kỹ năng đều dùng được trong trận, người chơi lẫn quái. Đo trên game gốc (bộ F3,
+[07-auto-battle](../../../docs/app/events/07-auto-battle.md#hiệu-ứng-nhiều-lượt-của-kỹ-năng-2911)) [Đo]:
+
+- **Tăng chỉ số** (`buff`): Đại Lực Công 1002 tăng Tấn công, Kim Cang Hộ Thể 2001 tăng P.Thủ, Lôi Thần Nhập Thể 2002
+  tăng Né tránh của người dùng `amount` trong `turns` nước. Đại Lực Công còn luôn được đi tiếp (`keep_turn = 100`).
+  Chỉ số tăng được cộng thẳng vào chỉ số trong công thức đòn, hụt. Game gốc: Tấn công 564 đánh 3 kiếm 461, sau Đại Lực
+  Công cấp 1 (+7) là 467 = 461 × 571 / 564.
+- **Giảm P.Thủ** (`weaken`, Chấn Lôi Ma Công 2004): sau phần sát thương, `chance`% làm đối phương giảm `amount` P.Thủ
+  (không dưới 0) trong `turns` nước.
+- **Đếm nước:** hiệu ứng có tác dụng ở `turns` nước ngay sau nước dùng kỹ năng, đếm **mọi nước của cả hai bên**, cả
+  nước được đi tiếp. Mất lượt vì hết giờ hay dùng bình cũng tính là một nước. Game gốc: sau Kim Cang Hộ Thể (6 nước),
+  đòn kiếm của người chơi ở nước thứ 1–6 nhẹ hơn (18/19 lần), từ nước thứ 7 thì như cũ (19/19).
+- **Dùng lại** cùng kỹ năng khi hiệu ứng còn: làm mới (lượng và số nước của lần sau), không cộng dồn. Các kỹ năng
+  khác nhau thì cộng.
+- **Hút máu** (`drain`: Hỏa Long Chưởng 1005, Huyết Lôi Loạn Trảm 2005, Băng Long Chưởng 4005): `chance`% hồi cho
+  người dùng `hp` HP, không quá sát thương vừa gây và HP đã mất. Đối phương không mất thêm HP.
+- **Trừ nội lực** (`sap`, Độc Thủy Ám Thuật 4002): "Triệt tiêu X% năng lượng" là trừ X% **nội lực tối đa** của đối
+  phương (X điểm, vì nội lực tối đa là 100), không dưới 0. Nộ không đổi. Game gốc: cấp 1 trừ đúng 23 nội lực
+  (68 → 45, 18 → 0) ở cả 32 lần, không lần nào đổi nộ.
+- Client biết hiệu ứng đang có qua khối chỉ số của mỗi bên trong BattleStart, BattleTurn, BattleItem, BattleCast (mã
+  kỹ năng, chỉ số, lượng, số nước còn), và biết hút máu, trừ nội lực, giảm P.Thủ vừa xảy ra qua ba trường cuối của
+  BattleCast.
+- **Chưa khớp:** P.Thủ tăng trong game gốc làm đòn nhẹ đi ít hơn công thức của server: Kim Cang Hộ Thể cấp 1 (+10)
+  làm đòn 3 kiếm của người chơi nhẹ 1,2–2,4% (4–8 HP trên 250–600). Cộng 10 vào P.Thủ trong `200 / (200 + P.Thủ)`
+  thì ra khoảng 4%. Server vẫn cộng thẳng `amount`.
+
+## Phần thưởng
+
+### Thắng
+
+EXP, Xu, tiến độ bước nhiệm vụ diệt quái; đồ rơi xuống đất chỗ mình đứng, phải nhặt mới vào túi ([drops.md](drops.md)). Cách tính như game gốc, đo trên 66.807 trận thắng (bộ F3, 01–22/11) [Đo]:
+
+```text
+d   = cấp mình − cấp quái
+EXP = EXP gốc của quái × f(d) + 2 × giọt nước + 4 × sao      (phần sao, giọt không đổi theo cấp)
+f(d)= 1 − 1% × d khi d > 0;  1 + 2,5% × min(−d, 8) khi d ≤ 0
+Xu  = 2 × thỏi vàng                                           (quái không cho Xu gốc)
+d > 20: không được EXP, Xu nào                               (2.847/2.847 trận ở d = 21 đều 0)
+EXP gốc (quái không khai exp) = round(1,113 × cấp quái^1,522) (cấp 10: 37, cấp 46: 378, cấp 95: 1.141)
+```
+
+EXP gốc khớp trong ±5% với 38 loại quái cấp 7–95. Khi khớp phải trừ các trận có vật phẩm x2 EXP (nhân đôi cả EXP gốc
+lẫn sao, giọt; Xu không đổi). Server làm x2 như vậy ([items.md](items.md#x2-exp)).
+
+### Thua
+
+Như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) [Đo] và **mất EXP** theo cấp:
+`round(0,615 × cấp^1,36)`, kèm Notice "Thua trận, mất N kinh nghiệm". Công thức khớp 245 dòng nhật ký của game
+(cấp 15 mất 25, cấp 22 mất 41, cấp 40 mất 93, cấp 115 mất 391; lệch tối đa 1) và không phụ thuộc quái [Đo]. Không
+xuống cấp: EXP trong cấp không âm. **Thua boss** (`boss = true`) thì không mất EXP, như game gốc
+([10-quests](../../../docs/app/events/10-quests.md#boss)). `lose_hp_percent` (mặc định 100) đổi được mức HP sau khi
+thua.
+
+### Boss thế giới
+
+Boss có máu chung (`[[world_boss]]`): thua không mất EXP; thắng không có EXP, Xu, đồ rơi (quà chia theo sát thương
+khi boss chết, gửi thư; [boss.md](boss.md)), như Bạch Hổ của game gốc. Bước "Gây N sát thương" và nhiệm vụ ngày "Tiêu diệt Boss" vẫn đếm.
+
+### Hao độ bền
+
+Sau mọi kết quả (thắng, thua, bỏ chạy, cả đầu hàng như B1) [Đo]: [items.md](items.md#độ-bền).
+
+## Quái trên bản đồ
+
+Mỗi `[[spawn]]` là một con đứng ở (x, y). Một con chỉ một người đánh một lúc (trừ boss thế giới có máu chung); bị
+đánh thắng thì biến mất `respawn_secs` giây (thua hay bỏ chạy thì sẵn sàng ngay). Trạng thái quái giữ trong bộ nhớ
+server (`mobs`), tắt server thì mọi con hồi sinh.

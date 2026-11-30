@@ -1,0 +1,87 @@
+//! Gói nhiệm vụ (README.md, bảng giao thức).
+
+use crate::prelude::*;
+
+pub(crate) fn quests_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let active: Vec<_> = p
+        .quests
+        .iter()
+        .filter(|q| !q.done)
+        .filter_map(|q| Some((q, cat.quest(q.quest_id)?)))
+        .collect();
+    let mut w = Writer::new().u16(active.len() as u16);
+    for (q, def) in active {
+        w = w
+            .u32(def.id)
+            .str(&def.name)
+            .str(&def.description)
+            .u8(q.step)
+            .u32(q.progress)
+            .u8(def.steps.len() as u8);
+        w = def
+            .steps
+            .iter()
+            .fold(w, |w, s| w.str(s.text()).u32(s.need()));
+    }
+    w.into_bytes()
+}
+
+pub mod client {
+    use super::*;
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct QuestRow {
+        pub id: u32,
+        pub name: String,
+        pub description: String,
+        pub step: u8,
+        pub progress: u32,
+        /// `(nội dung, cần)` của từng bước.
+        pub steps: Vec<(String, u32)>,
+    }
+
+    pub fn quests(payload: &[u8]) -> Option<Vec<QuestRow>> {
+        let mut rd = Reader::new(payload);
+        let rows = (0..rd.u16()?)
+            .map(|_| {
+                let (id, name, description) = (rd.u32()?, rd.str()?, rd.str()?);
+                let (step, progress) = (rd.u8()?, rd.u32()?);
+                let steps = (0..rd.u8()?)
+                    .map(|_| Some((rd.str()?, rd.u32()?)))
+                    .collect::<Option<Vec<_>>>()?;
+                Some(QuestRow {
+                    id,
+                    name,
+                    description,
+                    step,
+                    progress,
+                    steps,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(rows)
+    }
+
+    /// NpcSay: `(mã NPC, tên NPC, lời)`.
+    pub fn npc_say(payload: &[u8]) -> Option<(u32, String, String)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u32()?, rd.str()?, rd.str()?);
+        rd.done().then_some(v)
+    }
+
+    /// QuestDone: `(mã, tên, các dòng phần thưởng)`.
+    pub fn quest_done(payload: &[u8]) -> Option<(u32, String, Vec<String>)> {
+        let mut rd = Reader::new(payload);
+        let (id, name) = (rd.u32()?, rd.str()?);
+        let lines = (0..rd.u8()?)
+            .map(|_| rd.str())
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((id, name, lines))
+    }
+
+    pub fn notice(payload: &[u8]) -> Option<String> {
+        let mut rd = Reader::new(payload);
+        let s = rd.str()?;
+        rd.done().then_some(s)
+    }
+}

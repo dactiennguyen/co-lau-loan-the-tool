@@ -1,0 +1,250 @@
+use super::*;
+use crate::model::{Character, Daily};
+
+const DAY: Date = Date {
+    year: 2026,
+    month: 11,
+    day: 29,
+};
+const NEXT: Date = Date {
+    year: 2026,
+    month: 11,
+    day: 30,
+};
+
+fn cat() -> Catalog {
+    Catalog::sample()
+}
+
+fn player(cat: &Catalog, level: u16) -> Player {
+    let n = cat.npc(cat.daily.npc).unwrap();
+    Player {
+        character: Character {
+            id: 7,
+            element: 1,
+            level,
+            hp: 60,
+            map: n.map,
+            x: n.x + 40,
+            y: n.y,
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+fn accept(cat: &Catalog, p: &mut Player, today: Date) -> Result<Outcome, String> {
+    let mut out = Outcome::default();
+    act(cat, p, cat.daily.npc, ACCEPT, today, &mut out).map(|()| out)
+}
+
+fn hold(cat: &Catalog, p: &mut Player, kind: DailyKind) {
+    let def = cat.daily.quests.iter().find(|q| q.kind == kind).unwrap();
+    p.daily.quest = Some(DailyQuest {
+        quest_id: def.id,
+        level: p.character.level,
+        progress: 0,
+        target: def.target(p.character.level),
+    });
+}
+
+#[test]
+fn rewards_follow_the_measured_tiers() {
+    // Đo (nhật ký app): cấp 31–36 → 727 EXP, 590 Xu khóa; 45–47 → 993, 700; 81–85 → 1.740, 1.010.
+    let d = &Catalog::builtin().daily;
+    for lv in [31, 32, 33, 36, 39] {
+        assert_eq!(d.reward(lv), (727, 590), "cấp {lv}");
+    }
+    assert_eq!(d.reward(45), (993, 700));
+    assert_eq!(d.reward(47), (993, 700));
+    assert_eq!(d.reward(85), (1740, 1010));
+    assert_eq!(d.reward(60), (1367, 855));
+    assert_eq!(d.reward(1), d.reward(10));
+    let (e10, x10) = d.reward(10);
+    assert!(e10 > 0 && e10 < 727 && x10 > 0 && x10 < 590, "{e10} {x10}");
+    let (e100, x100) = d.reward(100);
+    assert!(e100 > 1740 && x100 > 1010);
+}
+
+#[test]
+fn coin_target_grows_with_the_level() {
+    // Đo: Nhặt xu cần 500 + 50 × cấp Xu khóa.
+    let d = DailyDef {
+        id: 113,
+        name: "Nhặt xu".into(),
+        text: "Thu thập %d xu khóa từ đánh quái".into(),
+        kind: DailyKind::Xu,
+        count: 500,
+        per_level: 50,
+        enabled: true,
+    };
+    for (lv, t) in [(31, 2050), (32, 2100), (44, 2700), (45, 2750), (70, 4000)] {
+        assert_eq!(d.target(lv), t);
+    }
+    assert_eq!(
+        d.describe(218, 2100),
+        "Thu thập 218/2100 xu khóa từ đánh quái"
+    );
+}
+
+#[test]
+fn three_per_day_cancel_still_counts_and_midnight_resets() {
+    let cat = cat();
+    let mut p = player(&cat, 12);
+    let m = menu(&cat, &p, 102, DAY).unwrap();
+    assert_eq!(
+        (m.text(), m.actions.clone()),
+        (
+            "Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.".to_string(),
+            vec![(ACCEPT, "Nhận nhiệm vụ")]
+        )
+    );
+    for n in 1..=3u8 {
+        let out = accept(&cat, &mut p, DAY).unwrap();
+        assert_eq!(out.notices, ["Nhận nhiệm vụ hàng ngày thành công."]);
+        assert!(matches!(out.daily[..], [News::Quest(_)]));
+        assert_eq!(
+            menu(&cat, &p, 102, DAY).unwrap().actions,
+            [(CANCEL, "Hủy nhiệm vụ hiện tại")]
+        );
+        assert_eq!(
+            accept(&cat, &mut p, DAY).unwrap_err(),
+            "Con đang làm một nhiệm vụ hàng ngày rồi."
+        );
+        let mut out = Outcome::default();
+        act(&cat, &mut p, 102, CANCEL, DAY, &mut out).unwrap();
+        assert_eq!(out.daily, [News::None]);
+        assert_eq!(out.notices, ["Hủy nhiệm vụ thành công"]);
+        assert_eq!(taken_today(&p, DAY), n);
+    }
+    assert_eq!(
+        accept(&cat, &mut p, DAY).unwrap_err(),
+        "Hôm nay con đã nhận đủ 3/3 nhiệm vụ hàng ngày."
+    );
+    assert_eq!(menu(&cat, &p, 102, NEXT).unwrap().taken, 0);
+    accept(&cat, &mut p, NEXT).unwrap();
+    assert_eq!((p.daily.day, p.daily.taken), (Some(NEXT), 1));
+}
+
+#[test]
+fn the_npc_must_be_the_daily_one_and_near() {
+    let cat = cat();
+    let mut p = player(&cat, 5);
+    assert_eq!(
+        menu(&cat, &p, 1, DAY).unwrap_err(),
+        "NPC này không giao nhiệm vụ hàng ngày"
+    );
+    p.character.x += 400;
+    assert!(menu(&cat, &p, 102, DAY)
+        .unwrap_err()
+        .starts_with("Hãy lại gần"));
+    assert!(accept(&cat, &mut p, DAY).is_err());
+    assert_eq!(p.daily, Daily::default(), "từ chối thì không tốn lượt");
+}
+
+#[test]
+fn progress_counts_only_the_held_kind_and_stops_at_the_target() {
+    let cat = cat();
+    let mob = cat.mob(1).unwrap().clone();
+    let mut boss = mob.clone();
+    boss.boss = true;
+
+    let mut p = player(&cat, 10);
+    hold(&cat, &mut p, DailyKind::UseItem);
+    let mut out = Outcome::default();
+    battle_won(&cat, &mut p, &boss, true, &mut out);
+    picked_xu_khoa(&cat, &mut p, 40, &mut out);
+    assert!(
+        out.daily.is_empty(),
+        "thắng trận, nhặt Xu khóa không tính cho Sử dụng vật phẩm"
+    );
+    for _ in 0..5 {
+        used_item(&cat, &mut p, &mut out);
+    }
+    assert_eq!(
+        out.daily,
+        [1, 2, 3].map(|n| News::Progress {
+            progress: n,
+            target: 3
+        })
+    );
+
+    let mut p = player(&cat, 10);
+    hold(&cat, &mut p, DailyKind::Xu);
+    let target = p.daily.quest.unwrap().target;
+    let mut out = Outcome::default();
+    battle_won(&cat, &mut p, &mob, true, &mut out);
+    picked_xu_khoa(&cat, &mut p, 0, &mut out);
+    assert!(
+        out.daily.is_empty(),
+        "chỉ thắng trận, chưa nhặt Xu khóa thì không tính"
+    );
+    picked_xu_khoa(&cat, &mut p, 30, &mut out);
+    used_item(&cat, &mut p, &mut out);
+    assert_eq!(
+        out.daily,
+        [News::Progress {
+            progress: 30,
+            target
+        }]
+    );
+    picked_xu_khoa(&cat, &mut p, 1_000_000, &mut out);
+    assert_eq!(p.daily.quest.unwrap().progress, target);
+
+    let mut p = player(&cat, 10);
+    hold(&cat, &mut p, DailyKind::Boss);
+    let mut out = Outcome::default();
+    battle_won(&cat, &mut p, &mob, true, &mut out);
+    assert!(
+        out.daily.is_empty(),
+        "quái thường không tính cho Tiêu diệt Boss"
+    );
+    battle_won(&cat, &mut p, &boss, false, &mut out);
+    assert_eq!(
+        out.daily,
+        [News::Progress {
+            progress: 1,
+            target: 1
+        }]
+    );
+}
+
+#[test]
+fn completing_pays_by_the_level_when_taken() {
+    let cat = cat();
+    let mut p = player(&cat, 12);
+    hold(&cat, &mut p, DailyKind::UseItem);
+    let mut out = Outcome::default();
+    assert_eq!(
+        act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap_err(),
+        "Nhiệm vụ chưa xong: Sử dụng 0/3 vật phẩm trong trận đấu"
+    );
+    for _ in 0..3 {
+        used_item(&cat, &mut p, &mut out);
+    }
+    assert_eq!(
+        menu(&cat, &p, 102, DAY).unwrap().actions,
+        [
+            (COMPLETE, "Hoàn thành nhiệm vụ"),
+            (CANCEL, "Hủy nhiệm vụ hiện tại")
+        ]
+    );
+    p.character.level = 25;
+    let (exp, xu) = cat.daily.reward(12);
+    let mut out = Outcome::default();
+    act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap();
+    assert_eq!(
+        out.daily,
+        [News::Done {
+            name: "Sử dụng vật phẩm".into(),
+            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
+        }]
+    );
+    assert_eq!(
+        (p.character.xu, p.character.xu_khoa),
+        (0, xu),
+        "thưởng Xu khóa"
+    );
+    assert_eq!(p.daily.quest, None);
+    assert!(out.character_changed);
+}

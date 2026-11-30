@@ -1,0 +1,220 @@
+//! Toàn bộ `data/world.toml` đã kiểm, tra theo mã. Định dạng: docs/rules/world-data.md
+
+use serde::Deserialize;
+
+use super::*;
+use crate::match3::AiWeights;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalog {
+    pub start: Start,
+    /// `[mã vật phẩm, số lượng]`.
+    #[serde(default)]
+    pub start_items: Vec<(u32, u16)>,
+    #[serde(default)]
+    pub character: CharacterRules,
+    #[serde(default = "default_elements", rename = "element")]
+    pub elements: Vec<ElementDef>,
+    /// Mốc EXP tích luỹ bắt đầu mỗi cấp, thêm mốc chặn trên. Không khai thì `100 × cấp²` mỗi cấp, tối đa cấp 150.
+    #[serde(default)]
+    pub level_exp: Vec<u64>,
+    #[serde(default, rename = "item")]
+    pub items: Vec<ItemDef>,
+    #[serde(default, rename = "skill")]
+    pub skills: Vec<SkillDef>,
+    #[serde(default, rename = "map")]
+    pub maps: Vec<MapDef>,
+    #[serde(default, rename = "npc")]
+    pub npcs: Vec<NpcDef>,
+    #[serde(default, rename = "portal")]
+    pub portals: Vec<PortalDef>,
+    #[serde(default, rename = "mob")]
+    pub mobs: Vec<MobDef>,
+    #[serde(default, rename = "spawn")]
+    pub spawns: Vec<SpawnDef>,
+    #[serde(default)]
+    pub battle: BattleRules,
+    #[serde(default = "default_ai_tiers", rename = "ai_tier")]
+    pub ai_tiers: Vec<AiTier>,
+    #[serde(default = "default_ai_boss")]
+    pub ai_boss: AiWeights,
+    #[serde(default, rename = "quest")]
+    pub quests: Vec<QuestDef>,
+    #[serde(default)]
+    pub daily: crate::daily::DailyRules,
+    #[serde(default, rename = "world_boss")]
+    pub world_bosses: Vec<crate::boss::WorldBossDef>,
+    #[serde(default)]
+    pub ground: crate::ground::GroundRules,
+    #[serde(default, rename = "drop_band")]
+    pub drop_bands: Vec<crate::ground::DropBand>,
+    #[serde(default, rename = "shop")]
+    pub shops: Vec<crate::shops::ShopDef>,
+    #[serde(default)]
+    pub luong_exchange: crate::shops::ExchangeRules,
+    #[serde(default)]
+    pub smith: crate::smith::SmithRules,
+}
+
+pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
+
+pub const SAMPLE: &str = include_str!("../../../../tests/sample-world.toml");
+
+impl Catalog {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let cat: Catalog = toml::from_str(text).map_err(|e| format!("Sai cú pháp: {e}"))?;
+        let problems = cat.problems();
+        if problems.is_empty() {
+            Ok(cat)
+        } else {
+            Err(problems.join("\n"))
+        }
+    }
+
+    pub fn builtin() -> Self {
+        Self::parse(BUILTIN).expect("data/world.toml đi kèm phải hợp lệ (có test kiểm tra)")
+    }
+
+    /// Test dựa vào nội dung cụ thể dùng file này để không đổi theo dữ liệu thật.
+    pub fn sample() -> Self {
+        Self::parse(SAMPLE).expect("tests/sample-world.toml phải hợp lệ")
+    }
+
+    pub fn quest(&self, id: u32) -> Option<&QuestDef> {
+        self.quests.iter().find(|q| q.id == id)
+    }
+
+    pub fn npc(&self, id: u32) -> Option<&NpcDef> {
+        self.npcs.iter().find(|n| n.id == id)
+    }
+
+    pub fn map(&self, id: u16) -> Option<&MapDef> {
+        self.maps.iter().find(|m| m.id == id)
+    }
+
+    pub fn item(&self, id: u32) -> Option<&ItemDef> {
+        self.items.iter().find(|i| i.id == id)
+    }
+
+    pub fn item_name(&self, id: u32) -> String {
+        self.item(id)
+            .map_or_else(|| format!("Vật phẩm #{id}"), |i| i.name.clone())
+    }
+
+    pub fn max_durability(&self, id: u32) -> u32 {
+        self.item(id).map_or(0, ItemDef::max_durability)
+    }
+
+    pub fn stack(&self, id: u32) -> u16 {
+        self.item(id).map_or(1, |i| i.stack.max(1))
+    }
+
+    pub fn max_level(&self) -> u16 {
+        if self.level_exp.len() >= 2 {
+            (self.level_exp.len() - 1) as u16
+        } else {
+            150
+        }
+    }
+
+    /// `level` từ 1.
+    pub fn exp_to_next(&self, level: u16) -> u64 {
+        let l = level.clamp(1, self.max_level()) as usize;
+        match self.level_exp.get(l) {
+            Some(&to) => to - self.level_exp[l - 1],
+            None => 100 * (l as u64) * (l as u64),
+        }
+    }
+
+    pub fn element(&self, id: u8) -> Option<&ElementDef> {
+        self.elements.iter().find(|e| e.id == id)
+    }
+
+    pub fn skill(&self, id: u32) -> Option<&SkillDef> {
+        self.skills.iter().find(|k| k.id == id)
+    }
+
+    pub fn mob_ai<'a>(&'a self, m: &'a MobDef) -> &'a AiWeights {
+        if let Some(a) = &m.ai {
+            return a;
+        }
+        if m.boss {
+            return &self.ai_boss;
+        }
+        self.ai_tiers
+            .iter()
+            .find(|t| m.level <= t.max_level)
+            .or(self.ai_tiers.last())
+            .map_or(&self.ai_boss, |t| &t.ai)
+    }
+
+    pub fn mob_skills(&self, m: &MobDef) -> Vec<&SkillDef> {
+        match &m.skills {
+            Some(ids) => ids.iter().filter_map(|&id| self.skill(id)).collect(),
+            None => self
+                .skills
+                .iter()
+                .filter(|k| k.element == m.element)
+                .collect(),
+        }
+    }
+
+    pub fn mob_exp(&self, m: &MobDef) -> u64 {
+        m.exp.unwrap_or_else(|| {
+            let b = &self.battle;
+            (b.mob_exp_mul * (m.level as f64).powf(b.mob_exp_pow)).round() as u64
+        })
+    }
+
+    pub fn mob(&self, id: u32) -> Option<&MobDef> {
+        self.mobs.iter().find(|m| m.id == id)
+    }
+
+    pub fn world_boss(&self, spawn: u32) -> Option<&crate::boss::WorldBossDef> {
+        self.world_bosses.iter().find(|b| b.spawn == spawn)
+    }
+
+    pub fn spawn(&self, id: u32) -> Option<&SpawnDef> {
+        self.spawns.iter().find(|s| s.id == id)
+    }
+
+    pub fn portal(&self, id: u32) -> Option<&PortalDef> {
+        self.portals.iter().find(|p| p.id == id)
+    }
+
+    pub fn map_name(&self, id: u16) -> String {
+        self.map(id)
+            .map_or_else(|| format!("bản đồ {id}"), |m| m.name.clone())
+    }
+
+    pub fn inside(&self, map: u16, x: u16, y: u16) -> bool {
+        self.map(map).is_some_and(|m| x < m.width && y < m.height)
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        check_levels(self, &mut out);
+        duplicates(&mut out, "bản đồ", self.maps.iter().map(|m| m.id as u32));
+        duplicates(&mut out, "NPC", self.npcs.iter().map(|n| n.id));
+        duplicates(&mut out, "cổng", self.portals.iter().map(|p| p.id));
+        duplicates(&mut out, "quái", self.mobs.iter().map(|m| m.id));
+        duplicates(&mut out, "spawn", self.spawns.iter().map(|s| s.id));
+        duplicates(&mut out, "nhiệm vụ", self.quests.iter().map(|q| q.id));
+        check_items(self, &mut out);
+        check_elements(self, &mut out);
+        check_skills(self, &mut out);
+        check_map_names(self, &mut out);
+        check_mobs(self, &mut out);
+        self.number_problems(&mut out);
+        check_battle(self, &mut out);
+        check_places(self, &mut out);
+        check_quests(self, &mut out);
+        crate::daily::problems(self, &mut out);
+        crate::boss::problems(self, &mut out);
+        crate::ground::problems(self, &mut out);
+        crate::shops::problems(self, &mut out);
+        crate::smith::problems(self, &mut out);
+        out
+    }
+}

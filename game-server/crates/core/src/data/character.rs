@@ -1,0 +1,150 @@
+//! Hệ, công thức chỉ số chung và bảng EXP theo cấp. Luật: docs/rules/characters.md#chỉ-số
+
+use serde::Deserialize;
+
+use super::*;
+use crate::characters;
+
+/// Theo thứ tự trong gói tin và database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Potential {
+    Power = 0,
+    Agility = 1,
+    Inner = 2,
+    Vitality = 3,
+}
+
+/// Tiềm năng ở đây đã gồm phần đồ cộng.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ElementDef {
+    /// 1 Hỏa, 2 Lôi, 4 Thủy.
+    pub id: u8,
+    pub name: String,
+    pub start: [u16; 4],
+    /// Tấn công = ⌊`attack_mul` × tiềm năng `attack_stat` + `attack_power_mul` × Cường Lực + `attack_add`⌋ + đồ.
+    pub attack_stat: Potential,
+    pub attack_mul: f64,
+    #[serde(default)]
+    pub attack_power_mul: f64,
+    #[serde(default)]
+    pub attack_add: f64,
+    pub hp_per_vitality: u32,
+    pub accuracy_per_agility: f64,
+    pub evasion_per_agility: f64,
+    /// Chí mạng (%) = ⌊`crit_base` + Thân Pháp / `crit_agility_divisor`⌋ + đồ.
+    pub crit_agility_divisor: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CharacterRules {
+    /// Mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, và Thể Lực tự cộng.
+    pub points_per_level: u32,
+    pub skill_points_per_level: u32,
+    pub vitality_per_level: u32,
+    pub defense_per_agility: f64,
+    pub crit_base: f64,
+    pub heart_per_vitality: f64,
+    pub yin_per_sqrt_inner: f64,
+    pub peach_base: f64,
+    pub peach_per_power: f64,
+    pub mp_max: u32,
+}
+
+impl Default for CharacterRules {
+    fn default() -> Self {
+        CharacterRules {
+            points_per_level: 4,
+            skill_points_per_level: 1,
+            vitality_per_level: 1,
+            defense_per_agility: 0.5,
+            crit_base: 5.0,
+            heart_per_vitality: 0.35 / 3.0,
+            yin_per_sqrt_inner: 1.86 / 3.0,
+            peach_base: 12.4 / 3.0,
+            peach_per_power: 1.0 / 30.9,
+            mp_max: 100,
+        }
+    }
+}
+
+pub(crate) fn default_elements() -> Vec<ElementDef> {
+    let base = ElementDef {
+        id: 1,
+        name: "Hỏa".into(),
+        start: [20, 10, 10, 10],
+        attack_stat: Potential::Power,
+        attack_mul: 1.0,
+        attack_power_mul: 0.0,
+        attack_add: 0.0,
+        hp_per_vitality: 6,
+        accuracy_per_agility: 3.0,
+        evasion_per_agility: 2.0,
+        crit_agility_divisor: 8.0,
+    };
+    vec![
+        base.clone(),
+        ElementDef {
+            id: 2,
+            name: "Lôi".into(),
+            start: [10, 10, 20, 10],
+            attack_stat: Potential::Agility,
+            attack_mul: 0.8,
+            attack_power_mul: 0.15625,
+            hp_per_vitality: 4,
+            evasion_per_agility: 1.5,
+            ..base.clone()
+        },
+        ElementDef {
+            id: 4,
+            name: "Thủy".into(),
+            start: [10, 20, 10, 10],
+            attack_stat: Potential::Inner,
+            attack_mul: 1.3,
+            hp_per_vitality: 5,
+            accuracy_per_agility: 2.0,
+            evasion_per_agility: 3.0,
+            ..base
+        },
+    ]
+}
+
+pub(crate) fn check_levels(cat: &Catalog, out: &mut Vec<String>) {
+    let e = &cat.level_exp;
+    if !e.is_empty() && (e.len() < 2 || e[0] != 0 || e.windows(2).any(|w| w[0] >= w[1])) {
+        out.push("level_exp: phải bắt đầu bằng 0, tăng dần, ít nhất 2 mốc".into());
+    }
+    if e.len() > u16::MAX as usize || e.last().is_some_and(|&v| v > XU_MAX) {
+        out.push(format!(
+            "level_exp: tối đa {} mốc, mỗi mốc tối đa {XU_MAX}",
+            u16::MAX
+        ));
+    }
+}
+
+pub(crate) fn check_elements(cat: &Catalog, out: &mut Vec<String>) {
+    duplicates(out, "hệ", cat.elements.iter().map(|e| e.id as u32));
+    for id in characters::ELEMENT_IDS {
+        if cat.element(id).is_none() {
+            out.push(format!(
+                "thiếu [[element]] id = {id} (tạo nhân vật chọn được hệ này)"
+            ));
+        }
+    }
+    for e in &cat.elements {
+        if !characters::ELEMENT_IDS.contains(&e.id) {
+            out.push(format!(
+                "hệ {}: chỉ có hệ {:?}",
+                e.id,
+                characters::ELEMENT_IDS
+            ));
+        }
+        long(out, &format!("hệ {}", e.id), "tên", &e.name, NAME_MAX);
+    }
+}
+
+pub(crate) fn element_ok(cat: &Catalog, id: u8) -> bool {
+    id == 0 || cat.element(id).is_some()
+}

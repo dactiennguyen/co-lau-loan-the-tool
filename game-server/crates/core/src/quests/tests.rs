@@ -1,0 +1,316 @@
+use super::*;
+use crate::items::starter_bag;
+use crate::model::{BagItem, Character};
+
+fn talk_near(cat: &Catalog, p: &mut Player, npc: u32, out: &mut Outcome) -> Result<(), String> {
+    let n = cat.npc(npc).unwrap();
+    if n.map == p.character.map {
+        (p.character.x, p.character.y) = (n.x + 40, n.y);
+    }
+    talk(cat, p, npc, out)
+}
+
+fn player() -> Player {
+    Player {
+        character: Character {
+            id: 1,
+            username: "an".into(),
+            name: "Lý Công Uẩn".into(),
+            element: 1,
+            level: 1,
+            exp: 0,
+            hp: 100,
+            xu: 0,
+            map: 1,
+            x: 200,
+            y: 400,
+            appearance: [0; 6],
+            ..Default::default()
+        },
+        bag: starter_bag(&Catalog::sample()),
+        quests: Vec::new(),
+        equipment: Vec::new(),
+        skills: Vec::new(),
+        daily: Default::default(),
+    }
+}
+
+#[test]
+fn stat_skill_damage_and_duel_steps() {
+    use crate::data::{Requires, Reward};
+    let mut cat = Catalog::sample();
+    let npc = cat.npcs.iter().find(|n| n.map == 1).unwrap().id;
+    let (mob, other) = (cat.mobs[0].id, cat.mobs[1].id);
+    let say = |t: &str| Some(t.to_string());
+    cat.quests = vec![QuestDef {
+        id: 900,
+        name: "Thử Bước".into(),
+        description: String::new(),
+        giver: npc,
+        requires: Requires::default(),
+        steps: vec![
+            Step::Stat {
+                text: "Nâng điểm tiềm năng".into(),
+                say: say("Sức mạnh không chỉ đến từ thể lực."),
+            },
+            Step::Skill {
+                text: "Sử dụng điểm kỹ năng".into(),
+                say: None,
+            },
+            Step::Damage {
+                mob,
+                amount: 100,
+                text: "Gây 100 sát thương lên quái".into(),
+                say: None,
+            },
+            Step::Duel {
+                npc,
+                mob,
+                text: "Tỷ thí".into(),
+                say: say("Khá lắm."),
+            },
+        ],
+        reward: Reward {
+            exp: 10,
+            ..Default::default()
+        },
+    }];
+    let mut p = player();
+    refresh(&cat, &mut p, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((0, 0, false)));
+    battle_over(&cat, &mut p, mob, 500, true, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((0, 0, false)));
+    let mut out = Outcome::default();
+    added_points(&cat, &mut p, &mut out);
+    assert_eq!(
+        out.says,
+        [(npc, "Sức mạnh không chỉ đến từ thể lực.".to_string())]
+    );
+    assert_eq!(state(&p, 900), Some((1, 0, false)));
+    learned_skill(&cat, &mut p, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((2, 0, false)));
+    battle_over(&cat, &mut p, mob, 60, false, &mut Outcome::default());
+    battle_over(&cat, &mut p, other, 90, true, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((2, 60, false)));
+    battle_over(&cat, &mut p, mob, 60, true, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((3, 0, false)));
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, npc, &mut out).unwrap();
+    assert_eq!(
+        (out.duel, state(&p, 900)),
+        (Some((npc, mob)), Some((3, 0, false)))
+    );
+    battle_over(&cat, &mut p, mob, 0, false, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((3, 0, false)));
+    let mut out = Outcome::default();
+    battle_over(&cat, &mut p, mob, 0, true, &mut out);
+    assert_eq!(state(&p, 900), Some((4, 0, true)));
+    assert_eq!(out.says, [(npc, "Khá lắm.".to_string())]);
+    assert_eq!(out.completed, [(900, vec!["10 kinh nghiệm".to_string()])]);
+
+    cat.quests[0].steps.remove(0);
+    let mut p = player();
+    p.skills.push(crate::model::SkillLevel {
+        skill_id: 1000,
+        level: 1,
+    });
+    refresh(&cat, &mut p, &mut Outcome::default());
+    assert_eq!(state(&p, 900), Some((1, 0, false)));
+}
+
+#[test]
+fn the_original_main_chain_runs_from_2_to_45() {
+    let cat = Catalog::builtin();
+    for female in [false, true] {
+        let mut p = player();
+        p.character.appearance[0] = female as u8;
+        p.bag.clear();
+        let mut out = Outcome::default();
+        refresh(&cat, &mut p, &mut out);
+        assert_eq!(out.accepted, [2]);
+        let mut gifts: Vec<(u32, Vec<String>)> = Vec::new();
+        for _ in 0..2000 {
+            let Some(i) = p.quests.iter().position(|s| !s.done) else {
+                break;
+            };
+            let q = cat.quest(p.quests[i].quest_id).unwrap();
+            let step = q.steps[p.quests[i].step as usize].clone();
+            let mut out = Outcome::default();
+            match &step {
+                Step::Level { level, .. } => {
+                    let need = (p.character.level..*level)
+                        .map(|l| cat.exp_to_next(l))
+                        .sum::<u64>();
+                    characters::gain_exp(&mut p.character, need, &cat);
+                    refresh(&cat, &mut p, &mut out);
+                }
+                Step::Talk { npc, .. } | Step::Give { npc, .. } => {
+                    p.character.map = cat.npc(*npc).unwrap().map;
+                    talk_near(&cat, &mut p, *npc, &mut out).unwrap();
+                }
+                Step::Kill { mob, count, .. } => {
+                    for _ in 0..*count {
+                        battle_over(&cat, &mut p, *mob, 0, true, &mut out);
+                    }
+                }
+                Step::Damage { mob, amount, .. } => {
+                    battle_over(&cat, &mut p, *mob, *amount as u64 / 2, false, &mut out);
+                    battle_over(&cat, &mut p, *mob, *amount as u64, false, &mut out);
+                }
+                Step::Duel { npc, mob, .. } => {
+                    p.character.map = cat.npc(*npc).unwrap().map;
+                    talk_near(&cat, &mut p, *npc, &mut out).unwrap();
+                    assert_eq!(out.duel, Some((*npc, *mob)));
+                    battle_over(&cat, &mut p, *mob, 0, true, &mut out);
+                }
+                Step::Stat { .. } => added_points(&cat, &mut p, &mut out),
+                Step::Skill { .. } => learned_skill(&cat, &mut p, &mut out),
+                Step::Reach { map, .. } => entered_map(&cat, &mut p, *map, 100, 100, &mut out),
+            }
+            gifts.extend(out.completed);
+        }
+        let done: Vec<u32> = p
+            .quests
+            .iter()
+            .filter(|s| s.done)
+            .map(|s| s.quest_id)
+            .collect();
+        assert_eq!(done, (2..=45).collect::<Vec<_>>(), "nữ: {female}");
+        let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
+        assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu"]);
+        assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");
+        let q3 = &gifts.iter().find(|g| g.0 == 3).unwrap().1[2..];
+        if female {
+            assert_eq!(q3, ["1 Áo Lụa", "1 Giày Lụa", "1 Khăn Vòng"]);
+        } else {
+            assert_eq!(q3, ["1 Áo Hào Kiệt", "1 Giày Hào Kiệt", "1 Nón Lá"]);
+        }
+        let q4 = &gifts.iter().find(|g| g.0 == 4).unwrap().1[2..];
+        assert_eq!(q4, ["1 Nhẫn Trơn", "1 Dây Chuyền Trơn"]);
+        assert!(p.character.level >= 90, "cấp {}", p.character.level);
+    }
+}
+
+fn state(p: &Player, id: u32) -> Option<(u8, u32, bool)> {
+    p.quests
+        .iter()
+        .find(|q| q.quest_id == id)
+        .map(|q| (q.step, q.progress, q.done))
+}
+
+#[test]
+fn the_sample_chain_runs_until_the_battle_step() {
+    let cat = Catalog::sample();
+    let mut p = player();
+    let mut out = Outcome::default();
+    refresh(&cat, &mut p, &mut out);
+    assert_eq!(out.accepted, [1]);
+    assert_eq!(state(&p, 1), Some((0, 0, false)));
+
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, 2, &mut out).unwrap();
+    assert_eq!(state(&p, 1), Some((0, 0, false)));
+    assert!(out.says[0].1.contains("Chào cậu"));
+
+    for npc in [1, 2] {
+        talk_near(&cat, &mut p, npc, &mut Outcome::default()).unwrap();
+    }
+    assert_eq!(state(&p, 1), Some((2, 0, false)));
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, 1, &mut out).unwrap();
+    assert_eq!(state(&p, 1), Some((3, 0, true)));
+    assert_eq!(
+        out.completed,
+        [(
+            1,
+            vec![
+                "100 kinh nghiệm".into(),
+                "500 Xu".into(),
+                "5 Bình máu nhỏ".into()
+            ]
+        )]
+    );
+    assert_eq!((p.character.level, p.character.xu), (2, 500));
+    assert_eq!(items::count(&p.bag, 1), 15);
+    assert_eq!(out.accepted, [2]);
+    assert_eq!(state(&p, 2), Some((1, 0, false)));
+    assert!(out.character_changed && out.bag_changed && out.quests_changed);
+
+    talk_near(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
+    items::remove(&mut p.bag, 1, 12);
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, 2, &mut out).unwrap();
+    assert!(out.says[0].1.contains("3/5"));
+    assert_eq!(state(&p, 2), Some((2, 0, false)));
+    items::add(&cat, &mut p.bag, &[(1, 2)]);
+    talk_near(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
+    assert_eq!(items::count(&p.bag, 1), 0);
+    talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
+    assert_eq!(state(&p, 2), Some((4, 0, true)));
+    assert_eq!(p.character.level, 3);
+
+    talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
+    assert_eq!(state(&p, 3), Some((1, 0, false)));
+    battle_over(&cat, &mut p, 1, 0, true, &mut Outcome::default());
+    assert_eq!(state(&p, 3), Some((1, 0, false)), "chưa tới bước diệt quái");
+    entered_map(&cat, &mut p, 2, 96, 400, &mut Outcome::default());
+    assert_eq!(state(&p, 3), Some((2, 0, false)));
+    assert_eq!(
+        talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
+        "Hãy đến Làng Khởi Đầu để gặp Trưởng Làng"
+    );
+    assert_eq!(state(&p, 3), Some((2, 0, false)));
+    for _ in 0..4 {
+        battle_over(&cat, &mut p, 1, 0, true, &mut Outcome::default());
+    }
+    battle_over(&cat, &mut p, 2, 0, true, &mut Outcome::default());
+    assert_eq!(state(&p, 3), Some((2, 4, false)), "quái khác không tính");
+    battle_over(&cat, &mut p, 1, 0, true, &mut Outcome::default());
+    assert_eq!(state(&p, 3), Some((3, 0, false)));
+}
+
+#[test]
+fn no_reporting_from_afar() {
+    let cat = Catalog::sample();
+    let mut p = player(); // đứng ở (200, 400), Trưởng Làng ở (320, 400): cách 120 > 96
+    refresh(&cat, &mut p, &mut Outcome::default());
+    assert_eq!(
+        talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
+        "Hãy lại gần Trưởng Làng để nói chuyện"
+    );
+    assert_eq!(state(&p, 1), Some((0, 0, false)));
+    p.character.x = 224; // cách 96: vừa đủ gần
+    talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
+    assert_eq!(state(&p, 1), Some((1, 0, false)));
+}
+
+#[test]
+fn a_full_bag_keeps_the_reward_waiting() {
+    let cat = Catalog::sample();
+    let mut p = player();
+    p.bag = (0..items::BAG_CAPACITY)
+        .map(|slot| BagItem {
+            slot,
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            ..Default::default()
+        })
+        .collect();
+    refresh(&cat, &mut p, &mut Outcome::default());
+    for npc in [1, 2] {
+        talk_near(&cat, &mut p, npc, &mut Outcome::default()).unwrap();
+    }
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, 1, &mut out).unwrap();
+    assert_eq!(state(&p, 1), Some((3, 0, false)), "chờ nhận thưởng");
+    assert!(out.notices[0].starts_with("Túi đầy"));
+    assert_eq!((p.character.level, p.character.xu), (1, 0));
+
+    p.bag.pop();
+    let mut out = Outcome::default();
+    talk_near(&cat, &mut p, 1, &mut out).unwrap();
+    assert_eq!(state(&p, 1), Some((3, 0, true)));
+    assert_eq!(out.completed.len(), 1);
+    assert_eq!(p.character.level, 2);
+}

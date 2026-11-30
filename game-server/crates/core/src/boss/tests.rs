@@ -1,0 +1,357 @@
+use super::*;
+use std::sync::Arc;
+
+// 21/11/2026 21:00 giờ Việt Nam (14:00 UTC), giờ Bạch Hổ của BH2.
+const NINE_PM: u64 = 1_795_269_600_000;
+const MIN: u64 = 60_000;
+
+fn def(hp: u32) -> WorldBossDef {
+    WorldBossDef {
+        spawn: 9,
+        hp,
+        daily: None,
+        open_mins: 60,
+        top: 5,
+        tiers: vec![
+            BossTier {
+                min_level: 1,
+                max_level: 50,
+                threshold: 30,
+                reward: Prize {
+                    xu: 100,
+                    xu_khoa: 0,
+                    items: vec![(1, 1)],
+                },
+            },
+            BossTier {
+                min_level: 51,
+                max_level: u16::MAX,
+                threshold: 50,
+                reward: Prize {
+                    xu: 300,
+                    xu_khoa: 0,
+                    items: Vec::new(),
+                },
+            },
+        ],
+        top_reward: Prize {
+            xu: 1_000,
+            xu_khoa: 0,
+            items: Vec::new(),
+        },
+        killer_reward: Prize {
+            xu: 0,
+            xu_khoa: 0,
+            items: vec![(2, 3)],
+        },
+    }
+}
+
+fn open_pool(hp: u32) -> Pool {
+    Pool::new(def(hp), 30, NINE_PM)
+}
+
+#[test]
+fn hits_clamp_at_zero_and_the_boss_dies_once() {
+    let mut p = open_pool(100);
+    let s = p.join(1, "An", 10, NINE_PM).unwrap();
+    assert_eq!(
+        s,
+        Joined {
+            session: 1,
+            hp: 100,
+            max_hp: 100
+        }
+    );
+    p.join(2, "Bình", 60, NINE_PM).unwrap();
+    let h = p.hit(1, 1, 70, NINE_PM);
+    assert_eq!((h.credited, h.hp, h.killed, h.over), (70, 30, false, None));
+    let h = p.hit(1, 2, 45, NINE_PM + 1);
+    assert_eq!(
+        (h.credited, h.hp, h.killed, h.over),
+        (30, 0, true, Some(End::Killed))
+    );
+    let h = p.hit(1, 1, 50, NINE_PM + 2);
+    assert_eq!(
+        (h.credited, h.killed, h.over),
+        (0, false, Some(End::Killed))
+    );
+    assert_eq!(p.hp_of(1, NINE_PM + 2), Err(End::Killed));
+    assert_eq!(p.part(1).unwrap().damage, 70);
+    assert_eq!(p.part(2).unwrap().damage, 30);
+    let (events, _) = p.tick(NINE_PM + 3);
+    let ended: Vec<_> = events
+        .iter()
+        .filter(|e| matches!(e, Event::Ended { .. }))
+        .collect();
+    assert_eq!(ended.len(), 1, "đúng một lần boss chết");
+    assert!(matches!(
+        ended[0],
+        Event::Ended { end: End::Killed, killer: Some(k), .. } if k == "Bình"
+    ));
+    assert!(p.tick(NINE_PM + 4).0.is_empty());
+    assert_eq!(p.last_ended(), 1);
+    assert_eq!(
+        p.join(3, "Cường", 10, NINE_PM + 5),
+        Err(JoinError::Closed {
+            opens_at: NINE_PM + 1 + 30_000
+        })
+    );
+}
+
+#[test]
+fn concurrent_damage_is_atomic() {
+    let mut cat = Catalog::sample();
+    cat.world_bosses = vec![WorldBossDef {
+        spawn: 1,
+        ..def(10_007)
+    }];
+    let bosses = Arc::new(Bosses::new(&cat, NINE_PM));
+    for id in 1..=8 {
+        bosses
+            .get(1)
+            .unwrap()
+            .join(id, &format!("P{id}"), 10, NINE_PM)
+            .unwrap();
+    }
+    let threads: Vec<_> = (1..=8i64)
+        .map(|id| {
+            let b = bosses.clone();
+            std::thread::spawn(move || {
+                let (mut credited, mut kills) = (0u64, 0);
+                for k in 0..1000 {
+                    let h = b.get(1).unwrap().hit(1, id, 3 + id as u64, NINE_PM + k);
+                    credited += h.credited as u64;
+                    kills += h.killed as u32;
+                }
+                (credited, kills)
+            })
+        })
+        .collect();
+    let (total, kills) = threads
+        .into_iter()
+        .map(|t| t.join().unwrap())
+        .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+    assert_eq!(total, 10_007);
+    assert_eq!(kills, 1);
+    let pool = bosses.get(1).unwrap();
+    assert_eq!(pool.hp, 0);
+    let sum: u64 = (1..=8).map(|id| pool.part(id).unwrap().damage).sum();
+    assert_eq!(sum, 10_007);
+}
+
+#[test]
+fn hp_broadcasts_are_throttled_and_the_last_value_arrives() {
+    let mut p = open_pool(1_000);
+    p.join(1, "An", 10, NINE_PM).unwrap();
+    let t = NINE_PM;
+    assert_eq!(p.hit(1, 1, 10, t).broadcast.map(|s| s.hp), Some(990));
+    assert_eq!(p.hit(1, 1, 10, t + 100).broadcast, None);
+    assert_eq!(p.hit(1, 1, 10, t + 200).broadcast, None);
+    assert_eq!(p.tick(t + 250).1, None, "chưa tới lúc");
+    let s = p.tick(t + HP_EVERY_MS).1.unwrap();
+    assert_eq!((s.hp, s.fighting, s.players), (970, 1, 1));
+    assert_eq!(p.tick(t + 2 * HP_EVERY_MS).1, None, "không có gì mới");
+    p.hit(1, 1, 10, t + 2 * HP_EVERY_MS + 1);
+    p.hit(1, 1, 10, t + 2 * HP_EVERY_MS + 2);
+    let h = p.hit(1, 1, 5_000, t + 2 * HP_EVERY_MS + 3);
+    assert_eq!(h.broadcast.map(|s| s.hp), Some(0));
+    assert_eq!(p.tick(t + 10 * HP_EVERY_MS).1, None);
+}
+
+#[test]
+fn rewards_follow_damage_tiers_top_and_killer() {
+    let mut d = def(1_000);
+    d.top = 1;
+    let mut p = Pool::new(d, 30, NINE_PM);
+    let t = NINE_PM;
+    for (id, name, level) in [
+        (1, "An", 10),
+        (2, "Bình", 20),
+        (3, "Cường", 60),
+        (4, "Dũng", 70),
+    ] {
+        p.join(id, name, level, t).unwrap();
+    }
+    p.hit(1, 1, 40, t); // bậc 1, đủ ngưỡng 30
+    p.hit(1, 2, 400, t); // bậc 1
+    p.hit(1, 3, 20, t); // bậc 2, dưới ngưỡng 50
+    p.hit(1, 4, 60, t); // bậc 2, hạng 1
+    let h = p.hit(1, 1, 10_000, t + 1); // An kết liễu: còn 480
+    assert!(h.killed);
+    let due = p.due_payouts(t + 1);
+    let get = |id| due.iter().find(|d| d.1 == id).map(|d| d.2.clone());
+    let an = get(1).unwrap();
+    assert_eq!(
+        an.titles,
+        ["Quà tham gia bậc 1 (cấp 1–50)", "Hạng 1 bậc 1", "Kết liễu"]
+    );
+    assert_eq!(
+        an.prize,
+        Prize {
+            xu: 1_100,
+            xu_khoa: 0,
+            items: vec![(1, 1), (2, 3)]
+        }
+    );
+    assert_eq!(
+        an.gifts.iter().map(|g| g.kind).collect::<Vec<_>>(),
+        [GiftKind::Join, GiftKind::Top(1), GiftKind::Killer],
+        "mỗi phần quà một thư"
+    );
+    assert_eq!(an.started, NINE_PM);
+    let binh = get(2).unwrap();
+    assert_eq!(
+        binh.titles,
+        ["Quà tham gia bậc 1 (cấp 1–50)"],
+        "hạng 2 bậc 1 khi top = 1: không có quà top"
+    );
+    assert_eq!(binh.prize.xu, 100);
+    assert_eq!(get(3), None, "dưới ngưỡng");
+    assert_eq!(get(4).unwrap().prize.xu, 1_300);
+    assert_eq!(due.len(), 3);
+    assert!(
+        p.due_payouts(t + 10 * PAYOUT_RETRY_MS).is_empty(),
+        "mỗi phần quà lấy ra một lần"
+    );
+    p.retry_at(1, 4, get(4).unwrap(), t + 1 + PAYOUT_RETRY_MS);
+    assert!(p.due_payouts(t + 2).is_empty());
+    assert_eq!(p.due_payouts(t + 1 + PAYOUT_RETRY_MS).len(), 1);
+    let cat = Catalog::sample();
+    let m = an.gifts[0].mail(&cat, 9, "Bạch Hổ Thống Lĩnh", NINE_PM);
+    assert_eq!(m.title, "Quà tham gia Bạch Hổ Thống Lĩnh");
+    assert_eq!(
+        m.body,
+        "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 1-50"
+    );
+    assert_eq!(m.key, Some(format!("boss:9:{NINE_PM}:join")));
+    assert_eq!((m.xu, m.sender.as_str()), (100, crate::mail::SYSTEM));
+    assert_eq!((m.items[0].item_id, m.items[0].locked), (1, true));
+    let k = an.gifts[2].mail(&cat, 9, "Bạch Hổ Thống Lĩnh", NINE_PM);
+    assert_eq!(k.title, "Quà kết liễu Bạch Hổ Thống Lĩnh");
+    assert_eq!((k.items[0].item_id, k.items[0].qty), (2, 3));
+
+    let b = p.board(9, 3);
+    assert_eq!((b.state, b.session, b.hp, b.max_hp), (1, 1, 0, 1_000));
+    let k = b.killer.clone().unwrap();
+    assert_eq!((k.name.as_str(), k.tier, k.damage), ("An", 1, 520));
+    assert_eq!(b.tiers[0].rows[0].name, "An");
+    assert_eq!(b.tiers[1].max_level, 0, "bậc cuối không giới hạn");
+    assert_eq!(
+        b.tiers[1]
+            .rows
+            .iter()
+            .map(|r| (r.rank, r.name.as_str(), r.damage))
+            .collect::<Vec<_>>(),
+        [(1, "Dũng", 60), (2, "Cường", 20)]
+    );
+    assert_eq!(
+        b.me,
+        Some(Mine {
+            tier: 2,
+            rank: 2,
+            damage: 20,
+            reached: false
+        })
+    );
+}
+
+#[test]
+fn a_daily_boss_opens_escapes_and_comes_back() {
+    let mut d = def(1_000);
+    d.daily = Some("21:00".into());
+    let mut p = Pool::new(d.clone(), 30, NINE_PM - 60 * MIN);
+    assert_eq!(p.phase, Phase::Waiting);
+    assert_eq!(
+        p.join(1, "An", 10, NINE_PM - MIN),
+        Err(JoinError::Closed { opens_at: NINE_PM })
+    );
+    let (events, _) = p.tick(NINE_PM);
+    assert_eq!(events, [Event::Opened { session: 1 }]);
+    p.join(1, "An", 10, NINE_PM + MIN).unwrap();
+    p.hit(1, 1, 999, NINE_PM + MIN);
+    assert_eq!(p.hp_of(1, NINE_PM + 60 * MIN), Err(End::Escaped));
+    let (events, _) = p.tick(NINE_PM + 60 * MIN);
+    assert!(matches!(
+        events[..],
+        [Event::Ended {
+            end: End::Escaped,
+            killer: None,
+            ..
+        }]
+    ));
+    assert!(p.due_payouts(NINE_PM + 120 * MIN).is_empty());
+    assert_eq!(p.next_open, NINE_PM + 24 * 60 * MIN, "21:00 hôm sau");
+    let (events, _) = p.tick(NINE_PM + 24 * 60 * MIN);
+    assert_eq!(events, [Event::Opened { session: 2 }]);
+    assert_eq!(p.hp, 1_000);
+    assert!(p.part(1).is_none(), "phiên mới, bảng mới");
+    let mut q = Pool::new(d, 30, NINE_PM + 30 * MIN);
+    assert_eq!(q.phase, Phase::Open);
+    assert!(
+        q.tick(NINE_PM + 30 * MIN).0.is_empty(),
+        "mở lúc chạy không báo"
+    );
+    assert_eq!(q.hp_of(1, NINE_PM + 60 * MIN - 1), Ok(1_000));
+    assert_eq!(q.hp_of(1, NINE_PM + 60 * MIN), Err(End::Escaped));
+}
+
+#[test]
+fn without_a_schedule_the_boss_respawns() {
+    let mut p = open_pool(10);
+    p.join(1, "An", 10, NINE_PM).unwrap();
+    assert!(p.hit(1, 1, 10, NINE_PM).killed);
+    assert_eq!(p.board(9, 1).next_open, NINE_PM + 30_000);
+    assert_eq!(p.hp_of(1, NINE_PM + 29_999), Err(End::Killed));
+    let (events, _) = p.tick(NINE_PM + 30_000);
+    assert_eq!(events[1..], [Event::Opened { session: 2 }]);
+    assert_eq!(p.hp_of(1, NINE_PM + 30_001), Err(End::Killed));
+    assert_eq!(p.hp_of(2, NINE_PM + 30_001), Ok(10));
+    assert_eq!(p.hit(1, 1, 5, NINE_PM + 30_002).credited, 0);
+    assert_eq!(
+        p.join(2, "Bình", 0, NINE_PM + 30_003),
+        Err(JoinError::TooLow { min_level: 1 })
+    );
+}
+
+#[test]
+fn the_bach_ho_defaults_are_the_measured_tiers() {
+    let d: WorldBossDef = toml::from_str("spawn = 1\nhp = 4000000\ndaily = \"21:00\"").unwrap();
+    assert_eq!(d.daily_minute(), Some(Ok(21 * 60)));
+    assert_eq!((d.open_mins, d.top), (60, 5));
+    let tiers: Vec<_> = d
+        .tiers
+        .iter()
+        .map(|t| (t.min_level, t.max_level, t.threshold))
+        .collect();
+    assert_eq!(
+        tiers,
+        [
+            (30, 50, 3_000),
+            (51, 100, 12_000),
+            (101, 150, 30_000),
+            (151, u16::MAX, 30_000)
+        ]
+    );
+    assert_eq!(d.tier_of(29), None);
+    assert_eq!(d.tier_of(68), Some(2));
+    assert_eq!(d.tier_label(4), "cấp 151+");
+    assert_eq!(
+        (d.tier_range(2), d.tier_range(4)),
+        ("51-100".into(), "151+".into())
+    );
+    // Đo BH2 (bậc 2): 5.000 Xu khóa + 1 Đá cấp 5.
+    assert_eq!(
+        d.tiers[1].reward,
+        Prize {
+            xu: 0,
+            xu_khoa: 5_000,
+            items: vec![(STONE_5, 1)]
+        }
+    );
+    let bad = WorldBossDef {
+        daily: Some("9h".into()),
+        ..d
+    };
+    assert!(bad.daily_minute().unwrap().is_err());
+}

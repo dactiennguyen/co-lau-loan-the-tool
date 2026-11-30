@@ -1,0 +1,17 @@
+//! Thân gói server gửi xuống theo tính năng, và `client` cho test, client thử (README.md, bảng giao thức).
+
+pub(crate) mod auth;
+pub(crate) mod battle;
+pub(crate) mod boss;
+pub(crate) mod character;
+pub(crate) mod daily;
+pub(crate) mod ground;
+pub(crate) mod mail;
+pub(crate) mod map;
+pub(crate) mod market;
+pub(crate) mod players;
+pub(crate) mod quests;
+pub(crate) mod smith;
+
+#[cfg(test)]
+mod snapshots;

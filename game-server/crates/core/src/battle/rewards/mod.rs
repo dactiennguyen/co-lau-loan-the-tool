@@ -1,0 +1,109 @@
+//! Kết quả trận ghi vào nhân vật; hao độ bền sau trận. Luật: docs/rules/battle.md#phần-thưởng
+
+use super::{Battle, BattleResult};
+use crate::characters;
+use crate::data::{Catalog, MobDef};
+use crate::inventory;
+use crate::items;
+use crate::model::Player;
+use crate::quests::{self, Outcome};
+use crate::stats;
+
+/// Đồ rơi không ở đây: rơi xuống đất (`ground`).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Rewards {
+    pub exp: u64,
+    pub xu: u64,
+    pub lost_exp: u64,
+}
+
+pub fn apply_result(
+    cat: &Catalog,
+    p: &mut Player,
+    b: &Battle,
+    mob: &MobDef,
+    out: &mut Outcome,
+) -> Rewards {
+    apply_result_at(cat, p, b, mob, inventory::now_ms(), out)
+}
+
+/// `now` là ms Unix.
+pub fn apply_result_at(
+    cat: &Catalog,
+    p: &mut Player,
+    b: &Battle,
+    mob: &MobDef,
+    now: u64,
+    out: &mut Outcome,
+) -> Rewards {
+    let result = b.result.unwrap_or(BattleResult::Fled);
+    let rules = &cat.battle;
+    let st = stats::of(cat, p);
+    let c = &mut p.character;
+    c.hp = match result {
+        BattleResult::Lost => (st.max_hp as u64 * rules.lose_hp_percent as u64 / 100).max(1) as u32,
+        _ => b.player.hp.clamp(1, st.max_hp),
+    };
+    out.character_changed = true;
+    let mut r = Rewards::default();
+    // Boss thế giới: quà chia theo sát thương khi boss chết (`boss`), không thưởng theo trận.
+    let world = cat.world_boss(b.spawn_id).is_some();
+    if result == BattleResult::Lost && !mob.boss && !world {
+        let lose = (rules.lose_exp_mul * (c.level as f64).powf(rules.lose_exp_pow)).round() as u64;
+        r.lost_exp = lose.min(c.exp);
+        c.exp -= r.lost_exp;
+        out.notices
+            .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+    }
+    if result != BattleResult::Won {
+        quests::battle_over(cat, p, mob.id, b.dealt, false, out);
+        return r;
+    }
+    if world {
+        quests::battle_over(cat, p, mob.id, b.dealt, true, out);
+        crate::daily::battle_won(cat, p, mob, false, out);
+        return r;
+    }
+    let d = c.level as i32 - mob.level as i32;
+    if d <= rules.reward_max_gap as i32 {
+        let factor = if d > 0 {
+            (1.0 - rules.exp_gap_penalty * d as f64).max(0.0)
+        } else {
+            1.0 + rules.exp_gap_bonus * (-d).min(rules.exp_bonus_levels as i32) as f64
+        };
+        r.exp = (cat.mob_exp(mob) as f64 * factor).round() as u64 + b.exp;
+        if inventory::exp_x2_left(c, now) > 0 {
+            r.exp = r.exp.saturating_mul(inventory::EXP_X2);
+        }
+        r.xu = mob.xu + b.xu;
+    } else {
+        out.notices.push(format!(
+            "Cao hơn {} quá {} cấp: không có thưởng",
+            mob.name, rules.reward_max_gap
+        ));
+    }
+    c.xu = c.xu.saturating_add(r.xu);
+    if characters::gain_exp(c, r.exp, cat) > 0 {
+        stats::refill(cat, p);
+        out.notices.push(format!("Lên cấp {}!", p.character.level));
+    }
+    quests::battle_over(cat, p, mob.id, b.dealt, true, out);
+    let rewarded = d <= rules.reward_max_gap as i32;
+    crate::daily::battle_won(cat, p, mob, rewarded, out);
+    r
+}
+
+/// Món vừa hỏng thôi cộng chỉ số nên HP được giới hạn lại.
+pub fn wear_after(cat: &Catalog, p: &mut Player, extra: &[u32; 6], out: &mut Outcome) {
+    if p.equipment.is_empty() {
+        return;
+    }
+    let notices = items::wear(cat, p, extra);
+    stats::clamp(cat, p);
+    out.notices.extend(notices);
+    out.durability_changed = true;
+    out.character_changed = true;
+}
+
+#[cfg(test)]
+mod tests;

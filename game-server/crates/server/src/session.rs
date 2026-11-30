@@ -1,0 +1,360 @@
+//! `Shared`, `Conn` và việc dùng chung `act`, `plain`, `send_outcome` (`docs/rules/storage.md`).
+
+use tokio::sync::Semaphore;
+
+use crate::limits::{Guard, Limits};
+use crate::packets::character::{
+    bag_body, bag_slots_body, durability_body, effects_body, equipment_body, info_body,
+    skills_body, BAG_SLOTS_MAX,
+};
+use crate::packets::quests::quests_body;
+use crate::prelude::*;
+use crate::presence::Presence;
+
+/// Không nhận gói nào trong chừng này thì đóng kết nối (client nên Ping mỗi ~20 giây).
+pub const IDLE: Duration = Duration::from_secs(60);
+
+pub const MAX_LOGIN_FAILS: u32 = 5;
+
+pub const SERVER_NAME: &str = "game-server";
+
+/// Ghi một gói lâu hơn thế này (client không đọc) thì đóng kết nối.
+pub const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+
+#[derive(Clone)]
+pub struct Shared {
+    pub store: Arc<dyn Store>,
+    pub today: fn() -> Date,
+    /// Số lần băm mật khẩu cùng lúc, tối đa bằng số nhân CPU: Login dồn dập chỉ xếp hàng, không chiếm hết CPU.
+    pub hashing: Arc<Semaphore>,
+    pub catalog: Arc<Catalog>,
+    pub layouts: Arc<Layouts>,
+    pub walk_speed: u32,
+    pub mobs: Arc<Mobs>,
+    pub next_conn: Arc<AtomicU64>,
+    pub seed: Option<u64>,
+    pub presence: Arc<Presence>,
+    pub limits: Arc<Guard>,
+    pub bosses: Arc<crate::tasks::boss::Bosses>,
+    pub ground: Arc<game_core::ground::Ground>,
+}
+
+impl Shared {
+    pub fn new(store: Arc<dyn Store>) -> Self {
+        Self::with_today(store, Date::today_vn).with_limits(Limits::default())
+    }
+
+    pub fn with_today(store: Arc<dyn Store>, today: fn() -> Date) -> Self {
+        let cpus = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let catalog = Catalog::builtin();
+        Self {
+            bosses: Arc::new(crate::tasks::boss::Bosses::new(
+                &catalog,
+                inventory::now_ms(),
+            )),
+            ground: Arc::new(game_core::ground::Ground::new(catalog.ground.clone())),
+            store,
+            today,
+            hashing: Arc::new(Semaphore::new(cpus)),
+            catalog: Arc::new(catalog),
+            layouts: Arc::new(Layouts::builtin()),
+            walk_speed: movement::WALK_SPEED,
+            mobs: Arc::new(Mobs::default()),
+            next_conn: Arc::new(AtomicU64::new(1)),
+            seed: None,
+            presence: Arc::new(Presence::default()),
+            // Test dựng bằng hàm này: không giới hạn, trừ khi đặt bằng `with_limits`.
+            limits: Arc::new(Guard::new(Limits::none())),
+        }
+    }
+
+    pub fn with_limits(mut self, limits: Limits) -> Self {
+        self.limits = Arc::new(Guard::new(limits));
+        self
+    }
+
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = Some(seed);
+        self
+    }
+
+    pub fn with_walk_speed(mut self, speed: u32) -> Self {
+        self.walk_speed = speed;
+        self
+    }
+
+    pub fn with_layouts(mut self, layouts: Layouts) -> Self {
+        self.layouts = Arc::new(layouts);
+        self
+    }
+
+    pub fn with_catalog(mut self, catalog: Catalog) -> Self {
+        self.bosses = Arc::new(crate::tasks::boss::Bosses::new(
+            &catalog,
+            inventory::now_ms(),
+        ));
+        self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
+        self.catalog = Arc::new(catalog);
+        self
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Conn {
+    pub(crate) id: u64,
+    pub(crate) hello: bool,
+    pub(crate) user: Option<String>,
+    pub(crate) character_id: Option<i64>,
+    pub(crate) pos: Option<Pos>,
+    pub(crate) fight: Option<Fight>,
+    pub(crate) login_fails: u32,
+    pub(crate) session: Option<crate::presence::Session>,
+    pub(crate) boss: Option<crate::handlers::boss::Link>,
+    pub(crate) rng: Option<game_core::rng::Rng>,
+}
+
+pub(crate) struct Fight {
+    pub(crate) battle: Battle,
+    /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
+    pub(crate) deadline: Option<Instant>,
+    pub(crate) boss: Option<u32>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Pos {
+    pub(crate) map: u16,
+    pub(crate) x: u16,
+    pub(crate) y: u16,
+    pub(crate) at: Instant,
+    pub(crate) dirty: bool,
+    /// Trạng thái di chuyển (`movement::state`) và hướng nhìn (0 trái, 1 phải) client gửi gần nhất.
+    pub(crate) state: u8,
+    pub(crate) facing: u8,
+    /// Chân lúc đứng hay ở thang gần nhất (giới hạn độ cao nhảy).
+    pub(crate) ground_y: u16,
+    pub(crate) budget: movement::Budget,
+    /// Lúc bắt đầu nhảy (giới hạn thời gian ở trạng thái nhảy lên).
+    pub(crate) jump_at: Option<Instant>,
+}
+
+impl Pos {
+    pub(crate) fn arrive(map: u16, x: u16, y: u16) -> Self {
+        Self {
+            map,
+            x,
+            y,
+            at: Instant::now(),
+            dirty: false,
+            state: movement::state::STAND,
+            facing: 1,
+            ground_y: y,
+            budget: movement::Budget::default(),
+            jump_at: None,
+        }
+    }
+}
+
+/// Chỉ khi cỡ lưới khớp cỡ bản đồ trong `world.toml`; không thì chỉ kiểm biên và tốc độ.
+pub(crate) fn physics<'a>(cat: &Catalog, layouts: &'a Layouts, map: u16) -> Option<&'a MapLayout> {
+    let m = cat.map(map)?;
+    layouts
+        .get(map)
+        .filter(|l| l.size() == (m.width as u32, m.height as u32))
+}
+
+pub(crate) fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
+    if let Some(l) = physics(cat, layouts, c.map) {
+        c.y = movement::drop_to_ground(l, c.x, c.y);
+    }
+}
+
+pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
+    crate::handlers::fight::abandon(shared, conn, peer).await;
+    if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {
+        if pos.dirty {
+            let r = shared
+                .store
+                .update_player(
+                    id,
+                    Box::new(move |p| {
+                        let c = &mut p.character;
+                        (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+                    }),
+                )
+                .await;
+            if let Err(e) = r {
+                eprintln!("[{peer}] không lưu được vị trí: {e:?}");
+            }
+        }
+    }
+    conn.character_id = None;
+    conn.pos = None;
+    // Bỏ phiên sau khi đã lưu: kết nối mới của cùng nhân vật chờ việc này mới đọc nhân vật.
+    conn.session = None;
+}
+
+/// `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.
+pub(crate) async fn act<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    f: F,
+) -> Result<Option<(Player, Outcome)>, String>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+{
+    let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
+        return fail(w, "Chưa vào game").await.map(|()| None);
+    };
+    let cat = shared.catalog.as_ref();
+    let layouts = shared.layouts.as_ref();
+    let mut out = Outcome::default();
+    let mut snap: Option<Player> = None;
+    let mut refused = None;
+    let r = shared
+        .store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let c = &mut p.character;
+                (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
+                let before = p.clone();
+                if let Err(e) = f(cat, p, &mut out) {
+                    *p = before;
+                    out = Outcome::default();
+                    refused = Some(e);
+                } else if out.bag_changed {
+                    out.bag_before = Some(before.bag);
+                }
+                let c = &mut p.character;
+                if (c.map, c.x, c.y) != (pos.map, pos.x, pos.y) {
+                    land(cat, layouts, c);
+                }
+                snap = Some(p.clone());
+            }),
+        )
+        .await;
+    let Some(p) = snap.filter(|_| r.is_ok()) else {
+        eprintln!("[{peer}] lỗi database: {r:?}");
+        return fail(w, SERVER_ERROR).await.map(|()| None);
+    };
+    let c = &p.character;
+    let moved = (c.map, c.x, c.y) != (pos.map, pos.x, pos.y);
+    conn.pos = Some(if moved {
+        Pos::arrive(c.map, c.x, c.y)
+    } else {
+        Pos {
+            dirty: false,
+            ..pos
+        }
+    });
+    presence::update(shared, conn, Some(c.level));
+    if let Some(e) = refused {
+        notice(w, &e).await?;
+        return Ok(None);
+    }
+    Ok(Some((p, out)))
+}
+
+pub(crate) async fn plain<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    f: F,
+) -> Result<(), String>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+{
+    if let Some((p, out)) = act(w, shared, conn, peer, f).await? {
+        send_outcome(w, &shared.catalog, &p, &out, true).await?;
+    }
+    Ok(())
+}
+
+pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Result<(), String> {
+    send(w, s2c::NOTICE, &Writer::new().str(text).into_bytes()).await
+}
+
+pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    cat: &Catalog,
+    before: Option<&[BagItem]>,
+    bag: &[BagItem],
+) -> Result<(), String> {
+    if let Some(old) = before {
+        let slots = items::changed_slots(old, bag);
+        if slots.len() <= BAG_SLOTS_MAX {
+            if !slots.is_empty() {
+                send(w, s2c::BAG_SLOTS, &bag_slots_body(cat, &slots)).await?;
+            }
+            return Ok(());
+        }
+    }
+    send(w, s2c::BAG, &bag_body(cat, bag)).await
+}
+
+/// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật.
+pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    cat: &Catalog,
+    p: &Player,
+    out: &Outcome,
+    resend: bool,
+) -> Result<(), String> {
+    for (npc, text) in &out.says {
+        let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
+        let body = Writer::new().u32(*npc).str(name).str(text).into_bytes();
+        send(w, s2c::NPC_SAY, &body).await?;
+    }
+    for (id, lines) in &out.completed {
+        let name = cat.quest(*id).map_or("", |q| q.name.as_str());
+        let body = lines
+            .iter()
+            .fold(
+                Writer::new().u32(*id).str(name).u8(lines.len() as u8),
+                |w, l| w.str(l),
+            )
+            .into_bytes();
+        send(w, s2c::QUEST_DONE, &body).await?;
+    }
+    for n in &out.notices {
+        send(w, s2c::NOTICE, &Writer::new().str(n).into_bytes()).await?;
+    }
+    for d in &out.daily {
+        send(
+            w,
+            s2c::DAILY_QUEST,
+            &crate::packets::daily::news_body(cat, d),
+        )
+        .await?;
+    }
+    if resend {
+        if out.character_changed {
+            send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
+        }
+        if out.bag_changed {
+            send_bag(w, cat, out.bag_before.as_deref(), &p.bag).await?;
+        }
+        if out.equipment_changed {
+            send(w, s2c::EQUIPMENT, &equipment_body(cat, p)).await?;
+        }
+        if out.skills_changed {
+            send(w, s2c::SKILLS, &skills_body(cat, p)).await?;
+        }
+        if out.quests_changed {
+            send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
+        }
+        if out.bag_changed || out.equipment_changed || out.durability_changed {
+            send(w, s2c::DURABILITY, &durability_body(cat, p)).await?;
+        }
+        if out.effects_changed {
+            let body = effects_body(&p.character, inventory::now_ms());
+            send(w, s2c::EFFECTS, &body).await?;
+        }
+    }
+    Ok(())
+}

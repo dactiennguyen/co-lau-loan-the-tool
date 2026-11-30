@@ -1,0 +1,138 @@
+//! `Store` trong bộ nhớ (mất khi tắt), cho test và chạy thử.
+
+mod mail;
+mod market;
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use game_core::model::{
+    name_key, Account, BagItem, Character, Daily, Equipped, Player, QuestProgress, SkillLevel,
+};
+
+use crate::{BoxFuture, Store, StoreError, Update};
+
+#[derive(Default)]
+pub struct MemoryStore {
+    inner: Mutex<Memory>,
+    /// Hòm thư, Chợ trời (`mail.rs`, `market.rs`). Thứ tự khoá: `inner` (trong `update_player`) → `market` → `mail`.
+    pub(crate) mail: Mutex<mail::MemoryMail>,
+    pub(crate) market: Mutex<market::MemoryMarket>,
+}
+
+#[derive(Default)]
+struct Memory {
+    accounts: HashMap<String, Account>,
+    characters: Vec<Character>,
+    bags: HashMap<i64, Vec<BagItem>>,
+    quests: HashMap<i64, Vec<QuestProgress>>,
+    equipment: HashMap<i64, Vec<Equipped>>,
+    skills: HashMap<i64, Vec<SkillLevel>>,
+    daily: HashMap<i64, Daily>,
+}
+
+impl Store for MemoryStore {
+    fn find_account<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Account>, StoreError>> {
+        let found = self.inner.lock().unwrap().accounts.get(username).cloned();
+        Box::pin(async move { Ok(found) })
+    }
+
+    fn insert_account(&self, account: Account) -> BoxFuture<'_, Result<(), StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let r = if m.accounts.contains_key(&account.username) {
+            Err(StoreError::UsernameTaken)
+        } else {
+            m.accounts.insert(account.username.clone(), account);
+            Ok(())
+        };
+        Box::pin(async move { r })
+    }
+
+    fn character<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Character>, StoreError>> {
+        let found = self
+            .inner
+            .lock()
+            .unwrap()
+            .characters
+            .iter()
+            .find(|c| c.username == username)
+            .cloned();
+        Box::pin(async move { Ok(found) })
+    }
+
+    fn insert_character(
+        &self,
+        mut character: Character,
+        bag: Vec<BagItem>,
+    ) -> BoxFuture<'_, Result<Character, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let key = name_key(&character.name);
+        let r = if m
+            .characters
+            .iter()
+            .any(|c| c.username == character.username)
+        {
+            Err(StoreError::HasCharacter)
+        } else if m.characters.iter().any(|c| name_key(&c.name) == key) {
+            Err(StoreError::NameTaken)
+        } else {
+            character.id = m.characters.len() as i64 + 1;
+            m.bags.insert(character.id, bag);
+            m.characters.push(character.clone());
+            Ok(character)
+        };
+        Box::pin(async move { r })
+    }
+
+    fn bag(&self, character_id: i64) -> BoxFuture<'_, Result<Vec<BagItem>, StoreError>> {
+        let mut items = self
+            .inner
+            .lock()
+            .unwrap()
+            .bags
+            .get(&character_id)
+            .cloned()
+            .unwrap_or_default();
+        items.sort_by_key(|i| i.slot);
+        Box::pin(async move { Ok(items) })
+    }
+
+    fn update_player<'a>(
+        &'a self,
+        character_id: i64,
+        f: Update<'a>,
+    ) -> BoxFuture<'a, Result<(), StoreError>> {
+        // Giữ khoá suốt lúc chạy `f`, như transaction của PgStore.
+        let mut m = self.inner.lock().unwrap();
+        let r = match m.characters.iter().position(|c| c.id == character_id) {
+            None => Err(StoreError::Backend(format!(
+                "không có nhân vật {character_id}"
+            ))),
+            Some(i) => {
+                let mut p = Player {
+                    character: m.characters[i].clone(),
+                    bag: m.bags.get(&character_id).cloned().unwrap_or_default(),
+                    quests: m.quests.get(&character_id).cloned().unwrap_or_default(),
+                    equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
+                    skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
+                    daily: m.daily.get(&character_id).copied().unwrap_or_default(),
+                };
+                f(&mut p);
+                m.characters[i] = p.character;
+                m.bags.insert(character_id, p.bag);
+                m.quests.insert(character_id, p.quests);
+                m.equipment.insert(character_id, p.equipment);
+                m.skills.insert(character_id, p.skills);
+                m.daily.insert(character_id, p.daily);
+                Ok(())
+            }
+        };
+        Box::pin(async move { r })
+    }
+}

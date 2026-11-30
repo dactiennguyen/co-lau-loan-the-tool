@@ -1,0 +1,53 @@
+# Lưu trữ: bảng, transaction, thứ tự khoá, migration
+
+Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy trong `Store::update_player`" của mục "Nhiệm vụ". Code ở `crates/storage/`: trait `Store` (gồm `MailStore`, `MarketStore`), `MemoryStore` (`memory/`, cho test và chạy thử, mất khi tắt), `PgStore` (`postgres/`, sqlx). Luật nhận thư, mua bán ở game-core ([mail.md](mail.md), [market.md](market.md)); storage chỉ đọc, ghi và khoá.
+
+## Migration
+
+`crates/storage/migrations/0001_accounts_characters.sql` … `0014_market.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+
+`PgStore` mở tối đa 10 kết nối tới PostgreSQL.
+
+## Bảng
+
+- `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
+- `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào tên hai ràng buộc này (lỗi 23505) để báo đúng lỗi khi hai người tạo cùng lúc.
+- `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
+- `characters` (0004): điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số. Nhân vật có trước được bù điểm của các cấp đã lên.
+- `characters` (0005): 4 tiềm năng thành `p_power`, `p_agility`, `p_inner`, `p_vitality` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực); điểm đã cộng được trả lại hết (`points = 4 × (cấp − 1)`) vì ý nghĩa đổi; bỏ cột `mp` (nội lực không giữ qua trận).
+- `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
+- `character_skills`: kỹ năng đã học (`character_id`, `skill_id`, `level`). 0006: bỏ 6 kỹ năng mẫu (mã dưới 1000), trả lại điểm đã tốn.
+- `character_quests`: tiến độ nhiệm vụ (`character_id`, `quest_id`, `step`, `progress`, `done`). Chỉ lưu tiến độ; nội dung nhiệm vụ ở `data/world.toml`.
+- 0007: xoá tiến độ 3 nhiệm vụ mẫu cũ, đưa mọi nhân vật về Làng Thanh Khê (1, 90, 640) khi nạp thế giới thật; 0011: xoá vật phẩm mẫu 5, 6 (đã bỏ khỏi `world.toml`) khỏi túi và đồ đang mặc.
+- 0008: `durability` của món trong túi và đang mặc (món có trước coi như đầy; server chặn về độ bền tối đa của `world.toml` lúc vào game), `characters.exp_x2_until` (ms Unix, giờ trôi cả lúc offline).
+- `character_daily` (0010): nhiệm vụ ngày, mỗi nhân vật một dòng: `day` (ngày giờ Việt Nam của các lượt đã nhận), `taken` (số lượt, kể cả lượt hủy), nhiệm vụ đang giữ (`quest_id`, NULL là không giữ), `quest_level` (cấp lúc nhận), `progress`, `target`. Chưa có dòng là chưa nhận lượt nào.
+- 0012: `characters.xu_khoa`, `luong`; thuộc tính món `locked`, `plus` (0–16), `element`, `quality` (0–3) ở `bag_items` và `equipment`. Đồ đang mặc từ trước coi như đã khoá (game gốc khoá khi mặc lần đầu).
+- `mails`, `mail_items` (0013): hòm thư. Mỗi thư thuộc một nhân vật (`id` tăng dần chung cả server), tiêu đề, nội dung, người gửi, `created_at`/`expires_at` (ms Unix, hạn có thể NULL), `read`, `claimed`, `xu`, `xu_khoa`, `luong`, `dedup_key` (duy nhất theo nhân vật khi có, chỉ mục `mails_dedup`); vật phẩm như ô túi (khoá, cấp, hệ, phẩm chất, độ bền).
+- `market_listings` (0014): Chợ trời, mỗi dòng một lần đăng: người bán (mã, tên lúc đăng), mục, món (như ô túi, không khoá), giá, `listed_at`, `expires_at`, `status` (0 đang bán, 1 đã bán, 2 thu hồi, 3 hết hạn), `buyer_id`, `closed_at`. Dòng không bị xoá khi đóng.
+
+Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
+
+## Một thao tác, một transaction
+
+Mỗi thao tác của người chơi chạy trong `Store::update_player`: đọc nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày; chạy `f`; rồi lưu phần đã đổi, **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Túi, đồ đang mặc, kỹ năng đổi thì xoá hết dòng cũ của nhân vật rồi ghi lại. Mỗi nhân vật chỉ một kết nối trong game ([multiplayer.md](multiplayer.md#mỗi-nhân-vật-một-kết-nối)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL). `MemoryStore` giữ khoá `inner` suốt lúc chạy `f`, như transaction.
+
+Phía server, `act` đặt vị trí server đang giữ vào nhân vật trước khi chạy `f`; `f` từ chối thì bỏ mọi thay đổi của nó, chỉ lưu vị trí. Lỗi database thì kết nối nhận Error "Lỗi máy chủ, thử lại sau" và bị đóng; nội dung lỗi chỉ ghi log.
+
+**Lỗi database không có nghĩa là chưa ghi.** Commit có thể đã xong mà vẫn báo lỗi. Vì vậy nhặt đồ trên đất mà gặp lỗi database thì món không được trả về đất (kẻo thành hai món), và quà boss dùng khoá chống trùng để thử lại ([boss.md](boss.md#thư-quà)).
+
+## Thứ tự khoá
+
+PostgreSQL, ở mọi đường có cả hai:
+
+1. Dòng nhân vật: `update_player` khoá `FOR UPDATE`; hòm thư và Chợ trời khoá `FOR NO KEY UPDATE` (`lock_purse`).
+2. Rồi dòng thư (`FOR UPDATE`, theo `id` giảm dần) hay dòng món đang bán (`FOR UPDATE`).
+
+`FOR NO KEY UPDATE` chặn `update_player` và đường khác của cùng nhân vật như nhau, nhưng không chặn khoá ngoại (`KEY SHARE`) của thư mới gửi tới nhân vật đó. Nhờ vậy người mua (giữ dòng mình rồi dòng món) gửi thư tiền cho người bán đang thu hồi chính món đó (giữ dòng người bán, chờ dòng món) không thành khoá vòng.
+
+Trả món hết hạn chỉ khoá dòng món, bằng `FOR UPDATE SKIP LOCKED` (món đang có người mua hay thu hồi thì để lần quét sau), mỗi lần 100 món một transaction; thư trả món chỉ lấy `KEY SHARE` trên dòng người bán.
+
+`MemoryStore`: `inner` (nhân vật, trong `update_player`) → `market` → `mail`. Gửi thư đi qua `update_player` để nhân vật không có thì báo lỗi như khoá ngoại của PostgreSQL.
+
+## Không nhận, không bán hai lần
+
+Nhận quà thư và mua bán ở Chợ trời đều chạy trong một transaction theo thứ tự khoá trên; lần sau thấy thư đã nhận hay món không còn `status = 0` ([mail.md](mail.md#không-nhận-hai-lần), [market.md](market.md#không-bán-hai-lần), có test trên PostgreSQL). Thư Chợ trời gửi cho người bán nằm trong cùng transaction với lần mua (`insert_mail` trên transaction đang mở). Gửi lại thư cùng `dedup_key` thì không thêm thư.

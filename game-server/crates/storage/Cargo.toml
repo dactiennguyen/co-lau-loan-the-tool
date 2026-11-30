@@ -1,0 +1,11 @@
+# Lưu trữ: trait theo nhóm, bản trong bộ nhớ và PostgreSQL, migration.
+[package]
+name = "game-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core.workspace = true
+sqlx.workspace = true

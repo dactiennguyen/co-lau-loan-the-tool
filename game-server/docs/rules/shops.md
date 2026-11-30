@@ -1,0 +1,51 @@
+# Cửa hàng, Đổi lượng
+
+Thay mục "Cửa hàng của game gốc, Đổi lượng" của README cũ (và các dòng Cửa hàng của mục "Vật phẩm, trang bị, chỉ số, cửa hàng"). Luật thuần ở `crates/core/src/shops/`, gói ở `crates/server/src/handlers/smith.rs` và `crates/server/src/packets/smith.rs`.
+
+## Cửa hàng của game gốc
+
+Lái Buôn (106) và Bà Tư Hạnh (103) bán đúng 14 cửa hàng của game gốc ([15-shops](../../../docs/app/events/15-shops.md)), mỗi cửa hàng một khối `[[shop]]` ở cuối `data/world.toml`, **sinh** bằng `python3 game-server/tools/shops-from-docs.py` từ bảng của 15-shops.md (sinh từ byte của `s2c/1190`) và `data/items.json`.
+
+```toml
+[[shop]]
+id = 6                # mã cửa hàng của game gốc (byte đầu của s2c/1190, 0–13)
+npc = 106
+name = "Dược phẩm"    # như dòng menu
+currency = 0          # loại tiền mặc định của các dòng: 0 Xu, 1 Xu khóa, 2 Lượng
+rows = [
+  { slot = 0, item = 0, price = 109 },                 # slot: ô cửa hàng (số gửi trong c2s/1190, không phải mã vật phẩm)
+  { slot = 4, item = 0, price = 120, currency = 1 },   # dòng có loại tiền riêng (Dược phẩm có cả dòng Xu lẫn Xu khóa)
+]
+```
+
+| NPC | Cửa hàng (mã) | Dòng |
+|---|---|---:|
+| Lái Buôn | Vũ khí [Xu] (0), Vũ khí [Xu khóa] (7), Dược phẩm (6), Cửa hàng [Lượng] (8) | 26, 26, 6, 14 |
+| Bà Tư Hạnh | Nón Nam, Nón Nữ, Giáp Nam, Giáp Nữ, Nhẫn, mỗi loại [Xu] (1–5) và [Xu khóa] (9–13) | 12, 11, 11, 11, 12 mỗi bản |
+
+- **Giá, ô, loại tiền** đúng từng dòng đo được (186 dòng). 7 dòng chưa bán vì server chưa có công dụng: Bình Huyết Linh (Rỗng), Băng Tâm, Tẩy Tủy Đan, Tẩy Kinh Đan, Vé may mắn, Túi vải cấp 1, 2.
+- **Khoá**: món mua bằng **Xu khóa** bị khoá giao dịch; bằng Xu hay Lượng thì không [Đo, Cẩm nang]. Trang bị mua về mang **hệ của người mua** [Cẩm nang: "luôn đúng hệ của người mua"; đo 1 món].
+- **Trang bị** mua từng cái: số lượng khác 1 thì "Số lượng không chính xác!" (game gốc trả đúng câu này khi mua 10 Đá cấp 6 lúc đá chưa chồng được, O1). Món chồng được mua tới 999 một lần.
+- Câu báo như game: "Bạn vừa mua thành công! 1 Nhẫn Trơn", "Không đủ Xu để thực hiện" (P5; với Xu khóa, Lượng là đoán theo câu đó), "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (J3).
+- Phải đứng gần NPC (3 ô), như nói chuyện (game gốc mua được ở mọi chỗ trong M1).
+- **71 trang bị** của cửa hàng (bậc 1, 21, 51) sinh cùng: tên, mã, ô mặc, cấp mặc, `gender` (Nón Nam/Nữ, Giáp Nam/Nữ), độ bền của items.json. **Chỉ số chính = giữa khoảng đo được** (Vũ khí sức tấn công 9 / 16 / 27, Nón phòng thủ 4 / 9 / 15, Giáp 7 / 11 / 16, Nhẫn sức tấn công 7 / 11 / 15); game gốc bốc ngẫu nhiên trong khoảng và thêm một chỉ số phụ ngẫu nhiên (Nhẫn Trơn J1: +1% chí mạng), ở đây cố định, không có phụ [Đoán]. Món đã có từ trước (đồ thưởng nhiệm vụ của `tools/world-from-data.py`, nay cũng có `gender`) giữ định nghĩa cũ. Không có giá bán lại (game gốc không có NPC mua lại đồ).
+
+## Cửa hàng của bộ mẫu, bán lại
+
+- `shop = [...]` của NPC (bộ mẫu `tests/sample-world.toml`) vẫn dùng được: một cửa hàng mã 65535 (`NPC_LIST_SHOP`, đứng sau các `[[shop]]` của NPC đó), bán bằng Xu theo `price` của vật phẩm, ô là mã vật phẩm.
+- Bán lại cho NPC (Sell, `inventory::sell`) là của project, theo `sell` của vật phẩm; game gốc không có. Chỉ món có `sell` > 0.
+- Dòng bán bằng Xu không được rẻ hơn giá NPC mua lại (`sell`), không thì mua bán vòng sinh Xu mãi; server kiểm lúc khởi động.
+
+## Đổi lượng
+
+`[luong_exchange]`, Hương Lão Trần Bá 102: "50 lượng nhận 50.000 Xu" hoặc "50 lượng nhận 55.000 Xu khóa" (lời menu "Con muốn đổi gì."), chọn là đổi ngay, không hỏi lại, **không giới hạn mỗi ngày** (đo 41 lần liền, NP1). Báo "Bạn vừa nhận được 55.000 Xu khóa" [Đo J3, G1]; thiếu Lượng: "Không đủ Lượng để thực hiện" [Đoán, game gốc chưa đo]. Vượt mức tối đa của ví thì từ chối, không cắt bớt. Gói LuongMenu (114) và LuongExchange (115).
+
+```toml
+[luong_exchange]
+npc = 102        # 0: không có
+luong = 50
+xu = 50000       # 0: không có lựa chọn này
+xu_khoa = 55000
+```
+
+Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2, vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.

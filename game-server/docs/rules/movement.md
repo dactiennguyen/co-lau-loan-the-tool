@@ -1,0 +1,105 @@
+# Đi lại, khoảng cách, lưới bản đồ
+
+Thay cho phần di chuyển và lưới của mục **Thế giới: bản đồ, NPC, cổng, di chuyển** trong `README.md` (bảng khoảng
+cách, Kiểm tra di chuyển, Lưới ô của bản đồ, Đối chiếu dữ liệu). Code: `crates/core/src/movement/`,
+`crates/core/src/layout/`, các hằng `TALK_RANGE`, `PORTAL_RANGE`, `CHALLENGE_RANGE` ở `crates/core/src/data/check.rs`.
+Phần nội dung `world.toml` (bản đồ, NPC, cổng): [world-data.md](world-data.md).
+
+Nhãn: **[Đo]** số đo hay đọc trong code game gốc, **[Suy luận]**, **[Đoán]**.
+
+## Đơn vị
+
+- Toạ độ là đơn vị server, 32 đơn vị = 1 ô lưới (như game). Đơn vị server = đơn vị client / 1,5.
+- Toạ độ là chỗ chân. Toạ độ hợp lệ `0 ≤ x < rộng`, `0 ≤ y < cao`.
+- Hitbox: rộng 25 đơn vị client (nửa bề ngang 8 đơn vị server, đứng ở mép ô vẫn tính), cao 48 đơn vị client
+  (32 đơn vị server). Chân cách mặt đứng tối đa 6 đơn vị server vẫn tính là đứng trên đó (client làm tròn từ đơn vị
+  client × 2/3).
+- Một tick của game gốc là 40 ms.
+
+## Không có báo cáo từ xa
+
+Server tự giữ vị trí nhân vật; mọi việc cần đứng gần đều tính theo vị trí đó (vị trí của gói Move đã kiểm), không theo
+vị trí client khai:
+
+| Việc | Điều kiện |
+|---|---|
+| Nói chuyện với NPC (TalkNpc), kể cả báo cáo, đưa vật phẩm, nhận thưởng, mua bán | cùng bản đồ, cách NPC tối đa 3 ô (96) |
+| Qua cổng (UsePortal) | cùng bản đồ, cách cổng tối đa 2 ô (64), đủ `min_level` |
+| Thách đấu quái | cách quái tối đa 3 ô (96) |
+| Đổi bản đồ | chỉ qua cổng |
+
+Game gốc không kiểm khoảng cách khi nói chuyện, nên bot gửi gói từ xa vẫn được [Đo]; ở đây không.
+
+## Kiểm tra di chuyển
+
+Client tự chạy vật lý như game gốc (`PlatformBody` của Unity,
+[06-map-mobs](../../../docs/app/events/06-map-mobs.md#đi-lại)) rồi gửi Move với chỗ chân và trạng thái; server chỉ nhận
+khi hợp lệ. Không hợp lệ thì server giữ vị trí cũ và gửi Position.
+
+**Trạng thái** (trường state của `c2s/1169`, `s2c/1262`, `sqlp.j` của game gốc) [Đo]: 0 đứng, 1 chạy, 2 leo thang,
+3 rời thang, 5 nhảy, 6 rơi, 7 chạm đất, 8 bám thang.
+
+**Loại ô** (lớp 2 của lưới, trường bit `com.mh.sqt` của game gốc) [Đo]: `0x10` mặt đứng (đất), `0x20` thang, `0x41`
+dốc lên bên phải, `0x42` dốc xuống bên phải, `0x08` đầu đi qua được. Ngoài bản đồ là không khí (chỉ có `0x08`).
+
+### Tốc độ
+
+- Ngang tối đa 217 đơn vị server/giây: game gốc chạy d(9) = 13 đơn vị client mỗi tick 40 ms (chỉ số di chuyển từ 20),
+  tức 13 / 1,5 / 0,04 ≈ 217 [Đo code: `sqlp.c(sqcc)`, `com.mh.sqes`].
+- Dọc tối đa 400: rơi nhanh nhất 16 đơn vị server mỗi tick (lực nhảy). Leo thang chậm hơn.
+- Tính theo thùng quãng đi của mỗi trục: thời gian giữa hai gói đổ vào thùng (tính tối đa 1 giây cho một lần Move),
+  mỗi bước trừ đi; thùng chứa tối đa một giây đi cộng 32 (lệch do trễ mạng, làm tròn). Vừa vào game hay qua cổng thì
+  thùng chỉ có phần lệch 32.
+- Gói đến dồn sau lúc mạng chậm (cách nhau gần 0 ms) vẫn được, vì thời gian chờ đã đổ vào thùng; đứng yên lâu rồi nhảy
+  xa vẫn bị chặn vì thùng có đáy. Client phải gửi vị trí ít nhất mỗi giây khi đang đi.
+
+### Theo lưới
+
+Chỉ khi bản đồ có lưới đúng cỡ `width` × `height` trong `world.toml` (có test kiểm cho thế giới thật); không thì chỉ
+kiểm biên và tốc độ. Luật đọc trong code game gốc
+([06-map-mobs](../../../docs/app/events/06-map-mobs.md#đi-lại)) [Đo]:
+
+- Đi ngang không có tường, chỉ có biên bản đồ.
+- Đứng, chạy, chạm đất thì chân ở mặt đứng (mép trên ô đất, mặt dốc, lệch tối đa 6) dưới giữa hay hai mép hitbox,
+  hoặc ở đáy bản đồ.
+- Rơi không xuyên qua mép trên một hàng ô đất phẳng có ở cả cột cũ lẫn cột mới. Nền chỉ chặn từ trên xuống; nhảy từ
+  dưới lên xuyên nền được. Rơi chéo qua góc bục, hay qua dốc, thì client không đứng lại (client chỉ đứng lại khi mép
+  hitbox ở trên ô đất lúc chân vừa qua mép ô), nên server không chặn.
+- Nhảy cao tối đa 16 + 15 + … + 1 = 136 đơn vị server (lực nhảy 16, trọng lực 1 mỗi tick). Nhảy hay rơi thì không cao
+  hơn chỗ đứng (hay thang) gần nhất server thấy quá 136 + 32, trừ khi ngay dưới chân trong tầm đó có mặt đứng hay thang
+  (chạm bục một tick rồi nhảy tiếp giữa hai gói: server không thấy lúc đứng trên bục). Chân chạm mặt đứng ở gói nào thì
+  chỗ đứng gần nhất cập nhật ở gói đó, kể cả khi gói ghi trạng thái khác.
+- Ở trạng thái nhảy lên tối đa 1,2 giây (game gốc: lực nhảy 16 giảm 1 mỗi tick là 16 tick = 0,64 s, cộng trễ mạng);
+  quá thì là lơ lửng. Đang rơi thì không đi lên.
+- Đi lên khi nhảy, rơi, chạm đất thì đầu (chân − 32) không vào ô thiếu bit `0x08` (trần).
+- Bám thang, leo thang thì thân ở ô thang; rời thang thì cách ô thang tối đa một ô.
+
+### Đáy bản đồ, vào bản đồ
+
+- Client đứng ở đáy bản đồ (cột không có nền bên dưới) là `y = cao`; server đổi thành `cao − 1`.
+- Gói Move bản cũ (không có trạng thái) bị coi là đứng hay chạy, nên ở bản đồ có lưới không gửi được vị trí trên
+  không: client Unity cần gửi bản mới.
+- Vào game và qua cổng thì server đặt chân xuống mặt đứng đầu tiên bên dưới, như client lúc mở bản đồ (chỗ xuất hiện
+  `(1, 90, 640)` thành `(1, 90, 672)` trên nền M1).
+- Vị trí được lưu vào database khi nói chuyện, qua cổng, đổi tài khoản và thoát.
+
+### Đối chiếu dữ liệu
+
+Trên 12 bản đồ có lưới, mọi NPC và cổng đều tới được khi đứng trên mặt đất; 11/416 chỗ quái đứng (tạm, game gốc cho
+quái đi lại) phải nhảy lên mới đủ gần để thách đấu. Chưa có: bay bằng cánh (client có, server chưa có món cánh), lưới
+M6. Người chơi khác cùng bản đồ: [multiplayer.md](multiplayer.md).
+
+## Lưới bản đồ
+
+Thư mục `data/maps/`. Server gửi cả lưới trong gói Map, như gói `s2c/11` của game gốc: client chỉ giữ ảnh, không giữ
+dữ liệu bản đồ. Lưới cũng là luật đi lại (ở trên). Bản đồ không có lưới thì gói Map không kèm lưới.
+
+- Mỗi file `<mã gốc>.bin` là lưới một bản đồ của game gốc, xuất từ gói `s2c/11` đã bắt bằng `npm run export:maps`
+  (18 file: 12 bản đồ thường M1, M2, M4, M5, M7, M8, M10–M14, M25 và 6 bản đồ sự kiện M15, M18–M21, M24).
+- `data/maps/maps.toml`: `[maps]` mã bản đồ của `world.toml` = tên file lưới (không có `.bin`). Mã bản đồ là số sau
+  "M", nên 12/13 bản đồ thật có lưới; M6 Tân Trạch chưa bắt được gói `s2c/11`.
+- Định dạng `.bin`, big-endian: `"CLMP"`, `u8` phiên bản 1, `u16` tileset, `u16` nền xa, `u16` nền gần, `u16` số hàng,
+  `u16` số cột, rồi ba lớp, mỗi lớp `hàng × cột` byte theo hàng từ trên xuống, mỗi byte một ô 32 đơn vị: hình (mã n là
+  ô n − 1 của ảnh tileset, 0 là trống), loại ô (mã nhiều nhất là không khí), lớp 3 (chưa rõ nghĩa)
+  ([06-map-mobs](../../../docs/app/events/06-map-mobs.md#vẽ-bản-đồ)).
+- Lưới phải vừa một gói Map: `3 × hàng × cột` cộng 16 KB cho phần đầu gói (tên, NPC, cổng) không vượt khung 64 KB.

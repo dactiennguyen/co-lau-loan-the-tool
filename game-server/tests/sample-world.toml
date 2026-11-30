@@ -1,19 +1,6 @@
 # Thế giới mẫu cho test (bản đồ, NPC, quái, vật phẩm, nhiệm vụ do project đặt), dùng qua `Catalog::sample()`.
 # Thế giới thật của server ở data/world.toml. Phần luật (nhân vật, hệ, kỹ năng, trận đấu) chép từ data/world.toml.
-# Dữ liệu thế giới: bản đồ, NPC, cổng, quái, nhiệm vụ. Server đọc file này lúc khởi động và kiểm tra hết (mã
-# trùng, NPC/cổng nằm ngoài bản đồ, NPC/quái/bản đồ/vật phẩm không có, nhiệm vụ yêu cầu lẫn nhau thành vòng…);
-# sai thì server báo lỗi và không chạy. Sửa xong thì khởi động lại server. Nội dung dưới đây là bộ mẫu của project.
-#
-# Toạ độ là đơn vị server, 32 đơn vị = 1 ô. Toạ độ hợp lệ: 0 ≤ x < width, 0 ≤ y < height.
-# Nói chuyện với NPC phải đứng trong 3 ô (96) quanh NPC; qua cổng phải đứng trong 2 ô (64) quanh cổng.
-#
-# Loại bước (kind):
-#   level  : đạt cấp `level`                       (tự xong khi đủ cấp)
-#   talk   : nói chuyện với NPC `npc`
-#   give   : đưa `count` vật phẩm `item` cho NPC `npc` (nói chuyện với NPC khi trong túi đủ; vật phẩm bị trừ)
-#   kill   : thắng `count` trận với quái `mob`
-#   reach  : vào bản đồ `map`
-# `say` (không bắt buộc): lời NPC khi bước talk/give xong.
+# Ghi chú định dạng từng phần ở data/world.toml.
 # Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
 
 # Chỗ nhân vật mới xuất hiện.
@@ -21,8 +8,7 @@ start = { map = 1, x = 200, y = 400 }
 # Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
 start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
 
-# Mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), mốc cuối là chặn trên của cấp cao nhất (cấp 251). Bảng của game
-# gốc: 249 cặp gửi trong gói kết thúc trận (cấp 3 là 150 → 300), cấp 1, 2 lấy từ hồ sơ nhân vật (0 → 50 → 150).
+# Mốc EXP tích luỹ bắt đầu mỗi cấp, như data/world.toml.
 level_exp = [
     0, 50, 150, 300, 500, 750, 1050, 1400, 1800, 2250,
     2750, 3350, 4050, 4850, 5750, 6682, 7761, 9001, 10417, 12025,
@@ -52,10 +38,7 @@ level_exp = [
     124510400, 2147483647,
 ]
 
-# Chỉ số: công thức đo trên game gốc (F2, docs/app/events/12-skills-items.md#chỉ-số-theo-tiềm-năng), khớp lại trên
-# 78 lần chụp chỉ số của 6 nhân vật.
-# Bốn tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Phần chung cho mọi hệ ở [character], phần riêng ở
-# [[element]]. Không khai thì dùng mặc định trong src/world.rs (cùng các số này).
+# Chỉ số và hệ: như data/world.toml.
 [character]
 points_per_level = 4            # mỗi cấp: 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1
 skill_points_per_level = 1
@@ -68,9 +51,6 @@ peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lự
 peach_per_power = 0.032362
 mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành); vào trận là 0, hết trận là mất
 
-# Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_power_mul × Cường Lực +
-# attack_add⌋ + đồ (attack_stat: power Cường Lực, agility Thân Pháp, inner Nội Lực). HP = hp_per_vitality × Thể Lực + đồ. Chính xác, né tránh =
-# hệ số × Thân Pháp + đồ. Không có luật khắc hệ (game gốc không đo được luật nào).
 [[element]]
 id = 1
 name = "Hỏa"
@@ -105,12 +85,7 @@ accuracy_per_agility = 2.0
 evasion_per_agility = 3.0
 crit_agility_divisor = 8.0
 
-# Vật phẩm. stack: số lượng tối đa một ô. price: giá mua ở cửa hàng; sell: giá cửa hàng mua lại (0 là không bán
-# được). use: công dụng khi dùng (hp hồi máu; hp_percent hồi % HP tối đa; mp thêm nội lực, chỉ dùng được trong trận;
-# exp_hours: x2 EXP thắng trận thêm N giờ, chỉ dùng ngoài trận, cộng dồn). equip: trang bị (slot: weapon, armor, hat,
-# shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner, vitality; cộng thẳng attack,
-# defense, hp, accuracy, evasion, crit; durability: độ bền tối đa, mặc định 60, 0 là không hỏng). repair = true: búa,
-# gói Repair tốn 1 cái để sửa một món về đầy độ bền.
+# Vật phẩm mẫu (các trường: data/world.toml).
 [[item]]
 id = 1
 name = "Bình máu nhỏ"
@@ -268,13 +243,7 @@ to_map = 1
 to_x = 1480
 to_y = 400
 
-# Kỹ năng: 3 cây × 9 kỹ năng × 20 cấp của game gốc (s2c/30, data/skills.json), sinh bằng
-# `python3 game-server/tools/skills-to-toml.py`. Mỗi số là một số cho mọi cấp hoặc mảng 20 số (cấp 1 trước):
-# points: điểm kỹ năng tốn để lên cấp đó; level: cấp nhân vật cần; mp: nội lực tốn (25 = 1 thành); requires: kỹ năng
-# phải học trước. Trong trận: damage (K) đánh W × (3 + số kiếm ăn được) + K; areas phá vùng width × height (cột ×
-# hàng), random phá quân ngẫu nhiên, rows/cols phá hàng ngang/dọc, fire biến quân thành kiếm lửa; viên bị phá tính như
-# viên ăn được; keep_turn: % cơ hội đi tiếp; heal_percent: hồi % HP tối đa. buff, weaken, drain, sap: hiệu ứng nhiều
-# lượt và có tỉ lệ, server chưa làm (chỉ hiện trong câu mô tả).
+# Kỹ năng của game gốc, sinh bằng `python3 game-server/tools/skills-to-toml.py` (các trường: data/world.toml).
 [[skill]]
 id = 1000
 name = "Hỏa Cầu Thuật"
@@ -587,17 +556,7 @@ mp = 100
 damage = [45, 53, 61, 69, 77, 85, 93, 101, 109, 117, 130, 138, 146, 154, 162, 170, 178, 186, 194, 202]
 areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11], max = [4, 5, 5, 6, 7, 8, 8, 10, 10, 11, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13] }
 
-# Quái: hệ (chỉ để hiện), Tấn công và P.Thủ tính sát thương như người chơi; accuracy, evasion là chính xác và né
-# tránh (quái game gốc: né tránh −400…−130, chính xác 150…400); heart, yin, peach là HP, nội lực, nộ mỗi viên tim,
-# âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
-# sao, vàng người chơi ăn trong trận). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
-# sao, vàng), như MobAiWeights bên Unity. drops: đồ rơi, chance là xác suất 0..1.
-# Hai quái mẫu theo thang quái thật cấp thấp: Gà Điên cấp 1 có 50 HP, Heo Mọi cấp 7 có 146 HP, Kẻ Gây Rối cấp 7
-# có Tấn công 18, P.Thủ 10; tim ~4,4, đào ~4,5, âm dương ~2,5 mỗi viên. Không khai exp thì EXP gốc theo cấp quái
-# (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
-# src/world.rs, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
-# skills: mã các kỹ năng quái dùng trong trận; không khai thì mọi kỹ năng cùng hệ (như game gốc: quái mang cả cây
-# kỹ năng của hệ), [] là không dùng kỹ năng.
+# Quái mẫu theo thang quái thật cấp thấp (các trường: data/world.toml).
 [[mob]]
 id = 1
 name = "Lợn Rừng"
@@ -704,9 +663,7 @@ min_level = 1
 threshold = 20
 reward = { xu = 50, items = [[1, 1]] }
 
-# Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
-# Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
-# đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
+# Luật trận đấu, như data/world.toml.
 [battle]
 turn_secs = 30          # mỗi lượt của người chơi; hết giờ mất lượt
 rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi về 0

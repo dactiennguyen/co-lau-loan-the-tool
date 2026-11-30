@@ -1,0 +1,191 @@
+//! Vòng chính của một kết nối: kiểm thứ tự gói rồi chuyển tới `handlers` (README.md, mục "Giao thức").
+
+use crate::handlers;
+use crate::limits::Bucket;
+use crate::net::Incoming;
+use crate::prelude::*;
+
+pub(crate) async fn run<W>(
+    rx: &mut Incoming,
+    w: &mut W,
+    shared: &Shared,
+    peer: SocketAddr,
+    conn: &mut Conn,
+) -> Result<(), String>
+where
+    W: AsyncWrite + Unpin,
+{
+    let mut idle_at = Instant::now() + IDLE;
+    let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
+    loop {
+        presence::update(shared, conn, None);
+        let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
+        let wake = [turn_at, presence::due(conn)]
+            .into_iter()
+            .flatten()
+            .fold(idle_at, Instant::min);
+        let got = tokio::select! {
+            // Gói của người khác ghi ra trước khi xử lý gói mới của client.
+            biased;
+            ev = presence::next(&mut conn.session) => {
+                presence::deliver(w, ev).await?;
+                continue;
+            }
+            _ = handlers::boss::ended(&mut conn.boss) => {
+                handlers::fight::boss_over(w, shared, conn, peer).await?;
+                continue;
+            }
+            got = rx.recv() => got,
+            _ = tokio::time::sleep_until(wake.into()) => {
+                let now = Instant::now();
+                if now >= idle_at {
+                    return Err("hết giờ chờ".into());
+                }
+                presence::flush(shared, conn, now);
+                if turn_at.is_some_and(|t| now >= t) {
+                    handlers::fight::turn_timeout(w, shared, conn, peer).await?;
+                }
+                continue;
+            }
+        };
+        let frame = match got {
+            None | Some(Err(FrameError::Closed)) => return Ok(()),
+            Some(Err(FrameError::BadLength(n))) => {
+                return fail(w, &format!("Độ dài gói sai: {n}")).await
+            }
+            Some(Err(FrameError::Io(e))) => return Err(e.to_string()),
+            Some(Ok(f)) => f,
+        };
+        idle_at = Instant::now() + IDLE;
+        if !bucket.take(Instant::now()) {
+            return fail(w, "Gửi gói quá nhanh").await;
+        }
+        if !conn.hello && frame.opcode != c2s::HELLO {
+            return fail(w, "Phải gửi Hello trước").await;
+        }
+        let in_game = matches!(
+            frame.opcode,
+            c2s::TALK_NPC
+                | c2s::MOVE
+                | c2s::USE_PORTAL
+                | c2s::CHALLENGE
+                | c2s::BATTLE_MOVE
+                | c2s::FLEE
+                | c2s::USE_ITEM
+                | c2s::EQUIP
+                | c2s::UNEQUIP
+                | c2s::ADD_POINTS
+                | c2s::OPEN_SHOP
+                | c2s::BUY
+                | c2s::SELL
+                | c2s::LEARN_SKILL
+                | c2s::BATTLE_SKILL
+                | c2s::REPAIR
+                | c2s::DROP_ITEM
+                | c2s::SORT_BAG
+                | c2s::CHAT
+                | c2s::DAILY_MENU
+                | c2s::DAILY_ACTION
+                | c2s::BOSS_BOARD
+                | c2s::PICK_UP
+                | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
+        ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode);
+        let needs_login = in_game
+            || matches!(
+                frame.opcode,
+                c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
+            );
+        if needs_login && conn.user.is_none() {
+            return fail(w, "Chưa đăng nhập").await;
+        }
+        if in_game && conn.pos.is_none() {
+            return fail(w, "Chưa vào game").await;
+        }
+        let blocked_in_battle = matches!(
+            frame.opcode,
+            c2s::TALK_NPC
+                | c2s::MOVE
+                | c2s::USE_PORTAL
+                | c2s::CHALLENGE
+                | c2s::ENTER_GAME
+                | c2s::EQUIP
+                | c2s::UNEQUIP
+                | c2s::ADD_POINTS
+                | c2s::OPEN_SHOP
+                | c2s::BUY
+                | c2s::SELL
+                | c2s::LEARN_SKILL
+                | c2s::REPAIR
+                | c2s::DROP_ITEM
+                | c2s::SORT_BAG
+                | c2s::DAILY_MENU
+                | c2s::DAILY_ACTION
+                | c2s::PICK_UP
+                | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
+        );
+        if blocked_in_battle && conn.fight.is_some() {
+            notice(w, "Đang trong trận").await?;
+            continue;
+        }
+        match frame.opcode {
+            c2s::HELLO
+            | c2s::REGISTER
+            | c2s::LOGIN
+            | c2s::PING
+            | c2s::ENTER_GAME
+            | c2s::CHARACTER_OPTIONS
+            | c2s::CREATE_CHARACTER => {
+                handlers::auth::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::TALK_NPC | c2s::MOVE | c2s::USE_PORTAL => {
+                handlers::world::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::CHALLENGE | c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL => {
+                handlers::fight::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::USE_ITEM
+            | c2s::EQUIP
+            | c2s::UNEQUIP
+            | c2s::ADD_POINTS
+            | c2s::SELL
+            | c2s::LEARN_SKILL
+            | c2s::REPAIR
+            | c2s::DROP_ITEM
+            | c2s::SORT_BAG => {
+                handlers::items::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::CHAT => {
+                handlers::chat::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::DAILY_MENU | c2s::DAILY_ACTION => {
+                handlers::daily::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::BOSS_BOARD => {
+                handlers::boss::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::PICK_UP => {
+                handlers::ground::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::OPEN_SHOP | c2s::BUY => {
+                handlers::smith::shop(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE => {
+                handlers::smith::handle(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => {
+                handlers::mail::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => {
+                handlers::market::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        }
+    }
+}

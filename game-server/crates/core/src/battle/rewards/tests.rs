@@ -1,0 +1,236 @@
+use super::*;
+use crate::battle::Fighter;
+use crate::model::Character;
+use crate::rng::Rng;
+
+fn player(level: u16, hp: u32) -> Player {
+    Player {
+        character: Character {
+            id: 1,
+            username: "an".into(),
+            name: "An".into(),
+            element: 1,
+            level,
+            exp: 0,
+            hp,
+            xu: 0,
+            map: 2,
+            x: 800,
+            y: 400,
+            appearance: [0; 6],
+            ..Default::default()
+        },
+        bag: crate::items::starter_bag(&Catalog::sample()),
+        quests: Vec::new(),
+        equipment: Vec::new(),
+        skills: Vec::new(),
+        daily: Default::default(),
+    }
+}
+
+fn battle_with(cat: &Catalog, result: BattleResult, hp: u32) -> Battle {
+    let mob = cat.mob(1).unwrap();
+    let f = Fighter {
+        hp,
+        max_hp: 100,
+        mp: 7,
+        max_mp: 100,
+        rage: 0,
+        level: 1,
+        attack: 20,
+        defense: 0,
+        accuracy: 0,
+        evasion: 0,
+        crit: 0,
+        heart: 3.0,
+        yin: 2.0,
+        peach: 5.0,
+    };
+    let mut b = Battle::new(1, mob, f, Rng::new(1));
+    b.exp = 10;
+    b.xu = 4;
+    b.result = Some(result);
+    b
+}
+
+#[test]
+fn a_win_pays_exp_and_xu_but_drops_stay_off_the_bag() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap().clone();
+    let mut p = player(1, 100);
+    let b = battle_with(&cat, BattleResult::Won, 42);
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+    assert_eq!(
+        r,
+        Rewards {
+            exp: 11,
+            xu: 4,
+            lost_exp: 0
+        }
+    );
+    assert_eq!(
+        (p.character.exp, p.character.xu, p.character.hp),
+        (11, 4, 42)
+    );
+    assert_eq!(crate::items::count(&p.bag, 1), 10);
+    assert!(out.character_changed && !out.bag_changed);
+}
+
+// Đo: quái cấp 40 cho 305 EXP gốc.
+#[test]
+fn the_level_gap_scales_the_base_exp() {
+    let cat = Catalog::sample();
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.level = 40;
+    assert_eq!(cat.mob_exp(&mob), 305);
+    let b = battle_with(&cat, BattleResult::Won, 50);
+    let exp_at = |level| {
+        let mut p = player(level, 50);
+        let mut out = Outcome::default();
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+        (r.exp, r.xu, out.notices)
+    };
+    assert_eq!(exp_at(40).0, 305 + 10);
+    assert_eq!(exp_at(45).0, 290 + 10, "cao hơn 5 cấp: 95%");
+    assert_eq!(exp_at(60).0, 244 + 10, "cao hơn 20 cấp: 80%");
+    assert_eq!(exp_at(38).0, 320 + 10, "thấp hơn 2 cấp: 105%");
+    assert_eq!(
+        exp_at(28).0,
+        366 + 10,
+        "thấp hơn 12 cấp: chỉ tính 8 cấp, 120%"
+    );
+    let (exp, xu, notices) = exp_at(61);
+    assert_eq!((exp, xu), (0, 0), "cao hơn quá 20 cấp: không được gì");
+    assert_eq!(notices, ["Cao hơn Lợn Rừng quá 20 cấp: không có thưởng"]);
+}
+
+#[test]
+fn a_loss_refills_hp_and_costs_exp() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap().clone();
+    // Đo: cấp 22 thua mất 41 EXP.
+    let mut p = player(22, 10);
+    p.character.exp = 100;
+    let b = battle_with(&cat, BattleResult::Lost, 0);
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+    assert_eq!(
+        r,
+        Rewards {
+            lost_exp: 41,
+            ..Default::default()
+        }
+    );
+    assert_eq!(
+        (p.character.hp, p.character.exp, p.character.xu),
+        (186, 59, 0)
+    );
+    assert_eq!(out.notices, ["Thua trận, mất 41 kinh nghiệm"]);
+    p.character.exp = 3;
+    apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
+    assert_eq!((p.character.level, p.character.exp), (22, 0));
+}
+
+#[test]
+fn world_boss_battles_pay_no_exp_but_count_for_quests() {
+    use crate::model::{DailyQuest, QuestProgress};
+    let extra = r#"
+[[quest]]
+id = 900
+name = "Săn Hổ"
+description = "Gây sát thương lên Hổ Trắng."
+giver = 1
+steps = [{ kind = "damage", mob = 3, amount = 100, text = "Gây 100 sát thương lên Hổ Trắng" }]
+"#;
+    let cat = Catalog::parse(&format!("{}{extra}", crate::data::SAMPLE)).unwrap();
+    assert!(cat.world_boss(6).is_some());
+    let mob = cat.mob(3).unwrap().clone();
+    let mut p = player(22, 10);
+    p.character.exp = 100;
+    p.quests = vec![QuestProgress {
+        quest_id: 900,
+        step: 0,
+        progress: 0,
+        done: false,
+    }];
+    p.daily.quest = Some(DailyQuest {
+        quest_id: 114,
+        level: 22,
+        progress: 0,
+        target: 1,
+    });
+    let mut b = battle_with(&cat, BattleResult::Lost, 0);
+    (b.spawn_id, b.mob_id, b.dealt) = (6, 3, 40);
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+    assert_eq!(r, Rewards::default());
+    assert!(out.notices.is_empty(), "thua boss thế giới không mất EXP");
+    assert_eq!((p.character.exp, p.quests[0].progress), (100, 40));
+    assert_eq!(p.daily.quest.unwrap().progress, 0);
+
+    b.result = Some(BattleResult::Won);
+    b.dealt = 70;
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
+    assert_eq!(r, Rewards::default(), "không EXP, Xu dù đã ăn sao, vàng");
+    assert_eq!((p.character.exp, p.character.xu), (100, 0));
+    assert!(
+        p.quests[0].done || p.quests[0].step == 1,
+        "đủ 100 sát thương"
+    );
+    assert_eq!(p.daily.quest.unwrap().progress, 1, "Tiêu diệt Boss");
+}
+
+#[test]
+fn exp_x2_doubles_the_exp_but_not_the_xu() {
+    let cat = Catalog::sample();
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.level = 40;
+    let b = battle_with(&cat, BattleResult::Won, 50);
+    let now = 1_795_000_000_000;
+    let win = |until| {
+        let mut p = player(40, 50);
+        p.character.exp_x2_until = until;
+        apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default())
+    };
+    assert_eq!((win(0).exp, win(0).xu), (305 + 10, 4));
+    assert_eq!((win(now + 1).exp, win(now + 1).xu), (2 * (305 + 10), 4));
+    assert_eq!(win(now).exp, 305 + 10, "vừa hết hạn");
+}
+
+#[test]
+fn every_battle_wears_the_gear() {
+    use crate::model::Equipped;
+    let cat = Catalog::sample();
+    let mut p = player(1, 80);
+    p.equipment = vec![Equipped {
+        slot: 1,
+        item_id: 4, // Áo vải +20 HP
+        durability: 2,
+        ..Default::default()
+    }];
+    let mut out = Outcome::default();
+    wear_after(&cat, &mut p, &[0; 6], &mut out);
+    assert_eq!(p.equipment[0].durability, 1);
+    assert!(out.durability_changed);
+    let mut out = Outcome::default();
+    wear_after(&cat, &mut p, &[0; 6], &mut out);
+    assert_eq!(out.notices, ["Áo vải đã hỏng"]);
+    assert_eq!(p.character.hp, 60, "HP tối đa 80 → 60");
+
+    let mut b = battle_with(&cat, BattleResult::Won, 50);
+    let rules = crate::data::BattleRules {
+        wear_skill_chance: 1.0,
+        wear_hit_chance: 0.0,
+        ..Default::default()
+    };
+    b.casts = 3;
+    b.mob_actions = 9;
+    assert_eq!(b.roll_wear(&rules), [3, 0, 0, 0, 0, 0]);
+    let rules = crate::data::BattleRules {
+        wear_skill_chance: 0.0,
+        wear_hit_chance: 1.0,
+        ..Default::default()
+    };
+    assert_eq!(b.roll_wear(&rules), [0, 9, 9, 9, 9, 9]);
+}

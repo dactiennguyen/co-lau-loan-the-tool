@@ -1,7 +1,4 @@
-//! Boss thế giới nhiều người qua TCP (`boss.rs`): nhiều người cùng đánh một con boss, sát thương của ai cũng trừ vào
-//! một thanh máu chung; máu về 0 thì trận của mọi người kết thúc thắng, quà chia theo sát thương; thua thì chỉ mình
-//! ra, sát thương đã gây vẫn tính; quà đến bằng thư (hòm thư, `mail.rs`). Boss mẫu: Hổ Trắng (spawn 6, Hang Hổ
-//! Trắng, máu chung 300) của `tests/sample-world.toml`.
+//! Boss thế giới qua TCP; boss mẫu Hổ Trắng (spawn 6, máu chung 300) của `tests/sample-world.toml`.
 
 mod common;
 
@@ -9,18 +6,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
-use game_server::boss::client as boss;
-use game_server::mail::MailStore;
-use game_server::match3::Board;
-use game_server::protocol::{c2s, s2c, Frame};
-use game_server::server::client::{self, read_frame};
-use game_server::store::{MemoryStore, Store};
-use game_server::world::{Catalog, Start};
+use game_core::data::{Catalog, Start};
+use game_core::match3::Board;
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client::boss;
+use game_server::client::{self, read_frame};
+use game_storage::MailStore;
+use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 const BOSS: u32 = 6;
 
-/// Nhân vật mới xuất hiện trong Hang Hổ Trắng, cạnh boss.
 fn cave() -> Catalog {
     let mut cat = Catalog::sample();
     cat.start = Start {
@@ -33,7 +29,6 @@ fn cave() -> Catalog {
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 
-/// Đọc tới khi gặp gói `opcode`, tối đa 5 giây; trả mọi gói đã đọc.
 async fn read_until(r: &mut OwnedReadHalf, opcode: u16) -> Vec<Frame> {
     let read = async {
         let mut got = Vec::new();
@@ -56,7 +51,6 @@ async fn challenge(c: &mut Conn) -> client::BattleStart {
     client::battle_start(find(&got, s2c::BATTLE_START)).unwrap()
 }
 
-/// Một nước ăn nhiều kiếm nhất; trả mọi gói tới Pong (đã chạy lại BattleTurn trên bàn của client).
 async fn step(c: &mut Conn, board: &mut Board) -> Vec<Frame> {
     let mv = client::battle_move(&best_sword_move(board));
     let got = exchange(&mut c.0, &mut c.1, c2s::BATTLE_MOVE, &mv).await;
@@ -64,7 +58,6 @@ async fn step(c: &mut Conn, board: &mut Board) -> Vec<Frame> {
     got
 }
 
-/// Sát thương người chơi gây trong các BattleTurn (bên 0).
 fn dealt(frames: &[Frame]) -> u64 {
     all(frames, s2c::BATTLE_TURN)
         .iter()
@@ -85,7 +78,6 @@ async fn players_share_one_boss_hp_until_it_dies() {
     ] {
         ps.push(new_player(addr, user, name).await);
     }
-    // Cùng một con boss, không ai giữ riêng: cả ba vào trận, ai cũng thấy máu chung đầy.
     let mut boards = Vec::new();
     for c in ps.iter_mut() {
         let s = challenge(c).await;
@@ -94,13 +86,11 @@ async fn players_share_one_boss_hp_until_it_dies() {
         boards.push(s.board);
     }
 
-    // Người thứ tư đánh một nước rồi mất kết nối: sát thương đã gây vẫn ở lại.
     let mut quitter = new_player(addr, "tho_san_04", "Thợ Săn Bốn").await;
     let mut qb = challenge(&mut quitter).await.board;
     let quit_dmg = dealt(&step(&mut quitter, &mut qb).await);
     drop(quitter);
 
-    // Đánh lần lượt tới khi trận của cả ba kết thúc.
     let mut frames: Vec<Vec<Frame>> = vec![Vec::new(); 3];
     let mut ends: Vec<Option<client::BattleEnd>> = vec![None; 3];
     for _ in 0..400 {
@@ -118,11 +108,9 @@ async fn players_share_one_boss_hp_until_it_dies() {
             break;
         }
     }
-    // Boss chết với mọi người: ai cũng thắng, không EXP, Xu, đồ rơi (như Bạch Hổ của game gốc).
     for e in &ends {
         assert_eq!(e.as_ref().unwrap(), &(1, 0, 0, vec![]));
     }
-    // Ai cũng thấy máu chung về 0; máu chung chỉ giảm dần.
     for f in &frames {
         let hps: Vec<u32> = all(f, s2c::BOSS_HP)
             .iter()
@@ -134,12 +122,10 @@ async fn players_share_one_boss_hp_until_it_dies() {
             .collect();
         assert_eq!(hps.last(), Some(&0), "máu cuối luôn tới");
         assert!(hps.windows(2).all(|w| w[0] >= w[1]));
-        // Sau trận: Mobs cho thấy boss chưa xuất hiện lại.
         let mobs = client::mobs(find(f, s2c::MOBS)).unwrap();
         assert_eq!(mobs.iter().find(|m| m.spawn == BOSS).unwrap().state, 2);
     }
 
-    // Bảng công trạng (mỗi người nhận một bảng lúc boss chết, và hỏi được bằng BossBoard).
     let (r, w) = &mut ps[0];
     let got = exchange(r, w, c2s::BOSS_BOARD, &boss::ask_board(BOSS)).await;
     let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
@@ -166,9 +152,7 @@ async fn players_share_one_boss_hp_until_it_dies() {
             me.damage,
             rows.iter().find(|r| r.name == name).map_or(0, |r| r.damage)
         );
-        // Quà đến bằng thư, gửi ở nhịp sau của đồng hồ boss: mở hòm thư tới khi có thư (người dưới ngưỡng thì xem
-        // một lần sau 300 ms). Đủ ngưỡng 20 thì có thư quà tham gia (50 Xu, 1 Bình máu nhỏ); top 2 thêm thư 100 Xu;
-        // kết liễu thêm thư 1 Bình nội lực nhỏ.
+        // Ngưỡng 20: 50 Xu + 1 Bình máu nhỏ; top 2: thêm 100 Xu; kết liễu: thêm 1 Bình nội lực nhỏ.
         let mut list = Vec::new();
         for _ in 0..30 {
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -195,7 +179,6 @@ async fn players_share_one_boss_hp_until_it_dies() {
         assert!(list
             .iter()
             .all(|m| m.has_gift && !m.claimed && !m.read && m.sender == "Hệ Thống"));
-        // Đang online: BossReward tóm tắt, mỗi thư một MailNew, Notice "… đã gửi vào hộp thư".
         let (spawn, boss_name, rtitles, lines) =
             boss::reward(find(&f, s2c::BOSS_REWARD)).expect("đủ ngưỡng thì có quà");
         assert_eq!((spawn, boss_name.as_str()), (BOSS, "Hổ Trắng"));
@@ -209,7 +192,6 @@ async fn players_share_one_boss_hp_until_it_dies() {
         assert!(all(&f, s2c::NOTICE)
             .iter()
             .any(|n| client::notice(n).unwrap() == "Quà tham gia Hổ Trắng đã gửi vào hộp thư"));
-        // Nhận hết: Xu vào nhân vật, Bình máu nhỏ (đã khoá, nên không chồng vào bình cũ) vào ô mới.
         let got = exchange(&mut c.0, &mut c.1, c2s::MAIL_CLAIM_ALL, &[]).await;
         assert_eq!(
             client::notice(find(&got, s2c::NOTICE)),
@@ -229,12 +211,10 @@ async fn players_share_one_boss_hp_until_it_dies() {
         "300 sát thương chia cho 4 người: ít nhất một người đủ ngưỡng 20"
     );
 
-    // Boss đã chết: chưa thách đấu được tới lần xuất hiện sau.
     let (r, w) = &mut ps[1];
     let got = exchange(r, w, c2s::CHALLENGE, &client::challenge(BOSS)).await;
     let n = client::notice(find(&got, s2c::NOTICE)).unwrap();
     assert!(n.starts_with("Hổ Trắng chưa xuất hiện"), "{n}");
-    // Nước đi đến sau lúc boss chết không được tính.
     let got = exchange(r, w, c2s::BATTLE_MOVE, &[0, 0, 0, 1]).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
@@ -242,8 +222,6 @@ async fn players_share_one_boss_hp_until_it_dies() {
     );
 }
 
-/// Người đã đánh đủ ngưỡng rồi thoát giữa trận: sát thương vẫn tính, boss chết thì thư quà vẫn gửi tới (nhân vật
-/// offline); vào game lại thấy chấm đỏ của hòm thư, nhận hết thì có Xu và đồ.
 #[tokio::test]
 async fn a_player_who_left_still_gets_the_reward() {
     let store = Arc::new(MemoryStore::default());
@@ -272,7 +250,6 @@ async fn a_player_who_left_still_gets_the_reward() {
         .clone();
     let a_row = rows.iter().find(|r| r.name == "Thợ Săn Bảy").unwrap();
     assert_eq!(a_row.damage, mine);
-    // Thư gửi ở nhịp sau của đồng hồ boss, cho cả người đã thoát.
     let me = store.character("tho_san_07").await.unwrap().unwrap().id;
     for _ in 0..50 {
         if store.mails(me, 50).await.unwrap().len() == 2 {
@@ -283,7 +260,6 @@ async fn a_player_who_left_still_gets_the_reward() {
     let (mut r, mut w) = login(addr, "tho_san_07").await;
     let info = enter(&mut r, &mut w).await;
     assert_eq!(info.character.xu, 0, "quà nằm trong hòm thư, chưa nhận");
-    // Có thư chưa đọc: MailUnread ngay sau các gói vào game.
     let f = read_frame(&mut r).await.unwrap();
     assert_eq!(f.opcode, s2c::MAIL_UNREAD);
     assert_eq!(client::mail_unread(&f.payload), Some(true));
@@ -293,13 +269,11 @@ async fn a_player_who_left_still_gets_the_reward() {
     let top = format!("Quà hạng {} Hổ Trắng", a_row.rank);
     assert_eq!(titles.len(), 2, "{titles:?}");
     assert!(titles.contains(&top.as_str()) && titles.contains(&"Quà tham gia Hổ Trắng"));
-    // Hai người, top 2: quà tham gia 50 Xu + 1 Bình máu nhỏ, thêm 100 Xu.
     let got = exchange(&mut r, &mut w, c2s::MAIL_CLAIM_ALL, &[]).await;
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(info.character.xu, 150);
 }
 
-/// Thua trận của mình thì chỉ mình ra: boss vẫn còn, sát thương đã gây vẫn tính, người khác thấy máu đã giảm.
 #[tokio::test]
 async fn a_loser_leaves_alone_and_keeps_the_damage() {
     let mut cat = cave();
@@ -325,11 +299,9 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
     assert_eq!((b.state, b.hp), (0, 300 - mine as u32), "boss vẫn còn");
     assert_eq!(b.me.map_or(0, |m| m.damage), mine);
-    // Người khác vào sau thấy máu chung đã giảm.
     let mut c = new_player(addr, "tho_san_06", "Thợ Săn Sáu").await;
     let s = challenge(&mut c).await;
     assert_eq!(s.foe.hp, 300 - mine as u32);
-    // Người vừa thua vào lại ngay được (game gốc: thua thì hồi đầy máu, vào lại ngay).
     let s = challenge(&mut a).await;
     assert_eq!(s.foe.hp, 300 - mine as u32);
     assert_eq!(s.player.hp, s.player.max_hp);

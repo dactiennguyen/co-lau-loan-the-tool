@@ -1,20 +1,18 @@
-//! Hàm dùng chung cho các test TCP mới (`daily_tcp.rs`, `limits_tcp.rs`): dựng server trên cổng ngẫu nhiên, gửi gói,
-//! đọc gói, đánh tới hết trận. Cùng cách làm với `tcp.rs`.
+//! Hàm dùng chung cho các test TCP: dựng server, gửi, đọc gói, đánh tới hết trận.
 #![allow(dead_code)]
 
 use std::sync::Arc;
 
-use game_server::match3::{self, Board};
-use game_server::protocol::{c2s, s2c, Frame};
-use game_server::rules::{Date, RegisterForm};
-use game_server::server::client::{self, read_frame, write_frame};
-use game_server::server::{serve, Shared};
-use game_server::store::Store;
-use game_server::world::Catalog;
+use game_core::data::Catalog;
+use game_core::match3::{self, Board};
+use game_core::rules::{Date, RegisterForm};
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client::{self, read_frame, write_frame};
+use game_server::{serve, Shared};
+use game_storage::Store;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
 
-/// Server với `cat`, hôm nay là `today`, đi nhanh tuỳ ý, seed cố định; `tune` đặt thêm (giới hạn…).
 pub async fn start(
     store: Arc<dyn Store>,
     cat: Catalog,
@@ -64,7 +62,6 @@ pub fn form(user: &str) -> RegisterForm {
     }
 }
 
-/// Gửi gói rồi Ping, đọc mọi gói server trả tới khi gặp Pong.
 pub async fn exchange(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
@@ -105,8 +102,6 @@ pub fn all(frames: &[Frame], opcode: u16) -> Vec<&[u8]> {
         .collect()
 }
 
-/// Vào game có nhân vật: đọc EnterResult, CharacterInfo, Map, Mobs, Players, (GroundList khi bản đồ có đồ rơi), Bag,
-/// Equipment, Skills, Quests, Effects, Durability.
 pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Info {
     let f = call(r, w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(client::enter_result(&f.payload), Some(true));
@@ -135,7 +130,6 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
     info.unwrap()
 }
 
-/// Đăng ký, tạo nhân vật hệ Hỏa, vào game.
 pub async fn new_player(
     addr: std::net::SocketAddr,
     user: &str,
@@ -162,7 +156,6 @@ pub async fn new_player(
     (r, w)
 }
 
-/// Đăng nhập lại ở kết nối mới (chưa vào game).
 pub async fn login(addr: std::net::SocketAddr, user: &str) -> (OwnedReadHalf, OwnedWriteHalf) {
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
@@ -171,7 +164,6 @@ pub async fn login(addr: std::net::SocketAddr, user: &str) -> (OwnedReadHalf, Ow
     (r, w)
 }
 
-/// Nước ăn được nhiều kiếm nhất ở đợt đầu.
 pub fn best_sword_move(b: &Board) -> match3::Move {
     let moves = match3::legal_moves(b);
     *moves
@@ -187,7 +179,6 @@ pub fn best_sword_move(b: &Board) -> match3::Move {
         .unwrap()
 }
 
-/// Chạy lại mọi BattleTurn, BattleCast trên bàn của client, kiểm CRC.
 pub fn replay_all(board: &mut Board, got: &[Frame]) {
     for f in got {
         if f.opcode == s2c::BATTLE_TURN {
@@ -200,7 +191,6 @@ pub fn replay_all(board: &mut Board, got: &[Frame]) {
     }
 }
 
-/// Đánh tới hết trận. Trả các gói sau cùng (có BattleEnd).
 pub async fn fight_to_the_end(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,

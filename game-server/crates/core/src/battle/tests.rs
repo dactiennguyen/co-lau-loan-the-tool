@@ -1,0 +1,618 @@
+use super::*;
+use crate::data::Catalog;
+
+fn player() -> Fighter {
+    Fighter {
+        hp: 100,
+        max_hp: 100,
+        mp: 0,
+        max_mp: 100,
+        rage: 0,
+        level: 1,
+        attack: 20,
+        defense: 0,
+        accuracy: 1_000_000,
+        evasion: 0,
+        crit: 0,
+        heart: 3.0,
+        yin: 2.0,
+        peach: 5.0,
+    }
+}
+
+fn swords(n: u32, b: &Battle, double: bool) -> u32 {
+    let h = hit3(&b.player, &b.mob, &BattleRules::default());
+    round(n as f64 * h / 3.0 * if double { 2.0 } else { 1.0 }).max(1)
+}
+
+#[test]
+fn hit3_matches_the_measured_hits() {
+    let r = BattleRules::default();
+    let f = |level, attack, defense| Fighter {
+        level,
+        attack,
+        defense,
+        ..player()
+    };
+    // Đo: Ttuananh Tấn công 160 cấp 34, Cá Sấu cấp 31 P.Thủ 24, 3 kiếm 150.
+    assert_eq!(round(hit3(&f(34, 160, 0), &f(31, 0, 24), &r)), 150);
+    // Đo: Cá Sấu đánh manina, 100.
+    let h = hit3(&f(31, 109, 0), &f(29, 0, 24), &r);
+    assert!((100.0..101.5).contains(&h), "{h}");
+    // Đo: chênh 130 về phía người đánh, hụt 27%.
+    let (mut a, mut d) = (player(), player());
+    a.accuracy = 200;
+    d.evasion = 200;
+    assert_eq!(miss_chance(&a, &d, &r), 0.5);
+    a.accuracy = 330;
+    assert!((miss_chance(&a, &d, &r) - 0.2689).abs() < 0.001);
+}
+
+fn sword_board() -> Board {
+    let rows = [
+        "01230123", "12301230", "23012301", "30123012", "01230123", "12301230", "23012301",
+        "00123012",
+    ];
+    let mut b = Board::empty();
+    for (r, row) in rows.iter().enumerate() {
+        for (c, ch) in row.chars().enumerate() {
+            b.set(r, c, ch.to_digit(10).unwrap() as i16);
+        }
+    }
+    b
+}
+
+#[test]
+fn three_swords_hit_and_the_turn_passes() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let mut b = Battle::new(1, mob, player(), Rng::new(1));
+    b.board = sword_board();
+    let rules = BattleRules::default();
+    assert_eq!(
+        b.play(Side::Mob, Move::new(6, 2, 7, 2), &rules)
+            .unwrap_err(),
+        "Chưa tới lượt"
+    );
+    assert_eq!(
+        b.play(Side::Player, Move::new(0, 0, 0, 1), &rules)
+            .unwrap_err(),
+        "Nước đi không hợp lệ"
+    );
+    let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &rules).unwrap();
+    assert!(t.cleared[0] >= 3);
+    assert!(!t.missed && !t.crit);
+    assert_eq!(t.damage, swords(t.cleared[0], &b, false));
+    assert_eq!(b.mob.hp, mob.hp - t.damage);
+    assert_eq!(t.crc, b.board.crc32());
+    assert!(b.board.is_full());
+    if !t.extra_turn {
+        assert_eq!(b.turn, Side::Mob);
+        let Some(MobAction::Move(m)) = b.mob_turn(cat.mob_ai(mob), &[], &rules) else {
+            panic!("không có kỹ năng thì quái đổi viên");
+        };
+        assert_eq!(m.side, Side::Mob);
+        assert_eq!(b.player.hp, 100 - m.damage + m.heal);
+    }
+}
+
+#[test]
+fn full_rage_doubles_the_next_sword_hit() {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    b.board = sword_board();
+    b.player.rage = 100;
+    let t = b
+        .play(Side::Player, Move::new(6, 2, 7, 2), &BattleRules::default())
+        .unwrap();
+    assert!(t.doubled);
+    assert_eq!(t.damage, swords(t.cleared[0], &b, true));
+    assert!(b.player.rage < 100);
+}
+
+#[test]
+fn a_whole_battle_ends_with_a_winner() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let skills = mob_skills(&cat, mob);
+    let mut casts = 0;
+    for seed in 0..20 {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        let mut turns = 0;
+        while b.result.is_none() {
+            turns += 1;
+            assert!(turns < 2000, "trận không kết thúc (seed {seed})");
+            match b.turn {
+                Side::Player => {
+                    let mv = match3::legal_moves(&b.board)[0];
+                    b.play(Side::Player, mv, &rules).unwrap();
+                }
+                Side::Mob => {
+                    let a = b.mob_turn(cat.mob_ai(mob), &skills, &rules).unwrap();
+                    casts += matches!(a, MobAction::Cast(..)) as u32;
+                }
+            }
+            assert!(!match3::legal_moves(&b.board).is_empty() || b.result.is_some());
+        }
+        match b.result.unwrap() {
+            BattleResult::Won => assert_eq!(b.mob.hp, 0),
+            BattleResult::Lost => assert_eq!(b.player.hp, 0),
+            BattleResult::Fled => unreachable!(),
+        }
+    }
+    assert!(casts > 0, "quái có nội lực thì có lúc dùng kỹ năng");
+}
+
+fn plain(mp: u32, damage: u32, heal: u32) -> SkillUse {
+    SkillUse {
+        id: 1,
+        mp,
+        damage,
+        heal,
+        heal_percent: 0,
+        board: None,
+        keep_turn: 0,
+        buff: None,
+        weaken: None,
+        drain: None,
+        sap: 0,
+    }
+}
+
+// Đo F3 (45 135 lượt quái): đủ nội lực thì dùng kỹ năng ở 50% số lượt.
+#[test]
+fn mobs_cast_half_the_time_when_they_have_the_mana() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let skills = mob_skills(&cat, mob);
+    assert_eq!(
+        skills.iter().map(|k| (k.id, k.mp)).collect::<Vec<_>>(),
+        [
+            (1000, 25),
+            (1001, 50),
+            (1002, 75),
+            (1003, 50),
+            (1004, 75),
+            (1005, 100),
+            (1006, 50),
+            (1007, 75),
+            (1008, 100)
+        ]
+    );
+    let (mut casts, mut big, n) = (0, 0, 4000);
+    for seed in 0..n {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        b.player.hp = 10_000;
+        b.player.max_hp = 10_000;
+        b.turn = Side::Mob;
+        b.mob.mp = if seed % 2 == 0 { 30 } else { 60 };
+        let mp = b.mob.mp;
+        let h = hit3(&b.mob, &b.player, &rules);
+        match b.mob_turn(cat.mob_ai(mob), &skills, &rules).unwrap() {
+            MobAction::Cast(k, c) => {
+                casts += 1;
+                assert!(k.mp <= mp, "chỉ dùng kỹ năng đủ nội lực");
+                big += (k.mp == 50) as u32;
+                if k.damage > 0 {
+                    let want = round(h * (3 + c.cleared[0]) as f64 / 3.0) + k.damage;
+                    assert_eq!(c.damage, want, "{k:?} {c:?}");
+                }
+                assert_eq!(b.player.hp, 10_000 - c.damage);
+                assert_eq!(b.mob.mp, mp - k.mp + c.mana);
+            }
+            MobAction::Move(t) => assert_eq!(t.side, Side::Mob),
+        }
+    }
+    let rate = casts as f64 / n as f64;
+    assert!((0.46..0.54).contains(&rate), "{rate}");
+    let share = big as f64 / casts as f64;
+    assert!((0.32..0.43).contains(&share), "{share}");
+    let mut b = Battle::new(1, mob, player(), Rng::new(1));
+    b.turn = Side::Mob;
+    b.mob.mp = 24;
+    assert!(matches!(
+        b.mob_turn(cat.mob_ai(mob), &skills, &rules),
+        Some(MobAction::Move(_))
+    ));
+}
+
+#[test]
+fn a_skill_hits_like_three_swords_plus_its_damage() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    b.mob.hp = 1000;
+    b.mob.max_hp = 1000;
+    assert_eq!(
+        b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap_err(),
+        "Không đủ nội lực: cần 25, có 0"
+    );
+    b.player.mp = 60;
+    b.player.hp = 90;
+    let h3 = swords(3, &b, false);
+    let c = b.cast(Side::Player, &plain(25, 11, 20), &r).unwrap();
+    assert_eq!((c.damage, c.heal, c.doubled), (h3 + 11, 10, false));
+    assert!(c.cells.is_empty() && c.spawns.is_empty());
+    assert_eq!(
+        (b.mob.hp, b.player.mp, b.player.hp, b.turn),
+        (1000 - h3 - 11, 35, 100, Side::Mob)
+    );
+    assert_eq!(
+        b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap_err(),
+        "Chưa tới lượt"
+    );
+    b.turn = Side::Player;
+    b.player.rage = 100;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap();
+    assert_eq!(
+        (c.damage, c.doubled, b.player.rage),
+        (swords(3, &b, true) + 11, true, 0)
+    );
+    b.turn = Side::Player;
+    b.player.mp = 50;
+    b.player.hp = 50;
+    let heal = SkillUse::of(cat.skill(4001).unwrap(), 1);
+    let c = b.cast(Side::Player, &heal, &r).unwrap();
+    assert_eq!((c.damage, c.heal, b.player.hp), (0, 11, 61));
+    b.turn = Side::Player;
+    b.player.mp = 25;
+    b.mob.hp = 5;
+    assert_eq!(
+        b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap().damage,
+        5
+    );
+    assert_eq!(b.result, Some(BattleResult::Won));
+}
+
+fn replays(before: &Board, c: &Cast, after: &Board) {
+    let mut t = before.clone();
+    let mut refill = match3::ListRefill {
+        list: &c.spawns,
+        used: 0,
+    };
+    let cells: Vec<usize> = c.cells.iter().map(|&i| i as usize).collect();
+    if c.fire {
+        for &i in &cells {
+            t.cells[i] = piece::FIRE_SWORD;
+        }
+        match3::settle(&mut t, Some(&mut refill));
+    } else {
+        match3::destroy(&mut t, &cells, Some(&mut refill));
+    }
+    assert_eq!(refill.used, c.spawns.len(), "dùng hết viên mới");
+    if let Some(nb) = &c.reshuffled {
+        t = nb.clone();
+    }
+    assert_eq!(&t, after);
+    assert!(after.is_full() && !match3::has_run(after));
+}
+
+#[test]
+fn breaking_skills_follow_the_measured_rules() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let mob = cat.mob(1).unwrap();
+    let skill = |id, level| SkillUse::of(cat.skill(id).unwrap(), level);
+    let mut seen = std::collections::HashMap::<(u32, usize), u32>::new();
+    for (k, check) in [
+        (
+            skill(1000, 1),
+            &(|n: usize, _: &[u8]| [4, 6, 7, 8].contains(&n)) as &dyn Fn(usize, &[u8]) -> bool,
+        ),
+        (skill(2000, 10), &|n: usize, _: &[u8]| (6..=8).contains(&n)),
+        (skill(2006, 4), &|n: usize, c: &[u8]| {
+            n == 16
+                && c.chunks(8)
+                    .all(|row| row.iter().all(|&i| i / 8 == row[0] / 8))
+        }),
+        (skill(1008, 1), &|n: usize, c: &[u8]| {
+            let cols: std::collections::BTreeSet<u8> = c.iter().map(|&i| i % 8).collect();
+            n == 16 && cols.len() == 2
+        }),
+        (skill(2007, 1), &|n: usize, _: &[u8]| (12..=24).contains(&n)),
+        (skill(1006, 1), &|n: usize, c: &[u8]| {
+            let (r0, c0) = (c[0] / 8, c[0] % 8);
+            n == 9 && r0 <= 5 && c0 <= 5 && c.iter().all(|&i| i / 8 - r0 < 3 && i % 8 - c0 < 3)
+        }),
+    ] {
+        for seed in 0..300 {
+            let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+            b.mob.hp = 100_000;
+            b.mob.max_hp = 100_000;
+            b.player.mp = 100;
+            let before = b.board.clone();
+            let h = hit3(&b.player, &b.mob, &r);
+            let c = b.cast(Side::Player, &k, &r).unwrap();
+            assert!(check(c.cells.len(), &c.cells), "{} {:?}", k.id, c.cells);
+            *seen.entry((k.id, c.cells.len())).or_default() += 1;
+            replays(&before, &c, &b.board);
+            assert_eq!(
+                c.damage,
+                round(h * (3 + c.cleared[0]) as f64 / 3.0) + k.damage
+            );
+            assert_eq!(c.mana, round(c.cleared[2] as f64 * b.player.yin).min(k.mp));
+            assert!(c.cleared.iter().sum::<u32>() as usize >= c.cells.len());
+        }
+    }
+    for n in 6..=8 {
+        let got = seen[&(2000, n)];
+        assert!((70..130).contains(&got), "{n}: {got}");
+    }
+}
+
+// Đo: cấp 10 đi tiếp 56% trên 405 lần.
+#[test]
+fn fire_swords_and_keeping_the_turn() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let mob = cat.mob(1).unwrap();
+    let k = SkillUse::of(cat.skill(1001).unwrap(), 1);
+    let (mut kept, mut quiet) = (0, 0);
+    for seed in 0..1000 {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        b.mob.hp = 100_000;
+        b.player.mp = 50;
+        let before = b.board.clone();
+        let c = b.cast(Side::Player, &k, &r).unwrap();
+        assert!(c.fire && (5..=7).contains(&c.cells.len()));
+        assert!(c
+            .cells
+            .iter()
+            .all(|&i| !piece::is_special(before.cells[i as usize])));
+        replays(&before, &c, &b.board);
+        if c.spawns.is_empty() {
+            assert_eq!(c.damage, 0, "không thành hàng thì không đánh");
+            assert!(c
+                .cells
+                .iter()
+                .all(|&i| b.board.cells[i as usize] == piece::FIRE_SWORD));
+        }
+        if !c.cleared.iter().any(|&n| n > 0) {
+            quiet += 1;
+            kept += c.extra_turn as u32;
+        }
+        assert_eq!(b.turn == Side::Player, c.extra_turn);
+    }
+    let rate = kept as f64 / quiet as f64;
+    assert!((0.43..0.59).contains(&rate), "{rate} trên {quiet}");
+}
+
+fn strong(seed: u64) -> (Catalog, Battle) {
+    let cat = Catalog::sample();
+    let p = Fighter {
+        attack: 200,
+        ..player()
+    };
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), p, Rng::new(seed));
+    b.mob.hp = 100_000;
+    b.mob.max_hp = 100_000;
+    b.player.hp = 100_000;
+    b.player.max_hp = 100_000;
+    (cat, b)
+}
+
+#[test]
+fn a_buff_lasts_its_turns_counting_both_sides() {
+    let (cat, mut b) = strong(1);
+    let r = BattleRules::default();
+    let k = SkillUse::of(cat.skill(2001).unwrap(), 1);
+    assert_eq!(
+        k.buff,
+        Some(StatChange {
+            stat: BuffStat::Defense,
+            amount: 10,
+            turns: 6,
+            chance: 100
+        })
+    );
+    b.turn = Side::Mob;
+    b.mob.mp = 50;
+    let c = b.cast(Side::Mob, &k, &r).unwrap();
+    assert_eq!((c.damage, c.heal, b.mob.mp), (0, 0, 0));
+    assert!(c.cells.is_empty() && !c.extra_turn);
+    assert_eq!(
+        b.effects,
+        [Effect {
+            side: Side::Mob,
+            skill: 2001,
+            stat: BuffStat::Defense,
+            amount: 10,
+            left: 6
+        }]
+    );
+    assert_eq!(b.stats(Side::Mob).defense, b.mob.defense + 10);
+    assert_eq!(b.stats(Side::Player), b.player, "bên kia không đổi");
+    b.board = sword_board();
+    let buffed = hit3(&b.player, &b.stats(Side::Mob), &r);
+    assert!(buffed < hit3(&b.player, &b.mob, &r));
+    let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+    assert!(!t.missed);
+    assert_eq!(t.damage, round(t.cleared[0] as f64 * buffed / 3.0).max(1));
+    let moves = 1 + t.extra_turn as u8;
+    if t.extra_turn {
+        b.skip();
+    }
+    for n in moves + 1..=6 {
+        assert_eq!(b.effects.len(), 1, "nước {n}");
+        assert_eq!(b.effects[0].left, 7 - n);
+        b.skip();
+    }
+    assert!(b.effects.is_empty(), "nước thứ 7 không còn");
+    assert_eq!(b.stats(Side::Mob).defense, b.mob.defense);
+}
+
+// Đo: Tấn công 564 đánh 3 kiếm 461, sau Đại Lực Công cấp 1 là 467 = 461 × 571 / 564.
+#[test]
+fn an_attack_buff_keeps_the_turn_and_hits_harder() {
+    let (cat, mut b) = strong(2);
+    let r = BattleRules::default();
+    let k = SkillUse::of(cat.skill(1002).unwrap(), 1);
+    b.player.mp = 100;
+    let c = b.cast(Side::Player, &k, &r).unwrap();
+    assert!(c.extra_turn && b.turn == Side::Player);
+    assert_eq!(b.stats(Side::Player).attack, 207);
+    b.board = sword_board();
+    let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
+    let h = hit3(
+        &Fighter {
+            attack: 207,
+            ..b.player
+        },
+        &b.mob,
+        &r,
+    );
+    assert_eq!(t.damage, round(t.cleared[0] as f64 * h / 3.0).max(1));
+    b.turn = Side::Player;
+    b.player.mp = 75;
+    b.cast(Side::Player, &k, &r).unwrap();
+    assert_eq!(b.effects.len(), 1);
+    assert_eq!((b.effects[0].left, b.stats(Side::Player).attack), (5, 207));
+    b.player.mp = 75;
+    b.cast(
+        Side::Player,
+        &SkillUse::of(cat.skill(1002).unwrap(), 20),
+        &r,
+    )
+    .unwrap();
+    assert_eq!(b.stats(Side::Player).attack, 345);
+}
+
+#[test]
+fn weaken_lands_at_its_chance() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let k = SkillUse::of(cat.skill(2004).unwrap(), 1);
+    let (mut hits, n) = (0, 3000);
+    for seed in 0..n {
+        let (_, mut b) = strong(seed);
+        b.mob.defense = 20;
+        b.player.mp = 75;
+        let h = hit3(&b.player, &b.mob, &r);
+        let c = b.cast(Side::Player, &k, &r).unwrap();
+        assert_eq!(
+            c.damage,
+            round(h * (3 + c.cleared[0]) as f64 / 3.0) + k.damage,
+            "sát thương của chính nó chưa bị giảm P.Thủ"
+        );
+        if c.weakened {
+            hits += 1;
+            assert_eq!(b.effects.len(), 1);
+            let e = b.effects[0];
+            assert_eq!(
+                (e.side, e.stat, e.amount, e.left),
+                (Side::Mob, BuffStat::Defense, -35, 6)
+            );
+            assert_eq!(b.stats(Side::Mob).defense, 0, "P.Thủ không dưới 0");
+        } else {
+            assert!(b.effects.is_empty());
+        }
+    }
+    let rate = hits as f64 / n as f64;
+    assert!((0.32..0.38).contains(&rate), "{rate}");
+}
+
+#[test]
+fn drain_heals_part_of_the_damage_at_its_chance() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let k = SkillUse::of(cat.skill(1005).unwrap(), 1);
+    assert_eq!(k.drain, Some((10, 70)));
+    let (mut hits, n) = (0, 4000);
+    for seed in 0..n {
+        let (_, mut b) = strong(seed);
+        b.player.mp = 100;
+        b.player.hp = b.player.max_hp - 50;
+        let c = b.cast(Side::Player, &k, &r).unwrap();
+        assert_eq!(c.heal, 0);
+        if c.drained > 0 {
+            hits += 1;
+            assert_eq!(c.drained, 50, "chỉ hồi phần HP đã mất");
+        }
+        assert_eq!(b.player.hp, b.player.max_hp - 50 + c.drained);
+    }
+    let rate = hits as f64 / n as f64;
+    assert!((0.085..0.115).contains(&rate), "{rate}");
+    for seed in 0..200 {
+        let (_, mut b) = strong(seed);
+        b.player.mp = 100;
+        b.player.hp = 1;
+        b.mob.hp = 30;
+        let c = b.cast(Side::Player, &k, &r).unwrap();
+        assert_eq!(c.damage, 30);
+        assert!(c.drained == 0 || c.drained == 30, "{}", c.drained);
+    }
+}
+
+// Đo: nội lực 68 → 45, 18 → 0.
+#[test]
+fn sap_drains_mana_not_rage() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let k = SkillUse::of(cat.skill(4002).unwrap(), 1);
+    for (mp, left) in [(68, 45), (18, 0), (0, 0)] {
+        let (_, mut b) = strong(1);
+        b.turn = Side::Mob;
+        b.mob.mp = 75;
+        b.player.mp = mp;
+        b.player.rage = 64;
+        let c = b.cast(Side::Mob, &k, &r).unwrap();
+        assert_eq!(
+            (c.sapped, b.player.mp, b.player.rage),
+            (mp - left, left, 64)
+        );
+        assert_eq!((c.damage, b.mob.mp), (0, 0));
+        assert!(b.effects.is_empty());
+    }
+}
+
+#[test]
+fn mobs_use_the_effect_only_skills() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    for (element, want) in [(1, vec![1002]), (2, vec![2001, 2002]), (4, vec![4002])] {
+        let mob = MobDef {
+            element,
+            ..cat.mob(1).unwrap().clone()
+        };
+        let skills = mob_skills(&cat, &mob);
+        let mut seen = std::collections::BTreeSet::new();
+        for seed in 0..600 {
+            let mut b = Battle::new(1, &mob, player(), Rng::new(seed));
+            b.player.hp = 100_000;
+            b.player.max_hp = 100_000;
+            b.turn = Side::Mob;
+            b.mob.mp = 75;
+            b.player.mp = 50;
+            if let Some(MobAction::Cast(k, c)) = b.mob_turn(cat.mob_ai(&mob), &skills, &r) {
+                seen.insert(k.id);
+                if let Some(s) = k.buff {
+                    assert!(b
+                        .effects
+                        .iter()
+                        .any(|e| e.side == Side::Mob && e.stat == s.stat && e.left == s.turns));
+                }
+                if k.sap > 0 {
+                    assert_eq!((c.sapped, b.player.mp), (23, 27));
+                }
+            }
+        }
+        for id in want {
+            assert!(seen.contains(&id), "hệ {element}: quái chưa dùng {id}");
+        }
+    }
+}
+
+#[test]
+fn skip_and_flee() {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(1));
+    assert_eq!(b.skip(), Side::Player);
+    assert_eq!(b.turn, Side::Mob);
+    b.flee();
+    assert_eq!(b.result, Some(BattleResult::Fled));
+    assert!(b
+        .play(Side::Mob, Move::new(0, 0, 0, 1), &BattleRules::default())
+        .is_err());
+}

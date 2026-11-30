@@ -1,0 +1,209 @@
+//! Túi đồ 42 ô và độ bền của trang bị. Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#độ-bền
+
+use crate::data::{Catalog, EquipSlot};
+use crate::model::{BagItem, Player};
+
+pub const BAG_CAPACITY: u8 = 42;
+
+/// % độ bền tối đa.
+pub const WARN_PERCENT: u32 = 10;
+
+pub fn starter_bag(cat: &Catalog) -> Vec<BagItem> {
+    cat.start_items
+        .iter()
+        .enumerate()
+        .map(|(slot, &(item_id, qty))| BagItem {
+            slot: slot as u8,
+            item_id,
+            qty,
+            durability: cat.max_durability(item_id),
+            ..Default::default()
+        })
+        .collect()
+}
+
+pub fn count(bag: &[BagItem], item_id: u32) -> u32 {
+    bag.iter()
+        .filter(|b| b.item_id == item_id)
+        .map(|b| b.qty as u32)
+        .sum()
+}
+
+pub fn free_slots(bag: &[BagItem]) -> usize {
+    BAG_CAPACITY as usize - bag.len().min(BAG_CAPACITY as usize)
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Grant {
+    pub item_id: u32,
+    pub qty: u16,
+    pub locked: bool,
+    pub plus: u8,
+    pub element: u8,
+    pub quality: u8,
+}
+
+impl Grant {
+    pub fn new(item_id: u32, qty: u16) -> Self {
+        Grant {
+            item_id,
+            qty,
+            ..Default::default()
+        }
+    }
+
+    pub fn locked(item_id: u32, qty: u16) -> Self {
+        Grant {
+            locked: true,
+            ..Grant::new(item_id, qty)
+        }
+    }
+
+    fn stacks_on(&self, b: &BagItem) -> bool {
+        b.item_id == self.item_id
+            && b.locked == self.locked
+            && b.plus == self.plus
+            && b.element == self.element
+            && b.quality == self.quality
+    }
+}
+
+pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool {
+    let grants: Vec<Grant> = items.iter().map(|&(id, qty)| Grant::new(id, qty)).collect();
+    add_grants(cat, bag, &grants)
+}
+
+/// Cả hoặc không gì: dồn vào chồng cùng loại trước, rồi ô trống nhỏ nhất.
+pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> bool {
+    let mut next = bag.clone();
+    for g in items {
+        let stack = cat.stack(g.item_id);
+        let mut left = g.qty;
+        for b in next.iter_mut().filter(|b| g.stacks_on(b)) {
+            let room = stack.saturating_sub(b.qty).min(left);
+            b.qty += room;
+            left -= room;
+        }
+        while left > 0 {
+            let Some(slot) = (0..BAG_CAPACITY).find(|s| next.iter().all(|b| b.slot != *s)) else {
+                return false;
+            };
+            let put = left.min(stack);
+            next.push(BagItem {
+                slot,
+                item_id: g.item_id,
+                qty: put,
+                durability: cat.max_durability(g.item_id),
+                locked: g.locked,
+                plus: g.plus,
+                element: g.element,
+                quality: g.quality,
+            });
+            left -= put;
+        }
+    }
+    next.sort_by_key(|b| b.slot);
+    *bag = next;
+    true
+}
+
+pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
+    (0..BAG_CAPACITY)
+        .filter_map(|slot| {
+            let a = at(before, slot);
+            let b = at(after, slot);
+            (a != b).then_some((slot, b))
+        })
+        .collect()
+}
+
+/// Món "rẻ" trước; không đủ thì không trừ.
+pub fn remove(bag: &mut Vec<BagItem>, item_id: u32, qty: u32) -> bool {
+    if count(bag, item_id) < qty {
+        return false;
+    }
+    let mut order: Vec<usize> = (0..bag.len())
+        .filter(|&i| bag[i].item_id == item_id)
+        .collect();
+    order.sort_by_key(|&i| {
+        let b = &bag[i];
+        (b.plus, b.quality, !b.locked, std::cmp::Reverse(b.slot))
+    });
+    let mut left = qty;
+    for i in order {
+        let b = &mut bag[i];
+        let take = (b.qty as u32).min(left);
+        b.qty -= take as u16;
+        left -= take;
+    }
+    bag.retain(|b| b.qty > 0);
+    true
+}
+
+/// Trả mã vật phẩm.
+pub fn take_at(bag: &mut Vec<BagItem>, slot: u8, qty: u16) -> Option<u32> {
+    let i = bag.iter().position(|b| b.slot == slot)?;
+    if qty == 0 || bag[i].qty < qty {
+        return None;
+    }
+    let item = bag[i].item_id;
+    bag[i].qty -= qty;
+    if bag[i].qty == 0 {
+        bag.remove(i);
+    }
+    Some(item)
+}
+
+pub fn at(bag: &[BagItem], slot: u8) -> Option<BagItem> {
+    bag.iter().find(|b| b.slot == slot).copied()
+}
+
+pub fn sort(bag: &mut [BagItem]) {
+    bag.sort_by_key(|b| b.slot);
+    for (i, b) in bag.iter_mut().enumerate() {
+        b.slot = i as u8;
+    }
+}
+
+/// Món dữ liệu hiện không có thì giữ nguyên, để khi được khai lại không bị coi là hỏng.
+pub fn normalize(cat: &Catalog, p: &mut Player) {
+    let fix = |item_id: u32, durability: &mut u32| {
+        if cat.item(item_id).is_some() {
+            *durability = (*durability).min(cat.max_durability(item_id));
+        }
+    };
+    for b in &mut p.bag {
+        fix(b.item_id, &mut b.durability);
+    }
+    for e in &mut p.equipment {
+        fix(e.item_id, &mut e.durability);
+    }
+}
+
+pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {
+    durability == 0 && cat.max_durability(item_id) > 0
+}
+
+pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32; EquipSlot::ALL.len()]) -> Vec<String> {
+    let mut notices = Vec::new();
+    for e in &mut p.equipment {
+        let max = cat.max_durability(e.item_id);
+        if max == 0 || e.durability == 0 {
+            continue;
+        }
+        let before = e.durability;
+        let lose = 1 + extra.get(e.slot as usize).copied().unwrap_or(0);
+        e.durability = before.saturating_sub(lose);
+        let warn = max * WARN_PERCENT / 100;
+        let name = cat.item_name(e.item_id);
+        if e.durability == 0 {
+            notices.push(format!("{name} đã hỏng"));
+        } else if before > warn && e.durability <= warn {
+            notices.push(format!("{name} sắp hỏng, hãy sửa"));
+        }
+    }
+    notices
+}
+
+#[cfg(test)]
+mod tests;

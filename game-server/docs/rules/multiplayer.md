@@ -1,0 +1,60 @@
+# Nhiều người chơi
+
+Thay mục "Nhiều người chơi" của README cũ (trừ phần luật chat, nay ở [chat.md](chat.md)), cùng các dòng "nhân vật vào game ở kết nối khác" và "client không đọc kịp" của "Server đóng kết nối khi". Code ở `crates/server/src/presence/` (ai đang trong game, gửi chéo giữa các kết nối), `crates/server/src/router.rs` (vòng chính của kết nối), `crates/server/src/session.rs` (`leave_game`).
+
+Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-players-chat.md)): danh sách người trong khu lúc vào (`s2c/1263`), vào/ra (`1167`/`1170`), vị trí (`1262`, mỗi 100 ms), cấp (`1253`), chat. Giao thức là của project (gói 50–56, README, bảng giao thức).
+
+## Danh sách người chơi
+
+`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển và hướng.
+
+Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người khác (`mpsc`, tối đa `QUEUE` = 256 gói) và kênh lệnh đẩy ra (`oneshot`). Vòng chính của kết nối (`router::run`) chờ cả gói từ client, hai kênh này, đồng hồ lượt và phiên boss, và là nơi duy nhất ghi ra socket, nên gói không chen nhau. Gói của người khác được ghi trước khi xử lý gói mới của client (`select!` có `biased`).
+
+| Việc | Ai nhận gì |
+|---|---|
+| Vào game, qua cổng tới | mình: Players (những người đang ở đó, tối đa `PLAYERS_PER_PACKET` = 400 người một gói, còn lại bằng PlayerEnter); người ở bản đồ đó: PlayerEnter |
+| Qua cổng đi, thoát, mất kết nối, bị đẩy ra | người ở bản đồ cũ: PlayerLeave |
+| Đi (Move được nhận) | người cùng bản đồ: PlayerMove kèm trạng thái, hướng (xem dưới). Move bị từ chối thì không gửi |
+| Vào trận, hết trận, lên cấp | người cùng bản đồ: PlayerUpdate. Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
+
+Vị trí người khác thấy là vị trí server đã kiểm (như Position), không phải vị trí client khai.
+
+**Bản đồ cũ.** Mỗi lần nhân vật hiện lên một bản đồ (vào game, qua cổng) thì `epoch` của nó tăng. Gói theo bản đồ mang `epoch` của người nhận lúc gửi; kết nối bỏ các gói có `epoch` cũ còn nằm trong kênh, để người ở bản đồ cũ không hiện lên bản đồ mới. Gói không theo bản đồ (chat thế giới, tin của server, boss, thư) không mang `epoch` và luôn tới.
+
+## Nhịp PlayerMove
+
+Mỗi người tối đa một PlayerMove mỗi `MOVE_EVERY` = 100 ms; các bước ở giữa gộp lại, vị trí và tư thế cuối luôn được gửi (cả khi chỉ đổi tư thế tại chỗ, như chạm đất rồi đứng). Đã đi trong lúc chờ thì vòng chính thức dậy đúng lúc phát (`presence::due`, `flush`); đứng yên thì không phát lại.
+
+Game gốc: client gửi `c2s/1169` khoảng 100–145 ms một gói khi chạy, nhảy, rơi [Đo] ([06-map-mobs](../../../docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển)); server gửi `s2c/1262` mỗi 100 ms, chỉ gồm những người vừa đổi vị trí [Đo] ([09-players-chat](../../../docs/app/events/09-players-chat.md#vị-trí-người-chơi-s2c1262)).
+
+## Mỗi nhân vật một kết nối
+
+EnterGame với nhân vật đang trong game ở kết nối khác (`Presence::claim`):
+
+1. Kết nối cũ nhận Kicked "Nhân vật đã vào game ở nơi khác" (`KICK_OTHER`) rồi bị đóng.
+2. Kết nối mới **chờ** kết nối cũ rời game xong: đang trong trận thì tính bỏ chạy, thả quái; lưu HP, vị trí; rồi bỏ `Session` (`leave_game`). Chỉ sau đó kết nối mới mới đọc nhân vật, nên vị trí và HP luôn là của kết nối cũ lúc bị đẩy ra.
+3. Kết nối cũ không rời được trong `KICK_WAIT` = 15 giây (hiếm: kết nối cũ không đọc thì ghi một gói quá 10 giây là bị đóng) thì kết nối mới nhận Error "Nhân vật đang thoát ở nơi khác, hãy thử lại" (`BUSY`).
+
+Người cùng bản đồ thấy PlayerLeave rồi PlayerEnter cùng mã nhân vật.
+
+Mỗi lần vào game là một phiên (`token`); mục trong danh sách chỉ bị bỏ bởi đúng phiên đã tạo nó. Mục của một phiên đã chết mà không dọn được (task bị huỷ giữa chừng) thì `claim` dọn luôn.
+
+**Thứ tự rời game** (`leave_game`): bỏ chạy nếu đang trong trận, lưu vị trí nếu đã đi mà chưa lưu, rồi mới bỏ `Session`. Bỏ `Session` trước khi lưu thì kết nối mới có thể đọc nhân vật cũ.
+
+## Client không đọc kịp
+
+Kênh 256 gói đầy thì kết nối đó bị đẩy ra ("Kết nối quá chậm, server đã ngắt", `KICK_SLOW`); ghi một gói quá 10 giây (`WRITE_TIMEOUT`) thì đóng. Một client chậm không làm chậm người khác: gửi chéo dùng `try_send`, không bao giờ chờ dưới khoá.
+
+## Chat tới ai
+
+Luật làm sạch, độ dài, tần suất ở [chat.md](chat.md). Đường đi:
+
+- Kênh bản đồ tới người cùng bản đồ (có `epoch`); kênh thế giới tới mọi người đang hiện trên một bản đồ nào đó. Người gửi cũng nhận lại tin của mình (client hiện đúng chữ server đã làm sạch, như game gốc hiện chữ server trả).
+- Kênh lạ là sai giao thức: đóng kết nối. Tin trống, dài quá, gửi quá nhanh: chỉ Notice.
+- **Tin của server** (kênh 2, mã người gửi 0): `Presence::announce`, làm sạch như chat nhưng dài quá thì cắt chứ không bỏ. Khi chạy `cargo run`, gõ một dòng vào terminal của server là gửi tới mọi người đang trong game; chạy nền thì server bỏ qua `SIGTTIN` và thôi đọc stdin.
+
+## Khoá
+
+- `Presence` là một khoá chung; dưới khoá không có `.await` và không chờ kênh nào.
+- Khoá của boss thế giới có thể giữ khi đẩy gói vào kênh của `presence` (để các lần phát máu đúng thứ tự), không giữ qua `.await`. `presence` không bao giờ lấy khoá của boss, nên không có vòng khoá.
+- Tìm người theo bản đồ hiện là duyệt cả danh sách dưới khoá chung: đủ cho vài trăm người. Đông hơn thì chia theo bản đồ, hay theo khu như game gốc (mỗi khu tối đa 20 người).

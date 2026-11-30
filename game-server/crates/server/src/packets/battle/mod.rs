@@ -1,0 +1,574 @@
+//! Gói trận đấu (README.md, bảng giao thức).
+
+use game_core::battle::rewards::Rewards;
+use game_core::battle::{BattleResult, Cast, Fighter, Side, SkillUse, Turn};
+use game_core::boss::Phase;
+use game_core::data::{BuffStat, MobDef};
+
+use crate::prelude::*;
+
+pub(crate) fn side_code(side: Side) -> u8 {
+    match side {
+        Side::Player => 0,
+        Side::Mob => 1,
+    }
+}
+
+pub(crate) fn result_code(r: BattleResult) -> u8 {
+    match r {
+        BattleResult::Lost => 0,
+        BattleResult::Won => 1,
+        BattleResult::Fled => 2,
+    }
+}
+
+pub(crate) fn stat_code(s: BuffStat) -> u8 {
+    match s {
+        BuffStat::Attack => 0,
+        BuffStat::Defense => 1,
+        BuffStat::Evasion => 2,
+    }
+}
+
+/// Số nước còn tác dụng gồm cả nước sắp tới.
+pub(crate) fn fighter(w: Writer, b: &Battle, side: Side) -> Writer {
+    let f: &Fighter = match side {
+        Side::Player => &b.player,
+        Side::Mob => &b.mob,
+    };
+    let fx: Vec<_> = b.effects.iter().filter(|e| e.side == side).collect();
+    let w = w
+        .u32(f.hp)
+        .u32(f.max_hp)
+        .u32(f.mp)
+        .u32(f.max_mp)
+        .u32(f.rage)
+        .u8(fx.len() as u8);
+    fx.iter().fold(w, |w, e| {
+        w.u32(e.skill)
+            .u8(stat_code(e.stat))
+            .u8((e.amount < 0) as u8)
+            .u32(e.amount.unsigned_abs().min(u32::MAX as u64) as u32)
+            .u8(e.left)
+    })
+}
+
+pub(crate) fn fighters(w: Writer, b: &Battle) -> Writer {
+    fighter(fighter(w, b, Side::Player), b, Side::Mob)
+}
+
+pub(crate) fn board(w: Writer, b: &game_core::match3::Board) -> Writer {
+    b.to_bytes().iter().fold(w, |w, &v| w.u8(v))
+}
+
+/// Boss thế giới: trạng thái 0 khi đang mở, 2 khi chưa xuất hiện, đã chết hay đã tẩu thoát.
+pub(crate) fn mobs_body(shared: &Shared, map: u16) -> Vec<u8> {
+    let cat = &shared.catalog;
+    let now = Instant::now();
+    let now_ms = inventory::now_ms();
+    let here: Vec<_> = cat
+        .spawns
+        .iter()
+        .filter(|s| s.map == map)
+        .filter_map(|s| Some((s, cat.mob(s.mob)?)))
+        .collect();
+    let mut body = Writer::new().u16(here.len() as u16);
+    for (s, m) in here {
+        body = body
+            .u32(s.id)
+            .u32(m.id)
+            .str(&m.name)
+            .u16(m.level)
+            .u8(m.element)
+            .u16(s.x)
+            .u16(s.y)
+            .u8(match shared.bosses.get(s.id) {
+                Some(mut pool) => {
+                    pool.advance(now_ms);
+                    if pool.phase == Phase::Open {
+                        0
+                    } else {
+                        2
+                    }
+                }
+                None => shared.mobs.state(s.id, now).code(),
+            });
+    }
+    body.into_bytes()
+}
+
+pub(crate) fn start_body(spawn_id: u32, mob: &MobDef, battle: &Battle, turn_secs: u8) -> Vec<u8> {
+    let body = Writer::new()
+        .u32(spawn_id)
+        .u32(mob.id)
+        .str(&mob.name)
+        .u16(mob.level)
+        .u8(mob.element);
+    let body = fighters(body, battle)
+        .u8(turn_secs)
+        .u8(side_code(battle.turn));
+    board(body, &battle.board).into_bytes()
+}
+
+/// Bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng.
+pub(crate) fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
+    let mut w = Writer::new()
+        .u8(side_code(t.side))
+        .u8(t.mv.r1 as u8)
+        .u8(t.mv.c1 as u8)
+        .u8(t.mv.r2 as u8)
+        .u8(t.mv.c2 as u8)
+        .u16(t.spawns.len() as u16);
+    w = t.spawns.iter().fold(w, |w, &v| w.u8(v as u8));
+    w = t.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
+    w = w
+        .u32(t.damage)
+        .u8(t.missed as u8)
+        .u8(t.crit as u8)
+        .u8(t.doubled as u8)
+        .u32(t.heal)
+        .u32(t.mana)
+        .u8(t.extra_turn as u8);
+    w = fighters(w, b);
+    w = w.u8(if b.result.is_some() {
+        255
+    } else {
+        side_code(b.turn)
+    });
+    w = match &t.reshuffled {
+        Some(nb) => board(w.u8(1), nb),
+        None => w.u8(0),
+    };
+    w.u32(t.crc).into_bytes()
+}
+
+/// Số viên đã ăn gồm viên bị phá và viên rơi theo chuỗi.
+pub(crate) fn cast_body(
+    side: Side,
+    k: &SkillUse,
+    name: &str,
+    level: u8,
+    c: &Cast,
+    b: &Battle,
+) -> Vec<u8> {
+    let mode = match (c.fire, c.cells.is_empty()) {
+        (true, _) => 2,
+        (false, false) => 1,
+        (false, true) => 0,
+    };
+    let mut w = Writer::new()
+        .u8(side_code(side))
+        .u32(k.id)
+        .str(name)
+        .u8(level)
+        .u32(k.mp)
+        .u8(mode)
+        .u16(c.cells.len() as u16);
+    w = c.cells.iter().fold(w, |w, &i| w.u8(i));
+    w = w.u16(c.spawns.len() as u16);
+    w = c.spawns.iter().fold(w, |w, &v| w.u8(v as u8));
+    w = c.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
+    w = w
+        .u32(c.damage)
+        .u8(c.missed as u8)
+        .u8(c.crit as u8)
+        .u8(c.doubled as u8)
+        .u32(c.heal)
+        .u32(c.mana)
+        .u8(c.extra_turn as u8)
+        .u32(c.drained)
+        .u32(c.sapped)
+        .u8(c.weakened as u8);
+    w = fighters(w, b);
+    w = w.u8(if b.result.is_some() {
+        255
+    } else {
+        side_code(b.turn)
+    });
+    w = match &c.reshuffled {
+        Some(nb) => board(w.u8(1), nb),
+        None => w.u8(0),
+    };
+    w.u32(c.crc).into_bytes()
+}
+
+pub(crate) fn end_body(
+    cat: &Catalog,
+    result: BattleResult,
+    rewards: &Rewards,
+    drops: &[game_core::ground::Drop],
+) -> Vec<u8> {
+    let mut body = Writer::new()
+        .u8(result_code(result))
+        .u64(rewards.exp)
+        .u64(rewards.xu)
+        .u8(drops.len() as u8);
+    for d in drops {
+        let qty = d.qty.min(u16::MAX as u32) as u16;
+        body = body
+            .u32(d.item_id)
+            .str(&game_core::ground::name(cat, d.item_id))
+            .u16(qty);
+    }
+    body.into_bytes()
+}
+
+pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle) -> Vec<u8> {
+    let body = Writer::new()
+        .u8(side_code(Side::Player))
+        .u32(item)
+        .str(name)
+        .u32(hp)
+        .u32(mp);
+    fighter(body, b, Side::Player).into_bytes()
+}
+
+pub(crate) fn skip_body(side: Side) -> Vec<u8> {
+    vec![side_code(side)]
+}
+
+pub mod client {
+    use super::*;
+
+    /// BattleItem: `(bên, mã vật phẩm, tên, HP hồi, nội lực hồi, chỉ số người chơi sau đó)`.
+    pub type BattleItem = (u8, u32, String, u32, u32, FighterInfo);
+
+    pub fn battle_item(payload: &[u8]) -> Option<BattleItem> {
+        let mut rd = Reader::new(payload);
+        let v = (
+            rd.u8()?,
+            rd.u32()?,
+            rd.str()?,
+            rd.u32()?,
+            rd.u32()?,
+            read_fighter(&mut rd)?,
+        );
+        rd.done().then_some(v)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct CastInfo {
+        pub side: u8,
+        pub skill: u32,
+        pub name: String,
+        pub level: u8,
+        pub mp: u32,
+        /// 0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa.
+        pub mode: u8,
+        pub cells: Vec<u8>,
+        pub spawns: Vec<i16>,
+        pub cleared: [u16; 7],
+        pub damage: u32,
+        pub missed: bool,
+        pub crit: bool,
+        pub doubled: bool,
+        pub heal: u32,
+        pub mana: u32,
+        pub extra_turn: bool,
+        /// HP hút được (đã cộng vào HP người dùng, không gồm trong `heal`).
+        pub drained: u32,
+        pub sapped: u32,
+        pub weakened: bool,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
+        pub next: u8,
+        pub reshuffled: Option<game_core::match3::Board>,
+        pub crc: u32,
+    }
+
+    pub fn battle_cast(payload: &[u8]) -> Option<CastInfo> {
+        let mut rd = Reader::new(payload);
+        let (side, skill, name, level, mp, mode) = (
+            rd.u8()?,
+            rd.u32()?,
+            rd.str()?,
+            rd.u8()?,
+            rd.u32()?,
+            rd.u8()?,
+        );
+        let cells = (0..rd.u16()?)
+            .map(|_| rd.u8())
+            .collect::<Option<Vec<_>>>()?;
+        let spawns = (0..rd.u16()?)
+            .map(|_| rd.u8().map(|v| v as i8 as i16))
+            .collect::<Option<Vec<_>>>()?;
+        let mut cleared = [0u16; 7];
+        for c in cleared.iter_mut() {
+            *c = rd.u16()?;
+        }
+        let v = CastInfo {
+            side,
+            skill,
+            name,
+            level,
+            mp,
+            mode,
+            cells,
+            spawns,
+            cleared,
+            damage: rd.u32()?,
+            missed: rd.u8()? == 1,
+            crit: rd.u8()? == 1,
+            doubled: rd.u8()? == 1,
+            heal: rd.u32()?,
+            mana: rd.u32()?,
+            extra_turn: rd.u8()? == 1,
+            drained: rd.u32()?,
+            sapped: rd.u32()?,
+            weakened: rd.u8()? == 1,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            next: rd.u8()?,
+            reshuffled: if rd.u8()? == 1 {
+                Some(read_board(&mut rd)?)
+            } else {
+                None
+            },
+            crc: rd.u32()?,
+        };
+        rd.done().then_some(v)
+    }
+
+    /// Phá ô (`mode` 1) hay biến thành kiếm lửa (`mode` 2), rồi rơi viên mới; `true` nếu CRC khớp.
+    pub fn replay_cast(board: &mut game_core::match3::Board, c: &CastInfo) -> bool {
+        use game_core::match3::{destroy, piece, settle, ListRefill};
+        let mut refill = ListRefill {
+            list: &c.spawns,
+            used: 0,
+        };
+        let cells: Vec<usize> = c.cells.iter().map(|&i| i as usize).collect();
+        match c.mode {
+            1 => {
+                destroy(board, &cells, Some(&mut refill));
+            }
+            2 => {
+                for &i in &cells {
+                    if i < board.cells.len() {
+                        board.cells[i] = piece::FIRE_SWORD;
+                    }
+                }
+                settle(board, Some(&mut refill));
+            }
+            _ => {}
+        }
+        if let Some(b) = &c.reshuffled {
+            *board = b.clone();
+        }
+        board.crc32() == c.crc
+    }
+
+    pub fn challenge(spawn: u32) -> Vec<u8> {
+        spawn.to_be_bytes().to_vec()
+    }
+
+    pub fn battle_move(m: &game_core::match3::Move) -> Vec<u8> {
+        vec![m.r1 as u8, m.c1 as u8, m.r2 as u8, m.c2 as u8]
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MobRow {
+        pub spawn: u32,
+        pub mob: u32,
+        pub name: String,
+        pub level: u16,
+        pub element: u8,
+        pub x: u16,
+        pub y: u16,
+        /// 0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh.
+        pub state: u8,
+    }
+
+    pub fn mobs(payload: &[u8]) -> Option<Vec<MobRow>> {
+        let mut rd = Reader::new(payload);
+        let rows = (0..rd.u16()?)
+            .map(|_| {
+                Some(MobRow {
+                    spawn: rd.u32()?,
+                    mob: rd.u32()?,
+                    name: rd.str()?,
+                    level: rd.u16()?,
+                    element: rd.u8()?,
+                    x: rd.u16()?,
+                    y: rd.u16()?,
+                    state: rd.u8()?,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(rows)
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct EffectInfo {
+        pub skill: u32,
+        /// 0 Tấn công, 1 P.Thủ, 2 Né tránh.
+        pub stat: u8,
+        pub amount: i64,
+        /// Số nước còn tác dụng, kể cả nước sắp tới (đếm nước của cả hai bên).
+        pub left: u8,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct FighterInfo {
+        pub hp: u32,
+        pub max_hp: u32,
+        pub mp: u32,
+        pub max_mp: u32,
+        pub rage: u32,
+        pub effects: Vec<EffectInfo>,
+    }
+
+    fn read_fighter(rd: &mut Reader) -> Option<FighterInfo> {
+        let (hp, max_hp, mp, max_mp, rage) =
+            (rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?);
+        let effects = (0..rd.u8()?)
+            .map(|_| {
+                let (skill, stat, down, amount, left) =
+                    (rd.u32()?, rd.u8()?, rd.u8()?, rd.u32()?, rd.u8()?);
+                let amount = amount as i64;
+                Some(EffectInfo {
+                    skill,
+                    stat,
+                    amount: if down == 1 { -amount } else { amount },
+                    left,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(FighterInfo {
+            hp,
+            max_hp,
+            mp,
+            max_mp,
+            rage,
+            effects,
+        })
+    }
+
+    fn read_board(rd: &mut Reader) -> Option<game_core::match3::Board> {
+        let mut b = game_core::match3::Board::empty();
+        // Mã viên đều nhỏ hơn 128; 255 là ô trống (-1).
+        for v in b.cells.iter_mut() {
+            *v = rd.u8()? as i8 as i16;
+        }
+        Some(b)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct BattleStart {
+        pub spawn: u32,
+        pub mob: u32,
+        pub name: String,
+        pub level: u16,
+        pub element: u8,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        pub turn_secs: u8,
+        /// 0 người chơi đi trước, 1 quái.
+        pub first: u8,
+        pub board: game_core::match3::Board,
+    }
+
+    pub fn battle_start(payload: &[u8]) -> Option<BattleStart> {
+        let mut rd = Reader::new(payload);
+        let v = BattleStart {
+            spawn: rd.u32()?,
+            mob: rd.u32()?,
+            name: rd.str()?,
+            level: rd.u16()?,
+            element: rd.u8()?,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            turn_secs: rd.u8()?,
+            first: rd.u8()?,
+            board: read_board(&mut rd)?,
+        };
+        rd.done().then_some(v)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct TurnInfo {
+        /// 0 người chơi, 1 quái.
+        pub side: u8,
+        pub mv: game_core::match3::Move,
+        pub spawns: Vec<i16>,
+        pub cleared: [u16; 7],
+        pub damage: u32,
+        pub missed: bool,
+        pub crit: bool,
+        pub doubled: bool,
+        pub heal: u32,
+        pub mana: u32,
+        pub extra_turn: bool,
+        pub player: FighterInfo,
+        pub foe: FighterInfo,
+        /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
+        pub next: u8,
+        pub reshuffled: Option<game_core::match3::Board>,
+        pub crc: u32,
+    }
+
+    pub fn battle_turn(payload: &[u8]) -> Option<TurnInfo> {
+        let mut rd = Reader::new(payload);
+        let side = rd.u8()?;
+        let (r1, c1, r2, c2) = (rd.u8()?, rd.u8()?, rd.u8()?, rd.u8()?);
+        let spawns = (0..rd.u16()?)
+            .map(|_| rd.u8().map(|v| v as i8 as i16))
+            .collect::<Option<Vec<_>>>()?;
+        let mut cleared = [0u16; 7];
+        for c in cleared.iter_mut() {
+            *c = rd.u16()?;
+        }
+        let v = TurnInfo {
+            side,
+            mv: game_core::match3::Move::new(r1 as usize, c1 as usize, r2 as usize, c2 as usize),
+            spawns,
+            cleared,
+            damage: rd.u32()?,
+            missed: rd.u8()? == 1,
+            crit: rd.u8()? == 1,
+            doubled: rd.u8()? == 1,
+            heal: rd.u32()?,
+            mana: rd.u32()?,
+            extra_turn: rd.u8()? == 1,
+            player: read_fighter(&mut rd)?,
+            foe: read_fighter(&mut rd)?,
+            next: rd.u8()?,
+            reshuffled: if rd.u8()? == 1 {
+                Some(read_board(&mut rd)?)
+            } else {
+                None
+            },
+            crc: rd.u32()?,
+        };
+        rd.done().then_some(v)
+    }
+
+    pub fn replay(board: &mut game_core::match3::Board, t: &TurnInfo) -> bool {
+        use game_core::match3::{settle, ListRefill};
+        board.swap(&t.mv);
+        let mut refill = ListRefill {
+            list: &t.spawns,
+            used: 0,
+        };
+        settle(board, Some(&mut refill));
+        if let Some(b) = &t.reshuffled {
+            *board = b.clone();
+        }
+        board.crc32() == t.crc
+    }
+
+    /// BattleEnd: `(kết quả 0 thua / 1 thắng / 2 bỏ chạy, EXP, Xu, [(mã, tên, số lượng)])`.
+    pub type BattleEnd = (u8, u64, u64, Vec<(u32, String, u16)>);
+
+    pub fn battle_end(payload: &[u8]) -> Option<BattleEnd> {
+        let mut rd = Reader::new(payload);
+        let (result, exp, xu) = (rd.u8()?, rd.u64()?, rd.u64()?);
+        let items = (0..rd.u8()?)
+            .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((result, exp, xu, items))
+    }
+}
+
+#[cfg(test)]
+mod tests;

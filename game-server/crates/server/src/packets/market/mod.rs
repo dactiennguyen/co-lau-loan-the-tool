@@ -1,0 +1,181 @@
+//! Gói Chợ trời (README.md, bảng giao thức).
+
+use game_core::market::{
+    Page, CATEGORIES, FEE_PERCENT, LISTINGS_MAX, LIST_FEE, LIST_MS, MINE, PRICE_MAX, PRICE_MIN,
+    RULES,
+};
+
+use crate::prelude::*;
+
+pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
+    let w = Writer::new().u8(CATEGORIES.len() as u8);
+    CATEGORIES
+        .iter()
+        .enumerate()
+        .fold(w, |w, (i, name)| w.u8(i as u8).str(name).u32(counts[i]))
+        .str(RULES)
+        .u64(LIST_FEE)
+        .u16((LIST_MS / 3_600_000) as u16)
+        .u8(FEE_PERCENT as u8)
+        .u64(PRICE_MIN)
+        .u64(PRICE_MAX)
+        .u8(LISTINGS_MAX as u8)
+        .into_bytes()
+}
+
+pub(crate) fn category_name(category: u8) -> &'static str {
+    match category {
+        MINE => "Đang bán",
+        c => CATEGORIES.get(c as usize).copied().unwrap_or(""),
+    }
+}
+
+pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
+    let w = Writer::new()
+        .u8(p.category)
+        .str(category_name(p.category))
+        .u16(p.pages)
+        .u16(p.page)
+        .u8(p.rows.len() as u8);
+    p.rows
+        .iter()
+        .fold(w, |w, l| {
+            w.u64(l.id)
+                .u32(l.item.item_id)
+                .str(&cat.item_name(l.item.item_id))
+                .str(&l.seller)
+                .u16(l.item.qty)
+                .u8(l.item.plus)
+                .u8(l.item.element)
+                .u8(l.item.quality)
+                .u32(l.item.durability)
+                .u32(cat.max_durability(l.item.item_id))
+                .u64(l.price)
+                .u64(l.expires_at)
+        })
+        .into_bytes()
+}
+
+pub(crate) fn listed_body(id: u64, slot: u8, qty: u16) -> Vec<u8> {
+    Writer::new().u64(id).u8(slot).u16(qty).into_bytes()
+}
+
+pub(crate) fn id_body(id: u64) -> Vec<u8> {
+    id.to_be_bytes().to_vec()
+}
+
+pub mod client {
+    use super::*;
+
+    /// Trang từ 1.
+    pub fn market_page_of(category: u8, page: u16) -> Vec<u8> {
+        Writer::new().u8(category).u16(page).into_bytes()
+    }
+
+    pub fn market_sell(slot: u8, qty: u16, price: u64) -> Vec<u8> {
+        Writer::new().u8(slot).u16(qty).u64(price).into_bytes()
+    }
+
+    pub fn listing_id(id: u64) -> Vec<u8> {
+        id.to_be_bytes().to_vec()
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MarketInfo {
+        pub categories: Vec<(u8, String, u32)>,
+        pub rules: String,
+        pub fee: u64,
+        pub hours: u16,
+        pub percent: u8,
+        pub min_price: u64,
+        pub max_price: u64,
+        pub per_seller: u8,
+    }
+
+    pub fn market_info(payload: &[u8]) -> Option<MarketInfo> {
+        let mut rd = Reader::new(payload);
+        let categories = (0..rd.u8()?)
+            .map(|_| Some((rd.u8()?, rd.str()?, rd.u32()?)))
+            .collect::<Option<Vec<_>>>()?;
+        let info = MarketInfo {
+            categories,
+            rules: rd.str()?,
+            fee: rd.u64()?,
+            hours: rd.u16()?,
+            percent: rd.u8()?,
+            min_price: rd.u64()?,
+            max_price: rd.u64()?,
+            per_seller: rd.u8()?,
+        };
+        rd.done().then_some(info)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ListingRow {
+        pub id: u64,
+        pub item_id: u32,
+        pub name: String,
+        pub seller: String,
+        pub qty: u16,
+        pub plus: u8,
+        pub element: u8,
+        pub quality: u8,
+        pub durability: u32,
+        pub max_durability: u32,
+        pub price: u64,
+        pub expires_at: u64,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MarketPage {
+        pub category: u8,
+        pub name: String,
+        pub pages: u16,
+        pub page: u16,
+        pub rows: Vec<ListingRow>,
+    }
+
+    pub fn market_page(payload: &[u8]) -> Option<MarketPage> {
+        let mut rd = Reader::new(payload);
+        let mut p = MarketPage {
+            category: rd.u8()?,
+            name: rd.str()?,
+            pages: rd.u16()?,
+            page: rd.u16()?,
+            rows: Vec::new(),
+        };
+        for _ in 0..rd.u8()? {
+            p.rows.push(ListingRow {
+                id: rd.u64()?,
+                item_id: rd.u32()?,
+                name: rd.str()?,
+                seller: rd.str()?,
+                qty: rd.u16()?,
+                plus: rd.u8()?,
+                element: rd.u8()?,
+                quality: rd.u8()?,
+                durability: rd.u32()?,
+                max_durability: rd.u32()?,
+                price: rd.u64()?,
+                expires_at: rd.u64()?,
+            });
+        }
+        rd.done().then_some(p)
+    }
+
+    /// MarketListed: `(mã tin, ô túi, số lượng)`.
+    pub fn market_listed(payload: &[u8]) -> Option<(u64, u8, u16)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u64()?, rd.u8()?, rd.u16()?);
+        rd.done().then_some(v)
+    }
+
+    pub fn market_id(payload: &[u8]) -> Option<u64> {
+        let mut rd = Reader::new(payload);
+        let v = rd.u64()?;
+        rd.done().then_some(v)
+    }
+}
+
+#[cfg(test)]
+mod tests;

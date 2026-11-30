@@ -1,0 +1,314 @@
+use super::*;
+use crate::match3::AiWeights;
+
+#[test]
+fn the_bundled_data_is_valid() {
+    let cat = Catalog::parse(BUILTIN).unwrap();
+    assert_eq!(cat.maps.len(), 13);
+    assert_eq!(
+        cat.maps[..2]
+            .iter()
+            .map(|m| (m.id, m.name.as_str(), m.width, m.height))
+            .collect::<Vec<_>>(),
+        [
+            (1, "Làng Thanh Khê", 4992, 736),
+            (2, "Trại Vân Sơn", 2880, 1120)
+        ]
+    );
+    assert_eq!(
+        cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
+        (2..=45).collect::<Vec<_>>()
+    );
+    assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
+    assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
+    assert_eq!(Catalog::sample().quests.len(), 3);
+}
+
+#[test]
+fn the_exp_table_is_the_original_games() {
+    let cat = Catalog::builtin();
+    assert_eq!(cat.max_level(), 251);
+    // Đo hồ sơ nhân vật: cấp 1: 0 → 50, cấp 3: 150 → 300, cấp 21: 13841 → 15882.
+    assert_eq!(
+        (cat.exp_to_next(1), cat.exp_to_next(3), cat.exp_to_next(21)),
+        (50, 150, 2041)
+    );
+    assert_eq!(cat.exp_to_next(0), 50);
+    let mut plain = cat.clone();
+    plain.level_exp.clear();
+    assert_eq!((plain.max_level(), plain.exp_to_next(10)), (150, 10_000));
+}
+
+#[test]
+fn mobs_get_smarter_with_level_and_bosses_are_smartest() {
+    let cat = Catalog::builtin();
+    let mut m = cat.mob(1).unwrap().clone();
+    let sword = |m: &MobDef| cat.mob_ai(m).piece[0];
+    let mut last = 0.0;
+    for level in [1, 40, 60, 120] {
+        m.level = level;
+        assert!(sword(&m) > last, "cấp {level}");
+        last = sword(&m);
+    }
+    m.boss = true;
+    assert_eq!(cat.mob_ai(&m), &cat.ai_boss);
+    assert!(cat.ai_boss.extra_turn > cat.ai_tiers[3].ai.extra_turn);
+    m.ai = Some(AiWeights::default());
+    assert_eq!(
+        cat.mob_ai(&m),
+        &AiWeights::default(),
+        "ai khai trong dữ liệu thì dùng"
+    );
+}
+
+#[test]
+fn near_uses_straight_line_distance() {
+    assert!(near(0, 0, 96, 0, TALK_RANGE));
+    assert!(!near(0, 0, 97, 0, TALK_RANGE));
+    assert!(near(100, 100, 160, 180, 100)); // 60, 80 → 100
+    assert!(!near(100, 100, 161, 180, 100));
+}
+
+// Đo: gói `s2c/30` của game gốc (`data/skills.json` ở gốc repo).
+#[test]
+fn skills_are_the_original_games() {
+    let cat = Catalog::builtin();
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../data/skills.json"
+    ))
+    .unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let mut levels = 0;
+    for (el, tree) in json["trees"].as_object().unwrap() {
+        for s in tree.as_array().unwrap() {
+            let id = s["id"].as_u64().unwrap() as u32;
+            let k = cat
+                .skill(id)
+                .unwrap_or_else(|| panic!("thiếu kỹ năng {id}"));
+            assert_eq!(k.name, s["name"].as_str().unwrap());
+            assert_eq!(k.element.to_string(), *el);
+            let pre = s["prerequisite"].as_i64().unwrap();
+            assert_eq!(k.requires, (pre >= 0).then_some(pre as u32), "{id}");
+            let lv = s["levels"].as_array().unwrap();
+            assert_eq!(k.max_level as usize, lv.len());
+            for l in lv {
+                let n = l["level"].as_u64().unwrap() as u8;
+                assert_eq!(k.points.at(n) as u64, l["cost"].as_u64().unwrap());
+                assert_eq!(k.level.at(n) as u64, l["requiredLevel"].as_u64().unwrap());
+                assert_eq!(k.mp.at(n) as u64, l["mana"].as_u64().unwrap());
+                assert_eq!(
+                    k.describe(n),
+                    l["description"].as_str().unwrap(),
+                    "{id} cấp {n}"
+                );
+                levels += 1;
+            }
+        }
+    }
+    assert_eq!((cat.skills.len(), levels), (27, 540));
+    let not_yet: Vec<u32> = cat
+        .skills
+        .iter()
+        .filter(|k| !k.usable())
+        .map(|k| k.id)
+        .collect();
+    assert!(not_yet.is_empty(), "{not_yet:?}");
+    for id in [1002, 2001, 2002, 4002] {
+        let k = cat.skill(id).unwrap();
+        assert!(k.usable() && (k.buff.is_some() || k.sap.is_some()), "{id}");
+    }
+}
+
+#[test]
+fn bad_data_lists_every_problem() {
+    let text = r#"
+            start = { map = 1, x = 900, y = 10 }
+            [[map]]
+            id = 1
+            name = "A"
+            width = 800
+            height = 600
+            [[npc]]
+            id = 1
+            name = "N"
+            map = 9
+            x = 0
+            y = 0
+            [[npc]]
+            id = 2
+            name = "M"
+            map = 1
+            x = 10
+            y = 600
+            [[mob]]
+            id = 4
+            name = "Q"
+            level = 0
+            hp = 0
+            attack = 1
+            skills = [12]
+            drops = [{ item = 77, qty = 1, chance = 1.5 }]
+            [[spawn]]
+            id = 1
+            mob = 9
+            map = 1
+            x = 5000
+            y = 0
+            [[portal]]
+            id = 1
+            name = "Cổng"
+            map = 1
+            x = 10
+            y = 10
+            to_map = 5
+            to_x = 0
+            to_y = 0
+            [[quest]]
+            id = 1
+            name = "Một"
+            giver = 7
+            requires = { quest = 2 }
+            steps = [ { kind = "talk", npc = 5, text = "x" }, { kind = "give", npc = 1, item = 99, count = 0, text = "y" } ]
+            reward = { items = [[42, 1]] }
+            [[quest]]
+            id = 2
+            name = "Hai"
+            giver = 1
+            requires = { quest = 1 }
+            steps = [ { kind = "kill", mob = 3, count = 1, text = "z" } ]
+        "#;
+    let err = Catalog::parse(text).unwrap_err();
+    for want in [
+        "start: (900, 10) nằm ngoài bản đồ 1 (800 × 600)",
+        "NPC 1: bản đồ 9 không có",
+        "NPC 2: (10, 600) nằm ngoài bản đồ 1 (800 × 600)",
+        "cổng 1, chỗ đến: bản đồ 5 không có",
+        "nhiệm vụ 1: NPC giao nhiệm vụ 7 không có",
+        "nhiệm vụ 1, bước 1: NPC 5 không có",
+        "nhiệm vụ 1, bước 2: vật phẩm 99 không có",
+        "nhiệm vụ 1, bước 2: count phải lớn hơn 0",
+        "nhiệm vụ 1: phần thưởng vật phẩm 42 không có",
+        "nhiệm vụ 2, bước 1: quái 3 không có",
+        "nhiệm vụ 1 → 2 yêu cầu nhau thành vòng",
+        "quái 4: cấp 0 ngoài 1..=150",
+        "quái 4: hp phải lớn hơn 0",
+        "quái 4: đồ rơi vật phẩm 77 không có",
+        "quái 4: kỹ năng 12 không có",
+        "quái 4: đồ rơi vật phẩm 77 chance 1.5 ngoài 0..1",
+        "spawn 1: quái 9 không có",
+        "spawn 1: (5000, 0) nằm ngoài bản đồ 1 (800 × 600)",
+    ] {
+        assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
+    }
+    let long_name = format!(
+            "start = {{ map = 1, x = 0, y = 0 }}\n[[map]]\nid = 1\nname = \"{}\"\nwidth = 64\nheight = 64",
+            "a".repeat(NAME_MAX + 1)
+        );
+    assert_eq!(
+        Catalog::parse(&long_name).unwrap_err(),
+        "bản đồ 1: tên dài 101 ký tự, tối đa 100"
+    );
+    assert!(Catalog::parse("[[quest]]\nid = 1\nkhongco = 2")
+        .unwrap_err()
+        .starts_with("Sai cú pháp"));
+}
+
+#[test]
+fn items_with_durability_percent_heal_exp_x2_and_hammers() {
+    let cat = Catalog::builtin();
+    let hoan = cat.item(0).unwrap();
+    assert_eq!(hoan.name, "Hoàn Linh Dược");
+    assert_eq!(
+        hoan.use_effect.as_ref().unwrap().heal(145),
+        36,
+        "A1, P5: +36 ở 145"
+    );
+    assert_eq!(
+        hoan.use_effect.as_ref().unwrap().heal(682),
+        170,
+        "F3: +170 ở 682"
+    );
+    assert_eq!(
+        cat.item(7).unwrap().use_effect.as_ref().unwrap().exp_hours,
+        24
+    );
+    assert!(cat.item(10002).unwrap().repair);
+    assert_eq!(
+        cat.max_durability(48),
+        60,
+        "Nón Lá: độ bền 60 như data/items.json"
+    );
+    assert_eq!(cat.max_durability(1), 0);
+
+    let text = r#"
+            start = { map = 1, x = 0, y = 0 }
+            [[map]]
+            id = 1
+            name = "A"
+            width = 64
+            height = 64
+            [[item]]
+            id = 1
+            name = "Rỗng"
+            use = {}
+            [[item]]
+            id = 2
+            name = "Quá tay"
+            use = { hp_percent = 101 }
+            [[item]]
+            id = 3
+            name = "Búa lạ"
+            repair = true
+            equip = { slot = "weapon" }
+            [battle]
+            wear_hit_chance = 1.5
+        "#;
+    let err = Catalog::parse(text).unwrap_err();
+    for want in [
+        "vật phẩm 1: use không có công dụng nào",
+        "vật phẩm 2: use.hp_percent phải trong 0..=100",
+        "vật phẩm 3: búa sửa đồ (repair) không thể mặc hay dùng được",
+        "battle: wear_skill_chance, wear_hit_chance phải trong 0..=1",
+    ] {
+        assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
+    }
+}
+
+#[test]
+fn numbers_too_big_for_the_database_are_rejected() {
+    let text = r#"
+            start = { map = 1, x = 0, y = 0 }
+            [character]
+            mp_max = 2000000
+            [battle]
+            xu_per_gold = 2000000000000
+            [[map]]
+            id = 1
+            name = "A"
+            width = 64
+            height = 64
+            [[item]]
+            id = 3000000000
+            name = "Kiếm"
+            price = 2000000000000
+            equip = { slot = "weapon", attack = 1000001 }
+            [[mob]]
+            id = 1
+            name = "Q"
+            level = 1
+            hp = 1000001
+            attack = 1
+        "#;
+    let err = Catalog::parse(text).unwrap_err();
+    for want in [
+        "vật phẩm 3000000000: mã 3000000000 lớn hơn 2147483647",
+        "vật phẩm 3000000000: equip.attack = 1000001 lớn hơn 1000000",
+        "vật phẩm 3000000000: price = 2000000000000 lớn hơn 1000000000000",
+        "quái 1: hp = 1000001 lớn hơn 1000000",
+        "character: mp_max = 2000000 lớn hơn 1000000",
+        "battle: xu_per_gold = 2000000000000 lớn hơn 1000000000000",
+    ] {
+        assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
+    }
+}

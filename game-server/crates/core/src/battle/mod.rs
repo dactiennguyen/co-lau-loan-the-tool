@@ -1,0 +1,730 @@
+//! Trận match-3 với quái do server tính; client chạy lại lượt từ viên mới và CRC. Luật: docs/rules/battle.md
+
+pub mod rewards;
+
+use crate::data::{BattleRules, BuffStat, Catalog, MobDef, SkillDef};
+use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill, SIZE};
+use crate::rng::Rng;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Player,
+    Mob,
+}
+
+impl Side {
+    pub fn other(self) -> Side {
+        match self {
+            Side::Player => Side::Mob,
+            Side::Mob => Side::Player,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BattleResult {
+    Won,
+    Lost,
+    Fled,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fighter {
+    pub hp: u32,
+    pub max_hp: u32,
+    pub mp: u32,
+    pub max_mp: u32,
+    pub rage: u32,
+    pub level: u16,
+    pub attack: u32,
+    pub defense: u32,
+    pub accuracy: i32,
+    pub evasion: i32,
+    /// %.
+    pub crit: u32,
+    /// Mỗi viên: tim cho HP, âm dương cho nội lực, đào cho nộ.
+    pub heart: f64,
+    pub yin: f64,
+    pub peach: f64,
+}
+
+impl Fighter {
+    pub fn mob(m: &MobDef, max_mp: u32) -> Fighter {
+        Fighter {
+            hp: m.hp,
+            max_hp: m.hp,
+            mp: 0,
+            max_mp,
+            rage: 0,
+            level: m.level,
+            attack: m.attack,
+            defense: m.defense,
+            accuracy: m.accuracy,
+            evasion: m.evasion,
+            crit: m.crit,
+            heart: m.heart,
+            yin: m.yin,
+            peach: m.peach,
+        }
+    }
+}
+
+/// Chưa tính hụt, chí mạng, nộ.
+pub fn hit3(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    let gap = a.level as f64 - d.level as f64;
+    a.attack as f64 * (1.0 + r.level_gap * gap).max(0.1) * r.defense_k
+        / (r.defense_k + d.defense as f64)
+}
+
+pub fn miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    let z = (d.evasion as f64 - a.accuracy as f64) / r.miss_scale;
+    1.0 / (1.0 + (-z).exp())
+}
+
+/// Âm, NaN thành 0; quá lớn thành u32::MAX.
+fn round(v: f64) -> u32 {
+    v.round() as u32
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Turn {
+    pub side: Side,
+    pub mv: Move,
+    /// Theo thứ tự lấp.
+    pub spawns: Vec<i16>,
+    pub cleared: [u32; 7],
+    pub damage: u32,
+    pub missed: bool,
+    pub crit: bool,
+    pub doubled: bool,
+    pub heal: u32,
+    pub mana: u32,
+    pub extra_turn: bool,
+    pub reshuffled: Option<Board>,
+    pub crc: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoardEffect {
+    /// Cột × hàng.
+    Areas {
+        width: u8,
+        height: u8,
+        min: u8,
+        max: u8,
+    },
+    Random {
+        min: u8,
+        max: u8,
+    },
+    Rows(u8),
+    Cols(u8),
+    Fire {
+        min: u8,
+        max: u8,
+    },
+}
+
+/// `chance` tính %; tăng chỉ số của người dùng: 100.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatChange {
+    pub stat: BuffStat,
+    pub amount: u32,
+    pub turns: u8,
+    pub chance: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SkillUse {
+    pub id: u32,
+    pub mp: u32,
+    /// K: kỹ năng có K > 0 đánh `W × (3 + số kiếm ăn được) + K`, không hụt, không chí mạng.
+    pub damage: u32,
+    pub heal: u32,
+    pub heal_percent: u32,
+    pub board: Option<BoardEffect>,
+    /// %.
+    pub keep_turn: u8,
+    pub buff: Option<StatChange>,
+    pub weaken: Option<StatChange>,
+    /// `(% cơ hội, HP)`: hút tối đa bấy nhiêu HP trong phần sát thương vừa gây.
+    pub drain: Option<(u8, u32)>,
+    /// % nội lực tối đa của đối phương.
+    pub sap: u8,
+}
+
+impl SkillUse {
+    pub fn of(k: &SkillDef, level: u8) -> SkillUse {
+        let board = if let Some(a) = &k.areas {
+            let (min, max) = a.range(level);
+            Some(BoardEffect::Areas {
+                width: a.width,
+                height: a.height,
+                min,
+                max,
+            })
+        } else if let Some(r) = &k.random {
+            Some(BoardEffect::Random {
+                min: r.min.at(level),
+                max: r.max.at(level),
+            })
+        } else if let Some(n) = &k.rows {
+            Some(BoardEffect::Rows(n.at(level)))
+        } else if let Some(n) = &k.cols {
+            Some(BoardEffect::Cols(n.at(level)))
+        } else {
+            k.fire.as_ref().map(|r| BoardEffect::Fire {
+                min: r.min.at(level),
+                max: r.max.at(level),
+            })
+        };
+        SkillUse {
+            id: k.id,
+            mp: k.mp.at(level),
+            damage: k.damage.at(level),
+            heal: k.heal.at(level),
+            heal_percent: k.heal_percent.at(level),
+            board,
+            keep_turn: k.keep_turn.at(level),
+            buff: k.buff.as_ref().map(|b| StatChange {
+                stat: b.stat,
+                amount: b.amount.at(level),
+                turns: b.turns.at(level),
+                chance: 100,
+            }),
+            weaken: k.weaken.as_ref().map(|w| StatChange {
+                stat: BuffStat::Defense,
+                amount: w.amount.at(level),
+                turns: w.turns.at(level),
+                chance: w.chance.at(level),
+            }),
+            drain: k
+                .drain
+                .as_ref()
+                .map(|d| (d.chance.at(level), d.hp.at(level))),
+            sap: k.sap.as_ref().map_or(0, |x| x.at(level)),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Effect {
+    pub side: Side,
+    pub skill: u32,
+    pub stat: BuffStat,
+    pub amount: i64,
+    /// Kể cả nước sắp tới.
+    pub left: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cast {
+    /// Chỉ số hàng × 8 + cột; ô biến thành kiếm lửa khi `fire`.
+    pub cells: Vec<u8>,
+    pub fire: bool,
+    pub spawns: Vec<i16>,
+    pub cleared: [u32; 7],
+    pub damage: u32,
+    /// Kiếm rơi theo chuỗi của kỹ năng không có K đánh như nước đi: có thể hụt hay chí mạng.
+    pub missed: bool,
+    pub crit: bool,
+    pub doubled: bool,
+    pub heal: u32,
+    pub mana: u32,
+    pub extra_turn: bool,
+    /// Đã cộng vào HP người dùng, không gồm trong `heal`.
+    pub drained: u32,
+    pub sapped: u32,
+    pub weakened: bool,
+    pub reshuffled: Option<Board>,
+    pub crc: u32,
+}
+
+pub fn mob_skills(cat: &Catalog, m: &MobDef) -> Vec<SkillUse> {
+    cat.mob_skills(m)
+        .into_iter()
+        .filter(|k| k.usable())
+        .map(|k| SkillUse::of(k, cat.battle.mob_skill_level))
+        .collect()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MobAction {
+    Move(Box<Turn>),
+    Cast(SkillUse, Box<Cast>),
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Strike {
+    Swords,
+    Skill(u32),
+}
+
+struct Gains {
+    damage: u32,
+    missed: bool,
+    crit: bool,
+    doubled: bool,
+    heal: u32,
+    mana: u32,
+}
+
+/// Giữ thứ tự bốc.
+fn pick(rng: &mut Rng, mut from: Vec<usize>, n: usize) -> Vec<usize> {
+    let n = n.min(from.len());
+    for i in 0..n {
+        let j = i + rng.below(from.len() - i);
+        from.swap(i, j);
+    }
+    from.truncate(n);
+    from
+}
+
+fn between(rng: &mut Rng, min: u8, max: u8) -> usize {
+    let (lo, hi) = (min.min(max) as usize, max.max(min) as usize);
+    lo + rng.below(hi - lo + 1)
+}
+
+#[derive(Debug, Clone)]
+pub struct Battle {
+    pub spawn_id: u32,
+    pub mob_id: u32,
+    pub board: Board,
+    pub rng: Rng,
+    pub player: Fighter,
+    pub mob: Fighter,
+    pub turn: Side,
+    /// Chỉ nhận khi thắng.
+    pub exp: u64,
+    pub xu: u64,
+    pub dealt: u64,
+    pub effects: Vec<Effect>,
+    pub casts: u32,
+    pub mob_actions: u32,
+    pub result: Option<BattleResult>,
+}
+
+impl Battle {
+    pub fn new(spawn_id: u32, mob: &MobDef, player: Fighter, mut rng: Rng) -> Battle {
+        let board = match3::new_board(&mut rng);
+        Battle {
+            spawn_id,
+            mob_id: mob.id,
+            board,
+            rng,
+            mob: Fighter::mob(mob, player.max_mp),
+            player,
+            turn: Side::Player,
+            exp: 0,
+            xu: 0,
+            dealt: 0,
+            effects: Vec::new(),
+            casts: 0,
+            mob_actions: 0,
+            result: None,
+        }
+    }
+
+    /// Tấn công, P.Thủ không dưới 0.
+    pub fn stats(&self, side: Side) -> Fighter {
+        let mut f = match side {
+            Side::Player => self.player,
+            Side::Mob => self.mob,
+        };
+        for e in self.effects.iter().filter(|e| e.side == side) {
+            let add = |v: i64| (v + e.amount).clamp(0, u32::MAX as i64) as u32;
+            match e.stat {
+                BuffStat::Attack => f.attack = add(f.attack as i64),
+                BuffStat::Defense => f.defense = add(f.defense as i64),
+                BuffStat::Evasion => {
+                    f.evasion =
+                        (f.evasion as i64 + e.amount).clamp(i32::MIN as i64, i32::MAX as i64) as i32
+                }
+            }
+        }
+        f
+    }
+
+    fn tick(&mut self) {
+        for e in &mut self.effects {
+            e.left = e.left.saturating_sub(1);
+        }
+        self.effects.retain(|e| e.left > 0);
+    }
+
+    /// Cùng kỹ năng đang có trên bên đó thì làm mới.
+    fn apply(&mut self, side: Side, skill: u32, stat: BuffStat, amount: i64, turns: u8) {
+        self.effects
+            .retain(|e| !(e.side == side && e.skill == skill));
+        if turns > 0 {
+            self.effects.push(Effect {
+                side,
+                skill,
+                stat,
+                amount,
+                left: turns,
+            });
+        }
+    }
+
+    fn gain(
+        &mut self,
+        side: Side,
+        o: &match3::Outcome,
+        strike: Strike,
+        extra_heal: u32,
+        rules: &BattleRules,
+    ) -> Gains {
+        let swords = o.count(piece::SWORD);
+        let (atk, def) = (self.stats(side), self.stats(side.other()));
+        let (me, foe) = match side {
+            Side::Player => (&mut self.player, &mut self.mob),
+            Side::Mob => (&mut self.mob, &mut self.player),
+        };
+        let (mut damage, mut missed, mut crit, mut doubled) = (0, false, false, false);
+        match strike {
+            Strike::Skill(k) => {
+                let mut h = hit3(&atk, &def, rules);
+                if me.rage >= rules.rage_full {
+                    h *= 2.0;
+                    doubled = true;
+                    me.rage = 0;
+                }
+                damage = round(h * (3 + swords) as f64 / 3.0).saturating_add(k);
+            }
+            Strike::Swords if swords > 0 && me.attack > 0 => {
+                if self.rng.next_f64() < miss_chance(&atk, &def, rules) {
+                    missed = true;
+                } else {
+                    let mut d = swords as f64 * hit3(&atk, &def, rules) / 3.0;
+                    if self.rng.next_f64() * 100.0 < me.crit as f64 {
+                        d *= rules.crit_multiplier;
+                        crit = true;
+                    }
+                    if me.rage >= rules.rage_full {
+                        d *= 2.0;
+                        doubled = true;
+                        me.rage = 0;
+                    }
+                    damage = round(d).max(1);
+                }
+            }
+            Strike::Swords => {}
+        }
+        damage = damage.min(foe.hp);
+        foe.hp -= damage;
+        let heal = round(o.count(piece::HEART) as f64 * me.heart)
+            .saturating_add(extra_heal)
+            .min(me.max_hp.saturating_sub(me.hp));
+        me.hp += heal;
+        let mana =
+            round(o.count(piece::YIN_YANG) as f64 * me.yin).min(me.max_mp.saturating_sub(me.mp));
+        me.mp += mana;
+        me.rage = me
+            .rage
+            .saturating_add(round(o.count(piece::PEACH) as f64 * me.peach))
+            .min(rules.rage_full);
+        if foe.hp == 0 {
+            self.result = Some(if side == Side::Player {
+                BattleResult::Won
+            } else {
+                BattleResult::Lost
+            });
+        }
+        if side == Side::Player {
+            self.dealt += damage as u64;
+            self.exp += o.count(piece::DROP) as u64 * rules.exp_per_drop
+                + o.count(piece::STAR) as u64 * rules.exp_per_star;
+            self.xu += o.count(piece::GOLD) as u64 * rules.xu_per_gold;
+        }
+        Gains {
+            damage,
+            missed,
+            crit,
+            doubled,
+            heal,
+            mana,
+        }
+    }
+
+    fn end_turn(&mut self, side: Side, extra_turn: bool) -> Option<Board> {
+        self.tick();
+        if self.result.is_none() && !extra_turn {
+            self.turn = side.other();
+        }
+        if self.result.is_none() && match3::legal_moves(&self.board).is_empty() {
+            match3::reshuffle(&mut self.board, &mut self.rng);
+            Some(self.board.clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn play(
+        &mut self,
+        side: Side,
+        mv: Move,
+        rules: &BattleRules,
+    ) -> Result<Turn, &'static str> {
+        if self.result.is_some() {
+            return Err("Trận đã kết thúc");
+        }
+        if self.turn != side {
+            return Err("Chưa tới lượt");
+        }
+        if !match3::is_legal(&self.board, &mv) {
+            return Err("Nước đi không hợp lệ");
+        }
+        self.board.swap(&mv);
+        let mut refill = RandomRefill {
+            rng: &mut self.rng,
+            drawn: Vec::new(),
+        };
+        let o = match3::settle(&mut self.board, Some(&mut refill));
+        let spawns = refill.drawn;
+        let g = self.gain(side, &o, Strike::Swords, 0, rules);
+        let extra_turn = o.extra_turn && self.result.is_none();
+        let reshuffled = self.end_turn(side, extra_turn);
+        Ok(Turn {
+            side,
+            mv,
+            spawns,
+            cleared: o.cleared,
+            damage: g.damage,
+            missed: g.missed,
+            crit: g.crit,
+            doubled: g.doubled,
+            heal: g.heal,
+            mana: g.mana,
+            extra_turn,
+            reshuffled,
+            crc: self.board.crc32(),
+        })
+    }
+
+    pub fn mob_turn(
+        &mut self,
+        ai: &AiWeights,
+        skills: &[SkillUse],
+        rules: &BattleRules,
+    ) -> Option<MobAction> {
+        if self.result.is_some() || self.turn != Side::Mob {
+            return None;
+        }
+        let ready: Vec<SkillUse> = skills
+            .iter()
+            .filter(|k| k.mp <= self.mob.mp)
+            .copied()
+            .collect();
+        self.mob_actions += 1;
+        if !ready.is_empty() && self.rng.next_f64() < rules.mob_skill_chance {
+            let k = ready[self.rng.below(ready.len())];
+            let c = self.cast(Side::Mob, &k, rules).ok()?;
+            return Some(MobAction::Cast(k, Box::new(c)));
+        }
+        let mv = match3::mob_choose(&self.board, ai, &mut self.rng)?;
+        self.play(Side::Mob, mv, rules)
+            .ok()
+            .map(|t| MobAction::Move(Box::new(t)))
+    }
+
+    fn targets(&mut self, e: BoardEffect) -> Vec<usize> {
+        let n = SIZE;
+        let rng = &mut self.rng;
+        let mut cells = match e {
+            BoardEffect::Areas {
+                width,
+                height,
+                min,
+                max,
+            } => {
+                let (w, h) = (width as usize, height as usize);
+                let spots: Vec<usize> = (0..=n - h)
+                    .flat_map(|r| (0..=n - w).map(move |c| r * n + c))
+                    .collect();
+                let count = between(rng, min, max);
+                let mut out = Vec::new();
+                for a in pick(rng, spots, count) {
+                    for r in a / n..a / n + h {
+                        for c in a % n..a % n + w {
+                            if !out.contains(&(r * n + c)) {
+                                out.push(r * n + c);
+                            }
+                        }
+                    }
+                }
+                out
+            }
+            BoardEffect::Random { min, max } => {
+                let count = between(rng, min, max);
+                pick(rng, (0..n * n).collect(), count)
+            }
+            BoardEffect::Rows(k) => pick(rng, (0..n).collect(), k as usize)
+                .into_iter()
+                .flat_map(|r| (0..n).map(move |c| r * n + c))
+                .collect(),
+            BoardEffect::Cols(k) => pick(rng, (0..n).collect(), k as usize)
+                .into_iter()
+                .flat_map(|c| (0..n).map(move |r| r * n + c))
+                .collect(),
+            BoardEffect::Fire { min, max } => {
+                let count = between(rng, min, max);
+                let plain = (0..n * n)
+                    .filter(|&i| {
+                        self.board.cells[i] >= 0 && !piece::is_special(self.board.cells[i])
+                    })
+                    .collect();
+                pick(rng, plain, count)
+            }
+        };
+        cells.sort_unstable();
+        cells
+    }
+
+    pub fn cast(&mut self, side: Side, k: &SkillUse, rules: &BattleRules) -> Result<Cast, String> {
+        if self.result.is_some() {
+            return Err("Trận đã kết thúc".into());
+        }
+        if self.turn != side {
+            return Err("Chưa tới lượt".into());
+        }
+        let me = match side {
+            Side::Player => &mut self.player,
+            Side::Mob => &mut self.mob,
+        };
+        if me.mp < k.mp {
+            return Err(format!("Không đủ nội lực: cần {}, có {}", k.mp, me.mp));
+        }
+        me.mp -= k.mp;
+        if side == Side::Player {
+            self.casts += 1;
+        }
+        let extra_heal = k
+            .heal
+            .saturating_add(round(me.max_hp as f64 * k.heal_percent as f64 / 100.0));
+        let cells = match k.board {
+            Some(e) => self.targets(e),
+            None => Vec::new(),
+        };
+        let fire = matches!(k.board, Some(BoardEffect::Fire { .. }));
+        let mut refill = RandomRefill {
+            rng: &mut self.rng,
+            drawn: Vec::new(),
+        };
+        let o = if fire {
+            for &i in &cells {
+                self.board.cells[i] = piece::FIRE_SWORD;
+            }
+            match3::settle(&mut self.board, Some(&mut refill))
+        } else if cells.is_empty() {
+            match3::Outcome::default()
+        } else {
+            match3::destroy(&mut self.board, &cells, Some(&mut refill))
+        };
+        let spawns = refill.drawn;
+        let strike = if k.damage > 0 {
+            Strike::Skill(k.damage)
+        } else {
+            Strike::Swords
+        };
+        let g = self.gain(side, &o, strike, extra_heal, rules);
+        let mut drained = 0;
+        if let Some((chance, hp)) = k.drain {
+            if self.roll(chance) {
+                let me = match side {
+                    Side::Player => &mut self.player,
+                    Side::Mob => &mut self.mob,
+                };
+                drained = hp.min(g.damage).min(me.max_hp.saturating_sub(me.hp));
+                me.hp += drained;
+            }
+        }
+        let foe = match side {
+            Side::Player => &mut self.mob,
+            Side::Mob => &mut self.player,
+        };
+        let sapped = round(foe.max_mp as f64 * k.sap as f64 / 100.0).min(foe.mp);
+        foe.mp -= sapped;
+        let weakened = match k.weaken {
+            Some(w) => self.result.is_none() && self.roll(w.chance),
+            None => false,
+        };
+        let lucky = k.keep_turn > 0 && self.rng.next_f64() * 100.0 < k.keep_turn as f64;
+        let extra_turn = (o.extra_turn || lucky) && self.result.is_none();
+        let reshuffled = self.end_turn(side, extra_turn);
+        // Hiệu ứng mới thêm sau `end_turn`: chưa bớt nước nào, tác dụng từ nước kế tiếp.
+        if let (true, Some(w)) = (weakened, k.weaken) {
+            self.apply(side.other(), k.id, w.stat, -(w.amount as i64), w.turns);
+        }
+        if let (None, Some(b)) = (self.result, k.buff) {
+            self.apply(side, k.id, b.stat, b.amount as i64, b.turns);
+        }
+        Ok(Cast {
+            cells: cells.into_iter().map(|i| i as u8).collect(),
+            fire,
+            spawns,
+            cleared: o.cleared,
+            damage: g.damage,
+            missed: g.missed,
+            crit: g.crit,
+            doubled: g.doubled,
+            heal: g.heal,
+            mana: g.mana,
+            extra_turn,
+            drained,
+            sapped,
+            weakened,
+            reshuffled,
+            crc: self.board.crc32(),
+        })
+    }
+
+    /// 100 và 0 không bốc số.
+    fn roll(&mut self, chance: u8) -> bool {
+        match chance {
+            0 => false,
+            100.. => true,
+            c => self.rng.next_f64() * 100.0 < c as f64,
+        }
+    }
+
+    pub fn skip(&mut self) -> Side {
+        let side = self.turn;
+        if self.result.is_none() {
+            self.turn = side.other();
+            self.tick();
+        }
+        side
+    }
+
+    pub fn flee(&mut self) {
+        if self.result.is_none() {
+            self.result = Some(BattleResult::Fled);
+        }
+    }
+
+    /// Ngoài 1 của mỗi trận (`items::wear`; docs/rules/items.md#độ-bền).
+    pub fn roll_wear(&mut self, rules: &BattleRules) -> [u32; 6] {
+        let mut extra = [0u32; 6];
+        for (slot, e) in extra.iter_mut().enumerate() {
+            let (n, chance) = if slot == 0 {
+                (self.casts, rules.wear_skill_chance)
+            } else {
+                (self.mob_actions, rules.wear_hit_chance)
+            };
+            *e = (0..n).filter(|_| self.rng.next_f64() < chance).count() as u32;
+        }
+        extra
+    }
+
+    pub fn roll_drops(&mut self, mob: &MobDef) -> Vec<(u32, u16)> {
+        mob.drops
+            .iter()
+            .filter(|d| self.rng.next_f64() < d.chance)
+            .map(|d| (d.item, d.qty))
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests;

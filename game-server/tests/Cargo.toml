@@ -1,0 +1,46 @@
+# Test TCP của server (client thật qua socket), dùng `game_server::client`.
+[package]
+name = "game-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+autotests = false
+
+[dependencies]
+game-protocol = { workspace = true, features = ["io"] }
+game-core.workspace = true
+game-storage.workspace = true
+game-server.workspace = true
+tokio = { workspace = true, features = ["full"] }
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "tcp"
+path = "tcp.rs"
+
+[[test]]
+name = "boss_tcp"
+path = "boss_tcp.rs"
+
+[[test]]
+name = "daily_tcp"
+path = "daily_tcp.rs"
+
+[[test]]
+name = "ground_tcp"
+path = "ground_tcp.rs"
+
+[[test]]
+name = "limits_tcp"
+path = "limits_tcp.rs"
+
+[[test]]
+name = "mail_tcp"
+path = "mail_tcp.rs"
+
+[[test]]
+name = "smith_tcp"
+path = "smith_tcp.rs"

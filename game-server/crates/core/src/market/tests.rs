@@ -1,0 +1,159 @@
+use super::*;
+
+fn seller() -> (Character, Vec<BagItem>) {
+    let c = Character {
+        id: 1,
+        name: "Người Bán".into(),
+        xu: 1_500,
+        ..Default::default()
+    };
+    let bag = vec![
+        BagItem {
+            slot: 0,
+            item_id: 1,
+            qty: 10,
+            ..Default::default()
+        },
+        BagItem {
+            slot: 2,
+            item_id: 3,
+            qty: 1,
+            durability: 33,
+            plus: 2,
+            ..Default::default()
+        },
+        BagItem {
+            slot: 3,
+            item_id: 4,
+            qty: 1,
+            durability: 60,
+            locked: true,
+            ..Default::default()
+        },
+    ];
+    (c, bag)
+}
+
+#[test]
+fn categories_follow_the_item_data() {
+    let cat = Catalog::sample();
+    assert_eq!(category_of(&cat, 3), 0, "Kiếm gỗ: vũ khí");
+    assert_eq!(category_of(&cat, 4), 3, "Áo vải: giáp");
+    assert_eq!(category_of(&cat, 5), 1, "Nón lá");
+    assert_eq!(category_of(&cat, 1), 8, "bình máu: vật dụng");
+    assert_eq!(category_of(&cat, 999), 6, "không có trong dữ liệu");
+    let real = Catalog::builtin();
+    assert_eq!(category_of(&real, 415), 7, "Đá cấp 5: đá quý");
+    assert_eq!(category_of(&real, 10002), 8, "Búa Sửa Chữa: vật dụng");
+    assert_eq!(fee(20_000), 1_000);
+    assert_eq!(fee(1_999), 99);
+}
+
+#[test]
+fn listing_checks_everything_before_taking_anything() {
+    let cat = Catalog::sample();
+    let (mut c, mut bag) = seller();
+    let (c0, bag0) = (c.clone(), bag.clone());
+    let mut try_list = |slot, qty, price, open| {
+        let r = list_item(&cat, &mut c, &mut bag, slot, qty, price, open);
+        r.map(|i| (i.item_id, i.qty))
+    };
+    assert_eq!(
+        try_list(0, 1, 999, 0),
+        Err("Giá bán phải từ 1.000 tới 100.000.000 Xu".into())
+    );
+    assert!(try_list(0, 1, PRICE_MAX + 1, 0).is_err());
+    assert_eq!(
+        try_list(1, 1, 5_000, 0),
+        Err("Ô túi không có vật phẩm".into())
+    );
+    assert!(try_list(0, 11, 5_000, 0).is_err());
+    assert_eq!(
+        try_list(3, 1, 5_000, 0),
+        Err("Vật phẩm không thể rao bán!".into())
+    );
+    assert!(try_list(0, 1, 5_000, LISTINGS_MAX).is_err());
+    assert_eq!(
+        (c.clone(), bag.clone()),
+        (c0, bag0),
+        "từ chối thì không đổi gì"
+    );
+    let item = list_item(&cat, &mut c, &mut bag, 0, 4, 5_000, 0).unwrap();
+    assert_eq!((item.item_id, item.qty, c.xu), (1, 4, 500));
+    assert_eq!(bag[0].qty, 6);
+    let sword = list_item(&cat, &mut c, &mut bag, 2, 1, 9_000, 1);
+    assert_eq!(sword, Err("Không đủ Xu để thực hiện".into()));
+    c.xu = 1_000;
+    let sword = list_item(&cat, &mut c, &mut bag, 2, 1, 9_000, 1).unwrap();
+    assert_eq!((sword.durability, sword.plus, c.xu), (33, 2, 0));
+    assert!(bag.iter().all(|b| b.slot != 2));
+}
+
+#[test]
+fn buying_pays_unlocks_and_mails_the_seller() {
+    let cat = Catalog::sample();
+    let l = Listing {
+        id: 7,
+        seller_id: 1,
+        seller: "Người Bán".into(),
+        category: 0,
+        item: MailItem {
+            item_id: 3,
+            qty: 1,
+            durability: 33,
+            plus: 2,
+            ..Default::default()
+        },
+        price: 20_000,
+        listed_at: 0,
+        expires_at: LIST_MS,
+    };
+    let mut c = Character {
+        id: 2,
+        xu: 25_000,
+        ..Default::default()
+    };
+    let mut bag = Vec::new();
+    assert_eq!(
+        buy(&cat, 1, &mut c, &mut bag, &l, 0),
+        Err("Không thể mua vật phẩm của chính mình".into())
+    );
+    assert_eq!(
+        buy(&cat, 2, &mut c, &mut bag, &l, LIST_MS),
+        Err(GONE.into())
+    );
+    let note = buy(&cat, 2, &mut c, &mut bag, &l, 1).unwrap();
+    assert_eq!(c.xu, 5_000);
+    assert_eq!(
+        (
+            bag[0].item_id,
+            bag[0].durability,
+            bag[0].plus,
+            bag[0].locked
+        ),
+        (3, 33, 2, false)
+    );
+    assert_eq!(note.title, "Chợ trời: đã bán vật phẩm");
+    assert_eq!(
+        note.body,
+        "Kiếm gỗ x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu."
+    );
+    assert_eq!((note.xu, note.sender.as_str()), (19_000, mail::SYSTEM));
+    let before = bag.clone();
+    assert_eq!(
+        buy(&cat, 2, &mut c, &mut bag, &l, 1),
+        Err("Không đủ Xu để thực hiện".into())
+    );
+    assert_eq!(bag, before);
+    let mut l2 = l.clone();
+    assert!(extend(&mut c, &mut l2, 1).is_ok());
+    assert_eq!((l2.expires_at, c.xu), (2 * LIST_MS, 4_000));
+}
+
+#[test]
+fn pages_clamp_to_what_exists() {
+    assert_eq!(Page::bounds(0, 5), (1, 1, 0));
+    assert_eq!(Page::bounds(41, 3), (3, 3, 40));
+    assert_eq!(Page::bounds(41, 9), (3, 3, 40));
+    assert_eq!(Page::bounds(20, 0), (1, 1, 0));
+}

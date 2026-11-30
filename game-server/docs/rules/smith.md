@@ -1,0 +1,70 @@
+# Pháp sư
+
+Thay mục "Pháp sư" của README cũ. Luật thuần ở `crates/core/src/smith/` (test với mọi số đo ở `smith/tests.rs`), gói ở `crates/server/src/handlers/smith.rs` và `crates/server/src/packets/smith.rs`.
+
+Pháp sư (`[smith] npc = 161`, Làng Thanh Khê) làm bốn việc của game gốc ([16-upgrade](../../../docs/app/events/16-upgrade.md)): **Nâng cấp** [Thường] / [Cẩn thận], **Luyện đá** [Xu khóa] / [Xu], **Tách đá**, **Chuyển hoá**. Chế tạo chưa có.
+
+Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST1 ở 16-upgrade.md; O1 là một chiếc nhẫn bậc 21), [Cẩm nang], [Suy luận], [Đoán] chưa đo.
+
+## Chung
+
+- **Không giữ cửa sổ**: game gốc đặt từng món vào một cửa sổ (`c2s/97`) rồi bấm Bắt đầu (`c2s/91`); ở đây mỗi gói (110–113) mang đủ món (ô túi, số viên). `việc` 0 **hỏi giá**: trả SmithQuote (tỉ lệ, phí, Lượng, món sẽ ra, sẵn sàng chưa và vì sao), không đổi gì. `việc` 1 **bắt đầu** với cùng tham số: server tính lại từ đầu, không tin số client gửi; trả SmithResult rồi CharacterInfo, BagSlots…; không làm được thì chỉ Notice. Mã việc: 0 Nâng cấp, 1 Luyện đá, 2 Tách đá, 3 Chuyển hoá.
+- Món chỉ lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
+- Cùng một ô đá chọn nhiều lần thì cộng dồn số viên, như game gốc [Đo ST1].
+- **May rủi**: thành công khi số 0..100 rút từ bộ sinh số của kết nối nhỏ hơn tỉ lệ (100% luôn thành công). Server có seed cố định (test) thì kết nối mã k dùng `Rng::new(seed ^ k)`, test đoán trước được bằng `smith::roll`.
+- Chữ của SmithResult ("Nâng cấp thành công! Nhẫn Trơn +1", "Luyện đá thất bại! Mất 2 viên đá"…) là của project: gói kết quả của game gốc không có chữ.
+- Tên bậc như chữ của game: số La Mã đếm từ 0 theo cấp mặc 1, 21, 51, 101, 151, 201 ("Nhẫn Trơn (bậc 0)", "Giáp Đại Tướng +1 (bậc II)").
+- Câu từ chối của game gốc dùng ở đây: "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)", "Vật phẩm không phù hợp", "Cần chọn đá số lượng 2 đến 24", "Tỉ lệ trên 40% mới có thể thực hiện", "Cần chọn trang bị đã nâng cấp", "Rương đồ không đủ ô trống", "Trang bị đích phải cùng loại với trang bị nguồn".
+
+## Đá
+
+Đá cấp k (mã 411–422, chồng 999) có giá trị 4^(k−1) Đá cấp 1; đá khác cấp cộng dồn được. V là tổng giá trị đá đã đặt. Cao nhất Đá cấp 12.
+
+## Nâng cấp
+
+Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Lượng [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu khóa, thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu"). Bảng `STEPS` (ô không ghi [Đo] là đoán):
+
+| Lần nâng | R | Trần Thường | Phí nhẫn, dây chuyền | Phí vũ khí, áo, nón, giày | Lượng (Cẩn thận) |
+|---|---:|---:|---:|---:|---:|
+| +0→+1 | 6 [Đo] | 80% [Đo] | 19 [Đo] | 12 [Đo giáp] | 5 [Đo] |
+| +1→+2 | 9 [Đo] | 75% [Đo] | 49 [Đo] | 33 [Đo giáp] | 5 [Đo] |
+| +2→+3 | 50 [Đo: Đá 3 32%] | 70% | 121 [Đo] | 81 | 5 [Đo] |
+| +3→+4 | 128 | 65% [Đo] | 280 [Đo] | 187 | 5 [Đo] |
+| +4→+5 | 256 | 60% [Đo] | 769 [Đo] | 513 | 5 [Đo] |
+| +5→+6 | 512 [Đo: Đá 5 50%] | 55% [Đo] | 2.910 [Đo] | 1.940 | 10 [Đo] |
+| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 9.440 [Đo] | 6.293 | 15 [Đo] |
+| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 22.400 [Đo] | 14.933 | 20 |
+| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 50.000 … 1.500.000 | ≈ 2/3 phí nhẫn | 25 … 60 |
+
+R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%); R của +3, +4 chỉ biết nằm giữa hai số đo, ≤ 393 (Đá 5 chạm trần). Đoán: trần giảm 5 mỗi cấp tới 10%; phí món khác nhẫn ≈ 2/3 phí nhẫn (chỉ đo ở giáp +0, +1: 12/19, 33/49; áp cho mọi loại không phải nhẫn là đoán); từ +8 R gấp đôi, phí tăng dần, Lượng +5 mỗi cấp.
+
+- **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 (và cánh) tới +16.
+- **Mọi viên đá đã đặt đều mất**, cả khi thừa [Đo J3]. Tối đa 18 viên một lần (`UPGRADE_STONES_MAX`: cửa sổ có 18 ô; mỗi ô một viên là đoán).
+- **Thành công**: +1 và món bị khoá giao dịch [Đo J1, J3]; nhiệm vụ ngày "Nâng cấp trang bị" cộng 1. **Thất bại**: mất đá, phí, Lượng; cấp về mốc gần nhất bên dưới trong +4, +8, +12, +14, dưới +4 giữ nguyên (+7 → +4) [Đo O1, Cẩm nang]; món không bị khoá thêm.
+- **Bùa bảo vệ** (`charm` của vật phẩm): sơ, trung, cao, siêu cấp (35–38) cho lần nâng tới +8, +12, +14, +16; có bùa thì thất bại **giữ cấp**; bùa mất cả khi thành công lẫn thất bại [Đo O1]. Bùa cấp cao dùng cho lần nâng thấp hơn được [Đoán].
+- Chỉ số món theo cấp cường hoá: [items.md](items.md#thuộc-tính-của-món).
+
+## Luyện đá
+
+2–24 viên, khác cấp được [Đo + Suy luận J2, J3, LD1, LD2]:
+
+- Đá ra là cấp T nhỏ nhất có 4^(T−1) ≥ V; không quá Đá cấp 12.
+- Tỉ lệ ⌊100 × V / 4^(T−1)⌋, phải **trên 40%** ("Tỉ lệ trên 40% mới có thể thực hiện").
+- Phí ⌈0,4 × 4^(T−1)⌉ [Đo T = 2, 4, 5, 6, 7] (Đá 2: 2, Đá 3: 7, Đá 6: 410, Đá 7: 1.639).
+- Đá ra **chưa khoá** chỉ khi cửa sổ [Xu] và mọi viên chưa khoá (khi đó phí bằng Xu) [Đo J3]; không thì khoá, phí Xu khóa (thiếu lấy cả Xu). Ví dụ: 4 Đá 5 khoá trong cửa sổ [Xu] vẫn ra đá khoá, phí 410 Xu khóa [Đo J2].
+- Thành công: mọi viên mất, một viên mới vào túi. **Thất bại** chưa đo: server cho mất hết đá và phí, không nhận gì [Đoán].
+- Thiếu viên: "Cần chọn đá số lượng 2 đến 24".
+
+## Tách đá
+
+Món đã nâng về +0 (giữ khoá), trả đá **đã khoá**, không tốn tiền; túi không đủ chỗ thì "Rương đồ không đủ ô trống" [Đo J3]; món +0: "Cần chọn trang bị đã nâng cấp".
+
+Số đá chỉ đo ở +1: 2 Đá cấp 1 [Đo J3], không theo đá đã dùng (giáp đó nâng bằng 1 Đá cấp 5). Server trả giá trị ⌊(tổng R của các lần nâng đã qua) / 3⌋ đổi ra ít viên nhất, cấp cao trước (+2: 1 Đá 2 + 1 Đá 1) [Đoán].
+
+## Chuyển hoá
+
+Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang bị đích phải cùng loại với trang bị nguồn"), cấp mặc bằng hoặc cao hơn; tốn 1 vật phẩm Chuyển hoá (`transmute`: sơ, trung, cao cấp 616–618, nguồn tới +10, +13, +16); luôn thành công, không tốn tiền; đích nhận cấp của nguồn (chặn ở trần của đích) và bị khoá, nguồn về +0 [Đo J3, Cẩm nang]. Thiếu món: "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá".
+
+## Dữ liệu
+
+`[smith] npc` (0: không có Pháp sư). Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
