@@ -20,31 +20,19 @@ namespace Games.UI.Screens
             CharacterRecord c = _hud.Character;
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = "Vật phẩm " + it.ItemId };
 
-            Transform old = _current.transform.Find("ItemInfo");
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image("ItemInfo", _current.transform, new Color(0, 0, 0, 0));
-            UiKit.Stretch(block.rectTransform);
-            GameObject popup = block.gameObject;
-            Hu.Click(block, () => UnityEngine.Object.Destroy(popup)).transition = Selectable.Transition.None;
-
-            const float w = InfoSpec.W, h = InfoSpec.H, x = InfoSpec.X, y = InfoSpec.Y;
-            const float ix = InfoSpec.IX, iy = InfoSpec.IY, iw = InfoSpec.IW, ih = InfoSpec.IH;
-            const float left = InfoSpec.Left, width = InfoSpec.Width, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
-            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
-            frame.raycastTarget = true;
-            RectTransform f = frame.rectTransform;
-            Corners(f, w, h);
-            Image inner = Hu.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, ix, iy, iw, ih);
-            RectTransform b = inner.rectTransform;
-            Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
-            Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
+            float ih = InfoSpec.IH;
+            (GameObject popup, RectTransform f, RectTransform b, float w) = DetailShell("ItemInfo", ih);
+            float iw = w - InfoSpec.FrameW;
+            const float left = InfoSpec.Left, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
+            float width = iw - InfoSpec.Inset;
 
             Hu.Img(b, "IconFrame", InfoSpec.IconFrame, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, InfoSpec.IconSize);
             ItemSlot(b, "Icon", it, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, null);
             float nx = left;
-            if (it.Element > 0)
+            int element = ItemSlotRules.Element(it.Element, d.elementBits);
+            if (element >= 1)
             {
-                int ei = it.Element == 1 ? 0 : it.Element == 2 ? 1 : 2;
+                int ei = ItemSlotRules.ElementCell(element);
                 Image el = Hu.Img(b, "Element", HudCommonSpec.Elements, left, nameTop + InfoSpec.ElementDy, InfoSpec.ElementSize, InfoSpec.ElementSize);
                 if (Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
                 nx = InfoSpec.ElementNameX;
@@ -72,7 +60,7 @@ namespace Games.UI.Screens
                 cy += step;
             }
             Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
-            if (d.durability > 0 && it.Durability >= 0)
+            if (d.durability >= 1)
                 Line("Durability", $"Độ bền: {it.Durability}/{d.durability}", it.Durability * 100 / d.durability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             if (d.description.Length > 0)
@@ -88,14 +76,23 @@ namespace Games.UI.Screens
 
             void Done(string msg)
             {
-                UnityEngine.Object.Destroy(popup);
+                if (popup != null) UnityEngine.Object.Destroy(popup);
                 _hud.OpenSelf(0);
                 _hud.LookChanged();
                 HudToast(msg);
             }
 
-            void Ask(string label, string text, Action yes, string ok = ActionSpec.ConfirmYes, string no = ActionSpec.ConfirmNo) =>
-                UiKit.Confirm(_current.transform, label, text, yes, null, ok, no);
+            void Ask(string text, Action yes, string ok = ActionSpec.ConfirmYes, string no = ActionSpec.ConfirmNo) =>
+                UiKit.Ask(_current.transform, text, yes, null, ok, no);
+
+            void Repair()
+            {
+                UiLoading wait = UiKit.Loading(_current.transform, ActionSpec.Repairing);
+                wait.CloseAfter = ActionSpec.RepairWaitSeconds;
+                string msg = wornKind >= 0 ? WorldData.Source?.Repair(s, wornKind) : WorldData.Source?.RepairBag(s, bagSlot);
+                wait.Close();
+                Done(msg);
+            }
 
             void OpenItem()
             {
@@ -104,14 +101,14 @@ namespace Games.UI.Screens
                 switch (ItemSlotRules.OpenCheck(amount, currency, s.Xu, s.XuLock))
                 {
                     case ActionSpec.OpenFee.Enough:
-                        Ask(ActionSpec.Open, ItemSlotRules.OpenAsk(d.name, amount, currency), () => Done(WorldData.Source?.Open(s, bagSlot)),
+                        Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), () => Done(WorldData.Source?.Open(s, bagSlot)),
                             ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXuLock:
                         UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
                         break;
                     case ActionSpec.OpenFee.NoXu:
-                        Ask(ActionSpec.Open, ActionSpec.OpenFee.NoXuText, () => { UnityEngine.Object.Destroy(popup); TopUp(); }, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        Ask(ActionSpec.OpenFee.NoXuText, TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     default:
                         Done(WorldData.Source?.Open(s, bagSlot));
@@ -121,24 +118,24 @@ namespace Games.UI.Screens
 
             void Act(ItemAction a)
             {
+                if (popup != null) UnityEngine.Object.Destroy(popup);
                 switch (a)
                 {
                     case ItemAction.Use:
                         Done(WorldData.Source?.Use(s, bagSlot));
                         break;
                     case ItemAction.Equip:
-                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(ActionSpec.Equip, bind, () => Done(WorldData.Source?.Equip(s, c, bagSlot)));
+                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(WorldData.Source?.Equip(s, c, bagSlot)));
                         else Done(WorldData.Source?.Equip(s, c, bagSlot));
                         break;
                     case ItemAction.Unequip:
                         Done(WorldData.Source?.Unequip(s, c, wornKind));
                         break;
                     case ItemAction.Repair:
-                        Ask(ActionSpec.Repair, ItemSlotRules.RepairAsk(d.name, d.hammers),
-                            () => Done(wornKind >= 0 ? WorldData.Source?.Repair(s, wornKind) : WorldData.Source?.RepairBag(s, bagSlot)));
+                        Ask(ItemSlotRules.RepairAsk(d.name, d.hammers), Repair);
                         break;
                     case ItemAction.Drop:
-                        Ask(ActionSpec.Drop, ItemSlotRules.DropAsk(d.name), () => Done(WorldData.Source?.Drop(s, bagSlot)));
+                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(WorldData.Source?.Drop(s, bagSlot)));
                         break;
                     default:
                         OpenItem();
@@ -150,7 +147,36 @@ namespace Games.UI.Screens
             if (wornKind >= 0 || bagSlot >= 0)
                 foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, d.durability, d.hammers)))
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
-            const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap, by = iy + ih + InfoSpec.ButtonsTop;
+            ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
+        }
+
+        internal static float DetailWidth(bool phone, int stageWidth) =>
+            phone ? Mathf.Min(InfoSpec.IW, (int)(stageWidth * InfoSpec.PhoneWidthShare)) : InfoSpec.IW;
+
+        (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih)
+        {
+            Transform old = _current.transform.Find(name);
+            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            GameObject popup = block.gameObject;
+            Hu.Click(block, () => UnityEngine.Object.Destroy(popup)).transition = Selectable.Transition.None;
+            float iw = DetailWidth(Application.isMobilePlatform, Bu.StageSize().w);
+            float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
+            float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
+            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            Image inner = Hu.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
+            Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
+            Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
+            return (popup, f, inner.rectTransform, w);
+        }
+
+        static void ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)
+        {
+            const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap;
             var widths = new List<float>();
             foreach ((string label, Action act) bt in buttons)
             {
@@ -183,11 +209,10 @@ namespace Games.UI.Screens
             content.pivot = new Vector2(0, 1);
             content.anchoredPosition = Vector2.zero;
             content.sizeDelta = new Vector2(0, Mathf.Max(viewH, contentH) * HudStageSpec.Scale);
-            for (int i = body.childCount - 1; i >= 0; i--)
-            {
-                Transform t = body.GetChild(i);
-                if (t != view) t.SetParent(content, false);
-            }
+            var kids = new List<Transform>();
+            for (int i = 0; i < body.childCount; i++)
+                if (body.GetChild(i) != view) kids.Add(body.GetChild(i));
+            foreach (Transform t in kids) t.SetParent(content, false);
             ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;

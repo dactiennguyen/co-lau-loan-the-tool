@@ -446,8 +446,8 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
   | 2 một cánh | 1 mảnh, khung 5 ở hai chỗ | 0, 1, 1, 0 | 2 |
 
   - Số "giữ" là byte `sqdv.f` mà `FxSheet` đọc chung trong `Extra` (byte cao). `sqfa.f(n)` (0xc17628) gọi `sqfa.h(sqdv.f)`; `sqfa.a_()` (0xc31af4, chạy mỗi tick) tăng `b`, khi `b ≥ a` thì `o + 1` và `b = 0`; hết bảng thì quay lại khi `sqdv.e` = 1. Mỗi ô bảng vì vậy giữ 8 tick (0,32 s); cánh vỗ một vòng 0,64 s.
-- **Động tác nào.** `sqlp.f(trạng thái)` (0x124b1e0) luôn gọi `sqew.b_(0)`, rồi `b_(1)` khi chạy (trạng thái 1), `b_(2)` khi chém (trạng thái 4). `sqew.b_(m)` (0xbebe34) chọn động tác `m` của `.fx` (`sqfa.b_` 0xc307d0) và đặt lại tick (`g(0)`).
-- **Khi nào ẩn.** `sqlp.a(sqcc)` (0x121f800) chỉ gắn `sqew` vào ba `sqci` `e` (đứng), `U` (chạy), `f` (chém). `V` (nhảy), `h` (rơi, chạm đất), `g` (thang) không có cánh, nên lúc ở trên không và trên thang cánh biến mất.
+- **Động tác nào.** `sqlp.f(trạng thái)` (0x124b1e0) luôn gọi `sqew.b_(0)`, rồi `b_(1)` khi chạy (trạng thái 1), `b_(2)` khi chém (trạng thái 4). `sqew.b_(m)` (0xbebe34) chọn động tác `m` của `.fx` qua `sqfa.b_` (0xc307d0), hàm này chỉ đặt `o = 0` khi `m` **khác** động tác đang chạy (giả lập: `l = 0, m = 0` giữ `o = 1`; `l = 0, m = 1` đặt `o = 0`). Vì có `b_(0)` chen trước, bước cánh chỉ được giữ khi cả động tác cũ lẫn mới là 0 (đứng → nhảy → đứng giữ bước; chạy → nhảy → chạy chạy lại từ đầu). Remake: `RigDecor.Motion` chỉ xử lý khi động tác thân đổi, `Select` = `b_(0)` rồi `b_(m)` trên `FxCounter.Set` (sửa 01/12, checklist 06 #14).
+- **Khi nào ẩn.** `sqlp.a(sqcc)` (0x121f800) chỉ gắn `sqew` vào ba `sqci` `e` (đứng), `U` (chạy), `f` (chém). `V` (nhảy), `h` (rơi, chạm đất), `g` (thang) không có cánh, nên lúc ở trên không và trên thang cánh biến mất. Lúc đó `sqew` cũng không được tick (chỉ `sqci.b_` của hình đang vẽ tick nó), nên cánh giữ bước tới khi hiện lại.
 - **Thứ tự và vị trí.** `sqci.a_(sql, x, y)` (0x951314) làm theo trình tự:
   1. `w.e(sqfa.h)`: cờ lật của nhân vật.
   2. `w.a_(g, x, y)`: vẽ cánh.
@@ -456,7 +456,15 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
 
   Cánh vì vậy nằm **sau thân**, cùng góc trên-trái khung. `sqdx.a` (0xb1053c) đặt mảnh ở `x + dx'/2`, `y + dy/2`, cỡ `w/2 × h/2`, với `dx' = lật ? 168 − dx − w : dx` (`sqdu.a(lật, rộng, dx, w)` 0xafe600). Lật cánh chính là lật cả khung 168.
 - **Tick.** `sqci.b_()` (0x950798) gọi `sqew.b_()` → `sqfa.a_()` một lần mỗi tick của `sqci` đang vẽ.
-- **Ở đâu khác.** `sqew.a(sqcc)` còn được gọi ở `sqbr.b`, `sqhe.a`, `sqiq.a`, `com.g.e.sqbo.f`, `sqca.a`, `sqfa.c` (hộp thoại thông tin, trong đó có Bản thân). Trong trận, `sqll.c` (0x11b2afc) gắn `sqew.f(ao)` và `sql.a(ap)` cho cả 6 `sqci` của người đánh và `sqnm`, nên **trận cũng có cánh**. Trận gọi `b_` với động tác nào thì chưa đọc.
+- **Ở đâu khác.** `sqew.a(sqcc)` còn được gọi ở `sqbr.b`, `sqhe.a`, `sqiq.a`, `com.g.e.sqbo.f`, `sqca.a`, `sqfa.c` (hộp thoại thông tin, trong đó có Bản thân). Trong trận, `sqll.c` (0x11b2afc) gắn `sqew.f(ao)` và `sql.a(ap)` cho cả 6 `sqci` của người đánh và `sqnm`, nên **trận cũng có cánh**: xem [Cánh trong trận](#cánh-trong-trận).
+
+<a id="cánh-trong-trận"></a>
+
+#### Cánh trong trận
+
+- **Mọi hình đều có cánh.** `sqll.c6` gắn `sqew` vào cả 6 `sqci` (`sqbr.a/b/c/e/d/f`) và `sqnm` (lời gắn 0x11b3768, 0x11b41b0, 0x11b4bec, 0x11b5624, 0x11b632c, 0x11b6d60, 0x11b7794, 0x11b8620): vung, lao, trúng đòn, về, thua, niệm chú đều có cánh, không lúc nào ẩn (checklist 06 #18).
+- **Động tác theo trạng thái trận**, không theo động tác thân: `sqeb.b(n)` (0xb499a4) luôn `sqew.b_(0)` (0xb4a708), rồi `n = 1` (vung) → `b_(2)` (0xb4c280); `n = 2` (lao), 5 (về), 9 → `b_(1)` (`mov w8, 1` 0xb4e034, gọi 0xb4e11c); n = 0, 3, 4, 6, 7, 8 → giữ 0 (giả lập `scratchpad/emu/sqeb0.py` cho n = 0…9, `c` = 0/1, `r` = 0/1; checklist 06 #19). Remake: `WingSpec.ActionByBattleState`.
+- **Chỉ đổi khi trạng thái đổi.** Game gọi `sqew.b_` chỉ trong `sqeb.b(n)`; mỗi tick chỉ `G.a_()` → `sqci.b_()` (0x950798) → `sqew.b_()` tick tiếp, nên đổi khung thân không đặt lại cánh (checklist 06 #20). Remake: `FighterMotion.StateSet` → `CharacterRig.BattleState` → `RigDecor.Battle`; `RigDecor.Motion` bỏ qua trong trận; cánh và hào quang tick bằng `FighterView.Step` (`CharacterRig.DecorStep`), không theo giờ thực.
 
 <a id="hào-quang"></a>
 

@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Specs;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
+using PointSpec = Games.UI.Specs.HudItemInfoSpec.AddPoint;
+
+namespace Games.UI.Screens
+{
+    sealed partial class HudWindows
+    {
+        public void AddPoint(int stat)
+        {
+            if (_current == null || stat < 0 || stat >= AttributeSpec.Names.Length) return;
+            HudState s = _hud.State;
+            CharacterRecord c = _hud.Character;
+            int element = c != null ? c.element : AttributeSpec.None;
+            (_, RectTransform f, RectTransform b, float w) = DetailShell("AddPoint", PointSpec.PaneH);
+            float textW = w - InfoSpec.FrameW - InfoSpec.Inset;
+            const float left = InfoSpec.Left, lineH = PointSpec.LineH, step = PointSpec.LineH + PointSpec.LineGap;
+            int value = stat < s.Attributes.Length ? s.Attributes[stat] : 0;
+            Label(b, "Points", AttributeSpec.PointsLine + s.Potential, InfoSpec.LineSize, Ink, false, TextAnchor.MiddleLeft, left, left, textW, lineH);
+            Label(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], InfoSpec.LineSize, AttributeRules.IsMain(element, stat) ? GdxRed : TextInk, false,
+                TextAnchor.MiddleLeft, left, left + step, textW, lineH);
+            Label(b, "Now", AttributeSpec.NowLine + value, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, left + step * 2, textW, lineH);
+            Hu.Para(b, "Desc", AttributeRules.Description(element, stat), InfoSpec.LineSize, StatInk, false, TextAnchor.UpperLeft, left,
+                left + step * PointSpec.DescLine, textW, PointSpec.PaneH - left - step * PointSpec.DescLine);
+
+            void Added(string msg)
+            {
+                Self(1);
+                AddPoint(stat);
+                HudToast(msg);
+            }
+
+            void One()
+            {
+                if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
+                Added(WorldData.Source?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
+            }
+
+            void Many()
+            {
+                if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
+                ChatDialog.Open(_current.transform, text =>
+                {
+                    if (AttributeRules.ManyError(text, s.Potential, out int amount) is string error) HudToast(error);
+                    else Added(WorldData.Source?.AddPoints(s, stat, amount));
+                }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
+            }
+
+            ButtonRow(f, w, InfoSpec.IY + PointSpec.PaneH + InfoSpec.ButtonsTop,
+                new List<(string label, Action act)> { (AttributeSpec.AddOne, One), (AttributeSpec.AddMany, Many) });
+        }
+    }
+}

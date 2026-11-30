@@ -45,7 +45,7 @@ namespace Games.UI.Screens
             public int Age;
         }
 
-        readonly RectTransform _root;
+        readonly RectTransform _root, _numbers;
         readonly System.Random _rng;
         readonly Floating[] _damage = new Floating[2];
         readonly List<Crystal> _crystals = new List<Crystal>();
@@ -57,10 +57,13 @@ namespace Games.UI.Screens
         public EffectsLayer(Transform parent, System.Random rng)
         {
             _root = Bu.Node(parent, "Effects");
+            _numbers = Bu.Node(parent, "Numbers");
             _rng = rng;
         }
 
         public RectTransform Root => _root;
+
+        public RectTransform Numbers => _numbers;
 
         public bool Busy
         {
@@ -75,7 +78,7 @@ namespace Games.UI.Screens
 
         public void Damage(int side, string text, int row, float centerX, float top)
         {
-            Floating f = _damage[side] ??= new Floating { View = new NumberView(_root, "Damage " + side) };
+            Floating f = _damage[side] ??= new Floating { View = new NumberView(_numbers, "Damage " + side) };
             f.Text = text;
             f.Row = row;
             f.X = (int)Math.Round(centerX);
@@ -125,9 +128,9 @@ namespace Games.UI.Screens
             _sprays.Add(p);
         }
 
-        public void Explode(int sheet, float x, float y, int delay)
+        public void Explode(int sheet, float x, float y, int delay, Transform parent = null)
         {
-            var b = new Burst { View = new SheetView(_root, "Explosion", sheet, BattleViewSpec.SheetDivisor), X = x, Y = y, Delay = delay, Action = BattleBoardSpec.Fire.ExplodeAction };
+            var b = new Burst { View = new SheetView(parent != null ? parent : _root, "Explosion", sheet, BattleViewSpec.SheetDivisor), X = x, Y = y, Delay = delay, Action = BattleBoardSpec.Fire.ExplodeAction };
             b.Length = b.View.Action(b.Action)?.Length ?? BattleBoardSpec.Fire.Ticks;
             _bursts.Add(b);
         }

@@ -50,12 +50,14 @@ namespace Games.UI.Screens
             (int px, int py) = BattleGeometry.Spot(BattleViewSpec.FighterSlotPlayer, width, height, Cell);
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options);
-            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, null, options);
+            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options);
+            RectTransform icons = Bu.Node(root, "Buff Icons");
             Notice = new TurnBannerView(root, "Notice");
             TurnBanner = new TurnBannerView(root, "Turn Banner");
             Effects = new EffectsLayer(root, rng);
-            Skills = new SkillCaster(root, this, rng);
+            Skills = new SkillCaster(root, this, rng, icons);
             Clock = new ClockView(root, 0, 0);
+            Effects.Numbers.SetAsLastSibling();
             End = new EndBannerView(root, 0, 0);
             Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset);
             Buttons.SetLeave(false);

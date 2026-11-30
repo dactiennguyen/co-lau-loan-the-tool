@@ -18,6 +18,8 @@ namespace Games
         void Sort(HudState s);
         string ClaimMail(HudState s, HudState.Mail m);
         string EnterRegion(HudState s, int region);
+        string AddPoints(HudState s, int stat, int amount);
+        string Sell(HudState s, int slot, int quantity, long price);
         IPlayerFeed Players(MapData map);
     }
 }

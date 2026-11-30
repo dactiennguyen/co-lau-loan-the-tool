@@ -359,3 +359,9 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: e58148cbaad2740d695f93e4fa0f80f6, type: 3}
   - key: board_drop
     clip: {fileID: 8300000, guid: 10020bf967e434f93881fd4f621f0eea, type: 3}
+  - key: skill_cast_fire
+    clip: {fileID: 8300000, guid: af2aee69f19c8469eadc5149dee19827, type: 3}
+  - key: skill_cast_lightning
+    clip: {fileID: 8300000, guid: 35d056c916b7148b4afa784e705c5fd8, type: 3}
+  - key: skill_cast_ice
+    clip: {fileID: 8300000, guid: e78296701f05c4a7ea6501e6c64ddcb5, type: 3}

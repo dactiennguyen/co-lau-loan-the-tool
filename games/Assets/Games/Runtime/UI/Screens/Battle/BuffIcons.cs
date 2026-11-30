@@ -13,12 +13,10 @@ namespace Games.UI.Screens
         readonly BuffRow[] _rows = { new BuffRow(), new BuffRow() };
         readonly List<SheetView>[] _views = { new List<SheetView>(), new List<SheetView>() };
 
-        public BuffIcons(Transform parent, BattleStage stage)
+        public BuffIcons(RectTransform root, BattleStage stage)
         {
-            _root = Bu.Node(parent, "Buff Icons");
+            _root = root;
             _stage = stage;
-            Transform fighters = parent.Find("Fighters");
-            if (fighters != null) _root.SetSiblingIndex(fighters.GetSiblingIndex());
         }
 
         public BuffRow Row(int side) => _rows[side];

@@ -29,7 +29,9 @@ namespace Games.Tests
             Open(7);
         }
 
-        void Open(int seed)
+        void Open(int seed) => Open(seed, null);
+
+        void Open(int seed, CharacterRecord rival)
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             if (_host != null) UnityEngine.Object.DestroyImmediate(_host);
@@ -41,6 +43,11 @@ namespace Games.Tests
             _src.Started += s => start = s;
             _src.Challenge(BattlePoses.Target(), look);
             for (int i = 0; i < 1000 && start == null; i++) _src.Tick();
+            if (rival != null)
+            {
+                start.Opponent.IsMob = false;
+                start.Opponent.Look = rival;
+            }
             var rng = new System.Random(seed);
             RectTransform root = Bu.Node(_host.transform, "Stage");
             _stage = new BattleStage(root, start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
@@ -104,6 +111,89 @@ namespace Games.Tests
         float Fill(int side, string bar) =>
             _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == bar && i.transform.parent.parent.name == (side == 0 ? "Player Panel" : "Opponent Panel")).fillAmount;
 
+        int Index(string name) => _host.transform.Find("Stage/Center/" + name).GetSiblingIndex();
+
+        [Test]
+        public void Layers_put_buff_icons_over_fighters_sword_bursts_over_skills_and_numbers_over_everything()
+        {
+            Assert.Less(Index("Fighters"), Index("Buff Icons"), "sqmx.a40: sqll.a 0x1418984 rồi sqop.a_ 0x141ccc8");
+            Assert.Less(Index("Opponent Sparks"), Index("Buff Icons"));
+            Assert.Less(Index("Skills"), Index("Sword Bursts"), "U[] 0x1423e64 sau H 0x14219d0");
+            Assert.Less(Index("Sword Bursts"), Index("Sword Slashes"), "V[] 0x1425530 sau U[]");
+            Assert.Less(Index("Sword Slashes"), Index("Numbers"));
+            Assert.Less(Index("Clock"), Index("Numbers"), "R[][] 0x14277a4 sau đồng hồ");
+            Assert.Less(Index("Effects"), Index("Numbers"));
+        }
+
+        [Test]
+        public void Rage_burns_behind_the_fighter_with_three_front_flames_on_steps_three_and_four()
+        {
+            Assert.IsTrue(Until(() => _ctl.Flow.AcceptsInput));
+            Transform player = _host.transform.Find("Stage/Center/Fighters/Player");
+            Assert.Less(player.Find("Rage").GetSiblingIndex(), player.Find("Shadow").GetSiblingIndex(), "m.b trước bóng (sqeb.a_13 0xb51978)");
+            Assert.Less(player.Find("Shadow").GetSiblingIndex(), player.Find("Body").GetSiblingIndex());
+            Assert.Less(player.Find("Body").GetSiblingIndex(), player.Find("Rage Front").GetSiblingIndex(), "m.c sau G (0xb52cc8)");
+            _stage.Fighter(0).Attack(_stage.Fighter(1), BattleFighterSpec.Flags.SwordHits, 0, true);
+            var front = new System.Collections.Generic.List<int>();
+            for (int t = 1; t <= 12; t++)
+            {
+                _stage.Fighter(0).Step();
+                if (Visible(player.Find("Rage Front")) > 0) front.Add(t);
+                if (t <= 11) Assert.IsTrue(player.Find("Rage").gameObject.activeSelf && Visible(player.Find("Rage")) > 0, "tick " + t);
+            }
+            CollectionAssert.AreEqual(new[] { 8, 9 }, front, "sqec.c 0xb65ab4: động tác 1 bước 3–4");
+            Assert.AreEqual(3, player.Find("Rage Front").GetComponentsInChildren<RawImage>(true).Length);
+            Assert.IsFalse(player.Find("Rage").gameObject.activeSelf, "tắt sau động tác 2");
+            Assert.AreEqual((-1, -1), _stage.Fighter(0).Rage);
+        }
+
+        [Test]
+        public void A_sword_skill_sends_the_caster_lunging_after_ten_ticks()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            var r = new MoveResult { Side = 0, Skill = 1003 };
+            _stage.Fighter(0).Cast();
+            _stage.Skills.Cast(r, 1);
+            int lunge = -1;
+            for (int t = 1; t <= 40 && lunge < 0; t++)
+            {
+                _stage.Step();
+                if (_stage.Fighter(0).Motion.State == BattleFighterSpec.Lunge) lunge = t;
+            }
+            Assert.AreEqual(SkillScriptSpec.Sword.HitDelay, lunge, "sqef: sqmx.a(1 − bên, 34, 24, true) 0xb8ffac");
+        }
+
+        [Test]
+        public void A_player_opponent_is_built_with_its_look()
+        {
+            var rival = new CharacterRecord { name = "rival", level = 30, weapon = 83100, wing = 130000 };
+            rival.appearance.gender = 0;
+            Open(7, rival);
+            Transform body = _host.transform.Find("Stage/Center/Fighters/Opponent/Body");
+            Assert.Greater(Visible(body), 2, "sqll.c(…, 1) dựng sqeb như bên 0 (sqll.c6 0x11b2afc)");
+            Assert.IsNotNull(_host.transform.Find("Stage/Center/Fighters/Opponent/Shadow"));
+            Assert.AreEqual(0, _stage.Fighter(1).Rig.WingAction);
+        }
+
+        [Test]
+        public void The_shadow_scales_with_the_character_setting()
+        {
+            int keep = HudPrefs.CharacterScale;
+            try
+            {
+                HudPrefs.CharacterScale = 150;
+                Open(7);
+                RectTransform shadow = (RectTransform)_host.transform.Find("Stage/Center/Fighters/Player/Shadow");
+                Assert.AreEqual(BattleFighterSpec.Shadow.W * 1.5f * Bu.S, shadow.sizeDelta.x, 0.01f, "bóng vẽ trong ma trận sqll.a11 0x11c5d54");
+                (float x, float y, float w, float h) box = _stage.Fighter(0).Box;
+                Assert.AreEqual(-(box.y + box.h - BattleFighterSpec.Shadow.Drop * 1.5f) * Bu.S, shadow.anchoredPosition.y, 0.01f);
+            }
+            finally
+            {
+                HudPrefs.CharacterScale = keep;
+            }
+        }
+
         [Test]
         public void A_peach_match_flies_bits_and_then_grows_the_power_bar()
         {
@@ -140,7 +230,7 @@ namespace Games.Tests
             {
                 Tick();
                 swung |= _stage.Fighter(0).Motion.State == BattleFighterSpec.Swing;
-                number |= _stage.Effects.Root.GetComponentsInChildren<Image>().Any(i => i.enabled && i.transform.parent.name.StartsWith("Damage"));
+                number |= _stage.Effects.Numbers.GetComponentsInChildren<Image>().Any(i => i.enabled && i.transform.parent.name.StartsWith("Damage"));
                 sparks = Math.Max(sparks, Visible(_host.transform.Find("Stage/Center/Opponent Sparks")));
             }
             Assert.IsTrue(swung, "người chơi lao tới và vung đòn");
@@ -157,7 +247,7 @@ namespace Games.Tests
             p.Power = p.PowerMax;
             _src.Battle.Start.Player.Power = p.PowerMax;
             Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
-            Transform rage = _host.transform.Find("Stage/Center/Fighters/Rage");
+            Transform rage = _host.transform.Find("Stage/Center/Fighters/Player/Rage");
             int firstRage = -1, firstLunge = -1;
             for (int t = 0; t < 200; t++)
             {
@@ -184,7 +274,8 @@ namespace Games.Tests
                 for (int t = 0; t < 160; t++)
                 {
                     Tick();
-                    most = Math.Max(most, Visible(_host.transform.Find("Stage/Center/Skills")) + VisibleEffects());
+                    most = Math.Max(most, Visible(_host.transform.Find("Stage/Center/Skills")) + Visible(_host.transform.Find("Stage/Center/Sword Slashes")) +
+                        Visible(_host.transform.Find("Stage/Center/Sword Bursts")) + VisibleEffects());
                 }
                 if (most == 0) silent.Add(id);
             }

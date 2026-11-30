@@ -16,7 +16,7 @@ namespace Games.UI.Screens
 
         public bool Running { get; private set; } = true;
 
-        public SwordEffect(Transform parent, SkillSword s, EffectsLayer effects, System.Random rng)
+        public SwordEffect(Transform parent, Transform bursts, SkillSword s, EffectsLayer effects, System.Random rng)
         {
             int burst = s.Burst < 0 || s.Burst > 2 ? 0 : s.Burst;
             _image = (W.SlashImage + burst).ToString();
@@ -30,7 +30,7 @@ namespace Games.UI.Screens
                 foreach (int side in new[] { -1, 1 })
                 {
                     int x = s.X + side * W.Spread + Signed(rng) % W.JitterX;
-                    effects.Explode(sheet, x, y + Signed(rng) % W.JitterY, SkillScriptSpec.Sword.HitDelay + W.Wait + rng.Next(W.WaitRandom));
+                    effects.Explode(sheet, x, y + Signed(rng) % W.JitterY, SkillScriptSpec.Sword.HitDelay + W.Wait + rng.Next(W.WaitRandom), bursts);
                 }
             }
         }

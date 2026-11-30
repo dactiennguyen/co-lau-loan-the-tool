@@ -12,11 +12,12 @@ namespace Games.UI.Screens
 {
     sealed class FighterView
     {
-        readonly RectTransform _node;
+        readonly RectTransform _group, _node;
         readonly CharacterRig _rig;
         readonly FxView _mob;
         readonly FxSheet _sheet;
         readonly SheetView _rage, _shield, _ball;
+        readonly RawImage[] _rageFront = new RawImage[F.Rage.Front.Length];
         readonly LegacyImages _slash;
         readonly RectTransform _sparkRoot;
         readonly Image _shadow;
@@ -34,7 +35,15 @@ namespace Games.UI.Screens
         {
             _right = right;
             int side = right ? 1 : 0;
-            _node = Bu.Node(parent, right ? "Opponent" : "Player");
+            _group = Bu.Node(parent, right ? "Opponent" : "Player");
+            _rage = new SheetView(_group, "Rage", F.Fx.Rage, F.Fx.SheetDivisor);
+            if (!f.IsMob)
+            {
+                _shadow = Bu.Img(_group, "Shadow", F.Shadow.Key, 0, 0);
+                Vector2 size = Bu.Art != null ? Bu.Art.Size(F.Shadow.Key) : Vector2.zero;
+                _shadowH = size.x > 0 ? F.Shadow.W * size.y / size.x : 0;
+            }
+            _node = Bu.Node(_group, "Body");
             if (f.IsMob)
             {
                 MapEntityArt art = MapEntityArt.Load();
@@ -43,29 +52,39 @@ namespace Games.UI.Screens
                 FxAction stand = _sheet?.Action(F.Idle);
                 int w = stand != null ? Mathf.RoundToInt(stand.Width * FxViewSpec.PixelScale) : (int)PhysicsSpec.Width;
                 int h = stand != null ? Mathf.RoundToInt(stand.Height * FxViewSpec.PixelScale) : (int)PhysicsSpec.Height;
-                Motion = new FighterMotion(true, side, right ? x - w : x, y, w, h, m => _sheet?.Action(m)?.Length ?? 1, _sheet?.Actions.Length ?? 0);
+                Motion = new FighterMotion(true, side, right ? x - w : x, y, w, h, m => _sheet?.Action(m)?.Length ?? 1, _sheet?.Actions.Length ?? 0,
+                    m => _sheet?.Action(m)?.Loop ?? true);
             }
             else
             {
-                _shadow = Bu.Img(parent, "Shadow", F.Shadow.Key, 0, 0);
-                _shadow.transform.SetAsFirstSibling();
-                Vector2 art = Bu.Art != null ? Bu.Art.Size(F.Shadow.Key) : Vector2.zero;
-                _shadowH = art.x > 0 ? F.Shadow.W * art.y / art.x : 0;
                 CharacterSheets sheets = CharacterSheets.Load();
                 if (sheets != null)
                 {
                     _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * Bu.S) { FacingRight = !right };
                     _rig.SetAnchor(new Vector2(0, SpriteSpec.CanvasHeight), new Vector2(SpriteSpec.CanvasWidth, SpriteSpec.CanvasHeight));
                     if (look != null) _rig.Show(look, options ?? CharacterOptionSet.Default());
+                    _rig.BattleState(F.Idle);
                 }
                 Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH);
+                Motion.StateSet += state => _rig?.BattleState(state);
             }
             _rng = new System.Random(side + 1);
-            _sparkRoot = Bu.Node(_node.parent.parent, right ? "Opponent Sparks" : "Player Sparks");
-            _rage = new SheetView(_node.parent, "Rage", F.Fx.Rage, BattleViewSpec.SheetDivisor);
-            _slash = new LegacyImages(_node.parent, "Slash Mark");
-            _shield = new SheetView(_node.parent, "Shield", F.Fx.Shield, BattleViewSpec.SheetDivisor);
-            _ball = new SheetView(_node.parent, "Ball", F.Ball.Sheet, BattleViewSpec.SheetDivisor);
+            _sparkRoot = Bu.Node(parent.parent, right ? "Opponent Sparks" : "Player Sparks");
+            _ball = new SheetView(_group, "Ball", F.Ball.Sheet, F.Fx.SheetDivisor);
+            RectTransform front = Bu.Node(_group, "Rage Front");
+            Texture2D rage = Bu.Art != null ? Bu.Art.Picture(F.Fx.Rage) : null;
+            for (int i = 0; i < _rageFront.Length; i++)
+            {
+                RawImage img = UiKit.Node("Frame " + i, front).gameObject.AddComponent<RawImage>();
+                img.texture = rage;
+                img.raycastTarget = false;
+                img.rectTransform.anchorMin = img.rectTransform.anchorMax = new Vector2(0, 1);
+                img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                img.gameObject.SetActive(false);
+                _rageFront[i] = img;
+            }
+            _slash = new LegacyImages(_group, "Slash Mark");
+            _shield = new SheetView(_group, "Shield", F.Fx.Shield, F.Fx.SheetDivisor);
             _rage.Hide();
             _shield.Hide();
             _ball.Hide();
@@ -80,6 +99,8 @@ namespace Games.UI.Screens
         public bool Leading => Motion.Leading;
 
         public (float x, float y, float w, float h) Box => (Motion.X, Motion.Y - Motion.H, Motion.W, Motion.H);
+
+        public CharacterRig Rig => _rig;
 
         public void Attack(FighterView target, int hits, int flag, bool rage) =>
             Motion.Attack(target.Motion, hits - F.Spark.Trim, flag == F.Flags.Miss, flag == F.Flags.Block, flag == F.Flags.Heavy, rage, flag == F.Flags.Slash);
@@ -108,7 +129,7 @@ namespace Games.UI.Screens
 
         public void Cast() => Motion.Cast();
 
-        public void ToFront() => _node.SetAsLastSibling();
+        public void ToFront() => _group.SetAsLastSibling();
 
         void OnEffect(int code)
         {
@@ -125,7 +146,7 @@ namespace Games.UI.Screens
         void OnText(string key)
         {
             if (_text != null) Object.Destroy(_text.gameObject);
-            _text = Bu.Img(_node.parent, "Text " + key, key, 0, 0);
+            _text = Bu.Img(_group, "Text " + key, key, 0, 0);
             _text.transform.SetSiblingIndex(_slash.Root.GetSiblingIndex());
             _textTick = 0;
         }
@@ -133,6 +154,7 @@ namespace Games.UI.Screens
         public void Step()
         {
             Motion.Step();
+            _rig?.DecorStep();
             for (int i = _sparks.Count - 1; i >= 0; i--)
             {
                 _sparks[i].spark.Step();
@@ -152,11 +174,19 @@ namespace Games.UI.Screens
             Place();
         }
 
+        public (int action, int entry) Rage => _rageTick >= 1 && _rage.Valid
+            ? FighterMotion.RageAt(_rageTick - 1, a => _rage.Action(a)?.Length ?? 0)
+            : (-1, -1);
+
         void Place()
         {
             FighterMotion m = Motion;
             float cx = m.X + m.W / 2f + (_right ? F.Fx.Side : -F.Fx.Side), fy = m.Y + F.Fx.Below;
-            if (_shadow != null) Bu.Box(_shadow.rectTransform, m.X + m.W / 2f - F.Shadow.W / 2f, m.HomeY - F.Shadow.Drop, F.Shadow.W, _shadowH);
+            if (_shadow != null)
+            {
+                float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = F.Shadow.W * k;
+                Bu.Box(_shadow.rectTransform, m.X + m.W / 2f - w / 2, m.Y + (m.HomeY - F.Shadow.Drop - m.Y) * k, w, _shadowH * k);
+            }
             if (_rig != null)
             {
                 Grow(m);
@@ -182,7 +212,7 @@ namespace Games.UI.Screens
                 if (spark.Visible) view.ShowTick(F.Spark.Action, spark.Frame, spark.X, spark.Y);
                 else view.Hide();
             }
-            _rageTick = ShowSheet(_rage, _rageTick, F.Open.RageLastAction, cx, fy);
+            ShowRage(cx, fy);
             _shieldTick = ShowSheet(_shield, _shieldTick, 0, cx, fy);
             _slash.Begin();
             if (_slashTick >= 0)
@@ -192,12 +222,45 @@ namespace Games.UI.Screens
                     SkillFxSpec.AnchorTopLeft);
             }
             _slash.End();
-            if (m.BallTick >= 0) _ball.Show(F.Ball.Action, _ball.Action(F.Ball.Action)?.StepAt(m.BallTick) ?? -1, m.X, m.Y, !_right);
+            FxAction ball = _ball.Action(F.Ball.Action);
+            if (m.BallTick >= 0 && ball != null)
+            {
+                (int bx, int by) = FighterMotion.BallAt(m.X, m.Y - m.H, m.W, m.H, ball.Width / F.Fx.SheetDivisor, !_right);
+                _ball.Show(F.Ball.Action, ball.StepAt(m.BallTick), bx, by, !_right, SkillFxSpec.AnchorTopLeft);
+            }
             else _ball.Hide();
             if (_text != null)
             {
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(_text.name.Substring(5)) : Vector2.zero;
                 Bu.Box(_text.rectTransform, m.X + m.W / 2f - size.x / 2, m.Y - m.H + F.Fx.TextDrop - _textTick - size.y / 2, size.x, size.y);
+            }
+        }
+
+        void ShowRage(float x, float y)
+        {
+            (int action, int entry) = Rage;
+            if (_rageTick >= 1 && action < 0) _rageTick = -1;
+            if (action < 0) _rage.Hide();
+            else _rage.Show(action, _rage.Action(action).StepAt(entry), x, y);
+            FxAction source = _rage.Action(F.Rage.FrontFrameAction);
+            bool shown = action >= 0 && FighterMotion.RageFront(action, entry) && source != null && source.Steps.Length > 0 && source.Steps[0].Length > 0 &&
+                _rageFront[0].texture != null;
+            for (int i = 0; i < _rageFront.Length; i++)
+            {
+                _rageFront[i].gameObject.SetActive(shown);
+                if (!shown) continue;
+                FxFrame f = _rage.Sheet.Frames[source.Steps[0][0].Frame];
+                int[] spot = F.Rage.Front[i];
+                Texture tex = _rageFront[i].texture;
+                float w = f.Width / (float)F.Fx.SheetDivisor, h = f.Height / (float)F.Fx.SheetDivisor;
+                bool turned = spot[2] == F.Rage.TransRot90;
+                float tw = turned ? h : w, th = turned ? w : h;
+                (float left, float top) = FighterMotion.RageFrontTopLeft(x + spot[0], y + spot[1], w, h, spot[3], turned);
+                RectTransform rt = _rageFront[i].rectTransform;
+                rt.sizeDelta = new Vector2(w, h) * Bu.S;
+                rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * Bu.S;
+                rt.localEulerAngles = new Vector3(0, 0, turned ? -90 : 0);
+                _rageFront[i].uvRect = new Rect(f.X / (float)tex.width, 1 - (f.Y + f.Height) / (float)tex.height, f.Width / (float)tex.width, f.Height / (float)tex.height);
             }
         }
 

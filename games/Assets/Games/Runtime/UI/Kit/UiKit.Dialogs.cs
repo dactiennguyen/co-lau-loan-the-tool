@@ -93,7 +93,40 @@ namespace Games.UI
 
         public static GameObject Confirm(Transform parent, string title, string body, Action onYes, Action onNo = null,
             string yes = DialogSpec.Yes, string no = DialogSpec.No) =>
-            Dialog(parent, title, body, new DialogButton(no, onNo), new DialogButton(yes, onYes, true));
+            Dialog(parent, title, body, new DialogButton(yes, onYes, true), new DialogButton(no, onNo));
+
+        public static GameObject Ask(Transform parent, string body, Action onYes, Action onNo = null, string yes = DialogSpec.Ask.Yes,
+            string no = DialogSpec.Ask.No)
+        {
+            Image block = Image("Ask", Overlay(parent), new Color(0, 0, 0, 0));
+            Stretch(block.rectTransform);
+            GameObject go = block.gameObject;
+            go.AddComponent<UiModal>();
+            const float pad = DialogSpec.Notice.Pad, bodyW = DialogSpec.Notice.BodyW, buttonW = DialogSpec.Notice.ButtonW, buttonH = DialogSpec.Notice.ButtonH;
+            const float side = DialogSpec.Ask.ButtonSide;
+            Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.UpperCenter, 0, 0,
+                bodyW, DialogSpec.Notice.BodyMaxHeight);
+            float bodyH = b.preferredHeight / HudStageSpec.Scale;
+            float w = bodyW + pad * 2, h = pad + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
+                DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, x, y, w, h, Games.UI.Screens.Edge.C);
+            frame.raycastTarget = true;
+            frame.transform.SetAsFirstSibling();
+            Games.UI.Screens.Hu.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, bodyH);
+            float by = y + pad + bodyH + DialogSpec.Notice.ButtonGap, bx = x + (w - (buttonW * 2 + side * 2)) / 2;
+            void Button(string label, string key, float left, Action click)
+            {
+                Image btn = Games.UI.Screens.Hu.Nine(block.transform, label, key, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
+                    DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, left, by, buttonW, buttonH, Games.UI.Screens.Edge.C);
+                Games.UI.Screens.Hu.Txt(btn.transform, "Label", label, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
+                    buttonW, buttonH, Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
+                Games.UI.Screens.Hu.Click(btn, () => { UnityEngine.Object.Destroy(go); click?.Invoke(); });
+            }
+            Button(yes, HudFrameSpec.Button.Blue, bx, onYes);
+            Button(no, HudFrameSpec.Button.Gray, bx + buttonW + side * 2, onNo);
+            return go;
+        }
 
         public static UiToast Toast(Transform parent, string text, float seconds = 0f)
         {
@@ -191,6 +224,8 @@ namespace Games.UI
     {
         internal RectTransform Spinner;
         internal Text Label;
+        public float CloseAfter;
+        float _age;
 
         public string Message
         {
@@ -203,6 +238,11 @@ namespace Games.UI
             if (this != null) Destroy(gameObject);
         }
 
-        void Update() => Spinner.Rotate(0, 0, DialogSpec.Loading.DegreesPerSecond * GameClock.UnscaledDeltaTime);
+        void Update()
+        {
+            Spinner.Rotate(0, 0, DialogSpec.Loading.DegreesPerSecond * GameClock.UnscaledDeltaTime);
+            _age += GameClock.UnscaledDeltaTime;
+            if (CloseAfter > 0 && _age >= CloseAfter) Close();
+        }
     }
 }

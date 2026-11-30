@@ -29,6 +29,7 @@ namespace Games.Core.Specs
         public static class Ball
         {
             public const int Sheet = 9210, Action = 2, Ticks = 11;
+            public const int Left = 53, Right = 42, Drop = 8;
         }
 
         // docs/app/battle-fighters.md#cờ-của-đòn
@@ -42,6 +43,7 @@ namespace Games.Core.Specs
         public static class Fx
         {
             public const int Rage = 9200, Shield = 9207;
+            public const int SheetDivisor = 2;
             public const int Side = 5, Below = 11;
             public const int TextDrop = 20, TextTicks = 10;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
@@ -53,6 +55,15 @@ namespace Games.Core.Specs
         {
             public const string Key = "99099";
             public const int W = 26, Drop = 2;
+        }
+
+        // docs/app/battle-fighters.md#lửa-giận-khi-nộ-đầy
+        public static class Rage
+        {
+            public const int LastAction = 2;
+            public const int FrontAction = 1, FrontFrom = 3, FrontTo = 4, FrontFrameAction = 3;
+            public const int TransRot90 = 5;
+            public static readonly int[][] Front = { new[] { 5, -5, 5, 40 }, new[] { -1, -7, 5, 36 }, new[] { 2, -141, 0, 33 } };
         }
 
         // docs/app/battle-fighters.md#tia-trúng-đòn-commhsqlc
@@ -72,12 +83,6 @@ namespace Games.Core.Specs
             public const int Image = SkillFxSpec.Sword.SlashImage, W = SkillFxSpec.Sword.SlashW, H = SkillFxSpec.Sword.SlashH;
             public static readonly int[][] Frames = SkillFxSpec.Sword.SlashFrames;
             public static readonly int[] Ticks = SkillFxSpec.Sword.SlashTicks;
-        }
-
-        // docs/app/battle-fighters.md#còn-mở
-        public static class Open
-        {
-            public const int RageLastAction = 1;
         }
     }
 }

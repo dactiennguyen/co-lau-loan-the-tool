@@ -1333,3 +1333,72 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 - **Hệ số d của icon** (`com.mh.q.sqf.d`, cỡ vẽ = cỡ ảnh / d): chưa đọc sống. Ảnh máy cho icon phủ kín ô 48 (ảnh 96 px).
 - **Định dạng số lượng ≥ 1000**: `sqw.b` gọi một hàm tĩnh chưa tra tên (cclasses 16, cmethods 32 của `sqw`); máy chỉ có số ≤ 999. Remake đang viết dấu chấm.
 - **Tên trường của bản ghi**: `sqf.q` = cường hoá đã chắc (Frida: sáu món +6 đều cho cấp 6, khớp `character-sprites.md`). `sqf.r` (độ bền), `sqf.s` (số lượng), `sqf.t` (cờ khoá: lock khi false), `sqr.k` (xếp chồng), `sqr.l` (độ bền tối đa) theo thứ tự bản ghi `s2c/9`; hàm đọc bản ghi chưa tìm ra để đối chiếu (`sqf.a(sqm, sqa)` 0x1e89ce0 chỉ đọc 4 byte + short).
+
+## Cộng điểm tiềm năng (`com.g.e.sqa`)
+
+Nút "+" của 4 điểm tiềm năng (`sqay.clicked` 0x36d611c → `com.g.e.sqcf.a(I)` → `com.g.e.sqa.a(Stage, chỉ số)` 0x282b700). Đọc 01/12 bằng
+`jni/trace.sh` và giả lập (kịch bản `scratchpad/fix06/sqf_draw.py`, `sqa_more.py`, `sqax_c.py`) [Đo code]:
+
+- **Khung:** giống bảng "Chi tiết vật phẩm" (`sqcl`): nền `draw-bg-5`, góc `sqas` 36, rộng 360 (điện thoại: `min(360, 0,82 × W)`), vùng cuộn
+  `inventory-detail` cao `sqf.getPrefHeight() + 48`, hàng nút `com.g.h.sqn` cao 42 cách trên 6, nút đóng 36. Tấm tiêu đề `sqiu`
+  ("Cộng điểm: " + tên) nằm trong một Table không gắn vào cây nên không hiện (cả ở `sqcl`).
+- **Nội dung `com.g.e.sqf.draw`** (0x2822338), phông `sqey.I` (regular16, `b()` = 20), mỗi dòng cách `b() + 6` = 26 từ đỉnh, x = mép trái:
+  "Điểm tiềm năng: " + `sqcc.Q` màu `sqb.p`; "Chỉ số: " + tên, **đỏ** khi là chỉ số chính, không thì đen; "Hiện tại: " + `sqcc.i/j/k/l`
+  (`sqa.d(I)`) đen; mô tả `sqa.e(I)` màu BLUE, xuống dòng theo rộng widget. Cao nội dung `sqf.a()` = 5 × `b()` + 18 = 118.
+- **Mô tả theo hệ** (`sqa.e(I)` 0x2834dc8 đọc `sqcc.h`): Hỏa (1) và Lôi (2): "Cường lực = Tấn công", "Không cần tăng nội lực";
+  Thủy (4): "Không cần tăng cường lực", "Nội lực = Tấn công"; Thân pháp: Lôi "Thân pháp = Tấn công, phòng thủ, chính xác, né tránh, chí
+  mạng", Hỏa/Thủy "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng"; mọi hệ "Thể lực = HP"; hệ khác: chuỗi rỗng.
+- **Chỉ số chính:** `sqax.a(h)` (0x36d83e4) = `c[h / 2]`, `c` = {0, 2, 1, 0}, h < 0 → −1; `sqcc.h` là mã hệ 1/2/4. Hỏa → Cường Lực, Lôi →
+  Thân Pháp (khớp ảnh máy), Thủy → Nội Lực. Cùng luật cho tên chỉ số ở tab Chỉ số Bản thân (`sqax.draw` 0x36defdc).
+- **Nút** (`com.g.h.sqd`): "Cộng +1" (`sqa.h()` 0x2831c14: `sqcc.Q` < 1 → toast "Hết điểm tiềm năng!", không thì `sqnh.d(chỉ số, 1)`);
+  "Cộng nhiều" (`sqa.i()` 0x2832640: như trên, rồi mở hộp nhập `com.g.e.sqbq` với nhãn "Cộng " + tên, OK chạy `com.g.e.sqe`).
+- **Cộng nhiều, kiểm tra số** (`com.g.e.sqe.run` 0x281f360, trace 01/12): chuỗi rỗng → toast "Số lượng không chính xác!" (0x281fab0);
+  `n = Integer.parseInt(chuỗi)` (0x281fcd8), `n < 1` hoặc `n > sqcc.Q` → cùng toast (0x28202b0); đúng thì `sqnh.d(chỉ số, n)`; lỗi ném ra
+  (chữ không phải số) → "Thông tin không chính xác!" (0x2820954). Remake: `AttributeRules.ManyError` (`int.TryParse` chỉ cho dấu đứng
+  đầu, như `parseInt`), `ChatDialog.Open(…, sendEmpty: true)`.
+
+## Hộp hỏi (`com.g.e.sqam`)
+
+Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-regular-16` đen, giữa, xuống dòng, rộng 600; nút **OK** (`blue-bd-2-16`)
+100 × 36 `padRight 10` bên trái, **Hủy** (`btn-gray-bd-16`) 100 × 36 `padLeft 10` bên phải, `padTop 10`; bảng `pad 5`, Dialog `pad 10`
+(`sqam.java:56-81`) [Đo code]. Remake: `UiKit.Ask`. Bảng chi tiết vật phẩm đóng trước khi chạy nút (`com.g.l.sqe.a2` 0x3229230 → `sqcl.a`).
+
+- **Cỡ lúc hiện** (`sqam.a`, Codex 01/12, chưa giả lập): nút rộng `max(100, rộng chữ + 24)` (0x28e3fdc–0x28e49e4); lời rộng
+  `sqau.a(stage.getWidth())` = `min(600, W − 60)` (giả lập `sqau.a` 0x2900e04: 300 → 240, 660 → 600, 1068 → 600). Ở stage 1068 và nhãn
+  "OK"/"Hủy" thì vẫn là 100 và 600 như remake.
+- **Các hộp hỏi khác cũng OK/Có bên trái** (đọc 01/12): đăng xuất = `sqam.a(stage, "Bạn có muốn đăng xuất không?", sqbn)` (`com.g.e.sqbl.a2`
+  0x2954660, chuỗi cs[15] 0x29546ac); xoá bạn = `sqam.a(stage, "Xóa " + tên + " khỏi danh sách bạn bè?", …)` (`com.g.e.sqbe.b12` 0x2949a7c);
+  thoát trận = hộp kiểu cũ `com.f.sqa.a57` (0x24e8aa8), nút [0] "Có" qua `sqag.a(sqd, Z)` = ô lệnh 0 (trái, 0x790128), nút [1] "Không" qua
+  `sqag.b(sqd, Z)` = ô 2 (phải, 0x790d90). Nên `UiKit.Confirm` đặt nút đồng ý bên trái cho mọi chỗ gọi là đúng. Hộp đăng xuất của game là
+  `sqam` (không tiêu đề, nút "OK"), remake vẫn có tiêu đề "Đăng xuất" và nút "Đồng ý": Còn mở.
+- **Sửa chữa** (`com.g.l.sqh.run` 0x322329c): `if (com.f.sqa.q().a("Đang sửa chữa...", 15f)) sqnh.b().c(a, b)`: hiện hộp chờ rồi **gửi
+  ngay** (`cbz` 0x32236f0, gửi 0x3223c2c), không chờ 15 s. Hộp chờ là `com.g.e.sqav` (`sqav.a(Stage, String, float)` 0x2901b90): 15 là
+  thời hạn, `sqav.act` (0x2906c90) cộng `g` mỗi khung, hỏi `sqax.a(int, float)` và `hide` khi trạng thái là TIMEOUT (enum `sqay`: CLOSE,
+  TIMEOUT, WAIT, IDLE; `sqax.a(ZIFIF)` 0x2915d20 so `fcmp` thời gian với thời hạn). Remake: `UiKit.Loading` với `CloseAfter = 15`, đóng
+  ngay khi có trả lời. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
+  chưa dựng: Còn mở.
+
+## Biểu tượng hệ trong bảng vật phẩm
+
+Hệ = hệ của món nếu ≥ 1, không thì hệ của mẫu `sqr.h` (`sqf.a6` 0x1e8cef4); vẽ khi ≥ 1 bằng `sqds.a(…, x, y, hệ)` (0xaf2f04): ô
+`hệ >> 1` (`asr w5, w23, 1` 0xaf31d4) trong ảnh 4 ô (`mov w6, 4` 0xaf31e0). Hệ 1 → ô 0, 2 → 1, 4 → 2, 7 (cánh) → 3 [Đo code]. Remake:
+`ItemSlotRules.Element`, `ItemSlotRules.ElementCell` (sửa 01/12, bước 5; trước đó 7 rơi vào ô 2).
+
+## Rao bán (`com.g.e.sqee`)
+
+`sqee extends sqba("Rao bán")`, bảng nội dung rộng 364 (`sqee.java:67-101`) [Đo code]:
+
+- Hàng 1 (`padTop 14`): ô món `sqes` 48 `padRight 10`, nhãn `default` màu `sqb.p` rộng 306, chữ = tên + " +" + cấp cường hoá.
+- Hàng 2 (`padTop 12`): "Số lượng" (giãn), "-" 40 × 36, ô `tf-18` "1" 80 × 36 (lề 6 hai bên, giữa), "+" 40 × 36, "Tối đa" 76 × 36 `padLeft 8`;
+  nút tạo bằng `sqee.a(String, Runnable)` với style `blue-bd-2-16`. Hàng chỉ hiện khi số lượng món > 1 (`cmp w9, 1; b.gt` 0x2b1125c);
+  ô nhập dài tối đa bằng số chữ số của số lượng.
+- "Giá bán (Xu)" (`padTop 12`), ô `tf-18` rộng 364 cao 44 `padTop 4`, tối đa 13 ký tự, gợi ý "Nhập giá".
+- Nhãn phí (`padTop 6`, màu `sqb.s` ff7f00): "Phí đăng bán " + phí + " Xu, bán trong " + giờ + " giờ" (cấu hình Chợ trời `com.mh.v.sqa`
+  trường `b`, `d`); ẩn và cao 0 khi rỗng. Nhãn ghi chú `lb-regular-14` màu 666666 (`padTop 4`).
+- Nút "Rao bán" (`btn-yellow-bd-16`) 120 × 40 `padRight 12`, "Hủy" (`btn-gray-bd-16`) 120 × 40, `padTop 14`.
+- `sqee.a(int n)` (0x2b159c8): số lượng = `com.mh.v.sqb.a(n, 0, max)` = `max(1, min(max(1, max), n))`.
+- `sqba` gọi `setModal(true)` (`sqba.java:54`): remake gắn `UiModal` cho hộp (sửa 01/12, bước 5).
+- Lề khung 20 / 44 / 20 là quy ước đo ảnh của mọi cửa sổ `sqba` trong remake ([Khung chung](#khung-chung-nhóm-a)); dòng trống đáy 12 có
+  trong `sqba.java`.
+- **Còn mở:** chiều cao các nhãn (remake lấy cỡ chữ × 50/48, **đoán**), chiều cao nhãn phí/ghi chú khi xuống dòng, ảnh nền ô `tf-18`,
+  ánh xạ `btn-yellow-bd-16`/`btn-gray-bd-16` sang ảnh remake, kiểm tra giá khi bấm "Rao bán" (`sqee.b5`/`h6`), nghĩa chuỗi ghi chú.

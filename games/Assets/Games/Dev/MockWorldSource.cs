@@ -22,6 +22,8 @@ namespace Games.Dev
         public void Sort(HudState s) => MockWorld.Sort(s);
         public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
         public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
+        public string AddPoints(HudState s, int stat, int amount) => MockWorld.AddPoints(s, stat, amount);
+        public string Sell(HudState s, int slot, int quantity, long price) => MockWorld.Sell(s, slot, quantity, price);
         public IPlayerFeed Players(MapData map) => MockPlayers.Count > 0 ? new MockPlayers(map) : null;
     }
 }

@@ -7,12 +7,15 @@ using UnityEngine;
 using UnityEngine.UI;
 using ListSpec = Games.UI.Specs.HudListSpec;
 using MarketSpec = Games.UI.Specs.HudMarketSpec;
+using SellSpec = Games.UI.Specs.HudMarketSpec.SellDialog;
 
 namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void Market()
+        public void Market() => Market(0);
+
+        public void Market(int tab)
         {
             HudState s = _hud.State;
             RectTransform f = Dialog("Market", "Chợ trời", MarketSpec.Box);
@@ -36,10 +39,10 @@ namespace Games.UI.Screens
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
-                tabs[i] = IconTab(f, names[i], icons[i], i == 0, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i], MarketSpec.TabH,
+                tabs[i] = IconTab(f, names[i], icons[i], i == tab, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i], MarketSpec.TabH,
                     () => { for (int j = 0; j < names.Length; j++) SetTab(tabs[j], j == k); Show(k); }, MarketSpec.TabIconSize);
             }
-            Show(0);
+            Show(tab);
         }
 
         static void Money(Transform parent, string icon, string value, float x)
@@ -118,15 +121,118 @@ namespace Games.UI.Screens
                 MarketSpec.Sell.Prompt);
             Panel(page, "Bag", MarketSpec.Sell.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
-            int cols = (int)((MarketSpec.Sell.GridW - 2 * MarketSpec.Sell.GridPad + MarketSpec.Sell.CellGap) / step);
-            int slots = Mathf.Max(s.BagOpen, MarketSpec.Sell.MinSlots);
+            const int cols = MarketSpec.Sell.Cols;
+            RectTransform grid = Scroll(page, "BagGrid", MarketSpec.Sell.GridX, MarketSpec.Sell.GridY, MarketSpec.Sell.GridW, MarketSpec.Sell.GridH, out _);
+            int slots = SellSlots(s.BagOpen);
+            ContentHeight(grid, Mathf.Max(MarketSpec.Sell.GridH, MarketSpec.Sell.GridTopPad + step * (slots / cols)));
             for (int i = 0; i < slots; i++)
             {
-                float x = MarketSpec.Sell.GridX + MarketSpec.Sell.GridPad + step * (i % cols),
-                    y = MarketSpec.Sell.GridY + MarketSpec.Sell.GridTopPad + step * (i / cols);
-                if (i < s.BagOpen) Card(page, "Slot " + i, HudCommonSpec.RowCard, x, y, cell, cell);
-                else Hu.Img(page, "Slot " + i, ListSpec.SlotLocked, x, y, cell, cell);
+                float x = MarketSpec.Sell.GridPad + step * (i % cols), y = MarketSpec.Sell.GridTopPad + step * (i / cols);
+                if (ItemSlotRules.Locked(i, s.BagOpen))
+                {
+                    Hu.Img(grid, "Locked " + i, ListSpec.SlotLocked, x, y, cell, cell);
+                    continue;
+                }
+                EmptySlot(grid, "Cell " + i, x, y, cell);
+                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
+                if (it == null) continue;
+                int slot = i;
+                ItemSlot(grid, "Item " + i, it, x, y, cell, () => SellDialog(s, slot));
             }
+        }
+
+        internal static int SellSlots(int open) => ItemSlotRules.Rows(open, MarketSpec.Sell.Cols) * MarketSpec.Sell.Cols;
+
+        internal static int SellQuantity(int wanted, int stack) => Mathf.Max(1, Mathf.Min(Mathf.Max(1, stack), wanted));
+
+        void SellDialog(HudState s, int slot)
+        {
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            if (_current == null || it == null) return;
+            ItemDef d = Items.Get(it.ItemId);
+            int stack = it.Quantity, quantity = 1;
+            Transform old = _current.transform.Find("SellDialog");
+            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            Image block = UiKit.Image("SellDialog", _current.transform, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            GameObject go = block.gameObject;
+            go.AddComponent<UiModal>();
+            void CloseDialog() => UnityEngine.Object.Destroy(go);
+
+            float lh = SellSpec.LabelSize * SellSpec.LineScale;
+            string fee = s.MarketListFee >= 0 ? SellSpec.Fee + Dots(s.MarketListFee) + SellSpec.FeeMid + s.MarketListHours + SellSpec.FeeEnd : "";
+            float feeTop = fee.Length > 0 ? SellSpec.FeeTop : 0, feeH = fee.Length > 0 ? lh : 0;
+            float noteH = string.IsNullOrEmpty(s.MarketSellNote) ? 0 : SellSpec.NoteSize * SellSpec.LineScale;
+            float y1 = SellSpec.ItemTop, y2 = y1 + SellSpec.ItemSize + SellSpec.RowTop, y3 = y2 + SellSpec.RowH + SellSpec.PriceLabelTop;
+            float y4 = y3 + lh + SellSpec.PriceTop, y5 = y4 + SellSpec.PriceH + feeTop, y6 = y5 + feeH + SellSpec.NoteTop;
+            float y7 = y6 + noteH + SellSpec.ButtonsTop, contentH = y7 + SellSpec.ButtonH;
+            float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
+            float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
+            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
+            Image plate = Hu.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop, plateW, plateH);
+            Hu.Txt(plate.transform, "Title", SellSpec.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
+                Edge.TL, HudFontSpec.Outline, Color.black);
+            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize, HudFrameSpec.Dialog.CloseSize),
+                CloseDialog);
+            RectTransform c = Hu.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
+
+            EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
+            ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
+            Label(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft,
+                SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
+
+            RectTransform row = Hu.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
+            float fixedW = SellSpec.StepW * 2 + SellSpec.FieldPad * 2 + SellSpec.FieldW + SellSpec.MaxPad + SellSpec.MaxW;
+            float labelW = SellSpec.ContentW - fixedW;
+            Label(row, "QuantityLabel", SellSpec.Quantity, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, 0, labelW, SellSpec.RowH);
+            InputField count = Field(row, "Quantity", "", stack.ToString().Length, labelW + SellSpec.StepW + SellSpec.FieldPad, 0, SellSpec.FieldW, SellSpec.RowH);
+            count.textComponent.alignment = TextAnchor.MiddleCenter;
+            count.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
+            count.contentType = InputField.ContentType.IntegerNumber;
+            void SetQuantity(int n)
+            {
+                quantity = SellQuantity(n, stack);
+                count.text = quantity.ToString();
+            }
+            SetQuantity(1);
+            count.onEndEdit.AddListener(t => SetQuantity(int.TryParse(t, out int n) ? n : quantity));
+            SkinBtn(row, SellSpec.Minus, HudFrameSpec.Button.Blue, labelW, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity - 1), SellSpec.ButtonSize);
+            float plusX = labelW + SellSpec.StepW + SellSpec.FieldPad * 2 + SellSpec.FieldW;
+            SkinBtn(row, SellSpec.Plus, HudFrameSpec.Button.Blue, plusX, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity + 1), SellSpec.ButtonSize);
+            SkinBtn(row, SellSpec.Max, HudFrameSpec.Button.Blue, plusX + SellSpec.StepW + SellSpec.MaxPad, 0, SellSpec.MaxW, SellSpec.RowH, () => SetQuantity(stack),
+                SellSpec.ButtonSize);
+            row.gameObject.SetActive(stack > 1);
+
+            Label(c, "PriceLabel", SellSpec.Price, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, y3, SellSpec.ContentW, lh);
+            InputField price = Field(c, "Price", SellSpec.PriceHint, SellSpec.PriceMaxLength, 0, y4, SellSpec.ContentW, SellSpec.PriceH);
+            price.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
+            price.contentType = InputField.ContentType.IntegerNumber;
+            if (fee.Length > 0) Hu.Para(c, "Fee", fee, SellSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), true, TextAnchor.MiddleLeft, 0, y5, SellSpec.ContentW, feeH);
+            if (noteH > 0)
+                Hu.Para(c, "Note", s.MarketSellNote, SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), false, TextAnchor.MiddleLeft, 0, y6, SellSpec.ContentW, noteH);
+
+            float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
+            SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
+            {
+                if (!long.TryParse(price.text, out long value) || value < 1) return;
+                string msg = WorldData.Source?.Sell(s, slot, quantity, value);
+                CloseDialog();
+                Market(1);
+                HudToast(msg);
+            }, SellSpec.ButtonSize);
+            SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y7, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
+                SellSpec.ButtonSize);
+        }
+
+        static Button SkinBtn(Transform parent, string label, string key, float x, float y, float w, float h, Action click, float size)
+        {
+            Image bg = Hu.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
+            Hu.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, HudFontSpec.Outline, Color.black);
+            return Hu.Click(bg, click);
         }
 
         void MarketSelling(RectTransform page, HudState s)
@@ -149,8 +255,8 @@ namespace Games.UI.Screens
                 HudState.MarketItem it = items[i];
                 Image row = Card(rows, "Item " + i, HudCommonSpec.RowCard, i % cols == 0 ? MarketSpec.List.LeftX : MarketSpec.List.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), MarketSpec.List.CardW, MarketSpec.List.CardH);
-                ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize,
-                    it.Plus, SlotFx.Phase(it.Uuid, it));
+                ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, Items.Get(it.ItemId)?.Stackable ?? false, false, MarketSpec.List.CellX,
+                    MarketSpec.List.CellY, MarketSpec.List.CellSize, it.Plus, SlotFx.Phase(it.Uuid, it));
                 Label(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
                 Text price = Label(row.transform, "Price", "Giá: " + Dots(it.Price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
                     MarketSpec.List.Price);

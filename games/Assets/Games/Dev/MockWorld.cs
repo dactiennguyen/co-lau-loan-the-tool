@@ -157,6 +157,7 @@ namespace Games.Dev
             c.weapon = Sheet(4);
             c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
             c.weaponElement = s.Equipped[4]?.Element ?? 0;
+            WornLook.ApplyWing(s.Equipped, Cat, c);
         }
 
         static int FreeSlot(HudState s)
@@ -339,6 +340,8 @@ namespace Games.Dev
             Mail(s, "Tranh hùng 12 châu", "Hệ Thống", "2 ngày trước",
                 "Sứ quân của bạn giữ châu Hồng Giang. Thưởng thành viên:", true, true, Thing(658, 1), Thing(44, 50000));
             Mail(s, "Thư của NguoiChoiA", "NguoiChoiA", "3 ngày trước", "Gửi bạn ít đá để nâng đồ nhé!", true, false, Thing(417, 5));
+            Mail(s, "Quà sự kiện mẫu", "Hệ Thống", "4 ngày trước", "Thư mẫu có 8 món quà, đã nhận.", true, true,
+                Thing(0, 5), Thing(1, 5), Thing(2, 5), Thing(415, 10), Thing(416, 10), Thing(417, 10), Thing(419, 3), Thing(7, 1));
             Mail(s, "Bảo trì máy chủ", "Hệ Thống", "5 ngày trước",
                 "Máy chủ bảo trì từ 9:00 đến 10:00 sáng nay. Mong bạn thông cảm.", true, false);
         }
@@ -399,6 +402,32 @@ namespace Games.Dev
             s.MarketSelling.Clear();
             s.MarketSelling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút", 3));
             s.MarketSelling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
+            s.MarketListFee = MockListFee;
+            s.MarketListHours = MockListHours;
+        }
+
+        const long MockListFee = 5000;
+        const int MockListHours = 24;
+
+        public static string AddPoints(HudState s, int stat, int amount)
+        {
+            if (stat < 0 || stat >= s.Attributes.Length || amount < 1) return "";
+            if (s.Potential < amount) return Games.Core.Specs.AttributeSpec.NoPoints;
+            s.Potential -= amount;
+            s.Attributes[stat] += amount;
+            return "";
+        }
+
+        public static string Sell(HudState s, int slot, int quantity, long price)
+        {
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            if (it == null || quantity < 1 || quantity > it.Quantity || price < 1) return "";
+            ItemDef d = Cat.Get(it.ItemId);
+            HudState.MarketItem sale = Sale(it.ItemId, "Bạn", (int)Math.Min(price, int.MaxValue), quantity, it.Quality, MockListHours + " giờ", it.Plus);
+            s.MarketSelling.Add(sale);
+            it.Quantity -= quantity;
+            if (it.Quantity <= 0) s.BagItems[slot] = null;
+            return "Đã rao bán " + (d?.name ?? "vật phẩm");
         }
 
         static void Titles(HudState s)

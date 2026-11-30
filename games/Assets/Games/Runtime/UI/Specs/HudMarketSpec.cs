@@ -51,7 +51,27 @@ namespace Games.UI.Specs
             public static readonly Rect Bag = new Rect(20, 106, 854, 290);
             public const float Cell = 48, Step = 50;
             public const float GridX = 34, GridY = 120, GridW = 826, GridPad = 14, CellGap = 2, GridTopPad = 2;
-            public const int MinSlots = 48;
+            public const float GridH = 290 - 2 * GridPad;
+            public const int Cols = (int)((GridW - 2 * GridPad + CellGap) / Step);
+        }
+
+        // docs/app/hud-windows.md#rao-bán-comgesqee
+        public static class SellDialog
+        {
+            public const string Title = "Rao bán", Quantity = "Số lượng", Price = "Giá bán (Xu)", PriceHint = "Nhập giá";
+            public const string Minus = "-", Plus = "+", Max = "Tối đa", Sell = "Rao bán", Cancel = "Hủy";
+            public const string Fee = "Phí đăng bán ", FeeMid = " Xu, bán trong ", FeeEnd = " giờ";
+            public const float PadX = 20, PadTop = 44, PadBottom = 20, BottomRow = 12;
+            public const float ContentW = 364;
+            public const float ItemSize = 48, ItemGap = 10, NameW = 306, ItemTop = 14;
+            public const float RowTop = 12, RowH = 36, StepW = 40, FieldW = 80, FieldPad = 6, MaxW = 76, MaxPad = 8;
+            public const float PriceLabelTop = 12, PriceTop = 4, PriceH = 44;
+            public const int PriceMaxLength = 13;
+            public const float FeeTop = 6, NoteTop = 4;
+            public const float ButtonsTop = 14, ButtonW = 120, ButtonH = 40, ButtonGap = 12;
+            public const float LabelSize = 14, FieldSize = 18, NoteSize = 14, ButtonSize = 16;
+            public const float LineScale = 50f / 48f;
+            public const uint FeeInk = 0xFF7F00, NoteInk = 0x666666;
         }
 
         // docs/app/hud-windows.md#bảo-các-cửa-sổ-chợ-trời
@@ -61,7 +81,7 @@ namespace Games.UI.Specs
             public const int Columns = 2;
             public const float EmptySize = 16;
             public const float LeftX = 18, RightX = 423.6f, Top = 17.5f, Step = 76, CardW = 396, CardH = 66.7f;
-            public const float CellX = 9.4f, CellY = 9.4f, CellSize = 47;
+            public const float CellX = 9.4f, CellY = 9.4f, CellSize = 48;
             public const float TextSize = 16;
             public static readonly Rect Name = new Rect(63.9f, 5, 220, 22);
             public static readonly Rect Price = new Rect(63.9f, 25, 200, 22);

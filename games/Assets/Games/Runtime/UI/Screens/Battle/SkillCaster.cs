@@ -8,18 +8,20 @@ namespace Games.UI.Screens
 {
     sealed class SkillCaster
     {
-        readonly RectTransform _layer;
+        readonly RectTransform _layer, _swordBursts, _swordSlashes;
         readonly BattleStage _stage;
         readonly System.Random _rng;
         readonly List<ISkillFx> _live = new List<ISkillFx>();
-        readonly List<(int wait, int side, int count)> _hits = new List<(int, int, int)>();
+        readonly List<(int wait, int side, int count, bool rush)> _hits = new List<(int, int, int, bool)>();
 
-        public SkillCaster(Transform parent, BattleStage stage, System.Random rng)
+        public SkillCaster(Transform parent, BattleStage stage, System.Random rng, RectTransform icons)
         {
             _layer = Bu.Node(parent, "Skills");
+            _swordBursts = Bu.Node(parent, "Sword Bursts");
+            _swordSlashes = Bu.Node(parent, "Sword Slashes");
             _stage = stage;
             _rng = rng;
-            Icons = new BuffIcons(parent, stage);
+            Icons = new BuffIcons(icons, stage);
         }
 
         public BuffIcons Icons { get; }
@@ -45,9 +47,9 @@ namespace Games.UI.Screens
             SkillPlan plan = SkillScript.Plan(r.Skill, r.Side, s, r.Targets, r.Cells, _rng.Next);
             foreach (SkillSpawn spawn in plan.Spawns) _live.Add(Make(spawn));
             foreach (SkillHit hit in plan.Hits)
-                if (hit.Kind == SkillHitKind.Struck) _hits.Add((hit.Delay, hit.Side, hit.Count));
+                if (hit.Kind == SkillHitKind.Struck) _hits.Add((hit.Delay, hit.Side, hit.Count, hit.Rush));
             foreach (SkillIcon icon in plan.Icons) Icons.Add(icon.Side, icon.Type, icon.Up);
-            if (plan.Sword != null) _live.Add(new SwordEffect(_layer, plan.Sword, _stage.Effects, _rng));
+            if (plan.Sword != null) _live.Add(new SwordEffect(_swordSlashes, _swordBursts, plan.Sword, _stage.Effects, _rng));
             Flush();
             return plan;
         }
@@ -71,14 +73,16 @@ namespace Games.UI.Screens
             for (int i = _hits.Count - 1; i >= 0; i--)
             {
                 if (_hits[i].wait > 0) continue;
-                _stage.Fighter(_hits[i].side).Struck(_hits[i].count, _stage.Panel(_hits[i].side).HpBar);
+                (int _, int side, int count, bool rush) = _hits[i];
+                _stage.Fighter(side).Struck(count, _stage.Panel(side).HpBar);
+                if (rush) _stage.Fighter(1 - side).Attack(_stage.Fighter(side), count, 0, false);
                 _hits.RemoveAt(i);
             }
         }
 
         public void Step()
         {
-            for (int i = 0; i < _hits.Count; i++) _hits[i] = (_hits[i].wait - 1, _hits[i].side, _hits[i].count);
+            for (int i = 0; i < _hits.Count; i++) _hits[i] = (_hits[i].wait - 1, _hits[i].side, _hits[i].count, _hits[i].rush);
             Flush();
             for (int i = _live.Count - 1; i >= 0; i--)
             {

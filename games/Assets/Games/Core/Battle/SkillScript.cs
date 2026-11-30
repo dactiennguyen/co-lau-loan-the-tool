@@ -23,10 +23,11 @@ namespace Games.Core.Battle
     {
         public readonly SkillHitKind Kind;
         public readonly int Side, Count, Ticks, Delay;
+        public readonly bool Rush;
 
-        public SkillHit(SkillHitKind kind, int side, int count, int ticks, int delay = 0)
+        public SkillHit(SkillHitKind kind, int side, int count, int ticks, int delay = 0, bool rush = false)
         {
-            Kind = kind; Side = side; Count = count; Ticks = ticks; Delay = delay;
+            Kind = kind; Side = side; Count = count; Ticks = ticks; Delay = delay; Rush = rush;
         }
     }
 
@@ -164,12 +165,17 @@ namespace Games.Core.Battle
                     }
                     break;
                 case 4007:
+                {
+                    int most = P.LateHitFloor;
                     foreach (int c in aimed)
                     {
-                        int x = s.ColX(c % n + 1), y = s.RowY(c / n + 2) + half;
-                        Add(p, code, SkillFx.Drop, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), rand(P.SnowDelayRandom) + P.SnowDelayBase, o, x, y);
+                        int x = s.ColX(c % n + 1), y = s.RowY(c / n + 2) + half, delay = rand(P.SnowDelayRandom) + P.SnowDelayBase;
+                        Add(p, code, SkillFx.Drop, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    LateHit(p, t, most);
                     break;
+                }
                 case 4006:
                     Add(p, code, SkillFx.Projectile, tx, ty - P.Diagonal, tx, ty, 0, sT, tx, ty);
                     foreach (int c in aimed)
@@ -215,13 +221,20 @@ namespace Games.Core.Battle
                     Bolts(p, s, side, tx, aimed, rand);
                     break;
                 case 2007:
+                {
+                    int most = P.LateHitFloor;
                     for (int i = 0; i < aimed.Count; i++)
                     {
                         int x = s.ColX(aimed[i] % n + 1), y = s.RowY(aimed[i] / n + 1) - half;
-                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor),
-                            P.PillarDelayBase + P.PillarDelayStep * i + rand(P.PillarDelayRandom), o, x, y);
+                        int delay = P.PillarDelayBase + P.PillarDelayStep * i + rand(P.PillarDelayRandom);
+                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    int by = s.E(t, tb.Foot - P.PillarBodyRaise);
+                    Add(p, code, SkillFx.Pillar, tx, by, tx, SkillStage.Toward(0, by, sT), most - P.PillarBodyLead, sT, tx, by);
+                    LateHit(p, t, most);
                     break;
+                }
                 case 2008:
                 {
                     SkillSpawn orb = Add(p, code, SkillFx.Orbs, 0, 0, tx, ty, P.OrbDelay, sT, tx, ty);
@@ -242,7 +255,7 @@ namespace Games.Core.Battle
                     {
                         int element = cb.Element > 0 ? cb.Element : BattleSkillSpec.Element(code);
                         p.Sword = new SkillSword { Side = side, Burst = element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
-                        p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, P.Sword.HitCount, P.Sword.HitTicks, P.Sword.HitDelay));
+                        p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, P.Sword.HitCount, P.Sword.HitTicks, P.Sword.HitDelay, true));
                     }
                     break;
                 }
@@ -251,6 +264,16 @@ namespace Games.Core.Battle
                 if (row[0] == code) p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, row[1], row[2]));
             return p;
         }
+
+        static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - P.LateHitBars));
+
+        public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch
+        {
+            1 => P.CastSounds[0],
+            2 => P.CastSounds[1],
+            4 => P.CastSounds[2],
+            _ => null,
+        };
 
         static void Chain(SkillPlan p, SkillStage s, int t, int tx, int ty, IReadOnlyList<int> points)
         {

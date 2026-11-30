@@ -193,7 +193,7 @@ namespace Games.UI.Screens
 
         static string NoTags(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("<", "<​");
 
-        static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool locked, float x, float y, float size,
+        static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool stackable, bool locked, float x, float y, float size,
             int plus = 0, int phase = 0)
         {
             Image cell = Hu.Img(parent, name, ListSpec.SlotEmpty, x, y, size, size);
@@ -205,9 +205,8 @@ namespace Games.UI.Screens
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, plus, phase, k);
             if (ItemSlotRules.ShowPlus(plus)) Corner(cell.transform, "Plus", "+" + plus, PlusInk, size, k);
-            if (quantity > 1)
-                Hu.Txt(cell.transform, "Qty", Dots(quantity), ListSpec.ItemCell.QuantitySize, Color.white, true, TextAnchor.LowerRight, 0, 0,
-                    size - ListSpec.ItemCell.QuantityInsetX, size - ListSpec.ItemCell.QuantityInsetY, Edge.TL, HudFontSpec.Outline, Color.black);
+            if (ItemSlotRules.ShowQuantity(stackable ? ItemSlotRules.StackableMin : 1, quantity))
+                Corner(cell.transform, "Qty", ItemSlotRules.Quantity(quantity), Color.white, size, k);
             if (locked) Hu.Img(cell.transform, "Lock", ListSpec.ItemCell.Lock, ListSpec.ItemCell.LockRect);
         }
 

@@ -20,13 +20,33 @@ namespace Games.Dev
                 : new BattleTarget { MobId = "mob" + index, Name = m.name, Level = m.level, Sprite = m.sprite, Element = m.element };
         }
 
-        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0)
+        public static CharacterRecord Rival(int index = 0)
+        {
+            var look = new CharacterRecord
+            {
+                name = MockPlayersSpec.Names[index], level = MockPlayersSpec.Level[index], element = 1 + index % 3,
+                hat = MockPlayersSpec.Hat[index], clothing = MockPlayersSpec.Clothing[index], weapon = MockPlayersSpec.Weapon[index],
+                wing = MockPlayersSpec.Wing[index], aura = MockPlayersSpec.Aura[index],
+            };
+            look.appearance.gender = MockPlayersSpec.Gender[index];
+            return look;
+        }
+
+        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0, CharacterRecord rival = null)
         {
             var src = new OfflineBattleSource { Seed = seed };
             BattleStart start = null;
             src.Started += s => start = s;
             src.Challenge(target ?? Target(), app.Character);
             for (int i = 0; i < 1000 && start == null; i++) src.Tick();
+            if (rival != null && start != null)
+            {
+                start.Opponent.IsMob = false;
+                start.Opponent.Look = rival;
+                start.Opponent.Name = rival.name;
+                start.Opponent.Level = rival.level;
+                start.Opponent.Element = rival.element;
+            }
             BattleScreen screen = app.Get<BattleScreen>();
             screen.StageWidth = stageWidth;
             screen.BoardScale = boardScale;
@@ -145,6 +165,8 @@ namespace Games.Dev
             s.Stage.Fighter(side).Attack(s.Stage.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, flag, rage);
             s.Stage.Fighter(1 - side).Struck(BattleFighterSpec.Flags.SwordHits, s.Stage.Panel(1 - side).HpBar);
         }
+
+        public static void Die(BattleScreen s, int side) => s.Stage.Fighter(side).Die();
 
         public static void Chat(BattleScreen s) => s.ShowChat();
 

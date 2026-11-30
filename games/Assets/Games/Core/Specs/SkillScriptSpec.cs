@@ -16,6 +16,9 @@ namespace Games.Core.Specs
         public const int ChainLifeBase = 15, ChainHitBase = 9, ChainStep = 5;
         public const int PillarDelayBase = 15, PillarDelayStep = 2, PillarDelayRandom = 10;
         public const int OrbDelay = 0;
+        public const int PillarBodyRaise = 10, PillarBodyLead = 15;
+        public const int LateHitFloor = 10, LateHitBars = 6;
+        public static readonly string[] CastSounds = { "skill_cast_fire", "skill_cast_lightning", "skill_cast_ice" };
 
         public static readonly int[][] Struck =
         {
@@ -23,7 +26,7 @@ namespace Games.Core.Specs
             new[] { 1004, 26, 16 }, new[] { 1005, 20, 10 }, new[] { 4005, 26, 16 },
             new[] { 1006, 36, 26 }, new[] { 1007, 30, 11 }, new[] { 1008, 10, 4 },
             new[] { 2003, 36, 26 }, new[] { 2004, 20, 10 }, new[] { 2006, 16, 10 },
-            new[] { 4003, 15, 16 }, new[] { 4006, 20, 10 },
+            new[] { 4003, 15, 16 }, new[] { 4006, 20, 10 }, new[] { 2008, 32, 22 },
         };
 
         public const int HealBars = 10, IceRecoil = 10;

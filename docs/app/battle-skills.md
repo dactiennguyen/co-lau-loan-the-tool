@@ -41,6 +41,9 @@ Xem thêm: [battle-screen.md](battle-screen.md) (bàn cờ, hai bên, đồng h�
   `k` là 1 hoặc 2 và tấm nằm trong `sqdw.d`; danh sách đó (clinit 0xb24b6c, đọc lại 30/11) có đủ 20 tấm `1000099…4007099` cùng 9201,
   9202, 9203, 9209, 9215, 9216, 9220–9228, 9241, 9243–9245; `k = sqk.b()` = 2 trên máy thử (xem
   [battle-screen.md](battle-screen.md)). [bin-native]
+- **9200 (lửa giận), 9207 (khiên), 9210 (quả cầu niệm chú) không có trong `sqdw.d`**, nên `sqdw.a(tấm, 2)` trả **2** (giả lập `dw.py`,
+  chạy lại 30/11): ba tấm này vẽ to gấp đôi tấm kỹ năng (hộp động tác ÷ 2). Remake: `BattleFighterSpec.Fx.SheetDivisor` = 2. [bin-native,
+  giả lập]
 - **Đổi động tác** `sqfa.b_(n)` (0xc307d0): khi `n ≠ l` thì `o = 0`, `l = n`, và tính lại `C, D` theo động tác mới. `E` không đổi
   theo, chỉ đổi khi gọi `a_(int)`. `sqfa.g(-1)` đặt `o = −1` (tick sau thành 0). [bin-native]
 - **Hết động tác** `sqfa.c_()` (0xc350f4) = `o ≥ len(m[l]) − 1`. [bin-native]
@@ -160,14 +163,19 @@ Ký hiệu: `T`/`C` = hộp bên bị đánh / bên dùng; `Tx = d(t, T.x + T.w/
 | 2003 | `(Tx − w24, Ty − 180) → (Tx, Ty)`, trễ 10 (0x147a058), `sT` | `sqmx.c(t, 36, 26)` (0x147e59c) | |
 | 2004 | `T' = (d(t, T.x + T.w/2 ± 60), e(t, T.y + T.h/2 + 6))` (+60 khi bên 0, −60 khi bên 1); đầu `(a79(d(c, mép), T'.x, sT), a79(e(c, C.y + C.h/2 + 6), T'.y, sT))` với mép = `C.x + C.w` (bên 0) hoặc `C.x` (bên 1); trễ 10 (0x1488ae0), `sT` | `sqmx.c(t, 20, 10)` (0x148987c); nếu `sqjr.a(t, 0).i()` thì `a69(t, 1, false, false)` = đầu lâu (0x148c638) | mép theo bên |
 | 2006 | xem [`sqob`](#sqob-2006-bách-lôi-uy-vũ): 1 tia đầu, 1 tia mỗi mục tiêu `k`, 3 tia đuôi | `sqmx.c(t, 16, 10)` (0x1489440) | mới |
-| 2007 | mỗi mục tiêu `k` thứ `i`: tại `(X(c+1), Y(h+1) − ½)`, `y2 = a79(0, y, o)`, trễ `15 + 2i + rand(10)` (0x1472b90), `o` | không | ô `(h+1, c+1)`, trễ tăng 2 |
-| 2008 | `a75(0, 2008, 0, 0, Tx, Ty, 0)` (0x147a5b4), `a76(sT)`; `sqod.d = j` (0x1486234); mỗi ô `j`: `e[i].a_(a79(X(c), Tx, sT), a79(Y(h), Ty, sT))` (0x1488210) | không | danh sách `j` |
+| 2007 | mỗi mục tiêu `k` thứ `i`: tại `(X(c+1), Y(h+1) − ½)`, `y2 = a79(0, y, o)`, trễ `15 + 2i + rand(10)` (0x1472b90), `o`; **sau vòng**: một cột trên thân bên bị đánh `a75(…, 2007, Tx, e(t, T.y + T.h − 10), Tx, a79(0, e(t, T.y + T.h − 10), sT), M − 15)` (0x147bba0) + `a76(sT)` (0x147edc8), `M = max(10, max_i(15 + 2i + rand(10)))`; không có `k` thì trễ −5 | `sqmx.c(t, M, M − 6)` (0x1483964); không có `k`: `(10, 4)` | ô `(h+1, c+1)`, trễ tăng 2; cột trên thân và phản ứng (sửa 30/11, xem dưới) |
+| 2008 | `a75(0, 2008, 0, 0, Tx, Ty, 0)` (0x147a5b4), `a76(sT)`; `sqod.d = j` (0x1486234); mỗi ô `j`: `e[i].a_(a79(X(c), Tx, sT), a79(Y(h), Ty, sT))` (0x1488210) | sau vòng `j`: `sqmx.a(t, 32, 22, false)` (0x1488ea4 `mov w6, wzr`, gọi 0x1488ea8) | danh sách `j`; phản ứng (sửa 30/11) |
 | 4001 | tại `(d(c, C.x + C.w/2), e(c, C.y + C.h − 10))`, trễ 10 (0x1478004), `sC` | `sqll.g(10)` (0x147c2ac), không tia trúng | |
 | 4002 | `(a79(d(c, C.x + C.w/2), Tx, sT), e(c, C.y + C.h/2 + 6)) → (Tx, cùng y)`, trễ 10 (0x147f408), `sT` | `a69(t, 1, false, false)` = đầu lâu (0x1485960) | |
 | 4006 | `(Tx, Ty − 180) → (Tx, Ty)`, trễ 0 (0x147945c), `sT`; mỗi mục tiêu `k`: `(X(c+1), Y(h+1) − 180) → (X(c+1), Y(h+1))`, trễ `10 + rand(15)` (0x14803ec), `o` | `sqmx.c(t, 20, 10)` (0x147c12c) | ô `(h+1, c+1)` |
-| 4007 | mỗi mục tiêu `k`: tại `(X(c+1), Y(h+2)+½)`, trễ `10 + rand(15)` (0x146eed8), `o` | không | ô `(h+2, c+1)` |
+| 4007 | mỗi mục tiêu `k`: tại `(X(c+1), Y(h+2)+½)`, trễ `10 + rand(15)` (0x146eed8), `o` | sau vòng `k`: `sqmx.c(t, M, M − 6)`, `M = max(10, max(10 + rand(15)))` (0x14732f0); không có `k`: `(10, 4)` | ô `(h+2, c+1)`; phản ứng (sửa 30/11) |
 
 Nhánh của 1000/4000/4008 cũng gọi `sqtf.a(7)` một lần mà không dùng kết quả (0x147cddc). [bin-native]
+
+**Sửa 30/11 (checklist 04, I49/I50/I54/I69):** bảng cũ ghi 2007, 2008, 4007 "không" phản ứng vì bộ đi ký hiệu dừng ở giới hạn vòng
+(`--visits 2`) nên không tới đoạn sau vòng lặp. Chạy lại (`scratchpad/checklist/fighters/a74_rerun.txt`) thấy cả ba có phản ứng, và 2007
+có thêm cột sét trên thân bên bị đánh. Remake: `SkillScript` (`LateHit`, cột thân 2007) và dòng 2008 trong `SkillScriptSpec.Struck`.
+[bin-native]
 
 ## Giải phẫu từng hiệu ứng
 
@@ -379,7 +387,14 @@ Lớp:
   1003005 (hằng 0xf4dfb / 0xf4dfc / 0xf4dfd trong `sqgp.b/c/d`, 0xcff258 / 0xcffb9c / 0xd004e0). Bảng khung tĩnh `sqei.a` (clinit
   0xb91f34): `(0,0,95,11, 0,54)`, `(0,11,95,19, 0,43)`, `(0,30,95,43, 0,17)`, `(0,73,95,34, 0,7)` (vùng ảnh x, y, rộng, cao rồi lệch
   trong hộp); bảng tick `sqei.b` = `{0,0,1,1,2,2,3,3,3}`. Tick (`b_` 0xb91a5c): `c_()` đúng thì `F = false`. [bin-native]
-- `U[]` (các `sqef`) vẽ ngay sau danh sách hiệu ứng `H`, `V[]` (các `sqei`) vẽ sau `U`. [bin-native]
+- `U[]` (các `sqef`) vẽ ngay sau danh sách hiệu ứng `H`, `V[]` (các `sqei`) vẽ sau `U` (trace `sqmx.a40`: `H` 0x14219d0, `U` 0x1423e64,
+  `V` 0x1425530). Remake: nút `Sword Bursts` rồi `Sword Slashes` ngay sau `Skills`. [bin-native]
+- **Người dùng lao tới chém**: `sqmx.a(1 − bên, 34, 24, true)` có `z` đúng (`mov w6, 1` 0xb8ffa8), nên `sqll.a34` rẽ ở 0x11fb5d8 sang
+  `a(IZZZZZ)` của người dùng (0x11fdca0 / 0x11fde40): lao, vung, va chạm, nhảy về như đòn ăn kiếm, với `n = 34 − 5`. Remake:
+  `SkillHit.Rush` → `SkillCaster.Flush` gọi `FighterView.Attack(…, 34, 0, false)`. Cờ `jr` lúc đó (trượt / đỡ / vết chém còn từ gói
+  trước) remake để 0: Còn mở. [bin-native]
+- **Biến thể nổ và vết chém** theo `v = sqcc.h / 2` của **bên dùng** (`k72` đọc `h` 0x1464d64, `j71` 0x145c998). Remake: `BattleController`
+  truyền `Fighter.Element` của bên dùng vào `SkillCaster.Cast(result, element)`. [bin-native]
 - Tấm `1003099`, `2005099`, `4004099` có trong `vfx/skills/` nhưng không mã nào nạp: chỉ `sqc.b` dựng `mã·1000 + 99`, ba mã này không
   có lớp `sqc`, và không có hằng 1003099 / 2005099 / 4004099. [bin-native]
 
@@ -405,7 +420,9 @@ Lớp:
   `i` là `sqfa` của tấm 9216 động tác `f` (neo của động tác = 0, trên-trái). [bin-native]
 - Xếp hàng (`sqmx.a40`, 0x141b328–0x141cd14, đọc theo nhánh): `n` biểu tượng của bên `i`, biểu tượng `k` ở
   `x = A + (C − 17n)/2 + 15k + lệch`, `y = B − 15`, với `lệch = C/2 − 20` cho bên 0 và `20 − C/2` cho bên 1 (rẽ ở 0x141c72c); `A, B, C`
-  = `d_()`, `l()`, `m()` của `sqll.a[i]`. Biểu tượng vẽ trước nhân vật nên nằm dưới nhân vật. [bin-native]
+  = `d_()`, `l()`, `m()` của `sqll.a[i]`. Biểu tượng vẽ **sau** nhân vật nên nằm **trên** nhân vật (trace `sqmx.a40`: `sqll.a(sql)` vẽ
+  khung + hai nhân vật ở 0x1418984, rồi mới đọc `E[]` và gọi `sqop.a_` ở 0x141ccc8; sửa 30/11, bản cũ ghi ngược). Remake: nút `Buff Icons`
+  ngay sau `Fighters` và tia. [bin-native]
 
 ## Phản ứng của hai bên
 
@@ -429,7 +446,9 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
   [bin-native + file]
 - **Lửa giận** `fire_rage.png` / `fire_rage_ext.png` (`sqgp.W/X`): trong `sqa.m = new sqec(W, X)`, tấm **9200** (động tác 0 `[0,0,1,1,1]`,
   1 `[0,0,0,2,2,2]`, 2 `[0,1,1]`, hộp 130×204 neo 36; động tác 3 hộp 150×130). `sqeb.a_14` chạy nó (0xb54858). Bật bởi `sqa.h()` khi bên
-  ra đòn **nộ đầy** (`sqjr.f`), 13 tick trước khi lao. [bin-native + file]
+  ra đòn **nộ đầy** (`sqjr.f`), 13 tick trước khi lao. Chạy động tác 0 → 1 → **2** → tắt (4, 5, 2 tick; mỗi động tác đổi khi tới ô
+  cuối nên ô cuối không vẽ), hai lớp (sau lưng + 3 ảnh khung 12 phía trước): xem
+  [battle-fighters](battle-fighters.md#lửa-giận-khi-nộ-đầy). [bin-native + file + giả lập]
 - **Khiên** `barrier.png` (`sqgp.s`): `sqa.o = new sqdz()`, tấm **9207** (3 khung 204×204, `{0,0,1,1,2,2}`, neo 33, không lặp). Chạy
   trong `sqeb.a_14` (0xb5512c). Bật bởi `sqa.j()` khi người chơi **đỡ** đòn (`flags[2]` = 4, `sqeb.a(ZZ)`). [bin-native + file]
 
@@ -437,10 +456,12 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 
 - **Không rung, không chớp, không camera.** `sqmx.a40` (vẽ) và `sqmx.A38` (cập nhật) không có `translate`, số ngẫu nhiên hay
   `setColor` nào ngoài phép phóng to từng hiệu ứng (`a26`/`a27`). [bin-native]
-- **Thứ tự vẽ** trong `sqmx.a40` (0x140d550): nền `sqlm` → bàn `sqbl` → con trỏ `sqex`, `sqdg`, gợi ý `sqdp` → hai bên `sqll` →
-  biển báo `O`, `P` → biểu tượng `E[]` → nhân vật `sqll.a[]` → danh sách `F`, `I`, `G` → **hiệu ứng `H`** → kiếm `U[]` → vết chém
-  `V[]` → đồng hồ `sqcz` → `sqch` → `sqeu` (`R`) → banner thắng/thua `sqdt`. Hiệu ứng kỹ năng nằm trên bàn cờ và nhân vật, dưới đồng hồ
-  và banner. [bin-native]
+- **Thứ tự vẽ** trong `sqmx.a40` (0x140d550): nền `sqlm` → bàn `sqbl` → con trỏ `sqex`, `sqdg`, gợi ý `sqdp` → hai bên và nhân vật
+  `sqll.a(sql)` (0x1418984) → biểu tượng `E[]` (`sqop.a_` 0x141ccc8) → danh sách `F`, `I`, `G` → **hiệu ứng `H`** (0x14219d0) → kiếm
+  `U[]` (0x1423e64) → vết chém `V[]` (0x1425530) → đồng hồ `sqcz` → `sqch` → chữ số `sqeu` (`R`, 0x14277a4…0x1427ef8) → banner thắng/thua
+  `sqdt`. Hiệu ứng kỹ năng nằm trên bàn cờ và nhân vật, dưới đồng hồ; **chữ số sát thương nằm trên hiệu ứng kỹ năng và đồng hồ**.
+  Remake (`BattleStage`): `Fighters` → tia → `Buff Icons` → … → `Effects` → `Skills` → `Sword Bursts` → `Sword Slashes` → `Clock` →
+  `Numbers` → `End`. (Sửa 30/11: bản cũ đặt `E[]` trước nhân vật.) [bin-native]
 
 ## Nút và hộp Kỹ năng
 
@@ -477,6 +498,7 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 | `9201`, `9202`, `9203` | `sqke` | `vfx/battle/9201.*` … `9203.*` | 256×700 |
 | `9209` | tia trúng đòn `sqll` | `vfx/battle/9209.*` | 48 khung, 18 động tác 80×80 |
 | `9210` | tư thế niệm chú `sqnm` | `vfx/battle/9210.*` | 512×264 |
+| `sfx_skill_cast_fire_01.wav`, `sfx_skill_cast_lightning_01.wav`, `sfx_skill_cast_ice_01.wav` | âm khi dùng kỹ năng: `sqnc.a46` phát `sqnj.a(sqfp.c(sqon.a))` (0x1531b24, 0x1531c24) | `audio/sfx/` | giả lập `sqfp.c` (0xc7bdf4): `mã / 1000` = 1 → `skill_cast_fire`, 2 → `skill_cast_lightning`, 4 → `skill_cast_ice`, khác → null (thử 999, 1000–1999, 2000–2100, 3000, 3999, 4000–4100, 5000, 0). Không có `sfx_skill_<mã>` theo từng mã. Remake: `SkillScript.CastSound`, gọi trong `BattleController.CastSkill` |
 | `9200` | lửa giận `sqec` | `vfx/battle/9200.*` | dự phòng `unclassified/fire_rage.png` 258×102, `fire_rage_ext.png` 50×43 |
 | `9207` | khiên `sqdz` | `vfx/battle/9207.*` | dự phòng `unclassified/barrier.png` 204×67 |
 | `9216` | biểu tượng `sqop` | `vfx/battle/9216.*` | dự phòng `skills/skill_stat_updown.png` 68×17 |

@@ -1,3 +1,4 @@
+using Games.Core.Art;
 using Games.Core.Battle;
 using Games.Core.Specs;
 using NUnit.Framework;
@@ -130,6 +131,77 @@ namespace Games.Tests
             Assert.IsTrue(m.Leading);
             m.Die();
             Assert.IsFalse(m.Leading);
+        }
+
+        static FxSheet Fx(string path) => FxSheet.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(UnityEngine.Application.dataPath, "GameAssets", path)));
+
+        [Test]
+        public void A_dead_mob_plays_its_non_looping_action_once_and_stays_on_the_last_step()
+        {
+            FxSheet chicken = Fx("mobs/100009.fx.bytes");
+            Assert.IsFalse(chicken.Action(F.Down).Loop, "tấm 100009 động tác 4: cờ lặp 0");
+            var mob = new FighterMotion(true, 1, 743, 420, 117, 71, a => chicken.Action(a).Length, chicken.Actions.Length, a => chicken.Action(a).Loop);
+            mob.Die();
+            var steps = new System.Collections.Generic.List<int>();
+            for (int t = 0; t < 30; t++)
+            {
+                mob.Step();
+                steps.Add(chicken.Action(mob.State).StepAt(mob.Tick));
+            }
+            Assert.AreEqual(11, mob.Tick, "sqfa.a_30 0xc31af4: không lặp thì dừng ở bước cuối");
+            Assert.AreEqual(-1, steps[steps.Count - 1], "bước cuối −1 = ẩn");
+            CollectionAssert.AreEqual(new[] { -1, 0, -1, 0 }, steps.GetRange(0, 4), "nháy");
+            mob.Attack(new FighterMotion(false, 0, 232, 420, 84, 81), 31, false, false, false, false, false);
+            for (int t = 0; t < 12; t++) mob.Step();
+            Assert.Less(mob.Tick, chicken.Action(F.Swing).Length, "động tác lặp vẫn quay vòng");
+        }
+
+        [Test]
+        public void Rage_fire_runs_actions_zero_one_two_then_turns_off()
+        {
+            FxSheet rage = Fx("vfx/battle/9200.fx.bytes");
+            var seen = new System.Collections.Generic.List<(int, int)>();
+            for (int t = 0; t < 14; t++) seen.Add(FighterMotion.RageAt(t, a => rage.Action(a)?.Length ?? 0));
+            CollectionAssert.AreEqual(new[] { (0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (1, 3), (1, 4), (2, 0), (2, 1), (-1, -1), (-1, -1), (-1, -1) },
+                seen, "sqec.b_ 0xb627e0: 4 tick động tác 0, 5 tick động tác 1, 2 tick động tác 2, rồi F = false (giả lập ec.py)");
+            Assert.IsTrue(FighterMotion.RageFront(1, 3));
+            Assert.IsTrue(FighterMotion.RageFront(1, 4));
+            Assert.IsFalse(FighterMotion.RageFront(1, 2));
+            Assert.IsFalse(FighterMotion.RageFront(0, 3));
+            Assert.AreEqual(12, rage.Action(F.Rage.FrontFrameAction).Steps[0][0].Frame, "sqdx.a(3, 0, 0) = khung 12");
+        }
+
+        [Test]
+        public void Rage_front_turned_frame_moves_right_by_width_and_takes_the_anchor_from_the_unturned_size()
+        {
+            Assert.AreEqual((-32f, 68f), FighterMotion.RageFrontTopLeft(100, 200, 150, 132, 40, true),
+                "sql.a47 0x25886d0, phép 5: x += w (0x2588de8) rồi neo theo w, h chưa xoay (0x25890e0), xoay −90 quanh góc trên-trái");
+            Assert.AreEqual((118f, 68f), FighterMotion.RageFrontTopLeft(100, 200, 150, 132, 36, true));
+            Assert.AreEqual((25f, 68f), FighterMotion.RageFrontTopLeft(100, 200, 150, 132, 33, false));
+        }
+
+        [Test]
+        public void Rage_shield_and_cast_ball_draw_at_half_size_and_the_ball_sits_beside_the_head()
+        {
+            Assert.AreEqual(2, F.Fx.SheetDivisor, "sqdw.a(9200 | 9207 | 9210, 2) = 2 (dw.py)");
+            FxAction ball = Fx("vfx/battle/9210.fx.bytes").Action(F.Ball.Action);
+            int w = ball.Width / F.Fx.SheetDivisor;
+            Assert.AreEqual(102, w);
+            Assert.AreEqual((179, 266), FighterMotion.BallAt(232, 339, 84, 81, w, false), "sqnm.a_7 0x1696648, h = 0 (nm3.py)");
+            Assert.AreEqual((272, 266), FighterMotion.BallAt(232, 339, 100, 81, w, true), "h = 2: A + C − w + 42");
+            Assert.AreEqual((179, 247), FighterMotion.BallAt(232, 339, 84, 100, w, false), "y = B − D + 8");
+        }
+
+        [Test]
+        public void Every_state_change_is_reported_even_into_the_same_state()
+        {
+            (FighterMotion p, FighterMotion m) = Duel();
+            var states = new System.Collections.Generic.List<int>();
+            p.StateSet += states.Add;
+            p.Hit(false, false);
+            p.Hit(false, false);
+            p.Cast();
+            CollectionAssert.AreEqual(new[] { F.Hurt, F.Hurt, F.Cast }, states);
         }
     }
 }

@@ -13,23 +13,25 @@ namespace Games.EditorTools
     {
         public static readonly string[] BattleScreens =
         {
-            "battle-vs", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
+            "battle-vs", "battle-vs-wing", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
             "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
             "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
+            "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
+            "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
-        const string BattleWorld = "M1+cx=0+cy=230+x=110+y=320+gender=1";
+        const string BattleWorld = "M1+cx=0+cy=230+x=110+y=320+gender=1", VsWing = "+wing=130100";
 
         static async Task<bool> BattleAt(GameApp app, LocalAuthService auth, string name)
         {
             string[] parts = name.Split(':');
             int arg = parts.Length > 1 && int.TryParse(parts[1], out int a) ? a : 0;
-            if (parts[0] == "battle-vs")
+            if (parts[0] == "battle-vs" || parts[0] == "battle-vs-wing")
             {
-                await WorldAt(app, auth, BattleWorld);
+                await WorldAt(app, auth, parts[0] == "battle-vs-wing" ? BattleWorld + VsWing : BattleWorld);
                 await Task.Delay(100);
                 if (!BattlePoses.Fight(app.Get<WorldScreen>(), 0, arg > 0 ? arg : 30)) throw new InvalidOperationException("Không vào được hộp đối đầu");
                 return true;
@@ -46,6 +48,7 @@ namespace Games.EditorTools
             await SignIn(app, auth);
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
             app.Character.appearance.gender = 1;
+            if (parts[0].StartsWith("battle-wing")) app.Character.wing = BattleWing;
             if (parts[0] == "battle-wfx")
             {
                 app.Character.weapon = BattleWfxWeapon;
@@ -57,7 +60,8 @@ namespace Games.EditorTools
             int stageWidth = Mathf.RoundToInt(Games.UI.Specs.HudStageSpec.Height * size.x / (float)size.y);
             int seed = parts[0] == "battle-gem" && parts.Length > 3 && int.TryParse(parts[3], out int sd) ? sd : parts[0] == "battle-fill" ? BattlePeachSeed : BattleSeed;
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
-            s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault);
+            s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
+                parts[0].StartsWith("battle-pvp") ? BattlePoses.Rival() : null);
             await Task.Delay(50);
             bool Input(BattleFlow f) => f.State == BattleFlow.Input && f.AcceptsInput;
             switch (parts[0])
@@ -180,6 +184,31 @@ namespace Games.EditorTools
                     Require(BattlePoses.KindMove(s, (short)arg), "gem " + arg);
                     BattlePoses.Step(s, parts.Length > 2 && int.TryParse(parts[2], out int gt) ? gt : 0);
                     break;
+                case "battle-rage-attack":
+                case "battle-pvp-attack":
+                case "battle-wing-attack":
+                case "battle-wing-hurt":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Attack(s, parts[0] == "battle-wing-hurt" ? 1 : 0, 0, parts[0] == "battle-rage-attack");
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-wing-cast":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    SkillPoses.Cast(s, 1000, 0);
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-dead":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Die(s, 1);
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-pvp":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30 + arg);
+                    break;
                 case "battle-wfx":
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 40);
@@ -190,7 +219,7 @@ namespace Games.EditorTools
             return true;
         }
 
-        const int BattleWfxWeapon = 83100, BattleBagHp = 40;
+        const int BattleWfxWeapon = 83100, BattleBagHp = 40, BattleWing = 130000;
 
         static void ClickBagSlot(int index)
         {

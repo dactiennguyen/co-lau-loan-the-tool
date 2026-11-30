@@ -21,8 +21,8 @@ namespace Games.UI
         RectTransform _auraRoot;
         Layer _wing;
         readonly List<Layer> _aura = new List<Layer>();
-        int _wingMeta, _auraType, _motion;
-        bool _right;
+        int _wingMeta, _auraType, _motion, _state;
+        bool _right, _battle, _wingHidden, _placed;
         long _tick = long.MinValue;
 
         public RigDecor(RectTransform canvas, float zoom)
@@ -34,6 +34,7 @@ namespace Games.UI
         public bool HasWing => _wing != null;
         public int WingAction => _wing?.Clock.Action != null ? _wing.Clock.Action.Id : WingSpec.Hidden;
         public int WingStep => _wing != null && _wing.View.Root.gameObject.activeSelf ? _wing.Clock.Step : -1;
+        public int WingEntry => _wing != null ? _wing.Clock.Entry : -1;
         public int AuraCount => _aura.Count;
 
         public void Set(CharacterLook look)
@@ -45,7 +46,9 @@ namespace Games.UI
                 if (_wing != null) Free(_wing.View.Root.gameObject);
                 _wing = Make(art, _wingMeta, "Wing", _canvas);
                 _wing?.View.Root.SetSiblingIndex(0);
-                Motion(_motion);
+                _placed = false;
+                if (_battle) Battle(_state);
+                else Motion(_motion);
             }
             if (look.Aura != _auraType)
             {
@@ -76,11 +79,38 @@ namespace Games.UI
 
         public void Motion(int motion)
         {
+            if (_battle || (_placed && motion == _motion)) return;
             _motion = motion;
             if (_wing == null) return;
+            _placed = true;
             int action = WingSpec.Action(motion);
-            _wing.Clock.Set(action == WingSpec.Hidden ? null : _wing.Sheet.Action(action));
-            _wing.Clock.Restart();
+            _wingHidden = action == WingSpec.Hidden;
+            Select(_wingHidden ? WingSpec.Base : action);
+            Draw();
+        }
+
+        public void Battle(int state)
+        {
+            _battle = true;
+            _state = state;
+            if (_wing == null) return;
+            _placed = true;
+            _wingHidden = false;
+            Select(WingSpec.BattleAction(state));
+            Draw();
+        }
+
+        void Select(int action)
+        {
+            _wing.Clock.Set(_wing.Sheet.Action(WingSpec.Base));
+            _wing.Clock.Set(_wing.Sheet.Action(action));
+        }
+
+        public void Step()
+        {
+            if (!_battle) return;
+            _wing?.Clock.Tick();
+            foreach (Layer l in _aura) l.Clock.Tick();
             Draw();
         }
 
@@ -104,6 +134,7 @@ namespace Games.UI
 
         public void Tick(double seconds)
         {
+            if (_battle) return;
             long tick = (long)System.Math.Floor(seconds / PhysicsSpec.Tick);
             if (_tick == long.MinValue) _tick = tick;
             if (tick <= _tick) return;
@@ -111,7 +142,7 @@ namespace Games.UI
             _tick = tick;
             for (long i = 0; i < steps; i++)
             {
-                _wing?.Clock.Tick();
+                if (!_wingHidden) _wing?.Clock.Tick();
                 foreach (Layer l in _aura) l.Clock.Tick();
             }
             Draw();
@@ -121,7 +152,7 @@ namespace Games.UI
         {
             if (_wing != null)
             {
-                bool shown = _wing.Clock.Action != null;
+                bool shown = _wing.Clock.Action != null && !_wingHidden;
                 _wing.View.Root.gameObject.SetActive(shown);
                 if (shown) _wing.View.Show(_wing.Clock.Action, _wing.Clock.Step, false);
             }

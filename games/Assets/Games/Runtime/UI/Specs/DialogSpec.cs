@@ -34,6 +34,13 @@ namespace Games.UI.Specs
             public const float ButtonOutline = 1;
         }
 
+        // docs/app/hud-windows.md#hộp-hỏi-comgesqam
+        public static class Ask
+        {
+            public const string Yes = "OK", No = "Hủy";
+            public const float ButtonSide = 10;
+        }
+
         public static class Loading
         {
             public const string Text = "Đang tải...";

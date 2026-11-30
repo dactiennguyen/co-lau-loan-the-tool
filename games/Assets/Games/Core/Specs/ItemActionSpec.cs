@@ -12,6 +12,7 @@ namespace Games.Core.Specs
         public const string RepairAsk = "Bạn có chắc là muốn sửa chữa ", RepairAskMid = " này không? Cần ", RepairAskEnd = " búa.";
         public const string BindAsk = "Sau khi sử dụng, ", BindAskEnd = " sẽ bị khóa. Bạn có muốn sử dụng không?";
         public const string Repairing = "Đang sửa chữa...";
+        public const float RepairWaitSeconds = 15f;
 
         public const string RepairNeed = "Cần ", RepairNeedEnd = " búa để sửa chữa", RepairNever = "Không thể sửa chữa";
 

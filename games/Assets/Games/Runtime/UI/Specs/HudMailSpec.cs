@@ -46,9 +46,8 @@ namespace Games.UI.Specs
             public static readonly Rect Body = new Rect(14, 58, 310, 150);
             public static readonly Rect Claimed = new Rect(14, 200, 310, 20);
             public const float TitleSize = 16, TextSize = 14;
-            public const int MaxGifts = 6;
             public const float GiftX = 14, GiftStep = 50, GiftY = 236, GiftSize = 48;
-            public const float ClaimedAlpha = 0.4f;
+            public const float ClaimedAlpha = 0.45f;
         }
     }
 }

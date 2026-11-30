@@ -18,6 +18,7 @@ namespace Games.UI.Screens
         readonly float _unit;
         int _state = -1;
         bool _facingRight, _wings;
+        CharacterLook _look;
 
         public PlayerView(RectTransform parent, RectTransform petParent, MapPlayer p, MapLayout layout, CharacterOptionSet options, float unit)
         {
@@ -33,7 +34,7 @@ namespace Games.UI.Screens
             {
                 _rig = new CharacterRig(_stage, sheets, MapViewSpec.PictureScale * unit) { FacingRight = p.FacingRight };
                 _rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
-                CharacterLook l = CharacterRig.Look(look, options);
+                CharacterLook l = _look = CharacterRig.Look(look, options);
                 _rig.Show(l, options.Get(CharacterOptionSet.HairColor, look.appearance.hairTint), options.Get(CharacterOptionSet.Skin, look.appearance.skin), HudPrefs.OtherWeaponFx);
                 _rig.ShowLabel(look.name, false, look.clan);
             }
@@ -57,11 +58,19 @@ namespace Games.UI.Screens
 
         public void Push(PlayerMove m) => _track.Push(m);
 
-        public void Update(long nowMs)
+        public void Update(long nowMs, bool othersFx)
         {
             PlayerPose pose = _track.Sample(nowMs);
             Place(MapPlayer.FeetX(pose.X), MapPlayer.FeetY(pose.Y));
             Pose(pose.State, pose.FacingRight);
+            WeaponFx(othersFx);
+        }
+
+        public void WeaponFx(bool othersOn)
+        {
+            if (_rig == null) return;
+            int code = _look.FxCode(othersOn);
+            if (code != _rig.WeaponFxCode) _rig.SetWeaponFx(code);
         }
 
         void Place(float feetX, float feetY)
@@ -216,7 +225,8 @@ namespace Games.UI.Screens
             }
             foreach (PlayerMove m in _moved)
                 if (_players.TryGetValue(m.Id, out PlayerView v)) v.Push(m);
-            foreach (PlayerView v in _players.Values) v.Update(nowMs);
+            bool othersFx = HudPrefs.OtherWeaponFx;
+            foreach (PlayerView v in _players.Values) v.Update(nowMs, othersFx);
             TickPets();
         }
     }

@@ -170,19 +170,21 @@ namespace Games.UI.Screens
             Panel(page, "Stats", SelfSpec.PagePanel);
             Label(page, "PotentialTitle", "ĐIỂM TIỀM NĂNG", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.PotentialTitle);
             Label(page, "Potential", s.Potential.ToString(), SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleRight, SelfSpec.Stats.Potential);
-            string[] attrs = { "Cường Lực", "Nội Lực", "Thân Pháp", "Thể Lực" };
+            string[] attrs = AttributeSpec.Names;
+            int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
             const float cardH = SelfSpec.Stats.CardH, size = SelfSpec.Stats.TextSize;
             for (int i = 0; i < attrs.Length; i++)
             {
                 float x = i % 2 == 0 ? SelfSpec.Stats.LeftX : SelfSpec.Stats.RightX, y = i < 2 ? SelfSpec.Stats.TopY : SelfSpec.Stats.BottomY,
                     w = i % 2 == 0 ? SelfSpec.Stats.LeftW : SelfSpec.Stats.RightW;
                 Card(page, attrs[i], HudCommonSpec.RowCard, x, y, w, cardH);
-                Label(page, attrs[i] + " Name", attrs[i], size, Color.black, false,
+                Label(page, attrs[i] + " Name", attrs[i], size, AttributeRules.IsMain(element, i) ? GdxRed : Color.black, false,
                     TextAnchor.MiddleLeft, x + SelfSpec.Stats.NameDx, y, SelfSpec.Stats.NameW, cardH);
                 Label(page, attrs[i] + " Value", s.Attributes.Length > i ? s.Attributes[i].ToString() : "0", size, Color.black, false, TextAnchor.MiddleRight,
                     x + w - SelfSpec.Stats.ValueInset, y, SelfSpec.Stats.ValueW, cardH);
-                Hu.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
-                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize);
+                int stat = i;
+                Hu.Click(Hu.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
+                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize), () => AddPoint(stat));
             }
             Hu.Img(page, "Line1", SelfSpec.Stats.Line, SelfSpec.Stats.LineRect);
             Label(page, "StatsTitle", "CHỈ SỐ", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.StatsTitle);

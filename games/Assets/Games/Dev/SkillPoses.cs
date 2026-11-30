@@ -80,7 +80,11 @@ namespace Games.Dev
             return r;
         }
 
-        public static void Cast(BattleScreen s, int code, int side) => s.Stage.Skills.Cast(Result(code, side));
+        public static void Cast(BattleScreen s, int code, int side)
+        {
+            s.Stage.Fighter(side).Cast();
+            s.Stage.Skills.Cast(Result(code, side), s.Controller.Start.Side(side).Element);
+        }
 
         public static void Buffs(BattleScreen s)
         {

@@ -114,5 +114,104 @@ namespace Games.Tests
             Assert.AreEqual(15, s.Actions[0].Length);
             Assert.IsTrue(s.Actions[0].Loop);
         }
+
+        static UI.CharacterRig WingedRig(UnityEngine.GameObject host)
+        {
+            var rig = new UI.CharacterRig((UnityEngine.RectTransform)host.transform, UI.CharacterSheets.Load(), 1);
+            rig.Show(new CharacterLook { Face = 60100, Hair = 50000, Wing = 130000 }, null, null);
+            return rig;
+        }
+
+        [Test]
+        public void Battle_wing_action_follows_the_battle_state_and_is_never_hidden()
+        {
+            CollectionAssert.AreEqual(new[] { 0, 2, 1, 0, 0, 1, 0, 0, 0, 1 }, WingSpec.ActionByBattleState, "sqeb.b 0xb499a4: b_(0), rồi n = 1 → b_(2), n = 2, 5, 9 → b_(1)");
+            var host = new UnityEngine.GameObject("Host", typeof(UnityEngine.RectTransform));
+            try
+            {
+                UI.CharacterRig rig = WingedRig(host);
+                rig.BattleState(BattleFighterSpec.Idle);
+                int[] motions = { 0, 1, 2, 7, 8, 9, 6, 9, 7, 2 };
+                for (int state = 0; state < 10; state++)
+                {
+                    rig.BattleState(state);
+                    rig.Pose(motions[state], 0);
+                    Assert.AreEqual(WingSpec.BattleAction(state), rig.WingAction, "trạng thái " + state);
+                    Assert.GreaterOrEqual(rig.WingStep, 0, "sqll.c6 gắn sqew cho cả 6 sqci và sqnm: trạng thái " + state);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void Battle_wing_keeps_its_step_across_body_frames_and_restarts_only_on_a_state_change()
+        {
+            var host = new UnityEngine.GameObject("Host", typeof(UnityEngine.RectTransform));
+            try
+            {
+                UI.CharacterRig rig = WingedRig(host);
+                rig.BattleState(BattleFighterSpec.Idle);
+                for (int i = 0; i < 8; i++) rig.DecorStep();
+                Assert.AreEqual(1, rig.WingEntry, "giữ 8 tick rồi sang ô 1");
+                for (int step = 0; step < 6; step++) rig.Pose(BattleFighterSpec.Player.SwingMotion, step);
+                Assert.AreEqual(1, rig.WingEntry, "đổi khung thân không đặt lại cánh (#20)");
+                rig.BattleState(BattleFighterSpec.Hurt);
+                Assert.AreEqual(1, rig.WingEntry, "0 → 0: b_(0) cùng động tác, giữ o (sqfa.b_ 0xc307d0)");
+                rig.BattleState(BattleFighterSpec.Swing);
+                Assert.AreEqual((2, 0), (rig.WingAction, rig.WingEntry));
+                rig.DecorStep();
+                rig.DecorStep();
+                Assert.AreEqual(1, rig.WingEntry);
+                rig.BattleState(BattleFighterSpec.Swing);
+                Assert.AreEqual(0, rig.WingEntry, "2 → 2 vẫn chạy lại vì b_(0) chen giữa");
+                Assert.IsTrue(WingSpec.Restarts(2, 2));
+                Assert.IsTrue(WingSpec.Restarts(1, 0));
+                Assert.IsFalse(WingSpec.Restarts(0, 0));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void Map_wing_keeps_its_step_through_stand_jump_stand_and_does_not_tick_in_the_air()
+        {
+            var host = new UnityEngine.GameObject("Host", typeof(UnityEngine.RectTransform));
+            try
+            {
+                GameClock.Freeze(100);
+                UI.CharacterRig rig = WingedRig(host);
+                rig.Play(MotionSpec.StandMotion, MotionSpec.Stand);
+                rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
+                GameClock.Freeze(100 + 9 * PhysicsSpec.Tick);
+                rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
+                Assert.AreEqual(1, rig.WingEntry);
+                rig.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false);
+                Assert.AreEqual(-1, rig.WingStep, "nhảy: không có cánh");
+                GameClock.Freeze(100 + 30 * PhysicsSpec.Tick);
+                rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
+                rig.Play(MotionSpec.StandMotion, MotionSpec.Stand);
+                Assert.AreEqual((0, 1), (rig.WingAction, rig.WingEntry), "đứng → nhảy → đứng: giữ bước, không tick lúc ẩn (#14)");
+                rig.Play(MotionSpec.RunMotion, MotionSpec.RunSteps);
+                Assert.AreEqual((1, 0), (rig.WingAction, rig.WingEntry));
+                GameClock.Freeze(100 + 40 * PhysicsSpec.Tick);
+                rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
+                Assert.AreEqual(1, rig.WingEntry);
+                rig.Play(MotionSpec.RunMotion, MotionSpec.RunSteps);
+                Assert.AreEqual(1, rig.WingEntry, "cùng động tác thân: không đặt lại");
+                rig.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false);
+                rig.Play(MotionSpec.RunMotion, MotionSpec.RunSteps);
+                Assert.AreEqual((1, 0), (rig.WingAction, rig.WingEntry), "chạy → nhảy → chạy: sqlp.f gọi b_(0) khi nhảy");
+            }
+            finally
+            {
+                GameClock.Unfreeze();
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
     }
 }

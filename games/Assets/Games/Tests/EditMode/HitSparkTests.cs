@@ -33,5 +33,23 @@ namespace Games.Tests
             Assert.AreEqual((300, 460), path[30]);
             Assert.IsTrue(s.Done);
         }
+
+        [Test]
+        public void A_spark_frame_advances_every_tick_even_while_waiting_and_loops_the_13_tick_table()
+        {
+            var s = new HitSpark(235, 379, 300, 420, 30, 3, new Zero());
+            var art = Games.Core.Art.FxSheet.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(UnityEngine.Application.dataPath, "GameAssets/vfx/battle/9209.fx.bytes")));
+            Games.Core.Art.FxAction a = art.Action(Games.Core.Specs.BattleFighterSpec.Spark.Action);
+            Assert.IsTrue(a.Loop);
+            Assert.AreEqual(13, a.Length);
+            var entries = new System.Collections.Generic.List<long>();
+            for (int t = 0; t < 12; t++)
+            {
+                s.Step();
+                entries.Add(s.Frame % a.Length);
+            }
+            CollectionAssert.AreEqual(new long[] { 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 1, 2 }, entries, "sqll.a_30 0x11edf18 gọi sqfa.a_ mỗi tick (lc_adv.py: o 3 → 12 → 0)");
+            Assert.AreEqual(a.StepAt(s.Frame), a.Ticks[s.Frame % a.Length]);
+        }
     }
 }

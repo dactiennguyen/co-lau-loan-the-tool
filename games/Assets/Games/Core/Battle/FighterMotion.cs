@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Art;
 using Games.Core.Specs;
 using F = Games.Core.Specs.BattleFighterSpec;
 
@@ -7,6 +8,7 @@ namespace Games.Core.Battle
     public sealed class FighterMotion
     {
         readonly Func<int, int> _length;
+        readonly Func<int, bool> _loops;
         readonly int _motions;
         int _homeX, _homeY;
         int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _dodgeX = F.Away;
@@ -24,9 +26,11 @@ namespace Games.Core.Battle
         public event Action<string> Sound;
         public event Action<int> Effect;
         public event Action<string> Text;
+        public event Action<int> StateSet;
 
-        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0)
+        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0, Func<int, bool> loops = null)
         {
+            _loops = loops;
             IsMob = mob;
             Side = side;
             W = w;
@@ -80,7 +84,40 @@ namespace Games.Core.Battle
 
         bool AtEnd => Tick >= Length(Motion) - 1;
 
-        void Advance() => Tick = (Tick + 1) % Math.Max(1, Length(Motion));
+        bool Loops(int motion) => !IsMob || _loops == null || _loops(motion);
+
+        void Advance()
+        {
+            int length = Math.Max(1, Length(Motion));
+            Tick = Loops(Motion) ? (Tick + 1) % length : Math.Min(Tick + 1, length - 1);
+        }
+
+        public static (int action, int entry) RageAt(int tick, Func<int, int> length)
+        {
+            if (tick < 0) return (-1, -1);
+            for (int action = 0; action <= F.Rage.LastAction; action++)
+            {
+                int shown = length(action) - 1;
+                if (shown < 0) break;
+                if (tick < shown) return (action, tick);
+                tick -= shown;
+            }
+            return (-1, -1);
+        }
+
+        public static (float x, float y) RageFrontTopLeft(float x, float y, float w, float h, int anchor, bool turned)
+        {
+            if ((anchor & FxAction.HCenter) != 0) x -= w / 2;
+            else if ((anchor & FxAction.Right) != 0) x -= w;
+            if ((anchor & FxAction.VCenter) != 0) y -= h / 2;
+            else if ((anchor & FxAction.Bottom) != 0) y -= h;
+            return turned ? (x + w - h, y) : (x, y);
+        }
+
+        public static bool RageFront(int action, int entry) => action == F.Rage.FrontAction && entry >= F.Rage.FrontFrom && entry <= F.Rage.FrontTo;
+
+        public static (int x, int y) BallAt(int boxX, int boxTop, int boxW, int boxH, int ballW, bool mirrored) =>
+            (mirrored ? boxX + boxW - ballW + F.Ball.Right : boxX - F.Ball.Left, boxTop - boxH + F.Ball.Drop);
 
         public bool Leading => State == F.Swing || State == F.Lunge || State == F.Back;
 
@@ -92,6 +129,7 @@ namespace Games.Core.Battle
         {
             State = state;
             Tick = 0;
+            StateSet?.Invoke(state);
         }
 
         void Dash()

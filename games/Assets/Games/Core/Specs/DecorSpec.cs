@@ -7,9 +7,16 @@ namespace Games.Core.Specs
         public const int None = 0;
         public const int ItemType = 4;
         public static readonly int[] ActionByMotion = { 0, 1, 2 };
-        public const int Hidden = -1;
+        public const int Hidden = -1, Base = 0;
 
         public static int Action(int motion) => motion >= 0 && motion < ActionByMotion.Length ? ActionByMotion[motion] : Hidden;
+
+        // docs/app/character-sprites.md#cánh-trong-trận
+        public static readonly int[] ActionByBattleState = { 0, 2, 1, 0, 0, 1, 0, 0, 0, 1 };
+
+        public static int BattleAction(int state) => state >= 0 && state < ActionByBattleState.Length ? ActionByBattleState[state] : Base;
+
+        public static bool Restarts(int current, int next) => current != Base || next != Base;
     }
 
     // docs/app/character-sprites.md#hào-quang

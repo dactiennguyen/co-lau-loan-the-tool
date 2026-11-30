@@ -226,8 +226,10 @@ namespace Games.UI.Screens
 
         public void CastSkill(MoveResult result)
         {
+            string sound = SkillScript.CastSound(result.Skill);
+            if (sound != null) Bu.Play(sound);
             _view.Fighter(result.Side).Cast();
-            _view.Skills.Cast(result);
+            _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);
         }
 

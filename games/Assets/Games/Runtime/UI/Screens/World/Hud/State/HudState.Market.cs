@@ -22,5 +22,8 @@ namespace Games.UI.Screens
         public int MarketCategoryIndex, MarketPage = 1, MarketPages = 1;
         public List<MarketItem> MarketItems = new List<MarketItem>();
         public List<MarketItem> MarketSelling = new List<MarketItem>();
+        public long MarketListFee = -1;
+        public int MarketListHours;
+        public string MarketSellNote = "";
     }
 }

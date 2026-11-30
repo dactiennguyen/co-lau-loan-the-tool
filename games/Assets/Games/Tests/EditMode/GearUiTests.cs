@@ -1,0 +1,151 @@
+using System.IO;
+using Games.Core.Auth;
+using Games.Core.Items;
+using Games.Core.Specs;
+using Games.UI.Screens;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    public class GearUiTests
+    {
+        static ItemCatalog _catalog;
+
+        static ItemCatalog Catalog => _catalog ??= ItemCatalog.Parse(File.ReadAllText("Assets/Games/Resources/ItemCatalog.txt"));
+
+        [Test]
+        public void Own_wing_is_the_graphic_of_the_first_worn_wing_item()
+        {
+            var worn = new ItemStack[10];
+            Assert.AreEqual(WingSpec.None, WornLook.Wing(worn, Catalog), "không mặc cánh");
+            worn[0] = new ItemStack { ItemId = 130 };
+            worn[4] = new ItemStack { ItemId = 286 };
+            Assert.AreEqual(WingSpec.None, WornLook.Wing(worn, Catalog), "mũ, vũ khí không phải loại 4");
+            worn[6] = new ItemStack { ItemId = 396 };
+            Assert.AreEqual(130100, WornLook.Wing(worn, Catalog), "Cánh Quỷ");
+            worn[2] = new ItemStack { ItemId = 393 };
+            Assert.AreEqual(130000, WornLook.Wing(worn, Catalog), "món loại 4 đầu tiên trong danh sách");
+            var c = new CharacterRecord();
+            WornLook.ApplyWing(worn, Catalog, c);
+            Assert.AreEqual(130000, c.wing);
+            Assert.IsTrue(Games.Core.World.PlatformBody.Flies(c), "sqcc.ak theo món loại 4");
+            WornLook.ApplyWing(new ItemStack[10], Catalog, c);
+            Assert.AreEqual(WingSpec.None, c.wing);
+            Assert.IsFalse(Games.Core.World.PlatformBody.Flies(c));
+        }
+
+        [Test]
+        public void Element_icon_falls_back_to_the_template_element()
+        {
+            Assert.AreEqual(2, ItemSlotRules.Element(2, 7));
+            Assert.AreEqual(7, ItemSlotRules.Element(0, 7));
+            Assert.AreEqual(1, ItemSlotRules.Element(-1, 1));
+            Assert.AreEqual(0, ItemSlotRules.Element(0, 0));
+            Assert.AreEqual(7, ItemSlotRules.Element(0, Catalog.Get(396).elementBits), "Cánh Quỷ: bit hệ của mẫu");
+        }
+
+        [Test]
+        public void Element_icon_cell_is_half_the_element_code()
+        {
+            Assert.AreEqual(0, ItemSlotRules.ElementCell(1), "sqds.a 0xaf31d4: asr w5, w23, 1");
+            Assert.AreEqual(1, ItemSlotRules.ElementCell(2));
+            Assert.AreEqual(2, ItemSlotRules.ElementCell(4));
+            Assert.AreEqual(3, ItemSlotRules.ElementCell(7), "cánh: hệ mẫu 7 → ô 3 (mov w6, 4: 4 ô)");
+        }
+
+        [Test]
+        public void Market_quantity_shows_for_stackable_items_from_one()
+        {
+            Assert.IsTrue(ItemSlotRules.ShowQuantity(999, 1));
+            Assert.IsTrue(ItemSlotRules.ShowQuantity(2, 1));
+            Assert.IsFalse(ItemSlotRules.ShowQuantity(1, 99), "không chồng được");
+            Assert.IsFalse(ItemSlotRules.ShowQuantity(999, 0));
+            Assert.AreEqual("1", ItemSlotRules.Quantity(1));
+            Assert.AreEqual("1000", ItemSlotRules.Quantity(1000));
+            Assert.AreEqual("9999", ItemSlotRules.Quantity(9999));
+            Assert.AreEqual("10K", ItemSlotRules.Quantity(10000));
+            Assert.AreEqual("12.3K", ItemSlotRules.Quantity(12345));
+            Assert.AreEqual("99.9K", ItemSlotRules.Quantity(99999));
+            Assert.AreEqual("1Tr", ItemSlotRules.Quantity(1000000));
+            Assert.AreEqual("1.2Tr", ItemSlotRules.Quantity(1234567));
+            Assert.AreEqual("1.5Tỷ", ItemSlotRules.Quantity(1500000000));
+            Assert.AreEqual(48f, Games.UI.Specs.HudMarketSpec.List.CellSize);
+        }
+
+        [Test]
+        public void Mail_draws_every_gift_50_apart_and_claimed_ones_at_045()
+        {
+            var cells = HudWindows.GiftCells(8, true);
+            Assert.AreEqual(8, cells.Count, "không giới hạn 6 quà");
+            for (int i = 0; i < cells.Count; i++)
+            {
+                Assert.AreEqual(Games.UI.Specs.HudMailSpec.Content.GiftX + 50 * i, cells[i].x, 1e-4);
+                Assert.AreEqual(0.45f, cells[i].alpha, 1e-6);
+            }
+            Assert.AreEqual(1f, HudWindows.GiftCells(3, false)[2].alpha);
+            Assert.AreEqual(0, HudWindows.GiftCells(0, false).Count);
+        }
+
+        [Test]
+        public void Sell_tab_lists_the_whole_bag_with_locked_cells_after_it()
+        {
+            Assert.AreEqual(16, Games.UI.Specs.HudMarketSpec.Sell.Cols);
+            Assert.AreEqual(48, HudWindows.SellSlots(42), "42 / 16 + 1 = 3 hàng");
+            Assert.AreEqual(64, HudWindows.SellSlots(48), "48 / 16 + 1 = 4 hàng");
+            Assert.AreEqual(1, HudWindows.SellQuantity(0, 999));
+            Assert.AreEqual(999, HudWindows.SellQuantity(5000, 999));
+            Assert.AreEqual(7, HudWindows.SellQuantity(7, 999));
+            Assert.AreEqual(1, HudWindows.SellQuantity(3, 1));
+        }
+
+        [Test]
+        public void Main_attribute_is_c_of_half_the_element_code()
+        {
+            Assert.AreEqual(0, AttributeRules.Main(1), "Hỏa: Cường Lực");
+            Assert.AreEqual(2, AttributeRules.Main(2), "Lôi: Thân Pháp");
+            Assert.AreEqual(1, AttributeRules.Main(4), "Thủy: Nội Lực");
+            Assert.AreEqual(AttributeSpec.None, AttributeRules.Main(-1));
+            Assert.AreEqual(AttributeSpec.None, AttributeRules.Main(8));
+            Assert.IsTrue(AttributeRules.IsMain(2, 2));
+            Assert.IsFalse(AttributeRules.IsMain(2, 1));
+            Assert.AreEqual(AttributeSpec.AgilityAttack, AttributeRules.Description(2, 2));
+            Assert.AreEqual(AttributeSpec.AgilityGuard, AttributeRules.Description(1, 2));
+            Assert.AreEqual(AttributeSpec.NoStrength, AttributeRules.Description(4, 0));
+            Assert.AreEqual(AttributeSpec.Vitality, AttributeRules.Description(4, 3));
+            Assert.AreEqual("", AttributeRules.Description(0, 0));
+            Assert.IsFalse(AttributeRules.CanAdd(0));
+            Assert.IsTrue(AttributeRules.CanAdd(1));
+        }
+
+        [Test]
+        public void Add_many_rejects_empty_out_of_range_and_non_numbers_like_sqe_run()
+        {
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("", 5, out _), "isEmpty 0x281f934 → 0x281fab0");
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("0", 5, out _), "n < 1 → 0x28202b0");
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("6", 5, out _), "n > sqcc.Q");
+            Assert.AreEqual(AttributeSpec.BadInput, AttributeRules.ManyError("abc", 5, out _), "parseInt ném lỗi → 0x2820954");
+            Assert.AreEqual(AttributeSpec.BadInput, AttributeRules.ManyError(" 3", 5, out _), "parseInt không nhận khoảng trắng");
+            Assert.IsNull(AttributeRules.ManyError("5", 5, out int n));
+            Assert.AreEqual(5, n);
+        }
+
+        [Test]
+        public void Item_panel_shrinks_only_on_a_narrow_phone_stage()
+        {
+            Assert.AreEqual(360f, HudWindows.DetailWidth(false, 225));
+            Assert.AreEqual(360f, HudWindows.DetailWidth(true, 1068));
+            Assert.AreEqual(184f, HudWindows.DetailWidth(true, 225));
+            Assert.AreEqual(270f, Games.UI.Specs.HudItemInfoSpec.IH);
+            Assert.AreEqual(118f, Games.UI.Specs.HudItemInfoSpec.AddPoint.ContentH, "5 × 20 + 18");
+            Assert.AreEqual(166f, Games.UI.Specs.HudItemInfoSpec.AddPoint.PaneH);
+        }
+
+        [Test]
+        public void Weapon_glow_pulse_is_the_slot_glow_table()
+        {
+            CollectionAssert.AreEqual(SlotFxSpec.GlowPulse, WeaponFxSpec.Pulse);
+            Assert.AreEqual(0.8696f, WeaponFxSpec.Pulse[1]);
+            Assert.AreEqual(0.8304f, WeaponFxSpec.Pulse[47]);
+        }
+    }
+}

@@ -32,6 +32,9 @@ kỹ năng), [character-sprites](character-sprites.md) (lớp ghép và động 
   bên ra đòn: lửa giận `9200` 13 tick rồi mới lao. [bin-native]
 - **Tư thế niệm chú** (động tác 6 của nhân vật + quả cầu `9210` động tác 2, 11 tick) bật cùng tick với hiệu ứng kỹ năng
   (`sqnc.a46` gọi `sqa.b(Z)` ngay trước `sqmx.a74`). [bin-native]
+- **Đấu người**: bên 1 là `sqll.c(sqcc, 1)` (0x11b2afc) khi đối thủ không phải quái, dựng `sqeb` ghép từ bản ghi của đối thủ y như bên 0
+  (cùng bóng, cánh, động tác). Remake: `Fighter.Look`, `BattleStage` truyền cho `FighterView` bên phải khi `!IsMob` (sửa 30/11). [bin-Java,
+  bin-native]
 - **Thua**: `sqll.h(bên)` gọi `d()` của cả đội: nhân vật vào động tác 8 (một khung, đứng yên), quái chạy `b(4)` (động tác 4 nháy
   rồi tắt). Ai gọi `sqll.h`: Còn mở. [bin-native]
 
@@ -75,7 +78,9 @@ tài liệu cũ. Chỗ đứng 1068 × 500, u = 48: người chơi hộp (232, 3
   `o`).
 - `sqlc.b_3` (0x11045d0), giả lập: chờ `n − 5` tick, ẩn (`a_4` 0x1108ef0 không vẽ khi còn chờ); tick chờ về 0 thì hiện, rồi mỗi tick dời
   `|Δx|/4` và `|Δy|/8` (tối thiểu 1) cộng `sqtf.a(2)` mỗi trục; tới đích thì `y = đích + 4`, rơi 5, 6, 7… mỗi tick, tới `đích + 40` thì
-  ẩn. Bước hình đứng yên ở bước `o` ban đầu (không thấy tiến trong `b_3`).
+  ẩn. **Bước hình có tiến**: `sqll.a_30` (0x11edf18) gọi `j[i].a_()` = `sqfa.a_()` (0xc31af4) mỗi tick, kể cả lúc còn chờ, nên `o` đi
+  từ bước `rand(10)` ban đầu qua hết bảng 13 tick của động tác 1 rồi **lặp** (cờ lặp 1; giả lập `lc_adv.py`: `o` 3 → 12 → 0 → …). Bản cũ
+  ghi "đứng yên" vì chỉ đọc `b_3` (sửa 30/11). Remake: `HitSpark.Frame` tăng mỗi `Step`, `SheetView.ShowTick` lặp bảng.
 - `sqcc.s`, `sqcc.t`: hai số của bên bị đánh (giả lập với 60/100); nghĩa chưa gỡ, remake luôn lấy đầu trong.
 
 ### Bóng dưới chân (`com.mh.sqcg`)
@@ -104,8 +109,25 @@ Nếu khi chơi thấy "chém không có hoạt ảnh" thì đó là đúng như
 
 ### Lửa giận khi nộ đầy
 
-`sqjr.f` = nộ đầy của bên ra đòn chụp trước khi áp đơn vị (`sqce.p()` 0x14c4b54); khi đó lao chậm 13 tick và vẽ `sqec` (tấm 9200,
-động tác 0 rồi 1). Hai lỗi làm lửa giận không bao giờ hiện trong remake (sửa 30/11 đêm): tấm 9200 (và 9207 khiên, 9210 quả cầu
+`sqjr.f` = nộ đầy của bên ra đòn chụp trước khi áp đơn vị (`sqce.p()` 0x14c4b54); khi đó lao chậm 13 tick và vẽ `sqec` (tấm 9200).
+
+- **Ba động tác rồi tắt** (giả lập `sqfa.a_30` + `sqec.b_` 0xb627e0 với tấm thật, `scratchpad/codex-blind/emu/ec.py`): động tác 0
+  (4 tick) → 1 (5 tick, `b_(1)` 0xb630a0) → **2** (2 tick, `b_(2)` 0xb63318) → `F = false` (0xb631e0). Mỗi động tác đổi khi `o` tới ô
+  cuối của bảng (`c_()`), nên ô cuối (bảng dài 5, 6, 3) không bao giờ vẽ. Remake: `FighterMotion.RageAt`, `BattleFighterSpec.Rage.LastAction`
+  = 2.
+- **Hai lớp** (`ec2.py`, `ec3.py`): `sqeb.a_13` gọi `sqec.b` (0xb6350c, từ 0xb51978) **trước** bóng và nhân vật: lớp này vẽ cả hoạt cảnh
+  qua `sqfa.a_(sql, 0, 0)` nên lửa nằm **sau lưng**. `sqec.c` (0xb65ab4, từ 0xb52cc8) vẽ **sau** nhân vật, chỉ ở động tác 1 bước 3–4: ba
+  lần khung `sqdx.a(3, 0, 0)` = **12** (150 × 132 trên tấm, ÷ 2) bằng `sqdx.b(sql, 12, x, y, phép, neo, 0)`, tại `(A + 5, B − 5)` phép 5
+  neo 40, `(A − 1, B − 7)` phép 5 neo 36, `(A + 2, B − 141)` phép 0 neo 33, với `(A, B)` = điểm đặt `(cx ± 5, đáy + 11)`. Giả lập
+  `sqdx.b12` (0xb165b8, `fix04/emu/dxb.py`): số thứ năm đi thẳng vào đối số phép biến đổi của `sql.a(sqp, sx, sy, w, h, phép, x, y, w, h,
+  neo)`. **Phép 5 không theo luật J2ME** (giả lập thẳng `sql.a47` 0x25886d0 với tấm 150 × 132, `review5/emu/rot2.py`, 01/12): bảng nhảy
+  0x5c958f, nhánh 5 = 0x2588d90 cộng `x += w` (0x2588de8) và đặt góc −90 (0x2588de4–0x2588df0, xoay theo chiều kim đồng hồ trên màn);
+  **sau đó** mới áp neo bằng `w`, `h` **chưa xoay** (`sql.a(FFI)`, `sql.b(FFI)` 0x25891c8, 0x25892d4); `draw` lấy gốc xoay `(0, h)` = góc
+  trên-trái (0x25890c0–0x25890d8). Hộp thấy được: trái = `x_neo + w − h`, trên = `y_neo`, rộng `h`, cao `w` (`x_neo, y_neo` = neo theo
+  `w × h`). Ví dụ `(100, 200)`, neo 40: trái −32, trên 68 (J2ME sẽ cho trên 50); neo 36: trái 118 (J2ME: 100). Remake:
+  `FighterMotion.RageFrontTopLeft`, `FighterView.ShowRage`, `BattleFighterSpec.Rage.Front` (sửa 01/12, bước 5).
+- **Số chia 2**: `sqdw.a(9200, 2)` = 2 (9200 không có trong `sqdw.d`); tương tự khiên 9207 và quả cầu 9210. Remake:
+  `BattleFighterSpec.Fx.SheetDivisor`. Hai lỗi làm lửa giận không bao giờ hiện trong remake (sửa 30/11 đêm): tấm 9200 (và 9207 khiên, 9210 quả cầu
 niệm) không có trong `BattleArt.asset`; và nguồn offline dùng chung đối tượng `BattleStart` với client nên đặt nộ về 0 trước khi
 client ăn kiếm. Không thấy hình riêng khi thanh nộ hay nội lực đầy: `sqll.a28` (vẽ khung) chỉ đọc các thanh `sqoy` và ảnh, không có
 nhánh "đầy"; không lời gọi `sqa.h()` nào trong 41 hàm `sqll` và các hàm `sqnc` (trace 30/11).
@@ -120,6 +142,9 @@ nên byte u8 là `sqlo.f`. `sqnc.a3` đọc `f` (0x14acb54), `f == 1` (0x14acba0
 
 `O[bên]` = thanh "Nhân vật" / 100 (`sqll.b9`: `sqlr.f` 0x11be570, `o.sqo.a(IF)F` 0x11c065c). Remake phóng quanh giữa-đáy hộp (cùng
 tâm với `sqmx.d/e` của kỹ năng) theo `HudPrefs.CharacterScale`, kẹp 50–200 %; giới hạn thêm `o.sqo.a(IIIIIIZZ)F` (0x11c0310): Còn mở.
+**Bóng cũng phóng**: bóng vẽ trong `sqeb.a_13`, nằm trong ma trận của `sqll.a11` (0x11c5d54 → lời gọi `a_` 0x11c61ec), nên rộng
+`26 · O` và đỉnh `y + (J − y) · O` quanh cùng tâm. Remake: `FighterView.Place` (sửa 30/11). Ma trận này bọc cả `sqeb.a_13`, tức cả lửa
+giận, chữ, vết chém, khiên; checklist 04 chỉ chốt phần bóng, các phần kia remake chưa phóng: Còn mở.
 
 ## Lớp và dữ liệu
 
@@ -222,7 +247,8 @@ khi `|b − a| ≤ n` (0xc63974) [bin-native].
 **Đặt chỗ** `sqeb.a_(x, y)` (`a_12` 0xb4fb90): `G.a_(x, y − G.h)`, `d = x`, `O = G.y`, `J = y − 2`, `P.a(x + G.w/2, y)`. Tức `(x, y)` là
 **góc dưới-trái** của hộp, `d, O` là chỗ về, `J` là đường bóng [bin-native].
 
-**Vẽ** `sqeb.a_(sql, ox, oy)` (`a_13` 0xb513b0), theo thứ tự [bin-native]: `m.b` (lửa giận lớp sau) → bóng `sqcg.a(sql, G, G.x + ox, J)`
+**Vẽ** `sqeb.a_(sql, ox, oy)` (`a_13` 0xb513b0), theo thứ tự [bin-native] (remake: mỗi bên một nút `Player` / `Opponent` trong
+`Fighters` giữ `Rage`, `Shadow`, `Body`, `Ball`, `Rage Front`, chữ, `Slash Mark`, `Shield` theo thứ tự này): `m.b` (lửa giận lớp sau) → bóng `sqcg.a(sql, G, G.x + ox, J)`
 (ảnh `99099` 26 × 4, neo 17 = giữa ngang + trên, lệch ngang `c(III)` đổi dấu khi `G.v() == 2`; `sqcg.a` 0x9477d4) → `P` (nếu có) →
 **`G`** → `m.c` (lửa giận lớp trước) → chữ `p` → vết chém `n` → khiên `o`. Bóng nằm ở `J` cố định nên khi nhảy về chỉ nhân vật nảy.
 
@@ -333,7 +359,7 @@ Chỗ gọi `sqmx.a(…, true)` đã thấy [bin-native]:
 | Chỗ | Lời gọi | Khi nào |
 |---|---|---|
 | `sqmx.a56` (0x1440a44) | `sqmx.a(1 − j, 36, 26, true)` | mỗi đoạn có bit 0 (`kiếm`, `sqkt.g = 1`); `j = sqnc.j` là bên vừa tráo, `w21 = (j + 1) % 2` (`subs` 0x1437518) |
-| `sqef` tick (0xb8ffac) | `sqmx.a(1 − bên, 34, 24, true)` | kỹ năng kiếm 1003/2005/4004, 10 tick sau khi dùng ([battle-skills](battle-skills.md#kỹ-năng-kiếm-1003-2005-4004)) |
+| `sqef` tick (0xb8ffac) | `sqmx.a(1 − bên, 34, 24, true)` | kỹ năng kiếm 1003/2005/4004, 10 tick sau khi dùng ([battle-skills](battle-skills.md#kỹ-năng-kiếm-1003-2005-4004)): người dùng lao tới chém; remake `SkillHit.Rush` |
 | `sqnc.w69` (0x156bc80) | `sqmx.a(bên, 14, 4, true)` | nhánh log `--- process attack reverse: `; nghĩa: Còn mở |
 
 Kỹ năng thường gọi `sqmx.c(bên, n, m)` = `sqmx.a(…, false)`: chỉ tia và thanh, **không ai lao** ([battle-skills](battle-skills.md#từng-kỹ-năng-trong-a74)).
@@ -384,11 +410,17 @@ trong `sqll.a_30` (0x11e8840); bước giảm: Còn mở.
 
 ## Tư thế niệm chú
 
-- `sqnc.a46` (xử lý `s2c/20`) [bin-native]: phát âm `sqfp.c(mã)` (0x1531c24); rồi `a[1].b(z)` nếu bên dùng là 1, không thì
+- `sqnc.a46` (xử lý `s2c/20`) [bin-native]: phát âm `sqfp.c(mã)` (0x1531c24) = `skill_cast_fire` / `skill_cast_lightning` /
+  `skill_cast_ice` theo `mã / 1000` = 1 / 2 / 4 (giả lập `sqfp.c` 0xc7bdf4; tệp `audio/sfx/sfx_skill_cast_*_01.wav`; remake
+  `SkillScript.CastSound`); rồi `a[1].b(z)` nếu bên dùng là 1, không thì
   `a[0].b(z)` (0x15322a8, 0x153240c); rồi ngay `E = sqmx.a74(…)` (0x1532854) và `E = max(E, …) + 10` (0x1532f3c). Tức **cùng tick**.
 - `sqeb.b(Z)` (`b4` 0xb48754): `y.t = z`, `y.b_(2)`, `b(6)`. Tick: hết động tác 2 của `sqnm` thì `b(0)` [bin-native].
 - `sqnm` = động tác 6 của nhân vật + quả cầu: tấm `9210` (dự phòng `casting_ball.png`). Động tác 2 của `9210`: 204 × 148, neo 36,
   **11 tick** `{0,0,1,1,2,2,3,3,4,4,4}`; động tác 0 `{−1,−1,0,0,1,1,1}`, 1 `{0,0,1,1,2,2}`, 3 không vẽ [file].
+- **Cỡ và chỗ quả cầu**: số chia `sqdw.a(9210, 2)` = **2** (giả lập `dw.py`) → 102 × 74. `sqnm.a_7` (0x1696648, giả lập `nm3.py`, 8 bộ
+  số) vẽ `w.a_(sql, x, y)` với neo 0 (`str wzr` 0x1693b04): `y = B − D + 8`, `x = A − 53` khi `h = 0` (bên 1), `A + C − w.C + 42` khi
+  `h = 2` (bên 0, lật), với `(A, B, C, D)` = hộp nhân vật, `w.C` = rộng quả cầu sau số chia. Ví dụ (232, 339, 84, 81), `h = 0` → (179, 266):
+  quả cầu ngang đầu, phía trước mặt. Remake: `FighterMotion.BallAt` (sửa 30/11; bản cũ vẽ ở chân, số chia 4).
 - `sqeb.reset()` (`reset5` 0xb49074): `y.b_(0)`, `b(6)`; trạng thái 6 chỉ thoát khi `y.w() == 2`, nên sau `reset` nhân vật đứng ở
   tư thế niệm động tác 0 cho tới lần `b(…)` sau. `sqnc.d39` gọi `reset()` của hai bên (0x151e9e8, 0x151eb08); lúc nào: Còn mở.
 - `sqed.b(Z)` (`b17`, 368 byte) không đổi động tác [bin-native].
@@ -397,7 +429,9 @@ trong `sqll.a_30` (0x11e8840); bước giảm: Còn mở.
 
 `sqll.h(bên)` (`h36` 0x11fe9d0) gọi `d()` của mọi người trong `H` (bên 0) hoặc `I` (bên 1). `sqeb.d()` (0xb48460) = `b(4)`: động tác 8,
 một khung, không tự thoát. `sqed.d()` (`d9` 0xb72104) chạy `b(4)` khi tấm có động tác 4 (Gà Điên, Sơn Tặc: nháy 12 tick rồi tắt,
-không lặp) [bin-native, file]. Ai gọi
+không lặp) [bin-native, file]. `sqfa.a_30` (0xc31af4) đọc cờ lặp `c` của động tác: cờ 0 thì dừng ở ô cuối (động tác 4: `−1` = ẩn),
+cờ 1 thì quay vòng (giả lập `fa4.py`). Remake: `FighterMotion.Advance` theo cờ lặp của tấm quái (sửa 30/11; bản trước luôn quay vòng nên
+quái chết nháy mãi). Ai gọi
 `sqll.h`: Còn mở. Không thấy đổi độ đục của nhân vật; chiến thắng không có động tác riêng trong các hàm đã đọc.
 
 ## Ăn kiếm: từ bàn cờ tới nhân vật
@@ -462,6 +496,7 @@ Tất cả qua `sqfp`/`sqnj` [bin-native]; file đều có trong `games/Assets/G
 | `boss_tiger_roar` | cùng `atk_dash` khi `sqa.u` | (chưa kiểm) |
 | `atk_hit`, `atk_hit_heavy`, `atk_miss`, `atk_block` | tick va chạm (`sqa.c()`) | `sfx_atk_hit_01`, `sfx_atk_hit_heavy_01/02`, `sfx_atk_miss_01/02`, `sfx_atk_block_01/02` |
 | theo bước | `sqa.a(int)` qua `sqfp.c(t, n)` | Còn mở (bảng `sqfp.c`) |
+| `skill_cast_fire`, `skill_cast_lightning`, `skill_cast_ice` | dùng kỹ năng (`sqnc.a46` 0x1531c24), theo `mã / 1000` | `sfx_skill_cast_fire_01`, `sfx_skill_cast_lightning_01`, `sfx_skill_cast_ice_01` |
 
 ## Tài sản
 
@@ -481,8 +516,8 @@ Tất cả qua `sqfp`/`sqnj` [bin-native]; file đều có trong `games/Assets/G
 | `txt_miss`, `txt_block`, `txt_revive` | chữ `sqnn` | `unclassified/txt_*.png` |
 | `9216` | biểu tượng chỉ số `sqop` trên đầu | `vfx/battle/9216.*` |
 
-Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, hết thì sang động tác 1 (`b_(1)` 0xb630a0), hết nữa thì tắt
-(`F = false` 0xb631e0); có thêm nhánh `b_(2)` (0xb63318). `sqee`, `sqdz`: `c(x, y)` đặt chỗ, bật, `g(0)`; hết động tác thì tắt
+Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, rồi động tác 1 (`b_(1)` 0xb630a0), rồi động tác 2 (`b_(2)`
+0xb63318), rồi tắt (`F = false` 0xb631e0); xem [Lửa giận](#lửa-giận-khi-nộ-đầy). `sqee`, `sqdz`: `c(x, y)` đặt chỗ, bật, `g(0)`; hết động tác thì tắt
 [bin-native]. Bảng tick của `9200`, `9207`: [battle-skills](battle-skills.md#phản-ứng-của-hai-bên).
 
 ## Hàm để hook bằng Frida
@@ -515,3 +550,5 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, h
 | Nghĩa `flags[2]` = 3 (vết chém `sqee` trước khi lao) và đòn `sqnc.w69` "attack reverse" (`n = 14`, thanh 4 tick) | `sqnc.a8`, `w69` 0x156b884…0x156bc80 | Đếm `flags[2]` trong `captures/**/*.jsonl` |
 | `sqnc.d39` gọi `reset()` hai bên lúc nào | 0x151e9e8, 0x151eb08 | Đọc `d39` quanh các địa chỉ đó |
 | Nhân vật có động tác thắng không | Không thấy `b(n)` nào ngoài 0–8 trong các hàm đã đọc | Frida `sqeb.b(I)` lúc hết trận |
+| Thú cưng theo vào trận (`sqeb.P = new com.mh.z.sqc(mã, long, z, z)` khi `com.mh.z.sqq.a(sqcc.au)` đúng; đặt `P.a(x + G.w/2, y)` trong `a_12`, tick `P.a()`, vẽ trước `G`) | jadx hàm dựng `z.sqc` (dựng `sqj` riêng, `sqj.h = sqjp.a(4)`, `i = j = 536870911`); các hàm native `a()`, `a(II)`, `a(sql, II)` chưa đọc nên chưa biết động tác, hướng, neo, có theo khi lao không | Đọc/giả lập ba hàm native của `z.sqc`; remake chưa dựng thú trong trận (checklist 04 E3) |
+| Cờ `jr` khi kỹ năng kiếm cho người dùng lao (`sqll.a34` truyền `jr.a, jr.e, jr.f, jr.g, jr.h` còn lại từ gói trước) | remake truyền 0 (không trượt, không đỡ, không nộ). Đã biết (01/12): `sqnc.a8` ghi cả bốn cờ ở mọi gói đòn (`a(Z)` 0x14c0c8c…, `g` 0x14c1b94…, `a` 0x14c2aa8…, `h` 0x14c39ac…); `sqll.a34` xoá `e`, `f` sau mỗi đòn; giá trị đầu trong jadx `sqjr`: `h = true`, còn lại `false`. Vậy remake chỉ đúng khi đòn trước có `flags[2]` ∉ {2, 3, 4}; còn thiếu: có ai khác ghi `sqjr.a/g/h` giữa hai lần không | Tìm mọi `SetBooleanField` lên `sqjr.a/g/h` (sqll, sqtg, sqma, sqmx, sqmb), rồi lưu cờ đòn trước trong remake |

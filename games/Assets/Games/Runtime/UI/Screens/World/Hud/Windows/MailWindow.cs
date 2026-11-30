@@ -58,6 +58,33 @@ namespace Games.UI.Screens
             else if (m.Gift) Label(row.transform, "Gift", "quà", MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, MailRowSpec.Gift);
         }
 
+        internal static List<(float x, float alpha)> GiftCells(int count, bool claimed)
+        {
+            var cells = new List<(float x, float alpha)>();
+            for (int i = 0; i < count; i++) cells.Add((MailContentSpec.GiftX + MailContentSpec.GiftStep * i, claimed ? MailContentSpec.ClaimedAlpha : 1f));
+            return cells;
+        }
+
+        static RectTransform GiftRow(RectTransform detail, int count)
+        {
+            float w = HudMailSpec.Detail.width, h = MailContentSpec.GiftSize;
+            RectTransform view = Hu.Node(detail, "Gifts", 0, MailContentSpec.GiftY, w, h);
+            view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = UiKit.Node("Content", view);
+            content.anchorMin = content.anchorMax = content.pivot = new Vector2(0, 1);
+            content.anchoredPosition = Vector2.zero;
+            float total = MailContentSpec.GiftX * 2 + MailContentSpec.GiftStep * Mathf.Max(0, count - 1) + h;
+            content.sizeDelta = new Vector2(Mathf.Max(total, w) * HudStageSpec.Scale, h * HudStageSpec.Scale);
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.vertical = false;
+            scroll.horizontal = total > w;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            return content;
+        }
+
         void MailDetail(RectTransform f, RectTransform list, HudState s)
         {
             if (s.MailExtras.Count == 0) return;
@@ -80,13 +107,19 @@ namespace Games.UI.Screens
                 bool hasItems = extra != null && extra.Items.Count > 0;
                 if (none != null) none.gameObject.SetActive(!hasItems);
                 if (hasItems)
-                    for (int i = 0; i < extra.Items.Count && i < MailContentSpec.MaxGifts; i++)
+                {
+                    List<(float x, float alpha)> cells = GiftCells(extra.Items.Count, m.Claimed);
+                    RectTransform row = GiftRow(detail, cells.Count);
+                    const float size = MailContentSpec.GiftSize;
+                    for (int i = 0; i < cells.Count; i++)
                     {
                         ItemStack it = extra.Items[i];
-                        Image cell = ItemSlot(detail, "Gift " + i, it, MailContentSpec.GiftX + MailContentSpec.GiftStep * i, MailContentSpec.GiftY,
-                            MailContentSpec.GiftSize, () => ItemInfo(it, -1, -1));
-                        if (m.Claimed) cell.gameObject.AddComponent<CanvasGroup>().alpha = MailContentSpec.ClaimedAlpha;
+                        RectTransform gift = Hu.Node(row, "Gift " + i, cells[i].x, 0, size, size);
+                        EmptySlot(gift, "Slot", 0, 0, size);
+                        ItemSlot(gift, "Item", it, 0, 0, size, () => ItemInfo(it, -1, -1));
+                        if (cells[i].alpha < 1) gift.gameObject.AddComponent<CanvasGroup>().alpha = cells[i].alpha;
                     }
+                }
                 if (m.Claimed && hasItems)
                     Label(detail, "Claimed", "Đã nhận", MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleRight, MailContentSpec.Claimed);
             }

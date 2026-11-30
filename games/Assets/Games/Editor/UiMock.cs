@@ -173,6 +173,7 @@ namespace Games.EditorTools
         {
             MockWorld.Enabled = name.StartsWith("mock-");
             MockWorld.HeroPet = 0;
+            foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
             switch (name)
             {
                 case "splash":

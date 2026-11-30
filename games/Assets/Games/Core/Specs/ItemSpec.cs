@@ -7,6 +7,9 @@ namespace Games.Core.Specs
     {
         public const int AnyGender = 2;
 
+        // docs/app/hud-windows.md#biểu-tượng-hệ-trong-bảng-vật-phẩm
+        public const int ElementCellShift = 1;
+
         // docs/app/hud-windows.md#phẩm-chất-của-món
         public static class Quality
         {

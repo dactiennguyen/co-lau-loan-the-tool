@@ -23,9 +23,10 @@ namespace Games.UI.Specs
             public const float Size = 54, Inset = (Slot.Base - Size) / 2, GlintSize = 12;
         }
 
-        public const float W = 400, H = 358, X = (HudStageSpec.Width - W) / 2, Y = (494 - H) / 2;
-        public const float IX = 20, IY = 20, IW = 360, IH = 270;
-        public const float Left = 14, Width = IW - 28, NameTop = 14 + 54, NameH = 22, Step = 20;
+        public const float IX = 20, IY = 20, IW = 360, IH = 380 - 110;
+        public const float FrameW = IX * 2, FrameH = IY * 2 + ButtonsTop + ButtonH, AreaH = 494;
+        public const float PhoneWidthShare = 0.82f;
+        public const float Left = 14, Inset = Left * 2, NameTop = 14 + 54, NameH = 22, Step = 20;
         public static readonly Vector4 FrameSlice = new Vector4(20, 20, 20, 20);
         public static readonly Vector4 InnerSlice = new Vector4(14, 14, 14, 14);
         public const float CloseInset = 24, CloseY = -12, CloseSize = 36;
@@ -39,5 +40,13 @@ namespace Games.UI.Specs
         public const float ProbeSize = 16, ProbeBox = 10;
         public static readonly Vector4 ButtonSlice = new Vector4(14, 14, 14, 14);
         public const float ButtonSize = 17;
+
+        // docs/app/hud-windows.md#cộng-điểm-tiềm-năng-comgesqa
+        public static class AddPoint
+        {
+            public const float LineH = 20, LineGap = 6, PaneExtra = 48, ContentPad = 18;
+            public const int ContentLines = 5, DescLine = 3;
+            public const float ContentH = ContentLines * LineH + ContentPad, PaneH = ContentH + PaneExtra;
+        }
     }
 }

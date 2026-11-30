@@ -215,6 +215,16 @@ namespace Games.UI
 
         internal RigDecor Decor => _decor;
 
+        public void BattleState(int state) => _decor?.Battle(state);
+
+        public void DecorStep() => _decor?.Step();
+
+        public int WingAction => _decor != null ? _decor.WingAction : WingSpec.Hidden;
+
+        public int WingStep => _decor != null ? _decor.WingStep : -1;
+
+        public int WingEntry => _decor != null ? _decor.WingEntry : -1;
+
         void Animate()
         {
             _decor?.Tick(GameClock.UnscaledTimeAsDouble);

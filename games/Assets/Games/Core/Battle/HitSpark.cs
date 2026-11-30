@@ -12,7 +12,7 @@ namespace Games.Core.Battle
 
         public int X { get; private set; }
         public int Y { get; private set; }
-        public int Frame { get; }
+        public int Frame { get; private set; }
         public bool Done { get; private set; }
         public bool Visible => !Done && _wait <= 0;
 
@@ -34,6 +34,7 @@ namespace Games.Core.Battle
         public void Step()
         {
             if (Done) return;
+            Frame++;
             if (_wait > 0)
             {
                 _wait--;

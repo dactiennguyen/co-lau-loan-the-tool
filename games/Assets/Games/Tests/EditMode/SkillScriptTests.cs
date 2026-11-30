@@ -150,8 +150,60 @@ namespace Games.Tests
         public void Pillars_wait_two_more_ticks_per_cell()
         {
             SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
-            CollectionAssert.AreEqual(new[] { 16, 18, 20 }, p.Spawns.Select(s => s.Delay).ToArray());
+            CollectionAssert.AreEqual(new[] { 16, 18, 20, 20 - 15 }, p.Spawns.Select(s => s.Delay).ToArray());
             Assert.AreEqual((366 + 42, 80 + 42 - 21), (p.Spawns[0].X1, p.Spawns[0].Y1));
+        }
+
+        [Test]
+        public void Thunder_2007_also_strikes_the_target_body_and_reacts_at_the_latest_pillar()
+        {
+            SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
+            SkillSpawn body = p.Spawns.Last();
+            Assert.AreEqual((SkillFx.Pillar, 900, 310 - 10, 900, 0), (body.Fx, body.X1, body.Y1, body.X2, body.Y2), "a75(2007, Tx, e(t, T.y + T.h − 10), Tx, a79(0, …, sT)) 0x147bba0");
+            Assert.AreEqual((900, 300, 1f), (body.PivotX, body.PivotY, body.Scale), "a76(sT) 0x147edc8");
+            SkillHit hit = p.Hits.Single();
+            Assert.AreEqual((1, 20, 14, 0), (hit.Side, hit.Count, hit.Ticks, hit.Delay), "c(t, M, M − 6) 0x1483964");
+            SkillPlan none = Plan(2007, 0, None, None);
+            Assert.AreEqual(-5, none.Spawns.Single().Delay, "không có k: trễ −5");
+            Assert.AreEqual((10, 4), (none.Hits.Single().Count, none.Hits.Single().Ticks), "không có k: (10, 4)");
+            Assert.AreEqual(SkillStage.Round(310 + (300 - 310) * 0.5f), Plan(2007, 0, None, None, scale: 0.5f).Spawns[0].Y1, "e(t, …) co theo tỉ lệ");
+        }
+
+        [Test]
+        public void Orbs_2008_and_ice_swords_4007_make_the_target_react()
+        {
+            SkillHit orb = Plan(2008, 0, None, new[] { 3, 9 }).Hits.Single();
+            Assert.AreEqual((1, 32, 22, false), (orb.Side, orb.Count, orb.Ticks, orb.Rush), "sqmx.a(t, 32, 22, false) 0x1488ea8");
+            SkillHit ice = Plan(4007, 1, new[] { 9, 20 }, None, roll: 7).Hits.Single();
+            Assert.AreEqual((0, 17, 11), (ice.Side, ice.Count, ice.Ticks), "c(t, M, M − 6), M = 10 + rand(15) 0x14732f0");
+            SkillHit empty = Plan(4007, 1, None, None).Hits.Single();
+            Assert.AreEqual((10, 4), (empty.Count, empty.Ticks));
+        }
+
+        [Test]
+        public void Sword_skills_send_the_caster_lunging_and_burst_by_the_casters_element()
+        {
+            SkillHit hit = Plan(1003, 0, None, None).Hits.Single();
+            Assert.AreEqual((1, 34, 24, 10, true), (hit.Side, hit.Count, hit.Ticks, hit.Delay, hit.Rush), "sqmx.a(1 − bên, 34, 24, true) 0xb8ffac");
+            SkillStage s = Stage();
+            s.Boxes[0].Element = 4;
+            SkillPlan p = SkillScript.Plan(1003, 0, s, None, None, n => 0);
+            Assert.AreEqual(2, p.Sword.Burst, "v = sqcc.h / 2 của bên dùng (k72 0x1464d64)");
+            s.Boxes[0].Element = -1;
+            Assert.AreEqual(2, SkillScript.Plan(4004, 0, s, None, None, n => 0).Sword.Burst, "không có hệ: theo mã");
+        }
+
+        [Test]
+        public void Casting_plays_the_fire_lightning_or_ice_sound_by_code_group()
+        {
+            Assert.AreEqual("skill_cast_fire", SkillScript.CastSound(1000));
+            Assert.AreEqual("skill_cast_fire", SkillScript.CastSound(1008));
+            Assert.AreEqual("skill_cast_lightning", SkillScript.CastSound(2005));
+            Assert.AreEqual("skill_cast_ice", SkillScript.CastSound(4004));
+            Assert.IsNull(SkillScript.CastSound(3000), "sqfp.c 0xc7bdf4: mã khác → null");
+            Assert.IsNull(SkillScript.CastSound(999));
+            foreach (string key in SkillScriptSpec.CastSounds)
+                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(UnityEngine.Application.dataPath, "GameAssets/audio/sfx/sfx_" + key + "_01.wav")), key);
         }
 
         [Test]

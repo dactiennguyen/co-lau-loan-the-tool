@@ -18,6 +18,7 @@ namespace Games.EditorTools
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast",
+            "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many",
         };
 
         const int SlotFxTicks = 6;
@@ -131,6 +132,21 @@ namespace Games.EditorTools
                 case "mock-mail":
                     hud.Open("mail");
                     ClickDeep(root, hud.State.Mails[0].Title);
+                    break;
+                case "mock-mail-many":
+                    hud.Open("mail");
+                    ClickDeep(root, hud.State.Mails.Find(m => m.Title == "Quà sự kiện mẫu").Title);
+                    break;
+                case "mock-market-raoban":
+                case "mock-market-raoban-one":
+                    hud.Open("market-sell");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "BagGrid"), name == "mock-market-raoban" ? "Item 4" : "Item 12");
+                    break;
+                case "mock-self-add":
+                    hud.Open("self-stats");
+                    await Task.Delay(100);
+                    ClickDeep(root, "Thân Pháp Plus");
                     break;
                 default:
                     if (!hud.Open(name.Substring(5))) throw new ArgumentException("WorldHud.Open không biết " + name.Substring(5));

@@ -24,7 +24,13 @@ namespace Games.Core.Items
 
         public static bool ShowPlus(int plus) => plus >= 1;
 
-        public static bool ShowQuantity(int maxStack, int quantity) => maxStack > 1 && quantity > 0;
+        public const int StackableMin = 2;
+
+        public static bool ShowQuantity(int maxStack, int quantity) => maxStack >= StackableMin && quantity >= 1;
+
+        public static int Element(int itemElement, int templateElement) => itemElement >= 1 ? itemElement : templateElement;
+
+        public static int ElementCell(int element) => element >> ItemSpec.ElementCellShift;
 
         public static bool Broken(int durability, int maxDurability) => durability == 0 && maxDurability > 0;
 

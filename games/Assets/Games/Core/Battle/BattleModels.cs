@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Auth;
 using Games.Core.Match3;
 
 namespace Games.Core.Battle
@@ -13,6 +14,7 @@ namespace Games.Core.Battle
         public int Element = -1;
         public int Iq;
         public int[] Skills = new int[0];
+        public CharacterRecord Look;
 
         public bool PowerFull => PowerMax > 0 && Power >= PowerMax;
 

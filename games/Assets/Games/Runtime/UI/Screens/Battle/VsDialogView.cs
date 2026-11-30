@@ -78,7 +78,10 @@ namespace Games.UI.Screens
             var rig = new CharacterRig(at, sheets, MapViewSpec.PictureScale * Bu.S);
             rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             rig.FacingRight = facingRight;
-            rig.Show(player, options ?? CharacterOptionSet.Default());
+            CharacterOptionSet set = options ?? CharacterOptionSet.Default();
+            CharacterLook look = CharacterRig.Look(player, set);
+            look.Wing = WingSpec.None;
+            rig.Show(look, set.Get(CharacterOptionSet.HairColor, player.appearance.hairTint), set.Get(CharacterOptionSet.Skin, player.appearance.skin));
             rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
             return rig;
         }

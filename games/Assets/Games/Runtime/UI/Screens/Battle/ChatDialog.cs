@@ -9,7 +9,7 @@ namespace Games.UI.Screens
 {
     static class ChatDialog
     {
-        public static GameObject Open(Transform parent, Action<string> send)
+        public static GameObject Open(Transform parent, Action<string> send, string label = C.Label, bool sendEmpty = false)
         {
             Transform overlay = UiKit.Overlay(parent);
             Image block = UiKit.Image("Chat Dialog", overlay, new Color(0, 0, 0, 0));
@@ -23,7 +23,7 @@ namespace Games.UI.Screens
             float x = Mathf.Round((HudStageSpec.Width - w) / 2), y = (HudStageSpec.Height - h) / 2;
             Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, w, h, Edge.C);
             frame.raycastTarget = true;
-            Hu.Txt(frame.transform, "Label", C.Label, C.LabelFont, Color.white, true, TextAnchor.MiddleCenter, pad, pad, C.LabelW, O.LabelH, Edge.TL,
+            Hu.Txt(frame.transform, "Label", label, C.LabelFont, Color.white, true, TextAnchor.MiddleCenter, pad, pad, C.LabelW, O.LabelH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
             var style = new InputStyle
             {
@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             {
                 string text = field.text;
                 UnityEngine.Object.Destroy(go);
-                if (!string.IsNullOrEmpty(text)) send?.Invoke(text);
+                if (sendEmpty || !string.IsNullOrEmpty(text)) send?.Invoke(text);
             });
             Button(frame.transform, C.Close, HudFrameSpec.Button.Gray, bx + C.ButtonW + 2 * C.ButtonGap, by, () => UnityEngine.Object.Destroy(go));
             return go;
