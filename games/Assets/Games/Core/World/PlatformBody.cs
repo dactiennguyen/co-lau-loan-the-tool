@@ -187,7 +187,10 @@ namespace Games.Core.World
             {
                 // Trên không giữ hướng nhìn (gói chạm đất giữ hướng cũ); vẫn đi ngang theo phím.
                 if (Grounded) FacingRight = dir > 0;
-                X = Math.Max(0, Math.Min(width - 1, X + dir * RunSpeed));
+                // Code chạy và điều khiển trên không còn dò tường trước khi đi (sqcf.a/sqcf.b với sqt.h/sqt.g: bit 0x40), nhưng
+                // không khí của các hang (72 = 0x48) cũng có bit 0x40, nên áp dụng thì không đi được trong hang: lưới loại ô của
+                // client có lẽ khác mã thô của gói Map ở chỗ này. Chưa dùng khi đi bộ. [Chưa rõ]
+                X = Math.Max(Width / 2, Math.Min(width - Width / 2, X + dir * RunSpeed));
             }
 
             switch (State)
@@ -196,7 +199,9 @@ namespace Games.Core.World
                 case MoveState.Run:
                 case MoveState.Land:
                 {
-                    float? s = Surface(X, Y - Snap, Y + Snap) ?? Bottom();
+                    // Đứng được khi ô ở hàng chân, cột m.a + d(5) hoặc m.a + m.c − d(5), là đất hoặc dốc (đuôi trạng thái 0/1 của
+                    // sqcf.a, 0x8fa38c…0x9063c4; nhánh chạy 0x90c2b4…0x918d08): thử cột giữa trước (bám dốc), rồi hai cột lùi vào 7.
+                    float? s = Surface(X, Y - Snap, Y + Snap) ?? Surface(X - Inset, Y - Snap, Y + Snap) ?? Surface(X + Inset, Y - Snap, Y + Snap);
                     if (s.HasValue)
                     {
                         Y = s.Value;
@@ -221,25 +226,16 @@ namespace Games.Core.World
                     // Trạng thái 6 (0x8dc864): m.b += d(l); l += 2; l = min(l, a); rồi xét chạm đất.
                     Y += Server(airV);
                     airV = Math.Min(airV + GravityDown, JumpStrength);
-                    if (!TryLand())
-                    {
-                        if (Y >= height)
-                        {
-                            Y = height;
-                            Set(MoveState.Land);
-                        }
-                    }
+                    // Không chạm đất mà rơi quá đáy: sqt.b(sqno) (0x73a048) kẹp m.b + m.d ≤ D cuối tick, và sqss.c trả 0 ngoài lưới
+                    // (0x194e098) nên không bao giờ chạm đất ở đáy: nhân vật vẫn ở trạng thái rơi, nằm ở đáy bản đồ.
+                    if (!TryLand()) ClampBottom();
                     break;
                 }
             }
         }
 
-        /// <summary>
-        /// Đáy bản đồ coi như nền: rơi tới đáy (cột không có đất ở hàng cuối) thì đứng ở đó, không rơi tiếp. Không có cái này thì
-        /// tick sau không thấy mặt đứng nào trong khoảng bám, lại rơi, rồi lại chạm đáy: nhấp nháy rơi/chạm đất mỗi 40 ms. [Suy luận:
-        /// game gốc không cho xuống tới đáy ở các bản đồ đã đo]
-        /// </summary>
-        float? Bottom() => Y >= height - 0.5f ? height : (float?)null;
+        /// <summary>Cột dò đất lùi vào trong hitbox d(5) = 7: m.a + 7 = X − 5,5 và m.a + m.c − 7 = X + 5,5.</summary>
+        const float Inset = Width / 2 - 7;
 
         void StartFall()
         {
@@ -255,8 +251,8 @@ namespace Games.Core.World
         bool TryLand()
         {
             float left = X - Width / 2, right = X + Width / 2;
-            int rowF = (int)Math.Floor(Y / Tile);
-            int rowP = (int)Math.Floor((Y - Server(JumpStrength)) / Tile);
+            int rowF = Row(Y);
+            int rowP = Row(Y - Server(JumpStrength));
             float? land = null;
             if (Is(rowF, Col(right), SlopeUp)) land = (rowF + 1) * Tile - Mod(right);
             else if (Is(rowF, Col(left), SlopeDown)) land = rowF * Tile + Mod(left);
@@ -411,7 +407,7 @@ namespace Games.Core.World
             if (dx < 0)
             {
                 int c = Row(X - Width / 2 - RunSpeed);
-                if (WallLeft(layout.Type(mid, c)))
+                if (WallLeft(TypeAt(mid, c)))
                 {
                     X = (c + 1) * Tile + Width / 2;
                     return;
@@ -420,7 +416,7 @@ namespace Games.Core.World
             if (dx > 0)
             {
                 int c = Row(X + Width / 2 + RunSpeed);
-                if (WallRight(layout.Type(mid, c)))
+                if (WallRight(TypeAt(mid, c)))
                 {
                     X = c * Tile - Width / 2;
                     return;
@@ -432,12 +428,12 @@ namespace Games.Core.World
             if (k == 4)
             {
                 int c = Row(X - Width / 2 - 1);
-                if (WallLeft(layout.Type(Row(Y - 1), c))) X = (c + 1) * Tile + Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = (c + 1) * Tile + Width / 2;
             }
             else if (k == 8)
             {
                 int c = Row(X + Width / 2);
-                if (WallLeft(layout.Type(Row(Y - 1), c))) X = c * Tile - Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = c * Tile - Width / 2;
             }
             X = Math.Max(Width / 2, Math.Min(width - Width / 2, X));
             ClampTop();
@@ -452,14 +448,17 @@ namespace Games.Core.World
             State = s;
         }
 
-        int HeadRow() => (int)Math.Floor((Y - Height + HeadProbe) / Tile);
+        int HeadRow() => Row(Y - Height + HeadProbe);
         /// <summary>Hàng (hoặc cột) như phép chia nguyên của Java: cắt về 0, nên −47…47 đều là 0.</summary>
         static int Row(float v) => (int)(v / Tile);
         static int Col(float x) => (int)Math.Floor(x / Tile);
         static float Mod(float x) => x - (float)Math.Floor(x / Tile) * Tile;
 
         /// <summary>Ô (hàng, cột) có đủ các bit <paramref name="bits"/> không (ngoài bản đồ là không khí).</summary>
-        public bool Is(int row, int col, int bits) => (layout.Type(row, col) & bits) == bits;
+        public bool Is(int row, int col, int bits) => (TypeAt(row, col) & bits) == bits;
+
+        /// <summary>sqss.c(hàng, cột) (0x194e098): ngoài lưới trả 0 (không đứng được, không thang, đầu không qua được).</summary>
+        int TypeAt(int row, int col) => row < 0 || col < 0 || row >= layout.rows || col >= layout.cols ? 0 : layout.Type(row, col);
 
         /// <summary>
         /// Mặt đứng cao nhất có y trong [<paramref name="from"/>, <paramref name="to"/>] ở cột x: mép trên ô đất, hoặc mặt dốc trong ô

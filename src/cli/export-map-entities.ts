@@ -16,7 +16,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from '
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { mapData, npcMenu } from '../protocol/world.ts';
+import { mapData, mapEntities, npcMenu } from '../protocol/world.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const assets = join(root, 'games/Assets/GameAssets');
@@ -37,6 +37,10 @@ function* jsonl(dir: string): Generator<string> {
 interface Npc { id: number; name: string; sheet: number; portrait: number; text: string; options: string[]; measured: boolean }
 const npcs = new Map<number, Npc>();
 const menus = new Map<string, { text: string; options: string[] }>();
+// s2c/43 of protocol 0.0.7 (game 1.1.x): each mob has its element `a` (0 Hỏa, 2 Lôi, 4 Thủy), its type `f` (map sheet
+// 100000 + 10·f, + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins.
+interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number }
+const mobsSeen = new Map<string, MobSeen[]>();
 for (const file of jsonl(join(root, 'captures'))) {
   let lastC2s = -1;
   for (const line of readFileSync(file, 'utf8').split('\n')) {
@@ -53,6 +57,12 @@ for (const file of jsonl(join(root, 'captures'))) {
         if (p.type !== 2 || p.p <= 0 || npcs.has(p.id)) continue;
         npcs.set(p.id, { id: p.id, name: p.name, sheet: p.p, portrait: p.q, text: 'Xin chào', options: ['OK'], measured: false });
       }
+    } else if (d.op === 43) {
+      let m;
+      try { m = mapEntities(payload); } catch { continue; }
+      if (mobsSeen.has(m.mapId) || !m.mobs.length || m.mobs[0].tile === undefined) continue;
+      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; f?: number; tile?: [number, number] }) =>
+        ({ name: x.name, level: x.level, element: x.a, type: x.f ?? -1, col: x.tile![0], row: x.tile![1] })));
     } else if (d.op === 57 && lastC2s === 13) {
       let m;
       try { m = npcMenu(payload); } catch { continue; }
@@ -72,9 +82,19 @@ const atlas = JSON.parse(readFileSync(join(root, 'data/maps.json'), 'utf8')) as 
 const maps = Object.entries(atlas.maps).map(([code, m]) => ({
   id: parseInt(code.slice(1)),
   code,
-  mobs: (m.mobs ?? []).filter(x => x.sprite).map(x => ({
-    name: x.name, level: x.level, sprite: x.sprite!, kind: 0,
-    count: Math.max(0, ...Object.values(x.ids).map(ids => ids.length)),
+  mobs: (m.mobs ?? []).filter(x => x.sprite).map(x => {
+    const seen = mobsSeen.get(code)?.find(s => s.name === x.name);
+    return {
+      name: x.name, level: x.level, sprite: x.sprite!, kind: 0,
+      count: Math.max(0, ...Object.values(x.ids).map(ids => ids.length)),
+      element: seen?.element ?? -1,
+      mapSprite: seen && seen.type >= 0 ? 100000 + 10 * seen.type : -1,
+    };
+  }),
+  // Spawn tiles of one zone as the server sent them (s2c/43 0.0.7), in list order; empty when never captured.
+  spawns: (mobsSeen.get(code) ?? []).map(s => ({
+    name: s.name, level: s.level, kind: 0, element: s.element, mapSprite: s.type >= 0 ? 100000 + 10 * s.type : -1,
+    sprite: m.mobs?.find(x => x.name === s.name)?.sprite ?? -1, col: s.col, row: s.row,
   })),
   bosses: (m.bosses ?? []).filter(b => b.sprite && b.tile).map(b => ({
     name: b.name, level: b.level, sprite: b.sprite!, kind: 2, col: b.tile!.at[0], row: b.tile!.at[1],
@@ -97,8 +117,10 @@ const addSheet = (dir: string, id: number) => {
 for (const dir of ['npcs', 'mobs'])
   for (const id of readdirSync(join(assets, dir)).map(f => /^(\d+)\.png$/.exec(f)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b))
     addSheet(dir, id);
-// The portal swirl: sqij loads sqdw.a(9206), whose .fx and png are both named 9206.
-sheets.push('  - id: 9206', `    image: ${ref(TEXTURE, join(assets, 'vfx/battle/9206.png'))}`, `    fx: ${ref(TEXT, join(assets, 'vfx/battle/9206.fx.bytes'))}`);
+// The portal swirl: sqij loads sqdw.a(9206), whose .fx and png are both named 9206. The element blobs 9000 + element index
+// (lửa, sét, băng): a mob without a walk sheet is drawn with sqdw.a(9000 + kh.c >> 1) (sqir.a(x, y, sqkh, Texture, bool) 0xf10cec).
+for (const id of [9000, 9001, 9002, 9206])
+  sheets.push(`  - id: ${id}`, `    image: ${ref(TEXTURE, join(assets, `vfx/battle/${id}.png`))}`, `    fx: ${ref(TEXT, join(assets, `vfx/battle/${id}.fx.bytes`))}`);
 
 const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400000', 'MonoBehaviour:',
   '  m_ObjectHideFlags: 0', '  m_CorrespondingSourceObject: {fileID: 0}', '  m_PrefabInstance: {fileID: 0}', '  m_PrefabAsset: {fileID: 0}',
@@ -108,6 +130,8 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  nameFont: ${ref(FONT, join(assets, 'fonts/ttf/chelthm.ttf'))}`,
   `  quest: ${ref(TEXTURE, join(assets, 'unclassified/quest.png'))}`,
   `  bubble: ${ref(TEXTURE, join(assets, 'unclassified/i-npc-action-normal.png'))}`,
+  `  signpost: ${ref(TEXTURE, join(assets, 'unclassified/gate.png'))}`,
+  `  elements: ${ref(TEXTURE, join(assets, 'unclassified/elementsicon.png'))}`,
   '  sheets:', ...sheets, ''].join('\n');
 writeFileSync(join(resources, 'MapEntityArt.asset'), asset);
 if (!existsSync(join(resources, 'MapEntityArt.asset.meta')))

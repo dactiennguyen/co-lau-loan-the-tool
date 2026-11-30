@@ -82,7 +82,7 @@ namespace Games.UI.Screens
             {
                 // "Không có nội dung Cẩm nang." trên draw-detail-bg, pad 12. [Đo-bin Java]
                 Panel(root, "Detail", 12, 52, W - 24, H - 64);
-                Label(root, "Empty", "Không có nội dung Cẩm nang.", 16, Ink, false, TextAnchor.MiddleCenter, 12, 52, W - 24, H - 64);
+                Label(root, "Empty", "Không có nội dung Cẩm nang.", 16, Hu.Hex(0x666666) /* sqbw: label.setColor(sqb.f12345a) = (0,4; 0,4; 0,4) [Đo code] */, false, TextAnchor.MiddleCenter, 12, 52, W - 24, H - 64);
                 return;
             }
 
@@ -136,7 +136,9 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Chữ xanh đậm của Cẩm nang (0c1c5a), chữ nội dung 3e3e3e, phần đậm cam c45d13, đường kẻ cbab74 + hình thoi e8bb5f. [Đo ảnh p20]</summary>
-        static readonly Color GuideInk = Hu.Hex(0x0c1c5a), GuideBodyInk = Hu.Hex(0x3e3e3e);
+        // Chữ mục / tiêu đề: sqb.p 0b1b59 (com.g.i.sqk: new sqc(…, sqb.f12360p, …)); chữ nội dung: com.g.i.sqf.f4350a = new
+        // Color(0x3c3c3cff) (clinit 1397) [Đo code]. Màu cam của phần đậm chưa thấy trong code: đo ảnh c45d13 [Đo ảnh].
+        static readonly Color GuideInk = Hu.Hex(0x0b1b59), GuideBodyInk = Hu.Hex(0x3c3c3c);
 
         /// <summary>
         /// Vẽ các khối của một mục từ trên xuống, trả chiều cao đã dùng. Ảnh p20: tiêu đề đậm 22 ở x 27 tâm y 32,7; đường kẻ ngang y 56 có

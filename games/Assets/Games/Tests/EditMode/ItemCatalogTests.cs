@@ -31,9 +31,10 @@ namespace Games.Tests
         [Test]
         public void Stat_lines_follow_the_it0_formats()
         {
-            Assert.AreEqual("+7 phòng thủ", Catalog.StatText(6, 7));
-            Assert.AreEqual("+4% chí mạng", Catalog.StatText(8, 4));
-            Assert.AreEqual("+58 sinh lực", Catalog.StatText(9, 58));
+            Assert.AreEqual("+ 7 phòng thủ", Catalog.StatText(6, 7));
+            Assert.AreEqual("+ 4% chí mạng", Catalog.StatText(8, 4));
+            Assert.AreEqual("+ 58 sinh lực", Catalog.StatText(9, 58));
+            Assert.AreEqual("+ 62 sức tấn công", Catalog.StatText(5, 62)); // ảnh máy 02-worn-weapon
         }
 
         [Test]

@@ -62,7 +62,7 @@ namespace Games.UI.Screens
                 Image stamp = Hu.Img(row.transform, "Claimed", "unclassified/stamp_claimed", 233, 9, 57, 25);
                 stamp.rectTransform.localEulerAngles = new Vector3(0, 0, 8);
             }
-            else if (m.gift) Label(row.transform, "Gift", "quà", 13, Hu.Hex(0xF0A000), false, TextAnchor.MiddleRight, 232, 6, 60, 18);
+            else if (m.gift) Label(row.transform, "Gift", "quà", 13, new Color32(0xff, 0xa5, 0x00, 0xff), false, TextAnchor.MiddleRight, 232, 6, 60, 18);
         }
 
         // ------------------------------------------------------------------------------------------------ Khu vực (16)
@@ -76,7 +76,7 @@ namespace Games.UI.Screens
             HudState s = hud.State;
             RectTransform f = Dialog("Zone", "Khu vực", 316, 78, 435, 335, 2, 1, 3, 4);
             Label(f, "Map", hud.MapName, 16, Ink, false, TextAnchor.MiddleLeft, 17.6f, 49, 250, 20);
-            Label(f, "Current", "Khu vực: " + s.zone, 16, Hu.Hex(0xF0A000), false, TextAnchor.MiddleRight, 217.6f, 49, 200, 20);
+            Label(f, "Current", "Khu vực: " + s.zone, 16, new Color32(0xff, 0xa5, 0x00, 0xff), false, TextAnchor.MiddleRight, 217.6f, 49, 200, 20);
             Panel(f, "Inner", 19.8f, 69.8f, 397.8f, 246.6f);
             RectTransform list = Scroll(f, "Zones", 19.8f, 69.8f, 397.8f, 246.6f, out _);
             int rows = (s.zoneCount + 1) / 2;
@@ -86,7 +86,7 @@ namespace Games.UI.Screens
                 float x = i % 2 == 0 ? 12.2f : 206.7f, y = 12.9f + 54 * (i / 2);
                 Image cell = Card(list, "Zone " + i, "ui/x1/row_card", x, y, 175.6f, 46.7f);
                 Image box = Hu.Img(cell.transform, "Number", "ui/x1/slot_zone", 0, 0, 48, 46.7f);
-                Hu.Txt(box.transform, "N", i.ToString(), 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 48, 46.7f, Edge.TL, 1, Hu.Hex(0x4a3000));
+                Hu.Txt(box.transform, "N", i.ToString(), 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 48, 46.7f, Edge.TL, 1, Color.black); // chelthmbd18 viền BLACK [Đo code com.g.t.sqgc.draw]
                 int pop = i < s.zonePopulation.Length ? s.zonePopulation[i] : 0;
                 Label(cell.transform, "Population", $"Dân số: {pop}/{s.zoneCapacity}", 16, Ink, false, TextAnchor.MiddleLeft, 54, 0, 120, 46.7f);
                 Hu.Click(cell, () => { Close(); hud.SelectZone(zone); });
@@ -275,21 +275,19 @@ namespace Games.UI.Screens
         {
             Hu.Nine(page, "Trough", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 68.8f, 878.7f, 344.2f);
             Image label = Hu.Img(page, "Today", "ui/gift_label_gold", 350, 83, 230, 28);
-            Hu.Txt(label.transform, "Text", "Quà hôm nay", 15, Hu.Hex(0x6a3a00), true, TextAnchor.MiddleCenter, 0, 0, 230, 28);
+            Hu.Txt(label.transform, "Text", "Quà hôm nay", 15, Hu.Hex(0x5c2e16) /* HUD group B: com.g.g.sqd.a [Đo code] */, true, TextAnchor.MiddleCenter, 0, 0, 230, 28);
             // Thẻ ngày: gift_card_done (đã điểm danh, dấu tích) / gift_card_on (hôm nay), 292 × 404 ×2 vẽ 126 × 176 (đo 51…177 ×
             // 124…300, đúng tỉ lệ ảnh). Rương checkin_chest giữa vòng tròn. [Đo-ảnh 20]
             Hu.Img(page, "DayCard", s.checkedIn ? "ui/gift_card_done" : "ui/gift_card_on", 51.4f, 124.5f, 126, 176);
-            Hu.Txt(page, "Day", "Ngày " + s.checkinDay, 15, Hu.Hex(0x5a3a2a), true, TextAnchor.MiddleCenter, 64.4f, 136, 100, 20);
+            Hu.Txt(page, "Day", "Ngày " + s.checkinDay, 15, Hu.Hex(0x5c2800) /* sqd.e [Đo code] */, true, TextAnchor.MiddleCenter, 64.4f, 136, 100, 20);
             Hu.Img(page, "Chest", "unclassified/checkin_chest", 87, 186, 55, 53);
-            Hu.Txt(page, "Can", "Có thể nhận được", 14, Hu.Hex(0xB04A2A), true, TextAnchor.MiddleCenter, 450, 128, 200, 20);
-            for (int i = 0; i < 10; i++)
-            {
-                float x = 414.5f + 55.6f * (i % 5), y = 152 + 92 * (i / 5);
-                Card(page, "Reward " + i, "ui/x1/row_card", x, y, 46, 46);
-            }
-            Btn(page, s.checkedIn ? "Đã điểm danh" : "Điểm danh", !s.checkedIn, 394.5f, 360, 138.8f, 33.6f, null);
+            Hu.Txt(page, "Can", "Có thể nhận được", 14, Hu.Hex(0x82321e) /* sqd.b [Đo code] */, true, TextAnchor.MiddleCenter, 450, 128, 200, 20);
+            CheckinCells(page, s); // HUD group B: 10 quà ngày (HudWelfareB)
+            // Nút vàng btn_yellow "Điểm danh" / btn_yellow_disabled "Đã điểm danh" (ảnh p07, 20). [Đo ảnh]
+            GiftBtn(page, s.checkedIn ? "Đã điểm danh" : "Điểm danh", s.checkedIn ? "ui/btn_yellow_disabled" : "ui/btn_yellow", false,
+                394.5f, 360, 138.8f, 33.6f, null);
             Hu.Nine(page, "Month", "ui/gift_trough", 24, 24, 24, 24, 22.3f, 435, 878.7f, 44);
-            Hu.Txt(page, "MonthLabel", "Mốc tháng", 15, Hu.Hex(0x5a3a2a), true, TextAnchor.MiddleLeft, 38, 440, 200, 22);
+            Hu.Txt(page, "MonthLabel", "Mốc tháng", 15, Hu.Hex(0x5c2e16) /* sqd.a [Đo code] */, true, TextAnchor.MiddleLeft, 38, 440, 200, 22);
         }
 
         // ------------------------------------------------------------------------------------------------ Bản đồ thế giới (14)

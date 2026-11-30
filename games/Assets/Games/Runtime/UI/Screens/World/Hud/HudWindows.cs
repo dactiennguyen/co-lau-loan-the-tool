@@ -13,10 +13,10 @@ namespace Games.UI.Screens
     sealed partial class HudWindows
     {
         /// <summary>Chữ xanh đậm trong cửa sổ (đo ảnh 01: tên, ID, nhãn chỉ số).</summary>
-        public static readonly Color Ink = Hu.Hex(0x1C2A5E);
+        public static readonly Color Ink = Hu.Hex(0x0b1b59); // [Đo code] bảng màu com.tlgdx.twelvelord.sqb.p = "0b1b59" (clinit 0x2544304)
         /// <summary>Tiêu đề nhóm của Menu ("Nhân vật", "Xã hội"…), xanh nhạt. [Đo-ảnh 07]</summary>
-        public static readonly Color GroupInk = Hu.Hex(0x4A78B8);
-        public static readonly Color Muted = Hu.Hex(0x5A6680);
+        public static readonly Color GroupInk = Hu.Hex(0x416cae); // [Đo code] com.tlgdx.twelvelord.sqb.n = "416cae"
+        public static readonly Color Muted = Hu.Hex(0x5f6b85); // [Đo code] "5f6b85" (bảng chuỗi com.g.r.sqa, com.g.p.sqcj, com.g.a.sqn)
 
         readonly RectTransform hudRoot;
         readonly WorldHud hud;
@@ -82,7 +82,7 @@ namespace Games.UI.Screens
             Corners(f, fw, fh);
             const float plateW = 224;
             Image plate = Hu.Nine(f, "TitlePlate", "ui/x1/title_plate", 20, 20, 8, 8, (fw - plateW) / 2, -4 + growT * 0, plateW, 35);
-            Hu.Txt(plate.transform, "Title", title, 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, 35, Edge.TL, 1, Hu.Hex(0x123a78));
+            Hu.Txt(plate.transform, "Title", title, 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, 35, Edge.TL, 1, Color.black); // chelthmbd18: trắng viền BLACK [Đo code com.mh.sqey]
             RectTransform content = Hu.Node(f, "Content", growL, growT, w, h);
             // Nút đóng btn_close vẽ 34 × 34 sát góc trên-phải khung (phần thấy được đo ~27,5, ảnh 09 và 01).
             Image close = Hu.Img(f, "Close", "ui/x1/btn_close", fw - 34, 0, 34, 34);
@@ -114,7 +114,7 @@ namespace Games.UI.Screens
             string key = blue ? "ui/x1/btn_blue" : "ui/x1/btn_gray";
             Image bg = Hu.Nine(parent, label, key, 14, 14, 12, 12, x, y, w, h);
             Hu.Txt(bg.transform, "Label", label, 16, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, 1,
-                blue ? Hu.Hex(0x123a78) : Hu.Hex(0x3a3a3a));
+                Color.black); // TextButton btn-*-bd-16: chelthmbd16 trắng viền BLACK [Đo code com.g.sqe.a()]
             return Hu.Click(bg, click);
         }
 
@@ -123,7 +123,7 @@ namespace Games.UI.Screens
         {
             Image bg = Hu.Nine(parent, label, active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 10, x, y, w, h);
             Hu.Txt(bg.transform, "Label", label, 16, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, 1,
-                active ? Hu.Hex(0x7a4a00) : Hu.Hex(0x123a78));
+                Color.black); // btn-tab / btn-tab-active: chelthmbd16 trắng viền BLACK [Đo code com.g.sqe.a()]
             Hu.Click(bg, click);
             return bg;
         }
@@ -132,7 +132,7 @@ namespace Games.UI.Screens
         {
             tab.sprite = Hu.Art != null ? Hu.Art.Sliced(active ? "ui/x1/tab_active" : "ui/x1/tab", 14, 14, 14, 10) : null;
             var o = tab.GetComponentInChildren<Outline>();
-            if (o != null) o.effectColor = active ? Hu.Hex(0x7a4a00) : Hu.Hex(0x123a78);
+            if (o != null) o.effectColor = Color.black;
         }
 
         static RectTransform Scroll(Transform parent, string name, float x, float y, float w, float h, out ScrollRect scroll)

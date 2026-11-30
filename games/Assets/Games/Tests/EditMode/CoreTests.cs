@@ -475,6 +475,32 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Stays_on_a_ledge_while_an_inset_column_is_over_ground_then_falls()
+        {
+            // Field: đất hàng 6 khắp nơi; nền hàng 3 cột 5–9. Mép trái nền ở x = 240: cột dò m.a + m.c − 7 = X + 5,5.
+            var b = new PlatformBody(Field(), 7 * 48, 3 * 48);
+            b.X = 240 - 5;
+            b.Step(0, false);
+            Assert.AreEqual((MoveState.Stand, 3 * 48f), (b.State, b.Y), "cột dò phải còn trên nền");
+            b.X = 240 - 6;
+            b.Step(0, false);
+            Assert.AreEqual(MoveState.Fall, b.State, "cả hai cột dò ra ngoài nền: rơi");
+        }
+
+        [Test]
+        public void Falling_past_the_lowest_row_stays_falling_at_the_map_bottom()
+        {
+            // Cột không có đất: sqt.b kẹp chân ở đáy (D), sqss.c ngoài lưới trả 0 nên không chạm đất, vẫn trạng thái rơi.
+            MapLayout l = Field();
+            for (int r = 0; r < l.rows; r++) l.types[r * l.cols + 0] = 15;
+            var b = new PlatformBody(l, 20, 48);
+            for (int i = 0; i < 100; i++) b.Step(0, false);
+            Assert.AreEqual((MoveState.Fall, l.rows * 48f), (b.State, b.Y));
+            b.Step(0, true);
+            Assert.AreEqual(MoveState.Fall, b.State, "đang rơi thì không nhảy được");
+        }
+
+        [Test]
         public void A_ladder_up_to_row_0_stops_at_the_map_top_and_stays_on_the_ladder()
         {
             // Thang cột 5 từ hàng 0 tới hàng 7 (không có ô 51): hàng (m.b + d(10))/48 chia nguyên kiểu Java vẫn là 0, sqt.b kẹp m.b ≥ 0.
@@ -520,6 +546,55 @@ namespace Games.Tests
             Assert.IsTrue(PlatformBody.WallLeft(0x48) && PlatformBody.WallRight(0x48));
             Assert.IsFalse(PlatformBody.WallRight(89), "dốc lên bên phải (0x41) không chặn khi đi phải");
             Assert.IsFalse(PlatformBody.WallLeft(90), "dốc xuống bên phải (0x42) không chặn khi đi trái");
+        }
+    }
+
+    public class MapFloorTests
+    {
+        static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
+
+        /// <summary>Thả nhân vật ở mỗi 3 cột rồi chạy hết bản đồ hai chiều, mọi lưới server: không bao giờ ra ngoài bản đồ (sqt.b kẹp).</summary>
+        [Test]
+        public void Walking_every_floor_never_leaves_the_map()
+        {
+            string dir = MapsDir();
+            if (!System.IO.Directory.Exists(dir)) Assert.Ignore("Không thấy " + dir + " (đặt CLLT_MAPS_DIR)");
+            var cliffs = new System.Collections.Generic.HashSet<string>();
+            foreach (string f in System.IO.Directory.GetFiles(dir, "*.bin"))
+            {
+                MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
+                float h = l.rows * 48f, w = l.cols * 48f;
+                foreach (int dirX in new[] { 1, -1 })
+                    for (int start = 0; start < l.cols; start += 3)
+                    {
+                        var b = new PlatformBody(l, start * 48 + 24, 48);
+                        for (int i = 0; i < 400 && !b.Grounded; i++) b.Step(0, false);
+                        for (int i = 0; i < 3000; i++)
+                        {
+                            b.Step(dirX, false);
+                            Assert.LessOrEqual(b.Y, h, System.IO.Path.GetFileName(f) + ": chân dưới đáy bản đồ");
+                            Assert.GreaterOrEqual(b.Y, PlatformBody.Height);
+                            if (b.Y >= h) { cliffs.Add(System.IO.Path.GetFileNameWithoutExtension(f) + ":" + (int)(b.X / 48)); break; }
+                            if (b.X <= 13 || b.X >= w - 13) break;
+                        }
+                    }
+            }
+            // Các chỗ tới đáy đều là vách 1 ô có ô mép 25/26 (M1 cột 39, 48, 94, 114; M5 cột 54): code 1.1.2 đọc được không leo bậc
+            // và ô 25/26 không có bit tường, nên rơi xuống đáy và nằm đó (trạng thái rơi). Xem docs/app/events/06-map-mobs.md#đi-lại.
+        }
+
+        [Test]
+        public void M1_one_tile_ledge_with_edge_tile_26_drops_to_the_map_bottom_as_the_code_reads()
+        {
+            string file = System.IO.Path.Combine(MapsDir(), "M1.bin");
+            if (!System.IO.File.Exists(file)) Assert.Ignore("Không thấy " + file + " (đặt CLLT_MAPS_DIR)");
+            MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
+            Assert.AreEqual((27, 26, 15), (l.Type(22, 38), l.Type(21, 39), l.Type(22, 39)), "đáy thung lũng, ô mép bậc, khoảng trống dưới bậc");
+            var b = new PlatformBody(l, 36 * 48 + 24, 22 * 48);
+            Assert.AreEqual(MoveState.Stand, b.State);
+            for (int i = 0; i < 20; i++) b.Step(1, false);
+            Assert.AreEqual((MoveState.Fall, l.rows * 48f), (b.State, b.Y), "đi xuyên ô 26 rồi rơi, kẹp ở đáy, không chạm đất");
         }
     }
 

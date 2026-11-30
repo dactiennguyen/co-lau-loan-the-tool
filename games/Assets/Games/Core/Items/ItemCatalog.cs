@@ -107,10 +107,13 @@ namespace Games.Core.Items
 
         public string Name(int id) => Get(id)?.name ?? "Vật phẩm " + id;
 
-        /// <summary>Một dòng chỉ số theo mẫu it0: <c>"# phòng thủ"</c> → <c>"+7 phòng thủ"</c>, <c>"#% chí mạng"</c> → <c>"+3% chí mạng"</c>.</summary>
+        /// <summary>
+        /// Một dòng chỉ số theo mẫu it0, như com.mh.s.sqj.a() vẽ trong bảng chi tiết: <c>"# phòng thủ"</c> → <c>"+ 7 phòng thủ"</c>,
+        /// <c>"#% chí mạng"</c> → <c>"+ 3% chí mạng"</c> (dấu, cách, số; ảnh máy "+ 62 sức tấn công"). [Đo-ảnh 02-worn-weapon]
+        /// </summary>
         public string StatText(int stat, int value)
         {
-            string number = (value >= 0 ? "+" : "") + value.ToString(CultureInfo.InvariantCulture);
+            string number = (value >= 0 ? "+ " : "- ") + Math.Abs(value).ToString(CultureInfo.InvariantCulture);
             if (!statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return number + " (chỉ số " + stat + ")";
             int at = f.IndexOf('#');
             return at < 0 ? number + " " + f : f.Substring(0, at) + number + f.Substring(at + 1);

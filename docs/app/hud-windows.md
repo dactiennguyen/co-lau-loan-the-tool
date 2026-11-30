@@ -230,6 +230,92 @@ Màu chữ đo được [Đo-ảnh]:
   (thêm, không đổi trường cũ): `clanLeader`, `clanCapacity`, `clanPrestigeNext`, `clanFundMax`, `clanDonated`, `clanDonateMax`,
   `clanRaid*`, `clanBoss*`, `clanGoals`, `clanLogs`, `ClanMember.online`.
 
+## Màu và font theo code
+
+Kiểm 30/11 theo yêu cầu "màu đọc từ code". Nhãn: **[Đo code]** là giá trị đọc trong binary (kèm lớp hay địa chỉ); **[Đo ảnh]** là
+giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép sang `scratchpad/hudart/`):
+- `strref.py colors '<mẫu lớp>'`: in các màu tĩnh libGDX (`WHITE`, `FOREST`…), chuỗi hex, font `com.mh.sqey` mà từng hàm native đọc.
+- `strref.py rgb '<mẫu lớp>'`: in các màu dựng bằng hàm `(III)Color`.
+- `annot.py ĐỊA_CHỈ SỐ_LỆNH GOT`: in đoạn mã native kèm chuỗi.
+
+### Code đặt màu theo những cách nào
+
+- **Font** (`com.mh.sqey`, hàm dựng Java): mọi font vẽ chữ **trắng**, màu thật do chỗ vẽ nhuộm (Label, `font.setColor`).
+
+  | Tên font | Mặt chữ, cỡ | Viền / bóng |
+  |---|---|---|
+  | `chelthm14/16/18` | chelthm 14 / 16 / 18 | không viền |
+  | `chelthmbd14/16/18` | chelthm 14 / 16 / 18 | viền `Color.BLACK` (độ 0,1 / 0,2 / 0,5) |
+  | `chelthmsd12/14` | chelthm 12 / 14 | bóng màu bảng `sqb.v` |
+  | `chelthmbrown14` | chelthm 14, màu nâu riêng | có viền |
+  | `regular14/16/18` | chelthm_regular | không viền |
+  | `azuki24`, `azukibd16/24` | azuki | `bd`: viền BLACK |
+  | `barmeneb18` | barmene_bold 18 | |
+  | `rocket24*` | playfull_rocket 24, màu RED / BLACK / PURPLE / GREEN / ORANGE / GOLD / BLUE | viền trắng |
+
+- **Skin** (`com.g.sqe.a()`, 0x26513e0):
+  - LabelStyle `lb-white-*` = chelthm14/16/18 WHITE.
+  - `lb-while-bd-*` = chelthmbd14/16/18 WHITE.
+  - `lb-regular-*` = regular WHITE.
+  - TextButton (`btn-*-bd-16`, `btn-tab*`) dùng chelthmbd16 WHITE.
+  - Vì vậy **tiêu đề cửa sổ, chữ nút, chữ tab đều trắng viền đen** [Đo code; Đo ảnh: điểm tối nhất của viền là 000000 ở p10, p13,
+    p16, p18, 00-map].
+- **Bảng màu chung** `com.tlgdx.twelvelord.sqb` (clinit 0x2544304, `Color.valueOf` theo thứ tự trường):
+  - `n` 416cae, `p` 0b1b59, `r` fe0000, `s` ff7f00, `t` 165526, `u` b4cce0, `w` 0f7a24, `x` 1565c0, `y` 8e24aa; `a` =
+    `new Color(0,4; 0,4; 0,4; 1)` (666666), `v` = `new Color(0, 0, 0, 0,75)` (đen 75 %, nên bóng của `chelthmsd*` là đen mờ).
+    Đã dò từng lệnh `SetStaticObjectField` sau `Color.valueOf` (30/11, xem [Bảng vật phẩm](#bảng-vật-phẩm-màu-theo-code)) [Đo code].
+  - Thêm các chuỗi hex `d70000`, `dff712`, `eab308`, `b97611`, `00a900`, `e6ded1`, `d9c8b3`, `555555`, `837d76`, `077cef`, `06081a`.
+- **Màu riêng của lớp:**
+  - chuỗi hex trong bảng chuỗi: `com.g.r.sqa` và `com.g.p.sqcj` (1f8a3a, 5f6b85, d06a10, 26324f, cc2f27), `com.g.t.sqba` (màu kênh chat);
+  - màu tĩnh libGDX đọc trong hàm vẽ;
+  - `com.g.g.sqag` dựng màu bằng `sqag.a(r, g, b)`: thanh ghi r = w8, g = w4, b = w9, đã kiểm bằng 3 màu đo trên p16.
+- **Lớp không đọc được màu:** nhiều lớp đọc màu qua jfieldID đã cache (cfields), không để lại tên trường. Ở những lớp này, giá trị
+  lấy từ bảng màu hay màu riêng gần nhất với màu đo trên ảnh ("[Đo code giá trị, Đo ảnh chỗ dùng]").
+
+### Màu đã đổi theo code
+
+| Chỗ | Cũ | Mới | Nguồn |
+|---|---|---|---|
+| Chữ xanh đậm chung `HudWindows.Ink` (mọi cửa sổ) | 1C2A5E | **0b1b59** | `sqb.p` [Đo code giá trị; ảnh 0c1c5a] |
+| Tiêu đề nhóm Menu `GroupInk` | 4A78B8 | **416cae** | `sqb.n` [Đo code giá trị] |
+| Chữ phụ `Muted` | 5A6680 | **5f6b85** | hex của `com.g.r.sqa`, `com.g.p.sqcj`, `com.g.a.sqn` [Đo code] |
+| Viền chữ tiêu đề cửa sổ (`Dialog`) | 123a78 | **000000** | chelthmbd18 viền BLACK [Đo code + Đo ảnh] |
+| Viền chữ nút `Btn`/`BtnA`, tab `Tab`/`SetTab` | 123a78 / 3a3a3a / 7a4a00 / … | **000000** | chelthmbd16 [Đo code + Đo ảnh] |
+| HUD: viền chữ HP, EXP, cấp | 2a0c0c / 0c200c / 14203c | **000000** | chelthmbd14 [Đo code font; Đo ảnh viền đen] |
+| HUD: tên nhiệm vụ / mục tiêu / "Ấn để tìm đường" | FFD21F / 1EE61E / C8C8C8 | **ffd700 / 00ff00 / bfbfbf** | `Color.GOLD`, `GREEN`, `LIGHT_GRAY` trong `com.g.t.sqeb.k/m/n/a` [Đo code] |
+| Khu vực: "Khu vực: N" | F0A000 | **ffa500** | `Color.ORANGE` trong `com.g.e.sqks.draw` [Đo code] |
+| Khu vực: viền số khu | 4a3000 | **000000** | chelthmbd18 trong `com.g.t.sqgc.draw` [Đo code + Đo ảnh 16] |
+| Thư: chữ "quà" | F0A000 | **ffa500** | `Color.ORANGE` trong `com.g.t.sqdf.e` [Đo code] |
+| Bản thân: viền chữ thanh HP/EXP/thể lực | 202020 | **000000** | chelthmbd [Đo code font] |
+| Nạp: nhãn "Lượng hiện có:", số | 5d2f16 / 5b2e16 | **5c2e16** | `sqag` clinit 0x3025a0c [Đo code] |
+| Nạp: tên gói "Gói n" | 4b2c18 | **4a2c18** | như trên [Đo code] |
+| Nạp: dòng ghi chú | 82331f | **82321e** | như trên [Đo code] |
+| Nạp: viền tiêu đề, nút giá, HOT, Tặng thêm | 5a2a10 / 3a2408 / … | **000000** | chelthmbd [Đo code + Đo ảnh p16] |
+| Tự động, Bạn bè (tên), Sứ quân (tên, nhãn chỉ số) | 0c1c5a / 0e1e5c / 192863 | **0b1b59** | `sqb.p` [Đo code giá trị] |
+| Sứ quân: số liệu, cáo thị, "Cấp …", "Chủ soái" | 34405b / 38445e | **26324f** | `com.g.p.sqcj` [Đo code] |
+| Sứ quân: dòng phụ | 727e95 | **5f6b85** | `com.g.p.sqcj` [Đo code] |
+| Sứ quân: tên thành viên thường | d06b11 | **d06a10** | `com.g.p.sqcj` [Đo code] |
+| Sứ quân: "Đã đạt" | 31934b | **1f8a3a** | `com.g.p.sqcj` [Đo code] |
+| Sổ danh hiệu: "Chưa có", mô tả, "Cách lấy" | 767c87 / 3d4964 / d17b2e | **5f6b85 / 26324f / d06a10** | hex `com.g.r.sqa` [Đo code] |
+| Bạn bè: "Lv n - Đang online" / offline | 2f9131 / 727e95 | **228b22 / bfbfbf** | `Color.FOREST`, `LIGHT_GRAY` trong `com.g.a.sqc.a` [Đo code] |
+| Nhiệm vụ: tên / bước xong / bước đang làm / còn lại, mô tả | fd0d0e / c1c2c3 / 309232 / 0d0e0f | **fe0000 / bfbfbf / 228b22 / 000000** | `sqb.r`; `com.g.t.sqcn.draw` dùng `BLACK`; LIGHT_GRAY, FOREST [Đo code giá trị] |
+
+### Đã đúng, hay còn theo ảnh
+
+- **Đã khớp code, không đổi:**
+  - Màu kênh chat (`com.g.t.sqba`: d6d6d6, ffb347, 9fd3ff, 8fe07a, ff9ac1, ff7a6e) [Đo code].
+  - Chữ trắng của HUD, ô Khu, nhãn hàng sự kiện (`WHITE` trong `com.g.t.sqfq`) [Đo code].
+  - Font của dòng danh hiệu: chelthm16 cho tên, regular14 cho trạng thái (`com.g.r.sqm.draw`). Chi tiết: chelthm18, regular14 [Đo code].
+  - Bạn bè: regular18 (`com.g.a.sqc.a`). Nạp: chelthm14/16/18 (`com.g.g.sqag`) [Đo code].
+- **Còn theo ảnh** [Đo ảnh]: tên bản đồ EDEDED, nhãn icon Menu 1E3C78, khung thông tin nhân vật (lớp J2ME `com.mh.o.*` không có
+  hằng màu đọc được), Bạch Hổ (đỏ E02020, xanh 2040D0, cam F08000; `com.g.e.sqjv` chỉ đọc `DARK_GRAY`), Bảo điển, Sự kiện, ô chọn
+  Cài đặt 3a2400.
+- **Chưa dùng tới:** `FIREBRICK` của `com.g.t.sqdf.e` (trạng thái thư), `RED`/`ORANGE` của `com.g.t.sqgc.draw` (khu đông người),
+  `GREEN`/`SCARLET` của `com.g.t.sqc`, `ORANGE` của `com.g.t.sqg.n`. Chưa biết chỗ dùng nên chưa đổi.
+- **Cỡ chữ:** cỡ trong code (14/16/18) là cỡ font msdf của game. Remake giữ cỡ Unity đã khớp bề rộng chữ trên ảnh.
+- **Bóng chữ:** nhãn hàng sự kiện dùng `chelthmsd12`, tức bóng màu `sqb.v`, không phải viền. Remake vẫn vẽ viền đen vì chưa chắc
+  trường `v` ứng với màu nào.
+
 ## Bản thân: thứ tự ảnh chờ ô trang bị
 
 Đã kiểm ngày 30/11 trên `captures/ui1-2026-11-29/01-avatar.png`: so icon các món đang mặc với `data/icons` và `data/items.json`.
@@ -295,7 +381,7 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 | Phần | Giá trị | Nguồn |
 |---|---|---|
 | Khung | 89…978 × 22…472 (889 × 450) | [Đo ảnh] |
-| Tab | Mua / Bán / Đang bán 114 × 31, bước 117,8, từ (19,4; 43,6); trên máy mỗi tab có hình (giỏ, túi, thẻ giá) | [Đo ảnh]; tên ảnh hình tab chưa tìm được |
+| Tab | Mua / Bán / Đang bán 114 × 31, bước 117,8, từ (19,4; 43,6); hình `mk_tab_buy` / `mk_tab_sell` / `mk_tab_listing` 25 bên trái chữ | [Đo ảnh]; tên hình [Đo-bin sqh.aN/aO/aP] |
 | Hàng mục | chip `ui/x1/btn_yellow` (đang chọn) / `btn_gray` 116 × 25,6, bước 122, từ (20,5; 83,6), chữ trắng đậm viền | [Đo ảnh] |
 | Danh sách | `panel_list` (19,4; 115,8) 853 × 228; vùng cuộn hụt 12 ở đáy; món 2 cột, thẻ `row_card` 396 × 66,7 ở x 36 / 441,6, bước 76 | [Đo ảnh] |
 | Thẻ món | ô hình 47 ở (9,4; 9,4); tên 0c1c5a 17 ở x 63,9 tâm y 16; "Giá: N" ff0101 17 tâm y 36 + hình Xu 22; thời gian còn ("23h:51m:25s") fe7f01 17 canh phải x 387. Không có tên người bán | [Đo ảnh] |
@@ -376,15 +462,109 @@ G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá
 - `GroupPack.rewards`;
 - `worldChatPrice` mặc định 1 (theo ảnh).
 
+### Bảng màu nhóm B
+
+Rà lại ngày 30/11: mọi màu chữ và màu nền của các cửa sổ nhóm B lấy từ code nếu tìm được. Ba cách đọc, đều tĩnh trên `libgdx-flashds.so` 1.1.2:
+
+1. **Đối số hằng của hàm dựng màu.** Theo dõi `mov`/`movk` và ô ngăn xếp tới lệnh gọi, rồi đọc ba đối số.
+2. **Chuỗi `Color.valueOf`.** Mỗi lớp có bảng `cstrings`, dựng trong `register_methods` từ gốc chuỗi `0x3a1b300` cộng độ lệch. Theo dõi `ldr x?, [cstrings, i]` tới lệnh gọi `valueOf`.
+3. **Mã Java.** Ví dụ `label.setColor(sqb.f12360p)` hay `textFieldStyle.messageFontColor = Color.LIGHT_GRAY`.
+
+Script làm việc nằm trong scratchpad của phiên (`jt.py`, `track.py`, `nf.py`).
+
+Thứ tự gán field trong clinit lấy theo thứ tự khai báo mà jadx in ra. Đó là thứ tự trình biên dịch Java sinh mã, và các cặp kiểm được đều khớp: `n = valueOf(m)` "416cae", `p = valueOf(o)` "0b1b59".
+
+**com.tlgdx.twelvelord.sqb** (clinit 884):
+
+| Field | Màu | Cách dựng |
+|---|---|---|
+| f12345a | 666666 | `new Color(0,4; 0,4; 0,4; 1)` |
+| f12358n | 416cae | `valueOf` |
+| f12360p | 0b1b59 | `valueOf` |
+| r | fe0000 | `valueOf` |
+| f12362s | ff7f00 | `valueOf` |
+| f12363t | 165526 | `valueOf` |
+| f12364u | b4cce0 | `valueOf` |
+| f12365v | 000000, alpha 0,75 | `new Color(0, 0, 0, 0,75)` |
+| f12366w | 0f7a24 | `valueOf` |
+| f12367x | 1565c0 | `valueOf` |
+| f12368y | 8e24aa | `valueOf` |
+
+[Đo code]
+
+**com.g.g.sqd**, màu của Phúc lợi (clinit 1292, 12 lần gọi `sqd.a(r, g, b)`) [Đo code]:
+
+| Field | Màu |
+|---|---|
+| f3807a | 5c2e16 |
+| f3808b | 82321e |
+| f3809c | 826450 |
+| f3810d | fff4d6 |
+| f3811e | 5c2800 |
+| f3812f | 4a2c18 |
+| f3813g | ffd640 |
+| f3814h | 96281e |
+| f3815i | 6e503c |
+| f3816j | 96877d |
+| f3817k | 6e320a |
+| f3818l | ffffff |
+
+Java xác nhận hai chỗ dùng: ô Giftcode có `fontColor = sqd.f3807a` và `messageFontColor = sqd.f3809c`. Các chỗ dùng khác gán theo ảnh: mỗi màu đo trên ảnh trùng đúng một màu trong bảng.
+
+**com.g.t.sqba**, khung chat nhỏ (clinit 1665, `valueOf` theo thứ tự) [Đo code]:
+
+- o = 9fd3ff, màu tên.
+- `sqba.a(kênh)` (native a19, bảng nhảy `kênh − 2`): 2 → p d6d6d6, 3 → q ffb347, 4 → r 8fe07a, 5 → s ff9ac1, kênh khác → t ff7a6e.
+- Ô nhập: `fontColor = Color.WHITE`, `messageFontColor = Color.LIGHT_GRAY` (Java).
+
+Số kênh ↔ tên: chỉ 4 = Sứ quân là chắc (ảnh 28 có "[Sứ quân]" màu 8fe07a). Các kênh còn lại theo thứ tự tab [Suy luận].
+
+**Lớp khác** [Đo code]:
+
+- `com.g.i.sqf.f4350a = new Color(0x3c3c3cff)`: chữ nội dung Cẩm nang.
+- `com.g.a.sqj` dùng `Color.GRAY`: chữ "Đạt lúc" của BXH.
+- Skin `com.g.sqe`: TextField có `messageFontColor = DARK_GRAY`.
+- `com.g.i.sqk`: nhãn mục Cẩm nang là `sqb.f12360p`.
+- `com.g.e.sqbw`: chữ rỗng là `sqb.f12345a`.
+
+| Chỗ | Trước | Sau | Nguồn |
+|---|---|---|---|
+| Chữ xanh đậm của cả nhóm B: nhãn, tên, đầu bảng, tên món, chữ tin chat | 1c2a5e / 0c1c5a (đo) | 0b1b59 | sqb.p [Đo code]; chữ tin chat [Suy luận] |
+| Giá "Giá: N", "Trang n/N" (Chợ trời) | ff0101 / fe0505 (đo) | fe0000 | sqb.r [Đo code] |
+| Thời gian còn (Chợ trời) | fe7f01 | ff7f00 | sqb.s [Đo code] |
+| Tên món theo phẩm chất 1/2/3 | 1f9a2e / 2a62d0 / 9a2fc8 | 0f7a24 / 1565c0 / 8e24aa | sqb.w/x/y [Đo code]; gán phẩm chất [Suy luận] |
+| Số tiền (Chợ trời), số hạng ≥ 4 (BXH), "Chưa có tin nhắn nào." | 020202 / 101010 | 000000 | đo trên ảnh là đen tuyền; Color.BLACK [Đo ảnh] |
+| "Đạt lúc …" (BXH) | 808080 | 7f7f7f | Color.GRAY trong com.g.a.sqj [Đo code] |
+| Gợi ý ô nhập Trò chuyện | 404041 | 3f3f3f | Color.DARK_GRAY, skin tf [Đo code] |
+| Gợi ý ô nhập chat nhỏ | 9a9a9a | bfbfbf | Color.LIGHT_GRAY (Java sqba) [Đo code] |
+| Màu kênh trong Trò chuyện | bản đậm tự chọn | d6d6d6 / ffb347 / 8fe07a / ff9ac1 / ff7a6e, tên 9fd3ff | sqba [Đo code]. Ảnh p06 không có tin nào, nên chưa kiểm được chữ sáng này trên nền xanh nhạt |
+| Chữ nội dung Cẩm nang | 3e3e3e | 3c3c3c | com.g.i.sqf [Đo code] |
+| Chữ rỗng Cẩm nang | 1c2a5e | 666666 | sqb.a [Đo code] |
+| Phần đậm (cam) Cẩm nang | c45d13 | giữ nguyên | chưa thấy trong code [Đo ảnh] |
+| Phúc lợi: chữ chính (nhãn vàng, "Quà hôm nay", "Mốc tháng", "Mở bán…", lời nhắc Giftcode, chữ ô nhập) | 5d2f16 / 6a3a00 / 5a3a2a | 5c2e16 | sqd.a [Đo code] |
+| Phúc lợi: chữ tiến độ, "Có thể nhận được", "Lưu ý…", "Càng nhiều người mua…" | 82331f / b04a2a | 82321e | sqd.b [Đo code] |
+| Phúc lợi: gợi ý ô nhập, "Phần thưởng sẽ được gửi vào hộp thư." | 826450 | 826450 | sqd.c [Đo code] |
+| Phúc lợi: chữ trên nhãn tím | fbeefa | fff4d6 | sqd.d [Đo code] |
+| "Ngày n", nhãn giá Nạp đầu | 5a3a2a / 5d2901 | 5c2800 | sqd.e [Đo code] |
+| Nhãn thẻ mốc | 4a2c18 | 4a2c18 | sqd.f [Đo code] |
+| "Chưa đạt mốc" | 96291f | 96281e | sqd.h [Đo code] |
+| Mã đã nhập (Giftcode) | 96877d | 96877d | sqd.j [Đo code] |
+
+**Thay đổi khác cùng đợt:**
+
+- **Tab Điểm danh** có đủ 10 ô quà ngày CHECKIN_MONTHLY (trường mới `HudState.checkinRewards`, `checkinRewardIndex`): hình, ổ khoá, số lượng như ảnh p07. Nút "Điểm danh" dùng `btn_yellow`, "Đã điểm danh" dùng `btn_yellow_disabled` [Đo ảnh p07, 20].
+- **Hình tab Chợ trời**: `unclassified/mk_tab_buy`, `mk_tab_sell`, `mk_tab_listing` (`sqh.aN`/`aO`/`aP`, 28 × 28), vẽ 25 [Đo-bin + Đo ảnh p04].
+
+**Cỡ chữ** chưa đọc được từ code. Skin chỉ cho tên kiểu (`lb-regular-14/16/18`, `tf-14/18`); chỗ gán kiểu cho từng chữ nằm trong native. Cỡ chữ vẫn là [Đo ảnh].
+
 ### Còn thiếu (nhóm B)
 
-- Hình tab của Chợ trời (giỏ, túi, thẻ giá): chưa tìm ra tên ảnh.
 - Thanh cuộn dọc của BXH và Chợ trời.
 - Bố cục tab Bán và Đang bán của Chợ trời: chưa chụp.
 - Màu chữ tin chat: ảnh không có tin nào.
 - Quy tắc cuộn hàng thẻ Phúc lợi: mới thấy một trường hợp (hết thẻ chưa nhận thì cuộn tới cuối).
 - Hình vật phẩm: remake chỉ thêm vào HudArt các hình `items/i<n>` mà dữ liệu giả dùng; cần nạp hình theo mã cho mọi món.
-- Tab Điểm danh (của nhóm trước): các ô quà trên ảnh p07 có hình và số lượng, nhưng remake còn để ô trống.
+- Màu cam của phần đậm Cẩm nang, màu chữ tin trong Trò chuyện trên nền xanh nhạt, cỡ chữ: chưa có trong code đọc được.
 
 <a id="dữ-liệu-giả"></a>
 
@@ -408,7 +588,42 @@ Nội dung giả:
 - Hòm thư 5 thư, 3 thư có quà (Xu khóa, đá, Tăng Kinh Nghiệm, nón, bình, danh hiệu). Chạm thư hiện nội dung và quà; **Nhận**/**Nhận hết** đưa quà vào túi (Xu khóa vào ví).
 - Chợ trời (vũ khí cấp 51/101 đủ ba phẩm chất), Sổ danh hiệu (10 danh hiệu thật), Phúc lợi, BXH (tên `NguoiChoiA`… là tên giữ chỗ), vài dòng chat.
 
-**Bảng chi tiết vật phẩm** (chạm một ô trong Bản thân hay quà trong thư). Nội dung theo popup đã thấy trên máy ngày 31/10 ([12](events/12-skills-items.md#hiển-thị-vật-phẩm)): hình, biểu tượng hệ, tên +N màu theo phẩm chất (Hiếm xanh lá, Quý xanh dương, Sử Thi tím; mã màu là Suy luận), "Phẩm chất: …", loại và yêu cầu cấp (đỏ khi chưa đủ cấp), độ bền (đỏ khi 0, kèm "Cần 1 búa để sửa chữa"), dòng chỉ số theo mẫu `it0`, "Bộ cùng hệ (n/4)" tính trên nón, áo, vũ khí, nhẫn (bốn ô nào: Suy luận), số lượng, mô tả của vật phẩm thường. Nút: đồ đang mặc **Cởi ra**, **Sửa chữa** (tốn 1 Búa Sửa Chữa); đồ trong túi **Trang bị**, **Vứt bỏ** (hỏi lại); bình, Tăng Kinh Nghiệm, trứng **Sử dụng**. Nút **Sắp xếp** dồn túi. Mọi nút chỉ đổi dữ liệu trên máy. Khung, cỡ, chỗ đặt của bảng là Suy luận: chưa đọc lớp popup trong `.so` (`com.mh.s.sqm` chỉ giữ chuỗi "Phẩm chất: " và bảng màu phẩm chất trong code native).
+**Bảng chi tiết vật phẩm** (chạm một ô trong Bản thân hay quà trong thư): làm theo code ngày 30/11, xem mục ngay dưới. Nút: đồ đang mặc **Cởi ra**, **Sửa chữa** (tốn 1 Búa Sửa Chữa); đồ trong túi **Trang bị** hay **Sử dụng** (bình, Tăng Kinh Nghiệm, trứng), **Vứt bỏ** (hỏi lại). Nút **Sắp xếp** dồn túi. Mọi nút chỉ đổi dữ liệu trên máy; thông báo sau mỗi nút vẽ bằng ảnh `ui/toast_bg` (420 × 44, `com.d.sqk` nạp ảnh này) [chỗ đặt, cỡ chữ: Suy luận].
+
+<a id="bảng-vật-phẩm-màu-theo-code"></a>
+
+### Bảng vật phẩm: màu và bố cục theo code (30/11)
+
+Đọc bằng `scratchpad/unity-npc/tools/ann.py` (gọi JNI kèm tên lớp, trường, hàm) trên `captures/apk-1.1.2-vc9/lib/libgdx-flashds.so`, rồi kiểm trên ảnh máy `captures/item1-2026-11-30/` (02-worn-weapon: Kiếm Anh Hùng +6 đang mặc; 03-potion: Hoàn Linh Dược trong túi; 01-self: túi đồ). Màu đo trên ảnh bằng `ink.py` khớp mã màu đọc từ code ở mọi dòng.
+
+| Phần | Theo code | Nguồn |
+|---|---|---|
+| Khung bảng | `com.g.e.sqcl` (Dialog "Chi tiết vật phẩm", không modal, không làm tối nền): bảng 360 × 380 (dọc: min(360, 0,82 × rộng)), nền skin `draw-bg-5`, góc `sqas` 36, vùng cuộn `inventory-detail` 360 × (380 − 110), hàng nút `com.g.h.sqn` cao 42 cách trên 6, nút đóng `btn-close` 36. Chạm ra ngoài bảng thì đóng | jadx `com/g/e/sqcl.java` [Đo code] |
+| Chỗ đặt | khung ngoài 397 × 356 giữa màn; vùng trong lề 20,6 / 19,5; nút đóng lồi ra góc trên-phải | ảnh 02 [Đo ảnh] |
+| Ô vật phẩm | ô 48 giữa trên cùng (`com.d.sqk.aM` + `sqf.a(Batch, x, y)`), cách trên 14 | `com.g.a.sqe.a` 0x26d997c [Đo code cỡ, Đo ảnh chỗ] |
+| Tên | biểu tượng hệ (`sqds`) rồi tên + `" +"` + cấp cường hoá, font `sqey.J` (chelthm_regular 18), căn trái; màu `com.mh.s.sqm.b(món, phẩm chất)` | 0x26daf90 [Đo code] |
+| Màu phẩm chất | `sqm.h` = {`sqb.p`, `sqb.w`, `sqb.x`, `sqb.y`}: Thường **0b1b59**, Hiếm **0f7a24**, Quý **1565c0**, Sử Thi **8e24aa**; tên phẩm `sqm.g` = {Thường, Hiếm, Quý, Sử Thi}. Món không có phẩm chất (bình…) dùng `sqb.p` | clinit `sqm` 0x1edbb98 [Đo code; ảnh: Hiếm 1b8030→0f7a24, bình 162661→0b1b59] |
+| Vạch dưới tên | 1 điểm, `Batch.setColor(sqb.u)` **b4cce0**, dưới dòng tên 5 | 0x26dd91c [Đo code; ảnh b4cce0 đúng] |
+| "Phẩm chất: X" | font `sqey.I` (chelthm_regular 16): nhãn `Color.BLACK`, tên phẩm màu phẩm chất; chỉ đồ mặc (`sqm.a`) | `com.g.a.sqe.a` static 0x26ec388 [Đo code] |
+| "Yêu cầu cấp: N" | `Color.BLACK`, **`Color.RED`** khi cấp nhân vật (`sqcc.M`) thấp hơn cấp mặc (`sqr.i`) | 0x26df3f8 [Đo code] |
+| "Độ bền: r/l" | `BLACK`, **`RED`** khi r × 100 / l < 30 | 0x26e1468 [Đo code] |
+| Dòng chỉ số | `sqf.v[i].a()` màu **`Color.BLUE`** (0000ff), dạng "+ 62 sức tấn công" | 0x26e3be0 [Đo code; ảnh 1011fe] |
+| Dòng bộ đồ | `sqe.b(món)`: dòng đang có `sqb.t` **165526**, chưa có `sqb.a` **666666**. Món của ảnh 02 không có dòng nào; dữ liệu giả chưa có bộ đồ nên bỏ dòng "Bộ cùng hệ" cũ | 0x26e580c [Đo code] |
+| Mô tả | `sqr.c` màu `BLACK` | 0x26e6c34 [Đo code] |
+| Khác giới tính | `RED`, chữ `sqf.n`: "Đồ giành cho NAM", "Đồ giành cho NỮ", "Giành cho cả NAM & NỮ" | 0x26e862c, clinit `sqf` [Đo code] |
+| Sửa chữa | đồ có độ bền tối đa ≥ 1: "Cần " + `sqr.m` + " búa để sửa chữa" (hay "Không thể sửa chữa"), vẫn màu `RED` | 0x26ea478 [Đo code; ảnh fc1112] |
+| Nút | `com.g.c.sqa`: cao 42, rộng max(140, chữ + 30) trong hàng `sqn` (cách 8, lề 12). Ảnh máy: nút xanh `btn_blue` cao 39, rộng chữ + 30 (Cởi ra 77, Sửa chữa 89, Sử dụng 80,5, Vứt bỏ 78), cách 10 | jadx [Đo code], ảnh 02/03 [Đo ảnh] |
+
+Ô vật phẩm (`com.mh.s.sqf.a(Batch, x, y)`, 0x1e94760; dùng cho túi, ô trang bị, quà thư, bảng chi tiết):
+- ô 48; hình theo `sqr.e` (icon); ổ khoá `sqh.h` (lock2) góc trên-trái cách 3 khi món bị khoá;
+- chữ góc dưới-phải, căn phải (Align 16) cách phải 3, cách dưới 3, font `sqey.t` (chelthm 14, viền đen 1, bóng 1);
+- đồ cường hoá (`field0` ≥ 1): "+N" màu **`Color.GOLD` ffd700** [Đo code; ảnh ffd701];
+- món xếp chồng: số lượng màu trắng [Đo code; ảnh fefefe].
+- Hình icon của máy là bộ mới hơn bộ trong `GameAssets/items` (ví dụ Kiếm Anh Hùng nền xanh trên máy, nền be trong i128.png), nên màu nền ô còn khác ảnh máy cho tới khi cập nhật bộ icon.
+
+Thư (`com.g.t.sqda` 0x37d9c44, `com.g.t.sqdc` 0x37e41ac): tiêu đề font `sqey.r` (chelthm 16) màu `sqb.p` 0b1b59; người gửi, giờ font `sqey.y` (chelthm_regular 14) màu `sqb.a` 666666; nội dung đen; vạch `sqb.u`; quà là ô 48 bước 50, thư đã nhận vẽ mờ (`Batch.setColor` alpha 0,4) [Đo code màu, font, cỡ; chỗ đặt trong khung HudPanels: Suy luận].
+
+Còn chưa đọc được: ảnh của nền skin `draw-bg-5` và `inventory-detail` (remake dùng `panel_plain` và `panel_list`, giống ảnh máy), trường `com.d.sqk` của khung ô `aM` và của `toast_bg`, lớp vẽ toast.
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
 

@@ -13,17 +13,24 @@ namespace Games.UI.Screens
     /// </summary>
     sealed partial class HudWindows
     {
-        // Màu chữ đo trên ảnh (ink.py, lấy mẫu nét chữ).
-        static readonly Color NavyA = Hu.Hex(0x0c1c5a);      // nhãn đậm, tiêu đề thẻ, tên sứ quân (p18, p13)
-        static readonly Color SlateA = Hu.Hex(0x34405b);     // số liệu, cáo thị, cấp thành viên (p13)
-        static readonly Color GreyA = Hu.Hex(0x727e95);      // dòng phụ (p13 Hoạt động)
-        static readonly Color MissingInk = Hu.Hex(0x5f6b85); // danh hiệu chưa có (p10; cũng là màu trong bảng chuỗi com.g.r.sqa)
-        static readonly Color StatusInk = Hu.Hex(0x767c87);  // "Chưa có" (p10)
-        static readonly Color DescInk = Hu.Hex(0x3d4964);    // mô tả danh hiệu (p10)
-        static readonly Color SourceInk = Hu.Hex(0xd17b2e);  // "Cách lấy: …" (p10; d06a10 trong bảng chuỗi)
-        static readonly Color OwnedInk = Hu.Hex(0x1f8a3a), ExpireInk = Hu.Hex(0xd06a10), DarkInk = Hu.Hex(0x26324f); // bảng chuỗi sqa
-        static readonly Color GreenA = Hu.Hex(0x309232);     // bước đang làm (p11), "Đang online" (p12), "Đã đạt" (p13)
-        static readonly Color MemberInk = Hu.Hex(0xd06b11);  // tên thành viên không phải Chủ soái (p13 Thành viên)
+        // Màu chữ lấy từ code [Đo code]; chỗ dùng chọn theo ảnh p10–p18 (màu đo trên ảnh gần nhất), xem docs/app/hud-windows.md.
+        static readonly Color NavyA = Hu.Hex(0x0b1b59);      // com.tlgdx.twelvelord.sqb.p "0b1b59" (clinit 0x2544304); ảnh 0c1c5a
+        static readonly Color SlateA = Hu.Hex(0x26324f);     // com.g.p.sqcj / com.g.r.sqa "26324f" (bảng chuỗi); ảnh 34405b
+        static readonly Color GreyA = Hu.Hex(0x5f6b85);      // com.g.p.sqcj "5f6b85"; ảnh 727e95
+        static readonly Color MissingInk = Hu.Hex(0x5f6b85); // com.g.r.sqa "5f6b85"; ảnh 5f6b85
+        static readonly Color StatusInk = Hu.Hex(0x5f6b85);  // com.g.r.sqa "5f6b85"; ảnh 767c87 (chữ regular14 mảnh nên nhạt hơn)
+        static readonly Color DescInk = Hu.Hex(0x26324f);    // com.g.r.sqa "26324f"; ảnh 3d4964
+        static readonly Color SourceInk = Hu.Hex(0xd06a10);  // com.g.r.sqa "d06a10"; ảnh d17b2e
+        static readonly Color OwnedInk = Hu.Hex(0x1f8a3a), ExpireInk = Hu.Hex(0xd06a10), DarkInk = Hu.Hex(0x26324f); // com.g.r.sqa
+        static readonly Color GreenA = Hu.Hex(0x228b22);     // Color.FOREST (com.g.a.sqc.a: dòng bạn online); ảnh 2f9131 / 309232
+        static readonly Color MemberInk = Hu.Hex(0xd06a10);  // com.g.p.sqcj "d06a10"; ảnh d06b11
+        static readonly Color GoalDoneInk = Hu.Hex(0x1f8a3a); // com.g.p.sqcj "1f8a3a"; ảnh 31934b
+        static readonly Color LightGrayA = Hu.Hex(0xbfbfbf); // Color.LIGHT_GRAY (com.g.a.sqc.a: dòng bạn offline)
+        static readonly Color RedA = Hu.Hex(0xfe0000);       // com.tlgdx.twelvelord.sqb.r "fe0000"; ảnh fd0d0e (tên nhiệm vụ)
+        // Màu của com.g.g.sqag: clinit 0x3025a0c dựng 10 màu bằng sqag.a(r, g, b) ("(III)Lcom/badlogic/gdx/graphics/Color;"; r = w8,
+        // g = w4, b = w9): 82321e, be1e1e, 8a281a, fffaf0, 4a2c18, 5c2818, 48423e, 5c2e16, fff4d6, 862c12. [Đo code] Chỗ dùng theo ảnh
+        // p16: nhãn và số 5c2e16 (ảnh 5d2f16 / 5b2e16), tên gói 4a2c18 (ảnh 4b2c18), dòng ghi chú 82321e (ảnh 82331f).
+        static readonly Color NapBrown = Hu.Hex(0x5c2e16), NapPlate = Hu.Hex(0x4a2c18), NapNote = Hu.Hex(0x82321e);
 
         /// <summary>
         /// Khung kiểu sqba / Dialog draw-bg-dlg-white đặt ở hộp ngoài (<paramref name="left"/>, <paramref name="top"/>,
@@ -53,14 +60,7 @@ namespace Games.UI.Screens
         {
             string key = "ui/x1/btn_" + style;
             Image bg = Hu.Nine(parent, label, key, 14, 14, 12, 12, x, y, w, h);
-            Color stroke = style switch
-            {
-                "yellow" => Hu.Hex(0x7a4a00),
-                "red" => Hu.Hex(0x6a1010),
-                "green" => Hu.Hex(0x1a5a1a),
-                "gray" => Hu.Hex(0x3a3a3a),
-                _ => Hu.Hex(0x123a78),
-            };
+            Color stroke = Color.black; // TextButton btn-*-bd-16: chelthmbd16 trắng viền BLACK [Đo code com.g.sqe.a()]
             Hu.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, 1, stroke);
             return Hu.Click(bg, click);
         }
@@ -145,23 +145,23 @@ namespace Games.UI.Screens
             Image frame = Hu.Nine(w, "Frame", "ui/gift_frame", 40, 40, 40, 40, 33.8f, 42.1f, 996.8f, 452.3f);
             frame.raycastTarget = true;
             Image plate = Hu.Img(w, "TitlePlate", "ui/gift_title_orange", 372, 4, 331, 88.3f);
-            Hu.Txt(plate.transform, "Title", "Nạp Lượng", 19, Color.white, true, TextAnchor.MiddleCenter, 0, 17, 331, 34, Edge.TL, 1, Hu.Hex(0x5a2a10));
+            Hu.Txt(plate.transform, "Title", "Nạp Lượng", 19, Color.white, true, TextAnchor.MiddleCenter, 0, 17, 331, 34, Edge.TL, 1, Color.black); // chelthmbd18 viền BLACK
             Hu.Click(Hu.Img(w, "Close", "ui/gift_btn_close", 1011, 28, 36, 36), Close);
 
             Image have = Hu.Img(w, "HaveLabel", "ui/gift_label_gold", 58, 82, 175, 26.5f);
-            Hu.Txt(have.transform, "Text", "Lượng hiện có:", 16, Hu.Hex(0x5d2f16), true, TextAnchor.MiddleCenter, 0, 0, 175, 26.5f);
-            Text value = Hu.Txt(w, "Have", Dots(s.luong), 18, Hu.Hex(0x5b2e16), true, TextAnchor.MiddleLeft, 247, 85, 200, 26);
+            Hu.Txt(have.transform, "Text", "Lượng hiện có:", 16, NapBrown, true, TextAnchor.MiddleCenter, 0, 0, 175, 26.5f);
+            Text value = Hu.Txt(w, "Have", Dots(s.luong), 18, NapBrown, true, TextAnchor.MiddleLeft, 247, 85, 200, 26);
             Hu.Img(w, "HaveIcon", "unclassified/m-gold", 247 + WidthA(value) + 3, 89.5f, 26, 16);
             string note = s.topUpPending > 0 ? s.topUpPending + " giao dịch đang xử lý, Lượng sẽ về hộp thư."
                 : "Lượng được gửi vào hộp thư sau khi thanh toán.";
-            Hu.Txt(w, "Note", note, 16, Hu.Hex(0x82331f), true, TextAnchor.MiddleRight, 510, 85, 500, 26);
+            Hu.Txt(w, "Note", note, 16, NapNote, true, TextAnchor.MiddleRight, 510, 85, 500, 26);
 
             const float tx = 60, ty = 126, tw = 948, th = 349;
             Hu.Nine(w, "Trough", "ui/gift_trough", 24, 24, 24, 24, tx, ty, tw, th);
             if (!s.topUpOpen || s.topUpPacks.Count == 0)
             {
                 Hu.Txt(w, "Closed", s.topUpOpen ? "Đang tải danh sách gói..." : "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.", 16,
-                    Hu.Hex(0x5b2e16), true, TextAnchor.MiddleCenter, tx, ty + th / 2 - 12, tw, 24);
+                    NapBrown, true, TextAnchor.MiddleCenter, tx, ty + th / 2 - 12, tw, 24);
                 return;
             }
             int n = s.topUpPacks.Count;
@@ -179,11 +179,11 @@ namespace Games.UI.Screens
             Hu.Click(card, null); // chỉ giao diện: không mua
             Transform c = card.transform;
             bool hot = p.hot && !p.bought;
-            Hu.Txt(c, "Title", p.title, 15, hot ? Color.white : Hu.Hex(0x4b2c18), true, TextAnchor.MiddleCenter, 0, 14, w, 22);
+            Hu.Txt(c, "Title", p.title, 15, hot ? Color.white : NapPlate, true, TextAnchor.MiddleCenter, 0, 14, w, 22);
             // Hình iap_pile_1…6 (272 × 232 ×2 = 136 × 116 gốc) vẽ gần nguyên cỡ (rộng thẻ − 8), giữa y 98,5 trong thẻ. [Đo ảnh p16]
             float pileW = Mathf.Min(w - 8, 136), pileH = pileW * 116f / 136f;
             Hu.Img(c, "Pile", "unclassified/iap_pile_" + Mathf.Clamp(i + 1, 1, 6), (w - pileW) / 2, 98.5f - pileH / 2, pileW, pileH);
-            Text amount = Hu.Txt(c, "Amount", p.luong.ToString(), 18, hot ? Color.white : Hu.Hex(0x5b2e16), true, TextAnchor.MiddleLeft, 0, 177, 200, 22);
+            Text amount = Hu.Txt(c, "Amount", p.luong.ToString(), 18, hot ? Color.white : NapBrown, true, TextAnchor.MiddleLeft, 0, 177, 200, 22);
             float aw = WidthA(amount), gx = (w - (aw + 2 + 26)) / 2;
             Hu.Put(amount.rectTransform, gx, 177, aw + 2, 22);
             Hu.Img(c, "AmountIcon", "unclassified/m-gold", gx + aw + 2, 180, 26, 16);
@@ -192,16 +192,16 @@ namespace Games.UI.Screens
                 float bw = Mathf.Min(w - 12, 104);
                 Image bonus = Hu.Img(c, "Bonus", "unclassified/iap_bonus", (w - bw) / 2, 212, bw, 26);
                 Hu.Txt(bonus.transform, "Text", "Tặng thêm " + p.bonus, 13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bw, 26,
-                    Edge.TL, 1, Hu.Hex(0x7a3a00));
+                    Edge.TL, 1, Color.black);
             }
             string price = p.bought ? "Đã mua" : string.IsNullOrEmpty(p.price) ? "Chưa có giá" : p.price;
             float bwid = Mathf.Min(122, w - 18);
             Image btn = Hu.Nine(c, "Price", p.bought ? "ui/x1/btn_gray" : "ui/x1/btn_yellow", 14, 14, 12, 12, (w - bwid) / 2, 270.5f, bwid, 43);
-            Hu.Txt(btn.transform, "Text", price, 16, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bwid, 43, Edge.TL, 1, Hu.Hex(0x3a2408));
+            Hu.Txt(btn.transform, "Text", price, 16, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bwid, 43, Edge.TL, 1, Color.black);
             if (hot)
             {
                 Image ribbon = Hu.Img(c, "Ribbon", "unclassified/iap_ribbon", -6, -6, 66, 22.5f);
-                Hu.Txt(ribbon.transform, "Text", "HOT", 13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 66, 22.5f, Edge.TL, 1, Hu.Hex(0x6a1020));
+                Hu.Txt(ribbon.transform, "Text", "HOT", 13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 66, 22.5f, Edge.TL, 1, Color.black);
             }
         }
 
@@ -545,23 +545,23 @@ namespace Games.UI.Screens
                 Panel(page, "Detail", 21.1f, 80.1f, 560.5f, 266.3f);
                 if (k == 1 || s.questSteps.Count == 0)
                 {
-                    TA(page, "Empty", "Chưa có thông tin nhiệm vụ.", 16, Hu.Hex(0x0d0e0f), false, TextAnchor.MiddleCenter, 21.1f, 202, 560.5f, 22);
+                    TA(page, "Empty", "Chưa có thông tin nhiệm vụ.", 16, Color.black, false, TextAnchor.MiddleCenter, 21.1f, 202, 560.5f, 22);
                     return;
                 }
                 RectTransform body = Scroll(page, "Body", 21.1f, 82, 560.5f, 262, out _);
                 const float bx = 12.7f, top = 94 - 82; // gốc vùng cuộn y 82
-                TA(body, "Name", s.questName, 18, Hu.Hex(0xfd0d0e), false, TextAnchor.MiddleCenter, 0, top, 560.5f, 20);
+                TA(body, "Name", s.questName, 18, RedA, false, TextAnchor.MiddleCenter, 0, top, 560.5f, 20);
                 float y = 125.1f - 82 - 10;
                 for (int i = 0; i < s.questSteps.Count; i++)
                 {
                     HudState.QuestStep st = s.questSteps[i];
                     bool done = i < s.questStep, now = i == s.questStep;
                     string count = st.required > 1 ? $" ({(done ? st.required : now ? s.questProgress : 0)}/{st.required})" : "";
-                    Color col = now ? GreenA : done ? Hu.Hex(0xc1c2c3) : Hu.Hex(0x0d0e0f);
+                    Color col = now ? GreenA : done ? LightGrayA : Color.black; // com.g.t.sqcn.draw: BLACK [Đo code]; LIGHT_GRAY, FOREST [Đo code giá trị, Đo ảnh chỗ dùng]
                     TA(body, "Step " + i, "- " + st.text + count, 16, col, false, TextAnchor.MiddleLeft, bx, y, 535, 20);
                     y += 20;
                 }
-                Text desc = Hu.Para(body, "Desc", s.questDescription, 16, Hu.Hex(0x0d0e0f), false, TextAnchor.UpperLeft, bx, y + 1, 522, 60);
+                Text desc = Hu.Para(body, "Desc", s.questDescription, 16, Color.black, false, TextAnchor.UpperLeft, bx, y + 1, 522, 60);
                 desc.lineSpacing = 0.85f;
                 y += 2 + Mathf.Ceil(desc.preferredHeight / Hu.S);
                 ContentHeight(body, Mathf.Max(262, y + 6));
@@ -593,14 +593,14 @@ namespace Games.UI.Screens
             {
                 ClearA(rows);
                 if (s.friends.Count == 0)
-                    TA(rows, "Empty", "Chưa có bạn bè.", 16, Hu.Hex(0x0e1e5c), false, TextAnchor.MiddleCenter, 0, H / 2 - 11, W, 22);
+                    TA(rows, "Empty", "Chưa có bạn bè.", 16, NavyA, false, TextAnchor.MiddleCenter, 0, H / 2 - 11, W, 22);
                 for (int i = 0; i < s.friends.Count; i++)
                 {
                     HudState.Friend fr = s.friends[i];
                     Image row = Hu.Hit(rows, "Row " + i, 0, RowH * i, W, RowH);
-                    TA(row.transform, "Name", fr.name, 18, Hu.Hex(0x0e1e5c), false, TextAnchor.MiddleLeft, 22.2f, 13.3f, 340, 22);
+                    TA(row.transform, "Name", fr.name, 18, NavyA, false, TextAnchor.MiddleLeft, 22.2f, 13.3f, 340, 22);
                     TA(row.transform, "Level", "Lv " + fr.level + (fr.online ? " - Đang online" : " - Đang offline"), 16,
-                        fr.online ? Hu.Hex(0x2f9131) : GreyA, false, TextAnchor.MiddleLeft, 22.2f, 36, 340, 20);
+                        fr.online ? GreenA : LightGrayA, false, TextAnchor.MiddleLeft, 22.2f, 36, 340, 20);
                     Hu.Img(row.transform, "Dot", fr.online ? "unclassified/online" : "unclassified/stat8_offline", 389.5f, 29.5f, 13, 13);
                     float rowY = RowH * i;
                     Hu.Click(row, () => Popup(fr, rowY)).transition = Selectable.Transition.None;
@@ -711,10 +711,10 @@ namespace Games.UI.Screens
             Hu.Img(page, "Banner", "ui/sq_banner_" + Mathf.Clamp(s.clanFlag, 0, 7), 28.5f, 91.9f, 63, 79);
             TA(page, "Name", s.clanName, 18, NavyA, true, TextAnchor.MiddleLeft, 105.3f, 91.5f, 380, 22);
             int count = s.clanMembers.Count;
-            TA(page, "Level", "Cấp " + s.clanLevel + ", " + count + " / " + s.clanCapacity + " quân", 16, Hu.Hex(0x38445e), false,
+            TA(page, "Level", "Cấp " + s.clanLevel + ", " + count + " / " + s.clanCapacity + " quân", 16, SlateA, false,
                 TextAnchor.MiddleLeft, 105.3f, 114.2f, 380, 20);
             string leader = !string.IsNullOrEmpty(s.clanLeader) ? s.clanLeader : count > 0 ? s.clanMembers[0].name : "";
-            TA(page, "Leader", "Chủ soái: " + leader, 16, Hu.Hex(0x38445e), false, TextAnchor.MiddleLeft, 105.3f, 134.7f, 380, 20);
+            TA(page, "Leader", "Chủ soái: " + leader, 16, SlateA, false, TextAnchor.MiddleLeft, 105.3f, 134.7f, 380, 20);
             (string label, string icon, string value, float ratio, string bar)[] rows =
             {
                 ("Thanh thế", "ui/sq_icon_prestige", Dots(s.clanPrestige) + " / " + Dots(s.clanPrestigeNext),
@@ -728,7 +728,7 @@ namespace Games.UI.Screens
             {
                 float cy = 194.2f + 30 * i;
                 Hu.Img(page, rows[i].label + " Icon", rows[i].icon, 31.5f, cy - 12, 24, 24);
-                TA(page, rows[i].label, rows[i].label, 16.5f, Hu.Hex(0x192863), false, TextAnchor.MiddleLeft, 61.9f, cy - 11, 130, 22);
+                TA(page, rows[i].label, rows[i].label, 16.5f, NavyA, false, TextAnchor.MiddleLeft, 61.9f, cy - 11, 130, 22);
                 if (rows[i].bar != null)
                 {
                     Hu.Img(page, rows[i].label + " Trough", "ui/x1/hud_bar_trough", 188.7f, cy - 7, 150, 14);
@@ -781,7 +781,7 @@ namespace Games.UI.Screens
                 Hu.Img(c, "Goal Icon " + i, "ui/sq_goal_" + Mathf.Clamp(g.icon, 1, 3), 11, y + 10.6f, 24, 24);
                 TA(c, "Goal Name " + i, g.name, 17, SlateA, false, TextAnchor.MiddleLeft, 46.6f, y + 4, 260, 22);
                 TA(c, "Goal Mine " + i, "Bạn góp " + g.mine, 15, GreyA, false, TextAnchor.MiddleLeft, 46.6f, y + 25, 200, 18);
-                if (g.done) TA(c, "Goal Done " + i, "Đã đạt", 15, Hu.Hex(0x31934b), false, TextAnchor.MiddleRight, 361, y + 7, 100, 18);
+                if (g.done) TA(c, "Goal Done " + i, "Đã đạt", 15, GoalDoneInk, false, TextAnchor.MiddleRight, 361, y + 7, 100, 18);
                 Hu.Img(c, "Goal Trough " + i, "ui/x1/hud_bar_trough", 311, y + 27.6f, 149.5f, 11);
                 Image fill = Hu.Img(c, "Goal Fill " + i, "ui/x1/bar_prestige", 312, y + 28.6f, 147.5f, 9);
                 fill.type = Image.Type.Filled;

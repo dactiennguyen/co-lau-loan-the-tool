@@ -126,39 +126,31 @@ namespace Games.UI.Screens
             dialog.Show(npc.Look);
         }
 
+        /// <summary>
+        /// Quái của bản đồ: đúng ô và thứ tự server gửi trong s2c/43 0.0.7 (<c>spawns</c>); bản đồ chưa bắt gói đó thì xáo các ô 2.
+        /// Boss của atlas đứng yên ở ô của nó.
+        /// </summary>
         void SpawnMobs(RectTransform parent)
         {
             MapEntityArt.MapMobs list = art != null ? art.FindMap(map.id) : null;
             if (list == null || lanes == null) return;
-            var kinds = new List<MapEntityArt.Mob>();
-            foreach (MapEntityArt.Mob m in list.mobs)
-                for (int i = 0; i < m.count; i++) kinds.Add(m);
-            List<MobWalker> walkers = MobWalker.Spawn(lanes, kinds.Count, map.id);
-            for (int i = 0; i < walkers.Count; i++)
+            var rng = new System.Random(map.id);
+            var placed = new List<(MapEntityArt.Mob kind, int col, int row)>();
+            foreach (MapEntityArt.Mob s in list.spawns)
+                if (s.col >= 0 && s.row >= 0) placed.Add((s, s.col, s.row));
+            if (placed.Count == 0)
             {
-                MobWalker w = walkers[i];
-                w.Feet = Ground(w.X, w.Row);
-                mobs.Add(new MobView(this, parent, kinds[i], w));
+                var kinds = new List<MapEntityArt.Mob>();
+                foreach (MapEntityArt.Mob m in list.mobs)
+                    for (int i = 0; i < m.count; i++) kinds.Add(m);
+                List<(int row, int col)> cells = MobWalker.ShuffledSpawnCells(lanes, kinds.Count, map.id);
+                for (int i = 0; i < cells.Count; i++) placed.Add((kinds[i], cells[i].col, cells[i].row));
             }
+            for (int i = 0; i < placed.Count; i++)
+                mobs.Add(new MobView(this, parent, placed[i].kind, placed[i].col, placed[i].row,
+                    MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i));
             foreach (MapEntityArt.Mob b in list.bosses)
-            {
-                var w = new MobWalker
-                {
-                    Row = b.row, X = b.col * MapData.ClientTile + MapData.ClientTile / 2, Dir = MobWalker.DirLeft, Speed = 0,
-                };
-                w.Feet = Ground(w.X, b.row);
-                mobs.Add(new MobView(this, parent, b, w));
-            }
-        }
-
-        /// <summary>Đỉnh ô đứng được (bit 0x10 của lớp loại ô) đầu tiên từ hàng dưới <paramref name="row"/> trở xuống.</summary>
-        float Ground(float x, int row)
-        {
-            MapLayout l = map.layout;
-            int col = Mathf.FloorToInt(x / MapData.ClientTile);
-            for (int r = Mathf.Max(0, row + 1); r < l.rows; r++)
-                if ((l.Type(r, col) & 0x10) != 0) return r * MapData.ClientTile;
-            return (row + 1) * MapData.ClientTile;
+                mobs.Add(new MobView(this, parent, b, b.col, b.row, 0, MobWalker.DirLeft, mobs.Count));
         }
 
         Text Label(string name, Transform parent, string text, int size, Color color)
@@ -258,41 +250,43 @@ namespace Games.UI.Screens
             }
         }
 
-        /// <summary>Một cổng: vòng xoáy 9206 và tên.</summary>
+        /// <summary>
+        /// Một cổng loại 0: biển gỗ <c>com.mh.sqfu</c> (ảnh <c>gate.png</c> 192 × 96, vẽ nửa cỡ) sát mép bản đồ, tên trắng trên tấm
+        /// biển (<see cref="PortalPlacement"/>). Ảnh điện thoại 30/11 (captures/mob1-2026-11-30/m1-signpost-cam0-230.png): biển
+        /// "Cổ Phong" ở M1 có A = 0, đỉnh 488, mũi tên chỉ trái. Vòng xoáy 9206 (<c>sqij</c>) là của loại 1 (gói Map không gửi).
+        /// </summary>
         public sealed class GateView
         {
-            readonly FxView swirl;
-            readonly FxAction spin;
-
             public GateView(MapEntityLayer layer, MapPlace p)
             {
                 RectTransform node = UiKit.Node("Portal " + p.id, layer.root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
                 node.sizeDelta = Vector2.zero;
-                FxSheet fx = layer.art != null ? layer.art.Fx(PortalPlacement.Sheet) : null;
-                spin = fx?.Action(0);
-                int boxW = spin?.width ?? 82, boxH = spin?.height ?? 82;
-                (int left, int top) = PortalPlacement.Box(p.x, p.y, boxW, boxH);
-                if (fx != null)
+                Texture2D tex = layer.art != null ? layer.art.signpost : null;
+                int w = tex != null ? tex.width / 2 : 96, h = tex != null ? tex.height / 2 : 48;
+                (int left, int top, bool pointsLeft) = PortalPlacement.Sign(p.x, p.y, w, h, layer.map.layout?.cols ?? 0);
+                if (tex != null)
                 {
-                    swirl = new FxView("Swirl", node, fx, layer.art.Picture(PortalPlacement.Sheet), layer.unit);
-                    swirl.Place(left, top);
+                    var img = new GameObject("Sign", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+                    img.rectTransform.SetParent(node, false);
+                    img.rectTransform.anchorMin = img.rectTransform.anchorMax = img.rectTransform.pivot = new Vector2(0, 1);
+                    img.texture = tex;
+                    img.raycastTarget = false;
+                    img.uvRect = pointsLeft ? new Rect(1, 0, -1, 1) : new Rect(0, 0, 1, 1);
+                    img.rectTransform.sizeDelta = new Vector2(w, h) * layer.unit;
+                    img.rectTransform.anchoredPosition = new Vector2(left, -top) * layer.unit;
                 }
-                Text name = layer.Label("Name", node, p.name, NpcFontSize, Gold);
-                layer.PutText(name, PortalPlacement.NameX(left, boxW), top - PortalPlacement.NameGap);
+                Text name = layer.Label("Name", node, p.name, NpcFontSize, Color.white);
+                layer.PutText(name, left + w / 2f, top + PortalPlacement.SignTextTop);
             }
 
-            public void Animate(long tick)
-            {
-                if (swirl != null) swirl.Show(spin, spin.StepAt(tick), false);
-            }
+            public void Animate(long tick) { }
         }
 
         /// <summary>
-        /// Một quái (hay boss đứng yên): tấm đi bộ <c>sprite + 8</c> (<c>sqir.a(x, y, sqkh, Texture, bool)</c> gọi
-        /// <c>sqdw.a(kh.i + 8)</c>; cả 86 loại đều có, 2 động tác giống nhau, ~2 nhịp mỗi khung), thiếu thì động tác 0 (thở) của
-        /// tấm trận <c>sprite + 9</c>; tên màu theo cấp. Game 1.0.3 (ảnh g1/c2, 01/11) còn vẽ quái bằng quả cầu theo hệ
-        /// (<c>monster</c>, <c>zap</c>, <c>ice</c> của <c>com.tlgdx.twelvelord.sqy</c>); bản 1.1.2 có tấm đi bộ. [Đo code + file]
+        /// Một quái (hay boss đứng yên). Hình: tấm đi bộ <c>mapSprite + 8</c> (<c>sqdw.a(kh.i + 8)</c>, 0xf10ea4; 2 động tác như nhau,
+        /// neo trên-trái), thiếu thì quả cầu theo hệ <c>9000 + hệ</c> (0xf10cec; như game 1.0.3 trên ảnh g1/c2), vẽ ở (A, B + 3) và lật
+        /// khi đi sang phải (tấm vẽ quay trái; video mob1). Nhãn: hộp tối, ô hệ, tên (<see cref="MobLabel"/>).
         /// </summary>
         public sealed class MobView
         {
@@ -301,25 +295,46 @@ namespace Games.UI.Screens
             readonly MobWalker walker;
             readonly FxView sprite;
             readonly FxAction walk;
+            readonly RectTransform label;
+            readonly Image box;
+            readonly RawImage icon;
             readonly Text name;
-            readonly int boxW, boxH;
+            readonly int iconIndex;
 
-            public MobView(MapEntityLayer layer, RectTransform parent, MapEntityArt.Mob kind, MobWalker walker)
+            public MobView(MapEntityLayer layer, RectTransform parent, MapEntityArt.Mob kind, int col, int row, int speed, int dir, int index)
             {
                 this.layer = layer;
                 this.kind = kind;
-                this.walker = walker;
-                RectTransform node = UiKit.Node("Mob " + walker.Index + " " + kind.name, parent);
+                RectTransform node = UiKit.Node("Mob " + index + " " + kind.name, parent);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
                 node.sizeDelta = Vector2.zero;
-                int sheet = kind.sprite + 8;
+                int baseSheet = kind.mapSprite > 0 ? kind.mapSprite : kind.sprite;
+                int sheet = baseSheet + 8;
                 FxSheet fx = layer.art != null ? layer.art.Fx(sheet) : null;
-                if (fx == null && layer.art != null) fx = layer.art.Fx(sheet = kind.sprite);
+                if (fx == null && layer.art != null) fx = layer.art.Fx(sheet = MobLabel.BlobSheet(kind.element));
                 walk = fx?.Action(0);
-                boxW = (walk?.width ?? 100) / 2;
-                boxH = (walk?.height ?? 100) / 2;
+                int w = (walk?.width ?? 100) / 2, h = (walk?.height ?? 100) / 2;
+                walker = MobWalker.AtTile(col, row, w, h, speed, dir, index);
                 if (fx != null) sprite = new FxView("Sprite", node, fx, layer.art.Picture(sheet), layer.unit);
-                name = layer.Label("Name", node, kind.name, MobFontSize, Color.white);
+
+                label = UiKit.Node("Label", node);
+                label.anchorMin = label.anchorMax = label.pivot = new Vector2(0, 1);
+                box = UiKit.Image("Box", label, new Color(0, 0, 0, MobLabel.BoxAlpha), UiKit.Rounded);
+                box.raycastTarget = false;
+                box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0, 1);
+                iconIndex = MobLabel.ElementIcon(kind.element);
+                Texture2D icons = layer.art != null ? layer.art.elements : null;
+                icon = new GameObject("Element", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+                icon.rectTransform.SetParent(label, false);
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = icon.rectTransform.pivot = new Vector2(0, 1);
+                icon.raycastTarget = false;
+                icon.texture = icons;
+                icon.enabled = icons != null && iconIndex >= 0;
+                if (icon.enabled) icon.uvRect = new Rect(iconIndex / 4f, 0, 0.25f, 1);
+                icon.rectTransform.sizeDelta = Vector2.one * (MobLabel.IconSize * layer.unit);
+                name = layer.Label("Name", label, kind.name, MobFontSize, Color.white);
+                name.alignment = TextAnchor.UpperLeft;
+                name.rectTransform.pivot = new Vector2(0, 1);
                 Recolor();
             }
 
@@ -332,19 +347,26 @@ namespace Games.UI.Screens
                 if (walker.Speed > 0) walker.Step(layer.lanes);
             }
 
-            /// <summary>
-            /// Hộp đi bộ (neo trên-trái, ôm sát thân, có bóng dưới chân) giữa ngang ở giữa hitbox, đáy ở chân; quay phải thì lật
-            /// (tấm vẽ quay trái). Tên căn giữa, đáy dòng cách đỉnh hộp 2. [Suy luận: hàm vẽ sqkf.a_ (0x104e4a0) chưa đọc]
-            /// </summary>
             public void Animate(long tick)
             {
-                float left = walker.X - boxW / 2f, top = walker.Feet - boxH;
                 if (sprite != null)
                 {
-                    sprite.Place(left, top);
+                    sprite.Place(walker.A, walker.B + MobLabel.SpriteDrop);
                     sprite.Show(walk, walk.StepAt(tick + walker.Index * 7), walker.FacingRight);
                 }
-                layer.PutText(name, walker.X, top - NameLine - 2);
+                float nameWidth = name.preferredWidth / layer.unit;
+                (float left, float top, float width) = MobLabel.Box(walker, nameWidth, kind.element);
+                label.anchoredPosition = new Vector2(left, -top) * layer.unit;
+                box.rectTransform.anchoredPosition = Vector2.zero;
+                box.rectTransform.sizeDelta = new Vector2(width, MobLabel.Height) * layer.unit;
+                float textLeft = 0;
+                if (icon.enabled)
+                {
+                    icon.rectTransform.anchoredPosition = new Vector2(0, -(MobLabel.Height - MobLabel.IconSize) / 2f) * layer.unit;
+                    textLeft = MobLabel.IconSize + MobLabel.IconGap;
+                }
+                // font.a(g, tên, trái + ô hệ, đỉnh hộp, 8): đỉnh dòng ở đỉnh hộp, căn trái (0x1052628). [Đo code]
+                name.rectTransform.anchoredPosition = new Vector2(textLeft, CharacterLabel.TextRaise) * layer.unit;
             }
         }
     }

@@ -27,7 +27,7 @@ namespace Games.UI.Screens
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", UiSpec.Login.PanelSize, UiSpec.Login.PanelOffset, UiSpec.Login.Title);
             username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Login.Username);
             password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, UiSpec.Login.Password);
-            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ tài khoản", GameApp.Prefs.Remember);
+            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", GameApp.Prefs.Remember);
             UiKit.Place((RectTransform)remember.transform, UiSpec.Login.Remember);
             message = Message(panel);
             UiKit.Place(message.rectTransform, new UnityEngine.Rect(31, 190, 393, 44));
@@ -47,7 +47,8 @@ namespace Games.UI.Screens
 
         protected override void Update()
         {
-            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f))}";
+            // Chuỗi của com.mh.x.sqn.a(fps, ping): "FPS: " + fps + " | Ping: " + ping + "ms"; chưa có kết nối thì "--" như HUD. [Đo code]
+            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f))} | Ping: --";
         }
 
         async void Submit()

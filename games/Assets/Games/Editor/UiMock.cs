@@ -574,6 +574,13 @@ namespace Games.EditorTools
             }
             s.giftCodes.Clear();
             s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Giftcode mẫu", used = true });
+            // Điểm danh như ảnh p07: ngày 30 chưa điểm danh; 10 quà ngày của CHECKIN_MONTHLY (18-players-checkin.md), đều khoá.
+            s.checkinDay = 30; s.checkedIn = false; s.checkinRewardIndex = -1;
+            s.checkinRewards.Clear();
+            foreach (var r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
+                (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
+                (7, 7, "Tăng Kinh Nghiệm", 1) })
+                s.checkinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
             // Nạp đầu như ảnh p08-wel-napdau: 3 mốc 20K, 50K, 100K.
             s.firstChargeMilestones.Clear();
             s.firstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
@@ -587,13 +594,14 @@ namespace Games.EditorTools
 
         /// <summary>
         /// Kịch bản dữ liệu giả: mock-world (nhân vật mặc bộ Anh Hùng trên M1), mock-world-male, mock-self (Bản thân: ô trang bị
-        /// và túi), mock-item (chi tiết một vũ khí trong túi), mock-item-worn (chi tiết vũ khí đang mặc), mock-item-potion,
+        /// và túi), mock-item (chi tiết một vũ khí trong túi), mock-item-worn (chi tiết vũ khí đang mặc), mock-item-phone (cùng món
+        /// với ảnh máy 02-worn-weapon, để compare.py), mock-item-potion (như ảnh 03-potion),
         /// mock-equip (mặc Nón Đại Tướng, Áo Âu Cơ, Thanh Lam Đao từ túi rồi về bản đồ), mock-mail (thư có quà, đã chọn),
         /// mock-self-stats, mock-quests, mock-titles, mock-market, mock-welfare, mock-ranking.
         /// </summary>
         public static readonly string[] MockScreens =
         {
-            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking",
         };
 
@@ -639,6 +647,14 @@ namespace Games.EditorTools
                     hud.Open("self");
                     ClickDeep(root, "Worn 4");
                     break;
+                case "mock-item-phone":
+                    // Cùng món với ảnh máy captures/item1-2026-11-30/02-worn-weapon.png: Kiếm Anh Hùng +6, Hiếm, hệ Lôi, 34/60.
+                    hud.State.equipped[4] = new Games.Core.Items.ItemStack { itemId = 286, element = 2, plus = 6, quality = 1, durability = 34, locked = true }
+                        .Stat(5, 62).Stat(2, 41).Stat(3, 39);
+                    app.Character.level = 121;
+                    hud.Open("self");
+                    ClickDeep(root, "Worn 4");
+                    break;
                 case "mock-item-potion":
                     hud.Open("self");
                     ClickDeep(root, "Item 0");
@@ -673,12 +689,14 @@ namespace Games.EditorTools
         /// thoại, so với captures/g1-2026-11-01/c2.png (102) và captures/ct1-2026-11-01/d3.png (104); npc-world:M24+cx=..+cy=..:
         /// bản đồ bất kỳ như world: (chỉ M1 có NPC trong mock). Không nằm trong danh sách mặc định Screens.
         /// </summary>
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-talk:102", "npc-talk:104" };
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104" };
 
         static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
         {
             if (name == "npc-m1") return await WorldAt(app, auth, "M1+cx=0+cy=604+x=240+y=672+gender=1");
             if (name == "npc-mobs") return await WorldAt(app, auth, "M1+cx=1900+cy=520+x=2400+y=600+gender=1");
+            // NPC: như ảnh điện thoại 30/11 (captures/mob1-2026-11-30/m1-signpost-cam0-230.png): biển Cổ Phong, Gà Điên ở ô (5, 10).
+            if (name == "npc-phone") return await WorldAt(app, auth, "M1+cx=0+cy=230+x=110+y=320+gender=1");
             if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
             var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);

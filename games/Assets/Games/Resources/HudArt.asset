@@ -565,6 +565,20 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: c3e66aca2e5f4454fa1ec30bc2089ad3, type: 3}
   - key: items/i190
     sprite: {fileID: 21300000, guid: 61dd14d78c0e846c1af6c8281916dc0d, type: 3}
+  - key: ui/x1/toast_bg
+    sprite: {fileID: 21300000, guid: 4b2a01bf8d669487c9548639379dbb65, type: 3}
+  - key: ui/x1/btn_blue_pressed
+    sprite: {fileID: 21300000, guid: 912ae92f15acf413daab67655073e25d, type: 3}
+  - key: unclassified/mk_tab_buy
+    sprite: {fileID: 21300000, guid: b23a79ea8ed7946b8a696994b3c5e3c5, type: 3}
+  - key: unclassified/mk_tab_sell
+    sprite: {fileID: 21300000, guid: b47ca726c596e40e6be82ed798d1d8d6, type: 3}
+  - key: unclassified/mk_tab_listing
+    sprite: {fileID: 21300000, guid: 5a1daed35dfd4482cbb03c889071b49b, type: 3}
+  - key: ui/x1/slot_frame_gold
+    sprite: {fileID: 21300000, guid: 11cdb2fca7d8446b3991beb5e2fa2e19, type: 3}
+  - key: items/i2
+    sprite: {fileID: 21300000, guid: f0c891c7156d644e5b6a86e523e15384, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

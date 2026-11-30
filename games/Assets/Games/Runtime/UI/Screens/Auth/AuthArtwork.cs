@@ -4,9 +4,23 @@ using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// Phần vẽ chung của màn đăng nhập (com.mh.sqht) và đăng ký (com.g.e.sqfx). Mọi màu và phông lấy từ skin
+    /// <c>com.g.sqe.a()</c> (0x26513e0) và bảng màu <c>com.tlgdx.twelvelord.sqb</c> (clinit 0x2544304);
+    /// bảng đầy đủ ở docs/app/ui-colors.md. Cỡ stage × 1,2 = cỡ canvas. [Đo code]
+    /// </summary>
     static class AuthArtwork
     {
-        static readonly Color Ink = new Color32(0x15, 0x23, 0x65, 255);
+        /// <summary>Chữ ô nhập: skin TextField "default"/"tf-14" fontColor = <c>sqb.p</c> = Color.valueOf("0b1b59"). [Đo code]</summary>
+        internal static readonly Color Ink = new Color32(0x0B, 0x1B, 0x59, 255);
+        /// <summary>Gợi ý ô nhập: messageFontColor = Color.DARK_GRAY (0x3f3f3f), phông regular16. [Đo code com.g.sqe.a()]</summary>
+        internal static readonly Color Hint = new Color32(0x3F, 0x3F, 0x3F, 255);
+        /// <summary>Viền chữ của các phông "bd" (chelthmbd14/16/18): borderColor Color.BLACK (jadx com.mh.sqey). [Đo code]</summary>
+        internal static readonly Color Stroke = Color.black;
+        /// <summary>Chữ liên kết Điều khoản: Label lb-white-14 + setColor(Color.BLUE) = 0000ff (sqht.create 0xe41598). [Đo code]</summary>
+        internal static readonly Color Link = new Color32(0x00, 0x00, 0xFF, 255);
+        /// <summary>Cỡ canvas của phông 14/16/18 stage (× 1,2).</summary>
+        internal const int Size14 = 17, Size16 = 19, Size18 = 22;
         internal static readonly Color ErrorColor = new Color32(165, 28, 28, 255);
 
         internal static Text Chrome(RectTransform root, GameApp app, LoginArt art)
@@ -22,9 +36,11 @@ namespace Games.UI.Screens
             // Logo gốc đã được bỏ khỏi kho theo yêu cầu; dùng tên dự án hiện tại.
             var title = ArtText("GameTitle", root, app.title, art.heading, 30, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), new Vector2(400, 70), new Vector2(0, 24));
-            var version = ArtText("Version", root, $"Phiên bản: {GameApp.Version}", art.body, UiSpec.Chrome.VersionFont,
+            // "Phiên bản: 1.1.2": Label lb-white-16 = chelthm16 (đậm) trắng, không viền (sqht.create 0xe477c0). [Đo code]
+            var version = ArtText("Version", root, $"Phiên bản: {GameApp.Version}", art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), new Vector2(300, 28), UiSpec.Chrome.VersionMargin);
+            // "Thoát game": com.g.sqe.b(text, "btn-red-new-16") = chelthmbd16 trắng viền BLACK (sqht.create 0xe4880c). [Đo code]
             var quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
             {
 #if UNITY_EDITOR
@@ -32,10 +48,12 @@ namespace Games.UI.Screens
 #else
                 Application.Quit();
 #endif
-            });
+            }, Size16);
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, UiSpec.Chrome.QuitMargin);
 
-            var fps = ArtText("Fps", root, "", art.heading, UiSpec.Chrome.BottomFont, Color.white, TextAnchor.LowerLeft, true);
+            // "FPS: n | Ping: nms" (com.mh.x.sqn.a): Label com.g.t.sqdo, style com.g.sqe.D = "lb-while-bd-14"
+            // = chelthmbd14 trắng viền BLACK, không đổi màu trong act(). [Đo code]
+            var fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, TextAnchor.LowerLeft, true);
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), new Vector2(300, 28), new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
             return fps;
         }
@@ -44,22 +62,47 @@ namespace Games.UI.Screens
         {
             var panelImage = UiKit.Image(name, root, Color.white, art.panel);
             var panel = UiKit.Center(panelImage.rectTransform, size, offset);
-            var heading = ArtText("Title", panel, title, art.heading, UiSpec.Login.TitleFont,
+            // Tiêu đề khung: Label "lb-while-bd-18" = chelthmbd18 trắng viền BLACK (sqht.create 0xe38784). [Đo code]
+            var heading = ArtText("Title", panel, title, art.heading, Size18,
                 Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Place(heading.rectTransform, UiSpec.Login.ArtworkTitle);
 
             return panel;
         }
 
+        /// <summary>
+        /// Dòng đồng ý: hai hàng, mỗi hàng một Label "lb-regular-14" + setColor(BLACK) (chelthm_regular 14 đen) và một Label
+        /// "lb-white-14" + setColor(BLUE) (chelthm 14 đậm, 0000ff): "Tôi đã đọc và đồng ý với " + "Điều khoản", " và " +
+        /// "Chính sách bảo mật." (sqht.create 0xe40b9c…0xe427e0). [Đo code]
+        /// </summary>
         internal static Toggle Agreement(RectTransform panel, LoginArt art, UnityEngine.Rect rect)
         {
-            var agree = ArtToggle(panel, "Agree", "Tôi đã đọc và đồng ý với <color=#0000FF>Điều khoản</color>\nvà <color=#0000FF>Chính sách bảo mật</color>.", true, art);
+            var agree = ArtToggle(panel, "Agree", "", true, art);
             UiKit.Place((RectTransform)agree.transform, ArtworkRect(rect));
             UiKit.Place(agree.targetGraphic.rectTransform, new UnityEngine.Rect(0, 4, 25, 25));
-            var agreement = agree.transform.Find("Label").GetComponent<Text>();
-            agreement.alignment = TextAnchor.UpperLeft;
-
+            var label = agree.transform.Find("Label").GetComponent<Text>();
+            label.text = "";
+            float line = rect.height / 2;
+            Runs(agree.transform, art, 29, 0, line, "Tôi đã đọc và đồng ý với ", "Điều khoản");
+            Runs(agree.transform, art, 36, line, line, " và ", "Chính sách bảo mật.");
             return agree;
+        }
+
+        /// <summary>Một hàng chữ: phần thường đen (regular14) rồi phần đậm xanh (chelthm 14) ngay sau.</summary>
+        internal static void Runs(Transform parent, LoginArt art, float x, float y, float height, string plain, string link) =>
+            Runs(parent, art.body, art.heading, x, y, height, plain, link);
+
+        internal static void Runs(Transform parent, Font regular, Font bold, float x, float y, float height, string plain, string link)
+        {
+            var a = ArtText("Text", parent, plain, regular, Size14, Color.black, TextAnchor.MiddleLeft);
+            a.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float w = a.preferredWidth;
+            UiKit.Place(a.rectTransform, new UnityEngine.Rect(x, y, w + 2, height));
+            a.raycastTarget = false;
+            var b = ArtText("Link", parent, link, bold, Size14, Link, TextAnchor.MiddleLeft);
+            b.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Place(b.rectTransform, new UnityEngine.Rect(x + w, y, b.preferredWidth + 2, height));
+            b.raycastTarget = false;
         }
 
         internal static UnityEngine.Rect ArtworkRect(UnityEngine.Rect rect)
@@ -76,14 +119,16 @@ namespace Games.UI.Screens
             if (outline)
             {
                 var stroke = t.gameObject.AddComponent<Outline>();
-                stroke.effectColor = new Color(0.02f, 0.03f, 0.07f, 1);
+                stroke.effectColor = Stroke;
                 stroke.effectDistance = new Vector2(1, -1);
                 stroke.useGraphicAlpha = true;
             }
             return t;
         }
 
-        internal static Button ArtButton(Transform parent, string name, string label, Sprite sprite, LoginArt art, Action onClick)
+        /// <summary>Nút ảnh có chữ chelthm đậm trắng viền BLACK; cỡ mặc định 22 = chelthmbd18 (style "orange"/"green"). [Đo code]</summary>
+        internal static Button ArtButton(Transform parent, string name, string label, Sprite sprite, LoginArt art, Action onClick,
+            int size = Size18)
         {
             var image = UiKit.Image(name, parent, Color.white, sprite);
             var button = image.gameObject.AddComponent<Button>();
@@ -95,7 +140,7 @@ namespace Games.UI.Screens
             colors.fadeDuration = 0.08f;
             button.colors = colors;
             button.onClick.AddListener(() => onClick());
-            var t = ArtText("Label", image.transform, label, art.heading, UiSpec.Login.ButtonFont, Color.white, TextAnchor.MiddleCenter, true);
+            var t = ArtText("Label", image.transform, label, art.heading, size, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(t.rectTransform);
             return button;
         }
@@ -105,10 +150,14 @@ namespace Games.UI.Screens
         {
             var input = UiKit.Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength, FieldStyle(art));
             UiKit.Place((RectTransform)input.transform, ArtworkRect(rect));
+            ((Text)input.placeholder).font = art.body;
             return input;
         }
 
-        /// <summary>Ô nhập trên hình của màn đăng nhập: chữ xanh đậm, sáng lên khi chọn.</summary>
+        /// <summary>
+        /// Ô nhập: TextField style "default" = font chelthm16 (đậm) màu <c>sqb.p</c> 0b1b59, gợi ý regular16 (chelthm_regular)
+        /// Color.DARK_GRAY (sqht.create 0xe38bb0 / 0xe3a294 → com.g.sqe.a() 0x2656b10…0x2657b50). [Đo code]
+        /// </summary>
         internal static InputStyle FieldStyle(LoginArt art)
         {
             var colors = ColorBlock.defaultColorBlock;
@@ -119,10 +168,10 @@ namespace Games.UI.Screens
             return new InputStyle
             {
                 sprite = art.input,
-                font = art.field,
-                fontSize = UiSpec.Login.InputFont,
+                font = art.heading,
+                fontSize = Size16,
                 text = Ink,
-                placeholder = new Color32(87, 110, 149, 255),
+                placeholder = Hint,
                 padding = new Vector2(12, 4),
                 truncate = true,
                 caret = Ink,
@@ -130,6 +179,7 @@ namespace Games.UI.Screens
             };
         }
 
+        /// <summary>Ô đánh dấu; chữ mặc định theo CheckBox "default" = chelthm14 (đậm) màu <c>sqb.p</c> 0b1b59. [Đo code com.g.sqe.a()]</summary>
         internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art)
         {
             var row = UiKit.Node(name, parent);
@@ -138,7 +188,7 @@ namespace Games.UI.Screens
             var check = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(check.rectTransform);
             check.raycastTarget = false;
-            var text = ArtText("Label", row, label, art.body, UiSpec.Login.TextFont, Color.black, TextAnchor.MiddleLeft);
+            var text = ArtText("Label", row, label, art.heading, Size14, Ink, TextAnchor.MiddleLeft);
             UiKit.Stretch(text.rectTransform);
             text.rectTransform.offsetMin = new Vector2(29, 0);
             text.raycastTarget = true;

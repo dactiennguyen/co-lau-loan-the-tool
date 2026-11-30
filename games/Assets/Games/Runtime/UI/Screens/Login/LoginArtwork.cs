@@ -13,7 +13,8 @@ namespace Games.UI.Screens
             var panel = Panel(root, art, "LoginPanel", "ĐĂNG NHẬP", UiSpec.Login.ArtworkPanelSize, UiSpec.Login.ArtworkPanelOffset);
             username = ArtInput(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, UiSpec.Login.Username, art);
             password = ArtInput(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, UiSpec.Login.Password, art);
-            remember = ArtToggle(panel, "Remember", "Ghi nhớ tài khoản", GameApp.Prefs.Remember, art);
+            // CheckBox "Ghi nhớ đăng nhập" (bảng chuỗi com.mh.sqht số 23, sqht.create 0xe3bcf8). [Đo code]
+            remember = ArtToggle(panel, "Remember", "Ghi nhớ đăng nhập", GameApp.Prefs.Remember, art);
             UiKit.Place((RectTransform)remember.transform, ArtworkRect(UiSpec.Login.Remember));
             message = ArtText("Message", panel, "", art.body, 15, ErrorColor, TextAnchor.MiddleCenter);
             UiKit.Place(message.rectTransform, ArtworkRect(new UnityEngine.Rect(31, 190, 393, 44)));
@@ -23,7 +24,8 @@ namespace Games.UI.Screens
             UiKit.Place((RectTransform)register.transform, ArtworkRect(UiSpec.Login.RegisterButton));
             agree = Agreement(panel, art, new UnityEngine.Rect(33, 285, 393, 42));
 
-            var clearText = ArtText("Clear", root, "Xóa dữ liệu", art.body, UiSpec.Chrome.BottomFont, Color.white, TextAnchor.LowerRight);
+            // "Xóa dữ liệu": Label lb-white-16 = chelthm16 (đậm) trắng, không viền (sqht.create 0xe46860). [Đo code]
+            var clearText = ArtText("Clear", root, "Xóa dữ liệu", art.heading, AuthArtwork.Size16, Color.white, TextAnchor.LowerRight);
             clearText.raycastTarget = true;
             var clear = clearText.gameObject.AddComponent<Button>();
             clear.targetGraphic = clearText;

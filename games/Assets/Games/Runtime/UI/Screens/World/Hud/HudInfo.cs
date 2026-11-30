@@ -39,8 +39,8 @@ namespace Games.UI.Screens
             // 5. Thanh EXP Q = hud_bar_fill_exp 142 × 8, lùi 3.
             expFill = Bar(root, "Exp", "ui/hud_bar_fill_exp", X + 86, Y + 51, 142, 8);
             // 6–7. Chữ HP "hp/max" và EXP "x,y%" căn giữa ở x + 160 (add w24, w22, 0xa0), font com.a.sqd.t, trắng viền tối. [Đo-bin + Đo-ảnh]
-            hpText = Hu.Txt(root, "HpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 26, 100, 18, Edge.TL, 1.3f, Hu.Hex(0x2a0c0c));
-            expText = Hu.Txt(root, "ExpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 48, 100, 14, Edge.TL, 1.3f, Hu.Hex(0x0c200c));
+            hpText = Hu.Txt(root, "HpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 26, 100, 18, Edge.TL, 1.3f, Color.black); // chelthmbd14: viền BLACK [Đo code com.mh.sqey; Đo ảnh 00: viền đen]
+            expText = Hu.Txt(root, "ExpText", "", 14.2f, Color.white, true, TextAnchor.MiddleCenter, X + 110, Y + 48, 100, 14, Edge.TL, 1.3f, Color.black);
             // 8. Nền chân dung K = hud_portrait_bg 56 × 56, anchor 3 ở (x + 38, y + 36).
             Hu.Img(root, "PortraitBg", "ui/hud_portrait_bg", X + 38 - 28, Y + 36 - 28, 56, 56);
             // 9. Chân dung: com.mh.o.sqr dựng sẵn đầu nhân vật; ở đây là CharacterRig cắt theo vòng tròn nền chân dung.
@@ -55,7 +55,7 @@ namespace Games.UI.Screens
             Hu.Img(root, "Ring", "ui/hud_portrait_ring", X + 2, Y, 72, 72);
             // 11. Huy hiệu cấp M = hud_level_badge 64 × 26, anchor 3 tâm (x + 38, y + 72) (add w23, w22, 0x26; mov w8, 3). [Đo-bin x, Đo-ảnh y]
             Hu.Img(root, "LevelBadge", "ui/hud_level_badge", X + 38 - 32, Y + 72 - 13, 64, 26);
-            levelText = Hu.Txt(root, "Level", "", 13, Color.white, true, TextAnchor.MiddleCenter, X + 38 - 20, Y + 72 - 9, 40, 18, Edge.TL, 1, Hu.Hex(0x14203c));
+            levelText = Hu.Txt(root, "Level", "", 13, Color.white, true, TextAnchor.MiddleCenter, X + 38 - 20, Y + 72 - 9, 40, 18, Edge.TL, 1, Color.black);
             // 13. Tên, font com.a.sqd.n, trắng: mép trái 92, dòng 8…20. [Đo-ảnh]
             nameText = Hu.Txt(root, "Name", "", 14, Color.white, true, TextAnchor.MiddleLeft, X + 86, Y + 2, 150, 18, Edge.TL, 0.6f, new Color(0, 0, 0, 0.6f));
             // 14. S = hud_broken_equip 20 × 18 ở (x + 60, y + 52) khi có đồ hết độ bền.

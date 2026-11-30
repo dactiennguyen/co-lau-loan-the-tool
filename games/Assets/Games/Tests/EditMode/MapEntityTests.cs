@@ -151,27 +151,66 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Mobs_spawn_on_marks_with_game_speeds_and_never_leave_their_lane()
+        public void Server_spawn_tiles_of_m1_are_the_spawn_marks_of_layer_3()
         {
             MapData m1 = OfflineM1();
             var lanes = new MobLanes(m1.layout);
-            List<MobWalker> mobs = MobWalker.Spawn(lanes, 33, 1);
-            Assert.AreEqual(33, mobs.Count);
-            var seen = new HashSet<(int, float)>();
-            foreach (MobWalker w in mobs)
+            var json = UnityEngine.Resources.Load<UnityEngine.TextAsset>("MapEntities");
+            Assert.NotNull(json, "Resources/MapEntities.json (npm run export:entities)");
+            int m1At = json.text.IndexOf("\"code\": \"M1\"", StringComparison.Ordinal);
+            Assert.GreaterOrEqual(m1At, 0);
+            int from = json.text.IndexOf("\"spawns\"", m1At, StringComparison.Ordinal);
+            string m1Text = json.text.Substring(from, json.text.IndexOf("\"bosses\"", from, StringComparison.Ordinal) - from);
+            var tiles = System.Text.RegularExpressions.Regex.Matches(m1Text, "\"col\": (\\d+),\\s*\"row\": (\\d+)");
+            int spawns = 0;
+            foreach (System.Text.RegularExpressions.Match t in tiles)
             {
-                CollectionAssert.Contains(new[] { 3, 4, 6 }, w.Speed, "d(2…4)");
-                Assert.That(w.Dir == MobWalker.DirLeft || w.Dir == MobWalker.DirRight);
-                Assert.IsTrue(seen.Add((w.Row, w.X)), "mỗi ô sinh một con");
+                int col = int.Parse(t.Groups[1].Value), row = int.Parse(t.Groups[2].Value);
+                Assert.AreEqual(MobLanes.Spawn, lanes.Cell(row, col), $"ô ({col}, {row}) của s2c/43");
+                spawns++;
             }
+            Assert.AreEqual(33, spawns, "33 quái của khu");
+        }
+
+        [Test]
+        public void Spawned_box_sits_on_the_tile_like_sqir_spawn_plus_the_measured_sink()
+        {
+            // Gà Điên ở ô (5, 10) của M1, tấm đi bộ 100008 hộp 140 × 142 → 70 × 71.
+            MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobWalker.DirRight);
+            Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
+            Assert.AreEqual(10 * 48 + 48 - 71 + MobWalker.SpawnSink, w.B);
+            Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
+            Assert.AreEqual(52, w.HitboxWidth, "C − d(12)");
+            // Video mob1, camera (0, 230): hộp vẽ ở 466…537, nhãn đáy 464,7.
+            Assert.AreEqual(466, w.B + MobLabel.SpriteDrop, 1);
+            Assert.AreEqual(537, w.B + MobLabel.SpriteDrop + w.D, 1);
+            (float left, float top, float width) = MobLabel.Box(w, 40, 4);
+            Assert.AreEqual(w.B - 16, top, "nhãn: đáy ở B");
+            Assert.AreEqual(40 + 17, width, "tên + ô hệ 15 + 2");
+            Assert.AreEqual(w.CenterX - width / 2, left, 1e-4);
+        }
+
+        [Test]
+        public void Mobs_walk_at_game_speeds_without_pause_and_stay_on_their_lane()
+        {
+            MapData m1 = OfflineM1();
+            var lanes = new MobLanes(m1.layout);
+            var rng = new Random(1);
+            List<(int row, int col)> cells = MobWalker.ShuffledSpawnCells(lanes, 33, 1);
+            Assert.AreEqual(33, cells.Count);
             bool turned = false;
-            foreach (MobWalker w in mobs)
+            for (int i = 0; i < cells.Count; i++)
             {
-                int dir = w.Dir;
+                MobWalker w = MobWalker.AtTile(cells[i].col, cells[i].row, 70, 71, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i);
+                CollectionAssert.Contains(new[] { 3, 4, 6 }, w.Speed, "d(2…4)");
+                int dir = w.Dir, row = w.Row;
                 for (int t = 0; t < 3000; t++)
                 {
+                    int a = w.A, before = w.Dir;
                     w.Step(lanes);
-                    Assert.IsTrue(lanes.Open(w.Row, (int)Math.Floor(w.X / MapData.ClientTile)), $"quái {w.Index} ra khỏi đường ở tick {t}");
+                    Assert.AreEqual(row, w.Row, "chỉ đi ngang");
+                    if (w.Dir == before) Assert.AreEqual(Math.Abs(w.A - a), w.Speed, $"quái {i} tick {t}: không nghỉ");
+                    Assert.IsTrue(lanes.Open(row, (int)Math.Floor(w.CenterX / MapData.ClientTile)), $"quái {i} ra khỏi đường ở tick {t}");
                     turned |= w.Dir != dir;
                 }
             }
@@ -179,20 +218,50 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Walker_turns_back_at_a_closed_cell_without_stepping_into_it()
+        public void Walker_moves_first_then_turns_at_a_closed_cell_like_sqkg()
         {
             var layout = new MapLayout { rows = 2, cols = 6, tiles = new byte[12], types = new byte[12] };
             layout.extra = new byte[] { 1, 0, 0, 2, 0, 1, 1, 1, 1, 1, 1, 1 };
             var lanes = new MobLanes(layout);
-            var w = new MobWalker { Row = 0, X = 4 * 48 + 30, Dir = MobWalker.DirRight, Speed = 6 };
+            // Hộp 30 × 40 ở hàng 0: mép hitbox phải = A + 12.
+            var w = new MobWalker { A = 4 * 48 + 30, B = 48 - 40, C = 30, D = 40, Dir = MobWalker.DirRight, Speed = 6 };
             w.Step(lanes);
-            Assert.AreEqual(4 * 48 + 30, w.X, "mép trước + 5 vào ô 5 (đóng): đứng lại");
-            Assert.AreEqual(MobWalker.DirLeft, w.Dir);
+            Assert.AreEqual(4 * 48 + 36, w.A, "đi trước");
+            Assert.AreEqual(MobWalker.DirLeft, w.Dir, "mép hitbox (A + C − 18) sang ô 5 đóng: quay đầu, không lùi");
             w.Step(lanes);
-            Assert.AreEqual(4 * 48 + 24, w.X);
-            w.X = 1 * 48 + 20;
+            Assert.AreEqual(4 * 48 + 30, w.A);
+            w.A = 48 + 4;
             w.Step(lanes);
-            Assert.AreEqual(MobWalker.DirRight, w.Dir, "ô 0 đóng: quay phải");
+            Assert.AreEqual(MobWalker.DirRight, w.Dir, "mép trái A sang ô 0 đóng");
+            var edge = new MobWalker { A = 2, B = 8, C = 30, D = 40, Dir = MobWalker.DirLeft, Speed = 6 };
+            var open = new MapLayout { rows = 1, cols = 6, tiles = new byte[6], types = new byte[6], extra = new byte[6] };
+            edge.Step(new MobLanes(open));
+            Assert.AreEqual(0, edge.A, "sqt.a kẹp trong bản đồ");
+            Assert.AreEqual(MobWalker.DirRight, edge.Dir);
+        }
+
+        [Test]
+        public void Element_icon_and_blob_follow_the_s2c43_element_byte()
+        {
+            Assert.AreEqual(0, MobLabel.ElementIcon(0), "Hỏa → lửa");
+            Assert.AreEqual(1, MobLabel.ElementIcon(2), "Lôi → sét");
+            Assert.AreEqual(2, MobLabel.ElementIcon(4), "Thủy → giọt nước (Gà Điên trên video)");
+            Assert.AreEqual(-1, MobLabel.ElementIcon(6));
+            Assert.AreEqual(-1, MobLabel.ElementIcon(-1));
+            Assert.AreEqual(9001, MobLabel.BlobSheet(2), "Chỉ Huy Sơn Tặc: không có 100868 → quả cầu sét");
+            Assert.AreEqual(9002, MobLabel.BlobSheet(4));
+        }
+
+        [Test]
+        public void Signposts_hug_the_map_edge_like_sqfu()
+        {
+            (int left, int top, bool pointsLeft) = PortalPlacement.Sign(50, 368, 96, 48, 156);   // Cổ Phong, ô (34, 336)
+            Assert.AreEqual(0, left);
+            Assert.AreEqual(488, top, "ảnh điện thoại camera (0, 230): đỉnh biển 488");
+            Assert.IsTrue(pointsLeft);
+            (left, _, pointsLeft) = PortalPlacement.Sign(4976, 368, 96, 48, 156);                  // Lạc Cốc
+            Assert.AreEqual(156 * 48 - 96, left);
+            Assert.IsFalse(pointsLeft);
         }
 
         [Test]

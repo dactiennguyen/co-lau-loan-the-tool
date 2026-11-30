@@ -163,6 +163,10 @@ namespace Games.UI.Screens
         }
 
         public List<GiftCode> giftCodes = new List<GiftCode>();
+        /// <summary>10 quà ngày của CHECKIN_MONTHLY (s2c/1236, thứ tự là chỉ số) và chỉ số quà hôm nay đã nhận (s2c/1232, −1 = chưa).</summary>
+        public List<Reward> checkinRewards = new List<Reward>();
+        public int checkinRewardIndex = -1;
+
         /// <summary>FIRST_CHARGE (Nạp đầu): các mốc quà.</summary>
         public List<Milestone> firstChargeMilestones = new List<Milestone>();
     }

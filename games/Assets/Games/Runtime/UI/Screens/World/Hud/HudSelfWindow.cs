@@ -108,7 +108,7 @@ namespace Games.UI.Screens
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillAmount = Mathf.Clamp01(ratio);
-            Hu.Txt(f, name + " Text", text, 14, Color.white, true, TextAnchor.MiddleCenter, 55, y, 200, 20, Edge.TL, 1, Hu.Hex(0x202020));
+            Hu.Txt(f, name + " Text", text, 14, Color.white, true, TextAnchor.MiddleCenter, 55, y, 200, 20, Edge.TL, 1, Color.black);
         }
 
         void Money(RectTransform f, string name, string iconKey, float x, float w, long value, bool plus)

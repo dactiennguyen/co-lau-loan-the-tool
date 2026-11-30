@@ -15,9 +15,13 @@ namespace Games.UI.Screens
     /// </summary>
     sealed partial class HudWindows
     {
-        // Màu đo trên ảnh p08 (vùng chữ tối nhất). [Đo ảnh]
-        static readonly Color GiftInk = Hu.Hex(0x5d2f16), GiftAccent = Hu.Hex(0x82331f), GiftMuted = Hu.Hex(0x826450),
-            GiftRed = Hu.Hex(0x96291f), GiftCardInk = Hu.Hex(0x4a2c18), GiftGray = Hu.Hex(0x96877d);
+        // Bảng màu com.g.g.sqd (clinit 1292: 12 lần sqd.a(r, g, b), theo thứ tự khai báo f3807a…f3818l) [Đo code]:
+        // a 5c2e16, b 82321e, c 826450, d fff4d6, e 5c2800, f 4a2c18, g ffd640, h 96281e, i 6e503c, j 96877d, k 6e320a, l ffffff.
+        // Java xác nhận a, c: ô Giftcode TextField fontColor = sqd.f3807a, messageFontColor = sqd.f3809c. Chỗ dùng các màu khác gán theo
+        // ảnh p07/p08 (mỗi màu đo trên ảnh khớp đúng một màu trong bảng).
+        static readonly Color GiftInk = Hu.Hex(0x5c2e16), GiftAccent = Hu.Hex(0x82321e), GiftMuted = Hu.Hex(0x826450),
+            GiftCream = Hu.Hex(0xfff4d6), GiftDark = Hu.Hex(0x5c2800), GiftCardInk = Hu.Hex(0x4a2c18), GiftYellow = Hu.Hex(0xffd640),
+            GiftRed = Hu.Hex(0x96281e), GiftBrown = Hu.Hex(0x6e503c), GiftGray = Hu.Hex(0x96877d), GiftRust = Hu.Hex(0x6e320a);
 
         /// <summary>
         /// Tiêu đề tấm theo tab ("Quà Online", "Quà Tri Ân", "Quà Mua Chung", "Điểm Danh", "Giftcode" [Đo-bin + Đo ảnh]); đổi luôn ảnh
@@ -177,7 +181,7 @@ namespace Games.UI.Screens
             bool claimable, float y, bool goldIcon = false)
         {
             Image plate = Hu.Img(parent, name + " Label", plum ? "ui/gift_label_plum" : "ui/gift_label_gold", 26.4f, y, 161, 30);
-            Hu.Txt(plate.transform, "Text", label, 17, plum ? Hu.Hex(0xfbeefa) : GiftInk, true, TextAnchor.MiddleCenter, 0, 0, 161, 30,
+            Hu.Txt(plate.transform, "Text", label, 17, plum ? GiftCream : GiftInk, true, TextAnchor.MiddleCenter, 0, 0, 161, 30,
                 Edge.TL, plum ? 1 : 0, Hu.Hex(0x4a1030));
             Text p = Hu.Txt(parent, name + " Progress", progress, 16, GiftAccent, true, TextAnchor.MiddleLeft, 203, y, 400, 30);
             float px = 203 + p.preferredWidth / Hu.S;
@@ -187,6 +191,22 @@ namespace Games.UI.Screens
             Transform host = parent;
             GiftBtn(parent, "Nhận quà", btnKey, !claimable, 762.6f, y - 2.5f, 140.5f, 35,
                 () => UiKit.Toast(host, claimable ? Offline : "Chưa có mốc nào nhận được."));
+        }
+
+        /// <summary>
+        /// 10 ô "Có thể nhận được" của tab Điểm danh: quà ngày CHECKIN_MONTHLY (s2c/1236, chỉ số 0…9), mỗi ô GiftCell 47 ở chỗ cũ của
+        /// HudPanels.Checkin (bước 55,6, hai hàng y 152 / 244); ảnh p07 có hình, ổ khoá và số lượng. Ô quà hôm nay (khi đã điểm danh,
+        /// <see cref="HudState.checkinRewardIndex"/>) đóng khung. [Đo ảnh p07; dữ liệu 18-players-checkin.md]
+        /// </summary>
+        static void CheckinCells(RectTransform page, HudState s)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                float x = 414.5f + 55.6f * (i % 5), y = 152 + 92 * (i / 5);
+                if (i < s.checkinRewards.Count) GiftCell(page, "Reward " + i, s.checkinRewards[i], false, x, y, 46);
+                else Card(page, "Reward " + i, "ui/x1/row_card", x, y, 46, 46);
+                if (i == s.checkinRewardIndex) Hu.Nine(page, "Today " + i, "ui/x1/slot_frame_gold", 6, 6, 6, 6, x - 2, y - 2, 50, 50);
+            }
         }
 
         // ---------------------------------------------------------------- Online (com.g.g.sqv: LEVEL_UP + ONLINE_DAILY)
@@ -368,7 +388,7 @@ namespace Games.UI.Screens
                 float x = 121 + 290 * i, y = 109.4f;
                 Image card = Hu.Nine(w, "Card " + i, "ui/gift_column_red", 40, 40, 60, 60, x, y, 245.6f, 359);
                 Image tab = Hu.Img(card.transform, "Price", "ui/gift_price_tab", 29, -23.4f, 188, 43);
-                Hu.Txt(tab.transform, "Text", ShortQty(m.need), 20, Hu.Hex(0x5d2901), true, TextAnchor.MiddleCenter, 0, 0, 188, 43);
+                Hu.Txt(tab.transform, "Text", ShortQty(m.need), 20, GiftDark, true, TextAnchor.MiddleCenter, 0, 0, 188, 43);
                 int n = m.rewards.Count, rows = (n + 1) / 2;
                 float top = 154 - (rows * 52 - 5) / 2f;
                 for (int r = 0; r < n; r++)

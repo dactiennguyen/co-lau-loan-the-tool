@@ -16,6 +16,15 @@ namespace Games.UI.Screens
     {
         const string Offline = "Chưa nối máy chủ";
 
+        // ---- Bảng màu đọc từ code (docs/app/hud-windows.md#bảng-màu-nhóm-b). [Đo code]
+        // com.tlgdx.twelvelord.sqb (clinit 884: Color.valueOf theo thứ tự khai báo, new Color(0,4,0,4,0,4,1), new Color(0,0,0,0,75)).
+        static readonly Color SqbGray = Hu.Hex(0x666666), SqbBlue = Hu.Hex(0x416cae), Navy = Hu.Hex(0x0b1b59), SqbRed = Hu.Hex(0xfe0000),
+            SqbOrange = Hu.Hex(0xff7f00), SqbTeal = Hu.Hex(0x165526), SqbPale = Hu.Hex(0xb4cce0), SqbGreen = Hu.Hex(0x0f7a24),
+            SqbQualityBlue = Hu.Hex(0x1565c0), SqbPurple = Hu.Hex(0x8e24aa);
+        // Hằng màu libGDX: GRAY (0,5), DARK_GRAY (0,25), LIGHT_GRAY (0,75).
+        static readonly Color GdxGray = new Color(0.5f, 0.5f, 0.5f, 1), GdxDarkGray = new Color(0.25f, 0.25f, 0.25f, 1),
+            GdxLightGray = new Color(0.75f, 0.75f, 0.75f, 1);
+
         /// <summary>
         /// Tên mở cửa sổ nhóm B cho <see cref="WorldHud.Open"/> (mock, phím tắt): world, chat-near, community, market, market-sell,
         /// market-selling, ranking, ranking-N (tab N), guide, guide-N (tab N), welfare-online, welfare-thanks, welfare-groupbuy,
@@ -75,9 +84,9 @@ namespace Games.UI.Screens
                 pixelsPerUnitMultiplier = HudArt.Density(bgKey) / Hu.S,
                 font = Hu.Art != null ? Hu.Art.body : null,
                 fontSize = Mathf.RoundToInt(16 * Hu.S),
-                text = Ink,
-                placeholder = Hu.Hex(0x8a94a8),
-                caret = Ink,
+                text = Navy,
+                placeholder = GdxDarkGray,   // skin tf-*: messageFontColor = Color.DARK_GRAY (com.g.sqe) [Đo code]
+                caret = Navy,
                 padding = new Vector2(8 * Hu.S, 4 * Hu.S),
                 transition = Selectable.Transition.None,
             };
@@ -148,13 +157,14 @@ namespace Games.UI.Screens
         // ------------------------------------------------------------------------------------------------ Thế Giới (Trò chuyện)
 
         /// <summary>Tab có hình bên trái chữ (tab kênh chat chat_ch_* 18, tab chợ). Chữ dời sang phải để cả cụm nằm giữa. [Đo ảnh p06]</summary>
-        static Image IconTab(Transform parent, string label, string icon, bool active, float x, float y, float w, float h, Action click)
+        static Image IconTab(Transform parent, string label, string icon, bool active, float x, float y, float w, float h, Action click,
+            float iconSize = 18)
         {
             Image tab = Tab(parent, label, active, x, y, w, h, click);
             Text t = tab.transform.Find("Label").GetComponent<Text>();
-            float tw = t.preferredWidth / Hu.S, total = 18 + 5 + tw, x0 = (w - total) / 2;
-            Hu.Img(tab.transform, "Icon", icon, x0, (h - 18) / 2, 18, 18);
-            Hu.Put(t.rectTransform, x0 + 23, 0, tw + 4, h);
+            float tw = t.preferredWidth / Hu.S, total = iconSize + 5 + tw, x0 = (w - total) / 2;
+            Hu.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
+            Hu.Put(t.rectTransform, x0 + iconSize + 5, 0, tw + 4, h);
             t.alignment = TextAnchor.MiddleLeft;
             return tab;
         }
@@ -176,10 +186,10 @@ namespace Games.UI.Screens
             const float L = 17.8f, W = 718;
             Image list = Panel(f, "List", L, 83, W, 280);
             RectTransform rows = Scroll(list.transform, "Rows", 6, 4, W - 12, 272, out ScrollRect scroll);
-            Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", 16, Hu.Hex(0x020202), false, TextAnchor.MiddleCenter, 0, -10, W, 280); // trên tâm 10 (ảnh p06)
+            Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", 16, Color.black, false, TextAnchor.MiddleCenter, 0, -10, W, 280); // trên tâm 10 (ảnh p06)
             RectTransform bar = Hu.Node(f, "Bar", 18.4f, 375, W, 19);
             InputField input = Field(f, "Input", "", 100, L, 407, 620.6f, 38, "ui/x1/input_bg", 6);
-            if (input.placeholder is Text phText) { phText.color = Hu.Hex(0x404041); phText.fontSize = Mathf.RoundToInt(16 * Hu.S); }
+            if (input.placeholder is Text phText) { phText.color = GdxDarkGray; phText.fontSize = Mathf.RoundToInt(16 * Hu.S); }
             input.textComponent.fontSize = Mathf.RoundToInt(16 * Hu.S);
             int shown = channel;
             Btn(f, "Gửi", true, 648.4f, 408, 87, 37, () => Send());
@@ -197,8 +207,9 @@ namespace Games.UI.Screens
                     if (k == HudState.ChatAll && s.hideWorldChat && line.channel == HudState.ChatWorld) continue;
                     string ch = line.channel >= 0 && line.channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.channel] : "";
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.channel));
-                    string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#1c4a9a>{NoTags(line.name)}</color>: ";
-                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", 16, Hu.Hex(0x0c1c5a), false,
+                    // Tên: com.g.t.sqba.o 9fd3ff; kênh: sqba.a(kênh) [Đo code]; chữ tin: xanh đậm sqb.p [Suy luận].
+                    string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#9fd3ff>{NoTags(line.name)}</color>: ";
+                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", 16, Navy, false,
                         TextAnchor.UpperLeft, 4, y, W - 24, 20);
                     float hgt = WrapHeight(t, 4, y, W - 24);
                     y += hgt + 2;
@@ -223,7 +234,7 @@ namespace Games.UI.Screens
                 if (k == HudState.ChatWorld)
                 {
                     Image box = Hu.Img(bar, "HideWorld", s.hideWorldChat ? "ui/x1/checkbox_on" : "ui/x1/checkbox_off", 0, 0, 19, 19);
-                    Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", 14.5f, Ink, true, TextAnchor.MiddleLeft, 25.6f, -3, 320, 25);
+                    Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", 14.5f, Navy, true, TextAnchor.MiddleLeft, 25.6f, -3, 320, 25);
                     Hu.Click(box, () => { s.hideWorldChat = !s.hideWorldChat; Hu.SetSprite(box, s.hideWorldChat ? "ui/x1/checkbox_on" : "ui/x1/checkbox_off"); });
                 }
             }
@@ -256,16 +267,19 @@ namespace Games.UI.Screens
             Fill(channel);
         }
 
-        /// <summary>Màu chữ kênh như khung chat nhỏ (com.g.t.sqba: d6d6d6, ffb347, 9fd3ff, 8fe07a, ff9ac1, ff7a6e), làm đậm hơn trên nền
-        /// xanh nhạt của cửa sổ [Suy luận: ảnh p06 không có tin nào].</summary>
+        /// <summary>
+        /// Màu kênh = com.g.t.sqba.a(int kênh) (native a19): kênh 2 → field p d6d6d6, 3 → q ffb347, 4 → r 8fe07a, 5 → s ff9ac1, khác →
+        /// t ff7a6e; field o 9fd3ff là màu tên (clinit 1665 gán valueOf theo thứ tự 9fd3ff, d6d6d6, ffb347, 8fe07a, ff9ac1, ff7a6e) [Đo
+        /// code]. Số kênh: 2 Lân cận, 3 Thế giới, 4 Sứ quân, 5 Riêng (com.mh.d.sqf 0…6) — gán theo ảnh 28 "[Sứ quân]" 8fe07a [Suy luận
+        /// cho các kênh khác].
+        /// </summary>
         static Color ChannelColor(int channel) => channel switch
         {
-            HudState.ChatNear => Hu.Hex(0x5a5a5a),
-            HudState.ChatWorld => Hu.Hex(0xd07a10),
-            HudState.ChatClan => Hu.Hex(0x2e9a30),
-            HudState.ChatPrivate => Hu.Hex(0xd0407a),
-            HudState.ChatSystem => Hu.Hex(0xd03a2a),
-            _ => Hu.Hex(0x2a6ab0),
+            HudState.ChatNear => Hu.Hex(0xd6d6d6),
+            HudState.ChatWorld => Hu.Hex(0xffb347),
+            HudState.ChatClan => Hu.Hex(0x8fe07a),
+            HudState.ChatPrivate => Hu.Hex(0xff9ac1),
+            _ => Hu.Hex(0xff7a6e),
         };
 
         // ------------------------------------------------------------------------------------------------ Cộng đồng
@@ -288,7 +302,7 @@ namespace Games.UI.Screens
                 Image hit = Hu.Hit(f, "Link " + i, cx - 62, y, 124, 90);
                 (string label, string icon) = SocialStyle(link.type);
                 Hu.Img(hit.transform, "Icon", icon, 30.5f, -1.5f, 63, 63);
-                Label(hit.transform, "Label", string.IsNullOrEmpty(link.name) ? label : link.name, 14.5f, Ink, true, TextAnchor.MiddleCenter,
+                Label(hit.transform, "Label", string.IsNullOrEmpty(link.name) ? label : link.name, 14.5f, Navy, true, TextAnchor.MiddleCenter,
                     -20, 64, 164, 20);
                 string url = link.url;
                 Hu.Click(hit, () => { if (!string.IsNullOrEmpty(url)) Application.OpenURL(url); }).transition = Selectable.Transition.None;
@@ -318,11 +332,11 @@ namespace Games.UI.Screens
             HudState s = hud.State;
             RectTransform f = Dialog("Ranking", "Bảng xếp hạng", 288, 44, 491, 403);
             Panel(f, "List", 18.4f, 77, 455, 308.5f);
-            Label(f, "HeadRank", "Hạng", 16, Ink, true, TextAnchor.MiddleCenter, 13.7f, 90, 100, 22);
-            Label(f, "HeadName", "Tên nhân vật", 16, Ink, true, TextAnchor.MiddleCenter, 112, 90, 200, 22);
-            Text headValue = Label(f, "HeadValue", "", 16, Ink, true, TextAnchor.MiddleCenter, 323.7f, 90, 120, 22);
+            Label(f, "HeadRank", "Hạng", 16, Navy, true, TextAnchor.MiddleCenter, 13.7f, 90, 100, 22);
+            Label(f, "HeadName", "Tên nhân vật", 16, Navy, true, TextAnchor.MiddleCenter, 112, 90, 200, 22);
+            Text headValue = Label(f, "HeadValue", "", 16, Navy, true, TextAnchor.MiddleCenter, 323.7f, 90, 120, 22);
             RectTransform rows = Scroll(f, "Rows", 33, 115, 420, 207, out ScrollRect scroll);
-            Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", 17, Ink, false, TextAnchor.MiddleCenter, 33, 115, 405.6f, 207);
+            Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", 17, Navy, false, TextAnchor.MiddleCenter, 33, 115, 405.6f, 207);
             Image mine = Card(f, "Mine", "ui/x1/row_card_selected", 33, 328.8f, 405.6f, 38);
 
             void Fill(int k)
@@ -343,7 +357,7 @@ namespace Games.UI.Screens
                 ContentHeight(rows, Mathf.Max(207, 4 + 43.9f * n));
                 scroll.verticalNormalizedPosition = 1;
                 if (data == null || data.myRank < 0)
-                    Label(mine.transform, "None", "Bạn chưa có tên trong bảng", 18, Ink, false, TextAnchor.MiddleCenter, 0, 0, 405.6f, 38);
+                    Label(mine.transform, "None", "Bạn chưa có tên trong bảng", 18, Navy, false, TextAnchor.MiddleCenter, 0, 0, 405.6f, 38);
                 else
                     RankCells(mine.transform, data.myRank, hud.Character != null ? hud.Character.name : "", data.myReachedAt, data.myValue);
             }
@@ -363,11 +377,11 @@ namespace Games.UI.Screens
                 Hu.Img(row, "Medal", "unclassified/rank_medal_" + rank, 5.6f, 3.5f, 51, 30.6f);
                 Hu.Txt(row, "Rank", rank.ToString(), 15, Color.white, true, TextAnchor.MiddleCenter, 15.7f, 0, 30, 38, Edge.TL, 1, Hu.Hex(0x10204a));
             }
-            else Label(row, "Rank", rank.ToString(), 22, Hu.Hex(0x101010), true, TextAnchor.MiddleCenter, 0.7f, 0, 60, 38);
+            else Label(row, "Rank", rank.ToString(), 22, Color.black, true, TextAnchor.MiddleCenter, 0.7f, 0, 60, 38);
             bool time = reachedAt > 0;
-            Label(row, "Name", NoTags(name), 17, Ink, false, TextAnchor.MiddleCenter, 79, time ? -1 : 0, 200, time ? 22 : 38);
-            if (time) Label(row, "At", "Đạt lúc " + AtText(reachedAt), 14, Hu.Hex(0x808080), false, TextAnchor.MiddleCenter, 59, 19, 240, 18);
-            Label(row, "Value", value.ToString(), 18, Ink, false, TextAnchor.MiddleCenter, 300.7f, 0, 100, 38);
+            Label(row, "Name", NoTags(name), 17, Navy, false, TextAnchor.MiddleCenter, 79, time ? -1 : 0, 200, time ? 22 : 38);
+            if (time) Label(row, "At", "Đạt lúc " + AtText(reachedAt), 14, GdxGray /* com.g.a.sqj dùng Color.GRAY [Đo code] */, false, TextAnchor.MiddleCenter, 59, 19, 240, 18);
+            Label(row, "Value", value.ToString(), 18, Navy, false, TextAnchor.MiddleCenter, 300.7f, 0, 100, 38);
         }
 
         /// <summary>"23/11/2026 18:53" (giờ VN) như RK1 và ảnh p17. [Đo]</summary>
@@ -405,10 +419,12 @@ namespace Games.UI.Screens
 
             var tabs = new Image[3];
             string[] names = { "Mua", "Bán", "Đang bán" };
+            string[] icons = { "unclassified/mk_tab_buy", "unclassified/mk_tab_sell", "unclassified/mk_tab_listing" };
             for (int i = 0; i < 3; i++)
             {
                 int k = i;
-                tabs[i] = Tab(f, names[i], i == 0, 19.4f + 117.8f * i, 43.6f, 114, 31, () => { for (int j = 0; j < 3; j++) SetTab(tabs[j], j == k); Show(k); });
+                // Hình tab mk_tab_buy / mk_tab_sell / mk_tab_listing (sqh.aN/aO/aP, 28 × 28). [Đo-bin + Đo ảnh p04]
+                tabs[i] = IconTab(f, names[i], icons[i], i == 0, 19.4f + 117.8f * i, 43.6f, 114, 31, () => { for (int j = 0; j < 3; j++) SetTab(tabs[j], j == k); Show(k); }, 25);
             }
             Show(0);
         }
@@ -417,7 +433,7 @@ namespace Games.UI.Screens
         {
             Image pill = Hu.Nine(parent, "Money " + icon, "ui/x1/box_money", 12, 12, 12, 12, x, 407.5f, 159.5f, 31);
             Hu.Img(pill.transform, "Icon", icon, 6, 4.5f, 23, 22);
-            Hu.Txt(pill.transform, "Value", value, 17, Hu.Hex(0x020202), false, TextAnchor.MiddleLeft, 31, 0, 125, 31);
+            Hu.Txt(pill.transform, "Value", value, 17, Color.black, false, TextAnchor.MiddleLeft, 31, 0, 125, 31);
         }
 
         /// <summary>Hàng mục kiểu chip: btn_yellow (chọn) / btn_gray, chữ trắng đậm viền. [Đo ảnh p04]</summary>
@@ -461,7 +477,7 @@ namespace Games.UI.Screens
                 ChipRow(page, cats, Mathf.Clamp(s.marketCategory, 0, cats.Length - 1), 20.5f, 83.6f, 852, 25.6f, 116, 122,
                     k => { s.marketCategory = k; UiKit.Toast(page, Offline); });
             MarketList(page, s.marketItems, false, "Chưa có vật phẩm nào.");
-            Label(page, "PageNo", $"Trang {s.marketPage}/{Mathf.Max(1, s.marketPages)}", 17, Hu.Hex(0xfe0505), false,
+            Label(page, "PageNo", $"Trang {s.marketPage}/{Mathf.Max(1, s.marketPages)}", 17, SqbRed, false,
                 TextAnchor.MiddleCenter, 384, 362, 120, 22);
             // Mũi tên vàng unclassified/arrow (sqh.t, 24 × 27), vẽ 22 × 25; trang trước lật ngang. [Đo ảnh p04 + Đo-bin tên]
             if (s.marketPage > 1)
@@ -478,7 +494,7 @@ namespace Games.UI.Screens
         void MarketSell(RectTransform page, HudState s)
         {
             // Tab Bán chưa có ảnh: dòng hướng dẫn và túi 10 × 5 trong panel như tab Mua [Suy luận: sqar vẽ túi].
-            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", 17, Ink, false, TextAnchor.MiddleCenter, 19.4f, 84, 853, 24);
+            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", 17, Navy, false, TextAnchor.MiddleCenter, 19.4f, 84, 853, 24);
             Panel(page, "Bag", 19.4f, 115.8f, 853, 280);
             const float cell = 47, gap = 6;
             float x0 = 19.4f + (853 - 10 * cell - 9 * gap) / 2;
@@ -498,29 +514,30 @@ namespace Games.UI.Screens
             Panel(page, "List", x, y, w, h);
             // Vùng cuộn hụt 12 ở đáy panel: dòng thứ 3 bị cắt ở y 403/415 trên ảnh p04. [Đo ảnh]
             RectTransform rows = Scroll(page, "Rows", x, y + 4, w, h - 16, out _);
-            if (items.Count == 0) Label(page, "Empty", emptyText, 17, Ink, false, TextAnchor.MiddleCenter, x, y, w, h);
+            if (items.Count == 0) Label(page, "Empty", emptyText, 17, Navy, false, TextAnchor.MiddleCenter, x, y, w, h);
             for (int i = 0; i < items.Count; i++)
             {
                 HudState.MarketItem it = items[i];
                 Image row = Card(rows, "Item " + i, "ui/x1/row_card", (i % 2 == 0 ? 36 : 441.6f) - x, 12.7f + 76 * (i / 2), 396, 66.7f);
                 ItemCell(row.transform, "Cell", it.icon, it.name, it.quantity, false, 9.4f, 9.4f, 47);
-                Label(row.transform, "Name", it.name, 17, it.quality > 0 ? QualityColor(it.quality) : Ink, false, TextAnchor.MiddleLeft, 63.9f, 5, 220, 22);
-                Text price = Label(row.transform, "Price", "Giá: " + Dots(it.price), 17, Hu.Hex(0xff0101), false, TextAnchor.MiddleLeft, 63.9f, 25, 200, 22);
+                Label(row.transform, "Name", it.name, 17, it.quality > 0 ? QualityColor(it.quality) : Navy, false, TextAnchor.MiddleLeft, 63.9f, 5, 220, 22);
+                Text price = Label(row.transform, "Price", "Giá: " + Dots(it.price), 17, SqbRed, false, TextAnchor.MiddleLeft, 63.9f, 25, 200, 22);
                 Hu.Img(row.transform, "Xu", "unclassified/m-xu", 63.9f + price.preferredWidth / Hu.S + 1, 25.5f, 22, 21);
                 string time = mine && string.IsNullOrEmpty(it.timeLeft) ? "Hết hạn, sẽ về hộp thư" : it.timeLeft;
-                Label(row.transform, "Time", time, 17, Hu.Hex(0xfe7f01), false, TextAnchor.MiddleRight, 187, 5, 200, 22);
+                Label(row.transform, "Time", time, 17, SqbOrange, false, TextAnchor.MiddleRight, 187, 5, 200, 22);
                 if (mine) Btn(row.transform, "Rút về", false, 300, 30, 86, 30, () => UiKit.Toast(page, Offline));
             }
             ContentHeight(rows, Mathf.Max(h - 16, 29 + 76 * ((items.Count + 1) / 2)));
         }
 
-        /// <summary>Màu tên theo phẩm chất: 1 Hiếm xanh lá, 2 Quý, 3 Sử Thi tím (14-npc.md). [Đo CT1 chữ; mã màu Suy luận]</summary>
+        /// <summary>Màu tên theo phẩm chất 1 Hiếm / 2 Quý / 3 Sử Thi = sqb.w 0f7a24 / x 1565c0 / y 8e24aa (ba màu cuối của bảng sqb)
+        /// [Đo code giá trị; gán phẩm chất Suy luận theo chữ CT1 "xanh lá", "tím"].</summary>
         static Color QualityColor(int q) => q switch
         {
-            1 => Hu.Hex(0x1f9a2e),
-            2 => Hu.Hex(0x2a62d0),
-            3 => Hu.Hex(0x9a2fc8),
-            _ => Ink,
+            1 => SqbGreen,
+            2 => SqbQualityBlue,
+            3 => SqbPurple,
+            _ => Navy,
         };
     }
 }

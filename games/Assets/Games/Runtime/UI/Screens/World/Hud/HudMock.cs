@@ -38,9 +38,29 @@ namespace Games.UI.Screens
     {
         static ItemCatalog Items => ItemArt.Catalog;
 
+        // ------------------------------------------------------------------------------------------------ Màu đọc từ code
+        // Bảng màu com.tlgdx.twelvelord.sqb (clinit 0x2544304: Color.valueOf chuỗi hex của bảng chuỗi lớp; a = new Color(0,4; 0,4;
+        // 0,4; 1)), phẩm chất com.mh.s.sqm.h = {sqb.p, sqb.w, sqb.x, sqb.y} theo field4 0…3 (clinit 0x1edbb98). [Đo code]
+        // Kiểm lại trên ảnh máy captures/item1-2026-11-30 (02-worn-weapon, 03-potion): đúng từng màu (ink.py).
+
+        /// <summary>Màu tên vật phẩm theo phẩm chất (com.mh.s.sqm.b): Thường #0b1b59, Hiếm #0f7a24, Quý #1565c0, Sử Thi #8e24aa. [Đo code]</summary>
+        static readonly Color[] QualityInk = { Hu.Hex(0x0b1b59), Hu.Hex(0x0f7a24), Hu.Hex(0x1565c0), Hu.Hex(0x8e24aa) };
+        static Color QualityOf(int q) => QualityInk[q >= 0 && q < QualityInk.Length ? q : 0];
         /// <summary>
-        /// Ô vật phẩm như túi đồ của game (ảnh 01): hình i&lt;icon&gt; có sẵn khung màu phủ cả ô; ổ khoá nhỏ góc trên-trái khi khoá
-        /// giao dịch; số lượng góc dưới-phải cho món xếp chồng (kể cả 1), "+N" cho đồ đã cường hoá. [Đo-ảnh 01; cỡ chữ ước lượng]
+        /// sqb.u #b4cce0: vạch ngăn dưới tên. sqb.a #666666 (new Color(0,4; 0,4; 0,4; 1)): dòng bộ đồ chưa có, người gửi thư; dòng bộ
+        /// đồ đang có là sqb.t #165526 (dữ liệu giả chưa có bộ đồ nên chưa vẽ). [Đo code]
+        /// </summary>
+        static readonly Color LineInk = Hu.Hex(0xb4cce0), SetOffInk = Hu.Hex(0x666666);
+        /// <summary>Color.BLUE (dòng chỉ số), Color.RED (thiếu cấp, độ bền dưới 30 %, dòng sửa chữa), Color.BLACK của libGDX. [Đo code]</summary>
+        static readonly Color StatInk = new Color(0, 0, 1, 1), WarnInk = new Color(1, 0, 0, 1), TextInk = Color.black;
+        /// <summary>"+N" trên ô vật phẩm: Color.GOLD (com.mh.s.sqf.a(Batch, x, y), 0x1e94760). [Đo code; ảnh #ffd701]</summary>
+        static readonly Color PlusInk = new Color32(0xff, 0xd7, 0x00, 0xff);
+
+        /// <summary>
+        /// Ô vật phẩm như com.mh.s.sqf.a(Batch, x, y) (0x1e94760, ô 48): hình theo icon (ảnh có sẵn khung màu) phủ cả ô; ổ khoá lock2
+        /// (sqh.h) góc trên-trái cách 3; chữ góc dưới-phải cách 3, căn phải (Align.right 16), font sqey.t (chelthm 14, viền đen 1,
+        /// bóng 1): "+N" màu GOLD với đồ đã cường hoá (field0 ≥ 1), số lượng màu trắng với món xếp chồng (cả khi là 1). Toạ độ theo
+        /// cỡ ô <paramref name="size"/> (48 trong game). [Đo code; khớp ảnh 01-self]
         /// </summary>
         static Image ItemSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
         {
@@ -57,14 +77,31 @@ namespace Games.UI.Screens
                 cell = Card(parent, name, "ui/x1/row_card", x, y, size, size);
                 Hu.Para(cell.transform, "Name", d?.name ?? it.itemId.ToString(), 10, Muted, false, TextAnchor.MiddleCenter, 2, 2, size - 4, size - 4);
             }
-            if (it.durability == 0) cell.color = new Color(1, 0.55f, 0.55f, 1);
-            if (it.locked) Hu.Img(cell.transform, "Lock", "unclassified/lock2", 2, 1, 10, 12);
-            string corner = d != null && d.Stackable ? Dots(it.quantity) : it.plus > 0 ? "+" + it.plus : "";
+            float k = size / 48f;
+            if (it.locked) Hu.Img(cell.transform, "Lock", "unclassified/lock2", 3 * k, 1 * k, 10 * k, 12 * k);
+            bool plus = d != null && d.IsEquipment && it.plus >= 1;
+            string corner = plus ? "+" + it.plus : d != null && d.Stackable ? Dots(it.quantity) : "";
             if (corner.Length > 0)
-                Hu.Txt(cell.transform, "Qty", corner, 12, Color.white, true, TextAnchor.LowerRight, 0, 0, size - 3, size - 1, Edge.TL, 1);
+                Hu.Txt(cell.transform, "Qty", corner, 14 * k, plus ? PlusInk : Color.white, true, TextAnchor.LowerRight, 0, 0, size - 3 * k, size - 1 * k,
+                    Edge.TL, 1, Color.black);
             if (click != null) Hu.Click(cell, click);
             else cell.raycastTarget = false;
             return cell;
+        }
+
+        /// <summary>
+        /// Thông báo nổi của HUD: ảnh ui/toast_bg (420 × 44, com.d.sqk nạp "ui/toast_bg.png") chữ trắng giữa, dưới màn, tự mất sau 2 giây.
+        /// [Ảnh: Đo code; chỗ đặt, cỡ chữ, thời gian: Suy luận, chưa bắt được lớp vẽ toast]
+        /// </summary>
+        void HudToast(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            Transform old = hudRoot.Find("MockToast");
+            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            Image bg = Hu.Img(hudRoot, "MockToast", "ui/x1/toast_bg", (1068 - 420) / 2f, 500 - 72 - 44, 420, 44);
+            bg.transform.SetAsLastSibling();
+            Hu.Txt(bg.transform, "Text", text, 16, Color.white, false, TextAnchor.MiddleCenter, 0, 0, 420, 44);
+            UnityEngine.Object.Destroy(bg.gameObject, 2f);
         }
 
         /// <summary>Đồ đang mặc trong 10 ô quanh nhân vật (cùng toạ độ với <see cref="EquipSlot"/>).</summary>
@@ -97,13 +134,19 @@ namespace Games.UI.Screens
                 b.onClick.AddListener(() => { MockWorld.Sort(s); hud.OpenSelf(0); });
         }
 
-        static string ElementName(int e) => e == 1 ? "Hỏa" : e == 2 ? "Lôi" : e == 4 ? "Thủy" : "";
-
         /// <summary>
-        /// Bảng chi tiết một món (popup game, docs/app/events/12-skills-items.md#hiển-thị-vật-phẩm): hình, biểu tượng hệ + tên (+N)
-        /// màu theo phẩm chất, "Phẩm chất: …", loại và yêu cầu cấp, độ bền (đỏ khi 0), từng dòng chỉ số theo mẫu it0, "Bộ cùng hệ
-        /// (n/4)", mô tả với vật phẩm thường. Nút như popup trên máy: đồ đang mặc "Cởi ra", "Sửa chữa"; đồ trong túi "Trang bị",
-        /// "Vứt bỏ"; vật phẩm dùng được "Sử dụng". [Nội dung Đo (popup 31/10); khung, cỡ, chỗ đặt Suy luận: chưa đọc lớp popup trong .so]
+        /// Bảng chi tiết một món như game: khung com.g.e.sqcl (Dialog "Chi tiết vật phẩm", bảng 360 × 380: vùng cuộn
+        /// "inventory-detail" 360 × 270, hàng nút com.g.h.sqn cao 42 cách 6; nút "btn-close" 36) và nội dung com.g.a.sqe.a(Batch, sqf,
+        /// x, y, w, h) (0x26d997c), theo thứ tự vẽ [Đo code]:
+        /// ô vật phẩm 48 giữa trên cùng (com.d.sqk.aM + sqf.a); biểu tượng hệ (sqds) rồi tên + " +N" font sqey.J (chelthm_regular 18)
+        /// màu phẩm chất (sqm.b; món không phẩm chất: #0b1b59), căn trái; vạch 1 điểm màu sqb.u dưới tên 5; cách 10 rồi các dòng font
+        /// sqey.I (chelthm_regular 16): "Phẩm chất: " đen + tên phẩm màu phẩm chất (sqe.a static, chỉ đồ mặc); "Yêu cầu cấp: N" đen,
+        /// đỏ khi cấp nhân vật (sqcc.M) thấp hơn; "Độ bền: r/l" đen, đỏ khi r × 100 / l &lt; 30; từng dòng chỉ số (sqj.a()) màu
+        /// Color.BLUE; dòng bộ đồ (sqe.b) sqb.t / sqb.a; mô tả (sqr.c) đen; đồ khác giới tính: "Đồ giành cho NAM/NỮ" đỏ (sqf.n); đồ
+        /// có độ bền: "Cần N búa để sửa chữa" (hoặc "Không thể sửa chữa") đỏ. Chạm ra ngoài thì đóng (Dialog không làm tối nền).
+        /// Toạ độ đo trên ảnh máy 02-worn-weapon/03-potion (khung ngoài 397 × 356 giữa màn, vùng trong lề 20,6/19,5, dòng 20, nút
+        /// btn_blue cao 39 rộng chữ + 30 cách 10). Nút như popup máy: đồ đang mặc "Cởi ra", "Sửa chữa"; đồ trong túi "Trang bị" hay
+        /// "Sử dụng", "Vứt bỏ" (com.g.l.sqe). Chỉ đổi dữ liệu trên máy (MockWorld).
         /// </summary>
         public void ItemInfo(ItemStack it, int wornKind, int bagSlot)
         {
@@ -112,91 +155,109 @@ namespace Games.UI.Screens
             CharacterRecord c = hud.Character;
             ItemDef d = Items.Get(it.itemId) ?? new ItemDef { id = it.itemId, name = "Vật phẩm " + it.itemId };
 
-            // Lớp chặn trong cửa sổ đang mở: chạm ra ngoài bảng thì đóng bảng, cửa sổ dưới vẫn giữ.
+            // Lớp chạm trong suốt phủ màn: chạm ra ngoài bảng thì đóng bảng, cửa sổ dưới vẫn giữ (sqcl: Widget fillParent + sqcm).
             Transform old = current.transform.Find("ItemInfo");
             if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image("ItemInfo", current.transform, new Color(0, 0, 0, 0.35f));
+            Image block = UiKit.Image("ItemInfo", current.transform, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject popup = block.gameObject;
             Hu.Click(block, () => UnityEngine.Object.Destroy(popup)).transition = Selectable.Transition.None;
 
-            var lines = new List<(string text, Color color)>();
-            if (d.IsEquipment && it.quality > 0) lines.Add(("Phẩm chất: " + ItemCatalog.QualityNames[Mathf.Clamp(it.quality, 0, 3)], QualityColor(it.quality)));
-            if (d.IsEquipment)
-                lines.Add(($"{ItemCatalog.TypeName(d.type)}    Yêu cầu cấp: {d.level}", (c != null && c.level < d.level) ? Hu.Hex(0xD02020) : Ink));
-            if (d.durability > 0 && it.durability >= 0)
-                lines.Add(($"Độ bền: {it.durability}/{d.durability}", it.durability == 0 ? Hu.Hex(0xD02020) : Ink));
-            foreach (var st in it.stats) lines.Add((Items.StatText(st.Key, st.Value), Hu.Hex(0x1f9a2e)));
-            if (d.IsEquipment && it.element > 0)
-            {
-                // Bộ 4 món: nón, áo, vũ khí, nhẫn (Cẩm nang: đủ 4 món cùng hệ +8% tấn công, +8% sinh lực). [Bốn ô nào: Suy luận]
-                int same = 0;
-                foreach (int k in new[] { 0, 1, 4, 5 }) if (s.equipped[k] is ItemStack w && w.element == it.element) same++;
-                lines.Add(($"Bộ cùng hệ ({same}/4)", same >= 4 ? Hu.Hex(0x1f9a2e) : Muted));
-            }
-            if (it.durability == 0) lines.Add(("Cần 1 búa để sửa chữa", Hu.Hex(0xD02020)));
-            if (d.Stackable) lines.Add(("Số lượng: " + Dots(it.quantity), Ink));
-            if (it.locked) lines.Add(("Đã khoá, không giao dịch được", Muted));
-
-            string desc = d.IsEquipment ? "" : d.description;
-            const float W = 380, Pad = 16, Line = 21;
-            float descH = desc.Length == 0 ? 0 : 20 * Mathf.Max(1, Mathf.CeilToInt(desc.Length / 40f)) + 4;
-            float h = Pad + 60 + 8 + Line * lines.Count + descH + 12 + 40 + Pad;
-            float x = (1068 - W) / 2, y = Mathf.Max(20, (500 - h) / 2);
-            Image frame = Hu.Nine(block.transform, "Frame", "ui/x1/panel_plain", 16, 16, 16, 16, x, y, W, h);
+            const float W = 397, H = 356, X = 334.7f, Y = 69.4f;          // khung ngoài [Đo-ảnh 02]
+            const float IX = 20.6f, IY = 19.5f, IW = 360, IH = 270;        // vùng cuộn 360 × 270 [Đo code; chỗ Đo-ảnh]
+            const float Left = 12, Width = 335, Step = 20;                 // lề chữ, bề rộng vạch, bước dòng [Đo-ảnh; dòng = font 16]
+            Image frame = Hu.Nine(block.transform, "Frame", "ui/x1/panel_plain", 16, 16, 16, 16, X, Y, W, H);
             frame.raycastTarget = true; // chạm trong bảng không đóng bảng
             RectTransform f = frame.rectTransform;
-            Corners(f, W, h);
+            Corners(f, W, H);
+            Image inner = Panel(f, "Detail", IX, IY, IW, IH);
+            RectTransform b = inner.rectTransform;
+            Image close = Hu.Img(f, "Close", "ui/x1/btn_close", W - 37, -14, 36, 36);
+            Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
 
-            ItemSlot(f, "Icon", it, Pad, Pad, 60, null);
-            float nx = Pad + 72;
+            ItemSlot(b, "Icon", it, (IW - 48) / 2, 13.9f, 48, null);
+            float nx = Left;
             if (it.element > 0)
             {
                 int ei = it.element == 1 ? 0 : it.element == 2 ? 1 : 2;
-                Image el = Hu.Img(f, "Element", "unclassified/elementsicon", nx, Pad + 4, 21, 21);
+                Image el = Hu.Img(b, "Element", "unclassified/elementsicon", 15.5f - 4, 77.8f - 11, 22, 22);
                 if (Hu.Art != null && Hu.Art.Cell("unclassified/elementsicon", 4, ei) is Sprite cell) el.sprite = cell;
-                nx += 25;
+                nx = 35;
             }
-            string title = d.name + (it.plus > 0 ? " +" + it.plus : "");
-            Label(f, "Name", title, 18, it.quality > 0 ? QualityColor(it.quality) : Ink, true, TextAnchor.MiddleLeft, nx, Pad + 2, W - nx - Pad, 26);
-            string sub = d.IsEquipment && it.element > 0 ? "Hệ " + ElementName(it.element) : d.IsEquipment ? "" : ItemCatalog.TypeName(d.type);
-            Label(f, "Sub", sub, 14, Muted, false, TextAnchor.MiddleLeft, Pad + 72, Pad + 32, W - Pad * 2 - 72, 20);
+            bool quality = d.IsEquipment;
+            string title = d.name + (it.plus >= 1 ? " +" + it.plus : "");
+            Label(b, "Name", title, 18, quality ? QualityOf(it.quality) : QualityOf(0), false, TextAnchor.MiddleLeft, nx, 77.8f - 12, IW - nx - Left, 24);
+            Image sep = UiKit.Image("Line", b, LineInk);
+            sep.raycastTarget = false;
+            Hu.Put(sep.rectTransform, 12.9f, 93.3f, Width - 3, 1);
 
-            float ly = Pad + 68;
-            for (int i = 0; i < lines.Count; i++)
-                Label(f, "Line " + i, lines[i].text, 15, lines[i].color, false, TextAnchor.MiddleLeft, Pad, ly + Line * i, W - Pad * 2, Line);
-            ly += Line * lines.Count;
-            if (desc.Length > 0)
-                Hu.Para(f, "Desc", desc, 14, Muted, false, TextAnchor.UpperLeft, Pad, ly + 2, W - Pad * 2, descH);
+            float cy = 108.9f; // tâm dòng đầu
+            void Line(string name, string text, Color color)
+            {
+                Label(b, name, text, 16, color, false, TextAnchor.MiddleLeft, Left, cy - 10, IW - Left * 2, 20);
+                cy += Step;
+            }
+            if (quality)
+            {
+                string label = "Phẩm chất: ";
+                Text t = Label(b, "Quality", label, 16, TextInk, false, TextAnchor.MiddleLeft, Left, cy - 10, 200, 20);
+                Label(b, "QualityName", ItemCatalog.QualityNames[Mathf.Clamp(it.quality, 0, 3)], 16, QualityOf(it.quality), false, TextAnchor.MiddleLeft,
+                    Left + t.preferredWidth / Hu.S, cy - 10, 200, 20);
+                cy += Step;
+            }
+            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? WarnInk : TextInk);
+            if (d.durability > 0 && it.durability >= 0)
+                Line("Durability", $"Độ bền: {it.durability}/{d.durability}", it.durability * 100 / d.durability < 30 ? WarnInk : TextInk);
+            foreach (var st in it.stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            if (!d.IsEquipment && d.description.Length > 0)
+            {
+                Text desc = Hu.Para(b, "Desc", d.description, 16, TextInk, false, TextAnchor.UpperLeft, Left, cy - 10, IW - Left * 2, 80);
+                cy += Step * Mathf.Max(1, Mathf.CeilToInt(desc.preferredHeight / Hu.S / 20f));
+            }
+            int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
+            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", WarnInk);
+            if (d.durability > 0) Line("Repair", "Cần 1 búa để sửa chữa", WarnInk);
 
             void Done(string msg)
             {
                 UnityEngine.Object.Destroy(popup);
                 hud.OpenSelf(0);
                 hud.LookChanged();
-                if (!string.IsNullOrEmpty(msg) && current != null) UiKit.Toast(current.transform, msg);
+                HudToast(msg);
             }
 
-            var buttons = new List<(string label, bool blue, Action act)>();
+            var buttons = new List<(string label, Action act)>();
             if (wornKind >= 0)
             {
-                buttons.Add(("Cởi ra", true, () => Done(MockWorld.Unequip(s, c, wornKind))));
-                if (d.durability > 0) buttons.Add(("Sửa chữa", false, () => Done(MockWorld.Repair(s, wornKind))));
+                buttons.Add(("Cởi ra", () => Done(MockWorld.Unequip(s, c, wornKind))));
+                if (d.durability > 0) buttons.Add(("Sửa chữa", () => Done(MockWorld.Repair(s, wornKind))));
             }
             else if (bagSlot >= 0)
             {
-                if (d.IsEquipment) buttons.Add(("Trang bị", true, () => Done(MockWorld.Equip(s, c, bagSlot))));
+                if (d.IsEquipment) buttons.Add(("Trang bị", () => Done(MockWorld.Equip(s, c, bagSlot))));
                 else if (d.type == 20 || d.type == 23 || d.type == 24 || d.type == 29)
-                    buttons.Add(("Sử dụng", true, () => Done(MockWorld.Use(s, bagSlot))));
-                buttons.Add(("Vứt bỏ", false, () =>
+                    buttons.Add(("Sử dụng", () => Done(MockWorld.Use(s, bagSlot))));
+                buttons.Add(("Vứt bỏ", () =>
                     UiKit.Confirm(current.transform, "Vứt bỏ", $"Vứt bỏ {d.name}? Món sẽ mất hẳn.", () => Done(MockWorld.Drop(s, bagSlot)))));
             }
-            const float bw = 120, bh = 38, gap = 16;
-            float bx = (W - (buttons.Count * bw + Mathf.Max(0, buttons.Count - 1) * gap)) / 2;
-            foreach (var b in buttons)
+            // Nút com.g.c.sqa: rộng theo chữ + 30, cao 42 (ảnh 39); hàng nút giữa, cách 10. [Đo code cỡ; Đo-ảnh chỗ, cách]
+            const float bh = 39, gap = 10, by = 296;
+            var widths = new List<float>();
+            foreach (var bt in buttons)
             {
-                Btn(f, b.label, b.blue, bx, h - Pad - bh, bw, bh, b.act);
-                bx += bw + gap;
+                Text probe = Hu.Txt(f, "Probe", bt.label, 16, Color.white, false, TextAnchor.MiddleCenter, 0, 0, 10, 10); // rộng như ảnh: Cởi ra 77, Vứt bỏ 78, Sử dụng 80,5, Sửa chữa 89
+                widths.Add(probe.preferredWidth / Hu.S + 30);
+                UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            }
+            float total = gap * Mathf.Max(0, buttons.Count - 1);
+            foreach (float w in widths) total += w;
+            float bx = (W - total) / 2;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                Image bg = Hu.Nine(f, buttons[i].label, "ui/x1/btn_blue", 14, 14, 12, 12, bx, by, widths[i], bh);
+                Hu.Txt(bg.transform, "Label", buttons[i].label, 17, Color.white, true, TextAnchor.MiddleCenter, 0, 0, widths[i], bh, Edge.TL, 1, Hu.Hex(0x123a78));
+                Hu.Click(bg, buttons[i].act);
+                bx += widths[i] + gap;
             }
         }
 
@@ -218,20 +279,25 @@ namespace Games.UI.Screens
                 for (int i = detail.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(detail.GetChild(i).gameObject);
                 if (pick != null) pick.gameObject.SetActive(false);
                 s.mailExtras.TryGetValue(m, out HudState.MailExtra extra);
-                Label(detail, "Title", m.title, 16, Ink, true, TextAnchor.MiddleLeft, 14, 10, 310, 22);
-                Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, 13, Muted, false, TextAnchor.MiddleLeft, 14, 34, 310, 18);
-                Hu.Para(detail, "Body", extra?.body ?? "", 14, Ink, false, TextAnchor.UpperLeft, 14, 58, 310, 160);
+                // com.g.t.sqda (0x37d9c44): tiêu đề font sqey.r (chelthm 16) màu sqb.p #0b1b59; người gửi, giờ font sqey.y
+                // (chelthm_regular 14) màu sqb.a #666666; nội dung đen; vạch sqb.u trước phần quà. [Đo code màu, font; chỗ Suy luận]
+                Label(detail, "Title", m.title, 16, QualityOf(0), true, TextAnchor.MiddleLeft, 14, 10, 310, 22);
+                Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, 14, SetOffInk, false, TextAnchor.MiddleLeft, 14, 34, 310, 18);
+                Hu.Para(detail, "Body", extra?.body ?? "", 14, TextInk, false, TextAnchor.UpperLeft, 14, 58, 310, 150);
+                // Vạch ngăn trước phần quà: dùng vạch "Line" có sẵn của HudPanels.Mail (y 309), màu game là sqb.u #b4cce0.
+                if (f.Find("Line") is Transform ln && ln.GetComponent<Image>() is Image li) li.color = LineInk;
                 bool hasItems = extra != null && extra.items.Count > 0;
                 if (none != null) none.gameObject.SetActive(!hasItems);
                 if (hasItems)
                     for (int i = 0; i < extra.items.Count && i < 6; i++)
                     {
                         ItemStack it = extra.items[i];
-                        Image cell = ItemSlot(detail, "Gift " + i, it, 14 + 52 * i, 236, 46, () => ItemInfo(it, -1, -1));
-                        if (m.claimed) cell.color = new Color(1, 1, 1, 0.45f);
+                        // com.g.t.sqdc (0x37e41ac): ô 48 bước 50; thư đã nhận vẽ mờ (Batch.setColor alpha 0,4). [Đo code]
+                        Image cell = ItemSlot(detail, "Gift " + i, it, 14 + 50 * i, 236, 48, () => ItemInfo(it, -1, -1));
+                        if (m.claimed) foreach (Graphic g in cell.GetComponentsInChildren<Graphic>()) g.color = new Color(g.color.r, g.color.g, g.color.b, 0.4f);
                     }
                 if (m.claimed && hasItems)
-                    Label(detail, "Claimed", "Đã nhận", 14, Muted, true, TextAnchor.MiddleRight, 14, 214, 310, 20);
+                    Label(detail, "Claimed", "Đã nhận", 14, SetOffInk, false, TextAnchor.MiddleRight, 14, 200, 310, 20);
             }
 
             for (int i = 0; i < list.childCount && i < s.mails.Count; i++)
@@ -246,7 +312,7 @@ namespace Games.UI.Screens
                     if (m != null && !m.claimed && s.mailExtras.TryGetValue(m, out var e) && e.items.Count > 0) msg = MockWorld.ClaimMail(s, m);
                 s.mailDot = s.mails.Exists(m => !m.read);
                 Mail();
-                if (msg.Length > 0 && current != null) UiKit.Toast(current.transform, msg);
+                HudToast(msg);
             }
             foreach (var (label, all) in new[] { ("Nhận", false), ("Nhận hết", true) })
                 if (f.Find(label)?.GetComponent<Button>() is Button b)

@@ -29,6 +29,10 @@ namespace Games.UI.Screens
         public Texture2D quest;
         [Tooltip("sqh.p = i-npc-action-normal (36 × 36)")]
         public Texture2D bubble;
+        [Tooltip("gate.png: biển cổng (sqfu), 192 × 96, vẽ nửa cỡ")]
+        public Texture2D signpost;
+        [Tooltip("sqh.H = elementsicon 60 × 15: lửa, sét, nước, sao")]
+        public Texture2D elements;
         public List<Sheet> sheets = new List<Sheet>();
 
         /// <summary>NPC như s2c/11 gửi (tấm <c>p</c>, chân dung <c>q</c>) và lời chào s2c/57 đã bắt (hay "Xin chào" + OK).</summary>
@@ -48,6 +52,10 @@ namespace Games.UI.Screens
         {
             public string name = "";
             public int level, sprite, kind, count, col, row;
+            /// <summary>Byte hệ của s2c/43 (0 Hỏa, 2 Lôi, 4 Thủy), −1 chưa biết.</summary>
+            public int element = -1;
+            /// <summary>Tấm bản đồ 100000 + 10·f (f của s2c/43 0.0.7); tấm đi bộ là số này + 8. −1 chưa biết.</summary>
+            public int mapSprite = -1;
         }
 
         [Serializable]
@@ -57,6 +65,8 @@ namespace Games.UI.Screens
             public string code = "";
             public Mob[] mobs = new Mob[0];
             public Mob[] bosses = new Mob[0];
+            /// <summary>Quái một khu, đúng thứ tự và ô (cột, hàng) server gửi trong s2c/43 0.0.7; rỗng khi chưa bắt.</summary>
+            public Mob[] spawns = new Mob[0];
         }
 
         [Serializable]

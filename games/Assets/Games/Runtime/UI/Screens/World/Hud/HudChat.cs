@@ -13,7 +13,8 @@ namespace Games.UI.Screens
     /// </summary>
     sealed class HudChat
     {
-        // Màu kênh trong sqba: d6d6d6, ffb347, 9fd3ff, 8fe07a, ff9ac1, ff7a6e. Ảnh 28: "[Sứ quân]" 8fe07a, tên 9fd3ff. [Đo-bin + Đo-ảnh]
+        // Màu com.g.t.sqba (clinit 1665): o 9fd3ff = tên; sqba.a(kênh): 2 d6d6d6 (Lân cận), 3 ffb347, 4 8fe07a (Sứ quân, ảnh 28), 5 ff9ac1,
+        // khác ff7a6e. [Đo code; số kênh ↔ tên Suy luận trừ Sứ quân]
         static readonly Color NameColor = Hu.Hex(0x9fd3ff), NearColor = Hu.Hex(0xd6d6d6);
 
         readonly GameObject button, panel;
@@ -74,7 +75,7 @@ namespace Games.UI.Screens
                 font = Hu.Art != null ? Hu.Art.body : null,
                 fontSize = Mathf.RoundToInt(15 * Hu.S),
                 text = Color.white,
-                placeholder = Hu.Hex(0x9a9a9a),
+                placeholder = new Color(0.75f, 0.75f, 0.75f, 1), // com.g.t.sqba: messageFontColor = Color.LIGHT_GRAY (Java) [Đo code]
                 caret = Color.white,
                 padding = new Vector2(8 * Hu.S, 4 * Hu.S),
                 transition = Selectable.Transition.None,

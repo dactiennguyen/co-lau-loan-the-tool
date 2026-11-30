@@ -15,10 +15,11 @@
 | Tấm và khung? | File `.fx` (số tấm + 9), cùng định dạng tấm quái ([06-map-mobs](events/06-map-mobs.md#ảnh-quái)); byte "a" của mỗi động tác là **cờ neo J2ME** (0, 36 = đáy-trái, 33 = đáy-giữa, 3…). NPC có đúng 1 động tác, 2 khung. [Đo: đọc hết 39 tấm NPC, 172 tấm quái, 93 tấm hiệu ứng] |
 | Nhịp thở? | Bảng nhịp của `.fx`: Hương Lão 10 nhịp bước 0 rồi 8 nhịp bước 1 (bước 1 nhích 2 đơn vị), như nhân vật đứng; nhịp 40 ms. [Đo file; 40 ms: Suy luận như `sqfa.o` của nhân vật] |
 | Neo NPC? | Hộp động tác (nửa cỡ) có đáy ở đáy ô của bản ghi, mép trái ở `d(x) + (48 − rộng hộp tính theo điểm ảnh)/2`, nên NPC lệch trái nửa thân. [Đo code + ảnh] |
-| Tên NPC? | Phông `sqey.p` = chelthmsd14, màu `Color.GOLD`, căn giữa hộp, đỉnh dòng cao hơn đỉnh hộp 20. [Đo code + ảnh] |
+| Tên NPC? | Phông `sqey.p` = chelthmsd14 (bóng `sqb.v` = (0, 0, 0, 0,75), lệch (2, 2) ở cỡ 48), màu `Color.GOLD` = (1; 0,8431; 0; 1) = #FFD700, căn giữa hộp, đỉnh dòng cao hơn đỉnh hộp 20. [Đo code + ảnh] |
+| Tên quái? | Hộp tối + ô hệ (`elementsicon`) + tên chelthmsd12 căn trái, đáy hộp ở đỉnh hình; màu `Color.RED` (1, 0, 0) boss, `GOLD` loại 1, `CYAN` (0, 1, 1) khi cấp quái ≥ cấp nhân vật + 5, còn lại `WHITE`. [Đo code; hộp: Đo video] |
 | Dấu trên đầu? | Dấu hỏi `quest` (25 × 25) khi `sqkv.e()` (NPC là đích bước nhiệm vụ), ảnh `i-npc-action-normal` (36 × 36) trên NPC đang chọn (`sqlp.H`). [Đo code] |
-| Cổng? | `new sqii(new sqij(), sqjn)`: vòng xoáy tấm **9206** (4 bước × 2 nhịp, xanh/cam âm dương), thiếu tấm thì `magic_gate.png` 4 khung; tên vàng cách đỉnh hộp 64. Nút "Bản đồ" (id 0…) là biển `sqfu`, đặt sát mép trái/phải bản đồ. [Đo code; chưa có ảnh chụp cổng] |
-| Quái đặt ở đâu, đi thế nào? | Client tự sinh trên **lớp 3** của lưới s2c/11 (1 đóng, 0 đường, 2 chỗ sinh: M1 có đúng 33 ô 2 = 33 quái/khu) và cho đi ngang: mỗi tick `A += {0,0,−1,1}[h] · i`, tốc độ `i = d(2…4)` = 3, 4, 6, hướng đầu ngẫu nhiên trái/phải, gặp ô chặn trước mặt thì quay đầu. [Đo code; nghĩa lớp 3: Đo đếm + Suy luận] |
+| Cổng? | Cổng loại 0 là **biển gỗ** `com.mh.sqfu` (`gate.png`, nửa cỡ 96 × 48) sát mép trái (mũi tên chỉ trái) hay phải của bản đồ, tên trắng trên tấm biển; nút "Bản đồ" cũng là biển này. Vòng xoáy **9206** (`new sqii(new sqij(), sqjn)`) là của loại 1 (Luyện Ngục). [Đo code + ảnh điện thoại 30/11] |
+| Quái đặt ở đâu, đi thế nào? | Server (s2c/43 0.0.7) gửi ô (cột, hàng) của từng quái = các ô 2 của **lớp 3** (`sqir.M`). Hộp hình đặt ở `(cột·48 + 48 − C, hàng·48 + 48 − D)`, rồi mỗi tick 40 ms đi ngang `i = d(2…4)` = 3, 4, 6 đơn vị, **không nghỉ**, quay đầu khi mép hitbox sang ô đóng hay chạm mép bản đồ. Video: Gà Điên 4,0 đơn vị/tick, đi liền, qua cả ô 2. [Đo code + video] |
 | Hộp thoại? | `s2c/57` → `sqlf.a(String, String, Array)` → `com.f.sqa.a(String, String, String[], int[], int)` (0x24e8aa8) dựng `com.mh.sqcs`. Bố cục đo trên ảnh: chân dung `q` nửa cỡ, hộp trắng viền đen 640 rộng, nút xanh 113 × 107. [Đo code lớp; bố cục: Đo ảnh] |
 
 ## Các lớp
@@ -72,51 +73,60 @@ cũng cao hơn `d(y)` 16 như vậy. Chỗ gán `sqjn.e` (bộ đọc s2c/11) v�
 
 Unity (`NpcPlacement`): góc hộp `(d(x) + (48 − rộng)/2, d(y + 32) − cao/2 − 1)`, tên giữa hộp ở đỉnh hộp − 20, ảnh chọn đáy ở đỉnh − 15. Mock `npc-m1` dò khớp ra hộp (481,0; 842,2), ảnh game (480,5; 842). NPC, cổng, quái đều vẽ **sau lớp ô** (trên s0s Hương Lão đè lên cỏ, hoa hồng nằm sau tay), trước nhân vật. [Đo ảnh]
 
-## Cổng (`sqii` + `sqij`) và biển "Bản đồ"
+## Cổng: biển `sqfu` (loại 0) và vòng xoáy `sqij` (loại 1)
 
-- `sqii(sqij, sqjn)` (jadx): `A = (jn.f − W)/2 + jn.d`, `B = (jn.g − H)/2 + jn.e` (W, H = cỡ hình cổng), `a_(20)`, tên, cỡ = `jn.f × jn.g`.
-- `sqii.a_` (0xe7a9e8): vẽ `sqfa`/ảnh/cổng ở `(A + x, B + y)`, rồi tên vàng `sqey.p.a(g, tên, A + f.m()/2 + x, B − c + y, 1)` với `c` = 64.
-- Tấm 9206 (`vfx/battle/9206.png` 256 × 150 + `9206.fx`): 1 động tác hộp 82 × 82, 4 bước mỗi bước 2 nhịp (vòng 0,32 s). [Đo file]
-- Unity (`PortalPlacement`) dùng W là rộng hộp theo điểm ảnh, H nửa cao, `jn.e = d(y) − 16` như NPC đo được. Chưa có ảnh chụp cổng
-  nào để so (các ảnh M1 có camera ở dưới cổng); khi có: đứng ở mép trái M1, hàng 336. [Suy luận]
-- Gói Map của bản Unity bỏ nút "Bản đồ" (id 0 …) và cổng loại 1 (Luyện Ngục), nên chưa vẽ biển `sqfu`. Biển là `sqp` cắt 2 khung
-  (`sqii(sqp, 1)`), chọn khung 0/1 theo mép. [Đo code; Unity: chưa làm]
+- **Biển** `new sqfu(ảnh, sqjn, rộng bản đồ)` (jadx): `sqjn.d / 48 < số cột / 2` thì `b(0)`, A = 0 (mép trái, ảnh lật: mũi tên chỉ
+  trái), không thì `b(1)`, A = rộng bản đồ − C; `B = (sqjn.g − D)/2 + sqjn.e`. Ảnh `gate.png` 192 × 96 vẽ nửa cỡ 96 × 48. Vẽ
+  `sqfu.a_` (0xce4360): ảnh, rồi tên bằng `sqey.p` màu mặc định (trắng, có bóng), căn giữa, ở `A + k + C/2`, `B + sqfu.c(D, …)`.
+  [Đo code; `k`, `c()`: Chưa rõ]
+- **Ảnh điện thoại 30/11** (`captures/mob1-2026-11-30/m1-signpost-cam0-230.png`, camera dò ra (0, 230)): biển "Cổ Phong" (ô
+  (34, 336)) ở A = 0, đỉnh 488 = d(336) − 16 (đúng như `sqjn.e` lệch 16 đo ở NPC), mũi tên chỉ trái; chữ giữa biển, giữa dòng ở đỉnh + 14.
+  Mock `npc-phone` khớp. [Đo ảnh]
+- **Vòng xoáy** `sqii(sqij, sqjn)`: `A = (jn.f − W)/2 + jn.d`, `B = (jn.g − H)/2 + jn.e`; tên vàng cách đỉnh 64 (`sqii.c`); tấm 9206
+  (4 bước × 2 nhịp) hay `magic_gate.png`. Dùng cho cổng loại 1 (M15 Luyện Ngục), gói Map của bản Unity chưa gửi. [Đo code; loại: Suy luận]
 
 ## Quái (`sqkf`, `sqkg`)
 
-**Sinh** `sqir.a(x, y, sqkh, Texture, bool)` (0xf0fbf4):
+Đối chiếu video điện thoại 30/11 (`captures/mob1-2026-11-30/mob1.mp4`, 10 s, M1 khu 1, camera (0, 230), không chạm quái): một Gà Điên
+đi qua lại giữa cột ~2 và cột 7 của hàng 10, **liền một mạch** (không dừng), quay đầu ở hai đầu, 4,0 đơn vị/tick (213 điểm ảnh/giây
+= 99 đơn vị/giây = d(3) ở 25 tick/giây). [Đo video]
 
-- Tấm: `sqdw.a(kh.i + …)` và `+ 8`: mỗi loại có hai `.fx` (`100008` 2 động tác 24 bước, `100009` 5 động tác); trên bản đồ là `+ 9`.
-  [Đo code; khi nào dùng `+ 8`: Chưa rõ]
-- `kf.i = sqjp.a(sqtf.a(2, 4))` (0xf13228): **tốc độ 3, 4 hay 6** đơn vị mỗi tick. `kf.c(…, sqtf.a(2, 3))`: **hướng đầu trái hoặc phải**.
-  `sqtf.a(a, b)` (0x1966364) = `a + Random.nextInt(b − a + 1)`. [Đo code]
-- Danh sách quái `sqir.a(byte[], byte)` (0xef66c4) duyệt `sqir.M` (byte[][]), gom các ô bằng 0 vào `sqmh(cột, hàng)`, bốc ngẫu nhiên
-  (`sqtf.a(n)`), tránh hitbox nhân vật (`sqno.a(sqno)`). [Đo code; M có phải lớp 3 không: Chưa rõ]
+**Sinh.** s2c/43 của giao thức 0.0.7 có thêm `u8 e; i32 f; i16 cột; i16 hàng` cho mỗi quái (`mobRecord` trong `src/protocol/world.ts`):
+33 ô của M1 đúng là 33 ô 2 của lớp 3 (Gà Điên (5, 10), (15, 20), (19, 20)…). `sqir.a(byte[], byte)` (0xef66c4) gọi
+`sqir.a(cột·48, hàng·48, sqkh, Texture)` (`mul` với `sqjp.b()` ở 0xefe224). Trong `sqir.a(x, y, sqkh, Texture, bool)` (0xf0fbf4):
 
-**Đi** `sqkg.a(sqkf, byte[][], sqt)` (0x1065edc) mỗi tick: `kf.a_()` (hoạt ảnh); nếu `sqt.a(kf)` (chạm mép bản đồ) thì
-`c(…, h == 2 ? 3 : 2)`; không thì `kf.d(a[h]·i, b[h]·i)` với `sqkf.a` = {0, 0, −1, 1}, `sqkf.b` = {−1, 1, 0, 0} (clinit 0x1063e80), rồi
-lấy ô trước mặt (hằng 5, `sqjp.b()` = 48) trong mảng ô: **khác 0 thì quay đầu** `c(0, h')`. `kf.d(dx, dy)` (0x105c880) là cộng vào
-A, B; `kf.c(s, h)` = `e(h)` (gán hướng, lật hình) + `b(s)` (chọn bảng bước `sqkf.n`/`o`). [Đo code]
+- tấm: `sqdw.a(kh.i + 8)` (0xf10ea4; `kh.i` = 100000 + 10·f [Suy luận từ f = 0, 1, 2, 3 = Gà Điên, Heo Mọi, Kẻ Gây Rối, Sơn Tặc]),
+  không có thì quả cầu `sqdw.a(9000 + kh.c >> 1)` (0xf10cec; 9000 lửa, 9001 sét, 9002 băng, như game 1.0.3 trên ảnh g1/c2), cuối cùng
+  ảnh `monster`/`zap`/`ice` của `com.tlgdx.twelvelord.sqy`. Chỉ Huy Sơn Tặc có f = 86, không có tấm 100868 → quả cầu sét. [Đo code]
+- hitbox `kf.b(A, B, C − d(12), d(18))` (0xf12ddc); `kf.i = d(sqtf.a(2, 4))` (0xf13228); hộp `kf.a_(x + 48 − C, y + 48 − D)`
+  (0xf13574…0xf139b8); `kf.c(0, sqtf.a(2, 3))` (0xf13cb4): trạng thái 0, hướng ngẫu nhiên; nhãn `g(d(2))`, `f(d(2))` → K = 3,
+  J = K − (3 + O/2). [Đo code]
+- Video: hộp vẽ ở 466…537, nhãn đáy 464,7, trong khi công thức cho B + D = 528 (hàng 10): đáy hộp thấp hơn 6 đơn vị
+  (`MobWalker.SpawnSink`). [Đo video; chỗ lệch trong code: Chưa rõ]
 
-**Lớp 3 của lưới** (`MapLayout.extra`, trước ghi "chưa rõ"): giá trị 1 (3391 ô ở M1), 0 (164), 2 (33). Các ô 0/2 nằm thành đoạn
-ngay trên mặt đất; 33 ô 2 = 33 quái mỗi khu của M1; 33 quái trong ảnh bộ nhớ khu 20 ([06-map-mobs](events/06-map-mobs.md#ảnh-chụp-vị-trí-khu-20))
-đều nằm trên các hàng có 0/2 (ví dụ Gà Điên `mob1166` hitbox (599, 652) server → ô (20, 18)). Vậy lớp 3 là chỗ của quái.
-[Đo đếm và vị trí; nghĩa: Suy luận]
+**Đi.** `sqir.e_()` (0xf19ea8) mỗi tick gọi vật lý nhân vật `sqcf.a` và, cho mọi quái trừ con đang đánh (`sqir.S`), `sqkg.a(kf,
+sqir.M, sqir.H)` (0xf24110). `sqir.M` = lớp 3 chép thành byte[][] (`sqir.a(byte[], int, int)` 0xf161e8 từ `sqlf.k.j`). `sqkg.a`
+(0x1065edc): `kf.a_()` (hoạt ảnh); nếu `kf.b()` (= `sqkf.m`, trạng thái) khác 0 thì chỉ kẹp bản đồ; không thì
+`kf.d(a[h]·i, b[h]·i)` (A += …, `sqkf.a` = {0, 0, −1, 1}, `sqkf.b` = {−1, 1, 0, 0}), hàng `(B + D − d(5))/48`, cột
+`(A + (h == 3 ? hitbox.c : 0))/48`, ô khác 0 thì `kf.c(0, h')`; rồi `sqt.a(kf)` (0x7384b0) kẹp trong bản đồ, bị kẹp cũng quay đầu.
+Trạng thái khác 0 chỉ khi đang đánh (`kf.b(1)` ở 0xf24870). Không có hẹn giờ nghỉ nào. [Đo code] Ô 2: video cho thấy Gà Điên đi qua
+ô 2 (cột 5), nên Unity coi ô 2 là đường. [Đo video]
 
-**Tên quái** (init 0x10480a0): phông `sqey.o` = chelthmsd12; màu `kh.g` = 2 (boss) đỏ, = 1 vàng, không thì cấp quái − cấp nhân vật
-(`sqcc.M`) ≥ 5 → CYAN, còn lại trắng (cả nhánh ≤ −10 cũng WHITE). Ảnh g1/c2: Heo Mọi (cấp 7, nhân vật 32) trắng, Thủ Lĩnh Sơn Tặc đỏ. [Đo code + ảnh]
+**Vẽ** `sqkf.a_(g, x, y)` (0x104e4a0): `kf.b(g, x, y)` (0x1053374) vẽ hình ở `(A + x, B + e() + y)`, `e()` (0x1052ca8) = K = 3 khi có
+tấm; rồi nhãn: hộp NinePatch `com.d.sqk.az` (dựng ở `com.d.sqk.b` 0x241991c, lề 4; tên ảnh là chuỗi đã mã hoá, chưa giải) ở
+`(A + C/2 − (N + ô)/2, B + J − O/2)`, cao `O = sqey.o.b() + 2`; ô hệ `sqds.b(g, trái, đỉnh + (O − 15)/2, f())` với
+`f()` (0x105fd6c) = `kh.c ≤ 5 ? kh.c >> 1 : −1`, rộng `sqds.f + 2` = 17; tên `sqey.o.a(g, tên, trái + 17, đỉnh, 8)` màu `sqkf.L`,
+rồi `setColor(WHITE)`; con đang chọn (`sqlp.I`) có thêm `iconfocus` (`sqh.q`) trên nhãn. [Đo code]
+Video: hộp nhãn cao 35 điểm ảnh (16 đơn vị), nền dưới nhân 0,70 (đen, độ đục 0,30), ô giọt nước + "Gà Điên" trắng; hình quay phải khi
+đi sang phải (tấm vẽ quay trái). [Đo video]
 
-**Hình trên bản đồ là tấm đi bộ `kh.i + 8`** (`sqir` sinh quái gọi `sqdw.a(kh.i + 8)`): `100008.png` + `100008.fx` (Gà Điên 24 khung
-140 × 142, neo 0, 2 động tác giống nhau, bảng 50 nhịp ~2 nhịp mỗi khung, có bóng dưới chân); cả 86 loại đều có. Tấm `+ 9`
-(hộp 234 × 142, neo 36, 5 động tác thở/đánh/chết) là tấm trận. Game 1.0.3 (ảnh g1/c2, 01/11) còn vẽ quái bằng quả cầu theo hệ:
-ba ảnh `monster` (lửa, 6 khung 41 × 55), `zap`, `ice` nạp ở `com.tlgdx.twelvelord.sqy` (jadx), dùng với constructor
-`sqkf(Texture, hàng, cột, sqkh, sqcc, Texture)`; bản 1.1.2 khi nào còn dùng quả cầu thì chưa đọc (nhánh `kh.c >> 1` ở 0xf0ffec).
-Hàm vẽ `sqkf.a_` (0x104e4a0) và chỗ đặt hộp so với hitbox chưa đọc. [Đo code + file; chỗ vẽ: Chưa rõ]
+**Màu tên** (init 0x10480a0, cố định cho cả đời quái): `kh.g` = 2 → `Color.RED` (1, 0, 0, 1); = 1 → `Color.GOLD` (1; 0,8431; 0; 1);
+không thì `kh.d − sqcc.M` ≥ 5 → `Color.CYAN` (0, 1, 1, 1), còn lại (cả ≤ −10 lẫn −9…4) `Color.WHITE`. Phông `sqey.o` = chelthmsd12,
+bóng `sqb.v` (0, 0, 0, 0,75). [Đo code]
 
-Unity (`MobWalker`, `MobLanes`): sinh mỗi quái trên một ô 2 (xáo theo mã bản đồ), chân ở đỉnh ô đứng được bên dưới; đi theo luật trên
-với hitbox rộng 25; ô 2 cũng tính là đường (không thì quái sinh trên ô 2 bị kẹt) [Suy luận]. Vẽ tấm đi bộ, hộp giữa ngang ở giữa
-hitbox, đáy ở chân, quay phải thì lật (tấm vẽ quay trái); tên căn giữa, đáy dòng cách đỉnh hộp 2 [Suy luận]. Boss của atlas đứng ở ô ghi trong
-`data/maps.json`.
+Unity: `MobWalker` (sinh, bước, quay đầu), `MobLabel` (nhãn, ô hệ, tấm quả cầu) trong `Core/World/MapEntities.cs`; `MobView` trong
+`Runtime/UI/Screens/World/MapEntities.cs`. Bản đồ có ô của server trong `MapEntities.json` (M1, M4, M7, M11, M12, M18–M21) dùng đúng
+ô đó; bản đồ khác xáo các ô 2.
 
 ## Hộp thoại NPC
 
@@ -152,7 +162,8 @@ Gói Map của server Unity không có `p`, `q` của NPC, nên client tra theo 
 ## Chưa rõ
 
 - Bộ đọc s2c/11 → `sqjn` (chỗ `e` lệch 16) và lúc C, D của NPC đổi giữa cỡ điểm ảnh và nửa cỡ.
-- Hàm vẽ quái `sqkf.a_` (0x104e4a0): chỗ hộp so với hitbox, tên, dấu hỏi trên quái (ảnh g1/c2 có "?" trên một quái).
-- `sqir.M` có phải lớp 3 đã xoá dấu 2; quái sinh lại sau trận ở đâu.
-- Ảnh chụp cổng (vòng xoáy 9206) và biển "Bản đồ" để so chỗ đặt.
-- M24 Hang Bạch Hổ: tảng đá là boss (`mob800` trong s2c/43), lò lửa có lẽ là hình trang trí của map; chưa vẽ.
+- Đáy hộp quái thấp hơn công thức sinh 6 đơn vị (video): chỗ cộng trong code chưa thấy.
+- Ảnh của NinePatch nhãn quái (`com.d.sqk.az`): tên là chuỗi mã hoá; Unity dùng hộp tối độ đục 0,30 đo trên video.
+- Vì sao quái đi qua ô 2 trong khi `sqkg.a` quay đầu ở ô khác 0; quái sinh lại sau trận ở đâu.
+- `sqfu.k` và `sqfu.c()` (chỗ chữ trên biển); ảnh chụp vòng xoáy 9206 (cổng loại 1).
+- M24 Hang Bạch Hổ: tảng đá mắt đỏ, tượng sư tử vàng và lò lửa hiện trong mock `world:M24` từ lớp ô của bản đồ (không phải quái); boss Bạch Hổ Thống Lĩnh có ô (−1, −1) trong s2c/43, vẽ theo s2c/1275 chưa làm.
