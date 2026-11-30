@@ -7,7 +7,7 @@ namespace Games.UI.Screens
     {
         public Sprite focus;
 
-        static AttackArt loaded;
-        public static AttackArt Load() => loaded != null ? loaded : loaded = Resources.Load<AttackArt>(AttackViewSpec.ArtResource);
+        static AttackArt _loaded;
+        public static AttackArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<AttackArt>(AttackViewSpec.ArtResource);
     }
 }

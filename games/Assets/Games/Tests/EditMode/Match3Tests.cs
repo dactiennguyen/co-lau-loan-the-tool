@@ -13,11 +13,11 @@ namespace Games.Tests
         {
             var b = new Board();
             for (int r = 0; r < 8; r++)
-            for (int c = 0; c < 8; c++)
-            {
-                char ch = rows[r][c];
-                b[r, c] = ch == '.' ? Piece.Empty : ch == 'G' ? Piece.Gold : ch == 'F' ? Piece.FireSword : (short)(ch - '0');
-            }
+                for (int c = 0; c < 8; c++)
+                {
+                    char ch = rows[r][c];
+                    b[r, c] = ch == '.' ? Piece.Empty : ch == 'G' ? Piece.Gold : ch == 'F' ? Piece.FireSword : (short)(ch - '0');
+                }
             return b;
         }
 

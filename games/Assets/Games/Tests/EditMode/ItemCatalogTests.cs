@@ -6,9 +6,9 @@ namespace Games.Tests
 {
     public class ItemCatalogTests
     {
-        static ItemCatalog catalog;
+        static ItemCatalog _catalog;
 
-        static ItemCatalog Catalog => catalog ??= ItemCatalog.Parse(File.ReadAllText("Assets/Games/Resources/ItemCatalog.txt"));
+        static ItemCatalog Catalog => _catalog ??= ItemCatalog.Parse(File.ReadAllText("Assets/Games/Resources/ItemCatalog.txt"));
 
         [Test]
         public void The_catalog_has_every_item_of_the_game_table()
@@ -68,11 +68,11 @@ namespace Games.Tests
         [Test]
         public void A_stack_clone_does_not_share_stats()
         {
-            var a = new ItemStack { itemId = 48 }.Stat(6, 5);
+            ItemStack a = new ItemStack { ItemId = 48 }.Stat(6, 5);
             ItemStack b = a.Clone();
             b.Stat(9, 66);
-            Assert.AreEqual(1, a.stats.Count);
-            Assert.AreEqual(2, b.stats.Count);
+            Assert.AreEqual(1, a.Stats.Count);
+            Assert.AreEqual(2, b.Stats.Count);
         }
     }
 }

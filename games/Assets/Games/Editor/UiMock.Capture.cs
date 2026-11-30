@@ -9,8 +9,8 @@ namespace Games.EditorTools
     {
         public static async Task Capture(GameApp app, int width, int height, string file)
         {
-            var canvas = app.GetComponentInChildren<Canvas>();
-            var scaler = canvas.GetComponent<CanvasScaler>();
+            Canvas canvas = app.GetComponentInChildren<Canvas>();
+            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
             Camera camera = Camera.main;
             RenderMode oldMode = canvas.renderMode;
             Camera oldCamera = canvas.worldCamera;

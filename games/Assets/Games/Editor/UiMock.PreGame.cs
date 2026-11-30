@@ -32,7 +32,7 @@ namespace Games.EditorTools
                 picks.Add(new KeyValuePair<string, int>(kv[0].Trim(), n));
             }
             picks.Sort((x, y) => (y.Key == "gender").CompareTo(x.Key == "gender"));
-            foreach (var p in picks)
+            foreach (KeyValuePair<string, int> p in picks)
                 for (int i = 0; i < p.Value; i++) Click(Find<Button>(form, CreateRows[p.Key] + "/Next"));
             return true;
         }

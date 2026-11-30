@@ -28,25 +28,25 @@ namespace Games.UI.Screens
             }
             if (name.StartsWith("ranking-") && int.TryParse(name.Substring("ranking-".Length), out int r))
             {
-                hud.State.rankTab = r;
+                _hud.State.RankTabIndex = r;
                 Ranking();
                 return true;
             }
             if (name.StartsWith("guide-") && int.TryParse(name.Substring("guide-".Length), out int g) && g >= 0)
             {
                 Guide();
-                Transform tabs = current != null ? current.transform.Find("Fit/Page/Tabs/Content") : null;
+                Transform tabs = _current != null ? _current.transform.Find("Fit/Page/Tabs/Content") : null;
                 return tabs != null && g < tabs.childCount && Press(tabs.GetChild(g));
             }
             return false;
         }
 
-        bool Press(string path) => current != null && Press(current.transform.Find(path));
+        bool Press(string path) => _current != null && Press(_current.transform.Find(path));
 
         bool ScrollToEnd(string path)
         {
             int cut = path.LastIndexOf('/');
-            Transform parent = current != null ? current.transform.Find(path.Substring(0, cut)) : null;
+            Transform parent = _current != null ? _current.transform.Find(path.Substring(0, cut)) : null;
             ScrollRect sr = null;
             if (parent != null)
                 for (int i = 0; i < parent.childCount; i++)

@@ -16,12 +16,12 @@ namespace Games.Core.World
             JumpStrength = Math.Min(Math.Max(0, m) / PhysicsSpec.MoveStatStep + PhysicsSpec.JumpBase, PhysicsSpec.JumpMax);
         }
 
-        readonly MapLayout layout;
-        readonly float width, height;
-        float pending;
+        readonly MapLayout _layout;
+        readonly float _width, _height;
+        float _pending;
 
         public float X, Y;
-        int airH, airV;
+        int _airH, _airV;
 
         public MoveState State = MoveState.Stand;
         public bool FacingRight = true;
@@ -29,9 +29,9 @@ namespace Games.Core.World
 
         public PlatformBody(MapLayout layout, float x, float y)
         {
-            this.layout = layout;
-            width = layout.cols * MapSpec.ClientTile;
-            height = layout.rows * MapSpec.ClientTile;
+            _layout = layout;
+            _width = layout.cols * MapSpec.ClientTile;
+            _height = layout.rows * MapSpec.ClientTile;
             X = x;
             Y = y;
             float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
@@ -39,7 +39,7 @@ namespace Games.Core.World
             else
             {
                 State = MoveState.Fall;
-                airV = PhysicsSpec.FallStart;
+                _airV = PhysicsSpec.FallStart;
             }
         }
 
@@ -52,40 +52,43 @@ namespace Games.Core.World
 
         public void Update(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
-            if (jump) upLatch = true;
-            pending += seconds;
-            while (pending >= PhysicsSpec.Tick)
+            if (jump) _upLatch = true;
+            _pending += seconds;
+            while (_pending >= PhysicsSpec.Tick)
             {
-                pending -= PhysicsSpec.Tick;
-                Step(dir, vertical, upLatch);
-                if (upUsed || !upHeld) upLatch = false;
+                _pending -= PhysicsSpec.Tick;
+                Step(dir, vertical, _upLatch);
+                if (_upUsed || !upHeld) _upLatch = false;
             }
         }
 
-        bool upLatch;
-        bool upUsed;
+        bool _upLatch;
+        bool _upUsed;
 
         public void Step(int dir, bool jump) => Step(dir, 0, jump);
 
         public void Step(int dir, int vertical, bool jump)
         {
             MoveState before = State;
-            upUsed = false;
+            _upUsed = false;
             LadderAnim();
             if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall)) Fly(dir, vertical);
-            else switch (State)
+            else
             {
-                case MoveState.Ladder: OnLadderTick(dir, vertical); break;
-                case MoveState.GrabLadder: break;
-                case MoveState.LeaveLadder: LeaveLadderTick(); break;
-                case MoveState.Attack: AttackTick(); break;
-                default: Walk(dir, vertical, jump); break;
+                switch (State)
+                {
+                    case MoveState.Ladder: OnLadderTick(dir, vertical); break;
+                    case MoveState.GrabLadder: break;
+                    case MoveState.LeaveLadder: LeaveLadderTick(); break;
+                    case MoveState.Attack: AttackTick(); break;
+                    default: Walk(dir, vertical, jump); break;
+                }
             }
             StateTicks = State == before ? StateTicks + 1 : 0;
         }
 
         void ClampTop() => Y = Math.Max(Y, PhysicsSpec.Height);
-        void ClampBottom() => Y = Math.Min(Y, height);
+        void ClampBottom() => Y = Math.Min(Y, _height);
 
         void Set(MoveState s)
         {
@@ -107,18 +110,18 @@ namespace Games.Core.World
 
         public bool Is(int row, int col, int bits) => (TypeAt(row, col) & bits) == bits;
 
-        int TypeAt(int row, int col) => row < 0 || col < 0 || row >= layout.rows || col >= layout.cols ? 0 : layout.Type(row, col);
+        int TypeAt(int row, int col) => row < 0 || col < 0 || row >= _layout.rows || col >= _layout.cols ? 0 : _layout.Type(row, col);
 
         public float? Surface(float x, float from, float to)
         {
             int col = (int)Math.Floor(x / MapSpec.ClientTile);
-            if (col < 0 || col >= layout.cols) return null;
+            if (col < 0 || col >= _layout.cols) return null;
             int r0 = Math.Max(0, (int)Math.Floor(from / MapSpec.ClientTile));
-            int r1 = Math.Min(layout.rows - 1, (int)Math.Floor(to / MapSpec.ClientTile));
+            int r1 = Math.Min(_layout.rows - 1, (int)Math.Floor(to / MapSpec.ClientTile));
             float inside = x - col * MapSpec.ClientTile;
             for (int r = r0; r <= r1; r++)
             {
-                int v = layout.Type(r, col);
+                int v = _layout.Type(r, col);
                 float s;
                 if ((v & TileSpec.SlopeUp) == TileSpec.SlopeUp) s = (r + 1) * MapSpec.ClientTile - inside;
                 else if ((v & TileSpec.SlopeDown) == TileSpec.SlopeDown) s = r * MapSpec.ClientTile + inside;

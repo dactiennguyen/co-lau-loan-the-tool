@@ -64,7 +64,7 @@ namespace Games.Core.World
                 int c = Row(X + PhysicsSpec.Width / 2);
                 if (WallLeft(TypeAt(Row(Y - 1), c))) X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
             }
-            X = Math.Max(PhysicsSpec.Width / 2, Math.Min(width - PhysicsSpec.Width / 2, X));
+            X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X));
             ClampTop();
             ClampBottom();
             Set(MoveState.Run);

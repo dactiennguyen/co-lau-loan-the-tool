@@ -34,33 +34,33 @@ namespace Games.UI
         [Tooltip("Games/UI Weapon Fx")]
         public Shader fxShader;
 
-        Dictionary<int, Weapon> byId;
-        readonly Dictionary<int, WfxSheet> parsed = new Dictionary<int, WfxSheet>();
+        Dictionary<int, Weapon> _byId;
+        readonly Dictionary<int, WfxSheet> _parsed = new Dictionary<int, WfxSheet>();
 
         public Weapon Find(int metaId)
         {
-            if (byId == null)
+            if (_byId == null)
             {
-                byId = new Dictionary<int, Weapon>();
-                foreach (Weapon w in weapons) byId[w.id] = w;
+                _byId = new Dictionary<int, Weapon>();
+                foreach (Weapon w in weapons) _byId[w.id] = w;
             }
-            return byId.TryGetValue(metaId, out Weapon weapon) ? weapon : null;
+            return _byId.TryGetValue(metaId, out Weapon weapon) ? weapon : null;
         }
 
         public WfxSheet Sheet(int metaId)
         {
-            if (parsed.TryGetValue(metaId, out WfxSheet s)) return s;
+            if (_parsed.TryGetValue(metaId, out WfxSheet s)) return s;
             Weapon w = Find(metaId);
             try { s = w != null && !string.IsNullOrEmpty(w.json) ? WfxSheet.Parse(w.json) : null; }
             catch (Exception e) { Debug.LogWarning($"wfx_{metaId}: {e.Message}"); s = null; }
-            parsed[metaId] = s;
+            _parsed[metaId] = s;
             return s;
         }
 
         public Sprite Tag(int icon) => tags != null && icon >= 0 && icon < tags.Length ? tags[icon] : null;
 
-        static CharacterFxArt loaded;
+        static CharacterFxArt _loaded;
 
-        public static CharacterFxArt Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterFxArt>(CharacterRigSpec.FxArtResource);
+        public static CharacterFxArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<CharacterFxArt>(CharacterRigSpec.FxArtResource);
     }
 }

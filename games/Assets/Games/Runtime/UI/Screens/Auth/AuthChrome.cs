@@ -1,8 +1,8 @@
 using Games.Core.Auth;
-using UnityEngine;
-using UnityEngine.UI;
 using Games.Core.Specs;
 using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
 using Spec = Games.UI.Specs.AuthArtSpec.Fallback;
 
 namespace Games.UI.Screens
@@ -11,7 +11,7 @@ namespace Games.UI.Screens
     {
         public static Text Build(RectTransform root, GameApp app)
         {
-            var c = UiColor.Of(Palette.White);
+            Color c = UiColor.Of(Palette.White);
             if (UiKit.Theme.logo != null)
             {
                 Image logo = UiKit.Image("Logo", root, Color.white, UiKit.Theme.logo);

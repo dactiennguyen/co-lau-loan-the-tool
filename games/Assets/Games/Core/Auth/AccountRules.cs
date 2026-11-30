@@ -7,12 +7,12 @@ namespace Games.Core.Auth
 {
     public sealed class RegisterForm
     {
-        public string username = "";
-        public string password = "";
-        public string confirm = "";
-        public string fullName = "";
-        public DateTime? birthDate;
-        public string phone = "";
+        public string Username = "";
+        public string Password = "";
+        public string Confirm = "";
+        public string FullName = "";
+        public DateTime? BirthDate;
+        public string Phone = "";
     }
 
     public static class AccountRules
@@ -73,8 +73,8 @@ namespace Games.Core.Auth
 
         public static string CheckRegister(RegisterForm f, DateTime today)
         {
-            return CheckUsername(f.username) ?? CheckPassword(f.password) ?? CheckConfirm(f.password, f.confirm) ??
-                   CheckFullName(f.fullName) ?? CheckBirthDate(f.birthDate, today) ?? CheckPhone(f.phone);
+            return CheckUsername(f.Username) ?? CheckPassword(f.Password) ?? CheckConfirm(f.Password, f.Confirm) ??
+                   CheckFullName(f.FullName) ?? CheckBirthDate(f.BirthDate, today) ?? CheckPhone(f.Phone);
         }
 
         public static string CheckCharacterName(string name)

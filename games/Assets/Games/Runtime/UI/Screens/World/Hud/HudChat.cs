@@ -1,5 +1,5 @@
-using Games.Core.Specs;
 using System;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,46 +11,46 @@ namespace Games.UI.Screens
     {
         static readonly Color NameColor = UiColor.Of(Palette.Chat.Name), NearColor = UiColor.Of(Palette.Chat.Near);
 
-        readonly GameObject button, panel;
-        readonly RectTransform list;
-        readonly ScrollRect scroll;
-        readonly InputField input;
-        readonly Func<string> speaker;
-        readonly Transform toastHost;
+        readonly GameObject _button, _panel;
+        readonly RectTransform _list;
+        readonly ScrollRect _scroll;
+        readonly InputField _input;
+        readonly Func<string> _speaker;
+        readonly Transform _toastHost;
 
         public event Action<string> Send;
 
         public HudChat(RectTransform parent, Func<string> speaker)
         {
-            this.speaker = speaker;
-            toastHost = parent;
+            _speaker = speaker;
+            _toastHost = parent;
             RectTransform root = UiKit.Stretch(UiKit.Node("Chat", parent));
 
             Image outside = UiKit.Image("Outside", root, new Color(0, 0, 0, 0));
             UiKit.Stretch(outside.rectTransform);
             Hu.Click(outside, Close).transition = Selectable.Transition.None;
-            panel = outside.gameObject;
+            _panel = outside.gameObject;
             Image bg = Hu.Nine(outside.transform, "Panel", Spec.Panel, Spec.PanelSlice, Spec.PanelRect, Edge.BL);
             bg.raycastTarget = true;
 
             RectTransform view = Hu.Node(bg.transform, "Messages", Spec.Messages);
             view.gameObject.AddComponent<RectMask2D>();
-            list = UiKit.Node("Content", view);
-            list.anchorMin = new Vector2(0, 0);
-            list.anchorMax = new Vector2(1, 0);
-            list.pivot = new Vector2(0.5f, 0);
-            list.sizeDelta = Vector2.zero;
-            var layout = list.gameObject.AddComponent<VerticalLayoutGroup>();
+            _list = UiKit.Node("Content", view);
+            _list.anchorMin = new Vector2(0, 0);
+            _list.anchorMax = new Vector2(1, 0);
+            _list.pivot = new Vector2(0.5f, 0);
+            _list.sizeDelta = Vector2.zero;
+            VerticalLayoutGroup layout = _list.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.childControlHeight = true;
             layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
             layout.spacing = Spec.LineSpacing * HudStageSpec.Scale;
-            list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = list;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
+            _list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _scroll = view.gameObject.AddComponent<ScrollRect>();
+            _scroll.content = _list;
+            _scroll.viewport = view;
+            _scroll.horizontal = false;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
 
             Image expand = Hu.Img(bg.transform, "Expand", Spec.Expand, Spec.ExpandRect);
@@ -60,67 +60,67 @@ namespace Games.UI.Screens
             Hu.Txt(channel.transform, "Label", "Lân cận", Spec.ChannelSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.ChannelRect.width, Spec.ChannelRect.height, Edge.TL, HudFontSpec.Outline);
             var style = new InputStyle
             {
-                sprite = Hu.Sliced(Spec.Input, Spec.InputSlice),
-                pixelsPerUnitMultiplier = HudArt.Density(Spec.Input) / HudStageSpec.Scale,
-                font = Hu.Art != null ? Hu.Art.body : null,
-                fontSize = Mathf.RoundToInt(Spec.InputFontSize * HudStageSpec.Scale),
-                text = Color.white,
-                placeholder = HudColorSpec.Gdx.LightGray,
-                caret = Color.white,
-                padding = new Vector2(Spec.InputPadX * HudStageSpec.Scale, Spec.InputPadY * HudStageSpec.Scale),
-                transition = Selectable.Transition.None,
+                Sprite = Hu.Sliced(Spec.Input, Spec.InputSlice),
+                PixelsPerUnitMultiplier = HudArt.Density(Spec.Input) / HudStageSpec.Scale,
+                Font = Hu.Art != null ? Hu.Art.body : null,
+                FontSize = Mathf.RoundToInt(Spec.InputFontSize * HudStageSpec.Scale),
+                Text = Color.white,
+                Placeholder = HudColorSpec.Gdx.LightGray,
+                Caret = Color.white,
+                Padding = new Vector2(Spec.InputPadX * HudStageSpec.Scale, Spec.InputPadY * HudStageSpec.Scale),
+                Transition = Selectable.Transition.None,
             };
-            input = UiKit.Input("Input", bg.transform, "Nhập tin nhắn...", InputKind.Text, Spec.MaxChars, style);
-            Hu.Put((RectTransform)input.transform, Spec.InputRect);
-            input.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit(); });
+            _input = UiKit.Input("Input", bg.transform, "Nhập tin nhắn...", InputKind.Text, Spec.MaxChars, style);
+            Hu.Put((RectTransform)_input.transform, Spec.InputRect);
+            _input.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit(); });
             Image send = Hu.Img(bg.transform, "Send", Spec.Send, Spec.SendRect);
             Hu.Click(send, Submit);
 
             Image open = Hu.Img(root, "ChatButton", Spec.Button, Spec.ButtonRect, Edge.BL);
             Hu.Click(open, Open);
-            button = open.gameObject;
-            panel.SetActive(false);
+            _button = open.gameObject;
+            _panel.SetActive(false);
         }
 
         public event Action Expand;
 
-        public bool IsOpen => panel.activeSelf;
+        public bool IsOpen => _panel.activeSelf;
 
         public void Open()
         {
-            panel.SetActive(true);
-            button.SetActive(false);
+            _panel.SetActive(true);
+            _button.SetActive(false);
         }
 
         public void Close()
         {
-            panel.SetActive(false);
-            button.SetActive(true);
+            _panel.SetActive(false);
+            _button.SetActive(true);
         }
 
         void Submit()
         {
-            string text = input.text.Trim();
+            string text = _input.text.Trim();
             if (text.Length == 0)
             {
-                UiKit.Toast(toastHost, "Chưa nhập nội dung chat.");
+                UiKit.Toast(_toastHost, "Chưa nhập nội dung chat.");
                 return;
             }
-            input.text = "";
-            Add("Lân cận", speaker?.Invoke() ?? "", text);
+            _input.text = "";
+            Add("Lân cận", _speaker?.Invoke() ?? "", text);
             Send?.Invoke(text);
         }
 
         public void Add(string channel, string name, string text, Color? channelColor = null)
         {
-            while (list.childCount >= HudChatSpec.MaxLines)
+            while (_list.childCount >= HudChatSpec.MaxLines)
             {
-                Transform oldest = list.GetChild(0);
+                Transform oldest = _list.GetChild(0);
                 oldest.SetParent(null);
                 UnityEngine.Object.Destroy(oldest.gameObject);
             }
-            RectTransform row = UiKit.Node("Line", list);
-            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            RectTransform row = UiKit.Node("Line", _list);
+            HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.childControlWidth = true;
             h.childControlHeight = true;
             h.childForceExpandWidth = false;
@@ -132,7 +132,7 @@ namespace Games.UI.Screens
                 Text t = Hu.Txt(row, n, value, Spec.LineSize, color, false, TextAnchor.UpperLeft, Spec.Column);
                 t.supportRichText = false;
                 t.lineSpacing = Spec.WrapLineSpacing;
-                var le = t.gameObject.AddComponent<LayoutElement>();
+                LayoutElement le = t.gameObject.AddComponent<LayoutElement>();
                 if (fill)
                 {
                     t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -146,7 +146,7 @@ namespace Games.UI.Screens
             if (name.Length > 0) Column("Name", name + ":", NameColor, false);
             Column("Text", text, Color.white, true);
             Canvas.ForceUpdateCanvases();
-            scroll.verticalNormalizedPosition = 0;
+            _scroll.verticalNormalizedPosition = 0;
         }
     }
 }

@@ -89,20 +89,20 @@ namespace Games.Core.Auth
 
     public sealed class MemoryAccountStore : IAccountStore
     {
-        readonly Dictionary<string, AccountRecord> accounts = new Dictionary<string, AccountRecord>();
-        public AccountRecord Find(string username) => accounts.TryGetValue(username, out var a) ? a : null;
-        public void Save(AccountRecord account) => accounts[account.username] = account;
+        readonly Dictionary<string, AccountRecord> _accounts = new Dictionary<string, AccountRecord>();
+        public AccountRecord Find(string username) => _accounts.TryGetValue(username, out AccountRecord a) ? a : null;
+        public void Save(AccountRecord account) => _accounts[account.username] = account;
     }
 
     public sealed class LocalAuthService : IAuthService
     {
-                readonly IAccountStore store;
-        readonly int delayMs;
+        readonly IAccountStore _store;
+        readonly int _delayMs;
 
         public LocalAuthService(IAccountStore store, int delayMs = 0)
         {
-            this.store = store;
-            this.delayMs = delayMs;
+            _store = store;
+            _delayMs = delayMs;
         }
 
         public bool Relaxed { get; set; }
@@ -110,25 +110,25 @@ namespace Games.Core.Auth
         public async Task<AuthResult> Register(RegisterForm form)
         {
             await Wait();
-            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(form.username, form)));
+            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(form.Username, form)));
             string error = AccountRules.CheckRegister(form, DateTime.Now);
             if (error != null) return AuthResult.Fail(error);
-            string u = AccountRules.Normalize(form.username);
-            if (store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
+            string u = AccountRules.Normalize(form.Username);
+            if (_store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
             byte[] salt = new byte[AuthSpec.SaltBytes];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
             var account = new AccountRecord
             {
                 username = u,
-                fullName = AccountRules.NormalizeFullName(form.fullName),
-                birthDate = form.birthDate.Value.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
-                phone = form.phone.Trim(),
+                fullName = AccountRules.NormalizeFullName(form.FullName),
+                birthDate = form.BirthDate.Value.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+                phone = form.Phone.Trim(),
                 salt = Convert.ToBase64String(salt),
-                hash = Convert.ToBase64String(Hash(form.password, salt, AuthSpec.Iterations)),
+                hash = Convert.ToBase64String(Hash(form.Password, salt, AuthSpec.Iterations)),
                 iterations = AuthSpec.Iterations,
                 createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             };
-            store.Save(account);
+            _store.Save(account);
             return AuthResult.Success(NewSession(account));
         }
 
@@ -136,33 +136,33 @@ namespace Games.Core.Auth
         {
             string u = AccountRules.Normalize(username);
             if (u.Length == 0) u = AuthSpec.TrialPrefix + DateTime.Now.ToString(AuthSpec.TrialTimeFormat);
-            AccountRecord a = store.Find(u);
+            AccountRecord a = _store.Find(u);
             if (a != null) return a;
             byte[] salt = new byte[AuthSpec.SaltBytes];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
             a = new AccountRecord
             {
                 username = u,
-                fullName = AccountRules.NormalizeFullName(form?.fullName),
-                birthDate = form?.birthDate?.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture) ?? "",
-                phone = (form?.phone ?? "").Trim(),
+                fullName = AccountRules.NormalizeFullName(form?.FullName),
+                birthDate = form?.BirthDate?.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+                phone = (form?.Phone ?? "").Trim(),
                 salt = Convert.ToBase64String(salt),
-                hash = Convert.ToBase64String(Hash(form?.password ?? "", salt, AuthSpec.Iterations)),
+                hash = Convert.ToBase64String(Hash(form?.Password ?? "", salt, AuthSpec.Iterations)),
                 iterations = AuthSpec.Iterations,
                 createdAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             };
-            store.Save(a);
+            _store.Save(a);
             return a;
         }
 
         public async Task<AuthResult> Login(string username, string password)
         {
             await Wait();
-            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(username, new RegisterForm { password = password ?? "" })));
+            if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(username, new RegisterForm { Password = password ?? "" })));
             string u = AccountRules.Normalize(username);
             if (u.Length == 0) return AuthResult.Fail("Hãy nhập tên tài khoản");
             if (string.IsNullOrEmpty(password)) return AuthResult.Fail("Hãy nhập mật khẩu");
-            AccountRecord a = store.Find(u);
+            AccountRecord a = _store.Find(u);
             if (a == null || !Verify(a, password)) return AuthResult.Fail("Sai tên tài khoản hoặc mật khẩu");
             return AuthResult.Success(NewSession(a));
         }
@@ -170,7 +170,7 @@ namespace Games.Core.Auth
         public async Task<List<CharacterRecord>> Characters(Session session)
         {
             await Wait();
-            AccountRecord a = store.Find(session.Username);
+            AccountRecord a = _store.Find(session.Username);
             return a == null ? new List<CharacterRecord>() : a.characters.ConvertAll(c => c.Clone());
         }
 
@@ -187,14 +187,14 @@ namespace Games.Core.Auth
                 if (error != null) return error;
                 if (Array.IndexOf(CharacterOptionSpec.ElementIds, character.element) < 0) return "Chưa chọn Hệ";
             }
-            AccountRecord a = store.Find(session.Username);
+            AccountRecord a = _store.Find(session.Username);
             if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";
             foreach (CharacterRecord c in a.characters)
                 if (c.serverId == character.serverId)
                     return "Tài khoản đã có nhân vật ở máy chủ này";
             character.name = character.name.Trim();
             a.characters.Add(character);
-            store.Save(a);
+            _store.Save(a);
             return null;
         }
 
@@ -221,7 +221,7 @@ namespace Games.Core.Auth
             return new Session { Username = a.username, FullName = a.fullName, Token = Convert.ToBase64String(token), StartedAt = DateTime.UtcNow };
         }
 
-        Task Wait() => delayMs > 0 ? Task.Delay(delayMs) : Task.CompletedTask;
+        Task Wait() => _delayMs > 0 ? Task.Delay(_delayMs) : Task.CompletedTask;
     }
 
     [Serializable]

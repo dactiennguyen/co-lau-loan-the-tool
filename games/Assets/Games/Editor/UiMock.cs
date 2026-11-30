@@ -21,8 +21,8 @@ namespace Games.EditorTools
         const string Pending = "UiMock.Pending", StartedPlay = "UiMock.StartedPlay", Deadline = "UiMock.Deadline";
         const double BatchTimeout = 600;
         const double FrozenSeconds = 100;
-        static bool running;
-        static double readyAt;
+        static bool _running;
+        static double _readyAt;
 
         public static readonly string[] Screens =
             { "splash", "login", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
@@ -30,7 +30,7 @@ namespace Games.EditorTools
         static UiMock()
         {
             EditorApplication.update += Tick;
-            readyAt = EditorApplication.timeSinceStartup + 3;
+            _readyAt = EditorApplication.timeSinceStartup + 3;
         }
 
         [MenuItem("Games/Mock UI/Chụp các màn")]
@@ -42,7 +42,7 @@ namespace Games.EditorTools
         {
             SessionState.SetBool(Pending, true);
             SessionState.SetFloat(Deadline, (float)(EditorApplication.timeSinceStartup + BatchTimeout));
-            readyAt = EditorApplication.timeSinceStartup + 4;
+            _readyAt = EditorApplication.timeSinceStartup + 4;
             if (EditorApplication.isPlaying) return;
             ProjectTools.EnsureMainScene();
             if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -63,12 +63,12 @@ namespace Games.EditorTools
                 Debug.LogError("UiMock: hết giờ, không chạy xong");
                 EditorApplication.Exit(2);
             }
-            if (running || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
-            if (!SessionState.GetBool(Pending, false) || !EditorApplication.isPlaying || EditorApplication.timeSinceStartup < readyAt) return;
-            var app = UnityEngine.Object.FindObjectOfType<GameApp>();
+            if (_running || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            if (!SessionState.GetBool(Pending, false) || !EditorApplication.isPlaying || EditorApplication.timeSinceStartup < _readyAt) return;
+            GameApp app = UnityEngine.Object.FindObjectOfType<GameApp>();
             if (app == null) return;
             SessionState.SetBool(Pending, false);
-            running = true;
+            _running = true;
             Run(app);
         }
 
@@ -160,7 +160,7 @@ namespace Games.EditorTools
                 report.AppendLine(failures == 0 ? "ALL SCREENS CAPTURED" : $"{failures} SCREEN(S) FAILED");
                 File.WriteAllText(Path.Combine(output, "mock.txt"), report.ToString());
                 Debug.Log("UiMock\n" + report);
-                running = false;
+                _running = false;
                 if (Application.isBatchMode) EditorApplication.Exit(failures == 0 ? 0 : 1);
                 else if (SessionState.GetBool(StartedPlay, false)) EditorApplication.isPlaying = false;
                 SessionState.SetBool(StartedPlay, false);

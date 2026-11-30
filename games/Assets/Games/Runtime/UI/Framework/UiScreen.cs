@@ -12,8 +12,8 @@ namespace Games.UI
         protected GameApp App { get; private set; }
         protected Theme Theme => UiKit.Theme;
 
-        readonly List<InputField> tabOrder = new List<InputField>();
-        Action submit;
+        readonly List<InputField> _tabOrder = new List<InputField>();
+        Action _submit;
 
         internal void Create(GameApp app, Transform parent)
         {
@@ -31,9 +31,9 @@ namespace Games.UI
 
         protected void Keyboard(Action onSubmit, params InputField[] inputs)
         {
-            submit = onSubmit;
-            tabOrder.Clear();
-            tabOrder.AddRange(inputs);
+            _submit = onSubmit;
+            _tabOrder.Clear();
+            _tabOrder.AddRange(inputs);
         }
 
         protected void Focus(InputField input)
@@ -50,15 +50,15 @@ namespace Games.UI
                 Update();
                 return;
             }
-            if (Input.GetKeyDown(KeyCode.Tab) && tabOrder.Count > 0)
+            if (Input.GetKeyDown(KeyCode.Tab) && _tabOrder.Count > 0)
             {
-                int at = tabOrder.FindIndex(i => i.isFocused);
+                int at = _tabOrder.FindIndex(i => i.isFocused);
                 bool back = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-                int next = at < 0 ? 0 : (at + (back ? tabOrder.Count - 1 : 1)) % tabOrder.Count;
-                Focus(tabOrder[next]);
+                int next = at < 0 ? 0 : (at + (back ? _tabOrder.Count - 1 : 1)) % _tabOrder.Count;
+                Focus(_tabOrder[next]);
             }
-            if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && submit != null)
-                submit();
+            if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && _submit != null)
+                _submit();
             Update();
         }
 

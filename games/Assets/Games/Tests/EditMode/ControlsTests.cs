@@ -29,7 +29,7 @@ namespace Games.Tests
         public void The_knob_is_kept_on_the_ring()
         {
             Assert.AreEqual((30f, 40f), Stick.Clamp(30, 40, 100));
-            var (x, y) = Stick.Clamp(300, 400, 100);
+            (float x, float y) = Stick.Clamp(300, 400, 100);
             Assert.AreEqual(60, x, 1e-4);
             Assert.AreEqual(80, y, 1e-4);
         }

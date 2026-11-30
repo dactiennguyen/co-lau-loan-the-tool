@@ -4,54 +4,54 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public int luckyFlips;
-        public int checkinDay = 1;
-        public bool checkedIn;
+        public int LuckyFlips;
+        public int CheckinDay = 1;
+        public bool CheckedIn;
 
         public sealed class Reward
         {
-            public int itemId, icon = -1, quantity = 1;
-            public string name = "";
-            public bool locked = true;
+            public int ItemId, Icon = -1, Quantity = 1;
+            public string Name = "";
+            public bool Locked = true;
         }
 
         public sealed class Milestone
         {
-            public long id;
-            public int need, state;
-            public List<Reward> rewards = new List<Reward>();
-            public string note = "";
+            public long Id;
+            public int Need, State;
+            public List<Reward> Rewards = new List<Reward>();
+            public string Note = "";
         }
 
-        public List<Milestone> levelUpMilestones = new List<Milestone>(), onlineMilestones = new List<Milestone>();
-        public int onlineMinutes;
-        public List<Milestone> rechargeMilestones = new List<Milestone>(), spendMilestones = new List<Milestone>();
-        public int rechargeTotal, spendTotal;
+        public List<Milestone> LevelUpMilestones = new List<Milestone>(), OnlineMilestones = new List<Milestone>();
+        public int OnlineMinutes;
+        public List<Milestone> RechargeMilestones = new List<Milestone>(), SpendMilestones = new List<Milestone>();
+        public int RechargeTotal, SpendTotal;
 
         public sealed class GroupPack
         {
-            public string name = "";
-            public int price;
-            public bool unlocked;
-            public List<Reward> rewards = new List<Reward>();
-            public List<Milestone> milestones = new List<Milestone>();
+            public string Name = "";
+            public int Price;
+            public bool Unlocked;
+            public List<Reward> Rewards = new List<Reward>();
+            public List<Milestone> Milestones = new List<Milestone>();
         }
 
-        public List<GroupPack> groupPacks = new List<GroupPack>();
-        public int groupBuyers;
-        public string groupBuyUntil = "";
+        public List<GroupPack> GroupPacks = new List<GroupPack>();
+        public int GroupBuyers;
+        public string GroupBuyUntil = "";
 
         public sealed class GiftCode
         {
-            public string code = "", note = "";
-            public bool used;
+            public string Code = "", Note = "";
+            public bool Used;
         }
 
-        public List<GiftCode> giftCodes = new List<GiftCode>();
-        public List<Reward> checkinRewards = new List<Reward>();
-        public int checkinRewardIndex = -1;
-        public int checkinYear = 2026, checkinMonth = 11, checkinMask, checkinDaysInMonth = 30;
+        public List<GiftCode> GiftCodes = new List<GiftCode>();
+        public List<Reward> CheckinRewards = new List<Reward>();
+        public int CheckinRewardIndex = -1;
+        public int CheckinYear = 2026, CheckinMonth = 11, CheckinMask, CheckinDaysInMonth = 30;
 
-        public List<Milestone> firstChargeMilestones = new List<Milestone>();
+        public List<Milestone> FirstChargeMilestones = new List<Milestone>();
     }
 }

@@ -11,7 +11,7 @@ namespace Games.Tests
         [Test]
         public void Each_gender_has_its_own_three_hairs_and_five_faces()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             Assert.AreEqual(3, o.Count(CharacterOptionSet.Hair, CharacterChoice.Male));
             Assert.AreEqual(3, o.Count(CharacterOptionSet.Hair, CharacterChoice.Female));
             Assert.AreEqual(5, o.Count(CharacterOptionSet.Face, CharacterChoice.Male));
@@ -25,7 +25,7 @@ namespace Games.Tests
         [Test]
         public void The_gender_row_picks_whose_list_is_checked()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             var female = new Appearance { gender = 1, hair = 2, face = 4 };
             Assert.AreEqual(CharacterChoice.Female, CharacterOptionSet.GenderOf(female));
             Assert.IsNull(o.Check(female));

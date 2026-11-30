@@ -6,20 +6,20 @@ namespace Games.UI.Screens
     {
         public sealed class MarketCategory
         {
-            public int id, count;
-            public string name = "";
+            public int Id, Count;
+            public string Name = "";
         }
 
         public sealed class MarketItem
         {
-            public int itemId, icon = -1, price, quantity = 1, quality;
-            public string name = "", seller = "", uuid = "";
-            public string timeLeft = "";
+            public int ItemId, Icon = -1, Price, Quantity = 1, Quality;
+            public string Name = "", Seller = "", Uuid = "";
+            public string TimeLeft = "";
         }
 
-        public List<MarketCategory> marketCategories = new List<MarketCategory>();
-        public int marketCategory, marketPage = 1, marketPages = 1;
-        public List<MarketItem> marketItems = new List<MarketItem>();
-        public List<MarketItem> marketSelling = new List<MarketItem>();
+        public List<MarketCategory> MarketCategories = new List<MarketCategory>();
+        public int MarketCategoryIndex, MarketPage = 1, MarketPages = 1;
+        public List<MarketItem> MarketItems = new List<MarketItem>();
+        public List<MarketItem> MarketSelling = new List<MarketItem>();
     }
 }

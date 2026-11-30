@@ -1,8 +1,8 @@
 using System;
-using UnityEngine;
-using UnityEngine.UI;
 using Games.Core.Specs;
 using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
 using static Games.UI.Specs.AuthArtSpec;
 
 namespace Games.UI.Screens
@@ -17,20 +17,20 @@ namespace Games.UI.Screens
 
         internal static Text Chrome(RectTransform root, GameApp app, LoginArt art)
         {
-            var background = UiKit.Image("AuthBackground", root, Color.white, art.background);
+            Image background = UiKit.Image("AuthBackground", root, Color.white, art.background);
             UiKit.Stretch(background.rectTransform);
             background.raycastTarget = false;
 
-            var age = UiKit.Image("Age", root, Color.white, art.age);
+            Image age = UiKit.Image("Age", root, Color.white, art.age);
             UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, UiSpec.Chrome.AgeMargin);
             age.raycastTarget = false;
 
-            var title = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true);
+            Text title = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
-            var version = ArtText("Version", root, $"Phiên bản: {AppSpec.Version}", art.heading, Size16,
+            Text version = ArtText("Version", root, $"Phiên bản: {AppSpec.Version}", art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, UiSpec.Chrome.VersionMargin);
-            var quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
+            Button quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -40,16 +40,16 @@ namespace Games.UI.Screens
             }, Size16);
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, UiSpec.Chrome.QuitMargin);
 
-            var fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, TextAnchor.LowerLeft, true);
+            Text fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, TextAnchor.LowerLeft, true);
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
             return fps;
         }
 
         internal static RectTransform Panel(RectTransform root, LoginArt art, string name, string title, Vector2 size, Vector2 offset)
         {
-            var panelImage = UiKit.Image(name, root, Color.white, art.panel);
-            var panel = UiKit.Center(panelImage.rectTransform, size, offset);
-            var heading = ArtText("Title", panel, title, art.heading, Size18,
+            Image panelImage = UiKit.Image(name, root, Color.white, art.panel);
+            RectTransform panel = UiKit.Center(panelImage.rectTransform, size, offset);
+            Text heading = ArtText("Title", panel, title, art.heading, Size18,
                 Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Place(heading.rectTransform, LoginScreenSpec.ArtworkTitle);
 
@@ -58,10 +58,10 @@ namespace Games.UI.Screens
 
         internal static Toggle Agreement(RectTransform panel, LoginArt art, UnityEngine.Rect rect)
         {
-            var agree = ArtToggle(panel, "Agree", "", true, art);
+            Toggle agree = ArtToggle(panel, "Agree", "", true, art);
             UiKit.Place((RectTransform)agree.transform, ArtworkRect(rect));
             UiKit.Place(agree.targetGraphic.rectTransform, AgreementBox);
-            var label = agree.transform.Find("Label").GetComponent<Text>();
+            Text label = agree.transform.Find("Label").GetComponent<Text>();
             label.text = "";
             float line = rect.height / 2;
             Runs(agree.transform, art.body, art.heading, AgreementFirstRunX, 0, line, "Tôi đã đọc và đồng ý với ", "Điều khoản");
@@ -71,18 +71,18 @@ namespace Games.UI.Screens
 
         internal static RectTransform Runs(Transform parent, Font regular, Font bold, float x, float y, float height, params string[] parts)
         {
-            var row = UiKit.Place(UiKit.Node("Runs", parent), new UnityEngine.Rect(x, y, RunWidth, height));
+            RectTransform row = UiKit.Place(UiKit.Node("Runs", parent), new UnityEngine.Rect(x, y, RunWidth, height));
             var texts = new Text[parts.Length];
             for (int i = 0; i < parts.Length; i++)
             {
                 bool link = i % 2 == 1;
-                var t = ArtText(link ? "Link" : "Text", row, parts[i], link ? bold : regular, Size14, link ? Link : Color.black,
+                Text t = ArtText(link ? "Link" : "Text", row, parts[i], link ? bold : regular, Size14, link ? Link : Color.black,
                     TextAnchor.MiddleLeft);
                 t.horizontalOverflow = HorizontalWrapMode.Overflow;
                 t.raycastTarget = false;
                 texts[i] = t;
             }
-            var layout = row.gameObject.AddComponent<TextRow>();
+            TextRow layout = row.gameObject.AddComponent<TextRow>();
             layout.texts = texts;
             layout.Layout();
             return row;
@@ -97,11 +97,11 @@ namespace Games.UI.Screens
         internal static Text ArtText(string name, Transform parent, string text, Font font, int size, Color color,
             TextAnchor alignment, bool outline = false)
         {
-            var t = UiKit.Label(name, parent, text, size, color, alignment);
+            Text t = UiKit.Label(name, parent, text, size, color, alignment);
             t.font = font;
             if (outline)
             {
-                var stroke = t.gameObject.AddComponent<Outline>();
+                Outline stroke = t.gameObject.AddComponent<Outline>();
                 stroke.effectColor = Stroke;
                 stroke.effectDistance = OutlineDistance;
                 stroke.useGraphicAlpha = true;
@@ -112,17 +112,17 @@ namespace Games.UI.Screens
         internal static Button ArtButton(Transform parent, string name, string label, Sprite sprite, LoginArt art, Action onClick,
             int size = Size18)
         {
-            var image = UiKit.Image(name, parent, Color.white, sprite);
-            var button = image.gameObject.AddComponent<Button>();
+            Image image = UiKit.Image(name, parent, Color.white, sprite);
+            Button button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            var colors = button.colors;
+            ColorBlock colors = button.colors;
             colors.highlightedColor = Color.white;
             colors.pressedColor = UiColor.Of(Palette.Kit.Pressed);
             colors.disabledColor = ButtonDisabled;
             colors.fadeDuration = UiKitSpec.Buttons.FadeDuration;
             button.colors = colors;
             button.onClick.AddListener(() => onClick());
-            var t = ArtText("Label", image.transform, label, art.heading, size, Color.white, TextAnchor.MiddleCenter, true);
+            Text t = ArtText("Label", image.transform, label, art.heading, size, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(t.rectTransform);
             return button;
         }
@@ -130,7 +130,7 @@ namespace Games.UI.Screens
         internal static InputField ArtInput(Transform parent, string name, string placeholder, bool password, int maxLength,
             UnityEngine.Rect rect, LoginArt art)
         {
-            var input = UiKit.Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength, FieldStyle(art));
+            InputField input = UiKit.Input(name, parent, placeholder, password ? InputKind.Password : InputKind.Text, maxLength, FieldStyle(art));
             UiKit.Place((RectTransform)input.transform, ArtworkRect(rect));
             ((Text)input.placeholder).font = art.body;
             return input;
@@ -138,39 +138,39 @@ namespace Games.UI.Screens
 
         internal static InputStyle FieldStyle(LoginArt art)
         {
-            var colors = ColorBlock.defaultColorBlock;
+            ColorBlock colors = ColorBlock.defaultColorBlock;
             colors.normalColor = Color.white;
             colors.highlightedColor = Color.white;
             colors.selectedColor = FieldSelected;
             colors.pressedColor = colors.selectedColor;
             return new InputStyle
             {
-                sprite = art.input,
-                pixelsPerUnitMultiplier = FieldSlice,
-                font = art.heading,
-                fontSize = Size16,
-                text = Ink,
-                placeholder = Hint,
-                padding = FieldPadding,
-                truncate = true,
-                caret = Ink,
-                colors = colors,
+                Sprite = art.input,
+                PixelsPerUnitMultiplier = FieldSlice,
+                Font = art.heading,
+                FontSize = Size16,
+                Text = Ink,
+                Placeholder = Hint,
+                Padding = FieldPadding,
+                Truncate = true,
+                Caret = Ink,
+                Colors = colors,
             };
         }
 
         internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art)
         {
-            var row = UiKit.Node(name, parent);
-            var box = UiKit.Image("Box", row, Color.white, art.checkOff);
+            RectTransform row = UiKit.Node(name, parent);
+            Image box = UiKit.Image("Box", row, Color.white, art.checkOff);
             UiKit.Place(box.rectTransform, CheckBox);
-            var check = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
+            Image check = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(check.rectTransform);
             check.raycastTarget = false;
-            var text = ArtText("Label", row, label, art.heading, Size14, Ink, TextAnchor.MiddleLeft);
+            Text text = ArtText("Label", row, label, art.heading, Size14, Ink, TextAnchor.MiddleLeft);
             UiKit.Stretch(text.rectTransform);
             text.rectTransform.offsetMin = new Vector2(CheckLabelInset, 0);
             text.raycastTarget = true;
-            var toggle = row.gameObject.AddComponent<Toggle>();
+            Toggle toggle = row.gameObject.AddComponent<Toggle>();
             toggle.targetGraphic = box;
             toggle.graphic = check;
             toggle.toggleTransition = Toggle.ToggleTransition.None;
@@ -182,14 +182,14 @@ namespace Games.UI.Screens
     sealed class TextRow : MonoBehaviour
     {
         public Text[] texts;
-        float scale = -1;
+        float _scale = -1;
 
         void LateUpdate()
         {
             Canvas canvas = texts.Length > 0 && texts[0] != null ? texts[0].canvas : null;
             float now = canvas != null ? canvas.scaleFactor : 1;
-            if (Mathf.Approximately(now, scale)) return;
-            scale = now;
+            if (Mathf.Approximately(now, _scale)) return;
+            _scale = now;
             Layout();
         }
 
@@ -205,6 +205,6 @@ namespace Games.UI.Screens
             ((RectTransform)transform).sizeDelta = new Vector2(x, h);
         }
 
-        void OnEnable() => scale = -1;
+        void OnEnable() => _scale = -1;
     }
 }

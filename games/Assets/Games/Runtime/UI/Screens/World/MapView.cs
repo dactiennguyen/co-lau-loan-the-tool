@@ -1,7 +1,7 @@
 using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.World;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,53 +13,53 @@ namespace Games.UI.Screens
         static readonly Color Clear = UiColor.Of(Palette.Black);
         static readonly Color Sky = UiColor.Of(MapViewSpec.SkyFallback);
 
-        public readonly MapData map;
+        public readonly MapData Map;
         public Vector2 Camera;
         public Vector2 Feet;
         public readonly PlatformBody Body;
 
-        readonly RectTransform viewport, world, stage;
-        readonly Backdrop far, near;
-        readonly Image sky;
-        readonly CharacterRig hero;
+        readonly RectTransform _viewport, _world, _stage;
+        readonly Backdrop _far, _near;
+        readonly Image _sky;
+        readonly CharacterRig _hero;
         public readonly MapEntityLayer Entities;
 
         public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt)
         {
-            this.viewport = viewport;
-            this.map = map;
+            _viewport = viewport;
+            Map = map;
             MapLayout layout = map.layout;
             viewport.gameObject.AddComponent<RectMask2D>();
             Image clear = UiKit.Image("Clear", viewport, Clear);
             UiKit.Stretch(clear.rectTransform);
             clear.raycastTarget = false;
             Texture2D farTexture = layout != null && art != null ? art.Texture(layout.far) : null;
-            sky = UiKit.Image("Sky", viewport, TopLeftPixel(farTexture) ?? Sky);
-            sky.rectTransform.anchorMin = new Vector2(0, 1);
-            sky.rectTransform.anchorMax = sky.rectTransform.pivot = new Vector2(1, 1);
-            sky.rectTransform.anchoredPosition = Vector2.zero;
-            sky.raycastTarget = false;
+            _sky = UiKit.Image("Sky", viewport, TopLeftPixel(farTexture) ?? Sky);
+            _sky.rectTransform.anchorMin = new Vector2(0, 1);
+            _sky.rectTransform.anchorMax = _sky.rectTransform.pivot = new Vector2(1, 1);
+            _sky.rectTransform.anchoredPosition = Vector2.zero;
+            _sky.raycastTarget = false;
 
-            far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
-            near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
+            _far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
+            _near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
             SetBackdropTint(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, true));
 
-            world = UiKit.Node("World", viewport);
-            world.anchorMin = world.anchorMax = world.pivot = new Vector2(0, 1);
-            world.sizeDelta = new Vector2(map.Width, map.Height) * HudStageSpec.Scale;
+            _world = UiKit.Node("World", viewport);
+            _world.anchorMin = _world.anchorMax = _world.pivot = new Vector2(0, 1);
+            _world.sizeDelta = new Vector2(map.Width, map.Height) * HudStageSpec.Scale;
 
             if (layout != null)
             {
                 Texture2D tileset = art != null ? art.Texture(layout.tileset) : null;
                 if (tileset == null) Debug.LogWarning($"Bản đồ {map.id}: thiếu tileset {layout.tileset}.png trong MapArt");
-                var tiles = new GameObject("Tiles", typeof(RectTransform), typeof(CanvasRenderer), typeof(TileLayer)).GetComponent<TileLayer>();
-                tiles.rectTransform.SetParent(world, false);
+                TileLayer tiles = new GameObject("Tiles", typeof(RectTransform), typeof(CanvasRenderer), typeof(TileLayer)).GetComponent<TileLayer>();
+                tiles.rectTransform.SetParent(_world, false);
                 tiles.rectTransform.anchorMin = tiles.rectTransform.anchorMax = new Vector2(0, 1);
                 tiles.rectTransform.anchoredPosition = Vector2.zero;
                 tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapSpec.ClientTile * HudStageSpec.Scale);
             }
 
-            Entities = new MapEntityLayer(world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
+            Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
 
             Feet = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
             if (layout != null)
@@ -68,20 +68,20 @@ namespace Games.UI.Screens
                 for (int i = 0; i < MapViewSpec.SettleSteps && !Body.Grounded; i++) Body.Step(0, false);
                 Feet = new Vector2(Body.X, Body.Y);
             }
-            stage = UiKit.Node("Hero", world);
-            stage.anchorMin = stage.anchorMax = new Vector2(0, 1);
-            stage.sizeDelta = Vector2.zero;
+            _stage = UiKit.Node("Hero", _world);
+            _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
+            _stage.sizeDelta = Vector2.zero;
             if (characterArt != null)
             {
-                hero = new CharacterRig(stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = true };
-                hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
+                _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = true };
+                _hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             }
         }
 
         public void ShowHero(CharacterRecord character, CharacterOptionSet options)
         {
-            hero?.Show(character, options);
-            hero?.ShowLabel(character.name, true, character.clan);
+            _hero?.Show(character, options);
+            _hero?.ShowLabel(character.name, true, character.clan);
             if (Entities != null) Entities.PlayerLevel = character.level;
         }
 
@@ -92,76 +92,76 @@ namespace Games.UI.Screens
             if (Body == null) return;
             Body.Update(seconds, dir, vertical, jump, upHeld);
             Feet = new Vector2(Body.X, Body.Y);
-            if (hero == null) return;
-            hero.FacingRight = Body.FacingRight;
+            if (_hero == null) return;
+            _hero.FacingRight = Body.FacingRight;
             switch (Body.State)
             {
                 case MoveState.GrabLadder:
                 case MoveState.LeaveLadder:
                 case MoveState.Ladder:
-                    hero.Play(MotionSpec.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
+                    _hero.Play(MotionSpec.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
                     break;
-                case MoveState.Run: hero.Play(CharacterRigSpec.Run, MotionSpec.RunSteps); break;
-                case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false); break;
-                case MoveState.Fall: hero.Play(MotionSpec.FallMotion, MotionSpec.FallDown, false); break;
-                case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
+                case MoveState.Run: _hero.Play(CharacterRigSpec.Run, MotionSpec.RunSteps); break;
+                case MoveState.Jump: _hero.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false); break;
+                case MoveState.Fall: _hero.Play(MotionSpec.FallMotion, MotionSpec.FallDown, false); break;
+                case MoveState.Land: _hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
                 case MoveState.Attack: ShowAttackPose(); break;
-                default: hero.Play(CharacterRigSpec.Stand, MotionSpec.Stand); break;
+                default: _hero.Play(CharacterRigSpec.Stand, MotionSpec.Stand); break;
             }
         }
 
         sealed class Backdrop
         {
-            readonly RectTransform root;
-            readonly Texture2D texture;
-            public Color tint = Color.white;
-            readonly System.Collections.Generic.List<RawImage> copies = new System.Collections.Generic.List<RawImage>();
+            readonly RectTransform _root;
+            readonly Texture2D _texture;
+            public Color Tint = Color.white;
+            readonly System.Collections.Generic.List<RawImage> _copies = new System.Collections.Generic.List<RawImage>();
 
             public Backdrop(string name, RectTransform parent, Texture2D texture)
             {
-                this.texture = texture;
-                root = UiKit.Node(name, parent);
-                root.anchorMin = root.anchorMax = root.pivot = new Vector2(0, 1);
-                root.sizeDelta = Vector2.zero;
+                _texture = texture;
+                _root = UiKit.Node(name, parent);
+                _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(0, 1);
+                _root.sizeDelta = Vector2.zero;
             }
 
-            public Vector2 Size => texture == null ? Vector2.zero : new Vector2(texture.width, texture.height) * MapViewSpec.PictureScale;
+            public Vector2 Size => _texture == null ? Vector2.zero : new Vector2(_texture.width, _texture.height) * MapViewSpec.PictureScale;
 
             public void Place(float viewWidth, float top, float drift, float scale = 1)
             {
-                if (texture == null) return;
+                if (_texture == null) return;
                 Vector2 size = scale == 1 ? Size : new Vector2(Mathf.Max(1, Mathf.Round(Size.x * scale)), Mathf.Round(Size.y * scale));
                 int need = Mathf.CeilToInt(viewWidth / size.x) + 1;
-                while (copies.Count < need)
+                while (_copies.Count < need)
                 {
-                    var image = new GameObject("Copy", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
-                    image.rectTransform.SetParent(root, false);
+                    RawImage image = new GameObject("Copy", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+                    image.rectTransform.SetParent(_root, false);
                     image.rectTransform.anchorMin = image.rectTransform.anchorMax = image.rectTransform.pivot = new Vector2(0, 1);
-                    image.texture = texture;
+                    image.texture = _texture;
                     image.raycastTarget = false;
-                    copies.Add(image);
+                    _copies.Add(image);
                 }
-                foreach (RawImage copy in copies) copy.color = tint;
+                foreach (RawImage copy in _copies) copy.color = Tint;
                 float start = -Mathf.Repeat(drift, size.x);
-                for (int i = 0; i < copies.Count; i++)
+                for (int i = 0; i < _copies.Count; i++)
                 {
-                    copies[i].enabled = i < need;
-                    copies[i].rectTransform.sizeDelta = size * HudStageSpec.Scale;
-                    copies[i].rectTransform.anchoredPosition = new Vector2(start + i * size.x, -top) * HudStageSpec.Scale;
+                    _copies[i].enabled = i < need;
+                    _copies[i].rectTransform.sizeDelta = size * HudStageSpec.Scale;
+                    _copies[i].rectTransform.anchoredPosition = new Vector2(start + i * size.x, -top) * HudStageSpec.Scale;
                 }
             }
         }
 
         public void Follow()
         {
-            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
+            Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             float viewW = Mathf.Floor(view.x), viewH = Mathf.Floor(view.y - MapViewSpec.ViewBottomBar);
             float left = Feet.x - PhysicsSpec.Width / 2, top = Feet.y - PhysicsSpec.Height;
             float x = left - Mathf.Floor(viewW / 2);
-            if (x + viewW > map.Width) x = map.Width - viewW;
+            if (x + viewW > Map.Width) x = Map.Width - viewW;
             if (x < 0) x = 0;
             float y = top - Mathf.Floor(viewH / 2);
-            float low = (map.Height - MapViewSpec.MapHeightTrim) - viewH + MapViewSpec.BelowMap;
+            float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapViewSpec.BelowMap;
             if (y > low) y = low;
             else if (y < -Mathf.Floor(viewH / 2)) y = -Mathf.Floor(viewH / 2);
             Camera = new Vector2(x, y);
@@ -170,18 +170,18 @@ namespace Games.UI.Screens
 
         public void Look(Vector2 center)
         {
-            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
-            Camera = new Vector2(Mathf.Clamp(center.x - view.x / 2, 0, Mathf.Max(0, map.Width - view.x)),
-                Mathf.Clamp(center.y - view.y / 2, 0, Mathf.Max(0, map.Height - view.y)));
+            Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
+            Camera = new Vector2(Mathf.Clamp(center.x - view.x / 2, 0, Mathf.Max(0, Map.Width - view.x)),
+                Mathf.Clamp(center.y - view.y / 2, 0, Mathf.Max(0, Map.Height - view.y)));
             Layout();
         }
 
         public void SetBackdropTint(int rgb)
         {
             Color c = rgb < 0 ? Color.white : new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-            far.tint = c;
-            near.tint = c;
-            if (world != null) Layout();
+            _far.Tint = c;
+            _near.Tint = c;
+            if (_world != null) Layout();
         }
 
         static Color? TopLeftPixel(Texture2D t)
@@ -197,17 +197,17 @@ namespace Games.UI.Screens
 
         public void Layout()
         {
-            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
-            world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
-            stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
+            Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
+            _world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
+            _stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
             Entities?.Update(GameTicker.TickAt(GameClock.Time));
             UpdateTarget();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
-            sky.enabled = band > 0;
-            sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);
+            _sky.enabled = band > 0;
+            _sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);
             float farScale = FarScale(view.y);
-            far.Place(view.x, FarTop(view.y, far.Size.y, farScale), 0, farScale);
-            near.Place(view.x, view.y - near.Size.y, Camera.x * MapViewSpec.NearDrift);
+            _far.Place(view.x, FarTop(view.y, _far.Size.y, farScale), 0, farScale);
+            _near.Place(view.x, view.y - _near.Size.y, Camera.x * MapViewSpec.NearDrift);
         }
     }
 }

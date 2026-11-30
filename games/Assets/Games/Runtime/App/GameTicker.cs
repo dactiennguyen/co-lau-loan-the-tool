@@ -13,8 +13,8 @@ namespace Games
 
         public static GameTicker Main { get; } = new GameTicker();
 
-        readonly Dictionary<TickPhase, List<Action>> listeners = new Dictionary<TickPhase, List<Action>>();
-        readonly List<Action> running = new List<Action>();
+        readonly Dictionary<TickPhase, List<Action>> _listeners = new Dictionary<TickPhase, List<Action>>();
+        readonly List<Action> _running = new List<Action>();
 
         public float Delta { get; private set; }
         public float Now { get; private set; }
@@ -22,19 +22,19 @@ namespace Games
 
         public GameTicker()
         {
-            foreach (TickPhase p in Order) listeners[p] = new List<Action>();
+            foreach (TickPhase p in Order) _listeners[p] = new List<Action>();
         }
 
         public static long TickAt(float seconds) => (long)Mathf.Floor(seconds / PhysicsSpec.Tick);
 
         public void Add(TickPhase phase, Action listener)
         {
-            if (listener != null && !listeners[phase].Contains(listener)) listeners[phase].Add(listener);
+            if (listener != null && !_listeners[phase].Contains(listener)) _listeners[phase].Add(listener);
         }
 
-        public void Remove(TickPhase phase, Action listener) => listeners[phase].Remove(listener);
+        public void Remove(TickPhase phase, Action listener) => _listeners[phase].Remove(listener);
 
-        public int Count(TickPhase phase) => listeners[phase].Count;
+        public int Count(TickPhase phase) => _listeners[phase].Count;
 
         public void Advance() => Advance(GameClock.DeltaTime, GameClock.Time);
 
@@ -45,13 +45,13 @@ namespace Games
             Tick = TickAt(now);
             foreach (TickPhase phase in Order)
             {
-                List<Action> list = listeners[phase];
-                running.Clear();
-                running.AddRange(list);
-                foreach (Action a in running)
+                List<Action> list = _listeners[phase];
+                _running.Clear();
+                _running.AddRange(list);
+                foreach (Action a in _running)
                     if (list.Contains(a)) a();
             }
-            running.Clear();
+            _running.Clear();
         }
     }
 }

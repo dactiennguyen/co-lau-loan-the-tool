@@ -6,11 +6,11 @@ namespace Games.UI.Screens
     {
         public sealed class Friend
         {
-            public int id, level;
-            public string name = "";
-            public bool online;
+            public int Id, Level;
+            public string Name = "";
+            public bool Online;
         }
 
-        public List<Friend> friends = new List<Friend>();
+        public List<Friend> Friends = new List<Friend>();
     }
 }

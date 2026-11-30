@@ -20,20 +20,20 @@ namespace Games.UI
         [Tooltip("Games/UI Recolor")]
         public Shader recolor;
 
-        Dictionary<int, Sheet> byId;
+        Dictionary<int, Sheet> _byId;
 
         public Sheet Find(int id)
         {
-            if (byId == null)
+            if (_byId == null)
             {
-                byId = new Dictionary<int, Sheet>();
-                foreach (Sheet s in sheets) byId[s.id] = s;
+                _byId = new Dictionary<int, Sheet>();
+                foreach (Sheet s in sheets) _byId[s.id] = s;
             }
-            return byId.TryGetValue(id, out Sheet sheet) ? sheet : null;
+            return _byId.TryGetValue(id, out Sheet sheet) ? sheet : null;
         }
 
-        static CharacterSheets loaded;
+        static CharacterSheets _loaded;
 
-        public static CharacterSheets Load() => loaded != null ? loaded : loaded = Resources.Load<CharacterSheets>(CharacterRigSpec.SheetsResource);
+        public static CharacterSheets Load() => _loaded != null ? _loaded : _loaded = Resources.Load<CharacterSheets>(CharacterRigSpec.SheetsResource);
     }
 }

@@ -1,7 +1,7 @@
-using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -26,11 +26,11 @@ namespace Games.UI.Screens
             }
         }
         public int Fighting { get; private set; } = -1;
-        int fightingSpeed;
-        bool manualTarget;
-        (float left, float top, float width, float height) attackBox;
-        float fightUntil = float.PositiveInfinity;
-        Image focus;
+        int _fightingSpeed;
+        bool _manualTarget;
+        (float left, float top, float width, float height) _attackBox;
+        float _fightUntil = float.PositiveInfinity;
+        Image _focus;
 
         List<MobWalker> Walkers()
         {
@@ -42,7 +42,7 @@ namespace Games.UI.Screens
         public bool Attack()
         {
             if (Body == null || Fighting >= 0 || !Body.StartAttack()) return false;
-            attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
+            _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             ShowAttackPose();
             CheckAttackHit();
             PlaceFocus();
@@ -52,24 +52,24 @@ namespace Games.UI.Screens
         void CheckAttackHit()
         {
             if (Body == null || Body.State != MoveState.Attack || Fighting >= 0 || Entities == null) return;
-            int hit = MapAttack.Target(attackBox, Walkers());
+            int hit = MapAttack.Target(_attackBox, Walkers());
             if (hit < 0) return;
             Target = hit;
             StartFight(hit);
         }
 
-        internal CharacterRig Hero => hero;
+        internal CharacterRig Hero => _hero;
 
         internal void ShowAttackPose()
         {
-            if (hero == null || Body == null) return;
-            hero.FacingRight = Body.FacingRight;
-            hero.Play(AttackSpec.Motion, CharacterMotion.Single(Body.AttackStep), false);
+            if (_hero == null || Body == null) return;
+            _hero.FacingRight = Body.FacingRight;
+            _hero.Play(AttackSpec.Motion, CharacterMotion.Single(Body.AttackStep), false);
         }
 
         public int SwitchTarget()
         {
-            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
+            Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             var candidates = new List<(float x, float y)>();
             var npcs = new List<MapEntityLayer.NpcView>();
             if (Entities != null)
@@ -83,7 +83,7 @@ namespace Games.UI.Screens
             TargetNpc = next >= 0 && next < npcs.Count ? npcs[next] : null;
             Target = next >= npcs.Count ? next - npcs.Count : -1;
             if (TargetNpc != null) TargetNpc.Selected = true;
-            manualTarget = next >= 0;
+            _manualTarget = next >= 0;
             PlaceFocus();
             return next;
         }
@@ -92,26 +92,26 @@ namespace Games.UI.Screens
         {
             MobWalker w = Entities.Mobs[index].Walker;
             Fighting = index;
-            fightingSpeed = w.Speed;
+            _fightingSpeed = w.Speed;
             w.Speed = 0;
             FightStarted?.Invoke(index);
         }
 
-        public void EndFightAfter(float seconds) => fightUntil = GameClock.UnscaledTime + seconds;
+        public void EndFightAfter(float seconds) => _fightUntil = GameClock.UnscaledTime + seconds;
 
         public void EndFight()
         {
-            fightUntil = float.PositiveInfinity;
+            _fightUntil = float.PositiveInfinity;
             if (Fighting < 0 || Entities == null || Fighting >= Entities.Mobs.Count) { Fighting = -1; return; }
-            Entities.Mobs[Fighting].Walker.Speed = fightingSpeed;
+            Entities.Mobs[Fighting].Walker.Speed = _fightingSpeed;
             Fighting = -1;
         }
 
         void UpdateTarget()
         {
-            if (Fighting >= 0 && GameClock.UnscaledTime >= fightUntil) EndFight();
+            if (Fighting >= 0 && GameClock.UnscaledTime >= _fightUntil) EndFight();
             CheckAttackHit();
-            if (Body != null && Entities != null && Fighting < 0 && !manualTarget)
+            if (Body != null && Entities != null && Fighting < 0 && !_manualTarget)
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
             PlaceFocus();
         }
@@ -121,25 +121,25 @@ namespace Games.UI.Screens
             bool show = Entities != null && Target >= 0 && Target < Entities.Mobs.Count;
             if (!show)
             {
-                if (focus != null) focus.enabled = false;
+                if (_focus != null) _focus.enabled = false;
                 return;
             }
-            if (focus == null)
+            if (_focus == null)
             {
-                AttackArt art = AttackArt.Load();
+                var art = AttackArt.Load();
                 if (art == null || art.focus == null) return;
-                focus = UiKit.Image("Focus", world, Color.white);
-                focus.sprite = art.focus;
-                focus.raycastTarget = false;
-                focus.rectTransform.anchorMin = focus.rectTransform.anchorMax = focus.rectTransform.pivot = new Vector2(0, 1);
-                focus.rectTransform.sizeDelta = AttackViewSpec.FocusSize * HudStageSpec.Scale;
+                _focus = UiKit.Image("Focus", _world, Color.white);
+                _focus.sprite = art.focus;
+                _focus.raycastTarget = false;
+                _focus.rectTransform.anchorMin = _focus.rectTransform.anchorMax = _focus.rectTransform.pivot = new Vector2(0, 1);
+                _focus.rectTransform.sizeDelta = AttackViewSpec.FocusSize * HudStageSpec.Scale;
             }
-            focus.enabled = true;
-            focus.rectTransform.SetAsLastSibling();
+            _focus.enabled = true;
+            _focus.rectTransform.SetAsLastSibling();
             MobWalker w = Entities.Mobs[Target].Walker;
             float labelTop = w.B + MobSpec.Label.LabelOffset - MobSpec.Label.Height / 2 + MapEntitySpec.Drop;
             float left = w.CenterX - AttackViewSpec.FocusSize.x / 2, top = labelTop - AttackViewSpec.FocusGap - AttackViewSpec.FocusSize.y;
-            focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
+            _focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }
     }
 }

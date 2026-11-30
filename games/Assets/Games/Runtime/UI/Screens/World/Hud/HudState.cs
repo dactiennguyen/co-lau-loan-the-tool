@@ -6,24 +6,24 @@ namespace Games.UI.Screens
     {
         public HudState() => WorldData.Source?.Seed(this);
 
-        public long hp = 100, maxHp = 100;
-        public float expPercent;
-        public long stamina = 10000, maxStamina = 10000;
-        public long id;
-        public int zone;
-        public int zoneCount = 10, zoneCapacity = 20;
-        public int[] zonePopulation = new int[0];
+        public long Hp = 100, MaxHp = 100;
+        public float ExpPercent;
+        public long Stamina = 10000, MaxStamina = 10000;
+        public long Id;
+        public int Zone;
+        public int ZoneCount = 10, ZoneCapacity = 20;
+        public int[] ZonePopulation = new int[0];
 
-        public int[] zoneStatus = new int[0];
+        public int[] ZoneStatus = new int[0];
 
-        public bool mailDot, welfareDot;
-        public bool brokenEquip;
+        public bool MailDot, WelfareDot;
+        public bool BrokenEquip;
 
-        public long xu, xuLock, luong;
-        public int potential, skillPoints;
-        public int[] attributes = { 0, 0, 0, 0 };
-        public List<KeyValuePair<string, string>> stats = new List<KeyValuePair<string, string>>();
-        public int bagOpen = 40;
-        public int ping = -1;
+        public long Xu, XuLock, Luong;
+        public int Potential, SkillPoints;
+        public int[] Attributes = { 0, 0, 0, 0 };
+        public List<KeyValuePair<string, string>> Stats = new List<KeyValuePair<string, string>>();
+        public int BagOpen = 40;
+        public int Ping = -1;
     }
 }

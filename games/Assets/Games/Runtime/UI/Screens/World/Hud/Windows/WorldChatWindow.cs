@@ -12,15 +12,15 @@ namespace Games.UI.Screens
 
         public void Chat(int channel)
         {
-            HudState s = hud.State;
+            HudState s = _hud.State;
             RectTransform f = Dialog("World", "Trò chuyện", ChatSpec.Box);
-            const float L = ChatSpec.ListX, W = ChatSpec.ListW;
-            Image list = Panel(f, "List", L, ChatSpec.ListY, W, ChatSpec.ListH);
-            RectTransform rows = Scroll(list.transform, "Rows", ChatSpec.RowsX, ChatSpec.RowsY, W - ChatSpec.RowsInset, ChatSpec.RowsH, out ScrollRect scroll);
+            const float l = ChatSpec.ListX, w = ChatSpec.ListW;
+            Image list = Panel(f, "List", l, ChatSpec.ListY, w, ChatSpec.ListH);
+            RectTransform rows = Scroll(list.transform, "Rows", ChatSpec.RowsX, ChatSpec.RowsY, w - ChatSpec.RowsInset, ChatSpec.RowsH, out ScrollRect scroll);
             Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", ChatSpec.EmptySize, Color.black, false, TextAnchor.MiddleCenter,
-                0, ChatSpec.EmptyY, W, ChatSpec.ListH);
-            RectTransform bar = Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, W, ChatSpec.BarH);
-            InputField input = Field(f, "Input", "", ChatSpec.InputMax, L, ChatSpec.InputY, ChatSpec.InputW, ChatSpec.InputH, HudCommonSpec.Field.Background,
+                0, ChatSpec.EmptyY, w, ChatSpec.ListH);
+            RectTransform bar = Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, w, ChatSpec.BarH);
+            InputField input = Field(f, "Input", "", ChatSpec.InputMax, l, ChatSpec.InputY, ChatSpec.InputW, ChatSpec.InputH, HudCommonSpec.Field.Background,
                 HudCommonSpec.Field.Slice);
             if (input.placeholder is Text phText) { phText.color = HudColorSpec.Gdx.DarkGray; phText.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale); }
             input.textComponent.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale);
@@ -34,16 +34,16 @@ namespace Games.UI.Screens
                 Clear(bar);
                 float y = 0;
                 int n = 0;
-                foreach (HudState.ChatLine line in s.chatLines)
+                foreach (HudState.ChatLine line in s.ChatLines)
                 {
-                    if (k != HudState.ChatAll && line.channel != k) continue;
-                    if (k == HudState.ChatAll && s.hideWorldChat && line.channel == HudState.ChatWorld) continue;
-                    string ch = line.channel >= 0 && line.channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.channel] : "";
-                    string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.channel));
-                    string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.name)}</color>: ";
-                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", ChatSpec.FontSize, Ink, false,
-                        TextAnchor.UpperLeft, ChatSpec.LineX, y, W - ChatSpec.LineInset, ChatSpec.LineH);
-                    float hgt = WrapHeight(t, ChatSpec.LineX, y, W - ChatSpec.LineInset);
+                    if (k != HudState.ChatAll && line.Channel != k) continue;
+                    if (k == HudState.ChatAll && s.HideWorldChat && line.Channel == HudState.ChatWorld) continue;
+                    string ch = line.Channel >= 0 && line.Channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.Channel] : "";
+                    string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
+                    string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
+                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
+                        TextAnchor.UpperLeft, ChatSpec.LineX, y, w - ChatSpec.LineInset, ChatSpec.LineH);
+                    float hgt = WrapHeight(t, ChatSpec.LineX, y, w - ChatSpec.LineInset);
                     y += hgt + ChatSpec.LineGap;
                     n++;
                 }
@@ -54,7 +54,7 @@ namespace Games.UI.Screens
                 {
                     HudState.ChatAll => "Tab Chung chỉ để xem; chọn một kênh để chat",
                     HudState.ChatNear => "Nhập để chat lân cận",
-                    HudState.ChatWorld => $"Chat thế giới mất {s.worldChatPrice} lượng / tin",
+                    HudState.ChatWorld => $"Chat thế giới mất {s.WorldChatPrice} lượng / tin",
                     HudState.ChatClan => "Nhập để chat sứ quân",
                     HudState.ChatPrivate => "Chọn một tin riêng để trả lời",
                     _ => "Kênh Hệ thống chỉ để xem; chọn một kênh để chat",
@@ -64,10 +64,10 @@ namespace Games.UI.Screens
                 input.interactable = k == HudState.ChatNear || k == HudState.ChatWorld || k == HudState.ChatClan;
                 if (k == HudState.ChatWorld)
                 {
-                    Image box = Hu.Img(bar, "HideWorld", s.hideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, 0, ChatSpec.CheckSize, ChatSpec.CheckSize);
+                    Image box = Hu.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, 0, ChatSpec.CheckSize, ChatSpec.CheckSize);
                     Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
                         ChatSpec.CheckLabel);
-                    Hu.Click(box, () => { s.hideWorldChat = !s.hideWorldChat; Hu.SetSprite(box, s.hideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
+                    Hu.Click(box, () => { s.HideWorldChat = !s.HideWorldChat; Hu.SetSprite(box, s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
                 }
             }
 
@@ -78,8 +78,8 @@ namespace Games.UI.Screens
                 if (text.Length == 0) { UiKit.Toast(f, "Chưa nhập nội dung chat."); return; }
                 if (shown == HudState.ChatNear)
                 {
-                    s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatNear, name = hud.Character != null ? hud.Character.name : "", text = text });
-                    hud.AddChat("Lân cận", hud.Character != null ? hud.Character.name : "", text);
+                    s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatNear, Name = _hud.Character != null ? _hud.Character.name : "", Text = text });
+                    _hud.AddChat("Lân cận", _hud.Character != null ? _hud.Character.name : "", text);
                     Fill(shown);
                 }
                 else UiKit.Toast(f, Offline);

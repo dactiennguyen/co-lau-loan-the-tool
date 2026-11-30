@@ -6,14 +6,14 @@ namespace Games.UI.Screens
     {
         public sealed class TopUpPack
         {
-            public string productId = "", title = "", price = "";
-            public int luong, bonus, sort;
-            public bool hot, bought;
+            public string ProductId = "", Title = "", Price = "";
+            public int Luong, Bonus, Sort;
+            public bool Hot, Bought;
         }
 
-        public bool topUpOpen = true;
-        public List<TopUpPack> topUpPacks = new List<TopUpPack>();
-        public int topUpPending;
-        public long topUpDebt;
+        public bool TopUpOpen = true;
+        public List<TopUpPack> TopUpPacks = new List<TopUpPack>();
+        public int TopUpPending;
+        public long TopUpDebt;
     }
 }

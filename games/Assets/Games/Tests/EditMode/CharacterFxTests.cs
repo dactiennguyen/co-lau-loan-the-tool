@@ -1,6 +1,6 @@
-using Games.Core.Specs;
 using System.IO;
 using Games.Core.Art;
+using Games.Core.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -74,24 +74,24 @@ namespace Games.Tests
         [Test]
         public void A_wfx_definition_gives_one_sub_per_weapon_frame_with_loop_and_smear_frames()
         {
-            WfxSheet s = WfxSheet.Parse(Wfx);
-            Assert.AreEqual(83199, s.weapon);
-            Assert.AreEqual(83100, s.pageId);
-            Assert.AreEqual(8, s.glowPad);
-            Assert.AreEqual(52, s.nearPad);
-            Assert.AreEqual(14.8f, s.reach[4], 1e-5);
-            Assert.AreEqual(3, s.subs.Count);
-            Assert.AreEqual(160, s.subs[0].glow[2], "ô glow = khung 144 + 2 × 8");
-            Assert.IsFalse(s.subs[1].smear);
-            Assert.AreEqual(-1.00423f, s.subs[1].affine[0], 1e-5);
-            Assert.IsTrue(s.subs[2].smear);
-            Assert.IsNull(s.subs[2].affine);
+            var s = WfxSheet.Parse(Wfx);
+            Assert.AreEqual(83199, s.Weapon);
+            Assert.AreEqual(83100, s.PageId);
+            Assert.AreEqual(8, s.GlowPad);
+            Assert.AreEqual(52, s.NearPad);
+            Assert.AreEqual(14.8f, s.Reach[4], 1e-5);
+            Assert.AreEqual(3, s.Subs.Count);
+            Assert.AreEqual(160, s.Subs[0].Glow[2], "ô glow = khung 144 + 2 × 8");
+            Assert.IsFalse(s.Subs[1].Smear);
+            Assert.AreEqual(-1.00423f, s.Subs[1].Affine[0], 1e-5);
+            Assert.IsTrue(s.Subs[2].Smear);
+            Assert.IsNull(s.Subs[2].Affine);
 
             Assert.IsTrue(s.TryFrame("fire", 1, 0, 3, out WfxFrame f));
-            Assert.AreEqual(309, f.x, "khung 3 của vòng 2 khung là khung 1");
-            Assert.AreEqual(-4.25f, f.ox, 1e-5);
+            Assert.AreEqual(309, f.X, "khung 3 của vòng 2 khung là khung 1");
+            Assert.AreEqual(-4.25f, f.Ox, 1e-5);
             Assert.IsTrue(s.TryFrame("fire", 1, 2, 7, out WfxFrame smear));
-            Assert.AreEqual(695, smear.x, "khung smear riêng của khung vũ khí 2");
+            Assert.AreEqual(695, smear.X, "khung smear riêng của khung vũ khí 2");
             Assert.IsFalse(s.TryFrame("fire", 2, 0, 0, out _), "bậc không có trong file");
             Assert.IsFalse(s.TryFrame("frost", 1, 0, 0, out _));
         }
@@ -134,7 +134,7 @@ namespace Games.Tests
             Assert.AreEqual(2, CharacterLook.RecolorChannel(2));
             Assert.AreEqual(0, CharacterLook.RecolorChannel(3));
             Assert.AreEqual(0, CharacterLook.RecolorChannel(4));
-            var look = new CharacterLook { weapon = 83100, weaponLevel = 15, weaponElement = 2 };
+            var look = new CharacterLook { Weapon = 83100, WeaponLevel = 15, WeaponElement = 2 };
             Assert.AreEqual(WeaponFx.Code(15, 2), look.FxCode());
             Assert.AreEqual(0, look.FxCode(false));
         }
@@ -152,8 +152,8 @@ namespace Games.Tests
         static (int top, int bottom) Span(SpriteMeta m, int motion, int step)
         {
             SpriteStep st = m.Step(motion, step);
-            SpriteFrame f = m.frames[st.frame];
-            return (st.y, st.y + f.height);
+            SpriteFrame f = m.Frames[st.Frame];
+            return (st.Y, st.Y + f.Height);
         }
 
         [Test]
@@ -162,16 +162,16 @@ namespace Games.Tests
             int[] sheets = { 99000, 60000, 60300, 50000, 50100, 79800, 79900, 77400, 89900, 83100, 97400 };
             foreach (int motion in new[] { MotionSpec.JumpMotion, MotionSpec.FallMotion })
             {
-                int count = Load(99000).anims[motion].steps.Count;
+                int count = Load(99000).Anims[motion].Steps.Count;
                 Assert.AreEqual(motion == MotionSpec.JumpMotion ? 2 : 3, count);
                 foreach (int sheet in sheets)
-                    Assert.AreEqual(count, Load(sheet).anims[motion].steps.Count, $"tấm {sheet} động tác {motion}");
+                    Assert.AreEqual(count, Load(sheet).Anims[motion].Steps.Count, $"tấm {sheet} động tác {motion}");
                 SpriteMeta body = Load(99000);
                 for (int s = 0; s < count; s++)
-                    Assert.IsFalse(body.frames[body.Step(motion, s).frame].IsEmpty, $"thân động tác {motion} bước {s}");
+                    Assert.IsFalse(body.Frames[body.Step(motion, s).Frame].IsEmpty, $"thân động tác {motion} bước {s}");
             }
             foreach (int[] t in new[] { MotionSpec.JumpUp, MotionSpec.FallDown, MotionSpec.Landing })
-                foreach (int s in t) Assert.Less(s, Load(99000).anims[MotionSpec.FallMotion].steps.Count);
+                foreach (int s in t) Assert.Less(s, Load(99000).Anims[MotionSpec.FallMotion].Steps.Count);
         }
 
         [Test]

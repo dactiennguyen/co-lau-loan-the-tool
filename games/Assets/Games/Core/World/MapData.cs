@@ -38,16 +38,16 @@ namespace Games.Core.World
         public int Type(int row, int col) =>
             row < 0 || col < 0 || row >= rows || col >= cols ? AirType() : types[row * cols + col];
 
-        int air = -1;
+        int _air = -1;
 
         public int AirType()
         {
-            if (air >= 0) return air;
-            var count = new int[256];
+            if (_air >= 0) return _air;
+            int[] count = new int[256];
             int best = 0;
             foreach (byte v in types)
                 if (++count[v] > count[best]) best = v;
-            return air = best;
+            return _air = best;
         }
 
         public static (int col, int row) Cell(int code, int columns) => ((code - 1) % columns, (code - 1) / columns);
@@ -72,7 +72,7 @@ namespace Games.Core.World
             if (bytes == null || bytes.Length < header || !HasMagic(bytes))
                 throw new FormatException("Không phải file lưới bản đồ (thiếu \"CLMP\")");
             if (bytes[header - 1] != MapSpec.FileVersion) throw new FormatException("Phiên bản file lưới " + bytes[header - 1] + " chưa biết");
-            var body = new byte[bytes.Length - header];
+            byte[] body = new byte[bytes.Length - header];
             Array.Copy(bytes, header, body, 0, body.Length);
             var r = new PacketReader(body);
             MapLayout l = Read(r);
@@ -108,7 +108,7 @@ namespace Games.Core.World
 
         public static byte[] Write(MapData m)
         {
-            var w = new PacketWriter().U16(m.id).Str(m.name).U16(m.width).U16(m.height).U16(m.x).U16(m.y);
+            PacketWriter w = new PacketWriter().U16(m.id).Str(m.name).U16(m.width).U16(m.height).U16(m.x).U16(m.y);
             foreach (int type in new[] { MapPlace.Npc, MapPlace.Portal })
             {
                 List<MapPlace> list = m.places.FindAll(p => p.type == type);

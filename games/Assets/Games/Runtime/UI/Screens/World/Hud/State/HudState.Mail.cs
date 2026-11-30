@@ -7,18 +7,18 @@ namespace Games.UI.Screens
     {
         public sealed class MailExtra
         {
-            public string body = "";
-            public List<ItemStack> items = new List<ItemStack>();
+            public string Body = "";
+            public List<ItemStack> Items = new List<ItemStack>();
         }
 
         public sealed class Mail
         {
-            public string title = "", sender = "Hệ Thống", time = "";
-            public bool read, claimed, gift;
+            public string Title = "", Sender = "Hệ Thống", Time = "";
+            public bool Read, Claimed, Gift;
         }
 
-        public List<Mail> mails = new List<Mail>();
+        public List<Mail> Mails = new List<Mail>();
 
-        public Dictionary<Mail, MailExtra> mailExtras = new Dictionary<Mail, MailExtra>();
+        public Dictionary<Mail, MailExtra> MailExtras = new Dictionary<Mail, MailExtra>();
     }
 }

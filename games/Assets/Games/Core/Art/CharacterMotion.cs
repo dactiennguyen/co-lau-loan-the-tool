@@ -4,9 +4,9 @@ namespace Games.Core.Art
 {
     public static class CharacterMotion
     {
-        static readonly int[][] single = { new[] { 0 }, new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 4 }, new[] { 5 } };
+        static readonly int[][] SingleSteps = { new[] { 0 }, new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 4 }, new[] { 5 } };
 
-        public static int[] Single(int step) => single[System.Math.Max(0, System.Math.Min(step, single.Length - 1))];
+        public static int[] Single(int step) => SingleSteps[System.Math.Max(0, System.Math.Min(step, SingleSteps.Length - 1))];
 
         public static int Step(int[] table, double seconds, bool loop = true)
         {

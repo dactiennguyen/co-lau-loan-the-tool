@@ -12,7 +12,7 @@ namespace Games.Tests
         static MapLayout Field()
         {
             const int rows = 8, cols = 10;
-            var types = new byte[rows * cols];
+            byte[] types = new byte[rows * cols];
             for (int i = 0; i < types.Length; i++) types[i] = 15;
             for (int c = 0; c < cols; c++) types[6 * cols + c] = 27;
             for (int c = 5; c < cols; c++) types[3 * cols + c] = 27;

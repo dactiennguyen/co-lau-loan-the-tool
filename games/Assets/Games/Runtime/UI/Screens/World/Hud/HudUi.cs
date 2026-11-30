@@ -1,5 +1,5 @@
-using Games.Core.Specs;
 using System;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -11,8 +11,8 @@ namespace Games.UI.Screens
 
     static class Hu
     {
-        static HudArt art;
-        public static HudArt Art => art != null ? art : art = HudArt.Load();
+        static HudArt _art;
+        public static HudArt Art => _art != null ? _art : _art = HudArt.Load();
 
         static Vector2 Anchor(Edge e) => e switch
         {
@@ -100,7 +100,7 @@ namespace Games.UI.Screens
             Put(t.rectTransform, e, x, y, w, h);
             if (outline > 0)
             {
-                var o = t.gameObject.AddComponent<Outline>();
+                Outline o = t.gameObject.AddComponent<Outline>();
                 o.effectColor = stroke ?? Color.black;
                 o.effectDistance = new Vector2(outline * HudStageSpec.Scale, -outline * HudStageSpec.Scale);
             }
@@ -125,7 +125,7 @@ namespace Games.UI.Screens
         public static Button Click(Graphic g, Action click)
         {
             g.raycastTarget = true;
-            var b = g.gameObject.GetComponent<Button>() ?? g.gameObject.AddComponent<Button>();
+            Button b = g.gameObject.GetComponent<Button>() ?? g.gameObject.AddComponent<Button>();
             b.targetGraphic = g;
             ColorBlock c = b.colors;
             c.highlightedColor = Color.white;
@@ -162,12 +162,12 @@ namespace Games.UI.Screens
         public Image image;
         public Sprite normal, pressed;
         public Action down, up;
-        bool held;
+        bool _held;
 
         public void OnPointerDown(PointerEventData e)
         {
-            if (held) return;
-            held = true;
+            if (_held) return;
+            _held = true;
             if (pressed != null) image.sprite = pressed;
             down?.Invoke();
         }
@@ -178,8 +178,8 @@ namespace Games.UI.Screens
 
         void Release()
         {
-            if (!held) return;
-            held = false;
+            if (!_held) return;
+            _held = false;
             if (normal != null) image.sprite = normal;
             up?.Invoke();
         }
@@ -187,7 +187,7 @@ namespace Games.UI.Screens
         public static HudPress On(Image image, string normalKey, string pressedKey, Action down, Action up)
         {
             image.raycastTarget = true;
-            var p = image.gameObject.AddComponent<HudPress>();
+            HudPress p = image.gameObject.AddComponent<HudPress>();
             p.image = image;
             p.normal = Hu.Art != null ? Hu.Art.Get(normalKey) : null;
             p.pressed = Hu.Art != null ? Hu.Art.Get(pressedKey) : null;
@@ -200,26 +200,26 @@ namespace Games.UI.Screens
     sealed class HudSlide : MonoBehaviour
     {
         public float seconds = HudStageSpec.SlideSeconds;
-        Vector2 from, to;
-        float t = 1;
-        RectTransform rt;
+        Vector2 _from, _to;
+        float _t = 1;
+        RectTransform _rt;
 
-        void Awake() => rt = (RectTransform)transform;
+        void Awake() => _rt = (RectTransform)transform;
 
         public void Go(Vector2 target, bool instant)
         {
-            if (rt == null) rt = (RectTransform)transform;
-            from = rt.anchoredPosition;
-            to = target;
-            t = instant ? 1 : 0;
-            if (instant) rt.anchoredPosition = to;
+            if (_rt == null) _rt = (RectTransform)transform;
+            _from = _rt.anchoredPosition;
+            _to = target;
+            _t = instant ? 1 : 0;
+            if (instant) _rt.anchoredPosition = _to;
         }
 
         void Update()
         {
-            if (t >= 1) return;
-            t = Mathf.Min(1, t + GameClock.UnscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
-            rt.anchoredPosition = Vector2.Lerp(from, to, t);
+            if (_t >= 1) return;
+            _t = Mathf.Min(1, _t + GameClock.UnscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
+            _rt.anchoredPosition = Vector2.Lerp(_from, _to, _t);
         }
     }
 

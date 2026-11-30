@@ -16,8 +16,8 @@ namespace Games.Controls
         [SerializeField] bool floating = true;
         [SerializeField] float deadZone = StickSpec.DefaultDeadZone;
 
-        Vector2 home;
-        int pointer = int.MinValue;
+        Vector2 _home;
+        int _pointer = int.MinValue;
 
         public Vector2 Value { get; private set; }
 
@@ -27,18 +27,18 @@ namespace Games.Controls
             this.knob = knob;
             this.radius = radius;
             this.floating = floating;
-            home = ring.anchoredPosition;
+            _home = ring.anchoredPosition;
         }
 
         void Awake()
         {
-            if (ring != null) home = ring.anchoredPosition;
+            if (ring != null) _home = ring.anchoredPosition;
         }
 
         public void OnPointerDown(PointerEventData e)
         {
-            if (pointer != int.MinValue) return;
-            pointer = e.pointerId;
+            if (_pointer != int.MinValue) return;
+            _pointer = e.pointerId;
             var area = (RectTransform)ring.parent;
             if (floating && RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out Vector2 local))
                 ring.anchoredPosition = local - area.rect.center;
@@ -47,29 +47,29 @@ namespace Games.Controls
 
         public void OnDrag(PointerEventData e)
         {
-            if (e.pointerId != pointer) return;
+            if (e.pointerId != _pointer) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(ring, e.position, e.pressEventCamera, out Vector2 local))
                 return;
-            var (kx, ky) = Stick.Clamp(local.x, local.y, radius);
+            (float kx, float ky) = Stick.Clamp(local.x, local.y, radius);
             knob.anchoredPosition = new Vector2(kx, ky);
-            var (x, y) = Stick.Value(local.x, local.y, radius, deadZone);
+            (float x, float y) = Stick.Value(local.x, local.y, radius, deadZone);
             Value = new Vector2(x, y);
             GameInput.SetStick(Value);
         }
 
         public void OnPointerUp(PointerEventData e)
         {
-            if (e.pointerId == pointer) Release();
+            if (e.pointerId == _pointer) Release();
         }
 
         void OnDisable() => Release();
 
         void Release()
         {
-            pointer = int.MinValue;
+            _pointer = int.MinValue;
             Value = Vector2.zero;
             if (knob != null) knob.anchoredPosition = Vector2.zero;
-            if (ring != null) ring.anchoredPosition = home;
+            if (ring != null) ring.anchoredPosition = _home;
             GameInput.SetStick(Vector2.zero);
         }
     }

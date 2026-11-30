@@ -12,19 +12,19 @@ namespace Games.UI.Screens
     {
         public void Guide()
         {
-            GuideData data = GuideData.Load();
+            var data = GuideData.Load();
             RectTransform screen = Begin("Guide", false);
             Image bg = Hu.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             bg.raycastTarget = true;
             UiKit.Stretch(bg.rectTransform);
-            var cover = bg.gameObject.AddComponent<AspectRatioFitter>();
+            AspectRatioFitter cover = bg.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = HudFrameSpec.FullScreen.Aspect;
             RectTransform fitter = Hu.Fill(screen, "Fit");
             fitter.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
             RectTransform root = Hu.Node(fitter, "Page", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            const float W = HudStageSpec.Width;
-            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (W - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
+            const float w = HudStageSpec.Width;
+            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
                 HudGuideSpec.PlateW, HudGuideSpec.PlateH);
             Hu.Txt(plate.transform, "Title", "Cẩm nang", HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
                 HudGuideSpec.PlateH, Edge.TL, HudFontSpec.Outline, Color.black);
@@ -84,7 +84,7 @@ namespace Games.UI.Screens
             string[] names = new string[data.tabs.Length];
             for (int i = 0; i < names.Length; i++) names[i] = data.tabs[i].name;
             float tabsW = HudGuideSpec.TabStep * names.Length - HudGuideSpec.TabGap;
-            TabRow(root, "Tabs", names, 0, Mathf.Max(pad, (W - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, HudGuideSpec.ContentW), HudGuideSpec.TabH,
+            TabRow(root, "Tabs", names, 0, Mathf.Max(pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, HudGuideSpec.ContentW), HudGuideSpec.TabH,
                 HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
             ShowTab(0);
         }

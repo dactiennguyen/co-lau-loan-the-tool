@@ -6,14 +6,14 @@ namespace Games.UI.Screens
     {
         public sealed class BossRow
         {
-            public string name = "";
-            public int level;
-            public long damage;
+            public string Name = "";
+            public int Level;
+            public long Damage;
         }
 
-        public string bossStatus = "", bossSession = "", bossKiller = "", bossMine = "", bossMineValue = "";
-        public string[] bossTierInfo = { "", "", "", "" };
-        public List<BossRow>[] bossTiers = { new List<BossRow>(), new List<BossRow>(), new List<BossRow>(), new List<BossRow>() };
-        public int bossTier;
+        public string BossStatus = "", BossSession = "", BossKiller = "", BossMine = "", BossMineValue = "";
+        public string[] BossTierInfo = { "", "", "", "" };
+        public List<BossRow>[] BossTiers = { new List<BossRow>(), new List<BossRow>(), new List<BossRow>(), new List<BossRow>() };
+        public int BossTier;
     }
 }

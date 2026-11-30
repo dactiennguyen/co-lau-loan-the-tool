@@ -23,18 +23,18 @@ namespace Games.UI.Screens
             public GuideSide[] side = new GuideSide[0];
         }
 
-        static GuideData loaded;
+        static GuideData _loaded;
 
         public static GuideData Load()
         {
-            if (loaded != null) return loaded;
+            if (_loaded != null) return _loaded;
             try
             {
                 TextAsset t = Resources.Load<TextAsset>(HudGuideSpec.Resource);
-                loaded = t != null ? JsonUtility.FromJson<GuideData>(t.text) : null;
+                _loaded = t != null ? JsonUtility.FromJson<GuideData>(t.text) : null;
             }
-            catch (Exception) { loaded = null; }
-            return loaded ??= new GuideData();
+            catch (Exception) { _loaded = null; }
+            return _loaded ??= new GuideData();
         }
 
         public bool Empty => tabs == null || tabs.Length == 0;

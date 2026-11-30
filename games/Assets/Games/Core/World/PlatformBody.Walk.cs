@@ -9,14 +9,14 @@ namespace Games.Core.World
         {
             if (Grounded)
             {
-                if ((jump || vertical < 0) && TryGrabUp()) { upUsed = true; return; }
+                if ((jump || vertical < 0) && TryGrabUp()) { _upUsed = true; return; }
                 if (vertical > 0 && TryGrabDown()) return;
                 if (jump && Is(HeadRow(), Col(X), TileSpec.Passable))
                 {
-                    airH = 0;
-                    airV = JumpStrength;
+                    _airH = 0;
+                    _airV = JumpStrength;
                     Set(MoveState.Jump);
-                    upUsed = true;
+                    _upUsed = true;
                 }
             }
 
@@ -25,7 +25,7 @@ namespace Games.Core.World
                 if (Grounded) FacingRight = dir > 0;
                 if (!BlockedAhead(dir, Grounded))
                 {
-                    X = Math.Max(PhysicsSpec.Width / 2, Math.Min(width - PhysicsSpec.Width / 2, X + dir * RunSpeed));
+                    X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X + dir * RunSpeed));
                     if (Grounded) PushOutOfWall(dir);
                 }
             }
@@ -47,17 +47,17 @@ namespace Games.Core.World
                 }
                 case MoveState.Jump:
                 {
-                    int old = airH;
-                    airH += airV;
-                    Y = Math.Max(PhysicsSpec.Height, Y - (Server(airH) - Server(old)));
-                    airV -= PhysicsSpec.GravityUp;
-                    if (airV <= 0 || !Is(HeadRow(), Col(X), TileSpec.Passable)) StartFall();
+                    int old = _airH;
+                    _airH += _airV;
+                    Y = Math.Max(PhysicsSpec.Height, Y - (Server(_airH) - Server(old)));
+                    _airV -= PhysicsSpec.GravityUp;
+                    if (_airV <= 0 || !Is(HeadRow(), Col(X), TileSpec.Passable)) StartFall();
                     break;
                 }
                 case MoveState.Fall:
                 {
-                    Y += Server(airV);
-                    airV = Math.Min(airV + PhysicsSpec.GravityDown, JumpStrength);
+                    Y += Server(_airV);
+                    _airV = Math.Min(_airV + PhysicsSpec.GravityDown, JumpStrength);
                     if (!TryLand()) ClampBottom();
                     break;
                 }
@@ -68,7 +68,7 @@ namespace Games.Core.World
 
         void StartFall()
         {
-            if (State != MoveState.Fall) airV = PhysicsSpec.FallStart;
+            if (State != MoveState.Fall) _airV = PhysicsSpec.FallStart;
             Set(MoveState.Fall);
         }
 

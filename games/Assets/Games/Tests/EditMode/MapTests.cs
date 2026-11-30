@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Games.Core.World;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
@@ -12,8 +13,14 @@ namespace Games.Tests
 
         static MapLayout Tiny() => new MapLayout
         {
-            tileset = 1, far = 10019, near = 10020, rows = 1, cols = 2,
-            tiles = new byte[] { 7, 0 }, types = new byte[] { 27, 15 }, extra = new byte[] { 1, 1 },
+            tileset = 1,
+            far = 10019,
+            near = 10020,
+            rows = 1,
+            cols = 2,
+            tiles = new byte[] { 7, 0 },
+            types = new byte[] { 27, 15 },
+            extra = new byte[] { 1, 1 },
         };
 
         [Test]
@@ -68,7 +75,7 @@ namespace Games.Tests
         {
             string file = System.IO.Path.Combine(MapsDir(), "M1.bin");
             if (!System.IO.File.Exists(file)) Assert.Ignore("Không thấy " + file + " (đặt CLLT_MAPS_DIR)");
-            MapLayout m = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
+            var m = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
             Assert.AreEqual((1, 10019, 10020, 23, 156), (m.tileset, m.far, m.near, m.rows, m.cols));
             Assert.AreEqual(140, m.tiles.Max(b => (int)b), "tileset 1 = 10 × 14 ô 96 px");
             Assert.AreEqual(7, m.Tile(21, 0), "hàng 21 là mặt đất");
@@ -79,7 +86,7 @@ namespace Games.Tests
         [Test]
         public void Offline_map_is_a_map_packet_of_M1()
         {
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");
+            TextAsset asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");
             Assert.NotNull(asset, "Resources/OfflineMap.bytes (npm run export:maps)");
             MapData m = MapPacket.Read(asset.bytes);
             Assert.AreEqual((1, "Làng Thanh Khê", 4992, 736), (m.id, m.name, m.width, m.height));

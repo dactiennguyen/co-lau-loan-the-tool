@@ -10,26 +10,26 @@ namespace Games.UI.Screens
     {
         static readonly Color TextColor = UiColor.Of(Palette.Black);
 
-        readonly RectTransform root;
-        readonly MapEntityArt art;
-        readonly Font bold, regular;
-        readonly float unit;
-        RectTransform content;
+        readonly RectTransform _root;
+        readonly MapEntityArt _art;
+        readonly Font _bold, _regular;
+        readonly float _unit;
+        RectTransform _content;
 
         public NpcDialog(RectTransform parent, MapEntityArt art, float unit)
         {
-            this.art = art;
-            this.unit = unit;
-            HudArt fonts = HudArt.Load();
-            bold = fonts != null ? fonts.heading : null;
-            regular = fonts != null ? fonts.body : null;
+            _art = art;
+            _unit = unit;
+            var fonts = HudArt.Load();
+            _bold = fonts != null ? fonts.heading : null;
+            _regular = fonts != null ? fonts.body : null;
             Clear(parent);
-            root = UiKit.Stretch(UiKit.Node("NpcDialog", parent));
-            root.SetAsLastSibling();
-            Image catcher = UiKit.Image("Catcher", root, new Color(0, 0, 0, 0));
+            _root = UiKit.Stretch(UiKit.Node("NpcDialog", parent));
+            _root.SetAsLastSibling();
+            Image catcher = UiKit.Image("Catcher", _root, new Color(0, 0, 0, 0));
             UiKit.Stretch(catcher.rectTransform);
             catcher.gameObject.AddComponent<Button>().onClick.AddListener(Close);
-            root.gameObject.SetActive(false);
+            _root.gameObject.SetActive(false);
         }
 
         public static void Clear(Transform parent)
@@ -44,34 +44,34 @@ namespace Games.UI.Screens
             }
         }
 
-        public bool Open => root.gameObject.activeSelf;
-        public RectTransform Root => root;
+        public bool Open => _root.gameObject.activeSelf;
+        public RectTransform Root => _root;
         public string[] Options { get; private set; } = new string[0];
 
-        public void Close() => root.gameObject.SetActive(false);
+        public void Close() => _root.gameObject.SetActive(false);
 
         public void Show(MapEntityArt.Npc npc)
         {
-            if (content != null) Object.Destroy(content.gameObject);
-            root.SetAsLastSibling();
-            root.gameObject.SetActive(true);
-            content = UiKit.Stretch(UiKit.Node("Content", root));
+            if (_content != null) Object.Destroy(_content.gameObject);
+            _root.SetAsLastSibling();
+            _root.gameObject.SetActive(true);
+            _content = UiKit.Stretch(UiKit.Node("Content", _root));
 
             string[] lines = (npc.text ?? "").Replace("\r", "").Split('\n');
             int j = NpcDialogLayout.BoxHeight(NpcDialogViewSpec.NameLine, NpcDialogViewSpec.TextLine, lines.Length);
             int bottom = NpcDialogLayout.BoxBottom;
 
-            RectTransform box = UiKit.Node("Dialog", content);
+            RectTransform box = UiKit.Node("Dialog", _content);
             box.anchorMin = new Vector2(NpcDialogViewSpec.BoxAnchorLeft, 0);
             box.anchorMax = new Vector2(NpcDialogViewSpec.BoxAnchorLeft + NpcDialogViewSpec.BoxAnchorWidth, 0);
             box.pivot = Vector2.zero;
-            box.anchoredPosition = new Vector2(0, bottom) * unit;
-            box.sizeDelta = new Vector2(0, j) * unit;
+            box.anchoredPosition = new Vector2(0, bottom) * _unit;
+            box.sizeDelta = new Vector2(0, j) * _unit;
 
-            Texture2D portrait = art != null ? art.Picture(npc.portrait) : null;
+            Texture2D portrait = _art != null ? _art.Picture(npc.portrait) : null;
             if (portrait != null)
             {
-                var img = new GameObject("Portrait", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+                RawImage img = new GameObject("Portrait", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
                 img.rectTransform.SetParent(box, false);
                 img.texture = portrait;
                 img.raycastTarget = false;
@@ -79,7 +79,7 @@ namespace Games.UI.Screens
                 Put(img.rectTransform, NpcDialogSpec.PortraitLeft, j - NpcDialogSpec.PortraitSink, size);
             }
 
-            Image panel = Patch("Box", box, art != null ? art.talkBox : null, NpcDialogViewSpec.BoxInset);
+            Image panel = Patch("Box", box, _art != null ? _art.talkBox : null, NpcDialogViewSpec.BoxInset);
             UiKit.Stretch(panel.rectTransform);
 
             Text name = Label("Name", box, npc.name, NpcDialogViewSpec.NameSize, TextAnchor.UpperLeft, false, TextColor);
@@ -92,8 +92,8 @@ namespace Games.UI.Screens
                 rt.anchorMax = new Vector2(1, 0);
                 rt.pivot = Vector2.zero;
                 int lineTop = j - NpcDialogSpec.TextInset - NpcDialogViewSpec.NameLine - i * NpcDialogViewSpec.TextLine;
-                rt.offsetMin = new Vector2(NpcDialogSpec.TextInset, lineTop - NpcDialogViewSpec.TextLine) * unit;
-                rt.offsetMax = new Vector2(-NpcDialogSpec.TextInset, lineTop) * unit;
+                rt.offsetMin = new Vector2(NpcDialogSpec.TextInset, lineTop - NpcDialogViewSpec.TextLine) * _unit;
+                rt.offsetMax = new Vector2(-NpcDialogSpec.TextInset, lineTop) * _unit;
             }
 
             Options = npc.options ?? new string[0];
@@ -104,17 +104,17 @@ namespace Games.UI.Screens
 
         void OptionButton(int i, string label, float x)
         {
-            Image outer = Patch("Option " + i, content, art != null ? art.button : null, NpcDialogViewSpec.ButtonInset);
+            Image outer = Patch("Option " + i, _content, _art != null ? _art.button : null, NpcDialogViewSpec.ButtonInset);
             Put(outer.rectTransform, x, NpcDialogSpec.RowBottom, Vector2.one * NpcDialogSpec.ButtonSize);
             outer.rectTransform.anchorMin = outer.rectTransform.anchorMax = new Vector2(0.5f, 0);
             outer.raycastTarget = true;
             Text t = Label("Text", outer.rectTransform, label.Replace("\r", ""), NpcDialogViewSpec.ButtonText, TextAnchor.MiddleCenter, true, UiColor.Of(Palette.White));
             t.rectTransform.SetParent(outer.rectTransform, false);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.Stretch(t.rectTransform, NpcDialogViewSpec.ButtonTextInset * unit);
-            var b = outer.gameObject.AddComponent<Button>();
+            UiKit.Stretch(t.rectTransform, NpcDialogViewSpec.ButtonTextInset * _unit);
+            Button b = outer.gameObject.AddComponent<Button>();
             b.targetGraphic = outer;
-            Sprite pressed = art != null ? art.NinePatch(art.buttonPressed, NpcDialogViewSpec.ButtonInset) : null;
+            Sprite pressed = _art != null ? _art.NinePatch(_art.buttonPressed, NpcDialogViewSpec.ButtonInset) : null;
             if (pressed != null)
             {
                 b.transition = Selectable.Transition.SpriteSwap;
@@ -126,12 +126,12 @@ namespace Games.UI.Screens
         Image Patch(string name, Transform parent, Texture2D texture, int inset)
         {
             Image img = UiKit.Image(name, parent, Color.white);
-            Sprite sprite = art != null ? art.NinePatch(texture, inset) : null;
+            Sprite sprite = _art != null ? _art.NinePatch(texture, inset) : null;
             if (sprite != null)
             {
                 img.sprite = sprite;
                 img.type = Image.Type.Sliced;
-                img.pixelsPerUnitMultiplier = 1f / unit;
+                img.pixelsPerUnitMultiplier = 1f / _unit;
             }
             img.raycastTarget = false;
             return img;
@@ -139,8 +139,8 @@ namespace Games.UI.Screens
 
         Text Label(string name, Transform parent, string text, float size, TextAnchor align, bool heavy, Color color)
         {
-            Font font = heavy ? bold : regular;
-            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * unit), color, align,
+            Font font = heavy ? _bold : _regular;
+            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * _unit), color, align,
                 font == null && heavy ? FontStyle.Bold : FontStyle.Normal);
             if (font != null) t.font = font;
             t.raycastTarget = false;
@@ -152,8 +152,8 @@ namespace Games.UI.Screens
         void Put(RectTransform rt, float x, float y, Vector2 size)
         {
             rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
-            rt.anchoredPosition = new Vector2(x, y) * unit;
-            rt.sizeDelta = size * unit;
+            rt.anchoredPosition = new Vector2(x, y) * _unit;
+            rt.sizeDelta = size * _unit;
         }
     }
 }

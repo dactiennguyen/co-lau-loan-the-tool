@@ -32,20 +32,20 @@ namespace Games.UI
     public static partial class UiKit
     {
         public static Theme Theme = new Theme();
-        static Sprite rounded, circle;
-        static Font font;
+        static Sprite _rounded, _circle;
+        static Font _font;
 
         public static Font Font
         {
             get
             {
                 if (Theme.font != null) return Theme.font;
-                if (font == null)
+                if (_font == null)
                 {
-                    try { font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Builtin); } catch { font = null; }
-                    if (font == null) font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Fallback);
+                    try { _font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Builtin); } catch { _font = null; }
+                    if (_font == null) _font = Resources.GetBuiltinResource<Font>(UiKitSpec.Fonts.Fallback);
                 }
-                return font;
+                return _font;
             }
         }
 
@@ -53,25 +53,25 @@ namespace Games.UI
         {
             get
             {
-                if (rounded != null) return rounded;
+                if (_rounded != null) return _rounded;
                 const int size = UiKitSpec.Shapes.RoundedSize, radius = UiKitSpec.Shapes.RoundedRadius;
                 var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 var px = new Color32[size * size];
                 for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = Mathf.Max(0, Mathf.Max(radius - x - 0.5f, x + 0.5f - (size - radius)));
-                    float dy = Mathf.Max(0, Mathf.Max(radius - y - 0.5f, y + 0.5f - (size - radius)));
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    byte a = (byte)(Mathf.Clamp01(radius - d + 0.5f) * 255);
-                    px[y * size + x] = new Color32(255, 255, 255, a);
-                }
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = Mathf.Max(0, Mathf.Max(radius - x - 0.5f, x + 0.5f - (size - radius)));
+                        float dy = Mathf.Max(0, Mathf.Max(radius - y - 0.5f, y + 0.5f - (size - radius)));
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        byte a = (byte)(Mathf.Clamp01(radius - d + 0.5f) * 255);
+                        px[y * size + x] = new Color32(255, 255, 255, a);
+                    }
                 tex.SetPixels32(px);
                 tex.Apply();
-                rounded = Sprite.Create(tex, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), UiKitSpec.Shapes.PixelsPerUnit, 0,
+                _rounded = Sprite.Create(tex, new UnityEngine.Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), UiKitSpec.Shapes.PixelsPerUnit, 0,
                     SpriteMeshType.FullRect, new Vector4(radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad, radius + UiKitSpec.Shapes.RoundedBorderPad));
-                rounded.name = "Rounded";
-                return rounded;
+                _rounded.name = "Rounded";
+                return _rounded;
             }
         }
 
@@ -79,21 +79,21 @@ namespace Games.UI
         {
             get
             {
-                if (circle != null) return circle;
+                if (_circle != null) return _circle;
                 const int n = UiKitSpec.Shapes.CircleSize;
                 var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
                 var px = new Color32[n * n];
                 for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f));
-                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(n / 2f - d) * 255));
-                }
+                    for (int x = 0; x < n; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f));
+                        px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(n / 2f - d) * 255));
+                    }
                 tex.SetPixels32(px);
                 tex.Apply();
-                circle = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
-                circle.name = "Circle";
-                return circle;
+                _circle = Sprite.Create(tex, new UnityEngine.Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+                _circle.name = "Circle";
+                return _circle;
             }
         }
 
@@ -107,10 +107,10 @@ namespace Games.UI
         public static Canvas Canvas(string name, int order = 0)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = go.GetComponent<Canvas>();
+            Canvas canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = order;
-            var scaler = go.GetComponent<CanvasScaler>();
+            CanvasScaler scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = UiSpec.Reference;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
@@ -169,7 +169,7 @@ namespace Games.UI
         public static Image Image(string name, Transform parent, Color color, Sprite sprite = null)
         {
             RectTransform rt = Node(name, parent);
-            var img = rt.gameObject.AddComponent<Image>();
+            Image img = rt.gameObject.AddComponent<Image>();
             img.sprite = sprite;
             img.color = color;
             if (sprite != null && sprite.border != Vector4.zero) img.type = UnityEngine.UI.Image.Type.Sliced;
@@ -180,7 +180,7 @@ namespace Games.UI
         {
             Image img = Image(name, parent, Theme.panel, Theme.panelSprite != null ? Theme.panelSprite : Rounded);
             RectTransform rt = Center(img.rectTransform, size);
-            var layout = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            VerticalLayoutGroup layout = rt.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(padding, padding, padding, padding);
             layout.spacing = spacing;
             layout.childAlignment = TextAnchor.UpperCenter;
@@ -194,7 +194,7 @@ namespace Games.UI
         public static RectTransform Row(string name, Transform parent, float spacing = UiKitSpec.Layout.RowSpacing, float height = UiKitSpec.Layout.RowHeight)
         {
             RectTransform rt = Node(name, parent);
-            var layout = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            HorizontalLayoutGroup layout = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.spacing = spacing;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
@@ -207,7 +207,7 @@ namespace Games.UI
 
         public static LayoutElement Size(GameObject go, float height = -1, float width = -1, float flex = -1)
         {
-            var le = go.GetComponent<LayoutElement>();
+            LayoutElement le = go.GetComponent<LayoutElement>();
             if (le == null) le = go.AddComponent<LayoutElement>();
             if (height >= 0) { le.preferredHeight = height; le.minHeight = height; }
             if (width >= 0) { le.preferredWidth = width; le.minWidth = width; }
@@ -219,7 +219,7 @@ namespace Games.UI
             TextAnchor align = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal)
         {
             RectTransform rt = Node(name, parent);
-            var t = rt.gameObject.AddComponent<Text>();
+            Text t = rt.gameObject.AddComponent<Text>();
             t.font = Font;
             t.text = text;
             t.fontSize = size;
@@ -241,33 +241,33 @@ namespace Games.UI
             style ??= InputStyle.Default();
             bool multiline = kind == InputKind.Multiline;
 
-            Image bg = Image(name, parent, style.background, style.sprite);
-            bg.pixelsPerUnitMultiplier = style.pixelsPerUnitMultiplier;
-            if (style.border.HasValue)
+            Image bg = Image(name, parent, style.Background, style.Sprite);
+            bg.pixelsPerUnitMultiplier = style.PixelsPerUnitMultiplier;
+            if (style.Border.HasValue)
             {
-                var outline = bg.gameObject.AddComponent<Outline>();
-                outline.effectColor = style.border.Value;
+                Outline outline = bg.gameObject.AddComponent<Outline>();
+                outline.effectColor = style.Border.Value;
                 outline.effectDistance = new Vector2(1, -1);
             }
-            if (style.height > 0) Size(bg.gameObject, height: style.height);
+            if (style.Height > 0) Size(bg.gameObject, height: style.Height);
 
             TextAnchor align = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
             Text InputText(string childName, string value, Color color, FontStyle fontStyle)
             {
-                Text t = Label(childName, bg.transform, value, style.fontSize, color, align, fontStyle);
-                if (style.font != null) t.font = style.font;
+                Text t = Label(childName, bg.transform, value, style.FontSize, color, align, fontStyle);
+                if (style.Font != null) t.font = style.Font;
                 Stretch(t.rectTransform);
-                t.rectTransform.offsetMin = style.padding;
-                t.rectTransform.offsetMax = -style.padding;
+                t.rectTransform.offsetMin = style.Padding;
+                t.rectTransform.offsetMax = -style.Padding;
                 t.supportRichText = false;
                 t.horizontalOverflow = multiline ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
-                t.verticalOverflow = multiline || style.truncate ? VerticalWrapMode.Truncate : VerticalWrapMode.Overflow;
+                t.verticalOverflow = multiline || style.Truncate ? VerticalWrapMode.Truncate : VerticalWrapMode.Overflow;
                 return t;
             }
-            Text text = InputText("Text", "", style.text, FontStyle.Normal);
-            Text hint = InputText("Placeholder", placeholder, style.placeholder, style.placeholderStyle);
+            Text text = InputText("Text", "", style.Text, FontStyle.Normal);
+            Text hint = InputText("Placeholder", placeholder, style.Placeholder, style.PlaceholderStyle);
 
-            var input = bg.gameObject.AddComponent<InputField>();
+            InputField input = bg.gameObject.AddComponent<InputField>();
             input.targetGraphic = bg;
             input.textComponent = text;
             input.placeholder = hint;
@@ -287,10 +287,10 @@ namespace Games.UI
                 input.onValidateInput = (_, _, c) => c >= '0' && c <= '9' ? c : '\0';
             }
             input.customCaretColor = true;
-            input.caretColor = style.caret;
-            input.selectionColor = style.selection;
-            input.transition = style.transition;
-            if (style.colors.HasValue) input.colors = style.colors.Value;
+            input.caretColor = style.Caret;
+            input.selectionColor = style.Selection;
+            input.transition = style.Transition;
+            if (style.Colors.HasValue) input.colors = style.Colors.Value;
             return input;
         }
 
@@ -299,7 +299,7 @@ namespace Games.UI
             Image bg = Image(name, parent, primary ? Theme.primary : Theme.secondary,
                 Theme.buttonSprite != null ? Theme.buttonSprite : Rounded);
             Size(bg.gameObject, height: height);
-            var button = bg.gameObject.AddComponent<Button>();
+            Button button = bg.gameObject.AddComponent<Button>();
             button.targetGraphic = bg;
             ColorBlock colors = button.colors;
             colors.highlightedColor = UiKitSpec.Buttons.Highlighted;
@@ -318,7 +318,7 @@ namespace Games.UI
             Text t = Label(name, parent, label, size, Theme.primary, TextAnchor.MiddleCenter);
             t.raycastTarget = true;
             Size(t.gameObject, height: UiKitSpec.Buttons.LinkHeight);
-            var button = t.gameObject.AddComponent<Button>();
+            Button button = t.gameObject.AddComponent<Button>();
             button.targetGraphic = t;
             button.transition = Selectable.Transition.ColorTint;
             if (onClick != null) button.onClick.AddListener(() => onClick());
@@ -328,7 +328,7 @@ namespace Games.UI
         public static Toggle Toggle(string name, Transform parent, string label, bool on)
         {
             RectTransform row = Row(name, parent, UiKitSpec.Toggle.RowSpacing, UiKitSpec.Toggle.RowHeight);
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
             layout.childAlignment = TextAnchor.MiddleLeft;
@@ -342,7 +342,7 @@ namespace Games.UI
             Text t = Label("Label", row, label, UiKitSpec.Toggle.LabelSize, Theme.muted);
             Size(t.gameObject, flex: 1);
 
-            var toggle = row.gameObject.AddComponent<Toggle>();
+            Toggle toggle = row.gameObject.AddComponent<Toggle>();
             toggle.targetGraphic = box;
             toggle.graphic = check;
             toggle.isOn = on;
@@ -355,7 +355,7 @@ namespace Games.UI
             GameObject go = DefaultControls.CreateDropdown(resources);
             go.name = name;
             go.transform.SetParent(parent, false);
-            var dropdown = go.GetComponent<Dropdown>();
+            Dropdown dropdown = go.GetComponent<Dropdown>();
             ((Image)dropdown.targetGraphic).color = Theme.field;
             go.AddComponent<Outline>().effectColor = Theme.fieldBorder;
             foreach (Text t in go.GetComponentsInChildren<Text>(true))
@@ -381,9 +381,9 @@ namespace Games.UI
                 if (item != null)
                 {
                     ((RectTransform)item).sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
-                    var bg = item.Find("Item Background")?.GetComponent<Image>();
+                    Image bg = item.Find("Item Background")?.GetComponent<Image>();
                     if (bg != null) bg.color = Theme.field;
-                    var check = item.Find("Item Checkmark")?.GetComponent<Image>();
+                    Image check = item.Find("Item Checkmark")?.GetComponent<Image>();
                     if (check != null) check.color = Theme.primary;
                 }
                 Transform content = template.Find("Viewport/Content");

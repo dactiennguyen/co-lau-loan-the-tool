@@ -19,7 +19,7 @@ namespace Games.Tests
             Assert.AreEqual(0, StickSectors.Keys(-1));
             float Rad(float deg) => deg * (float)Math.PI / 180;
             (float x, float y) At(float deg) => ((float)Math.Cos(Rad(deg)), (float)Math.Sin(Rad(deg)));
-            var a29 = At(29); var a31 = At(31); var a37 = At(37); var a39 = At(39); var a23 = At(23); var a21 = At(21);
+            (float x, float y) a29 = At(29); (float x, float y) a31 = At(31); (float x, float y) a37 = At(37); (float x, float y) a39 = At(39); (float x, float y) a23 = At(23); (float x, float y) a21 = At(21);
             Assert.AreEqual(0, StickSectors.Sector(a29.x, a29.y, -1), "phải: 330°–30° (rộng 60)");
             Assert.AreEqual(1, StickSectors.Sector(a31.x, a31.y, -1), "phải-lên: 30°–70°");
             Assert.AreEqual(0, StickSectors.Sector(a37.x, a37.y, 0), "giữ cung cũ tới 30 + 8");

@@ -8,73 +8,73 @@ namespace Games.UI.Screens
 {
     sealed class FxView
     {
-        readonly RectTransform root;
-        readonly List<RawImage> pieces = new List<RawImage>();
-        readonly FxSheet sheet;
-        readonly Texture2D texture;
-        readonly float unit;
-        FxAction lastAction;
-        int lastStep;
-        bool lastFlip, shown;
+        readonly RectTransform _root;
+        readonly List<RawImage> _pieces = new List<RawImage>();
+        readonly FxSheet _sheet;
+        readonly Texture2D _texture;
+        readonly float _unit;
+        FxAction _lastAction;
+        int _lastStep;
+        bool _lastFlip, _shown;
 
         public FxView(string name, Transform parent, FxSheet sheet, Texture2D texture, float unit)
         {
-            this.sheet = sheet;
-            this.texture = texture;
-            this.unit = unit;
-            root = UiKit.Node(name, parent);
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0, 1);
-            root.sizeDelta = Vector2.zero;
+            _sheet = sheet;
+            _texture = texture;
+            _unit = unit;
+            _root = UiKit.Node(name, parent);
+            _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(0, 1);
+            _root.sizeDelta = Vector2.zero;
         }
 
-        public RectTransform Root => root;
-        public FxSheet Sheet => sheet;
+        public RectTransform Root => _root;
+        public FxSheet Sheet => _sheet;
 
         public void Show(FxAction action, int step, bool flip)
         {
-            if (shown && action == lastAction && step == lastStep && flip == lastFlip) return;
-            shown = true;
-            lastAction = action;
-            lastStep = step;
-            lastFlip = flip;
+            if (_shown && action == _lastAction && step == _lastStep && flip == _lastFlip) return;
+            _shown = true;
+            _lastAction = action;
+            _lastStep = step;
+            _lastFlip = flip;
             int used = 0;
-            if (action != null && texture != null && step >= 0 && step < action.steps.Length)
+            if (action != null && _texture != null && step >= 0 && step < action.Steps.Length)
             {
-                foreach (FxPiece p in action.steps[step])
+                foreach (FxPiece p in action.Steps[step])
                 {
-                    FxFrame f = sheet.frames[p.frame];
-                    if (f.width == 0 || f.height == 0) continue;
+                    FxFrame f = _sheet.Frames[p.Frame];
+                    if (f.Width == 0 || f.Height == 0) continue;
                     RawImage img = Piece(used++);
-                    float u = f.x / (float)texture.width, v = 1 - (f.y + f.height) / (float)texture.height;
-                    float uw = f.width / (float)texture.width, vh = f.height / (float)texture.height;
-                    float x = p.dx;
+                    float u = f.X / (float)_texture.width, v = 1 - (f.Y + f.Height) / (float)_texture.height;
+                    float uw = f.Width / (float)_texture.width, vh = f.Height / (float)_texture.height;
+                    float x = p.Dx;
                     if (flip)
                     {
-                        x = action.width - p.dx - f.width;
+                        x = action.Width - p.Dx - f.Width;
                         img.uvRect = new Rect(u + uw, v, -uw, vh);
                     }
                     else img.uvRect = new Rect(u, v, uw, vh);
-                    img.rectTransform.sizeDelta = new Vector2(f.width, f.height) * (FxViewSpec.PixelScale * unit);
-                    img.rectTransform.anchoredPosition = new Vector2(x, -p.dy) * (FxViewSpec.PixelScale * unit);
+                    img.rectTransform.sizeDelta = new Vector2(f.Width, f.Height) * (FxViewSpec.PixelScale * _unit);
+                    img.rectTransform.anchoredPosition = new Vector2(x, -p.Dy) * (FxViewSpec.PixelScale * _unit);
                 }
             }
-            for (int i = 0; i < pieces.Count; i++) pieces[i].enabled = i < used;
+            for (int i = 0; i < _pieces.Count; i++) _pieces[i].enabled = i < used;
         }
 
         RawImage Piece(int i)
         {
-            while (pieces.Count <= i)
+            while (_pieces.Count <= i)
             {
-                var img = new GameObject("Piece", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
-                img.rectTransform.SetParent(root, false);
+                RawImage img = new GameObject("Piece", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+                img.rectTransform.SetParent(_root, false);
                 img.rectTransform.anchorMin = img.rectTransform.anchorMax = img.rectTransform.pivot = new Vector2(0, 1);
-                img.texture = texture;
+                img.texture = _texture;
                 img.raycastTarget = false;
-                pieces.Add(img);
+                _pieces.Add(img);
             }
-            return pieces[i];
+            return _pieces[i];
         }
 
-        public void Place(float x, float y) => root.anchoredPosition = new Vector2(x, -y) * unit;
+        public void Place(float x, float y) => _root.anchoredPosition = new Vector2(x, -y) * _unit;
     }
 }

@@ -10,7 +10,7 @@ namespace Games.UI.Screens
     {
         public void Ranking()
         {
-            HudState s = hud.State;
+            HudState s = _hud.State;
             RectTransform f = Dialog("Ranking", "Bảng xếp hạng", RankSpec.Box);
             Panel(f, "List", RankSpec.List);
             Label(f, "HeadRank", "Hạng", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
@@ -23,31 +23,31 @@ namespace Games.UI.Screens
 
             void Fill(int k)
             {
-                s.rankTab = k;
+                s.RankTabIndex = k;
                 Clear(rows);
                 Clear(mine.transform);
-                HudState.RankTab tab = k < s.rankTabs.Count ? s.rankTabs[k] : null;
-                headValue.text = tab != null ? tab.column : "";
-                HudState.RankList data = k < s.rankLists.Count ? s.rankLists[k] : null;
-                int n = data != null ? data.rows.Count : 0;
+                HudState.RankTab tab = k < s.RankTabs.Count ? s.RankTabs[k] : null;
+                headValue.text = tab != null ? tab.Column : "";
+                HudState.RankList data = k < s.RankLists.Count ? s.RankLists[k] : null;
+                int n = data != null ? data.Rows.Count : 0;
                 for (int i = 0; i < n; i++)
                 {
                     Image row = Card(rows, "Row " + i, HudCommonSpec.RowCard, 0, RankSpec.RowTop + RankSpec.RowStep * i, RankSpec.RowW, RankSpec.RowH);
-                    RankCells(row.transform, data.rows[i].rank, data.rows[i].name, data.rows[i].reachedAt, data.rows[i].value);
+                    RankCells(row.transform, data.Rows[i].Rank, data.Rows[i].Name, data.Rows[i].ReachedAt, data.Rows[i].Value);
                 }
                 empty.gameObject.SetActive(n == 0);
                 ContentHeight(rows, Mathf.Max(RankSpec.Rows.height, RankSpec.ContentPad + RankSpec.RowStep * n));
                 scroll.verticalNormalizedPosition = 1;
-                if (data == null || data.myRank < 0)
+                if (data == null || data.MyRank < 0)
                     Label(mine.transform, "None", "Bạn chưa có tên trong bảng", RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, 0, 0,
                         RankSpec.RowW, RankSpec.RowH);
                 else
-                    RankCells(mine.transform, data.myRank, hud.Character != null ? hud.Character.name : "", data.myReachedAt, data.myValue);
+                    RankCells(mine.transform, data.MyRank, _hud.Character != null ? _hud.Character.name : "", data.MyReachedAt, data.MyValue);
             }
 
-            string[] names = new string[s.rankTabs.Count];
-            for (int i = 0; i < names.Length; i++) names[i] = s.rankTabs[i].name;
-            int start = Mathf.Clamp(s.rankTab, 0, Mathf.Max(0, names.Length - 1));
+            string[] names = new string[s.RankTabs.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = s.RankTabs[i].Name;
+            int start = Mathf.Clamp(s.RankTabIndex, 0, Mathf.Max(0, names.Length - 1));
             Rect tabs = RankSpec.Tabs;
             TabRow(f, "Tabs", names, start, tabs.x, tabs.y, tabs.width, tabs.height, RankSpec.TabW, RankSpec.TabGap, Fill);
             Fill(start);

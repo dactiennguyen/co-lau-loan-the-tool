@@ -22,8 +22,8 @@ namespace Games.Controls
 
     public static class GameInput
     {
-        static readonly ActionLatch latch = new ActionLatch();
-        static Vector2 stick;
+        static readonly ActionLatch Latch = new ActionLatch();
+        static Vector2 _stick;
 
         public static bool Enabled { get; set; } = true;
 
@@ -49,9 +49,9 @@ namespace Games.Controls
             get
             {
                 if (!Enabled) return Vector2.zero;
-                if (stick != Vector2.zero) return stick;
+                if (_stick != Vector2.zero) return _stick;
                 if (!KeysOn) return Vector2.zero;
-                var (x, y) = Stick.Keys(
+                (float x, float y) = Stick.Keys(
                     Input.GetKey(GameInputSpec.Left) || Input.GetKey(GameInputSpec.LeftAlt),
                     Input.GetKey(GameInputSpec.Right) || Input.GetKey(GameInputSpec.RightAlt),
                     Input.GetKey(GameInputSpec.Down) || Input.GetKey(GameInputSpec.DownAlt),
@@ -63,7 +63,7 @@ namespace Games.Controls
         public static bool Pressed(GameAction action)
         {
             if (!Enabled) return false;
-            bool button = latch.Pressed((int)action, GameClock.FrameCount);
+            bool button = Latch.Pressed((int)action, GameClock.FrameCount);
             if (button) return true;
             if (!KeysOn || !Keys.TryGetValue(action, out KeyCode[] keys)) return false;
             foreach (KeyCode k in keys)
@@ -74,21 +74,21 @@ namespace Games.Controls
         public static bool Held(GameAction action)
         {
             if (!Enabled) return false;
-            if (latch.Held((int)action)) return true;
+            if (Latch.Held((int)action)) return true;
             if (!KeysOn || !Keys.TryGetValue(action, out KeyCode[] keys)) return false;
             foreach (KeyCode k in keys)
                 if (Input.GetKey(k)) return true;
             return false;
         }
 
-        internal static void SetStick(Vector2 value) => stick = value;
-        internal static void ButtonDown(GameAction action) => latch.Down((int)action);
-        internal static void ButtonUp(GameAction action) => latch.Up((int)action);
+        internal static void SetStick(Vector2 value) => _stick = value;
+        internal static void ButtonDown(GameAction action) => Latch.Down((int)action);
+        internal static void ButtonUp(GameAction action) => Latch.Up((int)action);
 
         public static void Release()
         {
-            latch.Clear();
-            stick = Vector2.zero;
+            Latch.Clear();
+            _stick = Vector2.zero;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -97,7 +97,7 @@ namespace Games.Controls
             Release();
             Enabled = true;
             Keys.Clear();
-            foreach (var pair in GameInputSpec.DefaultKeys()) Keys[pair.Key] = pair.Value;
+            foreach (KeyValuePair<GameAction, KeyCode[]> pair in GameInputSpec.DefaultKeys()) Keys[pair.Key] = pair.Value;
         }
     }
 }

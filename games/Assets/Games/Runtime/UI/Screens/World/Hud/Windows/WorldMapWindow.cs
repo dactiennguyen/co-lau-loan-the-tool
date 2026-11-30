@@ -14,8 +14,8 @@ namespace Games.UI.Screens
             bg.raycastTarget = true;
             RectTransform map = Hu.Node(root, "Map", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
             Hu.Put(map, Edge.C, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
-            var towns = HudWorldMapSpec.Towns;
-            int level = hud.Character != null ? hud.Character.level : 0;
+            (string name, float x, float y, float lx, float ly, int level)[] towns = HudWorldMapSpec.Towns;
+            int level = _hud.Character != null ? _hud.Character.level : 0;
             var names = new Text[towns.Length];
             Image hand = null;
             void Select(int k)
@@ -26,7 +26,7 @@ namespace Games.UI.Screens
             }
             for (int i = 0; i < towns.Length; i++)
             {
-                var t = towns[i];
+                (string name, float x, float y, float lx, float ly, int level) t = towns[i];
                 int k = i;
                 names[i] = Hu.Txt(map, t.name, t.name, HudWorldMapSpec.NameSize, Color.white, true, TextAnchor.MiddleCenter,
                     t.x - HudWorldMapSpec.NameW / 2, t.y - HudWorldMapSpec.NameH / 2, HudWorldMapSpec.NameW, HudWorldMapSpec.NameH, Edge.TL,

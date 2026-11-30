@@ -8,87 +8,87 @@ namespace Games.UI.Screens
 {
     public sealed partial class LoginScreen : UiScreen
     {
-        InputField username, password;
-        Toggle remember, agree;
-        Button submitButton;
-        Text message, fps;
-        bool busy;
-        bool usesArtwork;
+        InputField _username, _password;
+        Toggle _remember, _agree;
+        Button _submitButton;
+        Text _message, _fps;
+        bool _busy;
+        bool _usesArtwork;
 
         protected override void Build(RectTransform root)
         {
             var art = LoginArt.Load();
             if (art != null)
             {
-                usesArtwork = true;
+                _usesArtwork = true;
                 BuildArtwork(root, art);
-                Keyboard(Submit, username, password);
+                Keyboard(Submit, _username, _password);
                 return;
             }
-            fps = AuthChrome.Build(root, App);
+            _fps = AuthChrome.Build(root, App);
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
-            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
-            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
-            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", AppPrefs.Remember);
-            UiKit.Place((RectTransform)remember.transform, LoginScreenSpec.Remember);
-            message = Message(panel);
-            UiKit.Place(message.rectTransform, LoginScreenSpec.Message);
-            submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
+            _username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
+            _password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
+            _remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", AppPrefs.Remember);
+            UiKit.Place((RectTransform)_remember.transform, LoginScreenSpec.Remember);
+            _message = Message(panel);
+            UiKit.Place(_message.rectTransform, LoginScreenSpec.Message);
+            _submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
             AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
-            agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
-            Keyboard(Submit, username, password);
+            _agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
+            Keyboard(Submit, _username, _password);
         }
 
         public override void OnShow()
         {
-            Say(message, "");
+            Say(_message, "");
             ShowServer();
-            password.text = "";
-            if (AppPrefs.Remember && string.IsNullOrEmpty(username.text)) username.text = AppPrefs.LastUser;
-            Focus(string.IsNullOrEmpty(username.text) ? username : password);
+            _password.text = "";
+            if (AppPrefs.Remember && string.IsNullOrEmpty(_username.text)) _username.text = AppPrefs.LastUser;
+            Focus(string.IsNullOrEmpty(_username.text) ? _username : _password);
         }
 
         protected override void Update()
         {
-            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(GameClock.FpsSmoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
+            _fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(GameClock.FpsSmoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
         }
 
         async void Submit()
         {
-            if (busy) return;
-            if (!agree.isOn && !App.skipValidation)
+            if (_busy) return;
+            if (!_agree.isOn && !App.skipValidation)
             {
-                Say(message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
+                Say(_message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
                 return;
             }
-            busy = true;
+            _busy = true;
             SetBusy(true);
-            Say(message, "");
-            AuthResult r = await App.Auth.Login(username.text, password.text);
-            busy = false;
+            Say(_message, "");
+            AuthResult r = await App.Auth.Login(_username.text, _password.text);
+            _busy = false;
             SetBusy(false);
             if (!r.Ok)
             {
-                Say(message, r.Error);
-                Focus(password);
+                Say(_message, r.Error);
+                Focus(_password);
                 return;
             }
-            AppPrefs.Remember = remember.isOn;
-            AppPrefs.LastUser = remember.isOn ? r.Session.Username : "";
+            AppPrefs.Remember = _remember.isOn;
+            AppPrefs.LastUser = _remember.isOn ? r.Session.Username : "";
             App.Session = r.Session;
             await App.EnterGame();
         }
 
         void SetBusy(bool on)
         {
-            submitButton.interactable = !on;
-            submitButton.GetComponentInChildren<Text>().text = on ? "ĐANG VÀO…" : "ĐĂNG NHẬP";
-            username.interactable = password.interactable = !on;
+            _submitButton.interactable = !on;
+            _submitButton.GetComponentInChildren<Text>().text = on ? "ĐANG VÀO…" : "ĐĂNG NHẬP";
+            _username.interactable = _password.interactable = !on;
         }
 
         new void Say(Text target, string text, bool ok = false)
         {
-            if (!usesArtwork) { base.Say(target, text, ok); return; }
+            if (!_usesArtwork) { base.Say(target, text, ok); return; }
             base.Say(target, "", ok);
             if (!string.IsNullOrEmpty(text)) Toast(text);
         }

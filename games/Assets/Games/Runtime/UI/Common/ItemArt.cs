@@ -10,28 +10,28 @@ namespace Games.UI
         public List<Sprite> icons = new List<Sprite>();
         public TextAsset catalog;
 
-        static ItemArt loaded;
-        static bool tried;
-        static ItemCatalog parsed;
+        static ItemArt _loaded;
+        static bool _tried;
+        static ItemCatalog _parsed;
 
         public static ItemArt Load()
         {
-            if (loaded == null && !tried)
+            if (_loaded == null && !_tried)
             {
-                tried = true;
-                loaded = Resources.Load<ItemArt>(ItemArtSpec.Resource);
+                _tried = true;
+                _loaded = Resources.Load<ItemArt>(ItemArtSpec.Resource);
             }
-            return loaded;
+            return _loaded;
         }
 
         public static ItemCatalog Catalog
         {
             get
             {
-                if (parsed != null) return parsed;
+                if (_parsed != null) return _parsed;
                 ItemArt art = Load();
-                parsed = ItemCatalog.Parse(art != null && art.catalog != null ? art.catalog.text : "");
-                return parsed;
+                _parsed = ItemCatalog.Parse(art != null && art.catalog != null ? art.catalog.text : "");
+                return _parsed;
             }
         }
 

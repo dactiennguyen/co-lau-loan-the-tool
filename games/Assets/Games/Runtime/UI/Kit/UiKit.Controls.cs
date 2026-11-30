@@ -10,7 +10,7 @@ namespace Games.UI
         public static ScrollRect ScrollList(string name, Transform parent, float spacing = UiKitSpec.Scroll.Spacing, int padding = UiKitSpec.Scroll.Padding)
         {
             Image bg = Image(name, parent, Theme.field, Rounded);
-            var scroll = bg.gameObject.AddComponent<ScrollRect>();
+            ScrollRect scroll = bg.gameObject.AddComponent<ScrollRect>();
 
             RectTransform viewport = Stretch(Node("Viewport", bg.transform));
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -20,7 +20,7 @@ namespace Games.UI
             content.anchorMax = new Vector2(1, 1);
             content.pivot = new Vector2(0.5f, 1);
             content.sizeDelta = Vector2.zero;
-            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            VerticalLayoutGroup layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(padding, padding, padding, padding);
             layout.spacing = spacing;
             layout.childControlWidth = true;
@@ -39,7 +39,7 @@ namespace Games.UI
             RectTransform slide = Stretch(Node("Sliding Area", tr));
             Image handle = Image("Handle", slide, Theme.muted, Rounded);
             Stretch(handle.rectTransform);
-            var bar = track.gameObject.AddComponent<Scrollbar>();
+            Scrollbar bar = track.gameObject.AddComponent<Scrollbar>();
             bar.handleRect = handle.rectTransform;
             bar.targetGraphic = handle;
             bar.direction = Scrollbar.Direction.BottomToTop;
@@ -82,7 +82,7 @@ namespace Games.UI
             Image handle = Image("Handle", Bar("Handle Slide Area", root, knob / 2, knob), Color.white, Circle);
             handle.rectTransform.sizeDelta = new Vector2(knob, 0);
 
-            var slider = root.gameObject.AddComponent<Slider>();
+            Slider slider = root.gameObject.AddComponent<Slider>();
             slider.fillRect = fill.rectTransform;
             slider.handleRect = handle.rectTransform;
             slider.targetGraphic = handle;
@@ -105,7 +105,7 @@ namespace Games.UI
             Center(knob.rectTransform, Vector2.one * size * JoystickSpec.KnobScale);
             knob.raycastTarget = false;
 
-            var stick = area.gameObject.AddComponent<VirtualJoystick>();
+            VirtualJoystick stick = area.gameObject.AddComponent<VirtualJoystick>();
             stick.Setup(ring.rectTransform, knob.rectTransform, size / 2, floating);
             return stick;
         }
@@ -116,7 +116,7 @@ namespace Games.UI
             circle.rectTransform.sizeDelta = Vector2.one * size;
             Text t = Label("Label", circle.transform, label, Mathf.RoundToInt(size * JoystickSpec.Button.LabelScale), Theme.primaryText, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(t.rectTransform);
-            var button = circle.gameObject.AddComponent<VirtualButton>();
+            VirtualButton button = circle.gameObject.AddComponent<VirtualButton>();
             button.action = action;
             return button;
         }

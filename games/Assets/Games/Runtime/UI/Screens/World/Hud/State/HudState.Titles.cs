@@ -6,17 +6,17 @@ namespace Games.UI.Screens
     {
         public sealed class TitleEntry
         {
-            public int itemId, group;
-            public bool owned;
-            public long expiresMs;
-            public string source = "";
-            public string name = "";
-            public int icon = -1;
-            public string desc = "";
-            public int graphic = -1;
+            public int ItemId, Group;
+            public bool Owned;
+            public long ExpiresMs;
+            public string Source = "";
+            public string Name = "";
+            public int Icon = -1;
+            public string Desc = "";
+            public int Graphic = -1;
         }
 
-        public int titleWorn = -1;
-        public List<TitleEntry> titles = new List<TitleEntry>();
+        public int TitleWorn = -1;
+        public List<TitleEntry> Titles = new List<TitleEntry>();
     }
 }

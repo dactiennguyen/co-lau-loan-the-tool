@@ -5,7 +5,7 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public List<ItemStack> bagItems = new List<ItemStack>();
-        public ItemStack[] equipped = new ItemStack[10];
+        public List<ItemStack> BagItems = new List<ItemStack>();
+        public ItemStack[] Equipped = new ItemStack[10];
     }
 }

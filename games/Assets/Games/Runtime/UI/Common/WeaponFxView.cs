@@ -8,99 +8,99 @@ namespace Games.UI
 {
     sealed class WeaponFxView
     {
-        readonly CharacterFxArt art;
-        readonly FxQuad glow, element;
-        readonly Material glowMaterial, fxMaterial;
-        WfxSheet sheet;
-        CharacterFxArt.Weapon weapon;
-        int code;
+        readonly CharacterFxArt _art;
+        readonly FxQuad _glow, _element;
+        readonly Material _glowMaterial, _fxMaterial;
+        WfxSheet _sheet;
+        CharacterFxArt.Weapon _weapon;
+        int _code;
 
         public WeaponFxView(RectTransform canvas, CharacterFxArt art, int weaponSibling)
         {
-            this.art = art;
-            glow = FxQuad.Create("WeaponGlow", canvas);
-            element = FxQuad.Create("WeaponFx", canvas);
-            glow.transform.SetSiblingIndex(weaponSibling);
-            element.transform.SetSiblingIndex(weaponSibling + WeaponFxViewSpec.ElementSiblingOffset);
-            if (art != null && art.glowShader != null) glowMaterial = new Material(art.glowShader) { name = "WeaponGlow" };
-            if (art != null && art.fxShader != null) fxMaterial = new Material(art.fxShader) { name = "WeaponFx" };
-            glow.material = glowMaterial;
-            element.material = fxMaterial;
-            element.uv1 = true;
+            _art = art;
+            _glow = FxQuad.Create("WeaponGlow", canvas);
+            _element = FxQuad.Create("WeaponFx", canvas);
+            _glow.transform.SetSiblingIndex(weaponSibling);
+            _element.transform.SetSiblingIndex(weaponSibling + WeaponFxViewSpec.ElementSiblingOffset);
+            if (art != null && art.glowShader != null) _glowMaterial = new Material(art.glowShader) { name = "WeaponGlow" };
+            if (art != null && art.fxShader != null) _fxMaterial = new Material(art.fxShader) { name = "WeaponFx" };
+            _glow.material = _glowMaterial;
+            _element.material = _fxMaterial;
+            _element.uv1 = true;
             Hide();
         }
 
         public void Set(int weaponMeta, int fxCode)
         {
-            code = fxCode;
-            sheet = art != null && fxCode != 0 ? art.Sheet(weaponMeta) : null;
-            weapon = sheet != null ? art.Find(weaponMeta) : null;
-            if (sheet == null || WeaponFx.TierOf(code) == 0) Hide();
+            _code = fxCode;
+            _sheet = _art != null && fxCode != 0 ? _art.Sheet(weaponMeta) : null;
+            _weapon = _sheet != null ? _art.Find(weaponMeta) : null;
+            if (_sheet == null || WeaponFx.TierOf(_code) == 0) Hide();
         }
 
         public void Hide()
         {
-            glow.Clear();
-            element.Clear();
+            _glow.Clear();
+            _element.Clear();
         }
 
         public void Release(System.Action<Object> free)
         {
-            if (glowMaterial != null) free(glowMaterial);
-            if (fxMaterial != null) free(fxMaterial);
+            if (_glowMaterial != null) free(_glowMaterial);
+            if (_fxMaterial != null) free(_fxMaterial);
         }
 
-        static readonly Vector2[] cornerBuf = new Vector2[4], uvBuf = new Vector2[4], posBuf = new Vector2[4], nearBuf = new Vector2[4];
-        static readonly int[] rectBuf = new int[4];
+        static readonly Vector2[] CornerBuf = new Vector2[4], UvBuf = new Vector2[4], PosBuf = new Vector2[4], NearBuf = new Vector2[4];
+        static readonly int[] RectBuf = new int[4];
         static readonly int NearTexId = Shader.PropertyToID(WeaponFxViewSpec.NearTexProperty), NearRectId = Shader.PropertyToID(WeaponFxViewSpec.NearRectProperty),
             EdgeId = Shader.PropertyToID(WeaponFxViewSpec.EdgeProperty);
 
         public void Place(int sub, float dx, float dy, int w, int h, double seconds)
         {
-            int tier = WeaponFx.TierOf(code);
-            if (sheet == null || weapon == null || tier == 0 || sub < 0 || sub >= sheet.subs.Count)
+            int tier = WeaponFx.TierOf(_code);
+            if (_sheet == null || _weapon == null || tier == 0 || sub < 0 || sub >= _sheet.Subs.Count)
             {
                 Hide();
                 return;
             }
-            WfxSub s = sheet.subs[sub];
-            if (weapon.glow != null && glowMaterial != null && s.glow[2] > 0)
+            WfxSub s = _sheet.Subs[sub];
+            if (_weapon.glow != null && _glowMaterial != null && s.Glow[2] > 0)
             {
                 uint rgb = WeaponFxSpec.TierColors[tier];
                 float alpha = WeaponFx.GlowAlpha(tier, (int)(seconds * WeaponFxSpec.PulseFps));
                 var color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, (byte)Mathf.RoundToInt(alpha * 255));
-                float gx = dx - sheet.glowPad, gy = dy - sheet.glowPad;
-                glow.texture = weapon.glow;
-                glow.SetQuad(Corners(gx, gy, s.glow[2], s.glow[3], null, cornerBuf), Uv(weapon.glow, s.glow, uvBuf), null, color);
+                float gx = dx - _sheet.GlowPad, gy = dy - _sheet.GlowPad;
+                _glow.texture = _weapon.glow;
+                _glow.SetQuad(Corners(gx, gy, s.Glow[2], s.Glow[3], null, CornerBuf), Uv(_weapon.glow, s.Glow, UvBuf), null, color);
             }
-            else glow.Clear();
+            else _glow.Clear();
 
-            int e = WeaponFx.ElementOf(code);
-            Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? weapon.Page(WeaponFxSpec.Elements[e]) : null;
+            int e = WeaponFx.ElementOf(_code);
+            Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? _weapon.Page(WeaponFxSpec.Elements[e]) : null;
             int loopFrame = (int)(seconds * WeaponFxSpec.LoopFps);
-            if (page == null || weapon.near == null || fxMaterial == null
-                || !sheet.TryFrame(WeaponFxSpec.Elements[e], tier, sub, loopFrame, out WfxFrame f))
+            if (page == null || _weapon.near == null || _fxMaterial == null
+                || !_sheet.TryFrame(WeaponFxSpec.Elements[e], tier, sub, loopFrame, out WfxFrame f))
             {
-                element.Clear();
+                _element.Clear();
                 return;
             }
-            float[] affine = s.smear ? null : s.affine;
-            Vector2[] local = Corners(f.ox, f.oy, f.w, f.h, affine, cornerBuf);
-            Vector2[] pos = posBuf, near = nearBuf;
-            float nw = weapon.near.width, nh = weapon.near.height;
+            float[] affine = s.Smear ? null : s.Affine;
+            Vector2[] local = Corners(f.Ox, f.Oy, f.W, f.H, affine, CornerBuf);
+            Vector2[] pos = PosBuf, near = NearBuf;
+            float nw = _weapon.near.width, nh = _weapon.near.height;
             for (int i = 0; i < 4; i++)
             {
                 pos[i] = new Vector2(dx + local[i].x, dy + local[i].y);
-                float px = s.near[0] + sheet.nearPad + local[i].x, py = s.near[1] + sheet.nearPad + local[i].y;
+                float px = s.Near[0] + _sheet.NearPad + local[i].x, py = s.Near[1] + _sheet.NearPad + local[i].y;
                 near[i] = new Vector2(px / nw, 1 - py / nh);
             }
-            fxMaterial.SetTexture(NearTexId, weapon.near);
-            fxMaterial.SetVector(NearRectId, new Vector4(s.near[0] / nw, 1 - (s.near[1] + s.near[3]) / nh,
-                (s.near[0] + s.near[2]) / nw, 1 - s.near[1] / nh));
-            fxMaterial.SetFloat(EdgeId, WeaponFx.Edge(sheet.reach[tier], sheet.nearStep));
-            element.texture = page;
-            rectBuf[0] = f.x; rectBuf[1] = f.y; rectBuf[2] = f.w; rectBuf[3] = f.h;
-            element.SetQuad(pos, Uv(page, rectBuf, uvBuf), near, Color.white);
+            _fxMaterial.SetTexture(NearTexId, _weapon.near);
+            _fxMaterial.SetVector(NearRectId, new Vector4(s.Near[0] / nw, 1 - (s.Near[1] + s.Near[3]) / nh,
+                (s.Near[0] + s.Near[2]) / nw, 1 - s.Near[1] / nh));
+            _fxMaterial.SetFloat(EdgeId, WeaponFx.Edge(_sheet.Reach[tier], _sheet.NearStep));
+            _element.texture = page;
+            RectBuf[0] = f.X; RectBuf[1] = f.Y; RectBuf[2] = f.W; RectBuf[3] = f.H;
+            _element.SetQuad(pos, Uv(page, RectBuf, UvBuf), near, Color.white);
         }
 
         static Vector2[] Corners(float x, float y, float w, float h, float[] a, Vector2[] c)
@@ -124,15 +124,15 @@ namespace Games.UI
         {
             public Texture texture;
             public bool uv1;
-            readonly Vector2[] pos = new Vector2[4], uv = new Vector2[4], nearUv = new Vector2[4];
-            bool shown, hasNear;
-            Texture lastTexture;
-            Color32 tint;
+            readonly Vector2[] _pos = new Vector2[4], _uv = new Vector2[4], _nearUv = new Vector2[4];
+            bool _shown, _hasNear;
+            Texture _lastTexture;
+            Color32 _tint;
 
             public static FxQuad Create(string name, RectTransform parent)
             {
                 var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(FxQuad));
-                var q = go.GetComponent<FxQuad>();
+                FxQuad q = go.GetComponent<FxQuad>();
                 RectTransform rt = q.rectTransform;
                 rt.SetParent(parent, false);
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
@@ -146,24 +146,24 @@ namespace Games.UI
 
             public void Clear()
             {
-                if (!shown) return;
-                shown = false;
+                if (!_shown) return;
+                _shown = false;
                 SetVerticesDirty();
             }
 
             public void SetQuad(Vector2[] corners, Vector2[] uvs, Vector2[] near, Color32 color)
             {
-                System.Array.Copy(corners, pos, 4);
-                System.Array.Copy(uvs, uv, 4);
-                hasNear = near != null;
-                if (hasNear) System.Array.Copy(near, nearUv, 4);
-                tint = color;
-                shown = true;
+                System.Array.Copy(corners, _pos, 4);
+                System.Array.Copy(uvs, _uv, 4);
+                _hasNear = near != null;
+                if (_hasNear) System.Array.Copy(near, _nearUv, 4);
+                _tint = color;
+                _shown = true;
                 Canvas c = canvas;
                 if (uv1 && c != null) c.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-                if (texture != lastTexture)
+                if (texture != _lastTexture)
                 {
-                    lastTexture = texture;
+                    _lastTexture = texture;
                     SetMaterialDirty();
                 }
                 SetVerticesDirty();
@@ -172,15 +172,15 @@ namespace Games.UI
             protected override void OnPopulateMesh(VertexHelper vh)
             {
                 vh.Clear();
-                if (!shown) return;
+                if (!_shown) return;
                 float z = rectTransform.parent is RectTransform p && p.sizeDelta.x > 0 ? p.sizeDelta.x / SpriteSpec.CanvasWidth : 1f;
                 for (int i = 0; i < 4; i++)
                 {
-                    var v = UIVertex.simpleVert;
-                    v.position = new Vector3(pos[i].x * z, -pos[i].y * z);
-                    v.color = tint;
-                    v.uv0 = uv[i];
-                    if (hasNear) v.uv1 = nearUv[i];
+                    UIVertex v = UIVertex.simpleVert;
+                    v.position = new Vector3(_pos[i].x * z, -_pos[i].y * z);
+                    v.color = _tint;
+                    v.uv0 = _uv[i];
+                    if (_hasNear) v.uv1 = _nearUv[i];
                     vh.AddVert(v);
                 }
                 vh.AddTriangle(0, 1, 2);

@@ -50,25 +50,25 @@ namespace Games.Core.World
     public sealed class MobLanes
     {
         public const int Closed = 1, Spawn = 2;
-        readonly MapLayout layout;
+        readonly MapLayout _layout;
 
-        public MobLanes(MapLayout layout) { this.layout = layout ?? throw new ArgumentNullException(nameof(layout)); }
+        public MobLanes(MapLayout layout) { _layout = layout ?? throw new ArgumentNullException(nameof(layout)); }
 
-        public int Rows => layout.rows;
-        public int Cols => layout.cols;
-        public int Width => layout.cols * (int)MapSpec.ClientTile;
+        public int Rows => _layout.rows;
+        public int Cols => _layout.cols;
+        public int Width => _layout.cols * (int)MapSpec.ClientTile;
 
         public int Cell(int row, int col) =>
-            row < 0 || col < 0 || row >= layout.rows || col >= layout.cols || layout.extra.Length < layout.rows * layout.cols
-                ? Closed : layout.extra[row * layout.cols + col];
+            row < 0 || col < 0 || row >= _layout.rows || col >= _layout.cols || _layout.extra.Length < _layout.rows * _layout.cols
+                ? Closed : _layout.extra[row * _layout.cols + col];
 
         public bool Open(int row, int col) { int c = Cell(row, col); return c == 0 || c == Spawn; }
 
         public List<(int row, int col)> SpawnCells()
         {
             var list = new List<(int, int)>();
-            for (int r = 0; r < layout.rows; r++)
-                for (int c = 0; c < layout.cols; c++)
+            for (int r = 0; r < _layout.rows; r++)
+                for (int c = 0; c < _layout.cols; c++)
                     if (Cell(r, c) == Spawn) list.Add((r, c));
             return list;
         }
@@ -79,7 +79,7 @@ namespace Games.Core.World
         public int A, B, C, D;
         public int Dir, Speed, Index;
         public float SpeedScale = 1f;
-        float carry;
+        float _carry;
 
         public static int RollSpeed(Random rng) => NpcPlacement.Client(rng.Next(MobSpec.Walker.SpeedMin, MobSpec.Walker.SpeedMax + 1));
 
@@ -107,9 +107,9 @@ namespace Games.Core.World
 
         public void Step(MobLanes lanes)
         {
-            carry += Speed * SpeedScale;
-            int dx = (int)carry;
-            carry -= dx;
+            _carry += Speed * SpeedScale;
+            int dx = (int)_carry;
+            _carry -= dx;
             A += MobSpec.Walker.DirX[Dir] * dx;
             int front = A + (Dir == MobSpec.Walker.DirRight ? HitboxWidth : 0);
             int col = (int)Math.Floor(front / MapSpec.ClientTile);

@@ -39,44 +39,44 @@ namespace Games.Core.Art
 
     public struct WfxFrame
     {
-        public int x, y, w, h;
-        public float ox, oy;
-        public bool IsEmpty => w <= 0 || h <= 0;
+        public int X, Y, W, H;
+        public float Ox, Oy;
+        public bool IsEmpty => W <= 0 || H <= 0;
     }
 
     public sealed class WfxSub
     {
-        public int[] glow = new int[4], near = new int[4];
-        public bool smear;
-        public float[] affine;
+        public int[] Glow = new int[4], Near = new int[4];
+        public bool Smear;
+        public float[] Affine;
     }
 
     public sealed class WfxSheet
     {
-        public int weapon, pageId, artScale = WeaponFxSpec.DefaultArtScale, glowPad, nearPad, nearStep = WeaponFxSpec.DefaultNearStep;
-        public float length;
-        public readonly float[] reach = new float[WeaponFxSpec.MaxTier + 1];
-        public readonly List<WfxSub> subs = new List<WfxSub>();
-        public readonly Dictionary<string, WfxElement> elements = new Dictionary<string, WfxElement>();
+        public int Weapon, PageId, ArtScale = WeaponFxSpec.DefaultArtScale, GlowPad, NearPad, NearStep = WeaponFxSpec.DefaultNearStep;
+        public float Length;
+        public readonly float[] Reach = new float[WeaponFxSpec.MaxTier + 1];
+        public readonly List<WfxSub> Subs = new List<WfxSub>();
+        public readonly Dictionary<string, WfxElement> Elements = new Dictionary<string, WfxElement>();
 
         public sealed class WfxElement
         {
-            public string page;
-            public readonly WfxFrame[][] loop = new WfxFrame[WeaponFxSpec.MaxTier + 1][];
-            public readonly Dictionary<int, WfxFrame[]> smear = new Dictionary<int, WfxFrame[]>();
+            public string Page;
+            public readonly WfxFrame[][] Loop = new WfxFrame[WeaponFxSpec.MaxTier + 1][];
+            public readonly Dictionary<int, WfxFrame[]> Smear = new Dictionary<int, WfxFrame[]>();
         }
 
         public bool TryFrame(string element, int tier, int sub, int loopFrame, out WfxFrame frame)
         {
             frame = default;
-            if (sub < 0 || sub >= subs.Count || tier < 1 || tier > WeaponFxSpec.MaxTier || !elements.TryGetValue(element, out WfxElement e)) return false;
-            if (subs[sub].smear)
+            if (sub < 0 || sub >= Subs.Count || tier < 1 || tier > WeaponFxSpec.MaxTier || !Elements.TryGetValue(element, out WfxElement e)) return false;
+            if (Subs[sub].Smear)
             {
-                if (!e.smear.TryGetValue(sub, out WfxFrame[] byTier) || byTier[tier].IsEmpty) return false;
+                if (!e.Smear.TryGetValue(sub, out WfxFrame[] byTier) || byTier[tier].IsEmpty) return false;
                 frame = byTier[tier];
                 return true;
             }
-            WfxFrame[] loop = e.loop[tier];
+            WfxFrame[] loop = e.Loop[tier];
             if (loop == null || loop.Length == 0) return false;
             frame = loop[(loopFrame % loop.Length + loop.Length) % loop.Length];
             return !frame.IsEmpty;
@@ -88,17 +88,17 @@ namespace Games.Core.Art
             if (root == null) throw new FormatException("wfx: không phải object JSON");
             var s = new WfxSheet
             {
-                weapon = Json.Int(root, "weapon"),
-                pageId = Json.Int(root, "pageId"),
-                artScale = Json.Int(root, "artScale", WeaponFxSpec.DefaultArtScale),
-                glowPad = Json.Int(root, "glowPad"),
-                nearPad = Json.Int(root, "nearPad"),
-                nearStep = Json.Int(root, "nearStep", WeaponFxSpec.DefaultNearStep),
-                length = Json.Float(root, "length"),
+                Weapon = Json.Int(root, "weapon"),
+                PageId = Json.Int(root, "pageId"),
+                ArtScale = Json.Int(root, "artScale", WeaponFxSpec.DefaultArtScale),
+                GlowPad = Json.Int(root, "glowPad"),
+                NearPad = Json.Int(root, "nearPad"),
+                NearStep = Json.Int(root, "nearStep", WeaponFxSpec.DefaultNearStep),
+                Length = Json.Float(root, "length"),
             };
             if (root.TryGetValue("reach", out object r) && r is Dictionary<string, object> reach)
-                foreach (var kv in reach)
-                    if (int.TryParse(kv.Key, out int t) && t >= 1 && t <= WeaponFxSpec.MaxTier) s.reach[t] = Json.ToFloat(kv.Value);
+                foreach (KeyValuePair<string, object> kv in reach)
+                    if (int.TryParse(kv.Key, out int t) && t >= 1 && t <= WeaponFxSpec.MaxTier) s.Reach[t] = Json.ToFloat(kv.Value);
             if (root.TryGetValue("subs", out object subs) && subs is List<object> list)
                 foreach (object o in list)
                 {
@@ -106,36 +106,36 @@ namespace Games.Core.Art
                     var sub = new WfxSub();
                     if (d != null)
                     {
-                        sub.glow = Json.Ints(d, "glow", 4);
-                        sub.near = Json.Ints(d, "near", 4);
-                        sub.smear = d.TryGetValue("mode", out object m) && m as string == "smear";
+                        sub.Glow = Json.Ints(d, "glow", 4);
+                        sub.Near = Json.Ints(d, "near", 4);
+                        sub.Smear = d.TryGetValue("mode", out object m) && m as string == "smear";
                         if (d.TryGetValue("affine", out object a) && a is List<object> af && af.Count == 6)
                         {
-                            sub.affine = new float[6];
-                            for (int i = 0; i < 6; i++) sub.affine[i] = Json.ToFloat(af[i]);
+                            sub.Affine = new float[6];
+                            for (int i = 0; i < 6; i++) sub.Affine[i] = Json.ToFloat(af[i]);
                         }
                     }
-                    s.subs.Add(sub);
+                    s.Subs.Add(sub);
                 }
             if (root.TryGetValue("elements", out object els) && els is Dictionary<string, object> elements)
-                foreach (var kv in elements)
+                foreach (KeyValuePair<string, object> kv in elements)
                 {
                     if (!(kv.Value is Dictionary<string, object> ed)) continue;
-                    var e = new WfxElement { page = ed.TryGetValue("page", out object p) ? p as string : null };
+                    var e = new WfxElement { Page = ed.TryGetValue("page", out object p) ? p as string : null };
                     if (ed.TryGetValue("loop", out object lo) && lo is Dictionary<string, object> loop)
-                        foreach (var t in loop)
+                        foreach (KeyValuePair<string, object> t in loop)
                             if (int.TryParse(t.Key, out int tier) && tier >= 1 && tier <= WeaponFxSpec.MaxTier && t.Value is List<object> frames)
-                                e.loop[tier] = frames.ConvertAll(Frame).ToArray();
+                                e.Loop[tier] = frames.ConvertAll(Frame).ToArray();
                     if (ed.TryGetValue("smear", out object sm) && sm is Dictionary<string, object> smear)
-                        foreach (var su in smear)
+                        foreach (KeyValuePair<string, object> su in smear)
                         {
                             if (!int.TryParse(su.Key, out int subIndex) || !(su.Value is Dictionary<string, object> byTier)) continue;
                             var arr = new WfxFrame[WeaponFxSpec.MaxTier + 1];
-                            foreach (var t in byTier)
+                            foreach (KeyValuePair<string, object> t in byTier)
                                 if (int.TryParse(t.Key, out int tier) && tier >= 1 && tier <= WeaponFxSpec.MaxTier) arr[tier] = Frame(t.Value);
-                            e.smear[subIndex] = arr;
+                            e.Smear[subIndex] = arr;
                         }
-                    s.elements[kv.Key] = e;
+                    s.Elements[kv.Key] = e;
                 }
             return s;
         }
@@ -145,11 +145,11 @@ namespace Games.Core.Art
             var d = o as Dictionary<string, object>;
             if (d == null) return default;
             int[] r = Json.Ints(d, "rect", 4);
-            var f = new WfxFrame { x = r[0], y = r[1], w = r[2], h = r[3] };
+            var f = new WfxFrame { X = r[0], Y = r[1], W = r[2], H = r[3] };
             if (d.TryGetValue("origin", out object or) && or is List<object> ol && ol.Count >= 2)
             {
-                f.ox = Json.ToFloat(ol[0]);
-                f.oy = Json.ToFloat(ol[1]);
+                f.Ox = Json.ToFloat(ol[0]);
+                f.Oy = Json.ToFloat(ol[1]);
             }
             return f;
         }
@@ -178,7 +178,7 @@ namespace Games.Core.Art
 
         public static int[] Ints(Dictionary<string, object> d, string key, int n)
         {
-            var r = new int[n];
+            int[] r = new int[n];
             if (d.TryGetValue(key, out object v) && v is List<object> l)
                 for (int i = 0; i < n && i < l.Count; i++) r[i] = (int)Math.Round(ToFloat(l[i]));
             return r;

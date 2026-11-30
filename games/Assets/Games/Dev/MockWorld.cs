@@ -19,13 +19,13 @@ namespace Games.Dev
         public static void Fill(HudState s, CharacterRecord c)
         {
             if (!Enabled || s == null) return;
-            if (filled.TryGetValue(s, out _))
+            if (Filled.TryGetValue(s, out _))
             {
-                if (c != null && !ReferenceEquals(c, filledFor)) { Prepare(c); Dress(s, c); filledFor = c; }
+                if (c != null && !ReferenceEquals(c, _filledFor)) { Prepare(c); Dress(s, c); _filledFor = c; }
                 return;
             }
-            filled.Add(s, new object());
-            filledFor = c;
+            Filled.Add(s, new object());
+            _filledFor = c;
             bool female = c != null && c.appearance != null && c.appearance.gender == 1;
             int element = c != null && c.element > 0 ? c.element : 1;
             Prepare(c);
@@ -43,10 +43,10 @@ namespace Games.Dev
             Dress(s, c);
         }
 
-        static CharacterRecord filledFor;
-        static readonly ConditionalWeakTable<HudState, object> filled = new ConditionalWeakTable<HudState, object>();
+        static CharacterRecord _filledFor;
+        static readonly ConditionalWeakTable<HudState, object> Filled = new ConditionalWeakTable<HudState, object>();
 
-        public static void Forget(HudState s) => filled.Remove(s);
+        public static void Forget(HudState s) => Filled.Remove(s);
 
         static void Prepare(CharacterRecord c)
         {
@@ -57,38 +57,38 @@ namespace Games.Dev
 
         static void Character(HudState s, int element)
         {
-            s.id = 100012345;
-            s.hp = 1240; s.maxHp = 1240; s.expPercent = 37.4f;
-            s.stamina = 8650; s.maxStamina = 10000;
-            s.xu = 125430; s.xuLock = 2350000; s.luong = 120;
-            s.potential = 4; s.skillPoints = 2;
-            s.attributes = element == 1 ? new[] { 160, 10, 20, 26 } : element == 2 ? new[] { 10, 20, 160, 26 } : new[] { 10, 160, 20, 26 };
-            s.bagOpen = 42;
-            s.zone = 3;
-            s.zonePopulation = new[] { 12, 20, 7, 5, 3, 0, 1, 0, 0, 2 };
-            s.mailDot = true; s.welfareDot = true;
-            s.stats.Clear();
-            foreach (var kv in new[] { ("Cường Lực", "185"), ("Thân Pháp", "64"), ("Tấn Công", "312"), ("Chính Xác", "640"), ("Sinh Lực", "1240"),
+            s.Id = 100012345;
+            s.Hp = 1240; s.MaxHp = 1240; s.ExpPercent = 37.4f;
+            s.Stamina = 8650; s.MaxStamina = 10000;
+            s.Xu = 125430; s.XuLock = 2350000; s.Luong = 120;
+            s.Potential = 4; s.SkillPoints = 2;
+            s.Attributes = element == 1 ? new[] { 160, 10, 20, 26 } : element == 2 ? new[] { 10, 20, 160, 26 } : new[] { 10, 160, 20, 26 };
+            s.BagOpen = 42;
+            s.Zone = 3;
+            s.ZonePopulation = new[] { 12, 20, 7, 5, 3, 0, 1, 0, 0, 2 };
+            s.MailDot = true; s.WelfareDot = true;
+            s.Stats.Clear();
+            foreach ((string, string) kv in new[] { ("Cường Lực", "185"), ("Thân Pháp", "64"), ("Tấn Công", "312"), ("Chính Xác", "640"), ("Sinh Lực", "1240"),
                          ("Nội Lực", "40"), ("Thể Lực", "88"), ("P.Thủ", "196"), ("Né Tránh", "455"), ("Chí Mạng", "12%") })
-                s.stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
+                s.Stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
         }
 
         static ItemStack Gear(int id, int element, int plus, int quality, int durability = 60) =>
-            new ItemStack { itemId = id, element = element, plus = plus, quality = quality, durability = durability, locked = true };
+            new ItemStack { ItemId = id, Element = element, Plus = plus, Quality = quality, Durability = durability, Locked = true };
 
-        static ItemStack Thing(int id, int quantity, bool locked = true) => new ItemStack { itemId = id, quantity = quantity, locked = locked };
+        static ItemStack Thing(int id, int quantity, bool locked = true) => new ItemStack { ItemId = id, Quantity = quantity, Locked = locked };
 
         static void Equipment(HudState s, bool female, int element)
         {
-            Array.Clear(s.equipped, 0, s.equipped.Length);
-            s.equipped[0] = Gear(female ? 130 : 78, element, 6, 2).Stat(6, 38).Stat(9, 210);
-            s.equipped[1] = Gear(female ? 229 : 178, element, 6, 2).Stat(6, 52).Stat(3, 18);
-            s.equipped[4] = Gear(286, element, 6, 3).Stat(5, 96).Stat(8, 4);
-            s.equipped[5] = Gear(366, element, 6, 1, 55).Stat(5, 41).Stat(2, 12);
-            s.equipped[8] = Gear(female ? 689 : 683, element, 4, 1).Stat(7, 60).Stat(16, 45);
-            s.equipped[9] = Gear(711, element, 6, 2).Stat(9, 150).Stat(4, 10);
-            s.equipped[6] = Gear(396, 0, 3, 3, -1).Stat(14, 5).Stat(15, 5);
-            s.equipped[7] = new ItemStack { itemId = 424, durability = -1 }.Stat(1, 19);
+            Array.Clear(s.Equipped, 0, s.Equipped.Length);
+            s.Equipped[0] = Gear(female ? 130 : 78, element, 6, 2).Stat(6, 38).Stat(9, 210);
+            s.Equipped[1] = Gear(female ? 229 : 178, element, 6, 2).Stat(6, 52).Stat(3, 18);
+            s.Equipped[4] = Gear(286, element, 6, 3).Stat(5, 96).Stat(8, 4);
+            s.Equipped[5] = Gear(366, element, 6, 1, 55).Stat(5, 41).Stat(2, 12);
+            s.Equipped[8] = Gear(female ? 689 : 683, element, 4, 1).Stat(7, 60).Stat(16, 45);
+            s.Equipped[9] = Gear(711, element, 6, 2).Stat(9, 150).Stat(4, 10);
+            s.Equipped[6] = Gear(396, 0, 3, 3, -1).Stat(14, 5).Stat(15, 5);
+            s.Equipped[7] = new ItemStack { ItemId = 424, Durability = -1 }.Stat(1, 19);
         }
 
         static void Bag(HudState s, bool female, int element)
@@ -107,47 +107,47 @@ namespace Games.Dev
                 Gear(363, element, 4, 2).Stat(5, 45).Stat(4, 11),
                 Gear(female ? 688 : 684, other, 0, 1).Stat(7, 55).Stat(16, 40),
                 Gear(393, 0, 0, 2, -1).Stat(14, 3).Stat(15, 3),
-                new ItemStack { itemId = 423, durability = -1 }.Stat(1, 10),
+                new ItemStack { ItemId = 423, Durability = -1 }.Stat(1, 10),
                 Thing(593, 999), Thing(599, 999), Thing(605, 704), Thing(611, 502), Thing(18, 12), Thing(19, 9), Thing(20, 4),
                 Thing(39, 1), Thing(432, 2), Thing(730, 2), Thing(720, 1), Thing(716, 120, false), Thing(17, 3), Thing(642, 1),
             };
-            s.bagItems.Clear();
-            s.bagItems.AddRange(items);
+            s.BagItems.Clear();
+            s.BagItems.AddRange(items);
         }
 
         public static void Dress(HudState s, CharacterRecord c)
         {
             if (c == null || s == null) return;
-            int Sheet(int kind) => s.equipped[kind] is ItemStack it && Cat.Get(it.itemId) is ItemDef d && d.graphic > 0 ? d.graphic : 0;
+            int Sheet(int kind) => s.Equipped[kind] is ItemStack it && Cat.Get(it.ItemId) is ItemDef d && d.graphic > 0 ? d.graphic : 0;
             c.hat = Sheet(0);
             c.clothing = Sheet(1);
             c.weapon = Sheet(4);
-            c.weaponLevel = s.equipped[4]?.plus ?? 0;
-            c.weaponElement = s.equipped[4]?.element ?? 0;
+            c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
+            c.weaponElement = s.Equipped[4]?.Element ?? 0;
         }
 
         static int FreeSlot(HudState s)
         {
-            for (int i = 0; i < s.bagItems.Count && i < s.bagOpen; i++)
-                if (s.bagItems[i] == null) return i;
-            return s.bagItems.Count < s.bagOpen ? s.bagItems.Count : -1;
+            for (int i = 0; i < s.BagItems.Count && i < s.BagOpen; i++)
+                if (s.BagItems[i] == null) return i;
+            return s.BagItems.Count < s.BagOpen ? s.BagItems.Count : -1;
         }
 
         static void Put(HudState s, int slot, ItemStack it)
         {
-            while (s.bagItems.Count <= slot) s.bagItems.Add(null);
-            s.bagItems[slot] = it;
+            while (s.BagItems.Count <= slot) s.BagItems.Add(null);
+            s.BagItems[slot] = it;
         }
 
         public static bool AddToBag(HudState s, ItemStack it)
         {
-            ItemDef d = Cat.Get(it.itemId);
+            ItemDef d = Cat.Get(it.ItemId);
             int stack = d?.stack ?? 1;
             if (stack > 1)
-                foreach (ItemStack b in s.bagItems)
-                    if (b != null && b.itemId == it.itemId && b.quantity + it.quantity <= stack)
+                foreach (ItemStack b in s.BagItems)
+                    if (b != null && b.ItemId == it.ItemId && b.Quantity + it.Quantity <= stack)
                     {
-                        b.quantity += it.quantity;
+                        b.Quantity += it.Quantity;
                         return true;
                     }
             int free = FreeSlot(s);
@@ -158,100 +158,100 @@ namespace Games.Dev
 
         public static string Equip(HudState s, CharacterRecord c, int slot)
         {
-            ItemStack it = slot >= 0 && slot < s.bagItems.Count ? s.bagItems[slot] : null;
-            ItemDef d = it != null ? Cat.Get(it.itemId) : null;
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            ItemDef d = it != null ? Cat.Get(it.ItemId) : null;
             if (d == null || !d.IsEquipment) return "Không mặc được món này";
             int level = c != null ? c.level : 1;
             if (d.level > level) return $"Cần đạt cấp {d.level}";
             if (d.gender <= 1 && c != null && (c.appearance.gender == 1 ? 1 : 0) != d.gender) return "Không hợp giới tính";
             int kind = ItemCatalog.EquipKind(d.type);
-            ItemStack old = s.equipped[kind];
-            s.equipped[kind] = it;
-            s.bagItems[slot] = old;
+            ItemStack old = s.Equipped[kind];
+            s.Equipped[kind] = it;
+            s.BagItems[slot] = old;
             Dress(s, c);
             return "Đã trang bị " + d.name;
         }
 
         public static string Unequip(HudState s, CharacterRecord c, int kind)
         {
-            ItemStack it = s.equipped[kind];
+            ItemStack it = s.Equipped[kind];
             if (it == null) return "";
             int free = FreeSlot(s);
             if (free < 0) return "Hành trang đã đầy";
             Put(s, free, it);
-            s.equipped[kind] = null;
+            s.Equipped[kind] = null;
             Dress(s, c);
-            return "Đã cởi " + Cat.Name(it.itemId);
+            return "Đã cởi " + Cat.Name(it.ItemId);
         }
 
         public static string Use(HudState s, int slot)
         {
-            ItemStack it = slot >= 0 && slot < s.bagItems.Count ? s.bagItems[slot] : null;
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return "";
-            ItemDef d = Cat.Get(it.itemId);
+            ItemDef d = Cat.Get(it.ItemId);
             string msg = "Đã dùng " + (d?.name ?? "vật phẩm");
-            if (it.itemId == 0) { s.hp = Math.Min(s.maxHp, s.hp + s.maxHp * 3 / 10); msg = "Hồi 30% sinh lực"; }
-            if (--it.quantity <= 0) s.bagItems[slot] = null;
+            if (it.ItemId == 0) { s.Hp = Math.Min(s.MaxHp, s.Hp + s.MaxHp * 3 / 10); msg = "Hồi 30% sinh lực"; }
+            if (--it.Quantity <= 0) s.BagItems[slot] = null;
             return msg;
         }
 
         public static string Drop(HudState s, int slot)
         {
-            ItemStack it = slot >= 0 && slot < s.bagItems.Count ? s.bagItems[slot] : null;
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return "";
-            s.bagItems[slot] = null;
-            return "Đã vứt bỏ " + Cat.Name(it.itemId);
+            s.BagItems[slot] = null;
+            return "Đã vứt bỏ " + Cat.Name(it.ItemId);
         }
 
         public static string Repair(HudState s, int kind)
         {
-            ItemStack it = s.equipped[kind];
-            ItemDef d = it != null ? Cat.Get(it.itemId) : null;
-            if (d == null || d.durability <= 0 || it.durability >= d.durability) return "Không cần sửa";
-            int hammer = s.bagItems.FindIndex(b => b != null && b.itemId == 2);
+            ItemStack it = s.Equipped[kind];
+            ItemDef d = it != null ? Cat.Get(it.ItemId) : null;
+            if (d == null || d.durability <= 0 || it.Durability >= d.durability) return "Không cần sửa";
+            int hammer = s.BagItems.FindIndex(b => b != null && b.ItemId == 2);
             if (hammer < 0) return "Cần 1 búa để sửa chữa";
-            if (--s.bagItems[hammer].quantity <= 0) s.bagItems[hammer] = null;
-            it.durability = d.durability;
+            if (--s.BagItems[hammer].Quantity <= 0) s.BagItems[hammer] = null;
+            it.Durability = d.durability;
             return "Đã sửa " + d.name;
         }
 
-        public static void Sort(HudState s) => s.bagItems.RemoveAll(b => b == null);
+        public static void Sort(HudState s) => s.BagItems.RemoveAll(b => b == null);
 
         static void Quests(HudState s)
         {
-            s.questId = 7;
-            s.questName = "Quét Sạch Sơn Trại";
-            s.questDescription = "Nguồn gốc của mọi rắc rối đã được xác định. Hãy cùng quân lính tiến công sơn trại và tiêu diệt những kẻ đứng sau các cuộc tập kích.";
-            s.questSteps = new List<HudState.QuestStep>
+            s.QuestId = 7;
+            s.QuestName = "Quét Sạch Sơn Trại";
+            s.QuestDescription = "Nguồn gốc của mọi rắc rối đã được xác định. Hãy cùng quân lính tiến công sơn trại và tiêu diệt những kẻ đứng sau các cuộc tập kích.";
+            s.QuestSteps = new List<HudState.QuestStep>
             {
-                new HudState.QuestStep { text = "Đạt cấp độ 9" },
-                new HudState.QuestStep { text = "Bàn bạc với Thành Chủ Nguyễn Khang" },
-                new HudState.QuestStep { text = "Đánh bại Chỉ Huy Sơn Tặc", required = 4 },
-                new HudState.QuestStep { text = "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc", required = 500 },
-                new HudState.QuestStep { text = "Báo cáo với Thành Chủ Nguyễn Khang" },
+                new HudState.QuestStep { Text = "Đạt cấp độ 9" },
+                new HudState.QuestStep { Text = "Bàn bạc với Thành Chủ Nguyễn Khang" },
+                new HudState.QuestStep { Text = "Đánh bại Chỉ Huy Sơn Tặc", Required = 4 },
+                new HudState.QuestStep { Text = "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc", Required = 500 },
+                new HudState.QuestStep { Text = "Báo cáo với Thành Chủ Nguyễn Khang" },
             };
-            s.questStep = 2;
-            s.questProgress = 1;
-            s.questTitle = s.questName;
-            s.questGoal = "Đánh bại Chỉ Huy Sơn Tặc (1/4)";
-            s.sideQuestTitle = "Nhiệm vụ hằng ngày";
-            s.sideQuestGoal = "Sử dụng 3 vật phẩm trong trận đấu (1/3)";
+            s.QuestStepIndex = 2;
+            s.QuestProgress = 1;
+            s.QuestTitle = s.QuestName;
+            s.QuestGoal = "Đánh bại Chỉ Huy Sơn Tặc (1/4)";
+            s.SideQuestTitle = "Nhiệm vụ hằng ngày";
+            s.SideQuestGoal = "Sử dụng 3 vật phẩm trong trận đấu (1/3)";
         }
 
         static HudState.Mail Mail(HudState s, string title, string sender, string time, string body, bool read, bool claimed, params ItemStack[] items)
         {
-            var m = new HudState.Mail { title = title, sender = sender, time = time, read = read, claimed = claimed, gift = items.Length > 0 };
-            s.mails.Add(m);
-            var extra = new HudState.MailExtra { body = body };
-            extra.items.AddRange(items);
-            s.mailExtras[m] = extra;
+            var m = new HudState.Mail { Title = title, Sender = sender, Time = time, Read = read, Claimed = claimed, Gift = items.Length > 0 };
+            s.Mails.Add(m);
+            var extra = new HudState.MailExtra { Body = body };
+            extra.Items.AddRange(items);
+            s.MailExtras[m] = extra;
             return m;
         }
 
         static void Mails(HudState s, bool female, int element)
         {
-            s.mails.Clear();
-            s.mailExtras.Clear();
+            s.Mails.Clear();
+            s.MailExtras.Clear();
             Mail(s, "Quà tham gia Bạch Hổ", "Hệ Thống", "1 giờ trước",
                 "Cảm ơn bạn đã tham gia đánh Bạch Hổ. Phần quà tham gia gửi kèm thư này.", false, false,
                 Thing(44, 30000), Thing(419, 2), Thing(7, 1));
@@ -267,56 +267,73 @@ namespace Games.Dev
 
         public static string ClaimMail(HudState s, HudState.Mail m)
         {
-            if (m == null || !s.mailExtras.TryGetValue(m, out HudState.MailExtra extra) || extra.items.Count == 0) return "Thư không có vật phẩm";
-            if (m.claimed) return "Đã nhận quà của thư này";
+            if (m == null || !s.MailExtras.TryGetValue(m, out HudState.MailExtra extra) || extra.Items.Count == 0) return "Thư không có vật phẩm";
+            if (m.Claimed) return "Đã nhận quà của thư này";
             int free = 0;
-            for (int i = 0; i < s.bagOpen; i++) if (i >= s.bagItems.Count || s.bagItems[i] == null) free++;
-            if (free < extra.items.Count) return "Hành trang không đủ chỗ";
-            foreach (ItemStack it in extra.items)
+            for (int i = 0; i < s.BagOpen; i++) if (i >= s.BagItems.Count || s.BagItems[i] == null) free++;
+            if (free < extra.Items.Count) return "Hành trang không đủ chỗ";
+            foreach (ItemStack it in extra.Items)
             {
-                if (it.itemId == 44 || it.itemId == 41) s.xuLock += it.quantity;
-                else if (it.itemId == 40) s.xu += it.quantity;
+                if (it.ItemId == 44 || it.ItemId == 41) s.XuLock += it.Quantity;
+                else if (it.ItemId == 40) s.Xu += it.Quantity;
                 else AddToBag(s, it);
             }
-            m.claimed = true;
-            m.read = true;
+            m.Claimed = true;
+            m.Read = true;
             return "Đã nhận quà";
         }
 
         static HudState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left)
         {
             ItemDef d = Cat.Get(id);
-            return new HudState.MarketItem { itemId = id, icon = d?.icon ?? -1, name = d?.name ?? "", seller = seller, price = price,
-                quantity = quantity, quality = quality, timeLeft = left };
+            return new HudState.MarketItem
+            {
+                ItemId = id,
+                Icon = d?.icon ?? -1,
+                Name = d?.name ?? "",
+                Seller = seller,
+                Price = price,
+                Quantity = quantity,
+                Quality = quality,
+                TimeLeft = left
+            };
         }
 
         static void Market(HudState s, int element)
         {
-            s.marketCategories.Clear();
-            foreach (var c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
+            s.MarketCategories.Clear();
+            foreach ((string, int) c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
                          ("Vật Phẩm Khác", 139), ("Đá Quý", 16), ("Vật Dụng", 23) })
-                s.marketCategories.Add(new HudState.MarketCategory { id = s.marketCategories.Count, name = c.Item1, count = c.Item2 });
-            s.marketCategory = 0; s.marketPage = 1; s.marketPages = 3;
-            s.marketItems.Clear();
-            s.marketItems.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút"));
-            s.marketItems.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút"));
-            s.marketItems.Add(Sale(283, "NguoiChoiC", 240000, 1, 1, "18 giờ 45 phút"));
-            s.marketItems.Add(Sale(278, "NguoiChoiD", 300000, 1, 1, "9 giờ 30 phút"));
-            s.marketItems.Add(Sale(282, "NguoiChoiE", 4500000, 1, 3, "5 giờ 41 phút"));
-            s.marketItems.Add(Sale(419, "NguoiChoiF", 250000, 99, 0, "1 giờ 3 phút"));
-            s.marketSelling.Clear();
-            s.marketSelling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút"));
-            s.marketSelling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
+                s.MarketCategories.Add(new HudState.MarketCategory { Id = s.MarketCategories.Count, Name = c.Item1, Count = c.Item2 });
+            s.MarketCategoryIndex = 0; s.MarketPage = 1; s.MarketPages = 3;
+            s.MarketItems.Clear();
+            s.MarketItems.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút"));
+            s.MarketItems.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút"));
+            s.MarketItems.Add(Sale(283, "NguoiChoiC", 240000, 1, 1, "18 giờ 45 phút"));
+            s.MarketItems.Add(Sale(278, "NguoiChoiD", 300000, 1, 1, "9 giờ 30 phút"));
+            s.MarketItems.Add(Sale(282, "NguoiChoiE", 4500000, 1, 3, "5 giờ 41 phút"));
+            s.MarketItems.Add(Sale(419, "NguoiChoiF", 250000, 99, 0, "1 giờ 3 phút"));
+            s.MarketSelling.Clear();
+            s.MarketSelling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút"));
+            s.MarketSelling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
         }
 
         static void Titles(HudState s)
         {
-            s.titles.Clear();
+            s.Titles.Clear();
             void T(int id, int group, bool owned, long expires, string source)
             {
                 ItemDef d = Cat.Get(id);
-                s.titles.Add(new HudState.TitleEntry { itemId = id, name = d?.name ?? "", icon = d?.icon ?? -1, group = group, owned = owned,
-                    expiresMs = expires, source = source });
+                s.Titles.Add(new HudState.TitleEntry
+                {
+                    ItemId = id,
+                    Name = d?.name ?? "",
+                    Icon = d?.icon ?? -1,
+                    Group = group,
+                    Owned = owned,
+                    ExpiresMs = expires,
+                    Source = source
+                });
             }
             T(427, 0, true, 0, "Tạo nhân vật mới.");
             T(428, 0, false, 0, "Sự kiện của fanpage.");
@@ -328,89 +345,95 @@ namespace Games.Dev
             T(723, 2, false, 0, "Hạng 1 Đấu trường trong tuần.");
             T(726, 2, true, 12L * 86400000, "Cửa hàng Lôi Đài.");
             T(641, 3, false, 0, "Phần thưởng cấp 30 của Bảo Điển mùa 2.");
-            s.titleWorn = 658;
+            s.TitleWorn = 658;
         }
 
         static HudState.Reward R(int id, int qty, bool locked = true)
         {
             ItemDef d = Cat.Get(id);
-            return new HudState.Reward { itemId = id, icon = d?.icon ?? -1, name = d?.name ?? "", quantity = qty, locked = locked };
+            return new HudState.Reward { ItemId = id, Icon = d?.icon ?? -1, Name = d?.name ?? "", Quantity = qty, Locked = locked };
         }
 
         static HudState.Milestone M(long id, int need, int state, params HudState.Reward[] rewards)
         {
-            var m = new HudState.Milestone { id = id, need = need, state = state };
-            m.rewards.AddRange(rewards);
+            var m = new HudState.Milestone { Id = id, Need = need, State = state };
+            m.Rewards.AddRange(rewards);
             return m;
         }
 
         static void Welfare(HudState s)
         {
-            s.checkinDay = 30; s.checkedIn = false; s.luckyFlips = 2;
-            s.levelUpMilestones.Clear();
-            s.levelUpMilestones.Add(M(303, 10, 2, R(44, 25000)));
-            s.levelUpMilestones.Add(M(304, 21, 2, R(7, 1)));
-            s.levelUpMilestones.Add(M(305, 30, 2, R(0, 10), R(1, 10)));
-            s.levelUpMilestones.Add(M(306, 40, 2, R(7, 1)));
-            s.levelUpMilestones.Add(M(307, 51, 1, R(617, 1)));
-            s.levelUpMilestones.Add(M(308, 75, 0, R(419, 3)));
-            s.levelUpMilestones.Add(M(309, 101, 0, R(36, 1)));
-            s.onlineMinutes = 95;
-            s.onlineMilestones.Clear();
-            s.onlineMilestones.Add(M(47, 30, 2, R(44, 5000, false)));
-            s.onlineMilestones.Add(M(48, 60, 1, R(415, 1)));
-            s.onlineMilestones.Add(M(49, 120, 0, R(44, 10000, false)));
-            s.onlineMilestones.Add(M(50, 180, 0, R(416, 1)));
-            s.rechargeTotal = 0; s.spendTotal = 150;
-            s.rechargeMilestones.Clear();
-            s.rechargeMilestones.Add(M(1, 100, 0, R(419, 1)));
-            s.rechargeMilestones.Add(M(2, 500, 0, R(36, 1)));
-            s.spendMilestones.Clear();
-            s.spendMilestones.Add(M(3, 100, 2, R(7, 1)));
-            s.spendMilestones.Add(M(4, 300, 0, R(417, 2)));
-            s.firstChargeMilestones.Clear();
-            s.firstChargeMilestones.Add(M(1, 1, 0, R(419, 2), R(36, 1), R(7, 2)));
-            s.groupBuyers = 12; s.groupBuyUntil = "07-12-2026";
-            s.groupPacks.Clear();
+            s.CheckinDay = 30; s.CheckedIn = false; s.LuckyFlips = 2;
+            s.LevelUpMilestones.Clear();
+            s.LevelUpMilestones.Add(M(303, 10, 2, R(44, 25000)));
+            s.LevelUpMilestones.Add(M(304, 21, 2, R(7, 1)));
+            s.LevelUpMilestones.Add(M(305, 30, 2, R(0, 10), R(1, 10)));
+            s.LevelUpMilestones.Add(M(306, 40, 2, R(7, 1)));
+            s.LevelUpMilestones.Add(M(307, 51, 1, R(617, 1)));
+            s.LevelUpMilestones.Add(M(308, 75, 0, R(419, 3)));
+            s.LevelUpMilestones.Add(M(309, 101, 0, R(36, 1)));
+            s.OnlineMinutes = 95;
+            s.OnlineMilestones.Clear();
+            s.OnlineMilestones.Add(M(47, 30, 2, R(44, 5000, false)));
+            s.OnlineMilestones.Add(M(48, 60, 1, R(415, 1)));
+            s.OnlineMilestones.Add(M(49, 120, 0, R(44, 10000, false)));
+            s.OnlineMilestones.Add(M(50, 180, 0, R(416, 1)));
+            s.RechargeTotal = 0; s.SpendTotal = 150;
+            s.RechargeMilestones.Clear();
+            s.RechargeMilestones.Add(M(1, 100, 0, R(419, 1)));
+            s.RechargeMilestones.Add(M(2, 500, 0, R(36, 1)));
+            s.SpendMilestones.Clear();
+            s.SpendMilestones.Add(M(3, 100, 2, R(7, 1)));
+            s.SpendMilestones.Add(M(4, 300, 0, R(417, 2)));
+            s.FirstChargeMilestones.Clear();
+            s.FirstChargeMilestones.Add(M(1, 1, 0, R(419, 2), R(36, 1), R(7, 2)));
+            s.GroupBuyers = 12; s.GroupBuyUntil = "07-12-2026";
+            s.GroupPacks.Clear();
             for (int p = 0; p < 2; p++)
             {
-                var pack = new HudState.GroupPack { name = p == 0 ? "Gói 1" : "Gói 2", price = p == 0 ? 50 : 200, unlocked = p == 0 };
-                pack.milestones.Add(M(10 + p, 10, p == 0 ? 2 : 0, R(415, 2)));
-                pack.milestones.Add(M(20 + p, 50, 0, R(416, 2)));
-                pack.milestones.Add(M(30 + p, 100, 0, R(419, 1)));
-                s.groupPacks.Add(pack);
+                var pack = new HudState.GroupPack { Name = p == 0 ? "Gói 1" : "Gói 2", Price = p == 0 ? 50 : 200, Unlocked = p == 0 };
+                pack.Milestones.Add(M(10 + p, 10, p == 0 ? 2 : 0, R(415, 2)));
+                pack.Milestones.Add(M(20 + p, 50, 0, R(416, 2)));
+                pack.Milestones.Add(M(30 + p, 100, 0, R(419, 1)));
+                s.GroupPacks.Add(pack);
             }
-            s.giftCodes.Clear();
-            s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Quà mẫu", used = true });
-            s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU2", note = "Quà mẫu" });
+            s.GiftCodes.Clear();
+            s.GiftCodes.Add(new HudState.GiftCode { Code = "MAQUAMAU1", Note = "Quà mẫu", Used = true });
+            s.GiftCodes.Add(new HudState.GiftCode { Code = "MAQUAMAU2", Note = "Quà mẫu" });
         }
 
         static void Ranking(HudState s, CharacterRecord c)
         {
-            s.rankLists.Clear();
-            var top = new HudState.RankList { myRank = 27, myValue = c?.level ?? Level, myReachedAt = 1795440780000 };
+            s.RankLists.Clear();
+            var top = new HudState.RankList { MyRank = 27, MyValue = c?.level ?? Level, MyReachedAt = 1795440780000 };
             for (int i = 0; i < 30; i++)
-                top.rows.Add(new HudState.RankRow { rank = i + 1, id = 1000 + i, name = "NguoiChoi" + (char)('A' + i % 26) + (i >= 26 ? "2" : ""),
-                    value = 150 - i / 3, reachedAt = 1795440780000 - 3600000L * i });
-            s.rankLists.Add(top);
+                top.Rows.Add(new HudState.RankRow
+                {
+                    Rank = i + 1,
+                    Id = 1000 + i,
+                    Name = "NguoiChoi" + (char)('A' + i % 26) + (i >= 26 ? "2" : ""),
+                    Value = 150 - i / 3,
+                    ReachedAt = 1795440780000 - 3600000L * i
+                });
+            s.RankLists.Add(top);
             var clans = new HudState.RankList();
-            foreach (var cl in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
-                clans.rows.Add(new HudState.RankRow { rank = clans.rows.Count + 1, name = cl.Item1, value = cl.Item2 });
-            s.rankLists.Add(clans);
+            foreach ((string, int) cl in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
+                clans.Rows.Add(new HudState.RankRow { Rank = clans.Rows.Count + 1, Name = cl.Item1, Value = cl.Item2 });
+            s.RankLists.Add(clans);
             var chau = new HudState.RankList();
             foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
-                chau.rows.Add(new HudState.RankRow { rank = chau.rows.Count + 1, name = n + ": chưa có chủ" });
-            s.rankLists.Add(chau);
-            s.rankTab = 0;
+                chau.Rows.Add(new HudState.RankRow { Rank = chau.Rows.Count + 1, Name = n + ": chưa có chủ" });
+            s.RankLists.Add(chau);
+            s.RankTabIndex = 0;
         }
 
         static void Chat(HudState s)
         {
-            s.chatLines.Clear();
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiA", text = "ai đi Bạch Hổ không" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatSystem, text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatNear, name = "NguoiChoiB", text = "chào cả nhà" });
-            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatClan, name = "NguoiChoiC", text = "tối nay tranh châu nhé" });
+            s.ChatLines.Clear();
+            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatWorld, Name = "NguoiChoiA", Text = "ai đi Bạch Hổ không" });
+            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatSystem, Text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
+            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiB", Text = "chào cả nhà" });
+            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatClan, Name = "NguoiChoiC", Text = "tối nay tranh châu nhé" });
         }
     }
 }

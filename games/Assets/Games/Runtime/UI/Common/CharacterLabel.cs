@@ -8,37 +8,37 @@ namespace Games.UI
 {
     public sealed class CharacterLabel
     {
-        readonly RectTransform root;
-        readonly Text name, tagText;
-        readonly Image tagIcon;
-        readonly CharacterFxArt art;
-        readonly float unit;
-        ClanTag clan;
-        float centerX, frameTop;
+        readonly RectTransform _root;
+        readonly Text _name, _tagText;
+        readonly Image _tagIcon;
+        readonly CharacterFxArt _art;
+        readonly float _unit;
+        ClanTag _clan;
+        float _centerX, _frameTop;
 
         public CharacterLabel(RectTransform parent, CharacterFxArt art, float unit)
         {
-            this.art = art;
-            this.unit = unit;
-            root = UiKit.Node("Label", parent);
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-            root.sizeDelta = Vector2.zero;
-            name = MakeText("Name", TextAnchor.UpperCenter, new Vector2(0.5f, 1));
-            tagIcon = UiKit.Image("TagIcon", root, Color.white);
-            tagIcon.raycastTarget = false;
-            tagIcon.rectTransform.anchorMin = tagIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            tagIcon.rectTransform.pivot = new Vector2(0, 1);
-            tagText = MakeText("TagText", TextAnchor.UpperLeft, new Vector2(0, 1));
-            tagText.color = Rgb(LabelSpec.TagColor);
+            _art = art;
+            _unit = unit;
+            _root = UiKit.Node("Label", parent);
+            _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(0.5f, 0.5f);
+            _root.sizeDelta = Vector2.zero;
+            _name = MakeText("Name", TextAnchor.UpperCenter, new Vector2(0.5f, 1));
+            _tagIcon = UiKit.Image("TagIcon", _root, Color.white);
+            _tagIcon.raycastTarget = false;
+            _tagIcon.rectTransform.anchorMin = _tagIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _tagIcon.rectTransform.pivot = new Vector2(0, 1);
+            _tagText = MakeText("TagText", TextAnchor.UpperLeft, new Vector2(0, 1));
+            _tagText.color = Rgb(LabelSpec.TagColor);
             Show("", true, null);
         }
 
-        public RectTransform Root => root;
+        public RectTransform Root => _root;
 
         Text MakeText(string label, TextAnchor align, Vector2 pivot)
         {
-            Text t = UiKit.Label(label, root, "", Mathf.RoundToInt(LabelSpec.NameFontSize * unit), Color.white, align);
-            if (art != null && art.nameFont != null) t.font = art.nameFont;
+            Text t = UiKit.Label(label, _root, "", Mathf.RoundToInt(LabelSpec.NameFontSize * _unit), Color.white, align);
+            if (_art != null && _art.nameFont != null) t.font = _art.nameFont;
             else t.fontStyle = FontStyle.Bold;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -46,10 +46,10 @@ namespace Games.UI
             RectTransform rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = pivot;
-            rt.sizeDelta = new Vector2(0, CharacterLabelSpec.UnityTextBox * unit);
-            var shadow = t.gameObject.AddComponent<Shadow>();
+            rt.sizeDelta = new Vector2(0, CharacterLabelSpec.UnityTextBox * _unit);
+            Shadow shadow = t.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Rgb(LabelSpec.ShadowColor);
-            shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * unit;
+            shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * _unit;
             return t;
         }
 
@@ -57,27 +57,27 @@ namespace Games.UI
 
         public void Show(string text, bool self, ClanTag t)
         {
-            name.text = text ?? "";
-            name.color = Rgb(CharacterLabelLayout.NameColor(self));
-            clan = t != null && t.Visible ? t : null;
-            Sprite icon = clan != null && art != null ? art.Tag(clan.icon) : null;
-            tagIcon.sprite = icon;
-            tagIcon.enabled = clan != null && icon != null;
-            tagText.text = clan != null ? clan.name : "";
-            tagText.enabled = clan != null;
+            _name.text = text ?? "";
+            _name.color = Rgb(CharacterLabelLayout.NameColor(self));
+            _clan = t != null && t.Visible ? t : null;
+            Sprite icon = _clan != null && _art != null ? _art.Tag(_clan.icon) : null;
+            _tagIcon.sprite = icon;
+            _tagIcon.enabled = _clan != null && icon != null;
+            _tagText.text = _clan != null ? _clan.name : "";
+            _tagText.enabled = _clan != null;
             Layout();
         }
 
         public bool Visible
         {
-            get => root.gameObject.activeSelf;
-            set => root.gameObject.SetActive(value);
+            get => _root.gameObject.activeSelf;
+            set => _root.gameObject.SetActive(value);
         }
 
         public void Place(float frameCenterX, float frameTopAbove)
         {
-            centerX = frameCenterX;
-            frameTop = frameTopAbove;
+            _centerX = frameCenterX;
+            _frameTop = frameTopAbove;
             Layout();
         }
 
@@ -85,17 +85,17 @@ namespace Games.UI
         {
             const int lh = LabelSpec.NameLineHeight;
             int nameTop = CharacterLabelLayout.NameTop(0, lh);
-            Put(name.rectTransform, centerX, frameTop - nameTop);
-            if (clan == null) return;
-            int width = Mathf.RoundToInt(tagText.preferredWidth / unit);
+            Put(_name.rectTransform, _centerX, _frameTop - nameTop);
+            if (_clan == null) return;
+            int width = Mathf.RoundToInt(_tagText.preferredWidth / _unit);
             int rowTop = CharacterLabelLayout.RowTop(nameTop, lh);
-            float iconLeft = CharacterLabelLayout.IconLeft(0, width) + centerX;
-            tagIcon.rectTransform.sizeDelta = Vector2.one * (LabelSpec.IconSize * unit);
-            tagIcon.rectTransform.anchoredPosition =
-                new Vector2(iconLeft, frameTop - CharacterLabelLayout.IconTop(rowTop, lh)) * unit;
-            Put(tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + centerX, frameTop - CharacterLabelLayout.TextTop(rowTop, lh));
+            float iconLeft = CharacterLabelLayout.IconLeft(0, width) + _centerX;
+            _tagIcon.rectTransform.sizeDelta = Vector2.one * (LabelSpec.IconSize * _unit);
+            _tagIcon.rectTransform.anchoredPosition =
+                new Vector2(iconLeft, _frameTop - CharacterLabelLayout.IconTop(rowTop, lh)) * _unit;
+            Put(_tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + _centerX, _frameTop - CharacterLabelLayout.TextTop(rowTop, lh));
         }
 
-        void Put(RectTransform rt, float x, float yAbove) => rt.anchoredPosition = new Vector2(x, yAbove + CharacterLabelSpec.TextRaise) * unit;
+        void Put(RectTransform rt, float x, float yAbove) => rt.anchoredPosition = new Vector2(x, yAbove + CharacterLabelSpec.TextRaise) * _unit;
     }
 }

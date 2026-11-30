@@ -12,35 +12,35 @@ namespace Games.UI.Screens
         public static readonly Color GroupInk = UiColor.Of(Palette.Blue);
         public static readonly Color Muted = UiColor.Of(Palette.Hud.Muted);
 
-        readonly RectTransform hudRoot;
-        readonly WorldHud hud;
-        RectTransform layer;
-        GameObject current;
-        string currentName;
+        readonly RectTransform _hudRoot;
+        readonly WorldHud _hud;
+        RectTransform _layer;
+        GameObject _current;
+        string _currentName;
 
         public HudWindows(RectTransform hudRoot, WorldHud hud)
         {
-            this.hudRoot = hudRoot;
-            this.hud = hud;
+            _hudRoot = hudRoot;
+            _hud = hud;
         }
 
         RectTransform Layer
         {
             get
             {
-                if (layer == null) layer = Hu.Fill(hudRoot, "Windows");
-                layer.SetAsLastSibling();
-                return layer;
+                if (_layer == null) _layer = Hu.Fill(_hudRoot, "Windows");
+                _layer.SetAsLastSibling();
+                return _layer;
             }
         }
 
-        public string Current => current != null ? currentName : null;
+        public string Current => _current != null ? _currentName : null;
 
         public void Close()
         {
-            if (current != null) UnityEngine.Object.Destroy(current);
-            current = null;
-            currentName = null;
+            if (_current != null) UnityEngine.Object.Destroy(_current);
+            _current = null;
+            _currentName = null;
         }
 
         RectTransform Begin(string name, bool outsideCloses)
@@ -49,8 +49,8 @@ namespace Games.UI.Screens
             Image block = UiKit.Image(name, Layer, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             if (outsideCloses) Hu.Click(block, Close).transition = Selectable.Transition.None;
-            current = block.gameObject;
-            currentName = name;
+            _current = block.gameObject;
+            _currentName = name;
             return block.rectTransform;
         }
 
@@ -130,7 +130,7 @@ namespace Games.UI.Screens
         static void SetTab(Image tab, bool active)
         {
             tab.sprite = Hu.Sliced(active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice);
-            var o = tab.GetComponentInChildren<Outline>();
+            Outline o = tab.GetComponentInChildren<Outline>();
             if (o != null) o.effectColor = Color.black;
         }
 

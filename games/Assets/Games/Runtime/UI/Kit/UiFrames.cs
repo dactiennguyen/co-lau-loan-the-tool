@@ -8,17 +8,17 @@ namespace Games.UI
     {
         public Sprite[] frames = new Sprite[0];
         public float seconds = UiKitSpec.Frames.Seconds;
-        Image image;
-        float started;
+        Image _image;
+        float _started;
 
-        void Awake() => image = GetComponent<Image>();
-        void OnEnable() => started = GameClock.UnscaledTime;
+        void Awake() => _image = GetComponent<Image>();
+        void OnEnable() => _started = GameClock.UnscaledTime;
 
         void Update()
         {
-            if (image == null || frames.Length == 0) return;
-            int i = (int)((GameClock.UnscaledTime - started) / Mathf.Max(UiKitSpec.Frames.MinSeconds, seconds)) % frames.Length;
-            if (image.sprite != frames[i]) image.sprite = frames[i];
+            if (_image == null || frames.Length == 0) return;
+            int i = (int)((GameClock.UnscaledTime - _started) / Mathf.Max(UiKitSpec.Frames.MinSeconds, seconds)) % frames.Length;
+            if (_image.sprite != frames[i]) _image.sprite = frames[i];
         }
     }
 
@@ -44,7 +44,7 @@ namespace Games.UI
         {
             Sprite[] frames = Strip(sheet, frameHeight);
             Image image = Image(name, parent, Color.white, frames[0]);
-            var anim = image.gameObject.AddComponent<UiFrames>();
+            UiFrames anim = image.gameObject.AddComponent<UiFrames>();
             anim.frames = frames;
             anim.seconds = seconds;
             return image;

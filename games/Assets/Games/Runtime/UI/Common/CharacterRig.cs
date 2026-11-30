@@ -1,7 +1,7 @@
-using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,94 +10,94 @@ namespace Games.UI
 {
     public sealed class CharacterRig
     {
-        Vector2 footLeft = CharacterRigSpec.BodyFoot, footRight = CharacterRigSpec.BodyFoot;
+        Vector2 _footLeft = CharacterRigSpec.BodyFoot, _footRight = CharacterRigSpec.BodyFoot;
 
         sealed class Part
         {
-            public int id, kind;
-            public Sprite[][] sprites;
-            public Vector2[][] positions;
-            public int[][] frames;
-            public Texture2D mask;
+            public int Id, Kind;
+            public Sprite[][] Sprites;
+            public Vector2[][] Positions;
+            public int[][] Frames;
+            public Texture2D Mask;
         }
 
-        static readonly Dictionary<int, Part> cache = new Dictionary<int, Part>();
+        static readonly Dictionary<int, Part> Cache = new Dictionary<int, Part>();
 
-        readonly CharacterSheets art;
-        readonly float zoom;
-        readonly RectTransform root, canvas, parent;
-        readonly Image[] images = new Image[CharacterRigSpec.LayerCount];
-        readonly Material[] materials = new Material[CharacterRigSpec.LayerCount];
-        readonly Part[] parts = new Part[CharacterRigSpec.LayerCount];
-        readonly Dictionary<long, Texture2D> ramps = new Dictionary<long, Texture2D>();
-        CharacterChoice hairColor = new CharacterChoice(), skin = new CharacterChoice();
-        int motion;
-        int[] table = MotionSpec.Stand;
-        bool loop = true;
-        double startedAt;
-        int step = -1;
-        WeaponFxView fx;
-        int fxCode, fxFrame = -1;
-        CharacterLabel label;
+        readonly CharacterSheets _art;
+        readonly float _zoom;
+        readonly RectTransform _root, _canvas, _parent;
+        readonly Image[] _images = new Image[CharacterRigSpec.LayerCount];
+        readonly Material[] _materials = new Material[CharacterRigSpec.LayerCount];
+        readonly Part[] _parts = new Part[CharacterRigSpec.LayerCount];
+        readonly Dictionary<long, Texture2D> _ramps = new Dictionary<long, Texture2D>();
+        CharacterChoice _hairColor = new CharacterChoice(), _skin = new CharacterChoice();
+        int _motion;
+        int[] _table = MotionSpec.Stand;
+        bool _loop = true;
+        double _startedAt;
+        int _step = -1;
+        WeaponFxView _fx;
+        int _fxCode, _fxFrame = -1;
+        CharacterLabel _label;
 
         public CharacterRig(RectTransform parent, CharacterSheets art, float zoom)
         {
-            this.art = art;
-            this.zoom = zoom;
-            this.parent = parent;
-            root = UiKit.Node("Character", parent);
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-            root.sizeDelta = Vector2.zero;
-            canvas = UiKit.Node("Canvas", root);
-            canvas.anchorMin = canvas.anchorMax = new Vector2(0.5f, 0.5f);
-            canvas.pivot = new Vector2(0, 1);
-            canvas.sizeDelta = new Vector2(SpriteSpec.CanvasWidth * zoom, SpriteSpec.CanvasHeight * zoom);
+            _art = art;
+            _zoom = zoom;
+            _parent = parent;
+            _root = UiKit.Node("Character", parent);
+            _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(0.5f, 0.5f);
+            _root.sizeDelta = Vector2.zero;
+            _canvas = UiKit.Node("Canvas", _root);
+            _canvas.anchorMin = _canvas.anchorMax = new Vector2(0.5f, 0.5f);
+            _canvas.pivot = new Vector2(0, 1);
+            _canvas.sizeDelta = new Vector2(SpriteSpec.CanvasWidth * zoom, SpriteSpec.CanvasHeight * zoom);
             PlaceCanvas();
             string[] names = CharacterRigSpec.LayerNames;
-            for (int i = 0; i < images.Length; i++)
+            for (int i = 0; i < _images.Length; i++)
             {
-                images[i] = UiKit.Image(names[i], canvas, Color.white);
-                images[i].raycastTarget = false;
-                images[i].enabled = false;
+                _images[i] = UiKit.Image(names[i], _canvas, Color.white);
+                _images[i].raycastTarget = false;
+                _images[i].enabled = false;
             }
-            Ticker ticker = root.gameObject.AddComponent<Ticker>();
+            Ticker ticker = _root.gameObject.AddComponent<Ticker>();
             ticker.tick = Animate;
             ticker.dispose = Release;
         }
 
-        public RectTransform Root => root;
+        public RectTransform Root => _root;
 
-        public float StageUnit => zoom * CharacterRigSpec.SheetScale;
+        public float StageUnit => _zoom * CharacterRigSpec.SheetScale;
 
         public bool FacingRight
         {
-            get => root.localScale.x < 0;
+            get => _root.localScale.x < 0;
             set
             {
-                root.localScale = new Vector3(value ? -1 : 1, 1, 1);
+                _root.localScale = new Vector3(value ? -1 : 1, 1, 1);
                 PlaceCanvas();
             }
         }
 
         public void SetAnchor(Vector2 facingLeft, Vector2 facingRight)
         {
-            footLeft = facingLeft;
-            footRight = facingRight;
+            _footLeft = facingLeft;
+            _footRight = facingRight;
             PlaceCanvas();
         }
 
         void PlaceCanvas()
         {
-            Vector2 foot = FacingRight ? footRight : footLeft;
-            canvas.anchoredPosition = new Vector2(-foot.x * zoom, foot.y * zoom);
+            Vector2 foot = FacingRight ? _footRight : _footLeft;
+            _canvas.anchoredPosition = new Vector2(-foot.x * _zoom, foot.y * _zoom);
             PlaceLabel();
         }
 
         public float FrameCenterX => FacingRight
-            ? (footRight.x - SpriteSpec.CanvasWidth / 2f) / 2f
-            : (SpriteSpec.CanvasWidth / 2f - footLeft.x) / 2f;
+            ? (_footRight.x - SpriteSpec.CanvasWidth / 2f) / 2f
+            : (SpriteSpec.CanvasWidth / 2f - _footLeft.x) / 2f;
 
-        public float FrameTopAbove => (FacingRight ? footRight.y : footLeft.y) / 2f;
+        public float FrameTopAbove => (FacingRight ? _footRight.y : _footLeft.y) / 2f;
 
         public void Show(Appearance a, CharacterOptionSet options) => Show(new CharacterRecord { appearance = a }, options);
 
@@ -110,187 +110,187 @@ namespace Games.UI
             int gender = CharacterOptionSet.GenderOf(a);
             return new CharacterLook
             {
-                gender = gender,
-                hair = options.Get(CharacterOptionSet.Hair, a.hair, gender).sheet,
-                face = options.Get(CharacterOptionSet.Face, a.face, gender).sheet,
-                hat = c.hat,
-                clothing = c.clothing,
-                weapon = c.weapon,
-                hideHat = c.hideHat,
-                weaponLevel = c.weaponLevel,
-                weaponElement = c.weaponElement,
+                Gender = gender,
+                Hair = options.Get(CharacterOptionSet.Hair, a.hair, gender).sheet,
+                Face = options.Get(CharacterOptionSet.Face, a.face, gender).sheet,
+                Hat = c.hat,
+                Clothing = c.clothing,
+                Weapon = c.weapon,
+                HideHat = c.hideHat,
+                WeaponLevel = c.weaponLevel,
+                WeaponElement = c.weaponElement,
             };
         }
 
         public void Show(CharacterLook look, CharacterChoice hairColor, CharacterChoice skin, bool fxEnabled = true)
         {
-            this.hairColor = hairColor ?? new CharacterChoice();
-            this.skin = skin ?? new CharacterChoice();
+            _hairColor = hairColor ?? new CharacterChoice();
+            _skin = skin ?? new CharacterChoice();
             int[] ids = look.Layers();
-            for (int i = 0; i < parts.Length; i++)
+            for (int i = 0; i < _parts.Length; i++)
             {
-                parts[i] = Get(ids[i]) ?? Get(look.DefaultFor(i));
+                _parts[i] = Get(ids[i]) ?? Get(look.DefaultFor(i));
                 Paint(i);
             }
             SetWeaponFx(look.FxCode(fxEnabled));
-            Place(Mathf.Max(step, 0));
+            Place(Mathf.Max(_step, 0));
         }
 
         public void SetWeaponFx(int code)
         {
-            fxCode = code;
-            Part weapon = parts[CharacterRigSpec.WeaponSlot];
-            if (code != 0 && weapon != null && fx == null)
+            _fxCode = code;
+            Part weapon = _parts[CharacterRigSpec.WeaponSlot];
+            if (code != 0 && weapon != null && _fx == null)
             {
-                CharacterFxArt fxArt = CharacterFxArt.Load();
-                if (fxArt != null) fx = new WeaponFxView(canvas, fxArt, images[CharacterRigSpec.WeaponSlot].transform.GetSiblingIndex());
+                var fxArt = CharacterFxArt.Load();
+                if (fxArt != null) _fx = new WeaponFxView(_canvas, fxArt, _images[CharacterRigSpec.WeaponSlot].transform.GetSiblingIndex());
             }
-            fx?.Set(weapon != null ? weapon.id + CharacterRigSpec.WeaponMetaOffset : 0, code);
-            fxFrame = -1;
+            _fx?.Set(weapon != null ? weapon.Id + CharacterRigSpec.WeaponMetaOffset : 0, code);
+            _fxFrame = -1;
         }
 
-        public int WeaponFxCode => fxCode;
+        public int WeaponFxCode => _fxCode;
 
         public CharacterLabel ShowLabel(string name, bool self, ClanTag clan)
         {
-            if (label == null) label = new CharacterLabel(parent, CharacterFxArt.Load(), StageUnit);
-            label.Show(name, self, clan);
+            if (_label == null) _label = new CharacterLabel(_parent, CharacterFxArt.Load(), StageUnit);
+            _label.Show(name, self, clan);
             PlaceLabel();
-            return label;
+            return _label;
         }
 
-        void PlaceLabel() => label?.Place(FrameCenterX, FrameTopAbove);
+        void PlaceLabel() => _label?.Place(FrameCenterX, FrameTopAbove);
 
         public void Play(int motion, int[] steps, bool loop = true)
         {
-            if (motion == this.motion && steps == table) return;
-            this.motion = motion;
-            table = steps;
-            this.loop = loop;
-            startedAt = GameClock.UnscaledTimeAsDouble;
-            step = -1;
+            if (motion == _motion && steps == _table) return;
+            _motion = motion;
+            _table = steps;
+            _loop = loop;
+            _startedAt = GameClock.UnscaledTimeAsDouble;
+            _step = -1;
             Animate();
         }
 
         void Animate()
         {
-            int next = CharacterMotion.Step(table, GameClock.UnscaledTimeAsDouble - startedAt, loop);
-            if (next != step)
+            int next = CharacterMotion.Step(_table, GameClock.UnscaledTimeAsDouble - _startedAt, _loop);
+            if (next != _step)
             {
-                step = next;
-                Place(step);
+                _step = next;
+                Place(_step);
             }
-            else if (fx != null && fxCode != 0)
+            else if (_fx != null && _fxCode != 0)
             {
                 double t = GameClock.UnscaledTimeAsDouble;
                 int frame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
-                if (frame != fxFrame) PlaceFx(step);
+                if (frame != _fxFrame) PlaceFx(_step);
             }
         }
 
         void Place(int s)
         {
-            for (int i = 0; i < parts.Length; i++)
+            for (int i = 0; i < _parts.Length; i++)
             {
-                Part p = parts[i];
-                Sprite[] steps = p != null && motion < p.sprites.Length ? p.sprites[motion] : null;
+                Part p = _parts[i];
+                Sprite[] steps = p != null && _motion < p.Sprites.Length ? p.Sprites[_motion] : null;
                 Sprite sprite = steps != null && steps.Length > 0 ? steps[Mathf.Min(s, steps.Length - 1)] : null;
-                images[i].enabled = sprite != null;
+                _images[i].enabled = sprite != null;
                 if (sprite == null) continue;
-                Vector2 at = p.positions[motion][Mathf.Min(s, steps.Length - 1)];
-                images[i].sprite = sprite;
-                UiKit.Place(images[i].rectTransform, new Rect(at.x * zoom, at.y * zoom, sprite.rect.width * zoom, sprite.rect.height * zoom));
+                Vector2 at = p.Positions[_motion][Mathf.Min(s, steps.Length - 1)];
+                _images[i].sprite = sprite;
+                UiKit.Place(_images[i].rectTransform, new Rect(at.x * _zoom, at.y * _zoom, sprite.rect.width * _zoom, sprite.rect.height * _zoom));
             }
             PlaceFx(s);
         }
 
         void PlaceFx(int s)
         {
-            if (fx == null) return;
+            if (_fx == null) return;
             double t = GameClock.UnscaledTimeAsDouble;
-            fxFrame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
-            Part p = parts[CharacterRigSpec.WeaponSlot];
-            Sprite[] steps = p != null && motion < p.sprites.Length ? p.sprites[motion] : null;
-            if (fxCode == 0 || steps == null || steps.Length == 0 || !images[CharacterRigSpec.WeaponSlot].enabled)
+            _fxFrame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
+            Part p = _parts[CharacterRigSpec.WeaponSlot];
+            Sprite[] steps = p != null && _motion < p.Sprites.Length ? p.Sprites[_motion] : null;
+            if (_fxCode == 0 || steps == null || steps.Length == 0 || !_images[CharacterRigSpec.WeaponSlot].enabled)
             {
-                fx.Hide();
+                _fx.Hide();
                 return;
             }
             int k = Mathf.Min(s, steps.Length - 1);
             Sprite sprite = steps[k];
-            Vector2 at = p.positions[motion][k];
-            fx.Place(p.frames[motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t);
+            Vector2 at = p.Positions[_motion][k];
+            _fx.Place(p.Frames[_motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t);
         }
 
         Part Get(int id)
         {
-            if (id <= 0 || art == null) return null;
-            if (cache.TryGetValue(id, out Part cached)) return cached;
-            CharacterSheets.Sheet sheet = art.Find(id);
+            if (id <= 0 || _art == null) return null;
+            if (Cache.TryGetValue(id, out Part cached)) return cached;
+            CharacterSheets.Sheet sheet = _art.Find(id);
             Part part = null;
             if (sheet != null && sheet.image != null && sheet.meta != null)
             {
-                SpriteMeta meta = SpriteMeta.Parse(sheet.meta.bytes);
-                if (meta.version == CharacterRigSpec.MetaVersion)
+                var meta = SpriteMeta.Parse(sheet.meta.bytes);
+                if (meta.Version == CharacterRigSpec.MetaVersion)
                 {
                     Texture2D texture = sheet.image.texture;
                     part = new Part
                     {
-                        id = id,
-                        kind = meta.kind,
-                        mask = sheet.mask,
-                        sprites = new Sprite[meta.anims.Count][],
-                        positions = new Vector2[meta.anims.Count][],
-                        frames = new int[meta.anims.Count][],
+                        Id = id,
+                        Kind = meta.Kind,
+                        Mask = sheet.mask,
+                        Sprites = new Sprite[meta.Anims.Count][],
+                        Positions = new Vector2[meta.Anims.Count][],
+                        Frames = new int[meta.Anims.Count][],
                     };
-                    for (int a = 0; a < meta.anims.Count; a++)
+                    for (int a = 0; a < meta.Anims.Count; a++)
                     {
-                        int n = meta.anims[a].steps.Count;
-                        part.sprites[a] = new Sprite[n];
-                        part.positions[a] = new Vector2[n];
-                        part.frames[a] = new int[n];
+                        int n = meta.Anims[a].Steps.Count;
+                        part.Sprites[a] = new Sprite[n];
+                        part.Positions[a] = new Vector2[n];
+                        part.Frames[a] = new int[n];
                         for (int i = 0; i < n; i++)
                         {
                             SpriteStep st = meta.Step(a, i);
-                            part.positions[a][i] = new Vector2(st.x, st.y);
-                            part.frames[a][i] = -1;
-                            if (st.frame < 0 || st.frame >= meta.frames.Count) continue;
-                            SpriteFrame f = meta.frames[st.frame];
+                            part.Positions[a][i] = new Vector2(st.X, st.Y);
+                            part.Frames[a][i] = -1;
+                            if (st.Frame < 0 || st.Frame >= meta.Frames.Count) continue;
+                            SpriteFrame f = meta.Frames[st.Frame];
                             if (f.IsEmpty) continue;
-                            part.frames[a][i] = st.frame;
-                            var rect = new Rect(f.x, texture.height - f.y - f.height, f.width, f.height);
-                            part.sprites[a][i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), CharacterRigSpec.SpritePixelsPerUnit);
+                            part.Frames[a][i] = st.Frame;
+                            var rect = new Rect(f.X, texture.height - f.Y - f.Height, f.Width, f.Height);
+                            part.Sprites[a][i] = Sprite.Create(texture, rect, new Vector2(.5f, .5f), CharacterRigSpec.SpritePixelsPerUnit);
                         }
                     }
                 }
             }
-            cache[id] = part;
+            Cache[id] = part;
             return part;
         }
 
         void Paint(int i)
         {
-            Part p = parts[i];
-            Image image = images[i];
+            Part p = _parts[i];
+            Image image = _images[i];
             int channelId = CharacterLook.RecolorChannel(i);
             RecolorChannel channel = channelId == CharacterRigSpec.HairChannel ? RecolorChannel.Hair : RecolorChannel.Skin;
-            CharacterChoice choice = channel == RecolorChannel.Hair ? hairColor : skin;
-            if (p == null || channelId == 0 || art == null || art.recolor == null || p.mask == null
+            CharacterChoice choice = channel == RecolorChannel.Hair ? _hairColor : _skin;
+            if (p == null || channelId == 0 || _art == null || _art.recolor == null || p.Mask == null
                 || !choice.Recolors || !Recolor.Changes(channel, choice.palette[0]))
             {
                 image.material = null;
                 return;
             }
-            if (materials[i] == null) materials[i] = new Material(art.recolor) { name = image.name + " Recolor" };
-            materials[i].SetTexture(CharacterRigSpec.MaskProperty, p.mask);
-            materials[i].SetTexture(CharacterRigSpec.RampProperty, Ramp(channel, choice.palette[0]));
-            image.material = materials[i];
+            if (_materials[i] == null) _materials[i] = new Material(_art.recolor) { name = image.name + " Recolor" };
+            _materials[i].SetTexture(CharacterRigSpec.MaskProperty, p.Mask);
+            _materials[i].SetTexture(CharacterRigSpec.RampProperty, Ramp(channel, choice.palette[0]));
+            image.material = _materials[i];
         }
 
         Texture2D Ramp(RecolorChannel channel, uint target)
         {
             long key = ((long)channel << 32) | (target & 0xFFFFFF);
-            if (ramps.TryGetValue(key, out Texture2D ramp)) return ramp;
+            if (_ramps.TryGetValue(key, out Texture2D ramp)) return ramp;
             uint[] colors = Recolor.Ramp(channel, target);
             var pixels = new Color32[colors.Length];
             for (int i = 0; i < colors.Length; i++)
@@ -303,22 +303,22 @@ namespace Games.UI
             };
             ramp.SetPixels32(pixels);
             ramp.Apply(false, true);
-            ramps[key] = ramp;
+            _ramps[key] = ramp;
             return ramp;
         }
 
         void Release()
         {
-            for (int i = 0; i < materials.Length; i++)
+            for (int i = 0; i < _materials.Length; i++)
             {
-                if (materials[i] != null) Free(materials[i]);
-                materials[i] = null;
+                if (_materials[i] != null) Free(_materials[i]);
+                _materials[i] = null;
             }
-            foreach (Texture2D t in ramps.Values)
+            foreach (Texture2D t in _ramps.Values)
                 if (t != null) Free(t);
-            ramps.Clear();
-            fx?.Release(Free);
-            fx = null;
+            _ramps.Clear();
+            _fx?.Release(Free);
+            _fx = null;
         }
 
         static void Free(Object o)

@@ -1,8 +1,9 @@
-using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Games.Core.Art;
+using Games.Core.Specs;
 using Games.Core.World;
 using NUnit.Framework;
 
@@ -16,7 +17,7 @@ namespace Games.Tests
 
         static MapData OfflineM1()
         {
-            var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");
+            UnityEngine.TextAsset asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>("OfflineMap");
             Assert.NotNull(asset, "Resources/OfflineMap.bytes (npm run export:maps)");
             return MapPacket.Read(asset.bytes);
         }
@@ -25,18 +26,18 @@ namespace Games.Tests
         public void Npc_fx_of_Huong_Lao_has_two_frames_and_a_breathing_action()
         {
             FxSheet fx = ReadFx("npcs/110029.fx.bytes");
-            Assert.AreEqual(110020, fx.sheet, "mã tấm = tên ảnh");
-            Assert.AreEqual(128, fx.width);
-            Assert.AreEqual(275, fx.height);
-            Assert.AreEqual(2, fx.frames.Length);
-            Assert.AreEqual(new FxFrame(0, 139, 94, 136), fx.frames[1]);
+            Assert.AreEqual(110020, fx.Sheet, "mã tấm = tên ảnh");
+            Assert.AreEqual(128, fx.Width);
+            Assert.AreEqual(275, fx.Height);
+            Assert.AreEqual(2, fx.Frames.Length);
+            Assert.AreEqual(new FxFrame(0, 139, 94, 136), fx.Frames[1]);
             FxAction idle = fx.Action(0);
-            Assert.AreEqual(94, idle.width);
-            Assert.AreEqual(138, idle.height);
-            Assert.AreEqual(0, idle.anchor, "NPC neo trên-trái");
-            Assert.IsTrue(idle.loop);
-            Assert.AreEqual(new FxPiece(0, 1, 2), idle.steps[0][0]);
-            Assert.AreEqual(new FxPiece(1, 0, 4), idle.steps[1][0]);
+            Assert.AreEqual(94, idle.Width);
+            Assert.AreEqual(138, idle.Height);
+            Assert.AreEqual(0, idle.Anchor, "NPC neo trên-trái");
+            Assert.IsTrue(idle.Loop);
+            Assert.AreEqual(new FxPiece(0, 1, 2), idle.Steps[0][0]);
+            Assert.AreEqual(new FxPiece(1, 0, 4), idle.Steps[1][0]);
             Assert.AreEqual(18, idle.Length);
             Assert.AreEqual(0, idle.StepAt(9));
             Assert.AreEqual(1, idle.StepAt(10));
@@ -54,8 +55,8 @@ namespace Games.Tests
                 if (!Directory.Exists(full)) continue;
                 foreach (string f in Directory.GetFiles(full, "*.fx.bytes"))
                 {
-                    FxSheet fx = FxSheet.Read(File.ReadAllBytes(f));
-                    Assert.Greater(fx.frames.Length, 0, f);
+                    var fx = FxSheet.Read(File.ReadAllBytes(f));
+                    Assert.Greater(fx.Frames.Length, 0, f);
                     count++;
                 }
             }
@@ -67,7 +68,7 @@ namespace Games.Tests
         {
             byte[] good = File.ReadAllBytes(Assets("npcs/110029.fx.bytes"));
             Assert.Throws<FormatException>(() => FxSheet.Read(good[..^1]));
-            var padded = new byte[good.Length + 1];
+            byte[] padded = new byte[good.Length + 1];
             good.CopyTo(padded, 0);
             Assert.Throws<FormatException>(() => FxSheet.Read(padded));
         }
@@ -76,13 +77,13 @@ namespace Games.Tests
         public void Mob_fx_actions_anchor_at_the_bottom_and_the_death_blink_does_not_loop()
         {
             FxSheet chicken = ReadFx("mobs/100009.fx.bytes");
-            Assert.AreEqual(100000, chicken.sheet, "Gà Điên: tấm 100000 + .fx 100009");
+            Assert.AreEqual(100000, chicken.Sheet, "Gà Điên: tấm 100000 + .fx 100009");
             FxAction idle = chicken.Action(0);
-            Assert.AreEqual(FxAction.Bottom | FxAction.Left, idle.anchor);
+            Assert.AreEqual(FxAction.Bottom | FxAction.Left, idle.Anchor);
             int[] expected = { 0, 1, 2, 1 };
             for (int i = 0; i < 4; i++) Assert.AreEqual(expected[i], idle.StepAt(i * 7 + 3));
             FxAction death = chicken.Action(4);
-            Assert.IsFalse(death.loop);
+            Assert.IsFalse(death.Loop);
             Assert.AreEqual(-1, death.StepAt(1), "nháy: nhịp −1 không vẽ");
             Assert.AreEqual(death.StepAt(death.Length - 1), death.StepAt(1000), "không lặp: dừng ở nhịp cuối");
             Assert.AreEqual((10, 30 - 71), idle.Origin(10, 30, 2), "đáy: trừ cả cao của hộp đã chia 2");
@@ -91,11 +92,11 @@ namespace Games.Tests
         [Test]
         public void Anchor_flags_move_the_box_like_sqdx()
         {
-            var a = new FxAction { width = 100, height = 60, anchor = FxAction.HCenter | FxAction.VCenter };
+            var a = new FxAction { Width = 100, Height = 60, Anchor = FxAction.HCenter | FxAction.VCenter };
             Assert.AreEqual((50, 70), a.Origin(100, 100));
-            a.anchor = FxAction.Right | FxAction.Bottom;
+            a.Anchor = FxAction.Right | FxAction.Bottom;
             Assert.AreEqual((0, 40), a.Origin(100, 100));
-            a.anchor = 0;
+            a.Anchor = 0;
             Assert.AreEqual((100, 100), a.Origin(100, 100));
         }
 
@@ -104,8 +105,8 @@ namespace Games.Tests
         {
             FxSheet fx = ReadFx("vfx/battle/9206.fx.bytes");
             FxAction spin = fx.Action(0);
-            Assert.AreEqual(82, spin.width);
-            Assert.AreEqual(4, spin.steps.Length);
+            Assert.AreEqual(82, spin.Width);
+            Assert.AreEqual(4, spin.Steps.Length);
             int[] steps = { 0, 0, 1, 1, 2, 2, 3, 3, 0 };
             for (int t = 0; t < steps.Length; t++) Assert.AreEqual(steps[t], spin.StepAt(t));
         }
@@ -123,7 +124,7 @@ namespace Games.Tests
                 ("Pháp sư", 728, 544, 102, 172, 1043, 722, 51),
                 ("Ngọc Nga", 931, 576, 96, 154, 1349, 779, 48),
             };
-            foreach (var n in live)
+            foreach ((string name, int feetX, int feetY, int w, int h, int A, int B, int C) n in live)
             {
                 (int left, int top) = NpcPlacement.Sprite(n.feetX, n.feetY, n.w, n.h);
                 Assert.AreEqual(n.A, left, n.name + " A");
@@ -168,13 +169,13 @@ namespace Games.Tests
         {
             MapData m1 = OfflineM1();
             var lanes = new MobLanes(m1.layout);
-            var json = UnityEngine.Resources.Load<UnityEngine.TextAsset>("MapEntities");
+            UnityEngine.TextAsset json = UnityEngine.Resources.Load<UnityEngine.TextAsset>("MapEntities");
             Assert.NotNull(json, "Resources/MapEntities.json (npm run export:entities)");
             int m1At = json.text.IndexOf("\"code\": \"M1\"", StringComparison.Ordinal);
             Assert.GreaterOrEqual(m1At, 0);
             int from = json.text.IndexOf("\"spawns\"", m1At, StringComparison.Ordinal);
             string m1Text = json.text.Substring(from, json.text.IndexOf("\"bosses\"", from, StringComparison.Ordinal) - from);
-            var tiles = System.Text.RegularExpressions.Regex.Matches(m1Text, "\"col\": (\\d+),\\s*\"row\": (\\d+)");
+            MatchCollection tiles = System.Text.RegularExpressions.Regex.Matches(m1Text, "\"col\": (\\d+),\\s*\"row\": (\\d+)");
             int spawns = 0;
             foreach (System.Text.RegularExpressions.Match t in tiles)
             {
@@ -188,7 +189,7 @@ namespace Games.Tests
         [Test]
         public void Spawned_box_sits_on_the_tile_like_sqir_spawn()
         {
-            MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobSpec.Walker.DirRight);
+            var w = MobWalker.AtTile(5, 10, 70, 71, 4, MobSpec.Walker.DirRight);
             Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
             Assert.AreEqual(10 * 48 + 48 - 71, w.B, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
             Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
@@ -226,7 +227,7 @@ namespace Games.Tests
             bool turned = false;
             for (int i = 0; i < cells.Count; i++)
             {
-                MobWalker w = MobWalker.AtTile(cells[i].col, cells[i].row, 70, 71, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i);
+                var w = MobWalker.AtTile(cells[i].col, cells[i].row, 70, 71, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i);
                 CollectionAssert.Contains(new[] { 3, 4, 6 }, w.Speed, "d(2…4)");
                 int dir = w.Dir, row = w.Row;
                 for (int t = 0; t < 3000; t++)

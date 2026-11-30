@@ -8,9 +8,9 @@ namespace Games.UI.Screens
 {
     public sealed class SplashScreen : UiScreen
     {
-        Image fill;
-        Text status;
-        float started;
+        Image _fill;
+        Text _status;
+        float _started;
 
         protected override void Build(RectTransform root)
         {
@@ -28,22 +28,22 @@ namespace Games.UI.Screens
 
             Image bar = UiKit.Image("Bar", root, Theme.field, UiKit.Rounded);
             UiKit.Center(bar.rectTransform, Spec.BarSize, Spec.BarOffset);
-            fill = UiKit.Image("Fill", bar.transform, Theme.primary, UiKit.Rounded);
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = new Vector2(0, 1);
-            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            _fill = UiKit.Image("Fill", bar.transform, Theme.primary, UiKit.Rounded);
+            _fill.rectTransform.anchorMin = Vector2.zero;
+            _fill.rectTransform.anchorMax = new Vector2(0, 1);
+            _fill.rectTransform.offsetMin = _fill.rectTransform.offsetMax = Vector2.zero;
 
-            status = UiKit.Label("Status", root, "Đang tải…", Spec.StatusFont, Theme.muted, TextAnchor.MiddleCenter);
-            UiKit.Center(status.rectTransform, Spec.StatusSize, Spec.StatusOffset);
+            _status = UiKit.Label("Status", root, "Đang tải…", Spec.StatusFont, Theme.muted, TextAnchor.MiddleCenter);
+            UiKit.Center(_status.rectTransform, Spec.StatusSize, Spec.StatusOffset);
         }
 
-        public override void OnShow() => started = GameClock.Time;
+        public override void OnShow() => _started = GameClock.Time;
 
         protected override void Update()
         {
-            float p = Mathf.Clamp01((GameClock.Time - started) / Spec.Duration);
-            fill.rectTransform.anchorMax = new Vector2(p, 1);
-            status.text = p < Spec.LoadingDataUntil ? "Đang tải dữ liệu…" : p < 1 ? "Đang kết nối…" : "Xong";
+            float p = Mathf.Clamp01((GameClock.Time - _started) / Spec.Duration);
+            _fill.rectTransform.anchorMax = new Vector2(p, 1);
+            _status.text = p < Spec.LoadingDataUntil ? "Đang tải dữ liệu…" : p < 1 ? "Đang kết nối…" : "Xong";
             if (p >= 1) App.Show<LoginScreen>();
         }
     }

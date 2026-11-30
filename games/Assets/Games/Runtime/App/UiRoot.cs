@@ -21,7 +21,7 @@ namespace Games
         static void EnsureCamera()
         {
             if (Camera.main != null) return;
-            var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
+            Camera cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
             cam.tag = "MainCamera";
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = UiKit.Theme.background;

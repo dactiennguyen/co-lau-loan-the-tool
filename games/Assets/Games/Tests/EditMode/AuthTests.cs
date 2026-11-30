@@ -14,8 +14,12 @@ namespace Games.Tests
             string fullName = "Nguyễn Văn An", string phone = "0385123456", DateTime? birth = null) =>
             new RegisterForm
             {
-                username = username, password = password, confirm = confirm ?? password,
-                fullName = fullName, phone = phone, birthDate = birth ?? new DateTime(2000, 1, 15),
+                Username = username,
+                Password = password,
+                Confirm = confirm ?? password,
+                FullName = fullName,
+                Phone = phone,
+                BirthDate = birth ?? new DateTime(2000, 1, 15),
             };
 
         static AuthResult Register(LocalAuthService auth, RegisterForm f) => auth.Register(f).GetAwaiter().GetResult();
@@ -128,7 +132,7 @@ namespace Games.Tests
         [Test]
         public void The_creation_screen_has_six_rows_in_the_game_order()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             CollectionAssert.AreEqual(new[] { "Giới Tính", "Khuôn Mặt", "Kiểu Tóc", "Màu Da", "Màu Tóc", "Hệ" }, CharacterOptionSpec.Titles);
             Assert.AreEqual("Nam", o.Get(CharacterOptionSet.Gender, 0).name);
             Assert.AreEqual("Nữ", o.Get(CharacterOptionSet.Gender, 1).name);
@@ -144,7 +148,7 @@ namespace Games.Tests
         [Test]
         public void Options_are_the_s2c8_of_an_account_without_character()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             int m = CharacterChoice.Male, f = CharacterChoice.Female;
             CollectionAssert.AreEqual(new[] { "Khôi Ngô", "Vui Vẻ", "Chất Phác", "Đa Nghi", "Kiên Định" }, Names(o, CharacterOptionSet.Face, m));
             CollectionAssert.AreEqual(new[] { "Dễ Thương", "Chất Phác", "Vui Vẻ", "Kiên Định", "Ngây Thơ" }, Names(o, CharacterOptionSet.Face, f));

@@ -18,24 +18,24 @@ namespace Games.UI
 
     public sealed class InputStyle
     {
-        public Sprite sprite;
-        public Color background = Color.white;
-        public float pixelsPerUnitMultiplier = 1;
-        public Color? border;
-        public float height;
+        public Sprite Sprite;
+        public Color Background = Color.white;
+        public float PixelsPerUnitMultiplier = 1;
+        public Color? Border;
+        public float Height;
 
-        public Font font;
-        public int fontSize = UiKitSpec.Input.FontSize;
-        public Color text = UiColor.Of(Palette.Black);
-        public Color placeholder = Color.gray;
-        public FontStyle placeholderStyle = FontStyle.Normal;
-        public Vector2 padding = UiKitSpec.Input.Padding;
-        public bool truncate;
+        public Font Font;
+        public int FontSize = UiKitSpec.Input.FontSize;
+        public Color Text = UiColor.Of(Palette.Black);
+        public Color Placeholder = Color.gray;
+        public FontStyle PlaceholderStyle = FontStyle.Normal;
+        public Vector2 Padding = UiKitSpec.Input.Padding;
+        public bool Truncate;
 
-        public Color caret = UiColor.Of(Palette.Black);
-        public Color selection = UiKitSpec.Input.Selection;
-        public Selectable.Transition transition = Selectable.Transition.ColorTint;
-        public ColorBlock? colors;
+        public Color Caret = UiColor.Of(Palette.Black);
+        public Color Selection = UiKitSpec.Input.Selection;
+        public Selectable.Transition Transition = Selectable.Transition.ColorTint;
+        public ColorBlock? Colors;
 
         public InputStyle Clone() => (InputStyle)MemberwiseClone();
 
@@ -44,15 +44,15 @@ namespace Games.UI
             Theme t = UiKit.Theme;
             return new InputStyle
             {
-                sprite = t.fieldSprite != null ? t.fieldSprite : UiKit.Rounded,
-                background = t.field,
-                border = t.fieldBorder,
-                height = UiKitSpec.Input.DefaultHeight,
-                text = t.text,
-                placeholder = t.muted,
-                placeholderStyle = FontStyle.Italic,
-                caret = t.text,
-                selection = new Color(t.primary.r, t.primary.g, t.primary.b, UiKitSpec.Input.DefaultSelectionAlpha),
+                Sprite = t.fieldSprite != null ? t.fieldSprite : UiKit.Rounded,
+                Background = t.field,
+                Border = t.fieldBorder,
+                Height = UiKitSpec.Input.DefaultHeight,
+                Text = t.text,
+                Placeholder = t.muted,
+                PlaceholderStyle = FontStyle.Italic,
+                Caret = t.text,
+                Selection = new Color(t.primary.r, t.primary.g, t.primary.b, UiKitSpec.Input.DefaultSelectionAlpha),
             };
         }
     }

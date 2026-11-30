@@ -9,12 +9,12 @@ namespace Games.UI.Screens
 
         public sealed class ChatLine
         {
-            public int channel;
-            public string name = "", text = "";
+            public int Channel;
+            public string Name = "", Text = "";
         }
 
-        public List<ChatLine> chatLines = new List<ChatLine>();
-        public int worldChatPrice = 1;
-        public bool hideWorldChat;
+        public List<ChatLine> ChatLines = new List<ChatLine>();
+        public int WorldChatPrice = 1;
+        public bool HideWorldChat;
     }
 }

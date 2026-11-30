@@ -12,7 +12,7 @@ namespace Games.UI.Screens
     {
         public void Market()
         {
-            HudState s = hud.State;
+            HudState s = _hud.State;
             RectTransform f = Dialog("Market", "Chợ trời", MarketSpec.Box);
             RectTransform page = Hu.Node(f, "Page", 0, 0, MarketSpec.Box.width, MarketSpec.Box.height);
 
@@ -22,9 +22,9 @@ namespace Games.UI.Screens
                 if (tab == 0) MarketBuy(page, s);
                 else if (tab == 1) MarketSell(page, s);
                 else MarketSelling(page, s);
-                Money(page, HudCommonSpec.Xu, Dots(s.xu), MarketSpec.Money.XuX);
-                Money(page, HudCommonSpec.XuLock, Dots(s.xuLock), MarketSpec.Money.XuLockX);
-                Money(page, HudCommonSpec.Gold, Dots(s.luong), MarketSpec.Money.GoldX);
+                Money(page, HudCommonSpec.Xu, Dots(s.Xu), MarketSpec.Money.XuX);
+                Money(page, HudCommonSpec.XuLock, Dots(s.XuLock), MarketSpec.Money.XuLockX);
+                Money(page, HudCommonSpec.Gold, Dots(s.Luong), MarketSpec.Money.GoldX);
             }
 
             string[] names = { "Mua", "Bán", "Đang bán" };
@@ -59,7 +59,7 @@ namespace Games.UI.Screens
             content.anchoredPosition = Vector2.zero;
             float total = step * (labels.Length - 1) + chipW;
             content.sizeDelta = new Vector2(Mathf.Max(total, w) * HudStageSpec.Scale, h * HudStageSpec.Scale);
-            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;
             scroll.vertical = false;
@@ -83,29 +83,29 @@ namespace Games.UI.Screens
 
         void MarketBuy(RectTransform page, HudState s)
         {
-            var cats = new string[s.marketCategories.Count];
-            for (int i = 0; i < cats.Length; i++) cats[i] = s.marketCategories[i].name;
+            string[] cats = new string[s.MarketCategories.Count];
+            for (int i = 0; i < cats.Length; i++) cats[i] = s.MarketCategories[i].Name;
             if (cats.Length > 0)
             {
                 Rect r = MarketSpec.Chips.Row;
-                ChipRow(page, cats, Mathf.Clamp(s.marketCategory, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
-                    MarketSpec.Chips.Step, k => { s.marketCategory = k; UiKit.Toast(page, Offline); });
+                ChipRow(page, cats, Mathf.Clamp(s.MarketCategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
+                    MarketSpec.Chips.Step, k => { s.MarketCategoryIndex = k; UiKit.Toast(page, Offline); });
             }
-            MarketList(page, s.marketItems, MarketSpec.BuyTop, MarketSpec.BuyH, "Chưa có vật phẩm nào.");
+            MarketList(page, s.MarketItems, MarketSpec.BuyTop, MarketSpec.BuyH, "Chưa có vật phẩm nào.");
             PageRow(page, s);
         }
 
         void PageRow(RectTransform page, HudState s)
         {
-            Label(page, "PageNo", $"Trang {s.marketPage}/{Mathf.Max(1, s.marketPages)}", MarketSpec.Pages.NumberSize, GdxRed, false,
+            Label(page, "PageNo", $"Trang {s.MarketPage}/{Mathf.Max(1, s.MarketPages)}", MarketSpec.Pages.NumberSize, GdxRed, false,
                 TextAnchor.MiddleCenter, MarketSpec.Pages.Number);
-            if (s.marketPage > 1)
+            if (s.MarketPage > 1)
             {
                 Image prev = Hu.Img(page, "Prev", MarketSpec.Pages.Arrow, MarketSpec.Pages.Prev);
                 Hu.FlipX(prev.rectTransform);
                 Hu.Click(prev, () => UiKit.Toast(page, Offline));
             }
-            if (s.marketPage < s.marketPages)
+            if (s.MarketPage < s.MarketPages)
                 Hu.Click(Hu.Img(page, "Next", MarketSpec.Pages.Arrow, MarketSpec.Pages.Next), () => UiKit.Toast(page, Offline));
             Btn(page, "Làm mới", true, MarketSpec.Pages.Refresh, () => UiKit.Toast(page, Offline));
         }
@@ -117,19 +117,19 @@ namespace Games.UI.Screens
             Panel(page, "Bag", MarketSpec.Sell.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
             int cols = (int)((MarketSpec.Sell.GridW - 2 * MarketSpec.Sell.GridPad + MarketSpec.Sell.CellGap) / step);
-            int slots = Mathf.Max(s.bagOpen, MarketSpec.Sell.MinSlots);
+            int slots = Mathf.Max(s.BagOpen, MarketSpec.Sell.MinSlots);
             for (int i = 0; i < slots; i++)
             {
                 float x = MarketSpec.Sell.GridX + MarketSpec.Sell.GridPad + step * (i % cols),
                     y = MarketSpec.Sell.GridY + MarketSpec.Sell.GridTopPad + step * (i / cols);
-                if (i < s.bagOpen) Card(page, "Slot " + i, HudCommonSpec.RowCard, x, y, cell, cell);
+                if (i < s.BagOpen) Card(page, "Slot " + i, HudCommonSpec.RowCard, x, y, cell, cell);
                 else Hu.Img(page, "Slot " + i, ListSpec.SlotLocked, x, y, cell, cell);
             }
         }
 
         void MarketSelling(RectTransform page, HudState s)
         {
-            MarketList(page, s.marketSelling, MarketSpec.SellingTop, MarketSpec.SellingH, "Bạn chưa ký gửi vật phẩm nào.", true);
+            MarketList(page, s.MarketSelling, MarketSpec.SellingTop, MarketSpec.SellingH, "Bạn chưa ký gửi vật phẩm nào.", true);
             PageRow(page, s);
         }
 
@@ -147,13 +147,13 @@ namespace Games.UI.Screens
                 HudState.MarketItem it = items[i];
                 Image row = Card(rows, "Item " + i, HudCommonSpec.RowCard, i % cols == 0 ? MarketSpec.List.LeftX : MarketSpec.List.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), MarketSpec.List.CardW, MarketSpec.List.CardH);
-                ItemCell(row.transform, "Cell", it.icon, it.name, it.quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize);
-                Label(row.transform, "Name", it.name, MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
-                Text price = Label(row.transform, "Price", "Giá: " + Dots(it.price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
+                ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize);
+                Label(row.transform, "Name", it.Name, MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
+                Text price = Label(row.transform, "Price", "Giá: " + Dots(it.Price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
                     MarketSpec.List.Price);
                 Hu.Img(row.transform, "Xu", HudCommonSpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
-                string time = mine && string.IsNullOrEmpty(it.timeLeft) ? "Hết hạn, sẽ về hộp thư" : it.timeLeft;
+                string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? "Hết hạn, sẽ về hộp thư" : it.TimeLeft;
                 Label(row.transform, "Time", time, MarketSpec.List.TextSize, SqbOrange, false, TextAnchor.MiddleRight, MarketSpec.List.Time);
                 if (mine) Btn(row.transform, "Rút về", false, MarketSpec.List.Withdraw, () => UiKit.Toast(page, Offline));
             }

@@ -1,0 +1,129 @@
+root = true
+
+[*.cs]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+tab_width = 4
+
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+csharp_indent_case_contents = true
+csharp_indent_case_contents_when_block = false
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_parentheses = false
+csharp_space_before_colon_in_inheritance_clause = true
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
+csharp_space_between_method_declaration_name_and_open_parenthesis = false
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_method_call_empty_parameter_list_parentheses = false
+csharp_space_between_method_call_name_and_opening_parenthesis = false
+csharp_space_after_comma = true
+csharp_space_before_comma = false
+csharp_space_after_dot = false
+csharp_space_before_dot = false
+csharp_space_after_semicolon_in_for_statement = true
+csharp_space_before_semicolon_in_for_statement = false
+csharp_space_around_declaration_statements = false
+csharp_space_before_open_square_brackets = false
+csharp_space_between_empty_square_brackets = false
+csharp_space_between_square_brackets = false
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_using_directive_placement = outside_namespace:warning
+csharp_style_namespace_declarations = block_scoped:suggestion
+
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = false:warning
+
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+dotnet_style_predefined_type_for_member_access = true:warning
+dotnet_style_require_accessibility_modifiers = omit_if_default:suggestion
+dotnet_style_readonly_field = true:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:silent
+csharp_style_expression_bodied_properties = true:silent
+dotnet_diagnostic.IDE0005.severity = suggestion
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.interface_prefix.capitalization = pascal_case
+dotnet_naming_style.interface_prefix.required_prefix = I
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.types.applicable_kinds = class, struct, enum, delegate
+dotnet_naming_symbols.members.applicable_kinds = method, property, event, local_function
+dotnet_naming_symbols.const_fields.applicable_kinds = field
+dotnet_naming_symbols.const_fields.required_modifiers = const
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+dotnet_naming_symbols.public_fields.applicable_kinds = field
+dotnet_naming_symbols.public_fields.applicable_accessibilities = public, internal, protected_internal
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, protected, private_protected
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+
+dotnet_naming_rule.interfaces_rule.symbols = interfaces
+dotnet_naming_rule.interfaces_rule.style = interface_prefix
+dotnet_naming_rule.interfaces_rule.severity = warning
+dotnet_naming_rule.types_rule.symbols = types
+dotnet_naming_rule.types_rule.style = pascal_case
+dotnet_naming_rule.types_rule.severity = warning
+dotnet_naming_rule.members_rule.symbols = members
+dotnet_naming_rule.members_rule.style = pascal_case
+dotnet_naming_rule.members_rule.severity = warning
+dotnet_naming_rule.const_fields_rule.symbols = const_fields
+dotnet_naming_rule.const_fields_rule.style = pascal_case
+dotnet_naming_rule.const_fields_rule.severity = warning
+dotnet_naming_rule.static_readonly_fields_rule.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_fields_rule.style = pascal_case
+dotnet_naming_rule.static_readonly_fields_rule.severity = warning
+dotnet_naming_rule.public_fields_rule.symbols = public_fields
+dotnet_naming_rule.public_fields_rule.style = pascal_case
+dotnet_naming_rule.public_fields_rule.severity = warning
+dotnet_naming_rule.private_fields_rule.symbols = private_fields
+dotnet_naming_rule.private_fields_rule.style = underscore_camel_case
+dotnet_naming_rule.private_fields_rule.severity = warning
+dotnet_naming_rule.parameters_and_locals_rule.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_rule.style = camel_case
+dotnet_naming_rule.parameters_and_locals_rule.severity = warning
+
+# Serialization contracts keep their field names: Unity-serialized fields of MonoBehaviour and
+# ScriptableObject classes (public or [SerializeField]), fields of [Serializable] and JsonUtility
+# types, and the map and item catalog records. These files hold such types.
+[Assets/Games/{Core/Ai/MobAi.cs,Core/Art/CharacterLabelLayout.cs,Core/Auth/AuthService.cs,Core/Auth/CharacterOptions.cs,Core/Items/ItemCatalog.cs,Core/World/MapData.cs,Runtime/App/FileAccountStore.cs,Runtime/App/GameApp.cs,Runtime/Controls/VirtualButton.cs,Runtime/Controls/VirtualJoystick.cs,Runtime/UI/Common/CharacterFxArt.cs,Runtime/UI/Common/CharacterRig.cs,Runtime/UI/Common/CharacterSheets.cs,Runtime/UI/Common/ItemArt.cs,Runtime/UI/Common/WeaponFxView.cs,Runtime/UI/Kit/ThemeLoader.cs,Runtime/UI/Kit/UiFrames.cs,Runtime/UI/Kit/UiKit.Dialogs.cs,Runtime/UI/Kit/UiKit.cs,Runtime/UI/Screens/Auth/AuthArtwork.cs,Runtime/UI/Screens/CharacterCreate/CharacterCreateArt.cs,Runtime/UI/Screens/Login/LoginArt.cs,Runtime/UI/Screens/Register/RegisterArt.cs,Runtime/UI/Screens/World/AttackArt.cs,Runtime/UI/Screens/World/Hud/HudArt.cs,Runtime/UI/Screens/World/Hud/HudUi.cs,Runtime/UI/Screens/World/Hud/Windows/GuideData.cs,Runtime/UI/Screens/World/Hud/WorldHud.cs,Runtime/UI/Screens/World/MapArt.cs,Runtime/UI/Screens/World/MapEntityArt.cs}]
+dotnet_naming_rule.public_fields_rule.severity = none
+
+# Private [SerializeField] fields.
+[Assets/Games/Runtime/Controls/VirtualJoystick.cs]
+dotnet_naming_rule.private_fields_rule.severity = none
+
+# NUnit test names are sentences.
+[Assets/Games/Tests/**.cs]
+dotnet_naming_rule.members_rule.severity = none

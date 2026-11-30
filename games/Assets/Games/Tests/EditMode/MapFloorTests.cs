@@ -22,7 +22,7 @@ namespace Games.Tests
             foreach (string f in System.IO.Directory.GetFiles(dir, "*.bin"))
             {
                 maps++;
-                MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
+                var l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
                 float h = l.rows * 48f, w = l.cols * 48f;
                 foreach (int dirX in new[] { 1, -1 })
                     for (int start = 0; start < l.cols; start += 3)
@@ -50,7 +50,7 @@ namespace Games.Tests
             if (!System.IO.Directory.Exists(dir)) Assert.Ignore("Không thấy " + dir + " (đặt CLLT_MAPS_DIR)");
             foreach (string name in new[] { "M1", "M15", "M24", "M7" })
             {
-                MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir, name + ".bin")));
+                var l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir, name + ".bin")));
                 int ok = 0, tried = 0;
                 for (int start = 3; start < l.cols - 3; start += 7)
                 {
@@ -73,7 +73,7 @@ namespace Games.Tests
         {
             string file = System.IO.Path.Combine(MapsDir(), "M1.bin");
             if (!System.IO.File.Exists(file)) Assert.Ignore("Không thấy " + file + " (đặt CLLT_MAPS_DIR)");
-            MapLayout l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
+            var l = MapLayout.ReadFile(System.IO.File.ReadAllBytes(file));
             Assert.AreEqual((27, 26, 15), (l.Type(22, 38), l.Type(21, 39), l.Type(22, 39)), "đáy thung lũng, ô mép bậc, khoảng trống dưới bậc");
             var b = new PlatformBody(l, 36 * 48 + 24, 22 * 48);
             Assert.AreEqual(MoveState.Stand, b.State);

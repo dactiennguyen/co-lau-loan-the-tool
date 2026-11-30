@@ -13,7 +13,7 @@ namespace Games.UI.Screens
             Image bg = Hu.Img(root, "Background", HudFrameSpec.FullScreen.Background, 0, 0, 0, 0);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
-            var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
+            AspectRatioFitter fit = bg.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = HudFrameSpec.FullScreen.Aspect;
             Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect, Edge.T);

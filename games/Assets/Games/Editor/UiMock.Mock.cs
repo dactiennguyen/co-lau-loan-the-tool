@@ -21,7 +21,7 @@ namespace Games.EditorTools
         {
             if (!MockScreens.Contains(name)) return false;
             WorldScreen screen = app.Get<WorldScreen>();
-            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+            var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             MockWorld.Forget(hud.State);
             hud.CloseAll();
             foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
@@ -48,7 +48,7 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-item-phone":
-                    hud.State.equipped[4] = new Games.Core.Items.ItemStack { itemId = 286, element = 2, plus = 6, quality = 1, durability = 34, locked = true }
+                    hud.State.Equipped[4] = new Games.Core.Items.ItemStack { ItemId = 286, Element = 2, Plus = 6, Quality = 1, Durability = 34, Locked = true }
                         .Stat(5, 62).Stat(2, 41).Stat(3, 39);
                     app.Character.level = 121;
                     hud.Open("self");
@@ -77,7 +77,7 @@ namespace Games.EditorTools
                     break;
                 case "mock-mail":
                     hud.Open("mail");
-                    ClickDeep(root, hud.State.mails[0].title);
+                    ClickDeep(root, hud.State.Mails[0].Title);
                     break;
                 default:
                     if (!hud.Open(name.Substring(5))) throw new ArgumentException("WorldHud.Open không biết " + name.Substring(5));

@@ -11,151 +11,151 @@ namespace Games.UI.Screens
 {
     public sealed class WorldHud
     {
-        readonly RectTransform root;
-        readonly GameApp app;
-        readonly HudInfo info;
-        readonly HudQuest quest;
-        readonly HudCluster cluster;
-        readonly HudControls controls;
-        readonly HudChat chat;
-        readonly HudWindows windows;
-        readonly Text fps;
-        MapData map;
-        CharacterRecord character;
+        readonly RectTransform _root;
+        readonly GameApp _app;
+        readonly HudInfo _info;
+        readonly HudQuest _quest;
+        readonly HudCluster _cluster;
+        readonly HudControls _controls;
+        readonly HudChat _chat;
+        readonly HudWindows _windows;
+        readonly Text _fps;
+        MapData _map;
+        CharacterRecord _character;
 
         public event Action SwitchTarget;
         public event Action QuestPathFind;
         public event Action<int> ZoneSelected;
         public event Action<string> ChatSent;
         public event Action AppearanceChanged;
-        GameObject logoutDialog;
+        GameObject _logoutDialog;
 
         public WorldHud(RectTransform root, GameApp app)
         {
-            this.root = root;
-            this.app = app;
-            info = new HudInfo(root, () => OpenSelf(0));
-            quest = new HudQuest(root);
-            quest.PathFind += () => QuestPathFind?.Invoke();
-            windows = new HudWindows(root, this);
-            cluster = new HudCluster(root, new HudCluster.Actions
+            _root = root;
+            _app = app;
+            _info = new HudInfo(root, () => OpenSelf(0));
+            _quest = new HudQuest(root);
+            _quest.PathFind += () => QuestPathFind?.Invoke();
+            _windows = new HudWindows(root, this);
+            _cluster = new HudCluster(root, new HudCluster.Actions
             {
-                mail = windows.Mail,
-                topup = windows.TopUp,
-                menu = windows.Menu,
-                map = windows.WorldMap,
-                zone = windows.Zone,
-                events = windows.Events,
-                welfare = windows.Welfare,
-                baoDien = windows.BaoDien,
-                bachHo = windows.BachHo,
-                auto = () => windows.Auto(),
+                Mail = _windows.Mail,
+                Topup = _windows.TopUp,
+                Menu = _windows.Menu,
+                Map = _windows.WorldMap,
+                Zone = _windows.Zone,
+                Events = _windows.Events,
+                Welfare = _windows.Welfare,
+                BaoDien = _windows.BaoDien,
+                BachHo = _windows.BachHo,
+                Auto = () => _windows.Auto(),
             });
-            controls = new HudControls(root);
-            controls.SwitchTarget += () => SwitchTarget?.Invoke();
-            chat = new HudChat(root, () => character != null ? character.name : "");
-            chat.Send += text => ChatSent?.Invoke(text);
-            chat.Expand += () => windows.Chat(HudState.ChatNear);
+            _controls = new HudControls(root);
+            _controls.SwitchTarget += () => SwitchTarget?.Invoke();
+            _chat = new HudChat(root, () => _character != null ? _character.name : "");
+            _chat.Send += text => ChatSent?.Invoke(text);
+            _chat.Expand += () => _windows.Chat(HudState.ChatNear);
 
             Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect);
-            fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
+            _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
             root.gameObject.AddComponent<FpsTicker>().hud = this;
         }
 
         public HudState State { get; } = new HudState();
 
-        public CharacterRecord Character => character;
-        public CharacterOptionSet Options => app != null ? app.CharacterOptions : CharacterOptionSet.Default();
-        public string MapName => map != null ? map.name : "";
+        public CharacterRecord Character => _character;
+        public CharacterOptionSet Options => _app != null ? _app.CharacterOptions : CharacterOptionSet.Default();
+        public string MapName => _map != null ? _map.name : "";
 
         public void Show(CharacterRecord character, MapData map)
         {
-            this.character = character;
-            this.map = map;
+            _character = character;
+            _map = map;
             Refresh();
         }
 
         public void Refresh()
         {
-            info.Show(character, Options, State);
-            cluster.Show(MapName, State);
-            quest.Show(State);
+            _info.Show(_character, Options, State);
+            _cluster.Show(MapName, State);
+            _quest.Show(State);
         }
 
         internal void SelectZone(int zone)
         {
-            State.zone = zone;
+            State.Zone = zone;
             Refresh();
             ZoneSelected?.Invoke(zone);
         }
 
-        internal void SetControlMode(bool fourButtons) => controls.SetMode(fourButtons);
+        internal void SetControlMode(bool fourButtons) => _controls.SetMode(fourButtons);
 
-        internal void OpenSelf(int tab) => windows.Self(tab);
+        internal void OpenSelf(int tab) => _windows.Self(tab);
 
         internal void AskLogout()
         {
-            windows.Close();
-            logoutDialog = UiKit.Confirm(root, "Đăng xuất", "Bạn có muốn đăng xuất không?", () => app?.Logout(), null, "Đồng ý", "Hủy");
+            _windows.Close();
+            _logoutDialog = UiKit.Confirm(_root, "Đăng xuất", "Bạn có muốn đăng xuất không?", () => _app?.Logout(), null, "Đồng ý", "Hủy");
         }
 
-        public void SetQuickRowOpen(bool open, bool instant = false) => cluster.SetOpen(open, instant);
+        public void SetQuickRowOpen(bool open, bool instant = false) => _cluster.SetOpen(open, instant);
 
-        Text targetLabel;
+        Text _targetLabel;
 
         public void ShowTarget(string text)
         {
-            if (targetLabel == null)
+            if (_targetLabel == null)
             {
                 if (string.IsNullOrEmpty(text)) return;
-                targetLabel = Hu.Txt(root, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
+                _targetLabel = Hu.Txt(_root, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
                     Spec.TargetX, Spec.TargetY - CharacterLabelSpec.TextRaise, Spec.TargetW, Spec.TargetH);
-                var shadow = targetLabel.gameObject.AddComponent<Shadow>();
+                Shadow shadow = _targetLabel.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = Color.black;
                 shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * HudStageSpec.Scale;
-                targetLabel.raycastTarget = false;
-                targetLabel.transform.SetSiblingIndex(0);
+                _targetLabel.raycastTarget = false;
+                _targetLabel.transform.SetSiblingIndex(0);
             }
-            targetLabel.text = text ?? "";
-            targetLabel.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            _targetLabel.text = text ?? "";
+            _targetLabel.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
-        public void AddChat(string channel, string name, string text, Color? channelColor = null) => chat.Add(channel, name, text, channelColor);
+        public void AddChat(string channel, string name, string text, Color? channelColor = null) => _chat.Add(channel, name, text, channelColor);
 
         public bool Open(string name)
         {
             switch (name)
             {
-                case "menu": windows.Menu(); return true;
-                case "self": windows.Self(0); return true;
-                case "self-stats": windows.Self(1); return true;
-                case "self-skills": windows.Self(2); return true;
-                case "mail": windows.Mail(); return true;
-                case "settings": windows.Settings(); return true;
-                case "worldmap": windows.WorldMap(); return true;
-                case "zone": windows.Zone(); return true;
-                case "events": windows.Events(); return true;
-                case "welfare": windows.Welfare(); return true;
-                case "baodien": windows.BaoDien(); return true;
-                case "bachho": windows.BachHo(); return true;
-                case "chat": chat.Open(); return true;
-                case "todo": windows.Todo("Danh hiệu"); return true;
-                case "nap": windows.TopUp(); return true;
-                case "auto": windows.Auto(); return true;
-                case "auto-bottom": windows.Auto(true); return true;
-                case "titles": windows.Titles(); return true;
-                case "quests": windows.Quests(0); return true;
-                case "quests-side": windows.Quests(1); return true;
-                case "friends": windows.Friends(); return true;
-                case "clan": windows.Clan(); return true;
-                case "clan-activity": windows.Clan(1); return true;
-                case "clan-members": windows.Clan(2); return true;
-                case "clan-log": windows.Clan(3); return true;
-                default: return windows.OpenByName(name);
+                case "menu": _windows.Menu(); return true;
+                case "self": _windows.Self(0); return true;
+                case "self-stats": _windows.Self(1); return true;
+                case "self-skills": _windows.Self(2); return true;
+                case "mail": _windows.Mail(); return true;
+                case "settings": _windows.Settings(); return true;
+                case "worldmap": _windows.WorldMap(); return true;
+                case "zone": _windows.Zone(); return true;
+                case "events": _windows.Events(); return true;
+                case "welfare": _windows.Welfare(); return true;
+                case "baodien": _windows.BaoDien(); return true;
+                case "bachho": _windows.BachHo(); return true;
+                case "chat": _chat.Open(); return true;
+                case "todo": _windows.Todo("Danh hiệu"); return true;
+                case "nap": _windows.TopUp(); return true;
+                case "auto": _windows.Auto(); return true;
+                case "auto-bottom": _windows.Auto(true); return true;
+                case "titles": _windows.Titles(); return true;
+                case "quests": _windows.Quests(0); return true;
+                case "quests-side": _windows.Quests(1); return true;
+                case "friends": _windows.Friends(); return true;
+                case "clan": _windows.Clan(); return true;
+                case "clan-activity": _windows.Clan(1); return true;
+                case "clan-members": _windows.Clan(2); return true;
+                case "clan-log": _windows.Clan(3); return true;
+                default: return _windows.OpenByName(name);
             }
         }
 
-        public bool WindowOpen => windows.Current != null || logoutDialog != null;
+        public bool WindowOpen => _windows.Current != null || _logoutDialog != null;
 
         internal void LookChanged()
         {
@@ -165,25 +165,25 @@ namespace Games.UI.Screens
 
         public void CloseAll()
         {
-            windows.Close();
-            chat.Close();
+            _windows.Close();
+            _chat.Close();
         }
 
         void Tick(float smoothed) =>
-            fps.text = $"FPS: {Mathf.RoundToInt(smoothed)} | Ping: {(State.ping >= 0 ? State.ping + "ms" : "--")}";
+            _fps.text = $"FPS: {Mathf.RoundToInt(smoothed)} | Ping: {(State.Ping >= 0 ? State.Ping + "ms" : "--")}";
 
         sealed class FpsTicker : MonoBehaviour
         {
             public WorldHud hud;
-            float smoothed = Spec.FpsStart, next;
+            float _smoothed = Spec.FpsStart, _next;
 
             void Update()
             {
                 float dt = Mathf.Max(GameClock.FpsDeltaTime, Spec.FpsMinDelta);
-                smoothed = Mathf.Lerp(smoothed, 1f / dt, Spec.FpsSmoothing);
-                if (GameClock.WallTime < next) return;
-                next = GameClock.WallTime + Spec.FpsInterval;
-                hud?.Tick(smoothed);
+                _smoothed = Mathf.Lerp(_smoothed, 1f / dt, Spec.FpsSmoothing);
+                if (GameClock.WallTime < _next) return;
+                _next = GameClock.WallTime + Spec.FpsInterval;
+                hud?.Tick(_smoothed);
             }
         }
     }

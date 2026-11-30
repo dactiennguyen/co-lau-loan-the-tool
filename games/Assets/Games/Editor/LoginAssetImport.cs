@@ -14,7 +14,7 @@ namespace Games.EditorTools
         [MenuItem("Games/Giao diện/Nhập assets đăng nhập")]
         public static void Import()
         {
-            var art = AssetDatabase.LoadAssetAtPath<LoginArt>(LoginPath);
+            LoginArt art = AssetDatabase.LoadAssetAtPath<LoginArt>(LoginPath);
             bool create = art == null;
             if (create) art = ScriptableObject.CreateInstance<LoginArt>();
             art.background = Load<Sprite>("ui/x1/bg_login.jpg");

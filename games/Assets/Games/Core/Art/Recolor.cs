@@ -27,7 +27,7 @@ namespace Games.Core.Art
         public static uint[] Ramp(RecolorChannel channel, uint target)
         {
             target &= Palette.RgbMask;
-            var ramp = new uint[RecolorSpec.RampSize];
+            uint[] ramp = new uint[RecolorSpec.RampSize];
             if (GameRamps.TryGetValue(Key(channel, target), out uint[] exact))
             {
                 for (int i = 0; i < RecolorSpec.RampSize; i++) ramp[i] = Palette.Opaque | exact[i];
@@ -40,7 +40,7 @@ namespace Games.Core.Art
         {
             anchor = Math.Max(RecolorSpec.AnchorMin, Math.Min(RecolorSpec.AnchorMax, anchor));
             float r = (target >> 16) & 0xFF, g = (target >> 8) & 0xFF, b = target & 0xFF;
-            var ramp = new uint[RecolorSpec.RampSize];
+            uint[] ramp = new uint[RecolorSpec.RampSize];
             for (int i = 0; i < RecolorSpec.RampSize; i++)
             {
                 float l = i / 255f, cr, cg, cb;

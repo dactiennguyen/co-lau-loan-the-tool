@@ -73,55 +73,55 @@ namespace Games.UI.Screens
             public MapMobs[] maps = new MapMobs[0];
         }
 
-        Dictionary<int, Sheet> byId;
-        readonly Dictionary<int, FxSheet> parsed = new Dictionary<int, FxSheet>();
-        Data loadedData;
+        Dictionary<int, Sheet> _byId;
+        readonly Dictionary<int, FxSheet> _parsed = new Dictionary<int, FxSheet>();
+        Data _loadedData;
 
         public Sheet Find(int id)
         {
-            if (byId == null)
+            if (_byId == null)
             {
-                byId = new Dictionary<int, Sheet>();
-                foreach (Sheet s in sheets) byId[s.id] = s;
+                _byId = new Dictionary<int, Sheet>();
+                foreach (Sheet s in sheets) _byId[s.id] = s;
             }
-            return byId.TryGetValue(id, out Sheet sheet) ? sheet : null;
+            return _byId.TryGetValue(id, out Sheet sheet) ? sheet : null;
         }
 
         public Texture2D Picture(int id) => Find(id)?.image;
 
-        readonly Dictionary<Texture2D, Sprite> patches = new Dictionary<Texture2D, Sprite>();
+        readonly Dictionary<Texture2D, Sprite> _patches = new Dictionary<Texture2D, Sprite>();
 
         public Sprite NinePatch(Texture2D texture, int inset)
         {
             if (texture == null) return null;
-            if (patches.TryGetValue(texture, out Sprite s)) return s;
+            if (_patches.TryGetValue(texture, out Sprite s)) return s;
             s = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), MapEntityViewSpec.NinePatchPixelsPerUnit, 0,
                 SpriteMeshType.FullRect, new Vector4(inset, inset, inset, inset));
-            patches[texture] = s;
+            _patches[texture] = s;
             return s;
         }
 
         public FxSheet Fx(int id)
         {
-            if (parsed.TryGetValue(id, out FxSheet fx)) return fx;
+            if (_parsed.TryGetValue(id, out FxSheet fx)) return fx;
             Sheet s = Find(id);
             if (s != null && s.fx != null)
             {
                 try { fx = FxSheet.Read(s.fx.bytes); }
                 catch (FormatException e) { Debug.LogWarning($"Tấm {id}: .fx hỏng: {e.Message}"); fx = null; }
             }
-            parsed[id] = fx;
+            _parsed[id] = fx;
             return fx;
         }
 
-        Data Parsed => loadedData ??= data != null ? JsonUtility.FromJson<Data>(data.text) ?? new Data() : new Data();
+        Data Parsed => _loadedData ??= data != null ? JsonUtility.FromJson<Data>(data.text) ?? new Data() : new Data();
 
         public Npc FindNpc(uint id) => Array.Find(Parsed.npcs, n => n.id == id);
 
         public MapMobs FindMap(int id) => Array.Find(Parsed.maps, m => m.id == id);
 
-        static MapEntityArt loaded;
+        static MapEntityArt _loaded;
 
-        public static MapEntityArt Load() => loaded != null ? loaded : loaded = Resources.Load<MapEntityArt>(MapEntityViewSpec.ArtResource);
+        public static MapEntityArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<MapEntityArt>(MapEntityViewSpec.ArtResource);
     }
 }

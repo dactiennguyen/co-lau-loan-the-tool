@@ -28,7 +28,7 @@ namespace Games.UI.Screens
             {
                 ("Nhân vật", new (string, string, Action)[]
                 {
-                    (MenuSpec.Character, "Nhân vật", () => hud.OpenSelf(0)),
+                    (MenuSpec.Character, "Nhân vật", () => _hud.OpenSelf(0)),
                     (MenuSpec.Titles, "Danh hiệu", Titles),
                     (MenuSpec.Quests, "Nhiệm vụ", () => Quests()),
                     (MenuSpec.BaoDien, "Bảo điển", BaoDien),
@@ -50,7 +50,7 @@ namespace Games.UI.Screens
                 {
                     (MenuSpec.Guide, "Cẩm nang", Guide),
                     (MenuSpec.Settings, "Cài đặt", Settings),
-                    (MenuSpec.Logout, "Đăng xuất", hud.AskLogout),
+                    (MenuSpec.Logout, "Đăng xuất", _hud.AskLogout),
                 }),
             };
             for (int g = 0; g < groups.Length; g++)
@@ -60,7 +60,7 @@ namespace Games.UI.Screens
                     MenuSpec.GroupLabelX, top - MenuSpec.GroupLabelRise, MenuSpec.GroupLabelW, MenuSpec.GroupLabelH);
                 for (int i = 0; i < groups[g].items.Length; i++)
                 {
-                    var item = groups[g].items[i];
+                    (string icon, string label, Action open) item = groups[g].items[i];
                     float cx = MenuSpec.ColumnX + MenuSpec.ColumnStep * i - MenuSpec.OriginX;
                     Image icon = Hu.Img(content, item.label, item.icon, cx - MenuSpec.IconSize / 2, top + MenuSpec.IconDy - MenuSpec.IconSize / 2,
                         MenuSpec.IconSize, MenuSpec.IconSize);

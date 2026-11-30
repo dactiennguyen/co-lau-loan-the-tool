@@ -6,20 +6,20 @@ namespace Games.Core.Net
 {
     public sealed class PacketReader
     {
-        readonly byte[] data;
-        int at;
+        readonly byte[] _data;
+        int _at;
 
-        public PacketReader(byte[] data) => this.data = data ?? throw new ArgumentNullException(nameof(data));
+        public PacketReader(byte[] data) => _data = data ?? throw new ArgumentNullException(nameof(data));
 
-        public int Remaining => data.Length - at;
-        public bool Done => at == data.Length;
+        public int Remaining => _data.Length - _at;
+        public bool Done => _at == _data.Length;
 
         byte[] Take(int n)
         {
-            if (n < 0 || n > Remaining) throw new FormatException($"Gói thiếu byte: cần {n} ở byte {at}, còn {Remaining}");
-            var b = new byte[n];
-            Array.Copy(data, at, b, 0, n);
-            at += n;
+            if (n < 0 || n > Remaining) throw new FormatException($"Gói thiếu byte: cần {n} ở byte {_at}, còn {Remaining}");
+            byte[] b = new byte[n];
+            Array.Copy(_data, _at, b, 0, n);
+            _at += n;
             return b;
         }
 
@@ -37,13 +37,13 @@ namespace Games.Core.Net
 
     public sealed class PacketWriter
     {
-        readonly List<byte> bytes = new List<byte>();
+        readonly List<byte> _bytes = new List<byte>();
 
-        public PacketWriter U8(int v) { bytes.Add((byte)v); return this; }
-        public PacketWriter U16(int v) { bytes.Add((byte)(v >> 8)); bytes.Add((byte)v); return this; }
+        public PacketWriter U8(int v) { _bytes.Add((byte)v); return this; }
+        public PacketWriter U16(int v) { _bytes.Add((byte)(v >> 8)); _bytes.Add((byte)v); return this; }
         public PacketWriter U32(uint v)
         {
-            bytes.Add((byte)(v >> 24)); bytes.Add((byte)(v >> 16)); bytes.Add((byte)(v >> 8)); bytes.Add((byte)v);
+            _bytes.Add((byte)(v >> 24)); _bytes.Add((byte)(v >> 16)); _bytes.Add((byte)(v >> 8)); _bytes.Add((byte)v);
             return this;
         }
         public PacketWriter Str(string s)
@@ -51,10 +51,10 @@ namespace Games.Core.Net
             byte[] b = Encoding.UTF8.GetBytes(s ?? "");
             if (b.Length > ushort.MaxValue) throw new ArgumentException("Chuỗi quá 65.535 byte");
             U16(b.Length);
-            bytes.AddRange(b);
+            _bytes.AddRange(b);
             return this;
         }
-        public PacketWriter Raw(byte[] b) { bytes.AddRange(b); return this; }
-        public byte[] ToArray() => bytes.ToArray();
+        public PacketWriter Raw(byte[] b) { _bytes.AddRange(b); return this; }
+        public byte[] ToArray() => _bytes.ToArray();
     }
 }

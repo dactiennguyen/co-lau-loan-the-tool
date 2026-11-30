@@ -16,20 +16,20 @@ namespace Games.Core.Items
 
     public sealed class ItemStack
     {
-        public int itemId, quantity = 1, durability = -1, element, plus, quality;
-        public bool locked;
-        public List<KeyValuePair<int, int>> stats = new List<KeyValuePair<int, int>>();
+        public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality;
+        public bool Locked;
+        public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
         public ItemStack Clone()
         {
             var c = (ItemStack)MemberwiseClone();
-            c.stats = new List<KeyValuePair<int, int>>(stats);
+            c.Stats = new List<KeyValuePair<int, int>>(Stats);
             return c;
         }
 
         public ItemStack Stat(int stat, int value)
         {
-            stats.Add(new KeyValuePair<int, int>(stat, value));
+            Stats.Add(new KeyValuePair<int, int>(stat, value));
             return this;
         }
     }
@@ -41,20 +41,20 @@ namespace Games.Core.Items
 
         public static int EquipKind(int type) => ItemSpec.EquipSlots.TryGetValue(type, out int slot) ? slot : -1;
 
-        readonly Dictionary<int, ItemDef> items = new Dictionary<int, ItemDef>();
-        readonly Dictionary<int, string> statFormats = new Dictionary<int, string>();
+        readonly Dictionary<int, ItemDef> _items = new Dictionary<int, ItemDef>();
+        readonly Dictionary<int, string> _statFormats = new Dictionary<int, string>();
 
-        public int Count => items.Count;
-        public IEnumerable<ItemDef> All => items.Values;
+        public int Count => _items.Count;
+        public IEnumerable<ItemDef> All => _items.Values;
 
-        public ItemDef Get(int id) => items.TryGetValue(id, out ItemDef d) ? d : null;
+        public ItemDef Get(int id) => _items.TryGetValue(id, out ItemDef d) ? d : null;
 
         public string Name(int id) => Get(id)?.name ?? "Vật phẩm " + id;
 
         public string StatText(int stat, int value)
         {
             string number = (value >= 0 ? "+ " : "- ") + Math.Abs(value).ToString(CultureInfo.InvariantCulture);
-            if (!statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return number + " (chỉ số " + stat + ")";
+            if (!_statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return number + " (chỉ số " + stat + ")";
             int at = f.IndexOf('#');
             return at < 0 ? number + " " + f : f.Substring(0, at) + number + f.Substring(at + 1);
         }
@@ -68,16 +68,25 @@ namespace Games.Core.Items
                 string line = raw.TrimEnd('\r');
                 if (line.Length == 0 || line[0] == '#') continue;
                 string[] p = line.Split('\t');
-                if (p[0] == "S" && p.Length >= 3 && int.TryParse(p[1], out int stat)) c.statFormats[stat] = p[2];
+                if (p[0] == "S" && p.Length >= 3 && int.TryParse(p[1], out int stat)) c._statFormats[stat] = p[2];
                 else if (p[0] == "I" && p.Length >= 12)
                 {
                     int N(int i) => int.Parse(p[i], CultureInfo.InvariantCulture);
                     var d = new ItemDef
                     {
-                        id = N(1), type = N(2), icon = N(3), graphic = N(4), elementBits = N(5), level = N(6), gender = N(7),
-                        stack = N(8), durability = N(9), name = p[10], description = p[11].Replace("\\n", "\n"),
+                        id = N(1),
+                        type = N(2),
+                        icon = N(3),
+                        graphic = N(4),
+                        elementBits = N(5),
+                        level = N(6),
+                        gender = N(7),
+                        stack = N(8),
+                        durability = N(9),
+                        name = p[10],
+                        description = p[11].Replace("\\n", "\n"),
                     };
-                    c.items[d.id] = d;
+                    c._items[d.id] = d;
                 }
                 else throw new FormatException("Dòng bảng vật phẩm sai: " + line);
             }

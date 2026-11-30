@@ -21,7 +21,7 @@ namespace Games.EditorTools
             if (name == "npc-phone") return await WorldAt(app, auth, "M1+cx=0+cy=230+x=110+y=320+gender=1");
             if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
-            var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
+            (int type, uint id, string name, int x, int y) place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
             if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);
             int cx = Math.Max(0, (int)(place.x * MapSpec.ClientPerServer) - 480), cy = 604;
             await WorldAt(app, auth, $"M1+cx={cx}+cy={cy}+x={place.x + 40}+y={place.y}+gender=1");

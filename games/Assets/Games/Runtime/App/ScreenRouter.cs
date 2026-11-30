@@ -7,24 +7,24 @@ namespace Games
 {
     public sealed class ScreenRouter
     {
-        readonly GameApp app;
-        readonly RectTransform layer;
-        readonly Dictionary<Type, UiScreen> screens = new Dictionary<Type, UiScreen>();
+        readonly GameApp _app;
+        readonly RectTransform _layer;
+        readonly Dictionary<Type, UiScreen> _screens = new Dictionary<Type, UiScreen>();
 
         public ScreenRouter(GameApp app, RectTransform layer)
         {
-            this.app = app;
-            this.layer = layer;
+            _app = app;
+            _layer = layer;
         }
 
         public UiScreen Current { get; private set; }
 
         public T Get<T>() where T : UiScreen, new()
         {
-            if (screens.TryGetValue(typeof(T), out UiScreen s)) return (T)s;
+            if (_screens.TryGetValue(typeof(T), out UiScreen s)) return (T)s;
             var screen = new T();
-            screen.Create(app, layer);
-            screens[typeof(T)] = screen;
+            screen.Create(_app, _layer);
+            _screens[typeof(T)] = screen;
             return screen;
         }
 

@@ -9,7 +9,7 @@ namespace Games.Core.World
         public bool Climbing;
         public int LadderMode, LadderFrame;
         public int LadderStep => LadderMode == 1 ? LadderFrame % LadderSpec.ClimbPoses + 1 : 0;
-        int leaveStep;
+        int _leaveStep;
 
         void LadderAnim()
         {
@@ -63,7 +63,7 @@ namespace Games.Core.World
                 int upper = Row(Y - PhysicsSpec.Height + Server(LadderSpec.TopProbe));
                 if (!Is(upper, col, TileSpec.Ladder))
                 {
-                    leaveStep = (int)(Y - (upper + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
+                    _leaveStep = (int)(Y - (upper + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
                     ClampTop();
                     Set(MoveState.LeaveLadder);
                     return;
@@ -71,7 +71,7 @@ namespace Games.Core.World
                 int feet = Row(Y), top = Row(Y - PhysicsSpec.Height);
                 if (Is(top, col, TileSpec.Ladder) && Is(feet, col, TileSpec.Ground))
                 {
-                    leaveStep = (int)(Y - (feet + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
+                    _leaveStep = (int)(Y - (feet + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
                     Set(MoveState.LeaveLadder);
                     return;
                 }
@@ -85,7 +85,7 @@ namespace Games.Core.World
                 if (!Is(feet, col, TileSpec.Ladder) || Is(feet, col, TileSpec.Ground))
                 {
                     Y = feet * MapSpec.ClientTile;
-                    leaveStep = 0;
+                    _leaveStep = 0;
                     ClampBottom();
                     Set(MoveState.LeaveLadder);
                     return;
@@ -95,7 +95,7 @@ namespace Games.Core.World
             ClampBottom();
             if (dir != 0)
             {
-                X = Math.Max(PhysicsSpec.Width / 2, Math.Min(width - PhysicsSpec.Width / 2, X + dir * LadderSpec.StepOff));
+                X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X + dir * LadderSpec.StepOff));
                 FacingRight = dir > 0;
                 StartFall();
             }
@@ -103,10 +103,10 @@ namespace Games.Core.World
 
         void LeaveLadderTick()
         {
-            if (LadderDir == PhysicsSpec.DirUp) Y -= leaveStep;
+            if (LadderDir == PhysicsSpec.DirUp) Y -= _leaveStep;
             ClampTop();
             if (LadderFrame != LadderSpec.HoldFrames - 1) return;
-            leaveStep = 0;
+            _leaveStep = 0;
             float top = Row(Y - PhysicsSpec.Height) * MapSpec.ClientTile;
             Y = top + PhysicsSpec.Height;
             Set(MoveState.Stand);

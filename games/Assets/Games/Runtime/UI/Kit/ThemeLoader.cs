@@ -16,7 +16,7 @@ namespace Games.UI
         public static int Apply(Theme theme)
         {
             var json = new ThemeJson();
-            var cfg = Resources.Load<TextAsset>(ThemeSpec.Folder + ThemeSpec.Config);
+            TextAsset cfg = Resources.Load<TextAsset>(ThemeSpec.Folder + ThemeSpec.Config);
             if (cfg != null)
             {
                 try { JsonUtility.FromJsonOverwrite(cfg.text, json); }
@@ -29,7 +29,7 @@ namespace Games.UI
             theme.buttonSprite = Load(ThemeSpec.Button, json.buttonBorder, ref n) ?? theme.buttonSprite;
             theme.fieldSprite = Load(ThemeSpec.Field, json.fieldBorder, ref n) ?? theme.fieldSprite;
             theme.logo = Load(ThemeSpec.Logo, null, ref n) ?? theme.logo;
-            var font = Resources.Load<Font>(ThemeSpec.Folder + ThemeSpec.Font);
+            Font font = Resources.Load<Font>(ThemeSpec.Folder + ThemeSpec.Font);
             if (font != null) { theme.font = font; n++; }
 
             if (theme.panelSprite != null && json.panel == null) theme.panel = Color.white;
@@ -54,7 +54,7 @@ namespace Games.UI
 
         static Sprite Load(string name, float[] border, ref int n)
         {
-            var sprite = Resources.Load<Sprite>(ThemeSpec.Folder + name);
+            Sprite sprite = Resources.Load<Sprite>(ThemeSpec.Folder + name);
             Texture2D tex = sprite != null ? sprite.texture : Resources.Load<Texture2D>(ThemeSpec.Folder + name);
             if (tex == null) return null;
             n++;
@@ -62,7 +62,7 @@ namespace Games.UI
             if (sprite != null && (!hasBorder || sprite.border != Vector4.zero)) return sprite;
             UnityEngine.Rect rect = sprite != null ? sprite.rect : new UnityEngine.Rect(0, 0, tex.width, tex.height);
             Vector4 b = hasBorder ? new Vector4(border[0], border[1], border[2], border[3]) : Vector4.zero;
-            Sprite s = Sprite.Create(tex, rect, new Vector2(0.5f, 0.5f), ThemeSpec.PixelsPerUnit, 0, SpriteMeshType.FullRect, b);
+            var s = Sprite.Create(tex, rect, new Vector2(0.5f, 0.5f), ThemeSpec.PixelsPerUnit, 0, SpriteMeshType.FullRect, b);
             s.name = name;
             return s;
         }

@@ -8,7 +8,7 @@ namespace Games.UI.Screens
     {
         public void Events()
         {
-            HudState s = hud.State;
+            HudState s = _hud.State;
             RectTransform f = Dialog("Events", "Lật hình may mắn", HudEventsSpec.Box, HudEventsSpec.Grow);
             Panel(f, "Cards", HudEventsSpec.Cards);
             Panel(f, "Info", HudEventsSpec.Info);
@@ -23,7 +23,7 @@ namespace Games.UI.Screens
                     Hu.Img(card.transform, "Mark", HudEventsSpec.Mark, HudEventsSpec.MarkRect);
                     Hu.Click(card, null);
                 }
-            Label(f, "Flips", "Số lượt lật còn lại của bạn là: " + s.luckyFlips, HudEventsSpec.TextSize, Color.black, false, TextAnchor.MiddleCenter,
+            Label(f, "Flips", "Số lượt lật còn lại của bạn là: " + s.LuckyFlips, HudEventsSpec.TextSize, Color.black, false, TextAnchor.MiddleCenter,
                 HudEventsSpec.Flips);
             Btn(f, "Chọn", true, HudEventsSpec.Choose, () => UiKit.Toast(f, "Chưa nối máy chủ"));
             Btn(f, "Lật x10", true, HudEventsSpec.Flip10, () => UiKit.Toast(f, "Chưa nối máy chủ"));

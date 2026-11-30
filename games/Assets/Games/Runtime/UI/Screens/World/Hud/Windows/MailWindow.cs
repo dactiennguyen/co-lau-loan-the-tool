@@ -13,7 +13,7 @@ namespace Games.UI.Screens
     {
         public void Mail()
         {
-            HudState s = hud.State;
+            HudState s = _hud.State;
             RectTransform f = Dialog("Mail", "HÒM THƯ", HudMailSpec.Box, HudMailSpec.Grow);
             string[] names = { "Danh sách thư", "Thư đã gửi", "Gửi thư" };
             var tabs = new Image[names.Length];
@@ -26,8 +26,8 @@ namespace Games.UI.Screens
             Panel(f, "List", HudMailSpec.List);
             Panel(f, "Detail", HudMailSpec.Detail);
             RectTransform list = Scroll(f, "Rows", HudMailSpec.List, out _);
-            for (int i = 0; i < s.mails.Count; i++) MailRow(list, s.mails[i], HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i);
-            ContentHeight(list, Mathf.Max(HudMailSpec.List.height, HudMailSpec.RowTop + HudMailSpec.RowStep * s.mails.Count));
+            for (int i = 0; i < s.Mails.Count; i++) MailRow(list, s.Mails[i], HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i);
+            ContentHeight(list, Mathf.Max(HudMailSpec.List.height, HudMailSpec.RowTop + HudMailSpec.RowStep * s.Mails.Count));
             Label(f, "Pick", "Chọn thư để xem nội dung.", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Pick);
             Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
             line.raycastTarget = false;
@@ -42,25 +42,25 @@ namespace Games.UI.Screens
 
         static void MailRow(RectTransform list, HudState.Mail m, float x, float y)
         {
-            Image row = Card(list, m.title, m.read ? HudCommonSpec.RowCardDim : HudCommonSpec.RowCard, x, y, MailRowSpec.W, MailRowSpec.H);
-            Hu.Img(row.transform, "Icon", m.read ? MailRowSpec.IconOpen : MailRowSpec.IconClosed, MailRowSpec.Icon);
-            if (!m.read) Hu.Img(row.transform, "Dot", HudClusterSpec.BadgeDot, MailRowSpec.DotRect);
-            Label(row.transform, "Title", m.title, MailRowSpec.TitleSize, m.read ? UiColor.Of(Palette.Gray) : Ink, true,
+            Image row = Card(list, m.Title, m.Read ? HudCommonSpec.RowCardDim : HudCommonSpec.RowCard, x, y, MailRowSpec.W, MailRowSpec.H);
+            Hu.Img(row.transform, "Icon", m.Read ? MailRowSpec.IconOpen : MailRowSpec.IconClosed, MailRowSpec.Icon);
+            if (!m.Read) Hu.Img(row.transform, "Dot", HudClusterSpec.BadgeDot, MailRowSpec.DotRect);
+            Label(row.transform, "Title", m.Title, MailRowSpec.TitleSize, m.Read ? UiColor.Of(Palette.Gray) : Ink, true,
                 TextAnchor.MiddleLeft, MailRowSpec.Title);
-            Label(row.transform, "From", m.sender, MailRowSpec.SmallSize, m.read ? UiColor.Of(Palette.Gray) : Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
-            Label(row.transform, "Time", m.time, MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleRight,
-                m.claimed ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
-            if (m.claimed)
+            Label(row.transform, "From", m.Sender, MailRowSpec.SmallSize, m.Read ? UiColor.Of(Palette.Gray) : Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
+            Label(row.transform, "Time", m.Time, MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleRight,
+                m.Claimed ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
+            if (m.Claimed)
             {
                 Image stamp = Hu.Img(row.transform, "Claimed", MailRowSpec.Stamp, MailRowSpec.StampRect);
                 stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
             }
-            else if (m.gift) Label(row.transform, "Gift", "quà", MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, MailRowSpec.Gift);
+            else if (m.Gift) Label(row.transform, "Gift", "quà", MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, MailRowSpec.Gift);
         }
 
         void MailDetail(RectTransform f, RectTransform list, HudState s)
         {
-            if (s.mailExtras.Count == 0) return;
+            if (s.MailExtras.Count == 0) return;
             Transform pick = f.Find("Pick"), none = f.Find("NoItem");
             RectTransform detail = Hu.Node(f, "MailDetail", HudMailSpec.Detail);
             HudState.Mail selected = null;
@@ -68,46 +68,46 @@ namespace Games.UI.Screens
             void Show(HudState.Mail m)
             {
                 selected = m;
-                m.read = true;
+                m.Read = true;
                 for (int i = detail.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(detail.GetChild(i).gameObject);
                 if (pick != null) pick.gameObject.SetActive(false);
-                s.mailExtras.TryGetValue(m, out HudState.MailExtra extra);
-                Label(detail, "Title", m.title, MailContentSpec.TitleSize, QualityOf(0), true, TextAnchor.MiddleLeft, MailContentSpec.Title);
-                Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleLeft,
+                s.MailExtras.TryGetValue(m, out HudState.MailExtra extra);
+                Label(detail, "Title", m.Title, MailContentSpec.TitleSize, QualityOf(0), true, TextAnchor.MiddleLeft, MailContentSpec.Title);
+                Label(detail, "From", "Người gửi: " + m.Sender + "    " + m.Time, MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleLeft,
                     MailContentSpec.From);
-                Hu.Para(detail, "Body", extra?.body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, MailContentSpec.Body);
+                Hu.Para(detail, "Body", extra?.Body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, MailContentSpec.Body);
                 if (f.Find("Line") is Transform ln && ln.GetComponent<Image>() is Image li) li.color = SqbPale;
-                bool hasItems = extra != null && extra.items.Count > 0;
+                bool hasItems = extra != null && extra.Items.Count > 0;
                 if (none != null) none.gameObject.SetActive(!hasItems);
                 if (hasItems)
-                    for (int i = 0; i < extra.items.Count && i < MailContentSpec.MaxGifts; i++)
+                    for (int i = 0; i < extra.Items.Count && i < MailContentSpec.MaxGifts; i++)
                     {
-                        ItemStack it = extra.items[i];
+                        ItemStack it = extra.Items[i];
                         Image cell = ItemSlot(detail, "Gift " + i, it, MailContentSpec.GiftX + MailContentSpec.GiftStep * i, MailContentSpec.GiftY,
                             MailContentSpec.GiftSize, () => ItemInfo(it, -1, -1));
-                        if (m.claimed)
+                        if (m.Claimed)
                             foreach (Graphic g in cell.GetComponentsInChildren<Graphic>())
                                 g.color = new Color(g.color.r, g.color.g, g.color.b, MailContentSpec.ClaimedAlpha);
                     }
-                if (m.claimed && hasItems)
+                if (m.Claimed && hasItems)
                     Label(detail, "Claimed", "Đã nhận", MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleRight, MailContentSpec.Claimed);
             }
 
-            for (int i = 0; i < list.childCount && i < s.mails.Count; i++)
+            for (int i = 0; i < list.childCount && i < s.Mails.Count; i++)
             {
-                HudState.Mail m = s.mails[i];
+                HudState.Mail m = s.Mails[i];
                 if (list.GetChild(i).GetComponent<Image>() is Image row) Hu.Click(row, () => Show(m));
             }
             void Claim(bool all)
             {
                 string msg = "";
-                foreach (HudState.Mail m in all ? new List<HudState.Mail>(s.mails) : new List<HudState.Mail> { selected })
-                    if (m != null && !m.claimed && s.mailExtras.TryGetValue(m, out var e) && e.items.Count > 0) msg = WorldData.Source?.ClaimMail(s, m);
-                s.mailDot = s.mails.Exists(m => !m.read);
+                foreach (HudState.Mail m in all ? new List<HudState.Mail>(s.Mails) : new List<HudState.Mail> { selected })
+                    if (m != null && !m.Claimed && s.MailExtras.TryGetValue(m, out HudState.MailExtra e) && e.Items.Count > 0) msg = WorldData.Source?.ClaimMail(s, m);
+                s.MailDot = s.Mails.Exists(m => !m.Read);
                 Mail();
                 HudToast(msg);
             }
-            foreach (var (label, all) in new[] { ("Nhận", false), ("Nhận hết", true) })
+            foreach ((string label, bool all) in new[] { ("Nhận", false), ("Nhận hết", true) })
                 if (f.Find(label)?.GetComponent<Button>() is Button b)
                 {
                     b.onClick.RemoveAllListeners();

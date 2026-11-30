@@ -23,31 +23,31 @@ namespace Games.Tests
         [Test]
         public void A_version_3_meta_gives_frames_and_steps_on_the_shared_canvas()
         {
-            SpriteMeta m = SpriteMeta.Parse(Version3);
-            Assert.AreEqual(60300, m.id);
-            Assert.AreEqual(286, m.sheetHeight);
+            var m = SpriteMeta.Parse(Version3);
+            Assert.AreEqual(60300, m.Id);
+            Assert.AreEqual(286, m.SheetHeight);
             Assert.AreEqual(1, m.Scale);
-            Assert.AreEqual(150, m.frames[0].y);
-            Assert.AreEqual(168, m.anims[0].canvasWidth);
-            Assert.AreEqual(44, m.Step(0, 0).y);
-            Assert.AreEqual(40, m.Step(0, 3).y, "steps loop");
+            Assert.AreEqual(150, m.Frames[0].Y);
+            Assert.AreEqual(168, m.Anims[0].CanvasWidth);
+            Assert.AreEqual(44, m.Step(0, 0).Y);
+            Assert.AreEqual(40, m.Step(0, 3).Y, "steps loop");
         }
 
         [Test]
         public void A_version_1_meta_reads_signed_offsets_and_is_drawn_three_times_larger()
         {
-            SpriteMeta m = SpriteMeta.Parse(Version1);
-            Assert.AreEqual(91300, m.id);
+            var m = SpriteMeta.Parse(Version1);
+            Assert.AreEqual(91300, m.Id);
             Assert.AreEqual(3, m.Scale);
-            Assert.AreEqual(1, m.anims[0].count);
-            Assert.AreEqual(12, m.Step(0, 0).x);
-            Assert.AreEqual(-19, m.Step(0, 1).y);
+            Assert.AreEqual(1, m.Anims[0].Count);
+            Assert.AreEqual(12, m.Step(0, 0).X);
+            Assert.AreEqual(-19, m.Step(0, 1).Y);
         }
 
         [Test]
         public void A_meta_with_bytes_left_over_or_cut_short_is_rejected()
         {
-            var longer = new byte[Version1.Length + 1];
+            byte[] longer = new byte[Version1.Length + 1];
             Version1.CopyTo(longer, 0);
             Assert.Throws<FormatException>(() => SpriteMeta.Parse(longer));
             Assert.Throws<FormatException>(() => SpriteMeta.Parse(new byte[] { 3, 0, 0 }));
@@ -86,7 +86,7 @@ namespace Games.Tests
         [Test]
         public void Colour_options_follow_the_server_numbering()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             Assert.AreEqual(15, o.Count(CharacterOptionSet.HairColor));
             Assert.AreEqual(5, o.Count(CharacterOptionSet.Skin));
             Assert.AreEqual("Đen", o.Get(CharacterOptionSet.HairColor, 0).name);
@@ -110,7 +110,7 @@ namespace Games.Tests
         [Test]
         public void Only_a_one_colour_palette_recolours()
         {
-            CharacterOptionSet o = CharacterOptionSet.Default();
+            var o = CharacterOptionSet.Default();
             Assert.IsFalse(o.Get(CharacterOptionSet.HairColor, 0).Recolors, "default keeps the drawn colours");
             Assert.IsTrue(o.Get(CharacterOptionSet.HairColor, 1).Recolors);
             Assert.IsFalse(o.Get(CharacterOptionSet.Skin, 0).Recolors);

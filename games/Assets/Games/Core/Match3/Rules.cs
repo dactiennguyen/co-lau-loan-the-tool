@@ -54,7 +54,7 @@ namespace Games.Core.Match3
         public static bool[] FindRuns(Board b, out int longest)
         {
             int n = b.Size;
-            var hit = new bool[n * n];
+            bool[] hit = new bool[n * n];
             longest = 0;
             for (int r = 0; r < n; r++)
             {
@@ -106,7 +106,7 @@ namespace Games.Core.Match3
             int n = b.Size;
             var added = new List<int>();
             var queue = new Queue<int>();
-            var done = new bool[n * n];
+            bool[] done = new bool[n * n];
             for (int i = 0; i < hit.Length; i++)
                 if (hit[i] && Piece.IsSpecial(b[i])) queue.Enqueue(i);
             while (queue.Count > 0)
@@ -116,15 +116,15 @@ namespace Games.Core.Match3
                 done[i] = true;
                 int r0 = i / n, c0 = i % n;
                 for (int r = r0 - 1; r <= r0 + 1; r++)
-                for (int c = c0 - 1; c <= c0 + 1; c++)
-                {
-                    if (r < 0 || c < 0 || r >= n || c >= n) continue;
-                    int j = r * n + c;
-                    if (hit[j] || b[j] < 0) continue;
-                    hit[j] = true;
-                    added.Add(j);
-                    if (Piece.IsSpecial(b[j])) queue.Enqueue(j);
-                }
+                    for (int c = c0 - 1; c <= c0 + 1; c++)
+                    {
+                        if (r < 0 || c < 0 || r >= n || c >= n) continue;
+                        int j = r * n + c;
+                        if (hit[j] || b[j] < 0) continue;
+                        hit[j] = true;
+                        added.Add(j);
+                        if (Piece.IsSpecial(b[j])) queue.Enqueue(j);
+                    }
             }
             return added;
         }
@@ -192,14 +192,14 @@ namespace Games.Core.Match3
             if (refill == null) return;
             int n = b.Size;
             for (int c = 0; c < n; c++)
-            for (int r = n - 1; r >= 0; r--)
-            {
-                if (b[r, c] != Piece.Empty) continue;
-                short v = refill.Next();
-                if (v == Piece.Empty) return;
-                b[r, c] = v;
-                spawns?.Add(new Spawn(r * n + c, v));
-            }
+                for (int r = n - 1; r >= 0; r--)
+                {
+                    if (b[r, c] != Piece.Empty) continue;
+                    short v = refill.Next();
+                    if (v == Piece.Empty) return;
+                    b[r, c] = v;
+                    spawns?.Add(new Spawn(r * n + c, v));
+                }
         }
 
         public static List<Move> LegalMoves(Board b)
@@ -207,11 +207,11 @@ namespace Games.Core.Match3
             int n = b.Size;
             var moves = new List<Move>();
             for (int r = 0; r < n; r++)
-            for (int c = 0; c < n; c++)
-            {
-                TryAdd(b, moves, r, c, r + 1, c);
-                TryAdd(b, moves, r, c, r, c + 1);
-            }
+                for (int c = 0; c < n; c++)
+                {
+                    TryAdd(b, moves, r, c, r + 1, c);
+                    TryAdd(b, moves, r, c, r, c + 1);
+                }
             return moves;
         }
 

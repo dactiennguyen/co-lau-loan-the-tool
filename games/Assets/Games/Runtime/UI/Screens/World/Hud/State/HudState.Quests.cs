@@ -4,18 +4,18 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public string questTitle = "", questGoal = "";
-        public string sideQuestTitle = "", sideQuestGoal = "";
+        public string QuestTitle = "", QuestGoal = "";
+        public string SideQuestTitle = "", SideQuestGoal = "";
 
         public sealed class QuestStep
         {
-            public string text = "";
-            public int required = 1;
+            public string Text = "";
+            public int Required = 1;
         }
 
-        public int questId, questStep, questProgress;
-        public string questName = "";
-        public string questDescription = "";
-        public List<QuestStep> questSteps = new List<QuestStep>();
+        public int QuestId, QuestStepIndex, QuestProgress;
+        public string QuestName = "";
+        public string QuestDescription = "";
+        public List<QuestStep> QuestSteps = new List<QuestStep>();
     }
 }

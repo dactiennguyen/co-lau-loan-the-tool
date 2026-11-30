@@ -35,16 +35,16 @@ namespace Games.Core.Auth
 
         public static readonly int[] DisplayOrder = { Gender, Element, Face, Hair, HairColor, Skin };
 
-        public readonly List<CharacterChoice>[] rows = new List<CharacterChoice>[Rows];
+        public readonly List<CharacterChoice>[] RowChoices = new List<CharacterChoice>[Rows];
 
         public CharacterOptionSet()
         {
-            for (int i = 0; i < Rows; i++) rows[i] = new List<CharacterChoice>();
+            for (int i = 0; i < Rows; i++) RowChoices[i] = new List<CharacterChoice>();
         }
 
-        public List<CharacterChoice> Choices(int row, int gender) => rows[row].FindAll(c => c.FitsGender(gender));
+        public List<CharacterChoice> Choices(int row, int gender) => RowChoices[row].FindAll(c => c.FitsGender(gender));
 
-        public int Count(int row, int gender) => rows[row].FindAll(c => c.FitsGender(gender)).Count;
+        public int Count(int row, int gender) => RowChoices[row].FindAll(c => c.FitsGender(gender)).Count;
 
         public CharacterChoice Get(int row, int index, int gender)
         {
@@ -76,25 +76,25 @@ namespace Games.Core.Auth
         public static CharacterOptionSet Default()
         {
             var set = new CharacterOptionSet();
-            foreach (string name in CharacterOptionSpec.GenderNames) set.rows[Gender].Add(new CharacterChoice(name));
+            foreach (string name in CharacterOptionSpec.GenderNames) set.RowChoices[Gender].Add(new CharacterChoice(name));
             void Sheets(int row, int[] sheets, string[] names, int gender)
             {
                 for (int i = 0; i < sheets.Length; i++)
-                    set.rows[row].Add(new CharacterChoice(names[i]) { sheet = sheets[i], gender = gender });
+                    set.RowChoices[row].Add(new CharacterChoice(names[i]) { sheet = sheets[i], gender = gender });
             }
             Sheets(Face, CharacterOptionSpec.MaleFaces, CharacterOptionSpec.MaleFaceNames, CharacterChoice.Male);
             Sheets(Face, CharacterOptionSpec.FemaleFaces, CharacterOptionSpec.FemaleFaceNames, CharacterChoice.Female);
             Sheets(Hair, CharacterOptionSpec.MaleHair, CharacterOptionSpec.MaleHairNames, CharacterChoice.Male);
             Sheets(Hair, CharacterOptionSpec.FemaleHair, CharacterOptionSpec.FemaleHairNames, CharacterChoice.Female);
             for (int i = 0; i < CharacterOptionSpec.SkinColors.Length; i++)
-                set.rows[Skin].Add(i == 0
+                set.RowChoices[Skin].Add(i == 0
                     ? new CharacterChoice(CharacterOptionSpec.SkinColorNames[0], CharacterOptionSpec.SkinKeep) { swatch = CharacterOptionSpec.SkinKeepSwatch }
                     : new CharacterChoice(CharacterOptionSpec.SkinColorNames[i], CharacterOptionSpec.SkinColors[i]));
             for (int i = 0; i < CharacterOptionSpec.HairColors.Length; i++)
-                set.rows[HairColor].Add(i == 0
+                set.RowChoices[HairColor].Add(i == 0
                     ? new CharacterChoice(CharacterOptionSpec.HairColorNames[0], CharacterOptionSpec.HairKeep) { swatch = CharacterOptionSpec.HairKeepSwatch }
                     : new CharacterChoice(CharacterOptionSpec.HairColorNames[i], CharacterOptionSpec.HairColors[i]));
-            for (int i = 0; i < CharacterOptionSpec.ElementNames.Length; i++) set.rows[Element].Add(new CharacterChoice(CharacterOptionSpec.ElementNames[i]));
+            for (int i = 0; i < CharacterOptionSpec.ElementNames.Length; i++) set.RowChoices[Element].Add(new CharacterChoice(CharacterOptionSpec.ElementNames[i]));
             return set;
         }
     }

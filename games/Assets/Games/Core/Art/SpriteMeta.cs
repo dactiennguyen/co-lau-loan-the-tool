@@ -6,30 +6,30 @@ namespace Games.Core.Art
 {
     public readonly struct SpriteStep
     {
-        public readonly int frame, x, y;
-        public SpriteStep(int frame, int x, int y) { this.frame = frame; this.x = x; this.y = y; }
+        public readonly int Frame, X, Y;
+        public SpriteStep(int frame, int x, int y) { Frame = frame; X = x; Y = y; }
     }
 
     public sealed class SpriteAnim
     {
-        public int index, canvasWidth = SpriteSpec.CanvasWidth, canvasHeight = SpriteSpec.CanvasHeight, count;
-        public readonly List<SpriteStep> steps = new List<SpriteStep>();
+        public int Index, CanvasWidth = SpriteSpec.CanvasWidth, CanvasHeight = SpriteSpec.CanvasHeight, Count;
+        public readonly List<SpriteStep> Steps = new List<SpriteStep>();
     }
 
     public readonly struct SpriteFrame
     {
-        public readonly int x, y, width, height;
-        public SpriteFrame(int x, int y, int width, int height) { this.x = x; this.y = y; this.width = width; this.height = height; }
-        public bool IsEmpty => width == 0 || height == 0;
+        public readonly int X, Y, Width, Height;
+        public SpriteFrame(int x, int y, int width, int height) { X = x; Y = y; Width = width; Height = height; }
+        public bool IsEmpty => Width == 0 || Height == 0;
     }
 
     public sealed class SpriteMeta
     {
-        public int version, id, sheetWidth, sheetHeight, kind;
-        public readonly List<SpriteFrame> frames = new List<SpriteFrame>();
-        public readonly List<SpriteAnim> anims = new List<SpriteAnim>();
+        public int Version, Id, SheetWidth, SheetHeight, Kind;
+        public readonly List<SpriteFrame> Frames = new List<SpriteFrame>();
+        public readonly List<SpriteAnim> Anims = new List<SpriteAnim>();
 
-        public int Scale => version == SpriteSpec.PixelVersion ? SpriteSpec.PixelScale : 1;
+        public int Scale => Version == SpriteSpec.PixelVersion ? SpriteSpec.PixelScale : 1;
 
         public static SpriteMeta Parse(byte[] data)
         {
@@ -40,37 +40,37 @@ namespace Games.Core.Art
             int I16() { int v = U16(); return v >= 0x8000 ? v - 0x10000 : v; }
             int U32() => (U16() << 16) | U16();
 
-            var meta = new SpriteMeta { version = U8(), id = U32() };
-            if (meta.version == SpriteSpec.SheetVersion)
+            var meta = new SpriteMeta { Version = U8(), Id = U32() };
+            if (meta.Version == SpriteSpec.SheetVersion)
             {
-                meta.sheetWidth = U16();
-                meta.sheetHeight = U16();
-                meta.kind = U8();
-                for (int n = U16(); n > 0; n--) meta.frames.Add(new SpriteFrame(U16(), U16(), U16(), U16()));
+                meta.SheetWidth = U16();
+                meta.SheetHeight = U16();
+                meta.Kind = U8();
+                for (int n = U16(); n > 0; n--) meta.Frames.Add(new SpriteFrame(U16(), U16(), U16(), U16()));
                 for (int a = U8(); a > 0; a--)
                 {
-                    var anim = new SpriteAnim { index = U8(), canvasWidth = U16(), canvasHeight = U16() };
-                    for (int k = U8(); k > 0; k--) anim.steps.Add(new SpriteStep(U16(), I16(), I16()));
-                    meta.anims.Add(anim);
+                    var anim = new SpriteAnim { Index = U8(), CanvasWidth = U16(), CanvasHeight = U16() };
+                    for (int k = U8(); k > 0; k--) anim.Steps.Add(new SpriteStep(U16(), I16(), I16()));
+                    meta.Anims.Add(anim);
                 }
             }
-            else if (meta.version == SpriteSpec.PixelVersion)
+            else if (meta.Version == SpriteSpec.PixelVersion)
             {
                 for (int a = U8(); a > 0; a--)
                 {
-                    var anim = new SpriteAnim { index = U8(), count = U8() };
-                    for (int k = U8(); k > 0; k--) anim.steps.Add(new SpriteStep(U8(), I16(), I16()));
-                    meta.anims.Add(anim);
+                    var anim = new SpriteAnim { Index = U8(), Count = U8() };
+                    for (int k = U8(); k > 0; k--) anim.Steps.Add(new SpriteStep(U8(), I16(), I16()));
+                    meta.Anims.Add(anim);
                 }
             }
-            else throw new FormatException("Phiên bản .meta chưa biết: " + meta.version);
+            else throw new FormatException("Phiên bản .meta chưa biết: " + meta.Version);
             if (at != data.Length) throw new FormatException($"Còn {data.Length - at} byte chưa đọc");
             return meta;
         }
 
         public SpriteStep Step(int anim, int step)
         {
-            List<SpriteStep> steps = anims[anim].steps;
+            List<SpriteStep> steps = Anims[anim].Steps;
             return steps[((step % steps.Count) + steps.Count) % steps.Count];
         }
     }

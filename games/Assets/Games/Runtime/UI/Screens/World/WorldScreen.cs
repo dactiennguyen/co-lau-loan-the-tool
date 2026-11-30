@@ -1,6 +1,6 @@
-using Games.Core.Specs;
 using System;
 using Games.Controls;
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -10,78 +10,78 @@ namespace Games.UI.Screens
 {
     public sealed partial class WorldScreen : UiScreen
     {
-        int stickSector = -1;
-        bool stickUp;
+        int _stickSector = -1;
+        bool _stickUp;
 
-        RectTransform viewport;
-        Text waiting;
-        WorldHud hud;
-        MapView view;
-        MapData pending;
-        Vector2? cameraAt;
-        bool free;
+        RectTransform _viewport;
+        Text _waiting;
+        WorldHud _hud;
+        MapView _view;
+        MapData _pending;
+        Vector2? _cameraAt;
+        bool _free;
 
         protected override void Build(RectTransform root)
         {
-            viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
+            _viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
 
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
-            hud = new WorldHud(hudRoot, App);
-            hud.SwitchTarget += () => view?.SwitchTarget();
-            hud.AppearanceChanged += () =>
+            _hud = new WorldHud(hudRoot, App);
+            _hud.SwitchTarget += () => _view?.SwitchTarget();
+            _hud.AppearanceChanged += () =>
             {
-                if (view != null && App.Character != null) view.ShowHero(App.Character, App.CharacterOptions);
+                if (_view != null && App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
             };
-            waiting = UiKit.Label("Waiting", hudRoot, "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes", WorldScreenSpec.WaitingFont, Theme.muted,
+            _waiting = UiKit.Label("Waiting", hudRoot, "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes", WorldScreenSpec.WaitingFont, Theme.muted,
                 TextAnchor.MiddleCenter);
-            UiKit.Stretch(waiting.rectTransform);
+            UiKit.Stretch(_waiting.rectTransform);
         }
 
         public void Enter(byte[] mapPayload)
         {
-            pending = MapPacket.Read(mapPayload);
+            _pending = MapPacket.Read(mapPayload);
             if (Root.gameObject.activeInHierarchy) Open();
         }
 
         public void LookAt(Vector2? camera)
         {
-            cameraAt = camera;
-            free = camera.HasValue;
+            _cameraAt = camera;
+            _free = camera.HasValue;
             Place();
         }
 
         public override void OnShow()
         {
             Listen();
-            if (pending == null && view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
-                pending = MapPacket.Read(offline.bytes);
-            if (pending != null) Open();
-            if (view == null) waiting.gameObject.SetActive(true);
+            if (_pending == null && _view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
+                _pending = MapPacket.Read(offline.bytes);
+            if (_pending != null) Open();
+            if (_view == null) _waiting.gameObject.SetActive(true);
             Place();
         }
 
         void Open()
         {
-            MapData map = pending;
-            pending = null;
-            foreach (Transform child in viewport) UnityEngine.Object.Destroy(child.gameObject);
-            RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, viewport));
-            view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
-            view.FightStarted += OnFight;
-            WorldData.Source?.Fill(hud.State, App.Character);
-            hud.Show(App.Character, map);
-            waiting.text = "Server không gửi lưới cho bản đồ này.";
-            waiting.gameObject.SetActive(map.layout == null);
-            if (App.Character != null) view.ShowHero(App.Character, App.CharacterOptions);
+            MapData map = _pending;
+            _pending = null;
+            foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
+            RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
+            _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
+            _view.FightStarted += OnFight;
+            WorldData.Source?.Fill(_hud.State, App.Character);
+            _hud.Show(App.Character, map);
+            _waiting.text = "Server không gửi lưới cho bản đồ này.";
+            _waiting.gameObject.SetActive(map.layout == null);
+            if (App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
             Place();
         }
 
         void Place()
         {
-            if (view == null || !Root.gameObject.activeInHierarchy) return;
+            if (_view == null || !Root.gameObject.activeInHierarchy) return;
             Canvas.ForceUpdateCanvases();
-            if (cameraAt.HasValue) view.Look(cameraAt.Value + viewport.rect.size / HudStageSpec.Scale / 2);
-            else view.Follow();
+            if (_cameraAt.HasValue) _view.Look(_cameraAt.Value + _viewport.rect.size / HudStageSpec.Scale / 2);
+            else _view.Follow();
         }
 
         public override void OnHide()
@@ -102,38 +102,38 @@ namespace Games.UI.Screens
             t.Add(TickPhase.Fx, Present);
         }
 
-        int moveDir, moveVertical;
-        bool moveJump, moveUpHeld;
+        int _moveDir, _moveVertical;
+        bool _moveJump, _moveUpHeld;
 
         void LatchInput()
         {
-            if (view == null || free) return;
-            bool busy = hud.WindowOpen || (view.Entities?.Dialog?.Open ?? false);
+            if (_view == null || _free) return;
+            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false);
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
-            stickSector = StickSectors.Sector(move.x, move.y, stickSector, WorldScreenSpec.StickDead);
-            int keys = StickSectors.Keys(stickSector);
-            moveDir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
+            _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
+            int keys = StickSectors.Keys(_stickSector);
+            _moveDir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
             bool up = (keys & StickSpec.Up) != 0;
-            moveVertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
-            moveJump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
-            stickUp = up;
-            moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump));
-            if (!busy && GameInput.Pressed(GameAction.Attack)) view.Attack();
+            _moveVertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
+            _moveJump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !_stickUp));
+            _stickUp = up;
+            _moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump));
+            if (!busy && GameInput.Pressed(GameAction.Attack)) _view.Attack();
         }
 
         void StepHero()
         {
-            if (view == null || free) return;
-            view.Move(GameTicker.Main.Delta, moveDir, moveVertical, moveJump, moveUpHeld);
+            if (_view == null || _free) return;
+            _view.Move(GameTicker.Main.Delta, _moveDir, _moveVertical, _moveJump, _moveUpHeld);
         }
 
-        void StepMobs() => view?.Entities?.Update(GameTicker.Main.Tick);
+        void StepMobs() => _view?.Entities?.Update(GameTicker.Main.Tick);
 
         void Present()
         {
-            if (view == null) return;
-            if (free) view.Layout();
-            else view.Follow();
+            if (_view == null) return;
+            if (_free) _view.Layout();
+            else _view.Follow();
             SyncTarget();
         }
     }

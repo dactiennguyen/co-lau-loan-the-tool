@@ -32,7 +32,7 @@ namespace Games.UI.Screens
             Segments(c, "Move", new[] { "Joystick", "4 nút" }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
             {
                 HudPrefs.Dpad = i == 1;
-                hud.SetControlMode(i == 1);
+                _hud.SetControlMode(i == 1);
             });
             Sec("MÀN HÌNH", SetSpec.Y.ScreenSection);
             Row("Hướng", SetSpec.Y.Orientation);
@@ -57,20 +57,20 @@ namespace Games.UI.Screens
             Sec("TỰ ĐỘNG", SetSpec.Y.AutoSection);
             Hu.Para(c, "AutoNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", SetSpec.LabelSize, Ink, false,
                 TextAnchor.UpperLeft, SetSpec.AutoNote);
-            HudState s = hud.State;
-            Check("Tự nhặt rương rơi trong tầm", s.autoPickChest, SetSpec.Check.PickChest, v => s.autoPickChest = v);
+            HudState s = _hud.State;
+            Check("Tự nhặt rương rơi trong tầm", s.AutoPickChest, SetSpec.Check.PickChest, v => s.AutoPickChest = v);
             var parts = new System.Collections.Generic.List<Image>();
-            Check("Tự sửa đồ hỏng sau trận", s.autoRepair, SetSpec.Check.Repair,
-                v => { s.autoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha); });
+            Check("Tự sửa đồ hỏng sau trận", s.AutoRepair, SetSpec.Check.Repair,
+                v => { s.AutoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha); });
             string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
             float[] px = SetSpec.Check.PartX;
             for (int i = 0; i < names.Length; i++)
             {
                 int bit = 1 << i;
-                Image b = Check(names[i], (s.autoRepairMask & bit) != 0,
+                Image b = Check(names[i], (s.AutoRepairMask & bit) != 0,
                     new Vector2(px[i % SetSpec.Check.PartsPerRow], SetSpec.Check.PartY + SetSpec.Check.PartRowStep * (i / SetSpec.Check.PartsPerRow)),
-                    v => s.autoRepairMask = v ? s.autoRepairMask | bit : s.autoRepairMask & ~bit);
-                b.color = new Color(1, 1, 1, s.autoRepair ? 1 : HudColorSpec.DisabledAlpha);
+                    v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit);
+                b.color = new Color(1, 1, 1, s.AutoRepair ? 1 : HudColorSpec.DisabledAlpha);
                 parts.Add(b);
             }
             Sec("ÂM THANH", SetSpec.Y.SoundSection);
@@ -83,9 +83,9 @@ namespace Games.UI.Screens
             Check("Thông báo boss, chat thế giới", true, SetSpec.Check.BossNotice, null);
             Sec("TÀI KHOẢN", SetSpec.Y.AccountSection);
             Row("ID nhân vật", SetSpec.Y.Id);
-            Label(c, "Id", s.id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
+            Label(c, "Id", s.Id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
             Image copy = Hu.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
-            Hu.Click(copy, () => GUIUtility.systemCopyBuffer = s.id.ToString());
+            Hu.Click(copy, () => GUIUtility.systemCopyBuffer = s.Id.ToString());
             Btn(c, "Danh sách chặn (0)", true, SetSpec.BlockButton, null);
             Image del = Hu.Nine(c, "Xóa tài khoản", SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
             Hu.Txt(del.transform, "Label", "Xóa tài khoản", SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,

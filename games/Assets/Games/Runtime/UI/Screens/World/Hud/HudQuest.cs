@@ -9,36 +9,36 @@ namespace Games.UI.Screens
 {
     sealed class HudQuest
     {
-        readonly Image mainTab, sideTab, arrow;
-        readonly Text title, goal, hint;
-        readonly RectTransform body;
-        readonly HudSlide slide;
-        Vector2 home;
-        bool side, open;
-        HudState state;
+        readonly Image _mainTab, _sideTab, _arrow;
+        readonly Text _title, _goal, _hint;
+        readonly RectTransform _body;
+        readonly HudSlide _slide;
+        Vector2 _home;
+        bool _side, _open;
+        HudState _state;
 
         public event Action PathFind;
 
         public HudQuest(RectTransform parent)
         {
             RectTransform root = Hu.Node(parent, "Quest", Spec.Root);
-            body = Hu.Node(root, "Body", Spec.Body);
-            home = body.anchoredPosition;
-            slide = body.gameObject.AddComponent<HudSlide>();
-            slide.seconds = HudStageSpec.SlideSeconds;
+            _body = Hu.Node(root, "Body", Spec.Body);
+            _home = _body.anchoredPosition;
+            _slide = _body.gameObject.AddComponent<HudSlide>();
+            _slide.seconds = HudStageSpec.SlideSeconds;
 
-            mainTab = Tab(body, "Chính", Spec.MainTabX, () => Select(false));
-            sideTab = Tab(body, "Phụ", Spec.SideTabX, () => Select(true));
+            _mainTab = Tab(_body, "Chính", Spec.MainTabX, () => Select(false));
+            _sideTab = Tab(_body, "Phụ", Spec.SideTabX, () => Select(true));
 
-            title = Hu.Txt(body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, Spec.Title);
-            goal = Hu.Txt(body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
-            hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
-            Image tap = Hu.Hit(body, "Tap", Spec.Tap);
+            _title = Hu.Txt(_body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, Spec.Title);
+            _goal = Hu.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
+            _hint = Hu.Txt(_body, "Hint", "Ấn để tìm đường", Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
+            Image tap = Hu.Hit(_body, "Tap", Spec.Tap);
             Hu.Click(tap, () => PathFind?.Invoke());
 
-            arrow = Hu.Img(root, "Toggle", Spec.Arrow, Spec.ArrowRect);
-            Hu.Click(arrow, Toggle);
-            open = HudPrefs.QuestPanelOpen;
+            _arrow = Hu.Img(root, "Toggle", Spec.Arrow, Spec.ArrowRect);
+            Hu.Click(_arrow, Toggle);
+            _open = HudPrefs.QuestPanelOpen;
             Place(true);
         }
 
@@ -58,34 +58,34 @@ namespace Games.UI.Screens
 
         void Select(bool sideQuest)
         {
-            side = sideQuest;
-            if (state != null) Show(state);
+            _side = sideQuest;
+            if (_state != null) Show(_state);
         }
 
         void Toggle()
         {
-            open = !open;
-            HudPrefs.QuestPanelOpen = open;
+            _open = !_open;
+            HudPrefs.QuestPanelOpen = _open;
             Place(false);
         }
 
         void Place(bool instant)
         {
-            slide.Go(home + new Vector2(open ? 0 : -Spec.CollapseShift * HudStageSpec.Scale, 0), instant);
-            Hu.Put(arrow.rectTransform, Spec.ArrowRect);
-            Hu.FlipX(arrow.rectTransform, open);
+            _slide.Go(_home + new Vector2(_open ? 0 : -Spec.CollapseShift * HudStageSpec.Scale, 0), instant);
+            Hu.Put(_arrow.rectTransform, Spec.ArrowRect);
+            Hu.FlipX(_arrow.rectTransform, _open);
         }
 
         public void Show(HudState s)
         {
-            state = s;
-            SetTab(mainTab, !side);
-            SetTab(sideTab, side);
-            string t = side ? s.sideQuestTitle : s.questTitle, g = side ? s.sideQuestGoal : s.questGoal;
+            _state = s;
+            SetTab(_mainTab, !_side);
+            SetTab(_sideTab, _side);
+            string t = _side ? s.SideQuestTitle : s.QuestTitle, g = _side ? s.SideQuestGoal : s.QuestGoal;
             bool has = !string.IsNullOrEmpty(t);
-            title.text = has ? t : "Chưa có nhiệm vụ";
-            goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
-            hint.gameObject.SetActive(has);
+            _title.text = has ? t : "Chưa có nhiệm vụ";
+            _goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
+            _hint.gameObject.SetActive(has);
         }
     }
 }

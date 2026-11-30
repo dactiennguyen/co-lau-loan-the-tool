@@ -36,8 +36,8 @@ namespace Games.Core.Controls
 
     public sealed class ActionLatch
     {
-        int pending, current, held;
-        int frame = int.MinValue;
+        int _pending, _current, _held;
+        int _frame = int.MinValue;
 
         static int Bit(int action)
         {
@@ -48,28 +48,28 @@ namespace Games.Core.Controls
         public void Down(int action)
         {
             int b = Bit(action);
-            pending |= b;
-            held |= b;
+            _pending |= b;
+            _held |= b;
         }
 
-        public void Up(int action) => held &= ~Bit(action);
+        public void Up(int action) => _held &= ~Bit(action);
 
         void Sync(int now)
         {
-            if (now == frame) return;
-            frame = now;
-            current = pending;
-            pending = 0;
+            if (now == _frame) return;
+            _frame = now;
+            _current = _pending;
+            _pending = 0;
         }
 
         public bool Pressed(int action, int now)
         {
             Sync(now);
-            return (current & Bit(action)) != 0;
+            return (_current & Bit(action)) != 0;
         }
 
-        public bool Held(int action) => (held & Bit(action)) != 0;
+        public bool Held(int action) => (_held & Bit(action)) != 0;
 
-        public void Clear() => pending = current = held = 0;
+        public void Clear() => _pending = _current = _held = 0;
     }
 }

@@ -6,41 +6,41 @@ namespace Games.Core.Match3
 {
     public sealed class ListRefill : IRefill
     {
-        readonly IReadOnlyList<short> list;
-        int at;
+        readonly IReadOnlyList<short> _list;
+        int _at;
 
-        public ListRefill(IReadOnlyList<short> list) { this.list = list; }
+        public ListRefill(IReadOnlyList<short> list) { _list = list; }
 
-        public int Used => at;
+        public int Used => _at;
 
-        public short Next() => at < list.Count ? list[at++] : Piece.Empty;
+        public short Next() => _at < _list.Count ? _list[_at++] : Piece.Empty;
     }
 
     public sealed class RandomRefill : IRefill
     {
-        readonly Random rng;
-        readonly double[] cumulative;
-        readonly double fireShare;
+        readonly Random _rng;
+        readonly double[] _cumulative;
+        readonly double _fireShare;
 
         public RandomRefill(Random rng, double[] weights = null, double fireShareOfSwords = Match3Spec.FireShareOfSwords)
         {
-            this.rng = rng ?? new Random();
+            _rng = rng ?? new Random();
             weights ??= (double[])Match3Spec.EvenWeights.Clone();
             if (weights.Length != Piece.Kinds.Length) throw new ArgumentException("Cần 7 tỉ lệ");
-            cumulative = new double[weights.Length];
+            _cumulative = new double[weights.Length];
             double sum = 0;
-            for (int i = 0; i < weights.Length; i++) { sum += Math.Max(0, weights[i]); cumulative[i] = sum; }
-            for (int i = 0; i < weights.Length; i++) cumulative[i] /= sum;
-            fireShare = fireShareOfSwords;
+            for (int i = 0; i < weights.Length; i++) { sum += Math.Max(0, weights[i]); _cumulative[i] = sum; }
+            for (int i = 0; i < weights.Length; i++) _cumulative[i] /= sum;
+            _fireShare = fireShareOfSwords;
         }
 
         public short Next()
         {
-            double x = rng.NextDouble();
+            double x = _rng.NextDouble();
             int i = 0;
-            while (i < cumulative.Length - 1 && x >= cumulative[i]) i++;
+            while (i < _cumulative.Length - 1 && x >= _cumulative[i]) i++;
             short v = Piece.Kinds[i];
-            if (v == Piece.Sword && rng.NextDouble() < fireShare) v = Piece.FireSword;
+            if (v == Piece.Sword && _rng.NextDouble() < _fireShare) v = Piece.FireSword;
             return v;
         }
     }
@@ -51,7 +51,7 @@ namespace Games.Core.Match3
 
         static uint[] Build()
         {
-            var t = new uint[256];
+            uint[] t = new uint[256];
             for (uint i = 0; i < 256; i++)
             {
                 uint c = i;

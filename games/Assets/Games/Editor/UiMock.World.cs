@@ -48,7 +48,7 @@ namespace Games.EditorTools
             }
             string file = Path.Combine(MapsDir(), parts[0] + ".bin");
             if (!File.Exists(file)) throw new FileNotFoundException("Không có lưới bản đồ (npm run export:maps)", file);
-            MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
+            var layout = MapLayout.ReadFile(File.ReadAllBytes(file));
             var map = new MapData
             {
                 id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1,
@@ -60,7 +60,7 @@ namespace Games.EditorTools
                 layout = layout,
             };
             if (parts[0] == "M1")
-                foreach (var p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
+                foreach ((int type, uint id, string name, int x, int y) p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
 
             await SignIn(app, auth);
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
