@@ -1,6 +1,6 @@
 # Bản làm lại: đã có gì, còn phải làm gì
 
-Gồm client Unity (`games/`) và server Rust (`game-server/`). Chi tiết kỹ thuật ở [games/README.md](../../games/README.md) và [game-server/README.md](../../game-server/README.md). Cập nhật 29/11/2026.
+Gồm client Unity (`games/`) và server Rust (`game-server/`). Chi tiết kỹ thuật ở [games/README.md](../../games/README.md) và [game-server/README.md](../../game-server/README.md). Cập nhật 30/11/2026.
 
 Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần trở lên.
 
@@ -15,13 +15,20 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | PostgreSQL (sqlx, migration tự chạy), Docker Compose | xong |
 | Một máy chủ; mỗi tài khoản một nhân vật; tạo nhân vật (bảng lựa chọn do server gửi) | xong |
 | Vào game: server tự gửi nhân vật, bản đồ, túi, nhiệm vụ | xong |
-| Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán, vứt, sắp xếp được; độ bền, sửa bằng búa, x2 EXP xong 29/11 |
+| Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán, vứt, sắp xếp được; độ bền, sửa bằng búa, x2 EXP xong 29/11; mỗi món có khoá giao dịch, cấp cường hoá, hệ, phẩm chất, gói chỉ gửi các ô đổi (30/11) |
+| Ba loại tiền Xu, Xu khóa, Lượng như game gốc (`wallet.rs`) | xong 30/11; Lượng chỉ có qua thư quà |
+| Đồ rơi trên đất: cả bản đồ thấy, 16 s đầu chỉ người làm rơi nhặt được, hết hạn 600 s, nhặt từ xa; bảng rơi theo cấp quái | xong 30/11; tỉ lệ đo ở quái cấp 7–20, nhiều bậc cấp còn đoán |
+| Hòm thư: thư quà (tiền, đồ), nhận, nhận hết, xoá; quà boss gửi bằng thư | xong 30/11; chưa có mã quà tặng, thư quà đạt cấp, gửi thư giữa người chơi |
+| Chợ trời: đăng bán (phí 1.000 Xu, 24 giờ, phí chợ 5%), mua, thu hồi, gia hạn; tiền bán và món hết hạn về hòm thư | xong 30/11; mục theo loại món (chưa có giới tính), chưa tìm kiếm |
+| Pháp sư: nâng cấp Thường/Cẩn thận có bùa, luyện đá, tách đá, chuyển hoá | xong 30/11; công thức đo tới +7, từ +8 trở lên đoán; chưa có chế tạo |
+| Cửa hàng của game gốc (Lái Buôn, Bà Tư Hạnh: 186/193 dòng, Xu / Xu khóa / Lượng), Đổi lượng ở Hương Lão | xong 30/11 |
 | Dữ liệu thế giới `data/world.toml` (bản đồ, NPC, cổng, quái, nhiệm vụ), kiểm tra lúc khởi động | xong, nội dung là bộ mẫu |
 | Nhiệm vụ: đạt cấp, nói chuyện, đưa đồ, đến bản đồ; tự nhận; trả thưởng trong transaction | xong |
-| Di chuyển do server kiểm (biên bản đồ, tốc độ), phải lại gần NPC/cổng, đổi bản đồ qua cổng | xong; chưa có tường |
+| Di chuyển do server kiểm (biên bản đồ, tốc độ, lưới ô như vật lý của game gốc), trạng thái và hướng nhìn gửi cho người cùng bản đồ, phải lại gần NPC/cổng, đổi bản đồ qua cổng | xong 30/11; lưới 12/13 bản đồ (thiếu M6) |
 | Trận đấu match-3 do server tính (luật chép từ `Core/Match3`, AI quái, hết giờ lượt, bỏ chạy), client kiểm bằng CRC | xong |
 | Quái trên bản đồ: thách đấu khi đứng gần, một người một con, hồi sinh | xong |
-| Vật phẩm trong file dữ liệu, dùng bình (cả trong trận), cửa hàng NPC (mua, bán) | xong |
+| Boss nhiều người (như Bạch Hổ): một thanh máu chung, mỗi người một trận, boss chết thì mọi trận thắng, bậc theo cấp, ngưỡng, top, kết liễu, lịch hằng ngày hay hồi sinh, máu chung phát cho người tham gia (gói 70–72) | xong 30/11 (server); còn Bạch Hổ thật trong `world.toml` (M24, M15, chỉ số boss cấp 155), hòm thư, màn Unity |
+| Vật phẩm trong file dữ liệu, dùng bình (cả trong trận), cửa hàng NPC (mua, bán lại cho NPC) | xong |
 | Trang bị 6 ô, điểm tiềm năng 4 chỉ số, chỉ số tính từ cấp + điểm + đồ | xong |
 | Chỉ số và sát thương theo công thức đo trên game gốc (F2): 4 tiềm năng, công thức riêng từng hệ, chênh cấp, P.Thủ, hụt, chí mạng, tim/đào/âm dương theo chỉ số, nội lực 0/100 mỗi trận | xong 29/11 |
 | Bảng EXP lên cấp của game gốc (251 cấp), thua trận hồi đầy HP và mất EXP theo cấp | xong 29/11 |
@@ -39,6 +46,7 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Bộ giao diện dùng chung (ô nhập, hộp thoại, toast, chờ, danh sách, thanh trượt) | có |
 | Joystick, nút ảo, điều khiển bàn phím | có |
 | Lõi match-3 (`Core/Match3`: bàn, luật, rơi viên) và AI quái (`Core/Ai/MobAi`) | có, chưa có màn trận đấu |
+| Màn thế giới: bản đồ, nhân vật, NPC, cổng, quái, HUD (dữ liệu giả trên máy) | có (c1, 30/11) |
 | Nối server | **chưa** |
 
 ## Còn phải làm
@@ -74,21 +82,21 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 
 - Màn trận đấu trong Unity (mốc 5): chạy lại từng lượt bằng `Core/Match3` với `ListRefill`, so CRC.
 - Hiệu ứng kéo dài nhiều lượt và có tỉ lệ của kỹ năng (tăng chỉ số, giảm phòng thủ, hút máu, triệt tiêu năng lượng). Client Unity chạy lại BattleCast (phá ô, kiếm lửa).
-- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Quái dùng kỹ năng như game gốc; 27 kỹ năng của game gốc, có phá quân và hiệu ứng nhiều lượt; vật phẩm x2 EXP. Còn: boss nhiều người đánh.
+- Công thức sát thương, hụt, chí mạng, luật thua trận đã theo game gốc. Quái mẫu theo thang quái thật cấp thấp; EXP thắng và AI quái theo bậc cấp như game gốc. Quái dùng kỹ năng như game gốc; 27 kỹ năng của game gốc, có phá quân và hiệu ứng nhiều lượt; vật phẩm x2 EXP. Boss nhiều người đánh (máu chung): server xong 30/11 (`game-server/src/boss.rs`, gói 70–72); còn Bạch Hổ thật trong `world.toml` và màn bảng công trạng bên Unity.
 
 ### 4. Quái trên bản đồ (phần server xong 29/11)
 
 Đã có: `[[spawn]]` trong `world.toml`, gói Mobs, thách đấu khi đứng gần, một người một con, hồi sinh. Còn:
 
 - Báo cho người khác cùng bản đồ khi quái bị đánh, chết, hồi sinh (cần mục 6; hiện chỉ người đánh nhận gói Mobs mới).
-- Boss nhiều người đánh.
+- Boss nhiều người đánh: **server xong 30/11** (`[[world_boss]]`, `game-server/src/boss.rs`, `server/boss.rs`; [README](../../game-server/README.md#boss-nhiều-người)). Mọi người đánh một thanh máu chung, mỗi người một trận match-3; boss chết thì trận của mọi người thắng, quà theo sát thương (bậc, ngưỡng, top, kết liễu đo từ BH2); lịch 21:00 hay hồi sinh sau khi chết. Còn: Bạch Hổ thật (Hang Bạch Hổ M24 qua Luyện Ngục M15, chỉ số trận của boss cấp 155 chưa đo), hòm thư cho quà, Bình Huyết Linh, thanh máu và bảng công trạng bên Unity.
 
 ### 5. Nhân vật, túi đồ, trang bị (M–L)
 
 Đã có (29/11): vật phẩm trong `world.toml`, dùng bình, trang bị 6 ô, điểm tiềm năng, điểm kỹ năng, kỹ năng theo hệ. Còn:
 
-- Gói cập nhật túi chỉ gửi phần đổi (cả túi / một ô / thêm một món) thay cho gửi lại cả túi.
-- Chế tạo, nâng cấp (vứt, sắp xếp túi, độ bền, sửa đồ đã có 29/11).
+- Gói cập nhật túi chỉ gửi phần đổi: **xong 30/11** (BagSlots).
+- Nâng cấp, luyện đá, tách đá, chuyển hoá: **xong 30/11** (Pháp sư). Còn: chế tạo trang bị Bậc I–III, cánh, Băng Kiếm, Đổi Băng Tâm; hào quang khi đủ 4 món +8 trở lên; chỉ số phụ ngẫu nhiên của đồ mua và đồ rơi.
 - Chỉ số theo hệ, bảng EXP (cấp tối đa 251) đã theo game gốc. Còn tạm: tốc độ đi 5 ô/giây.
 
 ### 6. Nhiều người chơi (M–L)
@@ -105,13 +113,14 @@ Còn:
 
 ### 7. Bản đồ chi tiết (M)
 
-- Lưới ô và ô cấm (tường, vực, nước) cho từng bản đồ; server chặn đi xuyên vật cản.
+- Lưới ô cho từng bản đồ: **server xong 30/11** cho 12/13 bản đồ thật (`game-server/data/maps`, xuất từ `s2c/11` đã bắt; còn M6 Tân Trạch). Server kiểm Move theo loại ô như vật lý của game gốc (mặt đứng, rơi không xuyên nền, nhảy tối đa 136, trần, thang; đi ngang không có tường), và phát trạng thái, hướng nhìn trong PlayerMove để client vẽ đúng tư thế ([README](../../game-server/README.md#thế-giới-bản-đồ-npc-cổng-di-chuyển)). Còn: quái đi lại trên lưới, bay bằng cánh, lưới M6.
 - Định dạng file bản đồ và công cụ nhập (từ Tiled hoặc từ editor trong Unity).
 
 ### 8. Kinh tế (M)
 
-- Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11.
-- Sau này: chợ giữa người chơi, gửi thư kèm đồ.
+- Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11. Cửa hàng thật của game gốc với ba loại tiền, Đổi lượng: **xong 30/11**.
+- Đồ rơi, Xu khóa, hòm thư, Chợ trời: **xong 30/11** ([README](../../game-server/README.md#đồ-rơi)).
+- Còn: gửi thư kèm đồ giữa người chơi, mã quà tặng, Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
 
 ### 9. Nhiệm vụ mở rộng (S–M)
 
@@ -128,7 +137,18 @@ Còn:
 - Công cụ quản trị: khoá tài khoản, lệnh GM.
 - CI: `cargo test` với Postgres, test EditMode của Unity.
 
-### 11. Nội dung game (việc của chủ project)
+### 11. Hệ thống của game gốc chưa có (server)
+
+Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên làm:
+
+- **Điểm danh, phúc lợi** ([18-players-checkin](../app/events/18-players-checkin.md)), **điểm năng động** ở Hương Lão.
+- **Bảng xếp hạng** (6 tab; app đã đọc gói `c2s/1254`).
+- **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
+- **Bạn bè, bang hội (sứ quân)**, chat riêng.
+- **Chia khu** khi đông (tối đa 20 người mỗi khu); đồ rơi theo khu.
+- **Chế tạo** trang bị Bậc I–III, cánh, Băng Kiếm ([16-upgrade](../app/events/16-upgrade.md#chế-tạo)).
+
+### 12. Nội dung game (việc của chủ project)
 
 Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do chủ project điền:
 
@@ -143,9 +163,9 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 | Mốc | Gồm | Kết quả |
 |---|---|---|
 | 1 | Mục 3, 4 (phần server) | Đánh quái match-3 do server tính, nhiệm vụ diệt quái chạy được. **Xong 29/11** |
-| 2 | Mục 5, 8 | Trang bị, kỹ năng, cửa hàng: có vòng chơi lên cấp. **Xong 29/11** (còn: chế tạo, chợ) |
-| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11** (còn chat riêng, lọc từ cấm, chia khu) |
-| 4 | Mục 9, 10 | Hằng ngày, quản trị, TLS và giới hạn. **Hằng ngày và giới hạn xong 29/11** (còn quản trị, TLS) |
+| 2 | Mục 5, 8 | Trang bị, kỹ năng, cửa hàng: có vòng chơi lên cấp. **Xong 29/11**; đồ rơi, Xu khóa, hòm thư, Chợ trời, Pháp sư, cửa hàng thật **xong 30/11** (còn: chế tạo) |
+| 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11**, lưới bản đồ và đồng bộ di chuyển **xong 30/11** (còn chat riêng, lọc từ cấm, chia khu) |
+| 4 | Mục 9, 10, 11 | Hằng ngày, quản trị, TLS và giới hạn. **Hằng ngày và giới hạn xong 29/11** (còn quản trị, TLS) |
 | 5 | Mục 1, 2, màn trận đấu Unity | Nối Unity với server: chơi được trên client |
 
 ## Những chỗ tạm cần nhớ
@@ -155,4 +175,6 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc; 13 bản đồ thường và nhiệm vụ 2–45 là của game gốc. Còn tạm: 4 vật phẩm (bình, kiếm gỗ, áo vải) và hàng của Lái Buôn, chỗ đứng của quái trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
 - Bộ mẫu nhỏ cho test ở `game-server/tests/sample-world.toml` (2 bản đồ, 3 nhiệm vụ); `data/world.toml` là thế giới thật sinh bằng `tools/world-from-data.py`.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
-- Server gửi lại cả túi mỗi khi túi đổi.
+- Sau trận và khi nhận quà boss, server vẫn gửi lại cả túi; các thao tác khác chỉ gửi các ô đổi.
+- Đồ trên đất chỉ ở trong bộ nhớ: tắt server là mất (game gốc cũng vậy).
+- Phải đứng gần NPC mới dùng Pháp sư, cửa hàng, Đổi lượng; game gốc cho làm ở bất cứ đâu trong M1.

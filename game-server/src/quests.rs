@@ -44,6 +44,8 @@ pub struct Outcome {
     pub duel: Option<(u32, u32)>,
     /// Nhiệm vụ ngày: nhận, hủy, trả, tiến độ (`daily.rs`), mỗi mục một gói DailyQuest.
     pub daily: Vec<crate::daily::News>,
+    /// Túi trước lần xử lý (server điền khi `bag_changed`), để chỉ gửi các ô đổi (gói BagSlots).
+    pub bag_before: Option<Vec<crate::store::BagItem>>,
 }
 
 /// Nhận các nhiệm vụ đủ điều kiện và bỏ qua các bước đã thoả. Gọi lúc vào game và sau mỗi thay đổi lớn.
@@ -635,6 +637,7 @@ mod tests {
                 item_id: 3,
                 qty: 1,
                 durability: 60,
+                ..Default::default()
             })
             .collect();
         refresh(&cat, &mut p, &mut Outcome::default());

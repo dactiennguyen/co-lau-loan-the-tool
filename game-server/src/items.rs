@@ -23,6 +23,7 @@ pub fn starter_bag(cat: &Catalog) -> Vec<BagItem> {
             item_id,
             qty,
             durability: cat.max_durability(item_id),
+            ..Default::default()
         })
         .collect()
 }
@@ -40,14 +41,59 @@ pub fn free_slots(bag: &[BagItem]) -> usize {
     BAG_CAPACITY as usize - bag.len().min(BAG_CAPACITY as usize)
 }
 
-/// Thêm các món `(mã, số lượng)` vào túi: dồn vào ô cùng loại còn chỗ trước, rồi sang ô trống nhỏ nhất.
-/// Không đủ chỗ cho tất cả thì không thêm gì và trả `false`.
+/// Một món sắp vào túi (mua, thưởng, nhặt, thư), kèm thuộc tính riêng của món.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Grant {
+    pub item_id: u32,
+    pub qty: u16,
+    pub locked: bool,
+    pub plus: u8,
+    pub element: u8,
+    pub quality: u8,
+}
+
+impl Grant {
+    /// Món chưa khoá, không hệ, phẩm chất Thường, +0.
+    pub fn new(item_id: u32, qty: u16) -> Self {
+        Grant {
+            item_id,
+            qty,
+            ..Default::default()
+        }
+    }
+
+    /// Món đã khoá giao dịch (đồ rơi, quà, mua bằng Xu khóa).
+    pub fn locked(item_id: u32, qty: u16) -> Self {
+        Grant {
+            locked: true,
+            ..Grant::new(item_id, qty)
+        }
+    }
+
+    /// Ô `b` có nhận thêm món này vào chồng được không: cùng loại, cùng khoá, cùng cấp cường hoá, hệ, phẩm chất.
+    fn stacks_on(&self, b: &BagItem) -> bool {
+        b.item_id == self.item_id
+            && b.locked == self.locked
+            && b.plus == self.plus
+            && b.element == self.element
+            && b.quality == self.quality
+    }
+}
+
+/// Thêm các món `(mã, số lượng)` chưa khoá vào túi; xem `add_grants`.
 pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool {
+    let grants: Vec<Grant> = items.iter().map(|&(id, qty)| Grant::new(id, qty)).collect();
+    add_grants(cat, bag, &grants)
+}
+
+/// Thêm các món vào túi: dồn vào ô cùng loại (cùng khoá, cấp, hệ, phẩm chất) còn chỗ trước, rồi sang ô trống nhỏ
+/// nhất. Không đủ chỗ cho tất cả thì không thêm gì và trả `false`.
+pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> bool {
     let mut next = bag.clone();
-    for &(item_id, qty) in items {
-        let stack = cat.stack(item_id);
-        let mut left = qty;
-        for b in next.iter_mut().filter(|b| b.item_id == item_id) {
+    for g in items {
+        let stack = cat.stack(g.item_id);
+        let mut left = g.qty;
+        for b in next.iter_mut().filter(|b| g.stacks_on(b)) {
             let room = stack.saturating_sub(b.qty).min(left);
             b.qty += room;
             left -= room;
@@ -59,9 +105,13 @@ pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool 
             let put = left.min(stack);
             next.push(BagItem {
                 slot,
-                item_id,
+                item_id: g.item_id,
                 qty: put,
-                durability: cat.max_durability(item_id),
+                durability: cat.max_durability(g.item_id),
+                locked: g.locked,
+                plus: g.plus,
+                element: g.element,
+                quality: g.quality,
             });
             left -= put;
         }
@@ -71,13 +121,34 @@ pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool 
     true
 }
 
-/// Trừ `qty` món `item_id`, lấy từ ô có số thứ tự lớn trước; ô hết thì bỏ. Không đủ thì không trừ và trả `false`.
+/// Các ô đổi giữa túi `before` và `after`: ô có món khác (hay số lượng, độ bền, thuộc tính khác) và ô vừa trống,
+/// theo thứ tự ô. Server gửi gói BagSlots với các ô này thay cho cả túi.
+pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
+    (0..BAG_CAPACITY)
+        .filter_map(|slot| {
+            let a = at(before, slot);
+            let b = at(after, slot);
+            (a != b).then_some((slot, b))
+        })
+        .collect()
+}
+
+/// Trừ `qty` món `item_id` (bước đưa đồ của nhiệm vụ): lấy món "rẻ" trước, tức chưa cường hoá, phẩm chất thấp, đã
+/// khoá, rồi tới ô có số thứ tự lớn; ô hết thì bỏ. Không đủ thì không trừ và trả `false`.
 pub fn remove(bag: &mut Vec<BagItem>, item_id: u32, qty: u32) -> bool {
     if count(bag, item_id) < qty {
         return false;
     }
+    let mut order: Vec<usize> = (0..bag.len())
+        .filter(|&i| bag[i].item_id == item_id)
+        .collect();
+    order.sort_by_key(|&i| {
+        let b = &bag[i];
+        (b.plus, b.quality, !b.locked, std::cmp::Reverse(b.slot))
+    });
     let mut left = qty;
-    for b in bag.iter_mut().rev().filter(|b| b.item_id == item_id) {
+    for i in order {
+        let b = &mut bag[i];
         let take = (b.qty as u32).min(left);
         b.qty -= take as u16;
         left -= take;
@@ -208,6 +279,7 @@ mod tests {
                 item_id: 3,
                 qty: 1,
                 durability: 60,
+                ..Default::default()
             })
             .collect();
         let before = bag.clone();
@@ -220,6 +292,7 @@ mod tests {
             item_id: 1,
             qty: 98,
             durability: 0,
+            ..Default::default()
         };
         assert!(add(&cat, &mut bag, &[(1, 1)]));
         assert!(!add(&cat, &mut bag, &[(1, 1)]));
@@ -264,11 +337,13 @@ mod tests {
                     slot: 0,
                     item_id: 3,
                     durability,
+                    ..Default::default()
                 },
                 Equipped {
                     slot: 1,
                     item_id: 4,
                     durability: 60,
+                    ..Default::default()
                 },
             ],
             skills: Vec::new(),
@@ -309,8 +384,64 @@ mod tests {
             item_id: 1,
             qty: 3,
             durability: i32::MAX as u32,
+            ..Default::default()
         }];
         normalize(&cat, &mut p);
         assert_eq!((p.equipment[0].durability, p.bag[0].durability), (60, 0));
+    }
+
+    #[test]
+    fn locked_and_unlocked_items_never_share_a_slot() {
+        let cat = Catalog::sample();
+        let mut bag = Vec::new();
+        assert!(add_grants(
+            &cat,
+            &mut bag,
+            &[Grant::new(1, 5), Grant::locked(1, 3), Grant::new(1, 2)]
+        ));
+        assert_eq!(
+            bag.iter()
+                .map(|b| (b.slot, b.qty, b.locked))
+                .collect::<Vec<_>>(),
+            [(0, 7, false), (1, 3, true)]
+        );
+        let before = bag.clone();
+        assert!(add_grants(&cat, &mut bag, &[Grant::locked(1, 1)]));
+        take_at(&mut bag, 0, 7);
+        assert_eq!(
+            changed_slots(&before, &bag),
+            [
+                (0, None),
+                (
+                    1,
+                    Some(BagItem {
+                        slot: 1,
+                        item_id: 1,
+                        qty: 4,
+                        locked: true,
+                        ..Default::default()
+                    })
+                )
+            ]
+        );
+    }
+
+    #[test]
+    fn a_quest_takes_the_cheapest_copies_first() {
+        let item = |slot, plus, locked| BagItem {
+            slot,
+            item_id: 3,
+            qty: 1,
+            plus,
+            locked,
+            ..Default::default()
+        };
+        let mut bag = vec![item(0, 0, true), item(1, 3, false), item(2, 0, false)];
+        assert!(remove(&mut bag, 3, 2));
+        assert_eq!(
+            bag.iter().map(|b| (b.slot, b.plus)).collect::<Vec<_>>(),
+            [(1, 3)],
+            "món +3 còn lại"
+        );
     }
 }

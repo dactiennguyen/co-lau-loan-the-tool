@@ -153,8 +153,10 @@ def main():
     for iid, (slot, st) in ITEMS.items():
         it = items[iid]
         stats = ', '.join(f'{k} = {v}' for k, v in st.items())
+        # Đồ chỉ cho nam (0) hay nữ (1) mang giới tính của data/items.json (2 là cả hai: không ghi).
+        gender = f', gender = {it["gender"]}' if it['gender'] in (0, 1) else ''
         out += ['[[item]]', f'id = {iid}', f'name = {s(it["name"])}',
-                f'equip = {{ slot = "{slot}", level = {it["level"]}, {stats} }}', '']
+                f'equip = {{ slot = "{slot}", level = {it["level"]}, {stats}{gender} }}', '']
 
     npc_seen = set()
     for code, (w, h) in MAPS.items():
@@ -169,8 +171,6 @@ def main():
             npc_seen.add(p['id'])
             out += ['[[npc]]', f'id = {p["id"]}', f'name = {s(p["name"])}', f'map = {map_id[code]}',
                     f'x = {min(p["x"], w - 1)}', f'y = {min(p["y"], h - 1)}']
-            if p['name'] == 'Lái Buôn':
-                out.append('shop = [1, 2, 3, 4]  # tạm: hàng của bộ mẫu, chưa phải hàng của game gốc')
             out.append('')
 
     # Cổng giữa các bản đồ có trong server: tới chỗ cổng ngược lại, lệch vào trong bản đồ 64 đơn vị. Mã cổng của game

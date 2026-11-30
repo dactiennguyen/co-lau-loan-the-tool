@@ -4,9 +4,9 @@
 //! nhiệm vụ" để nhận thưởng.
 //!
 //! Cấu hình ở bảng `[daily]` của `data/world.toml`. Mục tiêu và phần thưởng tính theo cấp nhân vật **lúc nhận**,
-//! rồi giữ nguyên tới khi trả (lưu cùng tiến độ). Tiến độ do server tự đếm: Xu nhận từ trận thắng, bình dùng trong
-//! trận, boss hay quái bị hạ. Hàm ở đây chỉ đổi `Player` và ghi việc đã xảy ra vào `Outcome::daily`; server chạy
-//! chúng trong `Store::update_player`, nên tiến độ, EXP, Xu lưu cùng một transaction.
+//! rồi giữ nguyên tới khi trả (lưu cùng tiến độ). Tiến độ do server tự đếm: Xu khóa nhặt từ đồ quái rơi
+//! (`ground.rs`), bình dùng trong trận, boss hay quái bị hạ. Hàm ở đây chỉ đổi `Player` và ghi việc đã xảy ra vào `Outcome::daily`; server chạy
+//! chúng trong `Store::update_player`, nên tiến độ, EXP, Xu khóa lưu cùng một transaction.
 
 use serde::Deserialize;
 
@@ -27,7 +27,8 @@ pub const CANCEL: u8 = 2;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DailyKind {
-    /// "Nhặt xu": cộng Xu nhận từ mỗi trận thắng (game gốc: Xu khóa nhặt từ quái).
+    /// "Nhặt xu": cộng Xu khóa nhặt từ đồ quái rơi trên đất, như game gốc (NP1: mỗi lần nhặt Xu khóa của quái thì
+    /// tiến độ tăng đúng số đó; nhặt đồ khác không tính).
     Xu,
     /// "Sử dụng vật phẩm": mỗi lần dùng bình trong trận.
     UseItem,
@@ -36,7 +37,7 @@ pub enum DailyKind {
     /// Thắng một trận với quái bất kỳ còn cho thưởng (không cao hơn quái quá `reward_max_gap` cấp). Không có trong
     /// dữ liệu đã ghi của game gốc; project thêm để cấu hình được.
     Kill,
-    /// "Nâng cấp trang bị": server chưa có nâng cấp đồ, nên loại này phải để `enabled = false`.
+    /// "Nâng cấp trang bị": mỗi lần nâng cấp thành công ở Pháp sư (`smith.rs`).
     Upgrade,
 }
 
@@ -76,7 +77,8 @@ impl DailyDef {
     }
 }
 
-/// Một mốc phần thưởng: nhân vật ở bậc cấp `level` nhận `exp` EXP và `xu` Xu.
+/// Một mốc phần thưởng: nhân vật ở bậc cấp `level` nhận `exp` EXP và `xu` **Xu khóa** (như game gốc: "590 xu khóa";
+/// tên trường giữ là `xu`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DailyReward {
@@ -189,11 +191,6 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         if q.count as u64 + q.per_level as u64 * cat.max_level() as u64 > i32::MAX as u64 {
             out.push(format!("{at}: mục tiêu quá lớn"));
-        }
-        if q.enabled && q.kind == DailyKind::Upgrade {
-            out.push(format!(
-                "{at}: server chưa có nâng cấp trang bị, loại upgrade phải để enabled = false"
-            ));
         }
     }
     if d.npc != 0 {
@@ -375,8 +372,9 @@ pub fn act(
                 }
             }
             if xu > 0 {
-                lines.push(format!("{xu} Xu"));
-                p.character.xu = p.character.xu.saturating_add(xu);
+                // Như s2c/1195 loại 2 của game gốc: "590 xu khóa".
+                lines.push(format!("{xu} xu khóa"));
+                crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu);
             }
             p.daily.quest = None;
             out.character_changed = true;
@@ -408,17 +406,9 @@ fn advance(cat: &Catalog, p: &mut Player, kind: DailyKind, add: u64, out: &mut O
     });
 }
 
-/// Thắng quái `mob`, nhận `xu` Xu; `rewarded` là trận còn cho thưởng (không cao hơn quái quá `reward_max_gap`
-/// cấp). Nhặt xu cộng số Xu, Tiêu diệt Boss cộng 1 khi quái là boss, loại `kill` cộng 1 khi còn thưởng.
-pub fn battle_won(
-    cat: &Catalog,
-    p: &mut Player,
-    mob: &MobDef,
-    xu: u64,
-    rewarded: bool,
-    out: &mut Outcome,
-) {
-    advance(cat, p, DailyKind::Xu, xu, out);
+/// Thắng quái `mob`; `rewarded` là trận còn cho thưởng (không cao hơn quái quá `reward_max_gap` cấp). Tiêu diệt Boss
+/// cộng 1 khi quái là boss, loại `kill` cộng 1 khi còn thưởng.
+pub fn battle_won(cat: &Catalog, p: &mut Player, mob: &MobDef, rewarded: bool, out: &mut Outcome) {
     if mob.boss {
         advance(cat, p, DailyKind::Boss, 1, out);
     }
@@ -427,9 +417,19 @@ pub fn battle_won(
     }
 }
 
+/// Vừa nhặt `amount` Xu khóa quái rơi trên đất: Nhặt xu cộng đúng số đó.
+pub fn picked_xu_khoa(cat: &Catalog, p: &mut Player, amount: u64, out: &mut Outcome) {
+    advance(cat, p, DailyKind::Xu, amount, out);
+}
+
 /// Vừa dùng một bình trong trận.
 pub fn used_item(cat: &Catalog, p: &mut Player, out: &mut Outcome) {
     advance(cat, p, DailyKind::UseItem, 1, out);
+}
+
+/// Vừa nâng cấp thành công một trang bị ở Pháp sư.
+pub fn upgraded(cat: &Catalog, p: &mut Player, out: &mut Outcome) {
+    advance(cat, p, DailyKind::Upgrade, 1, out);
 }
 
 /// DailyMenu: `u32 mã NPC, str tên NPC, str lời, u8 đã nhận hôm nay, u8 tối đa, u8 n, n × {u8 việc, str chữ}`.
@@ -739,10 +739,11 @@ mod tests {
         let mut p = player(&cat, 10);
         hold(&cat, &mut p, DailyKind::UseItem);
         let mut out = Outcome::default();
-        battle_won(&cat, &mut p, &boss, 40, true, &mut out);
+        battle_won(&cat, &mut p, &boss, true, &mut out);
+        picked_xu_khoa(&cat, &mut p, 40, &mut out);
         assert!(
             out.daily.is_empty(),
-            "thắng trận không tính cho Sử dụng vật phẩm"
+            "thắng trận, nhặt Xu khóa không tính cho Sử dụng vật phẩm"
         );
         for _ in 0..5 {
             used_item(&cat, &mut p, &mut out);
@@ -759,9 +760,13 @@ mod tests {
         hold(&cat, &mut p, DailyKind::Xu);
         let target = p.daily.quest.unwrap().target;
         let mut out = Outcome::default();
-        battle_won(&cat, &mut p, &mob, 0, false, &mut out);
-        assert!(out.daily.is_empty(), "không có Xu thì không tính");
-        battle_won(&cat, &mut p, &mob, 30, true, &mut out);
+        battle_won(&cat, &mut p, &mob, true, &mut out);
+        picked_xu_khoa(&cat, &mut p, 0, &mut out);
+        assert!(
+            out.daily.is_empty(),
+            "chỉ thắng trận, chưa nhặt Xu khóa thì không tính"
+        );
+        picked_xu_khoa(&cat, &mut p, 30, &mut out);
         used_item(&cat, &mut p, &mut out);
         assert_eq!(
             out.daily,
@@ -770,18 +775,18 @@ mod tests {
                 target
             }]
         );
-        battle_won(&cat, &mut p, &mob, 1_000_000, true, &mut out);
+        picked_xu_khoa(&cat, &mut p, 1_000_000, &mut out);
         assert_eq!(p.daily.quest.unwrap().progress, target);
 
         let mut p = player(&cat, 10);
         hold(&cat, &mut p, DailyKind::Boss);
         let mut out = Outcome::default();
-        battle_won(&cat, &mut p, &mob, 30, true, &mut out);
+        battle_won(&cat, &mut p, &mob, true, &mut out);
         assert!(
             out.daily.is_empty(),
             "quái thường không tính cho Tiêu diệt Boss"
         );
-        battle_won(&cat, &mut p, &boss, 0, false, &mut out);
+        battle_won(&cat, &mut p, &boss, false, &mut out);
         assert_eq!(
             out.daily,
             [News::Progress {
@@ -820,10 +825,14 @@ mod tests {
             out.daily,
             [News::Done {
                 name: "Sử dụng vật phẩm".into(),
-                rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} Xu")]
+                rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
             }]
         );
-        assert_eq!(p.character.xu, xu);
+        assert_eq!(
+            (p.character.xu, p.character.xu_khoa),
+            (0, xu),
+            "thưởng Xu khóa"
+        );
         assert_eq!(p.daily.quest, None);
         assert!(out.character_changed);
     }
@@ -855,15 +864,5 @@ mod tests {
             (info.name.as_str(), info.taken, info.per_day),
             ("Hương Lão Trần Bá", 0, 3)
         );
-    }
-
-    #[test]
-    fn upgrade_must_stay_off() {
-        let text = crate::world::SAMPLE.replace(
-            "enabled = false         # server chưa có nâng cấp trang bị",
-            "enabled = true",
-        );
-        let e = Catalog::parse(&text).unwrap_err();
-        assert!(e.contains("loại upgrade phải để enabled = false"), "{e}");
     }
 }

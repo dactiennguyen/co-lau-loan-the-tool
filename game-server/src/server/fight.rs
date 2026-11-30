@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::battle::{mob_skills, BattleResult, Cast, Fighter, MobAction, Side, SkillUse, Turn};
+use crate::boss::{End, JoinError, Joined, Phase};
 use crate::items;
 use crate::match3::Move;
 use crate::rng::Rng;
@@ -35,8 +36,15 @@ pub(super) async fn send_mobs<W: AsyncWrite + Unpin>(
     shared: &Shared,
     map: u16,
 ) -> Result<(), String> {
+    send(w, s2c::MOBS, &mobs_body(shared, map)).await
+}
+
+/// Thân gói Mobs của bản đồ `map`. Boss thế giới (máu chung) không ai giữ riêng: 0 khi đang mở (ai cũng thách đấu
+/// được), 2 khi chưa xuất hiện, đã chết hay đã tẩu thoát.
+pub(super) fn mobs_body(shared: &Shared, map: u16) -> Vec<u8> {
     let cat = &shared.catalog;
     let now = Instant::now();
+    let now_ms = inventory::now_ms();
     let here: Vec<_> = cat
         .spawns
         .iter()
@@ -53,9 +61,19 @@ pub(super) async fn send_mobs<W: AsyncWrite + Unpin>(
             .u8(m.element)
             .u16(s.x)
             .u16(s.y)
-            .u8(shared.mobs.state(s.id, now).code());
+            .u8(match shared.bosses.get(s.id) {
+                Some(mut pool) => {
+                    pool.advance(now_ms);
+                    if pool.phase == Phase::Open {
+                        0
+                    } else {
+                        2
+                    }
+                }
+                None => shared.mobs.state(s.id, now).code(),
+            });
     }
-    send(w, s2c::MOBS, &body.into_bytes()).await
+    body.into_bytes()
 }
 
 fn stat_code(s: BuffStat) -> u8 {
@@ -125,10 +143,33 @@ pub(super) async fn challenge<W: AsyncWrite + Unpin>(
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };
+    if shared.bosses.is_boss(spawn_id) {
+        // Boss thế giới: không ai giữ riêng, mọi người cùng đánh vào máu chung.
+        let c = &p.character;
+        let joined = shared
+            .bosses
+            .get(spawn_id)
+            .map(|mut pool| pool.join(c.id, &c.name, c.level, inventory::now_ms()));
+        return match joined {
+            Some(Ok(j)) => begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j)).await,
+            Some(Err(JoinError::Closed { opens_at })) => {
+                let at = boss::clock_vn(opens_at);
+                notice(
+                    w,
+                    &format!("{} chưa xuất hiện (lần tới lúc {at})", mob.name),
+                )
+                .await
+            }
+            Some(Err(JoinError::TooLow { min_level })) => {
+                notice(w, &format!("Cần đạt cấp {min_level} để đánh {}", mob.name)).await
+            }
+            None => notice(w, &format!("Không có quái {spawn_id}")).await,
+        };
+    }
     if let Err(e) = shared.mobs.reserve(spawn_id, conn.id, Instant::now()) {
         return notice(w, e).await;
     }
-    begin(w, shared, conn, peer, &p, spawn_id, mob).await
+    begin(w, shared, conn, peer, &p, spawn_id, mob, None).await
 }
 
 /// Bước tỷ thí: vào trận với quái `mob_id` của NPC (không đứng trên bản đồ, BattleStart có mã spawn 0).
@@ -147,10 +188,12 @@ pub(super) async fn duel<W: AsyncWrite + Unpin>(
     if conn.fight.is_some() {
         return notice(w, "Đang trong trận").await;
     }
-    begin(w, shared, conn, peer, p, 0, mob).await
+    begin(w, shared, conn, peer, p, 0, mob, None).await
 }
 
-/// Mở trận với quái `mob` (spawn `spawn_id`, 0 khi tỷ thí) cho nhân vật `p`, gửi BattleStart.
+/// Mở trận với quái `mob` (spawn `spawn_id`, 0 khi tỷ thí) cho nhân vật `p`, gửi BattleStart. Boss thế giới
+/// (`boss`): máu của boss trong trận là máu chung lúc vào.
+#[allow(clippy::too_many_arguments)]
 async fn begin<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -159,6 +202,7 @@ async fn begin<W: AsyncWrite + Unpin>(
     p: &Player,
     spawn_id: u32,
     mob: &MobDef,
+    boss: Option<Joined>,
 ) -> Result<(), String> {
     let cat = &shared.catalog;
     let c = &p.character;
@@ -184,7 +228,13 @@ async fn begin<W: AsyncWrite + Unpin>(
         Some(s) => Rng::new(s ^ ((spawn_id as u64) << 32) ^ conn.id),
         None => Rng::from_os(),
     };
-    let battle = Battle::new(spawn_id, mob, player, rng);
+    let mut battle = Battle::new(spawn_id, mob, player, rng);
+    if let Some(j) = boss {
+        battle.mob.hp = j.hp;
+        battle.mob.max_hp = j.max_hp;
+        // Tim của boss không hồi máu chung (máu trong trận đặt lại bằng máu chung trước mỗi lượt).
+        battle.mob.heart = 0.0;
+    }
     let body = Writer::new()
         .u32(spawn_id)
         .u32(mob.id)
@@ -200,8 +250,106 @@ async fn begin<W: AsyncWrite + Unpin>(
     conn.fight = Some(Fight {
         battle,
         deadline: Some(Instant::now() + turn_time(shared)),
+        boss: boss.map(|j| j.session),
     });
+    if let Some(j) = boss {
+        conn.boss = boss::link(shared, spawn_id, j.session);
+    }
     send(w, s2c::BATTLE_START, &body).await
+}
+
+/// Trận với boss thế giới, trước một lượt: đặt máu boss trong trận bằng máu chung. Phiên đã hết (boss chết, tẩu
+/// thoát) thì trả kết thúc. Quái thường: không làm gì.
+fn boss_sync(shared: &Shared, f: &mut Fight) -> Option<End> {
+    let session = f.boss?;
+    let mut pool = shared.bosses.get(f.battle.spawn_id)?;
+    match pool.hp_of(session, inventory::now_ms()) {
+        Ok(hp) => {
+            f.battle.mob.hp = hp;
+            None
+        }
+        Err(e) => Some(e),
+    }
+}
+
+/// Sau một nước của người chơi `id` với boss thế giới: trừ phần sát thương vừa gây (`dealt` tăng từ `before`) vào
+/// máu chung, dưới khoá của boss. Chỉ phần thật sự trừ được mới tính (`dealt`, bước nhiệm vụ "Gây N sát thương");
+/// máu boss trong trận là máu chung sau lần trừ; boss chết thì trận thắng, boss tẩu thoát thì như bỏ chạy.
+fn boss_hit(shared: &Shared, id: i64, f: &mut Fight, before: u64) {
+    let Some(session) = f.boss else {
+        return;
+    };
+    let spawn = f.battle.spawn_id;
+    let amount = f.battle.dealt.saturating_sub(before);
+    let Some(mut pool) = shared.bosses.get(spawn) else {
+        return;
+    };
+    let h = pool.hit(session, id, amount, inventory::now_ms());
+    if let Some(s) = h.broadcast {
+        boss::push_hp(shared, &pool, spawn, &s);
+    }
+    drop(pool);
+    f.battle.dealt -= amount - h.credited as u64;
+    f.battle.mob.hp = h.hp;
+    match h.over {
+        Some(End::Killed) => f.battle.result = Some(BattleResult::Won),
+        Some(End::Escaped) => f.battle.result = Some(BattleResult::Fled),
+        None => {}
+    }
+}
+
+/// Phiên boss thế giới của trận đang đánh đã hết: boss chết thì trận thắng, tẩu thoát thì như bỏ chạy (có báo).
+/// Nước đi đến sau lúc đó không được tính.
+async fn boss_end<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    end: End,
+) -> Result<(), String> {
+    let Some(f) = conn.fight.as_mut() else {
+        return Ok(());
+    };
+    f.deadline = None;
+    if end == End::Escaped {
+        f.battle.result = Some(BattleResult::Fled);
+        let name = shared
+            .catalog
+            .mob(f.battle.mob_id)
+            .map_or("Boss", |m| m.name.as_str());
+        notice(w, &format!("{name} đã tẩu thoát")).await?;
+    } else {
+        f.battle.result = Some(BattleResult::Won);
+    }
+    finish(w, shared, conn, peer).await
+}
+
+/// Phiên boss thế giới mà kết nối này đã vào đánh vừa hết (`boss::ended`): trận đang đánh với boss đó kết thúc;
+/// không trong trận thì nhận quà (nếu có) ngay, gửi BossReward và các gói đổi.
+pub(super) async fn boss_over<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+) -> Result<(), String> {
+    let Some(link) = conn.boss.take() else {
+        return Ok(());
+    };
+    let (spawn, session) = (link.spawn, link.session);
+    let fighting = conn
+        .fight
+        .as_ref()
+        .is_some_and(|f| f.boss == Some(session) && f.battle.spawn_id == spawn);
+    if fighting {
+        let end = shared
+            .bosses
+            .get(spawn)
+            .and_then(|p| p.outcome(session))
+            .unwrap_or(End::Escaped);
+        return boss_end(w, shared, conn, peer, end).await;
+    }
+    // Đã ra trận: quà (nếu có) đi bằng thư lúc boss chết (`server::boss::pay`).
+    Ok(())
 }
 
 /// BattleTurn: `u8 bên (0 người chơi, 1 quái), u8 r1, u8 c1, u8 r2, u8 c2, u16 n, n × u8 viên mới,
@@ -296,13 +444,19 @@ pub(super) async fn player_move<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     mv: Move,
 ) -> Result<(), String> {
+    let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
+    if let Some(end) = boss_sync(shared, f) {
+        return boss_end(w, shared, conn, peer, end).await;
+    }
+    let before = f.battle.dealt;
     match f.battle.play(Side::Player, mv, &shared.catalog.battle) {
         Err(e) => notice(w, e).await,
         Ok(t) => {
             f.deadline = None;
+            boss_hit(shared, id, f, before);
             send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?;
             next(w, shared, conn, peer).await
         }
@@ -326,8 +480,18 @@ async fn next<W: AsyncWrite + Unpin>(
         f.battle.flee();
         return finish(w, shared, conn, peer).await;
     };
+    if f.battle.result.is_none() {
+        if let Some(end) = boss_sync(shared, f) {
+            return boss_end(w, shared, conn, peer, end).await;
+        }
+    }
+    // Boss thế giới: quái hồi máu (tim, kỹ năng) không hồi máu chung.
+    let shared_hp = f.boss.map(|_| f.battle.mob.hp);
     let skills = mob_skills(&cat, mob);
     while let Some(a) = f.battle.mob_turn(cat.mob_ai(mob), &skills, &cat.battle) {
+        if let Some(hp) = shared_hp {
+            f.battle.mob.hp = hp;
+        }
         match a {
             MobAction::Move(t) => send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?,
             MobAction::Cast(k, c) => {
@@ -375,9 +539,12 @@ pub(super) async fn use_item<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     slot: u8,
 ) -> Result<(), String> {
-    let Some(f) = conn.fight.as_ref() else {
+    let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
+    if let Some(end) = boss_sync(shared, f) {
+        return boss_end(w, shared, conn, peer, end).await;
+    }
     if f.battle.turn != Side::Player || f.battle.result.is_some() {
         return notice(w, "Chưa tới lượt").await;
     }
@@ -472,17 +639,23 @@ pub(super) async fn cast<W: AsyncWrite + Unpin>(
     if learned == 0 {
         return notice(w, &format!("Chưa học {}", k.name)).await;
     }
+    let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
     if !k.usable() {
         return notice(w, &format!("{} không có tác dụng trong trận", k.name)).await;
     }
+    if let Some(end) = boss_sync(shared, f) {
+        return boss_end(w, shared, conn, peer, end).await;
+    }
     let skill = SkillUse::of(k, learned);
+    let before = f.battle.dealt;
     match f.battle.cast(Side::Player, &skill, &cat.battle) {
         Err(e) => notice(w, &e).await,
         Ok(c) => {
             f.deadline = None;
+            boss_hit(shared, id, f, before);
             let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle);
             send(w, s2c::BATTLE_CAST, &body).await?;
             next(w, shared, conn, peer).await
@@ -503,12 +676,11 @@ pub(super) async fn flee<W: AsyncWrite + Unpin>(
     finish(w, shared, conn, peer).await
 }
 
-/// Phần thưởng đã trao cho người chơi.
+/// Phần thưởng đã trao cho người chơi (đồ rơi không ở đây: rơi xuống đất, `ground.rs`).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct Rewards {
     pub exp: u64,
     pub xu: u64,
-    pub items: Vec<(u32, u16)>,
     /// EXP mất khi thua.
     pub lost_exp: u64,
 }
@@ -519,22 +691,20 @@ pub(super) fn apply_result(
     p: &mut Player,
     b: &Battle,
     mob: &MobDef,
-    drops: &[(u32, u16)],
     out: &mut Outcome,
 ) -> Rewards {
-    apply_result_at(cat, p, b, mob, drops, inventory::now_ms(), out)
+    apply_result_at(cat, p, b, mob, inventory::now_ms(), out)
 }
 
 /// Ghi kết quả trận vào nhân vật lúc `now` (ms Unix): HP (nội lực mất khi hết trận); thắng thì EXP (có thể lên cấp;
-/// đang có x2 EXP thì nhân đôi cả EXP gốc lẫn sao, giọt nước, Xu giữ nguyên, như game gốc), Xu, đồ rơi, tiến độ
-/// nhiệm vụ.
+/// đang có x2 EXP thì nhân đôi cả EXP gốc lẫn sao, giọt nước, Xu giữ nguyên, như game gốc), Xu, tiến độ nhiệm vụ.
+/// Đồ rơi không vào túi mà rơi xuống đất (`finish`, `ground.rs`).
 /// Thua thì HP về `lose_hp_percent` phần trăm HP tối đa (mặc định hồi đầy như game gốc), mất EXP, không có thưởng.
 pub(super) fn apply_result_at(
     cat: &Catalog,
     p: &mut Player,
     b: &Battle,
     mob: &MobDef,
-    drops: &[(u32, u16)],
     now: u64,
     out: &mut Outcome,
 ) -> Rewards {
@@ -548,7 +718,10 @@ pub(super) fn apply_result_at(
     };
     out.character_changed = true;
     let mut r = Rewards::default();
-    if result == BattleResult::Lost && !mob.boss {
+    // Boss thế giới (máu chung): thua không mất EXP; thắng không có EXP, Xu, đồ rơi (quà chia theo sát thương khi
+    // boss chết, `boss.rs`), như Bạch Hổ của game gốc.
+    let world = cat.world_boss(b.spawn_id).is_some();
+    if result == BattleResult::Lost && !mob.boss && !world {
         // Như game gốc: "Thua trận, mất N kinh nghiệm", N theo cấp; không xuống cấp. Thua boss thì không mất.
         let lose = (rules.lose_exp_mul * (c.level as f64).powf(rules.lose_exp_pow)).round() as u64;
         r.lost_exp = lose.min(c.exp);
@@ -558,6 +731,11 @@ pub(super) fn apply_result_at(
     }
     if result != BattleResult::Won {
         quests::battle_over(cat, p, mob.id, b.dealt, false, out);
+        return r;
+    }
+    if world {
+        quests::battle_over(cat, p, mob.id, b.dealt, true, out);
+        crate::daily::battle_won(cat, p, mob, false, out);
         return r;
     }
     // Như game gốc (78.625 trận): EXP gốc theo chênh cấp, phần sao và giọt nước giữ nguyên; cao hơn quái quá
@@ -585,70 +763,82 @@ pub(super) fn apply_result_at(
         stats::refill(cat, p);
         out.notices.push(format!("Lên cấp {}!", p.character.level));
     }
-    for &d in drops {
-        if items::add(cat, &mut p.bag, &[d]) {
-            r.items.push(d);
-            out.bag_changed = true;
-        } else {
-            out.notices
-                .push(format!("Túi đầy: không nhận được {}", cat.item_name(d.0)));
-        }
-    }
     quests::battle_over(cat, p, mob.id, b.dealt, true, out);
     let rewarded = d <= rules.reward_max_gap as i32;
-    crate::daily::battle_won(cat, p, mob, r.xu, rewarded, out);
+    crate::daily::battle_won(cat, p, mob, rewarded, out);
     r
 }
 
 /// Hết trận: thả quái, lưu kết quả, gửi BattleEnd (`u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu,
-/// u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`), rồi các gói đổi (nhân vật, túi, nhiệm vụ) và Mobs.
+/// u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}` của đồ vừa rơi xuống đất), GroundAdd (`ground.rs`), rồi các
+/// gói đổi (nhân vật, túi, nhiệm vụ) và Mobs.
 async fn finish<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
 ) -> Result<(), String> {
-    let Some(Fight { mut battle, .. }) = conn.fight.take() else {
+    let Some(Fight {
+        mut battle, boss, ..
+    }) = conn.fight.take()
+    else {
         return Ok(());
     };
     let cat = shared.catalog.clone();
     let result = battle.result.unwrap_or(BattleResult::Fled);
-    let respawn = cat
-        .spawn(battle.spawn_id)
-        .map(|s| Duration::from_secs(s.respawn_secs as u64));
-    let killed = respawn.filter(|_| result == BattleResult::Won);
-    // Thả quái trước khi ghi database: lỗi database đóng kết nối, quái không bị giữ mãi.
-    shared
-        .mobs
-        .release(battle.spawn_id, conn.id, killed, Instant::now());
+    let id = conn.character_id.unwrap_or(0);
+    let spawn = battle.spawn_id;
+    // Boss thế giới: thôi tính là đang đánh (quà đi bằng thư lúc boss chết, `server::boss::pay`).
+    match boss {
+        Some(session) => {
+            if let Some(mut pool) = shared.bosses.get(spawn) {
+                pool.leave(session, id);
+            }
+        }
+        None => {
+            let respawn = cat
+                .spawn(spawn)
+                .map(|s| Duration::from_secs(s.respawn_secs as u64));
+            let killed = respawn.filter(|_| result == BattleResult::Won);
+            // Thả quái trước khi ghi database: lỗi database đóng kết nối, quái không bị giữ mãi.
+            shared.mobs.release(spawn, conn.id, killed, Instant::now());
+        }
+    }
     let Some(mob) = cat.mob(battle.mob_id).cloned() else {
         return Ok(());
     };
-    let drops = if result == BattleResult::Won {
-        battle.roll_drops(&mob)
+    // Đồ rơi xuống đất: chỉ trận thắng với quái trên bản đồ, không quá thấp so với mình (`ground::drops_allowed`).
+    let won = result == BattleResult::Won && boss.is_none();
+    let drops = if won && crate::ground::drops_allowed(&cat, spawn, &mob, battle.player.level) {
+        crate::ground::roll(&cat, &mob, &mut battle.rng)
     } else {
         Vec::new()
     };
     let extra_wear = battle.roll_wear(&cat.battle);
     let mut rewards = Rewards::default();
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        rewards = apply_result(cat, p, &battle, &mob, &drops, out);
+        rewards = apply_result(cat, p, &battle, &mob, out);
         wear_after(cat, p, &extra_wear, out);
         Ok(())
     })
-    .await?;
-    let Some((p, out)) = done else {
+    .await;
+    let Some((p, out)) = done? else {
         return Ok(());
     };
     let mut body = Writer::new()
         .u8(result_code(result))
         .u64(rewards.exp)
         .u64(rewards.xu)
-        .u8(rewards.items.len() as u8);
-    for &(item, qty) in &rewards.items {
-        body = body.u32(item).str(&cat.item_name(item)).u16(qty);
+        .u8(drops.len() as u8);
+    for d in &drops {
+        let qty = d.qty.min(u16::MAX as u32) as u16;
+        body = body
+            .u32(d.item_id)
+            .str(&crate::ground::name(&cat, d.item_id))
+            .u16(qty);
     }
     send(w, s2c::BATTLE_END, &body.into_bytes()).await?;
+    ground::dropped(w, shared, conn, &drops).await?;
     send_outcome(w, &cat, &p, &out, true).await?;
     send_mobs(w, shared, p.character.map).await?;
     eprintln!(
@@ -682,10 +872,21 @@ pub(super) fn wear_after(cat: &Catalog, p: &mut Player, extra: &[u32; 6], out: &
 /// Rời game giữa trận (thoát, mất kết nối, đăng nhập tài khoản khác): tính là bỏ chạy, thả quái, lưu HP và
 /// vị trí. Không gửi gói nào.
 pub(super) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
-    let Some(Fight { mut battle, .. }) = conn.fight.take() else {
+    // Boss thế giới: sát thương đã trừ vào máu chung từng nước nên vẫn giữ; quà (nếu boss chết sau đó) được trả
+    // thẳng vào nhân vật (`boss::run`).
+    conn.boss = None;
+    let Some(Fight {
+        mut battle, boss, ..
+    }) = conn.fight.take()
+    else {
         return;
     };
     battle.flee();
+    if let (Some(session), Some(id)) = (boss, conn.character_id) {
+        if let Some(mut pool) = shared.bosses.get(battle.spawn_id) {
+            pool.leave(session, id);
+        }
+    }
     shared
         .mobs
         .release(battle.spawn_id, conn.id, None, Instant::now());
@@ -720,7 +921,7 @@ pub(super) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::{BagItem, Character};
+    use crate::store::Character;
 
     fn player(level: u16, hp: u32) -> Player {
         Player {
@@ -773,20 +974,19 @@ mod tests {
     }
 
     #[test]
-    fn a_win_pays_exp_xu_and_drops() {
+    fn a_win_pays_exp_and_xu_but_drops_stay_off_the_bag() {
         let cat = Catalog::sample();
         let mob = cat.mob(1).unwrap().clone();
         let mut p = player(1, 100);
         let b = battle_with(&cat, BattleResult::Won, 42);
         let mut out = Outcome::default();
-        let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
         // Lợn Rừng cấp 1: EXP gốc round(1,113 × 1^1,522) = 1, + 10 ăn trong trận; Xu chỉ từ thỏi vàng: 4.
         assert_eq!(
             r,
             Rewards {
                 exp: 11,
                 xu: 4,
-                items: vec![(1, 1)],
                 lost_exp: 0
             }
         );
@@ -794,8 +994,9 @@ mod tests {
             (p.character.exp, p.character.xu, p.character.hp),
             (11, 4, 42)
         );
-        assert_eq!(crate::items::count(&p.bag, 1), 11);
-        assert!(out.character_changed && out.bag_changed);
+        // Đồ rơi xuống đất (`ground.rs`), túi không đổi.
+        assert_eq!(crate::items::count(&p.bag, 1), 10);
+        assert!(out.character_changed && !out.bag_changed);
     }
 
     /// EXP gốc theo chênh cấp, như game gốc: quái cấp 40 cho 305 EXP gốc; phần sao, giọt nước (10) giữ nguyên.
@@ -809,7 +1010,7 @@ mod tests {
         let exp_at = |level| {
             let mut p = player(level, 50);
             let mut out = Outcome::default();
-            let r = apply_result(&cat, &mut p, &b, &mob, &[], &mut out);
+            let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
             (r.exp, r.xu, out.notices)
         };
         assert_eq!(exp_at(40).0, 305 + 10);
@@ -835,7 +1036,7 @@ mod tests {
         p.character.exp = 100;
         let b = battle_with(&cat, BattleResult::Lost, 0);
         let mut out = Outcome::default();
-        let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
         assert_eq!(
             r,
             Rewards {
@@ -850,8 +1051,59 @@ mod tests {
         assert_eq!(out.notices, ["Thua trận, mất 41 kinh nghiệm"]);
         // Không xuống cấp: EXP trong cấp không âm.
         p.character.exp = 3;
-        apply_result(&cat, &mut p, &b, &mob, &[], &mut Outcome::default());
+        apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
         assert_eq!((p.character.level, p.character.exp), (22, 0));
+    }
+
+    /// Boss thế giới (máu chung): thua không mất EXP; thắng không có EXP, Xu, đồ rơi (quà chia khi boss chết); bước
+    /// "Gây N sát thương" và nhiệm vụ ngày "Tiêu diệt Boss" vẫn đếm.
+    #[test]
+    fn world_boss_battles_pay_no_exp_but_count_for_quests() {
+        use crate::store::{DailyQuest, QuestProgress};
+        let extra = r#"
+[[quest]]
+id = 900
+name = "Săn Hổ"
+description = "Gây sát thương lên Hổ Trắng."
+giver = 1
+steps = [{ kind = "damage", mob = 3, amount = 100, text = "Gây 100 sát thương lên Hổ Trắng" }]
+"#;
+        let cat = Catalog::parse(&format!("{}{extra}", crate::world::SAMPLE)).unwrap();
+        assert!(cat.world_boss(6).is_some());
+        let mob = cat.mob(3).unwrap().clone();
+        let mut p = player(22, 10);
+        p.character.exp = 100;
+        p.quests = vec![QuestProgress {
+            quest_id: 900,
+            step: 0,
+            progress: 0,
+            done: false,
+        }];
+        p.daily.quest = Some(DailyQuest {
+            quest_id: 114,
+            level: 22,
+            progress: 0,
+            target: 1,
+        });
+        let mut b = battle_with(&cat, BattleResult::Lost, 0);
+        (b.spawn_id, b.mob_id, b.dealt) = (6, 3, 40);
+        let mut out = Outcome::default();
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+        assert_eq!(r, Rewards::default());
+        assert!(out.notices.is_empty(), "thua boss thế giới không mất EXP");
+        assert_eq!((p.character.exp, p.quests[0].progress), (100, 40));
+        assert_eq!(p.daily.quest.unwrap().progress, 0);
+
+        b.result = Some(BattleResult::Won);
+        b.dealt = 70;
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
+        assert_eq!(r, Rewards::default(), "không EXP, Xu dù đã ăn sao, vàng");
+        assert_eq!((p.character.exp, p.character.xu), (100, 0));
+        assert!(
+            p.quests[0].done || p.quests[0].step == 1,
+            "đủ 100 sát thương"
+        );
+        assert_eq!(p.daily.quest.unwrap().progress, 1, "Tiêu diệt Boss");
     }
 
     /// BattleCast và BattleTurn mang hiệu ứng đang có trong khối chỉ số của từng bên; client đọc lại được (số nước
@@ -907,26 +1159,6 @@ mod tests {
         assert_eq!(got.player.effects[0].left, 1);
     }
 
-    #[test]
-    fn a_full_bag_loses_the_drop_with_a_notice() {
-        let cat = Catalog::sample();
-        let mob = cat.mob(1).unwrap().clone();
-        let mut p = player(1, 100);
-        p.bag = (0..crate::items::BAG_CAPACITY)
-            .map(|slot| BagItem {
-                slot,
-                item_id: 3,
-                qty: 1,
-                durability: 60,
-            })
-            .collect();
-        let b = battle_with(&cat, BattleResult::Won, 50);
-        let mut out = Outcome::default();
-        let r = apply_result(&cat, &mut p, &b, &mob, &[(1, 1)], &mut out);
-        assert!(r.items.is_empty());
-        assert_eq!(out.notices, ["Túi đầy: không nhận được Bình máu nhỏ"]);
-    }
-
     /// x2 EXP nhân đôi EXP gốc lẫn sao, giọt nước; Xu giữ nguyên (07-auto-battle.md).
     #[test]
     fn exp_x2_doubles_the_exp_but_not_the_xu() {
@@ -938,7 +1170,7 @@ mod tests {
         let win = |until| {
             let mut p = player(40, 50);
             p.character.exp_x2_until = until;
-            apply_result_at(&cat, &mut p, &b, &mob, &[], now, &mut Outcome::default())
+            apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default())
         };
         assert_eq!((win(0).exp, win(0).xu), (305 + 10, 4));
         assert_eq!((win(now + 1).exp, win(now + 1).xu), (2 * (305 + 10), 4));
@@ -955,6 +1187,7 @@ mod tests {
             slot: 1,
             item_id: 4, // Áo vải +20 HP
             durability: 2,
+            ..Default::default()
         }];
         let mut out = Outcome::default();
         wear_after(&cat, &mut p, &[0; 6], &mut out);

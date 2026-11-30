@@ -2,13 +2,17 @@
 
 pub mod accounts;
 pub mod battle;
+pub mod boss;
 pub mod characters;
 pub mod chat;
 pub mod daily;
+pub mod ground;
 pub mod inventory;
 pub mod items;
 pub mod layout;
 pub mod limits;
+pub mod mail;
+pub mod market;
 pub mod match3;
 pub mod mobs;
 pub mod movement;
@@ -18,6 +22,9 @@ pub mod quests;
 pub mod rng;
 pub mod rules;
 pub mod server;
+pub mod shops;
+pub mod smith;
 pub mod stats;
 pub mod store;
+pub mod wallet;
 pub mod world;

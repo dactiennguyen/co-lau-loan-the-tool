@@ -105,8 +105,8 @@ pub fn all(frames: &[Frame], opcode: u16) -> Vec<&[u8]> {
         .collect()
 }
 
-/// Vào game có nhân vật: đọc EnterResult, CharacterInfo, Map, Mobs, Players, Bag, Equipment, Skills, Quests, Effects,
-/// Durability.
+/// Vào game có nhân vật: đọc EnterResult, CharacterInfo, Map, Mobs, Players, (GroundList khi bản đồ có đồ rơi), Bag,
+/// Equipment, Skills, Quests, Effects, Durability.
 pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Info {
     let f = call(r, w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(client::enter_result(&f.payload), Some(true));
@@ -123,7 +123,10 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::EFFECTS,
         s2c::DURABILITY,
     ] {
-        let f = read_frame(r).await.unwrap();
+        let mut f = read_frame(r).await.unwrap();
+        if f.opcode == s2c::GROUND_LIST && op == s2c::BAG {
+            f = read_frame(r).await.unwrap();
+        }
         assert_eq!(f.opcode, op);
         if op == s2c::CHARACTER_INFO {
             info = client::character_info(&f.payload);

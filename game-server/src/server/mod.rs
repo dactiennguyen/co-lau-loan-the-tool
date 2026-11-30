@@ -15,8 +15,13 @@
 //! Nhiều người chơi (`presence`): vòng chính còn chờ gói của người khác (vào, ra, di chuyển, chat) và lệnh đẩy ra
 //! khi nhân vật vào game ở kết nối khác.
 
+mod boss;
 mod fight;
+mod ground;
+mod mail;
+mod market;
 mod presence;
+mod smith;
 
 pub use presence::{PlayerInfo, Presence};
 
@@ -35,7 +40,7 @@ use crate::characters;
 use crate::daily;
 use crate::inventory;
 use crate::items::{self, BAG_CAPACITY};
-use crate::layout::Layouts;
+use crate::layout::{Layouts, MapLayout};
 use crate::limits::{Bucket, Guard, Limits};
 use crate::mobs::Mobs;
 use crate::movement;
@@ -78,6 +83,10 @@ pub struct Shared {
     pub presence: Arc<Presence>,
     /// Giới hạn kết nối, đăng ký theo IP và tần suất gói (`limits.rs`).
     pub limits: Arc<Guard>,
+    /// Boss thế giới có máu chung (`crate::boss`, `boss.rs`), dựng theo `catalog`.
+    pub bosses: Arc<crate::boss::Bosses>,
+    /// Đồ rơi trên đất của mọi bản đồ (`crate::ground`, `ground.rs`), luật theo `catalog.ground`.
+    pub ground: Arc<crate::ground::Ground>,
 }
 
 impl Shared {
@@ -88,11 +97,14 @@ impl Shared {
 
     pub fn with_today(store: Arc<dyn Store>, today: fn() -> Date) -> Self {
         let cpus = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let catalog = Catalog::builtin();
         Self {
+            bosses: Arc::new(crate::boss::Bosses::new(&catalog, inventory::now_ms())),
+            ground: Arc::new(crate::ground::Ground::new(catalog.ground.clone())),
             store,
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
-            catalog: Arc::new(Catalog::builtin()),
+            catalog: Arc::new(catalog),
             layouts: Arc::new(Layouts::builtin()),
             walk_speed: movement::WALK_SPEED,
             mobs: Arc::new(Mobs::default()),
@@ -125,6 +137,8 @@ impl Shared {
     }
 
     pub fn with_catalog(mut self, catalog: Catalog) -> Self {
+        self.bosses = Arc::new(crate::boss::Bosses::new(&catalog, inventory::now_ms()));
+        self.ground = Arc::new(crate::ground::Ground::new(catalog.ground.clone()));
         self.catalog = Arc::new(catalog);
         self
     }
@@ -132,6 +146,12 @@ impl Shared {
 
 /// Nhận kết nối mãi mãi trên `listener`.
 pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()> {
+    // Đồng hồ của boss thế giới: xuất hiện, tẩu thoát, phát máu chung, trả quà.
+    tokio::spawn(boss::run(shared.clone()));
+    // Dọn đồ trên đất hết hạn.
+    tokio::spawn(ground::run(shared.clone()));
+    // Chợ trời: món quá 24 giờ về hòm thư người bán.
+    tokio::spawn(market::run(shared.clone()));
     loop {
         let (stream, peer) = listener.accept().await?;
         let _ = stream.set_nodelay(true);
@@ -183,12 +203,18 @@ struct Conn {
     login_fails: u32,
     /// Phiên trong game (`presence`): có từ lúc EnterGame giữ được nhân vật tới lúc rời game.
     session: Option<presence::Session>,
+    /// Phiên boss thế giới đã vào đánh: chờ phiên hết để kết thúc trận, nhận quà (`boss`).
+    boss: Option<boss::Link>,
+    /// Bộ sinh số cho may rủi ở Pháp sư (`smith`), tạo lúc cần.
+    rng: Option<crate::rng::Rng>,
 }
 
 struct Fight {
     battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     deadline: Option<Instant>,
+    /// Phiên boss thế giới (máu chung) của trận này; `None` với quái thường.
+    boss: Option<u32>,
 }
 
 #[derive(Clone, Copy)]
@@ -200,6 +226,49 @@ struct Pos {
     at: Instant,
     /// Đã đi mà chưa lưu vào database.
     dirty: bool,
+    /// Trạng thái di chuyển (`movement::state`) và hướng nhìn (0 trái, 1 phải) client gửi gần nhất.
+    state: u8,
+    facing: u8,
+    /// Chân lúc đứng hay ở thang gần nhất (giới hạn độ cao nhảy).
+    ground_y: u16,
+    /// Quãng còn được đi (tốc độ).
+    budget: movement::Budget,
+    /// Lúc bắt đầu nhảy (giới hạn thời gian ở trạng thái nhảy lên).
+    jump_at: Option<Instant>,
+}
+
+impl Pos {
+    /// Vừa tới `(map, x, y)` (vào game, qua cổng): đứng, quay phải.
+    fn arrive(map: u16, x: u16, y: u16) -> Self {
+        Self {
+            map,
+            x,
+            y,
+            at: Instant::now(),
+            dirty: false,
+            state: movement::state::STAND,
+            facing: 1,
+            ground_y: y,
+            budget: movement::Budget::default(),
+            jump_at: None,
+        }
+    }
+}
+
+/// Lưới để kiểm đi lại trên bản đồ `map`: chỉ khi cỡ lưới khớp cỡ bản đồ trong `world.toml` (bộ mẫu cho test có bản đồ
+/// 1 khác cỡ M1 thì chỉ kiểm biên và tốc độ).
+fn physics<'a>(cat: &Catalog, layouts: &'a Layouts, map: u16) -> Option<&'a MapLayout> {
+    let m = cat.map(map)?;
+    layouts
+        .get(map)
+        .filter(|l| l.size() == (m.width as u32, m.height as u32))
+}
+
+/// Đặt chân nhân vật xuống mặt đứng đầu tiên dưới chỗ đang đứng, như client lúc vào bản đồ.
+fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
+    if let Some(l) = physics(cat, layouts, c.map) {
+        c.y = movement::drop_to_ground(l, c.x, c.y);
+    }
 }
 
 /// Xử lý một kết nối tới khi client đóng, hết giờ chờ, hoặc gửi sai giao thức. Trả lý do đóng (để ghi log).
@@ -274,6 +343,11 @@ where
                 presence::deliver(w, ev).await?;
                 continue;
             }
+            // Phiên boss thế giới vừa hết: trận đang đánh với boss kết thúc, nhận quà.
+            _ = boss::ended(&mut conn.boss) => {
+                fight::boss_over(w, shared, conn, peer).await?;
+                continue;
+            }
             got = rx.recv() => got,
             _ = tokio::time::sleep_until(wake.into()) => {
                 let now = Instant::now();
@@ -325,7 +399,10 @@ where
                 | c2s::CHAT
                 | c2s::DAILY_MENU
                 | c2s::DAILY_ACTION
-        );
+                | c2s::BOSS_BOARD
+                | c2s::PICK_UP
+                | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
+        ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -357,6 +434,8 @@ where
                 | c2s::SORT_BAG
                 | c2s::DAILY_MENU
                 | c2s::DAILY_ACTION
+                | c2s::PICK_UP
+                | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
         );
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
@@ -465,6 +544,7 @@ where
                 }
                 // Vào game: nhận các nhiệm vụ đủ điều kiện, rồi gửi đủ nhân vật, túi, nhiệm vụ.
                 let cat = shared.catalog.as_ref();
+                let layouts = shared.layouts.as_ref();
                 let mut out = Outcome::default();
                 let mut snap = None;
                 let r = shared
@@ -480,6 +560,7 @@ where
                                 let s = cat.start;
                                 (c.map, c.x, c.y) = (s.map, s.x, s.y);
                             }
+                            land(cat, layouts, c);
                             // Công thức chỉ số, bảng EXP hay đồ đổi: lên cấp nếu EXP đã đủ, HP không vượt mức
                             // tối đa mới.
                             if characters::gain_exp(c, 0, cat) > 0 {
@@ -496,18 +577,14 @@ where
                     return fail(w, SERVER_ERROR).await;
                 };
                 conn.character_id = Some(c.id);
-                conn.pos = Some(Pos {
-                    map: p.character.map,
-                    x: p.character.x,
-                    y: p.character.y,
-                    at: Instant::now(),
-                    dirty: false,
-                });
+                let c = &p.character;
+                conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
                 send(w, s2c::ENTER_RESULT, &[1]).await?;
                 send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
                 send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
                 fight::send_mobs(w, shared, p.character.map).await?;
                 presence::enter_map(w, shared, conn, &p).await?;
+                ground::send_list(w, shared, p.character.map).await?;
                 send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
                 send(w, s2c::EQUIPMENT, &equipment_body(cat, &p)).await?;
                 send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
@@ -525,6 +602,8 @@ where
                     send(w, s2c::DAILY_QUEST, &body).await?;
                 }
                 send_outcome(w, cat, &p, &out, false).await?;
+                // Còn thư chưa đọc thì MailUnread (chấm đỏ của nút Thư); không có thì không gửi gì.
+                mail::send_unread(w, shared, c.id, peer, false).await?;
                 eprintln!("[{peer}] {user} vào game với {}", c.name);
             }
             c2s::TALK_NPC => {
@@ -546,18 +625,64 @@ where
                 let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
                     return fail(w, "Gói Move sai bố cục").await;
                 };
+                // Bản mới: `u8 trạng thái, u8 hướng`. Bản cũ chỉ có x, y: đi ngang là chạy, không thì đứng.
+                let (state, facing) = match (rd.u8(), rd.u8()) {
+                    (Some(st), Some(f)) if movement::state::valid(st) && f <= 1 => (st, Some(f)),
+                    (None, None) => (movement::state::RUN, None),
+                    _ => return fail(w, "Gói Move sai bố cục").await,
+                };
                 if !rd.done() {
                     return fail(w, "Gói Move sai bố cục").await;
                 }
                 let Some(pos) = conn.pos.as_mut() else {
                     return fail(w, "Chưa vào game").await;
                 };
+                let state = if facing.is_none() && x == pos.x {
+                    movement::state::STAND
+                } else {
+                    state
+                };
+                let facing = facing.unwrap_or(match x.cmp(&pos.x) {
+                    std::cmp::Ordering::Less => 0,
+                    std::cmp::Ordering::Greater => 1,
+                    std::cmp::Ordering::Equal => pos.facing,
+                });
                 let now = Instant::now();
+                let layout = physics(&shared.catalog, &shared.layouts, pos.map);
+                // Client đứng ở đáy bản đồ là y = cao; toạ độ hợp lệ là 0..cao.
+                let y = match (layout, shared.catalog.map(pos.map)) {
+                    (Some(_), Some(m)) if y == m.height => y - 1,
+                    _ => y,
+                };
+                let from = movement::Spot {
+                    x: pos.x,
+                    y: pos.y,
+                    state: pos.state,
+                };
+                let to = movement::Spot { x, y, state };
+                // Nhảy lên kéo dài tối đa 16 tick (0,64 s); rơi rồi nhảy là đã chạm đất ở giữa hai gói.
+                let jump_at = match state {
+                    movement::state::JUMP if pos.state == movement::state::JUMP => pos.jump_at,
+                    movement::state::JUMP => Some(now),
+                    _ => None,
+                };
+                // Thời gian từ gói trước đổ vào thùng quãng đi, nhận hay không cũng vậy.
+                pos.budget.fill(now - pos.at, shared.walk_speed);
+                pos.at = now;
                 let ok = shared.catalog.inside(pos.map, x, y)
-                    && movement::step_ok((pos.x, pos.y), (x, y), now - pos.at, shared.walk_speed);
+                    && jump_at.is_none_or(|t| now - t <= movement::JUMP_TIME)
+                    && layout.is_none_or(|l| movement::check(l, from, pos.ground_y, to).is_ok())
+                    && pos.budget.spend((pos.x, pos.y), (x, y));
                 if ok {
-                    (pos.x, pos.y, pos.at, pos.dirty) = (x, y, now, true);
-                    presence::moved(shared, conn, x, y, now);
+                    (pos.x, pos.y, pos.dirty) = (x, y, true);
+                    (pos.state, pos.facing, pos.jump_at) = (state, facing, jump_at);
+                    if movement::state::grounded(state)
+                        || movement::state::ladder(state)
+                        || layout.is_some_and(|l| movement::standing(l, x, y))
+                    {
+                        pos.ground_y = y;
+                    }
+                    presence::moved(shared, conn, x, y, state, facing, now);
                 } else {
                     // Giữ vị trí cũ và báo client quay về đó.
                     send(
@@ -585,6 +710,7 @@ where
                     .await?;
                     fight::send_mobs(w, shared, p.character.map).await?;
                     presence::enter_map(w, shared, conn, &p).await?;
+                    ground::send_list(w, shared, p.character.map).await?;
                     send_outcome(w, &shared.catalog, &p, &out, true).await?;
                 }
             }
@@ -653,34 +779,11 @@ where
                 })
                 .await?;
             }
-            c2s::OPEN_SHOP => {
-                let Some(npc) = rd.u32().filter(|_| rd.done()) else {
-                    return fail(w, "Gói OpenShop sai bố cục").await;
-                };
-                let mut found = None;
-                if act(w, shared, conn, peer, |cat, p, _| {
-                    found = Some(inventory::shop_near(cat, p, npc)?.id);
-                    Ok(())
-                })
-                .await?
-                .is_some()
-                {
-                    if let Some(id) = found {
-                        send(w, s2c::SHOP, &shop_body(&shared.catalog, id)).await?;
-                    }
-                }
+            c2s::OPEN_SHOP | c2s::BUY => {
+                smith::shop(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
-            c2s::BUY => {
-                let (Some(npc), Some(item), Some(qty)) = (rd.u32(), rd.u32(), rd.u16()) else {
-                    return fail(w, "Gói Buy sai bố cục").await;
-                };
-                if !rd.done() {
-                    return fail(w, "Gói Buy sai bố cục").await;
-                }
-                plain(w, shared, conn, peer, |cat, p, out| {
-                    inventory::buy(cat, p, npc, item, qty, out)
-                })
-                .await?;
+            c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE => {
+                smith::handle(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
             c2s::SELL => {
                 let (Some(npc), Some(slot), Some(qty)) = (rd.u32(), rd.u8(), rd.u16()) else {
@@ -779,6 +882,25 @@ where
                 })
                 .await?;
             }
+            c2s::BOSS_BOARD => {
+                let Some(spawn) = rd.u32().filter(|_| rd.done()) else {
+                    return fail(w, "Gói BossBoard sai bố cục").await;
+                };
+                boss::board(w, shared, conn, spawn).await?;
+            }
+            // Hòm thư (80–89) và Chợ trời (90–99): `server/mail.rs`, `server/market.rs`.
+            c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => {
+                mail::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => {
+                market::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::PICK_UP => {
+                let Some(id) = rd.u64().filter(|_| rd.done()) else {
+                    return fail(w, "Gói PickUp sai bố cục").await;
+                };
+                ground::pick_up(w, shared, conn, peer, id).await?;
+            }
             c2s::CHARACTER_OPTIONS => {
                 if !rd.done() {
                     return fail(w, "Gói CharacterOptions sai bố cục").await;
@@ -829,6 +951,7 @@ where
         return fail(w, "Chưa vào game").await.map(|()| None);
     };
     let cat = shared.catalog.as_ref();
+    let layouts = shared.layouts.as_ref();
     let mut out = Outcome::default();
     let mut snap: Option<Player> = None;
     let mut refused = None;
@@ -845,6 +968,13 @@ where
                     *p = before;
                     out = Outcome::default();
                     refused = Some(e);
+                } else if out.bag_changed {
+                    out.bag_before = Some(before.bag);
+                }
+                // Qua cổng (đổi bản đồ hay chỗ đứng): chân xuống mặt đứng như client.
+                let c = &mut p.character;
+                if (c.map, c.x, c.y) != (pos.map, pos.x, pos.y) {
+                    land(cat, layouts, c);
                 }
                 snap = Some(p.clone());
             }),
@@ -856,12 +986,13 @@ where
     };
     let c = &p.character;
     let moved = (c.map, c.x, c.y) != (pos.map, pos.x, pos.y);
-    conn.pos = Some(Pos {
-        map: c.map,
-        x: c.x,
-        y: c.y,
-        at: if moved { Instant::now() } else { pos.at },
-        dirty: false,
+    conn.pos = Some(if moved {
+        Pos::arrive(c.map, c.x, c.y)
+    } else {
+        Pos {
+            dirty: false,
+            ..pos
+        }
     });
     // Lên cấp (sau trận, nhiệm vụ): báo người cùng bản đồ.
     presence::update(shared, conn, Some(c.level));
@@ -1013,15 +1144,25 @@ fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u32(st.accuracy)
         .u32(st.evasion)
         .u32(st.crit)
+        .u64(c.xu_khoa)
+        .u64(c.luong)
         .into_bytes()
 }
 
-/// Equipment: `u8 n`; mỗi món: `u8 ô (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền), u32 mã, str tên`.
+/// Thuộc tính riêng của một món, cuối bản ghi món trong Bag, BagSlots, Equipment: `u8 khoá (1 khoá giao dịch),
+/// u8 cấp cường hoá, u8 hệ (1 Hỏa, 2 Lôi, 4 Thủy, 0 không), u8 phẩm chất (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi)`.
+fn traits(w: Writer, locked: bool, plus: u8, element: u8, quality: u8) -> Writer {
+    w.u8(locked as u8).u8(plus).u8(element).u8(quality)
+}
+
+/// Equipment: `u8 n`; mỗi món: `u8 ô (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền), u32 mã, str tên`, rồi
+/// thuộc tính riêng (`traits`).
 fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     p.equipment
         .iter()
         .fold(Writer::new().u8(p.equipment.len() as u8), |w, e| {
-            w.u8(e.slot).u32(e.item_id).str(&cat.item_name(e.item_id))
+            let w = w.u8(e.slot).u32(e.item_id).str(&cat.item_name(e.item_id));
+            traits(w, e.locked, e.plus, e.element, e.quality)
         })
         .into_bytes()
 }
@@ -1062,33 +1203,58 @@ fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// Shop: `u32 mã NPC, str tên NPC, u16 n`; mỗi món: `u32 mã, str tên, u64 giá mua, u64 giá bán lại`.
-fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
-    let Some(n) = cat.npc(npc) else {
-        return Writer::new().u32(npc).str("").u16(0).into_bytes();
-    };
-    let mut w = Writer::new()
-        .u32(n.id)
-        .str(&n.name)
-        .u16(n.shop.len() as u16);
-    for &id in &n.shop {
-        let (price, sell) = cat.item(id).map_or((0, 0), |i| (i.price, i.sell));
-        w = w.u32(id).str(&cat.item_name(id)).u64(price).u64(sell);
-    }
-    w.into_bytes()
-}
-
 /// Bag: `u8 sức chứa, u8 số ô có đồ`, mỗi ô: `u8 ô, u32 mã vật phẩm, str tên, u16 số lượng`.
 fn bag_body(cat: &Catalog, bag: &[BagItem]) -> Vec<u8> {
     let w = Writer::new().u8(BAG_CAPACITY).u8(bag.len() as u8);
     bag.iter()
-        .fold(w, |w, it| {
-            w.u8(it.slot)
-                .u32(it.item_id)
-                .str(&cat.item_name(it.item_id))
-                .u16(it.qty)
+        .fold(w, |w, it| bag_item(cat, w.u8(it.slot), it))
+        .into_bytes()
+}
+
+/// Phần sau số ô của một món trong túi: `u32 mã, str tên, u16 số lượng`, rồi thuộc tính riêng (`traits`).
+fn bag_item(cat: &Catalog, w: Writer, it: &BagItem) -> Writer {
+    let w = w
+        .u32(it.item_id)
+        .str(&cat.item_name(it.item_id))
+        .u16(it.qty);
+    traits(w, it.locked, it.plus, it.element, it.quality)
+}
+
+/// Đổi tới bấy nhiêu ô thì gửi BagSlots, nhiều hơn thì gửi lại cả túi.
+const BAG_SLOTS_MAX: usize = 8;
+
+/// BagSlots: `u8 n`; mỗi ô: `u8 ô, u8 có đồ`, có đồ thì tiếp như một món của Bag (`bag_item`). Ô không có đồ là ô
+/// vừa trống.
+fn bag_slots_body(cat: &Catalog, slots: &[(u8, Option<BagItem>)]) -> Vec<u8> {
+    slots
+        .iter()
+        .fold(Writer::new().u8(slots.len() as u8), |w, (slot, it)| {
+            let w = w.u8(*slot);
+            match it {
+                Some(it) => bag_item(cat, w.u8(1), it),
+                None => w.u8(0),
+            }
         })
         .into_bytes()
+}
+
+/// Gửi túi sau một lần đổi: chỉ các ô đổi (BagSlots) khi biết túi trước và đổi ít ô, không thì cả túi (Bag).
+async fn send_bag<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    cat: &Catalog,
+    before: Option<&[BagItem]>,
+    bag: &[BagItem],
+) -> Result<(), String> {
+    if let Some(old) = before {
+        let slots = items::changed_slots(old, bag);
+        if slots.len() <= BAG_SLOTS_MAX {
+            if !slots.is_empty() {
+                send(w, s2c::BAG_SLOTS, &bag_slots_body(cat, &slots)).await?;
+            }
+            return Ok(());
+        }
+    }
+    send(w, s2c::BAG, &bag_body(cat, bag)).await
 }
 
 /// Effects: hiệu ứng có hạn giờ đang có. `u8 n`; mỗi hiệu ứng: `u8 loại (1 x2 EXP), u16 phần trăm (200 là ×2),
@@ -1190,7 +1356,7 @@ async fn send_outcome<W: AsyncWrite + Unpin>(
             send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
         }
         if out.bag_changed {
-            send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
+            send_bag(w, cat, out.bag_before.as_deref(), &p.bag).await?;
         }
         if out.equipment_changed {
             send(w, s2c::EQUIPMENT, &equipment_body(cat, p)).await?;
@@ -1242,6 +1408,7 @@ async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> Result<(), Str
 
 /// Gói client dựng sẵn và hàm đọc gói server, dùng cho test và client thử.
 pub mod client {
+    pub use super::smith::client::*;
     use super::*;
 
     pub fn hello() -> Vec<u8> {
@@ -1353,7 +1520,7 @@ pub mod client {
         for v in potentials.iter_mut() {
             *v = rd.u32()?;
         }
-        let info = Info {
+        let mut info = Info {
             character: c,
             exp_to_next,
             max_hp,
@@ -1364,6 +1531,8 @@ pub mod client {
             evasion: rd.u32()?,
             crit: rd.u32()?,
         };
+        info.character.xu_khoa = rd.u64()?;
+        info.character.luong = rd.u64()?;
         rd.done().then_some(info)
     }
 
@@ -1374,6 +1543,38 @@ pub mod client {
         pub item_id: u32,
         pub name: String,
         pub qty: u16,
+        pub locked: bool,
+        pub plus: u8,
+        pub element: u8,
+        pub quality: u8,
+    }
+
+    fn read_bag_item(rd: &mut Reader, slot: u8) -> Option<BagRow> {
+        Some(BagRow {
+            slot,
+            item_id: rd.u32()?,
+            name: rd.str()?,
+            qty: rd.u16()?,
+            locked: rd.u8()? != 0,
+            plus: rd.u8()?,
+            element: rd.u8()?,
+            quality: rd.u8()?,
+        })
+    }
+
+    /// Đọc BagSlots: mỗi ô vừa đổi, `None` là ô vừa trống.
+    pub fn bag_slots(payload: &[u8]) -> Option<Vec<(u8, Option<BagRow>)>> {
+        let mut rd = Reader::new(payload);
+        let v = (0..rd.u8()?)
+            .map(|_| {
+                let slot = rd.u8()?;
+                Some(match rd.u8()? {
+                    0 => (slot, None),
+                    _ => (slot, Some(read_bag_item(&mut rd, slot)?)),
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(v)
     }
 
     /// Đọc Bag: sức chứa và các ô có đồ.
@@ -1382,12 +1583,8 @@ pub mod client {
         let capacity = rd.u8()?;
         let rows = (0..rd.u8()?)
             .map(|_| {
-                Some(BagRow {
-                    slot: rd.u8()?,
-                    item_id: rd.u32()?,
-                    name: rd.str()?,
-                    qty: rd.u16()?,
-                })
+                let slot = rd.u8()?;
+                read_bag_item(&mut rd, slot)
             })
             .collect::<Option<Vec<_>>>()?;
         rd.done().then_some((capacity, rows))
@@ -1397,8 +1594,19 @@ pub mod client {
         npc.to_be_bytes().to_vec()
     }
 
+    /// Move bản cũ: chỉ vị trí (server coi đi ngang là chạy, không thì đứng).
     pub fn move_to(x: u16, y: u16) -> Vec<u8> {
         Writer::new().u16(x).u16(y).into_bytes()
+    }
+
+    /// Move: vị trí chân, trạng thái (`movement::state`), hướng nhìn (0 trái, 1 phải).
+    pub fn move_as(x: u16, y: u16, state: u8, facing: u8) -> Vec<u8> {
+        Writer::new()
+            .u16(x)
+            .u16(y)
+            .u8(state)
+            .u8(facing)
+            .into_bytes()
     }
 
     pub fn portal(id: u32) -> Vec<u8> {
@@ -1502,33 +1710,41 @@ pub mod client {
         Writer::new().u8(stat).u16(count).into_bytes()
     }
 
-    pub fn buy(npc: u32, item: u32, qty: u16) -> Vec<u8> {
-        Writer::new().u32(npc).u32(item).u16(qty).into_bytes()
-    }
-
     pub fn sell(npc: u32, slot: u8, qty: u16) -> Vec<u8> {
         Writer::new().u32(npc).u8(slot).u16(qty).into_bytes()
     }
 
     /// Equipment: `[(ô, mã, tên)]`.
+    /// Equipment rút gọn: `(ô, mã, tên)`.
     pub fn equipment(payload: &[u8]) -> Option<Vec<(u8, u32, String)>> {
-        let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.u32()?, rd.str()?)))
-            .collect::<Option<Vec<_>>>()?;
-        rd.done().then_some(v)
+        Some(
+            equipment_rows(payload)?
+                .into_iter()
+                .map(|r| (r.slot, r.item_id, r.name))
+                .collect(),
+        )
     }
 
-    /// Shop: `(mã NPC, tên NPC, [(mã, tên, giá mua, giá bán lại)])`.
-    pub type ShopInfo = (u32, String, Vec<(u32, String, u64, u64)>);
-
-    pub fn shop(payload: &[u8]) -> Option<ShopInfo> {
+    /// Equipment đủ thuộc tính; `qty` luôn 1, `slot` là ô trang bị.
+    pub fn equipment_rows(payload: &[u8]) -> Option<Vec<BagRow>> {
         let mut rd = Reader::new(payload);
-        let (npc, name) = (rd.u32()?, rd.str()?);
-        let v = (0..rd.u16()?)
-            .map(|_| Some((rd.u32()?, rd.str()?, rd.u64()?, rd.u64()?)))
+        let v = (0..rd.u8()?)
+            .map(|_| {
+                let slot = rd.u8()?;
+                let (item_id, name) = (rd.u32()?, rd.str()?);
+                Some(BagRow {
+                    slot,
+                    item_id,
+                    name,
+                    qty: 1,
+                    locked: rd.u8()? != 0,
+                    plus: rd.u8()?,
+                    element: rd.u8()?,
+                    quality: rd.u8()?,
+                })
+            })
             .collect::<Option<Vec<_>>>()?;
-        rd.done().then_some((npc, name, v))
+        rd.done().then_some(v)
     }
 
     /// BattleItem: `(bên, mã vật phẩm, tên, HP hồi, nội lực hồi, chỉ số người chơi sau đó)`.
@@ -2014,7 +2230,10 @@ pub mod client {
         rd.done().then_some(out)
     }
 
+    pub use super::ground::client::*;
     pub use super::presence::client::*;
+    pub use crate::mail::client::*;
+    pub use crate::market::client::*;
     pub use protocol::{read_frame, write_frame};
 }
 

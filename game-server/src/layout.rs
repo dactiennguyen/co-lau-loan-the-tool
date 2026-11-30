@@ -177,6 +177,28 @@ mod tests {
         assert_eq!(m1.tiles[21 * 156], 7);
     }
 
+    /// Mỗi bản đồ thật có lưới thì lưới đúng cỡ bản đồ trong `world.toml` (server chỉ kiểm đi lại khi khớp cỡ). M6 Tân
+    /// Trạch chưa bắt được gói s2c/11 nên chưa có lưới.
+    #[test]
+    fn real_maps_have_layouts_of_their_size() {
+        let cat = crate::world::Catalog::builtin();
+        let all = Layouts::builtin();
+        let mut missing = Vec::new();
+        for m in &cat.maps {
+            match all.get(m.id) {
+                Some(l) => assert_eq!(
+                    l.size(),
+                    (m.width as u32, m.height as u32),
+                    "lưới của bản đồ {} {}",
+                    m.id,
+                    m.name
+                ),
+                None => missing.push(m.id),
+            }
+        }
+        assert_eq!(missing, [6]);
+    }
+
     #[test]
     fn every_exported_layout_parses() {
         for entry in std::fs::read_dir(DEFAULT_DIR).unwrap() {

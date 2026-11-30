@@ -200,6 +200,13 @@ name = "Rừng Tre"
 width = 2400
 height = 800
 
+# Hang của boss thế giới mẫu ([[world_boss]] ở dưới). Chưa có cổng tới: test đặt chỗ xuất hiện ở đây.
+[[map]]
+id = 3
+name = "Hang Hổ Trắng"
+width = 1600
+height = 800
+
 [[npc]]
 id = 1
 name = "Trưởng Làng"
@@ -662,6 +669,41 @@ x = 2200
 y = 400
 respawn_secs = 20
 
+# Boss thế giới mẫu (như Bạch Hổ Thống Lĩnh, nhỏ cho test): mọi người cùng đánh vào một thanh máu `hp` của
+# [[world_boss]]; hp của [[mob]] không dùng. Không gây sát thương, không dùng kỹ năng, để test chỉ đo máu chung.
+[[mob]]
+id = 3
+name = "Hổ Trắng"
+level = 5
+element = 1
+hp = 1
+attack = 0
+defense = 0
+boss = true
+skills = []
+
+[[spawn]]
+id = 6
+mob = 3
+map = 3
+x = 800
+y = 400
+respawn_secs = 30
+
+# Không có daily: luôn mở, chết thì xuất hiện lại sau respawn_secs của spawn. Một bậc cấp 1+ ngưỡng 20; top 2
+# thêm 100 Xu; người kết liễu thêm 1 Bình nội lực nhỏ.
+[[world_boss]]
+spawn = 6
+hp = 300
+top = 2
+top_reward = { xu = 100 }
+killer_reward = { items = [[2, 1]] }
+
+[[world_boss.tier]]
+min_level = 1
+threshold = 20
+reward = { xu = 50, items = [[1, 1]] }
+
 # Luật trận đấu (không khai thì dùng mặc định trong src/world.rs). Số đo trên game gốc (F2 và các trận đã ghi).
 # Đòn 3 kiếm = Tấn công × (1 + level_gap × chênh cấp) × defense_k / (defense_k + P.Thủ đối thủ); n kiếm gây n/3
 # đòn đó. Hụt (gây 0) với xác suất 1 / (1 + e^(−(né tránh đối thủ − chính xác) / miss_scale)).
@@ -726,7 +768,7 @@ name = "Nâng cấp trang bị"
 text = "Nâng cấp thành công trang bị %d lần"
 kind = "upgrade"
 count = 1
-enabled = false         # server chưa có nâng cấp trang bị
+enabled = false         # bộ mẫu không có Pháp sư
 
 [[quest]]
 id = 1

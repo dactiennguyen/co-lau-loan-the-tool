@@ -1,6 +1,6 @@
-//! Thao tác của người chơi trên túi đồ, đồ đang mặc, điểm tiềm năng, cửa hàng NPC. Mỗi hàm đổi `Player` trong bộ
-//! nhớ và trả câu từ chối nếu không hợp lệ; server chạy chúng trong `Store::update_player` (một transaction).
-//! Mua bán phải đứng gần NPC có cửa hàng, như nói chuyện (không có mua bán từ xa).
+//! Thao tác của người chơi trên túi đồ, đồ đang mặc, điểm tiềm năng, bán cho NPC (mua ở `shops.rs`). Mỗi hàm đổi
+//! `Player` trong bộ nhớ và trả câu từ chối nếu không hợp lệ; server chạy chúng trong `Store::update_player` (một
+//! transaction). Mua bán phải đứng gần NPC có cửa hàng, như nói chuyện (không có mua bán từ xa).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -8,6 +8,7 @@ use crate::items::{self, BAG_CAPACITY};
 use crate::quests::Outcome;
 use crate::stats;
 use crate::store::{BagItem, Character, Equipped, Player, STATS};
+use crate::wallet::{self, Currency};
 use crate::world::{near, Catalog, EquipSlot, NpcDef, TALK_RANGE};
 
 /// Số lượng lớn nhất một lần mua hay bán.
@@ -173,7 +174,7 @@ pub fn drop_item(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> 
     Ok(())
 }
 
-/// Nút Sắp xếp (`c2s/1257` của game gốc): dồn các món về đầu túi, giữ thứ tự. Luôn gửi lại cả túi, như game.
+/// Nút Sắp xếp (`c2s/1257` của game gốc): dồn các món về đầu túi, giữ thứ tự. Server gửi các ô đổi (BagSlots), đổi nhiều thì cả túi.
 pub fn sort_bag(p: &mut Player, out: &mut Outcome) -> Result<(), String> {
     items::sort(&mut p.bag);
     out.bag_changed = true;
@@ -202,23 +203,19 @@ pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
     if p.character.level < eq.level {
         return Err(format!("Cần đạt cấp {} để mặc {}", eq.level, def.name));
     }
+    // Đồ nam / đồ nữ (Nón Nam, Giáp Nữ… của game gốc): giới tính là lựa chọn đầu của ngoại hình (0 nam, 1 nữ).
+    if let Some(g) = eq.gender.filter(|&g| g != p.character.appearance[0]) {
+        let who = if g == 1 { "nữ" } else { "nam" };
+        return Err(format!("{} chỉ dành cho nhân vật {who}", def.name));
+    }
     let to = eq.slot.index();
     items::take_at(&mut p.bag, slot, 1);
     if let Some(i) = p.equipment.iter().position(|e| e.slot == to) {
         let old = p.equipment.remove(i);
-        p.bag.push(BagItem {
-            slot,
-            item_id: old.item_id,
-            qty: 1,
-            durability: old.durability,
-        });
+        p.bag.push(BagItem::unequipped(slot, &old));
         p.bag.sort_by_key(|b| b.slot);
     }
-    p.equipment.push(Equipped {
-        slot: to,
-        item_id: it.item_id,
-        durability: it.durability,
-    });
+    p.equipment.push(Equipped::worn(to, &it));
     p.equipment.sort_by_key(|e| e.slot);
     stats::clamp(cat, p);
     out.notices.push(format!("Đã mặc {}", def.name));
@@ -243,12 +240,7 @@ pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Re
         .find(|s| p.bag.iter().all(|b| b.slot != *s))
         .ok_or("Túi đầy, không cởi được")?;
     let old = p.equipment.remove(i);
-    p.bag.push(BagItem {
-        slot: free,
-        item_id: item,
-        qty: 1,
-        durability: old.durability,
-    });
+    p.bag.push(BagItem::unequipped(free, &old));
     p.bag.sort_by_key(|b| b.slot);
     stats::clamp(cat, p);
     out.notices.push(format!("Đã cởi {}", cat.item_name(item)));
@@ -344,7 +336,7 @@ pub fn shop_near<'a>(cat: &'a Catalog, p: &Player, npc_id: u32) -> Result<&'a Np
     let npc = cat
         .npc(npc_id)
         .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
-    if npc.shop.is_empty() {
+    if !crate::shops::has_shop(cat, npc_id) {
         return Err(format!("{} không bán hàng", npc.name));
     }
     let c = &p.character;
@@ -352,37 +344,6 @@ pub fn shop_near<'a>(cat: &'a Catalog, p: &Player, npc_id: u32) -> Result<&'a Np
         return Err(format!("Hãy lại gần {} để mua bán", npc.name));
     }
     Ok(npc)
-}
-
-pub fn buy(
-    cat: &Catalog,
-    p: &mut Player,
-    npc_id: u32,
-    item: u32,
-    qty: u16,
-    out: &mut Outcome,
-) -> Result<(), String> {
-    let npc = shop_near(cat, p, npc_id)?;
-    if !npc.shop.contains(&item) {
-        return Err(format!("{} không bán {}", npc.name, cat.item_name(item)));
-    }
-    if qty == 0 || qty > TRADE_MAX {
-        return Err(format!("Số lượng từ 1 đến {TRADE_MAX}"));
-    }
-    let def = cat.item(item).ok_or("Vật phẩm không còn trong dữ liệu")?;
-    let cost = def.price.saturating_mul(qty as u64);
-    if p.character.xu < cost {
-        return Err(format!("Không đủ Xu: cần {cost}, có {}", p.character.xu));
-    }
-    if !items::add(cat, &mut p.bag, &[(item, qty)]) {
-        return Err("Túi đầy".into());
-    }
-    p.character.xu -= cost;
-    out.notices
-        .push(format!("Đã mua {qty} {} với {cost} Xu", def.name));
-    out.character_changed = true;
-    out.bag_changed = true;
-    Ok(())
 }
 
 pub fn sell(
@@ -404,11 +365,24 @@ pub fn sell(
     if qty == 0 || qty > it.qty {
         return Err(format!("Số lượng từ 1 đến {}", it.qty));
     }
-    items::take_at(&mut p.bag, slot, qty);
+    // Món khoá (mua bằng Xu khóa, đồ rơi, quà, đã mặc) bán ra Xu khóa: không đổi được đồ khoá thành Xu.
+    let cur = if it.locked {
+        Currency::XuKhoa
+    } else {
+        Currency::Xu
+    };
     let gain = def.sell.saturating_mul(qty as u64);
-    p.character.xu = p.character.xu.saturating_add(gain);
-    out.notices
-        .push(format!("Đã bán {qty} {} được {gain} Xu", def.name));
+    if !wallet::fits(&p.character, cur, gain) {
+        return Err(wallet::over_cap(cur));
+    }
+    items::take_at(&mut p.bag, slot, qty);
+    wallet::gain(&mut p.character, cur, gain);
+    out.notices.push(format!(
+        "Đã bán {qty} {} được {} {}",
+        def.name,
+        wallet::amount_text(gain),
+        cur.name()
+    ));
     out.character_changed = true;
     out.bag_changed = true;
     Ok(())
@@ -478,12 +452,16 @@ mod tests {
                 Equipped {
                     slot: 0,
                     item_id: 3,
-                    durability: 60
+                    durability: 60,
+                    locked: true,
+                    ..Default::default()
                 },
                 Equipped {
                     slot: 1,
                     item_id: 4,
-                    durability: 60
+                    durability: 60,
+                    locked: true,
+                    ..Default::default()
                 }
             ]
         );
@@ -543,8 +521,11 @@ mod tests {
                 slot,
                 item_id: 3,
                 qty: 1,
-                durability: 0
-            }
+                durability: 0,
+                locked: true,
+                ..Default::default()
+            },
+            "mặc rồi thì khoá giao dịch, cởi ra vẫn khoá"
         );
         assert_eq!(p.equipment[0].durability, 60);
     }
@@ -737,31 +718,49 @@ mod tests {
     }
 
     #[test]
-    fn buying_and_selling_at_a_shop() {
+    fn selling_at_a_shop() {
         let cat = Catalog::sample();
         let mut p = player(&cat);
-        p.character.xu = 250;
-        assert_eq!(
-            buy(&cat, &mut p, 2, 1, 1, &mut Outcome::default()).unwrap_err(),
-            "Thợ Rèn không bán Bình máu nhỏ"
-        );
-        assert_eq!(
-            buy(&cat, &mut p, 2, 6, 1, &mut Outcome::default()).unwrap_err(),
-            "Không đủ Xu: cần 500, có 250"
-        );
-        buy(&cat, &mut p, 2, 5, 1, &mut Outcome::default()).unwrap();
-        assert_eq!(p.character.xu, 100);
-        assert_eq!(items::count(&p.bag, 5), 1);
+        p.character.xu = 100;
         sell(&cat, &mut p, 2, 0, 4, &mut Outcome::default()).unwrap(); // 4 bình máu × 5
         assert_eq!((p.character.xu, items::count(&p.bag, 1)), (120, 6));
         // Bà Bán Thuốc ở (600, 400): xa quá.
         assert_eq!(
-            buy(&cat, &mut p, 4, 1, 1, &mut Outcome::default()).unwrap_err(),
+            sell(&cat, &mut p, 4, 0, 1, &mut Outcome::default()).unwrap_err(),
             "Hãy lại gần Bà Bán Thuốc để mua bán"
         );
         assert_eq!(
-            buy(&cat, &mut p, 1, 1, 1, &mut Outcome::default()).unwrap_err(),
+            sell(&cat, &mut p, 1, 0, 1, &mut Outcome::default()).unwrap_err(),
             "Trưởng Làng không bán hàng"
         );
+        // Món khoá bán ra Xu khóa; ví đã tối đa thì không bán (không mất phần vượt).
+        p.bag[0].locked = true;
+        sell(&cat, &mut p, 2, 0, 2, &mut Outcome::default()).unwrap();
+        assert_eq!((p.character.xu, p.character.xu_khoa), (120, 10));
+        p.character.xu_khoa = crate::world::XU_MAX;
+        assert_eq!(
+            sell(&cat, &mut p, 2, 0, 1, &mut Outcome::default()).unwrap_err(),
+            "Xu khóa đã tới mức tối đa, không nhận thêm được"
+        );
+        assert_eq!(items::count(&p.bag, 1), 4);
+    }
+
+    #[test]
+    fn gendered_gear_needs_the_right_character() {
+        let cat = Catalog::builtin();
+        let mut p = player(&cat);
+        p.character.level = 60;
+        items::add(&cat, &mut p.bag, &[(227, 1), (179, 1)]); // Giáp Đại Tướng nữ, nam
+        let slot = |p: &Player, id| p.bag.iter().find(|b| b.item_id == id).unwrap().slot;
+        let s = slot(&p, 227);
+        assert_eq!(
+            equip(&cat, &mut p, s, &mut Outcome::default()).unwrap_err(),
+            "Giáp Đại Tướng chỉ dành cho nhân vật nữ"
+        );
+        let s = slot(&p, 179);
+        equip(&cat, &mut p, s, &mut Outcome::default()).unwrap();
+        p.character.appearance[0] = 1;
+        let s = slot(&p, 227);
+        equip(&cat, &mut p, s, &mut Outcome::default()).unwrap();
     }
 }

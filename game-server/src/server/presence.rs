@@ -25,7 +25,8 @@ use super::*;
 use crate::chat::{self, Channel, RateLimit};
 
 /// Gói di chuyển của một người phát đi tối đa một lần mỗi khoảng này; các bước ở giữa gộp thành vị trí mới nhất.
-pub const MOVE_EVERY: Duration = Duration::from_millis(200);
+/// Game gốc gửi c2s/1169 khoảng 100–145 ms một gói khi đi (docs/app/events/06-map-mobs.md#đi-lại).
+pub const MOVE_EVERY: Duration = Duration::from_millis(100);
 /// Số gói chờ ghi tối đa của một kết nối. Đầy thì kết nối đó bị đẩy ra (`KICK_SLOW`).
 pub const QUEUE: usize = 256;
 /// Thời gian chờ kết nối cũ của cùng nhân vật rời game.
@@ -50,6 +51,10 @@ pub struct PlayerInfo {
     pub y: u16,
     /// Đang trong trận.
     pub battle: bool,
+    /// Trạng thái di chuyển (`movement::state`: 0 đứng, 1 chạy, 2 thang, 5 nhảy, 6 rơi, 7 chạm đất…) và hướng nhìn
+    /// (0 trái, 1 phải), để client vẽ đúng tư thế.
+    pub state: u8,
+    pub facing: u8,
 }
 
 impl PlayerInfo {
@@ -64,11 +69,13 @@ impl PlayerInfo {
             x: c.x,
             y: c.y,
             battle,
+            state: crate::movement::state::STAND,
+            facing: 1,
         }
     }
 
     /// Khối người chơi: `u64 mã nhân vật, str tên, u16 cấp, u8 hệ, u8×6 ngoại hình, u16 x, u16 y, u8 đang trong
-    /// trận`.
+    /// trận, u8 trạng thái, u8 hướng`.
     fn write(&self, w: Writer) -> Writer {
         let w = w
             .u64(self.id as u64)
@@ -81,6 +88,8 @@ impl PlayerInfo {
             .u16(self.x)
             .u16(self.y)
             .u8(self.battle as u8)
+            .u8(self.state)
+            .u8(self.facing)
     }
 }
 
@@ -100,8 +109,8 @@ pub(super) enum Event {
 
 struct Shown {
     me: PlayerInfo,
-    /// Vị trí đã phát đi gần nhất, và lúc phát.
-    sent: (u16, u16),
+    /// Vị trí, trạng thái, hướng đã phát đi gần nhất, và lúc phát.
+    sent: (u16, u16, u8, u8),
     sent_at: Instant,
 }
 
@@ -246,6 +255,35 @@ impl Presence {
         )
     }
 
+    /// Có đang trong game không (kể cả đang vào).
+    pub fn is_online(&self, char_id: i64) -> bool {
+        self.lock().contains_key(&char_id)
+    }
+
+    /// Gửi một gói cho các nhân vật `ids` đang trong game (bản đồ nào cũng được; boss thế giới). Trả số người nhận.
+    pub(super) fn send_to(&self, ids: &[i64], opcode: u16, body: &[u8]) -> usize {
+        let b: Arc<[u8]> = body.into();
+        let mut players = self.lock();
+        let mut n = 0;
+        for id in ids {
+            if let Some(e) = players.get_mut(id).filter(|e| e.shown.is_some()) {
+                push(e, None, opcode, &b);
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// Gửi một gói cho mọi người đang hiện trên bản đồ `map` (gói Mobs khi boss thế giới xuất hiện, chết).
+    pub(super) fn send_on_map(&self, map: u16, opcode: u16, body: &[u8]) {
+        send_map(&mut self.lock(), map, None, opcode, &body.into());
+    }
+
+    /// Như `send_on_map` nhưng trừ nhân vật `except` (người đó nhận thẳng trong lượt trả lời của mình: đồ rơi).
+    pub(super) fn send_on_map_except(&self, map: u16, except: i64, opcode: u16, body: &[u8]) {
+        send_map(&mut self.lock(), map, Some(except), opcode, &body.into());
+    }
+
     /// Giữ nhân vật `char_id` cho kết nối đang gọi. Kết nối khác đang giữ thì đẩy nó ra và chờ nó rời game xong
     /// (tối đa `KICK_WAIT`). Hết giờ chờ thì trả `None`.
     pub(super) async fn claim(self: &Arc<Self>, char_id: i64) -> Option<Session> {
@@ -347,7 +385,7 @@ impl Presence {
         s.epoch = e.epoch;
         let shown = Shown {
             me: me.clone(),
-            sent: (me.x, me.y),
+            sent: (me.x, me.y, me.state, me.facing),
             sent_at: now,
         };
         if let Some(old) = e.shown.replace(shown) {
@@ -377,17 +415,17 @@ impl Presence {
         others
     }
 
-    /// Đổi vị trí (nếu có `pos`) và phát PlayerMove khi đã qua `MOVE_EVERY` từ lần phát trước. Chưa tới lúc thì trả
-    /// lúc phải phát lại.
-    fn step(&self, s: &Session, pos: Option<(u16, u16)>, now: Instant) -> Option<Instant> {
+    /// Đổi vị trí, trạng thái, hướng (nếu có `pos`) và phát PlayerMove khi đã qua `MOVE_EVERY` từ lần phát trước.
+    /// Chưa tới lúc thì trả lúc phải phát lại.
+    fn step(&self, s: &Session, pos: Option<(u16, u16, u8, u8)>, now: Instant) -> Option<Instant> {
         let id = s.char_id;
         let mut players = self.lock();
         let e = players.get_mut(&id).filter(|e| e.token == s.token)?;
         let sh = e.shown.as_mut()?;
-        if let Some((x, y)) = pos {
-            (sh.me.x, sh.me.y) = (x, y);
+        if let Some((x, y, state, facing)) = pos {
+            (sh.me.x, sh.me.y, sh.me.state, sh.me.facing) = (x, y, state, facing);
         }
-        let at = (sh.me.x, sh.me.y);
+        let at = (sh.me.x, sh.me.y, sh.me.state, sh.me.facing);
         if at == sh.sent {
             return None;
         }
@@ -397,7 +435,14 @@ impl Presence {
         }
         (sh.sent, sh.sent_at) = (at, now);
         let map = sh.me.map;
-        let b = body(Writer::new().u64(id as u64).u16(at.0).u16(at.1));
+        let b = body(
+            Writer::new()
+                .u64(id as u64)
+                .u16(at.0)
+                .u16(at.1)
+                .u8(at.2)
+                .u8(at.3),
+        );
         send_map(&mut players, map, Some(id), s2c::PLAYER_MOVE, &b);
         None
     }
@@ -516,9 +561,17 @@ pub(super) async fn enter_map<W: AsyncWrite + Unpin>(
 }
 
 /// Move được nhận: đổi vị trí người khác thấy (phát đi theo `MOVE_EVERY`).
-pub(super) fn moved(shared: &Shared, conn: &mut Conn, x: u16, y: u16, now: Instant) {
+pub(super) fn moved(
+    shared: &Shared,
+    conn: &mut Conn,
+    x: u16,
+    y: u16,
+    state: u8,
+    facing: u8,
+    now: Instant,
+) {
     if let Some(s) = conn.session.as_mut() {
-        s.move_due = shared.presence.step(s, Some((x, y)), now);
+        s.move_due = shared.presence.step(s, Some((x, y, state, facing)), now);
     }
 }
 
@@ -606,6 +659,8 @@ pub mod client {
             x: rd.u16()?,
             y: rd.u16()?,
             battle: rd.u8()? == 1,
+            state: rd.u8()?,
+            facing: rd.u8()?,
         })
     }
 
@@ -632,10 +687,15 @@ pub mod client {
         rd.done().then_some(v)
     }
 
-    /// PlayerMove: `(mã nhân vật, x, y)`.
+    /// PlayerMove: `(mã nhân vật, x, y)`; trạng thái và hướng đọc bằng `player_move_state`.
     pub fn player_move(payload: &[u8]) -> Option<(i64, u16, u16)> {
+        player_move_state(payload).map(|(id, x, y, _, _)| (id, x, y))
+    }
+
+    /// PlayerMove đủ: `(mã nhân vật, x, y, trạng thái, hướng)`.
+    pub fn player_move_state(payload: &[u8]) -> Option<(i64, u16, u16, u8, u8)> {
         let mut rd = Reader::new(payload);
-        let v = (rd.u64()? as i64, rd.u16()?, rd.u16()?);
+        let v = (rd.u64()? as i64, rd.u16()?, rd.u16()?, rd.u8()?, rd.u8()?);
         rd.done().then_some(v)
     }
 
@@ -742,16 +802,19 @@ mod tests {
         drain(&mut a);
 
         // Ngay sau khi hiện: chờ tới t0 + MOVE_EVERY.
-        assert_eq!(p.step(&b, Some((210, 400)), t0), Some(t0 + MOVE_EVERY));
         assert_eq!(
-            p.step(&b, Some((220, 400)), t0 + MOVE_EVERY / 2),
+            p.step(&b, Some((210, 400, 1, 1)), t0),
+            Some(t0 + MOVE_EVERY)
+        );
+        assert_eq!(
+            p.step(&b, Some((220, 400, 1, 1)), t0 + MOVE_EVERY / 2),
             Some(t0 + MOVE_EVERY)
         );
         assert!(drain(&mut a).is_empty());
         // Tới lúc: phát vị trí mới nhất, một gói.
         assert_eq!(p.step(&b, None, t0 + MOVE_EVERY), None);
         let mut want = 2u64.to_be_bytes().to_vec();
-        want.extend([0, 220, 1, 144]);
+        want.extend([0, 220, 1, 144, 1, 1]);
         assert_eq!(drain(&mut a), [(s2c::PLAYER_MOVE, want)]);
         // Đứng yên: không phát lại.
         assert_eq!(p.step(&b, None, t0 + MOVE_EVERY * 5), None);

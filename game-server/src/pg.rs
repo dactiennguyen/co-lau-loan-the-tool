@@ -10,7 +10,7 @@ use crate::store::{
 };
 
 const CHARACTER_COLUMNS: &str =
-    "id, username, name, element, level, exp, hp, xu, map_id, x, y, appearance, \
+    "id, username, name, element, level, exp, hp, xu, xu_khoa, luong, map_id, x, y, appearance, \
      points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until";
 
 pub struct PgStore {
@@ -70,6 +70,8 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         exp: r.get::<i64, _>("exp") as u64,
         hp: r.get::<i32, _>("hp") as u32,
         xu: r.get::<i64, _>("xu") as u64,
+        xu_khoa: r.get::<i64, _>("xu_khoa") as u64,
+        luong: r.get::<i64, _>("luong") as u64,
         map: r.get::<i32, _>("map_id") as u16,
         x: r.get::<i32, _>("x") as u16,
         y: r.get::<i32, _>("y") as u16,
@@ -82,9 +84,13 @@ fn character_row(r: &PgRow) -> Result<Character, StoreError> {
     })
 }
 
-async fn bag_rows(db: &mut PgConnection, character_id: i64) -> Result<Vec<BagItem>, StoreError> {
+pub(crate) async fn bag_rows(
+    db: &mut PgConnection,
+    character_id: i64,
+) -> Result<Vec<BagItem>, StoreError> {
     let rows = sqlx::query(
-        "SELECT slot, item_id, qty, durability FROM bag_items WHERE character_id = $1 ORDER BY slot",
+        "SELECT slot, item_id, qty, durability, locked, plus, element, quality
+         FROM bag_items WHERE character_id = $1 ORDER BY slot",
     )
     .bind(character_id)
     .fetch_all(db)
@@ -97,8 +103,61 @@ async fn bag_rows(db: &mut PgConnection, character_id: i64) -> Result<Vec<BagIte
             item_id: r.get::<i32, _>("item_id") as u32,
             qty: r.get::<i32, _>("qty") as u16,
             durability: r.get::<i32, _>("durability").max(0) as u32,
+            locked: r.get("locked"),
+            plus: r.get::<i16, _>("plus") as u8,
+            element: r.get::<i16, _>("element") as u8,
+            quality: r.get::<i16, _>("quality") as u8,
         })
         .collect())
+}
+
+/// Ghi một ô túi (sau khi đã xoá các ô cũ của nhân vật).
+pub(crate) async fn put_bag_item(
+    db: &mut PgConnection,
+    character_id: i64,
+    it: &BagItem,
+) -> Result<(), StoreError> {
+    sqlx::query(
+        "INSERT INTO bag_items (character_id, slot, item_id, qty, durability, locked, plus, element, quality)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+    )
+    .bind(character_id)
+    .bind(it.slot as i16)
+    .bind(it.item_id as i32)
+    .bind(it.qty as i32)
+    .bind(int(it.durability))
+    .bind(it.locked)
+    .bind(it.plus as i16)
+    .bind(it.element as i16)
+    .bind(it.quality as i16)
+    .execute(db)
+    .await
+    .map_err(backend)?;
+    Ok(())
+}
+
+/// Ghi một món đang mặc (sau khi đã xoá các món cũ của nhân vật).
+async fn put_equipped(
+    db: &mut PgConnection,
+    character_id: i64,
+    e: &Equipped,
+) -> Result<(), StoreError> {
+    sqlx::query(
+        "INSERT INTO equipment (character_id, slot, item_id, durability, locked, plus, element, quality)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(character_id)
+    .bind(e.slot as i16)
+    .bind(e.item_id as i32)
+    .bind(int(e.durability))
+    .bind(e.locked)
+    .bind(e.plus as i16)
+    .bind(e.element as i16)
+    .bind(e.quality as i16)
+    .execute(db)
+    .await
+    .map_err(backend)?;
+    Ok(())
 }
 
 /// Nhiệm vụ ngày của nhân vật (bảng `character_daily`, migration 0010); chưa có dòng thì chưa nhận lượt nào.
@@ -210,8 +269,9 @@ impl Store for PgStore {
         Box::pin(async move {
             let mut tx = self.pool.begin().await.map_err(backend)?;
             let r = sqlx::query_scalar::<_, i64>(
-                "INSERT INTO characters (username, name, element, level, exp, hp, xu, map_id, x, y, appearance)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id",
+                "INSERT INTO characters
+                     (username, name, element, level, exp, hp, xu, map_id, x, y, appearance, xu_khoa, luong)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
             )
             .bind(&c.username)
             .bind(&c.name)
@@ -224,6 +284,8 @@ impl Store for PgStore {
             .bind(c.x as i32)
             .bind(c.y as i32)
             .bind(&c.appearance[..])
+            .bind(big(c.xu_khoa))
+            .bind(big(c.luong))
             .fetch_one(&mut *tx)
             .await;
             c.id = match r {
@@ -237,18 +299,7 @@ impl Store for PgStore {
                 }
             };
             for it in &bag {
-                sqlx::query(
-                    "INSERT INTO bag_items (character_id, slot, item_id, qty, durability)
-                     VALUES ($1, $2, $3, $4, $5)",
-                )
-                .bind(c.id)
-                .bind(it.slot as i16)
-                .bind(it.item_id as i32)
-                .bind(it.qty as i32)
-                .bind(int(it.durability))
-                .execute(&mut *tx)
-                .await
-                .map_err(backend)?;
+                put_bag_item(&mut tx, c.id, it).await?;
             }
             tx.commit().await.map_err(backend)?;
             Ok(c)
@@ -296,7 +347,8 @@ impl Store for PgStore {
             })
             .collect();
             let equipment = sqlx::query(
-                "SELECT slot, item_id, durability FROM equipment WHERE character_id = $1 ORDER BY slot",
+                "SELECT slot, item_id, durability, locked, plus, element, quality
+                 FROM equipment WHERE character_id = $1 ORDER BY slot",
             )
             .bind(character_id)
             .fetch_all(&mut *tx)
@@ -307,6 +359,10 @@ impl Store for PgStore {
                 slot: r.get::<i16, _>("slot") as u8,
                 item_id: r.get::<i32, _>("item_id") as u32,
                 durability: r.get::<i32, _>("durability").max(0) as u32,
+                locked: r.get("locked"),
+                plus: r.get::<i16, _>("plus") as u8,
+                element: r.get::<i16, _>("element") as u8,
+                quality: r.get::<i16, _>("quality") as u8,
             })
             .collect();
             let skills = sqlx::query(
@@ -340,7 +396,7 @@ impl Store for PgStore {
                     "UPDATE characters SET level = $2, exp = $3, hp = $4, xu = $5,
                      map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
                      p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14,
-                     exp_x2_until = $15 WHERE id = $1",
+                     exp_x2_until = $15, xu_khoa = $16, luong = $17 WHERE id = $1",
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
@@ -357,6 +413,8 @@ impl Store for PgStore {
                 .bind(small(c.alloc[2]))
                 .bind(small(c.alloc[3]))
                 .bind(big(c.exp_x2_until))
+                .bind(big(c.xu_khoa))
+                .bind(big(c.luong))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
@@ -368,18 +426,7 @@ impl Store for PgStore {
                     .await
                     .map_err(backend)?;
                 for it in &p.bag {
-                    sqlx::query(
-                        "INSERT INTO bag_items (character_id, slot, item_id, qty, durability)
-                         VALUES ($1, $2, $3, $4, $5)",
-                    )
-                    .bind(character_id)
-                    .bind(it.slot as i16)
-                    .bind(it.item_id as i32)
-                    .bind(it.qty as i32)
-                    .bind(int(it.durability))
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(backend)?;
+                    put_bag_item(&mut tx, character_id, it).await?;
                 }
             }
             if p.equipment != before.equipment {
@@ -389,17 +436,7 @@ impl Store for PgStore {
                     .await
                     .map_err(backend)?;
                 for e in &p.equipment {
-                    sqlx::query(
-                        "INSERT INTO equipment (character_id, slot, item_id, durability)
-                         VALUES ($1, $2, $3, $4)",
-                    )
-                    .bind(character_id)
-                    .bind(e.slot as i16)
-                    .bind(e.item_id as i32)
-                    .bind(int(e.durability))
-                    .execute(&mut *tx)
-                    .await
-                    .map_err(backend)?;
+                    put_equipped(&mut tx, character_id, e).await?;
                 }
             }
             if p.skills != before.skills {

@@ -9,6 +9,7 @@ use std::sync::Arc;
 use common::*;
 use game_server::daily::client::{self as daily, QuestInfo};
 use game_server::daily::{DailyKind, ACCEPT, CANCEL, COMPLETE};
+use game_server::ground::{DropBand, DropRoll};
 use game_server::pg::PgStore;
 use game_server::protocol::{c2s, s2c};
 use game_server::rules::Date;
@@ -162,7 +163,7 @@ async fn daily_flow(
     let xu_before = client::character_info(find(&got, s2c::CHARACTER_INFO))
         .unwrap()
         .character
-        .xu;
+        .xu_khoa;
 
     // Xong: Hoàn thành đứng trước Hủy. Nhận thưởng theo cấp lúc nhận (cấp 1: bậc 10 của bảng thưởng).
     let m = menu(&mut r, &mut w).await;
@@ -185,11 +186,12 @@ async fn daily_flow(
         quest_news(&got),
         [QuestInfo::Done {
             name: "Sử dụng vật phẩm".into(),
-            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} Xu")]
+            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
         }]
     );
+    // Thưởng Xu khóa như game gốc ("590 xu khóa").
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu, xu_before + xu);
+    assert_eq!(info.character.xu_khoa, xu_before + xu);
     let m = menu(&mut r, &mut w).await;
     assert_eq!(
         (m.taken, m.actions),
@@ -320,13 +322,40 @@ async fn daily_quests_are_saved_on_postgres() {
     .await;
 }
 
-/// Nhặt xu: mỗi trận thắng cộng đúng số Xu của BattleEnd.
+/// Nhặt xu: như game gốc, chỉ Xu khóa nhặt từ đồ quái rơi trên đất mới tính (Xu của trận, đồ khác thì không).
 #[tokio::test]
 async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     let mut cat = arena(DailyKind::Xu);
     for q in &mut cat.daily.quests {
         (q.count, q.per_level) = (1000, 0);
     }
+    // Lợn Rừng luôn rơi một đống 137 Xu khóa và một Bình máu nhỏ.
+    cat.mobs
+        .iter_mut()
+        .find(|m| m.id == 1)
+        .unwrap()
+        .drops
+        .clear();
+    cat.drop_bands = vec![DropBand {
+        min_level: 1,
+        max_level: 10,
+        rolls: vec![
+            DropRoll {
+                chance: 1.0,
+                items: vec![41],
+                min: 137,
+                max: 137,
+                quality: 1,
+            },
+            DropRoll {
+                chance: 1.0,
+                items: vec![1],
+                min: 1,
+                max: 1,
+                quality: 1,
+            },
+        ],
+    }];
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
     let (mut r, mut w) = new_player(addr, "nhat_xu_01", "Nhặt Xu Một").await;
     let got = exchange(
@@ -352,10 +381,24 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     let (result, _, xu, _) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(result, 1);
     assert!(xu >= 5, "quái cho 5 Xu, cộng thỏi vàng");
+    assert!(quest_news(&got).is_empty(), "Xu của trận không tính");
+    let (_, rows) = client::ground_items(find(&got, s2c::GROUND_ADD)).unwrap();
+    assert_eq!(
+        rows.iter().map(|r| (r.item_id, r.qty)).collect::<Vec<_>>(),
+        [(41, 137), (1, 1)]
+    );
+    // Nhặt Bình máu: không tính. Nhặt Xu khóa: cộng đúng 137.
+    let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[1].id)).await;
+    assert!(quest_news(&got).is_empty(), "nhặt đồ khác không tính");
+    let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[0].id)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Bạn vừa nhận được 137 Xu khóa")
+    );
     assert_eq!(
         quest_news(&got),
         [QuestInfo::Progress {
-            progress: xu as u32,
+            progress: 137,
             target: 1000
         }]
     );

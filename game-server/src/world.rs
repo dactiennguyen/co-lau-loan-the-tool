@@ -166,6 +166,9 @@ pub struct EquipDef {
     /// Độ bền tối đa (mặc định `DEFAULT_DURABILITY`); 0 là không bao giờ hỏng. Độ bền 0 thì món không cộng gì.
     #[serde(default = "default_durability")]
     pub durability: u32,
+    /// Chỉ nhân vật nam (0) hay nữ (1) mặc được (`appearance[0]`), như Nón Nam / Nón Nữ của game gốc; không khai là cả
+    /// hai.
+    pub gender: Option<u8>,
 }
 
 /// Bốn tiềm năng, theo thứ tự trong gói tin và database.
@@ -230,6 +233,29 @@ pub struct ItemDef {
     /// Búa sửa đồ: gói Repair tốn 1 món này để đưa một trang bị về đầy độ bền (như Búa Sửa Chữa).
     #[serde(default)]
     pub repair: bool,
+    /// Đá nâng cấp: cấp đá 1..=12 (0 là không phải đá). Đá cấp k có giá trị 4^(k−1) Đá cấp 1
+    /// (docs/app/events/16-upgrade.md#các-loại-đá).
+    #[serde(default)]
+    pub stone: u8,
+    /// Bùa bảo vệ (Pháp sư, `smith.rs`): dùng được cho lần nâng tới +`charm` (0 là không phải bùa).
+    #[serde(default)]
+    pub charm: u8,
+    /// Vật phẩm Chuyển hoá trang bị (`smith.rs`): món nguồn tối đa +`transmute` (0 là không phải).
+    #[serde(default)]
+    pub transmute: u8,
+}
+
+/// Cấp đá cao nhất (Đá cấp 12).
+pub const STONE_MAX: u8 = 12;
+
+impl ItemDef {
+    /// Giá trị của một viên đá tính bằng Đá cấp 1 (4^(cấp − 1)); 0 với món không phải đá.
+    pub fn stone_value(&self) -> u64 {
+        match self.stone {
+            0 => 0,
+            k => 4u64.pow(k as u32 - 1),
+        }
+    }
 }
 
 impl ItemDef {
@@ -1137,6 +1163,22 @@ pub struct Catalog {
     /// Nhiệm vụ hằng ngày (`[daily]`, `daily.rs`).
     #[serde(default)]
     pub daily: crate::daily::DailyRules,
+    /// Boss thế giới có máu chung (`[[world_boss]]`, `boss.rs`).
+    #[serde(default, rename = "world_boss")]
+    pub world_bosses: Vec<crate::boss::WorldBossDef>,
+    /// Đồ rơi trên đất (`[ground]`) và bảng đồ rơi theo cấp quái (`[[drop_band]]`), `ground.rs`.
+    #[serde(default)]
+    pub ground: crate::ground::GroundRules,
+    #[serde(default, rename = "drop_band")]
+    pub drop_bands: Vec<crate::ground::DropBand>,
+    /// Cửa hàng NPC có loại tiền riêng từng dòng (`[[shop]]`) và Đổi lượng (`[luong_exchange]`), `shops.rs`.
+    #[serde(default, rename = "shop")]
+    pub shops: Vec<crate::shops::ShopDef>,
+    #[serde(default)]
+    pub luong_exchange: crate::shops::ExchangeRules,
+    /// Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá (`[smith]`, `smith.rs`).
+    #[serde(default)]
+    pub smith: crate::smith::SmithRules,
 }
 
 /// Một bậc AI quái: quái cấp tới `max_level` (và trên bậc trước) chọn nước theo `ai`.
@@ -1382,6 +1424,11 @@ impl Catalog {
 
     pub fn mob(&self, id: u32) -> Option<&MobDef> {
         self.mobs.iter().find(|m| m.id == id)
+    }
+
+    /// Cấu hình boss thế giới của spawn `id`, nếu spawn đó là boss có máu chung.
+    pub fn world_boss(&self, spawn: u32) -> Option<&crate::boss::WorldBossDef> {
+        self.world_bosses.iter().find(|b| b.spawn == spawn)
     }
 
     pub fn spawn(&self, id: u32) -> Option<&SpawnDef> {
@@ -1641,6 +1688,17 @@ impl Catalog {
                 out.push(format!(
                     "{at}: búa sửa đồ (repair) không thể mặc hay dùng được"
                 ));
+            }
+            if crate::wallet::Currency::of_item(it.id).is_some() {
+                out.push(format!(
+                    "{at}: mã 40–42 dành cho Xu, Xu khóa, Lượng trong thư và đồ trên đất"
+                ));
+            }
+            if it.stone > STONE_MAX {
+                out.push(format!("{at}: stone phải trong 0..={STONE_MAX}"));
+            }
+            if it.stone > 0 && (it.equip.is_some() || it.use_effect.is_some() || it.repair) {
+                out.push(format!("{at}: đá (stone) không thể mặc, dùng hay sửa đồ"));
             }
             if it.equip.is_some() && it.stack != 1 {
                 out.push(format!("{at}: trang bị phải có stack = 1"));
@@ -1990,6 +2048,10 @@ impl Catalog {
             }
         }
         crate::daily::problems(self, &mut out);
+        crate::boss::problems(self, &mut out);
+        crate::ground::problems(self, &mut out);
+        crate::shops::problems(self, &mut out);
+        crate::smith::problems(self, &mut out);
         out
     }
 }

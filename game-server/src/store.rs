@@ -40,6 +40,10 @@ pub struct Character {
     pub exp: u64,
     pub hp: u32,
     pub xu: u64,
+    /// Xu khóa: nhặt từ quái, quà nhiệm vụ ngày và boss; trả phí Pháp sư, mua ở cửa hàng [Xu khóa] (đồ mua bị khoá).
+    pub xu_khoa: u64,
+    /// Lượng: tiền nạp của game gốc; ở đây chỉ có qua thư quà. Dùng cho Nâng cấp [Cẩn thận], cửa hàng [Lượng].
+    pub luong: u64,
     pub map: u16,
     pub x: u16,
     pub y: u16,
@@ -55,13 +59,22 @@ pub struct Character {
 }
 
 /// Một món đang mặc.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Equipped {
     /// Ô trang bị (`world::EquipSlot::index`).
     pub slot: u8,
     pub item_id: u32,
     /// Độ bền còn lại (tối đa ở `EquipDef::durability`); 0 là hỏng, không cộng chỉ số.
     pub durability: u32,
+    /// Khoá giao dịch (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi, quà, đồ đã mặc hay đã nâng cấp. Món
+    /// khoá không bán ở Chợ trời được; cùng loại mà khác cờ khoá thì không chung ô.
+    pub locked: bool,
+    /// Cấp cường hoá (+0 … +16), nâng ở Pháp sư.
+    pub plus: u8,
+    /// Hệ của trang bị (1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ).
+    pub element: u8,
+    /// Phẩm chất (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi), như `field4` của game gốc.
+    pub quality: u8,
 }
 
 /// Một kỹ năng đã học.
@@ -72,13 +85,53 @@ pub struct SkillLevel {
 }
 
 /// Một ô có đồ trong túi.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BagItem {
     pub slot: u8,
     pub item_id: u32,
     pub qty: u16,
     /// Độ bền của trang bị trong ô (cởi ra vẫn giữ, mặc lại vẫn hỏng); 0 với món không có độ bền.
     pub durability: u32,
+    /// Khoá giao dịch (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi, quà, đồ đã mặc hay đã nâng cấp. Món
+    /// khoá không bán ở Chợ trời được; cùng loại mà khác cờ khoá thì không chung ô.
+    pub locked: bool,
+    /// Cấp cường hoá (+0 … +16), nâng ở Pháp sư.
+    pub plus: u8,
+    /// Hệ của trang bị (1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ).
+    pub element: u8,
+    /// Phẩm chất (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi), như `field4` của game gốc.
+    pub quality: u8,
+}
+
+impl BagItem {
+    /// Món đang mặc `e` cởi ra ô `slot`: giữ độ bền, khoá, cấp cường hoá, hệ, phẩm chất.
+    pub fn unequipped(slot: u8, e: &Equipped) -> Self {
+        BagItem {
+            slot,
+            item_id: e.item_id,
+            qty: 1,
+            durability: e.durability,
+            locked: e.locked,
+            plus: e.plus,
+            element: e.element,
+            quality: e.quality,
+        }
+    }
+}
+
+impl Equipped {
+    /// Mặc món `b` của túi vào ô trang bị `slot`. Game gốc khoá giao dịch đồ khi mặc lần đầu.
+    pub fn worn(slot: u8, b: &BagItem) -> Self {
+        Equipped {
+            slot,
+            item_id: b.item_id,
+            durability: b.durability,
+            locked: true,
+            plus: b.plus,
+            element: b.element,
+            quality: b.quality,
+        }
+    }
 }
 
 /// Tiến độ một nhiệm vụ của nhân vật.
@@ -142,7 +195,8 @@ pub enum StoreError {
     Backend(String),
 }
 
-pub trait Store: Send + Sync {
+/// Hòm thư và Chợ trời là hai trait riêng (`mail.rs`, `market.rs`), nằm trong `Store` để `Arc<dyn Store>` có đủ.
+pub trait Store: Send + Sync + crate::mail::MailStore + crate::market::MarketStore {
     fn find_account<'a>(
         &'a self,
         username: &'a str,
@@ -180,6 +234,9 @@ pub fn name_key(name: &str) -> String {
 #[derive(Default)]
 pub struct MemoryStore {
     inner: Mutex<Memory>,
+    /// Hòm thư, Chợ trời (`mail.rs`, `market.rs`). Thứ tự khoá: `inner` (trong `update_player`) → `market` → `mail`.
+    pub(crate) mail: Mutex<crate::mail::MemoryMail>,
+    pub(crate) market: Mutex<crate::market::MemoryMarket>,
 }
 
 #[derive(Default)]

@@ -252,6 +252,20 @@ fn find(frames: &[Frame], opcode: u16) -> &[u8] {
         .payload
 }
 
+/// Món ở ô `slot` theo gói túi trong `frames`: cả túi (Bag) hay chỉ các ô đổi (BagSlots, ô phải có trong gói).
+fn bag_at(frames: &[Frame], slot: u8) -> Option<client::BagRow> {
+    if let Some(f) = frames.iter().find(|f| f.opcode == s2c::BAG) {
+        let (_, rows) = client::bag(&f.payload).unwrap();
+        return rows.into_iter().find(|b| b.slot == slot);
+    }
+    client::bag_slots(find(frames, s2c::BAG_SLOTS))
+        .unwrap()
+        .into_iter()
+        .find(|(s, _)| *s == slot)
+        .unwrap_or_else(|| panic!("BagSlots không có ô {slot}"))
+        .1
+}
+
 /// Đi tới `(x, y)`; server nhận thì không trả gói nào.
 async fn walk(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf, x: u16, y: u16) {
     let got = exchange(r, w, c2s::MOVE, &client::move_to(x, y)).await;
@@ -297,7 +311,11 @@ async fn enter_seeing(
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::PLAYERS);
     let players = client::players(&f.payload).unwrap();
-    let f = read_frame(r).await.unwrap();
+    let mut f = read_frame(r).await.unwrap();
+    // Bản đồ có đồ rơi trên đất thì có GroundList ngay sau Players.
+    if f.opcode == s2c::GROUND_LIST {
+        f = read_frame(r).await.unwrap();
+    }
     assert_eq!(f.opcode, s2c::BAG);
     let (capacity, rows) = client::bag(&f.payload).unwrap();
     assert_eq!(capacity, 42);
@@ -595,7 +613,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             s2c::QUEST_DONE,
             s2c::NOTICE,
             s2c::CHARACTER_INFO,
-            s2c::BAG,
+            s2c::BAG_SLOTS,
             s2c::QUESTS,
             s2c::DURABILITY
         ]
@@ -622,7 +640,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
         (2, 50, 500),
         "100 EXP: cấp 1 cần 50, dư 50"
     );
-    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 15);
+    assert_eq!(bag_at(&got, 0).unwrap().qty, 15);
     // Nhiệm vụ 2 nhận ngay, bước "Đạt cấp độ 2" đã thoả nên đang ở bước 2 (chỉ số 1).
     let quests = client::quests(find(&got, s2c::QUESTS)).unwrap();
     assert_eq!(
@@ -972,7 +990,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         (side, item, name.as_str(), hp, mp, me.hp),
         (0, 1, "Bình máu nhỏ", 20, 0, 80)
     );
-    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 9);
+    assert_eq!(bag_at(&got, 0).unwrap().qty, 9);
     let turns: Vec<_> = got
         .iter()
         .filter(|f| f.opcode == s2c::BATTLE_TURN)
@@ -1000,9 +1018,24 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     assert_eq!(info.character.xu, xu);
     // Áo vải + 6 HP mỗi cấp Thể Lực tự cộng nếu trận này lên cấp.
     assert_eq!(info.max_hp, 80 + 6 * (info.character.level as u32 - 1));
-    // 10 − 1 bình đã uống + 1 bình rơi.
-    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 10);
     let mobs = client::mobs(find(&got, s2c::MOBS)).unwrap();
+    // Bình rơi xuống đất chỗ mình đứng, không vào túi; nhặt lên thì vào ô mới, đã khoá (10 − 1 bình đã uống ở ô 0).
+    assert!(got.iter().all(|f| f.opcode != s2c::BAG_SLOTS));
+    let (map, rows) = client::ground_items(find(&got, s2c::GROUND_ADD)).unwrap();
+    assert_eq!(
+        (map, rows.len(), rows[0].item_id, rows[0].x, rows[0].y),
+        (2, 1, 1, 780, 400)
+    );
+    let picked = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(rows[0].id)).await;
+    assert_eq!(
+        client::notice(find(&picked, s2c::NOTICE)).as_deref(),
+        Some("Bạn vừa nhận được Bình máu nhỏ")
+    );
+    let slots = client::bag_slots(find(&picked, s2c::BAG_SLOTS)).unwrap();
+    let (slot, row) = &slots[0];
+    assert!(slots.len() == 1 && *slot > 0, "ô 0 (chưa khoá) không đổi");
+    let row = row.as_ref().unwrap();
+    assert_eq!((row.item_id, row.qty, row.locked), (1, 1, true));
     assert_eq!(mobs[0].state, 2, "chưa hồi sinh");
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     assert_eq!(
@@ -1093,13 +1126,15 @@ async fn the_battle_is_saved_on_postgres() {
     let user = format!("bt_{tag}");
     let addr = start_arena(Arc::new(pg), 30).await;
     battle_flow(addr, &user, &format!("Đấu {tag}")).await;
-    // Kết nối mới: EXP, Xu, bình máu đã lưu.
+    // Kết nối mới: EXP, Xu, bình máu (9 bình cũ, 1 bình nhặt từ đất, đã khoá) đã lưu.
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
     let (info, bag, _) = enter_with_character(&mut r, &mut w).await;
     assert!(info.character.level > 1 || info.character.exp >= 1);
-    assert_eq!(bag[0].qty, 10);
+    assert_eq!((bag[0].qty, bag[0].locked), (9, false));
+    let picked = bag.iter().find(|b| b.item_id == 1 && b.locked).unwrap();
+    assert_eq!(picked.qty, 1);
     assert_eq!(
         info.max_hp,
         80 + 6 * (info.character.level as u32 - 1),
@@ -1132,33 +1167,52 @@ async fn shops_gear_and_points() {
     );
     walk(&mut r, &mut w, 880, 400).await;
     let got = exchange(&mut r, &mut w, c2s::OPEN_SHOP, &2u32.to_be_bytes()).await;
-    let (npc, name, list) = client::shop(find(&got, s2c::SHOP)).unwrap();
-    assert_eq!((npc, name.as_str()), (2, "Thợ Rèn"));
+    let list = client::shop(find(&got, s2c::SHOP)).unwrap();
+    assert_eq!((list.npc, list.name.as_str()), (2, "Thợ Rèn"));
+    // NPC của bộ mẫu (`shop = [...]`): một cửa hàng bán bằng Xu (loại tiền 0), ô là mã vật phẩm.
+    assert_eq!(list.shops.len(), 1);
+    let shop = list.shops[0].id;
     assert_eq!(
-        list.iter().map(|i| (i.0, i.2)).collect::<Vec<_>>(),
-        [(3, 100), (4, 100), (5, 150), (6, 500)]
+        list.shops[0]
+            .rows
+            .iter()
+            .map(|i| (i.slot, i.item, i.currency, i.price, i.sell))
+            .collect::<Vec<_>>(),
+        [
+            (3, 3, 0, 100, 25),
+            (4, 4, 0, 100, 25),
+            (5, 5, 0, 150, 40),
+            (6, 6, 0, 500, 120)
+        ]
     );
 
     // Bán 4 bình máu (5 Xu mỗi bình), rồi mua thử món Thợ Rèn không bán, món quá tiền.
     let got = exchange(&mut r, &mut w, c2s::SELL, &client::sell(2, 0, 4)).await;
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(info.character.xu, 520);
-    assert_eq!(client::bag(find(&got, s2c::BAG)).unwrap().1[0].qty, 11);
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, 1, 1)).await;
+    assert_eq!(bag_at(&got, 0).unwrap().qty, 11);
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, shop, 1, 1)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Thợ Rèn không bán Bình máu nhỏ")
+        Some("Cửa hàng không có món này")
     );
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, 6, 2)).await;
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(2, shop, 6, 2)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Không đủ Xu: cần 1000, có 520")
+        Some("Số lượng không chính xác!"),
+        "trang bị mua từng cái"
     );
     walk(&mut r, &mut w, 580, 400).await;
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(4, 1, 1)).await;
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(4, shop, 1, 30)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Đã mua 1 Bình máu nhỏ với 20 Xu")
+        Some("Không đủ Xu để thực hiện"),
+        "30 bình × 20 Xu"
+    );
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(4, shop, 1, 1)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Bạn vừa mua thành công! 1 Bình máu nhỏ")
     );
     assert_eq!(
         client::character_info(find(&got, s2c::CHARACTER_INFO))
@@ -1468,6 +1522,8 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         x,
         y,
         battle,
+        state: 0,
+        facing: 1,
     }
 }
 
@@ -1747,8 +1803,13 @@ async fn exp_x2_durability_repair_drop_and_sort() {
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Đã sửa Kiếm gỗ (60/60)")
     );
-    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
-    assert!(bag.iter().all(|b| b.item_id != 10002), "búa đã dùng");
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
+    assert!(
+        slots
+            .iter()
+            .all(|(_, b)| b.as_ref().is_none_or(|b| b.item_id != 10002)),
+        "búa đã dùng"
+    );
     assert_eq!(
         client::durability(find(&got, s2c::DURABILITY)),
         Some(vec![(0, 0, 60, 60), (1, 3, 60, 60)])
@@ -1764,19 +1825,19 @@ async fn exp_x2_durability_repair_drop_and_sort() {
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Đã vứt bỏ Bình nội lực nhỏ ×10")
     );
-    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
     assert_eq!(
-        bag.iter().map(|b| b.slot).collect::<Vec<_>>(),
-        [0, 3],
-        "chỉ còn bình máu và áo vải"
+        client::bag_slots(find(&got, s2c::BAG_SLOTS)),
+        Some(vec![(1, None)]),
+        "chỉ ô 1 trống đi: còn bình máu (ô 0) và áo vải (ô 3)"
     );
     let got = exchange(&mut r, &mut w, c2s::SORT_BAG, &[]).await;
-    let (_, bag) = client::bag(find(&got, s2c::BAG)).unwrap();
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     assert_eq!(
-        bag.iter()
-            .map(|b| (b.slot, b.name.as_str()))
+        slots
+            .iter()
+            .map(|(s, b)| (*s, b.as_ref().map(|b| b.name.as_str())))
             .collect::<Vec<_>>(),
-        [(0, "Bình máu nhỏ"), (1, "Áo vải")]
+        [(1, Some("Áo vải")), (3, None)]
     );
     assert_eq!(
         client::durability(find(&got, s2c::DURABILITY)),
@@ -1801,4 +1862,114 @@ async fn exp_x2_durability_repair_drop_and_sort() {
         client::durability(find(&frames, s2c::DURABILITY)),
         Some(vec![(0, 0, 60, 60), (1, 1, 60, 60)])
     );
+}
+
+/// Thế giới thật (`data/world.toml`, lưới `data/maps`): server kiểm đi lại theo lưới như vật lý của client, và người cùng
+/// bản đồ thấy cả trạng thái (chạy, nhảy, rơi) và hướng nhìn.
+#[tokio::test]
+async fn movement_follows_the_map_grid_and_others_see_the_pose() {
+    use game_server::layout::Layouts;
+    use game_server::movement::{self, state};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let shared = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+        year: 2026,
+        month: 11,
+        day: 30,
+    })
+    .with_walk_speed(u32::MAX)
+    .with_catalog(Catalog::builtin())
+    .with_seed(7);
+    tokio::spawn(serve(listener, shared));
+
+    // Chỗ xuất hiện (1, 90, 640) lơ lửng trên nền M1: server đặt chân xuống mặt đất như client.
+    let ground = movement::drop_to_ground(Layouts::builtin().get(1).unwrap(), 90, 640);
+    assert_eq!(ground, 672, "nền M1 ở hàng 21");
+    let (mut ra, mut wa, a, _) = new_player(addr, "di_lai_01", "Người Chạy").await;
+    assert_eq!(
+        (a.character.map, a.character.x, a.character.y),
+        (1, 90, ground)
+    );
+    let (mut rb, _wb, _, seen) = new_player(addr, "di_lai_02", "Người Xem").await;
+    assert_eq!(
+        (seen[0].y, seen[0].state, seen[0].facing),
+        (ground, state::STAND, 1)
+    );
+
+    let rejected = |got: &[Frame]| got.iter().any(|f| f.opcode == s2c::POSITION);
+    let go = |x: u16, y: u16, st: u8, facing: u8| client::move_as(x, y, st, facing);
+
+    // Chạy trên nền: được, người xem thấy tư thế chạy, quay trái.
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(70, ground, state::RUN, 0)).await;
+    assert!(!rejected(&got), "{:?}", opcodes(&got));
+    let a_id = seen[0].id;
+    let f = wait_for(&mut rb, s2c::PLAYER_MOVE).await;
+    assert_eq!(
+        client::player_move_state(&f.payload),
+        Some((a_id, 70, ground, state::RUN, 0))
+    );
+
+    // Đứng giữa không trung: bị trả về chỗ cũ.
+    let got = exchange(
+        &mut ra,
+        &mut wa,
+        c2s::MOVE,
+        &go(70, ground - 60, state::STAND, 0),
+    )
+    .await;
+    assert!(rejected(&got));
+    // Nhảy lên 60: được; rơi xuyên qua nền xuống dưới: không.
+    let got = exchange(
+        &mut ra,
+        &mut wa,
+        c2s::MOVE,
+        &go(70, ground - 60, state::JUMP, 0),
+    )
+    .await;
+    assert!(!rejected(&got));
+    let got = exchange(
+        &mut ra,
+        &mut wa,
+        c2s::MOVE,
+        &go(70, ground + 40, state::FALL, 0),
+    )
+    .await;
+    assert!(rejected(&got), "rơi xuyên nền");
+    assert_eq!(
+        client::position(find(&got, s2c::POSITION)),
+        Some((70, ground - 60))
+    );
+    // Chạm đất: được. Nhảy cao hơn lực nhảy (136 + 32 lệch): không.
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(70, ground, state::LAND, 0)).await;
+    assert!(!rejected(&got));
+    let got = exchange(
+        &mut ra,
+        &mut wa,
+        c2s::MOVE,
+        &go(70, ground - 180, state::JUMP, 0),
+    )
+    .await;
+    assert!(rejected(&got), "nhảy quá cao");
+    // Người xem thấy tư thế cuối cùng: chạm đất ở (70, nền).
+    let last = loop {
+        let f = wait_for(&mut rb, s2c::PLAYER_MOVE).await;
+        let m = client::player_move_state(&f.payload).unwrap();
+        if m.3 == state::LAND {
+            break m;
+        }
+    };
+    assert_eq!(last, (a_id, 70, ground, state::LAND, 0));
+    // Đáy bản đồ: nền cột 37 ở hàng 22 (y 704); cột 39 không có gì bên dưới hàng 21, rơi tới đáy (y 736 = cao bản
+    // đồ, client đứng ở đó). Server nhận, đổi thành 735, và đứng, chạy tiếp ở đáy được.
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(1200, 704, state::RUN, 1)).await;
+    assert!(!rejected(&got), "{:?}", opcodes(&got));
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(1260, 736, state::FALL, 1)).await;
+    assert!(!rejected(&got));
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(1260, 736, state::LAND, 1)).await;
+    assert!(!rejected(&got), "đứng ở đáy bản đồ");
+    let got = exchange(&mut ra, &mut wa, c2s::MOVE, &go(1270, 736, state::RUN, 1)).await;
+    assert!(!rejected(&got));
+    // Trạng thái lạ là sai giao thức.
+    let f = call(&mut ra, &mut wa, c2s::MOVE, &go(70, ground, 4, 0)).await;
+    assert_eq!(f.opcode, s2c::ERROR);
 }

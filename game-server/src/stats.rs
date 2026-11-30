@@ -41,7 +41,20 @@ fn element(cat: &Catalog, id: u8) -> &ElementDef {
     cat.element(id).unwrap_or(&cat.elements[0])
 }
 
-/// Tổng chỉ số của đồ đang mặc. Món hỏng (độ bền 0) không cộng gì, như game gốc (Q6: món về 0 thì HP tối đa và
+/// Chỉ số `v` của trang bị ở cấp cường hoá `plus`: mỗi cấp thêm 20% chỉ số gốc (làm tròn), ít nhất +1 mỗi cấp với
+/// chỉ số khác 0. Gần đúng với các lần đo của game gốc, lệch tối đa 1 (Giáp Đại Tướng 16 → 19 → 23, công thức cho
+/// 19, 22; Nhẫn Quỷ 17 → 20 → 24 đúng cả hai; docs/app/events/16-upgrade.md#chỉ-số-sau-khi-nâng). Công thức thật
+/// chưa tìm ra.
+pub fn plus_stat(v: u32, plus: u8) -> u32 {
+    if v == 0 || plus == 0 {
+        return v;
+    }
+    let n = plus as u64;
+    let scaled = (v as u64 * (100 + 20 * n) + 50) / 100;
+    scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
+}
+
+/// Tổng chỉ số của đồ đang mặc (theo cấp cường hoá của từng món). Món hỏng (độ bền 0) không cộng gì, như game gốc (Q6: món về 0 thì HP tối đa và
 /// sức đánh tụt ngay trận đó; docs/app/events/12-skills-items.md#độ-bền).
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
@@ -62,7 +75,7 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
                 (&mut g.evasion, eq.evasion),
                 (&mut g.crit, eq.crit),
             ] {
-                *sum = sum.saturating_add(add);
+                *sum = sum.saturating_add(plus_stat(add, e.plus));
             }
         }
     }
@@ -192,11 +205,13 @@ mod tests {
                 slot: 0,
                 item_id: 3,
                 durability: 60,
+                ..Default::default()
             },
             Equipped {
                 slot: 1,
                 item_id: 4,
                 durability: 1,
+                ..Default::default()
             },
         ];
         let s2 = of(&cat, &p);
@@ -221,5 +236,14 @@ mod tests {
         cat.elements[0].hp_per_vitality = crate::world::VALUE_MAX;
         let p = player(1, 150, [0, 0, 0, u16::MAX]);
         assert_eq!(of(&cat, &p).max_hp, STAT_MAX);
+    }
+
+    #[test]
+    fn upgraded_gear_adds_about_twenty_percent_a_level() {
+        assert_eq!([0, 1, 2].map(|n| plus_stat(16, n)), [16, 19, 22]);
+        assert_eq!([0, 1, 2].map(|n| plus_stat(17, n)), [17, 20, 24]);
+        assert_eq!(plus_stat(1, 1), 2, "ít nhất +1 mỗi cấp");
+        assert_eq!(plus_stat(0, 16), 0);
+        assert_eq!(plus_stat(100, 16), 420);
     }
 }

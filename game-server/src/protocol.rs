@@ -45,6 +45,31 @@ pub mod c2s {
     /// Nhiệm vụ hằng ngày (60–69).
     pub const DAILY_MENU: u16 = 60;
     pub const DAILY_ACTION: u16 = 61;
+    /// Boss thế giới nhiều người (70–79): hỏi bảng công trạng.
+    pub const BOSS_BOARD: u16 = 70;
+    /// Hòm thư (80–89, `mail.rs`): xem, mở, nhận, nhận hết, xoá, xoá thư không còn quà.
+    pub const MAIL_LIST: u16 = 80;
+    pub const MAIL_OPEN: u16 = 81;
+    pub const MAIL_CLAIM: u16 = 82;
+    pub const MAIL_CLAIM_ALL: u16 = 83;
+    pub const MAIL_DELETE: u16 = 84;
+    pub const MAIL_DELETE_SPENT: u16 = 85;
+    /// Chợ trời (90–99, `market.rs`): mở, xem trang, đăng bán, mua, thu hồi, gia hạn.
+    pub const MARKET_OPEN: u16 = 90;
+    pub const MARKET_PAGE: u16 = 91;
+    pub const MARKET_SELL: u16 = 92;
+    pub const MARKET_BUY: u16 = 93;
+    pub const MARKET_CANCEL: u16 = 94;
+    pub const MARKET_EXTEND: u16 = 95;
+    /// Đồ rơi trên đất (100–109): nhặt theo mã.
+    pub const PICK_UP: u16 = 100;
+    /// Pháp sư và Đổi lượng (110–119): mỗi gói mang đủ món, `u8 việc` 0 hỏi giá, 1 bắt đầu (`server/smith.rs`).
+    pub const SMITH_UPGRADE: u16 = 110;
+    pub const SMITH_FUSE: u16 = 111;
+    pub const SMITH_SPLIT: u16 = 112;
+    pub const SMITH_TRANSMUTE: u16 = 113;
+    pub const LUONG_MENU: u16 = 114;
+    pub const LUONG_EXCHANGE: u16 = 115;
 }
 
 /// Opcode server gửi xuống.
@@ -78,6 +103,8 @@ pub mod s2c {
     /// Vật phẩm, trang bị (40–49): hiệu ứng có hạn giờ (x2 EXP), độ bền đồ.
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
+    /// Chỉ các ô túi vừa đổi (thay cho gửi lại cả túi).
+    pub const BAG_SLOTS: u16 = 42;
     /// Nhiều người chơi (50–59): người chơi khác cùng bản đồ, chat, bị đẩy ra.
     pub const PLAYERS: u16 = 50;
     pub const PLAYER_ENTER: u16 = 51;
@@ -89,6 +116,31 @@ pub mod s2c {
     /// Nhiệm vụ hằng ngày (60–69).
     pub const DAILY_MENU: u16 = 60;
     pub const DAILY_QUEST: u16 = 61;
+    /// Boss thế giới nhiều người (70–79): máu chung, bảng công trạng, quà.
+    pub const BOSS_HP: u16 = 70;
+    pub const BOSS_BOARD: u16 = 71;
+    pub const BOSS_REWARD: u16 = 72;
+    /// Hòm thư (80–89): danh sách, nội dung, kết quả nhận, thư mới, kết quả xoá, còn thư chưa đọc.
+    pub const MAIL_LIST: u16 = 80;
+    pub const MAIL_CONTENT: u16 = 81;
+    pub const MAIL_CLAIMED: u16 = 82;
+    pub const MAIL_NEW: u16 = 83;
+    pub const MAIL_DELETED: u16 = 84;
+    pub const MAIL_UNREAD: u16 = 85;
+    /// Chợ trời (90–99): mục và luật, một trang, đã đăng bán, đã mua, đã thu hồi.
+    pub const MARKET_INFO: u16 = 90;
+    pub const MARKET_PAGE: u16 = 91;
+    pub const MARKET_LISTED: u16 = 92;
+    pub const MARKET_BOUGHT: u16 = 93;
+    pub const MARKET_CANCELLED: u16 = 94;
+    /// Đồ rơi trên đất (100–109): danh sách lúc vào bản đồ, món vừa rơi, món vừa mất.
+    pub const GROUND_LIST: u16 = 100;
+    pub const GROUND_ADD: u16 = 101;
+    pub const GROUND_REMOVE: u16 = 102;
+    /// Pháp sư và Đổi lượng (110–119): giá và tỉ lệ, kết quả, menu Đổi lượng.
+    pub const SMITH_QUOTE: u16 = 110;
+    pub const SMITH_RESULT: u16 = 111;
+    pub const LUONG_MENU: u16 = 114;
     pub const ERROR: u16 = 255;
 }
 
