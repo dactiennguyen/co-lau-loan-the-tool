@@ -59,6 +59,8 @@ pub mod c2s {
     /// Đập trứng, mở rương (`docs/rules/open.md`): đập món ở một ô, hỏi bảng phí.
     pub const OPEN_ITEM: u16 = 140;
     pub const OPEN_FEES: u16 = 141;
+    /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi), u8 ô`. Dùng được trong trận.
+    pub const ITEM_DETAIL: u16 = 150;
 }
 
 pub mod s2c {
@@ -129,5 +131,7 @@ pub mod s2c {
     /// Đập trứng, mở rương: bảng phí, kết quả một lần đập.
     pub const OPEN_FEES: u16 = 140;
     pub const OPEN_RESULT: u16 = 141;
+    /// Chỉ số một món: các dòng gốc và phần cường hoá.
+    pub const ITEM_DETAIL: u16 = 150;
     pub const ERROR: u16 = 255;
 }

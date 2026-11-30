@@ -22,7 +22,7 @@ fn big(v: u64) -> i64 {
 
 const LISTING_COLUMNS: &str =
     "id, seller_id, seller_name, category, item_id, qty, durability, plus, element, \
-     quality, price, listed_at, expires_at";
+     quality, roll, price, listed_at, expires_at";
 
 fn listing_row(r: &PgRow) -> Listing {
     Listing {
@@ -38,6 +38,7 @@ fn listing_row(r: &PgRow) -> Listing {
             plus: r.get::<i16, _>("plus") as u8,
             element: r.get::<i16, _>("element") as u8,
             quality: r.get::<i16, _>("quality") as u8,
+            roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
         },
         price: r.get::<i64, _>("price").max(0) as u64,
         listed_at: r.get::<i64, _>("listed_at").max(0) as u64,
@@ -175,8 +176,8 @@ impl MarketStore for PgStore {
             };
             let id: i64 = sqlx::query_scalar(
                 "INSERT INTO market_listings (seller_id, seller_name, category, item_id, qty, durability, plus,
-                     element, quality, price, listed_at, expires_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id",
+                     element, quality, roll, price, listed_at, expires_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
             )
             .bind(seller)
             .bind(&l.seller)
@@ -187,6 +188,7 @@ impl MarketStore for PgStore {
             .bind(item.plus as i16)
             .bind(item.element as i16)
             .bind(item.quality as i16)
+            .bind(item.roll as i64)
             .bind(big(price))
             .bind(big(now))
             .bind(big(l.expires_at))

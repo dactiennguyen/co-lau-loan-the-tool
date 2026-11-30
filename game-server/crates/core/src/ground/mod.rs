@@ -35,19 +35,36 @@ pub struct Drop {
     pub qty: u32,
     pub element: u8,
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
 }
 
-fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, rng: &mut Rng) -> Drop {
+/// Trang bị: hệ ngẫu nhiên, phẩm chất theo `[[gear.drop_quality]]` của cấp quái (không có bảng thì `quality`),
+/// mã bốc chỉ số mới nếu loại có khoảng trong `[gear]`.
+fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, mob_level: u16, rng: &mut Rng) -> Drop {
     let equip = cat.item(item_id).is_some_and(|i| i.equip.is_some());
+    if !equip {
+        return Drop {
+            item_id,
+            qty,
+            element: 0,
+            quality: 0,
+            roll: 0,
+        };
+    }
+    let element = ELEMENTS[rng.below(ELEMENTS.len())];
+    let quality = crate::gear::drop_quality(cat, mob_level, quality, rng);
+    let roll = if crate::gear::rollable(cat, item_id) {
+        crate::gear::new_roll(rng)
+    } else {
+        0
+    };
     Drop {
         item_id,
         qty,
-        element: if equip {
-            ELEMENTS[rng.below(ELEMENTS.len())]
-        } else {
-            0
-        },
-        quality: if equip { quality } else { 0 },
+        element,
+        quality,
+        roll,
     }
 }
 
@@ -62,7 +79,7 @@ pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
     let mut out = Vec::new();
     for d in &mob.drops {
         if rng.next_f64() < d.chance {
-            out.push(make(cat, d.item, d.qty as u32, 1, rng));
+            out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));
         }
     }
     if let Some(b) = band(cat, mob.level) {
@@ -72,8 +89,12 @@ pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
             }
             let item = r.items[rng.below(r.items.len())];
             let span = r.max.saturating_sub(r.min) as usize + 1;
-            let qty = r.min + rng.below(span) as u32;
-            out.push(make(cat, item, qty, r.quality, rng));
+            let mut qty = r.min + rng.below(span) as u32;
+            if item == crate::wallet::MONEY_XU_KHOA {
+                qty = (qty as u64 * cat.ground.xu_khoa_percent as u64 / 100)
+                    .clamp(1, u32::MAX as u64) as u32;
+            }
+            out.push(make(cat, item, qty, r.quality, mob.level, rng));
         }
     }
     out
@@ -89,6 +110,8 @@ pub struct GroundItem {
     pub y: u16,
     pub element: u8,
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
     pub owner: i64,
     /// ms Unix, theo đồng hồ của `Ground`.
     pub dropped_at: u64,
@@ -186,6 +209,7 @@ impl Ground {
                 y,
                 element: d.element,
                 quality: d.quality,
+                roll: d.roll,
                 owner,
                 dropped_at: now,
             };
@@ -301,6 +325,7 @@ pub fn grant(
         let g = Grant {
             element: it.element,
             quality: it.quality,
+            roll: it.roll,
             ..Grant::locked(it.item_id, it.qty.min(u16::MAX as u32) as u16)
         };
         if !items::add_grants(cat, &mut p.bag, &[g]) {

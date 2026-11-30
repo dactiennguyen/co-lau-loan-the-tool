@@ -1,0 +1,235 @@
+use super::*;
+use crate::data::EquipSlot;
+use crate::model::{BagItem, Equipped, Player};
+
+/// Món vũ khí bậc 51 đầu tiên của bảng (không cố định).
+fn weapon51(cat: &Catalog) -> u32 {
+    cat.items
+        .iter()
+        .find(|i| {
+            i.equip
+                .as_ref()
+                .is_some_and(|e| e.slot == EquipSlot::Weapon && e.level == 51 && !e.fixed)
+        })
+        .expect("có vũ khí bậc 51")
+        .id
+}
+
+fn r(stat: Stat, min: u32, max: u32) -> StatRange {
+    StatRange {
+        stat,
+        min,
+        max,
+        weight: 1,
+        always: false,
+    }
+}
+
+fn with_kind(mut cat: Catalog) -> Catalog {
+    cat.gear
+        .kinds
+        .retain(|k| !(k.slot == EquipSlot::Weapon && k.tier == 51));
+    cat.gear.kinds.push(GearKind {
+        slot: EquipSlot::Weapon,
+        tier: 51,
+        main: r(Stat::Attack, 20, 34),
+        subs: 2,
+        pool: vec![
+            r(Stat::Power, 3, 6),
+            r(Stat::Inner, 3, 6),
+            r(Stat::Crit, 1, 2),
+        ],
+    });
+    cat
+}
+
+#[test]
+fn roll_zero_keeps_the_fixed_stats_of_the_item_table() {
+    let cat = with_kind(Catalog::builtin());
+    let id = weapon51(&cat);
+    let eq = cat.item(id).unwrap().equip.clone().unwrap();
+    let base = base_lines(&cat, id, 0, 3);
+    assert!(base.contains(&(Stat::Attack, eq.attack)), "{base:?}");
+    assert!(base.iter().all(|&(s, v)| value(&eq, s) == v));
+}
+
+#[test]
+fn rolled_main_stays_in_range_and_subs_are_distinct_pool_stats() {
+    let cat = with_kind(Catalog::builtin());
+    let id = weapon51(&cat);
+    let mut seen = std::collections::HashSet::new();
+    for roll in 1..2_000u32 {
+        let l = base_lines(&cat, id, roll, 1);
+        assert_eq!(l.len(), 3, "chính + 2 phụ");
+        assert_eq!(l[0].0, Stat::Attack);
+        assert!((20..=34).contains(&l[0].1), "{l:?}");
+        seen.insert(l[0].1);
+        assert_ne!(l[1].0, l[2].0);
+        for &(s, v) in &l[1..] {
+            let r = cat
+                .gear
+                .kinds
+                .iter()
+                .find(|k| k.tier == 51 && k.slot == EquipSlot::Weapon)
+                .unwrap();
+            let r = r.pool.iter().find(|r| r.stat == s).expect("phụ trong bộ");
+            assert!((r.min..=r.max).contains(&v));
+        }
+        assert_eq!(
+            base_lines(&cat, id, roll, 1),
+            l,
+            "cùng mã bốc thì cùng chỉ số"
+        );
+    }
+    assert_eq!(seen.len(), 15, "bốc đủ 20..=34");
+}
+
+#[test]
+fn always_lines_come_first_and_weights_bias_the_rest() {
+    let mut cat = with_kind(Catalog::builtin());
+    let k = cat.gear.kinds.last_mut().unwrap();
+    k.pool = vec![
+        StatRange {
+            always: true,
+            ..r(Stat::Crit, 2, 4)
+        },
+        StatRange {
+            weight: 9,
+            ..r(Stat::Hp, 100, 200)
+        },
+        r(Stat::Power, 3, 6),
+    ];
+    let id = weapon51(&cat);
+    let mut hp = 0;
+    for roll in 1..=1_000u32 {
+        let l = base_lines(&cat, id, roll, 1);
+        assert_eq!(l.len(), 3);
+        assert_eq!(l[1].0, Stat::Crit, "dòng always luôn có, đứng trước");
+        hp += (l[2].0 == Stat::Hp) as u32;
+    }
+    assert!((850..=950).contains(&hp), "sinh lực 9/10: {hp}");
+}
+
+#[test]
+fn quality_scales_every_line() {
+    let cat = with_kind(Catalog::builtin());
+    let id = weapon51(&cat);
+    for roll in [1, 77, 4_000_000_000] {
+        let rare = base_lines(&cat, id, roll, 1);
+        let epic = base_lines(&cat, id, roll, 3);
+        for (a, b) in rare.iter().zip(&epic) {
+            assert_eq!(a.0, b.0);
+            assert_eq!(b.1, (a.1 * 130 + 50) / 100);
+        }
+    }
+}
+
+#[test]
+fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent() {
+    let mut cat = Catalog::builtin();
+    cat.gear.plus = vec![PlusRow {
+        tier: 51,
+        stat: Stat::Defense,
+        add: vec![3, 7, 12],
+    }];
+    assert_eq!(plus_add(&cat, 51, Stat::Defense, 15, 0, 1), 0);
+    assert_eq!(plus_add(&cat, 51, Stat::Defense, 15, 2, 1), 7);
+    assert_eq!(plus_add(&cat, 51, Stat::Defense, 15, 5, 1), 12 + 5 * 2);
+    assert_eq!(
+        plus_add(&cat, 51, Stat::Attack, 16, 2, 1),
+        22 - 16,
+        "không có bảng: 20%/cấp"
+    );
+    assert_eq!(
+        plus_add(&cat, 51, Stat::Defense, 0, 5, 1),
+        0,
+        "dòng 0 không cộng"
+    );
+}
+
+#[test]
+fn stats_add_the_rolled_lines_of_worn_gear() {
+    let mut cat = with_kind(Catalog::builtin());
+    cat.gear.kinds.last_mut().unwrap().subs = 0;
+    let id = weapon51(&cat);
+    let worn = |roll| Player {
+        equipment: vec![Equipped {
+            slot: 0,
+            item_id: id,
+            durability: 100,
+            quality: 1,
+            roll,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let (a, b) = (12_345, 777);
+    let main = |roll| base_lines(&cat, id, roll, 1)[0].1 as i64;
+    let attack = |roll| crate::stats::of(&cat, &worn(roll)).attack as i64;
+    assert_ne!(main(a), main(b));
+    assert_eq!(attack(a) - attack(b), main(a) - main(b));
+}
+
+#[test]
+fn detail_reads_worn_and_bag_items() {
+    let cat = with_kind(Catalog::builtin());
+    let id = weapon51(&cat);
+    let p = Player {
+        bag: vec![BagItem {
+            slot: 4,
+            item_id: id,
+            qty: 1,
+            plus: 3,
+            quality: 2,
+            roll: 9,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let d = detail(&cat, &p, BAG, 4).unwrap();
+    assert_eq!((d.item_id, d.plus, d.quality, d.tier), (id, 3, 2, 51));
+    assert_eq!(d.lines, lines(&cat, id, 9, 2, 3));
+    assert!(d.lines.iter().all(|l| l.plus > 0));
+    assert_eq!(detail(&cat, &p, WORN, 0).unwrap_err(), crate::open::NO_ITEM);
+}
+
+#[test]
+fn drop_quality_follows_the_band_of_the_mob_level() {
+    let mut cat = Catalog::builtin();
+    cat.gear.drop_quality = vec![
+        QualityBand {
+            level: 1,
+            weights: [0, 1, 0, 0],
+        },
+        QualityBand {
+            level: 50,
+            weights: [0, 0, 0, 1],
+        },
+    ];
+    let mut rng = Rng::new(3);
+    assert_eq!(drop_quality(&cat, 10, 0, &mut rng), 1);
+    assert_eq!(drop_quality(&cat, 60, 0, &mut rng), 3);
+    cat.gear.drop_quality.clear();
+    assert_eq!(
+        drop_quality(&cat, 60, 2, &mut rng),
+        2,
+        "không có bảng: phẩm chất của dòng rơi"
+    );
+}
+
+#[test]
+fn bad_tables_are_reported() {
+    let mut cat = with_kind(Catalog::builtin());
+    cat.gear.kinds.push(cat.gear.kinds.last().unwrap().clone());
+    cat.gear.plus.push(PlusRow {
+        tier: 1,
+        stat: Stat::Hp,
+        add: vec![5, 3],
+    });
+    cat.gear.quality_percent[0] = 0;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.iter().any(|p| p.contains("khai hai lần")), "{out:?}");
+    assert!(out.iter().any(|p| p.contains("không giảm")), "{out:?}");
+    assert!(out.iter().any(|p| p.contains("quality_percent")), "{out:?}");
+}

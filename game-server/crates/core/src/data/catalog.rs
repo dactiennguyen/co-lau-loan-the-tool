@@ -57,6 +57,8 @@ pub struct Catalog {
     pub smith: crate::smith::SmithRules,
     #[serde(default)]
     pub welfare: crate::welfare::WelfareRules,
+    #[serde(default)]
+    pub gear: crate::gear::GearRules,
     #[serde(default, rename = "open")]
     pub opens: Vec<crate::open::OpenDef>,
 }
@@ -221,6 +223,7 @@ impl Catalog {
         crate::smith::problems(self, &mut out);
         crate::welfare::problems(self, &mut out);
         crate::open::problems(self, &mut out);
+        crate::gear::problems(self, &mut out);
         out
     }
 }

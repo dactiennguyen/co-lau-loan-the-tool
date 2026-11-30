@@ -51,7 +51,22 @@ SERVER_ID = {1: 10001, 2: 10002}
 # Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Tẩy Tủy Đan, Tẩy Kinh
 # Đan, Vé may mắn, Túi vải cấp 1, 2.
 SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 47: 'Tẩy Tủy Đan', 645: 'Tẩy Kinh Đan', 39: 'Vé may mắn',
-        432: 'Túi vải cấp 1', 433: 'Túi vải cấp 2'}
+        432: 'Túi vải cấp 1', 433: 'Túi vải cấp 2', 620: 'Túi vải cấp 4', 621: 'Túi vải cấp 5', 717: 'Khai Linh Đan',
+        718: 'Tẩy Linh Phù', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày', 732: 'Ẩn Binh Phù 30 ngày',
+        18: 'Hỏa Linh Châu', 19: 'Lôi Linh Châu', 20: 'Thủy Linh Châu'}
+
+# Giá open beta [Đo], thay giá alpha của 15-shops.md (docs/rules/shops.md#giá-open-beta):
+#   - Cửa hàng [Lượng]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.
+#   - Dược phẩm [Xu khóa] (log app 20–25/11): Hoàn Linh Dược, Kim Đan Dược 1.000; Búa Sửa Chữa 500.
+#   - Trang bị cấp 51 [Xu khóa] (log app 21–24/11, 48 lần): giá theo loại, mọi món cùng loại cùng giá.
+BETA_LUONG = [
+    (3, 7, 7), (305, 47, 30), (488, 645, 30), (565, 717, 30), (568, 727, 1), (571, 731, 15), (572, 732, 50),
+    (566, 718, 50), (301, 35, 10), (302, 36, 45), (303, 37, 75), (304, 38, 250), (306, 39, 5), (307, 432, 10),
+    (403, 433, 10), (569, 620, 10), (570, 621, 20), (480, 616, 30), (481, 617, 75), (482, 618, 250), (493, 18, 30),
+    (494, 19, 30), (495, 20, 30),
+]
+BETA_POTION_KHOA = {0: 1000, 10001: 1000, 10002: 500}
+BETA_GEAR51_KHOA = {'hat': 18800, 'armor': 20700, 'shoes': 20700, 'ring': 23500, 'necklace': 23500, 'weapon': 26300}
 
 
 def s(v: str) -> str:
@@ -131,7 +146,17 @@ def main():
             for cells in t[title]:
                 iid = int(cells[1])
                 slot, price = (cells[4], cells[5]) if col == 'xu' else (cells[6], cells[7])
-                rows.append((int(slot), iid, num(price), cur))
+                price = num(price)
+                if cur == 1 and items[iid]['level'] == 51:
+                    price = BETA_GEAR51_KHOA[GEAR[title][0]]
+                rows.append((int(slot), iid, price, cur))
+        elif code == 8:
+            for slot, iid, price in BETA_LUONG:
+                if iid in SKIP:
+                    skipped.append(f'{SKIP[iid]} (ô {slot})')
+                    continue
+                rows.append((slot, SERVER_ID.get(iid, iid), price, 2))
+            cur = 2
         else:
             cur = None
             for cells in t[title]:
@@ -139,7 +164,10 @@ def main():
                 if iid in SKIP:
                     skipped.append(f'{iname} (ô {slot})')
                     continue
-                rows.append((slot, SERVER_ID.get(iid, iid), price, CURRENCY[money]))
+                sid_ = SERVER_ID.get(iid, iid)
+                if CURRENCY[money] == 1 and sid_ in BETA_POTION_KHOA:
+                    price = BETA_POTION_KHOA[sid_]
+                rows.append((slot, sid_, price, CURRENCY[money]))
             cur = max(set(r[3] for r in rows), key=lambda c: sum(r[3] == c for r in rows))
         out += [f'# {"Lái Buôn" if npc == 106 else "Bà Tư Hạnh"} {npc}: {name} (cửa hàng {code} của game gốc).',
                 '[[shop]]', f'id = {code}', f'npc = {npc}', f'name = {s(name)}', f'currency = {cur}', 'rows = [']

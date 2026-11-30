@@ -1,20 +1,14 @@
 //! Pháp sư, Đổi lượng, cửa hàng; mỗi gói mang đủ món, server không giữ cửa sổ (`docs/rules/smith.md`).
 
-use game_core::rng::Rng;
 use game_core::shops;
 use game_core::smith::{self as sm, Job};
 
 use crate::packets::smith::{luong_menu_body, quote_body, result_body, shop_body};
 use crate::prelude::*;
 
-/// 0..100; có seed (test) thì `Rng::new(seed ^ mã kết nối)` để test đoán trước được.
+/// 0..100.
 fn roll(shared: &Shared, conn: &mut Conn) -> u32 {
-    let (seed, id) = (shared.seed, conn.id);
-    let rng = conn.rng.get_or_insert_with(|| match seed {
-        Some(s) => Rng::new(s ^ id),
-        None => Rng::from_os(),
-    });
-    sm::roll(rng)
+    sm::roll(super::conn_rng(shared, conn))
 }
 
 enum Request {
@@ -195,8 +189,20 @@ where
         if !rd.done() {
             return fail(w, "Gói Buy sai bố cục").await;
         }
+        let gear_roll = game_core::gear::new_roll(super::conn_rng(shared, conn));
         return plain(w, shared, conn, peer, |cat, p, out| {
-            shops::buy(cat, p, npc, shop_id, slot, qty, out)
+            shops::buy(
+                cat,
+                p,
+                shops::BuyRequest {
+                    npc,
+                    shop: shop_id,
+                    slot,
+                    qty,
+                },
+                gear_roll,
+                out,
+            )
         })
         .await;
     }

@@ -30,6 +30,15 @@ fn player() -> Player {
     }
 }
 
+fn req(npc: u32, shop: u16, slot: u32, qty: u16) -> BuyRequest {
+    BuyRequest {
+        npc,
+        shop,
+        slot,
+        qty,
+    }
+}
+
 #[test]
 fn the_real_shops_follow_the_original_menus() {
     let cat = cat();
@@ -45,7 +54,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, "Vũ khí [Xu]".to_string(), 26),
             (7, "Vũ khí [Xu khóa]".to_string(), 26),
             (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 14),
+            (8, "Cửa hàng [Lượng]".to_string(), 8),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -57,8 +66,8 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 186,
-        "193 dòng của game gốc trừ 7 món server chưa dùng được"
+        total, 180,
+        "180 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 15 món server chưa dùng được"
     );
     let drugs = &of_npc(&cat, 106)[2];
     assert_eq!(
@@ -81,8 +90,8 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let cat = cat();
     let mut p = player();
     let mut out = Outcome::default();
-    buy(&cat, &mut p, 103, 5, 391, 1, &mut out).unwrap();
-    buy(&cat, &mut p, 103, 13, 397, 1, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 5, 391, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 13, 397, 1), 7, &mut out).unwrap();
     assert_eq!(out.notices, ["Bạn vừa mua thành công! 1 Nhẫn Trơn"; 2]);
     assert_eq!((p.character.xu, p.character.xu_khoa), (700, 700));
     assert_eq!(
@@ -93,19 +102,26 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         [(0, 306, false, 4), (1, 306, true, 4)],
         "trang bị mang hệ người mua; mua bằng Xu khóa thì khoá"
     );
-    buy(&cat, &mut p, 106, 8, 301, 3, &mut out).unwrap();
+    buy(&cat, &mut p, req(106, 8, 301, 3), 7, &mut out).unwrap();
     assert_eq!(p.character.luong, 90);
     let charm = p.bag.iter().find(|b| b.item_id == 35).unwrap();
     assert_eq!((charm.qty, charm.locked, charm.element), (3, false, 0));
     let fail = |p: &mut Player, shop, slot, qty| {
-        buy(&cat, p, 103, shop, slot, qty, &mut Outcome::default()).unwrap_err()
+        buy(
+            &cat,
+            p,
+            req(103, shop, slot, qty),
+            7,
+            &mut Outcome::default(),
+        )
+        .unwrap_err()
     };
     assert_eq!(fail(&mut p, 5, 391, 2), BAD_QTY);
     assert_eq!(fail(&mut p, 5, 396, 1), "Không đủ Xu để thực hiện");
     assert_eq!(fail(&mut p, 5, 397, 1), "Cửa hàng không có món này");
     assert_eq!(fail(&mut p, 8, 301, 1), "Không có cửa hàng này");
     assert_eq!(
-        buy(&cat, &mut p, 106, 8, 409, 1, &mut out).unwrap_err(),
+        buy(&cat, &mut p, req(106, 8, 304, 1), 7, &mut out).unwrap_err(),
         "Không đủ Lượng để thực hiện"
     );
     while items::add(&cat, &mut p.bag, &[(306, 1)]) {}
@@ -140,10 +156,10 @@ fn the_sample_npc_list_is_one_xu_shop() {
         ..Default::default()
     };
     let mut out = Outcome::default();
-    buy(&cat, &mut p, 2, NPC_LIST_SHOP, 6, 1, &mut out).unwrap();
+    buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 6, 1), 7, &mut out).unwrap();
     assert_eq!(p.character.xu, 100);
     assert_eq!(
-        buy(&cat, &mut p, 2, NPC_LIST_SHOP, 1, 1, &mut out).unwrap_err(),
+        buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 1, 1), 7, &mut out).unwrap_err(),
         "Cửa hàng không có món này"
     );
 }

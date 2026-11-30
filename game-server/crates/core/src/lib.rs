@@ -6,6 +6,7 @@ pub mod characters;
 pub mod chat;
 pub mod daily;
 pub mod data;
+pub mod gear;
 pub mod ground;
 pub mod inventory;
 pub mod items;

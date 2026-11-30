@@ -43,22 +43,8 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         if crate::items::broken(cat, e.item_id, e.durability) {
             continue;
         }
-        if let Some(eq) = cat.item(e.item_id).and_then(|i| i.equip.as_ref()) {
-            for (sum, add) in [
-                (&mut g.power, eq.power),
-                (&mut g.agility, eq.agility),
-                (&mut g.inner, eq.inner),
-                (&mut g.vitality, eq.vitality),
-                (&mut g.attack, eq.attack),
-                (&mut g.defense, eq.defense),
-                (&mut g.hp, eq.hp),
-                (&mut g.accuracy, eq.accuracy),
-                (&mut g.evasion, eq.evasion),
-                (&mut g.crit, eq.crit),
-            ] {
-                *sum = sum.saturating_add(plus_stat(add, e.plus));
-            }
-        }
+        let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
+        crate::gear::add_into(&mut g, &lines);
     }
     g
 }

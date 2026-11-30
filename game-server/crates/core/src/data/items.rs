@@ -101,6 +101,8 @@ pub struct EquipDef {
     pub durability: u32,
     /// Nam 0, nữ 1 (`appearance[0]`); `None` là cả hai.
     pub gender: Option<u8>,
+    /// Chỉ số cố định như trên, không bốc theo `[gear]` (nhẫn Luyện Ngục).
+    pub fixed: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

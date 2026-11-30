@@ -50,9 +50,9 @@ xu_khoa = 55000
 
 Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2, vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.
 
-## Giá open beta (chưa áp dụng vào server)
+## Giá open beta
 
-Cửa hàng trong `data/world.toml` theo giá bản alpha (`tools/shops-from-docs.py`). Giá đo trên open beta [Đo]:
+Đã áp dụng 30/11 (`tools/shops-from-docs.py`, `BETA_*`): Dược phẩm [Xu khóa], trang bị cấp 51 [Xu khóa] và cả Cửa hàng [Lượng] theo giá dưới; giá [Xu] và trang bị cấp khác vẫn theo bảng bản alpha (chưa đo lại). Cửa hàng [Lượng] chỉ bán 8/23 dòng: món server chưa có công dụng (Tẩy Tủy Đan, Tẩy Kinh Đan, Khai Linh Đan, Tẩy Linh Phù, Bùa Tự Động, Ẩn Binh Phù, Vé may mắn, Túi vải, Linh Châu) chưa bán. Giá đo trên open beta [Đo]:
 
 - **Lái Buôn, Dược phẩm** (log app 20–25/11): Búa Sửa Chữa 500 Xu khóa (73 lần, 23 nick; world.toml 80), Hoàn Linh Dược, Kim Đan Dược 1.000 Xu khóa (world.toml 120).
 - **Trang bị cấp 51 [Xu khóa]** (log app 21–24/11, 48 lần): Nón 18.800, Áo, Giày 20.700, Nhẫn, Dây chuyền 23.500, Vũ khí 26.300 (world.toml giữ giá alpha theo từng món).

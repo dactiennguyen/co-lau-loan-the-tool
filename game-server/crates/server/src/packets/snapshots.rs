@@ -121,6 +121,7 @@ fn player(cat: &Catalog) -> Player {
                 plus: 2,
                 element: 4,
                 quality: 1,
+                roll: 0,
             },
         ],
         quests,
@@ -132,6 +133,7 @@ fn player(cat: &Catalog) -> Player {
             plus: 1,
             element: 2,
             quality: 3,
+            roll: 0,
         }],
         skills,
         daily: Default::default(),
@@ -332,12 +334,14 @@ fn battle_start_turn_cast_end() {
             qty: 2,
             element: 0,
             quality: 0,
+            roll: 0,
         },
         Drop {
             item_id: 3,
             qty: 1,
             element: 4,
             quality: 2,
+            roll: 0,
         },
     ];
     check(
@@ -374,6 +378,7 @@ fn shop_smith_and_luong() {
             plus: 3,
             element: 1,
             quality: 2,
+            roll: 0,
         }],
     };
     check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "000100225068c3ad20312e303030205875206b68c3b3612c2074e1bb89206ce1bb87203830255000000000000003e80100000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102");
@@ -389,6 +394,7 @@ fn shop_smith_and_luong() {
             plus: 1,
             element: 1,
             quality: 2,
+            roll: 0,
         }],
     };
     check(
@@ -419,6 +425,7 @@ fn ground_item(id: u64, item_id: u32, qty: u32) -> GroundItem {
         y: 300,
         element: 2,
         quality: 1,
+        roll: 0,
         owner: 7,
         dropped_at: 0,
     }
@@ -459,6 +466,7 @@ fn mail() -> Mail {
             plus: 0,
             element: 4,
             quality: 1,
+            roll: 0,
         }],
     }
 }
@@ -499,6 +507,7 @@ fn market_packets() {
                 plus: 2,
                 element: 1,
                 quality: 0,
+                roll: 0,
             },
             price: 25_000,
             listed_at: 1_000_000,

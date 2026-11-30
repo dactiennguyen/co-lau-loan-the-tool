@@ -94,17 +94,25 @@ fn upgrade_rates_match_every_measured_window() {
 #[test]
 fn fees_and_luong_match_the_measured_numbers() {
     let ring: Vec<u64> = (0..8).map(|p| upgrade_fee(EquipSlot::Ring, p)).collect();
-    assert_eq!(ring, [19, 49, 121, 280, 769, 2_910, 9_440, 22_400]);
-    assert_eq!(upgrade_fee(EquipSlot::Armor, 0), 12);
-    assert_eq!(upgrade_fee(EquipSlot::Armor, 1), 33);
+    assert_eq!(ring[..6], [10, 23, 83, 395, 500, 800], "open beta");
+    let armor: Vec<u64> = (0..6).map(|p| upgrade_fee(EquipSlot::Hat, p)).collect();
+    assert_eq!(armor, [8, 18, 50, 210, 290, 405]);
+    let weapon: Vec<u64> = (0..6).map(|p| upgrade_fee(EquipSlot::Weapon, p)).collect();
+    assert_eq!(weapon, [30, 70, 205, 975, 1_350, 2_100]);
     let luong: Vec<u64> = STEPS[..7].iter().map(|s| s.luong).collect();
     assert_eq!(luong, [5, 5, 5, 5, 5, 10, 15]);
     for w in STEPS.windows(2) {
         assert!(w[0].need < w[1].need && w[0].cap >= w[1].cap);
-        assert!(w[0].fee_ring < w[1].fee_ring && w[0].fee_other < w[1].fee_other);
+        assert!(
+            w[0].fee_ring < w[1].fee_ring
+                && w[0].fee_armor < w[1].fee_armor
+                && w[0].fee_weapon < w[1].fee_weapon
+        );
         assert!(w[0].luong <= w[1].luong);
     }
-    assert!(STEPS.iter().all(|s| s.fee_other < s.fee_ring));
+    assert!(STEPS
+        .iter()
+        .all(|s| s.fee_armor < s.fee_ring && s.fee_ring < s.fee_weapon));
 }
 
 #[test]
@@ -188,9 +196,9 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert!(q.ready);
     assert_eq!(
         q.text,
-        "Cần: 19 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Lượng\nTỉ lệ thành công: 16%"
+        "Cần: 10 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Lượng\nTỉ lệ thành công: 16%"
     );
-    assert_eq!((q.rate, q.fee, q.luong), (16, 19, 0));
+    assert_eq!((q.rate, q.fee, q.luong), (16, 10, 0));
     assert_eq!(q.preview[0].plus, 1);
     // Đo J3 X1: 16%.
     let mut out = Outcome::default();
@@ -198,7 +206,7 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert!(!d.success);
     assert_eq!((d.items[0].plus, d.items[0].locked), (0, false));
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 2);
-    assert_eq!(p.character.xu_khoa, 1_000_000 - 19);
+    assert_eq!(p.character.xu_khoa, 1_000_000 - 10);
     let d = upgrade(&cat, &mut p, &req(false, &[(1, 1)]), 15, &mut out).unwrap();
     assert!(d.success);
     assert_eq!((d.items[0].plus, d.items[0].locked), (1, true));

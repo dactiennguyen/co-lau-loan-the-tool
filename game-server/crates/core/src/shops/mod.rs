@@ -76,15 +76,29 @@ pub fn has_shop(cat: &Catalog, npc_id: u32) -> bool {
     cat.shops.iter().any(|s| s.npc == npc_id) || cat.npc(npc_id).is_some_and(|n| !n.shop.is_empty())
 }
 
+/// Gói Buy: NPC, cửa hàng, ô cửa hàng, số lượng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuyRequest {
+    pub npc: u32,
+    pub shop: u16,
+    pub slot: u32,
+    pub qty: u16,
+}
+
+/// `gear_roll`: mã bốc chỉ số cho trang bị vừa mua (docs/rules/items.md#chỉ-số-riêng-từng-món).
 pub fn buy(
     cat: &Catalog,
     p: &mut Player,
-    npc_id: u32,
-    shop_id: u16,
-    slot: u32,
-    qty: u16,
+    req: BuyRequest,
+    gear_roll: u32,
     out: &mut Outcome,
 ) -> Result<(), String> {
+    let BuyRequest {
+        npc: npc_id,
+        shop: shop_id,
+        slot,
+        qty,
+    } = req;
     shop_near(cat, p, npc_id)?;
     let shop = of_npc(cat, npc_id)
         .into_iter()
@@ -105,6 +119,7 @@ pub fn buy(
     if wallet::balance(&p.character, row.currency) < cost {
         return Err(format!("Không đủ {} để thực hiện", row.currency.name()));
     }
+    let rolled = crate::gear::rollable(cat, row.item);
     let g = Grant {
         locked: row.currency == Currency::XuKhoa,
         element: if def.equip.is_some() {
@@ -112,6 +127,8 @@ pub fn buy(
         } else {
             0
         },
+        quality: if rolled { cat.gear.shop_quality } else { 0 },
+        roll: if rolled { gear_roll } else { 0 },
         ..Grant::new(row.item, qty)
     };
     if !items::add_grants(cat, &mut p.bag, &[g]) {

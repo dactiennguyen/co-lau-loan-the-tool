@@ -24,25 +24,30 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 
 Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Lượng [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu khóa, thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu"). Bảng `STEPS` (ô không ghi [Đo] là đoán):
 
-| Lần nâng | R | Trần Thường | Phí nhẫn, dây chuyền | Phí vũ khí, áo, nón, giày | Lượng (Cẩn thận) |
-|---|---:|---:|---:|---:|---:|
-| +0→+1 | 6 [Đo] | 80% [Đo] | 19 [Đo] | 12 [Đo giáp] | 5 [Đo] |
-| +1→+2 | 9 [Đo] | 75% [Đo] | 49 [Đo] | 33 [Đo giáp] | 5 [Đo] |
-| +2→+3 | 50 [Đo: Đá 3 32%] | 70% | 121 [Đo] | 81 | 5 [Đo] |
-| +3→+4 | 128 | 65% [Đo] | 280 [Đo] | 187 | 5 [Đo] |
-| +4→+5 | 256 | 60% [Đo] | 769 [Đo] | 513 | 5 [Đo] |
-| +5→+6 | 512 [Đo: Đá 5 50%] | 55% [Đo] | 2.910 [Đo] | 1.940 | 10 [Đo] |
-| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 9.440 [Đo] | 6.293 | 15 [Đo] |
-| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 22.400 [Đo] | 14.933 | 20 |
-| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 50.000 … 1.500.000 | ≈ 2/3 phí nhẫn | 25 … 60 |
+Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]; từ +6→+7 chưa có số
+đo: lấy phí +5→+6 nhân theo bước của bảng phí bản alpha (9.440 / 2.910, 22.400 / 2.910, …) [Đoán].
 
-R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%); R của +3, +4 chỉ biết nằm giữa hai số đo, ≤ 393 (Đá 5 chạm trần). Đoán: trần giảm 5 mỗi cấp tới 10%; phí món khác nhẫn ≈ 2/3 phí nhẫn (chỉ đo ở giáp +0, +1: 12/19, 33/49; áp cho mọi loại không phải nhẫn là đoán); từ +8 R gấp đôi, phí tăng dần, Lượng +5 mỗi cấp.
+| Lần nâng | R | Trần Thường | Phí nhẫn, dây chuyền | Phí nón, áo, giày | Phí vũ khí | Lượng (Cẩn thận) |
+|---|---:|---:|---:|---:|---:|---:|
+| +0→+1 | 6 [Đo] | 80% [Đo] | 10 [Đo] | 8 [Đo] | 30 [Đo] | 5 [Đo] |
+| +1→+2 | 9 [Đo] | 75% [Đo] | 23 [Đo] | 18 [Đo] | 70 [Đo] | 5 [Đo] |
+| +2→+3 | 50 [Đo: Đá 3 32%] | 70% | 83 [Đo] | 50 [Đo] | 205 [Đo] | 5 [Đo] |
+| +3→+4 | 128 | 65% [Đo] | 395 [Đo] | 210 [Đo] | 975 [Đo] | 5 [Đo] |
+| +4→+5 | 256 | 60% [Đo] | 500 [Đo] | 290 [Đo] | 1.350 [Đo] | 5 [Đo] |
+| +5→+6 | 512 [Đo: Đá 5 50%] | 55% [Đo] | 800 [Đo] | 405 [Đo] | 2.100 [Đo] | 10 [Đo] |
+| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 2.595 | 1.314 | 6.812 | 15 [Đo] |
+| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 6.158 | 3.118 | 16.165 | 20 |
+| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 13.746 … 412.371 | 6.959 … 208.763 | 36.082 … 1.082.474 | 25 … 60 |
+
+Bản alpha (31/10–02/11) thu phí khác: nhẫn 19, 49, 121, 280, 769, 2.910, 9.440, 22.400 [Đo], món khác ≈ 2/3 (giáp 12, 33).
+
+R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%); R của +3, +4 chỉ biết nằm giữa hai số đo, ≤ 393 (Đá 5 chạm trần). Đoán: trần giảm 5 mỗi cấp tới 10%; từ +8 R gấp đôi, Lượng +5 mỗi cấp.
 
 - **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 (và cánh) tới +16.
 - **Mọi viên đá đã đặt đều mất**, cả khi thừa [Đo J3]. Tối đa 18 viên một lần (`UPGRADE_STONES_MAX`: cửa sổ có 18 ô; mỗi ô một viên là đoán).
 - **Thành công**: +1 và món bị khoá giao dịch [Đo J1, J3]; nhiệm vụ ngày "Nâng cấp trang bị" cộng 1. **Thất bại**: mất đá, phí, Lượng; cấp về mốc gần nhất bên dưới trong +4, +8, +12, +14, dưới +4 giữ nguyên (+7 → +4) [Đo O1, Cẩm nang]; món không bị khoá thêm.
 - **Bùa bảo vệ** (`charm` của vật phẩm): sơ, trung, cao, siêu cấp (35–38) cho lần nâng tới +8, +12, +14, +16; có bùa thì thất bại **giữ cấp**; bùa mất cả khi thành công lẫn thất bại [Đo O1]. Bùa cấp cao dùng cho lần nâng thấp hơn được [Đoán].
-- Chỉ số món theo cấp cường hoá: [items.md](items.md#thuộc-tính-của-món).
+- Chỉ số món theo cấp cường hoá: cộng số cố định theo bậc ([items.md](items.md#chỉ-số-riêng-từng-món)).
 
 ## Luyện đá
 
@@ -69,9 +74,9 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 
 `[smith] npc` (0: không có Pháp sư). Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 
-## Số đo open beta (log app 02–27/11, chưa áp dụng vào server)
+## Số đo open beta (log app 02–27/11)
 
-Từ log của app desktop (`cllt.db`, 1.010 lần nâng của 16 nick, 2.580 lần luyện). Server hiện vẫn theo bảng bản alpha ở trên; đổi sang các số này là việc tiếp theo. [Đo]
+Từ log của app desktop (`cllt.db`, 1.010 lần nâng của 16 nick, 2.580 lần luyện) [Đo]. **Đã áp dụng** (30/11): phí nâng cấp theo loại món (bảng trên). Chưa áp dụng: tỉ lệ thật thấp hơn tỉ lệ hiện trên cửa sổ ở +2→+3 và +5→+6 (server giữ tỉ lệ hiện = tỉ lệ thật, project đặt).
 
 - **Phí nâng cấp từ 21/11** chỉ theo loại món (món cấp 21, 51, 101 cùng phí), Xu khóa, cho +0→+1 tới +5→+6: Nhẫn, Dây chuyền 10 / 23 / 83 / 395 / 500 / 800; Nón, Áo, Giày 8 / 18 / 50 / 210 / 290 / 405; Vũ khí 30 / 70 / 205 / 975 / 1.350 / 2.100. (Log 02/11 vẫn ra phí alpha 121, 356, 820.)
 - **Tỉ lệ thật khi đủ đá tới trần**: +0→+1 80,2% (n 96, trần hiện 80%), +1→+2 74,1% (112, 75%), +2→+3 **61,5%** (130, 70%), +3→+4 59,6% (109, 65%), +4→+5 60,9% (266, 60%), +5→+6 **43,6%** (188, 55%; z ≈ −3). Tỉ lệ hiện trên cửa sổ có thể cao hơn tỉ lệ thật ở +2→+3 và +5→+6.

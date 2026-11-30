@@ -56,6 +56,8 @@ pub struct Equipped {
     pub element: u8,
     /// 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi.
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +78,8 @@ pub struct BagItem {
     pub plus: u8,
     pub element: u8,
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
 }
 
 impl BagItem {
@@ -89,6 +93,7 @@ impl BagItem {
             plus: e.plus,
             element: e.element,
             quality: e.quality,
+            roll: e.roll,
         }
     }
 }
@@ -103,6 +108,7 @@ impl Equipped {
             plus: b.plus,
             element: b.element,
             quality: b.quality,
+            roll: b.roll,
         }
     }
 }

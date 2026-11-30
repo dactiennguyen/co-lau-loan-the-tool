@@ -1,18 +1,13 @@
 //! Đập trứng, mở rương (`docs/rules/open.md`): bảng phí, đập một món ở một ô.
 
 use game_core::open;
-use game_core::rng::Rng;
 
 use crate::packets::open::{fees_body, result_body};
 use crate::prelude::*;
 
-/// Hai số cho `open::open`; có seed (test) thì `Rng::new(seed ^ mã kết nối)` như Pháp sư.
+/// Hai số cho `open::open`.
 fn dice(shared: &Shared, conn: &mut Conn) -> (u64, u64) {
-    let (seed, id) = (shared.seed, conn.id);
-    let rng = conn.rng.get_or_insert_with(|| match seed {
-        Some(s) => Rng::new(s ^ id),
-        None => Rng::from_os(),
-    });
+    let rng = super::conn_rng(shared, conn);
     (rng.next_u64(), rng.next_u64())
 }
 

@@ -196,7 +196,8 @@ def main():
         '- **Ý nghĩa**: `tools/item-meanings.json`, nhãn [Mô tả game] (chữ mô tả trong `it1`), [Cẩm nang] '
         '(`captures/game-assets-137/cam-nang.json`), [Đo] (gói tin, số đo), [Suy luận], [Đoán].',
         '- **Chỉ số trang bị** không có trong `it1` (server gốc bốc cho từng món): xem '
-        '[items.md](items.md#chỉ-số-trang-bị). Cột chỉ số dưới đây là số cố định server đang dùng.',
+        '[items.md](items.md#chỉ-số-trang-bị). Cột chỉ số dưới đây là số cố định của món mã bốc 0 (quà, món cũ); đồ '
+        'rơi và đồ mua bốc riêng theo bảng `[gear]` ([Chỉ số riêng từng món](items.md#chỉ-số-riêng-từng-món)).',
         '- **Đồ rơi**: [drops.md](drops.md).',
         '',
         '## Tóm tắt theo loại',

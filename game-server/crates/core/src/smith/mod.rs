@@ -38,42 +38,53 @@ pub struct Step {
     pub need: u64,
     /// %.
     pub cap: u32,
-    /// Nhẫn, dây chuyền.
+    /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
     pub fee_ring: u64,
-    /// Vũ khí, áo, nón, giày.
-    pub fee_other: u64,
+    /// Áo, nón, giày.
+    pub fee_armor: u64,
+    /// Vũ khí.
+    pub fee_weapon: u64,
     /// Lượng tốn thêm của [Cẩn thận].
     pub luong: u64,
 }
 
-const fn step(need: u64, cap: u32, fee_ring: u64, fee_other: u64, luong: u64) -> Step {
+const fn step(
+    need: u64,
+    cap: u32,
+    fee_ring: u64,
+    fee_armor: u64,
+    fee_weapon: u64,
+    luong: u64,
+) -> Step {
     Step {
         need,
         cap,
         fee_ring,
-        fee_other,
+        fee_armor,
+        fee_weapon,
         luong,
     }
 }
 
-/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp
+/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11);
+/// từ +6→+7 lấy phí +5→+6 nhân theo bước của bảng phí bản alpha [Đoán].
 pub const STEPS: [Step; PLUS_MAX as usize] = [
-    step(6, 80, 19, 12, 5),
-    step(9, 75, 49, 33, 5),
-    step(50, 70, 121, 81, 5),
-    step(128, 65, 280, 187, 5),
-    step(256, 60, 769, 513, 5),
-    step(512, 55, 2_910, 1_940, 10),
-    step(1_024, 50, 9_440, 6_293, 15),
-    step(5_120, 45, 22_400, 14_933, 20),
-    step(10_240, 40, 50_000, 33_333, 25),
-    step(20_480, 35, 100_000, 66_667, 30),
-    step(40_960, 30, 180_000, 120_000, 35),
-    step(81_920, 25, 300_000, 200_000, 40),
-    step(163_840, 20, 480_000, 320_000, 45),
-    step(327_680, 15, 720_000, 480_000, 50),
-    step(655_360, 10, 1_000_000, 666_667, 55),
-    step(1_310_720, 10, 1_500_000, 1_000_000, 60),
+    step(6, 80, 10, 8, 30, 5),
+    step(9, 75, 23, 18, 70, 5),
+    step(50, 70, 83, 50, 205, 5),
+    step(128, 65, 395, 210, 975, 5),
+    step(256, 60, 500, 290, 1_350, 5),
+    step(512, 55, 800, 405, 2_100, 10),
+    step(1_024, 50, 2_595, 1_314, 6_812, 15),
+    step(5_120, 45, 6_158, 3_118, 16_165, 20),
+    step(10_240, 40, 13_746, 6_959, 36_082, 25),
+    step(20_480, 35, 27_491, 13_918, 72_165, 30),
+    step(40_960, 30, 49_485, 25_052, 129_897, 35),
+    step(81_920, 25, 82_474, 41_753, 216_495, 40),
+    step(163_840, 20, 131_959, 66_804, 346_392, 45),
+    step(327_680, 15, 197_938, 100_206, 519_588, 50),
+    step(655_360, 10, 274_914, 139_175, 721_649, 55),
+    step(1_310_720, 10, 412_371, 208_763, 1_082_474, 60),
 ];
 
 pub fn plus_cap(level: u16) -> u8 {
@@ -119,7 +130,8 @@ pub fn upgrade_rate(plus: u8, value: u64, careful: bool) -> u32 {
 pub fn upgrade_fee(slot: EquipSlot, plus: u8) -> u64 {
     STEPS.get(plus as usize).map_or(0, |s| match slot {
         EquipSlot::Ring | EquipSlot::Necklace => s.fee_ring,
-        _ => s.fee_other,
+        EquipSlot::Weapon => s.fee_weapon,
+        _ => s.fee_armor,
     })
 }
 
@@ -420,6 +432,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         locked: true,
         element: plan.item.element,
         quality: plan.item.quality,
+        roll: plan.item.roll,
         ..Grant::new(plan.item.item_id, 1)
     };
     let q = Quote {
@@ -758,6 +771,7 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         locked: true,
         element: plan.target.element,
         quality: plan.target.quality,
+        roll: plan.target.roll,
         ..Grant::new(plan.target.item_id, 1)
     };
     let q = Quote {

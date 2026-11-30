@@ -26,6 +26,8 @@ pub struct MailItem {
     pub plus: u8,
     pub element: u8,
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
 }
 
 impl MailItem {
@@ -38,6 +40,7 @@ impl MailItem {
             plus: g.plus,
             element: g.element,
             quality: g.quality,
+            roll: g.roll,
         }
     }
 
@@ -50,6 +53,7 @@ impl MailItem {
             plus: b.plus,
             element: b.element,
             quality: b.quality,
+            roll: b.roll,
         }
     }
 }
@@ -164,6 +168,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bo
                 plus: it.plus,
                 element: it.element,
                 quality: it.quality,
+                roll: it.roll,
             };
             if !items::add_grants(cat, &mut next, &[g]) {
                 return false;
@@ -186,6 +191,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bo
                 plus: it.plus,
                 element: it.element,
                 quality: it.quality,
+                roll: it.roll,
             });
             left -= put;
         }

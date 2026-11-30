@@ -94,7 +94,8 @@ where
         ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode)
             || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
             || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
-            || (c2s::OPEN_ITEM..=c2s::OPEN_FEES).contains(&frame.opcode);
+            || (c2s::OPEN_ITEM..=c2s::OPEN_FEES).contains(&frame.opcode)
+            || frame.opcode == c2s::ITEM_DETAIL;
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -202,6 +203,9 @@ where
             c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM => {
                 handlers::welfare::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
+            }
+            c2s::ITEM_DETAIL => {
+                handlers::gear::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             c2s::OPEN_ITEM | c2s::OPEN_FEES => {
                 handlers::open::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;

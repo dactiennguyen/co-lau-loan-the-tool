@@ -1,0 +1,198 @@
+//! Bảng `[gear]` của `data/world.toml`: khoảng chỉ số theo loại và bậc, phẩm chất, cường hoá. Luật: docs/rules/items.md#chỉ-số-riêng-từng-món
+
+use std::collections::HashSet;
+
+use serde::Deserialize;
+
+use crate::data::{Catalog, EquipSlot};
+
+/// Mười chỉ số một món cộng được, theo tên trường của `EquipDef`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stat {
+    Power,
+    Agility,
+    Inner,
+    Vitality,
+    Attack,
+    Defense,
+    Hp,
+    Accuracy,
+    Evasion,
+    Crit,
+}
+
+impl Stat {
+    pub const ALL: [Stat; 10] = [
+        Stat::Power,
+        Stat::Agility,
+        Stat::Inner,
+        Stat::Vitality,
+        Stat::Attack,
+        Stat::Defense,
+        Stat::Hp,
+        Stat::Accuracy,
+        Stat::Evasion,
+        Stat::Crit,
+    ];
+
+    /// Mã trong gói ItemDetail, theo thứ tự `ALL`.
+    pub fn code(self) -> u8 {
+        self as u8
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Stat::Power => "Cường lực",
+            Stat::Agility => "Thân pháp",
+            Stat::Inner => "Nội lực",
+            Stat::Vitality => "Thể lực",
+            Stat::Attack => "Tấn công",
+            Stat::Defense => "Phòng thủ",
+            Stat::Hp => "Sinh lực",
+            Stat::Accuracy => "Chính xác",
+            Stat::Evasion => "Né tránh",
+            Stat::Crit => "Chí mạng",
+        }
+    }
+}
+
+fn one() -> u32 {
+    1
+}
+
+/// Khoảng bốc đều `min..=max` của một chỉ số (phẩm chất Hiếm, +0). Trong bộ phụ: `always` luôn có (bốc trước),
+/// các dòng khác bốc theo `weight`, không trùng chỉ số.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatRange {
+    pub stat: Stat,
+    pub min: u32,
+    pub max: u32,
+    #[serde(default = "one")]
+    pub weight: u32,
+    #[serde(default)]
+    pub always: bool,
+}
+
+/// Một loại trang bị ở một bậc: chỉ số chính, số dòng phụ và bộ chỉ số phụ để bốc.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GearKind {
+    pub slot: EquipSlot,
+    /// Món cấp `tier` trở lên (tới bậc kế tiếp) dùng dòng này.
+    pub tier: u16,
+    pub main: StatRange,
+    #[serde(default)]
+    pub subs: u8,
+    #[serde(default)]
+    pub pool: Vec<StatRange>,
+}
+
+/// Lượng cường hoá cộng dồn của một chỉ số ở một bậc: `add[n − 1]` là tổng thêm ở +n.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlusRow {
+    pub tier: u16,
+    pub stat: Stat,
+    pub add: Vec<u32>,
+}
+
+/// Tỉ lệ phẩm chất của đồ rơi theo cấp quái: món rơi ở quái cấp ≥ `level` (dòng lớn nhất) bốc theo `weights`
+/// (Thường, Hiếm, Quý, Sử Thi).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QualityBand {
+    pub level: u16,
+    pub weights: [u32; 4],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct GearRules {
+    /// Phần trăm nhân khoảng theo phẩm chất: Thường, Hiếm, Quý, Sử Thi.
+    pub quality_percent: [u32; 4],
+    pub kinds: Vec<GearKind>,
+    pub plus: Vec<PlusRow>,
+    pub drop_quality: Vec<QualityBand>,
+    /// Phẩm chất của đồ mua ở cửa hàng NPC.
+    pub shop_quality: u8,
+}
+
+impl Default for GearRules {
+    fn default() -> Self {
+        GearRules {
+            quality_percent: [100, 100, 115, 130],
+            kinds: Vec::new(),
+            plus: Vec::new(),
+            drop_quality: Vec::new(),
+            shop_quality: 1,
+        }
+    }
+}
+
+pub const PLUS_MAX: usize = 16;
+const PERCENT_MAX: u32 = 1_000;
+const STAT_VALUE_MAX: u32 = 1_000_000;
+
+pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
+    let g = &cat.gear;
+    if g.quality_percent.iter().any(|&p| p == 0 || p > PERCENT_MAX) {
+        out.push(format!("gear: quality_percent cần 1–{PERCENT_MAX}"));
+    }
+    if g.shop_quality > 3 {
+        out.push("gear: shop_quality ngoài 0..=3".into());
+    }
+    let mut seen = HashSet::new();
+    for k in &g.kinds {
+        let at = format!("gear {:?} bậc {}", k.slot, k.tier);
+        if !seen.insert((k.slot.index(), k.tier)) {
+            out.push(format!("{at}: khai hai lần"));
+        }
+        let mut stats = HashSet::new();
+        for r in std::iter::once(&k.main).chain(&k.pool) {
+            if r.min > r.max || r.max > STAT_VALUE_MAX {
+                out.push(format!(
+                    "{at}: {:?} cần min ≤ max ≤ {STAT_VALUE_MAX}",
+                    r.stat
+                ));
+            }
+            if !stats.insert(r.stat) {
+                out.push(format!("{at}: {:?} khai hai lần", r.stat));
+            }
+        }
+        if k.subs as usize > k.pool.len() {
+            out.push(format!(
+                "{at}: subs {} nhiều hơn bộ phụ {}",
+                k.subs,
+                k.pool.len()
+            ));
+        }
+        if k.pool.iter().filter(|r| r.always).count() > k.subs as usize {
+            out.push(format!("{at}: nhiều dòng always hơn subs"));
+        }
+        if k.pool.iter().any(|r| r.weight == 0 && !r.always) {
+            out.push(format!("{at}: weight phải lớn hơn 0"));
+        }
+    }
+    let mut seen = HashSet::new();
+    for p in &g.plus {
+        let at = format!("gear.plus bậc {} {:?}", p.tier, p.stat);
+        if !seen.insert((p.tier, p.stat)) {
+            out.push(format!("{at}: khai hai lần"));
+        }
+        if p.add.is_empty() || p.add.len() > PLUS_MAX || p.add.windows(2).any(|w| w[0] > w[1]) {
+            out.push(format!("{at}: add cần 1–{PLUS_MAX} số không giảm"));
+        }
+    }
+    let mut last = None;
+    for b in &g.drop_quality {
+        if last.is_some_and(|l| l >= b.level) || b.weights.iter().sum::<u32>() == 0 {
+            out.push(format!(
+                "gear.drop_quality cấp {}: cấp tăng dần, tổng weight > 0",
+                b.level
+            ));
+        }
+        last = Some(b.level);
+    }
+}

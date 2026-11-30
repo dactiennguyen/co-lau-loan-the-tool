@@ -41,6 +41,8 @@ pub struct Grant {
     pub plus: u8,
     pub element: u8,
     pub quality: u8,
+    /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
+    pub roll: u32,
 }
 
 impl Grant {
@@ -98,6 +100,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> boo
                 plus: g.plus,
                 element: g.element,
                 quality: g.quality,
+                roll: g.roll,
             });
             left -= put;
         }

@@ -10,7 +10,10 @@ Nguồn:
   - Bảng đồ rơi: 76.262 lần nhặt của 75.000+ trận thắng trong captures/f3-2026-11-23/data/cllt.db (bảng pickups nối
     battles theo ended_at), xem docs/rules/drops.md.
 
-Chỉ số trang bị mới: chỉ số chính = giữa khoảng Hiếm +0 của loại và bậc (khoảng đo ở cửa hàng và trên đồ thật, như
+Bảng [gear] (chỉ số riêng từng món: khoảng chính, dòng phụ, cường hoá; docs/rules/items.md#chỉ-số-riêng-từng-món)
+sinh từ SUBS, PLUS, RANGE dưới đây.
+
+Chỉ số cố định của món (mã bốc 0): chỉ số chính = giữa khoảng Hiếm +0 của loại và bậc (khoảng đo ở cửa hàng và trên đồ thật, như
 các món của tools/shops-from-docs.py); chỉ số phụ = mẫu hay gặp nhất trên đồ thật (trung vị), không có mẫu thì không có
 phụ. Bậc 101 chưa có khoảng: lấy đúng mẫu đo (một mẫu mỗi món), món chưa đo thì đoán theo các mẫu cùng bậc.
 
@@ -29,6 +32,8 @@ ITEMS_BEGIN = '# ---- Vật phẩm còn lại của game gốc: sinh bằng tool
 ITEMS_END = '# ---- Vật phẩm còn lại của game gốc: hết ----'
 DROPS_BEGIN = '# ---- Bảng đồ rơi: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----'
 DROPS_END = '# ---- Bảng đồ rơi: hết ----'
+GEAR_BEGIN = '# ---- Chỉ số riêng từng món: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----'
+GEAR_END = '# ---- Chỉ số riêng từng món: hết ----'
 
 SLOT = {0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 8: 'shoes', 9: 'necklace'}
 STAT = {1: 'power', 2: 'inner', 3: 'agility', 4: 'vitality', 5: 'attack', 6: 'defense', 7: 'evasion', 8: 'crit',
@@ -124,6 +129,8 @@ def items_block(game, have, obs) -> str:
             stats, note = equip_stats(it, slot, obs)
             parts = [f'slot = "{slot}"', f'level = {it["level"]}']
             parts += [f'{k} = {v}' for k, v in stats.items()]
+            if gid in (375, 402, 405, 408):
+                parts.append('fixed = true')
             if it['durability'] != 60:
                 parts.append(f'durability = {it["durability"]}')
             if it['gender'] in (0, 1):
@@ -198,6 +205,105 @@ def drops_block(game) -> str:
     return '\n'.join(out)
 
 
+# ---- [gear]: chỉ số riêng từng món (docs/rules/items.md#chỉ-số-riêng-từng-món) ----
+# Dòng phụ phẩm chất Hiếm +0, theo (ô, bậc): (số dòng phụ, [(chỉ số, min, max, weight, always)]).
+# Bậc 1, 21, 51: log app 02–27/11 và captures (889 món +0, tách theo uuid; scratchpad items2/applog-stats.md);
+# khoảng thuộc tính chung cho cường lực, nội lực, thân pháp, thể lực; weight = số lần thấy (chỉ số trong bộ của loại
+# mà chưa thấy lần nào: 1 hay 2 [Đoán]). Bậc 101: 145 món +0 ở Chợ trời 30/11 (Quý chia 1,15, Sử Thi chia 1,30):
+# Nón, Áo luôn có sinh lực, Giày luôn có thân pháp, Nhẫn, Dây chuyền luôn có chí mạng (always), thêm một dòng bốc.
+ATTR = ('power', 'inner', 'agility', 'vitality')
+
+
+def attrs(lo, hi, w):
+    return [(a, lo, hi, w[i], False) for i, a in enumerate(ATTR)]
+
+
+SUBS = {
+    ('weapon', 1): (1, attrs(6, 10, (17, 10, 8, 2)) + [('defense', 6, 10, 1, False), ('crit', 2, 2, 2, False)]),
+    ('hat', 1): (1, attrs(4, 8, (9, 7, 2, 8)) + [('hp', 47, 75, 22, False), ('crit', 1, 1, 5, False)]),
+    ('armor', 1): (1, attrs(4, 6, (5, 7, 8, 14)) + [('hp', 75, 125, 31, False)]),
+    ('shoes', 1): (1, [('agility', 4, 8, 10, False), ('vitality', 4, 8, 7, False), ('hp', 45, 73, 5, False),
+                       ('crit', 1, 1, 1, False)]),
+    ('ring', 1): (1, attrs(8, 14, (7, 6, 7, 8)) + [('crit', 1, 1, 21, False)]),
+    ('necklace', 1): (1, [('power', 8, 14, 5, False), ('inner', 8, 14, 4, False), ('agility', 8, 14, 5, False),
+                          ('hp', 34, 39, 2, False), ('crit', 1, 1, 2, False)]),
+    ('weapon', 21): (1, attrs(8, 14, (9, 12, 8, 2)) + [('defense', 8, 14, 1, False), ('crit', 1, 3, 6, False)]),
+    ('hat', 21): (1, attrs(8, 13, (2, 2, 5, 4)) + [('hp', 107, 147, 9, False), ('crit', 1, 1, 2, False)]),
+    ('armor', 21): (1, attrs(6, 9, (3, 1, 1, 6)) + [('hp', 128, 200, 11, False)]),
+    ('shoes', 21): (1, [('agility', 8, 12, 4, False), ('vitality', 8, 12, 4, False), ('hp', 92, 143, 6, False),
+                        ('crit', 1, 1, 1, False)]),
+    ('ring', 21): (1, attrs(13, 23, (3, 3, 4, 5)) + [('crit', 1, 1, 14, False)]),
+    ('necklace', 21): (1, [('power', 13, 23, 3, False), ('inner', 13, 23, 5, False), ('agility', 13, 23, 4, False),
+                           ('hp', 57, 69, 2, False), ('crit', 1, 1, 8, False)]),
+    # Vũ khí bậc 51: 2 dòng phụ, thuộc tính và phòng thủ 10–18 (n 200, bốc đều), mã theo tỉ lệ 4:4:4:2:2:1.
+    ('weapon', 51): (2, attrs(10, 18, (4, 4, 4, 2)) + [('defense', 10, 18, 1, False), ('crit', 2, 4, 2, False)]),
+    ('hat', 51): (1, attrs(12, 20, (5, 8, 4, 12)) + [('hp', 148, 239, 28, False), ('crit', 1, 3, 8, False)]),
+    ('armor', 51): (1, attrs(9, 15, (7, 5, 3, 4)) + [('hp', 162, 266, 26, False)]),
+    ('shoes', 51): (1, [('agility', 12, 18, 4, False), ('vitality', 12, 18, 2, False), ('hp', 157, 215, 7, False),
+                        ('crit', 1, 3, 1, False)]),
+    ('ring', 51): (1, attrs(19, 31, (4, 6, 6, 8)) + [('crit', 1, 3, 21, False)]),
+    # Sinh lực Dây chuyền bậc 51: 1 mẫu (69) [Đoán khoảng 69–110].
+    ('necklace', 51): (1, attrs(19, 31, (4, 3, 1, 1)) + [('hp', 69, 110, 1, False), ('crit', 2, 3, 3, False)]),
+    ('weapon', 101): (3, attrs(16, 26, (27, 29, 35, 12)) + [('defense', 16, 26, 8, False), ('crit', 3, 5, 9, False)]),
+    ('hat', 101): (2, [('hp', 171, 281, 1, True)] + attrs(7, 13, (9, 4, 2, 8))),
+    ('armor', 101): (2, [('hp', 142, 236, 1, True)] + attrs(4, 8, (10, 2, 10, 7))),
+    ('shoes', 101): (2, [('agility', 7, 13, 1, True), ('hp', 173, 276, 9, False), ('vitality', 7, 13, 12, False),
+                         ('inner', 7, 13, 2, False), ('power', 7, 13, 1, False), ('crit', 1, 1, 1, False)]),
+    ('ring', 101): (2, [('crit', 2, 4, 1, True), ('hp', 354, 518, 12, False)] + attrs(19, 31, (1, 1, 1, 2))),
+    ('necklace', 101): (2, [('crit', 2, 4, 1, True), ('hp', 339, 479, 3, False)] + attrs(19, 31, (6, 3, 1, 1))),
+}
+
+# Cường hoá: tổng cộng thêm ở +1, +2, … (phẩm chất Hiếm), như nhau cho chính và phụ, mọi loại món cùng bậc [Đo log
+# app: bậc 51 +1…+6 (đậm nhất +5, +6: n 8–10, bước +5→+6 n 37–49), bậc 21 vài ô, bậc 101 vũ khí +5→+6 và +6→+10].
+# Ô còn lại [Đoán]: bậc 51 +4 tấn công, +7, +8 theo bước +5→+6 (khớp biên khoảng đo được: tấn công +7 46–54, +8 52–66,
+# phòng thủ +7 38–45, thuộc tính +8 37–42), +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ
+# 116–124, thuộc tính 89–97), sinh lực theo phòng thủ × 8,5; bậc 21 theo dãy của một Nhẫn alpha +0…+8; bậc 1 = bậc 21
+# × 0,56 (tỉ lệ khoảng chính); bậc 101 = bậc 51 × 1,2 trừ tấn công và thuộc tính (khớp hai bước đo).
+PLUS = {
+    1: {'attack': [2, 3, 6, 10], 'defense': [1, 3, 5, 8], 'attr': [1, 2, 4, 7], 'hp': [10, 25, 40, 65],
+        'crit': [0, 1, 1, 1]},
+    21: {'attack': [3, 6, 11, 17, 24, 31, 39, 47], 'defense': [3, 5, 9, 14, 20, 26, 32, 39],
+         'attr': [2, 4, 8, 12, 17, 23, 29, 35], 'hp': [20, 45, 75, 115, 160, 210, 265, 320],
+         'crit': [1, 1, 1, 2, 2, 3, 3, 4]},
+    51: {'attack': [3, 7, 13, 20, 28, 37, 46, 55, 80, 105, 130, 156],
+         'defense': [3, 7, 12, 18, 24, 31, 38, 45, 64, 83, 102, 120],
+         'attr': [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93],
+         'hp': [25, 55, 90, 140, 195, 255, 315, 375, 535, 695, 855, 1015],
+         'crit': [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8]},
+    101: {'attack': [4, 9, 16, 24, 34, 45, 61, 77, 93, 109, 133, 157, 181, 205, 235, 265],
+          'defense': [4, 8, 14, 22, 29, 37, 46, 54, 77, 100, 122, 144, 170, 196, 222, 248],
+          'attr': [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173],
+          'hp': [30, 66, 108, 168, 234, 306, 378, 450, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986],
+          'crit': [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12]},
+}
+
+
+def rng(stat, lo, hi, w=1, always=False):
+    extra = (f', weight = {w}' if w != 1 else '') + (', always = true' if always else '')
+    return f'{{ stat = "{stat}", min = {lo}, max = {hi}{extra} }}'
+
+
+def gear_block() -> str:
+    out = [GEAR_BEGIN, '',
+           '# Chỉ số riêng từng món (crates/core/src/gear, docs/rules/items.md#chỉ-số-riêng-từng-món). Món rơi ra hay mua',
+           '# ở cửa hàng có mã bốc riêng: chỉ số chính bốc đều trong khoảng của loại và bậc, rồi `subs` dòng phụ từ `pool`',
+           '# (dòng always trước, còn lại theo weight, không trùng). Phẩm chất nhân cả khoảng và phần cường hoá. Món mã 0',
+           '# (quà, món có từ trước) dùng chỉ số cố định của [[item]]. Đồ rơi và đồ cửa hàng đều Hiếm [Đo: 137/137 bản ghi',
+           '# trên đất, 43/43 món mua ở NPC]: không có bảng drop_quality.',
+           '[gear]', 'quality_percent = [100, 100, 115, 130]   # Thường, Hiếm, Quý, Sử Thi [Đo: 638/638 bản ghi]',
+           'shop_quality = 1', '']
+    for (slot, tier), (subs, pool) in SUBS.items():
+        lo, hi = RANGE[slot][tier]
+        out += ['[[gear.kinds]]', f'slot = "{slot}"', f'tier = {tier}', f'main = {rng(STAT[MAIN[slot]], lo, hi)}',
+                f'subs = {subs}', 'pool = [', *(f'  {rng(*p)},' for p in pool), ']', '']
+    for tier, rows in PLUS.items():
+        for key, add in rows.items():
+            for stat in (ATTR if key == 'attr' else (key,)):
+                out += ['[[gear.plus]]', f'tier = {tier}', f'stat = "{stat}"', f'add = {add}', '']
+    out.append(GEAR_END)
+    return '\n'.join(out)
+
+
 def replace(text: str, begin: str, end: str, block: str, old_start: str | None = None) -> str:
     if begin in text:
         a, b = text.index(begin), text.index(end) + len(end)
@@ -220,9 +326,10 @@ def main():
     text = replace(text, ITEMS_BEGIN, ITEMS_END, items_block(game, have, obs))
     text = replace(text, DROPS_BEGIN, DROPS_END, drops_block(game),
                    old_start='# Bảng đồ rơi theo cấp quái. Mỗi lần bốc (rolls) độc lập')
+    text = replace(text, GEAR_BEGIN, GEAR_END, gear_block())
     WORLD.write_text(text)
     added = items_block(game, have, obs).count('[[item]]')
-    print(f'{added} món mới, {len(BANDS)} bậc đồ rơi')
+    print(f'{added} món mới, {len(BANDS)} bậc đồ rơi, {len(SUBS)} loại trang bị có khoảng')
 
 
 if __name__ == '__main__':

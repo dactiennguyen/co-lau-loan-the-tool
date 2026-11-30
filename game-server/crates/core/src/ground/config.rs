@@ -13,6 +13,8 @@ pub struct GroundRules {
     /// Để giữ bộ nhớ; đủ thì món cũ nhất bị bỏ.
     pub max_per_map: u32,
     pub spacing: u16,
+    /// Sự kiện Xu khóa: mỗi đống Xu khóa của quái nhân `xu_khoa_percent`% (game gốc 200 cho cả server từ 22/11 09:02).
+    pub xu_khoa_percent: u32,
 }
 
 impl Default for GroundRules {
@@ -22,6 +24,7 @@ impl Default for GroundRules {
             expire_secs: 600,
             max_per_map: 200,
             spacing: 32,
+            xu_khoa_percent: 100,
         }
     }
 }
@@ -85,6 +88,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 w[1].min_level, w[1].max_level, w[0].min_level, w[0].max_level
             ));
         }
+    }
+    if !(1..=1_000).contains(&cat.ground.xu_khoa_percent) {
+        out.push("ground: xu_khoa_percent cần 1–1000".into());
     }
     for b in &cat.drop_bands {
         let at = format!("drop_band {}–{}", b.min_level, b.max_level);

@@ -799,6 +799,9 @@ protect_secs = 16
 expire_secs = 600
 max_per_map = 200
 spacing = 32
+# Sự kiện Xu khóa: % mỗi đống Xu khóa của quái. Game gốc bật 200 (nhân đôi) cho cả server từ 22/11 09:02 [Đo log app];
+# server để 100 (không sự kiện), đặt 200 để chạy sự kiện như game.
+xu_khoa_percent = 100
 
 # ---- Bảng đồ rơi: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----
 
@@ -7575,19 +7578,19 @@ rows = [
   { slot = 352, item = 248, price = 3200 },
   { slot = 355, item = 257, price = 3200 },
   { slot = 484, item = 247, price = 3200 },
-  { slot = 361, item = 287, price = 35000 },
-  { slot = 382, item = 278, price = 35000 },
-  { slot = 383, item = 299, price = 35000 },
-  { slot = 384, item = 302, price = 35000 },
-  { slot = 385, item = 548, price = 35000 },
-  { slot = 386, item = 555, price = 35000 },
-  { slot = 387, item = 560, price = 35000 },
-  { slot = 388, item = 565, price = 35000 },
-  { slot = 389, item = 574, price = 35000 },
-  { slot = 390, item = 581, price = 35000 },
-  { slot = 467, item = 277, price = 35000 },
-  { slot = 469, item = 283, price = 35000 },
-  { slot = 486, item = 286, price = 35000 },
+  { slot = 361, item = 287, price = 26300 },
+  { slot = 382, item = 278, price = 26300 },
+  { slot = 383, item = 299, price = 26300 },
+  { slot = 384, item = 302, price = 26300 },
+  { slot = 385, item = 548, price = 26300 },
+  { slot = 386, item = 555, price = 26300 },
+  { slot = 387, item = 560, price = 26300 },
+  { slot = 388, item = 565, price = 26300 },
+  { slot = 389, item = 574, price = 26300 },
+  { slot = 390, item = 581, price = 26300 },
+  { slot = 467, item = 277, price = 26300 },
+  { slot = 469, item = 283, price = 26300 },
+  { slot = 486, item = 286, price = 26300 },
 ]
 
 # Lái Buôn 106: Dược phẩm (cửa hàng 6 của game gốc).
@@ -7600,9 +7603,9 @@ rows = [
   { slot = 0, item = 0, price = 109 },
   { slot = 1, item = 10001, price = 109 },
   { slot = 2, item = 10002, price = 73 },
-  { slot = 4, item = 0, price = 120, currency = 1 },
-  { slot = 5, item = 10001, price = 120, currency = 1 },
-  { slot = 6, item = 10002, price = 80, currency = 1 },
+  { slot = 4, item = 0, price = 1000, currency = 1 },
+  { slot = 5, item = 10001, price = 1000, currency = 1 },
+  { slot = 6, item = 10002, price = 500, currency = 1 },
 ]
 
 # Lái Buôn 106: Cửa hàng [Lượng] (cửa hàng 8 của game gốc).
@@ -7612,20 +7615,14 @@ npc = 106
 name = "Cửa hàng [Lượng]"
 currency = 2
 rows = [
-  { slot = 3, item = 7, price = 10 },
+  { slot = 3, item = 7, price = 7 },
   { slot = 301, item = 35, price = 10 },
   { slot = 302, item = 36, price = 45 },
-  { slot = 303, item = 37, price = 150 },
-  { slot = 304, item = 38, price = 350 },
-  { slot = 404, item = 416, price = 2 },
-  { slot = 405, item = 417, price = 7 },
-  { slot = 406, item = 418, price = 30 },
-  { slot = 407, item = 419, price = 120 },
-  { slot = 408, item = 420, price = 480 },
-  { slot = 409, item = 421, price = 1900 },
+  { slot = 303, item = 37, price = 75 },
+  { slot = 304, item = 38, price = 250 },
   { slot = 480, item = 616, price = 30 },
-  { slot = 481, item = 617, price = 150 },
-  { slot = 482, item = 618, price = 500 },
+  { slot = 481, item = 617, price = 75 },
+  { slot = 482, item = 618, price = 250 },
 ]
 
 # Bà Tư Hạnh 103: Nón Nam [Xu] (cửa hàng 1 của game gốc).
@@ -7662,12 +7659,12 @@ rows = [
   { slot = 91, item = 50, price = 2500 },
   { slot = 94, item = 59, price = 2500 },
   { slot = 95, item = 68, price = 2500 },
-  { slot = 124, item = 60, price = 28000 },
-  { slot = 125, item = 63, price = 28000 },
-  { slot = 126, item = 69, price = 28000 },
-  { slot = 127, item = 72, price = 28000 },
-  { slot = 451, item = 75, price = 28000 },
-  { slot = 453, item = 78, price = 28000 },
+  { slot = 124, item = 60, price = 18800 },
+  { slot = 125, item = 63, price = 18800 },
+  { slot = 126, item = 69, price = 18800 },
+  { slot = 127, item = 72, price = 18800 },
+  { slot = 451, item = 75, price = 18800 },
+  { slot = 453, item = 78, price = 18800 },
 ]
 
 # Bà Tư Hạnh 103: Nón Nữ [Xu] (cửa hàng 2 của game gốc).
@@ -7702,12 +7699,12 @@ rows = [
   { slot = 97, item = 104, price = 2500 },
   { slot = 99, item = 110, price = 2500 },
   { slot = 100, item = 119, price = 2500 },
-  { slot = 131, item = 111, price = 28000 },
-  { slot = 132, item = 114, price = 28000 },
-  { slot = 133, item = 120, price = 28000 },
-  { slot = 134, item = 123, price = 28000 },
-  { slot = 455, item = 127, price = 28000 },
-  { slot = 457, item = 130, price = 28000 },
+  { slot = 131, item = 111, price = 18800 },
+  { slot = 132, item = 114, price = 18800 },
+  { slot = 133, item = 120, price = 18800 },
+  { slot = 134, item = 123, price = 18800 },
+  { slot = 455, item = 127, price = 18800 },
+  { slot = 457, item = 130, price = 18800 },
 ]
 
 # Bà Tư Hạnh 103: Giáp Nam [Xu] (cửa hàng 3 của game gốc).
@@ -7743,11 +7740,11 @@ rows = [
   { slot = 219, item = 149, price = 2700 },
   { slot = 222, item = 519, price = 2700 },
   { slot = 223, item = 536, price = 2700 },
-  { slot = 250, item = 179, price = 30500 },
-  { slot = 251, item = 187, price = 30500 },
-  { slot = 252, item = 188, price = 30500 },
-  { slot = 459, item = 175, price = 30500 },
-  { slot = 461, item = 178, price = 30500 },
+  { slot = 250, item = 179, price = 20700 },
+  { slot = 251, item = 187, price = 20700 },
+  { slot = 252, item = 188, price = 20700 },
+  { slot = 459, item = 175, price = 20700 },
+  { slot = 461, item = 178, price = 20700 },
 ]
 
 # Bà Tư Hạnh 103: Giáp Nữ [Xu] (cửa hàng 4 của game gốc).
@@ -7783,11 +7780,11 @@ rows = [
   { slot = 224, item = 200, price = 2700 },
   { slot = 227, item = 526, price = 2700 },
   { slot = 228, item = 541, price = 2700 },
-  { slot = 256, item = 227, price = 30500 },
-  { slot = 258, item = 238, price = 30500 },
-  { slot = 259, item = 239, price = 30500 },
-  { slot = 463, item = 226, price = 30500 },
-  { slot = 465, item = 229, price = 30500 },
+  { slot = 256, item = 227, price = 20700 },
+  { slot = 258, item = 238, price = 20700 },
+  { slot = 259, item = 239, price = 20700 },
+  { slot = 463, item = 226, price = 20700 },
+  { slot = 465, item = 229, price = 20700 },
 ]
 
 # Bà Tư Hạnh 103: Nhẫn [Xu] (cửa hàng 5 của game gốc).
@@ -7833,7 +7830,9 @@ rows = [
 ]
 
 # Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Tẩy Tủy Đan (ô 305), Tẩy Kinh
-# Đan (ô 488), Vé may mắn (ô 306), Túi vải cấp 1 (ô 307), Túi vải cấp 2 (ô 403).
+# Đan (ô 488), Khai Linh Đan (ô 565), Bùa Tự Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô
+# 572), Tẩy Linh Phù (ô 566), Vé may mắn (ô 306), Túi vải cấp 1 (ô 307), Túi vải cấp 2 (ô 403), Túi vải cấp 4 (ô 569),
+# Túi vải cấp 5 (ô 570), Hỏa Linh Châu (ô 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
 
 # ---- Cửa hàng của game gốc: hết ----
 
@@ -8156,7 +8155,7 @@ equip = { slot = "weapon", level = 101, attack = 30, power = 24, crit = 5, agili
 [[item]]
 id = 375
 name = "Luyện Ngục Tầng 1"
-equip = { slot = "ring", level = 21, hp = 50 }
+equip = { slot = "ring", level = 21, hp = 50, fixed = true }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, hp 397 (3 mẫu)
 [[item]]
@@ -8222,19 +8221,19 @@ name = "Huyết Châu"
 [[item]]
 id = 402
 name = "Luyện Ngục Tầng 2"
-equip = { slot = "ring", level = 51, hp = 100, durability = 80 }
+equip = { slot = "ring", level = 51, hp = 100, fixed = true, durability = 80 }
 
 # sinh lực 150 [Đo 375, 402; 405, 408 Đoán]
 [[item]]
 id = 405
 name = "Luyện Ngục Tầng 3"
-equip = { slot = "ring", level = 51, hp = 150, durability = 120 }
+equip = { slot = "ring", level = 51, hp = 150, fixed = true, durability = 120 }
 
 # sinh lực 200 [Đo 375, 402; 405, 408 Đoán]
 [[item]]
 id = 408
 name = "Luyện Ngục Tầng 4"
-equip = { slot = "ring", level = 101, hp = 200, durability = 150 }
+equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150 }
 
 [[item]]
 id = 423
@@ -8855,3 +8854,496 @@ name = "Ẩn Binh Phù (30 ngày)"
 stack = 999
 
 # ---- Vật phẩm còn lại của game gốc: hết ----
+
+# ---- Chỉ số riêng từng món: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----
+
+# Chỉ số riêng từng món (crates/core/src/gear, docs/rules/items.md#chỉ-số-riêng-từng-món). Món rơi ra hay mua
+# ở cửa hàng có mã bốc riêng: chỉ số chính bốc đều trong khoảng của loại và bậc, rồi `subs` dòng phụ từ `pool`
+# (dòng always trước, còn lại theo weight, không trùng). Phẩm chất nhân cả khoảng và phần cường hoá. Món mã 0
+# (quà, món có từ trước) dùng chỉ số cố định của [[item]]. Đồ rơi và đồ cửa hàng đều Hiếm [Đo: 137/137 bản ghi
+# trên đất, 43/43 món mua ở NPC]: không có bảng drop_quality.
+[gear]
+quality_percent = [100, 100, 115, 130]   # Thường, Hiếm, Quý, Sử Thi [Đo: 638/638 bản ghi]
+shop_quality = 1
+
+[[gear.kinds]]
+slot = "weapon"
+tier = 1
+main = { stat = "attack", min = 7, max = 11 }
+subs = 1
+pool = [
+  { stat = "power", min = 6, max = 10, weight = 17 },
+  { stat = "inner", min = 6, max = 10, weight = 10 },
+  { stat = "agility", min = 6, max = 10, weight = 8 },
+  { stat = "vitality", min = 6, max = 10, weight = 2 },
+  { stat = "defense", min = 6, max = 10 },
+  { stat = "crit", min = 2, max = 2, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 1
+main = { stat = "defense", min = 3, max = 5 }
+subs = 1
+pool = [
+  { stat = "power", min = 4, max = 8, weight = 9 },
+  { stat = "inner", min = 4, max = 8, weight = 7 },
+  { stat = "agility", min = 4, max = 8, weight = 2 },
+  { stat = "vitality", min = 4, max = 8, weight = 8 },
+  { stat = "hp", min = 47, max = 75, weight = 22 },
+  { stat = "crit", min = 1, max = 1, weight = 5 },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 1
+main = { stat = "defense", min = 5, max = 9 }
+subs = 1
+pool = [
+  { stat = "power", min = 4, max = 6, weight = 5 },
+  { stat = "inner", min = 4, max = 6, weight = 7 },
+  { stat = "agility", min = 4, max = 6, weight = 8 },
+  { stat = "vitality", min = 4, max = 6, weight = 14 },
+  { stat = "hp", min = 75, max = 125, weight = 31 },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 1
+main = { stat = "defense", min = 3, max = 5 }
+subs = 1
+pool = [
+  { stat = "agility", min = 4, max = 8, weight = 10 },
+  { stat = "vitality", min = 4, max = 8, weight = 7 },
+  { stat = "hp", min = 45, max = 73, weight = 5 },
+  { stat = "crit", min = 1, max = 1 },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 1
+main = { stat = "attack", min = 5, max = 9 }
+subs = 1
+pool = [
+  { stat = "power", min = 8, max = 14, weight = 7 },
+  { stat = "inner", min = 8, max = 14, weight = 6 },
+  { stat = "agility", min = 8, max = 14, weight = 7 },
+  { stat = "vitality", min = 8, max = 14, weight = 8 },
+  { stat = "crit", min = 1, max = 1, weight = 21 },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 1
+main = { stat = "attack", min = 5, max = 9 }
+subs = 1
+pool = [
+  { stat = "power", min = 8, max = 14, weight = 5 },
+  { stat = "inner", min = 8, max = 14, weight = 4 },
+  { stat = "agility", min = 8, max = 14, weight = 5 },
+  { stat = "hp", min = 34, max = 39, weight = 2 },
+  { stat = "crit", min = 1, max = 1, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "weapon"
+tier = 21
+main = { stat = "attack", min = 12, max = 20 }
+subs = 1
+pool = [
+  { stat = "power", min = 8, max = 14, weight = 9 },
+  { stat = "inner", min = 8, max = 14, weight = 12 },
+  { stat = "agility", min = 8, max = 14, weight = 8 },
+  { stat = "vitality", min = 8, max = 14, weight = 2 },
+  { stat = "defense", min = 8, max = 14 },
+  { stat = "crit", min = 1, max = 3, weight = 6 },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 21
+main = { stat = "defense", min = 7, max = 11 }
+subs = 1
+pool = [
+  { stat = "power", min = 8, max = 13, weight = 2 },
+  { stat = "inner", min = 8, max = 13, weight = 2 },
+  { stat = "agility", min = 8, max = 13, weight = 5 },
+  { stat = "vitality", min = 8, max = 13, weight = 4 },
+  { stat = "hp", min = 107, max = 147, weight = 9 },
+  { stat = "crit", min = 1, max = 1, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 21
+main = { stat = "defense", min = 8, max = 14 }
+subs = 1
+pool = [
+  { stat = "power", min = 6, max = 9, weight = 3 },
+  { stat = "inner", min = 6, max = 9 },
+  { stat = "agility", min = 6, max = 9 },
+  { stat = "vitality", min = 6, max = 9, weight = 6 },
+  { stat = "hp", min = 128, max = 200, weight = 11 },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 21
+main = { stat = "defense", min = 7, max = 11 }
+subs = 1
+pool = [
+  { stat = "agility", min = 8, max = 12, weight = 4 },
+  { stat = "vitality", min = 8, max = 12, weight = 4 },
+  { stat = "hp", min = 92, max = 143, weight = 6 },
+  { stat = "crit", min = 1, max = 1 },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 21
+main = { stat = "attack", min = 8, max = 14 }
+subs = 1
+pool = [
+  { stat = "power", min = 13, max = 23, weight = 3 },
+  { stat = "inner", min = 13, max = 23, weight = 3 },
+  { stat = "agility", min = 13, max = 23, weight = 4 },
+  { stat = "vitality", min = 13, max = 23, weight = 5 },
+  { stat = "crit", min = 1, max = 1, weight = 14 },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 21
+main = { stat = "attack", min = 8, max = 14 }
+subs = 1
+pool = [
+  { stat = "power", min = 13, max = 23, weight = 3 },
+  { stat = "inner", min = 13, max = 23, weight = 5 },
+  { stat = "agility", min = 13, max = 23, weight = 4 },
+  { stat = "hp", min = 57, max = 69, weight = 2 },
+  { stat = "crit", min = 1, max = 1, weight = 8 },
+]
+
+[[gear.kinds]]
+slot = "weapon"
+tier = 51
+main = { stat = "attack", min = 20, max = 34 }
+subs = 2
+pool = [
+  { stat = "power", min = 10, max = 18, weight = 4 },
+  { stat = "inner", min = 10, max = 18, weight = 4 },
+  { stat = "agility", min = 10, max = 18, weight = 4 },
+  { stat = "vitality", min = 10, max = 18, weight = 2 },
+  { stat = "defense", min = 10, max = 18 },
+  { stat = "crit", min = 2, max = 4, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 51
+main = { stat = "defense", min = 11, max = 19 }
+subs = 1
+pool = [
+  { stat = "power", min = 12, max = 20, weight = 5 },
+  { stat = "inner", min = 12, max = 20, weight = 8 },
+  { stat = "agility", min = 12, max = 20, weight = 4 },
+  { stat = "vitality", min = 12, max = 20, weight = 12 },
+  { stat = "hp", min = 148, max = 239, weight = 28 },
+  { stat = "crit", min = 1, max = 3, weight = 8 },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 51
+main = { stat = "defense", min = 12, max = 20 }
+subs = 1
+pool = [
+  { stat = "power", min = 9, max = 15, weight = 7 },
+  { stat = "inner", min = 9, max = 15, weight = 5 },
+  { stat = "agility", min = 9, max = 15, weight = 3 },
+  { stat = "vitality", min = 9, max = 15, weight = 4 },
+  { stat = "hp", min = 162, max = 266, weight = 26 },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 51
+main = { stat = "defense", min = 11, max = 19 }
+subs = 1
+pool = [
+  { stat = "agility", min = 12, max = 18, weight = 4 },
+  { stat = "vitality", min = 12, max = 18, weight = 2 },
+  { stat = "hp", min = 157, max = 215, weight = 7 },
+  { stat = "crit", min = 1, max = 3 },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 51
+main = { stat = "attack", min = 11, max = 19 }
+subs = 1
+pool = [
+  { stat = "power", min = 19, max = 31, weight = 4 },
+  { stat = "inner", min = 19, max = 31, weight = 6 },
+  { stat = "agility", min = 19, max = 31, weight = 6 },
+  { stat = "vitality", min = 19, max = 31, weight = 8 },
+  { stat = "crit", min = 1, max = 3, weight = 21 },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 51
+main = { stat = "attack", min = 11, max = 19 }
+subs = 1
+pool = [
+  { stat = "power", min = 19, max = 31, weight = 4 },
+  { stat = "inner", min = 19, max = 31, weight = 3 },
+  { stat = "agility", min = 19, max = 31 },
+  { stat = "vitality", min = 19, max = 31 },
+  { stat = "hp", min = 69, max = 110 },
+  { stat = "crit", min = 2, max = 3, weight = 3 },
+]
+
+[[gear.kinds]]
+slot = "weapon"
+tier = 101
+main = { stat = "attack", min = 22, max = 38 }
+subs = 3
+pool = [
+  { stat = "power", min = 16, max = 26, weight = 27 },
+  { stat = "inner", min = 16, max = 26, weight = 29 },
+  { stat = "agility", min = 16, max = 26, weight = 35 },
+  { stat = "vitality", min = 16, max = 26, weight = 12 },
+  { stat = "defense", min = 16, max = 26, weight = 8 },
+  { stat = "crit", min = 3, max = 5, weight = 9 },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 101
+main = { stat = "defense", min = 27, max = 45 }
+subs = 2
+pool = [
+  { stat = "hp", min = 171, max = 281, always = true },
+  { stat = "power", min = 7, max = 13, weight = 9 },
+  { stat = "inner", min = 7, max = 13, weight = 4 },
+  { stat = "agility", min = 7, max = 13, weight = 2 },
+  { stat = "vitality", min = 7, max = 13, weight = 8 },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 101
+main = { stat = "defense", min = 38, max = 64 }
+subs = 2
+pool = [
+  { stat = "hp", min = 142, max = 236, always = true },
+  { stat = "power", min = 4, max = 8, weight = 10 },
+  { stat = "inner", min = 4, max = 8, weight = 2 },
+  { stat = "agility", min = 4, max = 8, weight = 10 },
+  { stat = "vitality", min = 4, max = 8, weight = 7 },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 101
+main = { stat = "defense", min = 27, max = 45 }
+subs = 2
+pool = [
+  { stat = "agility", min = 7, max = 13, always = true },
+  { stat = "hp", min = 173, max = 276, weight = 9 },
+  { stat = "vitality", min = 7, max = 13, weight = 12 },
+  { stat = "inner", min = 7, max = 13, weight = 2 },
+  { stat = "power", min = 7, max = 13 },
+  { stat = "crit", min = 1, max = 1 },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 101
+main = { stat = "attack", min = 17, max = 28 }
+subs = 2
+pool = [
+  { stat = "crit", min = 2, max = 4, always = true },
+  { stat = "hp", min = 354, max = 518, weight = 12 },
+  { stat = "power", min = 19, max = 31 },
+  { stat = "inner", min = 19, max = 31 },
+  { stat = "agility", min = 19, max = 31 },
+  { stat = "vitality", min = 19, max = 31, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 101
+main = { stat = "attack", min = 17, max = 28 }
+subs = 2
+pool = [
+  { stat = "crit", min = 2, max = 4, always = true },
+  { stat = "hp", min = 339, max = 479, weight = 3 },
+  { stat = "power", min = 19, max = 31, weight = 6 },
+  { stat = "inner", min = 19, max = 31, weight = 3 },
+  { stat = "agility", min = 19, max = 31 },
+  { stat = "vitality", min = 19, max = 31 },
+]
+
+[[gear.plus]]
+tier = 1
+stat = "attack"
+add = [2, 3, 6, 10]
+
+[[gear.plus]]
+tier = 1
+stat = "defense"
+add = [1, 3, 5, 8]
+
+[[gear.plus]]
+tier = 1
+stat = "power"
+add = [1, 2, 4, 7]
+
+[[gear.plus]]
+tier = 1
+stat = "inner"
+add = [1, 2, 4, 7]
+
+[[gear.plus]]
+tier = 1
+stat = "agility"
+add = [1, 2, 4, 7]
+
+[[gear.plus]]
+tier = 1
+stat = "vitality"
+add = [1, 2, 4, 7]
+
+[[gear.plus]]
+tier = 1
+stat = "hp"
+add = [10, 25, 40, 65]
+
+[[gear.plus]]
+tier = 1
+stat = "crit"
+add = [0, 1, 1, 1]
+
+[[gear.plus]]
+tier = 21
+stat = "attack"
+add = [3, 6, 11, 17, 24, 31, 39, 47]
+
+[[gear.plus]]
+tier = 21
+stat = "defense"
+add = [3, 5, 9, 14, 20, 26, 32, 39]
+
+[[gear.plus]]
+tier = 21
+stat = "power"
+add = [2, 4, 8, 12, 17, 23, 29, 35]
+
+[[gear.plus]]
+tier = 21
+stat = "inner"
+add = [2, 4, 8, 12, 17, 23, 29, 35]
+
+[[gear.plus]]
+tier = 21
+stat = "agility"
+add = [2, 4, 8, 12, 17, 23, 29, 35]
+
+[[gear.plus]]
+tier = 21
+stat = "vitality"
+add = [2, 4, 8, 12, 17, 23, 29, 35]
+
+[[gear.plus]]
+tier = 21
+stat = "hp"
+add = [20, 45, 75, 115, 160, 210, 265, 320]
+
+[[gear.plus]]
+tier = 21
+stat = "crit"
+add = [1, 1, 1, 2, 2, 3, 3, 4]
+
+[[gear.plus]]
+tier = 51
+stat = "attack"
+add = [3, 7, 13, 20, 28, 37, 46, 55, 80, 105, 130, 156]
+
+[[gear.plus]]
+tier = 51
+stat = "defense"
+add = [3, 7, 12, 18, 24, 31, 38, 45, 64, 83, 102, 120]
+
+[[gear.plus]]
+tier = 51
+stat = "power"
+add = [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93]
+
+[[gear.plus]]
+tier = 51
+stat = "inner"
+add = [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93]
+
+[[gear.plus]]
+tier = 51
+stat = "agility"
+add = [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93]
+
+[[gear.plus]]
+tier = 51
+stat = "vitality"
+add = [2, 5, 9, 14, 20, 27, 34, 41, 54, 67, 80, 93]
+
+[[gear.plus]]
+tier = 51
+stat = "hp"
+add = [25, 55, 90, 140, 195, 255, 315, 375, 535, 695, 855, 1015]
+
+[[gear.plus]]
+tier = 51
+stat = "crit"
+add = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8]
+
+[[gear.plus]]
+tier = 101
+stat = "attack"
+add = [4, 9, 16, 24, 34, 45, 61, 77, 93, 109, 133, 157, 181, 205, 235, 265]
+
+[[gear.plus]]
+tier = 101
+stat = "defense"
+add = [4, 8, 14, 22, 29, 37, 46, 54, 77, 100, 122, 144, 170, 196, 222, 248]
+
+[[gear.plus]]
+tier = 101
+stat = "power"
+add = [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173]
+
+[[gear.plus]]
+tier = 101
+stat = "inner"
+add = [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173]
+
+[[gear.plus]]
+tier = 101
+stat = "agility"
+add = [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173]
+
+[[gear.plus]]
+tier = 101
+stat = "vitality"
+add = [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173]
+
+[[gear.plus]]
+tier = 101
+stat = "hp"
+add = [30, 66, 108, 168, 234, 306, 378, 450, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986]
+
+[[gear.plus]]
+tier = 101
+stat = "crit"
+add = [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 9, 10, 11, 12]
+
+# ---- Chỉ số riêng từng món: hết ----

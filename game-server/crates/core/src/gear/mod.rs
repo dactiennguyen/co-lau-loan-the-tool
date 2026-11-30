@@ -1,0 +1,262 @@
+//! Chỉ số riêng của từng món trang bị: bốc theo khoảng của loại và bậc, nhân phẩm chất, cộng cường hoá.
+//! Luật: docs/rules/items.md#chỉ-số-riêng-từng-món
+
+mod config;
+
+pub use config::*;
+
+use crate::data::{Catalog, EquipDef};
+use crate::rng::Rng;
+
+/// Một dòng chỉ số của món: phần gốc (đã nhân phẩm chất) và phần cường hoá cộng thêm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Line {
+    pub stat: Stat,
+    pub base: u32,
+    pub plus: u32,
+}
+
+impl Line {
+    pub fn total(&self) -> u32 {
+        self.base.saturating_add(self.plus)
+    }
+}
+
+pub fn value(eq: &EquipDef, s: Stat) -> u32 {
+    match s {
+        Stat::Power => eq.power,
+        Stat::Agility => eq.agility,
+        Stat::Inner => eq.inner,
+        Stat::Vitality => eq.vitality,
+        Stat::Attack => eq.attack,
+        Stat::Defense => eq.defense,
+        Stat::Hp => eq.hp,
+        Stat::Accuracy => eq.accuracy,
+        Stat::Evasion => eq.evasion,
+        Stat::Crit => eq.crit,
+    }
+}
+
+/// Bậc của món: bậc lớn nhất trong bảng `kinds` không quá cấp món (1, 21, 51, 101).
+pub fn tier(cat: &Catalog, eq: &EquipDef) -> u16 {
+    cat.gear
+        .kinds
+        .iter()
+        .filter(|k| k.slot == eq.slot && k.tier <= eq.level)
+        .map(|k| k.tier)
+        .max()
+        .unwrap_or(eq.level)
+}
+
+pub fn kind<'a>(cat: &'a Catalog, eq: &EquipDef) -> Option<&'a GearKind> {
+    let t = tier(cat, eq);
+    cat.gear
+        .kinds
+        .iter()
+        .find(|k| k.slot == eq.slot && k.tier == t)
+}
+
+/// Món bốc chỉ số được: có dòng loại và bậc, không phải món chỉ số cố định (nhẫn Luyện Ngục…).
+pub fn rollable(cat: &Catalog, item_id: u32) -> bool {
+    cat.item(item_id)
+        .and_then(|i| i.equip.as_ref())
+        .is_some_and(|eq| !eq.fixed && kind(cat, eq).is_some())
+}
+
+/// Mã bốc mới cho một món vừa sinh ra (khác 0).
+pub fn new_roll(rng: &mut Rng) -> u32 {
+    (rng.next_u64() as u32).max(1)
+}
+
+fn scaled(cat: &Catalog, v: u32, quality: u8) -> u32 {
+    let pct = cat.gear.quality_percent[(quality as usize).min(3)] as u64;
+    ((v as u64 * pct + 50) / 100) as u32
+}
+
+fn pick(r: &StatRange, rng: &mut Rng) -> u32 {
+    r.min + rng.below((r.max - r.min) as usize + 1) as u32
+}
+
+/// Phần gốc của các dòng (chưa cường hoá). `roll` 0, món cố định hay không có dòng loại: chỉ số của bảng vật phẩm.
+pub fn base_lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8) -> Vec<(Stat, u32)> {
+    let Some(eq) = cat.item(item_id).and_then(|i| i.equip.as_ref()) else {
+        return Vec::new();
+    };
+    let k = (roll != 0 && !eq.fixed).then(|| kind(cat, eq)).flatten();
+    let Some(k) = k else {
+        return Stat::ALL
+            .iter()
+            .map(|&s| (s, value(eq, s)))
+            .filter(|&(_, v)| v > 0)
+            .collect();
+    };
+    let mut rng = Rng::new(roll as u64);
+    let mut out = vec![(k.main.stat, scaled(cat, pick(&k.main, &mut rng), quality))];
+    let (always, mut pool): (Vec<&StatRange>, Vec<&StatRange>) = k
+        .pool
+        .iter()
+        .filter(|r| r.stat != k.main.stat)
+        .partition(|r| r.always);
+    for r in always.iter().take(k.subs as usize) {
+        out.push((r.stat, scaled(cat, pick(r, &mut rng), quality)));
+    }
+    for _ in always.len()..k.subs as usize {
+        let total: u64 = pool.iter().map(|r| r.weight as u64).sum();
+        if total == 0 {
+            break;
+        }
+        let mut left = rng.next_u64() % total;
+        let i = pool
+            .iter()
+            .position(|r| {
+                let hit = left < r.weight as u64;
+                left = left.saturating_sub(r.weight as u64);
+                hit
+            })
+            .unwrap_or(0);
+        let r = pool.remove(i);
+        out.push((r.stat, scaled(cat, pick(r, &mut rng), quality)));
+    }
+    out
+}
+
+/// Phần cường hoá cộng vào một dòng ở +`plus`: số cố định của bảng `[[gear.plus]]` theo bậc và chỉ số (không theo
+/// chỉ số gốc), nhân phẩm chất như phần gốc; cấp vượt bảng thì nối tiếp bước cuối; không có bảng cho chỉ số đó thì 20%
+/// chỉ số gốc mỗi cấp (luật cũ của server).
+pub fn plus_add(cat: &Catalog, tier: u16, stat: Stat, base: u32, plus: u8, quality: u8) -> u32 {
+    if plus == 0 || base == 0 {
+        return 0;
+    }
+    let n = plus as usize;
+    if let Some(row) = cat
+        .gear
+        .plus
+        .iter()
+        .find(|p| p.tier == tier && p.stat == stat)
+    {
+        let len = row.add.len();
+        let add = if n <= len {
+            row.add[n - 1]
+        } else {
+            let last = row.add[len - 1];
+            let step = if len >= 2 {
+                last - row.add[len - 2]
+            } else {
+                last
+            };
+            last.saturating_add(step.saturating_mul((n - len) as u32))
+        };
+        return scaled(cat, add, quality);
+    }
+    crate::stats::plus_stat(base, plus) - base
+}
+
+/// Mọi dòng của một món: gốc theo `roll` và phẩm chất, cộng cường hoá theo +`plus`.
+pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> Vec<Line> {
+    let Some(eq) = cat.item(item_id).and_then(|i| i.equip.as_ref()) else {
+        return Vec::new();
+    };
+    let t = tier(cat, eq);
+    base_lines(cat, item_id, roll, quality)
+        .into_iter()
+        .map(|(stat, base)| Line {
+            stat,
+            base,
+            plus: plus_add(cat, t, stat, base, plus, quality),
+        })
+        .collect()
+}
+
+/// Cộng các dòng vào một `EquipDef` (chỉ dùng phần chỉ số).
+pub fn add_into(sum: &mut EquipDef, lines: &[Line]) {
+    for l in lines {
+        let v = l.total();
+        let f = match l.stat {
+            Stat::Power => &mut sum.power,
+            Stat::Agility => &mut sum.agility,
+            Stat::Inner => &mut sum.inner,
+            Stat::Vitality => &mut sum.vitality,
+            Stat::Attack => &mut sum.attack,
+            Stat::Defense => &mut sum.defense,
+            Stat::Hp => &mut sum.hp,
+            Stat::Accuracy => &mut sum.accuracy,
+            Stat::Evasion => &mut sum.evasion,
+            Stat::Crit => &mut sum.crit,
+        };
+        *f = f.saturating_add(v);
+    }
+}
+
+/// Phẩm chất của một món rơi ở quái cấp `mob_level`; không có bảng thì `fallback` (phẩm chất của dòng rơi).
+pub fn drop_quality(cat: &Catalog, mob_level: u16, fallback: u8, rng: &mut Rng) -> u8 {
+    let Some(b) = cat
+        .gear
+        .drop_quality
+        .iter()
+        .rev()
+        .find(|b| b.level <= mob_level)
+    else {
+        return fallback;
+    };
+    let total: u64 = b.weights.iter().map(|&w| w as u64).sum();
+    let mut left = rng.next_u64() % total.max(1);
+    for (q, &w) in b.weights.iter().enumerate() {
+        if left < w as u64 {
+            return q as u8;
+        }
+        left -= w as u64;
+    }
+    fallback
+}
+
+pub const WORN: u8 = 0;
+pub const BAG: u8 = 1;
+
+/// Một món đang mặc hay trong túi, kèm mọi dòng chỉ số (gói ItemDetail).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detail {
+    pub place: u8,
+    pub slot: u8,
+    pub item_id: u32,
+    pub quality: u8,
+    pub plus: u8,
+    pub element: u8,
+    pub tier: u16,
+    pub lines: Vec<Line>,
+}
+
+/// `place` 0 đang mặc (ô trang bị), 1 túi. Món không phải trang bị: không có dòng nào.
+pub fn detail(
+    cat: &Catalog,
+    p: &crate::model::Player,
+    place: u8,
+    slot: u8,
+) -> Result<Detail, String> {
+    let (item_id, quality, plus, element, roll) = match place {
+        WORN => p
+            .equipment
+            .iter()
+            .find(|e| e.slot == slot)
+            .map(|e| (e.item_id, e.quality, e.plus, e.element, e.roll)),
+        _ => crate::items::at(&p.bag, slot)
+            .map(|b| (b.item_id, b.quality, b.plus, b.element, b.roll)),
+    }
+    .ok_or(crate::open::NO_ITEM)?;
+    let tier = cat
+        .item(item_id)
+        .and_then(|i| i.equip.as_ref())
+        .map_or(0, |eq| tier(cat, eq));
+    Ok(Detail {
+        place,
+        slot,
+        item_id,
+        quality,
+        plus,
+        element,
+        tier,
+        lines: lines(cat, item_id, roll, quality, plus),
+    })
+}
+
+#[cfg(test)]
+mod tests;

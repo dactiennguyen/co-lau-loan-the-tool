@@ -44,16 +44,16 @@ Ba loại tiền như game gốc ([15-shops](../../../docs/app/events/15-shops.m
 ## Thuộc tính của món
 
 Mỗi món trong túi và trên người mang bốn thuộc tính riêng (migration 0012), gửi cuối bản ghi món trong Bag, BagSlots,
-Equipment:
+Equipment, cùng mã bốc chỉ số (migration 0017, không gửi: xem [Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
 
 - **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi, quà, và **mọi món đã mặc** (game gốc
   khoá khi mặc lần đầu; đồ đang mặc từ trước migration coi như đã khoá). Món khoá không bán ở Chợ trời được. Cùng loại
   mà khác cờ khoá thì không chung ô.
-- **Cấp cường hoá** +0…+16: mỗi cấp thêm 20% chỉ số gốc của món (làm tròn), ít nhất +1 mỗi cấp với chỉ số khác 0
-  (`stats::plus_stat`). Gần đúng số đo, lệch tối đa 1: Giáp Đại Tướng 16 → 19 → 23 (công thức cho 19, 22), Nhẫn Quỷ
-  17 → 20 → 24 (đúng cả hai) [Đo,
-  [16-upgrade](../../../docs/app/events/16-upgrade.md#chỉ-số-sau-khi-nâng)]. Công thức thật chưa tìm ra [Suy luận].
-- **Hệ** (1 Hỏa, 2 Lôi, 4 Thủy) và **phẩm chất** (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi): chỉ để hiện, chưa cộng gì.
+- **Cấp cường hoá** +0…+16: mỗi cấp cộng một số cố định theo bậc món và loại chỉ số, không theo chỉ số gốc
+  ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)). Luật cũ (20% chỉ số gốc mỗi cấp, `stats::plus_stat`) chỉ còn
+  dùng cho chỉ số không có trong bảng `[[gear.plus]]`.
+- **Hệ** (1 Hỏa, 2 Lôi, 4 Thủy): chỉ để hiện, chưa cộng gì. **Phẩm chất** (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi): nhân
+  khoảng chỉ số và phần cường hoá của món có mã bốc.
 
 **Đá nâng cấp**: `stone = k` ở `[[item]]` (Đá cấp 1…12, mã 411–422, chồng 999); Đá cấp k bằng 4^(k−1) Đá cấp 1
 ([16-upgrade](../../../docs/app/events/16-upgrade.md#các-loại-đá)) [Đo].
@@ -85,9 +85,61 @@ Bảng `it1` của client không có chỉ số: chỉ số do server gốc bố
 - **Phẩm chất** nhân cả khoảng: Quý × 1,15, Sử Thi × 1,30, làm tròn (638/638 bản ghi khớp; 1,1 và 1,2 bị số đo loại trừ). Đồ cấp 1 rơi ra đều Hiếm.
 - **Số dòng**: bậc 1, 21, 51 có chính + 1 phụ, riêng Vũ khí bậc 51 chính + 2 phụ; bậc 101 Nón, Nhẫn 3 dòng, Vũ khí 4 dòng. Chỉ số phụ bốc từ bộ mã theo loại: Nón {cường lực, nội lực, thân pháp, thể lực, chí mạng, sinh lực}, Áo {cường lực, nội lực, thân pháp, thể lực, sinh lực}, Vũ khí {cường lực, nội lực, thân pháp, thể lực, phòng thủ, chí mạng}, Nhẫn {cường lực, nội lực, thân pháp, thể lực, chí mạng}, Dây chuyền {cường lực, nội lực, thân pháp, chí mạng, sinh lực}, Giày {thân pháp, thể lực, chí mạng, sinh lực} (mẫu ít).
 - **Bậc 101**: Nón, Áo, Giày, Nhẫn, Dây chuyền 3 dòng (chính + 2 phụ; nón, áo, giày thường có sinh lực ~170–360, nhẫn, dây chuyền luôn có 2–5% chí mạng), Vũ khí 4 dòng (chính + 3 trong cường lực, nội lực, thân pháp, thể lực, chí mạng).
-- **Cường hoá cộng một số cố định** theo bậc món và loại chỉ số, không theo chỉ số gốc (log app, header trước trận) [Đo]: bậc 51, tổng thêm ở +1 / +3 / +4 / +5 / +6: tấn công – / 13 / – / 28 / 37; phòng thủ 3 / 12 / 18 / 24 / 31; cường lực, nội lực, thân pháp, thể lực – / 9 / 14 / 20 / 27; sinh lực 25 / 90 / 140 / 195 / 255; chí mạng +5: 3%, +6: 4%. Bậc 21: dây chuyền tấn công +5: 24, +6: 31; bậc 101: vũ khí tấn công +5→+6 thêm 11, +6→+10 thêm 64. Server hiện vẫn cộng 20% chỉ số gốc mỗi cấp (mục Thuộc tính của món): cần đổi theo bảng này khi đủ số +1…+16.
+- **Cường hoá cộng một số cố định** theo bậc món và loại chỉ số, không theo chỉ số gốc, như nhau cho dòng chính và phụ (log app, header trước trận) [Đo]: xem bảng ở mục dưới.
 
-**Server hiện dùng chỉ số cố định** cho mỗi món, chưa bốc ngẫu nhiên: chỉ số chính = giữa khoảng Hiếm +0 (như cửa hàng), chỉ số phụ = mẫu hay gặp nhất trên đồ thật (trung vị, về Hiếm). Bậc 101: giữa khoảng đo (Vũ khí 30, Nón, Giày 36, Áo 51, Nhẫn, Dây chuyền 22), chỉ số phụ theo mẫu Chợ trời của món. Sinh bằng `tools/items-from-data.py` từ `tools/item-stats-observed.json`. Bốc ngẫu nhiên theo khoảng, phẩm chất và chỉ số phụ cần lưu chỉ số riêng từng món (migration mới): chưa làm.
+## Chỉ số riêng từng món
+
+Luật thuần ở `crates/core/src/gear/`, bảng `[gear]` của `data/world.toml` sinh bằng `tools/items-from-data.py`. Số đo:
+log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo uuid), 145 món bậc 101 ở Chợ trời 30/11.
+
+- **Mã bốc** (`roll`, u32): mỗi trang bị có một mã, lưu trong túi, ô trang bị, thư, Chợ trời (migration 0017) và đi
+  theo món qua mọi việc (mặc, cởi, gửi thư, bán, nâng cấp, chuyển hoá). Chỉ số tính lại từ mã mỗi lần, không lưu.
+  **Mã 0**: chỉ số cố định của `[[item]]` (chính giữa khoảng, phụ hay gặp nhất), dùng cho mọi món có từ trước
+  migration và quà (nhiệm vụ, Phúc lợi, thư, trứng) [project đặt: game gốc bốc cả quà, chưa đo].
+- **Món có mã riêng**: đồ rơi (phẩm chất của dòng rơi, Hiếm) và đồ mua ở cửa hàng NPC (`shop_quality`, Hiếm) [Đo:
+  137/137 bản ghi trên đất, 43/43 món mua là Hiếm]. Món không có dòng `[[gear.kinds]]` hay có `fixed = true` (nhẫn
+  Luyện Ngục) luôn dùng chỉ số của bảng. Đổi bảng `[gear]` thì chỉ số của món đã có mã cũng đổi theo.
+- **Chỉ số chính** bốc đều trong `min..=max` của loại và bậc [Đo: kiểm chi-bình-phương 18 nhóm, không nhóm nào lệch].
+- **Dòng phụ**: `subs` dòng không trùng chỉ số; dòng `always` có trước, các dòng còn lại bốc theo `weight` (số lần thấy
+  trên đồ thật), giá trị bốc đều trong khoảng. Chính và phụ không tương quan [Đo].
+
+  | Bậc | Số dòng phụ | Khoảng phụ Hiếm (thuộc tính = cường lực, nội lực, thân pháp, thể lực) |
+  |---|---|---|
+  | 1 | 1 | Vũ khí thuộc tính 6–10, chí mạng 2; Nón thuộc tính 4–8, sinh lực 47–75, chí mạng 1; Áo 4–6, sinh lực 75–125; Giày 4–8, sinh lực 45–73; Nhẫn 8–14, chí mạng 1; Dây chuyền 8–14, sinh lực 34–39 |
+  | 21 | 1 | Vũ khí 8–14, chí mạng 1–3; Nón 8–13, sinh lực 107–147; Áo 6–9, sinh lực 128–200; Giày 8–12, sinh lực 92–143; Nhẫn, Dây chuyền 13–23 |
+  | 51 | 1 (Vũ khí 2) | Vũ khí thuộc tính và phòng thủ 10–18 (mã 4:4:4:2:2:1), chí mạng 2–4; Nón 12–20, sinh lực 148–239, chí mạng 1–3; Áo 9–15, sinh lực 162–266; Giày 12–18, sinh lực 157–215; Nhẫn, Dây chuyền 19–31, chí mạng 1–3 |
+  | 101 | 2 (Vũ khí 3) | Nón luôn sinh lực 171–281, Áo luôn 142–236, Giày luôn thân pháp 7–13, Nhẫn, Dây chuyền luôn chí mạng 2–4, rồi một dòng bốc: Nón, Giày thuộc tính 7–13, Áo 4–8, Nhẫn sinh lực 354–518, Dây chuyền thuộc tính 19–31; Vũ khí 3 dòng từ thuộc tính, phòng thủ 16–26, chí mạng 3–5 |
+
+- **Phẩm chất** nhân cả khoảng chính, phụ và phần cường hoá: Quý × 1,15, Sử Thi × 1,30, làm tròn [Đo: 638/638 bản
+  ghi; phần cường hoá theo phẩm chất suy từ một Nón Sử Thi +12 và một Nhẫn Quý +0…+8 của bản alpha].
+- **Cường hoá** (`[[gear.plus]]`, tổng thêm ở +n, Hiếm). Bậc 51 [Đo +1…+6; +5, +6 n 8–10, bước +5→+6 n 37–49]:
+
+  | +n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 12 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Tấn công | 3 | 7 | 13 | 20* | 28 | 37 | 46* | 55* | 156* |
+  | Phòng thủ | 3 | 7 | 12 | 18 | 24 | 31 | 38* | 45* | 120* |
+  | Thuộc tính | 2 | 5 | 9 | 14 | 20 | 27 | 34* | 41* | 93* |
+  | Sinh lực | 25 | 55* | 90 | 140 | 195 | 255 | 315* | 375* | 1.015* |
+  | Chí mạng % | 1* | 2* | 2* | 3 | 3 | 4 | 4* | 5* | 8* |
+
+  `*` [Đoán]: +7, +8 theo bước +5→+6 (khớp biên khoảng đo: tấn công +7 46–54, +8 52–66; phòng thủ +7 38–45; thuộc
+  tính +8 37–42); +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ 116–124, thuộc tính 89–97);
+  sinh lực theo phòng thủ × 8,5. Bậc 21 (tới +8): tấn công 3, 6, 11, 17, 24, 31, 39, 47; thuộc tính 2, 4, 8, 12, 17, 23,
+  29, 35 (dãy của một Nhẫn alpha, khớp các ô đo +2, +5, +6); phòng thủ, sinh lực, chí mạng [Đoán]. Bậc 1 (tới +4) =
+  bậc 21 × 0,56 [Đoán]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
+  +41); còn lại bậc 51 × 1,2 [Đoán]. Không có số đo nào cho +9, +11, +13…+16.
+- **Gói ItemDetail** (150): client hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã, tên, phần gốc
+  đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Bag, Equipment không đổi byte nào.
+- **Game gốc** (đọc binary 1.1.2, `com.mh.sqpv.a48` @0x18bfe04, `com.mh.sqik.f6` @0xe88f68) [Code]: bản ghi món là
+  `u8 ô; i32 mã; str uuid; i32 +cấp; i32 độ bền; i32 số lượng; bool giao dịch; [u8 hệ, x, y, z; i16 A]; [u8 phẩm
+  chất]; [u8 B, C]; u8 n; n × {i32 mã chỉ số; i32 giá trị}`; ba khối trong ngoặc có hay không theo cờ 0x01, 0x02, 0x20
+  của `s2c/1259` (bắt 22/11: `7f 05 04 06 0000`, bật cả bảy cờ). Danh sách chỉ số là **tổng** (đã cộng cường hoá),
+  không chia chính / phụ / cường hoá; client không tự tính chỉ số +N (cửa sổ Nâng cấp hiện bản ghi cấp sau do server
+  gửi trong `s2c/1258`) và không có hệ số phẩm chất (chỉ màu: Thường #0b1b59, Hiếm #0f7a24, Quý #1565c0, Sử Thi
+  #8e24aa). `x`: "Đúng hệ nhân vật: +x% chỉ số trang bị" (chỉ thấy x = 5 ở một Nhẫn Thái Cực chế tạo, Quý; mọi đồ rơi
+  x = 0); `y`, `z`: bộ cùng hệ "Đủ l món: +y% tấn công, +z% sinh lực" (l = 4 trong `s2c/1259`); `B`, `C`: bậc bộ thứ
+  hai (m = 6); `A`: mã bộ có tên. Chưa thấy `y`, `z`, `B`, `C` khác 0 trên đồ thật: server này chưa làm thưởng
+  đúng hệ và thưởng bộ.
 
 Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dùng được chưa: [item-catalog.md](item-catalog.md).
 

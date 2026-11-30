@@ -7,6 +7,7 @@ fn drop_of(item_id: u32, qty: u32) -> Drop {
         qty,
         element: 0,
         quality: 0,
+        roll: 0,
     }
 }
 
@@ -134,6 +135,20 @@ fn rolls_follow_the_band_and_gear_gets_an_element_and_rare_quality() {
     assert!(roll(&cat, &mob, &mut rng).is_empty(), "ngoài mọi bậc");
 }
 
+#[test]
+fn the_xu_khoa_event_multiplies_every_pile() {
+    let mut cat = band_catalog();
+    cat.ground.xu_khoa_percent = 200;
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.drops.clear();
+    let mut rng = Rng::new(5);
+    for _ in 0..100 {
+        let d = roll(&cat, &mob, &mut rng);
+        assert!((242..=296).contains(&d[0].qty), "{:?}", d[0]);
+        assert_eq!(d[1].qty, 1, "món khác không đổi");
+    }
+}
+
 // Đo G1: 59/93 trận thắng có đồ, 71 món.
 #[test]
 fn the_builtin_table_drops_like_the_measured_battles() {
@@ -211,6 +226,7 @@ fn lying(item_id: u32, qty: u32) -> GroundItem {
         y: 0,
         element: 2,
         quality: 1,
+        roll: 0,
         owner: 7,
         dropped_at: 0,
     }

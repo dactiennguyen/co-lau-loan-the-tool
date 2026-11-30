@@ -5,6 +5,7 @@ pub(crate) mod boss;
 pub(crate) mod chat;
 pub(crate) mod daily;
 pub(crate) mod fight;
+pub(crate) mod gear;
 pub(crate) mod ground;
 pub(crate) mod items;
 pub(crate) mod mail;
@@ -14,3 +15,17 @@ pub(crate) mod ranking;
 pub(crate) mod smith;
 pub(crate) mod welfare;
 pub(crate) mod world;
+
+use game_core::rng::Rng;
+
+use crate::session::{Conn, Shared};
+
+/// Số ngẫu nhiên của kết nối (Pháp sư, đập trứng, chỉ số đồ mua); có seed (test) thì `Rng::new(seed ^ mã kết nối)`
+/// để test đoán trước được.
+pub(crate) fn conn_rng<'a>(shared: &Shared, conn: &'a mut Conn) -> &'a mut Rng {
+    let (seed, id) = (shared.seed, conn.id);
+    conn.rng.get_or_insert_with(|| match seed {
+        Some(s) => Rng::new(s ^ id),
+        None => Rng::from_os(),
+    })
+}

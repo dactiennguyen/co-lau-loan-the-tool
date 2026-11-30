@@ -5,6 +5,7 @@ pub(crate) mod battle;
 pub(crate) mod boss;
 pub(crate) mod character;
 pub(crate) mod daily;
+pub(crate) mod gear;
 pub(crate) mod ground;
 pub(crate) mod mail;
 pub(crate) mod map;

@@ -93,7 +93,7 @@ pub(crate) async fn bag_rows(
     character_id: i64,
 ) -> Result<Vec<BagItem>, StoreError> {
     let rows = sqlx::query(
-        "SELECT slot, item_id, qty, durability, locked, plus, element, quality
+        "SELECT slot, item_id, qty, durability, locked, plus, element, quality, roll
          FROM bag_items WHERE character_id = $1 ORDER BY slot",
     )
     .bind(character_id)
@@ -111,6 +111,7 @@ pub(crate) async fn bag_rows(
             plus: r.get::<i16, _>("plus") as u8,
             element: r.get::<i16, _>("element") as u8,
             quality: r.get::<i16, _>("quality") as u8,
+            roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
         })
         .collect())
 }
@@ -122,8 +123,8 @@ pub(crate) async fn put_bag_item(
     it: &BagItem,
 ) -> Result<(), StoreError> {
     sqlx::query(
-        "INSERT INTO bag_items (character_id, slot, item_id, qty, durability, locked, plus, element, quality)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        "INSERT INTO bag_items (character_id, slot, item_id, qty, durability, locked, plus, element, quality, roll)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
     .bind(character_id)
     .bind(it.slot as i16)
@@ -134,6 +135,7 @@ pub(crate) async fn put_bag_item(
     .bind(it.plus as i16)
     .bind(it.element as i16)
     .bind(it.quality as i16)
+    .bind(it.roll as i64)
     .execute(db)
     .await
     .map_err(backend)?;
@@ -147,8 +149,8 @@ async fn put_equipped(
     e: &Equipped,
 ) -> Result<(), StoreError> {
     sqlx::query(
-        "INSERT INTO equipment (character_id, slot, item_id, durability, locked, plus, element, quality)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO equipment (character_id, slot, item_id, durability, locked, plus, element, quality, roll)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(character_id)
     .bind(e.slot as i16)
@@ -158,6 +160,7 @@ async fn put_equipped(
     .bind(e.plus as i16)
     .bind(e.element as i16)
     .bind(e.quality as i16)
+    .bind(e.roll as i64)
     .execute(db)
     .await
     .map_err(backend)?;
@@ -351,7 +354,7 @@ impl Store for PgStore {
             })
             .collect();
             let equipment = sqlx::query(
-                "SELECT slot, item_id, durability, locked, plus, element, quality
+                "SELECT slot, item_id, durability, locked, plus, element, quality, roll
                  FROM equipment WHERE character_id = $1 ORDER BY slot",
             )
             .bind(character_id)
@@ -367,6 +370,7 @@ impl Store for PgStore {
                 plus: r.get::<i16, _>("plus") as u8,
                 element: r.get::<i16, _>("element") as u8,
                 quality: r.get::<i16, _>("quality") as u8,
+                roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
             })
             .collect();
             let skills = sqlx::query(
