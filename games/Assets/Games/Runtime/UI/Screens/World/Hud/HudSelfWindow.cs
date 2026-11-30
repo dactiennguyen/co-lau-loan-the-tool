@@ -16,6 +16,10 @@ namespace Games.UI.Screens
     {
         // Ô trang bị: cột trái x 29, cột phải x 209, hàng 70 + 49,5 × n, ô 47 × 47; ảnh chờ ui/x1/equip_slot_placeholders
         // (10 ô: 0 mũ, 1 áo, 2 tóc, 3 huy hiệu, 4 vũ khí, 5 nhẫn, 6 cánh, 7 thú, 8 giày, 9 dây chuyền) theo ảnh 01.
+        // Kiểm 30/11 bằng icon món đang mặc trong ảnh 01 so với data/icons: ô trên-trái là Nón (Vòng Anh Hùng, mã 130, icon 73,
+        // loại 0, nhân vật đội trên trán; trông như dây chuyền), ô phải hàng 2 là Nhẫn (Nhẫn Quỷ, mã 366, icon 154, loại 3; trông
+        // như mũ tím), ô phải hàng 3 là Dây Chuyền Chữ Thập (mã 711, icon 311, loại 9). Ô trống thấy được: trái hàng 4 tóc, hàng 5 huy hiệu; phải hàng 4 cánh,
+        // hàng 5 thú. Thứ tự dưới khớp cả mười ô [Đo-ảnh 01 + bảng vật phẩm]; ảnh chờ của ô có đồ thì chưa thấy trên máy.
         static readonly int[] EquipLeft = { 0, 1, 8, 2, 3 }, EquipRight = { 4, 5, 9, 6, 7 };
 
         public void Self(int tab)
@@ -38,6 +42,7 @@ namespace Games.UI.Screens
                 EquipSlot(f, EquipLeft[i], 29, 70 + 49.5f * i);
                 EquipSlot(f, EquipRight[i], 209, 70 + 49.5f * i);
             }
+            MockEquipment(f, s); // MOCK DATA: đồ đang mặc (HudMock.cs)
             // Nhân vật giữa hai cột, chân ở (146, 253), cỡ như trên bản đồ (×0,5), quay phải. [Đo-ảnh 01]
             RectTransform stand = Hu.Node(f, "Character", 146, 253, 0, 0);
             CharacterRig rig = null;
@@ -83,6 +88,7 @@ namespace Games.UI.Screens
                 });
             }
             BagPage(pages[0], s);
+            MockBag(pages[0], s); // MOCK DATA: đồ trong túi (HudMock.cs)
             StatsPage(pages[1], s);
             SkillsPage(pages[2], s);
             for (int j = 0; j < 3; j++) pages[j].gameObject.SetActive(j == tab);
@@ -114,7 +120,7 @@ namespace Games.UI.Screens
             Hu.Img(f, name + " Icon", iconKey, x + 18 - size.x / 2, 447.5f - size.y / 2, size.x, size.y);
             Label(f, name + " Value", Dots(value), 16, Ink, false, TextAnchor.MiddleLeft, x + 34, 432, w - 60, 31);
             // Nút + tròn cam: sqh btn_coin_plus (24 × 24), nhấn btn_coin_plus_pressed.
-            if (plus) Hu.Click(Hu.Img(f, name + " Plus", "ui/btn_coin_plus", x + w - 31, 435.5f, 24, 24), () => Todo("Nạp Lượng"));
+            if (plus) Hu.Click(Hu.Img(f, name + " Plus", "ui/btn_coin_plus", x + w - 31, 435.5f, 24, 24), TopUp);
         }
 
         /// <summary>Số có dấu chấm ngăn nghìn như game ("9.392.274").</summary>

@@ -71,6 +71,9 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqbr` | character composer (sheet loader) | default sheets: body 99099, outfit 79899(+100), sword 89999 |
 | `com.mh.ac.sqh/sqk/sqb/sql` | hair/skin recolour ramps | `scripts/frida/ramps.js` calls them for exact ramps |
 | `com.mh.sqeq` / `sqer` | creation option / palette entry | fields: id, name, sheet, palettes |
+| `com.mh.sqkv` / `sqii` / `sqij` | NPC / map place / portal swirl 9206 | docs/app/map-entities.md: placement, name (GOLD, B − 20), select icon |
+| `com.mh.sqkf` / `sqkg` / `sqir` | map mob / mob AI / map scene (spawn) | walk sheet sprite + 8, speed d(2…4), layer 3 = mob lanes |
+| `com.f.sqa.a(String,String,String[],int[],int)` → `com.mh.sqcs` | NPC dialogue (s2c/57) | layout measured on g1/c2.png, ct1/d3.png (`npc-talk:102/104`) |
 
 Add a row whenever a new screen's class is found.
 

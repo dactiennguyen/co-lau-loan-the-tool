@@ -1,0 +1,765 @@
+# Bảng vật phẩm của game (data/items.json, bảng it1 bản 32) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.
+# S <mã chỉ số> <mẫu, # là chỗ của số>
+# I <mã> <loại> <icon> <hình trên người> <bit hệ> <cấp mặc> <giới tính> <xếp chồng> <độ bền tối đa> <tên> <mô tả>
+S	0	
+S	1	# cường lực
+S	2	# nội lực
+S	3	# thân pháp
+S	4	# thể lực
+S	5	# sức tấn công
+S	6	# phòng thủ
+S	7	# né tránh
+S	8	#% chí mạng
+S	9	# sinh lực
+S	10	#% hấp thu sát thương
+S	11	#% đánh xuyên giáp
+S	12	#% cản đòn
+S	13	#% hồi sinh
+S	14	#% sức tấn công
+S	15	#% sinh lực
+S	16	# chính xác
+S	17	#% kinh nghiệm
+S	18	#% phòng thủ
+S	19	#% né tránh
+S	20	#% chính xác
+S	21	#% sát thương đánh thường lên quái
+S	22	#% sát thương kỹ năng lên quái
+S	23	#% phản sát thương
+S	24	#% sinh lực từ tim
+S	25	#% sát thương đánh thường lên người
+S	26	#% sát thương kỹ năng lên người
+S	27	#% nội lực từ âm dương
+S	28	#% nộ từ đào
+S	29	#% sức tấn công
+S	30	#% sinh lực
+I	0	20	0	-1	0	1	2	999	0	Hoàn Linh Dược	Bơm 30% sinh lực
+I	1	20	1	-1	0	1	2	999	0	Kim Đan Dược	Bơm 25% công lực
+I	2	21	2	-1	0	1	2	999	0	Búa Sửa Chữa	Sử dụng để sửa chữa
+I	3	29	3	-1	0	1	2	999	0	Trứng Gà	Đập ra vật phẩm ngẫu nhiên. Phí đập 500 Xu khóa, cần 3 ô trống.
+I	4	29	4	-1	0	1	2	999	0	Trứng Linh Điểu	Đập ra vật phẩm ngẫu nhiên. Phí đập 2.000 Xu khóa, cần 3 ô trống.
+I	5	29	5	-1	0	1	2	999	0	Trứng Thần Ưng	Đập ra vật phẩm ngẫu nhiên. Phí đập 5.000 Xu, cần 3 ô trống.
+I	6	29	6	-1	0	1	2	999	0	Trứng Phượng Hoàng	Đập ra vật phẩm ngẫu nhiên. Phí đập 15.000 Xu, cần 3 ô trống.
+I	7	23	7	-1	0	1	2	999	0	Tăng Kinh Nghiệm	Tăng x2 kinh nghiệm trong 24 giờ kể từ lúc dùng, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian.
+I	8	22	8	-1	0	1	2	999	0	Bùa May Mắn	Tăng 5% tỉ lệ thành công khi đập đồ
+I	9	22	9	-1	0	1	2	999	0	Kim Thạch	Nguyên liệu chế tạo cánh (cần 100 viên mỗi lần thử). Nhận từ Bình Huyết Linh và phần thưởng Bạch Hổ Thống Lĩnh.
+I	10	22	10	-1	0	1	2	999	0	Huyết Thạch	Nguyên liệu chế tạo cánh (cần 100 viên mỗi lần thử). Nhận từ Bình Huyết Linh và phần thưởng Bạch Hổ Thống Lĩnh.
+I	11	22	11	-1	0	1	2	999	0	Bùa Bảo Hộ	Bảo hộ đập đồ thất bại không bị mất đồ, tối đa tụt 2 cấp
+I	12	29	12	-1	0	1	2	999	0	Trứng Thần Long	Đập ra vật phẩm ngẫu nhiên. Phí đập 35.000 Xu, cần 3 ô trống.
+I	13	22	13	-1	0	1	2	999	0	Lông Vũ	Nguyên liệu hiếm chế Cánh Tiên: 1 Lông Vũ + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công. Thất bại mất 1 Lông Vũ, 50 Kim Thạch và 50 Huyết Thạch.
+I	14	22	14	-1	0	1	2	999	0	Vuốt Quỷ	Nguyên liệu hiếm chế Cánh Quỷ: 1 Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công. Thất bại mất 1 Vuốt Quỷ, 50 Kim Thạch và 50 Huyết Thạch.
+I	15	22	15	-1	0	1	2	999	0	Bí Ngô	Vật phẩm sự kiện
+I	16	22	16	-1	0	1	2	999	0	Bình Huyết Linh (Rỗng)	Mặc Băng Kiếm và mang bình khi đánh Bạch Hổ Thống Lĩnh: gây đủ sát thương thì bình được làm đầy (tối đa 3 bình mỗi lần boss xuất hiện).
+I	17	29	17	-1	0	1	2	999	0	Bình Huyết Linh (Đầy)	Mở ra nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ.
+I	18	22	18	-1	0	1	2	999	0	Hỏa Linh Châu	Nguyên liệu đổi hệ trang bị
+I	19	22	19	-1	0	1	2	999	0	Lôi Linh Châu	Nguyên liệu đổi hệ trang bị
+I	20	22	20	-1	0	1	2	999	0	Thủy Linh Châu	Nguyên liệu đổi hệ trang bị
+I	21	22	21	-1	0	1	2	999	0	Băng Tâm	Nguyên liệu chế tạo Băng Kiếm
+I	22	22	22	-1	0	1	2	999	0	Hộp Quà Noel	Vật phẩm sự kiện
+I	23	22	23	-1	0	1	2	999	0	Tất Noel Đỏ	Vật phẩm sự kiện
+I	24	22	24	-1	0	1	2	999	0	Tất Noel Xanh	Vật phẩm sự kiện
+I	25	22	25	-1	0	1	2	999	0	Bao Lì Xì	Vật phẩm sự kiện
+I	26	22	26	-1	0	1	2	999	0	Dừa	Vật phẩm sự kiện
+I	27	22	27	-1	0	1	2	999	0	Sung	Vật phẩm sự kiện
+I	28	22	28	-1	0	1	2	999	0	Xoài	Vật phẩm sự kiện
+I	29	22	29	-1	0	1	2	999	0	Đu Đủ	Vật phẩm sự kiện
+I	30	22	30	-1	0	1	2	999	0	Mãng Cầu	Vật phẩm sự kiện
+I	31	22	31	-1	0	1	2	999	0	Mâm Ngũ Quả	Vật phẩm sự kiện
+I	32	22	32	-1	0	1	2	999	0	Bùa Xanh	Vật phẩm sự kiện
+I	33	22	33	-1	0	1	2	999	0	Hộp Quà Ác Ma	Vật phẩm sự kiện
+I	34	22	34	-1	0	1	2	999	0	Ấn Rồng	Vật phẩm sự kiện
+I	35	22	35	-1	0	1	2	999	0	Bùa bảo vệ sơ cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 8
+I	36	22	36	-1	0	1	2	999	0	Bùa bảo vệ trung cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 12
+I	37	22	37	-1	0	1	2	999	0	Bùa bảo vệ cao cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 14
+I	38	22	38	-1	0	1	2	999	0	Bùa bảo vệ siêu cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 16
+I	39	22	188	-1	0	1	2	999	0	Vé may mắn	Sử dụng để lật hình may mắn
+I	40	22	189	-1	0	1	2	999	0	Xu	
+I	41	22	190	-1	0	1	2	999	0	Xu khóa	
+I	42	22	191	-1	0	1	2	999	0	Lượng	
+I	43	22	43	-1	0	1	2	999	0	Đá cấp 9	Nguyên liệu nâng cấp vật phẩm
+I	44	22	44	-1	0	1	2	999	0	Xu khóa	Xu khóa
+I	45	22	44	-1	0	1	2	999	0	Đá cấp 11	Nguyên liệu nâng cấp vật phẩm
+I	46	22	44	-1	0	1	2	999	0	Đá cấp 12	Nguyên liệu nâng cấp vật phẩm
+I	47	24	45	-1	0	1	2	999	0	Tẩy Tủy Đan	Điều chỉnh lại toàn bộ điểm cường lực, nội lực, thân pháp, thể lực
+I	48	0	46	90200	1	1	0	1	60	Nón Lá	
+I	49	0	46	90200	2	13	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 1). Không còn phát cho người chơi.
+I	50	0	208	90700	1	21	0	1	60	Tử Kim Quan	
+I	51	0	47	90300	1	1	0	1	60	Khăn rằn	
+I	52	0	47	90300	2	13	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn rằn 1). Không còn phát cho người chơi.
+I	53	0	47	90300	4	21	0	1	60	Ngừng dùng	
+I	54	0	48	90400	1	1	0	1	60	Nón Âu Lạc	
+I	55	0	48	90400	2	13	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 1). Không còn phát cho người chơi.
+I	56	0	48	90400	4	21	0	1	60	Ngừng dùng	
+I	57	0	49	90800	1	1	0	1	60	Ngừng dùng	
+I	58	0	49	90800	2	13	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 1). Không còn phát cho người chơi.
+I	59	0	49	90800	4	21	0	1	60	Nón Tiên Phong	
+I	60	0	50	90900	1	51	0	1	60	Vòng Cốt Hổ	
+I	61	0	50	90900	2	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 8). Không còn phát cho người chơi.
+I	62	0	50	90900	4	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 9). Không còn phát cho người chơi.
+I	63	0	51	91000	1	51	0	1	60	Nón Đại Tướng	
+I	64	0	51	91000	2	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 8). Không còn phát cho người chơi.
+I	65	0	51	91000	4	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 9). Không còn phát cho người chơi.
+I	66	0	52	91100	1	1	0	1	60	Ngừng dùng	
+I	67	0	52	91100	2	13	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 1). Không còn phát cho người chơi.
+I	68	0	52	91100	4	21	0	1	60	Nón Hào Kiệt	
+I	69	0	52	91200	1	51	0	1	60	Mặt Nạ Ma Cà Rồng	
+I	70	0	53	91200	2	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Ma Cà Rồng 8). Không còn phát cho người chơi.
+I	71	0	53	91200	4	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Ma Cà Rồng 9). Không còn phát cho người chơi.
+I	72	0	55	91300	1	51	0	1	60	Mặt Nạ Xương	
+I	73	0	208	91300	2	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Xương 8). Không còn phát cho người chơi.
+I	74	0	208	91300	4	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Xương 9). Không còn phát cho người chơi.
+I	75	0	53	92000	1	51	0	1	60	Khăn Long Quân	
+I	76	0	55	92000	2	101	0	1	300	Ngừng dùng	
+I	77	0	55	92000	4	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn Long Quân). Không còn phát cho người chơi.
+I	78	0	56	92400	1	51	0	1	60	Vòng Anh Hùng	
+I	79	0	56	92400	2	101	0	1	300	Ngừng dùng	
+I	80	0	56	92400	4	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Anh Hùng). Không còn phát cho người chơi.
+I	81	0	57	92500	1	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	82	0	57	92500	2	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	83	0	57	92500	4	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	84	0	58	94000	1	101	0	1	300	Tiên Mão	
+I	85	0	58	94000	2	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Tiên Mão). Không còn phát cho người chơi.
+I	86	0	58	94000	4	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Tiên Mão). Không còn phát cho người chơi.
+I	87	0	59	94100	1	101	0	1	300	Ma Ấn	
+I	88	0	59	94100	2	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ma Ấn). Không còn phát cho người chơi.
+I	89	0	59	94100	4	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ma Ấn). Không còn phát cho người chơi.
+I	90	0	60	94200	1	101	0	1	300	Mặt Nạ Tử Thần	
+I	91	0	60	94200	2	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Tử Thần). Không còn phát cho người chơi.
+I	92	0	60	94200	4	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Tử Thần). Không còn phát cho người chơi.
+I	93	0	61	94300	1	101	0	1	300	Nón Thần Long	
+I	94	0	61	94300	2	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Thần Long). Không còn phát cho người chơi.
+I	95	0	61	94300	4	1	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Thần Long). Không còn phát cho người chơi.
+I	96	0	62	95200	1	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Trâm Cài Tóc). Không còn phát cho người chơi.
+I	97	0	62	95200	2	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Trâm Cài Tóc). Không còn phát cho người chơi.
+I	98	0	62	95200	4	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Trâm Cài Tóc). Không còn phát cho người chơi.
+I	99	0	63	95500	1	1	1	1	60	Khăn Vòng	
+I	100	0	63	95500	2	13	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn Vòng 1). Không còn phát cho người chơi.
+I	101	0	63	95500	4	21	1	1	60	Ngừng dùng	
+I	102	0	64	95700	1	1	1	1	60	Ngừng dùng	
+I	103	0	64	95700	2	13	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 1). Không còn phát cho người chơi.
+I	104	0	64	95700	4	21	1	1	60	Búi Tóc	
+I	105	0	65	95400	1	1	1	1	60	Nón Âu Lạc	
+I	106	0	65	95400	2	13	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 1). Không còn phát cho người chơi.
+I	107	0	65	95400	4	21	1	1	60	Ngừng dùng	
+I	108	0	66	95800	1	1	1	1	60	Ngừng dùng	
+I	109	0	66	95800	2	13	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 1). Không còn phát cho người chơi.
+I	110	0	66	95800	4	21	1	1	60	Nón Tiên Phong	
+I	111	0	67	95900	1	51	1	1	60	Vòng Cốt Hổ	
+I	112	0	67	95900	2	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 6). Không còn phát cho người chơi.
+I	113	0	67	95900	4	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 7). Không còn phát cho người chơi.
+I	114	0	68	96000	1	51	1	1	60	Nón Đại Tướng	
+I	115	0	68	96000	2	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 6). Không còn phát cho người chơi.
+I	116	0	68	96000	4	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 7). Không còn phát cho người chơi.
+I	117	0	69	96100	1	1	1	1	60	Ngừng dùng	
+I	118	0	69	96100	2	13	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 1). Không còn phát cho người chơi.
+I	119	0	69	96100	4	21	1	1	60	Nón Hào Kiệt	
+I	120	0	70	96200	1	51	1	1	60	Nón Ác Ma	
+I	121	0	70	96200	2	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Ác Ma 6). Không còn phát cho người chơi.
+I	122	0	70	96200	4	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Ác Ma 7). Không còn phát cho người chơi.
+I	123	0	71	96300	1	51	1	1	60	Nón Phù Thủy	
+I	124	0	71	96300	2	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Phù Thủy 6). Không còn phát cho người chơi.
+I	125	0	71	96300	4	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Phù Thủy 7). Không còn phát cho người chơi.
+I	126	0	72	97100	1	101	1	1	300	Ngừng dùng	
+I	127	0	72	97100	2	51	1	1	60	Mão Âu Cơ	
+I	128	0	66	95800	4	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 6). Không còn phát cho người chơi.
+I	129	0	73	97400	1	101	1	1	300	Ngừng dùng	
+I	130	0	73	97400	2	51	1	1	60	Vòng Anh Hùng	
+I	131	0	66	95800	4	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 7). Không còn phát cho người chơi.
+I	132	0	74	97500	1	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	133	0	74	97500	2	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	134	0	74	97500	4	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Noel). Không còn phát cho người chơi.
+I	135	0	75	98000	1	101	1	1	300	Tiên Mão	
+I	136	0	66	95800	2	83	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 8). Không còn phát cho người chơi.
+I	137	0	66	95800	4	93	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 9). Không còn phát cho người chơi.
+I	138	0	76	98100	1	101	1	1	300	Ma Ấn	
+I	139	0	65	95400	2	73	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 7). Không còn phát cho người chơi.
+I	140	0	65	95400	4	83	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 8). Không còn phát cho người chơi.
+I	141	0	77	98200	1	101	1	1	300	Mặt Nạ Tử Thần	
+I	142	0	68	96000	2	83	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 8). Không còn phát cho người chơi.
+I	143	0	68	96000	4	93	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 9). Không còn phát cho người chơi.
+I	144	0	78	98300	1	101	1	1	300	Nón Thần Long	
+I	145	0	67	95900	2	83	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 8). Không còn phát cho người chơi.
+I	146	0	67	95900	4	93	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 9). Không còn phát cho người chơi.
+I	147	1	79	70100	1	1	0	1	60	Áo Hào Kiệt	
+I	148	1	79	70100	2	16	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải 1). Không còn phát cho người chơi.
+I	149	1	82	70300	4	21	0	1	60	Giáp Tiên Phong	
+I	150	1	80	71400	1	1	0	1	60	Áo Chiến	
+I	151	1	80	71400	2	16	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 1). Không còn phát cho người chơi.
+I	152	1	80	71400	4	21	0	1	60	Ngừng dùng	
+I	153	1	81	70700	1	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 9). Không còn phát cho người chơi.
+I	154	1	81	70700	2	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 8). Không còn phát cho người chơi.
+I	155	1	81	70700	4	76	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 7). Không còn phát cho người chơi.
+I	156	1	82	70300	1	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 9). Không còn phát cho người chơi.
+I	157	1	82	70300	2	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 8). Không còn phát cho người chơi.
+I	158	1	82	70300	4	76	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 7). Không còn phát cho người chơi.
+I	159	1	83	71300	1	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 9). Không còn phát cho người chơi.
+I	160	1	83	71300	2	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 8). Không còn phát cho người chơi.
+I	161	1	83	71300	4	76	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 7). Không còn phát cho người chơi.
+I	162	1	84	71200	1	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 9). Không còn phát cho người chơi.
+I	163	1	84	71200	2	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 8). Không còn phát cho người chơi.
+I	164	1	84	71200	4	76	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 7). Không còn phát cho người chơi.
+I	165	1	85	71600	1	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 9). Không còn phát cho người chơi.
+I	166	1	85	71600	2	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 8). Không còn phát cho người chơi.
+I	167	1	85	71600	4	76	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 7). Không còn phát cho người chơi.
+I	168	1	86	71700	1	101	0	1	300	Ngừng dùng	
+I	169	1	86	71700	2	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 9). Không còn phát cho người chơi.
+I	170	1	86	71700	4	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 8). Không còn phát cho người chơi.
+I	171	1	87	71800	1	101	0	1	300	Ngừng dùng	
+I	172	1	87	71800	2	96	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Quỷ 9). Không còn phát cho người chơi.
+I	173	1	87	71800	4	86	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Quỷ 8). Không còn phát cho người chơi.
+I	174	1	88	72000	1	101	0	1	300	Ngừng dùng	
+I	175	1	88	72000	2	51	0	1	60	Áo Long Quân	
+I	176	1	85	71600	4	51	0	1	60	Ngừng dùng	
+I	177	1	89	72400	1	101	0	1	300	Ngừng dùng	
+I	178	1	89	72400	2	51	0	1	60	Áo Anh Hùng	
+I	179	1	84	71200	4	51	0	1	60	Giáp Đại Tướng	
+I	180	1	90	72500	1	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	181	1	90	72500	2	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	182	1	90	72500	4	1	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	183	1	91	74000	1	101	0	1	300	Tiên Bào	
+I	184	1	85	71600	2	66	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 6). Không còn phát cho người chơi.
+I	185	1	84	71200	4	66	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 6). Không còn phát cho người chơi.
+I	186	1	92	74100	1	101	0	1	300	Ma Giáp	
+I	187	1	86	71700	2	51	0	1	60	Áo Ma Cà Rồng	
+I	188	1	87	71800	4	51	0	1	60	Áo Quỷ	
+I	189	1	93	74200	1	101	0	1	300	Áo Tử Thần	
+I	190	1	86	71700	2	66	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 6). Không còn phát cho người chơi.
+I	191	1	87	71800	4	66	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Quỷ 6). Không còn phát cho người chơi.
+I	192	1	94	74300	1	101	0	1	300	Giáp Thần Long	
+I	193	1	86	71700	2	76	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 7). Không còn phát cho người chơi.
+I	194	1	87	71800	4	76	0	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Quỷ 7). Không còn phát cho người chơi.
+I	195	1	95	75100	1	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải). Không còn phát cho người chơi.
+I	196	1	95	75100	2	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải). Không còn phát cho người chơi.
+I	197	1	95	75100	4	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải). Không còn phát cho người chơi.
+I	198	1	96	75600	1	1	1	1	60	Áo Lụa	
+I	199	1	96	75600	2	16	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Lụa 1). Không còn phát cho người chơi.
+I	200	1	99	75400	4	21	1	1	60	Giáp Tiên Phong	
+I	201	1	97	76200	1	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 9). Không còn phát cho người chơi.
+I	202	1	97	76200	2	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 8). Không còn phát cho người chơi.
+I	203	1	97	76200	4	76	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 7). Không còn phát cho người chơi.
+I	204	1	98	75800	1	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 9). Không còn phát cho người chơi.
+I	205	1	98	75800	2	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 8). Không còn phát cho người chơi.
+I	206	1	98	75800	4	76	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 7). Không còn phát cho người chơi.
+I	207	1	99	75400	1	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 9). Không còn phát cho người chơi.
+I	208	1	99	75400	2	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 8). Không còn phát cho người chơi.
+I	209	1	99	75400	4	76	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 7). Không còn phát cho người chơi.
+I	210	1	100	76400	1	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 9). Không còn phát cho người chơi.
+I	211	1	100	76400	2	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 8). Không còn phát cho người chơi.
+I	212	1	100	76400	4	76	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 7). Không còn phát cho người chơi.
+I	213	1	101	76500	1	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 9). Không còn phát cho người chơi.
+I	214	1	101	76500	2	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 8). Không còn phát cho người chơi.
+I	215	1	101	76500	4	76	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 7). Không còn phát cho người chơi.
+I	216	1	102	75300	1	46	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 4). Không còn phát cho người chơi.
+I	217	1	102	75300	2	1	1	1	60	Áo Hào Kiệt	
+I	218	1	102	75300	4	16	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 1). Không còn phát cho người chơi.
+I	219	1	103	76600	1	101	1	1	300	Ngừng dùng	
+I	220	1	103	76600	2	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 9). Không còn phát cho người chơi.
+I	221	1	103	76600	4	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 8). Không còn phát cho người chơi.
+I	222	1	104	76700	1	101	1	1	300	Ngừng dùng	
+I	223	1	104	76700	2	96	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Phù Thủy 9). Không còn phát cho người chơi.
+I	224	1	104	76700	4	86	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Phù Thủy 8). Không còn phát cho người chơi.
+I	225	1	105	77100	1	101	1	1	300	Ngừng dùng	
+I	226	1	105	77100	2	51	1	1	60	Áo Âu Cơ	
+I	227	1	101	76500	4	51	1	1	60	Giáp Đại Tướng	
+I	228	1	106	77400	1	101	1	1	300	Ngừng dùng	
+I	229	1	106	77400	2	51	1	1	60	Giáp Anh Hùng	
+I	230	1	100	76400	4	51	1	1	60	Ngừng dùng	
+I	231	1	107	77500	1	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	232	1	107	77500	2	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	233	1	107	77500	4	1	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Noel). Không còn phát cho người chơi.
+I	234	1	108	78000	1	101	1	1	300	Tiên Y	
+I	235	1	100	76400	2	66	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 6). Không còn phát cho người chơi.
+I	236	1	101	76500	4	66	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Đại Tướng 6). Không còn phát cho người chơi.
+I	237	1	109	78100	1	101	1	1	300	Ma Giáp	
+I	238	1	104	76700	2	51	1	1	60	Áo Phù Thủy	
+I	239	1	103	76600	4	51	1	1	60	Áo Ma Cà Rồng	
+I	240	1	110	78200	1	101	1	1	300	Áo Tử Thần	
+I	241	1	104	76700	2	66	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Phù Thủy 6). Không còn phát cho người chơi.
+I	242	1	103	76600	4	66	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 6). Không còn phát cho người chơi.
+I	243	1	111	78300	1	101	1	1	300	Giáp Thần Long	
+I	244	1	103	76600	2	76	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Ma Cà Rồng 7). Không còn phát cho người chơi.
+I	245	1	104	76700	4	76	1	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Phù Thủy 7). Không còn phát cho người chơi.
+I	246	2	114	80000	1	1	2	1	60	Đao Đại Hiệp	
+I	247	2	120	81000	1	21	2	1	60	Chiến Đao	
+I	248	2	194	400000	1	21	2	1	60	Thiết Côn	
+I	249	2	195	82500	1	1	2	1	60	Chùy Gỗ	
+I	250	2	195	82500	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chùy Gỗ 1). Không còn phát cho người chơi.
+I	251	2	195	82500	4	21	2	1	60	Ngừng dùng	
+I	252	2	196	400200	1	1	2	1	60	Cành Gai	
+I	253	2	196	400200	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 1). Không còn phát cho người chơi.
+I	254	2	196	400200	4	21	2	1	60	Ngừng dùng	
+I	255	2	115	80200	1	1	2	1	60	Kiếm Hào Kiệt	
+I	256	2	197	400300	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 1). Không còn phát cho người chơi.
+I	257	2	197	400300	4	21	2	1	60	Vũ Phiến	
+I	258	2	198	400400	1	101	2	1	300	Ngừng dùng	
+I	259	2	198	400400	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hắc Chùy 9). Không còn phát cho người chơi.
+I	260	2	198	400400	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hắc Chùy 8). Không còn phát cho người chơi.
+I	261	2	122	81800	1	1	2	1	60	Rìu Âu Lạc	
+I	262	2	119	80800	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 1). Không còn phát cho người chơi.
+I	263	2	119	80800	4	21	2	1	60	Ngừng dùng	
+I	264	2	199	80900	1	1	2	1	60	Muôi Sắt	
+I	265	2	199	80900	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Muôi Sắt 1). Không còn phát cho người chơi.
+I	266	2	199	80900	4	21	2	1	60	Ngừng dùng	
+I	267	2	121	81100	1	21	2	1	60	Cự Chùy	
+I	268	2	121	81100	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 1). Không còn phát cho người chơi.
+I	269	2	121	81100	4	21	2	1	60	Ngừng dùng	
+I	270	2	200	400100	1	21	2	1	60	Lam Dù	
+I	271	2	200	400100	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Lam Dù 1). Không còn phát cho người chơi.
+I	272	2	200	400100	4	21	2	1	60	Ngừng dùng	
+I	273	2	123	82000	1	1	2	1	60	Ngư Tinh Kiếm	
+I	274	2	123	82000	2	11	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 1). Không còn phát cho người chơi.
+I	275	2	123	82000	4	21	2	1	60	Ngừng dùng	
+I	276	2	201	400500	1	101	2	1	300	Ngừng dùng	
+I	277	2	201	400500	2	51	2	1	60	Thanh Lam Đao	
+I	278	2	117	80600	1	51	2	1	60	Kiếm Đại Tướng	
+I	279	2	202	400900	1	101	2	1	300	Ngừng dùng	
+I	280	2	202	400900	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hỏa Phủ 9). Không còn phát cho người chơi.
+I	281	2	202	400900	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hỏa Phủ 8). Không còn phát cho người chơi.
+I	282	2	203	400600	1	101	2	1	300	Lôi Kiếm	
+I	283	2	118	80700	1	51	2	1	60	Xà Kiếm	
+I	284	2	204	400700	4	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 6). Không còn phát cho người chơi.
+I	285	2	204	400700	1	21	2	1	60	Cổ Kiếm	
+I	286	2	128	83100	1	51	2	1	60	Kiếm Anh Hùng	
+I	287	2	127	82800	1	51	2	1	60	Quỷ Vong Kiếm	
+I	288	2	207	401100	1	101	2	1	300	Hỏa Kiếm	
+I	289	2	205	400800	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 9). Không còn phát cho người chơi.
+I	290	2	205	400800	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 8). Không còn phát cho người chơi.
+I	291	2	129	83200	1	101	2	1	300	Ngừng dùng	
+I	292	2	129	83200	2	51	2	1	60	Băng Kiếm	Chế ở Pháp Sư từ 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh (từ cấp 51).
+I	293	2	204	400700	4	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 7). Không còn phát cho người chơi.
+I	294	2	130	89000	1	101	2	1	300	Ma Kiếm	
+I	295	2	204	400700	2	91	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 9). Không còn phát cho người chơi.
+I	296	2	204	400700	4	81	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 8). Không còn phát cho người chơi.
+I	297	2	131	89100	1	101	2	1	300	Tiên Kiếm	
+I	298	2	205	400800	2	61	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 6). Không còn phát cho người chơi.
+I	299	2	205	400800	4	51	2	1	60	Liệt Hỏa Đao	
+I	300	2	132	89200	1	101	2	1	300	Lưỡi Hái Tử Thần	
+I	301	2	205	400800	2	71	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 7). Không còn phát cho người chơi.
+I	302	2	202	400900	4	51	2	1	60	Hỏa Phủ	
+I	303	2	133	89300	1	101	2	1	300	Đao Thần Long	
+I	304	2	202	400900	2	71	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hỏa Phủ 7). Không còn phát cho người chơi.
+I	305	2	202	400900	4	61	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hỏa Phủ 6). Không còn phát cho người chơi.
+I	306	3	134	-1	1	1	2	1	60	Nhẫn Trơn	
+I	307	3	134	-1	2	9	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Trơn). Không còn phát cho người chơi.
+I	308	3	134	-1	4	9	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Trơn). Không còn phát cho người chơi.
+I	309	3	135	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1202). Không còn phát cho người chơi.
+I	310	3	135	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1202). Không còn phát cho người chơi.
+I	311	3	135	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1202). Không còn phát cho người chơi.
+I	312	3	136	-1	1	1	2	1	60	Nhẫn Hào Kiệt	
+I	313	3	136	-1	2	19	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Hào Kiệt). Không còn phát cho người chơi.
+I	314	3	136	-1	4	19	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Hào Kiệt). Không còn phát cho người chơi.
+I	315	3	137	-1	1	21	2	1	60	Nhẫn Đại Hiệp	
+I	316	3	137	-1	2	69	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Đại Hiệp). Không còn phát cho người chơi.
+I	317	3	137	-1	4	69	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Đại Hiệp). Không còn phát cho người chơi.
+I	318	3	138	-1	1	1	2	1	60	Nhẫn Âu Lạc	
+I	319	3	138	-1	2	29	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Âu Lạc). Không còn phát cho người chơi.
+I	320	3	138	-1	4	29	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Âu Lạc). Không còn phát cho người chơi.
+I	321	3	139	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1206). Không còn phát cho người chơi.
+I	322	3	139	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1206). Không còn phát cho người chơi.
+I	323	3	139	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1206). Không còn phát cho người chơi.
+I	324	3	140	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1207). Không còn phát cho người chơi.
+I	325	3	140	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1207). Không còn phát cho người chơi.
+I	326	3	140	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1207). Không còn phát cho người chơi.
+I	327	3	141	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1208). Không còn phát cho người chơi.
+I	328	3	141	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1208). Không còn phát cho người chơi.
+I	329	3	141	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1208). Không còn phát cho người chơi.
+I	330	3	142	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1209). Không còn phát cho người chơi.
+I	331	3	142	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1209). Không còn phát cho người chơi.
+I	332	3	142	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1209). Không còn phát cho người chơi.
+I	333	3	143	-1	1	21	2	1	60	Nhẫn Thái Cực	
+I	334	3	143	-1	2	39	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thái Cực). Không còn phát cho người chơi.
+I	335	3	143	-1	4	39	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thái Cực). Không còn phát cho người chơi.
+I	336	3	144	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1211). Không còn phát cho người chơi.
+I	337	3	144	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1211). Không còn phát cho người chơi.
+I	338	3	144	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1211). Không còn phát cho người chơi.
+I	339	3	145	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1212). Không còn phát cho người chơi.
+I	340	3	145	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1212). Không còn phát cho người chơi.
+I	341	3	145	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1212). Không còn phát cho người chơi.
+I	342	3	146	-1	1	21	2	1	60	Nhẫn Tiên Phong	
+I	343	3	146	-1	2	49	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Tiên Phong). Không còn phát cho người chơi.
+I	344	3	146	-1	4	49	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Tiên Phong). Không còn phát cho người chơi.
+I	345	3	147	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1214). Không còn phát cho người chơi.
+I	346	3	147	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1214). Không còn phát cho người chơi.
+I	347	3	147	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1214). Không còn phát cho người chơi.
+I	348	3	148	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1215). Không còn phát cho người chơi.
+I	349	3	148	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1215). Không còn phát cho người chơi.
+I	350	3	148	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1215). Không còn phát cho người chơi.
+I	351	3	149	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1216). Không còn phát cho người chơi.
+I	352	3	149	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1216). Không còn phát cho người chơi.
+I	353	3	149	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1216). Không còn phát cho người chơi.
+I	354	3	150	-1	1	51	2	1	60	Nhẫn Đại Tướng	
+I	355	3	150	-1	2	59	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Đại Tướng). Không còn phát cho người chơi.
+I	356	3	150	-1	4	59	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Đại Tướng). Không còn phát cho người chơi.
+I	357	3	151	-1	1	51	2	1	60	Anh Hùng Nhẫn	
+I	358	3	151	-1	2	109	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Anh Hùng Nhẫn). Không còn phát cho người chơi.
+I	359	3	151	-1	4	109	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Anh Hùng Nhẫn). Không còn phát cho người chơi.
+I	360	3	152	-1	1	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1219). Không còn phát cho người chơi.
+I	361	3	152	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1219). Không còn phát cho người chơi.
+I	362	3	152	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn 1219). Không còn phát cho người chơi.
+I	363	3	153	-1	1	51	2	1	60	Nhẫn Long Cơ	
+I	364	3	153	-1	2	99	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Long Cơ). Không còn phát cho người chơi.
+I	365	3	153	-1	4	99	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Long Cơ). Không còn phát cho người chơi.
+I	366	3	154	-1	1	51	2	1	60	Nhẫn Quỷ	
+I	367	3	154	-1	2	89	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Quỷ). Không còn phát cho người chơi.
+I	368	3	154	-1	4	89	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Quỷ). Không còn phát cho người chơi.
+I	369	3	155	-1	1	51	2	1	60	Nhẫn Ma Cà Rồng	
+I	370	3	155	-1	2	79	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Ma Cà Rồng). Không còn phát cho người chơi.
+I	371	3	155	-1	4	79	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Ma Cà Rồng). Không còn phát cho người chơi.
+I	372	3	156	-1	1	51	2	1	60	Nhẫn Chữ Thập	
+I	373	3	156	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Chữ Thập). Không còn phát cho người chơi.
+I	374	3	156	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Chữ Thập). Không còn phát cho người chơi.
+I	375	3	157	-1	0	21	2	1	60	Luyện Ngục Tầng 1	Đeo để đánh quái tại Luyện Ngục 1
+I	376	3	157	-1	2	1	2	1	30	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 1). Không còn phát cho người chơi.
+I	377	3	157	-1	4	1	2	1	30	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 1). Không còn phát cho người chơi.
+I	378	3	158	-1	1	159	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Băng Nhẫn). Không còn phát cho người chơi.
+I	379	3	158	-1	2	159	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Băng Nhẫn). Không còn phát cho người chơi.
+I	380	3	158	-1	4	159	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Băng Nhẫn). Không còn phát cho người chơi.
+I	381	3	159	-1	1	101	2	1	300	Tiên Nhẫn	
+I	382	3	159	-1	2	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Tiên Nhẫn). Không còn phát cho người chơi.
+I	383	3	159	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Tiên Nhẫn). Không còn phát cho người chơi.
+I	384	3	160	-1	1	101	2	1	300	Ma Nhẫn	
+I	385	3	160	-1	2	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ma Nhẫn). Không còn phát cho người chơi.
+I	386	3	160	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ma Nhẫn). Không còn phát cho người chơi.
+I	387	3	161	-1	1	101	2	1	300	Nhẫn Tử Thần	
+I	388	3	161	-1	2	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Tử Thần). Không còn phát cho người chơi.
+I	389	3	161	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Tử Thần). Không còn phát cho người chơi.
+I	390	3	162	-1	1	101	2	1	300	Nhẫn Thần Long	
+I	391	3	162	-1	2	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thần Long). Không còn phát cho người chơi.
+I	392	3	162	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thần Long). Không còn phát cho người chơi.
+I	393	4	163	130000	7	101	2	1	300	Cánh Tiên	
+I	394	4	163	130000	7	101	2	1	300	Cánh Tiên cấp 2	Cánh cấp 2, quà VIP 9.
+I	395	4	163	130000	7	101	2	1	300	Cánh Tiên cấp 3	Cánh cấp 3, quà VIP 10.
+I	396	4	164	130100	7	101	2	1	300	Cánh Quỷ	
+I	397	4	164	130100	7	101	2	1	300	Cánh Quỷ cấp 2	Cánh cấp 2, quà VIP 9.
+I	398	4	164	130100	7	101	2	1	300	Cánh Quỷ cấp 3	Cánh cấp 3, quà VIP 10.
+I	399	5	165	-1	1	101	2	1	300	Huyết Châu	
+I	400	5	165	-1	2	101	2	1	300	Huyết Châu	
+I	401	5	165	-1	4	101	2	1	300	Huyết Châu	
+I	402	3	157	-1	0	51	2	1	80	Luyện Ngục Tầng 2	Đeo để đánh quái tại Luyện Ngục 1, 2
+I	403	3	157	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 2). Không còn phát cho người chơi.
+I	404	3	157	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 2). Không còn phát cho người chơi.
+I	405	3	157	-1	0	51	2	1	120	Luyện Ngục Tầng 3	Đeo để đánh quái tại Luyện Ngục 1, 2, 3
+I	406	3	157	-1	2	1	2	1	120	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 3). Không còn phát cho người chơi.
+I	407	3	157	-1	4	1	2	1	120	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 3). Không còn phát cho người chơi.
+I	408	3	157	-1	0	101	2	1	150	Luyện Ngục Tầng 4	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4
+I	409	3	157	-1	2	1	2	1	240	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 4). Không còn phát cho người chơi.
+I	410	3	157	-1	4	1	2	1	240	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 4). Không còn phát cho người chơi.
+I	411	10	167	-1	0	1	2	999	0	Đá cấp 1	Nguyên liệu nâng cấp vật phẩm
+I	412	10	168	-1	0	1	2	999	0	Đá cấp 2	Nguyên liệu nâng cấp vật phẩm
+I	413	10	169	-1	0	1	2	999	0	Đá cấp 3	Nguyên liệu nâng cấp vật phẩm
+I	414	10	170	-1	0	1	2	999	0	Đá cấp 4	Nguyên liệu nâng cấp vật phẩm
+I	415	10	171	-1	0	1	2	999	0	Đá cấp 5	Nguyên liệu nâng cấp vật phẩm
+I	416	10	172	-1	0	1	2	999	0	Đá cấp 6	Nguyên liệu nâng cấp vật phẩm
+I	417	10	173	-1	0	1	2	999	0	Đá cấp 7	Nguyên liệu nâng cấp vật phẩm
+I	418	10	174	-1	0	1	2	999	0	Đá cấp 8	Nguyên liệu nâng cấp vật phẩm
+I	419	10	175	-1	0	1	2	999	0	Đá cấp 9	Nguyên liệu nâng cấp vật phẩm
+I	420	10	176	-1	0	1	2	999	0	Đá cấp 10	Nguyên liệu nâng cấp vật phẩm
+I	421	10	177	-1	0	1	2	999	0	Đá cấp 11	Nguyên liệu nâng cấp vật phẩm
+I	422	10	178	-1	0	1	2	999	0	Đá cấp 12	Nguyên liệu nâng cấp vật phẩm
+I	423	5	241	9302	7	1	2	1	0	Thú cưng Slime	Vật phẩm sự kiện
+I	424	5	239	9300	7	1	2	1	0	Thú cưng Chồn nhỏ	Vật phẩm sự kiện
+I	425	5	240	9301	7	1	2	1	0	Thú cưng Dơi nhỏ	Vật phẩm sự kiện
+I	426	5	241	9302	4	1	2	1	0	Ngừng dùng	Vật phẩm sự kiện
+I	427	7	210	9260	7	1	2	1	0	Tân binh Cờ Lau	Danh hiệu dành cho tân thủ Cờ Lau Loạn Thế.
+I	428	7	211	9261	7	1	2	1	0	Fan Cứng	Danh hiệu dành cho Fan Cứng của fanpage Cờ Lau Loạn Thế.
+I	429	7	213	9262	1	1	2	1	0	Streamer	Danh hiệu dành cho streamer của Cờ Lau Loạn Thế (colauloanthe.vn).
+I	430	7	214	9263	1	1	2	1	0	Cờ Lau Loạn Thế	Danh hiệu mang tên game Cờ Lau Loạn Thế.
+I	431	7	187	8	1	1	2	1	0	Danh hiệu 'Top 3' (ngừng dùng)	Danh hiệu cũ — ngừng dùng từ V37, không cấp nữa.
+I	432	22	192	-1	0	1	2	999	0	Túi vải cấp 1	Sử dụng để mở rộng hành trang thêm 6 ô trống
+I	433	22	193	-1	0	1	2	999	0	Túi vải cấp 2	Sử dụng để mở rộng hành trang thêm 6 ô trống
+I	434	0	46	90200	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 3). Không còn phát cho người chơi.
+I	435	0	47	90300	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn rằn 3). Không còn phát cho người chơi.
+I	436	0	48	90400	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 3). Không còn phát cho người chơi.
+I	437	0	49	90800	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 3). Không còn phát cho người chơi.
+I	438	0	52	91100	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 3). Không còn phát cho người chơi.
+I	439	0	46	90200	1	43	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 4). Không còn phát cho người chơi.
+I	440	0	47	90300	1	43	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn rằn 4). Không còn phát cho người chơi.
+I	441	0	48	90400	2	43	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 4). Không còn phát cho người chơi.
+I	442	0	49	90800	1	43	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 4). Không còn phát cho người chơi.
+I	443	0	52	91100	1	43	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 4). Không còn phát cho người chơi.
+I	444	0	48	90400	2	51	0	1	60	Ngừng dùng	
+I	445	0	46	90200	1	51	0	1	60	Ngừng dùng	
+I	446	0	49	90800	1	51	0	1	60	Ngừng dùng	
+I	447	0	50	90900	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 6). Không còn phát cho người chơi.
+I	448	0	51	91000	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 6). Không còn phát cho người chơi.
+I	449	0	53	91200	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Ma Cà Rồng 6). Không còn phát cho người chơi.
+I	450	0	208	91300	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Xương 6). Không còn phát cho người chơi.
+I	451	0	48	90400	2	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 6). Không còn phát cho người chơi.
+I	452	0	46	90200	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 6). Không còn phát cho người chơi.
+I	453	0	49	90800	1	63	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 6). Không còn phát cho người chơi.
+I	454	0	50	90900	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vòng Cốt Hổ 7). Không còn phát cho người chơi.
+I	455	0	51	91000	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Đại Tướng 7). Không còn phát cho người chơi.
+I	456	0	53	91200	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Ma Cà Rồng 7). Không còn phát cho người chơi.
+I	457	0	208	91300	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Mặt Nạ Xương 7). Không còn phát cho người chơi.
+I	458	0	48	90400	2	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 7). Không còn phát cho người chơi.
+I	459	0	46	90200	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 7). Không còn phát cho người chơi.
+I	460	0	49	90800	1	73	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 7). Không còn phát cho người chơi.
+I	461	0	64	95700	1	93	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 9). Không còn phát cho người chơi.
+I	462	0	64	95700	1	83	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 8). Không còn phát cho người chơi.
+I	463	0	53	91200	1	101	0	1	300	Ngừng dùng	
+I	464	0	208	91300	1	101	0	1	300	Ngừng dùng	
+I	465	0	48	90400	2	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 8). Không còn phát cho người chơi.
+I	466	0	46	90200	1	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 8). Không còn phát cho người chơi.
+I	467	0	49	90800	1	83	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 8). Không còn phát cho người chơi.
+I	468	0	65	95400	1	93	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 9). Không còn phát cho người chơi.
+I	469	0	64	95700	1	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 6). Không còn phát cho người chơi.
+I	470	0	64	95700	1	73	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 7). Không còn phát cho người chơi.
+I	471	0	65	95400	1	63	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 6). Không còn phát cho người chơi.
+I	472	0	48	90400	2	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 9). Không còn phát cho người chơi.
+I	473	0	46	90200	1	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 9). Không còn phát cho người chơi.
+I	474	0	49	90800	1	93	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 9). Không còn phát cho người chơi.
+I	475	0	63	95500	4	33	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn Vòng 3). Không còn phát cho người chơi.
+I	476	0	64	95700	4	33	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 3). Không còn phát cho người chơi.
+I	477	0	65	95400	4	33	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 3). Không còn phát cho người chơi.
+I	478	0	66	95800	4	33	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 3). Không còn phát cho người chơi.
+I	479	0	69	96100	4	33	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 3). Không còn phát cho người chơi.
+I	480	0	63	95500	4	43	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Khăn Vòng 4). Không còn phát cho người chơi.
+I	481	0	64	95700	4	43	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Búi Tóc 4). Không còn phát cho người chơi.
+I	482	0	65	95400	4	43	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Âu Lạc 4). Không còn phát cho người chơi.
+I	483	0	66	95800	4	43	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Tiên Phong 4). Không còn phát cho người chơi.
+I	484	0	69	96100	4	43	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Hào Kiệt 4). Không còn phát cho người chơi.
+I	485	0	66	95800	4	51	1	1	60	Ngừng dùng	
+I	486	0	65	95400	4	51	1	1	60	Ngừng dùng	
+I	487	0	64	95700	4	51	1	1	60	Ngừng dùng	
+I	488	0	70	96200	1	101	1	1	300	Ngừng dùng	
+I	489	0	71	96300	1	101	1	1	300	Ngừng dùng	
+I	490	0	70	96200	1	93	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Ác Ma 9). Không còn phát cho người chơi.
+I	491	0	71	96300	1	93	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Phù Thủy 9). Không còn phát cho người chơi.
+I	492	0	70	96200	4	83	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Ác Ma 8). Không còn phát cho người chơi.
+I	493	0	71	96300	4	83	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Phù Thủy 8). Không còn phát cho người chơi.
+I	494	1	102	75300	4	21	1	1	60	Ngừng dùng	
+I	495	1	79	70100	2	36	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải 3). Không còn phát cho người chơi.
+I	496	1	79	70100	2	46	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Vải 4). Không còn phát cho người chơi.
+I	497	1	96	75600	2	36	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Lụa 3). Không còn phát cho người chơi.
+I	498	1	96	75600	2	46	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Lụa 4). Không còn phát cho người chơi.
+I	499	1	80	71400	4	36	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 3). Không còn phát cho người chơi.
+I	500	1	80	71400	4	46	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 4). Không còn phát cho người chơi.
+I	501	1	102	75300	1	36	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Hào Kiệt 3). Không còn phát cho người chơi.
+I	502	1	81	70700	4	1	0	1	60	Áo Âu Lạc	
+I	503	1	81	70700	4	16	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 1). Không còn phát cho người chơi.
+I	504	1	81	70700	4	21	0	1	60	Ngừng dùng	
+I	505	1	81	70700	4	36	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 3). Không còn phát cho người chơi.
+I	506	1	81	70700	4	46	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 4). Không còn phát cho người chơi.
+I	507	1	81	70700	4	51	0	1	60	Ngừng dùng	
+I	508	1	81	70700	4	66	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 6). Không còn phát cho người chơi.
+I	509	1	98	75800	4	1	1	1	60	Áo Âu Lạc	
+I	510	1	98	75800	4	16	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 1). Không còn phát cho người chơi.
+I	511	1	98	75800	4	21	1	1	60	Ngừng dùng	
+I	512	1	98	75800	4	36	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 3). Không còn phát cho người chơi.
+I	513	1	98	75800	4	46	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 4). Không còn phát cho người chơi.
+I	514	1	98	75800	4	51	1	1	60	Ngừng dùng	
+I	515	1	98	75800	4	66	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Âu Lạc 6). Không còn phát cho người chơi.
+I	516	1	82	70300	4	51	0	1	60	Ngừng dùng	
+I	517	1	83	71300	4	1	0	1	60	Ngừng dùng	
+I	518	1	83	71300	4	16	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 1). Không còn phát cho người chơi.
+I	519	1	83	71300	4	21	0	1	60	Áo Thuật Sĩ	
+I	520	1	83	71300	4	36	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 3). Không còn phát cho người chơi.
+I	521	1	83	71300	4	46	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 4). Không còn phát cho người chơi.
+I	522	1	83	71300	4	51	0	1	60	Ngừng dùng	
+I	523	1	83	71300	4	66	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thuật Sĩ 6). Không còn phát cho người chơi.
+I	524	1	97	76200	4	1	1	1	60	Ngừng dùng	
+I	525	1	97	76200	4	16	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 1). Không còn phát cho người chơi.
+I	526	1	97	76200	4	21	1	1	60	Áo Thiếu Nữ	
+I	527	1	97	76200	4	36	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 3). Không còn phát cho người chơi.
+I	528	1	97	76200	4	46	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 4). Không còn phát cho người chơi.
+I	529	1	97	76200	4	51	1	1	60	Ngừng dùng	
+I	530	1	97	76200	4	66	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Thiếu Nữ 6). Không còn phát cho người chơi.
+I	531	1	82	70300	4	66	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 6). Không còn phát cho người chơi.
+I	532	1	99	75400	4	51	1	1	60	Ngừng dùng	
+I	533	1	99	75400	4	66	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Giáp Tiên Phong 6). Không còn phát cho người chơi.
+I	534	1	85	71600	4	1	0	1	60	Ngừng dùng	
+I	535	1	85	71600	4	16	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 1). Không còn phát cho người chơi.
+I	536	1	85	71600	4	21	0	1	60	Áo Da Thú	
+I	537	1	85	71600	4	36	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 3). Không còn phát cho người chơi.
+I	538	1	85	71600	4	46	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Da Thú 4). Không còn phát cho người chơi.
+I	539	1	100	76400	4	1	1	1	60	Ngừng dùng	
+I	540	1	100	76400	4	16	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 1). Không còn phát cho người chơi.
+I	541	1	100	76400	4	21	1	1	60	Áo Chiến	
+I	542	1	100	76400	4	36	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 3). Không còn phát cho người chơi.
+I	543	1	100	76400	4	46	1	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Áo Chiến 4). Không còn phát cho người chơi.
+I	544	2	204	400700	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 3). Không còn phát cho người chơi.
+I	545	2	204	400700	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 4). Không còn phát cho người chơi.
+I	546	2	197	400300	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 3). Không còn phát cho người chơi.
+I	547	2	197	400300	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 4). Không còn phát cho người chơi.
+I	548	2	124	82300	1	51	2	1	60	Kim Đao	
+I	549	2	197	400300	4	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 6). Không còn phát cho người chơi.
+I	550	2	197	400300	4	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 7). Không còn phát cho người chơi.
+I	551	2	197	400300	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 8). Không còn phát cho người chơi.
+I	552	2	197	400300	4	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Vũ Phiến 9). Không còn phát cho người chơi.
+I	553	2	196	400200	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 3). Không còn phát cho người chơi.
+I	554	2	196	400200	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 4). Không còn phát cho người chơi.
+I	555	2	125	82600	1	51	2	1	60	Ngũ Độc Trảo	
+I	556	2	196	400200	4	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 6). Không còn phát cho người chơi.
+I	557	2	196	400200	4	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 7). Không còn phát cho người chơi.
+I	558	2	196	400200	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 8). Không còn phát cho người chơi.
+I	559	2	196	400200	4	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cành Gai 9). Không còn phát cho người chơi.
+I	560	2	198	400400	1	51	2	1	60	Hắc Chùy	
+I	561	2	198	400400	1	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hắc Chùy 6). Không còn phát cho người chơi.
+I	562	2	198	400400	1	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Hắc Chùy 7). Không còn phát cho người chơi.
+I	563	2	119	80800	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 3). Không còn phát cho người chơi.
+I	564	2	119	80800	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 4). Không còn phát cho người chơi.
+I	565	2	119	80800	4	51	2	1	60	Chổi Chà	
+I	566	2	119	80800	4	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 6). Không còn phát cho người chơi.
+I	567	2	119	80800	4	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 7). Không còn phát cho người chơi.
+I	568	2	119	80800	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 8). Không còn phát cho người chơi.
+I	569	2	119	80800	4	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chổi Chà 9). Không còn phát cho người chơi.
+I	570	2	199	80900	2	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Muôi Sắt 3). Không còn phát cho người chơi.
+I	571	2	199	80900	2	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Muôi Sắt 4). Không còn phát cho người chơi.
+I	572	2	121	81100	2	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 3). Không còn phát cho người chơi.
+I	573	2	121	81100	2	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 4). Không còn phát cho người chơi.
+I	574	2	126	82700	1	51	2	1	60	Lưỡi Hái	
+I	575	2	121	81100	2	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 6). Không còn phát cho người chơi.
+I	576	2	121	81100	2	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 7). Không còn phát cho người chơi.
+I	577	2	121	81100	2	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 8). Không còn phát cho người chơi.
+I	578	2	121	81100	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cự Chùy 9). Không còn phát cho người chơi.
+I	579	2	123	82000	2	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 3). Không còn phát cho người chơi.
+I	580	2	123	82000	2	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 4). Không còn phát cho người chơi.
+I	581	2	116	80400	1	51	2	1	60	Hổ Đao	
+I	582	2	123	82000	2	61	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 6). Không còn phát cho người chơi.
+I	583	2	123	82000	2	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 7). Không còn phát cho người chơi.
+I	584	2	123	82000	2	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 8). Không còn phát cho người chơi.
+I	585	2	123	82000	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Ngư Tinh Kiếm 9). Không còn phát cho người chơi.
+I	586	2	195	82500	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chùy Gỗ 3). Không còn phát cho người chơi.
+I	587	2	195	82500	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Chùy Gỗ 4). Không còn phát cho người chơi.
+I	588	2	194	400000	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Thiết Côn 3). Không còn phát cho người chơi.
+I	589	2	194	400000	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Thiết Côn 4). Không còn phát cho người chơi.
+I	590	2	200	400100	4	31	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Lam Dù 3). Không còn phát cho người chơi.
+I	591	2	200	400100	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Lam Dù 4). Không còn phát cho người chơi.
+I	592	22	215	-1	0	1	2	999	0	Da Bậc 1	Nguyên liệu chế tạo Nón và Áo bậc 21
+I	593	22	216	-1	0	1	2	999	0	Da Bậc 2	Nguyên liệu chế tạo Nón và Áo bậc 51
+I	594	22	217	-1	0	1	2	999	0	Da Bậc 3	Nguyên liệu chế tạo Nón và Áo bậc 101
+I	595	22	218	-1	0	1	2	999	0	Da Bậc 4	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)
+I	596	22	219	-1	0	1	2	999	0	Da Bậc 5	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)
+I	597	22	220	-1	0	1	2	999	0	Da Bậc 6	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)
+I	598	22	221	-1	0	1	2	999	0	Quặng Bậc 1	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 21
+I	599	22	222	-1	0	1	2	999	0	Quặng Bậc 2	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 51
+I	600	22	223	-1	0	1	2	999	0	Quặng Bậc 3	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 101
+I	601	22	224	-1	0	1	2	999	0	Quặng Bậc 4	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)
+I	602	22	225	-1	0	1	2	999	0	Quặng Bậc 5	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)
+I	603	22	226	-1	0	1	2	999	0	Quặng Bậc 6	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)
+I	604	22	227	-1	0	1	2	999	0	Gỗ Bậc 1	Nguyên liệu chế tạo Áo và Vũ khí bậc 21
+I	605	22	228	-1	0	1	2	999	0	Gỗ Bậc 2	Nguyên liệu chế tạo Áo và Vũ khí bậc 51
+I	606	22	229	-1	0	1	2	999	0	Gỗ Bậc 3	Nguyên liệu chế tạo Áo và Vũ khí bậc 101
+I	607	22	230	-1	0	1	2	999	0	Gỗ Bậc 4	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)
+I	608	22	231	-1	0	1	2	999	0	Gỗ Bậc 5	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)
+I	609	22	232	-1	0	1	2	999	0	Gỗ Bậc 6	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)
+I	610	22	233	-1	0	1	2	999	0	Linh Thạch Bậc 1	Nguyên liệu chế tạo Nón và Nhẫn bậc 21
+I	611	22	234	-1	0	1	2	999	0	Linh Thạch Bậc 2	Nguyên liệu chế tạo Nón và Nhẫn bậc 51
+I	612	22	235	-1	0	1	2	999	0	Linh Thạch Bậc 3	Nguyên liệu chế tạo Nón và Nhẫn bậc 101
+I	613	22	236	-1	0	1	2	999	0	Linh Thạch Bậc 4	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)
+I	614	22	237	-1	0	1	2	999	0	Linh Thạch Bậc 5	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)
+I	615	22	238	-1	0	1	2	999	0	Linh Thạch Bậc 6	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)
+I	616	22	242	-1	0	1	2	999	0	Chuyển hoá trang bị sơ cấp	Chuyển cấp cường hoá của trang bị nguồn (tối đa +10) sang trang bị +0 cùng loại, bậc bằng hoặc cao hơn. Trang bị nhận bị khoá giao dịch. Dùng ở Pháp Sư: Nâng cấp, Chuyển hoá trang bị.
+I	617	22	243	-1	0	1	2	999	0	Chuyển hoá trang bị trung cấp	Chuyển cấp cường hoá của trang bị nguồn (tối đa +13) sang trang bị +0 cùng loại, bậc bằng hoặc cao hơn. Trang bị nhận bị khoá giao dịch. Dùng ở Pháp Sư: Nâng cấp, Chuyển hoá trang bị.
+I	618	22	244	-1	0	1	2	999	0	Chuyển hoá trang bị cao cấp	Chuyển cấp cường hoá của trang bị nguồn (tối đa +16) sang trang bị +0 cùng loại, bậc bằng hoặc cao hơn. Trang bị nhận bị khoá giao dịch. Dùng ở Pháp Sư: Nâng cấp, Chuyển hoá trang bị.
+I	619	22	328	-1	0	1	2	999	0	Túi vải cấp 3	Sử dụng để mở rộng hành trang thêm 6 ô trống. Dùng sau Túi vải cấp 2.
+I	620	22	329	-1	0	1	2	999	0	Túi vải cấp 4	Sử dụng để mở rộng hành trang thêm 6 ô trống. Dùng sau Túi vải cấp 3.
+I	621	22	330	-1	0	1	2	999	0	Túi vải cấp 5	Sử dụng để mở rộng hành trang thêm 6 ô trống, dùng nhiều lần tới tối đa 90 ô. Dùng sau Túi vải cấp 4.
+I	622	22	193	-1	0	1	2	1	0	Ngừng dùng	Mẫu giữ chỗ (túi vải cấp 6–8 cũ), không phát cho người chơi.
+I	623	22	193	-1	0	1	2	1	0	Ngừng dùng	Mẫu giữ chỗ (túi vải cấp 6–8 cũ), không phát cho người chơi.
+I	624	22	193	-1	0	1	2	1	0	Ngừng dùng	Mẫu giữ chỗ (túi vải cấp 6–8 cũ), không phát cho người chơi.
+I	625	22	25	-1	0	1	2	999	0	Thẻ tuần	Sử dụng để kích hoạt thẻ: mỗi ngày nhận quà trong 7 ngày.
+I	626	22	25	-1	0	1	2	999	0	Thẻ tháng	Sử dụng để kích hoạt thẻ: mỗi ngày nhận quà trong 30 ngày.
+I	627	5	239	-1	7	1	2	1	0	Thú cưng Linh Điểu	Thú cưng đồng hành, tăng sức tấn công và sinh lực.
+I	628	5	240	-1	7	1	2	1	0	Thú cưng Thần Ưng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.
+I	629	5	241	-1	7	1	2	1	0	Thú cưng Phượng Hoàng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.
+I	630	5	239	-1	7	1	2	1	0	Thú cưng Thần Long	Thú cưng đồng hành, tăng sức tấn công và sinh lực.
+I	631	7	210	-1	7	1	2	1	0	Danh hiệu VIP 1	Danh hiệu dành cho VIP 1.
+I	632	7	210	-1	7	1	2	1	0	Danh hiệu VIP 2	Danh hiệu dành cho VIP 2.
+I	633	7	210	-1	7	1	2	1	0	Danh hiệu VIP 3	Danh hiệu dành cho VIP 3.
+I	634	7	210	-1	7	1	2	1	0	Danh hiệu VIP 4	Danh hiệu dành cho VIP 4.
+I	635	7	210	-1	7	1	2	1	0	Danh hiệu VIP 5	Danh hiệu dành cho VIP 5.
+I	636	7	210	-1	7	1	2	1	0	Danh hiệu VIP 6	Danh hiệu dành cho VIP 6.
+I	637	7	210	-1	7	1	2	1	0	Danh hiệu VIP 7	Danh hiệu dành cho VIP 7.
+I	638	7	210	-1	7	1	2	1	0	Danh hiệu VIP 8	Danh hiệu dành cho VIP 8.
+I	639	7	210	-1	7	1	2	1	0	Danh hiệu VIP 9	Danh hiệu dành cho VIP 9.
+I	640	7	210	-1	7	1	2	1	0	Danh hiệu VIP 10	Danh hiệu dành cho VIP 10.
+I	641	7	210	-1	7	1	2	1	0	Danh hiệu mùa Bảo Điển 2	Danh hiệu mùa 2, phần thưởng cấp 30 của Bảo Điển Cao Cấp.
+I	642	29	12	-1	0	1	2	999	0	Rương nguyên liệu hiếm	Mở ra nhận ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ, nguyên liệu hiếm để chế cánh.
+I	643	2	197	400300	1	1	2	1	60	Ngừng dùng	
+I	644	2	199	80900	1	1	2	1	60	Ngừng dùng	
+I	645	24	319	-1	0	1	2	999	0	Tẩy Kinh Đan	Đặt lại toàn bộ kỹ năng về cấp 0 và hoàn trả toàn bộ điểm kỹ năng đã cộng.
+I	646	7	246	9264	0	1	2	1	0	Bá Chủ Hồng Giang	Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	647	7	247	9265	0	1	2	1	0	Bá Chủ Cửu Phong	Danh hiệu dành cho Chủ soái sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	648	7	248	9266	0	1	2	1	0	Bá Chủ Lạc Cốc	Danh hiệu dành cho Chủ soái sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	649	7	249	9267	0	1	2	1	0	Bá Chủ Bạch Nham	Danh hiệu dành cho Chủ soái sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	650	7	250	9268	0	1	2	1	0	Bá Chủ Phong Nguyên	Danh hiệu dành cho Chủ soái sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	651	7	251	9269	0	1	2	1	0	Bá Chủ Tiên Cốc	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	652	7	252	9270	0	1	2	1	0	Bá Chủ Tam Khê	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	653	7	253	9271	0	1	2	1	0	Bá Chủ Huyền Hồ	Danh hiệu dành cho Chủ soái sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	654	7	254	9272	0	1	2	1	0	Bá Chủ Nguyệt Đàm	Danh hiệu dành cho Chủ soái sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	655	7	255	9273	0	1	2	1	0	Bá Chủ Tân Trạch	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	656	7	256	9274	0	1	2	1	0	Bá Chủ Lam Lĩnh	Danh hiệu dành cho Chủ soái sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	657	7	257	9275	0	1	2	1	0	Bá Chủ Cổ Phong	Danh hiệu dành cho Chủ soái sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	658	7	258	9276	0	1	2	1	0	Hào Kiệt Hồng Giang	Danh hiệu dành cho thành viên sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	659	7	259	9277	0	1	2	1	0	Hào Kiệt Cửu Phong	Danh hiệu dành cho thành viên sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	660	7	260	9278	0	1	2	1	0	Hào Kiệt Lạc Cốc	Danh hiệu dành cho thành viên sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	661	7	261	9279	0	1	2	1	0	Hào Kiệt Bạch Nham	Danh hiệu dành cho thành viên sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	662	7	262	9280	0	1	2	1	0	Hào Kiệt Phong Nguyên	Danh hiệu dành cho thành viên sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	663	7	263	9281	0	1	2	1	0	Hào Kiệt Tiên Cốc	Danh hiệu dành cho thành viên sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	664	7	264	9282	0	1	2	1	0	Hào Kiệt Tam Khê	Danh hiệu dành cho thành viên sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	665	7	265	9283	0	1	2	1	0	Hào Kiệt Huyền Hồ	Danh hiệu dành cho thành viên sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	666	7	266	9284	0	1	2	1	0	Hào Kiệt Nguyệt Đàm	Danh hiệu dành cho thành viên sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	667	7	267	9285	0	1	2	1	0	Hào Kiệt Tân Trạch	Danh hiệu dành cho thành viên sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	668	7	268	9286	0	1	2	1	0	Hào Kiệt Lam Lĩnh	Danh hiệu dành cho thành viên sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	669	7	269	9287	0	1	2	1	0	Hào Kiệt Cổ Phong	Danh hiệu dành cho thành viên sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.
+I	670	8	270	-1	1	1	0	1	60	Giày Hào Kiệt	
+I	671	8	271	-1	1	1	0	1	60	Giày Chiến	
+I	672	8	272	-1	1	1	1	1	60	Giày Lụa	
+I	673	8	273	-1	2	1	1	1	60	Giày Hào Kiệt	
+I	674	8	274	-1	4	1	0	1	60	Giày Âu Lạc	
+I	675	8	275	-1	4	1	1	1	60	Giày Âu Lạc	
+I	676	8	276	-1	4	21	0	1	60	Giày Tiên Phong	
+I	677	8	277	-1	4	21	1	1	60	Giày Tiên Phong	
+I	678	8	278	-1	4	21	0	1	60	Giày Thuật Sĩ	
+I	679	8	279	-1	4	21	1	1	60	Giày Thiếu Nữ	
+I	680	8	280	-1	4	21	0	1	60	Giày Da Thú	
+I	681	8	281	-1	4	21	1	1	60	Giày Chiến	
+I	682	8	282	-1	2	51	0	1	60	Giày Long Quân	
+I	683	8	283	-1	2	51	0	1	60	Giày Anh Hùng	
+I	684	8	284	-1	4	51	0	1	60	Giày Đại Tướng	
+I	685	8	285	-1	2	51	0	1	60	Giày Ma Cà Rồng	
+I	686	8	286	-1	4	51	0	1	60	Giày Quỷ	
+I	687	8	287	-1	2	51	1	1	60	Giày Âu Cơ	
+I	688	8	288	-1	4	51	1	1	60	Giày Đại Tướng	
+I	689	8	289	-1	2	51	1	1	60	Giày Anh Hùng	
+I	690	8	290	-1	2	51	1	1	60	Giày Phù Thủy	
+I	691	8	291	-1	4	51	1	1	60	Giày Ma Cà Rồng	
+I	692	8	292	-1	1	101	0	1	300	Tiên Hài	
+I	693	8	293	-1	1	101	0	1	300	Ma Hài	
+I	694	8	294	-1	1	101	0	1	300	Giày Tử Thần	
+I	695	8	295	-1	1	101	0	1	300	Giày Thần Long	
+I	696	8	296	-1	1	101	1	1	300	Tiên Hài	
+I	697	8	297	-1	1	101	1	1	300	Ma Hài	
+I	698	8	298	-1	1	101	1	1	300	Giày Tử Thần	
+I	699	8	299	-1	1	101	1	1	300	Giày Thần Long	
+I	700	9	300	-1	1	1	2	1	60	Dây Chuyền Trơn	
+I	701	9	301	-1	1	1	2	1	60	Dây Chuyền Hào Kiệt	
+I	702	9	302	-1	1	1	2	1	60	Dây Chuyền Âu Lạc	
+I	703	9	303	-1	1	21	2	1	60	Dây Chuyền Đại Hiệp	
+I	704	9	304	-1	1	21	2	1	60	Dây Chuyền Thái Cực	
+I	705	9	305	-1	1	21	2	1	60	Dây Chuyền Tiên Phong	
+I	706	9	306	-1	1	51	2	1	60	Dây Chuyền Đại Tướng	
+I	707	9	307	-1	1	51	2	1	60	Dây Chuyền Anh Hùng	
+I	708	9	308	-1	1	51	2	1	60	Dây Chuyền Long Cơ	
+I	709	9	309	-1	1	51	2	1	60	Dây Chuyền Quỷ	
+I	710	9	310	-1	1	51	2	1	60	Dây Chuyền Ma Cà Rồng	
+I	711	9	311	-1	1	51	2	1	60	Dây Chuyền Chữ Thập	
+I	712	9	312	-1	1	101	2	1	300	Tiên Liên	
+I	713	9	313	-1	1	101	2	1	300	Ma Liên	
+I	714	9	314	-1	1	101	2	1	300	Dây Chuyền Tử Thần	
+I	715	9	315	-1	1	101	2	1	300	Dây Chuyền Thần Long	
+I	716	22	331	-1	0	1	2	9999	0	Lệnh bài Lôi Đài	Đổi ở Cửa hàng Lôi Đài trong Đấu Trường
+I	717	22	316	-1	0	1	2	999	0	Khai Linh Đan	Dùng ở Pháp Sư để Khai Linh linh thú
+I	718	22	317	-1	0	1	2	99	0	Tẩy Linh Phù	Xoá các dòng Khai Linh của linh thú
+I	719	22	318	-1	0	1	2	99	0	Định Linh Phù	Giữ lại dòng Khai Linh khi Tẩy Linh
+I	720	29	325	-1	0	51	2	99	0	Lam Thiết Bảo Rương	Mở ra ngẫu nhiên 1 trang bị +12 đúng hệ, đúng giới. Cấp 51 đến 100 ra trang bị cấp 51, từ cấp 101 ra trang bị cấp 101. 
+I	721	29	326	-1	0	101	2	99	0	Tử Kim Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 101 +14 đúng hệ, đúng giới.
+I	722	29	327	-1	0	101	2	99	0	Xích Long Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 101 +16 đúng hệ, đúng giới.
+I	723	7	332	9288	0	1	2	1	0	Vô địch Đấu trường	Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần. Hạn 7 ngày.
+I	724	7	333	9289	0	1	2	1	0	Á quân Đấu trường	Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần. Hạn 7 ngày.
+I	725	7	334	9290	0	1	2	1	0	Hạng ba Đấu trường	Danh hiệu dành cho người đạt hạng 3 Đấu trường trong tuần. Hạn 7 ngày.
+I	726	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài	Danh hiệu đổi ở Cửa hàng Lôi Đài. Hạn 30 ngày kể từ lúc mua.
+I	727	23	336	-1	0	1	2	99	0	Bùa Tự Động 1 giờ	Hỗ trợ tự động đánh quái. Dùng để cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn. Giờ chỉ trôi khi đang bật tự động.
+I	728	23	337	-1	0	1	2	99	0	Bùa Tự Động 8 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.
+I	729	23	338	-1	0	1	2	99	0	Bùa Tự Động 24 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.
+I	730	29	324	-1	0	0	2	99	0	Rương Đá Nâng Cấp	Mở ra ngẫu nhiên 1 đá cường hoá 6,7,8

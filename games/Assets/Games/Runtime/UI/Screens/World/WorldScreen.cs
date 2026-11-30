@@ -10,7 +10,8 @@ namespace Games.UI.Screens
     /// Màn trong game: vẽ bản đồ từ gói Map của server (<see cref="Enter"/>). Khi chưa nhận gói nào (client chưa nối
     /// server) màn đọc gói Map dựng sẵn <c>Resources/OfflineMap.bytes</c> (M1, <c>npm run export:maps</c>), nên luôn có
     /// bản đồ; gói của server tới sau thì thay. Joystick hoặc phím trái/phải cho nhân vật chạy, nút nhảy (Space, K, hoặc đẩy
-    /// joystick lên) để nhảy (<see cref="PlatformBody"/>); camera bám nhân vật như game.
+    /// joystick lên) để nhảy; đứng ở thang thì lên/xuống để bám và leo, trên thang sang ngang thì bước ra (<see cref="PlatformBody"/>);
+    /// camera bám nhân vật như game.
     /// </summary>
     public sealed class WorldScreen : UiScreen
     {
@@ -81,6 +82,7 @@ namespace Games.UI.Screens
             foreach (Transform child in viewport) UnityEngine.Object.Destroy(child.gameObject);
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, viewport));
             view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
+            MockWorld.Fill(hud.State, App.Character); // MOCK DATA: đồ, thư, chợ… giả khi chưa có server (Runtime/App/MockWorld.cs)
             hud.Show(App.Character, map);
             waiting.text = "Server không gửi lưới cho bản đồ này.";
             waiting.gameObject.SetActive(map.layout == null);
@@ -105,12 +107,16 @@ namespace Games.UI.Screens
                 view.Layout();
                 return;
             }
-            Vector2 move = hud.WindowOpen ? Vector2.zero : GameInput.Move;
+            // Cửa sổ HUD hoặc hộp thoại NPC đang mở: nhân vật đứng yên.
+            bool busy = hud.WindowOpen || (view.Entities?.Dialog?.Open ?? false);
+            Vector2 move = busy ? Vector2.zero : GameInput.Move;
             int dir = move.x > StickRun ? 1 : move.x < -StickRun ? -1 : 0;
             bool up = move.y > StickJump;
-            bool jump = !hud.WindowOpen && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
+            // Giữ lên/xuống (sqcf.e[0], e[1]): leo thang, bay; vừa đẩy lên hoặc bấm nhảy: bám thang nếu đứng ở thang, không thì nhảy.
+            int vertical = up ? -1 : move.y < -StickJump ? 1 : 0;
+            bool jump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
             stickUp = up;
-            view.Move(Time.deltaTime, dir, jump);
+            view.Move(Time.deltaTime, dir, vertical, jump);
             view.Follow();
         }
     }

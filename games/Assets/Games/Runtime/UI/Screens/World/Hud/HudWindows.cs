@@ -190,26 +190,26 @@ namespace Games.UI.Screens
                 ("Nhân vật", new (string, string, Action)[]
                 {
                     ("unclassified/i-char", "Nhân vật", () => hud.OpenSelf(0)),           // id 1 → com.g.e.sqca
-                    ("unclassified/i-title-badge", "Danh hiệu", () => Todo("Danh hiệu")),  // id 14
-                    ("unclassified/i-task", "Nhiệm vụ", () => Todo("Nhiệm vụ")),          // id 3 → com.g.e.sqir
+                    ("unclassified/i-title-badge", "Danh hiệu", Titles),                               // id 14 → com.g.r.sqa
+                    ("unclassified/i-task", "Nhiệm vụ", () => Quests()),                 // id 3 → com.g.e.sqir
                     ("unclassified/i-book", "Bảo điển", BaoDien),                          // id 8 → com.g.e.sqr
                 }),
                 ("Xã hội", new (string, string, Action)[]
                 {
-                    ("unclassified/i-friend", "Bạn bè", () => Todo("Bạn bè")),            // id 6 → com.g.e.sqbe
-                    ("unclassified/i-clan", "Sứ quân", () => Todo("Sứ quân")),            // id 12 → com.g.p.sqi
-                    ("unclassified/i-ctg", "Thế Giới", () => Todo("Trò chuyện")),         // id 5 → com.g.e.sqkb
-                    ("unclassified/i-social", "Cộng đồng", () => Todo("Cộng đồng")),       // id 16 → com.g.e.sqai
+                    ("unclassified/i-friend", "Bạn bè", Friends),                        // id 6 → com.g.e.sqbe
+                    ("unclassified/i-clan", "Sứ quân", () => Clan()),                     // id 12 → com.g.p.sqi
+                    ("unclassified/i-ctg", "Thế Giới", World),                           // id 5 → com.g.e.sqkb (HudWindowsB)
+                    ("unclassified/i-social", "Cộng đồng", Community),                      // id 16 → com.g.e.sqai (HudWindowsB)
                 }),
                 ("Thương quán", new (string, string, Action)[]
                 {
-                    ("unclassified/i-market", "Bảo Các", () => Todo("Bảo Các")),          // id 17
-                    ("ui/btn_topup", "Nạp Lượng", () => Todo("Nạp Lượng")),               // id 18, chỉ khi IAP bật → com.g.g.sqag
-                    ("unclassified/i-rank", "BXH", () => Todo("Bảng xếp hạng")),          // id 7 → c2s/1254
+                    ("unclassified/i-market", "Bảo Các", Market),                           // id 17 → Chợ trời com.g.e.sqdi [Suy luận] (HudWindowsB)
+                    ("ui/btn_topup", "Nạp Lượng", TopUp),                                    // id 18, chỉ khi IAP bật → com.g.g.sqag
+                    ("unclassified/i-rank", "BXH", Ranking),                              // id 7 → com.g.e.sqfr, c2s/1254 (HudWindowsB)
                 }),
                 ("Hệ thống", new (string, string, Action)[]
                 {
-                    ("unclassified/i-tutorial", "Cẩm nang", () => Todo("Cẩm nang")),      // id 9
+                    ("unclassified/i-tutorial", "Cẩm nang", Guide),                           // id 9 → com.g.e.sqbw (HudGuide)
                     ("unclassified/i-config", "Cài đặt", Settings),                        // id 13 → com.g.e.sqgn
                     ("unclassified/i-logout", "Đăng xuất", hud.AskLogout),                // id 10
                 }),

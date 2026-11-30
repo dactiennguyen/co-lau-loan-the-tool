@@ -261,6 +261,310 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 7e3040e96310942f38ed3f4f0627c8c2, type: 3}
   - key: unclassified/stamp_claimed
     sprite: {fileID: 21300000, guid: baff7cb80f3224b0d9f326cd3ddc6029, type: 3}
+  - key: ui/x1/input_bg
+    sprite: {fileID: 21300000, guid: 6b4839599c7a2417191553dea7380744, type: 3}
+  - key: ui/x1/icon_fb_page
+    sprite: {fileID: 21300000, guid: 08fc8ba8342d840e7a5958beeeb1d33d, type: 3}
+  - key: ui/x1/icon_fb_group
+    sprite: {fileID: 21300000, guid: 1c5e6b517897642d6850b55902b056ed, type: 3}
+  - key: ui/x1/icon_zalo
+    sprite: {fileID: 21300000, guid: 6030dfbaeaec7484e9cfa974bd7c03d4, type: 3}
+  - key: ui/x1/icon_social
+    sprite: {fileID: 21300000, guid: dca56ad3eab924f5d8374e5afca2f32b, type: 3}
+  - key: unclassified/rank_medal_1
+    sprite: {fileID: 21300000, guid: b73fc16cdf6414ff19255c22ee5d1b86, type: 3}
+  - key: unclassified/rank_medal_2
+    sprite: {fileID: 21300000, guid: 65fe8a04d11f842d391cc392fd5bffa1, type: 3}
+  - key: unclassified/rank_medal_3
+    sprite: {fileID: 21300000, guid: 8e98be78cb92b45a99480ba6992a7a96, type: 3}
+  - key: ui/x1/row_card_selected
+    sprite: {fileID: 21300000, guid: 58ee84874ab43489da2d96487d0186cf, type: 3}
+  - key: ui/x1/list_selection
+    sprite: {fileID: 21300000, guid: b844aac0a9ecd45a1af51ab8330cd64c, type: 3}
+  - key: ui/btn_yellow
+    sprite: {fileID: 21300000, guid: f4b0e8e455db14f3a886374fc7c63c3d, type: 3}
+  - key: ui/btn_yellow_disabled
+    sprite: {fileID: 21300000, guid: 7487d549611ec42a289b86aebd2a4d69, type: 3}
+  - key: ui/gift_label_plum
+    sprite: {fileID: 21300000, guid: 1f029bf08247b48ea904bf0183e49611, type: 3}
+  - key: ui/gift_row
+    sprite: {fileID: 21300000, guid: 5cac5bcb7b2b94a04b364b55048506ae, type: 3}
+  - key: ui/gift_row_dim
+    sprite: {fileID: 21300000, guid: 9bea7dbb550854a9992456ef6ae209d7, type: 3}
+  - key: ui/gift_row_sel
+    sprite: {fileID: 21300000, guid: 21490aa4be7af4361942e7fbf87a485f, type: 3}
+  - key: ui/gift_pack_gold
+    sprite: {fileID: 21300000, guid: 9b9e7165891544e0db4c7972d6129f4b, type: 3}
+  - key: ui/gift_pack_plum
+    sprite: {fileID: 21300000, guid: d0ca8c86a2c7643ef800d1da095e06e2, type: 3}
+  - key: ui/gift_medal
+    sprite: {fileID: 21300000, guid: c6a16aa3990b34a3c9fe30926e86c433, type: 3}
+  - key: ui/gift_ic_ma_qua_big
+    sprite: {fileID: 21300000, guid: 08c027d70a1f7461b8b7558269b20557, type: 3}
+  - key: ui/gift_input
+    sprite: {fileID: 21300000, guid: 2e22f48a188c24bef923a2382e0cf5bd, type: 3}
+  - key: unclassified/battle_skill
+    sprite: {fileID: 21300000, guid: a4343a7e05e954ce0aeaae6128d366f2, type: 3}
+  - key: unclassified/chess_piece_0
+    sprite: {fileID: 21300000, guid: d181f60e6899c4cbfa35f318ddf5d5de, type: 3}
+  - key: unclassified/chess_piece_1
+    sprite: {fileID: 21300000, guid: 2448411adfe1e443683b7e6eb6fa3aae, type: 3}
+  - key: unclassified/chess_piece_2
+    sprite: {fileID: 21300000, guid: f29e7a355e38543c4b1ddbecf66ed42c, type: 3}
+  - key: unclassified/chess_piece_3
+    sprite: {fileID: 21300000, guid: c1041c430663942e083ec5f194d58b95, type: 3}
+  - key: unclassified/chess_piece_4
+    sprite: {fileID: 21300000, guid: eafb5b6d2accf48e9a228908efbd8177, type: 3}
+  - key: unclassified/chess_piece_5
+    sprite: {fileID: 21300000, guid: b1f5aa1aa9bd44697ba61e552d683bc9, type: 3}
+  - key: unclassified/chess_piece_6
+    sprite: {fileID: 21300000, guid: 86f1a09f3e53c4ef9bdc0b031ffd5605, type: 3}
+  - key: unclassified/chess_piece_7
+    sprite: {fileID: 21300000, guid: 8b990092c79c1454ba7ab7e3ddad4417, type: 3}
+  - key: unclassified/chess_piece_8
+    sprite: {fileID: 21300000, guid: 47cb9c269df5d44ebb842c4e84fbd7b3, type: 3}
+  - key: items/i175
+    sprite: {fileID: 21300000, guid: a47fcfcae871a414b9e4c19e3cfca243, type: 3}
+  - key: items/i173
+    sprite: {fileID: 21300000, guid: 9e643d54d1398495e8ac5bec977982ac, type: 3}
+  - key: items/i172
+    sprite: {fileID: 21300000, guid: 929539db7467e40848c27e8fe5df7131, type: 3}
+  - key: items/i171
+    sprite: {fileID: 21300000, guid: 8338bca5a34a74e8ba9c20a3a60039e5, type: 3}
+  - key: items/i44
+    sprite: {fileID: 21300000, guid: dc7fed96d7f9c41898e60496e0c880fb, type: 3}
+  - key: items/i7
+    sprite: {fileID: 21300000, guid: 834f0f1116c9f4bcc87d1b3f78c4a5fe, type: 3}
+  - key: items/i0
+    sprite: {fileID: 21300000, guid: b4e304755ab6243ba8b30ebba9845553, type: 3}
+  - key: items/i1
+    sprite: {fileID: 21300000, guid: 83f8dc0be47f149baa69611a43988043, type: 3}
+  - key: items/i243
+    sprite: {fileID: 21300000, guid: 7a8fbf70f8b594f2d8ea7230c6273e4c, type: 3}
+  - key: items/i43
+    sprite: {fileID: 21300000, guid: 5fecb3b3b83f046d79267d71c7cc8592, type: 3}
+  - key: items/i36
+    sprite: {fileID: 21300000, guid: ce388944916ad447cbca72014d5055e2, type: 3}
+  - key: unclassified/battle_bag
+    sprite: {fileID: 21300000, guid: 668b2a6fde4494f8992e89bbb1d10be2, type: 3}
+  - key: unclassified/battle_surrender
+    sprite: {fileID: 21300000, guid: 595c32a5573424af8bc35361770c8c9b, type: 3}
+  - key: unclassified/guide_fx_firesword
+    sprite: {fileID: 21300000, guid: acd33145ba59d4a3dad1b05a2fecec66, type: 3}
+  - key: unclassified/i-chest-1
+    sprite: {fileID: 21300000, guid: 68c102114bd2c447aacb66d792ec7b74, type: 3}
+  - key: unclassified/i-forge
+    sprite: {fileID: 21300000, guid: 41d3095da1b6747a195b4958ab610068, type: 3}
+  - key: unclassified/i-giftcode
+    sprite: {fileID: 21300000, guid: 6fb232413abb74e0499dfc02e898199d, type: 3}
+  - key: unclassified/i-loidai
+    sprite: {fileID: 21300000, guid: fbd2afe41da9f4bc8b46b437bdbd036d, type: 3}
+  - key: unclassified/i-mail-2
+    sprite: {fileID: 21300000, guid: bbd3465504a644cba916703a3b7483ea, type: 3}
+  - key: unclassified/i-map
+    sprite: {fileID: 21300000, guid: 52efd5b678bbd4ae2abe081f596f8bb8, type: 3}
+  - key: unclassified/i-pet
+    sprite: {fileID: 21300000, guid: 781fce771898c49f084887aebd02066a, type: 3}
+  - key: unclassified/i-transmute
+    sprite: {fileID: 21300000, guid: 8279b3ac0317346a6a950b7db6464771, type: 3}
+  - key: unclassified/icon06
+    sprite: {fileID: 21300000, guid: 3b6d6812ff3d2400cb5db395844801ef, type: 3}
+  - key: ui/x1/btn_yellow
+    sprite: {fileID: 21300000, guid: 5f298dd4f4eda48fe8379519c23c7330, type: 3}
+  - key: ui/x1/btn_red
+    sprite: {fileID: 21300000, guid: 62b596f40e4bb4a32b3f9935a8ea7b07, type: 3}
+  - key: ui/x1/btn_green
+    sprite: {fileID: 21300000, guid: 4abeb8d516cf44036a969c4bbf7661d8, type: 3}
+  - key: ui/popup_panel
+    sprite: {fileID: 21300000, guid: 36b0e33f78e7448f1b5b6c9c6df4ffed, type: 3}
+  - key: ui/popup_item_normal
+    sprite: {fileID: 21300000, guid: 332a24af0e120415796e7374328f4649, type: 3}
+  - key: ui/sq_icon_fund
+    sprite: {fileID: 21300000, guid: d7b5c6f6817e94f2a8595172b604b822, type: 3}
+  - key: ui/sq_icon_merit
+    sprite: {fileID: 21300000, guid: 52b952630a2f749a385e7f5d74e2e50d, type: 3}
+  - key: ui/sq_icon_prestige
+    sprite: {fileID: 21300000, guid: 62f0ee20bf852411f9fe90c8f48c91c1, type: 3}
+  - key: ui/sq_act_raid
+    sprite: {fileID: 21300000, guid: 67540f006ae9a4d70bb7bea574920220, type: 3}
+  - key: ui/sq_act_boss
+    sprite: {fileID: 21300000, guid: 9b5408f3a0e2045e484c408b26357831, type: 3}
+  - key: unclassified/online
+    sprite: {fileID: 21300000, guid: 5151631939ff944f280fbc5ea7692b6c, type: 3}
+  - key: unclassified/stat8_offline
+    sprite: {fileID: 21300000, guid: 58442c7bbc7374e86968001f9d7b5348, type: 3}
+  - key: skills/skill1
+    sprite: {fileID: 21300000, guid: 4fc4e1968b8f34dbdaba7aa63e2575f8, type: 3}
+  - key: skills/skill2
+    sprite: {fileID: 21300000, guid: 0185a8f2554c34216b0a667bfb318703, type: 3}
+  - key: skills/skill4
+    sprite: {fileID: 21300000, guid: 2bb57538c298d49dfa7588b218990be4, type: 3}
+  - key: ui/sq_flag_0
+    sprite: {fileID: 21300000, guid: 4d368056e2ef4431589244b44904ae29, type: 3}
+  - key: ui/sq_flag_1
+    sprite: {fileID: 21300000, guid: 9f750dac7dcef4692be01efe18b5d265, type: 3}
+  - key: ui/sq_flag_2
+    sprite: {fileID: 21300000, guid: d6aba974b8fd444fdbc3fd577d3235ea, type: 3}
+  - key: ui/sq_flag_3
+    sprite: {fileID: 21300000, guid: 0e7154ff078344d6e90b96ed73264cff, type: 3}
+  - key: ui/sq_flag_4
+    sprite: {fileID: 21300000, guid: 8e8cd0a6adc6040a4b9fc7588e248ccc, type: 3}
+  - key: ui/sq_flag_5
+    sprite: {fileID: 21300000, guid: 0b79fba3991bf4d278f9c4a96958f910, type: 3}
+  - key: ui/sq_flag_6
+    sprite: {fileID: 21300000, guid: 25c0f04f0f57d40569bec0bec81c86d6, type: 3}
+  - key: ui/sq_flag_7
+    sprite: {fileID: 21300000, guid: 18b24e31502244683a8046227513a8d1, type: 3}
+  - key: unclassified/iap_card
+    sprite: {fileID: 21300000, guid: 247a5aa2d895f41f9a2ad2343161ee0d, type: 3}
+  - key: unclassified/iap_card_hot
+    sprite: {fileID: 21300000, guid: 5cc9d303537814dfb9b11d828255a769, type: 3}
+  - key: unclassified/iap_card_off
+    sprite: {fileID: 21300000, guid: 0bcf65c182e1c4bf68da64b379d34aeb, type: 3}
+  - key: unclassified/iap_ribbon
+    sprite: {fileID: 21300000, guid: e18773090198249a581cd5173593f8eb, type: 3}
+  - key: unclassified/iap_bonus
+    sprite: {fileID: 21300000, guid: 2bae95fe05f4f4b0f98039b39e7f71f7, type: 3}
+  - key: unclassified/iap_pile_1
+    sprite: {fileID: 21300000, guid: e10f23393ca2340c58e96a88ef28904e, type: 3}
+  - key: unclassified/iap_pile_2
+    sprite: {fileID: 21300000, guid: eafbf1112b5ef4cd29a4b37432fd2062, type: 3}
+  - key: unclassified/iap_pile_3
+    sprite: {fileID: 21300000, guid: b209b1d89db6f45a79cd15a17670531b, type: 3}
+  - key: unclassified/iap_pile_4
+    sprite: {fileID: 21300000, guid: 162f9687d2fc44f289006f0dd5a558b4, type: 3}
+  - key: unclassified/iap_pile_5
+    sprite: {fileID: 21300000, guid: 3b8dfb8f1de464317abe006ecaec87a5, type: 3}
+  - key: unclassified/iap_pile_6
+    sprite: {fileID: 21300000, guid: 0bd2312cb8bc24e6499f58b1f3d9a445, type: 3}
+  - key: items/i210
+    sprite: {fileID: 21300000, guid: 5ab664d890c344a5092b21d812a7a784, type: 3}
+  - key: items/i211
+    sprite: {fileID: 21300000, guid: f0f43220d2f174419a48a01ffc6944f2, type: 3}
+  - key: items/i214
+    sprite: {fileID: 21300000, guid: ad789dec0f1524fd09f60aff1768a752, type: 3}
+  - key: items/i246
+    sprite: {fileID: 21300000, guid: 938871b7096ff40c58ac2d2a93d0c3e7, type: 3}
+  - key: items/i258
+    sprite: {fileID: 21300000, guid: 6db600ef4a1414dc7976e92b711e2bdf, type: 3}
+  - key: items/i332
+    sprite: {fileID: 21300000, guid: 5957b454b21dd4332be471ce7ee80942, type: 3}
+  - key: items/i335
+    sprite: {fileID: 21300000, guid: 2f9309e39ec94410fb3ba671f750f9af, type: 3}
+  - key: unclassified/lock2
+    sprite: {fileID: 21300000, guid: 60ff85a69881c4a148b4e39f641c7b14, type: 3}
+  - key: ui/gift_title_orange
+    sprite: {fileID: 21300000, guid: 4c9969d5af90348238ea30ad7c71be9b, type: 3}
+  - key: ui/gift_title_red
+    sprite: {fileID: 21300000, guid: 8cba36fe7802d4cd193b6dcb604f962c, type: 3}
+  - key: ui/gift_card_off
+    sprite: {fileID: 21300000, guid: 8af8b15c8209a4e2ba3aa89440a4328b, type: 3}
+  - key: ui/gift_card_lock
+    sprite: {fileID: 21300000, guid: 45b73ceb900034dca86d019f2bb30a6f, type: 3}
+  - key: ui/gift_bar_track
+    sprite: {fileID: 21300000, guid: 432ebaf6646234e6083bcd890a669251, type: 3}
+  - key: ui/gift_bar_fill
+    sprite: {fileID: 21300000, guid: dd6ba9b99d439405daf3bde6024e8a3c, type: 3}
+  - key: ui/gift_column_red
+    sprite: {fileID: 21300000, guid: d13a75b6ee46143e8aad3b2ce8aefc9b, type: 3}
+  - key: ui/gift_price_tab
+    sprite: {fileID: 21300000, guid: 961751456ba4646659473d0d8ab3c0a7, type: 3}
+  - key: ui/btn_red
+    sprite: {fileID: 21300000, guid: 45ccf2bca748744c8bb4e4dcfbe9ddbc, type: 3}
+  - key: ui/btn_plum
+    sprite: {fileID: 21300000, guid: 27e24bc9a85a54a3bb21225b896e53a8, type: 3}
+  - key: ui/chat_ch_all
+    sprite: {fileID: 21300000, guid: 288dd28759e624fcaa9ac7199782bc8d, type: 3}
+  - key: ui/chat_ch_near
+    sprite: {fileID: 21300000, guid: c83759907ec73478e91b7ad59cd1b83c, type: 3}
+  - key: ui/chat_ch_world
+    sprite: {fileID: 21300000, guid: 5b9b2f1c0b0f74931b571250ab812f29, type: 3}
+  - key: ui/chat_ch_clan
+    sprite: {fileID: 21300000, guid: 97777d2ae99d14e0ea8b244ebf89d2d7, type: 3}
+  - key: ui/chat_ch_private
+    sprite: {fileID: 21300000, guid: 2264f738cf27b451b96f27bf30be7eca, type: 3}
+  - key: ui/chat_ch_system
+    sprite: {fileID: 21300000, guid: 7b1e6509fbe5341939e9dc46e6d5a3e6, type: 3}
+  - key: ui/x1/icon_next
+    sprite: {fileID: 21300000, guid: 793d537a2354b40faa31f8371415f6ad, type: 3}
+  - key: ui/x1/icon_prev
+    sprite: {fileID: 21300000, guid: 86f5777c8387e41b6afaaac90dd2dde8, type: 3}
+  - key: items/i188
+    sprite: {fileID: 21300000, guid: c5405fe93da0a4a3ca56d152e2f9bbe6, type: 3}
+  - key: ui/x1/bar_prestige
+    sprite: {fileID: 21300000, guid: b111ed5afd168496a8f14674a8fc4004, type: 3}
+  - key: ui/sq_banner_0
+    sprite: {fileID: 21300000, guid: 445aa640833244158b4efe1c35b7a533, type: 3}
+  - key: ui/sq_tag_0
+    sprite: {fileID: 21300000, guid: 79ecdf1f108ef44e8879433675a78c83, type: 3}
+  - key: ui/sq_banner_1
+    sprite: {fileID: 21300000, guid: b3180880baa174ae08bb86a1d4eab020, type: 3}
+  - key: ui/sq_tag_1
+    sprite: {fileID: 21300000, guid: b568de1830e214d9b8874bc6b5059c66, type: 3}
+  - key: ui/sq_banner_2
+    sprite: {fileID: 21300000, guid: d64fa9fae07e94a968fc8b88cfe66caa, type: 3}
+  - key: ui/sq_tag_2
+    sprite: {fileID: 21300000, guid: 592839795cf604b2c9ebec9586163451, type: 3}
+  - key: ui/sq_banner_3
+    sprite: {fileID: 21300000, guid: e18b77a8009b34ce192d4900c95b95e8, type: 3}
+  - key: ui/sq_tag_3
+    sprite: {fileID: 21300000, guid: 61f970cc8a83c42709971afac4b12294, type: 3}
+  - key: ui/sq_banner_4
+    sprite: {fileID: 21300000, guid: 2f41e31acd18948debe5c51afaef6ff3, type: 3}
+  - key: ui/sq_tag_4
+    sprite: {fileID: 21300000, guid: 423f27d5f8b2d4234b1426f90eb5d94b, type: 3}
+  - key: ui/sq_banner_5
+    sprite: {fileID: 21300000, guid: f2aa50476da6b4cd6b12964090f4503a, type: 3}
+  - key: ui/sq_tag_5
+    sprite: {fileID: 21300000, guid: 678f4254ffbe44f7ba47362aa234c4a1, type: 3}
+  - key: ui/sq_banner_6
+    sprite: {fileID: 21300000, guid: 3aee487b61d224e6582ec4bc99868f4a, type: 3}
+  - key: ui/sq_tag_6
+    sprite: {fileID: 21300000, guid: 510ccf2cba149450a88a59da7d96a3b0, type: 3}
+  - key: ui/sq_banner_7
+    sprite: {fileID: 21300000, guid: cc2d32511de914dd082745641e017cd6, type: 3}
+  - key: ui/sq_tag_7
+    sprite: {fileID: 21300000, guid: c7f8ba70415a749b1a9eaacc771cf01c, type: 3}
+  - key: ui/sq_role_0
+    sprite: {fileID: 21300000, guid: 1732810b434464db1870a002b9d11ebb, type: 3}
+  - key: ui/sq_role_1
+    sprite: {fileID: 21300000, guid: c4d1c21fe29774c90a0355e05fb0ad46, type: 3}
+  - key: ui/sq_role_2
+    sprite: {fileID: 21300000, guid: 2ddfd028fe2c4456a9d845e11c367d15, type: 3}
+  - key: ui/sq_role_3
+    sprite: {fileID: 21300000, guid: fdd3cb88e38314f8ba9be39a5d9b3f17, type: 3}
+  - key: ui/sq_role_4
+    sprite: {fileID: 21300000, guid: 6502fb2d533c148f790aeae7749b6873, type: 3}
+  - key: ui/sq_goal_1
+    sprite: {fileID: 21300000, guid: f7d77627478b245438f276c59e5acf72, type: 3}
+  - key: ui/sq_goal_2
+    sprite: {fileID: 21300000, guid: 8d6cc3bd02a1d40d8880c7bccc49cd12, type: 3}
+  - key: ui/sq_goal_3
+    sprite: {fileID: 21300000, guid: 6588dc09f499746a4bae42ac3253f2dd, type: 3}
+  - key: vfx/battle/9260
+    sprite: {fileID: 21300000, guid: a3b533525331645998d0bdf759fb1289, type: 3}
+  - key: vfx/battle/9261
+    sprite: {fileID: 21300000, guid: 787c7fc67e7ea41efb336611f4910399, type: 3}
+  - key: vfx/battle/9262
+    sprite: {fileID: 21300000, guid: f5801393037894c819cd75c550387ca9, type: 3}
+  - key: vfx/battle/9263
+    sprite: {fileID: 21300000, guid: f2da6eef5c19f4a3c971303e596dc587, type: 3}
+  - key: vfx/battle/9264
+    sprite: {fileID: 21300000, guid: a0fd540ecdac9428dbed25a0f49dce83, type: 3}
+  - key: vfx/battle/9276
+    sprite: {fileID: 21300000, guid: 7a17465324a1c48aa9a5daaf11e93f39, type: 3}
+  - key: vfx/battle/9288
+    sprite: {fileID: 21300000, guid: e0383e4840dae4381aff17e160f4f8d3, type: 3}
+  - key: vfx/battle/9289
+    sprite: {fileID: 21300000, guid: e6d6f965bb8bb4e4ea4fbc2a48e0eb77, type: 3}
+  - key: items/i213
+    sprite: {fileID: 21300000, guid: 9c6386944287a4917bfadfdb106ffda6, type: 3}
+  - key: items/i333
+    sprite: {fileID: 21300000, guid: 567f6d213487c48b698cd5fef03e1411, type: 3}
+  - key: unclassified/arrow
+    sprite: {fileID: 21300000, guid: c3e66aca2e5f4454fa1ec30bc2089ad3, type: 3}
+  - key: items/i190
+    sprite: {fileID: 21300000, guid: 61dd14d78c0e846c1af6c8281916dc0d, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

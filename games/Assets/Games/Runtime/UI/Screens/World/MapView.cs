@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Vẽ bản đồ server gửi trong gói Map (<see cref="MapData"/>): màu trời, nền xa, nền gần, lớp hình ô, tên NPC và cổng,
+    /// Vẽ bản đồ server gửi trong gói Map (<see cref="MapData"/>): màu xoá màn đen, nền xa, nền gần, lớp hình ô, tên NPC và cổng,
     /// nhân vật. Toạ độ ở đây là đơn vị client của game gốc (ô 48, stage cao 500), nhân <see cref="Scale"/> ra đơn vị giao diện.
     /// <para>
     /// Đo trên ảnh chụp M1 (s0s, o1/q2, ct1/c8; camera tìm bằng so ảnh với lớp ô): ô ảnh 96 px vẽ thành 48 đơn vị (như
@@ -22,8 +22,19 @@ namespace Games.UI.Screens
         const float PictureScale = 0.5f;
         /// <summary>Nền gần trôi 0,29 quãng camera đi ngang (đo: camera 524 → lệch 146, 776 → 230). Nền xa: ước lượng 0,1.</summary>
         const float FarDrift = 0.1f, NearDrift = 0.29f;
-        /// <summary>Màu trời: hàng dưới cùng của nền xa 10019.</summary>
-        static readonly Color Sky = new Color32(113, 189, 210, 255);
+        /// <summary>
+        /// Màu xoá màn của game: sqla.k() (0x10d9bb0) và sqla.show() (0x10d51f8) gọi glClearColor(0, 0, 0, 1). Bộ vẽ bản đồ
+        /// com.mh.sqt.b(sql, int, int) (0x726218) không tô gì ngoài vùng bản đồ: chỗ nào nền xa, nền gần và lớp ô không phủ thì
+        /// thấy màu đen này (kể cả dưới đáy bản đồ). [Đo code]
+        /// </summary>
+        static readonly Color Clear = Color.black;
+        /// <summary>
+        /// Dải trời trên cùng: sqt.b tô fillRect(0, 0, rộng stage, sqt.l) bằng sqks.a(sqt.m, sqt.s), sqt.l = cao stage − 590 khi
+        /// stage cao hơn 600 (không thì 0), sqt.m = điểm ảnh trên-trái của nền xa (sqt.a() 0x722558…0x723364). Stage của bản này
+        /// cao 500 nên dải này không hiện. Màu dự phòng khi ảnh không đọc được điểm ảnh: hàng trên của nền xa 10019. [Đo code]
+        /// </summary>
+        static readonly Color Sky = new Color32(109, 190, 212, 255);
+        const float SkyBandFrom = 600, SkyBandTrim = 590;
 
         public readonly MapData map;
         public Vector2 Camera;          // góc trên-trái khung nhìn, đơn vị client
@@ -33,7 +44,10 @@ namespace Games.UI.Screens
 
         readonly RectTransform viewport, world, stage;
         readonly Backdrop far, near;
+        readonly Image sky;
         readonly CharacterRig hero;
+        /// <summary>NPC, cổng và quái của bản đồ (MapEntities.cs).</summary>
+        public readonly MapEntityLayer Entities;
 
         public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt)
         {
@@ -41,12 +55,19 @@ namespace Games.UI.Screens
             this.map = map;
             MapLayout layout = map.layout;
             viewport.gameObject.AddComponent<RectMask2D>();
-            Image sky = UiKit.Image("Sky", viewport, Sky);
-            UiKit.Stretch(sky.rectTransform);
+            Image clear = UiKit.Image("Clear", viewport, Clear);
+            UiKit.Stretch(clear.rectTransform);
+            clear.raycastTarget = false;
+            Texture2D farTexture = layout != null && art != null ? art.Texture(layout.far) : null;
+            sky = UiKit.Image("Sky", viewport, TopLeftPixel(farTexture) ?? Sky);
+            sky.rectTransform.anchorMin = new Vector2(0, 1);
+            sky.rectTransform.anchorMax = sky.rectTransform.pivot = new Vector2(1, 1);
+            sky.rectTransform.anchoredPosition = Vector2.zero;
             sky.raycastTarget = false;
 
             far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
             near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
+            SetBackdropTint(DayNight.BackdropTint(System.DateTime.Now.Hour));
 
             world = UiKit.Node("World", viewport);
             world.anchorMin = world.anchorMax = world.pivot = new Vector2(0, 1);
@@ -63,7 +84,8 @@ namespace Games.UI.Screens
                 tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapData.ClientTile * Scale);
             }
 
-            foreach (MapPlace p in map.places) PlaceLabel(p);
+            // NPC, cổng (hình + tên) và quái: MapEntities.cs (docs/app/map-entities.md).
+            Entities = new MapEntityLayer(world, MapEntityLayer.OverlayRoot(viewport), map, Scale);
 
             Feet = new Vector2(map.x, map.y) * MapData.ClientPerServer;
             if (layout != null)
@@ -93,21 +115,35 @@ namespace Games.UI.Screens
         /// </summary>
         public static readonly Vector2 MapAnchorLeft = new Vector2(89, 142), MapAnchorRight = new Vector2(97, 142);
 
-        public void ShowHero(CharacterRecord character, CharacterOptionSet options) => hero?.Show(character, options);
+        /// <summary>Nhân vật của mình: năm lớp, hiệu ứng vũ khí, tên CYAN và thẻ sứ quân (sqlp.b, docs/app/character-sprites.md#tên-và-thẻ).</summary>
+        public void ShowHero(CharacterRecord character, CharacterOptionSet options)
+        {
+            hero?.Show(character, options);
+            hero?.ShowLabel(character.name, true, character.clan);
+            if (Entities != null) Entities.PlayerLevel = character.level;
+        }
 
         /// <summary>
         /// Cho nhân vật đi <paramref name="seconds"/> giây theo phím (<paramref name="dir"/> −1, 0, 1; <paramref name="jump"/> vừa bấm
-        /// nhảy), rồi chọn tư thế như game: đứng động tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4.
+        /// nhảy; <paramref name="vertical"/> −1 giữ lên, 1 giữ xuống để leo thang hoặc bay), rồi chọn tư thế như game: đứng động
+        /// tác 0, chạy động tác 1, nhảy động tác 3, rơi và chạm đất động tác 4, thang động tác 5 (bám và rời thang bước 0, leo
+        /// bước 1-2-3 mỗi tick khi đang bấm, đứng yên trên thang thì giữ bước).
         /// </summary>
-        public void Move(float seconds, int dir, bool jump)
+        public void Move(float seconds, int dir, int vertical, bool jump)
         {
             if (Body == null) return;
-            Body.Update(seconds, dir, jump);
+            Body.Update(seconds, dir, vertical, jump);
             Feet = new Vector2(Body.X, Body.Y);
             if (hero == null) return;
             hero.FacingRight = Body.FacingRight;
             switch (Body.State)
             {
+                case MoveState.GrabLadder:
+                case MoveState.LeaveLadder: hero.Play(CharacterMotion.LadderMotion, CharacterMotion.LadderHold, false); break;
+                case MoveState.Ladder:
+                    int step = CharacterMotion.LadderClimb[Body.ClimbTicks % CharacterMotion.LadderClimb.Length];
+                    hero.Play(CharacterMotion.LadderMotion, CharacterMotion.Single(step), false);
+                    break;
                 case MoveState.Run: hero.Play(CharacterRig.Run, CharacterMotion.TableC); break;
                 case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.JumpUp, false); break;
                 case MoveState.Fall: hero.Play(CharacterMotion.FallMotion, CharacterMotion.FallDown, false); break;
@@ -124,6 +160,7 @@ namespace Games.UI.Screens
         {
             readonly RectTransform root;
             readonly Texture2D texture;
+            public Color tint = Color.white;
             readonly System.Collections.Generic.List<RawImage> copies = new System.Collections.Generic.List<RawImage>();
 
             public Backdrop(string name, RectTransform parent, Texture2D texture)
@@ -152,6 +189,7 @@ namespace Games.UI.Screens
                     image.raycastTarget = false;
                     copies.Add(image);
                 }
+                foreach (RawImage copy in copies) copy.color = tint;
                 float start = -Mathf.Repeat(drift, size.x);
                 for (int i = 0; i < copies.Count; i++)
                 {
@@ -162,38 +200,43 @@ namespace Games.UI.Screens
             }
         }
 
-        void PlaceLabel(MapPlace p)
-        {
-            Color c = p.type == MapPlace.Npc ? new Color32(255, 222, 89, 255) : Color.white;
-            Text t = UiKit.Label("Place " + p.id, world, p.name, 15, c, TextAnchor.LowerCenter, FontStyle.Bold);
-            t.raycastTarget = false;
-            t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-            RectTransform rt = t.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
-            rt.pivot = new Vector2(0.5f, 0);
-            rt.sizeDelta = new Vector2(240, 24);
-            // x, y của gói là chỗ chân; tên đặt cao hơn ~ một thân người (ước lượng 90 đơn vị client).
-            Vector2 feet = new Vector2(p.x, p.y) * MapData.ClientPerServer;
-            rt.anchoredPosition = new Vector2(feet.x, -(feet.y - 90)) * Scale;
-        }
-
-        /// <summary>Phần đáy khung nhìn không tính khi đặt camera (sqfh.a khi sqag.g); 16 cho chân ở y ≈ 301 như video. [Suy luận]</summary>
-        const float ViewBottomBar = 16;
-        /// <summary>Camera được xuống quá đáy bản đồ bao nhiêu (sqjf.a, màn ngang: 110). [Đo]</summary>
+        /// <summary>
+        /// Cao khung camera = sqfr.f (cao stage), trừ sqfh.a (21, thanh đáy) chỉ khi sqag.g (sqt.a() 0x71f1d8). sqag.g chỉ được gán
+        /// false trong clinit của com.mh.sqag (0x7951fc), không hàm nào khác gán (quét mọi SetStaticBooleanField của 8 lớp có
+        /// nhắc tên com.mh.sqag), nên khung camera cao đúng bằng stage. [Đo code]
+        /// </summary>
+        const float ViewBottomBar = 0;
+        /// <summary>
+        /// B của sqjf.a(y, D, h, B, h/2) (0xfdb470: y &gt; D − h + B thì y = D − h + B, không thì y &lt; −h/2 thì y = −h/2): B =
+        /// sqjf.a(sqo.g, …) = 110 khi com.tlgdx.twelvelord.sqo.g false (0xfdaee0; sqo.g lấy từ OrientationPolicy, máy chơi ngang).
+        /// [Đo code; sqo.g = false khi chơi ngang: Suy luận]
+        /// </summary>
         const float BelowMap = 110;
+        /// <summary>
+        /// D = sqfk.D của sqt = cao bản đồ: lúc vào bản đồ sqir.J (0xee3c40) dựng com.mh.sqss(ảnh, lưới, 48, 48) (0xee9eec, hàm
+        /// dựng Java: D = số hàng × 48, C = số cột × 48) rồi gọi sqt.j(sqss.m()) (0xeebe70) và sqt.k(sqss.n()) (0xeec454); sqfk.k
+        /// gán D, sqfk.n() trả D. Vậy camera xuống quá đáy bản đồ tối đa 110. Ảnh M1 s0s (31/10, bản game cũ) dừng ở đáy map, khác
+        /// bản 1.1.2. [Đo code]
+        /// </summary>
+        const float MapHeightTrim = 0;
 
         /// <summary>
-        /// Camera như com.mh.sqt.a(sqlp.m) mỗi tick (0x72f7b8): khung nhìn có mép trái = mép trái hitbox − nửa bề ngang, mép trên =
-        /// đỉnh hitbox − nửa bề cao; không trễ, không vùng chết. Kẹp ngang trong bản đồ; dọc theo sqjf.a: được lên quá đỉnh nửa
-        /// khung nhìn, xuống quá đáy <see cref="BelowMap"/>. [Đo; cách kẹp dọc là Suy luận từ tham số]
+        /// Camera như com.mh.sqt.a(sqno) mỗi tick (0x72e6bc, kẹp dọc ở 0x733810): mép trái khung = m.a − (rộng &gt;&gt; 1), mép trên
+        /// = m.b − (cao &gt;&gt; 1) (sqt.n = sqmh(c &gt;&gt; 1, d &gt;&gt; 1), 0x720d20); không trễ, không vùng chết. Ngang: quá phải thì
+        /// kẹp C − rộng, rồi âm thì 0. Dọc: sqjf.a như trên, xét cận dưới trước. [Đo code]
         /// </summary>
         public void Follow()
         {
             Vector2 view = viewport.rect.size / Scale;
-            float viewH = view.y - ViewBottomBar;
-            float left = Feet.x - 12.5f, top = Feet.y - 48;
-            float x = Mathf.Clamp(left - view.x / 2, 0, Mathf.Max(0, map.Width - view.x));
-            float y = Mathf.Clamp(top - viewH / 2, -viewH / 2, Mathf.Max(-viewH / 2, map.Height - view.y + BelowMap));
+            float viewW = Mathf.Floor(view.x), viewH = Mathf.Floor(view.y - ViewBottomBar);
+            float left = Feet.x - PlatformBody.Width / 2, top = Feet.y - PlatformBody.Height;
+            float x = left - Mathf.Floor(viewW / 2);
+            if (x + viewW > map.Width) x = map.Width - viewW;
+            if (x < 0) x = 0;
+            float y = top - Mathf.Floor(viewH / 2);
+            float low = (map.Height - MapHeightTrim) - viewH + BelowMap;
+            if (y > low) y = low;
+            else if (y < -Mathf.Floor(viewH / 2)) y = -Mathf.Floor(viewH / 2);
             Camera = new Vector2(x, y);
             Layout();
         }
@@ -207,11 +250,34 @@ namespace Games.UI.Screens
             Layout();
         }
 
+        /// <summary>
+        /// Nhuộm ảnh nền như sql.b(sqt.s) trước khi vẽ nền trong sqt.b (0x726218): <paramref name="rgb"/> là 0xRRGGBB của
+        /// <see cref="DayNight"/>, −1 là không nhuộm. Mặc định theo giờ máy lúc mở bản đồ.
+        /// </summary>
+        public void SetBackdropTint(int rgb)
+        {
+            Color c = rgb < 0 ? Color.white : new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+            far.tint = c;
+            near.tint = c;
+            if (world != null) Layout();
+        }
+
+        /// <summary>Điểm ảnh trên-trái của ảnh (sqx.a đọc điểm ảnh đầu tiên); null khi ảnh không đọc được.</summary>
+        static Color? TopLeftPixel(Texture2D t)
+        {
+            if (t == null || !t.isReadable) return null;
+            return t.GetPixel(0, t.height - 1);
+        }
+
         public void Layout()
         {
             Vector2 view = viewport.rect.size / Scale;
             world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * Scale;
             stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * Scale;
+            Entities?.Update(Time.time);
+            float band = view.y > SkyBandFrom ? view.y - SkyBandTrim : 0;
+            sky.enabled = band > 0;
+            sky.rectTransform.sizeDelta = new Vector2(0, band * Scale);
             far.Place(view.x, 0, Camera.x * FarDrift);
             // Nền gần bám đáy màn, không trôi dọc: ở ba ảnh M1 với camera y 520, 568, 604, mép trên đều ở 500 − 528 = −28.
             near.Place(view.x, view.y - near.Size.y, Camera.x * NearDrift);

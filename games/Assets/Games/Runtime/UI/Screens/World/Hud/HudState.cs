@@ -9,7 +9,7 @@ namespace Games.UI.Screens
     /// Trong game các số này đến từ server (s2c/9 và s2c/10 cho HP/EXP, s2c/39 nhiệm vụ, s2c/1172 khu, s2c/1215 thư); remake
     /// chưa có gói nên giữ giá trị tạm ở đây (đánh dấu "tạm") để HUD có gì để vẽ. Đổi số rồi gọi <see cref="WorldHud.Refresh"/>.
     /// </summary>
-    public sealed class HudState
+    public sealed partial class HudState
     {
         /// <summary>HP hiện tại và tối đa (s2c/9, cập nhật s2c/10 kiểu 2). Tạm: 100/100.</summary>
         public long hp = 100, maxHp = 100;

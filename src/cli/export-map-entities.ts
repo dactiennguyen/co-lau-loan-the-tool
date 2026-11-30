@@ -1,0 +1,116 @@
+// Write what the Unity client needs to draw NPCs, portals and mobs on a map (docs/app/map-entities.md):
+//   games/Assets/Games/Resources/MapEntities.json  NPC looks and greetings, mobs and bosses per map (mock data of the offline client)
+//   games/Assets/Games/Resources/MapEntityArt.asset every NPC and mob sheet (png + .fx), the portal swirl 9206, the quest and
+//                                                   NPC-select icons, the name font, and the JSON above, with fixed GUIDs.
+//   npm run export:entities
+//
+// Sources, all read-only:
+//   - captures/**/*.jsonl s2c/11: the place list `{id, name, type, x, y, w, h, flag, p, q}`; for an NPC p is its map sheet
+//     (110020 = npcs/110020.png + 110029.fx) and q its dialogue portrait (110021.png). The remake's Map packet does not carry
+//     p and q, so the client looks them up here by NPC id.
+//   - captures/**/*.jsonl s2c/57 right after a c2s/13: the NPC's own greeting and menu lines (docs/app/events/14-npc.md).
+//     NPCs never captured get "Xin chào" + OK, what the 15 other NPCs said in session J1.
+//   - data/maps.json: the mobs of each map (name, level, sprite, how many per zone) and the bosses with their tile. On the map a
+//     mob is drawn with its walk sheet sprite + 8 (sqir.a(x, y, sqkh, Texture, bool) loads sqdw.a(sprite + 8)).
+import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { mapData, npcMenu } from '../protocol/world.ts';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const assets = join(root, 'games/Assets/GameAssets');
+const resources = join(root, 'games/Assets/Games/Resources');
+const guid = (name: string) => createHash('md5').update(name).digest('hex');
+const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path, 'utf8'))![1];
+const ref = (fileID: number, path: string) => existsSync(path + '.meta') ? `{fileID: ${fileID}, guid: ${metaGuid(path + '.meta')}, type: 3}` : '{fileID: 0}';
+const TEXTURE = 2800000, TEXT = 4900000, FONT = 12800000;
+
+function* jsonl(dir: string): Generator<string> {
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* jsonl(path);
+    else if (name.endsWith('.jsonl')) yield path;
+  }
+}
+
+interface Npc { id: number; name: string; sheet: number; portrait: number; text: string; options: string[]; measured: boolean }
+const npcs = new Map<number, Npc>();
+const menus = new Map<string, { text: string; options: string[] }>();
+for (const file of jsonl(join(root, 'captures'))) {
+  let lastC2s = -1;
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.includes('"op"')) continue;
+    let d: { kind?: string; op?: number; hex?: string };
+    try { d = JSON.parse(line); } catch { continue; }
+    if (d.kind === 'c2s') { lastC2s = d.op ?? -1; continue; }
+    if (d.kind !== 's2c' || !d.hex) continue;
+    const payload = Buffer.from(d.hex, 'hex');
+    if (d.op === 11) {
+      let map;
+      try { map = mapData(payload); } catch { continue; }
+      for (const p of map.places) {
+        if (p.type !== 2 || p.p <= 0 || npcs.has(p.id)) continue;
+        npcs.set(p.id, { id: p.id, name: p.name, sheet: p.p, portrait: p.q, text: 'Xin chào', options: ['OK'], measured: false });
+      }
+    } else if (d.op === 57 && lastC2s === 13) {
+      let m;
+      try { m = npcMenu(payload); } catch { continue; }
+      if (!menus.has(m.npc)) menus.set(m.npc, { text: m.text, options: m.options.map((o: { label: string }) => o.label) });
+    }
+  }
+}
+for (const n of npcs.values()) {
+  const m = menus.get(n.name);
+  if (m) Object.assign(n, m, { measured: true });
+}
+
+const atlas = JSON.parse(readFileSync(join(root, 'data/maps.json'), 'utf8')) as {
+  maps: Record<string, { mobs?: { name: string; level: number; sprite?: number; ids: Record<string, string[]> }[];
+    bosses?: { name: string; level: number; sprite?: number; tile?: { zone: number; at: [number, number] } }[] }>;
+};
+const maps = Object.entries(atlas.maps).map(([code, m]) => ({
+  id: parseInt(code.slice(1)),
+  code,
+  mobs: (m.mobs ?? []).filter(x => x.sprite).map(x => ({
+    name: x.name, level: x.level, sprite: x.sprite!, kind: 0,
+    count: Math.max(0, ...Object.values(x.ids).map(ids => ids.length)),
+  })),
+  bosses: (m.bosses ?? []).filter(b => b.sprite && b.tile).map(b => ({
+    name: b.name, level: b.level, sprite: b.sprite!, kind: 2, col: b.tile!.at[0], row: b.tile!.at[1],
+  })),
+})).sort((a, b) => a.id - b.id);
+
+const json = JSON.stringify({ npcs: [...npcs.values()].sort((a, b) => a.id - b.id), maps }, null, 1);
+writeFileSync(join(resources, 'MapEntities.json'), json + '\n');
+if (!existsSync(join(resources, 'MapEntities.json.meta')))
+  writeFileSync(join(resources, 'MapEntities.json.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapEntities-json')}\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+
+// Sheets: every png of npcs/ and mobs/ (the map sheet, the portrait, mob sheets) with its .fx when there is one: the .fx of the
+// same number (mob walk sheets N + 8: 100008.png + 100008.fx), else number + 9 (110020.png + 110029.fx, 100000.png + 100009.fx).
+const sheets: string[] = [];
+const addSheet = (dir: string, id: number) => {
+  const png = join(assets, dir, `${id}.png`), same = join(assets, dir, `${id}.fx.bytes`), next = join(assets, dir, `${id + 9}.fx.bytes`);
+  const fx = existsSync(same) ? same : next;
+  sheets.push(`  - id: ${id}`, `    image: ${ref(TEXTURE, png)}`, `    fx: ${existsSync(fx) ? ref(TEXT, fx) : '{fileID: 0}'}`);
+};
+for (const dir of ['npcs', 'mobs'])
+  for (const id of readdirSync(join(assets, dir)).map(f => /^(\d+)\.png$/.exec(f)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b))
+    addSheet(dir, id);
+// The portal swirl: sqij loads sqdw.a(9206), whose .fx and png are both named 9206.
+sheets.push('  - id: 9206', `    image: ${ref(TEXTURE, join(assets, 'vfx/battle/9206.png'))}`, `    fx: ${ref(TEXT, join(assets, 'vfx/battle/9206.fx.bytes'))}`);
+
+const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400000', 'MonoBehaviour:',
+  '  m_ObjectHideFlags: 0', '  m_CorrespondingSourceObject: {fileID: 0}', '  m_PrefabInstance: {fileID: 0}', '  m_PrefabAsset: {fileID: 0}',
+  '  m_GameObject: {fileID: 0}', '  m_Enabled: 1', '  m_EditorHideFlags: 0',
+  `  m_Script: {fileID: 11500000, guid: ${guid('cllt-Runtime-MapEntityArt')}, type: 3}`, '  m_Name: MapEntityArt', '  m_EditorClassIdentifier: ',
+  `  data: ${ref(TEXT, join(resources, 'MapEntities.json'))}`,
+  `  nameFont: ${ref(FONT, join(assets, 'fonts/ttf/chelthm.ttf'))}`,
+  `  quest: ${ref(TEXTURE, join(assets, 'unclassified/quest.png'))}`,
+  `  bubble: ${ref(TEXTURE, join(assets, 'unclassified/i-npc-action-normal.png'))}`,
+  '  sheets:', ...sheets, ''].join('\n');
+writeFileSync(join(resources, 'MapEntityArt.asset'), asset);
+if (!existsSync(join(resources, 'MapEntityArt.asset.meta')))
+  writeFileSync(join(resources, 'MapEntityArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapEntityArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+console.log(`MapEntities.json: ${npcs.size} NPCs (${[...npcs.values()].filter(n => n.measured).length} with a captured greeting), ${maps.length} maps`);
+console.log(`MapEntityArt.asset: ${sheets.length / 3} sheets`);

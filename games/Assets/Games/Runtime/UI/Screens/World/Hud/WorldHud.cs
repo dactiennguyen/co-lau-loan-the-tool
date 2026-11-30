@@ -51,7 +51,7 @@ namespace Games.UI.Screens
             cluster = new HudCluster(root, new HudCluster.Actions
             {
                 mail = windows.Mail,
-                topup = () => windows.Todo("Nạp Lượng"),
+                topup = windows.TopUp,
                 menu = windows.Menu,
                 map = windows.WorldMap,
                 zone = windows.Zone,
@@ -59,13 +59,13 @@ namespace Games.UI.Screens
                 welfare = windows.Welfare,
                 baoDien = windows.BaoDien,
                 bachHo = windows.BachHo,
-                auto = () => windows.Todo("Tự động"),
+                auto = () => windows.Auto(),
             });
             controls = new HudControls(root);
             controls.SwitchTarget += () => SwitchTarget?.Invoke();
             chat = new HudChat(root, () => character != null ? character.name : "");
             chat.Send += text => ChatSent?.Invoke(text);
-            chat.Expand += () => windows.Todo("Trò chuyện");
+            chat.Expand += () => windows.Chat(HudState.ChatNear); // HUD group B: cửa sổ Trò chuyện com.g.e.sqkb, mở ở kênh Lân cận [Suy luận]
 
             // Dải 18+ ui/x1/age_banner (492 × 96) vẽ 246 × 48 ở (255, 0) (tải trong com.d.sqk). [Đo-ảnh 00-map: 254…498 × 0…47]
             Hu.Img(root, "AgeBanner", "ui/x1/age_banner", 255, 0, 246, 48);
@@ -143,7 +143,20 @@ namespace Games.UI.Screens
                 case "bachho": windows.BachHo(); return true;
                 case "chat": chat.Open(); return true;
                 case "todo": windows.Todo("Danh hiệu"); return true;
-                default: return false;
+                // HUD group A
+                case "nap": windows.TopUp(); return true;
+                case "auto": windows.Auto(); return true;
+                case "auto-bottom": windows.Auto(true); return true;
+                case "titles": windows.Titles(); return true;
+                case "quests": windows.Quests(0); return true;
+                case "quests-side": windows.Quests(1); return true;
+                case "friends": windows.Friends(); return true;
+                case "clan": windows.Clan(); return true;
+                case "clan-member": HudWindows.DemoClan(State); windows.Clan(); return true;
+                case "clan-activity": HudWindows.DemoClan(State); windows.Clan(1); return true;
+                case "clan-members": HudWindows.DemoClan(State); windows.Clan(2); return true;
+                case "clan-log": HudWindows.DemoClan(State); windows.Clan(3); return true;
+                default: return windows.OpenB(name); // HUD group B: HudWindowsB.OpenB
             }
         }
 

@@ -55,7 +55,7 @@ namespace Games.UI.Screens
         /// <summary>Ảnh <paramref name="key"/> vẽ nguyên cỡ hộp. Không có ảnh thì là ô xám mờ để vẫn thấy chỗ.</summary>
         public static Image Img(Transform parent, string name, string key, float x, float y, float w, float h, Edge e = Edge.TL)
         {
-            Sprite s = Art != null ? Art.Get(key) : null;
+            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key); // MOCK DATA: mọi hình items/i<N> (ItemArt)
             Image img = UiKit.Image(name, parent, s != null ? Color.white : new Color(1, 1, 1, 0.25f), s);
             img.raycastTarget = false;
             Put(img.rectTransform, e, x, y, w, h);
@@ -77,7 +77,7 @@ namespace Games.UI.Screens
 
         public static void SetSprite(Image img, string key)
         {
-            Sprite s = Art != null ? Art.Get(key) : null;
+            Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key); // MOCK DATA: mọi hình items/i<N> (ItemArt)
             img.sprite = s;
             img.color = s != null ? Color.white : new Color(1, 1, 1, 0.25f);
         }

@@ -18,7 +18,8 @@ namespace Games.Core.Art
 
         /// <summary>
         /// Các bảng tĩnh còn lại của <c>sqci</c> (hàng đầu), chưa biết động tác nào dùng: <c>c</c> 6 bước × 3 tick (khớp số bước
-        /// của động tác 1, chạy), <c>b</c> 4 bước 2-2-2-3 tick (động tác 2 hoặc 5 có 4 bước). Chưa dùng.
+        /// của động tác 1, chạy), <c>b</c> 4 bước 2-2-2-3 tick (động tác 2 hoặc 5 có 4 bước). Thang dùng bảng riêng của sqcq
+        /// (<see cref="LadderClimb"/>), không dùng <c>b</c>.
         /// </summary>
         public static readonly int[] TableC = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
         public static readonly int[] TableB = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
@@ -30,6 +31,21 @@ namespace Games.Core.Art
         /// </summary>
         public const int JumpMotion = 3, FallMotion = 4;
         public static readonly int[] JumpUp = { 1, 1, 0 }, FallDown = { 0, 0, 1 }, Landing = { 2 };
+
+        /// <summary>
+        /// Leo thang: hình thang là sqlp.g (com.mh.sqcq), dựng bằng sqbr.i (0x866dfc) với động tác 5 (tham số 5 của
+        /// sqbr.a(sqcc, int, sqbr×4) ở 0x8670dc), 4 bước. Bảng tick sqcq.g (clinit 0x9a96bc): g[0] = {0, 0, 0} lúc bám thang
+        /// (trạng thái 8) và rời thang (trạng thái 3, sqlp.f(3) đặt chế độ 0), g[1] = {1, 2, 3, 1, 2, 3} lúc leo (trạng thái 2).
+        /// Trên thang chỉ chạy bảng khi sqlp.o (đang bấm lên/xuống); đổi chiều thì sqcq.j()/k() dời một bước (o ± 1). [Đo code;
+        /// leo xuống chạy bảng xuôi: Suy luận]
+        /// </summary>
+        public const int LadderMotion = 5;
+        public static readonly int[] LadderHold = { 0, 0, 0 }, LadderClimb = { 1, 2, 3, 1, 2, 3 };
+
+        static readonly int[][] single = { new[] { 0 }, new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 4 }, new[] { 5 } };
+
+        /// <summary>Bảng một bước (dùng lại cùng mảng cho mỗi bước), để giữ một bước cố định khi bước do trạng thái chọn.</summary>
+        public static int[] Single(int step) => single[System.Math.Max(0, System.Math.Min(step, single.Length - 1))];
 
         /// <summary>Bước của bảng <paramref name="table"/> sau <paramref name="seconds"/> giây; <paramref name="loop"/> false thì giữ bước cuối.</summary>
         public static int Step(int[] table, double seconds, bool loop = true)

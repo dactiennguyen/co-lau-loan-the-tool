@@ -114,8 +114,8 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - **Mũ thay hẳn lớp tóc**: `r[0] = (mũ ≥ 1 && !Ẩn Nón) ? mũ : tóc` (0x876ebc). Tóc không vẽ bên dưới mũ. Nhân vật thử: 99000, 60100, **97400** (mũ), 77400, 83100.
 - **Ẩn Nón** (ô đánh dấu trong cửa sổ Bản thân, `sqcc.ae`, byte 53 của `s2c/1167`) vẽ lại tóc dù đang đội mũ.
 - Ô trống là số < 1 (0 hay −1): áo mặc định 79800 nam / 79900 nữ, vũ khí kiếm gỗ 89900. Tấm không nạp được thì dùng đồ mặc định của ô đó (`sqbr.a(sqbr, int)`, 0x83c0fc).
-- Đổi màu theo `kind` của `.meta` từng tấm: 1 da, 2 tóc, 0 không. Mũ là kind 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật). Áo, vũ khí không đổi màu.
-- Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4..5]` là trang trí riêng (có lẽ cánh), không thuộc 5 lớp. Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp. [Chưa rõ nguồn]
+- Đổi màu theo **ô**, không theo `kind` của tấm: `com.mh.ac.sqa.a(ô)` (0x2179834) trả 1 (da) cho ô 0, 1 (thân, mặt), 2 (tóc) cho ô 2 (tóc hoặc mũ), 0 cho ô 3, 4. Lớp vẽ `sqci.a(…)` (0x95b030) gọi nó theo chỉ số lớp rồi lấy bảng màu bằng `sqci.f(kênh)` (0x96a360): kênh 2 trả `sqcc.Z`, kênh 1 trả `sqcc.ab` (hai lựa chọn `sqeq` có bảng màu của chính nhân vật đó, từ khối ngoại hình). Mũ ở ô 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật); `kind` 2 của tấm mũ chỉ trùng với điều đó. Áo, vũ khí không đổi màu. [Đo]
+- Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4..5]` là trang trí riêng (có lẽ cánh), không thuộc 5 lớp. Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp: xem [Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí).
 - Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3, G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G nào là động tác nào: Chưa rõ]
 - Unity: `CharacterLook.Layers()` (games/Assets/Games/Core/Art/CharacterLook.cs), `CharacterRig` (Runtime/UI/Common), bảng tấm `Resources/CharacterSheets.asset` sinh bằng `npm run export:characters` (114 tấm `.meta` v3; đã thêm 12 vũ khí 400000–401100 còn thiếu).
 
@@ -127,9 +127,166 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 
 - Nhân vật trên bản đồ là `com.mh.sqlp` (của mình là `sqlp.G`). Vị trí logic là hitbox `sqlp.m` 25 × 48, góc trên-trái (m.a, m.b); `c2s/1169` gửi m.a, m.b đổi sang đơn vị server (×2/3), nên m.b = mặt đất − 48.
 - Góc trên-trái khung chung: `x = m.a − camX + d(−17 + am)`, `y = m.b − camY + 10 + ai`, với `d(n) = floor(3n/2)`, ai = 48 − 81 = −33, am = −4 khi quay trái, +2 khi quay phải (khung lật), −2 khi ở thang.
-- Vậy khung nằm ở **mặt đất − 71**, cách mép trái hitbox −32 (quay trái) hoặc −23 (quay phải). Đáy khung thân (điểm ảnh 164, vẽ ×0,5 = 82) nằm **dưới mặt đất 11 đơn vị**: chân lún vào nền như trên ảnh chụp. Tên nhân vật vẽ ở mép trái khung + 42 (0x1293764): dự đoán x 553 / 544, video đo 552 / 543.
+- Vậy khung nằm ở **mặt đất − 71**, cách mép trái hitbox −32 (quay trái) hoặc −23 (quay phải). Đáy khung thân (điểm ảnh 164, vẽ ×0,5 = 82) nằm **dưới mặt đất 11 đơn vị**: chân lún vào nền như trên ảnh chụp. Tên nhân vật vẽ ở mép trái khung + 42 (0x1293764): dự đoán x 553 / 544, video đo 552 / 543. Chi tiết: [Tên và thẻ](#tên-và-thẻ).
 - Lớp `sqea`, `sqeb`, `sqed` (con của `com.mh.sqa`) là nhân vật trong **trận đấu**, không phải trên bản đồ; bóng `sqcg` (ảnh 99099, 26 × 4) là bóng trong trận.
 - Unity: `MapView.MapAnchorLeft/Right` = điểm ảnh (89, 142) và (97, 142) của khung, đặt vào gốc là giữa hitbox ở mặt đất.
+
+<a id="tên-và-thẻ"></a>
+
+### Tên và thẻ sứ quân trên đầu
+
+Đọc trong code ngày 30/11 (game 1.1.2). Hàm vẽ nhân vật bản đồ là `sqlp.b(sql g, int x, int y)` (0x1292fa4), với x, y là góc trên-trái khung. Nó vẽ nhân vật bằng `sqci.a_` rồi vẽ tên. Thẻ **sứ quân** (cờ + tên sứ quân, ví dụ "Chiến") do `sqlp.c(sql, cx, y)` (0x1296694) vẽ. Các hàm chia chỗ nằm ở `com.mh.ad.sqag` (hằng 20, 4, 0). [Đo]
+
+Trình tự trong `sqlp.b`, đơn vị stage, y hướng xuống:
+
+1. `this.d.a_(g, x, y)`: vẽ năm lớp.
+2. `cx = x + sqci.C / 2`, với C = 84 (khung 168 chia 2). Tên căn giữa khung, không căn giữa hitbox.
+3. `y2 = y − font.b() − 10`; phông là `sqey.p`.
+4. Vẽ tên `sqcc.b`:
+   - nếu `sqlp.u` = false: `setColor(Color.CYAN)`, `font.a(g, tên, cx, y2, 1)`, rồi `setColor(Color.WHITE)`;
+   - nếu `u` = true: vẽ luôn với màu đang đặt (trắng).
+   - Ảnh chụp: tên của mình màu (0, 254, 254), tức `u` = false là nhân vật của mình. [Suy luận về nghĩa của `u`]
+5. `y3 = this.c(g, cx, y2)`: vẽ thẻ sứ quân, trả đỉnh hàng thẻ.
+6. `y4 = sqls.a(g, this.x, sqcc.e, cx, y3)`: danh hiệu (`sqls` có chuỗi "PlayerTitle"). Trả `Integer.MIN_VALUE` khi không có danh hiệu. [Chưa đọc thân hàm]
+7. Nếu `sqlp.G.equals(this)` (nhân vật của mình): vẽ `sqh.q` = ảnh `iconfocus` (18 × 13) bằng `sqj.b(g, ảnh, cx, y, 0x21)`. Khi `y4` = MIN, y = kết quả của `c()` − 5 + `q.c`; không thì y = `y4`. 19 ảnh chụp của mình đều không thấy ảnh này, nên còn điều kiện khác. [Chưa rõ]
+
+Phông `sqey.p` là "chelthmsd14", dựng trong constructor `sqey` (jadx):
+
+| Thuộc tính | Giá trị | Nguồn |
+|---|---|---|
+| Phông | `msdf/chelthm.fnt` (chelthm đậm), dựng ở cỡ 48, khoảng cách 8 | jadx `sqey` |
+| Cỡ | 14 | jadx `sqey` |
+| Màu chữ | trắng | jadx `sqey` |
+| Bóng | màu `sqb.v` = Color(0, 0, 0, 0,75) (clinit 0x2545540) | [Đo] |
+| Lệch bóng | Vector2(2, 2), mặc định của `com.a.sqc.a(…)` khi mảng lệch là null (0x6c1b34) | [Đo] |
+| Bản FreeType dự phòng | `font/chelthm.ttf` cỡ 14, `shadowOffsetX` 2, `shadowOffsetY` 1 | jadx `sqey` |
+
+`font.a(sql, chuỗi, x, y, căn)` dùng cờ căn kiểu libGDX `Align`: 1 là giữa, 8 là trái.
+
+Cao dòng `font.b()` chưa đọc được trong code. Hai số đo trên ảnh chụp đều cho **20**:
+- từ tên tới chữ sứ quân cách (cao hàng + cao dòng)/2 = 19,9;
+- cờ nằm trên đỉnh nét chữ tên 23,7 = cao hàng 20 + 3,7, với đỉnh nét chữ thấp hơn đỉnh dòng 3,7 đơn vị.
+
+Cả hai đo không cần biết khung ở đâu. [Đo trên ảnh]
+
+**Thẻ là sứ quân của nhân vật.** Lớp `com.mh.ad.sqaf` (hằng 1267), giữ ở `sqcc.ag`. [Đo]
+- `sqaf.a(sqm)` (0x223a864) đọc `i32 id; string tên; i8 cờ; i8 chức`, rồi `new sqaf(id, tên, cờ, chức)`.
+- Có hai nguồn:
+  - **cuối bản ghi người chơi**: `sqpv.a12` (0x18816a0) gọi `sqaf.a(m)` khi gói còn byte, rồi ghi `sqcc.ag`. Đây chính là 4 trường cuối `i32; string sứQuân; u8; u8` của `s2c/1167` ([Người chơi](events/09-players-chat.md#player-record)): id 4 là sứ quân "WATER7", hai `u8` là cờ và chức. `sqpv.aa70` (0x18f4dfc) cũng đọc như vậy;
+  - **gói riêng `s2c/1267`** (hằng của `sqaf`). Gói gắn vào người chơi qua `sqgb.a(int, sqaf)` → `sqir.a(int, sqaf)`, ghi vào `sqcc.ag`.
+- `sqaf.a()` (0x223a4cc) = `id > 0`: có sứ quân mới vẽ.
+- Cờ là `sqh.bB[cờ]`. `sqh.bB` = `sqh.a("sq_tag_", 8, 20, 20)`, dựng ở clinit `sqh` 0x1d9893c: 8 ảnh `sq_tag_0..7` 40 × 40 (bản ×2), vẽ 20 × 20. Thứ tự: lông vũ đỏ, sói, hổ, phượng, sóng, rồng, trăng, chim lửa. Pool còn các ảnh khác của sứ quân: `sq_banner_`, `sq_flag_`, `sq_role_`, `sq_icon_*`.
+- Chức có tên trong `com.mh.ad.sqy.a(int)` (clinit 0x220d014): 0 "Quân sĩ", 1 "Tinh binh", 2 "Thống lĩnh", 3 "Quân sư". Chức 4 là chuỗi chưa giải, có lẽ "Chủ soái". [Đo 0–3; 4 là Suy luận]
+- Ô sứ quân trong giao diện `com.g.p.sqcn` (draw 0x3472cbc) vẽ cùng `sqaf`: cờ `sqh.bB[af.e]`, rồi chuỗi "Sứ quân " + `af.d` + " (" + `sqy.a(af.f)` + ")", dài quá thì cắt "...". [Đo]
+- Ảnh chụp 30/11 khớp: cửa sổ Sứ quân của cùng nhân vật (`captures/ui2-2026-11-30/p13-suquan.png`, tab Tổng quan) ghi sứ quân "Chiến", cờ lông vũ đỏ, tức `sq_tag_0`. Gói danh sách và chi tiết sứ quân (`c2s/1265` → `s2c/1265`, [Cửa sổ HUD](hud-windows.md)) chưa so trường cờ với `sqaf.e`. [Đo trên ảnh]
+
+`sqlp.c(g, cx, y)`, với y là đỉnh dòng tên. [Đo]
+
+1. Chọn bản ghi: `(!u && sqin.f != null) ? sqin.f : this.p`. Với nhân vật của mình, game dùng bản ghi đầy đủ `sqin.f`.
+2. `af = cc.ag`. Nếu chưa vào sứ quân (`!af.a()`), trả y.
+3. Tính số đo:
+   - `lh = font.b()`, `tw = font.a(af.d)` (rộng chữ);
+   - `top = sqag.c(y, lh) = y − max(20, lh)`.
+4. Vẽ cờ bằng `sqj.a(g, sqh.a(bB, af.e), x, y, 0)`:
+   - x = `sqag.a(cx, tw)` = cx − (tw + 24)/2;
+   - y = `sqag.d(top, lh)` = top + (max(20, lh) − 20)/2.
+5. Vẽ tên sứ quân: `setColor(sqlp.af)`, rồi `font.a(g, af.d, x, y, 8)`, rồi `setColor(WHITE)`:
+   - x = `sqag.b` = mép trái cờ + 24;
+   - y = `sqag.e(top, lh)` = top + (max(20, lh) − lh)/2;
+   - `sqlp.af` = Color(1, 214/255, 96/255, 1) = `FFD660`, dựng ở clinit sqlp 0x1299d28. Ảnh chụp đo (254, 213, 96).
+6. Trả `top`.
+
+Đo lại trên `captures/ui1-2026-11-29/00-map.png` và `captures/ui2-2026-11-30/p21-end.png`, tính từ viên ngọc trên băng đô, ở bước thở 0. Hai ảnh cho cùng số. `p03-menu.png` ở bước thở 1: mọi số nhỏ hơn 4. Bản Unity lệch tối đa 2 điểm ảnh (1 đơn vị). [Đo]
+
+| Phần | Ảnh chụp: trái, phải, trên, dưới (px) | Bản Unity |
+|---|---|---|
+| Tên (chân chữ, không có nét xuống) | y −78 | y −76 |
+| Cờ (phần đỏ) | x −51…−29, y −147…−111 | x −54…−30, y −148…−112 |
+| Chữ "Chiến" | x −8…65, y −142…−119 | x −10…62, y −142…−120 |
+
+Unity:
+- [CharacterLabelLayout.cs](../../games/Assets/Games/Core/Art/CharacterLabelLayout.cs) giữ số đo và `ClanTag` (id, tên, cờ, chức, tên chức).
+- [CharacterLabel.cs](../../games/Assets/Games/Runtime/UI/Common/CharacterLabel.cs) vẽ bằng `chelthm.ttf` cỡ 17 (14 × 1,2). Nét TTF nằm trong hộp khác chữ msdf, nên có bù `TextRaise` −0,5 đơn vị. Cả nhãn hạ thêm `LabelDrop` 2,8 đơn vị so với đỉnh khung tính từ neo bản đồ: tên, cờ và chữ sứ quân đều cao hơn ảnh chụp 5–7 điểm ảnh nếu không bù. Chưa tìm ra trong code chỗ lệch này. [Đo trên ảnh]
+- `CharacterRig.ShowLabel(tên, củaMình, sứQuân)` đặt nhãn theo giữa khung và hướng quay. `MapView.ShowHero` gọi nó cho nhân vật của mình.
+- Bản ghi: `CharacterRecord.clan` (`ClanTag`). Ảnh và phông: `Resources/CharacterFxArt.asset`.
+
+<a id="hiệu-ứng-vũ-khí"></a>
+
+### Hiệu ứng vũ khí
+
+Quầng sáng và vòng lửa/sét/băng quanh vũ khí không phải ảnh có sẵn trong tấm vũ khí. Chúng là gói `com.mh.af` (shader `assets/shaders/wfx.frag`, `wfx.vert`), vẽ theo file dữ liệu riêng cho từng tấm vũ khí. Đọc trong code ngày 30/11. [Đo]
+
+**Chọn hiệu ứng**
+
+- Nguồn: `af.sqi.a(sqcc)` (0x235f1b0) lấy cấp cường hoá và hệ của vũ khí.
+  - Nhân vật của mình (`sqcc.U`, hoặc tên trùng `sqin.f`): lấy từ vật phẩm đang cầm. Cấp là `sqf.q`, hệ là `sqf.a()`, tìm vật phẩm bằng `sqi.a(sqf[] cc.J)`.
+  - Người khác: lấy `sqcc.aq`, `sqcc.ar`. `sqpv.a(sqm, sqcc)` (0x18e89d8) đọc hai byte này khi `sqn.a(m).e()` đúng. `sqpv.aa70` gọi nó ở **giữa** bản ghi người chơi (0x18f1104), trước phần ngoại hình. Hai `u8` cuối của `s2c/1167` là cờ và chức sứ quân, không phải hai byte này. Chỗ đúng trong `s2c/1167` chưa đo. [Đo thứ tự gọi; offset Chưa rõ]
+  - Hiệu ứng của người khác chỉ bật khi cài đặt `sqlr.l()` bật.
+- Mã hoá: `sqi.a(cấp, hệ, bật)` (0x23610b8) gói thành một số = `(bậc << 2 | 1) + (cấp == 16 ? 32 : 0) + af.sqh.b(hệ)`. Trả 0 khi tắt hoặc bậc 0.
+  - Đọc ngược: bậc = `(v >> 2) & 7`, hệ = `(v & 3) − 1`, sao +16 = bit 5 (`sqi.a/c/b`).
+- Bậc: `af.sqh.a(cấp)` (0x235a4a0) = max(0, `q.sqe.d[cấp]` − 1). `q.sqe.d` là bảng bậc ô vật phẩm theo cấp 0…16, dựng ở clinit 0x1d4c700: `0, 1,1,1,1, 2,2,2,2, 3,3,3,3, 4,4, 5,5`.
+
+  | Cấp | Bậc hiệu ứng |
+  |---|---|
+  | +1…+4 | 0 (không sáng) |
+  | +5…+8 | 1 |
+  | +9…+12 | 2 |
+  | +13, +14 | 3 |
+  | +15, +16 | 4 |
+
+- Hệ: `af.sqh.b` đổi mã hệ 1 → 0, 2 → 1, 4 → 2, khác → −1. Tên hệ là `af.sqh.a` = {fire?, "lightning", "frost"}: chuỗi đầu nằm trong pool chưa giải; "fire" là tên khoá trong JSON.
+- Vẽ: `sqci.a(sql, x, y, lật, …)` (0x95b030) gọi `v = sqi.a(N)` một lần, rồi `sqg.a(O, v, H)`: có file của tấm vũ khí `O` (mã `.meta`) mới vẽ. Với lớp cuối (vũ khí):
+  - trước lớp: `sqg.a(sql, O, v, khung, x, y, tỉLệ, lật)` (0x23337d8) vẽ quầng;
+  - vẽ lớp vũ khí;
+  - sau lớp: `sqg.a(sql, O, v, khung, bước, …)` (0x23368dc) vẽ vòng hệ, và `sqg.b(…)` (0x2344080), có lẽ vẽ sao +16.
+
+**Dữ liệu `wfx_<meta>.dat`**
+
+Có 35 tấm vũ khí có file: 80099…89999 và 400099…401199. Mỗi file JSON đi với 5 ảnh: `wfx_N_glow.png`, `_near.png` (ảnh xám), `_fire.png`, `_lightning.png`, `_frost.png` (RGB nền đen). Bản trong `games/Assets/GameAssets/vfx/world/*.dat.bytes` **vẫn mã hoá** AES như trên máy, nên Unity giữ JSON đã giải trong asset. [Đo]
+
+| Khoá | Nghĩa |
+|---|---|
+| `subs[i]` | Một mục cho mỗi khung của tấm vũ khí, cùng số với khung trong `.meta` (83199: 16 khung ↔ 16 mục) |
+| `subs[i].glow`, `.near` | Ô trên ảnh quầng, ảnh độ gần. Ô = khung vũ khí nới `glowPad` (8) hoặc `nearPad` (52) mỗi phía (144 × 60 → 160 × 76, 248 × 164) |
+| `subs[i].mode` | `loop`: dùng vòng 12 khung của khung 0 rồi biến đổi bằng `affine` [a, b, c, d, e, f] (x' = a·x + b·y + c, y' = d·x + e·y + f). `smear`: khung tĩnh riêng (động tác chém) |
+| `elements.<hệ>.loop.<bậc>` | 12 khung `{rect, origin}`. `origin` là góc trên-trái của khung hiệu ứng so với góc trên-trái khung vũ khí, điểm ảnh ×2 |
+| `elements.<hệ>.smear.<khung>.<bậc>` | Khung smear |
+| `reach.<bậc>`, `nearStep` | Tầm với (đơn vị logic) và bước của ảnh độ gần. Ảnh độ gần là 255 ở thân vũ khí, giảm 5 mỗi điểm ảnh ×2 = 10 mỗi đơn vị |
+| `flashStar` | Sao lấp lánh ở cấp 16 (chu kỳ 2,4 s, sáng 0,5 s). Chưa làm |
+
+**Quầng** (`sqg.a`, 0x23337d8) [Đo]
+- Màu: `batch.setColor(màu bậc, độ đục)`, rồi `draw(texture quầng, …)` với blend thường.
+- Màu bậc: `af.sqh.d(bậc)` = `af.sqh.b[bậc]`, lấy trong bảng `0, 46B0FF, C864FF, FFB028, FF562E` (xanh, tím, cam, đỏ).
+- Độ đục: `af.sqh.a(bậc, bước)` (0x235b894) = `sqh.c[bậc]` × 0,8 × `q.sqd.a(bậc + 1, bước)`.
+  - `sqh.c` = `0, 0,7, 0,8, 0,9, 1`.
+  - `q.sqd.a` (0x1d40808) trả 1 khi `q.sqe.l[bậcÔ]` = false. Bảng `l` = `F,F,F,F,T,T`.
+  - Khi `l` đúng, lấy từ bảng nhịp 48 bước `q.sqe.m` (0,85 → 1 → 0,7 → 0,85). Ngoài `m` còn các bảng `n`, `o`, `p`; chọn bảng nào thì chưa đọc. Unity dùng `m`. [Suy luận]
+
+**Vòng hệ** (`sqg.a`, 0x23368dc) [Đo]
+- Đặt shader `sqg.d()` (wfx), vẽ khung `elements[hệ].loop[bậc][f]` cộng sáng (`GL_ONE, GL_ONE`, theo chú thích trong `wfx.frag`).
+- Shader chỉ giữ điểm ảnh gần thân vũ khí: `keep = trong_ô_near × clamp((near·255 − u_edge + 15)/30, 0, 1)`. `af.sqh.a(F, F)` (0x235c254) là cùng công thức trên CPU.
+- Chỉ số khung: `af.sqh.a(long t)` (0x235ae68) = (t·480/1000) mod 12, với t = `sqfr.c`.
+
+[Suy luận] trong phần này:
+- `u_edge` = 255 − reach × nearStep.
+- `sqfr.c` đếm tick 40 ms, nên vòng chạy 12 khung/giây; nhịp quầng 25 bước/giây.
+- Màu đỉnh khi vẽ vòng hệ là trắng.
+
+**So với ảnh chụp.** Nhân vật trên `00-map.png` cầm 83100. Mock `world:M24+tag=0+plus=5+wel=2+weapon=83100+hat=97400+cloth=77400+gender=1+face=1+haircolor=1` (bậc 1 Lôi) cho quầng xanh 46B0FF và sét tím trắng trùng ảnh bằng mắt. Cấp thật của vũ khí trong ảnh chưa biết.
+
+**Unity** (30/11):
+- [WeaponFx.cs](../../games/Assets/Games/Core/Art/WeaponFx.cs): bảng, mã hoá, đọc JSON.
+- [WeaponFxView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponFxView.cs): vẽ quầng trước lớp vũ khí và vòng sau lớp. Mỗi phần là một tứ giác uGUI có UV1 trỏ vào ảnh độ gần, cùng vai trò `u_worldToNear` của game.
+- Shader `Games/UI Weapon Glow` và `Games/UI Weapon Fx` ([Shaders](../../games/Assets/Games/Runtime/UI/Shaders)).
+- `Resources/CharacterFxArt.asset` sinh bằng `node --experimental-strip-types src/cli/export-character-fx.ts`. Lệnh này giải mã JSON.
+- `CharacterRecord.weaponLevel` / `weaponElement`, `CharacterLook.FxCode()`.
+- Mock: `world:M24+plus=5+wel=2+weapon=83100`.
+
+**Cách đọc.** `native.py` không đọc được tên trường và hàm, vì chuỗi nằm trong một pool rõ chữ.
+- Pool: `native_jvm::string_pool::get_pool()` trả 0x3a23300 (đoạn .data, file offset = địa chỉ − 0x8000).
+- Mỗi lớp có `cfields`, `cmethods`, `cclasses`; tên lớp nằm trong `cstrings`, ghi ở `__ngen_register_methods`.
+- Lệnh `pdg` của r2ghidra cộng với thay tên JNI theo offset bảng hàm (0x2f0 GetFieldID, 0x320 GetIntField…) ra mã đọc được.
+- Script tạm ở `captures/hero1-2026-11-30/re/` (gitignore, chưa đưa vào skill): `fn.sh` cho tên lớp, trường, hàm trong một hàm; `pdg.py` cho mã r2ghidra đã thay tên.
 
 ## Thứ tự vẽ
 
@@ -375,6 +532,7 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
+- Thân `com.a.sqd.b()` (cao dòng 20 của tên mới suy từ ảnh), bảng nhịp nào trong `q.sqe.m/n/o/p` cho quầng, nơi ghi `sqfr.c` (nhịp khung hiệu ứng), sao +16 (`af.sqg.b`), danh hiệu `sqls.a` và điều kiện vẽ `iconfocus`.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.

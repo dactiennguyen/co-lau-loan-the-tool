@@ -2,74 +2,115 @@ using System;
 
 namespace Games.Core.World
 {
-    /// <summary>Trạng thái di chuyển, đánh số như trường state của gói c2s/1169 và s2c/1262 của game.</summary>
+    /// <summary>Trạng thái di chuyển, đánh số như trường state của gói c2s/1169, s2c/1262 và sqlp.j của game.</summary>
     public enum MoveState
     {
         Stand = 0,
         Run = 1,
+        /// <summary>Đang ở trên thang (leo lên, leo xuống hoặc đứng yên trên thang).</summary>
+        Ladder = 2,
+        /// <summary>Rời thang: trèo qua đỉnh thang lên nền, hoặc bước xuống đất ở chân thang (3 tick).</summary>
+        LeaveLadder = 3,
         Jump = 5,
         Fall = 6,
         Land = 7,
+        /// <summary>Vừa bám vào thang (3 tick) rồi sang <see cref="Ladder"/>.</summary>
+        GrabLadder = 8,
     }
 
     /// <summary>
-    /// Nhân vật đi trên lưới ô của bản đồ như game (tóm tắt trong docs/app/events/06-map-mobs.md#đi-lại): tick cố định
-    /// <see cref="Tick"/>, chạy ngang, nhảy, rơi, chạm đất. Toạ độ là chỗ chân, đơn vị client (ô 48).
+    /// Nhân vật đi trên lưới ô của bản đồ như game (docs/app/events/06-map-mobs.md#đi-lại): tick cố định <see cref="Tick"/>,
+    /// chạy ngang, nhảy, rơi, chạm đất, leo thang, bay khi đeo cánh. Toạ độ là chỗ chân, đơn vị client (ô 48).
     /// <para>
-    /// Loại ô (lớp 2 của gói Map) là trường bit, đọc trong com.mh.sqt (gọi từ gói di chuyển com.mh.b): bit 0x10 là mặt đứng được,
-    /// 0x20 là thang, (v &amp; 0x41) == 0x41 là dốc lên bên phải, (v &amp; 0x42) == 0x42 là dốc xuống bên phải. Mặt đất chỉ chặn khi
-    /// đang rơi xuống (nhảy từ dưới xuyên lên được: 323 lần trong dữ liệu người chơi). Chân đứng ở mép trên ô đất của lớp 2.
+    /// Máy trạng thái đọc trong code game 1.1.2: com.mh.sqcf.a(sqfk, sqt) ở 0x8da148 (switch theo sqlp.j ở 0x8dc0c4, bảng nhảy
+    /// 0x5c7e30), đặt trạng thái là sqlp.f(int) ở 0x124b1e0, hết hoạt ảnh là sqlp.a_() ở 0x123c048. Hitbox sqlp.m (sqno a, b, c,
+    /// d) rộng 25, cao 48; X ở đây là giữa hitbox (m.a = X − 12,5), Y là chân (m.b + m.d). Chiều dọc khi nhảy, rơi tính theo đơn
+    /// vị server rồi đổi sang client bằng d(n) = floor(3n/2) (sqjp.a ở 0x101feb4).
     /// </para>
     /// <para>
-    /// Nhịp và tốc độ đọc trong code game 1.1.2 (docs/app/events/06-map-mobs.md#đi-lại): tick 40 ms (com.mh.sqes, float 0.04 ở
-    /// 0xbdbbe0); vật lý của nhân vật mình là com.mh.sqcf.a (0x8da148). Tốc độ chạy mỗi tick = d(min(M/10 + 7, 9)) đơn vị client,
-    /// lực nhảy = min(M/10 + 14, 16), M là chỉ số di chuyển của nhân vật (sqlp.c(sqcc) ở 0x1233408); d(n) = floor(3n / 2) đổi
-    /// đơn vị server sang client. Chiều dọc tính theo đơn vị server rồi đổi mỗi tick (m.b = gốc + d(l), 0x8de020). Trọng lực
-    /// lúc lên −1, lúc rơi +2, rơi tối đa 16 mỗi tick: suy ra từ code và khớp video (nhảy cao 136 server = 204 client, lên
-    /// 0,64 s). Thang và cánh (bay) chưa làm.
+    /// Loại ô (lớp 2 của gói Map) là trường bit, đọc các hàm tĩnh của com.mh.sqt: c(t) = bit 0x20 thang (0x7377fc), d(t) = bit
+    /// 0x10 mặt đứng được (0x73794c), f(t) = (t &amp; 0x41) == 0x41 dốc lên bên phải (0x737d44), e(t) = (t &amp; 0x42) == 0x42 dốc
+    /// xuống bên phải (0x737bec), a(t) = bit 0x08 đầu đi qua được (0x7376ac; không khí 15, 11, 72 và nền 27 đều có bit này).
     /// </para>
     /// </summary>
     public sealed class PlatformBody
     {
         /// <summary>Thời gian một tick (giây): 40 ms, đọc trong com.mh.sqes.</summary>
         public const float Tick = 0.04f;
-        /// <summary>Trọng lực lúc lên, lúc rơi và tốc độ rơi tối đa, đơn vị server mỗi tick. [Suy luận từ code + video]</summary>
-        public const int GravityUp = 1, GravityDown = 2, MaxFall = 16;
-        /// <summary>Video: tư thế chạm đất hiện một khung rồi về đứng.</summary>
+        /// <summary>
+        /// Lúc lên, vận tốc l giảm 1 mỗi tick (sqcf.a 0x8e6248); lúc rơi, l tăng 2 mỗi tick (0x8e1b7c) rồi kẹp ở lực nhảy sqlp.a
+        /// (0x8e6098: l &gt; a thì l = a), nên tốc độ rơi tối đa bằng <see cref="JumpStrength"/>. Đơn vị server mỗi tick. [Đo code]
+        /// </summary>
+        public const int GravityUp = 1, GravityDown = 2;
+        /// <summary>sqlp.f(6) đặt l = 1 khi vào trạng thái rơi từ trạng thái khác (0x1253bdc). [Đo code]</summary>
+        public const int FallStart = 1;
+        /// <summary>Video: tư thế chạm đất hiện một khung rồi về đứng (game: hết hoạt ảnh chạm đất thì sqlp.f(0)).</summary>
         public const int LandTicks = 1;
-        /// <summary>Tốc độ chạy, đơn vị client mỗi tick (mặc định ứng với M ≥ 20: 13 = d(9)).</summary>
+        /// <summary>
+        /// Bám thang và rời thang kéo dài đúng bảng sqcq.g[0] = {0, 0, 0} (clinit của com.mh.sqcq ở 0x9a96bc): 3 tick, rồi
+        /// sqlp.a_() thấy hết hoạt ảnh (sqci.c_) và đổi trạng thái. Rời thang lên đỉnh đi f/3 mỗi tick nên đúng 3 tick. [Đo code]
+        /// </summary>
+        public const int LadderPoseTicks = 3;
+        /// <summary>Rời thang sang ngang: x ± 16 rồi rơi (sqlp.c_(m.a ∓ 16), sqlp.d(6, 4 hoặc 8), 0x903df8). [Đo code]</summary>
+        public const float LadderStepOff = 16;
+
+        /// <summary>Tốc độ chạy, đơn vị client mỗi tick (sqlp.i; mặc định ứng với M ≥ 20: 13 = d(9)). Leo thang và bay cùng tốc độ.</summary>
         public int RunSpeed = Server(9);
-        /// <summary>Lực nhảy, đơn vị server mỗi tick (mặc định ứng với M ≥ 20: 16).</summary>
+        /// <summary>Lực nhảy sqlp.a, đơn vị server mỗi tick (mặc định ứng với M ≥ 20: 16). Cũng là tốc độ rơi tối đa.</summary>
         public int JumpStrength = 16;
+        /// <summary>
+        /// Bay bằng cánh: sqlp.t, chép từ sqcc.ak mỗi lần đổi trạng thái (sqlp.f 0x124b738); sqcc.b() (0x8ccd50) đặt ak = true khi
+        /// một món đang mặc (sqcc.J) có loại sqr.d == 4, tức "Cánh Tiên", "Cánh Quỷ" (data/items.json loại 4). Khi bay: không rơi
+        /// lúc đứng hay chạy, lên/xuống thành chạy theo hướng 1/2, đi 8 hướng theo bảng sqlp.b, sqlp.c. Client chưa có đồ mặc nên
+        /// màn chơi để false.
+        /// </summary>
+        public bool Flying;
 
         /// <summary>d(n) của game: đơn vị server sang client, floor(3n / 2).</summary>
         public static int Server(int n) => (int)Math.Floor(3 * n / 2.0);
 
-        /// <summary>Tốc độ và lực nhảy theo chỉ số di chuyển M của nhân vật, như sqlp.c(sqcc).</summary>
+        /// <summary>Tốc độ và lực nhảy theo chỉ số di chuyển M của nhân vật, như sqlp.c(sqcc) (0x1233408): i = d(b(M)), a = e(M).</summary>
         public void SetMoveStat(int m)
         {
-            RunSpeed = Server(Math.Min(m / 10 + 7, 9));
-            JumpStrength = Math.Min(m / 10 + 14, 16);
+            RunSpeed = Server(Math.Min(Math.Max(0, m) / 10 + 7, 9));
+            JumpStrength = Math.Min(Math.Max(0, m) / 10 + 14, 16);
         }
+
         const float Tile = MapData.ClientTile;
         /// <summary>Khoảng bám mặt đất khi đang đứng hoặc chạy: lớn hơn RunSpeed (13) vì dốc đi 1:1.</summary>
         const float Snap = 20f;
+        /// <summary>Hitbox sqlp.m: rộng 25, cao 48 (đơn vị client).</summary>
+        public const float Width = 25, Height = 48;
+        /// <summary>sqlp.ai = −33: đầu dò trần ở m.b + ai + d(20) = đỉnh hitbox − 3 (sqlp.l() 0x125fe24).</summary>
+        const int HeadProbe = -33 + 30;
 
-        public const int Ground = 0x10, Ladder = 0x20, SlopeUp = 0x41, SlopeDown = 0x42;
+        public const int Ground = 0x10, Ladder = 0x20, SlopeUp = 0x41, SlopeDown = 0x42, Passable = 0x08;
+
+        /// <summary>Hướng như sqlp.k (1 lên, 2 xuống, 4 trái, 8 phải, cộng lại là chéo) và bảng sqlp.b (dx), sqlp.c (dy) ở clinit 0x1298f58.</summary>
+        public static readonly int[] DirX = { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 }, DirY = { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
 
         readonly MapLayout layout;
         readonly float width, height;
         float pending;
 
-        /// <summary>X: giữa hitbox 25 × 48 của game (sqlp.m), Y: mặt đất dưới chân, đơn vị client.</summary>
+        /// <summary>X: giữa hitbox 25 × 48 của game (sqlp.m), Y: chân (mặt đất dưới chân), đơn vị client.</summary>
         public float X, Y;
-        /// <summary>Lúc trên không: gốc (y client lúc rời đất), độ cao và vận tốc lên, đơn vị server.</summary>
-        float airBase;
+        /// <summary>sqlp.q (độ cao đã lên, server) và sqlp.l (vận tốc dọc, server).</summary>
         int airH, airV;
+        /// <summary>Hướng leo thang như sqlp.k: 1 lên, 2 xuống.</summary>
+        public int LadderDir = 1;
+        /// <summary>sqlp.o: đang bấm lên hoặc xuống trên thang (hoạt ảnh leo chỉ chạy khi true).</summary>
+        public bool Climbing;
+        /// <summary>Số tick đã leo (để chọn bước của động tác leo).</summary>
+        public int ClimbTicks;
+        /// <summary>sqcf.g: quãng đi mỗi tick lúc trèo qua đỉnh thang.</summary>
+        int leaveStep;
         public MoveState State = MoveState.Stand;
         public bool FacingRight = true;
         /// <summary>Số tick đã ở trạng thái hiện tại (để chọn tư thế).</summary>
         public int StateTicks;
+        /// <summary>Hướng bay sqlp.k khi <see cref="Flying"/> (0 là đứng yên).</summary>
+        public int FlyDir;
 
         public PlatformBody(MapLayout layout, float x, float y)
         {
@@ -80,32 +121,66 @@ namespace Games.Core.World
             Y = y;
             float? s = Surface(X, Y - Snap, Y + Snap);
             if (s.HasValue) Y = s.Value;
-            else State = MoveState.Fall;
+            else
+            {
+                State = MoveState.Fall;
+                airV = FallStart;
+            }
         }
 
         public bool Grounded => State == MoveState.Stand || State == MoveState.Run || State == MoveState.Land;
+        public bool OnLadder => State == MoveState.Ladder || State == MoveState.GrabLadder || State == MoveState.LeaveLadder;
 
         /// <summary>Chạy đủ số tick trong <paramref name="seconds"/> giây. <paramref name="dir"/>: −1 trái, 0 đứng, 1 phải.</summary>
-        public void Update(float seconds, int dir, bool jump)
+        public void Update(float seconds, int dir, bool jump) => Update(seconds, dir, 0, jump);
+
+        /// <summary>
+        /// Như trên, thêm <paramref name="vertical"/>: −1 đang giữ lên, 1 đang giữ xuống (leo thang, bay); <paramref name="jump"/>
+        /// là vừa bấm nhảy (nút nhảy hoặc vừa đẩy joystick lên).
+        /// </summary>
+        public void Update(float seconds, int dir, int vertical, bool jump)
         {
             pending += seconds;
             while (pending >= Tick)
             {
                 pending -= Tick;
-                Step(dir, jump);
-                jump = false;   // một lần bấm chỉ nhảy một lần
+                Step(dir, vertical, jump);
+                jump = false;   // một lần bấm chỉ nhảy một lần (game xoá sqcf.e[0] sau khi nhảy, 0x8f54fc)
             }
         }
 
-        public void Step(int dir, bool jump)
+        public void Step(int dir, bool jump) => Step(dir, 0, jump);
+
+        public void Step(int dir, int vertical, bool jump)
         {
             MoveState before = State;
-            if (Grounded && jump)
+            if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall)) Fly(dir, vertical);
+            else switch (State)
             {
-                airBase = Y;
-                airH = 0;
-                airV = JumpStrength;
-                Set(MoveState.Jump);
+                case MoveState.Ladder: OnLadderTick(dir, vertical); break;
+                case MoveState.GrabLadder:
+                    if (StateTicks + 1 >= LadderPoseTicks) Set(MoveState.Ladder);
+                    break;
+                case MoveState.LeaveLadder: LeaveLadderTick(); break;
+                default: Walk(dir, vertical, jump); break;
+            }
+            StateTicks = State == before ? StateTicks + 1 : 0;
+        }
+
+        void Walk(int dir, int vertical, bool jump)
+        {
+            if (Grounded)
+            {
+                // Đứng/chạy: lên (sqcf.e[0]) thì bám thang nếu giữa thân là thang, không thì nhảy nếu đầu đi qua được
+                // (sqcf.a, nhánh trạng thái 0 ở 0x8e02a4 và 0x8ecb94); xuống (e[1]) thì bám thang nếu ô dưới chân là thang (0x8ecee0).
+                if ((jump || vertical < 0) && TryGrabUp()) return;
+                if (vertical > 0 && TryGrabDown()) return;
+                if (jump && Is(HeadRow(), Col(X), Passable))
+                {
+                    airH = 0;
+                    airV = JumpStrength;   // sqlp.f(5): l = a (+ sqlp.O = 0), q = 0 (0x12553b8, 0x12558bc)
+                    Set(MoveState.Jump);
+                }
             }
 
             if (dir != 0)
@@ -121,56 +196,270 @@ namespace Games.Core.World
                 case MoveState.Run:
                 case MoveState.Land:
                 {
-                    float? s = Surface(X, Y - Snap, Y + Snap);
+                    float? s = Surface(X, Y - Snap, Y + Snap) ?? Bottom();
                     if (s.HasValue)
                     {
                         Y = s.Value;
                         // Tick chạm đất tính là tick đầu của Land: giữ đủ LandTicks tick rồi về đứng hoặc chạy.
                         if (State != MoveState.Land || StateTicks + 1 >= LandTicks) Set(dir != 0 ? MoveState.Run : MoveState.Stand);
                     }
-                    else
-                    {
-                        airBase = Y;
-                        airH = 0;
-                        airV = 0;
-                        Set(MoveState.Fall);
-                    }
+                    else StartFall();
                     break;
                 }
                 case MoveState.Jump:
+                {
+                    // Trạng thái 5 (0x8dc6ec): q += l; m.b −= d(q) − d(q cũ); l −= 1; l = 0 thì rơi, đầu chạm ô không có bit 0x08 cũng rơi.
+                    int old = airH;
                     airH += airV;
+                    Y = Math.Max(Height, Y - (Server(airH) - Server(old)));
                     airV -= GravityUp;
-                    Y = Math.Max(0, airBase - Server(airH));
-                    if (airV <= 0) { airV = 0; Set(MoveState.Fall); }
+                    if (airV <= 0 || !Is(HeadRow(), Col(X), Passable)) StartFall();
                     break;
+                }
                 case MoveState.Fall:
                 {
-                    airV = Math.Max(airV - GravityDown, -MaxFall);
-                    airH += airV;
-                    float next = airBase - Server(airH);
-                    float? s = Surface(X, Y, next);
-                    if (s.HasValue)
+                    // Trạng thái 6 (0x8dc864): m.b += d(l); l += 2; l = min(l, a); rồi xét chạm đất.
+                    Y += Server(airV);
+                    airV = Math.Min(airV + GravityDown, JumpStrength);
+                    if (!TryLand())
                     {
-                        Y = s.Value;
-                        Set(MoveState.Land);
+                        if (Y >= height)
+                        {
+                            Y = height;
+                            Set(MoveState.Land);
+                        }
                     }
-                    else if (next >= height)
-                    {
-                        Y = height;
-                        Set(MoveState.Land);
-                    }
-                    else Y = next;
                     break;
                 }
             }
-            StateTicks = State == before ? StateTicks + 1 : 0;
+        }
+
+        /// <summary>
+        /// Đáy bản đồ coi như nền: rơi tới đáy (cột không có đất ở hàng cuối) thì đứng ở đó, không rơi tiếp. Không có cái này thì
+        /// tick sau không thấy mặt đứng nào trong khoảng bám, lại rơi, rồi lại chạm đáy: nhấp nháy rơi/chạm đất mỗi 40 ms. [Suy luận:
+        /// game gốc không cho xuống tới đáy ở các bản đồ đã đo]
+        /// </summary>
+        float? Bottom() => Y >= height - 0.5f ? height : (float?)null;
+
+        void StartFall()
+        {
+            if (State != MoveState.Fall) airV = FallStart;
+            Set(MoveState.Fall);
+        }
+
+        /// <summary>
+        /// Chạm đất lúc rơi (0x8e852c…0x8ff574): hàng chân rF = (m.b + m.d)/48, hàng trước rP = (m.b + m.d − d(a))/48. Ô dốc lên ở
+        /// cột mép phải hoặc dốc xuống ở cột mép trái thì đặt chân lên mặt dốc; không thì ô đất ở cột m.a + d(5) hoặc
+        /// m.a + m.c − d(5) và rP ≠ rF (chân vừa qua mép trên ô) thì đứng ở mép trên ô.
+        /// </summary>
+        bool TryLand()
+        {
+            float left = X - Width / 2, right = X + Width / 2;
+            int rowF = (int)Math.Floor(Y / Tile);
+            int rowP = (int)Math.Floor((Y - Server(JumpStrength)) / Tile);
+            float? land = null;
+            if (Is(rowF, Col(right), SlopeUp)) land = (rowF + 1) * Tile - Mod(right);
+            else if (Is(rowF, Col(left), SlopeDown)) land = rowF * Tile + Mod(left);
+            else if (rowP != rowF && (Is(rowF, Col(left + Server(5)), Ground) || Is(rowF, Col(right - Server(5)), Ground))) land = rowF * Tile;
+            if (!land.HasValue) return false;
+            Y = land.Value;
+            Set(MoveState.Land);
+            return true;
+        }
+
+        /// <summary>Lên ở ô thang giữa thân (m.b + m.d/2, m.a + m.c/2): canh giữa ô (m.a = cột·48 + (48 − 25)/2), sqlp.d(8, 1).</summary>
+        bool TryGrabUp()
+        {
+            int col = Col(X);
+            if (!Is((int)Math.Floor((Y - Height / 2) / Tile), col, Ladder)) return false;
+            X = CenterOn(col);
+            LadderDir = 1;
+            Set(MoveState.GrabLadder);
+            return true;
+        }
+
+        /// <summary>Xuống ở ô thang ngay dưới chân (hàng (m.b + m.d + d(8))/48): canh giữa ô, m.b = hàng·48 (thân vào ô thang), sqlp.d(8, 2).</summary>
+        bool TryGrabDown()
+        {
+            int col = Col(X), row = (int)Math.Floor((Y + Server(8)) / Tile);
+            if (!Is(row, col, Ladder)) return false;
+            X = CenterOn(col);
+            Y = row * Tile + Height;
+            LadderDir = 2;
+            Set(MoveState.GrabLadder);
+            return true;
+        }
+
+        static float CenterOn(int col) => col * Tile + (int)(Tile - Width) / 2 + Width / 2;
+
+        /// <summary>
+        /// Trạng thái 2 (0x8dc3ec): leo bằng tốc độ chạy sqlp.i, hết thang thì rời thang, sang ngang thì bước ra và rơi. Hàng tính
+        /// bằng phép chia nguyên của Java (cắt về 0), và cuối mỗi tick sqt.b(sqno) (0x73a048) kẹp hitbox trong bản đồ (m.b ≥ 0):
+        /// thang chạm hàng 0 thì m.b + d(10) &lt; 48 vẫn là hàng 0, nhân vật dừng ở mép trên bản đồ, vẫn trên thang.
+        /// </summary>
+        void OnLadderTick(int dir, int vertical)
+        {
+            int col = Col(X);
+            Climbing = vertical != 0;
+            if (vertical < 0)
+            {
+                LadderDir = 1;
+                Y -= RunSpeed;
+                ClimbTicks++;
+                int upper = Row(Y - Height + Server(10));
+                if (!Is(upper, col, Ladder))
+                {
+                    // Thân trên ra khỏi thang: sqcf.f = chân − đáy ô đó, sqcf.g = f/3, sqlp.f(3).
+                    leaveStep = (int)(Y - (upper + 1) * Tile) / 3;
+                    ClampTop();
+                    Set(MoveState.LeaveLadder);
+                    return;
+                }
+                int feet = Row(Y), top = Row(Y - Height);
+                if (Is(top, col, Ladder) && Is(feet, col, Ground))
+                {
+                    // Chân vào ô thang có mặt đứng (nền thang xuyên qua, ô 51) mà đầu vẫn ở thang (0x8f6c14): sqcf.f = chân − đáy
+                    // ô chân (âm), sqcf.g = f/3, sqlp.f(3): lùi xuống |g| mỗi tick rồi m.b về bội 48, tức đứng lên mặt ô đó. Khi f chia
+                    // hết cho 3 thì chân về đúng đáy ô và m.b/48·48 không kéo lên, nhân vật đứng trên ô thang bên dưới rồi rơi.
+                    leaveStep = (int)(Y - (feet + 1) * Tile) / 3;
+                    Set(MoveState.LeaveLadder);
+                    return;
+                }
+            }
+            else if (vertical > 0)
+            {
+                LadderDir = 2;
+                Y += RunSpeed;
+                ClimbTicks++;
+                int feet = Row(Y);
+                if (!Is(feet, col, Ladder) || Is(feet, col, Ground))
+                {
+                    // Chân vào ô không phải thang (hoặc ô thang có mặt đứng): chân lên mép trên ô, sqlp.f(3).
+                    Y = feet * Tile;
+                    leaveStep = 0;
+                    ClampBottom();
+                    Set(MoveState.LeaveLadder);
+                    return;
+                }
+            }
+            ClampTop();
+            ClampBottom();
+            if (dir != 0)
+            {
+                X = Math.Max(Width / 2, Math.Min(width - Width / 2, X + dir * LadderStepOff));
+                FacingRight = dir > 0;
+                StartFall();
+            }
+        }
+
+        /// <summary>sqt.b(sqno): m.b &lt; 0 thì m.b = 0.</summary>
+        void ClampTop() => Y = Math.Max(Y, Height);
+        /// <summary>sqt.b(sqno): m.b + m.d &gt; D thì m.b = D − m.d.</summary>
+        void ClampBottom() => Y = Math.Min(Y, height);
+
+        /// <summary>Trạng thái 3 (0x8dc574): đi lên sqcf.g mỗi tick khi leo lên; hết hoạt ảnh thì m.b về bội 48, đứng, không có đất thì rơi.</summary>
+        void LeaveLadderTick()
+        {
+            if (LadderDir == 1) Y -= leaveStep;
+            ClampTop();
+            if (StateTicks + 1 < LadderPoseTicks) return;
+            leaveStep = 0;
+            float top = Row(Y - Height) * Tile;
+            Y = top + Height;
+            Set(MoveState.Stand);
+            if (!Is(Row(Y), Col(X), Ground)) StartFall();
+        }
+
+        /// <summary>Tường khi đi sang trái: sqt.h(t) = bit 0x40 và không có bit 0x02 (0x7381f0; dốc xuống bên phải 0x42 không chặn).</summary>
+        public static bool WallLeft(int t) => (t & 0x40) != 0 && (t & 0x02) == 0;
+        /// <summary>Tường khi đi sang phải: sqt.g(t) = bit 0x40 và không có bit 0x01 (0x737e9c; dốc lên bên phải 0x41 không chặn).</summary>
+        public static bool WallRight(int t) => (t & 0x40) != 0 && (t & 0x01) == 0;
+
+        /// <summary>
+        /// Bay (sqlp.t), trạng thái 1 với hướng k từ phím (sqcf.a 0x8eab0c…0x8ff090): đứng bấm lên/xuống thành chạy hướng 1/2
+        /// (sqlp.d(1, 1) ở 0x8df8ac). Mỗi tick, trước khi đi:
+        /// có thành phần xuống mà ô (chân + d(8), cột giữa) là đất không phải thang thì sqlp.f(0), đứng (0x8fcb48, 0x8feeec);
+        /// có thành phần trái thì sqcf.a(m, p, map, sqt, true) (0x92aad4): ô (giữa thân, (m.a − i)/48) là tường trái thì
+        /// m.a = (cột + 1)·48 và bỏ tick; có thành phần phải thì sqcf.b (0x92bd08): ô (giữa thân, (m.a + m.c + i)/48) là tường
+        /// phải thì m.a = cột·48 − m.c và bỏ tick. Rồi đi (b[k]·i, c[k]·i) (sqlp.e ở 0x926bc8); k là 4 hoặc 8 thì xét thêm ô
+        /// (chân − 1, (m.a − 1)/48) hoặc (chân − 1, (m.a + m.c)/48) bằng sqt.h, chạm thì dồn ra mép ô (0x926c0c…0x928fb0). Cuối
+        /// tick sqt.b kẹp hitbox trong bản đồ. Không có kiểm tra trần: bay lên chỉ dừng ở mép trên bản đồ.
+        /// </summary>
+        void Fly(int dir, int vertical)
+        {
+            int k = (vertical < 0 ? 1 : vertical > 0 ? 2 : 0) | (dir < 0 ? 4 : dir > 0 ? 8 : 0);
+            if (k == 3 || k == 12 || k == 15) k = 0;
+            if (k == 0)
+            {
+                FlyDir = 0;
+                Set(MoveState.Stand);
+                return;
+            }
+            int dx = DirX[k], dy = DirY[k];
+            if (dir != 0) FacingRight = dir > 0;
+            if (dy > 0)
+            {
+                int below = Row(Y + Server(8));
+                if (Is(below, Col(X), Ground) && !Is(below, Col(X), Ladder))
+                {
+                    FlyDir = 0;
+                    Set(MoveState.Stand);
+                    return;
+                }
+            }
+            int mid = Row(Y - Height / 2);
+            if (dx < 0)
+            {
+                int c = Row(X - Width / 2 - RunSpeed);
+                if (WallLeft(layout.Type(mid, c)))
+                {
+                    X = (c + 1) * Tile + Width / 2;
+                    return;
+                }
+            }
+            if (dx > 0)
+            {
+                int c = Row(X + Width / 2 + RunSpeed);
+                if (WallRight(layout.Type(mid, c)))
+                {
+                    X = c * Tile - Width / 2;
+                    return;
+                }
+            }
+            FlyDir = k;
+            X += dx * RunSpeed;
+            Y += dy * RunSpeed;
+            if (k == 4)
+            {
+                int c = Row(X - Width / 2 - 1);
+                if (WallLeft(layout.Type(Row(Y - 1), c))) X = (c + 1) * Tile + Width / 2;
+            }
+            else if (k == 8)
+            {
+                int c = Row(X + Width / 2);
+                if (WallLeft(layout.Type(Row(Y - 1), c))) X = c * Tile - Width / 2;
+            }
+            X = Math.Max(Width / 2, Math.Min(width - Width / 2, X));
+            ClampTop();
+            ClampBottom();
+            Set(MoveState.Run);
         }
 
         void Set(MoveState s)
         {
             if (s != State) StateTicks = -1;
+            if (s == MoveState.Ladder && State != MoveState.Ladder) ClimbTicks = 0;
             State = s;
         }
+
+        int HeadRow() => (int)Math.Floor((Y - Height + HeadProbe) / Tile);
+        /// <summary>Hàng (hoặc cột) như phép chia nguyên của Java: cắt về 0, nên −47…47 đều là 0.</summary>
+        static int Row(float v) => (int)(v / Tile);
+        static int Col(float x) => (int)Math.Floor(x / Tile);
+        static float Mod(float x) => x - (float)Math.Floor(x / Tile) * Tile;
+
+        /// <summary>Ô (hàng, cột) có đủ các bit <paramref name="bits"/> không (ngoài bản đồ là không khí).</summary>
+        public bool Is(int row, int col, int bits) => (layout.Type(row, col) & bits) == bits;
 
         /// <summary>
         /// Mặt đứng cao nhất có y trong [<paramref name="from"/>, <paramref name="to"/>] ở cột x: mép trên ô đất, hoặc mặt dốc trong ô

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.World;
 using Games.UI;
@@ -171,6 +172,7 @@ namespace Games.EditorTools
                 app.Session = previousSession;
                 app.Server = previousServer;
                 app.Character = previousCharacter;
+                MockWorld.Enabled = true; // MOCK DATA
                 GameApp.Prefs.Remember = rememberBefore;
                 GameApp.Prefs.LastUser = userBefore;
                 GameApp.Prefs.LastServer = serverBefore;
@@ -188,6 +190,7 @@ namespace Games.EditorTools
         /// <summary>Dựng màn <paramref name="name"/> với dữ liệu giả. Trả false nếu không biết tên màn.</summary>
         static async Task<bool> Stage(GameApp app, LocalAuthService auth, string name)
         {
+            MockWorld.Enabled = name.StartsWith("mock-"); // MOCK DATA: dữ liệu giả chỉ cho kịch bản mock-*, các kịch bản so ảnh giữ số của mình
             switch (name)
             {
                 case "splash":
@@ -253,8 +256,13 @@ namespace Games.EditorTools
                 case "world-female":
                     // Chỗ đứng như ảnh chụp M1 trong game (s0s.png): chân trên mặt đất (hàng 21), cách mép trái ~360 đơn vị client.
                     return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
+                // NPC: NPC, cổng, quái trên bản đồ và hộp thoại NPC — xem NpcScreens / NpcAt ở cuối lớp
+                case var npcName when npcName.StartsWith("npc"):
+                    return await NpcAt(app, auth, npcName);
                 // ===== HUD bản đồ (WorldHud): các kịch bản hud* — xem HudScreens / HudAt ở cuối lớp =====
-                case var hudName when HudScreens.Contains(hudName):
+                case var mockName when mockName.StartsWith("mock-"): // MOCK DATA: MockScreens / MockAt
+                    return await MockAt(app, auth, mockName);
+                case var hudName when HudScreens.Contains(hudName) || HudScreensB.Contains(hudName): // HUD group B: HudScreensB
                     return await HudAt(app, auth, hudName);
                 default:
                 {
@@ -317,7 +325,7 @@ namespace Games.EditorTools
             MapLayout layout = MapLayout.ReadFile(File.ReadAllBytes(file));
             var map = new MapData
             {
-                id = 1,
+                id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1, // NPC: mã số bản đồ để chọn quái của MapEntities.json
                 name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
                 width = layout.cols * MapData.ServerTile,
                 height = layout.rows * MapData.ServerTile,
@@ -337,6 +345,13 @@ namespace Games.EditorTools
             if (values.TryGetValue("cloth", out float cloth)) app.Character.clothing = (int)cloth;
             if (values.TryGetValue("weapon", out float weapon)) app.Character.weapon = (int)weapon;
             app.Character.hideHat = values.TryGetValue("hidehat", out float hh) && hh != 0;
+            // Màu tóc, màu da, kiểu tóc (chỉ số trên bộ lựa chọn), cấp +N và hệ của vũ khí, sứ quân trên đầu (cờ sq_tag_N).
+            if (values.TryGetValue("hair", out float hr)) app.Character.appearance.hair = (int)hr;
+            if (values.TryGetValue("haircolor", out float hc)) app.Character.appearance.hairTint = (int)hc;
+            if (values.TryGetValue("skin", out float sk)) app.Character.appearance.skin = (int)sk;
+            if (values.TryGetValue("plus", out float plus)) app.Character.weaponLevel = (int)plus;
+            if (values.TryGetValue("wel", out float wel)) app.Character.weaponElement = (int)wel;
+            if (values.TryGetValue("tag", out float tag)) app.Character.clan = new ClanTag { id = 1, name = "Chiến", icon = (int)tag };
             WorldScreen screen = app.Get<WorldScreen>();
             screen.Enter(MapPacket.Write(map));
             screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
@@ -390,6 +405,9 @@ namespace Games.EditorTools
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-worldmap", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
+            // HUD group A (HudWindowsA.cs; dữ liệu giả trong HudStateA.cs)
+            "hud-nap", "hud-auto", "hud-auto-bottom", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
+            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
@@ -423,11 +441,21 @@ namespace Games.EditorTools
                 ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
                 s.bossTiers[2].Add(new HudState.BossRow { name = r.Item1, level = r.Item2, damage = r.Item3 });
             s.bossMine = "Bạn: Bậc 3, hạng 18"; s.bossMineValue = "178.747";
+            HudFakeB(s); // HUD group B
             hud.CloseAll();
             hud.SetQuickRowOpen(name != "hud-collapsed", true);
             typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .Invoke(hud, new object[] { name == "hud-dpad" });
             hud.Refresh();
+            // HUD group A: các cửa sổ nhóm A so với ảnh captures/ui2-2026-11-30 (p10–p18) nên dùng lại dữ liệu giả của HudStateA (giống ảnh)
+            // thay cho dữ liệu MockWorld đổ khi vào bản đồ.
+            if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
+            {
+                var a = new HudState();
+                s.titles = a.titles; s.titleWorn = a.titleWorn;
+                s.questId = a.questId; s.questName = a.questName; s.questDescription = a.questDescription;
+                s.questSteps = a.questSteps; s.questStep = a.questStep; s.questProgress = a.questProgress;
+            }
             string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (name == "hud-chat")
@@ -438,6 +466,232 @@ namespace Games.EditorTools
                 hud.AddChat("Sứ quân", "NguoiChoiB", "bach nham", clan);
                 hud.AddChat("Sứ quân", "", "Sứ quân đứng hạng 2 Bạch Hổ hôm nay: Thanh thế +200, mỗi thành viên đã đánh nhận +3 quân công", clan);
             }
+            return true;
+        }
+
+        // HUD group B ------------------------------------------------------------------------------------------------------
+        // Thế Giới, Cộng đồng, Bảo Các, BXH, Cẩm nang, các tab Phúc lợi (HudWindowsB/HudGuide/HudWelfareB). Chưa có ảnh chụp
+        // các cửa sổ này (máy không chạy game 30/11): số giả theo hình gói, tên người chơi giả.
+
+        /// <summary>Kịch bản nhóm B: hud-&lt;tên WorldHud.Open&gt;.</summary>
+        public static readonly string[] HudScreensB =
+        {
+            "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
+            "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
+            "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty",
+        };
+
+        static void HudFakeB(HudState s)
+        {
+            HudState.Reward R(int id, int icon, string name, int qty, bool locked = true) =>
+                new HudState.Reward { itemId = id, icon = icon, name = name, quantity = qty, locked = locked };
+            HudState.Milestone M(long id, int need, int state, params HudState.Reward[] rw)
+            {
+                var m = new HudState.Milestone { id = id, need = need, state = state };
+                m.rewards.AddRange(rw);
+                return m;
+            }
+            // BXH tab 0 (RK1: 100 dòng theo cấp, có "Đạt lúc"), tab 1 Sứ quân, tab 2 12 châu (không có mốc).
+            s.rankLists.Clear();
+            var top = new HudState.RankList { myRank = 27, myValue = 121, myReachedAt = 1795440780000 };
+            for (int i = 0; i < 30; i++)
+                top.rows.Add(new HudState.RankRow { rank = i + 1, id = 1000 + i, name = "NguoiChoi" + (char)('A' + i % 26) + (i >= 26 ? "2" : ""),
+                    value = 150 - i / 3, reachedAt = 1795440780000 - 3600000L * i });
+            s.rankLists.Add(top);
+            var clans = new HudState.RankList();
+            foreach (var c in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
+                clans.rows.Add(new HudState.RankRow { rank = clans.rows.Count + 1, name = c.Item1, value = c.Item2 });
+            s.rankLists.Add(clans);
+            var chau = new HudState.RankList();
+            foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
+                chau.rows.Add(new HudState.RankRow { rank = chau.rows.Count + 1, name = n + ": chưa có chủ" });
+            s.rankLists.Add(chau);
+            s.rankTab = 0;
+            // Trò chuyện.
+            s.chatLines.Clear();
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiA", text = "ai đi Bạch Hổ không" });
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatSystem, text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatNear, name = "NguoiChoiB", text = "chào cả nhà" });
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatClan, name = "NguoiChoiC", text = "tối nay tranh châu nhé" });
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatWorld, name = "NguoiChoiD", text = "bán đá cấp 9 giá tốt, ai cần nhắn riêng" });
+            s.chatLines.Add(new HudState.ChatLine { channel = HudState.ChatPrivate, name = "NguoiChoiE", text = "cảm ơn nhé" });
+            // Chợ trời (s2c/116, s2c/1192; mục và số món như CT1).
+            s.marketCategories.Clear();
+            foreach (var c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
+                ("Vật Phẩm Khác", 139), ("Đá Quý", 16), ("Vật Dụng", 23) })
+                s.marketCategories.Add(new HudState.MarketCategory { id = s.marketCategories.Count, name = c.Item1, count = c.Item2 });
+            // Số liệu xếp theo các ảnh máy 30/11 (captures/ui2-2026-11-30/p04, p08-*) để so bố cục; tên món là tên vật phẩm, không phải người.
+            s.marketCategory = 0; s.marketPage = 1; s.marketPages = 3;
+            s.marketItems.Clear();
+            foreach (var it in new[] { (419, 175, "Đá cấp 9", 200000, "23h:51m:25s"), (417, 173, "Đá cấp 7", 20000, "23h:51m:5s"),
+                (416, 172, "Đá cấp 6", 300000, "23h:13m:58s"), (415, 171, "Đá cấp 5", 15000, "20h:57m:14s"),
+                (36, 36, "Bùa bảo vệ trung cấp", 55000, "18h:41m:17s"), (7, 7, "Tăng Kinh Nghiệm", 10000, "17h:46m:36s") })
+                s.marketItems.Add(new HudState.MarketItem { itemId = it.Item1, icon = it.Item2, name = it.Item3, seller = "NguoiChoiA", price = it.Item4, timeLeft = it.Item5 });
+            s.marketSelling.Clear();
+            // Phúc lợi: mốc LEVEL_UP, ONLINE_DAILY như PL1 (18-players-checkin.md), trạng thái như ảnh p08-wel-online.
+            s.onlineMinutes = 1;
+            s.levelUpMilestones.Clear();
+            s.levelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
+            s.levelUpMilestones.Add(M(304, 21, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
+            s.levelUpMilestones.Add(M(305, 30, 2, R(0, 0, "Hoàn Linh Dược", 10), R(1, 1, "Kim Đan Dược", 10)));
+            s.levelUpMilestones.Add(M(306, 40, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
+            s.levelUpMilestones.Add(M(307, 51, 2, R(617, 243, "Chuyển hoá trang bị trung cấp", 1)));
+            s.levelUpMilestones.Add(M(308, 75, 2, R(419, 175, "Đá cấp 9", 3)));
+            s.levelUpMilestones.Add(M(309, 101, 2, R(36, 36, "Bùa bảo vệ trung cấp", 1)));
+            s.onlineMilestones.Clear();
+            s.onlineMilestones.Add(M(47, 30, 0, R(41, 190, "Xu khóa", 5000, false)));
+            s.onlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
+            s.onlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
+            s.onlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
+            // Tri ân: mốc và quà Xu khóa như ảnh p08-wel-trian.
+            s.rechargeTotal = 0; s.spendTotal = 0;
+            s.rechargeMilestones.Clear();
+            s.spendMilestones.Clear();
+            int[] needs = { 40, 120, 400, 2000, 4000, 10000, 20000 }, xu = { 3000, 10000, 35000, 180000, 400000, 750000, 1500000 };
+            string[] notes = { "", "", "+10% EXP\n+5% Xu khóa", "+20% EXP\n+10% Xu khóa", "+30% EXP\n+15% Xu khóa", "+35% EXP\n+17% Xu khóa", "+40% EXP\n+20% Xu khóa" };
+            for (int i = 0; i < needs.Length; i++)
+            {
+                HudState.Milestone m = M(100 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i]));
+                m.note = notes[i];
+                s.rechargeMilestones.Add(m);
+                s.spendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
+            }
+            // Mua chung như ảnh p08-wel-muachung: 526/700 người mua, gói "Tân thủ" chưa mở khoá.
+            s.groupBuyers = 526; s.groupBuyUntil = "04-12-2026";
+            s.groupPacks.Clear();
+            foreach (string name in new[] { "Tân thủ", "Cường hoá" })
+            {
+                var pack = new HudState.GroupPack { name = name, price = 50 };
+                pack.rewards.Add(R(39, 188, "Vé may mắn", 10));
+                pack.rewards.Add(R(41, 190, "Xu khóa", 500000));
+                pack.milestones.Add(M(10, 20, 0, R(7, 7, "Tăng Kinh Nghiệm", 1)));
+                pack.milestones.Add(M(11, 50, 0, R(41, 190, "Xu khóa", 50000)));
+                pack.milestones.Add(M(12, 100, 0, R(417, 173, "Đá cấp 7", 2)));
+                pack.milestones.Add(M(13, 200, 0, R(41, 190, "Xu khóa", 150000)));
+                pack.milestones.Add(M(14, 500, 0, R(416, 172, "Đá cấp 6", 2)));
+                pack.milestones.Add(M(15, 700, 0, R(419, 175, "Đá cấp 9", 1)));
+                s.groupPacks.Add(pack);
+            }
+            s.giftCodes.Clear();
+            s.giftCodes.Add(new HudState.GiftCode { code = "MAQUAMAU1", note = "Giftcode mẫu", used = true });
+            // Nạp đầu như ảnh p08-wel-napdau: 3 mốc 20K, 50K, 100K.
+            s.firstChargeMilestones.Clear();
+            s.firstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
+            s.firstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
+            s.firstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
+        }
+
+        // ===== MOCK DATA ================================================================================================
+        // Dữ liệu giả của client chạy không có server (Runtime/App/MockWorld.cs, Hud/HudMock.cs): đồ thật của game, thư có quà,
+        // chợ trời… Nhân vật nữ hệ Hỏa (testchar của WorldAt) trên M1, MockWorld đổ dữ liệu khi WorldScreen mở bản đồ.
+
+        /// <summary>
+        /// Kịch bản dữ liệu giả: mock-world (nhân vật mặc bộ Anh Hùng trên M1), mock-world-male, mock-self (Bản thân: ô trang bị
+        /// và túi), mock-item (chi tiết một vũ khí trong túi), mock-item-worn (chi tiết vũ khí đang mặc), mock-item-potion,
+        /// mock-equip (mặc Nón Đại Tướng, Áo Âu Cơ, Thanh Lam Đao từ túi rồi về bản đồ), mock-mail (thư có quà, đã chọn),
+        /// mock-self-stats, mock-quests, mock-titles, mock-market, mock-welfare, mock-ranking.
+        /// </summary>
+        public static readonly string[] MockScreens =
+        {
+            "mock-world", "mock-world-male", "mock-self", "mock-item", "mock-item-worn", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking",
+        };
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+                if (FindDeep(child, name) is Transform t) return t;
+            return null;
+        }
+
+        static void ClickDeep(Transform root, string name)
+        {
+            Transform t = FindDeep(root, name) ?? throw new InvalidOperationException($"Không thấy {name} dưới {root.name}");
+            Click(t.GetComponent<Button>() ?? throw new InvalidOperationException($"{name} không bấm được"));
+        }
+
+        static async Task<bool> MockAt(GameApp app, LocalAuthService auth, string name)
+        {
+            if (!MockScreens.Contains(name)) return false;
+            WorldScreen screen = app.Get<WorldScreen>();
+            var hud = (WorldHud)typeof(WorldScreen).GetField("hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+            hud.State.mockFilled = false; // đổ lại từ đầu: kịch bản trước có thể đã mặc, vứt đồ
+            hud.CloseAll();
+            await Task.Delay(100); // Destroy chạy cuối khung hình: đợi cửa sổ cũ mất hẳn rồi mới tìm theo tên
+            await WorldAt(app, auth, name == "mock-world-male" ? "M1+x=520+y=600+gender=0" : "M1+x=520+y=600+gender=1");
+            hud.SetQuickRowOpen(true, true);
+            hud.Refresh();
+            Transform root = screen.Root;
+            switch (name)
+            {
+                case "mock-world":
+                case "mock-world-male":
+                    break;
+                case "mock-self":
+                    hud.Open("self");
+                    break;
+                case "mock-item":
+                    hud.Open("self");
+                    ClickDeep(root, "Item 14");
+                    break;
+                case "mock-item-worn":
+                    hud.Open("self");
+                    ClickDeep(root, "Worn 4");
+                    break;
+                case "mock-item-potion":
+                    hud.Open("self");
+                    ClickDeep(root, "Item 0");
+                    break;
+                case "mock-equip":
+                    foreach (int slot in new[] { 12, 13, 14 })
+                    {
+                        hud.Open("self");
+                        await Task.Delay(100);
+                        ClickDeep(root, "Item " + slot);
+                        ClickDeep(FindDeep(root, "ItemInfo"), "Trang bị");
+                        await Task.Delay(100);
+                    }
+                    hud.CloseAll();
+                    break;
+                case "mock-mail":
+                    hud.Open("mail");
+                    ClickDeep(root, hud.State.mails[0].title);
+                    break;
+                default:
+                    if (!hud.Open(name.Substring(5))) throw new ArgumentException("WorldHud.Open không biết " + name.Substring(5));
+                    break;
+            }
+            return true;
+        }
+
+        // ===== NPC: NPC, cổng và quái trên bản đồ (MapEntities.cs, docs/app/map-entities.md) =====
+
+        /// <summary>
+        /// npc-m1: M1 với camera (0, 604) như captures/a1-2026-10-31/screens/s0s.png (Hương Lão Trần Bá, quái đi lại);
+        /// npc-mobs: M1 ở bãi quái phía đông (camera 1900, 520); npc-talk:102 (hay mã NPC khác của M1): chạm NPC rồi chụp hộp
+        /// thoại, so với captures/g1-2026-11-01/c2.png (102) và captures/ct1-2026-11-01/d3.png (104); npc-world:M24+cx=..+cy=..:
+        /// bản đồ bất kỳ như world: (chỉ M1 có NPC trong mock). Không nằm trong danh sách mặc định Screens.
+        /// </summary>
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-talk:102", "npc-talk:104" };
+
+        static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
+        {
+            if (name == "npc-m1") return await WorldAt(app, auth, "M1+cx=0+cy=604+x=240+y=672+gender=1");
+            if (name == "npc-mobs") return await WorldAt(app, auth, "M1+cx=1900+cy=520+x=2400+y=600+gender=1");
+            if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
+            if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
+            var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
+            if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);
+            // Camera để NPC ở khoảng giữa trái màn như ảnh chụp; nhân vật đứng cạnh NPC.
+            int cx = Math.Max(0, (int)(place.x * MapData.ClientPerServer) - 480), cy = 604;
+            await WorldAt(app, auth, $"M1+cx={cx}+cy={cy}+x={place.x + 40}+y={place.y}+gender=1");
+            await Task.Delay(100);
+            WorldScreen screen = app.Get<WorldScreen>();
+            Transform npc = FindDeep(screen.Root, "Npc " + id) ?? throw new InvalidOperationException("Không thấy Npc " + id);
+            Click(Find<Button>(npc, "Hit"));
+            if (FindDeep(screen.Root, "NpcDialog") is not Transform dialog || !dialog.gameObject.activeSelf)
+                throw new InvalidOperationException("Chạm NPC không mở hộp thoại");
             return true;
         }
 

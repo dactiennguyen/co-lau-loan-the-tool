@@ -1,0 +1,1041 @@
+{
+  "version": 1,
+  "tabs": [
+    {
+      "name": "Trận đấu",
+      "topics": [
+        {
+          "name": "Biểu tượng trận đấu",
+          "icon": "chess:0",
+          "blocks": [
+            {
+              "text": "Mỗi biểu tượng trong trận có một tác dụng riêng:"
+            },
+            {
+              "icons": [
+                {
+                  "icon": "chess:0",
+                  "label": "Thanh kiếm"
+                },
+                {
+                  "icon": "chess:1",
+                  "label": "Trái tim"
+                },
+                {
+                  "icon": "chess:2",
+                  "label": "Xoáy âm dương"
+                },
+                {
+                  "icon": "chess:3",
+                  "label": "Trái đào"
+                },
+                {
+                  "icon": "chess:4",
+                  "label": "Giọt nước"
+                },
+                {
+                  "icon": "chess:5",
+                  "label": "Ngôi sao"
+                },
+                {
+                  "icon": "chess:6",
+                  "label": "Thỏi vàng"
+                },
+                {
+                  "icon": "chess:8",
+                  "label": "Kiếm lửa"
+                }
+              ]
+            },
+            {
+              "text": "- **Thanh kiếm:** để tấn công đối phương."
+            },
+            {
+              "text": "- **Trái tim:** có tác dụng hồi sinh lực trong trận chiến."
+            },
+            {
+              "text": "- **Âm dương:** giúp phục hồi nội lực trong trận đấu để sử dụng tuyệt chiêu."
+            },
+            {
+              "text": "- **Trái đào:** giúp phục hồi sức mạnh trong trận chiến để nhân đôi lực tấn công cho một lượt."
+            },
+            {
+              "text": "- **Giọt nước:** có tác dụng tăng điểm kinh nghiệm để lên cấp, nhưng điểm chỉ bằng 1/2 ngôi sao."
+            },
+            {
+              "text": "- **Ngôi sao:** có tác dụng tăng điểm kinh nghiệm để lên cấp."
+            },
+            {
+              "text": "- **Thỏi vàng:** để đổi Xu khóa, khi đủ 10.000 lượng vàng hệ thống sẽ tự động đổi thành 10.000 Xu khóa."
+            },
+            {
+              "text": "- **Kiếm lửa:** có lực tấn công mạnh hơn và làm nổ các biểu tượng bao quanh nó. Kiếm lửa có thể xếp cùng với kiếm thường."
+            },
+            {
+              "text": "- **Cách chơi:** đổi chỗ hai biểu tượng kề nhau để xếp từ 3 cái giống nhau thành hàng ngang hoặc dọc."
+            },
+            {
+              "text": "- **Thêm lượt:** xếp 4 cái trở lên thẳng hàng, hoặc hai hàng 3 cái cùng loại cắt nhau, được đi thêm lượt."
+            }
+          ]
+        },
+        {
+          "name": "Kiếm lửa",
+          "icon": "chess:8",
+          "blocks": [
+            {
+              "figure": "art:guide_fx_firesword",
+              "caption": "Ô khoanh: vùng nổ",
+              "side": [
+                {
+                  "heading": "Kiếm lửa",
+                  "icon": "chess:8"
+                },
+                {
+                  "text": "- **Tấn công:** mạnh hơn kiếm thường."
+                },
+                {
+                  "text": "- **Khi nổ:** làm nổ các biểu tượng bao quanh nó."
+                },
+                {
+                  "text": "- **Xếp:** được cùng với kiếm thường."
+                },
+                {
+                  "text": "- **Vùng nổ:** 8 ô bao quanh, tức cả vùng 3x3 trong hình."
+                },
+                {
+                  "text": "- **Nổ dây chuyền:** Kiếm lửa khác nằm trong vùng nổ cũng nổ theo."
+                },
+                {
+                  "text": "- **Biểu tượng bị nổ:** vẫn tính cho bạn, ví dụ Tim hồi máu, Ngôi sao cho kinh nghiệm."
+                },
+                {
+                  "text": "- **Xuất hiện:** đôi khi kiếm mới thêm vào bàn là Kiếm lửa; vài kỹ năng cũng tạo ra Kiếm lửa."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Kỹ năng trong trận",
+          "icon": "art:battle_skill",
+          "blocks": [
+            {
+              "text": "Đến lượt bạn, bấm nút **Kỹ năng** ở cột nút bên trái bàn cờ:"
+            },
+            {
+              "text": "- **Dùng:** chạm một kỹ năng để xem chi tiết, chạm lần nữa để dùng."
+            },
+            {
+              "text": "- **Nội lực:** mỗi kỹ năng tốn 1 đến 4 **thành**; 1 thành là 1/4 thanh nội lực."
+            },
+            {
+              "text": "- **Hồi nội lực:** xếp **Âm dương**, hoặc dùng Kim Đan Dược trong **Túi đồ**."
+            },
+            {
+              "text": "- **Kỹ năng màu xám:** chưa đủ nội lực, chưa dùng được."
+            },
+            {
+              "text": "- **Bốn góc sáng:** hiện quanh nút **Kỹ năng** khi có kỹ năng đủ nội lực để dùng."
+            },
+            {
+              "text": "- **Kỹ năng tấn công:** luôn trúng và không bị đỡ đòn."
+            },
+            {
+              "text": "- **Chưa tới lượt:** nút tối, chưa dùng được."
+            },
+            {
+              "text": "- **Trận không kỹ năng:** trận khiêu chiến có luật **Không dùng kỹ năng** thì không dùng được kỹ năng."
+            },
+            {
+              "text": "- **Học thêm:** học và nâng kỹ năng ở **Chức năng**, **Nhân vật**, tab **Kỹ năng**."
+            }
+          ]
+        },
+        {
+          "name": "Túi đồ trong trận",
+          "icon": "art:battle_bag",
+          "blocks": [
+            {
+              "text": "Đến lượt bạn, bấm nút **Túi đồ** ở cột nút bên trái bàn cờ để dùng bình:"
+            },
+            {
+              "text": "- **Dùng:** chạm một bình để xem, chạm lần nữa để dùng."
+            },
+            {
+              "text": "- **Hoàn Linh Dược:** hồi 30% sinh lực tối đa."
+            },
+            {
+              "text": "- **Kim Đan Dược:** hồi 25% nội lực tối đa, đúng 1 thành nội lực."
+            },
+            {
+              "text": "- **Mỗi lượt một món:** mỗi lượt chỉ dùng được 1 vật phẩm."
+            },
+            {
+              "text": "- **Chỉ có bình:** các món khác trong hành trang không dùng được trong trận."
+            },
+            {
+              "text": "- **Đấu với người chơi:** vẫn được dùng bình."
+            },
+            {
+              "text": "- **Mua bình:** có bán ở cửa hàng NPC Lái Buôn."
+            },
+            {
+              "text": "- **Chưa tới lượt:** nút **Túi đồ** tối, chưa dùng được."
+            }
+          ]
+        },
+        {
+          "name": "Đầu hàng",
+          "icon": "art:battle_surrender",
+          "blocks": [
+            {
+              "text": "Nút **Đầu hàng** ở cột nút bên trái bàn cờ, bấm được cả khi chưa tới lượt:"
+            },
+            {
+              "text": "- **Xác nhận:** bấm nút rồi chọn **OK** để rời trận."
+            },
+            {
+              "text": "- **Đánh quái:** rời trận khi trận đã bắt đầu sẽ mất một ít kinh nghiệm, không bao giờ tụt cấp."
+            },
+            {
+              "text": "- **Không bị trừ:** cấp 10 trở xuống, trận Bạch Hổ, trận đánh NPC hay boss của nhiệm vụ chính."
+            },
+            {
+              "text": "- **Không có thưởng:** rời trận thì không nhận kinh nghiệm, vàng của trận đó."
+            },
+            {
+              "text": "- **Đấu với người chơi:** đầu hàng khi trận đã bắt đầu là thua; trước đó thì trận bị huỷ."
+            },
+            {
+              "text": "- **Xem trận:** nút đổi thành **Thoát**, bấm để thôi xem."
+            }
+          ]
+        },
+        {
+          "name": "Thưởng thắng trận",
+          "icon": "art:i-chest-1",
+          "blocks": [
+            {
+              "text": "Thắng trận đánh quái, hộp kết thúc trận cho biết bạn nhận được gì:"
+            },
+            {
+              "text": "- **Điểm Thu Thập:** kinh nghiệm và vàng ăn được trên bàn cờ."
+            },
+            {
+              "text": "- **Thưởng:** kinh nghiệm thêm khi thắng quái thường; quái cấp càng cao, Thưởng càng lớn."
+            },
+            {
+              "text": "- **Boss:** không có Thưởng, chỉ có Điểm Thu Thập."
+            },
+            {
+              "text": "- **Quái quá thấp:** thấp hơn bạn hơn 20 cấp thì không có kinh nghiệm, vàng và đồ rơi."
+            },
+            {
+              "text": "- **Tăng Kinh Nghiệm:** khi vật phẩm này còn hiệu lực, kinh nghiệm cả trận được nhân đôi."
+            },
+            {
+              "text": "- **VIP:** cộng thêm % kinh nghiệm và vàng theo cấp VIP."
+            },
+            {
+              "text": "- **Đồ rơi:** hòm đồ có thể rơi xuống đất sau trận; đứng lên hòm rồi bấm **Nhặt**."
+            },
+            {
+              "text": "- **Thua vì hết máu:** ô **Điểm Phạt** ghi số kinh nghiệm bị trừ, không tụt cấp."
+            },
+            {
+              "text": "- **Bạch Hổ:** trận không có thưởng; quà gửi qua Hòm thư khi boss bị tiêu diệt."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cơ bản",
+      "topics": [
+        {
+          "name": "Tiền tệ",
+          "title": "Tiền tệ: Xu, Xu khóa, Lượng, Vàng",
+          "icon": "art:m-xu",
+          "blocks": [
+            {
+              "text": "Ba loại tiền, cùng Vàng thu được trong trận:"
+            },
+            {
+              "icons": [
+                {
+                  "icon": "art:m-xu",
+                  "label": "Xu"
+                },
+                {
+                  "icon": "art:m-xu-lock",
+                  "label": "Xu khóa"
+                },
+                {
+                  "icon": "art:m-gold",
+                  "label": "Lượng"
+                }
+              ]
+            },
+            {
+              "text": "- **Xu:** dùng ở Chợ trời, góp quân lương, chế tạo trang bị,..."
+            },
+            {
+              "text": "- **Xu khóa:** dùng mua đồ ở cửa hàng NPC, trả phí cường hoá,..."
+            },
+            {
+              "text": "- **Lượng:** tiền nạp; dùng cho Nâng cấp [Cẩn thận], bùa bảo vệ, Bảo Điển, chat kênh Thế giới,..."
+            },
+            {
+              "text": "- **Vàng:** ăn Thỏi vàng trong trận; đủ 10.000 tự đổi thành 10.000 Xu khóa, phần dư giữ lại."
+            },
+            {
+              "text": "- **Kiếm Xu khóa:** nhặt Xu khóa quái rơi, làm nhiệm vụ hàng ngày, đầy thanh Vàng."
+            },
+            {
+              "text": "- **Kiếm Xu:** bán đồ ở Chợ trời, đổi điểm năng động ở **Hương Lão Trần Bá**."
+            },
+            {
+              "text": "- **Đổi lượng:** **Hương Lão Trần Bá** đổi 50 Lượng lấy 50.000 Xu hoặc 55.000 Xu khóa."
+            },
+            {
+              "text": "- **Trang bị khóa:** đồ mua bằng Xu khóa sẽ bị khóa."
+            }
+          ]
+        },
+        {
+          "name": "Kinh nghiệm, lên cấp",
+          "icon": "chess:5",
+          "blocks": [
+            {
+              "text": "Kinh nghiệm có từ trận đấu và nhiệm vụ; đủ kinh nghiệm là lên cấp:"
+            },
+            {
+              "text": "- **Ngôi sao, Giọt nước:** ăn trên bàn cờ để nhận kinh nghiệm; Giọt nước bằng 1/2 Ngôi sao."
+            },
+            {
+              "text": "- **Thưởng thắng trận:** thắng quái thường được thêm kinh nghiệm."
+            },
+            {
+              "text": "- **Nhiệm vụ:** nhiệm vụ hàng ngày cũng thưởng kinh nghiệm."
+            },
+            {
+              "text": "- **Tăng Kinh Nghiệm:** nhân đôi kinh nghiệm thắng trận trong 24 giờ, kể cả lúc offline; dùng thêm thì cộng dồn."
+            },
+            {
+              "text": "- **Lên cấp:** nhận 4 điểm tiềm năng, 1 điểm kỹ năng và thêm 1 Thể Lực tự động."
+            },
+            {
+              "text": "- **Quà cấp:** mỗi khi đạt cấp 20, 40, 60, tới cấp 200, nhận quà qua Hòm thư."
+            },
+            {
+              "text": "- **Tân thủ:** tới cấp 10, mỗi trận đánh quái bắt đầu với đầy máu và thua không bị trừ kinh nghiệm."
+            },
+            {
+              "text": "- **Từ cấp 11:** máu còn lại mang sang trận sau; thua vì hết máu thì được hồi đầy."
+            },
+            {
+              "text": "- **Thua trận:** từ cấp 11, thua hoặc rời trận đánh quái mất một ít kinh nghiệm, không tụt cấp."
+            }
+          ]
+        },
+        {
+          "name": "Nhiệm vụ",
+          "icon": "art:i-task",
+          "blocks": [
+            {
+              "text": "Theo dõi nhiệm vụ ở khung bên trái màn hình, hoặc mở **Chức năng**, **Nhiệm vụ**:"
+            },
+            {
+              "text": "- **Chính:** nhiệm vụ cốt truyện; một số bản đồ chỉ vào được khi làm tới đúng bước."
+            },
+            {
+              "text": "- **Phụ:** nhiệm vụ hàng ngày đang làm."
+            },
+            {
+              "text": "- **Mũi tên:** chỉ hướng tới NPC của bước hiện tại khi NPC đó ở cùng bản đồ."
+            },
+            {
+              "text": "- **Nhận nhiệm vụ ngày:** gặp **Hương Lão Trần Bá**, chọn **Nhiệm vụ hàng ngày**, rồi **Nhận nhiệm vụ**."
+            },
+            {
+              "text": "- **Giới hạn:** mỗi ngày nhận tối đa 3 nhiệm vụ, mỗi lần làm 1 nhiệm vụ."
+            },
+            {
+              "text": "- **Trả nhiệm vụ:** làm xong thì về **Hương Lão Trần Bá**, chọn **Hoàn thành nhiệm vụ**."
+            },
+            {
+              "text": "- **Hủy:** chọn **Hủy nhiệm vụ hiện tại** để bỏ nhiệm vụ ngày đang làm."
+            },
+            {
+              "text": "- **Thưởng:** nhiệm vụ ngày cho kinh nghiệm, Xu khóa hoặc vật phẩm; quà nhiệm vụ chính gửi thư khi túi đầy."
+            }
+          ]
+        },
+        {
+          "name": "Bản đồ thế giới",
+          "icon": "art:i-map",
+          "blocks": [
+            {
+              "text": "Bản đồ thế giới giúp bạn đi nhanh tới các thành:"
+            },
+            {
+              "text": "- **Mở:** nút **Bản đồ** ở góc trên phải, hoặc **Chức năng**, **Bản đồ**, hoặc đi vào cổng ra bản đồ."
+            },
+            {
+              "text": "- **Đi tới thành:** chạm một thành để chọn, chạm lần nữa hoặc bấm **Vào thành** để đi."
+            },
+            {
+              "text": "- **(Lv.N):** cấp cần để vào thành; chữ đỏ nhạt là bạn chưa đủ cấp."
+            },
+            {
+              "text": "- **Ổ khóa:** thành chưa mở, cần làm tiếp nhiệm vụ chính."
+            },
+            {
+              "text": "- **Dấu nhân vật:** cho biết thành bạn đang đứng."
+            },
+            {
+              "text": "- **Kéo:** kéo bản đồ để xem các vùng khác."
+            },
+            {
+              "text": "- **Đóng:** bấm X, nhân vật vẫn đứng nguyên chỗ cũ."
+            }
+          ]
+        },
+        {
+          "name": "Hòm thư",
+          "icon": "art:i-mail-2",
+          "blocks": [
+            {
+              "text": "Quà và thông báo được gửi vào **Hòm thư**. Mở ở **Chức năng**, **Thư**:"
+            },
+            {
+              "text": "- **Thư mới:** có chấm đỏ báo; đang chơi thì hiện thông báo **Bạn có thư mới**."
+            },
+            {
+              "text": "- **Nhận, Nhận hết:** lấy quà của thư đang xem, hoặc của mọi thư."
+            },
+            {
+              "text": "- **Ô trống:** mỗi món quà cần 1 ô hành trang, tiền thì không; hết ô thì **Nhận hết** dừng lại."
+            },
+            {
+              "text": "- **Hết hạn:** thư hết hạn vẫn còn trong danh sách nhưng không nhận quà được nữa."
+            },
+            {
+              "text": "- **Xóa, Xóa hết:** xóa thư đang xem, hoặc mọi thư đã nhận."
+            },
+            {
+              "text": "- **Tối đa 50 thư:** hộp hiện 50 thư mới nhất."
+            },
+            {
+              "text": "- **Gửi về thư:** quà đạt cấp, quà mã quà tặng, Chợ trời, thưởng Bạch Hổ,..."
+            }
+          ]
+        },
+        {
+          "name": "Bạn bè, kênh Thế giới",
+          "icon": "art:i-friend",
+          "blocks": [
+            {
+              "text": "Kết bạn và trò chuyện với người chơi khác:"
+            },
+            {
+              "text": "- **Kết bạn:** chọn người chơi trên bản đồ, chạm khung mục tiêu ở góc trên rồi chọn **Kết bạn**."
+            },
+            {
+              "text": "- **Danh sách bạn:** **Chức năng**, **Bạn bè**; chọn một người để **Chat** hoặc **Xóa bạn**."
+            },
+            {
+              "text": "- **Chat riêng:** chỉ gửi được khi người bạn đang online."
+            },
+            {
+              "text": "- **Kênh Thế giới:** **Chức năng**, **Thế Giới**; mỗi tin tốn 1 Lượng."
+            },
+            {
+              "text": "- **Dải thông báo:** tin kênh Thế giới và tin nhắn riêng chạy trên dải thông báo phía trên màn hình."
+            },
+            {
+              "text": "- **Ẩn chat Thế giới:** trong hộp **Tin nhắn**, bấm **Chọn để ẩn chat thế giới**; tin nhắn riêng vẫn hiện."
+            },
+            {
+              "text": "- **Trả lời:** chạm một tin trong hộp **Tin nhắn**, chọn **Trả lời**."
+            },
+            {
+              "text": "- **Sứ quân:** tab **Sứ quân** trong hộp **Tin nhắn** để chat với thành viên."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Nhân vật",
+      "topics": [
+        {
+          "name": "Chỉ số",
+          "icon": "art:i-char",
+          "blocks": [
+            {
+              "text": "Mở **Chức năng**, **Nhân vật**, tab **Chỉ số** để xem và cộng điểm:"
+            },
+            {
+              "text": "- **Điểm tiềm năng:** mỗi lần lên cấp nhận 4 điểm; chạm dòng muốn cộng, chọn **Cộng +1** hoặc **Cộng nhiều**."
+            },
+            {
+              "text": "- **Chữ đỏ:** chỉ số chính, tăng Tấn Công: Hỏa là Cường Lực, Lôi là Thân Pháp, Thủy là Nội Lực."
+            },
+            {
+              "text": "- **Thân Pháp:** tăng P.Thủ, Chính Xác, Né Tránh và Chí Mạng."
+            },
+            {
+              "text": "- **Thể Lực:** tăng Sinh Lực và lượng máu Tim hồi; mỗi cấp được thêm 1 Thể Lực tự động."
+            },
+            {
+              "text": "- **Cường Lực, Nội Lực:** giúp Đào và Âm dương trong trận nạp nhiều hơn."
+            },
+            {
+              "text": "- **Trang bị:** cũng cộng chỉ số; xem trong chi tiết từng món."
+            },
+            {
+              "text": "- **Tẩy Tủy Đan:** lấy lại toàn bộ điểm tiềm năng đã cộng để cộng lại."
+            },
+            {
+              "text": "- **Tẩy Kinh Đan:** lấy lại toàn bộ điểm kỹ năng đã cộng để cộng lại."
+            }
+          ]
+        },
+        {
+          "name": "Kỹ năng",
+          "icon": "skill:0",
+          "blocks": [
+            {
+              "text": "Mở **Chức năng**, **Nhân vật**, tab **Kỹ năng** để xem cây kỹ năng của hệ bạn:"
+            },
+            {
+              "text": "- **Điểm kỹ năng:** mỗi lần lên cấp nhận 1 điểm."
+            },
+            {
+              "text": "- **Học, nâng cấp:** chọn kỹ năng rồi bấm **Nâng cấp**; mỗi kỹ năng có tối đa 20 cấp."
+            },
+            {
+              "text": "- **Điều kiện:** đủ cấp nhân vật và điểm kỹ năng; có kỹ năng phải học kỹ năng đứng trước nó."
+            },
+            {
+              "text": "- **Nhân vật mới:** chưa có kỹ năng nào; kỹ năng đầu tiên học được từ cấp 2."
+            },
+            {
+              "text": "- **Chi tiết:** cho biết cấp hiện tại, nội lực tiêu hao và điều kiện học cấp kế tiếp."
+            },
+            {
+              "text": "- **Tẩy Kinh Đan:** đưa mọi kỹ năng về cấp 0 và trả lại toàn bộ điểm kỹ năng đã dùng."
+            },
+            {
+              "text": "- **Dùng trong trận:** bấm nút **Kỹ năng** khi tới lượt."
+            }
+          ]
+        },
+        {
+          "name": "Danh hiệu",
+          "icon": "art:i-title-badge",
+          "blocks": [
+            {
+              "text": "Danh hiệu là một món đồ đeo, hiện hình động trên tên nhân vật:"
+            },
+            {
+              "text": "- **Đeo:** chọn danh hiệu trong hành trang (**Chức năng**, **Nhân vật**), bấm **Trang bị**."
+            },
+            {
+              "text": "- **Hiển thị:** danh hiệu nằm trên tên bạn ở bản đồ, ai cũng thấy."
+            },
+            {
+              "text": "- **Tháo:** chọn danh hiệu đang đeo, bấm **Cởi ra**."
+            },
+            {
+              "text": "- **Ở sứ quân:** dòng tên sứ quân nằm trên tên bạn, danh hiệu nằm trên cùng."
+            }
+          ]
+        },
+        {
+          "name": "Thú cưng",
+          "icon": "art:i-pet",
+          "blocks": [
+            {
+              "text": "Thú cưng là một món đồ đeo; đeo vào thì nó đi theo bạn:"
+            },
+            {
+              "text": "- **Đeo:** chọn thú cưng trong hành trang (**Chức năng**, **Nhân vật**), bấm **Trang bị**."
+            },
+            {
+              "text": "- **Trên bản đồ:** thú cưng theo sau lưng bạn, ai cũng thấy."
+            },
+            {
+              "text": "- **Hai kiểu:** Chồn nhỏ, Slime xanh chạy và nhảy theo; Dơi đêm bay theo."
+            },
+            {
+              "text": "- **Khi đứng yên:** thú cưng tự làm động tác, đôi khi ngủ một lát rồi tự thức dậy."
+            },
+            {
+              "text": "- **Trong trận:** thú cưng đứng sau lưng nhân vật."
+            },
+            {
+              "text": "- **Chỉ số:** mỗi thú cưng có dòng chỉ số riêng, xem trong chi tiết món."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Trang bị",
+      "topics": [
+        {
+          "name": "Trang bị 6 bậc, cường hoá +16",
+          "icon": "art:i-forge",
+          "blocks": [
+            {
+              "text": "Nón, Áo, Vũ khí, Nhẫn chia bậc theo cấp mặc và được cường hoá ở **Pháp Sư**:"
+            },
+            {
+              "text": "- **Bậc:** 1, 21, 51, 101, 151, 201; bậc càng cao, chỉ số gốc càng mạnh."
+            },
+            {
+              "text": "- **Trần cường hoá:** bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ bậc 101 và cánh tới +16."
+            },
+            {
+              "text": "- **Nâng cấp:** chọn **Nâng cấp [Thường]**, đặt đồ và đá; đá càng nhiều, cấp đá càng cao thì càng dễ thành công."
+            },
+            {
+              "text": "- **Cẩn thận:** **Nâng cấp [Cẩn thận]** tốn thêm Lượng, tỉ lệ thành công cao hơn."
+            },
+            {
+              "text": "- **Thất bại:** mất đá, bùa và phí; cấp tụt về mốc gần nhất +4, +8, +12 hoặc +14, dưới +4 thì giữ nguyên."
+            },
+            {
+              "text": "- **Bùa bảo vệ:** giữ cấp khi thất bại; bùa sơ, trung, cao, siêu cấp dùng cho lần nâng tới +8, +12, +14, +16."
+            },
+            {
+              "text": "- **Hào quang:** đủ 4 món từ +8, +12, +14, +16 có hào quang cấp 1 đến 4."
+            },
+            {
+              "text": "- **Trang bị khóa:** đồ bị khóa khi mặc lần đầu hoặc khi nâng cấp thành công."
+            },
+            {
+              "text": "- **Độ bền:** giảm khi đánh và bị đánh (trừ đấu với người chơi); hết độ bền thì món mất tác dụng, cần **Sửa chữa**."
+            }
+          ]
+        },
+        {
+          "name": "Hệ và bộ trang bị",
+          "icon": "element:0",
+          "blocks": [
+            {
+              "text": "Nhân vật thuộc một hệ chọn lúc tạo: Hỏa, Lôi hoặc Thủy. Icon cạnh tên món là hệ của món:"
+            },
+            {
+              "icons": [
+                {
+                  "icon": "element:0",
+                  "label": "Hỏa"
+                },
+                {
+                  "icon": "element:1",
+                  "label": "Lôi"
+                },
+                {
+                  "icon": "element:2",
+                  "label": "Thủy"
+                }
+              ]
+            },
+            {
+              "text": "- **Đúng hệ nhân vật:** món có dòng này và cùng hệ với bạn thì chỉ số của món được +5 %."
+            },
+            {
+              "text": "- **Bộ cùng hệ (k/4):** k là số món Nón, Áo, Vũ khí, Nhẫn cùng hệ với bạn đang mặc."
+            },
+            {
+              "text": "- **Đủ 4 món:** thêm +8 % tấn công và +8 % sinh lực, chỉ khi cả 4 món đều có thưởng bộ."
+            },
+            {
+              "text": "- **Dòng sáng, dòng mờ:** trong chi tiết món, dòng sáng là đang có tác dụng, dòng mờ là chưa."
+            },
+            {
+              "text": "- **Đồ cửa hàng NPC:** luôn đúng hệ của bạn nhưng chưa có % thưởng hệ."
+            },
+            {
+              "text": "- **Đồ chế tạo:** có cơ hội có thưởng hệ và thưởng bộ."
+            },
+            {
+              "text": "- **Đồ hỏng:** món hết độ bền không được tính thưởng."
+            }
+          ]
+        },
+        {
+          "name": "Chuyển hoá trang bị",
+          "icon": "art:i-transmute",
+          "blocks": [
+            {
+              "text": "Chuyển cấp cường hoá sang món mới. Gặp **Pháp Sư**, chọn **Nâng cấp**, rồi **Chuyển hoá trang bị**:"
+            },
+            {
+              "text": "- **Ô trái:** món nguồn từ +1 trở lên: Nón, Áo, Vũ khí, Nhẫn hoặc Cánh."
+            },
+            {
+              "text": "- **Ô phải:** món đích cùng loại, đang +0, bậc bằng hoặc cao hơn món nguồn."
+            },
+            {
+              "text": "- **Lưới:** đặt vật phẩm chuyển hoá; mỗi lần dùng 1 cái."
+            },
+            {
+              "text": "- **Sơ cấp, trung cấp, cao cấp:** chuyển được món nguồn tới +10, +13, +16."
+            },
+            {
+              "text": "- **Kết quả:** luôn thành công, không tốn Xu; nguồn về +0, đích lên đúng cấp của nguồn."
+            },
+            {
+              "text": "- **Trần của đích:** đích phải nâng được tới cấp đó, ví dụ đồ bậc 51 tối đa +12."
+            },
+            {
+              "text": "- **Lưu ý:** món đích bị khóa; món có hạn dùng không chuyển hoá được."
+            }
+          ]
+        },
+        {
+          "name": "Chế cánh",
+          "icon": "art:i-wing",
+          "blocks": [
+            {
+              "text": "Chế cánh dùng ba ô nguyên liệu, mỗi loại đủ số trong một ô:"
+            },
+            {
+              "text": "- **Mảnh:** 1 Lông Vũ (ra Cánh Tiên) hoặc 1 Vuốt Quỷ (ra Cánh Quỷ)."
+            },
+            {
+              "text": "- **Kim Thạch:** 100."
+            },
+            {
+              "text": "- **Huyết Thạch:** 100."
+            },
+            {
+              "text": "- **Tỉ lệ thành công:** 50%."
+            },
+            {
+              "text": "- **Thất bại:** mất 1 mảnh, 50 Kim Thạch và 50 Huyết Thạch."
+            },
+            {
+              "text": "- **Xu:** không tốn."
+            },
+            {
+              "text": "- **Mở:** gặp **Pháp Sư**, chọn **Chế tạo**, rồi **Chế tạo cánh**."
+            },
+            {
+              "text": "- **Trong trận:** cản đòn chỉ đỡ đòn thường; hồi sinh tối đa 1 lần mỗi trận, sống lại với 30 % máu."
+            },
+            {
+              "text": "- **Cường hoá:** cánh nâng cấp tối đa +16."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tính năng",
+      "topics": [
+        {
+          "name": "Sứ quân",
+          "icon": "art:i-clan",
+          "blocks": [
+            {
+              "text": "Sứ quân là bang hội của người chơi. Mở ở **Chức năng**, **Sứ quân**:"
+            },
+            {
+              "text": "- **Lập sứ quân:** cần cấp 30 và 500 Lượng; tên 4 đến 14 ký tự, chọn một cờ hiệu."
+            },
+            {
+              "text": "- **Vào sứ quân:** từ cấp 10; tìm sứ quân rồi bấm **Xin vào**, hoặc đồng ý lời mời."
+            },
+            {
+              "text": "- **Chức vụ:** Chủ soái, Quân sư, Thống lĩnh, Tinh binh, Quân sĩ."
+            },
+            {
+              "text": "- **Tinh binh:** tự phong mỗi thứ Hai cho người nhiều quân công nhất tuần trước."
+            },
+            {
+              "text": "- **Quân công, Thanh thế:** mỗi điểm năng động kiếm được khi ở sứ quân cho 1 quân công và 1 Thanh thế."
+            },
+            {
+              "text": "- **Góp quân lương:** bằng Xu, mỗi lần từ 1.000 Xu; 200 Xu được 1 quân công, tối đa 50 mỗi tuần."
+            },
+            {
+              "text": "- **Nâng cấp:** đủ Thanh thế và quân lương thì sứ quân lên cấp, tối đa cấp 10, nhận thêm thành viên."
+            },
+            {
+              "text": "- **Duy trì:** từ cấp 2, mỗi tuần trừ quân lương; nợ đủ 3 tuần thì sứ quân bị giải tán sau 24 giờ."
+            },
+            {
+              "text": "- **Rời sứ quân:** chờ 24 giờ mới vào được sứ quân khác; quân lương đã góp không hoàn lại."
+            },
+            {
+              "text": "- **Trên bản đồ:** tên sứ quân và cờ hiệu hiện trên tên thành viên; có kênh chat **Sứ quân** riêng."
+            }
+          ]
+        },
+        {
+          "name": "Lôi đài",
+          "icon": "art:i-loidai",
+          "blocks": [
+            {
+              "text": "Sảnh Lôi Đài là nơi đấu tự do với người chơi khác. Bấm nút **Lôi đài** ở góc trên phải:"
+            },
+            {
+              "text": "- **Người:** danh sách người trong sảnh; tìm theo tên, lọc **Chỉ người rảnh**."
+            },
+            {
+              "text": "- **Lên đài:** treo lời thách trong 5 phút; ai rảnh bấm **Nhận đấu** là vào trận. **Gỡ đài** để thôi."
+            },
+            {
+              "text": "- **Khiêu chiến:** chạm một người, chọn **Khiêu chiến**, đặt **Cho xem**, **Không dùng kỹ năng** rồi bấm **Gửi**."
+            },
+            {
+              "text": "- **Trận:** danh sách trận đang đấu, chạm một trận để vào xem."
+            },
+            {
+              "text": "- **Chat:** từ cấp 15, mỗi tin cách nhau 5 giây."
+            },
+            {
+              "text": "- **Không cược, không thưởng:** chỉ tính số Thắng, Thua; trang bị không mất độ bền."
+            },
+            {
+              "text": "- **Hết giờ:** trận tối đa 8 phút hoặc 40 hành động mỗi bên, rồi phân thắng thua theo % máu còn lại."
+            },
+            {
+              "text": "- **Treo máy:** bỏ lỡ 3 lượt liền là thua."
+            },
+            {
+              "text": "- **Sát thương:** khi đấu với người chơi, sát thương chỉ còn 60 %."
+            }
+          ]
+        },
+        {
+          "name": "Chợ trời",
+          "icon": "art:i-market",
+          "blocks": [
+            {
+              "text": "Chợ trời là nơi người chơi mua bán đồ với nhau bằng Xu. Bấm nút **Chợ trời** ở góc trên phải:"
+            },
+            {
+              "text": "- **Mua:** chọn danh mục, chạm một món để xem rồi bấm **Mua**."
+            },
+            {
+              "text": "- **Bán:** ở tab **Bán**, chọn món trong hành trang (nút **Chọn**), nhập giá rồi bấm **Đăng bán**."
+            },
+            {
+              "text": "- **Phí:** đăng bán 1.000 Xu; bán được thì trừ 5 % phí chợ."
+            },
+            {
+              "text": "- **Thời hạn:** mỗi món bán trong 24 giờ; hết hạn thì món tự gửi trả về Hòm thư."
+            },
+            {
+              "text": "- **Đang bán:** xem món của bạn; **Gia hạn** (1.000 Xu) hoặc **Thu hồi** về hành trang."
+            },
+            {
+              "text": "- **Tiền bán:** gửi qua Hòm thư ngay khi có người mua."
+            },
+            {
+              "text": "- **Món bán được:** chỉ món chưa khóa, không có hạn dùng."
+            }
+          ]
+        },
+        {
+          "name": "Bạch Hổ",
+          "icon": "art:i-tiger",
+          "blocks": [
+            {
+              "text": "**Bạch Hổ Thống Lĩnh** là boss thế giới, ở Hang Bạch Hổ (Luyện Ngục) từ 9:00 đến 9:59 mỗi ngày:"
+            },
+            {
+              "text": "- **Đánh chung:** mọi người cùng đánh vào một thanh máu của boss."
+            },
+            {
+              "text": "- **Trong trận:** không có kinh nghiệm, vàng, đồ rơi; thua cũng không bị trừ kinh nghiệm."
+            },
+            {
+              "text": "- **Bảng công trạng:** nút bảng xếp hạng cạnh nút chat trong trận cho xem top sát thương và hạng của bạn."
+            },
+            {
+              "text": "- **Thưởng:** boss bị tiêu diệt thì top 5 sát thương và người kết liễu nhận quà qua Hòm thư."
+            },
+            {
+              "text": "- **Người kết liễu:** phải gây đủ sát thương tối thiểu mới được thưởng."
+            },
+            {
+              "text": "- **Tẩu thoát:** hết giờ mà boss chưa chết thì không ai nhận quà."
+            },
+            {
+              "text": "- **Bình Huyết Linh:** mặc Băng Kiếm đánh đủ sát thương thì bình rỗng trong túi thành bình đầy."
+            }
+          ]
+        },
+        {
+          "name": "Bảng xếp hạng",
+          "icon": "art:i-rank",
+          "blocks": [
+            {
+              "text": "Mở **Chức năng**, **BXH** để xem bảng xếp hạng:"
+            },
+            {
+              "text": "- **Cao thủ:** xếp theo cấp; cùng cấp thì ai đạt cấp đó trước đứng trên."
+            },
+            {
+              "text": "- **Cập nhật ngay:** bảng đổi ngay khi có người lên cấp."
+            },
+            {
+              "text": "- **Hạng của bạn:** luôn hiện hạng thật, kể cả khi ngoài top 100."
+            },
+            {
+              "text": "- **Sứ quân:** tab xếp các sứ quân theo cấp, rồi theo Thanh thế."
+            },
+            {
+              "text": "- **Chạm một dòng:** chọn **Xem thông tin** hoặc **Kết bạn**; xem được cả người đang offline."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phúc lợi",
+      "topics": [
+        {
+          "name": "Đặc quyền",
+          "icon": "art:icon10",
+          "blocks": [
+            {
+              "text": "Bấm nút **Tích lũy** ở góc trên phải để mở **Đặc quyền**:"
+            },
+            {
+              "text": "- **VIP:** cấp theo tổng Lượng đã nạp; quyền lợi như thêm % kinh nghiệm, % vàng, và quà ở một số cấp."
+            },
+            {
+              "text": "- **Trưởng thành:** bấm **Mua quỹ** bằng Lượng, rồi nhận quà khi nhân vật đạt từng mốc cấp."
+            },
+            {
+              "text": "- **Nạp tích lũy:** quà theo số Lượng nạp trong tháng; sang tháng mới tính lại từ đầu."
+            },
+            {
+              "text": "- **Online:** quà theo số phút online trong ngày; sang ngày mới tính lại."
+            },
+            {
+              "text": "- **Điểm danh:** mỗi ngày bấm ô kế tiếp để nhận quà, mỗi ngày một lần."
+            },
+            {
+              "text": "- **Nhận, Nhận tất cả:** lấy quà các mốc đã đạt; mốc đã lấy hiện **Đã nhận**."
+            },
+            {
+              "text": "- **Bảo Điển:** tab cuối mở nhanh bảng Bảo Điển."
+            }
+          ]
+        },
+        {
+          "name": "Bảo Điển",
+          "icon": "art:i-book",
+          "blocks": [
+            {
+              "text": "Mở **Chức năng**, **Bảo điển**. Mỗi mùa Bảo Điển có thời hạn, gồm hai tab:"
+            },
+            {
+              "text": "- **Bảo Điển:** cấp Bảo Điển tăng theo EXP Bảo Điển; mỗi cấp có quà ở từng cột."
+            },
+            {
+              "text": "- **Các cột quà:** mỗi cột là một loại Bảo Điển; loại chưa có thì bấm **Nâng cấp** để mua bằng Lượng."
+            },
+            {
+              "text": "- **Không gộp:** mua loại này không mở quà của loại khác."
+            },
+            {
+              "text": "- **Mua muộn:** vẫn nhận đủ quà của các cấp đã đạt."
+            },
+            {
+              "text": "- **Nhiệm vụ:** làm nhiệm vụ để nhận EXP Bảo Điển; nhiệm vụ ngày làm mới lúc nửa đêm."
+            },
+            {
+              "text": "- **Mua cấp:** dùng Lượng để lên ngay cấp kế tiếp."
+            },
+            {
+              "text": "- **Cấp tối đa:** EXP dư không được cộng thêm."
+            },
+            {
+              "text": "- **Nhận tất cả:** lấy mọi quà đã mở."
+            },
+            {
+              "text": "- **Hết mùa:** còn một thời gian để nhận quà đã đạt, nhưng không kiếm thêm hay mua được."
+            }
+          ]
+        },
+        {
+          "name": "Nạp đầu",
+          "icon": "art:icon06",
+          "blocks": [
+            {
+              "text": "**Nạp đầu** là một nút trong lưới nút nhanh ở góc trên phải màn hình."
+            },
+            {
+              "text": "- **Hiện tại:** chức năng đang được cập nhật; bấm nút chỉ hiện thông báo."
+            },
+            {
+              "text": "- **Lượng:** loại tiền có được khi nạp (xem trang Tiền tệ)."
+            },
+            {
+              "text": "- **Quà theo mức nạp hiện có:** tab **VIP** và **Nạp tích lũy** trong **Đặc quyền** (nút **Tích lũy**)."
+            }
+          ]
+        },
+        {
+          "name": "Mã quà tặng",
+          "icon": "art:i-giftcode",
+          "blocks": [
+            {
+              "text": "Gặp **Hương Lão Trần Bá**, chọn **Mã quà tặng**, gõ mã rồi bấm **Nhập quà**:"
+            },
+            {
+              "text": "- **Quà:** gửi vào Hòm thư; thư quà từ mã không hết hạn."
+            },
+            {
+              "text": "- **Gõ mã:** tối đa 32 ký tự, không phân biệt chữ hoa, chữ thường."
+            },
+            {
+              "text": "- **Mỗi mã:** mỗi nhân vật (có mã tính theo tài khoản) chỉ dùng một lần; mã còn có hạn dùng và số lượt."
+            },
+            {
+              "text": "- **Nhập sai:** gõ sai mã 10 lần liền thì bị khóa nhập 5 phút."
+            },
+            {
+              "text": "- **Tìm mã:** nút **Tham gia ngay** dưới ô nhập mở trang web của game."
+            }
+          ]
+        },
+        {
+          "name": "Sự kiện",
+          "icon": "art:i-event",
+          "blocks": [
+            {
+              "text": "Nút **Sự kiện** ở góc trên phải hiện mở trò **Lật hình may mắn**:"
+            },
+            {
+              "text": "- **Vé may mắn:** mỗi lượt lật tốn 1 vé; số lượt còn lại hiện trong hộp."
+            },
+            {
+              "text": "- **Lật:** chạm chọn 1 trong 9 ô, bấm **Chọn**; quà của ô đó vào hành trang."
+            },
+            {
+              "text": "- **Lật x10:** lật liền 10 lượt, cần có ít nhất 10 vé."
+            },
+            {
+              "text": "- **Tiếp tục:** bấm để bắt đầu lượt lật mới."
+            },
+            {
+              "text": "- **Hành trang:** cần còn ô trống; hành trang đầy thì dừng lật."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

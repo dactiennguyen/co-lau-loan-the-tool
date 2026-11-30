@@ -35,6 +35,22 @@ namespace Games.Core.Auth
         /// <summary>Tấm đồ đang mặc (trangBị[0..2] của s2c/1167; 0 là ô trống) và Ẩn Nón.</summary>
         public int hat, clothing, weapon;
         public bool hideHat;
+        /// <summary>Cấp cường hoá (+N) và mã hệ của vũ khí: chọn hiệu ứng sáng (docs/app/character-sprites.md#hiệu-ứng-vũ-khí).</summary>
+        public int weaponLevel, weaponElement;
+        /// <summary>Sứ quân (cuối bản ghi s2c/1167, cập nhật bằng s2c/1267), hiện thành thẻ trên đầu; null hoặc id ≤ 0 là chưa vào.</summary>
+        public Games.Core.Art.ClanTag clan;
+
+        /// <summary>
+        /// Bản sao sâu: dịch vụ trả bản sao để màn chơi (dữ liệu giả MockWorld, thử đồ) sửa thoải mái mà không ghi ngược vào tài
+        /// khoản đã lưu.
+        /// </summary>
+        public CharacterRecord Clone()
+        {
+            var c = (CharacterRecord)MemberwiseClone();
+            c.appearance = appearance?.Clone();
+            if (clan != null) c.clan = new Games.Core.Art.ClanTag { id = clan.id, name = clan.name, icon = clan.icon, role = clan.role };
+            return c;
+        }
     }
 
     /// <summary>Tài khoản lưu trên máy: mật khẩu chỉ giữ dạng băm PBKDF2-SHA256 có muối.</summary>
@@ -180,7 +196,7 @@ namespace Games.Core.Auth
         {
             await Wait();
             AccountRecord a = store.Find(session.Username);
-            return a == null ? new List<CharacterRecord>() : new List<CharacterRecord>(a.characters);
+            return a == null ? new List<CharacterRecord>() : a.characters.ConvertAll(c => c.Clone());
         }
 
         public async Task<string> CreateCharacter(Session session, CharacterRecord character)

@@ -35,6 +35,8 @@
     "export:rust": "node --experimental-strip-types src/cli/export-rust.ts",
     "export:characters": "node --experimental-strip-types src/cli/export-character-sheets.ts",
     "export:maps": "node --experimental-strip-types src/cli/export-maps.ts",
+    "export:entities": "node --experimental-strip-types src/cli/export-map-entities.ts",
+    "export:items": "node --experimental-strip-types src/cli/export-item-art.ts",
     "mob-ai": "node --experimental-strip-types --no-warnings src/cli/mob-ai.ts"
   },
   "devDependencies": {

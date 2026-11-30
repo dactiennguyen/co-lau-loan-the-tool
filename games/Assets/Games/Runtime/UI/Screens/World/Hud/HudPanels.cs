@@ -45,6 +45,7 @@ namespace Games.UI.Screens
             Btn(f, "Xóa", false, 133.6f, 387, 106.4f, 38, null);
             Btn(f, "Nhận", false, 487, 387, 105.5f, 38, null);
             Btn(f, "Nhận hết", true, 603.5f, 387, 106.5f, 38, () => UiKit.Toast(f, "Chưa nối máy chủ"));
+            MockMail(f, list, s); // MOCK DATA: nội dung, quà đính kèm, Nhận (HudMock.cs)
         }
 
         static void MailRow(RectTransform list, HudState.Mail m, float x, float y)
@@ -236,8 +237,10 @@ namespace Games.UI.Screens
             // Khung đo trên ảnh 20 bắt đầu ở x 13 (so ảnh), tấm tiêu đề 318…646.
             Image frame = Hu.Nine(w, "Frame", "ui/gift_frame", 40, 40, 40, 40, -5, 35, 927, 445);
             frame.raycastTarget = true;
-            Image plate = Hu.Img(w, "TitlePlate", "ui/gift_title_plum", 300.3f, 0, 327.7f, 57.7f);
-            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 4, 327.7f, 40, Edge.TL, 1, Hu.Hex(0x4a1030));
+            // HUD group B: tấm tiêu đề vẽ giãn 352,4 × 77,8 ở stage (304,7; 5,1) — đo ở ảnh p07 (30/11) theo dải tím 14,8…53,7 và
+            // 341,7…621,3 khớp hàng/cột tím của ảnh 600 × 160 (tỉ lệ ngang 0,587, dọc 0,486). Chữ giữa dải tím. [Đo ảnh]
+            Image plate = Hu.Img(w, "TitlePlate", "ui/gift_title_plum", 286.7f, -3.9f, 352.4f, 77.8f);
+            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 9.2f, 352.4f, 40, Edge.TL, 1, Hu.Hex(0x4a1030));
             Image close = Hu.Img(w, "Close", "ui/gift_btn_close", 911, 18.8f, 33.4f, 33.2f);
             Hu.Click(close, Close);
 
@@ -248,13 +251,13 @@ namespace Games.UI.Screens
             void Show(int k)
             {
                 foreach (Transform child in page) UnityEngine.Object.Destroy(child.gameObject);
-                title.text = k == 3 ? "Điểm Danh" : names[k];
+                title.text = WelfareTitle(k, names, title.transform.parent); // HUD group B: HudWelfareB.cs (đổi cả ảnh tấm tiêu đề)
                 for (int j = 0; j < 6; j++)
                 {
                     tabs[j].sprite = Hu.Art != null ? Hu.Art.Get(j == k ? "ui/gift_tab_on" : "ui/gift_tab") : null;
                 }
                 if (k == 3) Checkin(page, s);
-                else Hu.Txt(page, "Todo", "Chưa làm", 16, Hu.Hex(0x5a3a2a), false, TextAnchor.MiddleCenter, 22, 200, 880, 40);
+                else WelfareTab(k, page, s, hud.Character != null ? hud.Character.level : 0); // HUD group B
             }
             for (int i = 0; i < 6; i++)
             {

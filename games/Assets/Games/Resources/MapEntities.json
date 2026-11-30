@@ -1,0 +1,1067 @@
+{
+ "npcs": [
+  {
+   "id": 102,
+   "name": "Hương Lão Trần Bá",
+   "sheet": 110020,
+   "portrait": 110021,
+   "text": "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.",
+   "options": [
+    "Mã quà tặng",
+    "Đổi lượng",
+    "Nhiệm vụ hàng ngày",
+    "Điểm năng động"
+   ],
+   "measured": true
+  },
+  {
+   "id": 103,
+   "name": "Bà Tư Hạnh",
+   "sheet": 110030,
+   "portrait": 110031,
+   "text": "Nếu con cần mua trang phục hãy tới tìm ta.",
+   "options": [
+    "Nón",
+    "Giáp",
+    "Trang sức"
+   ],
+   "measured": true
+  },
+  {
+   "id": 104,
+   "name": "Ngọc Nga",
+   "sheet": 110040,
+   "portrait": 110041,
+   "text": "Xin chào.",
+   "options": [
+    "Chợ trời",
+    "Bán\nvật phẩm",
+    "Đang bán"
+   ],
+   "measured": true
+  },
+  {
+   "id": 106,
+   "name": "Lái Buôn",
+   "sheet": 110060,
+   "portrait": 110061,
+   "text": "Ở chỗ ta có rất nhiều món đồ tốt.",
+   "options": [
+    "Vũ khí",
+    "Dược phẩm",
+    "Cửa hàng [Lượng]"
+   ],
+   "measured": true
+  },
+  {
+   "id": 109,
+   "name": "Tiên phong Bạch Nham",
+   "sheet": 110090,
+   "portrait": 110091,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 111,
+   "name": "Vệ Binh Lê Dũng",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 115,
+   "name": "Thống Lĩnh Định Phong",
+   "sheet": 110150,
+   "portrait": 110151,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 117,
+   "name": "Lính Tiên Cốc",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 121,
+   "name": "Tướng Xích Vũ",
+   "sheet": 110190,
+   "portrait": 110191,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 124,
+   "name": "Thống Lĩnh Hắc Lang",
+   "sheet": 110170,
+   "portrait": 110171,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 126,
+   "name": "Thống Lĩnh Thạch Vệ",
+   "sheet": 110240,
+   "portrait": 110241,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 129,
+   "name": "Thành Chủ Nguyễn Khang",
+   "sheet": 110280,
+   "portrait": 110281,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 131,
+   "name": "Lính Hồng Giang",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 134,
+   "name": "Lính Bạch Nham",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 136,
+   "name": "Lính Tam Khê",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 138,
+   "name": "Lính Nguyệt Đàm",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 143,
+   "name": "Tiên phong Hồng Giang",
+   "sheet": 110090,
+   "portrait": 110091,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 144,
+   "name": "Phó Tướng Hồng Giang",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 148,
+   "name": "Phó Tướng Trịnh Mộc",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 149,
+   "name": "Tướng hộ vệ",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 150,
+   "name": "Tướng thủ thành",
+   "sheet": 110090,
+   "portrait": 110091,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 151,
+   "name": "Tướng Tạ Hùng",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 155,
+   "name": "Phó tướng Trác Nham",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 156,
+   "name": "Tướng Quân Nguyệt Đàm",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 161,
+   "name": "Pháp sư",
+   "sheet": 110120,
+   "portrait": 110121,
+   "text": "Cậu muốn ta giúp việc gì.",
+   "options": [
+    "Nâng cấp",
+    "Luyện đá",
+    "Tách đá",
+    "Chế tạo"
+   ],
+   "measured": true
+  },
+  {
+   "id": 162,
+   "name": "Tướng Quân Lê Viễn",
+   "sheet": 110340,
+   "portrait": 110341,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  }
+ ],
+ "maps": [
+  {
+   "id": 1,
+   "code": "M1",
+   "mobs": [
+    {
+     "name": "Gà Điên",
+     "level": 1,
+     "sprite": 100000,
+     "kind": 0,
+     "count": 8
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "sprite": 100010,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Kẻ Gây Rối",
+     "level": 7,
+     "sprite": 100020,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "sprite": 100030,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Chỉ Huy Sơn Tặc",
+     "level": 10,
+     "sprite": 100070,
+     "kind": 0,
+     "count": 7
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Thủ Lĩnh Sơn Tặc",
+     "level": 11,
+     "sprite": 100070,
+     "kind": 2,
+     "col": 133,
+     "row": 19
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "code": "M2",
+   "mobs": [
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "sprite": 100070,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "sprite": 100060,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "sprite": 100050,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "sprite": 100040,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "sprite": 100030,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "sprite": 100010,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Hào Trưởng phía Nam",
+     "level": 21,
+     "sprite": 100660,
+     "kind": 2,
+     "col": 58,
+     "row": 12
+    },
+    {
+     "name": "Hào Trưởng phía Bắc",
+     "level": 21,
+     "sprite": 100660,
+     "kind": 2,
+     "col": 60,
+     "row": 12
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "code": "M4",
+   "mobs": [
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "sprite": 100030,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Chim Điên",
+     "level": 25,
+     "sprite": 100080,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Hỏa Hầu",
+     "level": 29,
+     "sprite": 100090,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "sprite": 100100,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Cóc Tía",
+     "level": 35,
+     "sprite": 100110,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "sprite": 100120,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Xích Vũ",
+     "level": 35,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 15,
+     "row": 12
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "code": "M5",
+   "mobs": [
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "sprite": 100560,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "sprite": 100440,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "sprite": 100170,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "sprite": 100400,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "sprite": 100160,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Hùng Liệt",
+     "level": 55,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 111,
+     "row": 13
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "code": "M6",
+   "mobs": [
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "sprite": 100190,
+     "kind": 0,
+     "count": 3
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "sprite": 100600,
+     "kind": 0,
+     "count": 4
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "sprite": 100580,
+     "kind": 0,
+     "count": 3
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "sprite": 100310,
+     "kind": 0,
+     "count": 3
+    },
+    {
+     "name": "Thanh Xà",
+     "level": 89,
+     "sprite": 100280,
+     "kind": 0,
+     "count": 3
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "sprite": 100530,
+     "kind": 0,
+     "count": 3
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "sprite": 100540,
+     "kind": 0,
+     "count": 4
+    },
+    {
+     "name": "Mầm Yêu",
+     "level": 120,
+     "sprite": 100130,
+     "kind": 0,
+     "count": 3
+    }
+   ],
+   "bosses": []
+  },
+  {
+   "id": 7,
+   "code": "M7",
+   "mobs": [
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "sprite": 100230,
+     "kind": 0,
+     "count": 4
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "sprite": 100310,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "sprite": 100330,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "sprite": 100570,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "sprite": 100340,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "sprite": 100530,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "sprite": 100540,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Mầm Yêu",
+     "level": 120,
+     "sprite": 100130,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Thạch Khôi",
+     "level": 120,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 48,
+     "row": 20
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "code": "M8",
+   "mobs": [
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "sprite": 100190,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "sprite": 100600,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "sprite": 100410,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "sprite": 100210,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "sprite": 100200,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "sprite": 100170,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Thiết Kích",
+     "level": 65,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 88,
+     "row": 25
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "code": "M10",
+   "mobs": [
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "sprite": 100140,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "sprite": 100490,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "sprite": 100440,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "sprite": 100480,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "sprite": 100120,
+     "kind": 0,
+     "count": 6
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Thiết Hổ",
+     "level": 45,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 130,
+     "row": 18
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "code": "M11",
+   "mobs": [
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "sprite": 100310,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Yêu Cáo Chiến Binh",
+     "level": 82,
+     "sprite": 100390,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Báo Hồng",
+     "level": 83,
+     "sprite": 100460,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Hỏa Điểu",
+     "level": 83,
+     "sprite": 100300,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Mộc Linh",
+     "level": 85,
+     "sprite": 100260,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Thanh Xà",
+     "level": 89,
+     "sprite": 100280,
+     "kind": 0,
+     "count": 6
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Vũ Kình",
+     "level": 85,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 139,
+     "row": 11
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "code": "M12",
+   "mobs": [
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "sprite": 100640,
+     "kind": 0,
+     "count": 11
+    },
+    {
+     "name": "Quái Nhân",
+     "level": 90,
+     "sprite": 100630,
+     "kind": 0,
+     "count": 11
+    },
+    {
+     "name": "Độc Điểu",
+     "level": 93,
+     "sprite": 100320,
+     "kind": 0,
+     "count": 11
+    },
+    {
+     "name": "Lão Yêu Dê",
+     "level": 95,
+     "sprite": 100420,
+     "kind": 0,
+     "count": 12
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "sprite": 100330,
+     "kind": 0,
+     "count": 11
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "sprite": 100570,
+     "kind": 0,
+     "count": 11
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Nham Hổ",
+     "level": 95,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 50,
+     "row": 30
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "code": "M13",
+   "mobs": [
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "sprite": 100610,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "sprite": 100230,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "sprite": 100380,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "sprite": 100580,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "sprite": 100240,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "sprite": 100250,
+     "kind": 0,
+     "count": 5
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "sprite": 100310,
+     "kind": 0,
+     "count": 5
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Tướng Trấn Vũ",
+     "level": 75,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 46,
+     "row": 23
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "code": "M14",
+   "mobs": [
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "sprite": 100640,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "sprite": 100330,
+     "kind": 0,
+     "count": 6
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "sprite": 100570,
+     "kind": 0,
+     "count": 7
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "sprite": 100340,
+     "kind": 0,
+     "count": 7
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "sprite": 100530,
+     "kind": 0,
+     "count": 7
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "sprite": 100540,
+     "kind": 0,
+     "count": 6
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Đàm Xuyên",
+     "level": 105,
+     "sprite": 101050,
+     "kind": 2,
+     "col": 120,
+     "row": 5
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "code": "M15",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 18,
+   "code": "M18",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 19,
+   "code": "M19",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 20,
+   "code": "M20",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 21,
+   "code": "M21",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 22,
+   "code": "M22",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 23,
+   "code": "M23",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 24,
+   "code": "M24",
+   "mobs": [],
+   "bosses": []
+  },
+  {
+   "id": 25,
+   "code": "M25",
+   "mobs": [],
+   "bosses": []
+  }
+ ]
+}
