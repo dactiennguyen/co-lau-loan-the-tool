@@ -148,6 +148,31 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - Lớp `sqea`, `sqeb`, `sqed` (con của `com.mh.sqa`) là nhân vật trong **trận đấu**, không phải trên bản đồ; bóng `sqcg` (ảnh 99099, 26 × 4) là bóng trong trận.
 - Unity: `MapView.MapAnchorLeft/Right` = điểm ảnh (89, 142) và (97, 142) của khung, đặt vào gốc là giữa hitbox ở mặt đất.
 
+<a id="nhảy-và-rơi"></a>
+
+### Nhảy và rơi: chân ở đâu
+
+Ngày 30/11 kiểm lại khi mock thấy "mất chân" lúc nhảy, rơi. [Đo]
+
+- **Không có lớp thêm khi ở trên không.** Frida đọc `sqci.x` (`captures/ui1-2026-11-29/layers.out`): cả 6 đối tượng `sqci`, kể cả G3 (động tác 3) và G4 (động tác 4), đều có đúng 5 lớp 99000, mặt, mũ/tóc, áo, vũ khí. Không có lớp giày riêng.
+- **Bước = `m[l][o]`.** `sqci.b(sql, x, y)` (0x957e04) đọc `sqfa.m` (`int[][]`), rồi `sqfa.l` (hàng), rồi `sqfa.o` (tick). Vậy trạng thái chọn **hàng** `l` của bảng, tick chạy trong hàng. Dump lúc đứng còn giữ `l` = 1 ở G3 và `l` = 2 ở G4 từ lần nhảy trước. Bảng của Unity (`CharacterMotion.JumpUp/FallDown/Landing`) đo từ video. Nơi `sqlp` đặt `l` theo vận tốc chưa đọc. [Chưa rõ]
+- **Chân là lớp thân 99000**, cộng phần chân/giày vẽ sẵn trong tấm áo. Mọi tấm có cùng số bước ở động tác 3 (2 bước) và 4 (3 bước), nên `Mathf.Min(bước, số bước − 1)` của rig không kẹp lớp nào sang bước khác. Đã kiểm 11 tấm hay dùng.
+- Đáy khung theo `.meta` (y trên khung chung):
+
+  | Tấm | Lên, bước 0 (thu chân) | Rơi, bước 1 (duỗi chân) |
+  |---|---|---|
+  | Thân 99000 | 24…162 | 0…164 |
+  | Áo 79800 (nam mặc định) | 98…154 | 68…146 |
+  | Áo 79900 (nữ mặc định) | 100…164 | 78…138 |
+  | Áo 77400 (có giày đỏ) | 98…162 | 10…162 |
+
+- Vì vậy:
+  - Khi rơi bước 1, chân thò dưới áo mặc định của cả hai giới.
+  - Khi lên bước 0 (thu chân) và rơi bước 0 (ở đỉnh), chân thân nằm sau váy 79900 và kiếm gỗ. Ghép thẳng từ `.meta` bằng ImageMagick/PIL cũng ra đúng hình đó, nên đây là tấm vẽ chứ không phải lỗi rig.
+  - Nhân vật trong video mặc 77400 nên luôn thấy giày đỏ.
+- So với `captures/ui1-2026-11-29/mv.mp4`: lúc 3,475 s (lên) khớp động tác 3 bước 0 ghép từ `.meta` (giày dưới kiếm); lúc 3,85 s (rơi) khớp động tác 4 bước 1 trên mock Unity cùng bộ đồ. [Đo bằng mắt]
+- Test: `CharacterPoseTests` trong `Tests/EditMode/CharacterFxTests.cs`.
+
 <a id="tên-và-thẻ"></a>
 
 ### Tên và thẻ sứ quân trên đầu

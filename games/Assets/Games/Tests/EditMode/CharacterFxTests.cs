@@ -1,3 +1,4 @@
+using System.IO;
 using Games.Core.Art;
 using NUnit.Framework;
 
@@ -137,6 +138,58 @@ namespace Games.Tests
             var look = new CharacterLook { weapon = 83100, weaponLevel = 15, weaponElement = 2 };
             Assert.AreEqual(WeaponFx.Code(15, 2), look.FxCode());
             Assert.AreEqual(0, look.FxCode(false));
+        }
+    }
+
+    /// <summary>
+    /// Tư thế nhảy (động tác 3) và rơi (động tác 4) đọc từ chính các tấm trong GameAssets/characters: chân là của lớp thân 99000,
+    /// mọi lớp có cùng số bước nên không lớp nào bị kẹp sang bước khác (docs/app/character-sprites.md#nhảy-và-rơi).
+    /// </summary>
+    public class CharacterPoseTests
+    {
+        static SpriteMeta Load(int sheet)
+        {
+            string path = Path.Combine("Assets", "GameAssets", "characters", $"{sheet + 99}.meta.bytes");
+            if (!File.Exists(path)) Assert.Ignore($"không có {path}");
+            return SpriteMeta.Parse(File.ReadAllBytes(path));
+        }
+
+        static (int top, int bottom) Span(SpriteMeta m, int motion, int step)
+        {
+            SpriteStep st = m.Step(motion, step);
+            SpriteFrame f = m.frames[st.frame];
+            return (st.y, st.y + f.height);
+        }
+
+        [Test]
+        public void Jump_and_fall_steps_line_up_on_every_layer_and_the_body_always_has_a_frame()
+        {
+            int[] sheets = { 99000, 60000, 60300, 50000, 50100, 79800, 79900, 77400, 89900, 83100, 97400 };
+            foreach (int motion in new[] { CharacterMotion.JumpMotion, CharacterMotion.FallMotion })
+            {
+                int count = Load(99000).anims[motion].steps.Count;
+                Assert.AreEqual(motion == CharacterMotion.JumpMotion ? 2 : 3, count);
+                foreach (int sheet in sheets)
+                    Assert.AreEqual(count, Load(sheet).anims[motion].steps.Count, $"tấm {sheet} động tác {motion}");
+                SpriteMeta body = Load(99000);
+                for (int s = 0; s < count; s++)
+                    Assert.IsFalse(body.frames[body.Step(motion, s).frame].IsEmpty, $"thân động tác {motion} bước {s}");
+            }
+            foreach (int[] t in new[] { CharacterMotion.JumpUp, CharacterMotion.FallDown, CharacterMotion.Landing })
+                foreach (int s in t) Assert.Less(s, Load(99000).anims[CharacterMotion.FallMotion].steps.Count);
+        }
+
+        [Test]
+        public void Falling_legs_hang_below_the_default_outfits_but_the_rising_crouch_hides_them()
+        {
+            SpriteMeta body = Load(99000);
+            // Rơi bước 1 (tay dang, chân duỗi, như video ở 3,85 s): chân thân 99000 thò dưới áo mặc định của cả hai giới.
+            foreach (int outfit in new[] { CharacterLook.MaleClothing, CharacterLook.FemaleClothing })
+                Assert.Greater(Span(body, 4, 1).bottom, Span(Load(outfit), 4, 1).bottom + 10, $"áo {outfit}");
+            // Lên bước 0 (thu chân): đáy thân trùng đáy áo 79900, chân nằm sau váy và kiếm, đúng như tấm vẽ (không phải lỗi rig).
+            Assert.AreEqual(Span(body, 3, 0).bottom, Span(Load(CharacterLook.FemaleClothing), 3, 0).bottom, 2);
+            // Bộ 77400 của nhân vật trong video có giày đỏ ngay trong tấm áo: đáy áo xuống tới đáy thân khi rơi.
+            Assert.GreaterOrEqual(Span(Load(77400), 4, 1).bottom + 4, Span(body, 4, 1).bottom);
         }
     }
 }

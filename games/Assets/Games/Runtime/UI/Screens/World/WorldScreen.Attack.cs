@@ -14,7 +14,13 @@ namespace Games.UI.Screens
         public bool PoseAttack(int ticks) => view != null && view.PoseAttack(ticks);
 
         /// <summary>MOCK (UiMock "jump:N"): nhảy rồi dừng sau N tick để chụp tư thế.</summary>
-        public Games.Core.World.MoveState PoseJump(int ticks) => view != null ? view.PoseJump(ticks) : Games.Core.World.MoveState.Stand;
+        public Games.Core.World.MoveState PoseJump(int ticks)
+        {
+            if (view == null) return Games.Core.World.MoveState.Stand;
+            // Dừng vật lý sau khi đặt tư thế (như camera đặt tay): Update không cho nhân vật rơi tiếp trước lúc chụp.
+            free = true;
+            return view.PoseJump(ticks);
+        }
 
         /// <summary>MOCK (UiMock "attack-target"): như bấm nút đổi mục tiêu một lần; trả chỉ số quái được chọn (−1 khi không có).</summary>
         public int MockSwitchTarget() => view != null ? view.SwitchTarget() : -1;
