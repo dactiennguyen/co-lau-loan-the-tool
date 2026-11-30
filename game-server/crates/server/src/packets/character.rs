@@ -80,8 +80,9 @@ pub(crate) fn skills_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     w.into_bytes()
 }
 
-pub(crate) fn bag_body(cat: &Catalog, bag: &[BagItem]) -> Vec<u8> {
-    let w = Writer::new().u8(BAG_CAPACITY).u8(bag.len() as u8);
+/// `cap`: sức chứa túi của nhân vật (`items::capacity`), 42…90.
+pub(crate) fn bag_body(cat: &Catalog, cap: u8, bag: &[BagItem]) -> Vec<u8> {
+    let w = Writer::new().u8(cap).u8(bag.len() as u8);
     bag.iter()
         .fold(w, |w, it| bag_item(cat, w.u8(it.slot), it))
         .into_bytes()

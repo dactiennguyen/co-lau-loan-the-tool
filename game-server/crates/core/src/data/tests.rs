@@ -234,6 +234,26 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
         24
     );
     assert!(cat.item(10002).unwrap().repair);
+    let bag_levels: Vec<u8> = [432, 433, 619, 620, 621]
+        .map(|id| cat.item(id).unwrap().use_effect.as_ref().unwrap().bag_level)
+        .into();
+    assert_eq!(bag_levels, [1, 2, 3, 4, 5], "Túi vải cấp 1–5");
+    assert!(
+        cat.item(47)
+            .unwrap()
+            .use_effect
+            .as_ref()
+            .unwrap()
+            .reset_points
+    );
+    assert!(
+        cat.item(645)
+            .unwrap()
+            .use_effect
+            .as_ref()
+            .unwrap()
+            .reset_skills
+    );
     assert_eq!(
         cat.max_durability(48),
         60,
@@ -261,6 +281,18 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
             name = "Búa lạ"
             repair = true
             equip = { slot = "weapon" }
+            [[item]]
+            id = 4
+            name = "Túi lạ"
+            use = { bag_level = 6 }
+            [[item]]
+            id = 5
+            name = "Túi hồi máu"
+            use = { bag_level = 1, hp = 10 }
+            [[item]]
+            id = 6
+            name = "Tẩy cả hai"
+            use = { reset_points = true, reset_skills = true }
             [battle]
             wear_hit_chance = 1.5
         "#;
@@ -269,6 +301,9 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
         "vật phẩm 1: use không có công dụng nào",
         "vật phẩm 2: use.hp_percent phải trong 0..=100",
         "vật phẩm 3: búa sửa đồ (repair) không thể mặc hay dùng được",
+        "vật phẩm 4: use.bag_level phải trong 0..=5",
+        "vật phẩm 5: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau",
+        "vật phẩm 6: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau",
         "battle: wear_skill_chance, wear_hit_chance phải trong 0..=1",
     ] {
         assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");

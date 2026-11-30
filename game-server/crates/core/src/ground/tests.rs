@@ -262,6 +262,7 @@ fn a_full_bag_refuses_items_but_not_money() {
     assert!(items::add(
         &cat,
         &mut p.bag,
+        items::BAG_CAPACITY,
         &[(3, items::BAG_CAPACITY as u16)]
     ));
     let mut out = Outcome::default();

@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0016_ranking.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0022_bag_capacity.sql` (không có 0009, 0019; 0021 để dành cho nhánh khác). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -12,7 +12,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 - `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
 - `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào tên hai ràng buộc này (lỗi 23505) để báo đúng lỗi khi hai người tạo cùng lúc.
-- `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
+- `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, từ 0022 là 0–89, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
 - `characters` (0004): điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số. Nhân vật có trước được bù điểm của các cấp đã lên.
 - `characters` (0005): 4 tiềm năng thành `p_power`, `p_agility`, `p_inner`, `p_vitality` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực); điểm đã cộng được trả lại hết (`points = 4 × (cấp − 1)`) vì ý nghĩa đổi; bỏ cột `mp` (nội lực không giữ qua trận).
 - `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
@@ -27,6 +27,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - `character_welfare` (0015): Phúc lợi ([welfare.md](welfare.md)), mỗi nhân vật một dòng, đọc và ghi trong `update_player` như nhiệm vụ ngày: `checkin_month` (năm × 100 + tháng), `checkin_days` (bit ngày − 1), `month_claimed`, `level_claimed`, `online_claimed` (`INTEGER[]` mã mốc), `online_day`, `online_secs`. Tháng hay ngày đã lưu khác hôm nay thì coi như về 0, không cần việc chạy lúc 0 giờ. Chưa có dòng là chưa dùng Phúc lợi.
 - 0016 (Bảng xếp hạng, [ranking.md](ranking.md#lưu-trữ)): `characters.level_reached_at` (ms, lúc đạt cấp hiện tại; nhân vật có trước: lúc tạo), `equip_plus` (tổng cấp cường hoá đồ đang mặc, chép từ `equipment`), `plus_reached_at` (ms); ba index theo thứ tự xếp. `update_player` ghi các cột này trong cùng transaction khi cấp hay tổng cấp cường hoá đổi.
 - `friends` (0020, [Bạn bè](friends.md)): `owner_id`, `friend_id` (cả hai khoá ngoại tới `characters`, `ON DELETE CASCADE`), `created_at` (ms). Khoá chính `(owner_id, friend_id)`, không cho tự kết bạn với mình. Một dòng là một chiều: `owner` có `friend` trong danh sách.
+- 0022 ([Túi vải](items.md#túi-vải)): `characters.bag_extra` (ô túi mở thêm bằng Túi vải, 0…48; sức chứa = 42 + `bag_extra`), ràng buộc ô của `bag_items` thành 0…89. Nhân vật có trước giữ 42 ô. Đọc và ghi cùng các cột khác của `characters` trong `update_player`; hòm thư và Chợ trời đọc cột này trong `lock_purse` để biết túi còn chỗ không.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

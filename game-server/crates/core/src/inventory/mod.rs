@@ -4,7 +4,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::data::{near, Catalog, EquipSlot, NpcDef, TALK_RANGE};
-use crate::items::{self, BAG_CAPACITY};
+use crate::items;
 use crate::model::{BagItem, Character, Equipped, Player, STATS};
 use crate::quests::Outcome;
 use crate::stats;
@@ -50,6 +50,33 @@ pub fn use_item_at(
         .use_effect
         .as_ref()
         .ok_or(format!("{} không dùng được", def.name))?;
+    if effect.bag_level > 0 {
+        let before = items::capacity(&p.character);
+        let cap = items::expand(&mut p.character, effect.bag_level)?;
+        out.notices.push(format!(
+            "Đã dùng {}: hành trang thêm {} ô ({cap}/{} ô)",
+            def.name,
+            cap - before,
+            items::BAG_MAX
+        ));
+        out.character_changed = true;
+        return consume(p, slot, out);
+    }
+    if effect.reset_points {
+        let n = reset_points(cat, p)?;
+        out.notices
+            .push(format!("Đã dùng {}: nhận lại {n} điểm tiềm năng", def.name));
+        out.character_changed = true;
+        return consume(p, slot, out);
+    }
+    if effect.reset_skills {
+        let n = reset_skills(cat, p)?;
+        out.notices
+            .push(format!("Đã dùng {}: nhận lại {n} điểm kỹ năng", def.name));
+        out.character_changed = true;
+        out.skills_changed = true;
+        return consume(p, slot, out);
+    }
     let mut used = false;
     if effect.exp_hours > 0 {
         let c = &mut p.character;
@@ -82,9 +109,48 @@ pub fn use_item_at(
     if !used {
         return Err(format!("{} chỉ dùng được trong trận", def.name));
     }
+    consume(p, slot, out)
+}
+
+fn consume(p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), String> {
     items::take_at(&mut p.bag, slot, 1);
     out.bag_changed = true;
     Ok(())
+}
+
+/// Tẩy Tủy Đan: điểm đã cộng vào bốn tiềm năng về lại điểm chưa cộng; Thể Lực tự cộng theo cấp giữ nguyên.
+/// Trả số điểm nhận lại. docs/rules/characters.md#tẩy-điểm
+pub fn reset_points(cat: &Catalog, p: &mut Player) -> Result<u32, String> {
+    let c = &mut p.character;
+    let n: u32 = c.alloc.iter().map(|&v| v as u32).sum();
+    if n == 0 {
+        return Err("Chưa cộng điểm tiềm năng nào".into());
+    }
+    c.alloc = [0; 4];
+    c.points = c.points.saturating_add(n);
+    stats::clamp(cat, p);
+    Ok(n)
+}
+
+/// Tẩy Kinh Đan: mọi kỹ năng về cấp 0, trả lại đủ điểm đã tốn cho từng cấp đã học. Kỹ năng không còn trong dữ
+/// liệu thì giữ nguyên (không biết đã tốn bao nhiêu). docs/rules/characters.md#tẩy-điểm
+pub fn reset_skills(cat: &Catalog, p: &mut Player) -> Result<u32, String> {
+    let mut n: u32 = 0;
+    let mut any = false;
+    p.skills.retain(|s| {
+        let Some(k) = cat.skill(s.skill_id) else {
+            return true;
+        };
+        any = true;
+        n = (1..=s.level).fold(n, |n, l| n.saturating_add(k.points.at(l)));
+        false
+    });
+    if !any {
+        return Err("Chưa học kỹ năng nào".into());
+    }
+    let c = &mut p.character;
+    c.skill_points = c.skill_points.saturating_add(n);
+    Ok(n)
 }
 
 /// `place` 0: đồ đang mặc; 1: món trong túi.
@@ -222,9 +288,8 @@ pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Re
         .position(|e| e.slot == slot)
         .ok_or(format!("Ô {label} đang trống"))?;
     let item = p.equipment[i].item_id;
-    let free = (0..BAG_CAPACITY)
-        .find(|s| p.bag.iter().all(|b| b.slot != *s))
-        .ok_or("Túi đầy, không cởi được")?;
+    let free =
+        items::free_slot(&p.bag, items::capacity(&p.character)).ok_or("Túi đầy, không cởi được")?;
     let old = p.equipment.remove(i);
     p.bag.push(BagItem::unequipped(free, &old));
     p.bag.sort_by_key(|b| b.slot);

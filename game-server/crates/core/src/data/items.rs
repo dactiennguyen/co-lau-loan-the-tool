@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use super::*;
-use crate::items::BAG_CAPACITY;
+use crate::items::{BAG_CAPACITY, BAG_LEVELS};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -48,7 +48,8 @@ impl EquipSlot {
     }
 }
 
-/// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp_hours` chỉ ngoài trận.
+/// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp_hours`, `bag_level`, `reset_points`,
+/// `reset_skills` chỉ ngoài trận.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UseEffect {
@@ -60,9 +61,31 @@ pub struct UseEffect {
     pub mp: u32,
     #[serde(default)]
     pub exp_hours: u32,
+    /// Túi vải cấp 1..=`BAG_LEVELS` (`items::expand`); 0 là không phải.
+    #[serde(default)]
+    pub bag_level: u8,
+    /// Tẩy Tủy Đan: trả lại điểm tiềm năng đã cộng.
+    #[serde(default)]
+    pub reset_points: bool,
+    /// Tẩy Kinh Đan: kỹ năng về cấp 0, trả lại điểm kỹ năng đã tốn.
+    #[serde(default)]
+    pub reset_skills: bool,
 }
 
 impl UseEffect {
+    /// Số công dụng riêng (x2 EXP, Túi vải, tẩy điểm, tẩy kỹ năng): mỗi món tối đa một, không đi cùng hồi máu.
+    fn kinds(&self) -> usize {
+        [
+            self.exp_hours > 0,
+            self.bag_level > 0,
+            self.reset_points,
+            self.reset_skills,
+        ]
+        .iter()
+        .filter(|&&b| b)
+        .count()
+    }
+
     pub fn heal(&self, max_hp: u32) -> u32 {
         let pct = (max_hp as u64 * self.hp_percent as u64 / 100) as u32;
         self.hp.saturating_add(pct)
@@ -168,16 +191,20 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
             out.push(format!("{at}: không thể vừa dùng được vừa mặc được"));
         }
         if let Some(e) = &it.use_effect {
-            if e.hp == 0 && e.hp_percent == 0 && e.mp == 0 && e.exp_hours == 0 {
+            let restores = e.hp > 0 || e.hp_percent > 0 || e.mp > 0;
+            if !restores && e.kinds() == 0 {
                 out.push(format!("{at}: use không có công dụng nào"));
             }
             if e.hp_percent > 100 {
                 out.push(format!("{at}: use.hp_percent phải trong 0..=100"));
             }
-            // x2 EXP chỉ bật ngoài trận: món vừa hồi vừa x2 EXP mà dùng trong trận thì mất phần x2.
-            if e.exp_hours > 0 && (e.hp > 0 || e.hp_percent > 0 || e.mp > 0) {
+            if e.bag_level > BAG_LEVELS {
+                out.push(format!("{at}: use.bag_level phải trong 0..={BAG_LEVELS}"));
+            }
+            // Các công dụng này chỉ ngoài trận: đi cùng hồi máu thì dùng trong trận sẽ mất phần đó.
+            if e.kinds() > 1 || (e.kinds() == 1 && restores) {
                 out.push(format!(
-                    "{at}: use.exp_hours không đi cùng hp, hp_percent, mp"
+                    "{at}: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau hay cùng hp, hp_percent, mp"
                 ));
             }
         }

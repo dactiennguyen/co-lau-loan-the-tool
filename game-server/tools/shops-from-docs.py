@@ -48,10 +48,9 @@ STAT_NAMES = {'sức tấn công': 'attack', 'phòng thủ': 'defense'}
 CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}
 # Mã của game -> mã trên server (hai món trùng mã bình mẫu 1, 2 thì lấy 10000 + mã game, xem world.toml).
 SERVER_ID = {1: 10001, 2: 10002}
-# Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Tẩy Tủy Đan, Tẩy Kinh
-# Đan, Vé may mắn, Túi vải cấp 1, 2.
-SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 47: 'Tẩy Tủy Đan', 645: 'Tẩy Kinh Đan', 39: 'Vé may mắn',
-        432: 'Túi vải cấp 1', 433: 'Túi vải cấp 2', 620: 'Túi vải cấp 4', 621: 'Túi vải cấp 5', 717: 'Khai Linh Đan',
+# Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Vé may mắn, Khai Linh,
+# Tẩy Linh, Bùa Tự Động, Ẩn Binh Phù, Linh Châu. Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải đã dùng được (01/12) nên bán.
+SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 39: 'Vé may mắn', 717: 'Khai Linh Đan',
         718: 'Tẩy Linh Phù', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày', 732: 'Ẩn Binh Phù 30 ngày',
         18: 'Hỏa Linh Châu', 19: 'Lôi Linh Châu', 20: 'Thủy Linh Châu'}
 

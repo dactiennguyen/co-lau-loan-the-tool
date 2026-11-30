@@ -260,7 +260,7 @@ impl MarketStore for PgStore {
             };
             let bag_before = bag.clone();
             close(&mut tx, id, 2, None, now).await?;
-            let sent = match cancel(cat, &mut bag, &l) {
+            let sent = match cancel(cat, &mut bag, game_core::items::capacity(&c), &l) {
                 Some(note) => mail::insert_mail(&mut tx, seller, note, now).await?,
                 None => None,
             };

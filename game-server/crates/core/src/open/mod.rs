@@ -59,7 +59,7 @@ pub fn open(
     let it = items::at(&p.bag, slot).ok_or(NO_ITEM)?;
     let name = cat.item_name(it.item_id);
     let o = def(cat, it.item_id).ok_or(format!("{name} không mở được"))?;
-    if items::free_slots(&p.bag) < FREE_SLOTS {
+    if items::free_slots(&p.bag, items::capacity(&p.character)) < FREE_SLOTS {
         return Err(NEED_ROOM.into());
     }
     let cur = o.currency();
@@ -81,7 +81,7 @@ pub fn open(
         ));
     } else {
         let grant = Grant::locked(g.item, qty.min(u16::MAX as u32) as u16);
-        if !items::add_grants(cat, &mut p.bag, &[grant]) {
+        if !items::give(cat, p, &[grant]) {
             return Err(NEED_ROOM.into());
         }
         out.notices

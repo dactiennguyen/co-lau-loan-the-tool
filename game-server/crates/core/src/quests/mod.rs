@@ -123,7 +123,7 @@ fn reward_items(p: &Player, q: &QuestDef) -> Vec<(u32, u16)> {
 /// Túi không đủ chỗ thì giữ nhiệm vụ ở trạng thái chờ nhận thưởng.
 fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Outcome) -> bool {
     let gifts = reward_items(p, q);
-    if !gifts.is_empty() && !items::add(cat, &mut p.bag, &gifts) {
+    if !gifts.is_empty() && !items::add(cat, &mut p.bag, items::capacity(&p.character), &gifts) {
         let giver = cat.npc(q.giver).map_or("người giao nhiệm vụ", |n| &n.name);
         out.notices.push(format!(
             "Túi đầy: hãy dọn túi rồi nói chuyện với {giver} để nhận thưởng nhiệm vụ \"{}\"",

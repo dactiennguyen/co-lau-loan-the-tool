@@ -2,7 +2,7 @@
 //! `claim` chạy trong một transaction khoá dòng nhân vật và các dòng thư: một thư không bao giờ nhận hai lần.
 
 use crate::data::Catalog;
-use crate::items::{self, Grant, BAG_CAPACITY};
+use crate::items::{self, Grant};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, Currency};
 
@@ -156,8 +156,8 @@ impl Mail {
     }
 }
 
-/// Cả hoặc không gì; trang bị giữ độ bền, mỗi món vào ô trống thấp nhất.
-pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bool {
+/// Cả hoặc không gì; trang bị giữ độ bền, mỗi món vào ô trống thấp nhất trong `cap` ô đầu.
+pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailItem]) -> bool {
     let mut next = bag.clone();
     for it in list {
         if cat.max_durability(it.item_id) == 0 {
@@ -170,7 +170,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bo
                 quality: it.quality,
                 roll: it.roll,
             };
-            if !items::add_grants(cat, &mut next, &[g]) {
+            if !items::add_grants(cat, &mut next, cap, &[g]) {
                 return false;
             }
             continue;
@@ -178,7 +178,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, list: &[MailItem]) -> bo
         let stack = cat.stack(it.item_id).max(1);
         let mut left = it.qty;
         while left > 0 {
-            let Some(slot) = (0..BAG_CAPACITY).find(|s| next.iter().all(|b| b.slot != *s)) else {
+            let Some(slot) = items::free_slot(&next, cap) else {
                 return false;
             };
             let put = left.min(stack);
@@ -271,7 +271,7 @@ pub fn claim(
             skipped += 1;
             continue;
         }
-        if !add_items(cat, bag, &m.items) {
+        if !add_items(cat, bag, items::capacity(c), &m.items) {
             skipped += 1;
             continue;
         }

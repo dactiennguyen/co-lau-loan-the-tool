@@ -243,7 +243,7 @@ fn the_sample_chain_runs_until_the_battle_step() {
     talk_near(&cat, &mut p, 2, &mut out).unwrap();
     assert!(out.says[0].1.contains("3/5"));
     assert_eq!(state(&p, 2), Some((2, 0, false)));
-    items::add(&cat, &mut p.bag, &[(1, 2)]);
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(1, 2)]);
     talk_near(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
     assert_eq!(items::count(&p.bag, 1), 0);
     talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap();

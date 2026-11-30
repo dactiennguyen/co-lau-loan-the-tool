@@ -114,6 +114,8 @@ stack = 99            # số lượng tối đa một ô (mặc định 1: khôn
 price = 20            # giá mua ở cửa hàng (Xu)
 sell = 5              # cửa hàng mua lại (0 là không bán được)
 use = { hp = 50 }     # hp, hp_percent (làm tròn xuống), mp (chỉ trong trận), exp_hours (x2 EXP, chỉ ngoài trận)
+# Công dụng riêng, chỉ ngoài trận, mỗi món tối đa một và không đi cùng hp, hp_percent, mp: exp_hours,
+# bag_level = 1..=5 (Túi vải cấp k), reset_points = true (Tẩy Tủy Đan), reset_skills = true (Tẩy Kinh Đan).
 
 [[item]]
 id = 3

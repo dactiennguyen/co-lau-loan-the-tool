@@ -10,9 +10,13 @@ của server này.
 
 ## Túi đồ
 
-- 42 ô như túi trong game (bản 1.1.1). Nhân vật mới có sẵn `start_items`, mỗi món một ô từ ô 0.
+- 42 ô như túi trong game (bản 1.1.1); Túi vải mở thêm tới 90 ô ([Túi vải](#túi-vải)). Sức chứa là của từng nhân vật,
+  gửi ở byte đầu gói Bag như `sứcChứa` của `s2c/42`, `s2c/1187` [Đo]. Nhân vật mới có sẵn `start_items`, mỗi món một ô
+  từ ô 0.
 - **Thêm đồ**: dồn vào ô cùng loại còn chỗ trước (cùng mã, cùng cờ khoá, cấp cường hoá, hệ, phẩm chất; bình máu xếp
-  tới 99), rồi sang ô trống nhỏ nhất. Không đủ chỗ cho tất cả thì không thêm gì.
+  tới 99), rồi sang ô trống nhỏ nhất trong sức chứa của nhân vật. Không đủ chỗ cho tất cả thì không thêm gì. Mọi đường
+  thêm đồ (nhặt, mua, nhận thư, Chợ trời, chế tạo, Pháp sư, đập trứng, nhiệm vụ, Phúc lợi, cởi đồ) đều theo sức chứa
+  này (`items::capacity`).
 - **Trừ đồ** (bước đưa đồ của nhiệm vụ): lấy món "rẻ" trước, tức chưa cường hoá, phẩm chất thấp, đã khoá, rồi tới ô
   có số thứ tự lớn [project đặt].
 - Server gửi gói BagSlots với các ô đổi (món, số lượng, độ bền, thuộc tính khác, hay ô vừa trống) thay cho cả túi.
@@ -20,6 +24,31 @@ của server này.
 - **Sắp xếp** (SortBag, nút Sắp xếp `c2s/1257` của game gốc): dồn về đầu túi, đánh số lại ô từ 0, giữ thứ tự, không
   gộp chồng [Đo I1; game có gộp chồng không thì chưa đo].
 - Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán, sửa, vứt, sắp xếp túi khi đang trong trận.
+
+## Túi vải
+
+Túi vải cấp 1…5 (mã 432, 433, 619, 620, 621, chồng 999), dùng bằng UseItem như mọi món dùng được (nút "Sử dụng"
+của túi, `c2s/84` ở game gốc, [inventory](../../../docs/app/inventory.md)). Code: `items::expand`, `items::capacity`.
+
+- **Mỗi lần +6 ô**, túi lúc đầu 42 ô, tối đa 90 ô [Mô tả game: "mở rộng hành trang thêm 6 ô trống", "dùng nhiều lần
+  tới tối đa 90 ô"]. Túi một nick đo được 54 ô = 42 + 2 túi; 50 ô vẽ trên máy là 42 ô mở + 8 ô khoá
+  ([12-skills-items](../../../docs/app/events/12-skills-items.md#bản-ghi-vật-phẩm),
+  [15-shops](../../../docs/app/events/15-shops.md#túi-đầy)) [Đo]. Client vẽ ô từ sức chứa trở đi là ô khoá
+  (`slot_locked`, [hud-windows](../../../docs/app/hud-windows.md#lưới-túi-sqck)) [Đo code].
+- **Theo thứ tự cấp**: cấp 3, 4, 5 "dùng sau" cấp trước [Mô tả game]. Server: cấp k (1…4) chỉ dùng được khi túi đúng
+  42 + 6 × (k − 1) ô, tức 42, 48, 54, 60, mỗi cấp **một lần**; cấp 5 dùng khi túi từ 66 ô, lặp lại tới 90 (4 lần)
+  [project đặt: game gốc chưa đo dùng một cấp hai lần hay dùng vượt cấp]. Cấp 1, 2, 4 dùng một lần, chỉ cấp 5 dùng
+  nhiều lần, nên túi đủ 90 ô cần 1 túi mỗi cấp 1–4 và 4 Túi vải cấp 5.
+- Câu báo [project đặt, game gốc chưa đo]: "Đã dùng Túi vải cấp 1: hành trang thêm 6 ô (48/90 ô)"; sai thứ tự "Phải
+  dùng Túi vải cấp 1 trước"; dùng lại "Đã dùng Túi vải cấp 1 rồi"; đủ 90 "Hành trang đã đạt tối đa 90 ô". Từ chối thì
+  không mất túi.
+- **Chỉ ngoài trận** [project đặt]: trong trận UseItem chỉ nhận bình (như Tăng Kinh Nghiệm), "Túi vải cấp 1 chỉ dùng
+  được ngoài trận".
+- Sức chứa đổi thì server gửi lại cả gói Bag (với sức chứa mới) thay cho BagSlots, cùng CharacterInfo.
+- **Bán** ở Cửa hàng [Lượng] của Lái Buôn theo giá open beta: cấp 1, 2, 4 giá 10 Lượng, cấp 5 giá 20 Lượng; cấp 3
+  không bán (đúng như game, [shops.md](shops.md#giá-open-beta)) nên chỉ có qua thư quà, mã quà tặng hay quản trị.
+- **Mua Ô Trống** bằng Lượng (hộp `com.mh.sqhe` của client cũ, phí chưa thấy) không làm.
+- Lưu: `characters.bag_extra` (ô mở thêm, 0…48; migration 0022), ô túi 0…89 ([storage.md](storage.md#bảng)).
 
 ## Tiền
 
@@ -149,7 +178,9 @@ Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dù
 ## Dùng vật phẩm
 
 - Chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo "HP đã đầy" và không mất bình.
-- Bình nội lực chỉ dùng trong trận (nội lực không giữ qua trận); Tăng Kinh Nghiệm chỉ ngoài trận.
+- Bình nội lực chỉ dùng trong trận (nội lực không giữ qua trận); Tăng Kinh Nghiệm, Túi vải (`use = { bag_level = k }`),
+  Tẩy Tủy Đan (`reset_points = true`), Tẩy Kinh Đan (`reset_skills = true`) chỉ ngoài trận. Mỗi món tối đa một công
+  dụng riêng, không đi cùng hồi máu (server kiểm lúc khởi động). Tẩy điểm: [characters.md](characters.md#tẩy-điểm).
 - Trong trận: ở lượt mình, dùng xong mất lượt.
 
 **Vật phẩm thật của game gốc** (phần trên của `data/world.toml`, giữ mã 1–4 của bộ mẫu): Hoàn Linh Dược (mã 0), Kim

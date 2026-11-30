@@ -602,7 +602,7 @@ pub fn fuse(
         ..Grant::new(id, 1)
     };
     let before = p.bag.clone();
-    if !items::add_grants(cat, &mut p.bag, &[g]) {
+    if !items::give(cat, p, &[g]) {
         return Err(BAG_NO_ROOM.into());
     }
     let items = received(&before, &p.bag);
@@ -655,7 +655,7 @@ pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {
         Err(e) => return Quote::refused(e),
     };
     let mut bag = p.bag.clone();
-    let room = if items::add_grants(cat, &mut bag, &grants) {
+    let room = if items::add_grants(cat, &mut bag, items::capacity(&p.character), &grants) {
         Ok(())
     } else {
         Err(BAG_NO_ROOM.to_string())
@@ -678,7 +678,7 @@ pub fn split(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
     if let Some(b) = p.bag.iter_mut().find(|b| b.slot == item.slot) {
         b.plus = 0;
     }
-    if !items::add_grants(cat, &mut p.bag, &grants) {
+    if !items::give(cat, p, &grants) {
         return Err(BAG_NO_ROOM.into());
     }
     out.bag_changed = true;

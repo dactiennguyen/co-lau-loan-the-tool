@@ -2,7 +2,7 @@
 
 Thay cho các mục của `README.md`: đoạn **Nhân vật** và **EXP lên cấp** của mục Luật, bảng **Chỉ số** theo hệ và đoạn
 **Điểm** của mục Vật phẩm, trang bị, chỉ số, phần học kỹ năng của mục **Kỹ năng**. Code: `crates/core/src/characters/`,
-`stats/`, `inventory/` (`add_points`, `learn_skill`), `data/character.rs`. Định dạng `[character]`, `[[element]]`,
+`stats/`, `inventory/` (`add_points`, `learn_skill`, `reset_points`, `reset_skills`), `data/character.rs`. Định dạng `[character]`, `[[element]]`,
 `level_exp`, `[[skill]]`: [world-data.md](world-data.md).
 
 Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "project đặt" là luật riêng của server này.
@@ -87,3 +87,22 @@ của game gốc.
 
 Database: migration `0006_original_skills.sql` xoá 6 kỹ năng mẫu cũ (mã 1–6) và trả lại điểm kỹ năng đã dùng cho chúng.
 Dùng kỹ năng trong trận: [battle.md](battle.md#kỹ-năng).
+
+## Tẩy điểm
+
+Hai món của Cửa hàng [Lượng] (30 Lượng mỗi viên, [shops.md](shops.md#giá-open-beta)), dùng bằng UseItem, **chỉ ngoài
+trận** [project đặt]. Code: `inventory::reset_points`, `inventory::reset_skills`.
+
+- **Tẩy Tủy Đan** (47): "Điều chỉnh lại toàn bộ điểm cường lực, nội lực, thân pháp, thể lực" [Mô tả game]; Cẩm nang:
+  lấy lại toàn bộ điểm đã cộng để cộng lại. Server: bốn số điểm đã cộng về 0, cộng hết vào điểm tiềm năng chưa cộng. Vì
+  điểm chỉ đến từ lên cấp (4 mỗi cấp, [10-quests](../../../docs/app/events/10-quests.md#chuỗi-nhiệm-vụ-dựng-lại)) [Đo],
+  sau khi tẩy nhân vật có lại `4 × (cấp − 1)` điểm. **Thể Lực tự cộng mỗi cấp và tiềm năng khởi đầu của hệ giữ nguyên**
+  [project đặt: game gốc chưa đo có trả cả phần này không]. HP tối đa giảm thì HP bị giới hạn lại.
+- **Tẩy Kinh Đan** (645): "Đặt lại toàn bộ kỹ năng về cấp 0 và hoàn trả toàn bộ điểm kỹ năng đã cộng" [Mô tả game].
+  Server: xoá mọi kỹ năng đã học (học lại từ cấp 1, phải học kỹ năng đứng trước như thường), trả đủ số điểm đã tốn cho
+  từng cấp theo bảng `points` của kỹ năng (Hỏa Cầu Thuật cấp 12: 10 × 1 + 2 × 2 = 14). Kỹ năng không còn trong
+  `world.toml` thì giữ nguyên vì không biết đã tốn bao nhiêu [project đặt].
+- Không có gì để trả (chưa cộng điểm nào, chưa học kỹ năng nào) thì từ chối, không mất món [project đặt].
+- Câu báo [project đặt, game gốc chưa đo]: "Đã dùng Tẩy Tủy Đan: nhận lại 106 điểm tiềm năng", "Đã dùng Tẩy Kinh Đan:
+  nhận lại 14 điểm kỹ năng", "Chưa cộng điểm tiềm năng nào", "Chưa học kỹ năng nào". Sau đó server gửi CharacterInfo
+  (và Skills với Tẩy Kinh Đan), BagSlots.
