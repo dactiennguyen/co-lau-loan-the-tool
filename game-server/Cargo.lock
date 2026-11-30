@@ -418,6 +418,7 @@ dependencies = [
  "game-protocol",
  "game-server",
  "game-storage",
+ "sqlx",
  "tokio",
 ]
 

@@ -11,7 +11,9 @@ pub(crate) mod map;
 pub(crate) mod market;
 pub(crate) mod players;
 pub(crate) mod quests;
+pub(crate) mod ranking;
 pub(crate) mod smith;
+pub(crate) mod welfare;
 
 #[cfg(test)]
 mod snapshots;

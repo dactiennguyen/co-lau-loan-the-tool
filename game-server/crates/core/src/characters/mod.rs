@@ -141,6 +141,7 @@ pub fn new_character(
         equipment: Vec::new(),
         skills: Vec::new(),
         daily: Default::default(),
+        welfare: Default::default(),
     };
     crate::stats::refill(cat, &mut p);
     Ok(p.character)

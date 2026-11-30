@@ -135,6 +135,7 @@ fn player(cat: &Catalog) -> Player {
         }],
         skills,
         daily: Default::default(),
+        welfare: Default::default(),
     }
 }
 
@@ -635,5 +636,71 @@ fn daily_packets() {
             },
         ),
         "03000000030000000a",
+    );
+}
+
+#[test]
+fn ranking_packets() {
+    use super::ranking::{list_body, tabs_body};
+    use game_core::ranking::{Mine, Row};
+    check("RankingTabs", &tabs_body(), "0700000943616f207468e1bba7000b43e1baa57020c491e1bb9901000a53e1bba9207175c3a26e000543e1baa5700200083132206368c3a275000543e1baa57003000d43c6b0e1bb9d6e6720686fc3a1000c54e1bb956e672063e1baa57004000548e1bb8f61000b43e1baa57020c491e1bb990500044cc3b469000b43e1baa57020c491e1bb990600065468e1bba779000b43e1baa57020c491e1bb99");
+    let rows = [
+        Row {
+            rank: 1,
+            id: 7,
+            name: "Thủy Tộc".into(),
+            value: 118,
+            at: 1_795_000_000_000,
+        },
+        Row {
+            rank: 2,
+            id: 3,
+            name: "An".into(),
+            value: 118,
+            at: 1_795_000_360_000,
+        },
+    ];
+    let mine = Mine {
+        rank: 1094,
+        value: 4,
+        at: 1_794_000_000_000,
+    };
+    check("RankingList", &list_body(0, &rows, &mine), "0002000000010000000000000007000c5468e1bba7792054e1bb996300000076000001a1ee565e000000000200000000000000030002416e00000076000001a1ee5bdc400000044600000004000001a1b2bb9400");
+    check(
+        "RankingList(empty)",
+        &list_body(1, &[], &Mine::default()),
+        "010000000000000000000000000000000000",
+    );
+}
+
+#[test]
+fn welfare_packets() {
+    use super::welfare::{dots_body, info_body, result_body};
+    use game_core::welfare as wf;
+    // 20/11/2026 10:00 giờ Việt Nam; dữ liệu thật vì bộ mẫu không có [welfare].
+    const T: u64 = 1_795_143_600_000;
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    p.character.level = 54;
+    let done = wf::check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
+    let v = wf::view(&cat, &p, Some(T), T + 45 * 60_000);
+    check("WelfareInfo", &info_body(&cat, &v), "len:1036 head:0007323032362d313101141e00080000000001a1f9e692800a00000000000005 fnv:ee0ff7ab5fe93655");
+    check("WelfareResult(check-in)", &result_body(&done), "00010030c49069e1bb836d2064616e68206e67c3a0792032303a206e68e1baad6e2035204b696d20c490616e2044c6b0e1bba3630300");
+    let claimed = wf::Done {
+        what: wf::ONLINE,
+        ok: true,
+        text: "Đã nhận 2 phần thưởng".into(),
+        pick: wf::NO_PICK,
+        claimed: vec![47, 48],
+    };
+    check(
+        "WelfareResult(claim)",
+        &result_body(&claimed),
+        "0301001ec490c3a3206e68e1baad6e2032207068e1baa76e207468c6b0e1bb9f6e67ff020000002f00000030",
+    );
+    check(
+        "WelfareDots",
+        &dots_body(wf::DOT_ONLINE | wf::DOT_CHECK_IN),
+        "09",
     );
 }

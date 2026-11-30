@@ -19,3 +19,11 @@ pub mod daily {
 pub mod boss {
     pub use crate::packets::boss::client::*;
 }
+
+pub mod ranking {
+    pub use crate::packets::ranking::client::*;
+}
+
+pub mod welfare {
+    pub use crate::packets::welfare::client::*;
+}

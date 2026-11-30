@@ -35,6 +35,8 @@ fn world() -> Catalog {
     for q in &mut cat.daily.quests {
         q.enabled = q.kind == DailyKind::Upgrade;
     }
+    // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
+    cat.welfare = Default::default();
     cat
 }
 

@@ -2,12 +2,14 @@
 
 mod mail;
 mod market;
+mod ranking;
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
 use game_core::model::{
     name_key, Account, BagItem, Character, Daily, Equipped, Player, QuestProgress, SkillLevel,
+    Welfare,
 };
 
 use crate::{BoxFuture, Store, StoreError, Update};
@@ -29,6 +31,9 @@ struct Memory {
     equipment: HashMap<i64, Vec<Equipped>>,
     skills: HashMap<i64, Vec<SkillLevel>>,
     daily: HashMap<i64, Daily>,
+    /// Mốc của Bảng xếp hạng (`ranking.rs`).
+    stamps: HashMap<i64, ranking::Stamps>,
+    welfare: HashMap<i64, Welfare>,
 }
 
 impl Store for MemoryStore {
@@ -84,6 +89,7 @@ impl Store for MemoryStore {
         } else {
             character.id = m.characters.len() as i64 + 1;
             m.bags.insert(character.id, bag);
+            ranking::created(&mut m.stamps, character.id);
             m.characters.push(character.clone());
             Ok(character)
         };
@@ -122,14 +128,18 @@ impl Store for MemoryStore {
                     equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
                     skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
                     daily: m.daily.get(&character_id).copied().unwrap_or_default(),
+                    welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
                 };
+                let level = p.character.level;
                 f(&mut p);
+                ranking::stamp(&mut m.stamps, level, &p);
                 m.characters[i] = p.character;
                 m.bags.insert(character_id, p.bag);
                 m.quests.insert(character_id, p.quests);
                 m.equipment.insert(character_id, p.equipment);
                 m.skills.insert(character_id, p.skills);
                 m.daily.insert(character_id, p.daily);
+                m.welfare.insert(character_id, p.welfare);
                 Ok(())
             }
         };

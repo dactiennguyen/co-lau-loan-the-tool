@@ -14,6 +14,7 @@ fn player(element: u8, level: u16, alloc: [u16; 4]) -> Player {
         equipment: Vec::new(),
         skills: Vec::new(),
         daily: Default::default(),
+        welfare: Default::default(),
     }
 }
 

@@ -171,6 +171,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             send_outcome(w, cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
+            super::welfare::enter(w, shared, conn, &p).await?;
             eprintln!("[{peer}] {user} vào game với {}", c.name);
         }
         c2s::CHARACTER_OPTIONS => {

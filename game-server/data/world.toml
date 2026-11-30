@@ -342,6 +342,13 @@ name = "Bùa bảo vệ siêu cấp"
 stack = 999
 charm = 16
 
+# Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới). Game gốc dùng để "lật hình may mắn"
+# (Cửa hàng [Lượng], 5 Lượng); server chưa có trò lật hình nên vé chỉ nằm trong túi.
+[[item]]
+id = 39
+name = "Vé may mắn"
+stack = 999
+
 # Chuyển hoá trang bị (mã 616–618, chồng 999, Cửa hàng [Lượng]): chuyển cấp cường hoá của món nguồn sang món +0 cùng
 # loại, bậc bằng hoặc cao hơn, ở Pháp sư. transmute = N: món nguồn tối đa +N.
 [[item]]
@@ -892,6 +899,103 @@ rolls = [
   { chance = 0.02, items = [10003] },
   { chance = 0.30, items = [606, 600, 594, 612], min = 2, max = 6 },
 ]
+
+# Phúc lợi (docs/rules/welfare.md, docs/app/events/18-players-checkin.md#điểm-danh, PL1 20/11): quà vào thẳng túi
+# và ví, mọi món đã khoá giao dịch. day: quà ngày của Điểm danh tháng theo chỉ số (0–9), mỗi ngày bốc đều một món.
+# month/level/online: mốc có mã của game gốc (không trùng giữa các phần, khác 0), need là số ngày đã điểm danh trong
+# tháng, cấp, hay số phút online hôm nay. Mã vật phẩm: 0 Hoàn Linh Dược, 10001 Kim Đan Dược, 10002 Búa Sửa Chữa,
+# 415–419 Đá cấp 5–9, 39 Vé may mắn, 7 Tăng Kinh Nghiệm, 35/36 Bùa bảo vệ sơ/trung cấp, 617 Chuyển hoá trung cấp.
+[welfare]
+day = [
+  { xu_khoa = 1500 },
+  { xu_khoa = 3000 },
+  { items = [[0, 5]] },
+  { items = [[10001, 5]] },
+  { items = [[10002, 5]] },
+  { items = [[415, 2]] },
+  { items = [[416, 1]] },
+  { items = [[417, 1]] },
+  { items = [[39, 1]] },
+  { items = [[7, 1]] },
+]
+
+# Điểm danh tháng: mốc theo số ngày đã điểm danh trong tháng.
+[[welfare.month]]
+id = 299
+need = 7
+gift = { items = [[39, 1]] }
+
+[[welfare.month]]
+id = 300
+need = 14
+gift = { items = [[417, 1]] }
+
+[[welfare.month]]
+id = 301
+need = 21
+gift = { items = [[35, 1]] }
+
+[[welfare.month]]
+id = 302
+need = 28
+gift = { items = [[7, 1], [39, 1]] }
+
+# Quà thăng cấp: mỗi nhân vật nhận một lần mỗi mốc.
+[[welfare.level]]
+id = 303
+need = 10
+gift = { xu_khoa = 25000 }
+
+[[welfare.level]]
+id = 304
+need = 21
+gift = { items = [[7, 1]] }
+
+[[welfare.level]]
+id = 305
+need = 30
+gift = { items = [[0, 10], [10001, 10]] }
+
+[[welfare.level]]
+id = 306
+need = 40
+gift = { items = [[7, 1]] }
+
+[[welfare.level]]
+id = 307
+need = 51
+gift = { items = [[617, 1]] }
+
+[[welfare.level]]
+id = 308
+need = 75
+gift = { items = [[419, 3]] }
+
+[[welfare.level]]
+id = 309
+need = 101
+gift = { items = [[36, 1]] }
+
+# Quà online: theo số phút online hôm nay (server đếm, về 0 lúc 00:00).
+[[welfare.online]]
+id = 47
+need = 30
+gift = { xu_khoa = 5000 }
+
+[[welfare.online]]
+id = 48
+need = 60
+gift = { items = [[415, 1]] }
+
+[[welfare.online]]
+id = 49
+need = 120
+gift = { xu_khoa = 10000 }
+
+[[welfare.online]]
+id = 50
+need = 180
+gift = { items = [[416, 1]] }
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
 

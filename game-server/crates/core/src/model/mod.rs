@@ -134,6 +134,24 @@ pub struct Daily {
     pub quest: Option<DailyQuest>,
 }
 
+/// Phúc lợi của một nhân vật (`crate::welfare`, docs/rules/welfare.md). Giờ Việt Nam.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Welfare {
+    /// `năm × 100 + tháng` của `days` và `month_claimed`; khác tháng này thì coi như chưa điểm danh ngày nào.
+    pub month: u32,
+    /// Bit `ngày − 1`: các ngày đã điểm danh trong `month`.
+    pub days: u32,
+    /// Mã mốc tháng đã nhận trong `month`.
+    pub month_claimed: Vec<u32>,
+    /// Mã mốc thăng cấp đã nhận: mỗi nhân vật một lần, không về 0.
+    pub level_claimed: Vec<u32>,
+    /// Ngày của `online_secs` và `online_claimed`; khác hôm nay thì coi như 0.
+    pub online_day: Option<Date>,
+    /// Giây online đã cộng; phần của phiên đang chạy server giữ riêng tới lúc cộng (`welfare::credit`).
+    pub online_secs: u32,
+    pub online_claimed: Vec<u32>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Player {
     pub character: Character,
@@ -142,6 +160,7 @@ pub struct Player {
     pub equipment: Vec<Equipped>,
     pub skills: Vec<SkillLevel>,
     pub daily: Daily,
+    pub welfare: Welfare,
 }
 
 pub fn name_key(name: &str) -> String {

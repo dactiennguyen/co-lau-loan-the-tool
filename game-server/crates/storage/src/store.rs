@@ -5,7 +5,7 @@ use std::pin::Pin;
 
 use game_core::model::{Account, BagItem, Character, Player};
 
-use crate::{MailStore, MarketStore};
+use crate::{MailStore, MarketStore, RankingStore};
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -21,7 +21,7 @@ pub enum StoreError {
 }
 
 /// Hòm thư và Chợ trời nằm trong `Store` để `Arc<dyn Store>` có đủ.
-pub trait Store: Send + Sync + MailStore + MarketStore {
+pub trait Store: Send + Sync + MailStore + MarketStore + RankingStore {
     fn find_account<'a>(
         &'a self,
         username: &'a str,

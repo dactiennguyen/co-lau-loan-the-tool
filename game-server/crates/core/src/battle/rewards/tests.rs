@@ -25,6 +25,7 @@ fn player(level: u16, hp: u32) -> Player {
         equipment: Vec::new(),
         skills: Vec::new(),
         daily: Default::default(),
+        welfare: Default::default(),
     }
 }
 

@@ -37,6 +37,10 @@ pub struct Shared {
     pub limits: Arc<Guard>,
     pub bosses: Arc<crate::tasks::boss::Bosses>,
     pub ground: Arc<game_core::ground::Ground>,
+    /// Top 100 của Bảng xếp hạng đã đọc, theo tab (`handlers/ranking.rs`).
+    pub(crate) ranking: Arc<crate::handlers::ranking::Cache>,
+    /// ms Unix của Phúc lợi (ngày, phút online); test thay bằng đồng hồ giả (`with_clock`).
+    pub clock: fn() -> u64,
 }
 
 impl Shared {
@@ -65,7 +69,22 @@ impl Shared {
             presence: Arc::new(Presence::default()),
             // Test dựng bằng hàm này: không giới hạn, trừ khi đặt bằng `with_limits`.
             limits: Arc::new(Guard::new(Limits::none())),
+            ranking: Arc::new(crate::handlers::ranking::Cache::new(
+                crate::handlers::ranking::CACHE_TTL,
+            )),
+            clock: inventory::now_ms,
         }
+    }
+
+    /// Bảng xếp hạng đọc lại database sau chừng này (mặc định 30 giây; 0 là mỗi lần hỏi đều đọc).
+    pub fn with_ranking_ttl(mut self, ttl: Duration) -> Self {
+        self.ranking = Arc::new(crate::handlers::ranking::Cache::new(ttl));
+        self
+    }
+
+    pub fn with_clock(mut self, clock: fn() -> u64) -> Self {
+        self.clock = clock;
+        self
     }
 
     pub fn with_limits(mut self, limits: Limits) -> Self {
@@ -111,6 +130,7 @@ pub(crate) struct Conn {
     pub(crate) session: Option<crate::presence::Session>,
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
+    pub(crate) welfare: crate::handlers::welfare::Watch,
 }
 
 pub(crate) struct Fight {
@@ -187,6 +207,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
             }
         }
     }
+    crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.character_id = None;
     conn.pos = None;
     // Bỏ phiên sau khi đã lưu: kết nối mới của cùng nhân vật chờ việc này mới đọc nhân vật.
@@ -251,6 +272,7 @@ where
         }
     });
     presence::update(shared, conn, Some(c.level));
+    crate::handlers::welfare::seen(shared, conn, &p);
     if let Some(e) = refused {
         notice(w, &e).await?;
         return Ok(None);

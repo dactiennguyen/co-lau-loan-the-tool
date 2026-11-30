@@ -13,6 +13,7 @@ game-core.workspace = true
 game-storage.workspace = true
 game-server.workspace = true
 tokio = { workspace = true, features = ["full"] }
+sqlx.workspace = true
 
 [lib]
 path = "lib.rs"
@@ -44,3 +45,11 @@ path = "mail_tcp.rs"
 [[test]]
 name = "smith_tcp"
 path = "smith_tcp.rs"
+
+[[test]]
+name = "ranking_tcp"
+path = "ranking_tcp.rs"
+
+[[test]]
+name = "welfare_tcp"
+path = "welfare_tcp.rs"

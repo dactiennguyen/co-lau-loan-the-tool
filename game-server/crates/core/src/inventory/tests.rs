@@ -18,6 +18,7 @@ fn player(cat: &Catalog) -> Player {
         equipment: Vec::new(),
         skills: Vec::new(),
         daily: Default::default(),
+        welfare: Default::default(),
     }
 }
 

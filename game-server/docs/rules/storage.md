@@ -1,10 +1,10 @@
 # Lưu trữ: bảng, transaction, thứ tự khoá, migration
 
-Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy trong `Store::update_player`" của mục "Nhiệm vụ". Code ở `crates/storage/`: trait `Store` (gồm `MailStore`, `MarketStore`), `MemoryStore` (`memory/`, cho test và chạy thử, mất khi tắt), `PgStore` (`postgres/`, sqlx). Luật nhận thư, mua bán ở game-core ([mail.md](mail.md), [market.md](market.md)); storage chỉ đọc, ghi và khoá.
+Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy trong `Store::update_player`" của mục "Nhiệm vụ". Code ở `crates/storage/`: trait `Store` (gồm `MailStore`, `MarketStore`, `RankingStore`), `MemoryStore` (`memory/`, cho test và chạy thử, mất khi tắt), `PgStore` (`postgres/`, sqlx). Luật nhận thư, mua bán ở game-core ([mail.md](mail.md), [market.md](market.md)); storage chỉ đọc, ghi và khoá.
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0014_market.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0016_ranking.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -24,12 +24,14 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0012: `characters.xu_khoa`, `luong`; thuộc tính món `locked`, `plus` (0–16), `element`, `quality` (0–3) ở `bag_items` và `equipment`. Đồ đang mặc từ trước coi như đã khoá (game gốc khoá khi mặc lần đầu).
 - `mails`, `mail_items` (0013): hòm thư. Mỗi thư thuộc một nhân vật (`id` tăng dần chung cả server), tiêu đề, nội dung, người gửi, `created_at`/`expires_at` (ms Unix, hạn có thể NULL), `read`, `claimed`, `xu`, `xu_khoa`, `luong`, `dedup_key` (duy nhất theo nhân vật khi có, chỉ mục `mails_dedup`); vật phẩm như ô túi (khoá, cấp, hệ, phẩm chất, độ bền).
 - `market_listings` (0014): Chợ trời, mỗi dòng một lần đăng: người bán (mã, tên lúc đăng), mục, món (như ô túi, không khoá), giá, `listed_at`, `expires_at`, `status` (0 đang bán, 1 đã bán, 2 thu hồi, 3 hết hạn), `buyer_id`, `closed_at`. Dòng không bị xoá khi đóng.
+- `character_welfare` (0015): Phúc lợi ([welfare.md](welfare.md)), mỗi nhân vật một dòng, đọc và ghi trong `update_player` như nhiệm vụ ngày: `checkin_month` (năm × 100 + tháng), `checkin_days` (bit ngày − 1), `month_claimed`, `level_claimed`, `online_claimed` (`INTEGER[]` mã mốc), `online_day`, `online_secs`. Tháng hay ngày đã lưu khác hôm nay thì coi như về 0, không cần việc chạy lúc 0 giờ. Chưa có dòng là chưa dùng Phúc lợi.
+- 0016 (Bảng xếp hạng, [ranking.md](ranking.md#lưu-trữ)): `characters.level_reached_at` (ms, lúc đạt cấp hiện tại; nhân vật có trước: lúc tạo), `equip_plus` (tổng cấp cường hoá đồ đang mặc, chép từ `equipment`), `plus_reached_at` (ms); ba index theo thứ tự xếp. `update_player` ghi các cột này trong cùng transaction khi cấp hay tổng cấp cường hoá đổi.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 
 ## Một thao tác, một transaction
 
-Mỗi thao tác của người chơi chạy trong `Store::update_player`: đọc nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày; chạy `f`; rồi lưu phần đã đổi, **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Túi, đồ đang mặc, kỹ năng đổi thì xoá hết dòng cũ của nhân vật rồi ghi lại. Mỗi nhân vật chỉ một kết nối trong game ([multiplayer.md](multiplayer.md#mỗi-nhân-vật-một-kết-nối)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL). `MemoryStore` giữ khoá `inner` suốt lúc chạy `f`, như transaction.
+Mỗi thao tác của người chơi chạy trong `Store::update_player`: đọc nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi; chạy `f`; rồi lưu phần đã đổi, **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Túi, đồ đang mặc, kỹ năng đổi thì xoá hết dòng cũ của nhân vật rồi ghi lại. Mỗi nhân vật chỉ một kết nối trong game ([multiplayer.md](multiplayer.md#mỗi-nhân-vật-một-kết-nối)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL). `MemoryStore` giữ khoá `inner` suốt lúc chạy `f`, như transaction.
 
 Phía server, `act` đặt vị trí server đang giữ vào nhân vật trước khi chạy `f`; `f` từ chối thì bỏ mọi thay đổi của nó, chỉ lưu vị trí. Lỗi database thì kết nối nhận Error "Lỗi máy chủ, thử lại sau" và bị đóng; nội dung lỗi chỉ ghi log.
 

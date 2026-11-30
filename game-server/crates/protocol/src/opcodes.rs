@@ -49,6 +49,13 @@ pub mod c2s {
     pub const SMITH_TRANSMUTE: u16 = 113;
     pub const LUONG_MENU: u16 = 114;
     pub const LUONG_EXCHANGE: u16 = 115;
+    /// Phúc lợi: điểm danh tháng, quà thăng cấp, quà online (docs/rules/welfare.md).
+    pub const WELFARE_OPEN: u16 = 120;
+    pub const WELFARE_CHECK_IN: u16 = 121;
+    pub const WELFARE_CLAIM: u16 = 122;
+    /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
+    pub const RANKING_OPEN: u16 = 130;
+    pub const RANKING_TAB: u16 = 131;
 }
 
 pub mod s2c {
@@ -109,5 +116,12 @@ pub mod s2c {
     pub const SMITH_QUOTE: u16 = 110;
     pub const SMITH_RESULT: u16 = 111;
     pub const LUONG_MENU: u16 = 114;
+    /// Phúc lợi (docs/rules/welfare.md).
+    pub const WELFARE_INFO: u16 = 120;
+    pub const WELFARE_RESULT: u16 = 121;
+    pub const WELFARE_DOTS: u16 = 122;
+    /// Bảng xếp hạng: danh sách tab, một tab (top 100 và dòng của mình).
+    pub const RANKING_TABS: u16 = 130;
+    pub const RANKING_LIST: u16 = 131;
     pub const ERROR: u16 = 255;
 }

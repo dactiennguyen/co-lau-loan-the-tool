@@ -1,0 +1,94 @@
+//! Bảng xếp hạng: chỉ đọc, dùng được cả trong trận (`docs/rules/ranking.md`).
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use game_core::ranking::{self, Mine, Row, Source};
+
+use crate::packets::ranking::{list_body, tabs_body};
+use crate::prelude::*;
+
+/// Top 100 của một tab giữ chừng này rồi mới đọc lại database: client bấm tab liên tục không quét bảng
+/// nhân vật mỗi lần. Hạng của chính người hỏi luôn đọc mới.
+pub(crate) const CACHE_TTL: Duration = Duration::from_secs(30);
+
+type Cached = (Instant, Arc<Vec<Row>>);
+
+pub(crate) struct Cache {
+    ttl: Duration,
+    tabs: Mutex<HashMap<u8, Cached>>,
+}
+
+impl Cache {
+    pub(crate) fn new(ttl: Duration) -> Self {
+        Self {
+            ttl,
+            tabs: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn get(&self, tab: u8, now: Instant) -> Option<Arc<Vec<Row>>> {
+        let tabs = self.tabs.lock().unwrap();
+        let (at, rows) = tabs.get(&tab)?;
+        (now.duration_since(*at) < self.ttl).then(|| rows.clone())
+    }
+
+    fn put(&self, tab: u8, now: Instant, rows: Arc<Vec<Row>>) {
+        if !self.ttl.is_zero() {
+            self.tabs.lock().unwrap().insert(tab, (now, rows));
+        }
+    }
+}
+
+pub(crate) async fn packet<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    opcode: u16,
+    payload: &[u8],
+) -> Result<(), String> {
+    let mut rd = Reader::new(payload);
+    let tab = match opcode {
+        c2s::RANKING_OPEN => Some(ranking::MASTERS),
+        _ => rd.u8(),
+    };
+    let Some(tab) = tab.filter(|_| rd.done()) else {
+        return fail(w, "Gói xếp hạng sai bố cục").await;
+    };
+    let Some(src) = ranking::source(tab) else {
+        return notice(w, ranking::BAD_TAB).await;
+    };
+    if opcode == c2s::RANKING_OPEN {
+        send(w, s2c::RANKING_TABS, &tabs_body()).await?;
+    }
+    if src == Source::Empty {
+        return send(w, s2c::RANKING_LIST, &list_body(tab, &[], &Mine::default())).await;
+    }
+    let store = shared.store.as_ref();
+    let rows = match shared.ranking.get(tab, Instant::now()) {
+        Some(rows) => rows,
+        None => {
+            let rows = Arc::new(db(w, peer, store.ranking_top(src, ranking::TOP).await).await?);
+            shared.ranking.put(tab, Instant::now(), rows.clone());
+            rows
+        }
+    };
+    let me = conn.character_id.unwrap_or(0);
+    let mine = db(w, peer, store.ranking_mine(src, me).await).await?;
+    send(w, s2c::RANKING_LIST, &list_body(tab, &rows, &mine)).await
+}
+
+async fn db<W: AsyncWrite + Unpin, T>(
+    w: &mut W,
+    peer: SocketAddr,
+    r: Result<T, game_storage::StoreError>,
+) -> Result<T, String> {
+    match r {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            eprintln!("[{peer}] lỗi database (xếp hạng): {e:?}");
+            fail(w, SERVER_ERROR).await.and(Err(SERVER_ERROR.into()))
+        }
+    }
+}

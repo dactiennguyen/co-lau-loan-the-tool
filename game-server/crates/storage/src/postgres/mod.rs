@@ -5,6 +5,8 @@ use sqlx::{PgConnection, Row};
 
 mod mail;
 mod market;
+mod ranking;
+mod welfare;
 
 use game_core::model::{
     Account, BagItem, Character, Daily, DailyQuest, Equipped, Player, QuestProgress, SkillLevel,
@@ -381,6 +383,7 @@ impl Store for PgStore {
             })
             .collect();
             let daily = daily_row(&mut tx, character_id).await?;
+            let welfare = welfare::load(&mut tx, character_id).await?;
             let before = Player {
                 character,
                 bag,
@@ -388,6 +391,7 @@ impl Store for PgStore {
                 equipment,
                 skills,
                 daily,
+                welfare,
             };
             let mut p = before.clone();
             f(&mut p);
@@ -496,6 +500,10 @@ impl Store for PgStore {
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;
+            }
+            ranking::stamp(&mut tx, character_id, &before, &p).await?;
+            if p.welfare != before.welfare {
+                welfare::save(&mut tx, character_id, &p.welfare).await?;
             }
             tx.commit().await.map_err(backend)
         })

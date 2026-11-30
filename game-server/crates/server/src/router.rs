@@ -19,11 +19,13 @@ where
     let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
     loop {
         presence::update(shared, conn, None);
+        handlers::welfare::watch(w, shared, conn).await?;
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
         let wake = [turn_at, presence::due(conn)]
             .into_iter()
             .flatten()
             .fold(idle_at, Instant::min);
+        let wake = handlers::welfare::due(shared, conn).map_or(wake, |t| wake.min(t));
         let got = tokio::select! {
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
@@ -89,7 +91,9 @@ where
                 | c2s::BOSS_BOARD
                 | c2s::PICK_UP
                 | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
-        ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode);
+        ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode)
+            || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
+            || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -123,6 +127,8 @@ where
                 | c2s::PICK_UP
                 | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
         );
+        let blocked_in_battle =
+            blocked_in_battle || matches!(frame.opcode, c2s::WELFARE_CHECK_IN | c2s::WELFARE_CLAIM);
         if blocked_in_battle && conn.fight.is_some() {
             notice(w, "Đang trong trận").await?;
             continue;
@@ -183,6 +189,14 @@ where
             }
             c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => {
                 handlers::market::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::RANKING_OPEN | c2s::RANKING_TAB => {
+                handlers::ranking::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM => {
+                handlers::welfare::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
             other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,

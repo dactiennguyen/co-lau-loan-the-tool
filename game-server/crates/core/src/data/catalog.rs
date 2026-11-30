@@ -55,6 +55,8 @@ pub struct Catalog {
     pub luong_exchange: crate::shops::ExchangeRules,
     #[serde(default)]
     pub smith: crate::smith::SmithRules,
+    #[serde(default)]
+    pub welfare: crate::welfare::WelfareRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -215,6 +217,7 @@ impl Catalog {
         crate::ground::problems(self, &mut out);
         crate::shops::problems(self, &mut out);
         crate::smith::problems(self, &mut out);
+        crate::welfare::problems(self, &mut out);
         out
     }
 }

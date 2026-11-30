@@ -2,7 +2,7 @@
 
 Backend Rust của bản Unity (`games/`): server TCP với giao thức riêng của project. Workspace Cargo riêng, không thuộc workspace `app/` (công cụ bot).
 
-Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, giới hạn kết nối và tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
+Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), Bảng xếp hạng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), giới hạn kết nối và tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
 
 > **Quyết định (29/11): chỉ một máy chủ.** Mỗi tài khoản một nhân vật, tên nhân vật không trùng trên cả server.
 
@@ -87,7 +87,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -96,7 +96,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -176,6 +176,11 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 113 | SmithTransmute | Chuyển hoá: `u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm Chuyển hoá` |
 | 114 | LuongMenu | `u32 mã NPC`: menu Đổi lượng (Hương Lão, 102). Đứng gần. Trả LuongMenu |
 | 115 | LuongExchange | `u32 mã NPC, u8 lựa chọn` (0 lấy Xu, 1 lấy Xu khóa): đổi ngay, như game gốc |
+| 120 | WelfareOpen | rỗng: mở bảng Phúc lợi, ở đâu cũng được, cả trong trận. Trả WelfareInfo. Xem [Phúc lợi](docs/rules/welfare.md) |
+| 121 | WelfareCheckIn | rỗng: điểm danh hôm nay (như `c2s/1232 (64, 0)`), quà ngày bốc ngẫu nhiên vào thẳng túi hay ví, khoá. Được: CharacterInfo / BagSlots, Durability, WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Không (đã điểm danh, túi đầy, Xu khóa vượt trần): Notice, WelfareResult `được` 0, WelfareInfo. Không trong trận |
+| 122 | WelfareClaim | `u8 phần (1 mốc tháng, 2 thăng cấp, 3 online), u32 mã mốc (0: mọi mốc nhận được, như `c2s/1233`)`: Notice "Đã nhận N phần thưởng" / "Không có phần thưởng nào để nhận", CharacterInfo / BagSlots, Durability (khi có quà), WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Mốc bị từ chối (túi đầy, Xu khóa vượt trần) giữ lại cho lần sau. Phần lạ, mã mốc không thuộc phần: chỉ Notice. Không trong trận |
+| 130 | RankingOpen | rỗng: mở Bảng xếp hạng (như `c2s/1254 00`). Trả RankingTabs rồi RankingList tab 0. Dùng được trong trận, ở bản đồ nào cũng được. Xem [Bảng xếp hạng](docs/rules/ranking.md) |
+| 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
 
 ### Server → Client
 
@@ -238,6 +243,11 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 110 | SmithQuote | trả lời "hỏi giá" (không đổi gì): `u8 việc (0 nâng cấp, 1 luyện đá, 2 tách đá, 3 chuyển hoá), u8 sẵn sàng, str chữ, u8 tỉ lệ %, u64 phí, u8 tiền phí (0 Xu, 1 Xu khóa: thiếu thì lấy cả Xu), u64 Lượng, u8 n`, n món sẽ ra: `u32 mã, str tên, u16 số lượng`, rồi thuộc tính riêng. Chữ như cửa sổ của game ("Cần: 19 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Lượng\nTỉ lệ thành công: 16%"); chưa sẵn sàng thì là lời nhắc, hay thêm dòng lý do cuối (thiếu tiền, tỉ lệ ≤ 40%, túi đầy) |
 | 111 | SmithResult | kết quả "bắt đầu": `u8 việc, u8 kết quả (1 thành công, 0 thất bại), str chữ, u8 n`, n món sau việc (món vừa nâng, đá nhận được, nguồn và đích): `u8 ô túi`, rồi như một món của Bag. Sau đó CharacterInfo (tiền), BagSlots, Durability, DailyQuest (tiến độ). Không làm được thì chỉ Notice |
 | 114 | LuongMenu | `u32 mã NPC, str tên NPC, str lời ("Con muốn đổi gì."), u8 n`; mỗi lựa chọn: `u8 số chọn, str chữ ("50 lượng nhận 55.000 Xu khóa"), u64 Lượng, u8 loại tiền nhận, u64 số nhận` |
+| 120 | WelfareInfo | bảng Phúc lợi (như `s2c/1236` và `s2c/1239` của ba khoá gộp lại): `str kỳ tháng ("2026-11"), u8 hôm nay đã điểm danh, u8 ngày, u8 số ngày của tháng, u32 mặt nạ ngày đã điểm danh (bit ngày − 1), u64 giờ reset (00:00 hôm sau, ms Unix), u8 q, q ×` **quà** (quà ngày theo chỉ số), rồi `u8 n` (3) phần, mỗi phần: `u8 phần (1 Điểm danh tháng, 2 Quà thăng cấp, 3 Online mỗi ngày), str tên, str kỳ ("2026-11", "-", "2026-11-20"), u32 tiến độ (ngày đã điểm danh, cấp, phút online hôm nay), u8 m`, mỗi mốc: `u32 mã, u32 điều kiện, u8 trạng thái (0 chưa đủ, 1 nhận được, 2 đã nhận)`, quà. **Quà**: `u64 Xu khóa, u8 k, k × {u32 mã vật phẩm, str tên, u16 số lượng}` (mọi món khoá) |
+| 121 | WelfareResult | kết quả một lần bấm: `u8 việc (0 điểm danh, 1–3 phần như WelfareClaim), u8 được, str chữ ("Điểm danh ngày 20: nhận 1 Đá cấp 6", "Hôm nay bạn đã điểm danh", "Đã nhận 5 phần thưởng"), u8 chỉ số quà ngày (255 khi không phải điểm danh hay không được), u8 n, n × u32 mã mốc vừa nhận` (như `s2c/1232`) |
+| 122 | WelfareDots | `u8 mặt nạ` chấm đỏ của nút Phúc lợi (như `s2c/1279`): bit 0 quà online nhận được, bit 1 quà thăng cấp, bit 2 mốc tháng, bit 3 hôm nay chưa điểm danh. Lúc vào game chỉ gửi khi khác 0 (sau mọi gói vào game); sau đó gửi lại mỗi khi đổi: nhận quà, lên cấp, đủ phút online, 00:00 |
+| 130 | RankingTabs | `u8 n (7), n × {u8 tab, str tên ("Cao thủ"), str tên cột ("Cấp độ", "Cấp", "Tổng cấp")}` (như `s2c/1254` kiểu 0) |
+| 131 | RankingList | `u8 tab, u8 n` (tối đa 100), mỗi dòng: `u32 hạng (từ 1), u64 mã nhân vật, str tên, u32 giá trị (cấp, tổng cấp cường hoá), u64 đạt lúc (ms Unix)`; rồi dòng của mình: `u32 hạng (0: chưa có tên trong bảng), u32 giá trị, u64 đạt lúc` (như `s2c/1254` kiểu 1). Hạng của mình tính trên cả server, kể cả ngoài 100; top 100 có thể cũ tới 30 giây, dòng của mình luôn mới. Sứ quân, 12 châu: rỗng |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -247,7 +257,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -278,6 +288,8 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Chợ trời | [market.md](docs/rules/market.md) |
 | Nhiệm vụ | [quests.md](docs/rules/quests.md) |
 | Nhiệm vụ hằng ngày | [daily.md](docs/rules/daily.md) |
+| Bảng xếp hạng: 7 tab, hoà điểm theo lúc đạt, bộ nhớ đệm | [ranking.md](docs/rules/ranking.md) |
+| Phúc lợi: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ | [welfare.md](docs/rules/welfare.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
@@ -296,3 +308,5 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 8. Đồ rơi ([Đồ rơi](docs/rules/drops.md)): đo tỉ lệ và đống Xu khóa ở các bậc đang đoán (cấp 21–30, từ 46); trang bị cấp 21 rơi ở map cấp 40 (Nhẫn Thái Cực, Nón Tiên Phong chưa có trong `world.toml`) và 2 chỉ số ngẫu nhiên của trang bị rơi; đập Trứng Gà (500 Xu khóa, 3 ô trống); chia đồ trên đất theo khu khi có khu.
 9. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 10. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
+11. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
+12. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

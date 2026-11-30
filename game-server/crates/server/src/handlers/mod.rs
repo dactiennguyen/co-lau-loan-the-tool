@@ -9,5 +9,7 @@ pub(crate) mod ground;
 pub(crate) mod items;
 pub(crate) mod mail;
 pub(crate) mod market;
+pub(crate) mod ranking;
 pub(crate) mod smith;
+pub(crate) mod welfare;
 pub(crate) mod world;

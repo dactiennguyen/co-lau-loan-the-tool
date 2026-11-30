@@ -141,8 +141,8 @@ Còn:
 
 Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên làm:
 
-- **Điểm danh, phúc lợi** ([18-players-checkin](../app/events/18-players-checkin.md)), **điểm năng động** ở Hương Lão.
-- **Bảng xếp hạng** (6 tab; app đã đọc gói `c2s/1254`).
+- **Phúc lợi**: **xong 30/11** cho điểm danh tháng, quà thăng cấp, quà online, chấm đỏ ([welfare.md](../../game-server/docs/rules/welfare.md)). Còn: Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; **điểm năng động** ở Hương Lão.
+- **Bảng xếp hạng**: **xong 30/11**, 7 tab ([ranking.md](../../game-server/docs/rules/ranking.md)); Sứ quân và 12 châu rỗng tới khi có bang hội, châu.
 - **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
 - **Bạn bè, bang hội (sứ quân)**, chat riêng.
 - **Chia khu** khi đông (tối đa 20 người mỗi khu); đồ rơi theo khu.
