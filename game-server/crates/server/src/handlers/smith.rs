@@ -3,6 +3,7 @@
 use game_core::shops;
 use game_core::smith::{self as sm, Job};
 
+use crate::packets::gear::detail_body;
 use crate::packets::smith::{luong_menu_body, quote_body, result_body, shop_body};
 use crate::prelude::*;
 
@@ -85,7 +86,11 @@ where
     };
     if !start {
         let mut quote = None;
+        let mut preview = None;
         act(w, shared, conn, peer, |cat, p, _| {
+            if let Request::Upgrade(r) = &req {
+                preview = game_core::gear::upgrade_preview(cat, p, r.item);
+            }
             quote = Some(match &req {
                 Request::Upgrade(r) => sm::quote_upgrade(cat, p, r),
                 Request::Fuse(r) => sm::quote_fuse(cat, p, r),
@@ -97,6 +102,9 @@ where
         .await?;
         if let Some(q) = quote {
             send(w, s2c::SMITH_QUOTE, &quote_body(&shared.catalog, job, &q)).await?;
+        }
+        if let Some(d) = preview {
+            send(w, s2c::UPGRADE_PREVIEW, &detail_body(&shared.catalog, &d)).await?;
         }
         return Ok(());
     }

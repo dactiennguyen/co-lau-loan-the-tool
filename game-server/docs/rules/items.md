@@ -129,7 +129,10 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   bậc 21 × 0,56 [Đoán]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
   +41); còn lại bậc 51 × 1,2 [Đoán]. Không có số đo nào cho +9, +11, +13…+16.
 - **Gói ItemDetail** (150): client hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã, tên, phần gốc
-  đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Bag, Equipment không đổi byte nào.
+  đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Bag, Equipment không đổi byte nào. Hỏi giá nâng cấp
+  (SmithQuote) thì server gửi thêm **UpgradePreview** (151): cùng bố cục, chỉ số món ở cấp sau, để cửa sổ Nâng cấp
+  hiện "chỉ số sau khi nâng" như game gốc (`s2c/1258`, `com.mh.sqta.a1` @0x195c810); món đã tới trần của bậc hay
+  đứng xa Pháp sư thì không gửi.
 - **Game gốc** (đọc binary 1.1.2, `com.mh.sqpv.a48` @0x18bfe04, `com.mh.sqik.f6` @0xe88f68) [Code]: bản ghi món là
   `u8 ô; i32 mã; str uuid; i32 +cấp; i32 độ bền; i32 số lượng; bool giao dịch; [u8 hệ, x, y, z; i16 A]; [u8 phẩm
   chất]; [u8 B, C]; u8 n; n × {i32 mã chỉ số; i32 giá trị}`; ba khối trong ngoặc có hay không theo cờ 0x01, 0x02, 0x20

@@ -13,6 +13,7 @@ use game_core::rng::Rng;
 use game_core::smith;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::daily::{self, QuestInfo};
+use game_server::client::gear as gc;
 use game_server::client::{self, BagRow};
 use game_storage::PgStore;
 use game_storage::{MemoryStore, Store};
@@ -154,7 +155,17 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     // Hỏi giá Nhẫn Trơn +0 với 1 Đá cấp 1: 16%, 10 Xu khóa (open beta); không đổi gì.
     let got = exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await;
-    assert_eq!(opcodes(&got), [s2c::SMITH_QUOTE]);
+    assert_eq!(opcodes(&got), [s2c::SMITH_QUOTE, s2c::UPGRADE_PREVIEW]);
+    // Chỉ số Nhẫn Trơn ở +1 (như s2c/1258): mỗi dòng cộng số cố định của bậc 1, phần gốc không đổi.
+    let pre = gc::read_item_detail(find(&got, s2c::UPGRADE_PREVIEW)).unwrap();
+    assert_eq!((pre.item_id, pre.plus, pre.tier), (306, 1, 1));
+    let cat = Catalog::builtin();
+    let want: Vec<(u8, String, u32, u32)> = game_core::gear::lines(&cat, 306, 0, 0, 1)
+        .iter()
+        .map(|l| (l.stat.code(), l.stat.name().to_string(), l.base, l.plus))
+        .collect();
+    assert_eq!(pre.lines, want);
+    assert!(pre.lines.iter().any(|l| l.3 > 0), "{:?}", pre.lines);
     let q = quote(&got);
     assert_eq!(
         (q.job, q.ready, q.rate, q.fee, q.fee_currency, q.luong),

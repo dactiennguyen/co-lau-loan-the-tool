@@ -194,6 +194,38 @@ fn detail_reads_worn_and_bag_items() {
 }
 
 #[test]
+fn upgrade_preview_shows_the_next_level_until_the_tier_cap() {
+    let cat = with_kind(Catalog::builtin());
+    let id = weapon51(&cat);
+    let smith = cat.npc(cat.smith.npc).unwrap();
+    let mut p = Player {
+        bag: vec![BagItem {
+            slot: 2,
+            item_id: id,
+            qty: 1,
+            plus: 5,
+            quality: 1,
+            roll: 42,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    assert!(upgrade_preview(&cat, &p, 2).is_none(), "xa Pháp sư");
+    (p.character.map, p.character.x, p.character.y) = (smith.map, smith.x, smith.y);
+    let d = upgrade_preview(&cat, &p, 2).unwrap();
+    assert_eq!((d.slot, d.plus), (2, 6));
+    assert_eq!(d.lines, lines(&cat, id, 42, 1, 6));
+    let now = lines(&cat, id, 42, 1, 5);
+    for (a, b) in now.iter().zip(&d.lines) {
+        assert_eq!(a.base, b.base);
+        assert!(b.plus > a.plus);
+    }
+    p.bag[0].plus = 12;
+    assert!(upgrade_preview(&cat, &p, 2).is_none(), "bậc 51 tới +12");
+    assert!(upgrade_preview(&cat, &p, 9).is_none());
+}
+
+#[test]
 fn drop_quality_follows_the_band_of_the_mob_level() {
     let mut cat = Catalog::builtin();
     cat.gear.drop_quality = vec![

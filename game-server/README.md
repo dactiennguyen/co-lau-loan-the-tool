@@ -254,6 +254,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 140 | OpenFees | `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`) |
 | 141 | OpenResult | `u32 món đã đập, u32 quà (mã món hay tiền 40–42), u32 số lượng, u64 phí, u8 loại tiền` |
 | 150 | ItemDetail | `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc (1, 21, 51, 101), u8 n, n × {u8 mã chỉ số (0 cường lực, 1 thân pháp, 2 nội lực, 3 thể lực, 4 tấn công, 5 phòng thủ, 6 sinh lực, 7 chính xác, 8 né tránh, 9 chí mạng %), str tên, u32 gốc (đã nhân phẩm chất), u32 phần cường hoá}`. Món không phải trang bị: n = 0 |
+| 151 | UpgradePreview | như ItemDetail (nơi 1, ô túi của món, cấp cường hoá = cấp sau): chỉ số món sau lần nâng kế tiếp. Gửi ngay sau SmithQuote của nâng cấp (gói 110 với `bắt đầu` = 0) khi đứng gần Pháp sư và ô có trang bị chưa tới trần cường hoá của bậc, như `s2c/1258` của game gốc |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.

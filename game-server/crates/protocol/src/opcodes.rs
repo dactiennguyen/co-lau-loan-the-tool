@@ -131,7 +131,9 @@ pub mod s2c {
     /// Đập trứng, mở rương: bảng phí, kết quả một lần đập.
     pub const OPEN_FEES: u16 = 140;
     pub const OPEN_RESULT: u16 = 141;
-    /// Chỉ số một món: các dòng gốc và phần cường hoá.
+    /// Chỉ số một món: các dòng gốc và phần cường hoá; chỉ số món sau lần nâng kế tiếp (gửi sau SmithQuote của
+    /// nâng cấp, như `s2c/1258`).
     pub const ITEM_DETAIL: u16 = 150;
+    pub const UPGRADE_PREVIEW: u16 = 151;
     pub const ERROR: u16 = 255;
 }

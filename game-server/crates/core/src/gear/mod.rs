@@ -258,5 +258,27 @@ pub fn detail(
     })
 }
 
+/// Chỉ số món ở ô túi `slot` sau lần nâng kế tiếp (như `s2c/1258` của game gốc: cửa sổ Nâng cấp hiện bản ghi cấp sau
+/// do server gửi). `None`: không đứng gần Pháp sư, ô trống, không phải trang bị, hay đã tới trần cường hoá của bậc.
+pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Option<Detail> {
+    crate::smith::at_smith(cat, p).ok()?;
+    let b = crate::items::at(&p.bag, slot)?;
+    let eq = cat.item(b.item_id)?.equip.as_ref()?;
+    if b.plus >= crate::smith::plus_cap(eq.level) {
+        return None;
+    }
+    let plus = b.plus + 1;
+    Some(Detail {
+        place: BAG,
+        slot,
+        item_id: b.item_id,
+        quality: b.quality,
+        plus,
+        element: b.element,
+        tier: tier(cat, eq),
+        lines: lines(cat, b.item_id, b.roll, b.quality, plus),
+    })
+}
+
 #[cfg(test)]
 mod tests;

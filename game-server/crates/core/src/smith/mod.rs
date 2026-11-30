@@ -222,7 +222,7 @@ pub struct Done {
     pub items: Vec<BagItem>,
 }
 
-fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
+pub fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
     let npc = cat
         .npc(cat.smith.npc)
         .filter(|_| cat.smith.npc != 0)
