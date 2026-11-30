@@ -27,8 +27,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::Shared;
 use api::Common;
+use game_server::Shared;
 
 pub use api::API_PREFIX;
 pub use auth::{Sessions, SESSION_COOKIE, SESSION_MAX, SESSION_TTL_MS, TOKEN_MIN};

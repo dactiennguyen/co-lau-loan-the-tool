@@ -68,7 +68,7 @@ cargo fmt --all --check
 
 ```
 game-server/
-  Cargo.toml          workspace: 4 crate + crate test
+  Cargo.toml          workspace: 6 crate + crate test
   data/               world.toml (thế giới), maps/*.bin (lưới ô), maps.toml
   docs/rules/         luật và số đo của game gốc, mỗi tính năng một file (bảng ở mục Luật)
   crates/
@@ -78,7 +78,7 @@ game-server/
       src/data/         Catalog: đọc world.toml, mỗi phần tự kiểm dữ liệu (check_*)
       src/<tính năng>/  mod.rs (luật), config.rs (phần của world.toml, nếu có), tests.rs
     storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore; memory/, postgres/; migrations/
-    server/           game-server: binary và thư viện
+    server/           game-server: thư viện cổng game TCP
       src/net.rs        nghe TCP, khung gói, gửi gói, đóng kết nối
       src/router.rs     vòng một kết nối: thứ tự Hello → đăng nhập → vào game, chặn trong trận, chọn handler theo opcode
       src/session.rs    Shared (dùng chung), Conn (một kết nối), act() chạy một thao tác trong transaction, send_outcome
@@ -87,13 +87,20 @@ game-server/
       src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn
       src/presence/     ai đang ở bản đồ nào, gửi gói cho người khác
       src/accounts/, characters/, limits/   đăng ký, đăng nhập, tạo nhân vật, giới hạn theo IP
-      src/admin/        API quản trị HTTP (axum) ở cổng riêng, phát trang admin/dist; events.rs: sự kiện đổi lúc chạy
+      src/events.rs     sự kiện đổi được lúc chạy (% Xu khóa), admin đổi qua `Shared.events`
+      src/lib.rs        `admin_support`: phần bên trong server mà crate admin được dùng
       examples/try_client.rs
+    admin/            game-admin: API quản trị HTTP (axum) ở cổng riêng, REST /api/v1/admin, Swagger, phát trang admin/dist
+      src/lib.rs        Config (GAME_ADMIN_*), router, bảng route và OpenAPI
+      src/api.rs        envelope như ola, Page, phần chung của OpenAPI
+      src/auth.rs       token, phiên cookie, X-Admin, giới hạn tần suất
+      src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, sự kiện, kiểm world.toml, mô phỏng
+    bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
 ```
 
-Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` dùng `core`; `server` dùng cả ba; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
+Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` dùng `core`; `server` dùng cả ba; `admin` dùng `server` (chỉ API công khai và `admin_support`), `server` không biết gì về `admin`; `bin` ghép `server` và `admin`; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
 
 | Muốn sửa | Ở đâu |
 |---|---|
@@ -103,7 +110,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
-| Một endpoint quản trị | `crates/server/src/admin/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), handler có `#[utoipa::path]`, `routes!` trong `admin/mod.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-server openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
+| Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
 Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `admin_http.rs`).
 

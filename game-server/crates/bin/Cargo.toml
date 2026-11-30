@@ -1,0 +1,21 @@
+# File chạy `game-server`: ghép cổng game (crates/server) và cổng quản trị (crates/admin) trong một tiến trình.
+[package]
+name = "game-bin"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "game-server"
+path = "src/main.rs"
+
+[dependencies]
+game-core.workspace = true
+game-storage.workspace = true
+game-server.workspace = true
+game-admin.workspace = true
+tokio.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

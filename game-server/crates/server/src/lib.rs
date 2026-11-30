@@ -1,7 +1,6 @@
 //! Server TCP: mỗi kết nối một task đọc gói và một vòng chính (`router`); README.md, mục "Giao thức".
 
 pub mod accounts;
-pub mod admin;
 pub mod characters;
 pub mod client;
 pub mod events;
@@ -19,3 +18,12 @@ pub use net::{handle, serve, Incoming};
 pub use presence::{PlayerInfo, Presence};
 pub use session::{Shared, IDLE, MAX_LOGIN_FAILS, SERVER_NAME, WRITE_TIMEOUT};
 pub use tasks::boss::Bosses;
+
+/// Những gì bên trong server mà API quản trị (crate `game-admin`, `crates/admin/`) cần: đẩy thư mới cho người
+/// online, tên boss, thả nhân vật xuống chỗ đứng được, câu đẩy ra. Đẩy ra và giữ chỗ là `Presence::kick`, `claim`.
+pub mod admin_support {
+    pub use crate::handlers::boss::names as boss_names;
+    pub use crate::handlers::mail::push as push_mail;
+    pub use crate::presence::{BUSY, KICK_ADMIN};
+    pub use crate::session::land;
+}

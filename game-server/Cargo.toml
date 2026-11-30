@@ -2,7 +2,15 @@
 # Workspace riêng, không thuộc workspace app/ (công cụ bot).
 [workspace]
 resolver = "2"
-members = ["crates/protocol", "crates/core", "crates/storage", "crates/server", "tests"]
+members = [
+    "crates/protocol",
+    "crates/core",
+    "crates/storage",
+    "crates/server",
+    "crates/admin",
+    "crates/bin",
+    "tests",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,6 +23,7 @@ game-protocol = { path = "crates/protocol" }
 game-core = { path = "crates/core" }
 game-storage = { path = "crates/storage" }
 game-server = { path = "crates/server" }
+game-admin = { path = "crates/admin" }
 tokio = { version = "1.54", features = ["net", "io-util", "time", "rt-multi-thread", "macros", "sync", "signal"] }
 pbkdf2 = { version = "0.13", features = ["hmac"] }
 sha2 = "0.11"
@@ -26,7 +35,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 libc = "0.2"
 serde_json = "1.0"
-# API quản trị (crates/server/src/admin/, docs/rules/admin.md).
+# API quản trị (crates/admin/, docs/rules/admin.md).
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tower-http = { version = "0.6", features = ["fs", "limit", "set-header"] }
 tower = { version = "0.5", features = ["util"] }

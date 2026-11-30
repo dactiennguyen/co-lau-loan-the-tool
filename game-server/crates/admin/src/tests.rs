@@ -12,7 +12,7 @@ use game_core::rules::{Date, RegisterForm};
 use game_storage::{MemoryStore, Store};
 
 use super::*;
-use crate::Shared;
+use game_server::Shared;
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef-test";
 
@@ -142,10 +142,10 @@ async fn new_player(store: &dyn Store, cat: &Catalog, user: &str, name: &str) ->
         phone: "0385123456".into(),
     };
     let sem = tokio::sync::Semaphore::new(1);
-    crate::accounts::register(store, &sem, form, day())
+    game_server::accounts::register(store, &sem, form, day())
         .await
         .unwrap();
-    crate::characters::create(store, cat, user, name, [0; 6])
+    game_server::characters::create(store, cat, user, name, [0; 6])
         .await
         .unwrap()
         .id
@@ -868,6 +868,6 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
     let saved = std::fs::read_to_string(&file).unwrap_or_default();
     assert!(
         saved == text,
-        "docs/admin-openapi.json cũ; chạy lại với UPDATE_OPENAPI=1 cargo test -p game-server openapi"
+        "docs/admin-openapi.json cũ; chạy lại với UPDATE_OPENAPI=1 cargo test -p game-admin openapi"
     );
 }

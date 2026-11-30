@@ -17,7 +17,7 @@ use super::auth::Actor;
 use super::error::{ApiError, ApiResult, Body, PathArg};
 use super::view::{account_out, listing_out, AccountOut, ListingOut};
 use super::Admin;
-use crate::presence::{BUSY, KICK_ADMIN};
+use game_server::admin_support::{BUSY, KICK_ADMIN};
 
 /// Số người nhận tối đa khi chọn từng người.
 pub const RECIPIENTS_MAX: usize = 200;
@@ -181,7 +181,7 @@ pub(crate) async fn lock(
         let acc = a.shared.store.find_account(&user).await?;
         let mut kicked = false;
         if let (Some(acc), Some(c)) = (&acc, a.shared.store.character(&user).await?) {
-            let msg = crate::accounts::locked_message(acc);
+            let msg = game_server::accounts::locked_message(acc);
             kicked = a.shared.presence.kick(c.id, &msg).await.is_some();
         }
         Ok(Locked {
@@ -446,7 +446,7 @@ pub(crate) async fn mail(
                     if a.shared.presence.is_online(id) {
                         online += 1;
                     }
-                    crate::handlers::mail::push(&a.shared, id, &mail);
+                    game_server::admin_support::push_mail(&a.shared, id, &mail);
                 }
                 None => duplicate += 1,
             }
@@ -677,7 +677,7 @@ pub(crate) fn apply_edit(
             return Err(ApiError::invalid("Toạ độ ngoài bản đồ"));
         }
         (c.map, c.x, c.y) = (map, x, y);
-        crate::session::land(cat, layouts, c);
+        game_server::admin_support::land(cat, layouts, c);
     }
     if let Some(v) = r.xu {
         c.xu = v;
@@ -813,7 +813,7 @@ pub(crate) async fn market_remove(
             return Err(ApiError::not_found("Tin không còn trên Chợ trời"));
         };
         if let Some(m) = &mail {
-            crate::handlers::mail::push(&a.shared, l.seller_id, m);
+            game_server::admin_support::push_mail(&a.shared, l.seller_id, m);
         }
         Ok(ListingRemoved {
             listing: listing_out(&a.shared.catalog, &l, now),

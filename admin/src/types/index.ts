@@ -1,4 +1,4 @@
-// Kiểu khớp JSON của API quản trị (game-server/crates/server/src/admin/*.rs, camelCase như ola).
+// Kiểu khớp JSON của API quản trị (game-server/crates/admin/src/*.rs, camelCase như ola).
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */

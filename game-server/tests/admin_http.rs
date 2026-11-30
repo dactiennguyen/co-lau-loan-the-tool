@@ -8,9 +8,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
+use game_admin::Admin;
 use game_core::data::Catalog;
 use game_protocol::{c2s, s2c, Frame, Reader};
-use game_server::admin::Admin;
 use game_server::client::{self, read_frame};
 use game_server::{serve, Shared};
 use game_storage::{MemoryStore, PgStore, Store};
@@ -32,7 +32,7 @@ async fn start_both(store: Arc<dyn Store>) -> (SocketAddr, SocketAddr) {
         .with_seed(42);
     tokio::spawn(serve(game, shared.clone()));
     let a = Admin::new(shared, TOKEN, "bộ nhớ");
-    tokio::spawn(game_server::admin::serve(admin, a, None));
+    tokio::spawn(game_admin::serve(admin, a, None));
     addrs
 }
 

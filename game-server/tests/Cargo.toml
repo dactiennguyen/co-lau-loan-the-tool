@@ -12,6 +12,7 @@ game-protocol = { workspace = true, features = ["io"] }
 game-core.workspace = true
 game-storage.workspace = true
 game-server.workspace = true
+game-admin.workspace = true
 tokio = { workspace = true, features = ["full"] }
 sqlx.workspace = true
 serde_json.workspace = true

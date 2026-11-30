@@ -2,7 +2,7 @@
 
 API HTTP + JSON (REST, cùng quy ước với API của ola: tiền tố `/api/v1/admin`, envelope `{success, status, traceId, timestamp, path, data}`, camelCase, phân trang `limit`/`offset`, Swagger) chạy cùng tiến trình với game, ở cổng riêng. Nó dùng chung database, danh sách người đang online, dữ liệu thế giới và lịch boss với game. Mọi lệnh sửa đi qua đúng luật và transaction mà game đang dùng. Cổng này cũng phát trang quản trị (`admin/` ở gốc repo, React), nên khi chạy thật chỉ có một tiến trình và một địa chỉ cho cả giao diện lẫn API.
 
-Code: `crates/server/src/admin/` (router, xác thực, lệnh; `api.rs` envelope và OpenAPI), `crates/storage/src/admin.rs` (trait `AdminStore`), `crates/core/src/sim/` (mô phỏng trận), migration `0018_admin.sql`. Kế hoạch gốc: [docs/remake/admin-api-plan.md](../../../docs/remake/admin-api-plan.md).
+Code: crate riêng `crates/admin/` (`game-admin`: router, xác thực, lệnh; `api.rs` envelope và OpenAPI; chỉ dùng API công khai của `game-server` và `game_server::admin_support`), file chạy `crates/bin/` ghép cổng game và cổng quản trị, `crates/storage/src/admin.rs` (trait `AdminStore`), `crates/core/src/sim/` (mô phỏng trận), migration `0018_admin.sql`. Kế hoạch gốc: [docs/remake/admin-api-plan.md](../../../docs/remake/admin-api-plan.md).
 
 ## Bật
 
@@ -123,7 +123,7 @@ Mọi lệnh ghi đều có một dòng, kể cả khi bị từ chối theo lu�
 
 ## Endpoint
 
-Mọi đường dẫn dưới `/api/v1/admin`; bảng dưới chỉ ghi phần `data`. Kiểu đầy đủ của từng trường: Swagger UI hay [admin-openapi.json](../admin-openapi.json) (sinh từ code, test `the_openapi_file_lists_every_route_and_is_up_to_date` báo khi file cũ; cập nhật bằng `UPDATE_OPENAPI=1 cargo test -p game-server openapi`).
+Mọi đường dẫn dưới `/api/v1/admin`; bảng dưới chỉ ghi phần `data`. Kiểu đầy đủ của từng trường: Swagger UI hay [admin-openapi.json](../admin-openapi.json) (sinh từ code, test `the_openapi_file_lists_every_route_and_is_up_to_date` báo khi file cũ; cập nhật bằng `UPDATE_OPENAPI=1 cargo test -p game-admin openapi`).
 
 ### Đăng nhập
 
@@ -196,7 +196,7 @@ AI này còn đơn giản (không tính trước nước của quái, không gi�
 
 ## Test
 
-- `crates/server/src/admin/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu, sai token 401; cookie HttpOnly, SameSite=Strict; ghi bằng cookie thiếu `X-Admin` 403, Bearer không cần; đăng xuất rồi dùng lại 401; phiên quá 8 giờ (đồng hồ giả) 401; sai 5 lần 429; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 25 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất) và khớp `docs/admin-openapi.json`; cấu hình thiếu, ngắn token, địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng.
+- `crates/admin/src/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu, sai token 401; cookie HttpOnly, SameSite=Strict; ghi bằng cookie thiếu `X-Admin` 403, Bearer không cần; đăng xuất rồi dùng lại 401; phiên quá 8 giờ (đồng hồ giả) 401; sai 5 lần 429; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 25 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất) và khớp `docs/admin-openapi.json`; cấu hình thiếu, ngắn token, địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng.
 - `crates/server/src/accounts/tests.rs`: đăng nhập tài khoản khoá, câu báo, hết hạn thì vào được.
 - `crates/core/src/sim/tests.rs`: cùng seed cùng kết quả, cấp cao thắng nhiều hơn, nước chọn hợp lệ, dừng sớm.
 - `tests/admin_http.rs` (cổng game và cổng admin thật, HTTP/1.1 viết tay, cả PostgreSQL khi có `TEST_DATABASE_URL`): thư tới người online nhận MailNew ngay; sửa khi online 409, với `kick` thì client nhận Kicked và database có giá trị mới; khoá thì bị đẩy ra, đăng nhập lại bị từ chối với câu khoá, mở khoá thì vào được; khoá lúc đã đăng nhập mà chưa vào game thì EnterGame bị từ chối; tìm, nhiệm vụ kẹt, Chợ trời; lịch sử có đủ các dòng.

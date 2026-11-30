@@ -127,7 +127,7 @@ Còn:
 
 - Nhiệm vụ hằng ngày: **server xong 29/11** (`game-server/crates/core/src/daily/`, gói c2s/s2c 60–61, migration 0010). Nhận ở Hương Lão (102), 3 lượt mỗi ngày, hủy vẫn tính lượt, reset 0 giờ giờ Việt Nam; Nhặt xu, Sử dụng vật phẩm, Tiêu diệt Boss; thưởng EXP, Xu theo bậc cấp đo từ nhật ký app. Còn: Nâng cấp trang bị (tắt, chờ hệ thống nâng cấp), điểm năng động, tab Phụ và menu bên Unity.
 - Nhiệm vụ phụ (tab Phụ).
-- Trang quản trị: **xong 30/11** (`admin/`, `game-server/crates/server/src/admin/`, [admin.md](../../game-server/docs/rules/admin.md)): nhiệm vụ kẹt theo bước, sửa tay bước và tiến độ (offline, hay đẩy ra rồi sửa). Còn: sửa định nghĩa nhiệm vụ không cần khởi động lại.
+- Trang quản trị: **xong 30/11** (`admin/`, `game-server/crates/admin/`, [admin.md](../../game-server/docs/rules/admin.md)): nhiệm vụ kẹt theo bước, sửa tay bước và tiến độ (offline, hay đẩy ra rồi sửa). Còn: sửa định nghĩa nhiệm vụ không cần khởi động lại.
 
 ### 10. Vận hành và bảo mật (M), trước khi mở ra ngoài
 

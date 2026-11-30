@@ -101,7 +101,7 @@ pub struct Presence {
 }
 
 /// Bỏ đi (`Drop`) là rời game: người cùng bản đồ nhận PlayerLeave, kết nối đang chờ đẩy ra được đi tiếp.
-pub(crate) struct Session {
+pub struct Session {
     presence: Arc<Presence>,
     char_id: i64,
     token: u64,
@@ -221,7 +221,7 @@ impl Presence {
     }
 
     /// Kết nối khác đang giữ thì đẩy ra và chờ nó rời game (tối đa `KICK_WAIT`); hết giờ thì `None`.
-    pub(crate) async fn claim(self: &Arc<Self>, char_id: i64) -> Option<Session> {
+    pub async fn claim(self: &Arc<Self>, char_id: i64) -> Option<Session> {
         let until = tokio::time::Instant::now() + KICK_WAIT;
         loop {
             let mut alive = {
@@ -263,7 +263,7 @@ impl Presence {
 
     /// Đẩy một người ra với câu `reason` và chờ kết nối đó rời game xong (đã lưu, tối đa `KICK_WAIT`).
     /// `None` khi người đó không online; `Some(false)` khi hết giờ chờ.
-    pub(crate) async fn kick(&self, char_id: i64, reason: &str) -> Option<bool> {
+    pub async fn kick(&self, char_id: i64, reason: &str) -> Option<bool> {
         let mut alive = {
             let mut players = self.lock();
             let e = players.get_mut(&char_id)?;

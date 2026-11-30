@@ -186,7 +186,7 @@ pub(crate) fn physics<'a>(cat: &Catalog, layouts: &'a Layouts, map: u16) -> Opti
         .filter(|l| l.size() == (m.width as u32, m.height as u32))
 }
 
-pub(crate) fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
+pub fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
     if let Some(l) = physics(cat, layouts, c.map) {
         c.y = movement::drop_to_ground(l, c.x, c.y);
     }

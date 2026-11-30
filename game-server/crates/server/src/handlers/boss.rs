@@ -55,7 +55,7 @@ pub(crate) async fn ended(link: &mut Option<Link>) {
 }
 
 /// `(tên boss, mã bản đồ, tên bản đồ)` của spawn.
-pub(crate) fn names(cat: &Catalog, spawn: u32) -> (String, u16, String) {
+pub fn names(cat: &Catalog, spawn: u32) -> (String, u16, String) {
     let sp = cat.spawn(spawn);
     let boss = sp
         .and_then(|s| cat.mob(s.mob))

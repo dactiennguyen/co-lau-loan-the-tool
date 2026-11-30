@@ -19,7 +19,7 @@ use super::auth::Actor;
 use super::error::{ApiError, ApiResult, Body, PathArg};
 use super::Admin;
 
-pub use crate::events::Events;
+pub use game_server::events::Events;
 
 /// Mô phỏng dừng sau chừng này và báo phần đã chạy.
 pub const SIM_TIMEOUT: Duration = Duration::from_secs(10);
@@ -54,7 +54,7 @@ fn boss_rows(a: &Admin) -> Vec<BossOut> {
         .into_iter()
         .filter_map(|spawn| {
             let pool = a.shared.bosses.get(spawn)?;
-            let (name, map, map_name) = crate::handlers::boss::names(cat, spawn);
+            let (name, map, map_name) = game_server::admin_support::boss_names(cat, spawn);
             let s = pool.snapshot();
             Some(BossOut {
                 spawn,
@@ -148,8 +148,8 @@ fn events_out(a: &Admin) -> EventsOut {
     EventsOut {
         xu_khoa_percent: a.shared.events.xu_khoa_percent(),
         xu_khoa_default: a.shared.catalog.ground.xu_khoa_percent,
-        xu_khoa_min: *crate::events::XU_KHOA_PERCENT.start(),
-        xu_khoa_max: *crate::events::XU_KHOA_PERCENT.end(),
+        xu_khoa_min: *game_server::events::XU_KHOA_PERCENT.start(),
+        xu_khoa_max: *game_server::events::XU_KHOA_PERCENT.end(),
     }
 }
 
@@ -190,7 +190,7 @@ pub(crate) async fn put_events(
             after: events_out(&a),
         })
     } else {
-        let range = crate::events::XU_KHOA_PERCENT;
+        let range = game_server::events::XU_KHOA_PERCENT;
         Err(ApiError::invalid(format!(
             "% Xu khóa cần {}–{}",
             range.start(),

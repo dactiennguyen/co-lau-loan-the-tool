@@ -479,6 +479,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "game-admin"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "game-core",
+ "game-protocol",
+ "game-server",
+ "game-storage",
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "subtle",
+ "tokio",
+ "tower",
+ "tower-http",
+ "utoipa",
+ "utoipa-axum",
+ "utoipa-swagger-ui",
+]
+
+[[package]]
+name = "game-bin"
+version = "0.1.0"
+dependencies = [
+ "game-admin",
+ "game-core",
+ "game-server",
+ "game-storage",
+ "libc",
+ "tokio",
+]
+
+[[package]]
 name = "game-core"
 version = "0.1.0"
 dependencies = [
@@ -500,23 +534,15 @@ dependencies = [
 name = "game-server"
 version = "0.1.0"
 dependencies = [
- "axum",
  "game-core",
  "game-protocol",
  "game-storage",
  "getrandom 0.3.4",
  "libc",
  "pbkdf2",
- "serde",
- "serde_json",
  "sha2 0.11.2",
  "subtle",
  "tokio",
- "tower",
- "tower-http",
- "utoipa",
- "utoipa-axum",
- "utoipa-swagger-ui",
 ]
 
 [[package]]
@@ -531,6 +557,7 @@ dependencies = [
 name = "game-tests"
 version = "0.1.0"
 dependencies = [
+ "game-admin",
  "game-core",
  "game-protocol",
  "game-server",

@@ -46,7 +46,7 @@ async fn main() {
     if !addr.ip().is_loopback() {
         exit("Chưa có TLS: chỉ nghe được trên 127.0.0.1 hoặc ::1, để mật khẩu không đi qua mạng dạng chữ thường");
     }
-    let admin_cfg = game_server::admin::Config::from_env()
+    let admin_cfg = game_admin::Config::from_env()
         .unwrap_or_else(|e| exit(&format!("Cấu hình quản trị sai, server không chạy: {e}")));
     let catalog = Catalog::load(&data_path)
         .unwrap_or_else(|e| exit(&format!("Dữ liệu thế giới sai, server không chạy.\n{e}")));
@@ -89,7 +89,7 @@ async fn main() {
         } else {
             "bộ nhớ"
         };
-        let admin = game_server::admin::Admin::new(shared.clone(), &cfg.token, store_kind)
+        let admin = game_admin::Admin::new(shared.clone(), &cfg.token, store_kind)
             .with_data_path(&data_path);
         let ui = match &cfg.ui {
             Some(d) => format!("trang quản trị từ {}", d.display()),
@@ -97,7 +97,7 @@ async fn main() {
         };
         eprintln!("Quản trị: http://{} ({ui}).", cfg.addr);
         tokio::spawn(async move {
-            if let Err(e) = game_server::admin::serve(listener, admin, cfg.ui).await {
+            if let Err(e) = game_admin::serve(listener, admin, cfg.ui).await {
                 eprintln!("Cổng quản trị dừng: {e}");
             }
         });

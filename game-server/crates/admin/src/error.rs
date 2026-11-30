@@ -47,7 +47,7 @@ impl ApiError {
         eprintln!("[admin] lỗi: {detail:?}");
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,
-            crate::accounts::SERVER_ERROR,
+            game_server::accounts::SERVER_ERROR,
         )
     }
 }

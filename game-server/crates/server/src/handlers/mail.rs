@@ -165,7 +165,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     send_outcome(w, &shared.catalog, &p, &out, true).await
 }
 
-pub(crate) fn push(shared: &Shared, to: i64, m: &Mail) {
+pub fn push(shared: &Shared, to: i64, m: &Mail) {
     let pr = &shared.presence;
     pr.send_to(&[to], s2c::MAIL_NEW, &new_body(m, inventory::now_ms()));
     pr.send_to(&[to], s2c::MAIL_UNREAD, &unread_body(true));
