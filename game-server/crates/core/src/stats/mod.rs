@@ -37,6 +37,7 @@ pub fn plus_stat(v: u32, plus: u8) -> u32 {
     scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
 }
 
+/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món.
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
     for e in &p.equipment {
@@ -45,8 +46,16 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         }
         let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
         crate::gear::add_into(&mut g, &lines);
+        let pct = crate::gear::element_match_percent(cat, e.quality);
+        if pct > 0 && e.element == p.character.element {
+            crate::gear::add_into(&mut g, &crate::gear::match_bonus(&lines, pct));
+        }
     }
     g
+}
+
+fn percent(v: u32, pct: u32) -> u32 {
+    ((v as u64 * (100 + pct as u64)) / 100).min(STAT_MAX as u64) as u32
 }
 
 pub fn of(cat: &Catalog, p: &Player) -> Stats {
@@ -66,19 +75,27 @@ pub fn of(cat: &Catalog, p: &Player) -> Stats {
     let f = pot.map(|v| v as f64);
     let [power, agility, inner, vitality] = f;
     let plus = |base: f64, add: u32| (base.floor() + add as f64).clamp(0.0, STAT_MAX as f64) as u32;
+    let (set_attack, set_hp) =
+        crate::gear::active_set(cat, p).map_or((0, 0), |(_, t)| (t.attack_percent, t.hp_percent));
     Stats {
         potentials: pot.map(|v| v.min(STAT_MAX as u64) as u32),
-        attack: plus(
-            el.attack_mul * f[el.attack_stat as usize]
-                + el.attack_power_mul * power
-                + el.attack_add,
-            g.attack,
+        attack: percent(
+            plus(
+                el.attack_mul * f[el.attack_stat as usize]
+                    + el.attack_power_mul * power
+                    + el.attack_add,
+                g.attack,
+            ),
+            set_attack,
         ),
         defense: plus(r.defense_per_agility * agility, g.defense),
         accuracy: plus(el.accuracy_per_agility * agility, g.accuracy),
         evasion: plus(el.evasion_per_agility * agility, g.evasion),
-        crit: plus(r.crit_base + agility / el.crit_agility_divisor, g.crit),
-        max_hp: plus(el.hp_per_vitality as f64 * vitality, g.hp),
+        crit: plus(
+            (r.crit_base + agility / el.crit_agility_divisor).min(r.crit_base_max),
+            g.crit,
+        ),
+        max_hp: percent(plus(el.hp_per_vitality as f64 * vitality, g.hp), set_hp),
         heart: r.heart_per_vitality * vitality,
         yin: r.yin_per_sqrt_inner * inner.sqrt(),
         peach: r.peach_base + r.peach_per_power * power,

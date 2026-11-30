@@ -106,3 +106,109 @@ fn upgraded_gear_adds_about_twenty_percent_a_level() {
     assert_eq!(plus_stat(0, 16), 0);
     assert_eq!(plus_stat(100, 16), 420);
 }
+
+/// (mã, ô, tấn công, phòng thủ, thân pháp, nội lực, sinh lực, chí mạng)
+type Worn = (u32, u8, u32, u32, u32, u32, u32, u32);
+
+/// Nhân vật Lôi cấp 121 đo 30/11 (MN1): 6 món Lôi bậc 51 +6 Hiếm. Chỉ số món là tổng đo được (`s2c/9`), đặt thẳng vào
+/// bảng vật phẩm như món cố định để khỏi phụ thuộc mã bốc.
+fn measured_lightning(quality: u8) -> (Catalog, Player) {
+    let mut cat = Catalog::builtin();
+    // (mã, ô, tấn công, phòng thủ, thân pháp, nội lực, sinh lực, chí mạng)
+    let worn: [Worn; 6] = [
+        (130, 0, 0, 43, 47, 0, 0, 0),  // Vòng Anh Hùng
+        (229, 1, 0, 49, 39, 0, 0, 0),  // Giáp Anh Hùng
+        (286, 2, 62, 0, 39, 41, 0, 0), // Kiếm Anh Hùng
+        (366, 3, 52, 0, 0, 0, 0, 6),   // Nhẫn Quỷ
+        (689, 8, 0, 45, 0, 0, 483, 0), // Giày Anh Hùng
+        (711, 9, 48, 0, 0, 0, 0, 7),   // Dây Chuyền Chữ Thập
+    ];
+    let mut p = player(2, 121, [0, 480, 0, 0]);
+    for (id, slot, attack, defense, agility, inner, hp, crit) in worn {
+        let it = cat.items.iter_mut().find(|i| i.id == id).unwrap();
+        let eq = it.equip.as_mut().unwrap();
+        *eq = EquipDef {
+            slot: eq.slot,
+            level: eq.level,
+            gender: eq.gender,
+            durability: eq.durability,
+            fixed: true,
+            attack,
+            defense,
+            agility,
+            inner,
+            hp,
+            crit,
+            ..Default::default()
+        };
+        p.equipment.push(Equipped {
+            slot,
+            item_id: id,
+            durability: 30,
+            element: 2,
+            quality,
+            ..Default::default()
+        });
+    }
+    (cat, p)
+}
+
+#[test]
+fn a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare_gear() {
+    // Game: Tấn công 655, P.Thủ 444, Chính xác 1.845, Né tránh 922, Chí mạng 43, HP 1.003 (6 món Lôi Hiếm, nhân vật Lôi).
+    let (cat, p) = measured_lightning(1);
+    let s = of(&cat, &p);
+    assert_eq!(s.potentials, [10, 615, 61, 130]);
+    assert_eq!(
+        (s.attack, s.defense, s.accuracy, s.evasion, s.crit, s.max_hp),
+        (655, 444, 1_845, 922, 43, 1_003)
+    );
+    assert!(
+        crate::gear::active_set(&cat, &p).is_none(),
+        "đồ Hiếm không tính bộ"
+    );
+}
+
+#[test]
+fn crit_from_agility_stops_at_thirty() {
+    let cat = Catalog::builtin();
+    // ⌊5 + 200 / 8⌋ = 30 vừa chạm trần; 615 vẫn 30.
+    assert_eq!(of(&cat, &player(2, 1, [0, 190, 0, 0])).crit, 30);
+    assert_eq!(of(&cat, &player(2, 1, [0, 182, 0, 0])).crit, 29);
+    assert_eq!(of(&cat, &player(2, 1, [0, 605, 0, 0])).crit, 30);
+}
+
+#[test]
+fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent() {
+    let (cat, rare) = measured_lightning(1);
+    let base = of(&cat, &rare);
+    let (cat, mut p) = measured_lightning(2);
+    let s = of(&cat, &p);
+    // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
+    assert_eq!(s.potentials[1], 615 + 6);
+    let attack = (0.8 * 621.0 + 0.15625 * 10.0) as u32 + 162 + 8;
+    assert_eq!(s.attack, attack * 108 / 100, "bộ 4 món: +8% tấn công");
+    assert!(s.max_hp > base.max_hp * 108 / 100);
+    // Ba món Quý còn độ bền, ba món Hiếm: chưa đủ bộ.
+    for e in p.equipment.iter_mut().skip(3) {
+        e.quality = 1;
+    }
+    assert!(crate::gear::active_set(&cat, &p).is_none());
+    // Đủ 4 Quý nhưng một món hỏng: không tính.
+    p.equipment[3].quality = 2;
+    assert!(crate::gear::active_set(&cat, &p).is_some());
+    p.equipment[3].durability = 0;
+    assert!(crate::gear::active_set(&cat, &p).is_none());
+    // Khác hệ nhân vật: không có 5%, nhưng bộ 4 món Thủy vẫn là bộ.
+    let (cat, mut p) = measured_lightning(2);
+    for e in &mut p.equipment {
+        e.element = 4;
+    }
+    let s = of(&cat, &p);
+    assert_eq!(s.potentials[1], 615);
+    assert_eq!(
+        crate::gear::active_set(&cat, &p).map(|(el, t)| (el, t.need)),
+        Some((4, 4))
+    );
+    assert_eq!(s.max_hp, 1_003 * 108 / 100);
+}

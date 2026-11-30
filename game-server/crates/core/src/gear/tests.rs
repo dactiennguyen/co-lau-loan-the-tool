@@ -148,6 +148,35 @@ fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent
 }
 
 #[test]
+fn builtin_plus_table_matches_the_measured_tier_51_items() {
+    // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6.
+    let cat = Catalog::builtin();
+    let worn: [(Stat, u32, u32); 9] = [
+        (Stat::Defense, 43, 50), // Vòng Anh Hùng
+        (Stat::Agility, 47, 54), // Vòng Anh Hùng, dòng phụ
+        (Stat::Attack, 62, 71),  // Kiếm Anh Hùng
+        (Stat::Inner, 41, 48),   // Kiếm Anh Hùng, dòng phụ
+        (Stat::Attack, 52, 61),  // Nhẫn Quỷ
+        (Stat::Crit, 6, 7),      // Nhẫn Quỷ, dòng phụ
+        (Stat::Defense, 45, 52), // Giày Anh Hùng
+        (Stat::Hp, 483, 548),    // Giày Anh Hùng, dòng phụ
+        (Stat::Crit, 7, 8),      // Dây Chuyền Chữ Thập, dòng phụ
+    ];
+    for (stat, at6, at7) in worn {
+        let base = at6 - plus_add(&cat, 51, stat, 1, 6, 1);
+        assert_eq!(base + plus_add(&cat, 51, stat, base, 7, 1), at7, "{stat:?}");
+    }
+    let shoes = cat
+        .gear
+        .kinds
+        .iter()
+        .find(|k| k.slot == EquipSlot::Shoes && k.tier == 51)
+        .unwrap();
+    let hp = shoes.pool.iter().find(|r| r.stat == Stat::Hp).unwrap();
+    assert!((hp.min..=hp.max).contains(&(483 - 255)));
+}
+
+#[test]
 fn stats_add_the_rolled_lines_of_worn_gear() {
     let mut cat = with_kind(Catalog::builtin());
     cat.gear.kinds.last_mut().unwrap().subs = 0;
@@ -264,4 +293,53 @@ fn bad_tables_are_reported() {
     assert!(out.iter().any(|p| p.contains("khai hai lần")), "{out:?}");
     assert!(out.iter().any(|p| p.contains("không giảm")), "{out:?}");
     assert!(out.iter().any(|p| p.contains("quality_percent")), "{out:?}");
+}
+
+#[test]
+fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
+    let cat = Catalog::builtin();
+    let id = weapon51(&cat);
+    let mut p = Player::default();
+    p.character.element = 2;
+    for slot in 0..4u8 {
+        p.equipment.push(Equipped {
+            slot,
+            item_id: id,
+            durability: 30,
+            element: 2,
+            quality: 2,
+            ..Default::default()
+        });
+    }
+    let d = detail(&cat, &p, WORN, 0).unwrap();
+    let b = bonus(&cat, &p, &d);
+    assert_eq!(
+        (
+            b.match_percent,
+            b.match_active,
+            b.set_need,
+            b.set_count,
+            b.set_active
+        ),
+        (5, true, 4, 4, true)
+    );
+    assert_eq!((b.set_attack_percent, b.set_hp_percent), (8, 8));
+    // Món Hiếm cùng hệ khi bộ 4 món Quý vẫn chạy: không thuộc bộ, không báo "đang chạy".
+    p.equipment.push(Equipped {
+        slot: 4,
+        item_id: id,
+        durability: 30,
+        element: 2,
+        quality: 1,
+        ..Default::default()
+    });
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 4).unwrap());
+    assert_eq!(
+        (b.match_percent, b.set_need, b.set_count, b.set_active),
+        (0, 0, 0, false),
+        "Hiếm: không thưởng"
+    );
+    p.equipment[0].quality = 1;
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 1).unwrap());
+    assert_eq!((b.set_count, b.set_active), (3, false), "còn 3 món Quý");
 }

@@ -7,6 +7,7 @@ Mốc: APK 1.0.3, server Thanh Khê, nhân vật symap (tài khoản tiheo1, c�
 - **J3** (01/11, người dùng đồng ý tiêu): bot TS **bấm Bắt đầu thật** ở mọi cửa sổ: 7 lần Luyện đá (6 thành công, 1 bị từ chối), 3 lần Nâng cấp (1 thất bại), 2 lần Tách đá (lần đầu túi đầy), 1 Chuyển hoá; mua 2 món bằng Lượng, đổi 50 Lượng. Sau mỗi lần, bot xin lại cả túi (`c2s/42`) để so món nào mất, món nào thêm ([kết quả J3](#j3)). Tổng: tốn 2 Xu, 87 Lượng, 1.800 Xu khóa, nhận 55.000 Xu khóa.
 - **O1** (01/11, nhân vật Ttuananh của tài khoản tiheo2, cấp 31; người dùng nhờ "thử hết" Pháp sư): bot TS (`captures/o1-2026-11-01/probe.ts`, chỉ chạy với tiheo2) và điện thoại có Frida. Chế tạo Nhẫn Bậc I, thử Bậc II và III, nâng một Nhẫn Thái Cực từ +0 lên +7 (có thất bại tụt cấp, có bùa), Đổi Băng Tâm lấy bình. Trên máy chỉ để bắt gói client gửi khi đặt nguyên liệu chế tạo và đặt bùa. Tốn 6.400 Xu, 71.507 Xu khóa, 139 Lượng ([kết quả O1](#o1)).
 - **ST1** (21/11, nhân vật akaito của tài khoản tiheo2, cấp 57, máy chủ plays1; người dùng nhờ "check hết"): bot TS đặt **đá xếp chồng** vào Luyện đá và Nâng cấp theo nhiều cách mà không bấm, rồi bấm thật 1 lần Luyện đá (4 Đá cấp 2 của một chồng, 7 Xu khóa). App Rust (`cllt`) nâng 1 lần Nhẫn Chữ Thập +0→+1 (10 Xu khóa) và chạy Gộp đá ([đá xếp chồng](#đá-xếp-chồng-st1)).
+- **MN1** (30/11, một nick cấp 121 hệ Lôi đang bị cấm nhận EXP, máy chủ plays1, game 1.1.2; người dùng nhờ "cái gì cần check thì check luôn"): bot TS hỏi giá **+6→+7** cả 6 món bậc 51 đang mặc ở Thường và Cẩn thận (cởi ra túi, đặt đá, đọc giá, mặc lại; không bấm), rồi bấm thật 9 lần Luyện đá dưới 100% để đo **luyện thất bại** ([kết quả MN1](#kết-quả-mn1)). Tốn 8.606 Xu khóa, 17 Đá cấp 5 và 5 Đá cấp 6 khoá, được 3 Đá cấp 7 khoá. Không đánh trận nào.
 - **Cẩm nang** của game (`cam-nang.json` chép từ máy ngày 01/11, trang Trang bị và Tiền tệ). Chữ trích nguyên văn có nhãn [Cẩm nang].
 
 Nhãn: **[Đo]**, **[Suy luận]**, **[Chưa rõ]**, **[Cẩm nang]**.
@@ -15,7 +16,7 @@ Nhãn: **[Đo]**, **[Suy luận]**, **[Chưa rõ]**, **[Cẩm nang]**.
 
 | Câu hỏi | Trả lời |
 |---|---|
-| Có hợp nhất đá không? | Có: **Luyện đá** ở Pháp sư. Đặt 2 đến 24 viên đá; server tính ra một viên cấp cao hơn, kèm tỉ lệ và phí. 4 viên cùng cấp k thành 1 viên cấp k+1 chắc chắn (100%), 2 viên 50%, 3 viên 75%. Tỉ lệ phải **trên 40%** mới được bấm. Bắt đầu là `c2s/91 ""`, kết quả là `s2c/93` ([Luyện đá](#luyện-đá)). [Đo J2, J3] |
+| Có hợp nhất đá không? | Có: **Luyện đá** ở Pháp sư. Đặt 2 đến 24 viên đá; server tính ra một viên cấp cao hơn, kèm tỉ lệ và phí. 4 viên cùng cấp k thành 1 viên cấp k+1 chắc chắn (100%), 2 viên 50%, 3 viên 75%. Tỉ lệ phải **trên 40%** mới được bấm. Bắt đầu là `c2s/91 ""`, kết quả là `s2c/93` ([Luyện đá](#luyện-đá)). **Thất bại**: mất phí và mọi viên, trừ **1 viên cấp cao nhất được trả lại** ([MN1](#kết-quả-mn1)). [Đo J2, J3, MN1] |
 | Đá cấp nào nâng được gì? | Không thấy giới hạn cấp đá theo cấp món: Đá cấp 1, 3, 4, 5, 6, 9 đều đặt được ở mọi lần nâng đã thử; cấp đá chỉ làm đổi tỉ lệ. Mỗi viên Đá cấp k có giá trị bằng 4^(k−1) viên Đá cấp 1 ([các loại đá](#các-loại-đá)). Đá cấp 2, 7, 8, 10–12 chưa đặt thử ở Nâng cấp. [Đo + Suy luận] |
 | Tỉ lệ thành công tính sao? | Server báo sẵn trong `s2c/90` mỗi khi đặt thêm món: "Tỉ lệ thành công: 75%". Có trần theo cấp: +0→+1 là 80%, +1→+2 là 75%. Đặt thêm đá khi đã chạm trần không tăng nữa ([bảng đo](#bảng-đo-nâng-cấp)). [Đo] |
 | Nâng đồ đang mặc được không? | Trong game thì phải cởi ra trước: cửa sổ Nâng cấp chỉ có tab Hành trang (túi đồ) để chọn món, và `c2s/97` gửi số ô túi (J1). Server có nhận đồ đang mặc qua một dạng khác của `c2s/97` hay không thì chưa đo. App tự cởi ra túi, nâng, rồi mặc lại ([đồ đang mặc](#đồ-đang-mặc)). [Đo J1; Chưa rõ: dạng khác của gói] |
@@ -159,7 +160,7 @@ Thứ tự gói server trả khi bấm Bắt đầu (J3, mỗi dòng đo 1–4 l
 | `s2c/1256` | `u8 1; string chữ` | Lời từ chối hiện giữa màn hình ([dưới](#từ-chối)) [Đo] |
 | `c2s/91` | `string ""` | Nút Bắt đầu, hàm dựng `sqlq.m109`. Cùng gói ở Nâng cấp, Cẩn thận, Luyện đá [Xu] và [Xu khóa], Tách đá, Chuyển hoá. Gửi `"abcd1002"` thay cho `""` khi cửa sổ đã xong thì server chỉ trả lời nhắc "Cần chọn đá số lượng 2 đến 24" [Đo J1, J3] |
 | `s2c/91` | `string tên; u8 kếtQuả; bản ghi món; i32 n; n × bản ghi món nhận được`; Chuyển hoá thêm `bản ghi món đích` | kếtQuả 1 thành công, 0 thất bại. Nâng cấp: bản ghi là món sau lần nâng (thất bại thì như cũ), n = 0, dài 96 byte. Tách đá: món đã về +0, n = 2 bản ghi Đá cấp 1, dài 228 byte. Chuyển hoá: món nguồn đã về +0, n = 0, rồi bản ghi món đích đã lên cấp, dài 178 byte. Có bùa thì n = 1: bản ghi **chồng bùa còn lại** (Bùa ×2 sau lần thành công, ×1 sau lần thất bại), dài 165 byte. Đọc hết byte [Đo J1, J3, O1] |
-| `s2c/93` | `string tên; u8 kếtQuả; i32 n; n × bản ghi vật phẩm` | Kết quả Luyện đá: viên đá mới (ô túi, mã, cờ khoá). 80 byte. 6 lần đều kếtQuả 1; gói khi luyện thất bại chưa thấy. Chế tạo trang bị cũng trả `s2c/93`, với n bản ghi là **nguyên liệu còn lại** (Quặng Bậc 1 86 → 62, Linh Thạch Bậc 1 43 → 19); món mới đến riêng bằng `s2c/1187` loại 4 [Đo J3, O1] |
+| `s2c/93` | `string tên; u8 kếtQuả; i32 n; n × bản ghi vật phẩm` | Kết quả Luyện đá: viên đá mới (ô túi, mã, cờ khoá). 80 byte (83 với hai byte `field5` của giao thức 0.0.7). Thất bại: kếtQuả 0, n = 1, bản ghi là **viên cấp cao nhất được trả lại** [Đo MN1]. Chế tạo trang bị cũng trả `s2c/93`, với n bản ghi là **nguyên liệu còn lại** (Quặng Bậc 1 86 → 62, Linh Thạch Bậc 1 43 → 19); món mới đến riêng bằng `s2c/1187` loại 4 [Đo J3, O1] |
 
 **Bỏ món ra:** bot chưa biết gói nào làm việc này. Nhưng cửa sổ Luyện đá của game **có nút Bỏ ra** (LD1, 23/11, xem [Luyện đá](#luyện-đá)), nên có một gói chưa bắt được. Đặt lại món đã có trong cửa sổ thì server trả "Vật phẩm này đã được chọn rồi". Đóng cửa sổ cũng không gửi gì. Muốn làm lại từ đầu thì chọn lại menu: mỗi `s2c/96`/`s2c/99` mới là một cửa sổ rỗng (J2 mở lại Nâng cấp 24 lần, lần nào đặt lại cùng món cũng được). [Đo]
 
@@ -356,9 +357,11 @@ So với cửa hàng: Đá cấp 6 bán 2 Lượng ở Cửa hàng [Lượng]; l
 | Y1 | Đá 2 + Đá 3 chưa khoá | Xu | 31% | Từ chối: "Tỉ lệ trên 40% mới có thể thực hiện" | 0 |
 | Y2, Y3 | 2 Đá 5 khoá | Xu khóa | 50% | Đá cấp 6 khoá | −410 Xu khóa mỗi lần |
 
-Mỗi lần thành công: mọi viên đặt vào đều mất, viên mới vào ô trống đầu tiên của túi (thường là ô của viên đầu tiên đã đặt). Bốn lần ở 50% đều thành công; nếu tỉ lệ đúng là 50% thì khả năng đó chỉ 6%, nên có thể tỉ lệ thật cao hơn số báo. Chưa thấy lần thất bại nào. [Đo; tỉ lệ thật Chưa rõ]
+Mỗi lần thành công: mọi viên đặt vào đều mất, viên mới vào ô trống đầu tiên của túi (thường là ô của viên đầu tiên đã đặt). Bốn lần ở 50% đều thành công ở J3; MN1 có 1/3 lần thành công ở 50%, nên tỉ lệ báo có vẻ đúng. [Đo J3, MN1]
 
-**Chưa đo:** gói và đá còn lại khi luyện thất bại; 24 viên một lần; gói của nút Bỏ ra.
+**Thất bại (MN1):** mất phí và **mọi viên trừ một**: server trả lại đúng **1 viên cấp cao nhất** đã đặt, giữ cờ khoá của viên đó. `s2c/93` kếtQuả 0 với n = 1 bản ghi là viên trả lại (83 byte, như gói thành công). [Đo MN1, chi tiết ở [kết quả MN1](#kết-quả-mn1)]
+
+**Chưa đo:** 24 viên một lần; gói của nút Bỏ ra; viên trả lại khi có hai viên cùng cấp cao nhất nhưng khác khoá.
 
 **Cửa sổ trên máy (LD1, 23/11, một nhân vật cấp 99 người dùng cho mượn, game 1.1.1, không có Frida, không bấm Kết hợp)** [Đo]:
 
@@ -540,6 +543,60 @@ Nhẫn Thái Cực (#333, bậc 21, chế ở O1) nâng bằng bot, mỗi lần 
 
 Tiền của Tiheo2 trước và sau O1: Xu 15.103.600 → 15.097.200 (chế Nhẫn 2.400, 8 Băng Tâm 4.000); Xu khóa 16.030.279 → 15.958.772; Lượng 29.900 → 29.761 (4 bùa 40, 12 viên đá 44, Cẩn thận 55). Dữ liệu thô ở `captures/o1-2026-11-01/` (`probe-*.jsonl` của bot, `phone-craft-charm.jsonl` của máy), không vào git.
 
+<a id="kết-quả-mn1"></a>
+
+## Kết quả MN1 (30/11, open beta)
+
+Một nick cấp 121 đang mặc 6 món **bậc 51, cùng +6, phẩm chất 1 (`field4`), hệ Lôi, đã khoá**. Script TS tạm (chỉ có trên
+máy) gửi `c2s/1186 01 <ô trang bị>` để cởi, mở Nâng cấp [Thường] rồi [Cẩn thận], đặt món và đá (Đá 3, Đá 3, Đá 5, Đá 5…),
+đọc `s2c/90` và `s2c/1258`, rồi `c2s/1186 00 <ô túi>` để mặc lại. Không bấm Bắt đầu ở Nâng cấp. [Đo MN1]
+
+### Nâng +6→+7 theo loại món
+
+| Món (ô) | Phí Xu khóa | Tỉ lệ sau từng viên, Thường | Tỉ lệ sau từng viên, Cẩn thận | Trần Thường / Cẩn thận | Lượng |
+|---|---:|---|---|---|---:|
+| Vòng (0), Giáp (1), Giày (8) Anh Hùng | **1.300** | 2, 4, 43, 50 | 3, 6, 64, 75 | 50% / 75% | 15 |
+| Nhẫn Quỷ (3), Dây Chuyền Chữ Thập (9) | **1.625** | 1, 3, 28, 50 | 1, 4, 42, 75 | 50% / 75% | 15 |
+| Kiếm Anh Hùng (2) | **4.300** | 0, 1, 10, 19, 28, 37… | 0, 1, 15, 28, 42, 55… | (18 ô chưa chạm trần) | 15 |
+
+- **Phí theo loại món** như các lần nâng trước ở open beta: nón, áo, giày 1.300; nhẫn, dây chuyền 1.625; vũ khí 4.300.
+- **R khác nhau theo loại món** (trước đây tưởng chỉ theo lần nâng). Với Đá 3 = 16, Đá 5 = 256 và tỉ lệ = ⌊100 × V / R⌋, các
+  dãy trên cho: nón, áo, giày R trong (654, 670]; nhẫn, dây chuyền R = 1.024 (đúng số O1 đo trên Nhẫn Thái Cực); vũ khí R
+  trong (2.779, 2.854]. Tỉ lệ R so với nhẫn ≈ 0,64 và 2,75; tỉ lệ phí là 0,8 và 2,65, nên R không chỉ tỉ lệ thuận với
+  phí. [Đo MN1; Suy luận: khoảng R]
+- Trần Thường 50%, Cẩn thận 75% (= ⌊1,5 × 50⌋), Lượng 15: như O1.
+
+### Chỉ số +6 và +7
+
+Bản ghi `s2c/9` (đang mặc, +6) và `s2c/1258` (xem trước +7). Mã chỉ số: 2 nội lực, 3 thân pháp, 5 sức tấn công, 6 phòng
+thủ, 8 chí mạng, 9 sinh lực.
+
+| Món | +6 | +7 | Bước +6→+7 |
+|---|---|---|---|
+| Vòng Anh Hùng | phòng thủ 43, thân pháp 47 | 50, 54 | +7, +7 |
+| Giáp Anh Hùng | phòng thủ 49, thân pháp 39 | 56, 46 | +7, +7 |
+| Kiếm Anh Hùng | sức tấn công 62, nội lực 41, thân pháp 39 | 71, 48, 46 | +9, +7, +7 |
+| Nhẫn Quỷ | sức tấn công 52, chí mạng 6 | 61, 7 | +9, +1 |
+| Giày Anh Hùng | phòng thủ 45, sinh lực 483 | 52, 548 | +7, **+65** |
+| Dây Chuyền Chữ Thập | sức tấn công 48, chí mạng 7 | 57, 8 | +9, **+1** |
+
+Bước cộng **giống nhau cho chỉ số chính và phụ, mọi loại món cùng bậc** (tấn công +9, phòng thủ và thuộc tính +7). Sinh
+lực +65 và chí mạng +1 thì khác bảng đoán của game-server (+60 và +0, `PLUS` trong
+`game-server/tools/items-from-data.py`). [Đo MN1]
+
+### Luyện đá thất bại
+
+Bấm thật ở Luyện đá [Xu khóa], mỗi lần một cửa sổ mới, đá khoá:
+
+| Đá đặt | Ra | Tỉ lệ | Phí | Số lần | Thành công | Mỗi lần thất bại |
+|---|---|---:|---:|---:|---:|---|
+| 2 Đá 5 | Đá 6 | 50% | 410 | 3 | 1 | mất 1 Đá 5, trả lại 1 Đá 5 |
+| 3 Đá 5 | Đá 6 | 75% | 410 | 2 | 1 | mất 2 Đá 5, trả lại 1 Đá 5 |
+| 2 Đá 6 + 2 Đá 5 | Đá 7 | 62% | 1.639 | 4 | 3 | mất 2 Đá 5 và 1 Đá 6, **trả lại 1 Đá 6** |
+
+Luật: thất bại thì mất phí và mọi viên, trừ **1 viên cấp cao nhất** đã đặt được trả lại (về ô cũ của chồng đá đó). Phí tính cả khi
+thất bại. Tỉ lệ 62% khớp ⌊100 × (2 × 1.024 + 2 × 256) / 4.096⌋. [Đo MN1]
+
 <a id="trong-app"></a>
 
 ## Trong app
@@ -589,7 +646,8 @@ Những gì bot cần, theo các phần trên:
 
 Các phần sau đều tốn tiền hoặc đồ, cần người dùng đồng ý từng lần:
 
-- Luyện đá thất bại: gói `s2c/93` kếtQuả 0 và đá còn lại; 24 viên một lần.
+- Luyện đá 24 viên một lần (thất bại đã đo ở [MN1](#kết-quả-mn1)).
+- Phí, R và trần từ +7→+8 trở lên ở open beta: cần một món +7 (nâng +6→+7 không bùa mà thất bại thì tụt về +4).
 - Bùa ở lần nâng dưới +5 với loại 1; bùa trung, cao, siêu cấp; nâng trên +8 (cần món bậc 51 trở lên, tức nhân vật cấp 51 mới chế được).
 - Chế Băng Kiếm và Chế tạo cánh: cần Kim Thạch, Huyết Thạch, Lông Vũ hoặc Vuốt Quỷ, không có ở cửa hàng nào.
 - Nâng cấp hay Chuyển hoá khi túi đầy.

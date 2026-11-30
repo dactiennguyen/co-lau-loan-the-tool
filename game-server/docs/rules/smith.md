@@ -24,8 +24,15 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 
 Tỉ lệ [Thường] = min(trần, ⌊100 × V / R⌋); [Cẩn thận] = min(100, ⌊1,5 × tỉ lệ Thường⌋), làm tròn xuống như game, và tốn thêm Lượng [Đo J2, O1: Đá 1 ở +0 16% → 24%, hai viên 33% → 49%; trần Cẩn thận 97, 90, 82, 75 (= ⌊1,5 × 65, 60, 55, 50⌋)]. Phí trả bằng Xu khóa, thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu"). Bảng `STEPS` (ô không ghi [Đo] là đoán):
 
-Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]; từ +6→+7 chưa có số
-đo: lấy phí +5→+6 nhân theo bước của bảng phí bản alpha (9.440 / 2.910, 22.400 / 2.910, …) [Đoán].
+Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo log app 21–27/11, 1.010 lần nâng]. +6→+7 đo 30/11 trên
+6 món bậc 51 [Đo MN1, [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: nhẫn, dây chuyền 1.625; nón, áo,
+giày 1.300; vũ khí 4.300 (đã áp dụng). Từ +7→+8 là đoán: phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 /
+9.440, …).
+
+**R khác nhau theo loại món** [Đo MN1, +6→+7]: nón, áo, giày R trong (654, 670]; nhẫn, dây chuyền 1.024; vũ khí trong
+(2.779, 2.854]. Server (`need_for`): cột R dưới đây là của nhẫn, dây chuyền; từ +6→+7 nón, áo, giày lấy R × 16/25 (655 ở
++6), vũ khí R × 11/4 (2.816 ở +6), khớp mọi tỉ lệ đo ở MN1; từ +7→+8 cùng tỉ lệ là [Đoán]. Dưới +6 mọi loại cùng R (chưa đo
+theo loại).
 
 | Lần nâng | R | Trần Thường | Phí nhẫn, dây chuyền | Phí nón, áo, giày | Phí vũ khí | Lượng (Cẩn thận) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -35,9 +42,9 @@ Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo 
 | +3→+4 | 128 | 65% [Đo] | 395 [Đo] | 210 [Đo] | 975 [Đo] | 5 [Đo] |
 | +4→+5 | 256 | 60% [Đo] | 500 [Đo] | 290 [Đo] | 1.350 [Đo] | 5 [Đo] |
 | +5→+6 | 512 [Đo: Đá 5 50%] | 55% [Đo] | 800 [Đo] | 405 [Đo] | 2.100 [Đo] | 10 [Đo] |
-| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 2.595 | 1.314 | 6.812 | 15 [Đo] |
-| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 6.158 | 3.118 | 16.165 | 20 |
-| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 13.746 … 412.371 | 6.959 … 208.763 | 36.082 … 1.082.474 | 25 … 60 |
+| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 1.625 [Đo] | 1.300 [Đo] | 4.300 [Đo] | 15 [Đo] |
+| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 3.856 | 3.085 | 10.204 | 20 |
+| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 8.608 … 258.228 | 6.885 … 206.539 | 22.776 … 683.300 | 25 … 60 |
 
 Bản alpha (31/10–02/11) thu phí khác: nhẫn 19, 49, 121, 280, 769, 2.910, 9.440, 22.400 [Đo], món khác ≈ 2/3 (giáp 12, 33).
 
@@ -58,7 +65,9 @@ R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở 
 - Tỉ lệ ⌊100 × V / 4^(T−1)⌋, phải **trên 40%** ("Tỉ lệ trên 40% mới có thể thực hiện").
 - Phí ⌈0,4 × 4^(T−1)⌉ [Đo T = 2, 4, 5, 6, 7] (Đá 2: 2, Đá 3: 7, Đá 6: 410, Đá 7: 1.639).
 - Đá ra **chưa khoá** chỉ khi cửa sổ [Xu] và mọi viên chưa khoá (khi đó phí bằng Xu) [Đo J3]; không thì khoá, phí Xu khóa (thiếu lấy cả Xu). Ví dụ: 4 Đá 5 khoá trong cửa sổ [Xu] vẫn ra đá khoá, phí 410 Xu khóa [Đo J2].
-- Thành công: mọi viên mất, một viên mới vào túi. **Thất bại** chưa đo: server cho mất hết đá và phí, không nhận gì [Đoán].
+- Thành công: mọi viên mất, một viên mới vào túi. **Thất bại**: mất phí và mọi viên, trừ **1 viên cấp cao nhất** đã đặt
+  được trả lại, ở lại ô cũ, giữ cờ khoá [Đo MN1: 2 Đá 5 mất 1; 3 Đá 5 mất 2; 2 Đá 6 + 2 Đá 5 mất 2 Đá 5 và 1 Đá 6, trả
+  1 Đá 6]. SmithResult kèm bản ghi ô đó, chữ "Luyện đá thất bại! Mất N viên đá, còn lại 1 Đá cấp K" (của project).
 - Thiếu viên: "Cần chọn đá số lượng 2 đến 24".
 
 ## Tách đá

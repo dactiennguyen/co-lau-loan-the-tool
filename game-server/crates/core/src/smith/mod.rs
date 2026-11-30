@@ -34,8 +34,11 @@ pub const TRANSMUTE_SAME_KIND: &str = "Trang bị đích phải cùng loại v�
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Step {
-    /// R: giá trị đá (tính bằng Đá cấp 1) cho 100% trước khi chặn trần.
+    /// R: giá trị đá (tính bằng Đá cấp 1) cho 100% trước khi chặn trần, của nhẫn, dây chuyền (`need_for` theo loại món).
     pub need: u64,
+    /// Từ +6→+7: R của nón, áo, giày = R × 16/25, vũ khí = R × 11/4 ([Đo MN1] ở +6→+7; cấp trên [Đoán] cùng tỉ lệ).
+    /// Dưới +6 mọi loại cùng R (chưa đo theo loại).
+    pub typed: bool,
     /// %.
     pub cap: u32,
     /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
@@ -58,6 +61,7 @@ const fn step(
 ) -> Step {
     Step {
         need,
+        typed: false,
         cap,
         fee_ring,
         fee_armor,
@@ -66,8 +70,12 @@ const fn step(
     }
 }
 
-/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11);
-/// từ +6→+7 lấy phí +5→+6 nhân theo bước của bảng phí bản alpha [Đoán].
+const fn typed(s: Step) -> Step {
+    Step { typed: true, ..s }
+}
+
+/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11), +6→+7
+/// đo 30/11 (MN1); từ +7→+8 lấy phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 / 9.440, …) [Đoán].
 pub const STEPS: [Step; PLUS_MAX as usize] = [
     step(6, 80, 10, 8, 30, 5),
     step(9, 75, 23, 18, 70, 5),
@@ -75,16 +83,16 @@ pub const STEPS: [Step; PLUS_MAX as usize] = [
     step(128, 65, 395, 210, 975, 5),
     step(256, 60, 500, 290, 1_350, 5),
     step(512, 55, 800, 405, 2_100, 10),
-    step(1_024, 50, 2_595, 1_314, 6_812, 15),
-    step(5_120, 45, 6_158, 3_118, 16_165, 20),
-    step(10_240, 40, 13_746, 6_959, 36_082, 25),
-    step(20_480, 35, 27_491, 13_918, 72_165, 30),
-    step(40_960, 30, 49_485, 25_052, 129_897, 35),
-    step(81_920, 25, 82_474, 41_753, 216_495, 40),
-    step(163_840, 20, 131_959, 66_804, 346_392, 45),
-    step(327_680, 15, 197_938, 100_206, 519_588, 50),
-    step(655_360, 10, 274_914, 139_175, 721_649, 55),
-    step(1_310_720, 10, 412_371, 208_763, 1_082_474, 60),
+    typed(step(1_024, 50, 1_625, 1_300, 4_300, 15)),
+    typed(step(5_120, 45, 3_856, 3_085, 10_204, 20)),
+    typed(step(10_240, 40, 8_608, 6_885, 22_776, 25)),
+    typed(step(20_480, 35, 17_215, 13_770, 45_553, 30)),
+    typed(step(40_960, 30, 30_988, 24_785, 81_996, 35)),
+    typed(step(81_920, 25, 51_646, 41_308, 136_660, 40)),
+    typed(step(163_840, 20, 82_633, 66_092, 218_656, 45)),
+    typed(step(327_680, 15, 123_950, 99_138, 327_984, 50)),
+    typed(step(655_360, 10, 172_152, 137_692, 455_533, 55)),
+    typed(step(1_310_720, 10, 258_228, 206_539, 683_300, 60)),
 ];
 
 pub fn plus_cap(level: u16) -> u8 {
@@ -114,12 +122,24 @@ pub fn fail_level(plus: u8) -> u8 {
         .unwrap_or(plus)
 }
 
+/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16).
+pub fn need_for(slot: EquipSlot, plus: u8) -> u64 {
+    STEPS
+        .get(plus as usize)
+        .map_or(0, |s| match (s.typed, slot) {
+            (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => s.need,
+            (true, EquipSlot::Weapon) => s.need * 11 / 4,
+            (true, _) => s.need * 16 / 25,
+        })
+}
+
 /// %.
-pub fn upgrade_rate(plus: u8, value: u64, careful: bool) -> u32 {
+pub fn upgrade_rate(slot: EquipSlot, plus: u8, value: u64, careful: bool) -> u32 {
     let Some(s) = STEPS.get(plus as usize) else {
         return 0;
     };
-    let raw = (value as u128 * 100 / s.need as u128).min(s.cap as u128) as u32;
+    let need = need_for(slot, plus);
+    let raw = (value as u128 * 100 / need as u128).min(s.cap as u128) as u32;
     if careful {
         (raw * CAREFUL_NUM / CAREFUL_DEN).min(100)
     } else {
@@ -261,6 +281,8 @@ pub struct Stones {
     pub value: u64,
     pub count: u32,
     pub all_unlocked: bool,
+    /// Ô của viên cấp cao nhất (ô đặt trước nếu bằng cấp): viên trả lại khi Luyện đá thất bại.
+    pub top: u8,
 }
 
 fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, String> {
@@ -279,7 +301,9 @@ fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, Stri
         value: 0,
         count: 0,
         all_unlocked: true,
+        top: 0,
     };
+    let mut top_level = 0;
     for (slot, qty) in merged {
         let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
         let def = cat
@@ -289,6 +313,10 @@ fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, Stri
         if qty > b.qty {
             return Err("Vật phẩm không đủ số lượng".into());
         }
+        if def.stone > top_level {
+            top_level = def.stone;
+            out.top = slot;
+        }
         out.value += def.stone_value() * qty as u64;
         out.count += qty as u32;
         out.all_unlocked &= !b.locked;
@@ -296,9 +324,13 @@ fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, Stri
     Ok(out)
 }
 
-fn take_stones(p: &mut Player, s: &Stones) {
+/// `keep`: ô giữ lại một viên (Luyện đá thất bại).
+fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) {
     for &(slot, qty) in &s.picks {
-        items::take_at(&mut p.bag, slot, qty);
+        let qty = qty - u16::from(keep == Some(slot));
+        if qty > 0 {
+            items::take_at(&mut p.bag, slot, qty);
+        }
     }
 }
 
@@ -400,7 +432,7 @@ pub fn plan_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Result<Upg
     let step = STEPS[item.plus as usize];
     Ok(UpgradePlan {
         item,
-        rate: upgrade_rate(item.plus, stones.value, r.careful),
+        rate: upgrade_rate(equip_slot(def), item.plus, stones.value, r.careful),
         fee: upgrade_fee(equip_slot(def), item.plus),
         luong: if r.careful { step.luong } else { 0 },
         fail_to: if charm.is_some() {
@@ -456,7 +488,7 @@ pub fn upgrade(
 ) -> Result<Done, String> {
     let plan = plan_upgrade(cat, p, r)?;
     pay(p, plan.fee, Currency::XuKhoa, plan.luong)?;
-    take_stones(p, &plan.stones);
+    take_stones(p, &plan.stones, None);
     if let Some(slot) = plan.charm {
         items::take_at(&mut p.bag, slot, 1);
     }
@@ -586,17 +618,24 @@ pub fn fuse(
     }
     let id = stone_item(cat, plan.target).ok_or("Không có Đá cấp này trong dữ liệu")?;
     pay(p, plan.fee, plan.fee_currency, 0)?;
-    take_stones(p, &plan.stones);
     let success = plan.rate >= 100 || roll < plan.rate;
     out.bag_changed = true;
     out.character_changed = true;
     if !success {
+        // Đo MN1: thất bại mất phí và mọi viên trừ một viên cấp cao nhất, viên đó ở lại ô cũ (s2c/93 kèm bản ghi của nó).
+        take_stones(p, &plan.stones, Some(plan.stones.top));
+        let kept = items::at(&p.bag, plan.stones.top);
         return Ok(Done {
             success,
-            text: format!("Luyện đá thất bại! Mất {} viên đá", plan.stones.count),
-            items: Vec::new(),
+            text: format!(
+                "Luyện đá thất bại! Mất {} viên đá, còn lại 1 {}",
+                plan.stones.count - 1,
+                kept.map_or_else(String::new, |b| cat.item_name(b.item_id))
+            ),
+            items: kept.into_iter().collect(),
         });
     }
+    take_stones(p, &plan.stones, None);
     let g = Grant {
         locked: !plan.unlocked,
         ..Grant::new(id, 1)

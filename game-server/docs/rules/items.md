@@ -63,7 +63,8 @@ Equipment, cùng mã bốc chỉ số (migration 0017, không gửi: xem [Chỉ 
 Chỉ số không lưu mà tính mỗi lần từ hệ, cấp, điểm và đồ đang mặc, nên đổi công thức hay chỉ số đồ là mọi nhân vật đổi
 theo. Đồ cộng vào tiềm năng (`power`, `agility`, `inner`, `vitality`, rồi tính ra chỉ số theo hệ) hoặc cộng thẳng
 (`attack`, `defense`, `hp`, `accuracy`, `evasion`, `crit`), như các mã chỉ số của đồ trong game. Mỗi chỉ số của món
-nhân theo cấp cường hoá của món đó. Món hỏng (độ bền 0) không cộng gì. Công thức theo hệ:
+nhân theo cấp cường hoá của món đó. Món hỏng (độ bền 0) không cộng gì. Món cùng hệ nhân vật cộng thêm x% theo phẩm
+chất; đủ bộ cùng hệ thì tấn công, HP tối đa thêm % ([thưởng](#thưởng-đúng-hệ-và-bộ-cùng-hệ)). Công thức theo hệ:
 [characters.md](characters.md#chỉ-số).
 
 ## Chỉ số trang bị
@@ -119,15 +120,21 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   | Tấn công | 3 | 7 | 13 | 20* | 28 | 37 | 46* | 55* | 156* |
   | Phòng thủ | 3 | 7 | 12 | 18 | 24 | 31 | 38* | 45* | 120* |
   | Thuộc tính | 2 | 5 | 9 | 14 | 20 | 27 | 34* | 41* | 93* |
-  | Sinh lực | 25 | 55* | 90 | 140 | 195 | 255 | 315* | 375* | 1.015* |
-  | Chí mạng % | 1* | 2* | 2* | 3 | 3 | 4 | 4* | 5* | 8* |
+  | Sinh lực | 25 | 55* | 90 | 140 | 195 | 255 | 320 | 385* | 1.015* |
+  | Chí mạng % | 1* | 2* | 2* | 3 | 3 | 4 | 5 | 5* | 8* |
 
-  `*` [Đoán]: +7, +8 theo bước +5→+6 (khớp biên khoảng đo: tấn công +7 46–54, +8 52–66; phòng thủ +7 38–45; thuộc
+  Cột +7 đo 30/11 [MN1]. `*` [Đoán]: +8 sinh lực theo bước +6→+7 (+65); +7, +8 còn lại theo bước +5→+6 (khớp biên khoảng đo: tấn công +7 46–54, +8 52–66; phòng thủ +7 38–45; thuộc
   tính +8 37–42); +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ 116–124, thuộc tính 89–97);
   sinh lực theo phòng thủ × 8,5. Bậc 21 (tới +8): tấn công 3, 6, 11, 17, 24, 31, 39, 47; thuộc tính 2, 4, 8, 12, 17, 23,
   29, 35 (dãy của một Nhẫn alpha, khớp các ô đo +2, +5, +6); phòng thủ, sinh lực, chí mạng [Đoán]. Bậc 1 (tới +4) =
   bậc 21 × 0,56 [Đoán]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
   +41); còn lại bậc 51 × 1,2 [Đoán]. Không có số đo nào cho +9, +11, +13…+16.
+
+  **Bước +6→+7 của bậc 51 đo 30/11** trên 6 món phẩm chất 1 (`s2c/9` +6 và `s2c/1258` +7) [Đo MN1,
+  [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: tấn công +9, phòng thủ +7, thuộc tính +7 (khớp
+  bảng cũ); **sinh lực +65** và **chí mạng +1** (bảng cũ +60, +0), như nhau cho dòng chính và phụ, mọi loại món. Đã sửa
+  bảng: sinh lực +7 320, +8 385; chí mạng +7 5; bậc 101 sinh lực +7 384, +8 462, chí mạng +7 5. Khoảng sinh lực Giày bậc
+  51 nới trần 215 → 228 (gốc của Giày Anh Hùng đo được). Test: `builtin_plus_table_matches_the_measured_tier_51_items`.
 - **Gói ItemDetail** (150): client hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã, tên, phần gốc
   đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Bag, Equipment không đổi byte nào. Hỏi giá nâng cấp
   (SmithQuote) thì server gửi thêm **UpgradePreview** (151): cùng bố cục, chỉ số món ở cấp sau, để cửa sổ Nâng cấp
@@ -141,8 +148,30 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   gửi trong `s2c/1258`) và không có hệ số phẩm chất (chỉ màu: Thường #0b1b59, Hiếm #0f7a24, Quý #1565c0, Sử Thi
   #8e24aa). `x`: "Đúng hệ nhân vật: +x% chỉ số trang bị" (chỉ thấy x = 5 ở một Nhẫn Thái Cực chế tạo, Quý; mọi đồ rơi
   x = 0); `y`, `z`: bộ cùng hệ "Đủ l món: +y% tấn công, +z% sinh lực" (l = 4 trong `s2c/1259`); `B`, `C`: bậc bộ thứ
-  hai (m = 6); `A`: mã bộ có tên. Chưa thấy `y`, `z`, `B`, `C` khác 0 trên đồ thật: server này chưa làm thưởng
-  đúng hệ và thưởng bộ.
+  hai (m = 6); `A`: mã bộ có tên. Chưa thấy `y`, `z`, `B`, `C` khác 0 trên đồ thật. Server: [thưởng đúng hệ và bộ cùng
+  hệ](#thưởng-đúng-hệ-và-bộ-cùng-hệ).
+
+## Thưởng đúng hệ và bộ cùng hệ
+
+Code: `gear::element_match_percent`, `gear::match_bonus`, `gear::active_set`, `gear::bonus`; áp vào `stats::of`. Cấu hình
+trong `[gear]` của `world.toml`.
+
+- **Đúng hệ nhân vật** ("+x% chỉ số trang bị"): món đang mặc cùng hệ với nhân vật thì mỗi dòng của món cộng thêm x% tổng
+  dòng đó (gốc + cường hoá, làm tròn), trước khi tính chỉ số theo hệ, nên thân pháp, cường lực… của món cũng được nhân
+  lên qua công thức. x theo phẩm chất: `element_match_percent = [0, 0, 5, 5]` (Thường, Hiếm, Quý, Sử Thi). Đo: x = 0 trên
+  mọi đồ Hiếm, 5 trên một Nhẫn Thái Cực chế tạo phẩm Quý [Đo bản ghi]; Thường, Sử Thi [Đoán].
+- **Bộ cùng hệ** (`[[gear.sets]]`): mặc đủ `need` món cùng một hệ (bất kỳ hệ nào), còn độ bền, phẩm chất ≥ `min_quality`,
+  thì tấn công và HP tối đa cuối cùng của nhân vật thêm `attack_percent`, `hp_percent` % (làm tròn xuống). Nhiều bậc thì
+  lấy bậc cao nhất đạt được, không cộng dồn. Mặc định một bậc: 4 món, +8% tấn công, +8% HP, từ phẩm chất Quý.
+  - Số 4 món, 8% và 8% theo Cẩm nang ("Đủ 4 món cùng hệ thì được thêm +8% tấn công và +8% sinh lực").
+  - **Chỉ từ Quý** là [Đoán] để khớp số đo: một nhân vật Lôi cấp 121 mặc 6 món Lôi phẩm Hiếm có Tấn công 655, P.Thủ
+    444, Chính xác 1.845, Né tránh 922, HP 1.003, khớp đúng công thức **không** thưởng gì [Đo MN1, 30/11; test
+    `a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare_gear`], và mọi bản ghi đồ Hiếm có
+    y = z = 0.
+  - Bậc 6 món (`B`, `C` của bản ghi) chưa biết số, chưa khai; thêm một `[[gear.sets]]` với `need = 6` khi đo được.
+- **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
+  món đó tính vào (số món, % tấn công, % HP), số món cùng hệ đang mặc, bộ của hệ đó có đang chạy không. Client dùng để
+  vẽ "Đúng hệ nhân vật: +x%" và "Bộ cùng hệ (n/4)" như popup của game gốc.
 
 Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dùng được chưa: [item-catalog.md](item-catalog.md).
 

@@ -2,7 +2,7 @@
 
 use game_core::gear;
 
-use crate::packets::gear::detail_body;
+use crate::packets::gear::{bonus_body, detail_body};
 use crate::prelude::*;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -21,12 +21,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     }
     let mut found = None;
     act(w, shared, conn, peer, |cat, p, _| {
-        found = Some(gear::detail(cat, p, place, slot)?);
+        let d = gear::detail(cat, p, place, slot)?;
+        let b = gear::bonus(cat, p, &d);
+        found = Some((d, b));
         Ok(())
     })
     .await?;
-    if let Some(d) = found {
+    if let Some((d, b)) = found {
         send(w, s2c::ITEM_DETAIL, &detail_body(&shared.cat(), &d)).await?;
+        send(w, s2c::GEAR_BONUS, &bonus_body(&b)).await?;
     }
     Ok(())
 }

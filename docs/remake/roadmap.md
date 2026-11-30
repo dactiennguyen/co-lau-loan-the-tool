@@ -176,6 +176,5 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - Công thức chỉ số, sát thương, bảng EXP, luật thua trận là số đo trên game gốc. Kỹ năng là 27 kỹ năng của game gốc; 13 bản đồ thường và nhiệm vụ 2–45 là của game gốc. Còn tạm: 4 vật phẩm (bình, kiếm gỗ, áo vải) và hàng của Lái Buôn, chỗ đứng của quái trong `world.toml` (quái theo thang thật nhưng tên và số do project đặt), tốc độ đi.
 - Bộ mẫu nhỏ cho test ở `game-server/tests/sample-world.toml` (2 bản đồ, 3 nhiệm vụ); `data/world.toml` là thế giới thật sinh bằng `tools/world-from-data.py`.
 - Gói Bag gửi kèm tên vật phẩm; khi client có danh mục vật phẩm riêng thì chỉ cần gửi mã.
-- Sau trận và khi nhận quà boss, server vẫn gửi lại cả túi; các thao tác khác chỉ gửi các ô đổi.
 - Đồ trên đất chỉ ở trong bộ nhớ: tắt server là mất (game gốc cũng vậy).
 - Phải đứng gần NPC mới dùng Pháp sư, cửa hàng, Đổi lượng; game gốc cho làm ở bất cứ đâu trong M1.

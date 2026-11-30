@@ -771,4 +771,21 @@ fn gear_and_craft_packets() {
         items: vec![333],
     };
     check("CraftResult", &result_body(&c), "000a00010001010000014d");
+    let b = game_core::gear::Bonus {
+        place: 1,
+        slot: 7,
+        element: 4,
+        match_percent: 5,
+        match_active: true,
+        set_need: 4,
+        set_attack_percent: 8,
+        set_hp_percent: 8,
+        set_count: 3,
+        set_active: false,
+    };
+    check(
+        "GearBonus",
+        &super::gear::bonus_body(&b),
+        "01070400050104000800080300",
+    );
 }

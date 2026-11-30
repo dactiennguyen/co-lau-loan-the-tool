@@ -85,6 +85,12 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .collect();
     assert_eq!(d.lines, want);
     assert!(d.lines.len() >= 2, "chính + phụ: {:?}", d.lines);
+    let b = gc::read_gear_bonus(find(&got, s2c::GEAR_BONUS)).unwrap();
+    assert_eq!(
+        (b.place, b.slot, b.element, b.match_percent, b.set_need),
+        (1, 7, 2, 5, 4),
+        "Sử Thi: đúng hệ 5%, tính vào bộ 4 món"
+    );
 
     let got = exchange(&mut r, &mut w, c2s::ITEM_DETAIL, &gc::item_detail(0, 0)).await;
     let d = gc::read_item_detail(find(&got, s2c::ITEM_DETAIL)).unwrap();
