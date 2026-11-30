@@ -270,3 +270,5 @@ MonoBehaviour:
     frost: {fileID: 2800000, guid: e2f5a4e48818b429fa7b4b9ff70339fd, type: 3}
   glowShader: {fileID: 4800000, guid: 8be9f101029f86c5a67bd0528a0df5c3, type: 3}
   fxShader: {fileID: 4800000, guid: 8770233f700992d183c27535d7828744, type: 3}
+  glint: {fileID: 21300000, guid: 4e3970824fd994c32987ff0329d902a2, type: 3}
+  starShader: {fileID: 4800000, guid: faf7dd4f5f114974a61b6fc19fc5c469, type: 3}

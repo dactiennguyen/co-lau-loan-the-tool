@@ -102,6 +102,7 @@ namespace Games.EditorTools
                     var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "CharacterCreateScreen", "LobbyScreen", "WorldScreen" };
                     list.AddRange(ScreenTypes().Select(t => t.Name).Where(n => !scripted.Contains(n)));
                 }
+                else if (x == "wfx-all") list.AddRange(WfxScreens());
                 else list.Add(x);
             }
             return list.Distinct().ToArray();
@@ -228,6 +229,8 @@ namespace Games.EditorTools
                     return await NpcAt(app, auth, npcName);
                 case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):
                     return await AttackAt(app, auth, attackName);
+                case var wfxName when wfxName.StartsWith("wfx"):
+                    return await WfxAt(app, auth, wfxName);
                 case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
                 case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):

@@ -1,7 +1,8 @@
 // Write games/Assets/Games/Resources/CharacterFxArt.asset: what the Unity rig draws around a map character besides its five layers
 // (docs/app/character-sprites.md#tên-và-thẻ, #hiệu-ứng-vũ-khí):
 //   - the name font (chelthm, the game's "chelthmsd14") and the 8 tag icons sq_tag_0..7 (com.mh.q.sqh.bB, s2c/1267);
-//   - every weapon effect wfx_<meta>.dat of games/Assets/GameAssets/vfx/world with its glow, near, fire, lightning, frost pages.
+//   - every weapon effect wfx_<meta>.dat of games/Assets/GameAssets/vfx/world with its glow, near, fire, lightning, frost pages;
+//   - the +16 flash star: slotfx_glint (com.mh.q.sqh.aj) and the additive shader Games/UI Weapon Star.
 //     The .dat files there are still encrypted like on the phone (docs/app/events/13-drops-items.md#giải-mã-asset), so the JSON is
 //     decoded here (decodeAsset) and stored minified in the asset.
 //   node --experimental-strip-types src/cli/export-character-fx.ts
@@ -41,7 +42,9 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   '  tags:', ...tags,
   '  weapons:', ...weapons,
   `  glowShader: ${ref(SHADER, join(shaders, 'UiWeaponGlow.shader'))}`,
-  `  fxShader: ${ref(SHADER, join(shaders, 'UiWeaponFx.shader'))}`, ''].join('\n');
+  `  fxShader: ${ref(SHADER, join(shaders, 'UiWeaponFx.shader'))}`,
+  `  glint: ${ref(SPRITE, join(assets, 'unclassified/slotfx_glint.png'))}`,
+  `  starShader: ${ref(SHADER, join(shaders, 'UiWeaponStar.shader'))}`, ''].join('\n');
 writeFileSync(join(resources, 'CharacterFxArt.asset'), asset);
 if (!existsSync(join(resources, 'CharacterFxArt.asset.meta')))
   writeFileSync(join(resources, 'CharacterFxArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-CharacterFxArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);

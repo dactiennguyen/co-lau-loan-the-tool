@@ -33,4 +33,23 @@ namespace Games.Core.Specs
 
         public const int DefaultArtScale = 2, DefaultNearStep = 10;
     }
+
+    // docs/app/character-sprites.md#sao-16
+    public static class WeaponStarSpec
+    {
+        public const double TickSeconds = 0.04;
+        public const long TickWrap = 900000;
+
+        public const float DefaultRayTimesSize = 2.2f, DefaultSmallRayBoost = 1f, DefaultTurnDeg = 0f;
+
+        public const float SizeFloor = 0.35f, SizeGain = 0.65f;
+        public const float DotAlpha = 0.7f, RayAlpha = 1.6f;
+        public const float RayThickness = 4f, CrossTurnDeg = 90f;
+
+        public const int DotTexSize = 64;
+        public const float DotHalf = 32f, DotCore = 12.8f, DotSoftness = 4.608f, DotEdgeGain = 4f;
+
+        public const int RayTexWidth = 128, RayTexHeight = 16;
+        public const float RayHalfHeight = 8f, RayGaussDiv = -15.68f, RayInvHalfWidth = 0.015625f, RayPeak = 0.68f, RayPower = 1.5f;
+    }
 }

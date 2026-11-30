@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Specs;
 using Games.UI.Specs;
@@ -9,23 +10,34 @@ namespace Games.UI
     sealed class WeaponFxView
     {
         readonly CharacterFxArt _art;
-        readonly FxQuad _glow, _element;
-        readonly Material _glowMaterial, _fxMaterial;
+        readonly FxQuad _glow, _element, _starDot, _starRay, _starGlint;
+        readonly Material _glowMaterial, _fxMaterial, _starMaterial;
         WfxSheet _sheet;
         CharacterFxArt.Weapon _weapon;
         int _code;
+
+        static Texture2D _dotTexture, _rayTexture;
 
         public WeaponFxView(RectTransform canvas, CharacterFxArt art, int weaponSibling)
         {
             _art = art;
             _glow = FxQuad.Create("WeaponGlow", canvas);
             _element = FxQuad.Create("WeaponFx", canvas);
+            _starDot = FxQuad.Create("WeaponStarHalo", canvas);
+            _starRay = FxQuad.Create("WeaponStarRays", canvas);
+            _starGlint = FxQuad.Create("WeaponStarGlint", canvas);
             _glow.transform.SetSiblingIndex(weaponSibling);
             _element.transform.SetSiblingIndex(weaponSibling + WeaponFxViewSpec.ElementSiblingOffset);
+            int star = weaponSibling + WeaponFxViewSpec.ElementSiblingOffset + 1;
+            _starDot.transform.SetSiblingIndex(star);
+            _starRay.transform.SetSiblingIndex(star + 1);
+            _starGlint.transform.SetSiblingIndex(star + 2);
             if (art != null && art.glowShader != null) _glowMaterial = new Material(art.glowShader) { name = "WeaponGlow" };
             if (art != null && art.fxShader != null) _fxMaterial = new Material(art.fxShader) { name = "WeaponFx" };
+            if (art != null && art.starShader != null) _starMaterial = new Material(art.starShader) { name = "WeaponStar" };
             _glow.material = _glowMaterial;
             _element.material = _fxMaterial;
+            _starDot.material = _starRay.material = _starGlint.material = _starMaterial;
             _element.uv1 = true;
             Hide();
         }
@@ -42,20 +54,30 @@ namespace Games.UI
         {
             _glow.Clear();
             _element.Clear();
+            HideStar();
+        }
+
+        void HideStar()
+        {
+            _starDot.Clear();
+            _starRay.Clear();
+            _starGlint.Clear();
         }
 
         public void Release(System.Action<Object> free)
         {
             if (_glowMaterial != null) free(_glowMaterial);
             if (_fxMaterial != null) free(_fxMaterial);
+            if (_starMaterial != null) free(_starMaterial);
         }
 
         static readonly Vector2[] CornerBuf = new Vector2[4], UvBuf = new Vector2[4], PosBuf = new Vector2[4], NearBuf = new Vector2[4];
+        static readonly Vector2[] FullUv = { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) };
         static readonly int[] RectBuf = new int[4];
         static readonly int NearTexId = Shader.PropertyToID(WeaponFxViewSpec.NearTexProperty), NearRectId = Shader.PropertyToID(WeaponFxViewSpec.NearRectProperty),
             EdgeId = Shader.PropertyToID(WeaponFxViewSpec.EdgeProperty);
 
-        public void Place(int sub, float dx, float dy, int w, int h, double seconds)
+        public void Place(int sub, float dx, float dy, int w, int h, double seconds, bool mirrored)
         {
             int tier = WeaponFx.TierOf(_code);
             if (_sheet == null || _weapon == null || tier == 0 || sub < 0 || sub >= _sheet.Subs.Count)
@@ -68,13 +90,18 @@ namespace Games.UI
             {
                 uint rgb = WeaponFxSpec.TierColors[tier];
                 float alpha = WeaponFx.GlowAlpha(tier, (int)(seconds * WeaponFxSpec.PulseFps));
-                var color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, (byte)Mathf.RoundToInt(alpha * 255));
                 float gx = dx - _sheet.GlowPad, gy = dy - _sheet.GlowPad;
                 _glow.texture = _weapon.glow;
-                _glow.SetQuad(Corners(gx, gy, s.Glow[2], s.Glow[3], null, CornerBuf), Uv(_weapon.glow, s.Glow, UvBuf), null, color);
+                _glow.SetQuad(Corners(gx, gy, s.Glow[2], s.Glow[3], null, CornerBuf), Uv(_weapon.glow, s.Glow, UvBuf), null, Tint(rgb, alpha));
             }
             else _glow.Clear();
 
+            PlaceElement(s, sub, tier, dx, dy, seconds);
+            PlaceStar(s, dx, dy, seconds, mirrored);
+        }
+
+        void PlaceElement(WfxSub s, int sub, int tier, float dx, float dy, double seconds)
+        {
             int e = WeaponFx.ElementOf(_code);
             Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? _weapon.Page(WeaponFxSpec.Elements[e]) : null;
             int loopFrame = (int)(seconds * WeaponFxSpec.LoopFps);
@@ -103,6 +130,89 @@ namespace Games.UI
             _element.SetQuad(pos, Uv(page, RectBuf, UvBuf), near, Color.white);
         }
 
+        void PlaceStar(WfxSub s, float dx, float dy, double seconds, bool mirrored)
+        {
+            WfxStar star = _sheet.Star;
+            Sprite glint = _art.glint;
+            if (!WeaponFx.Flash(_code) || star == null || s.Flash == null || s.Flash.Length == 0 || glint == null || _starMaterial == null)
+            {
+                HideStar();
+                return;
+            }
+            EnsureStarTextures();
+            _starDot.texture = _dotTexture;
+            _starRay.texture = _rayTexture;
+            _starGlint.texture = glint.texture;
+            _starDot.Begin();
+            _starRay.Begin();
+            _starGlint.Begin();
+            Rect gr = glint.textureRect;
+            float tw = glint.texture.width, th = glint.texture.height;
+            var glintUv = new[]
+            {
+                new Vector2(gr.xMin / tw, gr.yMax / th), new Vector2(gr.xMax / tw, gr.yMax / th),
+                new Vector2(gr.xMax / tw, gr.yMin / th), new Vector2(gr.xMin / tw, gr.yMin / th),
+            };
+            float time = WeaponFx.StarTime(seconds), unit = _sheet.ArtScale, spin = mirrored ? -1f : 1f;
+            Color32 halo = Tint(star.HaloOf(WeaponFx.ElementOf(_code)), 1), rays = Tint(star.Rgb, 1);
+            foreach (WfxFlash pt in s.Flash)
+            {
+                float phase = WeaponFx.StarPhase(time, pt.Delay, star.Period, star.Duration);
+                if (!(phase > 0)) continue;
+                float pulse = WeaponFx.StarPulse(phase);
+                float size = WeaponFx.StarSize(star.Size, pt.Scale, pulse);
+                float turn = WeaponFx.StarTurn(phase, star) * spin;
+                float ray = WeaponFx.StarRayLength(size, star, pt.Scale);
+                var center = new Vector2(dx + pt.X, dy + pt.Y);
+                halo.a = WeaponFx.Alpha8(WeaponFx.StarDotAlpha(pulse));
+                _starDot.AddQuad(Box(center, size * unit, size * unit, 0, CornerBuf), FullUv, halo);
+                rays.a = WeaponFx.Alpha8(WeaponFx.StarRayAlpha(pulse));
+                float half = WeaponStarSpec.RayThickness / 2 * unit;
+                _starRay.AddQuad(Box(center, ray / 2 * unit, half, turn, CornerBuf), FullUv, rays);
+                _starRay.AddQuad(Box(center, ray / 2 * unit, half, turn + WeaponStarSpec.CrossTurnDeg * spin, CornerBuf), FullUv, rays);
+                rays.a = WeaponFx.Alpha8(pulse);
+                _starGlint.AddQuad(Box(center, size / 2 * unit, size / 2 * unit, turn, CornerBuf), glintUv, rays);
+            }
+            _starDot.End();
+            _starRay.End();
+            _starGlint.End();
+        }
+
+        static void EnsureStarTextures()
+        {
+            if (_dotTexture == null) _dotTexture = AlphaTexture("WeaponStarDot", WeaponStarSpec.DotTexSize, WeaponStarSpec.DotTexSize, WeaponFx.StarDot);
+            if (_rayTexture == null) _rayTexture = AlphaTexture("WeaponStarRay", WeaponStarSpec.RayTexWidth, WeaponStarSpec.RayTexHeight, WeaponFx.StarRay);
+        }
+
+        static Texture2D AlphaTexture(string name, int w, int h, System.Func<int, int, float> value)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[(h - 1 - y) * w + x] = new Color32(255, 255, 255, WeaponFx.Alpha8(value(x, y)));
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        static Color32 Tint(uint rgb, float alpha) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, WeaponFx.Alpha8(alpha));
+
+        static Vector2[] Box(Vector2 c, float hx, float hy, float degrees, Vector2[] o)
+        {
+            float r = degrees * Mathf.Deg2Rad, cos = Mathf.Cos(r), sin = Mathf.Sin(r);
+            o[0] = new Vector2(-hx, -hy); o[1] = new Vector2(hx, -hy); o[2] = new Vector2(hx, hy); o[3] = new Vector2(-hx, hy);
+            for (int i = 0; i < 4; i++)
+                o[i] = new Vector2(c.x + o[i].x * cos + o[i].y * sin, c.y - o[i].x * sin + o[i].y * cos);
+            return o;
+        }
+
         static Vector2[] Corners(float x, float y, float w, float h, float[] a, Vector2[] c)
         {
             c[0] = new Vector2(x, y); c[1] = new Vector2(x + w, y); c[2] = new Vector2(x + w, y + h); c[3] = new Vector2(x, y + h);
@@ -122,12 +232,18 @@ namespace Games.UI
 
         sealed class FxQuad : MaskableGraphic
         {
+            struct Quad
+            {
+                public Vector2 P0, P1, P2, P3, U0, U1, U2, U3, N0, N1, N2, N3;
+                public Color32 Tint;
+                public bool HasNear;
+            }
+
             public Texture texture;
             public bool uv1;
-            readonly Vector2[] _pos = new Vector2[4], _uv = new Vector2[4], _nearUv = new Vector2[4];
-            bool _shown, _hasNear;
+            readonly List<Quad> _quads = new List<Quad>();
+            bool _shown;
             Texture _lastTexture;
-            Color32 _tint;
 
             public static FxQuad Create(string name, RectTransform parent)
             {
@@ -148,16 +264,31 @@ namespace Games.UI
             {
                 if (!_shown) return;
                 _shown = false;
+                _quads.Clear();
                 SetVerticesDirty();
             }
 
-            public void SetQuad(Vector2[] corners, Vector2[] uvs, Vector2[] near, Color32 color)
+            public void Begin() => _quads.Clear();
+
+            public void AddQuad(Vector2[] corners, Vector2[] uvs, Color32 color, Vector2[] near = null)
             {
-                System.Array.Copy(corners, _pos, 4);
-                System.Array.Copy(uvs, _uv, 4);
-                _hasNear = near != null;
-                if (_hasNear) System.Array.Copy(near, _nearUv, 4);
-                _tint = color;
+                _quads.Add(new Quad
+                {
+                    P0 = corners[0], P1 = corners[1], P2 = corners[2], P3 = corners[3],
+                    U0 = uvs[0], U1 = uvs[1], U2 = uvs[2], U3 = uvs[3],
+                    N0 = near?[0] ?? default, N1 = near?[1] ?? default, N2 = near?[2] ?? default, N3 = near?[3] ?? default,
+                    Tint = color,
+                    HasNear = near != null,
+                });
+            }
+
+            public void End()
+            {
+                if (_quads.Count == 0)
+                {
+                    Clear();
+                    return;
+                }
                 _shown = true;
                 Canvas c = canvas;
                 if (uv1 && c != null) c.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
@@ -169,22 +300,38 @@ namespace Games.UI
                 SetVerticesDirty();
             }
 
+            public void SetQuad(Vector2[] corners, Vector2[] uvs, Vector2[] near, Color32 color)
+            {
+                Begin();
+                AddQuad(corners, uvs, color, near);
+                End();
+            }
+
             protected override void OnPopulateMesh(VertexHelper vh)
             {
                 vh.Clear();
                 if (!_shown) return;
                 float z = rectTransform.parent is RectTransform p && p.sizeDelta.x > 0 ? p.sizeDelta.x / SpriteSpec.CanvasWidth : 1f;
-                for (int i = 0; i < 4; i++)
+                foreach (Quad q in _quads)
                 {
-                    UIVertex v = UIVertex.simpleVert;
-                    v.position = new Vector3(_pos[i].x * z, -_pos[i].y * z);
-                    v.color = _tint;
-                    v.uv0 = _uv[i];
-                    if (_hasNear) v.uv1 = _nearUv[i];
-                    vh.AddVert(v);
+                    int start = vh.currentVertCount;
+                    Add(vh, q.P0, q.U0, q.N0, q, z);
+                    Add(vh, q.P1, q.U1, q.N1, q, z);
+                    Add(vh, q.P2, q.U2, q.N2, q, z);
+                    Add(vh, q.P3, q.U3, q.N3, q, z);
+                    vh.AddTriangle(start, start + 1, start + 2);
+                    vh.AddTriangle(start + 2, start + 3, start);
                 }
-                vh.AddTriangle(0, 1, 2);
-                vh.AddTriangle(2, 3, 0);
+            }
+
+            static void Add(VertexHelper vh, Vector2 pos, Vector2 uv, Vector2 near, Quad q, float z)
+            {
+                UIVertex v = UIVertex.simpleVert;
+                v.position = new Vector3(pos.x * z, -pos.y * z);
+                v.color = q.Tint;
+                v.uv0 = uv;
+                if (q.HasNear) v.uv1 = near;
+                vh.AddVert(v);
             }
         }
     }

@@ -219,7 +219,7 @@ namespace Games.UI
             int k = Mathf.Min(s, steps.Length - 1);
             Sprite sprite = steps[k];
             Vector2 at = p.Positions[_motion][k];
-            _fx.Place(p.Frames[_motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t);
+            _fx.Place(p.Frames[_motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t, FacingRight);
         }
 
         Part Get(int id)

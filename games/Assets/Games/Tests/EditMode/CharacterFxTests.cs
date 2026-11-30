@@ -57,7 +57,8 @@ namespace Games.Tests
  ""reach"": {""1"": 4.94, ""2"": 11.28, ""3"": 11.99, ""4"": 14.8},
  ""nearStep"": 10, ""glowPad"": 8, ""nearPad"": 52,
  ""subs"": [
-  {""glow"": [64, 244, 160, 76], ""near"": [152, 332, 248, 164], ""mode"": ""loop"", ""affine"": [1.0, -0.0, 0.0, 0.0, 1.0, 0.0], ""flash"": []},
+  {""glow"": [64, 244, 160, 76], ""near"": [152, 332, 248, 164], ""mode"": ""loop"", ""affine"": [1.0, -0.0, 0.0, 0.0, 1.0, 0.0],
+   ""flash"": [{""x"": 53.0, ""y"": 26.0, ""scale"": 0.65, ""delay"": 0.0}, {""x"": 27.0, ""y"": 41.0, ""scale"": 0.55, ""delay"": 0.12}, {""x"": 1.0, ""y"": 56.0, ""scale"": 1.0, ""delay"": 0.24}]},
   {""glow"": [225, 244, 130, 76], ""near"": [401, 332, 218, 164], ""mode"": ""loop"", ""affine"": [-1.00423, -0.0, 113.88999, -0.0, 1.00423, 0.00364]},
   {""glow"": [1, 1, 180, 242], ""near"": [1, 1, 268, 330], ""mode"": ""smear"", ""affine"": null, ""flash"": null}
  ],
@@ -68,7 +69,9 @@ namespace Games.Tests
    ""smear"": {""2"": {""1"": {""rect"": [695, 1, 176, 239], ""origin"": [-9.46, -7.19]}}}
   }
  },
- ""flashStar"": {""image"": ""slotfx_glint (docs/slot-fx-kit, white star)"", ""halo"": {""fire"": [255, 150, 50]}, ""level"": 16}
+ ""flashStar"": {""image"": ""slotfx_glint (docs/slot-fx-kit, white star)"", ""rgb"": [255, 246, 224], ""periodSec"": 2.4, ""durSec"": 0.5,
+  ""sizeLogical"": 46, ""rayTimesSize"": 2.2, ""smallRayBoost"": 1.4, ""turnDeg"": 45,
+  ""halo"": {""fire"": [255, 150, 50], ""lightning"": [150, 140, 255], ""frost"": [150, 220, 255]}, ""band"": 4, ""level"": 16}
 }";
 
         [Test]
@@ -94,6 +97,86 @@ namespace Games.Tests
             Assert.AreEqual(695, smear.X, "khung smear riêng của khung vũ khí 2");
             Assert.IsFalse(s.TryFrame("fire", 2, 0, 0, out _), "bậc không có trong file");
             Assert.IsFalse(s.TryFrame("frost", 1, 0, 0, out _));
+        }
+
+        [Test]
+        public void Every_plus_level_maps_to_its_glow_colour_pulse_element_and_star()
+        {
+            uint[] colour = { 0, 0, 0, 0, 0, 0x46B0FF, 0x46B0FF, 0x46B0FF, 0x46B0FF, 0xC864FF, 0xC864FF, 0xC864FF, 0xC864FF, 0xFFB028, 0xFFB028, 0xFF562E, 0xFF562E };
+            float[] steady = { 0, 0, 0, 0, 0, 0.56f, 0.56f, 0.56f, 0.56f, 0.64f, 0.64f, 0.64f, 0.64f, 0.72f, 0.72f, 0.8f, 0.8f };
+            for (int level = 0; level <= 16; level++)
+            {
+                int code = WeaponFx.Code(level, 1);
+                int tier = WeaponFx.TierOf(code);
+                Assert.AreEqual(colour[level], WeaponFxSpec.TierColors[tier], $"+{level} màu quầng");
+                bool pulses = level >= 13;
+                Assert.AreEqual(steady[level] * (pulses ? WeaponFxSpec.Pulse[0] : 1f), WeaponFx.GlowAlpha(tier, 0), 1e-5, $"+{level} độ đục bước 0");
+                Assert.AreEqual(steady[level] * (pulses ? WeaponFxSpec.Pulse[36] : 1f), WeaponFx.GlowAlpha(tier, 36), 1e-5, $"+{level} độ đục bước 36");
+                Assert.AreEqual(level >= 5 ? 0 : -1, WeaponFx.ElementOf(code), $"+{level} vòng hệ");
+                Assert.AreEqual(level == 16, WeaponFx.Flash(code), $"+{level} sao");
+            }
+            Assert.AreEqual(WeaponFx.TierOf(WeaponFx.Code(15, 2)), WeaponFx.TierOf(WeaponFx.Code(16, 2)), "+15 và +16 cùng bậc, +16 thêm sao");
+            Assert.AreNotEqual(WeaponFx.TierOf(WeaponFx.Code(6, 2)), WeaponFx.TierOf(WeaponFx.Code(15, 2)));
+        }
+
+        [Test]
+        public void Flash_star_window_size_rays_and_turn_follow_sqh_and_sqg_b()
+        {
+            Assert.AreEqual(98.68f, WeaponFx.StarTime(98.7), 1e-4, "tick 40 ms × 0,04");
+            Assert.AreEqual(0.04f, WeaponFx.StarTime(900000 * 0.04 + 0.05), 1e-4, "vòng 900000 tick");
+            Assert.AreEqual(0.6f, WeaponFx.StarPhase(98.7f, 0f, 2.4f, 0.5f), 1e-3);
+            Assert.AreEqual(0.36f, WeaponFx.StarPhase(98.7f, 0.12f, 2.4f, 0.5f), 1e-3);
+            Assert.AreEqual(-1f, WeaponFx.StarPhase(100f, 0f, 2.4f, 0.5f), "ngoài 0,5 s đầu của chu kỳ 2,4 s");
+            Assert.AreEqual(0.2f, WeaponFx.StarPhase(0.1f, 0f, 2.4f, 0.5f), 1e-5);
+            Assert.AreEqual(0.1f, WeaponFx.StarPhase(0.1f, 2.45f, 2.4f, 0.5f), 1e-4, "dư âm cộng chu kỳ");
+            Assert.AreEqual(1f, WeaponFx.StarPulse(0.5f), 1e-6);
+            Assert.AreEqual(0f, WeaponFx.StarPulse(-1f));
+            Assert.AreEqual(46f * 0.65f * 0.35f, WeaponFx.StarSize(46, 0.65f, 0), 1e-4);
+            Assert.AreEqual(46f, WeaponFx.StarSize(46, 1f, 1), 1e-4);
+
+            WfxStar star = WfxSheet.Parse(Wfx).Star;
+            Assert.AreEqual(10f * 2.2f * 1.4f, WeaponFx.StarRayLength(10, star, 0.55f), 1e-4, "sao nhỏ: tia dài thêm smallRayBoost");
+            Assert.AreEqual(10f * 2.2f, WeaponFx.StarRayLength(10, star, 1f), 1e-4);
+            Assert.AreEqual(22.5f, WeaponFx.StarTurn(0.5f, star), 1e-4);
+            Assert.AreEqual(0.7f, WeaponFx.StarDotAlpha(1f), 1e-6);
+            Assert.AreEqual(1f, WeaponFx.StarRayAlpha(0.7f), 1e-6, "min(1, 1,6k)");
+            Assert.AreEqual(0.8f, WeaponFx.StarRayAlpha(0.5f), 1e-6);
+        }
+
+        [Test]
+        public void Flash_star_textures_are_the_generated_disc_and_ray_of_sqg_a_and_b()
+        {
+            Assert.AreEqual(1f / (1f + (float)System.Math.Exp((0.7071 - 12.8) / 4.608)), WeaponFx.StarDot(31, 31), 1e-4, "tâm");
+            Assert.AreEqual(0f, WeaponFx.StarDot(0, 0), 1e-6, "góc ngoài bán kính 32");
+            Assert.Greater(WeaponFx.StarDot(31, 20), WeaponFx.StarDot(31, 5));
+            Assert.AreEqual(0.68f * (float)System.Math.Exp(-0.25 / 15.68) * (float)System.Math.Pow(1 - 0.5 / 64, 1.5), WeaponFx.StarRay(63, 7), 1e-4);
+            Assert.AreEqual(WeaponFx.StarRay(10, 3), WeaponFx.StarRay(117, 12), 1e-6, "đối xứng hai trục");
+            Assert.AreEqual(255, WeaponFx.Alpha8(1.2f));
+            Assert.AreEqual(128, WeaponFx.Alpha8(0.5f), "Math.round(127,5)");
+        }
+
+        [Test]
+        public void Flash_star_and_flash_points_are_read_from_the_wfx_file_like_sqj_c()
+        {
+            var s = WfxSheet.Parse(Wfx);
+            WfxStar star = s.Star;
+            Assert.IsNotNull(star);
+            Assert.AreEqual(0xFFF6E0u, star.Rgb);
+            Assert.AreEqual(2.4f, star.Period, 1e-6);
+            Assert.AreEqual(0.5f, star.Duration, 1e-6);
+            Assert.AreEqual(46f, star.Size, 1e-6);
+            Assert.AreEqual(1.4f, star.SmallRayBoost, 1e-6);
+            Assert.AreEqual(45f, star.TurnDeg, 1e-6);
+            Assert.AreEqual(0xFF9632u, star.HaloOf(0), "quầng lửa");
+            Assert.AreEqual(0x968CFFu, star.HaloOf(1));
+            Assert.AreEqual(0x96DCFFu, star.HaloOf(2));
+            Assert.AreEqual(star.Rgb, star.HaloOf(-1), "không hệ: màu sao");
+            Assert.AreEqual(3, s.Subs[0].Flash.Length);
+            Assert.AreEqual(0.24f, s.Subs[0].Flash[2].Delay, 1e-6);
+            Assert.AreEqual(56f, s.Subs[0].Flash[2].Y, 1e-6);
+            Assert.IsNull(s.Subs[1].Flash);
+            Assert.IsNull(s.Subs[2].Flash, "khung smear không có sao");
+            Assert.IsNull(WfxSheet.Parse(@"{""subs"": [], ""flashStar"": {""level"": 16}}").Star, "thiếu periodSec");
         }
 
         [Test]

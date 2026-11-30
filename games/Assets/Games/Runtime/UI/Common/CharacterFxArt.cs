@@ -33,6 +33,10 @@ namespace Games.UI
         public Shader glowShader;
         [Tooltip("Games/UI Weapon Fx")]
         public Shader fxShader;
+        [Tooltip("slotfx_glint (com.mh.q.sqh.aj): ngôi sao của sao +16")]
+        public Sprite glint;
+        [Tooltip("Games/UI Weapon Star")]
+        public Shader starShader;
 
         Dictionary<int, Weapon> _byId;
         readonly Dictionary<int, WfxSheet> _parsed = new Dictionary<int, WfxSheet>();

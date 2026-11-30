@@ -35,6 +35,64 @@ namespace Games.Core.Art
         public static float Edge(float reach, float nearStep) => WeaponFxSpec.EdgeMax - reach * nearStep;
 
         public static float Keep(float near255, float edge) => Math.Max(0f, Math.Min(1f, (near255 - edge + WeaponFxSpec.KeepSoft) / WeaponFxSpec.KeepWidth));
+
+        public static float StarTime(double seconds) =>
+            (float)((long)Math.Floor(seconds / WeaponStarSpec.TickSeconds + 1e-6) % WeaponStarSpec.TickWrap * WeaponStarSpec.TickSeconds);
+
+        public static float StarPhase(float time, float delay, float period, float duration)
+        {
+            float u = (time - delay) % period;
+            if (u < 0) u += period;
+            float p = u / duration;
+            return p < 1 ? p : -1;
+        }
+
+        public static float StarPulse(float phase) => phase >= 0 ? (float)Math.Sin(phase * Math.PI) : 0f;
+
+        public static float StarSize(float size, float scale, float pulse) => size * scale * (pulse * WeaponStarSpec.SizeGain + WeaponStarSpec.SizeFloor);
+
+        public static float StarRayLength(float starSize, WfxStar star, float scale) => starSize * star.RayTimesSize * (scale < 1 ? star.SmallRayBoost : 1f);
+
+        public static float StarTurn(float phase, WfxStar star) => phase * star.TurnDeg;
+
+        public static float StarDotAlpha(float pulse) => pulse * WeaponStarSpec.DotAlpha;
+
+        public static float StarRayAlpha(float pulse) => Math.Min(1f, pulse * WeaponStarSpec.RayAlpha);
+
+        public static float StarDot(int x, int y)
+        {
+            double r = Hypot(x + 0.5 - WeaponStarSpec.DotHalf, y + 0.5 - WeaponStarSpec.DotHalf);
+            float soft = (float)(1.0 / (Math.Exp((r - WeaponStarSpec.DotCore) / WeaponStarSpec.DotSoftness) + 1.0));
+            float fade = Math.Max(0f, 1f - (float)r / WeaponStarSpec.DotHalf);
+            return Math.Min(1f, fade * WeaponStarSpec.DotEdgeGain) * soft;
+        }
+
+        public static float StarRay(int x, int y)
+        {
+            float dy = y + 0.5f - WeaponStarSpec.RayHalfHeight;
+            float across = (float)Math.Exp(dy * dy / WeaponStarSpec.RayGaussDiv);
+            float along = Math.Max(0f, 1f - Math.Abs((x + 0.5f) * WeaponStarSpec.RayInvHalfWidth - 1f));
+            return WeaponStarSpec.RayPeak * across * (float)Math.Pow(along, WeaponStarSpec.RayPower);
+        }
+
+        public static byte Alpha8(float v) => (byte)Math.Floor(Math.Max(0f, Math.Min(1f, v)) * 255f + 0.5f);
+
+        static double Hypot(double a, double b) => Math.Sqrt(a * a + b * b);
+    }
+
+    public struct WfxFlash
+    {
+        public float X, Y, Scale, Delay;
+    }
+
+    public sealed class WfxStar
+    {
+        public uint Rgb;
+        public float Period, Duration, Size;
+        public float RayTimesSize = WeaponStarSpec.DefaultRayTimesSize, SmallRayBoost = WeaponStarSpec.DefaultSmallRayBoost, TurnDeg = WeaponStarSpec.DefaultTurnDeg;
+        public uint[] Halo = new uint[WeaponFxSpec.Elements.Length];
+
+        public uint HaloOf(int element) => element >= 0 && element < Halo.Length ? Halo[element] : Rgb;
     }
 
     public struct WfxFrame
@@ -49,6 +107,7 @@ namespace Games.Core.Art
         public int[] Glow = new int[4], Near = new int[4];
         public bool Smear;
         public float[] Affine;
+        public WfxFlash[] Flash;
     }
 
     public sealed class WfxSheet
@@ -57,6 +116,7 @@ namespace Games.Core.Art
         public float Length;
         public readonly float[] Reach = new float[WeaponFxSpec.MaxTier + 1];
         public readonly List<WfxSub> Subs = new List<WfxSub>();
+        public WfxStar Star;
         public readonly Dictionary<string, WfxElement> Elements = new Dictionary<string, WfxElement>();
 
         public sealed class WfxElement
@@ -114,6 +174,8 @@ namespace Games.Core.Art
                             sub.Affine = new float[6];
                             for (int i = 0; i < 6; i++) sub.Affine[i] = Json.ToFloat(af[i]);
                         }
+                        if (d.TryGetValue("flash", out object fl) && fl is List<object> points)
+                            sub.Flash = points.ConvertAll(ParseFlash).ToArray();
                     }
                     s.Subs.Add(sub);
                 }
@@ -137,7 +199,39 @@ namespace Games.Core.Art
                         }
                     s.Elements[kv.Key] = e;
                 }
+            if (root.TryGetValue("flashStar", out object fs) && fs is Dictionary<string, object> star) s.Star = ParseStar(star);
             return s;
+        }
+
+        static WfxStar ParseStar(Dictionary<string, object> d)
+        {
+            if (!d.ContainsKey("periodSec") || !d.ContainsKey("durSec") || !d.ContainsKey("sizeLogical")) return null;
+            var star = new WfxStar
+            {
+                Period = Json.Float(d, "periodSec"),
+                Duration = Json.Float(d, "durSec"),
+                Rgb = Rgb(d.TryGetValue("rgb", out object rgb) ? rgb : null),
+                Size = Json.Float(d, "sizeLogical"),
+                RayTimesSize = d.ContainsKey("rayTimesSize") ? Json.Float(d, "rayTimesSize") : WeaponStarSpec.DefaultRayTimesSize,
+                SmallRayBoost = d.ContainsKey("smallRayBoost") ? Json.Float(d, "smallRayBoost") : WeaponStarSpec.DefaultSmallRayBoost,
+                TurnDeg = d.ContainsKey("turnDeg") ? Json.Float(d, "turnDeg") : WeaponStarSpec.DefaultTurnDeg,
+            };
+            var halo = d.TryGetValue("halo", out object h) ? h as Dictionary<string, object> : null;
+            for (int i = 0; i < star.Halo.Length; i++)
+                star.Halo[i] = halo != null && halo.TryGetValue(WeaponFxSpec.Elements[i], out object c) ? Rgb(c) : 0;
+            return star;
+        }
+
+        static uint Rgb(object o)
+        {
+            if (!(o is List<object> l) || l.Count < 3) return 0;
+            return ((uint)Math.Round(Json.ToFloat(l[0])) & 0xFF) << 16 | ((uint)Math.Round(Json.ToFloat(l[1])) & 0xFF) << 8 | (uint)Math.Round(Json.ToFloat(l[2])) & 0xFF;
+        }
+
+        static WfxFlash ParseFlash(object o)
+        {
+            var d = o as Dictionary<string, object>;
+            return d == null ? default : new WfxFlash { X = Json.Float(d, "x"), Y = Json.Float(d, "y"), Scale = Json.Float(d, "scale"), Delay = Json.Float(d, "delay") };
         }
 
         static WfxFrame Frame(object o)

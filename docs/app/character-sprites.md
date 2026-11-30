@@ -310,7 +310,9 @@ Quầng sáng và vòng lửa/sét/băng quanh vũ khí không phải ảnh có 
 - Vẽ: `sqci.a(sql, x, y, lật, …)` (0x95b030) gọi `v = sqi.a(N)` một lần, rồi `sqg.a(O, v, H)`: có file của tấm vũ khí `O` (mã `.meta`) mới vẽ. Với lớp cuối (vũ khí):
   - trước lớp: `sqg.a(sql, O, v, khung, x, y, tỉLệ, lật)` (0x23337d8) vẽ quầng;
   - vẽ lớp vũ khí;
-  - sau lớp: `sqg.a(sql, O, v, khung, bước, …)` (0x23368dc) vẽ vòng hệ, rồi `sqg.b(…)` (0x2344080). Thân `sqg.b` chưa đọc; Unity chưa vẽ nó (Còn mở).
+  - sau lớp: `sqg.a(sql, khung, rộng, dx, dy, x, y, tỉLệ, lật)` (0x23368dc) vẽ vòng hệ, rồi `sqg.b(…)` cùng tham số (0x2344080) vẽ [sao +16](#sao-16).
+  - Tham số của `sqg.a2/a3/b4` (đọc thanh ghi ở đầu `sqg.b4`): `w3` = số khung (mục `subs`), `w4` = rộng khung, `w5` = dx, `w6` = dy, `s0`/`s1` = x/y, `s2` = tỉ lệ, `w7` = lật. `sqci.a` truyền cho chúng đúng gốc (`d11`, `d10`), tỉ lệ (`d12` = `s13`) và số khung (`sqbn.e[]`) mà nó dùng để vẽ lớp vũ khí (0x95f338). [Đo]
+  - `sqg.a(meta, mã, H)` (0x23315e4, `(III)Z`) chọn tấm và ghi các biến tĩnh: `i` (tấm `sqe`), `l` = `sqi.a(mã)` (bậc), `n` = `sqi.b(mã)` (bit sao), `m` = `sqi.c(mã)` (hệ), `k` = `sqj.a(m)` (khung hệ). [Đo JNI]
 
 **Dữ liệu `wfx_<meta>.dat`**
 
@@ -324,7 +326,9 @@ Có 35 tấm vũ khí có file: 80099…89999 và 400099…401199. Mỗi file JS
 | `elements.<hệ>.loop.<bậc>` | 12 khung `{rect, origin}`. `origin` là góc trên-trái của khung hiệu ứng so với góc trên-trái khung vũ khí, điểm ảnh ×2 |
 | `elements.<hệ>.smear.<khung>.<bậc>` | Khung smear |
 | `reach.<bậc>`, `nearStep` | Tầm với (đơn vị logic) và bước của ảnh độ gần. Ảnh độ gần là 255 ở thân vũ khí, giảm 5 mỗi điểm ảnh ×2 = 10 mỗi đơn vị |
-| `flashStar` | Sao lấp lánh ở cấp 16 (chu kỳ 2,4 s, sáng 0,5 s). Chưa làm |
+| `subs[i].flash` | Các điểm sao của khung: `{x, y, scale, delay}` → `sql(a, b, c, d)` (`sqj.b`). Khung smear không có |
+| `flashStar` | Sao +16 → `sqm` (`sqj.c` 0x236bcc4), xem [Sao +16](#sao-16) |
+| `bodyHold` | Đọc vào `sqj.h` (`sqj.a4` 0x2365e40) nhưng không hàm nào trên đường vẽ (`sqg.a1/a2/a3/b4`, `af.sqh.*`) đọc trường này (Còn mở) |
 
 **Quầng** (`sqg.a`, 0x23337d8) [Đo]
 - Màu: `batch.setColor(màu bậc, độ đục)`, rồi `draw(texture quầng, …)` với blend thường.
@@ -342,17 +346,74 @@ Có 35 tấm vũ khí có file: 80099…89999 và 400099…401199. Mỗi file JS
 
 - `u_edge` = 255 − nearStep × reach (`af.sqh.a(sqj, bậc)`, 0x235bd54). [Đo]
 - `sqfr.c` đếm tick 40 ms: Frida 30/11 thấy nó tăng 163 trong 6,48 s. Vậy vòng chạy 0,48 × 25 = 12 khung/giây, nhịp quầng 25 bước/giây. [Đo Frida]
-- Còn mở: màu đặt bằng `setColor(FFFF)` trước khi vẽ vòng hệ (sqg.a3 0x233c27c) chưa đọc; Unity vẽ màu trắng.
+- Màu: `sqg.a3` gọi `batch.setColor(1, 1, 1, 1)` ở 0x2341974 (bốn giá trị `0x3f800000` ghi ở 0x2341788–0x234179c) rồi `draw(TextureRegion, x, y, Affine2)`. Vòng hệ vẽ màu trắng, không pha màu bậc. (0x233c27c là `setRegion(FFFF)`, không phải `setColor`.) [Đo]
+
+<a id="bảng-cấp"></a>
+
+**Bảng cấp +0…+16** (`q.sqe.d`, `af.sqh.a/b/c/d`, `q.sqe.l/m`, `sqi.a`) [Đo]
+
+| Cấp | Bậc | Quầng: màu, độ đục | Nhịp quầng | Vòng hệ | Sao |
+|---|---|---|---|---|---|
+| +0…+4 | 0 | không vẽ gì (mã 0) | | | |
+| +5…+8 | 1 | 46B0FF, 0,7 × 0,8 = 0,56 | không (`l[2]` = F) | khung bậc 1, `reach[1]` | |
+| +9…+12 | 2 | C864FF, 0,64 | không (`l[3]` = F) | khung bậc 2, `reach[2]` | |
+| +13, +14 | 3 | FFB028, 0,72 × nhịp | có (`l[4]` = T): 0,85 → 1 → 0,7, 48 bước × 40 ms | khung bậc 3, `reach[3]` | |
+| +15 | 4 | FF562E, 0,8 × nhịp | có (`l[5]` = T) | khung bậc 4, `reach[4]` | |
+| +16 | 4 | như +15 | có | như +15 | có |
+
+Vòng hệ chỉ có khi vũ khí có hệ (lửa 1, sét 2, băng 4). Không hệ thì chỉ có quầng.
+
+**+6 so với +15** (cùng 83199, cùng hệ):
+- Quầng +6 xanh 46B0FF, đục 0,56, đứng yên. +15 đỏ cam FF562E, đục 0,8 × nhịp 0,7…1 (0,56…0,8), chu kỳ 48 tick = 1,92 s.
+- Vòng hệ +6 dùng 12 khung bậc 1, nhỏ (lửa khung 0: 151 × 65, gốc −4,25; −1,37), giữ điểm ảnh trong `reach[1]` = 4,94 đơn vị (`u_edge` = 255 − 10 × 4,94 = 205,6). +15 dùng khung bậc 4, to (168 × 88, gốc −22,91; −13,37), `reach[4]` = 14,8 (`u_edge` = 107). Ngọn lửa, tia sét, băng lan xa gấp ba.
+- Khung smear khi chém: +6 lấy `smear.<khung>.1` (khung 3: 176 × 239), +15 lấy `smear.<khung>.4` (252 × 300).
+- +16 khác +15 duy nhất ở sao.
+
+<a id="sao-16"></a>
+
+**Sao +16** (`af.sqg.b` 0x2344080, 38132 byte) [Đo pdg + JNI + hợp ngữ]
+
+Chỉ vẽ khi `sqg.n` (bit 5 của mã, tức cấp 16), tấm có `flashStar` (`sqj.k` ≠ null) và khung đang vẽ có điểm sao (`subs[khung].e`).
+
+- Dữ liệu `sqm(a, b, c, d, e, f, g, h)` đọc từ `flashStar` (`sqj.c`): `a` = `rgb` (FFF6E0, `sqj.d` = r << 16 | g << 8 | b), `b` = `periodSec` 2,4, `c` = `durSec` 0,5, `d` = `sizeLogical` 46, `e` = `rayTimesSize` (mặc định 2,2), `f` = `smallRayBoost` (mặc định 1, file 1,4), `g` = `turnDeg` (mặc định 0, file 45), `h` = `halo` theo thứ tự `af.sqh.a` (lửa FF9632, sét 968CFF, băng 96DCFF). `image`, `band`, `level` không được đọc.
+- `sqm.a(hệ)` (0x23626f4) = `h[hệ]` khi 0 ≤ hệ < 3, không thì `a`.
+- Giờ: T = `af.sqh.b(sqfr.c)` = (c mod 900000) × 0,04 giây (0x235af28).
+- Pha mỗi điểm: `af.sqh.a(T, delay, b, c)` (0x235afe4): u = fmod(T − delay, b), âm thì + b; p = u / c; trả p khi p < 1, không thì −1. Chỉ vẽ khi p > 0. Ba điểm của 83199 trễ 0; 0,12; 0,24 s, nên mỗi 2,4 s có một loạt sao chạy dọc lưỡi trong khoảng 0,74 s.
+- k = `af.sqh.a(p)` (0x235b1a8) = sin(π·p) (hằng π ở 0x5c7b58).
+- Cỡ = `af.sqh.a(d, scale, k)` (0x235b488) = d × scale × (0,65·k + 0,35), đơn vị logic (không nhân tỉ lệ vẽ).
+- Góc = p × g (độ, `[sp+0x50] × [sp+0x14]`, 0x2349b38).
+- Tâm: x = X + (lật ? dx + rộng − pt.x : dx + pt.x) × tỉLệ, y = Y + (dy + pt.y) × tỉLệ, rồi `sql.a(y, 0)` đổi sang trục GL.
+- Blend `setBlendFunctionSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE)` (cộng sáng), lưu và trả lại blend, màu cũ khi xong.
+- Mỗi điểm vẽ bốn lần, theo thứ tự:
+  1. Quầng: màu `sqm.a(sqg.m)`, đục 0,7·k; ảnh `sqg.q`; ô (x − cỡ, y − cỡ, 2·cỡ, 2·cỡ), góc 0.
+  2. Tia: màu `a`, đục min(1, 1,6·k); ảnh `sqg.r`; dài L = cỡ × e × (scale < 1 ? f : 1), dày 4; ô (x − L/2, y − 2, L, 4), gốc (L/2, 2), góc = góc.
+  3. Tia thứ hai: như trên, góc + 90 (`0x42b40000`, 0x2349e84).
+  4. Sao: màu `a`, đục k; ảnh `slotfx_glint` (`q.sqh.aj`, 8 × 8, `q.sqj.b(sqc)`); ô (x − cỡ/2, y − cỡ/2, cỡ, cỡ), góc = góc.
+- Ảnh tự dựng (`sqg.c()` 0x234d84c, `sqg.a(float[], rộng)` 0x234ed54 đổi giá trị v thành điểm ảnh trắng có alpha = round(255 × kẹp(v)), lọc Linear):
+  - `sqg.q` 64 × 64 (`sqg.a()` 0x23510f0): r = hypot(x + 0,5 − 32, y + 0,5 − 32); v = min(1, 4 × max(0, 1 − r/32)) / (1 + exp((r − 12,8)/4,608)).
+  - `sqg.r` 128 × 16 (`sqg.b()` 0x2351a08): v = 0,68 × exp(−(y + 0,5 − 8)²/15,68) × max(0, 1 − |(x + 0,5)/64 − 1|)^1,5.
+
+<a id="khi-dùng-vũ-khí"></a>
+
+**Khi dùng vũ khí, trong trận và ở màn xem trước** [Đo tĩnh]
+
+- Chỉ `com.mh.sqci.a` (0x95b030, lớp ghép nhân vật) gọi các hàm vẽ của `af.sqg`; ngoài các lớp `af.*`, chỉ `sqci` (và `MyGame2D`, khởi tạo, giải phóng) tham chiếu `com.mh.af.sqg`/`com.mh.af.sqi` (`strref`, `native.py find` chuỗi chữ ký 0x5af7, 0x5b44, 0x5a77). Không có hiệu ứng nào khác theo cấp hay hệ khi chém (không vệt, không tia va chạm riêng).
+- Mã hiệu ứng là `af.sqi.a(sqci.N)` (`N` = bản ghi `sqcc` gắn vào nhân vật, 0x95fccc). Mọi nhân vật dựng từ một `sqcc` đều có hiệu ứng: bản đồ (`sqlp`), trận (`sqll.c` dựng `sqci` từ `sqcc` của người đánh), các hộp thoại xem thông tin (`com.g.e.sqbo`, `sqca`, `sqfa` "Thông tin"), `sqhe`, `sqiq`, màn tạo nhân vật (`sqda.s`; vũ khí cấp 0 nên không có gì).
+- Mọi động tác (đứng, chạy, nhảy, rơi, thang, chém) dùng chung cách vẽ: hiệu ứng lấy số khung vũ khí đang vẽ (`sqbn.e[bước]`), cùng gốc, tỉ lệ và lật với lớp vũ khí. Khung `loop` dùng vòng 12 khung biến đổi bằng `affine`; khung `smear` (các khung chém 3, 4, 9 của 83199) dùng khung tĩnh riêng theo bậc và không có điểm sao.
+- Tỉ lệ = `s11 / s10` của `sqci.a` (0x95bb50). Sao tính cỡ theo đơn vị logic nên không đổi theo tỉ lệ đó, còn quầng và vòng hệ thì đổi.
 
 **So với ảnh chụp.** Nhân vật trên `00-map.png` cầm 83100. Mock `world:M24+tag=0+plus=5+wel=2+weapon=83100+hat=97400+cloth=77400+gender=1+face=1+haircolor=1` (bậc 1 Lôi) cho quầng xanh 46B0FF và sét tím trắng trùng ảnh bằng mắt. Cấp thật của vũ khí trong ảnh chưa biết.
 
 **Unity** (30/11):
-- [WeaponFx.cs](../../games/Assets/Games/Core/Art/WeaponFx.cs): bảng, mã hoá, đọc JSON.
-- [WeaponFxView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponFxView.cs): vẽ quầng trước lớp vũ khí và vòng sau lớp. Mỗi phần là một tứ giác uGUI có UV1 trỏ vào ảnh độ gần, cùng vai trò `u_worldToNear` của game.
-- Shader `Games/UI Weapon Glow` và `Games/UI Weapon Fx` ([Shaders](../../games/Assets/Games/Runtime/UI/Shaders)).
+- [WeaponFx.cs](../../games/Assets/Games/Core/Art/WeaponFx.cs): bảng, mã hoá, đọc JSON (cả `flashStar`, `subs[i].flash`), các phép tính sao (`StarTime`, `StarPhase`, `StarPulse`, `StarSize`, `StarRayLength`, `StarTurn`, `StarDot`, `StarRay`). Hằng ở `WeaponFxSpec`, `WeaponStarSpec`.
+- [WeaponFxView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponFxView.cs): vẽ quầng trước lớp vũ khí, vòng hệ sau lớp, rồi ba lớp sao (quầng, tia, sao). Mỗi lớp là một mesh uGUI nhiều tứ giác; vòng hệ có UV1 trỏ vào ảnh độ gần, cùng vai trò `u_worldToNear` của game. Sao dựng hai ảnh `sqg.q`, `sqg.r` bằng công thức trên; cỡ logic nhân `artScale` (2) ra điểm ảnh tấm. Nhân vật quay phải trong Unity là lật cả khung, nên góc sao đổi dấu để trên màn vẫn quay ngược chiều kim đồng hồ như libGDX.
+- Shader `Games/UI Weapon Glow`, `Games/UI Weapon Fx`, `Games/UI Weapon Star` (`Blend SrcAlpha One, Zero One`) ([Shaders](../../games/Assets/Games/Runtime/UI/Shaders)).
+- Unity vẽ ba lớp sao theo từng loại ảnh (mọi quầng, rồi mọi tia, rồi mọi sao), game vẽ theo từng điểm. Cộng sáng không phụ thuộc thứ tự, chỉ khác khi kênh màu bị kẹp ở 1.
+- Mọi chỗ dùng `CharacterRig` (bản đồ, chân dung HUD, Bản thân, tạo nhân vật) đều vẽ hiệu ứng theo `weaponLevel`/`weaponElement` của bản ghi, cùng khung với lớp vũ khí ở mọi động tác, kể cả `MapView` khi chém.
 - `Resources/CharacterFxArt.asset` sinh bằng `node --experimental-strip-types src/cli/export-character-fx.ts`. Lệnh này giải mã JSON.
 - `CharacterRecord.weaponLevel` / `weaponElement`, `CharacterLook.FxCode()`.
-- Mock: `world:M24+plus=5+wel=2+weapon=83100`.
+- Mock: `world:M24+plus=5+wel=2+weapon=83100`; `wfx:<cấp>:<hệ>` (cấp 3, 6, 10, 13, 15, 16; hệ 1, 2, 4; đóng băng đồng hồ ở 98,7 s để thấy sao), `wfx-attack:<tick>:<cấp>:<hệ>` (chém), danh sách `wfx-all`.
+- Test: `CharacterFxTests` (bảng cấp, pha, cỡ, tia, ảnh tự dựng, đọc `flashStar`).
 
 **Cách đọc.** `native.py` không đọc được tên trường và hàm, vì chuỗi nằm trong một pool rõ chữ.
 - Pool: `native_jvm::string_pool::get_pool()` trả 0x3a23300 (đoạn .data, file offset = địa chỉ − 0x8000).
@@ -604,7 +665,8 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
-- Sao +16 (`af.sqg.b`), màu khi vẽ vòng hệ, danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
+- Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD của game có phải là `sqci` gắn `sqcc` không (Unity đang vẽ hiệu ứng ở đó); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác Unity chưa nối.
+- Danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.
