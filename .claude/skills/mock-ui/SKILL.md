@@ -109,6 +109,7 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.g.sqe.a()` (0x26513e0) | the scene2d Skin: every style's font and colour | `scripts/jni/trace.sh` + `jni/styles.py`; table in docs/app/ui-colors.md |
 | `com.tlgdx.twelvelord.sqb` | game colours (`p` 0b1b59, `n` 416cae, `a` 666666…) | clinit 0x2544304, docs/app/ui-colors.md |
 | `com.mh.sqht` / `com.g.e.sqfx` / `com.g.t.sqbp` | login / register / creation form | `create` 0xe336f0, `c` 0x2bc8938, `b` 0x3738864: Label(text, skin, style) + setColor |
+| `com.g.e.sqkm` / `com.g.h.sqby` / `sqbx` | Bản đồ thế giới 1.1.2 (Dialog + Group, bảng toạ độ 17 vùng) | `sqby` constructor (Java), `sqbx` statics `m/n/o/p/q` via Frida; docs/app/hud-windows.md#bản-đồ-thế-giới-đọc-lúc-chạy-3011 |
 | `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |
 
 Add a row whenever a new screen's class is found.

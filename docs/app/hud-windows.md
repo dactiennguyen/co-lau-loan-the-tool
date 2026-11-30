@@ -390,7 +390,8 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Chữ ô chọn chelthmbd16, nhưng ô đang chọn trông nâu đậm trên ảnh nên giữ 3a2400 [Đo ảnh].
   - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake chưa có.
 - **Bản đồ thế giới:**
-  - Bản 1.1.2 là màn scene2d mới (`sqbz`) có hình bản đồ.
+  - Bản 1.1.2 là màn scene2d mới (Dialog `com.g.e.sqkm` chứa `com.g.h.sqby`) có hình bản đồ; chi tiết ở mục
+    [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011).
   - Tên thành azukibd24 trắng viền đen, thành đang đứng `ff0000`.
   - "(Lv.n)" regular14 `000000`, `ff7366` khi chưa đủ cấp.
   - Remake mới đổi màu, chưa đổi bố cục.
@@ -449,7 +450,7 @@ là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 
   Các chỗ này giữ số đo ảnh cũ. Cần hook native vẽ (NinePatch / SpriteBatch.draw trong `libgdx.so`), chưa làm.
 - **Trạng thái chưa có trên máy:** chưa vào sứ quân, nút của Chủ soái, Đeo / Tháo khi đã có danh hiệu (chỗ nút lấy từ Java), bạn
   offline, thẻ HOT / đã mua / tặng thêm.
-- **Bản đồ thế giới 1.1.2** (`com.g.e.sqbz`, màn scene2d mới): chưa dump bố cục, remake chưa dựng lại.
+- **Bản đồ thế giới 1.1.2:** đã dump (mục [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011)); remake chưa dựng lại.
 - **Bản thân:** đã dump (`t-self*.log`, thu 0,9898). Khung khớp số cũ, nhưng chưa đổi từng phần tử bên trong theo dump.
 - **Chuyển sang Còn mở (rà soát 30/11, chưa đọc được từ code hay Frida).** Mã giữ giá trị hiện có, có chú thích
   "CÒN MỞ" ở từng chỗ:
@@ -457,7 +458,8 @@ là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 
     dưới-trái, thay 260 × 260.
   - **Ô nhập tf-18:** nền chưa đọc (`default`/`tf-14` dùng `khung-12`).
   - **Chữ thời hạn danh hiệu:** thứ tự ghép trong `com.mh.ae.sqe.a8` 0x2305760.
-  - **Bản đồ thế giới:** chữ đỏ theo vùng đang chọn hay vùng đang đứng (lần đọc Frida đứng đúng ở Thanh Khê nên không phân biệt được).
+  - ~~**Bản đồ thế giới:** chữ đỏ theo vùng đang chọn hay vùng đang đứng.~~ Đã rõ (30/11): đỏ = vùng đang chọn (`sqby.u`), xem mục
+    Bản đồ thế giới (đọc lúc chạy).
   - **Lật hình may mắn:** thẻ do `com.g.t.sqfs` tự vẽ. Lưới 172 × 172 ở (34, 58) và khung chi tiết (225, 44) 250 × 200 đã đọc
     (treewalk); ảnh thẻ thì chưa.
   - **Cụm góc phải (`com.g.t.sqfq` tự vẽ):** nền mờ sau tên map, ảnh chấm đỏ thư, cách lật nửa dưới của ô Khu.
@@ -465,6 +467,107 @@ là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 
   - **Trò chuyện:** kênh mở đầu khi bấm nút mở rộng khung chat.
   - **Phúc lợi:** ảnh icon từng tab.
   - **Màn hẹp hơn 1068:** cách game thu nhỏ.
+
+## Bản đồ thế giới (đọc lúc chạy, 30/11)
+
+Game 1.1.2 không còn dùng màn J2ME cũ (`com.mh.sqlf`/`sqla`, remake đang dựng theo nó). Bấm nút bản đồ ở HUD mở Dialog
+`com.g.e.sqkm`, trong đó có `com.g.h.sqby` (Group "WorldMap"); bảng toạ độ ở `com.g.h.sqbx`. Nguồn:
+- jadx: `com/g/h/sqby.java` (hàm dựng còn Java), `sqbx.java`, `com/g/e/sqkm.java`, `sqkq.java`, `com/g/h/sqcb.java`.
+- JNI trace từng hàm native (`scripts/jni/trace.sh`), log ở `captures/worldmap-2026-11-30/jni/`.
+- Frida đọc một lần khi bản đồ mở, đứng ở Làng Thanh Khê khu 0, nhân vật cấp 121 (`captures/worldmap-2026-11-30/worldmap.js`, log
+  `f1-*.json`), rồi một lần sau khi chạm Cổ Phong (`f2-*.json`). Ảnh máy: `s1-open.png`, `s2-select-cophong.png`.
+
+Toạ độ: stage 1068 × 500 y lên (như scene2d). Cột "y xuống" trong bảng vùng tính từ góc trên-trái ảnh bản đồ 1080 × 720.
+
+### Khung, nền, cuộn
+
+| Phần | Giá trị | Nguồn |
+|---|---|---|
+| Dialog | `sqkm extends Dialog("", skin, sqe.M)`, modal, không kéo, xoá content table; đặt toàn stage `setBounds(0, 0, W, H)` | jadx sqkm; trace `km_a1` |
+| Nút đóng | `new Button(skin, "btn-close")`, 36 × 36, ở `(W − 36 − 18, H − 36 − 18)` = (1014, 446); vùng ảnh 38 × 38 | trace `km_a4` (hằng 36, −18); Frida |
+| Nền mờ | Image phủ cả `sqby` (1068 × 500), `Scaling.fill`, màu `(0.4, 0.4, 0.4, 1)` = 666666, không chạm. Ảnh là bản thu nhỏ của `mm.png` (texture 33 × 22, Pixmap RGB888 lọc BiLinear, `sqby.a(Pixmap)`). Chỉ lộ ra khi stage rộng hơn 1080 | jadx sqby; trace `a16_s`; Frida |
+| Ảnh bản đồ | `mm.png` → texture lọc Linear 1080 × 720, Image (0, 0, 1080, 720) trong Group 1080 × 720 (`sqbx.b`, `sqbx.c`). File: `games/Assets/GameAssets/unclassified/mm.png` (1080 × 720, cùng cỡ texture đọc được) | jadx sqby; Frida |
+| Cuộn | Group nằm trong `sqbz` (WidgetGroup + phím) trong `ScrollPane(skin, "scroll-pane-none")` (0, 0, W, H), cuộn cả hai chiều, không overscroll, thanh cuộn không mờ dần. Trên máy: maxX 12, maxY 220 | jadx sqby; Frida |
+| Cuộn lúc mở | `sqby.a(boolean)` đưa tâm hộp chạm của vùng đang chọn vào giữa: scrollX = clamp(x + w/2 − W/2), scrollY (từ trên) = clamp(y + h/2 − H/2). Thanh Khê: (0, 220) tức thấy nửa dưới bản đồ | trace `a10_bool`; Frida sx 0, sy 220 |
+| Ảnh `sqla.a` | Image `sqkm.e` ở (20, H − cao − 50), không chạm, chỉ hiện khi `sqla.b`; lần đọc không thấy | trace `km_a4`, `km_b3`, `km_a1` |
+
+### 17 vùng
+
+Tên: `sqbx.m`. Hộp chạm: Actor `sqbx.n` (x, y xuống, w, h), có `sqcb`. Tên: Label `sqe.c(tên, "lb-azuki-bd-24")` (azukibd24, font
+scale 0.5, lineHeight 23, hộp cao 26), `setPosition(o.x, 716 − o.y, 2)` tức tâm-trên ở (o.x, y xuống o.y + 4); cũng nhận chạm.
+Cấp: Label `"lb-regular-14"` (regular14, font scale 0.3, hộp cao 14,9), tâm-trên ở `sqbx.q`. Khoá: Image `lock` 26 × 31 (ảnh 52 × 63)
+ở `sqbx.p` lệch (−4, −5). Bảng `r/s/t/u` của `sqbx` là các bảng gốc, `n/o/p/q` = gốc × 1,2 (`sqbx.a` = 1.2).
+
+| # | Vùng | Hộp chạm (x, y xuống, w × h) | Tên: tâm-trên (rộng × cao) | Cấp: tâm-trên | Khoá: trái-trên | Cấp yêu cầu (máy) | Khoá (máy) |
+|---|---|---|---|---|---|---|---|
+| 0 | Thanh Khê | 386, 445, 74 × 60 | 424, 496 (98 × 26) | 424, 521 | 410, 458 | 0 | – |
+| 1 | Vân Sơn | 701, 420, 74 × 60 | 738, 472 (76,5 × 26) | 738, 497 | 724, 433 | 10 | – |
+| 2 | Cổ Phong | 209, 497, 77 × 60 | 247, 561 (86,5 × 26) | 247, 586 | 234, 510 | 130 | có |
+| 3 | Hồng Giang | 746, 331, 77 × 60 | 785, 383 (108 × 26) | 785, 408 | 771, 344 | 20 | – |
+| 4 | Lạc Cốc | 506, 350, 77 × 60 | 545, 402 (72 × 26) | 545, 427 | 531, 363 | 40 | – |
+| 5 | Tân Trạch | 598, 312, 77 × 60 | 636, 304 (95 × 26) | 638, 374 | 622, 325 | 110 | có |
+| 6 | Nguyệt Đàm | 655, 211, 77 × 60 | 694, 268 (115 × 26) | 733, 293 | 680, 212 | 100 | – |
+| 7 | Bạch Nham | 437, 242, 77 × 60 | 475, 294 (106,5 × 26) | 475, 319 | 462, 255 | 50 | – |
+| 8 | Lam Lĩnh | 310, 252, 77 × 60 | 348, 244 (86 × 26) | 348, 302 | 334, 265 | 120 | có |
+| 9 | Cửu Phong | 533, 185, 77 × 60 | 571, 237 (98,5 × 26) | 571, 262 | 558, 199 | 30 | – |
+| 10 | Tiên Cốc | 708, 120, 77 × 60 | 746, 112 (78 × 26) | 750, 91 | 733, 133 | 70 | – |
+| 11 | Tam Khê | 521, 110, 77 × 60 | 559, 150 (82 × 26) | 559, 175 | 555, 105 | 80 | – |
+| 12 | Phong Nguyên | 324, 125, 77 × 60 | 362, 177 (133,5 × 26) | 410, 202 | 358, 120 | 60 | – |
+| 13 | Huyền Hồ | 233, 82, 77 × 60 | 271, 134 (90,5 × 26) | 271, 158 | 267, 77 | 90 | – |
+| 14 | Luyện Ngục | 250, 336, 77 × 60 | 288, 388 (108,5 × 26) | 288, 413 | 284, 331 | 30 | – |
+| 15 | Thiên Môn | 742, 182, 77 × 60 | 818, 244 (94 × 26) | 830, 269 | 790, 177 | 0 | có |
+| 16 | Mẫu Sơn | 461, 48, 77 × 60 | 499, 76 (79 × 26) | 499, 101 | 495, 43 | 0 | có |
+
+Hai cột cuối là dữ liệu server của lần đọc này, không phải hằng của client.
+
+### Dữ liệu và luật
+
+| Mục | Luật | Nguồn |
+|---|---|---|
+| Dữ liệu | Mở xong, `sqkm` xin `"M99"` (`sqne.a("M99", sqgg)` = `c2s/11 "M99"`). Khi `s2c/11 "M99"` về, `sqkq.run` gọi `sqby.a(boolean[])` (khoá = `sqjn.h`, byte khoá), `sqby.b(int)` (vùng đang đứng = chỉ số mapId hiện tại trong 17 mục đầu, `sqbx.a(sqjn[], String)`), `sqby.a(int[], int)` (cấp = `sqjn.k`, cấp nhân vật `sqcc.f.M`) | trace `km_a1`, `km_a5_stage`, `kq_run`, `bx_a12_locks`, `bx_b13_levels`, `bx_a8_find`; gói ở events/08-server-map-zone.md#world-map |
+| Tên vùng | Actor color `RED` cho vùng đang chọn (`i == u`), `WHITE` cho vùng khác; màu font của style trắng. Font azukibd (bd = viền đen sẵn trong font) | trace `a5_i` (`cmp w23, w22`); Frida: mở `u = 0` Thanh Khê ff0000, chạm Cổ Phong → `u = 2`, Cổ Phong ff0000, Thanh Khê ffffff |
+| Đỏ nghĩa là gì | **Vùng đang chọn**, không phải vùng đang đứng. Vùng đang đứng có dấu `map-hero` riêng | như trên (sau khi chạm, `y` vẫn 0, dấu nhân vật vẫn ở Thanh Khê) |
+| Chữ cấp | `"(Lv." + cấp + ")"` (`sqbx.b(int)`). Ẩn khi vùng là vùng đang đứng (`i == y`) hoặc cấp ≤ 1 (`sqbx.a([I,I,I)`, `sqbx.b(I)`). Màu `sqby.e` = `Color(1, 0.45, 0.4, 1)` = ff7366 khi cấp yêu cầu > cấp nhân vật (`sqbx.c(II)Z`: `cmp; b.le`), không thì `BLACK` | trace `b4`, `bx_a15_text`, `bx_b14_str`, clinit sqby (hằng 0.45, 0.4 ở 0x5c7e28, 0x5c7b60), disasm 0x318705c; Frida: (Lv.130) ff7366 ở cấp 121, (Lv.120) đen |
+| Khoá | Image `lock` của vùng hiện khi `v[i]` (byte khoá của server) = true. Không theo cấp: Lam Lĩnh 120 và Tân Trạch 110 khoá dù nhân vật cấp 121, Tam Khê 80 không khoá | trace `a2_bools`; Frida |
+| Dấu đang chọn | Image `hand` (sqh.j, vẽ 22 × 27, ảnh 45 × 54) ở trái-dưới = (x + w/2, tâm-y hộp chạm − 27) y lên, tức trái-trên (x + w/2, y + h/2) y xuống | trace `a5_i`; Frida (423, 218) với Thanh Khê, (247,5; 166) với Cổ Phong |
+| Dấu đang đứng | Image `map-hero` (sqh.bm qua `sqi`, 40 × 46) căn giữa hộp chạm, đáy ở mép trên hộp: (x + w/2 − 20, 720 − y + nhún) y lên. Nhún: `o = (o + dt) mod 1.2`, thêm `1 − cos(2π·o / 1.2)` (0…2 đơn vị, chu kỳ 1,2 s). Vùng ngoài 0…16 (`b(int)`, `cmp 0x11; b.hs`): `y = −1`, ẩn dấu | trace `b6_i`, `act7`, `bx_a11_f` (hằng 2π, 1.2); Frida y = 275,6 và 276,5 ở o = 0,98 / 0,40 |
+| Chạm | `sqcb.clicked` bỏ qua khi ScrollPane đang kéo/lia/trượt, rồi gọi `sqby.c(i)`: `sqbx.a(i, u, v)` trả 1 khi chạm vùng khác (chọn: `a(i)`), 2 khi chạm lại vùng đang chọn mà vùng không khoá (vào thành: `sqaq.f(i)`) | trace `sqcb_clicked`, `a19_static`, `c13_i`, disasm `bx_a6_IIZ` |
+| Nút "Vào thành" | `sqe.b("Vào thành", "blue-bd-2-16")`, `(round(W/2 − 70), 10, 140, 42)` = (464, 10). NinePatch lề 14 bốn phía: up 124 × 40, down 105 × 40, disabled 104 × 40. Chữ chelthmbd16 trắng, căn giữa. `setDisabled(!sqbx.a(u, v))`: tắt khi vùng đang chọn khoá (hoặc ngoài 0…16). Bấm → `sqby.a()` → `sqaq.f(u)` → `sqkm.f` gửi `c2s/13 ("M99", u)` | jadx sqby; trace `c12`, `a9`, `km_f7`, `bx_a5_IZ`; Frida dis = false với Thanh Khê, true với Cổ Phong |
+
+### So với remake (`HudPanels.WorldMap` + hằng ở `Runtime/UI/Specs/HudWorldMapSpec.cs`, màu `HudColorSpec.WorldSand`)
+
+1. Nền: remake dùng màu cát E9D2A0. Game vẽ `unclassified/mm.png` 1080 × 720 trong ScrollRect cuộn hai chiều (content 1080 × 720, khung 1068 × 500),
+   phía sau là bản thu nhỏ mờ của chính ảnh đó, màu 666666, fill.
+2. Remake có 12 vùng, toạ độ đo ảnh, đặt trong khung 1068 × 500 không cuộn. Game có 17 vùng (thiếu Tiên Cốc, Tam Khê, Phong
+   Nguyên, Huyền Hồ, Mẫu Sơn), toạ độ theo bảng trên, trong ảnh 1080 × 720.
+3. Thứ tự và chỉ số: remake đánh số riêng (Thanh Khê = 9). Game: chỉ số = thứ tự trong `sqbx.m` (Thanh Khê 0), cũng là chỉ số gửi
+   trong `c2s/13 ("M99", i)`.
+4. Cấp: remake viết cứng bảng cấp và ẩn bằng `-1` (Thanh Khê, Thiên Môn). Game lấy cấp từ `s2c/11 "M99"`, ẩn vùng đang đứng
+   và cấp ≤ 1. Luật màu (ff7366 khi cấp yêu cầu > cấp nhân vật) remake đã đúng.
+5. Remake thiếu ảnh khoá `lock` (theo byte khoá của server), dấu `map-hero` nhún ở vùng đang đứng, và hộp chạm 74/77 × 60 (remake chỉ
+   chạm được chữ).
+6. Bàn tay: remake đặt theo chữ (x − 1,6; y − 32, 22,5 × 27). Game: 22 × 27 ở (x + w/2, y + h/2) của hộp chạm.
+7. Chạm lại vùng đang chọn: game vào thành luôn (như bấm nút), remake chỉ chọn.
+8. Nút "Vào thành": remake (464,7; trên 449) 136,6 × 37,7, luôn bật, bấm thì đóng. Game (464, trên 448) 140 × 42 style
+   `blue-bd-2-16`, tắt khi vùng đang chọn khoá, bấm gửi `c2s/13 ("M99", u)`.
+9. Nút đóng: remake `ui/x1/btn_close` 33 × 33 ở (1015, 19) TR. Game `btn-close` 36 × 36, cách mép phải và trên 18.
+10. Cuộn lúc mở: game đưa vùng đang chọn vào giữa (kẹp theo biên); remake không cuộn.
+11. Chữ: tên azukibd24 font scale 0,5 (hộp cao 26, Thanh Khê rộng 98), cấp regular14 scale 0,3 (hộp cao 14,9, "(Lv.10)" rộng 39,7);
+    remake đặt cỡ 21 / 14. Phải so độ rộng chữ sau khi sửa.
+
+### Còn mở (Bản đồ thế giới)
+
+- **Vùng được chọn lúc mở khi đứng ngoài 17 vùng** (ví dụ Hang Bạch Hổ M24, Luyện Ngục 5–6). Lần đọc này đứng ở Thanh Khê nên
+  `u = y = 0`. Giá trị truyền vào `sqby.a(int)` trong `sqkm.a(Stage, boolean)` (0x2e58274, chỗ `[sp, 0x30]`) chưa đọc hết.
+- **Cấp yêu cầu bằng cấp nhân vật:** code là `cmp; b.le` (bằng thì đen), chưa gặp trên máy.
+- **Có cuộn khi chạm chọn vùng không:** `c(i)` không gọi `a(boolean)` trong trace; lần đọc sau khi chạm vẫn (0, 220), nhưng Cổ Phong
+  cũng kẹp về 220 nên không phân biệt được.
+- **Ảnh `sqla.a` (`sqkm.e`)** và cờ `sqla.b`: chưa thấy hiện, chưa biết là ảnh gì.
+- **Ảnh 9 mảnh của `blue-bd-2-16`** (tên vùng ảnh) và ảnh của `btn-close`: Frida chỉ đọc được cỡ texture (124/105/104 × 40 lề 14;
+  38 × 38), chưa đọc tên.
+- **Nửa trên bản đồ** (Tiên Cốc, Tam Khê, Phong Nguyên, Huyền Hồ, Mẫu Sơn) chưa chụp: không vuốt trên máy. Toạ độ đã đọc từ code.
+- **Nội dung `mm.png`** chỉ so bằng mắt với ảnh máy (cùng nhà, núi, cây); cỡ khớp 1080 × 720. `sqj.a(pixmap, "mm")` chưa đọc.
+- **Tham số căn của chữ cấp** (`setPosition(FFI)` trong `sqby.b()`): trace không in số căn. Cột "Cấp: tâm-trên" lấy từ hộp Frida (khớp cả 14 nhãn đang hiện), không từ hằng.
 
 ## Bản thân: thứ tự ảnh chờ ô trang bị
 
@@ -959,10 +1062,127 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 **Còn mở** (đã thử, chưa đọc ra; giữ số cũ, không suy luận):
 - **Rộng nút của bảng chi tiết.** `com.g.c.sqa(chữ, font)` cho rộng max(140, chữ + 30) nhưng ảnh máy có Cởi ra 77, Sửa chữa 89, nên nút này dùng hàm dựng khác. Lần Frida 30/11 đọc mảng nút của `com.g.h.sqn` lỗi (tên trường sai), script đã sửa (tìm trường theo kiểu `Array`/`Rectangle`). Coordinator dặn mỗi lần chỉ gắn Frida một lần (game rớt mạng sau một lần gắn), nên chưa đọc lại. Remake giữ rộng = chữ + 30.
 - **Chỗ x của tên khi có biểu tượng hệ.** Code: x + `sqds.b()` (15) cộng một số đọc từ ô nhớ chưa rõ (0x26dabd4); ảnh máy cho 35 so với mép vùng cuộn. Remake giữ 35.
-- **Nền ô của món trong túi và ô trang bị.** Hình icon trên máy (`files/dyncache2/offline-a2/i*.dat`, nạp qua `com.mh.q.sqg`) **giống từng byte** `GameAssets/items` (i0, i2, i128, i171, i175 kéo về và giải mã ngày 30/11). Vậy nền xanh của Kiếm Anh Hùng trên máy không phải do bộ icon mới, mà do code vẽ ô (`com.mh.s.sqf.a` gọi `com.mh.q.sqd.a(Batch, F, F, I, I)` khi đồ có cường hoá, chưa đọc). Remake vẽ đúng hình icon, nền ô còn khác máy.
+- **Nền ô của món trong túi và ô trang bị.** Hình icon trên máy (`files/dyncache2/offline-a2/i*.dat`, nạp qua `com.mh.q.sqg`) **giống từng byte** `GameAssets/items` (i0, i2, i128, i171, i175 kéo về và giải mã ngày 30/11). Vậy nền xanh của Kiếm Anh Hùng trên máy không phải do bộ icon mới, mà do code vẽ ô (`com.mh.s.sqf.a` gọi `com.mh.q.sqd.a(Batch, F, F, I, I)` khi đồ có cường hoá). **Đã đọc 30/11:** đó là viền động `slotfx_*` theo cấp cường hoá, xem [Ô vật phẩm](#ô-vật-phẩm-bản-thân-túi-đồ).
 - **Chi tiết thư:** chỗ đặt hai ScrollPane trong `com.g.t.sqcy.layout` (0x37ec870, `setBounds` theo `max/min` của các hằng 54, 14, 96, 53) chưa đọc hết; chưa đọc sống vì chỉ được gắn Frida một lần (đã dùng cho bảng chi tiết). Remake giữ chỗ đặt cũ trong khung HudPanels.Mail.
 - **Toast:** phần kẹp mép trong `sqv.a5` (hằng 146 và −8) và đường mờ vào/ra (`sqy` 0,15 / 0,3 / 0,15) chưa đọc chỗ dùng; remake mờ 0,25 giây như trước.
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
 
 UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-item`, `mock-item-worn`, `mock-item-phone`, `mock-item-potion`, `mock-notice`, `mock-toast`, `mock-equip` (mặc ba món từ túi rồi về bản đồ), `mock-mail`, `mock-self-stats`, `mock-quests`, `mock-titles`, `mock-market`, `mock-welfare`, `mock-ranking` (khối `// ===== MOCK DATA` trong UiMock.cs). Các kịch bản khác của UiMock tắt dữ liệu giả (`MockWorld.Enabled = false`) để giữ số so ảnh của mình.
+
+<a id="ô-vật-phẩm-bản-thân-túi-đồ"></a>
+
+## Ô vật phẩm (Bản thân, túi đồ)
+
+Đọc ngày 30/11 trên game 1.1.2 (`captures/apk-1.1.2-vc9`). Hai nguồn: mã native (`scripts/jni/trace.sh` cho chuỗi gọi JNI, `r2 pdg` cho phần tính toán) và một lần đọc sống bằng Frida khi cửa sổ Bản thân đang mở (`captures/items-2026-11-30/slotprobe.js`: CModule ghi tham số của các hàm vẽ, không hook Java; log `probe1.log`, `probe1.json`; ảnh `p01.png`, `anim1…3.png`). Toạ độ Frida là toạ độ của Batch, y hướng lên, chưa nhân tỉ lệ thu của cửa sổ. Nhãn: **[Đo code]**, **[Đo Frida]**, **[Còn mở]**.
+
+### Các lớp
+
+| Lớp | Việc | Nguồn |
+|---|---|---|
+| `com.g.e.sqca` | cửa sổ Bản thân; gọi `sqck.a(sqcc.K, -1)` (túi = mảng `sqcc.K`) | trace `sqca.h`, `sqca.b` |
+| `com.g.t.sqck` | lưới túi (Widget trong ScrollPane `inventory-detail`); ô 48 (`g`), cách 2 (`i`), trường `h` = 14 | jadx, trace `sqck.*` |
+| `com.g.a.sqd` | bộ vẽ ô của lưới: `sqf.a(Batch, x, y)` | trace `com.g.a.sqd.a1` |
+| `com.g.h.sqp` | 10 ô trang bị; bảng `a` (loại món), `h` (ảnh chờ), `i` | clinit 0x30a4538 |
+| `com.mh.s.sqf.a(Batch, x, y)` (0x1e94760) | vẽ một ô vật phẩm (túi, trang bị, quà thư, bảng chi tiết) | trace + `pdg` |
+| `com.mh.q.sqd` / `com.mh.q.sqe` | hiệu ứng viền ô theo cấp cường hoá (`slotfx_*`) | trace + `pdg` + Frida |
+| `com.g.t.sqbv.draw` | dấu chọn ô (4 góc `slot-focus`, `sqh.bk` 28 × 28) | trace |
+
+### Lưới túi (`sqck`)
+
+| Mục | Giá trị | Nguồn |
+|---|---|---|
+| Cỡ ô, bước | ô 48 × 48, bước 50 cả ngang lẫn dọc | jadx `sqck.g` = 48, `i` = 2; Frida: ô (38 + 50c, 288 − 50r) [Đo code + Frida] |
+| Số cột | `sqfe.a(rộng, 48, 2)`; trên máy 10 | `sqck.layout` 0x37823b0; Frida 10 cột [Đo code + Frida] |
+| Số hàng | `f` = −1 (Bản thân) thì n = số phần tử của mảng túi; hàng = n / cột + 1 (chia nguyên), tổng ô = hàng × cột | `sqck.i` 0x3780450 (`sdiv` + 1 ở 0x378106c) [Đo code] |
+| Ô mở trống | `ui/slot_empty.png` (`com.d.sqk.aM`) 48 × 48 | `sqck.a11` 0x3787034; Frida 42 lần [Đo code + Frida] |
+| Ô có đồ | vẽ `slot_empty` trước, rồi `sqf.a` nếu phần tử khác null | `sqck.a11` [Đo code] |
+| Ô khoá | chỉ số ≥ n: `ui/slot_locked.png` (`com.d.sqk.aN`) 48 × 48, không vẽ gì thêm | `sqck.a11` 0x3786a40 (`cmp i, size; b.ge`); Frida 8 ô (42…49) [Đo code + Frida] |
+| Số ô khoá | luôn là phần còn lại của hàng cuối: n = 42 → 5 hàng, 8 ô khoá; n chia hết cho 10 → thêm cả một hàng khoá | suy từ công thức trên |
+| Chỗ lưới | ScrollPane (378,1; 76,7) 575 × 353, `sqck` (392; 90,9) 547 × 325 (treewalk `t-self.log`). Ô (0, 0) ở (315,1; 93,6) tính từ góc trên-trái khung (875 × 489 tại 101; 0,1): lưới 498 rộng nằm giữa `sqck` (lề 24), ô cách đỉnh hàng 2 | treewalk + Frida [Đo] |
+| Tỉ lệ thu | gốc Dialog Bản thân 1079 rộng, thu 1068/1079 = 0,9898 cho vừa stage; các số trên là số trước khi thu | treewalk (mục "Bố cục đọc lúc chạy") |
+| Dấu chọn | ô đang chọn (`sqck.j` ≥ 0): `sqck.a12` gọi `sqbv.draw(Batch, …, 48, …)` vẽ 4 góc `slot-focus` có chuyển động | trace `sqck.a12`, `sqbv.draw` [Đo code; công thức chuyển động Còn mở] |
+
+### Ô trang bị (`sqp`)
+
+| Mục | Giá trị | Nguồn |
+|---|---|---|
+| Thứ tự | ô 0…4 cột trái trên xuống, 5…9 cột phải; loại món `a` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5}; ảnh chờ `h` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}; `i` = {−1, −1, 270, −1, −1, −1, −1, 300, −1, −1} | clinit 0x30a4538 (đọc lại 30/11) [Đo code] |
+| Ô trống | chỉ vẽ ảnh chờ: vùng 59 × 59 ở (h × 59, 0) của `ui/equip_slot_placeholders.png` (`com.d.sqk.aK`, dải 590 × 59), vẽ 48 × 48. Không có `slot_empty` dưới | `sqp.a17` 0x309f4f0; Frida ô 3, 4, 8, 9: nguồn x 118, 177, 354, 413 [Đo code + Frida] |
+| Nhánh dự phòng | khi `h[ô]` < 0: `slot_empty` rồi icon `i[ô]` (270 giày, 300 dây chuyền) màu (1, 1, 1, alpha × 0,45). Với bảng hiện tại `h` không âm nên nhánh này không chạy | `pdg sqp.a17` [Đo code] |
+| Ô có đồ | `slot_empty` 48 rồi `sqf.a(Batch, x, y)` | `sqp.draw` 0x3098674, 0x309882c; Frida 6 ô [Đo code + Frida] |
+| Chỗ | cột trái x 132, cột phải x 314; đáy ô y 379, 329, 279, 229, 179 (Batch, y lên). Tính từ góc trên-trái khung: x 31 / 213, đỉnh 72,9 + 50n; cỡ 48, bước 50 | Frida + treewalk [Đo] |
+
+### Một ô vật phẩm (`com.mh.s.sqf.a`, ô 48)
+
+Thứ tự vẽ, (x, y) là góc dưới-trái ô, y lên:
+
+| # | Lớp | Khi nào | Ảnh, chỗ, màu | Nguồn |
+|---|---|---|---|---|
+| 1 | icon | luôn | `com.mh.q.sqg.a(Batch, sqr.e, x, y, 0)` → `com.mh.q.sqf.a`: vẽ texture `offline/i<icon>.dat` cỡ (rộng ảnh / d, cao ảnh / d), d là hệ số của file. Nền xám, xanh lá, tím của ô **nằm sẵn trong ảnh icon**; code không vẽ nền theo phẩm chất hay hệ | trace `sqf.a11` 0x1e94cf0, `q.sqf.a5` 0x1d56970; Frida icon 73, 106, 289, 128, 154, 311 ở góc ô [Đo code + Frida] |
+| 2 | viền động | `field0` (cường hoá, `sqf.q`) ≥ 1 | xem mục sau | `sqf.a11` → `sqd.a13` [Đo code + Frida] |
+| 3 | tim vỡ | `sqf.r` = 0 **và** `sqr.l` > 0 (r, l là độ bền hiện tại và tối đa theo thứ tự bản ghi; xem Còn mở) | `broken_heart.png` (`com.d.sqk.aL`, 14 × 12) góc trên-phải cách 3: (x + 48 − rộng − 3, y + 48 − 12 − 3) | `pdg sqf.a11` (dòng `if (r == 0)`, `if (0 < l)`), trace 0x1e9724c [Đo code; chưa thấy trên máy] |
+| 4 | ổ khoá | cờ `sqf.t` = false (Frida: đúng các ô có ổ khoá trên ảnh `p01.png`) | `lock2` (`sqh.h`, 10 × 12) ở (x + 3, y + 33): góc trên-trái cách 3 | `pdg` (`if (t == 0)`), Frida (135, 412) cho ô (132, 379) [Đo code + Frida] |
+| 5 | "+N" | `field0` ≥ 1 (mọi loại món, không riêng trang bị) | chữ "+" + N (`sqw.a`), font `sqey.t` = chelthmbd14 (chelthm đậm 14, trắng, viền BLACK 0,1), màu `Color.GOLD` ffd700 × màu Batch; gọi `a(Batch, s, x + 45, y + 20, 16)`: căn phải, mép phải cách ô 3, đỉnh chữ cách đáy ô 20 (= 3 + `sqey.q.b()` 17), tức hộp chữ 17 cao, cách đáy 3 | trace 0x1e98d78, Frida (177, 399, 16) cho ô (132, 379) [Đo code + Frida] |
+| 6 | số lượng | `sqr.b()` (= `sqr.k` > 1, 0x1eea730; k là số xếp chồng tối đa) **và** `sqf.s` > 0 (nên có "1") | `sqw.b(s)` (gọi một hàm tĩnh chưa đọc tên), cùng font chelthmbd14, màu trắng × màu Batch, cùng chỗ (x + 45, y + 20, căn phải). "+N" và số lượng là hai `if` riêng, có thể cùng vẽ | trace 0x1e9a238, Frida (83, 308, 16) cho ô (38, 288) [Đo code + Frida] |
+
+Không có trong code ô: nền theo phẩm chất, dấu hệ, dấu "mới", dấu đang mặc. Phẩm chất chỉ dùng cho màu tên ở bảng chi tiết.
+
+### Viền động theo cấp cường hoá
+
+**Có.** Mọi ô có `field0` từ 1 đến 16 đều có viền động, ở mọi chỗ dùng `sqf.a` (túi, trang bị, bảng chi tiết, quà thư). Viền không phụ thuộc phẩm chất hay bộ đồ.
+
+`sqf.a` gọi `sqd.a13(Batch, x, y, cấp, pha)` (0x1d41c48): bậc = `sqd.a1(cấp)` = `sqe.d[cấp]`, bằng 0 (không vẽ) khi cấp < 1 hay cấp ≥ 17; số sao chổi = `sqe.e[cấp]`; rồi `sqd.a15(Batch, x, y, bậc, số, pha)` (0x1d42810, chỉ chạy khi bậc 1…5 và số 1…4).
+
+| Bảng (`com.mh.q.sqe`, clinit 0x1d4c700) | Giá trị | Nguồn |
+|---|---|---|
+| `d` bậc theo cấp 0…16 | 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 | [Đo code] |
+| `e` số sao chổi theo cấp 0…16 | 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 3, 4, 3, 4 | [Đo code] |
+| `f` quầng theo bậc 1…5 | `slotfx_glow_t1` … `t4`, bậc 5 là chuỗi chưa tra được tên (có file `slotfx_glow_t5.png`) → `sqh.ag[bậc]` | [Đo code] |
+| `g` khung theo bậc 1…5 | `slotfx_frame_t1` … `slotfx_frame_t5` → `sqh.ah[bậc]` | [Đo code] |
+| màu khung (ảnh) | bậc 1 xanh lá, 2 xanh dương, 3 tím, 4 cam, 5 đỏ (màu nằm trong ảnh) | ảnh `GameAssets/unclassified/slotfx_*` |
+| `j` màu sao chổi (r, g, b, a) bậc 1…5 | (0,8863; 1; 0,8078; 0,85), (0,8078; 0,949; 1; 0,9), (0,9882; 0,8549; 1; 1), (1; 0,9647; 0,7843; 1), (1; 0,9333; 0,7608; 1) | clinit; Frida bậc 2 = (0,8078; 0,949; 1; 0,9) [Đo code + Frida] |
+| `k` màu tia lấp lánh bậc 1…5 | (0,9412; 1; 0,902; 1), (0,902; 0,9725; 1; 1), (0,9961; 0,9255; 1; 1), (1; 0,9804; 0,8941; 1), (1; 0,9647; 0,8784; 1) | clinit; Frida bậc 2 [Đo code + Frida] |
+| `l` nhịp quầng theo bậc 0…5 | F, F, F, F, T, T (chỉ bậc 4, 5) | [Đo code] |
+| `m[48]` độ đục quầng | 0,85 0,8696 0,8888 0,9074 0,925 0,9413 0,9561 0,969 0,9799 0,9886 0,9949 0,9987 1 0,9987 0,9949 0,9886 0,9799 0,969 0,9561 0,9413 0,925 0,9074 0,8888 0,8696 0,85 0,8304 0,8112 0,7926 0,775 0,7587 0,7439 0,731 0,7201 0,7114 0,7051 0,7013 0,7 0,7013 0,7051 0,7114 0,7201 0,731 0,7439 0,7587 0,775 0,7926 0,8112 0,8304 | [Đo code] |
+| `n[48]` độ đục tia | 1 0,9915 0,9665 0,9268 0,875 0,8147 0,75 0,6853 0,625 0,5732 0,5335 0,5085 0,5, rồi đối xứng lên 1 ở bước 24, lặp lại một lần nữa (chu kỳ 24) | [Đo code; Frida 0,6853 / 0,5732 / 0,625 / 0,8147] |
+| `o[48]` x tia (tỉ lệ cạnh) | 0,1574 0,2245 0,2916 0,3587 0,4258 0,4929 0,56 0,6271 0,6942 0,7613 0,8284 0,8914, 0,919 × 11, 0,9014 0,8426 0,7755 0,7084 0,6413 0,5742 0,5071 0,44 0,3729 0,3058 0,2387 0,1716 0,1086, 0,081 × 11, 0,0986 | [Đo code] |
+| `p[48]` y tia | 0,081 × 11, 0,0986, 0,1574 … 0,8284 (bước 0,0671), 0,8914, 0,919 × 11, 0,9014 0,8426 … 0,1716 0,1086 | [Đo code] |
+
+Cách vẽ (`sqd.a15`), S = `sqj.d` của quầng = **54** [Frida], vùng vẽ (gx, gy) = (x + (48 − S)/2, y + (48 − S)/2) = (x − 3, y − 3) (`sqd.a10` 0x1d41594 = x + (48 − w) × 0,5):
+
+1. Bước t = (`sqfr.c` + pha) mod 48 (`sqd.a3` 0x1d4033c). `sqfr.c` tăng mỗi tick 40 ms (Frida 30/11, `character-sprites.md`), nên 25 bước/giây, một vòng 1,92 giây. Frida 30/11 thấy `sqfr.c` tăng 2 mỗi khung ở 14…23 FPS.
+2. Pha của từng món = `sqd.a8(uuid, món)` (hashCode của chuỗi uuid), `sqd.e9` = (h & 0x7fffffff) mod 48. Frida: sáu món đang mặc có pha 30, 8, 15, 4, 16, 38, nên sao chổi các ô lệch nhau. [Đo code + Frida; nhánh khi uuid rỗng Còn mở]
+3. Quầng: `setColor(r, g, b, a × nhịp)` với (r, g, b, a) là màu Batch, nhịp = `sqd.a7(bậc, t)` = `l[bậc]` ? `m[t]` : 1; `draw(slotfx_glow_t<bậc>, gx, gy, 54, 54)`. Frida bậc 2: màu (1, 1, 1, 1). [Đo code + Frida]
+4. Khung: trả màu Batch, `draw(slotfx_frame_t<bậc>, gx, gy, 54, 54)`. [Đo code + Frida]
+5. Sao chổi, cho i = 0 … số − 1: bước riêng s = (t + i × 48 / số) mod 48 (`sqd.a4`); khung ảnh `slotfx_comet` thứ s mod 12 (`sqd.c5`; ảnh 36 × 432 gốc = 12 khung 36 × 36); góc quay (s / 12) × −90 độ (`sqd.d6`, hằng 0xc2b40000 = −90); màu Batch × `j[bậc]`; `draw(vùng, gx, gy, 27, 27, 54, 54, 1, 1, góc)` (gốc quay giữa ô). Frida bậc 2, hai sao chổi: góc 0 / −180, −90 / −270. [Đo code + Frida]
+6. Tia lấp lánh, cho i = 0 … số − 1, cùng bước s: màu Batch × `k[bậc]`, alpha × `n[s]`; chỗ (gx + `o[s]` × 54 − 6, gy + (1 − `p[s]`) × 54 − 6), cỡ 12 × 12 (`sqd.a11`, `sqd.b12`, nửa cỡ 6 trừ ở 0x1d484e4); ảnh `slotfx_glint` (`sqh.aj`). Frida: (156,86; 419,63) với gx = 129, s cho `o` = 0,6271, `p` = 0,081. [Đo code + Frida]
+7. Trả màu cũ (`setPackedColor`). Không đổi cách hoà màu (không có `setBlendFunction`): hoà thường.
+
+Ảnh `slotfx_*` có trong `games/Assets/GameAssets/unclassified` (bản 108 px, gấp 3 cỡ gốc 36; glint 24 px gốc 8). Vẽ ra: quầng, khung, sao chổi 54 × 54; tia 12 × 12 [Frida].
+
+### Khác với remake (ảnh UiMock 30/11)
+
+| Chỗ | Remake | Game | Sửa ở |
+|---|---|---|---|
+| Ô mở trống trong túi | `HudGroupASpec.RowCard` (thẻ trắng bo góc) | `ui/slot_empty` 48 | `HudSelfWindow.BagPage` |
+| Dưới icon trong túi và ô đang mặc | thẻ trắng (túi) / ảnh chờ (trang bị) | `slot_empty` 48 | `BagPage`, `EquipSlot`, `MockEquipment` |
+| Ô trang bị đang có đồ | vẽ ảnh chờ rồi đè icon | không vẽ ảnh chờ; `slot_empty` + ô vật phẩm | `EquipSlot` / `MockEquipment` |
+| Cỡ, bước | túi ô 46 bước 49,4 từ (314,4; 91,3); trang bị ô 47 bước 49,5, x 29 / 209, đỉnh 70 | ô 48 bước 50, túi từ (315,1; 93,6), trang bị x 31 / 213, đỉnh 72,9; cả cửa sổ thu 1068/1079 (nhân 0,9898 nếu giữ khung đã thu: ô 47,5, bước 49,49, túi (311,9; 92,6), trang bị 30,7 / 210,8, đỉnh 72,2) | `Specs/HudSelfSpec.cs` (`Bag`, `Equip`) |
+| Số hàng túi | luôn 5 × 10 | n / 10 + 1 hàng, ô ≥ n khoá, thừa thì cuộn | `BagPage`, `HudSelfSpec.Bag.Rows` |
+| Ổ khoá | `LockRect` (3, 1, 10, 12) | (3, 3, 10, 12): cách mép trên 3 | `Specs/HudItemInfoSpec.cs` `Slot.LockRect` |
+| Chữ góc | "+N" chỉ cho trang bị; số lượng chỉ khi không có "+N"; số có dấu chấm (`Dots`); cách đáy 1 | "+N" khi `plus` ≥ 1 với mọi món; số lượng khi `stack` > 1 và số > 0, hai thứ độc lập; cách phải 3, cách đáy 3, hộp 17 | `HudMock.ItemSlot`, `HudGroupBSpec.ItemCell.QuantityInsetY` |
+| Viền động | không có | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên); ảnh +6 ra khung xanh dương, hai sao chổi | thêm vào `HudMock.ItemSlot` (một thành phần mới, ảnh `unclassified/slotfx_*`) |
+| Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudMock.ItemSlot` |
+| Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon) | không sửa |
+| Thứ tự 10 ô | `Left` {0, 1, 8, 2, 3}, `Right` {4, 5, 9, 6, 7} (chỉ số ảnh chờ) | khớp `sqp.h` | không sửa |
+
+### Còn mở (ô vật phẩm)
+
+- **Hệ số d của icon** (`com.mh.q.sqf.d`, cỡ vẽ = cỡ ảnh / d): chưa đọc sống. Ảnh máy cho icon phủ kín ô 48 (ảnh 96 px).
+- **Định dạng số lượng ≥ 1000**: `sqw.b` gọi một hàm tĩnh chưa tra tên (cclasses 16, cmethods 32 của `sqw`); máy chỉ có số ≤ 999. Remake đang viết dấu chấm.
+- **Thứ tự khung trong `slotfx_comet`**: `sqm.a(int)` trả vùng thứ i, chưa đọc cách `sqm` cắt dải (giả định trên-xuống chưa kiểm).
+- **Dấu chọn ô** (`sqbv.draw`, `slot-focus` 4 góc): công thức chuyển động đi qua các hàm double (`sqbv.a1/a2`), chưa đọc.
+- **Pha khi uuid rỗng** trong `sqd.a8`: có nhánh `isEmpty`, hàm thay thế chưa tra tên.
+- **Tên trường của bản ghi**: `sqf.q` = cường hoá đã chắc (Frida: sáu món +6 đều cho cấp 6, khớp `character-sprites.md`). `sqf.r` (độ bền), `sqf.s` (số lượng), `sqf.t` (cờ khoá: lock khi false), `sqr.k` (xếp chồng), `sqr.l` (độ bền tối đa) theo thứ tự bản ghi `s2c/9`; hàm đọc bản ghi chưa tìm ra để đối chiếu (`sqf.a(sqm, sqa)` 0x1e89ce0 chỉ đọc 4 byte + short).
+- Tên chuỗi `sqe.f[5]` (quầng bậc 5): trace không tra được, file `slotfx_glow_t5.png` có sẵn.
