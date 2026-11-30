@@ -1,6 +1,7 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import { env } from '@/config/env'
 import { toApiError } from '@/lib/apiError'
+import type { ApiResponse } from '@/types'
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
@@ -15,7 +16,7 @@ export function setOnUnauthorized(handler: (() => void) | null): void {
   onUnauthorized = handler
 }
 
-// Phiên là cookie HttpOnly do server đặt (POST /login); trình duyệt không giữ token.
+// Phiên là cookie HttpOnly do server đặt (POST /auth/login); trình duyệt không giữ token.
 const http: AxiosInstance = axios.create({
   baseURL: env.apiUrl,
   timeout: env.apiTimeout,
@@ -34,15 +35,30 @@ http.interceptors.request.use((config) => {
 if (env.sample) {
   http.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const { sampleFetch } = await import('./sample')
-    const url = http.getUri(config).replace(/^.*\/admin\/v1/, '')
+    const url = http.getUri(config).replace(/^.*\/api\/v1\/admin/, '')
     const body = typeof config.data === 'string' && config.data ? JSON.parse(config.data) : config.data
     const data = await sampleFetch((config.method ?? 'get').toUpperCase(), url, body)
-    return { data, status: 200, statusText: 'OK', headers: {}, config }
+    const envelope: ApiResponse<unknown> = {
+      success: true,
+      status: 200,
+      traceId: 'mau',
+      timestamp: new Date().toISOString(),
+      path: env.apiUrl + url,
+      data,
+    }
+    return { data: envelope, status: 200, statusText: 'OK', headers: {}, config }
   }
 }
 
+// Server bọc mọi response `{success, status, traceId, timestamp, path, data}` như ola; services chỉ nhận `data`.
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const body = response.data as ApiResponse<unknown> | undefined
+    if (body && typeof body === 'object' && 'success' in body) {
+      response.data = body.data
+    }
+    return response
+  },
   (error) => {
     const apiError = toApiError(error)
     if (apiError.status === 401 && !error.config?.skipAuth) {

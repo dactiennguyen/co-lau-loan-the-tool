@@ -8,10 +8,8 @@ use game_core::model::{Account, Player};
 
 use crate::{BoxFuture, StoreError};
 
-/// Mỗi trang tìm người chơi.
-pub const SEARCH_PAGE: usize = 50;
-/// Mỗi trang tin Chợ trời của trang quản trị.
-pub const MARKET_PAGE: usize = 50;
+/// Tối đa số dòng một lần đọc khi tìm người chơi hay xem Chợ trời (`limit`).
+pub const LIST_MAX: usize = 100;
 /// Tối đa số dòng lịch sử một lần đọc.
 pub const AUDIT_MAX: usize = 200;
 
@@ -26,6 +24,12 @@ pub struct AuditEntry {
     pub request: String,
     pub result: Option<String>,
     pub ok: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuditPage {
+    pub rows: Vec<AuditEntry>,
+    pub total: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,18 +67,19 @@ pub type Removed = (Listing, Option<Mail>);
 pub trait AdminStore: Send + Sync {
     /// Ghi một dòng (`id` bỏ qua); trả mã dòng mới.
     fn audit(&self, entry: AuditEntry) -> BoxFuture<'_, Result<u64, StoreError>>;
-    /// Mới nhất trước; `before` có thì chỉ các dòng có mã nhỏ hơn.
+    /// Mới nhất trước, bỏ `offset` dòng đầu, tối đa `limit` (≤ `AUDIT_MAX`).
     fn audit_list(
         &self,
-        before: Option<u64>,
         limit: usize,
-    ) -> BoxFuture<'_, Result<Vec<AuditEntry>, StoreError>>;
-    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường; `page` từ 1, mỗi trang `SEARCH_PAGE`.
-    /// Chuỗi rỗng là mọi nhân vật.
+        offset: usize,
+    ) -> BoxFuture<'_, Result<AuditPage, StoreError>>;
+    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường, theo mã nhân vật; bỏ `offset` dòng đầu,
+    /// tối đa `limit` (≤ `LIST_MAX`). Chuỗi rỗng là mọi nhân vật.
     fn search<'a>(
         &'a self,
         query: &'a str,
-        page: u32,
+        limit: usize,
+        offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>>;
     /// Đọc đủ nhân vật (không khoá dòng, không ghi gì).
     fn player(
@@ -91,8 +96,12 @@ pub trait AdminStore: Send + Sync {
     fn unlock<'a>(&'a self, username: &'a str) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Nhiều người trước.
     fn quest_steps(&self) -> BoxFuture<'_, Result<Vec<QuestStep>, StoreError>>;
-    /// Mọi tin đang bán (cả tin đã hết hạn mà chưa trả về), mới nhất trước; `page` từ 1.
-    fn market_all(&self, page: u32) -> BoxFuture<'_, Result<ListingPage, StoreError>>;
+    /// Mọi tin đang bán (cả tin đã hết hạn mà chưa trả về), mới nhất trước; bỏ `offset`, tối đa `limit` (≤ `LIST_MAX`).
+    fn market_all(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<ListingPage, StoreError>>;
     /// Gỡ một tin đang bán, trả món về hòm thư người bán. `None` khi tin không còn bán.
     fn market_remove<'a>(
         &'a self,

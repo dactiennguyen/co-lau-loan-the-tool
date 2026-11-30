@@ -18,27 +18,27 @@ impl AdminStore for MemoryStore {
 
     fn audit_list(
         &self,
-        before: Option<u64>,
         limit: usize,
-    ) -> BoxFuture<'_, Result<Vec<AuditEntry>, StoreError>> {
-        let rows: Vec<AuditEntry> = self
-            .inner
-            .lock()
-            .unwrap()
+        offset: usize,
+    ) -> BoxFuture<'_, Result<AuditPage, StoreError>> {
+        let m = self.inner.lock().unwrap();
+        let rows = m
             .audit
             .iter()
             .rev()
-            .filter(|e| before.is_none_or(|b| e.id < b))
+            .skip(offset)
             .take(limit.min(AUDIT_MAX))
             .cloned()
             .collect();
-        Box::pin(async move { Ok(rows) })
+        let total = m.audit.len() as u64;
+        Box::pin(async move { Ok(AuditPage { rows, total }) })
     }
 
     fn search<'a>(
         &'a self,
         query: &'a str,
-        page: u32,
+        limit: usize,
+        offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         let q = query.trim().to_lowercase();
         let m = self.inner.lock().unwrap();
@@ -58,8 +58,11 @@ impl AdminStore for MemoryStore {
             .collect();
         hits.sort_by_key(|r| r.character_id);
         let total = hits.len() as u64;
-        let skip = (page.max(1) as usize - 1) * SEARCH_PAGE;
-        let rows = hits.into_iter().skip(skip).take(SEARCH_PAGE).collect();
+        let rows = hits
+            .into_iter()
+            .skip(offset)
+            .take(limit.min(LIST_MAX))
+            .collect();
         Box::pin(async move { Ok(SearchPage { rows, total }) })
     }
 
@@ -122,16 +125,19 @@ impl AdminStore for MemoryStore {
         Box::pin(async move { Ok(rows) })
     }
 
-    fn market_all(&self, page: u32) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
+    fn market_all(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
         let m = self.market.lock().unwrap();
         let total = m.open.len() as u64;
-        let skip = (page.max(1) as usize - 1) * MARKET_PAGE;
         let rows = m
             .open
             .iter()
             .rev()
-            .skip(skip)
-            .take(MARKET_PAGE)
+            .skip(offset)
+            .take(limit.min(LIST_MAX))
             .cloned()
             .collect();
         Box::pin(async move { Ok(ListingPage { rows, total }) })

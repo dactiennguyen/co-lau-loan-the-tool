@@ -18,17 +18,17 @@ export function StuckQuestsPage() {
         <Alert type="info" showIcon title="Nhiều người dừng ở một bước thường là bước khó hay dữ liệu nhiệm vụ sai." />
         {error && <Alert type="error" showIcon title={error.message} />}
         <Table
-          rowKey={(r) => `${r.quest_id}-${r.step}`}
+          rowKey={(r) => `${r.questId}-${r.step}`}
           loading={isFetching}
           dataSource={data}
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 50, hideOnSinglePage: true }}
           locale={{ emptyText: 'Không ai kẹt' }}
           columns={[
-            { title: 'Mã', dataIndex: 'quest_id', width: 80, align: 'right', sorter: (a, b) => a.quest_id - b.quest_id },
+            { title: 'Mã', dataIndex: 'questId', width: 80, align: 'right', sorter: (a, b) => a.questId - b.questId },
             { title: 'Nhiệm vụ', dataIndex: 'name' },
             { title: 'Bước', dataIndex: 'step', width: 80, align: 'right' },
-            { title: 'Nội dung bước', dataIndex: 'step_text', render: (v: string) => v || '—' },
+            { title: 'Nội dung bước', dataIndex: 'stepText', render: (v: string) => v || '—' },
             {
               title: 'Số người',
               dataIndex: 'players',

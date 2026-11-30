@@ -14,7 +14,7 @@ export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback
 }
 
-/** Lỗi của game-server luôn là `{"error": "câu tiếng Việt"}`. */
+/** Lỗi của game-server: `{success: false, status, traceId, …, error: "câu tiếng Việt"}`. */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (axios.isAxiosError<{ error?: string }>(error)) {

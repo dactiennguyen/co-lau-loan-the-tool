@@ -21,7 +21,7 @@ export function ItemNameCell({ it }: { it: Item }) {
         {it.plus ? ` +${it.plus}` : ''}
       </Typography.Text>
       {it.qty > 1 && <Typography.Text type="secondary">×{formatCount(it.qty)}</Typography.Text>}
-      {it.quality > 0 && <Tag color={QUALITY_COLORS[it.quality]}>{it.quality_name}</Tag>}
+      {it.quality > 0 && <Tag color={QUALITY_COLORS[it.quality]}>{it.qualityName}</Tag>}
     </Space>
   )
 }

@@ -74,7 +74,7 @@ export function PlayerDetailPage() {
   function confirmUnlock() {
     modal.confirm({
       title: 'Mở khoá tài khoản?',
-      content: `${user}, đang khoá tới ${formatTime(d!.account.locked_until)}.`,
+      content: `${user}, đang khoá tới ${formatTime(d!.account.lockedUntil)}.`,
       okText: 'Mở khoá',
       cancelText: 'Huỷ',
       onOk: async () => {
@@ -107,7 +107,7 @@ export function PlayerDetailPage() {
                 {d.account.locked && <Tag color="red">Đang khoá</Tag>}
               </Space>
               <Typography.Text type="secondary">
-                #{c.id} · tài khoản {user} · {c.map_name} ({c.x}, {c.y})
+                #{c.id} · tài khoản {user} · {c.mapName} ({c.x}, {c.y})
                 {d.live && (d.live.x !== c.x || d.live.y !== c.y) ? ` · đang đứng ${d.live.x}, ${d.live.y}` : ''}
               </Typography.Text>
             </Space>
@@ -137,10 +137,10 @@ export function PlayerDetailPage() {
       <Row gutter={[16, 16]}>
         {[
           ['Xu', c.xu],
-          ['Xu khóa', c.xu_khoa],
+          ['Xu khóa', c.xuKhoa],
           ['Lượng', c.luong],
-          ['HP', `${formatCount(c.hp)} / ${formatCount(d.stats.max_hp)}`],
-          ['Thư chưa đọc', d.unread_mail],
+          ['HP', `${formatCount(c.hp)} / ${formatCount(d.stats.maxHp)}`],
+          ['Thư chưa đọc', d.unreadMail],
         ].map(([k, v]) => (
           <Col key={k} xs={12} md={8} xxl={4}>
             <Card>
@@ -181,13 +181,13 @@ export function PlayerDetailPage() {
               children: (
                 <Descriptions bordered column={{ xs: 1, md: 2 }} size="small">
                   <Descriptions.Item label="Tên đăng nhập">{user}</Descriptions.Item>
-                  <Descriptions.Item label="Họ tên">{d.account.full_name}</Descriptions.Item>
-                  <Descriptions.Item label="Ngày sinh">{d.account.birth_date}</Descriptions.Item>
+                  <Descriptions.Item label="Họ tên">{d.account.fullName}</Descriptions.Item>
+                  <Descriptions.Item label="Ngày sinh">{d.account.birthDate}</Descriptions.Item>
                   <Descriptions.Item label="Điện thoại (che)">{d.account.phone}</Descriptions.Item>
                   <Descriptions.Item label="Khoá">
-                    {d.account.locked ? <Tag color="red">tới {formatTime(d.account.locked_until)}</Tag> : <Tag color="green">Không</Tag>}
+                    {d.account.locked ? <Tag color="red">tới {formatTime(d.account.lockedUntil)}</Tag> : <Tag color="green">Không</Tag>}
                   </Descriptions.Item>
-                  <Descriptions.Item label="Lý do khoá">{d.account.lock_reason ?? '—'}</Descriptions.Item>
+                  <Descriptions.Item label="Lý do khoá">{d.account.lockReason ?? '—'}</Descriptions.Item>
                 </Descriptions>
               ),
             },
@@ -209,18 +209,18 @@ function StatsTab({ d }: { d: PlayerDetail }) {
       <Col xs={24} lg={12}>
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Typography.Text strong>
-            EXP {formatCount(c.exp)} / {formatCount(c.exp_to_next)}
+            EXP {formatCount(c.exp)} / {formatCount(c.expToNext)}
           </Typography.Text>
-          <Progress percent={c.exp_to_next ? Math.floor((c.exp / c.exp_to_next) * 100) : 0} strokeColor="#6e9fcf" />
+          <Progress percent={c.expToNext ? Math.floor((c.exp / c.expToNext) * 100) : 0} strokeColor="#6e9fcf" />
           <Typography.Text type="secondary">
-            Điểm tiềm năng chưa cộng: {c.points} · điểm kỹ năng: {c.skill_points}
-            {c.exp_x2_until > Date.now() ? ` · x2 EXP tới ${formatTime(c.exp_x2_until)}` : ''}
+            Điểm tiềm năng chưa cộng: {c.points} · điểm kỹ năng: {c.skillPoints}
+            {c.expX2Until > Date.now() ? ` · x2 EXP tới ${formatTime(c.expX2Until)}` : ''}
           </Typography.Text>
           <Table
             rowKey="n"
             size="small"
             pagination={false}
-            dataSource={s.potential_names.map((n, i) => ({ n, v: s.potentials[i], a: s.alloc[i] }))}
+            dataSource={s.potentialNames.map((n, i) => ({ n, v: s.potentials[i], a: s.alloc[i] }))}
             columns={[
               { title: 'Tiềm năng', dataIndex: 'n' },
               { title: 'Đã cộng', dataIndex: 'a', align: 'right', render: formatCount },
@@ -236,7 +236,7 @@ function StatsTab({ d }: { d: PlayerDetail }) {
           <Descriptions.Item label="Chính xác">{formatCount(s.accuracy)}</Descriptions.Item>
           <Descriptions.Item label="Né tránh">{formatCount(s.evasion)}</Descriptions.Item>
           <Descriptions.Item label="Chí mạng">{s.crit}%</Descriptions.Item>
-          <Descriptions.Item label="HP tối đa">{formatCount(s.max_hp)}</Descriptions.Item>
+          <Descriptions.Item label="HP tối đa">{formatCount(s.maxHp)}</Descriptions.Item>
         </Descriptions>
       </Col>
     </Row>
@@ -255,9 +255,9 @@ function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
       width: 90,
       align: 'right',
       render: (_, it) =>
-        it.max_durability ? (
+        it.maxDurability ? (
           <Typography.Text type={it.durability === 0 ? 'danger' : undefined}>
-            {it.durability}/{it.max_durability}
+            {it.durability}/{it.maxDurability}
           </Typography.Text>
         ) : (
           '—'
@@ -311,7 +311,7 @@ function QuestsTab({ quests }: { quests: Quest[] }) {
         { title: 'Mã', dataIndex: 'id', width: 70, align: 'right', sorter: (a, b) => a.id - b.id },
         { title: 'Nhiệm vụ', dataIndex: 'name' },
         { title: 'Bước', key: 's', width: 80, render: (_, q) => `${q.step}/${q.steps}` },
-        { title: 'Bước hiện tại', dataIndex: 'step_text', render: (v: string) => v || '—' },
+        { title: 'Bước hiện tại', dataIndex: 'stepText', render: (v: string) => v || '—' },
         { title: 'Tiến độ', key: 'p', width: 90, align: 'right', render: (_, q) => (q.need ? `${q.progress}/${q.need}` : '—') },
         { title: '', dataIndex: 'done', width: 70, render: (v: boolean) => (v ? <Tag color="green">Xong</Tag> : '') },
       ]}
@@ -329,19 +329,19 @@ function DailyTab({ d }: { d: PlayerDetail }) {
           <Descriptions.Item label="Ngày">{d.daily.day ?? '—'}</Descriptions.Item>
           <Descriptions.Item label="Lượt đã nhận">{d.daily.taken}</Descriptions.Item>
           <Descriptions.Item label="Đang làm">
-            {q ? `#${q.quest_id} (cấp ${q.level}) ${q.progress}/${q.target}` : 'không có'}
+            {q ? `#${q.questId} (cấp ${q.level}) ${q.progress}/${q.target}` : 'không có'}
           </Descriptions.Item>
         </Descriptions>
       </Col>
       <Col xs={24} lg={12}>
         <Descriptions bordered column={1} size="small" title="Phúc lợi">
           <Descriptions.Item label="Tháng">
-            {w.month ? `${w.month % 100}/${Math.floor(w.month / 100)}` : '—'}: điểm danh {w.days_checked} ngày
+            {w.month ? `${w.month % 100}/${Math.floor(w.month / 100)}` : '—'}: điểm danh {w.daysChecked} ngày
           </Descriptions.Item>
-          <Descriptions.Item label="Mốc tháng đã nhận">{w.month_claimed.join(', ') || '—'}</Descriptions.Item>
-          <Descriptions.Item label="Quà thăng cấp đã nhận">{w.level_claimed.join(', ') || '—'}</Descriptions.Item>
-          <Descriptions.Item label={`Online ${w.online_day ?? ''}`}>
-            {Math.floor(w.online_secs / 60)} phút, đã nhận mốc {w.online_claimed.join(', ') || '—'}
+          <Descriptions.Item label="Mốc tháng đã nhận">{w.monthClaimed.join(', ') || '—'}</Descriptions.Item>
+          <Descriptions.Item label="Quà thăng cấp đã nhận">{w.levelClaimed.join(', ') || '—'}</Descriptions.Item>
+          <Descriptions.Item label={`Online ${w.onlineDay ?? ''}`}>
+            {Math.floor(w.onlineSecs / 60)} phút, đã nhận mốc {w.onlineClaimed.join(', ') || '—'}
           </Descriptions.Item>
         </Descriptions>
       </Col>

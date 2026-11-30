@@ -1,8 +1,9 @@
-//! API xem (`docs/rules/admin.md#api-xem`): trạng thái, bản đồ, người chơi, nhiệm vụ kẹt, lịch sử, vật phẩm, Chợ trời.
+//! API xem (`docs/rules/admin.md#api-xem`): tổng quan, bản đồ, người chơi, nhiệm vụ kẹt, lịch sử, vật phẩm, Chợ trời.
 
 use axum::extract::State;
 use axum::Json;
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 
 use game_core::data::Catalog;
 use game_core::gear;
@@ -10,6 +11,7 @@ use game_core::market::Listing;
 use game_core::model::{Account, BagItem, Equipped, Player};
 use game_protocol::PROTOCOL_VERSION;
 
+use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::error::{ApiError, ApiResult, PathArg, QueryArg};
 use super::Admin;
 
@@ -40,7 +42,8 @@ pub fn mask_phone(phone: &str) -> String {
     "*".repeat(hidden) + &digits[hidden..].iter().collect::<String>()
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Status {
     pub protocol: u16,
     pub uptime_secs: u64,
@@ -55,7 +58,10 @@ pub struct Status {
     pub now: u64,
 }
 
-pub(crate) async fn status(State(a): State<Admin>) -> Json<Status> {
+/// Số người online, thời gian chạy, kiểu lưu, số dữ liệu đã nạp.
+#[utoipa::path(get, path = "/dashboard/overview", tag = "Tổng quan",
+    responses((status = 200, body = ApiResponse<Status>)))]
+pub(crate) async fn overview(State(a): State<Admin>) -> Json<Status> {
     let cat = &a.shared.catalog;
     Json(Status {
         protocol: PROTOCOL_VERSION,
@@ -72,7 +78,8 @@ pub(crate) async fn status(State(a): State<Admin>) -> Json<Status> {
     })
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct MapPlayer {
     pub id: i64,
     pub name: String,
@@ -82,7 +89,8 @@ pub struct MapPlayer {
     pub battle: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct MapRow {
     pub id: u16,
     pub name: String,
@@ -91,6 +99,9 @@ pub struct MapRow {
     pub players: Vec<MapPlayer>,
 }
 
+/// Mọi bản đồ và người đang ở đó (vị trí sống, chưa lưu database).
+#[utoipa::path(get, path = "/maps", tag = "Tổng quan",
+    responses((status = 200, body = ApiResponse<Vec<MapRow>>)))]
 pub(crate) async fn maps(State(a): State<Admin>) -> Json<Vec<MapRow>> {
     let everyone = a.shared.presence.everyone();
     let rows = a
@@ -120,15 +131,20 @@ pub(crate) async fn maps(State(a): State<Admin>) -> Json<Vec<MapRow>> {
     Json(rows)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub(crate) struct SearchQ {
+    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người.
     #[serde(default)]
     q: String,
-    #[serde(default)]
-    page: Option<u32>,
+    /// Số dòng tối đa (mặc định 20, tối đa 100).
+    limit: Option<usize>,
+    /// Bỏ chừng này dòng đầu (mặc định 0).
+    offset: Option<usize>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct PlayerRow {
     pub id: i64,
     pub name: String,
@@ -139,26 +155,25 @@ pub struct PlayerRow {
     pub online: bool,
 }
 
-#[derive(Serialize)]
-pub struct Paged<T> {
-    pub rows: Vec<T>,
-    pub total: u64,
-    pub page: u32,
-    pub page_size: usize,
-}
-
+/// Tìm người chơi, theo mã nhân vật.
+#[utoipa::path(get, path = "/players", tag = "Người chơi", params(SearchQ),
+    responses((status = 200, body = ApiResponse<Page<PlayerRow>>)))]
 pub(crate) async fn players(
     State(a): State<Admin>,
     QueryArg(q): QueryArg<SearchQ>,
-) -> ApiResult<Paged<PlayerRow>> {
+) -> ApiResult<Page<PlayerRow>> {
     if q.q.chars().count() > 50 {
         return Err(ApiError::invalid("Chuỗi tìm dài quá (tối đa 50 ký tự)"));
     }
-    let page = q.page.unwrap_or(1).max(1);
-    let r = a.shared.store.search(&q.q, page).await?;
+    let pq = PageQ {
+        limit: q.limit,
+        offset: q.offset,
+    };
+    let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
+    let r = a.shared.store.search(&q.q, limit, offset).await?;
     let cat = &a.shared.catalog;
-    Ok(Json(Paged {
-        rows: r
+    Ok(Json(Page {
+        items: r
             .rows
             .into_iter()
             .map(|s| PlayerRow {
@@ -172,19 +187,21 @@ pub(crate) async fn players(
             })
             .collect(),
         total: r.total,
-        page,
-        page_size: game_storage::SEARCH_PAGE,
+        limit,
+        offset,
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct LineOut {
     pub stat: &'static str,
     pub base: u32,
     pub plus: u32,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ItemOut {
     pub slot: u8,
     pub item_id: u32,
@@ -260,7 +277,8 @@ pub fn worn_out(cat: &Catalog, e: &Equipped) -> ItemOut {
     )
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct StatsOut {
     pub potentials: [u32; 4],
     pub potential_names: [&'static str; 4],
@@ -273,14 +291,16 @@ pub struct StatsOut {
     pub max_hp: u32,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct SkillOut {
     pub id: u32,
     pub name: String,
     pub level: u8,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct QuestOut {
     pub id: u32,
     pub name: String,
@@ -292,14 +312,26 @@ pub struct QuestOut {
     pub done: bool,
 }
 
-#[derive(Serialize)]
-pub struct DailyOut {
-    pub day: Option<String>,
-    pub taken: u8,
-    pub quest: Option<serde_json::Value>,
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyQuestOut {
+    pub quest_id: u32,
+    pub level: u16,
+    pub progress: u32,
+    pub target: u32,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyOut {
+    /// `yyyy-mm-dd`.
+    pub day: Option<String>,
+    pub taken: u8,
+    pub quest: Option<DailyQuestOut>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct WelfareOut {
     pub month: u32,
     pub days_checked: u32,
@@ -310,7 +342,8 @@ pub struct WelfareOut {
     pub online_claimed: Vec<u32>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct AccountOut {
     pub username: String,
     pub full_name: String,
@@ -333,7 +366,8 @@ pub fn account_out(a: &Account, now: u64) -> AccountOut {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct CharacterOut {
     pub id: i64,
     pub name: String,
@@ -355,7 +389,8 @@ pub struct CharacterOut {
     pub exp_x2_until: u64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct PlayerOut {
     pub character: CharacterOut,
     pub online: bool,
@@ -434,7 +469,8 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
                 let step = def.and_then(|d| d.steps.get(q.step as usize));
                 QuestOut {
                     id: q.quest_id,
-                    name: def.map_or_else(|| format!("Nhiệm vụ #{}", q.quest_id), |d| d.name.clone()),
+                    name: def
+                        .map_or_else(|| format!("Nhiệm vụ #{}", q.quest_id), |d| d.name.clone()),
                     step: q.step,
                     steps: def.map_or(0, |d| d.steps.len()),
                     step_text: step.map_or_else(String::new, |s| s.text().to_string()),
@@ -447,10 +483,11 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         daily: DailyOut {
             day: date(p.daily.day),
             taken: p.daily.taken,
-            quest: p.daily.quest.map(|q| {
-                serde_json::json!({
-                    "quest_id": q.quest_id, "level": q.level, "progress": q.progress, "target": q.target,
-                })
+            quest: p.daily.quest.map(|q| DailyQuestOut {
+                quest_id: q.quest_id,
+                level: q.level,
+                progress: q.progress,
+                target: q.target,
             }),
         },
         welfare: WelfareOut {
@@ -467,6 +504,13 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
     }
 }
 
+/// Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (số điện thoại che), thư chưa đọc.
+#[utoipa::path(get, path = "/players/{id}", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    responses(
+        (status = 200, body = ApiResponse<PlayerOut>),
+        (status = 404, description = "Không có nhân vật", body = ApiErrorBody),
+    ))]
 pub(crate) async fn player(
     State(a): State<Admin>,
     PathArg(id): PathArg<i64>,
@@ -495,7 +539,8 @@ pub(crate) async fn player(
     Ok(Json(out))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct StuckRow {
     pub quest_id: u32,
     pub name: String,
@@ -504,6 +549,9 @@ pub struct StuckRow {
     pub players: u32,
 }
 
+/// Số người đang dừng ở từng bước nhiệm vụ chưa xong, nhiều người trước.
+#[utoipa::path(get, path = "/quests/stuck", tag = "Người chơi",
+    responses((status = 200, body = ApiResponse<Vec<StuckRow>>)))]
 pub(crate) async fn stuck(State(a): State<Admin>) -> ApiResult<Vec<StuckRow>> {
     let cat = &a.shared.catalog;
     let rows = a.shared.store.quest_steps().await?;
@@ -534,33 +582,35 @@ pub(crate) async fn stuck(State(a): State<Admin>) -> ApiResult<Vec<StuckRow>> {
     ))
 }
 
-#[derive(Deserialize)]
-pub(crate) struct AuditQ {
-    before: Option<u64>,
-    limit: Option<usize>,
-}
-
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct AuditOut {
     pub id: u64,
     pub at: u64,
     pub actor: String,
     pub action: String,
     pub target: Option<String>,
+    #[schema(value_type = Object)]
     pub request: serde_json::Value,
+    #[schema(value_type = Option<Object>)]
     pub result: Option<serde_json::Value>,
     pub ok: bool,
 }
 
-pub(crate) async fn audit(
+/// Lịch sử mọi lệnh ghi (cả lệnh bị từ chối và đăng nhập), mới nhất trước.
+#[utoipa::path(get, path = "/logs", tag = "Lịch sử", params(PageQ),
+    responses((status = 200, body = ApiResponse<Page<AuditOut>>)))]
+pub(crate) async fn logs(
     State(a): State<Admin>,
-    QueryArg(q): QueryArg<AuditQ>,
-) -> ApiResult<Vec<AuditOut>> {
-    let limit = q.limit.unwrap_or(50).clamp(1, game_storage::AUDIT_MAX);
-    let rows = a.shared.store.audit_list(q.before, limit).await?;
+    QueryArg(q): QueryArg<PageQ>,
+) -> ApiResult<Page<AuditOut>> {
+    let (limit, offset) = (q.limit(game_storage::AUDIT_MAX), q.offset());
+    let page = a.shared.store.audit_list(limit, offset).await?;
     let parse = |s: &str| serde_json::from_str(s).unwrap_or(serde_json::Value::String(s.into()));
-    Ok(Json(
-        rows.into_iter()
+    Ok(Json(Page {
+        items: page
+            .rows
+            .into_iter()
             .map(|e| AuditOut {
                 id: e.id,
                 at: e.at,
@@ -572,16 +622,22 @@ pub(crate) async fn audit(
                 ok: e.ok,
             })
             .collect(),
-    ))
+        total: page.total,
+        limit,
+        offset,
+    }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub(crate) struct ItemsQ {
+    /// Mã hay một phần tên; bỏ trống là 50 món đầu.
     #[serde(default)]
     q: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ItemDefOut {
     pub id: u32,
     pub name: String,
@@ -607,6 +663,8 @@ pub fn item_kind(cat: &Catalog, id: u32) -> &'static str {
 }
 
 /// Tối đa 50 món theo mã hay tên (không phân biệt hoa thường, có chứa).
+#[utoipa::path(get, path = "/items", tag = "Dữ liệu", params(ItemsQ),
+    responses((status = 200, body = ApiResponse<Vec<ItemDefOut>>)))]
 pub(crate) async fn items(
     State(a): State<Admin>,
     QueryArg(q): QueryArg<ItemsQ>,
@@ -633,7 +691,8 @@ pub(crate) async fn items(
     )
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct MobOut {
     pub id: u32,
     pub name: String,
@@ -643,6 +702,9 @@ pub struct MobOut {
     pub boss: bool,
 }
 
+/// Mọi loại quái (để chọn khi mô phỏng).
+#[utoipa::path(get, path = "/mobs", tag = "Dữ liệu",
+    responses((status = 200, body = ApiResponse<Vec<MobOut>>)))]
 pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobOut>> {
     Json(
         a.shared
@@ -661,12 +723,8 @@ pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobOut>> {
     )
 }
 
-#[derive(Deserialize)]
-pub(crate) struct PageQ {
-    page: Option<u32>,
-}
-
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ListingOut {
     pub id: u64,
     pub item: ItemOut,
@@ -700,21 +758,24 @@ pub fn listing_out(cat: &Catalog, l: &Listing, now: u64) -> ListingOut {
     }
 }
 
+/// Tin đang bán (cả tin hết hạn chưa trả về), mới nhất trước.
+#[utoipa::path(get, path = "/market/listings", tag = "Chợ trời", params(PageQ),
+    responses((status = 200, body = ApiResponse<Page<ListingOut>>)))]
 pub(crate) async fn market(
     State(a): State<Admin>,
     QueryArg(q): QueryArg<PageQ>,
-) -> ApiResult<Paged<ListingOut>> {
-    let page = q.page.unwrap_or(1).max(1);
-    let r = a.shared.store.market_all(page).await?;
+) -> ApiResult<Page<ListingOut>> {
+    let (limit, offset) = (q.limit(game_storage::LIST_MAX), q.offset());
+    let r = a.shared.store.market_all(limit, offset).await?;
     let now = a.now();
-    Ok(Json(Paged {
-        rows: r
+    Ok(Json(Page {
+        items: r
             .rows
             .iter()
             .map(|l| listing_out(&a.shared.catalog, l, now))
             .collect(),
         total: r.total,
-        page,
-        page_size: game_storage::MARKET_PAGE,
+        limit,
+        offset,
     }))
 }

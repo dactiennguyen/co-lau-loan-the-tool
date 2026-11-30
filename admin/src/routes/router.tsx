@@ -14,7 +14,7 @@ import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
 
-// game-server trả index.html cho mọi đường dẫn ngoài /admin/v1, nên tải lại ở trang con vẫn ra trang.
+// game-server trả index.html cho mọi đường dẫn ngoài /api/v1/admin và /swagger, nên tải lại ở trang con vẫn ra trang.
 export const router = createBrowserRouter([
   {
     path: '/login',

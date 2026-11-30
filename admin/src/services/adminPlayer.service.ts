@@ -1,9 +1,13 @@
 import http from '@/api/http'
-import type { EditReq, EditResult, LockResult, Paged, PlayerDetail, PlayerRow, StuckRow } from '@/types'
+import { PAGE_SIZE } from '@/lib/constants'
+import type { EditReq, EditResult, LockResult, Page, PlayerDetail, PlayerRow, StuckRow } from '@/types'
 
 export const AdminPlayerService = {
-  async list(params: { q?: string; page?: number }): Promise<Paged<PlayerRow>> {
-    const { data } = await http.get<Paged<PlayerRow>>('/players', { params: { q: params.q ?? '', page: params.page ?? 1 } })
+  async list(params: { q?: string; page?: number }): Promise<Page<PlayerRow>> {
+    const page = params.page ?? 1
+    const { data } = await http.get<Page<PlayerRow>>('/players', {
+      params: { q: params.q ?? '', limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+    })
     return data
   },
   async get(id: number): Promise<PlayerDetail> {
@@ -15,12 +19,12 @@ export const AdminPlayerService = {
     return data
   },
   async edit(id: number, body: EditReq): Promise<EditResult> {
-    const { data } = await http.post<EditResult>(`/players/${id}/edit`, body)
+    const { data } = await http.patch<EditResult>(`/players/${id}`, body)
     return data
   },
   async lock(username: string, untilMs: number | null, reason: string): Promise<LockResult> {
     const { data } = await http.post<LockResult>(`/accounts/${encodeURIComponent(username)}/lock`, {
-      until_ms: untilMs,
+      untilMs: untilMs,
       reason,
     })
     return data

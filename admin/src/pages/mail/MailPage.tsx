@@ -45,9 +45,9 @@ interface Values {
   title: string
   body: string
   xu: number
-  xu_khoa: number
+  xuKhoa: number
   luong: number
-  dedup_key: string
+  dedupKey: string
 }
 
 export function MailPage() {
@@ -62,7 +62,7 @@ export function MailPage() {
     const recipients = v.all ? (await AdminPlayerService.list({ q: '', page: 1 })).total : v.to.length
     const gifts = [
       v.xu ? `${formatCount(v.xu)} Xu` : '',
-      v.xu_khoa ? `${formatCount(v.xu_khoa)} Xu khóa` : '',
+      v.xuKhoa ? `${formatCount(v.xuKhoa)} Xu khóa` : '',
       v.luong ? `${formatCount(v.luong)} Lượng` : '',
       ...items.map((i) => `${i.name} ×${i.qty}`),
     ].filter(Boolean)
@@ -97,10 +97,10 @@ export function MailPage() {
             title: v.title.trim(),
             body: v.body ?? '',
             xu: v.xu ?? 0,
-            xu_khoa: v.xu_khoa ?? 0,
+            xuKhoa: v.xuKhoa ?? 0,
             luong: v.luong ?? 0,
             items: items.map(({ item, qty, locked }) => ({ item, qty, locked })),
-            dedup_key: v.dedup_key,
+            dedupKey: v.dedupKey,
           })
           setResult(r)
           message.success(`Đã gửi ${r.sent}/${r.recipients} người`)
@@ -116,7 +116,7 @@ export function MailPage() {
       form={form}
       layout="vertical"
       onFinish={onFinish}
-      initialValues={{ all: false, to: [], title: '', body: '', xu: 0, xu_khoa: 0, luong: 0, dedup_key: newKey() }}
+      initialValues={{ all: false, to: [], title: '', body: '', xu: 0, xuKhoa: 0, luong: 0, dedupKey: newKey() }}
     >
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
@@ -130,9 +130,9 @@ export function MailPage() {
               </Form.Item>
             )}
             <Row gutter={12}>
-              {(['xu', 'xu_khoa', 'luong'] as const).map((k) => (
+              {(['xu', 'xuKhoa', 'luong'] as const).map((k) => (
                 <Col xs={24} sm={8} key={k}>
-                  <Form.Item name={k} label={{ xu: 'Xu', xu_khoa: 'Xu khóa', luong: 'Lượng' }[k]}>
+                  <Form.Item name={k} label={{ xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Lượng' }[k]}>
                     <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} {...numberInputProps} />
                   </Form.Item>
                 </Col>
@@ -201,15 +201,15 @@ export function MailPage() {
               <Input.TextArea rows={6} showCount maxLength={LIMITS.bodyMax} />
             </Form.Item>
             <Form.Item
-              label="dedup_key"
+              label="dedupKey"
               extra="Gửi lại cùng khoá thì người đã nhận không nhận thêm."
               required
             >
               <Space.Compact style={{ width: '100%' }}>
-                <Form.Item name="dedup_key" noStyle rules={[{ required: true, pattern: /^[A-Za-z0-9_\-:.]{1,64}$/, message: '1–64 ký tự chữ, số, - _ : .' }]}>
+                <Form.Item name="dedupKey" noStyle rules={[{ required: true, pattern: /^[A-Za-z0-9_\-:.]{1,64}$/, message: '1–64 ký tự chữ, số, - _ : .' }]}>
                   <Input style={{ fontFamily: 'ui-monospace, Menlo, monospace' }} />
                 </Form.Item>
-                <Button icon={<ReloadOutlined />} onClick={() => form.setFieldValue('dedup_key', newKey())}>
+                <Button icon={<ReloadOutlined />} onClick={() => form.setFieldValue('dedupKey', newKey())}>
                   Khoá mới
                 </Button>
               </Space.Compact>

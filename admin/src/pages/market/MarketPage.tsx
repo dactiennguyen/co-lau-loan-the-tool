@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Card, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { PAGE_SIZE } from '@/lib/constants'
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { AdminMarketService } from '@/services/adminMarket.service'
 import { ItemLinesCell, ItemNameCell } from '@/components/GameCells'
@@ -52,12 +53,12 @@ export function MarketPage() {
       sorter: (a, b) => a.price - b.price,
       render: (v: number) => <Typography.Text strong style={{ color: '#b07d2b' }}>{formatCount(v)}</Typography.Text>,
     },
-    { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.seller_id}`}>{l.seller}</Link> },
-    { title: 'Đăng lúc', dataIndex: 'listed_at', render: formatTime },
+    { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.sellerId}`}>{l.seller}</Link> },
+    { title: 'Đăng lúc', dataIndex: 'listedAt', render: formatTime },
     {
       title: 'Hết hạn',
       key: 'exp',
-      render: (_, l) => (l.expired ? <Tag color="red">{formatTime(l.expires_at)}</Tag> : formatTime(l.expires_at)),
+      render: (_, l) => (l.expired ? <Tag color="red">{formatTime(l.expiresAt)}</Tag> : formatTime(l.expiresAt)),
     },
     {
       title: '',
@@ -83,13 +84,13 @@ export function MarketPage() {
       <Table
         rowKey="id"
         columns={columns}
-        dataSource={data?.rows}
+        dataSource={data?.items}
         loading={isFetching}
         scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Chợ trống' }}
         pagination={{
           current: page,
-          pageSize: data?.page_size ?? 50,
+          pageSize: PAGE_SIZE,
           total: data?.total ?? 0,
           showSizeChanger: false,
           showTotal: (t) => `${t.toLocaleString('vi-VN')} tin`,

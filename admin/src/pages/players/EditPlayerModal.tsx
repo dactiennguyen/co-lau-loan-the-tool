@@ -11,7 +11,7 @@ interface Values {
   x: number
   y: number
   xu: number
-  xu_khoa: number
+  xuKhoa: number
   luong: number
   questId?: number
   questStep?: number
@@ -33,7 +33,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     if (v.level !== c.level) b.level = v.level
     if (v.map !== c.map || v.x !== c.x || v.y !== c.y) Object.assign(b, { map: v.map, x: v.x, y: v.y })
     if (v.xu !== c.xu) b.xu = v.xu
-    if (v.xu_khoa !== c.xu_khoa) b.xu_khoa = v.xu_khoa
+    if (v.xuKhoa !== c.xuKhoa) b.xuKhoa = v.xuKhoa
     if (v.luong !== c.luong) b.luong = v.luong
     if (v.questId != null) b.quest = { id: v.questId, step: v.questStep ?? 0, progress: v.questProgress ?? 0 }
     if (player.online) b.kick = v.kick
@@ -78,7 +78,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xu_khoa: c.xu_khoa, luong: c.luong, kick: false }}
+        initialValues={{ level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, kick: false }}
       >
         <Row gutter={12}>
           <Col xs={24} sm={6}>{num('level', 'Cấp', { min: 1 })}</Col>
@@ -86,14 +86,14 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
             <Form.Item name="map" label="Bản đồ">
               <Select
                 showSearch={{ optionFilterProp: 'label' }}
-                options={(maps.data ?? [{ id: c.map, name: c.map_name }]).map((m) => ({ value: m.id, label: `${m.id} · ${m.name}` }))}
+                options={(maps.data ?? [{ id: c.map, name: c.mapName }]).map((m) => ({ value: m.id, label: `${m.id} · ${m.name}` }))}
               />
             </Form.Item>
           </Col>
           <Col xs={12} sm={4}>{num('x', 'x')}</Col>
           <Col xs={12} sm={4}>{num('y', 'y')}</Col>
           <Col xs={24} sm={8}>{num('xu', 'Xu', numberInputProps)}</Col>
-          <Col xs={24} sm={8}>{num('xu_khoa', 'Xu khóa', numberInputProps)}</Col>
+          <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', numberInputProps)}</Col>
           <Col xs={24} sm={8}>{num('luong', 'Lượng', numberInputProps)}</Col>
         </Row>
         <Divider titlePlacement="start" plain style={{ margin: '4px 0 12px' }}>

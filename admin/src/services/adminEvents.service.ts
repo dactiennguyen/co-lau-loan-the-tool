@@ -15,7 +15,7 @@ export const AdminEventsService = {
     return data
   },
   async setXuKhoa(percent: number): Promise<{ before: number }> {
-    const { data } = await http.put('/events', { xu_khoa_percent: percent })
+    const { data } = await http.put('/events', { xuKhoaPercent: percent })
     return data
   },
   async validateWorld(): Promise<Validate> {

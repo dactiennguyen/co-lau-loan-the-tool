@@ -54,8 +54,14 @@ async fn http(addr: SocketAddr, method: &str, path: &str, body: Option<Value>) -
     let text = String::from_utf8_lossy(&raw);
     let (head, rest) = text.split_once("\r\n\r\n").expect("có phần thân");
     let status: u16 = head.split(' ').nth(1).unwrap().parse().unwrap();
-    let v = serde_json::from_str(rest).unwrap_or_else(|_| panic!("không phải JSON: {rest}"));
-    (status, v)
+    let v: Value = serde_json::from_str(rest).unwrap_or_else(|_| panic!("không phải JSON: {rest}"));
+    assert_eq!(v["status"], status, "envelope: {v}");
+    // Thành công thì trả `data`; lỗi thì cả envelope (có `error`).
+    if v["success"] == true {
+        (status, v["data"].clone())
+    } else {
+        (status, v)
+    }
 }
 
 /// Đọc gói tới khi gặp `opcode` (bỏ qua gói khác, như quái, người chơi).
@@ -82,18 +88,18 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (mut r, w) = new_player(game, &user, &format!("Quản {tag}")).await;
     let id = id_of(store.as_ref(), &user).await;
 
-    let (st, s) = http(admin, "GET", "/admin/v1/status", None).await;
+    let (st, s) = http(admin, "GET", "/api/v1/admin/dashboard/overview", None).await;
     assert_eq!(st, 200);
     assert_eq!(s["online"], 1, "{s}");
-    let (_, p) = http(admin, "GET", &format!("/admin/v1/players/{id}"), None).await;
+    let (_, p) = http(admin, "GET", &format!("/api/v1/admin/players/{id}"), None).await;
     assert_eq!(p["online"], true, "{p}");
 
     // Thư tới người đang online: nhận MailNew ngay.
     let (st, m) = http(
         admin,
         "POST",
-        "/admin/v1/mail",
-        Some(json!({ "to": [id], "title": "Quà quản trị", "xu_khoa": 77, "dedup_key": format!("t{tag}") })),
+        "/api/v1/admin/mails",
+        Some(json!({ "to": [id], "title": "Quà quản trị", "xuKhoa": 77, "dedupKey": format!("t{tag}") })),
     )
     .await;
     assert_eq!(st, 200, "{m}");
@@ -105,8 +111,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let edit = json!({ "level": 7, "xu": 4242 });
     let (st, e) = http(
         admin,
-        "POST",
-        &format!("/admin/v1/players/{id}/edit"),
+        "PATCH",
+        &format!("/api/v1/admin/players/{id}"),
         Some(edit),
     )
     .await;
@@ -117,8 +123,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let edit = json!({ "level": 7, "xu": 4242, "kick": true });
     let (st, e) = http(
         admin,
-        "POST",
-        &format!("/admin/v1/players/{id}/edit"),
+        "PATCH",
+        &format!("/api/v1/admin/players/{id}"),
         Some(edit),
     )
     .await;
@@ -139,8 +145,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (st, l) = http(
         admin,
         "POST",
-        &format!("/admin/v1/accounts/{user}/lock"),
-        Some(json!({ "until_ms": null, "reason": "Thử khoá" })),
+        &format!("/api/v1/admin/accounts/{user}/lock"),
+        Some(json!({ "untilMs": null, "reason": "Thử khoá" })),
     )
     .await;
     assert_eq!(st, 200, "{l}");
@@ -161,7 +167,7 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (st, _) = http(
         admin,
         "POST",
-        &format!("/admin/v1/accounts/{user}/unlock"),
+        &format!("/api/v1/admin/accounts/{user}/unlock"),
         Some(json!({})),
     )
     .await;
@@ -173,8 +179,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (st, l) = http(
         admin,
         "POST",
-        &format!("/admin/v1/accounts/{user}/lock"),
-        Some(json!({ "until_ms": null, "reason": "Khoá lần hai" })),
+        &format!("/api/v1/admin/accounts/{user}/lock"),
+        Some(json!({ "untilMs": null, "reason": "Khoá lần hai" })),
     )
     .await;
     assert_eq!((st, &l["kicked"]), (200, &json!(false)), "{l}");
@@ -190,30 +196,48 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (st, _) = http(
         admin,
         "POST",
-        &format!("/admin/v1/accounts/{user}/unlock"),
+        &format!("/api/v1/admin/accounts/{user}/unlock"),
         Some(json!({})),
     )
     .await;
     assert_eq!(st, 200);
 
     // Các truy vấn đọc của trang quản trị (trên PostgreSQL là SQL thật).
-    let (st, found) = http(admin, "GET", &format!("/admin/v1/players?q=AD{tag}"), None).await;
+    let (st, found) = http(
+        admin,
+        "GET",
+        &format!("/api/v1/admin/players?q=AD{tag}"),
+        None,
+    )
+    .await;
     assert_eq!(st, 200, "{found}");
     assert_eq!(found["total"], 1, "{found}");
-    assert_eq!(found["rows"][0]["id"], id);
-    let (st, _) = http(admin, "GET", "/admin/v1/quests/stuck", None).await;
+    assert_eq!(found["items"][0]["id"], id);
+    let (st, _) = http(admin, "GET", "/api/v1/admin/quests/stuck", None).await;
     assert_eq!(st, 200);
-    let (st, _) = http(admin, "GET", "/admin/v1/market?page=1", None).await;
+    let (st, _) = http(
+        admin,
+        "GET",
+        "/api/v1/admin/market/listings?limit=10&offset=0",
+        None,
+    )
+    .await;
     assert_eq!(st, 200);
-    let (st, _) = http(admin, "DELETE", "/admin/v1/market/999999999", None).await;
+    let (st, _) = http(
+        admin,
+        "POST",
+        "/api/v1/admin/market/listings/999999999/remove",
+        Some(json!({})),
+    )
+    .await;
     assert_eq!(st, 404);
-    let (st, p) = http(admin, "GET", &format!("/admin/v1/players/{id}"), None).await;
+    let (st, p) = http(admin, "GET", &format!("/api/v1/admin/players/{id}"), None).await;
     assert_eq!(st, 200);
     assert_eq!(p["account"]["phone"], "*******456");
-    assert_eq!(p["unread_mail"], 1);
+    assert_eq!(p["unreadMail"], 1);
 
-    let (_, rows) = http(admin, "GET", "/admin/v1/audit?limit=50", None).await;
-    let got: Vec<(String, bool)> = rows
+    let (_, rows) = http(admin, "GET", "/api/v1/admin/logs?limit=50", None).await;
+    let got: Vec<(String, bool)> = rows["items"]
         .as_array()
         .unwrap()
         .iter()

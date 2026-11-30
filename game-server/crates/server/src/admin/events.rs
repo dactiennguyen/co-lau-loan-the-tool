@@ -5,14 +5,16 @@ use std::time::Duration;
 use axum::extract::State;
 use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::json;
+use utoipa::ToSchema;
 
 use game_core::boss::{End, Phase};
 use game_core::data::Catalog;
 use game_core::model::{Character, Equipped, Player, SkillLevel};
 use game_core::sim::{self, Policy, RUNS_MAX};
 
-use super::actions::record;
+use super::actions::done;
+use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
 use super::error::{ApiError, ApiResult, Body, PathArg};
 use super::Admin;
@@ -22,13 +24,15 @@ pub use crate::events::Events;
 /// Mô phỏng dừng sau chừng này và báo phần đã chạy.
 pub const SIM_TIMEOUT: Duration = Duration::from_secs(10);
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct BossOut {
     pub spawn: u32,
     pub name: String,
     pub map: u16,
     pub map_name: String,
     /// "waiting", "open", "killed", "escaped".
+    #[schema(example = "waiting")]
     pub phase: &'static str,
     pub session: u32,
     pub hp: u32,
@@ -78,15 +82,33 @@ fn boss_rows(a: &Admin) -> Vec<BossOut> {
         .collect()
 }
 
+/// Trạng thái từng boss: phiên, máu, người đang đánh, giờ mở tiếp theo.
+#[utoipa::path(get, path = "/bosses", tag = "Boss và sự kiện",
+    responses((status = 200, body = ApiResponse<Vec<BossOut>>)))]
 pub(crate) async fn bosses(State(a): State<Admin>) -> Json<Vec<BossOut>> {
     Json(boss_rows(&a))
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct BossQueued {
+    spawn: u32,
+    /// Việc chạy nền boss mở phiên trong vòng 100 ms và báo cả server.
+    queued: bool,
+}
+
+/// Gọi boss ra ngay.
+#[utoipa::path(post, path = "/bosses/{spawn}/start", tag = "Boss và sự kiện",
+    params(("spawn" = u32, Path, description = "Mã spawn của boss (`GET /bosses`)")),
+    responses(
+        (status = 200, body = ApiResponse<BossQueued>),
+        (status = 404, description = "Không có boss ở spawn này", body = ApiErrorBody),
+        (status = 409, description = "Boss đang mở", body = ApiErrorBody),
+    ))]
 pub(crate) async fn boss_start(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(spawn): PathArg<u32>,
-) -> ApiResult<Value> {
+) -> ApiResult<BossQueued> {
     let r = (|| {
         let Some(mut pool) = a.shared.bosses.get(spawn) else {
             return Err(ApiError::not_found(format!(
@@ -97,21 +119,24 @@ pub(crate) async fn boss_start(
             return Err(ApiError::conflict("Boss đang mở rồi"));
         }
         // Việc chạy nền boss (mỗi 100 ms) mở phiên và báo cả server như lúc tới giờ.
-        Ok(json!({ "spawn": spawn, "queued": true }))
+        Ok(BossQueued {
+            spawn,
+            queued: true,
+        })
     })();
-    record(
+    done(
         &a,
-        &actor.0,
+        &actor,
         "boss.start",
         Some(format!("spawn:{spawn}")),
-        &json!({}),
-        &r,
+        json!({}),
+        r,
     )
-    .await;
-    r.map(Json)
+    .await
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct EventsOut {
     pub xu_khoa_percent: u32,
     pub xu_khoa_default: u32,
@@ -128,25 +153,42 @@ fn events_out(a: &Admin) -> EventsOut {
     }
 }
 
+/// Sự kiện đang chạy: % Xu khóa rơi (100 = như world.toml).
+#[utoipa::path(get, path = "/events", tag = "Boss và sự kiện",
+    responses((status = 200, body = ApiResponse<EventsOut>)))]
 pub(crate) async fn get_events(State(a): State<Admin>) -> Json<EventsOut> {
     Json(events_out(&a))
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct EventsReq {
+    /// % Xu khóa rơi so với world.toml (1–1000; 200 = gấp đôi). Mất khi khởi động lại server.
+    #[schema(example = 200)]
     xu_khoa_percent: u32,
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct EventsSet {
+    /// % trước khi đổi.
+    before: u32,
+    after: EventsOut,
+}
+
+/// Đổi sự kiện lúc chạy.
+#[utoipa::path(put, path = "/events", tag = "Boss và sự kiện", request_body = EventsReq,
+    responses((status = 200, body = ApiResponse<EventsSet>)))]
 pub(crate) async fn put_events(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     Body(req): Body<EventsReq>,
-) -> ApiResult<Value> {
+) -> ApiResult<EventsSet> {
     let before = a.shared.events.xu_khoa_percent();
     let r = if a.shared.events.set_xu_khoa_percent(req.xu_khoa_percent) {
-        Ok(
-            json!({ "before": before, "after": serde_json::to_value(events_out(&a)).unwrap_or_default() }),
-        )
+        Ok(EventsSet {
+            before,
+            after: events_out(&a),
+        })
     } else {
         let range = crate::events::XU_KHOA_PERCENT;
         Err(ApiError::invalid(format!(
@@ -156,12 +198,25 @@ pub(crate) async fn put_events(
         )))
     };
     let request = serde_json::to_value(&req).unwrap_or_default();
-    record(&a, &actor.0, "events.set", None, &request, &r).await;
-    r.map(Json)
+    done(&a, &actor, "events.set", None, request, r).await
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct Validated {
+    /// File đã đọc.
+    path: String,
+    ok: bool,
+    /// Mỗi lỗi một dòng.
+    problems: Vec<String>,
 }
 
 /// Đọc lại `world.toml` server đang dùng và kiểm; không nạp vào server.
-pub(crate) async fn validate(State(a): State<Admin>) -> ApiResult<Value> {
+#[utoipa::path(post, path = "/world/validate", tag = "Dữ liệu",
+    responses(
+        (status = 200, body = ApiResponse<Validated>),
+        (status = 409, description = "Server chạy bằng dữ liệu đi kèm, không có file", body = ApiErrorBody),
+    ))]
+pub(crate) async fn validate(State(a): State<Admin>) -> ApiResult<Validated> {
     let Some(path) = a.data_path.clone() else {
         return Err(ApiError::conflict(
             "Server không chạy từ file world.toml (dữ liệu đi kèm)",
@@ -179,15 +234,16 @@ pub(crate) async fn validate(State(a): State<Admin>) -> ApiResult<Value> {
             .filter(|l| !l.trim().is_empty())
             .collect(),
     };
-    Ok(Json(json!({
-        "path": path.as_ref(),
-        "ok": problems.is_empty(),
-        "problems": problems,
-    })))
+    Ok(Json(Validated {
+        path: path.to_string(),
+        ok: problems.is_empty(),
+        problems,
+    }))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct GearReq {
+    /// Mã trang bị.
     item: u32,
     #[serde(default)]
     plus: u8,
@@ -197,16 +253,19 @@ pub(crate) struct GearReq {
     roll: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct SkillReq {
     id: u32,
     level: u8,
 }
 
-#[derive(Debug, Deserialize)]
+/// Nhân vật giả để mô phỏng.
+#[derive(Debug, Deserialize, ToSchema)]
 pub(crate) struct PlayerSpec {
     level: u16,
+    /// 1 Hỏa, 2 Lôi, 4 Thủy.
     element: u8,
+    /// Điểm tiềm năng đã cộng (4 chỉ số).
     #[serde(default)]
     alloc: [u16; 4],
     #[serde(default)]
@@ -215,15 +274,20 @@ pub(crate) struct PlayerSpec {
     skills: Vec<SkillReq>,
 }
 
-#[derive(Debug, Deserialize)]
+/// Cần `characterId` (nhân vật thật) hay `player` (nhân vật giả).
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct SimReq {
     character_id: Option<i64>,
     player: Option<PlayerSpec>,
+    /// Mã quái (`GET /mobs`).
     mob: u32,
+    /// Số trận (1–10000, mặc định 1000); quá 10 giây thì dừng và trả phần đã chạy.
     #[serde(default = "default_runs")]
     runs: u32,
     #[serde(default = "default_seed")]
     seed: u64,
+    /// `"greedy"` (mặc định) hay `"greedy_skill"`.
     #[serde(default)]
     policy: String,
 }
@@ -288,7 +352,8 @@ pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiEr
     })
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct SimOut {
     pub mob: String,
     pub mob_level: u16,
@@ -315,6 +380,13 @@ pub struct SimOut {
     pub elapsed_ms: u64,
 }
 
+/// Mô phỏng nhân vật đánh một loại quái nhiều trận (AI tham lam; một mô phỏng mỗi lúc).
+#[utoipa::path(post, path = "/sim/battle", tag = "Dữ liệu", request_body = SimReq,
+    responses(
+        (status = 200, body = ApiResponse<SimOut>),
+        (status = 404, description = "Không có nhân vật", body = ApiErrorBody),
+        (status = 429, description = "Đang chạy một mô phỏng khác", body = ApiErrorBody),
+    ))]
 pub(crate) async fn sim(State(a): State<Admin>, Body(req): Body<SimReq>) -> ApiResult<SimOut> {
     let cat = a.shared.catalog.clone();
     let Some(mob) = cat.mob(req.mob).cloned() else {
@@ -338,7 +410,7 @@ pub(crate) async fn sim(State(a): State<Admin>, Body(req): Body<SimReq>) -> ApiR
                 .1
         }
         (None, Some(s)) => spec_player(&cat, s)?,
-        (None, None) => return Err(ApiError::invalid("Cần character_id hay player")),
+        (None, None) => return Err(ApiError::invalid("Cần characterId hay player")),
     };
     let Ok(permit) = a.sim.clone().try_acquire_owned() else {
         return Err(ApiError::too_many(

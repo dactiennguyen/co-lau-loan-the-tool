@@ -57,7 +57,7 @@ export function SimPage() {
 
   async function onFinish(v: Values) {
     const body: SimReq = { mob: v.mob!, runs: v.runs, seed: v.seed, policy: v.policy }
-    if (v.from === 'char') body.character_id = v.characterId
+    if (v.from === 'char') body.characterId = v.characterId
     else
       body.player = {
         level: v.level,
@@ -158,22 +158,22 @@ export function SimPage() {
             {last ? (
               <Space orientation="vertical" size={16} style={{ width: '100%' }}>
                 <Typography.Text type="secondary">
-                  {last.label} (HP {formatCount(last.player_hp)}, tấn công {formatCount(last.player_attack)}) đánh {last.mob} cấp {last.mob_level} ·{' '}
-                  {formatCount(last.runs)} trận trong {formatCount(last.elapsed_ms)} ms
+                  {last.label} (HP {formatCount(last.playerHp)}, tấn công {formatCount(last.playerAttack)}) đánh {last.mob} cấp {last.mobLevel} ·{' '}
+                  {formatCount(last.runs)} trận trong {formatCount(last.elapsedMs)} ms
                 </Typography.Text>
                 {last.asked != null && last.runs < last.asked && (
                   <Alert type="warning" showIcon title={`Quá 10 giây: chỉ chạy ${formatCount(last.runs)}/${formatCount(last.asked)} trận.`} />
                 )}
                 <Row gutter={[16, 16]}>
                   {[
-                    ['Tỉ lệ thắng', formatPercent(last.win_rate), last.win_rate >= 0.8 ? '#3f8600' : last.win_rate < 0.5 ? '#c0392b' : undefined],
-                    ['Lượt mỗi trận', last.avg_player_turns.toFixed(1)],
-                    ['ST/lượt (mình)', last.avg_player_damage.toFixed(1)],
-                    ['ST/lượt (quái)', last.avg_mob_damage.toFixed(1)],
-                    ['Chí mạng', formatPercent(last.crit_rate)],
-                    ['Hụt mình / quái', `${formatPercent(last.miss_rate)} / ${formatPercent(last.mob_miss_rate)}`],
-                    ['HP còn lại', `${last.avg_hp_left_percent.toFixed(1)}%`],
-                    ['Kỹ năng mỗi trận', last.casts_per_battle.toFixed(1)],
+                    ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? '#3f8600' : last.winRate < 0.5 ? '#c0392b' : undefined],
+                    ['Lượt mỗi trận', last.avgPlayerTurns.toFixed(1)],
+                    ['ST/lượt (mình)', last.avgPlayerDamage.toFixed(1)],
+                    ['ST/lượt (quái)', last.avgMobDamage.toFixed(1)],
+                    ['Chí mạng', formatPercent(last.critRate)],
+                    ['Hụt mình / quái', `${formatPercent(last.missRate)} / ${formatPercent(last.mobMissRate)}`],
+                    ['HP còn lại', `${last.avgHpLeftPercent.toFixed(1)}%`],
+                    ['Kỹ năng mỗi trận', last.castsPerBattle.toFixed(1)],
                   ].map(([k, v, color]) => (
                     <Col xs={12} md={6} key={k}>
                       <Statistic title={k} value={v} styles={{ content: color ? { color } : undefined }} />
@@ -192,7 +192,7 @@ export function SimPage() {
         <Card title="So sánh" extra={<Button onClick={() => setHistory([])}>Xoá bảng</Button>}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={[...history].reverse().map((r) => ({ name: `#${r.n}`, win: Math.round(r.win_rate * 1000) / 10 }))}>
+              <BarChart data={[...history].reverse().map((r) => ({ name: `#${r.n}`, win: Math.round(r.winRate * 1000) / 10 }))}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#eee6da" />
                 <XAxis dataKey="name" />
                 <YAxis unit="%" domain={[0, 100]} />
@@ -209,13 +209,13 @@ export function SimPage() {
               columns={[
                 { title: '#', dataIndex: 'n', width: 50 },
                 { title: 'Người chơi', dataIndex: 'label' },
-                { title: 'Quái', key: 'm', render: (_, r) => `${r.mob} (${r.mob_level})` },
+                { title: 'Quái', key: 'm', render: (_, r) => `${r.mob} (${r.mobLevel})` },
                 { title: 'Cách đánh', dataIndex: 'policy', render: (p: string) => (p === 'greedy' ? 'Ăn nhiều nhất' : '+ kỹ năng') },
-                { title: 'Thắng', dataIndex: 'win_rate', align: 'right', sorter: (a, b) => a.win_rate - b.win_rate, render: formatPercent },
-                { title: 'Lượt', dataIndex: 'avg_player_turns', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'ST/lượt', dataIndex: 'avg_player_damage', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'ST quái/lượt', dataIndex: 'avg_mob_damage', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'HP còn', dataIndex: 'avg_hp_left_percent', align: 'right', render: (v: number) => `${v.toFixed(0)}%` },
+                { title: 'Thắng', dataIndex: 'winRate', align: 'right', sorter: (a, b) => a.winRate - b.winRate, render: formatPercent },
+                { title: 'Lượt', dataIndex: 'avgPlayerTurns', align: 'right', render: (v: number) => v.toFixed(1) },
+                { title: 'ST/lượt', dataIndex: 'avgPlayerDamage', align: 'right', render: (v: number) => v.toFixed(1) },
+                { title: 'ST quái/lượt', dataIndex: 'avgMobDamage', align: 'right', render: (v: number) => v.toFixed(1) },
+                { title: 'HP còn', dataIndex: 'avgHpLeftPercent', align: 'right', render: (v: number) => `${v.toFixed(0)}%` },
                 { title: 'Seed', dataIndex: 'seed', align: 'right' },
               ]}
             />

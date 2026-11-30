@@ -1,7 +1,9 @@
-//! API quản trị HTTP + JSON và phát trang quản trị (`admin/dist`) ở cổng riêng, cùng tiến trình với game
-//! (`docs/rules/admin.md`).
+//! API quản trị HTTP + JSON ở cổng riêng, cùng tiến trình với game (`docs/rules/admin.md`): đường dẫn
+//! `/api/v1/admin/*`, response bọc như ola (`api.rs`), Swagger UI ở `/swagger`, còn lại là trang quản trị
+//! (`admin/dist`).
 
 mod actions;
+pub mod api;
 mod auth;
 mod error;
 mod events;
@@ -16,14 +18,19 @@ use axum::extract::DefaultBodyLimit;
 use axum::http::{header, HeaderValue, Request};
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use axum::routing::{delete, get, post};
 use axum::Router;
 use tokio::net::TcpListener;
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::set_header::SetResponseHeaderLayer;
+use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::Shared;
+use api::Common;
 
+pub use api::API_PREFIX;
 pub use auth::{Sessions, SESSION_COOKIE, SESSION_MAX, SESSION_TTL_MS, TOKEN_MIN};
 pub use error::ApiError;
 pub use events::Events;
@@ -33,12 +40,18 @@ pub const BODY_MAX: usize = 64 * 1024;
 
 pub const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'";
 
+/// Swagger UI và file OpenAPI.
+pub const SWAGGER_PATH: &str = "/swagger";
+pub const OPENAPI_PATH: &str = "/swagger/doc.json";
+
 /// Cấu hình cổng admin, từ `GAME_ADMIN_*` (README.md, mục "Chạy").
 #[derive(Debug, Clone)]
 pub struct Config {
     pub addr: SocketAddr,
     pub token: String,
     pub ui: Option<PathBuf>,
+    /// `GAME_ADMIN_SWAGGER=0` tắt Swagger UI (mặc định bật; cổng chỉ nghe loopback).
+    pub swagger: bool,
 }
 
 impl Config {
@@ -76,10 +89,19 @@ impl Config {
                 Some(dir)
             }
         };
+        let swagger = !matches!(
+            get("GAME_ADMIN_SWAGGER")
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase()
+                .as_str(),
+            "0" | "false" | "off" | "no"
+        );
         Ok(Some(Self {
             addr,
             token: token.trim().to_string(),
             ui,
+            swagger,
         }))
     }
 
@@ -100,6 +122,7 @@ pub struct Admin {
     /// Đường dẫn `world.toml` server đang dùng (cho `POST /world/validate`).
     pub(crate) data_path: Option<Arc<str>>,
     pub(crate) sim: Arc<tokio::sync::Semaphore>,
+    pub(crate) swagger: bool,
 }
 
 impl Admin {
@@ -112,6 +135,7 @@ impl Admin {
             store_kind,
             data_path: None,
             sim: Arc::new(tokio::sync::Semaphore::new(1)),
+            swagger: true,
         }
     }
 
@@ -120,52 +144,104 @@ impl Admin {
         self
     }
 
+    pub fn with_swagger(mut self, on: bool) -> Self {
+        self.swagger = on;
+        self
+    }
+
     pub(crate) fn now(&self) -> u64 {
         (self.shared.clock)()
     }
 }
 
-/// Router đầy đủ: `/admin/v1/*` là API, còn lại là trang quản trị (khi có `ui`).
-pub fn router(admin: Admin, ui: Option<&Path>) -> Router {
-    let protected = Router::new()
-        .route("/session", get(auth::session))
-        .route("/status", get(view::status))
-        .route("/maps", get(view::maps))
-        .route("/players", get(view::players))
-        .route("/players/{id}", get(view::player))
-        .route("/players/{id}/kick", post(actions::kick))
-        .route("/players/{id}/edit", post(actions::edit))
-        .route("/accounts/{username}/lock", post(actions::lock))
-        .route("/accounts/{username}/unlock", post(actions::unlock))
-        .route("/quests/stuck", get(view::stuck))
-        .route("/audit", get(view::audit))
-        .route("/items", get(view::items))
-        .route("/mobs", get(view::mobs))
-        .route("/mail", post(actions::mail))
-        .route("/announce", post(actions::announce))
-        .route("/market", get(view::market))
-        .route("/market/{id}", delete(actions::market_remove))
-        .route("/bosses", get(events::bosses))
-        .route("/bosses/{spawn}/start", post(events::boss_start))
-        .route("/events", get(events::get_events).put(events::put_events))
-        .route("/world/validate", post(events::validate))
-        .route("/sim/battle", post(events::sim))
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "CLLT Admin API",
+        version = "1.0",
+        description = "API quản trị của game-server (docs/rules/admin.md). Mọi response bọc dạng \
+            `{success, status, traceId, timestamp, path, data}`, lỗi là `{success: false, …, error}`. \
+            Danh sách có trang nhận `limit`, `offset` và trả `{items, total, limit, offset}`. \
+            Thời điểm trong `data` là ms Unix."
+    ),
+    servers((url = "/api/v1/admin")),
+    security(("bearerAuth" = []), ("cookieAuth" = [])),
+    tags(
+        (name = "Đăng nhập"),
+        (name = "Tổng quan"),
+        (name = "Người chơi"),
+        (name = "Tài khoản"),
+        (name = "Thư và thông báo"),
+        (name = "Chợ trời"),
+        (name = "Boss và sự kiện"),
+        (name = "Dữ liệu"),
+        (name = "Lịch sử"),
+    ),
+    components(schemas(api::ApiErrorBody))
+)]
+struct ApiDoc;
+
+/// Router API (đường dẫn tương đối, chưa gắn `API_PREFIX`) và tài liệu OpenAPI của nó.
+fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
+    let protected = OpenApiRouter::new()
+        .routes(routes!(auth::me))
+        .routes(routes!(view::overview))
+        .routes(routes!(view::maps))
+        .routes(routes!(view::players))
+        .routes(routes!(view::player, actions::edit))
+        .routes(routes!(actions::kick))
+        .routes(routes!(actions::lock))
+        .routes(routes!(actions::unlock))
+        .routes(routes!(view::stuck))
+        .routes(routes!(view::logs))
+        .routes(routes!(view::items))
+        .routes(routes!(view::mobs))
+        .routes(routes!(actions::mail))
+        .routes(routes!(actions::announce))
+        .routes(routes!(view::market))
+        .routes(routes!(actions::market_remove))
+        .routes(routes!(events::bosses))
+        .routes(routes!(events::boss_start))
+        .routes(routes!(events::get_events, events::put_events))
+        .routes(routes!(events::validate))
+        .routes(routes!(events::sim))
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));
-    let api = Router::new()
-        .route("/login", post(auth::login))
-        .route("/logout", post(auth::logout))
+    let (router, mut spec) = OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .routes(routes!(auth::login))
+        .routes(routes!(auth::logout))
         .merge(protected)
+        .split_for_parts();
+    // Sau khi đã có mọi đường dẫn (modifiers của derive chạy trước khi `routes!` thêm vào).
+    utoipa::Modify::modify(&Common, &mut spec);
+    (router, spec)
+}
+
+/// Tài liệu OpenAPI của API quản trị (cũng phát ở `OPENAPI_PATH`).
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    let shared = Shared::new(Arc::new(game_storage::MemoryStore::default()));
+    api_parts(&Admin::new(shared, "", "bộ nhớ")).1
+}
+
+/// Router đầy đủ: `API_PREFIX/*` là API, `/swagger` là Swagger UI, còn lại là trang quản trị (khi có `ui`).
+pub fn router(admin: Admin, ui: Option<&Path>) -> Router {
+    let (api, spec) = api_parts(&admin);
+    let swagger = admin.swagger;
+    let api = api
         .fallback(error::not_found)
         .layer(middleware::from_fn_with_state(admin.clone(), auth::rate))
         .layer(DefaultBodyLimit::max(BODY_MAX))
         .with_state(admin);
-    let mut app = Router::new().nest("/admin/v1", api);
+    let mut app = Router::new().nest(API_PREFIX, api);
+    if swagger {
+        app = app.merge(SwaggerUi::new(SWAGGER_PATH).url(OPENAPI_PATH, spec));
+    }
     app = match ui {
         Some(dir) => app
             .fallback_service(ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")))),
         None => app.fallback(error::no_ui),
     };
-    app.layer(middleware::from_fn(cache))
+    app.layer(middleware::from_fn(api::envelope))
+        .layer(middleware::from_fn(cache))
         .layer(SetResponseHeaderLayer::overriding(
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(CSP),

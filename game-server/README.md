@@ -30,7 +30,7 @@ cargo run -- --maps duong/dan/maps          # lưới bản đồ khác (hoặc 
 
 Dòng đầu cho biết đang lưu ở đâu và đọc được gì: `game-server nghe TCP ở 127.0.0.1:7777 (lưu: PostgreSQL; 13 bản đồ, 42 NPC, 44 nhiệm vụ từ …/data/world.toml)`.
 
-Trang quản trị và API quản trị (cùng tiến trình, cổng riêng, chỉ loopback; chi tiết ở [admin.md](docs/rules/admin.md)):
+Trang quản trị và API quản trị (cùng tiến trình, cổng riêng, chỉ loopback; REST `/api/v1/admin` theo quy ước của ola, Swagger ở `/swagger/`; chi tiết ở [admin.md](docs/rules/admin.md)):
 
 ```sh
 (cd ../admin && npm install && npm run build)                 # build giao diện một lần (admin/dist)
@@ -44,6 +44,7 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | `GAME_ADMIN_ADDR` | địa chỉ cổng quản trị; không đặt thì không mở. Chỉ nhận loopback (máy khác dùng `ssh -L 7780:127.0.0.1:7780 <máy chủ>`) |
 | `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự; dùng để đăng nhập trang quản trị và cho script (`Authorization: Bearer`) |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
+| `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 
@@ -102,7 +103,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
-| Một endpoint quản trị | `crates/server/src/admin/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), route trong `admin/mod.rs`, kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
+| Một endpoint quản trị | `crates/server/src/admin/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), handler có `#[utoipa::path]`, `routes!` trong `admin/mod.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-server openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
 Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `admin_http.rs`).
 

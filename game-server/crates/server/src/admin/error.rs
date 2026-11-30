@@ -1,4 +1,5 @@
-//! Lỗi của API: `{"error": "câu tiếng Việt"}` kèm mã HTTP; extractor đổi lỗi đọc request sang dạng đó.
+//! Lỗi của API: handler trả `{"error": "câu tiếng Việt"}` kèm mã HTTP, rồi `envelope` bọc lại như mọi response
+//! (`docs/rules/admin.md#dạng-response`); extractor đổi lỗi đọc request sang dạng đó.
 
 use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
@@ -35,8 +36,9 @@ impl ApiError {
     pub fn conflict(m: impl Into<String>) -> Self {
         Self::new(StatusCode::CONFLICT, m)
     }
+    /// Dữ liệu gửi lên sai luật: 400 như ola.
     pub fn invalid(m: impl Into<String>) -> Self {
-        Self::new(StatusCode::UNPROCESSABLE_ENTITY, m)
+        Self::new(StatusCode::BAD_REQUEST, m)
     }
     pub fn too_many(m: impl Into<String>) -> Self {
         Self::new(StatusCode::TOO_MANY_REQUESTS, m)

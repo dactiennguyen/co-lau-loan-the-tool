@@ -156,7 +156,7 @@ export function AdminLayout() {
               (s ? (
                 <Space size={8}>
                   <Badge status="success" text={`${formatCount(s.online)} online`} />
-                  <Tag variant="filled">chạy {formatUptime(s.uptime_secs)}</Tag>
+                  <Tag variant="filled">chạy {formatUptime(s.uptimeSecs)}</Tag>
                   <Tag variant="filled">{s.store}</Tag>
                 </Space>
               ) : status.isError ? (

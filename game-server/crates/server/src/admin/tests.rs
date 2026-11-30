@@ -43,13 +43,19 @@ struct Res {
 }
 
 impl Res {
-    fn json(&self) -> Value {
+    /// Cả envelope `{success, status, traceId, timestamp, path, data|error}`.
+    fn raw(&self) -> Value {
         serde_json::from_str(&self.text)
             .unwrap_or_else(|_| panic!("không phải JSON: {}", self.text))
     }
 
+    /// Phần `data`.
+    fn json(&self) -> Value {
+        self.raw()["data"].clone()
+    }
+
     fn error(&self) -> String {
-        self.json()["error"].as_str().unwrap_or("").to_string()
+        self.raw()["error"].as_str().unwrap_or("").to_string()
     }
 }
 
@@ -97,8 +103,12 @@ async fn post(app: &Router, path: &str, v: Value) -> Res {
     call(app, Method::POST, path, Some(v)).await
 }
 
+async fn patch(app: &Router, path: &str, v: Value) -> Res {
+    call(app, Method::PATCH, path, Some(v)).await
+}
+
 async fn login(app: &Router, token: &str) -> Res {
-    let r = req(Method::POST, "/admin/v1/login", Some(json!({})))
+    let r = req(Method::POST, "/api/v1/admin/auth/login", Some(json!({})))
         .body(body(Some(json!({ "token": token }))))
         .unwrap();
     send(app, r).await
@@ -146,7 +156,7 @@ async fn every_data_path_needs_the_token_or_a_session() {
     let app = app();
     let r = send(
         &app,
-        req(Method::GET, "/admin/v1/status", None)
+        req(Method::GET, "/api/v1/admin/dashboard/overview", None)
             .body(body(None))
             .unwrap(),
     )
@@ -155,14 +165,14 @@ async fn every_data_path_needs_the_token_or_a_session() {
     assert_eq!(r.error(), "Chưa đăng nhập");
     let r = send(
         &app,
-        req(Method::GET, "/admin/v1/status", None)
+        req(Method::GET, "/api/v1/admin/dashboard/overview", None)
             .header(header::AUTHORIZATION, "Bearer sai-token")
             .body(body(None))
             .unwrap(),
     )
     .await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
-    let r = get(&app, "/admin/v1/status").await;
+    let r = get(&app, "/api/v1/admin/dashboard/overview").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let s = r.json();
     assert_eq!(s["store"], "bộ nhớ");
@@ -186,7 +196,7 @@ async fn a_cookie_session_works_and_writes_need_x_admin() {
     for part in [
         "HttpOnly",
         "SameSite=Strict",
-        "Path=/admin/v1",
+        "Path=/api/v1/admin",
         "Max-Age=28800",
     ] {
         assert!(set.contains(part), "{set}");
@@ -196,30 +206,69 @@ async fn a_cookie_session_works_and_writes_need_x_admin() {
     assert_eq!(id.len(), 64);
     assert!(!r.text.contains(id) && !r.text.contains(TOKEN));
 
-    let ok = with_cookie(&app, Method::GET, "/admin/v1/status", &cookie, false).await;
+    let ok = with_cookie(
+        &app,
+        Method::GET,
+        "/api/v1/admin/dashboard/overview",
+        &cookie,
+        false,
+    )
+    .await;
     assert_eq!(ok.status, StatusCode::OK);
-    let s = with_cookie(&app, Method::GET, "/admin/v1/session", &cookie, false).await;
-    assert_eq!(s.json()["ok"], true);
+    let s = with_cookie(&app, Method::GET, "/api/v1/admin/auth/me", &cookie, false).await;
     assert!(s.json()["actor"].as_str().unwrap().starts_with("session:"));
     assert!(!s.text.contains(id));
 
-    let no = with_cookie(&app, Method::POST, "/admin/v1/announce", &cookie, false).await;
+    let no = with_cookie(
+        &app,
+        Method::POST,
+        "/api/v1/admin/announcements",
+        &cookie,
+        false,
+    )
+    .await;
     assert_eq!(no.status, StatusCode::FORBIDDEN);
     assert_eq!(no.error(), "Thiếu header X-Admin");
-    let yes = with_cookie(&app, Method::POST, "/admin/v1/announce", &cookie, true).await;
+    let yes = with_cookie(
+        &app,
+        Method::POST,
+        "/api/v1/admin/announcements",
+        &cookie,
+        true,
+    )
+    .await;
     assert_eq!(yes.status, StatusCode::OK, "{}", yes.text);
     assert_eq!(yes.json()["recipients"], 0);
     // Bearer không cần X-Admin.
-    let b = post(&app, "/admin/v1/announce", json!({ "text": "Chào" })).await;
+    let b = post(
+        &app,
+        "/api/v1/admin/announcements",
+        json!({ "text": "Chào" }),
+    )
+    .await;
     assert_eq!(b.status, StatusCode::OK);
 
-    let out = with_cookie(&app, Method::POST, "/admin/v1/logout", &cookie, true).await;
+    let out = with_cookie(
+        &app,
+        Method::POST,
+        "/api/v1/admin/auth/logout",
+        &cookie,
+        true,
+    )
+    .await;
     assert_eq!(out.status, StatusCode::OK);
     assert!(out.headers[header::SET_COOKIE]
         .to_str()
         .unwrap()
         .contains("Max-Age=0"));
-    let gone = with_cookie(&app, Method::GET, "/admin/v1/status", &cookie, false).await;
+    let gone = with_cookie(
+        &app,
+        Method::GET,
+        "/api/v1/admin/dashboard/overview",
+        &cookie,
+        false,
+    )
+    .await;
     assert_eq!(gone.status, StatusCode::UNAUTHORIZED);
 }
 
@@ -235,7 +284,10 @@ async fn five_wrong_logins_in_a_minute_lock_the_login() {
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(r.error().starts_with("Sai quá nhiều lần"), "{}", r.text);
     // Token vẫn dùng được cho script.
-    assert_eq!(get(&app, "/admin/v1/status").await.status, StatusCode::OK);
+    assert_eq!(
+        get(&app, "/api/v1/admin/dashboard/overview").await.status,
+        StatusCode::OK
+    );
 }
 
 static CLOCK: AtomicU64 = AtomicU64::new(1_000_000);
@@ -250,10 +302,24 @@ async fn a_session_ends_after_eight_hours() {
     let app = app_with(shared, None);
     let cookie = session_cookie(&login(&app, TOKEN).await);
     CLOCK.fetch_add(SESSION_TTL_MS - 1, Ordering::Relaxed);
-    let r = with_cookie(&app, Method::GET, "/admin/v1/status", &cookie, false).await;
+    let r = with_cookie(
+        &app,
+        Method::GET,
+        "/api/v1/admin/dashboard/overview",
+        &cookie,
+        false,
+    )
+    .await;
     assert_eq!(r.status, StatusCode::OK);
     CLOCK.fetch_add(1, Ordering::Relaxed);
-    let r = with_cookie(&app, Method::GET, "/admin/v1/status", &cookie, false).await;
+    let r = with_cookie(
+        &app,
+        Method::GET,
+        "/api/v1/admin/dashboard/overview",
+        &cookie,
+        false,
+    )
+    .await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
 }
 
@@ -297,7 +363,7 @@ async fn the_ui_is_served_with_index_html_for_any_page_but_not_for_the_api() {
         .to_str()
         .unwrap()
         .contains("immutable"));
-    let r = get(&app, "/admin/v1/khong-co").await;
+    let r = get(&app, "/api/v1/admin/khong-co").await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     assert_eq!(r.error(), "Không có đường dẫn API này");
     std::fs::remove_dir_all(&dir).unwrap();
@@ -365,13 +431,16 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
     let app = app_with(shared_with(store.clone()), None);
 
-    let r = get(&app, "/admin/v1/players?q=L%C3%BD").await;
+    let r = get(&app, "/api/v1/admin/players?q=L%C3%BD").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.json()["total"], 1);
-    assert_eq!(r.json()["rows"][0]["username"], "tester01");
-    assert_eq!(get(&app, "/admin/v1/players?q=").await.json()["total"], 2);
+    assert_eq!(r.json()["items"][0]["username"], "tester01");
+    assert_eq!(
+        get(&app, "/api/v1/admin/players?q=").await.json()["total"],
+        2
+    );
 
-    let r = get(&app, &format!("/admin/v1/players/{id}")).await;
+    let r = get(&app, &format!("/api/v1/admin/players/{id}")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let p = r.json();
     assert_eq!(p["character"]["name"], "Lý Công Uẩn");
@@ -379,24 +448,24 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(p["online"], false);
     assert!(!r.text.contains("0385123456") && !r.text.contains("salt") && !r.text.contains("hash"));
     assert_eq!(
-        get(&app, "/admin/v1/players/999").await.status,
+        get(&app, "/api/v1/admin/players/999").await.status,
         StatusCode::NOT_FOUND
     );
     assert_eq!(
-        get(&app, "/admin/v1/players/abc").await.status,
+        get(&app, "/api/v1/admin/players/abc").await.status,
         StatusCode::BAD_REQUEST
     );
 
     // Thư: gửi lại cùng dedup_key không thành hai thư.
     let item = cat.items[0].id;
     let mail = json!({
-        "to": [id], "title": "Quà bảo trì", "body": "Cảm ơn", "xu_khoa": 500,
-        "items": [{ "item": item, "qty": 1 }], "dedup_key": "bao-tri-30-11",
+        "to": [id], "title": "Quà bảo trì", "body": "Cảm ơn", "xuKhoa": 500,
+        "items": [{ "item": item, "qty": 1 }], "dedupKey": "bao-tri-30-11",
     });
-    let r = post(&app, "/admin/v1/mail", mail.clone()).await;
+    let r = post(&app, "/api/v1/admin/mails", mail.clone()).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.json()["sent"], 1);
-    let r = post(&app, "/admin/v1/mail", mail).await;
+    let r = post(&app, "/api/v1/admin/mails", mail).await;
     assert_eq!(r.json()["sent"], 0);
     assert_eq!(r.json()["duplicate"], 1);
     let got = store.mails(id, 50).await.unwrap();
@@ -404,37 +473,37 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(got[0].xu_khoa, 500);
     let r = post(
         &app,
-        "/admin/v1/mail",
-        json!({ "to": "all", "title": "Tết", "dedup_key": "tet" }),
+        "/api/v1/admin/mails",
+        json!({ "to": "all", "title": "Tết", "dedupKey": "tet" }),
     )
     .await;
     assert_eq!(r.json()["recipients"], 2, "{}", r.text);
     let r = post(
         &app,
-        "/admin/v1/mail",
-        json!({ "to": [id], "title": "", "dedup_key": "x" }),
+        "/api/v1/admin/mails",
+        json!({ "to": [id], "title": "", "dedupKey": "x" }),
     )
     .await;
-    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.error(), "Cần tiêu đề");
-    let r = post(&app, "/admin/v1/mail", json!({ "to": [id], "title": "a", "dedup_key": "x", "items": [{ "item": 999_999, "qty": 1 }] })).await;
+    let r = post(&app, "/api/v1/admin/mails", json!({ "to": [id], "title": "a", "dedupKey": "x", "items": [{ "item": 999_999, "qty": 1 }] })).await;
     assert_eq!(r.error(), "Không có vật phẩm 999999");
     let r = post(
         &app,
-        "/admin/v1/mail",
-        json!({ "to": [12345], "title": "a", "dedup_key": "x" }),
+        "/api/v1/admin/mails",
+        json!({ "to": [12345], "title": "a", "dedupKey": "x" }),
     )
     .await;
     assert!(r.error().starts_with("Không có nhân vật"), "{}", r.text);
-    let r = post(&app, "/admin/v1/mail", json!({ "title": "a" })).await;
+    let r = post(&app, "/api/v1/admin/mails", json!({ "title": "a" })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert!(r.error().starts_with("Thân request sai"), "{}", r.text);
 
     // Sửa khi offline.
     let map = &cat.maps[1];
-    let r = post(
+    let r = patch(
         &app,
-        &format!("/admin/v1/players/{id}/edit"),
+        &format!("/api/v1/admin/players/{id}"),
         json!({ "level": 10, "map": map.id, "x": 100, "y": 10, "xu": 12345 }),
     )
     .await;
@@ -447,43 +516,43 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
         (p.character.level, p.character.xu, p.character.map),
         (10, 12345, map.id)
     );
-    let r = post(
+    let r = patch(
         &app,
-        &format!("/admin/v1/players/{id}/edit"),
+        &format!("/api/v1/admin/players/{id}"),
         json!({ "level": 9999 }),
     )
     .await;
-    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
-    let r = post(&app, &format!("/admin/v1/players/{id}/edit"), json!({})).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = patch(&app, &format!("/api/v1/admin/players/{id}"), json!({})).await;
     assert_eq!(r.error(), "Không có gì để sửa");
     let q = &cat.quests[0];
-    let r = post(
+    let r = patch(
         &app,
-        &format!("/admin/v1/players/{id}/edit"),
+        &format!("/api/v1/admin/players/{id}"),
         json!({ "quest": { "id": q.id, "step": 0 } }),
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    let stuck = get(&app, "/admin/v1/quests/stuck").await.json();
+    let stuck = get(&app, "/api/v1/admin/quests/stuck").await.json();
     assert!(
         stuck
             .as_array()
             .unwrap()
             .iter()
-            .any(|s| s["quest_id"] == q.id),
+            .any(|s| s["questId"] == q.id),
         "{stuck}"
     );
 
     // Kick khi không online.
-    let r = post(&app, &format!("/admin/v1/players/{id}/kick"), json!({})).await;
+    let r = post(&app, &format!("/api/v1/admin/players/{id}/kick"), json!({})).await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.error(), "Người chơi không online");
 
     // Khoá rồi mở khoá.
     let r = post(
         &app,
-        "/admin/v1/accounts/TESTER01/lock",
-        json!({ "until_ms": null, "reason": "Dùng phần mềm thứ ba" }),
+        "/api/v1/admin/accounts/TESTER01/lock",
+        json!({ "untilMs": null, "reason": "Dùng phần mềm thứ ba" }),
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -492,19 +561,19 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(a.locked_until, Some(u64::MAX));
     let r = post(
         &app,
-        "/admin/v1/accounts/tester01/lock",
-        json!({ "until_ms": 1, "reason": "x" }),
+        "/api/v1/admin/accounts/tester01/lock",
+        json!({ "untilMs": 1, "reason": "x" }),
     )
     .await;
     assert_eq!(r.error(), "Thời hạn khoá phải sau bây giờ");
     let r = post(
         &app,
-        "/admin/v1/accounts/khongco99/lock",
-        json!({ "until_ms": null, "reason": "x" }),
+        "/api/v1/admin/accounts/khongco99/lock",
+        json!({ "untilMs": null, "reason": "x" }),
     )
     .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
-    let r = post(&app, "/admin/v1/accounts/tester01/unlock", json!({})).await;
+    let r = post(&app, "/api/v1/admin/accounts/tester01/unlock", json!({})).await;
     assert_eq!(r.status, StatusCode::OK);
     assert_eq!(
         store
@@ -517,8 +586,9 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     );
 
     // Lịch sử có cả lệnh bị từ chối, không có token.
-    let r = get(&app, "/admin/v1/audit?limit=200").await;
-    let rows = r.json();
+    let r = get(&app, "/api/v1/admin/logs?limit=200").await;
+    assert_eq!(r.json()["limit"], 200);
+    let rows = r.json()["items"].clone();
     let actions: Vec<&str> = rows
         .as_array()
         .unwrap()
@@ -542,22 +612,23 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
         .all(|e| e["actor"] == "token"));
     assert!(!r.text.contains(TOKEN));
     let first = rows[0]["id"].as_u64().unwrap();
-    let older = get(&app, &format!("/admin/v1/audit?before={first}&limit=1"))
+    let older = get(&app, "/api/v1/admin/logs?offset=1&limit=1")
         .await
         .json();
-    assert_eq!(older[0]["id"].as_u64().unwrap(), first - 1);
+    assert_eq!(older["items"][0]["id"].as_u64().unwrap(), first - 1);
+    assert_eq!(older["total"].as_u64().unwrap(), first);
 }
 
 #[tokio::test]
 async fn items_market_bosses_events_and_sim() {
     let app = app();
     let cat = Catalog::sample();
-    let r = get(&app, "/admin/v1/items?q=").await;
+    let r = get(&app, "/api/v1/admin/items?q=").await;
     assert_eq!(r.json().as_array().unwrap().len(), cat.items.len().min(50));
     let name = &cat.items[0].name;
     let r = get(
         &app,
-        &format!("/admin/v1/items?q={}", urlenc(&name.to_uppercase())),
+        &format!("/api/v1/admin/items?q={}", urlenc(&name.to_uppercase())),
     )
     .await;
     assert!(
@@ -570,55 +641,60 @@ async fn items_market_bosses_events_and_sim() {
         r.text
     );
 
-    let r = get(&app, "/admin/v1/market").await;
+    let r = get(&app, "/api/v1/admin/market/listings").await;
     assert_eq!(r.json()["total"], 0);
-    let r = call(&app, Method::DELETE, "/admin/v1/market/7", None).await;
+    let r = post(&app, "/api/v1/admin/market/listings/7/remove", json!({})).await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
 
-    let r = get(&app, "/admin/v1/bosses").await;
+    let r = get(&app, "/api/v1/admin/bosses").await;
     let b = r.json();
     assert_eq!(b.as_array().unwrap().len(), cat.world_bosses.len(), "{b}");
     assert_eq!(b[0]["phase"], "open");
     let spawn = b[0]["spawn"].as_u64().unwrap();
-    let r = post(&app, &format!("/admin/v1/bosses/{spawn}/start"), json!({})).await;
+    let r = post(
+        &app,
+        &format!("/api/v1/admin/bosses/{spawn}/start"),
+        json!({}),
+    )
+    .await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(
-        post(&app, "/admin/v1/bosses/9999/start", json!({}))
+        post(&app, "/api/v1/admin/bosses/9999/start", json!({}))
             .await
             .status,
         StatusCode::NOT_FOUND
     );
 
-    let r = get(&app, "/admin/v1/events").await;
-    assert_eq!(r.json()["xu_khoa_percent"], cat.ground.xu_khoa_percent);
+    let r = get(&app, "/api/v1/admin/events").await;
+    assert_eq!(r.json()["xuKhoaPercent"], cat.ground.xu_khoa_percent);
     let r = call(
         &app,
         Method::PUT,
-        "/admin/v1/events",
-        Some(json!({ "xu_khoa_percent": 200 })),
+        "/api/v1/admin/events",
+        Some(json!({ "xuKhoaPercent": 200 })),
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(
-        get(&app, "/admin/v1/events").await.json()["xu_khoa_percent"],
+        get(&app, "/api/v1/admin/events").await.json()["xuKhoaPercent"],
         200
     );
     let r = call(
         &app,
         Method::PUT,
-        "/admin/v1/events",
-        Some(json!({ "xu_khoa_percent": 0 })),
+        "/api/v1/admin/events",
+        Some(json!({ "xuKhoaPercent": 0 })),
     )
     .await;
-    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
 
-    let r = post(&app, "/admin/v1/world/validate", json!({})).await;
+    let r = post(&app, "/api/v1/admin/world/validate", json!({})).await;
     assert_eq!(r.status, StatusCode::CONFLICT);
 
     let mob = cat.mobs[0].id;
     let r = post(
         &app,
-        "/admin/v1/sim/battle",
+        "/api/v1/admin/sim/battle",
         json!({ "player": { "level": 30, "element": 1 }, "mob": mob, "runs": 50, "seed": 3, "policy": "greedy" }),
     )
     .await;
@@ -631,21 +707,21 @@ async fn items_market_bosses_events_and_sim() {
     );
     let again = post(
         &app,
-        "/admin/v1/sim/battle",
+        "/api/v1/admin/sim/battle",
         json!({ "player": { "level": 30, "element": 1 }, "mob": mob, "runs": 50, "seed": 3, "policy": "greedy" }),
     )
     .await
     .json();
     assert_eq!(s["wins"], again["wins"]);
-    let r = post(&app, "/admin/v1/sim/battle", json!({ "mob": mob })).await;
-    assert_eq!(r.error(), "Cần character_id hay player");
+    let r = post(&app, "/api/v1/admin/sim/battle", json!({ "mob": mob })).await;
+    assert_eq!(r.error(), "Cần characterId hay player");
     let r = post(
         &app,
-        "/admin/v1/sim/battle",
+        "/api/v1/admin/sim/battle",
         json!({ "player": { "level": 1, "element": 1 }, "mob": mob, "runs": 20000 }),
     )
     .await;
-    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
@@ -659,7 +735,7 @@ async fn world_validate_reads_the_file_the_server_uses() {
     let shared = shared_with(Arc::new(MemoryStore::default()));
     for (path, ok) in [(&good, true), (&bad, false)] {
         let a = Admin::new(shared.clone(), TOKEN, "bộ nhớ").with_data_path(path.to_str().unwrap());
-        let r = post(&router(a, None), "/admin/v1/world/validate", json!({})).await;
+        let r = post(&router(a, None), "/api/v1/admin/world/validate", json!({})).await;
         assert_eq!(r.status, StatusCode::OK, "{}", r.text);
         assert_eq!(r.json()["ok"], ok, "{}", r.text);
         assert_eq!(r.json()["problems"].as_array().unwrap().is_empty(), ok);
@@ -677,4 +753,121 @@ fn urlenc(s: &str) -> String {
             }
         })
         .collect()
+}
+
+#[tokio::test]
+async fn every_api_response_has_the_ola_envelope() {
+    let app = app();
+    let r = get(&app, "/api/v1/admin/dashboard/overview").await;
+    let e = r.raw();
+    assert_eq!(e["success"], true);
+    assert_eq!(e["status"], 200);
+    assert_eq!(e["path"], "/api/v1/admin/dashboard/overview");
+    let trace = e["traceId"].as_str().unwrap();
+    assert_eq!(trace.len(), 36, "{trace}");
+    assert_eq!(&trace[14..15], "4");
+    assert_eq!(r.headers["x-trace-id"], trace);
+    let ts = e["timestamp"].as_str().unwrap();
+    assert!(ts.len() == 20 && ts.ends_with('Z'), "{ts}");
+    assert!(e.get("error").is_none());
+
+    let r = send(
+        &app,
+        req(Method::GET, "/api/v1/admin/maps", None)
+            .body(body(None))
+            .unwrap(),
+    )
+    .await;
+    let e = r.raw();
+    assert_eq!(
+        (e["success"].clone(), e["status"].clone()),
+        (json!(false), json!(401))
+    );
+    assert_eq!(e["error"], "Chưa đăng nhập");
+    assert!(e.get("data").is_none());
+    // Lỗi không do handler (sai method) cũng bọc.
+    let r = call(&app, Method::DELETE, "/api/v1/admin/maps", None).await;
+    assert_eq!(r.status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(r.raw()["success"], false);
+    assert!(!r.error().is_empty());
+    assert_eq!(api::iso_utc(1_796_095_800_000), "2026-12-01T03:30:00Z");
+}
+
+#[tokio::test]
+async fn swagger_ui_and_the_openapi_file_are_served_without_login() {
+    let app = app();
+    let r = send(
+        &app,
+        req(Method::GET, OPENAPI_PATH, None)
+            .body(body(None))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    let spec: Value = serde_json::from_str(&r.text).unwrap();
+    assert_eq!(spec["servers"][0]["url"], API_PREFIX);
+    assert!(spec["paths"]["/players/{id}"]["patch"].is_object());
+    let r = send(
+        &app,
+        req(Method::GET, "/swagger/", None)
+            .body(body(None))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert!(r.text.contains("swagger"), "{}", r.text);
+
+    let off = router(
+        Admin::new(
+            shared_with(Arc::new(MemoryStore::default())),
+            TOKEN,
+            "bộ nhớ",
+        )
+        .with_swagger(false),
+        None,
+    );
+    let r = send(
+        &off,
+        req(Method::GET, OPENAPI_PATH, None)
+            .body(body(None))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+#[test]
+fn the_openapi_file_lists_every_route_and_is_up_to_date() {
+    let spec = openapi();
+    let json = serde_json::to_value(&spec).unwrap();
+    let mut ops = Vec::new();
+    for (path, item) in json["paths"].as_object().unwrap() {
+        for (method, op) in item.as_object().unwrap() {
+            ops.push(format!("{} {path}", method.to_uppercase()));
+            let codes = op["responses"].as_object().unwrap();
+            assert!(codes.contains_key("200"), "{method} {path}");
+            assert!(codes.contains_key("500"), "{method} {path}");
+            // Đăng xuất không cần đăng nhập; đăng nhập có 401 riêng (sai token).
+            assert_eq!(
+                codes.contains_key("401"),
+                path != "/auth/logout",
+                "{method} {path}"
+            );
+            let public = path.starts_with("/auth/log");
+            assert_eq!(op["security"] == json!([{}]), public, "{method} {path}");
+        }
+    }
+    ops.sort();
+    assert_eq!(ops.len(), 25, "{ops:#?}");
+    let file =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
+    let text = spec.to_pretty_json().unwrap() + "\n";
+    if std::env::var_os("UPDATE_OPENAPI").is_some() {
+        std::fs::write(&file, &text).unwrap();
+    }
+    let saved = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(
+        saved == text,
+        "docs/admin-openapi.json cũ; chạy lại với UPDATE_OPENAPI=1 cargo test -p game-server openapi"
+    );
 }

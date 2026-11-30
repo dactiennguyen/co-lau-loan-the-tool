@@ -1,5 +1,7 @@
 # Plan: API và trang quản trị cho game-server
 
+> Đã làm xong 30/11. Sau đó API đổi sang quy ước của ola (`/api/v1/admin`, envelope, camelCase, `limit`/`offset`, Swagger); đường dẫn và tên trường dưới đây là bản kế hoạch cũ. Bản đúng: [game-server/docs/rules/admin.md](../../game-server/docs/rules/admin.md).
+
 Viết 30/11 cho một phiên làm việc khác. Đọc hết file này trước khi sửa code.
 
 ## Mục tiêu

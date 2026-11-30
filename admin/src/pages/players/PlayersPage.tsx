@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Input, Space, Table, Typography, type TableColumnsType } from 'antd'
+import { PAGE_SIZE } from '@/lib/constants'
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons'
 import { useDebounce } from '@/hooks/useDebounce'
 import { usePlayers } from '@/hooks/usePlayerQueries'
@@ -29,7 +30,7 @@ export function PlayersPage() {
       ),
     },
     { title: 'Cấp', dataIndex: 'level', width: 80, align: 'right' },
-    { title: 'Bản đồ (đã lưu)', dataIndex: 'map_name' },
+    { title: 'Bản đồ (đã lưu)', dataIndex: 'mapName' },
     { title: 'Trạng thái', dataIndex: 'online', width: 120, render: (v: boolean) => <OnlineTag online={v} /> },
     {
       title: '',
@@ -60,13 +61,13 @@ export function PlayersPage() {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={data?.rows}
+          dataSource={data?.items}
           loading={isFetching}
           scroll={{ x: 'max-content' }}
           onRow={(p) => ({ onDoubleClick: () => navigate(`/players/${p.id}`) })}
           pagination={{
             current: page,
-            pageSize: data?.page_size ?? 50,
+            pageSize: PAGE_SIZE,
             total: data?.total ?? 0,
             showSizeChanger: false,
             showTotal: (t) => `${t.toLocaleString('vi-VN')} nhân vật`,

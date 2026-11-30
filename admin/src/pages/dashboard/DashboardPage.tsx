@@ -64,7 +64,7 @@ export function DashboardPage() {
           </Card>
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Thời gian chạy', s ? formatUptime(s.uptime_secs) : undefined)}
+          {stat('Thời gian chạy', s ? formatUptime(s.uptimeSecs) : undefined)}
         </Col>
         <Col xs={12} md={8} xxl={4}>
           {stat('Kiểu lưu', s?.store, BRAND.primaryDark)}

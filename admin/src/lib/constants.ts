@@ -19,3 +19,6 @@ export const ELEMENTS: Record<number, { label: string; color: string }> = {
 }
 
 export const QUALITY_COLORS = ['default', 'cyan', 'purple', 'orange']
+
+/** Số dòng mỗi trang của bảng có phân trang (`limit`; server cho tối đa 100). */
+export const PAGE_SIZE = 50

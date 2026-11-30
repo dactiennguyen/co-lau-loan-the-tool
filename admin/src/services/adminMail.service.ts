@@ -3,11 +3,11 @@ import type { ItemDef, MailReq, MailResult } from '@/types'
 
 export const AdminMailService = {
   async send(body: MailReq): Promise<MailResult> {
-    const { data } = await http.post<MailResult>('/mail', body)
+    const { data } = await http.post<MailResult>('/mails', body)
     return data
   },
   async announce(text: string): Promise<{ recipients: number }> {
-    const { data } = await http.post('/announce', { text })
+    const { data } = await http.post('/announcements', { text })
     return data
   },
   async items(q: string): Promise<ItemDef[]> {

@@ -24,11 +24,14 @@ const ACTION: Record<string, string> = {
 export function AuditLogsPage() {
   const q = useInfiniteQuery({
     queryKey: ['admin-audit'],
-    initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) => AdminAuditService.list({ before: pageParam, limit: PAGE }),
-    getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => AdminAuditService.list({ limit: PAGE, offset: pageParam }),
+    getNextPageParam: (last) => {
+      const next = last.offset + last.items.length
+      return next < last.total ? next : undefined
+    },
   })
-  const rows = q.data?.pages.flat() ?? []
+  const rows = q.data?.pages.flatMap((p) => p.items) ?? []
 
   const columns: TableColumnsType<AuditRow> = [
     { title: '#', dataIndex: 'id', width: 70, align: 'right' },

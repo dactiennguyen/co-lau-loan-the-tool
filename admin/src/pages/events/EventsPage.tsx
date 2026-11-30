@@ -11,7 +11,7 @@ export function EventsPage() {
   const { data: e } = useQuery({ queryKey: ['admin-events'], queryFn: AdminEventsService.events })
   const [value, setValue] = useState<number | null>(null)
   useEffect(() => {
-    if (e) setValue(e.xu_khoa_percent)
+    if (e) setValue(e.xuKhoaPercent)
   }, [e])
   const save = useMutation({
     mutationFn: AdminEventsService.setXuKhoa,
@@ -23,7 +23,7 @@ export function EventsPage() {
     if (value == null || !e) return
     modal.confirm({
       title: 'Đổi % Xu khóa rơi?',
-      content: `Cả server từ ${e.xu_khoa_percent}% sang ${value}%, có hiệu lực ngay cho đồ rơi sau đó. Khởi động lại server thì về ${e.xu_khoa_default}%.`,
+      content: `Cả server từ ${e.xuKhoaPercent}% sang ${value}%, có hiệu lực ngay cho đồ rơi sau đó. Khởi động lại server thì về ${e.xuKhoaDefault}%.`,
       okText: 'Lưu',
       cancelText: 'Huỷ',
       onOk: async () => {
@@ -45,27 +45,27 @@ export function EventsPage() {
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Row gutter={16}>
               <Col span={12}>
-                <Statistic title="Đang dùng" value={e?.xu_khoa_percent ?? 0} suffix="%" styles={{ content: e && e.xu_khoa_percent !== e.xu_khoa_default ? { color: '#b07d2b' } : undefined }} />
+                <Statistic title="Đang dùng" value={e?.xuKhoaPercent ?? 0} suffix="%" styles={{ content: e && e.xuKhoaPercent !== e.xuKhoaDefault ? { color: '#b07d2b' } : undefined }} />
               </Col>
               <Col span={12}>
-                <Statistic title="Mặc định (world.toml)" value={e?.xu_khoa_default ?? 0} suffix="%" />
+                <Statistic title="Mặc định (world.toml)" value={e?.xuKhoaDefault ?? 0} suffix="%" />
               </Col>
             </Row>
             <Typography.Text type="secondary">Mỗi đống Xu khóa quái rơi nhân với %. Giá trị chỉ giữ tới khi server khởi động lại.</Typography.Text>
             <Space wrap>
               <InputNumber
-                min={e?.xu_khoa_min ?? 1}
-                max={e?.xu_khoa_max ?? 1000}
+                min={e?.xuKhoaMin ?? 1}
+                max={e?.xuKhoaMax ?? 1000}
                 value={value}
                 onChange={setValue}
                 suffix="%"
                 style={{ width: 160 }}
               />
-              <Button type="primary" icon={<SaveOutlined />} disabled={!e || value == null || value === e.xu_khoa_percent} loading={save.isPending} onClick={confirmSave}>
+              <Button type="primary" icon={<SaveOutlined />} disabled={!e || value == null || value === e.xuKhoaPercent} loading={save.isPending} onClick={confirmSave}>
                 Lưu
               </Button>
-              {e && e.xu_khoa_percent !== e.xu_khoa_default && (
-                <Button icon={<UndoOutlined />} onClick={() => setValue(e.xu_khoa_default)}>
+              {e && e.xuKhoaPercent !== e.xuKhoaDefault && (
+                <Button icon={<UndoOutlined />} onClick={() => setValue(e.xuKhoaDefault)}>
                   Về mặc định
                 </Button>
               )}

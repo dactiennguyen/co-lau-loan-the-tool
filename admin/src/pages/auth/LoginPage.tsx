@@ -17,7 +17,7 @@ export function LoginPage() {
   async function onFinish(values: { token: string }) {
     try {
       const s = await login.mutateAsync(values.token.trim())
-      setSession({ actor: s.actor, expiresAt: s.expires_at })
+      setSession({ actor: s.actor, expiresAt: s.expiresAt })
       navigate('/', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) message.error(`${err.message}. Thử lại sau 1 phút.`)

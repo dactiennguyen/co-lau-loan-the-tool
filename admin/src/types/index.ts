@@ -1,8 +1,27 @@
-// Kiểu khớp JSON của API quản trị (game-server/crates/server/src/admin/*.rs), cùng tên trường với struct serde.
+// Kiểu khớp JSON của API quản trị (game-server/crates/server/src/admin/*.rs, camelCase như ola).
+// Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
+
+/** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
+export interface ApiResponse<T> {
+  success: boolean;
+  status: number;
+  traceId: string;
+  timestamp: string;
+  path: string;
+  data?: T;
+  error?: string;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
 
 export interface Status {
   protocol: number;
-  uptime_secs: number;
+  uptimeSecs: number;
   online: number;
   store: string;
   maps: number;
@@ -15,9 +34,8 @@ export interface Status {
 }
 
 export interface SessionInfo {
-  ok: boolean;
   actor: string;
-  expires_at: number | null;
+  expiresAt: number | null;
 }
 
 export interface MapPlayer {
@@ -37,19 +55,12 @@ export interface MapRow {
   players: MapPlayer[];
 }
 
-export interface Paged<T> {
-  rows: T[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
 export interface PlayerRow {
   id: number;
   name: string;
   level: number;
   map: number;
-  map_name: string;
+  mapName: string;
   username: string;
   online: boolean;
 }
@@ -62,17 +73,17 @@ export interface Line {
 
 export interface Item {
   slot: number;
-  item_id: number;
+  itemId: number;
   name: string;
   qty: number;
   durability: number;
-  max_durability: number;
+  maxDurability: number;
   locked: boolean;
   plus: number;
   element: number;
-  element_name: string;
+  elementName: string;
   quality: number;
-  quality_name: string;
+  qualityName: string;
   roll: number;
   lines: Line[];
 }
@@ -81,33 +92,33 @@ export interface Character {
   id: number;
   name: string;
   element: number;
-  element_name: string;
+  elementName: string;
   level: number;
   exp: number;
-  exp_to_next: number;
+  expToNext: number;
   hp: number;
   xu: number;
-  xu_khoa: number;
+  xuKhoa: number;
   luong: number;
   map: number;
-  map_name: string;
+  mapName: string;
   x: number;
   y: number;
   points: number;
-  skill_points: number;
-  exp_x2_until: number;
+  skillPoints: number;
+  expX2Until: number;
 }
 
 export interface Stats {
   potentials: number[];
-  potential_names: string[];
+  potentialNames: string[];
   alloc: number[];
   attack: number;
   defense: number;
   accuracy: number;
   evasion: number;
   crit: number;
-  max_hp: number;
+  maxHp: number;
 }
 
 export interface Quest {
@@ -115,7 +126,7 @@ export interface Quest {
   name: string;
   step: number;
   steps: number;
-  step_text: string;
+  stepText: string;
   progress: number;
   need: number;
   done: boolean;
@@ -123,11 +134,11 @@ export interface Quest {
 
 export interface Account {
   username: string;
-  full_name: string;
-  birth_date: string;
+  fullName: string;
+  birthDate: string;
   phone: string;
-  locked_until: number | null;
-  lock_reason: string | null;
+  lockedUntil: number | null;
+  lockReason: string | null;
   locked: boolean;
 }
 
@@ -143,26 +154,26 @@ export interface PlayerDetail {
   daily: {
     day: string | null;
     taken: number;
-    quest: { quest_id: number; level: number; progress: number; target: number } | null;
+    quest: { questId: number; level: number; progress: number; target: number } | null;
   };
   welfare: {
     month: number;
-    days_checked: number;
-    month_claimed: number[];
-    level_claimed: number[];
-    online_day: string | null;
-    online_secs: number;
-    online_claimed: number[];
+    daysChecked: number;
+    monthClaimed: number[];
+    levelClaimed: number[];
+    onlineDay: string | null;
+    onlineSecs: number;
+    onlineClaimed: number[];
   };
-  unread_mail: number;
+  unreadMail: number;
   account: Account;
 }
 
 export interface StuckRow {
-  quest_id: number;
+  questId: number;
   name: string;
   step: number;
-  step_text: string;
+  stepText: string;
   players: number;
 }
 
@@ -199,10 +210,10 @@ export interface Listing {
   id: number;
   item: Item;
   price: number;
-  seller_id: number;
+  sellerId: number;
   seller: string;
-  listed_at: number;
-  expires_at: number;
+  listedAt: number;
+  expiresAt: number;
   expired: boolean;
 }
 
@@ -210,25 +221,25 @@ export interface Boss {
   spawn: number;
   name: string;
   map: number;
-  map_name: string;
+  mapName: string;
   phase: "waiting" | "open" | "killed" | "escaped";
   session: number;
   hp: number;
-  max_hp: number;
+  maxHp: number;
   fighting: number;
   players: number;
   started: number;
-  ends_at: number | null;
-  next_open: number;
+  endsAt: number | null;
+  nextOpen: number;
   daily: string | null;
-  open_mins: number;
+  openMins: number;
 }
 
 export interface Events {
-  xu_khoa_percent: number;
-  xu_khoa_default: number;
-  xu_khoa_min: number;
-  xu_khoa_max: number;
+  xuKhoaPercent: number;
+  xuKhoaDefault: number;
+  xuKhoaMin: number;
+  xuKhoaMax: number;
 }
 
 export interface Validate {
@@ -248,10 +259,10 @@ export interface MailReq {
   title: string;
   body: string;
   xu: number;
-  xu_khoa: number;
+  xuKhoa: number;
   luong: number;
   items: MailItemReq[];
-  dedup_key: string;
+  dedupKey: string;
 }
 
 export interface MailResult {
@@ -259,7 +270,7 @@ export interface MailResult {
   sent: number;
   duplicate: number;
   online: number;
-  dedup_key: string;
+  dedupKey: string;
 }
 
 export interface EditReq {
@@ -269,7 +280,7 @@ export interface EditReq {
   y?: number;
   quest?: { id: number; step: number; progress: number };
   xu?: number;
-  xu_khoa?: number;
+  xuKhoa?: number;
   luong?: number;
   kick?: boolean;
 }
@@ -283,7 +294,7 @@ export interface SimPlayer {
 }
 
 export interface SimReq {
-  character_id?: number;
+  characterId?: number;
   player?: SimPlayer;
   mob: number;
   runs: number;
@@ -294,26 +305,26 @@ export interface SimReq {
 export interface SimResult {
   asked?: number;
   mob: string;
-  mob_level: number;
-  player_level: number;
-  player_hp: number;
-  player_attack: number;
+  mobLevel: number;
+  playerLevel: number;
+  playerHp: number;
+  playerAttack: number;
   policy: string;
   seed: number;
   runs: number;
   wins: number;
   losses: number;
   timeouts: number;
-  win_rate: number;
-  avg_player_turns: number;
-  avg_player_damage: number;
-  avg_mob_damage: number;
-  crit_rate: number;
-  miss_rate: number;
-  mob_miss_rate: number;
-  avg_hp_left_percent: number;
-  casts_per_battle: number;
-  elapsed_ms: number;
+  winRate: number;
+  avgPlayerTurns: number;
+  avgPlayerDamage: number;
+  avgMobDamage: number;
+  critRate: number;
+  missRate: number;
+  mobMissRate: number;
+  avgHpLeftPercent: number;
+  castsPerBattle: number;
+  elapsedMs: number;
 }
 
 export interface SimRun extends SimResult {

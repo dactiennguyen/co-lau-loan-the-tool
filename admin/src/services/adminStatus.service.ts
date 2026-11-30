@@ -3,7 +3,7 @@ import type { MapRow, Status } from '@/types'
 
 export const AdminStatusService = {
   async status(): Promise<Status> {
-    const { data } = await http.get<Status>('/status')
+    const { data } = await http.get<Status>('/dashboard/overview')
     return data
   },
   async maps(): Promise<MapRow[]> {

@@ -40,20 +40,24 @@ impl AdminStore for PgStore {
 
     fn audit_list(
         &self,
-        before: Option<u64>,
         limit: usize,
-    ) -> BoxFuture<'_, Result<Vec<AuditEntry>, StoreError>> {
+        offset: usize,
+    ) -> BoxFuture<'_, Result<AuditPage, StoreError>> {
         Box::pin(async move {
+            let total = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM admin_audit")
+                .fetch_one(self.pool())
+                .await
+                .map_err(backend)?;
             let rows = sqlx::query(
                 "SELECT id, at, actor, action, target, request::text AS request, result::text AS result, ok
-                 FROM admin_audit WHERE ($1::bigint IS NULL OR id < $1) ORDER BY id DESC LIMIT $2",
+                 FROM admin_audit ORDER BY id DESC LIMIT $1 OFFSET $2",
             )
-            .bind(before.map(big))
             .bind(limit.min(AUDIT_MAX) as i64)
+            .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
-            Ok(rows
+            let rows = rows
                 .iter()
                 .map(|r| AuditEntry {
                     id: r.get::<i64, _>("id") as u64,
@@ -65,14 +69,19 @@ impl AdminStore for PgStore {
                     result: r.get("result"),
                     ok: r.get("ok"),
                 })
-                .collect())
+                .collect();
+            Ok(AuditPage {
+                rows,
+                total: total.max(0) as u64,
+            })
         })
     }
 
     fn search<'a>(
         &'a self,
         query: &'a str,
-        page: u32,
+        limit: usize,
+        offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         Box::pin(async move {
             let like = like_prefix(query.trim());
@@ -84,14 +93,13 @@ impl AdminStore for PgStore {
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
-            let skip = (page.max(1) as i64 - 1) * SEARCH_PAGE as i64;
             let rows = sqlx::query(&format!(
                 "SELECT id, name, level, map_id, username FROM characters WHERE {filter}
                  ORDER BY id LIMIT $2 OFFSET $3"
             ))
             .bind(&like)
-            .bind(SEARCH_PAGE as i64)
-            .bind(skip)
+            .bind(limit.min(LIST_MAX) as i64)
+            .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
@@ -184,7 +192,11 @@ impl AdminStore for PgStore {
         })
     }
 
-    fn market_all(&self, page: u32) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
+    fn market_all(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
         Box::pin(async move {
             let total = sqlx::query_scalar::<_, i64>(
                 "SELECT count(*) FROM market_listings WHERE status = 0",
@@ -192,13 +204,12 @@ impl AdminStore for PgStore {
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
-            let skip = (page.max(1) as i64 - 1) * MARKET_PAGE as i64;
             let rows = sqlx::query(&format!(
                 "SELECT {LISTING_COLUMNS} FROM market_listings WHERE status = 0
                  ORDER BY id DESC LIMIT $1 OFFSET $2"
             ))
-            .bind(MARKET_PAGE as i64)
-            .bind(skip)
+            .bind(limit.min(LIST_MAX) as i64)
+            .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;

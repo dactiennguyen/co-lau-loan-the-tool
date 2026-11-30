@@ -13,9 +13,10 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
+use utoipa::ToSchema;
 
 use super::error::{ApiError, Body};
-use super::{actions, Admin};
+use super::{actions, Admin, API_PREFIX};
 
 pub const TOKEN_MIN: usize = 32;
 pub const SESSION_COOKIE: &str = "cllt_admin";
@@ -189,24 +190,55 @@ pub(crate) async fn rate(State(a): State<Admin>, req: Request, next: Next) -> Re
     next.run(req).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub(crate) struct LoginReq {
+    /// `GAME_ADMIN_TOKEN`.
     token: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct SessionInfo {
-    ok: bool,
+    /// Hết hạn phiên, ms Unix.
     expires_at: u64,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Done {
+    #[schema(example = true)]
+    ok: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Me {
+    /// `"token"` hay `"session:<8 ký tự>"`.
+    #[schema(example = "session:1a2b3c4d")]
+    actor: String,
+    /// Hết hạn phiên (ms Unix); `null` khi gọi bằng Bearer token.
+    expires_at: Option<u64>,
 }
 
 fn set_cookie(value: &str, max_age: u64) -> HeaderValue {
     HeaderValue::from_str(&format!(
-        "{SESSION_COOKIE}={value}; HttpOnly; SameSite=Strict; Path=/admin/v1; Max-Age={max_age}"
+        "{SESSION_COOKIE}={value}; HttpOnly; SameSite=Strict; Path={API_PREFIX}; Max-Age={max_age}"
     ))
     .expect("cookie là ASCII")
 }
 
+/// Đăng nhập bằng token, nhận cookie phiên 8 giờ.
+#[utoipa::path(
+    post,
+    path = "/auth/login",
+    tag = "Đăng nhập",
+    security(()),
+    request_body = LoginReq,
+    responses(
+        (status = 200, description = "Đúng token; header Set-Cookie có phiên (HttpOnly)", body = super::api::ApiResponse<SessionInfo>),
+        (status = 401, description = "Sai token", body = super::api::ApiErrorBody),
+        (status = 429, description = "Sai 5 lần trong 1 phút", body = super::api::ApiErrorBody),
+    )
+)]
 pub(crate) async fn login(
     State(a): State<Admin>,
     Body(r): Body<LoginReq>,
@@ -234,33 +266,47 @@ pub(crate) async fn login(
         return Err(ApiError::server("không tạo được mã phiên"));
     };
     let actor = session_actor(&id);
-    let ok = Ok(serde_json::json!({ "expires_at": expires_at }));
+    let ok = Ok(serde_json::json!({ "expiresAt": expires_at }));
     actions::record(&a, &actor, "admin.login", None, &serde_json::json!({}), &ok).await;
-    let mut res = Json(SessionInfo {
-        ok: true,
-        expires_at,
-    })
-    .into_response();
+    let mut res = Json(SessionInfo { expires_at }).into_response();
     res.headers_mut()
         .insert(header::SET_COOKIE, set_cookie(&id, SESSION_TTL_MS / 1000));
     Ok(res)
 }
 
+/// Xoá phiên của cookie (không có cookie cũng trả 200).
+#[utoipa::path(
+    post,
+    path = "/auth/logout",
+    tag = "Đăng nhập",
+    security(()),
+    responses((status = 200, description = "Đã xoá phiên", body = super::api::ApiResponse<Done>))
+)]
 pub(crate) async fn logout(State(a): State<Admin>, headers: HeaderMap) -> Response {
     if let Some(id) = cookie(&headers) {
         a.sessions.close(&id);
     }
-    let mut res = Json(serde_json::json!({ "ok": true })).into_response();
+    let mut res = Json(Done { ok: true }).into_response();
     res.headers_mut()
         .insert(header::SET_COOKIE, set_cookie("", 0));
     res
 }
 
-pub(crate) async fn session(
+/// Ai đang gọi và phiên hết hạn lúc nào.
+#[utoipa::path(
+    get,
+    path = "/auth/me",
+    tag = "Đăng nhập",
+    responses((status = 200, body = super::api::ApiResponse<Me>))
+)]
+pub(crate) async fn me(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     headers: HeaderMap,
-) -> Json<serde_json::Value> {
+) -> Json<Me> {
     let expires_at = cookie(&headers).and_then(|id| a.sessions.check(&id, a.now()));
-    Json(serde_json::json!({ "ok": true, "actor": actor.0, "expires_at": expires_at }))
+    Json(Me {
+        actor: actor.0,
+        expires_at,
+    })
 }

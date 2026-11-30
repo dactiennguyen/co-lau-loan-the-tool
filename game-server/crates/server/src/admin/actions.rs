@@ -5,15 +5,17 @@ use axum::extract::State;
 use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use utoipa::ToSchema;
 
 use game_core::items::Grant;
 use game_core::mail::{MailItem, NewMail, BODY_MAX, ITEMS_MAX, TITLE_MAX};
 use game_core::model::Player;
 use game_storage::AuditEntry;
 
+use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
 use super::error::{ApiError, ApiResult, Body, PathArg};
-use super::view::{account_out, listing_out};
+use super::view::{account_out, listing_out, AccountOut, ListingOut};
 use super::Admin;
 use crate::presence::{BUSY, KICK_ADMIN};
 
@@ -55,16 +57,27 @@ pub(crate) async fn record(
     }
 }
 
-async fn done(
+/// Ghi lịch sử rồi trả kết quả.
+pub(crate) async fn done<T: Serialize>(
     a: &Admin,
     actor: &Actor,
     action: &str,
     target: Option<String>,
     request: Value,
-    r: Result<Value, ApiError>,
-) -> ApiResult<Value> {
-    record(a, &actor.0, action, target, &request, &r).await;
+    r: Result<T, ApiError>,
+) -> ApiResult<T> {
+    let logged = r
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or_default())
+        .map_err(Clone::clone);
+    record(a, &actor.0, action, target, &request, &logged).await;
     r.map(Json)
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct Kicked {
+    /// Đã đẩy ra và kết nối đã rời game.
+    kicked: bool,
 }
 
 async fn exists(a: &Admin, id: i64) -> Result<(game_core::model::Account, Player), ApiError> {
@@ -75,11 +88,19 @@ async fn exists(a: &Admin, id: i64) -> Result<(game_core::model::Account, Player
         .ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))
 }
 
+/// Đẩy người chơi ra khỏi game (client nhận Kicked "Bị quản trị viên đẩy ra khỏi game").
+#[utoipa::path(post, path = "/players/{id}/kick", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    responses(
+        (status = 200, body = ApiResponse<Kicked>),
+        (status = 404, description = "Không có nhân vật", body = ApiErrorBody),
+        (status = 409, description = "Không online, hay kết nối chưa rời game kịp", body = ApiErrorBody),
+    ))]
 pub(crate) async fn kick(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(id): PathArg<i64>,
-) -> ApiResult<Value> {
+) -> ApiResult<Kicked> {
     let r = async {
         exists(&a, id).await?;
         match a.shared.presence.kick(id, KICK_ADMIN).await {
@@ -87,7 +108,7 @@ pub(crate) async fn kick(
             Some(false) => Err(ApiError::conflict(
                 "Đã đẩy ra nhưng kết nối chưa rời game kịp, thử lại sau",
             )),
-            Some(true) => Ok(json!({ "kicked": true })),
+            Some(true) => Ok(Kicked { kicked: true }),
         }
     }
     .await;
@@ -102,20 +123,43 @@ pub(crate) async fn kick(
     .await
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct LockReq {
-    /// ms Unix; `null` là vĩnh viễn.
+    /// Khoá tới lúc này (ms Unix, phải sau bây giờ); `null` là vĩnh viễn.
     until_ms: Option<u64>,
+    /// 1–200 ký tự, hiện cho người chơi khi đăng nhập.
     #[serde(default)]
+    #[schema(example = "Dùng phần mềm thứ ba")]
     reason: String,
 }
 
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Locked {
+    account: Option<AccountOut>,
+    /// Đang online thì đã bị đẩy ra với câu khoá.
+    kicked: bool,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct Unlocked {
+    unlocked: bool,
+}
+
+/// Khoá tài khoản có thời hạn (hay vĩnh viễn) kèm lý do; đang online thì đẩy ra.
+#[utoipa::path(post, path = "/accounts/{username}/lock", tag = "Tài khoản",
+    params(("username" = String, Path, description = "Tên đăng nhập (không phân biệt hoa thường)")),
+    request_body = LockReq,
+    responses(
+        (status = 200, body = ApiResponse<Locked>),
+        (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
+    ))]
 pub(crate) async fn lock(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(username): PathArg<String>,
     Body(req): Body<LockReq>,
-) -> ApiResult<Value> {
+) -> ApiResult<Locked> {
     let user = game_core::rules::normalize_username(&username);
     let r = async {
         let until = req.until_ms.unwrap_or(u64::MAX);
@@ -140,10 +184,10 @@ pub(crate) async fn lock(
             let msg = crate::accounts::locked_message(acc);
             kicked = a.shared.presence.kick(c.id, &msg).await.is_some();
         }
-        Ok(json!({
-            "account": acc.map(|x| account_out(&x, a.now())),
-            "kicked": kicked,
-        }))
+        Ok(Locked {
+            account: acc.map(|x| account_out(&x, a.now())),
+            kicked,
+        })
     }
     .await;
     let request = serde_json::to_value(&req).unwrap_or_default();
@@ -158,17 +202,24 @@ pub(crate) async fn lock(
     .await
 }
 
+/// Mở khoá tài khoản.
+#[utoipa::path(post, path = "/accounts/{username}/unlock", tag = "Tài khoản",
+    params(("username" = String, Path, description = "Tên đăng nhập")),
+    responses(
+        (status = 200, body = ApiResponse<Unlocked>),
+        (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
+    ))]
 pub(crate) async fn unlock(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(username): PathArg<String>,
-) -> ApiResult<Value> {
+) -> ApiResult<Unlocked> {
     let user = game_core::rules::normalize_username(&username);
     let r = async {
         if !a.shared.store.unlock(&user).await? {
             return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
         }
-        Ok(json!({ "unlocked": true }))
+        Ok(Unlocked { unlocked: true })
     }
     .await;
     done(
@@ -182,7 +233,8 @@ pub(crate) async fn unlock(
     .await
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+/// Danh sách mã nhân vật (1–200), hay chuỗi `"all"`.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(untagged)]
 pub(crate) enum Recipients {
     Ids(Vec<i64>),
@@ -190,10 +242,13 @@ pub(crate) enum Recipients {
     All(String),
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 pub(crate) struct MailItemReq {
+    /// Mã vật phẩm (`GET /items`).
     item: u32,
+    /// 1 tới số chồng tối đa của món (≤ 999).
     qty: u16,
+    /// Khoá (không bán, không giao dịch được); mặc định có.
     #[serde(default = "yes")]
     locked: bool,
 }
@@ -202,9 +257,11 @@ fn yes() -> bool {
     true
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct MailReq {
     to: Recipients,
+    #[schema(example = "Quà bảo trì")]
     title: String,
     #[serde(default)]
     body: String,
@@ -216,6 +273,20 @@ pub(crate) struct MailReq {
     luong: u64,
     #[serde(default)]
     items: Vec<MailItemReq>,
+    /// Khoá chống trùng (1–64 ký tự chữ, số, - _ : .): gửi lại cùng khoá không thành hai thư cho một người.
+    #[schema(example = "bao-tri-2026-11-30")]
+    dedup_key: String,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MailSent {
+    recipients: usize,
+    sent: u32,
+    /// Người đã có thư cùng khoá, không gửi thêm.
+    duplicate: u32,
+    /// Số người online nhận MailNew ngay.
+    online: u32,
     dedup_key: String,
 }
 
@@ -299,22 +370,29 @@ fn seed() -> u64 {
 
 async fn all_ids(a: &Admin) -> Result<Vec<i64>, ApiError> {
     let mut ids = Vec::new();
-    for page in 1.. {
-        let r = a.shared.store.search("", page).await?;
+    loop {
+        let r = a
+            .shared
+            .store
+            .search("", game_storage::LIST_MAX, ids.len())
+            .await?;
         let n = r.rows.len();
         ids.extend(r.rows.into_iter().map(|s| s.character_id));
-        if n < game_storage::SEARCH_PAGE {
+        if n < game_storage::LIST_MAX {
             break;
         }
     }
     Ok(ids)
 }
 
+/// Gửi thư (tiền, vật phẩm) cho một, nhiều hay mọi người; người online nhận ngay.
+#[utoipa::path(post, path = "/mails", tag = "Thư và thông báo", request_body = MailReq,
+    responses((status = 200, body = ApiResponse<MailSent>)))]
 pub(crate) async fn mail(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     Body(req): Body<MailReq>,
-) -> ApiResult<Value> {
+) -> ApiResult<MailSent> {
     let r = async {
         let mut rng = game_core::rng::Rng::new(seed());
         let template = check_mail(&a.shared.catalog, &req, &mut rng)?;
@@ -373,13 +451,13 @@ pub(crate) async fn mail(
                 None => duplicate += 1,
             }
         }
-        Ok(json!({
-            "recipients": ids.len(),
-            "sent": sent,
-            "duplicate": duplicate,
-            "online": online,
-            "dedup_key": req.dedup_key.trim(),
-        }))
+        Ok(MailSent {
+            recipients: ids.len(),
+            sent,
+            duplicate,
+            online,
+            dedup_key: req.dedup_key.trim().to_string(),
+        })
     }
     .await;
     let target = match &req.to {
@@ -391,37 +469,57 @@ pub(crate) async fn mail(
     done(&a, &actor, "mail.send", target, request, r).await
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 pub(crate) struct AnnounceReq {
+    /// Cắt theo luật chat (tối đa `maxChars` ký tự).
+    #[schema(example = "Bảo trì lúc 22:00")]
     text: String,
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Announced {
+    /// Số người đang online nhận được.
+    recipients: usize,
+    max_chars: usize,
+}
+
+/// Thông báo cho mọi người đang online.
+#[utoipa::path(post, path = "/announcements", tag = "Thư và thông báo", request_body = AnnounceReq,
+    responses((status = 200, body = ApiResponse<Announced>)))]
 pub(crate) async fn announce(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     Body(req): Body<AnnounceReq>,
-) -> ApiResult<Value> {
+) -> ApiResult<Announced> {
     let r = async {
         if game_core::chat::clean_lossy(&req.text).is_empty() {
             return Err(ApiError::invalid("Cần nội dung thông báo"));
         }
         let n = a.shared.presence.announce(&req.text);
-        Ok(json!({ "recipients": n, "max_chars": game_core::chat::MAX_CHARS }))
+        Ok(Announced {
+            recipients: n,
+            max_chars: game_core::chat::MAX_CHARS,
+        })
     }
     .await;
     let request = serde_json::to_value(&req).unwrap_or_default();
     done(&a, &actor, "server.announce", None, request, r).await
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema)]
 pub(crate) struct QuestEdit {
+    /// Mã nhiệm vụ.
     id: u32,
+    /// Bước, tính từ 0; bằng số bước là chờ nhận thưởng.
     step: u8,
     #[serde(default)]
     progress: u32,
 }
 
-#[derive(Debug, Default, Deserialize, Serialize)]
+/// Chỉ gửi trường cần đổi. Đổi bản đồ thì cần cả `x`, `y`.
+#[derive(Debug, Default, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct EditReq {
     level: Option<u16>,
     map: Option<u16>,
@@ -431,11 +529,22 @@ pub(crate) struct EditReq {
     xu: Option<u64>,
     xu_khoa: Option<u64>,
     luong: Option<u64>,
+    /// Đang online thì đẩy ra rồi sửa (không có thì trả 409).
     #[serde(default)]
     kick: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct QuestSummary {
+    id: u32,
+    step: u8,
+    progress: u32,
+    done: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Summary {
     level: u16,
     exp: u64,
@@ -445,7 +554,14 @@ pub(crate) struct Summary {
     xu: u64,
     xu_khoa: u64,
     luong: u64,
-    quest: Option<(u32, u8, u32, bool)>,
+    quest: Option<QuestSummary>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct Edited {
+    before: Summary,
+    after: Summary,
+    kicked: bool,
 }
 
 fn summary(p: &Player, quest: Option<u32>) -> Summary {
@@ -463,7 +579,12 @@ fn summary(p: &Player, quest: Option<u32>) -> Summary {
             p.quests
                 .iter()
                 .find(|q| q.quest_id == id)
-                .map(|q| (q.quest_id, q.step, q.progress, q.done))
+                .map(|q| QuestSummary {
+                    id: q.quest_id,
+                    step: q.step,
+                    progress: q.progress,
+                    done: q.done,
+                })
         }),
     }
 }
@@ -586,12 +707,21 @@ pub(crate) fn apply_edit(
     Ok(())
 }
 
+/// Sửa cấp, vị trí, tiền, bước nhiệm vụ (khi offline, hay `kick: true` để đẩy ra rồi sửa).
+#[utoipa::path(patch, path = "/players/{id}", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    request_body = EditReq,
+    responses(
+        (status = 200, body = ApiResponse<Edited>),
+        (status = 404, description = "Không có nhân vật", body = ApiErrorBody),
+        (status = 409, description = "Đang online mà không có kick", body = ApiErrorBody),
+    ))]
 pub(crate) async fn edit(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(id): PathArg<i64>,
     Body(req): Body<EditReq>,
-) -> ApiResult<Value> {
+) -> ApiResult<Edited> {
     let r = async {
         let cat = a.shared.catalog.clone();
         check_edit(&cat, &req)?;
@@ -634,7 +764,11 @@ pub(crate) async fn edit(
             )
             .await?;
         let (before, after) = outcome.expect("đã chạy")?;
-        Ok(json!({ "before": before, "after": after, "kicked": kicked }))
+        Ok(Edited {
+            before,
+            after,
+            kicked,
+        })
     }
     .await;
     let request = serde_json::to_value(&req).unwrap_or_default();
@@ -649,11 +783,25 @@ pub(crate) async fn edit(
     .await
 }
 
+#[derive(Serialize, ToSchema)]
+pub(crate) struct ListingRemoved {
+    listing: ListingOut,
+    /// Món đã về hòm thư người bán.
+    mailed: bool,
+}
+
+/// Gỡ tin Chợ trời; món về hòm thư người bán.
+#[utoipa::path(post, path = "/market/listings/{id}/remove", tag = "Chợ trời",
+    params(("id" = u64, Path, description = "Mã tin")),
+    responses(
+        (status = 200, body = ApiResponse<ListingRemoved>),
+        (status = 404, description = "Tin không còn trên Chợ trời", body = ApiErrorBody),
+    ))]
 pub(crate) async fn market_remove(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
     PathArg(id): PathArg<u64>,
-) -> ApiResult<Value> {
+) -> ApiResult<ListingRemoved> {
     let r = async {
         let now = a.now();
         let Some((l, mail)) = a
@@ -667,10 +815,10 @@ pub(crate) async fn market_remove(
         if let Some(m) = &mail {
             crate::handlers::mail::push(&a.shared, l.seller_id, m);
         }
-        Ok(json!({
-            "listing": listing_out(&a.shared.catalog, &l, now),
-            "mailed": mail.is_some(),
-        }))
+        Ok(ListingRemoved {
+            listing: listing_out(&a.shared.catalog, &l, now),
+            mailed: mail.is_some(),
+        })
     }
     .await;
     done(

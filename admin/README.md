@@ -1,6 +1,6 @@
 # admin
 
-Trang quản trị của game-server (bản Unity làm lại). Cùng bộ thư viện và cách chia thư mục với trang admin của ola (`/Volumes/D/ola/admin`): React 19, TypeScript 6, Vite 8, **antd 6** (+ `@ant-design/icons`), **@tanstack/react-query**, **axios**, **react-router-dom 7**, **zustand**, **dayjs**, **recharts**. Bản build (`dist/`) do chính game-server phát ở cổng quản trị, nên khi chạy thật chỉ có một tiến trình và một địa chỉ. API, bảo mật và từng endpoint: [game-server/docs/rules/admin.md](../game-server/docs/rules/admin.md).
+Trang quản trị của game-server (bản Unity làm lại). Cùng bộ thư viện và cách chia thư mục với trang admin của ola (`/Volumes/D/ola/admin`): React 19, TypeScript 6, Vite 8, **antd 6** (+ `@ant-design/icons`), **@tanstack/react-query**, **axios**, **react-router-dom 7**, **zustand**, **dayjs**, **recharts**. Bản build (`dist/`) do chính game-server phát ở cổng quản trị, nên khi chạy thật chỉ có một tiến trình và một địa chỉ. API theo cùng quy ước với ola (tiền tố `/api/v1/admin`, envelope `{success, status, traceId, timestamp, path, data}`, camelCase, `limit`/`offset`); bảo mật và từng endpoint: [game-server/docs/rules/admin.md](../game-server/docs/rules/admin.md). Swagger UI: `http://127.0.0.1:7780/swagger/` (tài liệu OpenAPI: [game-server/docs/admin-openapi.json](../game-server/docs/admin-openapi.json)).
 
 ## Cài
 
@@ -11,14 +11,14 @@ npm install
 
 ## Phát triển
 
-Chạy game-server có cổng quản trị (terminal 1), rồi Vite (terminal 2). Vite chuyển `/admin/v1` sang `127.0.0.1:7780`.
+Chạy game-server có cổng quản trị (terminal 1), rồi Vite (terminal 2). Vite chuyển `/api/v1/admin` và `/swagger` sang `127.0.0.1:7780`.
 
 ```sh
 cd game-server
 GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_TOKEN="<ít nhất 32 ký tự>" cargo run
 
 cd admin
-npm run dev            # http://localhost:5180 (Vite chuyển /admin/v1 sang game-server)
+npm run dev            # http://localhost:5180 (Vite chuyển /api/v1/admin, /swagger sang game-server)
 ```
 
 ## Xem mẫu (không cần server)
@@ -48,7 +48,7 @@ src/
   theme.ts               BRAND (vàng đồng, nền giấy, thanh bên nâu mực) và token antd cho từng component
   routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore
   layout/AdminLayout.tsx Sider + Menu tối theo nhóm, Header (tên trang, số online, dropdown Đăng xuất)
-  api/http.ts            axios: baseURL /admin/v1, withCredentials (cookie phiên), X-Admin: 1 cho request ghi, lỗi → ApiError, 401 → về /login
+  api/http.ts            axios: baseURL /api/v1/admin, withCredentials (cookie phiên), X-Admin: 1 cho request ghi, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, 401 → về /login
   api/sample.ts          dữ liệu giả cho npm run sample (adapter axios, chỉ nạp ở mode sample)
   services/              mỗi nhóm API một object (AdminPlayerService, AdminMailService…)
   hooks/                 hook React Query (usePlayers, usePlayerDetail, useKickPlayer…), useDebounce
@@ -56,7 +56,7 @@ src/
   lib/                   apiError, format (dayjs giờ Việt Nam, số vi-VN), constants (giới hạn API, ô trang bị, hệ)
   components/            ô dùng chung: tên món, dòng chỉ số, trạng thái online, chọn người chơi
   pages/<màn>/           mỗi màn một thư mục; modal của màn nằm cạnh (LockAccountModal, EditPlayerModal)
-  types/index.ts         kiểu TS khớp JSON của API (cùng tên trường với struct serde bên Rust)
+  types/index.ts         kiểu TS khớp JSON của API (camelCase, cùng tên với schema trong admin-openapi.json)
 ```
 
 Khác ola: đăng nhập bằng một token quản trị (server chưa có tài khoản admin), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host vì CSP của cổng admin chỉ cho `'self'`.
@@ -67,18 +67,18 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 
 | Màn | Đường dẫn | Endpoint |
 |---|---|---|
-| Đăng nhập | `/login` | `POST /login`, `GET /session` |
-| Tổng quan | `/` | `GET /status`, `GET /maps` |
-| Người chơi | `/players` | `GET /players?q=&page=` |
-| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `POST /players/{id}/edit`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps` |
+| Đăng nhập | `/login` | `POST /auth/login`, `GET /auth/me` |
+| Tổng quan | `/` | `GET /dashboard/overview`, `GET /maps` |
+| Người chơi | `/players` | `GET /players?q=&limit=&offset=` |
+| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps` |
 | Nhiệm vụ kẹt | `/quests/stuck` | `GET /quests/stuck` |
-| Gửi thư | `/mail` | `POST /mail`, `GET /players`, `GET /items?q=` |
-| Thông báo | `/announce` | `POST /announce` |
-| Chợ trời | `/market` | `GET /market?page=`, `DELETE /market/{id}` |
+| Gửi thư | `/mail` | `POST /mails`, `GET /players`, `GET /items?q=` |
+| Thông báo | `/announce` | `POST /announcements` |
+| Chợ trời | `/market` | `GET /market/listings?limit=&offset=`, `POST /market/listings/{id}/remove` |
 | Boss | `/bosses` | `GET /bosses`, `POST /bosses/{spawn}/start` |
 | Sự kiện và dữ liệu | `/events` | `GET /events`, `PUT /events`, `POST /world/validate` |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
-| Lịch sử thao tác | `/audit-logs` | `GET /audit?before=&limit=` |
-| (đầu trang) | | `GET /status` mỗi 5 giây, `POST /logout` |
+| Lịch sử thao tác | `/audit-logs` | `GET /logs?limit=&offset=` |
+| (đầu trang) | | `GET /dashboard/overview` mỗi 5 giây, `POST /auth/logout` |
 
-Thêm một endpoint: struct serde bên Rust (`game-server/crates/server/src/admin/`), kiểu cùng tên trường ở `types/index.ts`, hàm trong `services/`, hook trong `hooks/` (hay cạnh màn), dữ liệu mẫu ở `api/sample.ts`, rồi màn ở `pages/` và một dòng trong `routes/router.tsx` và `layout/AdminLayout.tsx`.
+Thêm một endpoint: handler có `#[utoipa::path]` và struct `ToSchema` camelCase bên Rust (`game-server/crates/server/src/admin/`), một dòng `routes!` trong `admin/mod.rs`, chạy `UPDATE_OPENAPI=1 cargo test -p game-server openapi`; kiểu cùng tên trường ở `types/index.ts`, hàm trong `services/`, hook trong `hooks/` (hay cạnh màn), dữ liệu mẫu ở `api/sample.ts`, rồi màn ở `pages/` và một dòng trong `routes/router.tsx` và `layout/AdminLayout.tsx`.
