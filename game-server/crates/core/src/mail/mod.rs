@@ -1,10 +1,13 @@
-//! Hòm thư: thư của Hệ Thống mang tiền và vật phẩm; nhận một thư, nhận hết, xoá. Luật: docs/rules/mail.md
+//! Hòm thư: thư của Hệ Thống mang tiền và vật phẩm, thư người chơi gửi nhau (`send`); nhận một thư, nhận hết,
+//! xoá. Luật: docs/rules/mail.md
 //! `claim` chạy trong một transaction khoá dòng nhân vật và các dòng thư: một thư không bao giờ nhận hai lần.
 
 use crate::data::Catalog;
 use crate::items::{self, Grant, BAG_CAPACITY};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, Currency};
+
+pub mod send;
 
 pub const LIST_MAX: usize = 50;
 pub const SYSTEM: &str = "Hệ Thống";

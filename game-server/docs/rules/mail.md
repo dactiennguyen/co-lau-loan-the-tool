@@ -1,8 +1,8 @@
 # Hòm thư
 
-Thay mục "Hòm thư" của README cũ. Luật thuần ở `crates/core/src/mail/`, lưu trữ (transaction, khoá dòng) ở `crates/storage/src/mail.rs`, `memory/mail/`, `postgres/mail.rs`, gói ở `crates/server/src/handlers/mail.rs` và `crates/server/src/packets/mail/` (gói 80–85).
+Thay mục "Hòm thư" của README cũ. Luật thuần ở `crates/core/src/mail/` (gửi thư giữa người chơi ở `mail/send/`), lưu trữ (transaction, khoá dòng) ở `crates/storage/src/mail.rs`, `memory/mail/`, `postgres/mail.rs`, gói ở `crates/server/src/handlers/mail.rs`, `handlers/mailsend.rs` và `crates/server/src/packets/mail/`, `packets/mailsend.rs` (gói 80–87).
 
-Mẫu là Hòm thư của game gốc ([14-npc](../../../docs/app/events/14-npc.md#hòm-thư), [11-panels](../../../docs/app/events/11-panels.md)). Chỉ server gửi thư (người gửi "Hệ Thống"): quà boss thế giới, tiền Chợ trời, món Chợ trời hết hạn hay thu hồi lúc túi đầy. Thư gửi được cho nhân vật offline; người đang online nhận MailNew và MailUnread ngay.
+Mẫu là Hòm thư của game gốc ([14-npc](../../../docs/app/events/14-npc.md#hòm-thư), [11-panels](../../../docs/app/events/11-panels.md)). Server gửi thư của "Hệ Thống": quà boss thế giới, tiền Chợ trời, món Chợ trời hết hạn hay thu hồi lúc túi đầy, mã quà tặng. Người chơi gửi thư kèm món cho nhau ([Gửi thư](#gửi-thư)). Thư gửi được cho nhân vật offline; người đang online nhận MailNew và MailUnread ngay.
 
 ## Luật
 
@@ -28,6 +28,33 @@ Nhận quà chạy trong một transaction: khoá dòng nhân vật (`FOR NO KEY
 
 Thư có thể mang khoá chống trùng (`dedup_key`, duy nhất theo người nhận): gửi lại cùng khoá thì không thêm thư. Quà boss dùng khoá này để thử lại sau lỗi database mà không thành hai thư ([boss.md](boss.md#thư-quà)).
 
+## Gửi thư
+
+Tab **Gửi thư** và **Thư đã gửi** của Hòm thư (game 1.1.1). Số đo ở [18-players-checkin](../../../docs/app/events/18-players-checkin.md#chuyển-đồ-gửi-thư) (ML1 23/11: một thư thật kèm 5 món, có Frida; PL1: màn hình), chữ của client ở [inventory](../../../docs/app/inventory.md) (bảng nút của cửa sổ Gửi thư). Chưa đo được trường hợp lỗi nào trên game gốc, nên mọi lời từ chối và giới hạn dưới đây là của project.
+
+| Luật | Server | Nguồn |
+|---|---|---|
+| Người nhận | Tên nhân vật, không phân biệt hoa thường (`lower(name)`, chỉ mục `characters_name`); người offline cũng nhận được | tên nhân vật [Đo ML1]; không phân biệt hoa thường: project |
+| Chủ đề, nội dung | Chủ đề bắt buộc, nội dung không bắt buộc. Bỏ ký tự ẩn, gộp khoảng trắng (nội dung giữ xuống dòng, mỗi dòng tối đa 500 ký tự); dài quá thì cắt như mọi thư (100, 1.000 ký tự) | nội dung không bắt buộc [Đo PL1]; chủ đề bắt buộc, cách làm sạch, độ dài: project |
+| Đính kèm | 1–6 món, mỗi món một ô túi và số lượng (tới cả chồng); món giữ cấp cường hoá, hệ, phẩm chất, độ bền, chỉ số riêng | 6 ô, chọn từ túi kèm số lượng [Đo PL1, ML1]; phải có ít nhất 1 món: project (client gốc có chữ "Chưa chọn vật phẩm để gửi!") |
+| Món khoá | Không gửi được: "Vật phẩm không thể gửi!"; một món khoá thì cả thư không gửi | chữ của client gốc khi chọn món khoá [Code, `com.g.l.sqk`]; server cũng chặn: project |
+| Phí | 1.000 Xu mỗi thư, không đổi theo số món hay số lượng; chỉ Xu (không lấy Xu khóa); thiếu thì "Không đủ Xu để thực hiện" | 1.000 Xu [Đo ML1, 1 món]; không tăng theo số món, chỉ Xu, câu báo: project |
+| Hỏi lại | Client hỏi "Gửi thư cho X kèm N món, phí 1.000 Xu?" (N đếm số ô, không đếm số lượng) trước khi gửi (`send::confirm_text`) | [Đo ML1] |
+| Gửi được | Tiền và túi (CharacterInfo, BagSlots) rồi MailSendResult 0 "Đã gửi thư cho X" (X là tên thật của người nhận); người nhận đang online có MailNew, MailUnread ngay | thứ tự gói, lời, thư tới ngay [Đo ML1] |
+| Thư người nhận thấy | Người gửi là tên nhân vật; món không khoá; không hết hạn; nhận như mọi thư (cả hoặc không gì) | người gửi là tên nhân vật [Đo ML1, "Thư mới: <chủ đề> (từ <người gửi>)"]; không hết hạn: project |
+| Thư đã gửi | 50 thư mới nhất, mới trước: mã thư, người nhận, chủ đề, nội dung, giờ gửi, trạng thái 0 "chưa nhận" / 2 "ĐÃ NHẬN", các món | các trường, mã trạng thái 0 và 2 [Đo ML1]; 50 thư: project |
+| Người nhận xoá thư | Xoá thư đã nhận: Thư đã gửi vẫn "ĐÃ NHẬN". Xoá thư chưa nhận: mãi "chưa nhận" (món mất như mọi thư bị xoá) | project |
+| Lời từ chối | "Không tìm thấy nhân vật X", "Không thể gửi thư cho chính mình", "Chưa nhập tên người nhận", "Chưa nhập chủ đề", "Chỉ đính kèm được tối đa 6 vật phẩm", "Một ô túi chỉ đính kèm được một lần", "Ô túi không có vật phẩm", "Không đủ số lượng để gửi"; MailSendResult 1 và Notice cùng lời, không đổi gì | project (byte đầu khác 0 của `s2c/1280` chưa thấy) |
+| Giới hạn | Mỗi nhân vật gửi tối đa 50 thư trong 24 giờ liền trước: "Mỗi 24 giờ chỉ gửi được 50 thư, hãy thử lại sau" | project |
+| Đang trong trận | Gửi: "Đang trong trận" (chặn ở router); xem Thư đã gửi được | project |
+| Tiền đính kèm | Không có, chỉ gửi món | như game gốc (`c2s/1280` chỉ có món) [Đo ML1] |
+
+Gói của project khác game gốc ở chỗ ô túi là `u8`, số lượng `u16`, không có uuid của món (server chưa có uuid món).
+
+### Một transaction
+
+`send_player_mail` trên PostgreSQL: tìm người nhận theo `lower(name)` (không khoá), khoá dòng người gửi `FOR NO KEY UPDATE` (`lock_purse`), đọc túi, đếm thư đã gửi trong 24 giờ, chạy `send::take` (kiểm món, trừ phí, lấy món), thêm thư cho người nhận (`insert_mail`, chỉ lấy `KEY SHARE` trên dòng người nhận qua khoá ngoại), ghi `sent_mails` và `sent_mail_items`, lưu tiền và túi, rồi commit. Từ chối thì rollback, không đổi gì. Người gửi giữ `FOR NO KEY UPDATE` chứ không phải `FOR UPDATE`, nên hai người gửi cho nhau cùng lúc không thành khoá vòng; hai lần gửi cùng một ô cùng lúc thì lần sau chờ khoá rồi thấy ô đã trống (có test trên PostgreSQL). Nhận quà (`claim_mail`) đặt `sent_mails.claimed` trong cùng transaction, sau dòng thư.
+
 ## Chưa có
 
-Thư giữa người chơi; thư quà đạt cấp; trang quản trị gửi thư.
+Thư quà đạt cấp; trang quản trị gửi thư; đo trên game gốc các trường hợp gửi thư bị từ chối (sai tên, thiếu Xu, món khoá) và giới hạn số thư mỗi ngày.

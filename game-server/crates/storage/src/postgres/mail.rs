@@ -1,9 +1,10 @@
-//! Hòm thư của `PgStore` (migration 0013).
+//! Hòm thư của `PgStore` (migration 0013) và Thư đã gửi (migration 0021).
 
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row};
 
 use game_core::data::Catalog;
+use game_core::mail::send::{self, Draft, PostDone, Posted, Sent};
 use game_core::mail::*;
 use game_core::model::{BagItem, Character};
 
@@ -41,6 +42,20 @@ fn mail_row(r: &PgRow) -> Mail {
     }
 }
 
+/// Một dòng của `mail_items` hay `sent_mail_items`.
+fn item_row(r: &PgRow) -> MailItem {
+    MailItem {
+        item_id: r.get::<i32, _>("item_id") as u32,
+        qty: r.get::<i32, _>("qty").clamp(0, u16::MAX as i32) as u16,
+        durability: r.get::<i32, _>("durability").max(0) as u32,
+        locked: r.get("locked"),
+        plus: r.get::<i16, _>("plus") as u8,
+        element: r.get::<i16, _>("element") as u8,
+        quality: r.get::<i16, _>("quality") as u8,
+        roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
+    }
+}
+
 async fn with_items(db_: &mut PgConnection, rows: Vec<PgRow>) -> Result<Vec<Mail>, StoreError> {
     let mut mails: Vec<Mail> = rows.iter().map(mail_row).collect();
     if mails.is_empty() {
@@ -58,16 +73,7 @@ async fn with_items(db_: &mut PgConnection, rows: Vec<PgRow>) -> Result<Vec<Mail
     for r in items {
         let id = r.get::<i64, _>("mail_id") as u64;
         if let Some(m) = mails.iter_mut().find(|m| m.id == id) {
-            m.items.push(MailItem {
-                item_id: r.get::<i32, _>("item_id") as u32,
-                qty: r.get::<i32, _>("qty").clamp(0, u16::MAX as i32) as u16,
-                durability: r.get::<i32, _>("durability").max(0) as u32,
-                locked: r.get("locked"),
-                plus: r.get::<i16, _>("plus") as u8,
-                element: r.get::<i16, _>("element") as u8,
-                quality: r.get::<i16, _>("quality") as u8,
-                roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
-            });
+            m.items.push(item_row(&r));
         }
     }
     Ok(mails)
@@ -174,6 +180,48 @@ pub(crate) async fn save_purse(
     Ok(())
 }
 
+async fn insert_sent(
+    db_: &mut PgConnection,
+    from: i64,
+    to: i64,
+    s: &Sent,
+) -> Result<(), StoreError> {
+    sqlx::query(
+        "INSERT INTO sent_mails (mail_id, sender_id, recipient_id, recipient_name, title, body, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(big(s.id))
+    .bind(from)
+    .bind(to)
+    .bind(&s.to)
+    .bind(&s.title)
+    .bind(&s.body)
+    .bind(big(s.sent_at))
+    .execute(&mut *db_)
+    .await
+    .map_err(db)?;
+    for (pos, it) in s.items.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO sent_mail_items (mail_id, pos, item_id, qty, durability, locked, plus, element, quality, roll)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        )
+        .bind(big(s.id))
+        .bind(pos as i16)
+        .bind(it.item_id.min(i32::MAX as u32) as i32)
+        .bind(it.qty as i32)
+        .bind(it.durability.min(i32::MAX as u32) as i32)
+        .bind(it.locked)
+        .bind(it.plus as i16)
+        .bind(it.element as i16)
+        .bind(it.quality as i16)
+        .bind(it.roll as i64)
+        .execute(&mut *db_)
+        .await
+        .map_err(db)?;
+    }
+    Ok(())
+}
+
 impl MailStore for PgStore {
     fn send_mail(
         &self,
@@ -276,6 +324,12 @@ impl MailStore for PgStore {
                 .execute(&mut *tx)
                 .await
                 .map_err(db)?;
+            // Thư đã gửi của người gửi: sau dòng thư (cùng thứ tự với xoá thư), không đường nào khoá ngược lại.
+            sqlx::query("UPDATE sent_mails SET claimed = true WHERE mail_id = ANY($1)")
+                .bind(&ids)
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
             tx.commit().await.map_err(db)?;
             Ok(done)
         })
@@ -317,6 +371,108 @@ impl MailStore for PgStore {
             .await
             .map_err(db)?;
             Ok(r.rows_affected().min(u32::MAX as u64) as u32)
+        })
+    }
+
+    fn send_player_mail<'a>(
+        &'a self,
+        cat: &'a Catalog,
+        from: i64,
+        draft: Draft,
+        now: u64,
+    ) -> BoxFuture<'a, Result<PostDone, StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(db)?;
+            // Không khoá dòng người nhận: thêm thư chỉ lấy `KEY SHARE` (khoá ngoại), nên hai người gửi cho nhau
+            // cùng lúc (mỗi người giữ `FOR NO KEY UPDATE` dòng mình) không thành khoá vòng.
+            let found =
+                sqlx::query("SELECT id, name FROM characters WHERE lower(name) = lower($1)")
+                    .bind(&draft.to)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db)?;
+            let Some(r) = found else {
+                return Ok(Err(send::not_found(&draft.to)));
+            };
+            let (to, to_name): (i64, String) = (r.get("id"), r.get("name"));
+            if to == from {
+                return Ok(Err(send::SELF.into()));
+            }
+            let mut c = lock_purse(&mut tx, from).await?;
+            let bag_before = pg::bag_rows(&mut tx, from).await?;
+            let recent: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM sent_mails WHERE sender_id = $1 AND created_at > $2",
+            )
+            .bind(from)
+            .bind(big(now.saturating_sub(send::DAY_MS)))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+            let mut bag = bag_before.clone();
+            let items = match send::take(cat, &mut c, &mut bag, &draft, recent.max(0) as usize) {
+                Ok(items) => items,
+                Err(e) => return Ok(Err(e)),
+            };
+            let letter = send::letter(&c.name, &draft, items);
+            let Some(mail) = insert_mail(&mut tx, to, letter, now).await? else {
+                return Err(StoreError::Backend("thư người chơi trùng khoá".into()));
+            };
+            insert_sent(&mut tx, from, to, &Sent::of(&to_name, &mail)).await?;
+            save_purse(&mut tx, &c, &bag_before, &bag).await?;
+            tx.commit().await.map_err(db)?;
+            Ok(Ok(Posted {
+                to,
+                to_name,
+                mail,
+                bag_before,
+                bag,
+            }))
+        })
+    }
+
+    fn sent_mails(&self, from: i64, limit: usize) -> BoxFuture<'_, Result<Vec<Sent>, StoreError>> {
+        Box::pin(async move {
+            let mut c = self.pool().acquire().await.map_err(db)?;
+            let rows = sqlx::query(
+                "SELECT mail_id, recipient_name, title, body, created_at, claimed FROM sent_mails
+                 WHERE sender_id = $1 ORDER BY created_at DESC, mail_id DESC LIMIT $2",
+            )
+            .bind(from)
+            .bind(limit as i64)
+            .fetch_all(&mut *c)
+            .await
+            .map_err(db)?;
+            let mut list: Vec<Sent> = rows
+                .iter()
+                .map(|r| Sent {
+                    id: r.get::<i64, _>("mail_id") as u64,
+                    to: r.get("recipient_name"),
+                    title: r.get("title"),
+                    body: r.get("body"),
+                    sent_at: r.get::<i64, _>("created_at").max(0) as u64,
+                    claimed: r.get("claimed"),
+                    items: Vec::new(),
+                })
+                .collect();
+            if list.is_empty() {
+                return Ok(list);
+            }
+            let ids: Vec<i64> = list.iter().map(|s| s.id as i64).collect();
+            let items = sqlx::query(
+                "SELECT mail_id, item_id, qty, durability, locked, plus, element, quality, roll
+                 FROM sent_mail_items WHERE mail_id = ANY($1) ORDER BY mail_id, pos",
+            )
+            .bind(&ids)
+            .fetch_all(&mut *c)
+            .await
+            .map_err(db)?;
+            for r in items {
+                let id = r.get::<i64, _>("mail_id") as u64;
+                if let Some(s) = list.iter_mut().find(|s| s.id == id) {
+                    s.items.push(item_row(&r));
+                }
+            }
+            Ok(list)
         })
     }
 }

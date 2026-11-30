@@ -3,7 +3,9 @@
 use std::collections::{HashMap, HashSet};
 
 use game_core::data::Catalog;
+use game_core::mail::send::{self, Draft, PostDone, Posted, Sent};
 use game_core::mail::*;
+use game_core::model::name_key;
 
 use super::MemoryStore;
 use crate::{BoxFuture, MailStore, Store, StoreError};
@@ -14,6 +16,8 @@ pub struct MemoryMail {
     last_id: u64,
     by_character: HashMap<i64, Vec<Mail>>,
     keys: HashSet<(i64, String)>,
+    /// Thư đã gửi `(người gửi, thư)`, theo thứ tự gửi.
+    sent: Vec<(i64, Sent)>,
 }
 
 impl MemoryMail {
@@ -119,6 +123,9 @@ impl MailStore for MemoryStore {
                         pick,
                         now,
                     );
+                    for (_, s) in book.sent.iter_mut() {
+                        s.claimed |= done.claimed.contains(&s.id);
+                    }
                 }),
             )
             .await?;
@@ -150,6 +157,79 @@ impl MailStore for MemoryStore {
         v.retain(|m| !m.spent(now));
         let n = (before - v.len()) as u32;
         Box::pin(async move { Ok(n) })
+    }
+
+    fn send_player_mail<'a>(
+        &'a self,
+        cat: &'a Catalog,
+        from: i64,
+        draft: Draft,
+        now: u64,
+    ) -> BoxFuture<'a, Result<PostDone, StoreError>> {
+        Box::pin(async move {
+            let key = name_key(&draft.to);
+            let found = self
+                .inner
+                .lock()
+                .unwrap()
+                .characters
+                .iter()
+                .find(|c| name_key(&c.name) == key)
+                .map(|c| (c.id, c.name.clone()));
+            let Some((to, to_name)) = found else {
+                return Ok(Err(send::not_found(&draft.to)));
+            };
+            if to == from {
+                return Ok(Err(send::SELF.into()));
+            }
+            let mut out = Err(String::new());
+            // Thứ tự khoá như mọi đường: `inner` (người gửi) → `mail`.
+            self.update_player(
+                from,
+                Box::new(|p| {
+                    let mut book = self.mail.lock().unwrap();
+                    let since = now.saturating_sub(send::DAY_MS);
+                    let recent = book
+                        .sent
+                        .iter()
+                        .filter(|(s, m)| *s == from && m.sent_at > since)
+                        .count();
+                    let (mut c, mut bag) = (p.character.clone(), p.bag.clone());
+                    out = send::take(cat, &mut c, &mut bag, &draft, recent).map(|items| {
+                        let letter = send::letter(&c.name, &draft, items);
+                        // Thư người chơi không có khoá chống trùng nên luôn thêm được.
+                        let mail = book.insert(to, letter, now).unwrap_or_default();
+                        book.sent.push((from, Sent::of(&to_name, &mail)));
+                        let bag_before = std::mem::replace(&mut p.bag, bag.clone());
+                        p.character = c;
+                        Posted {
+                            to,
+                            to_name: to_name.clone(),
+                            mail,
+                            bag_before,
+                            bag,
+                        }
+                    });
+                }),
+            )
+            .await?;
+            Ok(out)
+        })
+    }
+
+    fn sent_mails(&self, from: i64, limit: usize) -> BoxFuture<'_, Result<Vec<Sent>, StoreError>> {
+        let v: Vec<Sent> = self
+            .mail
+            .lock()
+            .unwrap()
+            .sent
+            .iter()
+            .rev()
+            .filter(|(s, _)| *s == from)
+            .take(limit)
+            .map(|(_, m)| m.clone())
+            .collect();
+        Box::pin(async move { Ok(v) })
     }
 }
 

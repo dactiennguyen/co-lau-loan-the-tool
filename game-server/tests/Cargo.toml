@@ -79,3 +79,7 @@ path = "friends_tcp.rs"
 [[test]]
 name = "giftcode_tcp"
 path = "giftcode_tcp.rs"
+
+[[test]]
+name = "mailsend_tcp"
+path = "mailsend_tcp.rs"
