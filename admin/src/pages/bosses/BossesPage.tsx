@@ -1,0 +1,103 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { App, Button, Card, Progress, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { ThunderboltOutlined } from '@ant-design/icons'
+import { AdminEventsService } from '@/services/adminEvents.service'
+import { LIVE_MS } from '@/hooks/useStatusQueries'
+import { errorMessage } from '@/lib/apiError'
+import { formatCount, formatTime } from '@/lib/format'
+import type { Boss } from '@/types'
+
+const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
+  waiting: { label: 'Chờ giờ', color: 'default' },
+  open: { label: 'Đang mở', color: 'green' },
+  killed: { label: 'Đã bị hạ', color: 'gold' },
+  escaped: { label: 'Tẩu thoát', color: 'red' },
+}
+
+export function BossesPage() {
+  const { message, modal } = App.useApp()
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['admin-bosses'], queryFn: AdminEventsService.bosses, refetchInterval: LIVE_MS })
+  const start = useMutation({
+    mutationFn: AdminEventsService.startBoss,
+    onSettled: () => setTimeout(() => queryClient.invalidateQueries({ queryKey: ['admin-bosses'] }), 500),
+  })
+
+  function confirmStart(b: Boss) {
+    modal.confirm({
+      title: `Gọi ${b.name} ra ngay?`,
+      content: `Mở phiên mới ở ${b.map_name} ngoài lịch, kéo dài ${b.open_mins} phút; cả server nhận thông báo như lúc tới giờ. Sau đó lịch thường chạy lại.`,
+      okText: 'Gọi ra',
+      okButtonProps: { danger: true },
+      cancelText: 'Huỷ',
+      onOk: async () => {
+        try {
+          await start.mutateAsync(b.spawn)
+          message.success(`${b.name} sẽ xuất hiện trong giây lát`)
+        } catch (err) {
+          message.error(errorMessage(err, 'Không gọi được boss'))
+        }
+      },
+    })
+  }
+
+  const columns: TableColumnsType<Boss> = [
+    {
+      title: 'Boss',
+      key: 'n',
+      render: (_, b) => (
+        <div style={{ lineHeight: 1.25 }}>
+          <div style={{ fontWeight: 600 }}>{b.name}</div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {b.map_name} · spawn {b.spawn}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    { title: 'Lịch', key: 'd', render: (_, b) => (b.daily ? `${b.daily} hằng ngày, ${b.open_mins} phút` : 'luôn mở, hồi sinh') },
+    { title: 'Trạng thái', key: 'p', render: (_, b) => <Tag color={PHASE[b.phase].color}>{PHASE[b.phase].label}</Tag> },
+    {
+      title: 'Máu',
+      key: 'hp',
+      width: 220,
+      render: (_, b) => (
+        <Space orientation="vertical" size={0} style={{ width: '100%' }}>
+          <Progress percent={b.max_hp ? Math.round((b.hp / b.max_hp) * 100) : 0} strokeColor="#cd7a72" size="small" />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {formatCount(b.hp)} / {formatCount(b.max_hp)}
+          </Typography.Text>
+        </Space>
+      ),
+    },
+    { title: 'Người (đang đánh)', key: 'pl', align: 'right', render: (_, b) => `${formatCount(b.players)} (${formatCount(b.fighting)})` },
+    {
+      title: 'Thời gian',
+      key: 't',
+      render: (_, b) =>
+        b.phase === 'open' ? `mở ${formatTime(b.started)}${b.ends_at ? `, hết ${formatTime(b.ends_at)}` : ''}` : `lần tới ${formatTime(b.next_open)}`,
+    },
+    {
+      title: '',
+      key: 'act',
+      render: (_, b) => (
+        <Button size="small" icon={<ThunderboltOutlined />} disabled={b.phase === 'open'} onClick={() => confirmStart(b)}>
+          Gọi ra ngay
+        </Button>
+      ),
+    },
+  ]
+
+  return (
+    <Card title="Boss thế giới" extra={<Typography.Text type="secondary">tự làm mới mỗi 5 giây</Typography.Text>}>
+      <Table
+        rowKey="spawn"
+        columns={columns}
+        dataSource={data}
+        loading={isLoading}
+        pagination={false}
+        scroll={{ x: 1100 }}
+        locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
+      />
+    </Card>
+  )
+}

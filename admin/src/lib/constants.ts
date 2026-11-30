@@ -1,0 +1,21 @@
+/** Giới hạn của API (game-server: core mail, admin/actions.rs). */
+export const LIMITS = {
+  titleMax: 100,
+  bodyMax: 1000,
+  itemsMax: 20,
+  reasonMax: 200,
+  announceMax: 120,
+  simRunsMax: 10000,
+  moneyMax: 1_000_000_000,
+} as const
+
+/** Thứ tự `EquipSlot::index` của game-server. */
+export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền']
+
+export const ELEMENTS: Record<number, { label: string; color: string }> = {
+  1: { label: 'Hỏa', color: 'volcano' },
+  2: { label: 'Lôi', color: 'purple' },
+  4: { label: 'Thủy', color: 'blue' },
+}
+
+export const QUALITY_COLORS = ['default', 'cyan', 'purple', 'orange']

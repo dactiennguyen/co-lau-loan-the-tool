@@ -1,0 +1,19 @@
+@font-face { font-family: 'Be Vietnam Pro'; src: url('./assets/fonts/BeVietnamPro-Medium.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('./assets/fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; padding: 0; height: 100%; }
+body { font-variant-numeric: tabular-nums; }
+
+.json-block {
+  margin: 0;
+  background: #faf7f2;
+  border: 1px solid #e8e1d6;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

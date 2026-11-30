@@ -207,6 +207,8 @@ fn character_info_bag_equipment_skills_quests() {
         salt: [0; 16],
         hash: [0; 32],
         iterations: 1,
+        locked_until: None,
+        lock_reason: None,
     };
     check(
         "LoginResult(ok)",

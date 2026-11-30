@@ -28,6 +28,8 @@ pub const KICK_SLOW: &str = "Kết nối quá chậm, server đã ngắt";
 
 pub const BUSY: &str = "Nhân vật đang thoát ở nơi khác, hãy thử lại";
 
+pub const KICK_ADMIN: &str = "Bị quản trị viên đẩy ra khỏi game";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerInfo {
     pub id: i64,
@@ -257,6 +259,33 @@ impl Presence {
                 return None;
             }
         }
+    }
+
+    /// Đẩy một người ra với câu `reason` và chờ kết nối đó rời game xong (đã lưu, tối đa `KICK_WAIT`).
+    /// `None` khi người đó không online; `Some(false)` khi hết giờ chờ.
+    pub(crate) async fn kick(&self, char_id: i64, reason: &str) -> Option<bool> {
+        let mut alive = {
+            let mut players = self.lock();
+            let e = players.get_mut(&char_id)?;
+            if let Some(k) = e.kick.take() {
+                let _ = k.send(reason.to_string());
+            }
+            e.alive.clone()
+        };
+        let gone = async { while alive.changed().await.is_ok() {} };
+        Some(tokio::time::timeout(KICK_WAIT, gone).await.is_ok())
+    }
+
+    /// Mọi người đã hiện trên bản đồ, theo mã nhân vật.
+    pub fn everyone(&self) -> Vec<PlayerInfo> {
+        let mut v: Vec<_> = self
+            .lock()
+            .values()
+            .filter_map(|e| e.shown.as_ref())
+            .map(|s| s.me.clone())
+            .collect();
+        v.sort_by_key(|p| p.id);
+        v
     }
 
     fn open(self: &Arc<Self>, char_id: i64) -> (Session, Entry) {

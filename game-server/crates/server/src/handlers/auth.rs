@@ -72,8 +72,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return fail(w, "Gói Login sai bố cục").await;
             }
-            let result =
-                accounts::login(shared.store.as_ref(), &shared.hashing, &user, &pass).await;
+            let result = accounts::login(
+                shared.store.as_ref(),
+                &shared.hashing,
+                &user,
+                &pass,
+                (shared.clock)(),
+            )
+            .await;
             match &result {
                 Ok(a) => {
                     leave_game(shared, conn, peer).await;
@@ -99,6 +105,17 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             leave_game(shared, conn, peer).await;
             let user = conn.user.clone().unwrap_or_default();
+            // Bị khoá sau lúc đăng nhập (chưa vào game nên lệnh khoá không đẩy ra được): kiểm lại ở đây.
+            match shared.store.find_account(&user).await {
+                Ok(Some(a)) if a.locked_at((shared.clock)()) => {
+                    return fail(w, &accounts::locked_message(&a)).await;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!("[{peer}] lỗi database: {e:?}");
+                    return fail(w, SERVER_ERROR).await;
+                }
+            }
             let found = match shared.store.character(&user).await {
                 Ok(found) => found,
                 Err(e) => {

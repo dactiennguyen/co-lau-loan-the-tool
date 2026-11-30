@@ -26,3 +26,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 libc = "0.2"
 serde_json = "1.0"
+# API quản trị (crates/server/src/admin/, docs/rules/admin.md).
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tower-http = { version = "0.6", features = ["fs", "limit", "set-header"] }
+tower = { version = "0.5", features = ["util"] }

@@ -1,0 +1,122 @@
+//! Lỗi của API: `{"error": "câu tiếng Việt"}` kèm mã HTTP; extractor đổi lỗi đọc request sang dạng đó.
+
+use axum::extract::{FromRequest, FromRequestParts, Request};
+use axum::http::request::Parts;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::de::DeserializeOwned;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApiError {
+    pub status: StatusCode,
+    pub message: String,
+}
+
+impl ApiError {
+    pub fn new(status: StatusCode, message: impl Into<String>) -> Self {
+        Self {
+            status,
+            message: message.into(),
+        }
+    }
+    pub fn bad(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::BAD_REQUEST, m)
+    }
+    pub fn unauthorized() -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, "Chưa đăng nhập")
+    }
+    pub fn forbidden(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::FORBIDDEN, m)
+    }
+    pub fn not_found(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::NOT_FOUND, m)
+    }
+    pub fn conflict(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::CONFLICT, m)
+    }
+    pub fn invalid(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::UNPROCESSABLE_ENTITY, m)
+    }
+    pub fn too_many(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::TOO_MANY_REQUESTS, m)
+    }
+    pub fn server(detail: impl std::fmt::Debug) -> Self {
+        eprintln!("[admin] lỗi: {detail:?}");
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            crate::accounts::SERVER_ERROR,
+        )
+    }
+}
+
+impl From<game_storage::StoreError> for ApiError {
+    fn from(e: game_storage::StoreError) -> Self {
+        Self::server(e)
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (
+            self.status,
+            Json(serde_json::json!({ "error": self.message })),
+        )
+            .into_response()
+    }
+}
+
+pub type ApiResult<T> = Result<Json<T>, ApiError>;
+
+pub async fn not_found() -> ApiError {
+    ApiError::not_found("Không có đường dẫn API này")
+}
+
+pub async fn no_ui() -> ApiError {
+    ApiError::not_found("Server chưa bật trang quản trị (GAME_ADMIN_UI)")
+}
+
+/// `Json` có lỗi dạng `{"error"}`.
+pub struct Body<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for Body<T> {
+    type Rejection = ApiError;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, ApiError> {
+        match Json::<T>::from_request(req, state).await {
+            Ok(Json(v)) => Ok(Body(v)),
+            Err(e) => Err(ApiError::bad(format!(
+                "Thân request sai: {}",
+                e.body_text()
+            ))),
+        }
+    }
+}
+
+/// `Path` có lỗi dạng `{"error"}`.
+pub struct PathArg<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned + Send> FromRequestParts<S> for PathArg<T> {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        match axum::extract::Path::<T>::from_request_parts(parts, state).await {
+            Ok(axum::extract::Path(v)) => Ok(PathArg(v)),
+            Err(e) => Err(ApiError::bad(format!("Đường dẫn sai: {}", e.body_text()))),
+        }
+    }
+}
+
+/// `Query` có lỗi dạng `{"error"}`.
+pub struct QueryArg<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequestParts<S> for QueryArg<T> {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ApiError> {
+        match axum::extract::Query::<T>::from_request_parts(parts, state).await {
+            Ok(axum::extract::Query(v)) => Ok(QueryArg(v)),
+            Err(e) => Err(ApiError::bad(format!("Tham số sai: {}", e.body_text()))),
+        }
+    }
+}

@@ -13,3 +13,8 @@ __pycache__/
 .DS_Store
 .cache/
 /game-assets/
+
+# Trang quản trị (admin/): không commit thư viện và bản build.
+/admin/node_modules/
+/admin/dist/
+/admin/*.tsbuildinfo

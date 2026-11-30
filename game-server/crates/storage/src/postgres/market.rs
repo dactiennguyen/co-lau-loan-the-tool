@@ -20,11 +20,11 @@ fn big(v: u64) -> i64 {
     v.min(i64::MAX as u64) as i64
 }
 
-const LISTING_COLUMNS: &str =
+pub(crate) const LISTING_COLUMNS: &str =
     "id, seller_id, seller_name, category, item_id, qty, durability, plus, element, \
      quality, roll, price, listed_at, expires_at";
 
-fn listing_row(r: &PgRow) -> Listing {
+pub(crate) fn listing_row(r: &PgRow) -> Listing {
     Listing {
         id: r.get::<i64, _>("id") as u64,
         seller_id: r.get("seller_id"),
@@ -58,7 +58,7 @@ async fn lock_listing(db_: &mut PgConnection, id: u64) -> Result<Option<Listing>
     Ok(row.as_ref().map(listing_row))
 }
 
-async fn close(
+pub(crate) async fn close(
     db_: &mut PgConnection,
     id: u64,
     status: i16,

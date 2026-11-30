@@ -11,7 +11,7 @@ use crate::{BoxFuture, MarketStore, Store, StoreError};
 #[derive(Default)]
 pub struct MemoryMarket {
     last_id: u64,
-    open: Vec<Listing>,
+    pub(crate) open: Vec<Listing>,
 }
 
 impl MemoryMarket {

@@ -2,7 +2,7 @@
 
 Backend Rust của bản Unity (`games/`): server TCP với giao thức riêng của project. Workspace Cargo riêng, không thuộc workspace `app/` (công cụ bot).
 
-Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, đập trứng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), Bảng xếp hạng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), giới hạn kết nối và tần suất gói. Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
+Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bản đồ, NPC, cổng, quái, nhiệm vụ chính), di chuyển kiểm theo lưới ô, nhiều người cùng bản đồ và chat, trận match-3 do server tính, kỹ năng, boss nhiều người một thanh máu, đồ rơi trên đất, ba loại tiền (Xu, Xu khóa, Lượng), túi đồ và trang bị, Pháp sư (nâng cấp, luyện đá, tách đá, chuyển hoá), cửa hàng của game gốc, hòm thư, Chợ trời, nhiệm vụ hằng ngày, đập trứng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), Bảng xếp hạng, Phúc lợi (điểm danh tháng, quà thăng cấp, quà online), giới hạn kết nối và tần suất gói, API và trang quản trị (`admin/`). Lưu vào **PostgreSQL** khi có `DATABASE_URL`, không có thì lưu trong bộ nhớ (mất khi tắt). Chưa có TLS, nên server chỉ chịu nghe trên `127.0.0.1` hoặc `::1`.
 
 > **Quyết định (29/11): chỉ một máy chủ.** Mỗi tài khoản một nhân vật, tên nhân vật không trùng trên cả server.
 
@@ -29,6 +29,21 @@ cargo run -- --maps duong/dan/maps          # lưới bản đồ khác (hoặc 
 ```
 
 Dòng đầu cho biết đang lưu ở đâu và đọc được gì: `game-server nghe TCP ở 127.0.0.1:7777 (lưu: PostgreSQL; 13 bản đồ, 42 NPC, 44 nhiệm vụ từ …/data/world.toml)`.
+
+Trang quản trị và API quản trị (cùng tiến trình, cổng riêng, chỉ loopback; chi tiết ở [admin.md](docs/rules/admin.md)):
+
+```sh
+(cd ../admin && npm install && npm run build)                 # build giao diện một lần (admin/dist)
+GAME_ADMIN_ADDR=127.0.0.1:7780 \
+GAME_ADMIN_TOKEN="$(openssl rand -hex 24)" \
+GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0.0.1:7780, dán token
+```
+
+| Biến | |
+|---|---|
+| `GAME_ADMIN_ADDR` | địa chỉ cổng quản trị; không đặt thì không mở. Chỉ nhận loopback (máy khác dùng `ssh -L 7780:127.0.0.1:7780 <máy chủ>`) |
+| `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự; dùng để đăng nhập trang quản trị và cho script (`Authorization: Bearer`) |
+| `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 
@@ -61,7 +76,7 @@ game-server/
       src/model/        Character, BagItem, Equipped, Player… (kiểu dữ liệu chung)
       src/data/         Catalog: đọc world.toml, mỗi phần tự kiểm dữ liệu (check_*)
       src/<tính năng>/  mod.rs (luật), config.rs (phần của world.toml, nếu có), tests.rs
-    storage/          game-storage: trait Store, MailStore, MarketStore; memory/, postgres/; migrations/
+    storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore; memory/, postgres/; migrations/
     server/           game-server: binary và thư viện
       src/net.rs        nghe TCP, khung gói, gửi gói, đóng kết nối
       src/router.rs     vòng một kết nối: thứ tự Hello → đăng nhập → vào game, chặn trong trận, chọn handler theo opcode
@@ -71,6 +86,7 @@ game-server/
       src/tasks/        việc chạy nền: đồng hồ boss, dọn đồ trên đất, chợ hết hạn
       src/presence/     ai đang ở bản đồ nào, gửi gói cho người khác
       src/accounts/, characters/, limits/   đăng ký, đăng nhập, tạo nhân vật, giới hạn theo IP
+      src/admin/        API quản trị HTTP (axum) ở cổng riêng, phát trang admin/dist; events.rs: sự kiện đổi lúc chạy
       examples/try_client.rs
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
@@ -86,8 +102,9 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
 | Bảng cơ sở dữ liệu | migration mới trong `crates/storage/migrations/`, code ở `crates/storage/src/postgres/` và bản bộ nhớ ở `memory/` |
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
+| Một endpoint quản trị | `crates/server/src/admin/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, sự kiện, mô phỏng), route trong `admin/mod.rs`, kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `admin_http.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -307,6 +324,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
+| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo
 
@@ -314,13 +332,14 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
 2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16, Túi vải (thêm ô túi), Tẩy Tủy Đan, Tẩy Kinh Đan; đo lại R, trần, phí nâng cấp từ +8 và Luyện đá thất bại để thay các số đoán.
-3. **Nhiệm vụ**: trang quản trị (xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào). Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
-4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback.
-5. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
-6. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
-7. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
-8. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
-9. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
-10. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
-11. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
-12. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.
+3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
+4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, thêm `Secure` cho cookie quản trị.
+5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), nạp nóng world.toml, x2 EXP cả server, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
+6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
+7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
+8. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
+9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
+10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
+11. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
+12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
+13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

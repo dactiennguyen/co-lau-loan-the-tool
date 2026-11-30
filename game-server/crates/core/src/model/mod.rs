@@ -11,6 +11,16 @@ pub struct Account {
     pub salt: [u8; 16],
     pub hash: [u8; 32],
     pub iterations: u32,
+    /// ms Unix; `None` là không khoá, `u64::MAX` là khoá vĩnh viễn (docs/rules/admin.md#khoá-tài-khoản).
+    pub locked_until: Option<u64>,
+    pub lock_reason: Option<String>,
+}
+
+impl Account {
+    /// Còn khoá lúc `now` (ms Unix) không.
+    pub fn locked_at(&self, now: u64) -> bool {
+        self.locked_until.is_some_and(|t| now < t)
+    }
 }
 
 /// Sáu hàng: giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ.

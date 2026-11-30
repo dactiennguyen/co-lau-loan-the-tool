@@ -37,6 +37,8 @@ pub struct Shared {
     pub limits: Arc<Guard>,
     pub bosses: Arc<crate::tasks::boss::Bosses>,
     pub ground: Arc<game_core::ground::Ground>,
+    /// Sự kiện đổi được lúc chạy (% Xu khóa rơi); mặc định theo `[ground]` của world.toml.
+    pub events: Arc<crate::events::Events>,
     /// Top 100 của Bảng xếp hạng đã đọc, theo tab (`handlers/ranking.rs`).
     pub(crate) ranking: Arc<crate::handlers::ranking::Cache>,
     /// ms Unix của Phúc lợi (ngày, phút online); test thay bằng đồng hồ giả (`with_clock`).
@@ -57,6 +59,7 @@ impl Shared {
                 inventory::now_ms(),
             )),
             ground: Arc::new(game_core::ground::Ground::new(catalog.ground.clone())),
+            events: Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent)),
             store,
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
@@ -113,6 +116,7 @@ impl Shared {
             inventory::now_ms(),
         ));
         self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
+        self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent));
         self.catalog = Arc::new(catalog);
         self
     }

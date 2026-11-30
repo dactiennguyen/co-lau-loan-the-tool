@@ -1,0 +1,49 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { LoginPage } from '@/pages/auth/LoginPage'
+import { DashboardPage } from '@/pages/dashboard/DashboardPage'
+import { PlayersPage } from '@/pages/players/PlayersPage'
+import { PlayerDetailPage } from '@/pages/players/PlayerDetailPage'
+import { StuckQuestsPage } from '@/pages/quests/StuckQuestsPage'
+import { MailPage } from '@/pages/mail/MailPage'
+import { AnnouncePage } from '@/pages/announce/AnnouncePage'
+import { MarketPage } from '@/pages/market/MarketPage'
+import { BossesPage } from '@/pages/bosses/BossesPage'
+import { EventsPage } from '@/pages/events/EventsPage'
+import { SimPage } from '@/pages/sim/SimPage'
+import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
+import { AdminLayout } from '@/layout/AdminLayout'
+import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
+
+// game-server trả index.html cho mọi đường dẫn ngoài /admin/v1, nên tải lại ở trang con vẫn ra trang.
+export const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: (
+      <RedirectIfAuthed>
+        <LoginPage />
+      </RedirectIfAuthed>
+    ),
+  },
+  {
+    path: '/',
+    element: (
+      <RequireAuth>
+        <AdminLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, element: <DashboardPage /> },
+      { path: 'players', element: <PlayersPage /> },
+      { path: 'players/:id', element: <PlayerDetailPage /> },
+      { path: 'quests/stuck', element: <StuckQuestsPage /> },
+      { path: 'mail', element: <MailPage /> },
+      { path: 'announce', element: <AnnouncePage /> },
+      { path: 'market', element: <MarketPage /> },
+      { path: 'bosses', element: <BossesPage /> },
+      { path: 'events', element: <EventsPage /> },
+      { path: 'sim', element: <SimPage /> },
+      { path: 'audit-logs', element: <AuditLogsPage /> },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+])

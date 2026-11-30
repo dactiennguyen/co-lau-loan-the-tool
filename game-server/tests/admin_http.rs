@@ -1,0 +1,259 @@
+//! API quản trị qua HTTP thật, cùng tiến trình với cổng game (docs/rules/admin.md): thư tới người đang online,
+//! sửa khi online, đẩy ra rồi sửa, khoá tài khoản; trên bộ nhớ và PostgreSQL.
+
+mod common;
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use common::*;
+use game_core::data::Catalog;
+use game_protocol::{c2s, s2c, Frame, Reader};
+use game_server::admin::Admin;
+use game_server::client::{self, read_frame};
+use game_server::{serve, Shared};
+use game_storage::{MemoryStore, PgStore, Store};
+use serde_json::{json, Value};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::tcp::OwnedReadHalf;
+use tokio::net::{TcpListener, TcpStream};
+
+const TOKEN: &str = "admin-http-test-token-0123456789abcdef";
+
+/// Cổng game và cổng admin dùng chung một `Shared`.
+async fn start_both(store: Arc<dyn Store>) -> (SocketAddr, SocketAddr) {
+    let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addrs = (game.local_addr().unwrap(), admin.local_addr().unwrap());
+    let shared = Shared::with_today(store, fixed_day)
+        .with_walk_speed(u32::MAX)
+        .with_catalog(Catalog::sample())
+        .with_seed(42);
+    tokio::spawn(serve(game, shared.clone()));
+    let a = Admin::new(shared, TOKEN, "bộ nhớ");
+    tokio::spawn(game_server::admin::serve(admin, a, None));
+    addrs
+}
+
+/// HTTP/1.1 tối thiểu (một request mỗi kết nối) để khỏi thêm thư viện client.
+async fn http(addr: SocketAddr, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let body = body.map(|b| b.to_string()).unwrap_or_default();
+    let req = format!(
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {TOKEN}\r\n\
+         Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut raw = Vec::new();
+    tokio::time::timeout(Duration::from_secs(30), s.read_to_end(&mut raw))
+        .await
+        .expect("HTTP trả lời kịp")
+        .unwrap();
+    let text = String::from_utf8_lossy(&raw);
+    let (head, rest) = text.split_once("\r\n\r\n").expect("có phần thân");
+    let status: u16 = head.split(' ').nth(1).unwrap().parse().unwrap();
+    let v = serde_json::from_str(rest).unwrap_or_else(|_| panic!("không phải JSON: {rest}"));
+    (status, v)
+}
+
+/// Đọc gói tới khi gặp `opcode` (bỏ qua gói khác, như quái, người chơi).
+async fn until(r: &mut OwnedReadHalf, opcode: u16) -> Frame {
+    tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let f = read_frame(r).await.expect("kết nối còn mở");
+            if f.opcode == opcode {
+                return f;
+            }
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("không nhận được gói {opcode}"))
+}
+
+async fn id_of(store: &dyn Store, user: &str) -> i64 {
+    store.character(user).await.unwrap().unwrap().id
+}
+
+async fn flow(store: Arc<dyn Store>, tag: &str) {
+    let (game, admin) = start_both(store.clone()).await;
+    let user = format!("ad{tag}");
+    let (mut r, w) = new_player(game, &user, &format!("Quản {tag}")).await;
+    let id = id_of(store.as_ref(), &user).await;
+
+    let (st, s) = http(admin, "GET", "/admin/v1/status", None).await;
+    assert_eq!(st, 200);
+    assert_eq!(s["online"], 1, "{s}");
+    let (_, p) = http(admin, "GET", &format!("/admin/v1/players/{id}"), None).await;
+    assert_eq!(p["online"], true, "{p}");
+
+    // Thư tới người đang online: nhận MailNew ngay.
+    let (st, m) = http(
+        admin,
+        "POST",
+        "/admin/v1/mail",
+        Some(json!({ "to": [id], "title": "Quà quản trị", "xu_khoa": 77, "dedup_key": format!("t{tag}") })),
+    )
+    .await;
+    assert_eq!(st, 200, "{m}");
+    assert_eq!(m["online"], 1);
+    let f = until(&mut r, s2c::MAIL_NEW).await;
+    assert_eq!(client::mail_new(&f.payload).unwrap().title, "Quà quản trị");
+
+    // Sửa khi online: 409; với kick thì client nhận Kicked và database có giá trị mới.
+    let edit = json!({ "level": 7, "xu": 4242 });
+    let (st, e) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/players/{id}/edit"),
+        Some(edit),
+    )
+    .await;
+    assert_eq!(
+        (st, e["error"].as_str()),
+        (409, Some("Người chơi đang online"))
+    );
+    let edit = json!({ "level": 7, "xu": 4242, "kick": true });
+    let (st, e) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/players/{id}/edit"),
+        Some(edit),
+    )
+    .await;
+    assert_eq!(st, 200, "{e}");
+    assert_eq!(e["kicked"], true);
+    let f = until(&mut r, s2c::KICKED).await;
+    assert_eq!(
+        client::kicked(&f.payload).unwrap(),
+        "Bị quản trị viên đẩy ra khỏi game"
+    );
+    drop((r, w));
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!((p.character.level, p.character.xu), (7, 4242));
+
+    // Vào lại game; khoá thì bị đẩy ra, đăng nhập lại bị từ chối với câu khoá.
+    let (mut r, mut w) = login(game, &user).await;
+    enter(&mut r, &mut w).await;
+    let (st, l) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/accounts/{user}/lock"),
+        Some(json!({ "until_ms": null, "reason": "Thử khoá" })),
+    )
+    .await;
+    assert_eq!(st, 200, "{l}");
+    assert_eq!(l["kicked"], true);
+    let f = until(&mut r, s2c::KICKED).await;
+    assert_eq!(
+        client::kicked(&f.payload).unwrap(),
+        "Tài khoản đã bị khoá vĩnh viễn. Lý do: Thử khoá"
+    );
+    drop((r, w));
+    let (mut r, mut w) = connect(game).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
+    assert_eq!(
+        client::result(&f.payload),
+        Some(Err("Tài khoản đã bị khoá vĩnh viễn. Lý do: Thử khoá".into()))
+    );
+    let (st, _) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/accounts/{user}/unlock"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(st, 200);
+    let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+
+    // Khoá lúc đã đăng nhập mà chưa vào game: không có gì để đẩy ra, nhưng EnterGame bị từ chối.
+    let (st, l) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/accounts/{user}/lock"),
+        Some(json!({ "until_ms": null, "reason": "Khoá lần hai" })),
+    )
+    .await;
+    assert_eq!((st, &l["kicked"]), (200, &json!(false)), "{l}");
+    let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(
+        (f.opcode, Reader::new(&f.payload).str().as_deref()),
+        (
+            s2c::ERROR,
+            Some("Tài khoản đã bị khoá vĩnh viễn. Lý do: Khoá lần hai")
+        )
+    );
+    drop((r, w));
+    let (st, _) = http(
+        admin,
+        "POST",
+        &format!("/admin/v1/accounts/{user}/unlock"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(st, 200);
+
+    // Các truy vấn đọc của trang quản trị (trên PostgreSQL là SQL thật).
+    let (st, found) = http(admin, "GET", &format!("/admin/v1/players?q=AD{tag}"), None).await;
+    assert_eq!(st, 200, "{found}");
+    assert_eq!(found["total"], 1, "{found}");
+    assert_eq!(found["rows"][0]["id"], id);
+    let (st, _) = http(admin, "GET", "/admin/v1/quests/stuck", None).await;
+    assert_eq!(st, 200);
+    let (st, _) = http(admin, "GET", "/admin/v1/market?page=1", None).await;
+    assert_eq!(st, 200);
+    let (st, _) = http(admin, "DELETE", "/admin/v1/market/999999999", None).await;
+    assert_eq!(st, 404);
+    let (st, p) = http(admin, "GET", &format!("/admin/v1/players/{id}"), None).await;
+    assert_eq!(st, 200);
+    assert_eq!(p["account"]["phone"], "*******456");
+    assert_eq!(p["unread_mail"], 1);
+
+    let (_, rows) = http(admin, "GET", "/admin/v1/audit?limit=50", None).await;
+    let got: Vec<(String, bool)> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e["action"].as_str().unwrap().to_string(),
+                e["ok"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    for want in [
+        ("mail.send", true),
+        ("player.edit", false),
+        ("player.edit", true),
+        ("account.lock", true),
+        ("account.unlock", true),
+    ] {
+        assert!(
+            got.contains(&(want.0.to_string(), want.1)),
+            "{want:?} không có trong {got:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn admin_over_http_in_memory() {
+    flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn admin_over_http_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    flow(pg, &format!("{tag:08}")).await;
+}

@@ -3,6 +3,7 @@
 use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::{PgConnection, Row};
 
+mod admin;
 mod mail;
 mod market;
 mod ranking;
@@ -18,6 +19,29 @@ use crate::{BoxFuture, Store, StoreError, Update};
 const CHARACTER_COLUMNS: &str =
     "id, username, name, element, level, exp, hp, xu, xu_khoa, luong, map_id, x, y, appearance, \
      points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until";
+
+pub(crate) const ACCOUNT_COLUMNS: &str =
+    "username, full_name, birth_date, phone, salt, hash, iterations, locked_until, lock_reason";
+
+pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
+    Ok(Account {
+        username: r.get("username"),
+        full_name: r.get("full_name"),
+        birth_date: r.get("birth_date"),
+        phone: r.get("phone"),
+        salt: fixed(r.get("salt"))?,
+        hash: fixed(r.get("hash"))?,
+        iterations: r.get::<i32, _>("iterations") as u32,
+        locked_until: r.get::<Option<i64>, _>("locked_until").map(|t| {
+            if t == i64::MAX {
+                u64::MAX
+            } else {
+                t.max(0) as u64
+            }
+        }),
+        lock_reason: r.get("lock_reason"),
+    })
+}
 
 pub struct PgStore {
     pool: PgPool,
@@ -51,11 +75,11 @@ fn small(v: u16) -> i16 {
     v.min(i16::MAX as u16) as i16
 }
 
-fn big(v: u64) -> i64 {
+pub(crate) fn big(v: u64) -> i64 {
     v.min(i64::MAX as u64) as i64
 }
 
-fn backend(e: sqlx::Error) -> StoreError {
+pub(crate) fn backend(e: sqlx::Error) -> StoreError {
     StoreError::Backend(e.to_string())
 }
 
@@ -64,7 +88,7 @@ fn unique_violation(e: &sqlx::Error) -> Option<String> {
     (db.code().as_deref() == Some("23505")).then(|| db.constraint().unwrap_or("").to_string())
 }
 
-fn character_row(r: &PgRow) -> Result<Character, StoreError> {
+pub(crate) fn character_row(r: &PgRow) -> Result<Character, StoreError> {
     Ok(Character {
         id: r.get("id"),
         username: r.get("username"),
@@ -194,6 +218,85 @@ async fn daily_row(db: &mut PgConnection, character_id: i64) -> Result<Daily, St
     })
 }
 
+/// Nhân vật với túi, trang bị, kỹ năng, nhiệm vụ, hằng ngày, Phúc lợi; `for_update` thì khoá dòng nhân vật.
+pub(crate) async fn load_player(
+    db: &mut PgConnection,
+    character_id: i64,
+    for_update: bool,
+) -> Result<Option<Player>, StoreError> {
+    let lock = if for_update { " FOR UPDATE" } else { "" };
+    let row = sqlx::query(&format!(
+        "SELECT {CHARACTER_COLUMNS} FROM characters WHERE id = $1{lock}"
+    ))
+    .bind(character_id)
+    .fetch_optional(&mut *db)
+    .await
+    .map_err(backend)?;
+    let Some(row) = row else { return Ok(None) };
+    let character = character_row(&row)?;
+    let bag = bag_rows(&mut *db, character_id).await?;
+    let quests = sqlx::query(
+        "SELECT quest_id, step, progress, done FROM character_quests
+         WHERE character_id = $1 ORDER BY quest_id",
+    )
+    .bind(character_id)
+    .fetch_all(&mut *db)
+    .await
+    .map_err(backend)?
+    .into_iter()
+    .map(|r| QuestProgress {
+        quest_id: r.get::<i32, _>("quest_id") as u32,
+        step: r.get::<i16, _>("step") as u8,
+        progress: r.get::<i32, _>("progress") as u32,
+        done: r.get("done"),
+    })
+    .collect();
+    let equipment = sqlx::query(
+        "SELECT slot, item_id, durability, locked, plus, element, quality, roll
+         FROM equipment WHERE character_id = $1 ORDER BY slot",
+    )
+    .bind(character_id)
+    .fetch_all(&mut *db)
+    .await
+    .map_err(backend)?
+    .into_iter()
+    .map(|r| Equipped {
+        slot: r.get::<i16, _>("slot") as u8,
+        item_id: r.get::<i32, _>("item_id") as u32,
+        durability: r.get::<i32, _>("durability").max(0) as u32,
+        locked: r.get("locked"),
+        plus: r.get::<i16, _>("plus") as u8,
+        element: r.get::<i16, _>("element") as u8,
+        quality: r.get::<i16, _>("quality") as u8,
+        roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
+    })
+    .collect();
+    let skills = sqlx::query(
+        "SELECT skill_id, level FROM character_skills WHERE character_id = $1 ORDER BY skill_id",
+    )
+    .bind(character_id)
+    .fetch_all(&mut *db)
+    .await
+    .map_err(backend)?
+    .into_iter()
+    .map(|r| SkillLevel {
+        skill_id: r.get::<i32, _>("skill_id") as u32,
+        level: r.get::<i16, _>("level") as u8,
+    })
+    .collect();
+    let daily = daily_row(&mut *db, character_id).await?;
+    let welfare = welfare::load(&mut *db, character_id).await?;
+    Ok(Some(Player {
+        character,
+        bag,
+        quests,
+        equipment,
+        skills,
+        daily,
+        welfare,
+    }))
+}
+
 fn date_text(d: Date) -> String {
     format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
 }
@@ -209,23 +312,14 @@ impl Store for PgStore {
         username: &'a str,
     ) -> BoxFuture<'a, Result<Option<Account>, StoreError>> {
         Box::pin(async move {
-            let row = sqlx::query(
-                "SELECT username, full_name, birth_date, phone, salt, hash, iterations FROM accounts WHERE username = $1",
-            )
+            let row = sqlx::query(&format!(
+                "SELECT {ACCOUNT_COLUMNS} FROM accounts WHERE username = $1"
+            ))
             .bind(username)
             .fetch_optional(&self.pool)
             .await
             .map_err(backend)?;
-            let Some(r) = row else { return Ok(None) };
-            Ok(Some(Account {
-                username: r.get("username"),
-                full_name: r.get("full_name"),
-                birth_date: r.get("birth_date"),
-                phone: r.get("phone"),
-                salt: fixed(r.get("salt"))?,
-                hash: fixed(r.get("hash"))?,
-                iterations: r.get::<i32, _>("iterations") as u32,
-            }))
+            row.as_ref().map(account_row).transpose()
         })
     }
 
@@ -328,75 +422,9 @@ impl Store for PgStore {
         Box::pin(async move {
             let mut tx = self.pool.begin().await.map_err(backend)?;
             // FOR UPDATE: kết nối khác cùng nhân vật phải chờ transaction này xong.
-            let row = sqlx::query(&format!(
-                "SELECT {CHARACTER_COLUMNS} FROM characters WHERE id = $1 FOR UPDATE"
-            ))
-            .bind(character_id)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(backend)?;
-            let character = character_row(&row)?;
-            let bag = bag_rows(&mut tx, character_id).await?;
-            let quests = sqlx::query(
-                "SELECT quest_id, step, progress, done FROM character_quests
-                 WHERE character_id = $1 ORDER BY quest_id",
-            )
-            .bind(character_id)
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(backend)?
-            .into_iter()
-            .map(|r| QuestProgress {
-                quest_id: r.get::<i32, _>("quest_id") as u32,
-                step: r.get::<i16, _>("step") as u8,
-                progress: r.get::<i32, _>("progress") as u32,
-                done: r.get("done"),
-            })
-            .collect();
-            let equipment = sqlx::query(
-                "SELECT slot, item_id, durability, locked, plus, element, quality, roll
-                 FROM equipment WHERE character_id = $1 ORDER BY slot",
-            )
-            .bind(character_id)
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(backend)?
-            .into_iter()
-            .map(|r| Equipped {
-                slot: r.get::<i16, _>("slot") as u8,
-                item_id: r.get::<i32, _>("item_id") as u32,
-                durability: r.get::<i32, _>("durability").max(0) as u32,
-                locked: r.get("locked"),
-                plus: r.get::<i16, _>("plus") as u8,
-                element: r.get::<i16, _>("element") as u8,
-                quality: r.get::<i16, _>("quality") as u8,
-                roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
-            })
-            .collect();
-            let skills = sqlx::query(
-                "SELECT skill_id, level FROM character_skills WHERE character_id = $1 ORDER BY skill_id",
-            )
-            .bind(character_id)
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(backend)?
-            .into_iter()
-            .map(|r| SkillLevel {
-                skill_id: r.get::<i32, _>("skill_id") as u32,
-                level: r.get::<i16, _>("level") as u8,
-            })
-            .collect();
-            let daily = daily_row(&mut tx, character_id).await?;
-            let welfare = welfare::load(&mut tx, character_id).await?;
-            let before = Player {
-                character,
-                bag,
-                quests,
-                equipment,
-                skills,
-                daily,
-                welfare,
-            };
+            let before = load_player(&mut tx, character_id, true)
+                .await?
+                .ok_or_else(|| StoreError::Backend(format!("không có nhân vật {character_id}")))?;
             let mut p = before.clone();
             f(&mut p);
 

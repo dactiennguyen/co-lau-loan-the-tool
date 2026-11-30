@@ -46,12 +46,14 @@ async fn main() {
     if !addr.ip().is_loopback() {
         exit("Chưa có TLS: chỉ nghe được trên 127.0.0.1 hoặc ::1, để mật khẩu không đi qua mạng dạng chữ thường");
     }
+    let admin_cfg = game_server::admin::Config::from_env()
+        .unwrap_or_else(|e| exit(&format!("Cấu hình quản trị sai, server không chạy: {e}")));
     let catalog = Catalog::load(&data_path)
         .unwrap_or_else(|e| exit(&format!("Dữ liệu thế giới sai, server không chạy.\n{e}")));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap_or_else(|e| exit(&format!("Không mở được {addr}: {e}")));
-    let (store, kind): (Arc<dyn Store>, &str) = match database_url() {
+    let (store, kind): (Arc<dyn Store>, &'static str) = match database_url() {
         Some(url) => {
             let pg = PgStore::connect(&url).await.unwrap_or_else(|e| exit(&e));
             (Arc::new(pg), "PostgreSQL")
@@ -78,6 +80,28 @@ async fn main() {
         .with_catalog(catalog)
         .with_layouts(layouts)
         .with_limits(limits);
+    if let Some(cfg) = admin_cfg {
+        let listener = tokio::net::TcpListener::bind(cfg.addr)
+            .await
+            .unwrap_or_else(|e| exit(&format!("Không mở được cổng quản trị {}: {e}", cfg.addr)));
+        let store_kind = if kind == "PostgreSQL" {
+            "PostgreSQL"
+        } else {
+            "bộ nhớ"
+        };
+        let admin = game_server::admin::Admin::new(shared.clone(), &cfg.token, store_kind)
+            .with_data_path(&data_path);
+        let ui = match &cfg.ui {
+            Some(d) => format!("trang quản trị từ {}", d.display()),
+            None => "chỉ API (chưa đặt GAME_ADMIN_UI)".into(),
+        };
+        eprintln!("Quản trị: http://{} ({ui}).", cfg.addr);
+        tokio::spawn(async move {
+            if let Err(e) = game_server::admin::serve(listener, admin, cfg.ui).await {
+                eprintln!("Cổng quản trị dừng: {e}");
+            }
+        });
+    }
     // Đọc stdin chờ chặn nên chạy luồng riêng; bỏ qua SIGTTIN để chạy nền (`cargo run &`) không dừng server.
     #[cfg(unix)]
     // SAFETY: đặt bỏ qua một tín hiệu lúc khởi động, trước khi có luồng nào khác dùng tín hiệu.

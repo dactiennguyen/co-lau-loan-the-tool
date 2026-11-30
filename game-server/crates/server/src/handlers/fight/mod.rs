@@ -458,7 +458,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let won = result == BattleResult::Won && boss.is_none();
     let drops = if won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level) {
-        game_core::ground::roll(&cat, &mob, &mut battle.rng)
+        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, shared.events.xu_khoa_percent())
     } else {
         Vec::new()
     };

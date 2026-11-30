@@ -76,6 +76,8 @@ pub async fn register(
         salt,
         hash: digest,
         iterations: ITERATIONS,
+        locked_until: None,
+        lock_reason: None,
     };
     match store.insert_account(account.clone()).await {
         Ok(()) => Ok(account),
@@ -84,11 +86,42 @@ pub async fn register(
     }
 }
 
+/// Câu báo khi tài khoản đang khoá (`docs/rules/admin.md#khoá-tài-khoản`), giờ Việt Nam.
+pub fn locked_message(a: &Account) -> String {
+    let reason = a.lock_reason.as_deref().unwrap_or("").trim();
+    let reason = if reason.is_empty() {
+        String::new()
+    } else {
+        format!(" Lý do: {reason}")
+    };
+    match a.locked_until {
+        Some(u64::MAX) | None => format!("Tài khoản đã bị khoá vĩnh viễn.{reason}"),
+        Some(t) => format!("Tài khoản đã bị khoá tới {}.{reason}", vn_time(t)),
+    }
+}
+
+/// `HH:mm dd/MM/yyyy` giờ Việt Nam (UTC+7).
+pub fn vn_time(ms: u64) -> String {
+    let secs = (ms / 1000) as i64 + 7 * 3600;
+    let d = Date::from_days(secs.div_euclid(86_400));
+    let t = secs.rem_euclid(86_400);
+    format!(
+        "{:02}:{:02} {:02}/{:02}/{:04}",
+        t / 3600,
+        t % 3600 / 60,
+        d.day,
+        d.month,
+        d.year
+    )
+}
+
+/// `now` là ms Unix, để biết tài khoản còn khoá không.
 pub async fn login(
     store: &dyn Store,
     hashing: &Semaphore,
     username: &str,
     password: &str,
+    now: u64,
 ) -> AuthResult {
     let u = rules::normalize_username(username);
     if u.is_empty() || password.is_empty() {
@@ -99,6 +132,9 @@ pub async fn login(
     };
     let (a, p) = (account.clone(), password.to_string());
     if hashed(hashing, move || verify(&a, &p)).await? {
+        if account.locked_at(now) {
+            return Err(locked_message(&account));
+        }
         Ok(account)
     } else {
         Err(WRONG_LOGIN.into())

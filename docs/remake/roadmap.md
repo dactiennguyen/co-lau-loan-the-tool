@@ -127,7 +127,7 @@ Còn:
 
 - Nhiệm vụ hằng ngày: **server xong 29/11** (`game-server/crates/core/src/daily/`, gói c2s/s2c 60–61, migration 0010). Nhận ở Hương Lão (102), 3 lượt mỗi ngày, hủy vẫn tính lượt, reset 0 giờ giờ Việt Nam; Nhặt xu, Sử dụng vật phẩm, Tiêu diệt Boss; thưởng EXP, Xu theo bậc cấp đo từ nhật ký app. Còn: Nâng cấp trang bị (tắt, chờ hệ thống nâng cấp), điểm năng động, tab Phụ và menu bên Unity.
 - Nhiệm vụ phụ (tab Phụ).
-- Trang quản trị: xem, sửa nhiệm vụ; xem người chơi kẹt ở bước nào; sửa tay tiến độ.
+- Trang quản trị: **xong 30/11** (`admin/`, `game-server/crates/server/src/admin/`, [admin.md](../../game-server/docs/rules/admin.md)): nhiệm vụ kẹt theo bước, sửa tay bước và tiến độ (offline, hay đẩy ra rồi sửa). Còn: sửa định nghĩa nhiệm vụ không cần khởi động lại.
 
 ### 10. Vận hành và bảo mật (M), trước khi mở ra ngoài
 
@@ -135,7 +135,7 @@ Còn:
 - Giới hạn tần suất gói mỗi kết nối, số kết nối cùng lúc và số lần đăng ký theo IP: **xong 29/11** (`game-server/crates/server/src/limits/`, biến môi trường `GAME_*`, test TCP). Còn: đăng nhập sai theo IP, chặn IP.
 - Log có cấu trúc, số liệu (người đang chơi, lỗi), sao lưu database.
 - Đóng gói Docker cho server, cấu hình qua biến môi trường, quy trình triển khai.
-- Công cụ quản trị: khoá tài khoản, lệnh GM.
+- Công cụ quản trị: **xong 30/11** (API HTTP cùng tiến trình, cổng riêng loopback, token + phiên cookie, lịch sử thao tác `admin_audit`; trang React `admin/` do game-server phát): xem người online theo bản đồ, tìm và xem đủ nhân vật, khoá tài khoản có thời hạn và lý do, đẩy ra, gửi thư quà (một người, nhiều người, tất cả) có khoá chống trùng, thông báo cả server, sửa cấp, vị trí, tiền, nhiệm vụ, gỡ tin Chợ trời, gọi boss ra ngay, đổi % Xu khóa rơi lúc chạy, kiểm world.toml, mô phỏng trận. Còn: nhiều tài khoản admin có phân quyền, nạp nóng world.toml, x2 EXP cả server.
 - CI: `cargo test` với Postgres, test EditMode của Unity.
 
 ### 11. Hệ thống của game gốc chưa có (server)

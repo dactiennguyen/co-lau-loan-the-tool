@@ -14,6 +14,7 @@ game-storage.workspace = true
 game-server.workspace = true
 tokio = { workspace = true, features = ["full"] }
 sqlx.workspace = true
+serde_json.workspace = true
 
 [lib]
 path = "lib.rs"
@@ -65,3 +66,7 @@ path = "gear_tcp.rs"
 [[test]]
 name = "craft_tcp"
 path = "craft_tcp.rs"
+
+[[test]]
+name = "admin_http"
+path = "admin_http.rs"

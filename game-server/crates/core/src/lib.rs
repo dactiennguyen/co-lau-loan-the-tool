@@ -24,6 +24,7 @@ pub mod ranking;
 pub mod rng;
 pub mod rules;
 pub mod shops;
+pub mod sim;
 pub mod smith;
 pub mod stats;
 pub mod wallet;

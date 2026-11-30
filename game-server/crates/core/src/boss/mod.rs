@@ -248,6 +248,20 @@ impl Pool {
         }
     }
 
+    /// Lúc phiên đang mở hết giờ (boss tẩu thoát); `None` khi không mở hay mở không hạn.
+    pub fn ends_at(&self) -> Option<u64> {
+        self.ends
+    }
+
+    /// Gọi boss ra ngay (lệnh quản trị): lần `advance` tới mở phiên mới. `false` khi đang mở.
+    pub fn open_now(&mut self, now: u64) -> bool {
+        if self.phase == Phase::Open {
+            return false;
+        }
+        self.next_open = now;
+        true
+    }
+
     pub fn last_ended(&self) -> u32 {
         self.ended
     }

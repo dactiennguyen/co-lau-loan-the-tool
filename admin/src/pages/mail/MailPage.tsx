@@ -1,0 +1,266 @@
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import {
+  App,
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Col,
+  Form,
+  Input,
+  InputNumber,
+  Result,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Typography,
+} from 'antd'
+import { DeleteOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
+import { AdminMailService } from '@/services/adminMail.service'
+import { AdminPlayerService } from '@/services/adminPlayer.service'
+import { PlayerSelect } from '@/components/PlayerSelect'
+import { useDebounce } from '@/hooks/useDebounce'
+import { errorMessage } from '@/lib/apiError'
+import { formatCount, numberInputProps } from '@/lib/format'
+import { LIMITS } from '@/lib/constants'
+import type { ItemDef, MailResult } from '@/types'
+
+const newKey = () =>
+  `mail-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}-${Math.random().toString(36).slice(2, 7)}`
+
+interface MailItemRow {
+  item: number
+  name: string
+  stack: number
+  qty: number
+  locked: boolean
+}
+
+interface Values {
+  all: boolean
+  to: number[]
+  title: string
+  body: string
+  xu: number
+  xu_khoa: number
+  luong: number
+  dedup_key: string
+}
+
+export function MailPage() {
+  const { message, modal } = App.useApp()
+  const [form] = Form.useForm<Values>()
+  const [items, setItems] = useState<MailItemRow[]>([])
+  const [result, setResult] = useState<MailResult | null>(null)
+  const all = Form.useWatch('all', form)
+  const send = useMutation({ mutationFn: AdminMailService.send })
+
+  async function onFinish(v: Values) {
+    const recipients = v.all ? (await AdminPlayerService.list({ q: '', page: 1 })).total : v.to.length
+    const gifts = [
+      v.xu ? `${formatCount(v.xu)} Xu` : '',
+      v.xu_khoa ? `${formatCount(v.xu_khoa)} Xu khóa` : '',
+      v.luong ? `${formatCount(v.luong)} Lượng` : '',
+      ...items.map((i) => `${i.name} ×${i.qty}`),
+    ].filter(Boolean)
+    let typed = ''
+    modal.confirm({
+      title: v.all ? `Gửi thư cho tất cả ${formatCount(recipients)} nhân vật?` : `Gửi thư cho ${recipients} người?`,
+      width: 520,
+      content: (
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <Typography.Text>
+            “{v.title.trim()}” {gifts.length ? `kèm ${gifts.join(', ')}` : '(không kèm quà)'}.
+          </Typography.Text>
+          {v.all && (
+            <>
+              <Typography.Text type="danger">Gõ {recipients} để xác nhận.</Typography.Text>
+              <Input onChange={(e) => (typed = e.target.value)} />
+            </>
+          )}
+        </Space>
+      ),
+      okText: 'Gửi',
+      okButtonProps: { danger: v.all },
+      cancelText: 'Huỷ',
+      onOk: async () => {
+        if (v.all && typed.trim() !== String(recipients)) {
+          message.error('Số người nhận gõ lại không khớp')
+          throw new Error('mismatch')
+        }
+        try {
+          const r = await send.mutateAsync({
+            to: v.all ? 'all' : v.to,
+            title: v.title.trim(),
+            body: v.body ?? '',
+            xu: v.xu ?? 0,
+            xu_khoa: v.xu_khoa ?? 0,
+            luong: v.luong ?? 0,
+            items: items.map(({ item, qty, locked }) => ({ item, qty, locked })),
+            dedup_key: v.dedup_key,
+          })
+          setResult(r)
+          message.success(`Đã gửi ${r.sent}/${r.recipients} người`)
+        } catch (err) {
+          message.error(errorMessage(err, 'Gửi thư thất bại'))
+        }
+      },
+    })
+  }
+
+  return (
+    <Form
+      form={form}
+      layout="vertical"
+      onFinish={onFinish}
+      initialValues={{ all: false, to: [], title: '', body: '', xu: 0, xu_khoa: 0, luong: 0, dedup_key: newKey() }}
+    >
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={12}>
+          <Card title="Người nhận và quà">
+            <Form.Item name="all" valuePropName="checked" label="Tất cả nhân vật trên server">
+              <Switch />
+            </Form.Item>
+            {!all && (
+              <Form.Item name="to" label="Người nhận" rules={[{ required: true, type: 'array', min: 1, message: 'Chọn ít nhất một người' }]}>
+                <PlayerSelect />
+              </Form.Item>
+            )}
+            <Row gutter={12}>
+              {(['xu', 'xu_khoa', 'luong'] as const).map((k) => (
+                <Col xs={24} sm={8} key={k}>
+                  <Form.Item name={k} label={{ xu: 'Xu', xu_khoa: 'Xu khóa', luong: 'Lượng' }[k]}>
+                    <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} {...numberInputProps} />
+                  </Form.Item>
+                </Col>
+              ))}
+            </Row>
+            <Form.Item label={`Vật phẩm (${items.length}/${LIMITS.itemsMax})`}>
+              <ItemPicker
+                disabled={items.length >= LIMITS.itemsMax}
+                onPick={(d) => setItems((xs) => [...xs, { item: d.id, name: d.name, stack: d.stack, qty: 1, locked: true }])}
+              />
+            </Form.Item>
+            {items.length > 0 && (
+              <Table
+                rowKey={(_, i) => String(i)}
+                size="small"
+                pagination={false}
+                dataSource={items}
+                columns={[
+                  { title: 'Món', key: 'n', render: (_, it) => <>{it.name} <Typography.Text type="secondary">#{it.item}</Typography.Text></> },
+                  {
+                    title: 'Số lượng',
+                    key: 'q',
+                    width: 140,
+                    render: (_, it, i) => (
+                      <InputNumber
+                        min={1}
+                        max={Math.min(it.stack, 999)}
+                        value={it.qty}
+                        onChange={(q) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, qty: q ?? 1 } : x)))}
+                        suffix={`/${Math.min(it.stack, 999)}`}
+                      />
+                    ),
+                  },
+                  {
+                    title: 'Khoá',
+                    key: 'l',
+                    width: 70,
+                    render: (_, it, i) => (
+                      <Checkbox checked={it.locked} onChange={(e) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, locked: e.target.checked } : x)))} />
+                    ),
+                  },
+                  {
+                    title: '',
+                    key: 'x',
+                    width: 50,
+                    render: (_, _it, i) => <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))} />,
+                  },
+                ]}
+              />
+            )}
+          </Card>
+        </Col>
+        <Col xs={24} xl={12}>
+          <Card title="Nội dung">
+            <Form.Item
+              name="title"
+              label="Tiêu đề"
+              rules={[
+                { required: true, whitespace: true, message: 'Cần tiêu đề' },
+                { max: LIMITS.titleMax, message: `Tối đa ${LIMITS.titleMax} ký tự` },
+              ]}
+            >
+              <Input showCount maxLength={LIMITS.titleMax} />
+            </Form.Item>
+            <Form.Item name="body" label="Nội dung">
+              <Input.TextArea rows={6} showCount maxLength={LIMITS.bodyMax} />
+            </Form.Item>
+            <Form.Item
+              label="dedup_key"
+              extra="Gửi lại cùng khoá thì người đã nhận không nhận thêm."
+              required
+            >
+              <Space.Compact style={{ width: '100%' }}>
+                <Form.Item name="dedup_key" noStyle rules={[{ required: true, pattern: /^[A-Za-z0-9_\-:.]{1,64}$/, message: '1–64 ký tự chữ, số, - _ : .' }]}>
+                  <Input style={{ fontFamily: 'ui-monospace, Menlo, monospace' }} />
+                </Form.Item>
+                <Button icon={<ReloadOutlined />} onClick={() => form.setFieldValue('dedup_key', newKey())}>
+                  Khoá mới
+                </Button>
+              </Space.Compact>
+            </Form.Item>
+            <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={send.isPending}>
+              Gửi thư
+            </Button>
+            {result && (
+              <Result
+                status="success"
+                style={{ padding: '24px 0 0' }}
+                title={`Đã gửi ${formatCount(result.sent)}/${formatCount(result.recipients)} người`}
+                subTitle={`${formatCount(result.online)} người đang online nhận ngay${
+                  result.duplicate ? `; ${formatCount(result.duplicate)} người đã có thư cùng khoá nên bỏ qua` : ''
+                }.`}
+              />
+            )}
+            {all && <Alert style={{ marginTop: 16 }} type="warning" showIcon title="Gửi cho tất cả: phải gõ lại số người nhận khi xác nhận." />}
+          </Card>
+        </Col>
+      </Row>
+    </Form>
+  )
+}
+
+function ItemPicker({ onPick, disabled }: { onPick: (d: ItemDef) => void; disabled?: boolean }) {
+  const [search, setSearch] = useState('')
+  const q = useDebounce(search.trim(), 250)
+  const { data, isFetching } = useQuery({
+    queryKey: ['admin-items', q],
+    queryFn: () => AdminMailService.items(q),
+    enabled: q.length > 0,
+  })
+  return (
+    <Select<number>
+      showSearch={{ filterOption: false, onSearch: setSearch, searchValue: search }}
+      value={null}
+      disabled={disabled}
+      placeholder="Tìm vật phẩm theo tên hay mã để thêm…"
+      loading={isFetching}
+      notFoundContent={q ? 'Không có món nào' : 'Gõ để tìm'}
+      options={(data ?? []).map((d) => ({
+        value: d.id,
+        label: `${d.name} · #${d.id} · ${d.kind}${d.stack > 1 ? ` · xếp ${d.stack}` : ''}${d.level ? ` · cấp ${d.level}` : ''}`,
+      }))}
+      onSelect={(id) => {
+        const d = data?.find((x) => x.id === id)
+        if (d) onPick(d)
+        setSearch('')
+      }}
+      style={{ width: '100%' }}
+    />
+  )
+}

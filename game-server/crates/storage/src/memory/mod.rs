@@ -1,5 +1,6 @@
 //! `Store` trong bộ nhớ (mất khi tắt), cho test và chạy thử.
 
+mod admin;
 mod mail;
 mod market;
 mod ranking;
@@ -34,6 +35,8 @@ struct Memory {
     /// Mốc của Bảng xếp hạng (`ranking.rs`).
     stamps: HashMap<i64, ranking::Stamps>,
     welfare: HashMap<i64, Welfare>,
+    /// Lịch sử thao tác quản trị (`admin.rs`).
+    audit: Vec<crate::AuditEntry>,
 }
 
 impl Store for MemoryStore {
