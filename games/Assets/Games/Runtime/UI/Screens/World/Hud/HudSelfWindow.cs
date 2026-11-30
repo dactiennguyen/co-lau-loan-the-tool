@@ -40,9 +40,10 @@ namespace Games.UI.Screens
             }
             // Nhân vật giữa hai cột, chân ở (146, 253), cỡ như trên bản đồ (×0,5), quay phải. [Đo-ảnh 01]
             RectTransform stand = Hu.Node(f, "Character", 146, 253, 0, 0);
+            CharacterRig rig = null;
             if (c != null && CharacterSheets.Load() != null)
             {
-                var rig = new CharacterRig(stand, CharacterSheets.Load(), 0.5f * Hu.S) { FacingRight = true };
+                rig = new CharacterRig(stand, CharacterSheets.Load(), 0.5f * Hu.S) { FacingRight = true };
                 rig.Show(c, hud.Options);
             }
             // Thanh HP / EXP / thể lực: icon 29…52, thanh 55…254 cao 20, hàng 322, 345,5, 369. Rãnh ui/x1/hud_bar_trough, thanh
@@ -59,7 +60,8 @@ namespace Games.UI.Screens
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
                 Hu.SetSprite(hide, c.hideHat ? "ui/x1/checkbox_on" : "ui/x1/checkbox_off");
-                hud.Refresh();
+                rig?.Show(c, hud.Options);
+                hud.LookChanged();
             });
 
             // Tiền: ô box_money 9 mảnh, icon, số, nút +. [Đo-ảnh 01: 122…281, 290…451, 459…614 × 439…470]

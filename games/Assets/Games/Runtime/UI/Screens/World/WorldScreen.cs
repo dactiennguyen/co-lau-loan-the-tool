@@ -34,6 +34,11 @@ namespace Games.UI.Screens
 
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
             hud = new WorldHud(hudRoot, App);
+            // Ẩn Nón đổi trên máy: vẽ lại nhân vật trên bản đồ (mũ hay tóc).
+            hud.AppearanceChanged += () =>
+            {
+                if (view != null && App.Character != null) view.ShowHero(App.Character, App.CharacterOptions);
+            };
             waiting = UiKit.Label("Waiting", hudRoot, "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes", 22, Theme.muted,
                 TextAnchor.MiddleCenter);
             UiKit.Stretch(waiting.rectTransform);

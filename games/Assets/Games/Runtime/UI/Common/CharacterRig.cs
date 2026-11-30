@@ -67,7 +67,9 @@ namespace Games.UI
                 images[i].raycastTarget = false;
                 images[i].enabled = false;
             }
-            root.gameObject.AddComponent<Ticker>().tick = Animate;
+            Ticker ticker = root.gameObject.AddComponent<Ticker>();
+            ticker.tick = Animate;
+            ticker.dispose = Release;
         }
 
         public RectTransform Root => root;
@@ -252,10 +254,34 @@ namespace Games.UI
             return ramp;
         }
 
+        /// <summary>
+        /// Huỷ các Material đổi màu và dải màu của nhân vật này khi khung bị huỷ (đổi bản đồ, đóng cửa sổ Bản thân): chúng tạo bằng
+        /// <c>new</c> nên Unity không tự giải phóng theo GameObject.
+        /// </summary>
+        void Release()
+        {
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null) Free(materials[i]);
+                materials[i] = null;
+            }
+            foreach (Texture2D t in ramps.Values)
+                if (t != null) Free(t);
+            ramps.Clear();
+        }
+
+        // Test EditMode huỷ bằng DestroyImmediate: khi đó Destroy báo lỗi, nên dùng DestroyImmediate ngoài chế độ chơi.
+        static void Free(Object o)
+        {
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
+
         sealed class Ticker : MonoBehaviour
         {
-            public System.Action tick;
+            public System.Action tick, dispose;
             void Update() => tick?.Invoke();
+            void OnDestroy() => dispose?.Invoke();
         }
     }
 }

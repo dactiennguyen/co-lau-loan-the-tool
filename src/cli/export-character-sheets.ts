@@ -7,8 +7,9 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const dir = join(root, 'games/Assets/GameAssets/characters');
 const resources = join(root, 'games/Assets/Games/Resources');
 const guid = (name: string) => createHash('md5').update(name).digest('hex');

@@ -12,10 +12,11 @@
 import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { mapData, mapGrid } from '../protocol/world.ts';
 import { mapPrefix } from '../protocol/protocol.ts';
 
-const root = new URL('../..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const out = join(root, 'game-server/data/maps');
 const wanted = new Set(process.argv.slice(2));
 

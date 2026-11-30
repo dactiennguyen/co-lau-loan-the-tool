@@ -122,12 +122,22 @@ namespace Games.UI.Screens
             Send?.Invoke(text);
         }
 
+        /// <summary>Số dòng chat giữ lại trong khung (đặt tạm; game gốc chưa đo).</summary>
+        public const int MaxLines = 100;
+
         /// <summary>
         /// Thêm một dòng "[Kênh] tên: chữ" vào khung. Như ảnh 28: ba cột, chữ dài xuống dòng thụt vào dưới phần nội dung (sau
         /// tên), cỡ chữ ~16, dòng cách ~16. [Đo-ảnh]
         /// </summary>
         public void Add(string channel, string name, string text, Color? channelColor = null)
         {
+            // Giữ tối đa MaxLines dòng: bỏ dòng cũ nhất, để khung chat không lớn mãi khi nối chat của server.
+            while (list.childCount >= MaxLines)
+            {
+                Transform oldest = list.GetChild(0);
+                oldest.SetParent(null);
+                UnityEngine.Object.Destroy(oldest.gameObject);
+            }
             RectTransform row = UiKit.Node("Line", list);
             var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.childControlWidth = true;

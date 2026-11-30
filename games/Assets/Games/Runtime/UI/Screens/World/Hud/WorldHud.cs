@@ -36,6 +36,9 @@ namespace Games.UI.Screens
         public event Action<int> ZoneSelected;
         /// <summary>Gửi một dòng chat Lân cận (game gửi c2s/1174). HUD đã thêm dòng vào khung chat.</summary>
         public event Action<string> ChatSent;
+        /// <summary>Ngoại hình nhân vật vừa đổi trên máy (Ẩn Nón): vẽ lại nhân vật trên bản đồ.</summary>
+        public event Action AppearanceChanged;
+        GameObject logoutDialog;
 
         public WorldHud(RectTransform root, GameApp app)
         {
@@ -109,7 +112,7 @@ namespace Games.UI.Screens
         internal void AskLogout()
         {
             windows.Close();
-            UiKit.Confirm(root, "Đăng xuất", "Bạn có muốn đăng xuất không?", () => app?.Logout(), null, "Đồng ý", "Hủy");
+            logoutDialog = UiKit.Confirm(root, "Đăng xuất", "Bạn có muốn đăng xuất không?", () => app?.Logout(), null, "Đồng ý", "Hủy");
         }
 
         /// <summary>Thu/mở hàng sự kiện góc phải (mũi tên ◄), trượt 0,25 s; <paramref name="instant"/> đặt ngay.</summary>
@@ -145,7 +148,14 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Đang mở cửa sổ (Bản thân, Menu…): nhân vật đứng yên như khi game mở cửa sổ.</summary>
-        public bool WindowOpen => windows.Current != null;
+        public bool WindowOpen => windows.Current != null || logoutDialog != null;
+
+        /// <summary>Ngoại hình nhân vật đổi (Ẩn Nón): vẽ lại HUD và báo <see cref="AppearanceChanged"/>.</summary>
+        internal void LookChanged()
+        {
+            Refresh();
+            AppearanceChanged?.Invoke();
+        }
 
         /// <summary>Đóng cửa sổ đang mở và khung chat.</summary>
         public void CloseAll()

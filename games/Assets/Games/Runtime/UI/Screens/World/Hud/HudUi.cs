@@ -127,6 +127,9 @@ namespace Games.UI.Screens
             c.fadeDuration = 0.05f;
             b.colors = c;
             b.navigation = new Navigation { mode = Navigation.Mode.None };
+            // Bỏ chọn nút ngay sau khi bấm: nút còn được chọn thì phím Submit của StandaloneInputModule (Enter, và Space là
+            // phím phụ trong InputManager) bấm lại nó mỗi lần nhảy.
+            b.onClick.AddListener(() => EventSystem.current?.SetSelectedGameObject(null));
             if (click != null) b.onClick.AddListener(() => click());
             return b;
         }
