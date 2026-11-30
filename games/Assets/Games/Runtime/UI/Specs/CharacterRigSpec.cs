@@ -7,6 +7,7 @@ namespace Games.UI.Specs
     {
         public const string SheetsResource = "CharacterSheets";
         public const string FxArtResource = "CharacterFxArt";
+        public const string ExtraArtResource = "CharacterExtraArt";
 
         public static readonly Vector2 BodyFoot = new Vector2(101, 164);
         public const int Stand = 0, Run = 1;
@@ -21,6 +22,7 @@ namespace Games.UI.Specs
         public const int WeaponMetaOffset = 99;
         public const float SpritePixelsPerUnit = 100;
         public const int FxFrameKey = 1000;
+        public const int MaxDecorTicks = 64;
 
         public const string MaskProperty = "_MaskTex";
         public const string RampProperty = "_RampTex";

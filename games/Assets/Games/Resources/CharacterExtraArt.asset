@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb7db6f7c6244500bca25d4bf2ab038f, type: 3}
+  m_Name: CharacterExtraArt
+  m_EditorClassIdentifier: 
+  effects:
+  - id: 130099
+    image: {fileID: 2800000, guid: c9f8671bbce874d01b7b35e646b21c41, type: 3}
+    fx: {fileID: 4900000, guid: 488fc7b0e31994ed5874f2c27d1056ee, type: 3}
+  - id: 130199
+    image: {fileID: 2800000, guid: eb6aec0f9b8fe44e9a242f043b852f80, type: 3}
+    fx: {fileID: 4900000, guid: b6e50cf57b21b4dca9a892d382e519a8, type: 3}
+  - id: 9110
+    image: {fileID: 2800000, guid: 94e3af1c667f5491bb71408ea069961b, type: 3}
+    fx: {fileID: 4900000, guid: 3fcb43297c27044a4ac7a3914d5565b9, type: 3}
+  - id: 9111
+    image: {fileID: 2800000, guid: 3551e217a76904adf81ebb6d3a901175, type: 3}
+    fx: {fileID: 4900000, guid: 057ac023a8a8040ba8efea331535a631, type: 3}
+  - id: 9112
+    image: {fileID: 2800000, guid: 0b7edc89eaba64c3cbd5bdbf5b1c5e5a, type: 3}
+    fx: {fileID: 4900000, guid: 5cf3c692af778436181ca0fbbf5e629d, type: 3}
+  pets:
+  - id: 9300
+    image: {fileID: 2800000, guid: 3c3d3db7b2ee14394bb4e269d993dec4, type: 3}
+    json: {fileID: 4900000, guid: cb3efb0b8b5ab4467b69b4df34edeab5, type: 3}
+  - id: 9301
+    image: {fileID: 2800000, guid: 20503e876418b4724b2a3891946c857e, type: 3}
+    json: {fileID: 4900000, guid: a5c9e59697b2446b3b28db451de2fb42, type: 3}
+  - id: 9302
+    image: {fileID: 2800000, guid: 6e1a5296643c148939a1e6502dc28953, type: 3}
+    json: {fileID: 4900000, guid: 4c9cf8630479944dbbfb067bb8013137, type: 3}

@@ -26,6 +26,8 @@ namespace Games.Core.Art
 
         public int Length => Ticks.Length;
 
+        public int Hold => Extra >> FxSpec.HoldShift;
+
         public int StepAt(long tick)
         {
             if (Ticks.Length == 0) return -1;

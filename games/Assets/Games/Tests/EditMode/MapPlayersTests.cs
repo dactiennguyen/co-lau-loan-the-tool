@@ -1,0 +1,112 @@
+using System.Collections.Generic;
+using System.IO;
+using Games.Core.Art;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.Dev;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    public class MapPlayersTests
+    {
+        static string Asset(string path) => Path.Combine(UnityEngine.Application.dataPath, "GameAssets", path);
+
+        static MapLayout Flat(int rows, int cols, int groundRow, int air = 15, int ground = 27)
+        {
+            var l = new MapLayout { rows = rows, cols = cols, tiles = new byte[rows * cols], types = new byte[rows * cols], extra = new byte[rows * cols] };
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                    l.types[r * cols + c] = (byte)(r == groundRow ? ground : air);
+            return l;
+        }
+
+        [Test]
+        public void Pet_file_gives_the_base_idle_frame_and_its_anchor()
+        {
+            PetSheet s = PetSheet.Parse(File.ReadAllText(Asset("pets-wings/pet_9300.pet.bytes")));
+            Assert.AreEqual(9300, s.Id);
+            Assert.AreEqual((289, 451), (s.Width, s.Height));
+            Assert.AreEqual("stand0", s.Base().Name);
+            PetFrame f = s.BaseFrame().Value;
+            Assert.AreEqual((0, 223, 56, 41, 27, 39), (f.X, f.Y, f.Width, f.Height, f.AnchorX, f.AnchorY));
+            Assert.IsTrue(PetSpec.Valid(9302));
+            Assert.IsFalse(PetSpec.Valid(423), "mã vật phẩm không phải mã thú cưng");
+            Assert.IsFalse(PetSpec.Valid(9400));
+        }
+
+        [Test]
+        public void Pet_spawns_48_behind_the_owner_on_the_standable_tile_below()
+        {
+            MapLayout l = Flat(12, 20, 6);
+            Assert.AreEqual((64, 288), PetPlacement.Spawn(l, 112, 288, true));
+            Assert.AreEqual((160, 288), PetPlacement.Spawn(l, 112, 288, false));
+            l.types[8 * 20 + 2] = 27;
+            l.types[6 * 20 + 2] = 15;
+            Assert.AreEqual(384, PetPlacement.GroundBelow(l, 112, 240));
+            Assert.AreEqual(288, PetPlacement.Ground(l, 100, 240, 12), "lấy mặt đất cao nhất của hai cột x − 12, x + 12 (sqi.a 0x20ac688)");
+            Assert.AreEqual(PetPlacement.NoGround, PetPlacement.GroundBelow(Flat(4, 4, 99), 10, 0));
+        }
+
+        [Test]
+        public void Track_plays_200_ms_behind_and_interpolates_between_updates()
+        {
+            var t = new PlayerTrack();
+            t.Push(new PlayerMove { Id = 1, X = 300, Y = 600, State = 1, FacingRight = true, TimeMs = 1000 });
+            t.Push(new PlayerMove { Id = 1, X = 312, Y = 600, State = 1, FacingRight = true, TimeMs = 1100 });
+            Assert.AreEqual(300, t.Sample(1150).X, 0.01f);
+            Assert.AreEqual(306, t.Sample(1250).X, 0.01f);
+            PlayerPose end = t.Sample(1400);
+            Assert.AreEqual(312, end.X, 0.01f);
+            Assert.IsFalse(end.Moving);
+        }
+
+        [Test]
+        public void Player_states_pick_the_map_motions()
+        {
+            Assert.AreEqual(MotionSpec.StandMotion, PlayerTrack.Motion(PlayerTrackSpec.Stand));
+            Assert.AreEqual(MotionSpec.RunMotion, PlayerTrack.Motion(PlayerTrackSpec.Run));
+            Assert.AreEqual(MotionSpec.SlashMotion, PlayerTrack.Motion(PlayerTrackSpec.Slash));
+            Assert.AreEqual(MotionSpec.JumpMotion, PlayerTrack.Motion(PlayerTrackSpec.Jump));
+            Assert.AreEqual(MotionSpec.FallMotion, PlayerTrack.Motion(PlayerTrackSpec.Land));
+            Assert.AreEqual(MotionSpec.LadderMotion, PlayerTrack.Motion(PlayerTrackSpec.LadderMove));
+            Assert.AreSame(MotionSpec.Landing, PlayerTrack.Steps(PlayerTrackSpec.Land));
+        }
+
+        [Test]
+        public void Server_top_left_turns_into_client_feet()
+        {
+            Assert.AreEqual(12.5f + 150, MapPlayer.FeetX(100), 0.001f);
+            Assert.AreEqual(48 + 960, MapPlayer.FeetY(640), 0.001f);
+        }
+
+        [Test]
+        public void Dev_feed_sends_the_players_once_then_moves_the_walker_every_100_ms()
+        {
+            int before = MockPlayers.Count;
+            try
+            {
+                MockPlayers.Count = 3;
+                var map = new MapData { id = 1, x = 400, y = 100, layout = Flat(30, 60, 20) };
+                var feed = new MockPlayers(map);
+                var entered = new List<MapPlayer>();
+                var moved = new List<PlayerMove>();
+                var left = new List<int>();
+                feed.Poll(5000, entered, moved, left);
+                Assert.AreEqual(3, entered.Count);
+                Assert.AreEqual("NguoiChoiA", entered[0].Look.name);
+                Assert.AreEqual(130000, entered[0].Look.wing);
+                Assert.AreEqual((int)System.Math.Floor((20 * 48 - 48) / 1.5f), entered[0].Y, "đứng trên đất");
+                entered.Clear();
+                feed.Poll(5300, entered, moved, left);
+                Assert.IsEmpty(entered);
+                Assert.AreEqual(3, moved.Count, "một người đi, 3 gói trong 300 ms");
+                Assert.IsTrue(moved.TrueForAll(m => m.State == PlayerTrackSpec.Run));
+            }
+            finally
+            {
+                MockPlayers.Count = before;
+            }
+        }
+    }
+}

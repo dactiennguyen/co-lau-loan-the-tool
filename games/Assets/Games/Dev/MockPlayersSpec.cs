@@ -1,0 +1,21 @@
+namespace Games.Dev
+{
+    // docs/app/map-players.md#người-chơi-giả-trong-dev
+    static class MockPlayersSpec
+    {
+        public const int DefaultCount = 3;
+        public const int FirstId = 900001;
+        public static readonly string[] Names = { "NguoiChoiA", "NguoiChoiB", "NguoiChoiC", "NguoiChoiD" };
+        public static readonly int[] OffsetX = { -110, 120, 230, -220 };
+        public static readonly int[] Gender = { 1, 0, 1, 0 };
+        public static readonly int[] Level = { 61, 47, 88, 30 };
+        public static readonly int[] Wing = { 130000, 130100, 0, 0 };
+        public static readonly int[] Aura = { 0, 0, 4, 1 };
+        public static readonly int[] Pet = { 9302, 0, 9300, 9301 };
+        public static readonly int[] Hat = { 0, 91100, 0, 0 };
+        public static readonly int[] Clothing = { 77400, 71300, 70300, 0 };
+        public static readonly int[] Weapon = { 83100, 80000, 400300, 0 };
+        public static readonly bool[] Walks = { false, true, false, false };
+        public const int WalkRange = 96, WalkStep = 12, MoveEveryMs = 100;
+    }
+}

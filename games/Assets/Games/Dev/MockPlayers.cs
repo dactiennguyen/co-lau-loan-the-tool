@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Specs;
+using Games.Core.World;
+
+namespace Games.Dev
+{
+    public sealed class MockPlayers : IPlayerFeed
+    {
+        public static int Count = MockPlayersSpec.DefaultCount;
+
+        readonly MapData _map;
+        readonly List<MapPlayer> _players = new List<MapPlayer>();
+        bool _sent;
+        long _lastMove = long.MinValue;
+
+        public MockPlayers(MapData map)
+        {
+            _map = map;
+            int n = System.Math.Min(Count, MockPlayersSpec.Names.Length);
+            for (int i = 0; i < n; i++) _players.Add(Make(i));
+        }
+
+        public IReadOnlyList<MapPlayer> List => _players;
+
+        MapPlayer Make(int i)
+        {
+            int x = System.Math.Max(0, _map.x + MockPlayersSpec.OffsetX[i]);
+            int y = GroundTop(x, _map.y);
+            var look = new CharacterRecord
+            {
+                name = MockPlayersSpec.Names[i],
+                level = MockPlayersSpec.Level[i],
+                element = 1 + i % 3,
+                hat = MockPlayersSpec.Hat[i],
+                clothing = MockPlayersSpec.Clothing[i],
+                weapon = MockPlayersSpec.Weapon[i],
+                wing = MockPlayersSpec.Wing[i],
+                aura = MockPlayersSpec.Aura[i],
+                pet = MockPlayersSpec.Pet[i],
+            };
+            look.appearance.gender = MockPlayersSpec.Gender[i];
+            return new MapPlayer { Id = MockPlayersSpec.FirstId + i, Look = look, X = x, Y = y, State = PlayerTrackSpec.Stand, FacingRight = i % 2 == 0 };
+        }
+
+        int GroundTop(int serverX, int serverY)
+        {
+            float cx = MapPlayer.FeetX(serverX), cy = serverY * MapSpec.ClientPerServer;
+            int ground = PetPlacement.GroundBelow(_map.layout, (int)cx, (int)cy);
+            if (ground == PetPlacement.NoGround) return serverY;
+            return (int)System.Math.Floor((ground - PhysicsSpec.Height) / MapSpec.ClientPerServer);
+        }
+
+        public void Poll(long nowMs, List<MapPlayer> entered, List<PlayerMove> moved, List<int> left)
+        {
+            if (!_sent)
+            {
+                entered.AddRange(_players);
+                _sent = true;
+                _lastMove = nowMs - nowMs % MockPlayersSpec.MoveEveryMs;
+                return;
+            }
+            for (long t = _lastMove + MockPlayersSpec.MoveEveryMs; t <= nowMs; t += MockPlayersSpec.MoveEveryMs)
+            {
+                _lastMove = t;
+                for (int i = 0; i < _players.Count; i++)
+                    if (MockPlayersSpec.Walks[i]) moved.Add(Walk(_players[i], t));
+            }
+        }
+
+        static PlayerMove Walk(MapPlayer p, long t)
+        {
+            long step = t / MockPlayersSpec.MoveEveryMs;
+            int span = MockPlayersSpec.WalkRange / MockPlayersSpec.WalkStep;
+            int phase = (int)(step % (2 * span));
+            bool right = phase < span;
+            int offset = (right ? phase : 2 * span - phase) * MockPlayersSpec.WalkStep;
+            return new PlayerMove { Id = p.Id, X = p.X + offset, Y = p.Y, State = PlayerTrackSpec.Run, FacingRight = right, TimeMs = t };
+        }
+    }
+}

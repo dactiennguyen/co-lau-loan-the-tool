@@ -39,6 +39,7 @@ namespace Games.UI
         WeaponFxView _fx;
         int _fxCode, _fxFrame = -1;
         CharacterLabel _label;
+        readonly RigDecor _decor;
 
         public CharacterRig(RectTransform parent, CharacterSheets art, float zoom)
         {
@@ -60,6 +61,7 @@ namespace Games.UI
                 _images[i].raycastTarget = false;
                 _images[i].enabled = false;
             }
+            _decor = new RigDecor(_canvas, zoom);
             Ticker ticker = _root.gameObject.AddComponent<Ticker>();
             ticker.tick = Animate;
             ticker.dispose = Release;
@@ -75,6 +77,7 @@ namespace Games.UI
             set
             {
                 _root.localScale = new Vector3(value ? -1 : 1, 1, 1);
+                _decor?.Facing(value);
                 PlaceCanvas();
             }
         }
@@ -119,6 +122,8 @@ namespace Games.UI
                 HideHat = c.hideHat,
                 WeaponLevel = c.weaponLevel,
                 WeaponElement = c.weaponElement,
+                Wing = c.wing,
+                Aura = c.aura,
             };
         }
 
@@ -133,6 +138,7 @@ namespace Games.UI
                 Paint(i);
             }
             SetWeaponFx(look.FxCode(fxEnabled));
+            _decor.Set(look);
             Place(Mathf.Max(_step, 0));
         }
 
@@ -161,6 +167,14 @@ namespace Games.UI
 
         void PlaceLabel() => _label?.Place(FrameCenterX, FrameTopAbove);
 
+        static readonly System.Collections.Generic.Dictionary<int, int[]> Held = new System.Collections.Generic.Dictionary<int, int[]>();
+
+        public void Pose(int motion, int step)
+        {
+            if (!Held.TryGetValue(step, out int[] table)) Held[step] = table = new[] { step };
+            Play(motion, table, false);
+        }
+
         public void Play(int motion, int[] steps, bool loop = true)
         {
             if (motion == _motion && steps == _table) return;
@@ -169,11 +183,15 @@ namespace Games.UI
             _loop = loop;
             _startedAt = GameClock.UnscaledTimeAsDouble;
             _step = -1;
+            _decor?.Motion(motion);
             Animate();
         }
 
+        internal RigDecor Decor => _decor;
+
         void Animate()
         {
+            _decor?.Tick(GameClock.UnscaledTimeAsDouble);
             int next = CharacterMotion.Step(_table, GameClock.UnscaledTimeAsDouble - _startedAt, _loop);
             if (next != _step)
             {
@@ -319,6 +337,7 @@ namespace Games.UI
             _ramps.Clear();
             _fx?.Release(Free);
             _fx = null;
+            _decor?.Release();
         }
 
         static void Free(Object o)

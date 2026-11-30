@@ -82,7 +82,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 - **Hết hoạt ảnh**: `sqlp.a_()` (0x123c048) case 4 (0x123d4d4) gọi `d.c_()` (hết bảng) rồi `sqlp.f(0)`. [Đo code]
 - **Khoá di chuyển**: `sqcf.a(sqfk, sqt)` không có nhánh cho trạng thái 4 (bảng nhảy 0x5c7e30, case 4 = default 0x8f6238): không đi, không rơi, không nhảy trong lúc chém. Frida: hitbox `m` không đổi suốt lúc chém, kể cả khi bấm chém lúc đang chạy và vẫn giữ joystick (`sample3.out`: j 1 → 4, m.a giữ 2632). Bấm chém lại trong lúc chém bị bỏ qua (`press1.out`, `press2.out`). [Đo code + Frida]
 - **Hộp đánh** `sqlp.n` (39 × 48) đặt lúc chém, ngay trước mặt: quay phải `n.a = m.a + 25`, quay trái `n.a = m.a − 39`, `n.b = m.b`; đi lại không dời nó. [Đo Frida]
-- **Hiệu ứng**: không có sprite hiệu ứng riêng. Vệt chém là khung động tác 2 của chính tấm vũ khí: kiếm gỗ 89900 có vệt cam, kiếm của nhân vật thử trên điện thoại có vệt xanh. Áo choàng/cánh của nhân vật thử cũng có khung riêng ở động tác này. [Đo: so khung video với ảnh mock]
+- **Hiệu ứng**: không có sprite hiệu ứng riêng. Vệt chém là khung động tác 2 của chính tấm vũ khí: kiếm gỗ 89900 có vệt cam, kiếm của nhân vật thử trên điện thoại có vệt xanh. Cánh của nhân vật thử là động tác 2 của `.fx` cánh ([Cánh](#cánh-sau-lưng)). [Đo: so khung video với ảnh mock; nguồn cánh: Đo code]
 - **Hiệu ứng vũ khí** (quầng, vòng hệ của vũ khí +N) khi chém: khung động tác 2 của tấm vũ khí là các mục `subs[i]` có `mode = smear` của `wfx_<meta>.dat` ([Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí)), nên `CharacterRig` (vẽ hiệu ứng theo số khung vũ khí đang vẽ) dùng đúng khung smear mà không cần mã riêng. Trên video, kiếm sét của nhân vật thử có vệt xanh sáng ở bước 1. [Đo dữ liệu wfx. Còn mở: so điểm ảnh vệt sáng với Unity, vì nhân vật mock không có vũ khí +N]
 - **Video** (13 khung/s, `atk-noMob.mp4`): khung 19 đứng, 20 giơ kiếm ra sau (bước 0), 21 vung kiếm với vệt lớn (bước 1), 22 theo đà (bước 2), 23 về tư thế như đứng (bước 3 trông gần giống đứng). [Đo]
 - Unity: `MoveState.Attack = 4`, [PlatformBody.Attack.cs](../../games/Assets/Games/Core/World/PlatformBody.Attack.cs) (đếm 9 tick rồi về đứng), [MapAttack.cs](../../games/Assets/Games/Core/World/MapAttack.cs) (bảng, hộp đánh), `MapView` vẽ `CharacterRig.Play(2, Single(bước))` theo tick của thân. Mock: `mock.sh OUT attack:0,attack:2,attack:4,attack:6,attack:8` (bước 0, 1, 2, 3, 3). So khung: bước 0/1/2 của mock khớp khung 20/21/22 của video về dáng người và hướng vệt (`captures/atk1-2026-11-30/compare.png`).
@@ -132,7 +132,7 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - **Ẩn Nón** (ô đánh dấu trong cửa sổ Bản thân, `sqcc.ae`, byte 53 của `s2c/1167`) vẽ lại tóc dù đang đội mũ.
 - Ô trống là số < 1 (0 hay −1): áo mặc định 79800 nam / 79900 nữ, vũ khí kiếm gỗ 89900. Tấm không nạp được thì dùng đồ mặc định của ô đó (`sqbr.a(sqbr, int)`, 0x83c0fc).
 - Đổi màu theo **ô**, không theo `kind` của tấm: `com.mh.ac.sqa.a(ô)` (0x2179834) trả 1 (da) cho ô 0, 1 (thân, mặt), 2 (tóc) cho ô 2 (tóc hoặc mũ), 0 cho ô 3, 4. Lớp vẽ `sqci.a(…)` (0x95b030) gọi nó theo chỉ số lớp rồi lấy bảng màu bằng `sqci.f(kênh)` (0x96a360): kênh 2 trả `sqcc.Z`, kênh 1 trả `sqcc.ab` (hai lựa chọn `sqeq` có bảng màu của chính nhân vật đó, từ khối ngoại hình). Mũ ở ô 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật); `kind` 2 của tấm mũ chỉ trùng với điều đó. Áo, vũ khí không đổi màu. [Đo]
-- Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4..5]` là trang trí riêng (có lẽ cánh), không thuộc 5 lớp. Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp: xem [Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí).
+- Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4]` là tấm cánh và `trangBị[5]` là kiểu hào quang; cả hai không thuộc 5 lớp ([Cánh, hào quang và thú cưng](#cánh-sau-lưng)). Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp: xem [Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí).
 - Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3 (chém, `sqlp.f`), G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G2 là chém: Đo Frida 30/11]
 - Unity: `CharacterLook.Layers()` (games/Assets/Games/Core/Art/CharacterLook.cs), `CharacterRig` (Runtime/UI/Common), bảng tấm `Resources/CharacterSheets.asset` sinh bằng `npm run export:characters` (114 tấm `.meta` v3; đã thêm 12 vũ khí 400000–401100 còn thiếu).
 
@@ -421,6 +421,102 @@ Chỉ vẽ khi `sqg.n` (bit 5 của mã, tức cấp 16), tấm có `flashStar` 
 - Lệnh `pdg` của r2ghidra cộng với thay tên JNI theo offset bảng hàm (0x2f0 GetFieldID, 0x320 GetIntField…) ra mã đọc được.
 - Script tạm ở `captures/hero1-2026-11-30/re/` (gitignore, chưa đưa vào skill): `fn.sh` cho tên lớp, trường, hàm trong một hàm; `pdg.py` cho mã r2ghidra đã thay tên.
 
+<a id="cánh-sau-lưng"></a>
+
+## Cánh, hào quang và thú cưng
+
+Đọc tĩnh ngày 30/11 (game 1.1.2), không dùng điện thoại hay Frida. Ngoài `jni/trace.sh` và `native.py`, lần này chạy thẳng các hàm native trong một bộ giả lập JNI (unicorn, đối tượng Java giả, ghi lại mọi lệnh JNI, gọi lồng vào hàm native khác). Các con số dưới đây là kết quả chạy hàm của game trên dữ liệu thật (`.fx` trong repo), không phải đoán. Người chơi khác và hiệu ứng bản đồ: [Người chơi khác trên bản đồ](map-players.md). [Đo code]
+
+### Cánh sau lưng
+
+Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng `sqci.a(sqew)` (trường `sqci.w`).
+
+- **Tấm nào.** Vật phẩm loại 4 ("Cánh" trong `data/items.json`): Cánh Tiên (393–395) có `graphic` 130000, Cánh Quỷ (396–398) có 130100.
+  - Nhân vật của mình: `sqew.a(sqcc)` (0xbf40d0) gọi `sqcc.b()` (0x8ccd50). Hàm này duyệt `sqcc.J` (đồ đang mặc), lấy món đầu tiên có `sqr.d` (loại) = 4 và đặt `sqcc.ak` = true. Rồi nó dựng `new sqew(sqr.f)`, với `sqr.f` = `graphic`.
+  - Người khác: `sqlp.b(sqcc)` (0x1228778) gọi `sqew.f(sqcc.ao)`. `sqew.f(n)` (0xbf3cd0) trả null khi n = 0, không thì `new sqew(n)`.
+  - `ao` là **`trangBị[4]`** của `s2c/1167`. Bộ đọc `sqpv.aa70` (0x18e9474) ghi lần lượt `al`, `am`, `an` (mũ, áo, vũ khí), đọc bỏ `trangBị[3]`, rồi ghi `ao`, `ap`.
+- **Dữ liệu.** Hàm dựng `sqew(n)` (Java) gọi `sqdw.a(n + 99)`: cánh dùng `.fx` 130099 / 130199 (định dạng `.fx` v2 như quái), ảnh 130000 / 130100. Không có `.fx` thì dùng đường cũ: ảnh `n` chia 4 khung, bảng `{0,1},{2,3},{3,3,3,3}`.
+  - Số chia của `sqdx` = `sqdw.a(mã, sqk.b())` (0xb246e8). Hàm trả thẳng tầng ảnh `sqk.b()`, trừ 39 mã trong `sqdw.d`, dựng ở clinit 0xb24b6c; 130099, 130199, 9110…9112 không có trong đó. Vậy cánh vẽ cùng tỉ lệ với thân (tấm ×2 vẽ ×0,5).
+  - Bộ đọc `.fx` của game (`sqdu.a(byte[])` 0xaff9f4, chạy trên chính file trong repo) cho ba động tác, đều 168 × 162 = khung chung:
+
+  | Động tác | Bước (khung, dx, dy) | Bảng tick | Giữ (tick/ô) |
+  |---|---|---|---|
+  | 0 dang cánh | 2 mảnh mỗi bước (cánh phải, cánh trái) | 0, 1 | 8 |
+  | 1 cánh xếp | 1 mảnh | 0, 1 | 8 |
+  | 2 một cánh | 1 mảnh, khung 5 ở hai chỗ | 0, 1, 1, 0 | 2 |
+
+  - Số "giữ" là byte `sqdv.f` mà `FxSheet` đọc chung trong `Extra` (byte cao). `sqfa.f(n)` (0xc17628) gọi `sqfa.h(sqdv.f)`; `sqfa.a_()` (0xc31af4, chạy mỗi tick) tăng `b`, khi `b ≥ a` thì `o + 1` và `b = 0`; hết bảng thì quay lại khi `sqdv.e` = 1. Mỗi ô bảng vì vậy giữ 8 tick (0,32 s); cánh vỗ một vòng 0,64 s.
+- **Động tác nào.** `sqlp.f(trạng thái)` (0x124b1e0) luôn gọi `sqew.b_(0)`, rồi `b_(1)` khi chạy (trạng thái 1), `b_(2)` khi chém (trạng thái 4). `sqew.b_(m)` (0xbebe34) chọn động tác `m` của `.fx` (`sqfa.b_` 0xc307d0) và đặt lại tick (`g(0)`).
+- **Khi nào ẩn.** `sqlp.a(sqcc)` (0x121f800) chỉ gắn `sqew` vào ba `sqci` `e` (đứng), `U` (chạy), `f` (chém). `V` (nhảy), `h` (rơi, chạm đất), `g` (thang) không có cánh, nên lúc ở trên không và trên thang cánh biến mất.
+- **Thứ tự và vị trí.** `sqci.a_(sql, x, y)` (0x951314) làm theo trình tự:
+  1. `w.e(sqfa.h)`: cờ lật của nhân vật.
+  2. `w.a_(g, x, y)`: vẽ cánh.
+  3. `sqci.b(g, x, y)`: năm lớp.
+  4. Hào quang `sqci.v`.
+
+  Cánh vì vậy nằm **sau thân**, cùng góc trên-trái khung. `sqdx.a` (0xb1053c) đặt mảnh ở `x + dx'/2`, `y + dy/2`, cỡ `w/2 × h/2`, với `dx' = lật ? 168 − dx − w : dx` (`sqdu.a(lật, rộng, dx, w)` 0xafe600). Lật cánh chính là lật cả khung 168.
+- **Tick.** `sqci.b_()` (0x950798) gọi `sqew.b_()` → `sqfa.a_()` một lần mỗi tick của `sqci` đang vẽ.
+- **Ở đâu khác.** `sqew.a(sqcc)` còn được gọi ở `sqbr.b`, `sqhe.a`, `sqiq.a`, `com.g.e.sqbo.f`, `sqca.a`, `sqfa.c` (hộp thoại thông tin, trong đó có Bản thân). Trong trận, `sqll.c` (0x11b2afc) gắn `sqew.f(ao)` và `sql.a(ap)` cho cả 6 `sqci` của người đánh và `sqnm`, nên **trận cũng có cánh**. Trận gọi `b_` với động tác nào thì chưa đọc.
+
+<a id="hào-quang"></a>
+
+### Hào quang (`trangBị[5]`)
+
+`trangBị[5]` (`sqcc.ap`) là kiểu hào quang `com.mh.sql`, dựng bằng `sql.a(ap)` (0x7019c4; null khi 0). Nó được gắn vào cả 6 `sqci` (`sqci.a(sql)`), kể cả lúc nhảy, rơi và leo thang.
+
+- Hàm dựng Java: kiểu 1 → phần `e = f(1)`; 2 → `f = f(2)`; 3 → `g = f(3)`; 4 → `g = f(3)` và `f = f(2)`.
+- `sql.f(n)` (0x6fc568): `sqdw.a(9109 + n)`, tức `.fx` 9110 / 9111 / 9112, ảnh 9101 / 9102 / 9103. Không có `.fx` thì dùng ảnh `aura_n.png` với bảng khung trong Java.
+- Mỗi `.fx` có một động tác: 15 bước, bảng 0…14, giữ 2 tick, lặp. `sql.b_()` (0x7003b4) tick `g`, `e`, `f` mỗi tick.
+- Vẽ `sql.a_` (0x6ff280): `g` → `e` → `f`, cùng một điểm. Hào quang vẽ **sau** năm lớp và sau hiệu ứng vũ khí. `sqci.a_` không gọi `e(lật)` cho nó, nên **hình không lật**. Chỉ điểm đặt đổi theo hướng:
+  - x = khung + `sqjp.a(lật ? 3 : 13)`. `sqjp.a(n)` (0x101feb4) = `floor(3n/2)` khi `sqjp.a()` đúng (`sqfe.n` và `sqk.b(sqk.b())`), giống `d(n)` của [neo bản đồ](#neo-trên-bản-đồ). Vậy x = khung + 19 hoặc + 4.
+  - y = khung + `L/3` = 27 (L = 81).
+
+<a id="thú-cưng"></a>
+
+### Thú cưng
+
+Gói `com.mh.z` (thẻ log "Pet"). Đọc được: [Đo code]
+
+- **Mã.** `sqq.a(int)` (0x20b8278) chỉ nhận 9300…9399 (`sqq.a/b` = 9300/9399). Vật phẩm loại 5 "Thú cưng" có `graphic` 9300 (Chồn nhỏ), 9301 (Dơi nhỏ), 9302 (Slime). Tệp: `pet_<mã>.png` + `pet_<mã>.pet` (`sqq.b/c`: "pet_" + mã + ".dat"/".pet"). Repo: `games/Assets/GameAssets/pets-wings/`.
+- **Gắn vào nhân vật.** `sqlp.h(mã)` (0x126ad50): `sqq.a(mã, u)`, rồi khi hợp lệ `sqlp.w = new z.sqa(mã, sqcc.e)`. `sqcc.e` là id người chơi, dùng làm hạt giống ngẫu nhiên của thú (`sqe.a(long, int)`).
+- **Tệp `.pet`** là JSON: `size` (bản ×1, ảnh ×2), `frames[]` gồm `x, y, w, h, ax, ay`, và `states` (nhóm idle, move, emote; `role` base, variant, sleep; `frames`, `hold`, `loop`; sự kiện `on` như `player_level_up`). Hằng của `z.sqy`: idle gap 75…200, sleepAfter 500.
+- **Vẽ** `z.sqg.a(sql, sqae, khung, x, y, lật)` (0x2096fb4). Góc trên-trái = (x − ax·s, y − ay·s), cỡ (w·s, h·s). Toạ độ ảnh chia cho `size`, nên dùng được cả ảnh ×2. Điểm neo (ax, ay) nằm đúng ở (x, y).
+- **Thông tin chủ.** `sqlp.h()` (0x1266db8) điền `sqlp.at` (`z.sqj`) mỗi tick rồi gọi `z.sqa.a(sqj)`:
+
+  | Trường `z.sqj` | Giá trị |
+  |---|---|
+  | `a` | `m.a + m.c/2` (giữa hitbox) |
+  | `b` | `m.c/2` = 12 |
+  | `c` | `m.b + m.d` (chân) |
+  | `d` | trạng thái |
+  | `e` | `sqlp.t` |
+  | `g` | `sqci.v() ≠ 2`: quay trái |
+  | `i`, `j` | `sqo.h`, `sqo.i` |
+- **Chỗ xuất hiện.** Chạy `z.sqi.a(sqj, sqp, Z)` (0x209dec0) trên nền phẳng: lần đầu thú đặt ở `chủ.a + 48` khi chủ quay trái, `− 48` khi quay phải, tức **sau lưng 48 đơn vị client**.
+  - y là mặt đất: `sqi.a(sqp, x, chân − 48, 12)` (0x20ac688) lấy ô đứng được cao nhất của hai cột x − 12 và x + 12, từ hàng của y trở xuống.
+  - "Đứng được" là bit 0x10 của lớp 2 (`sqo.a` 0x20b7524; `z.sqb.a(r, c)` → `sqss.c(r, c)`, đúng lưới va chạm).
+  - Hằng của thú (`sqi.a(n)` 0x209987c) đã ở đơn vị client: n khi `sqjp.a()` đúng, `floor(2n/3)` khi sai.
+- Unity: `PetSheet` (Core/Art), `PetPlacement` (Core/World), `PetView` trong [MapPlayers.cs](../../games/Assets/Games/Runtime/UI/Screens/World/MapPlayers.cs). Thú hiện ở chỗ xuất hiện, khung 0 của trạng thái `role` base (`stand0`). Mã thú: `CharacterRecord.pet`.
+
+<a id="thú-cưng-còn-mở"></a>
+
+**Còn mở (thú cưng)**
+
+- **Đi theo chủ.** Mô phỏng `sqi.a6` với chủ chạy xa thì thú đứng yên, cờ `sqi.i` bật. Bước đi thật nằm ở máy trạng thái `z.sqd` (0x207a61c, 0x2083fbc, 0x208ad64) và `z.sqa.a(sqj)` (0x206a3d4). Hàm này cần sổ định nghĩa `z.sqs`/`z.sqy` (nạp JSON qua `ExecutorService`), chưa dựng được trong giả lập. Unity để thú đứng ở chỗ xuất hiện, không đi theo.
+- **Tỉ lệ vẽ** `sqae.c/d` (từ `z.sqs.b(int, long)` → `sqv`). Unity đặt `PetSpec.Open.UnitsPerPetPixel` = 1 (một đơn vị `.pet` = một đơn vị client), chưa đọc được.
+- **Đơn vị `hold`, hướng lật** của khung, và cách chọn trạng thái idle/emote: chưa đọc. Unity vẽ khung 0 đứng yên, không lật.
+- **Gói báo thú cưng của người khác.** `s2c/1212` và đuôi mỗi mục `s2c/1263` mang số 9300…9302 ([09](events/09-players-chat.md#s2c-1212)), đúng dải mã thú. Nhưng hàm đọc gói gọi `sqlp.h(int)` chưa tìm ra. Lần sau: tìm hàm gọi `sqlp.h(I)V`, quét `com.mh.sqgb` và `com.mh.sqir` bằng `trace.sh`. Thú của chính mình: `sqlp.h()` gọi `h(sqq.b())`, mà `sqq.b()` trả hằng 0 (`sqq.d` private static final), nên nguồn thật ở chỗ khác.
+
+**Unity (cánh, hào quang)**
+
+- `CharacterLook.Wing`, `.Aura` (`WingMeta` = graphic + 99, `AuraMetas()`), lấy từ `CharacterRecord.wing/aura`.
+- `RigDecor` (Runtime/UI/Common) vẽ cánh trước lớp thân trong khung và hào quang sau cùng, bằng `FxView`.
+- Bộ đếm tick theo đúng `sqfa.a_` (`FxCounter`, `FxAction.Hold`).
+- Cánh ẩn ở động tác 3–5 (`WingSpec.Action`); hào quang không lật (`DecorLayout.AuraOffset`).
+- Tranh: `Resources/CharacterExtraArt.asset`.
+- Test: `DecorTests`.
+- Vì `CharacterRig` dùng chung, cánh hiện cả ở chân dung HUD, cửa sổ Bản thân và người đánh trong trận khi bản ghi có cánh. Trong trận, Unity dùng bảng động tác của bản đồ (0–2 có cánh), vì động tác cánh trong trận chưa đọc.
+
 ## Thứ tự vẽ
 
 **Màn tạo nhân vật (game 1.1.2):** thân → mặt → tóc → áo → kiếm, đúng thứ tự mảng `sqci.x`; kiếm vẽ cuối nên đè lên tay và chân. Bản đo ba lớp (mặt, tóc giả để trống) vẽ thân `x[0]` → áo `x[3]` → kiếm `x[4]`, tức game duyệt mảng theo chỉ số. [Đo] Unity vẽ theo thứ tự này từ 29/11.
@@ -665,9 +761,10 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
-- Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD của game có phải là `sqci` gắn `sqcc` không (Unity đang vẽ hiệu ứng ở đó); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác Unity chưa nối.
+- Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD của game có phải là `sqci` gắn `sqcc` không (Unity đang vẽ hiệu ứng ở đó); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác nay nối ở `PlayerView` (`HudPrefs.OtherWeaponFx`, [Người chơi khác](map-players.md)).
 - Danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.
 - Tên và thứ tự đầy đủ của các lựa chọn ngoại hình. 80 byte đầu của `s2c/8` xác nhận tóc nam 50100 tên “Ngố” và màu mặc định “Đen” có mã 100. Ghi chép ngày 20/11 có tên “Khôi Ngô”, chưa xác định được mã tấm. [Giải từng byte và đối chiếu các lựa chọn](character-creation-options.md)
+- Cánh và thú cưng: xem [Còn mở (thú cưng)](#thú-cưng-còn-mở); cánh trong trận dùng động tác nào.

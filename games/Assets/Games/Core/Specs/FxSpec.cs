@@ -4,5 +4,6 @@ namespace Games.Core.Specs
     public static class FxSpec
     {
         public const int FileVersion = 2;
+        public const int HoldShift = 8;
     }
 }

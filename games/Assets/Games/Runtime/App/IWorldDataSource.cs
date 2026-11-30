@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.World;
 using Games.UI.Screens;
 
 namespace Games
@@ -17,5 +18,6 @@ namespace Games
         void Sort(HudState s);
         string ClaimMail(HudState s, HudState.Mail m);
         string EnterRegion(HudState s, int region);
+        IPlayerFeed Players(MapData map);
     }
 }

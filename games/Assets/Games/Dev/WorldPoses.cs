@@ -44,6 +44,21 @@ namespace Games.Dev
             return body.State;
         }
 
+        public static void Run(WorldScreen screen, bool facingRight)
+        {
+            MapView view = screen.View;
+            CharacterRig hero = view?.Hero;
+            if (hero == null) return;
+            screen.Unfollow();
+            hero.FacingRight = facingRight;
+            hero.Play(MotionSpec.RunMotion, MotionSpec.RunSteps);
+            view.Layout();
+        }
+
+        public static void SetPlayers(int count) => MockPlayers.Count = count;
+
+        public static int PlayerCount(WorldScreen screen) => screen.View?.Players?.Players.Count ?? 0;
+
         public static int SwitchTarget(WorldScreen screen) => screen.View != null ? screen.View.SwitchTarget() : -1;
     }
 }

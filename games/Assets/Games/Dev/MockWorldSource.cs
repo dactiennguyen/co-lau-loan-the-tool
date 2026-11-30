@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.World;
 using Games.UI.Screens;
 using UnityEngine;
 
@@ -21,5 +22,6 @@ namespace Games.Dev
         public void Sort(HudState s) => MockWorld.Sort(s);
         public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
         public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
+        public IPlayerFeed Players(MapData map) => MockPlayers.Count > 0 ? new MockPlayers(map) : null;
     }
 }

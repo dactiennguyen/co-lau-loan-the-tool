@@ -9,6 +9,17 @@ namespace Games.Core.Art
         public int Hat, Clothing, Weapon;
         public int Hair, Face;
         public int WeaponLevel, WeaponElement;
+        public int Wing, Aura;
+
+        public int WingMeta => Wing != WingSpec.None ? Wing + WingSpec.MetaOffset : 0;
+
+        public int[] AuraMetas()
+        {
+            int[] parts = AuraSpec.Parts(Aura);
+            var metas = new int[parts.Length];
+            for (int i = 0; i < parts.Length; i++) metas[i] = AuraSpec.MetaBase + parts[i];
+            return metas;
+        }
 
         public int FxCode(bool enabled = true) => WeaponFx.Code(WeaponLevel, WeaponElement, enabled);
 

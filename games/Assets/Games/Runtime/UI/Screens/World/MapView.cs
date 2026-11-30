@@ -23,6 +23,7 @@ namespace Games.UI.Screens
         readonly Image _sky;
         readonly CharacterRig _hero;
         public readonly MapEntityLayer Entities;
+        public readonly MapPlayerLayer Players;
 
         public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt)
         {
@@ -60,6 +61,7 @@ namespace Games.UI.Screens
             }
 
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
+            Players = new MapPlayerLayer(_world, map, WorldData.Source?.Players(map), HudStageSpec.Scale);
 
             Feet = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
             if (layout != null)
@@ -82,6 +84,8 @@ namespace Games.UI.Screens
         {
             _hero?.Show(character, options);
             _hero?.ShowLabel(character.name, true, character.clan);
+            Players.Options = options;
+            Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight);
             if (Entities != null) Entities.PlayerLevel = character.level;
         }
 
@@ -201,6 +205,7 @@ namespace Games.UI.Screens
             _world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
             _stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
             Entities?.Update(GameTicker.TickAt(GameClock.Time));
+            Players?.Update((long)(GameClock.UnscaledTimeAsDouble * 1000));
             UpdateTarget();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             _sky.enabled = band > 0;

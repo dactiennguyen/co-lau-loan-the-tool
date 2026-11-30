@@ -31,6 +31,8 @@ namespace Games.EditorTools
             (MapPlace.Portal, 1013, "Lạc Cốc", 4976, 368), (MapPlace.Portal, 1015, "Vân Sơn", 4976, 688),
         };
 
+        static bool _selfOpened;
+
         public static string MapsDir() =>
             Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : Path.GetFullPath("../game-server/data/maps");
 
@@ -76,10 +78,31 @@ namespace Games.EditorTools
             if (values.TryGetValue("plus", out float plus)) app.Character.weaponLevel = (int)plus;
             if (values.TryGetValue("wel", out float wel)) app.Character.weaponElement = (int)wel;
             if (values.TryGetValue("tag", out float tag)) app.Character.clan = new ClanTag { id = 1, name = "SuQuanA", icon = (int)tag };
+            if (values.TryGetValue("wing", out float wing)) app.Character.wing = (int)wing;
+            if (values.TryGetValue("aura", out float aura)) app.Character.aura = (int)aura;
+            if (values.TryGetValue("pet", out float pet)) app.Character.pet = (int)pet;
+            Games.Dev.WorldPoses.SetPlayers(values.TryGetValue("players", out float players) ? (int)players : 0);
             WorldScreen screen = app.Get<WorldScreen>();
+            if (_selfOpened)
+            {
+                ((WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen)).CloseAll();
+                _selfOpened = false;
+            }
             screen.Enter(MapPacket.Write(map));
             screen.LookAt(values.ContainsKey("cx") && values.ContainsKey("cy") ? new Vector2(values["cx"], values["cy"]) : (Vector2?)null);
             app.Show<WorldScreen>();
+            if (values.TryGetValue("run", out float run))
+            {
+                await Task.Delay(100);
+                Games.Dev.WorldPoses.Run(screen, run > 0);
+            }
+            if (values.TryGetValue("self", out float self) && self != 0)
+            {
+                await Task.Delay(100);
+                var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+                hud.Open("self");
+                _selfOpened = true;
+            }
             return true;
         }
     }
