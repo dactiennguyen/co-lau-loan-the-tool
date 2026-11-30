@@ -68,7 +68,7 @@ namespace Games.UI.Screens
             }
 
             RectTransform buttons = UiKit.Stretch(UiKit.Node("Buttons", root));
-            Button exit = BottomButton(buttons, "Exit", "Thoát", () => App.Show<ServerSelectScreen>());
+            Button exit = BottomButton(buttons, "Exit", "Thoát", App.Logout);
             UiKit.Corner((RectTransform)exit.transform, Vector2.zero, Spec.ButtonSize, new Vector2(Spec.ExitLeft, Spec.ButtonBottom));
             enterButton = BottomButton(buttons, "Enter", "Vào game", Create);
             UiKit.Corner((RectTransform)enterButton.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(0, Spec.ButtonBottom));
@@ -89,7 +89,7 @@ namespace Games.UI.Screens
             Image close = UiKit.Image("Close", form, art != null && art.close != null ? Color.white : Theme.danger,
                 art != null && art.close != null ? art.close : UiKit.Circle);
             UiKit.Place(close.rectTransform, Spec.Close);
-            close.gameObject.AddComponent<Button>().onClick.AddListener(() => App.Show<ServerSelectScreen>());
+            close.gameObject.AddComponent<Button>().onClick.AddListener(App.Logout);
 
             InputStyle style = InputStyle.Default();
             if (art != null && art.input != null)

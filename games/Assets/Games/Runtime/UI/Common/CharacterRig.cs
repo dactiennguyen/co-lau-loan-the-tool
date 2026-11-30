@@ -167,14 +167,14 @@ namespace Games.UI
             this.motion = motion;
             table = steps;
             this.loop = loop;
-            startedAt = Time.unscaledTimeAsDouble;
+            startedAt = GameClock.UnscaledTimeAsDouble;
             step = -1;
             Animate();
         }
 
         void Animate()
         {
-            int next = CharacterMotion.Step(table, Time.unscaledTimeAsDouble - startedAt, loop);
+            int next = CharacterMotion.Step(table, GameClock.UnscaledTimeAsDouble - startedAt, loop);
             if (next != step)
             {
                 step = next;
@@ -182,7 +182,7 @@ namespace Games.UI
             }
             else if (fx != null && fxCode != 0)
             {
-                double t = Time.unscaledTimeAsDouble;
+                double t = GameClock.UnscaledTimeAsDouble;
                 int frame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
                 if (frame != fxFrame) PlaceFx(step);
             }
@@ -207,7 +207,7 @@ namespace Games.UI
         void PlaceFx(int s)
         {
             if (fx == null) return;
-            double t = Time.unscaledTimeAsDouble;
+            double t = GameClock.UnscaledTimeAsDouble;
             fxFrame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
             Part p = parts[CharacterRigSpec.WeaponSlot];
             Sprite[] steps = p != null && motion < p.sprites.Length ? p.sprites[motion] : null;
@@ -330,7 +330,9 @@ namespace Games.UI
         sealed class Ticker : MonoBehaviour
         {
             public System.Action tick, dispose;
-            void Update() => tick?.Invoke();
+            void OnEnable() => GameTicker.Main.Add(TickPhase.Fx, Tick);
+            void OnDisable() => GameTicker.Main.Remove(TickPhase.Fx, Tick);
+            void Tick() => tick?.Invoke();
             void OnDestroy() => dispose?.Invoke();
         }
     }

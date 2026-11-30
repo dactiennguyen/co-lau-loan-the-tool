@@ -12,12 +12,12 @@ namespace Games.UI
         float started;
 
         void Awake() => image = GetComponent<Image>();
-        void OnEnable() => started = Time.unscaledTime;
+        void OnEnable() => started = GameClock.UnscaledTime;
 
         void Update()
         {
             if (image == null || frames.Length == 0) return;
-            int i = (int)((Time.unscaledTime - started) / Mathf.Max(UiKitSpec.Frames.MinSeconds, seconds)) % frames.Length;
+            int i = (int)((GameClock.UnscaledTime - started) / Mathf.Max(UiKitSpec.Frames.MinSeconds, seconds)) % frames.Length;
             if (image.sprite != frames[i]) image.sprite = frames[i];
         }
     }

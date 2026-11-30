@@ -218,7 +218,7 @@ namespace Games.UI.Screens
         void Update()
         {
             if (t >= 1) return;
-            t = Mathf.Min(1, t + Time.unscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
+            t = Mathf.Min(1, t + GameClock.UnscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
             rt.anchoredPosition = Vector2.Lerp(from, to, t);
         }
     }

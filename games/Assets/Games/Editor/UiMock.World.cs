@@ -63,7 +63,6 @@ namespace Games.EditorTools
                 foreach (var p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
 
             await SignIn(app, auth);
-            app.Server = app.Servers[0];
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
             if (values.TryGetValue("gender", out float g)) app.Character.appearance.gender = (int)g;
             if (values.TryGetValue("face", out float fc)) app.Character.appearance.face = (int)fc;

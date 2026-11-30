@@ -20,11 +20,12 @@ namespace Games.EditorTools
     {
         const string Pending = "UiMock.Pending", StartedPlay = "UiMock.StartedPlay", Deadline = "UiMock.Deadline";
         const double BatchTimeout = 600;
+        const double FrozenSeconds = 100;
         static bool running;
         static double readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "register", "server", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
+            { "splash", "login", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
 
         static UiMock()
         {
@@ -98,7 +99,7 @@ namespace Games.EditorTools
                 if (x == "all")
                 {
                     list.AddRange(Screens);
-                    var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "ServerSelectScreen", "CharacterCreateScreen", "LobbyScreen", "WorldScreen" };
+                    var scripted = new HashSet<string> { "SplashScreen", "LoginScreen", "RegisterScreen", "CharacterCreateScreen", "LobbyScreen", "WorldScreen" };
                     list.AddRange(ScreenTypes().Select(t => t.Name).Where(n => !scripted.Contains(n)));
                 }
                 else list.Add(x);
@@ -113,17 +114,15 @@ namespace Games.EditorTools
             Vector2Int size = Size();
             var report = new StringBuilder();
             int failures = 0;
-            var auth = typeof(GameApp).GetProperty("Auth");
-            object previousAuth = auth.GetValue(app);
+            IAuthService previousAuth = app.Services.Auth;
             Session previousSession = app.Session;
-            ServerInfo previousServer = app.Server;
             CharacterRecord previousCharacter = app.Character;
-            bool rememberBefore = GameApp.Prefs.Remember;
-            string userBefore = GameApp.Prefs.LastUser, serverBefore = GameApp.Prefs.LastServer;
+            bool rememberBefore = AppPrefs.Remember;
+            string userBefore = AppPrefs.LastUser;
             try
             {
                 var local = new LocalAuthService(new MemoryAccountStore(), 0) { Relaxed = true };
-                auth.SetValue(app, local);
+                app.Services.Auth = local;
                 if (Environment.GetEnvironmentVariable("CLLT_MOCK_SCREENS") == "list")
                 {
                     report.AppendLine("Scenarios: " + string.Join(", ", Screens));
@@ -133,6 +132,7 @@ namespace Games.EditorTools
                 {
                     try
                     {
+                        GameClock.Freeze(FrozenSeconds);
                         if (!await Stage(app, local, name)) throw new ArgumentException("Không có màn " + name + ". Có: " + string.Join(", ", Screens));
                         await Task.Delay(400);
                         string file = Path.Combine(output, name.Replace(':', '_').Replace('+', '_').Replace('=', '-') + ".png");
@@ -149,14 +149,13 @@ namespace Games.EditorTools
             }
             finally
             {
-                auth.SetValue(app, previousAuth);
+                GameClock.Unfreeze();
+                app.Services.Auth = previousAuth;
                 app.Session = previousSession;
-                app.Server = previousServer;
                 app.Character = previousCharacter;
                 MockWorld.Enabled = true;
-                GameApp.Prefs.Remember = rememberBefore;
-                GameApp.Prefs.LastUser = userBefore;
-                GameApp.Prefs.LastServer = serverBefore;
+                AppPrefs.Remember = rememberBefore;
+                AppPrefs.LastUser = userBefore;
                 try { app.Show<LoginScreen>(); } catch (Exception ex) { Debug.LogException(ex); }
                 report.AppendLine(failures == 0 ? "ALL SCREENS CAPTURED" : $"{failures} SCREEN(S) FAILED");
                 File.WriteAllText(Path.Combine(output, "mock.txt"), report.ToString());
@@ -187,16 +186,11 @@ namespace Games.EditorTools
                     Click(Find<Button>(login.Root, "LoginPanel/ToRegister"));
                     return true;
                 }
-                case "server":
-                    await SignIn(app, auth);
-                    app.Show<ServerSelectScreen>();
-                    return true;
                 case "create":
                 case "create-female":
                 case "create-colors":
                 {
                     await SignIn(app, auth);
-                    app.Server = app.Servers[0];
                     app.Character = null;
                     CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
                     Transform form = screen.Root.Find("Form");
@@ -213,17 +207,16 @@ namespace Games.EditorTools
                 }
                 case "lobby":
                     await SignIn(app, auth);
-                    app.Server = app.Servers[0];
                     app.Character = new CharacterRecord { name = "testchar", level = 1, serverId = app.Server.id, element = 1 };
                     app.Show<LobbyScreen>();
                     return true;
                 case "enter":
                 {
                     await SignIn(app, auth);
-                    var c = new CharacterRecord { name = "testchar", level = 15, serverId = app.Servers[0].id, element = 1 };
+                    var c = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
                     if (!(await auth.Characters(app.Session)).Exists(x => x.serverId == c.serverId))
                         await auth.CreateCharacter(app.Session, c);
-                    await app.EnterGame(app.Servers[0]);
+                    await app.EnterGame();
                     if (!(app.Get<WorldScreen>().Root.gameObject.activeSelf)) throw new InvalidOperationException("EnterGame không vào bản đồ");
                     return true;
                 }
@@ -246,7 +239,6 @@ namespace Games.EditorTools
                     Type type = ScreenTypes().FirstOrDefault(t => t.Name == name);
                     if (type == null) return false;
                     await SignIn(app, auth);
-                    app.Server = app.Servers[0];
                     app.Character ??= new CharacterRecord { name = "testchar", level = 1, serverId = app.Server.id, element = 1 };
                     typeof(GameApp).GetMethod(nameof(GameApp.Show)).MakeGenericMethod(type).Invoke(app, null);
                     return true;

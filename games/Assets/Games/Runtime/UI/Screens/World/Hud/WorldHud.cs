@@ -179,10 +179,10 @@ namespace Games.UI.Screens
 
             void Update()
             {
-                float dt = Mathf.Max(Time.unscaledDeltaTime, Spec.FpsMinDelta);
+                float dt = Mathf.Max(GameClock.FpsDeltaTime, Spec.FpsMinDelta);
                 smoothed = Mathf.Lerp(smoothed, 1f / dt, Spec.FpsSmoothing);
-                if (Time.unscaledTime < next) return;
-                next = Time.unscaledTime + Spec.FpsInterval;
+                if (GameClock.WallTime < next) return;
+                next = GameClock.WallTime + Spec.FpsInterval;
                 hud?.Tick(smoothed);
             }
         }

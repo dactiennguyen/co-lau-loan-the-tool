@@ -181,7 +181,7 @@ namespace Games.UI
 
         void Update()
         {
-            age += Time.unscaledDeltaTime;
+            age += GameClock.UnscaledDeltaTime;
             group.alpha = Mathf.Clamp01(Mathf.Min(age / ToastSpec.Fade, (seconds + ToastSpec.Fade - age) / ToastSpec.Fade));
             if (age >= seconds + ToastSpec.Fade) Destroy(gameObject);
         }
@@ -203,6 +203,6 @@ namespace Games.UI
             if (this != null) Destroy(gameObject);
         }
 
-        void Update() => spinner.Rotate(0, 0, DialogSpec.Loading.DegreesPerSecond * Time.unscaledDeltaTime);
+        void Update() => spinner.Rotate(0, 0, DialogSpec.Loading.DegreesPerSecond * GameClock.UnscaledDeltaTime);
     }
 }

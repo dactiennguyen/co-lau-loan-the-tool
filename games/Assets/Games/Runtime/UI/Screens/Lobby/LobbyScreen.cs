@@ -32,7 +32,6 @@ namespace Games.UI.Screens
             UiKit.Button("Map", card, "Vào bản đồ", () => App.Show<WorldScreen>());
             UiKit.Button("Battle", card, "Đánh thử (sắp có)", null).interactable = false;
             RectTransform row = UiKit.Row("Row", card, Spec.RowSpacing, Spec.RowHeight);
-            UiKit.Button("Servers", row, "Đổi máy chủ", () => App.Show<ServerSelectScreen>(), false);
             UiKit.Button("Logout", row, "Đăng xuất", () => App.Logout(), false);
         }
 
@@ -40,9 +39,9 @@ namespace Games.UI.Screens
         {
             CharacterRecord c = App.Character;
             string element = CharacterOptionSet.ElementName(c.element);
-            who.text = $"{c.name}   ·   Cấp {c.level}" + (element.Length > 0 ? $"   ·   Hệ {element}" : "") + $"   ·   {App.Server?.name}";
+            who.text = $"{c.name}   ·   Cấp {c.level}" + (element.Length > 0 ? $"   ·   Hệ {element}" : "") + $"   ·   {App.Server.name}";
             string owner = string.IsNullOrEmpty(App.Session.FullName) ? "" : $" ({App.Session.FullName})";
-            info.text = $"Tài khoản: {App.Session.Username}{owner}\nMáy chủ: {App.Server?.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
+            info.text = $"Tài khoản: {App.Session.Username}{owner}\nMáy chủ: {App.Server.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
                         "Đây là sảnh chờ. Vào bản đồ để xem Làng Thanh Khê (chưa nối server); trận đấu nối vào ở bước sau.";
             preview.Show(c.appearance, App.CharacterOptions);
         }

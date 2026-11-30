@@ -124,11 +124,13 @@ Add a row whenever a new screen's class is found.
 
 - Runs `Games.EditorTools.UiMock.Batch` ([UiMock.cs](../../../games/Assets/Games/Editor/UiMock.cs)) in Unity batch mode,
   1–3 minutes. Output: `<screen>.png`, `mock.txt` (OK/FAIL per screen), `unity.log`.
+- **Repeatable renders:** UiMock calls `GameClock.Freeze` before each scenario, so absolute time is fixed (character,
+  mob, NPC and weapon-glow frames, mob walk steps, day/night tint, FPS text); frame deltas still run so toasts and slide-ins finish.
 - **Every screen can be mocked:** a screen with no scenario is shown by its class name (e.g. `LobbyScreen`)
-  after a fake login, server and character. When a screen needs data or clicks to reach a state (a filled
+  after a fake login and character (the game has one server, `AppSpec.Server`). When a screen needs data or clicks to reach a state (a filled
   list, a popup, a selected tab, a battle), add a scenario: a `case "name":` in `UiMock.Stage` that sets
-  the fake data on `GameApp`, calls `app.Show<TheScreen>()` and clicks with `Click(Find<Button>(root, "Path"))`.
-  Then add the name to `UiMock.Screens`. Current scenarios: `splash, login, register, server, create,
+  the fake data on `GameApp` (`app.Session`, `app.Character`, `app.Services.Auth`), calls `app.Show<TheScreen>()` and clicks with `Click(Find<Button>(root, "Path"))`.
+  Then add the name to `UiMock.Screens`. Current scenarios: `splash, login, register, create,
   create-female, create-colors, lobby, enter, world, world-female` (`enter` = press Đăng nhập with a character: straight into the map, the built-in `Resources/OfflineMap.bytes` while no server; `world-female` stands the character where the M1
   screenshot `captures/a1-2026-10-31/screens/s0s.png` has it, for `compare.py`). Any map and camera:
   `world:M8+cx=6132+cy=84+x=4704+y=240+gender=1` (camera top-left in client units, character in server units).

@@ -37,11 +37,11 @@ namespace Games.UI.Screens
             UiKit.Center(status.rectTransform, Spec.StatusSize, Spec.StatusOffset);
         }
 
-        public override void OnShow() => started = Time.time;
+        public override void OnShow() => started = GameClock.Time;
 
         protected override void Update()
         {
-            float p = Mathf.Clamp01((Time.time - started) / Spec.Duration);
+            float p = Mathf.Clamp01((GameClock.Time - started) / Spec.Duration);
             fill.rectTransform.anchorMax = new Vector2(p, 1);
             status.text = p < Spec.LoadingDataUntil ? "Đang tải dữ liệu…" : p < 1 ? "Đang kết nối…" : "Xong";
             if (p >= 1) App.Show<LoginScreen>();

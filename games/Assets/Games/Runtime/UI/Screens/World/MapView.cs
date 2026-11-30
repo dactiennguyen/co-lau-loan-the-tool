@@ -42,7 +42,7 @@ namespace Games.UI.Screens
 
             far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
             near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
-            SetBackdropTint(DayNight.BackdropTint(System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), HudPrefs.TimeOfDay, true));
+            SetBackdropTint(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, true));
 
             world = UiKit.Node("World", viewport);
             world.anchorMin = world.anchorMax = world.pivot = new Vector2(0, 1);
@@ -200,7 +200,7 @@ namespace Games.UI.Screens
             Vector2 view = viewport.rect.size / HudStageSpec.Scale;
             world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
             stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
-            Entities?.Update(Time.time);
+            Entities?.Update(GameTicker.TickAt(GameClock.Time));
             UpdateTarget();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             sky.enabled = band > 0;

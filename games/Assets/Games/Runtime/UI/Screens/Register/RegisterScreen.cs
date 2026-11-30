@@ -119,7 +119,7 @@ namespace Games.UI.Screens
         {
             var label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", art.bold, Spec.InputFont, Color.black, TextAnchor.MiddleLeft);
             UiKit.Place(label.rectTransform, Spec.BirthLabel);
-            thisYear = DateTime.Now.Year;
+            thisYear = GameClock.LocalNow.Year;
             day = Choice(panel, "BirthDay", Spec.BirthDay);
             month = Choice(panel, "BirthMonth", Spec.BirthMonth);
             year = Choice(panel, "BirthYear", Spec.BirthYear);
@@ -280,7 +280,7 @@ namespace Games.UI.Screens
                 return;
             }
             App.Session = r.Session;
-            GameApp.Prefs.LastUser = r.Session.Username;
+            AppPrefs.LastUser = r.Session.Username;
             await App.EnterGame();
         }
     }

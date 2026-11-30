@@ -63,7 +63,7 @@ namespace Games.Controls
         public static bool Pressed(GameAction action)
         {
             if (!Enabled) return false;
-            bool button = latch.Pressed((int)action, Time.frameCount);
+            bool button = latch.Pressed((int)action, GameClock.FrameCount);
             if (button) return true;
             if (!KeysOn || !Keys.TryGetValue(action, out KeyCode[] keys)) return false;
             foreach (KeyCode k in keys)

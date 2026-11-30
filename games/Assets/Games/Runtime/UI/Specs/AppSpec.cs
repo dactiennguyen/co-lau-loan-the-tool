@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using Games.Core.Auth;
-
 namespace Games.UI.Specs
 {
     // docs/app/code-sources.md#runtimeappgameappcs
@@ -12,19 +9,22 @@ namespace Games.UI.Specs
         public const int TargetFrameRate = 60;
         public const string AccountsFile = "accounts.json";
 
-        public static List<ServerInfo> Servers() => new List<ServerInfo>
+        public static class Server
         {
-            new ServerInfo { id = "s1", name = "Máy chủ 1", load = 2 },
-            new ServerInfo { id = "s2", name = "Máy chủ 2", load = 1 },
-            new ServerInfo { id = "s3", name = "Máy chủ 3", load = 1, isNew = true },
-            new ServerInfo { id = "s0", name = "Máy chủ bảo trì", load = 0 },
-        };
+            public const string Id = "s1";
+            public const string Name = "Máy chủ 1";
+        }
 
         public static class Prefs
         {
             public const string Remember = "remember";
             public const string LastUser = "lastUser";
-            public const string LastServer = "lastServer";
+        }
+
+        public static class Freeze
+        {
+            public const long UtcMs = 1796018400000;
+            public const float FrameSeconds = 1f / TargetFrameRate;
         }
     }
 }

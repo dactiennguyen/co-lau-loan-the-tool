@@ -52,6 +52,7 @@ namespace Games.UI.Screens
 
         public override void OnShow()
         {
+            Listen();
             if (pending == null && view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
                 pending = MapPacket.Read(offline.bytes);
             if (pending != null) Open();
@@ -83,28 +84,56 @@ namespace Games.UI.Screens
             else view.Follow();
         }
 
-        protected override void Update()
+        public override void OnHide()
         {
-            if (view == null) return;
-            if (free)
-            {
-                view.Layout();
-                SyncTarget();
-                return;
-            }
+            GameTicker t = GameTicker.Main;
+            t.Remove(TickPhase.Input, LatchInput);
+            t.Remove(TickPhase.Hero, StepHero);
+            t.Remove(TickPhase.Mobs, StepMobs);
+            t.Remove(TickPhase.Fx, Present);
+        }
+
+        void Listen()
+        {
+            GameTicker t = GameTicker.Main;
+            t.Add(TickPhase.Input, LatchInput);
+            t.Add(TickPhase.Hero, StepHero);
+            t.Add(TickPhase.Mobs, StepMobs);
+            t.Add(TickPhase.Fx, Present);
+        }
+
+        int moveDir, moveVertical;
+        bool moveJump, moveUpHeld;
+
+        void LatchInput()
+        {
+            if (view == null || free) return;
             bool busy = hud.WindowOpen || (view.Entities?.Dialog?.Open ?? false);
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             stickSector = StickSectors.Sector(move.x, move.y, stickSector, WorldScreenSpec.StickDead);
             int keys = StickSectors.Keys(stickSector);
-            int dir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
+            moveDir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
             bool up = (keys & StickSpec.Up) != 0;
-            int vertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
-            bool jump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
+            moveVertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
+            moveJump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
             stickUp = up;
-            bool upHeld = !busy && (up || GameInput.Held(GameAction.Jump));
+            moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump));
             if (!busy && GameInput.Pressed(GameAction.Attack)) view.Attack();
-            view.Move(Time.deltaTime, dir, vertical, jump, upHeld);
-            view.Follow();
+        }
+
+        void StepHero()
+        {
+            if (view == null || free) return;
+            view.Move(GameTicker.Main.Delta, moveDir, moveVertical, moveJump, moveUpHeld);
+        }
+
+        void StepMobs() => view?.Entities?.Update(GameTicker.Main.Tick);
+
+        void Present()
+        {
+            if (view == null) return;
+            if (free) view.Layout();
+            else view.Follow();
             SyncTarget();
         }
     }

@@ -229,7 +229,5 @@ namespace Games.Core.Auth
     {
         public string id = "";
         public string name = "";
-        public int load = 1;
-        public bool isNew;
     }
 }

@@ -19,7 +19,6 @@ namespace Games.EditorTools
         static async Task<bool> CreateWith(GameApp app, LocalAuthService auth, string spec)
         {
             await SignIn(app, auth);
-            app.Server = app.Servers[0];
             app.Character = null;
             CharacterCreateScreen screen = app.Show<CharacterCreateScreen>();
             screen.OnShow();

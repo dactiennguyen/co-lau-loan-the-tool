@@ -74,9 +74,8 @@ namespace Games.UI.Screens
             }
         }
 
-        public void Update(float now)
+        public void Update(long t)
         {
-            long t = (long)Mathf.Floor(now / PhysicsSpec.Tick);
             if (t == tick) return;
             long steps = tick < 0 ? 0 : System.Math.Min(t - tick, MapEntityViewSpec.Ticks.MaxPerUpdate);
             tick = t;

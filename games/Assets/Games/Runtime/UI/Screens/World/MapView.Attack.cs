@@ -97,7 +97,7 @@ namespace Games.UI.Screens
             FightStarted?.Invoke(index);
         }
 
-        public void EndFightAfter(float seconds) => fightUntil = Time.unscaledTime + seconds;
+        public void EndFightAfter(float seconds) => fightUntil = GameClock.UnscaledTime + seconds;
 
         public void EndFight()
         {
@@ -109,7 +109,7 @@ namespace Games.UI.Screens
 
         void UpdateTarget()
         {
-            if (Fighting >= 0 && Time.unscaledTime >= fightUntil) EndFight();
+            if (Fighting >= 0 && GameClock.UnscaledTime >= fightUntil) EndFight();
             CheckAttackHit();
             if (Body != null && Entities != null && Fighting < 0 && !manualTarget)
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);

@@ -29,7 +29,7 @@ namespace Games.UI.Screens
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
             username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
             password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
-            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", GameApp.Prefs.Remember);
+            remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", AppPrefs.Remember);
             UiKit.Place((RectTransform)remember.transform, LoginScreenSpec.Remember);
             message = Message(panel);
             UiKit.Place(message.rectTransform, LoginScreenSpec.Message);
@@ -44,13 +44,13 @@ namespace Games.UI.Screens
             Say(message, "");
             ShowServer();
             password.text = "";
-            if (GameApp.Prefs.Remember && string.IsNullOrEmpty(username.text)) username.text = GameApp.Prefs.LastUser;
+            if (AppPrefs.Remember && string.IsNullOrEmpty(username.text)) username.text = AppPrefs.LastUser;
             Focus(string.IsNullOrEmpty(username.text) ? username : password);
         }
 
         protected override void Update()
         {
-            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
+            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(GameClock.FpsSmoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
         }
 
         async void Submit()
@@ -73,8 +73,8 @@ namespace Games.UI.Screens
                 Focus(password);
                 return;
             }
-            GameApp.Prefs.Remember = remember.isOn;
-            GameApp.Prefs.LastUser = remember.isOn ? r.Session.Username : "";
+            AppPrefs.Remember = remember.isOn;
+            AppPrefs.LastUser = remember.isOn ? r.Session.Username : "";
             App.Session = r.Session;
             await App.EnterGame();
         }

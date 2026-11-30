@@ -1,7 +1,7 @@
 {
   "name": "Games.Tests.EditMode",
   "rootNamespace": "Games.Tests",
-  "references": ["Games.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Games.Core", "Games.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

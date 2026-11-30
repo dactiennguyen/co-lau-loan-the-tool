@@ -193,7 +193,7 @@ Màu chữ đo được [Đo-ảnh]:
 
 - **Mở từ:** Menu → Sứ quân (id 12). Remake: `HudWindows.Clan(tab)`.
 - **Mock:** `hud-clan` (chưa vào sứ quân, chưa có ảnh), `hud-clan-member` (so p13), `hud-clan-activity` (p13-suquan-hoatdong),
-  `hud-clan-members` (p13-suquan-thanhvien), `hud-clan-log` (p13-suquan-nhatky). Dữ liệu giả `HudWindows.DemoClan`, tên là chỗ giữ chỗ.
+  `hud-clan-members` (p13-suquan-thanhvien), `hud-clan-log` (p13-suquan-nhatky). Dữ liệu giả `MockClan.Fill` (`Dev/MockClan.cs`), tên là chỗ giữ chỗ.
 - **Khung:** 274,1…792,6 × 12,5…476,5; nội dung lùi 24,9, rộng 470,4 [Đo-ảnh p13].
 - **Tab** của thành viên thường: **"Tổng quan", "Hoạt động", "Thành viên", "Nhật ký"**, 113,3 × 30,5, bước 118,2, từ (24,9; 50,3)
   [Đo-ảnh]. Tab "Đơn xin" không có ở tài khoản thành viên (Frida treewalk 30/11); ai thấy tab này: CÒN MỞ.
@@ -403,7 +403,7 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
 ## Bố cục đọc lúc chạy (treewalk.js, 30/11) — thay các số đo ảnh ở trên
 
 Luật 30/11: số nào không đọc từ code hay từ game đang chạy thì là "Còn mở", không suy luận. Các mục nhóm A ở trên có số đo ảnh;
-những số dưới đây thay chúng, và mã (`HudWindowsA.cs`, `HudSettingsWindow.cs`, `HudWindows.Dialog`) đã theo các số này.
+những số dưới đây thay chúng, và mã (các cửa sổ nhóm A trong `Hud/Windows/*Window.cs`, `Hud/Windows/SettingsWindow.cs`, `HudWindows.Dialog`) đã theo các số này.
 
 **Cách đọc.** Có ba script, đều trong `.claude/skills/mock-ui/scripts/frida/`, đều chỉ đọc:
 - `treewalk.js` đi cả cây scene2d. Mỗi actor ghi lớp, hộp trên stage, chữ, font và màu Label, drawable (lớp, inset 9 mảnh, cỡ vùng ảnh),
@@ -534,7 +534,7 @@ Hai cột cuối là dữ liệu server của lần đọc này, không phải h
 | Chạm | `sqcb.clicked` bỏ qua khi ScrollPane đang kéo/lia/trượt, rồi gọi `sqby.c(i)`: `sqbx.a(i, u, v)` trả 1 khi chạm vùng khác (chọn: `a(i)`), 2 khi chạm lại vùng đang chọn mà vùng không khoá (vào thành: `sqaq.f(i)`) | trace `sqcb_clicked`, `a19_static`, `c13_i`, disasm `bx_a6_IIZ` |
 | Nút "Vào thành" | `sqe.b("Vào thành", "blue-bd-2-16")`, `(round(W/2 − 70), 10, 140, 42)` = (464, 10). NinePatch lề 14 bốn phía: up 124 × 40, down 105 × 40, disabled 104 × 40. Chữ chelthmbd16 trắng, căn giữa. `setDisabled(!sqbx.a(u, v))`: tắt khi vùng đang chọn khoá (hoặc ngoài 0…16). Bấm → `sqby.a()` → `sqaq.f(u)` → `sqkm.f` gửi `c2s/13 ("M99", u)` | jadx sqby; trace `c12`, `a9`, `km_f7`, `bx_a5_IZ`; Frida dis = false với Thanh Khê, true với Cổ Phong |
 
-### So với remake (`HudPanels.WorldMap` + hằng ở `Runtime/UI/Specs/HudWorldMapSpec.cs`, màu `HudColorSpec.WorldSand`)
+### So với remake (`WorldMapWindow` ở `Hud/Windows/WorldMapWindow.cs` + hằng ở `Runtime/UI/Specs/HudWorldMapSpec.cs`, màu `HudColorSpec.WorldSand`)
 
 1. Nền: remake dùng màu cát E9D2A0. Game vẽ `unclassified/mm.png` 1080 × 720 trong ScrollRect cuộn hai chiều (content 1080 × 720, khung 1068 × 500),
    phía sau là bản thu nhỏ mờ của chính ảnh đó, màu 666666, fill.
@@ -580,7 +580,7 @@ Hai cột cuối là dữ liệu server của lần đọc này, không phải h
 | Phải hàng 3 | Dây Chuyền Chữ Thập (mã 711, icon 311) | 9 Dây chuyền |
 
 Thứ tự đúng là: trái Nón, Áo, Giày, Tóc, Huy hiệu; phải Vũ khí, Nhẫn, Dây chuyền, Cánh, Thú. Các ô trống thấy trên ảnh (tóc,
-huy hiệu, cánh, thú) khớp ảnh chờ. Mã trong `HudSelfWindow.cs` (`EquipLeft = {0, 1, 8, 2, 3}`, `EquipRight = {4, 5, 9, 6, 7}`,
+huy hiệu, cánh, thú) khớp ảnh chờ. Mã trong `Hud/Windows/SelfWindow.cs` (`HudSelfSpec.Equip.Left = {0, 1, 8, 2, 3}`, `Right = {4, 5, 9, 6, 7}`,
 chỉ số ô của `equip_slot_placeholders`) đã đúng thứ tự này, nên không đổi mã. [Đo-ảnh + bảng vật phẩm] Chỉ còn ảnh chờ của các ô
 đang có đồ là chưa thấy trên máy.
 
@@ -595,7 +595,7 @@ Làm ngày 30/11 trên game 1.1.2 (jadx `captures/apk-1.1.2-vc9/`, `lib/libgdx-f
 
 Nhãn: **[Đo-bin]** đọc từ mã, **[Đo ảnh]** đo trên ảnh máy 30/11, **[Đo]** đo trên gói, **[Còn mở]** chưa đọc được từ code hay Frida (giữ số cũ, xem "Còn mở (nhóm B)").
 
-Mã: `games/Assets/Games/Runtime/UI/Screens/World/Hud/HudWindowsB.cs` (Thế Giới, Cộng đồng, Bảo Các, BXH), `HudGuide.cs` (Cẩm nang), `HudWelfareB.cs` (tab Phúc lợi, hộp Nạp đầu), `HudStateB.cs` (dữ liệu theo hình gói). Mở bằng `WorldHud.Open`: `world`, `world-empty`, `chat-near`, `community`, `market`, `market-sell`, `market-selling`, `ranking`, `ranking-N`, `guide`, `guide-N`, `welfare-online`, `welfare-thanks`, `welfare-groupbuy`, `welfare-giftcode`, `welfare-firstcharge`, `firstcharge`. Mock: `hud-<tên>` (khối `// HUD group B` trong `UiMock.cs`, số liệu xếp theo các ảnh). Thêm hình vào `Resources/HudArt.asset` bằng `scratchpad/hud-b/hud-art-add.py KEY…`.
+Mã: trong `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/`, `WorldChatWindow.cs` (Thế Giới), `CommunityWindow.cs` (Cộng đồng), `MarketWindow.cs` (Bảo Các), `RankingWindow.cs` (BXH), `GuideWindow.cs` + `GuideData.cs` (Cẩm nang), `WelfareWindow.cs` (tab Phúc lợi), `FirstChargeWindow.cs` (hộp Nạp đầu); dữ liệu theo hình gói ở `Hud/State/HudState.*.cs`. Mở bằng `WorldHud.Open`: `world`, `world-empty`, `chat-near`, `community`, `market`, `market-sell`, `market-selling`, `ranking`, `ranking-N`, `guide`, `guide-N`, `welfare-online`, `welfare-thanks`, `welfare-groupbuy`, `welfare-giftcode`, `welfare-firstcharge`, `firstcharge`. Mock: `hud-<tên>` (`HudExtraScreens` trong `Editor/UiMock.Hud.cs`, số liệu xếp theo các ảnh). Thêm hình vào `Resources/HudArt.asset` bằng `scratchpad/hud-b/hud-art-add.py KEY…`.
 
 Toạ độ dưới đây là đơn vị stage. Với cửa sổ có khung sqba ("Khung" = hộp truyền cho `Dialog`), toạ độ phần tử tính từ góc trên-trái khung.
 
@@ -985,8 +985,8 @@ Khi chưa nối server, client vẫn có đủ dữ liệu để xem mọi cửa
 | Hình vật phẩm | `Resources/ItemArt.asset`: hình `GameAssets/items/i<N>.png` theo số icon (341 hình), tra bằng `ItemArt.Icon(n)`, `ItemArt.ForItem(mã)`. `Hu.Img` tự lấy khoá `items/i<N>` từ đây khi HudArt không có, nên mọi cửa sổ (Sổ danh hiệu, Chợ trời, Phúc lợi…) hiện đủ hình |
 | Sinh lại hai file trên | `npm run export:items` (`src/cli/export-item-art.ts`) sau khi `data/items.json` hay bộ icon đổi |
 | Bản ghi vật phẩm | `ItemStack`: mã, số lượng, độ bền, hệ, cường hoá (`field0`), khoá (`field1`), phẩm chất (`field4`), dòng chỉ số, như bản ghi `s2c/9`, `s2c/1187` ([12](events/12-skills-items.md#bản-ghi-vật-phẩm)) |
-| Số liệu giả | `Runtime/App/MockWorld.cs`: `MockWorld.Fill(HudState, CharacterRecord)`, gọi trong `WorldScreen.Open` một lần cho mỗi HudState |
-| Trường mới của HudState, cách vẽ | `Hud/HudMock.cs`: `bagItems` (ô túi), `equipped` (10 ô Bản thân), `mailExtras` (nội dung, quà của thư); ô vật phẩm, bảng chi tiết, phần chi tiết thư |
+| Số liệu giả | `Dev/MockWorld.cs` (assembly `Games.Dev`, chỉ editor hoặc `CLLT_MOCK`): `MockWorld.Fill(HudState, CharacterRecord)`, qua `MockWorldSource` (`IWorldDataSource`); `WorldScreen.Open` gọi `WorldData.Source?.Fill` một lần cho mỗi HudState |
+| Trường mới của HudState, cách vẽ | `Hud/State/HudState.Items.cs`: `bagItems` (ô túi), `equipped` (10 ô Bản thân); `Hud/State/HudState.Mail.cs`: `mailExtras` (nội dung, quà của thư); ô vật phẩm `HudWindows.ItemSlot` (`Hud/HudWindows.Widgets.cs`), bảng chi tiết `Hud/Windows/ItemInfoWindow.cs`, phần chi tiết thư `Hud/Windows/MailWindow.cs` |
 
 Nội dung giả:
 - Nhân vật được nâng lên **cấp 55** (đủ mặc đồ cấp 51), thẻ sứ quân "SuQuanA". Mặc bộ Anh Hùng theo giới tính (Vòng Anh Hùng, Giáp/Áo Anh Hùng, Kiếm Anh Hùng +6, Nhẫn Quỷ, Giày Anh Hùng, Dây Chuyền Chữ Thập, Cánh Quỷ, Thú cưng Chồn nhỏ), như nhân vật trong ảnh 01. Nón, áo, vũ khí đổi luôn tấm đồ của `CharacterRecord` (`hat`, `clothing`, `weapon` = `graphic` trong bảng vật phẩm; `weaponLevel`, `weaponElement` theo vũ khí), nên nhân vật trên bản đồ mặc đúng đồ.
@@ -1063,7 +1063,7 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 - **Rộng nút của bảng chi tiết.** `com.g.c.sqa(chữ, font)` cho rộng max(140, chữ + 30) nhưng ảnh máy có Cởi ra 77, Sửa chữa 89, nên nút này dùng hàm dựng khác. Lần Frida 30/11 đọc mảng nút của `com.g.h.sqn` lỗi (tên trường sai), script đã sửa (tìm trường theo kiểu `Array`/`Rectangle`). Coordinator dặn mỗi lần chỉ gắn Frida một lần (game rớt mạng sau một lần gắn), nên chưa đọc lại. Remake giữ rộng = chữ + 30.
 - **Chỗ x của tên khi có biểu tượng hệ.** Code: x + `sqds.b()` (15) cộng một số đọc từ ô nhớ chưa rõ (0x26dabd4); ảnh máy cho 35 so với mép vùng cuộn. Remake giữ 35.
 - **Nền ô của món trong túi và ô trang bị.** Hình icon trên máy (`files/dyncache2/offline-a2/i*.dat`, nạp qua `com.mh.q.sqg`) **giống từng byte** `GameAssets/items` (i0, i2, i128, i171, i175 kéo về và giải mã ngày 30/11). Vậy nền xanh của Kiếm Anh Hùng trên máy không phải do bộ icon mới, mà do code vẽ ô (`com.mh.s.sqf.a` gọi `com.mh.q.sqd.a(Batch, F, F, I, I)` khi đồ có cường hoá). **Đã đọc 30/11:** đó là viền động `slotfx_*` theo cấp cường hoá, xem [Ô vật phẩm](#ô-vật-phẩm-bản-thân-túi-đồ).
-- **Chi tiết thư:** chỗ đặt hai ScrollPane trong `com.g.t.sqcy.layout` (0x37ec870, `setBounds` theo `max/min` của các hằng 54, 14, 96, 53) chưa đọc hết; chưa đọc sống vì chỉ được gắn Frida một lần (đã dùng cho bảng chi tiết). Remake giữ chỗ đặt cũ trong khung HudPanels.Mail.
+- **Chi tiết thư:** chỗ đặt hai ScrollPane trong `com.g.t.sqcy.layout` (0x37ec870, `setBounds` theo `max/min` của các hằng 54, 14, 96, 53) chưa đọc hết; chưa đọc sống vì chỉ được gắn Frida một lần (đã dùng cho bảng chi tiết). Remake giữ chỗ đặt cũ trong khung `MailWindow` (`Hud/Windows/MailWindow.cs`).
 - **Toast:** phần kẹp mép trong `sqv.a5` (hằng 146 và −8) và đường mờ vào/ra (`sqy` 0,15 / 0,3 / 0,15) chưa đọc chỗ dùng; remake mờ 0,25 giây như trước.
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
@@ -1165,15 +1165,15 @@ Cách vẽ (`sqd.a15`), S = `sqj.d` của quầng = **54** [Frida], vùng vẽ (
 
 | Chỗ | Remake | Game | Sửa ở |
 |---|---|---|---|
-| Ô mở trống trong túi | `HudGroupASpec.RowCard` (thẻ trắng bo góc) | `ui/slot_empty` 48 | `HudSelfWindow.BagPage` |
+| Ô mở trống trong túi | `HudCommonSpec.RowCard` (thẻ trắng bo góc) | `ui/slot_empty` 48 | `SelfWindow.BagPage` |
 | Dưới icon trong túi và ô đang mặc | thẻ trắng (túi) / ảnh chờ (trang bị) | `slot_empty` 48 | `BagPage`, `EquipSlot`, `MockEquipment` |
 | Ô trang bị đang có đồ | vẽ ảnh chờ rồi đè icon | không vẽ ảnh chờ; `slot_empty` + ô vật phẩm | `EquipSlot` / `MockEquipment` |
 | Cỡ, bước | túi ô 46 bước 49,4 từ (314,4; 91,3); trang bị ô 47 bước 49,5, x 29 / 209, đỉnh 70 | ô 48 bước 50, túi từ (315,1; 93,6), trang bị x 31 / 213, đỉnh 72,9; cả cửa sổ thu 1068/1079 (nhân 0,9898 nếu giữ khung đã thu: ô 47,5, bước 49,49, túi (311,9; 92,6), trang bị 30,7 / 210,8, đỉnh 72,2) | `Specs/HudSelfSpec.cs` (`Bag`, `Equip`) |
 | Số hàng túi | luôn 5 × 10 | n / 10 + 1 hàng, ô ≥ n khoá, thừa thì cuộn | `BagPage`, `HudSelfSpec.Bag.Rows` |
 | Ổ khoá | `LockRect` (3, 1, 10, 12) | (3, 3, 10, 12): cách mép trên 3 | `Specs/HudItemInfoSpec.cs` `Slot.LockRect` |
-| Chữ góc | "+N" chỉ cho trang bị; số lượng chỉ khi không có "+N"; số có dấu chấm (`Dots`); cách đáy 1 | "+N" khi `plus` ≥ 1 với mọi món; số lượng khi `stack` > 1 và số > 0, hai thứ độc lập; cách phải 3, cách đáy 3, hộp 17 | `HudMock.ItemSlot`, `HudGroupBSpec.ItemCell.QuantityInsetY` |
-| Viền động | không có | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên); ảnh +6 ra khung xanh dương, hai sao chổi | thêm vào `HudMock.ItemSlot` (một thành phần mới, ảnh `unclassified/slotfx_*`) |
-| Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudMock.ItemSlot` |
+| Chữ góc | "+N" chỉ cho trang bị; số lượng chỉ khi không có "+N"; số có dấu chấm (`Dots`); cách đáy 1 | "+N" khi `plus` ≥ 1 với mọi món; số lượng khi `stack` > 1 và số > 0, hai thứ độc lập; cách phải 3, cách đáy 3, hộp 17 | `HudWindows.ItemSlot`, `HudListSpec.ItemCell.QuantityInsetY` |
+| Viền động | không có | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên); ảnh +6 ra khung xanh dương, hai sao chổi | thêm vào `HudWindows.ItemSlot` (một thành phần mới, ảnh `unclassified/slotfx_*`) |
+| Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
 | Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon) | không sửa |
 | Thứ tự 10 ô | `Left` {0, 1, 8, 2, 3}, `Right` {4, 5, 9, 6, 7} (chỉ số ảnh chờ) | khớp `sqp.h` | không sửa |
 

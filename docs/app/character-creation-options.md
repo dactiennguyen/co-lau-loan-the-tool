@@ -175,7 +175,7 @@ Mỗi cặp lấy từ `sqeq.a` và `sqeq.e.a`. Game vẫn ghi mã bảng của 
 
 Còn khác sau lần so 29/11: các đám mây rời trên nền trời đặt ở chỗ hơi khác (núi, biển mây khớp; mây trong game đứng yên suốt 4,7 s video, chưa đọc game đặt chúng thế nào); game có dòng "FPS | Ping" ở góc dưới trái; ô tên của Unity hiện con trỏ nhấp nháy. [Đo bằng ảnh `captures/co1-2026-11-29/phone/05.png`]
 
-[Luồng chọn và tạo trong Unity](../../games/Assets/Games/Runtime/UI/Screens/CharacterCreate/CharacterCreateScreen.cs) · [Dịch vụ Unity](../../games/Assets/Games/Runtime/App/GameApp.cs) · [Lưu nhân vật cục bộ](../../games/Assets/Games/Core/Auth/AuthService.cs) · [Kiểm tra của Rust](../../game-server/crates/core/src/characters/mod.rs) · [Đọc/ghi gói Rust](../../game-server/crates/server/src/packets/auth.rs) · [Lệnh vẽ gốc](../../captures/cc1-2026-11-29/cc-place6.out) · [Lớp vẽ Unity](../../games/Assets/Games/Runtime/UI/Common/CharacterRig.cs)
+[Luồng chọn và tạo trong Unity](../../games/Assets/Games/Runtime/UI/Screens/CharacterCreate/CharacterCreateScreen.cs) · [Dịch vụ Unity](../../games/Assets/Games/Runtime/App/Services.cs) · [Lưu nhân vật cục bộ](../../games/Assets/Games/Core/Auth/AuthService.cs) · [Kiểm tra của Rust](../../game-server/crates/core/src/characters/mod.rs) · [Đọc/ghi gói Rust](../../game-server/crates/server/src/packets/auth.rs) · [Lệnh vẽ gốc](../../captures/cc1-2026-11-29/cc-place6.out) · [Lớp vẽ Unity](../../games/Assets/Games/Runtime/UI/Common/CharacterRig.cs)
 
 ## Mốc kiểm chứng native
 
