@@ -1,0 +1,120 @@
+using System;
+using Games.Core.Auth;
+using Games.Core.Battle;
+using Games.Core.Match3;
+using Games.UI.Screens;
+
+namespace Games.Dev
+{
+    public static class BattlePoses
+    {
+        public static BattleTarget Target(int map = 1, int index = 0)
+        {
+            MapEntityArt art = MapEntityArt.Load();
+            MapEntityArt.MapMobs list = art != null ? art.FindMap(map) : null;
+            MapEntityArt.Mob m = list != null && list.mobs.Length > index ? list.mobs[index] : null;
+            return m == null
+                ? new BattleTarget { MobId = "mob10", Name = "Gà Điên", Level = 1, Sprite = 100000 }
+                : new BattleTarget { MobId = "mob" + index, Name = m.name, Level = m.level, Sprite = m.sprite, Element = m.element };
+        }
+
+        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null)
+        {
+            var src = new OfflineBattleSource { Seed = seed };
+            BattleStart start = null;
+            src.Started += s => start = s;
+            src.Challenge(target ?? Target(), app.Character);
+            for (int i = 0; i < 1000 && start == null; i++) src.Tick();
+            BattleScreen screen = app.Get<BattleScreen>();
+            screen.StageWidth = stageWidth;
+            screen.Begin(start, src);
+            app.Show<BattleScreen>();
+            return screen;
+        }
+
+        public static BattleFlow Flow(BattleScreen s) => s.Controller?.Flow;
+
+        public static void Step(BattleScreen s, int ticks)
+        {
+            for (int i = 0; i < ticks; i++) s.StepOnce();
+            s.Controller?.Present(0);
+        }
+
+        public static bool StepUntil(BattleScreen s, Func<BattleFlow, bool> done, int max = 2000)
+        {
+            for (int i = 0; i < max; i++)
+            {
+                if (s.Controller == null) return false;
+                if (done(s.Controller.Flow)) return true;
+                s.StepOnce();
+            }
+            return false;
+        }
+
+        public static bool PlayerMove(BattleScreen s)
+        {
+            BattleFlow f = Flow(s);
+            if (f == null || !f.AcceptsInput) return false;
+            return f.TryMove(Rules.LegalMoves(f.Board)[0]);
+        }
+
+        public static void Damage(BattleScreen s, int side, int amount, int flag = 0)
+        {
+            BattleStart start = s.Controller.Start;
+            Fighter actor = start.Side(side), target = start.Side(1 - side);
+            var r = new MoveResult { Side = side, ColorFlag = flag };
+            r.Units.Add(new UnitChange(actor.Id, amount, actor.Hp, UnitChange.Same, UnitChange.Same));
+            r.Units.Add(new UnitChange(target.Id, UnitChange.Same, Math.Max(1, target.Hp - amount), UnitChange.Same, UnitChange.Same));
+            s.Controller.ApplyUnits(r);
+        }
+
+        public static void Skills(BattleScreen s, int mana)
+        {
+            s.Controller.Start.Player.Mana = mana;
+            s.Stage.Panel(0).Set(s.Controller.Start.Player, true);
+            s.ShowSkills();
+        }
+
+        public static bool Cast(BattleScreen s, int mana)
+        {
+            Fighter p = s.Controller.Start.Player;
+            p.Mana = mana;
+            SyncMana(s, mana);
+            return p.Skills.Length > 0 && s.Controller.Cast(p.Skills[0]);
+        }
+
+        static void SyncMana(BattleScreen s, int mana)
+        {
+            if (s.Source is OfflineBattleSource src && src.Battle != null) src.Battle.Start.Player.Mana = mana;
+        }
+
+        public static void End(BattleScreen s, bool won) => s.Controller.ShowEnd(won);
+
+        public static string RoundTrip(GameApp app, WorldScreen w, int mob, int maxTicks)
+        {
+            w.View?.Fight(mob);
+            if (w.Transition == null) return "no transition";
+            for (int i = 0; i < 1000 && w.Transition != null; i++) w.Transition.Step();
+            BattleScreen b = app.Get<BattleScreen>();
+            if (b.Controller == null) return "battle did not open";
+            b.Controller.SetAuto(true);
+            int ticks = 0;
+            while (ticks < maxTicks && b.Controller != null)
+            {
+                b.StepOnce();
+                ticks++;
+            }
+            if (b.Controller != null) return "battle still running after " + ticks + " ticks";
+            return w.Root.gameObject.activeSelf && w.View != null ? null : "world not back";
+        }
+
+        public static bool Fight(WorldScreen w, int mob, int ticks)
+        {
+            w.View?.Fight(mob);
+            if (w.Transition == null) return false;
+            for (int i = 0; i < ticks; i++) w.Transition.Step();
+            w.Transition.Dialog?.Present();
+            return true;
+        }
+    }
+}

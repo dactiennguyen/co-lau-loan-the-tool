@@ -86,6 +86,7 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
+            DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
             t.Remove(TickPhase.Hero, StepHero);
@@ -108,7 +109,7 @@ namespace Games.UI.Screens
         void LatchInput()
         {
             if (_view == null || _free) return;
-            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false);
+            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
             int keys = StickSectors.Keys(_stickSector);

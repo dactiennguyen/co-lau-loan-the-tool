@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using Games.Core.Match3;
+
+namespace Games.Core.Battle
+{
+    public sealed class Fighter
+    {
+        public string Id = "", Name = "";
+        public int Level = 1;
+        public int Hp, HpMax, Mana, ManaMax, Power, PowerMax;
+        public bool IsMob;
+        public int Sprite;
+        public int Element = -1;
+        public int Iq;
+        public int[] Skills = new int[0];
+
+        public bool PowerFull => PowerMax > 0 && Power >= PowerMax;
+
+        public Fighter Clone()
+        {
+            var f = (Fighter)MemberwiseClone();
+            f.Skills = (int[])Skills.Clone();
+            return f;
+        }
+    }
+
+    public sealed class BattleTarget
+    {
+        public string MobId = "";
+        public string Name = "";
+        public int Level = 1;
+        public int Sprite;
+        public int Element = -1;
+        public int Iq;
+        public bool Boss;
+        public bool Button = true;
+    }
+
+    public sealed class BattleStart
+    {
+        public string Uuid = "";
+        public Fighter Player = new Fighter(), Opponent = new Fighter();
+        public short[] Board = new short[0];
+        public int TurnSeconds;
+        public bool PlayerFirst = true;
+
+        public Fighter Side(int side) => side == 0 ? Player : Opponent;
+    }
+
+    public struct UnitChange
+    {
+        public const int Same = -1;
+        public string Id;
+        public int Damage, Hp, Mana, Power;
+
+        public UnitChange(string id, int damage, int hp, int mana, int power)
+        {
+            Id = id; Damage = damage; Hp = hp; Mana = mana; Power = power;
+        }
+    }
+
+    public sealed class MoveResult
+    {
+        public int Seq;
+        public int Side;
+        public Move Move;
+        public short[] Refill = new short[0];
+        public short[] Reshuffle;
+        public readonly List<UnitChange> Units = new List<UnitChange>();
+        public int ColorFlag;
+        public int Skill;
+        public readonly List<int> Targets = new List<int>();
+        public readonly List<int> Cells = new List<int>();
+        public bool Fire;
+        public bool ExtraTurn;
+        public bool End;
+        public bool Won;
+    }
+}

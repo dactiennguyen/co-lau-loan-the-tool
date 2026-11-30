@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Battle;
+using Games.Core.Match3;
+using Games.Core.Specs;
+using UnityEngine;
+
+namespace Games.Dev
+{
+    public sealed class OfflineBattleSource : IBattleSource
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Register() => BattleData.Source = new OfflineBattleSource();
+
+        public event Action<BattleStart> Started;
+        public event Action<bool> Turn;
+        public event Action<MoveResult> Moved;
+
+        readonly List<(int at, Action run)> _due = new List<(int, Action)>();
+        OfflineBattle _battle;
+        int _now, _turnAt;
+        bool _live;
+
+        public OfflineBattle Battle => _battle;
+        public int Seed = Environment.TickCount;
+
+        public void Challenge(BattleTarget target, CharacterRecord player)
+        {
+            _due.Clear();
+            _live = false;
+            _battle = new OfflineBattle(new System.Random(Seed));
+            int element = player != null && Array.IndexOf(BattleSkillSpec.Elements, player.element) >= 0 ? player.element : BattleSkillSpec.Elements[0];
+            BattleStart start = _battle.Open(player?.name ?? "", player?.level ?? 1, target, element);
+            Later(OfflineBattleSpec.StartTicks, () => Started?.Invoke(start));
+        }
+
+        public void Join()
+        {
+            if (_battle == null) return;
+            _live = true;
+            GiveTurn(1);
+        }
+
+        public void Swap(Move move)
+        {
+            MoveResult r = _battle?.PlayerMove(move);
+            if (r == null) return;
+            Later(1, () => Moved?.Invoke(r));
+            if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+        }
+
+        public void UseSkill(int skill)
+        {
+            MoveResult r = _battle?.PlayerSkill(skill);
+            if (r == null) return;
+            Later(1, () => Moved?.Invoke(r));
+            if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+        }
+
+        public void RequestMobMove()
+        {
+            MoveResult r = _battle?.MobMove();
+            if (r == null) return;
+            Later(1, () => Moved?.Invoke(r));
+            if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+        }
+
+        public void Surrender()
+        {
+            _due.Clear();
+            _live = false;
+            _battle = null;
+        }
+
+        public void Tick()
+        {
+            _now++;
+            for (int i = 0; i < _due.Count; i++)
+            {
+                if (_due[i].at > _now) continue;
+                Action run = _due[i].run;
+                _due.RemoveAt(i--);
+                run();
+            }
+            if (_live && _battle != null && !_battle.Over && _battle.Side == 0 &&
+                (_now - _turnAt) * BattleFlowSpec.TickMs >= OfflineBattleSpec.TimeoutMs)
+            {
+                _battle.PassTurn();
+                GiveTurn(0);
+            }
+        }
+
+        void GiveTurn(int delay)
+        {
+            Later(delay, () =>
+            {
+                if (_battle == null || _battle.Over) return;
+                _turnAt = _now;
+                Turn?.Invoke(_battle.Side == 0);
+            });
+        }
+
+        void Later(int ticks, Action run) => _due.Add((_now + ticks, run));
+    }
+}

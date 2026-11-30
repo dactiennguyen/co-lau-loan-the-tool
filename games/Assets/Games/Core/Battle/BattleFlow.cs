@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Ai;
+using Games.Core.Match3;
+using Games.Core.Specs;
+
+namespace Games.Core.Battle
+{
+    public interface IBattleStage
+    {
+        void FillBoard(Board board);
+        void ClearBoard(Board board);
+        void SwapPieces(Move move);
+        void SwapBack(Move move);
+        void ClearWave(Wave wave, int index, int side);
+        void DropWave(Wave wave);
+        void ShowTurn(int side, bool changed);
+        void ClockStarted(int startTick, int turnMs);
+        void ClockStopped();
+        void ShowHint(Move move);
+        void HideHint();
+        void ApplyUnits(MoveResult result);
+        void ShowEnd(bool won);
+        void ShowNoMoves();
+        void Leave();
+        void MobGlide(Move move);
+        void MobCursor(Move move);
+        void Waiting(bool on);
+        void Sound(string key);
+        void SendSwap(Move move);
+        void SendSkill(int skill);
+        void CastSkill(MoveResult result);
+        void RequestMobMove();
+    }
+
+    public sealed class BattleFlow
+    {
+        public const int Fill = 0, Swap = 1, SwapBack = 2, Clear = 3, Drop = 4, Scan = 5, Turn = 7, Input = 8, Skill = 11,
+            End = 9, NewBoard = 10, Idle = 15, Leave = 16, NoMove = 20, Gone = -1;
+
+        public const string SoundFill = "board_fill", SoundFail = "board_swap_fail", SoundTurn = "board_turn", SoundSwap = "board_swap";
+
+        readonly IBattleStage _stage;
+        readonly Random _rng;
+        readonly Queue<MoveResult> _results = new Queue<MoveResult>();
+        readonly int _turnMs;
+        Board _board;
+        Move _move;
+        MoveResult _active, _pendingMob;
+        List<Wave> _waves = new List<Wave>();
+        int _wave;
+        int? _pendingTurn;
+        int _bannerSide = -1;
+        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast;
+        int _turnStart;
+
+        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null)
+        {
+            _stage = stage;
+            _rng = rng ?? new Random();
+            _board = new Board(start.Board);
+            _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleClockSpec.SecondMs;
+            Side = start.PlayerFirst ? 0 : 1;
+            _pendingTurn = Side;
+            State = Gone;
+        }
+
+        public int State { get; private set; }
+        public int Wait { get; private set; }
+        public int Side { get; private set; }
+        public int Now { get; private set; }
+        public int MobDelay { get; private set; }
+        public int AutoDelay { get; private set; }
+        public int Pause { get; private set; }
+        public bool Auto { get; private set; }
+        public bool Ended { get; private set; }
+        public bool Won { get; private set; }
+        public Board Board => _board;
+        public int TurnMs => _turnMs;
+        public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
+        public int TurnLeftMs => Math.Max(0, _turnMs - TurnElapsedMs);
+        public bool AcceptsInput => State == Input && Side == 0 && !Ended;
+        public bool Awaiting => _awaiting;
+        public IReadOnlyList<Wave> Waves => _waves;
+
+        public void Begin()
+        {
+            if (BattleFlowSpec.Open.OpenWithFill) Change(Fill);
+            else Change(Idle);
+        }
+
+        public void SetAuto(bool on)
+        {
+            Auto = on;
+            AutoDelay = on && AcceptsInput ? BattleFlowSpec.Open.AutoDelay : 0;
+        }
+
+        public void OnTurn(bool playerTurn)
+        {
+            if (Ended) return;
+            _pendingTurn = playerTurn ? 0 : 1;
+            if (State == Input && _active == null && _pendingMob == null) TakeTurn();
+        }
+
+        public void OnResult(MoveResult r)
+        {
+            if (r == null || Ended) return;
+            if (r.Side == 0 && _awaiting && _active == null)
+            {
+                _active = r;
+                return;
+            }
+            _results.Enqueue(r);
+        }
+
+        public bool TryMove(Move m)
+        {
+            if (!AcceptsInput || !m.IsAdjacent) return false;
+            if (m.R1 < 0 || m.C1 < 0 || m.R2 < 0 || m.C2 < 0 || m.R1 >= _board.Size || m.R2 >= _board.Size || m.C1 >= _board.Size || m.C2 >= _board.Size) return false;
+            bool legal = Rules.IsLegal(_board, m);
+            AutoDelay = 0;
+            if (legal)
+            {
+                _awaiting = true;
+                _active = null;
+                _stage.SendSwap(m);
+            }
+            _move = m;
+            Change(Swap);
+            return true;
+        }
+
+        public bool TryCast(int skill)
+        {
+            if (!AcceptsInput) return false;
+            AutoDelay = 0;
+            _awaiting = true;
+            _active = null;
+            _stage.SendSkill(skill);
+            Change(Idle);
+            return true;
+        }
+
+        public void Tick()
+        {
+            if (State == Gone) return;
+            Now++;
+            if (MobDelay > 0 && --MobDelay == 0) _stage.RequestMobMove();
+            if (AutoDelay > 0 && --AutoDelay == 0 && AcceptsInput) PlayAuto();
+            if (Pause > 0)
+            {
+                if (--Pause == 0) StartMobSwap();
+                return;
+            }
+            if (Wait >= 1)
+            {
+                Wait--;
+                return;
+            }
+            Run();
+        }
+
+        void Run()
+        {
+            switch (State)
+            {
+                case Fill:
+                    Change(Idle);
+                    break;
+                case Swap:
+                    if (_awaiting && _active == null)
+                    {
+                        _stage.Waiting(true);
+                        return;
+                    }
+                    _stage.Waiting(false);
+                    _awaiting = false;
+                    if (_active != null)
+                    {
+                        Outcome o = Rules.Settle(_board, new ListRefill(_active.Refill));
+                        _waves = o.Waves;
+                        _wave = 0;
+                        Change(_waves.Count > 0 ? Clear : SwapBack);
+                    }
+                    else Change(Rules.HasRun(_board) ? Clear : SwapBack);
+                    break;
+                case SwapBack:
+                    Change(Idle);
+                    break;
+                case Clear:
+                    Change(Drop);
+                    break;
+                case Drop:
+                    Change(Scan);
+                    break;
+                case Scan:
+                    Change(Clear);
+                    break;
+                case Turn:
+                    Change(Input);
+                    break;
+                case Input:
+                    if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                    else if (Side == 1 && _results.Count > 0) BeginMobMove();
+                    else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
+                    break;
+                case End:
+                    Change(Leave);
+                    break;
+                case NewBoard:
+                    Change(Fill);
+                    break;
+                case NoMove:
+                    Change(NewBoard);
+                    break;
+                case Idle:
+                    RunIdle();
+                    break;
+                case Skill:
+                    _waves = Rules.Settle(_board, new ListRefill(_active.Refill), _active.Fire ? null : _active.Cells).Waves;
+                    _wave = 0;
+                    Change(Clear);
+                    break;
+                case Leave:
+                    State = Gone;
+                    _stage.Leave();
+                    break;
+            }
+        }
+
+        void BeginCast(MoveResult r)
+        {
+            _active = r;
+            _cast = false;
+            Change(Idle);
+        }
+
+        void RunIdle()
+        {
+            if (_awaiting && _active == null) return;
+            if (_active != null && _active.Skill > 0 && !_cast)
+            {
+                _awaiting = false;
+                _cast = true;
+                if (_active.Fire)
+                    foreach (int cell in _active.Cells) _board[cell] = Piece.FireSword;
+                Change(Skill);
+                return;
+            }
+            _cast = false;
+            if (_active != null)
+            {
+                MoveResult r = _active;
+                _active = null;
+                _waves = new List<Wave>();
+                _stage.ApplyUnits(r);
+                if (r.End)
+                {
+                    Ended = true;
+                    Won = r.Won;
+                    Change(End);
+                    return;
+                }
+                if (r.Reshuffle != null)
+                {
+                    _board = new Board(r.Reshuffle);
+                    Change(NoMove);
+                    return;
+                }
+                if (!r.ExtraTurn) _turnOpen = false;
+            }
+            if (Side == 1 && _results.Count > 0 && _turnOpen)
+            {
+                if (_results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                else BeginMobMove();
+                return;
+            }
+            if (_pendingTurn.HasValue)
+            {
+                TakeTurn();
+                return;
+            }
+            if (Side == 0 && _turnOpen && !Ended)
+            {
+                _keepTimer = true;
+                Change(Input);
+            }
+        }
+
+        void TakeTurn()
+        {
+            int side = _pendingTurn ?? Side;
+            _pendingTurn = null;
+            Side = side;
+            _turnOpen = true;
+            _hinted = false;
+            _turnStart = Now;
+            if (side == 1) MobDelay = BattleFlowSpec.Mob.RequestDelay;
+            Change(Turn);
+        }
+
+        void BeginMobMove()
+        {
+            _pendingMob = _results.Dequeue();
+            _stage.MobGlide(_pendingMob.Move);
+            Pause = BattleFlowSpec.Mob.GlidePause;
+        }
+
+        void StartMobSwap()
+        {
+            MoveResult r = _pendingMob;
+            _pendingMob = null;
+            if (r == null) return;
+            _stage.MobCursor(r.Move);
+            _active = r;
+            _awaiting = false;
+            _move = r.Move;
+            Change(Swap);
+        }
+
+        void PlayAuto()
+        {
+            var w = new MobAiWeights();
+            Move? m = MobAi.Choose(_board, w, _rng);
+            if (m.HasValue) TryMove(m.Value);
+        }
+
+        void Hint()
+        {
+            _hinted = true;
+            List<Move> moves = Rules.LegalMoves(_board);
+            if (moves.Count == 0) return;
+            _stage.ShowHint(moves[_rng.Next(moves.Count)]);
+        }
+
+        public static int DropRows(Wave w, int size)
+        {
+            int rows = 0;
+            foreach (Fall f in w.Falls) rows = Math.Max(rows, f.To / size - f.From / size);
+            foreach ((int cell, int start) in SpawnStarts(w, size)) rows = Math.Max(rows, cell / size - start);
+            return rows;
+        }
+
+        public static List<(int cell, int startRow)> SpawnStarts(Wave w, int size)
+        {
+            var list = new List<(int, int)>();
+            var perColumn = new int[size];
+            foreach (Spawn s in w.Spawns)
+            {
+                int c = s.Cell % size;
+                list.Add((s.Cell, BattleBoardSpec.RefillStartRow - perColumn[c]));
+                perColumn[c]++;
+            }
+            return list;
+        }
+
+        void Change(int s)
+        {
+            _stage.HideHint();
+            bool timed = s == Swap || s == SwapBack || s == Turn || s == Input;
+            if (!timed && !_keepTimer) _stage.ClockStopped();
+            bool keep = _keepTimer;
+            _keepTimer = false;
+            State = s;
+            Wait = 0;
+            switch (s)
+            {
+                case Fill:
+                    _stage.Sound(SoundFill);
+                    _stage.FillBoard(_board);
+                    Wait = BattleFlowSpec.FillWait;
+                    break;
+                case Swap:
+                    _stage.Sound(SoundSwap);
+                    _stage.SwapPieces(_move);
+                    _board.Swap(_move);
+                    Wait = BattleFlowSpec.SwapWait;
+                    break;
+                case SwapBack:
+                    _stage.Sound(SoundFail);
+                    _stage.SwapBack(_move);
+                    _board.Swap(_move);
+                    Wait = BattleFlowSpec.SwapBackWait;
+                    break;
+                case Clear:
+                    if (_wave >= _waves.Count)
+                    {
+                        if (_waves.Count == 0 && Rules.HasRun(_board))
+                        {
+                            Outcome local = Rules.Settle(_board, null);
+                            _waves = local.Waves;
+                        }
+                        else
+                        {
+                            Change(Idle);
+                            return;
+                        }
+                    }
+                    _stage.ClearWave(_waves[_wave], _wave, Side);
+                    Wait = BattleFlowSpec.ClearWait;
+                    break;
+                case Drop:
+                    Wave w = _waves[_wave++];
+                    _stage.DropWave(w);
+                    Wait = PieceMotion.DropTicks(BattleBoardSpec.Cell * DropRows(w, _board.Size)) + BattleFlowSpec.DropExtra;
+                    break;
+                case Turn:
+                    bool changed = Side != _bannerSide;
+                    if (changed) _stage.Sound(SoundTurn);
+                    _bannerSide = Side;
+                    _stage.ShowTurn(Side, changed);
+                    Wait = Side == 1 ? BattleFlowSpec.TurnWaitMob : BattleFlowSpec.TurnWaitPlayer;
+                    break;
+                case Input:
+                    _stage.ClockStarted(_turnStart, _turnMs);
+                    if (Auto && Side == 0 && !keep) AutoDelay = BattleFlowSpec.Open.AutoDelay;
+                    if (Auto && Side == 0 && keep) AutoDelay = 1;
+                    break;
+                case End:
+                    _stage.ShowEnd(Won);
+                    Wait = BattleFlowSpec.End.BannerTicks;
+                    break;
+                case NewBoard:
+                    _stage.Sound(SoundFill);
+                    _stage.ClearBoard(_board);
+                    Wait = BattleFlowSpec.ClearBoardWait;
+                    break;
+                case NoMove:
+                    _stage.ShowNoMoves();
+                    Wait = BattleFlowSpec.NoMoveWait;
+                    break;
+                case Leave:
+                    Wait = BattleFlowSpec.End.LeaveTicks;
+                    break;
+                case Skill:
+                    _stage.CastSkill(_active);
+                    Wait = BattleSkillSpec.Open.CastWait;
+                    break;
+            }
+        }
+    }
+}

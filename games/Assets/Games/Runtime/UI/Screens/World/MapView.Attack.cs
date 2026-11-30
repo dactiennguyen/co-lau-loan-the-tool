@@ -88,6 +88,13 @@ namespace Games.UI.Screens
             return next;
         }
 
+        internal void Fight(int index)
+        {
+            if (Entities == null || index < 0 || index >= Entities.Mobs.Count || Fighting >= 0) return;
+            Target = index;
+            StartFight(index);
+        }
+
         void StartFight(int index)
         {
             MobWalker w = Entities.Mobs[index].Walker;

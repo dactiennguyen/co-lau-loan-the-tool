@@ -1,0 +1,87 @@
+namespace Games.Core.Specs
+{
+    // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+    public static class BattleNumberSpec
+    {
+        public const int GlyphW = 22, GlyphH = 28, Columns = 13, Rows = 7;
+        public const int Plus = 10, Minus = 11, Times = 12;
+        public const int RowGreen = 0, RowPurple = 1, RowRed = 2, RowBlue = 3, RowOrange = 4, RowGold = 5, RowCream = 6;
+        public static readonly float[] Advance = { 20.33f, 13.81f, 19.75f, 19.75f, 20.52f, 18.22f, 18.79f, 18.79f, 19.37f, 18.79f, 21.0f, 18.0f, 21.25f };
+        public const int Life = 30;
+        public const int Rise = 1;
+        public const int FlagGreen = 1, FlagGold = 3;
+        public const string Negative = "-", Positive = "+";
+    }
+
+    // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
+    public static class BattleBannerSpec
+    {
+        public const int None = 0, Mine = 1, Theirs = 2, Count = 3, NoMove = 4, Waiting = 5;
+        public const int TurnTicks = 30, NoMoveTicks = 20, CountTicks = 40;
+        public const float PopFrom = 1.4f, PopRange = 0.4f, PopCubic = 2.2f, PopSquare = 1.2f, PopMs = 240f;
+        public const float FadeFromMs = 960f, FadeMs = 240f, Shift = 12f;
+        public const float OtherFrom = 1.3f, OtherRange = 0.3f, OtherTicks = 6f;
+        public const float FadeInTicks = 3f, FadeOutTicks = 6f;
+        public const float BlinkBase = 0.85f, BlinkRange = 0.15f, BlinkTicks = 30f;
+    }
+
+    // docs/app/battle-screen.md#đồng-hồ-lượt
+    public static class BattleClockSpec
+    {
+        public const int PlateW = 78, PlateH = 79;
+        public const float PlateHalfW = 39f, PlateHalfH = 39.5f;
+        public const int RedBelow = 6;
+        public const float Pulse = 0.08f, PulseMs = 250f;
+        public const int SecondMs = 1000;
+        public const float DigitCenter = 38.79f;
+        public const int DigitTop = -14;
+        public const int DigitCount = 10;
+    }
+
+    // docs/app/battle-screen.md#hạt-bay-sau-khi-ăn
+    public static class BattleParticleSpec
+    {
+        public const int CrystalSheet = 9209, CrystalActionBase = 1;
+        public const int Center = 3;
+        public const int SwingBase = 20, SwingRandom = 40;
+        public const int HomeDivisor = 28;
+        public const int Stars = 20;
+        public const float StarStep = 18f;
+        public const int StarSheet = 9204;
+        public const int StarSpread = 35;
+        public const int ComboLife = 12;
+        public const int ComboFirst = 2;
+    }
+
+    // docs/app/battle-transition.md#banner-thắngthua
+    public static class BattleEndSpec
+    {
+        public static readonly int[] Intro = { 0, 0, 0, 2, 1, 2 };
+        public const int Hold = 45;
+        public const int HoldFrame = 2;
+        public const int Frames = 3;
+    }
+
+    // docs/app/battle-transition.md#hộp-đối-đầu-commhsqdm
+    public static class BattleVsSpec
+    {
+        public const int ShowAfter = 10;
+        public const int PanelW = 300, PanelH = 100;
+        public const int DialogH = 164;
+        public const int Slide = 20, SlideStep = 8;
+        public const int Hold = 20;
+        public const int Timeout = 2000;
+        public const int OpponentDrop = 128;
+        public const int PortraitInset = 4, PortraitW = 58, PortraitH = 92, OpponentPortraitX = 238, PortraitFoot = 3;
+        public const int MidSize = 20, MidDrop = 104;
+        public const int DragonX = 39, DragonY = 0, DragonW = 68, DragonH = 48, DragonFileW = 107, DragonFileH = 78;
+        public const int DragonInsetX = 9, DragonInsetY = 5;
+        public const int NameFont = 18, LevelFont = 16, NameWidth = 100;
+        public const string Level = "Cấp: ", Iq = "IQ: ";
+        public static readonly int[] IqBelow = { 3, 7, 10 };
+        public static readonly string[] IqNames = { "Siêu gà", "Bờm", "Ma lanh" };
+        public const int IqFast = 11;
+        public const string IqFastName = "Tốc chiến", IqTopName = "Tuyệt đỉnh";
+        public const int SparkFrames = 3, SparkSize = 15, SparkFade = 15, SparkFadeStep = 3;
+    }
+}

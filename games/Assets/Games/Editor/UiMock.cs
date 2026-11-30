@@ -227,6 +227,8 @@ namespace Games.EditorTools
                     return await WorldAt(app, auth, "M1+x=240+y=672+gender=1");
                 case var npcName when npcName.StartsWith("npc"):
                     return await NpcAt(app, auth, npcName);
+                case var battleName when battleName.StartsWith("battle"):
+                    return await BattleAt(app, auth, battleName);
                 case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:"):
                     return await AttackAt(app, auth, attackName);
                 case var wfxName when wfxName.StartsWith("wfx"):
