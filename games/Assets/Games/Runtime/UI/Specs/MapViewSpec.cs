@@ -7,7 +7,6 @@ namespace Games.UI.Specs
     {
         public const string ArtResource = "MapArt";
 
-        public const float Scale = 600f / 500f;
         public const float PictureScale = 0.5f;
         public const float NearDrift = 0.29f;
 

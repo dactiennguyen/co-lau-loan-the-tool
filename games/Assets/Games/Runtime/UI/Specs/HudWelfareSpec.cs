@@ -8,11 +8,13 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#bảng-màu-nhóm-b
         public static class Colors
         {
-            public static readonly Color DimButton = new Color(0.5f, 0.5f, 0.5f, 1);
             public static readonly Color DimIcon = new Color(0.55f, 0.55f, 0.55f, 1);
             public static readonly Color NoteBox = new Color(0.57f, 0.52f, 0.46f, 0.92f);
         }
 
+        public const string Frame = "ui/gift_frame";
+        public static readonly Vector4 FrameSlice = new Vector4(40, 40, 40, 40);
+        public const string Close = "ui/gift_btn_close";
         public const string TitleOrange = "ui/gift_title_orange", TitlePlum = "ui/gift_title_plum";
         public const float TabShadowOffset = 1;
 
@@ -32,8 +34,7 @@ namespace Games.UI.Specs
         {
             public const float Size = 47;
             public const float IconInset = 0.08f, IconScale = 0.84f;
-            public const float NameSize = 10, NamePad = 2;
-            public const float QuantitySize = 14, QuantityInsetX = 2;
+            public const float QuantityInsetX = 2;
         }
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
@@ -42,7 +43,6 @@ namespace Games.UI.Specs
             public const string Lock = "ui/gift_card_lock", Done = "ui/gift_card_done", On = "ui/gift_card_on", Off = "ui/gift_card_off";
             public const float LabelRatio = 0.122f, LabelSize = 16, LabelRise = 11, LabelH = 22;
             public const float GoldLabelPad = 6, GoldX = 8, GoldRise = 8, GoldW = 17, GoldH = 16;
-            public const string Gold = "unclassified/m-gold";
             public const int CellsPerRow = 2;
             public const float CellStep = 52, CellGap = 5;
             public const float NoteRatio = 0.865f, NoteGap = 6, NoteH = 40, NoteSize = 14;
@@ -62,7 +62,6 @@ namespace Games.UI.Specs
             public const float PlateX = 26.4f, PlateW = 161, PlateH = 30;
             public const float TextSize = 16;
             public const float ProgressX = 203, ProgressW = 400;
-            public const string GoldIcon = "unclassified/m-gold";
             public const float GoldGap = 3, GoldDy = 6, GoldW = 20, GoldH = 18, GoldAdvance = 26;
             public const float ExtraGap = 16, ExtraW = 300;
             public const float ButtonX = 762.6f, ButtonRise = 2.5f, ButtonW = 140.5f, ButtonH = 35;
@@ -180,14 +179,11 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class FirstCharge
         {
-            public const string Frame = "ui/gift_frame";
-            public static readonly Vector4 FrameSlice = new Vector4(40, 40, 40, 40);
             public static readonly Rect FrameRect = new Rect(36, 44, 996, 450);
             public const string Plate = "ui/gift_title_red";
             public static readonly Rect PlateRect = new Rect(357.8f, 5.1f, 352.4f, 77.8f);
             public const float TitleSize = 18;
             public static readonly Rect Title = new Rect(0, 9.2f, 352.4f, 40);
-            public const string Close = "ui/gift_btn_close";
             public static readonly Rect CloseRect = new Rect(1012, 28, 33.4f, 33.2f);
             public const int MaxCards = 3;
             public const float CardX = 121, CardStep = 290, CardY = 109.4f, CardW = 245.6f, CardH = 359;

@@ -35,19 +35,19 @@ namespace Games.UI.Screens
                 TextAnchor.MiddleCenter, Spec.MapName, Edge.TR);
 
             RectTransform zone = Hu.Node(root, "Zone", Spec.Zone.Box, Edge.TR);
-            Hu.Nine(zone, "Top", Spec.Zone.Tab, Spec.Zone.Slice, Spec.Zone.Top);
-            Image bottom = Hu.Nine(zone, "Bottom", Spec.Zone.Tab, Spec.Zone.Slice, Spec.Zone.Bottom);
+            Hu.Nine(zone, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, Spec.Zone.Top);
+            Image bottom = Hu.Nine(zone, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, Spec.Zone.Bottom);
             bottom.rectTransform.localScale = new Vector3(1, -1, 1);
             zoneText = Hu.Txt(zone, "Text", "", Spec.Zone.TextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.Zone.Text, Edge.TL, HudFontSpec.Outline);
             Hu.Img(zone, "Arrow", Spec.Zone.Arrow, Spec.Zone.ArrowRect);
             Hu.Click(Hu.Hit(zone, "Tap", Spec.Zone.Tap), a.zone);
 
-            row = Hu.Node(root, "QuickRow", 0, 0, Hu.W0, Spec.Row.Height, Edge.TR);
+            row = Hu.Node(root, "QuickRow", 0, 0, HudStageSpec.Width, Spec.Row.Height, Edge.TR);
             rowHome = row.anchoredPosition;
             slide = row.gameObject.AddComponent<HudSlide>();
-            slide.seconds = Spec.Row.SlideSeconds;
+            slide.seconds = HudStageSpec.SlideSeconds;
             Hu.Img(row, "RowBacking", Spec.DimOverlay, Spec.Row.Backing);
-            Image arrow = Hu.Img(row, "Toggle", Spec.Row.Toggle, Spec.Row.ToggleRect);
+            Image arrow = Hu.Img(row, "Toggle", HudQuestSpec.Arrow, Spec.Row.ToggleRect);
             Hu.FlipX(arrow.rectTransform);
             Hu.Click(arrow, Toggle);
             string[] names = { "Sự kiện", "Phúc lợi", "Bảo điển", "Bạch Hổ", "Tự động" };
@@ -61,8 +61,8 @@ namespace Games.UI.Screens
                 {
                     Text label = Hu.Txt(row, names[i] + " Label", names[i], Spec.Row.LabelSize, Color.white, true, TextAnchor.MiddleCenter, x - Spec.Row.LabelDx, Spec.Row.LabelY, Spec.Row.LabelW, Spec.Row.LabelH, Edge.TL);
                     var shadow = label.gameObject.AddComponent<Shadow>();
-                    shadow.effectColor = HudColors.TextShadow;
-                    shadow.effectDistance = new Vector2(Spec.Row.ShadowOffset * Hu.S, -Spec.Row.ShadowOffset * Hu.S);
+                    shadow.effectColor = HudColorSpec.TextShadow;
+                    shadow.effectDistance = new Vector2(Spec.Row.ShadowOffset * HudStageSpec.Scale, -Spec.Row.ShadowOffset * HudStageSpec.Scale);
                 }
                 if (i == Spec.Row.WelfareIndex) welfareDot = Hu.Img(row, "WelfareDot", Spec.BadgeDot, x + Spec.Row.WelfareDotDx, Spec.Row.WelfareDotY, Spec.Row.WelfareDotSize, Spec.Row.WelfareDotSize).gameObject;
             }
@@ -85,7 +85,7 @@ namespace Games.UI.Screens
             Place(false);
         }
 
-        void Place(bool instant) => slide.Go(rowHome + new Vector2(open ? 0 : Spec.Row.CollapseShift * Hu.S, 0), instant);
+        void Place(bool instant) => slide.Go(rowHome + new Vector2(open ? 0 : Spec.Row.CollapseShift * HudStageSpec.Scale, 0), instant);
 
         public void SetOpen(bool value, bool instant)
         {

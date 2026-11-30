@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,8 +27,8 @@ namespace Games.UI.Screens
             }
             fps = AuthChrome.Build(root, App);
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
-            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, LoginScreenSpec.Username);
-            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, LoginScreenSpec.Password);
+            username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
+            password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
             remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", GameApp.Prefs.Remember);
             UiKit.Place((RectTransform)remember.transform, LoginScreenSpec.Remember);
             message = Message(panel);
@@ -49,7 +50,7 @@ namespace Games.UI.Screens
 
         protected override void Update()
         {
-            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, LoginScreenSpec.FpsMinDeltaTime))} | Ping: --";
+            fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
         }
 
         async void Submit()

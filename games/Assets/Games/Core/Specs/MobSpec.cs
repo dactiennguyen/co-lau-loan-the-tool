@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/map-entities.md#quái
+    // docs/app/map-entities.md#quái-sqkf-sqkg
     public static class MobSpec
     {
         // docs/app/events/06-map-mobs.md
@@ -13,7 +13,7 @@ namespace Games.Core.Specs
             public const int SpeedMin = 2, SpeedMax = 4;
         }
 
-        // docs/app/map-entities.md#quái
+        // docs/app/map-entities.md#quái-sqkf-sqkg
         public static class Label
         {
             public const int SpriteDrop = 3;
@@ -31,13 +31,13 @@ namespace Games.Core.Specs
             public const int BlobMaxIcon = 2;
         }
 
-        // docs/app/map-entities.md#quái
+        // docs/app/map-entities.md#quái-sqkf-sqkg
         public static class NameColor
         {
-            public const uint White = Palette.Opaque | Palette.NameWhite;
-            public const uint Red = Palette.Opaque | Palette.NameRed;
-            public const uint Gold = Palette.Opaque | Palette.NameGold;
-            public const uint Cyan = Palette.Opaque | Palette.NameCyan;
+            public const uint White = Palette.Opaque | Palette.Name.White;
+            public const uint Red = Palette.Opaque | Palette.Name.Red;
+            public const uint Gold = Palette.Opaque | Palette.Name.Gold;
+            public const uint Cyan = Palette.Opaque | Palette.Name.Cyan;
             public const int BossKind = 2, EliteKind = 1;
             public const int CyanLevelGap = 5;
         }

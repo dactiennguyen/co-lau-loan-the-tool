@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.World;
@@ -29,7 +30,7 @@ namespace Games.UI.Screens
             this.overlayParent = overlayParent;
             NpcDialog.Clear(overlayParent);
             art = MapEntityArt.Load();
-            Vector2 drop = new Vector2(0, -MapEntityDraw.Drop * unit);
+            Vector2 drop = new Vector2(0, -MapEntitySpec.Drop * unit);
             root = UiKit.Node("Places", world);
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(0, 1);
             root.anchoredPosition = drop;
@@ -75,7 +76,7 @@ namespace Games.UI.Screens
 
         public void Update(float now)
         {
-            long t = (long)Mathf.Floor(now / FxSheet.TickSeconds);
+            long t = (long)Mathf.Floor(now / PhysicsSpec.Tick);
             if (t == tick) return;
             long steps = tick < 0 ? 0 : System.Math.Min(t - tick, MapEntityViewSpec.Ticks.MaxPerUpdate);
             tick = t;
@@ -116,7 +117,7 @@ namespace Games.UI.Screens
                 mobs.Add(new MobView(this, parent, placed[i].kind, placed[i].col, placed[i].row,
                     MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i));
             foreach (MapEntityArt.Mob b in list.bosses)
-                mobs.Add(new MobView(this, parent, b, b.col, b.row, 0, MobWalker.DirLeft, mobs.Count));
+                mobs.Add(new MobView(this, parent, b, b.col, b.row, 0, MobSpec.Walker.DirLeft, mobs.Count));
         }
 
         Text Label(string name, Transform parent, string text, int size, Color color)
@@ -132,7 +133,7 @@ namespace Games.UI.Screens
             rt.pivot = new Vector2(0.5f, 1);
             rt.sizeDelta = new Vector2(0, MapEntityViewSpec.NameLine * unit);
             var shadow = t.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = UiKit.FromArgb(CharacterLabelLayout.ShadowColor);
+            shadow.effectColor = UiKit.FromArgb(LabelSpec.ShadowColor);
             shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * unit;
             return t;
         }
@@ -191,7 +192,7 @@ namespace Games.UI.Screens
                 Button.transition = Selectable.Transition.None;
                 Button.onClick.AddListener(() => layer.Talk(this));
 
-                name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(MapEntityViewSpec.NpcName));
+                name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.Name.Gold));
                 layer.PutText(name, CenterX, NpcPlacement.NameTop(Top));
                 bubble = layer.Icon("Select " + p.id, layer.art != null ? layer.art.bubble : null);
                 bubble.rectTransform.SetParent(node, false);
@@ -232,7 +233,7 @@ namespace Games.UI.Screens
                     img.rectTransform.sizeDelta = new Vector2(w, h) * layer.unit;
                     img.rectTransform.anchoredPosition = new Vector2(left, -top) * layer.unit;
                 }
-                Text name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(MapEntityViewSpec.GateName));
+                Text name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.White));
                 layer.PutText(name, left + w / 2, top + PortalPlacement.SignTextTop(h));
             }
 
@@ -271,8 +272,8 @@ namespace Games.UI.Screens
 
                 label = UiKit.Node("Label", node);
                 label.anchorMin = label.anchorMax = label.pivot = new Vector2(0, 1);
-                Sprite plate = layer.art != null ? layer.art.NinePatch(layer.art.labelPlate, MobLabel.BoxInset) : null;
-                box = plate != null ? UiKit.Image("Box", label, Color.white) : UiKit.Image("Box", label, new Color(0, 0, 0, MobLabel.BoxAlpha), UiKit.Rounded);
+                Sprite plate = layer.art != null ? layer.art.NinePatch(layer.art.labelPlate, MobSpec.Label.BoxInset) : null;
+                box = plate != null ? UiKit.Image("Box", label, Color.white) : UiKit.Image("Box", label, new Color(0, 0, 0, MobSpec.Label.BoxAlpha), UiKit.Rounded);
                 if (plate != null)
                 {
                     box.sprite = plate;
@@ -290,8 +291,8 @@ namespace Games.UI.Screens
                 icon.texture = icons;
                 icon.enabled = icons != null && iconIndex >= 0;
                 if (icon.enabled) icon.uvRect = new Rect(iconIndex / MapEntityViewSpec.Mob.ElementColumns, 0, MapEntityViewSpec.Mob.ElementWidth, 1);
-                icon.rectTransform.sizeDelta = Vector2.one * (MobLabel.IconSize * layer.unit);
-                name = layer.Label("Name", label, kind.name, MapEntityViewSpec.MobFontSize, UiColor.Of(MapEntityViewSpec.MobName));
+                icon.rectTransform.sizeDelta = Vector2.one * (MobSpec.Label.IconSize * layer.unit);
+                name = layer.Label("Name", label, kind.name, MapEntityViewSpec.MobFontSize, UiColor.Of(Palette.White));
                 name.alignment = TextAnchor.UpperLeft;
                 name.rectTransform.pivot = new Vector2(0, 1);
                 Recolor();
@@ -311,19 +312,19 @@ namespace Games.UI.Screens
             {
                 if (sprite != null)
                 {
-                    sprite.Place(walker.A, walker.B + MobLabel.SpriteDrop);
+                    sprite.Place(walker.A, walker.B + MobSpec.Label.SpriteDrop);
                     sprite.Show(walk, walk.StepAt(tick + walker.Index * MapEntityViewSpec.Ticks.MobPhase), walker.FacingRight);
                 }
                 float nameWidth = name.preferredWidth / layer.unit;
                 (float left, float top, float width) = MobLabel.Box(walker, nameWidth, kind.element);
                 label.anchoredPosition = new Vector2(left, -top) * layer.unit;
                 box.rectTransform.anchoredPosition = Vector2.zero;
-                box.rectTransform.sizeDelta = new Vector2(width, MobLabel.Height) * layer.unit;
+                box.rectTransform.sizeDelta = new Vector2(width, MobSpec.Label.Height) * layer.unit;
                 float textLeft = 0;
                 if (icon.enabled)
                 {
-                    icon.rectTransform.anchoredPosition = new Vector2(0, -(MobLabel.Height - MobLabel.IconSize) / 2f) * layer.unit;
-                    textLeft = MobLabel.IconSize + MobLabel.IconGap;
+                    icon.rectTransform.anchoredPosition = new Vector2(0, -(MobSpec.Label.Height - MobSpec.Label.IconSize) / 2f) * layer.unit;
+                    textLeft = MobSpec.Label.IconSize + MobSpec.Label.IconGap;
                 }
                 name.rectTransform.anchoredPosition = new Vector2(textLeft, CharacterLabelSpec.TextRaise) * layer.unit;
             }

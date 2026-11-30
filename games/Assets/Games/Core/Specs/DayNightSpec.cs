@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/events/06-map-mobs.md#ngày-đêm
+    // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
     public static class DayNightSpec
     {
         public const int DayStart = 6, DayEnd = 18;

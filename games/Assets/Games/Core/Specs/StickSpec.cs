@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/events/06-map-mobs.md#joystick
+    // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
     public static class StickSpec
     {
         public const int Up = 1, Down = 2, Left = 4, Right = 8;

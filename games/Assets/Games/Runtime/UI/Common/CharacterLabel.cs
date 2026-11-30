@@ -1,4 +1,5 @@
 using Games.Core.Art;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,9 +8,6 @@ namespace Games.UI
 {
     public sealed class CharacterLabel
     {
-        public const float TextRaise = CharacterLabelSpec.TextRaise;
-        public const float ShadowOffset = CharacterLabelSpec.ShadowOffset;
-
         readonly RectTransform root;
         readonly Text name, tagText;
         readonly Image tagIcon;
@@ -31,7 +29,7 @@ namespace Games.UI
             tagIcon.rectTransform.anchorMin = tagIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             tagIcon.rectTransform.pivot = new Vector2(0, 1);
             tagText = MakeText("TagText", TextAnchor.UpperLeft, new Vector2(0, 1));
-            tagText.color = Rgb(CharacterLabelLayout.TagColor);
+            tagText.color = Rgb(LabelSpec.TagColor);
             Show("", true, null);
         }
 
@@ -39,7 +37,7 @@ namespace Games.UI
 
         Text MakeText(string label, TextAnchor align, Vector2 pivot)
         {
-            Text t = UiKit.Label(label, root, "", Mathf.RoundToInt(CharacterLabelLayout.NameFontSize * unit), Color.white, align);
+            Text t = UiKit.Label(label, root, "", Mathf.RoundToInt(LabelSpec.NameFontSize * unit), Color.white, align);
             if (art != null && art.nameFont != null) t.font = art.nameFont;
             else t.fontStyle = FontStyle.Bold;
             t.raycastTarget = false;
@@ -50,7 +48,7 @@ namespace Games.UI
             rt.pivot = pivot;
             rt.sizeDelta = new Vector2(0, CharacterLabelSpec.UnityTextBox * unit);
             var shadow = t.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = Rgb(CharacterLabelLayout.ShadowColor);
+            shadow.effectColor = Rgb(LabelSpec.ShadowColor);
             shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * unit;
             return t;
         }
@@ -85,14 +83,14 @@ namespace Games.UI
 
         void Layout()
         {
-            const int lh = CharacterLabelLayout.NameLineHeight;
+            const int lh = LabelSpec.NameLineHeight;
             int nameTop = CharacterLabelLayout.NameTop(0, lh);
             Put(name.rectTransform, centerX, frameTop - nameTop);
             if (clan == null) return;
             int width = Mathf.RoundToInt(tagText.preferredWidth / unit);
             int rowTop = CharacterLabelLayout.RowTop(nameTop, lh);
             float iconLeft = CharacterLabelLayout.IconLeft(0, width) + centerX;
-            tagIcon.rectTransform.sizeDelta = Vector2.one * (CharacterLabelLayout.IconSize * unit);
+            tagIcon.rectTransform.sizeDelta = Vector2.one * (LabelSpec.IconSize * unit);
             tagIcon.rectTransform.anchoredPosition =
                 new Vector2(iconLeft, frameTop - CharacterLabelLayout.IconTop(rowTop, lh)) * unit;
             Put(tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + centerX, frameTop - CharacterLabelLayout.TextTop(rowTop, lh));

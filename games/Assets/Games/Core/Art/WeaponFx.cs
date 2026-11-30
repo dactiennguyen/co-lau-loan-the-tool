@@ -8,11 +8,6 @@ namespace Games.Core.Art
 {
     public static class WeaponFx
     {
-        public static readonly string[] Elements = WeaponFxSpec.Elements;
-        public static readonly uint[] TierColors = WeaponFxSpec.TierColors;
-        public const float LoopFps = WeaponFxSpec.LoopFps;
-        public const float PulseFps = WeaponFxSpec.PulseFps;
-
         public static int Tier(int level) => level < 1 || level >= WeaponFxSpec.Grade.Length ? 0 : Math.Max(0, WeaponFxSpec.Grade[level] - 1);
 
         public static int ElementIndex(int element) => element switch { WeaponFxSpec.ElementFire => 0, WeaponFxSpec.ElementLightning => 1, WeaponFxSpec.ElementFrost => 2, _ => -1 };

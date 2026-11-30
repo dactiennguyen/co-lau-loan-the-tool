@@ -33,9 +33,7 @@ namespace Games.UI.Specs
         public const int ArtworkMessageFont = 15;
         public static readonly Rect ArtworkAgreement = new Rect(33, 285, 393, 42);
         public static readonly Vector2 ClearSize = new Vector2(200, 28);
-        public const float ServerFieldSlice = 1f / .48f;
         public const float ServerTextInset = 12;
-        public const float FpsMinDeltaTime = 0.0001f;
         public const string ArtResource = "GameLogin";
     }
 }

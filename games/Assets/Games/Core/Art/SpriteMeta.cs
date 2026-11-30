@@ -25,8 +25,6 @@ namespace Games.Core.Art
 
     public sealed class SpriteMeta
     {
-        public const int CanvasWidth = SpriteSpec.CanvasWidth, CanvasHeight = SpriteSpec.CanvasHeight;
-
         public int version, id, sheetWidth, sheetHeight, kind;
         public readonly List<SpriteFrame> frames = new List<SpriteFrame>();
         public readonly List<SpriteAnim> anims = new List<SpriteAnim>();

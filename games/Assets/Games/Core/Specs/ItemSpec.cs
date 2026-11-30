@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Games.Core.Specs
 {
-    // docs/app/events/13-drops-items.md#bảng-vật-phẩm
+    // docs/app/events/13-drops-items.md#bảng-vật-phẩm-it1
     public static class ItemSpec
     {
         public const int AnyGender = 2;

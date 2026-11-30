@@ -1,4 +1,5 @@
 using Games.Core.Controls;
+using Games.Core.Specs;
 using Games.Core.World;
 
 namespace Games.UI.Specs
@@ -10,6 +11,6 @@ namespace Games.UI.Specs
         public const int WaitingFont = 22;
         public const float FightNotice = 2f;
 
-        public static readonly float StickDead = (StickSectors.DeadZone - Stick.DefaultDeadZone) / (1 - Stick.DefaultDeadZone);
+        public static readonly float StickDead = (StickSpec.DeadZone - StickSpec.DefaultDeadZone) / (1 - StickSpec.DefaultDeadZone);
     }
 }

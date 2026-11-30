@@ -6,7 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using Games.Core.Specs;
 using Games.UI.Specs;
-using Layout = Games.UI.Specs.RegisterSpec;
+using Spec = Games.UI.Specs.RegisterSpec;
 
 namespace Games.UI.Screens
 {
@@ -24,47 +24,47 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
-            art = Resources.Load<RegisterArt>(Layout.ArtResource);
-            UiKit.Stretch(UiKit.Image("Dim", root, UiColor.Of(Palette.Black, Layout.DimAlpha)).rectTransform);
+            art = Resources.Load<RegisterArt>(Spec.ArtResource);
+            UiKit.Stretch(UiKit.Image("Dim", root, UiColor.Of(Palette.Black, Spec.DimAlpha)).rectTransform);
             var panelImage = UiKit.Image("RegisterPanel", root, Color.white, art.panel);
-            panelImage.pixelsPerUnitMultiplier = Layout.PanelSlice;
-            var panel = UiKit.Center(panelImage.rectTransform, Layout.PanelSize, Layout.PanelOffset);
+            panelImage.pixelsPerUnitMultiplier = Spec.PanelSlice;
+            var panel = UiKit.Center(panelImage.rectTransform, Spec.PanelSize, Spec.PanelOffset);
             Corner(panel, art.topLeft, 0, 1);
             Corner(panel, art.topRight, 1, 1);
             Corner(panel, art.bottomLeft, 0, 0);
             Corner(panel, art.bottomRight, 1, 0);
-            var title = Picture(panel, "TitlePlate", art.title, Layout.Title);
-            title.pixelsPerUnitMultiplier = Layout.PanelSlice;
+            var title = Picture(panel, "TitlePlate", art.title, Spec.Title);
+            title.pixelsPerUnitMultiplier = Spec.PanelSlice;
             var heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", art.bold, AuthArtSpec.Size18, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
-            close = Button(panel, "Back", art.close, Layout.Close, () => App.Show<LoginScreen>());
-            username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountRules.UsernameMax, Layout.Username);
-            fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountRules.FullNameMax, Layout.FullName);
-            password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountRules.PasswordMax, Layout.Password);
-            confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountRules.PasswordMax, Layout.Confirm);
+            close = Button(panel, "Back", art.close, Spec.Close, () => App.Show<LoginScreen>());
+            username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountSpec.UsernameMax, Spec.Username);
+            fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountSpec.FullNameMax, Spec.FullName);
+            password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Password);
+            confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Confirm);
             BuildBirthDate(panel);
-            phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", InputKind.Digits, AccountRules.PhoneMax, Layout.Phone);
+            phone = Field(panel, "Phone", "Số điện thoại VD: 0385123456", InputKind.Digits, AccountSpec.PhoneMax, Spec.Phone);
 
-            var row = UiKit.Place(UiKit.Node("Agree", panel), Layout.Agreement);
-            var box = Picture(row, "Box", art.checkOff, Layout.AgreeBox);
+            var row = UiKit.Place(UiKit.Node("Agree", panel), Spec.Agreement);
+            var box = Picture(row, "Box", art.checkOff, Spec.AgreeBox);
             var tick = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(tick.rectTransform);
             tick.raycastTarget = false;
             var terms = AuthArtwork.ArtText("Label", row, "", art.regular, AuthArtSpec.Size14, Color.black, TextAnchor.MiddleLeft);
-            UiKit.Place(terms.rectTransform, new Rect(Layout.AgreeTextX, 0, Layout.Agreement.width - Layout.AgreeTextX, Layout.Agreement.height));
+            UiKit.Place(terms.rectTransform, new Rect(Spec.AgreeTextX, 0, Spec.Agreement.width - Spec.AgreeTextX, Spec.Agreement.height));
             terms.raycastTarget = true;
-            AuthArtwork.Runs(row, art.regular, art.bold, Layout.AgreeTextX, 0, Layout.Agreement.height,
+            AuthArtwork.Runs(row, art.regular, art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height,
                 "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
             agree = row.gameObject.AddComponent<Toggle>();
             agree.targetGraphic = box;
             agree.graphic = tick;
             agree.toggleTransition = Toggle.ToggleTransition.None;
-            submitButton = Button(panel, "Register", art.submit, Layout.RegisterButton, Submit);
-            ((Image)submitButton.targetGraphic).pixelsPerUnitMultiplier = Layout.PanelSlice;
-            UiKit.Stretch(AuthArtwork.ArtText("Label", submitButton.transform, "Đăng ký ngay", art.bold, Layout.SubmitFont,
+            submitButton = Button(panel, "Register", art.submit, Spec.RegisterButton, Submit);
+            ((Image)submitButton.targetGraphic).pixelsPerUnitMultiplier = Spec.PanelSlice;
+            UiKit.Stretch(AuthArtwork.ArtText("Label", submitButton.transform, "Đăng ký ngay", art.bold, Spec.SubmitFont,
                 Color.white, TextAnchor.MiddleCenter).rectTransform);
-            message = AuthArtwork.ArtText("Message", panel, "", art.bold, Layout.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
-            UiKit.Place(message.rectTransform, Layout.Message);
+            message = AuthArtwork.ArtText("Message", panel, "", art.bold, Spec.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
+            UiKit.Place(message.rectTransform, Spec.Message);
 
             Keyboard(Submit, username, fullName, password, confirm, phone);
             username.onValueChanged.AddListener(_ => Validate(username));
@@ -83,7 +83,7 @@ namespace Games.UI.Screens
         static void Corner(Transform parent, Sprite sprite, int x, int y)
         {
             var image = UiKit.Image(sprite.name, parent, Color.white, sprite);
-            UiKit.Corner(image.rectTransform, new Vector2(x, y), Layout.CornerSize, Vector2.zero);
+            UiKit.Corner(image.rectTransform, new Vector2(x, y), Spec.CornerSize, Vector2.zero);
             image.raycastTarget = false;
         }
 
@@ -101,13 +101,13 @@ namespace Games.UI.Screens
             var field = UiKit.Input(name, panel, placeholder, kind, max, new InputStyle
             {
                 sprite = art.input,
-                pixelsPerUnitMultiplier = Layout.FieldSlice,
+                pixelsPerUnitMultiplier = AuthArtSpec.FieldSlice,
                 font = art.bold,
-                fontSize = Layout.InputFont,
+                fontSize = Spec.InputFont,
                 text = AuthArtwork.Ink,
                 placeholder = AuthArtwork.Hint,
-                padding = Layout.FieldPadding,
-                selection = UiColor.Of(Layout.SelectionBlue, Layout.SelectionAlpha),
+                padding = Spec.FieldPadding,
+                selection = UiColor.Of(Spec.SelectionBlue, Spec.SelectionAlpha),
                 transition = Selectable.Transition.None,
             });
             UiKit.Place((RectTransform)field.transform, r);
@@ -117,15 +117,15 @@ namespace Games.UI.Screens
 
         void BuildBirthDate(RectTransform panel)
         {
-            var label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", art.bold, Layout.InputFont, Color.black, TextAnchor.MiddleLeft);
-            UiKit.Place(label.rectTransform, Layout.BirthLabel);
+            var label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", art.bold, Spec.InputFont, Color.black, TextAnchor.MiddleLeft);
+            UiKit.Place(label.rectTransform, Spec.BirthLabel);
             thisYear = DateTime.Now.Year;
-            day = Choice(panel, "BirthDay", Layout.BirthDay);
-            month = Choice(panel, "BirthMonth", Layout.BirthMonth);
-            year = Choice(panel, "BirthYear", Layout.BirthYear);
+            day = Choice(panel, "BirthDay", Spec.BirthDay);
+            month = Choice(panel, "BirthMonth", Spec.BirthMonth);
+            year = Choice(panel, "BirthYear", Spec.BirthYear);
             month.AddOptions(Numbers(12));
             var years = new List<string>();
-            for (int y = thisYear; y > thisYear - AccountRules.BirthYears; y--) years.Add(y.ToString());
+            for (int y = thisYear; y > thisYear - AccountSpec.BirthYears; y--) years.Add(y.ToString());
             year.AddOptions(years);
             month.onValueChanged.AddListener(_ => RefreshDays());
             year.onValueChanged.AddListener(_ => RefreshDays());
@@ -140,37 +140,37 @@ namespace Games.UI.Screens
             go.transform.SetParent(panel, false);
             UiKit.Place((RectTransform)go.transform, bounds);
             var dropdown = go.GetComponent<Dropdown>();
-            ((Image)dropdown.targetGraphic).pixelsPerUnitMultiplier = Layout.FieldSlice;
+            ((Image)dropdown.targetGraphic).pixelsPerUnitMultiplier = AuthArtSpec.FieldSlice;
             dropdown.ClearOptions();
             dropdown.transition = Selectable.Transition.None;
             var arrow = (RectTransform)go.transform.Find("Arrow");
-            UiKit.Corner(arrow, new Vector2(1, .5f), Layout.ChoiceArrowSize, Layout.ChoiceArrowMargin);
+            UiKit.Corner(arrow, new Vector2(1, .5f), Spec.ChoiceArrowSize, Spec.ChoiceArrowMargin);
             dropdown.captionText.font = dropdown.itemText.font = art.regular;
             dropdown.captionText.color = dropdown.itemText.color = Color.black;
-            dropdown.captionText.fontSize = dropdown.itemText.fontSize = Layout.InputFont;
-            dropdown.captionText.rectTransform.offsetMin = new Vector2(Layout.ChoiceCaptionLeft, 0);
-            dropdown.captionText.rectTransform.offsetMax = new Vector2(-Layout.ChoiceCaptionRight, 0);
+            dropdown.captionText.fontSize = dropdown.itemText.fontSize = Spec.InputFont;
+            dropdown.captionText.rectTransform.offsetMin = new Vector2(Spec.ChoiceCaptionLeft, 0);
+            dropdown.captionText.rectTransform.offsetMax = new Vector2(-Spec.ChoiceCaptionRight, 0);
 
             var template = dropdown.template;
             template.anchorMin = new Vector2(0, 1);
             template.anchorMax = new Vector2(1, 1);
             template.pivot = new Vector2(.5f, 0);
             template.anchoredPosition = Vector2.zero;
-            template.sizeDelta = new Vector2(0, Layout.ChoiceListHeight);
+            template.sizeDelta = new Vector2(0, Spec.ChoiceListHeight);
             var scroll = template.GetComponent<ScrollRect>();
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.viewport.offsetMin = Layout.ChoiceViewportMin;
-            scroll.viewport.offsetMax = Layout.ChoiceViewportMax;
+            scroll.viewport.offsetMin = Spec.ChoiceViewportMin;
+            scroll.viewport.offsetMax = Spec.ChoiceViewportMax;
             var item = (RectTransform)dropdown.itemText.transform.parent;
-            item.sizeDelta = new Vector2(0, Layout.ChoiceItemHeight);
-            scroll.content.sizeDelta = new Vector2(0, Layout.ChoiceItemHeight);
+            item.sizeDelta = new Vector2(0, Spec.ChoiceItemHeight);
+            scroll.content.sizeDelta = new Vector2(0, Spec.ChoiceItemHeight);
             item.Find("Item Background").GetComponent<Image>().color = Color.clear;
             var highlight = (Image)item.GetComponent<Toggle>().graphic;
             UiKit.Stretch(highlight.rectTransform);
             highlight.type = Image.Type.Sliced;
-            dropdown.itemText.rectTransform.offsetMin = new Vector2(Layout.ChoiceItemTextLeft, 0);
+            dropdown.itemText.rectTransform.offsetMin = new Vector2(Spec.ChoiceItemTextLeft, 0);
             var bar = scroll.verticalScrollbar;
-            UiKit.Corner((RectTransform)bar.transform, new Vector2(1, .5f), Layout.ChoiceScrollbarSize, Layout.ChoiceScrollbarMargin);
+            UiKit.Corner((RectTransform)bar.transform, new Vector2(1, .5f), Spec.ChoiceScrollbarSize, Spec.ChoiceScrollbarMargin);
             bar.GetComponent<Image>().sprite = art.scrollTrack;
             ((Image)bar.targetGraphic).sprite = art.scrollKnob;
             return dropdown;
@@ -201,7 +201,7 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             username.text = password.text = confirm.text = fullName.text = phone.text = "";
-            year.SetValueWithoutNotify(Mathf.Min(Layout.DefaultYearIndex, AccountRules.BirthYears - 1));
+            year.SetValueWithoutNotify(Mathf.Min(Spec.DefaultYearIndex, AccountSpec.BirthYears - 1));
             month.SetValueWithoutNotify(0);
             year.RefreshShownValue();
             month.RefreshShownValue();

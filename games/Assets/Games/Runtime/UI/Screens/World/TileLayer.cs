@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -32,7 +33,7 @@ namespace Games.UI.Screens
         {
             vh.Clear();
             if (codes == null || tileset == null) return;
-            int perRow = tileset.width / MapLayout.TilesetCell, perCol = tileset.height / MapLayout.TilesetCell;
+            int perRow = tileset.width / MapSpec.TilesetCell, perCol = tileset.height / MapSpec.TilesetCell;
             float w = tileset.width, h = tileset.height, inset = MapViewSpec.TileUvInset;
             Color32 c = color;
             for (int r = 0; r < rows; r++)
@@ -41,8 +42,8 @@ namespace Games.UI.Screens
                 int code = codes[r * cols + col];
                 if (code <= 0 || code > perRow * perCol) continue;
                 (int cx, int cy) = MapLayout.Cell(code, perRow);
-                float u0 = (cx * MapLayout.TilesetCell + inset) / w, u1 = ((cx + 1) * MapLayout.TilesetCell - inset) / w;
-                float v1 = 1 - (cy * MapLayout.TilesetCell + inset) / h, v0 = 1 - ((cy + 1) * MapLayout.TilesetCell - inset) / h;
+                float u0 = (cx * MapSpec.TilesetCell + inset) / w, u1 = ((cx + 1) * MapSpec.TilesetCell - inset) / w;
+                float v1 = 1 - (cy * MapSpec.TilesetCell + inset) / h, v0 = 1 - ((cy + 1) * MapSpec.TilesetCell - inset) / h;
                 float x0 = col * cell, x1 = x0 + cell, y1 = -r * cell, y0 = y1 - cell;
                 int i = vh.currentVertCount;
                 vh.AddVert(new Vector3(x0, y0), c, new Vector2(u0, v0));

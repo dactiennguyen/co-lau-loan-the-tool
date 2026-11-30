@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/ui-colors.md (com.tlgdx.twelvelord.sqb), docs/app/map-entities.md#quái (tên quái)
+    // docs/app/ui-colors.md#bảng-màu-comtlgdxtwelvelordsqb-đo-code
     public static class Palette
     {
         public const uint White = 0xFFFFFF;
@@ -21,14 +21,76 @@ namespace Games.Core.Specs
         public const uint QualityPrecious = RoyalBlue;
         public const uint QualityEpic = Purple;
 
-        public const uint NameRed = 0xFF0000;
-        public const uint NameGold = 0xFFD700;
-        public const uint NameCyan = 0x00FFFF;
-        public const uint NameWhite = White;
-
         public const uint Opaque = 0xFF000000;
         public const uint RgbMask = 0xFFFFFF;
 
         public const float ShadowAlpha = 0.75f;
+
+        // docs/app/map-entities.md#quái-sqkf-sqkg
+        public static class Name
+        {
+            public const uint Red = 0xFF0000;
+            public const uint Gold = 0xFFD700;
+            public const uint Cyan = 0x00FFFF;
+            public const uint White = Palette.White;
+        }
+
+        // docs/app/hud-windows.md#code-đặt-màu-theo-những-cách-nào
+        public static class Gdx
+        {
+            public const uint Blue = 0x0000FF;
+            public const uint Green = 0x00FF00;
+            public const uint Orange = 0xFFA500;
+            public const uint Forest = 0x228B22;
+            public const uint LightGray = 0xBFBFBF;
+            public const uint DarkGray = 0x3F3F3F;
+        }
+
+        // docs/app/hud-windows.md#màu-đã-đổi-theo-code
+        public static class Hud
+        {
+            public const uint Muted = 0x5F6B85;
+            public const uint Slate = 0x26324F;
+            public const uint Amber = 0xD06A10;
+            public const uint OwnedGreen = 0x1F8A3A;
+            public const uint GuideBody = 0x3C3C3C;
+            public const uint TitleStroke = 0x123A78;
+        }
+
+        // docs/app/hud-windows.md#bảng-màu-nhóm-b
+        public static class Chat
+        {
+            public const uint Name = 0x9FD3FF;
+            public const uint Near = 0xD6D6D6;
+            public const uint World = 0xFFB347;
+            public const uint Clan = 0x8FE07A;
+            public const uint Private = 0xFF9AC1;
+            public const uint Other = 0xFF7A6E;
+        }
+
+        // docs/app/hud-windows.md#bảng-màu-nhóm-b
+        public static class Gift
+        {
+            public const uint Ink = 0x5C2E16;
+            public const uint Accent = 0x82321E;
+            public const uint Muted = 0x826450;
+            public const uint Cream = 0xFFF4D6;
+            public const uint Dark = 0x5C2800;
+            public const uint CardInk = 0x4A2C18;
+            public const uint Yellow = 0xFFD640;
+            public const uint Red = 0x96281E;
+            public const uint Brown = 0x6E503C;
+            public const uint Gray = 0x96877D;
+            public const uint Rust = 0x6E320A;
+        }
+
+        // docs/app/code-sources.md#runtimeuikituikitcs
+        public static class Kit
+        {
+            public const uint Primary = 0xD98E2B;
+            public const uint Danger = 0xF06A6A;
+            public const uint Success = 0x6BD38B;
+            public const uint Pressed = 0xCCCCCC;
+        }
     }
 }

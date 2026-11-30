@@ -17,13 +17,6 @@ namespace Games.Core.Auth
 
     public static class AccountRules
     {
-        public const int UsernameMax = AccountSpec.UsernameMax;
-        public const int PasswordMax = AccountSpec.PasswordMax;
-        public const int FullNameMax = AccountSpec.FullNameMax;
-        public const int PhoneMax = AccountSpec.PhoneMax;
-        public const int BirthYears = AccountSpec.BirthYears;
-        public const int CharacterMax = AccountSpec.CharacterMax;
-
         static readonly Regex UsernamePattern = new Regex(AccountSpec.UsernamePattern);
 
         public static string Normalize(string username) => (username ?? "").Trim().ToLowerInvariant();

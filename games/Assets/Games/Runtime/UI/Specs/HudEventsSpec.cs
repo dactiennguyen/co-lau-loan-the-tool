@@ -13,7 +13,7 @@ namespace Games.UI.Specs
         public const float TextSize = 16;
         public const int Rows = 3, Columns = 3;
         public const float CardX = 36.7f, CardStepX = 56.7f, CardY = 64, CardStepY = 56.2f, CardSize = 48;
-        public const string Card = "ui/x1/row_card", Mark = "unclassified/quest";
+        public const string Mark = "unclassified/quest";
         public static readonly Rect MarkRect = new Rect(9, 3.5f, 30, 41);
         public static readonly Rect Flips = new Rect(0, 250, 491, 22);
         public static readonly Rect Choose = new Rect(111, 276.4f, 127, 37.6f);

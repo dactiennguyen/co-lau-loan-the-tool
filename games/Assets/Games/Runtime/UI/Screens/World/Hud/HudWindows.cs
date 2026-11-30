@@ -11,7 +11,7 @@ namespace Games.UI.Screens
     {
         public static readonly Color Ink = UiColor.Of(Palette.Navy);
         public static readonly Color GroupInk = UiColor.Of(Palette.Blue);
-        public static readonly Color Muted = UiColor.Of(HudColors.Muted);
+        public static readonly Color Muted = UiColor.Of(Palette.Hud.Muted);
 
         readonly RectTransform hudRoot;
         readonly WorldHud hud;
@@ -94,7 +94,7 @@ namespace Games.UI.Screens
         static Image Panel(Transform parent, string name, Rect r) => Panel(parent, name, r.x, r.y, r.width, r.height);
 
         static Image Card(Transform parent, string name, string key, float x, float y, float w, float h) =>
-            Hu.Nine(parent, name, key, HudFrameSpec.Panel.CardSlice, x, y, w, h);
+            Hu.Nine(parent, name, key, HudGroupASpec.RowCardSlice, x, y, w, h);
 
         static Image Card(Transform parent, string name, string key, Rect r) => Card(parent, name, key, r.x, r.y, r.width, r.height);
 
@@ -145,20 +145,20 @@ namespace Games.UI.Screens
             content.anchorMax = new Vector2(1, 1);
             content.pivot = new Vector2(0, 1);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0, h * Hu.S);
+            content.sizeDelta = new Vector2(0, h * HudStageSpec.Scale);
             scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = HudFrameSpec.ScrollSensitivity;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
             return content;
         }
 
         static RectTransform Scroll(Transform parent, string name, Rect r, out ScrollRect scroll) =>
             Scroll(parent, name, r.x, r.y, r.width, r.height, out scroll);
 
-        static void ContentHeight(RectTransform content, float h) => content.sizeDelta = new Vector2(0, h * Hu.S);
+        static void ContentHeight(RectTransform content, float h) => content.sizeDelta = new Vector2(0, h * HudStageSpec.Scale);
 
         public void Todo(string title)
         {
@@ -169,7 +169,7 @@ namespace Games.UI.Screens
         public void Menu()
         {
             RectTransform root = Begin("Menu", true);
-            Image frame = Hu.Nine(root, "Frame", MenuSpec.Frame, MenuSpec.FrameSlice, MenuSpec.Box, Edge.TR);
+            Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, MenuSpec.Box, Edge.TR);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, MenuSpec.Box.width, MenuSpec.Box.height);
@@ -195,7 +195,7 @@ namespace Games.UI.Screens
                 ("Thương quán", new (string, string, Action)[]
                 {
                     (MenuSpec.Market, "Bảo Các", Market),
-                    (MenuSpec.TopUp, "Nạp Lượng", TopUp),
+                    (HudClusterSpec.Round.Topup, "Nạp Lượng", TopUp),
                     (MenuSpec.Ranking, "BXH", Ranking),
                 }),
                 ("Hệ thống", new (string, string, Action)[]

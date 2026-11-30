@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
@@ -76,9 +77,9 @@ namespace Games.UI.Screens
             int Pick(int[] table) => table[System.Math.Min(System.Math.Max(Body.StateTicks, 0), table.Length - 1)];
             switch (Body.State)
             {
-                case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.Single(Pick(CharacterMotion.JumpUp)), false); break;
-                case MoveState.Fall: hero.Play(CharacterMotion.FallMotion, CharacterMotion.Single(Pick(CharacterMotion.FallDown)), false); break;
-                case MoveState.Land: hero.Play(CharacterMotion.FallMotion, CharacterMotion.Landing, false); break;
+                case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, CharacterMotion.Single(Pick(MotionSpec.JumpUp)), false); break;
+                case MoveState.Fall: hero.Play(MotionSpec.FallMotion, CharacterMotion.Single(Pick(MotionSpec.FallDown)), false); break;
+                case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
             }
             Layout();
             return Body.State;
@@ -88,12 +89,12 @@ namespace Games.UI.Screens
         {
             if (hero == null || Body == null) return;
             hero.FacingRight = Body.FacingRight;
-            hero.Play(MapAttack.Motion, CharacterMotion.Single(Body.AttackStep), false);
+            hero.Play(AttackSpec.Motion, CharacterMotion.Single(Body.AttackStep), false);
         }
 
         public int SwitchTarget()
         {
-            Vector2 view = viewport.rect.size / MapViewSpec.Scale;
+            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
             var candidates = new List<(float x, float y)>();
             var npcs = new List<MapEntityLayer.NpcView>();
             if (Entities != null)
@@ -136,7 +137,7 @@ namespace Games.UI.Screens
             if (Fighting >= 0 && Time.unscaledTime >= fightUntil) EndFight();
             CheckAttackHit();
             if (Body != null && Entities != null && Fighting < 0 && !manualTarget)
-                Target = MapAttack.AutoSelect(Body.X - PlatformBody.Width / 2, Body.Y - PlatformBody.Height, Walkers(), Target);
+                Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
             PlaceFocus();
         }
 
@@ -156,14 +157,14 @@ namespace Games.UI.Screens
                 focus.sprite = art.focus;
                 focus.raycastTarget = false;
                 focus.rectTransform.anchorMin = focus.rectTransform.anchorMax = focus.rectTransform.pivot = new Vector2(0, 1);
-                focus.rectTransform.sizeDelta = AttackViewSpec.FocusSize * MapViewSpec.Scale;
+                focus.rectTransform.sizeDelta = AttackViewSpec.FocusSize * HudStageSpec.Scale;
             }
             focus.enabled = true;
             focus.rectTransform.SetAsLastSibling();
             MobWalker w = Entities.Mobs[Target].Walker;
-            float labelTop = w.B + MobLabel.LabelOffset - MobLabel.Height / 2 + MapEntityDraw.Drop;
+            float labelTop = w.B + MobSpec.Label.LabelOffset - MobSpec.Label.Height / 2 + MapEntitySpec.Drop;
             float left = w.CenterX - AttackViewSpec.FocusSize.x / 2, top = labelTop - AttackViewSpec.FocusGap - AttackViewSpec.FocusSize.y;
-            focus.rectTransform.anchoredPosition = new Vector2(left, -top) * MapViewSpec.Scale;
+            focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }
     }
 }

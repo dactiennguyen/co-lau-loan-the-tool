@@ -51,21 +51,21 @@ namespace Games.UI.Screens
         {
             GuideData data = GuideData.Load();
             RectTransform screen = Begin("Guide", false);
-            Image bg = Hu.Img(screen, "Background", HudGuideSpec.Background, 0, 0, Hu.W0, Hu.H0);
+            Image bg = Hu.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             bg.raycastTarget = true;
             UiKit.Stretch(bg.rectTransform);
             var cover = bg.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            cover.aspectRatio = HudGuideSpec.BackgroundAspect;
+            cover.aspectRatio = HudFrameSpec.FullScreen.Aspect;
             RectTransform fitter = Hu.Fill(screen, "Fit");
-            fitter.gameObject.AddComponent<HudFitWidth>().width = Hu.W0;
-            RectTransform root = Hu.Node(fitter, "Page", 0, 0, Hu.W0, Hu.H0, Edge.C);
-            const float W = Hu.W0;
-            Image plate = Hu.Nine(root, "TitlePlate", HudGuideSpec.Plate, HudGuideSpec.PlateSlice, (W - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
+            fitter.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
+            RectTransform root = Hu.Node(fitter, "Page", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
+            const float W = HudStageSpec.Width;
+            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (W - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
                 HudGuideSpec.PlateW, HudGuideSpec.PlateH);
             Hu.Txt(plate.transform, "Title", "Cẩm nang", HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
                 HudGuideSpec.PlateH, Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(root, "Close", HudGuideSpec.Close, HudGuideSpec.CloseRect);
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudGuideSpec.CloseRect);
             Hu.Click(close, Close);
 
             if (data.Empty)
@@ -91,7 +91,7 @@ namespace Games.UI.Screens
                 GuideData.GuideTopic topic = data.tabs[tab].topics[k];
                 for (int i = 0; i < topics.childCount; i++)
                     if (topics.GetChild(i).GetComponent<Image>() is Image card)
-                        card.sprite = Hu.Sliced(i == k ? GuideTopicSpec.CardSelected : GuideTopicSpec.Card, GuideTopicSpec.Slice);
+                        card.sprite = Hu.Sliced(i == k ? HudGroupASpec.RowCardSelected : HudGroupASpec.RowCard, HudGroupASpec.RowCardSlice);
                 float y = GuideBody(body, topic, bodyW - HudGuideSpec.BodyInset);
                 ContentHeight(body, Mathf.Max(h, y + HudGuideSpec.BodyBottomPad));
                 bodyScroll.verticalNormalizedPosition = 1;
@@ -105,10 +105,10 @@ namespace Games.UI.Screens
                 for (int i = 0; i < list.Length; i++)
                 {
                     int k = i;
-                    Image row = Card(topics, "Topic " + i, GuideTopicSpec.Card, GuideTopicSpec.X, GuideTopicSpec.Top + GuideTopicSpec.Step * i,
+                    Image row = Card(topics, "Topic " + i, HudGroupASpec.RowCard, GuideTopicSpec.X, GuideTopicSpec.Top + GuideTopicSpec.Step * i,
                         listW - GuideTopicSpec.Inset, GuideTopicSpec.H);
                     GuideIconImage(row.transform, "Icon", list[i].icon, GuideTopicSpec.IconX, GuideTopicSpec.IconY, GuideTopicSpec.IconSize);
-                    Label(row.transform, "Name", list[i].name, GuideTopicSpec.NameSize, GuideInk, true, TextAnchor.MiddleLeft, GuideTopicSpec.NameX, 0,
+                    Label(row.transform, "Name", list[i].name, GuideTopicSpec.NameSize, Ink, true, TextAnchor.MiddleLeft, GuideTopicSpec.NameX, 0,
                         listW - GuideTopicSpec.Inset - GuideTopicSpec.NameInset, GuideTopicSpec.H);
                     Hu.Click(row, () => ShowTopic(k)).transition = Selectable.Transition.None;
                 }
@@ -126,16 +126,16 @@ namespace Games.UI.Screens
             ShowTab(0);
         }
 
-        static readonly Color GuideInk = UiColor.Of(Palette.Navy), GuideBodyInk = UiColor.Of(HudGuideSpec.Colors.Body);
+        static readonly Color GuideBodyInk = UiColor.Of(Palette.Hud.GuideBody);
 
         static float GuideBody(RectTransform body, GuideData.GuideTopic topic, float w)
         {
             const float x = GuideBodySpec.X;
-            Hu.Txt(body, "Title", topic.name, GuideBodySpec.TitleSize, GuideInk, true, TextAnchor.MiddleLeft, x, GuideBodySpec.TitleY, w, GuideBodySpec.TitleH);
-            Image line = UiKit.Image("Rule", body, UiColor.Of(HudColors.GuideRule));
+            Hu.Txt(body, "Title", topic.name, GuideBodySpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, x, GuideBodySpec.TitleY, w, GuideBodySpec.TitleH);
+            Image line = UiKit.Image("Rule", body, UiColor.Of(HudColorSpec.GuideRule));
             line.raycastTarget = false;
             Hu.Put(line.rectTransform, x, GuideBodySpec.RuleY, w, GuideBodySpec.RuleH);
-            Image diamond = UiKit.Image("RuleDiamond", body, UiColor.Of(HudColors.GuideDiamond));
+            Image diamond = UiKit.Image("RuleDiamond", body, UiColor.Of(HudColorSpec.GuideDiamond));
             diamond.raycastTarget = false;
             Hu.Put(diamond.rectTransform, x + w / 2 - GuideBodySpec.DiamondSize / 2, GuideBodySpec.DiamondY, GuideBodySpec.DiamondSize, GuideBodySpec.DiamondSize);
             diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, GuideBodySpec.DiamondAngle);
@@ -155,7 +155,7 @@ namespace Games.UI.Screens
                     {
                         float ix = GuideBodySpec.IconX0 - GuideBodySpec.IconLabelInset + cw * (i % perRow), iy = y + GuideBodySpec.IconRowStep * (i / perRow);
                         GuideIconImage(body, "Icon " + b + "." + i, block.icons[i].icon, ix + (cw - size) / 2, iy, size);
-                        Hu.Txt(body, "IconLabel " + b + "." + i, block.icons[i].label, GuideBodySpec.IconLabelSize, GuideInk, true, TextAnchor.MiddleCenter,
+                        Hu.Txt(body, "IconLabel " + b + "." + i, block.icons[i].label, GuideBodySpec.IconLabelSize, Ink, true, TextAnchor.MiddleCenter,
                             ix + GuideBodySpec.IconLabelInset, iy + GuideBodySpec.IconLabelDy, GuideBodySpec.IconLabelW, GuideBodySpec.IconLabelH);
                     }
                     y += GuideBodySpec.IconRowStep * ((block.icons.Length + perRow - 1) / perRow) + GuideBodySpec.BlockGap;
@@ -176,7 +176,7 @@ namespace Games.UI.Screens
                             if (!string.IsNullOrEmpty(side.heading))
                             {
                                 GuideIconImage(body, "SideIcon " + b + "." + i, side.icon, sx, sy, GuideBodySpec.SideIcon);
-                                Hu.Txt(body, "SideHeading " + b + "." + i, side.heading, GuideBodySpec.SideHeadingSize, GuideInk, true, TextAnchor.MiddleLeft,
+                                Hu.Txt(body, "SideHeading " + b + "." + i, side.heading, GuideBodySpec.SideHeadingSize, Ink, true, TextAnchor.MiddleLeft,
                                     sx + GuideBodySpec.SideHeadingDx, sy, sw - GuideBodySpec.SideHeadingDx, GuideBodySpec.SideIcon);
                                 sy += GuideBodySpec.SideStep;
                             }
@@ -201,7 +201,7 @@ namespace Games.UI.Screens
         {
             t.verticalOverflow = VerticalWrapMode.Overflow;
             Hu.Put(t.rectTransform, x, y, w * GuideBodySpec.WrapRatio, GuideBodySpec.LineH);
-            float h = Mathf.Max(GuideBodySpec.LineH, t.preferredHeight / Hu.S + GuideBodySpec.WrapPad);
+            float h = Mathf.Max(GuideBodySpec.LineH, t.preferredHeight / HudStageSpec.Scale + GuideBodySpec.WrapPad);
             Hu.Put(t.rectTransform, x, y, w, h);
             return h;
         }
@@ -229,9 +229,9 @@ namespace Games.UI.Screens
                 switch (kind)
                 {
                     case GuideIconSpec.Art: sprite = Hu.Art.Get(GuideIconSpec.ArtPrefix + arg); break;
-                    case GuideIconSpec.Chess: sprite = Hu.Art.Cell(GuideIconSpec.ChessPrefix + arg, GuideIconSpec.ChessFrames, 0); break;
+                    case GuideIconSpec.Chess: sprite = Hu.Art.Cell(HudAutoSpec.Pieces.Prefix + arg, HudAutoSpec.Pieces.Cells, 0); break;
                     case GuideIconSpec.Element:
-                        sprite = int.TryParse(arg, out int e) ? Hu.Art.Cell(GuideIconSpec.Elements, GuideIconSpec.ElementCells, e) : null; break;
+                        sprite = int.TryParse(arg, out int e) ? Hu.Art.Cell(HudGroupASpec.Elements, HudGroupASpec.ElementCells, e) : null; break;
                     case GuideIconSpec.Skill: sprite = Hu.Art.Get(GuideIconSpec.BattleSkill); break;
                 }
             Image img = UiKit.Image(name, parent, sprite != null ? Color.white : new Color(1, 1, 1, 0), sprite);

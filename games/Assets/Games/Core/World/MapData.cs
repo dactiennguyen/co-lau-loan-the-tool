@@ -7,10 +7,6 @@ namespace Games.Core.World
 {
     public sealed class MapData
     {
-        public const int ServerTile = MapSpec.ServerTile;
-        public const float ClientPerServer = MapSpec.ClientPerServer;
-        public const float ClientTile = MapSpec.ClientTile;
-
         public int id;
         public string name = "";
         public int width, height;
@@ -33,8 +29,6 @@ namespace Games.Core.World
 
     public sealed class MapLayout
     {
-        public const int TilesetCell = MapSpec.TilesetCell;
-
         public int tileset, far, near, rows, cols;
         public byte[] tiles = new byte[0], types = new byte[0], extra = new byte[0];
 

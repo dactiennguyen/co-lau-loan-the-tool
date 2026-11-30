@@ -1,5 +1,3 @@
-using Games.Core.Specs;
-
 namespace Games.UI.Specs
 {
     // docs/app/code-sources.md#runtimeuikituikitdialogscs
@@ -13,7 +11,6 @@ namespace Games.UI.Specs
         public const float MinHeight = 44, HeightPad = 22;
         public const float MeasureHeight = 400, InitialTextHeight = 10;
         public const int Font = 16;
-        public const uint TextColor = Palette.White;
         public const float CenterFromBottom = 0.58f;
         public const float StackGap = 6;
 

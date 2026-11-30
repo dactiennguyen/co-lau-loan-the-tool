@@ -1,3 +1,5 @@
+using Games.Core.Specs;
+using Games.UI.Specs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -294,8 +296,8 @@ namespace Games.EditorTools
             {
                 id = int.TryParse(parts[0].Substring(1), out int mapId) ? mapId : 1,
                 name = MapNames.TryGetValue(parts[0], out string n) ? n : parts[0],
-                width = layout.cols * MapData.ServerTile,
-                height = layout.rows * MapData.ServerTile,
+                width = layout.cols * MapSpec.ServerTile,
+                height = layout.rows * MapSpec.ServerTile,
                 x = values.TryGetValue("x", out float x) ? (int)x : 200,
                 y = values.TryGetValue("y", out float y) ? (int)y : 0,
                 layout = layout,
@@ -409,7 +411,7 @@ namespace Games.EditorTools
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (name == "hud-chat")
             {
-                Color clan = new Color32(0x8f, 0xe0, 0x7a, 255);
+                Color clan = UiColor.Of(Palette.Chat.Clan);
                 hud.AddChat("Sứ quân", "NguoiChoiB", "đi qua bạch hổ đi rồi thành chiến đi nào", clan);
                 hud.AddChat("Sứ quân", "NguoiChoiB", "bach nham", clan);
                 hud.AddChat("Sứ quân", "", "Sứ quân đứng hạng 2 Bạch Hổ hôm nay: Thanh thế +200, mỗi thành viên đã đánh nhận +3 quân công", clan);
@@ -625,7 +627,7 @@ namespace Games.EditorTools
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
             var place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
             if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);
-            int cx = Math.Max(0, (int)(place.x * MapData.ClientPerServer) - 480), cy = 604;
+            int cx = Math.Max(0, (int)(place.x * MapSpec.ClientPerServer) - 480), cy = 604;
             await WorldAt(app, auth, $"M1+cx={cx}+cy={cy}+x={place.x + 40}+y={place.y}+gender=1");
             await Task.Delay(100);
             WorldScreen screen = app.Get<WorldScreen>();

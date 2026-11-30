@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using Games.UI.Specs;
 using UnityEngine;
@@ -10,8 +11,6 @@ namespace Games.UI.Screens
 
     static class Hu
     {
-        public const float S = HudStageSpec.Scale, W0 = HudStageSpec.Width, H0 = HudStageSpec.Height;
-
         static HudArt art;
         public static HudArt Art => art != null ? art : art = HudArt.Load();
 
@@ -31,8 +30,8 @@ namespace Games.UI.Screens
             Vector2 a = Anchor(e);
             rt.anchorMin = rt.anchorMax = a;
             rt.pivot = new Vector2(0, 1);
-            rt.sizeDelta = new Vector2(w, h) * S;
-            rt.anchoredPosition = new Vector2((x - a.x * W0) * S, ((1 - a.y) * H0 - y) * S);
+            rt.sizeDelta = new Vector2(w, h) * HudStageSpec.Scale;
+            rt.anchoredPosition = new Vector2((x - a.x * HudStageSpec.Width) * HudStageSpec.Scale, ((1 - a.y) * HudStageSpec.Height - y) * HudStageSpec.Scale);
             return rt;
         }
 
@@ -53,7 +52,7 @@ namespace Games.UI.Screens
         public static Image Img(Transform parent, string name, string key, float x, float y, float w, float h, Edge e = Edge.TL)
         {
             Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key);
-            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColors.MissingSprite, s);
+            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColorSpec.MissingSprite, s);
             img.raycastTarget = false;
             Put(img.rectTransform, e, x, y, w, h);
             return img;
@@ -66,9 +65,9 @@ namespace Games.UI.Screens
             float x, float y, float w, float h, Edge e = Edge.TL)
         {
             Sprite s = Art != null ? Art.Sliced(key, l, r, t, b) : null;
-            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColors.MissingSprite, s);
+            Image img = UiKit.Image(name, parent, s != null ? Color.white : HudColorSpec.MissingSprite, s);
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = HudArt.Density(key) / S;
+            img.pixelsPerUnitMultiplier = HudArt.Density(key) / HudStageSpec.Scale;
             img.raycastTarget = false;
             Put(img.rectTransform, e, x, y, w, h);
             return img;
@@ -86,13 +85,13 @@ namespace Games.UI.Screens
         {
             Sprite s = (Art != null ? Art.Get(key) : null) ?? ItemArt.ForKey(key);
             img.sprite = s;
-            img.color = s != null ? Color.white : HudColors.MissingSprite;
+            img.color = s != null ? Color.white : HudColorSpec.MissingSprite;
         }
 
         public static Text Txt(Transform parent, string name, string text, float size, Color color, bool bold,
             TextAnchor align, float x, float y, float w, float h, Edge e = Edge.TL, float outline = 0, Color? stroke = null)
         {
-            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * S), color, align);
+            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * HudStageSpec.Scale), color, align);
             Font f = Art != null ? (bold ? Art.heading : Art.body) : null;
             if (f != null) t.font = f;
             else if (bold) t.fontStyle = FontStyle.Bold;
@@ -103,7 +102,7 @@ namespace Games.UI.Screens
             {
                 var o = t.gameObject.AddComponent<Outline>();
                 o.effectColor = stroke ?? Color.black;
-                o.effectDistance = new Vector2(outline * S, -outline * S);
+                o.effectDistance = new Vector2(outline * HudStageSpec.Scale, -outline * HudStageSpec.Scale);
             }
             return t;
         }
@@ -131,7 +130,7 @@ namespace Games.UI.Screens
             ColorBlock c = b.colors;
             c.highlightedColor = Color.white;
             c.selectedColor = Color.white;
-            c.pressedColor = HudColors.Pressed;
+            c.pressedColor = UiColor.Of(Palette.Kit.Pressed);
             c.fadeDuration = HudStageSpec.PressFadeSeconds;
             b.colors = c;
             b.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -232,7 +231,7 @@ namespace Games.UI.Screens
         {
             var parent = transform.parent as RectTransform;
             if (parent == null) return;
-            float k = Mathf.Min(1, parent.rect.width / (width * Hu.S));
+            float k = Mathf.Min(1, parent.rect.width / (width * HudStageSpec.Scale));
             if (!Mathf.Approximately(transform.localScale.x, k)) transform.localScale = new Vector3(k, k, 1);
         }
     }

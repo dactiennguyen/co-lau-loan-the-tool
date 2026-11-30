@@ -5,8 +5,6 @@ namespace Games.UI.Specs
     // docs/app/ui-colors.md#màn-đăng-nhập-commhsqhtcreate-0xe336f0-đo-code
     public static class AuthArtSpec
     {
-        public const uint HintGray = 0x3F3F3F;
-        public const uint LinkBlue = 0x0000FF;
         public const uint ErrorRed = 0xA51C1C;
 
         public const int Size14 = 17, Size16 = 19, Size18 = 22;
@@ -24,9 +22,7 @@ namespace Games.UI.Specs
 
         public static readonly Vector2 OutlineDistance = new Vector2(1, -1);
 
-        public static readonly Color ButtonPressed = new Color(0.8f, 0.8f, 0.8f, 1);
         public static readonly Color ButtonDisabled = new Color(0.65f, 0.65f, 0.65f, 0.65f);
-        public const float ButtonFadeSeconds = 0.08f;
 
         public static readonly Color FieldSelected = new Color(0.94f, 0.98f, 1, 1);
         public const float FieldSlice = 1f / .48f;

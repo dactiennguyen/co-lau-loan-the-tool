@@ -70,8 +70,8 @@ namespace Games.UI.Screens
             {
                 if (rig == null)
                 {
-                    rig = new CharacterRig(portrait, CharacterSheets.Load(), Spec.PortraitZoom * Hu.S);
-                    rig.Root.anchoredPosition = Spec.PortraitFoot * Hu.S;
+                    rig = new CharacterRig(portrait, CharacterSheets.Load(), Spec.PortraitZoom * HudStageSpec.Scale);
+                    rig.Root.anchoredPosition = Spec.PortraitFoot * HudStageSpec.Scale;
                     rig.FacingRight = true;
                 }
                 rig.Show(c, options ?? CharacterOptionSet.Default());

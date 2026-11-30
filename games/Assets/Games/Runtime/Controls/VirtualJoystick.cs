@@ -1,4 +1,5 @@
 using Games.Core.Controls;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,7 +14,7 @@ namespace Games.Controls
         [SerializeField] float radius = JoystickSpec.Radius;
         [Tooltip("Chạm chỗ nào trong vùng thì vòng nền dời tới đó")]
         [SerializeField] bool floating = true;
-        [SerializeField] float deadZone = Stick.DefaultDeadZone;
+        [SerializeField] float deadZone = StickSpec.DefaultDeadZone;
 
         Vector2 home;
         int pointer = int.MinValue;

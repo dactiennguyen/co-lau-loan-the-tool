@@ -51,7 +51,6 @@ namespace Games.Core.Match3
 
     public static class Rules
     {
-
         public static bool[] FindRuns(Board b, out int longest)
         {
             int n = b.Size;

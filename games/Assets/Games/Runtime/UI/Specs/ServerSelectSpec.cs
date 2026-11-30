@@ -11,9 +11,5 @@ namespace Games.UI.Specs
         public const int StatusFont = 16;
         public const float SelectedTint = 0.35f;
         public const float ButtonSpacing = 12, ButtonRowHeight = 52;
-        public const uint NewGreen = 0x6BD38B;
-        public const uint LoadDownRed = 0xF06A6A;
-        public const uint LoadBusyOrange = 0xD98E2B;
-        public const uint LoadOpenGreen = 0x6BD38B;
     }
 }

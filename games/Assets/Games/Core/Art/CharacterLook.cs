@@ -4,8 +4,6 @@ namespace Games.Core.Art
 {
     public struct CharacterLook
     {
-        public const int MaleClothing = LookSpec.MaleClothing, FemaleClothing = LookSpec.FemaleClothing;
-
         public int gender;
         public bool hideHat;
         public int hat, clothing, weapon;

@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -136,7 +137,7 @@ namespace Games.Tests
             Assert.AreEqual(t - 15, NpcPlacement.BubbleBottom(t, false, 25));
             Assert.AreEqual(t - 35, NpcPlacement.BubbleBottom(t, true, 25), "có dấu hỏi: trên dấu hỏi");
             Assert.AreEqual(-3, NpcPlacement.Client(-2), "floor như sqjp.a");
-            Assert.AreEqual(842, t + MapEntityDraw.Drop);
+            Assert.AreEqual(842, t + MapEntitySpec.Drop);
         }
 
         [Test]
@@ -187,7 +188,7 @@ namespace Games.Tests
         [Test]
         public void Spawned_box_sits_on_the_tile_like_sqir_spawn()
         {
-            MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobWalker.DirRight);
+            MobWalker w = MobWalker.AtTile(5, 10, 70, 71, 4, MobSpec.Walker.DirRight);
             Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
             Assert.AreEqual(10 * 48 + 48 - 71, w.B, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
             Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
@@ -195,10 +196,10 @@ namespace Games.Tests
             Assert.AreEqual(649, MobWalker.AtTile(35, 14, 70, 71, 4, 2).B);
             Assert.AreEqual(995, MobWalker.AtTile(53, 21, 82, 61, 4, 2).B);
             Assert.AreEqual(916, MobWalker.AtTile(121, 20, 80, 92, 4, 2).B);
-            Assert.AreEqual(466, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop, 1);
-            Assert.AreEqual(537, w.B + MobLabel.SpriteDrop + MapEntityDraw.Drop + w.D, 1);
-            Assert.AreEqual(17, MobLabel.Height, "O = 17 (Frida)");
-            Assert.AreEqual(-8, MobLabel.LabelOffset, "J = −8 (Frida)");
+            Assert.AreEqual(466, w.B + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop, 1);
+            Assert.AreEqual(537, w.B + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop + w.D, 1);
+            Assert.AreEqual(17, MobSpec.Label.Height, "O = 17 (Frida)");
+            Assert.AreEqual(-8, MobSpec.Label.LabelOffset, "J = −8 (Frida)");
             (float left, float top, float width) = MobLabel.Box(w, 40, 4);
             Assert.AreEqual(w.B - 16, top, "nhãn: đỉnh B + J − O/2");
             Assert.AreEqual(40 + 17, width, "tên + ô hệ 15 + 2");
@@ -209,9 +210,9 @@ namespace Games.Tests
         public void Entity_layer_drop_matches_the_live_draw_translate()
         {
             int cameraY = -10, translate = 17;
-            Assert.AreEqual(translate, -cameraY + MapEntityDraw.Drop);
+            Assert.AreEqual(translate, -cameraY + MapEntitySpec.Drop);
             foreach (int b in new[] { 131, 302, 419 })
-                Assert.AreEqual(b + 3 + translate, b + MobLabel.SpriteDrop + MapEntityDraw.Drop - cameraY);
+                Assert.AreEqual(b + 3 + translate, b + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop - cameraY);
         }
 
         [Test]
@@ -234,7 +235,7 @@ namespace Games.Tests
                     w.Step(lanes);
                     Assert.AreEqual(row, w.Row, "chỉ đi ngang");
                     if (w.Dir == before) Assert.AreEqual(Math.Abs(w.A - a), w.Speed, $"quái {i} tick {t}: không nghỉ");
-                    Assert.IsTrue(lanes.Open(row, (int)Math.Floor(w.CenterX / MapData.ClientTile)), $"quái {i} ra khỏi đường ở tick {t}");
+                    Assert.IsTrue(lanes.Open(row, (int)Math.Floor(w.CenterX / MapSpec.ClientTile)), $"quái {i} ra khỏi đường ở tick {t}");
                     turned |= w.Dir != dir;
                 }
             }
@@ -247,20 +248,20 @@ namespace Games.Tests
             var layout = new MapLayout { rows = 2, cols = 6, tiles = new byte[12], types = new byte[12] };
             layout.extra = new byte[] { 1, 0, 0, 2, 0, 1, 1, 1, 1, 1, 1, 1 };
             var lanes = new MobLanes(layout);
-            var w = new MobWalker { A = 4 * 48 + 30, B = 48 - 40, C = 30, D = 40, Dir = MobWalker.DirRight, Speed = 6 };
+            var w = new MobWalker { A = 4 * 48 + 30, B = 48 - 40, C = 30, D = 40, Dir = MobSpec.Walker.DirRight, Speed = 6 };
             w.Step(lanes);
             Assert.AreEqual(4 * 48 + 36, w.A, "đi trước");
-            Assert.AreEqual(MobWalker.DirLeft, w.Dir, "mép hitbox (A + C − 18) sang ô 5 đóng: quay đầu, không lùi");
+            Assert.AreEqual(MobSpec.Walker.DirLeft, w.Dir, "mép hitbox (A + C − 18) sang ô 5 đóng: quay đầu, không lùi");
             w.Step(lanes);
             Assert.AreEqual(4 * 48 + 30, w.A);
             w.A = 48 + 4;
             w.Step(lanes);
-            Assert.AreEqual(MobWalker.DirRight, w.Dir, "mép trái A sang ô 0 đóng");
-            var edge = new MobWalker { A = 2, B = 8, C = 30, D = 40, Dir = MobWalker.DirLeft, Speed = 6 };
+            Assert.AreEqual(MobSpec.Walker.DirRight, w.Dir, "mép trái A sang ô 0 đóng");
+            var edge = new MobWalker { A = 2, B = 8, C = 30, D = 40, Dir = MobSpec.Walker.DirLeft, Speed = 6 };
             var open = new MapLayout { rows = 1, cols = 6, tiles = new byte[6], types = new byte[6], extra = new byte[6] };
             edge.Step(new MobLanes(open));
             Assert.AreEqual(0, edge.A, "sqt.a kẹp trong bản đồ");
-            Assert.AreEqual(MobWalker.DirRight, edge.Dir);
+            Assert.AreEqual(MobSpec.Walker.DirRight, edge.Dir);
         }
 
         [Test]
@@ -291,11 +292,11 @@ namespace Games.Tests
         [Test]
         public void Mob_name_colour_follows_kind_then_level_gap()
         {
-            Assert.AreEqual(MobNameColor.Red, MobNameColor.Of(2, 11, 50), "boss");
-            Assert.AreEqual(MobNameColor.Gold, MobNameColor.Of(1, 1, 50));
-            Assert.AreEqual(MobNameColor.Cyan, MobNameColor.Of(0, 15, 10));
-            Assert.AreEqual(MobNameColor.White, MobNameColor.Of(0, 14, 10));
-            Assert.AreEqual(MobNameColor.White, MobNameColor.Of(0, 7, 32), "Heo Mọi với nhân vật cấp 32 (ảnh g1/c2)");
+            Assert.AreEqual(MobSpec.NameColor.Red, MobNameColor.Of(2, 11, 50), "boss");
+            Assert.AreEqual(MobSpec.NameColor.Gold, MobNameColor.Of(1, 1, 50));
+            Assert.AreEqual(MobSpec.NameColor.Cyan, MobNameColor.Of(0, 15, 10));
+            Assert.AreEqual(MobSpec.NameColor.White, MobNameColor.Of(0, 14, 10));
+            Assert.AreEqual(MobSpec.NameColor.White, MobNameColor.Of(0, 7, 32), "Heo Mọi với nhân vật cấp 32 (ảnh g1/c2)");
         }
 
         [Test]

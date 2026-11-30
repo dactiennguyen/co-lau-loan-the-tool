@@ -14,10 +14,7 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#bảo-các-cửa-sổ-chợ-trời
         public static class Money
         {
-            public const string Xu = "unclassified/m-xu", XuLock = "unclassified/m-xu-lock", Gold = "unclassified/m-gold";
             public const float XuX = 18, XuLockX = 187.7f, GoldX = 358;
-            public const string Pill = "ui/x1/box_money";
-            public static readonly Vector4 Slice = new Vector4(12, 12, 12, 12);
             public const float Y = 407.5f, W = 159.5f, H = 31;
             public static readonly Rect Icon = new Rect(6, 4.5f, 23, 22);
             public const float ValueSize = 16;
@@ -27,8 +24,6 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#chợ-trời-đọc-bằng-walkall-3011-lượt-2
         public static class Chips
         {
-            public const string On = "ui/x1/btn_yellow", Off = "ui/x1/btn_gray";
-            public static readonly Vector4 Slice = new Vector4(14, 14, 12, 12);
             public const float FontSize = 14;
             public static readonly Rect Row = new Rect(20, 85, 854, 28);
             public const float ChipW = 120, Step = 122;

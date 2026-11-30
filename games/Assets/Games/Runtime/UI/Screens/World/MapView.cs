@@ -46,7 +46,7 @@ namespace Games.UI.Screens
 
             world = UiKit.Node("World", viewport);
             world.anchorMin = world.anchorMax = world.pivot = new Vector2(0, 1);
-            world.sizeDelta = new Vector2(map.Width, map.Height) * MapViewSpec.Scale;
+            world.sizeDelta = new Vector2(map.Width, map.Height) * HudStageSpec.Scale;
 
             if (layout != null)
             {
@@ -56,12 +56,12 @@ namespace Games.UI.Screens
                 tiles.rectTransform.SetParent(world, false);
                 tiles.rectTransform.anchorMin = tiles.rectTransform.anchorMax = new Vector2(0, 1);
                 tiles.rectTransform.anchoredPosition = Vector2.zero;
-                tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapData.ClientTile * MapViewSpec.Scale);
+                tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapSpec.ClientTile * HudStageSpec.Scale);
             }
 
-            Entities = new MapEntityLayer(world, MapEntityLayer.OverlayRoot(viewport), map, MapViewSpec.Scale);
+            Entities = new MapEntityLayer(world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
 
-            Feet = new Vector2(map.x, map.y) * MapData.ClientPerServer;
+            Feet = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
             if (layout != null)
             {
                 Body = new PlatformBody(layout, Feet.x, Feet.y);
@@ -73,7 +73,7 @@ namespace Games.UI.Screens
             stage.sizeDelta = Vector2.zero;
             if (characterArt != null)
             {
-                hero = new CharacterRig(stage, characterArt, MapViewSpec.PictureScale * MapViewSpec.Scale) { FacingRight = true };
+                hero = new CharacterRig(stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = true };
                 hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             }
         }
@@ -99,14 +99,14 @@ namespace Games.UI.Screens
                 case MoveState.GrabLadder:
                 case MoveState.LeaveLadder:
                 case MoveState.Ladder:
-                    hero.Play(CharacterMotion.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
+                    hero.Play(MotionSpec.LadderMotion, CharacterMotion.Single(Body.LadderStep), false);
                     break;
-                case MoveState.Run: hero.Play(CharacterRigSpec.Run, CharacterMotion.TableC); break;
-                case MoveState.Jump: hero.Play(CharacterMotion.JumpMotion, CharacterMotion.JumpUp, false); break;
-                case MoveState.Fall: hero.Play(CharacterMotion.FallMotion, CharacterMotion.FallDown, false); break;
-                case MoveState.Land: hero.Play(CharacterMotion.FallMotion, CharacterMotion.Landing, false); break;
+                case MoveState.Run: hero.Play(CharacterRigSpec.Run, MotionSpec.TableC); break;
+                case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false); break;
+                case MoveState.Fall: hero.Play(MotionSpec.FallMotion, MotionSpec.FallDown, false); break;
+                case MoveState.Land: hero.Play(MotionSpec.FallMotion, MotionSpec.Landing, false); break;
                 case MoveState.Attack: ShowAttackPose(); break;
-                default: hero.Play(CharacterRigSpec.Stand, CharacterMotion.Stand); break;
+                default: hero.Play(CharacterRigSpec.Stand, MotionSpec.Stand); break;
             }
         }
 
@@ -146,17 +146,17 @@ namespace Games.UI.Screens
                 for (int i = 0; i < copies.Count; i++)
                 {
                     copies[i].enabled = i < need;
-                    copies[i].rectTransform.sizeDelta = size * MapViewSpec.Scale;
-                    copies[i].rectTransform.anchoredPosition = new Vector2(start + i * size.x, -top) * MapViewSpec.Scale;
+                    copies[i].rectTransform.sizeDelta = size * HudStageSpec.Scale;
+                    copies[i].rectTransform.anchoredPosition = new Vector2(start + i * size.x, -top) * HudStageSpec.Scale;
                 }
             }
         }
 
         public void Follow()
         {
-            Vector2 view = viewport.rect.size / MapViewSpec.Scale;
+            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
             float viewW = Mathf.Floor(view.x), viewH = Mathf.Floor(view.y - MapViewSpec.ViewBottomBar);
-            float left = Feet.x - PlatformBody.Width / 2, top = Feet.y - PlatformBody.Height;
+            float left = Feet.x - PhysicsSpec.Width / 2, top = Feet.y - PhysicsSpec.Height;
             float x = left - Mathf.Floor(viewW / 2);
             if (x + viewW > map.Width) x = map.Width - viewW;
             if (x < 0) x = 0;
@@ -170,7 +170,7 @@ namespace Games.UI.Screens
 
         public void Look(Vector2 center)
         {
-            Vector2 view = viewport.rect.size / MapViewSpec.Scale;
+            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
             Camera = new Vector2(Mathf.Clamp(center.x - view.x / 2, 0, Mathf.Max(0, map.Width - view.x)),
                 Mathf.Clamp(center.y - view.y / 2, 0, Mathf.Max(0, map.Height - view.y)));
             Layout();
@@ -197,14 +197,14 @@ namespace Games.UI.Screens
 
         public void Layout()
         {
-            Vector2 view = viewport.rect.size / MapViewSpec.Scale;
-            world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * MapViewSpec.Scale;
-            stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * MapViewSpec.Scale;
+            Vector2 view = viewport.rect.size / HudStageSpec.Scale;
+            world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
+            stage.anchoredPosition = new Vector2(Feet.x, -Feet.y) * HudStageSpec.Scale;
             Entities?.Update(Time.time);
             UpdateTarget();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             sky.enabled = band > 0;
-            sky.rectTransform.sizeDelta = new Vector2(0, band * MapViewSpec.Scale);
+            sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);
             float farScale = FarScale(view.y);
             far.Place(view.x, FarTop(view.y, far.Size.y, farScale), 0, farScale);
             near.Place(view.x, view.y - near.Size.y, Camera.x * MapViewSpec.NearDrift);

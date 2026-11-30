@@ -18,11 +18,11 @@ namespace Games.UI.Screens
             Image Check(string t, bool on, Vector2 at, Action<bool> set)
             {
                 float x = at.x, y = at.y;
-                Image box = Hu.Img(c, "Check " + t, on ? SetSpec.Check.On : SetSpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
+                Image box = Hu.Img(c, "Check " + t, on ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
                 Label(c, t + " Label", t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x + SetSpec.Check.LabelDx, y + SetSpec.Check.LabelDy,
                     SetSpec.Check.LabelW, SetSpec.LabelH);
                 bool v = on;
-                Hu.Click(box, () => { v = !v; Hu.SetSprite(box, v ? SetSpec.Check.On : SetSpec.Check.Off); set?.Invoke(v); });
+                Hu.Click(box, () => { v = !v; Hu.SetSprite(box, v ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off); set?.Invoke(v); });
                 return box;
             }
 
@@ -60,7 +60,7 @@ namespace Games.UI.Screens
             Check("Tự nhặt rương rơi trong tầm", s.autoPickChest, SetSpec.Check.PickChest, v => s.autoPickChest = v);
             var parts = new System.Collections.Generic.List<Image>();
             Check("Tự sửa đồ hỏng sau trận", s.autoRepair, SetSpec.Check.Repair,
-                v => { s.autoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColors.DisabledAlpha); });
+                v => { s.autoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha); });
             string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
             float[] px = SetSpec.Check.PartX;
             for (int i = 0; i < names.Length; i++)
@@ -69,7 +69,7 @@ namespace Games.UI.Screens
                 Image b = Check(names[i], (s.autoRepairMask & bit) != 0,
                     new Vector2(px[i % SetSpec.Check.PartsPerRow], SetSpec.Check.PartY + SetSpec.Check.PartRowStep * (i / SetSpec.Check.PartsPerRow)),
                     v => s.autoRepairMask = v ? s.autoRepairMask | bit : s.autoRepairMask & ~bit);
-                b.color = new Color(1, 1, 1, s.autoRepair ? 1 : HudColors.DisabledAlpha);
+                b.color = new Color(1, 1, 1, s.autoRepair ? 1 : HudColorSpec.DisabledAlpha);
                 parts.Add(b);
             }
             Sec("ÂM THANH", SetSpec.Y.SoundSection);
@@ -83,7 +83,7 @@ namespace Games.UI.Screens
             Sec("TÀI KHOẢN", SetSpec.Y.AccountSection);
             Row("ID nhân vật", SetSpec.Y.Id);
             Label(c, "Id", s.id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
-            Image copy = Hu.Img(c, "Copy", SetSpec.Copy, SetSpec.CopyRect);
+            Image copy = Hu.Img(c, "Copy", HudGroupASpec.Copy, SetSpec.CopyRect);
             Hu.Click(copy, () => GUIUtility.systemCopyBuffer = s.id.ToString());
             Btn(c, "Danh sách chặn (0)", true, SetSpec.BlockButton, null);
             Image del = Hu.Nine(c, "Xóa tài khoản", SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
@@ -93,7 +93,7 @@ namespace Games.UI.Screens
 
         static void Marks(RectTransform c, float y, string min, string max, float maxW)
         {
-            Color ink = UiColor.Of(HudColors.SliderMark);
+            Color ink = UiColor.Of(HudColorSpec.SliderMark);
             Hu.Txt(c, "Min " + min, min, SetSpec.Mark.Size, ink, false, TextAnchor.UpperLeft, SetSpec.Mark.MinX, y, SetSpec.Mark.MinW, SetSpec.Mark.H);
             Hu.Txt(c, "Max " + max, max, SetSpec.Mark.Size, ink, false, TextAnchor.UpperRight, SetSpec.Mark.MaxRight - maxW - SetSpec.Mark.MaxPad, y,
                 maxW + SetSpec.Mark.MaxPad, SetSpec.Mark.H);
@@ -113,7 +113,7 @@ namespace Games.UI.Screens
         static void Segments(RectTransform f, string name, string[] options, int selected, float x, float y, float w, float h, Action<int> pick)
         {
             const float inset = SetSpec.Segment.Inset, onInset = SetSpec.Segment.OnInset;
-            Color picked = UiColor.Of(HudColors.SegmentSelected);
+            Color picked = UiColor.Of(HudColorSpec.SegmentSelected);
             Image track = Hu.Nine(f, name, SetSpec.Segment.Track, SetSpec.Segment.TrackSlice, x, y, w, h);
             float cell = (w - 2 * inset) / options.Length;
             Image on = Hu.Nine(track.transform, "On", SetSpec.Segment.On, SetSpec.Segment.OnSlice, inset + cell * selected, onInset, cell, h - 2 * onInset);
@@ -140,7 +140,7 @@ namespace Games.UI.Screens
         {
             const float button = SetSpec.Slider.ButtonSize, knobSize = SetSpec.Slider.KnobSize, inset = SetSpec.Slider.FillInset;
             Image minus = Hu.Img(f, name + " Minus", SetSpec.Slider.Minus, x, y + SetSpec.Slider.ButtonDy, button, button);
-            Image plus = Hu.Img(f, name + " Plus", SetSpec.Slider.Plus, x + SetSpec.Slider.PlusDx, y + SetSpec.Slider.ButtonDy, button, button);
+            Image plus = Hu.Img(f, name + " Plus", HudGroupASpec.IconPlus, x + SetSpec.Slider.PlusDx, y + SetSpec.Slider.ButtonDy, button, button);
             float tx = x + SetSpec.Slider.TroughDx, tw = SetSpec.Slider.TroughW;
             Hu.Img(f, name + " Trough", SetSpec.Slider.Trough, tx, y + SetSpec.Slider.TroughDy, tw, SetSpec.Slider.TroughH);
             Image fill = Hu.Img(f, name + " Fill", SetSpec.Slider.Fill, tx + inset, y + SetSpec.Slider.FillDy, tw - 2 * inset, SetSpec.Slider.FillH);

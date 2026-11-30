@@ -35,9 +35,8 @@ namespace Games.UI.Screens
             UiColor.Of(Palette.QualityCommon), UiColor.Of(Palette.QualityRare), UiColor.Of(Palette.QualityPrecious), UiColor.Of(Palette.QualityEpic),
         };
         static Color QualityOf(int q) => QualityInk[q >= 0 && q < QualityInk.Length ? q : 0];
-        static readonly Color LineInk = UiColor.Of(Palette.PaleBlue), SetOffInk = UiColor.Of(Palette.Gray);
-        static readonly Color StatInk = Color.blue, WarnInk = Color.red, TextInk = Color.black;
-        static readonly Color PlusInk = UiColor.Of(Palette.NameGold);
+        static readonly Color StatInk = Color.blue, TextInk = Color.black;
+        static readonly Color PlusInk = UiColor.Of(Palette.Name.Gold);
 
         static Image ItemSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
         {
@@ -51,18 +50,18 @@ namespace Games.UI.Screens
             }
             else
             {
-                cell = Card(parent, name, InfoSpec.Slot.Card, x, y, size, size);
-                Hu.Para(cell.transform, "Name", d?.name ?? it.itemId.ToString(), InfoSpec.Slot.NameSize, Muted, false, TextAnchor.MiddleCenter,
-                    InfoSpec.Slot.NamePad, InfoSpec.Slot.NamePad, size - InfoSpec.Slot.NamePad * 2, size - InfoSpec.Slot.NamePad * 2);
+                cell = Card(parent, name, HudGroupASpec.RowCard, x, y, size, size);
+                Hu.Para(cell.transform, "Name", d?.name ?? it.itemId.ToString(), HudGroupBSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter,
+                    HudGroupBSpec.ItemCell.NamePad, HudGroupBSpec.ItemCell.NamePad, size - HudGroupBSpec.ItemCell.NamePad * 2, size - HudGroupBSpec.ItemCell.NamePad * 2);
             }
             float k = size / InfoSpec.Slot.Base;
             Rect lr = InfoSpec.Slot.LockRect;
-            if (it.locked) Hu.Img(cell.transform, "Lock", InfoSpec.Slot.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
+            if (it.locked) Hu.Img(cell.transform, "Lock", HudGroupBSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
             bool plus = d != null && d.IsEquipment && it.plus >= 1;
             string corner = plus ? "+" + it.plus : d != null && d.Stackable ? Dots(it.quantity) : "";
             if (corner.Length > 0)
-                Hu.Txt(cell.transform, "Qty", corner, InfoSpec.Slot.QtySize * k, plus ? PlusInk : Color.white, true, TextAnchor.LowerRight, 0, 0,
-                    size - InfoSpec.Slot.QtyInsetX * k, size - InfoSpec.Slot.QtyInsetY * k, Edge.TL, HudFontSpec.Outline, Color.black);
+                Hu.Txt(cell.transform, "Qty", corner, HudGroupBSpec.ItemCell.QuantitySize * k, plus ? PlusInk : Color.white, true, TextAnchor.LowerRight, 0, 0,
+                    size - HudGroupBSpec.ItemCell.QuantityInsetX * k, size - HudGroupBSpec.ItemCell.QuantityInsetY * k, Edge.TL, HudFontSpec.Outline, Color.black);
             if (click != null) Hu.Click(cell, click);
             else cell.raycastTarget = false;
             return cell;
@@ -75,27 +74,27 @@ namespace Games.UI.Screens
 
         void MockEquipment(RectTransform f, HudState s)
         {
-            for (int i = 0; i < InfoSpec.Equip.Rows; i++)
+            for (int i = 0; i < HudSelfSpec.Equip.Left.Length; i++)
             {
-                foreach (var (kind, x) in new[] { (EquipLeft[i], InfoSpec.Equip.LeftX), (EquipRight[i], InfoSpec.Equip.RightX) })
+                foreach (var (kind, x) in new[] { (HudSelfSpec.Equip.Left[i], HudSelfSpec.Equip.LeftX), (HudSelfSpec.Equip.Right[i], HudSelfSpec.Equip.RightX) })
                 {
                     ItemStack it = s.equipped[kind];
                     if (it == null) continue;
                     int k = kind;
-                    ItemSlot(f, "Worn " + kind, it, x, InfoSpec.Equip.Top + InfoSpec.Equip.Step * i, InfoSpec.Equip.Size, () => ItemInfo(it, k, -1));
+                    ItemSlot(f, "Worn " + kind, it, x, HudSelfSpec.Equip.Top + HudSelfSpec.Equip.Step * i, HudSelfSpec.Equip.Size, () => ItemInfo(it, k, -1));
                 }
             }
         }
 
         void MockBag(RectTransform page, HudState s)
         {
-            for (int i = 0; i < s.bagItems.Count && i < s.bagOpen && i < InfoSpec.Bag.Cells; i++)
+            for (int i = 0; i < s.bagItems.Count && i < s.bagOpen && i < HudSelfSpec.Bag.Rows * HudSelfSpec.Bag.Cols; i++)
             {
                 ItemStack it = s.bagItems[i];
                 if (it == null) continue;
                 int slot = i;
-                ItemSlot(page, "Item " + i, it, InfoSpec.Bag.X + InfoSpec.Bag.Step * (i % InfoSpec.Bag.Columns),
-                    InfoSpec.Bag.Y + InfoSpec.Bag.Step * (i / InfoSpec.Bag.Columns), InfoSpec.Bag.Size, () => ItemInfo(it, -1, slot));
+                ItemSlot(page, "Item " + i, it, HudSelfSpec.Bag.X + HudSelfSpec.Bag.Step * (i % HudSelfSpec.Bag.Cols),
+                    HudSelfSpec.Bag.Y + HudSelfSpec.Bag.Step * (i / HudSelfSpec.Bag.Cols), HudSelfSpec.Bag.Cell, () => ItemInfo(it, -1, slot));
             }
             Transform sort = page.Find("Sắp xếp");
             if (sort != null && sort.GetComponent<Button>() is Button b)
@@ -119,13 +118,13 @@ namespace Games.UI.Screens
             const float W = InfoSpec.W, H = InfoSpec.H, X = InfoSpec.X, Y = InfoSpec.Y;
             const float IX = InfoSpec.IX, IY = InfoSpec.IY, IW = InfoSpec.IW, IH = InfoSpec.IH;
             const float Left = InfoSpec.Left, Width = InfoSpec.Width, NameTop = InfoSpec.NameTop, NameH = InfoSpec.NameH, Step = InfoSpec.Step;
-            Image frame = Hu.Nine(block.transform, "Frame", InfoSpec.Frame, InfoSpec.FrameSlice, X, Y, W, H);
+            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, X, Y, W, H);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, W, H);
-            Image inner = Hu.Nine(f, "Detail", InfoSpec.Inner, InfoSpec.InnerSlice, IX, IY, IW, IH);
+            Image inner = Hu.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, IX, IY, IW, IH);
             RectTransform b = inner.rectTransform;
-            Image close = Hu.Img(f, "Close", InfoSpec.Close, W - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
+            Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, W - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
             Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
 
             Hu.Img(b, "IconFrame", InfoSpec.IconFrame, (IW - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, InfoSpec.IconSize);
@@ -134,14 +133,14 @@ namespace Games.UI.Screens
             if (it.element > 0)
             {
                 int ei = it.element == 1 ? 0 : it.element == 2 ? 1 : 2;
-                Image el = Hu.Img(b, "Element", InfoSpec.Elements, Left, NameTop + InfoSpec.ElementDy, InfoSpec.ElementSize, InfoSpec.ElementSize);
-                if (Hu.Art != null && Hu.Art.Cell(InfoSpec.Elements, InfoSpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
+                Image el = Hu.Img(b, "Element", HudGroupASpec.Elements, Left, NameTop + InfoSpec.ElementDy, InfoSpec.ElementSize, InfoSpec.ElementSize);
+                if (Hu.Art != null && Hu.Art.Cell(HudGroupASpec.Elements, HudGroupASpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
                 nx = InfoSpec.ElementNameX;
             }
             bool quality = d.IsEquipment;
             string title = d.name + (it.plus >= 1 ? " +" + it.plus : "");
             Label(b, "Name", title, InfoSpec.NameSize, quality ? QualityOf(it.quality) : QualityOf(0), false, TextAnchor.MiddleLeft, nx, NameTop, IW - nx - Left, NameH);
-            Image sep = UiKit.Image("Line", b, LineInk);
+            Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
             Hu.Put(sep.rectTransform, Left, NameTop + NameH + InfoSpec.SepGap, Width, InfoSpec.SepH);
 
@@ -156,23 +155,23 @@ namespace Games.UI.Screens
             {
                 string label = "Phẩm chất: ";
                 Text t = Label(b, "Quality", label, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, Left, cy - lineH / 2, InfoSpec.QualityW, lineH);
-                Label(b, "QualityName", ItemCatalog.QualityNames[Mathf.Clamp(it.quality, 0, InfoSpec.MaxQuality)], InfoSpec.LineSize, QualityOf(it.quality), false,
-                    TextAnchor.MiddleLeft, Left + t.preferredWidth / Hu.S, cy - lineH / 2, InfoSpec.QualityW, lineH);
+                Label(b, "QualityName", ItemSpec.QualityNames[Mathf.Clamp(it.quality, 0, InfoSpec.MaxQuality)], InfoSpec.LineSize, QualityOf(it.quality), false,
+                    TextAnchor.MiddleLeft, Left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += Step;
             }
-            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? WarnInk : TextInk);
+            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
             if (d.durability > 0 && it.durability >= 0)
-                Line("Durability", $"Độ bền: {it.durability}/{d.durability}", it.durability * 100 / d.durability < InfoSpec.RepairWarnPercent ? WarnInk : TextInk);
+                Line("Durability", $"Độ bền: {it.durability}/{d.durability}", it.durability * 100 / d.durability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (var st in it.stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             if (!d.IsEquipment && d.description.Length > 0)
             {
                 Text desc = Hu.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, Left, cy - lineH / 2, IW - Left * 2,
                     InfoSpec.DescH);
-                cy += Step * Mathf.Max(1, Mathf.CeilToInt(desc.preferredHeight / Hu.S / lineH));
+                cy += Step * Mathf.Max(1, Mathf.CeilToInt(desc.preferredHeight / HudStageSpec.Scale / lineH));
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
-            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", WarnInk);
-            if (d.durability > 0) Line("Repair", "Cần 1 búa để sửa chữa", WarnInk);
+            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
+            if (d.durability > 0) Line("Repair", "Cần 1 búa để sửa chữa", GdxRed);
 
             void Done(string msg)
             {
@@ -201,7 +200,7 @@ namespace Games.UI.Screens
             foreach (var bt in buttons)
             {
                 Text probe = Hu.Txt(f, "Probe", bt.label, InfoSpec.ProbeSize, Color.white, false, TextAnchor.MiddleCenter, 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
-                widths.Add(probe.preferredWidth / Hu.S + InfoSpec.ButtonPad);
+                widths.Add(probe.preferredWidth / HudStageSpec.Scale + InfoSpec.ButtonPad);
                 UnityEngine.Object.DestroyImmediate(probe.gameObject);
             }
             float total = gap * Mathf.Max(0, buttons.Count - 1);
@@ -209,9 +208,9 @@ namespace Games.UI.Screens
             float bx = (W - total) / 2;
             for (int i = 0; i < buttons.Count; i++)
             {
-                Image bg = Hu.Nine(f, buttons[i].label, InfoSpec.Button, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
+                Image bg = Hu.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
                 Hu.Txt(bg.transform, "Label", buttons[i].label, InfoSpec.ButtonSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, widths[i], bh, Edge.TL,
-                    HudFontSpec.Outline, UiColor.Of(HudColors.TitleStroke));
+                    HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
                 Hu.Click(bg, buttons[i].act);
                 bx += widths[i] + gap;
             }
@@ -232,10 +231,10 @@ namespace Games.UI.Screens
                 if (pick != null) pick.gameObject.SetActive(false);
                 s.mailExtras.TryGetValue(m, out HudState.MailExtra extra);
                 Label(detail, "Title", m.title, MailContentSpec.TitleSize, QualityOf(0), true, TextAnchor.MiddleLeft, MailContentSpec.Title);
-                Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, MailContentSpec.TextSize, SetOffInk, false, TextAnchor.MiddleLeft,
+                Label(detail, "From", "Người gửi: " + m.sender + "    " + m.time, MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleLeft,
                     MailContentSpec.From);
                 Hu.Para(detail, "Body", extra?.body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, MailContentSpec.Body);
-                if (f.Find("Line") is Transform ln && ln.GetComponent<Image>() is Image li) li.color = LineInk;
+                if (f.Find("Line") is Transform ln && ln.GetComponent<Image>() is Image li) li.color = SqbPale;
                 bool hasItems = extra != null && extra.items.Count > 0;
                 if (none != null) none.gameObject.SetActive(!hasItems);
                 if (hasItems)
@@ -249,7 +248,7 @@ namespace Games.UI.Screens
                                 g.color = new Color(g.color.r, g.color.g, g.color.b, MailContentSpec.ClaimedAlpha);
                     }
                 if (m.claimed && hasItems)
-                    Label(detail, "Claimed", "Đã nhận", MailContentSpec.TextSize, SetOffInk, false, TextAnchor.MiddleRight, MailContentSpec.Claimed);
+                    Label(detail, "Claimed", "Đã nhận", MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleRight, MailContentSpec.Claimed);
             }
 
             for (int i = 0; i < list.childCount && i < s.mails.Count; i++)

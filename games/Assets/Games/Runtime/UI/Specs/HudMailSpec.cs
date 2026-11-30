@@ -25,8 +25,7 @@ namespace Games.UI.Specs
         public static class Row
         {
             public const float W = 300, H = 49;
-            public const string Card = "ui/x1/row_card", CardRead = "ui/x1/row_card_dim";
-            public const string IconOpen = "ui/x1/icon_mail_open", IconClosed = "ui/x1/icon_mail_closed", Dot = "ui/x1/badge_dot_red";
+            public const string IconOpen = "ui/x1/icon_mail_open", IconClosed = "ui/x1/icon_mail_closed";
             public const string Stamp = "unclassified/stamp_claimed";
             public static readonly Rect Icon = new Rect(8, 7.5f, 35, 33);
             public static readonly Rect DotRect = new Rect(33, 4, 12, 12);

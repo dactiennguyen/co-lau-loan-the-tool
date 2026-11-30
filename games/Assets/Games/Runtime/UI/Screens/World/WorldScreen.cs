@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using Games.Controls;
 using Games.Core.World;
@@ -49,11 +50,9 @@ namespace Games.UI.Screens
             Place();
         }
 
-        public const string OfflineMap = WorldScreenSpec.OfflineMap;
-
         public override void OnShow()
         {
-            if (pending == null && view == null && Resources.Load<TextAsset>(OfflineMap) is TextAsset offline)
+            if (pending == null && view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
                 pending = MapPacket.Read(offline.bytes);
             if (pending != null) Open();
             if (view == null) waiting.gameObject.SetActive(true);
@@ -80,7 +79,7 @@ namespace Games.UI.Screens
         {
             if (view == null || !Root.gameObject.activeInHierarchy) return;
             Canvas.ForceUpdateCanvases();
-            if (cameraAt.HasValue) view.Look(cameraAt.Value + viewport.rect.size / MapViewSpec.Scale / 2);
+            if (cameraAt.HasValue) view.Look(cameraAt.Value + viewport.rect.size / HudStageSpec.Scale / 2);
             else view.Follow();
         }
 
@@ -97,9 +96,9 @@ namespace Games.UI.Screens
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             stickSector = StickSectors.Sector(move.x, move.y, stickSector, WorldScreenSpec.StickDead);
             int keys = StickSectors.Keys(stickSector);
-            int dir = (keys & StickSectors.Right) != 0 ? 1 : (keys & StickSectors.Left) != 0 ? -1 : 0;
-            bool up = (keys & StickSectors.Up) != 0;
-            int vertical = up ? -1 : (keys & StickSectors.Down) != 0 ? 1 : 0;
+            int dir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
+            bool up = (keys & StickSpec.Up) != 0;
+            int vertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
             bool jump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !stickUp));
             stickUp = up;
             bool upHeld = !busy && (up || GameInput.Held(GameAction.Jump));

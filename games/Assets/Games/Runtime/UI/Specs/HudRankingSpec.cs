@@ -14,7 +14,6 @@ namespace Games.UI.Specs
         public static readonly Rect Rows = new Rect(33, 115, 425, 207);
         public const float EmptySize = 18;
         public static readonly Rect Empty = new Rect(33, 115, 405.6f, 207);
-        public const string MineCard = "ui/x1/row_card_selected";
         public static readonly Rect Mine = new Rect(33, 328.8f, 405.6f, 38);
         public const float RowTop = 2, RowStep = 43.9f, RowW = 405.6f, RowH = 38, ContentPad = 4;
         public static readonly Rect Tabs = new Rect(19.4f, 45, 453.6f, 30.5f);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/character-sprites.md#công-thức-dựng-khung
+    // docs/app/character-sprites.md#công-thức-dựng-khung-sqci
     public static class CharacterRigSpec
     {
         public const string SheetsResource = "CharacterSheets";

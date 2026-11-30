@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -13,11 +14,11 @@ namespace Games.UI.Specs
             public const uint FieldBorder = 0xFF3A4255;
             public const uint Text = 0xFFECEFF4;
             public const uint Muted = 0xFF9AA3B5;
-            public const uint Primary = 0xFFD98E2B;
+            public const uint Primary = Palette.Opaque | Palette.Kit.Primary;
             public const uint PrimaryText = 0xFF1A1206;
             public const uint Secondary = 0xFF2D3444;
-            public const uint Danger = 0xFFF06A6A;
-            public const uint Success = 0xFF6BD38B;
+            public const uint Danger = Palette.Opaque | Palette.Kit.Danger;
+            public const uint Success = Palette.Opaque | Palette.Kit.Success;
         }
 
         public static class Fonts

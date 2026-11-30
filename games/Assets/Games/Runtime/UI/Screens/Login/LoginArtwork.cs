@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,8 +14,8 @@ namespace Games.UI.Screens
         {
             fps = Chrome(root, App, art);
             var panel = Panel(root, art, "LoginPanel", "ĐĂNG NHẬP", LoginScreenSpec.ArtworkPanelSize, LoginScreenSpec.ArtworkPanelOffset);
-            username = ArtInput(panel, "Username", "Tên tài khoản", false, AccountRules.UsernameMax, LoginScreenSpec.Username, art);
-            password = ArtInput(panel, "Password", "Mật khẩu", true, AccountRules.PasswordMax, LoginScreenSpec.Password, art);
+            username = ArtInput(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username, art);
+            password = ArtInput(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password, art);
             remember = ArtToggle(panel, "Remember", "Ghi nhớ đăng nhập", GameApp.Prefs.Remember, art);
             UiKit.Place((RectTransform)remember.transform, ArtworkRect(LoginScreenSpec.Remember));
             var forgot = ArtText("Forgot", panel, "Quên mật khẩu?", art.heading, Size14, Ink, TextAnchor.MiddleRight);
@@ -49,7 +50,7 @@ namespace Games.UI.Screens
         {
             var field = UiKit.Image("Server", panel, Color.white, art.input);
             field.type = Image.Type.Sliced;
-            field.pixelsPerUnitMultiplier = LoginScreenSpec.ServerFieldSlice;
+            field.pixelsPerUnitMultiplier = AuthArtSpec.FieldSlice;
             UiKit.Place(field.rectTransform, ArtworkRect(LoginScreenSpec.Server));
             serverText = ArtText("Text", field.transform, "", art.heading, Size14, Ink, TextAnchor.MiddleLeft);
             UiKit.Stretch(serverText.rectTransform);

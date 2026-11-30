@@ -16,12 +16,9 @@ namespace Games.UI.Screens
     {
         const string Offline = "Chưa nối máy chủ";
 
-        static readonly Color SqbGray = UiColor.Of(Palette.Gray), SqbBlue = UiColor.Of(Palette.Blue), Navy = UiColor.Of(Palette.Navy),
-            SqbRed = UiColor.Of(Palette.Red), SqbOrange = UiColor.Of(Palette.Orange), SqbTeal = UiColor.Of(Palette.DarkGreen),
-            SqbPale = UiColor.Of(Palette.PaleBlue);
+        static readonly Color SqbGray = UiColor.Of(Palette.Gray), SqbRed = UiColor.Of(Palette.Red), SqbOrange = UiColor.Of(Palette.Orange),
+            SqbTeal = UiColor.Of(Palette.DarkGreen), SqbPale = UiColor.Of(Palette.PaleBlue);
         static readonly Color GdxRed = Color.red;
-        static readonly Color GdxGray = GroupB.Colors.GdxGray, GdxDarkGray = GroupB.Colors.GdxDarkGray,
-            GdxLightGray = HudColors.GdxLightGrayF;
 
         public bool OpenB(string name)
         {
@@ -84,18 +81,18 @@ namespace Games.UI.Screens
         }
 
         static InputField Field(Transform parent, string name, string placeholder, int max, float x, float y, float w, float h,
-            string bgKey = GroupB.Input.Key, float slice = GroupB.Input.Slice)
+            string bgKey = HudGroupASpec.Field.Background, float slice = HudGroupASpec.Field.Slice)
         {
             var style = new InputStyle
             {
                 sprite = Hu.Art != null ? Hu.Art.Sliced(bgKey, slice, slice, slice, slice) : null,
-                pixelsPerUnitMultiplier = HudArt.Density(bgKey) / Hu.S,
+                pixelsPerUnitMultiplier = HudArt.Density(bgKey) / HudStageSpec.Scale,
                 font = Hu.Art != null ? Hu.Art.body : null,
-                fontSize = Mathf.RoundToInt(GroupB.Input.FontSize * Hu.S),
-                text = Navy,
-                placeholder = GdxDarkGray,
-                caret = Navy,
-                padding = new Vector2(GroupB.Input.PadX * Hu.S, GroupB.Input.PadY * Hu.S),
+                fontSize = Mathf.RoundToInt(HudGroupASpec.Field.FontSize * HudStageSpec.Scale),
+                text = Ink,
+                placeholder = HudColorSpec.Gdx.DarkGray,
+                caret = Ink,
+                padding = new Vector2(HudGroupASpec.Field.PadX * HudStageSpec.Scale, HudGroupASpec.Field.PadY * HudStageSpec.Scale),
                 transition = Selectable.Transition.None,
             };
             InputField input = UiKit.Input(name, parent, placeholder, InputKind.Text, max, style);
@@ -114,7 +111,7 @@ namespace Games.UI.Screens
             content.pivot = new Vector2(0, 1);
             content.anchoredPosition = Vector2.zero;
             float total = labels.Length * tabW + (labels.Length - 1) * gap;
-            content.sizeDelta = new Vector2(Mathf.Max(total, w) * Hu.S, h * Hu.S);
+            content.sizeDelta = new Vector2(Mathf.Max(total, w) * HudStageSpec.Scale, h * HudStageSpec.Scale);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;
@@ -172,9 +169,9 @@ namespace Games.UI.Screens
 
         static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool locked, float x, float y, float size)
         {
-            Image cell = Card(parent, name, GroupB.RowCard, x, y, size, size);
+            Image cell = Card(parent, name, HudGroupASpec.RowCard, x, y, size, size);
             if (icon >= 0)
-                Hu.Img(cell.transform, "Icon", GroupB.ItemIconPrefix + icon, size * GroupB.ItemCell.IconInset, size * GroupB.ItemCell.IconInset,
+                Hu.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + icon, size * GroupB.ItemCell.IconInset, size * GroupB.ItemCell.IconInset,
                     size * GroupB.ItemCell.IconScale, size * GroupB.ItemCell.IconScale);
             else
                 Hu.Para(cell.transform, "Name", label, GroupB.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, GroupB.ItemCell.NamePad,
@@ -190,7 +187,7 @@ namespace Games.UI.Screens
         {
             Image tab = Tab(parent, label, active, x, y, w, h, click);
             Text t = tab.transform.Find("Label").GetComponent<Text>();
-            float tw = t.preferredWidth / Hu.S, total = iconSize + GroupB.IconTab.Gap + tw, x0 = (w - total) / 2;
+            float tw = t.preferredWidth / HudStageSpec.Scale, total = iconSize + GroupB.IconTab.Gap + tw, x0 = (w - total) / 2;
             Hu.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
             Hu.Put(t.rectTransform, x0 + iconSize + GroupB.IconTab.Gap, 0, tw + GroupB.IconTab.LabelPad, h);
             t.alignment = TextAnchor.MiddleLeft;
@@ -209,10 +206,10 @@ namespace Games.UI.Screens
             Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", ChatSpec.EmptySize, Color.black, false, TextAnchor.MiddleCenter,
                 0, ChatSpec.EmptyY, W, ChatSpec.ListH);
             RectTransform bar = Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, W, ChatSpec.BarH);
-            InputField input = Field(f, "Input", "", ChatSpec.InputMax, L, ChatSpec.InputY, ChatSpec.InputW, ChatSpec.InputH, GroupB.Input.Key,
-                GroupB.Input.Slice);
-            if (input.placeholder is Text phText) { phText.color = GdxDarkGray; phText.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * Hu.S); }
-            input.textComponent.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * Hu.S);
+            InputField input = Field(f, "Input", "", ChatSpec.InputMax, L, ChatSpec.InputY, ChatSpec.InputW, ChatSpec.InputH, HudGroupASpec.Field.Background,
+                HudGroupASpec.Field.Slice);
+            if (input.placeholder is Text phText) { phText.color = HudColorSpec.Gdx.DarkGray; phText.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale); }
+            input.textComponent.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale);
             int shown = channel;
             Btn(f, "Gửi", true, ChatSpec.Send, () => Send());
 
@@ -229,8 +226,8 @@ namespace Games.UI.Screens
                     if (k == HudState.ChatAll && s.hideWorldChat && line.channel == HudState.ChatWorld) continue;
                     string ch = line.channel >= 0 && line.channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.channel] : "";
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.channel));
-                    string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#{HudColors.ChatName:x6}>{NoTags(line.name)}</color>: ";
-                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", ChatSpec.FontSize, Navy, false,
+                    string who = string.IsNullOrEmpty(line.name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.name)}</color>: ";
+                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.text)}", ChatSpec.FontSize, Ink, false,
                         TextAnchor.UpperLeft, ChatSpec.LineX, y, W - ChatSpec.LineInset, ChatSpec.LineH);
                     float hgt = WrapHeight(t, ChatSpec.LineX, y, W - ChatSpec.LineInset);
                     y += hgt + ChatSpec.LineGap;
@@ -253,10 +250,10 @@ namespace Games.UI.Screens
                 input.interactable = k == HudState.ChatNear || k == HudState.ChatWorld || k == HudState.ChatClan;
                 if (k == HudState.ChatWorld)
                 {
-                    Image box = Hu.Img(bar, "HideWorld", s.hideWorldChat ? GroupB.CheckOn : GroupB.CheckOff, 0, 0, ChatSpec.CheckSize, ChatSpec.CheckSize);
-                    Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Navy, true, TextAnchor.MiddleLeft,
+                    Image box = Hu.Img(bar, "HideWorld", s.hideWorldChat ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off, 0, 0, ChatSpec.CheckSize, ChatSpec.CheckSize);
+                    Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
                         ChatSpec.CheckLabel);
-                    Hu.Click(box, () => { s.hideWorldChat = !s.hideWorldChat; Hu.SetSprite(box, s.hideWorldChat ? GroupB.CheckOn : GroupB.CheckOff); });
+                    Hu.Click(box, () => { s.hideWorldChat = !s.hideWorldChat; Hu.SetSprite(box, s.hideWorldChat ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off); });
                 }
             }
 
@@ -291,12 +288,12 @@ namespace Games.UI.Screens
 
         static Color ChannelColor(int channel) => channel switch
         {
-            HudState.ChatAll => UiColor.Of(HudColors.ChatNear),
-            HudState.ChatNear => UiColor.Of(HudColors.ChatNear),
-            HudState.ChatWorld => UiColor.Of(HudColors.ChatWorld),
-            HudState.ChatClan => UiColor.Of(HudColors.ChatClan),
-            HudState.ChatPrivate => UiColor.Of(HudColors.ChatPrivate),
-            _ => UiColor.Of(HudColors.ChatOther),
+            HudState.ChatAll => UiColor.Of(Palette.Chat.Near),
+            HudState.ChatNear => UiColor.Of(Palette.Chat.Near),
+            HudState.ChatWorld => UiColor.Of(Palette.Chat.World),
+            HudState.ChatClan => UiColor.Of(Palette.Chat.Clan),
+            HudState.ChatPrivate => UiColor.Of(Palette.Chat.Private),
+            _ => UiColor.Of(Palette.Chat.Other),
         };
 
         public void Community()
@@ -314,7 +311,7 @@ namespace Games.UI.Screens
                 Image hit = Hu.Hit(f, "Link " + i, cx - CommunitySpec.CellW / 2, y, CommunitySpec.CellW, CommunitySpec.CellH);
                 (string label, string icon) = SocialStyle(link.type);
                 Hu.Img(hit.transform, "Icon", icon, CommunitySpec.Icon);
-                Label(hit.transform, "Label", string.IsNullOrEmpty(link.name) ? label : link.name, CommunitySpec.LabelSize, Navy, true,
+                Label(hit.transform, "Label", string.IsNullOrEmpty(link.name) ? label : link.name, CommunitySpec.LabelSize, Ink, true,
                     TextAnchor.MiddleCenter, CommunitySpec.Label);
                 string url = link.url;
                 Hu.Click(hit, () => { if (!string.IsNullOrEmpty(url)) Application.OpenURL(url); }).transition = Selectable.Transition.None;
@@ -334,13 +331,13 @@ namespace Games.UI.Screens
             HudState s = hud.State;
             RectTransform f = Dialog("Ranking", "Bảng xếp hạng", RankSpec.Box);
             Panel(f, "List", RankSpec.List);
-            Label(f, "HeadRank", "Hạng", RankSpec.HeadSize, Navy, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
-            Label(f, "HeadName", "Tên nhân vật", RankSpec.HeadSize, Navy, true, TextAnchor.MiddleCenter, RankSpec.HeadName);
-            Text headValue = Label(f, "HeadValue", "", RankSpec.HeadSize, Navy, true, TextAnchor.MiddleCenter, RankSpec.HeadValue);
+            Label(f, "HeadRank", "Hạng", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
+            Label(f, "HeadName", "Tên nhân vật", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadName);
+            Text headValue = Label(f, "HeadValue", "", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadValue);
             RectTransform rows = Scroll(f, "Rows", RankSpec.Rows, out ScrollRect scroll);
             VBar(scroll, RankSpec.Rows.width, RankSpec.Rows.height);
-            Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", RankSpec.EmptySize, Navy, false, TextAnchor.MiddleCenter, RankSpec.Empty);
-            Image mine = Card(f, "Mine", RankSpec.MineCard, RankSpec.Mine);
+            Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, RankSpec.Empty);
+            Image mine = Card(f, "Mine", HudGroupASpec.RowCardSelected, RankSpec.Mine);
 
             void Fill(int k)
             {
@@ -353,14 +350,14 @@ namespace Games.UI.Screens
                 int n = data != null ? data.rows.Count : 0;
                 for (int i = 0; i < n; i++)
                 {
-                    Image row = Card(rows, "Row " + i, GroupB.RowCard, 0, RankSpec.RowTop + RankSpec.RowStep * i, RankSpec.RowW, RankSpec.RowH);
+                    Image row = Card(rows, "Row " + i, HudGroupASpec.RowCard, 0, RankSpec.RowTop + RankSpec.RowStep * i, RankSpec.RowW, RankSpec.RowH);
                     RankCells(row.transform, data.rows[i].rank, data.rows[i].name, data.rows[i].reachedAt, data.rows[i].value);
                 }
                 empty.gameObject.SetActive(n == 0);
                 ContentHeight(rows, Mathf.Max(RankSpec.Rows.height, RankSpec.ContentPad + RankSpec.RowStep * n));
                 scroll.verticalNormalizedPosition = 1;
                 if (data == null || data.myRank < 0)
-                    Label(mine.transform, "None", "Bạn chưa có tên trong bảng", RankSpec.EmptySize, Navy, false, TextAnchor.MiddleCenter, 0, 0,
+                    Label(mine.transform, "None", "Bạn chưa có tên trong bảng", RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, 0, 0,
                         RankSpec.RowW, RankSpec.RowH);
                 else
                     RankCells(mine.transform, data.myRank, hud.Character != null ? hud.Character.name : "", data.myReachedAt, data.myValue);
@@ -385,10 +382,10 @@ namespace Games.UI.Screens
             }
             else Azuki(Label(row, "Rank", rank.ToString(), RankSpec.Row.RankSize, Color.black, false, TextAnchor.MiddleCenter, RankSpec.Row.Rank));
             bool time = reachedAt > 0;
-            Label(row, "Name", NoTags(name), RankSpec.Row.NameSize, Navy, false, TextAnchor.MiddleCenter, RankSpec.Row.NameX,
+            Label(row, "Name", NoTags(name), RankSpec.Row.NameSize, Ink, false, TextAnchor.MiddleCenter, RankSpec.Row.NameX,
                 time ? RankSpec.Row.NameTimedY : 0, RankSpec.Row.NameW, time ? RankSpec.Row.NameTimedH : RankSpec.RowH);
-            if (time) Label(row, "At", "Đạt lúc " + AtText(reachedAt), RankSpec.Row.AtSize, GdxGray, false, TextAnchor.MiddleCenter, RankSpec.Row.At);
-            Label(row, "Value", value.ToString(), RankSpec.Row.ValueSize, GdxDarkGray, false, TextAnchor.MiddleCenter, RankSpec.Row.Value);
+            if (time) Label(row, "At", "Đạt lúc " + AtText(reachedAt), RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, false, TextAnchor.MiddleCenter, RankSpec.Row.At);
+            Label(row, "Value", value.ToString(), RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, false, TextAnchor.MiddleCenter, RankSpec.Row.Value);
         }
 
         static string AtText(long ms) =>
@@ -406,9 +403,9 @@ namespace Games.UI.Screens
                 if (tab == 0) MarketBuy(page, s);
                 else if (tab == 1) MarketSell(page, s);
                 else MarketSelling(page, s);
-                Money(page, MarketSpec.Money.Xu, Dots(s.xu), MarketSpec.Money.XuX);
-                Money(page, MarketSpec.Money.XuLock, Dots(s.xuLock), MarketSpec.Money.XuLockX);
-                Money(page, MarketSpec.Money.Gold, Dots(s.luong), MarketSpec.Money.GoldX);
+                Money(page, HudGroupASpec.Xu, Dots(s.xu), MarketSpec.Money.XuX);
+                Money(page, HudGroupASpec.XuLock, Dots(s.xuLock), MarketSpec.Money.XuLockX);
+                Money(page, HudGroupASpec.Gold, Dots(s.luong), MarketSpec.Money.GoldX);
             }
 
             string[] names = { "Mua", "Bán", "Đang bán" };
@@ -426,7 +423,7 @@ namespace Games.UI.Screens
 
         static void Money(Transform parent, string icon, string value, float x)
         {
-            Image pill = Hu.Nine(parent, "Money " + icon, MarketSpec.Money.Pill, MarketSpec.Money.Slice, x, MarketSpec.Money.Y, MarketSpec.Money.W,
+            Image pill = Hu.Nine(parent, "Money " + icon, HudGroupASpec.MoneyBox, HudGroupASpec.MoneyBoxSlice, x, MarketSpec.Money.Y, MarketSpec.Money.W,
                 MarketSpec.Money.H);
             Hu.Img(pill.transform, "Icon", icon, MarketSpec.Money.Icon);
             Hu.Txt(pill.transform, "Value", value, MarketSpec.Money.ValueSize, Color.black, false, TextAnchor.MiddleLeft, MarketSpec.Money.Value);
@@ -442,7 +439,7 @@ namespace Games.UI.Screens
             content.pivot = new Vector2(0, 1);
             content.anchoredPosition = Vector2.zero;
             float total = step * (labels.Length - 1) + chipW;
-            content.sizeDelta = new Vector2(Mathf.Max(total, w) * Hu.S, h * Hu.S);
+            content.sizeDelta = new Vector2(Mathf.Max(total, w) * HudStageSpec.Scale, h * HudStageSpec.Scale);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;
@@ -453,13 +450,13 @@ namespace Games.UI.Screens
             for (int i = 0; i < labels.Length; i++)
             {
                 int k = i;
-                chips[i] = Hu.Nine(content, labels[i], i == active ? MarketSpec.Chips.On : MarketSpec.Chips.Off, MarketSpec.Chips.Slice, step * i, 0, chipW, h);
+                chips[i] = Hu.Nine(content, labels[i], i == active ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice, step * i, 0, chipW, h);
                 Hu.Txt(chips[i].transform, "Label", labels[i], MarketSpec.Chips.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, chipW, h,
                     Edge.TL, HudFontSpec.Outline, Color.black);
                 Hu.Click(chips[i], () =>
                 {
                     for (int j = 0; j < chips.Length; j++)
-                        chips[j].sprite = Hu.Sliced(j == k ? MarketSpec.Chips.On : MarketSpec.Chips.Off, MarketSpec.Chips.Slice);
+                        chips[j].sprite = Hu.Sliced(j == k ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice);
                     pick?.Invoke(k);
                 });
             }
@@ -496,7 +493,7 @@ namespace Games.UI.Screens
 
         void MarketSell(RectTransform page, HudState s)
         {
-            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", MarketSpec.Sell.PromptSize, SqbBlue, false, TextAnchor.MiddleLeft,
+            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", MarketSpec.Sell.PromptSize, GroupInk, false, TextAnchor.MiddleLeft,
                 MarketSpec.Sell.Prompt);
             Panel(page, "Bag", MarketSpec.Sell.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
@@ -506,7 +503,7 @@ namespace Games.UI.Screens
             {
                 float x = MarketSpec.Sell.GridX + MarketSpec.Sell.GridPad + step * (i % cols),
                     y = MarketSpec.Sell.GridY + MarketSpec.Sell.GridTopPad + step * (i / cols);
-                if (i < s.bagOpen) Card(page, "Slot " + i, GroupB.RowCard, x, y, cell, cell);
+                if (i < s.bagOpen) Card(page, "Slot " + i, HudGroupASpec.RowCard, x, y, cell, cell);
                 else Hu.Img(page, "Slot " + i, GroupB.SlotLocked, x, y, cell, cell);
             }
         }
@@ -529,13 +526,13 @@ namespace Games.UI.Screens
             for (int i = 0; i < items.Count; i++)
             {
                 HudState.MarketItem it = items[i];
-                Image row = Card(rows, "Item " + i, GroupB.RowCard, i % cols == 0 ? MarketSpec.List.LeftX : MarketSpec.List.RightX,
+                Image row = Card(rows, "Item " + i, HudGroupASpec.RowCard, i % cols == 0 ? MarketSpec.List.LeftX : MarketSpec.List.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), MarketSpec.List.CardW, MarketSpec.List.CardH);
                 ItemCell(row.transform, "Cell", it.icon, it.name, it.quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize);
-                Label(row.transform, "Name", it.name, MarketSpec.List.TextSize, Navy, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
+                Label(row.transform, "Name", it.name, MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
                 Text price = Label(row.transform, "Price", "Giá: " + Dots(it.price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
                     MarketSpec.List.Price);
-                Hu.Img(row.transform, "Xu", MarketSpec.Money.Xu, MarketSpec.List.Price.x + price.preferredWidth / Hu.S + MarketSpec.List.XuGap,
+                Hu.Img(row.transform, "Xu", HudGroupASpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
                 string time = mine && string.IsNullOrEmpty(it.timeLeft) ? "Hết hạn, sẽ về hộp thư" : it.timeLeft;
                 Label(row.transform, "Time", time, MarketSpec.List.TextSize, SqbOrange, false, TextAnchor.MiddleRight, MarketSpec.List.Time);

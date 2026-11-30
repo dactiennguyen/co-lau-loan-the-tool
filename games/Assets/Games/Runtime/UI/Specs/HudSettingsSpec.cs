@@ -16,7 +16,6 @@ namespace Games.UI.Specs
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudsettingswindowcs
         public static class Check
         {
-            public const string On = "ui/x1/checkbox_on", Off = "ui/x1/checkbox_off";
             public const float Size = 32, LabelDx = 38, LabelDy = 8, LabelW = 300;
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
@@ -62,7 +61,7 @@ namespace Games.UI.Specs
             public static readonly Vector2 Volume = new Vector2(128, 874);
             public const int VolumeMin = 0, VolumeMax = 100, VolumeValue = 50;
 
-            public const string Minus = "ui/x1/icon_minus", Plus = "ui/x1/icon_plus";
+            public const string Minus = "ui/x1/icon_minus";
             public const string Trough = "unclassified/set_slider_trough", Fill = "unclassified/set_slider_fill", Knob = "unclassified/set_slider_knob";
             public const float ButtonSize = 32, ButtonDy = 6, PlusDx = 258;
             public const float TroughDx = 36, TroughW = 218, TroughDy = 14, TroughH = 16;
@@ -93,7 +92,6 @@ namespace Games.UI.Specs
         public static readonly Rect DefaultButton = new Rect(164, 445, 140, 36);
         public static readonly Rect AutoNote = new Rect(12, 551, 468, 31);
         public static readonly Rect IdValue = new Rect(122, 1012, 120, 16);
-        public const string Copy = "ui/x1/ic_copy";
         public static readonly Rect CopyRect = new Rect(198, 1010, 20, 20);
         public static readonly Rect BlockButton = new Rect(12, 1040, 208, 32);
         public const string Delete = "ui/x1/btn_red";

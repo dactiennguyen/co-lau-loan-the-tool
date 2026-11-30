@@ -36,8 +36,6 @@ namespace Games.Core.Items
 
     public sealed class ItemCatalog
     {
-        public static readonly string[] QualityNames = ItemSpec.QualityNames;
-
         public static string TypeName(int type) =>
             ItemSpec.TypeNames.TryGetValue(type, out string name) ? name : ItemSpec.DefaultTypeName;
 

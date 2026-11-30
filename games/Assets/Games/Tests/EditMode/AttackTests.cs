@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.World;
 using NUnit.Framework;
@@ -18,10 +19,10 @@ namespace Games.Tests
         [Test]
         public void Tick_table_is_sqci_b_and_lasts_nine_ticks()
         {
-            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 }, MapAttack.Table);
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 }, MotionSpec.TableB);
             Assert.AreEqual(9, MapAttack.Ticks);
-            Assert.AreEqual((4, 2), (MapAttack.State, MapAttack.Motion));
-            Assert.AreEqual((int)MoveState.Attack, MapAttack.State, "số trạng thái như sqlp.j");
+            Assert.AreEqual((4, 2), (AttackSpec.State, AttackSpec.Motion));
+            Assert.AreEqual((int)MoveState.Attack, AttackSpec.State, "số trạng thái như sqlp.j");
             Assert.AreEqual(3, MapAttack.StepAt(99), "giữ bước cuối");
             Assert.AreEqual(0, MapAttack.StepAt(-1));
         }
@@ -40,7 +41,7 @@ namespace Games.Tests
                 Assert.AreEqual(MoveState.Attack, b.State, "tick " + i);
                 steps.Add(b.AttackStep);
             }
-            CollectionAssert.AreEqual(MapAttack.Table, steps);
+            CollectionAssert.AreEqual(MotionSpec.TableB, steps);
             Assert.AreEqual((100f, 6 * 48f, false), (b.X, b.Y, b.FacingRight), "đứng yên, giữ hướng");
             b.Step(0, false);
             Assert.AreEqual(MoveState.Stand, b.State, "hết 9 tick thì sqlp.f(0)");
@@ -61,7 +62,7 @@ namespace Games.Tests
             Assert.AreEqual(1, b.AttackElapsed);
         }
 
-        static MobWalker Mob(int a, int b) => new MobWalker { A = a, B = b, C = 50, D = 40, Speed = 4, Dir = MobWalker.DirRight };
+        static MobWalker Mob(int a, int b) => new MobWalker { A = a, B = b, C = 50, D = 40, Speed = 4, Dir = MobSpec.Walker.DirRight };
 
         [Test]
         public void Attack_box_is_in_front_like_frida_measured()

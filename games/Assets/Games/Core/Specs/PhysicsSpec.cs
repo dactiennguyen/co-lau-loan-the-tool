@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/events/06-map-mobs.md#đi-lại
+    // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
     public static class PhysicsSpec
     {
         public const float Tick = 0.04f;

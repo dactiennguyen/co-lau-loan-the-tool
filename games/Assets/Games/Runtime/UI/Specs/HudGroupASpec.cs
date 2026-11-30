@@ -9,7 +9,6 @@ namespace Games.UI.Specs
         {
             public const string Prefix = "ui/x1/btn_";
             public const string Blue = "blue", Red = "red", Yellow = "yellow";
-            public static readonly Vector4 Slice = new Vector4(14, 14, 12, 12);
             public const float FontSize = 17;
         }
 
@@ -22,13 +21,13 @@ namespace Games.UI.Specs
         public static class Field
         {
             public const string Background = "ui/x1/input_bg";
-            public static readonly Vector4 Slice = new Vector4(6, 6, 6, 6);
+            public const float Slice = 6;
             public const float FontSize = 16, PadX = 8, PadY = 4;
         }
 
         public static class Time
         {
-            public const long MinuteMs = 60000, HourMs = 3600000, DayMs = 86400000;
+            public const long MinuteMs = 60000;
         }
 
         public const string RowCard = "ui/x1/row_card";
@@ -40,8 +39,14 @@ namespace Games.UI.Specs
         public const string BarExp = "ui/x1/hud_bar_exp";
         public const string Gold = "unclassified/m-gold";
         public const string Xu = "unclassified/m-xu";
+        public const string XuLock = "unclassified/m-xu-lock";
+        public const string MoneyBox = "ui/x1/box_money";
+        public static readonly Vector4 MoneyBoxSlice = new Vector4(12, 12, 12, 12);
+        public const string Elements = "unclassified/elementsicon";
+        public const int ElementCells = 4;
+        public const string Copy = "ui/x1/ic_copy";
+        public const string IconPlus = "ui/x1/icon_plus";
         public const string Online = "unclassified/online", Offline = "unclassified/stat8_offline";
-        public const string ItemIconPrefix = "items/i";
         public const float LineFactor = 1.16f;
     }
 }

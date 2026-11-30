@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using Games.UI.Specs;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace Games.UI.Screens
 {
     sealed class HudChat
     {
-        static readonly Color NameColor = UiColor.Of(HudColors.ChatName), NearColor = UiColor.Of(HudColors.ChatNear);
+        static readonly Color NameColor = UiColor.Of(Palette.Chat.Name), NearColor = UiColor.Of(Palette.Chat.Near);
 
         readonly GameObject button, panel;
         readonly RectTransform list;
@@ -43,7 +44,7 @@ namespace Games.UI.Screens
             layout.childControlHeight = true;
             layout.childControlWidth = true;
             layout.childForceExpandHeight = false;
-            layout.spacing = Spec.LineSpacing * Hu.S;
+            layout.spacing = Spec.LineSpacing * HudStageSpec.Scale;
             list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = list;
@@ -60,13 +61,13 @@ namespace Games.UI.Screens
             var style = new InputStyle
             {
                 sprite = Hu.Sliced(Spec.Input, Spec.InputSlice),
-                pixelsPerUnitMultiplier = HudArt.Density(Spec.Input) / Hu.S,
+                pixelsPerUnitMultiplier = HudArt.Density(Spec.Input) / HudStageSpec.Scale,
                 font = Hu.Art != null ? Hu.Art.body : null,
-                fontSize = Mathf.RoundToInt(Spec.InputFontSize * Hu.S),
+                fontSize = Mathf.RoundToInt(Spec.InputFontSize * HudStageSpec.Scale),
                 text = Color.white,
-                placeholder = HudColors.GdxLightGrayF,
+                placeholder = HudColorSpec.Gdx.LightGray,
                 caret = Color.white,
-                padding = new Vector2(Spec.InputPadX * Hu.S, Spec.InputPadY * Hu.S),
+                padding = new Vector2(Spec.InputPadX * HudStageSpec.Scale, Spec.InputPadY * HudStageSpec.Scale),
                 transition = Selectable.Transition.None,
             };
             input = UiKit.Input("Input", bg.transform, "Nhập tin nhắn...", InputKind.Text, Spec.MaxChars, style);
@@ -110,11 +111,9 @@ namespace Games.UI.Screens
             Send?.Invoke(text);
         }
 
-        public const int MaxLines = Spec.MaxLines;
-
         public void Add(string channel, string name, string text, Color? channelColor = null)
         {
-            while (list.childCount >= MaxLines)
+            while (list.childCount >= HudChatSpec.MaxLines)
             {
                 Transform oldest = list.GetChild(0);
                 oldest.SetParent(null);
@@ -127,7 +126,7 @@ namespace Games.UI.Screens
             h.childForceExpandWidth = false;
             h.childForceExpandHeight = false;
             h.childAlignment = TextAnchor.UpperLeft;
-            h.spacing = Spec.ColumnSpacing * Hu.S;
+            h.spacing = Spec.ColumnSpacing * HudStageSpec.Scale;
             Text Column(string n, string value, Color color, bool fill)
             {
                 Text t = Hu.Txt(row, n, value, Spec.LineSize, color, false, TextAnchor.UpperLeft, Spec.Column);

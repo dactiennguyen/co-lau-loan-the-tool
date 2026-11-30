@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
@@ -31,7 +32,7 @@ namespace Games.UI
         readonly Dictionary<long, Texture2D> ramps = new Dictionary<long, Texture2D>();
         CharacterChoice hairColor = new CharacterChoice(), skin = new CharacterChoice();
         int motion;
-        int[] table = CharacterMotion.Stand;
+        int[] table = MotionSpec.Stand;
         bool loop = true;
         double startedAt;
         int step = -1;
@@ -50,7 +51,7 @@ namespace Games.UI
             canvas = UiKit.Node("Canvas", root);
             canvas.anchorMin = canvas.anchorMax = new Vector2(0.5f, 0.5f);
             canvas.pivot = new Vector2(0, 1);
-            canvas.sizeDelta = new Vector2(SpriteMeta.CanvasWidth * zoom, SpriteMeta.CanvasHeight * zoom);
+            canvas.sizeDelta = new Vector2(SpriteSpec.CanvasWidth * zoom, SpriteSpec.CanvasHeight * zoom);
             PlaceCanvas();
             string[] names = CharacterRigSpec.LayerNames;
             for (int i = 0; i < images.Length; i++)
@@ -93,8 +94,8 @@ namespace Games.UI
         }
 
         public float FrameCenterX => FacingRight
-            ? (footRight.x - SpriteMeta.CanvasWidth / 2f) / 2f
-            : (SpriteMeta.CanvasWidth / 2f - footLeft.x) / 2f;
+            ? (footRight.x - SpriteSpec.CanvasWidth / 2f) / 2f
+            : (SpriteSpec.CanvasWidth / 2f - footLeft.x) / 2f;
 
         public float FrameTopAbove => (FacingRight ? footRight.y : footLeft.y) / 2f;
 
@@ -182,7 +183,7 @@ namespace Games.UI
             else if (fx != null && fxCode != 0)
             {
                 double t = Time.unscaledTimeAsDouble;
-                int frame = (int)(t * WeaponFx.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFx.PulseFps) % CharacterRigSpec.FxFrameKey;
+                int frame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
                 if (frame != fxFrame) PlaceFx(step);
             }
         }
@@ -207,7 +208,7 @@ namespace Games.UI
         {
             if (fx == null) return;
             double t = Time.unscaledTimeAsDouble;
-            fxFrame = (int)(t * WeaponFx.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFx.PulseFps) % CharacterRigSpec.FxFrameKey;
+            fxFrame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
             Part p = parts[CharacterRigSpec.WeaponSlot];
             Sprite[] steps = p != null && motion < p.sprites.Length ? p.sprites[motion] : null;
             if (fxCode == 0 || steps == null || steps.Length == 0 || !images[CharacterRigSpec.WeaponSlot].enabled)

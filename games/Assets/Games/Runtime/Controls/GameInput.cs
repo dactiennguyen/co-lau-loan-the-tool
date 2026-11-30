@@ -27,9 +27,7 @@ namespace Games.Controls
 
         public static bool Enabled { get; set; } = true;
 
-        public static readonly Dictionary<GameAction, KeyCode[]> Keys = DefaultKeys();
-
-        public static Dictionary<GameAction, KeyCode[]> DefaultKeys() => GameInputSpec.DefaultKeys();
+        public static readonly Dictionary<GameAction, KeyCode[]> Keys = GameInputSpec.DefaultKeys();
 
         public static bool Typing
         {
@@ -99,7 +97,7 @@ namespace Games.Controls
             Release();
             Enabled = true;
             Keys.Clear();
-            foreach (var pair in DefaultKeys()) Keys[pair.Key] = pair.Value;
+            foreach (var pair in GameInputSpec.DefaultKeys()) Keys[pair.Key] = pair.Value;
         }
     }
 }

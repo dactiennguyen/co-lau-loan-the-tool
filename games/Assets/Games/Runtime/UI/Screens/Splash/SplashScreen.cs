@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.SplashSpec;

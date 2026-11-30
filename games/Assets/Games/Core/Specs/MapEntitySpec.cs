@@ -5,7 +5,7 @@ namespace Games.Core.Specs
     {
         public const int Drop = 7;
 
-        // docs/app/map-entities.md#npc
+        // docs/app/map-entities.md#npc-sqkv
         public static class Npc
         {
             public const int Box = 48;

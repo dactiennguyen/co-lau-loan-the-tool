@@ -14,7 +14,7 @@ namespace Games.UI.Specs
         public const int Columns = 2;
         public const float CellXEven = 12.2f, CellXOdd = 206.7f, CellTop = 12.9f, CellStep = 54;
         public const float CellW = 175.6f, CellH = 46.7f;
-        public const string Card = "ui/x1/row_card", NumberBox = "ui/x1/slot_zone";
+        public const string NumberBox = "ui/x1/slot_zone";
         public static readonly Rect Number = new Rect(0, 0, 48, 46.7f);
         public const float NumberSize = 18;
         public static readonly Rect Population = new Rect(54, 0, 120, 46.7f);

@@ -108,11 +108,11 @@ namespace Games.UI.Screens
             if (targetLabel == null)
             {
                 if (string.IsNullOrEmpty(text)) return;
-                targetLabel = Hu.Txt(root, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.NameGold), true, TextAnchor.UpperLeft,
-                    Spec.TargetX, Spec.TargetY - CharacterLabel.TextRaise, Spec.TargetW, Spec.TargetH);
+                targetLabel = Hu.Txt(root, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
+                    Spec.TargetX, Spec.TargetY - CharacterLabelSpec.TextRaise, Spec.TargetW, Spec.TargetH);
                 var shadow = targetLabel.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = Color.black;
-                shadow.effectDistance = new Vector2(CharacterLabel.ShadowOffset, -CharacterLabel.ShadowOffset) * Hu.S;
+                shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * HudStageSpec.Scale;
                 targetLabel.raycastTarget = false;
                 targetLabel.transform.SetSiblingIndex(0);
             }

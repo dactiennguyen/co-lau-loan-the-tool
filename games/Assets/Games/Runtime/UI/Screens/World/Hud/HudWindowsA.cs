@@ -22,20 +22,12 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        static readonly Color NavyA = UiColor.Of(Palette.Navy);
-        static readonly Color SlateA = UiColor.Of(HudColors.Slate);
-        static readonly Color GreyA = UiColor.Of(HudColors.Muted);
-        static readonly Color MissingInk = UiColor.Of(HudColors.Muted);
-        static readonly Color StatusInk = UiColor.Of(HudColors.Muted);
-        static readonly Color DescInk = UiColor.Of(HudColors.Slate);
-        static readonly Color SourceInk = UiColor.Of(HudColors.Amber);
-        static readonly Color OwnedInk = UiColor.Of(HudColors.OwnedGreen), ExpireInk = UiColor.Of(HudColors.Amber), DarkInk = UiColor.Of(HudColors.Slate);
-        static readonly Color GreenA = UiColor.Of(HudColors.GdxForest);
-        static readonly Color MemberInk = UiColor.Of(HudColors.Amber);
-        static readonly Color GoalDoneInk = UiColor.Of(HudColors.OwnedGreen);
-        static readonly Color LightGrayA = UiColor.Of(HudColors.GdxLightGray);
-        static readonly Color RedA = UiColor.Of(Palette.NameRed);
-        static readonly Color NapBrown = UiColor.Of(HudColors.GiftInk), NapPlate = UiColor.Of(HudColors.GiftCardInk), NapNote = UiColor.Of(HudColors.GiftAccent);
+        static readonly Color SlateInk = UiColor.Of(Palette.Hud.Slate);
+        static readonly Color AmberInk = UiColor.Of(Palette.Hud.Amber);
+        static readonly Color OwnedInk = UiColor.Of(Palette.Hud.OwnedGreen);
+        static readonly Color GreenA = UiColor.Of(Palette.Gdx.Forest);
+        static readonly Color LightGrayA = UiColor.Of(Palette.Gdx.LightGray);
+        static readonly Color RedA = UiColor.Of(Palette.Name.Red);
 
         RectTransform Win(string name, string title, float left, float top, float w, float h, float scale = 1)
         {
@@ -55,7 +47,7 @@ namespace Games.UI.Screens
         static Button BtnA(Transform parent, string label, string style, float x, float y, float w, float h, Action click, float size = GroupA.Button.FontSize)
         {
             string key = GroupA.Button.Prefix + style;
-            Image bg = Hu.Nine(parent, label, key, GroupA.Button.Slice, x, y, w, h);
+            Image bg = Hu.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
             Color stroke = Color.black;
             Hu.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, HudFontSpec.Outline, stroke);
             return Hu.Click(bg, click);
@@ -69,7 +61,7 @@ namespace Games.UI.Screens
         {
             Image b = Hu.Img(parent, "Check " + label, on ? GroupA.Check.On : GroupA.Check.Off, x, y, box, box);
             Text t = string.IsNullOrEmpty(label) ? null
-                : Hu.Txt(parent, "CheckLabel " + label, label, size, NavyA, false, TextAnchor.MiddleLeft, x + box + GroupA.Check.LabelGap,
+                : Hu.Txt(parent, "CheckLabel " + label, label, size, Ink, false, TextAnchor.MiddleLeft, x + box + GroupA.Check.LabelGap,
                     y + box / 2 - GroupA.Check.LabelH / 2, GroupA.Check.LabelW, GroupA.Check.LabelH);
             bool state = on;
             void Toggle()
@@ -88,14 +80,14 @@ namespace Games.UI.Screens
             const string bg = GroupA.Field.Background;
             var style = new InputStyle
             {
-                sprite = Hu.Sliced(bg, GroupA.Field.Slice),
-                pixelsPerUnitMultiplier = HudArt.Density(bg) / Hu.S,
+                sprite = Hu.Sliced(bg, Vector4.one * GroupA.Field.Slice),
+                pixelsPerUnitMultiplier = HudArt.Density(bg) / HudStageSpec.Scale,
                 font = Hu.Art != null ? Hu.Art.body : null,
-                fontSize = Mathf.RoundToInt(GroupA.Field.FontSize * Hu.S),
+                fontSize = Mathf.RoundToInt(GroupA.Field.FontSize * HudStageSpec.Scale),
                 text = Ink,
-                placeholder = UiColor.Of(HudColors.InputPlaceholder),
+                placeholder = UiColor.Of(HudColorSpec.InputPlaceholder),
                 caret = Ink,
-                padding = new Vector2(GroupA.Field.PadX * Hu.S, GroupA.Field.PadY * Hu.S),
+                padding = new Vector2(GroupA.Field.PadX * HudStageSpec.Scale, GroupA.Field.PadY * HudStageSpec.Scale),
                 transition = Selectable.Transition.None,
             };
             InputField input = UiKit.Input(name, parent, placeholder, InputKind.Text, max, style);
@@ -111,14 +103,14 @@ namespace Games.UI.Screens
             for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject);
         }
 
-        static float WidthA(Text t) => t.preferredWidth / Hu.S;
+        static float WidthA(Text t) => t.preferredWidth / HudStageSpec.Scale;
 
         public static string ExpiryText(long ms)
         {
             if (ms == 0) return "Vĩnh viễn";
             if (ms < 0) return "Đã hết hạn";
             if (ms < GroupA.Time.MinuteMs) return "Còn dưới 1 phút";
-            long d = ms / GroupA.Time.DayMs, h = ms % GroupA.Time.DayMs / GroupA.Time.HourMs, m = ms % GroupA.Time.HourMs / GroupA.Time.MinuteMs;
+            long d = ms / DayNightSpec.DayMillis, h = ms % DayNightSpec.DayMillis / DayNightSpec.HourMillis, m = ms % DayNightSpec.HourMillis / GroupA.Time.MinuteMs;
             if (d > 0) return h > 0 ? $"Còn {d} ngày {h} giờ" : $"Còn {d} ngày";
             if (h > 0) return m > 0 ? $"Còn {h} giờ {m} phút" : $"Còn {h} giờ";
             return $"Còn {m} phút";
@@ -130,29 +122,29 @@ namespace Games.UI.Screens
             RectTransform root = Begin("TopUp", false);
             RectTransform fit = Hu.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-            RectTransform w = Hu.Node(fit, "Window", 0, 0, Hu.W0, Hu.H0, Edge.C);
-            Image frame = Hu.Nine(w, "Frame", TopUpSpec.Frame, TopUpSpec.FrameSlice, TopUpSpec.FrameBox);
+            RectTransform w = Hu.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
+            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, TopUpSpec.FrameBox);
             frame.raycastTarget = true;
-            Image plate = Hu.Img(w, "TitlePlate", TopUpSpec.Plate, TopUpSpec.PlateBox);
+            Image plate = Hu.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, TopUpSpec.PlateBox);
             Hu.Txt(plate.transform, "Title", "Nạp Lượng", TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, TopUpSpec.Title, Edge.TL,
                 HudFontSpec.Outline, Color.black);
-            Hu.Click(Hu.Img(w, "Close", TopUpSpec.Close, TopUpSpec.CloseBox), Close);
+            Hu.Click(Hu.Img(w, "Close", HudWelfareSpec.Close, TopUpSpec.CloseBox), Close);
 
-            Image have = Hu.Img(w, "HaveLabel", TopUpSpec.HaveLabel, TopUpSpec.HaveLabelBox);
-            Hu.Txt(w, "HaveText", "Lượng hiện có:", HudFontSpec.Size16, NapBrown, false, TextAnchor.UpperCenter, TopUpSpec.HaveText);
-            Text value = Hu.Txt(w, "Have", Dots(s.luong), HudFontSpec.Size18, NapNote, false, TextAnchor.UpperLeft, TopUpSpec.HaveValue);
+            Image have = Hu.Img(w, "HaveLabel", HudWelfareSpec.Header.Gold, TopUpSpec.HaveLabelBox);
+            Hu.Txt(w, "HaveText", "Lượng hiện có:", HudFontSpec.Size16, GiftInk, false, TextAnchor.UpperCenter, TopUpSpec.HaveText);
+            Text value = Hu.Txt(w, "Have", Dots(s.luong), HudFontSpec.Size18, GiftAccent, false, TextAnchor.UpperLeft, TopUpSpec.HaveValue);
             Hu.Img(w, "HaveIcon", GroupA.Gold, TopUpSpec.HaveIconX + WidthA(value) + TopUpSpec.HaveIconGap, TopUpSpec.HaveIconY,
                 TopUpSpec.GoldW, TopUpSpec.GoldH);
             string note = s.topUpPending > 0 ? s.topUpPending + " giao dịch đang xử lý, Lượng sẽ về hộp thư."
                 : "Lượng được gửi vào hộp thư sau khi thanh toán.";
-            Hu.Txt(w, "Note", note, HudFontSpec.Size16, NapNote, false, TextAnchor.MiddleRight, TopUpSpec.Note);
+            Hu.Txt(w, "Note", note, HudFontSpec.Size16, GiftAccent, false, TextAnchor.MiddleRight, TopUpSpec.Note);
 
             const float tx = TopUpSpec.TroughX, ty = TopUpSpec.TroughY, tw = TopUpSpec.TroughW, th = TopUpSpec.TroughH;
-            Hu.Nine(w, "Trough", TopUpSpec.Trough, TopUpSpec.TroughSlice, tx, ty, tw, th);
+            Hu.Nine(w, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, ty, tw, th);
             if (!s.topUpOpen || s.topUpPacks.Count == 0)
             {
                 Hu.Txt(w, "Closed", s.topUpOpen ? "Đang tải danh sách gói..." : "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.", HudFontSpec.Size16,
-                    NapBrown, true, TextAnchor.MiddleCenter, tx, ty + th / 2 - TopUpSpec.ClosedH / 2, tw, TopUpSpec.ClosedH);
+                    GiftInk, true, TextAnchor.MiddleCenter, tx, ty + th / 2 - TopUpSpec.ClosedH / 2, tw, TopUpSpec.ClosedH);
                 return;
             }
             int n = s.topUpPacks.Count;
@@ -169,11 +161,11 @@ namespace Games.UI.Screens
             Transform c = card.transform;
             bool hot = p.hot && !p.bought;
             float ox = slotX - x, oy = slotY - y;
-            Hu.Txt(c, "Title", p.title, HudFontSpec.Size14, hot ? Color.white : NapPlate, false, TextAnchor.UpperCenter, ox, oy + CardSpec.TitleY, slotW,
+            Hu.Txt(c, "Title", p.title, HudFontSpec.Size14, hot ? Color.white : GiftCardInk, false, TextAnchor.UpperCenter, ox, oy + CardSpec.TitleY, slotW,
                 CardSpec.TitleH);
             float pileW = Mathf.Min(w - CardSpec.PilePad, CardSpec.PileW), pileH = pileW * CardSpec.PileH / CardSpec.PileW;
             Hu.Img(c, "Pile", CardSpec.PilePrefix + Mathf.Clamp(i + 1, 1, CardSpec.PileCount), (w - pileW) / 2, CardSpec.PileCenterY - pileH / 2, pileW, pileH);
-            Text amount = Hu.Txt(c, "Amount", p.luong.ToString(), HudFontSpec.Size18, hot ? Color.white : NapBrown, false, TextAnchor.UpperLeft, 0,
+            Text amount = Hu.Txt(c, "Amount", p.luong.ToString(), HudFontSpec.Size18, hot ? Color.white : GiftInk, false, TextAnchor.UpperLeft, 0,
                 oy + CardSpec.AmountY, CardSpec.AmountW, CardSpec.AmountH);
             float aw = WidthA(amount), gx = ox + (slotW - (aw + CardSpec.AmountGap + TopUpSpec.GoldW)) / 2;
             Hu.Put(amount.rectTransform, gx, oy + CardSpec.AmountY, aw + CardSpec.AmountGap, CardSpec.AmountH);
@@ -187,7 +179,7 @@ namespace Games.UI.Screens
             }
             string price = p.bought ? "Đã mua" : string.IsNullOrEmpty(p.price) ? "Chưa có giá" : p.price;
             float bwid = Mathf.Min(CardSpec.PriceMaxW, w - CardSpec.PricePad);
-            Image btn = Hu.Nine(c, "Price", p.bought ? CardSpec.PriceOff : CardSpec.PriceOn, GroupA.Button.Slice, (w - bwid) / 2, CardSpec.PriceY, bwid,
+            Image btn = Hu.Nine(c, "Price", p.bought ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, HudFrameSpec.Button.Slice, (w - bwid) / 2, CardSpec.PriceY, bwid,
                 CardSpec.PriceH);
             Hu.Txt(c, "PriceText", price, HudFontSpec.Size16, Color.white, true, TextAnchor.UpperCenter, ox, oy + CardSpec.PriceTextY, slotW,
                 CardSpec.PriceTextH, Edge.TL, HudFontSpec.Outline, Color.black);
@@ -206,8 +198,8 @@ namespace Games.UI.Screens
             RectTransform f = Win("Auto", "Tự động", AutoSpec.Box);
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, W, scrollH, out ScrollRect scroll);
             Text L(string name, string text, float y, float x = 0, float h = AutoSpec.TextH, bool wrap = false) =>
-                wrap ? Hu.Para(c, name, text, HudFontSpec.Size14, NavyA, false, TextAnchor.UpperLeft, x, y, W - x, h)
-                     : Hu.Txt(c, name, text, HudFontSpec.Size14, NavyA, false, TextAnchor.UpperLeft, x, y, W - x, h);
+                wrap ? Hu.Para(c, name, text, HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, x, y, W - x, h)
+                     : Hu.Txt(c, name, text, HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, x, y, W - x, h);
             int sec = Mathf.Max(0, s.autoSeconds);
             L("Status", $"Giờ tự động còn: {sec / 3600}:{sec % 3600 / 60:00}:{sec % 60:00}", AutoSpec.StatusY);
             L("Second", s.autoFreeUsed >= 0 ? $"Miễn phí hôm nay: {s.autoFreeUsed} / {s.autoFreeMax} (đặt lại lúc 0:00)"
@@ -215,7 +207,7 @@ namespace Games.UI.Screens
             L("MobsTitle", "Chọn quái đánh (bản đồ đang đứng):", AutoSpec.MobsTitleY);
             Panel(c, "Mobs", 0, AutoSpec.MobsY, W, AutoSpec.MobsH);
             if (s.autoMobs.Count == 0)
-                Hu.Txt(c, "NoMobs", "Bản đồ này không có quái thường.", HudFontSpec.Size14, NavyA, false, TextAnchor.UpperLeft, AutoSpec.NoMobsX,
+                Hu.Txt(c, "NoMobs", "Bản đồ này không có quái thường.", HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, AutoSpec.NoMobsX,
                     AutoSpec.NoMobsY, W - AutoSpec.NoMobsPad, AutoSpec.TextH);
             for (int i = 0; i < s.autoMobs.Count; i++)
             {
@@ -260,7 +252,7 @@ namespace Games.UI.Screens
             CheckA(c, "Tự sửa đồ hỏng sau trận", s.autoRepair, 0, AutoSpec.RepairY, v =>
             {
                 s.autoRepair = v;
-                foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColors.DisabledAlpha);
+                foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha);
             });
             string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
             float[] px = AutoSpec.RepairX;
@@ -270,7 +262,7 @@ namespace Games.UI.Screens
                 Image b = CheckA(c, names[i], (s.autoRepairMask & bit) != 0, px[i % AutoSpec.RepairColumns],
                     AutoSpec.RepairTop + AutoSpec.RepairStep * (i / AutoSpec.RepairColumns),
                     v => s.autoRepairMask = v ? s.autoRepairMask | bit : s.autoRepairMask & ~bit);
-                b.color = new Color(1, 1, 1, s.autoRepair ? 1 : HudColors.DisabledAlpha);
+                b.color = new Color(1, 1, 1, s.autoRepair ? 1 : HudColorSpec.DisabledAlpha);
                 parts.Add(b);
             }
             ContentHeight(c, AutoSpec.RepairTop + AutoSpec.RepairStep * AutoSpec.RepairRows + AutoSpec.ContentPad);
@@ -290,11 +282,11 @@ namespace Games.UI.Screens
         void PieceOrder(RectTransform c, HudState s, float W)
         {
             Hu.Para(c, "PieceHelp", "Quân xếp trước được ưu tiên ăn trước. Chạm một quân rồi bấm \"< Trước\" / \"Sau >\" để dời.", HudFontSpec.Size14,
-                NavyA, false, TextAnchor.UpperLeft, 0, PieceSpec.HelpY, W, PieceSpec.HelpH);
+                Ink, false, TextAnchor.UpperLeft, 0, PieceSpec.HelpY, W, PieceSpec.HelpH);
             string[] names = { "Thanh kiếm", "Trái tim", "Âm dương", "Trái đào", "Giọt nước", "Ngôi sao", "Thỏi vàng" };
             int chosen = -1;
             RectTransform row = Hu.Node(c, "Pieces", 0, PieceSpec.RowY, W, PieceSpec.RowH);
-            Text state = Hu.Txt(c, "PieceState", "", HudFontSpec.Size14, NavyA, false, TextAnchor.UpperLeft, 0, PieceSpec.StateY, W, PieceSpec.StateH);
+            Text state = Hu.Txt(c, "PieceState", "", HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, 0, PieceSpec.StateY, W, PieceSpec.StateH);
             void Draw()
             {
                 ClearA(row);
@@ -308,7 +300,7 @@ namespace Games.UI.Screens
                     Image img = Hu.Img(row, names[piece], key, PieceSpec.Step * i + PieceSpec.ImageDx, 0, PieceSpec.ImageSize, PieceSpec.ImageSize);
                     if (Hu.Art != null && Hu.Art.Cell(key, PieceSpec.Cells, 0) is Sprite cell) img.sprite = cell;
                     Hu.Click(img, () => { chosen = k; Draw(); });
-                    Hu.Txt(row, "N" + i, (i + 1).ToString(), HudFontSpec.Size14, NavyA, false, TextAnchor.UpperCenter, PieceSpec.Step * i, PieceSpec.NumberY,
+                    Hu.Txt(row, "N" + i, (i + 1).ToString(), HudFontSpec.Size14, Ink, false, TextAnchor.UpperCenter, PieceSpec.Step * i, PieceSpec.NumberY,
                         PieceSpec.NumberW, PieceSpec.NumberH);
                 }
                 bool def = true;
@@ -330,7 +322,7 @@ namespace Games.UI.Screens
             BtnA(c, "Sau >", GroupA.Button.Blue, PieceSpec.Next, () => Move(1));
             BtnA(c, "Mặc định", GroupA.Button.Blue, PieceSpec.Default, () => { for (int i = 0; i < s.autoPieceOrder.Length; i++) s.autoPieceOrder[i] = i; chosen = -1; Draw(); });
             CheckA(c, "Ưu tiên ăn hàng 4, 5 (được thêm lượt)", s.autoRows45, 0, PieceSpec.Rows45Y, v => s.autoRows45 = v);
-            Hu.Para(c, "Rows45Note", "Bỏ tích: ăn đúng theo thứ tự trên, hàng 4, 5 chỉ dùng khi hai nước bằng điểm.", HudFontSpec.Size14, NavyA, false,
+            Hu.Para(c, "Rows45Note", "Bỏ tích: ăn đúng theo thứ tự trên, hàng 4, 5 chỉ dùng khi hai nước bằng điểm.", HudFontSpec.Size14, Ink, false,
                 TextAnchor.UpperLeft, PieceSpec.Rows45NoteX, PieceSpec.Rows45NoteY, W - PieceSpec.Rows45NoteX, PieceSpec.Rows45NoteH);
             CheckA(c, "HP thấp thì ưu tiên ăn tim", s.autoHeartWhenLow, 0, PieceSpec.HeartY, v => s.autoHeartWhenLow = v);
         }
@@ -378,7 +370,7 @@ namespace Games.UI.Screens
             {
                 ClearA(list);
                 if (shown.Count == 0)
-                    TA(list, "Empty", "Chưa có danh hiệu nào trong nhóm này.", HudFontSpec.Size14, StatusInk, false, TextAnchor.MiddleCenter, TitlesSpec.Empty);
+                    TA(list, "Empty", "Chưa có danh hiệu nào trong nhóm này.", HudFontSpec.Size14, Muted, false, TextAnchor.MiddleCenter, TitlesSpec.Empty);
                 for (int i = 0; i < shown.Count; i++)
                 {
                     HudState.TitleEntry e = shown[i];
@@ -389,7 +381,7 @@ namespace Games.UI.Screens
                     var info = TitleInfo(e);
                     Image icon = ItemIconA(row.transform, "Icon", info.icon, TitlesSpec.IconX, TitlesSpec.IconY, TitlesSpec.IconSize);
                     if (!e.owned) icon.color = TitlesSpec.LockedIcon;
-                    TA(row.transform, "Name", info.name, HudFontSpec.Size16, e.owned ? DarkInk : MissingInk, false, TextAnchor.UpperLeft, TitlesSpec.RowName);
+                    TA(row.transform, "Name", info.name, HudFontSpec.Size16, e.owned ? SlateInk : Muted, false, TextAnchor.UpperLeft, TitlesSpec.RowName);
                     TA(row.transform, "State", TitleState(e, s.titleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperLeft, TitlesSpec.RowState);
                 }
                 ContentHeight(list, Mathf.Max(TitlesSpec.ListMinH, TitlesSpec.RowTop + TitlesSpec.RowStep * shown.Count + TitlesSpec.RowBottomPad));
@@ -409,11 +401,11 @@ namespace Games.UI.Screens
                     float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
                     Hu.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
                 }
-                TA(right, "Name", info.name, HudFontSpec.Size18, e.owned ? DarkInk : MissingInk, false, TextAnchor.UpperCenter, TitlesSpec.Name);
+                TA(right, "Name", info.name, HudFontSpec.Size18, e.owned ? SlateInk : Muted, false, TextAnchor.UpperCenter, TitlesSpec.Name);
                 TA(right, "State", TitleState(e, s.titleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
-                    "<color=#" + ColorUtility.ToHtmlStringRGB(SourceInk) + ">Cách lấy: " + e.source + "</color>";
-                Text desc = Hu.Para(right, "Desc", body, HudFontSpec.Size14, DescInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
+                    "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">Cách lấy: " + e.source + "</color>";
+                Text desc = Hu.Para(right, "Desc", body, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * GroupA.LineFactor);
                 bool worn = e.itemId == s.titleWorn;
                 if (e.owned && e.expiresMs >= 0)
@@ -445,7 +437,7 @@ namespace Games.UI.Screens
 
         static Image ItemIconA(Transform parent, string name, int icon, float x, float y, float size)
         {
-            Image img = Hu.Img(parent, name, GroupA.ItemIconPrefix + icon, x, y, size, size);
+            Image img = Hu.Img(parent, name, ItemArtSpec.KeyPrefix + icon, x, y, size, size);
             if (img.sprite == null && ItemArt.Icon(icon) is Sprite sp) { img.sprite = sp; img.color = Color.white; }
             return img;
         }
@@ -458,8 +450,8 @@ namespace Games.UI.Screens
         }
 
         static Color TitleColor(HudState.TitleEntry e) =>
-            !e.owned ? StatusInk : e.expiresMs < 0 ? MissingInk
-            : e.expiresMs > 0 && e.expiresMs < TitlesSpec.ExpireWarnDays * GroupA.Time.DayMs ? ExpireInk : OwnedInk;
+            !e.owned ? Muted : e.expiresMs < 0 ? Muted
+            : e.expiresMs > 0 && e.expiresMs < TitlesSpec.ExpireWarnDays * DayNightSpec.DayMillis ? AmberInk : OwnedInk;
 
         public void Quests(int tab = 0)
         {
@@ -493,7 +485,7 @@ namespace Games.UI.Screens
                 Text desc = Hu.Para(body, "Desc", s.questDescription, HudFontSpec.Size16, Color.black, false, TextAnchor.UpperLeft, HudQuestsSpec.StepX, y,
                     HudQuestsSpec.StepW, HudQuestsSpec.DescH);
                 desc.lineSpacing = HudQuestsSpec.DescLineHeight / (HudFontSpec.Size16 * GroupA.LineFactor);
-                y += Mathf.Ceil(desc.preferredHeight / Hu.S) + HudQuestsSpec.BottomPad;
+                y += Mathf.Ceil(desc.preferredHeight / HudStageSpec.Scale) + HudQuestsSpec.BottomPad;
                 ContentHeight(body, Mathf.Max(HudQuestsSpec.Detail.height, y));
             }
             tabs[0] = Tab(f, "Chính", tab == 0, HudQuestsSpec.MainTab, () => Show(0));
@@ -513,13 +505,13 @@ namespace Games.UI.Screens
             {
                 ClearA(rows);
                 if (s.friends.Count == 0)
-                    TA(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, NavyA, false, TextAnchor.MiddleCenter, HudFriendsSpec.Empty);
+                    TA(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, HudFriendsSpec.Empty);
                 for (int i = 0; i < s.friends.Count; i++)
                 {
                     HudState.Friend fr = s.friends[i];
                     float top = FriendRowSpec.Top + RowH * i;
                     Image row = Hu.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W, RowH);
-                    TA(rows, "Name " + i, fr.name, HudFontSpec.Size18, NavyA, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW,
+                    TA(rows, "Name " + i, fr.name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW,
                         FriendRowSpec.NameH);
                     TA(rows, "Level " + i, "Lv " + fr.level + (fr.online ? " - Đang online" : " - Đang offline"), HudFontSpec.Size16,
                         fr.online ? GreenA : LightGrayA, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top + FriendRowSpec.LevelDy, FriendRowSpec.TextW,
@@ -542,7 +534,7 @@ namespace Games.UI.Screens
                 void Item(string text, float y, Action act)
                 {
                     Image it = Hu.Img(popup, text, PopupSpec.Item, PopupSpec.ItemX, y, PopupSpec.ItemW, PopupSpec.ItemH);
-                    TA(it.transform, "Label", text, PopupSpec.ItemSize, DarkInk, false, TextAnchor.MiddleCenter, 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
+                    TA(it.transform, "Label", text, PopupSpec.ItemSize, SlateInk, false, TextAnchor.MiddleCenter, 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
                     Hu.Click(it, act);
                 }
                 Item("Chat với " + fr.name, PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); UiKit.Toast(f, "Chưa nối máy chủ"); });
@@ -555,8 +547,6 @@ namespace Games.UI.Screens
             Draw();
         }
 
-        const float ClanL = HudClanSpec.L, ClanW = HudClanSpec.W;
-
         public void Clan(int tab = 0)
         {
             HudState s = hud.State;
@@ -567,13 +557,13 @@ namespace Games.UI.Screens
 
         void ClanList(RectTransform f, HudState s)
         {
-            float L = ClanL, W = ClanW;
+            float L = HudClanSpec.L, W = HudClanSpec.W;
             FieldA(f, "Search", "Tìm theo tên sứ quân", ClanListSpec.SearchMax, L, ClanListSpec.SearchY, W - ClanListSpec.SearchPad, ClanListSpec.SearchH);
             BtnA(f, "Tìm", GroupA.Button.Blue, L + W - ClanListSpec.FindW, ClanListSpec.SearchY, ClanListSpec.FindW, ClanListSpec.SearchH, null);
             Panel(f, "List", ClanListSpec.Panel);
             RectTransform rows = Scroll(f, "Rows", ClanListSpec.Rows, out _);
             if (s.clans.Count == 0)
-                TA(rows, "Empty", "Chưa có sứ quân nào.", HudFontSpec.Size16, SlateA, false, TextAnchor.MiddleCenter, 0, ClanListSpec.EmptyY, W,
+                TA(rows, "Empty", "Chưa có sứ quân nào.", HudFontSpec.Size16, SlateInk, false, TextAnchor.MiddleCenter, 0, ClanListSpec.EmptyY, W,
                     ClanListSpec.EmptyH);
             const float RowH = ClanListSpec.RowH;
             for (int i = 0; i < s.clans.Count; i++)
@@ -583,10 +573,10 @@ namespace Games.UI.Screens
                     RowH - ClanListSpec.RowGap);
                 Hu.Img(row.transform, "Flag", HudClanSpec.TagPrefix + Mathf.Clamp(c.flag, 0, HudClanSpec.MaxFlag), ClanListSpec.FlagX,
                     (RowH - ClanListSpec.RowGap - ClanListSpec.FlagH) / 2, ClanListSpec.FlagW, ClanListSpec.FlagH);
-                TA(row.transform, "Name", c.name, HudFontSpec.Size18, NavyA, false, TextAnchor.UpperLeft, ClanListSpec.Name);
-                TA(row.transform, "Info", "Cấp " + c.level + ", " + c.members + " / " + c.capacity + " quân", HudFontSpec.Size16, SlateA, false,
+                TA(row.transform, "Name", c.name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, ClanListSpec.Name);
+                TA(row.transform, "Info", "Cấp " + c.level + ", " + c.members + " / " + c.capacity + " quân", HudFontSpec.Size16, SlateInk, false,
                     TextAnchor.UpperLeft, ClanListSpec.Info);
-                TA(row.transform, "Leader", "Chủ soái: " + c.leader, HudFontSpec.Size14, GreyA, false, TextAnchor.UpperLeft, ClanListSpec.Leader);
+                TA(row.transform, "Leader", "Chủ soái: " + c.leader, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ClanListSpec.Leader);
                 if (c.members < c.capacity)
                     BtnA(row.transform, "Xin vào", GroupA.Button.Blue, W - ClanListSpec.JoinRight, (RowH - ClanListSpec.RowGap - ClanListSpec.JoinH) / 2,
                         ClanListSpec.JoinW, ClanListSpec.JoinH, null, ClanListSpec.JoinSize);
@@ -594,7 +584,7 @@ namespace Games.UI.Screens
             ContentHeight(rows, Mathf.Max(ClanListSpec.MinContentH, RowH * s.clans.Count + ClanListSpec.ContentPad));
             float by = ClanListSpec.BottomY, bh = ClanListSpec.BottomH;
             BtnA(f, "<", GroupA.Button.Blue, L, by, ClanListSpec.NavSize, ClanListSpec.NavSize, null);
-            TA(f, "Page", "Trang 1", HudFontSpec.Size16, SlateA, false, TextAnchor.MiddleCenter, L + ClanListSpec.PageDx, by, ClanListSpec.PageW, bh);
+            TA(f, "Page", "Trang 1", HudFontSpec.Size16, SlateInk, false, TextAnchor.MiddleCenter, L + ClanListSpec.PageDx, by, ClanListSpec.PageW, bh);
             BtnA(f, ">", GroupA.Button.Blue, L + ClanListSpec.NextDx, by, ClanListSpec.NavSize, ClanListSpec.NavSize, null);
             BtnA(f, "12 châu", GroupA.Button.Blue, L + W - ClanListSpec.ZonesRight, by, ClanListSpec.ZonesW, bh, null);
             BtnA(f, "Lập sứ quân", GroupA.Button.Yellow, L + W - ClanListSpec.CreateRight, by, ClanListSpec.CreateW, bh, null);
@@ -629,12 +619,12 @@ namespace Games.UI.Screens
         static void ClanOverview(RectTransform page, HudState s)
         {
             Hu.Img(page, "Banner", HudClanSpec.BannerPrefix + Mathf.Clamp(s.clanFlag, 0, HudClanSpec.MaxFlag), OverviewSpec.Banner);
-            TA(page, "Name", s.clanName, HudFontSpec.Size18, NavyA, false, TextAnchor.UpperLeft, OverviewSpec.Name);
+            TA(page, "Name", s.clanName, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, OverviewSpec.Name);
             int count = s.clanMembers.Count;
-            TA(page, "Level", "Cấp " + s.clanLevel + ", " + count + " / " + s.clanCapacity + " quân", HudFontSpec.Size16, SlateA, false,
+            TA(page, "Level", "Cấp " + s.clanLevel + ", " + count + " / " + s.clanCapacity + " quân", HudFontSpec.Size16, SlateInk, false,
                 TextAnchor.UpperLeft, OverviewSpec.Level);
             string leader = !string.IsNullOrEmpty(s.clanLeader) ? s.clanLeader : count > 0 ? s.clanMembers[0].name : "";
-            TA(page, "Leader", "Chủ soái: " + leader, HudFontSpec.Size16, SlateA, false, TextAnchor.UpperLeft, OverviewSpec.Leader);
+            TA(page, "Leader", "Chủ soái: " + leader, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperLeft, OverviewSpec.Leader);
             (string label, string icon, string value, float ratio, string bar)[] rows =
             {
                 ("Thanh thế", OverviewSpec.Prestige, Dots(s.clanPrestige) + " / " + Dots(s.clanPrestigeNext),
@@ -648,7 +638,7 @@ namespace Games.UI.Screens
             {
                 float top = OverviewSpec.RowTop + OverviewSpec.RowStep * i;
                 Hu.Img(page, rows[i].label + " Icon", rows[i].icon, OverviewSpec.IconX, top + OverviewSpec.IconDy, OverviewSpec.IconSize, OverviewSpec.IconSize);
-                TA(page, rows[i].label, rows[i].label, HudFontSpec.Size16, NavyA, false, TextAnchor.UpperLeft, OverviewSpec.LabelX, top + OverviewSpec.TextDy,
+                TA(page, rows[i].label, rows[i].label, HudFontSpec.Size16, Ink, false, TextAnchor.UpperLeft, OverviewSpec.LabelX, top + OverviewSpec.TextDy,
                     OverviewSpec.LabelW, OverviewSpec.TextH);
                 if (rows[i].bar != null)
                 {
@@ -660,11 +650,11 @@ namespace Games.UI.Screens
                     fill.fillMethod = Image.FillMethod.Horizontal;
                     fill.fillAmount = Mathf.Clamp01(rows[i].ratio);
                 }
-                TA(page, rows[i].label + " Value", rows[i].value, HudFontSpec.Size16, SlateA, false, TextAnchor.UpperRight, OverviewSpec.ValueX,
+                TA(page, rows[i].label + " Value", rows[i].value, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperRight, OverviewSpec.ValueX,
                     top + OverviewSpec.TextDy, OverviewSpec.ValueW, OverviewSpec.TextH);
             }
             Hu.Nine(page, "NoticeBox", GroupA.RowCard, GroupA.RowCardSlice, OverviewSpec.NoticeBox);
-            TA(page, "Notice", string.IsNullOrEmpty(s.clanNotice) ? "Cáo thị: (chưa có)" : "Cáo thị: " + s.clanNotice, HudFontSpec.Size16, SlateA, false,
+            TA(page, "Notice", string.IsNullOrEmpty(s.clanNotice) ? "Cáo thị: (chưa có)" : "Cáo thị: " + s.clanNotice, HudFontSpec.Size16, SlateInk, false,
                 TextAnchor.UpperLeft, OverviewSpec.Notice);
             BtnA(page, "Góp", GroupA.Button.Yellow, OverviewSpec.Donate, null);
             BtnA(page, "Rời", GroupA.Button.Red, OverviewSpec.Leave, null);
@@ -673,14 +663,14 @@ namespace Games.UI.Screens
         static void ClanActivity(RectTransform page, HudState s)
         {
             RectTransform c = Scroll(page, "Body", ActivitySpec.Body, out _);
-            void Box(string name, float y, float h) => Hu.Nine(c, name, GroupA.RowCard, GroupA.RowCardSlice, ActivitySpec.BoxX, y, ClanW, h);
+            void Box(string name, float y, float h) => Hu.Nine(c, name, GroupA.RowCard, GroupA.RowCardSlice, ActivitySpec.BoxX, y, HudClanSpec.W, h);
             void Act(string name, string icon, string title, string sub, float y)
             {
                 Box(name, y, ActivitySpec.ActH);
                 Hu.Img(c, name + " Icon", icon, ActivitySpec.IconX, y + ActivitySpec.IconDy, ActivitySpec.IconSize, ActivitySpec.IconSize);
-                TA(c, name + " Title", title, HudFontSpec.Size18, NavyA, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.TitleDy,
+                TA(c, name + " Title", title, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.TitleDy,
                     ActivitySpec.TextW, ActivitySpec.TitleH);
-                TA(c, name + " Sub", sub, HudFontSpec.Size14, GreyA, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.SubDy,
+                TA(c, name + " Sub", sub, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.SubDy,
                     ActivitySpec.TextW, ActivitySpec.SubH);
             }
             Act("Raid", ActivitySpec.Raid, "Tiễu phỉ", $"Còn {s.clanRaidLeft} / {s.clanRaidMax} lượt tuần này", ActivitySpec.RaidY);
@@ -689,10 +679,10 @@ namespace Games.UI.Screens
                 ActivitySpec.WarY);
             BtnA(c, "Xem", GroupA.Button.Blue, ActivitySpec.View, null);
             Box("Status", ActivitySpec.StatusY, ActivitySpec.StatusH);
-            TA(c, "Status Title", "Chưa có lượt nào đang diễn ra", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperCenter, ActivitySpec.StatusTitle);
-            TA(c, "Status Sub", "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).", HudFontSpec.Size14, GreyA, false,
+            TA(c, "Status Title", "Chưa có lượt nào đang diễn ra", HudFontSpec.Size16, Ink, false, TextAnchor.UpperCenter, ActivitySpec.StatusTitle);
+            TA(c, "Status Sub", "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).", HudFontSpec.Size14, Muted, false,
                 TextAnchor.UpperCenter, ActivitySpec.StatusSub);
-            TA(c, "GoalsTitle", "Mục tiêu tuần", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperLeft, ActivitySpec.GoalsTitle);
+            TA(c, "GoalsTitle", "Mục tiêu tuần", HudFontSpec.Size16, Ink, false, TextAnchor.UpperLeft, ActivitySpec.GoalsTitle);
             float y = ActivitySpec.GoalTop;
             for (int i = 0; i < s.clanGoals.Count; i++, y += ActivitySpec.GoalStep)
             {
@@ -700,12 +690,12 @@ namespace Games.UI.Screens
                 Box("Goal " + i, y, ActivitySpec.GoalH);
                 Hu.Img(c, "Goal Icon " + i, HudClanSpec.GoalPrefix + Mathf.Clamp(g.icon, HudClanSpec.MinGoalIcon, HudClanSpec.MaxGoalIcon), ActivitySpec.GoalIconX,
                     y + ActivitySpec.GoalIconDy, ActivitySpec.GoalIconSize, ActivitySpec.GoalIconSize);
-                TA(c, "Goal Name " + i, g.name, HudFontSpec.Size16, SlateA, false, TextAnchor.UpperLeft, ActivitySpec.GoalTextX, y + ActivitySpec.GoalNameDy,
+                TA(c, "Goal Name " + i, g.name, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperLeft, ActivitySpec.GoalTextX, y + ActivitySpec.GoalNameDy,
                     ActivitySpec.GoalTextW, ActivitySpec.GoalNameH);
-                TA(c, "Goal Mine " + i, "Bạn góp " + g.mine, HudFontSpec.Size14, GreyA, false, TextAnchor.UpperLeft, ActivitySpec.GoalTextX,
+                TA(c, "Goal Mine " + i, "Bạn góp " + g.mine, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ActivitySpec.GoalTextX,
                     y + ActivitySpec.GoalMineDy, ActivitySpec.GoalTextW, ActivitySpec.GoalMineH);
                 if (g.done)
-                    TA(c, "Goal Done " + i, "Đã đạt", HudFontSpec.Size14, GoalDoneInk, false, TextAnchor.UpperRight, ActivitySpec.GoalBarX,
+                    TA(c, "Goal Done " + i, "Đã đạt", HudFontSpec.Size14, OwnedInk, false, TextAnchor.UpperRight, ActivitySpec.GoalBarX,
                         y + ActivitySpec.GoalDoneDy, ActivitySpec.GoalBarW, ActivitySpec.GoalDoneH);
                 Hu.Img(c, "Goal Trough " + i, GroupA.Trough, ActivitySpec.GoalBarX, y + ActivitySpec.GoalTroughDy, ActivitySpec.GoalBarW,
                     ActivitySpec.GoalTroughH);
@@ -720,10 +710,10 @@ namespace Games.UI.Screens
 
         static void ClanMembers(RectTransform page, HudState s)
         {
-            TA(page, "HeadName", "Thành viên", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperLeft, MembersSpec.HeadName);
-            TA(page, "HeadLevel", "Cấp", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperCenter, MembersSpec.HeadLevel);
-            TA(page, "HeadRole", "Chức", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperCenter, MembersSpec.HeadRole);
-            TA(page, "HeadMerit", "Quân công", HudFontSpec.Size16, NavyA, false, TextAnchor.UpperRight, MembersSpec.HeadMerit);
+            TA(page, "HeadName", "Thành viên", HudFontSpec.Size16, Ink, false, TextAnchor.UpperLeft, MembersSpec.HeadName);
+            TA(page, "HeadLevel", "Cấp", HudFontSpec.Size16, Ink, false, TextAnchor.UpperCenter, MembersSpec.HeadLevel);
+            TA(page, "HeadRole", "Chức", HudFontSpec.Size16, Ink, false, TextAnchor.UpperCenter, MembersSpec.HeadRole);
+            TA(page, "HeadMerit", "Quân công", HudFontSpec.Size16, Ink, false, TextAnchor.UpperRight, MembersSpec.HeadMerit);
             Panel(page, "List", MembersSpec.List);
             RectTransform rows = Scroll(page, "Rows", MembersSpec.List, out _);
             for (int i = 0; i < s.clanMembers.Count; i++)
@@ -735,14 +725,14 @@ namespace Games.UI.Screens
                 Hu.Img(rows, "Dot " + i, m.online ? GroupA.Online : GroupA.Offline, MembersSpec.DotX, top + MembersSpec.DotDy, MembersSpec.DotW, MembersSpec.DotH);
                 Hu.Img(rows, "Role " + i, HudClanSpec.RolePrefix + (leader ? MembersSpec.RoleLeader : m.role == "Tinh binh" ? MembersSpec.RoleElite : MembersSpec.RoleNone),
                     MembersSpec.RoleX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
-                TA(rows, "Name " + i, m.name, HudFontSpec.Size16, leader ? NavyA : MemberInk, false, TextAnchor.UpperLeft, MembersSpec.NameX,
+                TA(rows, "Name " + i, m.name, HudFontSpec.Size16, leader ? Ink : AmberInk, false, TextAnchor.UpperLeft, MembersSpec.NameX,
                     top + MembersSpec.TextDy, MembersSpec.NameW, MembersSpec.TextH);
-                TA(rows, "Level " + i, m.level.ToString(), HudFontSpec.Size16, SlateA, false, TextAnchor.UpperCenter, MembersSpec.LevelX,
+                TA(rows, "Level " + i, m.level.ToString(), HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperCenter, MembersSpec.LevelX,
                     top + MembersSpec.TextDy, MembersSpec.LevelW, MembersSpec.TextH);
-                TA(rows, "RoleName " + i, m.role, HudFontSpec.Size16, SlateA, false, TextAnchor.UpperCenter, MembersSpec.RoleNameX, top + MembersSpec.TextDy,
+                TA(rows, "RoleName " + i, m.role, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperCenter, MembersSpec.RoleNameX, top + MembersSpec.TextDy,
                     MembersSpec.RoleNameW, MembersSpec.TextH);
                 Hu.Img(rows, "MeritIcon " + i, OverviewSpec.Merit, MembersSpec.MeritIconX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
-                TA(rows, "Merit " + i, Dots(m.merit), HudFontSpec.Size16, SlateA, false, TextAnchor.UpperRight, MembersSpec.MeritX, top + MembersSpec.TextDy,
+                TA(rows, "Merit " + i, Dots(m.merit), HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperRight, MembersSpec.MeritX, top + MembersSpec.TextDy,
                     MembersSpec.MeritW, MembersSpec.TextH);
             }
             ContentHeight(rows, Mathf.Max(MembersSpec.MinContentH, MembersSpec.ContentPad + MembersSpec.RowStep * s.clanMembers.Count));
@@ -753,15 +743,15 @@ namespace Games.UI.Screens
             Panel(page, "List", ClanLogSpec.List);
             RectTransform rows = Scroll(page, "Rows", ClanLogSpec.List, out _);
             if (s.clanLogs.Count == 0)
-                TA(rows, "Empty", "Chưa có nhật ký.", HudFontSpec.Size16, SlateA, false, TextAnchor.MiddleCenter, ClanLogSpec.Empty);
+                TA(rows, "Empty", "Chưa có nhật ký.", HudFontSpec.Size16, SlateInk, false, TextAnchor.MiddleCenter, ClanLogSpec.Empty);
             for (int i = 0; i < s.clanLogs.Count; i++)
             {
                 HudState.ClanLog l = s.clanLogs[i];
                 float top = ClanLogSpec.RowTop + ClanLogSpec.RowStep * i;
                 Hu.Nine(rows, "Row " + i, GroupA.RowCard, GroupA.RowCardSlice, ClanLogSpec.RowX, top, ClanLogSpec.RowW, ClanLogSpec.RowH);
-                TA(rows, "Time " + i, l.time, HudFontSpec.Size14, GreyA, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TimeDy,
+                TA(rows, "Time " + i, l.time, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TimeDy,
                     ClanLogSpec.TextW, ClanLogSpec.TimeH);
-                TA(rows, "Text " + i, l.text, HudFontSpec.Size16, SlateA, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TextDy,
+                TA(rows, "Text " + i, l.text, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TextDy,
                     ClanLogSpec.TextW, ClanLogSpec.TextH);
             }
             ContentHeight(rows, Mathf.Max(ClanLogSpec.MinContentH, ClanLogSpec.ContentPad + ClanLogSpec.RowStep * s.clanLogs.Count));

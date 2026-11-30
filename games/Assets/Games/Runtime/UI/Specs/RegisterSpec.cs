@@ -30,7 +30,6 @@ namespace Games.UI.Specs
         public const float AgreeTextX = 31;
         public const int SubmitFont = 19, MessageFont = 18;
 
-        public const float FieldSlice = 1f / .48f;
         public static readonly Vector2 FieldPadding = new Vector2(11, 0);
         public const uint SelectionBlue = 0xA8CEFF;
         public const float SelectionAlpha = 192 / 255f;

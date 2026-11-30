@@ -25,14 +25,14 @@ namespace Games.UI.Screens
             body = Hu.Node(root, "Body", Spec.Body);
             home = body.anchoredPosition;
             slide = body.gameObject.AddComponent<HudSlide>();
-            slide.seconds = Spec.SlideSeconds;
+            slide.seconds = HudStageSpec.SlideSeconds;
 
             mainTab = Tab(body, "Chính", Spec.MainTabX, () => Select(false));
             sideTab = Tab(body, "Phụ", Spec.SideTabX, () => Select(true));
 
-            title = Hu.Txt(body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.NameGold), true, TextAnchor.MiddleLeft, Spec.Title);
-            goal = Hu.Txt(body, "Goal", "", Spec.GoalSize, UiColor.Of(HudColors.GdxGreen), true, TextAnchor.MiddleLeft, Spec.Goal);
-            hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", Spec.HintSize, UiColor.Of(HudColors.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
+            title = Hu.Txt(body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, Spec.Title);
+            goal = Hu.Txt(body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
+            hint = Hu.Txt(body, "Hint", "Ấn để tìm đường", Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
             Image tap = Hu.Hit(body, "Tap", Spec.Tap);
             Hu.Click(tap, () => PathFind?.Invoke());
 
@@ -71,7 +71,7 @@ namespace Games.UI.Screens
 
         void Place(bool instant)
         {
-            slide.Go(home + new Vector2(open ? 0 : -Spec.CollapseShift * Hu.S, 0), instant);
+            slide.Go(home + new Vector2(open ? 0 : -Spec.CollapseShift * HudStageSpec.Scale, 0), instant);
             Hu.Put(arrow.rectTransform, Spec.ArrowRect);
             Hu.FlipX(arrow.rectTransform, open);
         }

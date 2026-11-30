@@ -1,5 +1,3 @@
-using Games.Core.Specs;
-
 namespace Games.UI.Specs
 {
     // docs/app/map-entities.md
@@ -9,11 +7,8 @@ namespace Games.UI.Specs
 
         public const int NpcFontSize = 14, MobFontSize = 12;
         public const int NameLine = 20;
-        public const uint NpcName = Palette.NameGold;
-        public const uint GateName = Palette.White;
-        public const uint MobName = Palette.White;
 
-        // docs/app/events/06-map-mobs.md#đi-lại
+        // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
         public static class Ticks
         {
             public const int MaxPerUpdate = 2;
@@ -31,7 +26,7 @@ namespace Games.UI.Specs
             public const int SignWidth = 96, SignHeight = 48;
         }
 
-        // docs/app/map-entities.md#quái
+        // docs/app/map-entities.md#quái-sqkf-sqkg
         public static class Mob
         {
             public const int WalkSheetOffset = 8;

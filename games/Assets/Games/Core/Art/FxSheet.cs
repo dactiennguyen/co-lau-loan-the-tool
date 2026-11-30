@@ -48,8 +48,6 @@ namespace Games.Core.Art
 
     public sealed class FxSheet
     {
-        public const float TickSeconds = FxSpec.TickSeconds;
-
         public int version, sheet, width, height;
         public FxFrame[] frames = new FxFrame[0];
         public FxAction[] actions = new FxAction[0];

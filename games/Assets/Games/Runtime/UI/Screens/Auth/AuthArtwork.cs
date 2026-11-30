@@ -10,9 +10,9 @@ namespace Games.UI.Screens
     static class AuthArtwork
     {
         internal static readonly Color Ink = UiColor.Of(Palette.Navy);
-        internal static readonly Color Hint = UiColor.Of(HintGray);
+        internal static readonly Color Hint = UiColor.Of(Palette.Gdx.DarkGray);
         internal static readonly Color Stroke = Color.black;
-        internal static readonly Color Link = UiColor.Of(LinkBlue);
+        internal static readonly Color Link = UiColor.Of(Palette.Gdx.Blue);
         internal static readonly Color ErrorColor = UiColor.Of(ErrorRed);
 
         internal static Text Chrome(RectTransform root, GameApp app, LoginArt art)
@@ -27,7 +27,7 @@ namespace Games.UI.Screens
 
             var title = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
-            var version = ArtText("Version", root, $"Phiên bản: {GameApp.Version}", art.heading, Size16,
+            var version = ArtText("Version", root, $"Phiên bản: {AppSpec.Version}", art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, UiSpec.Chrome.VersionMargin);
             var quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
@@ -117,9 +117,9 @@ namespace Games.UI.Screens
             button.targetGraphic = image;
             var colors = button.colors;
             colors.highlightedColor = Color.white;
-            colors.pressedColor = ButtonPressed;
+            colors.pressedColor = UiColor.Of(Palette.Kit.Pressed);
             colors.disabledColor = ButtonDisabled;
-            colors.fadeDuration = ButtonFadeSeconds;
+            colors.fadeDuration = UiKitSpec.Buttons.FadeDuration;
             button.colors = colors;
             button.onClick.AddListener(() => onClick());
             var t = ArtText("Label", image.transform, label, art.heading, size, Color.white, TextAnchor.MiddleCenter, true);

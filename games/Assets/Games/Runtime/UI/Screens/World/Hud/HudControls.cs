@@ -1,3 +1,4 @@
+using Games.UI.Specs;
 using System;
 using Games.Controls;
 using UnityEngine;
@@ -28,7 +29,7 @@ namespace Games.UI.Screens
             ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = ring.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             ring.rectTransform.anchoredPosition = Vector2.zero;
             var joystick = zone.gameObject.AddComponent<VirtualJoystick>();
-            joystick.Setup(ring.rectTransform, knob.rectTransform, Spec.Stick.KnobTravel * Hu.S, false);
+            joystick.Setup(ring.rectTransform, knob.rectTransform, Spec.Stick.KnobTravel * HudStageSpec.Scale, false);
 
             RectTransform pad = UiKit.Stretch(UiKit.Node("Dpad", root));
             dpad = pad.gameObject;

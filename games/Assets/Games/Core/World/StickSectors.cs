@@ -5,9 +5,6 @@ namespace Games.Core.World
 {
     public static class StickSectors
     {
-        public const int Up = StickSpec.Up, Down = StickSpec.Down, Left = StickSpec.Left, Right = StickSpec.Right;
-        public const float DeadZone = StickSpec.DeadZone;
-
         public static float Angle(float dx, float dy, float dead)
         {
             if (dx * dx + dy * dy <= dead * dead) return -1;

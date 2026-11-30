@@ -33,11 +33,7 @@ namespace Games.Core.Auth
     {
         public const int Gender = 0, Face = 1, Hair = 2, Skin = 3, HairColor = 4, Element = 5, Rows = 6;
 
-        public static readonly string[] Titles = CharacterOptionSpec.Titles;
-
         public static readonly int[] DisplayOrder = { Gender, Element, Face, Hair, HairColor, Skin };
-
-        public static readonly int[] ElementIds = CharacterOptionSpec.ElementIds;
 
         public readonly List<CharacterChoice>[] rows = new List<CharacterChoice>[Rows];
 
@@ -76,11 +72,6 @@ namespace Games.Core.Auth
                 if (picked[row] < 0 || picked[row] >= Count(row, gender)) return $"Chưa chọn {CharacterOptionSpec.Titles[row]}";
             return null;
         }
-
-        public static readonly int[] MaleHair = CharacterOptionSpec.MaleHair;
-        public static readonly int[] FemaleFaces = CharacterOptionSpec.FemaleFaces;
-        public static readonly uint[] HairColors = CharacterOptionSpec.HairColors;
-        public static readonly uint[] SkinColors = CharacterOptionSpec.SkinColors;
 
         public static CharacterOptionSet Default()
         {

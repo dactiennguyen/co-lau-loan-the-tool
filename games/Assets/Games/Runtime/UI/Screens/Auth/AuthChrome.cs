@@ -24,7 +24,7 @@ namespace Games.UI.Screens
                 UiKit.Corner(t.rectTransform, new Vector2(0.5f, 1), new Vector2(Spec.LogoWidth, UiSpec.Chrome.LogoSize.y), new Vector2(0, UiSpec.Chrome.LogoTop));
             }
 
-            Text version = UiKit.Label("Version", root, $"Phiên bản: {GameApp.Version}", UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight, FontStyle.Bold);
+            Text version = UiKit.Label("Version", root, $"Phiên bản: {AppSpec.Version}", UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight, FontStyle.Bold);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), Spec.VersionSize, UiSpec.Chrome.VersionMargin);
 
             Button quit = UiKit.Button("Quit", root, "Thoát game", Quit, false, UiSpec.Chrome.QuitSize.y);

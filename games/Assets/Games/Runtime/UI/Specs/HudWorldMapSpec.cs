@@ -19,7 +19,6 @@ namespace Games.UI.Specs
         public const float NameSize = 21, NameW = 160, NameH = 26, NameOutline = 1.4f;
         public const float LevelSize = 14, LevelW = 100, LevelH = 16;
         public static readonly Rect Enter = new Rect(464.7f, 449, 136.6f, 37.7f);
-        public const string Close = "ui/x1/btn_close";
         public static readonly Rect CloseRect = new Rect(1015, 19, 33, 33);
     }
 }

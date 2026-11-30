@@ -1,6 +1,6 @@
 namespace Games.UI.Specs
 {
-    // docs/app/character-sprites.md#tên-và-thẻ
+    // docs/app/character-sprites.md#tên-và-thẻ-sứ-quân-trên-đầu
     public static class CharacterLabelSpec
     {
         public const float TextRaise = -0.5f;

@@ -6,13 +6,8 @@ namespace Games.UI.Specs
     public static class HudGuideSpec
     {
         public const string Resource = "CamNang";
-        public const string Background = "ui/x1/bg_fullscreen";
-        public const float BackgroundAspect = 1376f / 768;
-        public const string Plate = "ui/x1/title_plate";
-        public static readonly Vector4 PlateSlice = new Vector4(20, 20, 8, 8);
         public const float PlateW = 234, PlateH = 34, PlateTop = 3;
         public const float TitleSize = 18;
-        public const string Close = "ui/x1/btn_close";
         public static readonly Rect CloseRect = new Rect(1017, 21, 32, 32);
 
         public static readonly Rect Empty = new Rect(12, 52, HudStageSpec.Width - 24, HudStageSpec.Height - 64);
@@ -28,8 +23,6 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#cẩm-nang
         public static class Topic
         {
-            public const string Card = "ui/x1/row_card", CardSelected = "ui/x1/row_card_selected";
-            public static readonly Vector4 Slice = new Vector4(8, 8, 8, 8);
             public const float X = 31, Top = 23, Step = 52, H = 44.4f, Inset = 62;
             public const float IconX = 10.7f, IconY = 7.2f, IconSize = 30;
             public const float NameX = 52.3f, NameInset = 56, NameSize = 16;
@@ -57,15 +50,8 @@ namespace Games.UI.Specs
         public static class Icon
         {
             public const string Art = "art", Chess = "chess", Element = "element", Skill = "skill";
-            public const string ArtPrefix = "unclassified/", ChessPrefix = "unclassified/chess_piece_";
-            public const int ChessFrames = 7, ElementCells = 4;
-            public const string Elements = "unclassified/elementsicon", BattleSkill = "unclassified/battle_skill";
-        }
-
-        // docs/app/hud-windows.md#cẩm-nang
-        public static class Colors
-        {
-            public const uint Body = 0x3C3C3C;
+            public const string ArtPrefix = "unclassified/";
+            public const string BattleSkill = "unclassified/battle_skill";
         }
     }
 }

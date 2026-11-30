@@ -1,4 +1,5 @@
 using Games.Core.Art;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -65,8 +66,8 @@ namespace Games.UI
             WfxSub s = sheet.subs[sub];
             if (weapon.glow != null && glowMaterial != null && s.glow[2] > 0)
             {
-                uint rgb = WeaponFx.TierColors[tier];
-                float alpha = WeaponFx.GlowAlpha(tier, (int)(seconds * WeaponFx.PulseFps));
+                uint rgb = WeaponFxSpec.TierColors[tier];
+                float alpha = WeaponFx.GlowAlpha(tier, (int)(seconds * WeaponFxSpec.PulseFps));
                 var color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, (byte)Mathf.RoundToInt(alpha * 255));
                 float gx = dx - sheet.glowPad, gy = dy - sheet.glowPad;
                 glow.texture = weapon.glow;
@@ -75,10 +76,10 @@ namespace Games.UI
             else glow.Clear();
 
             int e = WeaponFx.ElementOf(code);
-            Texture2D page = e >= 0 && e < WeaponFx.Elements.Length ? weapon.Page(WeaponFx.Elements[e]) : null;
-            int loopFrame = (int)(seconds * WeaponFx.LoopFps);
+            Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? weapon.Page(WeaponFxSpec.Elements[e]) : null;
+            int loopFrame = (int)(seconds * WeaponFxSpec.LoopFps);
             if (page == null || weapon.near == null || fxMaterial == null
-                || !sheet.TryFrame(WeaponFx.Elements[e], tier, sub, loopFrame, out WfxFrame f))
+                || !sheet.TryFrame(WeaponFxSpec.Elements[e], tier, sub, loopFrame, out WfxFrame f))
             {
                 element.Clear();
                 return;
@@ -172,7 +173,7 @@ namespace Games.UI
             {
                 vh.Clear();
                 if (!shown) return;
-                float z = rectTransform.parent is RectTransform p && p.sizeDelta.x > 0 ? p.sizeDelta.x / SpriteMeta.CanvasWidth : 1f;
+                float z = rectTransform.parent is RectTransform p && p.sizeDelta.x > 0 ? p.sizeDelta.x / SpriteSpec.CanvasWidth : 1f;
                 for (int i = 0; i < 4; i++)
                 {
                     var v = UIVertex.simpleVert;

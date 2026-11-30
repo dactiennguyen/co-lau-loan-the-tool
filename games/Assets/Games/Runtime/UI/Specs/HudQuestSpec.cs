@@ -7,7 +7,6 @@ namespace Games.UI.Specs
     {
         public static readonly Rect Root = new Rect(0, 150, 290, 140);
         public static readonly Rect Body = new Rect(0, 0, 290, 140);
-        public const float SlideSeconds = 0.25f;
         public const float CollapseShift = 290;
 
         public const float MainTabX = 30, SideTabX = 112;

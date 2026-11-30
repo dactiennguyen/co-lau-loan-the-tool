@@ -50,8 +50,6 @@ namespace Games
 
     public sealed class GameApp : MonoBehaviour
     {
-        public const string Version = AppSpec.Version;
-
         [Tooltip("Tên hiện ở màn khởi động và đăng nhập")]
         public string title = AppSpec.DefaultTitle;
 

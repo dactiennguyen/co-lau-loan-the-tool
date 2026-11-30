@@ -6,8 +6,6 @@ namespace Games.UI
 {
     public static class ThemeLoader
     {
-        public const string Folder = ThemeSpec.Folder;
-
         [Serializable]
         sealed class ThemeJson
         {
@@ -18,7 +16,7 @@ namespace Games.UI
         public static int Apply(Theme theme)
         {
             var json = new ThemeJson();
-            var cfg = Resources.Load<TextAsset>(Folder + ThemeSpec.Config);
+            var cfg = Resources.Load<TextAsset>(ThemeSpec.Folder + ThemeSpec.Config);
             if (cfg != null)
             {
                 try { JsonUtility.FromJsonOverwrite(cfg.text, json); }
@@ -31,7 +29,7 @@ namespace Games.UI
             theme.buttonSprite = Load(ThemeSpec.Button, json.buttonBorder, ref n) ?? theme.buttonSprite;
             theme.fieldSprite = Load(ThemeSpec.Field, json.fieldBorder, ref n) ?? theme.fieldSprite;
             theme.logo = Load(ThemeSpec.Logo, null, ref n) ?? theme.logo;
-            var font = Resources.Load<Font>(Folder + ThemeSpec.Font);
+            var font = Resources.Load<Font>(ThemeSpec.Folder + ThemeSpec.Font);
             if (font != null) { theme.font = font; n++; }
 
             if (theme.panelSprite != null && json.panel == null) theme.panel = Color.white;
@@ -50,14 +48,14 @@ namespace Games.UI
             Set(ref theme.secondary, json.secondary);
             Set(ref theme.danger, json.danger);
             Set(ref theme.success, json.success);
-            if (n > 0) Debug.Log($"Giao diện: dùng {n} hình/font trong Resources/{Folder}");
+            if (n > 0) Debug.Log($"Giao diện: dùng {n} hình/font trong Resources/{ThemeSpec.Folder}");
             return n;
         }
 
         static Sprite Load(string name, float[] border, ref int n)
         {
-            var sprite = Resources.Load<Sprite>(Folder + name);
-            Texture2D tex = sprite != null ? sprite.texture : Resources.Load<Texture2D>(Folder + name);
+            var sprite = Resources.Load<Sprite>(ThemeSpec.Folder + name);
+            Texture2D tex = sprite != null ? sprite.texture : Resources.Load<Texture2D>(ThemeSpec.Folder + name);
             if (tex == null) return null;
             n++;
             bool hasBorder = border != null && border.Length == 4;

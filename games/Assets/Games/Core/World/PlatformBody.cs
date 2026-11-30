@@ -18,8 +18,6 @@ namespace Games.Core.World
 
     public sealed partial class PlatformBody
     {
-        public const float Tick = PhysicsSpec.Tick;
-
         public int RunSpeed = Server(PhysicsSpec.RunMax);
         public int JumpStrength = PhysicsSpec.JumpMax;
         public bool Flying;
@@ -31,9 +29,6 @@ namespace Games.Core.World
             RunSpeed = Server(Math.Min(Math.Max(0, m) / PhysicsSpec.MoveStatStep + PhysicsSpec.RunBase, PhysicsSpec.RunMax));
             JumpStrength = Math.Min(Math.Max(0, m) / PhysicsSpec.MoveStatStep + PhysicsSpec.JumpBase, PhysicsSpec.JumpMax);
         }
-
-        const float Tile = MapSpec.ClientTile;
-        public const float Width = PhysicsSpec.Width, Height = PhysicsSpec.Height;
 
         readonly MapLayout layout;
         readonly float width, height;
@@ -54,8 +49,8 @@ namespace Games.Core.World
         public PlatformBody(MapLayout layout, float x, float y)
         {
             this.layout = layout;
-            width = layout.cols * Tile;
-            height = layout.rows * Tile;
+            width = layout.cols * MapSpec.ClientTile;
+            height = layout.rows * MapSpec.ClientTile;
             X = x;
             Y = y;
             float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
@@ -198,9 +193,9 @@ namespace Games.Core.World
             int rowF = Row(Y);
             int rowP = Row(Y - Server(JumpStrength));
             float? land = null;
-            if (Is(rowF, Col(right), TileSpec.SlopeUp)) land = (rowF + 1) * Tile - Mod(right);
-            else if (Is(rowF, Col(left), TileSpec.SlopeDown)) land = rowF * Tile + Mod(left);
-            else if (rowP != rowF && (Is(rowF, Col(left + Server(PhysicsSpec.GroundProbe)), TileSpec.Ground) || Is(rowF, Col(right - Server(PhysicsSpec.GroundProbe)), TileSpec.Ground))) land = rowF * Tile;
+            if (Is(rowF, Col(right), TileSpec.SlopeUp)) land = (rowF + 1) * MapSpec.ClientTile - Mod(right);
+            else if (Is(rowF, Col(left), TileSpec.SlopeDown)) land = rowF * MapSpec.ClientTile + Mod(left);
+            else if (rowP != rowF && (Is(rowF, Col(left + Server(PhysicsSpec.GroundProbe)), TileSpec.Ground) || Is(rowF, Col(right - Server(PhysicsSpec.GroundProbe)), TileSpec.Ground))) land = rowF * MapSpec.ClientTile;
             if (!land.HasValue) return false;
             Y = land.Value;
             Set(MoveState.Land);
@@ -210,7 +205,7 @@ namespace Games.Core.World
         bool TryGrabUp()
         {
             int col = Col(X);
-            if (!Is((int)Math.Floor((Y - PhysicsSpec.Height / 2) / Tile), col, TileSpec.Ladder)) return false;
+            if (!Is((int)Math.Floor((Y - PhysicsSpec.Height / 2) / MapSpec.ClientTile), col, TileSpec.Ladder)) return false;
             X = CenterOn(col);
             LadderDir = PhysicsSpec.DirUp;
             Set(MoveState.GrabLadder);
@@ -219,16 +214,16 @@ namespace Games.Core.World
 
         bool TryGrabDown()
         {
-            int col = Col(X), row = (int)Math.Floor((Y + Server(PhysicsSpec.BelowProbe)) / Tile);
+            int col = Col(X), row = (int)Math.Floor((Y + Server(PhysicsSpec.BelowProbe)) / MapSpec.ClientTile);
             if (!Is(row, col, TileSpec.Ladder)) return false;
             X = CenterOn(col);
-            Y = row * Tile + PhysicsSpec.Height;
+            Y = row * MapSpec.ClientTile + PhysicsSpec.Height;
             LadderDir = PhysicsSpec.DirDown;
             Set(MoveState.GrabLadder);
             return true;
         }
 
-        static float CenterOn(int col) => col * Tile + (int)(Tile - PhysicsSpec.Width) / 2 + PhysicsSpec.Width / 2;
+        static float CenterOn(int col) => col * MapSpec.ClientTile + (int)(MapSpec.ClientTile - PhysicsSpec.Width) / 2 + PhysicsSpec.Width / 2;
 
         void OnLadderTick(int dir, int vertical)
         {
@@ -242,7 +237,7 @@ namespace Games.Core.World
                 int upper = Row(Y - PhysicsSpec.Height + Server(LadderSpec.TopProbe));
                 if (!Is(upper, col, TileSpec.Ladder))
                 {
-                    leaveStep = (int)(Y - (upper + 1) * Tile) / LadderSpec.LeaveDivisor;
+                    leaveStep = (int)(Y - (upper + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
                     ClampTop();
                     Set(MoveState.LeaveLadder);
                     return;
@@ -250,7 +245,7 @@ namespace Games.Core.World
                 int feet = Row(Y), top = Row(Y - PhysicsSpec.Height);
                 if (Is(top, col, TileSpec.Ladder) && Is(feet, col, TileSpec.Ground))
                 {
-                    leaveStep = (int)(Y - (feet + 1) * Tile) / LadderSpec.LeaveDivisor;
+                    leaveStep = (int)(Y - (feet + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
                     Set(MoveState.LeaveLadder);
                     return;
                 }
@@ -263,7 +258,7 @@ namespace Games.Core.World
                 int feet = Row(Y);
                 if (!Is(feet, col, TileSpec.Ladder) || Is(feet, col, TileSpec.Ground))
                 {
-                    Y = feet * Tile;
+                    Y = feet * MapSpec.ClientTile;
                     leaveStep = 0;
                     ClampBottom();
                     Set(MoveState.LeaveLadder);
@@ -289,7 +284,7 @@ namespace Games.Core.World
             ClampTop();
             if (LadderFrame != LadderSpec.HoldFrames - 1) return;
             leaveStep = 0;
-            float top = Row(Y - PhysicsSpec.Height) * Tile;
+            float top = Row(Y - PhysicsSpec.Height) * MapSpec.ClientTile;
             Y = top + PhysicsSpec.Height;
             Set(MoveState.Stand);
             if (!Is(Row(Y), Col(X), TileSpec.Ground)) StartFall();
@@ -303,7 +298,7 @@ namespace Games.Core.World
                 int c = Row(X - PhysicsSpec.Width / 2 - RunSpeed);
                 if (WallLeft(TypeAt(mid, c)))
                 {
-                    if (grounded) X = (c + 1) * Tile + PhysicsSpec.Width / 2;
+                    if (grounded) X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
                     return true;
                 }
                 return !grounded && WallLeft(TypeAt(Row(Y), c));
@@ -313,7 +308,7 @@ namespace Games.Core.World
                 int c = Row(X + PhysicsSpec.Width / 2 + RunSpeed);
                 if (WallRight(TypeAt(mid, c)))
                 {
-                    if (grounded) X = c * Tile - PhysicsSpec.Width / 2;
+                    if (grounded) X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
                     return true;
                 }
                 return !grounded && WallRight(TypeAt(Row(Y), c));
@@ -326,12 +321,12 @@ namespace Games.Core.World
             if (dir < 0)
             {
                 int c = Row(X - PhysicsSpec.Width / 2 - 1);
-                if (WallLeft(TypeAt(row, c))) X = (c + 1) * Tile + PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(row, c))) X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
             }
             else
             {
                 int c = Row(X + PhysicsSpec.Width / 2);
-                if (WallLeft(TypeAt(row, c))) X = c * Tile - PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(row, c))) X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
             }
         }
 
@@ -367,7 +362,7 @@ namespace Games.Core.World
                 int c = Row(X - PhysicsSpec.Width / 2 - RunSpeed);
                 if (WallLeft(TypeAt(mid, c)))
                 {
-                    X = (c + 1) * Tile + PhysicsSpec.Width / 2;
+                    X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
                     return;
                 }
             }
@@ -376,7 +371,7 @@ namespace Games.Core.World
                 int c = Row(X + PhysicsSpec.Width / 2 + RunSpeed);
                 if (WallRight(TypeAt(mid, c)))
                 {
-                    X = c * Tile - PhysicsSpec.Width / 2;
+                    X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
                     return;
                 }
             }
@@ -386,12 +381,12 @@ namespace Games.Core.World
             if (k == PhysicsSpec.DirLeft)
             {
                 int c = Row(X - PhysicsSpec.Width / 2 - 1);
-                if (WallLeft(TypeAt(Row(Y - 1), c))) X = (c + 1) * Tile + PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
             }
             else if (k == PhysicsSpec.DirRight)
             {
                 int c = Row(X + PhysicsSpec.Width / 2);
-                if (WallLeft(TypeAt(Row(Y - 1), c))) X = c * Tile - PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
             }
             X = Math.Max(PhysicsSpec.Width / 2, Math.Min(width - PhysicsSpec.Width / 2, X));
             ClampTop();
@@ -413,9 +408,9 @@ namespace Games.Core.World
         }
 
         int HeadRow() => Row(Y - PhysicsSpec.Height + PhysicsSpec.HeadProbe);
-        static int Row(float v) => (int)(v / Tile);
-        static int Col(float x) => (int)Math.Floor(x / Tile);
-        static float Mod(float x) => x - (float)Math.Floor(x / Tile) * Tile;
+        static int Row(float v) => (int)(v / MapSpec.ClientTile);
+        static int Col(float x) => (int)Math.Floor(x / MapSpec.ClientTile);
+        static float Mod(float x) => x - (float)Math.Floor(x / MapSpec.ClientTile) * MapSpec.ClientTile;
 
         public bool Is(int row, int col, int bits) => (TypeAt(row, col) & bits) == bits;
 
@@ -423,18 +418,18 @@ namespace Games.Core.World
 
         public float? Surface(float x, float from, float to)
         {
-            int col = (int)Math.Floor(x / Tile);
+            int col = (int)Math.Floor(x / MapSpec.ClientTile);
             if (col < 0 || col >= layout.cols) return null;
-            int r0 = Math.Max(0, (int)Math.Floor(from / Tile));
-            int r1 = Math.Min(layout.rows - 1, (int)Math.Floor(to / Tile));
-            float inside = x - col * Tile;
+            int r0 = Math.Max(0, (int)Math.Floor(from / MapSpec.ClientTile));
+            int r1 = Math.Min(layout.rows - 1, (int)Math.Floor(to / MapSpec.ClientTile));
+            float inside = x - col * MapSpec.ClientTile;
             for (int r = r0; r <= r1; r++)
             {
                 int v = layout.Type(r, col);
                 float s;
-                if ((v & TileSpec.SlopeUp) == TileSpec.SlopeUp) s = (r + 1) * Tile - inside;
-                else if ((v & TileSpec.SlopeDown) == TileSpec.SlopeDown) s = r * Tile + inside;
-                else if ((v & TileSpec.Ground) != 0) s = r * Tile;
+                if ((v & TileSpec.SlopeUp) == TileSpec.SlopeUp) s = (r + 1) * MapSpec.ClientTile - inside;
+                else if ((v & TileSpec.SlopeDown) == TileSpec.SlopeDown) s = r * MapSpec.ClientTile + inside;
+                else if ((v & TileSpec.Ground) != 0) s = r * MapSpec.ClientTile;
                 else continue;
                 if (s >= from && s <= to) return s;
             }

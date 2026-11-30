@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace Games.UI.Screens
 {
     sealed class NpcDialog
     {
-        static readonly Color TextColor = UiColor.Of(NpcDialogViewSpec.TextColor);
+        static readonly Color TextColor = UiColor.Of(Palette.Black);
 
         readonly RectTransform root;
         readonly MapEntityArt art;
@@ -75,14 +76,14 @@ namespace Games.UI.Screens
                 img.texture = portrait;
                 img.raycastTarget = false;
                 Vector2 size = new Vector2(portrait.width, portrait.height) * FxViewSpec.PixelScale;
-                Put(img.rectTransform, NpcDialogLayout.PortraitLeft, j - NpcDialogLayout.PortraitSink, size);
+                Put(img.rectTransform, NpcDialogSpec.PortraitLeft, j - NpcDialogSpec.PortraitSink, size);
             }
 
             Image panel = Patch("Box", box, art != null ? art.talkBox : null, NpcDialogViewSpec.BoxInset);
             UiKit.Stretch(panel.rectTransform);
 
             Text name = Label("Name", box, npc.name, NpcDialogViewSpec.NameSize, TextAnchor.UpperLeft, false, TextColor);
-            Put(name.rectTransform, NpcDialogLayout.TextInset, j - NpcDialogLayout.TextInset - NpcDialogViewSpec.NameLine, new Vector2(0, NpcDialogViewSpec.NameLine));
+            Put(name.rectTransform, NpcDialogSpec.TextInset, j - NpcDialogSpec.TextInset - NpcDialogViewSpec.NameLine, new Vector2(0, NpcDialogViewSpec.NameLine));
             for (int i = 0; i < lines.Length; i++)
             {
                 Text t = Label("Line " + i, box, lines[i], NpcDialogViewSpec.TextSize, TextAnchor.UpperCenter, false, TextColor);
@@ -90,24 +91,24 @@ namespace Games.UI.Screens
                 rt.anchorMin = new Vector2(0, 0);
                 rt.anchorMax = new Vector2(1, 0);
                 rt.pivot = Vector2.zero;
-                int lineTop = j - NpcDialogLayout.TextInset - NpcDialogViewSpec.NameLine - i * NpcDialogViewSpec.TextLine;
-                rt.offsetMin = new Vector2(NpcDialogLayout.TextInset, lineTop - NpcDialogViewSpec.TextLine) * unit;
-                rt.offsetMax = new Vector2(-NpcDialogLayout.TextInset, lineTop) * unit;
+                int lineTop = j - NpcDialogSpec.TextInset - NpcDialogViewSpec.NameLine - i * NpcDialogViewSpec.TextLine;
+                rt.offsetMin = new Vector2(NpcDialogSpec.TextInset, lineTop - NpcDialogViewSpec.TextLine) * unit;
+                rt.offsetMax = new Vector2(-NpcDialogSpec.TextInset, lineTop) * unit;
             }
 
             Options = npc.options ?? new string[0];
             int n = Options.Length;
             for (int i = 0; i < n; i++)
-                OptionButton(i, Options[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogLayout.ButtonPad + NpcDialogLayout.ButtonPitch * i);
+                OptionButton(i, Options[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogSpec.ButtonPad + NpcDialogSpec.ButtonPitch * i);
         }
 
         void OptionButton(int i, string label, float x)
         {
             Image outer = Patch("Option " + i, content, art != null ? art.button : null, NpcDialogViewSpec.ButtonInset);
-            Put(outer.rectTransform, x, NpcDialogLayout.RowBottom, Vector2.one * NpcDialogLayout.ButtonSize);
+            Put(outer.rectTransform, x, NpcDialogSpec.RowBottom, Vector2.one * NpcDialogSpec.ButtonSize);
             outer.rectTransform.anchorMin = outer.rectTransform.anchorMax = new Vector2(0.5f, 0);
             outer.raycastTarget = true;
-            Text t = Label("Text", outer.rectTransform, label.Replace("\r", ""), NpcDialogViewSpec.ButtonText, TextAnchor.MiddleCenter, true, UiColor.Of(NpcDialogViewSpec.ButtonTextColor));
+            Text t = Label("Text", outer.rectTransform, label.Replace("\r", ""), NpcDialogViewSpec.ButtonText, TextAnchor.MiddleCenter, true, UiColor.Of(Palette.White));
             t.rectTransform.SetParent(outer.rectTransform, false);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Stretch(t.rectTransform, NpcDialogViewSpec.ButtonTextInset * unit);

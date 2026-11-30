@@ -1,9 +1,9 @@
 using UnityEngine;
 
-namespace Games.UI
+namespace Games.UI.Specs
 {
     // docs/app/code-sources.md#runtimeuikituispeccs
-    public static partial class UiSpec
+    public static class UiSpec
     {
         public static readonly Vector2 Reference = new Vector2(1050, 600);
         public const float MatchHeight = 1f;
@@ -20,13 +20,6 @@ namespace Games.UI
             public static readonly Vector2 AgeMargin = new Vector2(38, 15);
             public const float BottomMargin = 15, SideMargin = 38;
             public const int BottomFont = 19;
-        }
-
-        public static class Notice
-        {
-            public static readonly Vector2 Size = new Vector2(758, 167);
-            public static readonly Vector2 ButtonSize = new Vector2(117, 40);
-            public const int TitleFont = 22, BodyFont = 19, ButtonFont = 19;
         }
 
         public static class Native

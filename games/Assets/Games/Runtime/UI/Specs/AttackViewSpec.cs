@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/events/06-map-mobs.md#tấn-công
+    // docs/app/events/06-map-mobs.md#tấn-công-nút-chém-trên-bản-đồ-game-112
     public static class AttackViewSpec
     {
         public const string ArtResource = "AttackArt";

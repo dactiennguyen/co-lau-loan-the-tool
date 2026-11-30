@@ -5,25 +5,7 @@ namespace Games.UI.Specs
     // docs/app/hud-windows.md#nhóm-b-thế-giới-cộng-đồng-bảo-các-bxh-cẩm-nang-các-tab-phúc-lợi
     public static class HudGroupBSpec
     {
-        // docs/app/hud-windows.md#bảng-màu-nhóm-b
-        public static class Colors
-        {
-            public static readonly Color GdxGray = new Color(0.5f, 0.5f, 0.5f, 1);
-            public static readonly Color GdxDarkGray = new Color(0.25f, 0.25f, 0.25f, 1);
-        }
-
-        public const string ItemIconPrefix = "items/i";
-        public const string CheckOn = "ui/x1/checkbox_on", CheckOff = "ui/x1/checkbox_off";
-        public const string RowCard = "ui/x1/row_card";
         public const string SlotLocked = "ui/x1/slot_locked";
-
-        public static class Input
-        {
-            public const string Key = "ui/x1/input_bg";
-            public const float Slice = 6;
-            public const float FontSize = 16;
-            public const float PadX = 8, PadY = 4;
-        }
 
         public static class VScroll
         {

@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using Games.UI.Specs;
@@ -9,10 +10,11 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        static readonly Color GiftInk = UiColor.Of(HudColors.GiftInk), GiftAccent = UiColor.Of(HudColors.GiftAccent),
-            GiftMuted = UiColor.Of(HudColors.GiftMuted), GiftCream = UiColor.Of(HudColors.GiftCream), GiftDark = UiColor.Of(HudColors.GiftDark),
-            GiftCardInk = UiColor.Of(HudColors.GiftCardInk), GiftYellow = UiColor.Of(HudColors.GiftYellow), GiftRed = UiColor.Of(HudColors.GiftRed),
-            GiftBrown = UiColor.Of(HudColors.GiftBrown), GiftGray = UiColor.Of(HudColors.GiftGray), GiftRust = UiColor.Of(HudColors.GiftRust);
+        static readonly Color GiftInk = UiColor.Of(Palette.Gift.Ink), GiftAccent = UiColor.Of(Palette.Gift.Accent),
+            GiftMuted = UiColor.Of(Palette.Gift.Muted), GiftCream = UiColor.Of(Palette.Gift.Cream),
+            GiftDark = UiColor.Of(Palette.Gift.Dark), GiftCardInk = UiColor.Of(Palette.Gift.CardInk),
+            GiftYellow = UiColor.Of(Palette.Gift.Yellow), GiftRed = UiColor.Of(Palette.Gift.Red),
+            GiftBrown = UiColor.Of(Palette.Gift.Brown), GiftGray = UiColor.Of(Palette.Gift.Gray), GiftRust = UiColor.Of(Palette.Gift.Rust);
 
         static string WelfareTitle(int tab, string[] names, Transform plateHost = null)
         {
@@ -38,8 +40,8 @@ namespace Games.UI.Screens
             if (!active)
             {
                 var shadow = t.gameObject.AddComponent<Shadow>();
-                shadow.effectColor = HudColors.TextShadow;
-                shadow.effectDistance = new Vector2(WelfareSpec.TabShadowOffset * Hu.S, -WelfareSpec.TabShadowOffset * Hu.S);
+                shadow.effectColor = HudColorSpec.TextShadow;
+                shadow.effectDistance = new Vector2(WelfareSpec.TabShadowOffset * HudStageSpec.Scale, -WelfareSpec.TabShadowOffset * HudStageSpec.Scale);
             }
         }
 
@@ -58,7 +60,7 @@ namespace Games.UI.Screens
         static Button GiftBtn(Transform parent, string label, string key, bool dim, float x, float y, float w, float h, Action click)
         {
             Image bg = Hu.Nine(parent, label, key, WelfareSpec.Button.Slice, x, y, w, h);
-            if (dim) bg.color = WelfareSpec.Colors.DimButton;
+            if (dim) bg.color = HudColorSpec.Gdx.Gray;
             Hu.Txt(bg.transform, "Label", label, WelfareSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL,
                 HudFontSpec.Outline, Color.black);
             return Hu.Click(bg, click);
@@ -77,20 +79,20 @@ namespace Games.UI.Screens
 
         static void GiftCell(Transform parent, string name, HudState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
         {
-            Image cell = Card(parent, name, HudGroupBSpec.RowCard, x, y, size, size);
+            Image cell = Card(parent, name, HudGroupASpec.RowCard, x, y, size, size);
             Image icon = null;
             if (r.icon >= 0)
-                icon = Hu.Img(cell.transform, "Icon", HudGroupBSpec.ItemIconPrefix + r.icon, size * WelfareSpec.Cell.IconInset,
+                icon = Hu.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + r.icon, size * WelfareSpec.Cell.IconInset,
                     size * WelfareSpec.Cell.IconInset, size * WelfareSpec.Cell.IconScale, size * WelfareSpec.Cell.IconScale);
             else
-                Hu.Para(cell.transform, "Name", r.name, WelfareSpec.Cell.NameSize, Muted, false, TextAnchor.MiddleCenter, WelfareSpec.Cell.NamePad,
-                    WelfareSpec.Cell.NamePad, size - 2 * WelfareSpec.Cell.NamePad, size - 2 * WelfareSpec.Cell.NamePad);
+                Hu.Para(cell.transform, "Name", r.name, HudGroupBSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, HudGroupBSpec.ItemCell.NamePad,
+                    HudGroupBSpec.ItemCell.NamePad, size - 2 * HudGroupBSpec.ItemCell.NamePad, size - 2 * HudGroupBSpec.ItemCell.NamePad);
             if (dim)
             {
-                cell.color = UiColor.Of(HudColors.GiftLockedCell);
+                cell.color = UiColor.Of(HudColorSpec.GiftLockedCell);
                 if (icon != null) icon.color = WelfareSpec.Colors.DimIcon;
             }
-            Hu.Txt(cell.transform, "Qty", ShortQty(r.quantity), WelfareSpec.Cell.QuantitySize, dim ? UiColor.Of(HudColors.GiftDimQuantity) : Color.white,
+            Hu.Txt(cell.transform, "Qty", ShortQty(r.quantity), HudGroupBSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white,
                 true, TextAnchor.LowerRight, 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size, Edge.TL, HudFontSpec.Outline, Color.black);
             if (r.locked) Hu.Img(cell.transform, "Lock", HudGroupBSpec.ItemCell.Lock, HudGroupBSpec.ItemCell.LockRect);
         }
@@ -106,7 +108,7 @@ namespace Games.UI.Screens
             {
                 Hu.Txt(card.transform, "Label", label, WelfareSpec.Card.LabelSize, labelInk, true, TextAnchor.MiddleRight, 0, ly - WelfareSpec.Card.LabelRise,
                     w / 2 + WelfareSpec.Card.GoldLabelPad, WelfareSpec.Card.LabelH);
-                Hu.Img(card.transform, "Gold", WelfareSpec.Card.Gold, w / 2 + WelfareSpec.Card.GoldX, ly - WelfareSpec.Card.GoldRise, WelfareSpec.Card.GoldW,
+                Hu.Img(card.transform, "Gold", HudGroupASpec.Gold, w / 2 + WelfareSpec.Card.GoldX, ly - WelfareSpec.Card.GoldRise, WelfareSpec.Card.GoldW,
                     WelfareSpec.Card.GoldH);
             }
             else
@@ -151,7 +153,7 @@ namespace Games.UI.Screens
             content.anchorMin = content.anchorMax = new Vector2(0, 1);
             content.pivot = new Vector2(0, 1);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(Mathf.Max(w - 2 * inset, contentW) * Hu.S, h * Hu.S);
+            content.sizeDelta = new Vector2(Mathf.Max(w - 2 * inset, contentW) * HudStageSpec.Scale, h * HudStageSpec.Scale);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;
@@ -166,9 +168,9 @@ namespace Games.UI.Screens
             if (list.Count == 0) return;
             int idx = list.FindIndex(m => m.state != 2);
             if (idx < 0) idx = list.Count - 1;
-            float contentW = row.sizeDelta.x / Hu.S;
+            float contentW = row.sizeDelta.x / HudStageSpec.Scale;
             float offset = Mathf.Clamp(x0 + step * idx + cardW + WelfareSpec.FocusPad - viewW, 0, Mathf.Max(0, contentW - viewW));
-            row.anchoredPosition = new Vector2(-offset * Hu.S, 0);
+            row.anchoredPosition = new Vector2(-offset * HudStageSpec.Scale, 0);
         }
 
         static void SectionHeader(Transform parent, string name, string label, bool plum, string progress, string extra, string btnKey,
@@ -180,10 +182,10 @@ namespace Games.UI.Screens
                 WelfareSpec.Header.PlateW, WelfareSpec.Header.PlateH);
             Text p = Hu.Txt(parent, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, true, TextAnchor.MiddleLeft,
                 WelfareSpec.Header.ProgressX, y, WelfareSpec.Header.ProgressW, WelfareSpec.Header.PlateH);
-            float px = WelfareSpec.Header.ProgressX + p.preferredWidth / Hu.S;
+            float px = WelfareSpec.Header.ProgressX + p.preferredWidth / HudStageSpec.Scale;
             if (goldIcon)
             {
-                Hu.Img(parent, name + " Gold", WelfareSpec.Header.GoldIcon, px + WelfareSpec.Header.GoldGap, y + WelfareSpec.Header.GoldDy,
+                Hu.Img(parent, name + " Gold", HudGroupASpec.Gold, px + WelfareSpec.Header.GoldGap, y + WelfareSpec.Header.GoldDy,
                     WelfareSpec.Header.GoldW, WelfareSpec.Header.GoldH);
                 px += WelfareSpec.Header.GoldAdvance;
             }
@@ -204,7 +206,7 @@ namespace Games.UI.Screens
                 float x = WelfareSpec.Checkin.CellX + WelfareSpec.Checkin.CellStepX * (i % cols),
                     y = WelfareSpec.Checkin.CellY + WelfareSpec.Checkin.CellStepY * (i / cols);
                 if (i < s.checkinRewards.Count) GiftCell(page, "Reward " + i, s.checkinRewards[i], false, x, y, size);
-                else Card(page, "Reward " + i, HudGroupBSpec.RowCard, x, y, size, size);
+                else Card(page, "Reward " + i, HudGroupASpec.RowCard, x, y, size, size);
                 if (i == s.checkinRewardIndex)
                     Hu.Nine(page, "Today " + i, WelfareSpec.Checkin.TodayFrame, WelfareSpec.Checkin.TodaySlice, x - pad, y - pad,
                         WelfareSpec.Checkin.TodaySize, WelfareSpec.Checkin.TodaySize);
@@ -370,11 +372,11 @@ namespace Games.UI.Screens
                 sprite = null,
                 background = new Color(0, 0, 0, 0),
                 font = Hu.Art != null ? Hu.Art.body : null,
-                fontSize = Mathf.RoundToInt(WelfareSpec.Giftcode.InputSize * Hu.S),
+                fontSize = Mathf.RoundToInt(WelfareSpec.Giftcode.InputSize * HudStageSpec.Scale),
                 text = GiftInk,
                 placeholder = GiftMuted,
                 caret = GiftInk,
-                padding = new Vector2(WelfareSpec.Giftcode.InputPadX * Hu.S, WelfareSpec.Giftcode.InputPadY * Hu.S),
+                padding = new Vector2(WelfareSpec.Giftcode.InputPadX * HudStageSpec.Scale, WelfareSpec.Giftcode.InputPadY * HudStageSpec.Scale),
                 transition = Selectable.Transition.None,
             };
             InputField input = UiKit.Input("Code", box.transform, "Nhập mã tại đây", InputKind.Text, WelfareSpec.Giftcode.InputMax, style);
@@ -418,12 +420,12 @@ namespace Games.UI.Screens
             RectTransform fit = Hu.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
             RectTransform w = Hu.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            Image frame = Hu.Nine(w, "Frame", WelfareSpec.FirstCharge.Frame, WelfareSpec.FirstCharge.FrameSlice, WelfareSpec.FirstCharge.FrameRect);
+            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, WelfareSpec.FirstCharge.FrameRect);
             frame.raycastTarget = true;
             Image plate = Hu.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, WelfareSpec.FirstCharge.PlateRect);
             Hu.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
                 WelfareSpec.FirstCharge.Title, Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(w, "Close", WelfareSpec.FirstCharge.Close, WelfareSpec.FirstCharge.CloseRect);
+            Image close = Hu.Img(w, "Close", HudWelfareSpec.Close, WelfareSpec.FirstCharge.CloseRect);
             Hu.Click(close, Close);
             const int perRow = WelfareSpec.Card.CellsPerRow;
             const float step = WelfareSpec.Card.CellStep, gap = WelfareSpec.Card.CellGap, cardW = WelfareSpec.FirstCharge.CardW;

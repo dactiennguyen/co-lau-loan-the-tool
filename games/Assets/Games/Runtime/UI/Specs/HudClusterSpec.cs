@@ -25,8 +25,6 @@ namespace Games.UI.Specs
         public static class Zone
         {
             public static readonly Rect Box = new Rect(919.5f, 53, 148, 25);
-            public const string Tab = "unclassified/quest-tab-active";
-            public static readonly Vector4 Slice = new Vector4(10, 10, 4.5f, 0);
             public static readonly Rect Top = new Rect(0, 0, 148, 12.5f);
             public static readonly Rect Bottom = new Rect(0, 25, 148, 12.5f);
             public const float TextSize = 14;
@@ -40,12 +38,10 @@ namespace Games.UI.Specs
         public static class Row
         {
             public const float Height = 150;
-            public const float SlideSeconds = 0.25f;
             public const float CollapseShift = 280;
             public static readonly Rect Backing = new Rect(790, 83, 278, 63);
-            public const string Toggle = "unclassified/menu-tamgiac";
             public static readonly Rect ToggleRect = new Rect(762.25f, 82.25f, 26, 40);
-            public static readonly string[] Icons = { "unclassified/i-event", "unclassified/icon10", "unclassified/i-book", "unclassified/i-tiger", "unclassified/i-auto" };
+            public static readonly string[] Icons = { "unclassified/i-event", "unclassified/icon10", HudFrameSpec.Menu.BaoDien, "unclassified/i-tiger", "unclassified/i-auto" };
             public const int RightIconX = 1014, IconStep = 54;
             public const float IconY = 88, IconSize = 44;
             public const float LabelSize = 12;

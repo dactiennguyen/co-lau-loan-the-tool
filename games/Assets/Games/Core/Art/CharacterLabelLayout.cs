@@ -18,8 +18,6 @@ namespace Games.Core.Art
 
     public static class CharacterLabelLayout
     {
-        public const int IconSize = LabelSpec.IconSize;
-
         public static int CenterX(int frameLeft, int frameWidth = LabelSpec.FrameWidth) => frameLeft + frameWidth / 2;
 
         public static int NameTop(int frameTop, int lineHeight) => frameTop - lineHeight - LabelSpec.NameGap;
@@ -37,11 +35,5 @@ namespace Games.Core.Art
         public static int TextTop(int rowTop, int lineHeight) => rowTop + (RowHeight(lineHeight) - lineHeight) / 2;
 
         public static uint NameColor(bool self) => self ? LabelSpec.SelfNameColor : LabelSpec.OtherNameColor;
-
-        public const uint TagColor = LabelSpec.TagColor;
-
-        public const int NameLineHeight = LabelSpec.NameLineHeight;
-        public const int NameFontSize = LabelSpec.NameFontSize;
-        public const uint ShadowColor = LabelSpec.ShadowColor;
     }
 }

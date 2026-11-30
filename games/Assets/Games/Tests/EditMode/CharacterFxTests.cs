@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.IO;
 using Games.Core.Art;
 using NUnit.Framework;
@@ -19,7 +20,7 @@ namespace Games.Tests
             Assert.AreEqual((2 << 2 | 1) + 1, lightning9);
             Assert.AreEqual(2, WeaponFx.TierOf(lightning9));
             Assert.AreEqual(1, WeaponFx.ElementOf(lightning9));
-            Assert.AreEqual("lightning", WeaponFx.Elements[WeaponFx.ElementOf(lightning9)]);
+            Assert.AreEqual("lightning", WeaponFxSpec.Elements[WeaponFx.ElementOf(lightning9)]);
             Assert.IsFalse(WeaponFx.Flash(lightning9));
 
             int fire16 = WeaponFx.Code(16, 1);
@@ -112,8 +113,8 @@ namespace Games.Tests
             Assert.AreEqual(56, CharacterLabelLayout.IconTop(rowTop, 14));
             Assert.AreEqual(59, CharacterLabelLayout.TextTop(rowTop, 14));
             Assert.AreEqual(0xFF00FFFFu, CharacterLabelLayout.NameColor(true), "của mình: Color.CYAN");
-            Assert.AreEqual(17, CharacterLabelLayout.NameLineHeight);
-            Assert.AreEqual(371 - 27, CharacterLabelLayout.NameTop(371, CharacterLabelLayout.NameLineHeight));
+            Assert.AreEqual(17, LabelSpec.NameLineHeight);
+            Assert.AreEqual(371 - 27, CharacterLabelLayout.NameTop(371, LabelSpec.NameLineHeight));
             Assert.AreEqual(1, CharacterLabelLayout.TextTop(0, 17), "chữ sứ quân: (20 − 17)/2");
             Assert.AreEqual("Chủ soái", new ClanTag { role = 4 }.RoleName);
             Assert.AreEqual(0xFFFFFFFFu, CharacterLabelLayout.NameColor(false));
@@ -159,39 +160,39 @@ namespace Games.Tests
         public void Jump_and_fall_steps_line_up_on_every_layer_and_the_body_always_has_a_frame()
         {
             int[] sheets = { 99000, 60000, 60300, 50000, 50100, 79800, 79900, 77400, 89900, 83100, 97400 };
-            foreach (int motion in new[] { CharacterMotion.JumpMotion, CharacterMotion.FallMotion })
+            foreach (int motion in new[] { MotionSpec.JumpMotion, MotionSpec.FallMotion })
             {
                 int count = Load(99000).anims[motion].steps.Count;
-                Assert.AreEqual(motion == CharacterMotion.JumpMotion ? 2 : 3, count);
+                Assert.AreEqual(motion == MotionSpec.JumpMotion ? 2 : 3, count);
                 foreach (int sheet in sheets)
                     Assert.AreEqual(count, Load(sheet).anims[motion].steps.Count, $"tấm {sheet} động tác {motion}");
                 SpriteMeta body = Load(99000);
                 for (int s = 0; s < count; s++)
                     Assert.IsFalse(body.frames[body.Step(motion, s).frame].IsEmpty, $"thân động tác {motion} bước {s}");
             }
-            foreach (int[] t in new[] { CharacterMotion.JumpUp, CharacterMotion.FallDown, CharacterMotion.Landing })
-                foreach (int s in t) Assert.Less(s, Load(99000).anims[CharacterMotion.FallMotion].steps.Count);
+            foreach (int[] t in new[] { MotionSpec.JumpUp, MotionSpec.FallDown, MotionSpec.Landing })
+                foreach (int s in t) Assert.Less(s, Load(99000).anims[MotionSpec.FallMotion].steps.Count);
         }
 
         [Test]
         public void Takeoff_crouches_three_ticks_then_rises_with_legs_out_like_sqci_G3()
         {
             for (int tick = 0; tick < 3; tick++)
-                Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.JumpUp, tick * CharacterMotion.Tick + 0.001, false), $"tick {tick}");
-            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.JumpUp, 3 * CharacterMotion.Tick + 0.001, false));
-            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.JumpUp, 2.0, false), "giữ bước 1 tới hết lúc lên");
-            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.FallDown, CharacterMotion.Tick + 0.001, false));
-            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.FallDown, 2 * CharacterMotion.Tick + 0.001, false));
-            CollectionAssert.AreEqual(new[] { 2 }, CharacterMotion.Landing);
+                Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.JumpUp, tick * PhysicsSpec.Tick + 0.001, false), $"tick {tick}");
+            Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.JumpUp, 3 * PhysicsSpec.Tick + 0.001, false));
+            Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.JumpUp, 2.0, false), "giữ bước 1 tới hết lúc lên");
+            Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.FallDown, PhysicsSpec.Tick + 0.001, false));
+            Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.FallDown, 2 * PhysicsSpec.Tick + 0.001, false));
+            CollectionAssert.AreEqual(new[] { 2 }, MotionSpec.Landing);
         }
 
         [Test]
         public void Falling_legs_hang_below_the_default_outfits_but_the_rising_crouch_hides_them()
         {
             SpriteMeta body = Load(99000);
-            foreach (int outfit in new[] { CharacterLook.MaleClothing, CharacterLook.FemaleClothing })
+            foreach (int outfit in new[] { LookSpec.MaleClothing, LookSpec.FemaleClothing })
                 Assert.Greater(Span(body, 4, 1).bottom, Span(Load(outfit), 4, 1).bottom + 10, $"áo {outfit}");
-            Assert.AreEqual(Span(body, 3, 0).bottom, Span(Load(CharacterLook.FemaleClothing), 3, 0).bottom, 2);
+            Assert.AreEqual(Span(body, 3, 0).bottom, Span(Load(LookSpec.FemaleClothing), 3, 0).bottom, 2);
             Assert.GreaterOrEqual(Span(Load(77400), 4, 1).bottom + 4, Span(body, 4, 1).bottom);
         }
     }

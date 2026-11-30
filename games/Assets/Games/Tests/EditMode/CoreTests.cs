@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -243,7 +244,7 @@ namespace Games.Tests
         public void The_creation_screen_has_six_rows_in_the_game_order()
         {
             CharacterOptionSet o = CharacterOptionSet.Default();
-            CollectionAssert.AreEqual(new[] { "Giới Tính", "Khuôn Mặt", "Kiểu Tóc", "Màu Da", "Màu Tóc", "Hệ" }, CharacterOptionSet.Titles);
+            CollectionAssert.AreEqual(new[] { "Giới Tính", "Khuôn Mặt", "Kiểu Tóc", "Màu Da", "Màu Tóc", "Hệ" }, CharacterOptionSpec.Titles);
             Assert.AreEqual("Nam", o.Get(CharacterOptionSet.Gender, 0).name);
             Assert.AreEqual("Nữ", o.Get(CharacterOptionSet.Gender, 1).name);
             Assert.AreEqual("Lôi", CharacterOptionSet.ElementName(2));
@@ -281,12 +282,12 @@ namespace Games.Tests
         [Test]
         public void Standing_holds_step_0_for_10_ticks_and_step_1_for_8_as_the_game()
         {
-            Assert.AreEqual(18, CharacterMotion.Stand.Length);
-            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0));
-            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0.39));
-            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.Stand, 0.41));
-            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.Stand, 0.71));
-            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.Stand, 0.73), "18 tick = 0,72 s rồi quay lại");
+            Assert.AreEqual(18, MotionSpec.Stand.Length);
+            Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.Stand, 0));
+            Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.Stand, 0.39));
+            Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.Stand, 0.41));
+            Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.Stand, 0.71));
+            Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.Stand, 0.73), "18 tick = 0,72 s rồi quay lại");
         }
     }
 
@@ -327,7 +328,7 @@ namespace Games.Tests
             while (b.State != MoveState.Land && ticks < 500) { b.Step(0, false); top = Math.Min(top, b.Y); ticks++; }
             Assert.AreEqual(ground, b.Y, 0.001);
             Assert.AreEqual(204, ground - top, 0.001, "lực nhảy 16, trọng lực 1: 136 đơn vị server = 204 client (video 200–206)");
-            Assert.AreEqual(1.15, ticks * PlatformBody.Tick, 0.08, "video: cả cú nhảy ≈1,18 s");
+            Assert.AreEqual(1.15, ticks * PhysicsSpec.Tick, 0.08, "video: cả cú nhảy ≈1,18 s");
         }
 
         [Test]
@@ -517,7 +518,7 @@ namespace Games.Tests
             for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 0;
             var b = new PlatformBody(f, 3 * 48 + 20, 6 * 48);
             for (int i = 0; i < 10; i++) b.Step(1, false);
-            Assert.AreEqual((4 * 48 - PlatformBody.Width / 2, 6 * 48f), (b.X, b.Y), "sqcf.b lúc chạy: m.a = cột·48 − m.c");
+            Assert.AreEqual((4 * 48 - PhysicsSpec.Width / 2, 6 * 48f), (b.X, b.Y), "sqcf.b lúc chạy: m.a = cột·48 − m.c");
         }
 
         [Test]
@@ -528,9 +529,9 @@ namespace Games.Tests
             var b = new PlatformBody(l, 5 * 48 + 24, 8 * 48);
             b.Step(0, -1, true);
             for (int i = 0; i < 100; i++) b.Step(0, -1, false);
-            Assert.AreEqual((MoveState.Ladder, PlatformBody.Height), (b.State, b.Y), "đỉnh hitbox ở mép trên bản đồ, vẫn trên thang");
+            Assert.AreEqual((MoveState.Ladder, PhysicsSpec.Height), (b.State, b.Y), "đỉnh hitbox ở mép trên bản đồ, vẫn trên thang");
             b.Step(0, 1, false);
-            Assert.AreEqual((MoveState.Ladder, PlatformBody.Height + 13), (b.State, b.Y), "leo xuống lại được");
+            Assert.AreEqual((MoveState.Ladder, PhysicsSpec.Height + 13), (b.State, b.Y), "leo xuống lại được");
         }
 
         [Test]
@@ -587,12 +588,12 @@ namespace Games.Tests
             for (int r = 0; r < 6; r++) f.types[r * f.cols + 4] = 0;
             var b = new PlatformBody(f, 3 * 48 + 20, 6 * 48) { Flying = true };
             for (int i = 0; i < 10; i++) b.Step(1, 0, false);
-            Assert.AreEqual(4 * 48 - PlatformBody.Width / 2, b.X, 0.001, "sqcf.b: m.a = cột·48 − m.c");
+            Assert.AreEqual(4 * 48 - PhysicsSpec.Width / 2, b.X, 0.001, "sqcf.b: m.a = cột·48 − m.c");
             var c = new PlatformBody(f, 6 * 48 + 20, 6 * 48) { Flying = true };
             for (int i = 0; i < 10; i++) c.Step(-1, 0, false);
-            Assert.AreEqual(5 * 48 + PlatformBody.Width / 2, c.X, 0.001, "sqcf.a: m.a = (cột + 1)·48");
+            Assert.AreEqual(5 * 48 + PhysicsSpec.Width / 2, c.X, 0.001, "sqcf.a: m.a = (cột + 1)·48");
             for (int i = 0; i < 40; i++) c.Step(0, -1, false);
-            Assert.AreEqual(PlatformBody.Height, c.Y, 0.001, "không có trần: bay lên tới mép trên bản đồ");
+            Assert.AreEqual(PhysicsSpec.Height, c.Y, 0.001, "không có trần: bay lên tới mép trên bản đồ");
             Assert.IsTrue(PlatformBody.WallLeft(0) && PlatformBody.WallRight(0));
             Assert.IsFalse(PlatformBody.WallLeft(72) || PlatformBody.WallRight(72), "không khí hang 72 (0x48) có bit 0x40: không chặn");
             Assert.IsFalse(PlatformBody.WallLeft(15) || PlatformBody.WallRight(15) || PlatformBody.WallLeft(27) || PlatformBody.WallRight(27));
@@ -628,7 +629,7 @@ namespace Games.Tests
                         {
                             b.Step(dirX, false);
                             Assert.LessOrEqual(b.Y, h, System.IO.Path.GetFileName(f) + ": chân dưới đáy bản đồ");
-                            Assert.GreaterOrEqual(b.Y, PlatformBody.Height);
+                            Assert.GreaterOrEqual(b.Y, PhysicsSpec.Height);
                             if (b.Y >= h) { cliffs.Add(System.IO.Path.GetFileNameWithoutExtension(f) + ":" + (int)(b.X / 48)); break; }
                             if (b.X <= 13 || b.X >= w - 13) break;
                         }
@@ -673,7 +674,7 @@ namespace Games.Tests
             var b = new PlatformBody(l, 36 * 48 + 24, 22 * 48);
             Assert.AreEqual(MoveState.Stand, b.State);
             for (int i = 0; i < 20; i++) b.Step(1, false);
-            Assert.AreEqual((22 * 48f, 39 * 48 - PlatformBody.Width / 2), (b.Y, b.X), "sqcf.b: ô 26 ở giữa thân chặn, m.a = 39·48 − m.c");
+            Assert.AreEqual((22 * 48f, 39 * 48 - PhysicsSpec.Width / 2), (b.Y, b.X), "sqcf.b: ô 26 ở giữa thân chặn, m.a = 39·48 − m.c");
             Assert.IsTrue(b.Grounded);
             b.Step(1, true);
             for (int i = 0; i < 60 && b.State != MoveState.Stand && b.State != MoveState.Run; i++) b.Step(1, false);
@@ -728,10 +729,10 @@ namespace Games.Tests
         {
             Assert.AreEqual(-1, StickSectors.Sector(0, 0, -1));
             Assert.AreEqual(-1, StickSectors.Sector(0.2f, 0, -1), "dx² + dy² ≤ chết² là không đẩy");
-            Assert.AreEqual(StickSectors.Right, StickSectors.Keys(StickSectors.Sector(1, 0, -1)));
-            Assert.AreEqual(StickSectors.Right | StickSectors.Up, StickSectors.Keys(StickSectors.Sector(1, 1, -1)));
-            Assert.AreEqual(StickSectors.Up, StickSectors.Keys(StickSectors.Sector(0, 1, -1)));
-            Assert.AreEqual(StickSectors.Left | StickSectors.Down, StickSectors.Keys(StickSectors.Sector(-1, -1, -1)));
+            Assert.AreEqual(StickSpec.Right, StickSectors.Keys(StickSectors.Sector(1, 0, -1)));
+            Assert.AreEqual(StickSpec.Right | StickSpec.Up, StickSectors.Keys(StickSectors.Sector(1, 1, -1)));
+            Assert.AreEqual(StickSpec.Up, StickSectors.Keys(StickSectors.Sector(0, 1, -1)));
+            Assert.AreEqual(StickSpec.Left | StickSpec.Down, StickSectors.Keys(StickSectors.Sector(-1, -1, -1)));
             Assert.AreEqual(0, StickSectors.Keys(-1));
             float Rad(float deg) => deg * (float)Math.PI / 180;
             (float x, float y) At(float deg) => ((float)Math.Cos(Rad(deg)), (float)Math.Sin(Rad(deg)));
@@ -891,10 +892,10 @@ namespace Games.Tests
             Assert.AreEqual(0xFF000000u, hair[0]);
             Assert.AreEqual(0xFFFFFFFFu, hair[255]);
             Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
-            for (int i = 1; i < CharacterOptionSet.HairColors.Length; i++)
-                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSet.HairColors[i]), "hair " + (i + 1));
-            for (int i = 1; i < CharacterOptionSet.SkinColors.Length; i++)
-                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSet.SkinColors[i]), "skin " + (i + 1));
+            for (int i = 1; i < CharacterOptionSpec.HairColors.Length; i++)
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSpec.HairColors[i]), "hair " + (i + 1));
+            for (int i = 1; i < CharacterOptionSpec.SkinColors.Length; i++)
+                Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSpec.SkinColors[i]), "skin " + (i + 1));
             uint[] grey = Recolor.Ramp(RecolorChannel.Hair, 0xFF82817E);
             Assert.AreEqual(0xFF000000u, grey[0]);
             Assert.AreEqual(0xFFFFFFFFu, grey[255]);
@@ -947,8 +948,8 @@ namespace Games.Tests
             Assert.AreEqual(5, o.Count(CharacterOptionSet.Face, CharacterChoice.Female));
             Assert.AreEqual(50100, o.Get(CharacterOptionSet.Hair, 0, CharacterChoice.Male).sheet);
             Assert.AreEqual(50000, o.Get(CharacterOptionSet.Hair, 0, CharacterChoice.Female).sheet);
-            CollectionAssert.AreEqual(CharacterOptionSet.MaleHair, o.Choices(CharacterOptionSet.Hair, CharacterChoice.Male).ConvertAll(x => x.sheet));
-            CollectionAssert.AreEqual(CharacterOptionSet.FemaleFaces, o.Choices(CharacterOptionSet.Face, CharacterChoice.Female).ConvertAll(x => x.sheet));
+            CollectionAssert.AreEqual(CharacterOptionSpec.MaleHair, o.Choices(CharacterOptionSet.Hair, CharacterChoice.Male).ConvertAll(x => x.sheet));
+            CollectionAssert.AreEqual(CharacterOptionSpec.FemaleFaces, o.Choices(CharacterOptionSet.Face, CharacterChoice.Female).ConvertAll(x => x.sheet));
         }
 
         [Test]
@@ -965,7 +966,7 @@ namespace Games.Tests
         public void Rows_are_shown_in_the_order_of_the_game_screen()
         {
             CollectionAssert.AreEqual(new[] { "Giới Tính", "Hệ", "Khuôn Mặt", "Kiểu Tóc", "Màu Tóc", "Màu Da" },
-                Array.ConvertAll(CharacterOptionSet.DisplayOrder, r => CharacterOptionSet.Titles[r]));
+                Array.ConvertAll(CharacterOptionSet.DisplayOrder, r => CharacterOptionSpec.Titles[r]));
         }
     }
 

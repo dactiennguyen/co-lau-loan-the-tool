@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.UI.Specs;
@@ -9,8 +10,6 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        static readonly int[] EquipLeft = SelfSpec.Equip.Left, EquipRight = SelfSpec.Equip.Right;
-
         public void Self(int tab)
         {
             CharacterRecord c = hud.Character;
@@ -18,47 +17,47 @@ namespace Games.UI.Screens
             RectTransform f = Dialog("Self", "Bản thân", SelfSpec.Box, SelfSpec.Grow);
 
             Panel(f, "Left", SelfSpec.LeftPanel);
-            int[] codes = SelfSpec.ElementCodes;
+            int[] codes = CharacterOptionSpec.ElementIds;
             int element = c == null ? 0 : c.element == codes[0] ? 0 : c.element == codes[1] ? 1 : c.element == codes[2] ? 2 : 3;
-            Image icon = Hu.Img(f, "Element", SelfSpec.Element, SelfSpec.ElementRect);
-            if (Hu.Art != null && Hu.Art.Cell(SelfSpec.Element, SelfSpec.ElementCells, element) is Sprite cell) icon.sprite = cell;
+            Image icon = Hu.Img(f, "Element", HudGroupASpec.Elements, SelfSpec.ElementRect);
+            if (Hu.Art != null && Hu.Art.Cell(HudGroupASpec.Elements, HudGroupASpec.ElementCells, element) is Sprite cell) icon.sprite = cell;
             Label(f, "Name", c != null ? c.name : "", SelfSpec.NameSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Name);
             Label(f, "Id", "ID: " + s.id, SelfSpec.IdSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Id);
-            Image copy = Hu.Img(f, "Copy", SelfSpec.Copy, SelfSpec.CopyRect);
+            Image copy = Hu.Img(f, "Copy", HudGroupASpec.Copy, SelfSpec.CopyRect);
             Hu.Click(copy, () => { GUIUtility.systemCopyBuffer = s.id.ToString(); UiKit.Toast(f, "Đã sao chép ID"); });
-            for (int i = 0; i < EquipLeft.Length; i++)
+            for (int i = 0; i < HudSelfSpec.Equip.Left.Length; i++)
             {
-                EquipSlot(f, EquipLeft[i], SelfSpec.Equip.LeftX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
-                EquipSlot(f, EquipRight[i], SelfSpec.Equip.RightX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
+                EquipSlot(f, HudSelfSpec.Equip.Left[i], SelfSpec.Equip.LeftX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
+                EquipSlot(f, HudSelfSpec.Equip.Right[i], SelfSpec.Equip.RightX, SelfSpec.Equip.Top + SelfSpec.Equip.Step * i);
             }
             MockEquipment(f, s);
             RectTransform stand = Hu.Node(f, "Character", SelfSpec.CharacterFoot);
             CharacterRig rig = null;
             if (c != null && CharacterSheets.Load() != null)
             {
-                rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * Hu.S) { FacingRight = true };
+                rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
                 rig.Show(c, hud.Options);
             }
             StatBar(f, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, SelfSpec.Bar.HpY,
                 s.maxHp > 0 ? (float)s.hp / s.maxHp : 0, $"{s.hp}/{s.maxHp}");
-            StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, SelfSpec.Bar.ExpIconSize, SelfSpec.Bar.ExpFill, SelfSpec.Bar.ExpY,
+            StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, SelfSpec.Bar.ExpIconSize, HudGroupASpec.BarExp, SelfSpec.Bar.ExpY,
                 s.expPercent / 100f, HudInfo.Percent(s.expPercent));
             StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, SelfSpec.Bar.StaminaIconSize, SelfSpec.Bar.StaminaFill, SelfSpec.Bar.StaminaY,
                 s.maxStamina > 0 ? (float)s.stamina / s.maxStamina : 0, $"{s.stamina}/{s.maxStamina}");
-            Image hide = Hu.Img(f, "HideHat", c != null && c.hideHat ? SelfSpec.HideHat.On : SelfSpec.HideHat.Off, SelfSpec.HideHat.Box);
+            Image hide = Hu.Img(f, "HideHat", c != null && c.hideHat ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off, SelfSpec.HideHat.Box);
             Label(f, "HideHatLabel", "Ẩn Nón", SelfSpec.HideHat.LabelSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.HideHat.Label);
             Hu.Click(hide, () =>
             {
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
-                Hu.SetSprite(hide, c.hideHat ? SelfSpec.HideHat.On : SelfSpec.HideHat.Off);
+                Hu.SetSprite(hide, c.hideHat ? HudGroupASpec.Check.On : HudGroupASpec.Check.Off);
                 rig?.Show(c, hud.Options);
                 hud.LookChanged();
             });
 
-            Money(f, "Xu", SelfSpec.Money.Xu, SelfSpec.Money.XuX, SelfSpec.Money.XuW, s.xu, true);
-            Money(f, "XuLock", SelfSpec.Money.XuLock, SelfSpec.Money.XuLockX, SelfSpec.Money.XuLockW, s.xuLock, true);
-            Money(f, "Luong", SelfSpec.Money.Gold, SelfSpec.Money.GoldX, SelfSpec.Money.GoldW, s.luong, false);
+            Money(f, "Xu", HudGroupASpec.Xu, SelfSpec.Money.XuX, SelfSpec.Money.XuW, s.xu, true);
+            Money(f, "XuLock", HudGroupASpec.XuLock, SelfSpec.Money.XuLockX, SelfSpec.Money.XuLockW, s.xuLock, true);
+            Money(f, "Luong", HudGroupASpec.Gold, SelfSpec.Money.GoldX, SelfSpec.Money.GoldW, s.luong, false);
 
             string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
             var tabs = new Image[names.Length];
@@ -90,7 +89,7 @@ namespace Games.UI.Screens
             float iw = iconSize.x, ih = iconSize.y;
             const float x = SelfSpec.Bar.X, w = SelfSpec.Bar.W, h = SelfSpec.Bar.H;
             Hu.Img(f, name + " Icon", iconKey, SelfSpec.Bar.IconCenterX - iw / 2, y + SelfSpec.Bar.IconCenterDy - ih / 2, iw, ih);
-            Hu.Img(f, name + " Trough", SelfSpec.Bar.Trough, x, y - SelfSpec.Bar.TroughRaise, w, SelfSpec.Bar.TroughH);
+            Hu.Img(f, name + " Trough", HudGroupASpec.Trough, x, y - SelfSpec.Bar.TroughRaise, w, SelfSpec.Bar.TroughH);
             Image fill = Hu.Img(f, name + " Fill", fillKey, x, y, w, h);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
@@ -101,7 +100,7 @@ namespace Games.UI.Screens
         void Money(RectTransform f, string name, string iconKey, float x, float w, long value, bool plus)
         {
             const float y = SelfSpec.Money.Y, h = SelfSpec.Money.H;
-            Hu.Nine(f, name, SelfSpec.Money.Box, SelfSpec.Money.Slice, x, y, w, h);
+            Hu.Nine(f, name, HudGroupASpec.MoneyBox, HudGroupASpec.MoneyBoxSlice, x, y, w, h);
             Vector2 size = iconKey.EndsWith(SelfSpec.Money.GoldSuffix) ? SelfSpec.Money.GoldIcon
                 : iconKey.EndsWith(SelfSpec.Money.XuLockSuffix) ? SelfSpec.Money.XuLockIcon : SelfSpec.Money.XuIcon;
             size *= SelfSpec.Money.IconScale;
@@ -123,8 +122,8 @@ namespace Games.UI.Screens
                 {
                     int i = r * SelfSpec.Bag.Cols + col;
                     float x = SelfSpec.Bag.X + SelfSpec.Bag.Step * col, y = SelfSpec.Bag.Y + SelfSpec.Bag.Step * r;
-                    if (i < s.bagOpen) Card(page, "Cell " + i, SelfSpec.Bag.Open, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
-                    else Hu.Img(page, "Locked " + i, SelfSpec.Bag.Locked, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
+                    if (i < s.bagOpen) Card(page, "Cell " + i, HudGroupASpec.RowCard, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
+                    else Hu.Img(page, "Locked " + i, HudGroupBSpec.SlotLocked, x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
                 }
             Btn(page, "Sắp xếp", true, SelfSpec.Bag.SortButton, null);
         }
@@ -140,17 +139,17 @@ namespace Games.UI.Screens
             {
                 float x = i % 2 == 0 ? SelfSpec.Stats.LeftX : SelfSpec.Stats.RightX, y = i < 2 ? SelfSpec.Stats.TopY : SelfSpec.Stats.BottomY,
                     w = i % 2 == 0 ? SelfSpec.Stats.LeftW : SelfSpec.Stats.RightW;
-                Card(page, attrs[i], SelfSpec.Stats.Card, x, y, w, cardH);
+                Card(page, attrs[i], HudGroupASpec.RowCard, x, y, w, cardH);
                 Label(page, attrs[i] + " Name", attrs[i], size, Color.black, false,
                     TextAnchor.MiddleLeft, x + SelfSpec.Stats.NameDx, y, SelfSpec.Stats.NameW, cardH);
                 Label(page, attrs[i] + " Value", s.attributes.Length > i ? s.attributes[i].ToString() : "0", size, Color.black, false, TextAnchor.MiddleRight,
                     x + w - SelfSpec.Stats.ValueInset, y, SelfSpec.Stats.ValueW, cardH);
-                Hu.Img(page, attrs[i] + " Plus", SelfSpec.Stats.Plus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
+                Hu.Img(page, attrs[i] + " Plus", HudGroupASpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
                     SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize);
             }
             Hu.Img(page, "Line1", SelfSpec.Stats.Line, SelfSpec.Stats.LineRect);
             Label(page, "StatsTitle", "CHỈ SỐ", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.StatsTitle);
-            List<KeyValuePair<string, string>> stats = s.stats.Count > 0 ? s.stats : DefaultStats;
+            List<KeyValuePair<string, string>> stats = s.stats.Count > 0 ? s.stats : HudSelfSpec.Stats.Defaults;
             int half = (stats.Count + 1) / 2;
             for (int i = 0; i < stats.Count; i++)
             {
@@ -165,8 +164,6 @@ namespace Games.UI.Screens
             }
         }
 
-        static readonly List<KeyValuePair<string, string>> DefaultStats = SelfSpec.Stats.Defaults;
-
         void SkillsPage(RectTransform page, HudState s)
         {
             Panel(page, "Tree", SelfSpec.Skills.Tree);
@@ -174,7 +171,7 @@ namespace Games.UI.Screens
             Label(page, "Points", "Điểm kỹ năng: " + s.skillPoints, SelfSpec.Skills.TextSize, Color.black, false,
                 TextAnchor.MiddleLeft, SelfSpec.Skills.Points);
             Label(page, "Hint", "Chọn kỹ năng để xem chi tiết.", SelfSpec.Skills.TextSize, Color.black, false, TextAnchor.MiddleCenter, SelfSpec.Skills.Hint);
-            var gold = UiColor.Of(HudColors.SkillLink);
+            var gold = UiColor.Of(HudColorSpec.SkillLink);
             void Line(float x, float y, float w, float h)
             {
                 Image l = UiKit.Image("Link", page, gold);
@@ -185,7 +182,7 @@ namespace Games.UI.Screens
             foreach (Rect r in SelfSpec.Skills.Links) Line(r.x, r.y, r.width, r.height);
             float[][] rows = SelfSpec.Skills.Rows;
             const float link = SelfSpec.Skills.LinkW, slotSize = SelfSpec.Skills.SlotSize;
-            Color slotColor = UiColor.Of(HudColors.SkillSlot);
+            Color slotColor = UiColor.Of(HudColorSpec.SkillSlot);
             for (int ci = 0; ci < cols.Length; ci++)
                 for (int ri = 0; ri < rows[ci].Length; ri++)
                 {

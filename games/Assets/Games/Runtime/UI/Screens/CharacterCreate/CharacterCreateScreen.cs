@@ -12,7 +12,7 @@ namespace Games.UI.Screens
         static readonly Color LabelInk = Color.black;
         static readonly Color ValueInk = Color.black;
         static readonly Color Ink = UiColor.Of(Palette.Navy);
-        static readonly Color Hint = UiColor.Of(Spec.HintGray);
+        static readonly Color Hint = UiColor.Of(Palette.Gdx.DarkGray);
 
         readonly Appearance look = new Appearance();
         readonly Text[] values = new Text[CharacterOptionSet.Rows];
@@ -105,7 +105,7 @@ namespace Games.UI.Screens
                     caret = Ink,
                 };
             style.height = 0;
-            nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", InputKind.Text, AccountRules.CharacterMax, style);
+            nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", InputKind.Text, AccountSpec.CharacterMax, style);
             if (art != null && art.input != null) ((Text)nameInput.placeholder).font = BodyFont;
             UiKit.Place((RectTransform)nameInput.transform, Spec.Name);
             return form;
@@ -113,8 +113,8 @@ namespace Games.UI.Screens
 
         Text Selector(RectTransform form, int row, Rect rect)
         {
-            RectTransform node = UiKit.Place(UiKit.Node(CharacterOptionSet.Titles[row], form), rect);
-            Text label = Label(node, "Label", CharacterOptionSet.Titles[row], HeadingFont, Spec.LabelFont, LabelInk, TextAnchor.MiddleLeft, false);
+            RectTransform node = UiKit.Place(UiKit.Node(CharacterOptionSpec.Titles[row], form), rect);
+            Text label = Label(node, "Label", CharacterOptionSpec.Titles[row], HeadingFont, Spec.LabelFont, LabelInk, TextAnchor.MiddleLeft, false);
             UiKit.Place(label.rectTransform, new Rect(0, 0, Spec.LabelWidth, rect.height));
             Text value = Label(node, "Value", "", BodyFont, Spec.LabelFont, ValueInk, TextAnchor.MiddleCenter, false);
             UiKit.Place(value.rectTransform, new Rect(Spec.LabelWidth, 0, rect.width - Spec.LabelWidth, rect.height));
@@ -262,7 +262,7 @@ namespace Games.UI.Screens
             {
                 name = nameInput.text,
                 serverId = App.Server.id,
-                element = CharacterOptionSet.ElementIds[Mathf.Clamp(look.element, 0, CharacterOptionSet.ElementIds.Length - 1)],
+                element = CharacterOptionSpec.ElementIds[Mathf.Clamp(look.element, 0, CharacterOptionSpec.ElementIds.Length - 1)],
                 appearance = look.Clone(),
             };
             string error = await App.Auth.CreateCharacter(App.Session, c);

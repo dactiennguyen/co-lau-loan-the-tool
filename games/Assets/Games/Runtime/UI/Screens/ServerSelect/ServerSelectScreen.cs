@@ -1,3 +1,4 @@
+using Games.Core.Specs;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace Games.UI.Screens
                 Text label = b.GetComponentInChildren<Text>();
                 label.alignment = TextAnchor.MiddleLeft;
                 label.rectTransform.offsetMin = new Vector2(Spec.RowTextInset, 0);
-                label.text = s.name + (s.isNew ? $"  <color={Hex(Spec.NewGreen)}>MỚI</color>" : "");
+                label.text = s.name + (s.isNew ? $"  <color={Hex(Palette.Kit.Success)}>MỚI</color>" : "");
                 label.supportRichText = true;
                 Text sub = UiKit.Label("Status", b.transform, "", Spec.StatusFont, Theme.muted, TextAnchor.MiddleRight);
                 UiKit.Stretch(sub.rectTransform);
@@ -65,7 +66,7 @@ namespace Games.UI.Screens
                 bg.color = selected ? Color.Lerp(Theme.secondary, Theme.primary, Spec.SelectedTint) : Theme.secondary;
                 CharacterRecord c = characters.Find(x => x.serverId == info.id);
                 string load = LoadNames[Mathf.Clamp(info.load, 0, 3)];
-                string color = Hex(info.load == 0 ? Spec.LoadDownRed : info.load >= 2 ? Spec.LoadBusyOrange : Spec.LoadOpenGreen);
+                string color = Hex(info.load == 0 ? Palette.Kit.Danger : info.load >= 2 ? Palette.Kit.Primary : Palette.Kit.Success);
                 sub.supportRichText = true;
                 sub.text = (c != null ? $"{c.name} · cấp {c.level}   " : "") + $"<color={color}>●</color> {load}";
             }

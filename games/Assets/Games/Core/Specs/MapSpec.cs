@@ -1,6 +1,6 @@
 namespace Games.Core.Specs
 {
-    // docs/app/events/06-map-mobs.md#vẽ-bản-đồ
+    // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
     public static class MapSpec
     {
         public const int ServerTile = 32;

@@ -5,8 +5,6 @@ namespace Games.Core.Controls
 {
     public static class Stick
     {
-        public const float DefaultDeadZone = StickSpec.DefaultDeadZone;
-
         public static (float x, float y) Value(float dx, float dy, float radius, float deadZone = StickSpec.DefaultDeadZone)
         {
             if (radius <= 0) return (0, 0);

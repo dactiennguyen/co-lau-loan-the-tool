@@ -4,11 +4,6 @@ using Games.Core.Specs;
 
 namespace Games.Core.World
 {
-    public static class MapEntityDraw
-    {
-        public const int Drop = MapEntitySpec.Drop;
-    }
-
     public static class NpcPlacement
     {
         public static int Client(int server) => (int)Math.Floor(server * (double)MapSpec.ClientPerServer);
@@ -81,8 +76,6 @@ namespace Games.Core.World
 
     public sealed class MobWalker
     {
-        public const int DirLeft = MobSpec.Walker.DirLeft, DirRight = MobSpec.Walker.DirRight;
-
         public int A, B, C, D;
         public int Dir, Speed, Index;
         public float SpeedScale = 1f;
@@ -145,14 +138,6 @@ namespace Games.Core.World
 
     public static class MobLabel
     {
-        public const int SpriteDrop = MobSpec.Label.SpriteDrop;
-        public const int IconSize = MobSpec.Label.IconSize, IconGap = MobSpec.Label.IconGap;
-        public const int Height = MobSpec.Label.Height;
-        public const int LabelOffset = MobSpec.Label.LabelOffset;
-        public const string BoxImage = MobSpec.Label.BoxImage;
-        public const int BoxInset = MobSpec.Label.BoxInset;
-        public const float BoxAlpha = MobSpec.Label.BoxAlpha;
-
         public static int ElementIcon(int element) => element >= 0 && element <= MobSpec.Label.MaxElement ? element >> 1 : -1;
 
         public static int BlobSheet(int element) => MobSpec.Label.BlobSheet + Math.Max(0, Math.Min(MobSpec.Label.BlobMaxIcon, ElementIcon(element) < 0 ? 0 : ElementIcon(element)));
@@ -166,8 +151,6 @@ namespace Games.Core.World
 
     public static class MobNameColor
     {
-        public const uint White = MobSpec.NameColor.White, Red = MobSpec.NameColor.Red, Gold = MobSpec.NameColor.Gold, Cyan = MobSpec.NameColor.Cyan;
-
         public static uint Of(int kind, int mobLevel, int playerLevel)
         {
             if (kind == MobSpec.NameColor.BossKind) return MobSpec.NameColor.Red;
@@ -178,9 +161,6 @@ namespace Games.Core.World
 
     public static class NpcDialogLayout
     {
-        public const int ButtonSize = NpcDialogSpec.ButtonSize, ButtonPitch = NpcDialogSpec.ButtonPitch, ButtonPad = NpcDialogSpec.ButtonPad, RowBottom = NpcDialogSpec.RowBottom;
-        public const int TextInset = NpcDialogSpec.TextInset, PortraitLeft = NpcDialogSpec.PortraitLeft, PortraitSink = NpcDialogSpec.PortraitSink;
-
         public static int BoxX(float stageWidth) => (int)(stageWidth * NpcDialogSpec.BoxMargin * 0.5);
         public static int BoxWidth(float stageWidth) => (int)(stageWidth * NpcDialogSpec.BoxShare);
         public static int WrapWidth(float stageWidth) => BoxWidth(stageWidth) - NpcDialogSpec.BoxExtra;
