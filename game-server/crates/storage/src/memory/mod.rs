@@ -1,6 +1,7 @@
 //! `Store` trong bộ nhớ (mất khi tắt), cho test và chạy thử.
 
 mod admin;
+mod friends;
 mod mail;
 mod market;
 mod ranking;
@@ -35,6 +36,8 @@ struct Memory {
     /// Mốc của Bảng xếp hạng (`ranking.rs`).
     stamps: HashMap<i64, ranking::Stamps>,
     welfare: HashMap<i64, Welfare>,
+    /// Bạn bè (`friends.rs`): mã người trong danh sách của từng nhân vật, theo thứ tự thêm.
+    friends: HashMap<i64, Vec<i64>>,
     /// Lịch sử thao tác quản trị (`admin.rs`).
     audit: Vec<crate::AuditEntry>,
 }

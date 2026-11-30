@@ -121,7 +121,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–122, 130–131, 140–141, 150–151, 160–161) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–85, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -204,6 +204,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 120 | WelfareOpen | rỗng: mở bảng Phúc lợi, ở đâu cũng được, cả trong trận. Trả WelfareInfo. Xem [Phúc lợi](docs/rules/welfare.md) |
 | 121 | WelfareCheckIn | rỗng: điểm danh hôm nay (như `c2s/1232 (64, 0)`), quà ngày bốc ngẫu nhiên vào thẳng túi hay ví, khoá. Được: CharacterInfo / BagSlots, Durability, WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Không (đã điểm danh, túi đầy, Xu khóa vượt trần): Notice, WelfareResult `được` 0, WelfareInfo. Không trong trận |
 | 122 | WelfareClaim | `u8 phần (1 mốc tháng, 2 thăng cấp, 3 online), u32 mã mốc (0: mọi mốc nhận được, như `c2s/1233`)`: Notice "Đã nhận N phần thưởng" / "Không có phần thưởng nào để nhận", CharacterInfo / BagSlots, Durability (khi có quà), WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Mốc bị từ chối (túi đầy, Xu khóa vượt trần) giữ lại cho lần sau. Phần lạ, mã mốc không thuộc phần: chỉ Notice. Không trong trận |
+| 123 | GiftCode | `str mã`: nhập mã quà tặng. Trả GiftCodeResult; được thì quà vào hòm thư (MailNew, MailUnread), không thì thêm Notice cùng lời. Dùng được trong trận. Xem [Mã quà tặng](docs/rules/giftcode.md) |
 | 130 | RankingOpen | rỗng: mở Bảng xếp hạng (như `c2s/1254 00`). Trả RankingTabs rồi RankingList tab 0. Dùng được trong trận, ở bản đồ nào cũng được. Xem [Bảng xếp hạng](docs/rules/ranking.md) |
 | 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
 | 140 | OpenItem | `u8 ô` (như `c2s/51` của game gốc): đập trứng, mở rương ở ô đó. Cần 3 ô trống, trả phí đúng loại tiền của bảng. Được: OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …", CharacterInfo, BagSlots. Không (thiếu tiền, thiếu chỗ, món không mở được): chỉ Notice. Không trong trận. Xem [Đập trứng](docs/rules/open.md) |
@@ -211,6 +212,10 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
 | 160 | CraftList | rỗng: bảng công thức Chế tạo. Phải đứng gần Pháp sư. Trả CraftList. Xem [Chế tạo](docs/rules/craft.md) |
 | 161 | Craft | `u16 mã công thức, u16 số lần` (1; 0 là hết, chỉ công thức đổi): chế. Được: CraftResult, Notice, CharacterInfo, BagSlots. Không (thiếu nguyên liệu, Xu, cấp, chỗ, xa Pháp sư): chỉ Notice. Không trong trận |
+| 170 | FriendList | rỗng. Trả Friends. Dùng được trong trận. Xem [Bạn bè](docs/rules/friends.md) |
+| 171 | FriendAdd | `u64 mã nhân vật`: kết bạn một chiều. Được: Notice "Đã thêm X vào danh sách bạn bè.", Friends. Không (đã có, chính mình, không có nhân vật, đủ 100): chỉ Notice |
+| 172 | FriendRemove | `u64 mã nhân vật`. Trả Notice, Friends |
+| 173 | Whisper | `u64 mã người nhận, str chữ`: chat riêng. Người nhận và người gửi cùng nhận Whisper. Tin trống, dài quá, gửi quá nhanh, người nhận không trong game, chính mình: chỉ Notice |
 
 ### Server → Client
 
@@ -276,6 +281,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 120 | WelfareInfo | bảng Phúc lợi (như `s2c/1236` và `s2c/1239` của ba khoá gộp lại): `str kỳ tháng ("2026-11"), u8 hôm nay đã điểm danh, u8 ngày, u8 số ngày của tháng, u32 mặt nạ ngày đã điểm danh (bit ngày − 1), u64 giờ reset (00:00 hôm sau, ms Unix), u8 q, q ×` **quà** (quà ngày theo chỉ số), rồi `u8 n` (3) phần, mỗi phần: `u8 phần (1 Điểm danh tháng, 2 Quà thăng cấp, 3 Online mỗi ngày), str tên, str kỳ ("2026-11", "-", "2026-11-20"), u32 tiến độ (ngày đã điểm danh, cấp, phút online hôm nay), u8 m`, mỗi mốc: `u32 mã, u32 điều kiện, u8 trạng thái (0 chưa đủ, 1 nhận được, 2 đã nhận)`, quà. **Quà**: `u64 Xu khóa, u8 k, k × {u32 mã vật phẩm, str tên, u16 số lượng}` (mọi món khoá) |
 | 121 | WelfareResult | kết quả một lần bấm: `u8 việc (0 điểm danh, 1–3 phần như WelfareClaim), u8 được, str chữ ("Điểm danh ngày 20: nhận 1 Đá cấp 6", "Hôm nay bạn đã điểm danh", "Đã nhận 5 phần thưởng"), u8 chỉ số quà ngày (255 khi không phải điểm danh hay không được), u8 n, n × u32 mã mốc vừa nhận` (như `s2c/1232`) |
 | 122 | WelfareDots | `u8 mặt nạ` chấm đỏ của nút Phúc lợi (như `s2c/1279`): bit 0 quà online nhận được, bit 1 quà thăng cấp, bit 2 mốc tháng, bit 3 hôm nay chưa điểm danh. Lúc vào game chỉ gửi khi khác 0 (sau mọi gói vào game); sau đó gửi lại mỗi khi đổi: nhận quà, lên cấp, đủ phút online, 00:00 |
+| 123 | GiftCodeResult | `u8 được (1) / không (0), str lời` |
 | 130 | RankingTabs | `u8 n (7), n × {u8 tab, str tên ("Cao thủ"), str tên cột ("Cấp độ", "Cấp", "Tổng cấp")}` (như `s2c/1254` kiểu 0) |
 | 131 | RankingList | `u8 tab, u8 n` (tối đa 100), mỗi dòng: `u32 hạng (từ 1), u64 mã nhân vật, str tên, u32 giá trị (cấp, tổng cấp cường hoá), u64 đạt lúc (ms Unix)`; rồi dòng của mình: `u32 hạng (0: chưa có tên trong bảng), u32 giá trị, u64 đạt lúc` (như `s2c/1254` kiểu 1). Hạng của mình tính trên cả server, kể cả ngoài 100; top 100 có thể cũ tới 30 giây, dòng của mình luôn mới. Sứ quân, 12 châu: rỗng |
 | 140 | OpenFees | `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`) |
@@ -284,6 +290,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 151 | UpgradePreview | như ItemDetail (nơi 1, ô túi của món, cấp cường hoá = cấp sau): chỉ số món sau lần nâng kế tiếp. Gửi ngay sau SmithQuote của nâng cấp (gói 110 với `bắt đầu` = 0) khi đứng gần Pháp sư và ô có trang bị chưa tới trần cường hoá của bậc, như `s2c/1258` của game gốc |
 | 160 | CraftList | `u16 n`, mỗi công thức: `u16 mã, u8 nhóm (0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm), str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu mỗi lần, u8 làm nhiều lần, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255 không), u16 cấp món ra, u16 số món ra` |
 | 161 | CraftResult | `u16 mã, u16 số lần, u16 số lần thành công, u8 n, n × u32 món nhận` (mỗi mã một lần) |
+| 170 | Friends | `u16 n, n × {u64 mã, str tên, u16 cấp, u8 đang trong game}`: người online trước, rồi theo tên |
+| 171 | Whisper | `u64 mã người gửi, str tên người gửi, u64 mã người nhận, str tên người nhận, str chữ` (chữ đã làm sạch) |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -293,7 +301,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150, 160–161 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–122, 130–131, 140–141, 150, 160–161 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client nên Ping mỗi ~20 giây);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -314,6 +322,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Định dạng `data/world.toml` và giới hạn kiểm lúc khởi động | [world-data.md](docs/rules/world-data.md) |
 | Nhiều người chơi: danh sách, PlayerMove, mỗi nhân vật một kết nối | [multiplayer.md](docs/rules/multiplayer.md) |
 | Chat | [chat.md](docs/rules/chat.md) |
+| Bạn bè, chat riêng | [friends.md](docs/rules/friends.md) |
 | Trận match-3, sát thương, kỹ năng trong trận, phần thưởng | [battle.md](docs/rules/battle.md) |
 | Boss nhiều người | [boss.md](docs/rules/boss.md) |
 | Túi đồ, tiền, thuộc tính món, trang bị, độ bền | [items.md](docs/rules/items.md) |
@@ -328,6 +337,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Nhiệm vụ hằng ngày | [daily.md](docs/rules/daily.md) |
 | Bảng xếp hạng: 7 tab, hoà điểm theo lúc đạt, bộ nhớ đệm | [ranking.md](docs/rules/ranking.md) |
 | Phúc lợi: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ | [welfare.md](docs/rules/welfare.md) |
+| Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
@@ -345,9 +355,9 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), nạp nóng world.toml, x2 EXP cả server, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
-8. Nhiều người chơi: chat riêng, lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
+8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng bản đồ khi quái bị đánh, chết, hồi sinh; chia theo khu khi đông.
 9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; chia đồ trên đất theo khu khi có khu.
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
-11. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)): mã quà tặng và thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
+11. Hòm thư, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
-13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.
+13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

@@ -244,7 +244,7 @@ Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, 
 
 Mỗi phần có tài liệu và hàm kiểm của module mình: `[daily]` ([daily.md](daily.md)), `[[world_boss]]`
 ([boss.md](boss.md)), `[ground]` và `[[drop_band]]` ([drops.md](drops.md)), `[[shop]]` và `[luong_exchange]`
-([shops.md](shops.md)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)).
+([shops.md](shops.md)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)), `[[gift_code]]` ([giftcode.md](giftcode.md)).
 
 ## Kiểm tra lúc khởi động
 

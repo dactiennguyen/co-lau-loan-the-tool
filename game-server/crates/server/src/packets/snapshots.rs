@@ -772,3 +772,41 @@ fn gear_and_craft_packets() {
     };
     check("CraftResult", &result_body(&c), "000a00010001010000014d");
 }
+
+#[test]
+fn friend_packets() {
+    use super::friends::{friends_body, whisper_body};
+    use game_core::friends::Friend;
+    let list = [
+        Friend {
+            id: 254,
+            name: "Binh".into(),
+            level: 54,
+        },
+        Friend {
+            id: 7,
+            name: "An".into(),
+            level: 3,
+        },
+    ];
+    check(
+        "Friends",
+        &friends_body(&list, |id| id == 254),
+        "000200000000000000fe000442696e6800360100000000000000070002416e000300",
+    );
+    check(
+        "Whisper",
+        &whisper_body(513, "An", 254, "Binh", "chào"),
+        "00000000000002010002416e00000000000000fe000442696e6800056368c3a06f",
+    );
+}
+
+#[test]
+fn gift_code_packets() {
+    use super::giftcode::result_body;
+    check(
+        "GiftCodeResult",
+        &result_body(false, "Mã không tồn tại"),
+        "0000164dc3a3206b68c3b46e672074e1bb936e2074e1baa169",
+    );
+}

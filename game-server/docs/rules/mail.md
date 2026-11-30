@@ -30,4 +30,4 @@ Thư có thể mang khoá chống trùng (`dedup_key`, duy nhất theo người 
 
 ## Chưa có
 
-Thư giữa người chơi; mã quà tặng (Hương Lão, `c2s/1223`, thư "Quà Alpha Test…"); thư quà đạt cấp; trang quản trị gửi thư.
+Thư giữa người chơi; thư quà đạt cấp; trang quản trị gửi thư.

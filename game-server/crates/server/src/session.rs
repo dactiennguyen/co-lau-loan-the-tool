@@ -135,6 +135,7 @@ pub(crate) struct Conn {
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
+    pub(crate) gift: game_core::giftcode::Guard,
 }
 
 pub(crate) struct Fight {

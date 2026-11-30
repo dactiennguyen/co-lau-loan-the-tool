@@ -13,4 +13,4 @@ Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-p
 
 ## Chưa có
 
-Chat riêng, lọc từ cấm (game gốc che bằng `*`), chặn chat và báo cáo người chơi, chat thế giới tốn 5 Lượng như game gốc.
+Chat riêng đã có ở [Bạn bè](friends.md). Còn: lọc từ cấm (game gốc che bằng `*`), chặn chat và báo cáo người chơi, chat thế giới tốn 5 Lượng như game gốc.

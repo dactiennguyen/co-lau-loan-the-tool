@@ -18,7 +18,7 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 | Túi 42 ô, xếp chồng, túi khởi đầu | xong; dùng, mặc, bán, vứt, sắp xếp được; độ bền, sửa bằng búa, x2 EXP xong 29/11; mỗi món có khoá giao dịch, cấp cường hoá, hệ, phẩm chất, gói chỉ gửi các ô đổi (30/11) |
 | Ba loại tiền Xu, Xu khóa, Lượng như game gốc (`wallet.rs`) | xong 30/11; Lượng chỉ có qua thư quà |
 | Đồ rơi trên đất: cả bản đồ thấy, 16 s đầu chỉ người làm rơi nhặt được, hết hạn 600 s, nhặt từ xa; bảng rơi theo cấp quái | xong 30/11; tỉ lệ đo ở quái cấp 7–20, nhiều bậc cấp còn đoán |
-| Hòm thư: thư quà (tiền, đồ), nhận, nhận hết, xoá; quà boss gửi bằng thư | xong 30/11; chưa có mã quà tặng, thư quà đạt cấp, gửi thư giữa người chơi |
+| Hòm thư: thư quà (tiền, đồ), nhận, nhận hết, xoá; quà boss gửi bằng thư | xong 30/11; mã quà tặng xong 30/11 ([giftcode.md](../../game-server/docs/rules/giftcode.md)); chưa có thư quà đạt cấp, gửi thư giữa người chơi |
 | Chợ trời: đăng bán (phí 1.000 Xu, 24 giờ, phí chợ 5%), mua, thu hồi, gia hạn; tiền bán và món hết hạn về hòm thư | xong 30/11; mục theo loại món (chưa có giới tính), chưa tìm kiếm |
 | Pháp sư: nâng cấp Thường/Cẩn thận có bùa, luyện đá, tách đá, chuyển hoá | xong 30/11; công thức đo tới +7, từ +8 trở lên đoán; chưa có chế tạo |
 | Cửa hàng của game gốc (Lái Buôn, Bà Tư Hạnh: 186/193 dòng, Xu / Xu khóa / Lượng), Đổi lượng ở Hương Lão | xong 30/11 |
@@ -121,7 +121,7 @@ Còn:
 
 - Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11. Cửa hàng thật của game gốc với ba loại tiền, Đổi lượng: **xong 30/11**.
 - Đồ rơi, Xu khóa, hòm thư, Chợ trời: **xong 30/11** ([README](../../game-server/docs/rules/drops.md)).
-- Còn: gửi thư kèm đồ giữa người chơi, mã quà tặng, Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
+- Còn: gửi thư kèm đồ giữa người chơi, Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
 
 ### 9. Nhiệm vụ mở rộng (S–M)
 
@@ -142,10 +142,10 @@ Còn:
 
 Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên làm:
 
-- **Phúc lợi**: **xong 30/11** cho điểm danh tháng, quà thăng cấp, quà online, chấm đỏ ([welfare.md](../../game-server/docs/rules/welfare.md)). Còn: Tri ân, Mua chung, Giftcode, Nạp đầu, trò lật hình dùng Vé may mắn; **điểm năng động** ở Hương Lão.
+- **Phúc lợi**: **xong 30/11** cho điểm danh tháng, quà thăng cấp, quà online, chấm đỏ ([welfare.md](../../game-server/docs/rules/welfare.md)). Mã quà tặng **xong 30/11** ([giftcode.md](../../game-server/docs/rules/giftcode.md)). Còn: Tri ân, Mua chung, Nạp đầu, trò lật hình dùng Vé may mắn; **điểm năng động** ở Hương Lão.
 - **Bảng xếp hạng**: **xong 30/11**, 7 tab ([ranking.md](../../game-server/docs/rules/ranking.md)); Sứ quân và 12 châu rỗng tới khi có bang hội, châu.
 - **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
-- **Bạn bè, bang hội (sứ quân)**, chat riêng.
+- **Bạn bè, chat riêng**: **xong 30/11** ([friends.md](../../game-server/docs/rules/friends.md)). Còn: **bang hội (sứ quân)**, chặn chat, lọc từ cấm.
 - **Chia khu** khi đông (tối đa 20 người mỗi khu); đồ rơi theo khu.
 - **Chế tạo**: **xong 30/11** cho trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm ([craft.md](../../game-server/docs/rules/craft.md)). Còn: ô cánh, thưởng hệ và thưởng bộ của đồ chế tạo.
 

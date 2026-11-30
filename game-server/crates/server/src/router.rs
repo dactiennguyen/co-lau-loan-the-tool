@@ -96,7 +96,9 @@ where
             || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
             || (c2s::OPEN_ITEM..=c2s::OPEN_FEES).contains(&frame.opcode)
             || frame.opcode == c2s::ITEM_DETAIL
-            || (c2s::CRAFT_LIST..=c2s::CRAFT).contains(&frame.opcode);
+            || (c2s::CRAFT_LIST..=c2s::CRAFT).contains(&frame.opcode)
+            || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
+            || frame.opcode == c2s::GIFT_CODE;
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -211,6 +213,13 @@ where
             }
             c2s::ITEM_DETAIL => {
                 handlers::gear::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::GIFT_CODE => {
+                handlers::giftcode::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::FRIEND_LIST..=c2s::WHISPER => {
+                handlers::friends::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
             }
             c2s::OPEN_ITEM | c2s::OPEN_FEES => {
                 handlers::open::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;

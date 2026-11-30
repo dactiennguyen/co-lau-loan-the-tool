@@ -26,6 +26,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - `market_listings` (0014): Chợ trời, mỗi dòng một lần đăng: người bán (mã, tên lúc đăng), mục, món (như ô túi, không khoá), giá, `listed_at`, `expires_at`, `status` (0 đang bán, 1 đã bán, 2 thu hồi, 3 hết hạn), `buyer_id`, `closed_at`. Dòng không bị xoá khi đóng.
 - `character_welfare` (0015): Phúc lợi ([welfare.md](welfare.md)), mỗi nhân vật một dòng, đọc và ghi trong `update_player` như nhiệm vụ ngày: `checkin_month` (năm × 100 + tháng), `checkin_days` (bit ngày − 1), `month_claimed`, `level_claimed`, `online_claimed` (`INTEGER[]` mã mốc), `online_day`, `online_secs`. Tháng hay ngày đã lưu khác hôm nay thì coi như về 0, không cần việc chạy lúc 0 giờ. Chưa có dòng là chưa dùng Phúc lợi.
 - 0016 (Bảng xếp hạng, [ranking.md](ranking.md#lưu-trữ)): `characters.level_reached_at` (ms, lúc đạt cấp hiện tại; nhân vật có trước: lúc tạo), `equip_plus` (tổng cấp cường hoá đồ đang mặc, chép từ `equipment`), `plus_reached_at` (ms); ba index theo thứ tự xếp. `update_player` ghi các cột này trong cùng transaction khi cấp hay tổng cấp cường hoá đổi.
+- `friends` (0020, [Bạn bè](friends.md)): `owner_id`, `friend_id` (cả hai khoá ngoại tới `characters`, `ON DELETE CASCADE`), `created_at` (ms). Khoá chính `(owner_id, friend_id)`, không cho tự kết bạn với mình. Một dòng là một chiều: `owner` có `friend` trong danh sách.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

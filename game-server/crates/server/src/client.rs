@@ -39,3 +39,11 @@ pub mod ranking {
 pub mod welfare {
     pub use crate::packets::welfare::client::*;
 }
+
+pub mod friends {
+    pub use crate::packets::friends::client::*;
+}
+
+pub mod giftcode {
+    pub use crate::packets::giftcode::client::*;
+}

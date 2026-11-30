@@ -28,4 +28,4 @@ Mọi việc đổi túi, tiền chạy trong một transaction: khoá dòng nh�
 
 ## Chưa có
 
-Tìm món theo tên, xếp theo giá; mục theo giới tính; các gói `c2s/1193`–`1199` chưa rõ nghĩa của game gốc; lịch sử mua bán cho người chơi (dòng đã bán vẫn giữ trong database, `status`).
+Tìm món theo tên, xếp theo giá; mục theo giới tính; các gói `c2s/1193`–`1195` chưa rõ nghĩa của game gốc (`1196`, `1197`, `1199` là bạn bè, xem [Bạn bè](friends.md)); lịch sử mua bán cho người chơi (dòng đã bán vẫn giữ trong database, `status`).

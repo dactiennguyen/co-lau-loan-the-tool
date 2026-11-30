@@ -7,7 +7,9 @@ use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use game_core::chat::{self, Channel, RateLimit};
+use game_core::friends;
 
+use crate::packets::friends::whisper_body;
 use crate::packets::players::{body, chat_body, leave_body, move_body, players_body, update_body};
 use crate::prelude::*;
 
@@ -114,6 +116,14 @@ pub struct Session {
     battle: bool,
     map_chat: RateLimit,
     world_chat: RateLimit,
+    whisper_chat: RateLimit,
+}
+
+impl Session {
+    /// Cấp gần nhất đã báo cho người khác (PlayerUpdate).
+    pub(crate) fn level(&self) -> u16 {
+        self.level
+    }
 }
 
 impl Drop for Session {
@@ -306,6 +316,7 @@ impl Presence {
             battle: false,
             map_chat: RateLimit::map(),
             world_chat: RateLimit::world(),
+            whisper_chat: RateLimit::map(),
         };
         let entry = Entry {
             token,
@@ -414,6 +425,28 @@ impl Presence {
         let map = sh.me.map;
         let b = update_body(id, level, battle);
         send_map(&mut players, map, Some(id), s2c::PLAYER_UPDATE, &b);
+    }
+
+    /// Chat riêng: người nhận và người gửi cùng nhận gói Whisper. `Err` khi người nhận không trong game.
+    fn whisper(&self, s: &Session, to: i64, text: &str) -> Result<(), &'static str> {
+        let mut players = self.lock();
+        let name = |e: Option<&Entry>| {
+            e.and_then(|e| e.shown.as_ref())
+                .map(|sh| sh.me.name.clone())
+        };
+        let Some(me) = name(players.get(&s.char_id).filter(|e| e.token == s.token)) else {
+            return Err("Chưa vào game");
+        };
+        let Some(them) = name(players.get(&to)) else {
+            return Err(friends::NOT_ONLINE);
+        };
+        let b = whisper_body(s.char_id, &me, to, &them, text);
+        for id in [to, s.char_id] {
+            if let Some(e) = players.get_mut(&id) {
+                push(e, None, s2c::WHISPER, &b);
+            }
+        }
+        Ok(())
     }
 
     fn say(&self, s: &Session, channel: Channel, text: &str) {
@@ -567,6 +600,33 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     }
     shared.presence.say(s, channel, &text);
     Ok(())
+}
+
+/// Chat riêng (`docs/rules/friends.md`): làm sạch như chat, giới hạn tần suất như kênh bản đồ.
+pub(crate) async fn whisper<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    to: i64,
+    text: &str,
+) -> Result<(), String> {
+    let Some(s) = conn.session.as_mut() else {
+        return fail(w, "Chưa vào game").await;
+    };
+    if to == s.char_id {
+        return notice(w, friends::WHISPER_SELF).await;
+    }
+    let text = match chat::clean(text) {
+        Ok(t) => t,
+        Err(e) => return notice(w, &e).await,
+    };
+    if !s.whisper_chat.allow(Instant::now()) {
+        return notice(w, chat::TOO_FAST).await;
+    }
+    match shared.presence.whisper(s, to, &text) {
+        Ok(()) => Ok(()),
+        Err(e) => notice(w, e).await,
+    }
 }
 
 #[cfg(test)]

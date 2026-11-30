@@ -2,7 +2,7 @@
 
 Điểm danh tháng, Quà thăng cấp, Quà online và chấm đỏ của nút Phúc lợi. Luật thuần ở `crates/core/src/welfare/`, gói ở `crates/server/src/handlers/welfare.rs` và `crates/server/src/packets/welfare/`, cấu hình ở bảng `[welfare]` của `data/world.toml`, bảng `character_welfare` (migration 0015).
 
-Theo game gốc: phiên **PL1** (20/11, game 1.1.0, akaito cấp 54) trong [18-players-checkin](../../../docs/app/events/18-players-checkin.md#điểm-danh), bản bot ở [Phúc lợi bằng Node.js](../../../docs/integration/nodejs/welfare.md) và [Phúc lợi của app](../../../docs/integration/rust/features.md#phúc-lợi). Các tab khác của Phúc lợi gốc (Tri ân, Mua chung, Giftcode, Nạp đầu) chưa làm.
+Theo game gốc: phiên **PL1** (20/11, game 1.1.0, akaito cấp 54) trong [18-players-checkin](../../../docs/app/events/18-players-checkin.md#điểm-danh), bản bot ở [Phúc lợi bằng Node.js](../../../docs/integration/nodejs/welfare.md) và [Phúc lợi của app](../../../docs/integration/rust/features.md#phúc-lợi). Tab Giftcode ở [Mã quà tặng](giftcode.md). Các tab khác của Phúc lợi gốc (Tri ân, Mua chung, Nạp đầu) chưa làm.
 
 Nhãn: **[Đo]** đo trên game gốc, **[Suy luận]** suy ra từ số đo, **[Đoán]** project tự chọn.
 
@@ -99,5 +99,5 @@ Không khai `[welfare]` thì Phúc lợi tắt: không có chấm đỏ, điểm
 
 ## Chưa làm
 
-- Các tab Tri ân, Mua chung, Giftcode (mã quà tặng), Nạp đầu; trò lật hình may mắn dùng Vé may mắn.
+- Các tab Tri ân, Mua chung, Nạp đầu; trò lật hình may mắn dùng Vé may mắn.
 - Đo trên game gốc: câu khi túi đầy lúc điểm danh hay nhận mốc, câu khi nhận một mốc đã nhận hay chưa đủ, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ có bật cho quà thăng cấp hay mốc tháng không.

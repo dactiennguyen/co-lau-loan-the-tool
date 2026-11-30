@@ -53,6 +53,8 @@ pub mod c2s {
     pub const WELFARE_OPEN: u16 = 120;
     pub const WELFARE_CHECK_IN: u16 = 121;
     pub const WELFARE_CLAIM: u16 = 122;
+    /// Mã quà tặng (`docs/rules/giftcode.md`; tab Giftcode của Phúc lợi): `str mã`. Dùng được trong trận.
+    pub const GIFT_CODE: u16 = 123;
     /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
     pub const RANKING_OPEN: u16 = 130;
     pub const RANKING_TAB: u16 = 131;
@@ -64,6 +66,12 @@ pub mod c2s {
     /// Chế tạo ở Pháp sư (`docs/rules/craft.md`): hỏi bảng công thức (rỗng); chế `u16 mã, u16 số lần (0 là hết)`.
     pub const CRAFT_LIST: u16 = 160;
     pub const CRAFT: u16 = 161;
+    /// Bạn bè và chat riêng (`docs/rules/friends.md`): danh sách (rỗng); thêm, xoá `u64 mã nhân vật`;
+    /// chat riêng `u64 mã người nhận, str chữ`. Dùng được trong trận.
+    pub const FRIEND_LIST: u16 = 170;
+    pub const FRIEND_ADD: u16 = 171;
+    pub const FRIEND_REMOVE: u16 = 172;
+    pub const WHISPER: u16 = 173;
 }
 
 pub mod s2c {
@@ -128,6 +136,8 @@ pub mod s2c {
     pub const WELFARE_INFO: u16 = 120;
     pub const WELFARE_RESULT: u16 = 121;
     pub const WELFARE_DOTS: u16 = 122;
+    /// Kết quả nhập mã quà tặng: `u8 được, str lời` (như `s2c/1223`).
+    pub const GIFT_CODE_RESULT: u16 = 123;
     /// Bảng xếp hạng: danh sách tab, một tab (top 100 và dòng của mình).
     pub const RANKING_TABS: u16 = 130;
     pub const RANKING_LIST: u16 = 131;
@@ -141,5 +151,8 @@ pub mod s2c {
     /// Chế tạo: bảng công thức, kết quả một lần chế.
     pub const CRAFT_LIST: u16 = 160;
     pub const CRAFT_RESULT: u16 = 161;
+    /// Bạn bè: danh sách; một tin chat riêng (người nhận và người gửi cùng nhận).
+    pub const FRIENDS: u16 = 170;
+    pub const WHISPER: u16 = 171;
     pub const ERROR: u16 = 255;
 }
