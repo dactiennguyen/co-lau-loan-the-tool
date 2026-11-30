@@ -286,7 +286,7 @@ namespace Games.Dev
             return "Đã nhận quà";
         }
 
-        static HudState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left)
+        static HudState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left, int plus = 0)
         {
             ItemDef d = Cat.Get(id);
             return new HudState.MarketItem
@@ -298,6 +298,8 @@ namespace Games.Dev
                 Price = price,
                 Quantity = quantity,
                 Quality = quality,
+                Plus = plus,
+                Uuid = plus > 0 ? "mock-sale-" + id + "-" + seller : "",
                 TimeLeft = left
             };
         }
@@ -310,14 +312,14 @@ namespace Games.Dev
                 s.MarketCategories.Add(new HudState.MarketCategory { Id = s.MarketCategories.Count, Name = c.Item1, Count = c.Item2 });
             s.MarketCategoryIndex = 0; s.MarketPage = 1; s.MarketPages = 3;
             s.MarketItems.Clear();
-            s.MarketItems.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút"));
-            s.MarketItems.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút"));
+            s.MarketItems.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút", 13));
+            s.MarketItems.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút", 7));
             s.MarketItems.Add(Sale(283, "NguoiChoiC", 240000, 1, 1, "18 giờ 45 phút"));
             s.MarketItems.Add(Sale(278, "NguoiChoiD", 300000, 1, 1, "9 giờ 30 phút"));
-            s.MarketItems.Add(Sale(282, "NguoiChoiE", 4500000, 1, 3, "5 giờ 41 phút"));
+            s.MarketItems.Add(Sale(282, "NguoiChoiE", 4500000, 1, 3, "5 giờ 41 phút", 16));
             s.MarketItems.Add(Sale(419, "NguoiChoiF", 250000, 99, 0, "1 giờ 3 phút"));
             s.MarketSelling.Clear();
-            s.MarketSelling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút"));
+            s.MarketSelling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút", 3));
             s.MarketSelling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
         }
 

@@ -12,7 +12,7 @@ namespace Games.UI.Screens
 
         public sealed class MarketItem
         {
-            public int ItemId, Icon = -1, Price, Quantity = 1, Quality;
+            public int ItemId, Icon = -1, Price, Quantity = 1, Quality, Plus;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";
         }

@@ -60,7 +60,7 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-item-phone":
-                    hud.State.Equipped[4] = new Games.Core.Items.ItemStack { ItemId = 286, Element = 2, Plus = 6, Quality = 1, Durability = 34, Locked = true }
+                    hud.State.Equipped[4] = new Games.Core.Items.ItemStack { ItemId = 286, Element = 2, Plus = 6, Quality = 1, Durability = 34, Locked = true, Uid = "mock-phone-286" }
                         .Stat(5, 62).Stat(2, 41).Stat(3, 39);
                     app.Character.level = 121;
                     hud.Open("self");

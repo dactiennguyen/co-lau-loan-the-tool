@@ -21,8 +21,6 @@ namespace Games.Core.Items
         public string Uid = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
-        public string PhaseKey => string.IsNullOrEmpty(Uid) ? ItemId.ToString(CultureInfo.InvariantCulture) : Uid;
-
         public ItemStack Clone()
         {
             var c = (ItemStack)MemberwiseClone();

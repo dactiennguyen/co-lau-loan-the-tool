@@ -93,7 +93,8 @@ namespace Games.UI.Screens
             var frames = new Sprite[SlotFxSpec.CometFrames];
             for (int i = 0; i < frames.Length; i++)
             {
-                frames[i] = Sprite.Create(src.texture, new Rect(r.x, r.y + r.height - h * (i + 1), r.width, h), new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
+                frames[i] = Sprite.Create(src.texture, new Rect(r.x, r.y + SlotFx.CometFrameBottom(i, r.height), r.width, h), new Vector2(0.5f, 0.5f),
+                    src.pixelsPerUnit);
                 frames[i].name = src.name + "#" + i;
             }
             _cometSource = src;

@@ -1101,7 +1101,7 @@ UiMock: kịch bản `mock-world`, `mock-world-male`, `mock-self`, `mock-item`, 
 | Số ô khoá | luôn là phần còn lại của hàng cuối: n = 42 → 5 hàng, 8 ô khoá; n chia hết cho 10 → thêm cả một hàng khoá | suy từ công thức trên |
 | Chỗ lưới | ScrollPane (378,1; 76,7) 575 × 353, `sqck` (392; 90,9) 547 × 325 (treewalk `t-self.log`). Ô (0, 0) ở (315,1; 93,6) tính từ góc trên-trái khung (875 × 489 tại 101; 0,1): lưới 498 rộng nằm giữa `sqck` (lề 24), ô cách đỉnh hàng 2 | treewalk + Frida [Đo] |
 | Tỉ lệ thu | gốc Dialog Bản thân 1079 rộng, thu 1068/1079 = 0,9898 cho vừa stage; các số trên là số trước khi thu | treewalk (mục "Bố cục đọc lúc chạy") |
-| Dấu chọn | ô đang chọn (`sqck.j` ≥ 0): `sqck.a12` gọi `sqbv.draw(Batch, …, 48, …)` vẽ 4 góc `slot-focus` có chuyển động | trace `sqck.a12`, `sqbv.draw` [Đo code; công thức chuyển động Còn mở] |
+| Dấu chọn | ô đang chọn (`sqck.j` ≥ 0): `sqck.a12` gọi `sqbv.draw(Batch, …, 48, …)` vẽ 4 góc `slot-focus`, nhảy ra 3 rồi về mỗi 5 tick (xem "Dấu chọn ô" dưới mục viền động) | trace `sqck.a12`, `sqbv.draw`, `sqbz.a` [Đo code; số nguồn ảnh Còn mở] |
 
 ### Ô trang bị (`sqp`)
 
@@ -1138,7 +1138,7 @@ Không có trong code ô: nền theo phẩm chất, dấu hệ, dấu "mới", d
 |---|---|---|
 | `d` bậc theo cấp 0…16 | 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 | [Đo code] |
 | `e` số sao chổi theo cấp 0…16 | 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 3, 4, 3, 4 | [Đo code] |
-| `f` quầng theo bậc 1…5 | `slotfx_glow_t1` … `t4`, bậc 5 là chuỗi chưa tra được tên (có file `slotfx_glow_t5.png`) → `sqh.ag[bậc]` | [Đo code] |
+| `f` quầng theo bậc 1…5 | `slotfx_glow_t1` … `slotfx_glow_t5` → `sqh.ag[bậc]`. Chuỗi bậc 5 (pool 0x3a37f17) nạp trong bảng chuỗi của `sqe` (`register_methods` 0x1d554e0), ngay sau `t4` | [Đo code] |
 | `g` khung theo bậc 1…5 | `slotfx_frame_t1` … `slotfx_frame_t5` → `sqh.ah[bậc]` | [Đo code] |
 | màu khung (ảnh) | bậc 1 xanh lá, 2 xanh dương, 3 tím, 4 cam, 5 đỏ (màu nằm trong ảnh) | ảnh `GameAssets/unclassified/slotfx_*` |
 | `j` màu sao chổi (r, g, b, a) bậc 1…5 | (0,8863; 1; 0,8078; 0,85), (0,8078; 0,949; 1; 0,9), (0,9882; 0,8549; 1; 1), (1; 0,9647; 0,7843; 1), (1; 0,9333; 0,7608; 1) | clinit; Frida bậc 2 = (0,8078; 0,949; 1; 0,9) [Đo code + Frida] |
@@ -1149,17 +1149,40 @@ Không có trong code ô: nền theo phẩm chất, dấu hệ, dấu "mới", d
 | `o[48]` x tia (tỉ lệ cạnh) | 0,1574 0,2245 0,2916 0,3587 0,4258 0,4929 0,56 0,6271 0,6942 0,7613 0,8284 0,8914, 0,919 × 11, 0,9014 0,8426 0,7755 0,7084 0,6413 0,5742 0,5071 0,44 0,3729 0,3058 0,2387 0,1716 0,1086, 0,081 × 11, 0,0986 | [Đo code] |
 | `p[48]` y tia | 0,081 × 11, 0,0986, 0,1574 … 0,8284 (bước 0,0671), 0,8914, 0,919 × 11, 0,9014 0,8426 … 0,1716 0,1086 | [Đo code] |
 
-Cách vẽ (`sqd.a15`), S = `sqj.d` của quầng = **54** [Frida], vùng vẽ (gx, gy) = (x + (48 − S)/2, y + (48 − S)/2) = (x − 3, y − 3) (`sqd.a10` 0x1d41594 = x + (48 − w) × 0,5):
+Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [Frida]. Vùng vẽ (gx, gy) = (x + (48 − S)/2, y + (48 − S)/2) = (x − 3, y − 3); `sqd.a10` 0x1d41594 = x + (48 − w) × 0,5 [Đo code]:
 
-1. Bước t = (`sqfr.c` + pha) mod 48 (`sqd.a3` 0x1d4033c). `sqfr.c` tăng mỗi tick 40 ms (Frida 30/11, `character-sprites.md`), nên 25 bước/giây, một vòng 1,92 giây. Frida 30/11 thấy `sqfr.c` tăng 2 mỗi khung ở 14…23 FPS.
-2. Pha của từng món = `sqd.a8(uuid, món)` (hashCode của chuỗi uuid), `sqd.e9` = (h & 0x7fffffff) mod 48. Frida: sáu món đang mặc có pha 30, 8, 15, 4, 16, 38, nên sao chổi các ô lệch nhau. [Đo code + Frida; nhánh khi uuid rỗng Còn mở]
-3. Quầng: `setColor(r, g, b, a × nhịp)` với (r, g, b, a) là màu Batch, nhịp = `sqd.a7(bậc, t)` = `l[bậc]` ? `m[t]` : 1; `draw(slotfx_glow_t<bậc>, gx, gy, 54, 54)`. Frida bậc 2: màu (1, 1, 1, 1). [Đo code + Frida]
-4. Khung: trả màu Batch, `draw(slotfx_frame_t<bậc>, gx, gy, 54, 54)`. [Đo code + Frida]
-5. Sao chổi, cho i = 0 … số − 1: bước riêng s = (t + i × 48 / số) mod 48 (`sqd.a4`); khung ảnh `slotfx_comet` thứ s mod 12 (`sqd.c5`; ảnh 36 × 432 gốc = 12 khung 36 × 36); góc quay (s / 12) × −90 độ (`sqd.d6`, hằng 0xc2b40000 = −90); màu Batch × `j[bậc]`; `draw(vùng, gx, gy, 27, 27, 54, 54, 1, 1, góc)` (gốc quay giữa ô). Frida bậc 2, hai sao chổi: góc 0 / −180, −90 / −270. [Đo code + Frida]
-6. Tia lấp lánh, cho i = 0 … số − 1, cùng bước s: màu Batch × `k[bậc]`, alpha × `n[s]`; chỗ (gx + `o[s]` × 54 − 6, gy + (1 − `p[s]`) × 54 − 6), cỡ 12 × 12 (`sqd.a11`, `sqd.b12`, nửa cỡ 6 trừ ở 0x1d484e4); ảnh `slotfx_glint` (`sqh.aj`). Frida: (156,86; 419,63) với gx = 129, s cho `o` = 0,6271, `p` = 0,081. [Đo code + Frida]
-7. Trả màu cũ (`setPackedColor`). Không đổi cách hoà màu (không có `setBlendFunction`): hoà thường.
+1. **Bước.** t = `?.b(sqfr.c + pha, 48)` (`sqd.a3` 0x1d4033c gọi một hàm tĩnh `b(JJ)J`, tên lớp bị giấu; `sqfr.c` là số dương nên ra như mod 48). `sqfr.c` tăng mỗi tick 40 ms (Frida 30/11, `character-sprites.md`), nên 25 bước/giây, một vòng 1,92 giây. Bản ghi Frida 30/11 thấy `sqfr.c` tăng 2 mỗi khung (189817, 189819 …) khi đang hook.
+2. **Pha.** `sqd.a8(uuid, món)` 0x1d40d20: uuid null hay rỗng (`isEmpty`) thì h = `System.identityHashCode(món)` (chuỗi pool `identityHashCode` / `(Ljava/lang/Object;)I` tra lúc chạy ở 0x1d41388); không thì h = `uuid.hashCode()`. Rồi `sqd.e(h)` 0x1d41500 = (h & 0x7fffffff) mod 48. Frida: sáu món đang mặc có pha 30, 8, 15, 4, 16, 38. [Đo code + Frida]
+3. **Quầng.** Lưu màu Batch vào `sqd.e` (`e.set(getColor())`); `setColor(r, g, b, a × nhịp)`, nhịp = `sqd.a7(bậc, t)` = `l[bậc]` ? `m[t]` : 1 (nhịp dùng t chung, không dùng bước riêng của sao chổi); `draw(Texture glow_t<bậc>, gx, gy, 54, 54)`, cả ảnh. Frida bậc 2: màu (1, 1, 1, 1). [Đo code + Frida]
+4. **Khung.** `setColor(sqd.e)` (trả màu Batch); `draw(Texture frame_t<bậc>, gx, gy, 54, 54)`. [Đo code + Frida]
+5. **Sao chổi**, một vòng riêng cho i = 0 … số − 1: bước riêng s = (t + i × 48 / số) mod 48 (`sqd.a4`). `setColor(r × j0, g × j1, b × j2, a × j3)` (màu Batch nhân `j[bậc]`). Vùng ảnh = `sqd.d.a(s mod 12)` (`sqd.c5` 0x1d406c8; `sqd.d` là `sqm` dựng từ `sqh.ai`). `draw(vùng, gx, gy, 27, 27, 54, 54, 1, 1, góc)`: gốc quay (27, 27) là tâm ô, tỉ lệ 1, góc = (s / 12, chia nguyên) × −90 (`sqd.d6` 0x1d40760, hằng 0xc2b40000). libGDX quay ngược chiều kim đồng hồ khi góc dương, y lên, nên mỗi 12 bước sao chổi sang cạnh kế theo **chiều kim đồng hồ** (trên → phải → dưới → trái). [Đo code + Frida]
+6. **Cắt dải `slotfx_comet`** (`sqm.a3` 0x1e36ea8, chạy lần đầu): w = `getWidth()` của texture, số khung = `sqh.c(w, h)`; khung i = `new TextureRegion(tex, 0, i × w, w, w)` (vòng lặp 0x1e37ff0…0x1e38efc, y += w), tức **khung 0 ở trên cùng, đi xuống** (toạ độ texture libGDX tính từ đỉnh). `sqm` còn giữ một bộ lật ngang (`d[]`, `flip`) nhưng `sqd` chỉ gọi `a(int)` lấy bộ thường. Trong ảnh, đầu sao chổi chạy dọc cạnh trên từ góc trái (khung 0) sang góc phải (khung 11). [Đo code]
+7. **Tia lấp lánh**, vòng thứ hai cho i = 0 … số − 1, cùng bước s: `setColor(r × k0, g × k1, b × k2, a × k3 × n[s])`; `draw(Texture slotfx_glint, gx + o[s] × 54 − g/2, gy + (1 − p[s]) × 54 − g/2, g, g)`, g = (float) `sqj.d` của TierImage glint (0x1d472d8) = **12** [Frida]. Tia chạy theo đầu sao chổi: s 0…11 cạnh trên trái → phải, 12…23 cạnh phải xuống, … [Đo code + Frida]
+8. `setPackedColor(màu cũ)`.
 
-Ảnh `slotfx_*` có trong `games/Assets/GameAssets/unclassified` (bản 108 px, gấp 3 cỡ gốc 36; glint 24 px gốc 8). Vẽ ra: quầng, khung, sao chổi 54 × 54; tia 12 × 12 [Frida].
+**Thứ tự** (bản ghi Frida 30/11): quầng, khung, mọi sao chổi, rồi mọi tia; không xen kẽ. Cả viền vẽ **trên icon** và **dưới** tim vỡ, ổ khoá, "+N", số lượng (thứ tự trong `sqf.a11`, bảng trên).
+
+**Hoà màu:** thường (`GL_SRC_ALPHA`, `GL_ONE_MINUS_SRC_ALPHA`), shader mặc định. `sqd.a13`, `sqd.a15`, `sqf.a11` không gọi `setBlendFunction` hay `setShader` (danh sách JNI đầy đủ). Trong cả thư viện chỉ có hai hàm gọi `setBlendFunction`: `com.mh.sqmw.a(Batch, ShapeRenderer)` 0x13c5d90, hàm này đặt lại Batch về `setColor(1,1,1,1)`, `setShader(null)`, `setBlendFunction(0x302, 0x303)`, và `com.mh.af.sqg` (không nằm trên đường vẽ ô). `SpriteBatch` của APK mặc định đúng cặp đó (jadx). Không có lớp cộng sáng (additive). Unity UI mặc định cũng hoà SrcAlpha/OneMinusSrcAlpha, dự án ở Gamma, nên không cần material riêng. [Đo code]
+
+**Cỡ:** S và g là `sqj.d` của TierImage, `sqj.e2` 0x1e060dc chọn `sqh.a(cờ, sqc.b, số tính từ ảnh)` (`sqh.a(Z,I,I)` = cờ ? i2 : i3, 0x1d643c4). `sqc` gốc: `slotfx_comet` 36 × 432, `slotfx_glint` 8 × 8 (`images.js`), vẽ 54 và 12. Ảnh `GameAssets/unclassified/slotfx_*` là bản 108 px (glint 24 px), gấp 2 cỡ vẽ, dải sao chổi 108 × 1296 = 12 khung 108.
+
+**Bậc 1…5, cấp 1…16:** cùng một đường vẽ. Bậc chỉ đổi ảnh quầng/khung, màu `j`, `k`, nhịp quầng (`l`: chỉ bậc 4, 5). Cấp chỉ đổi số sao chổi (`e`). Cấp 13…16 không có gì thêm: `sqd.a15` chỉ có bốn loại `draw` nói trên (danh sách JNI đầy đủ), `sqd.a13` không vẽ gì. Không có gì chạy theo thời gian ngoài vòng 48 bước. Cấp 0 hay ≥ 17 không vẽ.
+
+**Đối chiếu lại bản ghi Frida 30/11** (`probe1.json`, 24 lần vẽ ô, 48 sao chổi, bậc 2): góc quay, chỗ sao chổi (gx, gy, 27, 27, 54, 54, 1, 1), chỗ và cỡ tia (12), quầng/khung (gx, gy, 54, 54) khớp công thức trên 48/48; độ đục tia khớp 46/48 (hai lệnh `setColor` bị rơi do giới hạn bộ đệm của probe). Test `Comets_and_glints_match_the_live_draw_calls_of_30_11` giữ 12 bản ghi.
+
+**Nơi vẽ viền** (người gọi `sqd`) [Đo code, `strref.py`]:
+- `com.mh.s.sqf.a(Batch, x, y)`: túi (`sqck`), ô trang bị (`sqp`), bảng chi tiết, quà thư (thư đã nhận vẽ với màu Batch alpha 0,4 nên viền cũng mờ theo).
+- `com.mh.s.sqq.a(Batch, I, I)` 0x1ee2f54: ô món trong **Chợ trời** (`com.g.e.sqdi`). Vẽ icon (`sqg.a`), rồi `sqd.a13(x, y, sqq.x, sqd.a8(sqq.t, sqq))`, rồi "+" + `sqq.x` màu GOLD.
+- `sqd.a(Batch, F, F, I, F, F)` (`a16` 0x1d48b28): chỉ quầng + khung, không sao chổi/tia; cỡ = `sqj.d` × tham số thứ 5, thoát khi tham số thứ 6 ≤ 0, alpha nhân theo tham số thứ 6 (chi tiết còn mở). Chỉ `com.g.h.sqbn.a` / `sqbo.a` gọi, tức cửa sổ `com.g.h.sqbm` ("Cấp kế tiếp", nâng cấp). Remake chưa có cửa sổ này.
+- `sqd.a(sql, I, I, I, I)` (`a14` 0x1d42248, bản J2ME): gọi lại `a13`; chưa tra ai gọi.
+
+#### Dấu chọn ô (`com.g.t.sqbv`, đọc tĩnh một phần)
+
+`sqck.a12` gọi `sqbv.draw(Batch, x, y, 48, 48, alpha, kẹp trái, kẹp dưới, kẹp phải, kẹp trên)`, khung kẹp là hộp của widget lưới (`getX`, `getY`, `getX + getWidth`, `getY + getHeight`). Trong `draw` (0x37577c0) [Đo code]:
+- lệch = `sqbz.a(−3)` = `sqbz.a(sqfr.c, −3)` (0x375a5b8): **−3 khi (sqfr.c / 5) lẻ, 0 khi chẵn**, tức 4 góc nhảy ra 3 rồi về chỗ cũ, đổi mỗi 5 tick (200 ms).
+- trái = max((int) x + lệch, ceil(kẹp trái)) (`sqbv.a1`); phải = min((int)(x + w) − (12 + lệch), floor(kẹp phải) − 12) (`sqbv.a2`); dưới, trên tính như vậy theo y, h.
+- `setColor(1, 1, 1, alpha)`; bốn lần `sql.b(Batch, tex slot-focus, srcX, srcY, 10, 10, 0, X, Y, 12, 12, 0)`: góc trên-trái nguồn (0, 0) ở (trái, trên), góc trên-phải nguồn (A − 10, 0) ở (phải, trên), dưới-trái (0, B − 10) ở (trái, dưới), dưới-phải (A − 10, B − 10) ở (phải, dưới); `setPackedColor`.
+- Còn mở: A (qua `sqbv.a3` → `sqh.c(12, ?, ?)`) và B (`getHeight`) tính theo pixel texture hay đơn vị gốc; cách `sql.b` (0x258e128) đổi src thành `TextureRegion`; alpha truyền vào. Remake chưa vẽ dấu chọn; chưa làm vì các số này cần một lần đọc sống.
 
 ### Khác với remake (ảnh UiMock 30/11)
 
@@ -1172,17 +1195,23 @@ Cách vẽ (`sqd.a15`), S = `sqj.d` của quầng = **54** [Frida], vùng vẽ (
 | Số hàng túi | luôn 5 × 10 | n / 10 + 1 hàng, ô ≥ n khoá, thừa thì cuộn | `BagPage`, `HudSelfSpec.Bag.Rows` |
 | Ổ khoá | `LockRect` (3, 1, 10, 12) | (3, 3, 10, 12): cách mép trên 3 | `Specs/HudItemInfoSpec.cs` `Slot.LockRect` |
 | Chữ góc | "+N" chỉ cho trang bị; số lượng chỉ khi không có "+N"; số có dấu chấm (`Dots`); cách đáy 1 | "+N" khi `plus` ≥ 1 với mọi món; số lượng khi `stack` > 1 và số > 0, hai thứ độc lập; cách phải 3, cách đáy 3, hộp 17 | `HudWindows.ItemSlot`, `HudListSpec.ItemCell.QuantityInsetY` |
-| Viền động | không có | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên); ảnh +6 ra khung xanh dương, hai sao chổi | thêm vào `HudWindows.ItemSlot` (một thành phần mới, ảnh `unclassified/slotfx_*`) |
+| Viền động | đã có (`ItemSlotFx`, `SlotFx`, `SlotFxSpec`) | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên) | khớp; so ảnh máy +6 ngày 30/11 |
+| Pha khi uuid rỗng | băm chuỗi mã món (đoán) | `System.identityHashCode(món)` | `SlotFx.Phase(uid, món)` dùng `RuntimeHelpers.GetHashCode` (đã sửa 30/11) |
+| Chợ trời | ô món không có viền, không "+N" | viền + "+N" GOLD (`sqq.a`) | `MarketItem.Plus`, `ItemCell(..., plus, phase)` (đã sửa 30/11) |
+| Cửa sổ nâng cấp (`sqbm`, `sqd.a16`) | không có cửa sổ | quầng + khung có tỉ lệ, alpha | chưa làm (chưa có cửa sổ) |
+| Dấu chọn ô (`sqbv`) | không có | 4 góc `slot-focus` nhảy ±3 mỗi 200 ms | chưa làm (Còn mở) |
 | Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
 | Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon) | không sửa |
 | Thứ tự 10 ô | `Left` {0, 1, 8, 2, 3}, `Right` {4, 5, 9, 6, 7} (chỉ số ảnh chờ) | khớp `sqp.h` | không sửa |
 
 ### Còn mở (ô vật phẩm)
 
+- **Đọc sống lần hai chưa làm** (30/11: game đang ở màn đánh với hộp "Mất kết nối với máy chủ!", rồi lead dừng mọi việc trên máy). Đã viết sẵn `captures/items-2026-11-30/fxprobe.js` + `fxdrive.py` (CModule, không Java): ghi `sqd.a3/a13/a15/a16`, các lệnh JNI vẽ từ `sqd`, `sqf.a11`, `sqbv.draw`, `sql.b`, và các lệnh GL ngay sau đó (`glBlendFuncSeparate`, `glUseProgram`, `glBindTexture`, `glDrawElements`, 1024 byte đầu của `glBufferData`: đỉnh, màu, UV của từng hình). Lần chạy đó sẽ xác nhận sống: hoà màu, UV khung sao chổi, và số của dấu chọn ô. Chưa quay `screenrecord`.
+- **Bậc 1, 3, 4, 5 chưa thấy sống**: máy chỉ có đồ +6 (bậc 2). Các bậc khác theo bảng `sqe` đọc tĩnh.
+- **Dấu chọn ô** (`sqbv`): xem mục trên (A, B, `sql.b`, alpha).
+- **`sqd.a16`**: thứ tự tham số và hàm kẹp alpha (gọi một hàm 2 tham số với (1,0, f5) ở 0x1d4ac1c, chưa tra tên); chỗ vẽ. Chưa cần vì remake chưa có cửa sổ `sqbm`.
+- **`sqd.a14`** (bản `sql`): chưa tra ai gọi.
+- **Lớp của hàm mod trong `sqd.a3`** (`b(JJ)J`, tên lớp bị giấu).
 - **Hệ số d của icon** (`com.mh.q.sqf.d`, cỡ vẽ = cỡ ảnh / d): chưa đọc sống. Ảnh máy cho icon phủ kín ô 48 (ảnh 96 px).
 - **Định dạng số lượng ≥ 1000**: `sqw.b` gọi một hàm tĩnh chưa tra tên (cclasses 16, cmethods 32 của `sqw`); máy chỉ có số ≤ 999. Remake đang viết dấu chấm.
-- **Thứ tự khung trong `slotfx_comet`**: `sqm.a(int)` trả vùng thứ i, chưa đọc cách `sqm` cắt dải (giả định trên-xuống chưa kiểm).
-- **Dấu chọn ô** (`sqbv.draw`, `slot-focus` 4 góc): công thức chuyển động đi qua các hàm double (`sqbv.a1/a2`), chưa đọc.
-- **Pha khi uuid rỗng** trong `sqd.a8`: có nhánh `isEmpty`, hàm thay thế chưa tra tên.
 - **Tên trường của bản ghi**: `sqf.q` = cường hoá đã chắc (Frida: sáu món +6 đều cho cấp 6, khớp `character-sprites.md`). `sqf.r` (độ bền), `sqf.s` (số lượng), `sqf.t` (cờ khoá: lock khi false), `sqr.k` (xếp chồng), `sqr.l` (độ bền tối đa) theo thứ tự bản ghi `s2c/9`; hàm đọc bản ghi chưa tìm ra để đối chiếu (`sqf.a(sqm, sqa)` 0x1e89ce0 chỉ đọc 4 byte + short).
-- Tên chuỗi `sqe.f[5]` (quầng bậc 5): trace không tra được, file `slotfx_glow_t5.png` có sẵn.

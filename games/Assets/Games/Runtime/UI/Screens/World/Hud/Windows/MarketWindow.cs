@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -147,7 +148,8 @@ namespace Games.UI.Screens
                 HudState.MarketItem it = items[i];
                 Image row = Card(rows, "Item " + i, HudCommonSpec.RowCard, i % cols == 0 ? MarketSpec.List.LeftX : MarketSpec.List.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), MarketSpec.List.CardW, MarketSpec.List.CardH);
-                ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize);
+                ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, false, MarketSpec.List.CellX, MarketSpec.List.CellY, MarketSpec.List.CellSize,
+                    it.Plus, SlotFx.Phase(it.Uuid, it));
                 Label(row.transform, "Name", it.Name, MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
                 Text price = Label(row.transform, "Price", "Giá: " + Dots(it.Price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
                     MarketSpec.List.Price);

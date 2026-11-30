@@ -193,7 +193,8 @@ namespace Games.UI.Screens
 
         static string NoTags(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("<", "<​");
 
-        static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool locked, float x, float y, float size)
+        static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool locked, float x, float y, float size,
+            int plus = 0, int phase = 0)
         {
             Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
             if (icon >= 0)
@@ -202,6 +203,9 @@ namespace Games.UI.Screens
             else
                 Hu.Para(cell.transform, "Name", label, ListSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, ListSpec.ItemCell.NamePad,
                     ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad);
+            float k = size / InfoSpec.Slot.Base;
+            ItemSlotFx.Attach(cell.rectTransform, plus, phase, k);
+            if (ItemSlotRules.ShowPlus(plus)) Corner(cell.transform, "Plus", "+" + plus, PlusInk, size, k);
             if (quantity > 1)
                 Hu.Txt(cell.transform, "Qty", Dots(quantity), ListSpec.ItemCell.QuantitySize, Color.white, true, TextAnchor.LowerRight, 0, 0,
                     size - ListSpec.ItemCell.QuantityInsetX, size - ListSpec.ItemCell.QuantityInsetY, Edge.TL, HudFontSpec.Outline, Color.black);
@@ -237,7 +241,7 @@ namespace Games.UI.Screens
                     HudListSpec.ItemCell.NamePad, HudListSpec.ItemCell.NamePad, size - HudListSpec.ItemCell.NamePad * 2, size - HudListSpec.ItemCell.NamePad * 2);
             }
             float k = size / InfoSpec.Slot.Base;
-            ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.PhaseKey), k);
+            ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
             if (ItemSlotRules.Broken(it.Durability, d?.durability ?? 0))
                 Hu.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Games.Core.Specs;
 
 namespace Games.Core.Art
@@ -17,6 +18,8 @@ namespace Games.Core.Art
         public static int CometStep(int step, int index, int count) => (step + index * SlotFxSpec.Steps / count) % SlotFxSpec.Steps;
 
         public static int CometFrame(int s) => s % SlotFxSpec.CometFrames;
+
+        public static float CometFrameBottom(int frame, float sheetHeight) => sheetHeight - (frame + 1) * sheetHeight / SlotFxSpec.CometFrames;
 
         public static float CometAngle(int s) => s / SlotFxSpec.CometFrames * SlotFxSpec.QuarterTurn;
 
@@ -38,6 +41,9 @@ namespace Games.Core.Art
             return h;
         }
 
-        public static int Phase(string key) => (JavaHash(key) & 0x7fffffff) % SlotFxSpec.Steps;
+        public static int Phase(int hash) => (hash & 0x7fffffff) % SlotFxSpec.Steps;
+
+        public static int Phase(string uid, object owner) =>
+            Phase(string.IsNullOrEmpty(uid) ? RuntimeHelpers.GetHashCode(owner) : JavaHash(uid));
     }
 }

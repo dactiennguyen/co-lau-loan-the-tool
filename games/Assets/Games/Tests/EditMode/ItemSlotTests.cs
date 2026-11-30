@@ -81,14 +81,59 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Phase_is_the_java_string_hash_mod_48()
+        public void Phase_is_the_uuid_java_hash_or_the_object_identity_hash_mod_48()
         {
             Assert.AreEqual(96354, SlotFx.JavaHash("abc"));
             Assert.AreEqual(0, SlotFx.JavaHash(""));
-            Assert.AreEqual(96354 % 48, SlotFx.Phase("abc"));
-            Assert.AreEqual((SlotFx.JavaHash("286") & 0x7fffffff) % 48, SlotFx.Phase(new ItemStack { ItemId = 286 }.PhaseKey));
-            Assert.AreEqual(SlotFx.Phase("u-1"), SlotFx.Phase(new ItemStack { ItemId = 286, Uid = "u-1" }.PhaseKey));
-            for (int i = 0; i < 200; i++) Assert.That(SlotFx.Phase("item-uuid-" + i), Is.InRange(0, SlotFxSpec.Steps - 1));
+            Assert.AreEqual(96354 % 48, SlotFx.Phase("abc", null));
+            var it = new ItemStack { ItemId = 286, Uid = "u-1" };
+            Assert.AreEqual((SlotFx.JavaHash("u-1") & 0x7fffffff) % 48, SlotFx.Phase(it.Uid, it));
+            var bare = new ItemStack { ItemId = 286 };
+            int identity = (System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(bare) & 0x7fffffff) % 48;
+            Assert.AreEqual(identity, SlotFx.Phase(bare.Uid, bare));
+            Assert.AreEqual(identity, SlotFx.Phase(null, bare));
+            Assert.AreEqual(SlotFx.Phase(bare.Uid, bare), SlotFx.Phase(bare.Uid, bare));
+            for (int i = 0; i < 200; i++) Assert.That(SlotFx.Phase("item-uuid-" + i, null), Is.InRange(0, SlotFxSpec.Steps - 1));
+            Assert.That(SlotFx.Phase(int.MinValue), Is.InRange(0, SlotFxSpec.Steps - 1));
+        }
+
+        [Test]
+        public void Comet_frames_are_cut_top_down()
+        {
+            Assert.AreEqual(1188f, SlotFx.CometFrameBottom(0, 1296), 1e-3);
+            Assert.AreEqual(0f, SlotFx.CometFrameBottom(11, 1296), 1e-3);
+            Assert.AreEqual(1296f - 108f * 8, SlotFx.CometFrameBottom(7, 1296), 1e-3);
+        }
+
+        static readonly float[][] LiveDraws =
+        {
+            new[] { 132f, 379, 30, 189817, 0, 0, 156.8634f, 419.626f, 0.6853f },
+            new[] { 132f, 379, 30, 189817, 1, -180, 143.1366f, 374.374f, 0.6853f },
+            new[] { 132f, 329, 8, 189817, 0, -180, 135.8898f, 324.374f, 0.5732f },
+            new[] { 132f, 329, 8, 189817, 1, 0, 164.1102f, 369.626f, 0.5732f },
+            new[] { 132f, 279, 15, 189817, 0, -270, 127.374f, 292.9932f, 0.625f },
+            new[] { 132f, 279, 15, 189817, 1, -90, 172.626f, 301.0068f, 0.625f },
+            new[] { 314f, 279, 38, 189819, 0, -90, 354.626f, 297.3834f, 0.6853f },
+            new[] { 314f, 279, 38, 189819, 1, -270, 309.374f, 296.6166f, 0.6853f },
+            new[] { 314f, 329, 16, 189823, 0, -270, 310.3244f, 368.1356f, 0.9915f },
+            new[] { 314f, 329, 16, 189823, 1, -90, 353.6756f, 325.8644f, 0.9915f },
+            new[] { 132f, 279, 15, 189825, 0, 0, 131.4996f, 319.626f, 1f },
+            new[] { 132f, 279, 15, 189825, 1, -180, 168.5004f, 274.374f, 1f },
+        };
+
+        [Test]
+        public void Comets_and_glints_match_the_live_draw_calls_of_30_11()
+        {
+            const float size = 54, glint = 12;
+            foreach (float[] d in LiveDraws)
+            {
+                float gx = d[0] - 3, gy = d[1] - 3;
+                int t = SlotFx.Step((long)d[3], (int)d[2]), s = SlotFx.CometStep(t, (int)d[4], 2);
+                Assert.AreEqual(d[5], SlotFx.CometAngle(s), 1e-4, "angle");
+                Assert.AreEqual(d[6], gx + SlotFx.GlintX(s) * size - glint / 2, 2e-3, "glint x");
+                Assert.AreEqual(d[7], gy + (1 - SlotFx.GlintY(s)) * size - glint / 2, 2e-3, "glint y");
+                Assert.AreEqual(d[8], SlotFx.GlintAlpha(s), 1e-4, "glint alpha");
+            }
         }
 
         [Test]
