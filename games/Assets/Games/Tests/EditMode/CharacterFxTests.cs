@@ -180,13 +180,26 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Takeoff_crouches_three_ticks_then_rises_with_legs_out_like_sqci_G3()
+        {
+            // sqci G3: m[0] = {0, 0, 0} (Frida), rồi hàng 1 giữ bước 1; G4: m[0] = {0, 0}, rồi bước 1; chạm đất bước 2.
+            for (int tick = 0; tick < 3; tick++)
+                Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.JumpUp, tick * CharacterMotion.Tick + 0.001, false), $"tick {tick}");
+            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.JumpUp, 3 * CharacterMotion.Tick + 0.001, false));
+            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.JumpUp, 2.0, false), "giữ bước 1 tới hết lúc lên");
+            Assert.AreEqual(0, CharacterMotion.Step(CharacterMotion.FallDown, CharacterMotion.Tick + 0.001, false));
+            Assert.AreEqual(1, CharacterMotion.Step(CharacterMotion.FallDown, 2 * CharacterMotion.Tick + 0.001, false));
+            CollectionAssert.AreEqual(new[] { 2 }, CharacterMotion.Landing);
+        }
+
+        [Test]
         public void Falling_legs_hang_below_the_default_outfits_but_the_rising_crouch_hides_them()
         {
             SpriteMeta body = Load(99000);
             // Rơi bước 1 (tay dang, chân duỗi, như video ở 3,85 s): chân thân 99000 thò dưới áo mặc định của cả hai giới.
             foreach (int outfit in new[] { CharacterLook.MaleClothing, CharacterLook.FemaleClothing })
                 Assert.Greater(Span(body, 4, 1).bottom, Span(Load(outfit), 4, 1).bottom + 10, $"áo {outfit}");
-            // Lên bước 0 (thu chân): đáy thân trùng đáy áo 79900, chân nằm sau váy và kiếm, đúng như tấm vẽ (không phải lỗi rig).
+            // Lên bước 0 (3 tick thu chân lúc bật): đáy thân trùng đáy áo 79900, chân nằm sau váy và kiếm, đúng như tấm vẽ.
             Assert.AreEqual(Span(body, 3, 0).bottom, Span(Load(CharacterLook.FemaleClothing), 3, 0).bottom, 2);
             // Bộ 77400 của nhân vật trong video có giày đỏ ngay trong tấm áo: đáy áo xuống tới đáy thân khi rơi.
             Assert.GreaterOrEqual(Span(Load(77400), 4, 1).bottom + 4, Span(body, 4, 1).bottom);

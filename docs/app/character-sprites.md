@@ -155,11 +155,29 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 Ngày 30/11 kiểm lại khi mock thấy "mất chân" lúc nhảy, rơi. [Đo]
 
 - **Không có lớp thêm khi ở trên không.** Frida đọc `sqci.x` (`captures/ui1-2026-11-29/layers.out`): cả 6 đối tượng `sqci`, kể cả G3 (động tác 3) và G4 (động tác 4), đều có đúng 5 lớp 99000, mặt, mũ/tóc, áo, vũ khí. Không có lớp giày riêng.
-- **Bước = `m[l][o]`.** `sqci.b(sql, x, y)` (0x957e04) đọc `sqfa.m` (`int[][]`), rồi `sqfa.l` (hàng), rồi `sqfa.o` (tick). Vậy trạng thái chọn **hàng** `l` của bảng, tick chạy trong hàng. Dump lúc đứng còn giữ `l` = 1 ở G3 và `l` = 2 ở G4 từ lần nhảy trước. Bảng của Unity (`CharacterMotion.JumpUp/FallDown/Landing`) đo từ video. Nơi `sqlp` đặt `l` theo vận tốc chưa đọc. [Chưa rõ]
+- **Bước = `m[l][o]`.** `sqci.b(sql, x, y)` (0x957e04) đọc `sqfa.m` (`int[][]`), rồi `sqfa.l` (hàng), rồi `sqfa.o` (tick). `sqfa.b_(int)` (0xc307d0) đặt hàng và tick. `sqfa.a_()` (0xc31af4), hàm chạy mỗi tick, đọc `m`, `l`, `b` rồi ghi lại `l`: hết hàng thì sang hàng khác. Bảng tĩnh của `sqci` (clinit 0x96add8) cho từng bộ dựng của `sqbr`: [Đo]
+
+  | Bộ dựng `sqbr` | Bảng | Hàng 0 | Hàng 1 |
+  |---|---|---|---|
+  | `b19` | `c` (chạy) | 6 bước × 3 tick | [0] |
+  | `c20` | `b` | 0,0,1,1,2,2,3,3,3 | như hàng 0 |
+  | `d21` | `f` | 5 số 0 | 5 số 0 |
+  | `e22` | `d` | 9 số 0 | 9 số 0 |
+  | `f23` | `e` | [0] | [0] |
+  | (đứng) | `a` | 10 × 0, 8 × 1 | [1] |
+
+  Bảng lúc chạy của G3, G4 không trùng các bảng tĩnh này. Frida đọc `m[0]` của G3 = {0, 0, 0}, G4 = {0, 0}. Sau một lần nhảy, dump còn `l` = 1 ở G3 và `l` = 2 ở G4, tức hàng 1 (lên), hàng 2 (chạm đất) đã chạy. Chưa đọc được nơi dựng hàng 1, 2 và nơi `sqlp` gọi `b_(0)` khi vào trạng thái. [Chưa rõ]
+- **Video xác nhận** `captures/ui1-2026-11-29/mv.mp4`, tách 30 khung/s, hai lần nhảy ở 3,1 s và 4,7 s. [Đo bằng mắt]
+  - Ngay khi rời đất: 3–4 khung **thu chân** (động tác 3 bước 0; tóc đuôi ngựa hất ngang).
+  - Suốt lúc lên: **duỗi chân, thấy giày** (động tác 3 bước 1).
+  - Ở đỉnh: 2–3 khung động tác 4 bước 0 (kiếm chĩa xuống).
+  - Khi rơi: bước 1 (tay dang).
+  - Khớp hàng 0 = 3 tick bước 0 rồi hàng 1 giữ bước 1 (lên), hàng 0 = 2 tick bước 0 rồi bước 1 (rơi).
+- Unity: `CharacterMotion.JumpUp` = {0, 0, 0, 1}, `FallDown` = {0, 0, 1}, `Landing` = {2}, chạy lại từ đầu mỗi lần vào trạng thái. Bảng cũ {1, 1, 0} lấy từ video bị ngược: nó cho bước duỗi chân lúc bật, rồi thu chân suốt lúc lên, nên mất chân.
 - **Chân là lớp thân 99000**, cộng phần chân/giày vẽ sẵn trong tấm áo. Mọi tấm có cùng số bước ở động tác 3 (2 bước) và 4 (3 bước), nên `Mathf.Min(bước, số bước − 1)` của rig không kẹp lớp nào sang bước khác. Đã kiểm 11 tấm hay dùng.
 - Đáy khung theo `.meta` (y trên khung chung):
 
-  | Tấm | Lên, bước 0 (thu chân) | Rơi, bước 1 (duỗi chân) |
+  | Tấm | Lên, bước 0 (thu chân 3 tick) | Rơi, bước 1 (duỗi chân) |
   |---|---|---|
   | Thân 99000 | 24…162 | 0…164 |
   | Áo 79800 (nam mặc định) | 98…154 | 68…146 |
@@ -168,9 +186,9 @@ Ngày 30/11 kiểm lại khi mock thấy "mất chân" lúc nhảy, rơi. [Đo]
 
 - Vì vậy:
   - Khi rơi bước 1, chân thò dưới áo mặc định của cả hai giới.
-  - Khi lên bước 0 (thu chân) và rơi bước 0 (ở đỉnh), chân thân nằm sau váy 79900 và kiếm gỗ. Ghép thẳng từ `.meta` bằng ImageMagick/PIL cũng ra đúng hình đó, nên đây là tấm vẽ chứ không phải lỗi rig.
+  - Khi lên bước 0 (3 tick thu chân lúc bật) và rơi bước 0 (ở đỉnh), chân thân nằm sau váy 79900 và kiếm gỗ. Ghép thẳng từ `.meta` bằng PIL cũng ra đúng hình đó, nên đây là tấm vẽ.
   - Nhân vật trong video mặc 77400 nên luôn thấy giày đỏ.
-- So với `captures/ui1-2026-11-29/mv.mp4`: lúc 3,475 s (lên) khớp động tác 3 bước 0 ghép từ `.meta` (giày dưới kiếm); lúc 3,85 s (rơi) khớp động tác 4 bước 1 trên mock Unity cùng bộ đồ. [Đo bằng mắt]
+- Lỗi "mất chân" của bản Unity là do **chọn sai bước**: bảng cũ giữ bước thu chân suốt lúc lên. So sánh từng khung với video: `captures/hero1-2026-11-30/takeoff.png`.
 - Test: `CharacterPoseTests` trong `Tests/EditMode/CharacterFxTests.cs`.
 
 <a id="tên-và-thẻ"></a>

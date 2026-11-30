@@ -25,12 +25,19 @@ namespace Games.Core.Art
         public static readonly int[] TableB = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
 
         /// <summary>
-        /// Tư thế nhảy và rơi (đo bằng video so với tấm của chính nhân vật, game 1.1.2): lên dùng động tác 3 (bước 1 khoảng 2 tick
-        /// lúc bật, rồi bước 0), xuống dùng động tác 4 (bước 0 khoảng 2 tick ở đỉnh, rồi bước 1), chạm đất động tác 4 bước 2.
-        /// Không lặp: giữ bước cuối.
+        /// Tư thế nhảy và rơi (docs/app/character-sprites.md#nhảy-và-rơi). Bước vẽ là <c>sqfa.m[l][o]</c> (<c>sqci.b</c> 0x957e04:
+        /// hàng <c>l</c>, tick <c>o</c>); hết hàng thì sang hàng sau (<c>sqfa.a_()</c> 0xc31af4 ghi lại <c>l</c>).
+        /// <list type="bullet">
+        /// <item>Lên, động tác 3 (sqci G3): hàng 0 = {0, 0, 0} (Frida đọc <c>sqfa.m[0]</c>, layers.out), rồi hàng 1 giữ bước 1 (sau
+        /// một lần nhảy dump còn <c>l</c> = 1). Vậy 3 tick đầu thu chân, rồi duỗi chân cầm kiếm tới hết lúc lên.</item>
+        /// <item>Rơi, động tác 4 (G4): hàng 0 = {0, 0}, hàng 1 giữ bước 1; chạm đất hàng 2 = bước 2 (dump còn <c>l</c> = 2).</item>
+        /// </list>
+        /// Video mv.mp4 khớp: hai lần nhảy (3,1 s và 4,7 s) đều thu chân 3–4 khung hình 30/s ngay khi rời đất rồi duỗi chân (thấy
+        /// giày) suốt lúc lên; ở đỉnh 2–3 khung bước 0 của động tác 4 rồi bước 1. Mỗi lần vào trạng thái chạy lại từ đầu hàng 0.
+        /// [Hàng 0 Đo bằng Frida; nội dung hàng 1, 2 Suy luận từ l và video]
         /// </summary>
         public const int JumpMotion = 3, FallMotion = 4;
-        public static readonly int[] JumpUp = { 1, 1, 0 }, FallDown = { 0, 0, 1 }, Landing = { 2 };
+        public static readonly int[] JumpUp = { 0, 0, 0, 1 }, FallDown = { 0, 0, 1 }, Landing = { 2 };
 
         /// <summary>
         /// Leo thang: hình thang là sqlp.g (com.mh.sqcq), dựng bằng sqbr.i (0x866dfc) với động tác 5 (tham số 5 của
