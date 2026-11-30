@@ -19,7 +19,7 @@ fn the_starter_bag_follows_the_data() {
 fn add_stacks_first_then_uses_free_slots() {
     let cat = Catalog::sample();
     let mut bag = starter_bag(&cat);
-    assert!(add(&cat, &mut bag, &[(1, 95), (3, 2)]));
+    assert!(add(&cat, &mut bag, BAG_CAPACITY, &[(1, 95), (3, 2)]));
     assert_eq!(count(&bag, 1), 105);
     let slots: Vec<_> = bag.iter().map(|b| (b.slot, b.item_id, b.qty)).collect();
     assert_eq!(
@@ -49,8 +49,8 @@ fn a_full_bag_takes_nothing() {
         })
         .collect();
     let before = bag.clone();
-    assert_eq!(free_slots(&bag), 0);
-    assert!(!add(&cat, &mut bag, &[(4, 1)]));
+    assert_eq!(free_slots(&bag, BAG_CAPACITY), 0);
+    assert!(!add(&cat, &mut bag, BAG_CAPACITY, &[(4, 1)]));
     assert_eq!(bag, before);
     bag[0] = BagItem {
         slot: 0,
@@ -59,8 +59,71 @@ fn a_full_bag_takes_nothing() {
         durability: 0,
         ..Default::default()
     };
-    assert!(add(&cat, &mut bag, &[(1, 1)]));
-    assert!(!add(&cat, &mut bag, &[(1, 1)]));
+    assert!(add(&cat, &mut bag, BAG_CAPACITY, &[(1, 1)]));
+    assert!(!add(&cat, &mut bag, BAG_CAPACITY, &[(1, 1)]));
+}
+
+#[test]
+fn bag_cloth_opens_six_slots_a_level_in_order_up_to_90() {
+    let mut c = Character::default();
+    assert_eq!(capacity(&c), 42);
+    assert_eq!(
+        expand(&mut c, 2).unwrap_err(),
+        "Phải dùng Túi vải cấp 1 trước"
+    );
+    assert_eq!(
+        expand(&mut c, 5).unwrap_err(),
+        "Phải dùng Túi vải cấp 4 trước"
+    );
+    assert_eq!(expand(&mut c, 1), Ok(48));
+    assert_eq!(expand(&mut c, 1).unwrap_err(), "Đã dùng Túi vải cấp 1 rồi");
+    for (level, cap) in [(2, 54), (3, 60), (4, 66)] {
+        assert_eq!(expand(&mut c, level), Ok(cap));
+    }
+    assert_eq!(expand(&mut c, 3).unwrap_err(), "Đã dùng Túi vải cấp 3 rồi");
+    // Cấp 5 dùng lại được tới 90 ô (mô tả món 621).
+    for cap in [72, 78, 84, 90] {
+        assert_eq!(expand(&mut c, 5), Ok(cap));
+    }
+    assert_eq!(
+        expand(&mut c, 5).unwrap_err(),
+        "Hành trang đã đạt tối đa 90 ô"
+    );
+    assert_eq!(
+        expand(&mut c, 1).unwrap_err(),
+        "Hành trang đã đạt tối đa 90 ô"
+    );
+    assert_eq!((c.bag_extra, capacity(&c)), (48, 90));
+}
+
+#[test]
+fn a_bigger_bag_fills_the_slots_after_41() {
+    let cat = Catalog::sample();
+    let full: Vec<BagItem> = (0..BAG_CAPACITY)
+        .map(|slot| BagItem {
+            slot,
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            ..Default::default()
+        })
+        .collect();
+    let mut bag = full.clone();
+    assert!(!add(&cat, &mut bag, BAG_CAPACITY, &[(4, 1)]));
+    assert_eq!(free_slots(&bag, 48), 6);
+    assert_eq!(free_slot(&bag, 48), Some(42));
+    assert!(add(&cat, &mut bag, 48, &[(4, 6)]));
+    assert_eq!(
+        bag[42..]
+            .iter()
+            .map(|b| (b.slot, b.item_id))
+            .collect::<Vec<_>>(),
+        (42..48).map(|s| (s, 4)).collect::<Vec<_>>()
+    );
+    assert!(!add(&cat, &mut bag, 48, &[(4, 1)]));
+    let changed = changed_slots(&full, &bag);
+    assert_eq!(changed.first().map(|c| c.0), Some(42));
+    assert_eq!(changed.last().map(|c| c.0), Some(47));
 }
 
 #[test]
@@ -161,6 +224,7 @@ fn locked_and_unlocked_items_never_share_a_slot() {
     assert!(add_grants(
         &cat,
         &mut bag,
+        BAG_CAPACITY,
         &[Grant::new(1, 5), Grant::locked(1, 3), Grant::new(1, 2)]
     ));
     assert_eq!(
@@ -170,7 +234,12 @@ fn locked_and_unlocked_items_never_share_a_slot() {
         [(0, 7, false), (1, 3, true)]
     );
     let before = bag.clone();
-    assert!(add_grants(&cat, &mut bag, &[Grant::locked(1, 1)]));
+    assert!(add_grants(
+        &cat,
+        &mut bag,
+        BAG_CAPACITY,
+        &[Grant::locked(1, 1)]
+    ));
     take_at(&mut bag, 0, 7);
     assert_eq!(
         changed_slots(&before, &bag),

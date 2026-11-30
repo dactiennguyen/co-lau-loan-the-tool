@@ -9,7 +9,6 @@ pub(crate) use tokio::io::AsyncWrite;
 
 pub(crate) use game_core::battle::Battle;
 pub(crate) use game_core::data::{near, Catalog, PORTAL_RANGE};
-pub(crate) use game_core::items::BAG_CAPACITY;
 pub(crate) use game_core::layout::{Layouts, MapLayout};
 pub(crate) use game_core::mobs::Mobs;
 pub(crate) use game_core::model::{Account, Appearance, BagItem, Character, Player};

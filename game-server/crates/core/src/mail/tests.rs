@@ -12,7 +12,7 @@ fn gift(id: u64, xu_khoa: u64, items: Vec<MailItem>) -> Mail {
 }
 
 fn full_bag(cat: &Catalog) -> Vec<BagItem> {
-    (0..BAG_CAPACITY)
+    (0..items::BAG_CAPACITY)
         .map(|slot| BagItem {
             slot,
             item_id: 3,
@@ -128,6 +128,7 @@ fn items_keep_their_durability_and_traits() {
     assert!(add_items(
         &cat,
         &mut bag,
+        items::BAG_CAPACITY,
         &[worn, MailItem::grant(&cat, Grant::new(1, 3))]
     ));
     assert_eq!(

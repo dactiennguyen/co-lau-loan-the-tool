@@ -140,7 +140,7 @@ pub fn buy(
         roll: if rolled { gear_roll } else { 0 },
         ..Grant::new(row.item, qty)
     };
-    if !items::add_grants(cat, &mut p.bag, &[g]) {
+    if !items::give(cat, p, &[g]) {
         return Err(BAG_FULL.into());
     }
     wallet::pay(&mut p.character, row.currency, cost)?;

@@ -98,7 +98,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 - Gói cập nhật túi chỉ gửi phần đổi: **xong 30/11** (BagSlots).
 - Nâng cấp, luyện đá, tách đá, chuyển hoá: **xong 30/11** (Pháp sư). Còn: chế tạo trang bị Bậc I–III, cánh, Băng Kiếm, Đổi Băng Tâm; hào quang khi đủ 4 món +8 trở lên; chỉ số phụ ngẫu nhiên của đồ mua và đồ rơi.
 - Chỉ số theo hệ, bảng EXP (cấp tối đa 251) đã theo game gốc. Còn tạm: tốc độ đi 5 ô/giây.
-- Đủ vật phẩm của game: **xong 30/11**. 320 món còn dùng của bảng `it1` có trong `world.toml`, test so từng món với `data/items.json`; ý nghĩa, cách dùng từng món ở [item-catalog.md](../../game-server/docs/rules/item-catalog.md). Bảng đồ rơi theo số đo F3: trang bị đúng bậc, Đá tối đa cấp 5, nguyên liệu từ cấp 21. Đập Trứng Gà, Linh Điểu, Thần Ưng: **xong 30/11** (bảng quà đo từ 1.443 lần đập, gói 140–141, [open.md](../../game-server/docs/rules/open.md)). Còn: chỉ số trang bị bốc ngẫu nhiên; hệ thống cho các món chưa dùng được (trứng và rương chưa đo bảng quà, Túi vải, Tẩy điểm, cánh, thú cưng, danh hiệu, lật hình).
+- Đủ vật phẩm của game: **xong 30/11**. 320 món còn dùng của bảng `it1` có trong `world.toml`, test so từng món với `data/items.json`; ý nghĩa, cách dùng từng món ở [item-catalog.md](../../game-server/docs/rules/item-catalog.md). Bảng đồ rơi theo số đo F3: trang bị đúng bậc, Đá tối đa cấp 5, nguyên liệu từ cấp 21. Đập Trứng Gà, Linh Điểu, Thần Ưng: **xong 30/11** (bảng quà đo từ 1.443 lần đập, gói 140–141, [open.md](../../game-server/docs/rules/open.md)). Còn: chỉ số trang bị bốc ngẫu nhiên; hệ thống cho các món chưa dùng được (trứng và rương chưa đo bảng quà, cánh, thú cưng, danh hiệu, lật hình; Túi vải và Tẩy điểm xong 01/12).
 
 ### 6. Nhiều người chơi (M–L)
 
@@ -122,7 +122,8 @@ Còn:
 - Cửa hàng NPC (mua, bán bằng Xu, giá trong `world.toml`): xong 29/11. Cửa hàng thật của game gốc với ba loại tiền, Đổi lượng: **xong 30/11**.
 - Đồ rơi, Xu khóa, hòm thư, Chợ trời: **xong 30/11** ([README](../../game-server/docs/rules/drops.md)).
 - Gửi thư kèm đồ giữa người chơi (6 món, phí 1.000 Xu, Thư đã gửi): **server xong 01/12** ([mail.md](../../game-server/docs/rules/mail.md#gửi-thư)).
-- Còn: Trứng Gà (đập ra món ngẫu nhiên), Túi vải mở thêm ô.
+- Túi vải mở thêm ô (42 → 90, theo thứ tự cấp), Tẩy Tủy Đan, Tẩy Kinh Đan, bán ở Cửa hàng [Lượng]: **server xong 01/12** ([items.md](../../game-server/docs/rules/items.md#túi-vải), [characters.md](../../game-server/docs/rules/characters.md#tẩy-điểm), migration 0022). Unity: vẽ ô khoá theo sức chứa của gói Bag.
+- Còn: Trứng Gà (đập ra món ngẫu nhiên).
 
 ### 9. Nhiệm vụ mở rộng (S–M)
 

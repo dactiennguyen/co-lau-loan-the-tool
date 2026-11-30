@@ -153,11 +153,11 @@ impl MarketStore for MemoryStore {
         id: u64,
         now: u64,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
-        Box::pin(self.trade(seller, move |_, bag, m| {
+        Box::pin(self.trade(seller, move |c, bag, m| {
             let i = m.find(id).filter(|&i| m.open[i].seller_id == seller);
             let l = m.open.remove(i.ok_or(GONE)?);
             let bag_before = bag.clone();
-            let back = cancel(cat, bag, &l);
+            let back = cancel(cat, bag, game_core::items::capacity(c), &l);
             let sent = back.and_then(|note| self.mail.lock().unwrap().insert(seller, note, now));
             Ok(Trade {
                 mail: sent.map(|s| (seller, s)),

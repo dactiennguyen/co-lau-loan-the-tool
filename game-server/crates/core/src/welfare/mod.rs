@@ -338,7 +338,7 @@ fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<()
             .iter()
             .map(|&(id, qty)| Grant::locked(id, qty))
             .collect();
-        if !items::add_grants(cat, &mut p.bag, &grants) {
+        if !items::give(cat, p, &grants) {
             return Err(FULL_BAG.into());
         }
         out.bag_changed = true;

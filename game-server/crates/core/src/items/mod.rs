@@ -1,9 +1,17 @@
-//! Túi đồ 42 ô và độ bền của trang bị. Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#độ-bền
+//! Túi đồ (42 ô, Túi vải mở tới 90) và độ bền của trang bị.
+//! Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#túi-vải, docs/rules/items.md#độ-bền
 
 use crate::data::{Catalog, EquipSlot};
-use crate::model::{BagItem, Player};
+use crate::model::{BagItem, Character, Player};
 
+/// Sức chứa của túi lúc tạo nhân vật.
 pub const BAG_CAPACITY: u8 = 42;
+/// Túi vải mở tới đây là hết.
+pub const BAG_MAX: u8 = 90;
+/// Ô mỗi lần dùng Túi vải.
+pub const BAG_STEP: u8 = 6;
+/// Cấp Túi vải cao nhất; cấp này dùng được nhiều lần tới `BAG_MAX`.
+pub const BAG_LEVELS: u8 = 5;
 
 /// % độ bền tối đa.
 pub const WARN_PERCENT: u32 = 10;
@@ -29,8 +37,39 @@ pub fn count(bag: &[BagItem], item_id: u32) -> u32 {
         .sum()
 }
 
-pub fn free_slots(bag: &[BagItem]) -> usize {
-    BAG_CAPACITY as usize - bag.len().min(BAG_CAPACITY as usize)
+/// Sức chứa túi của nhân vật: 42 ô cộng phần Túi vải đã mở.
+pub fn capacity(c: &Character) -> u8 {
+    BAG_CAPACITY.saturating_add(c.bag_extra).min(BAG_MAX)
+}
+
+pub fn free_slots(bag: &[BagItem], cap: u8) -> usize {
+    (cap as usize).saturating_sub(bag.len())
+}
+
+/// Ô trống nhỏ nhất trong `cap` ô đầu.
+pub fn free_slot(bag: &[BagItem], cap: u8) -> Option<u8> {
+    (0..cap).find(|s| bag.iter().all(|b| b.slot != *s))
+}
+
+/// Dùng Túi vải cấp `level`: cấp 1…4 mỗi cấp một lần, theo thứ tự; cấp cuối dùng lại tới `BAG_MAX`.
+/// Trả sức chứa mới.
+pub fn expand(c: &mut Character, level: u8) -> Result<u8, String> {
+    let cap = capacity(c);
+    if cap >= BAG_MAX {
+        return Err(format!("Hành trang đã đạt tối đa {BAG_MAX} ô"));
+    }
+    let level = level.clamp(1, BAG_LEVELS);
+    // Sức chứa ngay trước khi dùng cấp này: 42, 48, 54, 60, 66.
+    let need = BAG_CAPACITY + BAG_STEP * (level - 1);
+    if cap < need {
+        return Err(format!("Phải dùng Túi vải cấp {} trước", level - 1));
+    }
+    if cap > need && level < BAG_LEVELS {
+        return Err(format!("Đã dùng Túi vải cấp {level} rồi"));
+    }
+    let next = (cap + BAG_STEP).min(BAG_MAX);
+    c.bag_extra = next - BAG_CAPACITY;
+    Ok(next)
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -70,13 +109,19 @@ impl Grant {
     }
 }
 
-pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[(u32, u16)]) -> bool {
+pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[(u32, u16)]) -> bool {
     let grants: Vec<Grant> = items.iter().map(|&(id, qty)| Grant::new(id, qty)).collect();
-    add_grants(cat, bag, &grants)
+    add_grants(cat, bag, cap, &grants)
 }
 
-/// Cả hoặc không gì: dồn vào chồng cùng loại trước, rồi ô trống nhỏ nhất.
-pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> bool {
+/// `add_grants` vào túi của `p`, theo sức chứa của nhân vật.
+pub fn give(cat: &Catalog, p: &mut Player, items: &[Grant]) -> bool {
+    let cap = capacity(&p.character);
+    add_grants(cat, &mut p.bag, cap, items)
+}
+
+/// Cả hoặc không gì: dồn vào chồng cùng loại trước, rồi ô trống nhỏ nhất trong `cap` ô đầu.
+pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant]) -> bool {
     let mut next = bag.clone();
     for g in items {
         let stack = cat.stack(g.item_id);
@@ -87,7 +132,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> boo
             left -= room;
         }
         while left > 0 {
-            let Some(slot) = (0..BAG_CAPACITY).find(|s| next.iter().all(|b| b.slot != *s)) else {
+            let Some(slot) = free_slot(&next, cap) else {
                 return false;
             };
             let put = left.min(stack);
@@ -111,7 +156,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, items: &[Grant]) -> boo
 }
 
 pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
-    (0..BAG_CAPACITY)
+    (0..BAG_MAX)
         .filter_map(|slot| {
             let a = at(before, slot);
             let b = at(after, slot);

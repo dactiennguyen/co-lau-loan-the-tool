@@ -528,9 +528,9 @@
    },
    {
     "what": "Giá",
-    "value": "cấp 1: 10 Lượng (ô 307), cấp 2: 12 Lượng (ô 403) ở Cửa hàng [Lượng]; cấp 3–5: chưa tìm thấy",
+    "value": "open beta: cấp 1, 2, 4: 10 Lượng (ô 307, 403, 569), cấp 5: 20 Lượng (ô 570) ở Cửa hàng [Lượng], cấp 3 không bán; bản alpha: cấp 1: 10, cấp 2: 12 Lượng",
     "label": "[Đo]",
-    "evidence": "docs/app/events/15-shops.md dòng 201–202"
+    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11; docs/app/events/15-shops.md dòng 201–202"
    },
    {
     "what": "Mua ô bằng Lượng (đường khác)",
@@ -543,6 +543,12 @@
     "value": "một nick có 54 ô (J3); docs 1.1.1 ghi mặc định 42",
     "label": "[Đo]",
     "evidence": "16-upgrade.md#túi-đầy"
+   },
+   {
+    "what": "Trên server",
+    "value": "dùng được (c2s UseItem, ngoài trận): sức chứa lưu theo nhân vật (42 + ô mở thêm, migration 0022), cấp 1–4 mỗi cấp một lần theo thứ tự (cấp k khi túi đúng 42 + 6 × (k − 1) ô), cấp 5 dùng lại tới 90; câu báo và luật cấp 1–4 chỉ dùng một lần do project đặt; bán ở Cửa hàng [Lượng] theo giá open beta",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/items.md#túi-vải"
    }
   ]
  },
@@ -566,6 +572,12 @@
     "value": "chưa tìm thấy (chưa dùng thật)",
     "label": "[Đo]",
     "evidence": "—"
+   },
+   {
+    "what": "Trên server",
+    "value": "dùng được (c2s UseItem, ngoài trận): 47 trả mọi điểm đã cộng về điểm tiềm năng, giữ Thể Lực tự cộng theo cấp; 645 xoá mọi kỹ năng đã học, trả đủ điểm đã tốn cho từng cấp; không có gì để trả thì từ chối, không mất món; câu báo do project đặt; bán ở Cửa hàng [Lượng] 30 Lượng",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/characters.md#tẩy-điểm"
    }
   ]
  },

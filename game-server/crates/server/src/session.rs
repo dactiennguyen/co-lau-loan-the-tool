@@ -253,7 +253,7 @@ where
                     *p = before;
                     out = Outcome::default();
                     refused = Some(e);
-                } else if out.bag_changed {
+                } else if out.bag_changed && before.character.bag_extra == p.character.bag_extra {
                     out.bag_before = Some(before.bag);
                 }
                 let c = &mut p.character;
@@ -312,6 +312,7 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
     w: &mut W,
     cat: &Catalog,
     before: Option<&[BagItem]>,
+    cap: u8,
     bag: &[BagItem],
 ) -> Result<(), String> {
     if let Some(old) = before {
@@ -323,7 +324,7 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
             return Ok(());
         }
     }
-    send(w, s2c::BAG, &bag_body(cat, bag)).await
+    send(w, s2c::BAG, &bag_body(cat, cap, bag)).await
 }
 
 /// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật.
@@ -366,7 +367,8 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
             send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
         }
         if out.bag_changed {
-            send_bag(w, cat, out.bag_before.as_deref(), &p.bag).await?;
+            let cap = items::capacity(&p.character);
+            send_bag(w, cat, out.bag_before.as_deref(), cap, &p.bag).await?;
         }
         if out.equipment_changed {
             send(w, s2c::EQUIPMENT, &equipment_body(cat, p)).await?;

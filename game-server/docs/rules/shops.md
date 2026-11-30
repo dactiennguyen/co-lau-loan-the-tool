@@ -23,7 +23,7 @@ rows = [
 | Lái Buôn | Vũ khí [Xu] (0), Vũ khí [Xu khóa] (7), Dược phẩm (6), Cửa hàng [Lượng] (8) | 26, 26, 6, 14 |
 | Bà Tư Hạnh | Nón Nam, Nón Nữ, Giáp Nam, Giáp Nữ, Nhẫn, mỗi loại [Xu] (1–5) và [Xu khóa] (9–13) | 12, 11, 11, 11, 12 mỗi bản |
 
-- **Giá, ô, loại tiền** đúng từng dòng đo được (186 dòng). 7 dòng chưa bán vì server chưa có công dụng: Bình Huyết Linh (Rỗng), Băng Tâm, Tẩy Tủy Đan, Tẩy Kinh Đan, Vé may mắn, Túi vải cấp 1, 2.
+- **Giá, ô, loại tiền** đúng từng dòng đo được (186 dòng bán). Dòng chưa bán vì server chưa có công dụng (danh sách `SKIP` của `tools/shops-from-docs.py`): Bình Huyết Linh (Rỗng), Băng Tâm ở Dược phẩm và 9 dòng của Cửa hàng [Lượng] (mục dưới). Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải bán từ 01/12 khi đã dùng được ([Túi vải](items.md#túi-vải), [Tẩy điểm](characters.md#tẩy-điểm)).
 - **Khoá**: món mua bằng **Xu khóa** bị khoá giao dịch; bằng Xu hay Lượng thì không [Đo, Cẩm nang]. Trang bị mua về mang **hệ của người mua** [Cẩm nang: "luôn đúng hệ của người mua"; đo 1 món].
 - **Trang bị** mua từng cái: số lượng khác 1 thì "Số lượng không chính xác!" (game gốc trả đúng câu này khi mua 10 Đá cấp 6 lúc đá chưa chồng được, O1). Món chồng được mua tới 999 một lần.
 - Câu báo như game: "Bạn vừa mua thành công! 1 Nhẫn Trơn", "Không đủ Xu để thực hiện" (P5; với Xu khóa, Lượng là đoán theo câu đó), "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (J3).
@@ -52,7 +52,7 @@ Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535
 
 ## Giá open beta
 
-Đã áp dụng 30/11 (`tools/shops-from-docs.py`, `BETA_*`): Dược phẩm [Xu khóa], trang bị cấp 51 [Xu khóa] và cả Cửa hàng [Lượng] theo giá dưới; giá [Xu] và trang bị cấp khác vẫn theo bảng bản alpha (chưa đo lại). Cửa hàng [Lượng] chỉ bán 8/23 dòng: món server chưa có công dụng (Tẩy Tủy Đan, Tẩy Kinh Đan, Khai Linh Đan, Tẩy Linh Phù, Bùa Tự Động, Ẩn Binh Phù, Vé may mắn, Túi vải, Linh Châu) chưa bán. Giá đo trên open beta [Đo]:
+Đã áp dụng 30/11 (`tools/shops-from-docs.py`, `BETA_*`): Dược phẩm [Xu khóa], trang bị cấp 51 [Xu khóa] và cả Cửa hàng [Lượng] theo giá dưới; giá [Xu] và trang bị cấp khác vẫn theo bảng bản alpha (chưa đo lại). Cửa hàng [Lượng] bán 14/23 dòng: món server chưa có công dụng (Khai Linh Đan, Tẩy Linh Phù, Bùa Tự Động, Ẩn Binh Phù 7 và 30 ngày, Vé may mắn, Hỏa / Lôi / Thủy Linh Châu) chưa bán; Tẩy Tủy Đan, Tẩy Kinh Đan (30 Lượng), Túi vải cấp 1, 2, 4 (10 Lượng), cấp 5 (20 Lượng) bán từ 01/12 đúng ô và giá đo. Giá đo trên open beta [Đo]:
 
 - **Lái Buôn, Dược phẩm** (log app 20–25/11): Búa Sửa Chữa 500 Xu khóa (73 lần, 23 nick; world.toml 80), Hoàn Linh Dược, Kim Đan Dược 1.000 Xu khóa (world.toml 120).
 - **Trang bị cấp 51 [Xu khóa]** (log app 21–24/11, 48 lần): Nón 18.800, Áo, Giày 20.700, Nhẫn, Dây chuyền 23.500, Vũ khí 26.300 (world.toml giữ giá alpha theo từng món).

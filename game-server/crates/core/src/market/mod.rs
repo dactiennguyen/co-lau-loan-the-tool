@@ -132,7 +132,7 @@ pub fn buy(
         locked: false,
         ..l.item
     };
-    if !mail::add_items(cat, &mut next, &[item]) {
+    if !mail::add_items(cat, &mut next, crate::items::capacity(c), &[item]) {
         return Err(FULL_BAG.into());
     }
     wallet::pay(c, Currency::Xu, l.price)?;
@@ -140,9 +140,9 @@ pub fn buy(
     Ok(sale_mail(cat, l))
 }
 
-/// Túi không đủ chỗ thì trả thư mang món về hòm thư.
-pub fn cancel(cat: &Catalog, bag: &mut Vec<BagItem>, l: &Listing) -> Option<NewMail> {
-    if mail::add_items(cat, bag, &[l.item]) {
+/// Túi (`cap` ô) không đủ chỗ thì trả thư mang món về hòm thư.
+pub fn cancel(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, l: &Listing) -> Option<NewMail> {
+    if mail::add_items(cat, bag, cap, &[l.item]) {
         return None;
     }
     let name = cat.item_name(l.item.item_id);

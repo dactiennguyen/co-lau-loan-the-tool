@@ -174,7 +174,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             super::fight::send_mobs(w, shared, room).await?;
             presence::send_players(w, &others).await?;
             super::ground::send_list(w, shared, room).await?;
-            send(w, s2c::BAG, &bag_body(cat, &p.bag)).await?;
+            let cap = items::capacity(&p.character);
+            send(w, s2c::BAG, &bag_body(cat, cap, &p.bag)).await?;
             send(w, s2c::EQUIPMENT, &equipment_body(cat, &p)).await?;
             send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
             send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;

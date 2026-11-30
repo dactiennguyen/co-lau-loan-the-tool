@@ -188,7 +188,7 @@ pub fn craft(
         }
         grants.push(g);
     }
-    if !items::add_grants(cat, &mut p.bag, &grants) {
+    if !items::give(cat, p, &grants) {
         return Err(crate::ground::BAG_FULL.into());
     }
     if c.repeat && made.successes > 0 {

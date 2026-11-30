@@ -334,7 +334,7 @@ pub fn grant(
             roll: it.roll,
             ..Grant::locked(it.item_id, it.qty.min(u16::MAX as u32) as u16)
         };
-        if !items::add_grants(cat, &mut p.bag, &[g]) {
+        if !items::give(cat, p, &[g]) {
             return Err(BAG_FULL.into());
         }
         out.bag_changed = true;

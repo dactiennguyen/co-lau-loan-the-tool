@@ -172,6 +172,52 @@ name = "Tăng Kinh Nghiệm"
 stack = 999
 use = { exp_hours = 24 }
 
+# Túi vải: mỗi lần +6 ô hành trang (túi 42 ô, tối đa 90), dùng theo thứ tự cấp; cấp 5 dùng lại tới 90 ô
+# (data/items.json; docs/rules/items.md#túi-vải). Chỉ ngoài trận.
+[[item]]
+id = 432
+name = "Túi vải cấp 1"
+stack = 999
+use = { bag_level = 1 }
+
+[[item]]
+id = 433
+name = "Túi vải cấp 2"
+stack = 999
+use = { bag_level = 2 }
+
+[[item]]
+id = 619
+name = "Túi vải cấp 3"
+stack = 999
+use = { bag_level = 3 }
+
+[[item]]
+id = 620
+name = "Túi vải cấp 4"
+stack = 999
+use = { bag_level = 4 }
+
+[[item]]
+id = 621
+name = "Túi vải cấp 5"
+stack = 999
+use = { bag_level = 5 }
+
+# Tẩy Tủy Đan: trả lại điểm tiềm năng đã cộng; Tẩy Kinh Đan: kỹ năng về cấp 0, trả lại điểm kỹ năng
+# (docs/rules/characters.md#tẩy-điểm). Chỉ ngoài trận.
+[[item]]
+id = 47
+name = "Tẩy Tủy Đan"
+stack = 999
+use = { reset_points = true }
+
+[[item]]
+id = 645
+name = "Tẩy Kinh Đan"
+stack = 999
+use = { reset_skills = true }
+
 # Đá nâng cấp của game gốc (mã 411–422, chồng 999 từ bảng 29 ngày 16/11). Đá cấp k = 4^(k−1) Đá cấp 1; dùng ở Pháp sư
 # (docs/app/events/16-upgrade.md#các-loại-đá).
 [[item]]
@@ -7776,10 +7822,16 @@ name = "Cửa hàng [Lượng]"
 currency = 2
 rows = [
   { slot = 3, item = 7, price = 7 },
+  { slot = 305, item = 47, price = 30 },
+  { slot = 488, item = 645, price = 30 },
   { slot = 301, item = 35, price = 10 },
   { slot = 302, item = 36, price = 45 },
   { slot = 303, item = 37, price = 75 },
   { slot = 304, item = 38, price = 250 },
+  { slot = 307, item = 432, price = 10 },
+  { slot = 403, item = 433, price = 10 },
+  { slot = 569, item = 620, price = 10 },
+  { slot = 570, item = 621, price = 20 },
   { slot = 480, item = 616, price = 30 },
   { slot = 481, item = 617, price = 75 },
   { slot = 482, item = 618, price = 250 },
@@ -7989,10 +8041,9 @@ rows = [
   { slot = 492, item = 372, price = 23500 },
 ]
 
-# Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Tẩy Tủy Đan (ô 305), Tẩy Kinh
-# Đan (ô 488), Khai Linh Đan (ô 565), Bùa Tự Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô
-# 572), Tẩy Linh Phù (ô 566), Vé may mắn (ô 306), Túi vải cấp 1 (ô 307), Túi vải cấp 2 (ô 403), Túi vải cấp 4 (ô 569),
-# Túi vải cấp 5 (ô 570), Hỏa Linh Châu (ô 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
+# Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Khai Linh Đan (ô 565), Bùa Tự
+# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566), Vé may mắn (ô
+# 306), Hỏa Linh Châu (ô 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
 
 # ---- Cửa hàng của game gốc: hết ----
 
@@ -8166,11 +8217,6 @@ stack = 999
 [[item]]
 id = 46
 name = "Đá cấp 12"
-stack = 999
-
-[[item]]
-id = 47
-name = "Tẩy Tủy Đan"
 stack = 999
 
 # defense 27–45 (giữa khoảng); phụ: hp 228, vitality 10 (6 mẫu)
@@ -8424,16 +8470,6 @@ id = 430
 name = "Cờ Lau Loạn Thế"
 
 [[item]]
-id = 432
-name = "Túi vải cấp 1"
-stack = 999
-
-[[item]]
-id = 433
-name = "Túi vải cấp 2"
-stack = 999
-
-[[item]]
 id = 595
 name = "Da Bậc 4"
 stack = 999
@@ -8491,21 +8527,6 @@ stack = 999
 [[item]]
 id = 615
 name = "Linh Thạch Bậc 6"
-stack = 999
-
-[[item]]
-id = 619
-name = "Túi vải cấp 3"
-stack = 999
-
-[[item]]
-id = 620
-name = "Túi vải cấp 4"
-stack = 999
-
-[[item]]
-id = 621
-name = "Túi vải cấp 5"
 stack = 999
 
 [[item]]
@@ -8581,11 +8602,6 @@ name = "Danh hiệu mùa Bảo Điển 2"
 [[item]]
 id = 642
 name = "Rương nguyên liệu hiếm"
-stack = 999
-
-[[item]]
-id = 645
-name = "Tẩy Kinh Đan"
 stack = 999
 
 [[item]]

@@ -54,7 +54,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, "Vũ khí [Xu]".to_string(), 26),
             (7, "Vũ khí [Xu khóa]".to_string(), 26),
             (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 8),
+            (8, "Cửa hàng [Lượng]".to_string(), 14),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -66,8 +66,8 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 180,
-        "180 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 15 món server chưa dùng được"
+        total, 186,
+        "186 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 9 món server chưa dùng được"
     );
     let drugs = &of_npc(&cat, 106)[2];
     assert_eq!(
@@ -138,7 +138,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         buy(&cat, &mut p, req(106, 8, 304, 1), 7, &mut out).unwrap_err(),
         "Không đủ Lượng để thực hiện"
     );
-    while items::add(&cat, &mut p.bag, &[(306, 1)]) {}
+    while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
     assert_eq!(fail(&mut p, 5, 391, 1), BAG_FULL);
     p.character.x = 3000;
     assert_eq!(fail(&mut p, 5, 391, 1), "Hãy lại gần Bà Tư Hạnh để mua bán");

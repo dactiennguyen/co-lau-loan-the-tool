@@ -137,7 +137,7 @@ pub(crate) async fn lock_purse(
     character_id: i64,
 ) -> Result<Character, StoreError> {
     let r = sqlx::query(
-        "SELECT name, xu, xu_khoa, luong FROM characters WHERE id = $1 FOR NO KEY UPDATE",
+        "SELECT name, xu, xu_khoa, luong, bag_extra FROM characters WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(character_id)
     .fetch_one(db_)
@@ -149,6 +149,7 @@ pub(crate) async fn lock_purse(
         xu: r.get::<i64, _>("xu").max(0) as u64,
         xu_khoa: r.get::<i64, _>("xu_khoa").max(0) as u64,
         luong: r.get::<i64, _>("luong").max(0) as u64,
+        bag_extra: r.get::<i16, _>("bag_extra").clamp(0, u8::MAX as i16) as u8,
         ..Default::default()
     })
 }
