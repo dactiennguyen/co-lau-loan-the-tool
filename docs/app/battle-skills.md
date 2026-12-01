@@ -187,6 +187,19 @@ Nhánh của 1000/4000/4008 cũng gọi `sqtf.a(7)` một lần mà không dùng
 có thêm cột sét trên thân bên bị đánh. Remake: `SkillScript` (`LateHit`, cột thân 2007) và dòng 2008 trong `SkillScriptSpec.Struck`.
 [bin-native]
 
+### Âm thứ hai của `a74` (`sqfp.d`)
+
+- `a74` gọi `sqnj.a(sqfp.d(mã), 0)` ngay đầu hàm (0x1466ec4 → 0x1466fcc) cho **mọi** mã, trước chỗ rẽ theo mã. [bin-native, giả lập]
+- `sqfp.d(I)` (0xc7bfd8), chạy giả lập sau `special_clinit` của `sqfp` (`captures/evidence-hb/fix2/snd_decode.out`, 01/12):
+  - 1003 → `skill_slash_fire`, 2005 → `skill_slash_lightning`, 4004 → `skill_slash_ice`;
+  - mã có trong `sqfp.h[]` (dò bảng 0xc7c3cc) → `"skill_" + mã` (`StringBuilder.append("skill_")`, rồi `append(I)` mã ở 0xc7c9dc):
+    1000, 1001, 1004, 1005, 1006, 1007, 1008, 2000, 2003, 2004, 2006, 2007, 2008, 4000, 4001, 4002, 4003, 4005, 4006, 4007, 4008;
+  - còn lại (1002, 2001, 2002) → `null`, không phát.
+- APK có đúng 21 tệp `audio/sfx/sfx_skill_<mã>_01.wav` cho 21 mã trên.
+- Âm này phát cùng khung hình với âm niệm `sqfp.c` (`sqnc.a46`, xem [Tài sản](#tài-sản)). Thứ tự hai âm trong khung hình chưa đo.
+- Remake: `SkillScript.SkillSound` (bảng `SkillScriptSpec.SkillSounds` + `Sword.Sounds`), gọi trong `BattleController.CastSkill`
+  sau `CastSound`; khóa `skill_<mã>` trong `Resources/BattleArt.asset`.
+
 ## Giải phẫu từng hiệu ứng
 
 Các số hộp, khung và bảng tick là của tấm `.fx` (đơn vị điểm ảnh tấm, trước khi chia cho số chia). "Động tác N" là động tác N của tấm
@@ -401,6 +414,11 @@ Lớp:
 - `a(x, y, c)` (0x10459a4): vị trí, `F = 1`, chờ `c`; `c > 0` thì động tác 0 (rỗng), không thì động tác 1. `b_` (0x104634c): chờ
   hết → động tác 1; động tác 1 hết → `F = 0`. [bin-native]
 - Tấm 9201/9202/9203: động tác 1 hộp 192×192, neo 3, `{0,0,1,1,2,2,3,3,3}` (9 tick). [file]
+- **Dùng lại** (đợt 2 của `sqnu`/`sqoi` gọi `e[i].a(x, y, c)` trên đúng 6 `sqke` của đợt 1, 0x16bda0c): `a(x, y, 0)` gọi `sqfa.b_(1)`
+  (0xc307d0), hàm này không đặt lại `o` khi động tác đã là 1. Nên với từng ô: chờ mới ≥ 1 → động tác 0, chờ lại từ đầu; chờ mới 0 và
+  vụ cũ **đang vẽ** → giữ `o`, chỉ dời `x, y` (vẽ tiếp ô đang dở ở chỗ mới ngay tick đó); chờ mới 0 và vụ cũ còn chờ, hoặc đã hết
+  (`F = 0`, `o = 0`) → vẽ từ ô 0 như vụ mới. Giả lập `captures/evidence-hb/fix2/ke_reuse.out` (chờ đợt 1 = 0/2/3/4/5, chờ đợt 2 = 0/2,
+  đã hết). Remake: `SkillEffect.Place` + `EffectsLayer.Burst` (`IBurst.Drawing`, `MoveTo`, `Remove`). [bin-native, giả lập]
 
 ## Kỹ năng kiếm (1003, 2005, 4004)
 
@@ -533,7 +551,8 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 | `9201`, `9202`, `9203` | `sqke` | `vfx/battle/9201.*` … `9203.*` | 256×700 |
 | `9209` | tia trúng đòn `sqll` | `vfx/battle/9209.*` | 48 khung, 18 động tác 80×80 |
 | `9210` | tư thế niệm chú `sqnm` | `vfx/battle/9210.*` | 512×264 |
-| `sfx_skill_cast_fire_01.wav`, `sfx_skill_cast_lightning_01.wav`, `sfx_skill_cast_ice_01.wav` | âm khi dùng kỹ năng: `sqnc.a46` phát `sqnj.a(sqfp.c(sqon.a))` (0x1531b24, 0x1531c24) | `audio/sfx/` | giả lập `sqfp.c` (0xc7bdf4): `mã / 1000` = 1 → `skill_cast_fire`, 2 → `skill_cast_lightning`, 4 → `skill_cast_ice`, khác → null (thử 999, 1000–1999, 2000–2100, 3000, 3999, 4000–4100, 5000, 0). Không có `sfx_skill_<mã>` theo từng mã. Remake: `SkillScript.CastSound`, gọi trong `BattleController.CastSkill` |
+| `sfx_skill_cast_fire_01.wav`, `sfx_skill_cast_lightning_01.wav`, `sfx_skill_cast_ice_01.wav` | âm khi dùng kỹ năng: `sqnc.a46` phát `sqnj.a(sqfp.c(sqon.a))` (0x1531b24, 0x1531c24) | `audio/sfx/` | giả lập `sqfp.c` (0xc7bdf4): `mã / 1000` = 1 → `skill_cast_fire`, 2 → `skill_cast_lightning`, 4 → `skill_cast_ice`, khác → null (thử 999, 1000–1999, 2000–2100, 3000, 3999, 4000–4100, 5000, 0). Remake: `SkillScript.CastSound`, gọi trong `BattleController.CastSkill` |
+| `sfx_skill_<mã>_01.wav` (21 mã), `sfx_skill_slash_fire/lightning/ice_01.wav` | âm thứ hai của `a74`: `sqnj.a(sqfp.d(mã))` | `audio/sfx/` | xem [Âm thứ hai của `a74`](#âm-thứ-hai-của-a74-sqfpd). Remake: `SkillScript.SkillSound`, khóa `skill_<mã>` / `skill_slash_*` trong `BattleArt.asset` |
 | `9200` | lửa giận `sqec` | `vfx/battle/9200.*` | dự phòng `unclassified/fire_rage.png` 258×102, `fire_rage_ext.png` 50×43 |
 | `9207` | khiên `sqdz` | `vfx/battle/9207.*` | dự phòng `unclassified/barrier.png` 204×67 |
 | `9216` | biểu tượng `sqop` | `vfx/battle/9216.*` | dự phòng `skills/skill_stat_updown.png` 68×17 |

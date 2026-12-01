@@ -787,9 +787,86 @@ Ghi chú thêm. Đề cho Opus chép địa chỉ `sqmx.a79` = 0x1484494 từ ch
      log `claude/snd_run.out`, `blind/work/snd2.log`.
 3. Không cần sửa các dòng A của Opus (dòng 1, 1b): code đúng. Không đổi `CellX/CellY` và không bỏ `+ half`.
 
+## Sửa vòng 2 (mục 7, 9)
+
+Làm 01/12 trong worktree `fix-hb` (chưa commit). Trước khi sửa, kiểm lại từng giá trị bằng giả lập (bộ vá `captures/evidence-loi/H.py`
++ `captures/evidence-hb/verify/claude/hb.py`). Bằng chứng mới nằm ở `captures/evidence-hb/fix2/`.
+
+### Mục 7: đợt 2 của 1005/4005 dùng lại `sqke`
+
+- **Kiểm lại** (`fix2/ke_reuse.py` → `ke_reuse.out`): một `sqke` duy nhất, `a(500, 300, c1)` (0x10459a4) ở T15, cập nhật `sqfa.a_`
+  (0xc31af4) mỗi tick, rồi `a(600, 350, c2)` trên **cùng** đối tượng ở T19:
+
+  | c1 | c2 | Game |
+  |---|---|---|
+  | 0 | 0 | T19 o 4 ở (600, 350), T23 o 8, tắt T24 |
+  | 3 | 0 | T18 o 1, T19 o 2 ở chỗ mới, T25 o 8, tắt T26 |
+  | 2 | 0 | T17 o 1, T19 o 3, T24 o 8, tắt T25 |
+  | 4 | 0 | T19 vừa hết chờ (o 1), vẫn nối tiếp: T26 o 8, tắt T27 |
+  | 5 | 0 | T19 còn chờ → o 0 ở T19, T27 o 8, tắt T28 (như vụ mới) |
+  | 0 | 2 | T19 về động tác 0, chờ lại: T21 o 1 … T28 o 8 |
+  | 0 (đã hết, cách 10) | 0 | `F = 0, o = 0` → o 0 ở T25, như vụ mới |
+
+  Khớp hoàn toàn quy tắc trong "Cần sửa" mục 1. `x, y` luôn đổi sang chỗ mới ngay tick đặt.
+- **Sửa:**
+  - `EffectsLayer.Explode` trả `IBurst` (lớp `EffectsLayer.Burst`): `Drawing` = `Delay == 0 && Age < Length`, `MoveTo(x, y)`, `Remove()`.
+  - `SkillEffect.Bursts` giữ 6 handle theo ô (thứ tự cũ: hàng k = 0..2, trái rồi phải) và gọi `Place(ô, x, y, chờ)`: chờ 0 và vụ cũ đang
+    vẽ → `MoveTo`, giữ `Age`; còn lại → gỡ vụ cũ (nếu có), đặt vụ mới. Thứ tự gọi `rng` không đổi (jx, jy, chờ).
+  - `SkillCaster` không đổi (lambda trả thẳng `Explode`). `SwordEffect` bỏ qua giá trị trả về như trước.
+  - Thêm `SkillEffect.Rng` (internal, để test cấp số ngẫu nhiên) và `SkillEffect.Placed` (internal, đọc 6 handle).
+- **Test** (`HoaBangSkillTests`):
+  - `Palm_wave_2_keeps_a_slot_that_is_still_drawing_and_restarts_the_others`: cấp đúng dãy rand của giả lập (`EmuWave`, chờ 2 5 1 4 0 3
+    cả hai đợt), so cả 6 ô T13–T32 với `claude/run_1005.out` cho 1005 bên 0, 1005 bên 1 và 4005 bên 0. Ô 4: ô 4…8 ở T19–T23, tắt T24
+    (bên 1: T18–T22).
+  - `Palm_wave_2_moves_a_drawing_burst_to_the_new_spot_and_keeps_its_counter`: ô 4 chờ 0/0 và ô 5 chờ 3/0 giữ nguyên đối tượng; ô 4
+    T18 ô 3 … T23 ô 8, tắt T24, dời (793, 352) → (795, 358); ô 5 T18 ô 1, T19 ô 2 … T25 ô 8, tắt T26, dời (814, 362) → (815, 360).
+  - `Palm_wave_2_restarts_a_slot_that_is_still_waiting_or_gets_a_new_wait`: chờ 5/0 → ô 0 ở T19 … ô 8 ở T27; chờ 0/2 → T21 ô 1 … T28 ô 8.
+  - `A_burst_handle_draws_only_between_its_wait_and_its_last_frame`: `Drawing` của vụ chờ 0 (T1–T8) và chờ 4 (T4–T11).
+  - Sửa `Palm_1005_second_stream_…` cho kiểu `IBurst` (vụ giả không đang vẽ nên vẫn gỡ đủ 6).
+
+### Mục 9: âm thứ hai `sqfp.d` cho mọi mã
+
+- **Kiểm lại:**
+  - `fix2/snd_decode.py` → `snd_decode.out`: chạy `sqfp.d(I)` (0xc7bfd8) có mô hình `StringBuilder`, in ra chữ thật. 1003/2005/4004 →
+    `skill_slash_fire` / `_lightning` / `_ice`; 21 mã trong `sqfp.h[]` → `append("skill_")` rồi `append(mã)` → `skill_<mã>`; 1002, 2001,
+    2002 → `null`. Không lỗi giả lập.
+  - `fix2/snd_run.out`: chạy lại `claude/snd_run.py`, `sqfp.h[]` = 1000 1001 1004–1008 2000 2003 2004 2006–2008 4000–4003 4005–4008.
+  - `fix2/a74_snd.out`: `a74` gọi `sqnj.a` đúng một lần cho 1000, 1002, 1003, 4008.
+  - 21 tệp `games/Assets/GameAssets/audio/sfx/sfx_skill_<mã>_01.wav` có sẵn.
+- **Sửa:**
+  - `SkillScriptSpec.SkillSounds` (`Prefix = "skill_"`, `Codes` = 21 mã).
+  - `SkillScript.SlashSound` đổi tên thành `SkillSound`: mã kiếm → `Sword.Sounds`, mã trong `SkillSounds.Codes` → `"skill_" + mã`,
+    còn lại → `null`.
+  - `BattleController.CastSkill` phát `SkillSound` ngay sau `CastSound`, như cũ.
+  - `BattleArt.asset` thêm 21 khóa `skill_<mã>`, guid lấy từ `sfx_skill_<mã>_01.wav.meta`.
+  - Âm niệm (`CastSound`) giữ nguyên.
+- **Test:** `Every_skill_plays_its_second_sound_like_sqfp_d` (thay `Swords_1003_2005_4004_also_play_the_slash_sound`): 1000–1008,
+  2000–2008, 4000–4008 so với bảng trên; 1002/2001/2002 và 3000 → `null`; cả 21 khóa `skill_<mã>` và 3 khóa chém đều nạp được qua
+  `Bu.Art.Sound`.
+
+### Docs
+
+- `docs/app/battle-skills.md`: thêm mục "Âm thứ hai của `a74` (`sqfp.d`)"; thêm quy tắc dùng lại vào "Vụ nổ phụ `sqke`"; bảng Tài sản bỏ câu
+  "Không có `sfx_skill_<mã>` theo từng mã" và thêm dòng `sfx_skill_<mã>_01.wav`.
+
+### Kết quả
+
+- EditMode trên bản sao `scratchpad/unity-hb2/`: **364/364 pass** (360 cũ + 4 test mới; test âm cũ được thay bằng test mới).
+  XML: `captures/evidence-hb/fix2/editmode-results.xml`.
+- Còn mở: thứ tự hai âm trong cùng khung hình (chưa tìm được chỗ gọi `sqfp.c` trong luồng `s2c/20`); chưa kiểm trên máy thật.
+
 ### Opus độc lập chấm lại hàng A (sau phân xử)
 
 Opus dựng bàn thật trong giả lập (`sqbl.a_` 0x807a88 → khung `(A−21, B−21, 336, 336)`; `sqmx.w()` 0x13e7b30; bàn màn hình ở (342, 93)
 khi `sqbl.A/B = (363, 114)`; quân đặt bằng `sqbl.a4` 0x8092b0 + `sqck.d` 0x9765ec) rồi chạy lại `a74` 0x1466a4c: A1–A9 đều ✅, gồm
 4007 y2 = 30 / 48 và 1008 y2 = 60 (`captures/evidence-hb/verify/blind/out.md`, mục "Settlement A rows"). Mục 1 và 1b vì vậy **PASS cả
 hai bên**. Tổng: PASS 8 mục (1, 1b, 2, 3, 4, 5, 6, 8, 10), ❌ 2 mục (7 đợt nổ thứ hai, 9 âm `skill_<mã>`) đang sửa vòng 2.
+
+### Xác minh hai bên mục 7, 9 (sau sửa vòng 2)
+
+| Mục | Claude | Opus độc lập | Kết luận |
+|---|---|---|---|
+| 7 đợt nổ thứ hai 1005/4005 dùng lại 6 `sqke` | ✅ 576 ca chờ c1, c2 ∈ 0–5, cách 1–16 tick, 0 ô lệch; cả đợt 1005 bên 0 khớp T15–T32 (`sqke.a` 0x10459a4, `sqfa.b_` 0xc307d0, `sqnu.b_` 0x16bbd64; `captures/evidence-hb/verify2/claude/`) | ✅ mọi ca (0/0, 3/0, 4/0, 5/0, chờ ≥ 1, đã hết), 1005 và 4005 (`sqoi` kế thừa `sqnu`, `sqke(2)` = 9203) (`verify2/blind/out.md`) | **PASS** |
+| 9 âm thứ hai `sqfp.d` 0xc7bfd8 | ✅ `h[]` từ clinit 0xc7e4e8 = 21 mã; 36 mã khớp; 21 guid khớp `.wav.meta`; `sqnj.a(null)` không phát | ✅ 27 mã khớp; so sánh 4004/2005/1003 ở 0xc7c070/0xc7c088/0xc7c090; 24 khóa, guid khớp (chỗ gọi trong `a74` Opus đã tự đọc ở lượt trước: `sqnc.a46` 0x1532854 → `a74`) | **PASS** |
+
+Còn mở: thứ tự hai âm trong cùng khung hình; khoảng cách 4 tick giữa hai đợt của 1005/4005 (`PalmWait`) chưa bên nào đọc chỗ gọi.

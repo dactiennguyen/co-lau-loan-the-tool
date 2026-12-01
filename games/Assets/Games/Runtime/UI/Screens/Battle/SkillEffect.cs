@@ -22,8 +22,8 @@ namespace Games.UI.Screens
         readonly SheetView _view;
         readonly SkillFx _family;
         readonly int _code;
-        readonly Func<float, float, int, Action> _burst;
-        readonly List<Action> _placed = new List<Action>();
+        readonly Func<float, float, int, IBurst> _burst;
+        readonly List<IBurst> _placed = new List<IBurst>();
         System.Random _rng;
         readonly float _px, _py;
         int _action, _tick, _delay, _anchor;
@@ -32,7 +32,7 @@ namespace Games.UI.Screens
 
         public bool Running { get; private set; }
 
-        public SkillEffect(Transform parent, SkillSpawn s, int screenWidth, Func<float, float, int, Action> burst)
+        public SkillEffect(Transform parent, SkillSpawn s, int screenWidth, Func<float, float, int, IBurst> burst)
         {
             _code = s.Sheet;
             _family = s.Fx;
@@ -197,18 +197,36 @@ namespace Games.UI.Screens
         void Bursts(float x, float y, int first)
         {
             System.Random rng = _rng ??= new System.Random(_code + (int)x);
-            foreach (Action remove in _placed) remove?.Invoke();
-            _placed.Clear();
+            int slot = 0;
             for (int k = 0; k < K.Bursts; k++)
             {
                 float row = y + first - K.BurstRow * k;
                 foreach (int side in new[] { -1, 1 })
                 {
                     int jx = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterX, jy = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterY;
-                    _placed.Add(_burst?.Invoke(x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay)));
+                    Place(slot++, x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay));
                 }
             }
         }
+
+        // docs/app/battle-skills.md#vụ-nổ-phụ-sqke
+        void Place(int slot, float x, float y, int wait)
+        {
+            IBurst old = slot < _placed.Count ? _placed[slot] : null;
+            if (wait == 0 && old != null && old.Drawing)
+            {
+                old.MoveTo(x, y);
+                return;
+            }
+            old?.Remove();
+            IBurst fresh = _burst?.Invoke(x, y, wait);
+            if (slot < _placed.Count) _placed[slot] = fresh;
+            else _placed.Add(fresh);
+        }
+
+        internal System.Random Rng { set => _rng = value; }
+
+        internal IReadOnlyList<IBurst> Placed => _placed;
 
         bool Hidden => !Running || Act(_action) == null
             || (_delay > 0 && _family == SkillFx.Projectile);

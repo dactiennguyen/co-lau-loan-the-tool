@@ -274,10 +274,11 @@ namespace Games.Core.Battle
             _ => null,
         };
 
-        public static string SlashSound(int code)
+        public static string SkillSound(int code)
         {
             int i = Array.IndexOf(P.Sword.Codes, code);
-            return i >= 0 ? P.Sword.Sounds[i] : null;
+            if (i >= 0) return P.Sword.Sounds[i];
+            return Array.IndexOf(P.SkillSounds.Codes, code) >= 0 ? P.SkillSounds.Prefix + code : null;
         }
 
         static void Chain(SkillPlan p, SkillStage s, int t, int tx, int ty, IReadOnlyList<int> points)

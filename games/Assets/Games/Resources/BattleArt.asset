@@ -371,3 +371,45 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 990194350dd1a4a0d8a3587bd1762696, type: 3}
   - key: skill_slash_ice
     clip: {fileID: 8300000, guid: 6490b4a27e91145578ee8a5ad7af66da, type: 3}
+  - key: skill_1000
+    clip: {fileID: 8300000, guid: d7cde2859933e4c0e8dd0ea8f9eed345, type: 3}
+  - key: skill_1001
+    clip: {fileID: 8300000, guid: 601f62671da184aa6b2a91fa5922689c, type: 3}
+  - key: skill_1004
+    clip: {fileID: 8300000, guid: 83e132b848b274058945d52282ffaeee, type: 3}
+  - key: skill_1005
+    clip: {fileID: 8300000, guid: 9985d2519fcf643b59515e7c3a5f653e, type: 3}
+  - key: skill_1006
+    clip: {fileID: 8300000, guid: 39f7015534dcb4b829a7e6d3af94e086, type: 3}
+  - key: skill_1007
+    clip: {fileID: 8300000, guid: a7c849e9111024e9fbf2c180b2fd252d, type: 3}
+  - key: skill_1008
+    clip: {fileID: 8300000, guid: 0db742f0303504b4dbf6dcca9699d360, type: 3}
+  - key: skill_2000
+    clip: {fileID: 8300000, guid: ea3b7d9aae1624975a7b754c222a7636, type: 3}
+  - key: skill_2003
+    clip: {fileID: 8300000, guid: d05a7873e732c4bf2bad99d28018543f, type: 3}
+  - key: skill_2004
+    clip: {fileID: 8300000, guid: f059ded3e81d44b5c9ae0d4cc8de48ab, type: 3}
+  - key: skill_2006
+    clip: {fileID: 8300000, guid: 14340b87173154896aa302995ff7b729, type: 3}
+  - key: skill_2007
+    clip: {fileID: 8300000, guid: 516e4ae373a7c45bc8e3fc384f7cdc1d, type: 3}
+  - key: skill_2008
+    clip: {fileID: 8300000, guid: df38b5780ac154231ab130077326eff4, type: 3}
+  - key: skill_4000
+    clip: {fileID: 8300000, guid: 5b8084ef6e56d4ae884237bbd3eb1f59, type: 3}
+  - key: skill_4001
+    clip: {fileID: 8300000, guid: aa17e8d9caf5e4f9fba217e48ec2c467, type: 3}
+  - key: skill_4002
+    clip: {fileID: 8300000, guid: 0df870b3c72a74ec891e631c3341f7fa, type: 3}
+  - key: skill_4003
+    clip: {fileID: 8300000, guid: d8fb24c12ccf3401fb1aa1fe2ecdf7fa, type: 3}
+  - key: skill_4005
+    clip: {fileID: 8300000, guid: ef71838d8f7f44541a690c7925b136bf, type: 3}
+  - key: skill_4006
+    clip: {fileID: 8300000, guid: b77bbeb1c7fcd4107afcc3b7d2a476c9, type: 3}
+  - key: skill_4007
+    clip: {fileID: 8300000, guid: 0248c3739ce2a4fd794e75d95f7f27b8, type: 3}
+  - key: skill_4008
+    clip: {fileID: 8300000, guid: 44513b5565d074d0a91aecb3e4c8f51a, type: 3}

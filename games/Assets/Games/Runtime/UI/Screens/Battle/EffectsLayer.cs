@@ -7,6 +7,13 @@ using UnityEngine;
 
 namespace Games.UI.Screens
 {
+    interface IBurst
+    {
+        bool Drawing { get; }
+        void MoveTo(float x, float y);
+        void Remove();
+    }
+
     sealed class EffectsLayer
     {
         sealed class Floating
@@ -31,11 +38,22 @@ namespace Games.UI.Screens
             public int Action;
         }
 
-        sealed class Burst
+        internal sealed class Burst : IBurst
         {
             public SheetView View;
             public float X, Y;
             public int Action, Age, Delay, Length;
+            public System.Action Removed;
+
+            public bool Drawing => Delay == 0 && Age < Length;
+
+            public void MoveTo(float x, float y)
+            {
+                X = x;
+                Y = y;
+            }
+
+            public void Remove() => Removed?.Invoke();
         }
 
         sealed class Stars
@@ -128,15 +146,16 @@ namespace Games.UI.Screens
             _sprays.Add(p);
         }
 
-        public Action Explode(int sheet, float x, float y, int delay, Transform parent = null)
+        public IBurst Explode(int sheet, float x, float y, int delay, Transform parent = null)
         {
             var b = new Burst { View = new SheetView(parent != null ? parent : _root, "Explosion", sheet, BattleViewSpec.SheetDivisor), X = x, Y = y, Delay = delay, Action = BattleBoardSpec.Fire.ExplodeAction };
             b.Length = b.View.Action(b.Action)?.Length ?? BattleBoardSpec.Fire.Ticks;
-            _bursts.Add(b);
-            return () =>
+            b.Removed = () =>
             {
                 if (_bursts.Remove(b)) UnityEngine.Object.Destroy(b.View.Root.gameObject);
             };
+            _bursts.Add(b);
+            return b;
         }
 
         internal IEnumerable<(int delay, int age)> BurstStates

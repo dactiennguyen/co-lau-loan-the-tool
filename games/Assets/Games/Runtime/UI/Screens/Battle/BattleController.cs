@@ -226,8 +226,8 @@ namespace Games.UI.Screens
         {
             string sound = SkillScript.CastSound(result.Skill);
             if (sound != null) Bu.Play(sound);
-            string slash = SkillScript.SlashSound(result.Skill);
-            if (slash != null) Bu.Play(slash);
+            string second = SkillScript.SkillSound(result.Skill);
+            if (second != null) Bu.Play(second);
             _view.Fighter(result.Side).Cast();
             _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);

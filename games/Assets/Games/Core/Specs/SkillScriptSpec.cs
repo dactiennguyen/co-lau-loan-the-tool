@@ -47,6 +47,17 @@ namespace Games.Core.Specs
             public const int Debuff = 1;
         }
 
+        // docs/app/battle-skills.md#âm-thứ-hai-của-a74-sqfpd
+        public static class SkillSounds
+        {
+            public const string Prefix = "skill_";
+            public static readonly int[] Codes =
+            {
+                1000, 1001, 1004, 1005, 1006, 1007, 1008, 2000, 2003, 2004, 2006, 2007, 2008,
+                4000, 4001, 4002, 4003, 4005, 4006, 4007, 4008,
+            };
+        }
+
         // docs/app/battle-skills.md#kỹ-năng-kiếm-1003-2005-4004
         public static class Sword
         {

@@ -45,7 +45,52 @@ namespace Games.Tests
 
         static (int, int, int, int, int) Args(SkillSpawn s) => (s.X1, s.Y1, s.X2, s.Y2, s.Delay);
 
-        SkillEffect Effect(SkillSpawn s, Func<float, float, int, Action> burst = null) => new SkillEffect(_host.transform, s, 1068, burst);
+        SkillEffect Effect(SkillSpawn s, Func<float, float, int, IBurst> burst = null) => new SkillEffect(_host.transform, s, 1068, burst);
+
+        sealed class FakeBurst : IBurst
+        {
+            public Action OnRemove;
+            public bool Drawing => false;
+            public void MoveTo(float x, float y) { }
+            public void Remove() => OnRemove?.Invoke();
+        }
+
+        sealed class Rolls : System.Random
+        {
+            readonly Queue<int> _raw = new Queue<int>(), _wait = new Queue<int>();
+
+            public Rolls Wave(params int[] perSlot)
+            {
+                for (int i = 0; i < perSlot.Length; i += 3)
+                {
+                    _raw.Enqueue(perSlot[i]);
+                    _raw.Enqueue(perSlot[i + 1]);
+                    _wait.Enqueue(perSlot[i + 2]);
+                }
+                return this;
+            }
+
+            public override int Next(int minValue, int maxValue) => _raw.Dequeue();
+
+            public override int Next(int maxValue) => _wait.Dequeue();
+        }
+
+        static readonly int[] EmuWave = { 7, -13, 2, 21, -4, 5, 3, 18, 1, -9, 6, 4, 12, -27, 0, 8, 33, 3 };
+
+        static int Shown(IBurst b)
+        {
+            var e = (EffectsLayer.Burst)b;
+            return e.Delay > 0 || e.Age >= e.Length ? -1 : e.Age;
+        }
+
+        (SkillEffect, EffectsLayer) Palm(int code, int side, Rolls rolls)
+        {
+            var effects = new EffectsLayer(_host.transform, new System.Random(1));
+            int sheet = code == 4005 ? 9203 : 9201;
+            SkillEffect e = Effect(Plan(code, side, None, None).Spawns.Single(), (x, y, d) => effects.Explode(sheet, x, y, d));
+            e.Rng = rolls;
+            return (e, effects);
+        }
 
         static List<int> Run(SkillEffect e, int ticks)
         {
@@ -184,7 +229,7 @@ namespace Games.Tests
                 SkillEffect e = Effect(Plan(1005, side, None, None).Spawns.Single(), (x, y, d) =>
                 {
                     placed.Add(tick);
-                    return () => removed.Add(tick);
+                    return new FakeBurst { OnRemove = () => removed.Add(tick) };
                 });
                 var actions = new List<int>();
                 for (tick = 1; tick <= arrive + 6; tick++)
@@ -194,7 +239,7 @@ namespace Games.Tests
                 }
                 CollectionAssert.AreEqual(Enumerable.Repeat(arrive, 6).Concat(Enumerable.Repeat(arrive + 4, 6)).ToArray(), placed,
                     "sqnu.b_ 0x16bbd64: đợt 1 lúc tới nơi, đợt 2 bốn tick sau (bin_1005_" + side + ".json)");
-                CollectionAssert.AreEqual(Enumerable.Repeat(arrive + 4, 6).ToArray(), removed, "e[i].a(x, y, c) đặt lại 6 sqke cũ 0x16bda0c");
+                CollectionAssert.AreEqual(Enumerable.Repeat(arrive + 4, 6).ToArray(), removed, "e[i].a(x, y, c) đặt lại 6 sqke cũ 0x16bda0c; vụ giả không đang vẽ");
                 Assert.AreEqual(1, actions[arrive + 2], "luồng 2 ở T(tới + 3)");
                 Assert.IsTrue(actions.Skip(arrive - 1).Take(3).All(a => a != 1), "T(tới)…T(tới + 2) không có luồng");
                 Assert.AreEqual(-2, actions[arrive + 3]);
@@ -246,13 +291,150 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Swords_1003_2005_4004_also_play_the_slash_sound()
+        public void Palm_wave_2_keeps_a_slot_that_is_still_drawing_and_restarts_the_others()
         {
-            Assert.AreEqual("skill_slash_fire", SkillScript.SlashSound(1003), "sqfp.d 0xc7bfd8, a74 → sqnj.a(…, 0f) 0x16894ac");
-            Assert.AreEqual("skill_slash_lightning", SkillScript.SlashSound(2005));
-            Assert.AreEqual("skill_slash_ice", SkillScript.SlashSound(4004));
-            foreach (int code in new[] { 1000, 1001, 1002, 1004, 1005, 1006, 1007, 1008, 4000, 4001, 4002, 4003, 4005, 4006, 4007, 4008, 2000 })
-                Assert.IsNull(SkillScript.SlashSound(code), code.ToString());
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            int[][] side0 =
+            {
+                new[] { -1, -1, -1, -1, 1, 2, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1 },
+                new[] { -1, -1, -1, 1, 2, 3, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1 },
+                new[] { -1, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, -1, 1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1 },
+            };
+            int[][] side1 =
+            {
+                new[] { -1, -1, -1, 1, 2, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1 },
+                new[] { -1, -1, 1, 2, 3, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1 },
+                new[] { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
+                new[] { -1, -1, -1, -1, 1, -1, -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1, -1, -1 },
+            };
+            foreach ((int code, int side, int[][] want) in new[] { (1005, 0, side0), (1005, 1, side1), (4005, 0, side0) })
+            {
+                (SkillEffect e, EffectsLayer effects) = Palm(code, side, new Rolls().Wave(EmuWave).Wave(EmuWave));
+                var got = Enumerable.Range(0, 6).Select(_ => new List<int>()).ToArray();
+                for (int t = 1; t <= 32; t++)
+                {
+                    effects.Step();
+                    e.Step();
+                    if (t < 13) continue;
+                    for (int k = 0; k < 6; k++) got[k].Add(k < e.Placed.Count ? Shown(e.Placed[k]) : -1);
+                }
+                for (int k = 0; k < 6; k++)
+                    CollectionAssert.AreEqual(want[k], got[k], code + " bên " + side + " ô " + k + " T13–T32: claude/run_1005.out (sqke.a 0x10459a4 → sqfa.b_(1) 0xc307d0 giữ o)");
+            }
+        }
+
+        [Test]
+        public void Palm_wave_2_moves_a_drawing_burst_to_the_new_spot_and_keeps_its_counter()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            int[] wave2 = (int[])EmuWave.Clone();
+            wave2[12] = 14;
+            wave2[13] = -21;
+            wave2[15] = 9;
+            wave2[16] = 31;
+            wave2[17] = 0;
+            int[] wave1 = (int[])EmuWave.Clone();
+            (SkillEffect e, EffectsLayer effects) = Palm(1005, 0, new Rolls().Wave(wave1).Wave(wave2));
+            var four = new List<(int, float, float)>();
+            var five = new List<(int, float, float)>();
+            IBurst firstFour = null, firstFive = null;
+            for (int t = 1; t <= 27; t++)
+            {
+                effects.Step();
+                e.Step();
+                if (t == 15)
+                {
+                    firstFour = e.Placed[4];
+                    firstFive = e.Placed[5];
+                }
+                if (t < 18) continue;
+                var b4 = (EffectsLayer.Burst)e.Placed[4];
+                var b5 = (EffectsLayer.Burst)e.Placed[5];
+                four.Add((Shown(b4), b4.X, b4.Y));
+                five.Add((Shown(b5), b5.X, b5.Y));
+            }
+            Assert.AreSame(firstFour, e.Placed[4], "ô 4: chờ 0 cả hai đợt, cùng một sqke");
+            Assert.AreSame(firstFive, e.Placed[5], "ô 5: chờ 3 rồi 0, cùng một sqke");
+            CollectionAssert.AreEqual(new[] { 3, 4, 5, 6, 7, 8, -1, -1, -1, -1 }, four.Select(f => f.Item1).ToArray(), "ke_reuse.out c1 = 0, c2 = 0: T19–T23 ô 4…8, tắt T24");
+            Assert.AreEqual((793f, 352f), (four[0].Item2, four[0].Item3), "T18 chỗ đợt 1");
+            Assert.AreEqual((795f, 358f), (four[1].Item2, four[1].Item3), "T19 dời sang chỗ đợt 2 (801 − 10 + 14 % 5, 379 + 30 − 50 + (−21) % 10)");
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 6, 7, 8, -1, -1 }, five.Select(f => f.Item1).ToArray(), "ke_reuse.out c1 = 3, c2 = 0: T18 ô 1, T19 ô 2 … T25 ô 8, tắt T26");
+            Assert.AreEqual((814f, 362f), (five[0].Item2, five[0].Item3), "T18 chỗ đợt 1 (run_1005.out)");
+            Assert.AreEqual((815f, 360f), (five[1].Item2, five[1].Item3), "T19 dời sang chỗ đợt 2 (801 + 10 + 9 % 5, 379 + 30 − 50 + 31 % 10)");
+        }
+
+        [Test]
+        public void Palm_wave_2_restarts_a_slot_that_is_still_waiting_or_gets_a_new_wait()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            int[] wave1 = (int[])EmuWave.Clone();
+            wave1[17] = 5;
+            int[] wave2 = (int[])EmuWave.Clone();
+            wave2[17] = 0;
+            wave2[14] = 2;
+            (SkillEffect e, EffectsLayer effects) = Palm(1005, 0, new Rolls().Wave(wave1).Wave(wave2));
+            var four = new List<int>();
+            var five = new List<int>();
+            IBurst firstFour = null, firstFive = null;
+            for (int t = 1; t <= 29; t++)
+            {
+                effects.Step();
+                e.Step();
+                if (t == 15)
+                {
+                    firstFour = e.Placed[4];
+                    firstFive = e.Placed[5];
+                }
+                if (t < 19) continue;
+                four.Add(Shown(e.Placed[4]));
+                five.Add(Shown(e.Placed[5]));
+            }
+            Assert.AreNotSame(firstFour, e.Placed[4]);
+            Assert.AreNotSame(firstFive, e.Placed[5]);
+            CollectionAssert.AreEqual(new[] { -1, -1, 1, 2, 3, 4, 5, 6, 7, 8, -1 }, four.ToArray(), "ke_reuse.out c1 = 0, c2 = 2: chờ lại, T21 ô 1 … T28 ô 8");
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, -1, -1 }, five.ToArray(), "ke_reuse.out c1 = 5, c2 = 0: vụ cũ còn chờ → ô 0 ở T19 … ô 8 ở T27");
+        }
+
+        [Test]
+        public void A_burst_handle_draws_only_between_its_wait_and_its_last_frame()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            var effects = new EffectsLayer(_host.transform, new System.Random(1));
+            IBurst now = effects.Explode(9201, 500, 300, 0), later = effects.Explode(9201, 500, 300, 4);
+            var states = new List<(bool, bool)>();
+            for (int t = 1; t <= 13; t++)
+            {
+                effects.Step();
+                states.Add((now.Drawing, later.Drawing));
+            }
+            CollectionAssert.AreEqual(Enumerable.Range(1, 13).Select(t => (t <= 8, t >= 4 && t <= 11)).ToArray(), states,
+                "ke_reuse.out: c1 = 4 vẫn nối tiếp ở T19 (o 1), c1 = 5 thì không; hết thì đặt mới (gap 10)");
+            later.Remove();
+            Assert.AreEqual(0, effects.BurstStates.Count());
+        }
+
+        [Test]
+        public void Every_skill_plays_its_second_sound_like_sqfp_d()
+        {
+            Assert.AreEqual("skill_slash_fire", SkillScript.SkillSound(1003), "sqfp.d 0xc7bfd8, a74 → sqnj.a(…, 0f) 0x16894ac");
+            Assert.AreEqual("skill_slash_lightning", SkillScript.SkillSound(2005));
+            Assert.AreEqual("skill_slash_ice", SkillScript.SkillSound(4004));
+            foreach (int code in new[] { 1002, 2001, 2002 })
+                Assert.IsNull(SkillScript.SkillSound(code), code + ": sqfp.d trả null (fix2/snd_decode.out)");
+            int[] named = { 1000, 1001, 1004, 1005, 1006, 1007, 1008, 2000, 2003, 2004, 2006, 2007, 2008, 4000, 4001, 4002, 4003, 4005, 4006, 4007, 4008 };
+            foreach (int code in named)
+            {
+                Assert.AreEqual("skill_" + code, SkillScript.SkillSound(code), code + ": sqfp.h[] 0xc7c3cc, append(I) 0xc7c9dc (fix2/snd_decode.out)");
+                Assert.IsNotNull(Bu.Art.Sound("skill_" + code), "BattleArt skill_" + code);
+            }
+            foreach (int code in Enumerable.Range(1000, 9).Concat(Enumerable.Range(2000, 9)).Concat(Enumerable.Range(4000, 9)))
+                Assert.AreEqual(Array.IndexOf(named, code) >= 0 || Array.IndexOf(SkillScriptSpec.Sword.Codes, code) >= 0, SkillScript.SkillSound(code) != null, code.ToString());
+            Assert.IsNull(SkillScript.SkillSound(3000));
             foreach (string key in SkillScriptSpec.Sword.Sounds) Assert.IsNotNull(Bu.Art.Sound(key), key);
         }
     }
