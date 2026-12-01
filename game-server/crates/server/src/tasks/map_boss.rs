@@ -64,6 +64,21 @@ pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
     }
 }
 
+/// Gửi lại gói Mobs cho mọi khu đang có người (sau khi quản trị viên sửa chỉ số quái hay chỗ quái đứng).
+pub fn resend_mobs(shared: &Shared) {
+    let cat = shared.cat();
+    for m in &cat.maps {
+        for (zone, n) in shared.presence.zone_counts(m.id).iter().enumerate() {
+            if *n > 0 {
+                let body = crate::packets::battle::mobs_body(shared, m.id, zone as u8);
+                shared
+                    .presence
+                    .send_in_room((m.id, zone as u8), s2c::MOBS, &body);
+            }
+        }
+    }
+}
+
 fn send_mobs_to_room(shared: &Shared, map: u16, zone: u8) {
     let here = shared
         .presence

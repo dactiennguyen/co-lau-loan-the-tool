@@ -1,10 +1,10 @@
 //! Bản đồ, NPC, cổng và chỗ xuất hiện của nhân vật mới.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapDef {
     pub id: u16,
@@ -14,7 +14,7 @@ pub struct MapDef {
     pub height: u16,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NpcDef {
     pub id: u32,
@@ -27,7 +27,7 @@ pub struct NpcDef {
     pub shop: Vec<u32>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PortalDef {
     pub id: u32,

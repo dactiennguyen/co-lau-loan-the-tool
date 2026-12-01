@@ -2,6 +2,13 @@
 
 import type {
   ApplyResult,
+  GiftCode,
+  MapDef,
+  MobStats,
+  NpcDef,
+  PortalDef,
+  QuestDef,
+  SpawnDef,
   AuditRow,
   BattleLog,
   Boss,
@@ -388,6 +395,58 @@ const defaults: Record<ConfigKey, unknown> = {
     { spawn: 130, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     { spawn: 193, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
   ] satisfies MapBossDef[],
+  maps: maps.map(({ id, name, width, height }) => ({ id, name, width, height })) satisfies MapDef[],
+  npcs: [
+    { id: 101, name: "Trưởng Làng", map: 1, x: 420, y: 560, shop: [] },
+    { id: 106, name: "Lái Buôn", map: 1, x: 760, y: 560, shop: [] },
+    { id: 120, name: "Thợ Rèn", map: 3, x: 900, y: 640, shop: [] },
+    { id: 131, name: "Đổi Lượng", map: 12, x: 1500, y: 700, shop: [] },
+  ] satisfies NpcDef[],
+  portals: [
+    { id: 1, name: "Rừng Tre", map: 1, x: 1560, y: 560, to_map: 2, to_x: 60, to_y: 560, min_level: 0 },
+    { id: 2, name: "Làng Khởi Đầu", map: 2, x: 40, y: 560, to_map: 1, to_x: 1500, to_y: 560, min_level: 0 },
+    { id: 3, name: "Bờ Sông", map: 2, x: 2360, y: 560, to_map: 3, to_x: 80, to_y: 640, min_level: 10 },
+  ] satisfies PortalDef[],
+  mobs: [
+    { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, attack: 8, defense: 0, accuracy: 250, evasion: -250, crit: 0, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 5, skills: null },
+    { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, attack: 64, defense: 12, accuracy: 250, evasion: -250, crit: 3, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 40, skills: null },
+    { id: 14, name: "Hổ Vằn", level: 42, element: 1, hp: 3_900, attack: 210, defense: 60, accuracy: 250, evasion: -250, crit: 5, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: 1_200, xu: 150, skills: [] },
+    { id: 800, name: "Bạch Hổ", level: 60, element: 4, hp: 1_000_000, attack: 900, defense: 300, accuracy: 400, evasion: -100, crit: 10, heart: 8, yin: 3, peach: 6, boss: true, exp: 50_000, xu: 20_000, skills: [21, 22] },
+  ] satisfies MobStats[],
+  spawns: [
+    { id: 1, mob: 1, map: 1, x: 300, y: 600, respawn_secs: 10 },
+    { id: 2, mob: 1, map: 1, x: 1100, y: 600, respawn_secs: 10 },
+    { id: 3, mob: 7, map: 2, x: 900, y: 600, respawn_secs: 15 },
+    { id: 4, mob: 14, map: 5, x: 1300, y: 700, respawn_secs: 30 },
+    { id: 34, mob: 800, map: 12, x: 2000, y: 760, respawn_secs: 60 },
+  ] satisfies SpawnDef[],
+  quests: [
+    {
+      id: 1,
+      name: "Chào làng",
+      description: "Làm quen với Trưởng Làng.",
+      giver: 101,
+      requires: { level: 1 },
+      steps: [{ kind: "talk", npc: 101, text: "Nói chuyện với Trưởng Làng", say: "Chào mừng tân thủ!" }],
+      reward: { exp: 100, xu: 500, items: [[1, 5]], one_of: [] },
+    },
+    {
+      id: 2,
+      name: "Diệt thỏ phá hoại",
+      description: "Thỏ rừng phá ruộng của dân làng.",
+      giver: 101,
+      requires: { level: 2, quest: 1 },
+      steps: [
+        { kind: "kill", mob: 1, count: 5, text: "Đánh 5 Thỏ Rừng" },
+        { kind: "talk", npc: 101, text: "Báo lại với Trưởng Làng" },
+      ],
+      reward: { exp: 400, xu: 1_000, items: [[301, 1]], female: [[331, 1]], one_of: [] },
+    },
+  ] satisfies QuestDef[],
+  gift_codes: [
+    { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10]], min_level: 0 },
+    { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, luong: 20, items: [], until: "2026-11-30", min_level: 5 },
+  ] satisfies GiftCode[],
 };
 const LABELS: Record<ConfigKey, string> = {
   drop_bands: "Đồ rơi theo cấp quái",
@@ -396,6 +455,13 @@ const LABELS: Record<ConfigKey, string> = {
   shops: "Cửa hàng NPC",
   luong_exchange: "Đổi Lượng",
   map_bosses: "Boss bản đồ",
+  maps: "Tên bản đồ",
+  npcs: "NPC",
+  portals: "Cổng",
+  mobs: "Chỉ số quái",
+  spawns: "Chỗ quái đứng",
+  quests: "Nhiệm vụ",
+  gift_codes: "Mã quà tặng",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -864,6 +930,52 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return events();
   }
   if (p === "/config") return (Object.keys(LABELS) as ConfigKey[]).map(info);
+  m = p.match(/^\/players\/(\d+)\/friends$/);
+  if (m) {
+    const id = Number(m[1]);
+    return rows
+      .filter((r) => r.id !== id)
+      .slice(0, 3)
+      .map((r) => ({ id: r.id, name: r.name, level: r.level, online: r.online }));
+  }
+  m = p.match(/^\/players\/(\d+)\/mails$/);
+  if (m) {
+    return {
+      inbox: [
+        { id: 31, title: "Quà tân thủ", body: "Chúc bạn chơi vui!", sender: "Hệ thống", sentAt: now - 3 * H, expiresAt: null, read: true, claimed: true, xu: 10_000, xuKhoa: 0, luong: 0, items: [item(0, 1, "Bình Máu Nhỏ", { qty: 10 })] },
+        { id: 40, title: "Gửi bạn ít đồ", body: "Dùng tạm nhé", sender: rows[2].name, sentAt: now - 40 * 60_000, expiresAt: now + 6 * 24 * H, read: false, claimed: false, xu: 0, xuKhoa: 0, luong: 0, items: [item(0, 301, "Kiếm Gỗ", { qty: 1 })] },
+        { id: 44, title: "Bảo trì lúc 22:00", body: "Server bảo trì 30 phút.", sender: "Hệ thống", sentAt: now - 10 * 60_000, expiresAt: null, read: false, claimed: false, xu: 0, xuKhoa: 0, luong: 0, items: [] },
+      ],
+      sent: [{ id: 52, to: rows[3].name, title: "Trả đồ", body: "Cảm ơn nha", sentAt: now - 2 * H, claimed: true, items: [item(0, 52, "Đá Cường Hoá", { qty: 3 })] }],
+    };
+  }
+  if (p === "/ranking") {
+    const tab = Number(q.get("tab") ?? 0);
+    const tabs = [
+      { id: 0, name: "Cao thủ", column: "Cấp độ", empty: false },
+      { id: 1, name: "Sứ quân", column: "Cấp", empty: true },
+      { id: 2, name: "12 châu", column: "Cấp", empty: true },
+      { id: 3, name: "Cường hoá", column: "Tổng cấp", empty: false },
+      { id: 4, name: "Hỏa", column: "Cấp độ", empty: false },
+      { id: 5, name: "Lôi", column: "Cấp độ", empty: false },
+      { id: 6, name: "Thủy", column: "Cấp độ", empty: false },
+    ];
+    const list = tabs[tab]?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
+    return { tabs, tab, rows: list.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: tab === 3 ? 30 - i * 2 : r.level, at: now - (i + 1) * 5 * H, online: r.online })) };
+  }
+  if (p === "/gift-codes/usage") return [{ code: "TANTHU", used: 128 }, { code: "ALPHA1", used: 41 }, { code: "THUNGHIEM", used: 3 }];
+  m = p.match(/^\/gift-codes\/([^/]+)\/players$/);
+  if (m) {
+    const items = rows.slice(0, 6).map((r) => ({ id: r.id, name: r.name, level: r.level, online: r.online }));
+    return { items, total: items.length, limit: 50, offset: 0 };
+  }
+  if (p === "/skills")
+    return [
+      { id: 21, name: "Băng Tiễn", element: 4 },
+      { id: 22, name: "Hàn Băng Chưởng", element: 4 },
+      { id: 31, name: "Hỏa Kiếm", element: 1 },
+      { id: 41, name: "Lôi Điện", element: 2 },
+    ];
   if (p === "/config/drops/mobs") return mobDrops();
   if (p === "/config/drops/preview") {
     const b = body as { mob: number; draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap } } | undefined;

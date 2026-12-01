@@ -64,3 +64,28 @@ tr.row-off > td:not(:nth-child(2)) { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Cột chọn một dòng (PickList: bản đồ, nhiệm vụ). */
+.pick-list {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.pick-row {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.pick-row:last-child { border-bottom: 0; }
+.pick-row:hover { background: var(--surface-alt); }
+.pick-row.selected { background: rgba(34, 197, 94, 0.14); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

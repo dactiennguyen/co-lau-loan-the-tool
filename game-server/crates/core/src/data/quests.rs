@@ -2,24 +2,24 @@
 
 use std::collections::{HashMap, HashSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 
 /// `say` là lời NPC lúc xong bước: của NPC trong bước, không thì của người giao nhiệm vụ.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Step {
     Level {
         level: u16,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Talk {
         npc: u32,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Give {
@@ -27,44 +27,44 @@ pub enum Step {
         item: u32,
         count: u32,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Kill {
         mob: u32,
         count: u32,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Reach {
         map: u16,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Stat {
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Skill {
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Damage {
         mob: u32,
         amount: u32,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
     Duel {
         npc: u32,
         mob: u32,
         text: String,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
 }
@@ -114,16 +114,16 @@ impl Step {
     }
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Requires {
     #[serde(default)]
     pub level: u16,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quest: Option<u32>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reward {
     #[serde(default)]
@@ -134,7 +134,7 @@ pub struct Reward {
     #[serde(default)]
     pub items: Vec<(u32, u16)>,
     /// Thay cho `items` khi nhân vật là nữ.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub female: Option<Vec<(u32, u16)>>,
     /// Thêm một món trong danh sách.
     #[serde(default)]
@@ -150,7 +150,7 @@ impl Reward {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct QuestDef {
     pub id: u32,

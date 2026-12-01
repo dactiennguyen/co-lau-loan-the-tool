@@ -959,7 +959,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 52, "{ops:#?}");
+    assert_eq!(ops.len(), 58, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2291,4 +2291,155 @@ fn password_hashes_are_salted_and_checked_in_constant_form() {
     ] {
         assert!(!verify_password(broken, "x"));
     }
+}
+
+/// Bạn bè, thư, bảng xếp hạng, mã quà đã nhận: chỉ đọc, đúng nhân vật.
+#[tokio::test]
+async fn friends_mails_ranking_and_gift_usage_are_readable() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    store.add_friend(a, b, 100).await.unwrap();
+    let gift = game_core::mail::NewMail::system("Quà Tết", "Chúc mừng")
+        .with_key(game_core::giftcode::mail_key("TET2027"));
+    store.send_mail(a, gift, 1_000).await.unwrap();
+    let app = app_with(shared_with(store.clone()), None);
+
+    let r = get(&app, &format!("/api/v1/admin/players/{a}/friends")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()[0]["name"], "Trần Hưng");
+    assert_eq!(r.json()[0]["online"], false);
+    let r = get(&app, &format!("/api/v1/admin/players/{b}/friends")).await;
+    assert_eq!(r.json().as_array().unwrap().len(), 0, "kết bạn một chiều");
+    assert_eq!(
+        get(&app, "/api/v1/admin/players/999999/friends")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    let r = get(&app, &format!("/api/v1/admin/players/{a}/mails")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let inbox = r.json()["inbox"].as_array().unwrap().clone();
+    assert!(inbox.iter().any(|m| m["title"] == "Quà Tết"), "{inbox:?}");
+    assert_eq!(r.json()["sent"].as_array().unwrap().len(), 0);
+
+    let r = get(&app, "/api/v1/admin/ranking?tab=0").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["tabs"].as_array().unwrap().len(), 7);
+    assert_eq!(r.json()["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(r.json()["rows"][0]["rank"], 1);
+    assert_eq!(
+        get(&app, "/api/v1/admin/ranking?tab=9").await.status,
+        StatusCode::BAD_REQUEST
+    );
+
+    let r = get(&app, "/api/v1/admin/gift-codes/usage").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json(), json!([{ "code": "TET2027", "used": 1 }]));
+    let r = get(&app, "/api/v1/admin/gift-codes/tet2027/players").await;
+    assert_eq!(r.json()["total"], 1);
+    assert_eq!(r.json()["items"][0]["id"], a);
+
+    let r = get(&app, "/api/v1/admin/skills").await;
+    assert!(!r.json().as_array().unwrap().is_empty());
+}
+
+/// Các mục mới của cấu hình đi qua `/config/{key}` như mục cũ: sửa chỉ số quái, thêm mã quà, đổi tên bản đồ.
+#[tokio::test]
+async fn world_lists_are_editable_through_config() {
+    let app = app();
+    let r = get(&app, "/api/v1/admin/config").await;
+    let keys: Vec<String> = r
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| k["key"].as_str().unwrap().to_string())
+        .collect();
+    for k in [
+        "maps",
+        "npcs",
+        "portals",
+        "mobs",
+        "spawns",
+        "quests",
+        "gift_codes",
+    ] {
+        assert!(keys.iter().any(|x| x == k), "{keys:?}");
+    }
+
+    let r = get(&app, "/api/v1/admin/config/mobs").await;
+    let mut mobs = r.json()["value"].clone();
+    let version = r.json()["version"].as_u64().unwrap();
+    let id = mobs[0]["id"].clone();
+    mobs[0]["hp"] = json!(4321);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mobs?dryRun=true",
+        Some(json!({ "value": mobs, "version": version })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["changes"][0]["path"], format!("[id={id}].hp"));
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mobs",
+        Some(json!({ "value": mobs, "version": version })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let r = get(&app, "/api/v1/admin/mobs").await;
+    let row = r
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == id)
+        .cloned()
+        .unwrap();
+    assert_eq!(row["hp"], 4321, "{row}");
+
+    let code = json!([{ "code": "TET2027", "title": "Quà Tết", "body": "", "xu": 1000, "xu_khoa": 0, "luong": 0,
+        "items": [], "min_level": 0 }]);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/gift_codes",
+        Some(json!({ "value": code })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let bad = json!([{ "code": "co dau cach", "title": "x", "body": "", "xu": 1, "xu_khoa": 0, "luong": 0,
+        "items": [], "min_level": 0 }]);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/gift_codes",
+        Some(json!({ "value": bad })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+
+    let r = get(&app, "/api/v1/admin/config/maps").await;
+    let mut maps = r.json()["value"].clone();
+    maps[0]["width"] = json!(maps[0]["width"].as_u64().unwrap() + 1);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/maps?dryRun=true",
+        Some(json!({ "value": maps })),
+    )
+    .await;
+    assert!(
+        r.json()["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("chỉ đổi được tên"),
+        "{}",
+        r.text
+    );
 }

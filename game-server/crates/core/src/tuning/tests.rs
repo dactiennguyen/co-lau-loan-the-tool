@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::data::{NpcDef, SpawnDef};
 
 fn cat() -> Catalog {
     Catalog::builtin()
@@ -163,8 +164,19 @@ fn exported_toml_reads_back() {
     c.map_bosses[0].hp = Some(5_000);
     c.map_bosses[0].respawn_secs = Some(600);
     c.map_bosses[1].enabled = false;
+    c.mobs[1].hp += 7;
+    c.mobs[1].exp = None;
+    c.maps[0].name = "Bản đồ đổi tên".into();
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
+        if key == MOBS {
+            assert!(
+                text.contains(&format!("# [[mob]] id = {}", c.mobs[1].id)),
+                "{text}"
+            );
+            assert!(text.contains(&format!("hp = {}", c.mobs[1].hp)), "{text}");
+            continue;
+        }
         let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{key}: {e}\n{text}"));
         let v = match key {
             DROP_BANDS => t["drop_band"].clone(),
@@ -172,6 +184,12 @@ fn exported_toml_reads_back() {
             SHOPS => t["shop"].clone(),
             LUONG_EXCHANGE => t["luong_exchange"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
+            MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
+                let name = &section(key)[2..section(key).len() - 2];
+                t.get(name)
+                    .cloned()
+                    .unwrap_or(toml::Value::Array(Vec::new()))
+            }
             _ => {
                 let mut m = toml::Table::new();
                 m.insert(c.mobs[0].id.to_string(), t["drops"].clone());
@@ -237,4 +255,154 @@ fn map_bosses_patch_is_checked_and_diffed_by_spawn() {
         .path
         .starts_with(&format!("[spawn={}]", c.map_bosses[0].spawn))));
     assert_eq!(ch.iter().filter(|x| x.after.is_some()).count(), 1, "{ch:?}");
+}
+
+/// Chỉ số quái: không thêm quái được; quái không có trong bản sửa về chỉ số `world.toml`; đồ rơi giữ nguyên.
+#[test]
+fn mobs_patch_edits_stats_only() {
+    let def = cat();
+    let mut c = def.clone();
+    c.mobs[0].drops.clear();
+    let mut list: Vec<MobStats> = c.mobs.iter().map(MobStats::of).collect();
+    list[0].hp = 12_345;
+    list[0].name = "Quái mới tên".into();
+    list.remove(1);
+    let next = patched(&c, &def, &Patch::Mobs(list.clone())).unwrap();
+    assert_eq!(next.mobs[0].hp, 12_345);
+    assert_eq!(next.mobs[0].name, "Quái mới tên");
+    assert!(next.mobs[0].drops.is_empty(), "đồ rơi không đổi theo mobs");
+    assert_eq!(next.mobs[1].hp, def.mobs[1].hp);
+
+    let mut bad = list.clone();
+    bad[0].id = 999_999;
+    let err = patched(&c, &def, &Patch::Mobs(bad)).unwrap_err();
+    assert!(err[0].contains("không thêm được quái"), "{err:?}");
+
+    let mut bad = list.clone();
+    bad.push(bad[0].clone());
+    let err = patched(&c, &def, &Patch::Mobs(bad)).unwrap_err();
+    assert!(err[0].contains("có hơn một dòng"), "{err:?}");
+
+    let mut bad = list;
+    bad[0].hp = 0;
+    let err = patched(&c, &def, &Patch::Mobs(bad)).unwrap_err();
+    assert!(
+        err.iter().any(|e| e.contains("hp phải lớn hơn 0")),
+        "{err:?}"
+    );
+
+    let back = reset(&next, &def, MOBS).unwrap();
+    assert_eq!(back.mobs[0].hp, def.mobs[0].hp);
+    assert!(
+        back.mobs[0].drops.is_empty(),
+        "về mặc định chỉ số, đồ rơi vẫn của mob_drops"
+    );
+}
+
+/// Bản đồ chỉ đổi tên; không thêm bản đồ, không đổi kích thước.
+#[test]
+fn maps_patch_renames_only() {
+    let c = cat();
+    let mut maps = c.maps.clone();
+    maps[0].name = "Tên mới".into();
+    let next = patched(&c, &c, &Patch::Maps(maps.clone())).unwrap();
+    assert_eq!(next.maps[0].name, "Tên mới");
+
+    let mut bad = maps.clone();
+    bad[0].width += 1;
+    let err = patched(&c, &c, &Patch::Maps(bad)).unwrap_err();
+    assert!(err[0].contains("chỉ đổi được tên"), "{err:?}");
+
+    let mut bad = maps;
+    bad[0].id = 60_000;
+    let err = patched(&c, &c, &Patch::Maps(bad)).unwrap_err();
+    assert!(err[0].contains("không thêm được bản đồ"), "{err:?}");
+}
+
+/// NPC, chỗ quái đứng, cổng, nhiệm vụ, mã quà: thay cả mục, kiểm chéo bằng `Catalog::problems`.
+#[test]
+fn world_lists_are_checked_against_each_other() {
+    let c = cat();
+    // Bỏ NPC đang giao nhiệm vụ.
+    let giver = c.quests[0].giver;
+    let npcs: Vec<NpcDef> = c.npcs.iter().filter(|n| n.id != giver).cloned().collect();
+    let err = patched(&c, &c, &Patch::Npcs(npcs)).unwrap_err();
+    assert!(
+        err.iter()
+            .any(|e| e.contains(&format!("NPC giao nhiệm vụ {giver} không có"))),
+        "{err:?}"
+    );
+
+    // Bỏ chỗ đứng của boss bản đồ.
+    let spawn = c.map_bosses[0].spawn;
+    let spawns: Vec<SpawnDef> = c.spawns.iter().filter(|s| s.id != spawn).cloned().collect();
+    assert!(patched(&c, &c, &Patch::Spawns(spawns)).is_err());
+
+    // Thêm một chỗ đứng mới.
+    let mut spawns = c.spawns.clone();
+    let mut extra = spawns[0].clone();
+    extra.id = spawns.iter().map(|s| s.id).max().unwrap() + 1;
+    spawns.push(extra);
+    let next = patched(&c, &c, &Patch::Spawns(spawns)).unwrap();
+    assert_eq!(next.spawns.len(), c.spawns.len() + 1);
+
+    // Cổng ra ngoài bản đồ.
+    let mut portals = c.portals.clone();
+    portals[0].to_x = u16::MAX;
+    assert!(patched(&c, &c, &Patch::Portals(portals)).is_err());
+
+    // Nhiệm vụ giết quái không có.
+    let mut quests = c.quests.clone();
+    quests[0].steps = vec![crate::data::Step::Kill {
+        mob: 999_999,
+        count: 1,
+        text: "Giết".into(),
+        say: None,
+    }];
+    let err = patched(&c, &c, &Patch::Quests(quests)).unwrap_err();
+    assert!(
+        err.iter().any(|e| e.contains("quái 999999 không có")),
+        "{err:?}"
+    );
+
+    // Mã quà: chữ thường bị từ chối, mã đúng thì áp dụng.
+    let mut g = crate::giftcode::GiftCode {
+        code: "tet2027".into(),
+        title: "Quà Tết".into(),
+        body: String::new(),
+        xu: 1_000,
+        xu_khoa: 0,
+        luong: 0,
+        items: Vec::new(),
+        until: Some("2027-02-28".into()),
+        min_level: 0,
+    };
+    assert!(patched(&c, &c, &Patch::GiftCodes(vec![g.clone()])).is_err());
+    g.code = "TET2027".into();
+    let next = patched(&c, &c, &Patch::GiftCodes(vec![g])).unwrap();
+    assert_eq!(next.gift_codes.len(), 1);
+}
+
+/// Bỏ nhiệm vụ hay bớt bước: cảnh báo, không chặn.
+#[test]
+fn quest_cuts_warn() {
+    let c = cat();
+    let long = c.quests.iter().find(|q| q.steps.len() >= 2).unwrap().id;
+    let mut quests = c.quests.clone();
+    for q in quests.iter_mut().filter(|q| q.id == long) {
+        q.steps.truncate(1);
+    }
+    let next = patched(&c, &c, &Patch::Quests(quests)).unwrap();
+    let w = warnings(QUESTS, &next, &c);
+    assert!(w.iter().any(|x| x.contains("còn 1 bước")), "{w:?}");
+    assert!(warnings(QUESTS, &c, &c).is_empty());
+}
+
+/// Mục được nhắc tới áp dụng trước mục nhắc tới nó lúc khởi động.
+#[test]
+fn keys_apply_referenced_lists_first() {
+    let at = |k: &str| KEYS.iter().position(|x| *x == k).unwrap();
+    assert!(at(NPCS) < at(QUESTS) && at(NPCS) < at(SHOPS));
+    assert!(at(MOBS) < at(SPAWNS) && at(SPAWNS) < at(QUESTS));
+    assert!(at(SPAWNS) < at(MAP_BOSSES));
 }

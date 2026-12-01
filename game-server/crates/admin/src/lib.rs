@@ -14,6 +14,7 @@ mod history;
 mod map_bosses;
 mod server_events;
 mod shops;
+mod social;
 mod view;
 
 use std::net::SocketAddr;
@@ -252,6 +253,12 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::maps))
         .routes(routes!(view::players))
         .routes(routes!(view::player, actions::edit))
+        .routes(routes!(social::friends))
+        .routes(routes!(social::mails))
+        .routes(routes!(social::ranking))
+        .routes(routes!(social::gift_usage))
+        .routes(routes!(social::gift_players))
+        .routes(routes!(social::skills))
         .routes(routes!(actions::kick))
         .routes(routes!(actions::lock))
         .routes(routes!(actions::unlock))

@@ -1,10 +1,10 @@
 //! "Xuất TOML" (docs/rules/admin.md#xuất-toml): các mục đang khác `world.toml` in thành TOML để chép vào repo khi muốn
-//! giữ lâu dài. Mỗi mục thay **cả mục** cùng tên trong `world.toml`; `mob_drops` in dòng `drops = [...]` cho từng
-//! `[[mob]]` cần sửa.
+//! giữ lâu dài. Mỗi mục thay **cả mục** cùng tên trong `world.toml`; `mob_drops` in dòng `drops = [...]`, `mobs` in các
+//! dòng chỉ số đã đổi cho từng `[[mob]]` cần sửa.
 
 use serde::Serialize;
 
-use super::{Patch, KEYS, MOB_DROPS};
+use super::{MobStats, Patch, KEYS, MOBS, MOB_DROPS};
 use crate::data::Catalog;
 
 /// Tên mục trong `world.toml` của mỗi `key`.
@@ -16,6 +16,13 @@ pub fn section(key: &str) -> &'static str {
         super::SHOPS => "[[shop]]",
         super::LUONG_EXCHANGE => "[luong_exchange]",
         super::MAP_BOSSES => "[[map_boss]]",
+        super::MAPS => "[[map]]",
+        super::NPCS => "[[npc]]",
+        super::PORTALS => "[[portal]]",
+        super::MOBS => "chỉ số của [[mob]]",
+        super::SPAWNS => "[[spawn]]",
+        super::QUESTS => "[[quest]]",
+        super::GIFT_CODES => "[[gift_code]]",
         _ => "",
     }
 }
@@ -47,6 +54,48 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Shops(s) => table("shop", s),
         Patch::LuongExchange(e) => table("luong_exchange", e),
         Patch::MapBosses(b) => table("map_boss", b),
+        Patch::Maps(m) => table("map", m),
+        Patch::Npcs(n) => table("npc", n),
+        Patch::Portals(p) => table("portal", p),
+        Patch::Spawns(s) => table("spawn", s),
+        Patch::Quests(q) => table("quest", q),
+        Patch::GiftCodes(g) => table("gift_code", g),
+        Patch::Mobs(list) => {
+            let mut out = String::new();
+            for s in list {
+                let Some(d) = default.mob(s.id).map(MobStats::of) else {
+                    continue;
+                };
+                let (now, old) = (
+                    toml::Value::try_from(s).map_err(|e| e.to_string())?,
+                    toml::Value::try_from(&d).map_err(|e| e.to_string())?,
+                );
+                let (Some(now), Some(old)) = (now.as_table(), old.as_table()) else {
+                    continue;
+                };
+                let lines: Vec<String> = now
+                    .iter()
+                    .filter(|(k, v)| old.get(*k) != Some(*v))
+                    .map(|(k, v)| format!("{k} = {v}"))
+                    .collect();
+                // Trường về `null` (exp, skills theo mặc định) không có trong TOML: ghi chú để xoá dòng đó.
+                let gone: Vec<String> = old
+                    .keys()
+                    .filter(|k| !now.contains_key(*k))
+                    .map(|k| format!("# bỏ dòng {k}"))
+                    .collect();
+                if lines.is_empty() && gone.is_empty() {
+                    continue;
+                }
+                out.push_str(&format!("# [[mob]] id = {} ({})\n", s.id, d.name));
+                for l in lines.iter().chain(&gone) {
+                    out.push_str(l);
+                    out.push('\n');
+                }
+                out.push('\n');
+            }
+            Ok(out)
+        }
         Patch::MobDrops(m) => {
             let mut out = String::new();
             for (id, drops) in m {
@@ -73,7 +122,7 @@ pub fn export(cat: &Catalog, default: &Catalog) -> Result<String, String> {
             continue;
         }
         let body = toml_of(key, cat, default)?;
-        if key == MOB_DROPS && body.is_empty() {
+        if (key == MOB_DROPS || key == MOBS) && body.is_empty() {
             continue;
         }
         out.push_str(&format!(

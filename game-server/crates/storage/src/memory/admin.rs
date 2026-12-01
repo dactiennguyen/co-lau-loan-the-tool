@@ -1,6 +1,7 @@
 //! Phần quản trị của `MemoryStore` (`crate::admin`).
 
 use game_core::data::Catalog;
+use game_core::friends::Friend;
 use game_core::model::{Account, Player};
 
 use super::MemoryStore;
@@ -279,5 +280,49 @@ impl AdminStore for MemoryStore {
         m.admin_accounts.retain(|a| a.id != id);
         let removed = m.admin_accounts.len() != before;
         Box::pin(async move { Ok(removed) })
+    }
+
+    fn mail_key_counts<'a>(
+        &'a self,
+        prefix: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<(String, u64)>, StoreError>> {
+        let mut counts = std::collections::BTreeMap::<String, u64>::new();
+        for (_, k) in self.mail.lock().unwrap().keys() {
+            if k.starts_with(prefix) {
+                *counts.entry(k.clone()).or_default() += 1;
+            }
+        }
+        Box::pin(async move { Ok(counts.into_iter().collect()) })
+    }
+
+    fn mail_key_holders<'a>(
+        &'a self,
+        key: &'a str,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<(Vec<Friend>, u64), StoreError>> {
+        let mut ids: Vec<i64> = self
+            .mail
+            .lock()
+            .unwrap()
+            .keys()
+            .filter(|(_, k)| k == key)
+            .map(|(id, _)| *id)
+            .collect();
+        ids.sort_unstable();
+        let m = self.inner.lock().unwrap();
+        let total = ids.len() as u64;
+        let rows = ids
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .filter_map(|id| m.characters.iter().find(|c| c.id == id))
+            .map(|c| Friend {
+                id: c.id,
+                name: c.name.clone(),
+                level: c.level,
+            })
+            .collect();
+        Box::pin(async move { Ok((rows, total)) })
     }
 }

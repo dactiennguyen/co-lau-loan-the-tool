@@ -1,5 +1,6 @@
-//! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ. `world.toml` là mặc
-//! định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng ngay vào `CatalogCell`, còn sau khi khởi động lại.
+//! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
+//! Lượng, boss bản đồ, mã quà tặng. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
 use axum::extract::State;
@@ -28,6 +29,13 @@ pub fn label(key: &str) -> &'static str {
         tuning::SHOPS => "Cửa hàng",
         tuning::LUONG_EXCHANGE => "Đổi Lượng",
         tuning::MAP_BOSSES => "Boss bản đồ",
+        tuning::MAPS => "Tên bản đồ",
+        tuning::NPCS => "NPC",
+        tuning::PORTALS => "Cổng",
+        tuning::MOBS => "Chỉ số quái",
+        tuning::SPAWNS => "Chỗ quái đứng",
+        tuning::QUESTS => "Nhiệm vụ",
+        tuning::GIFT_CODES => "Mã quà tặng",
         _ => "",
     }
 }
@@ -118,7 +126,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses")),
+    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -300,6 +308,10 @@ pub(crate) async fn apply(
         if key == tuning::MAP_BOSSES {
             // Đồng hồ boss bản đồ cũng tự đồng bộ mỗi 0,5 s; gọi luôn để bảng trạng thái đúng ngay.
             game_server::admin_support::map_boss_refresh(&a.shared);
+        }
+        if key == tuning::MOBS || key == tuning::SPAWNS {
+            // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.
+            game_server::admin_support::resend_mobs(&a.shared);
         }
         out.applied = true;
         out.version = id;

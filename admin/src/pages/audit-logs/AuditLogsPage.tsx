@@ -32,6 +32,13 @@ const ACTION_GROUPS = [
   { value: 'config.shops.', label: 'Cấu hình: cửa hàng' },
   { value: 'config.luong_exchange.', label: 'Cấu hình: Đổi Lượng' },
   { value: 'config.map_bosses.', label: 'Cấu hình: boss bản đồ (cả bảng)' },
+  { value: 'config.mobs.', label: 'Cấu hình: chỉ số quái' },
+  { value: 'config.quests.', label: 'Cấu hình: nhiệm vụ' },
+  { value: 'config.maps.', label: 'Cấu hình: tên bản đồ' },
+  { value: 'config.spawns.', label: 'Cấu hình: chỗ quái đứng' },
+  { value: 'config.npcs.', label: 'Cấu hình: NPC' },
+  { value: 'config.portals.', label: 'Cấu hình: cổng' },
+  { value: 'config.gift_codes.', label: 'Cấu hình: mã quà tặng' },
 ]
 
 const PAGE = 50
@@ -60,10 +67,26 @@ const ACTION: Record<string, string> = {
   'events.schedule.delete': 'Xoá sự kiện',
 }
 
+const CONFIG_NAME: Record<string, string> = {
+  drop_bands: 'đồ rơi theo cấp',
+  mob_drops: 'đồ rơi từng quái',
+  drop_quality: 'phẩm chất',
+  shops: 'cửa hàng',
+  luong_exchange: 'Đổi Lượng',
+  map_bosses: 'boss bản đồ',
+  mobs: 'chỉ số quái',
+  quests: 'nhiệm vụ',
+  maps: 'tên bản đồ',
+  spawns: 'chỗ quái đứng',
+  npcs: 'NPC',
+  portals: 'cổng',
+  gift_codes: 'mã quà tặng',
+}
+
 function actionName(v: string): string {
   if (ACTION[v]) return ACTION[v]
   const m = v.match(/^config\.([a-z_]+)\.(set|reset|restore)$/)
-  if (m) return `Cấu hình ${m[1]}: ${{ set: 'áp dụng', reset: 'về mặc định', restore: 'quay lại bản cũ' }[m[2]]}`
+  if (m) return `Cấu hình ${CONFIG_NAME[m[1]] ?? m[1]}: ${{ set: 'áp dụng', reset: 'về mặc định', restore: 'quay lại bản cũ' }[m[2]]}`
   return v
 }
 

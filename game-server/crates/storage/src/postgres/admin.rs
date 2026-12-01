@@ -3,6 +3,7 @@
 use sqlx::Row;
 
 use game_core::data::Catalog;
+use game_core::friends::Friend;
 use game_core::model::{Account, Player};
 
 use super::market::{close, listing_row, LISTING_COLUMNS};
@@ -428,6 +429,62 @@ impl AdminStore for PgStore {
                 .await
                 .map_err(backend)?;
             Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn mail_key_counts<'a>(
+        &'a self,
+        prefix: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<(String, u64)>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT dedup_key, count(*) AS n FROM mail_keys WHERE starts_with(dedup_key, $1)
+                 GROUP BY dedup_key ORDER BY dedup_key",
+            )
+            .bind(prefix)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| (r.get("dedup_key"), r.get::<i64, _>("n").max(0) as u64))
+                .collect())
+        })
+    }
+
+    fn mail_key_holders<'a>(
+        &'a self,
+        key: &'a str,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<(Vec<Friend>, u64), StoreError>> {
+        Box::pin(async move {
+            let total: i64 =
+                sqlx::query_scalar("SELECT count(*) FROM mail_keys WHERE dedup_key = $1")
+                    .bind(key)
+                    .fetch_one(self.pool())
+                    .await
+                    .map_err(backend)?;
+            let rows = sqlx::query(
+                "SELECT c.id, c.name, c.level FROM mail_keys k JOIN characters c ON c.id = k.character_id
+                 WHERE k.dedup_key = $1 ORDER BY c.id LIMIT $2 OFFSET $3",
+            )
+            .bind(key)
+            .bind(limit as i64)
+            .bind(offset as i64)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok((
+                rows.iter()
+                    .map(|r| Friend {
+                        id: r.get("id"),
+                        name: r.get("name"),
+                        level: r.get::<i32, _>("level").clamp(0, u16::MAX as i32) as u16,
+                    })
+                    .collect(),
+                total.max(0) as u64,
+            ))
         })
     }
 }

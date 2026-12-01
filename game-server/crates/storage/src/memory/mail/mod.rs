@@ -34,6 +34,11 @@ impl MemoryMail {
         Some(m)
     }
 
+    /// Mọi khoá chống trùng đã dùng `(nhân vật, khoá)`.
+    pub(crate) fn keys(&self) -> impl Iterator<Item = &(i64, String)> {
+        self.keys.iter()
+    }
+
     fn of(&mut self, character_id: i64) -> &mut Vec<Mail> {
         self.by_character.entry(character_id).or_default()
     }

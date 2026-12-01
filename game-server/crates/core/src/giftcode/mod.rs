@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::Catalog;
 use crate::items::Grant;
@@ -32,7 +32,7 @@ pub const EXPIRED: &str = "Mã đã hết hạn"; // [project]
 pub const LOW_LEVEL: &str = "Chưa đủ cấp để dùng mã này"; // [project]
 
 /// Một mã trong `world.toml`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GiftCode {
     /// Chữ hoa, không dấu cách (người chơi gõ thế nào cũng được đưa về dạng này).
@@ -51,7 +51,7 @@ pub struct GiftCode {
     #[serde(default)]
     pub items: Vec<(u32, u16)>,
     /// Ngày cuối còn dùng được (giờ Việt Nam, `yyyy-MM-dd`, tính cả ngày đó). Không khai là không hết hạn.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<String>,
     /// Cấp tối thiểu. [project]
     #[serde(default)]

@@ -2,6 +2,7 @@
 //! nhiệm vụ kẹt, gỡ tin Chợ trời.
 
 use game_core::data::Catalog;
+use game_core::friends::Friend;
 use game_core::mail::Mail;
 use game_core::market::Listing;
 use game_core::model::{Account, Player};
@@ -208,6 +209,20 @@ pub trait AdminStore: Send + Sync {
     fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;
     /// Xoá hẳn: chỉ để test dọn database dùng chung (API không có lệnh xoá, tài khoản thôi dùng thì khoá).
     fn admin_account_delete(&self, id: u64) -> BoxFuture<'_, Result<bool, StoreError>>;
+
+    /// Số nhân vật đã có mỗi khoá chống trùng của thư bắt đầu bằng `prefix` (như `gift:` cho mã quà tặng), kể cả thư đã
+    /// xoá (`mail_keys`).
+    fn mail_key_counts<'a>(
+        &'a self,
+        prefix: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<(String, u64)>, StoreError>>;
+    /// Các nhân vật đã có khoá `key` (mã, tên, cấp hiện tại), theo mã nhân vật; bỏ `offset`, tối đa `limit`. Trả cả tổng.
+    fn mail_key_holders<'a>(
+        &'a self,
+        key: &'a str,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<(Vec<Friend>, u64), StoreError>>;
 }
 
 /// Thư trả món khi quản trị viên gỡ tin.

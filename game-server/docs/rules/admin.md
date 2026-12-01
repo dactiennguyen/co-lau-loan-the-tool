@@ -144,15 +144,15 @@ Mọi lệnh ghi đều có một dòng, kể cả khi bị từ chối theo lu�
 
 ## Cấu hình
 
-Đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ sửa được lúc chạy, không cần khởi động lại (`core::tuning`, `crates/admin/src/config.rs`).
+Bản đồ, NPC, cổng, quái, chỗ quái đứng, nhiệm vụ, đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ, mã quà tặng sửa được lúc chạy, không cần khởi động lại (`core::tuning`, `crates/admin/src/config.rs`).
 
 - **Mặc định** là world.toml (hay dữ liệu đi kèm). **Bản sửa** thay cả một mục và lưu trong bảng `config_versions` (migration 0019: `id, key, value JSONB, at, actor, note`; `value` NULL là về mặc định). Mỗi lần lưu là một dòng mới; dòng mới nhất của mỗi mục là bản đang chạy.
-- Các mục (`key`): `drop_bands` (đồ rơi theo cấp quái, [drops.md](drops.md)), `mob_drops` (đồ rơi riêng từng quái, `{"<mã quái>": [{item, qty, chance}]}`; quái không có trong bản sửa giữ đồ rơi của world.toml), `drop_quality` (phẩm chất đồ rơi), `shops`, `luong_exchange` ([shops.md](shops.md)), `map_bosses` (cả bảng `[[map_boss]]`, [Boss bản đồ](#boss-bản-đồ)). Dạng JSON giống world.toml (snake_case).
+- Các mục (`key`): `drop_bands` (đồ rơi theo cấp quái, [drops.md](drops.md)), `mob_drops` (đồ rơi riêng từng quái, `{"<mã quái>": [{item, qty, chance}]}`; quái không có trong bản sửa giữ đồ rơi của world.toml), `drop_quality` (phẩm chất đồ rơi), `shops`, `luong_exchange` ([shops.md](shops.md)), `map_bosses` (cả bảng `[[map_boss]]`, [Boss bản đồ](#boss-bản-đồ)), và các mục của [Dữ liệu thế giới](#dữ-liệu-thế-giới): `maps`, `npcs`, `portals`, `mobs`, `spawns`, `quests`, `gift_codes`. Dạng JSON giống world.toml (snake_case).
 - **Áp dụng** = kiểm cả catalog như lúc khởi động (`Catalog::problems`) rồi đổi `CatalogCell` (một `RwLock<(Arc<Catalog>, shop_version)>`): trận và việc đang chạy giữ bản cũ tới khi xong, việc mới đọc bản mới (`Shared::cat()`). Sửa `shops` hay `luong_exchange` thì tăng `shop_version` cùng lúc thay bản (một khoá). Gói Shop, menu Đổi Lượng lấy dữ liệu và phiên bản từ cùng một bản (`load_versioned`); Buy, Đổi Lượng có phiên bản khác thì bị từ chối với câu `Cửa hàng vừa cập nhật, hãy mở lại` và nhận lại cửa hàng mới. Trong transaction mua còn so cửa hàng (hay tỉ giá) với đúng bản người chơi đã thấy, nên admin đổi xen giữa lúc kiểm và lúc mua cũng không bán theo giá chưa thấy.
-- **Thử trước**: mọi lệnh ghi nhận `dryRun=true`: kiểm, trả khác biệt từng ô (`changes: [{path, before, after}]`, mảng so theo `id`, `slot`, `spawn`, `level`, `min_level`), không lưu, không ghi lịch sử.
-- **Cảnh báo** (`warnings`, không chặn): chỉ xét dòng cửa hàng khác mặc định; giá dưới 50% hay trên 200% giá mặc định; giá Xu khóa thấp hơn tỉ lệ Xu khóa/Xu thấp nhất đang có trong world.toml. Lỗi (`problems`, chặn): như lúc khởi động, ví dụ món không có, ô trùng, giá Xu thấp hơn giá cửa hàng mua lại (mua bán vòng sinh Xu).
+- **Thử trước**: mọi lệnh ghi nhận `dryRun=true`: kiểm, trả khác biệt từng ô (`changes: [{path, before, after}]`, mảng so theo `id`, `slot`, `spawn`, `code`, `level`, `min_level`), không lưu, không ghi lịch sử.
+- **Cảnh báo** (`warnings`, không chặn): nhiệm vụ bị bỏ hay ít bước hơn world.toml (xem [Dữ liệu thế giới](#dữ-liệu-thế-giới)); dòng cửa hàng khác mặc định: giá dưới 50% hay trên 200% giá mặc định; giá Xu khóa thấp hơn tỉ lệ Xu khóa/Xu thấp nhất đang có trong world.toml. Lỗi (`problems`, chặn): như lúc khởi động, ví dụ món không có, ô trùng, giá Xu thấp hơn giá cửa hàng mua lại (mua bán vòng sinh Xu).
 - **Hai người sửa cùng lúc**: gửi `version` đọc được; khác dòng mới nhất thì 409. Mọi lệnh ghi cấu hình chạy lần lượt (`config_lock`).
-- **Khởi động** (`Shared::apply_saved`): áp dụng dòng mới nhất của từng mục theo thứ tự trên. Bản nào lỗi (ví dụ món đã bị xoá khỏi world.toml) thì bỏ qua, chạy mặc định của mục đó, in `Cảnh báo cấu hình: Bỏ qua bản sửa …` và `GET /config` trả lỗi ở `invalid`; server vẫn chạy.
+- **Khởi động** (`Shared::apply_saved`): áp dụng dòng mới nhất của từng mục theo thứ tự `tuning::KEYS`: mục được nhắc tới đi trước (`maps`, `npcs`, `portals`, `mobs`, `spawns`, `quests`, rồi đồ rơi, cửa hàng, Đổi Lượng, `map_bosses`, `gift_codes`), để bản sửa thêm NPC hay chỗ đứng mới mà nhiệm vụ, cửa hàng, boss nhắc tới vẫn áp dụng được. Bản nào lỗi (ví dụ món đã bị xoá khỏi world.toml) thì bỏ qua, chạy mặc định của mục đó, in `Cảnh báo cấu hình: Bỏ qua bản sửa …` và `GET /config` trả lỗi ở `invalid`; server vẫn chạy.
 
 | | Request | Luật, lỗi | `data` |
 |---|---|---|---|
@@ -173,7 +173,7 @@ Xem trước đồ rơi (`ground::expect`) là kỳ vọng mỗi trận thắng,
 
 ### Xuất TOML
 
-`GET /config/export` (nút **Xuất TOML** ở mọi màn cấu hình) in các mục đang khác world.toml thành TOML (`core::tuning::export`), không đổi gì: mỗi mục có dòng chú thích `# ===== drop_bands: thay [[drop_band]] trong world.toml =====` rồi cả mục (`[[drop_band]]`, `[[gear.drop_quality]]`, `[[shop]]`, `[luong_exchange]`, `[[map_boss]]`); `mob_drops` in `# [[mob]] id = 7 (Sói Xám)` và dòng `drops = [...]` để thay trong `[[mob]]` đó. Chép vào data/world.toml, commit, rồi Về mặc định trên trang. Test `exported_toml_reads_back` đọc lại từng mục ra đúng dữ liệu.
+`GET /config/export` (nút **Xuất TOML** ở mọi màn cấu hình) in các mục đang khác world.toml thành TOML (`core::tuning::export`), không đổi gì: mỗi mục có dòng chú thích `# ===== drop_bands: thay [[drop_band]] trong world.toml =====` rồi cả mục (`[[drop_band]]`, `[[gear.drop_quality]]`, `[[shop]]`, `[luong_exchange]`, `[[map_boss]]`, `[[map]]`, `[[npc]]`, `[[portal]]`, `[[spawn]]`, `[[quest]]`, `[[gift_code]]`); `mob_drops` in `# [[mob]] id = 7 (Sói Xám)` và dòng `drops = [...]` để thay trong `[[mob]]` đó; `mobs` cũng in `# [[mob]] id = …` rồi các dòng chỉ số đã đổi (`hp = …`), trường về mặc định (`exp`, `skills` theo công thức) in `# bỏ dòng exp`. Chép vào data/world.toml, commit, rồi Về mặc định trên trang. Test `exported_toml_reads_back` đọc lại từng mục ra đúng dữ liệu.
 
 ### Boss bản đồ
 
@@ -190,7 +190,37 @@ Boss bản đồ máu chung (`[[map_boss]]`, luật ở [boss.md](boss.md#boss-b
 | `PATCH /map-bosses/{spawn}?dryRun=` | `{enabled?, zones?, count?, hp?, respawnSecs?, version?, note?}` (`hp`, `respawnSecs` gửi `null` là về của quái, spawn; trường lạ 400) | 404 khi spawn không phải boss bản đồ; 400 khi không có trường nào hay không qua kiểm (`details.problems`); 409 `version` cũ. Lưu thành phiên bản mới của `map_bosses`, lịch sử thao tác ghi `map_boss.edit` với `request.patch = {spawn, set}` | như `PUT /config/{key}` |
 | `POST /map-bosses/{spawn}/respawn` | `{}` | 404 như trên; 409 `Boss đang tắt; bật lên trước`, `Đủ con rồi, không con nào đang chờ ra` | `{spawn, zones}` (khu vừa có con) |
 
-Chưa có: sửa các mục khác của world.toml (quái, nhiệm vụ, bản đồ).
+### Dữ liệu thế giới
+
+Các mục còn lại của world.toml mà vận hành hay sửa, cùng cơ chế với các mục trên (thử trước, lịch sử, về mặc định, quay lại bản cũ, Xuất TOML, lịch sử thao tác `config.<key>.set`):
+
+| Mục | Thay | Luật riêng | Màn |
+|---|---|---|---|
+| `maps` | tên `[[map]]` | không thêm bản đồ, không đổi `width`/`height` (theo bản đồ vẽ sẵn của client): lỗi `chỉ đổi được tên`, `không thêm được bản đồ`. Bản đồ thiếu trong bản sửa giữ tên world.toml | Bản đồ |
+| `npcs` | cả `[[npc]]` | bỏ NPC đang giao nhiệm vụ, mở cửa hàng hay Đổi Lượng thì `Catalog::problems` từ chối; NPC mới có thể không có hình trong client | Bản đồ, tab NPC |
+| `portals` | cả `[[portal]]` | chỗ đi và chỗ đến phải trong bản đồ | Bản đồ, tab Cổng |
+| `mobs` | chỉ số `[[mob]]` (`tuning::MobStats`: tên, cấp, hệ, hp, attack, defense, accuracy, evasion, crit, heart, yin, peach, boss, exp, xu, skills) | không thêm, bớt quái (client vẽ quái theo mã): lỗi `không thêm được quái`. Quái thiếu trong bản sửa về chỉ số world.toml. `drops` sửa ở `mob_drops`, `ai` không sửa được | Quái |
+| `spawns` | cả `[[spawn]]` | bỏ chỗ đứng của boss bản đồ hay boss thế giới, hay đặt quái tỷ thí lên bản đồ thì bị từ chối | Bản đồ, tab Quái |
+| `quests` | cả `[[quest]]` | như lúc khởi động (NPC, quái, món, bản đồ có thật; không vòng yêu cầu). Cảnh báo khi bỏ nhiệm vụ (người đang làm giữ tiến độ nhưng không làm tiếp được) hay bớt bước (tiến độ lưu theo số thứ tự bước: người đang ở bước bị bỏ được tính xong và nhận thưởng ngay) | Nhiệm vụ |
+| `gift_codes` | cả `[[gift_code]]` ([giftcode.md](giftcode.md)) | mã chữ hoa không dấu cách, tối đa 32 ký tự, không trùng; phải có quà | Mã quà tặng |
+
+- Sửa `mobs` hay `spawns` xong, server gửi lại gói Mobs cho mọi khu đang có người (`admin_support::resend_mobs`), nên tên, cấp, chỗ quái đứng đổi ngay; trận đang đánh giữ chỉ số cũ. Tên bản đồ, NPC, cổng nằm trong gói Map: người chơi thấy khi vào lại bản đồ.
+- Mã quà đã nhận không mất khi bỏ mã khỏi bản sửa: mỗi nhân vật giữ khoá `gift:<MÃ>` mãi (bảng `mail_keys`), nên thêm lại mã cũ cũng không ai nhận được hai lần.
+
+## Bạn bè, thư, bảng xếp hạng
+
+Chỉ đọc (`crates/admin/src/social.rs`).
+
+| | `data` |
+|---|---|
+| `GET /players/{id}/friends` | `[{id, name, level, online}]` cấp cao trước (kết bạn một chiều, [friends.md](friends.md)); 404 khi không có nhân vật |
+| `GET /players/{id}/mails` | `{inbox, sent}`: hòm thư `[{id, title, body, sender, sentAt, expiresAt, read, claimed, xu, xuKhoa, luong, items}]` và Thư đã gửi `[{id, to, title, body, sentAt, claimed, items}]`, mỗi bên tối đa 50, mới trước ([mail.md](mail.md)); món như ở `GET /players/{id}` |
+| `GET /ranking?tab=` | `{tabs: [{id, name, column, empty}], tab, rows: [{rank, id, name, value, at, online}]}`: top 100 như trong game ([ranking.md](ranking.md)); `empty` là tab server chưa có dữ liệu (Sứ quân, 12 châu); 400 khi tab lạ |
+| `GET /gift-codes/usage` | `[{code, used}]`: số nhân vật đã nhận mỗi mã (đếm khoá `gift:` trong `mail_keys`, cả mã đã bỏ và người đã xoá thư) |
+| `GET /gift-codes/{code}/players?limit=&offset=` | trang `{id, name, level, online}` theo mã nhân vật; mã không phân biệt hoa thường, `limit` tối đa 200 |
+| `GET /skills` | `[{id, name, element}]` (ô chọn kỹ năng của quái) |
+
+Trang nhân vật có thêm tab **Bạn bè** và **Thư** (Hòm thư, Thư đã gửi); menu có **Bảng xếp hạng**.
 
 ## Lịch sử trận và đồ
 

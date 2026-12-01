@@ -1,7 +1,8 @@
 # Mã quà tặng
 
 Luật thuần ở `crates/core/src/giftcode/`; gói ở `crates/server/src/handlers/giftcode.rs`. Mã khai trong
-`data/world.toml` (`[[gift_code]]`), quà gửi vào [hòm thư](mail.md). Không có bảng riêng cho mã quà: mỗi thư quà có khoá
+`data/world.toml` (`[[gift_code]]`; thêm, sửa, bỏ lúc chạy ở màn Mã quà tặng của trang quản trị, mục cấu hình `gift_codes`,
+[admin.md](admin.md#dữ-liệu-thế-giới)), quà gửi vào [hòm thư](mail.md). Không có bảng riêng cho mã quà: mỗi thư quà có khoá
 chống trùng `gift:<MÃ>` theo nhân vật (cột `mails.dedup_key`, lưu mãi trong bảng `mail_keys`), nên mỗi nhân vật nhận mỗi mã
 đúng một lần, kể cả khi hai lần nhập chạy cùng lúc hay đã nhận quà rồi xoá thư.
 

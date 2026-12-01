@@ -60,7 +60,7 @@ pub struct Drop {
     pub chance: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpawnDef {
     pub id: u32,

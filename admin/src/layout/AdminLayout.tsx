@@ -8,6 +8,7 @@ import {
   BarChartOutlined,
   BugOutlined,
   CalendarOutlined,
+  EnvironmentOutlined,
   ExperimentOutlined,
   FireOutlined,
   GiftOutlined,
@@ -15,10 +16,14 @@ import {
   LogoutOutlined,
   MailOutlined,
   NotificationOutlined,
+  ProfileOutlined,
   SafetyOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
+  TagsOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
+  TrophyOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { useAdminLogout } from '@/hooks/useAuthQueries'
@@ -39,6 +44,7 @@ const MENU_ITEMS = [
       { key: '/', icon: <AppstoreOutlined />, label: 'Tổng quan' },
       { key: '/players', icon: <TeamOutlined />, label: 'Người chơi' },
       { key: '/quests/stuck', icon: <BugOutlined />, label: 'Nhiệm vụ kẹt' },
+      { key: '/ranking', icon: <TrophyOutlined />, label: 'Bảng xếp hạng' },
     ],
   },
   {
@@ -66,6 +72,10 @@ const MENU_ITEMS = [
     children: [
       { key: '/drops', icon: <GiftOutlined />, label: 'Đồ rơi' },
       { key: '/shops', icon: <ShoppingCartOutlined />, label: 'Cửa hàng' },
+      { key: '/mobs', icon: <ThunderboltOutlined />, label: 'Quái' },
+      { key: '/quests', icon: <ProfileOutlined />, label: 'Nhiệm vụ' },
+      { key: '/maps', icon: <EnvironmentOutlined />, label: 'Bản đồ' },
+      { key: '/gift-codes', icon: <TagsOutlined />, label: 'Mã quà tặng' },
     ],
   },
   {
@@ -98,6 +108,11 @@ const PAGE_TITLES: Record<string, string> = {
   '/sim': 'Mô phỏng trận',
   '/drops': 'Đồ rơi',
   '/shops': 'Cửa hàng',
+  '/mobs': 'Chỉ số quái',
+  '/quests': 'Nhiệm vụ',
+  '/maps': 'Bản đồ, NPC, cổng và quái',
+  '/gift-codes': 'Mã quà tặng',
+  '/ranking': 'Bảng xếp hạng',
   '/stats/drops': 'Thống kê rơi',
   '/audit-logs': 'Lịch sử thao tác',
   '/admin-accounts': 'Tài khoản quản trị',

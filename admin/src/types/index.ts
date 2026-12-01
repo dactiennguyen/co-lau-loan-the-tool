@@ -449,7 +449,20 @@ export interface EditResult {
 
 // ---- Cấu hình sửa lúc chạy (GET/PUT /config/{key}, docs/rules/admin.md#cấu-hình) ----
 
-export type ConfigKey = "drop_bands" | "mob_drops" | "drop_quality" | "shops" | "luong_exchange" | "map_bosses";
+export type ConfigKey =
+  | "maps"
+  | "npcs"
+  | "portals"
+  | "mobs"
+  | "spawns"
+  | "quests"
+  | "drop_bands"
+  | "mob_drops"
+  | "drop_quality"
+  | "shops"
+  | "luong_exchange"
+  | "map_bosses"
+  | "gift_codes";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -697,4 +710,178 @@ export interface CurveRow {
 export interface ConfigExport {
   toml: string;
   keys: ConfigKey[];
+}
+
+// ---- Dữ liệu thế giới sửa lúc chạy (/config/maps, npcs, portals, mobs, spawns, quests, gift_codes) ----
+
+/** `[[map]]`: chỉ đổi được tên. */
+export interface MapDef {
+  id: number;
+  name: string;
+  width: number;
+  height: number;
+}
+
+export interface NpcDef {
+  id: number;
+  name: string;
+  map: number;
+  x: number;
+  y: number;
+  shop: number[];
+}
+
+export interface PortalDef {
+  id: number;
+  name: string;
+  map: number;
+  x: number;
+  y: number;
+  to_map: number;
+  to_x: number;
+  to_y: number;
+  min_level: number;
+}
+
+/** Chỉ số sửa được của một quái (không thêm, bớt quái). */
+export interface MobStats {
+  id: number;
+  name: string;
+  level: number;
+  element: number;
+  hp: number;
+  attack: number;
+  defense: number;
+  accuracy: number;
+  evasion: number;
+  crit: number;
+  heart: number;
+  yin: number;
+  peach: number;
+  boss: boolean;
+  /** `null`: theo công thức của `[battle]`. */
+  exp: number | null;
+  xu: number;
+  /** `null`: mọi kỹ năng cùng hệ; `[]`: không dùng kỹ năng. */
+  skills: number[] | null;
+}
+
+export interface SpawnDef {
+  id: number;
+  mob: number;
+  map: number;
+  x: number;
+  y: number;
+  respawn_secs: number;
+}
+
+export type StepKind = "level" | "talk" | "give" | "kill" | "reach" | "stat" | "skill" | "damage" | "duel";
+
+export interface QuestStep {
+  kind: StepKind;
+  text: string;
+  say?: string;
+  level?: number;
+  npc?: number;
+  item?: number;
+  count?: number;
+  mob?: number;
+  map?: number;
+  amount?: number;
+}
+
+/** `[mã vật phẩm, số lượng]`. */
+export type ItemQty = [number, number];
+
+export interface QuestDef {
+  id: number;
+  name: string;
+  description: string;
+  giver: number;
+  requires: { level: number; quest?: number };
+  steps: QuestStep[];
+  reward: { exp: number; xu: number; items: ItemQty[]; female?: ItemQty[]; one_of: ItemQty[] };
+}
+
+export interface GiftCode {
+  code: string;
+  title: string;
+  body: string;
+  xu: number;
+  xu_khoa: number;
+  luong: number;
+  items: ItemQty[];
+  /** Ngày cuối còn dùng được, `yyyy-MM-dd`. */
+  until?: string;
+  min_level: number;
+}
+
+export interface GiftUsage {
+  code: string;
+  used: number;
+}
+
+export interface CharacterRef {
+  id: number;
+  name: string;
+  level: number;
+  online: boolean;
+}
+
+export interface SkillRow {
+  id: number;
+  name: string;
+  element: number;
+}
+
+export interface MailRow {
+  id: number;
+  title: string;
+  body: string;
+  sender: string;
+  sentAt: number;
+  expiresAt: number | null;
+  read: boolean;
+  claimed: boolean;
+  xu: number;
+  xuKhoa: number;
+  luong: number;
+  items: Item[];
+}
+
+export interface SentMailRow {
+  id: number;
+  to: string;
+  title: string;
+  body: string;
+  sentAt: number;
+  claimed: boolean;
+  items: Item[];
+}
+
+export interface PlayerMails {
+  inbox: MailRow[];
+  sent: SentMailRow[];
+}
+
+export interface RankTab {
+  id: number;
+  name: string;
+  column: string;
+  empty: boolean;
+}
+
+export interface RankRow {
+  rank: number;
+  id: number;
+  name: string;
+  value: number;
+  at: number;
+  online: boolean;
+}
+
+export interface Ranking {
+  tabs: RankTab[];
+  tab: number;
+  rows: RankRow[];
 }

@@ -10,7 +10,7 @@ use game_core::data::Catalog;
 use game_core::giftcode as gc;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, giftcode as gcc};
-use game_storage::{MemoryStore, PgStore, Store};
+use game_storage::{AdminStore, MemoryStore, PgStore, Store};
 
 async fn redeem(
     c: &mut (
@@ -122,6 +122,22 @@ async fn gift_codes_on_postgres() {
     let tag = format!("{}", ms % 100_000);
     let addr = start(pg, Catalog::sample(), fixed_day, |s| s).await;
     flow(addr, &tag).await;
+    // Trang quản trị đếm và liệt kê người đã nhận từ `mail_keys` (docs/rules/admin.md#bạn-bè-thư-bảng-xếp-hạng).
+    let counts = store.mail_key_counts(&gc::mail_key("")).await.unwrap();
+    let used = counts
+        .iter()
+        .find(|(k, _)| *k == gc::mail_key("TANTHU"))
+        .map(|(_, n)| *n);
+    assert!(used.is_some_and(|n| n >= 1), "{counts:?}");
+    let (holders, total) = store
+        .mail_key_holders(&gc::mail_key("TANTHU"), 200, 0)
+        .await
+        .unwrap();
+    assert!(total >= 1);
+    assert!(
+        holders.iter().any(|h| h.name == format!("Quà {tag}")),
+        "{holders:?}"
+    );
     sqlx::query("DELETE FROM accounts WHERE username = $1")
         .bind(format!("qua_{tag}"))
         .execute(store.pool())

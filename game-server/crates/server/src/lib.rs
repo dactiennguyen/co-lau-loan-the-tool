@@ -32,4 +32,5 @@ pub mod admin_support {
     pub use crate::presence::{BUSY, KICK_ADMIN};
     pub use crate::session::land;
     pub use crate::tasks::map_boss::refresh as map_boss_refresh;
+    pub use crate::tasks::map_boss::resend_mobs;
 }

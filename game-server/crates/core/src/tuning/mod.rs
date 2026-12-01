@@ -1,17 +1,20 @@
-//! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): đồ rơi theo nhóm cấp quái,
-//! đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ. `world.toml` là mặc định; một bản sửa thay
-//! **cả mục**, không trộn từng ô. Kiểm bằng `Catalog::problems` như lúc khởi động.
+//! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
+//! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
+//! Đổi Lượng, boss bản đồ, mã quà tặng. `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
+//! bằng `Catalog::problems` như lúc khởi động.
 
 use std::collections::BTreeMap;
 
 mod export;
 pub use export::{export, section, toml_of};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::boss::MapBossDef;
-use crate::data::{Catalog, Drop};
+use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, SpawnDef};
 use crate::gear::QualityBand;
+use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
 use crate::shops::{ExchangeRules, ShopDef};
 
@@ -21,16 +24,100 @@ pub const DROP_QUALITY: &str = "drop_quality";
 pub const SHOPS: &str = "shops";
 pub const LUONG_EXCHANGE: &str = "luong_exchange";
 pub const MAP_BOSSES: &str = "map_bosses";
+pub const MAPS: &str = "maps";
+pub const NPCS: &str = "npcs";
+pub const PORTALS: &str = "portals";
+pub const MOBS: &str = "mobs";
+pub const SPAWNS: &str = "spawns";
+pub const QUESTS: &str = "quests";
+pub const GIFT_CODES: &str = "gift_codes";
 
-/// Các mục sửa được, theo thứ tự áp dụng lúc khởi động.
-pub const KEYS: [&str; 6] = [
+/// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (NPC trước nhiệm
+/// vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa thêm NPC hay chỗ đứng mới vẫn áp dụng được.
+pub const KEYS: [&str; 13] = [
+    MAPS,
+    NPCS,
+    PORTALS,
+    MOBS,
+    SPAWNS,
+    QUESTS,
     DROP_BANDS,
     MOB_DROPS,
     DROP_QUALITY,
     SHOPS,
     LUONG_EXCHANGE,
     MAP_BOSSES,
+    GIFT_CODES,
 ];
+
+/// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
+/// quái theo mã.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MobStats {
+    pub id: u32,
+    pub name: String,
+    pub level: u16,
+    pub element: u8,
+    pub hp: u32,
+    pub attack: u32,
+    pub defense: u32,
+    pub accuracy: i32,
+    pub evasion: i32,
+    pub crit: u32,
+    pub heart: f64,
+    pub yin: f64,
+    pub peach: f64,
+    pub boss: bool,
+    /// `null`: theo công thức của `[battle]`.
+    pub exp: Option<u64>,
+    pub xu: u64,
+    /// `null`: mọi kỹ năng cùng hệ; `[]`: không dùng kỹ năng.
+    pub skills: Option<Vec<u32>>,
+}
+
+impl MobStats {
+    pub fn of(m: &MobDef) -> Self {
+        MobStats {
+            id: m.id,
+            name: m.name.clone(),
+            level: m.level,
+            element: m.element,
+            hp: m.hp,
+            attack: m.attack,
+            defense: m.defense,
+            accuracy: m.accuracy,
+            evasion: m.evasion,
+            crit: m.crit,
+            heart: m.heart,
+            yin: m.yin,
+            peach: m.peach,
+            boss: m.boss,
+            exp: m.exp,
+            xu: m.xu,
+            skills: m.skills.clone(),
+        }
+    }
+
+    fn put(&self, m: &mut MobDef) {
+        m.name = self.name.clone();
+        m.level = self.level;
+        m.element = self.element;
+        m.hp = self.hp;
+        m.attack = self.attack;
+        m.defense = self.defense;
+        m.accuracy = self.accuracy;
+        m.evasion = self.evasion;
+        m.crit = self.crit;
+        m.heart = self.heart;
+        m.yin = self.yin;
+        m.peach = self.peach;
+        m.boss = self.boss;
+        m.exp = self.exp;
+        m.xu = self.xu;
+        m.skills = self.skills.clone();
+    }
+}
 
 /// Đồ rơi thêm theo mã quái; quái không có trong bảng giữ `drops` của `world.toml`.
 pub type MobDrops = BTreeMap<u32, Vec<Drop>>;
@@ -44,6 +131,14 @@ pub enum Patch {
     Shops(Vec<ShopDef>),
     LuongExchange(ExchangeRules),
     MapBosses(Vec<MapBossDef>),
+    /// Chỉ đổi được tên: kích thước đi theo bản đồ vẽ sẵn của client.
+    Maps(Vec<MapDef>),
+    Npcs(Vec<NpcDef>),
+    Portals(Vec<PortalDef>),
+    Mobs(Vec<MobStats>),
+    Spawns(Vec<SpawnDef>),
+    Quests(Vec<QuestDef>),
+    GiftCodes(Vec<GiftCode>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -75,6 +170,13 @@ impl Patch {
             SHOPS => Self::Shops(read(value)?),
             LUONG_EXCHANGE => Self::LuongExchange(read(value)?),
             MAP_BOSSES => Self::MapBosses(read(value)?),
+            MAPS => Self::Maps(read(value)?),
+            NPCS => Self::Npcs(read(value)?),
+            PORTALS => Self::Portals(read(value)?),
+            MOBS => Self::Mobs(read(value)?),
+            SPAWNS => Self::Spawns(read(value)?),
+            QUESTS => Self::Quests(read(value)?),
+            GIFT_CODES => Self::GiftCodes(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -87,6 +189,13 @@ impl Patch {
             Self::Shops(_) => SHOPS,
             Self::LuongExchange(_) => LUONG_EXCHANGE,
             Self::MapBosses(_) => MAP_BOSSES,
+            Self::Maps(_) => MAPS,
+            Self::Npcs(_) => NPCS,
+            Self::Portals(_) => PORTALS,
+            Self::Mobs(_) => MOBS,
+            Self::Spawns(_) => SPAWNS,
+            Self::Quests(_) => QUESTS,
+            Self::GiftCodes(_) => GIFT_CODES,
         }
     }
 
@@ -98,6 +207,13 @@ impl Patch {
             Self::Shops(s) => serde_json::to_value(s),
             Self::LuongExchange(e) => serde_json::to_value(e),
             Self::MapBosses(b) => serde_json::to_value(b),
+            Self::Maps(m) => serde_json::to_value(m),
+            Self::Npcs(n) => serde_json::to_value(n),
+            Self::Portals(p) => serde_json::to_value(p),
+            Self::Mobs(m) => serde_json::to_value(m),
+            Self::Spawns(s) => serde_json::to_value(s),
+            Self::Quests(q) => serde_json::to_value(q),
+            Self::GiftCodes(g) => serde_json::to_value(g),
         };
         v.unwrap_or(Value::Null)
     }
@@ -130,6 +246,55 @@ impl Patch {
             Self::Shops(s) => cat.shops = s.clone(),
             Self::LuongExchange(e) => cat.luong_exchange = e.clone(),
             Self::MapBosses(b) => cat.map_bosses = b.clone(),
+            Self::Maps(maps) => {
+                let mut bad = repeated("maps: bản đồ", maps.iter().map(|m| m.id as u32));
+                for m in maps {
+                    match default.map(m.id) {
+                        None => bad.push(format!("maps: bản đồ {} không có (không thêm được bản đồ)", m.id)),
+                        Some(d) if (d.width, d.height) != (m.width, m.height) => bad.push(format!(
+                            "maps: bản đồ {} chỉ đổi được tên (kích thước {} × {} theo bản đồ vẽ sẵn)",
+                            m.id, d.width, d.height
+                        )),
+                        Some(_) => {}
+                    }
+                }
+                if !bad.is_empty() {
+                    return Err(bad);
+                }
+                for m in &mut cat.maps {
+                    m.name = maps
+                        .iter()
+                        .find(|x| x.id == m.id)
+                        .or_else(|| default.map(m.id))
+                        .map_or_else(|| m.name.clone(), |x| x.name.clone());
+                }
+            }
+            Self::Npcs(n) => cat.npcs = n.clone(),
+            Self::Portals(p) => cat.portals = p.clone(),
+            Self::Mobs(list) => {
+                let mut unknown = repeated("mobs: quái", list.iter().map(|s| s.id));
+                unknown.extend(
+                    list.iter()
+                        .filter(|s| default.mob(s.id).is_none())
+                        .map(|s| format!("mobs: quái {} không có (không thêm được quái)", s.id)),
+                );
+                if !unknown.is_empty() {
+                    return Err(unknown);
+                }
+                for mob in &mut cat.mobs {
+                    match list.iter().find(|s| s.id == mob.id) {
+                        Some(s) => s.put(mob),
+                        None => {
+                            if let Some(d) = default.mob(mob.id) {
+                                MobStats::of(d).put(mob);
+                            }
+                        }
+                    }
+                }
+            }
+            Self::Spawns(s) => cat.spawns = s.clone(),
+            Self::Quests(q) => cat.quests = q.clone(),
+            Self::GiftCodes(g) => cat.gift_codes = g.clone(),
         }
         Ok(())
     }
@@ -149,9 +314,30 @@ impl Patch {
             SHOPS => Self::Shops(cat.shops.clone()),
             LUONG_EXCHANGE => Self::LuongExchange(cat.luong_exchange.clone()),
             MAP_BOSSES => Self::MapBosses(cat.map_bosses.clone()),
+            MAPS => Self::Maps(cat.maps.clone()),
+            NPCS => Self::Npcs(cat.npcs.clone()),
+            PORTALS => Self::Portals(cat.portals.clone()),
+            MOBS => Self::Mobs(cat.mobs.iter().map(MobStats::of).collect()),
+            SPAWNS => Self::Spawns(cat.spawns.clone()),
+            QUESTS => Self::Quests(cat.quests.clone()),
+            GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
             _ => return None,
         })
     }
+}
+
+/// Mã có hơn một dòng trong bản sửa (chỉ dòng đầu được dùng nên phải báo).
+fn repeated(what: &str, ids: impl Iterator<Item = u32>) -> Vec<String> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut dup = std::collections::BTreeSet::new();
+    for id in ids {
+        if !seen.insert(id) {
+            dup.insert(id);
+        }
+    }
+    dup.into_iter()
+        .map(|id| format!("{what} {id} có hơn một dòng"))
+        .collect()
 }
 
 /// `cat` thay mục của `patch`, đã kiểm. Lỗi là danh sách câu báo (không đổi gì).
@@ -179,11 +365,41 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
 ///   khóa rẻ hơn Xu một chút, nên so với tỉ lệ thấp nhất có sẵn).
 pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
+    match key {
+        SHOPS => shop_warnings(next, default),
+        QUESTS => quest_warnings(next, default),
+        _ => Vec::new(),
+    }
+}
+
+/// Nhiệm vụ bị bỏ hay bớt bước so với `world.toml`: người đang làm giữ tiến độ, nhưng người đang ở bước bị bỏ được tính
+/// là xong các bước và nhận thưởng ngay (`quests::settle`).
+fn quest_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    let mut out = Vec::new();
+    for d in &default.quests {
+        match next.quest(d.id) {
+            None => out.push(format!(
+                "Nhiệm vụ {} {} bị bỏ: người đang làm giữ nguyên tiến độ nhưng không làm tiếp được; nhiệm vụ cần nó \
+                 không ai nhận được nữa",
+                d.id, d.name
+            )),
+            Some(q) if q.steps.len() < d.steps.len() => out.push(format!(
+                "Nhiệm vụ {} {} còn {} bước (mặc định {}): người đang ở bước sau bước {} được tính xong và nhận thưởng ngay",
+                q.id,
+                q.name,
+                q.steps.len(),
+                d.steps.len(),
+                q.steps.len()
+            )),
+            Some(_) => {}
+        }
+    }
+    out
+}
+
+fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     use crate::shops::ShopRowDef;
     use crate::wallet::Currency;
-    if key != SHOPS {
-        return Vec::new();
-    }
     let currency = |s: &ShopDef, r: &ShopRowDef| r.currency.unwrap_or(s.currency);
     let min_price = |cat: &Catalog, item: u32, c: Currency| {
         cat.shops
@@ -257,7 +473,7 @@ pub struct Change {
     pub after: Option<Value>,
 }
 
-/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `level` hay `min_level` thì so theo
+/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `code`, `level` hay `min_level` thì so theo
 /// trường đó (thêm, bớt một dòng không làm các dòng sau thành "đổi"); mảng khác so theo vị trí.
 pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     let (mut a, mut b) = (BTreeMap::new(), BTreeMap::new());
@@ -287,7 +503,7 @@ pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     out
 }
 
-const ID_FIELDS: [&str; 5] = ["id", "slot", "spawn", "level", "min_level"];
+const ID_FIELDS: [&str; 6] = ["id", "slot", "spawn", "code", "level", "min_level"];
 
 fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
     let join = |k: &str| {

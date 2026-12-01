@@ -29,6 +29,7 @@ import type { Item, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { EditPlayerModal } from './EditPlayerModal'
 import { HistoryTab } from './HistoryTab'
+import { FriendsTab, MailsTab } from './SocialTabs'
 import { BRAND } from '@/theme'
 
 export function PlayerDetailPage() {
@@ -177,6 +178,8 @@ export function PlayerDetailPage() {
             },
             { key: 'quests', label: 'Nhiệm vụ', children: <QuestsTab quests={d.quests} /> },
             { key: 'daily', label: 'Hằng ngày và Phúc lợi', children: <DailyTab d={d} /> },
+            { key: 'friends', label: 'Bạn bè', children: <FriendsTab id={c.id} /> },
+            { key: 'mails', label: `Thư${d.unreadMail ? ` (${d.unreadMail} chưa đọc)` : ''}`, children: <MailsTab id={c.id} /> },
             { key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> },
             {
               key: 'account',

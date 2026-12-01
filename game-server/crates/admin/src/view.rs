@@ -265,7 +265,7 @@ pub struct ItemOut {
     pub lines: Vec<LineOut>,
 }
 
-fn item_out(
+pub(crate) fn item_out(
     cat: &Catalog,
     slot: u8,
     item_id: u32,

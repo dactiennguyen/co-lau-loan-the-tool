@@ -16,6 +16,11 @@ import { DropsPage } from '@/pages/drops/DropsPage'
 import { ShopsPage } from '@/pages/shops/ShopsPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { DropStatsPage } from '@/pages/stats/DropStatsPage'
+import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
+import { RankingPage } from '@/pages/ranking/RankingPage'
+import { MobsPage } from '@/pages/mobs/MobsPage'
+import { MapsPage } from '@/pages/world/MapsPage'
+import { QuestsPage } from '@/pages/world/QuestsPage'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
 
@@ -51,6 +56,11 @@ export const router = createBrowserRouter([
       { path: 'sim', element: <SimPage /> },
       { path: 'drops', element: <DropsPage /> },
       { path: 'shops', element: <ShopsPage /> },
+      { path: 'mobs', element: <MobsPage /> },
+      { path: 'quests', element: <QuestsPage /> },
+      { path: 'maps', element: <MapsPage /> },
+      { path: 'gift-codes', element: <GiftCodesPage /> },
+      { path: 'ranking', element: <RankingPage /> },
       { path: 'stats/drops', element: <DropStatsPage /> },
       { path: 'audit-logs', element: <AuditLogsPage /> },
     ],
