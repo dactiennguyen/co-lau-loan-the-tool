@@ -19,3 +19,7 @@ __pycache__/
 /admin/node_modules/
 /admin/dist/
 /admin/*.tsbuildinfo
+
+# REA scratch: vendored emulator deps and JNI trace dumps
+.claude/skills/mock-ui/scripts/jni/emu/py/
+jni-out/
