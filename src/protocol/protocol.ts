@@ -60,9 +60,20 @@ export class XorStream {
   }
 }
 
+/** com.mh.y.sqc.b(x, y) of the game 1.2.0 (native b4): MurmurHash3 fmix32 of two mixed ints and SHA-256's H0. */
+export function handshakeHash(x: number, y: number): number {
+  let h = (Math.imul(x, 0x2c1b3c6d) ^ Math.imul(y, 0x297a2d39) ^ 0x6a09e667) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) | 0;
+}
+
+/** The reply to the server's 4-byte seed. Game 1.2.0 (01/12, Frida on the socket, 4 launches): 25 bytes, an 8-byte body
+ * (0x6ae61134 = com.mh.y.sqc.b, then 0x27d8) and sqc.b(seed, 0x27d8). Up to 1.1.2 it was 21 bytes: body 0x3b9c50a0 and
+ * seed * 2 + 123; the server now answers that with "Phiên bản game đã cũ" at c2s/1206. */
 export function handshake(seed: number): Buffer {
-  const b = Buffer.from('000000110101010101000000043b9c50a000000000', 'hex');
-  b.writeInt32BE((Math.imul(seed, 2) + 123) | 0, 17); return b;
+  const b = Buffer.from('000000150101010101000000086ae61134000027d800000000', 'hex');
+  b.writeInt32BE(handshakeHash(seed, 0x27d8), 21); return b;
 }
 
 export function sessionKey(payload: Uint8Array): Buffer {

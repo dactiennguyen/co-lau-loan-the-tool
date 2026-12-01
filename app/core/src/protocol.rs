@@ -172,11 +172,26 @@ impl XorStream {
     }
 }
 
+/// com.mh.y.sqc.b(x, y) of the game 1.2.0 (native b4): MurmurHash3 fmix32 of two mixed ints and SHA-256's H0.
+pub fn handshake_hash(x: i32, y: i32) -> i32 {
+    let mut h =
+        (x as u32).wrapping_mul(0x2c1b_3c6d) ^ (y as u32).wrapping_mul(0x297a_2d39) ^ 0x6a09_e667;
+    h ^= h >> 16;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2_ae35);
+    (h ^ (h >> 16)) as i32
+}
+
+/// The reply to the server's 4-byte seed. Game 1.2.0 (01/12): 25 bytes, an 8-byte body (0x6ae61134, 0x27d8) and
+/// sqc.b(seed, 0x27d8). The 21-byte reply of 1.1.2 (0x3b9c50a0, seed * 2 + 123) now gets "Phiên bản game đã cũ"
+/// (docs/app/protocol.md#seed-trao-đổi-khoá-và-xor).
 pub fn handshake(seed: i32) -> Vec<u8> {
     let mut b = vec![
-        0, 0, 0, 0x11, 1, 1, 1, 1, 1, 0, 0, 0, 4, 0x3b, 0x9c, 0x50, 0xa0, 0, 0, 0, 0,
+        0, 0, 0, 0x15, 1, 1, 1, 1, 1, 0, 0, 0, 8, 0x6a, 0xe6, 0x11, 0x34, 0, 0, 0x27, 0xd8, 0, 0,
+        0, 0,
     ];
-    b[17..21].copy_from_slice(&seed.wrapping_mul(2).wrapping_add(123).to_be_bytes());
+    b[21..25].copy_from_slice(&handshake_hash(seed, 0x27d8).to_be_bytes());
     b
 }
 pub fn session_key(p: &[u8]) -> Result<[u8; 16]> {

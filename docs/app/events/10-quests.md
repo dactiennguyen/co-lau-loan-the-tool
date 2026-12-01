@@ -410,7 +410,7 @@ Kết quả:
   - nhiệm vụ 2 cho một vũ khí trong 7 loại (Ngư Tinh Kiếm, Kiếm Hào Kiệt, Cành Gai, Đao Đại Hiệp, Rìu Âu Lạc, Chùy Gỗ, Muôi Sắt), khác nhau ngay trong cùng một hệ;
   - nhiệm vụ 3 cho bộ Áo Hào Kiệt, Giày Hào Kiệt, Nón Lá hoặc bộ Áo Lụa, Giày Lụa, Khăn Vòng. `data/items.json` ghi giới tính của các món: Nón Lá là đồ nam (0), Áo Lụa, Giày Lụa, Khăn Vòng là đồ nữ (1). Nên bộ đồ chọn theo giới tính. [Suy luận mạnh]
 
-Server Unity remake đã nạp nhiệm vụ 2–45 cùng 13 bản đồ thường ([game-server/README.md](../../../game-server/README.md#nhiệm-vụ)).
+Server Unity remake đã nạp nhiệm vụ 2–45 cùng 13 bản đồ thường ([game-server/docs/rules/quests.md](../../../game-server/docs/rules/quests.md)).
 
 ## Chưa rõ
 

@@ -24,9 +24,18 @@ use common::{board, hex, logged, tohex, v};
 
 #[test]
 fn handshake_matches_capture() {
-    let p = &v()["prelogin"];
-    let seed = i32::from_be_bytes(hex(p["seed"].as_str().unwrap()).try_into().unwrap());
-    assert_eq!(tohex(&handshake(seed)), p["handshake"].as_str().unwrap());
+    // What the game 1.2.0 wrote to its socket for four seeds (Frida, 01/12), as test/protocol.test.ts.
+    for (seed, reply) in [
+        (0x0001050c, "21bfa8a1"),
+        (0x000015cc, "cb6151a6"),
+        (0x000113ed, "92428902"),
+        (0x000171d0, "25874d76"),
+    ] {
+        assert_eq!(
+            tohex(&handshake(seed)),
+            format!("000000150101010101000000086ae61134000027d8{reply}")
+        );
+    }
 }
 
 #[test]

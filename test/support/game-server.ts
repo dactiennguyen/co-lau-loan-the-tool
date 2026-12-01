@@ -38,9 +38,10 @@ export async function startSimulator(options: SimOptions = {}) {
       try {
         pending = Buffer.concat([pending, chunk]);
         if (!handshaken) {
-          if (pending.length < 21) return;
-          if (!pending.subarray(0, 21).equals(handshake(seed.readInt32BE()))) throw new Error('Wrong seed response');
-          pending = pending.subarray(21); handshaken = true;
+          const hello = handshake(seed.readInt32BE());
+          if (pending.length < hello.length) return;
+          if (!pending.subarray(0, hello.length).equals(hello)) throw new Error('Wrong seed response');
+          pending = pending.subarray(hello.length); handshaken = true;
         }
         while (pending.length >= 17) {
           const n = pending.readInt32BE() + 4;

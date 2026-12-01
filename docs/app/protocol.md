@@ -63,13 +63,22 @@ body length:   0x38 - 14 = 42
 
 ## Seed, trao đổi khoá và XOR
 
-[Đo] Server gửi seed `0001579f` trước. Client trả 21 byte:
+[Đo] Server gửi seed 4 byte trước. **Game 1.2.0 (versionCode 10, 01/12)** trả 25 byte (Frida trên socket, 4 lần mở game, seed `0001050c`):
 
 ```text
-00000011 01 01010101 00000004 3b9c50a0 0002afb9
+00000015 01 01010101 00000008 6ae61134 000027d8 21bfa8a1
 ```
 
-Bốn byte cuối là `int32(seed*2+123)` với tràn số 32 bit. Đây là handshake riêng; tag `01010101`, không phải `PT01`.
+Thân 8 byte là hai hằng: `0x6ae61134` (`com.mh.y.sqc.b`) và `0x27d8`, giống nhau ở cả 4 lần. Bốn byte cuối là `sqc.b(seed, 0x27d8)`, hàm native `b4` (đọc từ binary):
+
+```text
+h = (seed * 0x2c1b3c6d) ^ (0x27d8 * 0x297a2d39) ^ 0x6a09e667     // nhân tràn 32 bit; 0x6a09e667 = H0 của SHA-256
+h ^= h >>> 16; h *= 0x85ebca6b; h ^= h >>> 13; h *= 0xc2b2ae35; h ^= h >>> 16   // fmix32 của MurmurHash3
+```
+
+Đây là handshake riêng; tag `01010101`, không phải `PT01`. Bot: `handshake()` trong `src/protocol/protocol.ts`.
+
+[Đo] Đến 1.1.2 client trả 21 byte `00000011 01 01010101 00000004 3b9c50a0 <int32(seed*2+123)>` (seed `0001579f` → `0002afb9`). Từ 01/12 server trả handshake cũ bằng s2c/0 "Phiên bản game đã cũ. Vui lòng cập nhật bản mới để tiếp tục chơi." ngay sau c2s/1206, dù c2s/1206 khai `0.0.7` hay `0.0.8`. Với handshake mới, cả `0.0.7` và `0.0.8` đều qua bước bắt tay (bootstrap). Game 1.2.0 khai `0.0.8`.
 
 Response `-1` trước khi có khoá:
 

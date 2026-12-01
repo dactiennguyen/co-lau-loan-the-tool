@@ -762,7 +762,7 @@ P4 bấm Sử dụng ở Hoàn Linh Dược: app gửi `c2s/84 (i32 ô túi)`, s
 
 ## Đo lại cho game-server (29/11): x2 EXP, độ bền, bình
 
-Nguồn: bộ F3 (`captures/f3-2026-11-23/data/cllt.db`, app Rust của 20 nick, tới 23/11): bảng `logs` (câu của server và của app) và `battle_data` (dòng đầu `gear` là độ bền trước trận, theo `s2c/36` của trận trước; gói `s2c/36` cuối trận là độ bền sau trận). Script ở scratchpad (`items/dur*.py`, `warn.py`, `repair.py`, `potion.py`), chỉ đọc. game-server làm theo các số này ([README](../../../game-server/README.md#độ-bền)).
+Nguồn: bộ F3 (`captures/f3-2026-11-23/data/cllt.db`, app Rust của 20 nick, tới 23/11): bảng `logs` (câu của server và của app) và `battle_data` (dòng đầu `gear` là độ bền trước trận, theo `s2c/36` của trận trước; gói `s2c/36` cuối trận là độ bền sau trận). Script ở scratchpad (`items/dur*.py`, `warn.py`, `repair.py`, `potion.py`), chỉ đọc. game-server làm theo các số này ([items.md](../../../game-server/docs/rules/items.md#độ-bền)).
 
 **x2 EXP (Tăng Kinh Nghiệm).** 31 lần "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn …": 29 lần "24 giờ 00 phút" (hay 23 giờ 59), tức đặt 24 giờ khi chưa có. monoko dùng lúc 1795297931886 (24 giờ 00), rồi 56.164.514 ms (15 giờ 36 phút) sau dùng tiếp: còn 8 giờ 23 phút 55 giây + 24 giờ = "32 giờ 23 phút". Vậy **cộng dồn**, như mô tả của món. manina3 "24 giờ 57 phút" cũng là cộng dồn (lần dùng trước không có trong nhật ký). [Đo 2 lần]
 

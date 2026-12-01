@@ -15,7 +15,7 @@ Chỉ số hàng dưới đây lấy từ mảng tiêu đề trong client 1.1.1.
 | 4 · Màu Tóc | Khi dựng danh sách theo giới, game lấy tên màu từ mục tóc đầu. Khi áp màu, game truy cập danh sách màu của tóc đang chọn | Khớp: một danh sách chung 15 ô, tên và màu như s2c/8 (mọi kiểu tóc có cùng 15 tên, cùng màu) |
 | 5 · Màu Da | Lấy danh sách màu của mục thân theo giới | Khớp: 5 ô Vàng, Trắng, Đen, Tái, Đỏ (hai giới giống nhau) |
 
-Unity hiển thị đúng thứ tự nhờ `DisplayOrder`. Thứ tự lưu nội bộ của Unity và server Rust là giới, mặt, tóc, da, màu tóc, hệ. Dùng chỉ số hàng của Unity để gọi thẳng hàm gốc sẽ gán nhầm lựa chọn. [Mã Unity](../../games/Assets/Games/Core/Auth/CharacterOptions.cs) · [Bản đo 1.1.2](../../captures/cc1-2026-11-29/layout.out)
+Unity hiển thị đúng thứ tự nhờ `DisplayOrder`. Thứ tự lưu nội bộ của Unity và server Rust là giới, mặt, tóc, da, màu tóc, hệ. Dùng chỉ số hàng của Unity để gọi thẳng hàm gốc sẽ gán nhầm lựa chọn. [Mã Unity](../../games/Assets/Games/Core/Auth/CharacterOptions.cs) · Bản đo 1.1.2 (`captures/cc1-2026-11-29/layout.out`)
 
 ## Gói danh sách từ server · s2c/8
 
@@ -38,9 +38,9 @@ lặp theo số mục
         bytes bảng màu
 ```
 
-Một mục `sqeq` giữ mã tấm, tên, giới, bảng màu gốc `d`, bảng màu đang chọn `e` và mảng biến thể `f`. Mỗi `sqer` giữ mã, tên và mảng màu. Hàm đọc đưa màu mặc định vào ô đầu của danh sách trong bộ nhớ. Khi đọc các biến thể, nó so mã với mã mặc định để tránh thêm mục cùng mã lần thứ hai. Một mã như `100`, một vị trí UI như `0` và số màu `1` quan sát trong gói người chơi là ba giá trị có vai trò riêng. [Kiểu mục](../../captures/apk-1.1.1/jadx/sources/com/mh/sqeq.java) · [Kiểu bảng màu](../../captures/apk-1.1.1/jadx/sources/com/mh/sqer.java)
+Một mục `sqeq` giữ mã tấm, tên, giới, bảng màu gốc `d`, bảng màu đang chọn `e` và mảng biến thể `f`. Mỗi `sqer` giữ mã, tên và mảng màu. Hàm đọc đưa màu mặc định vào ô đầu của danh sách trong bộ nhớ. Khi đọc các biến thể, nó so mã với mã mặc định để tránh thêm mục cùng mã lần thứ hai. Một mã như `100`, một vị trí UI như `0` và số màu `1` quan sát trong gói người chơi là ba giá trị có vai trò riêng. Kiểu mục (`captures/apk-1.1.1/jadx/sources/com/mh/sqeq.java`) · Kiểu bảng màu (`captures/apk-1.1.1/jadx/sources/com/mh/sqer.java`)
 
-Hàm đọc chia mục theo giới và loại, giữ thứ tự gặp trong từng nhóm. Hàm nạp màn `sqda.a` nhận sáu mảng theo thứ tự **tóc nam, mặt nam, thân nam, tóc nữ, mặt nữ, thân nữ**. Màn lưu hai danh sách tóc vào `p`, hai danh sách mặt vào `q` và lấy mục thân đầu tiên của mỗi giới vào `r`. Script chụp ảnh từng truyền sáu bộ giả theo giả định mỗi tham số là một hàng trên form. Ảnh đó xác minh được bố cục, còn tên gán thử phải đối chiếu với gói thật. [Hàm nạp màn](../../captures/apk-1.1.1/jadx/sources/com/mh/sqda.java) · [Script dựng mẫu](../../.claude/skills/mock-ui/scripts/frida/creation-character.js) · [Ghi chú ảnh](../../captures/cc1-2026-11-29/README.txt)
+Hàm đọc chia mục theo giới và loại, giữ thứ tự gặp trong từng nhóm. Hàm nạp màn `sqda.a` nhận sáu mảng theo thứ tự **tóc nam, mặt nam, thân nam, tóc nữ, mặt nữ, thân nữ**. Màn lưu hai danh sách tóc vào `p`, hai danh sách mặt vào `q` và lấy mục thân đầu tiên của mỗi giới vào `r`. Script chụp ảnh từng truyền sáu bộ giả theo giả định mỗi tham số là một hàng trên form. Ảnh đó xác minh được bố cục, còn tên gán thử phải đối chiếu với gói thật. Hàm nạp màn (`captures/apk-1.1.1/jadx/sources/com/mh/sqda.java`) · [Script dựng mẫu](../../.claude/skills/mock-ui/scripts/frida/creation-character.js) · Ghi chú ảnh (`captures/cc1-2026-11-29/README.txt`)
 
 <a id="toàn-bộ-gói-2911"></a>
 
@@ -132,7 +132,7 @@ Số thứ tự trong bảng là số màu ghi trong **s2c/1167**. Các ô sáu 
 
 - **Bảng tóc mặc định** gồm `FF525252 FFBFBFBF FFFFFFFF FFA8A8A8 FFBDC3FF FF3A3B59 FF262640 FF56566C FF77778D`, theo đúng thứ tự byte của mục Ngố.
 - **Bảng da mặc định** gồm `FFF2F2F2 FFFED3BA FF963903 FFFB650E FFFC9255`, đọc từ ngoại hình người chơi và trùng mục thân của s2c/8.
-- **Dải tô ảnh** có 256 giá trị mỗi màu đích. Đối chiếu toàn bộ 14 dải tóc và 4 dải da trong Unity với bản trích 1.1.2 cho kết quả **4.608/4.608 giá trị RGB khớp**. Hai lựa chọn giữ màu gốc dùng trực tiếp màu vẽ trên ảnh. [Dữ liệu 18 dải](../../captures/cc1-2026-11-29/ramps2.json) · [Bảng Unity](../../games/Assets/Games/Core/Art/Recolor.GameRamps.cs) · [Bảng Rust](../../game-server/crates/core/src/characters/mod.rs)
+- **Dải tô ảnh** có 256 giá trị mỗi màu đích. Đối chiếu toàn bộ 14 dải tóc và 4 dải da trong Unity với bản trích 1.1.2 cho kết quả **4.608/4.608 giá trị RGB khớp**. Hai lựa chọn giữ màu gốc dùng trực tiếp màu vẽ trên ảnh. Dữ liệu 18 dải (`captures/cc1-2026-11-29/ramps2.json`) · [Bảng Unity](../../games/Assets/Games/Core/Art/Recolor.GameRamps.cs) · [Bảng Rust](../../game-server/crates/core/src/characters/mod.rs)
 
 Các tổ hợp tóc và số màu thực sự xuất hiện trong mẫu người chơi được liệt kê dưới đây. Việc một số màu vắng mặt trong mẫu của từng kiểu tóc chưa chứng minh game cấm tổ hợp ấy. Cả hai giới đều có người dùng đủ các số màu da 1–5 khi gộp theo giới.
 
@@ -158,7 +158,7 @@ i32 mã tấm mặt,  i32 mã bảng màu đang chọn của mặt
 i32 mã tấm thân, i32 mã bảng màu đang chọn của thân
 ```
 
-Mỗi cặp lấy từ `sqeq.a` và `sqeq.e.a`. Game vẫn ghi mã bảng của mặt dù UI không có hàng “Màu mắt”. Đây là thứ tự lệnh ghi của client, chưa có bản ghi thực tế của lần gửi tạo nhân vật để so toàn bộ byte. [Khai báo hàm gửi](../../captures/apk-1.1.1/jadx/sources/com/mh/sqng.java) · [Các hàm ghi gói](../../captures/apk-1.1.1/jadx/sources/com/mh/w/sqk.java)
+Mỗi cặp lấy từ `sqeq.a` và `sqeq.e.a`. Game vẫn ghi mã bảng của mặt dù UI không có hàng “Màu mắt”. Đây là thứ tự lệnh ghi của client, chưa có bản ghi thực tế của lần gửi tạo nhân vật để so toàn bộ byte. Khai báo hàm gửi (`captures/apk-1.1.1/jadx/sources/com/mh/sqng.java`) · Các hàm ghi gói (`captures/apk-1.1.1/jadx/sources/com/mh/w/sqk.java`)
 
 ## Những chỗ bản làm lại còn khác
 
@@ -175,11 +175,11 @@ Mỗi cặp lấy từ `sqeq.a` và `sqeq.e.a`. Game vẫn ghi mã bảng của 
 
 Còn khác sau lần so 29/11: các đám mây rời trên nền trời đặt ở chỗ hơi khác (núi, biển mây khớp; mây trong game đứng yên suốt 4,7 s video, chưa đọc game đặt chúng thế nào); game có dòng "FPS | Ping" ở góc dưới trái; ô tên của Unity hiện con trỏ nhấp nháy. [Đo bằng ảnh `captures/co1-2026-11-29/phone/05.png`]
 
-[Luồng chọn và tạo trong Unity](../../games/Assets/Games/Runtime/UI/Screens/CharacterCreate/CharacterCreateScreen.cs) · [Dịch vụ Unity](../../games/Assets/Games/Runtime/App/Services.cs) · [Lưu nhân vật cục bộ](../../games/Assets/Games/Core/Auth/AuthService.cs) · [Kiểm tra của Rust](../../game-server/crates/core/src/characters/mod.rs) · [Đọc/ghi gói Rust](../../game-server/crates/server/src/packets/auth.rs) · [Lệnh vẽ gốc](../../captures/cc1-2026-11-29/cc-place6.out) · [Lớp vẽ Unity](../../games/Assets/Games/Runtime/UI/Common/CharacterRig.cs)
+[Luồng chọn và tạo trong Unity](../../games/Assets/Games/Runtime/UI/Screens/CharacterCreate/CharacterCreateScreen.cs) · [Dịch vụ Unity](../../games/Assets/Games/Runtime/App/Services.cs) · [Lưu nhân vật cục bộ](../../games/Assets/Games/Core/Auth/AuthService.cs) · [Kiểm tra của Rust](../../game-server/crates/core/src/characters/mod.rs) · [Đọc/ghi gói Rust](../../game-server/crates/server/src/packets/auth.rs) · Lệnh vẽ gốc (`captures/cc1-2026-11-29/cc-place6.out`) · [Lớp vẽ Unity](../../games/Assets/Games/Runtime/UI/Common/CharacterRig.cs)
 
 ## Mốc kiểm chứng native
 
-Thư viện ARM64 1.1.1 có SHA-256 `2c8e9ef524b840a527c1d7c42987fdb207cc4f62ee45f0a7b9f13ce82487ad0a`. REA `inspect-native-exports` trả Evidence ID `ev_97a7274cc0e7eb167a024158094d27bef7bb00435d023f96a2dfd0ff90dbd20e`. Các địa chỉ dưới đây là địa chỉ ảo trong ảnh ELF. Bảng export xác định hàm, thứ tự trường được đọc từ lệnh ARM64, tên/chữ ký JNI và chuỗi mà từng hàm tham chiếu. [Thư viện đã trích](../../captures/apk-1.1.1/arm64/lib/arm64-v8a/libgdx-flashds.so)
+Thư viện ARM64 1.1.1 có SHA-256 `2c8e9ef524b840a527c1d7c42987fdb207cc4f62ee45f0a7b9f13ce82487ad0a`. REA `inspect-native-exports` trả Evidence ID `ev_97a7274cc0e7eb167a024158094d27bef7bb00435d023f96a2dfd0ff90dbd20e`. Các địa chỉ dưới đây là địa chỉ ảo trong ảnh ELF. Bảng export xác định hàm, thứ tự trường được đọc từ lệnh ARM64, tên/chữ ký JNI và chuỗi mà từng hàm tham chiếu. Thư viện đã trích (`captures/apk-1.1.1/arm64/lib/arm64-v8a/libgdx-flashds.so`)
 
 | Hàm | Địa chỉ | Mốc có thể kiểm tra lại |
 |---|---|---|

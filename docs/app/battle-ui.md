@@ -46,7 +46,7 @@ Hằng `a = 48`, `b = 5`, `c = 6`, `d = 60` [bin-Java]. `sqco.a(Array)` (`a3` 0x
   cao **`l = 53·i + 60`** (60 là chỗ chữ dưới lưới); `f[]` = mã món từng ô, `g[][]` = hộp từng ô.
 - `draw` (0x37a3274): ô thứ i ở `x = getX + 5 + 53·cột`, đáy `= đỉnh − 53·(hàng + 1)`, tức (y xuống) **ô 48 tại (5 + 53·cột,
   5 + 53·hàng)**. Mỗi ô: `slot_empty` (`com.d.sqk.aM`) rồi `sqf.a(Batch, x, y)` (ô vật phẩm như túi trên bản đồ, xem
-  [hud-windows](hud-windows.md#một-ô-vật-phẩm-commhssqf-ô-48)). Ô đang chọn (`e`) vẽ dấu chọn `com.g.t.sqbv.a(Batch, x, y, 48, …)`
+  [hud-windows](hud-windows.md#một-ô-vật-phẩm-commhssqfa-ô-48)). Ô đang chọn (`e`) vẽ dấu chọn `com.g.t.sqbv.a(Batch, x, y, 48, …)`
   (bốn góc `slot-focus`, nhảy ra 3 mỗi 5 tick, [hud-windows](hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)).
 - Dưới lưới: tên `n` font `sqey.J` (regular18) màu `sqb.p` **0b1b59**, căn trái (`Align 8`), dòng `y − 5` dưới hàng cuối; mô tả `o`
   font `sqey.I` (regular16) **đen**, xuống dòng theo bề rộng, ngay dưới (cao dòng J = 22, I = 20, [hud-windows](hud-windows.md)).

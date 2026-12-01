@@ -7,7 +7,7 @@ export const BASELINE = {
   "manifestVersionCode": 2,
   "uiVersion": "1.0.1",
   "platform": "android",
-  "protocolVersion": "0.0.7",
+  "protocolVersion": "0.0.8",
   // APK 1.1.0 (20/11) moved the game to plays1; play.colauloanthe.vn now resolves to 127.0.0.1.
   "host": "plays1.colauloanthe.vn",
   "port": 1688,

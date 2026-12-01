@@ -2,7 +2,7 @@
 
 [Mục lục event](README.md). Nhãn mô tả/tên field bên dưới là nhãn phân tích, không phải tên string gốc của giao thức. Nguồn A1/A2/V1 và cách thu được giải thích trong [phương pháp điều tra](../investigation.md).
 
-Trước opcode: AndroidLauncher.onCreate() → libGDX MyGame2D.create() → mở socket TCP → nhận seed 4 byte → gửi handshake 21 byte. Xem [khung nhị phân](../protocol.md).
+Trước opcode: AndroidLauncher.onCreate() → libGDX MyGame2D.create() → mở socket TCP → nhận seed 4 byte → gửi handshake 25 byte (21 byte đến 1.1.2). Xem [khung nhị phân](../protocol.md).
 
 <a id="c2s-minus1"></a>
 
@@ -12,7 +12,7 @@ Trước opcode: AndroidLauncher.onCreate() → libGDX MyGame2D.create() → m�
 |---|---|
 | Hướng | Client → Server |
 | Nhãn phân tích | key_request |
-| Xuất hiện khi | Sau handshake seed 21 byte |
+| Xuất hiện khi | Sau handshake seed 25 byte (21 byte đến 1.1.2) |
 | Sau đó | s2c/-1 |
 | Bố cục payload | Rỗng |
 | Độ chắc chắn | Đã đo kiểu/byte; tên field chưa rõ được giữ trung tính |

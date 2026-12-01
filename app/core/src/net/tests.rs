@@ -134,7 +134,7 @@ async fn server_seen(fault: Fault, seen: Seen) -> u16 {
         }
         let seed = 0x0102_0304;
         s.write_all(&i32::to_be_bytes(seed)).await.unwrap();
-        let mut hello = [0u8; 21];
+        let mut hello = [0u8; 25];
         s.read_exact(&mut hello).await.unwrap();
         assert_eq!(hello.to_vec(), handshake(seed));
         let key_body: Vec<u8> = std::iter::once(16).chain(1..=16).collect();

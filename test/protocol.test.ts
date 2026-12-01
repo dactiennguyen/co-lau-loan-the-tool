@@ -8,10 +8,11 @@ import { PROTOCOL_VERSION, Protocol, Reader, Writer, handshake, sessionKey, pass
 const fixture = (name: string) => fixtures[name];
 const boot = fixture('prelogin');
 
-test('seed response matches bytes captured from APK 1.0.3', () => {
-  assert.equal(handshake(Buffer.from(boot.seed, 'hex').readInt32BE()).toString('hex'), boot.handshake);
-  assert.equal(handshake(-1).subarray(17).toString('hex'), '00000079');
-  assert.equal(handshake(0x7fffffff).subarray(17).toString('hex'), '00000079');
+test('seed response matches the bytes game 1.2.0 wrote to its socket (Frida, 4 launches, 01/12)', () => {
+  for (const [seed, reply] of [['0001050c', '21bfa8a1'], ['000015cc', 'cb6151a6'], ['000113ed', '92428902'], ['000171d0', '25874d76']]) {
+    assert.equal(handshake(Buffer.from(seed, 'hex').readInt32BE()).toString('hex'), `000000150101010101000000086ae61134000027d8${reply}`);
+  }
+  assert.equal(handshake(-1).length, 25);
 });
 
 test('all captured server frames decode identically under TCP fragmentation and coalescing', () => {

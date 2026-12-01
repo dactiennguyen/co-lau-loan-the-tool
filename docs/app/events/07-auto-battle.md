@@ -337,7 +337,7 @@ Cùng bộ F3 như trên. Lấy các trận phát lại không lệch bàn, rồ
 - **Kỹ năng của quái là cấp 1 ở mọi cấp quái**, theo công thức `W × (3 + S) + K` (S là số kiếm bị phá). Lấy W là trung vị sát thương mỗi viên kiếm trong các nước đổi viên của chính con quái đó trong trận. Trung vị của K ra 10,1–11,0 ở cả 45 loại quái cấp 7–105 (mỗi loại từ 15 lần dùng), gồm cả boss Thủ Lĩnh Sơn Tặc, Tướng Thiết Kích, Tướng Trấn Vũ, Tướng Vũ Kình. Riêng Tướng Nham Hổ ra 5,2 (82 lần dùng). Tức là quái cấp 105 vẫn đánh kỹ năng gốc như cấp 1: 11 sát thương cộng đòn kiếm. [Đo]
 - Kỹ năng gốc tốn 25 nội lực. Nội lực của quái sau lượt có lúc chỉ giảm 16–24, vì viên âm dương bị phá vẫn cho quái nội lực ([Viên bị phá](#công-thức-sát-thương)). [Đo]
 
-Server Unity remake làm theo ba luật trên: `mob_skill_chance = 0.5`, bốc đều trong số đủ nội lực, `mob_skill_level = 1` ([game-server/README.md](../../../game-server/README.md#trận-đấu)). Server đã có kỹ năng phá ô ([dưới](#kỹ-năng-phá-quân-2911)) và hiệu ứng nhiều lượt như Kim Cang Hộ Thể ([Hiệu ứng nhiều lượt](#hiệu-ứng-nhiều-lượt-của-kỹ-năng-2911)).
+Server Unity remake làm theo ba luật trên: `mob_skill_chance = 0.5`, bốc đều trong số đủ nội lực, `mob_skill_level = 1` ([game-server/docs/rules/battle.md](../../../game-server/docs/rules/battle.md)). Server đã có kỹ năng phá ô ([dưới](#kỹ-năng-phá-quân-2911)) và hiệu ứng nhiều lượt như Kim Cang Hộ Thể ([Hiệu ứng nhiều lượt](#hiệu-ứng-nhiều-lượt-của-kỹ-năng-2911)).
 
 ### Kỹ năng phá quân (29/11)
 
@@ -365,7 +365,7 @@ Vẫn bộ F3. Lấy 56.798 trận có ít nhất một lần dùng kỹ năng, 
   - kiếm rơi theo chuỗi sau đó đánh như nước đổi viên (khoảng 1 W mỗi kiếm, có lúc hụt);
   - cấp 10, không có chuỗi rơi: được đi tiếp 228/405 lần (56%; mô tả ghi 55%). [Đo]
 
-Server Unity remake làm theo các luật trên (`Battle::cast`, `match3::destroy`, [game-server/README.md](../../../game-server/README.md#kỹ-năng)), với đủ 27 kỹ năng × 20 cấp sinh từ `data/skills.json`. Câu mô tả server sinh lại khớp từng chữ cả 540 cấp.
+Server Unity remake làm theo các luật trên (`Battle::cast`, `match3::destroy`, [game-server/docs/rules/battle.md](../../../game-server/docs/rules/battle.md#kỹ-năng)), với đủ 27 kỹ năng × 20 cấp sinh từ `data/skills.json`. Câu mô tả server sinh lại khớp từng chữ cả 540 cấp.
 
 ### Hiệu ứng nhiều lượt của kỹ năng (29/11)
 
@@ -400,7 +400,7 @@ Số lần dùng các kỹ năng có hiệu ứng:
   - Đối phương không mất thêm HP ngoài đòn `W × 3 + K`.
 - **Chưa đo được:** Lôi Thần Nhập Thể (3 lần) và Chấn Lôi Ma Công (1 lần, mình chết ngay nước đó). [Chưa rõ]
 
-Server Unity remake làm như sau (`Battle::cast`, `Effect`, [game-server/README.md](../../../game-server/README.md#kỹ-năng)):
+Server Unity remake làm như sau (`Battle::cast`, `Effect`, [game-server/docs/rules/battle.md](../../../game-server/docs/rules/battle.md#kỹ-năng)):
 - Hiệu ứng có tác dụng ở `turns` nước ngay sau nước dùng, đếm mọi nước của cả hai bên. [Theo số đo]
 - Tăng chỉ số và giảm P.Thủ cộng thẳng `amount` vào chỉ số, nên P.Thủ tác dụng mạnh hơn game gốc. [Suy luận]
 - Mất lượt vì hết giờ hay dùng bình cũng tính là một nước. [Suy luận]
