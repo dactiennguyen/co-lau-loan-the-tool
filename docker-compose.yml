@@ -1,8 +1,11 @@
 # Backend của bản Unity chạy bằng Docker (game-server/README.md, mục "Docker"). Chạy ở gốc repo; biến đọc từ .env ở gốc
 # repo (không lên git, mẫu ở .env.example: POSTGRES_PASSWORD, GAME_ADMIN_USER, GAME_ADMIN_PASSWORD…).
 #   docker compose up -d postgres       chỉ PostgreSQL (cho `cargo run` / `cargo test` trong game-server/), cổng POSTGRES_PORT
-#   docker compose up -d --build        PostgreSQL + game-server (cổng TCP GAME_PORT) + API và trang quản trị (GAME_ADMIN_PORT)
+#   docker compose up -d --build        PostgreSQL + game-server (image ahlt-server, cổng TCP GAME_PORT) + trang quản trị
+#                                       (image ahlt-admin, GAME_ADMIN_PORT; chuyển /api sang API quản trị của server)
 # Mặc định: GAME_PORT 7777, GAME_ADMIN_PORT 7780 (http://127.0.0.1:7780), POSTGRES_PORT 5434, user/database game.
+# Dùng image CI trên Docker Hub thay vì build: SERVER_IMAGE=<user>/ahlt-server:latest, ADMIN_IMAGE=<user>/ahlt-admin:latest
+# rồi `docker compose pull && docker compose up -d --no-build`.
 # Mọi cổng chỉ mở trên 127.0.0.1 vì chưa có TLS (5432/5433 thường đã có Postgres của project khác).
 #
 # Tên project giữ là game-server (như khi file này còn ở game-server/): cùng container game-server-postgres và volume
@@ -32,9 +35,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # Build tại chỗ (mặc định), hay dùng image CI đã đẩy lên GHCR: GAME_IMAGE=ghcr.io/<chủ repo>/cllt-game-server:latest
-    # rồi `docker compose pull game-server && docker compose up -d --no-build game-server`.
-    image: ${GAME_IMAGE:-cllt-game-server}
+    image: ${SERVER_IMAGE:-ahlt-server}
     container_name: game-server
     depends_on:
       postgres:
@@ -52,9 +53,11 @@ services:
       # mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.
       GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-0}
       GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-0}
+    # API quản trị (7780) chỉ trong mạng của compose: trình duyệt và script đi qua service admin.
+    expose:
+      - "7780"
     ports:
       - "127.0.0.1:${GAME_PORT:-7777}:7777"
-      - "127.0.0.1:${GAME_ADMIN_PORT:-7780}:7780"
     init: true
     restart: unless-stopped
     healthcheck:
@@ -63,6 +66,26 @@ services:
       timeout: 3s
       retries: 12
       start_period: 10s
+
+  admin:
+    build:
+      context: admin
+      dockerfile: Dockerfile
+    image: ${ADMIN_IMAGE:-ahlt-admin}
+    container_name: game-server-admin
+    depends_on:
+      game-server:
+        condition: service_healthy
+    environment:
+      ADMIN_API_UPSTREAM: http://game-server:7780
+    ports:
+      - "127.0.0.1:${GAME_ADMIN_PORT:-7780}:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
   game-server-pg:

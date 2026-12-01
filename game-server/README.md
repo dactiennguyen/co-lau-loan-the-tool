@@ -46,7 +46,9 @@ docker compose logs -f game-server
   | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` | chuyển vào container (mục "Biến môi trường") |
 
   `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp: `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
-- Image `cllt-game-server` (`Dockerfile` ở gốc repo vì cần cả `game-server/` và `admin/`; `.dockerignore` ở gốc repo chỉ gửi hai thư mục đó): bước Node build `admin/dist`, bước Rust build `game-server` bản release, image chạy là `debian:bookworm-slim` với file chạy, `data/` và `admin/`, chạy bằng user thường.
+- Hai image:
+  - `ahlt-server` (`Dockerfile` ở gốc repo; `.dockerignore` chỉ gửi `game-server/`): Rust build `game-server` bản release, chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777 mở ra máy; cổng API quản trị 7780 chỉ trong mạng của compose.
+  - `ahlt-admin` (`admin/Dockerfile`): Node build `admin/dist`, phát bằng nginx (không root, cổng 8080, mở ra máy ở `GAME_ADMIN_PORT`); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
 - Dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
 - Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose chỉ mở cổng ra `127.0.0.1` của máy vì chưa có TLS. Đừng đổi `ports` sang `0.0.0.0`.
 - Mọi kết nối từ máy vào container mang IP cổng Docker (không phải 127.0.0.1 nên không được miễn như khi `cargo run`), vì vậy compose đặt `GAME_CONNS_PER_IP=0`, `GAME_REGISTERS_PER_IP=0` (không giới hạn theo IP); tần suất gói vẫn giới hạn ([limits](docs/rules/limits.md)). Đổi trong `.env` nếu cần.
@@ -61,11 +63,14 @@ request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `doc
 |---|---|
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
-| Image | sau hai job trên, build `Dockerfile` ở gốc repo; trên `main` đẩy lên `ghcr.io/<chủ repo>/cllt-game-server` tag `latest` và `sha-<7 ký tự>` (pull request chỉ build) |
+| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin`; trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`, tag `latest` và `sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
 
-Dùng image CI trên máy: đặt `GAME_IMAGE=ghcr.io/<chủ repo>/cllt-game-server:latest` trong `.env` ở gốc repo, rồi
-`docker compose pull game-server && docker compose up -d --no-build game-server` (package GHCR mới tạo là riêng tư: đăng
-nhập `docker login ghcr.io` hoặc đặt package công khai). Chưa có bước deploy lên máy chủ vì server chưa có TLS.
+Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
+settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`.
+
+Dùng image CI trên máy: đặt `SERVER_IMAGE=<user>/ahlt-server:latest`, `ADMIN_IMAGE=<user>/ahlt-admin:latest` trong `.env`
+ở gốc repo, rồi `docker compose pull && docker compose up -d --no-build`. Chưa có bước deploy lên máy chủ vì server chưa
+có TLS.
 
 ### Server
 
@@ -110,7 +115,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
 | `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY` |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
-| `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_IMAGE` | `7777`, `7780`, `cllt-game-server` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
+| `GAME_PORT`, `GAME_ADMIN_PORT`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `ahlt-server`, `ahlt-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 

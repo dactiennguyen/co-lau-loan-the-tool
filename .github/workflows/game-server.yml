@@ -3,9 +3,11 @@ name: Game Server
 # CI/CD của backend bản Unity (game-server/) và trang quản trị (admin/), game-server/README.md mục "CI/CD".
 #   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
 #   - Admin: npm ci, npm run build (tsc + vite).
-#   - Image: build Dockerfile ở gốc repo (game-server + admin/dist trong một image). Push lên main (hay chạy tay) thì
-#     đẩy lên GitHub Container Registry: ghcr.io/<chủ repo>/cllt-game-server, tag `latest` và `sha-<7 ký tự>`.
-#     Pull request chỉ build, không đẩy.
+#   - Image: build hai image, ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile). Push lên main (hay
+#     chạy tay trên main) thì đẩy lên Docker Hub: <DOCKERHUB_USERNAME>/ahlt-server và /ahlt-admin, tag `latest` và
+#     `sha-<7 ký tự>`. Pull request, hay khi chưa có secret, chỉ build, không đẩy.
+#     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
+#     (hay secret) DOCKERHUB_USERNAME trong Settings › Secrets and variables › Actions.
 # Chưa có bước deploy lên máy chủ: server chưa có TLS nên chỉ nghe 127.0.0.1 (README.md mục "Docker").
 
 on:
@@ -114,35 +116,56 @@ jobs:
         run: npm run build
 
   image:
-    name: "Image: build (push trên main)"
+    name: "Image: ${{ matrix.name }}"
     needs: [backend, admin]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ahlt-server
+            context: .
+            file: Dockerfile
+          - name: ahlt-admin
+            context: admin
+            file: admin/Dockerfile
     env:
-      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+      HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+      ON_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Push hay chỉ build
+        id: mode
+        run: |
+          if [ "$ON_MAIN" = "true" ] && [ "$HAS_TOKEN" = "true" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
+            echo "push=true" >> "$GITHUB_OUTPUT"
+            echo "image=docker.io/$DOCKERHUB_USERNAME/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "image=${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+            if [ "$ON_MAIN" = "true" ]; then
+              echo "::warning::Chưa có secret DOCKERHUB_TOKEN hay biến DOCKERHUB_USERNAME: chỉ build ${{ matrix.name }}, không đẩy lên Docker Hub."
+            fi
+          fi
+
       - name: Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login GHCR
-        if: env.PUSH == 'true'
+      - name: Login Docker Hub
+        if: steps.mode.outputs.push == 'true'
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # metadata-action đổi tên image về chữ thường (tên chủ repo có thể có chữ hoa).
       - name: Tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/cllt-game-server
+          images: ${{ steps.mode.outputs.image }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
@@ -150,19 +173,19 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: Dockerfile
-          push: ${{ env.PUSH == 'true' }}
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ steps.mode.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=game-server
-          cache-to: type=gha,mode=max,scope=game-server
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Summary
-        if: env.PUSH == 'true'
+        if: steps.mode.outputs.push == 'true'
         run: |
           {
-            echo "### Image game-server"
+            echo "### ${{ matrix.name }}"
             echo '```'
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'

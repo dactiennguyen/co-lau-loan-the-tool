@@ -1,0 +1,44 @@
+# nginx của image ahlt-admin. ${ADMIN_API_UPSTREAM} và ${ADMIN_DNS_RESOLVER} được thay lúc container chạy (envsubst
+# của image nginx; biến nginx như $host không bị đụng vì không phải biến môi trường).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # Hỏi lại DNS (DNS nội bộ của Docker) mỗi 10 giây: container game-server khởi động lại đổi IP thì /api vẫn tới đúng
+    # chỗ, không phải khởi động lại admin. proxy_pass dùng biến nên nginx không phân giải tên lúc khởi động.
+    resolver ${ADMIN_DNS_RESOLVER} valid=10s ipv6=off;
+    set $api ${ADMIN_API_UPSTREAM};
+
+    # API quản trị và Swagger: chuyển sang game-server, giữ nguyên đường dẫn (cookie phiên có Path=/api/v1/admin).
+    # Header bảo mật của các đường này do game-server gắn.
+    location /api/ {
+        proxy_pass $api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        client_max_body_size 1m;
+    }
+    location /swagger {
+        proxy_pass $api;
+        proxy_set_header Host $host;
+    }
+
+    # Trang tĩnh: cùng header bảo mật như khi game-server tự phát giao diện (crates/admin/src/lib.rs, CSP). add_header
+    # trong location bỏ add_header của khối ngoài, nên mỗi location ghi đủ.
+    # File đã build có hash trong tên: giữ lâu; index.html thì không giữ để bản mới hiện ngay.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+    # Ứng dụng một trang (React Router): đường dẫn khác trả index.html.
+    location / {
+        add_header Cache-Control "no-cache" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri /index.html;
+    }
+}
