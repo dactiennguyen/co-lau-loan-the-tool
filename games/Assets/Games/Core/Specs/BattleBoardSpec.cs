@@ -49,7 +49,6 @@ namespace Games.Core.Specs
             public static readonly int[] Sheets = { 9201, 9202, 9203 };
             public const int ExplodeAction = 1;
             public const int Ticks = 9;
-            public const int Variant = 0;
         }
     }
 }

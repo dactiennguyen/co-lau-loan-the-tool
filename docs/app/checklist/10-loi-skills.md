@@ -492,3 +492,18 @@ lệch một ô; sửa cùng đợt Hỏa/Băng, xem `11-hoa-bang-skills.md`).
      trên bàn) khi chưa đối chiếu riêng.
    - Test: với chờ d, T d hiện `StepAt(1)`, T d+7 `StepAt(8)`, T d+8 đã xoá.
 2. **1008 / 4007** (đổi theo việc bỏ `BoardFactor`): kiểm cùng đợt Hỏa/Băng.
+
+### Đã sửa ở worktree fix-hb (01/12, cùng lượt sửa checklist 11)
+
+- **2005-4**: không dùng cờ `CountStart` riêng cho kiếm. Đã kiểm lại bằng giả lập `captures/evidence-hb/ke.py` (chạy lại:
+  `captures/evidence-hb/fix/ke_rerun.out`): `sqke.a(x, y, c)` 0x10459a4 với c ≥ 1 rồi `sqke.b_` 0x104634c gọi `b_(1)` ở tick hết chờ
+  và `sqfa.a_` 0xc31af4 tăng `o` lên 1 ngay tick đó (c = 1: T1 ô `[1]` … T8, tắt T9; c = 3: T3 … T10; c = 25: T25 … T32, tắt T33);
+  c = 0 vẽ ô `[0]` ngay tick đặt rồi T1…T8 (9 lần). Đây là **cùng một lớp `sqke`** cho kiếm (`sqef` dựng 6 `sqke(v)`) và cho
+  1004/1005/4005 (`sqnt`/`sqnu`/`sqoi`), nên sửa chung một chỗ: `EffectsLayer.Step`
+  (`Runtime/UI/Screens/Battle/EffectsLayer.cs:176–180`) `if (b.Delay > 0) { if (--b.Delay == 0) b.Age++; } else b.Age++;`. Chờ 0 giữ như cũ.
+  Test: `HoaBangSkillTests.Sword_bursts_of_2005_show_entry_1_at_the_end_of_the_wait_and_draw_8_times` (mỗi tick T1–T40: các vụ có chờ d
+  hiện ô `t − d + 1` khi `d ≤ t ≤ d + 7`, hết ở T d+8) và `Burst_with_a_wait_shows_entry_1_when_the_wait_ends_and_draws_8_times`.
+- **1008 / 4007** (theo việc bỏ `BoardFactor`): giả lập `a74` chạy lại (`captures/evidence-hb/fix/a74hb_rerun.out`, trùng `a74hb.out`):
+  1008 `a75(1008, 582, 477, 582, 60, 10)`, y2 = `a79(0, 477, o)` = 60 (`SS:191` đã đúng công thức, sai chỗ vì góc ô); 4007
+  `a75(4007, 462, 237, 462, 30, 13)` / `(606, 381, 606, 48, 18)`, y2 = `a79(0, y, o)` (remake cũ ghi 0). Đã sửa cả hai, chi tiết ở checklist
+  11 "Sửa (bước 4)" mục 1.

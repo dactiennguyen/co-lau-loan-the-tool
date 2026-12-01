@@ -51,6 +51,7 @@ namespace Games.Core.Specs
         public static class Sword
         {
             public static readonly int[] Codes = { 1003, 2005, 4004 };
+            public static readonly string[] Sounds = { "skill_slash_fire", "skill_slash_lightning", "skill_slash_ice" };
             public const int HitDelay = 10, HitCount = 34, HitTicks = 24;
         }
     }

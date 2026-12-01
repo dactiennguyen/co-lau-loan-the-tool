@@ -128,11 +128,23 @@ namespace Games.UI.Screens
             _sprays.Add(p);
         }
 
-        public void Explode(int sheet, float x, float y, int delay, Transform parent = null)
+        public Action Explode(int sheet, float x, float y, int delay, Transform parent = null)
         {
             var b = new Burst { View = new SheetView(parent != null ? parent : _root, "Explosion", sheet, BattleViewSpec.SheetDivisor), X = x, Y = y, Delay = delay, Action = BattleBoardSpec.Fire.ExplodeAction };
             b.Length = b.View.Action(b.Action)?.Length ?? BattleBoardSpec.Fire.Ticks;
             _bursts.Add(b);
+            return () =>
+            {
+                if (_bursts.Remove(b)) UnityEngine.Object.Destroy(b.View.Root.gameObject);
+            };
+        }
+
+        internal IEnumerable<(int delay, int age)> BurstStates
+        {
+            get
+            {
+                foreach (Burst b in _bursts) yield return (b.Delay, b.Age);
+            }
         }
 
         public void Spark(int sheet, int action, float x, float y, int delay)
@@ -161,7 +173,10 @@ namespace Games.UI.Screens
             for (int i = _bursts.Count - 1; i >= 0; i--)
             {
                 Burst b = _bursts[i];
-                if (b.Delay > 0) b.Delay--;
+                if (b.Delay > 0)
+                {
+                    if (--b.Delay == 0) b.Age++;
+                }
                 else b.Age++;
                 if (b.Age >= b.Length) Drop(b.View, () => _bursts.RemoveAt(i));
             }

@@ -68,6 +68,7 @@ namespace Games.UI.Screens
                     _a = s.X1 + (right ? X.PoisonOffset : -X.PoisonOffset);
                     _speed = (int)(Math.Abs(s.X2 - _a) / X.PoisonSpeedDiv);
                     Play(0);
+                    _tick = -1;
                     break;
                 }
             }
@@ -119,11 +120,7 @@ namespace Games.UI.Screens
                     if (_action == 0)
                     {
                         _a = Toward(_a, _p, _speed);
-                        if (_a == _p)
-                        {
-                            Play(1);
-                            return false;
-                        }
+                        if (_a == _p) Play(1);
                     }
                     else if (Ended) Running = false;
                     return true;

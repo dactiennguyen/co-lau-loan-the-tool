@@ -117,8 +117,6 @@ namespace Games.UI.Screens
                 GemTarget t = _view.TargetOf(side, kind);
                 if (kind == 0) _view.Effects.Fly(x, y, t.X + _swordJitter.x, t.Y + _swordJitter.y, _view.Width);
                 else _view.Effects.Spray(x, y, t, kind);
-                if (code == BattleBoardSpec.FireSwordCode)
-                    _view.Effects.Explode(BattleBoardSpec.Fire.Sheets[BattleBoardSpec.Fire.Variant], x, y, BattleViewSpec.Open.ExplosionDelay);
             }
             if (cleared.Count > 0 && index + 1 >= BattleParticleSpec.ComboFirst)
                 _view.Effects.Combo(index + 1, sx / cleared.Count, sy / cleared.Count);
@@ -228,6 +226,8 @@ namespace Games.UI.Screens
         {
             string sound = SkillScript.CastSound(result.Skill);
             if (sound != null) Bu.Play(sound);
+            string slash = SkillScript.SlashSound(result.Skill);
+            if (slash != null) Bu.Play(slash);
             _view.Fighter(result.Side).Cast();
             _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);

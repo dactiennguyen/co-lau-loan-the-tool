@@ -5,7 +5,7 @@ namespace Games.Core.Specs
     {
         public const int SheetDivisor = 4;
         public const int ColumnSheet = 1006, IceSheet = 4003;
-        public const int ColumnBurstAnchor = 1006;
+        public const int OwnAnchor = -1;
         public const int PhoenixAccel = 2;
         public const int BoltOffset = 54, BoltSpeedDiv = 6, BoltSpeedMax = 30, BoltWaitAction = 2;
         public const int PoisonOffset = 26, PoisonSpeedDiv = 6;

@@ -297,5 +297,17 @@ namespace Games.Tests
             Assert.IsTrue(_stage.End.Showing);
             Assert.IsTrue(_host.transform.GetComponentsInChildren<Image>().Any(i => i.name == "End Banner" && i.enabled && i.sprite != null));
         }
+
+        [Test]
+        public void Breaking_a_fire_sword_piece_draws_no_board_explosion()
+        {
+            _stage.Board.Morph(new[] { 0 }, Piece.FireSword);
+            for (int i = 0; i < 40 && _stage.Board.CodeAt(0) != Piece.FireSword; i++) _stage.Board.Step();
+            Assert.AreEqual(Piece.FireSword, _stage.Board.CodeAt(0));
+            var wave = new Wave();
+            wave.Cleared.Add(0);
+            _ctl.ClearWave(wave, 0, 0);
+            Assert.IsEmpty(_stage.Effects.BurstStates.ToArray(), "sqke chỉ do sqef/sqnt/sqnu/sqoi dựng; sqmx.k chỉ gọi trong a74 (0x146dbd8, 0x1470ad8, 0x1471884)");
+        }
     }
 }

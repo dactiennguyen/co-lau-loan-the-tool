@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Battle;
 using UnityEngine;
@@ -21,15 +22,17 @@ namespace Games.UI.Screens
         readonly SheetView _view;
         readonly SkillFx _family;
         readonly int _code;
-        readonly Action<float, float, int> _burst;
+        readonly Func<float, float, int, Action> _burst;
+        readonly List<Action> _placed = new List<Action>();
+        System.Random _rng;
         readonly float _px, _py;
         int _action, _tick, _delay, _anchor;
         float _a, _b, _p, _q, _vx, _vy, _accel, _speed, _g;
-        bool _flip, _fixedAnchor;
+        bool _flip;
 
         public bool Running { get; private set; }
 
-        public SkillEffect(Transform parent, SkillSpawn s, int screenWidth, Action<float, float, int> burst)
+        public SkillEffect(Transform parent, SkillSpawn s, int screenWidth, Func<float, float, int, Action> burst)
         {
             _code = s.Sheet;
             _family = s.Fx;
@@ -94,6 +97,7 @@ namespace Games.UI.Screens
                     _flip = _code == X.IceSheet && s.X2 < screenWidth / 2f;
                     _anchor = X.AnchorBottomCenter;
                     Play(0);
+                    _tick = -1;
                     break;
                 case SkillFx.Lion:
                 {
@@ -136,7 +140,11 @@ namespace Games.UI.Screens
                         _b = Toward(_b, _q, _vy);
                         if (_a == _p && _b == _q)
                         {
-                            if (_code == X.ColumnSheet) _fixedAnchor = true;
+                            if (_code == X.ColumnSheet)
+                            {
+                                _flip = false;
+                                _anchor = X.OwnAnchor;
+                            }
                             else _anchor = X.AnchorCenter;
                             Play(1);
                         }
@@ -144,13 +152,17 @@ namespace Games.UI.Screens
                     else if (Ended) Running = false;
                     break;
                 case SkillFx.Ring:
-                case SkillFx.Drop:
                     if (_delay >= 1)
                     {
-                        if (--_delay == 0) Play(_family == SkillFx.Ring ? 1 : 0);
+                        if (--_delay == 0) Play(1);
                         break;
                     }
                     if (Ended) Running = false;
+                    break;
+                case SkillFx.Drop:
+                    if (_delay >= 1) _delay--;
+                    else if (_action == 1) Play(0);
+                    else if (Ended) Running = false;
                     break;
                 case SkillFx.Still:
                     if (Ended) Running = false;
@@ -165,14 +177,11 @@ namespace Games.UI.Screens
                         _accel++;
                         _speed += _accel;
                         _a = Toward(_a, _p, _speed);
-                        if (_a == _p)
-                        {
-                            Bursts(_g, _b, K.PalmRowFirst);
-                            Play(0);
-                            return;
-                        }
+                        if (_a != _p) break;
+                        Bursts(_g, _b, K.PalmRowFirst);
+                        Play(0);
                     }
-                    else if (_delay >= 1)
+                    if (_delay >= 1)
                     {
                         if (--_delay == 0) Play(1);
                     }
@@ -187,14 +196,16 @@ namespace Games.UI.Screens
 
         void Bursts(float x, float y, int first)
         {
-            var rng = new System.Random(_code + (int)x);
+            System.Random rng = _rng ??= new System.Random(_code + (int)x);
+            foreach (Action remove in _placed) remove?.Invoke();
+            _placed.Clear();
             for (int k = 0; k < K.Bursts; k++)
             {
                 float row = y + first - K.BurstRow * k;
                 foreach (int side in new[] { -1, 1 })
                 {
                     int jx = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterX, jy = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterY;
-                    _burst?.Invoke(x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay));
+                    _placed.Add(_burst?.Invoke(x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay)));
                 }
             }
         }
@@ -220,8 +231,7 @@ namespace Games.UI.Screens
                 PresentShock(step);
                 return;
             }
-            if (_fixedAnchor && _action == 1) _view.Show(_action, step, _a - _px, _b - _py, false, X.ColumnBurstAnchor);
-            else _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
+            _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
         }
 
         public void Destroy() => UnityEngine.Object.Destroy(_pivot.gameObject);

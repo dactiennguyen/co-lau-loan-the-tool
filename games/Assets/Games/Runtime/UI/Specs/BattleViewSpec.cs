@@ -73,7 +73,6 @@ namespace Games.UI.Specs
             public const int PanelSlice = 20;
             public const float BannerRise = 1f;
             public const float EndDensity = 1f;
-            public const int ExplosionDelay = 0;
         }
     }
 }

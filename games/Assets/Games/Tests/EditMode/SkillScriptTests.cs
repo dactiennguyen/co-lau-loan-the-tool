@@ -27,7 +27,7 @@ namespace Games.Tests
             SkillPlan p = Plan(1000, 0, new[] { 10 }, None, roll: 3);
             SkillSpawn first = p.Spawns[0], cell = p.Spawns[1];
             Assert.AreEqual((900 - 180, 260 - 180, 900, 260, 10), (first.X1, first.Y1, first.X2, first.Y2, first.Delay));
-            Assert.AreEqual((366 + 2 * 42 + 21, 80 + 42 + 21), (cell.X2, cell.Y2));
+            Assert.AreEqual((366 + 21 + 2 * 42 + 21, 80 + 21 + 42 + 21), (cell.X2, cell.Y2));
             Assert.AreEqual(13, cell.Delay);
             Assert.AreEqual((1, 32, 22), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks));
             SkillSpawn mirrored = Plan(1000, 1, None, None).Spawns[0];
@@ -48,22 +48,22 @@ namespace Games.Tests
         {
             int cell = 2 * 8 + 3;
             SkillSpawn column = Plan(1006, 0, new[] { cell }, None).Spawns[1];
-            Assert.AreEqual((366 + 4 * 42, 80 + 3 * 42), (column.X2, column.Y2));
+            Assert.AreEqual((366 + 21 + 4 * 42, 80 + 21 + 3 * 42), (column.X2, column.Y2));
             SkillSpawn lava = Plan(1007, 0, new[] { cell }, None).Spawns[1];
-            Assert.AreEqual((366 + 4 * 42 + 21, 80 + 5 * 42 + 21), (lava.X1, lava.Y1));
+            Assert.AreEqual((366 + 21 + 4 * 42 + 21, 80 + 21 + 5 * 42 + 21), (lava.X1, lava.Y1));
             SkillSpawn snow = Plan(4006, 0, new[] { cell }, None).Spawns[1];
-            Assert.AreEqual((366 + 4 * 42, 80 + 3 * 42 - 180), (snow.X1, snow.Y1));
+            Assert.AreEqual((366 + 21 + 4 * 42, 80 + 21 + 3 * 42 - 180), (snow.X1, snow.Y1));
             SkillSpawn ice = Plan(4007, 0, new[] { cell }, None).Spawns[0];
-            Assert.AreEqual((366 + 4 * 42, 80 + 4 * 42 + 21), (ice.X1, ice.Y1));
+            Assert.AreEqual((366 + 21 + 4 * 42, 80 + 21 + 4 * 42 + 21), (ice.X1, ice.Y1));
             SkillSpawn ring = Plan(1001, 0, None, new[] { cell, cell }).Spawns[1];
-            Assert.AreEqual((366 + 3 * 42, 80 + 2 * 42, 14), (ring.X1, ring.Y1, ring.Delay));
+            Assert.AreEqual((366 + 21 + 3 * 42, 80 + 21 + 2 * 42, 14), (ring.X1, ring.Y1, ring.Delay));
         }
 
         [Test]
         public void Phoenix_rises_from_the_bottom_row_one_column_right()
         {
             SkillSpawn s = Plan(1008, 1, new[] { 5, 9 }, None).Spawns.Single();
-            Assert.AreEqual((366 + 6 * 42 + 21, 80 + 7 * 42 + 21, 0, 10), (s.X1, s.Y1, s.Y2, s.Delay));
+            Assert.AreEqual((366 + 21 + 6 * 42 + 21, 80 + 21 + 7 * 42 + 21, 0, 10), (s.X1, s.Y1, s.Y2, s.Delay));
             SkillHit hit = Plan(1008, 1, new[] { 5 }, None).Hits.Single();
             Assert.AreEqual((0, 10, 4), (hit.Side, hit.Count, hit.Ticks));
         }
