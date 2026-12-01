@@ -10,6 +10,7 @@ use game_core::gear;
 use game_core::market::Listing;
 use game_core::model::{Account, BagItem, Equipped, Player};
 use game_protocol::PROTOCOL_VERSION;
+use game_storage::{AuditFilter, ListingFilter, ListingSort, PlayerFilter, PlayerSort};
 
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::error::{ApiError, ApiResult, PathArg, QueryArg};
@@ -143,10 +144,21 @@ pub(crate) async fn maps(State(a): State<Admin>) -> Json<Vec<MapRow>> {
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct SearchQ {
     /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người.
     #[serde(default)]
     q: String,
+    /// Cấp từ.
+    min_level: Option<u16>,
+    /// Cấp tới.
+    max_level: Option<u16>,
+    /// Mã bản đồ đang lưu.
+    map: Option<u16>,
+    /// `true` chỉ người đang online, `false` chỉ người offline.
+    online: Option<bool>,
+    /// `id` (mặc định), `level` (cấp cao trước), `-level` (cấp thấp trước).
+    sort: Option<String>,
     /// Số dòng tối đa (mặc định 20, tối đa 100).
     limit: Option<usize>,
     /// Bỏ chừng này dòng đầu (mặc định 0).
@@ -180,7 +192,31 @@ pub(crate) async fn players(
         offset: q.offset,
     };
     let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
-    let r = a.shared.store.search(&q.q, limit, offset).await?;
+    if let (Some(lo), Some(hi)) = (q.min_level, q.max_level) {
+        if lo > hi {
+            return Err(ApiError::invalid("Cấp từ phải ≤ cấp tới"));
+        }
+    }
+    let sort = match q.sort.as_deref().unwrap_or("id") {
+        "id" => PlayerSort::Id,
+        "level" => PlayerSort::LevelDesc,
+        "-level" => PlayerSort::LevelAsc,
+        s => {
+            return Err(ApiError::invalid(format!(
+                "sort không có: {s} (id, level, -level)"
+            )))
+        }
+    };
+    let filter = PlayerFilter {
+        query: q.q.clone(),
+        min_level: q.min_level,
+        max_level: q.max_level,
+        map: q.map,
+        ids: q.online.map(|_| a.shared.presence.online_ids()),
+        exclude: q.online == Some(false),
+        sort,
+    };
+    let r = a.shared.store.search(&filter, limit, offset).await?;
     let cat = &a.shared.cat();
     Ok(Json(Page {
         items: r
@@ -607,15 +643,68 @@ pub struct AuditOut {
     pub ok: bool,
 }
 
-/// Lịch sử mọi lệnh ghi (cả lệnh bị từ chối và đăng nhập), mới nhất trước.
-#[utoipa::path(get, path = "/logs", tag = "Lịch sử", params(PageQ),
-    responses((status = 200, body = ApiResponse<Page<AuditOut>>)))]
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LogsQ {
+    /// Số dòng tối đa (mặc định 20, tối đa 200).
+    limit: Option<usize>,
+    offset: Option<usize>,
+    /// Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…).
+    #[serde(default)]
+    action: String,
+    /// Tiền tố người làm (`token`, `session:`).
+    #[serde(default)]
+    actor: String,
+    /// Đúng đối tượng (`character:12`, `account:abc`).
+    #[serde(default)]
+    target: String,
+    /// `true` chỉ lệnh thành công, `false` chỉ lệnh bị từ chối.
+    ok: Option<bool>,
+    /// ms Unix, từ lúc này.
+    from: Option<u64>,
+    /// ms Unix, trước lúc này.
+    to: Option<u64>,
+}
+
+/// Lịch sử mọi lệnh ghi (cả lệnh bị từ chối và đăng nhập), mới nhất trước; lọc theo lệnh, người làm, đối tượng, kết
+/// quả, khoảng thời gian.
+#[utoipa::path(get, path = "/logs", tag = "Lịch sử", params(LogsQ),
+    responses((status = 200, body = ApiResponse<Page<AuditOut>>), (status = 400, body = ApiErrorBody)))]
 pub(crate) async fn logs(
     State(a): State<Admin>,
-    QueryArg(q): QueryArg<PageQ>,
+    QueryArg(q): QueryArg<LogsQ>,
 ) -> ApiResult<Page<AuditOut>> {
-    let (limit, offset) = (q.limit(game_storage::AUDIT_MAX), q.offset());
-    let page = a.shared.store.audit_list(limit, offset).await?;
+    let pq = PageQ {
+        limit: q.limit,
+        offset: q.offset,
+    };
+    let (limit, offset) = (pq.limit(game_storage::AUDIT_MAX), pq.offset());
+    for (name, v) in [
+        ("action", &q.action),
+        ("actor", &q.actor),
+        ("target", &q.target),
+    ] {
+        if v.chars().count() > 100 {
+            return Err(ApiError::invalid(format!(
+                "{name} dài quá (tối đa 100 ký tự)"
+            )));
+        }
+    }
+    if let (Some(f), Some(t)) = (q.from, q.to) {
+        if f >= t {
+            return Err(ApiError::invalid("from phải trước to"));
+        }
+    }
+    let filter = AuditFilter {
+        action: q.action.trim().to_string(),
+        actor: q.actor.trim().to_string(),
+        target: q.target.trim().to_string(),
+        ok: q.ok,
+        from: q.from,
+        to: q.to,
+    };
+    let page = a.shared.store.audit_list(&filter, limit, offset).await?;
     let parse = |s: &str| serde_json::from_str(s).unwrap_or(serde_json::Value::String(s.into()));
     Ok(Json(Page {
         items: page
@@ -785,16 +874,67 @@ pub fn listing_out(cat: &Catalog, l: &Listing, now: u64) -> ListingOut {
     }
 }
 
-/// Tin đang bán (cả tin hết hạn chưa trả về), mới nhất trước.
-#[utoipa::path(get, path = "/market/listings", tag = "Chợ trời", params(PageQ),
-    responses((status = 200, body = ApiResponse<Page<ListingOut>>)))]
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MarketQ {
+    /// Số dòng tối đa (mặc định 20, tối đa 100).
+    limit: Option<usize>,
+    offset: Option<usize>,
+    /// Mã món.
+    item: Option<u32>,
+    /// Tiền tố tên người bán, không phân biệt hoa thường.
+    #[serde(default)]
+    seller: String,
+    min_price: Option<u64>,
+    max_price: Option<u64>,
+    /// `true` chỉ tin đã hết hạn (chưa trả về), `false` chỉ tin còn hạn.
+    expired: Option<bool>,
+    /// `new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước).
+    sort: Option<String>,
+}
+
+/// Tin đang bán (cả tin hết hạn chưa trả về); lọc theo món, người bán, khoảng giá, hết hạn.
+#[utoipa::path(get, path = "/market/listings", tag = "Chợ trời", params(MarketQ),
+    responses((status = 200, body = ApiResponse<Page<ListingOut>>), (status = 400, body = ApiErrorBody)))]
 pub(crate) async fn market(
     State(a): State<Admin>,
-    QueryArg(q): QueryArg<PageQ>,
+    QueryArg(q): QueryArg<MarketQ>,
 ) -> ApiResult<Page<ListingOut>> {
-    let (limit, offset) = (q.limit(game_storage::LIST_MAX), q.offset());
-    let r = a.shared.store.market_all(limit, offset).await?;
+    let pq = PageQ {
+        limit: q.limit,
+        offset: q.offset,
+    };
+    let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
+    if q.seller.chars().count() > 50 {
+        return Err(ApiError::invalid("Tên người bán dài quá (tối đa 50 ký tự)"));
+    }
+    if let (Some(lo), Some(hi)) = (q.min_price, q.max_price) {
+        if lo > hi {
+            return Err(ApiError::invalid("Giá từ phải ≤ giá tới"));
+        }
+    }
+    let sort = match q.sort.as_deref().unwrap_or("new") {
+        "new" => ListingSort::Newest,
+        "price" => ListingSort::PriceAsc,
+        "-price" => ListingSort::PriceDesc,
+        s => {
+            return Err(ApiError::invalid(format!(
+                "sort không có: {s} (new, price, -price)"
+            )))
+        }
+    };
     let now = a.now();
+    let filter = ListingFilter {
+        item: q.item,
+        seller: q.seller.clone(),
+        min_price: q.min_price,
+        max_price: q.max_price,
+        expired: q.expired,
+        now,
+        sort,
+    };
+    let r = a.shared.store.market_all(&filter, limit, offset).await?;
     Ok(Json(Page {
         items: r
             .rows

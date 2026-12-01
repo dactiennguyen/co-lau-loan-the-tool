@@ -2,10 +2,22 @@ import http from '@/api/http'
 import { PAGE_SIZE } from '@/lib/constants'
 import type { Listing, Page } from '@/types'
 
+export interface MarketListParams {
+  page?: number
+  item?: number
+  seller?: string
+  minPrice?: number
+  maxPrice?: number
+  expired?: boolean
+  /** `new` (mới nhất), `price` (rẻ trước), `-price` (đắt trước). */
+  sort?: string
+}
+
 export const AdminMarketService = {
-  async list(page: number): Promise<Page<Listing>> {
+  async list(params: MarketListParams): Promise<Page<Listing>> {
+    const { page = 1, ...filters } = params
     const { data } = await http.get<Page<Listing>>('/market/listings', {
-      params: { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+      params: { ...filters, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
     })
     return data
   },

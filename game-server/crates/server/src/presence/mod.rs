@@ -223,6 +223,13 @@ impl Presence {
         self.lock().contains_key(&char_id)
     }
 
+    /// Mã các nhân vật đang online (như `is_online`), theo mã.
+    pub fn online_ids(&self) -> Vec<i64> {
+        let mut v: Vec<i64> = self.lock().keys().copied().collect();
+        v.sort_unstable();
+        v
+    }
+
     pub(crate) fn send_to(&self, ids: &[i64], opcode: u16, body: &[u8]) -> usize {
         let b: Arc<[u8]> = body.into();
         let mut players = self.lock();

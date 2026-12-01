@@ -64,20 +64,79 @@ pub struct ListingPage {
 /// Tin vừa gỡ và thư trả món (`None` khi người bán đã có thư cùng khoá).
 pub type Removed = (Listing, Option<Mail>);
 
+/// Bộ lọc danh sách người chơi (`search`). Mặc định là mọi nhân vật, theo mã.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlayerFilter {
+    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường; rỗng là bỏ qua.
+    pub query: String,
+    pub min_level: Option<u16>,
+    pub max_level: Option<u16>,
+    pub map: Option<u16>,
+    /// Chỉ các nhân vật này (`exclude` false) hay trừ các nhân vật này (`exclude` true); dùng cho lọc online.
+    pub ids: Option<Vec<i64>>,
+    pub exclude: bool,
+    pub sort: PlayerSort,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PlayerSort {
+    #[default]
+    Id,
+    LevelDesc,
+    LevelAsc,
+}
+
+/// Bộ lọc tin Chợ trời đang bán (`market_all`). Mặc định là mọi tin, mới nhất trước.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ListingFilter {
+    pub item: Option<u32>,
+    /// Tiền tố tên người bán, không phân biệt hoa thường; rỗng là bỏ qua.
+    pub seller: String,
+    pub min_price: Option<u64>,
+    pub max_price: Option<u64>,
+    /// `Some(true)`: chỉ tin đã hết hạn lúc `now` (chưa trả về); `Some(false)`: chỉ tin còn hạn.
+    pub expired: Option<bool>,
+    pub now: u64,
+    pub sort: ListingSort,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ListingSort {
+    #[default]
+    Newest,
+    PriceAsc,
+    PriceDesc,
+}
+
+/// Bộ lọc lịch sử thao tác (`audit_list`). Mặc định là mọi dòng, mới nhất trước.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AuditFilter {
+    /// Tiền tố tên lệnh (`player.`, `config.shops.set`…); rỗng là bỏ qua.
+    pub action: String,
+    /// Tiền tố người làm (`token`, `session:…`).
+    pub actor: String,
+    /// Đúng đối tượng (`character:12`, `account:abc`).
+    pub target: String,
+    pub ok: Option<bool>,
+    /// ms Unix, `from ≤ at < to`.
+    pub from: Option<u64>,
+    pub to: Option<u64>,
+}
+
 pub trait AdminStore: Send + Sync {
     /// Ghi một dòng (`id` bỏ qua); trả mã dòng mới.
     fn audit(&self, entry: AuditEntry) -> BoxFuture<'_, Result<u64, StoreError>>;
-    /// Mới nhất trước, bỏ `offset` dòng đầu, tối đa `limit` (≤ `AUDIT_MAX`).
-    fn audit_list(
-        &self,
+    /// Theo `filter`, mới nhất trước, bỏ `offset` dòng đầu, tối đa `limit` (≤ `AUDIT_MAX`).
+    fn audit_list<'a>(
+        &'a self,
+        filter: &'a AuditFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<AuditPage, StoreError>>;
-    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường, theo mã nhân vật; bỏ `offset` dòng đầu,
-    /// tối đa `limit` (≤ `LIST_MAX`). Chuỗi rỗng là mọi nhân vật.
+    ) -> BoxFuture<'a, Result<AuditPage, StoreError>>;
+    /// Theo `filter` (`PlayerFilter`); bỏ `offset` dòng đầu, tối đa `limit` (≤ `LIST_MAX`).
     fn search<'a>(
         &'a self,
-        query: &'a str,
+        filter: &'a PlayerFilter,
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>>;
@@ -96,12 +155,13 @@ pub trait AdminStore: Send + Sync {
     fn unlock<'a>(&'a self, username: &'a str) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Nhiều người trước.
     fn quest_steps(&self) -> BoxFuture<'_, Result<Vec<QuestStep>, StoreError>>;
-    /// Mọi tin đang bán (cả tin đã hết hạn mà chưa trả về), mới nhất trước; bỏ `offset`, tối đa `limit` (≤ `LIST_MAX`).
-    fn market_all(
-        &self,
+    /// Tin đang bán (cả tin đã hết hạn mà chưa trả về) theo `filter`; bỏ `offset`, tối đa `limit` (≤ `LIST_MAX`).
+    fn market_all<'a>(
+        &'a self,
+        filter: &'a ListingFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<ListingPage, StoreError>>;
+    ) -> BoxFuture<'a, Result<ListingPage, StoreError>>;
     /// Gỡ một tin đang bán, trả món về hòm thư người bán. `None` khi tin không còn bán.
     fn market_remove<'a>(
         &'a self,

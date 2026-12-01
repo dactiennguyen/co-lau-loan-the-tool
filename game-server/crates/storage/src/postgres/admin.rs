@@ -38,20 +38,41 @@ impl AdminStore for PgStore {
         })
     }
 
-    fn audit_list(
-        &self,
+    fn audit_list<'a>(
+        &'a self,
+        f: &'a AuditFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<AuditPage, StoreError>> {
+    ) -> BoxFuture<'a, Result<AuditPage, StoreError>> {
         Box::pin(async move {
-            let total = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM admin_audit")
-                .fetch_one(self.pool())
-                .await
-                .map_err(backend)?;
-            let rows = sqlx::query(
+            // Tên lệnh và người làm luôn chữ thường (`like_prefix` hạ chữ thường và thoát `%`, `_`).
+            const WHERE: &str = "action LIKE $1 AND actor LIKE $2 AND ($3 = '' OR target = $3)
+                 AND ($4::bool IS NULL OR ok = $4) AND ($5::bigint IS NULL OR at >= $5)
+                 AND ($6::bigint IS NULL OR at < $6)";
+            let (action, actor) = (like_prefix(&f.action), like_prefix(&f.actor));
+            let (from, to) = (f.from.map(big), f.to.map(big));
+            let total = sqlx::query_scalar::<_, i64>(&format!(
+                "SELECT count(*) FROM admin_audit WHERE {WHERE}"
+            ))
+            .bind(&action)
+            .bind(&actor)
+            .bind(&f.target)
+            .bind(f.ok)
+            .bind(from)
+            .bind(to)
+            .fetch_one(self.pool())
+            .await
+            .map_err(backend)?;
+            let rows = sqlx::query(&format!(
                 "SELECT id, at, actor, action, target, request::text AS request, result::text AS result, ok
-                 FROM admin_audit ORDER BY id DESC LIMIT $1 OFFSET $2",
-            )
+                 FROM admin_audit WHERE {WHERE} ORDER BY id DESC LIMIT $7 OFFSET $8"
+            ))
+            .bind(&action)
+            .bind(&actor)
+            .bind(&f.target)
+            .bind(f.ok)
+            .bind(from)
+            .bind(to)
             .bind(limit.min(AUDIT_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
@@ -79,25 +100,44 @@ impl AdminStore for PgStore {
 
     fn search<'a>(
         &'a self,
-        query: &'a str,
+        f: &'a PlayerFilter,
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         Box::pin(async move {
-            let like = like_prefix(query.trim());
-            let filter = "lower(username) LIKE $1 OR lower(name) LIKE $1";
+            let like = like_prefix(f.query.trim());
+            const WHERE: &str = "(lower(username) LIKE $1 OR lower(name) LIKE $1)
+                 AND ($2::int IS NULL OR level >= $2) AND ($3::int IS NULL OR level <= $3)
+                 AND ($4::int IS NULL OR map_id = $4)
+                 AND ($5::bigint[] IS NULL OR (id = ANY($5)) <> $6)";
+            let order = match f.sort {
+                PlayerSort::Id => "id",
+                PlayerSort::LevelDesc => "level DESC, id",
+                PlayerSort::LevelAsc => "level, id",
+            };
+            let lv = |v: Option<u16>| v.map(i32::from);
             let total = sqlx::query_scalar::<_, i64>(&format!(
-                "SELECT count(*) FROM characters WHERE {filter}"
+                "SELECT count(*) FROM characters WHERE {WHERE}"
             ))
             .bind(&like)
+            .bind(lv(f.min_level))
+            .bind(lv(f.max_level))
+            .bind(lv(f.map))
+            .bind(&f.ids)
+            .bind(f.exclude)
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
             let rows = sqlx::query(&format!(
-                "SELECT id, name, level, map_id, username FROM characters WHERE {filter}
-                 ORDER BY id LIMIT $2 OFFSET $3"
+                "SELECT id, name, level, map_id, username FROM characters WHERE {WHERE}
+                 ORDER BY {order} LIMIT $7 OFFSET $8"
             ))
             .bind(&like)
+            .bind(lv(f.min_level))
+            .bind(lv(f.max_level))
+            .bind(lv(f.map))
+            .bind(&f.ids)
+            .bind(f.exclude)
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
@@ -192,22 +232,47 @@ impl AdminStore for PgStore {
         })
     }
 
-    fn market_all(
-        &self,
+    fn market_all<'a>(
+        &'a self,
+        f: &'a ListingFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
+    ) -> BoxFuture<'a, Result<ListingPage, StoreError>> {
         Box::pin(async move {
-            let total = sqlx::query_scalar::<_, i64>(
-                "SELECT count(*) FROM market_listings WHERE status = 0",
-            )
+            const WHERE: &str = "status = 0 AND ($1::int IS NULL OR item_id = $1)
+                 AND lower(seller_name) LIKE $2
+                 AND ($3::bigint IS NULL OR price >= $3) AND ($4::bigint IS NULL OR price <= $4)
+                 AND ($5::bool IS NULL OR (expires_at <= $6) = $5)";
+            let order = match f.sort {
+                ListingSort::Newest => "id DESC",
+                ListingSort::PriceAsc => "price, id DESC",
+                ListingSort::PriceDesc => "price DESC, id DESC",
+            };
+            let item = f.item.map(|i| i.min(i32::MAX as u32) as i32);
+            let seller = like_prefix(f.seller.trim());
+            let (lo, hi) = (f.min_price.map(big), f.max_price.map(big));
+            let total = sqlx::query_scalar::<_, i64>(&format!(
+                "SELECT count(*) FROM market_listings WHERE {WHERE}"
+            ))
+            .bind(item)
+            .bind(&seller)
+            .bind(lo)
+            .bind(hi)
+            .bind(f.expired)
+            .bind(big(f.now))
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
             let rows = sqlx::query(&format!(
-                "SELECT {LISTING_COLUMNS} FROM market_listings WHERE status = 0
-                 ORDER BY id DESC LIMIT $1 OFFSET $2"
+                "SELECT {LISTING_COLUMNS} FROM market_listings WHERE {WHERE}
+                 ORDER BY {order} LIMIT $7 OFFSET $8"
             ))
+            .bind(item)
+            .bind(&seller)
+            .bind(lo)
+            .bind(hi)
+            .bind(f.expired)
+            .bind(big(f.now))
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())

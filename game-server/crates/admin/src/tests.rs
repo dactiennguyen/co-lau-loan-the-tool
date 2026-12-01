@@ -1528,3 +1528,119 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
     assert!(t.contains("[[drop_band]]"), "{t}");
     assert_eq!(r.json()["keys"], json!(["drop_bands"]));
 }
+
+#[tokio::test]
+async fn players_market_and_logs_can_be_filtered_and_sorted() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let a = new_player(store.as_ref(), &cat, "locloc_a", "Lọc An").await;
+    let b = new_player(store.as_ref(), &cat, "locloc_b", "Lọc Bình").await;
+    let item = cat.items[0].id;
+    for (id, level) in [(a, 12), (b, 30)] {
+        store
+            .update_player(
+                id,
+                Box::new(move |p| {
+                    p.character.level = level;
+                    p.character.xu = 1_000_000;
+                    p.bag = vec![game_core::model::BagItem {
+                        slot: 0,
+                        item_id: item,
+                        qty: 1,
+                        ..Default::default()
+                    }];
+                }),
+            )
+            .await
+            .unwrap();
+    }
+
+    let total = |r: &Res| r.json()["total"].as_u64().unwrap();
+    let names = |r: &Res| -> Vec<String> {
+        r.json()["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let r = get(&app, "/api/v1/admin/players?q=loc&minLevel=20").await;
+    assert_eq!(
+        (r.status, names(&r)),
+        (StatusCode::OK, vec!["Lọc Bình".to_string()]),
+        "{}",
+        r.text
+    );
+    let r = get(&app, "/api/v1/admin/players?q=loc&sort=level").await;
+    assert_eq!(names(&r), ["Lọc Bình", "Lọc An"]);
+    let r = get(&app, "/api/v1/admin/players?q=loc&sort=-level").await;
+    assert_eq!(names(&r), ["Lọc An", "Lọc Bình"]);
+    let r = get(&app, "/api/v1/admin/players?q=loc&online=true").await;
+    assert_eq!(total(&r), 0);
+    let r = get(&app, "/api/v1/admin/players?q=loc&online=false").await;
+    assert_eq!(total(&r), 2);
+    let r = get(&app, "/api/v1/admin/players?minLevel=9&maxLevel=3").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+
+    // Hai tin: An bán 5.000, Bình bán 9.000.
+    let now = game_core::inventory::now_ms();
+    for (id, price) in [(a, 5_000), (b, 9_000)] {
+        store
+            .market_list(&cat, id, 0, 1, price, now)
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    let sellers = |r: &Res| -> Vec<String> {
+        r.json()["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["seller"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let r = get(&app, "/api/v1/admin/market/listings").await;
+    assert_eq!(sellers(&r), ["Lọc Bình", "Lọc An"], "mới nhất trước");
+    let r = get(&app, "/api/v1/admin/market/listings?sort=price").await;
+    assert_eq!(sellers(&r), ["Lọc An", "Lọc Bình"]);
+    let r = get(&app, "/api/v1/admin/market/listings?minPrice=6000").await;
+    assert_eq!(sellers(&r), ["Lọc Bình"]);
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/market/listings?seller={}", urlenc("lọc a")),
+    )
+    .await;
+    assert_eq!(sellers(&r), ["Lọc An"], "{}", r.text);
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/market/listings?item={}&expired=false", item),
+    )
+    .await;
+    assert_eq!(total(&r), 2);
+    let r = get(&app, "/api/v1/admin/market/listings?expired=true").await;
+    assert_eq!(total(&r), 0);
+    let r = get(&app, "/api/v1/admin/market/listings?minPrice=9&maxPrice=1").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+
+    // Lịch sử: một lệnh thành công, một lệnh bị từ chối.
+    let r = patch(
+        &app,
+        &format!("/api/v1/admin/players/{a}"),
+        json!({ "xu": 7 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = patch(&app, &format!("/api/v1/admin/players/{b}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = get(&app, "/api/v1/admin/logs?action=player.&ok=false").await;
+    assert_eq!(total(&r), 1, "{}", r.text);
+    assert_eq!(r.json()["items"][0]["target"], format!("character:{b}"));
+    let r = get(&app, &format!("/api/v1/admin/logs?target=character:{a}")).await;
+    assert_eq!(total(&r), 1);
+    let r = get(&app, "/api/v1/admin/logs?actor=token&action=player.edit").await;
+    assert_eq!(total(&r), 2, "{}", r.text);
+    let r = get(&app, "/api/v1/admin/logs?from=5&to=5").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+}

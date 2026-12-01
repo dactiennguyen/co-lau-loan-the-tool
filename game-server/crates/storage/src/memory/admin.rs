@@ -16,37 +16,53 @@ impl AdminStore for MemoryStore {
         Box::pin(async move { Ok(id) })
     }
 
-    fn audit_list(
-        &self,
+    fn audit_list<'a>(
+        &'a self,
+        f: &'a AuditFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<AuditPage, StoreError>> {
+    ) -> BoxFuture<'a, Result<AuditPage, StoreError>> {
         let m = self.inner.lock().unwrap();
-        let rows = m
+        let hits: Vec<&AuditEntry> = m
             .audit
             .iter()
             .rev()
+            .filter(|e| e.action.starts_with(&f.action) && e.actor.starts_with(&f.actor))
+            .filter(|e| f.target.is_empty() || e.target.as_deref() == Some(f.target.as_str()))
+            .filter(|e| f.ok.is_none_or(|ok| e.ok == ok))
+            .filter(|e| f.from.is_none_or(|t| e.at >= t) && f.to.is_none_or(|t| e.at < t))
+            .collect();
+        let total = hits.len() as u64;
+        let rows = hits
+            .into_iter()
             .skip(offset)
             .take(limit.min(AUDIT_MAX))
             .cloned()
             .collect();
-        let total = m.audit.len() as u64;
         Box::pin(async move { Ok(AuditPage { rows, total }) })
     }
 
     fn search<'a>(
         &'a self,
-        query: &'a str,
+        f: &'a PlayerFilter,
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
-        let q = query.trim().to_lowercase();
+        let q = f.query.trim().to_lowercase();
         let m = self.inner.lock().unwrap();
         let mut hits: Vec<SearchRow> = m
             .characters
             .iter()
             .filter(|c| {
                 c.username.to_lowercase().starts_with(&q) || c.name.to_lowercase().starts_with(&q)
+            })
+            .filter(|c| f.min_level.is_none_or(|l| c.level >= l))
+            .filter(|c| f.max_level.is_none_or(|l| c.level <= l))
+            .filter(|c| f.map.is_none_or(|map| c.map == map))
+            .filter(|c| {
+                f.ids
+                    .as_ref()
+                    .is_none_or(|ids| ids.contains(&c.id) != f.exclude)
             })
             .map(|c| SearchRow {
                 character_id: c.id,
@@ -56,7 +72,13 @@ impl AdminStore for MemoryStore {
                 username: c.username.clone(),
             })
             .collect();
-        hits.sort_by_key(|r| r.character_id);
+        match f.sort {
+            PlayerSort::Id => hits.sort_by_key(|r| r.character_id),
+            PlayerSort::LevelDesc => {
+                hits.sort_by_key(|r| (std::cmp::Reverse(r.level), r.character_id))
+            }
+            PlayerSort::LevelAsc => hits.sort_by_key(|r| (r.level, r.character_id)),
+        }
         let total = hits.len() as u64;
         let rows = hits
             .into_iter()
@@ -125,17 +147,34 @@ impl AdminStore for MemoryStore {
         Box::pin(async move { Ok(rows) })
     }
 
-    fn market_all(
-        &self,
+    fn market_all<'a>(
+        &'a self,
+        f: &'a ListingFilter,
         limit: usize,
         offset: usize,
-    ) -> BoxFuture<'_, Result<ListingPage, StoreError>> {
+    ) -> BoxFuture<'a, Result<ListingPage, StoreError>> {
         let m = self.market.lock().unwrap();
-        let total = m.open.len() as u64;
-        let rows = m
+        let seller = f.seller.trim().to_lowercase();
+        let mut hits: Vec<&game_core::market::Listing> = m
             .open
             .iter()
-            .rev()
+            .filter(|l| f.item.is_none_or(|i| l.item.item_id == i))
+            .filter(|l| l.seller.to_lowercase().starts_with(&seller))
+            .filter(|l| {
+                f.min_price.is_none_or(|p| l.price >= p) && f.max_price.is_none_or(|p| l.price <= p)
+            })
+            .filter(|l| f.expired.is_none_or(|e| l.expired(f.now) == e))
+            .collect();
+        match f.sort {
+            ListingSort::Newest => hits.sort_by_key(|l| std::cmp::Reverse(l.id)),
+            ListingSort::PriceAsc => hits.sort_by_key(|l| (l.price, std::cmp::Reverse(l.id))),
+            ListingSort::PriceDesc => {
+                hits.sort_by_key(|l| (std::cmp::Reverse(l.price), std::cmp::Reverse(l.id)))
+            }
+        }
+        let total = hits.len() as u64;
+        let rows = hits
+            .into_iter()
             .skip(offset)
             .take(limit.min(LIST_MAX))
             .cloned()

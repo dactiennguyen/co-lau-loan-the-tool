@@ -374,7 +374,11 @@ async fn all_ids(a: &Admin) -> Result<Vec<i64>, ApiError> {
         let r = a
             .shared
             .store
-            .search("", game_storage::LIST_MAX, ids.len())
+            .search(
+                &game_storage::PlayerFilter::default(),
+                game_storage::LIST_MAX,
+                ids.len(),
+            )
             .await?;
         let n = r.rows.len();
         ids.extend(r.rows.into_iter().map(|s| s.character_id));

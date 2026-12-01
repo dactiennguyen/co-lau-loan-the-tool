@@ -2,11 +2,22 @@ import http from '@/api/http'
 import { PAGE_SIZE } from '@/lib/constants'
 import type { EditReq, EditResult, LockResult, Page, PlayerDetail, PlayerRow, StuckRow } from '@/types'
 
+export interface PlayerListParams {
+  q?: string
+  page?: number
+  minLevel?: number
+  maxLevel?: number
+  map?: number
+  online?: boolean
+  /** `id`, `level` (cao trước), `-level` (thấp trước). */
+  sort?: string
+}
+
 export const AdminPlayerService = {
-  async list(params: { q?: string; page?: number }): Promise<Page<PlayerRow>> {
-    const page = params.page ?? 1
+  async list(params: PlayerListParams): Promise<Page<PlayerRow>> {
+    const { page = 1, ...filters } = params
     const { data } = await http.get<Page<PlayerRow>>('/players', {
-      params: { q: params.q ?? '', limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+      params: { ...filters, q: filters.q ?? '', limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
     })
     return data
   },

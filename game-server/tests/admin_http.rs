@@ -213,6 +213,61 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(st, 200, "{found}");
     assert_eq!(found["total"], 1, "{found}");
     assert_eq!(found["items"][0]["id"], id);
+    // Lọc (cấp đã sửa thành 7, đã bị đẩy ra nên offline).
+    let map = store.character(&user).await.unwrap().unwrap().map;
+    for (query, want) in [
+        (
+            format!("q=AD{tag}&minLevel=7&maxLevel=7&map={map}&online=false"),
+            1,
+        ),
+        (format!("q=AD{tag}&minLevel=8"), 0),
+        (format!("q=AD{tag}&online=true"), 0),
+        (format!("q=AD{tag}&map={}", map + 1), 0),
+        (format!("q=AD{tag}&sort=-level"), 1),
+    ] {
+        let (st, r) = http(
+            admin,
+            "GET",
+            &format!("/api/v1/admin/players?{query}"),
+            None,
+        )
+        .await;
+        assert_eq!((st, &r["total"]), (200, &json!(want)), "{query}: {r}");
+    }
+    let (st, _) = http(admin, "GET", "/api/v1/admin/players?sort=khong-co", None).await;
+    assert_eq!(st, 400);
+    let (st, r) = http(
+        admin,
+        "GET",
+        &format!("/api/v1/admin/logs?action=player.edit&target=character:{id}&ok=true"),
+        None,
+    )
+    .await;
+    assert_eq!(st, 200, "{r}");
+    assert!(r["total"].as_u64().unwrap() >= 1, "{r}");
+    assert!(r["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|e| e["action"] == "player.edit" && e["ok"] == true));
+    let (_, r) = http(
+        admin,
+        "GET",
+        &format!(
+            "/api/v1/admin/logs?action=player.edit&target=character:{id}&ok=false&from=0&to=1"
+        ),
+        None,
+    )
+    .await;
+    assert_eq!(r["total"], 0, "{r}");
+    let (st, r) = http(
+        admin,
+        "GET",
+        "/api/v1/admin/market/listings?item=1&seller=khong-ai-ten-nay&minPrice=1&maxPrice=9&expired=true&sort=-price",
+        None,
+    )
+    .await;
+    assert_eq!((st, &r["total"]), (200, &json!(0)), "{r}");
     let (st, _) = http(admin, "GET", "/api/v1/admin/quests/stuck", None).await;
     assert_eq!(st, 200);
     let (st, _) = http(

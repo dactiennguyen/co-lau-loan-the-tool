@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { App, Button, Card, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { PAGE_SIZE } from '@/lib/constants'
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { AdminMarketService } from '@/services/adminMarket.service'
@@ -10,14 +9,21 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import type { Listing } from '@/types'
 import { BRAND } from '@/theme'
+import { useUrlFilters } from '@/hooks/useUrlFilters'
+import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/components/FilterBar'
+import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+
+const SCHEMA = { item: 'number', seller: 'string', minPrice: 'number', maxPrice: 'number', expired: 'bool', sort: 'string' } as const
 
 export function MarketPage() {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
-  const [page, setPage] = useState(1)
+  const f = useUrlFilters(SCHEMA)
+  const sort = f.values.sort
+  const itemNames = useItemNames(f.values.item != null ? [f.values.item] : [])
   const { data, isFetching, refetch } = useQuery({
-    queryKey: ['admin-market', page],
-    queryFn: () => AdminMarketService.list(page),
+    queryKey: ['admin-market', f.values, f.page],
+    queryFn: () => AdminMarketService.list({ ...f.values, page: f.page }),
     placeholderData: (prev) => prev,
   })
   const remove = useMutation({
@@ -50,8 +56,10 @@ export function MarketPage() {
     {
       title: 'Giá (Xu)',
       dataIndex: 'price',
+      key: 'price',
       align: 'right',
-      sorter: (a, b) => a.price - b.price,
+      sorter: true,
+      sortOrder: sort === 'price' ? 'ascend' : sort === '-price' ? 'descend' : null,
       render: (v: number) => <Typography.Text strong style={{ color: BRAND.primaryHover }}>{formatCount(v)}</Typography.Text>,
     },
     { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.sellerId}`}>{l.seller}</Link> },
@@ -82,22 +90,55 @@ export function MarketPage() {
         </Button>
       }
     >
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={data?.items}
-        loading={isFetching}
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: 'Chợ trống' }}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total: data?.total ?? 0,
-          showSizeChanger: false,
-          showTotal: (t) => `${t.toLocaleString('vi-VN')} tin`,
-          onChange: setPage,
-        }}
-      />
+      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+        <FilterBar active={f.active} onReset={f.reset}>
+          <FilterField label="Món">
+            <ItemSelect
+              names={itemNames}
+              value={f.values.item ?? null}
+              onChange={(item) => f.set({ item })}
+              placeholder="Mọi món"
+              style={{ width: 240 }}
+            />
+          </FilterField>
+          {f.values.item != null && (
+            <Button type="link" style={{ padding: 0 }} onClick={() => f.set({ item: undefined })}>
+              Bỏ món
+            </Button>
+          )}
+          <FilterField label="Người bán">
+            <DebouncedInput search value={f.values.seller} onChange={(seller) => f.set({ seller })} placeholder="Tiền tố tên…" width={200} />
+          </FilterField>
+          <FilterField label="Giá (Xu)">
+            <RangeInput min={f.values.minPrice} max={f.values.maxPrice} step={1000} onChange={(minPrice, maxPrice) => f.set({ minPrice, maxPrice })} />
+          </FilterField>
+          <FilterField label="Hạn">
+            <TriState value={f.values.expired} onChange={(expired) => f.set({ expired })} yes="Đã hết hạn" no="Còn hạn" />
+          </FilterField>
+        </FilterBar>
+        <Table
+          rowKey="id"
+          size="small"
+          columns={columns}
+          dataSource={data?.items}
+          loading={isFetching}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: f.active ? 'Không có tin nào khớp bộ lọc' : 'Chợ trống' }}
+          onChange={(_, __, sorter) => {
+            const s = Array.isArray(sorter) ? sorter[0] : sorter
+            const next = s?.columnKey === 'price' && s.order ? (s.order === 'ascend' ? 'price' : '-price') : undefined
+            if (next !== sort) f.set({ sort: next })
+          }}
+          pagination={{
+            current: f.page,
+            pageSize: PAGE_SIZE,
+            total: data?.total ?? 0,
+            showSizeChanger: false,
+            showTotal: (t) => `${t.toLocaleString('vi-VN')} tin`,
+            onChange: f.setPage,
+          }}
+        />
+      </Space>
     </Card>
   )
 }

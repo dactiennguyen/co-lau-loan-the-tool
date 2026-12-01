@@ -627,10 +627,21 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/maps") return maps;
   if (p === "/players") {
     const s = (q.get("q") ?? "").toLowerCase();
-    return page(
-      rows.filter((r) => r.name.toLowerCase().startsWith(s) || r.username.startsWith(s)),
-      q,
+    const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
+    const [lo, hi, map] = [num("minLevel"), num("maxLevel"), num("map")];
+    const online = q.get("online");
+    const hits = rows.filter(
+      (r) =>
+        (r.name.toLowerCase().startsWith(s) || r.username.startsWith(s)) &&
+        (lo == null || r.level >= lo) &&
+        (hi == null || r.level <= hi) &&
+        (map == null || r.map === map) &&
+        (online == null || String(r.online) === online),
     );
+    const sort = q.get("sort");
+    if (sort === "level") hits.sort((a, b) => b.level - a.level);
+    if (sort === "-level") hits.sort((a, b) => a.level - b.level);
+    return page(hits, q);
   }
   let m = p.match(/^\/players\/(\d+)$/);
   if (m && method === "PATCH") return { before: { level: 50 }, after: body, kicked: false };
@@ -665,7 +676,22 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (/^\/accounts\/[^/]+\/lock$/.test(p)) return { account: detail(103).account, kicked: true };
   if (/^\/accounts\/[^/]+\/unlock$/.test(p)) return { unlocked: true };
   if (p === "/quests/stuck") return stuck;
-  if (p === "/logs") return page(audit, q);
+  if (p === "/logs") {
+    const okq = q.get("ok");
+    const [from, to] = [Number(q.get("from")) || 0, Number(q.get("to")) || Infinity];
+    return page(
+      audit.filter(
+        (a) =>
+          a.action.startsWith(q.get("action") ?? "") &&
+          a.actor.startsWith(q.get("actor") ?? "") &&
+          (!q.get("target") || a.target === q.get("target")) &&
+          (okq == null || String(a.ok) === okq) &&
+          a.at >= from &&
+          a.at < to,
+      ),
+      q,
+    );
+  }
   if (p === "/items" && q.get("ids")) {
     const ids = q.get("ids")!.split(",").map(Number);
     return itemDefs.filter((i) => ids.includes(i.id));
@@ -681,7 +707,23 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return { recipients, sent: recipients, duplicate: 0, online: Math.min(recipients, 7), dedupKey: b.dedupKey };
   }
   if (p === "/announcements") return { recipients: status.online, maxChars: 120 };
-  if (p === "/market/listings") return page(listings, q);
+  if (p === "/market/listings") {
+    const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
+    const [item, lo, hi] = [num("item"), num("minPrice"), num("maxPrice")];
+    const seller = (q.get("seller") ?? "").toLowerCase();
+    const exp = q.get("expired");
+    const hits = listings.filter(
+      (l) =>
+        (item == null || l.item.itemId === item) &&
+        l.seller.toLowerCase().startsWith(seller) &&
+        (lo == null || l.price >= lo) &&
+        (hi == null || l.price <= hi) &&
+        (exp == null || String(l.expired) === exp),
+    );
+    if (q.get("sort") === "price") hits.sort((a, b) => a.price - b.price);
+    if (q.get("sort") === "-price") hits.sort((a, b) => b.price - a.price);
+    return page(hits, q);
+  }
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
   if (p === "/bosses") return bosses;
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };

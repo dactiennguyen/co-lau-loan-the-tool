@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AdminPlayerService } from '@/services/adminPlayer.service'
+import { AdminPlayerService, type PlayerListParams } from '@/services/adminPlayer.service'
 import type { EditReq } from '@/types'
 
 export const PLAYERS_KEY = 'admin-players'
 
-export function usePlayers(params: { q?: string; page?: number }) {
+export function usePlayers(params: PlayerListParams) {
   return useQuery({
     queryKey: [PLAYERS_KEY, params],
     queryFn: () => AdminPlayerService.list(params),

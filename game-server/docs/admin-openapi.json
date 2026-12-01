@@ -2261,13 +2261,13 @@
         "tags": [
           "Lịch sử"
         ],
-        "summary": "Lịch sử mọi lệnh ghi (cả lệnh bị từ chối và đăng nhập), mới nhất trước.",
+        "summary": "Lịch sử mọi lệnh ghi (cả lệnh bị từ chối và đăng nhập), mới nhất trước; lọc theo lệnh, người làm, đối tượng, kết\nquả, khoảng thời gian.",
         "operationId": "logs",
         "parameters": [
           {
             "name": "limit",
             "in": "query",
-            "description": "Số dòng tối đa (mặc định 20, tối đa 100; lịch sử tối đa 200).",
+            "description": "Số dòng tối đa (mặc định 20, tối đa 200).",
             "required": false,
             "schema": {
               "type": "integer",
@@ -2277,10 +2277,67 @@
           {
             "name": "offset",
             "in": "query",
-            "description": "Bỏ chừng này dòng đầu (mặc định 0).",
             "required": false,
             "schema": {
               "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "description": "Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "Tiền tố người làm (`token`, `session:`).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "description": "Đúng đối tượng (`character:12`, `account:abc`).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ok",
+            "in": "query",
+            "description": "`true` chỉ lệnh thành công, `false` chỉ lệnh bị từ chối.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "ms Unix, từ lúc này.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "ms Unix, trước lúc này.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
               "minimum": 0
             }
           }
@@ -2297,7 +2354,7 @@
             }
           },
           "400": {
-            "description": "Dữ liệu gửi lên sai",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -2476,13 +2533,13 @@
         "tags": [
           "Chợ trời"
         ],
-        "summary": "Tin đang bán (cả tin hết hạn chưa trả về), mới nhất trước.",
+        "summary": "Tin đang bán (cả tin hết hạn chưa trả về); lọc theo món, người bán, khoảng giá, hết hạn.",
         "operationId": "market",
         "parameters": [
           {
             "name": "limit",
             "in": "query",
-            "description": "Số dòng tối đa (mặc định 20, tối đa 100; lịch sử tối đa 200).",
+            "description": "Số dòng tối đa (mặc định 20, tối đa 100).",
             "required": false,
             "schema": {
               "type": "integer",
@@ -2492,11 +2549,68 @@
           {
             "name": "offset",
             "in": "query",
-            "description": "Bỏ chừng này dòng đầu (mặc định 0).",
             "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0
+            }
+          },
+          {
+            "name": "item",
+            "in": "query",
+            "description": "Mã món.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "description": "Tiền tố tên người bán, không phân biệt hoa thường.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "expired",
+            "in": "query",
+            "description": "`true` chỉ tin đã hết hạn (chưa trả về), `false` chỉ tin còn hạn.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước).",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2512,7 +2626,7 @@
             }
           },
           "400": {
-            "description": "Dữ liệu gửi lên sai",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
@@ -2711,6 +2825,57 @@
             "name": "q",
             "in": "query",
             "description": "Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minLevel",
+            "in": "query",
+            "description": "Cấp từ.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxLevel",
+            "in": "query",
+            "description": "Cấp tới.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "map",
+            "in": "query",
+            "description": "Mã bản đồ đang lưu.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "online",
+            "in": "query",
+            "description": "`true` chỉ người đang online, `false` chỉ người offline.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "`id` (mặc định), `level` (cấp cao trước), `-level` (cấp thấp trước).",
             "required": false,
             "schema": {
               "type": "string"

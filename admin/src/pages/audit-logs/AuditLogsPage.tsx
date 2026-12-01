@@ -1,10 +1,33 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Button, Card, Col, Row, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Button, Card, Col, DatePicker, Row, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { AdminAuditService } from '@/services/adminAudit.service'
 import { JsonBlock } from '@/components/GameCells'
-import { formatTime } from '@/lib/format'
+import { DebouncedInput, FilterBar, FilterField, TriState } from '@/components/FilterBar'
+import { useUrlFilters } from '@/hooks/useUrlFilters'
+import { formatTime, VN_TZ } from '@/lib/format'
 import type { AuditRow } from '@/types'
+
+const SCHEMA = { action: 'string', actor: 'string', target: 'string', ok: 'bool', from: 'number', to: 'number' } as const
+
+/** Nhóm lệnh để lọc (tiền tố của `action`). */
+const ACTION_GROUPS = [
+  { value: 'admin.login', label: 'Đăng nhập' },
+  { value: 'player.', label: 'Người chơi (sửa, đẩy ra)' },
+  { value: 'account.', label: 'Tài khoản (khoá, mở khoá)' },
+  { value: 'mail.send', label: 'Gửi thư' },
+  { value: 'server.announce', label: 'Thông báo' },
+  { value: 'market.remove', label: 'Gỡ tin Chợ trời' },
+  { value: 'boss.start', label: 'Gọi boss' },
+  { value: 'events.', label: 'Sự kiện' },
+  { value: 'config.', label: 'Cấu hình (mọi mục)' },
+  { value: 'config.drop_bands.', label: 'Cấu hình: đồ rơi theo cấp' },
+  { value: 'config.mob_drops.', label: 'Cấu hình: đồ rơi từng quái' },
+  { value: 'config.drop_quality.', label: 'Cấu hình: phẩm chất' },
+  { value: 'config.shops.', label: 'Cấu hình: cửa hàng' },
+  { value: 'config.luong_exchange.', label: 'Cấu hình: Đổi Lượng' },
+]
 
 const PAGE = 50
 
@@ -19,13 +42,24 @@ const ACTION: Record<string, string> = {
   'market.remove': 'Gỡ tin Chợ trời',
   'boss.start': 'Gọi boss',
   'events.set': 'Đổi sự kiện',
+  'events.schedule.add': 'Thêm sự kiện',
+  'events.schedule.edit': 'Sửa sự kiện',
+  'events.schedule.delete': 'Xoá sự kiện',
+}
+
+function actionName(v: string): string {
+  if (ACTION[v]) return ACTION[v]
+  const m = v.match(/^config\.([a-z_]+)\.(set|reset|restore)$/)
+  if (m) return `Cấu hình ${m[1]}: ${{ set: 'áp dụng', reset: 'về mặc định', restore: 'quay lại bản cũ' }[m[2]]}`
+  return v
 }
 
 export function AuditLogsPage() {
+  const f = useUrlFilters(SCHEMA)
   const q = useInfiniteQuery({
-    queryKey: ['admin-audit'],
+    queryKey: ['admin-audit', f.values],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => AdminAuditService.list({ limit: PAGE, offset: pageParam }),
+    queryFn: ({ pageParam }) => AdminAuditService.list({ ...f.values, limit: PAGE, offset: pageParam }),
     getNextPageParam: (last) => {
       const next = last.offset + last.items.length
       return next < last.total ? next : undefined
@@ -35,9 +69,9 @@ export function AuditLogsPage() {
 
   const columns: TableColumnsType<AuditRow> = [
     { title: '#', dataIndex: 'id', width: 70, align: 'right' },
-    { title: 'Lúc', dataIndex: 'at', width: 160, render: formatTime },
+    { title: 'Lúc', dataIndex: 'at', width: 160, render: (v: number) => <span className="num">{formatTime(v)}</span> },
     { title: 'Ai', dataIndex: 'actor', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-    { title: 'Lệnh', dataIndex: 'action', render: (v: string) => ACTION[v] ?? v },
+    { title: 'Lệnh', dataIndex: 'action', render: (v: string) => actionName(v) },
     { title: 'Đối tượng', dataIndex: 'target', render: (v: string | null) => (v ? <Typography.Text code>{v}</Typography.Text> : '—') },
     {
       title: 'Kết quả',
@@ -56,15 +90,53 @@ export function AuditLogsPage() {
         </Button>
       }
     >
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+        <FilterBar active={f.active} onReset={f.reset} extra={<Typography.Text type="secondary">{q.data?.pages[0]?.total.toLocaleString('vi-VN') ?? '—'} dòng</Typography.Text>}>
+          <FilterField label="Lệnh">
+            <Select
+              allowClear
+              placeholder="Mọi lệnh"
+              style={{ width: 240 }}
+              value={f.values.action}
+              onChange={(action) => f.set({ action })}
+              options={ACTION_GROUPS}
+            />
+          </FilterField>
+          <FilterField label="Ai">
+            <DebouncedInput value={f.values.actor} onChange={(actor) => f.set({ actor })} placeholder="token, session:…" width={170} />
+          </FilterField>
+          <FilterField label="Đối tượng">
+            <DebouncedInput value={f.values.target} onChange={(target) => f.set({ target })} placeholder="character:12" width={170} />
+          </FilterField>
+          <FilterField label="Kết quả">
+            <TriState value={f.values.ok} onChange={(ok) => f.set({ ok })} yes="Xong" no="Bị từ chối" />
+          </FilterField>
+          <FilterField label="Khoảng ngày">
+            <DatePicker.RangePicker
+              format="DD/MM/YYYY"
+              value={[
+                f.values.from != null ? dayjs(dayjs(f.values.from).tz(VN_TZ).format('YYYY-MM-DD')) : null,
+                f.values.to != null ? dayjs(dayjs(f.values.to - 1).tz(VN_TZ).format('YYYY-MM-DD')) : null,
+              ]}
+              onChange={(r) =>
+                // Ngày theo giờ Việt Nam như cột Lúc: từ 00:00 ngày đầu tới hết ngày cuối.
+                f.set({
+                  from: r?.[0] ? dayjs.tz(r[0].format('YYYY-MM-DD'), VN_TZ).valueOf() : undefined,
+                  to: r?.[1] ? dayjs.tz(r[1].format('YYYY-MM-DD'), VN_TZ).add(1, 'day').valueOf() : undefined,
+                })
+              }
+            />
+          </FilterField>
+        </FilterBar>
         <Table
+          size="small"
           rowKey="id"
           columns={columns}
           dataSource={rows}
           loading={q.isLoading}
           pagination={false}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: 'Chưa có thao tác nào' }}
+          locale={{ emptyText: f.active ? 'Không có dòng nào khớp bộ lọc' : 'Chưa có thao tác nào' }}
           expandable={{
             expandedRowRender: (r) => (
               <Row gutter={16}>
