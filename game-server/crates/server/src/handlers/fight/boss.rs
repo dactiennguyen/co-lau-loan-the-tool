@@ -1,4 +1,4 @@
-//! Trận với boss thế giới, máu chung (`docs/rules/boss.md`).
+//! Trận với boss máu chung: boss thế giới và boss bản đồ (`docs/rules/boss.md`).
 
 use game_core::boss::End;
 
@@ -6,6 +6,24 @@ use super::*;
 
 /// Trước mỗi lượt: máu trong trận bằng máu chung; phiên đã hết thì trả kết thúc.
 pub(crate) fn boss_sync(shared: &Shared, f: &mut Fight) -> Option<End> {
+    if let Some(gen) = f.map_boss {
+        let hp = shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .hp_of(f.battle.spawn_id, f.zone, gen);
+        return match hp {
+            Some(hp) => {
+                f.battle.mob.hp = hp;
+                None
+            }
+            // Người khác đã hạ con này: thắng, không thưởng.
+            None => {
+                f.battle.no_reward = true;
+                Some(End::Killed)
+            }
+        };
+    }
     let session = f.boss?;
     let mut pool = shared.bosses.get(f.battle.spawn_id)?;
     match pool.hp_of(session, inventory::now_ms()) {
@@ -17,8 +35,27 @@ pub(crate) fn boss_sync(shared: &Shared, f: &mut Fight) -> Option<End> {
     }
 }
 
+/// Boss bản đồ của trận đã chết hay biến mất: đánh dấu không thưởng và trả `End::Killed`.
+pub(crate) fn map_boss_gone(shared: &Shared, f: &mut Fight) -> Option<End> {
+    let gen = f.map_boss?;
+    let alive = shared
+        .map_bosses
+        .lock()
+        .unwrap()
+        .hp_of(f.battle.spawn_id, f.zone, gen)
+        .is_some();
+    if alive {
+        return None;
+    }
+    f.battle.no_reward = true;
+    Some(End::Killed)
+}
+
 /// Trừ phần `dealt` tăng từ `before` vào máu chung dưới khoá boss; chỉ phần trừ được mới tính vào `dealt`.
 pub(crate) fn boss_hit(shared: &Shared, id: i64, f: &mut Fight, before: u64) {
+    if let Some(gen) = f.map_boss {
+        return map_boss_hit(shared, f, gen, before);
+    }
     let Some(session) = f.boss else {
         return;
     };
@@ -87,4 +124,37 @@ pub(crate) async fn boss_over<W: AsyncWrite + Unpin>(
         return boss_end(w, shared, conn, peer, end).await;
     }
     Ok(())
+}
+
+/// Boss bản đồ: trừ phần `dealt` tăng từ `before` vào máu chung của con ở khu đang đánh. Hạ được thì thắng có thưởng
+/// (người kết liễu); con đó đã chết từ trước thì thắng không thưởng.
+fn map_boss_hit(shared: &Shared, f: &mut Fight, gen: u32, before: u64) {
+    let (spawn, zone) = (f.battle.spawn_id, f.zone);
+    let amount = f.battle.dealt.saturating_sub(before);
+    let cat = shared.cat();
+    let hit =
+        shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .hit(&cat, spawn, zone, gen, amount, inventory::now_ms());
+    match hit {
+        Some(h) => {
+            f.battle.dealt -= amount - h.credited as u64;
+            f.battle.mob.hp = h.hp;
+            if h.killed {
+                f.battle.result = Some(BattleResult::Won);
+                // Con boss biến mất khỏi khu: mọi người trong khu nhận danh sách quái mới.
+                if let Some(map) = cat.spawn(spawn).map(|s| s.map) {
+                    let body = crate::packets::battle::mobs_body(shared, map, zone);
+                    shared.presence.send_in_room((map, zone), s2c::MOBS, &body);
+                }
+            }
+        }
+        None => {
+            f.battle.dealt = before;
+            f.battle.no_reward = true;
+            f.battle.result = Some(BattleResult::Won);
+        }
+    }
 }

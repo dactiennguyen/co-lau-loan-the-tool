@@ -3,11 +3,11 @@
 mod boss;
 
 pub(crate) use boss::boss_over;
-use boss::{boss_end, boss_hit, boss_sync};
+use boss::{boss_end, boss_hit, boss_sync, map_boss_gone};
 
 use game_core::battle::rewards::{apply_result_with, wear_after, Rewards};
 use game_core::battle::{mob_skills, BattleResult, Fighter, MobAction, Side, SkillUse};
-use game_core::boss::{JoinError, Joined};
+use game_core::boss::{End, JoinError, Joined, MapBosses, MapJoined};
 use game_core::data::{MobDef, CHALLENGE_RANGE};
 use game_core::match3::Move;
 use game_core::rng::Rng;
@@ -96,6 +96,18 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };
+    if MapBosses::is_map_boss(&cat, spawn_id) {
+        let zone = presence::zone(conn);
+        let joined = shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .join(spawn_id, zone, p.character.id);
+        return match joined {
+            Ok(j) => begin(w, shared, conn, peer, &p, spawn_id, mob, None, Some(j)).await,
+            Err(e) => notice(w, &format!("{} {e}", mob.name)).await,
+        };
+    }
     if shared.bosses.is_boss(spawn_id) {
         let c = &p.character;
         let joined = shared
@@ -103,7 +115,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
             .get(spawn_id)
             .map(|mut pool| pool.join(c.id, &c.name, c.level, inventory::now_ms()));
         return match joined {
-            Some(Ok(j)) => begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j)).await,
+            Some(Ok(j)) => begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await,
             Some(Err(JoinError::Closed { opens_at })) => {
                 let at = super::boss::clock_vn(opens_at);
                 notice(
@@ -124,7 +136,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     {
         return notice(w, e).await;
     }
-    begin(w, shared, conn, peer, &p, spawn_id, mob, None).await
+    begin(w, shared, conn, peer, &p, spawn_id, mob, None, None).await
 }
 
 /// Quái của NPC không đứng trên bản đồ: BattleStart có mã spawn 0.
@@ -143,7 +155,7 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
     if conn.fight.is_some() {
         return notice(w, "Đang trong trận").await;
     }
-    begin(w, shared, conn, peer, p, 0, mob, None).await
+    begin(w, shared, conn, peer, p, 0, mob, None, None).await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -156,6 +168,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     spawn_id: u32,
     mob: &MobDef,
     boss: Option<Joined>,
+    map_boss: Option<MapJoined>,
 ) -> Result<(), String> {
     let cat = &shared.cat();
     let c = &p.character;
@@ -188,6 +201,11 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         // Tim của boss không hồi máu chung (máu trong trận đặt lại bằng máu chung trước mỗi lượt).
         battle.mob.heart = 0.0;
     }
+    if let Some(j) = map_boss {
+        battle.mob.hp = j.hp;
+        battle.mob.max_hp = j.max_hp;
+        battle.mob.heart = 0.0;
+    }
     let body = start_body(spawn_id, mob, &battle, rules.turn_secs);
     eprintln!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
     // Gán trận trước khi gửi: gửi lỗi thì kết nối đóng, `abandon` thả quái.
@@ -195,6 +213,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         battle,
         deadline: Some(Instant::now() + turn_time(shared)),
         boss: boss.map(|j| j.session),
+        map_boss: map_boss.map(|j| j.gen),
         zone: presence::zone(conn),
         started: Instant::now(),
     });
@@ -250,7 +269,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
         }
     }
     // Boss: quái hồi máu (tim, kỹ năng) không hồi máu chung.
-    let shared_hp = f.boss.map(|_| f.battle.mob.hp);
+    let shared_hp = (f.boss.is_some() || f.map_boss.is_some()).then_some(f.battle.mob.hp);
     let skills = mob_skills(&cat, mob);
     while let Some(a) = f.battle.mob_turn(cat.mob_ai(mob), &skills, &cat.battle) {
         if let Some(hp) = shared_hp {
@@ -264,6 +283,12 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
                 let body = cast_body(Side::Mob, &k, name, level, &c, &f.battle);
                 send(w, s2c::BATTLE_CAST, &body).await?
             }
+        }
+    }
+    if f.battle.result == Some(BattleResult::Lost) {
+        // Trong lúc gửi các nước của quái, người khác có thể đã hạ con boss: tính thắng không thưởng, không tính thua.
+        if let Some(End::Killed) = map_boss_gone(shared, f) {
+            f.battle.result = Some(BattleResult::Won);
         }
     }
     if f.battle.result.is_some() {
@@ -436,6 +461,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some(Fight {
         mut battle,
         boss,
+        map_boss,
         zone,
         started,
         ..
@@ -447,13 +473,20 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let result = battle.result.unwrap_or(BattleResult::Fled);
     let id = conn.character_id.unwrap_or(0);
     let spawn = battle.spawn_id;
-    match boss {
-        Some(session) => {
+    match (boss, map_boss) {
+        (Some(session), _) => {
             if let Some(mut pool) = shared.bosses.get(spawn) {
                 pool.leave(session, id);
             }
         }
-        None => {
+        (None, Some(gen)) => {
+            shared
+                .map_bosses
+                .lock()
+                .unwrap()
+                .leave(spawn, zone, gen, id);
+        }
+        (None, None) => {
             let respawn = cat
                 .spawn(spawn)
                 .map(|s| Duration::from_secs(s.respawn_secs as u64));
@@ -467,7 +500,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some(mob) = cat.mob(battle.mob_id).cloned() else {
         return Ok(());
     };
-    let won = result == BattleResult::Won && boss.is_none();
+    let won = result == BattleResult::Won && boss.is_none() && !battle.no_reward;
     let rates = shared.events.rates();
     let rolled = won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
     let drops = if rolled {
@@ -549,9 +582,22 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
 pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     // Boss: sát thương đã trừ vào máu chung từng nước; quà vẫn đi bằng thư (`tasks::boss::pay`).
     conn.boss = None;
+    // Boss bản đồ: nước kết liễu đã làm con boss biến mất; rớt mạng trước khi kịp gửi kết quả thì vẫn ghi thưởng cho
+    // người kết liễu (gói gửi vào chỗ bỏ đi).
+    let killed = conn
+        .fight
+        .as_ref()
+        .is_some_and(|f| f.map_boss.is_some() && f.battle.result.is_some() && !f.battle.no_reward);
+    if killed {
+        if let Err(e) = finish(&mut tokio::io::sink(), shared, conn, peer).await {
+            eprintln!("[{peer}] không ghi được kết quả boss bản đồ: {e}");
+        }
+        return;
+    }
     let Some(Fight {
         mut battle,
         boss,
+        map_boss,
         zone,
         started,
         ..
@@ -564,6 +610,13 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         if let Some(mut pool) = shared.bosses.get(battle.spawn_id) {
             pool.leave(session, id);
         }
+    }
+    if let (Some(gen), Some(id)) = (map_boss, conn.character_id) {
+        shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .leave(battle.spawn_id, zone, gen, id);
     }
     shared
         .mobs

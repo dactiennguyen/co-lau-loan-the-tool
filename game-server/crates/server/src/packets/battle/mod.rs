@@ -2,7 +2,7 @@
 
 use game_core::battle::rewards::Rewards;
 use game_core::battle::{BattleResult, Cast, Fighter, Side, SkillUse, Turn};
-use game_core::boss::Phase;
+use game_core::boss::{MapBosses, Phase};
 use game_core::data::{BuffStat, MobDef};
 
 use crate::prelude::*;
@@ -82,16 +82,24 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
             .u8(m.element)
             .u16(s.x)
             .u16(s.y)
-            .u8(match shared.bosses.get(s.id) {
-                Some(mut pool) => {
-                    pool.advance(now_ms);
-                    if pool.phase == Phase::Open {
-                        0
-                    } else {
-                        2
-                    }
+            .u8(if MapBosses::is_map_boss(cat, s.id) {
+                // Boss bản đồ: có con ở khu này thì đánh được (nhiều người cùng lúc), không thì như đang chờ xuất hiện.
+                match shared.map_bosses.lock().unwrap().alive(s.id, zone) {
+                    Some(_) => 0,
+                    None => 2,
                 }
-                None => shared.mobs.state(s.id, zone, now).code(),
+            } else {
+                match shared.bosses.get(s.id) {
+                    Some(mut pool) => {
+                        pool.advance(now_ms);
+                        if pool.phase == Phase::Open {
+                            0
+                        } else {
+                            2
+                        }
+                    }
+                    None => shared.mobs.state(s.id, zone, now).code(),
+                }
             });
     }
     body.into_bytes()

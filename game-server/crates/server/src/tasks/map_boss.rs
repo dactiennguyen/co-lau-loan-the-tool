@@ -1,0 +1,76 @@
+//! Đồng hồ boss bản đồ máu chung (`docs/rules/boss.md#boss-bản-đồ`): mỗi nhịp đồng bộ với cấu hình đang chạy (admin
+//! đổi được lúc chạy), cho con mới xuất hiện, báo khu có thay đổi.
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+use game_core::boss::{Change, MapBosses};
+
+use crate::prelude::*;
+
+pub const TICK: Duration = Duration::from_millis(500);
+
+/// Trạng thái mới đã đồng bộ với `cat` (lúc khởi động hay đổi cả catalog trong test).
+pub(crate) fn fresh(cat: &Catalog) -> Arc<Mutex<MapBosses>> {
+    let mut b = MapBosses::new(inventory::now_ms());
+    b.sync(cat, inventory::now_ms());
+    Arc::new(Mutex::new(b))
+}
+
+pub(crate) async fn run(shared: Shared) {
+    let mut every = tokio::time::interval(TICK);
+    every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        every.tick().await;
+        refresh(&shared);
+    }
+}
+
+/// Đồng bộ rồi báo: gói Mobs cho khu có thay đổi, lời báo "BOSS … đang ở …" cho con mới xuất hiện.
+pub(crate) fn refresh(shared: &Shared) {
+    let cat = shared.cat();
+    let changes = {
+        let mut b = shared.map_bosses.lock().unwrap();
+        b.sync(&cat, inventory::now_ms())
+    };
+    report(shared, &cat, &changes);
+}
+
+pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
+    let mut spawned: BTreeMap<u32, Vec<u8>> = BTreeMap::new();
+    for c in changes {
+        let (spawn, zone) = match *c {
+            Change::Spawned { spawn, zone } => {
+                spawned.entry(spawn).or_default().push(zone);
+                (spawn, zone)
+            }
+            Change::Removed { spawn, zone } => (spawn, zone),
+        };
+        let Some(map) = cat.spawn(spawn).map(|s| s.map) else {
+            continue;
+        };
+        send_mobs_to_room(shared, map, zone);
+    }
+    for (spawn, zones) in spawned {
+        let (boss, _, map_name) = crate::handlers::boss::names(cat, spawn);
+        let list: Vec<String> = zones.iter().map(|z| z.to_string()).collect();
+        // Câu như s2c/45 của game gốc ("BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …"), báo lúc xuất hiện.
+        shared.presence.announce(&format!(
+            "BOSS {boss} đang ở {map_name}: khu {}",
+            list.join(", ")
+        ));
+    }
+}
+
+fn send_mobs_to_room(shared: &Shared, map: u16, zone: u8) {
+    let here = shared
+        .presence
+        .zone_counts(map)
+        .get(zone as usize)
+        .copied()
+        .unwrap_or(0);
+    if here > 0 {
+        let body = crate::packets::battle::mobs_body(shared, map, zone);
+        shared.presence.send_in_room((map, zone), s2c::MOBS, &body);
+    }
+}

@@ -244,6 +244,22 @@ Thêm vào `ApiDoc` của utoipa (tag "Cấu hình"), để Swagger có đủ. L
   - tab "Lịch sử" trong trang người chơi (trận, nhận và mất đồ, lọc theo nguồn);
   - màn "Thống kê rơi": theo nhóm cấp quái, tỉ lệ thật trong N ngày so với cấu hình, có khoảng tin cậy.
 
+<a id="boss-bản-đồ-làm-sau"></a>
+
+### Boss bản đồ (làm sau)
+
+Server đã có boss bản đồ máu chung (`[[map_boss]]`, [boss.md](../../game-server/docs/rules/boss.md#boss-bản-đồ)): bật/tắt, khu, số con cùng lúc, máu, thời gian ra. Đồng hồ `tasks/map_boss.rs` đọc cấu hình từ `shared.cat()` mỗi 0,5 s, nên admin chỉ cần đổi catalog đang chạy là có hiệu lực, không khởi động lại. Việc còn lại cho admin:
+
+1. **Lưu cấu hình** như các mục khác của bản sửa: thêm khoá `map_bosses` vào `game_core::tuning` (`Patch::MapBosses(Vec<MapBossDef>)`, `MapBossDef` đã có `Serialize`/`Deserialize`), `tuning::patched` thay `cat.map_bosses` rồi chạy `Catalog::problems` (đã kiểm spawn, boss, khu, count, hp, respawn_secs). Mặc định là bảng của `world.toml`; bản sửa lưu trong `ConfigStore` như đồ rơi, cửa hàng.
+2. **API** (dưới `API_PREFIX`, ghi có `?dry_run=true`, ghi audit):
+   - `GET /map-bosses`: mỗi boss một dòng: cấu hình (spawn, tên, bản đồ, enabled, zones, count, hp, respawn_secs) cộng trạng thái sống (`MapBosses::zones_of`, máu từng con `alive(spawn, zone)`, số người đang đánh `fighters.len()`, lúc con kế tiếp ra `next_spawn`).
+   - `PUT /config/map_bosses`: thay cả bảng (như các khoá khác của `/config`).
+   - `PATCH /map-bosses/{spawn}`: đổi một boss (`enabled`, `zones`, `count`, `hp`, `respawn_secs`), ghi vào bản sửa.
+     Tắt boss là `enabled = false` (boss vẫn là boss bản đồ, không đánh được). Không có nút xoá dòng: bỏ hẳn một spawn khỏi bảng thì spawn đó thành quái thường đánh riêng có thưởng.
+   - `POST /map-bosses/{spawn}/respawn`: cho các con đang chờ ra ngay (cần thêm `MapBosses::respawn_now(spawn)` đặt `pending` về bây giờ rồi `tasks::map_boss::refresh`).
+3. **Giao diện** (`admin/src/pages/`): trang "Boss bản đồ" trong nhóm Boss và sự kiện: bảng 13 boss với công tắc bật/tắt, chọn khu (0–99, mặc định 0–9), số con, máu, thời gian ra (giây/phút), cột trạng thái (khu đang có con, máu còn / tối đa, người đang đánh, giờ con kế tiếp), nút "Ra ngay". Đổi xong hiện bản xem trước (`dry_run`) trước khi lưu.
+4. **Test**: patch `map_bosses` sai (spawn không phải boss, khu ≥ 100, count > số khu) bị từ chối với câu của `map_problems`; tắt một boss qua API thì trong 0,5 s gói Mobs của khu có trạng thái 2; "Ra ngay" ra đủ con.
+
 ## Thứ tự làm
 
 1. **Nền:** `config_versions` + `ConfigStore` (bộ nhớ và PostgreSQL), `CatalogCell` và sửa mọi chỗ dùng

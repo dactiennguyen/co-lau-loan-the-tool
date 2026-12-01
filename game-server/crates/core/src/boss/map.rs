@@ -1,0 +1,357 @@
+//! Boss bản đồ máu chung (`[[map_boss]]`, docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng
+//! đánh vào cùng một thanh máu. Cấu hình đọc lại mỗi lần `sync` (admin đổi lúc chạy được). Thời gian: ms Unix truyền vào.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::Catalog;
+use crate::rng::Rng;
+use crate::zones::ZONES;
+
+/// Khu mặc định: boss của game gốc báo "khu 0, 1, …, 9" [Đo 08-server-map-zone].
+pub const DEFAULT_ZONES: u8 = 10;
+pub const RESPAWN_MAX_SECS: u32 = 7 * 86_400;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapBossDef {
+    /// `[[spawn]]` của con boss (quái `boss = true`).
+    pub spawn: u32,
+    #[serde(default = "yes")]
+    pub enabled: bool,
+    /// Máu chung mỗi con; không khai thì lấy `hp` của quái.
+    #[serde(default)]
+    pub hp: Option<u32>,
+    /// Khu boss được xuất hiện; không khai thì khu 0–9.
+    #[serde(default = "default_zones")]
+    pub zones: Vec<u8>,
+    /// Số con sống cùng lúc (mỗi con một khu khác nhau trong `zones`); 0 hay không khai: mọi khu của `zones`.
+    #[serde(default)]
+    pub count: u8,
+    /// Một con chết thì bao lâu sau con mới xuất hiện; không khai thì `respawn_secs` của spawn.
+    #[serde(default)]
+    pub respawn_secs: Option<u32>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn default_zones() -> Vec<u8> {
+    (0..DEFAULT_ZONES).collect()
+}
+
+impl MapBossDef {
+    pub fn count(&self) -> usize {
+        match self.count {
+            0 => self.zones.len(),
+            n => (n as usize).min(self.zones.len()),
+        }
+    }
+
+    pub fn max_hp(&self, cat: &Catalog) -> u32 {
+        self.hp.unwrap_or_else(|| {
+            cat.spawn(self.spawn)
+                .and_then(|s| cat.mob(s.mob))
+                .map_or(1, |m| m.hp)
+                .max(1)
+        })
+    }
+
+    pub fn respawn_ms(&self, cat: &Catalog) -> u64 {
+        let secs = self
+            .respawn_secs
+            .unwrap_or_else(|| cat.spawn(self.spawn).map_or(60, |s| s.respawn_secs));
+        secs as u64 * 1_000
+    }
+}
+
+pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
+    let mut seen = HashSet::new();
+    for b in &cat.map_bosses {
+        let at = format!("map_boss {}", b.spawn);
+        if !seen.insert(b.spawn) {
+            out.push(format!("{at}: spawn bị khai hai lần"));
+        }
+        match cat.spawn(b.spawn).and_then(|s| cat.mob(s.mob)) {
+            None => out.push(format!("{at}: spawn {} không có", b.spawn)),
+            Some(m) if !m.boss => out.push(format!("{at}: quái {} không phải boss", m.id)),
+            Some(_) => {}
+        }
+        if cat.world_boss(b.spawn).is_some() {
+            out.push(format!("{at}: spawn đã là world_boss"));
+        }
+        if b.hp == Some(0) {
+            out.push(format!("{at}: hp phải lớn hơn 0"));
+        }
+        if b.zones.is_empty() {
+            out.push(format!("{at}: zones không được trống"));
+        }
+        if b.zones.iter().any(|&z| z >= ZONES) {
+            out.push(format!("{at}: khu phải nhỏ hơn {ZONES}"));
+        }
+        if b.zones.iter().collect::<HashSet<_>>().len() != b.zones.len() {
+            out.push(format!("{at}: zones có khu trùng"));
+        }
+        if b.count as usize > b.zones.len() {
+            out.push(format!("{at}: count lớn hơn số khu của zones"));
+        }
+        if b.respawn_secs
+            .is_some_and(|s| s == 0 || s > RESPAWN_MAX_SECS)
+        {
+            out.push(format!(
+                "{at}: respawn_secs phải từ 1 tới {RESPAWN_MAX_SECS}"
+            ));
+        }
+    }
+}
+
+/// Một con boss đang đứng ở một khu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Instance {
+    /// Đổi mỗi lần xuất hiện: trận của lần trước không trừ nhầm máu con mới.
+    pub gen: u32,
+    pub hp: u32,
+    pub max_hp: u32,
+    pub fighters: HashSet<i64>,
+}
+
+#[derive(Debug, Default)]
+struct Boss {
+    live: BTreeMap<u8, Instance>,
+    /// Lúc các con đã chết xuất hiện lại (ms).
+    pending: Vec<u64>,
+    def: Option<MapBossDef>,
+}
+
+/// Thay đổi cần báo cho người chơi trong khu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Change {
+    Spawned { spawn: u32, zone: u8 },
+    Removed { spawn: u32, zone: u8 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MapJoined {
+    pub gen: u32,
+    pub hp: u32,
+    pub max_hp: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MapHit {
+    /// Phần sát thương thật sự trừ vào máu chung.
+    pub credited: u32,
+    pub hp: u32,
+    /// Nước này hạ boss.
+    pub killed: bool,
+}
+
+pub const NOT_HERE: &str = "chưa xuất hiện ở khu này";
+
+/// Mọi boss bản đồ; giữ trong một `Mutex` của server, không giữ qua `.await`.
+pub struct MapBosses {
+    bosses: HashMap<u32, Boss>,
+    next_gen: u32,
+    rng: Rng,
+}
+
+impl MapBosses {
+    pub fn new(seed: u64) -> MapBosses {
+        MapBosses {
+            bosses: HashMap::new(),
+            next_gen: 1,
+            rng: Rng::new(seed),
+        }
+    }
+
+    /// Spawn này có khai `[[map_boss]]` (bật hay tắt): tắt thì vẫn là boss bản đồ nhưng không con nào xuất hiện, không
+    /// thành quái thường đánh riêng có thưởng.
+    pub fn is_map_boss(cat: &Catalog, spawn: u32) -> bool {
+        cat.map_boss(spawn).is_some()
+    }
+
+    /// Theo cấu hình hiện tại: thêm con còn thiếu, bỏ con thừa hay ở khu không còn trong danh sách, xuất hiện lại
+    /// các con đã đến giờ. Tắt hay bỏ khỏi cấu hình thì bỏ mọi con.
+    pub fn sync(&mut self, cat: &Catalog, now: u64) -> Vec<Change> {
+        let mut out = Vec::new();
+        let wanted: HashMap<u32, &MapBossDef> = cat
+            .map_bosses
+            .iter()
+            .filter(|b| b.enabled)
+            .map(|b| (b.spawn, b))
+            .collect();
+        let gone: Vec<u32> = self
+            .bosses
+            .keys()
+            .filter(|s| !wanted.contains_key(s))
+            .copied()
+            .collect();
+        for spawn in gone {
+            if let Some(b) = self.bosses.remove(&spawn) {
+                out.extend(
+                    b.live
+                        .into_keys()
+                        .map(|zone| Change::Removed { spawn, zone }),
+                );
+            }
+        }
+        let mut spawns: Vec<u32> = wanted.keys().copied().collect();
+        spawns.sort_unstable();
+        for spawn in spawns {
+            let def = wanted[&spawn];
+            let max_hp = def.max_hp(cat);
+            let boss = self.bosses.entry(spawn).or_default();
+            if boss.def.as_ref() != Some(def) {
+                boss.def = Some(def.clone());
+            }
+            // Khu không còn trong danh sách.
+            let outside: Vec<u8> = boss
+                .live
+                .keys()
+                .filter(|z| !def.zones.contains(z))
+                .copied()
+                .collect();
+            for zone in outside {
+                boss.live.remove(&zone);
+                out.push(Change::Removed { spawn, zone });
+            }
+            let count = def.count();
+            // Thừa: bỏ lượt chờ trước, rồi con không ai đánh ở khu cao nhất.
+            while boss.live.len() + boss.pending.len() > count && !boss.pending.is_empty() {
+                let last = boss
+                    .pending
+                    .iter()
+                    .enumerate()
+                    .max_by_key(|(_, t)| **t)
+                    .map(|(i, _)| i);
+                if let Some(i) = last {
+                    boss.pending.swap_remove(i);
+                }
+            }
+            while boss.live.len() > count {
+                let idle = boss
+                    .live
+                    .iter()
+                    .rev()
+                    .find(|(_, i)| i.fighters.is_empty())
+                    .map(|(z, _)| *z)
+                    .or_else(|| boss.live.keys().next_back().copied());
+                let Some(zone) = idle else { break };
+                boss.live.remove(&zone);
+                out.push(Change::Removed { spawn, zone });
+            }
+            // Thiếu (mới bật, tăng count): xuất hiện ngay.
+            while boss.live.len() + boss.pending.len() < count {
+                boss.pending.push(now);
+            }
+            // Đến giờ: xuất hiện ở một khu còn trống của danh sách.
+            boss.pending.sort_unstable();
+            while boss.pending.first().is_some_and(|&t| t <= now) {
+                let free: Vec<u8> = def
+                    .zones
+                    .iter()
+                    .filter(|z| !boss.live.contains_key(z))
+                    .copied()
+                    .collect();
+                if free.is_empty() {
+                    break;
+                }
+                boss.pending.remove(0);
+                let zone = free[self.rng.below(free.len())];
+                let gen = self.next_gen;
+                self.next_gen = self.next_gen.wrapping_add(1).max(1);
+                boss.live.insert(
+                    zone,
+                    Instance {
+                        gen,
+                        hp: max_hp,
+                        max_hp,
+                        fighters: HashSet::new(),
+                    },
+                );
+                out.push(Change::Spawned { spawn, zone });
+            }
+        }
+        out
+    }
+
+    pub fn alive(&self, spawn: u32, zone: u8) -> Option<&Instance> {
+        self.bosses.get(&spawn)?.live.get(&zone)
+    }
+
+    /// Các khu đang có con của spawn này.
+    pub fn zones_of(&self, spawn: u32) -> Vec<u8> {
+        self.bosses
+            .get(&spawn)
+            .map_or_else(Vec::new, |b| b.live.keys().copied().collect())
+    }
+
+    pub fn join(&mut self, spawn: u32, zone: u8, id: i64) -> Result<MapJoined, &'static str> {
+        let i = self
+            .bosses
+            .get_mut(&spawn)
+            .and_then(|b| b.live.get_mut(&zone))
+            .ok_or(NOT_HERE)?;
+        i.fighters.insert(id);
+        Ok(MapJoined {
+            gen: i.gen,
+            hp: i.hp,
+            max_hp: i.max_hp,
+        })
+    }
+
+    /// Máu chung của con `gen`; `None` khi con đó đã chết hay biến mất.
+    pub fn hp_of(&self, spawn: u32, zone: u8, gen: u32) -> Option<u32> {
+        self.alive(spawn, zone)
+            .filter(|i| i.gen == gen)
+            .map(|i| i.hp)
+    }
+
+    /// Trừ `amount` vào máu chung. Hạ boss thì con đó biến mất và hẹn giờ con mới.
+    pub fn hit(
+        &mut self,
+        cat: &Catalog,
+        spawn: u32,
+        zone: u8,
+        gen: u32,
+        amount: u64,
+        now: u64,
+    ) -> Option<MapHit> {
+        let boss = self.bosses.get_mut(&spawn)?;
+        let i = boss.live.get_mut(&zone).filter(|i| i.gen == gen)?;
+        let credited = amount.min(i.hp as u64) as u32;
+        i.hp -= credited;
+        let hit = MapHit {
+            credited,
+            hp: i.hp,
+            killed: i.hp == 0,
+        };
+        if hit.killed {
+            boss.live.remove(&zone);
+            let respawn = cat.map_boss(spawn).map_or(60_000, |d| d.respawn_ms(cat));
+            boss.pending.push(now + respawn);
+        }
+        Some(hit)
+    }
+
+    pub fn leave(&mut self, spawn: u32, zone: u8, gen: u32, id: i64) {
+        if let Some(i) = self
+            .bosses
+            .get_mut(&spawn)
+            .and_then(|b| b.live.get_mut(&zone))
+            .filter(|i| i.gen == gen)
+        {
+            i.fighters.remove(&id);
+        }
+    }
+
+    /// Lúc con kế tiếp xuất hiện (ms), cho admin và lời báo.
+    pub fn next_spawn(&self, spawn: u32) -> Option<u64> {
+        self.bosses.get(&spawn)?.pending.iter().min().copied()
+    }
+}
+
+#[cfg(test)]
+mod tests;

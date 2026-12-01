@@ -38,6 +38,8 @@ pub struct Shared {
     pub presence: Arc<Presence>,
     pub limits: Arc<Guard>,
     pub bosses: Arc<crate::tasks::boss::Bosses>,
+    /// Boss bản đồ máu chung (`[[map_boss]]`); `tasks::map_boss` đồng bộ theo cấu hình đang chạy.
+    pub map_bosses: Arc<std::sync::Mutex<game_core::boss::MapBosses>>,
     pub ground: Arc<game_core::ground::Ground>,
     /// Sự kiện đổi được lúc chạy (% Xu khóa rơi); mặc định theo `[ground]` của world.toml.
     pub events: Arc<crate::events::Events>,
@@ -62,6 +64,7 @@ impl Shared {
                 &catalog,
                 inventory::now_ms(),
             )),
+            map_bosses: crate::tasks::map_boss::fresh(&catalog),
             ground: Arc::new(game_core::ground::Ground::new(catalog.ground.clone())),
             events: Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent)),
             store,
@@ -137,6 +140,7 @@ impl Shared {
             &catalog,
             inventory::now_ms(),
         ));
+        self.map_bosses = crate::tasks::map_boss::fresh(&catalog);
         self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
         self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent));
         self.catalog = Arc::new(crate::CatalogCell::new(catalog));
@@ -175,6 +179,8 @@ pub(crate) struct Fight {
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     pub(crate) deadline: Option<Instant>,
     pub(crate) boss: Option<u32>,
+    /// Boss bản đồ máu chung: lần xuất hiện (`Instance::gen`) của con đang đánh ở khu `zone`.
+    pub(crate) map_boss: Option<u32>,
     /// Khu của con quái (thả đúng bản của khu đó).
     pub(crate) zone: u8,
     /// Lúc vào trận (lịch sử trận).

@@ -5,8 +5,10 @@ use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
 mod config;
+mod map;
 
 pub use config::*;
+pub use map::*;
 
 use crate::data::Catalog;
 use crate::items::Grant;

@@ -2,7 +2,7 @@
 
 Thay mục "Boss nhiều người" của README cũ. Luật thuần ở `crates/core/src/boss/` (thời gian truyền vào bằng ms Unix để test được), đồng hồ ở `crates/server/src/tasks/boss.rs`, trận ở `crates/server/src/handlers/fight/boss.rs`, gói ở `crates/server/src/packets/boss/`.
 
-Mẫu là **Bạch Hổ Thống Lĩnh** của game gốc ([17-bach-ho](../../../docs/app/events/17-bach-ho.md)): mỗi tối một phiên, mọi người cùng đánh vào **một thanh máu**, mỗi người vẫn đánh trận match-3 một mình với boss. Boss `boss = true` bình thường không đổi gì: vẫn một người một con.
+Mẫu là **Bạch Hổ Thống Lĩnh** của game gốc ([17-bach-ho](../../../docs/app/events/17-bach-ho.md)): mỗi tối một phiên, mọi người cùng đánh vào **một thanh máu**, mỗi người vẫn đánh trận match-3 một mình với boss. Boss `boss = true` không khai `[[map_boss]]` vẫn một người một con; có khai thì là [boss bản đồ máu chung](#boss-bản-đồ).
 
 Nhãn: [Đo] đo trên game gốc, [Cẩm nang] theo Cẩm nang trong game, [Suy luận], [Đoán] chưa đo, [Chưa rõ].
 
@@ -62,6 +62,37 @@ Ai đã vào đánh trong phiên (kể cả đã thua, đang chờ) nhận BossH
 Đồng hồ mở phiên đúng giờ, tẩu thoát khi hết giờ, phát máu đang chờ, gửi thư quà. Trạng thái boss (phiên, máu, sát thương từng người) chỉ ở bộ nhớ: tắt server giữa phiên thì phiên đó mất (game gốc cũng chỉ có một phiên mỗi tối); có lịch thì chạy lại trong giờ là mở phiên mới đầy máu tới hết giờ. Quà chỉ ở bộ nhớ từ lúc boss chết tới nhịp đồng hồ sau (≤ 100 ms) và trong lúc chờ thử lại khi database lỗi: tắt server đúng lúc đó thì mất quà của phiên đó; thư đã gửi thì nằm trong database.
 
 Kết nối giữ phiên boss đã vào đánh (kênh `watch` của boss): vòng chính chờ cả kênh này, nên boss chết thì trận đang đánh kết thúc ngay dù người đó đang chờ tới lượt. Khoá của boss có thể giữ khi đẩy gói vào kênh của người khác (để máu đi đúng thứ tự); `presence` không lấy khoá của boss.
+
+## Boss bản đồ
+
+Boss `boss = true` có khai trong `[[map_boss]]` (luật ở `crates/core/src/boss/map.rs`, đồng hồ `crates/server/src/tasks/map_boss.rs`) là **boss máu chung**: mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng một thanh máu. Boss không khai thì vẫn như quái thường (một người một con, mỗi trận đầy máu).
+
+Game gốc: máu boss giữ lại giữa các trận (Thủ Lĩnh Sơn Tặc 5.000 → 4.637 → 4.453 qua hai trận) và server báo "BOSS … đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4, 08-server-map-zone]. Máu chung giữa nhiều người, máu riêng từng khu hay chung cả bản đồ, thời gian xuất hiện lại: [Chưa đo].
+
+```toml
+[[map_boss]]
+spawn = 34            # [[spawn]] của con boss (quái boss = true, không phải world_boss)
+enabled = true        # false: mọi con biến mất, không đánh được; bật lại thì ra đủ con
+zones = [0, 1, 2]     # khu được xuất hiện; không khai: khu 0–9
+count = 2             # số con sống cùng lúc, mỗi con một khu khác nhau; 0 / không khai: mọi khu của zones
+hp = 5000             # máu chung mỗi con; không khai: hp của quái
+respawn_secs = 600    # một con chết thì bao lâu sau con mới ra; không khai: respawn_secs của spawn
+```
+
+Lúc khởi động server kiểm: spawn có thật, quái là boss, không trùng `[[world_boss]]`, không khai hai lần, `zones` không trống, khu < 100 và không trùng, `count` ≤ số khu, `hp` > 0, `respawn_secs` 1–604.800.
+
+| Luật | Server [project, trừ chỗ ghi Đo] |
+|---|---|
+| Xuất hiện | Bật lên (hay khởi động) thì ra ngay `count` con, mỗi con một khu ngẫu nhiên còn trống trong `zones`. Một con chết thì sau `respawn_secs` một con mới ra ở một khu còn trống. Lời báo kênh hệ thống "BOSS <tên> đang ở <map>: khu a, b" (câu như `s2c/45` của game gốc, ở đây báo lúc xuất hiện); lúc khởi động server thì không báo (chưa ai vào game) |
+| Gói Mobs | Boss có con ở khu đó: trạng thái 0 (đánh được, nhiều người cùng lúc); không có: 2 (như chưa hồi sinh) |
+| Thách đấu | Không ai giữ riêng con boss. Khu không có con: "<tên> chưa xuất hiện ở khu này" |
+| Máu | Máu trong trận đặt bằng máu chung trước mỗi lượt; mỗi nước trừ phần sát thương vừa gây vào máu chung (quá máu còn lại thì chỉ tính phần còn lại). Tim, kỹ năng hồi máu của boss không hồi máu chung |
+| Hạ boss | Người kết liễu thắng với thưởng thường của quái (EXP, Xu, đồ rơi), kể cả khi mất kết nối ngay sau nước kết liễu. Người khác đang đánh con đó thắng ở lượt kế tiếp (hay khi hết giờ lượt, hay khi bị quái đánh gục trong lúc con boss đã chết), **không thưởng**, vẫn tính nhiệm vụ "Đánh bại", nhiệm vụ ngày "Tiêu diệt Boss" và bước "Gây N sát thương". Con boss biến mất khỏi khu (gói Mobs mới cho người trong khu) |
+| Thua, bỏ chạy, mất kết nối | Như đánh boss: không mất EXP; sát thương đã trừ vẫn giữ |
+| Đổi cấu hình lúc chạy | Đồng hồ đồng bộ mỗi 0,5 s với dữ liệu đang chạy: bớt `count` thì bỏ con không ai đánh trước; bỏ khu khỏi `zones` thì con ở khu đó biến mất; `hp` mới áp cho con xuất hiện sau; `enabled = false` thì mọi con biến mất (người đang đánh thắng không thưởng ở lượt kế tiếp), quái vẫn coi là boss bản đồ nên trạng thái 2 và không đánh được; bỏ hẳn khỏi bảng thì mọi con biến mất và spawn đó thành quái thường đánh riêng như trước khi có `[[map_boss]]` |
+| Bộ nhớ | Máu, con nào ở khu nào chỉ ở bộ nhớ: khởi động lại thì ra lại đủ con đầy máu |
+
+`data/world.toml` khai cả 13 boss bản đồ (Thủ Lĩnh Sơn Tặc … Lôi Tướng) với mặc định. Trang quản trị: [kế hoạch](../../../docs/remake/admin-config-plan.md#boss-bản-đồ-làm-sau).
 
 ## Chưa có
 

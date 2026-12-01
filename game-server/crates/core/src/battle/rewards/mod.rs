@@ -73,7 +73,8 @@ pub fn apply_result_with(
         quests::battle_over(cat, p, mob.id, b.dealt, false, out);
         return r;
     }
-    if world {
+    // Boss bản đồ người khác hạ: thắng, tính nhiệm vụ, không EXP, Xu (docs/rules/boss.md#boss-bản-đồ).
+    if world || b.no_reward {
         quests::battle_over(cat, p, mob.id, b.dealt, true, out);
         crate::daily::battle_won(cat, p, mob, false, out);
         return r;

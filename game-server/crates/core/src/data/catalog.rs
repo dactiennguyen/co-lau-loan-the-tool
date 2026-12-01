@@ -45,6 +45,9 @@ pub struct Catalog {
     pub daily: crate::daily::DailyRules,
     #[serde(default, rename = "world_boss")]
     pub world_bosses: Vec<crate::boss::WorldBossDef>,
+    /// Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ).
+    #[serde(default, rename = "map_boss")]
+    pub map_bosses: Vec<crate::boss::MapBossDef>,
     #[serde(default)]
     pub ground: crate::ground::GroundRules,
     #[serde(default, rename = "drop_band")]
@@ -185,6 +188,10 @@ impl Catalog {
         self.world_bosses.iter().find(|b| b.spawn == spawn)
     }
 
+    pub fn map_boss(&self, spawn: u32) -> Option<&crate::boss::MapBossDef> {
+        self.map_bosses.iter().find(|b| b.spawn == spawn)
+    }
+
     pub fn spawn(&self, id: u32) -> Option<&SpawnDef> {
         self.spawns.iter().find(|s| s.id == id)
     }
@@ -223,6 +230,7 @@ impl Catalog {
         check_quests(self, &mut out);
         crate::daily::problems(self, &mut out);
         crate::boss::problems(self, &mut out);
+        crate::boss::map_problems(self, &mut out);
         crate::ground::problems(self, &mut out);
         crate::shops::problems(self, &mut out);
         crate::smith::problems(self, &mut out);

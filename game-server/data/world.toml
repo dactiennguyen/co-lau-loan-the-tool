@@ -9536,3 +9536,47 @@ stat = "crit"
 add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]
 
 # ---- Chỉ số riêng từng món: hết ----
+
+# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng một
+# thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
+# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
+# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].
+# Tắt một con: enabled = false. Đổi khu: zones = [...]; số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs.
+[[map_boss]]
+spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
+
+[[map_boss]]
+spawn = 67    # Hào Trưởng phía Bắc
+
+[[map_boss]]
+spawn = 66    # Hào Trưởng phía Nam
+
+[[map_boss]]
+spawn = 99    # Tướng Xích Vũ
+
+[[map_boss]]
+spawn = 130   # Tướng Thiết Hổ
+
+[[map_boss]]
+spawn = 157   # Tướng Hùng Liệt
+
+[[map_boss]]
+spawn = 193   # Tướng Thiết Kích
+
+[[map_boss]]
+spawn = 230   # Tướng Trấn Vũ
+
+[[map_boss]]
+spawn = 266   # Tướng Vũ Kình
+
+[[map_boss]]
+spawn = 334   # Tướng Nham Hổ
+
+[[map_boss]]
+spawn = 374   # Đàm Xuyên
+
+[[map_boss]]
+spawn = 453   # Thạch Khôi
+
+[[map_boss]]
+spawn = 411   # Lôi Tướng

@@ -302,6 +302,8 @@ pub struct Battle {
     pub casts: u32,
     pub mob_actions: u32,
     pub result: Option<BattleResult>,
+    /// Thắng mà không có thưởng của trận (boss bản đồ máu chung bị người khác hạ): vẫn tính nhiệm vụ.
+    pub no_reward: bool,
 }
 
 impl Battle {
@@ -322,6 +324,7 @@ impl Battle {
             casts: 0,
             mob_actions: 0,
             result: None,
+            no_reward: false,
         }
     }
 

@@ -9,6 +9,7 @@ use crate::prelude::*;
 
 pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()> {
     tokio::spawn(crate::tasks::boss::run(shared.clone()));
+    tokio::spawn(crate::tasks::map_boss::run(shared.clone()));
     tokio::spawn(crate::tasks::ground::run(shared.clone()));
     tokio::spawn(crate::tasks::market::run(shared.clone()));
     tokio::spawn(crate::tasks::events::run(shared.clone()));
