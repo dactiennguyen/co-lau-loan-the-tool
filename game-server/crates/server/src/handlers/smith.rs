@@ -155,14 +155,26 @@ where
         return fail(w, "Gói Đổi lượng sai bố cục").await;
     }
     if op == c2s::LUONG_EXCHANGE {
-        if stale(shared, conn) {
+        let Some(seen) = seen(shared, conn) else {
             notice(w, SHOP_STALE).await?;
             return luong_menu(w, shared, conn, peer, npc).await;
-        }
-        return plain(w, shared, conn, peer, |cat, p, out| {
+        };
+        let mut changed = false;
+        let r = act(w, shared, conn, peer, |cat, p, out| {
+            // Admin đổi xen giữa lúc kiểm và lúc đổi: không đổi theo tỉ giá chưa thấy.
+            if cat.luong_exchange != seen.luong_exchange {
+                changed = true;
+                return Err(SHOP_STALE.into());
+            }
             shops::exchange(cat, p, npc, option, out)
         })
-        .await;
+        .await?;
+        if let Some((p, out)) = r {
+            send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        } else if changed {
+            luong_menu(w, shared, conn, peer, npc).await?;
+        }
+        return Ok(());
     }
     luong_menu(w, shared, conn, peer, npc).await
 }
@@ -171,8 +183,11 @@ where
 /// mà người chơi chưa thấy).
 pub(crate) const SHOP_STALE: &str = "Cửa hàng vừa cập nhật, hãy mở lại";
 
-fn stale(shared: &Shared, conn: &Conn) -> bool {
-    conn.shop_version != 0 && conn.shop_version != shared.catalog.shop_version()
+/// Bản dữ liệu ứng với cửa hàng client đang thấy; `None` khi admin đã đổi cửa hàng hay Đổi Lượng sau lúc client mở.
+/// Chưa mở lần nào (0) thì lấy bản đang chạy.
+fn seen(shared: &Shared, conn: &Conn) -> Option<Arc<Catalog>> {
+    let (cat, version) = shared.catalog.load_versioned();
+    (conn.shop_version == 0 || conn.shop_version == version).then_some(cat)
 }
 
 async fn luong_menu<W>(
@@ -185,15 +200,16 @@ async fn luong_menu<W>(
 where
     W: AsyncWrite + Unpin,
 {
-    let version = shared.catalog.shop_version();
+    // Menu và phiên bản lấy từ cùng một bản dữ liệu (`load_versioned`).
+    let (snap, version) = shared.catalog.load_versioned();
     let mut menu = None;
-    act(w, shared, conn, peer, |cat, p, _| {
-        menu = Some(shops::exchange_menu(cat, p, npc)?);
+    act(w, shared, conn, peer, |_, p, _| {
+        menu = Some(shops::exchange_menu(&snap, p, npc)?);
         Ok(())
     })
     .await?;
     if let Some(m) = menu {
-        send(w, s2c::LUONG_MENU, &luong_menu_body(&shared.cat(), npc, &m)).await?;
+        send(w, s2c::LUONG_MENU, &luong_menu_body(&snap, npc, &m)).await?;
         conn.shop_version = version;
     }
     Ok(())
@@ -219,10 +235,10 @@ where
         if !rd.done() {
             return fail(w, "Gói Buy sai bố cục").await;
         }
-        if stale(shared, conn) {
+        let Some(seen) = seen(shared, conn) else {
             notice(w, SHOP_STALE).await?;
             return open_shop(w, shared, conn, peer, npc).await;
-        }
+        };
         let req = shops::BuyRequest {
             npc,
             shop: shop_id,
@@ -235,10 +251,22 @@ where
         } else {
             0
         };
-        return plain(w, shared, conn, peer, |cat, p, out| {
+        let mut changed = false;
+        let r = act(w, shared, conn, peer, |cat, p, out| {
+            // Admin đổi xen giữa lúc kiểm và lúc mua: không mua theo giá chưa thấy.
+            if cat.shops != seen.shops {
+                changed = true;
+                return Err(SHOP_STALE.into());
+            }
             shops::buy(cat, p, req, gear_roll, out)
         })
-        .await;
+        .await?;
+        if let Some((p, out)) = r {
+            send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        } else if changed {
+            open_shop(w, shared, conn, peer, npc).await?;
+        }
+        return Ok(());
     }
     let Some(npc) = rd.u32().filter(|_| rd.done()) else {
         return fail(w, "Gói OpenShop sai bố cục").await;
@@ -256,16 +284,16 @@ async fn open_shop<W>(
 where
     W: AsyncWrite + Unpin,
 {
-    // Đọc phiên bản trước bản dữ liệu: đổi xen giữa thì lần mua sau bị từ chối, không bao giờ mua theo bản chưa thấy.
-    let version = shared.catalog.shop_version();
+    // Gói Shop và phiên bản lấy từ cùng một bản dữ liệu (`load_versioned`); Buy sau đó so cửa hàng với bản này.
+    let (snap, version) = shared.catalog.load_versioned();
     let mut found = None;
-    act(w, shared, conn, peer, |cat, p, _| {
-        found = Some(inventory::shop_near(cat, p, npc)?.id);
+    act(w, shared, conn, peer, |_, p, _| {
+        found = Some(inventory::shop_near(&snap, p, npc)?.id);
         Ok(())
     })
     .await?;
     if let Some(id) = found {
-        send(w, s2c::SHOP, &shop_body(&shared.cat(), id)).await?;
+        send(w, s2c::SHOP, &shop_body(&snap, id)).await?;
         conn.shop_version = version;
     }
     Ok(())

@@ -23,7 +23,7 @@ import { AdminEventsService } from '@/services/adminEvents.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatPercent } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
-import { BRAND } from '@/theme'
+import { BRAND, chartProps } from '@/theme'
 import type { SimReq, SimRun } from '@/types'
 
 interface Values {
@@ -166,7 +166,7 @@ export function SimPage() {
                 )}
                 <Row gutter={[16, 16]}>
                   {[
-                    ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? '#3f8600' : last.winRate < 0.5 ? '#c0392b' : undefined],
+                    ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? BRAND.primary : last.winRate < 0.5 ? BRAND.error : undefined],
                     ['Lượt mỗi trận', last.avgPlayerTurns.toFixed(1)],
                     ['ST/lượt (mình)', last.avgPlayerDamage.toFixed(1)],
                     ['ST/lượt (quái)', last.avgMobDamage.toFixed(1)],
@@ -193,10 +193,10 @@ export function SimPage() {
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={[...history].reverse().map((r) => ({ name: `#${r.n}`, win: Math.round(r.winRate * 1000) / 10 }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#eee6da" />
-                <XAxis dataKey="name" />
-                <YAxis unit="%" domain={[0, 100]} />
-                <RTooltip formatter={(v) => [`${v}%`, 'Thắng']} />
+                <CartesianGrid {...chartProps.grid} />
+                <XAxis dataKey="name" {...chartProps.axis} />
+                <YAxis unit="%" domain={[0, 100]} {...chartProps.axis} />
+                <RTooltip {...chartProps.tooltip} formatter={(v) => [`${v}%`, 'Thắng']} />
                 <Bar dataKey="win" fill={BRAND.primary} isAnimationActive={false} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

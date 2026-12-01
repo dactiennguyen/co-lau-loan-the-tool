@@ -6,6 +6,7 @@ use sqlx::{PgConnection, Row};
 mod admin;
 mod config;
 mod friends;
+mod history;
 mod mail;
 mod market;
 mod ranking;

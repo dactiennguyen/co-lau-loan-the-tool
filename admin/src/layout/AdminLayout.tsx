@@ -4,6 +4,7 @@ import { App, Avatar, Badge, Dropdown, Grid, Layout, Menu, Space, Tag, Typograph
 import {
   AppstoreOutlined,
   AuditOutlined,
+  BarChartOutlined,
   BugOutlined,
   CalendarOutlined,
   ExperimentOutlined,
@@ -22,6 +23,7 @@ import { useStatus } from '@/hooks/useStatusQueries'
 import { useAuthStore } from '@/store/authStore'
 import { env } from '@/config/env'
 import { formatCount, formatUptime } from '@/lib/format'
+import { BRAND } from '@/theme'
 
 const { Sider, Header, Content } = Layout
 
@@ -64,7 +66,10 @@ const MENU_ITEMS = [
   {
     type: 'group' as const,
     label: 'Nhật ký',
-    children: [{ key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' }],
+    children: [
+      { key: '/stats/drops', icon: <BarChartOutlined />, label: 'Thống kê rơi' },
+      { key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' },
+    ],
   },
 ]
 
@@ -82,6 +87,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/sim': 'Mô phỏng trận',
   '/drops': 'Đồ rơi',
   '/shops': 'Cửa hàng',
+  '/stats/drops': 'Thống kê rơi',
   '/audit-logs': 'Lịch sử thao tác',
 }
 
@@ -120,18 +126,33 @@ export function AdminLayout() {
         onCollapse={setCollapsed}
         breakpoint="lg"
         collapsedWidth={screens.sm ? 80 : 0}
-        width={232}
+        width={224}
+        style={{ borderRight: `1px solid ${BRAND.border}` }}
       >
-        <div style={{ height: 60, display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px' }}>
-          <Avatar shape="square" size={32} style={{ background: '#b07d2b', fontWeight: 700, flex: 'none' }}>
+        <div
+          style={{
+            height: 56,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '0 18px',
+            borderBottom: `1px solid ${BRAND.border}`,
+            marginBottom: 8,
+          }}
+        >
+          <Avatar
+            shape="square"
+            size={30}
+            style={{ background: BRAND.primary, color: BRAND.onPrimary, fontWeight: 600, flex: 'none', borderRadius: 6 }}
+          >
             CL
           </Avatar>
           {!collapsed && (
-            <div style={{ lineHeight: 1.15 }}>
-              <Typography.Text strong style={{ color: '#fff', fontSize: 15 }}>
+            <div style={{ lineHeight: 1.2, minWidth: 0 }}>
+              <Typography.Text strong style={{ color: BRAND.text, fontSize: 14 }}>
                 CLLT Admin
               </Typography.Text>
-              <div style={{ color: '#a8987f', fontSize: 11 }}>game-server{env.sample ? ' · dữ liệu mẫu' : ''}</div>
+              <div style={{ color: BRAND.textMuted, fontSize: 11 }}>game-server{env.sample ? ' · dữ liệu mẫu' : ''}</div>
             </div>
           )}
         </div>
@@ -154,14 +175,14 @@ export function AdminLayout() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 16,
-            borderBottom: '1px solid #e8e1d6',
+            borderBottom: `1px solid ${BRAND.border}`,
             position: 'sticky',
             top: 0,
             zIndex: 10,
           }}
         >
           <Space size={16} style={{ minWidth: 0 }}>
-            <Typography.Title level={4} style={{ margin: 0, whiteSpace: 'nowrap' }}>
+            <Typography.Title level={5} style={{ margin: 0, whiteSpace: 'nowrap', fontWeight: 600 }}>
               {location.pathname.startsWith('/players/') ? 'Một người chơi' : (PAGE_TITLES[selectedKey] ?? 'Tổng quan')}
             </Typography.Title>
             {screens.md &&
@@ -178,25 +199,25 @@ export function AdminLayout() {
           <Dropdown
             menu={{
               items: [
-                { key: 'actor', label: <span style={{ color: '#7b7268' }}>{session?.actor}</span>, disabled: true },
+                { key: 'actor', label: <span style={{ color: BRAND.textMuted }}>{session?.actor}</span>, disabled: true },
                 { type: 'divider' },
                 { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: logout },
               ],
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', flex: 'none' }}>
-              <Avatar icon={<UserOutlined />} style={{ background: '#2a211b' }} />
+              <Avatar icon={<UserOutlined />} style={{ background: BRAND.muted, color: BRAND.textSoft }} />
               {screens.sm && (
                 <div style={{ lineHeight: 1.2 }}>
                   <div style={{ fontWeight: 600 }}>Quản trị viên</div>
-                  <div style={{ fontSize: 12, color: '#7b7268' }}>phiên 8 giờ</div>
+                  <div style={{ fontSize: 12, color: BRAND.textMuted }}>phiên 8 giờ</div>
                 </div>
               )}
             </div>
           </Dropdown>
         </Header>
 
-        <Content style={{ margin: screens.md ? 24 : 12, minWidth: 0 }}>
+        <Content style={{ margin: screens.md ? 20 : 12, minWidth: 0 }}>
           <Outlet />
         </Content>
       </Layout>

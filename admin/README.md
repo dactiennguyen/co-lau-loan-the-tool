@@ -45,7 +45,7 @@ Từ máy khác: `ssh -L 7780:127.0.0.1:7780 <máy chủ>`, rồi mở `http://1
 ```
 src/
   main.tsx               QueryClientProvider, ConfigProvider (theme, locale vi_VN), antd App, RouterProvider
-  theme.ts               BRAND (vàng đồng, nền giấy, thanh bên nâu mực) và token antd cho từng component
+  theme.ts               kiểu Data-Dense Dashboard nền tối: BRAND (slate, xanh lá cho hành động chính), CHART (màu dữ liệu), chartProps (recharts), token antd (darkAlgorithm) cho từng component
   routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore
   layout/AdminLayout.tsx Sider + Menu tối theo nhóm, Header (tên trang, số online, dropdown Đăng xuất)
   api/http.ts            axios: baseURL /api/v1/admin, withCredentials (cookie phiên), X-Admin: 1 cho request ghi, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, 401 → về /login
@@ -59,9 +59,11 @@ src/
   types/index.ts         kiểu TS khớp JSON của API (camelCase, cùng tên với schema trong admin-openapi.json)
 ```
 
-Khác ola: đăng nhập bằng một token quản trị (server chưa có tài khoản admin), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host vì CSP của cổng admin chỉ cho `'self'`.
+Khác ola: đăng nhập bằng một token quản trị (server chưa có tài khoản admin), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
 
-Màn cấu hình (Đồ rơi, Cửa hàng) sửa một **bản nháp** trong trình duyệt (`hooks/useConfigDraft.ts`); thanh `components/config/ConfigBar.tsx` có Kiểm tra (gửi `dryRun=true`, xem khác biệt từng ô, lỗi, cảnh báo), Áp dụng (có ghi chú, gửi `version` để server báo 409 khi có người vừa sửa), Bỏ nháp, Về mặc định, Lịch sử (quay lại bản cũ). Còn nháp mà rời trang thì hỏi lại. Màn Sự kiện sửa mức gốc (Xu khóa, EXP, tỉ lệ rơi) và lịch; ô "Đang áp dụng" là số lớn nhất của mức gốc và các sự kiện trong giờ.
+Giao diện: kiểu "Data-Dense Dashboard" nền tối chọn bằng skill ui-ux-pro-max (bảng màu slate `#0F172A`/`#1B2336`, xanh lá `#22C55E` cho hành động chính và trạng thái tốt, chữ Fira Sans, số và mã Fira Code qua lớp `.num`). Mọi màu lấy từ `theme.ts` (`BRAND`, `CHART`), không viết mã màu trong component; chữ trên nền xanh lá là `BRAND.onPrimary` (chữ trắng không đủ tương phản). Bảng dày (ô 8×12 px), thẻ chỉ số `.kpi` trong `index.css`, viền mảnh thay bóng đổ, tôn trọng `prefers-reduced-motion`.
+
+Màn cấu hình (Đồ rơi, Cửa hàng) sửa một **bản nháp** trong trình duyệt (`hooks/useConfigDraft.ts`); thanh `components/config/ConfigBar.tsx` có Kiểm tra (gửi `dryRun=true`, xem khác biệt từng ô, lỗi, cảnh báo), Áp dụng (có ghi chú, gửi `version` để server báo 409 khi có người vừa sửa), Bỏ nháp, Về mặc định, Lịch sử (quay lại bản cũ), Xuất TOML (các mục đang khác world.toml, chép hay tải file). Còn nháp mà rời trang thì hỏi lại. Màn Đồ rơi có biểu đồ kỳ vọng mỗi trận theo cấp quái (đang chạy và bản nháp); Cửa hàng kéo dòng (hay phím mũi tên ở tay nắm) để đổi thứ tự, ô giữ nguyên. Màn Sự kiện sửa mức gốc (Xu khóa, EXP, tỉ lệ rơi) và lịch; ô "Đang áp dụng" là số lớn nhất của mức gốc và các sự kiện trong giờ.
 
 Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với ai; gửi thư cho tất cả phải gõ lại số người nhận. Kết quả và lỗi hiện bằng `message` (câu `error` từ server). Tổng quan, Boss và đầu trang tự làm mới mỗi 5 giây.
 
@@ -72,16 +74,17 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Đăng nhập | `/login` | `POST /auth/login`, `GET /auth/me` |
 | Tổng quan | `/` | `GET /dashboard/overview`, `GET /maps` |
 | Người chơi | `/players` | `GET /players?q=&limit=&offset=` |
-| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps` |
+| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps`; tab Lịch sử: `GET /players/{id}/battles`, `GET /players/{id}/items?source=&item=`, `GET /history/sources` |
 | Nhiệm vụ kẹt | `/quests/stuck` | `GET /quests/stuck` |
 | Gửi thư | `/mail` | `POST /mails`, `GET /players`, `GET /items?q=` |
 | Thông báo | `/announce` | `POST /announcements` |
 | Chợ trời | `/market` | `GET /market/listings?limit=&offset=`, `POST /market/listings/{id}/remove` |
 | Boss | `/bosses` | `GET /bosses`, `POST /bosses/{spawn}/start` |
 | Sự kiện và dữ liệu | `/events` | `GET /events`, `PUT /events`, `POST /events/schedule`, `PUT`, `DELETE /events/schedule/{id}`, `POST /world/validate` |
-| Đồ rơi | `/drops` | `GET`, `PUT`, `DELETE /config/{drop_bands, mob_drops, drop_quality}`, `GET /config/{key}/history`, `POST /config/{key}/restore/{id}`, `GET /config/drops/mobs`, `GET`, `POST /config/drops/preview`, `GET /items?ids=`, `GET /items?q=` |
+| Đồ rơi | `/drops` | `GET`, `PUT`, `DELETE /config/{drop_bands, mob_drops, drop_quality}`, `GET /config/{key}/history`, `POST /config/{key}/restore/{id}`, `GET /config/drops/mobs`, `GET`, `POST /config/drops/preview`, `POST /config/drops/curve`, `GET /config/export`, `GET /items?ids=`, `GET /items?q=` |
 | Cửa hàng | `/shops` | như Đồ rơi với `shops`, `luong_exchange`; `GET /config/shops/npcs` |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
+| Thống kê rơi | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử thao tác | `/audit-logs` | `GET /logs?limit=&offset=` |
 | (đầu trang) | | `GET /dashboard/overview` mỗi 5 giây, `POST /auth/logout` |
 

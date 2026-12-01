@@ -3,6 +3,7 @@
 mod admin;
 mod config;
 mod friends;
+mod history;
 mod mail;
 mod market;
 mod ranking;
@@ -23,6 +24,8 @@ pub struct MemoryStore {
     /// Hòm thư, Chợ trời (`mail.rs`, `market.rs`). Thứ tự khoá: `inner` (trong `update_player`) → `market` → `mail`.
     pub(crate) mail: Mutex<mail::MemoryMail>,
     pub(crate) market: Mutex<market::MemoryMarket>,
+    /// Lịch sử trận và đồ (`history.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) history: Mutex<history::MemoryHistory>,
 }
 
 #[derive(Default)]

@@ -9,6 +9,7 @@ mod config;
 mod drops;
 mod error;
 mod events;
+mod history;
 mod server_events;
 mod shops;
 mod view;
@@ -225,6 +226,12 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(drops::mobs))
         .routes(routes!(drops::preview, drops::preview_draft))
         .routes(routes!(shops::npcs))
+        .routes(routes!(drops::curve))
+        .routes(routes!(history::battles))
+        .routes(routes!(history::items))
+        .routes(routes!(history::sources))
+        .routes(routes!(history::drop_stats))
+        .routes(routes!(history::export))
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));
     let (router, mut spec) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(auth::login))

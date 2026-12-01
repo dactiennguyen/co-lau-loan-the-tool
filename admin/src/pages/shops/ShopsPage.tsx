@@ -20,7 +20,7 @@ import {
   Tree,
   Typography,
 } from 'antd'
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, HolderOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
@@ -136,6 +136,16 @@ function ShopEditor({
     for (const r of shop.rows) (seen.has(r.slot) ? dup : seen).add(r.slot)
     return dup
   }, [shop.rows])
+  const [dragFrom, setDragFrom] = useState<number | null>(null)
+  const [dragOver, setDragOver] = useState<number | null>(null)
+  // Kéo dòng `from` tới chỗ `to`: gói Shop gửi dòng theo thứ tự này; ô (số gửi khi mua, lấy từ game gốc) giữ nguyên.
+  const move = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= shop.rows.length) return
+    set((s) => {
+      const [row] = s.rows.splice(from, 1)
+      s.rows.splice(to, 0, row)
+    })
+  }
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
@@ -187,7 +197,51 @@ function ShopEditor({
         dataSource={keyed(shop.rows)}
         scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Cửa hàng phải có ít nhất một dòng hàng' }}
+        onRow={(_, i) => ({
+          onDragOver: (e) => {
+            if (dragFrom == null || i == null) return
+            e.preventDefault()
+            if (dragOver !== i) setDragOver(i)
+          },
+          onDrop: (e) => {
+            e.preventDefault()
+            if (dragFrom != null && i != null) move(dragFrom, i)
+            setDragFrom(null)
+            setDragOver(null)
+          },
+          className: i === dragFrom ? 'dragging' : i === dragOver && dragFrom != null ? 'drop-target' : undefined,
+        })}
         columns={[
+          {
+            title: '',
+            width: 36,
+            render: (_, r, i) => (
+              <span
+                className="drag-handle"
+                role="button"
+                tabIndex={0}
+                draggable
+                aria-label={`Kéo để đổi thứ tự dòng ô ${r.slot}; phím mũi tên lên, xuống cũng được`}
+                title="Kéo để đổi thứ tự (mũi tên lên, xuống)"
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'move'
+                  setDragFrom(i)
+                }}
+                onDragEnd={() => {
+                  setDragFrom(null)
+                  setDragOver(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault()
+                    move(i, e.key === 'ArrowUp' ? i - 1 : i + 1)
+                  }
+                }}
+              >
+                <HolderOutlined />
+              </span>
+            ),
+          },
           {
             title: 'Ô',
             width: 76,
@@ -281,8 +335,9 @@ function ShopEditor({
       </Button>
       {dupSlots.size > 0 && <Alert type="error" showIcon title={`Ô trùng: ${[...dupSlots].join(', ')}`} />}
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Ô là số gửi khi mua (không phải mã món); giữ nguyên ô của món cũ để người chơi đang mở cửa hàng không mua nhầm. Đổi giá lúc
-        người chơi đang mở cửa hàng thì lần mua đó bị từ chối và họ nhận cửa hàng mới.
+        Ô là số gửi khi mua (không phải mã món), lấy từ game gốc; giữ nguyên ô của món cũ. Kéo dòng (hay phím mũi tên ở tay
+        nắm) để đổi thứ tự hiện trong cửa hàng, ô không đổi. Đổi cửa hàng lúc người chơi đang mở thì lần mua đó bị từ chối và
+        họ nhận cửa hàng mới, nên không ai mua nhầm.
       </Typography.Text>
     </Space>
   )

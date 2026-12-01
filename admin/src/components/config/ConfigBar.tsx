@@ -10,6 +10,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons'
 import { AdminConfigService } from '@/services/adminConfig.service'
+import { ExportTomlButton } from './ExportTomlButton'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
@@ -223,6 +224,7 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
             Lịch sử
           </Button>
+          <ExportTomlButton />
         </Space>
       </Space>
       <HistoryDrawer

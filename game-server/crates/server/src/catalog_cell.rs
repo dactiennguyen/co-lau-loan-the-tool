@@ -6,7 +6,6 @@
 //! lâu từ lúc khởi động (bản đồ, quái, lịch boss, `Ground`) không phải đọc lại.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use game_core::data::Catalog;
@@ -16,9 +15,9 @@ use game_storage::{Store, StoreError};
 pub struct CatalogCell {
     /// `world.toml`, không đổi.
     default: Arc<Catalog>,
-    cur: RwLock<Arc<Catalog>>,
-    /// Tăng mỗi lần cửa hàng hay Đổi Lượng đổi; Buy so với bản lúc gửi gói Shop.
-    shop_version: AtomicU64,
+    /// Bản đang chạy và phiên bản cửa hàng của nó, đổi cùng nhau dưới một khoá: phiên bản tăng mỗi lần cửa hàng hay
+    /// Đổi Lượng đổi; Buy so với bản lúc gửi gói Shop (`load_versioned`).
+    cur: RwLock<(Arc<Catalog>, u64)>,
     /// Bản sửa đã lưu mà không áp dụng được lúc khởi động, theo `key`.
     invalid: Mutex<BTreeMap<String, Vec<String>>>,
 }
@@ -28,13 +27,17 @@ impl CatalogCell {
         let c = Arc::new(catalog);
         Self {
             default: c.clone(),
-            cur: RwLock::new(c),
-            shop_version: AtomicU64::new(1),
+            cur: RwLock::new((c, 1)),
             invalid: Mutex::default(),
         }
     }
 
     pub fn load(&self) -> Arc<Catalog> {
+        self.cur.read().unwrap_or_else(|e| e.into_inner()).0.clone()
+    }
+
+    /// Bản đang chạy cùng phiên bản cửa hàng của đúng bản đó.
+    pub fn load_versioned(&self) -> (Arc<Catalog>, u64) {
         self.cur.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
@@ -44,10 +47,10 @@ impl CatalogCell {
 
     /// Thay bản đang chạy (đã kiểm) sau khi sửa mục `key`.
     pub fn replace(&self, next: Catalog, key: &str) {
-        *self.cur.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(next);
-        if key == tuning::SHOPS || key == tuning::LUONG_EXCHANGE {
-            self.shop_version.fetch_add(1, Ordering::Relaxed);
-        }
+        let mut cur = self.cur.write().unwrap_or_else(|e| e.into_inner());
+        let shops = key == tuning::SHOPS || key == tuning::LUONG_EXCHANGE;
+        *cur = (Arc::new(next), cur.1 + u64::from(shops));
+        drop(cur);
         self.invalid
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -55,7 +58,7 @@ impl CatalogCell {
     }
 
     pub fn shop_version(&self) -> u64 {
-        self.shop_version.load(Ordering::Relaxed)
+        self.cur.read().unwrap_or_else(|e| e.into_inner()).1
     }
 
     pub fn invalid(&self) -> BTreeMap<String, Vec<String>> {

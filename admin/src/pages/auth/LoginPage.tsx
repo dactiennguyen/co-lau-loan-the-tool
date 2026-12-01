@@ -1,10 +1,22 @@
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Form, Grid, Input, Typography } from 'antd'
-import { KeyOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import {
+  BarChartOutlined,
+  GiftOutlined,
+  KeyOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+} from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { ApiError, errorMessage } from '@/lib/apiError'
 import { BRAND } from '@/theme'
 import { useAdminLogin } from '@/hooks/useAuthQueries'
+
+const FEATURES = [
+  { icon: <TeamOutlined />, title: 'Người chơi', text: 'Online, túi đồ, lịch sử trận và nhận mất đồ, khoá tài khoản' },
+  { icon: <GiftOutlined />, title: 'Cấu hình sống', text: 'Đồ rơi, cửa hàng, sự kiện có hiệu lực ngay, không khởi động lại' },
+  { icon: <BarChartOutlined />, title: 'Số liệu', text: 'Tỉ lệ rơi thật so với cấu hình, mô phỏng trận' },
+]
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -26,68 +38,94 @@ export function LoginPage() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#fff' }}>
+    <div style={{ display: 'flex', minHeight: '100dvh', background: BRAND.bg }}>
       {screens.lg && (
         <div
           style={{
-            flex: '0 0 46%',
-            position: 'relative',
-            overflow: 'hidden',
-            background: `linear-gradient(150deg, ${BRAND.ink} 0%, ${BRAND.inkSoft} 45%, ${BRAND.primaryDark} 100%)`,
-            color: '#fff',
-            padding: 56,
+            flex: '0 0 44%',
+            background: BRAND.sider,
+            borderRight: `1px solid ${BRAND.border}`,
+            backgroundImage: `linear-gradient(${BRAND.border} 1px, transparent 1px), linear-gradient(90deg, ${BRAND.border} 1px, transparent 1px)`,
+            backgroundSize: '48px 48px',
+            backgroundPosition: '-1px -1px',
+            padding: 48,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
           }}
         >
-          <Decoration />
-          <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                width: 48,
-                height: 48,
-                borderRadius: 14,
+                width: 40,
+                height: 40,
+                borderRadius: 8,
                 background: BRAND.primary,
-                fontSize: 18,
-                fontWeight: 700,
+                color: BRAND.onPrimary,
+                fontSize: 16,
+                fontWeight: 600,
               }}
             >
               CL
             </div>
+            <div>
+              <div style={{ color: BRAND.text, fontWeight: 600 }}>CLLT Admin</div>
+              <div style={{ color: BRAND.textMuted, fontSize: 12 }}>game-server</div>
+            </div>
           </div>
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <Typography.Title level={2} style={{ color: '#fff', marginBottom: 12, fontWeight: 700 }}>
+          <div style={{ background: BRAND.sider, padding: '20px 0' }}>
+            <Typography.Title level={2} style={{ color: BRAND.text, marginBottom: 8, fontWeight: 600 }}>
               Trang quản trị Cổ Lâu Loạn Thế
             </Typography.Title>
-            <Typography.Paragraph style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, maxWidth: 400 }}>
-              Theo dõi người đang online, xử lý tài khoản, gửi quà, chạy sự kiện và mô phỏng trận trong một bảng điều
-              khiển.
+            <Typography.Paragraph style={{ color: BRAND.textMuted, fontSize: 15, maxWidth: 420, marginBottom: 28 }}>
+              Một bảng điều khiển cho người vận hành server.
             </Typography.Paragraph>
+            <div style={{ display: 'grid', gap: 12, maxWidth: 440 }}>
+              {FEATURES.map((f) => (
+                <div
+                  key={f.title}
+                  style={{
+                    display: 'flex',
+                    gap: 12,
+                    padding: '12px 14px',
+                    background: BRAND.surface,
+                    border: `1px solid ${BRAND.border}`,
+                    borderRadius: 8,
+                  }}
+                >
+                  <span style={{ color: BRAND.primary, fontSize: 18, lineHeight: '22px' }} aria-hidden>
+                    {f.icon}
+                  </span>
+                  <div>
+                    <div style={{ color: BRAND.text, fontWeight: 500 }}>{f.title}</div>
+                    <div style={{ color: BRAND.textMuted, fontSize: 13 }}>{f.text}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div
-            style={{
-              position: 'relative',
-              zIndex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              color: 'rgba(255,255,255,0.75)',
-              fontSize: 13,
-            }}
-          >
-            <SafetyCertificateOutlined />
-            Chỉ mở trên máy chủ (đường hầm SSH) &middot; Chỉ dành cho quản trị viên
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: BRAND.textMuted, fontSize: 13 }}>
+            <SafetyCertificateOutlined aria-hidden />
+            Chỉ mở trên máy chủ (đường hầm SSH) · Chỉ dành cho quản trị viên
           </div>
         </div>
       )}
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <div style={{ width: '100%', maxWidth: 380 }}>
-          <div style={{ marginBottom: 32 }}>
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 380,
+            background: BRAND.surface,
+            border: `1px solid ${BRAND.border}`,
+            borderRadius: 10,
+            padding: 28,
+          }}
+        >
+          <div style={{ marginBottom: 24 }}>
             <Typography.Title level={3} style={{ marginBottom: 6 }}>
               Đăng nhập
             </Typography.Title>
@@ -98,13 +136,9 @@ export function LoginPage() {
           </div>
 
           <Form layout="vertical" requiredMark={false} onFinish={onFinish} disabled={loading} size="large">
-            <Form.Item
-              name="token"
-              label="Token quản trị"
-              rules={[{ required: true, message: 'Vui lòng nhập token' }]}
-            >
+            <Form.Item name="token" label="Token quản trị" rules={[{ required: true, message: 'Vui lòng nhập token' }]}>
               <Input.Password
-                prefix={<KeyOutlined style={{ color: BRAND.textMuted }} />}
+                prefix={<KeyOutlined style={{ color: BRAND.textMuted }} aria-hidden />}
                 placeholder="••••••••••••••••"
                 autoComplete="current-password"
                 autoFocus
@@ -119,34 +153,5 @@ export function LoginPage() {
         </div>
       </div>
     </div>
-  )
-}
-
-function Decoration() {
-  return (
-    <>
-      <span
-        style={{
-          position: 'absolute',
-          top: -80,
-          right: -60,
-          width: 260,
-          height: 260,
-          borderRadius: '50%',
-          background: 'rgba(201,150,63,0.16)',
-        }}
-      />
-      <span
-        style={{
-          position: 'absolute',
-          bottom: -100,
-          left: -70,
-          width: 320,
-          height: 320,
-          borderRadius: '50%',
-          background: 'rgba(255,255,255,0.05)',
-        }}
-      />
-    </>
   )
 }

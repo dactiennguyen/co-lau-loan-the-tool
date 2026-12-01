@@ -404,3 +404,144 @@ async fn an_exp_event_works_on_postgres() {
         % 100_000_000;
     events_flow(pg, &format!("{tag:08}")).await;
 }
+
+/// Đợi task ghi lịch sử (gom lô tối đa 1 giây) ghi xong: hỏi lại tới khi `total` đủ.
+async fn wait_total(admin: SocketAddr, path: &str, at_least: u64) -> Value {
+    for _ in 0..50 {
+        let (st, d) = http(admin, "GET", path, None).await;
+        assert_eq!(st, 200, "{d}");
+        if d["total"].as_u64().unwrap_or(0) >= at_least {
+            return d;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("{path}: chưa có {at_least} dòng");
+}
+
+async fn history_flow(store: Arc<dyn Store>, tag: &str) {
+    let (game, admin) = start_both(store.clone()).await;
+    let user = format!("ch{tag}");
+    let (mut r, mut w) = new_player(game, &user, &format!("Sử {tag}")).await;
+    let id = store.character(&user).await.unwrap().unwrap().id;
+
+    // Một trận thắng: dòng trận có 137 Xu khóa rơi; nhặt lên thì có dòng đồ nguồn "pickup".
+    let ground = win(&mut r, &mut w).await;
+    assert_eq!(ground.len(), 1);
+    let got = exchange(&mut r, &mut w, c2s::PICK_UP, &client::pick_up(ground[0].id)).await;
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    let b = wait_total(admin, &format!("/api/v1/admin/players/{id}/battles"), 1).await;
+    let row = &b["items"][0];
+    assert_eq!(
+        (row["mob"].clone(), row["result"].clone()),
+        (json!(1), json!("won")),
+        "{row}"
+    );
+    assert_eq!(
+        row["drops"],
+        json!([{ "item": 41, "name": row["drops"][0]["name"], "qty": 137, "quality": 0 }])
+    );
+    assert_eq!(
+        (row["rolled"].clone(), row["dropPercent"].clone()),
+        (json!(true), json!(100))
+    );
+    let items = wait_total(
+        admin,
+        &format!("/api/v1/admin/players/{id}/items?source=pickup"),
+        1,
+    )
+    .await;
+    let it = &items["items"][0];
+    assert_eq!(
+        (it["item"].clone(), it["qty"].clone()),
+        (json!(41), json!(137)),
+        "{it}"
+    );
+    assert_eq!(it["balanceAfter"], json!(info.character.xu_khoa));
+
+    // Thư có Xu: nhận thư đổi túi trong database rồi mới qua `act`, vẫn có dòng nguồn "mail".
+    let (st, d) = http(
+        admin,
+        "POST",
+        "/api/v1/admin/mails",
+        Some(
+            json!({ "to": [id], "title": "Quà", "body": "", "xu": 777, "xuKhoa": 0, "luong": 0,
+                     "items": [], "dedupKey": format!("hist-{tag}") }),
+        ),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    exchange(&mut r, &mut w, c2s::MAIL_CLAIM_ALL, &[]).await;
+    let items = wait_total(
+        admin,
+        &format!("/api/v1/admin/players/{id}/items?source=mail"),
+        1,
+    )
+    .await;
+    let it = &items["items"][0];
+    assert_eq!(
+        (it["item"].clone(), it["qty"].clone()),
+        (json!(40), json!(777)),
+        "{it}"
+    );
+
+    // Quản trị viên sửa tiền: nguồn "admin" (đẩy ra trước vì đang online).
+    let (st, d) = http(
+        admin,
+        "PATCH",
+        &format!("/api/v1/admin/players/{id}"),
+        Some(json!({ "xu": 12_345, "kick": true })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let items = wait_total(
+        admin,
+        &format!("/api/v1/admin/players/{id}/items?source=admin"),
+        1,
+    )
+    .await;
+    let it = &items["items"][0];
+    assert_eq!(
+        (it["item"].clone(), it["balanceAfter"].clone()),
+        (json!(40), json!(12_345)),
+        "{it}"
+    );
+
+    let (st, s) = http(
+        admin,
+        "GET",
+        "/api/v1/admin/stats/drops?days=1&mobs=1",
+        None,
+    )
+    .await;
+    assert_eq!(st, 200, "{s}");
+    assert!(s["battles"].as_u64().unwrap() >= 1, "{s}");
+    let g = &s["byMob"][0];
+    assert_eq!(g["mob"], 1);
+    let xk = g["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["item"] == 41)
+        .unwrap();
+    assert_eq!(xk["expected"].as_f64().unwrap(), 137.0, "{xk}");
+}
+
+#[tokio::test]
+async fn battles_and_item_changes_are_recorded_in_memory() {
+    history_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn battles_and_item_changes_are_recorded_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    history_flow(pg, &format!("{tag:08}")).await;
+}

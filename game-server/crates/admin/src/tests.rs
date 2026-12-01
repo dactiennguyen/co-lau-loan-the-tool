@@ -869,7 +869,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 38, "{ops:#?}");
+    assert_eq!(ops.len(), 44, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -1276,4 +1276,255 @@ async fn events_have_a_saved_base_and_a_schedule_that_takes_the_largest_value() 
     ] {
         assert!(actions.iter().any(|x| x == a), "{actions:?}");
     }
+}
+
+fn battle_row(
+    id: i64,
+    mob: &game_core::data::MobDef,
+    at: u64,
+    drops: &[game_core::ground::Drop],
+) -> game_storage::BattleRow {
+    game_storage::BattleRow {
+        id: 0,
+        at,
+        character_id: id,
+        mob_id: mob.id,
+        spawn: 1,
+        map: 1,
+        level: mob.level,
+        mob_level: mob.level,
+        result: game_storage::RESULT_WON,
+        turns: 3,
+        ms: 9_000,
+        exp: 10,
+        xu: 5,
+        drops: drops
+            .iter()
+            .map(|d| game_storage::DropRow {
+                item: d.item_id,
+                qty: d.qty,
+                quality: d.quality,
+            })
+            .collect(),
+        rolled: true,
+        drop_percent: 100,
+        xu_khoa_percent: 100,
+    }
+}
+
+fn history_clock() -> u64 {
+    1_800_000_000_000
+}
+
+#[tokio::test]
+async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), day)
+        .with_catalog(Catalog::builtin())
+        .with_clock(history_clock);
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let id = new_player(store.as_ref(), &cat, "lichsu1", "LichSu").await;
+    let now = history_clock();
+    // Quái có bảng nhóm cấp, ưu tiên quái có cả rơi riêng.
+    let banded =
+        |m: &&game_core::data::MobDef| !m.boss && game_core::ground::band(&cat, m.level).is_some();
+    let mob = cat
+        .mobs
+        .iter()
+        .filter(banded)
+        .max_by_key(|m| m.drops.len())
+        .unwrap()
+        .clone();
+    let rates = game_core::ground::Rates {
+        xu_khoa_percent: 100,
+        drop_percent: 100,
+    };
+    let mut rng = game_core::rng::Rng::new(7);
+    let rows: Vec<_> = (0..3000)
+        .map(|i| {
+            let d = game_core::ground::roll_with(&cat, &mob, &mut rng, rates);
+            battle_row(id, &mob, now - 1000 - i, &d)
+        })
+        .collect();
+    // Một quái khác không bao giờ ra gì: lệch.
+    let other = cat
+        .mobs
+        .iter()
+        .find(|m| !m.boss && m.id != mob.id && game_core::ground::band(&cat, m.level).is_some())
+        .unwrap()
+        .clone();
+    let empty: Vec<_> = (0..500)
+        .map(|i| battle_row(id, &other, now - 5000 - i, &[]))
+        .collect();
+    let mut old = battle_row(id, &mob, now - 30 * 86_400_000, &[]);
+    old.result = game_storage::RESULT_LOST;
+    store
+        .history_write([rows, empty, vec![old]].concat(), Vec::new())
+        .await
+        .unwrap();
+
+    let r = get(&app, &format!("/api/v1/admin/players/{id}/battles?limit=2")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    assert_eq!(
+        (p["total"].clone(), p["limit"].clone()),
+        (json!(3501), json!(2))
+    );
+    assert_eq!(p["items"][0]["mobName"], mob.name);
+    assert_eq!(p["items"][0]["result"], "won");
+    assert_eq!(
+        get(&app, "/api/v1/admin/players/999999/battles")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    let r = get(&app, "/api/v1/admin/stats/drops?days=7").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let s = r.json();
+    assert_eq!(
+        s["battles"], 3500,
+        "trận thua và trận cũ hơn 7 ngày không tính"
+    );
+    let by_mob = s["byMob"].as_array().unwrap();
+    let g = by_mob.iter().find(|g| g["mob"] == mob.id).unwrap();
+    assert_eq!(g["battles"], 3000);
+    // Rơi thật bốc bằng đúng luật nên kỳ vọng khớp: so nhiều món cùng lúc thì vài món lọt khoảng 95% là chuyện
+    // thường, nên test cho phép tới 4 sai số chuẩn (seed cố định).
+    for it in g["items"].as_array().unwrap() {
+        let f = |k: &str| it[k].as_f64().unwrap();
+        let se = (f("high") - f("actual")) / 1.96;
+        assert!(
+            (f("actual") - f("expected")).abs() <= 4.0 * se + 1e-9,
+            "{it}"
+        );
+        assert!(f("expected") > 0.0, "{it}");
+    }
+    let ok = g["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|it| it["ok"] == true)
+        .count();
+    assert!(ok * 10 >= g["items"].as_array().unwrap().len() * 8, "{g}");
+    let g = by_mob.iter().find(|g| g["mob"] == other.id).unwrap();
+    assert!(
+        g["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|it| it["ok"] == false),
+        "{g}"
+    );
+    assert!(!s["byBand"].as_array().unwrap().is_empty());
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/stats/drops?days=7&mobs={}", other.id),
+    )
+    .await;
+    assert_eq!(r.json()["battles"], 500);
+    assert_eq!(
+        get(&app, "/api/v1/admin/stats/drops?days=0").await.status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/stats/drops?days=9999")
+            .await
+            .status,
+        StatusCode::BAD_REQUEST
+    );
+
+    let item = |qty: i64, source: &str| game_storage::ItemRow {
+        id: 0,
+        at: now,
+        character_id: id,
+        item_id: game_core::wallet::MONEY_XU,
+        qty,
+        source: source.into(),
+        roll: 0,
+        quality: 0,
+        plus: 0,
+        balance_after: 100,
+    };
+    store
+        .history_write(
+            Vec::new(),
+            vec![item(-50, "shop"), item(20, "sell"), item(5, "shop")],
+        )
+        .await
+        .unwrap();
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/players/{id}/items?source=shop"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    assert_eq!(p["total"], 2);
+    assert_eq!(p["items"][0]["qty"], 5, "mới nhất trước");
+    assert_eq!(
+        p["items"][0]["name"],
+        cat.item_name(game_core::wallet::MONEY_XU)
+    );
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/players/{id}/items?source=khong-co"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = get(&app, "/api/v1/admin/history/sources").await;
+    assert!(r.json()["sources"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("admin")));
+    assert_eq!(r.json()["recorder"]["keepDays"], 60);
+}
+
+#[tokio::test]
+async fn drops_curve_and_toml_export_follow_the_running_config() {
+    let shared =
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+
+    let r = get(&app, "/api/v1/admin/config/export").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert!(r.json()["toml"]
+        .as_str()
+        .unwrap()
+        .contains("Không có mục nào"));
+    assert_eq!(r.json()["keys"], json!([]));
+
+    let mut bands = serde_json::to_value(&cat.drop_bands).unwrap();
+    bands[0]["rolls"][0]["chance"] = json!(1.0);
+    let r = post(
+        &app,
+        "/api/v1/admin/config/drops/curve",
+        json!({ "draft": { "drop_bands": bands } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let rows = r.json();
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), cat.mobs.iter().filter(|m| !m.boss).count());
+    assert!(rows
+        .windows(2)
+        .all(|w| w[0]["level"].as_u64() <= w[1]["level"].as_u64()));
+    assert!(rows.iter().all(|r| r["draft"].is_object()));
+    let r = post(&app, "/api/v1/admin/config/drops/curve", json!({})).await;
+    assert!(r.json()[0]["draft"].is_null());
+
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/drop_bands",
+        Some(json!({ "value": bands, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = get(&app, "/api/v1/admin/config/export").await;
+    let t = r.json()["toml"].as_str().unwrap().to_string();
+    assert!(t.contains("[[drop_band]]"), "{t}");
+    assert_eq!(r.json()["keys"], json!(["drop_bands"]));
 }

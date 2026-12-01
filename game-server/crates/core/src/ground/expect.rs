@@ -188,3 +188,21 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     out.rows = rows;
     out
 }
+
+/// Số lượng trung bình mỗi trận thắng của từng món (kể cả tiền), cùng luật với `expect`: dùng để so với số rơi thật
+/// (màn Thống kê rơi, docs/rules/admin.md#thống-kê-rơi).
+pub fn per_item(e: &Expect, rates: Rates) -> std::collections::BTreeMap<u32, f64> {
+    let mut out = std::collections::BTreeMap::new();
+    for row in &e.rows {
+        let share = row.chance / row.items.len().max(1) as f64;
+        for &id in &row.items {
+            let qty = if id == MONEY_XU_KHOA && row.source == "band" {
+                xu_khoa_avg(rates, row.min, row.max)
+            } else {
+                (row.min as f64 + row.max as f64) / 2.0
+            };
+            *out.entry(id).or_insert(0.0) += share * qty;
+        }
+    }
+    out
+}

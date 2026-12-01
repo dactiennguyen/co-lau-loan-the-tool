@@ -45,6 +45,7 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự; dùng để đăng nhập trang quản trị và cho script (`Authorization: Bearer`) |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
+| `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 

@@ -193,8 +193,35 @@ pub(crate) struct PreviewReq {
     draft: Option<DropsDraft>,
 }
 
-fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<PreviewOut, ApiError> {
+/// Bản đang chạy thay các mục của bản nháp; lỗi thì 400 kèm `problems`.
+fn draft_catalog(a: &Admin, d: &DropsDraft) -> Result<Catalog, ApiError> {
     let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+    let mut next = (*cat).clone();
+    let mut problems = Vec::new();
+    for (key, v) in [
+        (tuning::DROP_BANDS, &d.drop_bands),
+        (tuning::MOB_DROPS, &d.mob_drops),
+        (tuning::DROP_QUALITY, &d.drop_quality),
+    ] {
+        let Some(v) = v else { continue };
+        match Patch::from_json(key, v)
+            .and_then(|p| tuning::patched(&next, &def, &p).map_err(|e| e.join("; ")))
+        {
+            Ok(n) => next = n,
+            Err(e) => problems.push(format!("{key}: {e}")),
+        }
+    }
+    if !problems.is_empty() {
+        return Err(
+            ApiError::invalid(format!("Bản nháp có lỗi: {}", problems[0]))
+                .with_details(json!({ "problems": problems })),
+        );
+    }
+    Ok(next)
+}
+
+fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<PreviewOut, ApiError> {
+    let cat = a.shared.cat();
     let Some(m) = cat.mob(mob) else {
         return Err(ApiError::not_found(format!("Không có quái {mob}")));
     };
@@ -203,27 +230,7 @@ fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<Preview
     let draft = match draft {
         None => None,
         Some(d) => {
-            let mut next = (*cat).clone();
-            let mut problems = Vec::new();
-            for (key, v) in [
-                (tuning::DROP_BANDS, &d.drop_bands),
-                (tuning::MOB_DROPS, &d.mob_drops),
-                (tuning::DROP_QUALITY, &d.drop_quality),
-            ] {
-                let Some(v) = v else { continue };
-                match Patch::from_json(key, v)
-                    .and_then(|p| tuning::patched(&next, &def, &p).map_err(|e| e.join("; ")))
-                {
-                    Ok(n) => next = n,
-                    Err(e) => problems.push(format!("{key}: {e}")),
-                }
-            }
-            if !problems.is_empty() {
-                return Err(
-                    ApiError::invalid(format!("Bản nháp có lỗi: {}", problems[0]))
-                        .with_details(json!({ "problems": problems })),
-                );
-            }
+            let next = draft_catalog(a, d)?;
             let m = next.mob(mob).cloned().unwrap_or_else(|| m.clone());
             Some(expect_out(&next, ground::expect(&next, &m, rates)))
         }
@@ -266,4 +273,70 @@ pub(crate) async fn preview_draft(
     Body(req): Body<PreviewReq>,
 ) -> ApiResult<PreviewOut> {
     preview_of(&a, req.mob, Some(&req.draft.unwrap_or_default())).map(Json)
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CurvePoint {
+    /// Xu khóa trung bình mỗi trận thắng.
+    pub xu_khoa: f64,
+    /// Số món (không tính tiền) trung bình mỗi trận thắng.
+    pub items: f64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CurveRow {
+    pub mob: u32,
+    pub name: String,
+    pub level: u16,
+    pub current: CurvePoint,
+    pub draft: Option<CurvePoint>,
+}
+
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub(crate) struct CurveReq {
+    #[serde(default)]
+    draft: Option<DropsDraft>,
+}
+
+/// Kỳ vọng mỗi trận thắng của mọi quái thường (không kể boss) theo cấp, bản đang chạy và bản nháp (biểu đồ của màn
+/// Đồ rơi). Đã tính sự kiện đang chạy.
+#[utoipa::path(post, path = "/config/drops/curve", tag = "Cấu hình", request_body = CurveReq,
+    responses(
+        (status = 200, body = ApiResponse<Vec<CurveRow>>),
+        (status = 400, description = "Bản nháp có lỗi", body = ApiErrorBody),
+    ))]
+pub(crate) async fn curve(
+    State(a): State<Admin>,
+    Body(req): Body<CurveReq>,
+) -> ApiResult<Vec<CurveRow>> {
+    let cat = a.shared.cat();
+    let next = req
+        .draft
+        .as_ref()
+        .map(|d| draft_catalog(&a, d))
+        .transpose()?;
+    let rates = a.shared.events.rates();
+    let point = |c: &Catalog, m: &game_core::data::MobDef| {
+        let e = ground::expect(c, m, rates);
+        CurvePoint {
+            xu_khoa: e.xu_khoa,
+            items: e.items,
+        }
+    };
+    let mut rows: Vec<CurveRow> = cat
+        .mobs
+        .iter()
+        .filter(|m| !m.boss)
+        .map(|m| CurveRow {
+            mob: m.id,
+            name: m.name.clone(),
+            level: m.level,
+            current: point(&cat, m),
+            draft: next.as_ref().and_then(|n| n.mob(m.id).map(|x| point(n, x))),
+        })
+        .collect();
+    rows.sort_by_key(|r| (r.level, r.mob));
+    Ok(Json(rows))
 }

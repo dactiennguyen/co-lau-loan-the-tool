@@ -12,6 +12,7 @@ import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/ty
 import { BandsEditor } from './BandsEditor'
 import { MobDropsEditor, QualityEditor, useDropMobs } from './MobDropsEditor'
 import { keyed, type Keyed } from '@/lib/keyed'
+import { CurveCard } from './CurveCard'
 
 const num = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits })
 
@@ -84,7 +85,7 @@ function PreviewCard({
   const p = q.data
   const d = p?.draft ?? undefined
   return (
-    <Card title="Xem trước: mỗi trận thắng" size="small" style={{ position: 'sticky', top: 16 }}>
+    <Card title="Xem trước: mỗi trận thắng" size="small">
       <Space orientation="vertical" style={{ width: '100%' }} size={10}>
         <Select
           showSearch={{
@@ -211,13 +212,20 @@ export function DropsPage() {
         </Card>
       </Col>
       <Col xs={24} xxl={8}>
-        <PreviewCard
-          mob={mob}
-          onMob={setMob}
-          bands={bands.dirty ? (bands.draft ?? undefined) : undefined}
-          mobDrops={mobDrops.dirty ? (mobDrops.draft ?? undefined) : undefined}
-          quality={quality.dirty ? (quality.draft ?? undefined) : undefined}
-        />
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          <PreviewCard
+            mob={mob}
+            onMob={setMob}
+            bands={bands.dirty ? (bands.draft ?? undefined) : undefined}
+            mobDrops={mobDrops.dirty ? (mobDrops.draft ?? undefined) : undefined}
+            quality={quality.dirty ? (quality.draft ?? undefined) : undefined}
+          />
+          <CurveCard
+            bands={bands.dirty ? (bands.draft ?? undefined) : undefined}
+            mobDrops={mobDrops.dirty ? (mobDrops.draft ?? undefined) : undefined}
+            quality={quality.dirty ? (quality.draft ?? undefined) : undefined}
+          />
+        </Space>
       </Col>
     </Row>
   )

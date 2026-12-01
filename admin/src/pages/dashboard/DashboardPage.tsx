@@ -5,7 +5,7 @@ import { ArrowRightOutlined } from '@ant-design/icons'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
 import { useMaps, useStatus } from '@/hooks/useStatusQueries'
 import { formatUptime } from '@/lib/format'
-import { BRAND } from '@/theme'
+import { BRAND, chartProps } from '@/theme'
 import { OnlineTag } from '@/components/GameCells'
 import type { MapPlayer, MapRow } from '@/types'
 
@@ -57,7 +57,7 @@ export function DashboardPage() {
       <Row gutter={[16, 16]}>
         <Col xs={12} md={8} xxl={4}>
           <Card>
-            <Statistic groupSeparator="." title="Đang online" value={s?.online ?? 0} styles={{ content: { color: '#3f8600' } }} />
+            <Statistic groupSeparator="." title="Đang online" value={s?.online ?? 0} styles={{ content: { color: BRAND.primary } }} />
             <Button type="link" style={{ paddingLeft: 0 }} onClick={() => navigate('/players')}>
               Người chơi <ArrowRightOutlined />
             </Button>
@@ -110,10 +110,10 @@ export function DashboardPage() {
               {chart.length ? (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={chart} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eee6da" />
-                    <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <RTooltip formatter={(v) => [v, 'Người']} />
+                    <CartesianGrid {...chartProps.grid} />
+                    <XAxis dataKey="name" {...chartProps.axis} interval={0} />
+                    <YAxis allowDecimals={false} {...chartProps.axis} />
+                    <RTooltip {...chartProps.tooltip} formatter={(v) => [v, 'Người']} />
                     <Bar dataKey="n" fill={BRAND.primary} isAnimationActive={false} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

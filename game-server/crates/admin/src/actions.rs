@@ -749,6 +749,7 @@ pub(crate) async fn edit(
         let layouts = a.shared.layouts.clone();
         let quest = req.quest.map(|q| q.id);
         let mut outcome: Option<Result<(Summary, Summary), ApiError>> = None;
+        let mut deltas = Vec::new();
         a.shared
             .store
             .update_player(
@@ -758,11 +759,17 @@ pub(crate) async fn edit(
                     let r = apply_edit(&cat, &layouts, p, &req);
                     if r.is_err() {
                         *p = before.clone();
+                    } else {
+                        use game_core::history::{diff, Holdings};
+                        deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
                     }
                     outcome = Some(r.map(|()| (summary(&before, quest), summary(p, quest))));
                 }),
             )
             .await?;
+        a.shared
+            .history
+            .items(id, "admin", (a.shared.clock)(), deltas);
         let (before, after) = outcome.expect("đã chạy")?;
         Ok(Edited {
             before,

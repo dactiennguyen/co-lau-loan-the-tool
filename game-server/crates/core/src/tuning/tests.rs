@@ -148,3 +148,41 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
     assert_eq!(w.len(), 1, "chỉ dòng mới: {w:?}");
     assert!(warnings(DROP_BANDS, &next, &c).is_empty());
 }
+
+/// TOML xuất ra đọc lại được thành đúng mục đó (cùng dạng world.toml).
+#[test]
+fn exported_toml_reads_back() {
+    let def = cat();
+    let mut c = def.clone();
+    c.mobs[0].drops = vec![crate::data::Drop {
+        item: c.drop_bands[0].rolls[0].items[0],
+        qty: 2,
+        chance: 0.25,
+    }];
+    c.luong_exchange.xu += 1;
+    for key in KEYS {
+        let text = toml_of(key, &c, &def).unwrap();
+        let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{key}: {e}\n{text}"));
+        let v = match key {
+            DROP_BANDS => t["drop_band"].clone(),
+            DROP_QUALITY => t["gear"]["drop_quality"].clone(),
+            SHOPS => t["shop"].clone(),
+            LUONG_EXCHANGE => t["luong_exchange"].clone(),
+            _ => {
+                let mut m = toml::Table::new();
+                m.insert(c.mobs[0].id.to_string(), t["drops"].clone());
+                toml::Value::Table(m)
+            }
+        };
+        let back = Patch::from_json(key, &serde_json::to_value(v).unwrap()).unwrap();
+        assert_eq!(back, Patch::current(key, &c, &def).unwrap(), "{key}");
+    }
+    let all = export(&c, &def).unwrap();
+    assert!(
+        all.contains("luong_exchange: thay [luong_exchange]"),
+        "{all}"
+    );
+    assert!(all.contains("mob_drops"));
+    assert!(!all.contains("===== shops"));
+    assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
+}

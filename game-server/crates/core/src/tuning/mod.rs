@@ -4,6 +4,9 @@
 
 use std::collections::BTreeMap;
 
+mod export;
+pub use export::{export, section, toml_of};
+
 use serde_json::Value;
 
 use crate::data::{Catalog, Drop};

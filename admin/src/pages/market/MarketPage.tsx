@@ -9,6 +9,7 @@ import { ItemLinesCell, ItemNameCell } from '@/components/GameCells'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import type { Listing } from '@/types'
+import { BRAND } from '@/theme'
 
 export function MarketPage() {
   const { message, modal } = App.useApp()
@@ -51,7 +52,7 @@ export function MarketPage() {
       dataIndex: 'price',
       align: 'right',
       sorter: (a, b) => a.price - b.price,
-      render: (v: number) => <Typography.Text strong style={{ color: '#b07d2b' }}>{formatCount(v)}</Typography.Text>,
+      render: (v: number) => <Typography.Text strong style={{ color: BRAND.primaryHover }}>{formatCount(v)}</Typography.Text>,
     },
     { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.sellerId}`}>{l.seller}</Link> },
     { title: 'Đăng lúc', dataIndex: 'listedAt', render: formatTime },

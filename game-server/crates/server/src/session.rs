@@ -10,6 +10,7 @@ use crate::packets::character::{
 use crate::packets::quests::quests_body;
 use crate::prelude::*;
 use crate::presence::Presence;
+use game_core::history::{self, Holdings};
 
 /// Không nhận gói nào trong chừng này thì đóng kết nối (client nên Ping mỗi ~20 giây).
 pub const IDLE: Duration = Duration::from_secs(60);
@@ -44,6 +45,8 @@ pub struct Shared {
     pub(crate) ranking: Arc<crate::handlers::ranking::Cache>,
     /// ms Unix của Phúc lợi (ngày, phút online); test thay bằng đồng hồ giả (`with_clock`).
     pub clock: fn() -> u64,
+    /// Lịch sử trận và nhận, mất đồ (`history.rs`); `serve` chạy task ghi.
+    pub history: Arc<crate::history::Recorder>,
 }
 
 impl Shared {
@@ -77,6 +80,7 @@ impl Shared {
                 crate::handlers::ranking::CACHE_TTL,
             )),
             clock: inventory::now_ms,
+            history: Arc::new(crate::history::Recorder::default()),
         }
     }
 
@@ -159,6 +163,11 @@ pub(crate) struct Conn {
     /// `CatalogCell::shop_version` lúc gửi gói Shop hay menu Đổi Lượng gần nhất (0: chưa mở). Admin đổi cửa hàng sau
     /// đó thì Buy, Đổi Lượng bị từ chối và client nhận bản mới (`handlers/smith.rs`).
     pub(crate) shop_version: u64,
+    /// Mã gói đang xử lý (`router.rs`): nguồn của các dòng lịch sử đồ (`history::source`).
+    pub(crate) op: u16,
+    /// Đồ đang có sau lần `act` gần nhất. Lần sau thấy khác thì phần khác đã đổi ngoài `act` (Chợ trời, nhận thư
+    /// đổi túi ngay trong database rồi mới gọi `act`), ghi lịch sử với nguồn của gói đang xử lý.
+    pub(crate) held: Option<Holdings>,
 }
 
 pub(crate) struct Fight {
@@ -168,6 +177,8 @@ pub(crate) struct Fight {
     pub(crate) boss: Option<u32>,
     /// Khu của con quái (thả đúng bản của khu đó).
     pub(crate) zone: u8,
+    /// Lúc vào trận (lịch sử trận).
+    pub(crate) started: Instant,
 }
 
 #[derive(Clone, Copy)]
@@ -240,6 +251,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.character_id = None;
     conn.pos = None;
+    conn.held = None;
     // Bỏ phiên sau khi đã lưu: kết nối mới của cùng nhân vật chờ việc này mới đọc nhân vật.
     conn.session = None;
 }
@@ -264,6 +276,9 @@ where
     let mut out = Outcome::default();
     let mut snap: Option<Player> = None;
     let mut refused = None;
+    let mut deltas = Vec::new();
+    let held = conn.held.take();
+    let mut now_held = None;
     let r = shared
         .store
         .update_player(
@@ -272,12 +287,22 @@ where
                 let c = &mut p.character;
                 (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
                 let before = p.clone();
+                let start = Holdings::of_player(&before);
+                if let Some(h) = &held {
+                    deltas = history::diff(h, &start);
+                }
                 if let Err(e) = f(cat, p, &mut out) {
                     *p = before;
                     out = Outcome::default();
                     refused = Some(e);
-                } else if out.bag_changed && before.character.bag_extra == p.character.bag_extra {
-                    out.bag_before = Some(before.bag);
+                    now_held = Some(start);
+                } else {
+                    let end = Holdings::of_player(p);
+                    deltas.extend(history::diff(&start, &end));
+                    now_held = Some(end);
+                    if out.bag_changed && before.character.bag_extra == p.character.bag_extra {
+                        out.bag_before = Some(before.bag);
+                    }
                 }
                 let c = &mut p.character;
                 if (c.map, c.x, c.y) != (pos.map, pos.x, pos.y) {
@@ -291,6 +316,13 @@ where
         eprintln!("[{peer}] lỗi database: {r:?}");
         return fail(w, SERVER_ERROR).await.map(|()| None);
     };
+    conn.held = now_held;
+    shared.history.items(
+        id,
+        crate::history::source(conn.op),
+        (shared.clock)(),
+        deltas,
+    );
     let c = &p.character;
     let moved = (c.map, c.x, c.y) != (pos.map, pos.x, pos.y);
     conn.pos = Some(if moved {

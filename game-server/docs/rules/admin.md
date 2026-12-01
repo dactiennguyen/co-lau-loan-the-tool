@@ -12,6 +12,7 @@ Code: crate riêng `crates/admin/` (`game-admin`: router, xác thực, lệnh; `
 | `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự. Thiếu hay ngắn thì server không chạy và báo rõ. |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build, ví dụ `../admin/dist`. Không đặt thì chỉ có API. Đặt mà thư mục không có `index.html` thì server không chạy. |
 | `GAME_ADMIN_SWAGGER` | `0` (hay `false`, `off`, `no`) tắt Swagger UI. Mặc định bật: cổng chỉ nghe loopback và tài liệu không có dữ liệu. |
+| `GAME_LOG_DAYS` | số ngày giữ [lịch sử trận và đồ](#lịch-sử-trận-và-đồ), mặc định 60 (số sai hay 0 thì 60). |
 
 ```sh
 cd admin && npm install && npm run build && cd ../game-server
@@ -127,7 +128,7 @@ Mọi lệnh ghi đều có một dòng, kể cả khi bị từ chối theo lu�
 
 - **Mặc định** là world.toml (hay dữ liệu đi kèm). **Bản sửa** thay cả một mục và lưu trong bảng `config_versions` (migration 0019: `id, key, value JSONB, at, actor, note`; `value` NULL là về mặc định). Mỗi lần lưu là một dòng mới; dòng mới nhất của mỗi mục là bản đang chạy.
 - Các mục (`key`): `drop_bands` (đồ rơi theo cấp quái, [drops.md](drops.md)), `mob_drops` (đồ rơi riêng từng quái, `{"<mã quái>": [{item, qty, chance}]}`; quái không có trong bản sửa giữ đồ rơi của world.toml), `drop_quality` (phẩm chất đồ rơi), `shops`, `luong_exchange` ([shops.md](shops.md)). Dạng JSON giống world.toml (snake_case).
-- **Áp dụng** = kiểm cả catalog như lúc khởi động (`Catalog::problems`) rồi đổi `CatalogCell` (một `RwLock<Arc<Catalog>>`): trận và việc đang chạy giữ bản cũ tới khi xong, việc mới đọc bản mới (`Shared::cat()`). Sửa `shops` hay `luong_exchange` thì tăng `shop_version`; người chơi đang mở cửa hàng mà mua theo bản cũ thì bị từ chối với câu `Cửa hàng vừa cập nhật, hãy mở lại` và nhận lại cửa hàng mới (không mua nhầm giá).
+- **Áp dụng** = kiểm cả catalog như lúc khởi động (`Catalog::problems`) rồi đổi `CatalogCell` (một `RwLock<(Arc<Catalog>, shop_version)>`): trận và việc đang chạy giữ bản cũ tới khi xong, việc mới đọc bản mới (`Shared::cat()`). Sửa `shops` hay `luong_exchange` thì tăng `shop_version` cùng lúc thay bản (một khoá). Gói Shop, menu Đổi Lượng lấy dữ liệu và phiên bản từ cùng một bản (`load_versioned`); Buy, Đổi Lượng có phiên bản khác thì bị từ chối với câu `Cửa hàng vừa cập nhật, hãy mở lại` và nhận lại cửa hàng mới. Trong transaction mua còn so cửa hàng (hay tỉ giá) với đúng bản người chơi đã thấy, nên admin đổi xen giữa lúc kiểm và lúc mua cũng không bán theo giá chưa thấy.
 - **Thử trước**: mọi lệnh ghi nhận `dryRun=true`: kiểm, trả khác biệt từng ô (`changes: [{path, before, after}]`, mảng so theo `id`, `slot`, `level`, `min_level`), không lưu, không ghi lịch sử.
 - **Cảnh báo** (`warnings`, không chặn): chỉ xét dòng cửa hàng khác mặc định; giá dưới 50% hay trên 200% giá mặc định; giá Xu khóa thấp hơn tỉ lệ Xu khóa/Xu thấp nhất đang có trong world.toml. Lỗi (`problems`, chặn): như lúc khởi động, ví dụ món không có, ô trùng, giá Xu thấp hơn giá cửa hàng mua lại (mua bán vòng sinh Xu).
 - **Hai người sửa cùng lúc**: gửi `version` đọc được; khác dòng mới nhất thì 409. Mọi lệnh ghi cấu hình chạy lần lượt (`config_lock`).
@@ -145,10 +146,43 @@ Mọi lệnh ghi đều có một dòng, kể cả khi bị từ chối theo lu�
 | `GET /config/drops/preview?mob=` | | 404 khi không có quái | `{mob, name, level, rates, current, draft: null}` |
 | `POST /config/drops/preview` | `{mob, draft: {drop_bands?, mob_drops?, drop_quality?}}` | 400 khi bản nháp lỗi | như trên, `draft` tính theo bản nháp |
 | `GET /config/shops/npcs` | | | `[{id, name, map, mapName, shops}]` |
+| `POST /config/drops/curve` | `{draft?: {drop_bands?, mob_drops?, drop_quality?}}` | 400 khi bản nháp lỗi | mọi quái thường theo cấp: `[{mob, name, level, current: {xuKhoa, items}, draft}]` (biểu đồ của màn Đồ rơi) |
+| `GET /config/export` | | | `{toml, keys}`: [Xuất TOML](#xuất-toml) |
 
 Xem trước đồ rơi (`ground::expect`) là kỳ vọng mỗi trận thắng, đã tính sự kiện đang chạy (`rates`): `{band, rows: [{source (mob, band), chance, items, min, max, avgQty, quality}], xuKhoa, xu, items, anyItem, gearByQuality}`; `anyItem` là xác suất có ít nhất một món (không kể tiền), `gearByQuality` là số trang bị kỳ vọng theo Thường, Hiếm, Quý, Sử Thi.
 
-Chưa có: sửa các mục khác của world.toml (quái, nhiệm vụ, bản đồ), lịch sử thống kê đồ rơi thật.
+### Xuất TOML
+
+`GET /config/export` (nút **Xuất TOML** ở mọi màn cấu hình) in các mục đang khác world.toml thành TOML (`core::tuning::export`), không đổi gì: mỗi mục có dòng chú thích `# ===== drop_bands: thay [[drop_band]] trong world.toml =====` rồi cả mục (`[[drop_band]]`, `[[gear.drop_quality]]`, `[[shop]]`, `[luong_exchange]`); `mob_drops` in `# [[mob]] id = 7 (Sói Xám)` và dòng `drops = [...]` để thay trong `[[mob]]` đó. Chép vào data/world.toml, commit, rồi Về mặc định trên trang. Test `exported_toml_reads_back` đọc lại từng mục ra đúng dữ liệu.
+
+Chưa có: sửa các mục khác của world.toml (quái, nhiệm vụ, bản đồ).
+
+## Lịch sử trận và đồ
+
+Server ghi mỗi trận và mỗi lần người chơi được, mất đồ hay tiền (migration 0026: bảng `battle_log`, `item_log`; `crates/server/src/history.rs`).
+
+- **Ghi không làm chậm game**: việc xử lý gói chỉ đẩy dòng vào hàng đợi có hạn (20.000 dòng, `try_send`); task `tasks/history.rs` gom tối đa 200 dòng hay 1 giây rồi ghi một lần (`UNNEST`, một transaction). Hàng đợi đầy hay database lỗi thì bỏ dòng và đếm (`dropped`, hiện ở màn Thống kê rơi), không chặn game. Dòng mới trên trang quản trị trễ chừng 1 giây.
+- **Giữ** `GAME_LOG_DAYS` ngày (mặc định 60, tối thiểu 1); task dọn mỗi ngày (lúc khởi động cũng dọn một lần). Chỉ mục `(character_id, at DESC)` và `(at)`.
+- **Trận** (`battle_log`): lúc kết thúc, nhân vật, quái, spawn, bản đồ, cấp người chơi lúc vào trận, cấp quái, kết quả (1 thắng, 2 thua, 3 bỏ chạy; mất kết nối giữa trận ghi là bỏ chạy), số lượt của quái, thời gian, EXP (thua: số âm là EXP mất), Xu thưởng, các món thả ra đất `[{item, qty, quality}]`, `rolled` (có bốc đồ rơi: không với boss, chênh cấp quá xa), % tỉ lệ rơi và % Xu khóa của sự kiện lúc đó.
+- **Đồ** (`item_log`): mỗi dòng một món được (+) hay mất (-), tiền là món 40 Xu, 41 Xu khóa, 42 Lượng; `balance_after` là tổng món đó sau thao tác (tiền là số dư). So đồ đang có trước và sau (`core::history`): túi và đồ đang mặc tính chung (mặc, tháo không ra dòng); cùng món mà khác cấp cường hoá, phẩm chất hay mã bốc là hai dòng (nâng +4 lên +5 ra một dòng mất +4, một dòng được +5).
+- **Nguồn** theo gói đang xử lý (`history::source`): `battle`, `pickup`, `shop`, `sell`, `smith`, `exchange` (Đổi Lượng), `craft`, `open`, `use`, `repair`, `discard`, `mail`, `mail_send`, `market`, `quest` (nói chuyện NPC, đi qua cổng), `daily`, `welfare`, `giftcode`, `skill`, `equip`, `zone`, `login`, `admin` (quản trị viên sửa qua `PATCH /players/{id}`), `other`.
+- Mọi thay đổi qua `act` (mọi việc trong game) được so trong transaction. Chợ trời, nhận thư, gửi thư đổi túi ngay trong database rồi mới gọi `act`: mỗi kết nối nhớ đồ sau lần `act` gần nhất, lần sau thấy khác thì ghi phần khác với nguồn của gói đang xử lý. Quà vào hòm thư chưa nhận thì chưa ghi; nhận thì ghi `mail`.
+
+| | Request | Luật, lỗi | `data` |
+|---|---|---|---|
+| `GET /players/{id}/battles?limit=&offset=` | | 404 khi không có nhân vật; `limit` tối đa 200 | trang `{id, at, mob, mobName, mobLevel, spawn, map, mapName, level, result (won, lost, fled), turns, ms, exp, xu, drops: [{item, name, qty, quality}], rolled, dropPercent, xuKhoaPercent}`, mới nhất trước |
+| `GET /players/{id}/items?limit=&offset=&source=&item=` | | 400 khi nguồn không có; 404 | trang `{id, at, item, name, qty, source, roll, quality, plus, balanceAfter}`, mới nhất trước |
+| `GET /history/sources` | | | `{sources, recorder: {written, dropped, queued, keepDays}}` (số đếm từ lúc server chạy) |
+| `GET /stats/drops?days=&mobs=` | | `days` 1–`GAME_LOG_DAYS` (mặc định 7); `mobs` mã quái cách nhau dấu phẩy | [Thống kê rơi](#thống-kê-rơi) |
+
+### Thống kê rơi
+
+`GET /stats/drops` so số rơi thật trong N ngày với kỳ vọng của cấu hình đang chạy, theo nhóm cấp quái (`byBand`) và theo từng quái (`byMob`).
+
+- Chỉ tính trận thắng có bốc đồ rơi (`rolled`). Database gom theo (quái, % tỉ lệ rơi, % Xu khóa): số trận, mỗi món tổng số lượng, tổng bình phương số lượng mỗi trận, số trận có món (`drop_stats`).
+- **Kỳ vọng** mỗi món mỗi trận (`ground::per_item`, cùng luật với `roll_with`) tính với % sự kiện lúc trận diễn ra, rồi lấy trung bình theo số trận của từng nhóm. Đổi cấu hình giữa chừng thì so với bản đang chạy.
+- **Thật** = tổng ÷ số trận; khoảng tin cậy 95% xấp xỉ chuẩn (`±1,96·√(phương sai/n)`). `ok` khi kỳ vọng nằm trong khoảng, hay dưới 30 trận (chưa đủ để kết luận), hay chưa trận nào ra món mà kỳ vọng cả kỳ ≤ 3 món. So nhiều món cùng lúc thì vài món lệch ngẫu nhiên là thường (mỗi món 5%): nhìn mức lệch và số trận trước khi sửa bảng.
+- `data`: `{days, since, battles, byBand: [{levels, mob: null, name, battles, items: [{item, name, actual, low, high, expected, hits, ok}]}], byMob: [... mob: mã], recorder}`.
 
 ## Endpoint
 
@@ -241,9 +275,10 @@ AI này còn đơn giản (không tính trước nước của quái, không gi�
 
 ## Test
 
-- `crates/admin/src/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu, sai token 401; cookie HttpOnly, SameSite=Strict; ghi bằng cookie thiếu `X-Admin` 403, Bearer không cần; đăng xuất rồi dùng lại 401; phiên quá 8 giờ (đồng hồ giả) 401; sai 5 lần 429; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 38 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất) và khớp `docs/admin-openapi.json`; cấu hình thiếu, ngắn token, địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng; cấu hình (thử trước không lưu, lỗi có `details.problems`, `version` cũ 409, về mặc định, lịch sử, quay lại bản cũ, bản lưu lỗi thì khởi động bằng mặc định), xem trước đồ rơi, cảnh báo giá cửa hàng; sự kiện (mức gốc lưu được, lịch trong giờ lấy số lớn nhất, giờ sai 400, khởi động lại vẫn còn).
+- `crates/admin/src/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu, sai token 401; cookie HttpOnly, SameSite=Strict; ghi bằng cookie thiếu `X-Admin` 403, Bearer không cần; đăng xuất rồi dùng lại 401; phiên quá 8 giờ (đồng hồ giả) 401; sai 5 lần 429; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 44 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất) và khớp `docs/admin-openapi.json`; cấu hình thiếu, ngắn token, địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng; cấu hình (thử trước không lưu, lỗi có `details.problems`, `version` cũ 409, về mặc định, lịch sử, quay lại bản cũ, bản lưu lỗi thì khởi động bằng mặc định), xem trước đồ rơi, cảnh báo giá cửa hàng; sự kiện (mức gốc lưu được, lịch trong giờ lấy số lớn nhất, giờ sai 400, khởi động lại vẫn còn); lịch sử trận và đồ (trang, lọc nguồn, nguồn sai 400, nhân vật không có 404), thống kê rơi (3.000 trận bốc bằng `roll_with` khớp kỳ vọng trong 4 sai số chuẩn, quái không bao giờ ra gì thì lệch, trận thua và trận cũ không tính, lọc quái, `days` sai 400), biểu đồ theo cấp, Xuất TOML.
 - `crates/server/src/accounts/tests.rs`: đăng nhập tài khoản khoá, câu báo, hết hạn thì vào được.
 - `crates/core/src/tuning/tests.rs`: áp bản sửa, khác biệt theo mã, cảnh báo giá chỉ cho dòng đã sửa. `crates/core/src/ground/tests.rs`: `dropPercent` không đổi số lần bốc, kỳ vọng khớp bảng. `crates/server/src/events/tests.rs`: lấy số lớn nhất, báo bắt đầu và kết thúc, luật lịch.
 - `crates/core/src/sim/tests.rs`: cùng seed cùng kết quả, cấp cao thắng nhiều hơn, nước chọn hợp lệ, dừng sớm.
 - `tests/admin_http.rs` (cổng game và cổng admin thật, HTTP/1.1 viết tay, cả PostgreSQL khi có `TEST_DATABASE_URL`): thư tới người online nhận MailNew ngay; sửa khi online 409, với `kick` thì client nhận Kicked và database có giá trị mới; khoá thì bị đẩy ra, đăng nhập lại bị từ chối với câu khoá, mở khoá thì vào được; khoá lúc đã đăng nhập mà chưa vào game thì EnterGame bị từ chối; tìm, nhiệm vụ kẹt, Chợ trời; lịch sử có đủ các dòng.
-- `tests/admin_config_http.rs` (cổng game và cổng admin thật, cả PostgreSQL): admin thêm dòng rơi thì trận sau rơi theo bảng mới, dựng lại server vẫn còn; đổi giá lúc người chơi đang mở cửa hàng thì lần mua đó bị từ chối kèm cửa hàng mới, mua lại theo giá mới; EXP ×2 ở mức gốc thì người chơi mới thắng cùng quái nhận gấp đôi EXP và Xu khóa. Cuối mỗi test đưa cấu hình về mặc định (database dùng chung).
+- `tests/admin_config_http.rs` (cổng game và cổng admin thật, cả PostgreSQL): admin thêm dòng rơi thì trận sau rơi theo bảng mới, dựng lại server vẫn còn; đổi giá lúc người chơi đang mở cửa hàng thì lần mua đó bị từ chối kèm cửa hàng mới, mua lại theo giá mới; EXP ×2 ở mức gốc thì người chơi mới thắng cùng quái nhận gấp đôi EXP và Xu khóa; thắng một trận rồi nhặt Xu khóa thì có dòng trận (món rơi, `rolled`, % sự kiện) và dòng đồ nguồn `pickup` với số dư đúng, admin sửa tiền thì có dòng `admin`, thống kê rơi có trận đó. Cuối mỗi test đưa cấu hình về mặc định (database dùng chung).
+- `crates/core/src/history/tests.rs`: không đổi thì không có dòng; tiền và chồng món; mặc đồ không ra dòng; nâng cấp ra một dòng mất, một dòng được. `crates/server/src/history.rs`: hàng đợi đầy thì đếm dòng bỏ; mọi mã gói có nguồn trong danh sách.

@@ -13,6 +13,7 @@ import { SimPage } from '@/pages/sim/SimPage'
 import { DropsPage } from '@/pages/drops/DropsPage'
 import { ShopsPage } from '@/pages/shops/ShopsPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
+import { DropStatsPage } from '@/pages/stats/DropStatsPage'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
 
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
       { path: 'sim', element: <SimPage /> },
       { path: 'drops', element: <DropsPage /> },
       { path: 'shops', element: <ShopsPage /> },
+      { path: 'stats/drops', element: <DropStatsPage /> },
       { path: 'audit-logs', element: <AuditLogsPage /> },
     ],
   },

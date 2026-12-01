@@ -25,6 +25,7 @@ import { AdminEventsService } from '@/services/adminEvents.service'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import type { Events, Percents, ScheduledEvent, ScheduleReq } from '@/types'
+import { BRAND } from '@/theme'
 
 const EVENTS_KEY = ['admin-events']
 const FIELDS: { key: keyof Percents; label: string; short: string; help: string }[] = [
@@ -67,7 +68,7 @@ function EffectiveCard({ e }: { e?: Events }) {
           const raised = e && v !== e.base[f.key]
           return (
             <Col span={8} key={f.key}>
-              <Statistic title={f.short} value={v} suffix="%" styles={{ content: raised ? { color: '#389e0d' } : undefined }} />
+              <Statistic title={f.short} value={v} suffix="%" styles={{ content: raised ? { color: BRAND.primary } : undefined }} />
             </Col>
           )
         })}

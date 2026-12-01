@@ -196,6 +196,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         deadline: Some(Instant::now() + turn_time(shared)),
         boss: boss.map(|j| j.session),
         zone: presence::zone(conn),
+        started: Instant::now(),
     });
     if let Some(j) = boss {
         conn.boss = super::boss::link(shared, spawn_id, j.session);
@@ -436,6 +437,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         mut battle,
         boss,
         zone,
+        started,
         ..
     }) = conn.fight.take()
     else {
@@ -466,8 +468,10 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     let won = result == BattleResult::Won && boss.is_none();
-    let drops = if won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level) {
-        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, shared.events.rates())
+    let rates = shared.events.rates();
+    let rolled = won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
+    let drops = if rolled {
+        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, rates)
     } else {
         Vec::new()
     };
@@ -483,6 +487,40 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some((p, out)) = done? else {
         return Ok(());
     };
+    shared.history.battle(game_storage::BattleRow {
+        id: 0,
+        at: (shared.clock)(),
+        character_id: id,
+        mob_id: mob.id,
+        spawn,
+        map: p.character.map,
+        level: battle.player.level,
+        mob_level: mob.level,
+        result: match result {
+            BattleResult::Won => game_storage::RESULT_WON,
+            BattleResult::Lost => game_storage::RESULT_LOST,
+            BattleResult::Fled => game_storage::RESULT_FLED,
+        },
+        turns: battle.mob_actions,
+        ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
+        exp: if rewards.lost_exp > 0 {
+            -(rewards.lost_exp.min(i64::MAX as u64) as i64)
+        } else {
+            rewards.exp.min(i64::MAX as u64) as i64
+        },
+        xu: rewards.xu,
+        drops: drops
+            .iter()
+            .map(|d| game_storage::DropRow {
+                item: d.item_id,
+                qty: d.qty,
+                quality: d.quality,
+            })
+            .collect(),
+        rolled,
+        drop_percent: rates.drop_percent,
+        xu_khoa_percent: rates.xu_khoa_percent,
+    });
     send(
         w,
         s2c::BATTLE_END,
@@ -515,6 +553,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         mut battle,
         boss,
         zone,
+        started,
         ..
     }) = conn.fight.take()
     else {
@@ -534,6 +573,26 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
     };
     let (hp, at) = (battle.player.hp, *pos);
     let cat = shared.cat();
+    let rates = shared.events.rates();
+    shared.history.battle(game_storage::BattleRow {
+        id: 0,
+        at: (shared.clock)(),
+        character_id: id,
+        mob_id: battle.mob_id,
+        spawn: battle.spawn_id,
+        map: at.map,
+        level: battle.player.level,
+        mob_level: cat.mob(battle.mob_id).map_or(0, |m| m.level),
+        result: game_storage::RESULT_FLED,
+        turns: battle.mob_actions,
+        ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
+        exp: 0,
+        xu: 0,
+        drops: Vec::new(),
+        rolled: false,
+        drop_percent: rates.drop_percent,
+        xu_khoa_percent: rates.xu_khoa_percent,
+    });
     let extra_wear = battle.roll_wear(&cat.battle);
     let (mob_id, dealt) = (battle.mob_id, battle.dealt);
     let r = shared

@@ -6,6 +6,7 @@ pub mod characters;
 pub mod client;
 pub mod events;
 mod handlers;
+pub mod history;
 pub mod limits;
 mod net;
 mod packets;
@@ -21,6 +22,7 @@ pub use presence::{PlayerInfo, Presence};
 pub use session::{Shared, IDLE, MAX_LOGIN_FAILS, SERVER_NAME, WRITE_TIMEOUT};
 pub use tasks::boss::Bosses;
 pub use tasks::events::announce as announce_events;
+pub use tasks::history::days as history_days;
 
 /// Những gì bên trong server mà API quản trị (crate `game-admin`, `crates/admin/`) cần: đẩy thư mới cho người
 /// online, tên boss, thả nhân vật xuống chỗ đứng được, câu đẩy ra. Đẩy ra và giữ chỗ là `Presence::kick`, `claim`.

@@ -28,6 +28,8 @@ import { ElementTag, ItemLinesCell, ItemNameCell, OnlineTag } from '@/components
 import type { Item, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { EditPlayerModal } from './EditPlayerModal'
+import { HistoryTab } from './HistoryTab'
+import { BRAND } from '@/theme'
 
 export function PlayerDetailPage() {
   const { id } = useParams()
@@ -144,7 +146,7 @@ export function PlayerDetailPage() {
         ].map(([k, v]) => (
           <Col key={k} xs={12} md={8} xxl={4}>
             <Card>
-              <Statistic groupSeparator="." title={k} value={v} styles={{ content: typeof v === 'number' && k !== 'Thư chưa đọc' ? { color: '#b07d2b' } : undefined }} />
+              <Statistic groupSeparator="." title={k} value={v} styles={{ content: typeof v === 'number' && k !== 'Thư chưa đọc' ? { color: BRAND.primaryHover } : undefined }} />
             </Card>
           </Col>
         ))}
@@ -175,6 +177,7 @@ export function PlayerDetailPage() {
             },
             { key: 'quests', label: 'Nhiệm vụ', children: <QuestsTab quests={d.quests} /> },
             { key: 'daily', label: 'Hằng ngày và Phúc lợi', children: <DailyTab d={d} /> },
+            { key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> },
             {
               key: 'account',
               label: 'Tài khoản',
@@ -211,7 +214,7 @@ function StatsTab({ d }: { d: PlayerDetail }) {
           <Typography.Text strong>
             EXP {formatCount(c.exp)} / {formatCount(c.expToNext)}
           </Typography.Text>
-          <Progress percent={c.expToNext ? Math.floor((c.exp / c.expToNext) * 100) : 0} strokeColor="#6e9fcf" />
+          <Progress percent={c.expToNext ? Math.floor((c.exp / c.expToNext) * 100) : 0} strokeColor={BRAND.info} />
           <Typography.Text type="secondary">
             Điểm tiềm năng chưa cộng: {c.points} · điểm kỹ năng: {c.skillPoints}
             {c.expX2Until > Date.now() ? ` · x2 EXP tới ${formatTime(c.expX2Until)}` : ''}

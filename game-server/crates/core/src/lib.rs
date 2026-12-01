@@ -11,6 +11,7 @@ pub mod friends;
 pub mod gear;
 pub mod giftcode;
 pub mod ground;
+pub mod history;
 pub mod inventory;
 pub mod items;
 pub mod layout;

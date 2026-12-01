@@ -34,6 +34,7 @@ where
                 continue;
             }
             _ = handlers::boss::ended(&mut conn.boss) => {
+                conn.op = c2s::BATTLE_MOVE;
                 handlers::fight::boss_over(w, shared, conn, peer).await?;
                 continue;
             }
@@ -45,6 +46,7 @@ where
                 }
                 presence::flush(shared, conn, now);
                 if turn_at.is_some_and(|t| now >= t) {
+                    conn.op = c2s::BATTLE_MOVE;
                     handlers::fight::turn_timeout(w, shared, conn, peer).await?;
                 }
                 continue;
@@ -147,6 +149,7 @@ where
             notice(w, "Đang trong trận").await?;
             continue;
         }
+        conn.op = frame.opcode;
         match frame.opcode {
             c2s::HELLO
             | c2s::REGISTER

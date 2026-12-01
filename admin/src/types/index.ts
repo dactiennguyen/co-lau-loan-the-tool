@@ -536,3 +536,100 @@ export interface ShopNpc {
   mapName: string;
   shops: number;
 }
+
+// Lịch sử trận, nhận mất đồ, thống kê rơi (GET /players/{id}/battles, /players/{id}/items, /stats/drops).
+export interface BattleDrop {
+  item: number;
+  name: string;
+  qty: number;
+  quality: number;
+}
+
+export interface BattleLog {
+  id: number;
+  at: number;
+  mob: number;
+  mobName: string;
+  mobLevel: number;
+  spawn: number;
+  map: number;
+  mapName: string;
+  level: number;
+  result: "won" | "lost" | "fled";
+  turns: number;
+  ms: number;
+  /** Thua: số âm là EXP mất. */
+  exp: number;
+  xu: number;
+  drops: BattleDrop[];
+  rolled: boolean;
+  dropPercent: number;
+  xuKhoaPercent: number;
+}
+
+export interface ItemLog {
+  id: number;
+  at: number;
+  item: number;
+  name: string;
+  /** Được (+) hay mất (-). */
+  qty: number;
+  source: string;
+  roll: number;
+  quality: number;
+  plus: number;
+  balanceAfter: number;
+}
+
+export interface Recorder {
+  written: number;
+  dropped: number;
+  queued: number;
+  keepDays: number;
+}
+
+export interface HistorySources {
+  sources: string[];
+  recorder: Recorder;
+}
+
+export interface ItemCompare {
+  item: number;
+  name: string;
+  actual: number;
+  low: number;
+  high: number;
+  expected: number;
+  hits: number;
+  ok: boolean;
+}
+
+export interface GroupStats {
+  levels: [number, number];
+  mob: number | null;
+  name: string;
+  battles: number;
+  items: ItemCompare[];
+}
+
+export interface DropStats {
+  days: number;
+  since: number;
+  battles: number;
+  byBand: GroupStats[];
+  byMob: GroupStats[];
+  recorder: Recorder;
+}
+
+export interface CurveRow {
+  mob: number;
+  name: string;
+  level: number;
+  current: { xuKhoa: number; items: number };
+  draft: { xuKhoa: number; items: number } | null;
+}
+
+export interface ConfigExport {
+  toml: string;
+  keys: ConfigKey[];
+}

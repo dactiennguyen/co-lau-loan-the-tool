@@ -6,6 +6,7 @@ import { LIVE_MS } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import type { Boss } from '@/types'
+import { BRAND } from '@/theme'
 
 const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
   waiting: { label: 'Chờ giờ', color: 'default' },
@@ -62,7 +63,7 @@ export function BossesPage() {
       width: 220,
       render: (_, b) => (
         <Space orientation="vertical" size={0} style={{ width: '100%' }}>
-          <Progress percent={b.maxHp ? Math.round((b.hp / b.maxHp) * 100) : 0} strokeColor="#cd7a72" size="small" />
+          <Progress percent={b.maxHp ? Math.round((b.hp / b.maxHp) * 100) : 0} strokeColor={BRAND.error} size="small" />
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {formatCount(b.hp)} / {formatCount(b.maxHp)}
           </Typography.Text>

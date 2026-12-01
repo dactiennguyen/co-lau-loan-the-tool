@@ -3,7 +3,12 @@
 import type {
   ApplyResult,
   AuditRow,
+  BattleLog,
   Boss,
+  CurveRow,
+  DropStats,
+  GroupStats,
+  ItemLog,
   ConfigChange,
   ConfigKey,
   ConfigVersionRow,
@@ -508,6 +513,108 @@ function page<T>(all: T[], q: URLSearchParams): Page<T> {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Lịch sử và thống kê (mẫu cố định, không theo người chơi).
+const RESULTS: BattleLog["result"][] = ["won", "won", "won", "lost", "won", "fled"];
+const battles: BattleLog[] = Array.from({ length: 64 }, (_, i) => {
+  const m = mobs[i % 3];
+  const result = RESULTS[i % RESULTS.length];
+  const won = result === "won";
+  return {
+    id: 5000 - i,
+    at: now - i * 7 * 60_000,
+    mob: m.id,
+    mobName: m.name,
+    mobLevel: m.level,
+    spawn: 10 + (i % 3),
+    map: maps[i % 3].id,
+    mapName: maps[i % 3].name,
+    level: 20 + Math.floor(i / 20),
+    result,
+    turns: 4 + (i % 9),
+    ms: 18_000 + (i % 7) * 4_100,
+    exp: won ? 140 + i * 3 : result === "lost" ? -60 : 0,
+    xu: won ? 12 + (i % 5) : 0,
+    drops: won ? [{ item: 41, name: "Xu khóa", qty: 120 + (i % 4) * 15, quality: 0 }, ...(i % 4 === 0 ? [{ item: itemDefs[4].id, name: itemDefs[4].name, qty: 1, quality: i % 8 === 0 ? 2 : 1 }] : [])] : [],
+    rolled: won,
+    dropPercent: i < 12 ? 150 : 100,
+    xuKhoaPercent: 100,
+  };
+});
+
+const SOURCES = ["battle", "pickup", "shop", "sell", "smith", "mail", "market", "quest", "admin"];
+const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
+  const source = SOURCES[i % SOURCES.length];
+  const money = source === "shop" || source === "sell" || source === "admin" ? 40 : source === "pickup" ? 41 : 0;
+  const def = itemDefs[i % itemDefs.length];
+  const qty = source === "shop" ? -400 : source === "sell" ? 150 : source === "smith" ? -1 : money ? 130 : 1;
+  return {
+    id: 9000 - i,
+    at: now - i * 4 * 60_000,
+    item: money || def.id,
+    name: money === 40 ? "Xu" : money === 41 ? "Xu khóa" : def.name,
+    qty,
+    source,
+    roll: 0,
+    quality: money ? 0 : i % 4,
+    plus: source === "smith" ? 4 : 0,
+    balanceAfter: money ? 125_000 - i * 37 : 1 + (i % 3),
+  };
+});
+
+function compare(item: number, name: string, expected: number, actual: number, n: number, hits: number) {
+  const half = 1.96 * Math.sqrt(Math.max(actual * 0.6, 0.0001) / n);
+  const low = Math.max(0, actual - half);
+  const high = actual + half;
+  return { item, name, actual, low, high, expected, hits, ok: n < 30 || (expected >= low && expected <= high) };
+}
+
+function group(levels: [number, number], mob: number | null, name: string, n: number, skew: number): GroupStats {
+  return {
+    levels,
+    mob,
+    name,
+    battles: n,
+    items: [
+      compare(41, "Xu khóa", 137, 137 * (1 + skew * 0.02), n, n),
+      compare(itemDefs[4].id, itemDefs[4].name, 0.08, 0.08 * (1 + skew), n, Math.round(n * 0.08 * (1 + skew))),
+      compare(itemDefs[6].id, itemDefs[6].name, 0.02, 0.021, n, Math.round(n * 0.021)),
+    ],
+  };
+}
+
+function dropStats(days: number): DropStats {
+  const k = days / 7;
+  return {
+    days,
+    since: now - days * 24 * H,
+    battles: Math.round(48_210 * k),
+    byBand: [
+      group([1, 15], null, "Cấp 1–15", Math.round(30_100 * k), 0),
+      group([16, 30], null, "Cấp 16–30", Math.round(14_800 * k), 0.4),
+      group([31, 50], null, "Cấp 31–50", Math.round(3_310 * k), 0.05),
+    ],
+    byMob: mobs
+      .filter((m) => !m.boss)
+      .map((m, i) => group([m.level, m.level], m.id, m.name, Math.round([30_100, 14_800, 3_310][i] * k), i === 1 ? 0.4 : 0)),
+    recorder: { written: 1_284_402, dropped: 0, queued: 3, keepDays: 60 },
+  };
+}
+
+function curve(draft: boolean): CurveRow[] {
+  return Array.from({ length: 24 }, (_, i) => {
+    const level = 1 + i * 3;
+    const xuKhoa = 120 + level * 14;
+    const items = 0.04 + level * 0.004;
+    return {
+      mob: 100 + i,
+      name: `Quái mẫu ${i + 1}`,
+      level,
+      current: { xuKhoa, items },
+      draft: draft ? { xuKhoa: level >= 16 && level <= 30 ? xuKhoa * 1.5 : xuKhoa, items } : null,
+    };
+  });
+}
+
 export async function sampleFetch(method: string, path: string, body?: unknown): Promise<unknown> {
   await wait(120);
   const url = new URL(path, "http://x");
@@ -528,6 +635,31 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   let m = p.match(/^\/players\/(\d+)$/);
   if (m && method === "PATCH") return { before: { level: 50 }, after: body, kicked: false };
   if (m) return detail(Number(m[1]));
+  if (/^\/players\/\d+\/battles$/.test(p)) return page(battles, q);
+  if (/^\/players\/\d+\/items$/.test(p)) {
+    const src = q.get("source");
+    const it = Number(q.get("item")) || 0;
+    return page(itemLog.filter((r) => (!src || r.source === src) && (!it || r.item === it)), q);
+  }
+  if (p === "/history/sources")
+    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "other"], recorder: dropStats(7).recorder };
+  if (p === "/stats/drops") {
+    const ids = (q.get("mobs") ?? "").split(",").filter(Boolean).map(Number);
+    const s = dropStats(Number(q.get("days") ?? 7) || 7);
+    if (ids.length) {
+      s.byMob = s.byMob.filter((g) => ids.includes(g.mob ?? 0));
+      s.battles = s.byMob.reduce((a, g) => a + g.battles, 0);
+    }
+    return s;
+  }
+  if (p === "/config/drops/curve") return curve(!!(body as { draft?: unknown } | undefined)?.draft);
+  if (p === "/config/export") {
+    const changed = (Object.keys(LABELS) as ConfigKey[]).filter((k) => info(k).overridden);
+    const toml = changed.length
+      ? changed.map((k) => `# ===== ${k}: thay mục ${k} trong world.toml =====\n# (dữ liệu mẫu)\n`).join("\n")
+      : "# Không có mục nào khác world.toml.\n";
+    return { toml, keys: changed };
+  }
   m = p.match(/^\/players\/(\d+)\/kick$/);
   if (m) return { kicked: true };
   if (/^\/accounts\/[^/]+\/lock$/.test(p)) return { account: detail(103).account, kicked: true };
