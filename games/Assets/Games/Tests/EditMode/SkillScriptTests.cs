@@ -81,8 +81,8 @@ namespace Games.Tests
         {
             SkillPlan p = Plan(2000, 1, None, new[] { 0, 63 });
             SkillSpawn c = p.Spawns.Single();
-            CollectionAssert.AreEqual(new[] { 366, 366 + 7 * 42, 180 }, c.Xs);
-            CollectionAssert.AreEqual(new[] { 80, 80 + 7 * 42, 260 }, c.Ys);
+            CollectionAssert.AreEqual(new[] { 366 + 21, 366 + 7 * 42 + 21, 180 }, c.Xs, "tâm ô sqmx.b(A) (0x13e939c)");
+            CollectionAssert.AreEqual(new[] { 80 + 21, 80 + 7 * 42 + 21, 260 }, c.Ys);
             Assert.AreEqual(30, c.Delay);
             Assert.AreEqual((0, 30, 24), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks));
         }
@@ -137,7 +137,7 @@ namespace Games.Tests
             SkillPlan p = Plan(2006, 0, new[] { 8, 16 }, None, roll: 7);
             SkillSpawn first = p.Spawns[0], row0 = p.Spawns[1], row1 = p.Spawns[2];
             Assert.AreEqual((366 - 68 - 7, 264, 900), (first.X1, first.Y1, first.X2));
-            Assert.AreEqual((298, 80 + 42, 298 + 336 + 124), (row0.X1, row0.Y1, row0.X2));
+            Assert.AreEqual((298, 80 + 42 + 21, 298 + 336 + 124), (row0.X1, row0.Y1, row0.X2), "y = sqmx.c(viên(r, 0).B) = tâm hàng (0x148a7d8)");
             Assert.AreEqual(298 - 40, row1.X1);
             Assert.AreEqual(1 + 2 + 3, p.Spawns.Count);
             Assert.AreEqual(264 - 40 + 40, p.Spawns[5].Y1);
@@ -151,7 +151,7 @@ namespace Games.Tests
         {
             SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
             CollectionAssert.AreEqual(new[] { 16, 18, 20, 16 - 15 }, p.Spawns.Select(s => s.Delay).ToArray(), "M = max(10, 15 + rand(10)), không cộng 2i (a74 0x1472a24, 0x147bba0)");
-            Assert.AreEqual((366 + 42, 80 + 42 - 21), (p.Spawns[0].X1, p.Spawns[0].Y1));
+            Assert.AreEqual((366 + 42 + 21, 80 + 42 + 21 - 21), (p.Spawns[0].X1, p.Spawns[0].Y1), "(tâm cột c + 1, tâm hàng h + 1 − ½) 0x1472b90");
         }
 
         [Test]

@@ -21,6 +21,8 @@ namespace Games.Core.Battle
         public bool Running = true;
         readonly int _points;
 
+        public int SparkTick => Tick - 1;
+
         public ChainClock(int points, int life)
         {
             _points = points;

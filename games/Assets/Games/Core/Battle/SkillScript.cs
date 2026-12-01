@@ -76,6 +76,8 @@ namespace Games.Core.Battle
 
         public int ColX(int col) => BoardX + Round(col * BattleBoardSpec.Cell * Zoom);
         public int RowY(int row) => BoardY + Round(row * BattleBoardSpec.Cell * Zoom);
+        public int CellX(int col) => BoardX + Round((BattleBoardSpec.Half + col * BattleBoardSpec.Cell) * Zoom);
+        public int CellY(int row) => BoardY + Round((BattleBoardSpec.Half + row * BattleBoardSpec.Cell) * Zoom);
         public int Half => Round(BattleBoardSpec.Half * Zoom);
         public int BoardWidth => Round(BattleBoardSpec.Grid * BattleBoardSpec.Cell * Zoom);
 
@@ -100,7 +102,7 @@ namespace Games.Core.Battle
 
     public static class SkillScript
     {
-        public static SkillPlan Plan(int code, int side, SkillStage s, IReadOnlyList<int> targets, IReadOnlyList<int> cells, Func<int, int> rand)
+        public static SkillPlan Plan(int code, int side, SkillStage s, IReadOnlyList<int> targets, IReadOnlyList<int> cells, Func<int, int> rand, int arg = MoveResult.NoArg)
         {
             var p = new SkillPlan();
             IReadOnlyList<int> aimed = targets, broken = cells;
@@ -170,7 +172,7 @@ namespace Games.Core.Battle
                     foreach (int c in aimed)
                     {
                         int x = s.ColX(c % n + 1), y = s.RowY(c / n + 2) + half, delay = rand(P.SnowDelayRandom) + P.SnowDelayBase;
-                        Add(p, code, SkillFx.Drop, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), delay, o, x, y);
+                        Add(p, code, SkillFx.Drop, x, y, x, 0, delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
                     LateHit(p, t, most);
@@ -188,7 +190,7 @@ namespace Games.Core.Battle
                     if (aimed.Count > 0)
                     {
                         int x = s.ColX(aimed[0] % n + 1) + half, y = s.RowY(P.PhoenixRow) + half;
-                        Add(p, code, SkillFx.Phoenix, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), P.FirstDelay, o, x, y);
+                        Add(p, code, SkillFx.Phoenix, x, y, x, SkillStage.Toward(0, y, o), P.FirstDelay, o, x, y);
                     }
                     break;
                 case 4001:
@@ -207,7 +209,7 @@ namespace Games.Core.Battle
                     int x2 = s.D(t, side == 0 ? tb.Cx + P.ShockReach : tb.Cx - P.ShockReach), y2 = s.E(t, tb.Cy + P.ShockDrop);
                     int x1 = SkillStage.Toward(s.D(side, ex), x2, sT), y1 = SkillStage.Toward(s.E(side, cb.Cy + P.ShockDrop), y2, sT);
                     Add(p, code, SkillFx.Shock, x1, y1, x2, y2, P.FirstDelay, sT, x2, y2);
-                    if (P.Open.ShockSkullWithoutState) p.Icons.Add(new SkillIcon(t, P.Icons.Debuff, false));
+                    if (arg + 1 > 0) p.Icons.Add(new SkillIcon(t, P.Icons.Debuff, false));
                     break;
                 }
                 case 4002:
@@ -225,9 +227,9 @@ namespace Games.Core.Battle
                     int most = P.LateHitFloor;
                     for (int i = 0; i < aimed.Count; i++)
                     {
-                        int x = s.ColX(aimed[i] % n + 1), y = s.RowY(aimed[i] / n + 1) - half;
+                        int x = s.CellX(aimed[i] % n + 1), y = s.CellY(aimed[i] / n + 1) - half;
                         int wait = P.PillarDelayBase + rand(P.PillarDelayRandom);
-                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), wait + P.PillarDelayStep * i, o, x, y);
+                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, o), wait + P.PillarDelayStep * i, o, x, y);
                         most = Math.Max(most, wait);
                     }
                     int by = s.E(t, tb.Foot - P.PillarBodyRaise);
@@ -242,8 +244,8 @@ namespace Games.Core.Battle
                     orb.Ys = new int[broken.Count];
                     for (int i = 0; i < broken.Count; i++)
                     {
-                        orb.Xs[i] = SkillStage.Toward(s.ColX(broken[i] % n), tx, sT);
-                        orb.Ys[i] = SkillStage.Toward(s.RowY(broken[i] / n), ty, sT);
+                        orb.Xs[i] = SkillStage.Toward(s.CellX(broken[i] % n), tx, sT);
+                        orb.Ys[i] = SkillStage.Toward(s.CellY(broken[i] / n), ty, sT);
                     }
                     break;
                 }
@@ -281,8 +283,8 @@ namespace Games.Core.Battle
             var ys = new int[count];
             for (int i = 0; i < points.Count; i++)
             {
-                xs[i] = SkillStage.Toward(s.ColX(points[i] % n), tx, P.Open.BoardFactor);
-                ys[i] = SkillStage.Toward(s.RowY(points[i] / n), ty, P.Open.BoardFactor);
+                xs[i] = SkillStage.Toward(s.CellX(points[i] % n), tx, s.Zoom);
+                ys[i] = SkillStage.Toward(s.CellY(points[i] / n), ty, s.Zoom);
             }
             xs[count - 1] = tx;
             ys[count - 1] = ty;
@@ -307,8 +309,8 @@ namespace Games.Core.Battle
             int shift = side == 0 ? -SkillScriptSpec.Bolt.RowShift : SkillScriptSpec.Bolt.RowShift;
             for (int k = 0; k < rows.Count; k++)
             {
-                int x = start + (k % 2 == 1 ? shift : 0), y = s.RowY(rows[k] / n);
-                Add(p, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, SkillScriptSpec.Open.BoardFactor), y, SkillScriptSpec.Bolt.Delay, s.Zoom, x, y);
+                int x = start + (k % 2 == 1 ? shift : 0), y = s.CellY(rows[k] / n);
+                Add(p, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, s.Zoom), y, SkillScriptSpec.Bolt.Delay, s.Zoom, x, y);
             }
             for (int k = 0; k < SkillScriptSpec.Bolt.Tail; k++)
             {

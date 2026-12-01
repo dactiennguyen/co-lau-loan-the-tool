@@ -53,12 +53,5 @@ namespace Games.Core.Specs
             public static readonly int[] Codes = { 1003, 2005, 4004 };
             public const int HitDelay = 10, HitCount = 34, HitTicks = 24;
         }
-
-        // docs/app/battle-skills.md#còn-mở
-        public static class Open
-        {
-            public const float BoardFactor = 1f;
-            public const bool ShockSkullWithoutState = false;
-        }
     }
 }

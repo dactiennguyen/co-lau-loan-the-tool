@@ -120,7 +120,7 @@ namespace Games.Dev
 
         MoveResult Cast(int side, int skill)
         {
-            var r = new MoveResult { Seq = ++_seq, Side = side, Skill = skill };
+            var r = new MoveResult { Seq = ++_seq, Side = side, Skill = skill, SkillArg = OfflineBattleSpec.SkillArg };
             int n = Board.Size;
             if (skill == BattleSkillSpec.FireSkill)
             {

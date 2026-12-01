@@ -344,6 +344,7 @@ Ví dụ nước của bot ăn kiếm:
 | Nhãn phân tích | skill_result |
 | Xuất hiện khi | Trả c2s/14 khi quái dùng kỹ năng thay vì đổi viên (B1 1 lần, Q2 3 lần, Q4–Q6 nhiều lần) |
 | Bố cục payload | `i32 seq; i32 zero; u32 seed; i32 skillId; i32 s1; i32 k; k × (i32 row+2, i32 col+2) mục tiêu; i32 j; j × (i32 row+2, i32 col+2) ô bị phá; i32 unk; i32 n; u8[n]; u8 xếpLại; 3 byte; u8 m; m × unit; u8 flags[4]; string actor; u8 end` |
+| `s1` | = `sqsz.t` của game (`sqpv.L52` 0x18cd130 đọc số đầu, số long, mã kỹ năng rồi số này). Với 2004 game đặt `sqce.g = s1 + 1` cho bên bị đánh (`sqnc.a46` 0x1531148) và vẽ đầu lâu khi `s1 + 1 > 0` ([battle-skills](../battle-skills.md#sqoa-2004-chấn-lôi-ma-công)). **Server remake phải gửi số này** cho 2004 (−1 = không đầu lâu); giá trị thật chưa bắt được. Phía remake số này nằm ở `MoveResult.SkillArg`; chỉ nguồn chơi thử (`games/Assets/Games/Dev`) điền, chưa có bộ đọc gói nào điền [bin-native] |
 | Độ chắc chắn | [Đo] đọc hết byte mọi mẫu đủ byte (B1, Q2, Q4). Trước đây ghi `i32 s1; i32 s2; i32 k`: với kỹ năng 2000 thì `s2` thực ra là `k = 0` và `k` là `j`, nên mẫu B1 vẫn khớp. Kỹ năng 1000 (Q4) có `k = 2` mới lộ ra danh sách thứ hai |
 
 | Kỹ năng | Tên (theo `s2c/30`) | Mục tiêu `k` | Ô bị phá `j` | Đã thấy |

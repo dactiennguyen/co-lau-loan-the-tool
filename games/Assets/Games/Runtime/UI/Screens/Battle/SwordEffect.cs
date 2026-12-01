@@ -12,7 +12,7 @@ namespace Games.UI.Screens
         readonly LegacyImages _slash;
         readonly string _image;
         readonly int _x, _y;
-        int _tick;
+        int _tick = -1;
 
         public bool Running { get; private set; } = true;
 
@@ -30,7 +30,7 @@ namespace Games.UI.Screens
                 foreach (int side in new[] { -1, 1 })
                 {
                     int x = s.X + side * W.Spread + Signed(rng) % W.JitterX;
-                    effects.Explode(sheet, x, y + Signed(rng) % W.JitterY, SkillScriptSpec.Sword.HitDelay + W.Wait + rng.Next(W.WaitRandom), bursts);
+                    effects.Explode(sheet, x, y + Signed(rng) % W.JitterY, W.Wait + rng.Next(W.WaitRandom), bursts);
                 }
             }
         }
@@ -49,7 +49,7 @@ namespace Games.UI.Screens
             _slash.Begin();
             if (Running)
             {
-                int[] f = W.SlashFrames[W.SlashTicks[Math.Min(_tick, W.SlashTicks.Length - 1)]];
+                int[] f = W.SlashFrames[W.SlashTicks[Math.Min(Math.Max(_tick, 0), W.SlashTicks.Length - 1)]];
                 int left = _x - W.SlashW / 2, top = _y - W.SlashH;
                 _slash.Draw(_image, new Rect(f[0], f[1], f[2], f[3]), 0, left + f[4], top + f[5], X.AnchorTopLeft);
             }

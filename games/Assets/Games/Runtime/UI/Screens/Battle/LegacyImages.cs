@@ -26,20 +26,26 @@ namespace Games.UI.Screens
             for (int i = _used; i < _pool.Count; i++) _pool[i].gameObject.SetActive(false);
         }
 
-        public static (float x, float y) TopLeft(float x, float y, float w, float h, int anchor)
+        public static (float x, float y) TopLeft(float x, float y, int w, int h, int anchor)
         {
-            if ((anchor & FxAction.HCenter) != 0) x -= w / 2;
+            if ((anchor & FxAction.HCenter) != 0) x -= w >> 1;
             else if ((anchor & FxAction.Right) != 0) x -= w;
-            if ((anchor & FxAction.VCenter) != 0) y -= h / 2;
+            if ((anchor & FxAction.VCenter) != 0) y -= h >> 1;
             else if ((anchor & FxAction.Bottom) != 0) y -= h;
             return (x, y);
+        }
+
+        public static (float x, float y) VisibleTopLeft(float x, float y, int w, int h, int anchor, bool turned)
+        {
+            (float left, float top) = TopLeft(x, y, w, h, anchor);
+            return turned ? (left + w - h, top) : (left, top);
         }
 
         public void Draw(string key, Rect region, int transform, float x, float y, int anchor)
         {
             bool turned = transform == C.TransRot90;
             float tw = turned ? region.height : region.width, th = turned ? region.width : region.height;
-            (float left, float top) = TopLeft(x, y, tw, th, anchor);
+            (float left, float top) = VisibleTopLeft(x, y, (int)region.width, (int)region.height, anchor, turned);
             Image img = Next();
             Sprite s = Bu.Art != null ? Bu.Art.Region(key, region) : null;
             img.sprite = s;

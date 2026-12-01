@@ -44,7 +44,7 @@ namespace Games.UI.Screens
         {
             SkillStage s = Stage();
             if (element > 0) s.Boxes[r.Side].Element = element;
-            SkillPlan plan = SkillScript.Plan(r.Skill, r.Side, s, r.Targets, r.Cells, _rng.Next);
+            SkillPlan plan = SkillScript.Plan(r.Skill, r.Side, s, r.Targets, r.Cells, _rng.Next, r.SkillArg);
             foreach (SkillSpawn spawn in plan.Spawns) _live.Add(Make(spawn));
             foreach (SkillHit hit in plan.Hits)
                 if (hit.Kind == SkillHitKind.Struck) _hits.Add((hit.Delay, hit.Side, hit.Count, hit.Rush));

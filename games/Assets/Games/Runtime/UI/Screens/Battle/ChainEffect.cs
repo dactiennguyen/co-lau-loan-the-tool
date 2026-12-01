@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             for (int i = 0; i < _sparks.Count; i++)
             {
                 if (!Running || i >= _clock.Shown) _sparks[i].Hide();
-                else _sparks[i].ShowTick(0, _clock.Tick, _xs[i] - _px, _ys[i] - _py, false, X.AnchorCenter);
+                else _sparks[i].ShowTick(0, _clock.SparkTick, _xs[i] - _px, _ys[i] - _py, false, X.AnchorCenter);
             }
             _bolt.Begin();
             if (Running)

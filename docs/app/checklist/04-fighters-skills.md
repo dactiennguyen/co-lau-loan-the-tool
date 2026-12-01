@@ -202,7 +202,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I28 | **1008** đặt | `SS:181–187`: một con ở `k[0]`, `x = X(c+1)+½`, `y1 = Y(7)+½`, `y2 = a79(0, y1, o)`, `o` | như remake | 0x147cc58, 0x1483118 | trace | ✅ |
 | I29 | 1008 lớp `sqnx` | `SEM:13–21,61–76`: `A = x − C`, `B = y1 − D`, bay lên `s` 1 + 2/tick | `sqnx.a` 0x16c97ac, `s += 2` 0x16cb238 | 0x16ca9b8 | r2 | ✅ |
 | I30 | 1008 phản ứng | (10, 4) | `sqmx.c(t, 10, 4)` gọi trước khi đặt | 0x1471078 | trace | ✅ |
-| I31 | **2000** điểm sét | `SS:255–272`: `xs[i] = a79(X(c), Tx, 1)` trên `j`, điểm cuối `(Tx, Ty)`, đời `15 + 5n` | `a79(X(c), Tx, o)`; đời `15 + 5n`, `n = j + 1` | 0x1484494, 0x148c0d0, 0x148c47c | trace | ✅ (hệ số `o`: ❓, xem H7) |
+| I31 | **2000** điểm sét | `SS:255–272`: `xs[i] = a79(X(c), Tx, 1)` trên `j`, điểm cuối `(Tx, Ty)`, đời `15 + 5n` | `a79(X(c), Tx, o)` với `X(c)` = **tâm ô trên màn** (`sqmx.b`), `o = u/42`; đời `15 + 5n`, `n = j + 1` | 0x1484494, 0x1484970, 0x148c0d0, 0x148c47c | trace; giả lập `a74` (checklist 10, 2000-2) | ❌ (01/12: remake lấy góc ô và hệ số 1, lệch tới 75; sửa ở bước 4 của checklist 10) |
 | I32 | 2000 lớp `sqny` | `CE`, `Core/Battle/SkillChain.cs`: hiện thêm 1 điểm mỗi 5 tick, nhấp nháy 2 tick, bước 28, 8 hướng | `sqny` 0x16d1a0c, 0x16d5278–0x16dc7cc | 0x16d1a0c | r2 | ✅ |
 | I33 | 2000 phản ứng | `SS:268` (`15 + 5n`, `9 + 5n`) | `sqmx.c(t, 15 + 5n, 9 + 5n)` | 0x14863f8 | trace | ✅ |
 | I34 | **2001** biểu tượng khiên | loại 0, lên | `a69(bên dùng, 0, true, true)` | 0x14712ec | trace | ✅ |

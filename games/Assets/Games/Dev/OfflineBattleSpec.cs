@@ -12,6 +12,7 @@ namespace Games.Dev
         public const int TurnTicks = 25;
         public const int TimeoutMs = 34000;
         public const string Uuid = "offline";
+        public const int SkillArg = -1;
 
         public static class TestBuff
         {

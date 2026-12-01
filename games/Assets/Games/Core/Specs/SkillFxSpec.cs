@@ -20,6 +20,15 @@ namespace Games.Core.Specs
             public const int AnchorLeftTop = 20, AnchorLeftMiddle = 6, AnchorCenterTop = 17;
         }
 
+        // docs/app/battle-skills.md#sqoa-2004-chấn-lôi-ma-công
+        public static class Shock
+        {
+            public const int BoltStep = 2;
+            public const int HeadFrame = 4, MiddleFrame = 3, TailFrame = 2;
+            public const int HeadLength = 86, MiddleStep = 50, MiddleWidth = 52, TailWidth = 98, MiddleDrop = 3, TailDrop = 2;
+            public const int ReachLength = 10, ReachHold = 4, ReachThird = 3;
+        }
+
         // docs/app/battle-skills.md#sqod-2008-liên-hoàn-lôi-cầu
         public static class Orbs
         {
@@ -50,7 +59,6 @@ namespace Games.Core.Specs
         // docs/app/battle-skills.md#còn-mở
         public static class Open
         {
-            public const bool ShockBoltAsSheet = true;
             public const bool ChainSparksFirst = true;
         }
     }

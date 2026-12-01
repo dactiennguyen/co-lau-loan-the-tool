@@ -139,7 +139,6 @@ namespace Games.UI.Screens
                             if (_code == X.ColumnSheet) _fixedAnchor = true;
                             else _anchor = X.AnchorCenter;
                             Play(1);
-                            return;
                         }
                     }
                     else if (Ended) Running = false;
@@ -203,14 +202,24 @@ namespace Games.UI.Screens
         bool Hidden => !Running || Act(_action) == null
             || (_delay > 0 && _family == SkillFx.Projectile);
 
+        internal int ShownAction => Hidden ? -1 : _action;
+
+        internal int ShownStep => Hidden ? -1 : Act(_action).StepAt(_tick);
+
         public void Present()
         {
             if (Hidden)
             {
                 _view.Hide();
+                _frames?.Hide();
                 return;
             }
             int step = Act(_action).StepAt(_tick);
+            if (_family == SkillFx.Shock)
+            {
+                PresentShock(step);
+                return;
+            }
             if (_fixedAnchor && _action == 1) _view.Show(_action, step, _a - _px, _b - _py, false, X.ColumnBurstAnchor);
             else _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
         }

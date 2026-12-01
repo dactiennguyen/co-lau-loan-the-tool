@@ -71,6 +71,7 @@ namespace Games.Core.Battle
 
     public sealed class MoveResult
     {
+        public const int NoArg = -1;
         public int Seq;
         public int Side;
         public Move Move;
@@ -79,6 +80,7 @@ namespace Games.Core.Battle
         public readonly List<UnitChange> Units = new List<UnitChange>();
         public int ColorFlag;
         public int Skill;
+        public int SkillArg = NoArg;
         public int Item = -1;
         public readonly List<int> Targets = new List<int>();
         public readonly List<int> Cells = new List<int>();
