@@ -225,7 +225,7 @@ namespace Games.UI.Screens
             FxAction ball = _ball.Action(F.Ball.Action);
             if (m.BallTick >= 0 && ball != null)
             {
-                (int bx, int by) = FighterMotion.BallAt(m.X, m.Y - m.H, m.W, m.H, ball.Width / F.Fx.SheetDivisor, !_right);
+                (int bx, int by) = FighterMotion.BallAt(m.X, m.Y - m.H, m.W, ball.Width / F.Fx.SheetDivisor, !_right);
                 _ball.Show(F.Ball.Action, ball.StepAt(m.BallTick), bx, by, !_right, SkillFxSpec.AnchorTopLeft);
             }
             else _ball.Hide();
@@ -255,7 +255,8 @@ namespace Games.UI.Screens
                 float w = f.Width / (float)F.Fx.SheetDivisor, h = f.Height / (float)F.Fx.SheetDivisor;
                 bool turned = spot[2] == F.Rage.TransRot90;
                 float tw = turned ? h : w, th = turned ? w : h;
-                (float left, float top) = FighterMotion.RageFrontTopLeft(x + spot[0], y + spot[1], w, h, spot[3], turned);
+                (float sx, float sy) = FighterMotion.RageSpot(x, y, spot, f.Height / F.Fx.SheetDivisor);
+                (float left, float top) = FighterMotion.RageFrontTopLeft(sx, sy, w, h, spot[3], turned);
                 RectTransform rt = _rageFront[i].rectTransform;
                 rt.sizeDelta = new Vector2(w, h) * Bu.S;
                 rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * Bu.S;

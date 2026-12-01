@@ -58,11 +58,17 @@ namespace Games.UI.Screens
             else if (m.Gift) Label(row.transform, "Gift", "quà", MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, MailRowSpec.Gift);
         }
 
-        internal static List<(float x, float alpha)> GiftCells(int count, bool claimed)
+        internal static List<(float x, float tint)> GiftCells(int count, bool claimed)
         {
-            var cells = new List<(float x, float alpha)>();
-            for (int i = 0; i < count; i++) cells.Add((MailContentSpec.GiftX + MailContentSpec.GiftStep * i, claimed ? MailContentSpec.ClaimedAlpha : 1f));
+            var cells = new List<(float x, float tint)>();
+            for (int i = 0; i < count; i++) cells.Add((MailContentSpec.GiftX + MailContentSpec.GiftStep * i, claimed ? MailContentSpec.ClaimedTint : 1f));
             return cells;
+        }
+
+        internal static void Tint(Transform node, float k)
+        {
+            foreach (Graphic g in node.GetComponentsInChildren<Graphic>(true))
+                if (!(g is Text)) g.color = new Color(g.color.r * k, g.color.g * k, g.color.b * k, g.color.a);
         }
 
         static RectTransform GiftRow(RectTransform detail, int count)
@@ -108,7 +114,7 @@ namespace Games.UI.Screens
                 if (none != null) none.gameObject.SetActive(!hasItems);
                 if (hasItems)
                 {
-                    List<(float x, float alpha)> cells = GiftCells(extra.Items.Count, m.Claimed);
+                    List<(float x, float tint)> cells = GiftCells(extra.Items.Count, m.Claimed);
                     RectTransform row = GiftRow(detail, cells.Count);
                     const float size = MailContentSpec.GiftSize;
                     for (int i = 0; i < cells.Count; i++)
@@ -117,7 +123,7 @@ namespace Games.UI.Screens
                         RectTransform gift = Hu.Node(row, "Gift " + i, cells[i].x, 0, size, size);
                         EmptySlot(gift, "Slot", 0, 0, size);
                         ItemSlot(gift, "Item", it, 0, 0, size, () => ItemInfo(it, -1, -1));
-                        if (cells[i].alpha < 1) gift.gameObject.AddComponent<CanvasGroup>().alpha = cells[i].alpha;
+                        if (cells[i].tint < 1) Tint(gift, cells[i].tint);
                     }
                 }
                 if (m.Claimed && hasItems)

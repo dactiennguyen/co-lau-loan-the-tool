@@ -12,7 +12,7 @@ namespace Games.Core.Items
             if (worn == null || catalog == null) return WingSpec.None;
             foreach (ItemStack it in worn)
                 if (it != null && catalog.Get(it.ItemId) is ItemDef d && d.type == WingSpec.ItemType)
-                    return d.graphic > 0 ? d.graphic : WingSpec.None;
+                    return d.graphic;
             return WingSpec.None;
         }
 

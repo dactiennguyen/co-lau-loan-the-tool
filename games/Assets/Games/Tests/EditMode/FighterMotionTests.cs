@@ -172,6 +172,16 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Rage_front_spots_follow_sqec_c_and_the_third_sits_a_frame_height_plus_9_above()
+        {
+            int frameH = 132 / F.Fx.SheetDivisor;
+            Assert.AreEqual((105f, 195f), FighterMotion.RageSpot(100, 200, F.Rage.Front[0], frameH), "sqdx.b(t, A + 5, B − 5, 5, 40) 0xb68d08");
+            Assert.AreEqual((99f, 193f), FighterMotion.RageSpot(100, 200, F.Rage.Front[1], frameH), "sqdx.b(t, A − 1, B − 7, 5, 36) 0xb6a6ec");
+            Assert.AreEqual((102f, 125f), FighterMotion.RageSpot(100, 200, F.Rage.Front[2], frameH), "sqdx.b(t, A + 2, B − sqdx.b(t) − 9, 0, 33) 0xb6b768, c = 2");
+            Assert.AreEqual((102f, 59f), FighterMotion.RageSpot(100, 200, F.Rage.Front[2], 132), "c = 1: B − 141");
+        }
+
+        [Test]
         public void Rage_front_turned_frame_moves_right_by_width_and_takes_the_anchor_from_the_unturned_size()
         {
             Assert.AreEqual((-32f, 68f), FighterMotion.RageFrontTopLeft(100, 200, 150, 132, 40, true),
@@ -187,9 +197,8 @@ namespace Games.Tests
             FxAction ball = Fx("vfx/battle/9210.fx.bytes").Action(F.Ball.Action);
             int w = ball.Width / F.Fx.SheetDivisor;
             Assert.AreEqual(102, w);
-            Assert.AreEqual((179, 266), FighterMotion.BallAt(232, 339, 84, 81, w, false), "sqnm.a_7 0x1696648, h = 0 (nm3.py)");
-            Assert.AreEqual((272, 266), FighterMotion.BallAt(232, 339, 100, 81, w, true), "h = 2: A + C − w + 42");
-            Assert.AreEqual((179, 247), FighterMotion.BallAt(232, 339, 84, 100, w, false), "y = B − D + 8");
+            Assert.AreEqual((179, 347), FighterMotion.BallAt(232, 339, 84, w, false), "sqnm.a_7 0x1696648, h = 0: (A − 53, B + 8), B = đỉnh hộp");
+            Assert.AreEqual((272, 347), FighterMotion.BallAt(232, 339, 100, w, true), "h = 2: A + C − w + 42");
         }
 
         [Test]

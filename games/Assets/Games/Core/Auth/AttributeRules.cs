@@ -34,7 +34,7 @@ namespace Games.Core.Auth
             amount = 0;
             if (string.IsNullOrEmpty(text)) return A.BadAmount;
             if (!int.TryParse(text, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out amount))
-                return A.BadInput;
+                return A.BadAmount;
             return amount < A.AddOneAmount || amount > potential ? A.BadAmount : null;
         }
     }

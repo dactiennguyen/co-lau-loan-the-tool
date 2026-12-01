@@ -508,3 +508,35 @@ dịch; đã đổi tên bên 06 thành `VsWing`.
 
 Test EditMode (bản sao `scratchpad/unity-fix04/games`): **315/315** đạt (314 + 1 test mới). Gộp thử hai diff lên bản sạch của `ff2471d`
 (`scratchpad/unity-merge`): áp sạch, **325/325** đạt.
+
+## Xác minh hai bên (Claude + Codex REA)
+
+Ngày 01/12. Mỗi mục đã sửa ở e4a371c được hai bên đọc lại **độc lập** từ mã native. Claude: giả lập unicorn (`scratchpad/verify0406/*.py`,
+bộ `emux.py` thêm `bastore`/`baload`, `Math.round`, trường tự điền, bắt ngoại lệ), JNI trace, r2, jadx (`--show-bad-code` cho hàm dựng
+`sqll`). Codex (`gpt-6.1-terra`, `xhigh`): chỉ nhận tên mục, dòng remake và địa chỉ hàm (không giá trị, không kết luận); 3 lô đầu, rồi một
+lượt hỏi lại hẹp cho mục ❓/❌ (`scratchpad/verify0406/cx/b*.md`, `r*.md`, `out-*.md`). Sửa trong worktree `.claude/worktrees/verify0406`,
+chưa commit; test EditMode **328/328** đạt (bản sao `scratchpad/unity-verify/games`). V… = số mục trong lô.
+
+| Mục | Claude (giá trị, địa chỉ) | Codex (giá trị, địa chỉ) | Kết quả |
+|---|---|---|---|
+| V1 I11/I44/I63 kiếm lao | bên `(b + 1) % 2` (0xb8fea8–0xb8febc), `sqmx.a(t, 34, 24, true)` 0xb8ffac; `sqll.a34` với cờ true cho bên `1 − t` gọi `a(29, …)` (giả lập, 0x11fdca0/0x11fde40); trễ `c = 10` (0xb8dd20) | 34, 24, true, trễ 10 ✅; chưa giải được bên nào nhận cú lao (hỏi 2 lần) | **chỉ một bên** (Codex ❓). `Ticks` 24 không được áp lúc chạy: H11, ngoài mục |
+| V2 H9 âm niệm | `sqfp.c`: 1xxx fire, 2xxx lightning, 4xxx ice, còn lại null (giả lập 0xc7bdf4, 19 mã); gọi 0x1531b24 → `sqnj.a` 0x1531c24 | cùng ánh xạ, chia 0xc7be6c–0xc7bea8, chuỗi 0xc885a0… | **PASS** |
+| V3 I49 cột thân 2007 | `x = d(t, Cx)`, `y = e(t, Foot − 10)`, trễ `M − 15`; **`M = max(10, max(15 + rand))`, không cộng `2i`** (giả lập a74 với rand 7,2 / 1,9,4 / 0,0,5,0: trễ 15,17,24,21 → M 20) 0x1472a24, 0x147bba0 | sau sửa: M bắt đầu 10 (0x14719f0), so với rand + 15 (0x1472d9c–0x1472dc0), thân `M − 15` (0x147ba44) | **Đã sửa → PASS** (HEAD cộng cả `2i` vào M) |
+| V4 I50 phản ứng 2007 | `c(t, M, M − 6)` 0x1483964, không ô: (10, 4) (giả lập) | cùng, 0x148380c–0x1483820 | **Đã sửa → PASS** |
+| V5 I54 phản ứng 2008 | `a(t, 32, 22, false)` 0x1488ea8 (giả lập a74 + r2 0x1488d54–0x1488d6c) | cùng (lượt 2, xét giá trị dự định) | **PASS** |
+| V6 I69 phản ứng 4007 | `c(t, M, M − 6)` 0x14732f0, `M = max(10, 10 + rand(15))` (giả lập: 13, 22, 17 → 22) | M bắt đầu 10 (0x146dd4c), max ở 0x146f0e0–0x146f0fc | **PASS** |
+| V7 I12 biến thể kiếm | `sqcc.h / 2` của bên dùng (giả lập k72: h 1/2/4/7 → 0/1/2/3, 0x1464d64 → 0x1465900), không có dự phòng | sau sửa: chia 2 có dấu 0x14658ec, 0x145d020, không dự phòng | **Đã sửa → PASS** (HEAD dùng `mã/1000` khi hệ ≤ 0) |
+| V8 E4 đối thủ PvP | hàm dựng `sqll` (jadx `--show-bad-code`, dòng 226): bên 1 dùng `c(sqcc, 1)` (0x11b2afc) trừ khi `b() && ad > 0` | cùng dòng 213/226 | **PASS** |
+| V9 B12/D8/D11 số chia | `sqdw.a(9200|9207|9210, 2)` = 2, 9209/9216/9201 = 4 (giả lập 0xb246e8) | 2 cho cả ba (0xb24b44, mảng 0xb257e0) | **PASS** |
+| V10 B13 quả cầu | `(A − 53, B + 8)` / `(A + C − w + 42, B + 8)`, `B` = đỉnh hộp, không đọc `D` (giả lập `sqnm.a_7`, 0x1697cbc); neo theo `E` = 0 | sau sửa: 0x1697198, 0x1697380, `B + 8` 0x1697cac, `l()` = B 0xc61d54, `E = 0` 0x1693b04 | **Đã sửa → PASS** (HEAD `B − H + 8`) |
+| V11 D7 lửa giận | `l` 0 → `b_(1)`, 1 → `b_(2)`, 2 → `F = false` (giả lập `sqec.b_`, 0xb630a0/0xb63318/0xb631e0) | lượt 1 ❌ (0→2→1); lượt 2 đọc lại 0xb62adc–0xb62aec: 0→1→2→tắt ✅ | **PASS** |
+| V12 D9 lớp lửa trước | thứ tự: `sqec.b` → bóng `sqcg` 0xb52144 → thú → thân `G.a_` 0xb52908 → `sqec.c` 0xb52cc8; lớp trước ở bước 3–5 (vẽ được 3–4), khung `sqdx.a(3,0,0)`; điểm 3: **`B − sqdx.b(12) − 9`** = `B − 75` ở số chia 2 (giả lập `sqec.c` với `sqdx.c` 1 → `B − 141`, 2 → `B − 75`) | thứ tự, neo, phép ✅; trừ `sqdx.b` và 9 (0xb6b620–0xb6b628), `sqdx.b` chia cho `c`, nhưng chưa tự chứng minh là cao khung ÷ 2 | **Đã sửa, chỉ một bên** (HEAD cố định −141) |
+| V13 neo lớp trước (bước 5) | `sql.a47` phép 5: `x += w`, góc −90, gốc `(0, h)`, neo theo `w, h` chưa xoay; (100, 200, 75 × 66) neo 40/36/33 → hộp (34, 134)/(109, 134)/(71,5; 134) = `RageFrontTopLeft` (giả lập) | cùng ba hộp (0x2588de8, 0x25891c8, 0x25890ac–0x25890d8) | **PASS** |
+| V14 C8 cờ lặp quái | `sqfa.c` lấy từ cờ của động tác khi chọn (100009: động tác 4 → c = 0); `c = 0` dừng ở bước cuối, `c = 1` quay vòng (giả lập `a_30`); `sqed.b2` đường có tấm chỉ gọi `b_(n)` (0xb6e534) | ❌: trạng thái 4 đặt `c = false` (0xb6e058…) → quay vòng | **Lệch, Claude phân xử: HEAD đúng.** Đường 0xb6e058 chỉ chạy khi quái không có tấm (`t == null`, giả lập), và `c = false` là **dừng** chứ không quay vòng |
+| V15 F5 bước tia | `sqll.a_30` gọi `j[i].a_()` không điều kiện (0x11edf18); `o` tăng mỗi tick (giả lập `sqlc`) | cùng | **PASS** |
+| V16 A8 bóng phóng | ma trận quanh `(d_ + m/2, đáy)`: `sql.a(y, h) = D − (y + h)`, translate/scale/translate rồi `sqeb.a_` (giả lập `sqll.a11`); bóng y = `J` = đặt − 2 (`sqeb.a_12` 0xb50a60) | cùng | **PASS** |
+| V17 G6 chữ số | `a40`: … `sqcz` (đồng hồ, 15000) 0x1427070 → `R` chữ số 0x1427ef8 | cùng | **PASS** |
+| V18 A14/J6 biểu tượng | `sqll.a` 0x1418984 → `sqop.a_` 0x141ccc8 | cùng | **PASS** |
+| V19 I72 nổ/vết chém kiếm | `H` 0x14228ec → `U` (`sqef`) 0x1424820 → `V` (`sqei`) 0x1425ed8 | cùng | **PASS** |
+
+Còn mở sau bước này: V1 (Codex chưa tự giải bên nhận cú lao), V12 (Codex chưa tự chứng minh `sqdx.b` = cao ÷ 2), H11 (`Ticks` chưa áp).

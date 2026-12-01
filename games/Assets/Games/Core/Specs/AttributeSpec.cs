@@ -11,7 +11,7 @@ namespace Games.Core.Specs
         public const string Title = "Cộng điểm: ", PointsLine = "Điểm tiềm năng: ", StatLine = "Chỉ số: ", NowLine = "Hiện tại: ";
         public const string AddOne = "Cộng +1", AddMany = "Cộng nhiều", AddManyAsk = "Cộng ";
         public const string NoPoints = "Hết điểm tiềm năng!";
-        public const string BadAmount = "Số lượng không chính xác!", BadInput = "Thông tin không chính xác!";
+        public const string BadAmount = "Số lượng không chính xác!";
         public const int AddOneAmount = 1;
         public const int AddManyMaxLength = 100;
 

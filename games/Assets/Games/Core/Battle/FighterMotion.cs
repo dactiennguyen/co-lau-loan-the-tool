@@ -114,10 +114,12 @@ namespace Games.Core.Battle
             return turned ? (x + w - h, y) : (x, y);
         }
 
+        public static (float x, float y) RageSpot(float x, float y, int[] spot, int frameH) => (x + spot[0], y + spot[1] - spot[4] * frameH);
+
         public static bool RageFront(int action, int entry) => action == F.Rage.FrontAction && entry >= F.Rage.FrontFrom && entry <= F.Rage.FrontTo;
 
-        public static (int x, int y) BallAt(int boxX, int boxTop, int boxW, int boxH, int ballW, bool mirrored) =>
-            (mirrored ? boxX + boxW - ballW + F.Ball.Right : boxX - F.Ball.Left, boxTop - boxH + F.Ball.Drop);
+        public static (int x, int y) BallAt(int boxX, int boxTop, int boxW, int ballW, bool mirrored) =>
+            (mirrored ? boxX + boxW - ballW + F.Ball.Right : boxX - F.Ball.Left, boxTop + F.Ball.Drop);
 
         public bool Leading => State == F.Swing || State == F.Lunge || State == F.Back;
 

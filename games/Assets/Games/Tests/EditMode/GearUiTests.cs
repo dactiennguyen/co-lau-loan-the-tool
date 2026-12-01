@@ -73,6 +73,21 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Claimed_gifts_are_darkened_to_045_keeping_their_alpha()
+        {
+            var go = new UnityEngine.GameObject("Gift", typeof(UnityEngine.RectTransform));
+            var img = go.AddComponent<UnityEngine.UI.Image>();
+            img.color = new UnityEngine.Color(1, 1, 1, 0.8f);
+            var label = new UnityEngine.GameObject("Qty", typeof(UnityEngine.RectTransform)).AddComponent<UnityEngine.UI.Text>();
+            label.transform.SetParent(go.transform, false);
+            label.color = UnityEngine.Color.white;
+            HudWindows.Tint(go.transform, Games.UI.Specs.HudMailSpec.Content.ClaimedTint);
+            Assert.AreEqual(new UnityEngine.Color(0.45f, 0.45f, 0.45f, 0.8f), img.color, "sqdc.draw setColor(0.45, 0.45, 0.45, alpha) 0x37e6918");
+            Assert.AreEqual(UnityEngine.Color.white, label.color);
+            UnityEngine.Object.DestroyImmediate(go);
+        }
+
+        [Test]
         public void Mail_draws_every_gift_50_apart_and_claimed_ones_at_045()
         {
             var cells = HudWindows.GiftCells(8, true);
@@ -80,9 +95,9 @@ namespace Games.Tests
             for (int i = 0; i < cells.Count; i++)
             {
                 Assert.AreEqual(Games.UI.Specs.HudMailSpec.Content.GiftX + 50 * i, cells[i].x, 1e-4);
-                Assert.AreEqual(0.45f, cells[i].alpha, 1e-6);
+                Assert.AreEqual(0.45f, cells[i].tint, 1e-6);
             }
-            Assert.AreEqual(1f, HudWindows.GiftCells(3, false)[2].alpha);
+            Assert.AreEqual(1f, HudWindows.GiftCells(3, false)[2].tint);
             Assert.AreEqual(0, HudWindows.GiftCells(0, false).Count);
         }
 
@@ -123,8 +138,8 @@ namespace Games.Tests
             Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("", 5, out _), "isEmpty 0x281f934 → 0x281fab0");
             Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("0", 5, out _), "n < 1 → 0x28202b0");
             Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("6", 5, out _), "n > sqcc.Q");
-            Assert.AreEqual(AttributeSpec.BadInput, AttributeRules.ManyError("abc", 5, out _), "parseInt ném lỗi → 0x2820954");
-            Assert.AreEqual(AttributeSpec.BadInput, AttributeRules.ManyError(" 3", 5, out _), "parseInt không nhận khoảng trắng");
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("abc", 5, out _), "parseInt ném lỗi bị bắt, n = 0 → 0x28202b0");
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError(" 3", 5, out _), "parseInt không nhận khoảng trắng");
             Assert.IsNull(AttributeRules.ManyError("5", 5, out int n));
             Assert.AreEqual(5, n);
         }

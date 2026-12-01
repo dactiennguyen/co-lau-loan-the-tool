@@ -63,7 +63,7 @@ namespace Games.Core.Specs
             public const int LastAction = 2;
             public const int FrontAction = 1, FrontFrom = 3, FrontTo = 4, FrontFrameAction = 3;
             public const int TransRot90 = 5;
-            public static readonly int[][] Front = { new[] { 5, -5, 5, 40 }, new[] { -1, -7, 5, 36 }, new[] { 2, -141, 0, 33 } };
+            public static readonly int[][] Front = { new[] { 5, -5, 5, 40, 0 }, new[] { -1, -7, 5, 36, 0 }, new[] { 2, -9, 0, 33, 1 } };
         }
 
         // docs/app/battle-fighters.md#tia-trúng-đòn-commhsqlc

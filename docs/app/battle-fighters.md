@@ -118,7 +118,7 @@ Nếu khi chơi thấy "chém không có hoạt ảnh" thì đó là đúng như
 - **Hai lớp** (`ec2.py`, `ec3.py`): `sqeb.a_13` gọi `sqec.b` (0xb6350c, từ 0xb51978) **trước** bóng và nhân vật: lớp này vẽ cả hoạt cảnh
   qua `sqfa.a_(sql, 0, 0)` nên lửa nằm **sau lưng**. `sqec.c` (0xb65ab4, từ 0xb52cc8) vẽ **sau** nhân vật, chỉ ở động tác 1 bước 3–4: ba
   lần khung `sqdx.a(3, 0, 0)` = **12** (150 × 132 trên tấm, ÷ 2) bằng `sqdx.b(sql, 12, x, y, phép, neo, 0)`, tại `(A + 5, B − 5)` phép 5
-  neo 40, `(A − 1, B − 7)` phép 5 neo 36, `(A + 2, B − 141)` phép 0 neo 33, với `(A, B)` = điểm đặt `(cx ± 5, đáy + 11)`. Giả lập
+  neo 40, `(A − 1, B − 7)` phép 5 neo 36, `(A + 2, B − sqdx.b(12) − 9)` phép 0 neo 33 (`sqdx.b` = cao khung ÷ số chia: ÷ 1 → `B − 141`, ÷ 2 → `B − 75`; giả lập `sqec.c` với `sqdx.c` = 1 và 2, 01/12), với `(A, B)` = điểm đặt `(cx ± 5, đáy + 11)`. Giả lập
   `sqdx.b12` (0xb165b8, `fix04/emu/dxb.py`): số thứ năm đi thẳng vào đối số phép biến đổi của `sql.a(sqp, sx, sy, w, h, phép, x, y, w, h,
   neo)`. **Phép 5 không theo luật J2ME** (giả lập thẳng `sql.a47` 0x25886d0 với tấm 150 × 132, `review5/emu/rot2.py`, 01/12): bảng nhảy
   0x5c958f, nhánh 5 = 0x2588d90 cộng `x += w` (0x2588de8) và đặt góc −90 (0x2588de4–0x2588df0, xoay theo chiều kim đồng hồ trên màn);
@@ -418,8 +418,8 @@ trong `sqll.a_30` (0x11e8840); bước giảm: Còn mở.
 - `sqnm` = động tác 6 của nhân vật + quả cầu: tấm `9210` (dự phòng `casting_ball.png`). Động tác 2 của `9210`: 204 × 148, neo 36,
   **11 tick** `{0,0,1,1,2,2,3,3,4,4,4}`; động tác 0 `{−1,−1,0,0,1,1,1}`, 1 `{0,0,1,1,2,2}`, 3 không vẽ [file].
 - **Cỡ và chỗ quả cầu**: số chia `sqdw.a(9210, 2)` = **2** (giả lập `dw.py`) → 102 × 74. `sqnm.a_7` (0x1696648, giả lập `nm3.py`, 8 bộ
-  số) vẽ `w.a_(sql, x, y)` với neo 0 (`str wzr` 0x1693b04): `y = B − D + 8`, `x = A − 53` khi `h = 0` (bên 1), `A + C − w.C + 42` khi
-  `h = 2` (bên 0, lật), với `(A, B, C, D)` = hộp nhân vật, `w.C` = rộng quả cầu sau số chia. Ví dụ (232, 339, 84, 81), `h = 0` → (179, 266):
+  số) vẽ `w.a_(sql, x, y)` với neo 0 (`str wzr` 0x1693b04): `y = B + 8` (sửa 01/12: giả lập lại `sqnm.a_7` không đọc `D`; `B` = đỉnh hộp vì `sqeb.a_12` đặt `G.a_(x, y − n())`), `x = A − 53` khi `h = 0` (bên 1), `A + C − w.C + 42` khi
+  `h = 2` (bên 0, lật), với `(A, B, C, D)` = hộp nhân vật, `w.C` = rộng quả cầu sau số chia. Ví dụ (232, 339, 84, 81), `h = 0` → (179, 347):
   quả cầu ngang đầu, phía trước mặt. Remake: `FighterMotion.BallAt` (sửa 30/11; bản cũ vẽ ở chân, số chia 4).
 - `sqeb.reset()` (`reset5` 0xb49074): `y.b_(0)`, `b(6)`; trạng thái 6 chỉ thoát khi `y.w() == 2`, nên sau `reset` nhân vật đứng ở
   tư thế niệm động tác 0 cho tới lần `b(…)` sau. `sqnc.d39` gọi `reset()` của hai bên (0x151e9e8, 0x151eb08); lúc nào: Còn mở.

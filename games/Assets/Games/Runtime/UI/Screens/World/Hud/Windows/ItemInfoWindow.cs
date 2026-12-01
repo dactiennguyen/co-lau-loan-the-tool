@@ -87,6 +87,7 @@ namespace Games.UI.Screens
 
             void Repair()
             {
+                if (UiLoading.Active) return;
                 UiLoading wait = UiKit.Loading(_current.transform, ActionSpec.Repairing);
                 wait.CloseAfter = ActionSpec.RepairWaitSeconds;
                 string msg = wornKind >= 0 ? WorldData.Source?.Repair(s, wornKind) : WorldData.Source?.RepairBag(s, bagSlot);

@@ -1106,7 +1106,7 @@ Nội dung giả:
 - món xếp chồng: số lượng màu trắng [Đo code; ảnh fefefe].
 - Trong bảng chi tiết, ô hình vẽ `com.d.sqk.aM` = `ui/slot_empty` (khung xanh) trước rồi mới vẽ hình món [Đo code: nạp `aM` 0x241a9ac, vẽ trong `com.g.a.sqe.a` 0x26d9c28].
 
-Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.sqcx`) chứa hai ScrollPane: nội dung `com.g.t.sqda` (rộng − 28) và hàng quà `com.g.t.sqdc`; `sqcy.layout` (0x37ec870) đặt hai ScrollPane bằng `setBounds`. `sqda.draw` (0x37d9c44): tiêu đề font `sqey.r` (chelthm 16) màu `sqb.p` 0b1b59; người gửi, giờ font `sqey.y` (chelthm_regular 14) màu `sqb.a` 666666; nội dung đen; vạch `sqb.u`. `sqdc.draw` (0x37e41ac): quà là ô 48 bước 50, thư đã nhận vẽ mờ (`Batch.setColor` alpha 0,4) [Đo code].
+Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.sqcx`) chứa hai ScrollPane: nội dung `com.g.t.sqda` (rộng − 28) và hàng quà `com.g.t.sqdc`; `sqcy.layout` (0x37ec870) đặt hai ScrollPane bằng `setBounds`. `sqda.draw` (0x37d9c44): tiêu đề font `sqey.r` (chelthm 16) màu `sqb.p` 0b1b59; người gửi, giờ font `sqey.y` (chelthm_regular 14) màu `sqb.a` 666666; nội dung đen; vạch `sqb.u`. `sqdc.draw` (0x37e41ac): quà là ô 48 bước 50, thư đã nhận vẽ tối (`Batch.setColor(0,45, 0,45, 0,45, alpha)` 0x37e6918, alpha giữ nguyên; chữ không đổi) [Đo code].
 
 **Skin của bảng** (`com.g.sqe.a()` 0x26513e0, đọc bằng `scripts/jni/trace.sh`; tên trường `com.d.sqk` → file theo `com.d.sqk.b` 0x241991c) [Đo code]:
 
@@ -1282,7 +1282,7 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 **Đối chiếu lại bản ghi Frida 30/11** (`probe1.json`, 24 lần vẽ ô, 48 sao chổi, bậc 2): góc quay, chỗ sao chổi (gx, gy, 27, 27, 54, 54, 1, 1), chỗ và cỡ tia (12), quầng/khung (gx, gy, 54, 54) khớp công thức trên 48/48; độ đục tia khớp 46/48 (hai lệnh `setColor` bị rơi do giới hạn bộ đệm của probe). Test `Comets_and_glints_match_the_live_draw_calls_of_30_11` giữ 12 bản ghi.
 
 **Nơi vẽ viền** (người gọi `sqd`) [Đo code, `strref.py`]:
-- `com.mh.s.sqf.a(Batch, x, y)`: túi (`sqck`), ô trang bị (`sqp`), bảng chi tiết, quà thư (thư đã nhận vẽ với màu Batch alpha 0,4 nên viền cũng mờ theo).
+- `com.mh.s.sqf.a(Batch, x, y)`: túi (`sqck`), ô trang bị (`sqp`), bảng chi tiết, quà thư (thư đã nhận vẽ với màu Batch RGB × 0,45, alpha giữ nguyên, nên viền cũng tối theo).
 - `com.mh.s.sqq.a(Batch, I, I)` 0x1ee2f54: ô món trong **Chợ trời** (`com.g.e.sqdi`). Vẽ icon (`sqg.a`), rồi `sqd.a13(x, y, sqq.x, sqd.a8(sqq.t, sqq))`, rồi "+" + `sqq.x` màu GOLD.
 - `sqd.a(Batch, F, F, I, F, F)` (`a16` 0x1d48b28): chỉ quầng + khung, không sao chổi/tia; cỡ = `sqj.d` × tham số thứ 5, thoát khi tham số thứ 6 ≤ 0, alpha nhân theo tham số thứ 6 (chi tiết còn mở). Chỉ `com.g.h.sqbn.a` / `sqbo.a` gọi, tức cửa sổ `com.g.h.sqbm` ("Cấp kế tiếp", nâng cấp). Remake chưa có cửa sổ này.
 - `sqd.a(sql, I, I, I, I)` (`a14` 0x1d42248, bản J2ME): gọi lại `a13`; chưa tra ai gọi.
@@ -1353,8 +1353,8 @@ Nút "+" của 4 điểm tiềm năng (`sqay.clicked` 0x36d611c → `com.g.e.sqc
 - **Nút** (`com.g.h.sqd`): "Cộng +1" (`sqa.h()` 0x2831c14: `sqcc.Q` < 1 → toast "Hết điểm tiềm năng!", không thì `sqnh.d(chỉ số, 1)`);
   "Cộng nhiều" (`sqa.i()` 0x2832640: như trên, rồi mở hộp nhập `com.g.e.sqbq` với nhãn "Cộng " + tên, OK chạy `com.g.e.sqe`).
 - **Cộng nhiều, kiểm tra số** (`com.g.e.sqe.run` 0x281f360, trace 01/12): chuỗi rỗng → toast "Số lượng không chính xác!" (0x281fab0);
-  `n = Integer.parseInt(chuỗi)` (0x281fcd8), `n < 1` hoặc `n > sqcc.Q` → cùng toast (0x28202b0); đúng thì `sqnh.d(chỉ số, n)`; lỗi ném ra
-  (chữ không phải số) → "Thông tin không chính xác!" (0x2820954). Remake: `AttributeRules.ManyError` (`int.TryParse` chỉ cho dấu đứng
+  `n = Integer.parseInt(chuỗi)` (0x281fcd8), `n < 1` hoặc `n > sqcc.Q` → cùng toast (0x28202b0); đúng thì `sqnh.d(chỉ số, n)`. Chữ không phải số: `parseInt` ném lỗi, lỗi bị bắt
+  và `n = 0` → "Số lượng không chính xác!" (giả lập 01/12); "Thông tin không chính xác!" (0x2820954) chỉ khi gửi `sqnh` ném lỗi. Remake: `AttributeRules.ManyError` (`int.TryParse` chỉ cho dấu đứng
   đầu, như `parseInt`), `ChatDialog.Open(…, sendEmpty: true)`.
 
 ## Hộp hỏi (`com.g.e.sqam`)
@@ -1374,8 +1374,9 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
 - **Sửa chữa** (`com.g.l.sqh.run` 0x322329c): `if (com.f.sqa.q().a("Đang sửa chữa...", 15f)) sqnh.b().c(a, b)`: hiện hộp chờ rồi **gửi
   ngay** (`cbz` 0x32236f0, gửi 0x3223c2c), không chờ 15 s. Hộp chờ là `com.g.e.sqav` (`sqav.a(Stage, String, float)` 0x2901b90): 15 là
   thời hạn, `sqav.act` (0x2906c90) cộng `g` mỗi khung, hỏi `sqax.a(int, float)` và `hide` khi trạng thái là TIMEOUT (enum `sqay`: CLOSE,
-  TIMEOUT, WAIT, IDLE; `sqax.a(ZIFIF)` 0x2915d20 so `fcmp` thời gian với thời hạn). Remake: `UiKit.Loading` với `CloseAfter = 15`, đóng
-  ngay khi có trả lời. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
+  TIMEOUT, WAIT, IDLE; `sqax.a(ZIFIF)` 0x2915d20 so `fcmp` thời gian với thời hạn). Cổng `bool`: `sqax.a(F)Z` (0x290ce80) trả `false`
+  khi đã có hộp chờ đang chạy (trường `d` = true), lúc đó không gửi (giả lập 01/12). Remake: `UiKit.Loading` với `CloseAfter = 15`, đóng
+  ngay khi có trả lời; không gửi khi `UiLoading.Active`. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
   chưa dựng: Còn mở.
 
 ## Biểu tượng hệ trong bảng vật phẩm

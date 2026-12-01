@@ -226,9 +226,9 @@ namespace Games.Core.Battle
                     for (int i = 0; i < aimed.Count; i++)
                     {
                         int x = s.ColX(aimed[i] % n + 1), y = s.RowY(aimed[i] / n + 1) - half;
-                        int delay = P.PillarDelayBase + P.PillarDelayStep * i + rand(P.PillarDelayRandom);
-                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), delay, o, x, y);
-                        most = Math.Max(most, delay);
+                        int wait = P.PillarDelayBase + rand(P.PillarDelayRandom);
+                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, P.Open.BoardFactor), wait + P.PillarDelayStep * i, o, x, y);
+                        most = Math.Max(most, wait);
                     }
                     int by = s.E(t, tb.Foot - P.PillarBodyRaise);
                     Add(p, code, SkillFx.Pillar, tx, by, tx, SkillStage.Toward(0, by, sT), most - P.PillarBodyLead, sT, tx, by);
@@ -253,8 +253,7 @@ namespace Games.Core.Battle
                     if (icon >= 0) p.Icons.Add(new SkillIcon(side, P.Icons.Types[icon], true));
                     else if (Array.IndexOf(P.Sword.Codes, code) >= 0)
                     {
-                        int element = cb.Element > 0 ? cb.Element : BattleSkillSpec.Element(code);
-                        p.Sword = new SkillSword { Side = side, Burst = element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
+                        p.Sword = new SkillSword { Side = side, Burst = cb.Element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
                         p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, P.Sword.HitCount, P.Sword.HitTicks, P.Sword.HitDelay, true));
                     }
                     break;

@@ -150,19 +150,19 @@ namespace Games.Tests
         public void Pillars_wait_two_more_ticks_per_cell()
         {
             SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
-            CollectionAssert.AreEqual(new[] { 16, 18, 20, 20 - 15 }, p.Spawns.Select(s => s.Delay).ToArray());
+            CollectionAssert.AreEqual(new[] { 16, 18, 20, 16 - 15 }, p.Spawns.Select(s => s.Delay).ToArray(), "M = max(10, 15 + rand(10)), không cộng 2i (a74 0x1472a24, 0x147bba0)");
             Assert.AreEqual((366 + 42, 80 + 42 - 21), (p.Spawns[0].X1, p.Spawns[0].Y1));
         }
 
         [Test]
-        public void Thunder_2007_also_strikes_the_target_body_and_reacts_at_the_latest_pillar()
+        public void Thunder_2007_also_strikes_the_target_body_and_reacts_at_the_largest_random_wait()
         {
             SkillPlan p = Plan(2007, 0, new[] { 0, 1, 2 }, None, roll: 1);
             SkillSpawn body = p.Spawns.Last();
             Assert.AreEqual((SkillFx.Pillar, 900, 310 - 10, 900, 0), (body.Fx, body.X1, body.Y1, body.X2, body.Y2), "a75(2007, Tx, e(t, T.y + T.h − 10), Tx, a79(0, …, sT)) 0x147bba0");
             Assert.AreEqual((900, 300, 1f), (body.PivotX, body.PivotY, body.Scale), "a76(sT) 0x147edc8");
             SkillHit hit = p.Hits.Single();
-            Assert.AreEqual((1, 20, 14, 0), (hit.Side, hit.Count, hit.Ticks, hit.Delay), "c(t, M, M − 6) 0x1483964");
+            Assert.AreEqual((1, 16, 10, 0), (hit.Side, hit.Count, hit.Ticks, hit.Delay), "c(t, M, M − 6) 0x1483964, M = 15 + rand");
             SkillPlan none = Plan(2007, 0, None, None);
             Assert.AreEqual(-5, none.Spawns.Single().Delay, "không có k: trễ −5");
             Assert.AreEqual((10, 4), (none.Hits.Single().Count, none.Hits.Single().Ticks), "không có k: (10, 4)");
@@ -190,7 +190,7 @@ namespace Games.Tests
             SkillPlan p = SkillScript.Plan(1003, 0, s, None, None, n => 0);
             Assert.AreEqual(2, p.Sword.Burst, "v = sqcc.h / 2 của bên dùng (k72 0x1464d64)");
             s.Boxes[0].Element = -1;
-            Assert.AreEqual(2, SkillScript.Plan(4004, 0, s, None, None, n => 0).Sword.Burst, "không có hệ: theo mã");
+            Assert.AreEqual(0, SkillScript.Plan(4004, 0, s, None, None, n => 0).Sword.Burst, "không có hệ: h / 2 như k72, không theo mã");
         }
 
         [Test]

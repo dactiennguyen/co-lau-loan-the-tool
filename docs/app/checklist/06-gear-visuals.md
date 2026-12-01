@@ -401,3 +401,40 @@ Khi gộp với worktree 04: `UiMock.Battle.cs` hai bên cùng thêm hằng `Bat
 
 Test EditMode (bản sao `scratchpad/unity-fix06/games`): **307/307** đạt (305 + 2 test mới). Gộp thử hai diff lên bản sạch của `ff2471d`
 (`scratchpad/unity-merge`): áp sạch, **325/325** đạt.
+
+## Xác minh hai bên (Claude + Codex REA)
+
+Ngày 01/12, cùng cách làm với [04-fighters-skills.md](04-fighters-skills.md#xác-minh-hai-bên-claude--codex-rea): hai bên đọc mã native độc
+lập, Codex chỉ nhận tên mục, dòng remake, địa chỉ hàm. Sửa trong worktree `.claude/worktrees/verify0406`, chưa commit; test EditMode
+**328/328**. Mục #24 (bóng Bản thân, đã bỏ ở bước 5) và #60 (dòng bộ đồ, chưa làm) không có bản sửa nên không xét.
+
+| Mục | Claude (giá trị, địa chỉ) | Codex (giá trị, địa chỉ) | Kết quả |
+|---|---|---|---|
+| V20 #18 cánh mọi hình trận | `sqeb.b7` không trạng thái nào ẩn cánh; `sqll.c6` gắn `sqew` cho 7 bản (0x11b41b0…0x11b8620) | cùng, vẽ cánh 0x953750/0x954184 | **PASS** |
+| V21 #19 động tác cánh theo trạng thái | `b_(0)` rồi: n = 1 → `b_(2)`, n = 2, 5, 9 → `b_(1)`, còn lại chỉ `b_(0)` (giả lập `sqeb.b7` n = 0…9, c/r = 0/1) | thấy 3 lời gọi 0/2/1 (0xb4a708, 0xb4c280, 0xb4e11c), chưa nối hết n → lời gọi (hỏi 2 lần) | **chỉ một bên** |
+| V22 #20 cánh không chạy lại mỗi khung | `b_` của cánh chỉ trong `sqeb.b(n)`; tick `sqci.b_` 0x950e74 mỗi tick trận | chuỗi tick ✅; chưa rà hết nơi gọi `b_` khác (hỏi 2 lần) | **chỉ một bên** |
+| V23 #14 cánh bản đồ | `sqlp.f19`: luôn `an.b_(0)` (0x124c434), trạng thái 1 → `b_(1)` (0x125293c), 4 → `b_(2)` (0x125731c) (giả lập); `sqfa.b_` cùng động tác giữ `o` (giả lập) | cùng (lượt 2) | **PASS** (chọn 0 rồi m, giữ bước). Ghi chú: `sqci.b_` tick cánh không điều kiện; remake không tick khi ẩn (luật ẩn có từ trước, chưa có nguồn) |
+| V24 #8 cánh từ đồ mặc | `sqcc.b()` món đầu loại 4 (0x8cdd28) → `sqew.a8` đọc `f` (0xbf47fc) → dựng thẳng, không chặn | sau sửa: cùng | **Đã sửa → PASS** (HEAD chặn `graphic > 0`) |
+| V25 #21 hộp VS không cánh | `sqci.g15` không đọc/chép `w` (trace) | cùng, 0x967cb4/0x969398 | **PASS** |
+| V26 #54 khung trước icon | `aM` (slot_empty) 0x26d9c28 rồi `sqf.a` 0x26d9ecc; `ScrollBody` giữ thứ tự | cùng | **PASS** |
+| V27 #56 hệ của mẫu | `sqf.a6`: `w ≥ 1 ? w : mẫu.h` (giả lập: (0,7)→7, (2,4)→2, (−1,1)→1); vẽ khi ≥ 1 (0x26da220) | cùng | **PASS** |
+| V28 ô biểu tượng hệ (bước 5) | `asr w5, w23, 1` 0xaf31d4, 4 ô | cùng | **PASS** |
+| V29 #63 bảng đóng trước nút | `sqe.a2` gọi `sqcl.a` 0x3229230; `sqcl.a7`: có listener thì `i.b()` **rồi** `hide(null)` (giả lập cả hai nhánh) | lượt 1 ❌ (nhánh listener không ẩn); lượt 2 ✅ (nhánh nhập lại 0x2a39288/0x2a39380) | **PASS** |
+| V30 #61 thứ tự nút | `sqam.java:68-80`: "OK" trước, "Hủy" sau, 100 × 36, pad 10/10 | cùng | **PASS** |
+| V31 #62 không tiêu đề | `sqam.java:56,62` | cùng | **PASS** |
+| V32 #65 chờ sửa | "Đang sửa chữa...", 15f (0x32234c8), gửi ngay khi cổng true; cổng `sqax.a(F)Z` false khi đã có hộp chờ (`d` = true, giả lập 0x290ce80) | sau sửa: cùng (0x290d370, 0x290d680) | **Đã sửa → PASS** (HEAD gửi không xét cổng; thêm `UiLoading.Active`) |
+| V33 độ bền −1 | `cmp w8, 1` 0x26e12a0 trên độ bền mẫu | cùng | **PASS** |
+| V34 bảng màn dọc | `min(360, (int)(sqo.f() × 0,82))` khi `sqo.d()` (jadx `sqcl.java:61`); đơn vị `sqo.f()` chưa giải | cùng công thức; `sqo.i()` chưa giải; ghi remake dùng stage cao 500 | **❓ cả hai** (chỉ ảnh hưởng màn dọc) |
+| V35 #31 bảng nhịp | 48 số từ clinit `q.sqe` (giả lập), khớp từng bit với 4 chữ số | cùng (0x1d5011c–0x1d51430) | **PASS** |
+| V36 #67 nút + | `sqay.clicked` → `a(I)` 0x36d6fa0 → `sqcf.a1` → `sqa.a(Stage, I)` 0x29d8c5c | cùng | **PASS** |
+| V37 Cộng nhiều (bước 5) | rỗng, chữ không phải số (lỗi `parseInt` bị bắt, n = 0), n < 1, n > Q → "Số lượng không chính xác!" (giả lập có ngoại lệ) | sau sửa: cùng; "Thông tin…" chỉ ở nhánh 0x28205e0 | **Đã sửa → PASS** (HEAD báo "Thông tin…" cho chữ) |
+| V38 thuộc tính chính đỏ | clinit `sqax`: `c = {0, 2, 1, 0}` (giả lập), chỉ số `h >> 1` (`lsr` 0x36d84ac) | cùng | **PASS** |
+| V39 #68 tab Bán | `sqdi.f14`: `sqcc.f.K` → `sqck.a(K, −1)` 0x2aca0c0 | cùng, `sqhe.java:248` | **PASS** |
+| V40 #69 lưới Bán | cột `sqfe.a4(rộng, 48, 2)` = ⌊(rộng + 2) / 50⌋ (giả lập: 798 → 16), hàng `size / c + 1` (0x378106c), `aM` slot_empty, `aN` slot_locked (`com.d.sqk.b2`) | ❌: game tính cột theo bề rộng lúc chạy, remake cố định 16 | **Lệch, Claude phân xử: khớp.** Remake dùng đúng công thức với bề rộng lưới cố định 798 (`(826 − 28 + 2) / 50`) |
+| V41 #71 hộp Rao bán | jadx `sqee.java:66-119` (cỡ, nhãn, nút); màu `sqb.s` = ff7f00, `sqb.a` = (0,4; 0,4; 0,4) (giả lập clinit `sqb`) | cùng | **PASS** |
+| V42 Rao bán modal (bước 5) | `sqee extends sqba`, `sqba.java:54 setModal(true)` | cùng | **PASS** |
+| V43 #49 ô Chợ trời | `squ.a` (giả lập 12 số: 9999, 10K, 12.3K, 99.9K, 999.9K, 1Tr, 1.2Tr, 1Tỷ, 1.5Tỷ), ô 48 (0x2712648) | cùng | **PASS** |
+| V44 #50 nền ô quà | `aM` 48 × 48 (0x37e7a20–0x37e7a30) trước món 0x37e7ba4 | cùng | **PASS** |
+| V45 #51 hết quà, bước 50 | vòng tới `size` 0x37e6ebc, `+0x32` 0x37e7c08 | cùng | **PASS** |
+| V46 #52 quà đã nhận | `setColor(0,45, 0,45, 0,45, s8)` 0x37e6918, `s8` = alpha của `draw` | sau sửa: cùng | **Đã sửa → PASS** (HEAD làm mờ alpha 0,45) |
+| V47 #38 hiệu ứng vũ khí áp ngay | `sqci.a11` gọi `af.sqi.a` (0x95fccc) mỗi lần vẽ, đọc `sqlr.l()` 0x2360f4c | cùng | **PASS** |

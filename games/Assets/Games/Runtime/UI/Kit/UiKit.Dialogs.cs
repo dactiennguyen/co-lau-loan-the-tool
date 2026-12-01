@@ -227,6 +227,8 @@ namespace Games.UI
         public float CloseAfter;
         float _age;
 
+        public static bool Active => FindObjectOfType<UiLoading>() != null;
+
         public string Message
         {
             get => Label.text;
