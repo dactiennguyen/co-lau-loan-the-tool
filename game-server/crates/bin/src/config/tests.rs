@@ -1,0 +1,155 @@
+use super::*;
+
+const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+fn check(vars: &[(&str, &str)], args: &[&str]) -> Result<Settings, Vec<String>> {
+    let map: BTreeMap<String, String> = vars
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    let present: Vec<String> = map.keys().cloned().collect();
+    Settings::from_vars(
+        |k| map.get(k).cloned(),
+        present,
+        args.iter().map(|a| a.to_string()),
+    )
+}
+
+fn errors(vars: &[(&str, &str)]) -> Vec<String> {
+    check(vars, &[]).unwrap_err()
+}
+
+#[test]
+fn defaults_need_no_variables() {
+    let s = check(&[], &[]).unwrap();
+    assert_eq!(s.addr.to_string(), DEFAULT_ADDR);
+    assert!(s.database_url.is_none());
+    assert!(s.admin.is_none());
+    assert!(s.warnings.is_empty());
+}
+
+#[test]
+fn every_bad_variable_is_reported_at_once() {
+    let e = errors(&[
+        ("GAME_SERVER_ADDR", "khong-phai-dia-chi"),
+        ("GAME_LOG_DAYS", "abc"),
+        ("GAME_ADMIN_SWAGGER", "bat"),
+        ("GAME_BIND_ANY", "co"),
+        ("GAME_CONNS_PER_IP", "-1"),
+        ("DATABASE_URL", "mysql://x@y/z"),
+        ("GAME_DATA", "/khong/co/world.toml"),
+        ("GAME_MAPS", "/khong/co/maps"),
+    ]);
+    for want in [
+        "GAME_SERVER_ADDR",
+        "GAME_LOG_DAYS",
+        "GAME_ADMIN_SWAGGER",
+        "GAME_BIND_ANY",
+        "GAME_CONNS_PER_IP",
+        "DATABASE_URL",
+        "GAME_DATA",
+        "GAME_MAPS",
+    ] {
+        assert!(e.iter().any(|m| m.contains(want)), "{want}: {e:?}");
+    }
+}
+
+#[test]
+fn database_url_error_hides_the_value() {
+    let e = errors(&[("DATABASE_URL", "postgres-matkhau-bimat")]);
+    assert!(e.iter().all(|m| !m.contains("matkhau-bimat")), "{e:?}");
+    let s = check(
+        &[("DATABASE_URL", "postgres://game:pw@127.0.0.1:5434/game")],
+        &[],
+    )
+    .unwrap();
+    assert!(s.database_url.is_some());
+    // Để trống: lưu trong bộ nhớ.
+    assert!(check(&[("DATABASE_URL", " ")], &[])
+        .unwrap()
+        .database_url
+        .is_none());
+}
+
+#[test]
+fn log_days_range() {
+    assert!(check(&[("GAME_LOG_DAYS", "1")], &[]).is_ok());
+    assert!(check(&[("GAME_LOG_DAYS", "3650")], &[]).is_ok());
+    assert!(check(&[("GAME_LOG_DAYS", "0")], &[]).is_err());
+    assert!(check(&[("GAME_LOG_DAYS", "3651")], &[]).is_err());
+}
+
+#[test]
+fn non_loopback_needs_bind_any() {
+    let e = errors(&[("GAME_SERVER_ADDR", "0.0.0.0:7777")]);
+    assert!(e[0].contains("GAME_BIND_ANY"), "{e:?}");
+    for on in ["1", "true", "ON"] {
+        let s = check(
+            &[("GAME_SERVER_ADDR", "0.0.0.0:7777"), ("GAME_BIND_ANY", on)],
+            &[],
+        )
+        .unwrap();
+        assert!(s.addr.ip().is_unspecified());
+    }
+    // Cổng quản trị theo cùng biến.
+    let s = check(
+        &[
+            ("GAME_BIND_ANY", "1"),
+            ("GAME_ADMIN_ADDR", "0.0.0.0:7780"),
+            ("GAME_ADMIN_TOKEN", TOKEN),
+        ],
+        &[],
+    )
+    .unwrap();
+    assert!(s.admin.unwrap().addr.ip().is_unspecified());
+}
+
+#[test]
+fn admin_errors_come_with_the_rest() {
+    let e = errors(&[
+        ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
+        ("GAME_LOG_DAYS", "x"),
+    ]);
+    assert!(e.iter().any(|m| m.contains("GAME_ADMIN_TOKEN")), "{e:?}");
+    assert!(e.iter().any(|m| m.contains("GAME_LOG_DAYS")), "{e:?}");
+}
+
+#[test]
+fn unknown_game_variables_only_warn() {
+    let s = check(
+        &[
+            ("GAME_ADMIN_TOKN", TOKEN),
+            ("GAME_PORT", "7777"),
+            ("POSTGRES_PASSWORD", "x"),
+            ("GAME_ADMIN_TOKEN", TOKEN),
+        ],
+        &[],
+    )
+    .unwrap();
+    assert_eq!(s.warnings.len(), 2, "{:?}", s.warnings);
+    assert!(s.warnings.iter().any(|w| w.contains("GAME_ADMIN_TOKN")));
+    assert!(s.warnings.iter().any(|w| w.contains("GAME_ADMIN_ADDR")));
+}
+
+#[test]
+fn command_line_overrides_environment() {
+    let s = check(
+        &[("GAME_SERVER_ADDR", "khong-hop-le")],
+        &["--addr", "127.0.0.1:9000"],
+    )
+    .unwrap();
+    assert_eq!(s.addr.port(), 9000);
+    assert!(check(&[], &["--addr"]).unwrap_err()[0].contains("--addr cần"));
+    assert!(check(&[], &["--la"]).unwrap_err()[0].contains("Tham số không hiểu"));
+}
+
+#[test]
+fn dotenv_lines() {
+    let m = parse_dotenv(
+        "# chú thích\n\nDATABASE_URL=\"postgres://a:b@c/d\"\nexport GAME_LOG_DAYS = 30\nGAME_ADMIN_TOKEN='x=y'\nrac\n",
+    );
+    assert_eq!(m["DATABASE_URL"], "postgres://a:b@c/d");
+    assert_eq!(m["GAME_LOG_DAYS"], "30");
+    assert_eq!(m["GAME_ADMIN_TOKEN"], "x=y");
+    assert_eq!(m.len(), 3);
+}

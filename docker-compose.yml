@@ -1,0 +1,66 @@
+# Backend của bản Unity chạy bằng Docker (game-server/README.md, mục "Docker"). Chạy ở gốc repo; biến đọc từ .env ở gốc
+# repo (không lên git, mẫu ở .env.example: POSTGRES_PASSWORD, GAME_ADMIN_TOKEN…).
+#   docker compose up -d postgres       chỉ PostgreSQL (cho `cargo run` / `cargo test` trong game-server/), cổng POSTGRES_PORT
+#   docker compose up -d --build        PostgreSQL + game-server (cổng TCP GAME_PORT) + API và trang quản trị (GAME_ADMIN_PORT)
+# Mặc định: GAME_PORT 7777, GAME_ADMIN_PORT 7780 (http://127.0.0.1:7780), POSTGRES_PORT 5434, user/database game.
+# Mọi cổng chỉ mở trên 127.0.0.1 vì chưa có TLS (5432/5433 thường đã có Postgres của project khác).
+#
+# Tên project giữ là game-server (như khi file này còn ở game-server/): cùng container game-server-postgres và volume
+# game-server_game-server-pg, dữ liệu cũ vẫn dùng được.
+name: game-server
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: game-server-postgres
+    environment:
+      # User và tên database chỉ áp dụng khi volume còn trống (lần đầu tạo); đổi sau đó thì phải xoá volume dữ liệu.
+      POSTGRES_USER: ${POSTGRES_USER:-game}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong .env ở gốc repo}
+      POSTGRES_DB: ${POSTGRES_DB:-game}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - game-server-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  game-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Build tại chỗ (mặc định), hay dùng image CI đã đẩy lên GHCR: GAME_IMAGE=ghcr.io/<chủ repo>/cllt-game-server:latest
+    # rồi `docker compose pull game-server && docker compose up -d --no-build game-server`.
+    image: ${GAME_IMAGE:-cllt-game-server}
+    container_name: game-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Mật khẩu có ký tự đặc biệt (@ : / # …) thì phải mã hoá URL ở đây.
+      DATABASE_URL: postgres://${POSTGRES_USER:-game}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-game}
+      GAME_ADMIN_ADDR: 0.0.0.0:7780
+      GAME_ADMIN_TOKEN: ${GAME_ADMIN_TOKEN:-}
+      GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-1}
+      GAME_LOG_DAYS: ${GAME_LOG_DAYS:-60}
+      # Kết nối từ máy vào container mang IP cổng Docker, không phải 127.0.0.1, nên không được miễn như khi `cargo run`:
+      # mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.
+      GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-0}
+      GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-0}
+    ports:
+      - "127.0.0.1:${GAME_PORT:-7777}:7777"
+      - "127.0.0.1:${GAME_ADMIN_PORT:-7780}:7780"
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7780"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  game-server-pg:

@@ -71,7 +71,9 @@ impl Shared {
             today,
             hashing: Arc::new(Semaphore::new(cpus)),
             catalog: Arc::new(crate::CatalogCell::new(catalog)),
-            layouts: Arc::new(Layouts::builtin()),
+            // Thư mục data/maps lúc biên dịch; file chạy ở máy khác (Docker) không có thư mục đó thì để trống,
+            // `main` nạp lại từ GAME_MAPS bằng `with_layouts`.
+            layouts: Arc::new(Layouts::load(game_core::layout::DEFAULT_DIR).unwrap_or_default()),
             walk_speed: movement::WALK_SPEED,
             mobs: Arc::new(Mobs::default()),
             next_conn: Arc::new(AtomicU64::new(1)),

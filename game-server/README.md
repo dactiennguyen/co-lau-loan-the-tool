@@ -12,12 +12,60 @@ Rust nằm ở `/Volumes/D/dev` (biến môi trường trong `~/.zshenv`). Mọi
 
 ### PostgreSQL (Docker)
 
+`Dockerfile` và `docker-compose.yml` nằm ở **gốc repo**; lệnh `docker compose` chạy ở gốc repo, đọc `.env` ở gốc repo.
+
 ```sh
-cp .env.example .env          # rồi đổi mật khẩu ở cả hai dòng; .env không lên git
-docker compose up -d          # container game-server-postgres, 127.0.0.1:5434
+# ở gốc repo: thêm các biến POSTGRES_* (và GAME_* nếu chạy cả server) vào .env, mẫu ở .env.example
+docker compose up -d postgres # chỉ container game-server-postgres, 127.0.0.1:5434
+# trong game-server/: DATABASE_URL cho cargo run / cargo test, cùng mật khẩu
+cp .env.example .env
 ```
 
-Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác. Server tự chạy migration (`crates/storage/migrations/`) lúc khởi động. Dừng: `docker compose stop`; xoá cả dữ liệu: `docker compose down -v`.
+Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác. Server tự chạy migration (`crates/storage/migrations/`) lúc khởi động. Dừng: `docker compose stop`; xoá cả dữ liệu: `docker compose down -v`. Tên project compose là `game-server` (`name:` trong file), nên container và volume giữ tên cũ từ hồi file compose còn ở `game-server/`.
+
+### Docker: server + trang quản trị
+
+Chạy cả PostgreSQL, game-server và trang quản trị bằng một lệnh, không cần Rust hay Node trên máy (ở gốc repo):
+
+```sh
+# .env ở gốc repo cần POSTGRES_PASSWORD và GAME_ADMIN_TOKEN (openssl rand -hex 24), mẫu ở .env.example
+docker compose up -d --build  # lần đầu build lâu (Rust release + admin/); lần sau dùng cache
+docker compose logs -f game-server
+```
+
+- Biến trong `.env` ở gốc repo (mẫu `.env.example`):
+
+  | Biến | Mặc định | |
+  |---|---|---|
+  | `GAME_PORT` | `7777` | cổng TCP của game (client kết nối vào) |
+  | `GAME_ADMIN_PORT` | `7780` | cổng API quản trị và trang quản trị `http://127.0.0.1:7780`, Swagger `/swagger/` |
+  | `GAME_ADMIN_TOKEN` | (bắt buộc) | ≥ 32 ký tự, đăng nhập trang quản trị và API (`Authorization: Bearer`) |
+  | `POSTGRES_PORT` | `5434` | cổng PostgreSQL mở ra máy |
+  | `POSTGRES_USER`, `POSTGRES_DB` | `game`, `game` | chỉ có tác dụng khi volume còn trống (lần đầu tạo) |
+  | `POSTGRES_PASSWORD` | (bắt buộc) | |
+  | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` | chuyển vào container (mục "Biến môi trường") |
+
+  `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp: `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
+- Image `cllt-game-server` (`Dockerfile` ở gốc repo vì cần cả `game-server/` và `admin/`; `.dockerignore` ở gốc repo chỉ gửi hai thư mục đó): bước Node build `admin/dist`, bước Rust build `game-server` bản release, image chạy là `debian:bookworm-slim` với file chạy, `data/` và `admin/`, chạy bằng user thường.
+- Dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
+- Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose chỉ mở cổng ra `127.0.0.1` của máy vì chưa có TLS. Đừng đổi `ports` sang `0.0.0.0`.
+- Mọi kết nối từ máy vào container mang IP cổng Docker (không phải 127.0.0.1 nên không được miễn như khi `cargo run`), vì vậy compose đặt `GAME_CONNS_PER_IP=0`, `GAME_REGISTERS_PER_IP=0` (không giới hạn theo IP); tần suất gói vẫn giới hạn ([limits](docs/rules/limits.md)). Đổi trong `.env` nếu cần.
+- `docker compose stop` dừng (gửi SIGINT, server dừng gọn); sửa code thì `docker compose up -d --build game-server`. Tin của server gõ qua stdin không dùng được trong container.
+
+### CI/CD
+
+Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) chạy khi push lên `main` hay mở pull
+request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`; chạy tay được.
+
+| Job | Làm gì |
+|---|---|
+| Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
+| Admin | `npm ci`, `npm run build` (tsc + vite) |
+| Image | sau hai job trên, build `Dockerfile` ở gốc repo; trên `main` đẩy lên `ghcr.io/<chủ repo>/cllt-game-server` tag `latest` và `sha-<7 ký tự>` (pull request chỉ build) |
+
+Dùng image CI trên máy: đặt `GAME_IMAGE=ghcr.io/<chủ repo>/cllt-game-server:latest` trong `.env` ở gốc repo, rồi
+`docker compose pull game-server && docker compose up -d --no-build game-server` (package GHCR mới tạo là riêng tư: đăng
+nhập `docker login ghcr.io` hoặc đặt package công khai). Chưa có bước deploy lên máy chủ vì server chưa có TLS.
 
 ### Server
 
@@ -46,6 +94,23 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
 | `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
+| `GAME_BIND_ANY` | `1` cho cổng game và cổng quản trị nghe ngoài loopback; chỉ dùng trong Docker (image đặt sẵn), nơi compose chỉ mở cổng ra `127.0.0.1` |
+
+### Biến môi trường
+
+Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.env` ở thư mục đang chạy (biến môi trường thắng `.env`). Lúc khởi động kiểm mọi biến một lượt (`crates/bin/src/config.rs`): sai thì in hết các lỗi cùng lúc và không chạy; biến `GAME_*` không biết tên (gõ sai) chỉ cảnh báo. Lỗi của `DATABASE_URL` không in giá trị (có mật khẩu).
+
+| Biến | Mặc định | Hợp lệ |
+|---|---|---|
+| `GAME_SERVER_ADDR` (`--addr`) | `127.0.0.1:7777` | `ip:cổng`; ngoài loopback chỉ khi `GAME_BIND_ANY=1` |
+| `GAME_DATA` (`--data`) | `data/world.toml` | file có thật (nội dung kiểm khi nạp) |
+| `GAME_MAPS` (`--maps`) | `data/maps` | thư mục có `maps.toml` |
+| `DATABASE_URL` | trống: lưu trong bộ nhớ | `postgres://người_dùng:mật_khẩu@máy:cổng/database` (hay `postgresql://`) |
+| `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
+| `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
+| `GAME_ADMIN_ADDR`, `GAME_ADMIN_TOKEN`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER` | không mở cổng quản trị | bảng trên; token ≥ 32 ký tự, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY` |
+| `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
+| `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_IMAGE` | `7777`, `7780`, `cllt-game-server` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 
@@ -98,7 +163,7 @@ game-server/
       src/auth.rs       token, phiên cookie, X-Admin, giới hạn tần suất
       src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
       src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
-    bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình
+    bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình; src/config.rs đọc và kiểm biến môi trường, .env
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
 ```

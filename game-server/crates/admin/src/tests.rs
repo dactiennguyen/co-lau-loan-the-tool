@@ -401,6 +401,15 @@ fn the_config_refuses_missing_short_tokens_and_open_addresses() {
     ]))
     .unwrap_err();
     assert!(e.contains("TLS"), "{e}");
+    // Trong Docker: GAME_BIND_ANY=1 cho nghe 0.0.0.0 (compose chỉ mở cổng ra 127.0.0.1 của máy).
+    let c = Config::from_vars(vars(&[
+        ("GAME_ADMIN_ADDR", "0.0.0.0:7780"),
+        ("GAME_ADMIN_TOKEN", TOKEN),
+        ("GAME_BIND_ANY", "1"),
+    ]))
+    .unwrap()
+    .unwrap();
+    assert!(c.addr.ip().is_unspecified());
     let e = Config::from_vars(vars(&[
         ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
         ("GAME_ADMIN_TOKEN", TOKEN),

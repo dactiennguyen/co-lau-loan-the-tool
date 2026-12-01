@@ -8,7 +8,7 @@ Code: crate riêng `crates/admin/` (`game-admin`: router, xác thực, lệnh; `
 
 | Biến | Ý nghĩa |
 |---|---|
-| `GAME_ADMIN_ADDR` | ví dụ `127.0.0.1:7780`. Không đặt thì **không mở** cổng quản trị. Địa chỉ không phải loopback thì server không chạy (chưa có TLS). |
+| `GAME_ADMIN_ADDR` | ví dụ `127.0.0.1:7780`. Không đặt thì **không mở** cổng quản trị. Địa chỉ không phải loopback thì server không chạy (chưa có TLS), trừ khi `GAME_BIND_ANY=1` (chỉ trong Docker, compose chỉ mở cổng ra `127.0.0.1` của máy; README.md mục "Docker"). |
 | `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự. Thiếu hay ngắn thì server không chạy và báo rõ. |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build, ví dụ `../admin/dist`. Không đặt thì chỉ có API. Đặt mà thư mục không có `index.html` thì server không chạy. |
 | `GAME_ADMIN_SWAGGER` | `0` (hay `false`, `off`, `no`) tắt Swagger UI. Mặc định bật: cổng chỉ nghe loopback và tài liệu không có dữ liệu. |

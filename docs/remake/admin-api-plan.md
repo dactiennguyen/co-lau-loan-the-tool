@@ -16,7 +16,8 @@ Hai phần, làm cùng một plan:
    và API.
 
 Không thuộc plan này: nối client Unity (`games/`), TLS, chia server (game chỉ có **một máy chủ**, không có chọn
-server; giữ nguyên), nhiều tài khoản admin có phân quyền (xem Câu hỏi).
+server; giữ nguyên). Nhiều tài khoản admin có phân quyền và bỏ token: mục [Tài khoản quản trị](#tài-khoản-quản-trị-làm-sau)
+(làm sau, người dùng chốt 01/12).
 
 ## Đọc trước
 
@@ -76,6 +77,9 @@ server; giữ nguyên), nhiều tài khoản admin có phân quyền (xem Câu h
   chỉ đọc thư mục.
 
 ### Bảo mật
+
+> Mục này là bản đã làm (một token chung). Người dùng đã chốt bỏ token, chuyển sang tên đăng nhập và mật khẩu cho từng
+> admin: xem [Tài khoản quản trị](#tài-khoản-quản-trị-làm-sau). Đường dẫn thật hiện là `/api/v1/admin/...` (quy ước ola).
 
 - Hai cách xác thực, middleware nhận một trong hai:
   - **Token** cho script và test: header `Authorization: Bearer <token>`.
@@ -323,8 +327,97 @@ Các test chụp byte cũ (`packets/snapshots.rs`) phải qua nguyên: API admin
 - Không đăng nhập game thật, không chạy bot, không dùng điện thoại cho plan này.
 - Không commit `admin/node_modules/`, `admin/dist/`, hay token admin (kể cả trong `sample.ts`, README, ảnh chụp).
 
+<a id="tài-khoản-quản-trị-làm-sau"></a>
+
+## Tài khoản quản trị (làm sau)
+
+Người dùng chốt 01/12: **bỏ token** (`GAME_ADMIN_TOKEN`, header `Authorization: Bearer`, kể cả cho script); mỗi admin
+một tài khoản **tên đăng nhập + mật khẩu**, đăng nhập bằng phiên cookie như hiện nay. **Làm đơn giản: không chia vai
+trò, mọi tài khoản admin đều toàn quyền** (người dùng chốt 01/12). Chưa làm.
+
+### Dữ liệu (migration mới, số kế tiếp sau migration lớn nhất trên dev DB lúc làm; hiện là `0027`)
+
+```sql
+CREATE TABLE admin_accounts (
+    id            BIGSERIAL PRIMARY KEY,
+    username      TEXT    NOT NULL UNIQUE,      -- chữ thường, 3–32 ký tự [a-z0-9_.-]
+    password_hash TEXT    NOT NULL,             -- PBKDF2 như tài khoản người chơi (game_server::accounts), không bao giờ trả ra
+    locked        BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at    BIGINT  NOT NULL,             -- ms Unix
+    last_login_at BIGINT,
+    password_changed_at BIGINT NOT NULL
+);
+```
+
+- `AdminStore` thêm: tạo, đọc theo tên, liệt kê, đổi mật khẩu, khoá/mở, ghi lần đăng nhập. Có bản
+  `MemoryStore` cho test như các bảng khác.
+- Không xoá tài khoản (giữ tên trong lịch sử thao tác); khoá thay cho xoá.
+
+### Tài khoản đầu tiên
+
+- Biến `GAME_ADMIN_USER` + `GAME_ADMIN_PASSWORD`: lúc khởi động, nếu bảng `admin_accounts` **trống** thì tạo tài khoản
+  đầu tiên từ hai biến này rồi ghi lịch sử `admin.bootstrap`; bảng đã có tài khoản thì bỏ qua hai biến (cảnh báo
+  nếu vẫn đặt, để nhắc xoá mật khẩu khỏi `.env`).
+- Có `GAME_ADMIN_ADDR` mà bảng trống và thiếu hai biến thì server không chạy, báo cách đặt.
+- Kiểm trong `crates/bin/src/config.rs` cùng các biến khác: mật khẩu ≥ 12 ký tự, tên đúng dạng. `GAME_ADMIN_TOKEN`
+  bị bỏ: còn đặt thì báo lỗi "đã bỏ, dùng GAME_ADMIN_USER/GAME_ADMIN_PASSWORD" (không im lặng bỏ qua).
+- Docker: `docker-compose.yml` và `.env.example` ở gốc repo thay `GAME_ADMIN_TOKEN` bằng hai biến trên.
+
+### Đăng nhập, phiên, mật khẩu
+
+- `POST /api/v1/admin/auth/login {"username", "password"}`: đúng thì tạo phiên cookie như hiện nay (32 byte ngẫu nhiên,
+  HttpOnly, SameSite=Strict, 8 giờ, giữ trong bộ nhớ), phiên gắn `account_id`. Sai tên hay sai mật khẩu đều
+  trả cùng một câu 401 "Sai tên đăng nhập hoặc mật khẩu"; tài khoản khoá cũng 401 với câu "Tài khoản quản trị đã bị
+  khoá".
+- Chặn đoán mật khẩu: sai 5 lần trong 1 phút **theo tên đăng nhập** thì khoá đăng nhập tên đó 1 phút (429), cộng giới
+  hạn chung hiện có. Băm mật khẩu chạy trong `spawn_blocking`, dùng chung semaphore `Shared.hashing` với server game.
+- `GET /auth/session` trả thêm `{username}` để giao diện hiện tên người đang đăng nhập.
+- `POST /auth/password {"current", "new"}`: đổi mật khẩu của mình; xong thì huỷ mọi phiên khác của tài khoản đó.
+- Khoá tài khoản, đặt lại mật khẩu: huỷ ngay mọi phiên của tài khoản đó.
+- Bỏ hẳn nhánh Bearer trong `auth::require`; vẫn giữ `X-Admin: 1` cho request ghi (chống CSRF).
+
+### Quyền
+
+- Không chia vai trò: đăng nhập được là làm được mọi thứ, kể cả màn Tài khoản quản trị.
+- Không khoá được chính mình và luôn còn ít nhất một tài khoản đang mở (tránh khoá hết, không ai vào được).
+
+### API tài khoản
+
+- `GET /admin-accounts`: danh sách (tên, khoá, lần đăng nhập cuối), không bao giờ có hash.
+- `POST /admin-accounts {"username", "password"}`.
+- `PATCH /admin-accounts/{id} {"locked"}`.
+- `POST /admin-accounts/{id}/password {"password"}`: đặt lại mật khẩu cho người khác.
+- Mọi lệnh ghi vào `admin_audit` như các lệnh khác; `request` bỏ trường mật khẩu.
+
+### Lịch sử thao tác
+
+- `actor` là **tên đăng nhập** của admin (thay `"token"` / `"session:<hash>"`); dòng cũ giữ nguyên. Bộ lọc
+  "Người làm" ở màn Lịch sử thao tác chọn theo tên.
+
+### Giao diện (`admin/`)
+
+- Màn đăng nhập: ô Tên đăng nhập + Mật khẩu (thay ô token), nút hiện/ẩn mật khẩu, câu lỗi dưới form.
+- Góc trên: tên người đang đăng nhập, menu Đổi mật khẩu / Đăng xuất.
+- Màn mới "Tài khoản quản trị": bảng, nút Tạo, Đặt lại mật khẩu, Khoá/Mở.
+- `npm run sample`: dữ liệu mẫu có vài tài khoản.
+
+### Test
+
+- Bỏ test và helper dùng Bearer (`crates/admin/src/tests.rs`, `tests/admin_http.rs`, `tests/admin_config_http.rs`):
+  helper mới tạo tài khoản trong store rồi đăng nhập lấy cookie.
+- Đăng nhập đúng/sai/khoá, chặn sau 5 lần theo tên, đổi mật khẩu huỷ phiên khác, khoá huỷ phiên, không tự khoá mình,
+  không khoá được tài khoản mở cuối cùng, bootstrap chỉ chạy khi bảng trống, cấu hình thiếu/sai biến, JSON trả về không
+  bao giờ có `password`/`password_hash`, lịch sử ghi đúng tên.
+- `docs/admin-openapi.json` cập nhật (bỏ security Bearer, thêm route tài khoản) và test so khớp vẫn qua.
+
+### Tài liệu
+
+- `game-server/docs/rules/admin.md` (mục xác thực), `game-server/README.md` (biến `GAME_ADMIN_USER`,
+  `GAME_ADMIN_PASSWORD`, bỏ `GAME_ADMIN_TOKEN`, mục Docker), `admin/README.md`.
+
 ## Câu hỏi cho người dùng trước khi làm
 
-- Giai đoạn 1 dùng một token chung cho mọi admin (đề xuất). Có cần nhiều tài khoản admin với quyền khác nhau (chỉ
-  xem, GM, quản trị) ngay không?
+- ~~Phân quyền~~: 01/12 người dùng chốt không chia vai trò, ai cũng toàn quyền.
+- ~~Giai đoạn 1 dùng một token chung cho mọi admin~~: đã làm; 01/12 người dùng chốt bỏ token, chuyển sang tài khoản
+  riêng (mục trên).
 - Câu báo khi tài khoản bị khoá: dùng câu đề xuất ở trên hay theo mẫu "Xử lý vi phạm…" của game gốc?

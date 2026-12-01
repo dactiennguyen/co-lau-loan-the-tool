@@ -60,6 +60,16 @@ pub struct Config {
     pub swagger: bool,
 }
 
+/// `GAME_BIND_ANY=1`: cho nghe ngoài loopback, chỉ dùng trong Docker (compose chỉ mở cổng ra 127.0.0.1 của máy chạy).
+pub fn bind_any(get: impl Fn(&str) -> Option<String>) -> bool {
+    get("GAME_BIND_ANY").is_some_and(|v| {
+        matches!(
+            v.trim().to_lowercase().as_str(),
+            "1" | "true" | "on" | "yes"
+        )
+    })
+}
+
 impl Config {
     /// `Ok(None)` khi không đặt `GAME_ADMIN_ADDR` (không mở API).
     pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Result<Option<Self>, String> {
@@ -70,7 +80,7 @@ impl Config {
             .trim()
             .parse()
             .map_err(|_| format!("GAME_ADMIN_ADDR sai: {addr}"))?;
-        if !addr.ip().is_loopback() {
+        if !addr.ip().is_loopback() && !bind_any(&get) {
             return Err(
                 "Chưa có TLS: GAME_ADMIN_ADDR chỉ nghe được trên 127.0.0.1 hoặc ::1 (dùng đường hầm SSH từ máy khác)"
                     .into(),

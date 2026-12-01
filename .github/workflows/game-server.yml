@@ -1,0 +1,169 @@
+name: Game Server
+
+# CI/CD của backend bản Unity (game-server/) và trang quản trị (admin/), game-server/README.md mục "CI/CD".
+#   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
+#   - Admin: npm ci, npm run build (tsc + vite).
+#   - Image: build Dockerfile ở gốc repo (game-server + admin/dist trong một image). Push lên main (hay chạy tay) thì
+#     đẩy lên GitHub Container Registry: ghcr.io/<chủ repo>/cllt-game-server, tag `latest` và `sha-<7 ký tự>`.
+#     Pull request chỉ build, không đẩy.
+# Chưa có bước deploy lên máy chủ: server chưa có TLS nên chỉ nghe 127.0.0.1 (README.md mục "Docker").
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game-server/**"
+      - "admin/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - ".github/workflows/game-server.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "game-server/**"
+      - "admin/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - ".github/workflows/game-server.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: game-server-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # game-server/Cargo.toml cần 1.90; ghim để lint mới của clippy stable không tự làm hỏng build (như build-matrix.yml).
+  RUST_TOOLCHAIN: "1.90.0"
+  NODE_VERSION: "22"
+
+jobs:
+  backend:
+    name: "Backend: fmt, clippy, test"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game-server
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: game
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: game_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U game -d game_ci"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # Database chỉ sống trong job này; mật khẩu không phải bí mật.
+      TEST_DATABASE_URL: postgres://game:ci-only-password@127.0.0.1:5432/game_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: game-server -> target
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked --no-fail-fast
+
+  admin:
+    name: "Admin: build"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+  image:
+    name: "Image: build (push trên main)"
+    needs: [backend, admin]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login GHCR
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # metadata-action đổi tên image về chữ thường (tên chủ repo có thể có chữ hoa).
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/cllt-game-server
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=game-server
+          cache-to: type=gha,mode=max,scope=game-server
+
+      - name: Summary
+        if: env.PUSH == 'true'
+        run: |
+          {
+            echo "### Image game-server"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

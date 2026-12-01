@@ -1,59 +1,68 @@
-//! `game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]` (README.md, mục "Chạy").
+//! `game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]` (README.md, mục "Chạy" và "Biến môi trường").
 
-use std::net::SocketAddr;
+mod config;
+
 use std::sync::Arc;
 
+use config::Settings;
 use game_core::data::Catalog;
-use game_core::layout::{self, Layouts};
-use game_server::limits::Limits;
+use game_core::layout::Layouts;
 use game_server::{serve, Shared};
 use game_storage::{MemoryStore, PgStore, Store};
 
-const DEFAULT_ADDR: &str = "127.0.0.1:7777";
-const DEFAULT_DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/world.toml");
+fn main() {
+    let settings = load_settings();
+    for w in &settings.warnings {
+        eprintln!("Cảnh báo biến môi trường: {w}");
+    }
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap_or_else(|e| exit(&format!("Không tạo được tokio runtime: {e}")))
+        .block_on(run(settings));
+}
 
-#[tokio::main]
-async fn main() {
-    let mut addr = std::env::var("GAME_SERVER_ADDR").unwrap_or_else(|_| DEFAULT_ADDR.into());
-    let mut data_path = std::env::var("GAME_DATA").unwrap_or_else(|_| DEFAULT_DATA.into());
-    let mut maps_dir = std::env::var("GAME_MAPS").unwrap_or_else(|_| layout::DEFAULT_DIR.into());
-    let mut args = std::env::args().skip(1);
-    while let Some(a) = args.next() {
-        match a.as_str() {
-            "--addr" => {
-                addr = args
-                    .next()
-                    .unwrap_or_else(|| exit("--addr cần một địa chỉ, ví dụ 127.0.0.1:7777"))
-            }
-            "--maps" => {
-                maps_dir = args
-                    .next()
-                    .unwrap_or_else(|| exit("--maps cần một thư mục, ví dụ data/maps"))
-            }
-            "--data" => {
-                data_path = args
-                    .next()
-                    .unwrap_or_else(|| exit("--data cần đường dẫn file, ví dụ data/world.toml"))
-            }
-            _ => exit(&format!(
-                "Tham số không hiểu: {a}. Dùng: game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]"
-            )),
+/// Đọc `.env` (nếu có) vào biến môi trường còn thiếu rồi kiểm mọi biến. Chạy trước khi có luồng nào khác, nên đặt biến
+/// môi trường ở đây an toàn (`tasks::history::days` đọc `GAME_LOG_DAYS` sau này).
+fn load_settings() -> Settings {
+    let file = std::fs::read_to_string(".env")
+        .map(|t| config::parse_dotenv(&t))
+        .unwrap_or_default();
+    for (k, v) in &file {
+        let ours = config::KNOWN.contains(&k.as_str()) || k.starts_with("GAME_");
+        if ours && std::env::var_os(k).is_none() {
+            std::env::set_var(k, v);
         }
     }
-    let addr: SocketAddr = addr
-        .parse()
-        .unwrap_or_else(|_| exit(&format!("Địa chỉ sai: {addr}")));
-    if !addr.ip().is_loopback() {
-        exit("Chưa có TLS: chỉ nghe được trên 127.0.0.1 hoặc ::1, để mật khẩu không đi qua mạng dạng chữ thường");
-    }
-    let admin_cfg = game_admin::Config::from_env()
-        .unwrap_or_else(|e| exit(&format!("Cấu hình quản trị sai, server không chạy: {e}")));
+    let present = std::env::vars_os()
+        .filter_map(|(k, _)| k.into_string().ok())
+        .chain(file.keys().cloned());
+    Settings::from_vars(|k| std::env::var(k).ok(), present, std::env::args().skip(1))
+        .unwrap_or_else(|errors| {
+            let list: Vec<String> = errors.iter().map(|e| format!("- {e}")).collect();
+            exit(&format!(
+                "Cấu hình sai, server không chạy (README.md, mục \"Biến môi trường\"):\n{}",
+                list.join("\n")
+            ))
+        })
+}
+
+async fn run(settings: Settings) {
+    let Settings {
+        addr,
+        data_path,
+        maps_dir,
+        database_url,
+        limits,
+        admin: admin_cfg,
+        ..
+    } = settings;
     let catalog = Catalog::load(&data_path)
         .unwrap_or_else(|e| exit(&format!("Dữ liệu thế giới sai, server không chạy.\n{e}")));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .unwrap_or_else(|e| exit(&format!("Không mở được {addr}: {e}")));
-    let (store, kind): (Arc<dyn Store>, &'static str) = match database_url() {
+    let (store, kind): (Arc<dyn Store>, &'static str) = match database_url {
         Some(url) => {
             let pg = PgStore::connect(&url).await.unwrap_or_else(|e| exit(&e));
             (Arc::new(pg), "PostgreSQL")
@@ -73,8 +82,6 @@ async fn main() {
         layouts.len(),
         layouts.maps()
     );
-    let limits = Limits::from_env()
-        .unwrap_or_else(|e| exit(&format!("Giới hạn sai, server không chạy: {e}")));
     eprintln!("Giới hạn: {}", limits.describe());
     let shared = Shared::new(store)
         .with_catalog(catalog)
@@ -134,18 +141,6 @@ async fn main() {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
         _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),
     }
-}
-
-/// Từ biến môi trường, hoặc từ dòng `DATABASE_URL=...` trong `.env` ở thư mục đang chạy.
-fn database_url() -> Option<String> {
-    if let Ok(url) = std::env::var("DATABASE_URL") {
-        return Some(url).filter(|u| !u.is_empty());
-    }
-    let env = std::fs::read_to_string(".env").ok()?;
-    env.lines()
-        .filter_map(|l| l.trim().strip_prefix("DATABASE_URL="))
-        .map(|v| v.trim().trim_matches('"').to_string())
-        .find(|v| !v.is_empty())
 }
 
 fn exit(message: &str) -> ! {
