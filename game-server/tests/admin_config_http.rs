@@ -22,6 +22,11 @@ use tokio::net::{TcpListener, TcpStream};
 
 const TOKEN: &str = "admin-config-test-token-0123456789abcdef";
 
+/// Các test PostgreSQL của file này chạy lần lượt: chúng đổi cấu hình lưu chung trong database (sự kiện Xu khóa 200%,
+/// bảng đồ rơi, cửa hàng, boss bản đồ) và server dựng lúc đó đọc cấu hình ấy. Chạy song song thì test lịch sử có lúc
+/// thấy Xu khóa gấp đôi (CI 01/12: 274 thay vì 137).
+static PG_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn roll(item: u32, qty: u32) -> DropRoll {
     DropRoll {
         chance: 1.0,
@@ -215,6 +220,7 @@ async fn drop_table_changes_apply_to_the_next_battle_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
+    let _one = PG_SERIAL.lock().await;
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -322,6 +328,7 @@ async fn a_price_change_works_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
+    let _one = PG_SERIAL.lock().await;
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -396,6 +403,7 @@ async fn an_exp_event_works_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
+    let _one = PG_SERIAL.lock().await;
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -537,6 +545,7 @@ async fn battles_and_item_changes_are_recorded_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
+    let _one = PG_SERIAL.lock().await;
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -634,6 +643,7 @@ async fn disabling_a_map_boss_works_on_postgres() {
         eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
         return;
     };
+    let _one = PG_SERIAL.lock().await;
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
