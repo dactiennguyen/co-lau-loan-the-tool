@@ -61,6 +61,19 @@ pub struct ListingPage {
     pub total: u64,
 }
 
+/// Một tài khoản quản trị (migration 0027). `password_hash` chỉ để kiểm mật khẩu, không bao giờ trả ra API.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminAccount {
+    pub id: u64,
+    /// Chữ thường.
+    pub username: String,
+    pub password_hash: String,
+    pub locked: bool,
+    pub created_at: u64,
+    pub last_login_at: Option<u64>,
+    pub password_changed_at: u64,
+}
+
 /// Tin vừa gỡ và thư trả món (`None` khi người bán đã có thư cùng khoá).
 pub type Removed = (Listing, Option<Mail>);
 
@@ -169,6 +182,32 @@ pub trait AdminStore: Send + Sync {
         id: u64,
         now: u64,
     ) -> BoxFuture<'a, Result<Option<Removed>, StoreError>>;
+
+    /// Mọi tài khoản quản trị, theo mã.
+    fn admin_accounts(&self) -> BoxFuture<'_, Result<Vec<AdminAccount>, StoreError>>;
+    /// Theo tên (đã chữ thường).
+    fn admin_account<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminAccount>, StoreError>>;
+    /// Thêm (`id` bỏ qua); `None` khi tên đã có.
+    fn admin_account_create(
+        &self,
+        account: AdminAccount,
+    ) -> BoxFuture<'_, Result<Option<u64>, StoreError>>;
+    /// Đổi mật khẩu; `false` khi không có tài khoản.
+    fn admin_account_password<'a>(
+        &'a self,
+        id: u64,
+        hash: &'a str,
+        at: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>>;
+    /// Khoá hay mở; `false` khi không có tài khoản.
+    fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>>;
+    /// Ghi lần đăng nhập thành công.
+    fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;
+    /// Xoá hẳn: chỉ để test dọn database dùng chung (API không có lệnh xoá, tài khoản thôi dùng thì khoá).
+    fn admin_account_delete(&self, id: u64) -> BoxFuture<'_, Result<bool, StoreError>>;
 }
 
 /// Thư trả món khi quản trị viên gỡ tin.

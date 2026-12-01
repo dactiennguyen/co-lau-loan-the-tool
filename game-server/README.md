@@ -28,7 +28,7 @@ Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác
 Chạy cả PostgreSQL, game-server và trang quản trị bằng một lệnh, không cần Rust hay Node trên máy (ở gốc repo):
 
 ```sh
-# .env ở gốc repo cần POSTGRES_PASSWORD và GAME_ADMIN_TOKEN (openssl rand -hex 24), mẫu ở .env.example
+# .env ở gốc repo cần POSTGRES_PASSWORD, lần đầu thêm GAME_ADMIN_USER + GAME_ADMIN_PASSWORD (mẫu ở .env.example)
 docker compose up -d --build  # lần đầu build lâu (Rust release + admin/); lần sau dùng cache
 docker compose logs -f game-server
 ```
@@ -39,7 +39,7 @@ docker compose logs -f game-server
   |---|---|---|
   | `GAME_PORT` | `7777` | cổng TCP của game (client kết nối vào) |
   | `GAME_ADMIN_PORT` | `7780` | cổng API quản trị và trang quản trị `http://127.0.0.1:7780`, Swagger `/swagger/` |
-  | `GAME_ADMIN_TOKEN` | (bắt buộc) | ≥ 32 ký tự, đăng nhập trang quản trị và API (`Authorization: Bearer`) |
+  | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi `.env` |
   | `POSTGRES_PORT` | `5434` | cổng PostgreSQL mở ra máy |
   | `POSTGRES_USER`, `POSTGRES_DB` | `game`, `game` | chỉ có tác dụng khi volume còn trống (lần đầu tạo) |
   | `POSTGRES_PASSWORD` | (bắt buộc) | |
@@ -83,14 +83,14 @@ Trang quản trị và API quản trị (cùng tiến trình, cổng riêng, ch�
 ```sh
 (cd ../admin && npm install && npm run build)                 # build giao diện một lần (admin/dist)
 GAME_ADMIN_ADDR=127.0.0.1:7780 \
-GAME_ADMIN_TOKEN="$(openssl rand -hex 24)" \
-GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0.0.1:7780, dán token
+GAME_ADMIN_USER=quantri GAME_ADMIN_PASSWORD='mat-khau-cua-ban' \
+GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0.0.1:7780, đăng nhập
 ```
 
 | Biến | |
 |---|---|
 | `GAME_ADMIN_ADDR` | địa chỉ cổng quản trị; không đặt thì không mở. Chỉ nhận loopback (máy khác dùng `ssh -L 7780:127.0.0.1:7780 <máy chủ>`) |
-| `GAME_ADMIN_TOKEN` | bắt buộc khi có `GAME_ADMIN_ADDR`, ít nhất 32 ký tự; dùng để đăng nhập trang quản trị và cho script (`Authorization: Bearer`) |
+| `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | tài khoản quản trị đầu tiên: lúc khởi động, bảng tài khoản quản trị còn trống thì tạo từ hai biến này (tên 3–32 ký tự `a-z 0-9 _ . -`, mật khẩu ≥ 12 ký tự); đã có tài khoản thì bỏ qua và nhắc xoá mật khẩu. Bảng trống mà không đặt thì server không chạy. Người khác thêm ở màn Tài khoản quản trị; script gọi API bằng `curl -u tên:mật_khẩu` (HTTP Basic). `GAME_ADMIN_TOKEN` đã bỏ, còn đặt thì server báo lỗi |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
 | `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
@@ -108,7 +108,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `DATABASE_URL` | trống: lưu trong bộ nhớ | `postgres://người_dùng:mật_khẩu@máy:cổng/database` (hay `postgresql://`) |
 | `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
-| `GAME_ADMIN_ADDR`, `GAME_ADMIN_TOKEN`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER` | không mở cổng quản trị | bảng trên; token ≥ 32 ký tự, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY` |
+| `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY` |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
 | `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_IMAGE` | `7777`, `7780`, `cllt-game-server` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
@@ -160,7 +160,8 @@ game-server/
     admin/            game-admin: API quản trị HTTP (axum) ở cổng riêng, REST /api/v1/admin, Swagger, phát trang admin/dist
       src/lib.rs        Config (GAME_ADMIN_*), router, bảng route và OpenAPI
       src/api.rs        envelope như ola, Page, phần chung của OpenAPI
-      src/auth.rs       token, phiên cookie, X-Admin, giới hạn tần suất
+      src/auth.rs       đăng nhập (tên + mật khẩu), phiên cookie, Basic, X-Admin, chặn đoán mật khẩu, giới hạn tần suất
+      src/accounts.rs   tài khoản quản trị: băm PBKDF2, tài khoản đầu tiên, tạo, khoá, đặt lại mật khẩu
       src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
       src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
     bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình; src/config.rs đọc và kiểm biến môi trường, .env
@@ -420,7 +421,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
-| API và trang quản trị: bật, token, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
+| API và trang quản trị: bật, tài khoản quản trị, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo
 

@@ -15,6 +15,8 @@ const SCHEMA = { action: 'string', actor: 'string', target: 'string', ok: 'bool'
 /** Nhóm lệnh để lọc (tiền tố của `action`). */
 const ACTION_GROUPS = [
   { value: 'admin.login', label: 'Đăng nhập' },
+  { value: 'admin.account.', label: 'Tài khoản quản trị (tạo, khoá, đặt lại mật khẩu)' },
+  { value: 'admin.password', label: 'Đổi mật khẩu của mình' },
   { value: 'player.', label: 'Người chơi (sửa, đẩy ra)' },
   { value: 'account.', label: 'Tài khoản (khoá, mở khoá)' },
   { value: 'mail.send', label: 'Gửi thư' },
@@ -36,6 +38,12 @@ const PAGE = 50
 
 const ACTION: Record<string, string> = {
   'admin.login': 'Đăng nhập',
+  'admin.bootstrap': 'Tạo tài khoản quản trị đầu tiên',
+  'admin.password': 'Đổi mật khẩu của mình',
+  'admin.account.create': 'Tạo tài khoản quản trị',
+  'admin.account.lock': 'Khoá tài khoản quản trị',
+  'admin.account.unlock': 'Mở khoá tài khoản quản trị',
+  'admin.account.password': 'Đặt lại mật khẩu quản trị',
   'mail.send': 'Gửi thư',
   'player.kick': 'Đẩy ra',
   'player.edit': 'Sửa nhân vật',
@@ -108,7 +116,7 @@ export function AuditLogsPage() {
             />
           </FilterField>
           <FilterField label="Ai">
-            <DebouncedInput value={f.values.actor} onChange={(actor) => f.set({ actor })} placeholder="token, session:…" width={170} />
+            <DebouncedInput value={f.values.actor} onChange={(actor) => f.set({ actor })} placeholder="tên đăng nhập" width={170} />
           </FilterField>
           <FilterField label="Đối tượng">
             <DebouncedInput value={f.values.target} onChange={(target) => f.set({ target })} placeholder="character:12" width={170} />

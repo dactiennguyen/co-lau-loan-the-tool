@@ -483,11 +483,13 @@ name = "game-admin"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64",
  "game-core",
  "game-protocol",
  "game-server",
  "game-storage",
  "getrandom 0.3.4",
+ "pbkdf2",
  "serde",
  "serde_json",
  "sha2 0.11.2",
@@ -561,6 +563,7 @@ dependencies = [
 name = "game-tests"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "game-admin",
  "game-core",
  "game-protocol",

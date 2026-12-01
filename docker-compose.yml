@@ -1,5 +1,5 @@
 # Backend của bản Unity chạy bằng Docker (game-server/README.md, mục "Docker"). Chạy ở gốc repo; biến đọc từ .env ở gốc
-# repo (không lên git, mẫu ở .env.example: POSTGRES_PASSWORD, GAME_ADMIN_TOKEN…).
+# repo (không lên git, mẫu ở .env.example: POSTGRES_PASSWORD, GAME_ADMIN_USER, GAME_ADMIN_PASSWORD…).
 #   docker compose up -d postgres       chỉ PostgreSQL (cho `cargo run` / `cargo test` trong game-server/), cổng POSTGRES_PORT
 #   docker compose up -d --build        PostgreSQL + game-server (cổng TCP GAME_PORT) + API và trang quản trị (GAME_ADMIN_PORT)
 # Mặc định: GAME_PORT 7777, GAME_ADMIN_PORT 7780 (http://127.0.0.1:7780), POSTGRES_PORT 5434, user/database game.
@@ -43,7 +43,9 @@ services:
       # Mật khẩu có ký tự đặc biệt (@ : / # …) thì phải mã hoá URL ở đây.
       DATABASE_URL: postgres://${POSTGRES_USER:-game}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-game}
       GAME_ADMIN_ADDR: 0.0.0.0:7780
-      GAME_ADMIN_TOKEN: ${GAME_ADMIN_TOKEN:-}
+      # Tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản nào.
+      GAME_ADMIN_USER: ${GAME_ADMIN_USER:-}
+      GAME_ADMIN_PASSWORD: ${GAME_ADMIN_PASSWORD:-}
       GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-1}
       GAME_LOG_DAYS: ${GAME_LOG_DAYS:-60}
       # Kết nối từ máy vào container mang IP cổng Docker, không phải 127.0.0.1, nên không được miễn như khi `cargo run`:

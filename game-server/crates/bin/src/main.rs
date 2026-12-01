@@ -105,8 +105,13 @@ async fn run(settings: Settings) {
         } else {
             "bộ nhớ"
         };
-        let admin = game_admin::Admin::new(shared.clone(), &cfg.token, store_kind)
-            .with_data_path(&data_path);
+        let admin = game_admin::Admin::new(shared.clone(), store_kind).with_data_path(&data_path);
+        // Bảng tài khoản quản trị trống thì tạo tài khoản đầu tiên từ GAME_ADMIN_USER / GAME_ADMIN_PASSWORD.
+        let first = cfg.first.as_ref().map(|(u, p)| (u.as_str(), p.0.as_str()));
+        match admin.bootstrap(first).await {
+            Ok(lines) => lines.iter().for_each(|l| eprintln!("Quản trị: {l}")),
+            Err(e) => exit(&format!("Cổng quản trị không mở được: {e}")),
+        }
         let ui = match &cfg.ui {
             Some(d) => format!("trang quản trị từ {}", d.display()),
             None => "chỉ API (chưa đặt GAME_ADMIN_UI)".into(),

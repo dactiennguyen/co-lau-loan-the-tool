@@ -19,30 +19,37 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::tcp::OwnedReadHalf;
 use tokio::net::{TcpListener, TcpStream};
 
-const TOKEN: &str = "admin-http-test-token-0123456789abcdef";
-
 /// Cổng game và cổng admin dùng chung một `Shared`.
-async fn start_both(store: Arc<dyn Store>) -> (SocketAddr, SocketAddr) {
+async fn start_both(store: Arc<dyn Store>, tag: &str) -> (SocketAddr, AdminApi) {
     let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addrs = (game.local_addr().unwrap(), admin.local_addr().unwrap());
+    let (user, id) = test_admin(store.as_ref(), &format!("http_{tag}")).await;
+    let addrs = (
+        game.local_addr().unwrap(),
+        AdminApi {
+            addr: admin.local_addr().unwrap(),
+            user,
+            id,
+        },
+    );
     let shared = Shared::with_today(store, fixed_day)
         .with_walk_speed(u32::MAX)
         .with_catalog(Catalog::sample())
         .with_seed(42);
     tokio::spawn(serve(game, shared.clone()));
-    let a = Admin::new(shared, TOKEN, "bộ nhớ");
+    let a = Admin::new(shared, "bộ nhớ").with_iterations(1_000);
     tokio::spawn(game_admin::serve(admin, a, None));
     addrs
 }
 
 /// HTTP/1.1 tối thiểu (một request mỗi kết nối) để khỏi thêm thư viện client.
-async fn http(addr: SocketAddr, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
-    let mut s = TcpStream::connect(addr).await.unwrap();
+async fn http(api: AdminApi, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    let mut s = TcpStream::connect(api.addr).await.unwrap();
     let body = body.map(|b| b.to_string()).unwrap_or_default();
     let req = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {TOKEN}\r\n\
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: {}\r\n\
          Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        api.auth(),
         body.len()
     );
     s.write_all(req.as_bytes()).await.unwrap();
@@ -83,7 +90,7 @@ async fn id_of(store: &dyn Store, user: &str) -> i64 {
 }
 
 async fn flow(store: Arc<dyn Store>, tag: &str) {
-    let (game, admin) = start_both(store.clone()).await;
+    let (game, admin) = start_both(store.clone(), tag).await;
     let user = format!("ad{tag}");
     let (mut r, w) = new_player(game, &user, &format!("Quản {tag}")).await;
     let id = id_of(store.as_ref(), &user).await;
@@ -345,6 +352,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
             "{want:?} không có trong {got:?}"
         );
     }
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]

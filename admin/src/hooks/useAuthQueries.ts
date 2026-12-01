@@ -3,8 +3,8 @@ import { AdminAuthService } from '@/services/adminAuth.service'
 
 export function useAdminLogin() {
   return useMutation({
-    mutationFn: async (token: string) => {
-      await AdminAuthService.login(token)
+    mutationFn: async ({ username, password }: { username: string; password: string }) => {
+      await AdminAuthService.login(username, password)
       return AdminAuthService.session()
     },
   })

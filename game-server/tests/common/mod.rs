@@ -212,3 +212,60 @@ pub async fn fight_to_the_end(
     }
     panic!("trận không kết thúc");
 }
+
+/// Mật khẩu của tài khoản quản trị test (`admin_api`).
+pub const ADMIN_PASSWORD: &str = "mat-khau-test-123";
+
+/// Cổng admin và tài khoản quản trị test dùng để gọi nó (HTTP Basic).
+#[derive(Debug, Clone, Copy)]
+pub struct AdminApi {
+    pub addr: std::net::SocketAddr,
+    pub user: &'static str,
+    pub id: u64,
+}
+
+impl AdminApi {
+    /// `Authorization: Basic …` của tài khoản test.
+    pub fn auth(&self) -> String {
+        use base64::Engine;
+        format!(
+            "Basic {}",
+            base64::engine::general_purpose::STANDARD
+                .encode(format!("{}:{ADMIN_PASSWORD}", self.user))
+        )
+    }
+}
+
+/// Tạo tài khoản quản trị `test_<tag>` (băm ít vòng cho nhanh). Dọn trước tài khoản `test_` cũ hơn 10 phút (test chết
+/// giữa chừng trên database dùng chung); cuối test gọi `drop_admin`.
+pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64) {
+    let now = game_core::inventory::now_ms();
+    for a in store.admin_accounts().await.unwrap() {
+        if a.username.starts_with("test_") && a.created_at + 600_000 < now {
+            store.admin_account_delete(a.id).await.unwrap();
+        }
+    }
+    let user: &'static str = Box::leak(format!("test_{tag}").to_lowercase().into_boxed_str());
+    if let Some(old) = store.admin_account(user).await.unwrap() {
+        store.admin_account_delete(old.id).await.unwrap();
+    }
+    let id = store
+        .admin_account_create(game_storage::AdminAccount {
+            id: 0,
+            username: user.into(),
+            password_hash: game_admin::hash_password(ADMIN_PASSWORD, 1_000),
+            locked: false,
+            created_at: now,
+            last_login_at: None,
+            password_changed_at: now,
+        })
+        .await
+        .unwrap()
+        .expect("tên test chưa có");
+    (user, id)
+}
+
+/// Xoá tài khoản quản trị test (database dùng chung không giữ tài khoản có mật khẩu nằm trong repo).
+pub async fn drop_admin(store: &dyn Store, api: AdminApi) {
+    store.admin_account_delete(api.id).await.unwrap();
+}

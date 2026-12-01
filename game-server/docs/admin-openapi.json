@@ -64,7 +64,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -146,7 +146,345 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-accounts": {
+      "get": {
+        "tags": [
+          "Tài khoản quản trị"
+        ],
+        "summary": "Mọi tài khoản quản trị (không bao giờ có mật khẩu hay chuỗi băm).",
+        "operationId": "admin_accounts_list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_AccountOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tài khoản quản trị"
+        ],
+        "summary": "Tạo tài khoản quản trị (toàn quyền như mọi tài khoản khác).",
+        "operationId": "admin_account_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AccountOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tên đã có",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-accounts/{id}": {
+      "patch": {
+        "tags": [
+          "Tài khoản quản trị"
+        ],
+        "summary": "Khoá hay mở một tài khoản. Không khoá được chính mình; luôn còn ít nhất một tài khoản đang mở.",
+        "operationId": "admin_account_lock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã tài khoản",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AccountOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Khoá chính mình",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Là tài khoản đang mở cuối cùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-accounts/{id}/password": {
+      "post": {
+        "tags": [
+          "Tài khoản quản trị"
+        ],
+        "summary": "Đặt lại mật khẩu cho tài khoản khác (mọi phiên của tài khoản đó bị huỷ). Mật khẩu của mình đổi ở `POST /auth/password`.",
+        "operationId": "admin_account_reset_password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã tài khoản",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ResetOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mật khẩu sai dạng, hay là tài khoản của mình",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -227,7 +565,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -264,7 +602,7 @@
         "tags": [
           "Đăng nhập"
         ],
-        "summary": "Đăng nhập bằng token, nhận cookie phiên 8 giờ.",
+        "summary": "Đăng nhập bằng tên + mật khẩu, nhận cookie phiên 8 giờ.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -278,7 +616,7 @@
         },
         "responses": {
           "200": {
-            "description": "Đúng token; header Set-Cookie có phiên (HttpOnly)",
+            "description": "Đúng; header Set-Cookie có phiên (HttpOnly)",
             "content": {
               "application/json": {
                 "schema": {
@@ -298,7 +636,7 @@
             }
           },
           "401": {
-            "description": "Sai token",
+            "description": "Sai tên hay mật khẩu, hay tài khoản bị khoá",
             "content": {
               "application/json": {
                 "schema": {
@@ -308,7 +646,7 @@
             }
           },
           "429": {
-            "description": "Sai 5 lần trong 1 phút",
+            "description": "Sai 5 lần trong 1 phút với cùng tên",
             "content": {
               "application/json": {
                 "schema": {
@@ -416,7 +754,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -427,6 +765,77 @@
           },
           "429": {
             "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password": {
+      "post": {
+        "tags": [
+          "Đăng nhập"
+        ],
+        "summary": "Đổi mật khẩu của mình; xong thì huỷ mọi phiên khác của tài khoản.",
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PasswordOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sai mật khẩu đang dùng, hay mật khẩu mới sai dạng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sai 5 lần trong 1 phút",
             "content": {
               "application/json": {
                 "schema": {
@@ -477,7 +886,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -551,7 +960,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -632,7 +1041,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -703,7 +1112,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -764,7 +1173,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -838,7 +1247,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -917,7 +1326,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -988,7 +1397,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1049,7 +1458,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1121,7 +1530,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1220,7 +1629,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1339,7 +1748,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1451,7 +1860,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1573,7 +1982,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1654,7 +2063,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1715,7 +2124,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1784,7 +2193,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1865,7 +2274,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -1959,7 +2368,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2062,7 +2471,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2143,7 +2552,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2224,7 +2633,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2364,7 +2773,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2435,7 +2844,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2496,7 +2905,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2589,7 +2998,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2683,7 +3092,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2764,7 +3173,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2904,7 +3313,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -2978,7 +3387,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3049,7 +3458,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3192,7 +3601,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3265,7 +3674,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3356,7 +3765,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3468,7 +3877,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3590,7 +3999,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3673,7 +4082,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3754,7 +4163,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3825,7 +4234,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3918,7 +4327,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -3979,7 +4388,7 @@
             }
           },
           "401": {
-            "description": "Chưa đăng nhập hay sai token",
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
             "content": {
               "application/json": {
                 "schema": {
@@ -4133,6 +4542,94 @@
           "success": {
             "type": "boolean",
             "example": false
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_AccountOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "username",
+              "locked",
+              "createdAt",
+              "passwordChangedAt",
+              "sessions",
+              "me"
+            ],
+            "properties": {
+              "createdAt": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "lastLoginAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "minimum": 0
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "me": {
+                "type": "boolean",
+                "description": "Tài khoản của người đang gọi."
+              },
+              "passwordChangedAt": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "sessions": {
+                "type": "integer",
+                "description": "Số phiên đăng nhập đang mở.",
+                "minimum": 0
+              },
+              "username": {
+                "type": "string"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
           },
           "timestamp": {
             "type": "string",
@@ -5035,13 +5532,14 @@
           "data": {
             "type": "object",
             "required": [
-              "actor"
+              "actor",
+              "username"
             ],
             "properties": {
               "actor": {
                 "type": "string",
-                "description": "`\"token\"` hay `\"session:<8 ký tự>\"`.",
-                "example": "session:1a2b3c4d"
+                "description": "Tên đăng nhập (như `actor` trong lịch sử thao tác).",
+                "example": "phong"
               },
               "expiresAt": {
                 "type": [
@@ -5049,8 +5547,12 @@
                   "null"
                 ],
                 "format": "int64",
-                "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Bearer token.",
+                "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Basic.",
                 "minimum": 0
+              },
+              "username": {
+                "type": "string",
+                "example": "phong"
               }
             }
           },
@@ -5813,6 +6315,55 @@
           }
         }
       },
+      "ApiResponse_PasswordOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "closedSessions"
+            ],
+            "properties": {
+              "closedSessions": {
+                "type": "integer",
+                "description": "Số phiên khác của tài khoản vừa bị huỷ (phiên đang dùng giữ nguyên).",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_PlayerOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -6003,6 +6554,61 @@
           }
         }
       },
+      "ApiResponse_ResetOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "closedSessions"
+            ],
+            "properties": {
+              "closedSessions": {
+                "type": "integer",
+                "description": "Số phiên của tài khoản đó vừa bị huỷ.",
+                "minimum": 0
+              },
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_RespawnOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -6077,6 +6683,7 @@
           "data": {
             "type": "object",
             "required": [
+              "username",
               "expiresAt"
             ],
             "properties": {
@@ -6085,6 +6692,9 @@
                 "format": "int64",
                 "description": "Hết hạn phiên, ms Unix.",
                 "minimum": 0
+              },
+              "username": {
+                "type": "string"
               }
             }
           },
@@ -6509,6 +7119,97 @@
                   "type": "string"
                 },
                 "description": "Mỗi lỗi một dòng."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Vec_AccountOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "username",
+                "locked",
+                "createdAt",
+                "passwordChangedAt",
+                "sessions",
+                "me"
+              ],
+              "properties": {
+                "createdAt": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "lastLoginAt": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "locked": {
+                  "type": "boolean"
+                },
+                "me": {
+                  "type": "boolean",
+                  "description": "Tài khoản của người đang gọi."
+                },
+                "passwordChangedAt": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "sessions": {
+                  "type": "integer",
+                  "description": "Số phiên đăng nhập đang mở.",
+                  "minimum": 0
+                },
+                "username": {
+                  "type": "string"
+                }
               }
             }
           },
@@ -7882,6 +8583,24 @@
           }
         ]
       },
+      "CreateReq": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "12–128 ký tự."
+          },
+          "username": {
+            "type": "string",
+            "description": "3–32 ký tự `a–z 0–9 _ . -` (chữ hoa đổi thành chữ thường)."
+          }
+        },
+        "additionalProperties": false
+      },
       "CurvePoint": {
         "type": "object",
         "required": [
@@ -8896,14 +9615,19 @@
       "LoginReq": {
         "type": "object",
         "required": [
-          "token"
+          "username",
+          "password"
         ],
         "properties": {
-          "token": {
+          "password": {
+            "type": "string"
+          },
+          "username": {
             "type": "string",
-            "description": "`GAME_ADMIN_TOKEN`."
+            "description": "Tên đăng nhập (không phân biệt hoa thường)."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "MailItemReq": {
         "type": "object",
@@ -9241,13 +9965,14 @@
       "Me": {
         "type": "object",
         "required": [
-          "actor"
+          "actor",
+          "username"
         ],
         "properties": {
           "actor": {
             "type": "string",
-            "description": "`\"token\"` hay `\"session:<8 ký tự>\"`.",
-            "example": "session:1a2b3c4d"
+            "description": "Tên đăng nhập (như `actor` trong lịch sử thao tác).",
+            "example": "phong"
           },
           "expiresAt": {
             "type": [
@@ -9255,8 +9980,12 @@
               "null"
             ],
             "format": "int64",
-            "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Bearer token.",
+            "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Basic.",
             "minimum": 0
+          },
+          "username": {
+            "type": "string",
+            "example": "phong"
           }
         }
       },
@@ -9435,6 +10164,50 @@
             "minimum": 0
           }
         }
+      },
+      "PasswordOut": {
+        "type": "object",
+        "required": [
+          "closedSessions"
+        ],
+        "properties": {
+          "closedSessions": {
+            "type": "integer",
+            "description": "Số phiên khác của tài khoản vừa bị huỷ (phiên đang dùng giữ nguyên).",
+            "minimum": 0
+          }
+        }
+      },
+      "PasswordReq": {
+        "type": "object",
+        "required": [
+          "current",
+          "new"
+        ],
+        "properties": {
+          "current": {
+            "type": "string",
+            "description": "Mật khẩu đang dùng."
+          },
+          "new": {
+            "type": "string",
+            "description": "Mật khẩu mới, 12–128 ký tự, khác mật khẩu cũ."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PatchReq": {
+        "type": "object",
+        "required": [
+          "locked"
+        ],
+        "properties": {
+          "locked": {
+            "type": "boolean",
+            "description": "Khoá: không đăng nhập được, mọi phiên đang mở bị huỷ ngay."
+          }
+        },
+        "additionalProperties": false
       },
       "PercentsOut": {
         "type": "object",
@@ -9856,6 +10629,38 @@
           }
         }
       },
+      "ResetOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "closedSessions"
+        ],
+        "properties": {
+          "closedSessions": {
+            "type": "integer",
+            "description": "Số phiên của tài khoản đó vừa bị huỷ.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "ResetReq": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Mật khẩu mới, 12–128 ký tự."
+          }
+        },
+        "additionalProperties": false
+      },
       "RespawnOut": {
         "type": "object",
         "required": [
@@ -10005,6 +10810,7 @@
       "SessionInfo": {
         "type": "object",
         "required": [
+          "username",
           "expiresAt"
         ],
         "properties": {
@@ -10013,6 +10819,9 @@
             "format": "int64",
             "description": "Hết hạn phiên, ms Unix.",
             "minimum": 0
+          },
+          "username": {
+            "type": "string"
           }
         }
       },
@@ -10641,10 +11450,10 @@
       }
     },
     "securitySchemes": {
-      "bearerAuth": {
+      "basicAuth": {
         "type": "http",
-        "scheme": "bearer",
-        "description": "Token quản trị (GAME_ADMIN_TOKEN). Bấm Authorize rồi dán token, không cần chữ Bearer."
+        "scheme": "basic",
+        "description": "Tên đăng nhập và mật khẩu quản trị (cho script và Swagger). Bấm Authorize rồi nhập."
       },
       "cookieAuth": {
         "type": "apiKey",
@@ -10656,7 +11465,7 @@
   },
   "security": [
     {
-      "bearerAuth": []
+      "basicAuth": []
     },
     {
       "cookieAuth": []
@@ -10692,6 +11501,9 @@
     },
     {
       "name": "Cấu hình"
+    },
+    {
+      "name": "Tài khoản quản trị"
     }
   ]
 }

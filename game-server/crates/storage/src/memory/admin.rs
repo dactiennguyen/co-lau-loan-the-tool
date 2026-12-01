@@ -200,4 +200,84 @@ impl AdminStore for MemoryStore {
         });
         Box::pin(async move { Ok(r) })
     }
+
+    fn admin_accounts(&self) -> BoxFuture<'_, Result<Vec<AdminAccount>, StoreError>> {
+        let rows = self.inner.lock().unwrap().admin_accounts.clone();
+        Box::pin(async move { Ok(rows) })
+    }
+
+    fn admin_account<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminAccount>, StoreError>> {
+        let row = self
+            .inner
+            .lock()
+            .unwrap()
+            .admin_accounts
+            .iter()
+            .find(|a| a.username == username)
+            .cloned();
+        Box::pin(async move { Ok(row) })
+    }
+
+    fn admin_account_create(
+        &self,
+        mut account: AdminAccount,
+    ) -> BoxFuture<'_, Result<Option<u64>, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let id = if m
+            .admin_accounts
+            .iter()
+            .any(|a| a.username == account.username)
+        {
+            None
+        } else {
+            account.id = m.admin_accounts.iter().map(|a| a.id).max().unwrap_or(0) + 1;
+            let id = account.id;
+            m.admin_accounts.push(account);
+            Some(id)
+        };
+        Box::pin(async move { Ok(id) })
+    }
+
+    fn admin_account_password<'a>(
+        &'a self,
+        id: u64,
+        hash: &'a str,
+        at: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let found = m.admin_accounts.iter_mut().find(|a| a.id == id).map(|a| {
+            a.password_hash = hash.to_string();
+            a.password_changed_at = at;
+        });
+        Box::pin(async move { Ok(found.is_some()) })
+    }
+
+    fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let found = m
+            .admin_accounts
+            .iter_mut()
+            .find(|a| a.id == id)
+            .map(|a| a.locked = locked);
+        Box::pin(async move { Ok(found.is_some()) })
+    }
+
+    fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        if let Some(a) = m.admin_accounts.iter_mut().find(|a| a.id == id) {
+            a.last_login_at = Some(at);
+        }
+        Box::pin(async move { Ok(()) })
+    }
+
+    fn admin_account_delete(&self, id: u64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let before = m.admin_accounts.len();
+        m.admin_accounts.retain(|a| a.id != id);
+        let removed = m.admin_accounts.len() != before;
+        Box::pin(async move { Ok(removed) })
+    }
 }

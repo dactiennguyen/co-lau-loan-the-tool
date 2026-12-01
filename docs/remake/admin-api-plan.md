@@ -17,7 +17,7 @@ Hai phần, làm cùng một plan:
 
 Không thuộc plan này: nối client Unity (`games/`), TLS, chia server (game chỉ có **một máy chủ**, không có chọn
 server; giữ nguyên). Nhiều tài khoản admin có phân quyền và bỏ token: mục [Tài khoản quản trị](#tài-khoản-quản-trị-làm-sau)
-(làm sau, người dùng chốt 01/12).
+(người dùng chốt 01/12, đã làm 01/12).
 
 ## Đọc trước
 
@@ -329,11 +329,13 @@ Các test chụp byte cũ (`packets/snapshots.rs`) phải qua nguyên: API admin
 
 <a id="tài-khoản-quản-trị-làm-sau"></a>
 
-## Tài khoản quản trị (làm sau)
+## Tài khoản quản trị (đã làm 01/12)
 
 Người dùng chốt 01/12: **bỏ token** (`GAME_ADMIN_TOKEN`, header `Authorization: Bearer`, kể cả cho script); mỗi admin
 một tài khoản **tên đăng nhập + mật khẩu**, đăng nhập bằng phiên cookie như hiện nay. **Làm đơn giản: không chia vai
-trò, mọi tài khoản admin đều toàn quyền** (người dùng chốt 01/12). Chưa làm.
+trò, mọi tài khoản admin đều toàn quyền** (người dùng chốt 01/12). **Đã làm 01/12**, khác kế hoạch ở hai chỗ: người dùng chốt
+thêm HTTP Basic (tên + mật khẩu) cho script và Swagger thay vì chỉ cookie; `GET /auth/me` (không phải `/auth/session`)
+trả thêm `username`. Luật đã làm ở `game-server/docs/rules/admin.md#tài-khoản-quản-trị`.
 
 ### Dữ liệu (migration mới, số kế tiếp sau migration lớn nhất trên dev DB lúc làm; hiện là `0027`)
 

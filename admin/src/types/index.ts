@@ -34,8 +34,24 @@ export interface Status {
 }
 
 export interface SessionInfo {
+  /** Tên đăng nhập (như `actor` trong lịch sử thao tác). */
   actor: string;
+  username: string;
   expiresAt: number | null;
+}
+
+/** Một tài khoản quản trị (GET /admin-accounts); không bao giờ có mật khẩu. */
+export interface AdminAccountRow {
+  id: number;
+  username: string;
+  locked: boolean;
+  createdAt: number;
+  lastLoginAt: number | null;
+  passwordChangedAt: number;
+  /** Số phiên đăng nhập đang mở. */
+  sessions: number;
+  /** Tài khoản của người đang xem. */
+  me: boolean;
 }
 
 export interface MapPlayer {

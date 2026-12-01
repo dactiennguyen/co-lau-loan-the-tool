@@ -15,7 +15,7 @@ Chạy game-server có cổng quản trị (terminal 1), rồi Vite (terminal 2)
 
 ```sh
 cd game-server
-GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_TOKEN="<ít nhất 32 ký tự>" cargo run
+GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_USER=quantri GAME_ADMIN_PASSWORD='<ít nhất 12 ký tự>' cargo run
 
 cd admin
 npm run dev            # http://localhost:5180 (Vite chuyển /api/v1/admin, /swagger sang game-server)
@@ -34,11 +34,11 @@ Vào thẳng bảng điều khiển (không cần đăng nhập). Dữ liệu m�
 ```sh
 npm run build          # tsc -b && vite build → dist/
 cd ../game-server
-GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_TOKEN="<token>" GAME_ADMIN_UI=../admin/dist cargo run
-# mở http://127.0.0.1:7780, dán token
+GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_UI=../admin/dist cargo run
+# mở http://127.0.0.1:7780, đăng nhập (lần đầu cần GAME_ADMIN_USER / GAME_ADMIN_PASSWORD như trên)
 ```
 
-Từ máy khác: `ssh -L 7780:127.0.0.1:7780 <máy chủ>`, rồi mở `http://127.0.0.1:7780` trên máy mình. Không commit `node_modules/`, `dist/` hay token (kể cả trong `sample.ts`, README, ảnh chụp).
+Từ máy khác: `ssh -L 7780:127.0.0.1:7780 <máy chủ>`, rồi mở `http://127.0.0.1:7780` trên máy mình. Không commit `node_modules/`, `dist/` hay mật khẩu quản trị thật (kể cả trong `sample.ts`, README, ảnh chụp).
 
 ## Cấu trúc
 
@@ -59,7 +59,7 @@ src/
   types/index.ts         kiểu TS khớp JSON của API (camelCase, cùng tên với schema trong admin-openapi.json)
 ```
 
-Khác ola: đăng nhập bằng một token quản trị (server chưa có tài khoản admin), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
+Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tên + mật khẩu, không chia vai trò), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
 
 Giao diện: kiểu "Data-Dense Dashboard" nền tối chọn bằng skill ui-ux-pro-max (bảng màu slate `#0F172A`/`#1B2336`, xanh lá `#22C55E` cho hành động chính và trạng thái tốt, chữ Fira Sans, số và mã Fira Code qua lớp `.num`). Mọi màu lấy từ `theme.ts` (`BRAND`, `CHART`), không viết mã màu trong component; chữ trên nền xanh lá là `BRAND.onPrimary` (chữ trắng không đủ tương phản). Bảng dày (ô 8×12 px), thẻ chỉ số `.kpi` trong `index.css`, viền mảnh thay bóng đổ, tôn trọng `prefers-reduced-motion`.
 
@@ -89,6 +89,7 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
 | Thống kê rơi | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử thao tác | `/audit-logs` | `GET /logs?action=&actor=&target=&ok=&from=&to=&limit=&offset=` |
+| Tài khoản quản trị | `/admin-accounts` | `GET`, `POST /admin-accounts`, `PATCH /admin-accounts/{id}`, `POST /admin-accounts/{id}/password`; menu góc trên: `POST /auth/password` (đổi mật khẩu của mình) |
 | (đầu trang) | | `GET /dashboard/overview` mỗi 5 giây, `POST /auth/logout` |
 
 Thêm một endpoint: handler có `#[utoipa::path]` và struct `ToSchema` camelCase bên Rust (`game-server/crates/admin/src/`), một dòng `routes!` trong `crates/admin/src/lib.rs`, chạy `UPDATE_OPENAPI=1 cargo test -p game-admin openapi`; kiểu cùng tên trường ở `types/index.ts`, hàm trong `services/`, hook trong `hooks/` (hay cạnh màn), dữ liệu mẫu ở `api/sample.ts`, rồi màn ở `pages/` và một dòng trong `routes/router.tsx` và `layout/AdminLayout.tsx`.

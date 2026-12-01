@@ -17,7 +17,7 @@ const USAGE: &str =
     "game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]";
 
 /// Biến server đọc, ngoài các biến giới hạn (`limits::ENV`).
-pub const KNOWN: [&str; 10] = [
+pub const KNOWN: [&str; 11] = [
     "GAME_SERVER_ADDR",
     "GAME_DATA",
     "GAME_MAPS",
@@ -25,7 +25,8 @@ pub const KNOWN: [&str; 10] = [
     "GAME_BIND_ANY",
     "GAME_LOG_DAYS",
     "GAME_ADMIN_ADDR",
-    "GAME_ADMIN_TOKEN",
+    "GAME_ADMIN_USER",
+    "GAME_ADMIN_PASSWORD",
     "GAME_ADMIN_UI",
     "GAME_ADMIN_SWAGGER",
 ];
@@ -71,6 +72,8 @@ fn known(key: &str) -> bool {
     KNOWN.contains(&key)
         || limits::ENV.iter().any(|(k, _)| *k == key)
         || COMPOSE_ONLY.contains(&key)
+        // Đã bỏ: báo lỗi riêng, không báo thêm "không dùng tới".
+        || key == "GAME_ADMIN_TOKEN"
 }
 
 /// `1/0`, `true/false`, `on/off`, `yes/no` (không phân biệt hoa thường).
@@ -184,11 +187,21 @@ impl Settings {
             errors.push(e);
             None
         });
-        if admin.is_none() && set("GAME_ADMIN_TOKEN").is_some() && set("GAME_ADMIN_ADDR").is_none()
-        {
-            warnings.push(
-                "có GAME_ADMIN_TOKEN nhưng không có GAME_ADMIN_ADDR: cổng quản trị không mở".into(),
+        if set("GAME_ADMIN_TOKEN").is_some() {
+            errors.push(
+                "GAME_ADMIN_TOKEN đã bỏ: xoá khỏi .env, dùng GAME_ADMIN_USER và GAME_ADMIN_PASSWORD (tài khoản quản trị đầu tiên)"
+                    .into(),
             );
+        }
+        if set("GAME_ADMIN_ADDR").is_none() {
+            if let Err(e) = game_admin::first_account(&get) {
+                errors.push(e);
+            } else if set("GAME_ADMIN_USER").is_some() {
+                warnings.push(
+                    "có GAME_ADMIN_USER nhưng không có GAME_ADMIN_ADDR: cổng quản trị không mở"
+                        .into(),
+                );
+            }
         }
 
         let mut unknown: Vec<String> = present

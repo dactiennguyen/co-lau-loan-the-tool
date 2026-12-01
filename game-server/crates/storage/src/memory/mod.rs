@@ -45,6 +45,8 @@ struct Memory {
     /// Lịch sử thao tác quản trị (`admin.rs`).
     audit: Vec<crate::AuditEntry>,
     config: Vec<crate::ConfigVersion>,
+    /// Tài khoản quản trị (`admin.rs`), theo mã.
+    admin_accounts: Vec<crate::AdminAccount>,
 }
 
 impl Store for MemoryStore {

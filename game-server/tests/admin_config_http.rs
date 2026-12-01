@@ -20,8 +20,6 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{TcpListener, TcpStream};
 
-const TOKEN: &str = "admin-config-test-token-0123456789abcdef";
-
 /// Các test PostgreSQL của file này chạy lần lượt: chúng đổi cấu hình lưu chung trong database (sự kiện Xu khóa 200%,
 /// bảng đồ rơi, cửa hàng, boss bản đồ) và server dựng lúc đó đọc cấu hình ấy. Chạy song song thì test lịch sử có lúc
 /// thấy Xu khóa gấp đôi (CI 01/12: 274 thay vì 137).
@@ -89,32 +87,42 @@ fn shared_with(store: Arc<dyn Store>, cat: Catalog) -> Shared {
 }
 
 /// Cổng game và cổng admin trên một `Shared`, đã áp dụng cấu hình đã lưu như lúc khởi động.
-async fn start_both(store: Arc<dyn Store>) -> (SocketAddr, SocketAddr) {
-    start_with(store, arena()).await
+async fn start_both(store: Arc<dyn Store>, tag: &str) -> (SocketAddr, AdminApi) {
+    start_with(store, arena(), tag).await
 }
 
-async fn start_with(store: Arc<dyn Store>, cat: Catalog) -> (SocketAddr, SocketAddr) {
+/// `tag` riêng cho mỗi test (tài khoản quản trị test `test_<tag>`, xoá ở cuối bằng `drop_admin`).
+async fn start_with(store: Arc<dyn Store>, cat: Catalog, tag: &str) -> (SocketAddr, AdminApi) {
     let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let addrs = (game.local_addr().unwrap(), admin.local_addr().unwrap());
+    let (user, id) = test_admin(store.as_ref(), tag).await;
+    let addrs = (
+        game.local_addr().unwrap(),
+        AdminApi {
+            addr: admin.local_addr().unwrap(),
+            user,
+            id,
+        },
+    );
     let shared = shared_with(store.clone(), cat);
     shared.apply_saved().await.unwrap();
     tokio::spawn(serve(game, shared.clone()));
     tokio::spawn(game_admin::serve(
         admin,
-        Admin::new(shared, TOKEN, "test"),
+        Admin::new(shared, "test").with_iterations(1_000),
         None,
     ));
     addrs
 }
 
 /// HTTP/1.1 tối thiểu; trả `data` khi thành công, cả envelope khi lỗi.
-async fn http(addr: SocketAddr, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
-    let mut s = TcpStream::connect(addr).await.unwrap();
+async fn http(api: AdminApi, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    let mut s = TcpStream::connect(api.addr).await.unwrap();
     let body = body.map(|b| b.to_string()).unwrap_or_default();
     let req = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {TOKEN}\r\n\
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: {}\r\n\
          Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        api.auth(),
         body.len()
     );
     s.write_all(req.as_bytes()).await.unwrap();
@@ -156,7 +164,7 @@ async fn win_exp(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> (u64, Vec<Gro
 }
 
 async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
-    let (game, admin) = start_both(store.clone()).await;
+    let (game, admin) = start_both(store.clone(), &format!("drops_{tag}")).await;
     let (mut r, mut w) = new_player(game, &format!("cf{tag}"), &format!("Cấu {tag}")).await;
     let items: Vec<u32> = win(&mut r, &mut w)
         .await
@@ -207,6 +215,8 @@ async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
     let again = shared_of(store.clone());
     again.catalog.apply_saved(store.as_ref()).await.unwrap();
     assert_eq!(again.cat().drop_bands[0].rolls.len(), 1);
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]
@@ -255,7 +265,7 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
         .update_player(id, Box::new(|p| p.character.xu_khoa = 100_000))
         .await
         .unwrap();
-    let (game, admin) = start_with(store.clone(), cat).await;
+    let (game, admin) = start_with(store.clone(), cat, &format!("shop_{tag}")).await;
     let (mut r, mut w) = login(game, &user).await;
     enter(&mut r, &mut w).await;
 
@@ -315,6 +325,8 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
 
     let (st, _) = http(admin, "DELETE", "/api/v1/admin/config/shops", None).await;
     assert_eq!(st, 200);
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]
@@ -342,7 +354,7 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     // EXP theo ô rơi, ô sao trong trận thay đổi theo bàn cờ; bỏ đi để hai trận so được với nhau.
     let mut cat = arena();
     (cat.battle.exp_per_drop, cat.battle.exp_per_star) = (0, 0);
-    let (game, admin) = start_with(store.clone(), cat).await;
+    let (game, admin) = start_with(store.clone(), cat, &format!("events_{tag}")).await;
     let xu_khoa = |g: &[GroundRow]| {
         g.iter()
             .filter(|g| g.item_id == 41)
@@ -390,6 +402,8 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     .await;
     assert_eq!(st, 200, "{d}");
     assert_eq!(d["effective"]["expPercent"], 100, "{d}");
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]
@@ -414,7 +428,7 @@ async fn an_exp_event_works_on_postgres() {
 }
 
 /// Đợi task ghi lịch sử (gom lô tối đa 1 giây) ghi xong: hỏi lại tới khi `total` đủ.
-async fn wait_total(admin: SocketAddr, path: &str, at_least: u64) -> Value {
+async fn wait_total(admin: AdminApi, path: &str, at_least: u64) -> Value {
     for _ in 0..50 {
         let (st, d) = http(admin, "GET", path, None).await;
         assert_eq!(st, 200, "{d}");
@@ -427,7 +441,7 @@ async fn wait_total(admin: SocketAddr, path: &str, at_least: u64) -> Value {
 }
 
 async fn history_flow(store: Arc<dyn Store>, tag: &str) {
-    let (game, admin) = start_both(store.clone()).await;
+    let (game, admin) = start_both(store.clone(), &format!("history_{tag}")).await;
     let user = format!("ch{tag}");
     let (mut r, mut w) = new_player(game, &user, &format!("Sử {tag}")).await;
     let id = store.character(&user).await.unwrap().unwrap().id;
@@ -532,6 +546,8 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
         .find(|i| i["item"] == 41)
         .unwrap();
     assert_eq!(xk["expected"].as_f64().unwrap(), 137.0, "{xk}");
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]
@@ -582,7 +598,7 @@ fn boss_state(frames: &[game_protocol::Frame]) -> Option<u8> {
 /// Admin tắt boss bản đồ qua HTTP: người đứng trong khu nhận gói Mobs mới ngay (boss biến mất); bản sửa còn sau khi
 /// dựng lại server; về mặc định thì boss lại ra.
 async fn map_boss_flow(store: Arc<dyn Store>, tag: &str) {
-    let (game, admin) = start_with(store.clone(), market_world()).await;
+    let (game, admin) = start_with(store.clone(), market_world(), &format!("mapboss_{tag}")).await;
     let (mut r, mut w) = new_player(game, &format!("mb{tag}"), &format!("Boss {tag}")).await;
     let got = exchange(&mut r, &mut w, c2s::ZONE_SWITCH, &client::zones::switch(3)).await;
     let alive = boss_state(&got);
@@ -630,6 +646,8 @@ async fn map_boss_flow(store: Arc<dyn Store>, tag: &str) {
     let (st, d) = http(admin, "DELETE", "/api/v1/admin/config/map_bosses", None).await;
     assert_eq!(st, 200, "{d}");
     assert!(boss_state(&pushed(&mut r, &mut w).await).is_some_and(|s| s != 2));
+    // Database dùng chung không giữ tài khoản quản trị test.
+    drop_admin(store.as_ref(), admin).await;
 }
 
 #[tokio::test]

@@ -17,6 +17,21 @@ fn until_db(t: u64) -> i64 {
     t.min(i64::MAX as u64) as i64
 }
 
+const ADMIN_ACCOUNT_COLUMNS: &str =
+    "id, username, password_hash, locked, created_at, last_login_at, password_changed_at";
+
+fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
+    AdminAccount {
+        id: r.get::<i64, _>("id") as u64,
+        username: r.get("username"),
+        password_hash: r.get("password_hash"),
+        locked: r.get("locked"),
+        created_at: r.get::<i64, _>("created_at") as u64,
+        last_login_at: r.get::<Option<i64>, _>("last_login_at").map(|t| t as u64),
+        password_changed_at: r.get::<i64, _>("password_changed_at") as u64,
+    }
+}
+
 impl AdminStore for PgStore {
     fn audit(&self, e: AuditEntry) -> BoxFuture<'_, Result<u64, StoreError>> {
         Box::pin(async move {
@@ -307,6 +322,112 @@ impl AdminStore for PgStore {
             let m = mail::insert_mail(&mut tx, l.seller_id, removed_mail(cat, &l), now).await?;
             tx.commit().await.map_err(backend)?;
             Ok(Some((l, m)))
+        })
+    }
+
+    fn admin_accounts(&self) -> BoxFuture<'_, Result<Vec<AdminAccount>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(&format!(
+                "SELECT {ADMIN_ACCOUNT_COLUMNS} FROM admin_accounts ORDER BY id"
+            ))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows.iter().map(admin_account_row).collect())
+        })
+    }
+
+    fn admin_account<'a>(
+        &'a self,
+        username: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminAccount>, StoreError>> {
+        Box::pin(async move {
+            let row = sqlx::query(&format!(
+                "SELECT {ADMIN_ACCOUNT_COLUMNS} FROM admin_accounts WHERE username = $1"
+            ))
+            .bind(username)
+            .fetch_optional(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(row.as_ref().map(admin_account_row))
+        })
+    }
+
+    fn admin_account_create(
+        &self,
+        a: AdminAccount,
+    ) -> BoxFuture<'_, Result<Option<u64>, StoreError>> {
+        Box::pin(async move {
+            let id = sqlx::query_scalar::<_, i64>(
+                "INSERT INTO admin_accounts (username, password_hash, locked, created_at, last_login_at,
+                     password_changed_at)
+                 VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (username) DO NOTHING RETURNING id",
+            )
+            .bind(&a.username)
+            .bind(&a.password_hash)
+            .bind(a.locked)
+            .bind(big(a.created_at))
+            .bind(a.last_login_at.map(big))
+            .bind(big(a.password_changed_at))
+            .fetch_optional(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(id.map(|i| i as u64))
+        })
+    }
+
+    fn admin_account_password<'a>(
+        &'a self,
+        id: u64,
+        hash: &'a str,
+        at: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query(
+                "UPDATE admin_accounts SET password_hash = $2, password_changed_at = $3 WHERE id = $1",
+            )
+            .bind(big(id))
+            .bind(hash)
+            .bind(big(at))
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query("UPDATE admin_accounts SET locked = $2 WHERE id = $1")
+                .bind(big(id))
+                .bind(locked)
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
+            Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            sqlx::query("UPDATE admin_accounts SET last_login_at = $2 WHERE id = $1")
+                .bind(big(id))
+                .bind(big(at))
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
+            Ok(())
+        })
+    }
+
+    fn admin_account_delete(&self, id: u64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query("DELETE FROM admin_accounts WHERE id = $1")
+                .bind(big(id))
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
+            Ok(r.rows_affected() == 1)
         })
     }
 }

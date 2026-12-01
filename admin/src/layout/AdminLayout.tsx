@@ -11,15 +11,18 @@ import {
   ExperimentOutlined,
   FireOutlined,
   GiftOutlined,
+  KeyOutlined,
   LogoutOutlined,
   MailOutlined,
   NotificationOutlined,
+  SafetyOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { useAdminLogout } from '@/hooks/useAuthQueries'
+import { ChangePasswordModal } from '@/components/ChangePasswordModal'
 import { useStatus } from '@/hooks/useStatusQueries'
 import { useAuthStore } from '@/store/authStore'
 import { env } from '@/config/env'
@@ -73,6 +76,11 @@ const MENU_ITEMS = [
       { key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' },
     ],
   },
+  {
+    type: 'group' as const,
+    label: 'Hệ thống',
+    children: [{ key: '/admin-accounts', icon: <SafetyOutlined />, label: 'Tài khoản quản trị' }],
+  },
 ]
 
 const LEAF_KEYS = MENU_ITEMS.flatMap((g) => g.children.map((c) => c.key))
@@ -92,6 +100,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/shops': 'Cửa hàng',
   '/stats/drops': 'Thống kê rơi',
   '/audit-logs': 'Lịch sử thao tác',
+  '/admin-accounts': 'Tài khoản quản trị',
 }
 
 export function AdminLayout() {
@@ -100,6 +109,7 @@ export function AdminLayout() {
   const location = useLocation()
   const screens = Grid.useBreakpoint()
   const [collapsed, setCollapsed] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
   const session = useAuthStore((s) => s.session)
   const clear = useAuthStore((s) => s.clear)
   const logoutMutation = useAdminLogout()
@@ -202,7 +212,7 @@ export function AdminLayout() {
           <Dropdown
             menu={{
               items: [
-                { key: 'actor', label: <span style={{ color: BRAND.textMuted }}>{session?.actor}</span>, disabled: true },
+                { key: 'password', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => setPwOpen(true) },
                 { type: 'divider' },
                 { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: logout },
               ],
@@ -212,12 +222,13 @@ export function AdminLayout() {
               <Avatar icon={<UserOutlined />} style={{ background: BRAND.muted, color: BRAND.textSoft }} />
               {screens.sm && (
                 <div style={{ lineHeight: 1.2 }}>
-                  <div style={{ fontWeight: 600 }}>Quản trị viên</div>
+                  <div style={{ fontWeight: 600 }}>{session?.username ?? 'Quản trị viên'}</div>
                   <div style={{ fontSize: 12, color: BRAND.textMuted }}>phiên 8 giờ</div>
                 </div>
               )}
             </div>
           </Dropdown>
+          <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
         </Header>
 
         <Content style={{ margin: screens.md ? 20 : 12, minWidth: 0 }}>

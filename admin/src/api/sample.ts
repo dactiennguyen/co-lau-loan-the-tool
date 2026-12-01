@@ -9,6 +9,7 @@ import type {
   DropStats,
   GroupStats,
   ItemLog,
+  AdminAccountRow,
   MapBossDef,
   MapBossesStatus,
   ConfigChange,
@@ -677,14 +678,51 @@ function mapBossStatus(): MapBossesStatus {
   };
 }
 
+/** Tài khoản quản trị mẫu. */
+const adminAccounts: AdminAccountRow[] = [
+  { id: 1, username: "quantri", locked: false, createdAt: now - 30 * 24 * H, lastLoginAt: now - 5 * 60_000, passwordChangedAt: now - 30 * 24 * H, sessions: 1, me: true },
+  { id: 2, username: "gm.lan", locked: false, createdAt: now - 12 * 24 * H, lastLoginAt: now - 3 * H, passwordChangedAt: now - 12 * 24 * H, sessions: 2, me: false },
+  { id: 3, username: "vanhanh-cu", locked: true, createdAt: now - 60 * 24 * H, lastLoginAt: now - 20 * 24 * H, passwordChangedAt: now - 60 * 24 * H, sessions: 0, me: false },
+];
+
 export async function sampleFetch(method: string, path: string, body?: unknown): Promise<unknown> {
   await wait(120);
   const url = new URL(path, "http://x");
   const p = url.pathname;
   const q = url.searchParams;
-  if (method === "POST" && p === "/auth/login") return { expiresAt: now + 8 * H };
+  if (method === "POST" && p === "/auth/login") {
+    const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
+    return { username: u, expiresAt: now + 8 * H };
+  }
+  if (method === "POST" && p === "/auth/password") {
+    const b = body as { current: string; new: string };
+    if (b.current === b.new) throw new Error("Mật khẩu mới phải khác mật khẩu cũ");
+    return { closedSessions: 1 };
+  }
+  if (p === "/admin-accounts" && method === "GET") return adminAccounts;
+  if (p === "/admin-accounts") {
+    const b = body as { username: string };
+    if (adminAccounts.some((a) => a.username === b.username)) throw new Error(`Tên đăng nhập ${b.username} đã có`);
+    const row: AdminAccountRow = { id: adminAccounts.length + 1, username: b.username, locked: false, createdAt: Date.now(), lastLoginAt: null, passwordChangedAt: Date.now(), sessions: 0, me: false };
+    adminAccounts.push(row);
+    return row;
+  }
+  const acc = p.match(/^\/admin-accounts\/(\d+)(\/password)?$/);
+  if (acc) {
+    const row = adminAccounts.find((a) => a.id === Number(acc[1]));
+    if (!row) throw new Error("Không có tài khoản quản trị");
+    if (acc[2]) {
+      const closed = row.sessions;
+      row.sessions = 0;
+      row.passwordChangedAt = Date.now();
+      return { id: row.id, closedSessions: closed };
+    }
+    row.locked = (body as { locked: boolean }).locked;
+    if (row.locked) row.sessions = 0;
+    return row;
+  }
   if (p === "/auth/logout") return { ok: true };
-  if (p === "/auth/me") return { actor: "session:3fa9c2d1", expiresAt: now + 8 * H };
+  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: now + 8 * H };
   if (p === "/dashboard/overview") return { ...status, now: Date.now() };
   if (p === "/maps") return maps;
   if (p === "/players") {

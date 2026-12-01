@@ -2,6 +2,7 @@
 //! `/api/v1/admin/*`, response bọc như ola (`api.rs`), Swagger UI ở `/swagger`, còn lại là trang quản trị
 //! (`admin/dist`).
 
+mod accounts;
 mod actions;
 pub mod api;
 mod auth;
@@ -36,8 +37,12 @@ use utoipa_swagger_ui::SwaggerUi;
 use api::Common;
 use game_server::Shared;
 
+pub use accounts::{
+    check_password, check_username, hash_password, normalize, verify_password, ITERATIONS,
+    PASSWORD_MIN,
+};
 pub use api::API_PREFIX;
-pub use auth::{Sessions, SESSION_COOKIE, SESSION_MAX, SESSION_TTL_MS, TOKEN_MIN};
+pub use auth::{Sessions, SESSION_COOKIE, SESSION_MAX, SESSION_TTL_MS};
 pub use error::ApiError;
 pub use events::Events;
 
@@ -50,11 +55,22 @@ pub const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self
 pub const SWAGGER_PATH: &str = "/swagger";
 pub const OPENAPI_PATH: &str = "/swagger/doc.json";
 
+/// Chuỗi bí mật: `Debug` không in giá trị.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(pub String);
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secret(***)")
+    }
+}
+
 /// Cấu hình cổng admin, từ `GAME_ADMIN_*` (README.md, mục "Chạy").
 #[derive(Debug, Clone)]
 pub struct Config {
     pub addr: SocketAddr,
-    pub token: String,
+    /// `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`: tạo tài khoản quản trị đầu tiên khi bảng còn trống (`Admin::bootstrap`).
+    pub first: Option<(String, Secret)>,
     pub ui: Option<PathBuf>,
     /// `GAME_ADMIN_SWAGGER=0` tắt Swagger UI (mặc định bật; cổng chỉ nghe loopback).
     pub swagger: bool,
@@ -86,12 +102,7 @@ impl Config {
                     .into(),
             );
         }
-        let token = get("GAME_ADMIN_TOKEN").unwrap_or_default();
-        if token.trim().chars().count() < TOKEN_MIN {
-            return Err(format!(
-                "Có GAME_ADMIN_ADDR thì cần GAME_ADMIN_TOKEN dài ít nhất {TOKEN_MIN} ký tự"
-            ));
-        }
+        let first = first_account(&get)?;
         let ui = match get("GAME_ADMIN_UI").filter(|s| !s.trim().is_empty()) {
             None => None,
             Some(dir) => {
@@ -115,7 +126,7 @@ impl Config {
         );
         Ok(Some(Self {
             addr,
-            token: token.trim().to_string(),
+            first,
             ui,
             swagger,
         }))
@@ -126,12 +137,32 @@ impl Config {
     }
 }
 
+/// `GAME_ADMIN_USER` + `GAME_ADMIN_PASSWORD`: đặt cả hai hay không đặt cái nào; tên và mật khẩu đúng dạng.
+pub fn first_account(
+    get: impl Fn(&str) -> Option<String>,
+) -> Result<Option<(String, Secret)>, String> {
+    let set = |k: &str| get(k).filter(|v| !v.trim().is_empty());
+    match (set("GAME_ADMIN_USER"), set("GAME_ADMIN_PASSWORD")) {
+        (None, None) => Ok(None),
+        (Some(u), Some(p)) => {
+            let u = normalize(&u);
+            check_username(&u).map_err(|e| format!("GAME_ADMIN_USER: {e}"))?;
+            check_password(&p).map_err(|e| format!("GAME_ADMIN_PASSWORD: {e}"))?;
+            Ok(Some((u, Secret(p))))
+        }
+        _ => Err("GAME_ADMIN_USER và GAME_ADMIN_PASSWORD phải đặt cùng nhau (tài khoản quản trị đầu tiên)".into()),
+    }
+}
+
 /// State của router admin.
 #[derive(Clone)]
 pub struct Admin {
     pub(crate) shared: Shared,
-    pub(crate) token: Arc<str>,
     pub(crate) sessions: Arc<Sessions>,
+    /// Số vòng PBKDF2 cho mật khẩu mới (`accounts::ITERATIONS`; test đặt nhỏ cho nhanh).
+    pub(crate) iterations: u32,
+    /// Một lần khoá/mở tài khoản mỗi lúc (`accounts.rs`).
+    pub(crate) account_lock: Arc<tokio::sync::Mutex<()>>,
     pub(crate) started: Instant,
     /// "PostgreSQL" hay "bộ nhớ".
     pub(crate) store_kind: &'static str,
@@ -144,11 +175,12 @@ pub struct Admin {
 }
 
 impl Admin {
-    pub fn new(shared: Shared, token: &str, store_kind: &'static str) -> Self {
+    pub fn new(shared: Shared, store_kind: &'static str) -> Self {
         Self {
             shared,
-            token: token.into(),
             sessions: Arc::new(Sessions::default()),
+            iterations: ITERATIONS,
+            account_lock: Arc::default(),
             started: Instant::now(),
             store_kind,
             data_path: None,
@@ -160,6 +192,12 @@ impl Admin {
 
     pub fn with_data_path(mut self, path: &str) -> Self {
         self.data_path = Some(path.into());
+        self
+    }
+
+    /// Số vòng PBKDF2 cho mật khẩu mới (chỉ test đặt nhỏ hơn `ITERATIONS`).
+    pub fn with_iterations(mut self, n: u32) -> Self {
+        self.iterations = n.max(1);
         self
     }
 
@@ -184,7 +222,7 @@ impl Admin {
             Thời điểm trong `data` là ms Unix."
     ),
     servers((url = "/api/v1/admin")),
-    security(("bearerAuth" = []), ("cookieAuth" = [])),
+    security(("basicAuth" = []), ("cookieAuth" = [])),
     tags(
         (name = "Đăng nhập"),
         (name = "Tổng quan"),
@@ -196,6 +234,7 @@ impl Admin {
         (name = "Dữ liệu"),
         (name = "Lịch sử"),
         (name = "Cấu hình"),
+        (name = "Tài khoản quản trị"),
     ),
     components(schemas(api::ApiErrorBody))
 )]
@@ -205,6 +244,10 @@ struct ApiDoc;
 fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
     let protected = OpenApiRouter::new()
         .routes(routes!(auth::me))
+        .routes(routes!(auth::change_password))
+        .routes(routes!(accounts::list, accounts::create))
+        .routes(routes!(accounts::patch))
+        .routes(routes!(accounts::reset_password))
         .routes(routes!(view::overview))
         .routes(routes!(view::maps))
         .routes(routes!(view::players))
@@ -260,7 +303,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
 /// Tài liệu OpenAPI của API quản trị (cũng phát ở `OPENAPI_PATH`).
 pub fn openapi() -> utoipa::openapi::OpenApi {
     let shared = Shared::new(Arc::new(game_storage::MemoryStore::default()));
-    api_parts(&Admin::new(shared, "", "bộ nhớ")).1
+    api_parts(&Admin::new(shared, "bộ nhớ")).1
 }
 
 /// Router đầy đủ: `API_PREFIX/*` là API, `/swagger` là Swagger UI, còn lại là trang quản trị (khi có `ui`).

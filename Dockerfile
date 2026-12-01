@@ -26,7 +26,8 @@ COPY --from=server /usr/local/bin/game-server /usr/local/bin/game-server
 COPY game-server/data ./data
 COPY --from=admin /src/admin/dist ./admin
 # Trong container nghe 0.0.0.0 (GAME_BIND_ANY=1); compose chỉ mở cổng ra 127.0.0.1 của máy vì chưa có TLS.
-# Cổng quản trị chỉ mở khi đặt GAME_ADMIN_ADDR (compose đặt sẵn) cùng GAME_ADMIN_TOKEN.
+# Cổng quản trị chỉ mở khi đặt GAME_ADMIN_ADDR (compose đặt sẵn); database chưa có tài khoản quản trị thì cần
+# GAME_ADMIN_USER + GAME_ADMIN_PASSWORD để tạo tài khoản đầu tiên.
 ENV GAME_SERVER_ADDR=0.0.0.0:7777 \
     GAME_DATA=/app/data/world.toml \
     GAME_MAPS=/app/data/maps \

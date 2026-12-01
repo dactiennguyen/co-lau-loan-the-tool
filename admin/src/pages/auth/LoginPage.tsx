@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Form, Grid, Input, Typography } from 'antd'
+import { Alert, Button, Form, Grid, Input, Typography } from 'antd'
 import {
   BarChartOutlined,
   GiftOutlined,
-  KeyOutlined,
+  LockOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { ApiError, errorMessage } from '@/lib/apiError'
@@ -21,19 +23,20 @@ const FEATURES = [
 export function LoginPage() {
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
-  const { message } = App.useApp()
   const setSession = useAuthStore((s) => s.setSession)
   const login = useAdminLogin()
   const loading = login.isPending
+  const [error, setError] = useState<string | null>(null)
 
-  async function onFinish(values: { token: string }) {
+  async function onFinish(values: { username: string; password: string }) {
+    setError(null)
     try {
-      const s = await login.mutateAsync(values.token.trim())
-      setSession({ actor: s.actor, expiresAt: s.expiresAt })
+      const s = await login.mutateAsync({ username: values.username.trim(), password: values.password })
+      setSession({ username: s.username, expiresAt: s.expiresAt })
       navigate('/', { replace: true })
     } catch (err) {
-      if (err instanceof ApiError && err.status === 429) message.error(`${err.message}. Thử lại sau 1 phút.`)
-      else message.error(errorMessage(err, 'Đăng nhập thất bại, vui lòng thử lại.'))
+      if (err instanceof ApiError && err.status === 429) setError(err.message)
+      else setError(errorMessage(err, 'Đăng nhập thất bại, vui lòng thử lại.'))
     }
   }
 
@@ -130,20 +133,31 @@ export function LoginPage() {
               Đăng nhập
             </Typography.Title>
             <Typography.Text type="secondary">
-              Nhập token quản trị (GAME_ADMIN_TOKEN). Sau khi vào, trình duyệt chỉ giữ cookie phiên 8 giờ, không giữ
-              token.
+              Tài khoản quản trị của bạn. Sau khi vào, trình duyệt chỉ giữ cookie phiên 8 giờ, không giữ mật khẩu.
             </Typography.Text>
           </div>
 
           <Form layout="vertical" requiredMark={false} onFinish={onFinish} disabled={loading} size="large">
-            <Form.Item name="token" label="Token quản trị" rules={[{ required: true, message: 'Vui lòng nhập token' }]}>
-              <Input.Password
-                prefix={<KeyOutlined style={{ color: BRAND.textMuted }} aria-hidden />}
-                placeholder="••••••••••••••••"
-                autoComplete="current-password"
+            <Form.Item
+              name="username"
+              label="Tên đăng nhập"
+              rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập' }]}
+            >
+              <Input
+                prefix={<UserOutlined style={{ color: BRAND.textMuted }} aria-hidden />}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoFocus
               />
             </Form.Item>
+            <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu' }]}>
+              <Input.Password
+                prefix={<LockOutlined style={{ color: BRAND.textMuted }} aria-hidden />}
+                autoComplete="current-password"
+              />
+            </Form.Item>
+            {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} role="alert" />}
             <Form.Item style={{ marginTop: 8, marginBottom: 0 }}>
               <Button type="primary" htmlType="submit" block loading={loading}>
                 Đăng nhập

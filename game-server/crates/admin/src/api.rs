@@ -203,19 +203,19 @@ pub async fn envelope(req: Request, next: Next) -> Response {
     Response::from_parts(parts, Body::from(out))
 }
 
-/// Thêm cách đăng nhập (Bearer token, cookie phiên) và các lỗi chung (400, 401, 429, 500) cho mọi đường dẫn.
+/// Thêm cách đăng nhập (Basic tên + mật khẩu, cookie phiên) và các lỗi chung (400, 401, 429, 500) cho mọi đường dẫn.
 pub struct Common;
 
 impl utoipa::Modify for Common {
     fn modify(&self, api: &mut utoipa::openapi::OpenApi) {
         let c = api.components.get_or_insert_with(Default::default);
         c.add_security_scheme(
-            "bearerAuth",
+            "basicAuth",
             SecurityScheme::Http(
                 HttpBuilder::new()
-                    .scheme(HttpAuthScheme::Bearer)
+                    .scheme(HttpAuthScheme::Basic)
                     .description(Some(
-                        "Token quản trị (GAME_ADMIN_TOKEN). Bấm Authorize rồi dán token, không cần chữ Bearer.",
+                        "Tên đăng nhập và mật khẩu quản trị (cho script và Swagger). Bấm Authorize rồi nhập.",
                     ))
                     .build(),
             ),
@@ -257,7 +257,7 @@ impl utoipa::Modify for Common {
                 op.responses
                     .responses
                     .entry("401".into())
-                    .or_insert_with(|| err("Chưa đăng nhập hay sai token").into());
+                    .or_insert_with(|| err("Chưa đăng nhập hay sai tên, mật khẩu").into());
             }
         };
         for item in api.paths.paths.values_mut() {

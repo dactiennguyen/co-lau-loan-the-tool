@@ -1,6 +1,6 @@
 use super::*;
 
-const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+const PASSWORD: &str = "mat-khau-du-dai-12";
 
 fn check(vars: &[(&str, &str)], args: &[&str]) -> Result<Settings, Vec<String>> {
     let map: BTreeMap<String, String> = vars
@@ -93,11 +93,7 @@ fn non_loopback_needs_bind_any() {
     }
     // Cổng quản trị theo cùng biến.
     let s = check(
-        &[
-            ("GAME_BIND_ANY", "1"),
-            ("GAME_ADMIN_ADDR", "0.0.0.0:7780"),
-            ("GAME_ADMIN_TOKEN", TOKEN),
-        ],
+        &[("GAME_BIND_ANY", "1"), ("GAME_ADMIN_ADDR", "0.0.0.0:7780")],
         &[],
     )
     .unwrap();
@@ -108,26 +104,59 @@ fn non_loopback_needs_bind_any() {
 fn admin_errors_come_with_the_rest() {
     let e = errors(&[
         ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
+        ("GAME_ADMIN_USER", "phong"),
         ("GAME_LOG_DAYS", "x"),
     ]);
-    assert!(e.iter().any(|m| m.contains("GAME_ADMIN_TOKEN")), "{e:?}");
+    assert!(e.iter().any(|m| m.contains("phải đặt cùng nhau")), "{e:?}");
     assert!(e.iter().any(|m| m.contains("GAME_LOG_DAYS")), "{e:?}");
+    // Mật khẩu ngắn, tên sai dạng, token cũ còn trong .env.
+    let e = errors(&[
+        ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
+        ("GAME_ADMIN_USER", "phong"),
+        ("GAME_ADMIN_PASSWORD", "ngan"),
+    ]);
+    assert!(e.iter().any(|m| m.contains("GAME_ADMIN_PASSWORD")), "{e:?}");
+    let e = errors(&[
+        ("GAME_ADMIN_USER", "Có Dấu"),
+        ("GAME_ADMIN_PASSWORD", PASSWORD),
+    ]);
+    assert!(e.iter().any(|m| m.contains("GAME_ADMIN_USER")), "{e:?}");
+    let e = errors(&[("GAME_ADMIN_TOKEN", "0123456789abcdef0123456789abcdef")]);
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert!(e[0].contains("GAME_ADMIN_TOKEN đã bỏ"), "{e:?}");
+}
+
+#[test]
+fn the_first_admin_password_is_never_printed() {
+    let s = check(
+        &[
+            ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
+            ("GAME_ADMIN_USER", "Phong"),
+            ("GAME_ADMIN_PASSWORD", PASSWORD),
+        ],
+        &[],
+    )
+    .unwrap();
+    let first = s.admin.as_ref().unwrap().first.as_ref().unwrap();
+    assert_eq!((first.0.as_str(), first.1 .0.as_str()), ("phong", PASSWORD));
+    assert!(!format!("{s:?}").contains(PASSWORD));
 }
 
 #[test]
 fn unknown_game_variables_only_warn() {
     let s = check(
         &[
-            ("GAME_ADMIN_TOKN", TOKEN),
+            ("GAME_ADMIN_USR", "phong"),
             ("GAME_PORT", "7777"),
             ("POSTGRES_PASSWORD", "x"),
-            ("GAME_ADMIN_TOKEN", TOKEN),
+            ("GAME_ADMIN_USER", "phong"),
+            ("GAME_ADMIN_PASSWORD", PASSWORD),
         ],
         &[],
     )
     .unwrap();
     assert_eq!(s.warnings.len(), 2, "{:?}", s.warnings);
-    assert!(s.warnings.iter().any(|w| w.contains("GAME_ADMIN_TOKN")));
+    assert!(s.warnings.iter().any(|w| w.contains("GAME_ADMIN_USR")));
     assert!(s.warnings.iter().any(|w| w.contains("GAME_ADMIN_ADDR")));
 }
 
@@ -146,10 +175,10 @@ fn command_line_overrides_environment() {
 #[test]
 fn dotenv_lines() {
     let m = parse_dotenv(
-        "# chú thích\n\nDATABASE_URL=\"postgres://a:b@c/d\"\nexport GAME_LOG_DAYS = 30\nGAME_ADMIN_TOKEN='x=y'\nrac\n",
+        "# chú thích\n\nDATABASE_URL=\"postgres://a:b@c/d\"\nexport GAME_LOG_DAYS = 30\nGAME_ADMIN_PASSWORD='x=y'\nrac\n",
     );
     assert_eq!(m["DATABASE_URL"], "postgres://a:b@c/d");
     assert_eq!(m["GAME_LOG_DAYS"], "30");
-    assert_eq!(m["GAME_ADMIN_TOKEN"], "x=y");
+    assert_eq!(m["GAME_ADMIN_PASSWORD"], "x=y");
     assert_eq!(m.len(), 3);
 }

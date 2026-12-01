@@ -3,8 +3,8 @@ import { persist } from 'zustand/middleware'
 import { env } from '@/config/env'
 
 export interface AdminSession {
-  /** `session:<hash ngắn>` như trong lịch sử thao tác. */
-  actor: string
+  /** Tên đăng nhập của admin (như `actor` trong lịch sử thao tác). */
+  username: string
   expiresAt: number | null
 }
 
@@ -19,10 +19,14 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       // Chế độ mẫu không có server để đăng nhập: vào thẳng bảng điều khiển.
-      session: env.sample ? { actor: 'session:mau00000', expiresAt: null } : null,
+      session: env.sample ? { username: 'quantri', expiresAt: null } : null,
       setSession: (session) => set({ session }),
       clear: () => set({ session: null }),
     }),
-    { name: 'cllt.admin.auth', partialize: (state) => ({ session: state.session }) },
+    {
+      // v2: phiên gắn tên đăng nhập (trước là token chung); bản cũ trong trình duyệt bị bỏ, đăng nhập lại.
+      name: 'cllt.admin.auth.v2',
+      partialize: (state) => ({ session: state.session }),
+    },
   ),
 )
