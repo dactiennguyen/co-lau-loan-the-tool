@@ -81,7 +81,8 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Gửi thư | `/mail` | `POST /mails`, `GET /players`, `GET /items?q=` |
 | Thông báo | `/announce` | `POST /announcements` |
 | Chợ trời | `/market` | `GET /market/listings?item=&seller=&minPrice=&maxPrice=&expired=&sort=&limit=&offset=`, `POST /market/listings/{id}/remove`, `GET /items?q=` |
-| Boss | `/bosses` | `GET /bosses`, `POST /bosses/{spawn}/start` |
+| Boss thế giới | `/bosses` | `GET /bosses`, `POST /bosses/{spawn}/start` |
+| Boss bản đồ | `/map-bosses` | `GET /map-bosses`, `POST /map-bosses/{spawn}/respawn`; bảng sửa như Cửa hàng với `map_bosses` (`PATCH /map-bosses/{spawn}` cho script) |
 | Sự kiện và dữ liệu | `/events` | `GET /events`, `PUT /events`, `POST /events/schedule`, `PUT`, `DELETE /events/schedule/{id}`, `POST /world/validate` |
 | Đồ rơi | `/drops` | `GET`, `PUT`, `DELETE /config/{drop_bands, mob_drops, drop_quality}`, `GET /config/{key}/history`, `POST /config/{key}/restore/{id}`, `GET /config/drops/mobs`, `GET`, `POST /config/drops/preview`, `POST /config/drops/curve`, `GET /config/export`, `GET /items?ids=`, `GET /items?q=` |
 | Cửa hàng | `/shops` | như Đồ rơi với `shops`, `luong_exchange`; `GET /config/shops/npcs` |

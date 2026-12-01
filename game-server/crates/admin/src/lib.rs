@@ -10,6 +10,7 @@ mod drops;
 mod error;
 mod events;
 mod history;
+mod map_bosses;
 mod server_events;
 mod shops;
 mod view;
@@ -211,6 +212,9 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(actions::market_remove))
         .routes(routes!(events::bosses))
         .routes(routes!(events::boss_start))
+        .routes(routes!(map_bosses::list))
+        .routes(routes!(map_bosses::edit))
+        .routes(routes!(map_bosses::respawn))
         .routes(routes!(
             server_events::get_events,
             server_events::put_events

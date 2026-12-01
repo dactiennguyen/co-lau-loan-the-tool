@@ -160,6 +160,9 @@ fn exported_toml_reads_back() {
         chance: 0.25,
     }];
     c.luong_exchange.xu += 1;
+    c.map_bosses[0].hp = Some(5_000);
+    c.map_bosses[0].respawn_secs = Some(600);
+    c.map_bosses[1].enabled = false;
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{key}: {e}\n{text}"));
@@ -168,6 +171,7 @@ fn exported_toml_reads_back() {
             DROP_QUALITY => t["gear"]["drop_quality"].clone(),
             SHOPS => t["shop"].clone(),
             LUONG_EXCHANGE => t["luong_exchange"].clone(),
+            MAP_BOSSES => t["map_boss"].clone(),
             _ => {
                 let mut m = toml::Table::new();
                 m.insert(c.mobs[0].id.to_string(), t["drops"].clone());
@@ -183,6 +187,54 @@ fn exported_toml_reads_back() {
         "{all}"
     );
     assert!(all.contains("mob_drops"));
+    assert!(all.contains("map_bosses: thay [[map_boss]]"), "{all}");
     assert!(!all.contains("===== shops"));
     assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
+}
+
+/// Boss bản đồ: bản sửa sai bị từ chối bằng câu của `map_problems`; khác biệt so theo `spawn`.
+#[test]
+fn map_bosses_patch_is_checked_and_diffed_by_spawn() {
+    let c = cat();
+    let mut b = c.map_bosses.clone();
+    b[0].zones = vec![0, 100];
+    let err = patched(&c, &c, &Patch::MapBosses(b)).unwrap_err();
+    assert!(
+        err.iter().any(|e| e.contains("khu phải nhỏ hơn")),
+        "{err:?}"
+    );
+
+    let mut b = c.map_bosses.clone();
+    b[0].count = 11;
+    let err = patched(&c, &c, &Patch::MapBosses(b)).unwrap_err();
+    assert!(err.iter().any(|e| e.contains("count lớn hơn")), "{err:?}");
+
+    let normal = c
+        .spawns
+        .iter()
+        .find(|s| c.mob(s.mob).is_some_and(|m| !m.boss))
+        .unwrap();
+    let mut b = c.map_bosses.clone();
+    b[0].spawn = normal.id;
+    let err = patched(&c, &c, &Patch::MapBosses(b)).unwrap_err();
+    assert!(err.iter().any(|e| e.contains("không phải boss")), "{err:?}");
+
+    let mut b = c.map_bosses.clone();
+    let spawn = b[1].spawn;
+    b[1].enabled = false;
+    b.remove(0);
+    let next = patched(&c, &c, &Patch::MapBosses(b)).unwrap();
+    let before = Patch::current(MAP_BOSSES, &c, &c).unwrap().to_json();
+    let after = Patch::current(MAP_BOSSES, &next, &c).unwrap().to_json();
+    let ch = diff(&before, &after);
+    let paths: Vec<&str> = ch.iter().map(|x| x.path.as_str()).collect();
+    assert!(
+        paths.contains(&format!("[spawn={spawn}].enabled").as_str()),
+        "{paths:?}"
+    );
+    // Bỏ một dòng chỉ là các ô của dòng đó, không đẩy các dòng sau thành "đổi".
+    assert!(ch.iter().filter(|x| x.after.is_none()).all(|x| x
+        .path
+        .starts_with(&format!("[spawn={}]", c.map_bosses[0].spawn))));
+    assert_eq!(ch.iter().filter(|x| x.after.is_some()).count(), 1, "{ch:?}");
 }

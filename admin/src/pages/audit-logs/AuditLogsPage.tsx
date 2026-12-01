@@ -21,6 +21,7 @@ const ACTION_GROUPS = [
   { value: 'server.announce', label: 'Thông báo' },
   { value: 'market.remove', label: 'Gỡ tin Chợ trời' },
   { value: 'boss.start', label: 'Gọi boss' },
+  { value: 'map_boss.', label: 'Boss bản đồ (sửa, ra ngay)' },
   { value: 'events.', label: 'Sự kiện' },
   { value: 'config.', label: 'Cấu hình (mọi mục)' },
   { value: 'config.drop_bands.', label: 'Cấu hình: đồ rơi theo cấp' },
@@ -28,6 +29,7 @@ const ACTION_GROUPS = [
   { value: 'config.drop_quality.', label: 'Cấu hình: phẩm chất' },
   { value: 'config.shops.', label: 'Cấu hình: cửa hàng' },
   { value: 'config.luong_exchange.', label: 'Cấu hình: Đổi Lượng' },
+  { value: 'config.map_bosses.', label: 'Cấu hình: boss bản đồ (cả bảng)' },
 ]
 
 const PAGE = 50
@@ -42,6 +44,8 @@ const ACTION: Record<string, string> = {
   'server.announce': 'Thông báo',
   'market.remove': 'Gỡ tin Chợ trời',
   'boss.start': 'Gọi boss',
+  'map_boss.edit': 'Sửa boss bản đồ',
+  'map_boss.respawn': 'Boss bản đồ ra ngay',
   'events.set': 'Đổi sự kiện',
   'events.schedule.add': 'Thêm sự kiện',
   'events.schedule.edit': 'Sửa sự kiện',

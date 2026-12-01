@@ -31,4 +31,5 @@ pub mod admin_support {
     pub use crate::handlers::mail::push as push_mail;
     pub use crate::presence::{BUSY, KICK_ADMIN};
     pub use crate::session::land;
+    pub use crate::tasks::map_boss::refresh as map_boss_refresh;
 }

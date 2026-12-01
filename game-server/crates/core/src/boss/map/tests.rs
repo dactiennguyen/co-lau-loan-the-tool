@@ -164,3 +164,22 @@ fn bad_configs_are_reported() {
         assert!(err.contains(want), "{toml}: {err}");
     }
 }
+
+#[test]
+fn respawn_now_brings_back_dead_bosses_on_the_next_sync() {
+    let cat = cat_with("[[map_boss]]\nspawn = 7\nzones = [1, 2]\nhp = 10\nrespawn_secs = 3600\n");
+    let mut b = MapBosses::new(3);
+    b.sync(&cat, 0);
+    assert_eq!(b.respawn_now(7), 0, "đủ con thì không có con nào chờ");
+    let g = b.join(7, 1, 1).unwrap().gen;
+    assert!(b.hit(&cat, 7, 1, g, 10, 1_000).unwrap().killed);
+    assert_eq!((b.pending(7), b.next_spawn(7)), (1, Some(3_601_000)));
+    assert!(b.sync(&cat, 2_000).is_empty(), "chưa tới giờ");
+    assert_eq!(b.respawn_now(7), 1);
+    assert_eq!(
+        b.sync(&cat, 2_000),
+        vec![Change::Spawned { spawn: 7, zone: 1 }]
+    );
+    assert_eq!((b.pending(7), b.next_spawn(7)), (0, None));
+    assert_eq!(b.respawn_now(99), 0);
+}

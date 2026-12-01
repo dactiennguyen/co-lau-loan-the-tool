@@ -8,6 +8,7 @@ import { MailPage } from '@/pages/mail/MailPage'
 import { AnnouncePage } from '@/pages/announce/AnnouncePage'
 import { MarketPage } from '@/pages/market/MarketPage'
 import { BossesPage } from '@/pages/bosses/BossesPage'
+import { MapBossesPage } from '@/pages/bosses/MapBossesPage'
 import { EventsPage } from '@/pages/events/EventsPage'
 import { SimPage } from '@/pages/sim/SimPage'
 import { DropsPage } from '@/pages/drops/DropsPage'
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
       { path: 'announce', element: <AnnouncePage /> },
       { path: 'market', element: <MarketPage /> },
       { path: 'bosses', element: <BossesPage /> },
+      { path: 'map-bosses', element: <MapBossesPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'sim', element: <SimPage /> },
       { path: 'drops', element: <DropsPage /> },

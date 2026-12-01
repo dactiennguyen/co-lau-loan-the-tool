@@ -1092,7 +1092,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "drop_bands, mob_drops, drop_quality, shops, luong_exchange",
+            "description": "drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses",
             "required": true,
             "schema": {
               "type": "string"
@@ -2436,6 +2436,274 @@
           },
           "401": {
             "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-bosses": {
+      "get": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Mọi boss bản đồ: cấu hình, khu đang có con, máu, người đang đánh, lúc con kế tiếp ra.",
+        "operationId": "map_bosses_list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_MapBossesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-bosses/{spawn}": {
+      "patch": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Đổi một boss (lưu thành phiên bản mới của mục `map_bosses`, có hiệu lực ngay). `dryRun=true` chỉ kiểm và trả khác biệt.",
+        "operationId": "map_boss_edit",
+        "parameters": [
+          {
+            "name": "spawn",
+            "in": "path",
+            "description": "Mã spawn của boss (`GET /map-bosses`)",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: chỉ kiểm và trả khác biệt, không lưu, không áp dụng.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không qua kiểm tra (khu ≥ 100, count > số khu…); `details.problems`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Spawn không phải boss bản đồ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa (version cũ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/map-bosses/{spawn}/respawn": {
+      "post": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Cho các con đã chết đang chờ ra ngay (ở khu còn trống của `zones`), báo cả server như lúc tới giờ.",
+        "operationId": "map_boss_respawn",
+        "parameters": [
+          {
+            "name": "spawn",
+            "in": "path",
+            "description": "Mã spawn của boss (`GET /map-bosses`)",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RespawnOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Spawn không phải boss bản đồ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Boss đang tắt, hay đủ con rồi (không con nào chờ)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4690,6 +4958,68 @@
           }
         }
       },
+      "ApiResponse_MapBossesOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "version",
+              "overridden",
+              "bosses"
+            ],
+            "properties": {
+              "bosses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MapBossOut"
+                }
+              },
+              "overridden": {
+                "type": "boolean",
+                "description": "Bảng đang chạy khác `world.toml`."
+              },
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Phiên bản của mục `map_bosses` (gửi lại khi sửa; 0 khi chưa sửa lần nào).",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Me": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -5646,6 +5976,65 @@
               "rates": {
                 "$ref": "#/components/schemas/RatesOut",
                 "description": "Hệ số sự kiện đang chạy, đã tính vào kỳ vọng."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_RespawnOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "spawn",
+              "zones"
+            ],
+            "properties": {
+              "spawn": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "description": "Khu vừa có con mới."
               }
             }
           },
@@ -7737,79 +8126,69 @@
       },
       "EditReq": {
         "type": "object",
-        "description": "Chỉ gửi trường cần đổi. Đổi bản đồ thì cần cả `x`, `y`.",
+        "description": "Chỉ gửi trường muốn đổi.",
         "properties": {
-          "kick": {
-            "type": "boolean",
-            "description": "Đang online thì đẩy ra rồi sửa (không có thì trả 409)."
-          },
-          "level": {
+          "count": {
             "type": [
               "integer",
               "null"
             ],
             "format": "int32",
+            "description": "Số con cùng lúc; 0 là mọi khu của `zones`.",
             "minimum": 0
           },
-          "luong": {
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Tắt: không con nào xuất hiện, các con đang đứng biến mất (vẫn là boss bản đồ)."
+          },
+          "hp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Máu chung mỗi con; `null` là máu của quái.",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "Ghi chú cho lịch sử cấu hình."
+          },
+          "respawnSecs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Giây từ lúc một con chết tới lúc con mới ra (1 – 604800); `null` là của spawn.",
+            "minimum": 0
+          },
+          "version": {
             "type": [
               "integer",
               "null"
             ],
             "format": "int64",
+            "description": "`version` của `GET /map-bosses`; khác bản mới nhất thì 409. Bỏ trống thì không kiểm (vẫn không ghi đè lần sửa\nkhác vì đọc bảng đang chạy trong khoá).",
             "minimum": 0
           },
-          "map": {
+          "zones": {
             "type": [
-              "integer",
+              "array",
               "null"
             ],
-            "format": "int32",
-            "minimum": 0
-          },
-          "quest": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/QuestEdit"
-              }
-            ]
-          },
-          "x": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "minimum": 0
-          },
-          "xu": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "minimum": 0
-          },
-          "xuKhoa": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "minimum": 0
-          },
-          "y": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "minimum": 0
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Khu được xuất hiện (0–99, không trùng)."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Edited": {
         "type": "object",
@@ -8441,6 +8820,38 @@
           }
         }
       },
+      "LiveOut": {
+        "type": "object",
+        "required": [
+          "zone",
+          "hp",
+          "maxHp",
+          "fighters"
+        ],
+        "properties": {
+          "fighters": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số người đang đánh con này.",
+            "minimum": 0
+          },
+          "hp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "maxHp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "zone": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "LockReq": {
         "type": "object",
         "properties": {
@@ -8597,6 +9008,158 @@
           "sent": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "MapBossOut": {
+        "type": "object",
+        "required": [
+          "spawn",
+          "name",
+          "mob",
+          "level",
+          "map",
+          "mapName",
+          "enabled",
+          "zones",
+          "count",
+          "defaultHp",
+          "defaultRespawnSecs",
+          "wanted",
+          "overridden",
+          "live",
+          "pending"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 là mọi khu của `zones`.",
+            "minimum": 0
+          },
+          "defaultHp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "defaultRespawnSecs": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Cấu hình đang chạy (như `[[map_boss]]`)."
+          },
+          "hp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "`null` là máu của quái (`defaultHp`).",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "live": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveOut"
+            },
+            "description": "Các con đang đứng, theo khu."
+          },
+          "map": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mapName": {
+            "type": "string"
+          },
+          "mob": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextSpawn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Lúc con kế tiếp ra (ms Unix).",
+            "minimum": 0
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Dòng này khác `world.toml` (hay không có trong `world.toml`)."
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số con đã chết đang chờ ra lại.",
+            "minimum": 0
+          },
+          "respawnSecs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "`null` là thời gian ra của spawn (`defaultRespawnSecs`).",
+            "minimum": 0
+          },
+          "spawn": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "wanted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số con sống cùng lúc theo cấu hình (đã tính `count = 0`).",
+            "minimum": 0
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "MapBossesOut": {
+        "type": "object",
+        "required": [
+          "version",
+          "overridden",
+          "bosses"
+        ],
+        "properties": {
+          "bosses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapBossOut"
+            }
+          },
+          "overridden": {
+            "type": "boolean",
+            "description": "Bảng đang chạy khác `world.toml`."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Phiên bản của mục `map_bosses` (gửi lại khi sửa; 0 khi chưa sửa lần nào).",
             "minimum": 0
           }
         }
@@ -9290,6 +9853,29 @@
             "format": "int64",
             "description": "Dòng đã ghi từ lúc server chạy.",
             "minimum": 0
+          }
+        }
+      },
+      "RespawnOut": {
+        "type": "object",
+        "required": [
+          "spawn",
+          "zones"
+        ],
+        "properties": {
+          "spawn": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Khu vừa có con mới."
           }
         }
       },

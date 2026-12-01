@@ -239,6 +239,55 @@ export interface Boss {
   openMins: number;
 }
 
+// ---- Boss bản đồ máu chung (GET /map-bosses, mục cấu hình `map_bosses`) ----
+
+/** Một dòng `[[map_boss]]` (cùng dạng `/config/map_bosses`). */
+export interface MapBossDef {
+  spawn: number;
+  enabled: boolean;
+  /** `null`: máu của quái. */
+  hp: number | null;
+  zones: number[];
+  /** 0: mọi khu của `zones`. */
+  count: number;
+  /** `null`: thời gian ra của spawn. */
+  respawn_secs: number | null;
+}
+
+export interface MapBossLive {
+  zone: number;
+  hp: number;
+  maxHp: number;
+  fighters: number;
+}
+
+export interface MapBossRow {
+  spawn: number;
+  name: string;
+  mob: number;
+  level: number;
+  map: number;
+  mapName: string;
+  enabled: boolean;
+  zones: number[];
+  count: number;
+  hp: number | null;
+  respawnSecs: number | null;
+  defaultHp: number;
+  defaultRespawnSecs: number;
+  wanted: number;
+  overridden: boolean;
+  live: MapBossLive[];
+  pending: number;
+  nextSpawn: number | null;
+}
+
+export interface MapBossesStatus {
+  version: number;
+  overridden: boolean;
+  bosses: MapBossRow[];
+}
+
 // ---- Sự kiện cả server (GET /events, docs/rules/admin.md#sự-kiện) ----
 
 export interface Percents {
@@ -384,7 +433,7 @@ export interface EditResult {
 
 // ---- Cấu hình sửa lúc chạy (GET/PUT /config/{key}, docs/rules/admin.md#cấu-hình) ----
 
-export type ConfigKey = "drop_bands" | "mob_drops" | "drop_quality" | "shops" | "luong_exchange";
+export type ConfigKey = "drop_bands" | "mob_drops" | "drop_quality" | "shops" | "luong_exchange" | "map_bosses";
 
 export interface ConfigInfo {
   key: ConfigKey;

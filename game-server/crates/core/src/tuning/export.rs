@@ -15,6 +15,7 @@ pub fn section(key: &str) -> &'static str {
         super::DROP_QUALITY => "[[gear.drop_quality]]",
         super::SHOPS => "[[shop]]",
         super::LUONG_EXCHANGE => "[luong_exchange]",
+        super::MAP_BOSSES => "[[map_boss]]",
         _ => "",
     }
 }
@@ -45,6 +46,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         }
         Patch::Shops(s) => table("shop", s),
         Patch::LuongExchange(e) => table("luong_exchange", e),
+        Patch::MapBosses(b) => table("map_boss", b),
         Patch::MobDrops(m) => {
             let mut out = String::new();
             for (id, drops) in m {

@@ -1,5 +1,5 @@
 import http from '@/api/http'
-import type { Boss, Events, MobDef, Percents, ScheduleReq, SimReq, SimResult, Validate } from '@/types'
+import type { Boss, Events, MapBossesStatus, MobDef, Percents, ScheduleReq, SimReq, SimResult, Validate } from '@/types'
 
 export const AdminEventsService = {
   async bosses(): Promise<Boss[]> {
@@ -8,6 +8,16 @@ export const AdminEventsService = {
   },
   async startBoss(spawn: number): Promise<{ spawn: number; queued: boolean }> {
     const { data } = await http.post(`/bosses/${spawn}/start`, {})
+    return data
+  },
+  /** Boss bản đồ: cấu hình đang chạy và trạng thái sống từng con. Sửa thì qua mục cấu hình `map_bosses`. */
+  async mapBosses(): Promise<MapBossesStatus> {
+    const { data } = await http.get<MapBossesStatus>('/map-bosses')
+    return data
+  },
+  /** Các con đang chờ ra ngay; trả các khu vừa có con. */
+  async respawnMapBoss(spawn: number): Promise<{ spawn: number; zones: number[] }> {
+    const { data } = await http.post(`/map-bosses/${spawn}/respawn`, {})
     return data
   },
   async events(): Promise<Events> {

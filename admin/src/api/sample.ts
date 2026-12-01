@@ -9,6 +9,8 @@ import type {
   DropStats,
   GroupStats,
   ItemLog,
+  MapBossDef,
+  MapBossesStatus,
   ConfigChange,
   ConfigKey,
   ConfigVersionRow,
@@ -378,6 +380,13 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 9, npc: 120, name: "Bùa", currency: 2, rows: [{ slot: 1, item: 90, price: 20 }, { slot: 2, item: 52, price: 300, currency: 0 }] },
   ] satisfies ShopDef[],
   luong_exchange: { npc: 131, luong: 1, xu: 10_000, xu_khoa: 12_000 } satisfies ExchangeRules,
+  map_bosses: [
+    { spawn: 34, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+    { spawn: 67, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+    { spawn: 99, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+    { spawn: 130, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+    { spawn: 193, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
+  ] satisfies MapBossDef[],
 };
 const LABELS: Record<ConfigKey, string> = {
   drop_bands: "Đồ rơi theo cấp quái",
@@ -385,6 +394,7 @@ const LABELS: Record<ConfigKey, string> = {
   drop_quality: "Phẩm chất đồ rơi",
   shops: "Cửa hàng NPC",
   luong_exchange: "Đổi Lượng",
+  map_bosses: "Boss bản đồ",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -615,6 +625,58 @@ function curve(draft: boolean): CurveRow[] {
   });
 }
 
+/** Boss bản đồ mẫu: tên, bản đồ, máu và thời gian ra của quái/spawn; trạng thái sống giả theo cấu hình đang chạy. */
+const MAP_BOSS_INFO: Record<number, { name: string; level: number; map: number; mapName: string; hp: number; respawn: number }> = {
+  34: { name: "Thủ Lĩnh Sơn Tặc", level: 12, map: 1, mapName: "Làng Thanh Khê", hp: 4_800, respawn: 60 },
+  67: { name: "Hào Trưởng phía Bắc", level: 24, map: 3, mapName: "Bờ Sông", hp: 12_500, respawn: 60 },
+  99: { name: "Tướng Xích Vũ", level: 38, map: 5, mapName: "Rừng Trúc", hp: 26_000, respawn: 60 },
+  130: { name: "Tướng Thiết Hổ", level: 52, map: 8, mapName: "Hẻm Núi", hp: 48_000, respawn: 60 },
+  193: { name: "Tướng Thiết Kích", level: 75, map: 12, mapName: "Tam Khê", hp: 96_000, respawn: 60 },
+};
+/** Con đã chết đang chờ: spawn → số con và lúc ra. */
+const mapBossPending: Record<number, { n: number; at: number }> = { 99: { n: 2, at: now + 3 * 60_000 } };
+
+function mapBossStatus(): MapBossesStatus {
+  const list = current("map_bosses") as MapBossDef[];
+  return {
+    version: info("map_bosses").version,
+    overridden: info("map_bosses").overridden,
+    bosses: list.map((b, i) => {
+      const m = MAP_BOSS_INFO[b.spawn];
+      const wanted = b.count === 0 ? b.zones.length : Math.min(b.count, b.zones.length);
+      const pend = b.enabled ? Math.min(mapBossPending[b.spawn]?.n ?? 0, wanted) : 0;
+      const maxHp = b.hp ?? m.hp;
+      const live = b.enabled
+        ? b.zones.slice(0, wanted - pend).map((zone, k) => {
+            const hurt = (zone + i) % 4 === 1;
+            return { zone, hp: hurt ? Math.round(maxHp * (0.35 + 0.1 * k)) % maxHp || maxHp : maxHp, maxHp, fighters: hurt ? 1 + (k % 3) : 0 };
+          })
+        : [];
+      const def = (defaults.map_bosses as MapBossDef[]).find((d) => d.spawn === b.spawn);
+      return {
+        spawn: b.spawn,
+        name: m.name,
+        mob: 800 + i,
+        level: m.level,
+        map: m.map,
+        mapName: m.mapName,
+        enabled: b.enabled,
+        zones: b.zones,
+        count: b.count,
+        hp: b.hp,
+        respawnSecs: b.respawn_secs,
+        defaultHp: m.hp,
+        defaultRespawnSecs: m.respawn,
+        wanted,
+        overridden: JSON.stringify(def) !== JSON.stringify(b),
+        live,
+        pending: pend,
+        nextSpawn: pend ? mapBossPending[b.spawn].at : null,
+      };
+    }),
+  };
+}
+
 export async function sampleFetch(method: string, path: string, body?: unknown): Promise<unknown> {
   await wait(120);
   const url = new URL(path, "http://x");
@@ -727,6 +789,17 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
   if (p === "/bosses") return bosses;
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
+  if (p === "/map-bosses") return mapBossStatus();
+  m = p.match(/^\/map-bosses\/(\d+)\/respawn$/);
+  if (m) {
+    const spawn = Number(m[1]);
+    const row = mapBossStatus().bosses.find((b) => b.spawn === spawn);
+    const n = row?.pending ?? 0;
+    if (!row || !n) throw new Error("Đủ con rồi, không con nào đang chờ ra");
+    delete mapBossPending[spawn];
+    const used = new Set(row.live.map((l) => l.zone));
+    return { spawn, zones: row.zones.filter((z) => !used.has(z)).slice(0, n) };
+  }
   if (p === "/events" && method === "GET") return events();
   if (p === "/events") {
     const b = body as Partial<Events["base"]>;

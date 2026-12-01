@@ -1,5 +1,5 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): đồ rơi theo nhóm cấp quái,
-//! đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng, Đổi Lượng. `world.toml` là mặc định; một bản sửa thay
+//! đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ. `world.toml` là mặc định; một bản sửa thay
 //! **cả mục**, không trộn từng ô. Kiểm bằng `Catalog::problems` như lúc khởi động.
 
 use std::collections::BTreeMap;
@@ -9,6 +9,7 @@ pub use export::{export, section, toml_of};
 
 use serde_json::Value;
 
+use crate::boss::MapBossDef;
 use crate::data::{Catalog, Drop};
 use crate::gear::QualityBand;
 use crate::ground::DropBand;
@@ -19,9 +20,17 @@ pub const MOB_DROPS: &str = "mob_drops";
 pub const DROP_QUALITY: &str = "drop_quality";
 pub const SHOPS: &str = "shops";
 pub const LUONG_EXCHANGE: &str = "luong_exchange";
+pub const MAP_BOSSES: &str = "map_bosses";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động.
-pub const KEYS: [&str; 5] = [DROP_BANDS, MOB_DROPS, DROP_QUALITY, SHOPS, LUONG_EXCHANGE];
+pub const KEYS: [&str; 6] = [
+    DROP_BANDS,
+    MOB_DROPS,
+    DROP_QUALITY,
+    SHOPS,
+    LUONG_EXCHANGE,
+    MAP_BOSSES,
+];
 
 /// Đồ rơi thêm theo mã quái; quái không có trong bảng giữ `drops` của `world.toml`.
 pub type MobDrops = BTreeMap<u32, Vec<Drop>>;
@@ -34,6 +43,7 @@ pub enum Patch {
     DropQuality(Vec<QualityBand>),
     Shops(Vec<ShopDef>),
     LuongExchange(ExchangeRules),
+    MapBosses(Vec<MapBossDef>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -64,6 +74,7 @@ impl Patch {
             DROP_QUALITY => Self::DropQuality(read(value)?),
             SHOPS => Self::Shops(read(value)?),
             LUONG_EXCHANGE => Self::LuongExchange(read(value)?),
+            MAP_BOSSES => Self::MapBosses(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -75,6 +86,7 @@ impl Patch {
             Self::DropQuality(_) => DROP_QUALITY,
             Self::Shops(_) => SHOPS,
             Self::LuongExchange(_) => LUONG_EXCHANGE,
+            Self::MapBosses(_) => MAP_BOSSES,
         }
     }
 
@@ -85,6 +97,7 @@ impl Patch {
             Self::DropQuality(q) => serde_json::to_value(q),
             Self::Shops(s) => serde_json::to_value(s),
             Self::LuongExchange(e) => serde_json::to_value(e),
+            Self::MapBosses(b) => serde_json::to_value(b),
         };
         v.unwrap_or(Value::Null)
     }
@@ -116,6 +129,7 @@ impl Patch {
             Self::DropQuality(q) => cat.gear.drop_quality = q.clone(),
             Self::Shops(s) => cat.shops = s.clone(),
             Self::LuongExchange(e) => cat.luong_exchange = e.clone(),
+            Self::MapBosses(b) => cat.map_bosses = b.clone(),
         }
         Ok(())
     }
@@ -134,6 +148,7 @@ impl Patch {
             DROP_QUALITY => Self::DropQuality(cat.gear.drop_quality.clone()),
             SHOPS => Self::Shops(cat.shops.clone()),
             LUONG_EXCHANGE => Self::LuongExchange(cat.luong_exchange.clone()),
+            MAP_BOSSES => Self::MapBosses(cat.map_bosses.clone()),
             _ => return None,
         })
     }
@@ -242,7 +257,7 @@ pub struct Change {
     pub after: Option<Value>,
 }
 
-/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `level` hay `min_level` thì so theo
+/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `level` hay `min_level` thì so theo
 /// trường đó (thêm, bớt một dòng không làm các dòng sau thành "đổi"); mảng khác so theo vị trí.
 pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     let (mut a, mut b) = (BTreeMap::new(), BTreeMap::new());
@@ -272,7 +287,7 @@ pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     out
 }
 
-const ID_FIELDS: [&str; 4] = ["id", "slot", "level", "min_level"];
+const ID_FIELDS: [&str; 5] = ["id", "slot", "spawn", "level", "min_level"];
 
 fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
     let join = |k: &str| {

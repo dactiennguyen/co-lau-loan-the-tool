@@ -1,4 +1,4 @@
-//! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): đồ rơi, cửa hàng, Đổi Lượng. `world.toml` là mặc
+//! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): đồ rơi, cửa hàng, Đổi Lượng, boss bản đồ. `world.toml` là mặc
 //! định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -27,6 +27,7 @@ pub fn label(key: &str) -> &'static str {
         tuning::DROP_QUALITY => "Phẩm chất đồ rơi",
         tuning::SHOPS => "Cửa hàng",
         tuning::LUONG_EXCHANGE => "Đổi Lượng",
+        tuning::MAP_BOSSES => "Boss bản đồ",
         _ => "",
     }
 }
@@ -117,7 +118,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "drop_bands, mob_drops, drop_quality, shops, luong_exchange")),
+    params(("key" = String, Path, description = "drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -143,7 +144,7 @@ pub(crate) async fn get(
 pub(crate) struct DryRunQ {
     /// `true`: chỉ kiểm và trả khác biệt, không lưu, không áp dụng.
     #[serde(default)]
-    dry_run: bool,
+    pub(crate) dry_run: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
@@ -176,31 +177,46 @@ pub(crate) struct ResetQ {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ApplyOut {
-    key: String,
+    pub(crate) key: String,
     /// `false` khi `dryRun` hay khi có lỗi (chỉ ở dry run; áp dụng mà có lỗi thì 400).
-    applied: bool,
+    pub(crate) applied: bool,
     /// Phiên bản mới (khi đã lưu) hay phiên bản đang có.
-    version: u64,
+    pub(crate) version: u64,
     /// Lỗi kiểm tra; rỗng là áp dụng được.
-    problems: Vec<String>,
+    pub(crate) problems: Vec<String>,
     /// Cảnh báo, không chặn (giá đổi quá 50%/200% so với mặc định…).
-    warnings: Vec<String>,
+    pub(crate) warnings: Vec<String>,
     /// Khác biệt so với bản đang chạy, từng ô.
     #[schema(value_type = Vec<Object>)]
-    changes: Vec<Change>,
+    pub(crate) changes: Vec<Change>,
 }
 
-/// Kiểm `next` (hay về mặc định khi `None`), so với bản đang chạy, lưu và áp dụng khi không phải dry run.
+/// Dựng bản mới của một mục từ catalog đang chạy.
+pub(crate) type EditFn = Box<dyn FnOnce(&Catalog) -> Result<Value, ApiError> + Send>;
+
+/// Bản mới của một mục.
+pub(crate) enum Next {
+    /// Cả mục.
+    Value(Value),
+    /// Về mặc định `world.toml`.
+    Reset,
+    /// Sửa từ bản đang chạy, đọc trong khoá sửa cấu hình (không ghi đè lần sửa của người khác vừa lưu).
+    Edit(EditFn),
+}
+
+/// Kiểm `next`, so với bản đang chạy, lưu và áp dụng khi không phải dry run.
+/// `detail` (như một dòng `PATCH /map-bosses/{spawn}`) ghi thêm vào lịch sử thao tác.
 #[allow(clippy::too_many_arguments)]
-async fn apply(
+pub(crate) async fn apply(
     a: &Admin,
     actor: &Actor,
     key: &str,
-    next: Option<Value>,
+    next: Next,
     version: Option<u64>,
     note: &str,
     dry_run: bool,
     action: &str,
+    detail: Option<Value>,
 ) -> ApiResult<ApplyOut> {
     check_key(key)?;
     let note = note.trim();
@@ -212,13 +228,19 @@ async fn apply(
     // Một lần sửa mỗi lúc: đọc phiên bản, kiểm, lưu, thay bản đang chạy liền một mạch.
     let _guard = a.config_lock.lock().await;
     let current_version = version_of(a, key).await?.map_or(0, |r| r.id);
-    let r = async {
+    let reset = matches!(next, Next::Reset);
+    let r = async move {
         if let Some(v) = version.filter(|v| *v != current_version) {
             return Err(ApiError::conflict(format!(
                 "Có người vừa sửa mục này (phiên bản {current_version}, bạn đang sửa trên {v}); tải lại rồi sửa"
             )));
         }
         let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+        let next = match next {
+            Next::Value(v) => Some(v),
+            Next::Reset => None,
+            Next::Edit(f) => Some(f(&cat)?),
+        };
         let result = match &next {
             Some(v) => Patch::from_json(key, v)
                 .map_err(|e| vec![e])
@@ -275,6 +297,10 @@ async fn apply(
             })
             .await?;
         a.shared.catalog.replace(next_cat, key);
+        if key == tuning::MAP_BOSSES {
+            // Đồng hồ boss bản đồ cũng tự đồng bộ mỗi 0,5 s; gọi luôn để bảng trạng thái đúng ngay.
+            game_server::admin_support::map_boss_refresh(&a.shared);
+        }
         out.applied = true;
         out.version = id;
         Ok(out)
@@ -283,7 +309,10 @@ async fn apply(
     if dry_run {
         return r.map(Json);
     }
-    let request = json!({ "version": version, "note": note, "reset": next.is_none() });
+    let mut request = json!({ "version": version, "note": note, "reset": reset });
+    if let Some(d) = detail {
+        request["patch"] = d;
+    }
     done(a, actor, action, Some(format!("config:{key}")), request, r).await
 }
 
@@ -309,11 +338,12 @@ pub(crate) async fn set(
         &a,
         &actor,
         &key,
-        Some(req.value),
+        Next::Value(req.value),
         req.version,
         &req.note,
         q.dry_run,
         &action,
+        None,
     )
     .await
 }
@@ -334,7 +364,15 @@ pub(crate) async fn reset(
 ) -> ApiResult<ApplyOut> {
     let action = format!("config.{key}.reset");
     apply(
-        &a, &actor, &key, None, q.version, &q.note, q.dry_run, &action,
+        &a,
+        &actor,
+        &key,
+        Next::Reset,
+        q.version,
+        &q.note,
+        q.dry_run,
+        &action,
+        None,
     )
     .await
 }
@@ -419,8 +457,8 @@ pub(crate) async fn restore(
         )));
     };
     let value = match row.value {
-        Some(t) => Some(serde_json::from_str(&t).map_err(ApiError::server)?),
-        None => None,
+        Some(t) => Next::Value(serde_json::from_str(&t).map_err(ApiError::server)?),
+        None => Next::Reset,
     };
     let note = if q.note.trim().is_empty() {
         format!("Quay lại phiên bản {id}")
@@ -429,7 +467,7 @@ pub(crate) async fn restore(
     };
     let action = format!("config.{key}.restore");
     apply(
-        &a, &actor, &key, value, q.version, &note, q.dry_run, &action,
+        &a, &actor, &key, value, q.version, &note, q.dry_run, &action, None,
     )
     .await
 }

@@ -92,7 +92,7 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 | Đổi cấu hình lúc chạy | Đồng hồ đồng bộ mỗi 0,5 s với dữ liệu đang chạy: bớt `count` thì bỏ con không ai đánh trước; bỏ khu khỏi `zones` thì con ở khu đó biến mất; `hp` mới áp cho con xuất hiện sau; `enabled = false` thì mọi con biến mất (người đang đánh thắng không thưởng ở lượt kế tiếp), quái vẫn coi là boss bản đồ nên trạng thái 2 và không đánh được; bỏ hẳn khỏi bảng thì mọi con biến mất và spawn đó thành quái thường đánh riêng như trước khi có `[[map_boss]]` |
 | Bộ nhớ | Máu, con nào ở khu nào chỉ ở bộ nhớ: khởi động lại thì ra lại đủ con đầy máu |
 
-`data/world.toml` khai cả 13 boss bản đồ (Thủ Lĩnh Sơn Tặc … Lôi Tướng) với mặc định. Trang quản trị: [kế hoạch](../../../docs/remake/admin-config-plan.md#boss-bản-đồ-làm-sau).
+`data/world.toml` khai cả 13 boss bản đồ (Thủ Lĩnh Sơn Tặc … Lôi Tướng) với mặc định. Trang quản trị: màn **Boss bản đồ** sửa bảng lúc chạy, xem khu đang có con, máu, người đánh, cho con đang chờ ra ngay ([admin.md](admin.md#boss-bản-đồ)).
 
 ## Chưa có
 

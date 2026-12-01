@@ -26,14 +26,16 @@ pub(crate) async fn run(shared: Shared) {
     }
 }
 
-/// Đồng bộ rồi báo: gói Mobs cho khu có thay đổi, lời báo "BOSS … đang ở …" cho con mới xuất hiện.
-pub(crate) fn refresh(shared: &Shared) {
+/// Đồng bộ rồi báo: gói Mobs cho khu có thay đổi, lời báo "BOSS … đang ở …" cho con mới xuất hiện. Admin gọi
+/// ngay sau khi đổi cấu hình hay "Ra ngay" để không chờ nhịp kế tiếp; trả các thay đổi.
+pub fn refresh(shared: &Shared) -> Vec<Change> {
     let cat = shared.cat();
     let changes = {
         let mut b = shared.map_bosses.lock().unwrap();
         b.sync(&cat, inventory::now_ms())
     };
     report(shared, &cat, &changes);
+    changes
 }
 
 pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {

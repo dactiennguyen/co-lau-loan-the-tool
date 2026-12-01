@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { App, Avatar, Badge, Dropdown, Grid, Layout, Menu, Space, Tag, Typography } from 'antd'
 import {
+  AimOutlined,
   AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
@@ -50,7 +51,8 @@ const MENU_ITEMS = [
     type: 'group' as const,
     label: 'Sự kiện',
     children: [
-      { key: '/bosses', icon: <FireOutlined />, label: 'Boss' },
+      { key: '/bosses', icon: <FireOutlined />, label: 'Boss thế giới' },
+      { key: '/map-bosses', icon: <AimOutlined />, label: 'Boss bản đồ' },
       { key: '/events', icon: <CalendarOutlined />, label: 'Sự kiện & dữ liệu' },
       { key: '/sim', icon: <ExperimentOutlined />, label: 'Mô phỏng trận' },
     ],
@@ -83,6 +85,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/announce': 'Thông báo cả server',
   '/market': 'Chợ trời',
   '/bosses': 'Boss thế giới',
+  '/map-bosses': 'Boss bản đồ',
   '/events': 'Sự kiện và dữ liệu',
   '/sim': 'Mô phỏng trận',
   '/drops': 'Đồ rơi',

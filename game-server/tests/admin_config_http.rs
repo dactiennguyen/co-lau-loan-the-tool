@@ -545,3 +545,100 @@ async fn battles_and_item_changes_are_recorded_on_postgres() {
         % 100_000_000;
     history_flow(pg, &format!("{tag:08}")).await;
 }
+
+/// Gói server tự đẩy tới giờ (đọc tới PONG của một PING).
+async fn pushed(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<game_protocol::Frame> {
+    client::write_frame(w, c2s::PING, &7u32.to_be_bytes())
+        .await
+        .unwrap();
+    let mut got = Vec::new();
+    loop {
+        let f = client::read_frame(r).await.unwrap();
+        if f.opcode == s2c::PONG {
+            return got;
+        }
+        got.push(f);
+    }
+}
+
+/// Trạng thái của Thủ Lĩnh Sơn Tặc (spawn 34, Làng Thanh Khê) trong gói Mobs; 2 là không có ở khu này.
+fn boss_state(frames: &[game_protocol::Frame]) -> Option<u8> {
+    let f = frames.iter().rev().find(|f| f.opcode == s2c::MOBS)?;
+    client::mobs(&f.payload)?
+        .iter()
+        .find(|m| m.spawn == 34)
+        .map(|m| m.state)
+}
+
+/// Admin tắt boss bản đồ qua HTTP: người đứng trong khu nhận gói Mobs mới ngay (boss biến mất); bản sửa còn sau khi
+/// dựng lại server; về mặc định thì boss lại ra.
+async fn map_boss_flow(store: Arc<dyn Store>, tag: &str) {
+    let (game, admin) = start_with(store.clone(), market_world()).await;
+    let (mut r, mut w) = new_player(game, &format!("mb{tag}"), &format!("Boss {tag}")).await;
+    let got = exchange(&mut r, &mut w, c2s::ZONE_SWITCH, &client::zones::switch(3)).await;
+    let alive = boss_state(&got);
+    assert!(alive.is_some_and(|s| s != 2), "boss có ở khu 3: {alive:?}");
+
+    let (st, d) = http(admin, "GET", "/api/v1/admin/map-bosses", None).await;
+    assert_eq!(st, 200, "{d}");
+    let version = d["version"].as_u64().unwrap();
+    let row = d["bosses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["spawn"] == 34)
+        .unwrap()
+        .clone();
+    assert!(
+        row["live"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l["zone"] == 3),
+        "{row}"
+    );
+
+    let (st, d) = http(
+        admin,
+        "PATCH",
+        "/api/v1/admin/map-bosses/34",
+        Some(json!({ "enabled": false, "version": version, "note": format!("test {tag}") })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert_eq!(
+        boss_state(&pushed(&mut r, &mut w).await),
+        Some(2),
+        "gói Mobs đẩy ngay khi tắt"
+    );
+
+    // Dựng lại server trên cùng database: vẫn tắt.
+    let again = shared_with(store.clone(), market_world());
+    again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert!(!again.cat().map_boss(34).unwrap().enabled);
+
+    // Về mặc định (database dùng chung không giữ bản sửa của test): boss lại ra ở khu 3.
+    let (st, d) = http(admin, "DELETE", "/api/v1/admin/config/map_bosses", None).await;
+    assert_eq!(st, 200, "{d}");
+    assert!(boss_state(&pushed(&mut r, &mut w).await).is_some_and(|s| s != 2));
+}
+
+#[tokio::test]
+async fn disabling_a_map_boss_over_http_hides_it_in_memory() {
+    map_boss_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn disabling_a_map_boss_works_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    map_boss_flow(pg, &format!("{tag:08}")).await;
+}

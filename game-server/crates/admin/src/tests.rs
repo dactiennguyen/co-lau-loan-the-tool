@@ -869,7 +869,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 44, "{ops:#?}");
+    assert_eq!(ops.len(), 47, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -1646,4 +1646,213 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     assert_eq!(total(&r), 2, "{}", r.text);
     let r = get(&app, "/api/v1/admin/logs?from=5&to=5").await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64
+}
+
+#[tokio::test]
+async fn map_bosses_are_listed_edited_checked_and_respawned() {
+    let shared =
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let cat = Catalog::builtin();
+    let r = get(&app, "/api/v1/admin/map-bosses").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = r.json();
+    assert_eq!(
+        (d["version"].as_u64(), d["overridden"].as_bool()),
+        (Some(0), Some(false))
+    );
+    let rows = d["bosses"].as_array().unwrap();
+    assert_eq!(rows.len(), cat.map_bosses.len());
+    let b = &rows[0];
+    let spawn = b["spawn"].as_u64().unwrap();
+    assert_eq!(spawn, cat.map_bosses[0].spawn as u64);
+    assert_eq!(
+        (b["wanted"].as_u64(), b["live"].as_array().unwrap().len()),
+        (Some(10), 10),
+        "{b}"
+    );
+    assert_eq!(b["live"][0]["hp"], b["defaultHp"]);
+    assert!(b["hp"].is_null() && b["mapName"].as_str().is_some_and(|s| !s.is_empty()));
+    let url = format!("/api/v1/admin/map-bosses/{spawn}");
+
+    // Thử trước: trả khác biệt theo spawn, không lưu.
+    let r = patch(
+        &app,
+        &format!("{url}?dryRun=true"),
+        json!({ "enabled": false }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["applied"], false);
+    assert_eq!(
+        r.json()["changes"][0]["path"],
+        format!("[spawn={spawn}].enabled")
+    );
+    assert_eq!(
+        shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .zones_of(spawn as u32)
+            .len(),
+        10
+    );
+
+    // Sai: khu ≥ 100, count > số khu, trường lạ, không đổi gì, spawn không phải boss bản đồ.
+    let r = patch(&app, &url, json!({ "zones": [0, 100] })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert!(
+        r.raw()["details"]["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("khu phải nhỏ hơn"),
+        "{}",
+        r.text
+    );
+    let r = patch(&app, &url, json!({ "zones": [1, 2], "count": 3 })).await;
+    assert!(r.error().contains("count lớn hơn"), "{}", r.text);
+    let r = patch(&app, &url, json!({ "respawn_secs": 5 })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert_eq!(
+        patch(&app, &url, json!({})).await.status,
+        StatusCode::BAD_REQUEST
+    );
+    let r = patch(
+        &app,
+        "/api/v1/admin/map-bosses/999999",
+        json!({ "enabled": false }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+
+    // Lưu: có hiệu lực ngay (không chờ đồng hồ 0,5 s).
+    let r = patch(
+        &app,
+        &url,
+        json!({ "zones": [1, 2, 3], "count": 2, "hp": 5000, "respawnSecs": 3600, "version": 0, "note": "thử" }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let version = r.json()["version"].as_u64().unwrap();
+    assert!(version > 0);
+    let zones = shared.map_bosses.lock().unwrap().zones_of(spawn as u32);
+    assert_eq!(zones.len(), 2);
+    assert!(zones.iter().all(|z| [1, 2, 3].contains(z)), "{zones:?}");
+    let d = get(&app, "/api/v1/admin/map-bosses").await.json();
+    let b = &d["bosses"][0];
+    assert_eq!(
+        (d["version"].as_u64(), d["overridden"].as_bool()),
+        (Some(version), Some(true))
+    );
+    assert_eq!(
+        (
+            b["hp"].as_u64(),
+            b["respawnSecs"].as_u64(),
+            b["overridden"].as_bool()
+        ),
+        (Some(5000), Some(3600), Some(true))
+    );
+    assert_eq!(d["bosses"][1]["overridden"], false);
+    // Phiên bản cũ: 409. `hp: null` là về máu của quái.
+    let r = patch(&app, &url, json!({ "count": 1, "version": 0 })).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    let r = patch(&app, &url, json!({ "hp": null })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = get(&app, "/api/v1/admin/map-bosses").await.json();
+    assert!(d["bosses"][0]["hp"].is_null());
+    assert_eq!(
+        d["bosses"][0]["respawnSecs"], 3600,
+        "các trường không gửi giữ nguyên"
+    );
+
+    // Ra ngay: đủ con thì 409; hạ một con rồi gọi thì con mới ra luôn.
+    let respawn = format!("{url}/respawn");
+    assert_eq!(
+        post(&app, &respawn, json!({})).await.status,
+        StatusCode::CONFLICT
+    );
+    {
+        let c = shared.cat();
+        let mut m = shared.map_bosses.lock().unwrap();
+        let zone = m.zones_of(spawn as u32)[0];
+        let j = m.join(spawn as u32, zone, 1).unwrap();
+        assert!(
+            m.hit(&c, spawn as u32, zone, j.gen, j.hp as u64, now_ms())
+                .unwrap()
+                .killed
+        );
+    }
+    let d = get(&app, "/api/v1/admin/map-bosses").await.json();
+    assert_eq!(
+        (
+            d["bosses"][0]["pending"].as_u64(),
+            d["bosses"][0]["live"].as_array().unwrap().len()
+        ),
+        (Some(1), 1)
+    );
+    assert!(d["bosses"][0]["nextSpawn"].as_u64().unwrap() > now_ms() + 3_000_000);
+    let r = post(&app, &respawn, json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["zones"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .zones_of(spawn as u32)
+            .len(),
+        2
+    );
+
+    // Tắt: các con biến mất ngay; Ra ngay thì 409.
+    let r = patch(&app, &url, json!({ "enabled": false })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert!(shared
+        .map_bosses
+        .lock()
+        .unwrap()
+        .zones_of(spawn as u32)
+        .is_empty());
+    let r = post(&app, &respawn, json!({})).await;
+    assert!(
+        r.status == StatusCode::CONFLICT && r.error().contains("tắt"),
+        "{}",
+        r.text
+    );
+
+    // Lịch sử thao tác và lịch sử cấu hình; về mặc định thì con lại ra.
+    let logs = get(&app, "/api/v1/admin/logs?action=map_boss.")
+        .await
+        .json();
+    assert_eq!(logs["total"], 9, "{logs}");
+    let edit = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["action"] == "map_boss.edit" && e["ok"] == true)
+        .unwrap();
+    assert_eq!(edit["request"]["patch"]["spawn"], spawn);
+    assert_eq!(edit["target"], "config:map_bosses");
+    let h = get(&app, "/api/v1/admin/config/map_bosses/history")
+        .await
+        .json();
+    assert_eq!(h["total"], 3);
+    let r = delete(&app, "/api/v1/admin/config/map_bosses").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .zones_of(spawn as u32)
+            .len(),
+        10
+    );
 }

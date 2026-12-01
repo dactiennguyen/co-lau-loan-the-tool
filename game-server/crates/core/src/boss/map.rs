@@ -351,6 +351,20 @@ impl MapBosses {
     pub fn next_spawn(&self, spawn: u32) -> Option<u64> {
         self.bosses.get(&spawn)?.pending.iter().min().copied()
     }
+
+    /// Số con đã chết đang chờ xuất hiện lại.
+    pub fn pending(&self, spawn: u32) -> usize {
+        self.bosses.get(&spawn).map_or(0, |b| b.pending.len())
+    }
+
+    /// "Ra ngay" của admin: mọi con đang chờ xuất hiện ở lần `sync` kế tiếp (còn khu trống). Trả số con đó.
+    pub fn respawn_now(&mut self, spawn: u32) -> usize {
+        let Some(b) = self.bosses.get_mut(&spawn) else {
+            return 0;
+        };
+        b.pending.iter_mut().for_each(|t| *t = 0);
+        b.pending.len()
+    }
 }
 
 #[cfg(test)]

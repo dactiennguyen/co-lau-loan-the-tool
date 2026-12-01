@@ -36,3 +36,16 @@ export const numberInputProps = {
     value === undefined || value === '' ? '' : `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
   parser: (value?: string) => (value ? Number(value.replace(/\./g, '')) : 0) as unknown as number,
 }
+
+/** Khoảng thời gian ngắn gọn: `45 giây`, `5 phút`, `1 giờ 30 phút`, `2 ngày 3 giờ`. */
+export function formatDuration(secs: number): string {
+  const s = Math.max(0, Math.round(secs))
+  if (s < 60) return `${s} giây`
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const r = s % 60
+  if (d) return h ? `${d} ngày ${h} giờ` : `${d} ngày`
+  if (h) return m ? `${h} giờ ${m} phút` : `${h} giờ`
+  return r ? `${m} phút ${r} giây` : `${m} phút`
+}
