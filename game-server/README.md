@@ -90,12 +90,17 @@ request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `doc
 |---|---|
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
-| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin` (target `production`); trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`, tag `latest` và `sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
+| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin`, mỗi image hai target; trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`: target `production` tag `latest` + `sha-<7 ký tự>`, target `development` tag `dev` + `dev-sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
+| Deploy | sau Image, chỉ trên `main`: một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml` + `.github/scripts/deploy-vps.sh` rồi chạy; script chép compose vào `/opt/ahlt/production` và `/opt/ahlt/development`, `pull` rồi `up -d --wait` (dev thêm `--no-build`). Thư mục chưa có `.env` thì bỏ qua |
 
 Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
 settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`.
 
-Image CI dùng ở production (`.env.production`, mục Docker ở trên). Chưa có bước tự deploy lên máy chủ.
+Deploy cần thêm secret `VPS_HOST`, `VPS_USER`, `VPS_PASSWORD` và nên có `VPS_KNOWN_HOSTS` (dòng
+`ssh-keyscan -t ed25519 <máy chủ>`; thiếu thì job tin khoá lấy lúc chạy). Thiếu ba secret đầu thì job bỏ qua, không lỗi.
+File `.env` của từng thư mục chỉ tạo trên máy chủ, không đi qua CI. Script sửa `.env` cũ còn `GAME_ADMIN_TOKEN`: bỏ dòng
+đó và, nếu chưa có `GAME_ADMIN_USER`, thêm `GAME_ADMIN_USER=admin` với `GAME_ADMIN_PASSWORD` = secret `GAME_ADMIN_SEED_PASSWORD` (≥ 12 ký tự; không có thì ngẫu nhiên) (bản cũ lưu
+`.env.bak-<giờ>`); xem bằng `grep '^GAME_ADMIN_' /opt/ahlt/production/.env` trên máy chủ.
 
 ### Server
 

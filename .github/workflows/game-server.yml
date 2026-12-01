@@ -9,7 +9,9 @@ name: Game Server
 #     khi chưa có secret, chỉ build, không đẩy.
 #     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
 #     (hay secret) DOCKERHUB_USERNAME trong Settings › Secrets and variables › Actions.
-# Chưa có bước deploy lên máy chủ: server chưa có TLS nên chỉ nghe 127.0.0.1 (README.md mục "Docker").
+#   - Deploy: sau khi đẩy image trên main, SSH vào máy chủ (secret VPS_HOST, VPS_USER, VPS_PASSWORD; VPS_KNOWN_HOSTS,
+#     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh: chép compose mới vào /opt/ahlt/production và /opt/ahlt/development,
+#     pull image latest / dev rồi up -d --wait. Chưa có secret thì bỏ qua.
 
 on:
   push:
@@ -21,6 +23,7 @@ on:
       - ".dockerignore"
       - "docker-compose*.yml"
       - ".github/workflows/game-server.yml"
+      - ".github/scripts/deploy-vps.sh"
   pull_request:
     branches: [main]
     paths:
@@ -30,6 +33,7 @@ on:
       - ".dockerignore"
       - "docker-compose*.yml"
       - ".github/workflows/game-server.yml"
+      - ".github/scripts/deploy-vps.sh"
   workflow_dispatch:
 
 concurrency:
@@ -191,3 +195,58 @@ jobs:
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: "Deploy: máy chủ (production + development)"
+    needs: [image]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Hai lần push sát nhau: lần sau đợi lần trước deploy xong, không chạy chồng.
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      SSHPASS: ${{ secrets.VPS_PASSWORD }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      # Mật khẩu tạm của tài khoản quản trị đầu tiên, chỉ dùng khi .env trên máy chủ chưa có GAME_ADMIN_USER.
+      ADMIN_SEED: ${{ secrets.GAME_ADMIN_SEED_PASSWORD }}
+    steps:
+      - name: Có secret máy chủ không
+        id: vps
+        run: |
+          if [ -n "$VPS_HOST" ] && [ -n "$VPS_USER" ] && [ -n "$SSHPASS" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Chưa có secret VPS_HOST, VPS_USER hay VPS_PASSWORD: không deploy."
+          fi
+
+      - name: Checkout
+        if: steps.vps.outputs.ok == 'true'
+        uses: actions/checkout@v4
+
+      - name: SSH
+        if: steps.vps.outputs.ok == 'true'
+        run: |
+          sudo apt-get install -y -qq sshpass >/dev/null
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::Chưa có secret VPS_KNOWN_HOSTS: tin khoá máy chủ lấy bằng ssh-keyscan lúc chạy."
+            ssh-keyscan -T 15 -t ed25519 "$VPS_HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Deploy
+        if: steps.vps.outputs.ok == 'true'
+        # Một kết nối SSH duy nhất (máy chủ từ chối nhiều lần đăng nhập liền nhau): gửi script + compose qua tar rồi chạy.
+        run: |
+          seed="$RUNNER_TEMP/seed"
+          mkdir -p "$seed" && chmod 700 "$seed"
+          ( umask 077; printf '%s' "$ADMIN_SEED" > "$seed/admin-seed" )
+          tar czf - docker-compose.yml docker-compose.production.yml -C .github/scripts deploy-vps.sh -C "$seed" admin-seed |
+            sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+              "$VPS_USER@$VPS_HOST" \
+              'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh"'
