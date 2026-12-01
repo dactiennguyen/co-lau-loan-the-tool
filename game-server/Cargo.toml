@@ -40,7 +40,8 @@ serde_json = "1.0"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tower-http = { version = "0.6", features = ["fs", "limit", "set-header"] }
 tower = { version = "0.5", features = ["util"] }
-# OpenAPI và Swagger UI cho API quản trị (giống swaggo của ola), giao diện đóng gói sẵn, không tải lúc build.
+# OpenAPI và Swagger UI cho API quản trị (giống swaggo của ola), giao diện đóng gói sẵn, không tải lúc build; debug-embed
+# nhúng cả ở bản debug (không thì bản debug đọc file từ thư mục build, image Docker development trả 404 ở /swagger).
 utoipa = { version = "5", features = ["axum_extras"] }
 utoipa-axum = "0.2"
-utoipa-swagger-ui = { version = "9", features = ["axum", "vendored"] }
+utoipa-swagger-ui = { version = "9", features = ["axum", "vendored", "debug-embed"] }

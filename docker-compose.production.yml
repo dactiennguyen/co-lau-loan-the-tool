@@ -1,0 +1,46 @@
+# Ghi đè cho production, dùng cùng docker-compose.yml (game-server/README.md, mục "Docker"). .env.production đặt sẵn
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml
+# nên chỉ cần: docker compose --env-file .env.production pull && docker compose --env-file .env.production up -d
+# Image lấy từ Docker Hub (CI đẩy lên mỗi lần push main); muốn build tại chỗ thì thêm --build (target production).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    # Không mở Postgres ra ngoài máy chủ: chỉ game-server trong mạng compose dùng.
+    ports: !reset []
+    restart: always
+    logging: *logging
+
+  game-server:
+    build:
+      target: production
+    image: ${SERVER_IMAGE:?Đặt SERVER_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-server:latest}
+    environment:
+      GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-0}
+      # Từ ngoài vào máy chủ, Docker giữ IP thật của người chơi: bật lại giới hạn theo IP (docs/rules/limits.md).
+      GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-8}
+      GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-3}
+    restart: always
+    logging: *logging
+
+  admin:
+    build:
+      target: production
+    image: ${ADMIN_IMAGE:?Đặt ADMIN_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-admin:latest}
+    develop: !reset {}
+    # nginx nghe 8080 (dev là vite 5180). ADMIN_BIND_IP mặc định 127.0.0.1: vào bằng đường hầm SSH
+    # (ssh -L 7780:127.0.0.1:7780 <máy chủ>, rồi mở http://127.0.0.1:7780).
+    ports: !override
+      - "${ADMIN_BIND_IP:-127.0.0.1}:${GAME_ADMIN_PORT:-7780}:8080"
+    restart: always
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6

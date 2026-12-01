@@ -3,9 +3,10 @@ name: Game Server
 # CI/CD của backend bản Unity (game-server/) và trang quản trị (admin/), game-server/README.md mục "CI/CD".
 #   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
 #   - Admin: npm ci, npm run build (tsc + vite).
-#   - Image: build hai image, ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile). Push lên main (hay
-#     chạy tay trên main) thì đẩy lên Docker Hub: <DOCKERHUB_USERNAME>/ahlt-server và /ahlt-admin, tag `latest` và
-#     `sha-<7 ký tự>`. Pull request, hay khi chưa có secret, chỉ build, không đẩy.
+#   - Image: build ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile), mỗi image hai target. Push lên
+#     main (hay chạy tay trên main) thì đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-server, /ahlt-admin: target
+#     production tag `latest` + `sha-<7 ký tự>`, target development tag `dev` + `dev-sha-<7 ký tự>`. Pull request, hay
+#     khi chưa có secret, chỉ build, không đẩy.
 #     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
 #     (hay secret) DOCKERHUB_USERNAME trong Settings › Secrets and variables › Actions.
 # Chưa có bước deploy lên máy chủ: server chưa có TLS nên chỉ nghe 127.0.0.1 (README.md mục "Docker").
@@ -18,7 +19,7 @@ on:
       - "admin/**"
       - "Dockerfile"
       - ".dockerignore"
-      - "docker-compose.yml"
+      - "docker-compose*.yml"
       - ".github/workflows/game-server.yml"
   pull_request:
     branches: [main]
@@ -27,7 +28,7 @@ on:
       - "admin/**"
       - "Dockerfile"
       - ".dockerignore"
-      - "docker-compose.yml"
+      - "docker-compose*.yml"
       - ".github/workflows/game-server.yml"
   workflow_dispatch:
 
@@ -116,19 +117,18 @@ jobs:
         run: npm run build
 
   image:
-    name: "Image: ${{ matrix.name }}"
+    name: "Image: ${{ matrix.name }} (${{ matrix.target }})"
     needs: [backend, admin]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        # production: tag latest + sha-<7>; development (môi trường dev trên máy chủ): tag dev + dev-sha-<7>.
         include:
-          - name: ahlt-server
-            context: .
-            file: Dockerfile
-          - name: ahlt-admin
-            context: admin
-            file: admin/Dockerfile
+          - { name: ahlt-server, context: ., file: Dockerfile, target: production, latest: latest, prefix: "sha-" }
+          - { name: ahlt-admin, context: admin, file: admin/Dockerfile, target: production, latest: latest, prefix: "sha-" }
+          - { name: ahlt-server, context: ., file: Dockerfile, target: development, latest: dev, prefix: "dev-sha-" }
+          - { name: ahlt-admin, context: admin, file: admin/Dockerfile, target: development, latest: dev, prefix: "dev-sha-" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
@@ -167,25 +167,26 @@ jobs:
         with:
           images: ${{ steps.mode.outputs.image }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=short
+            type=raw,value=${{ matrix.latest }},enable={{is_default_branch}}
+            type=sha,format=short,prefix=${{ matrix.prefix }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
           push: ${{ steps.mode.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          cache-from: type=gha,scope=${{ matrix.name }}-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}-${{ matrix.target }}
 
       - name: Summary
         if: steps.mode.outputs.push == 'true'
         run: |
           {
-            echo "### ${{ matrix.name }}"
+            echo "### ${{ matrix.name }} (${{ matrix.target }})"
             echo '```'
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'

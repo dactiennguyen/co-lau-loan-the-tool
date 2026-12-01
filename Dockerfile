@@ -1,31 +1,49 @@
 # syntax=docker/dockerfile:1.7
 # Image ahlt-server: game-server (cổng game TCP 7777 + API quản trị 7780). Trang quản trị là image riêng ahlt-admin
-# (admin/Dockerfile). Build ở gốc repo:  docker build -t ahlt-server .
-# Thường dùng qua docker-compose.yml cạnh file này (game-server/README.md, mục "Docker").
+# (admin/Dockerfile). Build ở gốc repo, hai target (game-server/README.md, mục "Docker"):
+#   docker build --target development -t ahlt-server:dev .   bản debug, biên dịch nhanh, có RUST_BACKTRACE
+#   docker build --target production  -t ahlt-server .       bản release (mặc định, CI đẩy bản này lên Docker Hub)
+# Thường dùng qua docker compose với .env.development / .env.production.
 
-FROM rust:1.90-slim-bookworm AS server
+FROM rust:1.90-slim-bookworm AS build-development
 WORKDIR /src/game-server
 COPY game-server/ ./
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/src/game-server/target \
+    --mount=type=cache,target=/src/game-server/target,id=game-server-target-dev \
+    cargo build --locked -p game-bin \
+    && cp target/debug/game-server /usr/local/bin/game-server
+
+FROM rust:1.90-slim-bookworm AS build-production
+WORKDIR /src/game-server
+COPY game-server/ ./
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/src/game-server/target,id=game-server-target-release \
     cargo build --release --locked -p game-bin \
     && cp target/release/game-server /usr/local/bin/game-server
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim AS runtime
 RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin game
 WORKDIR /app
-COPY --from=server /usr/local/bin/game-server /usr/local/bin/game-server
 COPY game-server/data ./data
-# Trong container nghe 0.0.0.0 (GAME_BIND_ANY=1); compose chỉ mở cổng ra 127.0.0.1 của máy vì chưa có TLS.
-# Cổng API quản trị chỉ mở khi đặt GAME_ADMIN_ADDR (compose đặt sẵn); database chưa có tài khoản quản trị thì cần
-# GAME_ADMIN_USER + GAME_ADMIN_PASSWORD để tạo tài khoản đầu tiên.
+# Trong container nghe 0.0.0.0 (GAME_BIND_ANY=1); compose quyết định cổng mở ra đâu.
+# Cổng API quản trị chỉ mở khi đặt GAME_ADMIN_ADDR (compose đặt sẵn).
 ENV GAME_SERVER_ADDR=0.0.0.0:7777 \
     GAME_DATA=/app/data/world.toml \
     GAME_MAPS=/app/data/maps \
     GAME_BIND_ANY=1
-USER game
 EXPOSE 7777 7780
 # Server dừng gọn khi nhận Ctrl+C (SIGINT).
 STOPSIGNAL SIGINT
 CMD ["game-server"]
+
+FROM runtime AS development
+COPY --from=build-development /usr/local/bin/game-server /usr/local/bin/game-server
+ENV RUST_BACKTRACE=1
+USER game
+
+# Target cuối là mặc định: `docker build .` ra bản production.
+FROM runtime AS production
+COPY --from=build-production /usr/local/bin/game-server /usr/local/bin/game-server
+USER game

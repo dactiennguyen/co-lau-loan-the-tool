@@ -10,67 +10,92 @@ Có: tài khoản và nhân vật, thế giới thật của game gốc (13 bả
 
 Rust nằm ở `/Volumes/D/dev` (biến môi trường trong `~/.zshenv`). Mọi lệnh chạy trong `game-server/`.
 
-### PostgreSQL (Docker)
+### Docker: development và production
 
-`Dockerfile` và `docker-compose.yml` nằm ở **gốc repo**; lệnh `docker compose` chạy ở gốc repo, đọc `.env` ở gốc repo.
+`Dockerfile` (image `ahlt-server`), `docker-compose.yml`, `docker-compose.production.yml` nằm ở **gốc repo**,
+`admin/Dockerfile` (image `ahlt-admin`) trong `admin/`. Lệnh `docker compose` chạy ở gốc repo với file env của môi
+trường; mẫu là `.env.development.example`, `.env.production.example` (chép bỏ đuôi `.example`, không lên git).
 
-```sh
-# ở gốc repo: thêm các biến POSTGRES_* (và GAME_* nếu chạy cả server) vào .env, mẫu ở .env.example
-docker compose up -d postgres # chỉ container game-server-postgres, 127.0.0.1:5434
-# trong game-server/: DATABASE_URL cho cargo run / cargo test, cùng mật khẩu
-cp .env.example .env
+| | development (máy mình) | production (máy chủ) |
+|---|---|---|
+| Lệnh | `docker compose --env-file .env.development up -d --build` | `docker compose --env-file .env.production pull` rồi `... up -d` |
+| File compose | `docker-compose.yml` | thêm `docker-compose.production.yml` (`COMPOSE_FILE` trong `.env.production`) |
+| `ahlt-server` | build tại chỗ, target `development`: bản debug, `RUST_BACKTRACE=1` | image Docker Hub (`SERVER_IMAGE`), target `production`: bản release |
+| `ahlt-admin` | build tại chỗ, target `development`: vite dev server (5180); `up --watch` chép `admin/src` vào nên sửa là trang tự tải lại | image Docker Hub (`ADMIN_IMAGE`), target `production`: nginx (8080) |
+| Cổng game | `127.0.0.1:GAME_PORT` | `GAME_BIND_IP:GAME_PORT` (mặc định 127.0.0.1; 0.0.0.0 cho người chơi từ Internet, chưa có TLS) |
+| Trang quản trị | `http://127.0.0.1:GAME_ADMIN_PORT` | như vậy nhưng trên máy chủ: `ssh -L 7780:127.0.0.1:7780 <máy chủ>` |
+| PostgreSQL | mở `127.0.0.1:POSTGRES_PORT` (5434) cho `cargo run` / `cargo test` | không mở ra ngoài |
+| Swagger | bật | tắt (`GAME_ADMIN_SWAGGER=0`) |
+| Giới hạn theo IP | tắt (`0`): mọi kết nối từ máy vào container cùng IP cổng Docker | bật (8 kết nối, 3 đăng ký/giờ): từ ngoài vào Docker giữ IP thật |
+| Khởi động lại | `unless-stopped` | `always`, log xoay vòng 20 MB × 5 |
+
+Hai môi trường trên cùng một máy chủ: mỗi môi trường một thư mục, file env đặt tên `.env` trong thư mục đó (compose tự
+đọc, không cần `--env-file`), `COMPOSE_PROJECT_NAME` / `CONTAINER_PREFIX` và cổng khác nhau nên project, mạng, volume
+(database) và container tách hẳn:
+
+```text
+/opt/ahlt/production/   docker-compose.yml, docker-compose.production.yml, .env (từ .env.production.example;
+                        COMPOSE_PROJECT_NAME=ahlt-prod, image :latest, cổng 7777 / 7780)
+/opt/ahlt/development/  docker-compose.yml, .env (từ .env.development.example, bỏ # các dòng máy chủ;
+                        COMPOSE_PROJECT_NAME=ahlt-dev, image :dev, cổng 17777 / 17780 / Postgres 15434)
 ```
 
-Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác. Server tự chạy migration (`crates/storage/migrations/`) lúc khởi động. Dừng: `docker compose stop`; xoá cả dữ liệu: `docker compose down -v`. Tên project compose là `game-server` (`name:` trong file), nên container và volume giữ tên cũ từ hồi file compose còn ở `game-server/`.
+Cập nhật một môi trường: vào thư mục đó, `docker compose pull && docker compose up -d` (development thêm `--no-build`).
+Máy chủ là `linux/amd64`: CI build trên runner amd64 nên image CI chạy được trên máy chủ. Build tay trên Mac chip Apple
+thì phải `docker buildx build --platform linux/amd64,linux/arm64 … --push`; build thường chỉ ra arm64, máy chủ không chạy
+được. CI đẩy lên tag nào thì bản tay cùng tag bị thay.
 
-### Docker: server + trang quản trị
-
-Chạy cả PostgreSQL, game-server và trang quản trị bằng một lệnh, không cần Rust hay Node trên máy (ở gốc repo):
+Chỉ PostgreSQL cho `cargo run` / `cargo test`:
 
 ```sh
-# .env ở gốc repo cần POSTGRES_PASSWORD, lần đầu thêm GAME_ADMIN_USER + GAME_ADMIN_PASSWORD (mẫu ở .env.example)
-docker compose up -d --build  # lần đầu build lâu (Rust release + admin/); lần sau dùng cache
-docker compose logs -f game-server
+cp .env.development.example .env.development       # ở gốc repo, đổi POSTGRES_PASSWORD; GAME_ADMIN_USER/PASSWORD
+docker compose --env-file .env.development up -d postgres
+cp game-server/.env.example game-server/.env        # DATABASE_URL cùng mật khẩu
 ```
 
-- Biến trong `.env` ở gốc repo (mẫu `.env.example`):
+Cổng 5434 vì 5432, 5433 trên máy này đã có Postgres của project khác. Server tự chạy migration
+(`crates/storage/migrations/`) lúc khởi động. Dừng: `docker compose --env-file .env.development stop`; xoá cả dữ liệu:
+thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), nên container `game-server-postgres` và volume
+`game-server_game-server-pg` giữ tên cũ.
 
-  | Biến | Mặc định | |
+- Biến (mẫu ghi giải thích từng dòng):
+
+  | Biến | Mặc định dev / prod | |
   |---|---|---|
   | `GAME_PORT` | `7777` | cổng TCP của game (client kết nối vào) |
-  | `GAME_ADMIN_PORT` | `7780` | cổng API quản trị và trang quản trị `http://127.0.0.1:7780`, Swagger `/swagger/` |
-  | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi `.env` |
-  | `POSTGRES_PORT` | `5434` | cổng PostgreSQL mở ra máy |
+  | `GAME_BIND_IP` | — / `127.0.0.1` | chỉ production: địa chỉ mở cổng game |
+  | `GAME_ADMIN_PORT` | `7780` | trang quản trị; `/api/`, `/swagger` chuyển sang API quản trị của server |
+  | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi file env |
+  | `SERVER_IMAGE`, `ADMIN_IMAGE` | `ahlt-server:dev`, `ahlt-admin:dev` / (bắt buộc) | production: `<user Docker Hub>/ahlt-server:latest` (hay `:sha-<7 ký tự>` để ghim) |
+  | `POSTGRES_PORT` | `5434` / — | chỉ dev mở ra máy |
   | `POSTGRES_USER`, `POSTGRES_DB` | `game`, `game` | chỉ có tác dụng khi volume còn trống (lần đầu tạo) |
-  | `POSTGRES_PASSWORD` | (bắt buộc) | |
-  | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` | chuyển vào container (mục "Biến môi trường") |
+  | `POSTGRES_PASSWORD` | (bắt buộc) | production dùng mật khẩu khác dev |
+  | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` / `0`, `60`, `8`, `3` | chuyển vào container (mục "Biến môi trường") |
 
-  `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp: `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
-- Hai image:
-  - `ahlt-server` (`Dockerfile` ở gốc repo; `.dockerignore` chỉ gửi `game-server/`): Rust build `game-server` bản release, chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777 mở ra máy; cổng API quản trị 7780 chỉ trong mạng của compose.
-  - `ahlt-admin` (`admin/Dockerfile`): Node build `admin/dist`, phát bằng nginx (không root, cổng 8080, mở ra máy ở `GAME_ADMIN_PORT`); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
-- Dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
-- Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose chỉ mở cổng ra `127.0.0.1` của máy vì chưa có TLS. Đừng đổi `ports` sang `0.0.0.0`.
-- Mọi kết nối từ máy vào container mang IP cổng Docker (không phải 127.0.0.1 nên không được miễn như khi `cargo run`), vì vậy compose đặt `GAME_CONNS_PER_IP=0`, `GAME_REGISTERS_PER_IP=0` (không giới hạn theo IP); tần suất gói vẫn giới hạn ([limits](docs/rules/limits.md)). Đổi trong `.env` nếu cần.
-- `docker compose stop` dừng (gửi SIGINT, server dừng gọn); sửa code thì `docker compose up -d --build game-server`. Tin của server gõ qua stdin không dùng được trong container.
+  `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp bản dev:
+  `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
+- Hai image, mỗi image hai target (target cuối, `production`, là mặc định của `docker build`):
+  - `ahlt-server` (`Dockerfile`; `.dockerignore` chỉ gửi `game-server/`): `development` build debug, `production` build release; chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777; cổng API quản trị 7780 chỉ trong mạng của compose.
+  - `ahlt-admin` (`admin/Dockerfile`): `development` chạy `npm run dev` (vite, proxy theo `ADMIN_API_UPSTREAM`); `production` build `admin/dist` rồi phát bằng nginx (không root, 8080); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
+- Dev dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
+- Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose quyết định cổng mở ra đâu (dev luôn `127.0.0.1`).
+- `docker compose stop` dừng (gửi SIGINT, server dừng gọn); dev sửa code Rust thì `up -d --build game-server`. Tin của server gõ qua stdin không dùng được trong container.
 
 ### CI/CD
 
 Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) chạy khi push lên `main` hay mở pull
-request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`; chạy tay được.
+request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy tay được.
 
 | Job | Làm gì |
 |---|---|
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
-| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin`; trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`, tag `latest` và `sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
+| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin` (target `production`); trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`, tag `latest` và `sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
 
 Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
 settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`.
 
-Dùng image CI trên máy: đặt `SERVER_IMAGE=<user>/ahlt-server:latest`, `ADMIN_IMAGE=<user>/ahlt-admin:latest` trong `.env`
-ở gốc repo, rồi `docker compose pull && docker compose up -d --no-build`. Chưa có bước deploy lên máy chủ vì server chưa
-có TLS.
+Image CI dùng ở production (`.env.production`, mục Docker ở trên). Chưa có bước tự deploy lên máy chủ.
 
 ### Server
 

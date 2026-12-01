@@ -1,30 +1,33 @@
-# Backend của bản Unity chạy bằng Docker (game-server/README.md, mục "Docker"). Chạy ở gốc repo; biến đọc từ .env ở gốc
-# repo (không lên git, mẫu ở .env.example: POSTGRES_PASSWORD, GAME_ADMIN_USER, GAME_ADMIN_PASSWORD…).
-#   docker compose up -d postgres       chỉ PostgreSQL (cho `cargo run` / `cargo test` trong game-server/), cổng POSTGRES_PORT
-#   docker compose up -d --build        PostgreSQL + game-server (image ahlt-server, cổng TCP GAME_PORT) + trang quản trị
-#                                       (image ahlt-admin, GAME_ADMIN_PORT; chuyển /api sang API quản trị của server)
-# Mặc định: GAME_PORT 7777, GAME_ADMIN_PORT 7780 (http://127.0.0.1:7780), POSTGRES_PORT 5434, user/database game.
-# Dùng image CI trên Docker Hub thay vì build: SERVER_IMAGE=<user>/ahlt-server:latest, ADMIN_IMAGE=<user>/ahlt-admin:latest
-# rồi `docker compose pull && docker compose up -d --no-build`.
-# Mọi cổng chỉ mở trên 127.0.0.1 vì chưa có TLS (5432/5433 thường đã có Postgres của project khác).
+# Backend của bản Unity chạy bằng Docker (game-server/README.md, mục "Docker"). Chạy ở gốc repo. Hai môi trường:
+#   development  docker compose --env-file .env.development up -d --build      (thêm --watch: sửa admin/src là trang
+#                tự tải lại) build tại chỗ (target development: server bản debug, admin là vite dev server), Postgres
+#                mở ở 127.0.0.1:POSTGRES_PORT cho `cargo run` / `cargo test`, Swagger bật. Trên máy chủ: SERVER_IMAGE,
+#                ADMIN_IMAGE = image tag dev trên Docker Hub, `pull` rồi `up -d --no-build`.
+#   production   docker compose --env-file .env.production pull && docker compose --env-file .env.production up -d
+#                .env.production đặt COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml: dùng image Docker Hub
+#                (ahlt-server, ahlt-admin), Postgres không mở ra ngoài, Swagger tắt, giới hạn theo IP bật, restart always.
+# Mẫu biến: .env.development.example, .env.production.example (chép bỏ đuôi .example, không lên git).
+# Chỉ PostgreSQL cho dev: docker compose --env-file .env.development up -d postgres
 #
-# Tên project giữ là game-server (như khi file này còn ở game-server/): cùng container game-server-postgres và volume
-# game-server_game-server-pg, dữ liệu cũ vẫn dùng được.
+# Hai môi trường trên cùng một máy: mỗi file env đặt COMPOSE_PROJECT_NAME và CONTAINER_PREFIX khác nhau (project, mạng,
+# volume, tên container riêng) và cổng khác nhau. Không đặt thì project là game-server: cùng container
+# game-server-postgres và volume game-server_game-server-pg như trước.
 name: game-server
 
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: game-server-postgres
+    container_name: ${CONTAINER_PREFIX:-game-server}-postgres
     environment:
       # User và tên database chỉ áp dụng khi volume còn trống (lần đầu tạo); đổi sau đó thì phải xoá volume dữ liệu.
       POSTGRES_USER: ${POSTGRES_USER:-game}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong .env ở gốc repo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong file env}
       POSTGRES_DB: ${POSTGRES_DB:-game}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     volumes:
       - game-server-pg:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 2s
@@ -35,8 +38,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ${SERVER_IMAGE:-ahlt-server}
-    container_name: game-server
+      target: development
+    image: ${SERVER_IMAGE:-ahlt-server:dev}
+    container_name: ${CONTAINER_PREFIX:-game-server}
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,42 +54,53 @@ services:
       GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-1}
       GAME_LOG_DAYS: ${GAME_LOG_DAYS:-60}
       # Kết nối từ máy vào container mang IP cổng Docker, không phải 127.0.0.1, nên không được miễn như khi `cargo run`:
-      # mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.
+      # dev mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.
       GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-0}
       GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-0}
     # API quản trị (7780) chỉ trong mạng của compose: trình duyệt và script đi qua service admin.
     expose:
       - "7780"
     ports:
-      - "127.0.0.1:${GAME_PORT:-7777}:7777"
+      # GAME_BIND_IP: 127.0.0.1 (mặc định) chỉ máy này vào được; 0.0.0.0 mở ra mạng (chưa có TLS: mật khẩu đi dạng chữ
+      # thường).
+      - "${GAME_BIND_IP:-127.0.0.1}:${GAME_PORT:-7777}:7777"
     init: true
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7780"]
       interval: 5s
       timeout: 3s
-      retries: 12
+      retries: 24
       start_period: 10s
 
   admin:
     build:
       context: admin
       dockerfile: Dockerfile
-    image: ${ADMIN_IMAGE:-ahlt-admin}
-    container_name: game-server-admin
+      target: development
+    image: ${ADMIN_IMAGE:-ahlt-admin:dev}
+    container_name: ${CONTAINER_PREFIX:-game-server}-admin
     depends_on:
       game-server:
         condition: service_healthy
     environment:
       ADMIN_API_UPSTREAM: http://game-server:7780
+    # `up --watch` (chỉ trên máy có mã nguồn): sửa admin/src, admin/index.html thì chép vào container, vite tải lại trang;
+    # đổi package.json thì build lại image. Không có --watch (máy chủ) thì chạy đúng mã trong image.
+    develop:
+      watch:
+        - action: sync
+          path: ./admin/src
+          target: /app/src
+        - action: sync
+          path: ./admin/index.html
+          target: /app/index.html
+        - action: rebuild
+          path: ./admin/package.json
     ports:
-      - "127.0.0.1:${GAME_ADMIN_PORT:-7780}:8080"
+      # ADMIN_BIND_IP: 127.0.0.1 (mặc định); trên máy chủ vào bằng ssh -L <cổng>:127.0.0.1:<cổng> <máy chủ>.
+      - "${ADMIN_BIND_IP:-127.0.0.1}:${GAME_ADMIN_PORT:-7780}:5180"
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
 
 volumes:
   game-server-pg:
