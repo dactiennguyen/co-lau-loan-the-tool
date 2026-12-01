@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Battle;
@@ -19,11 +18,8 @@ namespace Games.UI.Screens
         readonly SheetView _rage, _shield, _ball;
         readonly RawImage[] _rageFront = new RawImage[F.Rage.Front.Length];
         readonly LegacyImages _slash;
-        readonly RectTransform _sparkRoot;
         readonly Image _shadow;
         readonly float _shadowH;
-        readonly List<(HitSpark spark, SheetView view)> _sparks = new List<(HitSpark, SheetView)>();
-        readonly System.Random _rng;
         readonly bool _right;
         int _rageTick = -1, _shieldTick = -1, _textTick = -1, _slashTick = -1;
         float _slashX, _slashY;
@@ -68,8 +64,6 @@ namespace Games.UI.Screens
                 Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH);
                 Motion.StateSet += state => _rig?.BattleState(state);
             }
-            _rng = new System.Random(side + 1);
-            _sparkRoot = Bu.Node(parent.parent, right ? "Opponent Sparks" : "Player Sparks");
             _ball = new SheetView(_group, "Ball", F.Ball.Sheet, F.Fx.SheetDivisor);
             RectTransform front = Bu.Node(_group, "Rage Front");
             Texture2D rage = Bu.Art != null ? Bu.Art.Picture(F.Fx.Rage) : null;
@@ -104,17 +98,6 @@ namespace Games.UI.Screens
 
         public void Attack(FighterView target, int hits, int flag, bool rage) =>
             Motion.Attack(target.Motion, hits - F.Spark.Trim, flag == F.Flags.Miss, flag == F.Flags.Block, flag == F.Flags.Heavy, rage, flag == F.Flags.Slash);
-
-        public void Struck(int hits, (float x, float y) hpBar)
-        {
-            float edge = hpBar.x + (_right ? -BattleLayoutSpec.Side.HpW : BattleLayoutSpec.Side.HpW) / 2f;
-            for (int i = 0; i < F.Spark.Count; i++)
-            {
-                var view = new SheetView(_sparkRoot, "Spark", F.Spark.Sheet, BattleViewSpec.SheetDivisor);
-                view.Hide();
-                _sparks.Add((HitSpark.Spawn(Mathf.RoundToInt(edge), Mathf.RoundToInt(hpBar.y), hits - F.Spark.Trim, _rng), view));
-            }
-        }
 
         public void Rehome(int x, int y)
         {
@@ -155,13 +138,6 @@ namespace Games.UI.Screens
         {
             Motion.Step();
             _rig?.DecorStep();
-            for (int i = _sparks.Count - 1; i >= 0; i--)
-            {
-                _sparks[i].spark.Step();
-                if (!_sparks[i].spark.Done) continue;
-                Object.Destroy(_sparks[i].view.Root.gameObject);
-                _sparks.RemoveAt(i);
-            }
             if (_rageTick >= 0) _rageTick++;
             if (_slashTick >= 0 && ++_slashTick >= F.SlashMark.Ticks.Length) _slashTick = -1;
             if (_shieldTick >= 0) _shieldTick++;
@@ -206,11 +182,6 @@ namespace Games.UI.Screens
                     bool flip = !_right ^ m.FacingAway;
                     _mob.Show(a, a.StepAt(m.Tick), flip);
                 }
-            }
-            foreach ((HitSpark spark, SheetView view) in _sparks)
-            {
-                if (spark.Visible) view.ShowTick(F.Spark.Action, spark.Frame, spark.X, spark.Y);
-                else view.Hide();
             }
             ShowRage(cx, fy);
             _shieldTick = ShowSheet(_shield, _shieldTick, 0, cx, fy);

@@ -407,6 +407,32 @@ Lớp:
   Hàm dựng `E = 33`. **Tick:** hết động tác → `F = 0`.
 - **Tấm 4003099:** động tác 0 hộp 584×584, neo 33, `[0,0,0,0,1,1,1,2,2,3,3,4,4,5,5,5]` (16 tick).
 
+### Chùm tia nội lực của 4003
+
+`a74` với 4003, cùng một lần chạy (lúc niệm, không trễ): `sqll.c(t, 10)` (0x14867c8) rồi `sqmx.c(t, 15, 16)` (0x14884b4), `t` = bên kia
+[bin-native + giả lập, 01/12]:
+
+1. `sqll.c(t, _)` (0x11f4084): duyệt cả 10 `k[i]` (tấm 9209 **động tác 2**, hàm dựng `a(sqdx, 2, …)`), bắn vào mọi chỗ trống (`y()` =
+   false; 4 tia còn sống → 6 tia mới). Gốc là **mép ruột thanh nội lực** `q[3·t + 1]` theo `sqce.n()` / `sqce.o()` (nội lực hiện tại /
+   tối đa). Nhánh chọn bằng `cmp q.h, q.w` (0x11f4a64, `b.le` 0x11f4a68). **Khung ngang** (`q.h ≤ q.w`) → `x0 = sqll.a33(q, t == 1, n, o)`,
+   tức `q.x + q.w·c/o` (bên 0) hoặc `q.x + q.w − q.w·c/o` (bên 1), `c = clamp(n, 0, o)`, `o = 0` → đầu rỗng; `y0 = q.y + q.h/2`.
+   **Khung dọc** (`q.h > q.w`) → `x0 = q.x + q.w/2`, `y0 = q.y + q.h − q.h·c/o` (0x11f5978 / 0x11f5980), không lật. Bố cục ngang
+   `sqll.c14(false)` cho `q[1]`, `q[4]` = 179 × 10 (giả lập 02/12, `captures/evidence-hb/h57/h5_burst.out`: ở 1068 × 500, nội lực
+   0 / 300 / 1000 trên 1000 → bên 0 `(135 / 188 / 314, 133)`, bên 1 `(933 / 880 / 754, 133)`), nên đi nhánh ngang. Bố cục dọc
+   `sqll.c14(true)` với chiều rộng thật (`N = false`) chạy thêm `sqll.a([IIII)V` 0x11d348c, biến thanh nội lực thành khung đứng 6 × 386
+   cạnh bàn, nên đi nhánh dọc (`captures/evidence-hb/h57-verify/`); remake chưa có bố cục dọc. Mỗi tia: `sqlc.a(x0, y0, x0 − 5 + rand(80), y0 + nextInt() % 100, 10)`
+   (chờ **10** là hằng, 0x11f6670), rồi `g(rand(10))`. Đối số thứ hai (10) không được đọc: hàm native chỉ nhận `x0`–`x2` (`env`, `this`,
+   bên), `w3` bị ghi trước khi đọc (`captures/evidence-hb/h57/sqll_c.dis`, `captures/evidence-hb/review/notes.md`).
+2. `sqmx.c(t, 15, 16)` = `sqmx.a(t, 15, 16, false)`: `d = t`, 15 tia động tác 1 ở thanh máu (chờ 10), rồi `g(16)`; `e = 15`, `aa`
+   sai nên người bên `t` trúng đòn ở tick 6 ([bộ đếm `sqll.e`](battle-fighters.md#bộ-đếm-sqlle-và-phản-ứng-của-bên-bị-đánh)).
+
+Chuyển động của tia động tác 2 là `sqlc.b_` như tia trúng đòn ([battle-fighters](battle-fighters.md#tia-trúng-đòn-commhsqlc)). Động tác 2
+của `9209.fx` có 6 bước (khung 9–14), bảng 13 tick `{0,0,1,1,2,2,3,3,4,4,5,5,5}`, lặp (`captures/evidence-hb/n2-fix/fx9209.out`).
+
+Remake (01/12): `SkillHitKind.Recoil` (`Count` = 0, vì đối số thứ hai không được đọc; không có hằng trong Specs) → `BattleStage.ManaBurst(t)` → `BattleStage.ManaSparks` (`SparkPool`, 10 chỗ, động tác 2, chờ
+`ManaSpark.Wait`), gốc `SidePanelView.ManaEdge` (= `HitSpark.Edge` = `a33`) theo nội lực mô hình đã áp lên khung. Rồi `Struck(t, 15, 16)`
+như mọi đòn. Test: `BattleLiveTests.Skill_4003_bursts_the_mana_pool_from_the_fill_end_then_15_hp_sparks_and_holds_the_target_16_ticks`.
+
 ### Vụ nổ phụ `sqke`
 
 - Tấm `9201 + v` (`v` ngoài 0…2 thành 0): 9201 lửa, 9202 sét (dùng ở 2005), 9203 băng. Không có tấm thì `mini_explosion_fire.png`,
@@ -482,14 +508,16 @@ Lớp:
 Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né, đỡ, niệm chú, thua): [battle-fighters.md](battle-fighters.md).
 
 - **`sqll.a(side, n, z)`** (0x11f743c): gán `aa = z`, đọc dữ liệu `sqce` của người đang đứng bên đó (`G[side][T[side]]`), cập nhật bộ
-  đếm `e, f, d` **của `sqll`** theo `n` (`d = side`), rồi rải tối đa 15 tia trúng đòn (`sqlc` trong `sqll.j[25]`): tấm **9209 động tác 1** (hộp 80×80, neo 0,
-  `{0,0,1,1,2,2,3,3,4,4,5,5,5}`), đặt trong hộp nhân vật (`q[side]`, chỉ số 1 + chỉ số 3 / 2) lệch x `rand(80)`, y `rand() % 100`, mỗi
-  tia chờ `rand(10)` (0x11fac88–0x11fb504). Rồi, **chỉ khi `z` đúng**, gọi `sqa.a(n, bool×5)` của
-  người **bên kia** (`a[1 − side]`: 0x11fdca0 / 0x11fde40), tức đòn lao tới; kỹ năng gọi với `z` sai nên không ai lao.
-  `sqll.k[10]` giữ tia động tác 2.
-  [bin-native]
-- **`sqll.g(n)`** (0x11f36a0): `l = (l == 0) ? n : (l < n ? (l + n)/2 : l)`. Mỗi tick (`sqll.a_30`, 0x11eaa18–0x11eb9c0), khi `l ≥ 1`,
-  chạy `sqoy.c()` cho các thanh V, W, X của mỗi bên rồi `l−−`. Tức `n` = số tick thanh máu/nội lực/sức mạnh được chạy. [bin-native]
+  đếm `e, f` theo `n`, ghi `d = side` (0x11f9354), rồi bắn tia trúng đòn vào **chỗ trống** của bể chung `sqll.j[25]` (`y()` = false),
+  **tối đa 15** (giả lập `captures/evidence-hb/n2-fix/struck_pool.out`: 5 chỗ bận → 15 tia ở chỗ 5…19; 12 bận → 13; 20 bận → 5).
+  Tấm **9209 động tác 1**. Gốc: `x0 = sqll.a33(q[3·side], side == 1, sqce.m(), sqce.l())` = **mép ruột thanh máu theo tỉ lệ máu**,
+  `y0 = q.y + q.h/2` (`struck_origin.out`; `z` không đổi gốc). Mỗi tia: đích `(x0 − 5 + rand(80), y0 + nextInt() % 100)`, chờ `n − 5`,
+  bước hình đầu `rand(10)`. Chi tiết và chuyển động: [battle-fighters](battle-fighters.md#tia-trúng-đòn-commhsqlc). Rồi, **chỉ khi `z`
+  đúng**, gọi `sqa.a(n, bool×5)` của người **bên kia** (`a[1 − side]`: 0x11fdca0 / 0x11fde40), tức đòn lao tới; kỹ năng gọi với `z` sai
+  nên không ai lao. `sqll.k[10]` giữ tia động tác 2 ([Chùm tia nội lực của 4003](#chùm-tia-nội-lực-của-4003)). [bin-native + giả lập]
+- **`sqll.g(n)`** (0x11f36a0): `l = (l == 0) ? n : (l < n ? (l + n) >> 1 : l)`. `l` là bộ đếm **giữ**: mỗi tick `sqll.a_` (0x11e6dc0),
+  bên `i == d` có `l ≥ 1` thì `l−−` và ba thanh V, W, X của bên đó **đứng yên**; bên kia vẫn chạy. Chi tiết:
+  [battle-screen](battle-screen.md#giữ-thanh-khi-bị-đánh-sqlld-sqlll). [bin-native + giả lập]
 - **Thanh `sqoy`**: `a(từ, tới, tối đa, c)` (0x173bd58) gán `e` = hiện tại, `f` = đích, `g` = tối đa, `d = true`. `c()` (0x173cd00)
   dời `e` về `f` mỗi tick (hằng 6 và 30/100 ở 0x173d594, 0x173d924–0x173d938), tới nơi thì `e = f`, `d = false`. Vẽ (`a5`,
   0x173f860) một ảnh lấp duy nhất: **không có thanh "bóng" trễ**. [bin-native]
@@ -570,7 +598,7 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 - 1004: ba hàng nổ ở `B − 10`, `B − 35`, `B − 60` (`sqnt.b_` 0x16b63e4), trước remake thấp hơn 20.
 - 1005/4005: nổ quanh `g` = x đích ± 10 (0x16bda0c, 0x16be470) kể cả khi lật; mỗi vụ nổ lấy lệch riêng `% 5`, `% 10` trên số có dấu.
 - Đòn trúng của kỹ năng (`SkillHitKind.Struck`) dùng tia `sqlc` của bên bị đánh với đếm của kỹ năng (cùng đường `sqmx.a(bên, n, t,
-  true)` như đòn kiếm). `Bars`, `Recoil` (4001, 4003) vẫn chưa áp: Còn mở (`sqll.g` 0x11f36a0, `sqll.c(side, 10)`).
+  true)` như đòn kiếm). `Bars`, `Recoil` (4001, 4003) vẫn chưa áp lúc đó; đã áp 01/12 (`BarHold`, [Chùm tia nội lực của 4003](#chùm-tia-nội-lực-của-4003)).
 - Test `BattleLiveTests.Every_learned_skill_plays_something_when_cast_in_tick_play`: 27/27 mã vẽ ra hình khi dùng trong chế độ tick.
 
 ## Remake cần dựng
@@ -602,8 +630,6 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 | Thứ tự vẽ tia lửa và đoạn sét của `sqny` | tia lửa đọc trước đoạn sét trong `a_4` | Remake vẽ tia lửa trước (`Open.ChainSparksFirst`) |
 | Neo của động tác nổ 1006 lấy từ `sqc.d` = 1006 (0x3EE: phải + giữa dọc), trông lạ | 0x149308c, 0x6de2b0 | Cần xem video: cột lửa 1006 nằm đâu so với mục tiêu |
 | `sqnu`/`sqoi` với `t = 4` (1005, 4005): sau luồng chưởng đầu có chạy lại và nổ thêm 6 vụ không | máy trạng thái 0x16bbd64; remake theo máy trạng thái: hết `t` thì động tác 1 lại, tới nơi ngay và nổ lần hai | Cần xem video: có đợt nổ thứ hai sau ~4 tick không |
-| `sqll.a(side, n, z)`: bước giảm của `sqll.e` và công thức gộp `e/f` (đã gỡ: `e, f, d` là trường của `sqll`; `e ≤ 6` và không trượt thì vẽ `blood_throw` = `sqll.g`; không lùi, không nháy đỏ, không rung: [battle-fighters](battle-fighters.md#bị-đánh)) | `a34` 0x11f808c…0x11f9354, `a_30` 0x11e8840 | Đọc tuyến tính hai đoạn đó |
-| `sqll.c(side, 10)` của 4003 | 0x11f4084, đọc tới 0x11f4f78 | Đọc tiếp |
 | Công thức bước của `sqoy.c()` | 0x173d5b8–0x173df00 | Đọc từng nhánh |
 | Chữ nổi sát thương của kỹ năng | chưa tới | Bắt đầu từ `sqmx.a(String, int, int, boolean)` và `sqeu` (`R[][]`) |
 | `sqef.a()` (ẩn) do ai gọi, khi nào xoá `sqjr.f` | | Tìm chỗ gọi |

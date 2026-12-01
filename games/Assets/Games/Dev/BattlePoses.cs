@@ -163,7 +163,7 @@ namespace Games.Dev
         public static void Attack(BattleScreen s, int side, int flag = 0, bool rage = false)
         {
             s.Stage.Fighter(side).Attack(s.Stage.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, flag, rage);
-            s.Stage.Fighter(1 - side).Struck(BattleFighterSpec.Flags.SwordHits, s.Stage.Panel(1 - side).HpBar);
+            s.Stage.Struck(1 - side, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
         }
 
         public static void Die(BattleScreen s, int side) => s.Stage.Fighter(side).Die();

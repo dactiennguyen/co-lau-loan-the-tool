@@ -36,7 +36,7 @@ namespace Games.Core.Specs
         public static class Flags
         {
             public const int Heavy = 1, Miss = 2, Slash = 3, Block = 4;
-            public const int SwordHits = 36;
+            public const int SwordHits = 36, SwordHold = 26;
         }
 
         // docs/app/battle-fighters.md#lớp-và-dữ-liệu
@@ -69,12 +69,24 @@ namespace Games.Core.Specs
         // docs/app/battle-fighters.md#tia-trúng-đòn-commhsqlc
         public static class Spark
         {
-            public const int Count = 15, Sheet = 9209, Action = 1;
+            public const int Count = 15, Pool = 25, Sheet = 9209, Action = 1;
             public const int Trim = 5;
             public const int StartTicks = 10;
             public const int BackX = 5, SpreadX = 80, SpreadY = 100;
             public const int GlideX = 4, GlideY = 8, Jitter = 2;
-            public const int Land = 4, Fall = 5, Floor = 40;
+            public const int DriftX = 20, Floor = 40, FallSpread = 100, FallX = 14, FallY = 10;
+        }
+
+        // docs/app/battle-fighters.md#bộ-đếm-sqlle-và-phản-ứng-của-bên-bị-đánh
+        public static class React
+        {
+            public const int At = 9, QueueMin = 5;
+        }
+
+        // docs/app/battle-skills.md#chùm-tia-nội-lực-của-4003
+        public static class ManaSpark
+        {
+            public const int Pool = 10, Action = 2, Wait = 10;
         }
 
         // docs/app/battle-fighters.md#vết-chém-sqee

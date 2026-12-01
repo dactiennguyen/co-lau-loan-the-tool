@@ -27,6 +27,10 @@ namespace Games.UI.Screens
         public readonly SkillCaster Skills;
         public readonly EndBannerView End;
         public readonly RectTransform Root;
+        public readonly BarHold Hold = new BarHold();
+        public readonly HitCount Count = new HitCount();
+        public int MoveFlag;
+        public readonly SparkPool Sparks, ManaSparks;
 
         public BattleStage(RectTransform root, BattleStart start, CharacterRecord look, CharacterOptionSet options, int width, int height, int scalePercent,
             System.Random rng, float safeInset = 0)
@@ -51,6 +55,8 @@ namespace Games.UI.Screens
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options);
             _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options);
+            Sparks = new SparkPool(root, "Hit Sparks", BattleFighterSpec.Spark.Pool, BattleFighterSpec.Spark.Action, rng);
+            ManaSparks = new SparkPool(root, "Mana Sparks", BattleFighterSpec.ManaSpark.Pool, BattleFighterSpec.ManaSpark.Action, rng);
             RectTransform icons = Bu.Node(root, "Buff Icons");
             Notice = new TurnBannerView(root, "Notice");
             TurnBanner = new TurnBannerView(root, "Turn Banner");
@@ -127,24 +133,44 @@ namespace Games.UI.Screens
             };
         }
 
+        public void Struck(int side, int hits, int ticks, bool rush = false)
+        {
+            Count.Struck(hits, rush);
+            Sparks.Spawn(_panels[side].HpEdge, hits - BattleFighterSpec.Spark.Trim, BattleFighterSpec.Spark.Count);
+            Hold.Struck(side, ticks);
+        }
+
+        public int ManaBurst(int side) => ManaSparks.Spawn(_panels[side].ManaEdge, BattleFighterSpec.ManaSpark.Wait, BattleFighterSpec.ManaSpark.Pool);
+
         public void Step()
         {
             Board.Step();
-            foreach (SidePanelView p in _panels) p.Step();
-            foreach (FighterView f in _fighters) f.Step();
-            if (_fighters[1].Leading) _fighters[1].ToFront();
-            else _fighters[0].ToFront();
             Effects.Step();
             Skills.Step();
+            foreach (FighterView f in _fighters) f.Step();
+            if (Count.Step()) React(_fighters[Hold.Side].Motion);
+            if (_fighters[1].Leading) _fighters[1].ToFront();
+            else _fighters[0].ToFront();
+            for (int side = 0; side < _panels.Length; side++)
+                if (!Hold.Consume(side)) _panels[side].Step();
+            Sparks.Step();
+            ManaSparks.Step();
             TurnBanner.Step();
             Notice.Step();
             End.Step();
+        }
+
+        void React(FighterMotion struck)
+        {
+            if (struck.State != BattleFighterSpec.Hurt) struck.Hit(MoveFlag == BattleFighterSpec.Flags.Miss, MoveFlag == BattleFighterSpec.Flags.Block);
         }
 
         public void Present(float alpha)
         {
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
+            Sparks.Present();
+            ManaSparks.Present();
             Effects.Present();
             Skills.Present();
             TurnBanner.Present(alpha);

@@ -61,7 +61,7 @@ tài liệu cũ. Chỗ đứng 1068 × 500, u = 48: người chơi hộp (232, 3
 | Hộp quái | rộng = động tác đứng × 0,5 | `sqfa.b_` (0xc307d0) đặt `C, D` = hộp động tác / `sqdx.c`; giả lập `c` = 2: Gà Điên 117 × 71 mọi động tác, Sơn Tặc 83 × 80 (động tác 1: 129 × 90) | đúng ở bậc 2 (hộp đổi theo động tác chưa làm, Còn mở) |
 | Chỗ đứng | `BattleGeometry.Spot` | `sqll.layout8` (0x11bb1b4) giả lập: 1068 × 500, u 48 → q[6..11] = (282, 252, **232**, 820, 850, **860**; y 420); 984 → (240, 210, 190, 778, 808, 818); bậc 3 → không cộng −60/+32 | khớp, không sửa |
 | Tỉ lệ `O[bên]` | `BattleViewSpec.Open.FighterScale = 1` | `sqll.b9` (0x11be338) = `o.sqo.a(IF)F`(phần trăm "Nhân vật", giới hạn từ `o.sqo.a(IIIIIIZZ)F` theo hộp): giả lập 50/100/150/200 % → 0,5/1/1,5/2 (giới hạn ≈ 3,2); mặc định 100 % → 1 | không sửa (thuộc BattleViewSpec) |
-| Tia trúng đòn | không có khi ăn kiếm | 15 `sqlc` ở **đầu trong của thanh máu** bên bị đánh, xem [Tia trúng đòn](#tia-trúng-đòn-commhsqlc) | `HitSpark` + `FighterView.Struck` |
+| Tia trúng đòn | không có khi ăn kiếm | tối đa 15 `sqlc` từ bể chung 25, gốc ở **mép ruột thanh máu theo tỉ lệ máu** bên bị đánh, xem [Tia trúng đòn](#tia-trúng-đòn-commhsqlc) | `HitSpark` + `SparkPool` (`BattleStage.Sparks`) |
 | Bóng dưới chân | không vẽ | `sqcg.a` (0x9477d4): ảnh `sqh.G` = "99099", rộng 26, tâm `x + w/2`, đỉnh `đáy − 2`, neo 17; không nảy khi nhảy về | vẽ `characters/99099.png` rộng 26 |
 | `blood_throw` | không vẽ | đọc `getWidth/getHeight` (0x11de814, 0x11deba0) nhưng giả lập `a_27` với `e` = 1…10, `d` = 0/1 không thấy lời vẽ nào | Còn mở |
 
@@ -69,19 +69,38 @@ tài liệu cũ. Chỗ đứng 1068 × 500, u = 48: người chơi hộp (232, 3
 
 `sqll.a34(bên bị đánh, n, z)` (0x11f743c), giả lập:
 
-- `e = n` (đã có số cũ thì `e` giữ số nhỏ, `f` = phần dư, chạy nối tiếp); `sqll.a_30` (0x11e6dc0) trừ `e` 1 mỗi tick, hết thì `e = f`,
-  `f = 0`.
-- 15 tia `j[k]` (tấm `9209`, động tác 1): gốc `x = sqll.a(q, z, sqcc.t, sqcc.s)` (0x11f6d34: `s > 0` → bên 0 đầu phải, bên 1 đầu
-  trái của hộp; `s = 0` → ngược lại), `y = q.y + q.h/2`, với `q` = `q[0]` / `q[3]` = **hộp thanh máu** của khung bên bị đánh (`sqll.a17`
-  0x11d37ac đặt `q[0]` = (khung.x + 15, khung.y + 32, 177, …), bên phải lật bằng `o.sqb.a`). Đích `(x − 5 + rand(80), y + nextInt() % 100)`
-  (`sqtf.a()` = `Random.nextInt()` 0x1966200, có dấu). `sqlc.a(x, y, đíchX, đíchY, n − 5)` rồi `g(rand(10))` (`sqfa.g` 0xc2f0a0 đặt bước
-  `o`).
-- `sqlc.b_3` (0x11045d0), giả lập: chờ `n − 5` tick, ẩn (`a_4` 0x1108ef0 không vẽ khi còn chờ); tick chờ về 0 thì hiện, rồi mỗi tick dời
-  `|Δx|/4` và `|Δy|/8` (tối thiểu 1) cộng `sqtf.a(2)` mỗi trục; tới đích thì `y = đích + 4`, rơi 5, 6, 7… mỗi tick, tới `đích + 40` thì
-  ẩn. **Bước hình có tiến**: `sqll.a_30` (0x11edf18) gọi `j[i].a_()` = `sqfa.a_()` (0xc31af4) mỗi tick, kể cả lúc còn chờ, nên `o` đi
-  từ bước `rand(10)` ban đầu qua hết bảng 13 tick của động tác 1 rồi **lặp** (cờ lặp 1; giả lập `lc_adv.py`: `o` 3 → 12 → 0 → …). Bản cũ
-  ghi "đứng yên" vì chỉ đọc `b_3` (sửa 30/11). Remake: `HitSpark.Frame` tăng mỗi `Step`, `SheetView.ShowTick` lặp bảng.
-- `sqcc.s`, `sqcc.t`: hai số của bên bị đánh (giả lập với 60/100); nghĩa chưa gỡ, remake luôn lấy đầu trong.
+- `e`, `f`, `aa`: xem [Bộ đếm `sqll.e`](#bộ-đếm-sqlle-và-phản-ứng-của-bên-bị-đánh) (`e` giữ số nhỏ, `f` = phần dư khi dư hơn 5).
+  `d = bên` (0x11f9354), dùng cho [giữ thanh](battle-screen.md#giữ-thanh-khi-bị-đánh-sqlld-sqlll) và cho người phản ứng `a[d]`.
+- Bể `j` = 25 `sqlc` (tấm `9209`, động tác 1) **chung cho cả hai bên** (hàm dựng `sqll`, jadx `sqll.java:284`). `a34` bắn vào chỗ
+  trống (`y()` = false), tối đa 15 (`captures/evidence-hb/n2-fix/struck_pool.out`: 0 / 5 / 12 / 20 / 25 chỗ bận → 15 / 15 / 13 / 5 / 0
+  tia mới).
+- Gốc `x0 = sqll.a33(q, bên == 1, sqce.m(), sqce.l())` (0x11f6d34), `y0 = q.y + q.h/2`, `q` = `q[3·bên]` = **hộp thanh máu** (`sqll.a17`
+  0x11d37ac: (khung.x + 15, khung.y + 32, 177, …), bên phải lật bằng `o.sqb.a`). `sqce.m()` = `sqcc.t` = máu hiện tại, `sqce.l()` =
+  `sqcc.s` = máu tối đa (cùng cặp `sqll.a37` đưa vào `sqoy.a` của thanh máu). `a33`: `c = clamp(hiện, 0, tối đa)`,
+  `w = q.w·c/tối đa` (tối đa 0 → `w = 0`; nhân, chia **32 bit**: `mul w8, w22, w8` 0x11f7180, `sdiv w8, w8, w21` 0x11f7184,
+  `captures/evidence-hb/review/a33_mul.dis`, nên `HitSpark.Edge` giữ phép `int`, tràn như game khi máu tối đa trên ~12 triệu); bên 0 `q.x + w`,
+  bên 1 `q.x + q.w − w`. Tức **mép ruột thanh máu**; chỉ trùng đầu ngoài khi máu
+  đầy. Giả lập (`struck_origin.out`, `a33.out`): bên 1, 250/1000 → 4133 = 4000 + 177 − 44; bên 0, 600/1000 → 1106; `z` của `a34` không
+  đổi gốc.
+- Mỗi tia: đích `(x0 − 5 + rand(80), y0 + nextInt() % 100)` (`sqtf.a()` = `Random.nextInt()` 0x1966200, có dấu), `sqlc.a(x0, y0, đíchX,
+  đíchY, n − 5)` rồi `g(rand(10))` (`sqfa.g` 0xc2f0a0 đặt bước `o`).
+- `sqlc.b_` (0x11045d0), giả lập từng tick (`fall.py` → `fall_*.out`):
+  - **chờ**: `b−−`, không dời, ẩn (`a_4` 0x1108ef0 không vẽ khi còn chờ); tick `b` về 0 thì hiện, chưa dời;
+  - **bay**: mỗi tick `r = max(1, |p − A|/4) + rand(2)`, `s = max(1, |q − B|/8) + rand(2)` (gọi `rand(2)` cả khi đã tới trục đó), rồi
+    `sqlc.c(p, q, r, s)` dời `A`, `B` tối đa `r`, `s` và kẹp ở đích (0xc63410 → `g` 0xc63c8c, `h` 0xc64cb4); tới khi **cả hai** trục tới;
+  - **tick tới nơi**, ngay trong tick đó: `p = A + rand(20)`, `q = B + 40 + rand(100)` (`add w8, w8, 0x28` ở 0x11073f4, `mov w9, 0x64` ở
+    0x11073ec, `rand(100)` ở 0x11074cc, cộng ở 0x11074f8), `r = max(1, |p − A|/14) + rand(2)`, `s = max(1, |q − B|/10) + rand(2)`,
+    `sqlc.a = 1`, rồi **dời thêm một lần**;
+  - **rơi**: mỗi tick `r++`, `s++` (không gọi `rand`), rồi dời; tick tới `(p, q)` thì `F = 0` (tắt, không vẽ).
+  - Ví dụ (602, 645) → (640, 690), chờ 10: mọi `rand` = 0 → T34 (640, 694), rơi 699, 705, 712, 720, 729, tắt T40 ở 730;
+    `rand(2)` = 1, `rand(20)` = 7, `rand(100)` = 33 → T25 (642, 698) đích (647, 763), tắt T31.
+- **Bước hình có tiến**: `sqll.a_30` (0x11edf18) gọi `j[i].a_()` = `sqfa.a_()` (0xc31af4) mỗi tick, kể cả lúc còn chờ, nên `o` đi từ bước
+  `rand(10)` ban đầu qua hết bảng 13 tick của động tác 1 rồi **lặp** (cờ lặp 1; giả lập `lc_adv.py`: `o` 3 → 12 → 0 → …).
+- Remake (01/12): `HitSpark` theo đúng `b_` ở trên (`BattleFighterSpec.Spark`: `DriftX` 20, `Floor` 40, `FallSpread` 100, `FallX` 14,
+  `FallY` 10); bể chung `BattleStage.Sparks` (`SparkPool`, 25 chỗ, tối đa `Count` = 15 mỗi đòn); gốc `SidePanelView.HpEdge`
+  (`HitSpark.Edge` = `a33`) theo máu mô hình đã áp lên khung. Tia chạy trong pha `sqll.a_` của `BattleStage.Step`, sau `Skills.Step`.
+  Bản trước: gốc luôn ở đầu ngoài thanh máu, mỗi bên một danh sách không giới hạn, rơi thẳng `đích + 4` rồi 5, 6, 7… tới `đích + 40`
+  (chỉ đúng khi mọi `rand` = 0).
 
 ### Bóng dưới chân (`com.mh.sqcg`)
 
@@ -402,8 +421,33 @@ Lùi né của `sqeb`: 10 đơn vị với bước 5, 3, 1, 1 (bốn tick, độ
 đơn vị với bước 7, 5, 3 (ba tick) rồi 7/tick (ba tick). Chữ ảnh `sqnn`: sống 10 tick, bay lên 1 đơn vị mỗi tick
 ([battle-screen](battle-screen.md#chữ-nổi-sát-thương-hồi-máu)).
 
-Cùng lúc ra đòn (không phải lúc va chạm) bên bị đánh đã có tia `9209` và bộ đếm `sqll.e`; `blood_throw` vẽ khi `e ≤ 6`. `sqll.e` giảm
-trong `sqll.a_30` (0x11e8840); bước giảm: Còn mở.
+Cùng lúc ra đòn (không phải lúc va chạm) bên bị đánh đã có tia `9209` và bộ đếm `sqll.e`; `blood_throw` vẽ khi `e ≤ 6`.
+
+### Bộ đếm `sqll.e` và phản ứng của bên bị đánh
+
+Giả lập 02/12 (`captures/evidence-hb/h57/`, mã máy thật, người là bản ghi lời gọi) [bin-native]:
+
+- **Ghi** (`sqll.a34` = `sqll.a(bên, n, z)`, 0x11f743c; `a34_grid.out`, 239 dòng): `aa = z`; `e ≤ 0` (0x11f813c) → `e = n`, `f = 0`;
+  `e > n` → `f = e − n`, `e = n`; còn lại `f = n − e` nếu `n − e > 5` (`cmp w8, 5` 0x11f8fd0), không thì `f = 0`. `f` cũ bị ghi đè.
+- **Đếm** (`sqll.a_30` 0x11e6dc0, **sau** `H[k].a_()` và `I[k].a_()` của các người, trước cổng giữ thanh): `e ≥ 1` (0x11e8364) → `e−−`;
+  rồi `e == 9` (0x11e8d3c) mà `aa` sai (0x11e9088) và `a[d].e() ≠ 3` (0x11ee92c; `sqeb.e()` = trạng thái `r`, tức chưa ở trạng thái trúng
+  đòn) → **`a[d].a(jr.a, jr.h)`** = phản ứng bị đánh như ở bảng trên (thường là `b(3)`; trượt thì lùi né, đỡ thì khiên). Về 0 thì
+  `f > 0` → `aa = true`, `e = f`; không thì `aa = false`, `e = 0`; rồi `f = 0` (`e_probe_f.out`). Phần nối `f` vì thế không phản ứng lần
+  hai.
+- Ví dụ (`react_e2e.out`): `a34(1, 15, false)` → phản ứng ở tick 6 (`e` 10 → 9); `a34(0, 32, false)` → tick 23; `a34(1, 36, true)` (ăn
+  kiếm) → không bao giờ (người kia lao tới, va chạm của nó gọi phản ứng); `n < 10` thì `e` không đi qua 9 nên không phản ứng.
+- Vậy đòn kỹ năng thường (`sqmx.c` = `z` sai, "không ai lao") vẫn làm bên bị đánh trúng đòn, `n − 9` tick sau lúc ra đòn.
+- **Người đã thua vẫn phản ứng** (giả lập 02/12, `captures/evidence-hb/review/react_dead.py`): cổng ở 0x11ee92c chỉ bỏ trạng thái 3
+  (`e_probe_r.out`: `e()` = 4 vẫn gọi `a(ZZ)`). `sqeb.a(ZZ)` (`a2` 0xb44a5c) không đọc `r`: mọi `r` 0–6, kể cả 4, đều `b(3)` (trúng),
+  `b(7)` (trượt) hoặc `j()` (đỡ) như nhau (`react_dead_sqeb.out`). `sqed.a(ZZ)` (`a11` 0xb77a18) với `r` = 4 chỉ xét số động tác của tấm
+  (`s.s().length` = 5 > 3) rồi `b(3)` (`react_dead_sqed.out`). Vậy nếu phản ứng tới sau `sqll.h` thì người thua cũng trúng đòn rồi đứng
+  lại; remake giữ đúng như thế (`BattleStage.React` chỉ bỏ `Hurt`). Lúc gọi `Die()` so với tick phản ứng phụ thuộc người gọi `sqll.h`,
+  vẫn Còn mở (B15).
+
+Remake (02/12): `Core/Battle/HitCount.cs` (`Left` = `e`, `Queued` = `f`, `Rush` = `aa`) ở `BattleStage.Count`; `BattleStage.Struck(bên, n,
+m, rush)` gọi `Count.Struck(n, rush)` (ăn kiếm và đòn lao của kiếm kỹ năng `rush = true`); `BattleStage.Step` chạy người rồi
+`Count.Step()`, đúng lúc thì `FighterMotion.Hit(cờ = trượt, cờ = đỡ)` cho người bên `Hold.Side` nếu chưa ở `Hurt`. Cờ là `MoveFlag`,
+cờ của gói đòn mới nhất (`sqnc.a8` ghi lại `sqjr` ở mọi gói). Hằng `BattleFighterSpec.React` (`At = 9`, `QueueMin = 5`).
 
 **Không có**: dời nhân vật khi trúng đòn (ngoài lùi né khi trượt), nháy đỏ, đổi màu, rung, chậm. `sqeb.a_13` và `sqll.a11` không có
 `setColor`; ma trận duy nhất là phép phóng `O[bên]` [bin-native].
@@ -543,8 +587,6 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, r
 | Chiều cao bóng (code ghi 26 × 4, file 77 × 17) | đo `s0.png` ≈ 6 đơn vị | Đọc `sqj.b` (vẽ ảnh tầng) |
 | Chỗ đặt lại `K = −1000` của người chơi (để né lần sau) | ghi duy nhất ở `a_14` 0xb5a6d0/0xb5a800; giả lập né rồi về (0xb53794) và cả đòn của mình không chạy tới đó | Giả lập `a_14` ở từng trạng thái với `c`, `I` khác nhau; remake tạm đặt lại khi né xong |
 | `blood_throw`: có vẽ không, khung nào | `a_27` 0x11de600…0x11def94 đọc `getWidth/getHeight`, `e`, `d`, hằng 5, 6 rồi quay về 0x11dca4c; giả lập không thấy lời vẽ | Giả lập `a_27` với `jr` và hộp thật, theo dõi `[sp, 0x38]` |
-| Tia `sqlc`: phần ngẫu nhiên khi rơi (`sqtf.a(3)` trong `a2` làm rơi nhanh hơn, trôi ngang, rơi xa hơn `đích + 40`) | giả lập `rand = n − 1`: rơi 15, 15, 16…, x trôi 2…5, ẩn ở `đích + 139` | Giả lập `b_3` với từng giá trị `sqtf.a(3)` |
-| Nghĩa `sqcc.s`, `sqcc.t` (chọn đầu thanh máu) | `sqll.a33` 0x11f6d34 | Tìm chỗ ghi hai trường trong parser `s2c/22` |
 | Hộp quái đổi theo động tác (Sơn Tặc 83 × 80 → 129 × 90 khi vung) | `sqfa.b_` 0xc307d0 | Remake dùng hộp đứng; cần `FxSheet` theo động tác |
 | Âm theo bước `sqfp.c(t, n)` và lời gọi tĩnh `a()` sau `sqla.b().a(20)` khi đòn nặng (có phải rung máy `crit_vibrate` không) | `sqfp.c17` 0xc7dccc; `sqeb` có `com.mh.sqdb` trong bảng lớp | Đọc `sqfp.c17`, `sqla.a(I)`, lớp của lời gọi tĩnh ở 0xb5e33c |
 | Nghĩa `flags[2]` = 3 (vết chém `sqee` trước khi lao) và đòn `sqnc.w69` "attack reverse" (`n = 14`, thanh 4 tick) | `sqnc.a8`, `w69` 0x156b884…0x156bc80 | Đếm `flags[2]` trong `captures/**/*.jsonl` |

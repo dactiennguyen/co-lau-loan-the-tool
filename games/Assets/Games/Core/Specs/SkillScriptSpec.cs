@@ -29,7 +29,7 @@ namespace Games.Core.Specs
             new[] { 4003, 15, 16 }, new[] { 4006, 20, 10 }, new[] { 2008, 32, 22 },
         };
 
-        public const int HealBars = 10, IceRecoil = 10;
+        public const int HealBars = 10;
 
         // docs/app/battle-skills.md#sqob-2006-bách-lôi-uy-vũ
         public static class Bolt

@@ -117,7 +117,8 @@ namespace Games.Tests
         public void Layers_put_buff_icons_over_fighters_sword_bursts_over_skills_and_numbers_over_everything()
         {
             Assert.Less(Index("Fighters"), Index("Buff Icons"), "sqmx.a40: sqll.a 0x1418984 rồi sqop.a_ 0x141ccc8");
-            Assert.Less(Index("Opponent Sparks"), Index("Buff Icons"));
+            Assert.Less(Index("Hit Sparks"), Index("Buff Icons"));
+            Assert.Less(Index("Mana Sparks"), Index("Buff Icons"));
             Assert.Less(Index("Skills"), Index("Sword Bursts"), "U[] 0x1423e64 sau H 0x14219d0");
             Assert.Less(Index("Sword Bursts"), Index("Sword Slashes"), "V[] 0x1425530 sau U[]");
             Assert.Less(Index("Sword Slashes"), Index("Numbers"));
@@ -231,7 +232,7 @@ namespace Games.Tests
                 Tick();
                 swung |= _stage.Fighter(0).Motion.State == BattleFighterSpec.Swing;
                 number |= _stage.Effects.Numbers.GetComponentsInChildren<Image>().Any(i => i.enabled && i.transform.parent.name.StartsWith("Damage"));
-                sparks = Math.Max(sparks, Visible(_host.transform.Find("Stage/Center/Opponent Sparks")));
+                sparks = Math.Max(sparks, Visible(_host.transform.Find("Stage/Center/Hit Sparks")));
             }
             Assert.IsTrue(swung, "người chơi lao tới và vung đòn");
             Assert.Greater(sparks, 0, "tia sqlc khi trúng");
@@ -308,6 +309,197 @@ namespace Games.Tests
             wave.Cleared.Add(0);
             _ctl.ClearWave(wave, 0, 0);
             Assert.IsEmpty(_stage.Effects.BurstStates.ToArray(), "sqke chỉ do sqef/sqnt/sqnu/sqoi dựng; sqmx.k chỉ gọi trong a74 (0x146dbd8, 0x1470ad8, 0x1471884)");
+        }
+
+        Fighter Unit(int side) => side == 0 ? _ctl.Start.Player : _ctl.Start.Opponent;
+
+        void Bars(int side, int hp, int mana, bool instant)
+        {
+            Fighter f = Unit(side);
+            f.HpMax = f.ManaMax = f.PowerMax = 1000;
+            f.Hp = hp;
+            f.Mana = mana;
+            f.Power = mana;
+            _stage.Panel(side).Set(f, instant);
+        }
+
+        [Test]
+        public void A_struck_side_keeps_its_three_bars_still_for_m_ticks_while_the_other_side_runs()
+        {
+            foreach (int hit in new[] { 0, 1 })
+            {
+                Open(7);
+                Bars(0, 1000, 1000, true);
+                Bars(1, 1000, 1000, true);
+                Bars(0, 0, 0, false);
+                Bars(1, 0, 0, false);
+                _stage.Struck(hit, BattleFighterSpec.Flags.SwordHits, 10);
+                var still = _stage.Panel(hit).Shown;
+                for (int t = 1; t <= 10; t++)
+                {
+                    var other = _stage.Panel(1 - hit).Shown;
+                    _stage.Step();
+                    Assert.AreEqual(still, _stage.Panel(hit).Shown, "gate.out: T" + t + " ba thanh bên " + hit + " đứng yên");
+                    Assert.AreNotEqual(other, _stage.Panel(1 - hit).Shown, "T" + t + " bên kia vẫn chạy");
+                    Assert.AreEqual(10 - t, _stage.Hold.Ticks);
+                }
+                _stage.Step();
+                Assert.AreEqual((834, 834, 834), _stage.Panel(hit).Shown, "T11: bên " + hit + " chạy tiếp từ giá trị đang hiện (1000 → 834)");
+            }
+        }
+
+        [Test]
+        public void Skill_4003_bursts_the_mana_pool_from_the_fill_end_then_15_hp_sparks_and_holds_the_target_16_ticks()
+        {
+            Bars(1, 600, 300, true);
+            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 4003 }, 4);
+            GemTarget mana = _stage.Panel(1).ManaTarget, hp = _stage.Panel(1).HpTarget;
+            int fw = BattleLayoutSpec.Side.FillW, hw = BattleLayoutSpec.Side.HpW;
+            (int x, int y) m = (mana.X - fw / 2 + fw - fw * 300 / 1000, mana.Y), h = (hp.X - hw / 2 + hw - hw * 600 / 1000, hp.Y);
+            Assert.AreEqual(BattleFighterSpec.ManaSpark.Pool, _stage.ManaSparks.Live, "sqll.c: mọi chỗ trống của k (10)");
+            Assert.AreEqual(BattleFighterSpec.Spark.Count, _stage.Sparks.Live, "sqmx.c(t, 15, 16) → a34: 15 tia");
+            Assert.AreEqual((1, 16), (_stage.Hold.Side, _stage.Hold.Ticks), "a34 đặt d = t rồi g(16)");
+            for (int i = 0; i < _stage.ManaSparks.Size; i++)
+            {
+                HitSpark s = _stage.ManaSparks[i];
+                Assert.AreEqual(m, (s.X, s.Y), "sqll_c_s0.out: bên 1, gốc = q.x + q.w − q.w·n/o, q.y + q.h/2");
+                Assert.That(s.ToX, Is.InRange(m.x - 5, m.x + 74));
+                Assert.That(s.ToY, Is.InRange(m.y - 99, m.y + 99));
+            }
+            for (int i = 0; i < BattleFighterSpec.Spark.Count; i++)
+                Assert.AreEqual(h, (_stage.Sparks[i].X, _stage.Sparks[i].Y), "struck_origin.out: a33(q[3], true, m(), l())");
+            for (int t = 1; t <= 10; t++)
+            {
+                _stage.Step();
+                for (int i = 0; i < _stage.ManaSparks.Size; i++)
+                {
+                    HitSpark s = _stage.ManaSparks[i];
+                    Assert.AreEqual(m, (s.X, s.Y), "T" + t + " còn chờ (chờ 10)");
+                    Assert.AreEqual(t == 10, s.Visible);
+                }
+            }
+            _stage.Step();
+            for (int i = 0; i < _stage.ManaSparks.Size; i++)
+            {
+                HitSpark s = _stage.ManaSparks[i];
+                Assert.IsTrue((s.X, s.Y) != m || (s.ToX, s.ToY) == m, "T11 bắt đầu bay");
+            }
+        }
+
+        [Test]
+        public void The_mana_burst_uses_the_fill_end_on_the_left_too()
+        {
+            Bars(0, 1000, 250, true);
+            _stage.ManaBurst(0);
+            GemTarget mana = _stage.Panel(0).ManaTarget;
+            int fw = BattleLayoutSpec.Side.FillW;
+            Assert.AreEqual((mana.X - fw / 2 + fw * 250 / 1000, mana.Y), (_stage.ManaSparks[0].X, _stage.ManaSparks[0].Y), "a33(q[1], false, n, o)");
+        }
+
+        [Test]
+        public void Hit_sparks_share_one_pool_of_25_and_a_hit_takes_at_most_15_free_slots()
+        {
+            _stage.Struck(1, 15, 10);
+            Assert.AreEqual(15, _stage.Sparks.Live);
+            _stage.Struck(0, 15, 10);
+            Assert.AreEqual(BattleFighterSpec.Spark.Pool, _stage.Sparks.Live, "struck_pool.out: còn trống bao nhiêu thì bắn bấy nhiêu");
+            Assert.AreEqual(BattleFighterSpec.ManaSpark.Pool, _stage.ManaBurst(1));
+            for (int i = 0; i < 4; i++) _stage.Step();
+            HitSpark[] live = Enumerable.Range(0, _stage.ManaSparks.Size).Select(i => _stage.ManaSparks[i]).ToArray();
+            Assert.AreEqual(0, _stage.ManaBurst(0), "tia còn sống chiếm chỗ: không còn chỗ trống");
+            Assert.AreEqual(BattleFighterSpec.ManaSpark.Pool, _stage.ManaSparks.Live);
+            for (int i = 0; i < live.Length; i++) Assert.AreSame(live[i], _stage.ManaSparks[i], "chỗ " + i + " vẫn là tia của bên 1");
+        }
+
+        [Test]
+        public void Heal_4001_merges_10_into_the_hold_and_keeps_the_last_struck_side()
+        {
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, 4);
+            Assert.AreEqual((0, 10), (_stage.Hold.Side, _stage.Hold.Ticks), "a74 4001: g(10), không đổi d");
+            _stage.Struck(1, 15, 16);
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, 4);
+            Assert.AreEqual((1, 13), (_stage.Hold.Side, _stage.Hold.Ticks), "g(16) gộp 10 → 13, rồi g(10) giữ 13");
+        }
+
+        [Test]
+        public void Eating_a_sword_holds_the_struck_sides_bars_26_ticks()
+        {
+            Assert.IsTrue(Until(() => _ctl.Flow.AcceptsInput));
+            Tick(40);
+            Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
+            int most = 0;
+            for (int t = 0; t < 200; t++)
+            {
+                Tick();
+                if (_stage.Hold.Side == 1) most = Math.Max(most, _stage.Hold.Ticks);
+            }
+            Assert.AreEqual(BattleFighterSpec.Flags.SwordHold - 1, most, "a56: a(1 − j, 36, 26, true) → d = 1 − j, g(26); tick đó đã trừ 1");
+        }
+
+        [Test]
+        public void Fighters_step_after_the_skill_effects_so_a_rush_lunge_moves_on_the_tick_it_starts()
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            FighterMotion caster = _stage.Fighter(0).Motion;
+            _stage.Fighter(0).Cast();
+            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 1003 }, 1);
+            for (int t = 1; t < SkillScriptSpec.Sword.HitDelay; t++) _stage.Step();
+            Assert.AreEqual(caster.HomeX, caster.X);
+            _stage.Step();
+            Assert.AreEqual(BattleFighterSpec.Lunge, caster.State);
+            Assert.AreNotEqual(caster.HomeX, caster.X, "sqmx.A: U (sqef → a66 → b(2)) rồi sqll.a_ → H/I a_() cùng tick");
+        }
+
+        [Test]
+        public void A_plain_skill_hit_hurts_the_struck_fighter_when_e_drops_to_9()
+        {
+            FighterMotion target = _stage.Fighter(0).Motion;
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4003 }, 4);
+            Assert.AreEqual((15, false), (_stage.Count.Left, _stage.Count.Rush), "sqmx.c(t, 15, 16) → a34: e = 15, aa = 0");
+            for (int t = 1; t <= 6; t++)
+            {
+                Assert.AreEqual(BattleFighterSpec.Idle, target.State, "T" + t);
+                _stage.Step();
+            }
+            Assert.AreEqual(BattleFighterSpec.Hurt, target.State, "react_e2e.out #0: T6 e = 9 → a[d].a(jr.a, jr.h) → b(3)");
+        }
+
+        [Test]
+        public void The_reaction_takes_the_miss_flag_of_the_last_move()
+        {
+            FighterMotion target = _stage.Fighter(0).Motion;
+            _stage.MoveFlag = BattleFighterSpec.Flags.Miss;
+            _stage.Struck(0, 10, 4);
+            _stage.Step();
+            Assert.AreEqual(BattleFighterSpec.Dodge, target.State, "a(jr.a = trượt, jr.h) → lùi né");
+        }
+
+        [Test]
+        public void A_down_fighter_still_reacts_because_sqll_a_and_both_a_ZZ_skip_only_state_3()
+        {
+            foreach (int side in new[] { 0, 1 })
+            {
+                Open(7);
+                FighterMotion target = _stage.Fighter(side).Motion;
+                _stage.Fighter(side).Die();
+                Assert.AreEqual(BattleFighterSpec.Down, target.State);
+                _stage.Struck(side, 10, 4);
+                _stage.Step();
+                Assert.AreEqual(BattleFighterSpec.Hurt, target.State,
+                    "react_dead_" + (target.IsMob ? "sqed" : "sqeb") + ".out: r = 4 → b(3); e_probe_r.out: a[d].e() = 4 vẫn gọi a(ZZ)");
+            }
+        }
+
+        [Test]
+        public void A_rush_hit_leaves_the_reaction_to_the_lunge()
+        {
+            FighterMotion target = _stage.Fighter(1).Motion;
+            _stage.Struck(1, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
+            for (int t = 1; t <= BattleFighterSpec.Flags.SwordHits; t++)
+            {
+                _stage.Step();
+                Assert.AreNotEqual(BattleFighterSpec.Hurt, target.State, "aa = 1: T" + t);
+            }
         }
     }
 }

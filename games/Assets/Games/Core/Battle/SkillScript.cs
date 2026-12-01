@@ -139,7 +139,7 @@ namespace Games.Core.Battle
                     break;
                 case 4003:
                     Add(p, code, SkillFx.Still, tx, tf, tx, tf, P.FirstDelay, sT, tx, tf);
-                    p.Hits.Add(new SkillHit(SkillHitKind.Recoil, t, P.IceRecoil, 0));
+                    p.Hits.Add(new SkillHit(SkillHitKind.Recoil, t, 0, 0));
                     break;
                 case 1005:
                 case 4005:

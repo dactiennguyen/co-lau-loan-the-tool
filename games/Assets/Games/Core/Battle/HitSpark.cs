@@ -5,13 +5,15 @@ namespace Games.Core.Battle
 {
     public sealed class HitSpark
     {
-        readonly int _toX, _toY;
         readonly Random _rng;
-        int _wait, _fall;
-        bool _landed;
+        int _toX, _toY, _wait, _stepX, _stepY;
+        bool _falling;
 
         public int X { get; private set; }
         public int Y { get; private set; }
+        public int ToX => _toX;
+        public int ToY => _toY;
+        public bool Falling => _falling;
         public int Frame { get; private set; }
         public bool Done { get; private set; }
         public bool Visible => !Done && _wait <= 0;
@@ -31,6 +33,12 @@ namespace Games.Core.Battle
             new HitSpark(edgeX, midY, edgeX - S.BackX + rng.Next(S.SpreadX), midY + rng.Next(int.MinValue, int.MaxValue) % S.SpreadY,
                 wait, rng.Next(S.StartTicks), rng);
 
+        public static (int x, int y) Edge(int x, int y, int w, int h, bool right, int now, int max)
+        {
+            int fill = max == 0 ? 0 : w * Math.Max(0, Math.Min(now, max)) / max;
+            return (right ? x + w - fill : x + fill, y + h / 2);
+        }
+
         public void Step()
         {
             if (Done) return;
@@ -40,34 +48,31 @@ namespace Games.Core.Battle
                 _wait--;
                 return;
             }
-            if (_landed)
+            if (_falling)
             {
-                Y += _fall++;
-                if (Y >= _toY + S.Floor)
-                {
-                    Y = _toY + S.Floor;
-                    Done = true;
-                }
+                _stepX++;
+                _stepY++;
+                if (Move()) Done = true;
                 return;
             }
-            X = Toward(X, _toX, S.GlideX);
-            int y = Toward(Y, _toY, S.GlideY);
-            if (y == _toY && X == _toX)
-            {
-                _landed = true;
-                Y = _toY + S.Land;
-                _fall = S.Fall;
-                return;
-            }
-            Y = y;
+            _stepX = FighterMotion.Speed(X, _toX, S.GlideX) + _rng.Next(S.Jitter);
+            _stepY = FighterMotion.Speed(Y, _toY, S.GlideY) + _rng.Next(S.Jitter);
+            if (!Move()) return;
+            _toX = X + _rng.Next(S.DriftX);
+            _toY = Y + S.Floor + _rng.Next(S.FallSpread);
+            _stepX = FighterMotion.Speed(X, _toX, S.FallX) + _rng.Next(S.Jitter);
+            _stepY = FighterMotion.Speed(Y, _toY, S.FallY) + _rng.Next(S.Jitter);
+            _falling = true;
+            Move();
         }
 
-        int Toward(int a, int b, int n)
+        bool Move()
         {
-            int d = Math.Abs(b - a);
-            if (d == 0) return a;
-            int step = FighterMotion.Speed(a, b, n) + _rng.Next(S.Jitter);
-            return a < b ? Math.Min(b, a + step) : Math.Max(b, a - step);
+            X = Toward(X, _toX, _stepX);
+            Y = Toward(Y, _toY, _stepY);
+            return X == _toX && Y == _toY;
         }
+
+        static int Toward(int a, int b, int step) => a < b ? Math.Min(b, a + step) : Math.Max(b, a - step);
     }
 }

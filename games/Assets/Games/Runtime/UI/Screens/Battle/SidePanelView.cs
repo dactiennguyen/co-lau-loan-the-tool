@@ -13,7 +13,7 @@ namespace Games.UI.Screens
         readonly Text _name, _level;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         int _x, _y;
-        int _hpNow, _manaNow, _powerNow;
+        int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax;
 
         public readonly bool Right;
 
@@ -67,7 +67,8 @@ namespace Games.UI.Screens
             Bu.At(_root, x, y);
         }
 
-        public (float x, float y) HpBar => (_x + L.HpX + L.HpW / 2f, _y + L.HpY + L.HpH / 2f);
+        public (int x, int y) HpEdge => HitSpark.Edge(_x + L.HpX, _y + L.HpY, L.HpW, L.HpH, Right, _hpNow, _hpMax);
+        public (int x, int y) ManaEdge => HitSpark.Edge(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH, Right, _manaNow, _manaMax);
 
         public GemTarget HpTarget => GemTarget.Bar(_x + L.HpX, _y + L.HpY, L.HpW, L.HpH);
         public GemTarget ManaTarget => GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH);
@@ -88,9 +89,13 @@ namespace Games.UI.Screens
             _hpNow = f.Hp;
             _manaNow = f.Mana;
             _powerNow = f.Power;
+            _hpMax = f.HpMax;
+            _manaMax = f.ManaMax;
         }
 
         public bool Moving => _hpBar.Moving || _manaBar.Moving || _powerBar.Moving;
+
+        internal (int hp, int mana, int power) Shown => (_hpBar.Shown, _manaBar.Shown, _powerBar.Shown);
 
         public void Step()
         {

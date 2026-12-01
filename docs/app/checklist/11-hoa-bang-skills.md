@@ -870,3 +870,244 @@ hai bên**. Tổng: PASS 8 mục (1, 1b, 2, 3, 4, 5, 6, 8, 10), ❌ 2 mục (7 �
 | 9 âm thứ hai `sqfp.d` 0xc7bfd8 | ✅ `h[]` từ clinit 0xc7e4e8 = 21 mã; 36 mã khớp; 21 guid khớp `.wav.meta`; `sqnj.a(null)` không phát | ✅ 27 mã khớp; so sánh 4004/2005/1003 ở 0xc7c070/0xc7c088/0xc7c090; 24 khóa, guid khớp (chỗ gọi trong `a74` Opus đã tự đọc ở lượt trước: `sqnc.a46` 0x1532854 → `a74`) | **PASS** |
 
 Còn mở: thứ tự hai âm trong cùng khung hình; khoảng cách 4 tick giữa hai đợt của 1005/4005 (`PalmWait`) chưa bên nào đọc chỗ gọi.
+
+## Sửa N2 và 4003-4 (bước 4)
+
+Làm 01/12 trong worktree `fix-hb` (chưa commit). Đầu vào: mục "N2 và 4003-4: REA lại (bước 1)" ở trên và bản đọc mù của Opus
+(`captures/evidence-hb/n2-blind/out.md`). Trước khi sửa, kiểm lại từng giá trị bằng giả lập (bộ vá `captures/evidence-loi/H.py`, mã máy
+thật, chỉ thay `sqtf.a(I)I` / `sqtf.a()I`). Bằng chứng mới ở `captures/evidence-hb/n2-fix/`.
+
+### Phân xử (a): đích rơi của `sqlc.b_`
+
+**Opus đúng: `q = B + 40 + rand(100)`, `p = A + rand(20)`.** Bản bước 1 ghi `B + rand(100)` là thiếu hằng 40; chính ví dụ của bước 1
+(`spark_ticks2.out`: tới nơi ở B = 227, đích 269) chỉ khớp khi `rand(100)` = 2 (hàng số giả lập không có 42).
+
+- `fall.py` chạy một `sqlc` (dựng bằng `sqll.a(sqdx, 2, …)` 0x116bcc4, đặt bằng `sqlc.a` 0x1102e34) rồi gọi thẳng `b_` (0x11045d0), mỗi giới
+  hạn `rand` một giá trị cố định:
+
+  | `rand(2)` / `rand(20)` / `rand(100)` | tới nơi | đích rơi | tắt |
+  |---|---|---|---|
+  | 0 / 0 / 0 (`fall_0_0_0.out`) | T34, (640, 690) → dời ngay tới (640, 694) | (640, 730) | T40 |
+  | 1 / 7 / 33 (`fall_1_7_33.out`) | T25 → (642, 698) | (647, 763) | T31 |
+  | 0 / 19 / 99 (`fall_0_19_99.out`) | T34 → (641, 703) | (659, 829) | T42 |
+  | 1 / 0 / 0 (`fall_1_0_0.out`) | T25 → (640, 695) | (640, 730) | T30 |
+
+- `fall_pc.py` (móc từng lệnh trên tick tới nơi) + `fall_40.dis`: `ldr w8, [sp, 0x20]` (= B) rồi `add w8, w8, 0x28` ở **0x11073f4**,
+  `mov w9, 0x64` ở 0x11073ec là giới hạn của `rand(100)` gọi ở 0x11074cc, cộng ở 0x11074f8 → 763. Log gốc (`fall_dump.out`): `sqtf.a(20)`
+  → `SET p = A + 7`, `sqtf.a(100)` → `SET q = 763`, `sqfk.b(A, p, 14)`, `sqfk.b(B, q, 10)`, mỗi cái cộng `rand(2)`, `SET a = 1`, rồi
+  `sqlc.c` dời ngay.
+- Pha rơi không gọi `rand` (`r++`, `s++` mỗi tick). Tắt khi **cả hai** trục tới đích. Pha bay gọi `rand(2)` cho cả hai trục kể cả khi một
+  trục đã tới.
+
+### Phân xử (b): gốc 15 tia trúng đòn
+
+**Opus đúng: gốc là mép ruột thanh máu theo tỉ lệ máu**, không phải đầu ngoài cố định (`FighterView.cs:110` cũ).
+
+- `struck_origin.py` chạy `sqll.a34` (0x11f743c) với `sqce`/`sqcc` thật, `q[r]` khác nhau từng hàng: luôn đọc `q[3·bên]`, gọi
+  `sqll.a33(q, bên == 1, sqcc.t, sqcc.s)` (= `sqce.m()`, `sqce.l()`); tia 0: bên 1, 250/1000 → `x0` = 4133 = 4000 + 177 − 44, `y0` = 406;
+  bên 0, 600/1000 → 1106; máu đầy → đầu ngoài (1177 / 4000); máu 0 → đầu trong (1000 / 4177). `z` của `a34` không đổi gốc.
+- `m()` / `l()` là máu hiện tại / tối đa: `sqll.a37` (`traces/sqll_a37.trace`) đọc `sqce.m()`, `sqce.l()` rồi gọi `sqoy.a` của thanh máu.
+- `a33.out`: `c = clamp(hiện, 0, tối đa)`, `w = q.w·c/tối đa`, tối đa 0 → `w = 0`.
+- **Thêm (không có trong đề):** `struck_pool.py`: bể `j` 25 chỗ chung hai bên (jadx `sqll.java:284`); `a34` bắn vào chỗ trống, tối đa 15:
+  0 / 5 / 12 / 20 / 25 chỗ bận → 15 / 15 / 13 / 5 / 0 tia mới. Remake cũ: mỗi bên một danh sách không giới hạn. Đã sửa theo binary.
+
+### Kiểm lại các giá trị còn lại
+
+- `g.py` → `g.out`: `sqll.g` 0→10, 5→7, 7→8, 9→9, 16 với 26 → 21, 22 với 10 giữ 22, 3 với 0 giữ 3, −4 với 1 → −2 (`asr`).
+- `gate.py` (chạy lại `n2/gate.py`) → `gate.out`: trùng từng dòng với bước 1 (T1–T10 chỉ bên 0, T11 cả hai).
+- `fx9209.py` → `fx9209.out`: động tác 2 của `9209.fx` có 6 bước (khung 9–14), bảng `{0,0,1,1,2,2,3,3,4,4,5,5,5}`, lặp. Câu ❓ "hình
+  của tia động tác 2" ở bước 1 đóng lại: remake vẽ thẳng động tác 2 của tệp.
+
+### Sửa
+
+- `Core/Battle/BarHold.cs` (mới): `Side`, `Ticks`, `Merge(l, n)` = `sqll.g`, `Struck(bên, m)`, `Bars(m)`, `Holds(bên)` = cổng của `sqll.a_`.
+- `Runtime/UI/Screens/Battle/BattleStage.cs`:
+  - `Hold` (một cho cả trận), `Sparks` (bể `j`, 25, động tác 1), `ManaSparks` (bể `k`, 10, động tác 2), đều ở nút riêng `Hit Sparks`,
+    `Mana Sparks` sau `Fighters`, trước `Buff Icons`.
+  - `Struck(bên, n, m)`: tia từ `Panel(bên).HpEdge` (chờ `n − 5`, tối đa 15) rồi `Hold.Struck(bên, m)`. `ManaBurst(bên)`: tia từ
+    `Panel(bên).ManaEdge`, chờ 10, mọi chỗ trống.
+  - `Step`: bỏ `p.Step()` ở đầu; sau `Skills.Step()` mới chạy pha `sqll.a_`: `for bên: if (!Hold.Holds(bên)) Panel(bên).Step()`, rồi
+    `Sparks.Step()`, `ManaSparks.Step()`. `Present` vẽ hai bể.
+- `Runtime/UI/Screens/Battle/SparkPool.cs` (mới): bể cố định `HitSpark` + `SheetView`, `Spawn(gốc, chờ, tối đa)` lấp chỗ trống theo thứ tự.
+- `Core/Battle/HitSpark.cs`: pha bay như cũ nhưng luôn gọi `rand(2)`; tới nơi → đích `(X + rand(20), Y + 40 + rand(100))`, bước
+  `|Δ|/14`, `|Δ|/10` + `rand(2)`, dời ngay; rơi `+1` mỗi tick cả hai trục, tắt khi tới. `Edge(x, y, w, h, phải, hiện, tối đa)` = `a33`.
+  Thêm `ToX`, `ToY`, `Falling` (đọc cho test).
+- `SidePanelView`: nhớ `HpMax`, `ManaMax` của mô hình; `HpEdge`, `ManaEdge` thay `HpBar`; `internal Shown` (đọc cho test).
+- `FighterView`: bỏ danh sách tia riêng và `Struck`.
+- `SkillCaster`: `_hits` giữ `Ticks`; `Struck` → `BattleStage.Struck(bên, n, m)`; `Bars` → `Hold.Bars(m)` ngay lúc dùng; `Recoil` →
+  `ManaBurst(t)` ngay lúc dùng, trước `Struck` (thứ tự `sqll.c` rồi `sqmx.c`). `Flush` áp các đòn theo thứ tự trong `SkillPlan` (trước
+  đây ngược).
+- `BattleController.ClearWave` (ăn kiếm = `a56`) và `Dev/BattlePoses.Attack`: `Struck(1 − bên, 36, Flags.SwordHold = 26)`. Đòn lao của
+  kiếm kỹ năng (34/24) đi qua `SkillCaster` với `Ticks` = 24.
+- Specs: `BattleFighterSpec.Spark` thêm `Pool = 25`, `DriftX = 20`, `FallSpread = 100`, `FallX = 14`, `FallY = 10`, bỏ `Land`, `Fall`;
+  `BattleFighterSpec.ManaSpark` (`Pool = 10`, `Action = 2`, `Wait = 10`); `Flags.SwordHold = 26`. `OfflineBattleSpec.TestBuff` giữ nguyên.
+- Docs: battle-screen.md (mục mới "Giữ thanh khi bị đánh"), battle-skills.md (mục mới "Chùm tia nội lực của 4003", sửa hai gạch đầu dòng
+  `sqll.a(side, n, z)` / `sqll.g(n)` ở "Phản ứng của hai bên", bỏ dòng Còn mở `sqll.c`), battle-fighters.md (viết lại "Tia trúng đòn", bỏ hai
+  dòng Còn mở đã giải).
+
+### Test
+
+- `BarHoldTests` (mới): `Merge` đủ 13 dòng của `g.out`; một tick theo bảng `gate.out`; T1–T13 với `Struck(1, 10)`; `Bars` không đổi bên,
+  đòn mới đổi bên và bên cũ chạy lại ngay.
+- `HitSparkTests`: theo từng tick ba vết giả lập (`fall_0_0_0`, `fall_1_7_33`, `fall_0_19_99`); đích rơi (647, 763) và bước đầu
+  (642, 698); `Edge` đủ 16 dòng của `a33.out`. Test cũ (mọi `rand` = 0) vẫn qua không đổi.
+- `BattleLiveTests`:
+  - `A_struck_side_keeps_its_three_bars_still_for_m_ticks_while_the_other_side_runs`: cả bên 0 và bên 1, T1–T10 ba thanh bên bị đánh đứng
+    yên, bên kia đổi mỗi tick, T11 1000 → 834;
+  - `Skill_4003_bursts_the_mana_pool_from_the_fill_end_then_15_hp_sparks_and_holds_the_target_16_ticks`: nội lực 300/1000, máu 600/1000 bên 1:
+    10 tia ở `x + w − w·300/1000`, 15 tia ở `x + w − w·600/1000`, `Hold` = (1, 16), T1–T10 đứng chờ (hiện ở T10), T11 bay;
+  - `The_mana_burst_uses_the_fill_end_on_the_left_too`, `Hit_sparks_share_one_pool_of_25_and_a_hit_takes_at_most_15_free_slots`,
+    `Heal_4001_merges_10_into_the_hold_and_keeps_the_last_struck_side`, `Eating_a_sword_holds_the_struck_sides_bars_26_ticks`;
+  - sửa tên nút trong hai test cũ (`Opponent Sparks` → `Hit Sparks`, thêm `Mana Sparks`).
+- EditMode trên bản sao `scratchpad/unity-n2/`: **378/378 pass** (364 cũ + 14 mới). XML: `captures/evidence-hb/n2-fix/editmode-results.xml`.
+
+### ❓ còn lại
+
+- Lệch 1 tick có thể có: remake áp `g(m)` của đòn kỹ năng / ăn kiếm trước `BattleStage.Step` của cùng khung (gói xử lý trước), nên tick đó
+  đã đếm. Thứ tự giữa `sqnc` xử lý gói và `sqmx.A()` trong game chưa đo (như bước 1).
+- Gốc theo giá trị nào: remake dùng máu / nội lực mô hình đã áp lên khung (`SidePanelView.Set`). Lúc `a34` / `sqll.c` chạy thì `s2c/19`
+  đã áp hay chưa vẫn chưa đo.
+- `sqll.c` lấy người `G[t][T[0]]` (Opus: chỉ số hằng 0) hay `G[t][T[t]]` (bước 1): hai bên đọc khác nhau, remake chỉ có một người mỗi
+  bên nên không ảnh hưởng. Chưa phân xử.
+- `sqnc.w69` → `sqmx.a(bên, 14, 4, true)` ("attack reverse") chưa có trong remake, nên chưa giữ thanh 4 tick ở đó.
+- Remake gọi `Struck` một lần cho mỗi đợt ăn có kiếm (`ClearWave`); battle-fighters.md ghi game gọi `a56` cho mỗi đoạn kiếm. Chưa so số
+  lần gọi khi một đợt có nhiều đoạn kiếm (ngoài phạm vi lượt này).
+- Chưa kiểm trên máy thật / video.
+
+## Phân xử H5, H7 (sau xác minh)
+
+Làm 02/12 trong worktree `fix-hb` (chưa commit). Đầu vào: `captures/evidence-hb/n2-verify/claude/verdict.md` (Claude: mọi mục ✅) và
+`captures/evidence-hb/n2-verify/blind/out.md` (Opus: H5 ❌, H7 ❌). Chỉ dùng binary 1.1.2 (`libgdx-flashds.so`, r2, bộ giả lập
+`captures/evidence-loi/H.py` + `n2-verify/claude/sp.py`, mã máy thật). Bằng chứng: `captures/evidence-hb/h57/`.
+
+### H5: gốc chùm tia nội lực của 4003 — remake đúng, Opus sai do hàng `q` giả
+
+- `sqll.c` (0x11f4084) có hai nhánh, chọn bằng **`cmp q.h, q.w`** ở 0x11f4a64 (`w8` = `q[3t+1][3]`, `w9` = `q[3t+1][2]`), `b.le`
+  0x11f4a68 → 0x11f4ab0. `q.h ≤ q.w` (khung ngang) → gọi `a33` (lật bên phải), `y = q.y + q.h/2`. `q.h > q.w` (khung dọc) →
+  `x = q.x + q.w/2`, `y = q.y + q.h − q.h·c/o` (nhân/chia 0x11f5978 / 0x11f5980). Công thức của Opus là nhánh dọc.
+- Hàng `q` thật: `h5_burst.py` chạy `sqll.c14(false)` (0x11cd274, bàn 1068 × 500: `K` = (342, 93, 384)) → `L = {121, 740}`, `M = 77`,
+  `q[1] = (135, 128, 179, 10)`, `q[4] = (754, 128, 179, 10)`; rồi `sqll.c(t, 10)` thật trên các hàng đó (`a33` chạy native):
+
+  | bên | nội lực | nhánh | gốc 10 tia |
+  |---|---|---|---|
+  | 0 | 0 / 300 / 1000 trên 1000 | `h = 10 ≤ w = 179` → 0x11f4ab0, gọi `a33` | (135, 133) / (188, 133) / (314, 133) |
+  | 1 | 0 / 300 / 1000 trên 1000 | như trên | (933, 133) / (880, 133) / (754, 133) |
+
+  `SidePanelView.ManaEdge` (`Edge(x + 14, y + 51, 179, 10, phải, n, o)`) cho đúng các số này.
+- Đối chứng (`h5_vertical.py`): cùng bố cục nhưng đổi `w`/`h` của `q[1]`, `q[4]` → nhánh 0x11f4a6c, gốc (140 / 759, 307 → 254 → 128):
+  đúng công thức Opus. Bản Opus dùng hàng giả `[100r+1, 100r+2, 100r+3, 100r+4]` (`blind/b2.py` `mk2`), `q[4] = (401, 402, 403, 404)`
+  có `h > w` nên rơi vào nhánh dọc.
+- (Sửa sau xác minh) `sqll.c14(true)` với chiều rộng thật cho thanh nội lực đứng 6 × 386 và đi nhánh dọc; lần chạy `h5_vertical.out` để W = 0 nên sai. Remake chỉ có bố cục ngang, nên **không sửa `ManaEdge`**.
+
+### H7: thứ tự trong tick — Opus đúng, đã sửa
+
+- `sqmx.A` (0x1407844, `traces/A38.trace`): `G` → `H` → `I` (`sqkm`) → `U` (`sqef`) → `V` (`sqei`) → `sqll.a_` (0x140cd1c) → `L`.
+- `sqll.a_` (0x11e6dc0, `traces/sqll/11e6dc0.trace`): **`H[k].a_()` (0x11e7510) rồi `I[k].a_()` (0x11e7c04) chạy đầu tiên** — `H`, `I`
+  là hình người bên 0 / bên 1 (`sqa[]`, battle-fighters.md) — rồi bộ đếm `e`, cổng giữ + ba thanh, tia `j`, tia `k`. `sqmx.j` / `sqmx.A`
+  không đọc `sqll.H/I`. Vậy người chạy **sau** mọi danh sách hiệu ứng.
+- Remake cũ: `Board` → người → `Effects` → `Skills` → … Hậu quả đo được: đòn lao do kiếm kỹ năng (`sqef` → `a66` → `b(2)`) bắt đầu trong
+  `Skills.Step` nhưng người đã chạy trước đó, nên bước đầu của đòn lao trễ một tick.
+- Sửa `BattleStage.Step`: `Board` → `Effects` → `Skills` → người → `Count.Step()` (mục dưới) → thứ tự vẽ người → thanh (cổng giữ) →
+  `Sparks` → `ManaSparks` → biển.
+- Thứ tự `Effects` so với `Skills` (game: `G`, `H`, `I`, `U`, `V`) không đổi trong lượt này.
+
+### Bộ đếm `e` trong `sqll.a_` — đã hiểu, remake thiếu, đã thêm
+
+- `e_probe.py` (một lần `a_` với người là bản ghi lời gọi), `e_cmp.py` (móc lệnh so sánh), `a34_grid.py`, `react_e2e.py`:
+  - Đếm: `e ≥ 1` (0x11e8364) → `e−−`; `e == 9` (0x11e8d3c), `aa` sai (0x11e9088), `a[d].e() ≠ 3` (0x11ee92c; `e()` = trạng thái `r`,
+    trả 3 thì không gọi, `e_probe_r.out`) → **`a[d].a(sqjr.a, sqjr.h)`** = phản ứng bị đánh. Để `a(ZZ)` chạy native (`sqeb.a2`) thì nó gọi
+    `b(3)` (`e_probe.out` dòng e=10 aa=0). `e` về 0: `f > 0` → `aa = true`, `e = f`; không → `aa = false`, `e = 0`; rồi `f = 0`
+    (`e_probe_f.out`). `h` của `sqll` chỉ chặn `i++`, không chặn bộ đếm (`e_probe_h.out`).
+  - Ghi (`sqll.a34`, 239 dòng `a34_grid.out` + `a34_grid_f.out`): `aa = z`; `e ≤ 0` → `e = n`, `f = 0`; `e > n` → `f = e − n`, `e = n`;
+    còn lại `f = n − e` khi `n − e > 5` (`cmp w8, 5` 0x11f8fd0), không thì 0; `f` cũ bị ghi đè.
+  - Đầu-cuối (`react_e2e.out`, 9 kịch bản): `a34(1, 15, false)` → phản ứng T6; `(0, 32, false)` → T23; `(1, 36, true)` → không; `(1, 10)`
+    → T1; `(1, 8)` → không; hai đòn chồng nhau (ăn kiếm rồi kỹ năng → T9; kỹ năng rồi ăn kiếm → không).
+- Remake cũ không có: đòn kỹ năng thường (`rush` sai) không làm người bị đánh đổi dáng. Thêm:
+  - `Core/Battle/HitCount.cs` (mới): `Left` = `e`, `Queued` = `f`, `Rush` = `aa`; `Struck(n, rush)` = phần `e/f/aa` của `a34`; `Step()` trả
+    true đúng tick `e` 10 → 9 khi `aa` sai, và nạp `f` khi về 0. `port_check.py`: bản Python của đúng mã này khớp 239/239 dòng lưới và
+    9/9 kịch bản theo từng tick.
+  - `BattleStage`: `Count`; `Struck(bên, n, m, rush = false)` gọi `Count.Struck` trước tia; `React` gọi `FighterMotion.Hit(cờ == Trượt,
+    cờ == Đỡ)` cho người bên `Hold.Side` (`d`) nếu chưa ở `Hurt`; `MoveFlag` = cờ của gói đòn mới nhất (`BattleController.OnMoved`).
+  - `SkillCaster.Flush` truyền `rush`; `BattleController.ClearWave`, `Dev/BattlePoses.Attack` (ăn kiếm 36/26) truyền `rush = true`.
+  - Specs: `BattleFighterSpec.React` (`At = 9`, `QueueMin = 5`).
+- Docs: battle-fighters.md (mục mới "Bộ đếm `sqll.e` và phản ứng của bên bị đánh", sửa gạch `e = n` ở "Tia trúng đòn"), battle-screen.md
+  (thứ tự trong khung, thứ tự `BattleStage.Step`), battle-skills.md (nhánh ngang/dọc của `sqll.c`, phản ứng T6 của 4003, bỏ dòng Còn mở
+  "bước giảm của `sqll.e`").
+
+### Test
+
+- `HitCountTests` (mới, 7): lưới `a34` 50 dòng; `f` cũ bị ghi đè và `aa = z`; 15 → T6; 32 → T23; đòn lao không phản ứng và `aa` về 0 ở
+  T36; `n < 10` không phản ứng, `n = 10` phản ứng T1; nạp `f` với `aa = true`.
+- `BattleLiveTests` (thêm 4): `Fighters_step_after_the_skill_effects_so_a_rush_lunge_moves_on_the_tick_it_starts` (1003: ở tick 10 người
+  đã rời chỗ; chạy lại với thứ tự cũ thì hỏng: `editmode-oldorder-frame-test.xml`, "Expected: not equal to 232");
+  `A_plain_skill_hit_hurts_the_struck_fighter_when_e_drops_to_9` (4003 của bên 1: người bên 0 đứng tới T6, sau T6 `Hurt`);
+  `The_reaction_takes_the_miss_flag_of_the_last_move` (cờ trượt → lùi né); `A_rush_hit_leaves_the_reaction_to_the_lunge`.
+- Các test đếm tick cũ (Lôi, Hỏa-Băng, BattleLive) không cần sửa.
+- EditMode trên bản sao `scratchpad/unity-h57/`: **389/389 pass** (378 cũ + 11 mới). XML: `captures/evidence-hb/h57/editmode-results.xml`.
+
+### ❓ còn lại
+
+- Giá trị đầu của `sqjr` (jadx: `h = true`): trước gói đòn đầu tiên, phản ứng của game là "đỡ"; remake `MoveFlag = 0` (bình thường).
+  Gói `s2c/20` (kỹ năng) có qua `sqnc.a8` để ghi lại `sqjr` hay không chưa đo; remake ghi `MoveFlag` ở mọi `MoveResult` (và `ColorFlag`
+  hiện chỉ có giá trị trong Dev).
+- `blood_throw` (vẽ khi `1 ≤ e ≤ 10`, `e ≤ 6`, không trượt) vẫn chưa vẽ; `HitCount.Left` đã có để dùng khi gỡ xong khung.
+- Lệch 1 tick giữa gói và `sqmx.A()` trong cùng khung (như mục trước) vẫn chưa đo; nó dời cả tick phản ứng.
+
+## Sửa theo review
+
+Review: `captures/evidence-hb/review/fix-hb-review.md`; bằng chứng: `captures/evidence-hb/review/notes.md`. Mục 1 (gộp checklist) làm riêng.
+
+- **2 (phản ứng khi đã thua):** giả lập `react_dead.py`: cổng 0x11ee92c chỉ bỏ trạng thái 3; `sqeb.a(ZZ)` (0xb44a5c) không đọc `r`, `r` = 4
+  vẫn `b(3)` / `b(7)` / `j()`; `sqed.a(ZZ)` (0xb77a18) với `r` = 4 chỉ xét số động tác rồi `b(3)`. Game không chặn trạng thái thua, nên
+  `BattleStage.React` / `FighterMotion.Hit` giữ nguyên. Thêm test
+  `BattleLiveTests.A_down_fighter_still_reacts_because_sqll_a_and_both_a_ZZ_skip_only_state_3`. Còn mở: lúc game gọi `sqll.h` (B15).
+- **3:** `SkillCaster` dùng `else if (hit.Kind == SkillHitKind.Recoil)`. Đối số thứ hai của `sqll.c` không được đọc (`sqll_c.dis`: hàm
+  chỉ nhận `x0`–`x2`, `w3` bị ghi trước khi đọc), nên bỏ `SkillScriptSpec.IceRecoil`, `Recoil` mang `Count` = 0; battle-skills.md đã ghi.
+- **4:** `BattleStage.ManaBurst` trả số tia bắn; test pool chung kiểm tra lần bắn thứ hai trả 0 và 10 chỗ vẫn là tia của bên 1.
+- **5:** `a33` nhân, chia 32 bit (`mul w8, w22, w8` 0x11f7180, `sdiv` 0x11f7184, `a33_mul.dis`) → giữ phép `int` của `HitSpark.Edge`;
+  ghi ở battle-fighters.md.
+- **6:** `BarHold.Holds` → `BarHold.Consume` (trả true thì đã trừ một tick); sửa `BattleStage.Step`, `BarHoldTests`, battle-screen.md.
+- **7:** không bỏ được dòng `LogAssert.ignoreFailingMessages` trong `Fighters_step_after_the_skill_effects...`: bỏ đi thì test hỏng vì
+  lỗi `Destroy` của `SwordEffect` (`editmode-results-no-ignore-line.xml`). Giữ nguyên.
+- EditMode: 390/390 (`editmode-results.xml`).
+
+## Xác minh hai bên H5, H7, bộ đếm e
+
+Làm 02/12 trên bản chụp cố định `captures/evidence-hb/h57-verify/snapshot/Games/` (trước mục "Sửa theo review"). Claude REA lại từ
+đầu bằng giả lập (`captures/evidence-loi/H.py` + `sp.py`, mã máy thật) và r2, không đọc `captures/evidence-hb/h57/`; bằng chứng và
+bảng chi tiết: `captures/evidence-hb/h57-verify/claude/verdict.md`. Opus chạy mù: `captures/evidence-hb/h57-verify/blind/out.md`
+(mã dòng K1–K4).
+
+| # | Claude | Opus | Kết luận |
+|---|---|---|---|
+| H5. Nhánh `sqll.c` | ✅ móc lệnh 0x11f4a64 (`h5_real.out`): hàng thật cho `(w8, w9) = (q.h, q.w) = (10, 179)` → `b.le` 0x11f4a68 → 0x11f4ab0 (ngang); đổi `w`/`h` → (179, 10) → 0x11f4a6c (dọc: x = q.x + w/2, y = q.y + h − h·c/o, ra (140/759, 307 → 254 → 128)) | ✅ K1: cùng nhánh, cùng hai công thức | **PASS** |
+| H5. Hàng `q` thật, gốc tia | ✅ `sqll.c(false)` 0x11cd274 với `K = (342, 93, 384, 384)` (`c14_rows.out`): `L = {121, 740}`, `M = 77`, `q[1] = (135,128,179,10)`, `q[4] = (754,128,179,10)`; `sqll.c(t, 10)` thật: bên 0 (135/188/314, 133), bên 1 (933/880/754, 133) ở 0/300/1000 trên 1000 = `HitSpark.Edge` qua `SidePanelView.ManaEdge` (`SidePanelView.cs:71`, `BattleGeometry.cs:62-63`) cả 6 điểm | ✅ K1: cùng hàng, cùng 6 điểm | **PASS**, không sửa `ManaEdge` |
+| H5. Câu "`c14(true)` cũng 179 × 10, trận luôn đi nhánh ngang" (`battle-skills.md` mục 4003, mục "Phân xử H5" ở trên) | ❌ lần chạy cũ để `sqfr.e` (W) = 0 nên `N = true`, bỏ qua vòng `sqll.a([IIII)V` 0x11d348c. W thật (500 hoặc 1068, `N = false`): `q[1]`, `q[2]`, `q[4]`, `q[5]` thành thanh dọc 6 × 386 cạnh bàn, `sqll.c` đi nhánh dọc (`c14_vert.out`, `h5_real.out` "portrait": (27 / 473, 959 → 844 → 573)) | ❌ K1: `c14(true)` với `N = 0` cho thanh dọc 6 × 386, remake không có bố cục dọc | **Cả hai cùng thấy: câu docs sai.** Remake chỉ có bố cục ngang (màn dọc dùng hình học ngang, `gameplay-review.md:272`), nên không sửa code; sửa câu docs khi làm màn dọc |
+| H5. Chỉ số người khi đội nhiều người | (không có trong đề) giả lập phân xử `t0_quirk.out`: `G[1]` = {100, 900}, `T = (0, 1)` → (916, 133) = người 0; `T = (1, 0)` → (772, 133) = người 1: bên 1 đọc `G[1][T[0]]` | ❓ K1 quirk: bên 1 dùng `T[0]` | **Opus đúng, giả lập xác nhận.** Remake dùng nội lực của khung bên đó; chỉ khác ở trận đội khi hai chỉ số người hiện tại khác nhau. Ngoài phạm vi sửa: ❓ |
+| H7. `sqmx.A`, `sqmx.j` | ✅ `A_order.out`: `G` (`sqdc`) → `H` (`sqc`) → `I` (`sqld`) → `U` (`sqef`) → `V` (`sqei`) → `sqll.a_` → `L` (`sqdt`); `j_probe.py`: `sqmx.j` 0x13fe63c chạy `sqbl.a_()` (bàn) trước, rồi `A()` × `M.a()` | ✅ K2: cùng thứ tự `A`; bàn "không nằm trong `A`" | **PASS** (bàn ở `sqmx.j` trước `A`: `Board` đầu tiên đúng) |
+| H7. `sqll.a_` | ✅ `a_hooks_e10.out`: 0x11e7510 → `H[0].a_()` → 0x11e7c04 → `I[0].a_()` → bộ đếm → phản ứng → thanh (cổng giữ) → tia `j` → tia `k` = `BattleStage.Step` (`BattleStage.cs:145-161`) | ✅ K2 (thêm: cổng giữ = `BarHold.Holds`, `sqll.g` = `BarHold.Merge`) | **PASS** |
+| Bộ đếm: ghi (`a34`) | ✅ 936/936 dòng `a34_grid.out` = bản Python của `HitCount.cs:12-26`; `cmp w8, 5` 0x11f8fd0 / `b.gt` 0x11f8fd8 | ✅ K3: 374 dòng, 0 lệch | **PASS** |
+| Bộ đếm: từng tick | ✅ `a_hooks_cases.out`: `e ≥ 1` → `e−−`; `e == 9` && `!aa` && `a[d].e() ≠ 3` → `a[d].a(sqjr.a, sqjr.h)` (móc: `jr` (0,1) → `a1.a(0,1)`, (1,0) → `a0.a(1,0)`); `aa` = 1 hoặc `e()` = 3 → không gọi; về 0 nạp `f`; `e = 0, f = 5` → không làm gì; `sqll.h = 1` không chặn (`a_hooks_h1.out`); `e2e.out` 9/9 kịch bản trùng từng tick | ✅ K3: cùng luật, 10 dãy, 0 lệch; ❓ chưa kiểm `sqjr.a/h` = `MoveFlag` Trượt/Đỡ | **PASS.** Thứ tự đối số đã móc (`a(ZZ)` = (`jr.a`, `jr.h`)) và khớp `Hit(miss, block)` (`FighterMotion.cs:184`) theo bảng "Cờ của đòn" (2 → `a`, 4 → `h`). Còn lại đã ghi ở ❓: `ColorFlag` chỉ có giá trị trong Dev nên trận thật `MoveFlag` luôn 0; `sqjr.h` đầu = true |
+| Đòn nào truyền `rush` | ✅ slot `sqmx.a(IIIZ)` `[x, 0x6a0]`: `a56` 0x1440a40 `mov w6, 1`; tick `sqef` 0xb8ffa0–a8 (34, 24, 1); `sqmx.c` 0x1453cbc `wzr`; `a74` 0x147b418, 0x1488ea4 `wzr` = `BattleController.cs:108`, `BattlePoses.cs:166`, `SkillScript.cs:257` (true), các `SkillHit` khác false (`SkillScript.cs:28`) | ❓ K3: chưa giải giá trị `rush` ở các chỗ gọi | **PASS, Claude giải** (các hằng 36/26, 26/16 Opus thấy trong `a74` là giá trị ngăn xếp; cả hai lời gọi `a(IIIZ)` của `a74` đều `wzr`) |
+| Cờ khi đòn lao của kiếm kỹ năng | (không phải mục sửa) | ❓ K3: `SkillCaster.cs:86` truyền cờ 0, game truyền cờ `sqjr` rồi xoá `e`, `f` | Đã có ở "Còn mở" (`battle-skills.md`, `battle-fighters.md` bảng ❓): giữ ❓ |
+| K4. Phản ứng khi người đã ngã | (không có trong đề) | ✅ cả hai ghi đè Ngã bằng Trúng đòn; ❓ quái so chỉ số động tác | Không mâu thuẫn; giữ ❓ của Opus |
+
+Còn lại (không chặn PASS): thứ tự bên trong danh sách hiệu ứng (game `G` tinh thể → `H` kỹ năng → `I` chùm hạt; remake `Effects` gồm
+tinh thể + chùm hạt rồi mới `Skills`), bàn chạy một lần mỗi khung còn `sqmx.A` chạy `M.a()` lần, `sqnc.w69` lấy `z` từ ngăn xếp (không
+phải hằng `true`).
+
+## Tổng kết xác minh hai bên N2, 4003-4, H5, H7, bộ đếm e
+
+| Mục | Claude | Opus độc lập | Kết luận |
+|---|---|---|---|
+| Gộp `sqll.g`, cổng giữ thanh, ai ghi `d`/`l`, giá trị 32/22, 36/26, 34/24, 15/16, 4001 `g(10)` | ✅ (`n2-verify/claude/verdict.md`) | ✅ H1–H3 (`n2-verify/blind/out.md`) | **PASS** |
+| 15 tia trúng đòn từ đầu ruột thanh HP, bể 25 dùng chung, tối đa 15 | ✅ | ✅ H4 | **PASS** |
+| Chuyển động tia `b_` 0x11045d0 (đích rơi +40) | ✅ | ✅ H6 | **PASS** |
+| Gốc chùm 4003 (`sqll.c`, bố cục ngang `c14(false)`) | ✅ | ❌ ở lượt đầu (hàng tự đặt) → ✅ K1 với hàng thật (`h57-verify/blind/out.md`) | **PASS** |
+| Thứ tự khung: nhân vật bước sau các danh sách hiệu ứng | ✅ sau sửa H7 | ✅ K2 | **PASS** |
+| Bộ đếm `e`/`f`/`aa` và phản ứng trúng đòn ở `e == 9` | ✅ 936 ca + 9 kịch bản | ✅ 374 ca + 10 kịch bản (K3) | **PASS** |
+| Đòn nào truyền `rush` | ✅ `a56` 0x1440a40, `sqef` 0xb8ffa8 = true; `sqmx.c`, `a74` = false | ✅ "Settlement K3 rush" | **PASS** |
+| Nhân vật đã ngã vẫn nhận dáng trúng đòn | ✅ (`review/react_dead_*.out`) | ✅ K4 | **PASS** |
+
+Còn mở (ngoài phạm vi): bố cục dọc `c14(true)` (thanh nội lực đứng 6 × 386, nhánh dọc) chưa có trong remake; trận đội đọc `G[t][T[0]]`;
+cờ của đòn lao (`sqjr.a/e/f/g/h`) remake truyền 0; ăn nhiều mảnh kiếm trong một đợt (game gọi `a56` mỗi mảnh); `MoveFlag` chỉ đặt ở Dev.

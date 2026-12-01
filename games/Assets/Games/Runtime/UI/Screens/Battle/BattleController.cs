@@ -49,6 +49,7 @@ namespace Games.UI.Screens
             if (r != null && r.Side >= 0 && r.Side < 2)
             {
                 _flag[r.Side] = r.ColorFlag;
+                _view.MoveFlag = r.ColorFlag;
             }
             Flow.OnResult(r);
         }
@@ -104,7 +105,7 @@ namespace Games.UI.Screens
             if (cleared.Exists(c => Piece.Kind((short)c.code) == Piece.Sword))
             {
                 _view.Fighter(side).Attack(_view.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, _flag[side], _start.Side(side).PowerFull);
-                _view.Fighter(1 - side).Struck(BattleFighterSpec.Flags.SwordHits, _view.Panel(1 - side).HpBar);
+                _view.Struck(1 - side, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
             }
             float sx = 0, sy = 0;
             _swordJitter = (_rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter, _rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter);

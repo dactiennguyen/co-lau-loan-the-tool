@@ -668,11 +668,37 @@ dấu `σ = tx < W/2 ? +1 : −1` (ở 1068: 533 → +1, 534 → −1):
 - Ba thanh mỗi bên (`sqll.V` máu `sqoy(177, …)`, `W` nội lực, `X` nộ `sqoy(179, …)`). `sqll.a(hp, mana, nộ, tên, n)` (0x11ff6e8) tìm
   bên theo tên rồi gọi `sqoy.a(giá trị cũ của sqce, giá trị mới, tối đa, 0)` cho cả ba (`sqce.m/l`, `n/o`, `q/r`); hàm dựng `sqll` gọi
   `a(0, hiện tại, tối đa, …)` nên **lúc mở trận ba thanh chạy từ 0** [bin-Java, bin-native].
-- Mỗi tick `sqll.a_` (0x11e6dc0) gọi `c()` của cả 6 thanh. `sqoy.c` (0x173cd00), `e` hiện, `f` đích, `g` tối đa:
+- Mỗi tick `sqll.a_` (0x11e6dc0) gọi `c()` của các thanh **trừ bên đang bị giữ** (xem [Giữ thanh khi bị đánh](#giữ-thanh-khi-bị-đánh-sqlld-sqlll)).
+  `sqoy.c` (0x173cd00), `e` hiện, `f` đích, `g` tối đa:
   tăng và `f − e > 30 % g` và `f − e ≠ g` → nhảy thẳng tới đích; `|f − e| ≤ 5` → tới đích; còn lại `e ± max(1, |f − e|/6)`.
   Bề rộng vẽ `b = e·a/g`. Ví dụ: 1000 → 0: 834, 695, 580, 484, …; 0 → 1000 (= tối đa): 166 rồi 1000; 0 → 300: 50, 91, 125, …;
   700 → 1000: 750; 50 → 60: 51…55, 60.
 - Remake trước: lùi dần hệ số 0,3 mỗi tick, đứng yên lúc mở trận. Bây giờ: `BarMotion` đúng như trên, bắt đầu từ giá trị cũ của mô hình.
+
+#### Giữ thanh khi bị đánh (`sqll.d`, `sqll.l`)
+
+`sqll` có **một** cặp `d` (bên), `l` (số tick) cho cả trận, cả hai bắt đầu 0 (hàm dựng không gán) [bin-native + giả lập, 01/12]:
+
+- `sqll.g(n)` (0x11f36a0): `l = l == 0 ? n : (l < n ? (l + n) >> 1 : l)`. Giả lập (`captures/evidence-hb/n2-fix/g.out`): 0 → 10,
+  5 → 7, 16 với 26 → 21, 22 với 10 giữ 22, −4 với 1 → −2.
+- `d` chỉ do `sqll.a34` (`sqll.a(bên, n, z)`) ghi (0x11f9354), ngay trước `g` trong `sqmx.a(bên, n, m, z)`.
+- Trong `sqll.a_`, với từng bên `i` (vòng 0x11e9338): `i == d && l ≥ 1` → `l−−` (0x11eb848) và **bỏ** `V[i].c()`, `W[i].c()`, `X[i].c()`
+  tick đó; còn lại ba thanh của `i` chạy (0x11eafe4, 0x11eb3d4, 0x11eb7c4). Bên kia vẫn chạy. Giả lập 13 tick với `d = 1`, `l = 10`
+  (`gate.out`): T1–T10 chỉ bên 0 chạy, từ T11 cả hai.
+- Ai gọi `g`: `sqmx.a(bên, n, m, z)` (đòn kỹ năng `Struck`, ăn kiếm `a56` = (1 − j, 36, **26**), kiếm kỹ năng 34/24): `d = bên`, `g(m)`.
+  4001 (`a74` 0x147c2ac): chỉ `g(10)`, không đổi `d`. `sqll.a34` còn gọi `g(l)` (không có tác dụng).
+- Thứ tự trong khung: `sqmx.A()` (0x1407844) chạy hiệu ứng (`G`, `H`, `I` là `sqkm`, rồi `U` `sqef`, `V` `sqei`) **trước** `sqll.a_`
+  (0x140cd1c), rồi `L` (`sqdt`). Trong `sqll.a_` (`captures/evidence-hb/n2-verify/claude/traces/sqll/11e6dc0.trace`): **người** `H[k].a_()`
+  (bên 0, 0x11e7510) rồi `I[k].a_()` (bên 1, 0x11e7c04) chạy **đầu tiên**, rồi bộ đếm `e`
+  ([phản ứng](battle-fighters.md#bộ-đếm-sqlle-và-phản-ứng-của-bên-bị-đánh)), cổng giữ và ba thanh mỗi bên, tia `j[24..0]`, tia `k[9..0]`.
+  `sqmx.j` / `sqmx.A` không đọc `sqll.H` / `sqll.I` (`traces/j37.trace`, `A38.trace`). Tức người chạy **sau** mọi danh sách hiệu ứng: đòn lao do `sqef`
+  bắt đầu (`a66` → `b(2)`) đã dời bước đầu trong cùng tick.
+
+Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) nằm ở `BattleStage.Hold`. `BattleStage.Struck(bên, n, m)`
+(đòn kỹ năng, ăn kiếm `BattleController.ClearWave` với `Flags.SwordHold` = 26, đòn lao của kiếm kỹ năng 24) đặt `Side = bên`,
+`Ticks = Merge(Ticks, m)`; `SkillHitKind.Bars` (4001) chỉ `Merge`. `BattleStage.Step` (sửa 02/12): `Board` → `Effects` → `Skills` →
+**người** (`FighterView.Step`) → `Count.Step()` (phản ứng) → thứ tự vẽ người → `SidePanelView.Step` (bỏ bên `Hold.Consume(bên)`, trả true thì đã trừ một tick giữ) → `Sparks`
+→ `ManaSparks`. Test: `BarHoldTests`, `BattleLiveTests.A_struck_side_keeps_its_three_bars_still_for_m_ticks_while_the_other_side_runs`.
 
 **Thứ tự trong một nước.** Hạt bắn cùng tick đoạn bắt đầu khung ăn; máy trạng thái không chờ hạt (`E` của trạng thái 3 vẫn là
 `8 + cu.j`), nên hạt còn bay khi bàn rơi và khi biển "Lượt của đối thủ" hiện. Thanh chỉ đổi khi `sqnc.a3` áp các dòng đơn vị của
