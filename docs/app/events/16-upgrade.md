@@ -8,6 +8,7 @@ Mốc: APK 1.0.3, server Thanh Khê, nhân vật symap (tài khoản tiheo1, c�
 - **O1** (01/11, nhân vật Ttuananh của tài khoản tiheo2, cấp 31; người dùng nhờ "thử hết" Pháp sư): bot TS (`captures/o1-2026-11-01/probe.ts`, chỉ chạy với tiheo2) và điện thoại có Frida. Chế tạo Nhẫn Bậc I, thử Bậc II và III, nâng một Nhẫn Thái Cực từ +0 lên +7 (có thất bại tụt cấp, có bùa), Đổi Băng Tâm lấy bình. Trên máy chỉ để bắt gói client gửi khi đặt nguyên liệu chế tạo và đặt bùa. Tốn 6.400 Xu, 71.507 Xu khóa, 139 Lượng ([kết quả O1](#o1)).
 - **ST1** (21/11, nhân vật akaito của tài khoản tiheo2, cấp 57, máy chủ plays1; người dùng nhờ "check hết"): bot TS đặt **đá xếp chồng** vào Luyện đá và Nâng cấp theo nhiều cách mà không bấm, rồi bấm thật 1 lần Luyện đá (4 Đá cấp 2 của một chồng, 7 Xu khóa). App Rust (`cllt`) nâng 1 lần Nhẫn Chữ Thập +0→+1 (10 Xu khóa) và chạy Gộp đá ([đá xếp chồng](#đá-xếp-chồng-st1)).
 - **MN1** (30/11, một nick cấp 121 hệ Lôi đang bị cấm nhận EXP, máy chủ plays1, game 1.1.2; người dùng nhờ "cái gì cần check thì check luôn"): bot TS hỏi giá **+6→+7** cả 6 món bậc 51 đang mặc ở Thường và Cẩn thận (cởi ra túi, đặt đá, đọc giá, mặc lại; không bấm), rồi bấm thật 9 lần Luyện đá dưới 100% để đo **luyện thất bại** ([kết quả MN1](#kết-quả-mn1)). Tốn 8.606 Xu khóa, 17 Đá cấp 5 và 5 Đá cấp 6 khoá, được 3 Đá cấp 7 khoá. Không đánh trận nào.
+- **SP1** (01/12, một nick test cấp 105 đang bị cấm nhận EXP, máy chủ plays1; người dùng nhờ đo luật Tách đá theo loại món): bot TS nâng [Thường] từng cấp +0→+7 một nhẫn, một dây chuyền, một nón, một vũ khí (Xà Kiếm mua 26.300 Xu khóa) bậc 51, sau mỗi cấp đặt món vào cửa sổ Tách đá **không bấm** để đọc câu "Nhận được" ([số đá theo loại món](#tách-đá-theo-loại-món)). Tốn khoảng 60.000 Xu khóa và vài chục Đá cấp 5 khoá. Không đánh trận nào.
 - **Cẩm nang** của game (`cam-nang.json` chép từ máy ngày 01/11, trang Trang bị và Tiền tệ). Chữ trích nguyên văn có nhãn [Cẩm nang].
 
 Nhãn: **[Đo]**, **[Suy luận]**, **[Chưa rõ]**, **[Cẩm nang]**.
@@ -402,6 +403,25 @@ Pháp sư → 2 Tách đá mở thẳng `s2c/96` "Tách đá trang bị", 0 ô �
 Dấu phẩy cuối của lời báo cho thấy danh sách có thể có nhiều loại đá. Giáp +1 được nâng bằng 1 Đá cấp 5 (256 Đá cấp 1), nhưng tách chỉ trả 2 Đá cấp 1, nên số đá trả theo cấp của món, không theo đá đã dùng. [Đo lời báo; Suy luận]
 
 **Bấm thật (J3):** lần đầu túi đầy (54/54) thì Bắt đầu bị từ chối "Rương đồ không đủ ô trống", dù lúc đặt món `s2c/90` vẫn báo sẵnSàng 1. Có 5 ô trống thì được: `s2c/91` kếtQuả 1, bản ghi Giáp Đại Tướng **+0** (phòng thủ 16, cường lực 9), n = 2 bản ghi Đá cấp 1 **đã khoá** ở ô 26 và 30. Không có `s2c/46`: Tách đá không tốn tiền. Giáp vẫn khoá. [Đo J3]
+
+<a id="tách-đá-theo-loại-món"></a>
+
+### Số đá theo loại món và cấp (SP1)
+
+Câu "Nhận được" hiện ngay khi đặt món, không cần bấm Bắt đầu, nên đọc được ở mọi cấp mà món vẫn giữ cấp. Đổi ra Đá cấp 1 (Đá cấp k = 4^(k−1)), giá trị cộng dồn:
+
+| Loại món (bậc 51) | +1 | +2 | +3 | +4 | +5 | +6 | +7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nhẫn (2 chiếc), dây chuyền | 3 | 10 | 35 | 163 | 323 | 579 | 1.091 |
+| Nón | 2 | 6 | 23 | 89 | 177 | 305 | 633 |
+| Vũ khí | 9 | 30 | 96 | 409 | 841 | 1.521 | 2.929 |
+
+Câu nguyên văn ở +7: nhẫn "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, 1 Đá cấp 6, ", nón "Nhận được: 1 Đá cấp 1, 2 Đá cấp 2, 3 Đá cấp 3, 1 Đá cấp 4, 2 Đá cấp 5, ", vũ khí "Nhận được: 1 Đá cấp 1, 3 Đá cấp 3, 1 Đá cấp 4, 3 Đá cấp 5, 2 Đá cấp 6, ". [Đo SP1]
+
+- **Không ngẫu nhiên, không tính lần thất bại:** đọc lại cùng món ba lần ra cùng câu; hai nhẫn và một dây chuyền nâng với số lần thất bại khác nhau (có lần +6→+7 thất bại tụt về +4 rồi nâng lại) ra đúng cùng chuỗi số; lần thất bại giữ cấp không đổi câu. [Đo SP1]
+- **Không phải ⌊tổng R / 3⌋** như server đoán trước đây (nhẫn +7 sẽ là 661, đo 1.091). Số đá luôn là cách đổi ít viên nhất, cấp cao trước, liệt kê từ cấp thấp lên. [Đo SP1]
+- Bước +6→+7 tăng đúng ⌈R/2⌉ của loại món: nhẫn 512 (R 1.024), nón 328 (R 655), vũ khí 1.408 (R 2.816). Các bước thấp hơn không theo một tỉ lệ cố định của R trong bảng. [Đo; từ +8 trở lên server dùng ⌈R/2⌉ mỗi bước là Suy luận]
+- Áo, giày chưa đo, server dùng bảng của nón (cùng nhóm R ở +6→+7). Món bậc khác 51 chưa đo. [Đoán]
 
 <a id="chuyển-hoá"></a>
 

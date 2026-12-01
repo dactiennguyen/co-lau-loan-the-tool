@@ -219,13 +219,44 @@ fn fuse_rules_match_every_measured_window() {
 }
 
 #[test]
-fn split_returns_two_level_one_stones_at_plus_one() {
-    assert_eq!(stones_for(split_value(1)), [(1, 2)]);
-    assert_eq!(stones_for(split_value(2)), [(2, 1), (1, 1)]);
-    let mut last = 0;
-    for p in 1..=PLUS_MAX {
-        assert!(split_value(p) > last);
-        last = split_value(p);
+fn split_returns_the_measured_stones() {
+    use EquipSlot::*;
+    // J3: giáp +1 → 2 Đá cấp 1. SP1 (01/12): câu "Nhận được" ở +7 của nhẫn, nón, vũ khí bậc 51.
+    assert_eq!(stones_for(split_value(Armor, 1)), [(1, 2)]);
+    assert_eq!(stones_for(split_value(Ring, 7)), [(1, 3), (4, 1), (6, 1)]);
+    assert_eq!(
+        stones_for(split_value(Hat, 7)),
+        [(1, 1), (2, 2), (3, 3), (4, 1), (5, 2)]
+    );
+    assert_eq!(
+        stones_for(split_value(Weapon, 7)),
+        [(1, 1), (3, 3), (4, 1), (5, 3), (6, 2)]
+    );
+    // Vài mức giữa: nhẫn +4 (3 Đá 1, 2 Đá 3, 2 Đá 4), vũ khí +3 (2 Đá 3, 1 Đá 4), nón +6 (1 Đá 1, 3 Đá 3, 1 Đá 5).
+    assert_eq!(stones_for(split_value(Ring, 4)), [(1, 3), (3, 2), (4, 2)]);
+    assert_eq!(
+        stones_for(split_value(Necklace, 4)),
+        [(1, 3), (3, 2), (4, 2)]
+    );
+    assert_eq!(stones_for(split_value(Weapon, 3)), [(3, 2), (4, 1)]);
+    assert_eq!(stones_for(split_value(Shoes, 6)), [(1, 1), (3, 3), (5, 1)]);
+    // Bước +6→+7 đo được bằng ⌈R/2⌉ của từng loại: cùng luật cho từ +8.
+    for slot in EquipSlot::ALL {
+        assert_eq!(
+            split_value(slot, 7) - split_value(slot, 6),
+            need_for(slot, 6).div_ceil(2),
+            "{slot:?}"
+        );
+        assert_eq!(
+            split_value(slot, 8) - split_value(slot, 7),
+            need_for(slot, 7).div_ceil(2)
+        );
+        let mut last = 0;
+        for p in 1..=PLUS_MAX {
+            assert!(split_value(slot, p) > last);
+            last = split_value(slot, p);
+        }
+        assert_eq!(split_value(slot, 0), 0);
     }
 }
 

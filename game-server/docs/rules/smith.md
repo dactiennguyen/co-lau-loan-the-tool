@@ -74,7 +74,15 @@ R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở 
 
 Món đã nâng về +0 (giữ khoá), trả đá **đã khoá**, không tốn tiền; túi không đủ chỗ thì "Rương đồ không đủ ô trống" [Đo J3]; món +0: "Cần chọn trang bị đã nâng cấp".
 
-Số đá chỉ đo ở +1: 2 Đá cấp 1 [Đo J3], không theo đá đã dùng (giáp đó nâng bằng 1 Đá cấp 5). Server trả giá trị ⌊(tổng R của các lần nâng đã qua) / 3⌋ đổi ra ít viên nhất, cấp cao trước (+2: 1 Đá 2 + 1 Đá 1) [Đoán].
+Số đá theo **loại món và cấp**, không ngẫu nhiên, không tính lần thất bại hay đá đã dùng [Đo J3, SP1 ([số đá theo loại món](../../../docs/app/events/16-upgrade.md#tách-đá-theo-loại-món))]. Giá trị tính bằng Đá cấp 1, cộng dồn (`smith::split_value`):
+
+| Loại món | +1 | +2 | +3 | +4 | +5 | +6 | +7 | Từ +8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Nhẫn, dây chuyền | 3 | 10 | 35 | 163 | 323 | 579 | 1.091 | mỗi cấp + ⌈R/2⌉ của lần nâng đó |
+| Nón, áo, giày | 2 | 6 | 23 | 89 | 177 | 305 | 633 | như trên |
+| Vũ khí | 9 | 30 | 96 | 409 | 841 | 1.521 | 2.929 | như trên |
+
+Tới +7 là số đo trên món bậc 51 (nhẫn, dây chuyền, nón, vũ khí) [Đo SP1]; áo, giày theo nón và món bậc khác theo cùng bảng [Đoán]. Từ +8 [Suy luận]: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408). Giá trị đổi ra ít viên nhất, cấp cao trước, và liệt kê từ cấp thấp lên như câu của game ("Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, 1 Đá cấp 6, ") [Đo SP1]. Đá vào túi cũng theo thứ tự đó, mỗi loại vào ô trống thấp nhất [Đoán: game gốc chỉ mới tách thật món +1, một loại đá].
 
 ## Chuyển hoá
 

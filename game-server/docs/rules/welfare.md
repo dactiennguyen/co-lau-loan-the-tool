@@ -99,5 +99,5 @@ Không khai `[welfare]` thì Phúc lợi tắt: không có chấm đỏ, điểm
 
 ## Chưa làm
 
-- Các tab Tri ân, Mua chung, Nạp đầu; trò lật hình may mắn dùng Vé may mắn.
+- Các tab Quà nạp (`RECHARGE_TOTAL`), Quà tiêu (`SPEND_TOTAL`), Quà Nạp Đầu (`FIRST_CHARGE`): mốc và quà đã đo ([WT1](../../../docs/app/events/18-players-checkin.md#quà-nạp-quà-tiêu-quà-nạp-đầu-wt1)), chưa làm vì server chưa có nạp Lượng; trò lật hình may mắn dùng Vé may mắn.
 - Đo trên game gốc: câu khi túi đầy lúc điểm danh hay nhận mốc, câu khi nhận một mốc đã nhận hay chưa đủ, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ có bật cho quà thăng cấp hay mốc tháng không.

@@ -173,16 +173,36 @@ pub fn fuse_fee(t: u8) -> u64 {
     (stone_value(t) * 2).div_ceil(5)
 }
 
-pub fn split_value(plus: u8) -> u64 {
-    STEPS
-        .iter()
-        .take(plus as usize)
-        .map(|s| s.need)
-        .sum::<u64>()
-        / 3
+/// Giá trị Tách đá (tính bằng Đá cấp 1) của món +1 … +7, đọc ở câu "Nhận được: …" của cửa sổ Tách đá trên game gốc
+/// (SP1 01/12, món bậc 51; docs/rules/smith.md#tách-đá). Không ngẫu nhiên, không tính lần thất bại: hai nhẫn, một dây
+/// chuyền nâng với số lần thất bại khác nhau ra cùng số.
+const SPLIT_RING: [u64; 7] = [3, 10, 35, 163, 323, 579, 1_091];
+const SPLIT_ARMOR: [u64; 7] = [2, 6, 23, 89, 177, 305, 633];
+const SPLIT_WEAPON: [u64; 7] = [9, 30, 96, 409, 841, 1_521, 2_929];
+/// Số cấp đo được trong các bảng trên.
+const SPLIT_MEASURED: u8 = 7;
+
+/// Giá trị Tách đá của món loại `slot` ở +`plus`. Tới +7 theo bảng đo; từ +8 mỗi cấp cộng ⌈R/2⌉ của lần nâng đó
+/// [Suy luận: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408)].
+pub fn split_value(slot: EquipSlot, plus: u8) -> u64 {
+    let table = match slot {
+        EquipSlot::Ring | EquipSlot::Necklace => &SPLIT_RING,
+        EquipSlot::Weapon => &SPLIT_WEAPON,
+        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes => &SPLIT_ARMOR,
+    };
+    let plus = plus.min(PLUS_MAX);
+    let measured = match plus.min(SPLIT_MEASURED) {
+        0 => 0,
+        p => table[p as usize - 1],
+    };
+    measured
+        + (SPLIT_MEASURED..plus)
+            .map(|k| need_for(slot, k).div_ceil(2))
+            .sum::<u64>()
 }
 
-/// Ít viên nhất, cấp cao trước: `(cấp đá, số viên)`.
+/// Ít viên nhất (đổi từ cấp cao xuống), trả theo cấp tăng dần như câu "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, …" của
+/// game gốc: `(cấp đá, số viên)`.
 pub fn stones_for(value: u64) -> Vec<(u8, u64)> {
     let mut left = value;
     let mut out = Vec::new();
@@ -193,6 +213,7 @@ pub fn stones_for(value: u64) -> Vec<(u8, u64)> {
             left -= n * stone_value(k);
         }
     }
+    out.reverse();
     out
 }
 
@@ -659,8 +680,8 @@ fn received(before: &[BagItem], after: &[BagItem]) -> Vec<BagItem> {
         .collect()
 }
 
-fn split_grants(cat: &Catalog, plus: u8) -> Vec<Grant> {
-    stones_for(split_value(plus))
+fn split_grants(cat: &Catalog, slot: EquipSlot, plus: u8) -> Vec<Grant> {
+    stones_for(split_value(slot, plus))
         .into_iter()
         .filter_map(|(k, n)| {
             Some(Grant::locked(
@@ -681,11 +702,11 @@ fn received_text(cat: &Catalog, grants: &[Grant]) -> String {
 
 pub fn plan_split(cat: &Catalog, p: &Player, slot: u8) -> Result<(BagItem, Vec<Grant>), String> {
     at_smith(cat, p)?;
-    let (item, _) = gear_at(cat, p, slot)?;
+    let (item, def) = gear_at(cat, p, slot)?;
     if item.plus == 0 {
         return Err(NEED_UPGRADED.into());
     }
-    Ok((item, split_grants(cat, item.plus)))
+    Ok((item, split_grants(cat, equip_slot(def), item.plus)))
 }
 
 pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {

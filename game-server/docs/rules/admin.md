@@ -101,7 +101,7 @@ Cột `accounts.locked_until` (ms Unix; `NULL` là không khoá; `i64::MAX` là 
 - `Tài khoản đã bị khoá tới HH:mm dd/MM/yyyy. Lý do: …`
 - `Tài khoản đã bị khoá vĩnh viễn. Lý do: …`
 
-Lý do rỗng thì bỏ phần `Lý do`. Sai mật khẩu thì vẫn là `Sai tên tài khoản hoặc mật khẩu` (không lộ là đang khoá). Câu này do project đặt; câu "Xử lý vi phạm…" của game gốc chưa đo. Hết hạn thì tự mở, không cần lệnh.
+Lý do rỗng thì bỏ phần `Lý do`. Sai mật khẩu thì vẫn là `Sai tên tài khoản hoặc mật khẩu` (không lộ là đang khoá). Câu này do project đặt. Câu của game gốc khi cấm nhận kinh nghiệm (đo 01/12, `s2c/0` lúc vào game, hai nick bị phạt): "Xử lý vi phạm lần 1, tài khoản của bạn đang bị cấm nhận kinh nghiệm (đánh quái).\nLý do: Sử dụng phần mềm thứ 3 can thiệp trò chơi\nThời hạn: tới 12:59 03/12/2026\nTrường hợp vẫn tiếp tục vi phạm có thể kéo dài thời gian bị cấm hoặc khóa tài khoản vĩnh viễn.\nMọi thắc mắc vui lòng liên hệ hỗ trợ."; câu khi khoá hẳn tài khoản chưa đo. Hết hạn thì tự mở, không cần lệnh.
 
 Kết nối đã đăng nhập nhưng chưa vào game lúc bị khoá (không có gì để đẩy ra) bị từ chối ở EnterGame: gói Error với cùng câu, rồi đóng kết nối.
 

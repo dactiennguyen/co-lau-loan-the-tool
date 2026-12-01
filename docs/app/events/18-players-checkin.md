@@ -49,6 +49,20 @@ Nút **Phúc lợi** (thanh trên, có chấm đỏ khi còn quà) mở thẳng 
 - **Bấm lại khi đã điểm danh** (bot TS, `--again`): `s2c/1232` = `i64 64; i64 0; u8 0; string "Hôm nay bạn đã điểm danh"; u8 0xff; u8 0xff; i32 0`, rồi `s2c/1256` cùng lời. Không có `s2c/1187` hay `s2c/1239`. [Đo PL1, akaito]
 - Nhận quà mốc tháng: có lẽ cũng `c2s/1232 (64, mãMốc)` khi đủ ngày [Suy luận, chưa đo]. `c2s/1237`, `c2s/1238` (rỗng) chưa thấy dùng.
 
+## Quà nạp, Quà tiêu, Quà Nạp Đầu (WT1)
+
+**WT1** (01/12, nick test cấp 105, bot TS chỉ đọc): gửi `c2s/1236` rồi `c2s/1239` với ba khoá còn lại của bảng Phúc lợi, như client lúc mở bảng. Server trả định nghĩa theo đúng bố cục của `CHECKIN_MONTHLY` (`u8 1; i64 ?; i64 mãSựKiện; string khoá; string tên; i32 n; n × {i64 mãMốc; i32 điềuKiện; i32 k; k × bản ghi vật phẩm}`) và tiến độ (`…; string kỳ "-"; i32 tiếnĐộ 0; i64 0; i32 n; n × {i64 mãMốc; u8 trạngThái 0}`). [Đo WT1]
+
+| Khoá | Sự kiện | Tên | Mốc (điều kiện → quà) |
+|---|---:|---|---|
+| `RECHARGE_TOTAL` | 67 | Quà nạp | 313: 40 → 3.000 Xu; 314: 120 → 10.000 Xu; 315: 400 → 35.000 Xu; 316: 2.000 → 180.000 Xu; 317: 4.000 → 400.000 Xu; 346: 10.000 → 750.000 Xu; 318: 20.000 → 1.500.000 Xu; 319: 40.000 → 3.000.000 Xu |
+| `SPEND_TOTAL` | 68 | Quà tiêu | 320: 40 → 10.000 Xu khóa; 321: 120 → 35.000 Xu khóa + 3 Đá cấp 7; 322: 400 → 125.000 Xu khóa + 3 Đá cấp 8; 323: 2.000 → 700.000 Xu khóa + 3 Đá cấp 9; 324: 4.000 → 1.500.000 Xu khóa + 1 Bùa bảo vệ siêu cấp; 347: 10.000 → 1.000.000 Xu khóa + 5 Đá cấp 9 + 1 Lam Thiết Bảo Rương; 325: 20.000 → 3.000.000 Xu khóa + 1 Tử Kim Bảo Rương; 326: 40.000 → 5.000.000 Xu khóa + 1 Xích Long Bảo Rương |
+| `FIRST_CHARGE` | 66 | Quà Nạp Đầu | 310: 20 → 50.000 Xu khóa + 2 Đá cấp 5; 311: 50 → 150.000 Xu khóa + 3 Đá cấp 6; 312: 100 → 250.000 Xu khóa + 3 Đá cấp 6 + 1 Trứng Thần Ưng |
+
+- Điều kiện có lẽ là Lượng đã nạp (Quà nạp, Nạp Đầu) và Lượng đã tiêu (Quà tiêu) trong kỳ; nick chưa nạp nên tiến độ 0, kỳ "-". [Suy luận]
+- `RECHARGE_TOTAL` có thêm sau các mốc: `i32 8; 8 × {i32; i32}` = (0, 0), (0, 0), (10, 5), (20, 10), (30, 15), (35, 17), (40, 20), (50, 25). Nghĩa chưa rõ (có thể là % thưởng thêm theo bậc nạp). [Chưa rõ]
+- Tab nào trên máy hiện khoá nào (Tri ân, Mua chung, Nạp đầu) chưa đối chiếu bằng mắt. [Chưa đo]
+
 ## Quà Online
 
 Tab **Online** của Phúc lợi (bảng "Quà Online") có hai phần, mỗi phần một nút **Nhận quà** nhận **mọi mốc đủ điều kiện một lần**. [Đo PL1, akaito cấp 54]

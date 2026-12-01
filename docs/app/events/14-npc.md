@@ -199,7 +199,7 @@ G1, Tiheo2 cấp 31: "Điểm năng động tuần này: 12/100\nHạn mức đ�
 | Đổi Xu khi chưa đủ 100 điểm | `c2s/57 (0, "M1", 102)` | `s2c/1256` "Chưa đủ 100 điểm năng động (đang có 12).", hộp thoại đóng. Không tốn gì |
 | Đóng | `c2s/57 (2, "M1", 102)` | **Không trả gì.** Client hiện "Vui lòng chờ..." và kẹt ở đó (hơn 2 phút); chạm vào hộp không tắt, phím Back đưa game xuống nền, mở lại vẫn kẹt. G1 gỡ bằng cách cho bot TS đăng nhập Tiheo2 để điện thoại bị đẩy ra ("Mất kết nối với máy chủ!"), rồi đăng nhập lại |
 
-- Hạn mức theo cấp: cấp 31 được 3.000 Xu (cần 3.300 Xu khóa), cấp 79 được 7.000 Xu (cần 7.700, J1). Có lẽ là 1.000 Xu cho mỗi 10 cấp và Xu khóa cần gấp 1,1 lần [Suy luận, mới có 2 điểm].
+- Hạn mức theo cấp: cấp 31 được 3.000 Xu (cần 3.300 Xu khóa), cấp 79 được 7.000 Xu (cần 7.700, J1), cấp 105 được 10.000 Xu (cần 11.000; WT1 01/12, nick test có 6/100 điểm). Khớp 1.000 Xu cho mỗi 10 cấp (⌊cấp/10⌋ × 1.000) và Xu khóa cần gấp 1,1 lần [Suy luận từ 3 điểm đo].
 - Đổi Xu khi đủ 100 điểm chưa đo (tốn Xu khóa) [Chưa rõ].
 - Bot không gửi dòng 2 Đóng: chỉ cần không chọn gì nữa. Trên máy, chạm vào khung chữ của hộp thoại thì hộp đóng mà không gửi gói nào [Đo G1].
 
