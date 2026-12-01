@@ -235,7 +235,7 @@ pub(crate) fn parse_register(rd: &mut Reader) -> Option<RegisterForm> {
         confirm: rd.str()?,
         full_name: rd.str()?,
         birth_date: rd.str()?,
-        phone: rd.str()?,
+        email: rd.str()?,
     };
     rd.done().then_some(form)
 }

@@ -34,12 +34,22 @@ pub fn quality_name(q: u8) -> &'static str {
     }
 }
 
-/// Giữ 3 số cuối.
-pub fn mask_phone(phone: &str) -> String {
-    let digits: Vec<char> = phone.chars().collect();
-    let keep = digits.len().min(3);
-    let hidden = digits.len() - keep;
-    "*".repeat(hidden) + &digits[hidden..].iter().collect::<String>()
+/// Email: giữ 2 ký tự đầu và đuôi `@…` ("ng*********@gmail.com"). Tài khoản tạo trước khi đăng ký bằng email
+/// (cột còn số điện thoại): giữ 3 ký tự cuối như trước.
+pub fn mask_email(email: &str) -> String {
+    let chars: Vec<char> = email.chars().collect();
+    match email.find('@') {
+        Some(at) => {
+            let local = email[..at].chars().count();
+            let keep = local.min(2);
+            chars[..keep].iter().collect::<String>() + &"*".repeat(local - keep) + &email[at..]
+        }
+        None => {
+            let keep = chars.len().min(3);
+            let hidden = chars.len() - keep;
+            "*".repeat(hidden) + &chars[hidden..].iter().collect::<String>()
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -348,7 +358,7 @@ pub struct AccountOut {
     pub username: String,
     pub full_name: String,
     pub birth_date: String,
-    pub phone: String,
+    pub email: String,
     pub locked_until: Option<u64>,
     pub lock_reason: Option<String>,
     pub locked: bool,
@@ -359,7 +369,7 @@ pub fn account_out(a: &Account, now: u64) -> AccountOut {
         username: a.username.clone(),
         full_name: a.full_name.clone(),
         birth_date: a.birth_date.clone(),
-        phone: mask_phone(&a.phone),
+        email: mask_email(&a.email),
         locked_until: a.locked_until,
         lock_reason: a.lock_reason.clone(),
         locked: a.locked_at(now),
@@ -504,7 +514,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
     }
 }
 
-/// Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (số điện thoại che), thư chưa đọc.
+/// Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc.
 #[utoipa::path(get, path = "/players/{id}", tag = "Người chơi",
     params(("id" = i64, Path, description = "Mã nhân vật")),
     responses(

@@ -14,8 +14,8 @@ Mẫu là Hòm thư của game gốc ([14-npc](../../../docs/app/events/14-npc.m
 | Danh sách | 50 thư mới nhất [Cẩm nang] | 50 thư mới nhất, mới trước |
 | Hết hạn | Thư hết hạn vẫn trong danh sách, không nhận được [Cẩm nang]; cờ trên dây chưa thấy | cờ "hết hạn" trong đầu thư; nhận thì "Thư đã hết hạn, không nhận quà được nữa" [Đoán chữ]. Thư hiện có (quà boss, Chợ trời) đều không hết hạn |
 | Chấm đỏ | `s2c/1220` sau mỗi lần mở, nhận, xoá: còn thư chưa đọc [Đo G1] | MailUnread sau mở, nhận, xoá, thư mới; lúc vào game chỉ gửi khi còn thư chưa đọc |
-| Xoá một thư | Xoá cả thư còn quà; client hỏi lại [Đo G1] | như vậy (`MailDelete`) |
-| Xóa hết | **Xoá mọi thư, kể cả thư còn quà chưa nhận** (`c2s/1221`); người chơi đã mất quà như vậy (manina2, G1) | **Khác game gốc, cố ý:** `MailDeleteSpent` chỉ xoá thư không còn gì để nhận (không có quà, đã nhận, đã hết hạn); thư còn quà ở lại. Báo "Đã xoá N thư" như game gốc; không xoá được thư nào thì "Không có thư nào để xoá (thư còn quà không bị xoá)" [Đoán chữ] |
+| Xoá một thư | Xoá cả thư còn quà; client hỏi lại [Đo G1] | **Khác game gốc, cố ý:** thư còn quà nhận được (chưa nhận, chưa hết hạn) không xoá, báo "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá" (project). Nhận quà phải đủ chỗ trong túi như dòng Nhận, nên muốn xoá thư thì dọn túi rồi nhận trước (`MailDelete`) |
+| Xóa hết | **Xoá mọi thư, kể cả thư còn quà chưa nhận** (`c2s/1221`); người chơi đã mất quà như vậy (G1) | **Khác game gốc, cố ý:** `MailDeleteSpent` chỉ xoá thư không còn gì để nhận (không có quà, đã nhận, đã hết hạn); thư còn quà ở lại. Báo "Đã xoá N thư" như game gốc; không xoá được thư nào thì "Không có thư nào để xoá (thư còn quà không bị xoá)" [Đoán chữ] |
 | Đang trong trận | [Chưa rõ] | xem, mở được; nhận, xoá thì "Đang trong trận" |
 
 Chữ và số món của một thư có giới hạn (tiêu đề 100, nội dung 1.000, người gửi 50 ký tự, 20 món) để mỗi gói nằm gọn trong một khung 64 KB; dài hơn thì cắt.
@@ -43,7 +43,7 @@ Tab **Gửi thư** và **Thư đã gửi** của Hòm thư (game 1.1.1). Số đ
 | Gửi được | Tiền và túi (CharacterInfo, BagSlots) rồi MailSendResult 0 "Đã gửi thư cho X" (X là tên thật của người nhận); người nhận đang online có MailNew, MailUnread ngay | thứ tự gói, lời, thư tới ngay [Đo ML1] |
 | Thư người nhận thấy | Người gửi là tên nhân vật; món không khoá; không hết hạn; nhận như mọi thư (cả hoặc không gì) | người gửi là tên nhân vật [Đo ML1, "Thư mới: <chủ đề> (từ <người gửi>)"]; không hết hạn: project |
 | Thư đã gửi | 50 thư mới nhất, mới trước: mã thư, người nhận, chủ đề, nội dung, giờ gửi, trạng thái 0 "chưa nhận" / 2 "ĐÃ NHẬN", các món | các trường, mã trạng thái 0 và 2 [Đo ML1]; 50 thư: project |
-| Người nhận xoá thư | Xoá thư đã nhận: Thư đã gửi vẫn "ĐÃ NHẬN". Xoá thư chưa nhận: mãi "chưa nhận" (món mất như mọi thư bị xoá) | project |
+| Người nhận xoá thư | Xoá thư đã nhận: Thư đã gửi vẫn "ĐÃ NHẬN". Thư chưa nhận không xoá được (xem Xoá một thư), nên món không mất | project |
 | Lời từ chối | "Không tìm thấy nhân vật X", "Không thể gửi thư cho chính mình", "Chưa nhập tên người nhận", "Chưa nhập chủ đề", "Chỉ đính kèm được tối đa 6 vật phẩm", "Một ô túi chỉ đính kèm được một lần", "Ô túi không có vật phẩm", "Không đủ số lượng để gửi"; MailSendResult 1 và Notice cùng lời, không đổi gì | project (byte đầu khác 0 của `s2c/1280` chưa thấy) |
 | Giới hạn | Mỗi nhân vật gửi tối đa 50 thư trong 24 giờ liền trước: "Mỗi 24 giờ chỉ gửi được 50 thư, hãy thử lại sau" | project |
 | Đang trong trận | Gửi: "Đang trong trận" (chặn ở router); xem Thư đã gửi được | project |

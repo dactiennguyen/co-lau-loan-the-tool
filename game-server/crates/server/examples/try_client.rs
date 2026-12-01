@@ -38,7 +38,7 @@ async fn main() {
         confirm: pass.clone(),
         full_name: "Người Chơi Thử".into(),
         birth_date: "2000-01-15".into(),
-        phone: "0385123456".into(),
+        email: "nguyenvanan@gmail.com".into(),
     };
     write_frame(&mut w, c2s::REGISTER, &client::register(&form))
         .await

@@ -14,7 +14,7 @@ fn form(u: &str) -> RegisterForm {
         confirm: "secret1".into(),
         full_name: "  Nguyễn   Văn An ".into(),
         birth_date: "2000-01-15".into(),
-        phone: "0385123456".into(),
+        email: "nguyenvanan@gmail.com".into(),
     }
 }
 

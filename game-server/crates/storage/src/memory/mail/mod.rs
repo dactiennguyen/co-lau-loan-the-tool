@@ -137,13 +137,19 @@ impl MailStore for MemoryStore {
         &self,
         character_id: i64,
         mail_id: u64,
-    ) -> BoxFuture<'_, Result<bool, StoreError>> {
+        now: u64,
+    ) -> BoxFuture<'_, Result<Delete, StoreError>> {
         let mut book = self.mail.lock().unwrap();
         let v = book.of(character_id);
-        let before = v.len();
-        v.retain(|m| m.id != mail_id);
-        let gone = v.len() < before;
-        Box::pin(async move { Ok(gone) })
+        let r = match v.iter().position(|m| m.id == mail_id) {
+            None => Delete::NotFound,
+            Some(i) if v[i].claimable(now) => Delete::HasGift,
+            Some(i) => {
+                v.remove(i);
+                Delete::Deleted
+            }
+        };
+        Box::pin(async move { Ok(r) })
     }
 
     fn delete_spent_mails(

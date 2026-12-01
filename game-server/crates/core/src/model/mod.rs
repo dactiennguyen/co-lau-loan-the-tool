@@ -7,7 +7,7 @@ pub struct Account {
     pub username: String,
     pub full_name: String,
     pub birth_date: String,
-    pub phone: String,
+    pub email: String,
     pub salt: [u8; 16],
     pub hash: [u8; 32],
     pub iterations: u32,

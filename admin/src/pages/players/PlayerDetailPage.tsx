@@ -183,7 +183,7 @@ export function PlayerDetailPage() {
                   <Descriptions.Item label="Tên đăng nhập">{user}</Descriptions.Item>
                   <Descriptions.Item label="Họ tên">{d.account.fullName}</Descriptions.Item>
                   <Descriptions.Item label="Ngày sinh">{d.account.birthDate}</Descriptions.Item>
-                  <Descriptions.Item label="Điện thoại (che)">{d.account.phone}</Descriptions.Item>
+                  <Descriptions.Item label="Email (che)">{d.account.email}</Descriptions.Item>
                   <Descriptions.Item label="Khoá">
                     {d.account.locked ? <Tag color="red">tới {formatTime(d.account.lockedUntil)}</Tag> : <Tag color="green">Không</Tag>}
                   </Descriptions.Item>

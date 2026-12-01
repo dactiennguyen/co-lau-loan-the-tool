@@ -136,7 +136,7 @@ export interface Account {
   username: string;
   fullName: string;
   birthDate: string;
-  phone: string;
+  email: string;
   lockedUntil: number | null;
   lockReason: string | null;
   locked: boolean;

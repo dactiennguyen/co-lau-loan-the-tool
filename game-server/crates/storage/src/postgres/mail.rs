@@ -79,6 +79,12 @@ async fn with_items(db_: &mut PgConnection, rows: Vec<PgRow>) -> Result<Vec<Mail
     Ok(mails)
 }
 
+/// `Mail::spent` bằng SQL (thư `m`, `$2` là giờ hiện tại): không có quà, đã nhận, hay đã hết hạn.
+const SPENT: &str = "(m.claimed
+     OR (m.expires_at IS NOT NULL AND m.expires_at <= $2)
+     OR (m.xu = 0 AND m.xu_khoa = 0 AND m.luong = 0
+         AND NOT EXISTS (SELECT 1 FROM mail_items i WHERE i.mail_id = m.id)))";
+
 /// Trong transaction đang mở; đã có thư cùng khoá thì không thêm và trả `None`.
 pub(crate) async fn insert_mail(
     db_: &mut PgConnection,
@@ -354,15 +360,33 @@ impl MailStore for PgStore {
         &self,
         character_id: i64,
         mail_id: u64,
-    ) -> BoxFuture<'_, Result<bool, StoreError>> {
+        now: u64,
+    ) -> BoxFuture<'_, Result<Delete, StoreError>> {
         Box::pin(async move {
-            let r = sqlx::query("DELETE FROM mails WHERE character_id = $1 AND id = $2")
+            // Chỉ xoá thư không còn gì để nhận (`Mail::spent`, cùng điều kiện với `delete_spent_mails`).
+            let r = sqlx::query(&format!(
+                "DELETE FROM mails m WHERE m.character_id = $1 AND m.id = $3 AND {SPENT}"
+            ))
+            .bind(character_id)
+            .bind(big(now))
+            .bind(big(mail_id))
+            .execute(self.pool())
+            .await
+            .map_err(db)?;
+            if r.rows_affected() > 0 {
+                return Ok(Delete::Deleted);
+            }
+            let left = sqlx::query("SELECT 1 FROM mails WHERE character_id = $1 AND id = $2")
                 .bind(character_id)
                 .bind(big(mail_id))
-                .execute(self.pool())
+                .fetch_optional(self.pool())
                 .await
                 .map_err(db)?;
-            Ok(r.rows_affected() > 0)
+            Ok(if left.is_some() {
+                Delete::HasGift
+            } else {
+                Delete::NotFound
+            })
         })
     }
 
@@ -372,14 +396,9 @@ impl MailStore for PgStore {
         now: u64,
     ) -> BoxFuture<'_, Result<u32, StoreError>> {
         Box::pin(async move {
-            // Cùng điều kiện với `Mail::spent`: không có quà, đã nhận, hay đã hết hạn.
-            let r = sqlx::query(
-                "DELETE FROM mails m WHERE m.character_id = $1 AND (
-                     m.claimed
-                     OR (m.expires_at IS NOT NULL AND m.expires_at <= $2)
-                     OR (m.xu = 0 AND m.xu_khoa = 0 AND m.luong = 0
-                         AND NOT EXISTS (SELECT 1 FROM mail_items i WHERE i.mail_id = m.id)))",
-            )
+            let r = sqlx::query(&format!(
+                "DELETE FROM mails m WHERE m.character_id = $1 AND {SPENT}"
+            ))
             .bind(character_id)
             .bind(big(now))
             .execute(self.pool())

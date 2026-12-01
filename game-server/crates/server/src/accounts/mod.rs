@@ -72,7 +72,7 @@ pub async fn register(
         username,
         full_name: rules::normalize_full_name(&form.full_name),
         birth_date: form.birth_date.trim().to_string(),
-        phone: form.phone.trim().to_string(),
+        email: game_core::rules::normalize_email(&form.email),
         salt,
         hash: digest,
         iterations: ITERATIONS,

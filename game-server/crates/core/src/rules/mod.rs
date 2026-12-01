@@ -8,7 +8,9 @@ pub const PASSWORD_MIN: usize = 6;
 pub const PASSWORD_MAX: usize = 50;
 pub const FULL_NAME_MIN: usize = 3;
 pub const FULL_NAME_MAX: usize = 100;
-pub const PHONE_MAX: usize = 15;
+pub const GMAIL_DOMAIN: &str = "@gmail.com";
+pub const GMAIL_LOCAL_MIN: usize = 6;
+pub const GMAIL_LOCAL_MAX: usize = 30;
 pub const BIRTH_YEARS: i32 = 100;
 
 /// Ngày sinh dạng `yyyy-MM-dd`.
@@ -19,7 +21,8 @@ pub struct RegisterForm {
     pub confirm: String,
     pub full_name: String,
     pub birth_date: String,
-    pub phone: String,
+    /// Chỉ nhận Gmail; lưu dạng `normalize_email`.
+    pub email: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -153,16 +156,30 @@ pub fn check_birth_date(s: &str, today: Date) -> Option<String> {
     None
 }
 
-pub fn check_phone(s: &str) -> Option<String> {
-    let p = s.trim();
-    if p.is_empty() {
-        return Some("Vui lòng nhập số điện thoại!".into());
+/// Bỏ khoảng trắng hai đầu, chữ thường, như `AccountRules.NormalizeEmail`.
+pub fn normalize_email(s: &str) -> String {
+    s.trim().to_lowercase()
+}
+
+/// Chỉ nhận Gmail: phần trước `@gmail.com` dài 6–30, chỉ chữ thường không dấu, số và dấu chấm, không bắt đầu,
+/// kết thúc bằng dấu chấm hay có hai dấu chấm liền nhau (như `AccountSpec.GmailLocalPattern`).
+pub fn check_email(s: &str) -> Option<String> {
+    let e = normalize_email(s);
+    if e.is_empty() {
+        return Some("Vui lòng nhập email!".into());
     }
-    if p.len() > PHONE_MAX {
-        return Some(format!("Số điện thoại nhiều nhất {PHONE_MAX} chữ số!"));
-    }
-    if !p.bytes().all(|c| c.is_ascii_digit()) {
-        return Some("Số điện thoại chỉ gồm chữ số!".into());
+    let Some(local) = e.strip_suffix(GMAIL_DOMAIN) else {
+        return Some("Chỉ nhận email Gmail (đuôi @gmail.com)!".into());
+    };
+    let ok = (GMAIL_LOCAL_MIN..=GMAIL_LOCAL_MAX).contains(&local.len())
+        && local
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'.')
+        && !local.starts_with('.')
+        && !local.ends_with('.')
+        && !local.contains("..");
+    if !ok {
+        return Some("Địa chỉ Gmail không hợp lệ!".into());
     }
     None
 }
@@ -174,7 +191,7 @@ pub fn check_register(f: &RegisterForm, today: Date) -> Option<String> {
         .or_else(|| check_confirm(&f.password, &f.confirm))
         .or_else(|| check_full_name(&f.full_name))
         .or_else(|| check_birth_date(&f.birth_date, today))
-        .or_else(|| check_phone(&f.phone))
+        .or_else(|| check_email(&f.email))
 }
 
 #[cfg(test)]

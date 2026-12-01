@@ -194,7 +194,7 @@ const detail = (id: number): PlayerDetail => {
       username: r.username,
       fullName: "Nguyễn Văn Mẫu",
       birthDate: "2000-01-15",
-      phone: "*******456",
+      email: "ng*********@gmail.com",
       lockedUntil: r.id === 103 ? now + 20 * H : null,
       lockReason: r.id === 103 ? "Dùng phần mềm thứ ba" : null,
       locked: r.id === 103,

@@ -139,7 +139,7 @@ async fn new_player(store: &dyn Store, cat: &Catalog, user: &str, name: &str) ->
         confirm: "secret1".into(),
         full_name: "Nguyễn Văn An".into(),
         birth_date: "2000-01-15".into(),
-        phone: "0385123456".into(),
+        email: "nguyenvanan@gmail.com".into(),
     };
     let sem = tokio::sync::Semaphore::new(1);
     game_server::accounts::register(store, &sem, form, day())
@@ -418,9 +418,15 @@ fn the_config_refuses_missing_short_tokens_and_open_addresses() {
 }
 
 #[test]
-fn phone_numbers_keep_only_the_last_three_digits() {
-    assert_eq!(view::mask_phone("0385123456"), "*******456");
-    assert_eq!(view::mask_phone("12"), "12");
+fn emails_keep_two_letters_and_the_domain() {
+    assert_eq!(
+        view::mask_email("nguyenvanan@gmail.com"),
+        "ng*********@gmail.com"
+    );
+    assert_eq!(view::mask_email("a@gmail.com"), "a@gmail.com");
+    // Tài khoản cũ còn số điện thoại.
+    assert_eq!(view::mask_email("0385123456"), "*******456");
+    assert_eq!(view::mask_email("12"), "12");
 }
 
 #[tokio::test]
@@ -444,9 +450,11 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let p = r.json();
     assert_eq!(p["character"]["name"], "Lý Công Uẩn");
-    assert_eq!(p["account"]["phone"], "*******456");
+    assert_eq!(p["account"]["email"], "ng*********@gmail.com");
     assert_eq!(p["online"], false);
-    assert!(!r.text.contains("0385123456") && !r.text.contains("salt") && !r.text.contains("hash"));
+    assert!(
+        !r.text.contains("nguyenvanan") && !r.text.contains("salt") && !r.text.contains("hash")
+    );
     assert_eq!(
         get(&app, "/api/v1/admin/players/999").await.status,
         StatusCode::NOT_FOUND

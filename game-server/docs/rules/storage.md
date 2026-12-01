@@ -4,13 +4,13 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0024_bag_extra_step.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0025_account_email.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
 ## Bảng
 
-- `accounts`: `username` (khoá), họ tên, ngày sinh, số điện thoại, `salt` 16 byte, `hash` 32 byte, số vòng băm.
+- `accounts`: `username` (khoá), họ tên, ngày sinh, email (trước 0025 là số điện thoại, cột `phone`), `salt` 16 byte, `hash` 32 byte, số vòng băm.
 - `characters`: tài khoản, tên, hệ (1/2/4), cấp, EXP, HP, Xu, bản đồ, x, y, `appearance` 6 byte. Ràng buộc `characters_one_per_account` (một nhân vật mỗi tài khoản) và chỉ mục `characters_name` (tên không trùng, không phân biệt hoa thường). Server dựa vào tên hai ràng buộc này (lỗi 23505) để báo đúng lỗi khi hai người tạo cùng lúc.
 - `bag_items`: mỗi dòng một ô có đồ (`character_id`, `slot` 0–41, từ 0022 là 0–89, `item_id`, `qty`). Nhân vật và túi khởi đầu được thêm trong cùng một transaction.
 - `characters` (0004): điểm tiềm năng chưa cộng, điểm kỹ năng, điểm đã cộng vào 4 chỉ số. Nhân vật có trước được bù điểm của các cấp đã lên.
@@ -31,6 +31,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0022 ([Túi vải](items.md#túi-vải)): `characters.bag_extra` (ô túi mở thêm bằng Túi vải, 0…48; sức chứa = 42 + `bag_extra`), ràng buộc ô của `bag_items` thành 0…89. Nhân vật có trước giữ 42 ô. Đọc và ghi cùng các cột khác của `characters` trong `update_player`; hòm thư và Chợ trời đọc cột này trong `lock_purse` để biết túi còn chỗ không.
 - 0023 ([Hòm thư](mail.md)): `mail_keys` (`character_id`, `dedup_key`), mọi khoá chống trùng thư đã dùng, không xoá theo thư. Trước đây chỉ có chỉ mục `mails_dedup`, xoá thư là mất khoá nên mã quà tặng nhập lại được sau khi xoá thư. Migration chép khoá của các thư đang có.
 - 0024 ([Túi vải](items.md#túi-vải)): ràng buộc `bag_extra` là bội của 6.
+- 0025 ([Tài khoản](accounts.md)): đổi cột `accounts.phone` thành `email` (đăng ký bằng Gmail). Tài khoản có trước giữ giá trị cũ.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

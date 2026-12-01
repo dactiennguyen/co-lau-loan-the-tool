@@ -23,14 +23,14 @@ const CHARACTER_COLUMNS: &str =
      points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra";
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
-    "username, full_name, birth_date, phone, salt, hash, iterations, locked_until, lock_reason";
+    "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason";
 
 pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
     Ok(Account {
         username: r.get("username"),
         full_name: r.get("full_name"),
         birth_date: r.get("birth_date"),
-        phone: r.get("phone"),
+        email: r.get("email"),
         salt: fixed(r.get("salt"))?,
         hash: fixed(r.get("hash"))?,
         iterations: r.get::<i32, _>("iterations") as u32,
@@ -329,13 +329,13 @@ impl Store for PgStore {
     fn insert_account(&self, a: Account) -> BoxFuture<'_, Result<(), StoreError>> {
         Box::pin(async move {
             let r = sqlx::query(
-                "INSERT INTO accounts (username, full_name, birth_date, phone, salt, hash, iterations)
+                "INSERT INTO accounts (username, full_name, birth_date, email, salt, hash, iterations)
                  VALUES ($1, $2, $3, $4, $5, $6, $7)",
             )
             .bind(&a.username)
             .bind(&a.full_name)
             .bind(&a.birth_date)
-            .bind(&a.phone)
+            .bind(&a.email)
             .bind(&a.salt[..])
             .bind(&a.hash[..])
             .bind(a.iterations as i32)

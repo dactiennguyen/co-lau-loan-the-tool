@@ -2,7 +2,7 @@
 
 use game_core::data::Catalog;
 use game_core::mail::send::{Draft, PostDone, Sent};
-use game_core::mail::{Claim, Mail, NewMail, Pick};
+use game_core::mail::{Claim, Delete, Mail, NewMail, Pick};
 
 use crate::{BoxFuture, StoreError};
 
@@ -34,12 +34,13 @@ pub trait MailStore: Send + Sync {
         pick: Pick,
         now: u64,
     ) -> BoxFuture<'a, Result<Claim, StoreError>>;
-    /// Còn quà cũng xoá.
+    /// Thư còn quà nhận được (`Mail::claimable`) thì không xoá (`Delete::HasGift`).
     fn delete_mail(
         &self,
         character_id: i64,
         mail_id: u64,
-    ) -> BoxFuture<'_, Result<bool, StoreError>>;
+        now: u64,
+    ) -> BoxFuture<'_, Result<Delete, StoreError>>;
     /// Xóa hết: chỉ các thư không còn gì để nhận (`Mail::spent`). Trả số thư đã xoá.
     fn delete_spent_mails(
         &self,

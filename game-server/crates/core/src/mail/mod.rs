@@ -12,6 +12,17 @@ pub mod send;
 pub const LIST_MAX: usize = 50;
 pub const SYSTEM: &str = "Hệ Thống";
 pub const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+/// Xoá một thư còn quà chưa nhận (chưa hết hạn). [project: game gốc cho xoá, project chặn để không mất đồ]
+pub const DELETE_GIFT: &str = "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá";
+
+/// Kết quả xoá một thư.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delete {
+    Deleted,
+    NotFound,
+    /// Còn quà nhận được (`Mail::claimable`): không xoá.
+    HasGift,
+}
 pub const NOTHING: &str = "Không có quà nào để nhận";
 /// Để mỗi gói nằm gọn trong một khung 64 KB; dài hơn thì cắt.
 pub const TITLE_MAX: usize = 100;

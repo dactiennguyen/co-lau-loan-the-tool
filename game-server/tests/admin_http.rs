@@ -233,7 +233,7 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(st, 404);
     let (st, p) = http(admin, "GET", &format!("/api/v1/admin/players/{id}"), None).await;
     assert_eq!(st, 200);
-    assert_eq!(p["account"]["phone"], "*******456");
+    assert_eq!(p["account"]["email"], "ng*********@gmail.com");
     assert_eq!(p["unreadMail"], 1);
 
     // Cấu hình: lưu vào config_versions (trên PostgreSQL là bảng thật), dựng lại Shared trên cùng store thì còn.

@@ -46,9 +46,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         c2s::MAIL_CLAIM => claim(w, shared, conn, peer, Pick::One(mail_id)).await,
         c2s::MAIL_CLAIM_ALL => claim(w, shared, conn, peer, Pick::All).await,
         c2s::MAIL_DELETE => {
-            let ok = db(w, peer, store.delete_mail(me, mail_id).await).await?;
+            let r = db(w, peer, store.delete_mail(me, mail_id, now).await).await?;
+            let ok = r == mail::Delete::Deleted;
             send(w, s2c::MAIL_DELETED, &result_body(mail_id, ok)).await?;
-            send_unread(w, shared, me, peer, true).await
+            send_unread(w, shared, me, peer, true).await?;
+            if r == mail::Delete::HasGift {
+                notice(w, mail::DELETE_GIFT).await?;
+            }
+            Ok(())
         }
         c2s::MAIL_DELETE_SPENT => {
             let n = db(w, peer, store.delete_spent_mails(me, now).await).await?;

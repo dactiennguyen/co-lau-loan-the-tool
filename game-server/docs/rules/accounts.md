@@ -13,7 +13,7 @@ Cùng độ dài và câu báo lỗi với `games/Assets/Games/Core/Auth/Account
 | Xác nhận | giống mật khẩu | "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!" |
 | Họ và tên | đưa về NFC, gộp dấu cách, bỏ hai đầu; 3–100 (UTF-16) | "Vui lòng nhập họ và tên!", "Họ và tên từ 3 đến 100 ký tự!" |
 | Ngày sinh | đúng dạng `yyyy-MM-dd`, ngày có thật; không sau hôm nay; năm phải lớn hơn năm nay − 100 | "Vui lòng chọn ngày sinh!", "Ngày sinh không hợp lệ!", "Ngày sinh không được sau hôm nay!" |
-| Số điện thoại | chỉ chữ số, tối đa 15 | "Vui lòng nhập số điện thoại!", "Số điện thoại nhiều nhất 15 chữ số!", "Số điện thoại chỉ gồm chữ số!" |
+| Email | chỉ nhận Gmail (game gốc hỏi số điện thoại; project đổi sang Gmail như bản Unity): bỏ khoảng trắng hai đầu, chữ thường; phần trước `@gmail.com` dài 6–30, chỉ chữ thường không dấu, số và dấu chấm, không bắt đầu, kết thúc bằng dấu chấm hay có hai dấu chấm liền nhau. Lưu dạng đã chuẩn hoá (cột `accounts.email`, migration 0025) | "Vui lòng nhập email!", "Chỉ nhận email Gmail (đuôi @gmail.com)!", "Địa chỉ Gmail không hợp lệ!" |
 
 Trả lỗi đầu tiên theo thứ tự các ô trên form, như `AccountRules.CheckRegister`. "Hôm nay" tính theo giờ Việt Nam (UTC+7, `Date::today_vn`).
 

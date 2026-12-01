@@ -36,7 +36,7 @@ Token chỉ dùng để đăng nhập và cho script. Không ghi token vào file
 - Phiên hết hạn bị dọn khi kiểm. Tối đa 32 phiên; quá thì bỏ phiên sắp hết hạn nhất.
 - So token trong thời gian hằng: băm SHA-256 hai bên rồi so bằng `subtle` (không lộ độ dài). Sai hay thiếu thì 401 `Chưa đăng nhập`. Đăng nhập sai 5 lần trong 60 giây thì `POST /auth/login` trả 429 tới khi lần sai đầu tiên qua 60 giây. Bearer vẫn dùng được trong lúc đó.
 - **Chống CSRF**: ngoài `SameSite=Strict`, mọi request ghi (POST, PUT, PATCH, DELETE) đi bằng cookie phải có header `X-Admin: 1`; thiếu thì 403 `Thiếu header X-Admin`. Request dùng Bearer không cần.
-- Không bao giờ ghi token, mã phiên, mật khẩu, băm mật khẩu vào log hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, số điện thoại **che** (giữ 3 số cuối: `*******456`), cờ khoá.
+- Không bao giờ ghi token, mã phiên, mật khẩu, băm mật khẩu vào log hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, email **che** (giữ 2 ký tự đầu và đuôi: `ng*********@gmail.com`; tài khoản cũ còn số điện thoại thì giữ 3 số cuối), cờ khoá.
 - Giới hạn: thân request tối đa 64 KB; cả API khoảng 20 request/giây, dồn tối đa 40 (thùng token chung; phần tĩnh không tính). Quá thì 429.
 - Không bật CORS. Khi phát triển, Vite chuyển `/api/v1/admin` và `/swagger` sang game-server; khi chạy thật cùng gốc.
 - Mọi phản hồi của cổng admin có `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. `Cache-Control: no-cache` cho mọi thứ trừ `/assets/*` (Vite gắn hash vào tên file): `public, max-age=31536000, immutable`.

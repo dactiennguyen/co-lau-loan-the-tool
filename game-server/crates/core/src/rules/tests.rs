@@ -6,14 +6,14 @@ const TODAY: Date = Date {
     day: 29,
 };
 
-fn form(u: &str, p: &str, c: &str, name: &str, phone: &str) -> RegisterForm {
+fn form(u: &str, p: &str, c: &str, name: &str, email: &str) -> RegisterForm {
     RegisterForm {
         username: u.into(),
         password: p.into(),
         confirm: c.into(),
         full_name: name.into(),
         birth_date: "2000-01-15".into(),
-        phone: phone.into(),
+        email: email.into(),
     }
 }
 
@@ -26,7 +26,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "123456",
             "Nguyễn An",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Tên tài khoản từ 6 đến 50 ký tự!",
         ),
         (
@@ -34,7 +34,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "123456",
             "Nguyễn An",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!",
         ),
         (
@@ -42,7 +42,7 @@ fn bad_registrations_get_the_game_message() {
             "12345",
             "12345",
             "Nguyễn An",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Mật khẩu từ 6 đến 50 ký tự!",
         ),
         (
@@ -50,7 +50,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "654321",
             "Nguyễn An",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
         ),
         (
@@ -58,7 +58,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "123456",
             "   ",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Vui lòng nhập họ và tên!",
         ),
         (
@@ -66,7 +66,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "123456",
             "An",
-            "0385123456",
+            "nguyenvanan@gmail.com",
             "Họ và tên từ 3 đến 100 ký tự!",
         ),
         (
@@ -75,20 +75,20 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "Nguyễn An",
             "",
-            "Vui lòng nhập số điện thoại!",
+            "Vui lòng nhập email!",
         ),
         (
             "abcdef",
             "123456",
             "123456",
             "Nguyễn An",
-            "0385-123",
-            "Số điện thoại chỉ gồm chữ số!",
+            "0385123456",
+            "Chỉ nhận email Gmail (đuôi @gmail.com)!",
         ),
     ];
-    for (u, p, c, name, phone, msg) in cases {
+    for (u, p, c, name, email, msg) in cases {
         assert_eq!(
-            check_register(&form(u, p, c, name, phone), TODAY).as_deref(),
+            check_register(&form(u, p, c, name, email), TODAY).as_deref(),
             Some(msg),
             "{u}"
         );
@@ -100,12 +100,45 @@ fn bad_registrations_get_the_game_message() {
                 "secret1",
                 "secret1",
                 "Nguyễn Văn An",
-                "0385123456"
+                "nguyenvanan@gmail.com"
             ),
             TODAY
         ),
         None
     );
+}
+
+/// Cùng các ca Gmail với `AuthTests` bên C#.
+#[test]
+fn only_gmail_addresses() {
+    let gmail = "Chỉ nhận email Gmail (đuôi @gmail.com)!";
+    let bad = "Địa chỉ Gmail không hợp lệ!";
+    for (e, msg) in [
+        ("nguyenvanan@yahoo.com", gmail),
+        ("nguyenvanan@googlemail.com", gmail),
+        ("an@gmail.com", bad),
+        ("nguyen..an@gmail.com", bad),
+        (".nguyenan@gmail.com", bad),
+        ("nguyenan.@gmail.com", bad),
+        ("nguyen_an@gmail.com", bad),
+        ("nguyen an@gmail.com", bad),
+        ("nguyenan\n@gmail.com", bad),
+    ] {
+        assert_eq!(check_email(e).as_deref(), Some(msg), "{e:?}");
+    }
+    for e in [
+        "nguyenvanan@gmail.com",
+        "  Nguyen.Van.An@GMAIL.com ",
+        "an123456@gmail.com",
+    ] {
+        assert_eq!(check_email(e), None, "{e}");
+    }
+    assert_eq!(
+        normalize_email("  Nguyen.An99@Gmail.COM "),
+        "nguyen.an99@gmail.com"
+    );
+    assert!(check_email(&format!("{}@gmail.com", "a".repeat(30))).is_none());
+    assert!(check_email(&format!("{}@gmail.com", "a".repeat(31))).is_some());
 }
 
 #[test]

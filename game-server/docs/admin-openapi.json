@@ -2603,7 +2603,7 @@
         "tags": [
           "Người chơi"
         ],
-        "summary": "Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (số điện thoại che), thư chưa đọc.",
+        "summary": "Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc.",
         "operationId": "player",
         "parameters": [
           {
@@ -3097,11 +3097,14 @@
           "username",
           "fullName",
           "birthDate",
-          "phone",
+          "email",
           "locked"
         ],
         "properties": {
           "birthDate": {
+            "type": "string"
+          },
+          "email": {
             "type": "string"
           },
           "fullName": {
@@ -3123,9 +3126,6 @@
             ],
             "format": "int64",
             "minimum": 0
-          },
-          "phone": {
-            "type": "string"
           },
           "username": {
             "type": "string"

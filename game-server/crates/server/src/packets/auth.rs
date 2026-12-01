@@ -47,7 +47,7 @@ pub mod client {
             .str(&f.confirm)
             .str(&f.full_name)
             .str(&f.birth_date)
-            .str(&f.phone)
+            .str(&f.email)
             .into_bytes()
     }
 

@@ -156,7 +156,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
 | 1 | Hello | `u16 phiên bản giao thức` (= 1). Phải là gói đầu tiên |
-| 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str số điện thoại` |
+| 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
 | 5 | EnterGame | rỗng. Cần đăng nhập |
@@ -188,7 +188,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 81 | MailOpen | `u64 mã thư`: mở thư, đánh dấu đã đọc (như `c2s/1216`). Trả MailContent (không có thì Notice "Thư không tồn tại"), MailUnread |
 | 82 | MailClaim | `u64 mã thư`: nhận quà một thư (như `c2s/1217`). Được: CharacterInfo, BagSlots/Bag, Durability, MailClaimed 1, MailUnread. Không: Notice (túi đầy, đã nhận, hết hạn, không có quà), MailClaimed 0, MailUnread. Không trong trận |
 | 83 | MailClaimAll | rỗng: nhận hết (như `c2s/1218`): Notice tổng kết, CharacterInfo, BagSlots/Bag, Durability (khi có đổi), MailList, MailUnread. Không trong trận |
-| 84 | MailDelete | `u64 mã thư`: xoá một thư, kể cả thư còn quà (như `c2s/1219`; client hỏi lại trước). Trả MailDeleted, MailUnread. Không trong trận |
+| 84 | MailDelete | `u64 mã thư`: xoá một thư (như `c2s/1219`; client hỏi lại trước), nhưng **thư còn quà chưa nhận thì không xoá** (khác game gốc): MailDeleted với đã xoá = 0 rồi Notice "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá". Trả MailDeleted, MailUnread. Không trong trận |
 | 85 | MailDeleteSpent | rỗng: Xóa hết, nhưng **chỉ thư không còn gì để nhận** (khác `c2s/1221` của game gốc). Trả MailList, MailUnread, Notice "Đã xoá N thư". Không trong trận |
 | 86 | MailSend | `str tên người nhận, str chủ đề, str nội dung, u8 n, n × {u8 ô túi, u16 số lượng}`: gửi thư kèm 1–6 món cho người chơi khác, phí 1.000 Xu (như `c2s/1280`, không có uuid món). Được: CharacterInfo, BagSlots, Durability, MailSendResult 0 "Đã gửi thư cho X"; người nhận đang online có MailNew, MailUnread. Không: MailSendResult 1 và Notice cùng lời. Không trong trận. Xem [Gửi thư](docs/rules/mail.md#gửi-thư) |
 | 87 | MailSentList | rỗng: tab Thư đã gửi (như `c2s/1281`). Trả MailSentList. Dùng được trong trận |

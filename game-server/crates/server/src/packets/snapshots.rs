@@ -206,7 +206,7 @@ fn character_info_bag_equipment_skills_quests() {
         username: "tester".into(),
         full_name: "Nguyễn Văn A".into(),
         birth_date: "2000-01-01".into(),
-        phone: "0900000000".into(),
+        email: "nguyenvanan@gmail.com".into(),
         salt: [0; 16],
         hash: [0; 32],
         iterations: 1,
