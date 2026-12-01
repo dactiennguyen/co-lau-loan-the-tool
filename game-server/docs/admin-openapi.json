@@ -2286,7 +2286,7 @@
           {
             "name": "action",
             "in": "query",
-            "description": "Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…).",
+            "description": "Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…), không phân biệt hoa thường.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2295,7 +2295,7 @@
           {
             "name": "actor",
             "in": "query",
-            "description": "Tiền tố người làm (`token`, `session:`).",
+            "description": "Tiền tố người làm (`token`, `session:`), không phân biệt hoa thường.",
             "required": false,
             "schema": {
               "type": "string"

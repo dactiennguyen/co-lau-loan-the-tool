@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Button, Card, Col, DatePicker, Row, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Col, DatePicker, Row, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { AdminAuditService } from '@/services/adminAudit.service'
@@ -7,6 +7,7 @@ import { JsonBlock } from '@/components/GameCells'
 import { DebouncedInput, FilterBar, FilterField, TriState } from '@/components/FilterBar'
 import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { formatTime, VN_TZ } from '@/lib/format'
+import { errorMessage } from '@/lib/apiError'
 import type { AuditRow } from '@/types'
 
 const SCHEMA = { action: 'string', actor: 'string', target: 'string', ok: 'bool', from: 'number', to: 'number' } as const
@@ -128,6 +129,7 @@ export function AuditLogsPage() {
             />
           </FilterField>
         </FilterBar>
+        {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được lịch sử thao tác')} />}
         <Table
           size="small"
           rowKey="id"

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Badge, Button, Input, InputNumber, Segmented, Space } from 'antd'
 import { ClearOutlined, SearchOutlined } from '@ant-design/icons'
 import { BRAND } from '@/theme'
@@ -57,12 +57,16 @@ export function DebouncedInput({
   search?: boolean
 }) {
   const [text, setText] = useState(value ?? '')
-  useEffect(() => setText(value ?? ''), [value])
+  // Trang cha truyền hàm mới mỗi lần vẽ lại; giữ trong ref để đồng hồ chờ không bị đặt lại.
+  const cb = useRef(onChange)
+  cb.current = onChange
+  // URL đổi từ ngoài (Xoá lọc, quay lại): chỉ ghi đè chữ đang gõ khi khác thật, để không cắt dấu cách cuối.
+  useEffect(() => setText((t) => (t.trim() === (value ?? '') ? t : (value ?? ''))), [value])
   useEffect(() => {
     if (text.trim() === (value ?? '')) return
-    const t = setTimeout(() => onChange(text.trim() || undefined), 400)
+    const t = setTimeout(() => cb.current(text.trim() || undefined), 400)
     return () => clearTimeout(t)
-  }, [text, value, onChange])
+  }, [text, value])
   return (
     <Input
       allowClear
@@ -76,7 +80,10 @@ export function DebouncedInput({
   )
 }
 
-/** Khoảng số "từ – tới". */
+/**
+ * Khoảng số "từ – tới". Chỉ đẩy lên sau khi ngừng gõ 500 ms, rời ô hay Enter (gõ "60" không gửi "6" trước);
+ * nhập ngược (từ > tới) thì tự đổi chỗ.
+ */
 export function RangeInput({
   min,
   max,
@@ -90,32 +97,53 @@ export function RangeInput({
   width?: number
   step?: number
 }) {
+  const [lo, setLo] = useState(min)
+  const [hi, setHi] = useState(max)
+  const cb = useRef(onChange)
+  cb.current = onChange
+  useEffect(() => {
+    setLo(min)
+    setHi(max)
+  }, [min, max])
+  const commit = (a = lo, b = hi) => {
+    if (a === min && b === max) return
+    if (a != null && b != null && a > b) [a, b] = [b, a]
+    cb.current(a, b)
+  }
+  const commitRef = useRef(commit)
+  commitRef.current = commit
+  useEffect(() => {
+    if (lo === min && hi === max) return
+    const t = setTimeout(() => commitRef.current(), 500)
+    return () => clearTimeout(t)
+  }, [lo, hi, min, max])
+  return <RangeFields lo={lo} hi={hi} setLo={setLo} setHi={setHi} commit={() => commit()} width={width} step={step} />
+}
+
+function RangeFields({
+  lo,
+  hi,
+  setLo,
+  setHi,
+  commit,
+  width,
+  step,
+}: {
+  lo?: number
+  hi?: number
+  setLo: (v: number | undefined) => void
+  setHi: (v: number | undefined) => void
+  commit: () => void
+  width: number
+  step?: number
+}) {
   const fmt = (v?: string | number) => (v === undefined || v === '' ? '' : `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'))
   const parse = (v?: string) => (v ? Number(v.replace(/\./g, '')) : (undefined as unknown as number))
+  const common = { min: 0, step, formatter: fmt, parser: parse, onBlur: commit, onPressEnter: commit, style: { width } }
   return (
     <Space.Compact>
-      <InputNumber
-        aria-label="từ"
-        placeholder="từ"
-        min={0}
-        step={step}
-        value={min}
-        formatter={fmt}
-        parser={parse}
-        onChange={(v) => onChange(v ?? undefined, max)}
-        style={{ width }}
-      />
-      <InputNumber
-        aria-label="tới"
-        placeholder="tới"
-        min={0}
-        step={step}
-        value={max}
-        formatter={fmt}
-        parser={parse}
-        onChange={(v) => onChange(min, v ?? undefined)}
-        style={{ width }}
-      />
+      <InputNumber {...common} aria-label="từ" placeholder="từ" value={lo} onChange={(v) => setLo(v ?? undefined)} />
+      <InputNumber {...common} aria-label="tới" placeholder="tới" value={hi} onChange={(v) => setHi(v ?? undefined)} />
     </Space.Compact>
   )
 }

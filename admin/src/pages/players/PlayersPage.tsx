@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Select, Space, Table, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Select, Space, Table, Typography, type TableColumnsType } from 'antd'
 import { EyeOutlined } from '@ant-design/icons'
 import { PAGE_SIZE } from '@/lib/constants'
 import { usePlayers } from '@/hooks/usePlayerQueries'
@@ -7,6 +7,7 @@ import { useMaps } from '@/hooks/useStatusQueries'
 import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/components/FilterBar'
 import { OnlineTag } from '@/components/GameCells'
+import { errorMessage } from '@/lib/apiError'
 import type { PlayerRow } from '@/types'
 
 const SCHEMA = { q: 'string', minLevel: 'number', maxLevel: 'number', map: 'number', online: 'bool', sort: 'string' } as const
@@ -15,7 +16,7 @@ export function PlayersPage() {
   const navigate = useNavigate()
   const f = useUrlFilters(SCHEMA)
   const maps = useMaps(false)
-  const { data, isFetching } = usePlayers({ ...f.values, page: f.page })
+  const { data, isFetching, error } = usePlayers({ ...f.values, page: f.page })
   const sort = f.values.sort
 
   const columns: TableColumnsType<PlayerRow> = [
@@ -81,6 +82,7 @@ export function PlayersPage() {
             <TriState value={f.values.online} onChange={(online) => f.set({ online })} yes="Online" no="Offline" />
           </FilterField>
         </FilterBar>
+        {error && <Alert type="error" showIcon title={errorMessage(error, 'Không đọc được danh sách người chơi')} />}
         <Table
           rowKey="id"
           size="small"

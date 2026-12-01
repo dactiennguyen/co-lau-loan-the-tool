@@ -1641,6 +1641,9 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     assert_eq!(total(&r), 1);
     let r = get(&app, "/api/v1/admin/logs?actor=token&action=player.edit").await;
     assert_eq!(total(&r), 2, "{}", r.text);
+    // Như PostgreSQL (`like_prefix`): không phân biệt hoa thường.
+    let r = get(&app, "/api/v1/admin/logs?actor=TOKEN&action=Player.Edit").await;
+    assert_eq!(total(&r), 2, "{}", r.text);
     let r = get(&app, "/api/v1/admin/logs?from=5&to=5").await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
 }

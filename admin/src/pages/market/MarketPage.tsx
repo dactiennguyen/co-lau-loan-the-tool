@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, App, Button, Card, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { PAGE_SIZE } from '@/lib/constants'
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { AdminMarketService } from '@/services/adminMarket.service'
@@ -21,7 +21,7 @@ export function MarketPage() {
   const f = useUrlFilters(SCHEMA)
   const sort = f.values.sort
   const itemNames = useItemNames(f.values.item != null ? [f.values.item] : [])
-  const { data, isFetching, refetch } = useQuery({
+  const { data, isFetching, refetch, error } = useQuery({
     queryKey: ['admin-market', f.values, f.page],
     queryFn: () => AdminMarketService.list({ ...f.values, page: f.page }),
     placeholderData: (prev) => prev,
@@ -116,6 +116,7 @@ export function MarketPage() {
             <TriState value={f.values.expired} onChange={(expired) => f.set({ expired })} yes="Đã hết hạn" no="Còn hạn" />
           </FilterField>
         </FilterBar>
+        {error && <Alert type="error" showIcon title={errorMessage(error, 'Không đọc được Chợ trời')} />}
         <Table
           rowKey="id"
           size="small"

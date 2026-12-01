@@ -650,10 +650,10 @@ pub(crate) struct LogsQ {
     /// Số dòng tối đa (mặc định 20, tối đa 200).
     limit: Option<usize>,
     offset: Option<usize>,
-    /// Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…).
+    /// Tiền tố tên lệnh (`player.`, `config.`, `mail.send`…), không phân biệt hoa thường.
     #[serde(default)]
     action: String,
-    /// Tiền tố người làm (`token`, `session:`).
+    /// Tiền tố người làm (`token`, `session:`), không phân biệt hoa thường.
     #[serde(default)]
     actor: String,
     /// Đúng đối tượng (`character:12`, `account:abc`).
@@ -697,8 +697,8 @@ pub(crate) async fn logs(
         }
     }
     let filter = AuditFilter {
-        action: q.action.trim().to_string(),
-        actor: q.actor.trim().to_string(),
+        action: q.action.trim().to_lowercase(),
+        actor: q.actor.trim().to_lowercase(),
         target: q.target.trim().to_string(),
         ok: q.ok,
         from: q.from,
