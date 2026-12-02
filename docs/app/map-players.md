@@ -43,7 +43,8 @@ người của Players/PlayerEnter và gói PlayerLook (57, như `s2c/1166` + `s
 `RemotePlayerFeed.Look` đổi ra `CharacterRecord` (`hat`, `clothing`, `weapon`, `wing`, `aura`, `weaponLevel`, `weaponElement`, `hideHat`,
 `pet`); đồ khác lần trước thì báo lại người đó trong danh sách vào (cùng `MapPlayer`), `MapPlayerLayer` gọi `PlayerView.Restyle`: dựng
 lại lớp hình, cánh, hào quang, hiệu ứng vũ khí trên cùng rig, giữ chỗ đang đi; thú chỉ dựng lại khi mã thú đổi. Server: [Đồ người khác
-thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy) (cánh, hào quang, Ẩn Nón hiện luôn 0). Trận với người chơi chưa có
+thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy): cánh theo ô cánh, hào quang theo cấp cường hoá, Ẩn Nón theo
+ô của Bản thân ([Cánh, hào quang, Ẩn Nón](../../game-server/docs/rules/items.md#cánh)). Trận với người chơi chưa có
 (`RemoteBattleSource`): bản ghi đối thủ cần cùng các trường khi làm.
 
 <a id="nội-suy-vị-trí"></a>

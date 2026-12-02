@@ -408,6 +408,7 @@ fn items_are_the_original_games() {
             1 => Some(EquipSlot::Armor),
             2 => Some(EquipSlot::Weapon),
             3 => Some(EquipSlot::Ring),
+            4 => Some(EquipSlot::Wing),
             8 => Some(EquipSlot::Shoes),
             9 => Some(EquipSlot::Necklace),
             5 if (9300..=9399).contains(&g["graphic"].as_i64().unwrap()) => Some(EquipSlot::Pet),
@@ -421,7 +422,7 @@ fn items_are_the_original_games() {
             );
             let shown = matches!(
                 slot,
-                Some(EquipSlot::Hat | EquipSlot::Armor | EquipSlot::Weapon)
+                Some(EquipSlot::Hat | EquipSlot::Armor | EquipSlot::Weapon | EquipSlot::Wing)
             );
             bad(
                 "mã tấm hình",

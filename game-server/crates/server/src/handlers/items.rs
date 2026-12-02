@@ -91,6 +91,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?;
         }
+        c2s::HIDE_HAT => {
+            let Some(hide) = rd.u8().filter(|&v| v <= 1 && rd.done()) else {
+                return fail(w, "Gói HideHat sai bố cục").await;
+            };
+            plain(w, shared, conn, peer, |_, p, out| {
+                inventory::hide_hat(p, hide == 1, out)
+            })
+            .await?;
+        }
         c2s::REPAIR => {
             let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
                 return fail(w, "Gói Repair sai bố cục").await;

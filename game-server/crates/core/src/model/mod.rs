@@ -54,6 +54,8 @@ pub struct Character {
     pub exp_x2_until: u64,
     /// Ô túi mở thêm bằng Túi vải, trên 42 ô sẵn có (`items::capacity`).
     pub bag_extra: u8,
+    /// Ẩn Nón: vẽ tóc thay cho nón đang đội (docs/rules/items.md#ẩn-nón).
+    pub hide_hat: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

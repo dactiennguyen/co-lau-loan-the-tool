@@ -110,6 +110,42 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Server_wing_slot_aura_and_hide_hat_dress_the_character()
+        {
+            Assume.That(ItemArt.Catalog, Is.Not.Null);
+            int wing = FirstWith(d => d.type == WingSpec.ItemType && d.graphic > 0);
+            int pet = FirstWith(d => d.type == PetSpec.ItemType && PetSpec.Valid(d.graphic));
+            var rig = new Rig();
+            CharacterInfo info = Info();
+            info.Aura = 3;
+            info.HideHat = true;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            rig.Push(Opcodes.S2C.Equipment, CharacterMessages.Equipment(new[]
+            {
+                new ItemRow { Slot = 6, ItemId = (uint)pet, Name = "thú" },
+                new ItemRow { Slot = 7, ItemId = (uint)wing, Name = "cánh" },
+            }));
+            var s = new HudState();
+            var c = new CharacterRecord { appearance = new Appearance() };
+            rig.Source.Apply(s, c);
+
+            int wingKind = ItemCatalog.EquipKind(WingSpec.ItemType);
+            Assert.AreEqual(wing, s.Equipped[wingKind]?.ItemId, "cánh vào ô Cánh của Bản thân");
+            Assert.AreEqual(pet, s.Equipped[ItemCatalog.EquipKind(PetSpec.ItemType)]?.ItemId, "thú cùng lúc");
+            Assert.AreEqual(ItemArt.Catalog.Get(wing).graphic, c.wing);
+            Assert.IsTrue(c.flies, "có cánh thì bay");
+            Assert.AreEqual(ItemArt.Catalog.Get(pet).graphic, c.pet);
+            Assert.AreEqual((3, true), (c.aura, c.hideHat));
+
+            Assert.AreEqual("", rig.Source.Unequip(s, c, wingKind));
+            Assert.AreEqual((Opcodes.C2S.Unequip, 7), (rig.Sent[0].op, (int)rig.Sent[0].payload[0]), "cởi cánh: ô 7 của server");
+
+            rig.Push(Opcodes.S2C.Equipment, CharacterMessages.Equipment(new[] { new ItemRow { Slot = 7, ItemId = 8_765_434, Name = "Cánh lạ" } }));
+            rig.Source.Apply(s, c);
+            Assert.AreEqual(8_765_434, s.Equipped[wingKind]?.ItemId, "món lạ ở ô 7 của server vào ô Cánh");
+        }
+
+        [Test]
         public void An_unknown_server_item_learns_that_it_stacks()
         {
             Assume.That(ItemArt.Catalog, Is.Not.Null);
@@ -142,6 +178,8 @@ namespace Games.Tests
             Assert.AreEqual("", rig.Source.AddPoints(s, 1, 2), "Nội Lực của client");
             Assert.AreEqual(AttributeSpec.NoPoints, rig.Source.AddPoints(s, 0, 9), "quá số điểm: báo ngay, không gửi");
             Assert.AreEqual(RemoteWorldSource.NotConnected, rig.Source.Open(s, 0));
+            c.hideHat = true;
+            rig.Source.HideHat(c);
 
             var want = new List<(int, byte[])>
             {
@@ -153,6 +191,7 @@ namespace Games.Tests
                 (Opcodes.C2S.DropItem, new byte[] { 6 }),
                 (Opcodes.C2S.SortBag, new byte[0]),
                 (Opcodes.C2S.AddPoints, new byte[] { 2, 0, 2 }),
+                (Opcodes.C2S.HideHat, new byte[] { 1 }),
             };
             Assert.AreEqual(want.Count, rig.Sent.Count);
             for (int i = 0; i < want.Count; i++)

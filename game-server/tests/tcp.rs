@@ -1580,6 +1580,19 @@ async fn players_see_each_other_walk_fight_and_leave() {
     let f = wait_for(&mut ra, s2c::PLAYER_LOOK).await;
     assert_eq!(client::player_look(&f.payload), Some((b_id, Look::NONE)));
 
+    let got = exchange(&mut rb, &mut wb, c2s::HIDE_HAT, &client::hide_hat(true)).await;
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert!(
+        info.character.hide_hat,
+        "CharacterInfo báo Ẩn Nón cho chính mình"
+    );
+    let f = wait_for(&mut ra, s2c::PLAYER_LOOK).await;
+    let hidden = Look {
+        hide_hat: true,
+        ..Look::NONE
+    };
+    assert_eq!(client::player_look(&f.payload), Some((b_id, hidden)));
+
     drop((rb, wb));
     let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;
     assert_eq!(client::player_leave(&f.payload), Some(b_id));

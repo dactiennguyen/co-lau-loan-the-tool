@@ -550,3 +550,74 @@ fn others_see_the_hat_clothing_and_weapon_pictures_with_the_weapon_plus_and_elem
     let unknown = items::look(&cat, &[worn(EquipSlot::Weapon, 999_999, 3, 2)]);
     assert_eq!(unknown, items::Look::NONE);
 }
+
+#[test]
+fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_101() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    p.bag.clear();
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(396, 1), (424, 1)]);
+    assert_eq!(
+        equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
+        "Cần đạt cấp 101 để mặc Cánh Quỷ"
+    );
+    p.character.level = 101;
+    p.character.appearance[0] = 1;
+    equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
+    let slot = p.bag.iter().find(|b| b.item_id == 424).unwrap().slot;
+    equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+    let wing = EquipSlot::Wing.index();
+    assert_eq!((wing, EquipSlot::Wing.label()), (7, "cánh"));
+    let worn: Vec<_> = p.equipment.iter().map(|e| (e.slot, e.item_id)).collect();
+    assert_eq!(worn, [(6, 424), (wing, 396)], "thú và cánh cùng lúc");
+    assert_eq!(p.equipment[1].durability, 300);
+    let l = items::look(&cat, &p.equipment);
+    assert_eq!((l.wing, l.pet), (130100, 9300));
+    unequip(&cat, &mut p, wing, &mut Outcome::default()).unwrap();
+    assert_eq!(items::look(&cat, &p.equipment).wing, 0);
+    assert_eq!(crate::market::category_of(&cat, 396), 6, "Vật Phẩm Khác");
+}
+
+#[test]
+fn the_aura_follows_the_fourth_highest_plus_of_the_worn_gear() {
+    let cat = Catalog::builtin();
+    let worn = |slot: EquipSlot, item_id, plus| Equipped {
+        slot: slot.index(),
+        item_id,
+        durability: 60,
+        plus,
+        ..Default::default()
+    };
+    let set = |plus: [u8; 4]| {
+        [
+            worn(EquipSlot::Hat, 48, plus[0]),
+            worn(EquipSlot::Armor, 147, plus[1]),
+            worn(EquipSlot::Weapon, 246, plus[2]),
+            worn(EquipSlot::Ring, 306, plus[3]),
+        ]
+    };
+    let aura = |gear: &[Equipped]| items::aura(&cat, gear);
+    assert_eq!(aura(&set([8, 8, 8, 7])), 0, "món thứ tư chưa tới +8");
+    assert_eq!(aura(&set([8, 8, 8, 8])), 1);
+    assert_eq!(aura(&set([16, 16, 16, 12])), 2);
+    assert_eq!(aura(&set([14, 15, 16, 14])), 3);
+    assert_eq!(aura(&set([16; 4])), 4);
+    assert_eq!(aura(&set([16; 4])[..3]), 0, "chỉ ba món");
+    let mut five = set([16, 16, 16, 8]).to_vec();
+    five.push(worn(EquipSlot::Shoes, 670, 14));
+    assert_eq!(aura(&five), 3, "bốn món cao nhất");
+    assert_eq!(items::look(&cat, &set([12; 4])).aura, 2);
+}
+
+#[test]
+fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    assert!(!items::look_of(&cat, &p).hide_hat);
+    let mut out = Outcome::default();
+    hide_hat(&mut p, true, &mut out).unwrap();
+    assert!(out.character_changed && p.character.hide_hat);
+    assert!(items::look_of(&cat, &p).hide_hat);
+    hide_hat(&mut p, false, &mut Outcome::default()).unwrap();
+    assert!(!items::look_of(&cat, &p).hide_hat);
+}

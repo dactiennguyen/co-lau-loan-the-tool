@@ -38,6 +38,8 @@ namespace Games.Core.Net
             public const int NpcChoose = 23;
             /// <summary>Đã mở một bảng, cho Nhiệm vụ tân thủ: <c>u8 bảng</c> (<see cref="Panels"/>). Game gốc gửi c2s/1194 rỗng mỗi bước.</summary>
             public const int OpenPanel = 24;
+            /// <summary>Ẩn Nón (như c2s/7 <c>u8 0; u8 ẩn</c> của game gốc): <c>u8 ẩn</c>. Server trả CharacterInfo, cả khu nhận PlayerLook.</summary>
+            public const int HideHat = 25;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;

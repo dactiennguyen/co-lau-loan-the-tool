@@ -322,3 +322,50 @@ async fn a_worn_pet_is_saved_on_postgres() {
         "Chồn nhỏ nằm ở ô 6 trong database"
     );
 }
+
+#[tokio::test]
+async fn a_worn_wing_and_hide_hat_are_saved_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 1_000_000;
+    let (user, name) = (format!("wing_{tag}"), format!("Đeo Cánh {tag}"));
+    let store: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let addr = start(
+        store.clone(),
+        world((1, MERCHANT.1, MERCHANT.2)),
+        fixed_day,
+        |s| s,
+    )
+    .await;
+    let (mut r, mut w) = new_player(addr, &user, &name).await;
+    edit(&store, &user, |p| {
+        p.character.level = 101;
+        p.bag = vec![item(0, 393, 1), item(1, 424, 1)];
+    })
+    .await;
+
+    exchange(&mut r, &mut w, c2s::EQUIP, &[0]).await;
+    exchange(&mut r, &mut w, c2s::EQUIP, &[1]).await;
+    let got = exchange(&mut r, &mut w, c2s::HIDE_HAT, &client::hide_hat(true)).await;
+    assert!(info(&got).character.hide_hat);
+    let saved = Arc::new(std::sync::Mutex::new((Vec::new(), false)));
+    let seen = saved.clone();
+    edit(&store, &user, move |p| {
+        *seen.lock().unwrap() = (
+            p.equipment.iter().map(|e| (e.slot, e.item_id)).collect(),
+            p.character.hide_hat,
+        )
+    })
+    .await;
+    assert_eq!(
+        *saved.lock().unwrap(),
+        (vec![(6, 424), (7, 393)], true),
+        "Cánh Tiên ở ô 7 cạnh thú, Ẩn Nón lưu trong database"
+    );
+}

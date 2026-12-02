@@ -29,6 +29,9 @@ pub mod c2s {
     /// `u8 bảng` (0 Cẩm nang, 1 Bản thân, 2 tab Chỉ số, 3 tab Kỹ năng). Game gốc gửi `c2s/1194` rỗng một lần mỗi bước;
     /// bản làm lại ghi rõ bảng để server kiểm. Trong trận server bỏ qua, không trả lời.
     pub const OPEN_PANEL: u16 = 24;
+    /// Ẩn Nón (ô đánh dấu ở cửa sổ Bản thân, như `c2s/7 u8 0; u8 ẩn` của game gốc, `docs/rules/items.md#ẩn-nón`):
+    /// `u8 ẩn (0, 1)`. Server lưu, trả CharacterInfo, cả khu nhận PlayerLook. Dùng được trong trận.
+    pub const HIDE_HAT: u16 = 25;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;

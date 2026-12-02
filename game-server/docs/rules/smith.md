@@ -9,6 +9,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 ## Chung
 
 - **Không giữ cửa sổ**: game gốc đặt từng món vào một cửa sổ (`c2s/97`) rồi bấm Bắt đầu (`c2s/91`); ở đây mỗi gói (110–113) mang đủ món (ô túi, số viên). `việc` 0 **hỏi giá**: trả SmithQuote (tỉ lệ, phí, Lượng, món sẽ ra, sẵn sàng chưa và vì sao), không đổi gì. `việc` 1 **bắt đầu** với cùng tham số: server tính lại từ đầu, không tin số client gửi; trả SmithResult rồi CharacterInfo, BagSlots…; không làm được thì chỉ Notice. Mã việc: 0 Nâng cấp, 1 Luyện đá, 2 Tách đá, 3 Chuyển hoá.
+- Thú cưng và cánh không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`): cánh của game gốc nâng tới +16 [Cẩm nang] nhưng phí, đá cần, giá trị Tách đá của cánh chưa đo ([Cánh](items.md#cánh)).
 - Món chỉ lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
 - Cùng một ô đá chọn nhiều lần thì cộng dồn số viên, như game gốc [Đo ST1].
 - **May rủi**: thành công khi số 0..100 rút từ bộ sinh số của kết nối nhỏ hơn tỉ lệ (100% luôn thành công). Server có seed cố định (test) thì kết nối mã k dùng `Rng::new(seed ^ k)`, test đoán trước được bằng `smith::roll`.

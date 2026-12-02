@@ -22,7 +22,7 @@ use crate::{BoxFuture, Store, StoreError, Update};
 
 const CHARACTER_COLUMNS: &str =
     "id, username, name, element, level, exp, hp, xu, xu_khoa, luong, map_id, x, y, appearance, \
-     points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra";
+     points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra, hide_hat";
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
     "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason";
@@ -114,6 +114,7 @@ pub(crate) fn character_row(r: &PgRow) -> Result<Character, StoreError> {
             .map(|col| r.get::<i16, _>(col) as u16),
         exp_x2_until: r.get::<i64, _>("exp_x2_until").max(0) as u64,
         bag_extra: r.get::<i16, _>("bag_extra").clamp(0, u8::MAX as i16) as u8,
+        hide_hat: r.get("hide_hat"),
     })
 }
 
@@ -439,7 +440,7 @@ impl Store for PgStore {
                     "UPDATE characters SET level = $2, exp = $3, hp = $4, xu = $5,
                      map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
                      p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14,
-                     exp_x2_until = $15, xu_khoa = $16, luong = $17, bag_extra = $18 WHERE id = $1",
+                     exp_x2_until = $15, xu_khoa = $16, luong = $17, bag_extra = $18, hide_hat = $19 WHERE id = $1",
                 )
                 .bind(character_id)
                 .bind(c.level as i32)
@@ -459,6 +460,7 @@ impl Store for PgStore {
                 .bind(big(c.xu_khoa))
                 .bind(big(c.luong))
                 .bind(c.bag_extra as i16)
+                .bind(c.hide_hat)
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;

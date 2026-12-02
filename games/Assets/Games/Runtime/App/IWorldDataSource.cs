@@ -22,6 +22,8 @@ namespace Games
         string UpgradeSkill(HudState s, int skill, int amount);
         /// <summary>Người chơi vừa mở một bảng (<see cref="Games.Core.Net.Panels"/>), cho Nhiệm vụ tân thủ. Không trả lời.</summary>
         void OpenedPanel(int panel);
+        /// <summary>Ô Ẩn Nón của Bản thân vừa đổi (<see cref="CharacterRecord.hideHat"/> đã đổi trên máy).</summary>
+        void HideHat(CharacterRecord c);
         string Sell(HudState s, int slot, int quantity, long price);
         IPlayerFeed Players(MapData map);
     }

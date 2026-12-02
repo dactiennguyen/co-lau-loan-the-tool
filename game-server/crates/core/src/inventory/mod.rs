@@ -301,6 +301,13 @@ pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Re
     Ok(())
 }
 
+/// Ẩn Nón (docs/rules/items.md#ẩn-nón): chỉ đổi cách vẽ, nón vẫn mặc và vẫn cộng chỉ số.
+pub fn hide_hat(p: &mut Player, hide: bool, out: &mut Outcome) -> Result<(), String> {
+    p.character.hide_hat = hide;
+    out.character_changed = true;
+    Ok(())
+}
+
 pub fn add_points(p: &mut Player, stat: u8, count: u16, out: &mut Outcome) -> Result<(), String> {
     let name = STATS.get(stat as usize).ok_or("Chỉ số không có")?;
     if count == 0 {

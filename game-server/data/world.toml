@@ -11648,29 +11648,37 @@ id = 390
 name = "Nhẫn Thần Long"
 equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 417, durability = 300 }
 
+# Cánh: ô wing (ô 4 của game gốc, sqp.a(sqcc, int) 0x30a067c lấy J[loại]), cấp 101, độ bền 300, cả hai giới, graphic
+# như data/items.json (docs/rules/items.md#cánh). Chỉ số cộng (cản đòn, hồi sinh) chưa đo: không cộng gì.
 [[item]]
 id = 393
 name = "Cánh Tiên"
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
 
 [[item]]
 id = 394
 name = "Cánh Tiên cấp 2"
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
 
 [[item]]
 id = 395
 name = "Cánh Tiên cấp 3"
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
 
 [[item]]
 id = 396
 name = "Cánh Quỷ"
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
 
 [[item]]
 id = 397
 name = "Cánh Quỷ cấp 2"
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
 
 [[item]]
 id = 398
 name = "Cánh Quỷ cấp 3"
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
 
 [[item]]
 id = 399
@@ -11703,11 +11711,12 @@ name = "Luyện Ngục Tầng 4"
 equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150 }
 
 # Thú cưng: ô pet, cấp 1, không độ bền (durability 0 trong bảng vật phẩm), pet = graphic (docs/rules/items.md#thú-cưng).
-# Chồn nhỏ cường lực 19 [Đo một món của Tiheo1, s2c/10 kiểu 4]; Slime, Dơi nhỏ chưa đo chỉ số.
+# Mỗi loài một dòng chỉ số, lấy số lớn nhất đã thấy (Chợ trời CT1 01/11, s2c/1192): Slime thể lực 19 (10–19, 53 tin),
+# Chồn nhỏ cường lực 19 (10–19, 36 tin; một món của Tiheo1 +19), Dơi nhỏ thân pháp 16 (10–16, 18 tin).
 [[item]]
 id = 423
 name = "Thú cưng Slime"
-equip = { slot = "pet", level = 1, pet = 9302, fixed = true, durability = 0 }
+equip = { slot = "pet", level = 1, pet = 9302, vitality = 19, fixed = true, durability = 0 }
 
 [[item]]
 id = 424
@@ -11717,7 +11726,7 @@ equip = { slot = "pet", level = 1, pet = 9300, power = 19, fixed = true, durabil
 [[item]]
 id = 425
 name = "Thú cưng Dơi nhỏ"
-equip = { slot = "pet", level = 1, pet = 9301, fixed = true, durability = 0 }
+equip = { slot = "pet", level = 1, pet = 9301, agility = 16, fixed = true, durability = 0 }
 
 [[item]]
 id = 427

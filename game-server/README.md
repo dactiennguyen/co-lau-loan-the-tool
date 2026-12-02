@@ -294,7 +294,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 13 | Flee | rỗng. Bỏ chạy: không thưởng |
 | 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận), Tăng Kinh Nghiệm bật x2 EXP (rồi Effects), Túi vải mở thêm 6 ô (rồi CharacterInfo và cả Bag với sức chứa mới, [Túi vải](docs/rules/items.md#túi-vải)), Tẩy Tủy Đan trả điểm tiềm năng, Tẩy Kinh Đan trả điểm kỹ năng (rồi CharacterInfo, Skills, BagSlots; [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)). Trong trận, ở lượt mình: chỉ bình, hồi HP/nội lực rồi mất lượt |
 | 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
-| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng): cởi vào túi |
+| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh): cởi vào túi |
 | 17 | AddPoints | `u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm` |
 | 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng. Trả Shop (mọi cửa hàng của NPC) |
 | 19 | Buy | `u32 mã NPC, u16 mã cửa hàng, u32 ô cửa hàng, u16 số lượng` (1–999; trang bị chỉ 1). Đứng gần, đủ tiền của dòng đó, túi đủ chỗ. Xem [Cửa hàng](docs/rules/shops.md) |
@@ -302,6 +302,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp (tốn điểm kỹ năng của cấp đó, 1–5) |
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
 | 23 | NpcChoose | `u32 mã NPC, u8 mã dòng`: bấm một nút của hộp thoại NPC đang mở (NpcSay cuối). Luôn trả đúng một gói: nút có menu con thì NpcSay mới; việc chưa có thì Notice; OK, sai NPC hay sai mã dòng thì NpcClose (không làm gì). Phải còn đứng gần NPC; không trong trận ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
+| 25 | HideHat | `u8 ẩn (0, 1)`: ô Ẩn Nón của Bản thân (như `c2s/7 u8 0; u8 ẩn` của game gốc). Lưu theo nhân vật, trả CharacterInfo, cả khu nhận PlayerLook. Dùng được trong trận. Xem [Ẩn Nón](docs/rules/items.md#ẩn-nón) |
 | 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn 1 búa (như `c2s/48` của game gốc). Không trong trận |
 | 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
 | 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
@@ -359,7 +360,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, (GroundList nếu bản đồ có đồ rơi), Bag, Equipment, Skills, Quests, Effects, Durability |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
-| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%), u64 Xu khóa, u64 Lượng`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
+| 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%), u64 Xu khóa, u64 Lượng, u8 hào quang (0–4), u8 Ẩn Nón`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
 | 9 | Bag | `u8 sức chứa` (42 + ô Túi vải đã mở, tối đa 90; như `sứcChứa` của `s2c/42`), `u8 số ô có đồ`; mỗi ô: `u8 ô (0..sức chứa − 1), u32 mã vật phẩm, str tên, u16 số lượng`, rồi **thuộc tính món**: `u8 khoá giao dịch (1 khoá), u8 cấp cường hoá (0..16), u8 hệ (1 Hỏa, 2 Lôi, 4 Thủy, 0 không), u8 phẩm chất (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi)` |
 | 10 | Quests | nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm (từ 0), u32 tiến độ, u8 số bước`; mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng (túi đầy) |
 | 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời, u8 n, n × {u8 mã dòng, str chữ trên nút}` (như `s2c/57`); chữ có thể có `\n` |
