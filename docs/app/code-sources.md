@@ -2666,8 +2666,8 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > [Đo-bin], lưới icon ô 154 bước 162 [Đo Frida stagewalk b5]; cỡ hình icon và khối figure: [Còn mở]. Nền hai cột panel_list: [Còn mở]. Không gửi gói (11-panels.md).
 - `RectTransform fitter = Hu.Fill(screen, "Fit");` (dòng 71)
   > Bố cục tính cho màn 1068 × 500 của máy chụp (game tính theo rộng màn thật); màn hẹp hơn thì thu nhỏ đều. [Còn mở]: game đặt theo rộng màn thật, chưa đọc cách co.
-- `Image plate = Hu.Nine(root, "TitlePlate", "ui/x1/title_plate", 20, 20, 8, 8, (W - 234) / 2, 3, 234, 34);` (dòng 76)
-  > Tấm tiêu đề 234 × 34 ở y 3, nút đóng 32 ở (1017, 21) — không sát góc. [Đo ảnh p20-camnang]
+- `Image plate = Hu.Nine(root, "TitlePlate", "ui/x1/title_plate", 24, 24, 20, 20, (W - 240) / 2, 0, 240, 40);` (dòng 27)
+  > Tấm tiêu đề 240 × 40 ở (414, 0) (sửa 02/12, [hud-windows](hud-windows.md#cẩm-nang)); nút đóng 32 ở (1017, 21) — không sát góc. [Đo-bin Java + Đo ảnh p20-camnang]
 - `Hu.Txt(plate.transform, "Title", "Cẩm nang", 18, Color.white, true, TextAnchor.MiddleCenter, 0, 0, 234, 34, Edge.TL, 1, Color.black);` (dòng 77)
   > tiêu đề sqiu: chelthmbd18 [Đo Frida]
 - `Panel(root, "Detail", 12, 52, W - 24, H - 64);` (dòng 84)

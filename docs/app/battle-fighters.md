@@ -436,11 +436,12 @@ va chạm ở **bước 3** của mỗi vòng. Số vòng = 1 nếu `n ≤ 11`, 
 
 | Lớp | Bình thường | Đỡ (`block`) | Trượt (`miss`) |
 |---|---|---|---|
-| `sqeb` (`a2` 0xb44a5c) | `b(3)`: động tác 7, 9 tick, rồi `b(0)` | `j()`: khiên `9207` ở `(cx ± 5, đáy + 11)`; chữ `"Đỡ đòn"` (`txt_block`) ở `(x + w/2, y + 20)` nếu `p` rảnh | `K = G.x` (nếu −1000); `f = G.x − 10` (bên 0) / `+ 10` (bên 1); `e = 5`; `c = false`; `b(7)`; chữ `"Xí Hụt"` |
-| `sqed` (`a11` 0xb77a18) | tấm có hơn 3 động tác thì `b(3)` | không có nhánh (cờ thứ hai bỏ qua) | `H = true`; `G = s.x`; `f = s.x − 15` (bên 0) / `+ 15` (bên 1); `e = 7`; `c = false`; chữ `"Xí Hụt"` |
+| `sqeb` (`a2` 0xb44a5c) | `b(3)`: động tác 7, 9 tick, rồi `b(0)` | `j()`: khiên `9207` ở `(cx ± 5, đáy + 11)`; chữ `"Đỡ đòn"` (`txt_block`) ở `(x + w/2, y + 20)` nếu `p` rảnh | `K = G.x` (nếu −1000); `f = G.x − 10` (bên 0) / `+ 10` (bên 1); `e = 5`; `c = false`; `b(7)`; chữ `"Xí Hụt"` nếu `p` rảnh |
+| `sqed` (`a11` 0xb77a18) | tấm có hơn 3 động tác thì `b(3)` | không có nhánh (cờ thứ hai bỏ qua) | `H = true`; `G = s.x`; `f = s.x − 15` (bên 0) / `+ 15` (bên 1); `e = 7`; `c = false`; chữ `"Xí Hụt"` nếu `p` rảnh |
 
 Lùi né của `sqeb`: 10 đơn vị với bước 5, 3, 1, 1 (bốn tick, động tác 9) rồi bước lên 5/tick (hai tick, động tác 2). Của `sqed`: 15
-đơn vị với bước 7, 5, 3 (ba tick) rồi 7/tick (ba tick). Chữ ảnh `sqnn`: sống 10 tick, bay lên 1 đơn vị mỗi tick
+đơn vị với bước 7, 5, 3 (ba tick) rồi 7/tick (ba tick). Chữ ảnh `sqnn`: sống **20 bước** (`p.a(20)` của hàm dựng), bay lên 1 đơn vị mỗi bước,
+neo ghi một lần lúc đặt; "p rảnh" = `!p.b()`, chữ cũ đã tắt (giả lập 02/12, remake `FighterText`)
 ([battle-screen](battle-screen.md#chữ-nổi-sát-thương-hồi-máu)).
 
 Cùng lúc ra đòn (không phải lúc va chạm) bên bị đánh đã có tia `9209` và bộ đếm `sqll.e`; `blood_throw` vẽ khi `e ≤ 6`.

@@ -268,6 +268,8 @@ export interface MapBossDef {
   count: number;
   /** `null`: thời gian ra của spawn. */
   respawn_secs: number | null;
+  /** Chỗ đứng (x, y) bốc mỗi lần một con ra; không có: x, y của spawn. Màn này không sửa, giữ nguyên khi lưu. */
+  spots?: [number, number][];
 }
 
 export interface MapBossLive {
@@ -275,6 +277,9 @@ export interface MapBossLive {
   hp: number;
   maxHp: number;
   fighters: number;
+  /** Chỗ đứng của lần xuất hiện này. */
+  x: number;
+  y: number;
 }
 
 export interface MapBossRow {

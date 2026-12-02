@@ -52,6 +52,7 @@ namespace Games.UI.Screens
             _running = false;
             _white.Hide();
             _red.Hide();
+            _root.localScale = Vector3.one;
         }
 
         public void Present()
@@ -63,7 +64,7 @@ namespace Games.UI.Screens
             (red ? _red : _white).Show(text, 0, centerX, _digitTop);
             (red ? _white : _red).Hide();
             float s = BattleClock.Scale(_remaining);
-            _digitsRoot.localScale = new Vector3(s, s, 1);
+            _root.localScale = new Vector3(s, s, 1);
         }
     }
 }

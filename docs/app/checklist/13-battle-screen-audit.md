@@ -39,7 +39,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | R3 | Hộp đóng ở T | đóng hộp theo tên | `sqaf.dispose` 0x7744f0 chỉ đóng hộp họ `sqfg` (`c` và ngăn `h`); `d(9)` ẩn `sqv`, `sqm` | trace `sqaf_dispose` | **đã sửa**: dùng `_pick` + `Ended`/`DialogsHidden` của main, bỏ so tên |
 | R4 | Phần mới của main theo nhịp | — | `o.sqc`, `sqex`, `sqdp`, `sqel`, `sqch`, `o.sqd` mỗi tick; thú cưng `z.sqc` trong `sqeb.a_` (0xb59458) ← `A()` | trace `j37`, `A38`, `sqeb_a_14` | **khớp** ([bảng](../battle-screen.md#nhịp-bước-của-hình-sqjv)) |
 | R5 | Đầu hàng lúc chờ rảnh | — | nút còn bật tới destroyall (q ≠ 0) | `sqdk.a(ZZI)` 0x3816390 | **khớp** (`Surrender` chỉ chặn khi `_left`) |
-| R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`, `m` = 16 hay 0 | `sqnc.a46` 0x1532854…0x15334ac | ❓ cần `a74` trả gì cho từng mã |
+| R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`; `a74` theo mã (bảng ở [battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)); `m` = 16 chỉ với 1008 | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `m`: 0x1529a54, 0x152e2ec → 0x1530024; `a74` giả lập (`a74ret`) | **đã sửa** (`SkillScript.CastWait`, `SkillPlan.Wait`, nhánh `fix-area-c`) |
 
 ## Vùng A: bố cục tĩnh và khung hộp (REA Claude r2 02/12, nhánh `fix-area-a`)
 
@@ -49,14 +49,33 @@ mock: `captures/evidence-audit-battle/r2/mock-a/`.
 
 | # | Phần | Remake trước | Game | Kiểm lại | Trạng thái |
 |---|---|---|---|---|---|
-| A1 | Khung Kỹ năng/Túi đồ | cao ô + 64, ô từ +44, tấm từ −5 | cao **ô + 46**, ô từ **+26**, tấm **−14…26** (lề 20/20/44/20, `padTop(−14 − 44)`, tấm cao 40) | `fsub` 0x2854834, 0x28834e4; `sqiu` 0x2d29fac; tấm nằm giữa Table con | **đã sửa** ([bảng](../battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ)) |
+| A1 | Khung Kỹ năng/Túi đồ | cao ô + 64, ô từ +44, tấm từ −5 | REA đọc ô + 46, ô từ 26, tấm −14; **sai**: hàng `padTop(−58)` của tấm 40 cao `max(0, −18)` = 0 (`Table.computeSize`), tấm giữa chỗ 58 → **ô + 64, ô từ 44, tấm −5** (Frida treewalk trên `sqba` cùng code đo đúng vậy) | `fsub` 0x2854834, 0x28834e4; `sqiu` 0x2d29fac; jadx `Table.java:259–261`; [hàng padTop âm](../battle-ui.md#hàng-có-padtop-âm) | sửa ở 574bbb92 theo REA, **sửa lại** ở `fix-area-a2` về ô + 64 ([bảng](../battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ)) |
 | A2 | Nền Chat | `panel_dialog_white` | `window_bg` (WindowStyle `default`, 30 mỗi phía) | jadx `super("", skin, "default")`, skin 0x2684898…0x2684fc4 | **đã sửa** |
 | A3 | Cỡ Chat | 630 × 139 tại (219, 331), nhãn 22 giữa | **636 × 143 tại (216, 327)**, lề 21 / 15, nhãn 20 căn trái | jadx `add(table)`, `pad(10)`, `table.pad(5)`; `gdx_layout.py` chelthm 18 → 20 | **đã sửa** ([bảng](../battle-ui.md#vị-trí-từng-phần-chat-trong-trận)) |
-| A4 | Đặt giữa theo dọc | `(500 − h)/2` | giữa vùng 494 cách đáy 6 (hàng `buttonTable` rỗng, `space(6)`), sàn y lên: Kỹ năng đỉnh 113, Túi đồ 124 | `sqat.a12` `setBounds(0, 0, W, H)` 0x28f8db0, `padTop(squ.e())` | **đã sửa**; x cũng lấy sàn `⌊(W − w)/2⌋` |
-| A5 | Cài đặt trận | lề 12, cột 272, nội dung từ 30, dưới 12 | lề **20/20/44/20**, cột **256**, nội dung từ **34**, ô rung `padBottom 8`, dưới **20** | jadx `sqeu.<init>` | **đã sửa** ([bảng](../battle-ui.md#vị-trí-từng-phần-cài-đặt-trận)); trong `sqah` (hàng 272 > cột 256) còn mở, vẽ giữa cột |
+| A4 | Đặt giữa theo dọc | `(500 − h)/2` | giữa vùng 494 cách đáy 6 (hàng `buttonTable` rỗng, `space(6)`), sàn y lên: Kỹ năng đỉnh 104, Túi đồ 115 (sau khi sửa lại A1) | `sqat.a12` `setBounds(0, 0, W, H)` 0x28f8db0, `padTop(squ.e())` | **đã sửa**; x cũng lấy sàn `⌊(W − w)/2⌋` |
+| A5 | Cài đặt trận | lề 12, cột 272, nội dung từ 30, dưới 12 | lề **20/20/44/20**, cột **256**, ô rung `padBottom 8`, dưới **20**; hàng tiêu đề cao 0 nên nội dung từ **48** (không phải 34), tấm ở **−3** | jadx `sqeu.<init>`; [hàng padTop âm](../battle-ui.md#hàng-có-padtop-âm) | **đã sửa** (34 → 48, −10 → −3 ở `fix-area-a2`, [bảng](../battle-ui.md#vị-trí-từng-phần-cài-đặt-trận)) |
+| A5b | Mốc min/max dưới thanh trượt | ở x hàng + 36, hai nửa 100, thấp hơn 6 | bảng mốc `width(200).padLeft(0).padTop(−6).padBottom(4)` ở x hàng: min căn trái ở 12, max căn phải ở 212; đỉnh = đáy thanh − 6 | `sqah.a1` 0x30cd428, giả lập `sqah_row.py` (verifier), chạy lại 02/12 | **đã sửa** (`fix-area-a2`) |
+| A5c | Cao các hàng `sqah` | nhãn 22, mốc 15, +4 riêng | nhãn `default` = chelthm14 đậm 0b1b59 (skin 0x267ac0c…0x267b494) cao **16**; mốc `lb-regular-14` + màu 5a6a80 (`sqah.a(String)` 0x30d3acc, clinit 0x30db47c) cao **15**; 4 là `padBottom` của mốc: hàng = 16 + 44 + 13 = **73** | `gdx_layout.py font` chelthm / chelthm_regular 14 | **đã sửa** (`fix-area-a2`) |
+| A9 | Tấm tiêu đề Cẩm nang / Bảo Điển (bản đồ) | 234 × 34 ở y 3 / 230 × 30 ở (418, 5,5) | 240 × 40 ở **(414, 0)**: `sqiu` luôn cao 40 (0x2d2a5f8), `sqbw`/`sqr` truyền 240; hàng `height(44).padTop(−4)` cao 40, bảng dời 2 | jadx `sqbw`, `sqr`; ảnh p20: viền 415,7…652,3 × 1,4…38 | **đã sửa** (mock: viền 415,7…652,3 × 1,4…38, trùng p20); hai cột Cẩm nang: Java 86, remake giữ 84 vì ảnh nền cột còn mở có mép 2 |
+| A10 | Các chỗ khác dùng `draw-title-bg` | — | `sqba`, `sqdi` (Chợ trời), `sqcx` (Hòm thư): tấm −5; `sqfn`: như Cẩm nang; `sqa`, `sqcl`: tấm không được add | jadx, trace `sqdi.c1` 0x2aac12c | **khớp** remake ([bảng](../hud-windows.md#khung-chung-nhóm-a)); Đặc quyền chưa có cửa sổ |
 | A6 | Thanh máu | ảnh giãn thẳng | 9 mảnh `sql(…, 6, 6, 0, 0)` tại `(x + 15, y + 32, w, 12)` | 0x1cbbc88, 0x1c9a960; giả lập `panel.py` | **đã sửa** ([bảng](../battle-screen.md#thanh-máu-và-lớp-thưởng)) |
 | A7 | Lề tấm tiêu đề | (20, 20, 8, 8) | NinePatch **(24, 24, 20, 20)** | `mov w8, 0x18; mov w9, 0x14` 0x2686dd0, `NinePatch.<init>(TextureRegion;IIII)` 0x2686f24 | **đã sửa**; `HudFrameSpec.Dialog.PlateSlice` dùng chung nên các cửa sổ HUD bản đồ (Guide, BaoDien, Market, HudWindows) cũng đổi |
 | A8 | Lớp máu thưởng | một lớp | `P ≥ 1`: `f[min(4, P) − 1]` 177 rồi `f[min(4, P)]` rộng w; lớp trên chỉ khi w > 0 | giả lập `hpfill.py` thêm w = 0; `P` = `sqoy.c` (0x11e3308), hàm dựng `sqll` gửi `sqce.d()` | **đã sửa** cách vẽ; remake chưa có nguồn `P` → `Fighter.HpBonus` = 0 |
+
+## Vùng B: hoạt ảnh bàn (REA Claude r2 02/12, nhánh `fix-area-b`)
+
+Đầu vào: `captures/evidence-audit-battle/r2/B-claude/report.md`; giả lập lại và trace trong `captures/evidence-audit-battle/r2/fix-area-b/`
+(`d_all.py`, `ex4.py`…`ex7.py`, `swap.py`, `ckswap.py`, `st1.py`, `a25.py`, `a50*.py`, `w69.py`, `jni/`, mock `mock/b03-arrow*.png`).
+
+| # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
+|---|---|---|---|---|---|
+| B1 | Viên cờ trong trạng thái kỹ năng | `BoardView.Step` một lần mỗi tick, cùng con trỏ, chớp, gợi ý | `sqmx.N` đúng chỉ trong trạng thái 11 (`d(s)` gọi `sqmx.a(s == 11)` 0x14cb5e0 ở mọi nhánh; `a(Z)` 0x140d24c chỉ ghi `N`): `sqbl.a_` chạy n = `sqjv.a()` lần (một lần gọi `M.a()` 0x13fec1c cho cả viên và `A()`); con trỏ, chớp, gợi ý một lần | Claude: `mxj.py`, `d_all.py`, `a45` 0x1528258 | **đã sửa**: `BattleFlow.PacedPieces` (`State == Skill` = 11), `BattleStage.Step(paced)`, `BoardView.StepPieces`/`StepMarks`; [doc](../battle-screen.md#viên-cờ-trong-trạng-thái-kỹ-năng) |
+| B2 | Mũi tên con trỏ (`sqex` trạng thái 1) | xoay lệch 90°, lệch 8/9 của gợi ý, bộ đếm chạy mỗi tick | khung 0 của `9241`/`9244`, lệch/phép/neo theo hướng (trái (−14/−15, +1) 6/10; phải (+15/+16, −2) 5/6; lên (0, −17/−18) 0/33; xuống (0, +18/+19) 3/17); `e` tăng ở trạng thái 1 và 3 (cả tick tới nơi), đứng ở 0, 2, 4; chỉ `d(x, y)` đặt lại (0xc003f0) | Claude: `ex4.py`…`ex7.py` | **đã sửa**: `BoardView.ArrowAt`, `BattleBoardSpec.Cursor.Arrow*`, vẽ bằng `DrawRegion.Place`; `Deselect` dừng lướt. Chế độ `sqmb.g == 1` (con trỏ giữ qua trạng thái) remake không có; [doc](../battle-screen.md#mũi-tên-con-trỏ-sqex) |
+| B3 | Âm khi tráo | `board_swap` mỗi lần tráo | không âm: giả lập `a(IIIIZ)`, `d(1)`, `sqbl.a5`, `sqck.a5`/`b_`, tick trạng thái 1; chuỗi `board_swap` chỉ trong bảng `sqfp` | Claude | **đã sửa** (bỏ `SoundSwap`); [doc](../battle-screen.md#tráo-không-có-âm) |
+| B4 | Con trỏ đầu lượt (`sqnc.u()`) | không có | loại `sqsz.d == 9` → `sqnc.f(sqsz)` → `u()` khi `sqsz.e`; `sqsz.e` = `flags[3]` của `s2c/19` khi chưa hết trận (0x18c8a68) | Claude: `w69.py`, `a50.py` | ❓ chưa biết gói nào dựng loại 9; chưa làm |
+| B5 | Thứ tự đối số `sqex.a(III)` | doc ghi `(x, y, f)` | `(bit hướng, x, y)` (`a10` 0xbff6d8) | Claude | **đã sửa** doc |
+
+Kiểm: EditMode 791 (784 qua, 0 lỗi, 7 bỏ qua), thêm `Tests/EditMode/BoardPaceArrowTests.cs` (5 test) và 2 test trong `BattleFlowTests`. Mock `b03-arrow:150:0…3`, `b03-arrow-far:150:0`, `b03-arrow-theirs:150:3` trong `captures/evidence-audit-battle/r2/fix-area-b/mock/`.
 
 ## Lệch (❌)
 
@@ -65,7 +84,7 @@ mock: `captures/evidence-audit-battle/r2/mock-a/`.
 | 1 | Vị trí số trên đồng hồ | đỉnh số `B − 14` (theo tâm cả đĩa), đĩa `B − 39,5` | đĩa `round(B − 39,5)` = `B − 39`; đỉnh số `round(pT + 46,7 − 14)` = `B − 6`, tức số nằm giữa **vòng tròn** (thấp hơn tâm đĩa 7,2 vì mái) | Claude: 0xa0b6c4…0xa0b6ec, 0xa082c4…0xa082dc, 0xa0799c | **đã sửa** (`fix-battle-ui`) |
 | 2 | Làm tròn số giây | `round(rem/1000)` | làm tròn **lên**: `rem/1000 + (rem mod 1000 ≠ 0)` | Claude: `sqcz.a_` 0xa0d14c…0xa0d29c | **đã sửa** |
 | 3 | Lúc số chuyển đỏ | đỏ khi số (làm tròn gần) < 6, tức từ 5,5 s | `s < 6` trên số đã làm tròn lên, tức từ **≤ 5000 ms** | Claude: 0xa0ae88, `o.sqf.a(J)Z` 0x1cba590 | **đã sửa** (theo mục 2) |
-| 4 | Panel bảng VS trượt vào | bước 8, 7, rồi kẹp 5: dừng ở x 364 / 404 | bước 8, 7, 6: dừng ở x 365 / 403 | Codex: `sqdm.java:103–104`, 0xa60138, 0xa60f60, 0xa62ab0, 0xa63628 | chờ REA |
+| 4 | Panel bảng VS trượt vào | bước 8, 7, rồi kẹp 5: dừng ở x 364 / 404 | Codex ghi bước 8, 7, 6 → 365 / 403: **sai**. Giả lập `sqdm.h3` 0xa5f680: `v` 20 → 12 → 5 → 0, `w` 8 → 7 → 6, bước cuối kẹp còn 5, dừng 364 / 404 | Claude: `r2/C-claude/emu/vs5.py` | **khớp** (remake đúng, không sửa) |
 | 5 | Mở ô chat trong trận | ô nhập không được chọn sẵn | `Stage.setKeyboardFocus(ô chat)` | Codex: 0x29bf858 | chờ REA |
 | 6 | Kéo giãn viên rơi khi đúng nửa | `Math.Round` (làm tròn về số chẵn) | Java `Math.round` (nửa làm tròn lên), 0x97c258 | Codex: `sqck.c` 0x97c168…0x97c348 | chờ REA (lệch 0,06 điểm ảnh) |
 | 7 | Khung đứng đầu của nhân vật | luôn khung 0 | `nextInt(18)` | Codex + Claude | **đã sửa** (da1d950d) |
@@ -76,13 +95,29 @@ mock: `captures/evidence-audit-battle/r2/mock-a/`.
 | 12 | Lúc nút trong trận chạy | `Button.onClick` (nhả tay) | touchDown: `sqae.touchDown` → `sqad.a(sqad,I)` 0x367fc30 → `sqad.a1` | Claude: `a16` 0x36930c8 | **đã sửa** (`Hu.Down`) |
 | 13 | Bật/tắt nút | Kỹ năng/Túi đồ bật cả lượt mình; Đầu hàng không bao giờ tắt, không chạy khi `Finished` | q mỗi khung (`sqdk.a(ZZI)` 0x3816390): Kỹ năng/Túi đồ chỉ bật ở q 2 (trạng thái 8, lượt mình, `!A`); Đầu hàng tắt chỉ ở q 0 (dỡ trận), vẫn bật lúc banner hết trận; toast chỉ khi q 1 | Claude: 0x38166d8, 0x36828b0, `sqnc.A` 0x154e394 / 0x152650c | **đã sửa** |
 
+## Vùng C + D còn lại (REA Claude r2 02/12, nhánh `fix-area-c`)
+
+Đầu vào: `captures/evidence-audit-battle/r2/C-claude/report.md` (giả lập trong `emu/`, `forkA/`, `forkB/`); phân xử thêm trong
+`captures/evidence-audit-battle/r2/fix-c/`. Diff: `captures/evidence-audit-battle/r2/fix-area-c.diff`.
+
+| # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
+|---|---|---|---|---|---|
+| C1 | Chờ sau kỹ năng | 20 tick mọi mã | xem R6 | Claude + giả lập | **đã sửa** |
+| C2 | Đời chữ Xí Hụt / Đỡ đòn / Hồi sinh | 10 bước | `p.a(20)`: hiện `e` = 0…20, bay lên 1 mỗi bước | Claude: `sqpr.a1` 0x17bd9fc, giả lập `forkA/nn.py` | **đã sửa** (`TextTicks` 20) |
+| C3 | Nhịp đập đồng hồ | chỉ phóng số | phóng cả đĩa và số quanh `(A, B)` | Claude: `a10` 0xa09418…0xa0974c, giả lập `emu/clock.py` (≥ 6 s không ma trận) | **đã sửa** (`ClockView` phóng nút gốc) |
+| C4 | Neo chữ ảnh | tính lại từ người mỗi khung | ghi một lần lúc đặt: `(G.d_ + G.m/2, G.l + 20)` | Claude: `sqpr.a5` 0x17be454, `sqnn.a3` 0x169cd38 | **đã sửa** (`FighterText`) |
+| C5 | Neo số sát thương | cố định lúc tạo | tính lại mỗi lần vẽ từ người: `(d_ + m/2, l − e)` | Claude: `sqeu.a4` 0xbe8d38, giả lập `forkA/eu.py spr` | **đã sửa** (`EffectsLayer.Damage` nhận hàm, `BattleNumbers.Anchor`) |
+| C6 | Chân dung trong hộp VS | `29 + 4 − C/2`, `46 − D/2` | `(58 − C)/2 + 4`, `(92 − D)/2` chia nguyên; quái + 3 sau | giả lập lại `emu/vsdraw.py` với C×D 84×81 → y 177 (remake cũ 178), 57×83 → x 372 (cũ 373) | **đã sửa** (`VsDialogModel.PortraitX/Y`) |
+| C7 | Chữ chờ chữ cũ | luôn thay | Xí Hụt (người, quái), Đỡ đòn chỉ khi `!p.b()`; Hồi sinh (`sqa.a18` 0x6d9cc8) luôn thay | giả lập `fix-c/guard.py`; trace `fix-c/sqa_a18` | **đã sửa** |
+| C8 | Tắt "Đang đợi đối thủ!" | mỗi lần đổi lượt | chỉ trong nhánh biển lượt (`Q ≠ j`, `g ∉ {1, 9}`) | Claude: `sqmx.f33` 0x13f6ad8 | **đã sửa** |
+| C9 | Nửa neo hiệu ứng | `w / 2` số thực | chia nguyên (`sdiv` 0xb1159c, `asr` 0xb1162c/0xb11764); 1007 `A = x − C/2` | Claude: 0x16c5b70 | **đã sửa** (`SheetView.Origin`, `SkillEffect` Drop) |
+
 ## Chưa rõ (❓)
 
 | Phần | Đã biết | Còn thiếu |
 |---|---|---|
 | Nguồn thời gian của đồng hồ | game: giờ hệ thống (`currentTimeMillis`); remake: đếm tick | Chỉ lệch khi khung hình bỏ bước. Chưa quyết định có đổi không |
 | Độ dài lượt | `sqnc.g(n)` 0x1535000 gán `sqcz.a = n × 1000`; số 15000 trong hàm dựng chỉ là giá trị đầu. Codex ghi "15 s" là sai | Giá trị `n` ở `sqnc.a3`/`a4`/`a73`: giả lập `a3` để chắc là 30 của gói |
-| Tâm phóng nhịp đập của số đỏ | `translate(A, f(B…))`, `Method a(FF)F` ở 0xa08e18 | Đọc `f`. Remake phóng quanh tâm đĩa |
 | Điểm A/B của viên cờ | remake: tâm ô; game: góc ô (0x809844…0x809850) | Neo vẽ của viên: chưa chắc có lệch trên màn |
 | Banner thắng/thua, màn kết quả, về bản đồ | `text_win`/`text_lose` (`sqmx.java:159–169`) | Bảng khung, vị trí, thời lượng |
 | Lưới hộp Kỹ năng căn ngang (`sqex.draw`), làm tròn hàng biểu tượng trạng thái nhiều ô, HP "hp/max" và nút `i-rank` (`sqmb.q`) | vùng A đã sửa khung ([trên](#vùng-a-bố-cục-tĩnh-và-khung-hộp-rea-claude-r2-0212-nhánh-fix-area-a)) | ❓ của báo cáo A-claude |

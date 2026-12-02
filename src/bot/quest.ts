@@ -78,6 +78,9 @@ export interface QuestBotOptions {
   timedMoveMs?: number; restMs?: number;
   /** Mob name to fight on every step instead of the quest, for speed experiments. */
   farm?: string;
+  /** Mob names of quest steps → the name the map gives that mob: quest 61 "Tiêu diệt Lão Thỏ Tinh" (param 50) counts the
+   * kills of "Thỏ Tím" of M3 (type 51; the param of a kill step is the type − 1, as Tiểu Mã Diện 43/44 of quest 60). */
+  alias?: Record<string, string>;
   /** Lost battles allowed before the bot stops (default 1). A loss costs EXP (36 at level 19) but refills HP (Q17, Q18). */
   maxLosses?: number;
   /** Atlas file read at start and written when the bot learns something (quest-run: data/maps.json); none keeps it in memory. */
@@ -177,6 +180,14 @@ export class QuestBot implements WorldSession {
     if (options.record) this.recorder = new BattleRecorder(options.record.dir, r => this.log('error' in r ? 'battle_record_error' : 'battle_recorded', r));
   }
   private log(event: string, fields: Record<string, unknown> = {}) { this.options.log({ kind: 'quest', event, at: Date.now(), ...fields }); }
+
+  /** The connection is over (02/12: tiheo1 taken over by a login elsewhere 28 s in, and the bot went on logging
+   * challenge_no_answer for 15 minutes, though client.ts sent nothing more): no timer goes on. */
+  private closed = false;
+  onClose() {
+    this.closed = true;
+    for (const t of [this.wait, this.entryWait, this.reloadWait, this.pickTimer, this.leaving]) clearTimeout(t);
+  }
 
   onReady(api: SessionApi) {
     this.api = api;
@@ -329,7 +340,7 @@ export class QuestBot implements WorldSession {
         // A kill or damage step can be done by s2c/34 alone, with no s2c/1201: "Đánh bại Tướng Thiết Kích" of quest 28 as
         // the boss falls (B8). Its count is set to reached, so next() moves it on once, whether s2c/1201 came or not.
         else if (this.quest?.id === p.questId) {
-          const step = this.quest.steps[this.quest.current], action = step && stepAction(step);
+          const step = this.quest.steps[this.quest.current], action = step && this.act(step);
           if (action?.kind === 'kill') this.quest.progress = Math.max(this.quest.progress, step.required);
           if (action?.kind === 'damage') this.quest.progress = Math.max(this.quest.progress, action.amount);
         }
@@ -530,7 +541,7 @@ export class QuestBot implements WorldSession {
   /** Decide the next action from the current quest step. */
   next(): void {
     // The map reloaded after a battle comes first: reloaded() calls this again.
-    if (!this.api || this.battle || this.allotting || this.reload) return;
+    if (!this.api || this.closed || this.battle || this.allotting || this.reload) return;
     const q = this.quest, step = q?.steps[q.current];
     if (this.options.farm) { if (!this.allot()) this.farm(this.options.farm); return; }
     // The step moves on after the NPC reply (s2c/34), a new s2c/39, or the kill count or damage reached just below. It is
@@ -538,7 +549,7 @@ export class QuestBot implements WorldSession {
     const p = this.playing;
     if (p && (!q || q.id !== p.id || q.current !== p.at)) return this.stop(q && (q.id !== p.id || q.current > p.at) ? 'step done' : 'quest left the step', { step: p.text });
     if (!q || !step) return this.stop('no current quest step');
-    const action = stepAction(step);
+    const action = this.act(step);
     if ((action.kind === 'kill' && q.progress >= step.required) || (action.kind === 'damage' && q.progress >= action.amount)) {
       this.advance(action.kind === 'kill' ? 'kill count reached' : 'damage reached');
       return this.next();
@@ -645,6 +656,12 @@ export class QuestBot implements WorldSession {
     this.log('challenge', { reason, opcode, mobId: mob.id, name: mob.name, level: mob.level, fight: this.fights });
     this.send(opcode, buildRequest(opcode, { mobId: mob.id }));
     this.wait = setTimeout(() => { if (!this.battle) { this.log('challenge_no_answer', { mobId: mob.id }); this.next(); } }, 8000);
+  }
+
+  /** stepAction with the mob renamed by options.alias. */
+  private act(step: QuestStep): StepAction {
+    const action = stepAction(step), mob = 'mob' in action ? this.options.alias?.[action.mob] : undefined;
+    return mob ? { ...action, mob } as StepAction : action;
   }
 
   /** --farm: the named mob or boss on every fight, in this map only. A boss of s2c/1177 is challenged with c2s/1178 and
@@ -795,7 +812,7 @@ export class QuestBot implements WorldSession {
       const now = Date.now(); this.lootUntil = now + 300; this.picking.clear();
       for (const d of this.drops) if (now - d.at <= 300) this.pick(d);
     }
-    const q = this.quest, step = q?.steps[q.current], action = step && stepAction(step);
+    const q = this.quest, step = q?.steps[q.current], action = step && this.act(step);
     const counted = q && step && action && 'mob' in action && this.mobs.find(m => m.id === end.mobId)?.name === action.mob;
     // Local count; s2c/1201 replaces it with the server's a few ms later, before next() decides (and advances). A boss
     // (5000 HP for Thủ Lĩnh Sơn Tặc) is not expected to fall: its damage counts won or lost, and a loss does not stop the

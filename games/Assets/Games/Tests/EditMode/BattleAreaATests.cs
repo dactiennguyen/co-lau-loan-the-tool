@@ -11,12 +11,12 @@ namespace Games.Tests
         static void Same(Rect expected, Rect actual) => Assert.AreEqual(expected, actual, $"{expected} vs {actual}");
 
         [Test]
-        public void SkillFrameIsPanePlus46AndSitsThreeAboveCentre()
+        public void SkillFrameIsPanePlus64AndSitsThreeAboveCentre()
         {
             BattleDialogLayout.Boxed b = BattleDialogLayout.Box(300, 222);
-            Same(new Rect(364, 113, 340, 268), b.Frame);
+            Same(new Rect(364, 104, 340, 286), b.Frame);
             Same(new Rect(414, 99, 240, 40), b.Plate);
-            Same(new Rect(384, 139, 300, 222), b.Pane);
+            Same(new Rect(384, 148, 300, 222), b.Pane);
             Assert.AreEqual(HudStageSpec.Height / 2 - 3, b.Frame.y + b.Frame.height / 2);
         }
 
@@ -24,19 +24,19 @@ namespace Games.Tests
         public void BagFrameFloorsTheOddHalves()
         {
             BattleDialogLayout.Boxed b = BattleDialogLayout.Box(323, 200);
-            Same(new Rect(352, 124, 363, 246), b.Frame);
+            Same(new Rect(352, 115, 363, 264), b.Frame);
             Same(new Rect(413, 110, 240, 40), b.Plate);
-            Same(new Rect(372, 150, 323, 200), b.Pane);
+            Same(new Rect(372, 159, 323, 200), b.Pane);
         }
 
         [Test]
         public void OddFrameHeightFloorsTheBottomInYUp()
         {
             BattleDialogLayout.Boxed b = BattleDialogLayout.Box(300, 223);
-            Assert.AreEqual(269, b.Frame.height);
-            Assert.AreEqual(113, b.Frame.y);
-            Assert.AreEqual(b.Frame.y - 14, b.Plate.y);
-            Assert.AreEqual(b.Frame.y + 26, b.Pane.y);
+            Assert.AreEqual(287, b.Frame.height);
+            Assert.AreEqual(104, b.Frame.y);
+            Assert.AreEqual(b.Frame.y - 5, b.Plate.y);
+            Assert.AreEqual(b.Frame.y + 44, b.Pane.y);
         }
 
         [Test]
@@ -60,10 +60,37 @@ namespace Games.Tests
         [Test]
         public void SettingsPadsAndContentTop()
         {
-            Assert.AreEqual(-10, BattleDialogLayout.SettingsPlateTop);
-            Assert.AreEqual(34, BattleDialogLayout.SettingsContentTop);
+            Assert.AreEqual(-3, BattleDialogLayout.SettingsPlateTop);
+            Assert.AreEqual(48, BattleDialogLayout.SettingsContentTop);
             Assert.AreEqual(256, BattleDialogLayout.SettingsInnerWidth);
             Assert.AreEqual(100 + 32 + 8 + 20, BattleDialogLayout.SettingsHeight(100, 32));
+        }
+
+        [Test]
+        public void NegativePadTopRowHasNoHeightAndCentresTheActor()
+        {
+            Assert.AreEqual((0f, -49f), BattleDialogLayout.PaddedRow(-58, 40));
+            Assert.AreEqual((0f, -47f), BattleDialogLayout.PaddedRow(-54, 40));
+            Assert.AreEqual((13f, -6f), BattleDialogLayout.PaddedRow(-6, 15, 4));
+            Assert.AreEqual((40f, -4f), BattleDialogLayout.PaddedRow(-4, 44));
+        }
+
+        [Test]
+        public void SettingsRowStacksHeaderSliderAndMarks()
+        {
+            Assert.AreEqual(16, BattleUiSpec.Settings.HeaderH);
+            Assert.AreEqual(16 + 44 - 6, BattleDialogLayout.SettingsMarkTop);
+            Assert.AreEqual(16 + 44 + 13, BattleDialogLayout.SettingsRowH);
+            Assert.AreEqual(200, BattleUiSpec.Settings.MarkW);
+            Assert.AreEqual(15, BattleUiSpec.Settings.MarkH);
+        }
+
+        [Test]
+        public void FullScreenTitlePlatesAre240By40AtTheTop()
+        {
+            Assert.AreEqual(new Vector3(240, 40, 0), new Vector3(HudGuideSpec.PlateW, HudGuideSpec.PlateH, HudGuideSpec.PlateTop));
+            Assert.AreEqual(414, (HudStageSpec.Width - HudGuideSpec.PlateW) / 2);
+            Same(new Rect(414, 0, 240, 40), HudBaoDienSpec.PlateRect);
         }
 
         [Test]

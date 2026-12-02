@@ -46,6 +46,7 @@ namespace Games.UI.Specs
             public const string Vibrate = "Rung máy khi chí mạng";
             public const string MaxPrefix = "tối đa ", Percent = " %";
             public const float CheckGap = 6, CheckBottom = 8;
+            public const float HeaderH = 16, MarkH = 15, MarkFont = 14, MarkTop = -6, MarkBottom = 4, MarkW = 200;
         }
 
         // docs/app/battle-ui.md#bong-bóng-chat-commhsqch
@@ -72,7 +73,6 @@ namespace Games.UI.Specs
         // docs/app/battle-ui.md#còn-mở
         public static class Open
         {
-            public const float LabelH = 22, MarkH = 15, MarkFont = 14, RowGap = 4;
             public const float ChatBoxH = 120;
             public const float NameX = 5;
         }

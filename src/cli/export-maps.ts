@@ -68,13 +68,18 @@ let offline: Buffer | undefined;
 const maps = new Map<string, Buffer>();
 for (const file of jsonl(join(root, 'captures'))) {
   for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!/"op": ?11,/.test(line)) continue;
-    let d: { kind?: string; op?: number; hex?: string };
+    // Two trace formats: the capture tools' {kind: "s2c", op, hex} and the TS client's CLLT_TRACE {kind: "receive",
+    // opcode, payloadHex} (whole only when hexTruncated is false), as the quest bot writes it.
+    if (!/"op": ?11,|"opcode":11,/.test(line)) continue;
+    let d: { kind?: string; op?: number; hex?: string; opcode?: number; payloadHex?: string; hexTruncated?: boolean };
     try { d = JSON.parse(line); } catch { continue; }
-    if (d.kind !== 's2c' || d.op !== 11 || !d.hex) continue;
+    const hex = d.kind === 's2c' && d.op === 11 ? d.hex
+      : d.kind === 'receive' && d.opcode === 11 && d.hexTruncated === false ? d.payloadHex : undefined;
+    if (!hex) continue;
     let map;
-    try { map = layoutFile(Buffer.from(d.hex, 'hex')); } catch { continue; }
-    if (map.id === OFFLINE && !offline) offline = offlinePacket(Buffer.from(d.hex, 'hex'), 1);
+    try { map = layoutFile(Buffer.from(hex, 'hex')); } catch { continue; }
+    // The offline map stays the one of the capture tools' format, as before the second format was read.
+    if (map.id === OFFLINE && !offline && d.kind === 's2c') offline = offlinePacket(Buffer.from(hex, 'hex'), 1);
     if (maps.has(map.id) || (wanted.size && !wanted.has(map.id))) continue;
     maps.set(map.id, map.bytes);
   }

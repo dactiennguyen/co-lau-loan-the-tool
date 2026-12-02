@@ -58,7 +58,8 @@ Xem thêm: [battle-screen.md](battle-screen.md) (bàn cờ, hai bên, đồng h�
 - **Neo `E`** (đọc ở 0xb115a0 trong `sqdx.a9` 0xb1053c): bit 1 → `x −= w/2`, không thì bit 8 → `x −= w`; bit 2 → `y −= h/2`, không
   thì bit 32 → `y −= h`. `w, h` là hộp động tác ÷ số chia. Ví dụ 3 = giữa, 6 = trái + giữa dọc, 10 = phải + giữa dọc, 33 = giữa
   ngang + đáy, 36 = trái + đáy, 40 = phải + đáy. [bin-native] Giống `FxAction.Origin` bên Unity, nhưng neo lấy từ `E` chứ không từ
-  byte neo của động tác.
+  byte neo của động tác. Mọi phép chia ở đây là chia nguyên: `w` = hộp ÷ số chia bằng `sdiv` (0xb1159c), nửa bằng `asr` (0xb1162c,
+  0xb11764). Remake: `SheetView.Origin` dùng `(hộp / số chia) >> 1` (trước 02/12 dùng số thực, lệch 0,5 với hộp lẻ).
 - **Lật `h`**: truyền tiếp làm phép biến đổi vùng ảnh; `h = 2` là gương ngang (kiểu J2ME `TRANS_MIRROR`). Bị ép về 0 khi
   `sqdv.c()` của động tác đúng (0xb10e58). `FxView` bên Unity đã có lật. [bin-native]
 - **Ngẫu nhiên** `sqtf.a()` = `Random.nextInt()` (có dấu, nên `% n` có thể âm), `sqtf.a(n)` = `nextInt(n)`, mầm `currentTimeMillis`
@@ -120,6 +121,44 @@ Mã hiệu ứng và mã tấm nạp ảnh cũ ghi trong hàm dựng Java của 
    trả ma trận cũ. [bin-native]
 5. Phản ứng của bên bị đánh: `sqmx.c(i, j, k)` (0x1453a98) = `sqmx.a(i, j, k, false)`; `sqmx.a(i, j, k, z)` (0x1453db0) =
    `sqll.a(i, j, z)` rồi `sqll.g(k)`. Xem [Phản ứng của hai bên](#phản-ứng-của-hai-bên). [bin-native]
+
+### Chờ sau kỹ năng (`sqnc.a46`)
+
+`sqnc.a46` ("xu ly skill") gọi `sqmx.a74` rồi ghi chờ `E` của trạng thái kỹ năng (REA 02/12, `captures/evidence-audit-battle/r2/`)
+[bin-native]:
+
+```text
+E = a74(...)            // SetIntField E 0x15329c0
+if (E < m) E = m        // cmp w8, w24 0x1532b90
+E += 10                 // add w8, w8, 0xa 0x1532f3c
+E = sqjv.a(E)           // 0x1533364; sqjv.a(n) = n < 1 ? n : (2n + 2)/3 (0x10390d4…0x10390f4)
+```
+
+- `sqjv.a` đổi số bước `A()` thành tick (3 bước mỗi 2 tick, [Nhịp bước](battle-screen.md#nhịp-bước-của-hình-sqjv)). Remake:
+  `StepPacer.Ticks`, `SkillScript.CastWait(mã, a74)`; `BattleFlow` lấy `a74` từ `IBattleStage.CastSkill` (= `SkillPlan.Wait`).
+- **`m`** (`w24`): đặt 0 trước bảng nhảy theo mã (0x1529a54). Chỉ một chỗ ghi 16: `mov w24, 0x10` 0x1530024, tới từ `b.ge` 0x152e2ec,
+  tức lối ra của vòng `i ≥ số phần tử` trong nhánh **1008** (bảng nhảy `mã − 1000` ở 0x5c858a: chỉ số 8 → 0x152bed0; khối đó lấy độ dài
+  mảng rồi `b 0x152e1a4` vào vòng gọi `sqnc.a(IIIIZI)` mỗi phần tử). Các nhánh khác ra ở 0x1531524/0x1531528, 0x152f0e4 hay 0x152e17c,
+  đều `w24 = 0`. Báo cáo REA ghi "nhánh đọc `sqce.P` năm lần" là do thứ tự in tĩnh: khối đọc `P` nằm ngay trước 0x1530024 nhưng không
+  rơi vào nó. Vậy `m = 16` chỉ với 1008, còn lại 0.
+- **`a74` trả `[sp+0x34] − 3`** (0x148cd98/0x148cd9c). Giả lập `a74` thật (`r2/C-claude/emu/a74ret.py`, `a74ret.out`, chạy thêm 1000…1005
+  và 4008 ngày 02/12: `r2/fix-c/a74ret_1000-1005_4008.out`) cho từng mã; `trễ` là trễ của các `a75` trong [bảng trên](#từng-kỹ-năng-trong-a74):
+
+  | `a74` trả | Mã | Remake (`SkillScript.Plan` → `SkillPlan.Wait`) |
+  |---|---|---|
+  | `max(15, mọi trễ) − 3` | 1000, 4000, 4008 (giả lập 4008: trễ 18, 11, 22 → 19) | `most` sàn `Wait.MeteorFloor` |
+  | `10 + 4(n − 1) − 3`, `n` = số ô `j` | 1001 (n = 6 → 27) | `RingDelayBase + RingDelayStep·(n − 1) − Back` |
+  | `max(10, mọi trễ) − 3` | 1006, 1007, 4006 (4006 trễ đầu 0 vẫn sàn 10) | `most` sàn `Wait.ColumnFloor` |
+  | `M − 3` (`M` của phản ứng muộn) | 2007, 4007 | `most` của `LateHit` |
+  | `5n + 12`, `n` = số ô + 1 (= đời chuỗi − 3) | 2000 | `Chain` trả đời chuỗi |
+  | 7 | 1002, 1004, 1005, 1008, 2001, 2002, 2004, 4005 | `Wait.Fixed` |
+  | 37 | 1003, 2005, 4004 | `Wait.Fixed` |
+  | 11 | 2003, 4001 | `Wait.Fixed` |
+  | 12 / 10 / 2 / −3 | 4002 / 4003 / 2006 / 2008 | `Wait.Fixed` |
+
+  Trễ ngẫu nhiên lấy đúng các số `SkillScript` đã rút cho hiệu ứng, nên chờ khớp với hiệu ứng đang chạy. Ví dụ 1008: `max(7, 16) + 10`
+  = 26 → 18 tick; 1003: 47 → 32 tick; 2008: `max(−3, 0) + 10` → 7 tick. Trước đây remake chờ 20 tick cho mọi mã.
+- Chưa giả lập: 1001 với `n = 0` (công thức cho 3) và mã ngoài 27 mã trên (remake để `Wait.Unknown` = −3, tức 7 tick).
 
 ### Toạ độ theo thân nhân vật
 
@@ -267,7 +306,8 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
 ### `sqnw`: 1007 Dung Nham Địa Ngục, `sqok`: 4007 Bách Băng Chi Kiếm
 
 - **Đặt** `a(x, y, _, _, trễ)` (0x16c5b70): `trễ ≥ 1` → động tác 1 (rỗng), không thì động tác 0. `f = trễ`, `o = 0`, `s = 1`.
-  `A = x − C/2`, `B = y − D` (giữa ngang, đáy ở `y`). `F = 1`.
+  `A = x − C/2` (chia nguyên), `B = y − D` (giữa ngang, đáy ở `y`). `F = 1`. Remake `SkillEffect` (`Drop`): `x − (BoxW >> 1)`, `BoxW`
+  nguyên; trước 02/12 ra 222,5 ở chỗ game ra 223.
 - **Tick** (0x16c6b80): `f ≥ 1` → `f−−`. Hết chờ mà đang động tác 1 → động tác 0. Động tác 0 hết → `F = 0`.
 - **Vẽ:** vẽ chung, `E` = byte neo động tác 0 = 0 (trên-trái).
 - **Tấm 1007099:** động tác 0 hộp 620×504, không lặp, `[3,3,1,1,0,0,2,2,2,4,4,4]` (12 tick). **4007099:** động tác 0 792×800,
@@ -556,7 +596,7 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
   - Lớp chạm toàn màn phía sau; chạm ngoài khung thì đóng (`sqw`, 0x287aac0).
   - Khung `draw-bg-dlg-white` với góc `com.g.e.sqas(frame_corner…, 36)`. Tiêu đề `sqiu(draw-title-bg, 240, 24)` chữ "Kỹ năng",
     font chelthmbd18 viền đen 0,5.
-    Khung 340 × 268 (ô + 46), tấm tiêu đề từ −14 tới 26, ô cuộn từ 26, khung cao hơn tâm màn 3: bảng vị trí ở
+    Khung 340 × 286 (ô + 64), tấm tiêu đề từ −5 tới 35, ô cuộn từ 44, khung cao hơn tâm màn 3: bảng vị trí ở
     [battle-ui](battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ).
   - Lưới `com.g.t.sqex` trong `ScrollPane("scroll-pane-none")`, ô 300 × 222, chỉ cuộn dọc.
   - Nút đóng `btn-close` 36 × 36 ở góc trên phải trong khung (`sqv.g()`, 0x2891cb8).

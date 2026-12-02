@@ -27,6 +27,12 @@ namespace Games.Dev
             return false;
         }
 
+        public static void Arrow(BattleScreen s, int side, int dir)
+        {
+            int[] dr = { 0, 1, 0, -1 }, dc = { 1, 0, -1, 0 };
+            s.Stage.Board.Point(side, new Move(3, 3, 3 + dr[dir], 3 + dc[dir]));
+        }
+
         public static void Combo(BattleScreen s, int n)
         {
             (float x, float y) = s.Stage.Board.CellCenter(3 * BattleBoardSpec.Grid + 3);

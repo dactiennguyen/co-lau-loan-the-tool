@@ -19,10 +19,20 @@ namespace Games.UI.Screens
         static float PadRight => D.FrameSlice.y;
         static float PadBottom => D.FrameSlice.w;
 
+        static float PadTop => D.FrameSlice.z;
+
+        // docs/app/battle-ui.md#hàng-có-padtop-âm
+        public static (float row, float top) PaddedRow(float padTop, float actorH, float padBottom = 0)
+        {
+            float row = Math.Max(0, actorH + padTop + padBottom);
+            return (row, padTop + Mathf.Ceil((row - padTop - padBottom - actorH) / 2));
+        }
+
         // docs/app/battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ
         public static Boxed Box(float paneW, float paneH, float stageW = HudStageSpec.Width, float stageH = HudStageSpec.Height)
         {
-            float plateTop = -BattleUiSpec.Frame.TitleRise, paneTop = plateTop + D.PlateH;
+            (float row, float top) title = PaddedRow(-PadTop - BattleUiSpec.Frame.TitleRise, D.PlateH);
+            float plateTop = PadTop + title.top, paneTop = PadTop + title.row;
             float column = Math.Max(D.PlateW, paneW);
             float w = PadLeft + column + PadRight, h = paneTop + paneH + PadBottom;
             float x = Mathf.Floor((stageW - w) / 2);
@@ -36,14 +46,22 @@ namespace Games.UI.Screens
             };
         }
 
-        // docs/app/battle-ui.md#vị-trí-từng-phần-cài-đặt-trận
-        public static float SettingsPlateTop => -BattleUiSpec.Settings.TitleLift;
+        static (float row, float top) SettingsTitle => PaddedRow(-PadTop - BattleUiSpec.Settings.TitleLift, D.PlateH);
 
-        public static float SettingsContentTop => SettingsPlateTop + D.PlateH + BattleUiSpec.Settings.BodyTop;
+        // docs/app/battle-ui.md#vị-trí-từng-phần-cài-đặt-trận
+        public static float SettingsPlateTop => PadTop + SettingsTitle.top;
+
+        public static float SettingsContentTop => PadTop + SettingsTitle.row + BattleUiSpec.Settings.BodyTop;
 
         public static float SettingsInnerWidth => BattleUiSpec.Settings.Width - PadLeft - PadRight;
 
         public static float SettingsHeight(float checkTop, float checkH) => checkTop + checkH + BattleUiSpec.Settings.CheckBottom + PadBottom;
+
+        static (float row, float top) SettingsMarks => PaddedRow(BattleUiSpec.Settings.MarkTop, BattleUiSpec.Settings.MarkH, BattleUiSpec.Settings.MarkBottom);
+
+        public static float SettingsMarkTop => BattleUiSpec.Settings.HeaderH + BattleUiSpec.Settings.SliderH + SettingsMarks.top;
+
+        public static float SettingsRowH => BattleUiSpec.Settings.HeaderH + BattleUiSpec.Settings.SliderH + SettingsMarks.row;
 
         // docs/app/battle-ui.md#vị-trí-từng-phần-chat-trong-trận
         public static float ChatInsetStart => C.DialogPad + DialogSpec.Ask.Space + C.TablePad;

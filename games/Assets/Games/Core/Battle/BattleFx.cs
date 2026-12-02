@@ -58,6 +58,9 @@ namespace Games.Core.Battle
         public static bool Alive(int age) => age < BattleNumberSpec.Life;
 
         public static int Rise(int startY, int age) => startY - age * BattleNumberSpec.Rise;
+
+        // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+        public static (int x, int y) Anchor(int x, int top, int w, int age) => (x + w / 2, Rise(top, age));
     }
 
     public static class BattleBanners
@@ -210,6 +213,41 @@ namespace Games.Core.Battle
         {
             Closed = true;
             TimedOut = true;
+        }
+
+        // docs/app/battle-transition.md#chân-dung-trong-hộp
+        public static int PortraitX(int boxX, int frameW) => boxX + (BattleVsSpec.PortraitW - frameW) / 2 + BattleVsSpec.PortraitShift;
+
+        public static int PortraitY(int frameH, int drop = 0) => BattleVsSpec.PortraitInset + (BattleVsSpec.PortraitH - frameH) / 2 + drop;
+    }
+
+    // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+    public sealed class FighterText
+    {
+        public string Key { get; private set; }
+        public int X { get; private set; }
+        public int Y { get; private set; }
+        public int Age { get; private set; } = -1;
+        public bool Showing => Age >= 0;
+        public int DrawY => Y - Age;
+
+        public static (int x, int y) Anchor(int x, int top, int w) => (x + w / 2, top + BattleFighterSpec.Fx.TextDrop);
+
+        public bool Set(string key, int x, int y, bool replace)
+        {
+            if (Showing && !replace) return false;
+            Key = key;
+            X = x;
+            Y = y;
+            Age = 0;
+            return true;
+        }
+
+        public void Step()
+        {
+            if (Age < 0 || ++Age <= BattleFighterSpec.Fx.TextTicks) return;
+            Age = -1;
+            Key = null;
         }
     }
 

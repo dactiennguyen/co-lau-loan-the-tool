@@ -731,7 +731,7 @@ function mapBossStatus(): MapBossesStatus {
       const live = b.enabled
         ? b.zones.slice(0, wanted - pend).map((zone, k) => {
             const hurt = (zone + i) % 4 === 1;
-            return { zone, hp: hurt ? Math.round(maxHp * (0.35 + 0.1 * k)) % maxHp || maxHp : maxHp, maxHp, fighters: hurt ? 1 + (k % 3) : 0 };
+            return { zone, hp: hurt ? Math.round(maxHp * (0.35 + 0.1 * k)) % maxHp || maxHp : maxHp, maxHp, fighters: hurt ? 1 + (k % 3) : 0, x: 1280 + 160 * k, y: 672 };
           })
         : [];
       const def = (defaults.map_bosses as MapBossDef[]).find((d) => d.spawn === b.spawn);

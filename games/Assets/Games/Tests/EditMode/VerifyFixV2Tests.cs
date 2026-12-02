@@ -191,7 +191,7 @@ namespace Games.Tests
             public void SendSwap(Move move) { }
             public void SendSkill(int skill) { }
             public void SendItem(int slot) { }
-            public void CastSkill(MoveResult result) { }
+            public int CastSkill(MoveResult result) => 0;
             public void RequestMobMove() => Requests++;
         }
 

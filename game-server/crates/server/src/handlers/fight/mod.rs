@@ -90,7 +90,13 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     let Some(pos) = conn.pos else {
         return fail(w, "Chưa vào game").await;
     };
-    if sp.map != pos.map || !near(pos.x, pos.y, sp.x, sp.y, CHALLENGE_RANGE) {
+    let (sx, sy) = shared
+        .map_bosses
+        .lock()
+        .unwrap()
+        .position(spawn_id, presence::zone(conn))
+        .unwrap_or((sp.x, sp.y));
+    if sp.map != pos.map || !near(pos.x, pos.y, sx, sy, CHALLENGE_RANGE) {
         return notice(w, &format!("Hãy lại gần {} để thách đấu", mob.name)).await;
     }
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {

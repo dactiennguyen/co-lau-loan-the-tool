@@ -40,6 +40,8 @@ const record = process.argv.includes('--no-record') ? undefined : { dir: arg('re
 const stats = arg('stats') === undefined ? undefined : statPlan(arg('stats')!);
 const bot = new QuestBot({ maxFights: Number(arg('fights') ?? 3), minHpRatio: Number(arg('min-hp') ?? 0), grind: arg('grind'), skill, skills, potionCost, strategy: STRATEGIES[goal],
   timedMoveMs: Number(arg('move-ms') ?? 1000), restMs: Number(arg('rest-ms') ?? 3000), farm: arg('farm'),
+  // --alias="Lão Thỏ Tinh=Thỏ Tím;A=B": the map's name for the mob of a quest step.
+  alias: arg('alias') === undefined ? undefined : Object.fromEntries(arg('alias')!.split(';').map(x => x.split('=').map(v => v.trim()) as [string, string])),
   maxLosses: Number(arg('max-losses') ?? 1), atlas: arg('atlas') ?? 'data/maps.json', once: process.argv.includes('--once'),
   surrenderAfter: arg('surrender-after') === undefined ? undefined : Number(arg('surrender-after')), stats, items: Items.load(), pickup: !process.argv.includes('--no-pickup'), record, log: show,
   // The gaps of the game 1.1.1 (human.ts): the map reloaded after each battle, the battle and NPC answers not instant.

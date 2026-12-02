@@ -156,6 +156,10 @@ fn bad_configs_are_reported() {
             "[[map_boss]]\nspawn = 7\n[[map_boss]]\nspawn = 7\n",
             "hai lần",
         ),
+        (
+            "[[map_boss]]\nspawn = 7\nspots = [[2300, 400], [60000, 400]]\n",
+            "nằm ngoài bản đồ",
+        ),
     ];
     for (toml, want) in bad {
         let err = Catalog::parse(&format!("{SAMPLE}\n{EXTRA}\n{toml}"))
@@ -182,4 +186,33 @@ fn respawn_now_brings_back_dead_bosses_on_the_next_sync() {
     );
     assert_eq!((b.pending(7), b.next_spawn(7)), (0, None));
     assert_eq!(b.respawn_now(99), 0);
+}
+
+#[test]
+fn each_appearance_stands_on_one_of_the_spots() {
+    // Không khai spots: đứng ở x, y của spawn.
+    let cat = cat_with("[[map_boss]]\nspawn = 7\nzones = [0]\n");
+    let mut b = MapBosses::new(3);
+    b.sync(&cat, 0);
+    assert_eq!(b.position(7, 0), Some((2300, 400)));
+    assert_eq!(b.position(7, 1), None);
+
+    let spots = [(100, 200), (300, 200), (500, 300)];
+    let cat = cat_with(
+        "[[map_boss]]\nspawn = 7\nzones = [0]\nhp = 10\nrespawn_secs = 1\nspots = [[100, 200], [300, 200], [500, 300]]\n",
+    );
+    let mut b = MapBosses::new(3);
+    let mut seen = HashSet::new();
+    let mut now = 0;
+    for _ in 0..40 {
+        b.sync(&cat, now);
+        let at = b.position(7, 0).unwrap();
+        assert!(spots.contains(&at), "{at:?}");
+        seen.insert(at);
+        let gen = b.alive(7, 0).unwrap().gen;
+        assert!(b.hit(&cat, 7, 0, gen, 10, now).unwrap().killed);
+        assert_eq!(b.position(7, 0), None, "chết thì không còn chỗ đứng");
+        now += 1_000;
+    }
+    assert_eq!(seen.len(), spots.len(), "ra lại ở chỗ khác nhau");
 }

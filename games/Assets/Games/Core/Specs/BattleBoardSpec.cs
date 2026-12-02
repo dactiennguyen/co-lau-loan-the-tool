@@ -45,6 +45,11 @@ namespace Games.Core.Specs
             public static readonly int[] HintTransform = { 5, 3, 6, 0 };
             public static readonly int[] HintAnchor = { 6, 17, 10, 33 };
             public static readonly int[] HintDx = { 1, 0, -1, 0 }, HintDy = { 0, 1, 0, -1 };
+            public const int ArrowSwitch = 3;
+            public static readonly int[] ArrowTransform = { 5, 3, 6, 0 };
+            public static readonly int[] ArrowAnchor = { 6, 17, 10, 33 };
+            public static readonly int[] ArrowNearDx = { 15, 0, -14, 0 }, ArrowNearDy = { -2, 18, 1, -17 };
+            public static readonly int[] ArrowFarDx = { 16, 0, -15, 0 }, ArrowFarDy = { -2, 19, 1, -18 };
         }
 
         // docs/app/battle-screen.md#chạm-chọn-gợi-ý

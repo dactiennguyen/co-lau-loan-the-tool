@@ -6,7 +6,7 @@ namespace Games.UI.Specs
     public static class HudGuideSpec
     {
         public const string Resource = "CamNang";
-        public const float PlateW = 234, PlateH = 34, PlateTop = 3;
+        public const float PlateW = 240, PlateH = 40, PlateTop = 0;
         public const float TitleSize = 18;
         public static readonly Rect CloseRect = new Rect(1017, 21, 32, 32);
 

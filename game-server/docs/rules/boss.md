@@ -77,13 +77,15 @@ zones = [0, 1, 2]     # khu được xuất hiện; không khai: khu 0–9
 count = 2             # số con sống cùng lúc, mỗi con một khu khác nhau; 0 / không khai: mọi khu của zones
 hp = 5000             # máu chung mỗi con; không khai: hp của quái
 respawn_secs = 600    # một con chết thì bao lâu sau con mới ra; không khai: respawn_secs của spawn
+spots = [[1280, 672], [3232, 224]]  # chỗ đứng (x, y) bốc mỗi lần một con ra; không khai: x, y của spawn
 ```
 
-Lúc khởi động server kiểm: spawn có thật, quái là boss, không trùng `[[world_boss]]`, không khai hai lần, `zones` không trống, khu < 100 và không trùng, `count` ≤ số khu, `hp` > 0, `respawn_secs` 1–604.800.
+Lúc khởi động server kiểm: spawn có thật, quái là boss, không trùng `[[world_boss]]`, không khai hai lần, `zones` không trống, khu < 100 và không trùng, `count` ≤ số khu, `hp` > 0, `respawn_secs` 1–604.800, mọi chỗ của `spots` nằm trong bản đồ.
 
 | Luật | Server [project, trừ chỗ ghi Đo] |
 |---|---|
 | Xuất hiện | Bật lên (hay khởi động) thì ra ngay `count` con, mỗi con một khu ngẫu nhiên còn trống trong `zones`. Một con chết thì sau `respawn_secs` một con mới ra ở một khu còn trống. Lời báo kênh hệ thống "BOSS <tên> đang ở <map>: khu a, b" (câu như `s2c/45` của game gốc, ở đây báo lúc xuất hiện); lúc khởi động server thì không báo (chưa ai vào game) |
+| Chỗ đứng | Mỗi con mới ra đứng ở một chỗ bốc ngẫu nhiên trong `spots` (giữ tới khi chết); gói Mobs và tầm thách đấu dùng chỗ đó. Game gốc cho boss ra lại ở ô khác sau mỗi lần bị hạ, mọi ô đều trên làn của quái, trải khắp bản đồ [Đo: `docs/app/mob-paths.md#boss`]; luật chọn ô của server gốc chưa biết, `spots` = các ô đã thấy (`data/maps.json` `bosses[].cells`) |
 | Gói Mobs | Boss có con ở khu đó: trạng thái 0 (đánh được, nhiều người cùng lúc); không có: 2 (như chưa hồi sinh) |
 | Thách đấu | Không ai giữ riêng con boss. Khu không có con: "<tên> chưa xuất hiện ở khu này" |
 | Máu | Máu trong trận đặt bằng máu chung trước mỗi lượt; mỗi nước trừ phần sát thương vừa gây vào máu chung (quá máu còn lại thì chỉ tính phần còn lại). Tim, kỹ năng hồi máu của boss không hồi máu chung |
@@ -92,8 +94,8 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 | Đổi cấu hình lúc chạy | Đồng hồ đồng bộ mỗi 0,5 s với dữ liệu đang chạy: bớt `count` thì bỏ con không ai đánh trước; bỏ khu khỏi `zones` thì con ở khu đó biến mất; `hp` mới áp cho con xuất hiện sau; `enabled = false` thì mọi con biến mất (người đang đánh thắng không thưởng ở lượt kế tiếp), quái vẫn coi là boss bản đồ nên trạng thái 2 và không đánh được; bỏ hẳn khỏi bảng thì mọi con biến mất và spawn đó thành quái thường đánh riêng như trước khi có `[[map_boss]]` |
 | Bộ nhớ | Máu, con nào ở khu nào chỉ ở bộ nhớ: khởi động lại thì ra lại đủ con đầy máu |
 
-`data/world.toml` khai cả 13 boss bản đồ (Thủ Lĩnh Sơn Tặc … Lôi Tướng) với mặc định. Trang quản trị: màn **Boss bản đồ** sửa bảng lúc chạy, xem khu đang có con, máu, người đánh, cho con đang chờ ra ngay ([admin.md](admin.md#boss-bản-đồ)).
+`data/world.toml` khai cả 15 boss bản đồ (Thủ Lĩnh Sơn Tặc … Nguyễn Bá Dực, Vệ Xích của M3 từ 02/12) với mặc định và `spots`, do `tools/world-from-data.py` sinh. Trang quản trị: màn **Boss bản đồ** sửa bảng lúc chạy, xem khu đang có con, máu, người đánh, cho con đang chờ ra ngay ([admin.md](admin.md#boss-bản-đồ)).
 
 ## Chưa có
 
-Bạch Hổ thật trong `data/world.toml` (Hang Bạch Hổ M24 và Luyện Ngục M15 chưa có trong thế giới; chỉ số trận của boss cấp 155 chưa đo: với công thức chênh cấp hiện tại, người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp), mà game gốc mỗi nước khoảng 130 sát thương (app, 21/11)); Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).
+Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công của boss (ước theo cấp); **cân bằng chênh cấp**: với công thức hiện tại người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp) và boss đánh mạnh gấp ~2,5 lần, mà game gốc mỗi nước khoảng 130 sát thương, boss đánh nhân vật cấp 68 mất 239 máu (BH2) — cần luật riêng cho boss thế giới; Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

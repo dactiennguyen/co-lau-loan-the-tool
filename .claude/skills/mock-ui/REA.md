@@ -106,6 +106,10 @@ Tables in `battle-fighters.md` count `A()` steps. The remake uses `StepPacer` an
   - **MSDF fonts:** built at 48 px, scale = size/48. One-line Label height = cap − 2·descent (regular16 → 17, regular18 → 20 after ceil). `sqd.b()` = (int)(lineHeight·1.2) (18 → 22).
   - **Button:** `getPrefWidth` = max(label + 28, up art width, down art width). NinePatch min size is the full texture size unless the skin calls `setMinSize`; only `window_bg` (100×100) does.
   - **Dialog:** `initialize` adds `contentTable` (row 0, column 0) and `buttonTable` (row 1, column 0) with `space(6)`. `dialog.add(x)` goes to row 1, column 1, so +6 left and +6 top even though those cells are empty.
+  - **Table rows never go negative:** row height = `max(0, cell h + padTop + padBottom)` (Table.java:259–261). With a
+    negative padTop (title plates: `padTop(−44 − 14)`) the row is 0 high and the actor sits at
+    `padTop + (row − padTop − padBottom − h)/2` inside it (plate −5, content at 44). y-up positions are floored, which is a
+    ceil in y-down. Missing this cost a wrong merge (574bbb92, fixed in the next commit).
   - **Centring:** `Math.round((stage − size) × 0.5)`. Read whether it re-centres on resize (`sqt.a(F,F)`).
 - **Art sizes.** The APK `.dat` files are encrypted. The decoded PNGs in `games/Assets/GameAssets` have the same pixel size (the `.dat` files are larger by 1–16 bytes of padding). A texture's `getWidth()` is that size; frame width = width / number of columns (`sqfa.a3` 0xc10e44).
 

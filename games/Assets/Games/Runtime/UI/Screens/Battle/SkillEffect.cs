@@ -49,8 +49,8 @@ namespace Games.UI.Screens
 
         FxAction Act(int id) => _view.Sheet?.Action(id);
 
-        float BoxW(int id) => (Act(id)?.Width ?? 0) / (float)X.SheetDivisor;
-        float BoxH(int id) => (Act(id)?.Height ?? 0) / (float)X.SheetDivisor;
+        int BoxW(int id) => (Act(id)?.Width ?? 0) / X.SheetDivisor;
+        int BoxH(int id) => (Act(id)?.Height ?? 0) / X.SheetDivisor;
 
         void Play(int action)
         {
@@ -88,7 +88,7 @@ namespace Games.UI.Screens
                     break;
                 case SkillFx.Drop:
                     Play(_delay >= 1 ? 1 : 0);
-                    _a = s.X1 - BoxW(_action) / 2;
+                    _a = s.X1 - (BoxW(_action) >> 1);
                     _b = s.Y1 - BoxH(_action);
                     _anchor = X.AnchorTopLeft;
                     break;

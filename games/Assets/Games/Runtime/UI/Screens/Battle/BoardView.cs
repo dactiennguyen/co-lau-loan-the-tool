@@ -19,13 +19,10 @@ namespace Games.UI.Screens
         readonly RectTransform _root, _grid, _pieces, _checker;
         readonly Image _frame, _frameRed, _flash, _flashRed;
         readonly BoardFlash _flashTimer = new BoardFlash();
-        readonly RawImage _hintImage;
-        readonly FxFrame _hintFrame;
-        readonly bool _hintReady;
+        readonly RegionImage _hint, _arrow, _arrowTheirs;
         readonly PieceView[] _cells = new PieceView[N * N];
         readonly List<PieceView> _all = new List<PieceView>();
-        readonly SheetView _cursor, _arrow, _cursorTheirs, _arrowTheirs;
-        readonly RectTransform _arrowPivot;
+        readonly SheetView _cursor, _cursorTheirs;
         readonly BoardInput _input;
         int _cursorSide, _cursorX, _cursorY, _glideX, _glideY, _cursorTick, _hintTick, _lastCell = BattleBoardSpec.Cursor.StartCell;
         bool _cursorOn, _gliding, _arrowOn;
@@ -67,29 +64,12 @@ namespace Games.UI.Screens
             _pieces = Bu.Node(_grid, "Pieces");
             for (int i = 0; i < N * N; i++) _all.Add(new PieceView(_pieces, i));
             _cursor = new SheetView(_grid, "Cursor", BattleViewSpec.CursorSheetMine, BattleViewSpec.SheetDivisor);
-            _arrowPivot = Bu.Node(_grid, "ArrowPivot");
-            _arrow = new SheetView(_arrowPivot, "Arrow", BattleViewSpec.ArrowMine, BattleViewSpec.SheetDivisor);
             _cursorTheirs = new SheetView(_grid, "Cursor Theirs", BattleViewSpec.CursorSheetTheirs, BattleViewSpec.SheetDivisor);
-            _arrowTheirs = new SheetView(_arrowPivot, "Arrow Theirs", BattleViewSpec.ArrowTheirs, BattleViewSpec.SheetDivisor);
-            _hintImage = UiKit.Node("Hint", _grid).gameObject.AddComponent<RawImage>();
-            _hintImage.raycastTarget = false;
-            _hintImage.rectTransform.anchorMin = _hintImage.rectTransform.anchorMax = _hintImage.rectTransform.pivot = new Vector2(0, 1);
-            FxSheet hintSheet = Bu.Art != null ? Bu.Art.Fx(BattleViewSpec.ArrowMine) : null;
-            FxAction hintAction = hintSheet?.Action(0);
-            Texture2D hintTex = Bu.Art != null ? Bu.Art.Picture(BattleViewSpec.ArrowMine) : null;
-            if (hintAction != null && hintAction.Steps.Length > 0 && hintAction.Steps[0].Length > 0 && hintTex != null)
-            {
-                _hintFrame = hintSheet.Frames[hintAction.Steps[0][0].Frame];
-                _hintReady = true;
-                _hintImage.texture = hintTex;
-                _hintImage.uvRect = new Rect(_hintFrame.X / (float)hintTex.width, 1 - (_hintFrame.Y + _hintFrame.Height) / (float)hintTex.height,
-                    _hintFrame.Width / (float)hintTex.width, _hintFrame.Height / (float)hintTex.height);
-            }
-            _hintImage.gameObject.SetActive(false);
+            _arrow = new RegionImage(_grid, "Arrow", BattleViewSpec.ArrowMine);
+            _arrowTheirs = new RegionImage(_grid, "Arrow Theirs", BattleViewSpec.ArrowTheirs);
+            _hint = new RegionImage(_grid, "Hint", BattleViewSpec.ArrowMine);
             _cursor.Hide();
-            _arrow.Hide();
             _cursorTheirs.Hide();
-            _arrowTheirs.Hide();
             Layout(x, y, u, pad);
         }
 
@@ -124,6 +104,8 @@ namespace Games.UI.Screens
         }
 
         public int CodeAt(int cell) => _cells[cell]?.Motion.Code ?? -1;
+
+        internal PieceMotion MotionAt(int cell) => _cells[cell]?.Motion;
 
         public void Show(Board b)
         {
@@ -222,6 +204,7 @@ namespace Games.UI.Screens
             Selected = -1;
             _cursorOn = false;
             _arrowOn = false;
+            _gliding = false;
         }
 
         public void CursorAt(int side, int cell)
@@ -268,14 +251,28 @@ namespace Games.UI.Screens
         public void HideHint() => _hintOn = false;
 
         internal int HintPhase => _hintTick;
+        internal int ArrowPhase => _cursorTick;
+        internal bool Gliding => _gliding;
 
         static int Direction(Move m) => m.C2 > m.C1 ? 0 : m.C2 < m.C1 ? 2 : m.R2 > m.R1 ? 1 : 3;
 
         public void Step()
         {
+            StepPieces();
+            StepMarks();
+        }
+
+        // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
+        public void StepPieces()
+        {
             foreach (PieceView p in _all) p.Motion.Step();
+        }
+
+        // docs/app/battle-screen.md#chạm-chọn-gợi-ý
+        public void StepMarks()
+        {
             _flashTimer.Step();
-            _cursorTick = (_cursorTick + 1) % BattleBoardSpec.Cursor.Loop;
+            if (_cursorOn && (_arrowOn || _gliding)) _cursorTick = (_cursorTick + 1) % BattleBoardSpec.Cursor.Loop;
             if (_hintOn) _hintTick = (_hintTick + 1) % BattleBoardSpec.Cursor.HintCycle;
             if (_gliding)
             {
@@ -303,43 +300,80 @@ namespace Games.UI.Screens
             (_cursorSide == 0 ? _flashRed : _flash).gameObject.SetActive(false);
             glow.gameObject.SetActive(flash > 0);
             glow.color = new Color(1, 1, 1, flash);
-            SheetView cursor = _cursorSide == 0 ? _cursor : _cursorTheirs, arrow = _cursorSide == 0 ? _arrow : _arrowTheirs;
+            SheetView cursor = _cursorSide == 0 ? _cursor : _cursorTheirs;
+            RegionImage arrow = _cursorSide == 0 ? _arrow : _arrowTheirs;
             (_cursorSide == 0 ? _cursorTheirs : _cursor).Hide();
             (_cursorSide == 0 ? _arrowTheirs : _arrow).Hide();
             if (_cursorOn) cursor.Show(0, 0, _cursorX * 1f, _cursorY * 1f);
             else cursor.Hide();
-            if (_cursorOn && _arrowOn) PlaceArrow(_arrowPivot, arrow, _cursorX, _cursorY, _hintDir, _cursorTick);
+            if (_cursorOn && _arrowOn)
+            {
+                (int x, int y, int transform, int anchor) a = ArrowAt(_cursorX, _cursorY, _hintDir, _cursorTick);
+                arrow.Place(a.x, a.y, a.transform, a.anchor);
+            }
             else arrow.Hide();
-            if (_hintOn && _hintReady)
+            if (_hintOn)
             {
                 int from = _hintMove.From(N);
-                PlaceHint(PieceMotion.CellX(from % N), PieceMotion.CellY(from / N), Direction(_hintMove), _hintTick);
+                int dir = Direction(_hintMove);
+                int nudge = _hintTick < BattleBoardSpec.Cursor.HintSwitch ? BattleBoardSpec.Cursor.HintNear : BattleBoardSpec.Cursor.HintFar;
+                _hint.Place(PieceMotion.CellX(from % N) + BattleBoardSpec.Cursor.HintDx[dir] * nudge, PieceMotion.CellY(from / N) + BattleBoardSpec.Cursor.HintDy[dir] * nudge,
+                    BattleBoardSpec.Cursor.HintTransform[dir], BattleBoardSpec.Cursor.HintAnchor[dir]);
             }
-            else _hintImage.gameObject.SetActive(false);
+            else _hint.Hide();
         }
 
-        void PlaceHint(int x, int y, int dir, int tick)
+        // docs/app/battle-screen.md#chạm-chọn-gợi-ý
+        internal static (int x, int y, int transform, int anchor) ArrowAt(int x, int y, int dir, int tick)
         {
-            int nudge = tick < BattleBoardSpec.Cursor.HintSwitch ? BattleBoardSpec.Cursor.HintNear : BattleBoardSpec.Cursor.HintFar;
-            float w = _hintFrame.Width / (float)BattleViewSpec.SheetDivisor, h = _hintFrame.Height / (float)BattleViewSpec.SheetDivisor;
-            (float px, float py, float angle) = DrawRegion.Place(x + BattleBoardSpec.Cursor.HintDx[dir] * nudge, y + BattleBoardSpec.Cursor.HintDy[dir] * nudge, w, h,
-                BattleBoardSpec.Cursor.HintTransform[dir], BattleBoardSpec.Cursor.HintAnchor[dir]);
-            RectTransform rt = _hintImage.rectTransform;
-            rt.sizeDelta = new Vector2(w, h) * Bu.S;
-            rt.anchoredPosition = new Vector2(px, -py) * Bu.S;
-            rt.localEulerAngles = new Vector3(0, 0, angle);
-            _hintImage.gameObject.SetActive(true);
+            bool near = tick < BattleBoardSpec.Cursor.ArrowSwitch;
+            int dx = near ? BattleBoardSpec.Cursor.ArrowNearDx[dir] : BattleBoardSpec.Cursor.ArrowFarDx[dir];
+            int dy = near ? BattleBoardSpec.Cursor.ArrowNearDy[dir] : BattleBoardSpec.Cursor.ArrowFarDy[dir];
+            return (x + dx, y + dy, BattleBoardSpec.Cursor.ArrowTransform[dir], BattleBoardSpec.Cursor.ArrowAnchor[dir]);
         }
 
-        static readonly float[] Angles = { 0, -90, 180, 90 };
-        static readonly int[] Dx = { 1, 0, -1, 0 }, Dy = { 0, 1, 0, -1 };
-
-        static void PlaceArrow(RectTransform pivot, SheetView view, int x, int y, int dir, int tick)
+        sealed class RegionImage
         {
-            int nudge = tick < BattleBoardSpec.Cursor.HintSwitch ? BattleBoardSpec.Cursor.HintNear : BattleBoardSpec.Cursor.HintFar;
-            Bu.At(pivot, x + Dx[dir] * nudge, y + Dy[dir] * nudge);
-            pivot.localEulerAngles = new Vector3(0, 0, Angles[dir]);
-            view.Show(0, 0, 0, 0);
+            readonly RawImage _image;
+            readonly float _w, _h;
+            readonly bool _ready;
+
+            public RegionImage(Transform parent, string name, int sheet)
+            {
+                _image = UiKit.Node(name, parent).gameObject.AddComponent<RawImage>();
+                _image.raycastTarget = false;
+                _image.rectTransform.anchorMin = _image.rectTransform.anchorMax = _image.rectTransform.pivot = new Vector2(0, 1);
+                FxSheet fx = Bu.Art != null ? Bu.Art.Fx(sheet) : null;
+                FxAction action = fx?.Action(0);
+                Texture2D tex = Bu.Art != null ? Bu.Art.Picture(sheet) : null;
+                if (action != null && action.Steps.Length > 0 && action.Steps[0].Length > 0 && tex != null)
+                {
+                    FxFrame f = fx.Frames[action.Steps[0][0].Frame];
+                    _ready = true;
+                    _w = f.Width / (float)BattleViewSpec.SheetDivisor;
+                    _h = f.Height / (float)BattleViewSpec.SheetDivisor;
+                    _image.texture = tex;
+                    _image.uvRect = new Rect(f.X / (float)tex.width, 1 - (f.Y + f.Height) / (float)tex.height, f.Width / (float)tex.width, f.Height / (float)tex.height);
+                }
+                _image.gameObject.SetActive(false);
+            }
+
+            public void Place(int x, int y, int transform, int anchor)
+            {
+                if (!_ready)
+                {
+                    Hide();
+                    return;
+                }
+                (float px, float py, float angle) = DrawRegion.Place(x, y, _w, _h, transform, anchor);
+                RectTransform rt = _image.rectTransform;
+                rt.sizeDelta = new Vector2(_w, _h) * Bu.S;
+                rt.anchoredPosition = new Vector2(px, -py) * Bu.S;
+                rt.localEulerAngles = new Vector3(0, 0, angle);
+                _image.gameObject.SetActive(true);
+            }
+
+            public void Hide() => _image.gameObject.SetActive(false);
         }
 
         public int CellAt(Vector2 screen, Camera cam)

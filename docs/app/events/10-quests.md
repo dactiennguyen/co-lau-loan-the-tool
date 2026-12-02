@@ -399,7 +399,7 @@ Trận boss (B4, Thủ Lĩnh Sơn Tặc cấp 11, manina cấp 17 với 2 món �
 - Ba mẫu `s2c/9` khớp `điểm tiềm năng = 4 × (cấp − 1) − điểm đã cộng`: cấp 3 đã cộng 2 nên còn 6; cấp 21 đã cộng 12 nên còn 68. Con số "6 +" trong [user-data](../user-data.md#đuôi-s2c9) là điểm còn lại ở cấp 3, không phải điểm khởi đầu.
 - 620 lần trả nhiệm vụ chỉ cho EXP, Xu khoá và đồ, không lần nào cho điểm.
 
-**Dựng lại chuỗi** bằng `game-server/tools/quests-from-logs.py`, ghi ra `data/quests.json`: 45 nhiệm vụ (2–46), 204 bước. Nguồn gồm: [Đo]
+**Dựng lại chuỗi** bằng `game-server/tools/quests-from-logs.py`, ghi ra `data/quests.json` (29/11: 45 nhiệm vụ, 2–46, 204 bước; thêm 02/12, xem dưới). Nguồn gồm: [Đo]
 - 14 gói `s2c/39` đủ byte (nhiệm vụ 3–10, 12, 14, 16, 17, 25, 28), cho tên, mô tả, mọi bước với tham số, số cần, NPC;
 - nhật ký app: dòng "Nhiệm vụ N: tên; bước i/n: …", lời NPC sau mỗi bước, "Đã diệt k/N", "Sát thương lên boss: k/N", "(NPC id)", "Xong nhiệm vụ X: phần thưởng".
 
@@ -410,7 +410,21 @@ Kết quả:
   - nhiệm vụ 2 cho một vũ khí trong 7 loại (Ngư Tinh Kiếm, Kiếm Hào Kiệt, Cành Gai, Đao Đại Hiệp, Rìu Âu Lạc, Chùy Gỗ, Muôi Sắt), khác nhau ngay trong cùng một hệ;
   - nhiệm vụ 3 cho bộ Áo Hào Kiệt, Giày Hào Kiệt, Nón Lá hoặc bộ Áo Lụa, Giày Lụa, Khăn Vòng. `data/items.json` ghi giới tính của các món: Nón Lá là đồ nam (0), Áo Lụa, Giày Lụa, Khăn Vòng là đồ nữ (1). Nên bộ đồ chọn theo giới tính. [Suy luận mạnh]
 
-Server Unity remake đã nạp nhiệm vụ 2–45 cùng 13 bản đồ thường ([game-server/docs/rules/quests.md](../../../game-server/docs/rules/quests.md)).
+**Thêm 02/12 (QL1):** [Đo]
+- Nguồn mới:
+  - `cllt.db` của app desktop đang dùng (`~/Library/Application Support/vn.colauloanthe.desktop/`), có nhật ký tới nhiệm vụ 52;
+  - trace của bot TS (`CLLT_TRACE`): gói `s2c/39` bản 0.0.7, thêm `u8 loại; i32 đích; i16 k; k × i32` sau mỗi bước (script nay đọc được cả hai dạng); lời NPC `s2c/34` ngay sau `c2s/13`; phần thưởng và lời trả nhiệm vụ `s2c/35`.
+- hoangbt (cấp 146) đang ở nhiệm vụ 59 "Lời Hứa Thành Lam Lĩnh", bot làm xong:
+  - thắng Lính Lam Lĩnh **3 lần** (bước tỷ thí có số cần 3);
+  - thắng Tướng Quân Lam Lĩnh, Nguyễn Bá Dực (thua 1, thắng 1);
+  - nói chuyện với Nguyễn Bá Dực, báo cáo: 23.800 EXP, 10.530 Xu khóa.
+- Nhiệm vụ 60 "Bóng Tối Cuối Cùng":
+  - bước 1 "Đến vùng đất Cổ Phong" là nhiệm vụ mở M3 (trước đó server từ chối "Bạn cần hoàn thành nhiệm vụ trước khi tới đây");
+  - bước "Đạt cấp độ 131" không chuyển khi nhân vật đã cấp 146, chỉ chuyển sau khi đăng nhập lại.
+- Tiheo1 (cấp 124) đang ở nhiệm vụ 55 "Khảo Sát Thành Lam Lĩnh". Nhiệm vụ 53, 54 nick đã làm mà không có nhật ký.
+- Danh sách đầy đủ, sinh lại mỗi lần chạy script: [quest-list.md](../quest-list.md).
+
+Server Unity remake đã nạp nhiệm vụ 2–50 ([game-server/docs/rules/quests.md](../../../game-server/docs/rules/quests.md)).
 
 ## Chưa rõ
 

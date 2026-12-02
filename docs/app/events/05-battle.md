@@ -313,6 +313,7 @@ nếu end = 1: u8 won; i32 exp; i32 tiền; 7 byte; u8 n; n × {i32; i32}   (xem
 - `actor` là bên vừa đi nước này (`manina` hoặc `mob872604`).
 - `end=1` ở nước làm một bên về HP 0. Ở mọi nước khác `end=0`.
 - `flags[3]=1` khi actor là người chơi.
+- Game đọc `flags[0..2]` vào `sqsz.D`, `F`, `C` và `flags[3]` vào `sqsz.e` (chỉ khi `end = 0`; `sqpv.a50` 0x18c8a68, giả lập 02/12, [battle-screen](../battle-screen.md#nút-trong-trận-comgtsqad)).
 - `flags[1]=1` đi kèm **thêm lượt**: sau nước ăn 4 tim, s2c/24 kế tiếp vẫn là `playerTurn=1`.
 
 Ví dụ nước ăn 4 tim của người chơi, 90 byte:

@@ -1,5 +1,27 @@
 {
   "dependencies": {
+    "com.google.external-dependency-manager": {
+      "version": "file:com.google.external-dependency-manager",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.google.firebase.app": {
+      "version": "file:com.google.firebase.app",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.google.external-dependency-manager": "1.2.190"
+      }
+    },
+    "com.google.firebase.crashlytics": {
+      "version": "file:com.google.firebase.crashlytics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.google.firebase.app": "14.2.0"
+      }
+    },
     "com.unity.2d.tilemap": {
       "version": "1.0.0",
       "depth": 0,

@@ -47,7 +47,7 @@ namespace Games.Core.Specs
             public const int Rage = 9200, Shield = 9207;
             public const int SheetDivisor = 2;
             public const int Side = 5, Below = 11;
-            public const int TextDrop = 20, TextTicks = 10;
+            public const int TextDrop = 20, TextTicks = 20;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
             public const string Dash = "atk_dash", Swing = "atk_swing", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
         }

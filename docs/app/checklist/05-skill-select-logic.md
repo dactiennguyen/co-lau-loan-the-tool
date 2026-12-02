@@ -117,7 +117,7 @@ Luật phía server không đọc được từ client. Dòng nào chỉ có cap
 | E10 | 1001 Hỏa Kiếm Thuật | `OB:125–135` biến 5–7 ô thành Kiếm lửa, `BF:232, 257–258` không phá, hàng thành thì rơi ngay | 7–10 ô ở cấp cao (symap cấp 86), mô tả cấp 1 "5 đến 7"; không phá, hàng thành rơi ngay | | capture (5 lần, 02/11) | ❌ (sửa sau bước 3; trước: ✅) |
 | E11 | Server kiểm gì khi nhận `c2s/20` | `OB:88` đã có kỹ năng, đủ nội lực, đúng lượt | chưa rõ | | cần: gửi `c2s/20` khi thiếu nội lực hoặc ngoài lượt và ghi gói trả | ❓ |
 | E12 | Bùa theo lượt (1002 +tấn công 5 lượt, 2001 / 2002 6 lượt, 2004 giảm phòng thủ, 4001 hồi %, 4002 trừ năng lượng) | không tính chỉ số; biểu tượng giữ tới hết trận (`BI:28` `Remove` không ai gọi) | thời hạn theo mô tả `s2c/30`; ai gỡ biểu tượng (`sqmx.a70`) chưa tìm ra | | cần: gói khi bùa hết hạn; tìm lời gọi `sqmx.a70` | ❌ (sửa sau bước 3; trước: ❓) |
-| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | chưa đọc | | cần: nhánh `s2c/20` của `sqnc` (`w69` 0x155f1a8) | ❓ |
+| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | `E = sqjv.a(max(a74, m) + 10)`, `a74` theo mã, `m` = 16 chỉ với 1008 ([battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)) | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `a74` giả lập | | **đã sửa** 02/12 (`SkillScript.CastWait`, checklist 13 R6) |
 
 ## F. Quái dùng kỹ năng
 

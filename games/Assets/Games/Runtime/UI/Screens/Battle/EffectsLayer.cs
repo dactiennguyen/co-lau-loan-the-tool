@@ -21,7 +21,7 @@ namespace Games.UI.Screens
             public NumberView View;
             public string Text;
             public int Row, X, Y, Age, Life;
-            public bool Rises;
+            public Func<(int x, int top, int w)> Source;
         }
 
         sealed class Crystal
@@ -94,16 +94,15 @@ namespace Games.UI.Screens
             }
         }
 
-        public void Damage(int side, string text, int row, float centerX, float top)
+        // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+        public void Damage(int side, string text, int row, Func<(int x, int top, int w)> source)
         {
             Floating f = _damage[side] ??= new Floating { View = new NumberView(_numbers, "Damage " + side) };
             f.Text = text;
             f.Row = row;
-            f.X = BattleGeometry.Round(centerX);
-            f.Y = BattleGeometry.Round(top);
+            f.Source = source;
             f.Age = 0;
             f.Life = BattleNumberSpec.Life;
-            f.Rises = true;
             f.View.Root.SetAsLastSibling();
         }
 
@@ -275,7 +274,14 @@ namespace Games.UI.Screens
                 f.View.Hide();
                 return;
             }
-            f.View.Show(f.Text, f.Row, f.X, f.Rises ? BattleNumbers.Rise(f.Y, f.Age) : f.Y);
+            if (f.Source == null)
+            {
+                f.View.Show(f.Text, f.Row, f.X, f.Y);
+                return;
+            }
+            (int x, int top, int w) = f.Source();
+            (int ax, int ay) = BattleNumbers.Anchor(x, top, w, f.Age);
+            f.View.Show(f.Text, f.Row, ax, ay);
         }
     }
 }

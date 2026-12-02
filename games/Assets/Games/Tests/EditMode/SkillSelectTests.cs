@@ -184,7 +184,7 @@ namespace Games.Tests
             public void SendSwap(Move move) => Sent.Add("swap");
             public void SendSkill(int skill) => Sent.Add("skill" + skill);
             public void SendItem(int slot) => Sent.Add("item" + slot);
-            public void CastSkill(MoveResult result) { }
+            public int CastSkill(MoveResult result) => 0;
             public void RequestMobMove() { }
         }
 

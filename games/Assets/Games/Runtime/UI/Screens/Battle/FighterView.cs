@@ -24,9 +24,10 @@ namespace Games.UI.Screens
         readonly PetView _petView;
         readonly BattlePet _pet;
         readonly bool _right;
-        int _rageTick = -1, _shieldTick = -1, _textTick = -1, _slashTick = -1;
+        int _rageTick = -1, _shieldTick = -1, _slashTick = -1;
         float _slashX, _slashY;
         Image _text;
+        readonly FighterText _say = new FighterText();
 
         public readonly FighterMotion Motion;
 
@@ -90,7 +91,7 @@ namespace Games.UI.Screens
             _ball.Hide();
             Motion.Sound += Bu.Play;
             Motion.Effect += OnEffect;
-            Motion.Text += OnText;
+            Motion.Text += key => OnText(key, false);
             PlacePet();
             Place();
         }
@@ -130,7 +131,7 @@ namespace Games.UI.Screens
             Place();
         }
 
-        public void Say(string key) => OnText(key);
+        public void Say(string key) => OnText(key, true);
 
         public void Die() => Motion.Die();
 
@@ -150,12 +151,14 @@ namespace Games.UI.Screens
             else if (code == F.Fx.Shield) _shieldTick = 0;
         }
 
-        void OnText(string key)
+        // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+        void OnText(string key, bool replace)
         {
+            (int x, int y) = FighterText.Anchor(Motion.X, Motion.Y - Motion.H, Motion.W);
+            if (!_say.Set(key, x, y, replace)) return;
             if (_text != null) Object.Destroy(_text.gameObject);
             _text = Bu.Img(_group, "Text " + key, key, 0, 0);
             _text.transform.SetSiblingIndex(_slash.Root.GetSiblingIndex());
-            _textTick = 0;
         }
 
         public void Step()
@@ -166,10 +169,10 @@ namespace Games.UI.Screens
             if (_rageTick >= 0) _rageTick++;
             if (_slashTick >= 0 && ++_slashTick >= F.SlashMark.Ticks.Length) _slashTick = -1;
             if (_shieldTick >= 0) _shieldTick++;
-            if (_textTick >= 0 && ++_textTick > F.Fx.TextTicks)
+            _say.Step();
+            if (!_say.Showing && _text != null)
             {
-                _textTick = -1;
-                if (_text != null) Object.Destroy(_text.gameObject);
+                Object.Destroy(_text.gameObject);
                 _text = null;
             }
             Place();
@@ -229,7 +232,7 @@ namespace Games.UI.Screens
             if (_text != null)
             {
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(_text.name.Substring(5)) : Vector2.zero;
-                Bu.Box(_text.rectTransform, m.X + m.W / 2f - size.x / 2, m.Y - m.H + F.Fx.TextDrop - _textTick - size.y / 2, size.x, size.y);
+                Bu.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
             }
         }
 
