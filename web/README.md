@@ -22,6 +22,22 @@ Biến môi trường (đều không bắt buộc):
 
 Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
 
+## Docker và deploy
+
+`web/Dockerfile` có hai target: `development` (`next dev`, cổng 3000) và `production` (mặc định: build với
+`NEXT_STANDALONE=1` để `next.config.ts` bật `output: "standalone"`, chạy `node server.js`, có healthcheck). Biến
+`NEXT_PUBLIC_*` ở trên truyền bằng `--build-arg`:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_SITE_URL=https://anhhungloanthe.com -t ahlt-web web
+docker compose --env-file .env.development up -d --build --watch web   # ở gốc repo: next dev, sửa src/ tự tải lại
+```
+
+CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `ahlt-web` mỗi lần push `main`:
+tag `latest` cho https://anhhungloanthe.com và `dev` cho https://dev.anhhungloanthe.com (cùng target production, chỉ khác
+`NEXT_PUBLIC_SITE_URL`), rồi deploy lên máy chủ. Các link nút tải và mạng xã hội lấy từ biến của repo GitHub (Settings ›
+Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đổi biến thì chạy lại workflow (Run workflow).
+
 ## Hình ảnh
 
 - `public/game/`: chép từ `game-assets/` (quyền sở hữu: `game-assets/LICENSE.txt`): hang băng (phần Boss), ảnh nữ hiệp (phần Tải game), viên kim cương `chess_piece_*` (bàn chơi thử), icon giao diện.

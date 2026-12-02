@@ -1,0 +1,38 @@
+# Caddy trên máy chủ (/opt/ahlt/proxy, network_mode host): HTTPS Let's Encrypt cho từng tên miền, chuyển vào các cổng
+# chỉ nghe 127.0.0.1 của hai môi trường (game-server/README.md, mục "CI/CD"). Job Deploy chép file này lên mỗi lần
+# push main (.github/scripts/deploy-vps.sh, update_proxy): kiểm tra bằng `caddy validate` rồi `caddy reload`, lỗi thì
+# giữ bản cũ. Mỗi tên miền cần bản ghi A trỏ về máy chủ (DNS only) để xin được chứng chỉ.
+#
+#   tên miền                       môi trường    cổng trên máy chủ
+#   anhhungloanthe.com             production    3000  web (trang giới thiệu)
+#   www.anhhungloanthe.com         production    chuyển hướng về anhhungloanthe.com
+#   admin.anhhungloanthe.com       production    7780  trang quản trị
+#   dev.anhhungloanthe.com         development   13000 web
+#   admin-dev.anhhungloanthe.com   development   17780 trang quản trị (vite dev server)
+
+anhhungloanthe.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+www.anhhungloanthe.com {
+	redir https://anhhungloanthe.com{uri} permanent
+}
+
+admin.anhhungloanthe.com {
+	reverse_proxy 127.0.0.1:7780
+}
+
+dev.anhhungloanthe.com {
+	encode zstd gzip
+	# Bản dev không lên kết quả tìm kiếm (trùng nội dung với production).
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy 127.0.0.1:13000
+}
+
+admin-dev.anhhungloanthe.com {
+	# vite dev server chỉ nhận Host localhost (server.allowedHosts).
+	reverse_proxy 127.0.0.1:17780 {
+		header_up Host localhost
+	}
+}

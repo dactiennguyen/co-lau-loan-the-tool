@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Chạy trên máy chủ, do job "Deploy" của .github/workflows/game-server.yml gửi lên cùng docker-compose*.yml
-# (game-server/README.md, mục "CI/CD"). Cập nhật hai môi trường, mỗi môi trường một thư mục:
+# Chạy trên máy chủ, do job "Deploy" của .github/workflows/game-server.yml gửi lên cùng docker-compose*.yml và
+# deploy/Caddyfile (game-server/README.md, mục "CI/CD"). Cập nhật hai môi trường, mỗi môi trường một thư mục:
 #   /opt/ahlt/production   docker-compose.yml + docker-compose.production.yml + .env (image tag latest)
 #   /opt/ahlt/development  docker-compose.yml + .env (image tag dev)
-# Mỗi thư mục: chép compose mới, sửa .env cho khớp (xem fix_env), pull image, up -d --wait. Thư mục chưa có .env thì
-# bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI.
+# Mỗi thư mục: chép compose mới, sửa .env cho khớp (fix_env, add_web), pull image, up -d --wait. Thư mục chưa có .env
+# thì bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI. Sau cùng cập nhật Caddy
+# (/opt/ahlt/proxy, update_proxy).
 # Không in giá trị nào trong .env.
 set -euo pipefail
 
@@ -23,23 +24,27 @@ if [ -s "$src/admin-seed" ]; then
   fi
 fi
 
-# .env tạo trước khi admin chuyển sang username/password còn GAME_ADMIN_TOKEN (server mới từ chối nó). Bỏ dòng đó; chưa
-# có GAME_ADMIN_USER thì thêm tài khoản quản trị đầu tiên "admin" với mật khẩu tạm ở trên (chỉ dùng khi database chưa có
-# tài khoản nào; đổi trong trang quản trị). Xem trên máy chủ: grep '^GAME_ADMIN_' <thư mục>/.env
+# File .env viết tay có thể thiếu xuống dòng ở cuối: thêm trước khi ghi nối, kẻo biến mới dính vào biến cuối.
+ensure_nl() {
+  [ ! -s "$1" ] || [ -z "$(tail -c1 "$1")" ] || echo >>"$1"
+}
+
+# .env tạo trước khi admin chuyển sang username/password còn GAME_ADMIN_TOKEN (server mới từ chối nó). Bỏ dòng đó và,
+# nếu chưa có GAME_ADMIN_USER, thêm tài khoản quản trị đầu tiên "admin" với mật khẩu tạm ở trên (server chỉ dùng khi
+# database chưa có tài khoản nào; đổi trong trang quản trị). Chỉ làm khi còn GAME_ADMIN_TOKEN: sau khi drop_seed xoá
+# GAME_ADMIN_USER / GAME_ADMIN_PASSWORD thì lần deploy sau không thêm lại.
 fix_env() {
-  local f="$1" changed=0
-  if grep -q '^GAME_ADMIN_TOKEN=' "$f"; then
-    cp -p "$f" "$f.bak-$(date +%Y%m%d%H%M%S)"
-    sed -i '/^GAME_ADMIN_TOKEN=/d' "$f"
-    echo "  .env: bỏ GAME_ADMIN_TOKEN (bản cũ lưu ở $f.bak-*)"
-    changed=1
-  fi
+  local f="$1"
+  grep -q '^GAME_ADMIN_TOKEN=' "$f" || return 0
+  cp -p "$f" "$f.bak-$(date +%Y%m%d%H%M%S)"
+  sed -i '/^GAME_ADMIN_TOKEN=/d' "$f"
+  echo "  .env: bỏ GAME_ADMIN_TOKEN (bản cũ lưu ở $f.bak-*)"
   if ! grep -q '^GAME_ADMIN_USER=.' "$f"; then
-    [ "$changed" = 1 ] || cp -p "$f" "$f.bak-$(date +%Y%m%d%H%M%S)"
     local pw="$seed"
     # Gán riêng để set -e dừng script khi openssl lỗi, thay vì ghi mật khẩu rỗng.
     [ -n "$pw" ] || pw="$(openssl rand -hex 16)"
     sed -i '/^GAME_ADMIN_USER=/d;/^GAME_ADMIN_PASSWORD=/d' "$f"
+    ensure_nl "$f"
     printf 'GAME_ADMIN_USER=admin\nGAME_ADMIN_PASSWORD=%s\n' "$pw" >>"$f"
     if [ -n "$seed" ]; then
       echo "  .env: thêm GAME_ADMIN_USER=admin, GAME_ADMIN_PASSWORD = GAME_ADMIN_SEED_PASSWORD"
@@ -50,10 +55,49 @@ fix_env() {
   chmod 600 "$f" "$f".bak-* 2>/dev/null || true
 }
 
-# deploy <tên thư mục> <file compose…> -- <cờ thêm cho up>
+# .env tạo trước khi có trang giới thiệu (web/) chưa có WEB_IMAGE / WEB_PORT: thêm, image cùng user và tag với
+# SERVER_IMAGE (ahlt-server → ahlt-web), cổng theo môi trường (khớp deploy/Caddyfile).
+add_web() {
+  local f="$1" port="$2" img
+  ensure_nl "$f"
+  if ! grep -q '^WEB_IMAGE=.' "$f"; then
+    img="$(sed -n 's/^SERVER_IMAGE=//p' "$f" | tail -1)"
+    case "$img" in
+      *ahlt-server*)
+        printf 'WEB_IMAGE=%s\n' "${img/ahlt-server/ahlt-web}" >>"$f"
+        echo "  .env: thêm WEB_IMAGE=${img/ahlt-server/ahlt-web}"
+        ;;
+      *) echo "::warning::$f: không suy được WEB_IMAGE từ SERVER_IMAGE, tự thêm WEB_IMAGE" ;;
+    esac
+  fi
+  if ! grep -q '^WEB_PORT=.' "$f"; then
+    printf 'WEB_PORT=%s\n' "$port" >>"$f"
+    echo "  .env: thêm WEB_PORT=$port"
+  fi
+}
+
+# Sau khi up xong (chạy trong thư mục môi trường): database đã có tài khoản quản trị thì server bỏ qua GAME_ADMIN_USER /
+# GAME_ADMIN_PASSWORD, nên xoá cả hai khỏi .env (phải xoá cùng nhau: server từ chối khi chỉ đặt một biến) để mật khẩu
+# tạm không nằm lại trên đĩa. Không đọc được database thì để nguyên.
+drop_seed() {
+  grep -q '^GAME_ADMIN_PASSWORD=.' .env || return 0
+  local n
+  # shellcheck disable=SC2016  # biến của container postgres, mở rộng bên trong container
+  n="$(docker compose exec -T postgres sh -c \
+    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM admin_accounts"' 2>/dev/null | tr -d '[:space:]')" || n=""
+  case "$n" in
+    '' | *[!0-9]* | 0) echo "  .env: giữ GAME_ADMIN_USER / GAME_ADMIN_PASSWORD (chưa thấy tài khoản quản trị trong database)" ;;
+    *)
+      sed -i '/^GAME_ADMIN_USER=/d;/^GAME_ADMIN_PASSWORD=/d' .env
+      echo "  .env: database đã có $n tài khoản quản trị, bỏ GAME_ADMIN_USER / GAME_ADMIN_PASSWORD"
+      ;;
+  esac
+}
+
+# deploy <tên thư mục> <cổng web> <file compose…> -- <cờ thêm cho up>
 deploy() {
-  local name="$1" dir="$root/$1"
-  shift
+  local name="$1" dir="$root/$1" web_port="$2"
+  shift 2
   local files=() up=()
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do files+=("$1"); shift; done
   [ $# -gt 0 ] && shift
@@ -66,16 +110,77 @@ deploy() {
   fi
   for f in "${files[@]}"; do install -m 644 "$src/$f" "$dir/$f"; done
   fix_env "$dir/.env"
+  add_web "$dir/.env" "$web_port"
+  # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.
   (
-    cd "$dir"
-    docker compose pull --quiet
-    docker compose up -d --remove-orphans --wait --wait-timeout 300 "${up[@]}"
-    docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}'
+    cd "$dir" &&
+      docker compose pull --quiet &&
+      docker compose up -d --remove-orphans --wait --wait-timeout 300 "${up[@]}" &&
+      docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}' &&
+      drop_seed
   ) || { echo "::error::Deploy $name lỗi"; failed=1; }
 }
 
-deploy production docker-compose.yml docker-compose.production.yml --
-deploy development docker-compose.yml -- --no-build
+# Tên các site (dòng mở khối ở cột đầu, tách theo dấu phẩy/khoảng trắng) và "(global)" cho khối { … } đầu file.
+caddy_sites() {
+  grep -E '^[^#[:space:]][^{]*\{|^\{' "$1" | sed -E 's/\{.*//; s/^$/(global)/' | tr -s ', ' '\n' | sed '/^$/d' | sort -u
+}
+
+# Caddy (/opt/ahlt/proxy: docker-compose.yml + Caddyfile gắn vào /etc/caddy/Caddyfile). Caddyfile mới khác bản đang
+# chạy thì: caddy validate, ghi đè tại chỗ (giữ inode: gắn kiểu một file thì thay file mới container sẽ không thấy), caddy
+# reload; reload lỗi thì trả bản cũ. Bản cũ lưu Caddyfile.bak-<giờ>. In diff (chỉ tên miền và cổng, không có bí mật).
+# Bản trên máy chủ có site hay khối toàn cục ({ … } đầu file) mà deploy/Caddyfile không có (ai đó thêm tay) thì dừng,
+# không ghi đè: thêm phần đó vào deploy/Caddyfile rồi push lại.
+update_proxy() {
+  local dir="$root/proxy" svc
+  echo "== proxy ($dir)"
+  if [ ! -f "$dir/Caddyfile" ] || [ ! -f "$dir/docker-compose.yml" ]; then
+    echo "  chưa có $dir/Caddyfile hay docker-compose.yml: bỏ qua"
+    return 0
+  fi
+  if cmp -s "$src/Caddyfile" "$dir/Caddyfile"; then
+    echo "  Caddyfile không đổi"
+    return 0
+  fi
+  cd "$dir" || return 1
+  svc="$(docker compose ps --services --status running | head -1)"
+  if [ -z "$svc" ]; then
+    echo "::error::Caddy trong $dir không chạy"
+    return 1
+  fi
+  if ! docker compose exec -T "$svc" cat /etc/caddy/Caddyfile | cmp -s - Caddyfile; then
+    echo "::error::$dir/Caddyfile không phải file Caddy đang dùng (/etc/caddy/Caddyfile): không cập nhật"
+    return 1
+  fi
+  local missing
+  missing="$(comm -23 <(caddy_sites Caddyfile) <(caddy_sites "$src/Caddyfile"))"
+  if [ -n "$missing" ]; then
+    echo "::error::Caddyfile trên máy chủ có phần deploy/Caddyfile không có: $(echo "$missing" | tr '\n' ' ')— không ghi đè"
+    diff -u Caddyfile "$src/Caddyfile" | sed 's/^/  /' || true
+    return 1
+  fi
+  if ! docker compose exec -T "$svc" caddy validate --adapter caddyfile --config /dev/stdin <"$src/Caddyfile"; then
+    echo "::error::Caddyfile mới không hợp lệ: giữ bản cũ"
+    return 1
+  fi
+  local bak
+  bak="Caddyfile.bak-$(date +%Y%m%d%H%M%S)"
+  cp -p Caddyfile "$bak"
+  diff -u "$bak" "$src/Caddyfile" | sed 's/^/  /' || true
+  cat "$src/Caddyfile" >Caddyfile
+  if docker compose exec -T "$svc" caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile; then
+    echo "  Caddy đã nạp Caddyfile mới (bản cũ: $dir/$bak)"
+  else
+    echo "::error::caddy reload lỗi: trả Caddyfile cũ"
+    cat "$bak" >Caddyfile
+    docker compose exec -T "$svc" caddy reload --adapter caddyfile --config /etc/caddy/Caddyfile || true
+    return 1
+  fi
+}
+
+deploy production 3000 docker-compose.yml docker-compose.production.yml --
+deploy development 13000 docker-compose.yml -- --no-build
+( update_proxy ) || failed=1
 
 # Image cũ không còn tag (sau mỗi lần pull) chiếm đĩa; chỉ xoá image lơ lửng, không đụng volume.
 docker image prune -f >/dev/null

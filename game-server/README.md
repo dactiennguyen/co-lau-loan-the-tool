@@ -84,23 +84,40 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
 ### CI/CD
 
 Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) chạy khi push lên `main` hay mở pull
-request có đổi `game-server/`, `admin/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy tay được.
+request có đổi `game-server/`, `admin/`, `web/`, `deploy/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy
+tay được.
 
 | Job | Làm gì |
 |---|---|
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
-| Image | sau hai job trên, build `ahlt-server` và `ahlt-admin`, mỗi image hai target; trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-server`, `/ahlt-admin`: target `production` tag `latest` + `sha-<7 ký tự>`, target `development` tag `dev` + `dev-sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
-| Deploy | sau Image, chỉ trên `main`: một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml` + `.github/scripts/deploy-vps.sh` rồi chạy; script chép compose vào `/opt/ahlt/production` và `/opt/ahlt/development`, `pull` rồi `up -d --wait` (dev thêm `--no-build`). Thư mục chưa có `.env` thì bỏ qua |
+| Web | `npm ci`, `npm run lint`, `npm run build` (trang giới thiệu, Next.js) |
+| Image | sau ba job trên, build `ahlt-server`, `ahlt-admin` (mỗi image hai target) và `ahlt-web` (target `production` cho cả hai môi trường, khác `NEXT_PUBLIC_SITE_URL`); trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-*`: bản production tag `latest` + `sha-<7 ký tự>`, bản development tag `dev` + `dev-sha-<7 ký tự>` (pull request, hay khi chưa có secret, chỉ build) |
+| Deploy | sau Image, chỉ trên `main`: một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml`, `deploy/Caddyfile` và `.github/scripts/deploy-vps.sh` rồi chạy; script chép compose vào `/opt/ahlt/production` và `/opt/ahlt/development`, `pull` rồi `up -d --wait` (dev thêm `--no-build`), rồi cập nhật Caddy ở `/opt/ahlt/proxy` (`caddy validate`, ghi đè, `caddy reload`; lỗi thì trả bản cũ). Thư mục chưa có `.env` thì bỏ qua |
 
 Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
-settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`.
+settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`. Link trong trang giới thiệu: biến
+(Variables) cùng tên `NEXT_PUBLIC_*` như trong [web/README.md](../web/README.md), nhúng lúc build; đổi biến thì chạy lại
+workflow.
 
 Deploy cần thêm secret `VPS_HOST`, `VPS_USER`, `VPS_PASSWORD` và nên có `VPS_KNOWN_HOSTS` (dòng
 `ssh-keyscan -t ed25519 <máy chủ>`; thiếu thì job tin khoá lấy lúc chạy). Thiếu ba secret đầu thì job bỏ qua, không lỗi.
-File `.env` của từng thư mục chỉ tạo trên máy chủ, không đi qua CI. Script sửa `.env` cũ còn `GAME_ADMIN_TOKEN`: bỏ dòng
-đó và, nếu chưa có `GAME_ADMIN_USER`, thêm `GAME_ADMIN_USER=admin` với `GAME_ADMIN_PASSWORD` = secret `GAME_ADMIN_SEED_PASSWORD` (≥ 12 ký tự; không có thì ngẫu nhiên) (bản cũ lưu
-`.env.bak-<giờ>`); xem bằng `grep '^GAME_ADMIN_' /opt/ahlt/production/.env` trên máy chủ.
+File `.env` của từng thư mục chỉ tạo trên máy chủ, không đi qua CI; script chỉ thêm những biến còn thiếu:
+
+- `.env` cũ còn `GAME_ADMIN_TOKEN`: bỏ dòng đó (bản cũ lưu `.env.bak-<giờ>`) và, nếu chưa có `GAME_ADMIN_USER`, thêm
+  `GAME_ADMIN_USER=admin` với `GAME_ADMIN_PASSWORD` = secret `GAME_ADMIN_SEED_PASSWORD` (≥ 12 ký tự; không có thì ngẫu
+  nhiên). Database đã có tài khoản quản trị thì sau mỗi lần deploy script xoá `GAME_ADMIN_USER` / `GAME_ADMIN_PASSWORD`.
+- Chưa có `WEB_IMAGE` / `WEB_PORT`: thêm, image lấy theo `SERVER_IMAGE` (`ahlt-server` → `ahlt-web`), cổng 3000
+  (production) và 13000 (development), khớp `deploy/Caddyfile`.
+
+Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy chủ, DNS only, để Caddy xin chứng chỉ Let's Encrypt):
+
+| Tên miền | Môi trường | Vào |
+|---|---|---|
+| `anhhungloanthe.com` (`www.` chuyển hướng về đây) | production | web, cổng 3000 |
+| `admin.anhhungloanthe.com` | production | trang quản trị, cổng 7780 |
+| `dev.anhhungloanthe.com` | development | web, cổng 13000 (header `X-Robots-Tag: noindex`) |
+| `admin-dev.anhhungloanthe.com` | development | trang quản trị, cổng 17780 |
 
 ### Server
 

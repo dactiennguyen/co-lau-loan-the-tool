@@ -6,6 +6,7 @@
 #   production   docker compose --env-file .env.production pull && docker compose --env-file .env.production up -d
 #                .env.production đặt COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml: dùng image Docker Hub
 #                (ahlt-server, ahlt-admin), Postgres không mở ra ngoài, Swagger tắt, giới hạn theo IP bật, restart always.
+# web (trang giới thiệu, web/) chạy độc lập ở 127.0.0.1:WEB_PORT (mặc định 3000).
 # Mẫu biến: .env.development.example, .env.production.example (chép bỏ đuôi .example, không lên git).
 # Chỉ PostgreSQL cho dev: docker compose --env-file .env.development up -d postgres
 #
@@ -100,6 +101,30 @@ services:
     ports:
       # ADMIN_BIND_IP: 127.0.0.1 (mặc định); trên máy chủ vào bằng ssh -L <cổng>:127.0.0.1:<cổng> <máy chủ>.
       - "${ADMIN_BIND_IP:-127.0.0.1}:${GAME_ADMIN_PORT:-7780}:5180"
+    restart: unless-stopped
+
+  # Trang giới thiệu (web/, Next.js). Không phụ thuộc server: trang tĩnh, link tải và mạng xã hội nhúng lúc build.
+  web:
+    build:
+      context: web
+      dockerfile: Dockerfile
+      target: development
+    image: ${WEB_IMAGE:-ahlt-web:dev}
+    container_name: ${CONTAINER_PREFIX:-game-server}-web
+    # `up --watch`: sửa web/src, web/public thì chép vào container, next dev tự tải lại; đổi package.json thì build lại.
+    develop:
+      watch:
+        - action: sync
+          path: ./web/src
+          target: /app/src
+        - action: sync
+          path: ./web/public
+          target: /app/public
+        - action: rebuild
+          path: ./web/package.json
+    ports:
+      # WEB_BIND_IP: 127.0.0.1 (mặc định); trên máy chủ Caddy (deploy/Caddyfile) đưa tên miền vào cổng này.
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     restart: unless-stopped
 
 volumes:

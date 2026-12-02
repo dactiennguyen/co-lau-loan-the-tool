@@ -44,3 +44,12 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+
+  web:
+    build:
+      target: production
+    image: ${WEB_IMAGE:?Đặt WEB_IMAGE trong .env.production, ví dụ <user Docker Hub>/ahlt-web:latest}
+    develop: !reset {}
+    restart: always
+    logging: *logging
+    # Healthcheck có sẵn trong image (web/Dockerfile).
