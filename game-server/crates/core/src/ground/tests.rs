@@ -409,3 +409,52 @@ fn drop_percent_caps_at_one_and_skips_xu_khoa_rows() {
     };
     assert_eq!(same.chance(0.123, false), 0.123);
 }
+
+#[test]
+fn drop_one_gives_exactly_one_item_weighted_by_chance_and_skips_the_bands() {
+    let cat = band_catalog();
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.drop_one = true;
+    mob.drops = vec![
+        crate::data::Drop {
+            item: 2,
+            qty: 3,
+            chance: 3.0,
+        },
+        crate::data::Drop {
+            item: 4,
+            qty: 1,
+            chance: 1.0,
+        },
+        crate::data::Drop {
+            item: 41,
+            qty: 9,
+            chance: 0.0,
+        },
+    ];
+    let mut rng = Rng::new(5);
+    let mut seen = std::collections::BTreeMap::new();
+    for _ in 0..4000 {
+        let d = roll(&cat, &mob, &mut rng);
+        assert_eq!(d.len(), 1, "đúng một món, không bốc theo bậc");
+        *seen.entry(d[0].item_id).or_insert(0u32) += 1;
+    }
+    assert!(!seen.contains_key(&41), "trọng số 0 không bao giờ rơi");
+    let share = seen[&2] as f64 / 4000.0;
+    assert!((0.72..0.78).contains(&share), "3/4 là món 2: {share}");
+    // Màn admin tính cùng luật: trọng số chia tổng, không dòng bảng nhóm cấp, không nhân tỉ lệ sự kiện.
+    let rates = Rates {
+        xu_khoa_percent: 200,
+        drop_percent: 300,
+    };
+    let e = expect(&cat, &mob, rates);
+    assert!(e.rows.iter().all(|r| r.source == "mob"));
+    let chances: Vec<f64> = e.rows.iter().map(|r| r.chance).collect();
+    assert_eq!(chances, vec![0.75, 0.25, 0.0]);
+    assert!((e.any_item - 1.0).abs() < 1e-9);
+    mob.drops.clear();
+    assert!(
+        roll(&cat, &mob, &mut rng).is_empty(),
+        "không có món nào để bốc"
+    );
+}

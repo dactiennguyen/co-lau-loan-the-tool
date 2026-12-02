@@ -8364,6 +8364,7 @@
               "spawn": {
                 "type": "integer",
                 "format": "int32",
+                "description": "Spawn vừa có con mới (boss lang thang: có thể khác spawn được bấm).",
                 "minimum": 0
               },
               "zones": {
@@ -13190,6 +13191,7 @@
           "spawn": {
             "type": "integer",
             "format": "int32",
+            "description": "Spawn vừa có con mới (boss lang thang: có thể khác spawn được bấm).",
             "minimum": 0
           },
           "zones": {

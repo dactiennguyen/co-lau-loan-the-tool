@@ -270,6 +270,9 @@ export interface MapBossDef {
   respawn_secs: number | null;
   /** Chỗ đứng (x, y) bốc mỗi lần một con ra; không có: x, y của spawn. Màn này không sửa, giữ nguyên khi lưu. */
   spots?: [number, number][];
+  /** Boss lang thang: mọi boss cùng `roam` là một con của cả server (docs/rules/boss.md#boss-lang-thang). Màn này không
+   * sửa, giữ nguyên khi lưu. */
+  roam?: string;
 }
 
 export interface MapBossLive {

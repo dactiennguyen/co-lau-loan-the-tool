@@ -280,6 +280,7 @@ pub(crate) async fn edit(
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RespawnOut {
+    /// Spawn vừa có con mới (boss lang thang: có thể khác spawn được bấm).
     spawn: u32,
     /// Khu vừa có con mới.
     zones: Vec<u8>,
@@ -313,19 +314,22 @@ pub(crate) async fn respawn(
             if m.respawn_now(spawn) == 0 {
                 return Err(ApiError::conflict("Đủ con rồi, không con nào đang chờ ra"));
             }
-            m.zones_of(spawn)
+            m.live_in_group(spawn)
         };
         game_server::admin_support::map_boss_refresh(&a.shared);
-        // So khu trước và sau (không dựa vào thay đổi `refresh` trả: đồng hồ 0,5 s có thể đồng bộ xen vào trước).
-        let zones = a
+        // So con sống trước và sau (không dựa vào thay đổi `refresh` trả: đồng hồ 0,5 s có thể đồng bộ xen vào trước).
+        // Boss lang thang có thể ra ở spawn khác trong nhóm: trả spawn nơi nó ra.
+        let fresh: Vec<(u32, u8)> = a
             .shared
             .map_bosses
             .lock()
             .unwrap()
-            .zones_of(spawn)
+            .live_in_group(spawn)
             .into_iter()
-            .filter(|z| !before.contains(z))
+            .filter(|c| !before.contains(c))
             .collect();
+        let spawn = fresh.first().map_or(spawn, |c| c.0);
+        let zones = fresh.iter().filter(|c| c.0 == spawn).map(|c| c.1).collect();
         Ok(RespawnOut { spawn, zones })
     })();
     done(

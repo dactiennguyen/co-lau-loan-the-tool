@@ -52,6 +52,28 @@ MEASURED_EXTRA = {
 # 24 người, top 10 = 335 nghìn; bậc 2: 53 người, top 10 = 2,56 triệu, hạng 50 = 15 nghìn; nội suy các hạng giữa) [Đoán].
 # 4 bậc, ngưỡng và quà tham gia: mặc định của server (bach_ho_tiers) = số đo BH2.
 BACH_HO = ('M24', 'Bạch Hổ Thống Lĩnh', 17, 10, 5_400_000)
+# Boss thế giới lang thang (docs/rules/boss.md#boss-lang-thang), theo mô tả của chủ game 02/12: cả server một con mỗi
+# loại, ra ở một trong các bản đồ, bị hạ thì 30 phút sau ra lại ở bản đồ khác, toàn server được báo; kết liễu rớt ngẫu
+# nhiên 1 món. Tên, bản đồ, khu (79, 52, 11 trong s2c/45 nên khu 0–99) đã thấy trong lời báo của server gốc
+# (captures/hb1-2026-12-02, tq-2026-12-02); chưa đánh trận nào nên Tấn công, P.Thủ ước theo cấp như boss, hình đoán
+# (SPRITE_RULES). Món rớt: (mã, số lượng, trọng số); trang bị và nhẫn Luyện Ngục chia đều trọng số của nhóm [Đoán].
+# Trang bị rớt: 12 món mỗi cấp, mỗi ô trang bị vài món (quái tối đa 20 loại đồ rơi, REWARD_ITEMS_MAX).
+ROAM_GEAR = {51: (287, 278, 299, 302, 179, 187, 175, 63, 69, 354, 684, 706),
+             101: (282, 288, 294, 303, 183, 189, 192, 93, 387, 390, 695, 715)}
+ROAMING = [
+    # (tên, cấp, máu chung, bản đồ, cấp trang bị rớt, nhẫn Luyện Ngục rớt, Xu rớt)
+    ('Hổ Tinh', 75, 4_000_000, ('M8', 'M13', 'M11', 'M12'), 51, (402, 405), 30_000),
+    ('Tam Đầu Ma Cẩu', 110, 10_000_000, ('M7', 'M6'), 101, (408,), 60_000),
+]
+ROAM_RESPAWN_SECS = 1800
+
+
+def roam_drops(gear_level, rings, xu):
+    """Đá cấp 6, Xu (không khóa, mã 40), Trứng Linh Điểu / Thần Ưng, Nhẫn Luyện Ngục, trang bị, Rương Đá Nâng Cấp:
+    mỗi nhóm trọng số 1."""
+    gear = ROAM_GEAR[gear_level]
+    return ([(416, 1, 1.0), (40, xu, 1.0), (10004, 1, 0.5), (5, 1, 0.5)] + [(r, 1, round(1 / len(rings), 4)) for r in rings]
+            + [(g, 1, round(1 / len(gear), 4)) for g in gear] + [(730, 1, 1.0)])
 QUESTS = range(2, 63)  # nhiệm vụ 2–62; 51–58 có phần điền ở FILL
 
 # Nhiệm vụ 51–58 chưa bắt đủ (không nick nào đang ở đoạn đó: Tiheo1 qua 51–54 không có nhật ký, dừng ở 55): người dùng
@@ -335,6 +357,8 @@ def mob_table(maps, quests):
             listed[x['name']] = (x['level'], True)
     if BACH_HO[0] in MAPS:
         listed[BACH_HO[1]] = (measured[BACH_HO[1]]['level'], True)
+    for name, level, *_ in ROAMING:
+        listed[name] = (level, True)
     for q in quests.values():
         if q['id'] in QUESTS:
             for st in q['steps']:
@@ -469,6 +493,11 @@ def main():
                 f'hp = {hp}', f'attack = {atk}', f'defense = {df}']
         if boss:
             out.append('boss = true')
+        roam = next((r for r in ROAMING if r[0] == name), None)
+        if roam:
+            out.append('drop_one = true')
+            out.append('drops = [' + ', '.join(f'{{ item = {i}, qty = {q}, chance = {c} }}'
+                                               for i, q, c in roam_drops(*roam[4:])) + ']')
         out.append('')
 
     spawn = 1
@@ -525,6 +554,21 @@ def main():
         world_boss = (spawn, name, hp)
         spawn += 1
 
+    # Boss lang thang: một spawn mỗi bản đồ, đứng ở các chỗ của boss bản đồ đó (spots của nó), sau mọi spawn khác để mã
+    # cũ không đổi.
+    roam_spawns = []  # (spawn, tên, máu, tên bản đồ, chỗ đứng)
+    for name, level, hp, codes, *_ in ROAMING:
+        for code in codes:
+            if code not in MAPS:
+                continue
+            here = next((b for b in bosses if b[2] == maps['maps'][code]['name']), None)
+            spots = here[3] if here else [[MAPS[code][0] // 2, MAPS[code][1] // 2]]
+            out += [f'# {name} (boss lang thang), {maps["maps"][code]["name"]}', '[[spawn]]', f'id = {spawn}',
+                    f'mob = {mob_id[name]}', f'map = {map_id[code]}', f'x = {spots[0][0]}', f'y = {spots[0][1]}',
+                    f'respawn_secs = {ROAM_RESPAWN_SECS}', '']
+            roam_spawns.append((spawn, name, hp, maps['maps'][code]['name'], spots))
+            spawn += 1
+
     out.append('# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng')
     out.append('# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,')
     out.append('# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs')
@@ -534,6 +578,13 @@ def main():
     out.append('# số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).')
     for sid, name, map_name, spots in bosses:
         out += ['[[map_boss]]', f'spawn = {sid}    # {name}, {map_name}',
+                'spots = [' + ', '.join(f'[{x}, {y}]' for x, y in spots) + ']', '']
+    if roam_spawns:
+        out.append('# Boss lang thang (docs/rules/boss.md#boss-lang-thang): mọi [[map_boss]] cùng roam là một con của cả server;')
+        out.append('# ra ở một khu 0–99 của một trong các bản đồ, bị hạ thì sau respawn_secs ra lại ở bản đồ khác. Xem ROAMING.')
+    for sid, name, hp, map_name, spots in roam_spawns:
+        out += ['[[map_boss]]', f'spawn = {sid}    # {name}, {map_name}', f'roam = {s(name)}', f'hp = {hp}',
+                'zones = [' + ', '.join(str(z) for z in range(100)) + ']', f'respawn_secs = {ROAM_RESPAWN_SECS}',
                 'spots = [' + ', '.join(f'[{x}, {y}]' for x, y in spots) + ']', '']
 
     if world_boss:

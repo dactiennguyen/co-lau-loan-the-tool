@@ -53,6 +53,10 @@ pub struct MobDef {
     pub skills: Option<Vec<u32>>,
     #[serde(default)]
     pub drops: Vec<Drop>,
+    /// Rớt đúng một món của `drops`, bốc theo trọng số `chance` (boss lang thang: "rớt ngẫu nhiên 1 món"); không bốc
+    /// thêm theo bậc cấp của `[[drop_band]]`.
+    #[serde(default)]
+    pub drop_one: bool,
 }
 
 /// `chance` là xác suất 0..1.
@@ -249,7 +253,8 @@ pub(crate) fn check_mobs(cat: &Catalog, out: &mut Vec<String>) {
             }
         }
         for d in &m.drops {
-            if cat.item(d.item).is_none() {
+            // Tiền (Xu 40, Xu khóa 41, Lượng 42) không có trong bảng vật phẩm: nhặt lên là cộng vào ví, như bậc rớt.
+            if cat.item(d.item).is_none() && crate::wallet::Currency::of_item(d.item).is_none() {
                 out.push(format!("{at}: đồ rơi vật phẩm {} không có", d.item));
             }
             if d.qty == 0 {

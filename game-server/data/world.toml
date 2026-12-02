@@ -3194,6 +3194,20 @@ hp = 1611
 attack = 443
 defense = 49
 
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; đoán theo hình: hổ trắng mặc giáp, tấm chưa loại nào dùng
+[[mob]]
+id = 286
+name = "Hổ Tinh"
+level = 75
+element = 0
+sprite = 100180
+hp = 94609
+attack = 583
+defense = 33
+boss = true
+drop_one = true
+drops = [{ item = 416, qty = 1, chance = 1.0 }, { item = 40, qty = 30000, chance = 1.0 }, { item = 10004, qty = 1, chance = 0.5 }, { item = 5, qty = 1, chance = 0.5 }, { item = 402, qty = 1, chance = 0.5 }, { item = 405, qty = 1, chance = 0.5 }, { item = 287, qty = 1, chance = 0.0833 }, { item = 278, qty = 1, chance = 0.0833 }, { item = 299, qty = 1, chance = 0.0833 }, { item = 302, qty = 1, chance = 0.0833 }, { item = 179, qty = 1, chance = 0.0833 }, { item = 187, qty = 1, chance = 0.0833 }, { item = 175, qty = 1, chance = 0.0833 }, { item = 63, qty = 1, chance = 0.0833 }, { item = 69, qty = 1, chance = 0.0833 }, { item = 354, qty = 1, chance = 0.0833 }, { item = 684, qty = 1, chance = 0.0833 }, { item = 706, qty = 1, chance = 0.0833 }, { item = 730, qty = 1, chance = 1.0 }]
+
 # đo 332 trận; mã của project; hình đo 343 trận
 [[mob]]
 id = 225
@@ -3560,6 +3574,20 @@ sprite = 100470
 hp = 3169
 attack = 517
 defense = 63
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; đoán theo hình: chó đen ba đầu, tấm chưa loại nào dùng
+[[mob]]
+id = 287
+name = "Tam Đầu Ma Cẩu"
+level = 110
+element = 0
+sprite = 101030
+hp = 149586
+attack = 1106
+defense = 37
+boss = true
+drop_one = true
+drops = [{ item = 416, qty = 1, chance = 1.0 }, { item = 40, qty = 60000, chance = 1.0 }, { item = 10004, qty = 1, chance = 0.5 }, { item = 5, qty = 1, chance = 0.5 }, { item = 408, qty = 1, chance = 1.0 }, { item = 282, qty = 1, chance = 0.0833 }, { item = 288, qty = 1, chance = 0.0833 }, { item = 294, qty = 1, chance = 0.0833 }, { item = 303, qty = 1, chance = 0.0833 }, { item = 183, qty = 1, chance = 0.0833 }, { item = 189, qty = 1, chance = 0.0833 }, { item = 192, qty = 1, chance = 0.0833 }, { item = 93, qty = 1, chance = 0.0833 }, { item = 387, qty = 1, chance = 0.0833 }, { item = 390, qty = 1, chance = 0.0833 }, { item = 695, qty = 1, chance = 0.0833 }, { item = 715, qty = 1, chance = 0.0833 }, { item = 730, qty = 1, chance = 1.0 }]
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; hình đo 5 trận
 [[mob]]
@@ -9466,6 +9494,60 @@ x = 544
 y = 352
 respawn_secs = 60
 
+# Hổ Tinh (boss lang thang), Bạch Nham
+[[spawn]]
+id = 622
+mob = 286
+map = 8
+x = 4224
+y = 480
+respawn_secs = 1800
+
+# Hổ Tinh (boss lang thang), Phong Nguyên
+[[spawn]]
+id = 623
+mob = 286
+map = 13
+x = 1664
+y = 224
+respawn_secs = 1800
+
+# Hổ Tinh (boss lang thang), Tiên Cốc
+[[spawn]]
+id = 624
+mob = 286
+map = 11
+x = 4800
+y = 640
+respawn_secs = 1800
+
+# Hổ Tinh (boss lang thang), Tam Khê
+[[spawn]]
+id = 625
+mob = 286
+map = 12
+x = 512
+y = 480
+respawn_secs = 1800
+
+# Tam Đầu Ma Cẩu (boss lang thang), Nguyệt Đàm
+[[spawn]]
+id = 626
+mob = 287
+map = 7
+x = 1920
+y = 320
+respawn_secs = 1800
+
+# Tam Đầu Ma Cẩu (boss lang thang), Tân Trạch
+[[spawn]]
+id = 627
+mob = 287
+map = 6
+x = 512
+y = 544
+respawn_secs = 1800
+
 # Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng
 # một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
 # 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
@@ -9532,6 +9614,56 @@ spots = [[96, 576], [352, 800]]
 [[map_boss]]
 spawn = 620    # Vệ Xích, Cổ Phong
 spots = [[4384, 448]]
+
+# Boss lang thang (docs/rules/boss.md#boss-lang-thang): mọi [[map_boss]] cùng roam là một con của cả server;
+# ra ở một khu 0–99 của một trong các bản đồ, bị hạ thì sau respawn_secs ra lại ở bản đồ khác. Xem ROAMING.
+[[map_boss]]
+spawn = 622    # Hổ Tinh, Bạch Nham
+roam = "Hổ Tinh"
+hp = 4000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[4224, 480], [2432, 832], [1664, 544], [1312, 256], [2912, 224], [2816, 832], [2560, 480]]
+
+[[map_boss]]
+spawn = 623    # Hổ Tinh, Phong Nguyên
+roam = "Hổ Tinh"
+hp = 4000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[1664, 224], [3552, 832], [3392, 384], [3616, 768], [1472, 768]]
+
+[[map_boss]]
+spawn = 624    # Hổ Tinh, Tiên Cốc
+roam = "Hổ Tinh"
+hp = 4000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[4800, 640], [3360, 640], [1600, 512], [3712, 128], [672, 576], [4448, 384], [928, 512]]
+
+[[map_boss]]
+spawn = 625    # Hổ Tinh, Tam Khê
+roam = "Hổ Tinh"
+hp = 4000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[512, 480], [1472, 480], [1344, 960], [1600, 992]]
+
+[[map_boss]]
+spawn = 626    # Tam Đầu Ma Cẩu, Nguyệt Đàm
+roam = "Tam Đầu Ma Cẩu"
+hp = 10000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[1920, 320], [1280, 320], [1536, 672], [1792, 736]]
+
+[[map_boss]]
+spawn = 627    # Tam Đầu Ma Cẩu, Tân Trạch
+roam = "Tam Đầu Ma Cẩu"
+hp = 10000000
+zones = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
+respawn_secs = 1800
+spots = [[512, 544]]
 
 # Boss thế giới (docs/rules/boss.md): 21:00 mỗi ngày, mở 60 phút, mọi người đánh chung một thanh máu; hp của
 # [[mob]] không dùng. Máu chung: xem BACH_HO của tools/world-from-data.py [Đoán]. Bậc và quà: mặc định (BH2).
