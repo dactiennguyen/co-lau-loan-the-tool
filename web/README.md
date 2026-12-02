@@ -24,7 +24,7 @@ Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì t�
 
 ## Docker và deploy
 
-`web/Dockerfile` có hai target: `development` (`next dev`, cổng 3000) và `production` (mặc định: build với
+`web/Dockerfile` (Alpine; image chạy bỏ npm và các bản sharp không phải musl cho nhẹ) có hai target: `development` (`next dev`, cổng 3000) và `production` (mặc định: build với
 `NEXT_STANDALONE=1` để `next.config.ts` bật `output: "standalone"`, chạy `node server.js`, có healthcheck). Biến
 `NEXT_PUBLIC_*` ở trên truyền bằng `--build-arg`:
 
