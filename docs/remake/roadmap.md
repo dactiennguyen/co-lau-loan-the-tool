@@ -196,9 +196,10 @@ Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0�
 - **Sao.** Từ +16 trở lên luôn có sao. +17/+18: thêm một sao phụ lệch nửa chu kỳ ở mỗi điểm `flash`, màu đỏ hồng. +19/+20: tia dài gấp 1,3 lần, chu kỳ ngắn hơn 20 %, sao vàng. +20 thêm một chớp trắng toàn quầng (độ đục 0,35, 0,2 s) mỗi 4 s.
 - **Mã hoá.** `WeaponFx.Code`: trường bậc đã có 3 bit (`TierMask` 7), nên chứa được bậc 5, 6. Đổi điều kiện sao từ `level == FlashLevel` thành `level >= FlashLevel`. `Grade` kéo dài thành 21 ô.
 
-**Viền ô vật phẩm** (`SlotFxSpec`, viền động ở túi, ô trang bị, Pháp sư):
+**Viền ô vật phẩm** (`SlotFxSpec`, viền động ở mọi chỗ có ô món: túi đồ, ô trang bị, bảng chi tiết, quà trong thư, Pháp sư):
 
-- `Tiers`, `Comets` kéo dài tới +20, `MaxTier` = 7.
+- `Tiers`, `Comets` kéo dài tới +20, `MaxTier` = 7. Số sao chổi theo nhịp +13…+16: +17 → 3, +18 → 4, +19 → 3, +20 → 4.
+- **Ảnh mới.** Khung và quầng viền là ảnh riêng từng bậc, màu vẽ sẵn trong ảnh (`GameAssets/unclassified/slotfx_frame_t1…t5`, `slotfx_glow_t1…t5`, 108 px, vẽ 54). Bậc 6, 7 cần `slotfx_frame_t6/t7`, `slotfx_glow_t6/t7`: dựng từ ảnh bậc 5 (đỏ), đổi sắc sang đỏ hồng `FF2E7A` (bậc 6) và vàng kim `FFD54A` (bậc 7) bằng script, giữ nguyên độ đục và viền. Bậc 7 thêm một lớp ánh kim mảnh quay vòng màu như quầng vũ khí bậc 6 (shader). Dải `slotfx_comet` và `slotfx_glint` dùng chung, chỉ đổi màu nhân.
 - Bậc 6: sao chổi và ánh lướt màu đỏ hồng (`CometTint` 1, 0,42, 0,62, 1; `GlintTint` 1, 0,7, 0,82, 1), có nhịp như bậc 4–5.
 - Bậc 7: sao chổi vàng kim; +20 có thêm sao chổi thứ hai quay ngược chiều. Ánh lướt đổi sắc theo cùng vòng màu của quầng bậc 6.
 
