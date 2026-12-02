@@ -1,6 +1,6 @@
 ---
 name: mock-ui
-description: Check a screen of the Unity remake (games/) against the real game, using the game's binary as the standard (jadx + the protected arm64 code in libgdx-flashds.so + Frida), then mock it with fake data, screenshot it and compare element by element (assets, sizes, positions, defaults, option lists, texts, colours, fonts, animation). Use when the user asks to mock, screenshot, preview, "chụp lại", "so sánh", "check xem chuẩn chưa" for a games/ screen, when building or changing any screen in games/Assets/Games/Runtime/UI, or when adding a new screen.
+description: Check a screen of the Unity remake (games/) against the real game, using the game's binary as the standard (jadx + the protected arm64 code in libgdx-flashds.so + Frida), then mock it with fake data, screenshot it and compare element by element (assets, sizes, positions, defaults, option lists, texts, colours, fonts, animation). Use when the user asks to mock, screenshot, preview, "chụp lại", "so sánh", "check xem chuẩn chưa" for a games/ screen, when building or changing any screen in games/Assets/Games/Runtime/UI, or when adding a new screen. Also use for any REA of the game for the remake (positions, sizes, colours, fonts, animation tables, tick timing, battle and map gameplay) and for writing REA, blind-verify or fixer briefs: see REA.md.
 ---
 
 # Mock a screen and check it against the real game
@@ -30,6 +30,11 @@ backwards, and the character's legs vanished at takeoff; the code (Frida dump of
   if the `mkdir` fails, and the lock is released with `rmdir`.
 - Before each tap, check that no notification banner covers the spot. After each tap, check that
   `dumpsys window | grep mCurrentFocus` is still the game. Never press BACK.
+
+**Before any REA, fix or verify brief, read [REA.md](REA.md).** It covers the dual-REA flow, the battle and map class map,
+the order of one frame (per tick vs per `A()` step, 3:2), the emulator rules that caused wrong conclusions, the
+position/size/colour/animation rules (scene2d Dialog/Button/MSDF font sizes: `scripts/gdx_layout.py`), the brief
+templates, and `scripts/unity-tests.sh` for the EditMode suite.
 
 The loop:
 **0. read the binary → 1. render the Unity screen → 2. get a real-game picture → 3. compare and measure →
@@ -113,6 +118,10 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqew` / `com.mh.sql` / `com.mh.z.*` | cánh (`trangBị[4]`, `.fx` graphic+99) / hào quang (`trangBị[5]`, `.fx` 9110–9112) / thú cưng 9300–9399 | docs/app/character-sprites.md#cánh-sau-lưng; `sqci.a_` 0x951314 vẽ cánh → 5 lớp → hào quang; thú: #thú-cưng (`z.sqi` đi theo, `z.sqd` động tác, `z.sqf` SplitMix64). `jni/emu/tracer.py` ghi từng lệnh số học/nhánh/biến cục bộ `[sp,#]` của một hàm khi chạy trong giả lập; `jni/emu/jmap.py` giả Map/List/StringBuilder/Math cho JSON |
 | `com.mh.sqlp.b(sqcc)` / `com.mh.sqmu` | người chơi khác / nội suy vị trí (trễ 200 ms, nội suy thẳng) | docs/app/map-players.md |
 | `com.mh.o.sqv` / `com.mh.o.sqr` / `com.mh.o.sqs` | HUD top-left cluster / "PortraitCapture" (FrameBuffer of the standing `sqci`, 4 layers, circle mask) / its constants | `sqv.a1` 0x1cfd974, `sqr.a` 0x1ce4750; docs/app/hud-windows.md#khung-nhân-vật-góc-trên-trái |
+| `com.mh.sqnc` / `sqmx` / `sqll` / `sqjv` | battle state machine / battle view / fighters / 3:2 step pacer | REA.md §1–2 |
+| `com.g.e.sqam` | shared OK/Hủy confirm (scene2d Dialog, 636 wide) | docs/app/battle-screen.md#hộp-đầu-hàng |
+| `com.mh.sqdn` | post-battle reward dialog Thưởng/Điểm Phạt | `b` 0xa7bc20, `h()` 0xaa00fc; captures/evidence-battle-end/reward/report.md |
+| `com.mh.sqcf` / `sqlp` / `sqir` | map hero controller / hero / map scene (real key path `sqir.a(I)`) | REA.md §1, docs/app/events/06-map-mobs.md#cờ-phím |
 | `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |
 
 Add a row whenever a new screen's class is found.
