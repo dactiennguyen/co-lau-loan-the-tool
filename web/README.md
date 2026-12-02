@@ -1,0 +1,39 @@
+# Web giới thiệu Anh Hùng Loạn Thế
+
+Trang giới thiệu một trang (Next.js 16, App Router, Tailwind 4). Ý tưởng, giọng văn, bảng màu và đặc tả ảnh: [CONCEPT.md](CONCEPT.md)
+(do Codex viết từ assets của game).
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
+```
+
+Biến môi trường (đều không bắt buộc):
+
+| Biến | Dùng cho |
+|---|---|
+| `NEXT_PUBLIC_IOS_URL` | link nút App Store |
+| `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
+| `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
+| `NEXT_PUBLIC_MAC_URL` | link nút macOS |
+| `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_GROUP_URL`, `NEXT_PUBLIC_ZALO_URL` | link ô Facebook, Cộng đồng, Zalo |
+| `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
+
+Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+
+## Hình ảnh
+
+- `public/game/`: chép từ `game-assets/` (quyền sở hữu: `game-assets/LICENSE.txt`): hang băng (phần Boss), ảnh nữ hiệp (phần Tải game), viên kim cương `chess_piece_*` (bàn chơi thử), icon giao diện.
+- `public/game/mobs/`: dải khung quái do `node scripts/sprite-strips.mjs` cắt từ `game-assets/mobs` (dò khung theo vùng
+  trong suốt, đặt chân cùng một chỗ); số khung và kích thước ô ghi trong `src/lib/game.ts` (`MOBS`).
+- `public/art/`: ảnh Codex vẽ theo phong cách assets. `hero-key.png` (ngang) và `hero-key-portrait.png` (dọc): hoàng hôn
+  đồi cờ lau với các anh hùng của game, dùng cho hero. Các nền còn lại (đêm thành, ba miền Hỏa / Lôi / Thủy, làng ban
+  ngày, huy hiệu) không chữ, không nhân vật. Tiêu đề luôn là chữ HTML.
+- Biểu tượng nút tải, mạng xã hội và nhãn tuổi là SVG tự vẽ trong `src/components/InfoIcons.tsx`.
+
+## Nội dung
+
+Số liệu (13 vùng đất, 82 loại quái, 44 nhiệm vụ chính, 326 vật phẩm, 13 boss bản đồ) và mô tả ba hệ lấy từ
+`game-server/data/world.toml` và `game-server/docs/rules/`; sửa ở `src/lib/game.ts`. Thẻ quái chỉ ghi vai trò tả theo hình
+vì chưa nối được mã hình với tên quái.
