@@ -10,13 +10,18 @@
 //     p and q, so the client looks them up here by NPC id.
 //   - captures/**/*.jsonl s2c/57 right after a c2s/13: the NPC's own greeting and menu lines (docs/app/events/14-npc.md).
 //     NPCs never captured get "Xin chào" + OK, what the 15 other NPCs said in session J1.
+//   - captures/**/*.jsonl s2c/11: the places of type 1 (the portal swirl sqii(sqij 9206), sqir.J 0xeee068), listed per map as
+//     `vortices` by place id; the remake's Map packet has no type 1, so the client looks them up here.
+//   - captures/**/*.jsonl s2c/43 and s2c/1177: `kind` of each mob is the record's `d` byte, sqkh.g (sqki.a writes g at 0x106b3dc
+//     after a, b, d, c, e, f): the name colour of sqkf.a(sqkh, sqcc, Texture) 0x10480a0 is g 1 → RED, g 2 → GOLD, otherwise CYAN
+//     when the mob is 5 levels or more above the hero, else WHITE (docs/app/map-entities.md#quái-sqkf-sqkg).
 //   - data/maps.json: the mobs of each map (name, level, sprite, how many per zone) and the bosses with their tile. On the map a
 //     mob is drawn with its walk sheet sprite + 8 (sqir.a(x, y, sqkh, Texture, bool) loads sqdw.a(sprite + 8)).
 import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { mapData, mapEntities, npcMenu } from '../protocol/world.ts';
+import { mapData, mapEntities, mapBoss, npcMenu } from '../protocol/world.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const assets = join(root, 'games/Assets/GameAssets');
@@ -41,9 +46,11 @@ const menus = new Map<string, { text: string; options: string[] }>();
 // sqkh.i = sqkh.a(e) = 100000 + 10·e (0x1069828 madd; Frida 30/11: Chỉ Huy Sơn Tặc e 7 → kh.i 100070, its f 86 is kh.j),
 // + 8 = walk sheet) and its spawn tile (cột, hàng) = an ô 2 of layer 3. First capture of each map wins. `b` (the i32 after `a`) is
 // sqkh.e, the IQ the VS dialog names (sqki.a 0x1069b34 writes it at 0x106adb4; sqdm.java:224).
-interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number; iq: number }
+interface MobSeen { name: string; level: number; element: number; type: number; col: number; row: number; iq: number; g: number }
 const mobsSeen = new Map<string, MobSeen[]>();
 const iqSeen = new Map<string, number>();
+const gSeen = new Map<string, number>();
+const vortices = new Map<string, Set<number>>();
 for (const file of jsonl(join(root, 'captures'))) {
   let lastC2s = -1;
   for (const line of readFileSync(file, 'utf8').split('\n')) {
@@ -57,6 +64,10 @@ for (const file of jsonl(join(root, 'captures'))) {
       let map;
       try { map = mapData(payload); } catch { continue; }
       for (const p of map.places) {
+        if (p.type === 1) {
+          if (!vortices.has(map.mapId)) vortices.set(map.mapId, new Set());
+          vortices.get(map.mapId)!.add(p.id);
+        }
         if (p.type !== 2 || p.p <= 0 || npcs.has(p.id)) continue;
         npcs.set(p.id, { id: p.id, name: p.name, sheet: p.p, portrait: p.q, text: 'Xin chào', options: ['OK'], measured: false });
       }
@@ -64,9 +75,14 @@ for (const file of jsonl(join(root, 'captures'))) {
       let m;
       try { m = mapEntities(payload); } catch { continue; }
       for (const x of m.mobs) if (!iqSeen.has(`${x.name}/${x.level}`)) iqSeen.set(`${x.name}/${x.level}`, x.b);
+      for (const x of m.mobs) if (!gSeen.has(`${x.name}/${x.level}`)) gSeen.set(`${x.name}/${x.level}`, x.d);
       if (mobsSeen.has(m.mapId) || !m.mobs.length || m.mobs[0].tile === undefined) continue;
-      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; b: number; e?: number; tile?: [number, number] }) =>
-        ({ name: x.name, level: x.level, element: x.a, type: x.e ?? -1, col: x.tile![0], row: x.tile![1], iq: x.b })));
+      mobsSeen.set(m.mapId, m.mobs.map((x: { name: string; level: number; a: number; b: number; d: number; e?: number; tile?: [number, number] }) =>
+        ({ name: x.name, level: x.level, element: x.a, type: x.e ?? -1, col: x.tile![0], row: x.tile![1], iq: x.b, g: x.d })));
+    } else if (d.op === 1177) {
+      let b;
+      try { b = mapBoss(payload); } catch { continue; }
+      if ('mob' in b && b.mob && !gSeen.has(`${b.mob.name}/${b.mob.level}`)) gSeen.set(`${b.mob.name}/${b.mob.level}`, b.mob.d);
     } else if (d.op === 57 && lastC2s === 13) {
       let m;
       try { m = npcMenu(payload); } catch { continue; }
@@ -89,7 +105,7 @@ const maps = Object.entries(atlas.maps).map(([code, m]) => ({
   mobs: (m.mobs ?? []).filter(x => x.sprite).map(x => {
     const seen = mobsSeen.get(code)?.find(s => s.name === x.name);
     return {
-      name: x.name, level: x.level, sprite: x.sprite!, kind: 0,
+      name: x.name, level: x.level, sprite: x.sprite!, kind: gSeen.get(`${x.name}/${x.level}`) ?? 0,
       count: Math.max(0, ...Object.values(x.ids).map(ids => ids.length)),
       element: seen?.element ?? -1,
       mapSprite: seen && seen.type >= 0 ? 100000 + 10 * seen.type : -1,
@@ -98,12 +114,13 @@ const maps = Object.entries(atlas.maps).map(([code, m]) => ({
   }),
   // Spawn tiles of one zone as the server sent them (s2c/43 0.0.7), in list order; empty when never captured.
   spawns: (mobsSeen.get(code) ?? []).map(s => ({
-    name: s.name, level: s.level, kind: 0, element: s.element, mapSprite: s.type >= 0 ? 100000 + 10 * s.type : -1,
+    name: s.name, level: s.level, kind: s.g, element: s.element, mapSprite: s.type >= 0 ? 100000 + 10 * s.type : -1,
     sprite: m.mobs?.find(x => x.name === s.name)?.sprite ?? -1, col: s.col, row: s.row, iq: s.iq,
   })),
   bosses: (m.bosses ?? []).filter(b => b.sprite && b.tile).map(b => ({
-    name: b.name, level: b.level, sprite: b.sprite!, kind: 2, col: b.tile!.at[0], row: b.tile!.at[1],
+    name: b.name, level: b.level, sprite: b.sprite!, kind: gSeen.get(`${b.name}/${b.level}`) ?? 0, col: b.tile!.at[0], row: b.tile!.at[1],
   })),
+  vortices: [...(vortices.get(code) ?? [])].sort((a, b) => a - b),
 })).sort((a, b) => a.id - b.id);
 
 const json = JSON.stringify({ npcs: [...npcs.values()].sort((a, b) => a.id - b.id), maps }, null, 1);

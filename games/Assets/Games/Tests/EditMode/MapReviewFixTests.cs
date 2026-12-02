@@ -44,7 +44,8 @@ namespace Games.Tests
             Assert.IsTrue(b.Flying, "sqcc.ak: đang mặc món loại 4");
             Assert.AreEqual(10, b.RunSpeed);
             b.Step(0, -1, false);
-            Assert.AreEqual(MoveState.Run, b.State, "bay: trạng thái 1");
+            Assert.AreEqual((MoveState.Run, 6 * 48f), (b.State, b.Y), "bay: trạng thái 1, tick đầu chỉ đổi trạng thái (fix789c fly_stand)");
+            b.Step(0, -1, false);
             Assert.AreEqual(6 * 48 - 10f, b.Y, "lên bằng tốc độ chạy");
             b.Apply(new CharacterRecord { level = 30 });
             Assert.IsFalse(b.Flying);
@@ -55,11 +56,26 @@ namespace Games.Tests
         public void Jump_button_flies_up_like_the_up_key()
         {
             var b = new PlatformBody(Floor(), 100, 6 * 48) { Flying = true };
-            b.Step(0, 0, true);
-            Assert.AreEqual(6 * 48 - b.RunSpeed, b.Y);
-            float y = b.Y;
-            b.Step(0, 1, true);
-            Assert.AreEqual((MoveState.Stand, y), (b.State, b.Y), "lên + xuống cùng lúc: đứng yên");
+            var feed = new KeyFeed { Down = code => { b.KeyDown(code); return false; }, Up = b.KeyUp };
+            feed.Jump(true);
+            b.Step();
+            Assert.AreEqual((MoveState.Run, 6 * 48f), (b.State, b.Y), "tick bắt đầu bay không đi (fix789c fly_stand)");
+            b.Step();
+            b.Step();
+            Assert.AreEqual(6 * 48 - 2 * b.RunSpeed, b.Y, "nút nhảy = phím 99 (sqla.a(IZ)I 0x10c5d20): e[0] như phím lên");
+            feed.Stick(StickSpec.Down);
+            b.Step();
+            Assert.AreEqual(6 * 48 - b.RunSpeed, b.Y, "r_fly_j_then_d: nhấn 98 xoá e[0] (0x93c3b0), bay xuống dù nút nhảy còn giữ");
+            feed.Stick(0);
+            b.Step();
+            b.Step();
+            Assert.AreEqual((MoveState.Stand, 6 * 48f - b.RunSpeed), (b.State, b.Y), "nhả 98: e[] = 0, đứng giữa trời, không bay lên lại");
+            feed.Jump(false);
+            feed.Stick(StickSpec.Down);
+            b.Step();
+            feed.Jump(true);
+            b.Step();
+            Assert.AreEqual(6 * 48f - 2 * b.RunSpeed, b.Y, "r_fly_d_then_j: nhấn 99 xoá e[1] (0x93c470), bay lên dù cần còn giữ xuống");
         }
 
         [Test]
@@ -91,24 +107,36 @@ namespace Games.Tests
         [Test]
         public void Slash_in_the_air_or_while_landing_is_buffered_for_six_ticks()
         {
+            var probe = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            int land = 0;
+            while (probe.State != MoveState.Land && land++ < 20) probe.Step(0, false);
+
             var b = new PlatformBody(Floor(), 100, 6 * 48 - 40);
-            b.Step(0, false);
-            b.Step(0, false);
+            for (int t = 0; t < land - 3; t++) b.Step(0, false);
             Assert.AreEqual(MoveState.Fall, b.State);
             Assert.IsFalse(b.StartAttack(), "trên không: sqcf.m.a(), không chém ngay");
             Assert.AreEqual(PhysicsSpec.Buffer.AttackTicks, b.AttackBuffer);
-            int guard = 0;
-            while (b.State != MoveState.Land && guard++ < 20) b.Step(0, false);
+            for (int t = 0; t < 3; t++) b.Step(0, false);
             Assert.AreEqual(MoveState.Land, b.State);
             b.Step(0, false);
-            Assert.AreEqual((MoveState.Attack, 0), (b.State, b.AttackElapsed), "hết tick chạm đất thì chém đệm ngay");
+            Assert.AreEqual(MoveState.Stand, b.State, "tick bắt đầu ở 7 không chém: m.b() 0x8daf14 chỉ chém khi tick bắt đầu ở 0/1, 7 → 0 ở 0x8ddcc0");
+            b.Step(0, false);
+            Assert.AreEqual((MoveState.Attack, 0), (b.State, b.AttackElapsed), "tick sau mới chém đệm (a14 0x9424b0), như native batk 21: chạm đất t23, chém t25");
 
-            var land = new PlatformBody(Floor(), 100, 6 * 48 - 40);
-            guard = 0;
-            while (land.State != MoveState.Land && guard++ < 20) land.Step(0, false);
-            Assert.IsFalse(land.StartAttack(), "tick chạm đất (7): không chém ngay");
-            land.Step(0, false);
-            Assert.AreEqual(MoveState.Attack, land.State);
+            var early = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            for (int t = 0; t < land - 4; t++) early.Step(0, false);
+            early.StartAttack();
+            for (int t = 0; t < 6; t++) early.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, early.State, "native batk 20: bấm sớm thêm một tick thì đệm hết đúng tick về đứng, không chém");
+
+            var onLand = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            for (int t = 0; t < land; t++) onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Land, onLand.State);
+            Assert.IsFalse(onLand.StartAttack(), "tick chạm đất (7): không chém ngay");
+            onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, onLand.State);
+            onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Attack, onLand.State);
         }
 
         [Test]
@@ -137,14 +165,16 @@ namespace Games.Tests
         }
 
         [Test]
-        public void After_the_slash_ends_the_same_tick_can_move()
+        public void After_the_slash_ends_the_same_tick_turns_to_run_and_moves_next_tick()
         {
             var b = new PlatformBody(Floor(), 100, 6 * 48);
             b.StartAttack();
             for (int i = 0; i < 8; i++) b.Step(1, false);
             Assert.AreEqual(100f, b.X);
             b.Step(1, false);
-            Assert.AreEqual((MoveState.Run, 100f + b.RunSpeed), (b.State, b.X), "sqlp.a_ trước, vật lý sau trong cùng tick");
+            Assert.AreEqual((MoveState.Run, 100f), (b.State, b.X), "sqlp.a_ trước (4 → 0), vật lý sau: đứng + hướng → chạy, tick đó chưa đi (fix789c run_start_stop)");
+            b.Step(1, false);
+            Assert.AreEqual(100f + b.RunSpeed, b.X);
         }
 
         [Test]
@@ -291,7 +321,7 @@ namespace Games.Tests
                 MobWalker w = view.Entities.Mobs[0].Walker;
                 w.Speed = 0;
                 w.Dir = MobSpec.Walker.DirRight;
-                w.A = (int)box.left - (int)AttackSpec.MobHitRight + 2;
+                w.A = (int)box.left - w.HitShift + 2;
                 w.B = (int)(box.top + box.height) - w.D;
                 int fought = -1;
                 view.FightStarted += i => fought = i;

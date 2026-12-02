@@ -65,6 +65,7 @@ namespace Games.UI.Screens
             public Mob[] mobs = new Mob[0];
             public Mob[] bosses = new Mob[0];
             public Mob[] spawns = new Mob[0];
+            public int[] vortices = new int[0];
         }
 
         [Serializable]

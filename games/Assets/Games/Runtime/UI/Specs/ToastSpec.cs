@@ -13,6 +13,7 @@ namespace Games.UI.Specs
         public const int Font = 16;
         public const float CenterFromBottom = 0.58f;
         public const float StackGap = 6;
+        public const float TopMargin = 146, BottomMargin = 8;
 
         public const float Fade = 0.25f;
         public const float DefaultSeconds = 2f;

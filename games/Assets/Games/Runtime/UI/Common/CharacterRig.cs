@@ -35,6 +35,7 @@ namespace Games.UI
         int[] _table = MotionSpec.Stand;
         bool _loop = true;
         double _startedAt;
+        long _startTick;
         int _step = -1;
         int _drawn = CharacterRigSpec.LayerCount;
         WeaponFxView _fx;
@@ -70,6 +71,8 @@ namespace Games.UI
 
         public RectTransform Root => _root;
 
+        public System.Func<long> TickSource;
+
         public int DrawnLayers
         {
             get => _drawn;
@@ -95,6 +98,7 @@ namespace Games.UI
 
         public void SetAnchor(Vector2 facingLeft, Vector2 facingRight)
         {
+            if (facingLeft == _footLeft && facingRight == _footRight) return;
             _footLeft = facingLeft;
             _footRight = facingRight;
             PlaceCanvas();
@@ -193,6 +197,7 @@ namespace Games.UI
             _table = steps;
             _loop = loop;
             _startedAt = GameClock.UnscaledTimeAsDouble;
+            _startTick = TickSource?.Invoke() ?? 0;
             _step = -1;
             _decor?.Motion(motion);
             Animate();
@@ -228,7 +233,7 @@ namespace Games.UI
         void Animate()
         {
             _decor?.Tick(GameClock.UnscaledTimeAsDouble);
-            int next = CharacterMotion.Step(_table, GameClock.UnscaledTimeAsDouble - _startedAt, _loop);
+            int next = TickSource != null ? StepAtTick(_table, TickSource() - _startTick, _loop) : CharacterMotion.Step(_table, GameClock.UnscaledTimeAsDouble - _startedAt, _loop);
             if (next != _step)
             {
                 _step = next;
@@ -240,6 +245,13 @@ namespace Games.UI
                 int frame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
                 if (frame != _fxFrame) PlaceFx(_step);
             }
+        }
+
+        public static int StepAtTick(int[] table, long ticks, bool loop)
+        {
+            if (table == null || table.Length == 0) return 0;
+            if (ticks < 0) ticks = 0;
+            return table[loop ? (int)(ticks % table.Length) : (int)System.Math.Min(ticks, table.Length - 1)];
         }
 
         void Place(int s)

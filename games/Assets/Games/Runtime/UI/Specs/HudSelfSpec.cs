@@ -90,7 +90,7 @@ namespace Games.UI.Specs
             public const float ViewW = (PaneW - 2 * Inset) * Grid.Shrink, ViewH = (PaneH - 2 * Inset) * Grid.Shrink;
             public const float X = (PaneBatchX + CellBatchX) * Grid.Shrink - BoxX;
             public const float Y = HudStageSpec.Height - (PaneBatchY + CellBatchBottom + Grid.Cell) * Grid.Shrink - BoxY;
-            public static readonly Rect SortButton = new Rect(707.7f, 429, 136.3f, 38);
+            public static readonly Rect SortButton = HudSkillTabSpec.Upgrade;
         }
 
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
@@ -119,25 +119,16 @@ namespace Games.UI.Specs
             };
         }
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
+        // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
         public static class Skills
         {
-            public static readonly Rect Tree = new Rect(277, 74, 253.5f, 348);
+            public const float TreeW = HudSkillTabSpec.ViewW + 2 * Bag.Inset;
+            public static readonly Rect Tree = new Rect(Bag.PaneBatchX * Grid.Shrink - BoxX, HudStageSpec.Height - (Bag.PaneBatchY + Bag.PaneH) * Grid.Shrink - BoxY,
+                TreeW * Grid.Shrink, Bag.PaneH * Grid.Shrink);
             public static readonly Rect Detail = new Rect(537, 98.5f, 308, 323.5f);
             public const float TextSize = 16;
             public static readonly Rect Points = new Rect(536, 76, 200, 20);
             public static readonly Rect Hint = new Rect(540, 240, 302, 22);
-            public static readonly float[] Cols = { 312.7f, 403.8f, 493.8f };
-            public static readonly float[][] Rows = { new[] { 198.6f, 265, 337 }, new[] { 109.7f, 230.8f, 301.9f }, new[] { 198.6f, 265, 337 } };
-            public static readonly Rect[] Links =
-            {
-                new Rect(403.8f - 1.5f, 131, 3, 30),
-                new Rect(312.7f, 159.7f, 181.1f, 3),
-                new Rect(312.7f - 1.5f, 159.7f, 3, 18),
-                new Rect(493.8f - 1.5f, 159.7f, 3, 18),
-                new Rect(403.8f - 1.5f, 159.7f, 3, 49),
-            };
-            public const float LinkW = 3, SlotSize = 44;
         }
     }
 }

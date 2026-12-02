@@ -12,6 +12,9 @@ namespace Games.UI.Screens
         }
 
         public bool TopUpOpen = true;
+
+        // docs/app/hud-windows.md#nút-nạp-ẩn
+        public bool TopUpButton = true;
         public List<TopUpPack> TopUpPacks = new List<TopUpPack>();
         public int TopUpPending;
         public long TopUpDebt;

@@ -69,6 +69,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 - `sqfa.m` là **bảng tra tick → bước** của động tác đang chạy. Lúc đứng, nó chính là bảng tĩnh `sqci.a[0]` = mười số 0 rồi tám số 1: **bước 0 giữ 10 tick (0,40 s), bước 1 giữ 8 tick (0,32 s)**, cả vòng 0,72 s. Quay video màn hình 5 s cho cùng nhịp: 0,40 s và 0,32 s xen kẽ, 13 lần đổi.
 - Các bảng tĩnh khác của `sqci`: `c[0]` = 6 bước × 3 tick (khớp số bước động tác 1, chạy), `b[0]` = 4 bước 2-2-2-3 tick (động tác 2 hoặc 5), `d[0]` 9 số 0, `e[0]` 1 số 0, `f[0]` 5 số 0. Hàng thứ hai của mỗi bảng (`a[1]` = `[1]`, `b[1]` = `b[0]`…) chưa rõ dùng khi nào. Động tác nào dùng bảng nào, ngoài đứng = `a`, chưa đo. [Chưa rõ]
 - Unity: [CharacterMotion.cs](../../games/Assets/Games/Core/Art/CharacterMotion.cs) giữ các bảng và tick 40 ms. Màn tạo nhân vật chạy động tác đứng theo bảng `a`.
+- **Trên bản đồ bước hình đi theo tick của thế giới** (checklist 01 #19): `sqfa.a_` (0xc31af4) tăng `o` trong vòng tick `sqir.e_` (gọi ở 0xf2676c), tối đa 2 tick mỗi khung. Unity: `CharacterRig.TickSource` (nhân vật mình = `PlatformBody.Steps`, người khác = bộ đếm tick của `MapPlayerLayer`); không có `TickSource` (trận, màn tạo nhân vật, cửa sổ) thì vẫn theo giờ thực.
 - Bảng `b` là của **chém**: hình `sqlp.f` (động tác 2) có `sqfa.m` = `sqci.b` (Frida 30/11 đọc bảng của từng hình trên nhân vật bản đồ: `e` = `a` đứng, `U` = `c` chạy, `f` = `b` chém, `V` = {0,0,0}/{1} nhảy, `h` = {0,0}/{1,1}/{2,2} rơi, `g` = sqcq thang {0,0,0}/{1,2,3,1,2,3}). [Đo]
 
 <a id="chém"></a>
@@ -143,10 +144,10 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 Đọc trong code (sqjl.a 0x10054e8 → sqlp.a_ 0x123950c → sqci.a_ → sqci.b 0x957e04 → sqci.a). [Đo]
 
 - Nhân vật trên bản đồ là `com.mh.sqlp` (của mình là `sqlp.G`). Vị trí logic là hitbox `sqlp.m` 25 × 48, góc trên-trái (m.a, m.b); `c2s/1169` gửi m.a, m.b đổi sang đơn vị server (×2/3), nên m.b = mặt đất − 48.
-- Góc trên-trái khung chung: `x = m.a − camX + d(−17 + am)`, `y = m.b − camY + 10 + ai`, với `d(n) = floor(3n/2)`, ai = 48 − 81 = −33, am = −4 khi quay trái, +2 khi quay phải (khung lật), −2 khi ở thang.
-- Vậy khung nằm ở **mặt đất − 71**, cách mép trái hitbox −32 (quay trái) hoặc −23 (quay phải). Đáy khung thân (điểm ảnh 164, vẽ ×0,5 = 82) nằm **dưới mặt đất 11 đơn vị**: chân lún vào nền như trên ảnh chụp. Tên nhân vật vẽ ở mép trái khung + 42 (0x1293764): dự đoán x 553 / 544, video đo 552 / 543. Chi tiết: [Tên và thẻ](#tên-và-thẻ).
+- Góc trên-trái khung chung: `x = m.a − camX + d(−17 + am)`, `y = m.b − camY + 7 + ai`, với `d(n) = floor(3n/2)`, ai = 48 − 81 = −33, am = −4 khi quay trái, +2 khi quay phải (khung lật), −2 ở trạng thái 2, 3, 8 (thang; `sqlp.u()` 0x1249780, giả lập `captures/evidence-fix789b/a5/am.out`). Số cộng thêm do vòng vẽ `sqjl.a(sql,II,sqno)` (0xfffab4) chọn: `sqjp.a(x() == 10 ? 7 : 5)` (so 0x1005df4). Nhân vật dựng bằng `sqlp()` gọi `i(10)` (`sqfk.i` 0xc5f7f8 ghi `z = 10`), `x()` 0xc5f4d0 trả 10, nên số cộng là `sqjp.a(7)` = **+10**. Giả lập lại 02/12 với chính đối tượng nhân vật và `sqfk.i(10)` chạy native: `sqlp.a_(sql, 0, 10)` (`captures/evidence-fix789c/a5/hero_y.out`). Bản sửa vòng 2 ghi +7 (`sqjp.a(5)`) là sai: giả lập khi đó đặt `x()` tay.
+- Vậy khung nằm ở **mặt đất − 71** (−48 + 10 − 33; thân, tên và bóng chat cùng y), cách mép trái hitbox −32 (quay trái), −23 (quay phải) hoặc −29 (thang). Đáy khung 84 × 81 nằm dưới mặt đất 10 đơn vị. Tên nhân vật vẽ ở mép trái khung + 42 (0x1293764): dự đoán x 553 / 544, video đo 552 / 543. Chi tiết: [Tên và thẻ](#tên-và-thẻ).
 - Lớp `sqea`, `sqeb`, `sqed` (con của `com.mh.sqa`) là nhân vật trong **trận đấu**, không phải trên bản đồ; bóng `sqcg` (ảnh 99099, 26 × 4) là bóng trong trận.
-- Unity: `MapView.MapAnchorLeft/Right` = điểm ảnh (89, 142) và (97, 142) của khung, đặt vào gốc là giữa hitbox ở mặt đất.
+- Unity: `MapViewSpec.Anchor.Left/Right` = điểm ảnh (89, 142) và (97, 142) của khung; ở thang `LadderLeft/LadderRight` = (83, 142) và (85, 142) (`MapView.AnchorRig`, cả nhân vật mình và người khác). Gốc là giữa hitbox ở mặt đất. Tên và bóng chat theo cùng neo (`FrameCenterX`, `FrameTopAbove` = 71). Neo x của bóng chat tính nguyên như game (`m.a + 10` / `m.a + 19` / `m.a + 13`): `ChatBubble.AnchorFromLeft(FrameCenterX)` = mép trái hitbox + 10 / 19 / 13, không dùng `Mathf.Round` (làm tròn kiểu ngân hàng, −2,5 → −2).
 
 <a id="nhảy-và-rơi"></a>
 

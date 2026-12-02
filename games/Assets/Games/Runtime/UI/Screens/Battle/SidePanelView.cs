@@ -28,7 +28,7 @@ namespace Games.UI.Screens
                 back.localScale = new Vector3(-1, 1, 1);
                 Bu.At(back, L.FlipCenter, 0);
             }
-            Bu.Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Open.PanelSlice, 0, L.PanelTop, L.Width, L.PanelHeight);
+            Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, L.PanelTop, L.Width, L.PanelHeight);
             Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY, L.TroughW, L.TroughH);
             _hp = Bu.Img(back, "Hp", BattleViewSpec.Side.HpFill, L.HpX, L.HpY, L.HpW, L.HpH);
             _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
@@ -48,6 +48,22 @@ namespace Games.UI.Screens
             Remember(f);
             Move(x, y);
             Present();
+        }
+
+        static Sprite _panel;
+
+        static Image Nine(Transform parent, string name, string key, Vector4 border, float x, float y, float w, float h)
+        {
+            Image img = Bu.Img(parent, name, key, x, y, w, h);
+            Sprite src = Bu.Art != null ? Bu.Art.Get(key) : null;
+            if (src == null) return img;
+            float d = Bu.Art.Density(key);
+            if (_panel == null || _panel.texture != src.texture)
+                _panel = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * d);
+            img.sprite = _panel;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = d / Bu.S;
+            return img;
         }
 
         static Image Bar(Transform back, string name, string trough, string fill, float y)
@@ -106,7 +122,7 @@ namespace Games.UI.Screens
 
         public void Present()
         {
-            int hp = _hpBar.Shown <= 0 ? 0 : Mathf.Max(L.HpMinW, _hpBar.Width(L.HpW));
+            int hp = BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max);
             _hp.rectTransform.sizeDelta = new Vector2(hp, L.HpH) * Bu.S;
             _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
             _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;

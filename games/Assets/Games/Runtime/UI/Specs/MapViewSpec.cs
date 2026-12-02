@@ -13,10 +13,11 @@ namespace Games.UI.Specs
         public const uint SkyFallback = 0x6DBED4;
         public const float SkyBandFrom = 600, SkyBandTrim = 590;
 
-        public const int SettleSteps = 500;
-
         public const float ViewBottomBar = 0;
-        public const float BelowMap = 110;
+        // docs/app/events/06-map-mobs.md#camera
+        public const float BelowMap = 110, BelowMapPortrait = 140;
+        public const float PortraitExtraPer = 60, PortraitExtraHeight = 889, PortraitExtraFrom = 60;
+        public const int PortraitOrientation = 1;
         public const float MapHeightTrim = 0;
 
         public const float FarScaleFrom = 601;
@@ -31,6 +32,7 @@ namespace Games.UI.Specs
         public static class Anchor
         {
             public static readonly Vector2 Left = new Vector2(89, 142), Right = new Vector2(97, 142);
+            public static readonly Vector2 LadderLeft = new Vector2(83, 142), LadderRight = new Vector2(85, 142);
         }
     }
 }

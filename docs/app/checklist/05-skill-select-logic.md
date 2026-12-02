@@ -333,3 +333,156 @@ Remake file:line → giá trị binary, kèm địa chỉ hoặc bằng chứng.
 19. **N1** `OB:58` → khi tắt bùa, kỹ năng người chơi = các kỹ năng đã học (khối người chơi của `s2c/22`), không chỉ kỹ năng gốc.
 
 Còn ❓ sau bước 3: A9, C2, C13, D1, D3, E11, E13, F3, G5, cùng nơi gọi `sqa.a(Z)` / `sqa.a()` (N2) và công thức E2, E6, E7.
+
+## Sửa (bước 4)
+
+Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `games/Assets/Games/`. Test: `Tests/EditMode/SkillSelectTests.cs`
+(17 test mới); cả bộ EditMode 359/359 đạt.
+
+1. **A1, A3, A4, A8** (tab Kỹ năng): `Resources/SkillTree.txt` (tên, mô tả 27 × 20 cấp từ `data/skills.json`), `Core/Skills/SkillTree.cs`
+   (bộ đọc), `Core/Specs/SkillTreeSpec.cs` (bảng theo đuôi mã: cấp NV 2, 10, 32, 10, 32, 60, 10, 32, 60 + 5 mỗi cấp; điểm 1, 2, 3, 2, 3, 4,
+   2, 3, 4, +1 từ cấp 11; học trước −1, 0, 1, 0, 3, 4, 0, 6, 7; nội lực vẫn ở `BattleSkillSpec.CostByIndex`). `SelfWindow.SkillsPage`:
+   icon màu/xám theo cấp, chạm ô → `SkillRules.Detail` (mẫu A4, thêm "Đã đạt cấp tối đa" khi tối đa). Cây = hệ nhân vật; client xin
+   hệ nào vẫn ❓ (A9).
+2. **A5, A6, A7** (nút Nâng cấp): `SkillRules.Check` 1 → 2 (khi chưa học) → 3 → 4 → 5 và `SkillRules.Message` (bốn câu A7, mã 1 không
+   báo). Đủ thì `IWorldDataSource.UpgradeSkill(s, mã)` thay cho `c2s/1191 (mã, 1)`; mock `Dev/MockSkills.Upgrade` tăng cấp và trừ điểm,
+   tab mở lại.
+3. **B2**: `HudState.AutoSkills` = `SkillRules.AutoList(HudState.Skills)` (cấp ≥ 1, theo thứ tự). Bỏ danh sách cứng.
+4. **B3**: `AutoSkill` lưu mã (`AutoPlay.Settings.Skill`), `SkillRules.Toggle` (cùng mã → −1), ô tích theo mã.
+5. **B4**: không có kỹ năng nào thì `AutoSkill = −1` rồi "Chưa học kỹ năng nào." (`AutoWindow`).
+6. **B5**: `SkillRules.Note`: "Đã chọn: tên, cần d/25 thành nội lực." / "Đã chọn: tên." khi số = 0 / câu "Không dùng…" khi −1 hoặc mã
+   không có trong danh sách.
+7. **B6, G1–G4**: `Core/Battle/AutoPlay.cs` + `BattleFlow.PlayAuto`: kỹ năng (cấp ≥ 1, giá ≥ 1, nội lực ≥ giá) → bình (`g && max ≥ 1 &&
+   hp × 100 < max × h` và chưa tự uống; uống xong đặt `PotionTaken` = `sqa.j`) → đổi viên. Ô bình là món đầu có `BattleItem.Potion`.
+   G4 phần `sqi` (thứ tự quân) chưa gỡ, vẫn `MobAi` mặc định.
+8. **C3**: `BattleStart.Kind`; kiểu 9 → toast "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" (`BattleScreen.OpenSkills`).
+9. **C7**: `SkillDialog` dòng thứ ba = mô tả cấp hiện tại (`Fighter.SkillLevels`), regular16 đen.
+10. **C10**: `SkillDialog.Press`: `use` trước, đóng sau, cả khi `use` trả false.
+11. **C14** (cùng mục 102 của 03): `BattleController.Ended` → `BattleScreen.ClosePick` đóng hộp Kỹ năng / Túi đồ khi hết trận.
+12. **Máy chủ giả** (`Dev/OfflineBattle.cs`, `Dev/OfflineBattleSpec.cs`, `Dev/OfflineSkillEffects.cs`; hằng `BattleSkillSpec.Offline` dời
+    sang `OfflineBattleSpec`):
+    - D5/E10: `Cast` giữ `Outcome` của `Settle`, `ExtraTurn = o.ExtraTurn` hoặc cơ hội đi tiếp đọc từ mô tả cấp (1001 "51 %…", 1002
+      "Được đi tiếp"), `Finish(r, side, ExtraTurn)`.
+    - E2: nội lực theo bên: 3 viên → người chơi +8 (NhanVatB), quái +6 (đầu thấp của +6…+18); n viên = n × giá trị / 3 (chỉ n = 3 có mẫu).
+    - E4/E5: `Credit` cộng tim → máu, đào → sức mạnh, âm dương → nội lực cho người dùng (cả kỹ năng lẫn đổi viên).
+    - E6/E7: bỏ 62/29; kỹ năng có chữ "sát thương" trong mô tả gây số ngẫu nhiên trong khoảng mẫu (mình 37–208, quái 55–202), sức
+      mạnh đầy thì × 188/100 (trung vị 1,88) và `Power = 0` sau đòn. Công thức thật ❓.
+    - E8/E9: bảng `OfflineBattleSpec.Destroy.Pattern` (khối 2×2/3×3/4×4/3×4 tính từ mục tiêu sang phải, xuống; 2006 hàng đủ 8 ô, mục
+      tiêu cột 0; 1008 cột; 2000/2008 ngẫu nhiên; 1001 Kiếm lửa; còn lại không phá); số vùng/hàng/ô lấy từ mô tả cấp ("từ a đến b",
+      "phá hủy n"), nên 1000 cấp 1 có 1–2 mục tiêu.
+    - E12: 4001 hồi `HpMax × p %` (p từ mô tả), không sát thương (`dmg = −1`), không phá ô.
+    - F1/F2: quái có 9 mã của cây hệ nó, chọn trong các mã đủ nội lực theo trọng số theo đuôi mã 343, 10, 0, 5, 0, 1, 8, 1, 1 (cột quái của
+      bảng 1 595 trận, [05-battle](../events/05-battle.md#s2c-20)); cấp kỹ năng quái tạm 1. Khi nào quái dùng: vẫn `MobAi.WantsSkill` (F3 ❓).
+    - N1: tắt bùa thì kỹ năng người chơi = 9 ô của cây, ô chưa học −1, cấp từ `MockSkills.Current`. Bùa thử nghiệm vẫn bật mặc định
+      (27 kỹ năng, cấp ≥ 1).
+
+Không sửa (thiếu bằng chứng): công thức sát thương kỹ năng (E6), công thức nội lực theo chỉ số (E2), thời hạn bùa 1002/2001/2002/2004 và
+tác dụng chỉ số của chúng, 4002 (trừ năng lượng), hút máu 1005/2005/4005, mục tiêu của 1008 (hàng 0 là giả định của bảng, chưa có gói),
+hướng "3x4" của 2007, cấp kỹ năng quái, luật "trạng thái 15 ẩn hộp khi `sqmb.g == 1`", luật chọn bình `sqa.a(Array)`, ai đặt lại
+`sqa.j`, `sqi` của G4, vị trí/màu chữ của tab Kỹ năng (chi tiết ở [battle-skills](../battle-skills.md#tab-kỹ-năng-còn-mở)).
+
+Giá trị cần xem lại: sát thương 1000 của quái trong checklist (55–202, `cllt.db` 921 trận) khác mẫu cũ Q4 Kẻ Gây Rối (34–39) và B1
+(29, kỹ năng 2000) trong [05-battle](../events/05-battle.md#s2c-20); remake theo checklist.
+
+Mock: `selfskill`, `selfskill-pick`, `selfskill-upgrade`, `selfskill-points`, `selfskill-need`, `autoskill`, `autoskill-none`,
+`dialogskill` (`Editor/UiMock.SkillTab.cs`).
+
+
+<a id="sửa-sau-xác-minh-hai-bên"></a>
+
+## Sửa sau xác minh hai bên
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify-01-02-03-05.md` (cây chính, chưa commit). Test: `Tests/EditMode/VerifyFix0105Tests.cs`, `SkillSelectTests`.
+
+- **G3**: `BattleFlow.Begin` đặt `AutoPlay.Settings.PotionTaken = false` (như `com.mh.a.sqa.a(Z)` 0x19ac9b4 / `sqa.a()`); trong một trận đã tự
+  uống thì không uống nữa.
+- **A5**: `IWorldDataSource.UpgradeSkill(s, mã, số)`; tab Kỹ năng truyền `SkillTreeSpec.Check.UpgradeCount` = 1, đủ hai số của
+  `c2s/1191 [i32 mã][i32 1]`. [12-skills-items](../events/12-skills-items.md#c2s-1191)
+- **B5**: chọn câu theo giá thô: `mana ≥ 1` thì có ", cần mana/25 thành nội lực." (giá 10 → "cần 0").
+- **N1**: nhánh `learned == null` của `OfflineBattle` trả 9 ô (ô 0 = mã gốc cấp `Learned.Fallback` 1, còn lại −1).
+- <a id="e2-e5-nội-lực-theo-chuỗi"></a>**E2, E4/E5**: `Rules.Settle` ghi từng chuỗi (`Outcome.Runs`, `InRuns`) và viên bị kỹ năng phá
+  (`BySkill`). `OfflineBattle.Gains`: nội lực mỗi chuỗi âm dương 3 → X (mình 8, quái 6), 4 → round(5X/3), ≥ 5 → 3X; mỗi viên bị kỹ năng
+  phá tính như một chuỗi 3 (âm dương X, tim 3 × hồi, đào 3 × sức mạnh); viên vỡ lan (không thuộc chuỗi) tính round(n·X/3) như trước.
+  `OfflineBattleSpec.Mana.FourRunNum/LongRun/LongRunFactor`.
+- <a id="e6-e7-sát-thương-kỹ-năng-n-76"></a>**E6, E7**: `SkillDamage.PlayerMax` 208 → 405 (1000, sức mạnh chưa đầy); `FullPowerPercent`
+  188 → 167: tỉ lệ đòn sức mạnh đầy / chưa đầy n = 76 trong `app/cllt.db` (trung vị 1,63; Codex chỉ xác nhận không phải 188, không
+  chứng minh được hằng); về 0 sau đòn giữ.
+- **E8/E9**: khối không trùng mục tiêu (rút lại khi trùng, khối vẫn được chồng nhau).
+- <a id="f2-quái-chọn-kỹ-năng"></a>**F2**: `MobSkills.Weights` = (1, 1, 0, 1, 0, 0, 1, 0, 0): chọn đều trong các ô 0, 1, 3, 6 đủ nội lực
+  (mana 50–74: 6/7/4/6 lần); ô 2, 4, 5, 7, 8 chưa thấy quái dùng nên trọng số 0.
+- Chờ Codex: A4.
+
+<a id="sửa-sau-xác-minh-lần-2"></a>
+
+## Sửa sau xác minh lần 2
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify2-01-02-03-05.md`. Test: `Tests/EditMode/VerifyFixV2Tests.cs`, `SkillSelectTests`,
+`VerifyFix0105Tests`. Các mục E2/E4–E7 ở mục "Sửa sau xác minh hai bên" phía trên được thay bằng mục này.
+
+- **A4 "+ Phải học"**: `SkillRules.Detail` chỉ thêm dòng khi chưa học: `if (now == null && pre >= 0)` (`sqm.a2` 0x275138c: khối cấp < 1
+  `cmp [x29−0x60], 1; b.lt` 0x2752130, chỗ thêm duy nhất 0x275ba28; giả lập `settle/a4_emu.txt`: cấp 0 có, cấp 1/2/4 không). Codex hai lần
+  cho ✅, giả lập phân xử.
+- <a id="a5-phán-quyết-hộp-chờ"></a>**A5 hộp chờ: giữ `SkillWait`** (phân xử 01/12, giả lập `scratchpad/fixv2/t_z2.py`, `t_jk.py`,
+  `t_jl2.py` và `scratchpad/a09/t_w.py`, `t_a5.py`). Lượt 2 (Claude C, Codex r3) ghi "không có hộp chờ"; khu 09 bước 3 ghi có. Hai bên nói
+  về **cùng một hàm**: `sqik.a()` = `sqik.a5` trong bảng r2, 0x2cedd68. Đường đầy đủ:
+  1. Nút Nâng cấp dùng chung → `sqca.w()` (0x2a26678): giả lập `I` = 0, 1 → `sqca.x()` (sắp xếp); `I` = 2 → `sqik.a()`.
+  2. `sqik.a()` (0x2cedd68): `sqom.a(cây, đã học, ô, cấp nhân vật, điểm)`; trả 0 → `com.f.sqa.q().z()` rồi `sqnh.e(mã, 1)`; trả ≠ 0
+     → không gọi cả hai (toast lỗi).
+  3. `com.f.sqa.z()` (0x24c71e0): `sqla.b().d()` (Stage) → `com.g.e.sqjk.a(Stage)` (0x2db47a4).
+  4. `sqjk.a(Stage)`: `new com.g.e.sqjl(stage)` → `com.d.sqar.b(Runnable)` (đưa sang luồng giao diện).
+  5. `sqjl.run()` (0x2da86b4): lấy hộp `sqjk` (`sqjk.d()` / `e()`), `sqjk.a("Vui lòng chờ...")`, `sqjk.show(stage)` (0x2dae314).
+  6. `sqnh.e(mã, 1)` (0x161f7d0) dựng `c2s/1191 [i32 mã][i32 1]`, `i(gói)`, `c(true)` = `notifyAll`.
+  Vậy có hộp modal "Vui lòng chờ..." trước khi gửi. Lượt 2 đọc `z()` là tiếng bấm, Codex thấy chuỗi ở `sqjl` mà không nối `sqjl` với
+  `z()`. Remake giữ `SkillWait.Open` trong `SelfWindow.Upgrade` (không sửa `SelfWindow.cs`).
+- **G3 cờ bình**: giữ xoá ở `BattleFlow.Begin` (`sqpv.k22` → `sqa.a(Z)`); thêm `AutoPlay.Clear()` khi rời màn trận (`BattleScreen.OnHide`,
+  như `sqmb.v21` 0x1313d64 → `sqa.a()`) và trong `MapAutoFarm.Reset()` (`com.mh.a.sqb.reset()` 0x19bd0a8 → `sqa.a()`); `SetAuto(false)`
+  và `MapAutoFarm.Stop()` (`sqb.j`) không xoá. `BattleFlow.PlayAuto` đặt `PotionTaken` ngay khi `PotionSlot` ≥ 0, trước `TryItem`
+  (`sqa.g()` 0x19b1ad0 trong `sqma.q14`).
+- **E2 nội lực**: `OfflineBattleSpec.Mana.Player` = 7,7, `Mob` = 6,4 (số thực, khớp X ∈ [7,69; 7,75) của mình và 3/4/(3,3) = 6/11/13
+  của quái); `OfflineBattle.Gains` cộng đơn vị chuỗi của cả nước rồi làm tròn **một lần**:
+  `round(X·(n₃ + 5/3·n₄ + 3·n₅₊) + X·rời/3 + X·viênKỹNăng)` (`Units`, `RunUnits`). X = 7,7: 3 → 8, 4 → 13, (3, 3) → 15, 5 → 23,
+  (3, 4) → 21, rời 1–4 → 3/5/8/10.
+- **E4/E5 tim và đào**: cùng cách nhân, cơ số 3·`HeartHeal` và 3·`PeachPower` (đào chuỗi 4 = 25 với cơ số 15).
+- **E6/E7 sát thương kỹ năng**: `OfflineBattle.SkillHit` = `W·(3 + số kiếm bị phá)·(sức mạnh đầy ? 2 : 1) + K`; W = `PlayerSword` /
+  `MobSword` (sát thương một kiếm của mock), số kiếm bị phá = `Outcome.SkillCount(Sword)`, K = "gây N sát thương" trong mô tả kỹ năng ở
+  cấp đó (`OfflineSkillEffects.FlatDamage`, `Text.FlatDamage`; từ `SkillTree.txt`, cùng số với `data/skills.json`: 1000 cấp 1 = 11,
+  cấp 6 = 51). Bỏ rút đều 37–405 / 55–202 và `FullPowerPercent` 167. Sức mạnh về 0 sau kỹ năng gây sát thương (giữ).
+- `OfflineBattleSpec.TestBuff.On` giữ bật.
+
+## Sửa sau xác minh lần 3
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify3-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify3-0105/`).
+Giả lập lại trước khi sửa: `captures/evidence-fixv3/s/` (kịch bản và `.out`), trace JNI `captures/evidence-fixv3/jo/`. Test:
+`Tests/EditMode/VerifyFixV3Tests.cs`; EditMode 500/500 (trước 491), `captures/evidence-fixv3/editmode-r3.xml`.
+
+- **E2, E4, E5 lượng mỗi chuỗi**: không có nguồn từ máy chủ cho các lượng này, nên **giữ hằng của mock** (`OfflineBattleSpec.Mana.Player`
+  7,7, `Mob` 6,4, `HeartHeal` 2, `PeachPower` 5) và ghi là luật chỉ của mock. Lý do:
+  - `s2c/22` (dựng trận) mỗi bên chỉ có cấp, HP / HP tối đa, nội lực 0/100, sức mạnh 0/100, hai chuỗi và 9 mã kỹ năng
+    ([05-battle](../events/05-battle.md#s2c22)); không có trường lượng mỗi chuỗi.
+  - `s2c/19` (kết quả nước) gửi giá trị **sau** nước của từng bên: `{tên; sát thương; b; hp; stat1; stat2}` (−1 = không đổi). 921 trận
+    trong `app/cllt.db` khớp khi coi hp, stat1 (nội lực), stat2 (sức mạnh) là giá trị tuyệt đối. Client chỉ hiện số máy chủ gửi, không tính
+    lượng cộng; remake đọc đúng các trường này qua `UnitChange.Hp/Mana/Power` của `IBattleSource`.
+  - Vậy lượng mỗi chuỗi là luật của máy chủ (`game-server`), không phải của client. Số đo theo từng quái (cùng cách khớp "làm tròn một lần"):
+    `captures/evidence-fixv3/s/permob.out`. Mỗi mã quái cho một khoảng nhất quán, ví dụ mob80–84: nội lực 6, tim 29; mob1115xx: 16 / 36;
+    mob1326xx: ≈ 7,1–7,25 / 57; mob15x: ≈ 8 / 65. Người chơi không nhất quán trong một nhân vật (đổi theo cấp và trang bị). Remake mock gọi quái
+    là `"mob" + chỉ số`, không mang mã quái thật, nên chưa tra được bảng này. Để dành cho luật máy chủ.
+- `OfflineBattleSpec.TestBuff` giữ nguyên.
+
+<a id="sửa-sau-xác-minh-lần-4"></a>
+
+## Sửa sau xác minh lần 4
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify4-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify4-0105/`).
+
+- **05-G3, đặt lại phiên khi đăng xuất.**
+  - Xác nhận lại (`captures/evidence-fix789b/v4/`). Trace `com.f.sqa.v()` 0x24c0e8c (`fsqa_v.trace`) gọi `com.mh.a.sqb.reset()` ở 0x24c25c4,
+    giữa chuỗi đặt lại của phiên.
+  - `sb_reset.py` chạy lại (`sb_reset.out`): `sqb.reset` 0x19bd0a8 gọi `sqb.j()`, `sqa.a()` (`g = i = j = o = 0`) và `sqf.clear()`.
+  - Remake: `Core/Battle/MapAutoFarm.cs:36` `Reset(nowMs)` = `Stop(nowMs)` (như `sqb.j`: nhả phím, dừng đi đường, bỏ quái đích) rồi
+    `AutoPlay.Clear()` (cờ đã uống bình `j`). `Runtime/App/GameApp.cs:68` gọi nó trong `Logout()`, đường duy nhất về màn đăng nhập
+    từ trong phiên (Splash và nút Quay lại của màn đăng ký đi trước khi có phiên).
+  - Cờ tự đánh `g`, cờ dừng `i` và `o` không có bản toàn cục trong remake: `BattleFlow.Auto` và `AutoStopped` sống theo từng trận, trận
+    đóng khi rời màn.
+  - `sqf` (giờ Bùa Tự Động, `com.mh.a.sqf`) remake chưa có, nên không có gì để làm rỗng. Bật hay tắt tự đánh không xoá cờ bình.
+  - Test: `Fix789bTests.Session_reset_stops_map_auto_and_clears_the_potion_flag`, `Logout_runs_the_session_reset`;
+    `VerifyFixV2Tests.Potion_flag_clears_on_leave_and_on_auto_farm_reset` gọi `Reset(0)`.

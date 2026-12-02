@@ -17,7 +17,16 @@ namespace Games.Core.Specs
         public const int NoMoveWait = 20;
 
         public const int HintMs = 10000;
+        public static readonly int[] NoBannerKinds = { 1, 9 };
         public const int DefaultTurnSeconds = 30;
+
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public static class AutoStop
+        {
+            public const int First = 2, Second = 2;
+            public const int NoTarget = -1, Idle = 0;
+            public const int HeldKey = 95;
+        }
 
         // docs/app/battle-screen.md#lượt-của-đối-thủ
         public static class Mob

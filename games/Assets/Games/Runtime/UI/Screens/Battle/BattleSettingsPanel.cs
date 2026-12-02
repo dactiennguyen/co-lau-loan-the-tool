@@ -122,7 +122,7 @@ namespace Games.UI.Screens
             SliderDrag drag = hit.gameObject.AddComponent<SliderDrag>();
             drag.Moved = t =>
             {
-                v = Mathf.Clamp(min + Mathf.RoundToInt((max - min) * t / SetSpec.Slider.Step) * SetSpec.Slider.Step, min, max);
+                v = BattleGeometry.SliderValue(min, max, t);
                 set(v);
                 Show();
             };

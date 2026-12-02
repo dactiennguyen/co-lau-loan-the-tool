@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.Battle;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -106,6 +107,12 @@ namespace Games
             else Show<CharacterCreateScreen>();
         }
 
+        internal static void EndSession(long nowMs)
+        {
+            MapAutoFarm.Reset(nowMs);
+            ResultDialogView.CloseShown();
+        }
+
         public void Logout()
         {
             // Server giữ đăng nhập theo kết nối: đóng để server lưu và đưa nhân vật ra khỏi bản đồ.
@@ -120,6 +127,7 @@ namespace Games
         void BackToLogin(string notice)
         {
             _notice = notice;
+            EndSession(GameClock.UtcNowMs);
             Session = null;
             Character = null;
             Services.World?.Reset();

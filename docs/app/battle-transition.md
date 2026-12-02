@@ -8,8 +8,10 @@ cũ của trang này: phần hộp đối đầu và lấp lánh chạy thẳng 
 `draw2.py` (vẽ `sqdm.b`), `h3.py` (cập nhật `sqdm.h`), `eo.py` (`sqeo` từng tick), `kfe.py`, `kfb1.py`, `kfd.py`, `cig.py`, `sqja.py`.
 
 Thời gian tính bằng tick 40 ms (`com.mh.sqes`, [battle-screen](battle-screen.md#máy-trạng-thái-sqnc)). Toạ độ là đơn vị stage kiểu
-J2ME, y hướng xuống, gốc trên-trái. Stage cao 500, rộng `W = 500 × rộng màn / cao màn` (`sqfr.e`, `sqfr.f`; 1068 trên máy 2400 × 1080,
-984 với cửa sổ Game 722 × 367 của Editor: 500 × 722 / 367 = 983,6, remake làm tròn trong `Bu.StageSize`). Mọi vị trí của hộp đối đầu tính từ `W` và `H` = 500 theo công thức dưới, không có toạ độ cố
+J2ME, y hướng xuống, gốc trên-trái. Stage theo [cỡ stage](hud-windows.md#cỡ-stage): cao 500 và rộng ⌊500 × rộng màn / cao màn⌋ khi màn
+rộng hơn 960 : 500 (`sqfr.e`, `sqfr.f`; 1068 trên máy 2400 × 1080, 983 với cửa sổ Game 722 × 367 của Editor: `sqo.a6` chia nguyên
+⌊500 × 722 / 367⌋ (0x25b9120–0x25b9124)), còn màn hẹp hơn thì rộng 960, cao ⌊960 × cao / rộng⌋ (1920 × 1080 → 960 × 540). `Bu.StageSize`
+cũng chia nguyên. Mọi vị trí của hộp đối đầu tính từ `W` và `H` theo công thức dưới, không có toạ độ cố
 định.
 
 Nhãn: **[giả lập]** chạy hàm native bằng unicorn và đọc đối số lời gọi; **[bin-Java]** mã Java còn trong jadx; **[bin-native]** đọc mã
@@ -34,7 +36,7 @@ arm64 (địa chỉ kèm theo); **[gói]** theo `docs/app/events/`.
 | Lấp lánh | ô `min(2, (tick+1)/2)` mãi mãi, một hạt | 1 hạt ô 0 → 1 → 2, rồi **8 hạt toả ra** 5 đơn vị mỗi 2 tick, ô 2 → 1 → 0, **tắt sau 9 tick** [giả lập 0xbc805c, 0xbca16c] | `VsSpark` |
 | Đổi sang màn trận | cùng tick hộp đóng | hộp đóng ở tick N (`sqiq.d(2)`), màn đổi ở tick N + 1 (`sqiq.e_` thấy `t`) | trễ 1 tick |
 | Âm thanh | `atk_hit` rồi `atk_vs` cùng tick | như vậy (`sqir.a28` rồi `new sqeo()` trong `sqir.a27`) | giữ |
-| HUD | ẩn cả HUD | `sqlf.p.setVisible(false)` (0xf565dc): nhóm chứa nhiệm vụ `sqeb`, cụm góc phải `sqfq`, chat `sqba`, `sqag`, `sqci` (`sqlf.create` 0x1123b38) | giữ |
+| HUD | ẩn cả HUD | `sqlf.p.setVisible(false)` (0xf565dc): nhóm chứa nhiệm vụ `sqeb`, cụm góc phải `sqfq`, chat `sqba`, `sqag`, `sqci` (`sqlf.create` 0x1123b38). Khung nhân vật, dòng 18+, thẻ mục tiêu vẽ trong `sqir.a(sql,II)` (0xed3e9c) theo `sqfe.a`/`sqfe.b`/`sqlp.G`, không xét trạng thái đánh; dòng FPS `sqdo` là con thẳng của stage | 01/12: `WorldHud.SetPlayVisible(false)` chỉ ẩn nhóm đó; khung nhân vật, 18+, thẻ mục tiêu, FPS còn hiện |
 | Camera | đi theo nhân vật | không có lời gọi camera nào trong `sqir.a27/a28`, `sqdm`; `sqir.e_` vẫn theo nhân vật đứng yên | giữ |
 
 ## Dòng thời gian (quái thường, bấm nút chém)
@@ -161,7 +163,7 @@ dựng `c = rộng/3`, `d = cao`, phát `atk_vs` [bin-Java]. `sqdm` đặt tâm 
 ## Màn bản đồ trong lúc chờ
 
 - Cảnh bản đồ vẫn là màn hiện tại và vẫn cập nhật, vẽ; hộp vẽ đè qua lớp hộp thoại `sqaf` (`sqla.c()`).
-- HUD (`sqlf.p`) ẩn từ tick trúng nên không bấm được nút nào. `sqdm.d(int, int)` (0xa7a18c, 368 byte) không làm gì [bin-native].
+- HUD (`sqlf.p`) ẩn từ tick trúng nên không bấm được nút nào. Khung nhân vật, dòng 18+, thẻ mục tiêu và dòng FPS vẫn hiện ([hud-windows](hud-windows.md#hud-bản-đồ-sửa-bước-4)). `sqdm.d(int, int)` (0xa7a18c, 368 byte) không làm gì [bin-native].
 - <a id="quái-khi-trúng"></a>**Quái khi trúng**: chỉ con `sqir.S` đứng yên và chạy động tác 1 của tấm bản đồ (`sqfa.b_(1)`, `g(0)`
   [giả lập]); không lật, không nháy, không rung. Các con khác đi như thường. Nhãn tên và dấu chọn vẫn vẽ (`sqkf.a_` 0x104e4a0).
 - Nhân vật chém hết 9 tick rồi đứng (`sqlp.a_()` case 4, 0x123d4d4).
@@ -218,4 +220,3 @@ dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD.
 | IQ của 18 loại quái chưa bắt `s2c/43` (M2: Kẻ Quấy Phá, Cua Càng, Cóc Xanh, Sói Xám; M5: Hổ Vằn, Báo Đốm, Tiểu Yêu Dê, Heo Tím; M6 Mãnh Hổ; M10 Heo Lửa, Thỏ Xanh…) | `kh.e` đã đọc từ `s2c/43` (xem trên); các loại này chỉ có trong `data/maps.json`, không có gói | bắt `s2c/43` ở các map đó rồi `npm run export:entities` |
 | `z3` ở `sqir.e_` lấy từ đâu | `z` của `a(sqkf, Z)` là kết quả `b()Z` (0xf33410) của một đối tượng chưa rõ lớp (lớp nạp ở 0xf32e04); gói `c2s/15` đo ở 1.1.1 có cờ 1 khi bấm nút, cùng thanh ghi `w7` (0xf579dc) | đọc ngăn xếp toán hạng quanh 0xf32d84…0xf33410 |
 | Cánh khi chém so với video | Nhân vật trên video có mảnh hồng sau lưng mà repo không có tấm cánh nào màu hồng (chỉ 130000 xanh, 130100 dơi), nên chỉ so được dáng người và vệt kiếm (`slash-vs-video.png`: bước 0/1/2/3 khớp khung video 020–023) | biết mã cánh của nhân vật thử rồi mock lại |
-| Dòng FPS có nằm trong `sqlf.p` không | `sqlf.create` thêm `p`, `v` và hai actor khác (0x112d0c8, 0x112d4c8) thẳng vào gốc `h`; lớp chưa giải | `trace.sh` lớp `cclasses[144]`, `[160]` |

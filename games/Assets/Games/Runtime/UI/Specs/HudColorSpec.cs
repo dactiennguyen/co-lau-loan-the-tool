@@ -13,9 +13,6 @@ namespace Games.UI.Specs
         public const uint SliderMark = 0x5A6A80;
         public const uint SegmentSelected = 0x3A2400;
 
-        public const uint SkillLink = 0xE8B04A;
-        public const uint SkillSlot = 0x22305E;
-
         public const uint MailDivider = 0x9FB8D8;
         public const uint LuckyCard = 0xDCC6F2;
         public const uint BossTopRow = 0xF4C9CC;

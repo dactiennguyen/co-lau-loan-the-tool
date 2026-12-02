@@ -26,7 +26,7 @@ namespace Games.EditorTools
                 canvas.worldCamera = camera;
                 canvas.planeDistance = 5;
                 scaler.enabled = false;
-                canvas.scaleFactor = height / 600f;
+                canvas.scaleFactor = height / (Games.UI.StageSize.Of(width, height).h * Games.UI.Specs.HudStageSpec.Scale);
                 await Task.Delay(150);
                 Canvas.ForceUpdateCanvases();
                 camera.Render();

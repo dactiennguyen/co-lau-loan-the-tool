@@ -13,7 +13,7 @@ namespace Games.UI.Screens
     public sealed partial class WorldScreen : UiScreen
     {
         int _stickSector = -1;
-        bool _stickUp;
+        readonly KeyFeed _keys = new KeyFeed();
 
         RectTransform _viewport;
         Text _waiting;
@@ -34,9 +34,13 @@ namespace Games.UI.Screens
         {
             _viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
 
+            _keys.Down = PressKey;
+            _keys.Up = code => _view?.KeyUp(code);
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
             _hud = new WorldHud(hudRoot, App);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
+            _hud.MapTap += p => _view?.Tap(p);
+            _hud.ChatSent += text => _view?.Say(MapView.HeroSpeaker, text);
             _hud.AppearanceChanged += () =>
             {
                 if (_view != null && App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
@@ -92,7 +96,9 @@ namespace Games.UI.Screens
             foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs);
+            if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
             _view.FightStarted += OnFight;
+            HookMapEvents();
             if (_remote != null)
             {
                 RemoteWorld remote = _remote;
@@ -132,11 +138,12 @@ namespace Games.UI.Screens
             AttachCharacter(null);
             AttachPlayers(null);
             AttachWelfare(null);
+            ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
-            t.Remove(TickPhase.Hero, StepHero);
-            t.Remove(TickPhase.Mobs, StepMobs);
+            t.Remove(TickPhase.Step, StepHero);
+            t.Remove(TickPhase.Mobs, PollChat);
             t.Remove(TickPhase.Fx, Present);
         }
 
@@ -144,51 +151,40 @@ namespace Games.UI.Screens
         {
             GameTicker t = GameTicker.Main;
             t.Add(TickPhase.Input, LatchInput);
-            t.Add(TickPhase.Hero, StepHero);
-            t.Add(TickPhase.Mobs, StepMobs);
+            t.Add(TickPhase.Step, StepHero);
+            t.Add(TickPhase.Mobs, PollChat);
             t.Add(TickPhase.Fx, Present);
         }
 
-        int _moveDir, _moveVertical;
-        bool _moveJump, _moveUpHeld;
-
+        // docs/app/events/06-map-mobs.md#phím-ảo
         void LatchInput()
         {
             if (_view == null || _free) return;
             bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
-            if (_keysClearedAt >= 0 && _stickSector != _keysClearedAt) _keysClearedAt = -1;
-            int keys = _keysClearedAt >= 0 ? 0 : StickSectors.Keys(_stickSector);
-            _moveDir = (keys & StickSpec.Right) != 0 ? 1 : (keys & StickSpec.Left) != 0 ? -1 : 0;
-            bool up = (keys & StickSpec.Up) != 0;
-            _moveVertical = up ? -1 : (keys & StickSpec.Down) != 0 ? 1 : 0;
-            _moveJump = !busy && (GameInput.Pressed(GameAction.Jump) || (up && !_stickUp));
-            _stickUp = up;
-            _moveUpHeld = !busy && (up || GameInput.Held(GameAction.Jump) && _keysClearedAt < 0);
+            if (_keys.Stick(StickSectors.Keys(_stickSector))) return;
+            bool held = !busy && GameInput.Held(GameAction.Jump);
+            if (!busy && GameInput.Pressed(GameAction.Jump) && !held && _keys.Jump(true)) return;
+            if (_keys.Jump(held)) return;
             if (!busy && GameInput.Pressed(GameAction.Attack)) _view.Attack();
-            ClearHeldKeys();
         }
 
-        int _keysClearedAt = -1;
-        long _keysCleared;
-
-        void ClearHeldKeys()
+        bool PressKey(int code)
         {
-            if (_view?.Body == null || _view.Body.KeysCleared == _keysCleared) return;
-            _keysCleared = _view.Body.KeysCleared;
-            _keysClearedAt = _stickSector;
-            _moveDir = _moveVertical = 0;
-            _moveJump = _moveUpHeld = false;
+            if (_view == null) return false;
+            _view.KeyPressed(code);
+            if (_view.GateKey(code)) return true;
+            _view.KeyDown(code);
+            return false;
         }
 
         void StepHero()
         {
             if (_view == null || _free) return;
-            _view.Move(GameTicker.Main.Delta, _moveDir, _moveVertical, _moveJump, _moveUpHeld);
+            _view.StepHero();
             if (_remote != null && _view.Body != null)
                 _remote.ReportMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
-            ClearHeldKeys();
         }
 
         // Chế độ Online (bước 2 của docs/remake/client-server-plan.md): nghe gói bản đồ khi màn đang hiện.
@@ -432,8 +428,6 @@ namespace Games.UI.Screens
             ApplyZone();
             if (_view != null) _hud.Refresh();
         }
-
-        void StepMobs() => _view?.Entities?.Update(GameTicker.Main.Tick);
 
         void Present()
         {

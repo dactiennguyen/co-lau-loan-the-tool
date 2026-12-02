@@ -19,11 +19,13 @@ namespace Games.UI.Screens
 
         /// <summary>Gửi một tin: trả câu lỗi (giữ chữ đã gõ, báo bằng toast) hay "" khi đã gửi (xoá ô nhập).</summary>
         public Func<string, string> Send;
+        public GameObject Root { get; }
 
         public HudChat(RectTransform parent)
         {
             _toastHost = parent;
             RectTransform root = UiKit.Stretch(UiKit.Node("Chat", parent));
+            Root = root.gameObject;
 
             Image outside = UiKit.Image("Outside", root, new Color(0, 0, 0, 0));
             UiKit.Stretch(outside.rectTransform);
@@ -77,6 +79,7 @@ namespace Games.UI.Screens
 
             Image open = Hu.Img(root, "ChatButton", Spec.Button, Spec.ButtonRect, Edge.BL);
             Hu.Click(open, Open);
+            open.gameObject.AddComponent<HudLiveX>().x = HudLogic.ChatButtonX;
             _button = open.gameObject;
             _panel.SetActive(false);
         }

@@ -37,7 +37,7 @@ namespace Games.Tests
             var steps = new List<int> { b.AttackStep };
             for (int i = 0; i < 8; i++)
             {
-                b.Step(1, 0, true);
+                b.Step(1, 0, false);
                 Assert.AreEqual(MoveState.Attack, b.State, "tick " + i);
                 steps.Add(b.AttackStep);
             }
@@ -85,18 +85,20 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Auto_select_matches_the_frida_boundaries()
+        public void Auto_select_picks_and_keeps_inside_the_same_box()
         {
-            MobWalker pig = Mob(2750, 419);
+            MobWalker pig = Mob(2771, 432);
             var mobs = new List<MobWalker> { pig };
-            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "A − m.a = 60: chưa chọn");
-            pig.A = 2744;
-            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "54: chọn");
-            pig.A = 2786;
-            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, 0), "96: còn giữ");
-            pig.A = 2792;
-            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, 0), "102: bỏ");
-            pig.A = 2700; pig.B = 432 + 31;
+            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "A − m.a = 81: chưa chọn");
+            pig.A = 2770;
+            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "80: chọn (sqlp.o, tính cả mép)");
+            pig.A = 2610;
+            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, 0), "−80: còn giữ");
+            pig.A = 2609;
+            Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, 0), "−81: bỏ, không có ngưỡng bỏ riêng");
+            pig.A = 2700; pig.B = 432 + 30;
+            Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "lệch dọc 30: chọn");
+            pig.B = 432 - 31;
             Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "lệch dọc quá 30 (m.b ± 0x1e)");
             var two = new List<MobWalker> { Mob(2740, 432), Mob(2700, 440) };
             Assert.AreEqual(1, MapAttack.AutoSelect(2690, 432, two, -1), "gần nhất theo max(|dx|, |dy|)");

@@ -19,8 +19,9 @@ namespace Games.UI.Screens
         int _state = -1;
         bool _facingRight, _wings;
         CharacterLook _look;
+        Vector2 _prev, _cur;
 
-        public PlayerView(RectTransform parent, RectTransform petParent, MapPlayer p, MapLayout layout, CharacterOptionSet options, float unit)
+        public PlayerView(RectTransform parent, RectTransform petParent, MapPlayer p, MapLayout layout, CharacterOptionSet options, float unit, System.Func<long> ticks = null)
         {
             Id = p.Id;
             _unit = unit;
@@ -29,18 +30,19 @@ namespace Games.UI.Screens
             _stage.sizeDelta = Vector2.zero;
             CharacterSheets sheets = CharacterSheets.Load();
             CharacterRecord look = p.Look ?? new CharacterRecord();
-            _wings = look.wing != 0;
+            _wings = look.wing != WingSpec.None;
             if (sheets != null)
             {
-                _rig = new CharacterRig(_stage, sheets, MapViewSpec.PictureScale * unit) { FacingRight = p.FacingRight };
+                _rig = new CharacterRig(_stage, sheets, MapViewSpec.PictureScale * unit) { FacingRight = p.FacingRight, TickSource = ticks };
                 _rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
                 CharacterLook l = _look = CharacterRig.Look(look, options);
                 _rig.Show(l, options.Get(CharacterOptionSet.HairColor, look.appearance.hairTint), options.Get(CharacterOptionSet.Skin, look.appearance.skin), HudPrefs.OtherWeaponFx);
                 _rig.ShowLabel(look.name, false, look.clan);
             }
-            _track.Push(new PlayerMove { Id = p.Id, X = p.X, Y = p.Y, State = p.State, FacingRight = p.FacingRight, TimeMs = long.MinValue / 2 });
-            float feetX = MapPlayer.FeetX(p.X), feetY = MapPlayer.FeetY(p.Y);
-            Place(feetX, feetY);
+            PlayerMove first = PlayerTrack.ToClient(new PlayerMove { Id = p.Id, X = p.X, Y = p.Y, State = p.State, FacingRight = p.FacingRight, TimeMs = long.MinValue / 2 });
+            _track.Push(first);
+            Feet = _prev = _cur = new Vector2(MapPlayer.FeetX(first.X), MapPlayer.FeetY(first.Y));
+            Place(_cur.x, _cur.y);
             Pose(p.State, p.FacingRight);
             if (PetSpec.Valid(look.pet))
             {
@@ -51,20 +53,36 @@ namespace Games.UI.Screens
 
         public int Id { get; }
         public CharacterRig Rig => _rig;
+        public RectTransform Stage => _stage;
         public PetView Pet => _pet;
         public Vector2 Feet { get; private set; }
 
         public PetOwner Owner() => MapPlayerLayer.Owner(Feet, _state < 0 ? 0 : _state, _facingRight, _wings);
 
-        public void Push(PlayerMove m) => _track.Push(m);
+        public void Push(PlayerMove m) => _track.Push(PlayerTrack.ToClient(m));
 
-        public void Update(long nowMs, bool othersFx)
+        public Vector2 Drawn { get; private set; }
+
+        public void Tick(long nowMs)
         {
             PlayerPose pose = _track.Sample(nowMs);
-            Place(MapPlayer.FeetX(pose.X), MapPlayer.FeetY(pose.Y));
+            _prev = _cur;
+            _cur = new Vector2(MapPlayer.FeetX(pose.X), MapPlayer.FeetY(pose.Y));
+            Feet = _cur;
             Pose(pose.State, pose.FacingRight);
+        }
+
+        public void Draw(float alpha, bool othersFx)
+        {
+            Place(SmoothedX(_prev.x, _cur.x, alpha), Smoothed(_prev.y, _cur.y, alpha));
             WeaponFx(othersFx);
         }
+
+        public static float Smoothed(float previous, float current, float alpha) =>
+            current + PetSmoothing.Offset(Mathf.RoundToInt(previous), Mathf.RoundToInt(current), alpha, PetSpec.Smooth.Limit);
+
+        public static float SmoothedX(float previousFeet, float currentFeet, float alpha) =>
+            currentFeet + PetSmoothing.Offset(Mathf.RoundToInt(previousFeet - PhysicsSpec.Width / 2), Mathf.RoundToInt(currentFeet - PhysicsSpec.Width / 2), alpha, PetSpec.Smooth.Limit);
 
         public void WeaponFx(bool othersOn)
         {
@@ -75,7 +93,7 @@ namespace Games.UI.Screens
 
         void Place(float feetX, float feetY)
         {
-            Feet = new Vector2(feetX, feetY);
+            Drawn = new Vector2(feetX, feetY);
             _stage.anchoredPosition = new Vector2(feetX, -feetY) * _unit;
         }
 
@@ -86,6 +104,7 @@ namespace Games.UI.Screens
             _rig.FacingRight = right;
             if (state == _state) return;
             _state = state;
+            MapView.AnchorRig(_rig, state);
             _rig.Play(PlayerTrack.Motion(state), PlayerTrack.Steps(state), PlayerTrack.Loops(state));
         }
 
@@ -111,7 +130,7 @@ namespace Games.UI.Screens
         int _heroState;
         bool _heroRight = true, _heroWings, _heroDriven;
         float _heroAlpha = 1;
-        long _petTick = long.MinValue;
+        long _petTick = long.MinValue, _playerTick = long.MinValue, _ticks;
 
         public MapPlayerLayer(RectTransform world, MapData map, IPlayerFeed feed, float unit)
         {
@@ -134,6 +153,17 @@ namespace Games.UI.Screens
         public CharacterOptionSet Options = CharacterOptionSet.Default();
         public IReadOnlyDictionary<int, PlayerView> Players => _players;
         public PetView HeroPet => _heroPet;
+        public long Ticks => _ticks;
+
+        public void StepPlayers(int ticks, long nowMs)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                _ticks++;
+                foreach (PlayerView v in _players.Values) v.Tick(nowMs);
+            }
+            foreach (PlayerView v in _players.Values) v.Draw(1, HudPrefs.OtherWeaponFx);
+        }
 
         public static PetOwner Owner(Vector2 feet, int state, bool facingRight, bool wings)
         {
@@ -187,8 +217,7 @@ namespace Games.UI.Screens
 
         void TickPets()
         {
-            float exact = GameClock.Time / PhysicsSpec.Tick;
-            long tick = GameTicker.TickAt(GameClock.Time);
+            long tick = GameTicker.LogicTick;
             if (_petTick == long.MinValue || tick < _petTick) _petTick = tick;
             int n = (int)System.Math.Min(tick - _petTick, MapViewSpec.PetCatchUpTicks);
             _petTick = tick;
@@ -197,7 +226,7 @@ namespace Games.UI.Screens
                 if (!_heroDriven) _heroPet?.Step(HeroOwner(), _map.layout);
                 foreach (PlayerView v in _players.Values) v.Pet?.Step(v.Owner(), _map.layout);
             }
-            float others = exact - tick;
+            float others = GameTicker.LogicAlpha;
             RenderPets(_heroDriven ? _heroAlpha : others, others);
         }
 
@@ -221,12 +250,22 @@ namespace Games.UI.Screens
             foreach (MapPlayer p in _entered)
             {
                 if (_players.TryGetValue(p.Id, out PlayerView old)) old.Destroy();
-                _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit);
+                _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit, () => _ticks);
             }
             foreach (PlayerMove m in _moved)
                 if (_players.TryGetValue(m.Id, out PlayerView v)) v.Push(m);
+            long tick = GameTicker.LogicTick;
+            if (_playerTick == long.MinValue || tick < _playerTick) _playerTick = tick;
+            int n = (int)System.Math.Min(tick - _playerTick, PhysicsSpec.MaxTicksPerFrame);
+            _playerTick = tick;
+            for (int i = 0; i < n; i++)
+            {
+                _ticks++;
+                foreach (PlayerView v in _players.Values) v.Tick(nowMs);
+            }
             bool othersFx = HudPrefs.OtherWeaponFx;
-            foreach (PlayerView v in _players.Values) v.Update(nowMs, othersFx);
+            float alpha = GameTicker.LogicAlpha;
+            foreach (PlayerView v in _players.Values) v.Draw(alpha, othersFx);
             TickPets();
         }
     }

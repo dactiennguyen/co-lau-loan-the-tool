@@ -10,7 +10,7 @@ namespace Games.UI.Screens
         readonly RectTransform _root, _digitsRoot, _plate;
         readonly NumberView _white, _red;
         bool _running;
-        int _remaining, _digitTop;
+        int _remaining, _seconds, _digitTop;
 
         public ClockView(Transform parent, float cx, float cy)
         {
@@ -43,6 +43,7 @@ namespace Games.UI.Screens
         {
             _running = true;
             _remaining = remainingMs;
+            _seconds = BattleClock.Shown(remainingMs, _seconds);
             Present();
         }
 
@@ -56,8 +57,8 @@ namespace Games.UI.Screens
         public void Present()
         {
             if (!_running) return;
-            bool red = BattleClock.Red(_remaining);
-            string text = BattleClock.Seconds(_remaining).ToString();
+            bool red = BattleClock.RedSeconds(_seconds);
+            string text = _seconds.ToString();
             float centerX = BattleClockSpec.DigitCenter - BattleClockSpec.PlateHalfW;
             (red ? _red : _white).Show(text, 0, centerX, _digitTop);
             (red ? _white : _red).Hide();

@@ -44,7 +44,7 @@ namespace Games.Core.Specs
             public const uint Red = Palette.Opaque | Palette.Name.Red;
             public const uint Gold = Palette.Opaque | Palette.Name.Gold;
             public const uint Cyan = Palette.Opaque | Palette.Name.Cyan;
-            public const int BossKind = 2, EliteKind = 1;
+            public const int RedKind = 1, GoldKind = 2;
             public const int CyanLevelGap = 5;
         }
     }

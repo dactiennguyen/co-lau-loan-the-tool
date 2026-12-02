@@ -18,6 +18,7 @@ namespace Games.UI.Specs
         public static readonly Vector4 HpSlice = new Vector4(6, 6, 0, 0);
         public static readonly Rect HpBar = new Rect(X + 85, Y + 29, 150, 12);
         public const int HpBarMin = 12;
+        public const int LagHold = 12, LagStep = 3;
         public static readonly Vector4 ExpTroughSlice = new Vector4(9, 9, 0, 0);
         public static readonly Rect ExpTrough = new Rect(X + 82, Y + 48, 148, 14);
         public const string ExpFill = "ui/hud_bar_fill_exp";
@@ -51,7 +52,17 @@ namespace Games.UI.Specs
         public const string Broken = "ui/hud_broken_equip";
         public static readonly Rect BrokenRect = new Rect(X + 60, Y + 52, 20, 18);
 
-        public static readonly Rect Tap = new Rect(X, Y, 248, 86);
+        public static readonly Rect TapArea = new Rect(X, Y, 248, 100);
+        public const float TapNotch = 80;
+
+        // docs/app/hud-windows.md#khung-chân-dung-thứ-hai
+        public static class Selected
+        {
+            public const int Half = 248, RightGap = 548, MinX = 256;
+            public const float Y = HudInfoSpec.Y;
+            public const float NoExpShift = 11;
+            public const bool Mirrored = false;
+        }
 
         // docs/app/hud-windows.md#còn-mở-khung-nhân-vật
         public static class Open

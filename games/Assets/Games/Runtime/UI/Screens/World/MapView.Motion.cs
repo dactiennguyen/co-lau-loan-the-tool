@@ -20,6 +20,15 @@ namespace Games.UI.Screens
             }
         }
 
+        // docs/app/checklist/verify-07-08-09.md#sửa-sau-xác-minh-vòng-3
+        void WorldTick()
+        {
+            SelectTick();
+            Entities?.Tick();
+            TickDrops();
+            TickBubbles();
+        }
+
         void HeroStepped()
         {
             Feet = new Vector2(Body.X, Body.Y);
@@ -27,6 +36,7 @@ namespace Games.UI.Screens
             Vector2 before = CameraFor(new Vector2(Body.PrevX, Body.PrevY));
             _cameraSmooth.Record(Mathf.RoundToInt(before.x), Mathf.RoundToInt(before.y), Body.Steps);
             CheckAttackHit();
+            FindGate();
             Players?.HeroStepped(Feet, (int)Body.State, Body.FacingRight);
         }
 

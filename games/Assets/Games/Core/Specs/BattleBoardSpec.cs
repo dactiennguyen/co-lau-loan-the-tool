@@ -16,7 +16,7 @@ namespace Games.Core.Specs
         public const int FallStep = 14;
         public const int BounceTicks = 10;
         public const int BounceMax = 14;
-        public const int BounceDivisor = 4;
+        public const float BounceGain = 0.25f;
         public const float BounceDecay = 3.5f;
         public const float BounceFrequency = 2.5f;
         public const float BounceSquash = 0.025f;
@@ -37,10 +37,28 @@ namespace Games.Core.Specs
         public static class Cursor
         {
             public const int Loop = 7;
-            public const int GlideMin = 2;
+            public const int GlideMin = 1;
             public const int GlideDivisor = 2;
             public const int HintCycle = 7;
             public const int HintNear = 8, HintFar = 9, HintSwitch = 3;
+            public const int StartCell = 4 * Grid + 3;
+            public static readonly int[] HintTransform = { 5, 3, 6, 0 };
+            public static readonly int[] HintAnchor = { 6, 17, 10, 33 };
+            public static readonly int[] HintDx = { 1, 0, -1, 0 }, HintDy = { 0, 1, 0, -1 };
+        }
+
+        // docs/app/battle-screen.md#chạm-chọn-gợi-ý
+        public static class Region
+        {
+            public const int Rot180 = 3, Rot90 = 5, Rot270 = 6;
+            public const float Angle180 = -180, Angle90 = -90, Angle270 = -270, Upright = 0;
+        }
+
+        // docs/app/battle-screen.md#ánh-chớp-khung
+        public static class Flash
+        {
+            public static readonly float[] Alpha = { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1f / 3, 2f / 3, 1, 0, 1f / 3, 2f / 3 };
+            public const string Frame = "mb_board_frame_flash", FrameRed = "mb_board_frame_red_flash";
         }
 
         // docs/app/battle-screen.md#ăn-nổ-rơi-dây-chuyền

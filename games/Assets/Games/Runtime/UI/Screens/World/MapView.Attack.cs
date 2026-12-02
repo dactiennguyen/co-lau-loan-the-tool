@@ -70,6 +70,7 @@ namespace Games.UI.Screens
             int hit = MapAttack.Target(_attackBox, Walkers());
             if (hit < 0) return;
             Target = hit;
+            TargetDrop = null;
             StartFight(hit);
         }
 
@@ -96,16 +97,22 @@ namespace Games.UI.Screens
                     if (n.Place.type == MapPlace.Npc) { npcs.Add(n); candidates.Add(MapAttack.NpcSwitchPoint(n.Place)); }
             List<MobWalker> mobs = Walkers();
             foreach (MobWalker w in mobs) candidates.Add((w.A, w.B));
-            int pc = players.Count, nc = pc + npcs.Count;
-            int current = TargetPlayer >= 0 ? players.IndexOf(TargetPlayer) : TargetNpc != null ? pc + npcs.IndexOf(TargetNpc) : Target >= 0 ? nc + Target : -1;
+            var drops = new List<GroundDrop>();
+            foreach (DropView d in _drops)
+                if (!d.Drop.Gone) { drops.Add(d.Drop); candidates.Add((d.Drop.A, d.Drop.B)); }
+            int pc = players.Count, nc = pc + npcs.Count, mc = nc + mobs.Count;
+            int current = TargetPlayer >= 0 ? players.IndexOf(TargetPlayer) : TargetNpc != null ? pc + npcs.IndexOf(TargetNpc)
+                : Target >= 0 ? nc + Target : TargetDrop != null ? mc + drops.IndexOf(TargetDrop) : -1;
             int next = MapAttack.NextTarget(candidates, current, Camera.x, Camera.y, view.x, view.y);
             if (TargetNpc != null) TargetNpc.Selected = false;
             TargetPlayer = next >= 0 && next < pc ? players[next] : -1;
             TargetNpc = next >= pc && next < nc ? npcs[next - pc] : null;
-            Target = next >= nc ? next - nc : -1;
+            Target = next >= nc && next < mc ? next - nc : -1;
+            TargetDrop = next >= mc ? drops[next - mc] : null;
             if (TargetNpc != null) TargetNpc.Selected = true;
             _manualTarget = next >= 0;
             PlaceFocus();
+            PlaceDropFocus();
             return next;
         }
 
@@ -126,8 +133,6 @@ namespace Games.UI.Screens
             FightStarted?.Invoke(index);
         }
 
-        public void EndFightAfter(float seconds) => _fightUntil = GameClock.UnscaledTime + seconds;
-
         public void EndFight()
         {
             _fightUntil = float.PositiveInfinity;
@@ -140,8 +145,6 @@ namespace Games.UI.Screens
         void UpdateTarget()
         {
             if (Fighting >= 0 && GameClock.UnscaledTime >= _fightUntil) EndFight();
-            if (Body != null && Entities != null && Fighting < 0 && !_manualTarget)
-                Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
             PlaceFocus();
         }
 
@@ -176,6 +179,62 @@ namespace Games.UI.Screens
             return -1;
         }
 
+        void SelectTick()
+        {
+            if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(MapAttack.Frame)) return;
+            if (_manualTarget && !ManualOnScreen()) DropManualTarget();
+            if (!_manualTarget)
+                Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
+        }
+
+        public bool WalkingTo { get; set; }
+
+        public event Action<Vector2> Tapped;
+
+        // docs/app/events/06-map-mobs.md#joystick
+        public void Tap(Vector2 screen)
+        {
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_viewport, screen, null, out Vector2 local)) return;
+            Rect r = _viewport.rect;
+            Tapped?.Invoke(new Vector2(local.x - r.xMin, r.yMax - local.y) / HudStageSpec.Scale);
+        }
+
+        public void KeyPressed(int key)
+        {
+            if (_manualTarget && MapAttack.DropsManual(key, WalkingTo)) DropManualTarget();
+        }
+
+        bool ManualOnScreen()
+        {
+            (float x, float y)? p = ManualPoint();
+            if (!p.HasValue) return false;
+            Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
+            return MapAttack.OnScreen(p.Value, Camera.x, Camera.y, view.x, view.y);
+        }
+
+        (float x, float y)? ManualPoint()
+        {
+            if (TargetPlayer >= 0)
+                return Players != null && Players.Players.TryGetValue(TargetPlayer, out PlayerView v) ? MapAttack.PlayerSwitchPoint(v.Feet.x, v.Feet.y) : ((float, float)?)null;
+            if (TargetNpc != null) return MapAttack.NpcSwitchPoint(TargetNpc.Place);
+            if (TargetDrop != null) return TargetDrop.Gone ? ((float, float)?)null : (TargetDrop.A, TargetDrop.B);
+            if (Entities != null && Target >= 0 && Target < Entities.Mobs.Count) return (Entities.Mobs[Target].Walker.A, Entities.Mobs[Target].Walker.B);
+            return null;
+        }
+
+        void DropManualTarget()
+        {
+            _manualTarget = false;
+            if (TargetNpc != null) TargetNpc.Selected = false;
+            TargetNpc = null;
+            TargetPlayer = -1;
+            TargetDrop = null;
+            PlaceDropFocus();
+        }
+
+        internal static (float x, float bottom) FocusBottom(int a, int b, int c) =>
+            (a + c / 2, b + MobSpec.Label.LabelOffset - AttackViewSpec.FocusLift);
+
         void PlaceFocus()
         {
             bool show = MobShown(Target);
@@ -196,9 +255,9 @@ namespace Games.UI.Screens
             }
             _focus.enabled = true;
             _focus.rectTransform.SetAsLastSibling();
-            MobWalker w = Entities.Mobs[Target].Walker;
-            float labelTop = w.B + MobSpec.Label.LabelOffset - MobSpec.Label.Height / 2 + MapEntitySpec.Drop;
-            float left = w.CenterX - AttackViewSpec.FocusSize.x / 2, top = labelTop - AttackViewSpec.FocusGap - AttackViewSpec.FocusSize.y;
+            MapEntityLayer.MobView m = Entities.Mobs[Target];
+            (float x, float bottom) = FocusBottom(m.DrawnA, m.DrawnB, m.Walker.C);
+            float left = x - AttackViewSpec.FocusSize.x / 2, top = bottom + MapEntitySpec.Drop - AttackViewSpec.FocusSize.y;
             _focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }
     }

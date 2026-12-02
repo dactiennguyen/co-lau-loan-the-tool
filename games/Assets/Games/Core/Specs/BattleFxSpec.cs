@@ -50,7 +50,7 @@ namespace Games.Core.Specs
         public const int Stars = 20;
         public const float StarStep = 18f;
         public const int StarSheet = 9204;
-        public const int StarSpread = 35;
+        public const int StarStart = 3, StarGrow = 3, StarEndBase = 30, StarEndStep = 5;
         public const int ComboLife = 12;
         public const int ComboFirst = 2;
 

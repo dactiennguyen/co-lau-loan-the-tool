@@ -54,21 +54,43 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Tick_matches_the_old_per_system_floor_of_time()
+        public void Steps_tick_and_alpha_match_native_sqes()
         {
+            float[] dt = { 0.016f, 0.016f, 0.016f, 0.03f, 0.1f, 0.3f, 0.001f, 0.025f, 0f, -0.1f, 1.0f };
+            int[] steps = { 0, 0, 1, 0, 2, 2, 0, 1, 0, 0, 2 };
+            float[] alpha = { 0.4f, 0.8f, 0.2f, 0.95f, 0.45f, 0.7f, 0.725f, 0.35f, 0.35f, 0.35f, 0.6f };
             var t = new GameTicker();
+            int stepped = 0;
+            t.Add(TickPhase.Step, () => stepped++);
             float now = 0;
-            foreach (float dt in Frames(7, 5000))
+            long total = 0;
+            for (int i = 0; i < dt.Length; i++)
             {
-                now += dt;
-                t.Advance(dt, now);
-                Assert.AreEqual((long)Mathf.Floor(now / PhysicsSpec.Tick), t.Tick);
-                Assert.AreEqual(t.Tick, GameTicker.TickAt(now), "Layout gọi lại trong cùng khung không bước thêm");
+                now += dt[i];
+                t.Advance(dt[i], now);
+                total += steps[i];
+                Assert.AreEqual(steps[i], t.Steps, "sqes.a(F)I 0xbdbbe0, frame " + i);
+                Assert.AreEqual(total, t.Tick, "sqla.render: n lần l()");
+                Assert.AreEqual(alpha[i], t.Alpha, 1e-4f, "sqes.a()F 0xbdcccc → sqla.b (captures/evidence-integ-merge/emu/sqes_alpha.out)");
             }
+            Assert.AreEqual(total, stepped);
         }
 
         [Test]
-        public void Hero_phase_steps_the_body_exactly_like_the_old_per_frame_update()
+        public void The_main_clock_takes_no_steps_while_frozen()
+        {
+            try
+            {
+                GameClock.Freeze(42.5);
+                Assert.AreEqual(0f, GameTicker.FrameSeconds(0.1f));
+                Assert.AreEqual(GameTicker.TickAt(42.5f), GameTicker.LogicTick);
+            }
+            finally { GameClock.Unfreeze(); }
+            Assert.AreEqual(0.1f, GameTicker.FrameSeconds(0.1f));
+        }
+
+        [Test]
+        public void Step_phase_stepping_matches_the_body_own_frame_update()
         {
             var old = new PlatformBody(Field(), 30, 6 * 48);
             var now = new PlatformBody(Field(), 30, 6 * 48);
@@ -76,8 +98,13 @@ namespace Games.Tests
             var rng = new System.Random(3);
             int dir = 0;
             bool jump = false;
-            t.Add(TickPhase.Input, () => { dir = rng.Next(3) - 1; jump = rng.Next(10) == 0; });
-            t.Add(TickPhase.Hero, () => now.Update(t.Delta, dir, 0, jump, jump));
+            t.Add(TickPhase.Input, () =>
+            {
+                dir = rng.Next(3) - 1;
+                jump = rng.Next(10) == 0;
+                now.Hold(dir, 0, jump, jump);
+            });
+            t.Add(TickPhase.Step, now.Step);
             var replay = new System.Random(3);
             float clock = 0;
             foreach (float dt in Frames(11, 3000))

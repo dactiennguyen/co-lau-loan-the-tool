@@ -65,6 +65,7 @@ namespace Games.EditorTools
             };
             if (parts[0] == "M1")
                 foreach ((int type, uint id, string name, int x, int y) p in M1Places) map.places.Add(new MapPlace { type = p.type, id = p.id, name = p.name, x = p.x, y = p.y });
+            AddMorePlaces(parts[0], map);
 
             await SignIn(app, auth);
             app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
@@ -121,6 +122,11 @@ namespace Games.EditorTools
                 var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
                 hud.Open("self");
                 _selfOpened = true;
+            }
+            if (values.ContainsKey("quest") || values.ContainsKey("ladcol"))
+            {
+                await Task.Delay(100);
+                MapExtras(screen, values);
             }
             return true;
         }

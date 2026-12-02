@@ -11,7 +11,11 @@ namespace Games.Dev
         static void Register() => WorldData.Source = new MockWorldSource();
 
         public void Seed(HudState s) => MockDefaults.Seed(s);
-        public void Fill(HudState s, CharacterRecord c) => MockWorld.Fill(s, c);
+        public void Fill(HudState s, CharacterRecord c)
+        {
+            MockWorld.Fill(s, c);
+            MockSkills.Fill(s, c);
+        }
         public string Equip(HudState s, CharacterRecord c, int slot) => MockWorld.Equip(s, c, slot);
         public string Unequip(HudState s, CharacterRecord c, int kind) => MockWorld.Unequip(s, c, kind);
         public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);
@@ -23,6 +27,7 @@ namespace Games.Dev
         public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
         public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
         public string AddPoints(HudState s, int stat, int amount) => MockWorld.AddPoints(s, stat, amount);
+        public string UpgradeSkill(HudState s, int skill, int amount) => MockSkills.Upgrade(s, skill, amount);
         public string Sell(HudState s, int slot, int quantity, long price) => MockWorld.Sell(s, slot, quantity, price);
         public IPlayerFeed Players(MapData map) => MockPlayers.Count > 0 ? new MockPlayers(map) : null;
     }

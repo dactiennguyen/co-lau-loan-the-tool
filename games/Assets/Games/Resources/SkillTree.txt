@@ -1,0 +1,569 @@
+# s2c/30 (c2s/30 1, 2, 4): docs/app/events/12-skills-items.md#bảng-kỹ-năng, from data/skills.json
+# S id name; L id level description (points, character level, mana: SkillTreeSpec)
+S	1000	Hỏa Cầu Thuật
+L	1000	1	Tấn công và gây 11 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	2	Tấn công và gây 19 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	3	Tấn công và gây 27 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	4	Tấn công và gây 35 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	5	Tấn công và gây 43 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	6	Tấn công và gây 51 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	7	Tấn công và gây 59 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	8	Tấn công và gây 67 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	1000	9	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	10	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	11	Tấn công và gây 96 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	12	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	13	Tấn công và gây 112 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	14	Tấn công và gây 120 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	15	Tấn công và gây 128 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	16	Tấn công và gây 136 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	17	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	18	Tấn công và gây 152 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	19	Tấn công và gây 160 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	1000	20	Tấn công và gây 168 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+S	1001	Hỏa Kiếm Thuật
+L	1001	1	Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt.
+L	1001	2	Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt.
+L	1001	3	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 52% cơ hội đi tiếp 1 lượt.
+L	1001	4	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 52% cơ hội đi tiếp 1 lượt.
+L	1001	5	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 53% cơ hội đi tiếp 1 lượt.
+L	1001	6	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 53% cơ hội đi tiếp 1 lượt.
+L	1001	7	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 54% cơ hội đi tiếp 1 lượt.
+L	1001	8	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 54% cơ hội đi tiếp 1 lượt.
+L	1001	9	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 55% cơ hội đi tiếp 1 lượt.
+L	1001	10	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 55% cơ hội đi tiếp 1 lượt.
+L	1001	11	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
+L	1001	12	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
+L	1001	13	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
+L	1001	14	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
+L	1001	15	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
+L	1001	16	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
+L	1001	17	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
+L	1001	18	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
+L	1001	19	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
+L	1001	20	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
+S	1002	Đại Lực Công
+L	1002	1	Tăng 7 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	2	Tăng 14 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	3	Tăng 21 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	4	Tăng 28 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	5	Tăng 35 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	6	Tăng 42 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	7	Tăng 49 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	8	Tăng 56 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	9	Tăng 63 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	10	Tăng 70 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	11	Tăng 82 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	12	Tăng 89 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	13	Tăng 96 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	14	Tăng 103 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	15	Tăng 110 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	16	Tăng 117 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	17	Tăng 124 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	18	Tăng 131 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	19	Tăng 138 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+L	1002	20	Tăng 145 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
+S	1003	Liệt Hỏa Chi Kiếm
+L	1003	1	Tấn công và gây 45 sát thương cho đối phương.
+L	1003	2	Tấn công và gây 60 sát thương cho đối phương.
+L	1003	3	Tấn công và gây 75 sát thương cho đối phương.
+L	1003	4	Tấn công và gây 90 sát thương cho đối phương.
+L	1003	5	Tấn công và gây 105 sát thương cho đối phương.
+L	1003	6	Tấn công và gây 120 sát thương cho đối phương.
+L	1003	7	Tấn công và gây 135 sát thương cho đối phương.
+L	1003	8	Tấn công và gây 150 sát thương cho đối phương.
+L	1003	9	Tấn công và gây 165 sát thương cho đối phương.
+L	1003	10	Tấn công và gây 180 sát thương cho đối phương.
+L	1003	11	Tấn công và gây 200 sát thương cho đối phương.
+L	1003	12	Tấn công và gây 215 sát thương cho đối phương.
+L	1003	13	Tấn công và gây 230 sát thương cho đối phương.
+L	1003	14	Tấn công và gây 245 sát thương cho đối phương.
+L	1003	15	Tấn công và gây 260 sát thương cho đối phương.
+L	1003	16	Tấn công và gây 275 sát thương cho đối phương.
+L	1003	17	Tấn công và gây 290 sát thương cho đối phương.
+L	1003	18	Tấn công và gây 305 sát thương cho đối phương.
+L	1003	19	Tấn công và gây 320 sát thương cho đối phương.
+L	1003	20	Tấn công và gây 335 sát thương cho đối phương.
+S	1004	Phích Lịch Hỏa Sư
+L	1004	1	Tấn công và gây 73 sát thương cho đối phương.
+L	1004	2	Tấn công và gây 88 sát thương cho đối phương.
+L	1004	3	Tấn công và gây 103 sát thương cho đối phương.
+L	1004	4	Tấn công và gây 118 sát thương cho đối phương.
+L	1004	5	Tấn công và gây 133 sát thương cho đối phương.
+L	1004	6	Tấn công và gây 148 sát thương cho đối phương.
+L	1004	7	Tấn công và gây 163 sát thương cho đối phương.
+L	1004	8	Tấn công và gây 178 sát thương cho đối phương.
+L	1004	9	Tấn công và gây 193 sát thương cho đối phương.
+L	1004	10	Tấn công và gây 208 sát thương cho đối phương.
+L	1004	11	Tấn công và gây 228 sát thương cho đối phương.
+L	1004	12	Tấn công và gây 243 sát thương cho đối phương.
+L	1004	13	Tấn công và gây 258 sát thương cho đối phương.
+L	1004	14	Tấn công và gây 273 sát thương cho đối phương.
+L	1004	15	Tấn công và gây 288 sát thương cho đối phương.
+L	1004	16	Tấn công và gây 303 sát thương cho đối phương.
+L	1004	17	Tấn công và gây 318 sát thương cho đối phương.
+L	1004	18	Tấn công và gây 333 sát thương cho đối phương.
+L	1004	19	Tấn công và gây 348 sát thương cho đối phương.
+L	1004	20	Tấn công và gây 363 sát thương cho đối phương.
+S	1005	Hỏa Long Chưởng
+L	1005	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời có 10% cơ hội hấp thu 70 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời có 11% cơ hội hấp thu 78 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời có 12% cơ hội hấp thu 86 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời có 13% cơ hội hấp thu 94 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời có 14% cơ hội hấp thu 102 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời có 15% cơ hội hấp thu 110 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời có 16% cơ hội hấp thu 118 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời có 17% cơ hội hấp thu 126 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời có 18% cơ hội hấp thu 134 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 142 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 155 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 163 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 171 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 179 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 187 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 195 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 203 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 211 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 219 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	1005	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời có 25% cơ hội hấp thu 227 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+S	1006	Thiên Hỏa Kích
+L	1006	1	Tấn công và gây 57 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	1006	2	Tấn công và gây 60 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	1006	3	Tấn công và gây 63 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	1006	4	Tấn công và gây 66 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	1006	5	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	1006	6	Tấn công và gây 72 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	1006	7	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	1006	8	Tấn công và gây 78 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	9	Tấn công và gây 81 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	10	Tấn công và gây 84 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	11	Tấn công và gây 92 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	12	Tấn công và gây 95 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	13	Tấn công và gây 98 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	14	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	1006	15	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	1006	16	Tấn công và gây 107 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	1006	17	Tấn công và gây 110 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	1006	18	Tấn công và gây 113 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	1006	19	Tấn công và gây 116 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	1006	20	Tấn công và gây 119 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+S	1007	Dung Nham Địa Ngục
+L	1007	1	Tấn công và gây 55 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	2	Tấn công và gây 62 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	3	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	4	Tấn công và gây 76 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	5	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	6	Tấn công và gây 90 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	7	Tấn công và gây 97 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	8	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	9	Tấn công và gây 111 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	10	Tấn công và gây 118 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	12	Tấn công và gây 137 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	13	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	14	Tấn công và gây 151 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	15	Tấn công và gây 158 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	16	Tấn công và gây 165 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	17	Tấn công và gây 172 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	18	Tấn công và gây 179 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	19	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	1007	20	Tấn công và gây 193 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+S	1008	Hỏa Phụng Liêu Nguyên
+L	1008	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời phá hủy 2 hàng dọc các quân cờ.
+L	1008	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời phá hủy 2 hàng dọc các quân cờ.
+L	1008	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời phá hủy 2 hàng dọc các quân cờ.
+L	1008	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy 2 hàng dọc các quân cờ.
+L	1008	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời phá hủy 3 hàng dọc các quân cờ.
+L	1008	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời phá hủy 3 hàng dọc các quân cờ.
+L	1008	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời phá hủy 3 hàng dọc các quân cờ.
+L	1008	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời phá hủy 4 hàng dọc các quân cờ.
+L	1008	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời phá hủy 5 hàng dọc các quân cờ.
+L	1008	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy 5 hàng dọc các quân cờ.
+L	1008	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời phá hủy 5 hàng dọc các quân cờ.
+L	1008	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời phá hủy 5 hàng dọc các quân cờ.
+S	2000	Xích Lôi Công
+L	2000	1	Tấn công và gây 11 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 1 đến 3 quân cờ.
+L	2000	2	Tấn công và gây 19 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 2 đến 4 quân cờ.
+L	2000	3	Tấn công và gây 27 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 2 đến 4 quân cờ.
+L	2000	4	Tấn công và gây 35 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 3 đến 5 quân cờ.
+L	2000	5	Tấn công và gây 43 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 3 đến 5 quân cờ.
+L	2000	6	Tấn công và gây 51 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 4 đến 6 quân cờ.
+L	2000	7	Tấn công và gây 59 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 5 đến 7 quân cờ.
+L	2000	8	Tấn công và gây 67 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 5 đến 7 quân cờ.
+L	2000	9	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 6 đến 8 quân cờ.
+L	2000	10	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 6 đến 8 quân cờ.
+L	2000	11	Tấn công và gây 96 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 7 đến 9 quân cờ.
+L	2000	12	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 8 đến 10 quân cờ.
+L	2000	13	Tấn công và gây 112 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 8 đến 10 quân cờ.
+L	2000	14	Tấn công và gây 120 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 9 đến 11 quân cờ.
+L	2000	15	Tấn công và gây 128 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 9 đến 11 quân cờ.
+L	2000	16	Tấn công và gây 136 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 10 đến 12 quân cờ.
+L	2000	17	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 11 đến 13 quân cờ.
+L	2000	18	Tấn công và gây 152 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 11 đến 13 quân cờ.
+L	2000	19	Tấn công và gây 160 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 12 đến 14 quân cờ.
+L	2000	20	Tấn công và gây 168 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 12 đến 14 quân cờ.
+S	2001	Kim Cang Hộ Thể
+L	2001	1	Tăng 10 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	2	Tăng 18 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	3	Tăng 26 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	4	Tăng 34 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	5	Tăng 42 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	6	Tăng 50 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	7	Tăng 58 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	8	Tăng 66 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	9	Tăng 74 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	10	Tăng 82 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	11	Tăng 95 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	12	Tăng 103 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	13	Tăng 111 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	14	Tăng 119 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	15	Tăng 127 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	16	Tăng 135 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	17	Tăng 143 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	18	Tăng 151 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	19	Tăng 159 lực phòng thủ cho nhân vật trong 6 lượt.
+L	2001	20	Tăng 167 lực phòng thủ cho nhân vật trong 6 lượt.
+S	2002	Lôi Thần Nhập Thể
+L	2002	1	Tăng 15 né tránh cho nhân vật trong 6 lượt.
+L	2002	2	Tăng 27 né tránh cho nhân vật trong 6 lượt.
+L	2002	3	Tăng 39 né tránh cho nhân vật trong 6 lượt.
+L	2002	4	Tăng 51 né tránh cho nhân vật trong 6 lượt.
+L	2002	5	Tăng 63 né tránh cho nhân vật trong 6 lượt.
+L	2002	6	Tăng 75 né tránh cho nhân vật trong 6 lượt.
+L	2002	7	Tăng 87 né tránh cho nhân vật trong 6 lượt.
+L	2002	8	Tăng 99 né tránh cho nhân vật trong 6 lượt.
+L	2002	9	Tăng 111 né tránh cho nhân vật trong 6 lượt.
+L	2002	10	Tăng 123 né tránh cho nhân vật trong 6 lượt.
+L	2002	11	Tăng 140 né tránh cho nhân vật trong 6 lượt.
+L	2002	12	Tăng 152 né tránh cho nhân vật trong 6 lượt.
+L	2002	13	Tăng 164 né tránh cho nhân vật trong 6 lượt.
+L	2002	14	Tăng 176 né tránh cho nhân vật trong 6 lượt.
+L	2002	15	Tăng 188 né tránh cho nhân vật trong 6 lượt.
+L	2002	16	Tăng 200 né tránh cho nhân vật trong 6 lượt.
+L	2002	17	Tăng 212 né tránh cho nhân vật trong 6 lượt.
+L	2002	18	Tăng 224 né tránh cho nhân vật trong 6 lượt.
+L	2002	19	Tăng 236 né tránh cho nhân vật trong 6 lượt.
+L	2002	20	Tăng 248 né tránh cho nhân vật trong 6 lượt.
+S	2003	Lôi Tiễn Công
+L	2003	1	Tấn công và gây 45 sát thương cho đối phương.
+L	2003	2	Tấn công và gây 60 sát thương cho đối phương.
+L	2003	3	Tấn công và gây 75 sát thương cho đối phương.
+L	2003	4	Tấn công và gây 90 sát thương cho đối phương.
+L	2003	5	Tấn công và gây 105 sát thương cho đối phương.
+L	2003	6	Tấn công và gây 120 sát thương cho đối phương.
+L	2003	7	Tấn công và gây 135 sát thương cho đối phương.
+L	2003	8	Tấn công và gây 150 sát thương cho đối phương.
+L	2003	9	Tấn công và gây 165 sát thương cho đối phương.
+L	2003	10	Tấn công và gây 180 sát thương cho đối phương.
+L	2003	11	Tấn công và gây 200 sát thương cho đối phương.
+L	2003	12	Tấn công và gây 215 sát thương cho đối phương.
+L	2003	13	Tấn công và gây 230 sát thương cho đối phương.
+L	2003	14	Tấn công và gây 245 sát thương cho đối phương.
+L	2003	15	Tấn công và gây 260 sát thương cho đối phương.
+L	2003	16	Tấn công và gây 275 sát thương cho đối phương.
+L	2003	17	Tấn công và gây 290 sát thương cho đối phương.
+L	2003	18	Tấn công và gây 305 sát thương cho đối phương.
+L	2003	19	Tấn công và gây 320 sát thương cho đối phương.
+L	2003	20	Tấn công và gây 335 sát thương cho đối phương.
+S	2004	Chấn Lôi Ma Công
+L	2004	1	Tấn công và gây 73 sát thương cho đối phương, đồng thời có 35% cơ hội làm đối phương bị giảm 35 lực phòng thủ trong 6 lượt.
+L	2004	2	Tấn công và gây 88 sát thương cho đối phương, đồng thời có 36% cơ hội làm đối phương bị giảm 40 lực phòng thủ trong 6 lượt.
+L	2004	3	Tấn công và gây 103 sát thương cho đối phương, đồng thời có 37% cơ hội làm đối phương bị giảm 45 lực phòng thủ trong 6 lượt.
+L	2004	4	Tấn công và gây 118 sát thương cho đối phương, đồng thời có 38% cơ hội làm đối phương bị giảm 50 lực phòng thủ trong 6 lượt.
+L	2004	5	Tấn công và gây 133 sát thương cho đối phương, đồng thời có 39% cơ hội làm đối phương bị giảm 55 lực phòng thủ trong 6 lượt.
+L	2004	6	Tấn công và gây 148 sát thương cho đối phương, đồng thời có 40% cơ hội làm đối phương bị giảm 60 lực phòng thủ trong 6 lượt.
+L	2004	7	Tấn công và gây 163 sát thương cho đối phương, đồng thời có 41% cơ hội làm đối phương bị giảm 65 lực phòng thủ trong 6 lượt.
+L	2004	8	Tấn công và gây 178 sát thương cho đối phương, đồng thời có 42% cơ hội làm đối phương bị giảm 70 lực phòng thủ trong 6 lượt.
+L	2004	9	Tấn công và gây 193 sát thương cho đối phương, đồng thời có 43% cơ hội làm đối phương bị giảm 75 lực phòng thủ trong 6 lượt.
+L	2004	10	Tấn công và gây 208 sát thương cho đối phương, đồng thời có 44% cơ hội làm đối phương bị giảm 80 lực phòng thủ trong 6 lượt.
+L	2004	11	Tấn công và gây 228 sát thương cho đối phương, đồng thời có 45% cơ hội làm đối phương bị giảm 90 lực phòng thủ trong 6 lượt.
+L	2004	12	Tấn công và gây 243 sát thương cho đối phương, đồng thời có 46% cơ hội làm đối phương bị giảm 95 lực phòng thủ trong 6 lượt.
+L	2004	13	Tấn công và gây 258 sát thương cho đối phương, đồng thời có 47% cơ hội làm đối phương bị giảm 100 lực phòng thủ trong 6 lượt.
+L	2004	14	Tấn công và gây 273 sát thương cho đối phương, đồng thời có 48% cơ hội làm đối phương bị giảm 105 lực phòng thủ trong 6 lượt.
+L	2004	15	Tấn công và gây 288 sát thương cho đối phương, đồng thời có 49% cơ hội làm đối phương bị giảm 110 lực phòng thủ trong 6 lượt.
+L	2004	16	Tấn công và gây 303 sát thương cho đối phương, đồng thời có 50% cơ hội làm đối phương bị giảm 115 lực phòng thủ trong 6 lượt.
+L	2004	17	Tấn công và gây 318 sát thương cho đối phương, đồng thời có 51% cơ hội làm đối phương bị giảm 120 lực phòng thủ trong 6 lượt.
+L	2004	18	Tấn công và gây 333 sát thương cho đối phương, đồng thời có 52% cơ hội làm đối phương bị giảm 125 lực phòng thủ trong 6 lượt.
+L	2004	19	Tấn công và gây 348 sát thương cho đối phương, đồng thời có 53% cơ hội làm đối phương bị giảm 130 lực phòng thủ trong 6 lượt.
+L	2004	20	Tấn công và gây 363 sát thương cho đối phương, đồng thời có 54% cơ hội làm đối phương bị giảm 135 lực phòng thủ trong 6 lượt.
+S	2005	Huyết Lôi Loạn Trảm
+L	2005	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời có 10% cơ hội hấp thu 70 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời có 11% cơ hội hấp thu 78 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời có 12% cơ hội hấp thu 86 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời có 13% cơ hội hấp thu 94 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời có 14% cơ hội hấp thu 102 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời có 15% cơ hội hấp thu 110 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời có 16% cơ hội hấp thu 118 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời có 17% cơ hội hấp thu 126 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời có 18% cơ hội hấp thu 134 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 142 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 155 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 163 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 171 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 179 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 187 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 195 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 203 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 211 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 219 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	2005	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời có 25% cơ hội hấp thu 227 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+S	2006	Bách Lôi Uy Vũ
+L	2006	1	Tấn công và gây 57 sát thương cho đối phương, đồng thời phá hủy 1 hàng ngang các quân cờ.
+L	2006	2	Tấn công và gây 60 sát thương cho đối phương, đồng thời phá hủy 1 hàng ngang các quân cờ.
+L	2006	3	Tấn công và gây 63 sát thương cho đối phương, đồng thời phá hủy 1 hàng ngang các quân cờ.
+L	2006	4	Tấn công và gây 66 sát thương cho đối phương, đồng thời phá hủy 2 hàng ngang các quân cờ.
+L	2006	5	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy 2 hàng ngang các quân cờ.
+L	2006	6	Tấn công và gây 72 sát thương cho đối phương, đồng thời phá hủy 2 hàng ngang các quân cờ.
+L	2006	7	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy 2 hàng ngang các quân cờ.
+L	2006	8	Tấn công và gây 78 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	9	Tấn công và gây 81 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	10	Tấn công và gây 84 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	11	Tấn công và gây 92 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	12	Tấn công và gây 95 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	13	Tấn công và gây 98 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	14	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy 3 hàng ngang các quân cờ.
+L	2006	15	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+L	2006	16	Tấn công và gây 107 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+L	2006	17	Tấn công và gây 110 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+L	2006	18	Tấn công và gây 113 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+L	2006	19	Tấn công và gây 116 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+L	2006	20	Tấn công và gây 119 sát thương cho đối phương, đồng thời phá hủy 4 hàng ngang các quân cờ.
+S	2007	Thiên Lôi Oanh Kích
+L	2007	1	Tấn công và gây 55 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	2	Tấn công và gây 62 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	3	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	4	Tấn công và gây 76 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	5	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	6	Tấn công và gây 90 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 3x4 các quân cờ.
+L	2007	7	Tấn công và gây 97 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	8	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	9	Tấn công và gây 111 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	10	Tấn công và gây 118 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	12	Tấn công và gây 137 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	13	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	14	Tấn công và gây 151 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	15	Tấn công và gây 158 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	16	Tấn công và gây 165 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	17	Tấn công và gây 172 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	18	Tấn công và gây 179 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	19	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+L	2007	20	Tấn công và gây 193 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 3x4 các quân cờ.
+S	2008	Liên Hoàn Lôi Cầu
+L	2008	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 8 đến 16 quân cờ.
+L	2008	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 10 đến 18 quân cờ.
+L	2008	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 12 đến 20 quân cờ.
+L	2008	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 15 đến 23 quân cờ.
+L	2008	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 17 đến 25 quân cờ.
+L	2008	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 19 đến 27 quân cờ.
+L	2008	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 21 đến 29 quân cờ.
+L	2008	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 24 đến 32 quân cờ.
+L	2008	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 26 đến 34 quân cờ.
+L	2008	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 28 đến 36 quân cờ.
+L	2008	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 29 đến 37 quân cờ.
+L	2008	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 29 đến 37 quân cờ.
+L	2008	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 30 đến 38 quân cờ.
+L	2008	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 30 đến 38 quân cờ.
+L	2008	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 31 đến 39 quân cờ.
+L	2008	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 31 đến 39 quân cờ.
+L	2008	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 32 đến 40 quân cờ.
+L	2008	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 32 đến 40 quân cờ.
+L	2008	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 33 đến 41 quân cờ.
+L	2008	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời phá hủy ngẫu nhiên từ 33 đến 41 quân cờ.
+S	4000	Băng Tiễn Thuật
+L	4000	1	Tấn công và gây 11 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	2	Tấn công và gây 19 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	3	Tấn công và gây 27 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	4	Tấn công và gây 35 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	5	Tấn công và gây 43 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	6	Tấn công và gây 51 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	7	Tấn công và gây 59 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	8	Tấn công và gây 67 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 2x2 các quân cờ.
+L	4000	9	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	10	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	11	Tấn công và gây 96 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	12	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	13	Tấn công và gây 112 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	14	Tấn công và gây 120 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	15	Tấn công và gây 128 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	16	Tấn công và gây 136 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	17	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	18	Tấn công và gây 152 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	19	Tấn công và gây 160 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+L	4000	20	Tấn công và gây 168 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
+S	4001	Hàn Lưu Thánh Thủy
+L	4001	1	Phục hồi 11% sinh lực cho bản thân.
+L	4001	2	Phục hồi 12% sinh lực cho bản thân.
+L	4001	3	Phục hồi 13% sinh lực cho bản thân.
+L	4001	4	Phục hồi 14% sinh lực cho bản thân.
+L	4001	5	Phục hồi 15% sinh lực cho bản thân.
+L	4001	6	Phục hồi 16% sinh lực cho bản thân.
+L	4001	7	Phục hồi 17% sinh lực cho bản thân.
+L	4001	8	Phục hồi 18% sinh lực cho bản thân.
+L	4001	9	Phục hồi 19% sinh lực cho bản thân.
+L	4001	10	Phục hồi 20% sinh lực cho bản thân.
+L	4001	11	Phục hồi 21% sinh lực cho bản thân.
+L	4001	12	Phục hồi 22% sinh lực cho bản thân.
+L	4001	13	Phục hồi 23% sinh lực cho bản thân.
+L	4001	14	Phục hồi 24% sinh lực cho bản thân.
+L	4001	15	Phục hồi 25% sinh lực cho bản thân.
+L	4001	16	Phục hồi 26% sinh lực cho bản thân.
+L	4001	17	Phục hồi 27% sinh lực cho bản thân.
+L	4001	18	Phục hồi 28% sinh lực cho bản thân.
+L	4001	19	Phục hồi 29% sinh lực cho bản thân.
+L	4001	20	Phục hồi 30% sinh lực cho bản thân.
+S	4002	Độc Thủy Ám Thuật
+L	4002	1	Triệt tiêu 23% năng lượng của kẻ thù.
+L	4002	2	Triệt tiêu 26% năng lượng của kẻ thù.
+L	4002	3	Triệt tiêu 29% năng lượng của kẻ thù.
+L	4002	4	Triệt tiêu 32% năng lượng của kẻ thù.
+L	4002	5	Triệt tiêu 35% năng lượng của kẻ thù.
+L	4002	6	Triệt tiêu 38% năng lượng của kẻ thù.
+L	4002	7	Triệt tiêu 41% năng lượng của kẻ thù.
+L	4002	8	Triệt tiêu 44% năng lượng của kẻ thù.
+L	4002	9	Triệt tiêu 47% năng lượng của kẻ thù.
+L	4002	10	Triệt tiêu 50% năng lượng của kẻ thù.
+L	4002	11	Triệt tiêu 53% năng lượng của kẻ thù.
+L	4002	12	Triệt tiêu 55% năng lượng của kẻ thù.
+L	4002	13	Triệt tiêu 58% năng lượng của kẻ thù.
+L	4002	14	Triệt tiêu 60% năng lượng của kẻ thù.
+L	4002	15	Triệt tiêu 63% năng lượng của kẻ thù.
+L	4002	16	Triệt tiêu 65% năng lượng của kẻ thù.
+L	4002	17	Triệt tiêu 68% năng lượng của kẻ thù.
+L	4002	18	Triệt tiêu 70% năng lượng của kẻ thù.
+L	4002	19	Triệt tiêu 73% năng lượng của kẻ thù.
+L	4002	20	Triệt tiêu 75% năng lượng của kẻ thù.
+S	4003	Băng Đao Kích
+L	4003	1	Tấn công và gây 45 sát thương cho đối phương.
+L	4003	2	Tấn công và gây 60 sát thương cho đối phương.
+L	4003	3	Tấn công và gây 75 sát thương cho đối phương.
+L	4003	4	Tấn công và gây 90 sát thương cho đối phương.
+L	4003	5	Tấn công và gây 105 sát thương cho đối phương.
+L	4003	6	Tấn công và gây 120 sát thương cho đối phương.
+L	4003	7	Tấn công và gây 135 sát thương cho đối phương.
+L	4003	8	Tấn công và gây 150 sát thương cho đối phương.
+L	4003	9	Tấn công và gây 165 sát thương cho đối phương.
+L	4003	10	Tấn công và gây 180 sát thương cho đối phương.
+L	4003	11	Tấn công và gây 200 sát thương cho đối phương.
+L	4003	12	Tấn công và gây 215 sát thương cho đối phương.
+L	4003	13	Tấn công và gây 230 sát thương cho đối phương.
+L	4003	14	Tấn công và gây 245 sát thương cho đối phương.
+L	4003	15	Tấn công và gây 260 sát thương cho đối phương.
+L	4003	16	Tấn công và gây 275 sát thương cho đối phương.
+L	4003	17	Tấn công và gây 290 sát thương cho đối phương.
+L	4003	18	Tấn công và gây 305 sát thương cho đối phương.
+L	4003	19	Tấn công và gây 320 sát thương cho đối phương.
+L	4003	20	Tấn công và gây 335 sát thương cho đối phương.
+S	4004	Nghịch Thủy Hàn Kiếm
+L	4004	1	Tấn công và gây 73 sát thương cho đối phương.
+L	4004	2	Tấn công và gây 88 sát thương cho đối phương.
+L	4004	3	Tấn công và gây 103 sát thương cho đối phương.
+L	4004	4	Tấn công và gây 118 sát thương cho đối phương.
+L	4004	5	Tấn công và gây 133 sát thương cho đối phương.
+L	4004	6	Tấn công và gây 148 sát thương cho đối phương.
+L	4004	7	Tấn công và gây 163 sát thương cho đối phương.
+L	4004	8	Tấn công và gây 178 sát thương cho đối phương.
+L	4004	9	Tấn công và gây 193 sát thương cho đối phương.
+L	4004	10	Tấn công và gây 208 sát thương cho đối phương.
+L	4004	11	Tấn công và gây 228 sát thương cho đối phương.
+L	4004	12	Tấn công và gây 243 sát thương cho đối phương.
+L	4004	13	Tấn công và gây 258 sát thương cho đối phương.
+L	4004	14	Tấn công và gây 273 sát thương cho đối phương.
+L	4004	15	Tấn công và gây 288 sát thương cho đối phương.
+L	4004	16	Tấn công và gây 303 sát thương cho đối phương.
+L	4004	17	Tấn công và gây 318 sát thương cho đối phương.
+L	4004	18	Tấn công và gây 333 sát thương cho đối phương.
+L	4004	19	Tấn công và gây 348 sát thương cho đối phương.
+L	4004	20	Tấn công và gây 363 sát thương cho đối phương.
+S	4005	Băng Long Chưởng
+L	4005	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời có 10% cơ hội hấp thu 70 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời có 11% cơ hội hấp thu 78 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời có 12% cơ hội hấp thu 86 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời có 13% cơ hội hấp thu 94 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời có 14% cơ hội hấp thu 102 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời có 15% cơ hội hấp thu 110 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời có 16% cơ hội hấp thu 118 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời có 17% cơ hội hấp thu 126 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời có 18% cơ hội hấp thu 134 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 142 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời có 20% cơ hội hấp thu 155 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 163 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời có 21% cơ hội hấp thu 171 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 179 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời có 22% cơ hội hấp thu 187 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 195 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời có 23% cơ hội hấp thu 203 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 211 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời có 24% cơ hội hấp thu 219 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+L	4005	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời có 25% cơ hội hấp thu 227 sinh lực bị mất của đối phương để phục hồi sinh lực cho bản thân.
+S	4006	Tuyết Sơn Áp Đỉnh
+L	4006	1	Tấn công và gây 57 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	4006	2	Tấn công và gây 60 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	4006	3	Tấn công và gây 63 sát thương cho đối phương, đồng thời phá hủy 1 vùng 3x3 các quân cờ.
+L	4006	4	Tấn công và gây 66 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	4006	5	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	4006	6	Tấn công và gây 72 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	4006	7	Tấn công và gây 75 sát thương cho đối phương, đồng thời phá hủy 2 vùng 3x3 các quân cờ.
+L	4006	8	Tấn công và gây 78 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	9	Tấn công và gây 81 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	10	Tấn công và gây 84 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	11	Tấn công và gây 92 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	12	Tấn công và gây 95 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	13	Tấn công và gây 98 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	14	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy 3 vùng 3x3 các quân cờ.
+L	4006	15	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	4006	16	Tấn công và gây 107 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	4006	17	Tấn công và gây 110 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	4006	18	Tấn công và gây 113 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	4006	19	Tấn công và gây 116 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+L	4006	20	Tấn công và gây 119 sát thương cho đối phương, đồng thời phá hủy 4 vùng 3x3 các quân cờ.
+S	4007	Bách Băng Chi Kiếm
+L	4007	1	Tấn công và gây 55 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	2	Tấn công và gây 62 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	3	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	4	Tấn công và gây 76 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	5	Tấn công và gây 83 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	6	Tấn công và gây 90 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	7	Tấn công và gây 97 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	8	Tấn công và gây 104 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	9	Tấn công và gây 111 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	10	Tấn công và gây 118 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	12	Tấn công và gây 137 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	13	Tấn công và gây 144 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	14	Tấn công và gây 151 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	15	Tấn công và gây 158 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	16	Tấn công và gây 165 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	17	Tấn công và gây 172 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	18	Tấn công và gây 179 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	19	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+L	4007	20	Tấn công và gây 193 sát thương cho đối phương, đồng thời phá hủy từ 1 đến 2 vùng 4x4 các quân cờ.
+S	4008	Mưa Sao Băng
+L	4008	1	Tấn công và gây 45 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 4 vùng 2x2 các quân cờ.
+L	4008	2	Tấn công và gây 53 sát thương cho đối phương, đồng thời phá hủy từ 3 đến 5 vùng 2x2 các quân cờ.
+L	4008	3	Tấn công và gây 61 sát thương cho đối phương, đồng thời phá hủy từ 3 đến 5 vùng 2x2 các quân cờ.
+L	4008	4	Tấn công và gây 69 sát thương cho đối phương, đồng thời phá hủy từ 4 đến 6 vùng 2x2 các quân cờ.
+L	4008	5	Tấn công và gây 77 sát thương cho đối phương, đồng thời phá hủy từ 5 đến 7 vùng 2x2 các quân cờ.
+L	4008	6	Tấn công và gây 85 sát thương cho đối phương, đồng thời phá hủy từ 6 đến 8 vùng 2x2 các quân cờ.
+L	4008	7	Tấn công và gây 93 sát thương cho đối phương, đồng thời phá hủy từ 6 đến 8 vùng 2x2 các quân cờ.
+L	4008	8	Tấn công và gây 101 sát thương cho đối phương, đồng thời phá hủy từ 8 đến 10 vùng 2x2 các quân cờ.
+L	4008	9	Tấn công và gây 109 sát thương cho đối phương, đồng thời phá hủy từ 8 đến 10 vùng 2x2 các quân cờ.
+L	4008	10	Tấn công và gây 117 sát thương cho đối phương, đồng thời phá hủy từ 9 đến 11 vùng 2x2 các quân cờ.
+L	4008	11	Tấn công và gây 130 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	12	Tấn công và gây 138 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	13	Tấn công và gây 146 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	14	Tấn công và gây 154 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	15	Tấn công và gây 162 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	16	Tấn công và gây 170 sát thương cho đối phương, đồng thời phá hủy từ 10 đến 12 vùng 2x2 các quân cờ.
+L	4008	17	Tấn công và gây 178 sát thương cho đối phương, đồng thời phá hủy từ 11 đến 13 vùng 2x2 các quân cờ.
+L	4008	18	Tấn công và gây 186 sát thương cho đối phương, đồng thời phá hủy từ 11 đến 13 vùng 2x2 các quân cờ.
+L	4008	19	Tấn công và gây 194 sát thương cho đối phương, đồng thời phá hủy từ 11 đến 13 vùng 2x2 các quân cờ.
+L	4008	20	Tấn công và gây 202 sát thương cho đối phương, đồng thời phá hủy từ 11 đến 13 vùng 2x2 các quân cờ.

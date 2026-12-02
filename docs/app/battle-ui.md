@@ -68,7 +68,10 @@ Hằng `a = 48`, `b = 5`, `c = 6`, `d = 60` [bin-Java]. `sqco.a(Array)` (`a3` 0x
 
 Remake: nút Túi đồ chỉ mở khi tới lượt (như Kỹ năng, `sqdk.b` [battle-skills](battle-skills.md#nút-và-hộp-kỹ-năng));
 `IBattleSource.UseItem(ô)`; `BattleFlow.TryItem` chờ kết quả như kỹ năng; nguồn offline hồi ⌊25 % HP tối đa⌋ (Hoàn Linh Dược, đo
-344/344) hoặc +25 nội lực (Kim Đan Dược, A1) rồi trao lượt.
+344/344) hoặc +25 nội lực (Kim Đan Dược, A1) rồi trao lượt. Hết trận (trạng thái 9) thì `BattleScreen.ClosePick` đóng hộp Túi đồ hoặc Kỹ năng
+(`BattleController.Ended`). Sửa 01/12 (checklist 03 #110): chạm lần hai chỉ gọi `use` (`sqm.d7` 0x285d538 chỉ gọi listener), không tự
+đóng; `BattleFlow.Entered` vào trạng thái 15 (Idle, mọi `sqmb.g`) hoặc 9 thì `BattleController.DialogsHidden` → `ClosePick` (`sqnc.d9`). Tự chơi uống bình đầu tiên có cờ `BattleItem.Potion` (nguồn đặt; luật
+chọn món của `sqa.a(Array)` còn mở, xem [battle-skills](battle-skills.md#tab-kỹ-năng-còn-mở)).
 
 ## Cài đặt trận (`com.g.e.sqeu`)
 
@@ -93,6 +96,12 @@ bảng [bin-native].
 Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`HudSettingsSpec.Slider`), lưu "Bảng ghép"/"Nhân vật" vào
 `HudPrefs`; bấm ngoài bảng (trừ nút Cài đặt) là đóng, không chặn chạm.
 
+- **Kéo/chạm rãnh** làm tròn giá trị tới **bội 5** rồi kẹp (`o.sqo.a2` 0x1cd8fcc, giả lập 52 → 50, 53 → 55, 58 → 60; chuỗi `sqeu.a7`
+  0x38affc8 `round` → `c(I)` → `d(I)` → `a(v, min, max)`) [bin-native]. Remake: `BattleGeometry.SliderValue` (`BattleLayoutSpec.SliderRound`
+  = 5); nút trừ/cộng vẫn bước 10 (`HudSettingsSpec.Slider.Step`, chưa đọc nút của trận).
+- **"Rung máy khi chí mạng"** đọc bằng `sqlr.g54` = `"on".equals(v)` (0x12af814): **mặc định tắt** (âm thanh dùng `!"off".equals`, mặc định
+  bật). Remake: `HudPrefs.CritVibrate` mặc định `"off"`. Nút "Mặc định" chỉ đặt 3 thanh về 100 (Codex), không đổi ô rung.
+
 ## Chat trong trận (`com.g.e.sqbq`)
 
 `sqae.touchDown`: ô `d` (ô `j` của `sqad.layout` = `(W − 105 − 44, H − 44, 44, 44)`, ảnh `iconchat`) → `com.g.sqa.i()` trả
@@ -106,11 +115,43 @@ Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`Hud
   rộng)/2)**, **y = `sqbq.c()`**, focus vào ô nhập [bin-native].
 - OK / Đóng (`sqbr`, `sqbs` → `sqbq.a(Z)`) chạy một trong hai Runnable [bin-native]. OK chạy `sqaf.run` (0x367b764): chữ =
   `sqbq.a()` (getText); không rỗng thì `sqmb.?.a().a(String)` = **`sqmx.a1`** (0x13cacbc) [bin-native].
-- `sqmx.a1`: kiểm độ dài và `sqmx.a()Z`; được thì **`sqnh.b().k(String)`** (gửi gói chat) và `S.a(String, I)` (bong bóng `com.mh.sqch`
-  trên người mình); không thì hiện `sqin.d` qua `a(String, String, Z)` [bin-native].
+- `sqmx.a1` (giả lập 01/12, `fix03emu/chat1.py`): chữ rỗng thì thôi; `sqmx.a()Z` (trường `U`) sai → chỉ `S.a(chữ, 0)` (bong bóng bên 0,
+  không gửi); đúng → **`sqnh.b().k(chữ)`** (gửi gói chat) rồi `sqmx.a(sqin.d, chữ, true)` (`a3` 0x13cc168), hàm này tìm bên theo tên
+  và gọi `S.a(chữ, bên)` [bin-native, giả lập].
+- **Bề rộng** `sqau.a(W)` = `max(100, min(600, W − 60))` (chỉ khác 600 khi W < 660) [bin-native].
+- **Chỗ đặt** `setPosition(round((W − rộng)/2), sqbq.c())` (0x29bf0b8), `sqbq.c()` = `sqag.a(sqo.g, 30)` = **30** khi màn ngang: mép dưới
+  hộp cách đáy 30 (scene2d y lên); rồi `Stage.setKeyboardFocus(ô nhập)` (0x29bf858) [bin-native, giả lập `sqbq.c6`, `sqag.a1`].
 
-Remake: `ChatDialog` (nền hộp tạm là `panel_dialog_white`, Còn mở), OK gọi `IBattleSource.Say(chữ)` (offline chỉ giữ chữ). Bong bóng
-`sqch` chưa dựng.
+Remake (sửa 01/12, bước 4): `ChatDialog` rộng `BattleGeometry.ChatWidth(W)`, neo đáy (`Edge.B`) cách đáy `BattleLayoutSpec.ChatBox.Bottom`
+= 30, focus ô nhập ngay khi mở (`EventSystem.SetSelectedGameObject` + `ActivateInputField`). OK gọi `IBattleSource.Say(chữ)` (giữ như cũ,
+remake không có cờ `U`) và hiện bong bóng bên 0 (`BattleScreen.Say`). Nền hộp tạm là `panel_dialog_white` (Còn mở).
+
+## Bong bóng chat (`com.mh.sqch`)
+
+Trận dùng một `sqch` duy nhất `sqmx.S`, **không có hàng đợi** (hàng đợi 5 câu là của `sqkq` trên bản đồ, [map-players](map-players.md)):
+câu mới thay câu cũ. Toàn bộ số dưới đây chạy thẳng mã arm64 trong bộ giả lập (scratchpad `fix03emu/`: `y35.py`, `ch2.py`, `ch3.py`,
+`ch6.py`, `fk.py`) [bin-native, giả lập].
+
+- **Dựng** `sqmx.y35` (0x13fa4cc, gọi từ bố cục `sqmx.i()`): `i()`/`h()` của `sqll` = hộp `{A, B, C, D}` (= `d_()`, `l()`, `m()`, `n()`
+  của `sqfk`, giả lập `fk.py`: x, y, rộng, cao) của bên 0 / bên 1. `S = new sqch(i.x, i.y, e, 20)` với **`e = (h.x + h.w − i.x)/2`**,
+  rồi `S.a(h.y − i.y)` (ghi `g`, không dùng khi vẽ). Hàm dựng Java: `b(x, y, e, 20)`, `e = rộng`, `f = x`, `d = y + 20`. Bố cục lại là
+  dựng lại, câu đang hiện mất.
+- **`sqch.a(chữ, bên)`** → `a(chữ, bên, 100, 20)` (`a2` 0x94a81c): `a = 100` (tick), `c = bên`, gói chữ ở **`e − 12`** bằng `sqey.I.a`,
+  cao **`D = số dòng × sqey.I.b() + 12`** (`sqey.I` = regular16, cao dòng 20), `C = e`, `B = d − 20 = y`, **`A = f − 50`** (bên 0) hoặc
+  **`A = f + 2e + 50`** (bên khác 0).
+- **Vẽ** `a_3` (0x94ab60), ba lớp theo thứ tự: khung `x = max(4, min(W − C − 4, A − C/2))`, `y = B − D`, `C × D`; đuôi tại
+  `(A + 56, B)` (bên 0) hoặc `(A − 64, B)` (bên khác), không kẹp; chữ đen `sqey.I.a(sql, chữ, C − 12, x + 6, y + 4, 1)` (căn giữa), rồi
+  trả màu WHITE.
+- **Ảnh**: khung vẽ qua `sqkn.a(sql, 0, x, y, w, h)` (0x1083588) = NinePatch `sqkn.i[0]` = **`bubble_chat`** lề 10; chỉ khi ảnh chưa nạp mới
+  rơi về NinePatch `sqk.aI` (`ui/chat_bubble.png`). Đuôi `sqkn.a(sql, 0, x, y)` (0x108408c) = `com.mh.d.sqa.b(0)` = **`bubble_chat_tail`**
+  vẽ neo 17 (TOP|HCENTER) ở `(x, y − round(3.0))` [bin-native, giả lập; ảnh dự phòng `ui/chat_bubble*.png` chỉ là nhánh thiếu ảnh].
+- **Thời gian**: tick `a_4` trừ `a`, về 0 thì `b = null`: 100 tick (4 s), biến mất ngay, không mờ.
+- **Lớp vẽ**: `sqmx.a40` vẽ đồng hồ → `S` (0x1427338) → số nổi → banner hết trận.
+
+Remake (01/12, bước 4): `Core/Battle/BoardFx.cs` `BattleBubble` (tuổi, `Width`, `Height`, `Wrap`, `Place`), `BattleBubbleView` (NinePatch
+`bubble_chat` lề 10, đuôi `bubble_chat_tail`, chữ regular16 đen), hằng `BattleLayoutSpec.Bubble`, `BattleUiSpec.Bubble`. Điểm neo = chỗ
+đứng (home) của hai bên lúc bố cục: `i.x` = x hộp bên 0, `i.y` = đỉnh hộp bên 0, `h.x + h.w` = mép phải hộp bên 1. Chưa có gói chat
+của đối thủ nên chỉ bên 0 dùng tới.
 
 ## Hiệu ứng vũ khí trong trận
 
@@ -155,6 +196,96 @@ Theo [battle-fighters](battle-fighters.md): `Core/Battle/FighterMotion.cs` là m
   xoá chữ; trong `a_3` (0x94ab60) có các hằng 4, 50, 70, 6 chưa gắn nghĩa. Còn thiếu toạ độ vẽ: chạy `sqch.a_3` trong trình giả lập
   với hook vẽ (`audit-battle/forkC/draw.py`).
 
+## Hộp kết quả sau trận (`com.mh.sqdn`)
+
+Đọc 01/12 bằng giả lập (scratchpad `fix08b/emu/`: `b2all.py` vẽ, `h5.py`/`eh.py` đếm, `a6t.py`/`b7t.py` lên cấp và quấn thanh, `dd.py`/`dd2.py`
+lấp lánh, `sqds2.py` vạch, `lfD.py`/`lfd.py` mở và đóng, `gag.py` nút) và hàm dựng Java của `sqdn` [bin-native, giả lập, bin-Java].
+
+### Khi nào hộp hiện
+
+- `sqlf.l` = `sqmb.g != 9` (`sqmb.v` 0x1313b8c; `sqmb.g` = byte thứ hai của `s2c/22`, trận quái = 0). `sqma.b` ghi `l = (i != 2)` rồi gọi
+  `o()` → `sqmb.v()` ghi đè.
+- Về bản đồ, `sqiq.m_` → `sqlf.a(IZ)` → `sqli.run` → `sqlf.D()` (0x1139a14): khi `l`, `sqdn.n`, `sqdn.m` khác null và cảnh là `sqir` (bản đồ):
+  `sqir.s = true`, tạo lệnh `sqmf("Đóng", 113)` gắn vào thanh điều khiển `com.g.t.sqag` (`a(sqd)`, `a(sqfx, sqd)`), dựng `new sqdn(1, sqin.f)`,
+  `C.a(dn)` hiện hộp. Vậy hộp hiện **sau** banner thắng/thua (51 + 15 tick) và sau khi bản đồ nạp xong.
+- Nút "Đóng": `com.g.t.sqag.layout` (0x36a2698) đặt ô `c` = `((W − 140)/2, 20, 140, 42)` (y lên, đáy cách 20), nút `com.g.c.sqa`
+  (`btn_blue` lề 14, chữ `sqey.r` chelthm 16 trắng). Bấm → `sqlf.d(x, 113)`: `sqir.s = false`, trả lệnh cũ của bản đồ cho thanh
+  điều khiển, `C.e(−241219)` đóng hộp, `sqlf.v()`, `sqlf.E()`. Hộp không tự đóng; không có nút trong hộp (`a(null, true)`, `b(null, true)`).
+
+Remake: `BattleController.Reward` (lấy từ `MoveResult.Reward` khi `End`), `BattleScreen.OnLeft` gọi `Finished` rồi
+`ResultDialogView.Open(App.Screens.Current.Root, …)` khi `ResultRules.Shows(Kind, reward)`.
+
+### Dữ liệu của hộp
+
+- `sqpv.a53` 0x18cdac4 đọc 4 `i32` của `s2c/19` end = 1: thứ 1 → `sqsz.w`, 2 → `y`, 3 → `x`, 4 là số cặp `n`; `z` = 0. Rồi `n` cặp
+  `{from, to}` vào `A`, `B`.
+- `sqnc.w69` gọi `sqnc.a48(won, w, x, y, z, A, B)` (các ô ngăn xếp `[x29 − 0x58…0x80]` ghi ngay sau từng `GetIntField`). Giả lập `a48`:
+  `k = won == 1 ? a − b : 0`, `l = c`, `m = A`, `n = B`, `o = (won == 1)`, `p = d`, `q = b`, `nc.i = won`.
+- Lúc vào trận `com.f.sqa.a46` ghi `sqdn.h = sqcc.P` (EXP), `i = sqcc.M` (cấp), `j = sqcc.N`.
+- Hàm dựng `sqdn(1, sqin.f)`: `Q = k`, `R = l`, `S = q`, `W = h`, `X = j`, `Y = k + q`, `Z = l + p`, `T, U, V = Q, R, S`, `aa = W`, `ab = X`,
+  `ad = i` (cấp), `K = m[0]`, `L = n[0]` (bảng mốc bắt đầu từ cấp hiện tại), tiêu đề `o ? "Thưởng" : "Điểm Phạt"`, hình `sqdw.a(o ? 9213 : 9214)`.
+- HP và mức tối đa thanh 3 lấy từ `sqin.f` lúc dựng hộp (`sqcc.t`, `s`, `O`).
+
+Remake: `BattleReward` (`Exp` = i32 thứ 1, `Money` = thứ 2, `Bonus` = thứ 3, `Extra` = `z`, `From`/`To`, `Before`, `Now`). Bản offline:
+`Dev/OfflineReward.cs` (số của trận run4: +8 EXP, +4, bảng (150, 300)…).
+
+### Đếm dần (`com.mh.sqeh`)
+
+Mỗi tick `sqdn.h()` (0xaa00fc): `N++`; `T = sqeh.a(Q, N)`, `U = sqeh.a(R, N)`, `V = sqeh.a(S, N)`; `a(sqeh.a(W, Y, N))`; `b(sqeh.a(X, Z, N))`;
+rồi tick ba lấp lánh. `sqeh.a(n)` (hằng `a = b = 25`): 0 tới tick 25, rồi `1000 − (25 − k)² · 1000 / 625` (k = n − 25, chia nguyên): 79, 154,
+226, 295, 360 … 999, 1000 ở tick 50. `sqeh.a(v, n) = v − v · p / 1000` (con số "+N" **giảm** về 0), `sqeh.a(x, y, n) = x + y · p / 1000`
+(thanh EXP chạy từ `W` thêm `Y`). Đoạn `af`/`ac` (10 tick rồi `a(ae)`) không có tác dụng vì `ae` null.
+
+- `a(long v)` (0xaa432c), EXP: còn `v > L` và còn cặp: `H++`, `K = O[H]`, `L = P[H]`, `ad++`; **chỉ khi `ah` còn null** (lần vượt mốc đầu
+  tiên của hộp) mới dựng hai lấp lánh `ah` (giữa thanh EXP) và `ai` (`(v.a + 42, v.b + 7 + sqey.c.a())`), gọi `a()` cho cả hai và
+  `sqkc.b()` (= `sqnj.a("ui_level_up")`, 0xaa8aa8) một lần; `ah` có rồi thì bỏ qua cả ba (vượt 3 mốc một lúc cũng chỉ một lần). Rồi
+  `aa = max(K, min(MAX_INT, v))`. Giả lập `a6chk*.py`, `kcb.py` (`captures/evidence-fix789/08-result-*.out`).
+- `b(long v)` (0xaa9200), thanh 3: `O = sqcc.O`; `O ≥ 1` và `v ≥ O` thì `v %= O` (250/100 → 50), và chỉ lần quấn đầu (khi `ag` null) dựng
+  và `a()` lấp lánh `ag` (giữa thanh 3); `ab = max(0, v)`. Giả lập `b7chk.py`.
+
+### Bố cục hộp
+
+Màn 1068 × 500, `sqey.J.b()` = 22, `sqey.I.b()` = 20, `info/icon_exp` cao 20 → hộp 242 × 269 ở (413, 115). Toạ độ dưới đây tính từ góc hộp
+`(X, Y)`; thứ tự là thứ tự vẽ của `sqdn.b(sql)` (0xa7bc20):
+
+| Phần | Vẽ |
+|---|---|
+| Khung | NinePatch `sqk.Y` = `ui/panel_plain` lề 20 ở `(X − 15, Y, 242 + 30, 269)` |
+| Dấu thắng/thua | `9213`/`9214` động tác 0 bước 0 (chia 2, không trong `sqdw.d`), neo 40 (đáy-phải) ở `(X + 237, Y + 264)`; thiếu tấm thì ô 0/3 của `text_win`/`text_lose` |
+| "Cấp: N" | `sqey.J` đen, căn trái, `(X + 8, Y + 7)` |
+| Ba rãnh | `x1/ui/hud_bar_trough` 202 × 22 ở `(X + 30, Y + 34 / 60 / 86)` |
+| Thanh | vùng `(0, 0, w, 20)` của `hud_bar_hp` / `hud_bar_exp` / `hud_bar_gold` ở `(X + 30, rãnh + 1)`; HP `w = 202·t/s` nhân và chia **32 bit** (`mul w` 0xa82d84, `sdiv` 0xa830a8: tràn khi `202·t` ≥ 2³¹), EXP `w = 202·‰/1000` (32 bit 0xa88c58, không tràn) với `‰ = (aa − K)·1000/(L − K + 1)` kẹp 0…1000 (`o.sqh.a(JJJ)` 0x1cbe07c; khoảng `L − K + 1 < 1` thì **1000**, 0x1cbe114), thanh 3 `w = 202·ab/O` nhân và chia **32 bit** (`mul w` 0xa8ea10, `sdiv` 0xa8ed34) rồi **`w > 202` thì `w %= 202`** (0xa8f044, 0xa8f310). Số 202 là `M.getWidth()` của rãnh `com.d.sqk.M` (vẽ `tex` ở ba vị trí rãnh); remake lấy bề rộng ảnh rãnh (`ResultDialogModel.Trough`), chỉ có bản x1 202 px (giả lập `captures/evidence-fix789b/a9/bars-native.out`) |
+| Chữ thanh | `sqey.t` (chelthmbd 14 trắng viền đen) căn giữa ở `(X + 131, rãnh + 1)`: `t/s`, `"17,2%"` (`o.sqh.a(I)` = ‰/10 + "," + ‰%10 + "%"), `ab/O`; số nhóm nghìn bằng "." (`sqte.a`) |
+| Biểu tượng | `i-heart`, `i-star`, `i-bean` neo 33 (đáy-giữa) ở `(X + 17, đáy rãnh)` |
+| Vạch | `sqds.a(sql, X + 3, Y + 116, 236)`: 26 đoạn thẳng màu (`BattleResultSpec.Rule`); mỗi đoạn `sql.e(IIII)` 0x257d980 = `ShapeRenderer.set(Line)` rồi `line(x1, y1, x2, y2)` (giả lập `sqle.py`), không có `glLineWidth` trong code nên dày **1 điểm ảnh màn hình**; dài `|Δ|` theo luật GL_LINES, đoạn dài 0 (4 đoạn ở 7, 8, 227, 228) không vẽ |
+| "Điểm Thu Thập" | `sqey.J` đen ở `(X + 8, Y + 122)` |
+| Dòng hạt đậu | `i-bean` đáy-giữa `(X + 17, Y + 164)`, `"+U"` `sqey.I` đen ở `(X + 29, Y + 164 − 20 + 3)` |
+| Dòng EXP | `i-star` ở `(X + 17, Y + 189)`, `"+T"` ở `(X + 29, Y + 172)` |
+| Tiêu đề | "Thưởng"/"Điểm Phạt" `sqey.J` đen ở `(X + 8, Y + 199)` |
+| Dòng thưởng | `i-star` ở `(X + 17, Y + 241)`, `"+V"` ở `(X + 29, Y + 224)` |
+| Lấp lánh | `ah`, `ag`, `ai` |
+
+### Lấp lánh (`com.mh.sqdd`)
+
+Ảnh `crystal_blue` 3 ô 15 × 15, 8 hạt neo giữa. Trạng thái: ô `c`, bán kính `e` (đầu 1), `f` (đang thu), `g` (dừng), `h` = 3 lần lặp, `i`.
+`a()` chỉ đặt `g = false`. Mỗi tick: dừng thì thôi; chưa thu: `c++`, tới 2 thì thu; đang thu: `i` đảo, mỗi 2 tick `c−−`, `e += 12`;
+`c < 0` thì `c = 0` và còn lặp: `h−−`, `e = 1`, thôi thu; hết lặp: dừng. Ô vẽ theo tick: 0, 1, 2, 2, 1, 1, 0, 0 × 4 lần rồi tắt. Hạt `k`
+ở góc −90 + 45k, lệch `(cos·(e >> 1)) >> 14`, `(sin·(e >> 1)) >> 14` (bảng `sqj`, 16384 = 1). Gọi `a()` mỗi tick sau khi đã dừng thì hạt
+bay ra mãi (e tăng 12 mỗi 2 tick); game không làm vậy vì `a(J)`/`b(J)` chỉ gọi `a()` lúc mới dựng.
+
+Remake: `Core/Battle/BattleResult.cs` (`ResultEase`, `ResultLayout`, `ResultSparkle`, `ResultDialogModel` (lấp lánh và âm
+`BattleResultSpec.LevelUpSound` qua `Sound` chỉ lần đầu), `ResultBars` (`Width32` cho HP), `ResultRule`, `ResultText`,
+`ResultRules`), hằng `Core/Specs/BattleResultSpec.cs`, vẽ `Runtime/UI/Screens/Battle/ResultDialogView.cs`. Mock `fix08b:win:<tick>`,
+`fix08b:lose:<tick>`, `fix08b:up:<tick>` (lên cấp).
+
+Còn mở (hộp kết quả):
+
+- Lấp lánh cấp `ai` ở `(X + 42, Y + 7 + sqey.c.a())`: `sqey.c = new sqbi()` (MyGame2D.e7 0x259d4bc), `sqdh.h` = 11 → `Y + 18` (`BattleResultSpec.LevelSparkLine`, sửa vòng 2).
+- Vạch: đoạn ngược chiều (x2 < x1) theo luật GL_LINES có thể lệch 1 điểm ảnh màn so với `min(x)`; remake đặt từ `min(x)`, chưa đo.
+- Gói `won` của `a48` đọc từ ô `[x29 − 0x50]` dùng chung nhiều chỗ trong `w69` (giả lập `w69` chưa chạy tới `a48`); nghĩa `o = (won == 1)` đã chứng minh trong `a48`.
+- Nhịp: `sqdn.h()` chạy trong `sqla.l` của đồng hồ chung `sqes.a` 0xbdbbe0 (bước 0,04 s, dt kẹp 0,25, tối đa 2 bước mỗi khung, phần dư giữ). Remake: `ResultDialogView` bước `GameTicker.Main.Steps` lần mỗi khung (đồng hồ chung `FrameTicks`, [checklist 01](checklist/01-map.md#sửa-sau-xác-minh-lần-4)).
+- `O = 0`: binary chia cho 0; remake vẽ thanh 3 rỗng.
+
 ## Còn mở
 
 | Mục | Đã thử | Hướng tiếp |
@@ -167,7 +298,7 @@ Theo [battle-fighters](battle-fighters.md): `Core/Battle/FighterMotion.cs` là m
 | Cao nhãn, khoảng dòng, cao mốc trong `sqah` (`Open.LabelH`, `MarkH`, `RowGap`) và vị trí ô giá trị | Thứ tự `add`/`row` của `sqah.a1` | Gỡ hằng float còn lại của `sqah.a1` |
 | Giá trị "Mặc định" (`sqal` → `sqah.a`), cập nhật bàn/nhân vật ngay khi kéo (`sqai`, `sqaj`, `sqak`) | Remake đặt 100 % và chỉ lưu, chưa vẽ lại bàn trong trận | Trace `sqal`, `sqai`, `sqah.d6` |
 | `sqo.d()` (có hiện "Rung máy khi chí mạng") và `sqo.g`/`squ.b()`/`squ.e()` (lề an toàn) | Tên hàm | Đọc `com.tlgdx.twelvelord.sqo` |
-| Nền Window `default` của `sqbq`, chiều rộng `sqau.a(W)`, y = `sqbq.c()` (`c6` 0x29c21e4) | Remake: `panel_dialog_white`, rộng 600, giữa màn | Trace `sqau.a(F)F`, `sqbq.c6` |
-| Bong bóng chat `com.mh.sqch` (NinePatch `sqk.aI`, đuôi `sqk.aJ`, chữ `sqey.I` đen, `a(String, I, 100, 20)`), gói `sqnh.k`, điều kiện `sqmx.a()Z`, chuỗi `sqin.d` | Trace `sqch` a1/a_3, `sqmx.a1` | Đọc hằng `sqch.a_3` (0x94ab60), opcode của `sqnh.k` |
+| Nền Window `default` của `sqbq` (bề rộng, chỗ đặt đã đọc 01/12) | Remake: `panel_dialog_white` | Đọc style Window `default` trong skin |
+| Bong bóng chat: bên nào khi nhận chat của đối thủ (`sqmx.a3` qua `com.mh.w.sqe.a(Z)` / `a(String, String, String)`), opcode `sqnh.k`, nghĩa cờ `sqmx.U`, lề 4 cạnh của NinePatch dự phòng `sqk.aI` | Giả lập `sqmx.a1`, `y35`, `sqch.a1`/`a_3` (01/12) | Giả lập `sqmx.a3` với tên hai bên |
 | Bóng `99099` dưới chân, vết chém `sqee` (cờ 3), vị trí quả cầu `9210` (remake: góc dưới-trái hộp), chữ `sqnn` neo thế nào | battle-fighters | Đọc `sqcg.a1`, `sqee`, `sqnm`, `sqnn` |
 | Bảng bước của động tác 6 (niệm) của nhân vật (`BattleFighterSpec.Open.CastSteps`, remake giữ bước 0) | battle-fighters chỉ có 11 tick của `9210` | Đọc bảng tick tĩnh của `sqnm` |

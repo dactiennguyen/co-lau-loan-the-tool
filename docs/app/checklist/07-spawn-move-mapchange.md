@@ -85,7 +85,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 10 | Có cánh lúc vào bản đồ | vòng đặt sẵn gọi `Fly(0)` → `Set(Stand)` (`PlatformBody.Fly.cs:27-31`): đứng lơ lửng | trạng thái 0 giữ nguyên, không gọi `f(6)` (vì `t`). Giả lập M1 (2024, 5): 40 tick ở đỉnh 8 | `sqcf.a` 0x8da148 (`!t` 0x905c38) | giả lập (`wing2.py`) | ❌ (sửa sau bước 3): game lơ lửng ở y của gói. Remake chạy vòng đặt sẵn trong hàm dựng `MapView` (`MapView.cs:72-74`) **trước** `ShowHero` → `Body.Apply` bật `Flying` (`WorldScreen.cs:71-75`, `MapView.cs:91`), nên trong vòng đặt sẵn `Flying` còn sai và nhân vật có cánh rơi (không nhìn thấy) xuống đất rồi mới đứng |
 | 11 | Nhún khi bay đứng yên | không có | `sqlp.a_()` khi `t`: `aq++`; `aq` > 10 thì `ai += ao[ap]` (`ao` = {−1, 1}), đổi `ap`, `aq = 0`. Hình nhân vật nhún lên xuống 1 đơn vị (`ai` −33 ↔ −34) | `sqlp.a_` 0x123c048; clinit `sqlp` 0x1298f58 (`ao`) | giả lập (`wing3.py`) | ❌ nhẹ: nhân vật có cánh trong remake đứng im, game nhún 1 đơn vị (chu kỳ: Còn mở) |
 | 12 | Bay mà nhả hết phím (dòng 24 của 01-map) | `PlatformBody.Fly.cs:27-31`: về đứng (0) | giữ `sqcf.e[0]` 3 tick: trạng thái 1, đỉnh 200 → 187 → 174 (tốc độ chạy 13). Nhả: trạng thái 0 ngay tick đó, giữ 174, không rơi | `sqcf.a` 0x8da148 | giả lập (`wing4.py`) | ✅ |
-| 13 | Nút nhảy khi bay | `PlatformBody.Fly.cs:24` `up` → `DirUp` | `sqcf.e[0]` (cờ lên/nhảy, dòng 25 của 01-map) khi bay: trạng thái 1, đi lên đúng tốc độ chạy; không vào trạng thái nhảy 5 | `sqcf.a` 0x8da148 | giả lập (`wing4.py`) | ✅ |
+| 13 | Nút nhảy khi bay | `Core/World/KeyFeed.cs` `Jump` gửi 99 như cần lên (mỗi mã một trạng thái xuống); `PlatformBody.Keys.cs` `KeyDown` đặt cờ, xoá cờ ngược; `PlatformBody.Fly.cs` `Fly` lấy `k` từ cờ (vòng 6, [cờ lên khi bay](../events/06-map-mobs.md#cờ-lên-khi-bay)) | `sqcf.e[0]` (cờ lên/nhảy, dòng 25 của 01-map) khi bay: trạng thái 1, đi lên đúng tốc độ chạy; không vào trạng thái nhảy 5. Nhấn 99 xoá `e[1]`, nhấn 98 xoá `e[0]`: giữ nút nhảy rồi kéo xuống thì bay xuống, giữ xuống rồi bấm nút nhảy thì bay lên; hai nút 99 thì nút thứ hai bị `sqla.e` bỏ, nhả nút nào cũng xoá `e[0]` | `sqcf.a` 0x8da148; nhấn 0x938f14 (0x93b4bc, 0x93c470, 0x93b3f8, 0x93c3b0); nhả 0x93d550 (0x93e2ac); `sqla.e` 0x10c985c (0x10cb9d4), `sqla.f` 0x10cbf98 | giả lập (`wing4.py`; vòng 6 `evidence-fix789-r6/rea/keys_states.py`, `keytable.py`, `phys/s_r6.py`) | ✅ |
 | 14 | Bay xuống chạm đất, gặp thang | `PlatformBody.Fly.cs:35-44`: đi xuống mà dưới chân là đất (không phải thang) → đứng | chỉ chứng minh được là không có trọng lực khi `t`. Chưa chạy được bay xuống: giả lập không tìm ra chỗ game đọc hướng (`sqcf.e[1..4]`, `sqcf.f/g`, tĩnh `sqcf.a/b` đều không làm nhân vật đi) | `sqcf.a` 0x8fcb48…0x8ff090 | giả lập (thiếu đầu vào hướng) | ❓ |
 
 ## 3. Đổi bản đồ (cổng, Bản đồ thế giới)
@@ -253,3 +253,45 @@ Có thêm một ❌ mới ngoài bảng (17b).
 
 Cần quay video thêm: nick có cánh vào bản đồ ở y = 5 (lơ lửng, chu kỳ nhún #11), mất máu trên bản đồ (thanh trễ #25), bấm “Vào” ở
 cổng (#16, #17b).
+
+## Sửa (bước 4)
+
+Ngày 01/12, cây `integ-gameplay` (chưa commit). Đường dẫn tính từ `games/Assets/Games/`. Tài liệu: [06-map-mobs: Vào bản đồ và cú
+rơi](../events/06-map-mobs.md#vào-bản-đồ-và-cú-rơi).
+
+1. **#1** `Core/World/MapSpawn.cs` (mới): `Client(n)` = ⌈1,5n⌉, `Feet(x, y)` = (⌈1,5x⌉ + 12,5, ⌈1,5y⌉ + 48); `MapView` dựng nhân
+   vật theo đó. Nghịch đảo `MapSpawn.Packet` (n lớn nhất có ⌈1,5n⌉ ≤ giá trị) thay `Feet / 1,5` ở `WorldScreen.Attack.LeaveBattle`.
+2. **#2, #20** `PlatformBody.Spawn(lưới, chân, trạng thái)`: không dò đất, bắt đầu ở `MapSpawn.StartState` (`sqir.c`: 0 lúc đầu; `J`
+   đổi 4 → 0); `MapSpawn.BeforeBattle` (gọi ở `WorldScreen.OnFight`) lưu trạng thái lúc vào trận, 5 → 6 như `sqir.w`. Tick 1 đứng
+   không có đất thì sang rơi `l = 1` mà chưa nhích (đường `Walk` → `StartFall` sẵn có), tick 2 mới đi; bắt đầu ở 6 thì đi ngay.
+3. **#3, #4, #5, #18** bỏ vòng đặt sẵn trong `Runtime/UI/Screens/World/MapView.cs` và `MapViewSpec.SettleSteps`. Mọi bản đồ mới
+   (đăng nhập, cổng, sau trận) rơi bằng vòng tick thường, camera `Follow()` bám theo từ chỗ của gói. Test trên lưới thật: M7 13, M24
+   25, M1 (2024, 5) 11, M1 (593, 5) 31, M11 11, M12 17, M14 15 tick, đúng hàng chân; M1 (932, 544) đứng yên ở 864.
+4. **#6** `Core/World/PlatformBody.Sound.cs` (mới): bộ đếm rơi +2 mỗi tick ở trạng thái 6, phát `move_fall` khi qua 13 (tick 8), đặt
+   lại khi đổi trạng thái; chạm đất `move_land_heavy` khi tốc độ ≥ 15, không thì `move_land` (`SpawnSpec.Sound`). `MapSounds.Play` +
+   `Resources/MapExtraArt.asset` (clip `sfx_move_*`). Còn mở: game chọn biến thể nào (Unity lấy `_01`).
+5. **#8** `CharacterRecord.flies` (mới) do `WornLook.ApplyWing` đặt khi có món `type == 4` ở bất kỳ ô; `PlatformBody.Flies` = `flies`
+   hoặc có hình cánh (hình cánh của mình chỉ có khi mặc món loại 4, nên hai điều kiện trùng nhau trừ món loại 4 không có hình).
+6. **#10** cờ bay có trước tick đầu: `MapView` không còn bước vật lý nào trước `ShowHero` → `Body.Apply`. Test: có cánh ở M1 (2024, 5)
+   đứng ở đỉnh 8 suốt 40 tick.
+7. **#11** biên độ 1 đơn vị đã rõ nhưng **chu kỳ vẫn ❓** (ba lời gọi `a_()` trong `sqir.e_` và một trong `sqcf.a`): **không làm**.
+8. **#17b** `MapView.Gate.cs` (mới), `IMapEventSource.EnterGate` (`Runtime/App/IMapEventSource.cs`, mới) + `Games.Dev.MockMapEvents`:
+   `GateNear` xét mỗi tick (như `sqir.N`), `EnterGate` → nguồn dữ liệu (thay gói 13) → `WorldScreen.Enter`. Phần **kích hoạt chưa
+   chứng minh**: không tìm ra ai gọi `sqir.a(int)` và gói Map của remake không có `w, h` của bản ghi, nên tạm dùng hộp biển và chạm vào
+   biển (xem tài liệu, mục Qua cổng).
+9. **#19** bản offline giữ chỗ cũ qua `MapSpawn.Packet`; có server thì dùng `s2c/11` (không có mã mạng). **#21** hướng mặt:
+   `MapSpawn.FacingRight` lưu ở `BeforeBattle`, dùng cho `Body` và hình nhân vật ở mọi bản đồ mới.
+10. **#25** thanh trễ HP: chính là `HudHpLag` của 02 #37 (`s` = 12, `g −= 3`, `g ≤ f` thì ẩn; `HudInfoSpec.LagHold` 12, `LagStep` 3).
+    Không sửa thêm; hiệu ứng trên đầu vẫn ❓.
+11. **#24** không sửa: nằm trong `game-server/` (ngoài phạm vi). Cần server từ chối bình máu ngoài trận bằng "Vật phẩm không thể sử dụng!".
+
+Không làm theo checklist, cần xem lại: **#5 camera −218.** `sqt.a(sqno)` đặt mép trên = `m.b − (cao >> 1)` (`sqt.n = (c >> 1, d >> 1)`,
+06-map-mobs, code-sources), nên y = 5 cho −242, không phải 8 + 24 − 250 = −218. `Follow()` giữ công thức cũ.
+
+Mock: `Editor/UiMock.Fix07.cs` (mới, một dòng gọi trong `UiMock.cs`), `Dev/MapSpawnPoses.cs`, `Dev/MockWing.cs`: `fix07:mock:M24+x=447+y=5+ticks=N`
+(nhân vật mock mặc Cánh Quỷ, lơ lửng), thêm `+wing=0` để cởi cánh; `fix07:spawn:<world spec>+ticks=N` cho nhân vật cấp 15 của `world:`.
+Lưu ý: các kịch bản `world:`/`mock-*` cũ viết y theo kiểu chân; nay y là đỉnh hitbox như game, nên nhân vật xuất hiện thấp hơn 48 đơn vị
+rồi rơi/đứng theo lưới.
+
+Kiểm: EditMode 411/411 (thêm `Tests/EditMode/SpawnFix07Tests.cs`: đổi chỗ, trạng thái đầu và tick 2, 7 cú rơi, đứng yên, có cánh, âm
+thanh, mang trạng thái/hướng qua trận).

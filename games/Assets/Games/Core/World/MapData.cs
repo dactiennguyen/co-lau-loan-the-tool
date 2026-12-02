@@ -20,11 +20,12 @@ namespace Games.Core.World
 
     public sealed class MapPlace
     {
-        public const int Portal = 0, Npc = 2;
+        public const int Portal = 0, Vortex = 1, Npc = 2;
         public int type;
         public uint id;
         public string name = "";
         public int x, y;
+        public int w = MapSpec.ServerTile, h = MapSpec.ServerTile;
     }
 
     public sealed class MapLayout

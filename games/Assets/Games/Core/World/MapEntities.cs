@@ -24,6 +24,16 @@ namespace Games.Core.World
         public static int NameTop(int top) => top - MapEntitySpec.Npc.NameGap;
 
         public static int BubbleBottom(int top, bool quest, int questHeight) => top - (quest ? questHeight + MapEntitySpec.Npc.QuestBubbleGap : MapEntitySpec.Npc.BubbleGap);
+
+        public static (int left, int top, int w, int h) SelectHit(int centerX, int bubbleBottom) =>
+            (centerX - MapEntitySpec.Npc.SelectHitWidth / 2, bubbleBottom - MapEntitySpec.Npc.SelectHitHeight,
+                MapEntitySpec.Npc.SelectHitWidth + 1, MapEntitySpec.Npc.SelectHitHeight + 1);
+
+        public static bool SelectHits(int centerX, int bubbleBottom, int x, int y)
+        {
+            (int left, int top, int w, int h) = SelectHit(centerX, bubbleBottom);
+            return x >= left && x < left + w && y >= top && y < top + h;
+        }
     }
 
     public static class PortalPlacement
@@ -45,6 +55,29 @@ namespace Games.Core.World
             int top = NpcPlacement.RecordTop(feetY) + (MapEntitySpec.Npc.Box - height) / 2;
             return (x, top, left);
         }
+
+        // docs/app/events/06-map-mobs.md#qua-cổng
+        public static (int left, int top, int width, int height) Record(MapPlace p)
+        {
+            int f = NpcPlacement.RecordClient(p.w), g = NpcPlacement.RecordClient(p.h);
+            return (NpcPlacement.RecordClient(p.x - p.w / 2) - f / 2, NpcPlacement.RecordClient(p.y - p.h) - g / 2, f, g);
+        }
+
+        // docs/app/events/06-map-mobs.md#qua-cổng
+        public static int Dir(MapPlace p, int cols) =>
+            cols <= 0 || Record(p).left / (int)MapSpec.ClientTile < cols / 2 ? MapEntitySpec.Portal.FacesLeft : MapEntitySpec.Portal.FacesRight;
+
+        public static bool EntersByKey(int type, int dir, int key, float heroLeft, int signLeft, int signWidth)
+        {
+            if (type != MapPlace.Portal) return false;
+            int mid = signLeft + signWidth / 2;
+            if (key == AttackSpec.Key.Right && dir == MapEntitySpec.Portal.FacesRight) return heroLeft + PhysicsSpec.Width >= mid - MapEntitySpec.Portal.KeyReach;
+            if (key == AttackSpec.Key.Left && dir == MapEntitySpec.Portal.FacesLeft) return heroLeft <= mid;
+            return false;
+        }
+
+        public static bool Touches((int left, int top, int width, int height) r, float left, float top) =>
+            left < r.left + r.width && left + PhysicsSpec.Width > r.left && top < r.top + r.height && top + PhysicsSpec.Height > r.top;
     }
 
     public sealed class MobLanes
@@ -77,9 +110,12 @@ namespace Games.Core.World
     public sealed class MobWalker
     {
         public int A, B, C, D;
+        public int PrevA, PrevB;
         public int Dir, Speed, Index;
+        public int Frame;
         public float SpeedScale = 1f;
         float _carry;
+        int? _hitLeft;
 
         public static int RollSpeed(Random rng) => NpcPlacement.Client(rng.Next(MobSpec.Walker.SpeedMin, MobSpec.Walker.SpeedMax + 1));
 
@@ -89,6 +125,8 @@ namespace Games.Core.World
         public float CenterX => A + C / 2f;
         public int Row => (int)Math.Floor((B + D - MobSpec.Walker.RowLift) / MapSpec.ClientTile);
         public int HitboxWidth => C - MobSpec.Walker.HitboxTrim;
+        public int HitShift => (C - HitboxWidth) >> 1;
+        public int HitLeft => _hitLeft ?? A + HitShift;
 
         public static MobWalker AtTile(int col, int row, int width, int height, int speed, int dir, int index = 0)
         {
@@ -99,10 +137,25 @@ namespace Games.Core.World
                 B = row * tile + tile - height,
                 C = width,
                 D = height,
+                PrevA = col * tile + tile - width,
+                PrevB = row * tile + tile - height,
                 Speed = speed,
                 Dir = dir,
                 Index = index,
             };
+        }
+
+        public void Record()
+        {
+            PrevA = A;
+            PrevB = B;
+        }
+
+        public void Tick(MobLanes lanes)
+        {
+            Frame++;
+            _hitLeft = A + HitShift;
+            if (Speed > 0 && lanes != null) Step(lanes);
         }
 
         public void Step(MobLanes lanes)
@@ -118,7 +171,11 @@ namespace Games.Core.World
             else if (A + C > lanes.Width) { A = lanes.Width - C; Turn(); }
         }
 
-        void Turn() => Dir = Dir == MobSpec.Walker.DirLeft ? MobSpec.Walker.DirRight : MobSpec.Walker.DirLeft;
+        void Turn()
+        {
+            Dir = Dir == MobSpec.Walker.DirLeft ? MobSpec.Walker.DirRight : MobSpec.Walker.DirLeft;
+            Frame = 0;
+        }
 
         public static List<(int row, int col)> ShuffledSpawnCells(MobLanes lanes, int count, int seed)
         {
@@ -153,8 +210,8 @@ namespace Games.Core.World
     {
         public static uint Of(int kind, int mobLevel, int playerLevel)
         {
-            if (kind == MobSpec.NameColor.BossKind) return MobSpec.NameColor.Red;
-            if (kind == MobSpec.NameColor.EliteKind) return MobSpec.NameColor.Gold;
+            if (kind == MobSpec.NameColor.RedKind) return MobSpec.NameColor.Red;
+            if (kind == MobSpec.NameColor.GoldKind) return MobSpec.NameColor.Gold;
             return mobLevel - playerLevel >= MobSpec.NameColor.CyanLevelGap ? MobSpec.NameColor.Cyan : MobSpec.NameColor.White;
         }
     }

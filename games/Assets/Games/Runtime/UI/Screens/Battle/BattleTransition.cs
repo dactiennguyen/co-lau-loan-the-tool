@@ -56,7 +56,7 @@ namespace Games.UI.Screens
 
         void Run()
         {
-            long now = GameTicker.Main.Tick;
+            long now = GameTicker.LogicTick;
             if (_lastTick == long.MinValue) _lastTick = now;
             long steps = Math.Min(now - _lastTick, BattleFlowSpec.MaxStepsPerFrame);
             _lastTick = now;

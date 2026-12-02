@@ -8,8 +8,8 @@ namespace Games.Core.World
     {
         public static string Grouped(long value, string separator)
         {
-            string digits = Math.Abs(value).ToString();
-            if (digits.Length <= GameTextSpec.Group) return value.ToString();
+            if (value < GameTextSpec.GroupFrom) return value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string digits = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var sb = new StringBuilder();
             int head = digits.Length % GameTextSpec.Group;
             if (head > 0) sb.Append(digits, 0, head);
@@ -18,7 +18,7 @@ namespace Games.Core.World
                 if (sb.Length > 0) sb.Append(separator);
                 sb.Append(digits, i, GameTextSpec.Group);
             }
-            return value < 0 ? "-" + sb : sb.ToString();
+            return sb.ToString();
         }
 
         public static string Shorten(string text, Func<string, int> textWidth, Func<char, int> charWidth, int maxWidth)

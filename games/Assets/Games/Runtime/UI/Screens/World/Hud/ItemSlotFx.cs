@@ -51,7 +51,7 @@ namespace Games.UI.Screens
             return fx;
         }
 
-        static long Now() => GameTicker.TickAt(GameClock.Time);
+        static long Now() => GameTicker.LogicTick;
 
         void OnEnable() => GameTicker.Main.Add(TickPhase.Fx, Tick);
 

@@ -24,7 +24,7 @@ namespace Games.Core.World
             a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
         public static (float left, float top, float width, float height) MobBox(MobWalker w) =>
-            (w.A + (w.FacingRight ? AttackSpec.MobHitRight : AttackSpec.MobHitLeft), w.B + w.D - AttackSpec.MobHitHeight, w.HitboxWidth, AttackSpec.MobHitHeight);
+            (w.HitLeft, w.B + w.D - AttackSpec.MobHitHeight, w.HitboxWidth, AttackSpec.MobHitHeight);
 
         public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs)
         {
@@ -37,39 +37,62 @@ namespace Games.Core.World
 
         public static int AutoSelect(float hitLeft, float hitTop, IReadOnlyList<MobWalker> mobs, int current)
         {
-            if (current >= 0 && current < mobs.Count)
-            {
-                MobWalker c = mobs[current];
-                if (Math.Abs(c.A - hitLeft) <= AttackSpec.DeselectAfter && Math.Abs(c.B - hitTop) <= AttackSpec.SelectRangeY) return current;
-            }
+            if (current >= 0 && current < mobs.Count && InSelectBox(mobs[current], hitLeft, hitTop)) return current;
             int best = -1;
             float bestD = float.MaxValue;
             for (int i = 0; i < mobs.Count; i++)
             {
                 MobWalker m = mobs[i];
+                if (!InSelectBox(m, hitLeft, hitTop)) continue;
                 float dx = Math.Abs(m.A - hitLeft), dy = Math.Abs(m.B - hitTop);
-                if (dx >= AttackSpec.SelectRangeX || dy > AttackSpec.SelectRangeY) continue;
                 float d = Math.Max(dx, dy);
                 if (d < bestD) { bestD = d; best = i; }
             }
             return best;
         }
 
+        public static bool InSelectBox(MobWalker m, float hitLeft, float hitTop) =>
+            Math.Abs(m.A - hitLeft) <= AttackSpec.SelectRangeX && Math.Abs(m.B - hitTop) <= AttackSpec.SelectRangeY;
+
         public static int NextTarget(IReadOnlyList<(float x, float y)> candidates, int selected, float cameraX, float cameraY, float viewWidth, float viewHeight)
         {
-            float left = Math.Abs(cameraX) + AttackSpec.SwitchInset, top = Math.Abs(cameraY) + AttackSpec.SwitchInset;
-            float right = left + viewWidth - 2 * AttackSpec.SwitchInset, bottom = top + viewHeight - 2 * AttackSpec.SwitchInset;
             var inView = new List<int>();
             for (int i = 0; i < candidates.Count; i++)
-            {
-                (float x, float y) = candidates[i];
-                if (x < left || x > right || y < top || y > bottom) continue;
-                inView.Add(i);
-            }
+                if (OnScreen(candidates[i], cameraX, cameraY, viewWidth, viewHeight)) inView.Add(i);
             if (inView.Count == 0) return -1;
             int next = inView.IndexOf(selected) + 1;
             return inView[next >= inView.Count ? 0 : next];
         }
+
+        public static bool OnScreen((float x, float y) p, float cameraX, float cameraY, float viewWidth, float viewHeight)
+        {
+            float left = Math.Abs(cameraX) + AttackSpec.SwitchInset, top = Math.Abs(cameraY) + AttackSpec.SwitchInset;
+            float right = left + viewWidth - 2 * AttackSpec.SwitchInset, bottom = top + viewHeight - 2 * AttackSpec.SwitchInset;
+            return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
+        }
+
+        public static bool SelectTick(long tick) => tick % AttackSpec.SelectEvery == 0;
+
+        public static int Frame { get; private set; }
+
+        public static void AdvanceFrame()
+        {
+            Frame++;
+            if (Frame >= AttackSpec.TickWrap) Frame = 0;
+        }
+
+        public static void ResetFrame() => Frame = 0;
+
+        public static bool DropsManual(int key, bool walkingTo) => !walkingTo && Array.IndexOf(AttackSpec.Key.DropManual, key) >= 0;
+
+        public static int KeyCode(int stickBit) => stickBit switch
+        {
+            StickSpec.Right => AttackSpec.Key.Right,
+            StickSpec.Left => AttackSpec.Key.Left,
+            StickSpec.Down => AttackSpec.Key.Down,
+            StickSpec.Up => AttackSpec.Key.Up,
+            _ => -1,
+        };
 
         public static (float x, float y) PlayerSwitchPoint(float feetX, float feetY) =>
             (feetX - PhysicsSpec.Width / 2, feetY - PhysicsSpec.Height + PhysicsSpec.HeadAi);

@@ -32,7 +32,7 @@ và `scratchpad/hudart/ink.py` (màu chữ). Mock so ảnh: `captures/ui2-2026-1
 `captures/a1-2026-10-31/screens/s0s.png`: vòng, khung, thanh và chỗ đầu nhân vật trong vòng trùng khi chồng ảnh. [Đo-bin]
 
 **Ai vẽ.** `com.mh.o.sql.a5` (0x1cca9b4) gọi `sqv.a(sql, 6, 4, squ, true, sqj.a.a(true))`. `sqv.a1` (0x1cfd974) vẽ cả khung.
-Ô thứ hai `sqj.b.a(false)` là chân dung của người đang chọn (`sql.b()`), chưa làm trong remake.
+Ô thứ hai `sqj.b.a(false)` là chân dung của người đang chọn (`sql.b()`): [khung chân dung thứ hai](#khung-chân-dung-thứ-hai).
 
 **Chân dung là ảnh chụp nhân vật trên bản đồ, không phải ảnh đầu riêng.** Lớp `com.mh.o.sqr` (chuỗi `"PortraitCapture"`):
 - `sqr.a(sql, sqci, sqcc)` (0x1ce0f6c) được `sql.a2` (0x1cc5550) gọi với `sqci` = `sqlp.e` (đối tượng **đứng**, G0) của nhân vật
@@ -88,6 +88,95 @@ trên-trái (x + 10, y + 8). Cửa sổ 50 đơn vị phóng lên 56: tỉ lệ 
 Trước 30/11 remake vẽ cả 5 lớp (có vũ khí, hiệu ứng, cánh) ở cỡ 1,2 mỗi điểm ảnh tấm (to gấp 1,8), thanh dùng kiểu Filled (cắt
 mất mép phải) và lệch phải 1 đơn vị.
 
+<a id="khung-chân-dung-thứ-hai"></a>
+
+### Khung chân dung thứ hai (người chơi đang chọn)
+
+`com.mh.o.sql.a5` (0x1cca9b4), giả lập 01/12 (`fix02/a5.py`, `sqle.py`, `sqi.py`, `sqid.py`, `sqv.py` trong scratchpad, không đưa lên
+git): sau khung của mình, khi `sql.b()` (người chơi đang chọn, `sqlp`) khác null và trùng `sql.f`, gọi lần hai
+`sqv.a(sql, sql.e(), sql.g(), sql.e (squ của mục tiêu), false, sqj.b.a(false))`. [Đo-bin, giả lập]
+
+- `sql.e()` (0x1ccc01c) = `sqi.a(sqo.h, sqo.g)` (0x1cc0db0) = `max(min(sqi.d(W), W − 548), 256)`, `sqi.d(W)` (0x1cc16d4) = `(W − 248) / 2`
+  chia nguyên: **410 ở W 1068, 367 ở 983**, 256 khi W ≤ 760. `sql.g()` (0x1ccc718) = `sqi.a(false)` + lề trên `squ.e()` = **4**.
+- Cờ thứ năm false (không EXP): rãnh HP (x + 82, y + 37), thanh trễ và thanh HP (x + 85, y + 40) 150 × 12, chữ HP tâm (x + 160, y + 46),
+  tức mọi phần HP thấp xuống 11 so với khung của mình; không có rãnh, thanh, chữ EXP. Khung, chân dung, vòng, huy hiệu cấp, tên
+  (x + 86, rộng 158, "..."), dấu đồ hỏng giữ chỗ như khung của mình.
+- Chân dung `sqj.b.a(false)` là vùng **không lật**. Thứ tự vẽ trong `sqir.a(sql,II)` (0xed3e9c): dòng 18+ (0xed7688) trước, hai khung
+  (`sqir.U.a(g)` 0xed87a0) sau, nên khung đè lên dải 18+; rồi tới thẻ mục tiêu.
+- Dữ liệu: `sql.d3` (0x1cc77fc) lấy `sqlp.f()` (`sqcc`) của mục tiêu, gọi `squ.a(tên, cấp M, …, máu t, máuMax s, …)` rồi `squ.a()`
+  (thanh trễ) cho `squ` đó.
+- Remake: `HudInfo(root, null, selected: true)` (`HudInfoSpec.Selected`), đặt chỗ mỗi khung theo `HudLogic.SelectedX(Bu.StageSize().w)`;
+  `WorldScreen.SyncSelected` đưa `MapPlayer` của `MapView.TargetPlayer` (tên, cấp, `Hp`, `HpMax`, ngoại hình) vào `WorldHud.ShowSelected`.
+
+<a id="thẻ-mục-tiêu"></a>
+
+### Thẻ mục tiêu
+
+Trong `sqir.a(sql,II)` (0xed3e9c), khi `sqlp.G != null`: NinePatch `sqk.aA` (`ui/dim_overlay`, lề 4) ở (0, y, rộng chữ `sqey.p` + 22,
+`sqey.p.b()` = 17), dấu `iconfocus` (`sqh.q` = `sqc("iconfocus", 18, 13)`) ở (2, y + 3) neo 0, chữ `sqlp.L` GOLD bằng `sqey.p` ở
+(4 + 18, y − 2). y = 134 khi khung nhân vật hiện, 40 khi không (chỉ khi ảnh `hud_panel` chưa nạp). Remake `WorldHud.ShowTarget`
+(`WorldHudSpec.Card`), cỡ dấu 18 × 13 theo `sqc` như mọi lời vẽ `sqj.a` khác của HUD; ảnh chồng `captures/atk1-2026-11-30/s0.png`
+trùng dấu, nền và chữ. Thẻ nằm dưới mọi phần HUD (vẽ trong cảnh, trước stage). [Đo-bin + ảnh]
+
+<a id="hud-bản-đồ-sửa-bước-4"></a>
+
+### HUD bản đồ: sửa bước 4 (01/12)
+
+Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều ở toạ độ stage y xuống.
+
+- **Thanh trễ HP** (`squ.a()` 0x1cfbc54, `squ.a(String,…)` 0x1cf75d0; giả lập `fix02/squ2.py`): khi bề rộng HP giảm, `g` = max(`g`, bề
+  rộng cũ) và `s` = 12; tăng hay bằng thì giữ `g`, `s`; xong mỗi lần đặt, `g ≤ f` thì `g` = 0. Mỗi lần cập nhật: `s > 0` thì `s − 1`,
+  không thì `g − 3`, `g ≤ f` thì 0. Vẽ khi `g > f`. 150 → 75: đứng 12 lần, rồi 147, 144, …, 78, rồi tắt. Remake `HudHpLag`, bước theo
+  tick 40 ms của `GameTicker` (`HudTicks`).
+- **Vùng chạm khung nhân vật** (`sql.a(II)` 0x1cccbe8): x 6…253, y 4…103, trừ x ≥ 80 và y ≥ 80 cùng lúc. Remake `HudInfoSpec.TapArea`,
+  `TapNotch`, lọc bằng `HudLogic.InfoTapHits`.
+- **Joystick** (`sqct`): tâm nghỉ (199, 378), neo trái-dưới (y lên 122); núm đi xa nhất 0,3 × 175 = 52,5; vùng chết 0,06 × 175 = 10,5;
+  vùng chạm rộng W/2 − 85, cao H/2 (`sqct.b`, `sqct.c`). **Vòng nổi** (`sqcu.touchDown` 0x37acbe8, verify 02-72): chạm cách tâm hiện
+  tại ≤ 1,8 × 52,5 = 94,5 thì giữ tâm, xa hơn thì dời tâm tới chỗ chạm, kẹp trong [87,5; W − 87,5] × [87,5; H − 87,5] (toạ độ stage y
+  lên); nhả (`touchUp` 0x37b21bc) thì về (199, 122). Remake `HudControlsSpec.Stick` (`FloatBeyond`, `FloatHalf`, `RestUp`),
+  `Stick.Float` (Core), `VirtualJoystick.Recenter` / `PressAt`; `HudStickArea` đặt rộng W/2 − 85 và cao H/2 theo `Bu.StageSize`.
+- **Chế độ 4 nút**: tâm (199, 378), (133, 444), (265, 444), (199, 444); hai ô chéo (105, 350) và (227, 350) 66 × 66, trong suốt, nằm
+  dưới các nút. `sqaq.touchDown` (0x36a0df8, giả lập `fix02/aq.py`) nhấn phím −1 (lên) rồi −3 (trái) hay −4 (phải), `touchUp` nhả cả
+  hai: ô chéo là lên + trái / lên + phải.
+- **Cụm phải**: nền tên map và nền hàng sự kiện là NinePatch lề 4 (`HudClusterSpec.DimSlice`); tên map cắt "..." ở rộng 142 từ
+  x = W − 146, căn giữa (`HudLogic.Ellipsize`, cùng cách cắt với tên trong khung nhân vật); ô Khu (W − 150, 52) 150 × 26; mũi tên
+  `menu-tamgiac2` (124, 10) 14 × 10 trong ô, **chỉ vẽ khi `j()`**; chữ "Khu N" tâm W − 82 khi có mũi
+  tên, W − 75 (giữa ô) khi không (`sqfq.a11` 0x3935018–0x3935174, verify 02-51/52; `HudClusterSpec.Zone.TextNoArrow`); chấm thư
+  (W − 318, 12) 14 × 14; chấm Phúc lợi (x icon + 32, 86) 14 × 14. Tên map cỡ **16** (`sqey.I` = regular16; nhánh gọn `X == 38` dùng
+  `sqey.y` regular14), `HudClusterSpec.MapNameSize`; chỗ dọc còn mở (cần line height regular16).
+- <a id="nút-nạp-ẩn"></a>**Nút nạp ẩn** (xác minh lần 3, 02/12): `sqfq.a(F,F,Z)` 0x393bd68 đặt `S = sqfq.e()` (0x391806c,
+  `IapController.gI().a()`). Giả lập layout 0x39198f0 (`captures/evidence-fixv3/s/fqlay_s01.out`, chạy lại `fqlay_s0.py`/`fqlay_s1.py`):
+  S = 1 → thư local −50 (stage 718), nạp 0 (768); S = 0 → ô nạp rỗng (0, 0, 0, 0), thư local 0 (stage 768). Chấm đỏ theo badge 0x393544c
+  ở (thư.x + 44 − 14 + 2, thư.y − 2): (750, 12) hoặc (800, 12). Unity: cờ `HudState.TopUpButton` (mặc định true vì chưa có nguồn cho
+  `IapController.a()`); `HudCluster.Show` ẩn nút nạp và đặt thư, chấm theo `HudLogic.MailX/MailDot` (`HudClusterSpec.Round.MailXNoTopup`,
+  `DotDx`, `DotDy`).
+- <a id="mũi-tên-ô-khu"></a>**Mũi tên ô Khu** (xác minh lần 2, 01/12): `sqfq.j()` (0x39304c0, giả lập) = `sqae.a().o() == null &&
+  !sqai.a(sqm.b(), squd.d)`. `com.mh.ad.sqai.a(sqm, mã)` (0x2241acc) = `sqm != null && sqm.a(mã)`; `com.mh.ad.sqm.a(int)` (0x21eea9c,
+  giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình
+  của máy chủ (`sqm.a(com.mh.x.sqm)`), `squd.d` là mã bản đồ hiện tại, chuỗi đi kèm `sqai.d` = "Không thể đổi khu ở nơi này".
+  Unity: `HudLogic.ZoneArrow(HudState.SpecialScene, HudState.NoZoneMaps, mã)` tính lại trong `WorldHud.Show` mỗi lần đổi bản đồ.
+  **Còn mở:** remake chưa có gói cấu hình nên `NoZoneMaps` trống (mũi tên bật mọi nơi) và `SpecialScene` (= `sqae.a().o()` khác null,
+  kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
+- **Hàng sự kiện** (verify 02-56/57/60): số icon n = 4 mặc định, 5 khi cờ `P` = `com.mh.a.sqh.b()` bật (`sqh.d` khởi −1 ở clinit
+  0x19ebc30, máy chủ đặt 1); ô bỏ là ô thứ năm (Tự động). Bề rộng `G.width` = 54n + 10 (226 với 4, 280 với 5): icon i ở
+  x = W − 54 − (n − 1 − i)·54, nền (W − w, 82, w, 64), mũi tên thu (W − w − 26, 82, 26, 40), khoảng thu = w. Remake
+  `HudState.QuickRowFull` (mặc định tắt), `HudClusterSpec.Row.Width/IconX/Backing/Toggle`, `HudCluster.LayoutRow` tính lại khi n đổi.
+- **Thu hàng / bảng nhiệm vụ** (`sqfd`): `q` chạy thẳng 0 ↔ 1 trong 0,25 s theo hướng (`a(F)`), vị trí theo `c = 1 − (1 − q)²` cả
+  hai chiều (`c()` 0x38eafb8, giả lập `fix02/fd2.py`): mở nhanh rồi chậm, thu chậm rồi nhanh. Hàng dời w·(1 − c) (w = 54n + 10), bảng nhiệm vụ dời
+  −(1 − c)·(260 + lề trái). Remake `HudSlide` (`open`, `closed`, `Progress`).
+- **Bảng nhiệm vụ**: nền `ui/dim_overlay` lề 4 ở (26, 179) 234 × 106, trong nhóm thân `k` nên trượt theo (`sqeb.l` 0x3879e04 thêm vào
+  `k`, `sqeb.act` dời `k`); mũi tên (0, 179); chữ "Đang tìm đường..." GOLD khi đang tìm đường (`HudState.PathFinding`,
+  `WorldHud.SetPathFinding`), không thì "Ấn để tìm đường" xám. Bản offline chưa có tìm đường nên cờ chỉ đặt từ mock.
+- **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
+  khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
+- Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
+  W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
+- <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport
+  tối thiểu). 500·w ≥ 960·h → (⌊500w/h⌋, 500), không thì (960, ⌊960h/w⌋), chia nguyên. 2307 × 1080 → 1068 × 500, 722 × 367 → 983 × 500,
+  1400 × 700 → 1000 × 500, **1920 × 1080 → 960 × 540**. Remake `StageSize.Of` / `Bu.StageSize` (`HudStageSpec.MinWidth/MinHeight`);
+  `StageCanvas` đặt chiều cao tham chiếu của canvas = H × 1,2 nên một đơn vị stage vẫn là 1,2 đơn vị canvas; `SafeInset`, lề trái bảng
+  nhiệm vụ đổi px ra đơn vị stage theo H. Phần lẻ mà ExtendViewport thêm vào bề rộng (2340 × 1080 → 1083,46) không làm.
+
 <a id="còn-mở-khung-nhân-vật"></a>
 
 ### Còn mở (khung nhân vật)
@@ -95,11 +184,13 @@ mất mép phải) và lệch phải 1 đơn vị.
 - Dòng chữ tên: `sqv.a(sqd, 15)` (0x1d05888) trả `round(15 + v − 4)`, `v` = `sqv.a(sqd)` (0x1d06070) đọc số đo của BitmapFont,
   chưa giả lập được (cần dữ liệu phông). Remake giữ tâm dòng ở y + 11 (`HudInfoSpec.Open.NameText`). Tiếp: giả lập 0x1d06070 với
   `msdf/chelthm.fnt` đã nạp.
-- Thanh trễ HP: `squ.g` chạy dần về `squ.f` trong `squ.a()` (0x1cfbc54, chưa đọc). Remake để trễ bằng HP (không thấy).
+- Thanh trễ HP: luật đã đọc ([sửa bước 4](#hud-bản-đồ-sửa-bước-4)); nhịp gọi `squ.a()` chưa giải hết: `sql.d3` gọi nó cho mục tiêu,
+  `sqir.e_` (tick 40 ms) gọi một hàm void của `sqir.U` (`sql`) ở 0xf1c31c…0xf1c3a0 mà jtrace chưa ra tên. Remake bước theo tick 40 ms.
 - Mép mềm của vòng tròn (1 điểm ảnh FrameBuffer, k = `sqk.c()`): remake dùng `Mask` với ảnh tròn, mép cứng hơn.
 - `sqcc.aa` (khoá thứ hai của bộ đệm) chưa rõ là lựa chọn ngoại hình nào; `sqk.b()` chưa đọc.
 - Đổi đồ có tạo `sqci` mới cho `sqlp.e` không (để game chụp lại) chưa đọc; tiếp: `sqlp.a(sqcc)` 0x121f800.
-- Ô chân dung thứ hai (`sqj.b`, người đang chọn, `sql.a5` 0x1ccbd8c) chưa làm.
+- Ô chân dung thứ hai: đã làm ([khung chân dung thứ hai](#khung-chân-dung-thứ-hai)); dấu đồ hỏng của mục tiêu (cờ cuối của
+  `squ.a(String,…)` trong `sql.d3`) chưa đọc, remake để tắt.
 
 ## Khung chung (nhóm A)
 
@@ -1154,7 +1245,11 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 - `squ.draw` (0x32f9598): NinePatch `sqk.aa` (`toast_bg`, lề 110/110/11/11) phủ hộp actor, màu nhân alpha; chữ font `sqey.r` (chelthm 16) trắng, căn giữa (`sqg.a(…, align 1)`).
 - Rộng (`sqv.a1`, `a3`, `b2`): tối đa max(220, min(600, rộng stage − 64)); rộng = max(220, min(tối đa, ceil(chữ) + 168)); chữ xuống dòng ở rộng − 168.
 - Cao (`sqv.a4`): max(44, ceil(chữ) + 22).
-- Chỗ (`sqv.a5` 0x3309024): toast mới nhất có tâm ở 0,58 × cao stage tính từ dưới; toast cũ hơn xếp lên trên, cách 6; tối đa 3 (`sqy.a`).
+- Chỗ (`sqv.a5` 0x3309024, giả lập `settle/toast.py`): toast mới nhất có tâm ở 0,58 × H (H = cao stage thật, `sqt.a` 0x33040d0) tính
+  từ dưới; toast cũ hơn xếp lên trên, cách 6; tối đa 3 (`sqy.a`). Rồi `dời = min(đỉnh cũ nhất − (H − 146), đáy mới nhất − 8)`; dời > 0
+  thì trừ khỏi mọi toast (`Math.min` 0x3309714–0x33099ec). Ví dụ (đáy, y-lên): H 500, [44] → 268; [44, 44] → 310, 260; [400] → 8;
+  [150 × 3] → 320, 164, 8; H 540, 3 × 44 → 350, 300, 250. Unity: `UiKit.ToastBottoms`, `ToastSpec.TopMargin` 146 / `BottomMargin` 8,
+  H = `StageSize.Current().h`.
 - Thời gian (`sqy.a(String)` 0x3313c68): max(2, min(min(8, 4,5 + 0,75 × (số dòng − 1)), 1,8 + 0,035 × số ký tự)) giây; số dòng theo ký tự xuống dòng (`sqy.b`).
 
 **Hộp Thông báo** (`UiKit.Notice`) như `com.g.e.sqg` (jadx) [Đo code]: Dialog kiểu `default` (nền `window_bg`), modal, không làm tối nền; lề Dialog 10, bảng 5; tiêu đề Label `lb-white-18` màu `sqb.p` 0b1b59, giữa; lời `lb-regular-16` màu BLACK, giữa, xuống dòng, rộng 600, cách trên 6; nút "Đóng" `btn-gray-bd-16` 100 × 36, cách trên 10.
@@ -1164,7 +1259,7 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 - **Chỗ x của tên khi có biểu tượng hệ.** Code: x + `sqds.b()` (15) cộng một số đọc từ ô nhớ chưa rõ (0x26dabd4); ảnh máy cho 35 so với mép vùng cuộn. Remake giữ 35.
 - **Nền ô của món trong túi và ô trang bị.** Hình icon trên máy (`files/dyncache2/offline-a2/i*.dat`, nạp qua `com.mh.q.sqg`) **giống từng byte** `GameAssets/items` (i0, i2, i128, i171, i175 kéo về và giải mã ngày 30/11). Vậy nền xanh của Kiếm Anh Hùng trên máy không phải do bộ icon mới, mà do code vẽ ô (`com.mh.s.sqf.a` gọi `com.mh.q.sqd.a(Batch, F, F, I, I)` khi đồ có cường hoá). **Đã đọc 30/11:** đó là viền động `slotfx_*` theo cấp cường hoá, xem [Ô vật phẩm](#ô-vật-phẩm-bản-thân-túi-đồ).
 - **Chi tiết thư:** chỗ đặt hai ScrollPane trong `com.g.t.sqcy.layout` (0x37ec870, `setBounds` theo `max/min` của các hằng 54, 14, 96, 53) chưa đọc hết; chưa đọc sống vì chỉ được gắn Frida một lần (đã dùng cho bảng chi tiết). Remake giữ chỗ đặt cũ trong khung `MailWindow` (`Hud/Windows/MailWindow.cs`).
-- **Toast:** phần kẹp mép trong `sqv.a5` (hằng 146 và −8) và đường mờ vào/ra (`sqy` 0,15 / 0,3 / 0,15) chưa đọc chỗ dùng; remake mờ 0,25 giây như trước.
+- **Toast:** đường mờ vào/ra (`sqy` 0,15 / 0,3 / 0,15) chưa đọc chỗ dùng; remake mờ 0,25 giây như trước. (Phần kẹp 146 / 8 đã đọc, xem trên.)
 
 Chưa có: cánh và thú cưng không vẽ trên người (CharacterRig chưa có lớp cánh); mã nhân vật không có trong gói server của bản làm lại.
 
@@ -1316,6 +1411,7 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 - trái = max((int) x + lệch, ceil(kẹp trái)) (`sqbv.a1`); phải = min((int)(x + w) − (12 + lệch), floor(kẹp phải) − 12) (`sqbv.a2`); dưới, trên tính như vậy theo y, h.
 - `setColor(1, 1, 1, alpha)`; bốn lần `sql.b(Batch, tex slot-focus, srcX, srcY, 10, 10, 0, X, Y, 12, 12, 0)`: góc trên-trái nguồn (0, 0) ở (trái, trên), góc trên-phải nguồn (A − 10, 0) ở (phải, trên), dưới-trái (0, B − 10) ở (trái, dưới), dưới-phải (A − 10, B − 10) ở (phải, dưới); `setPackedColor`.
 - Còn mở: A (qua `sqbv.a3` → `sqh.c(12, ?, ?)`) và B (`getHeight`) tính theo pixel texture hay đơn vị gốc; cách `sql.b` (0x258e128) đổi src thành `TextureRegion`; alpha truyền vào. Remake chưa vẽ dấu chọn; chưa làm vì các số này cần một lần đọc sống.
+- Tab Kỹ năng (01/12, [checklist 09](checklist/09-skill-tab-layout.md#sửa-bước-4)): `sqfb.b` → `sqbv.a(Batch, x, y, 42, 42, 1)`, không kẹp. Remake `SelfWindow.SkillFocus`: ảnh `slot-focus` của `BattleArt` là bản 56 px của `sqh.bk` 28 × 28, nên 10 đơn vị nguồn = 20 px. `BagDialog.FocusCorners` (túi đồ trong trận): `sqco.draw` 0x37a3274 cũng gọi `sqbv.a(Batch, x, y, 48, …)` (trace `captures/evidence-fix789b/side/sqco_draw.trace` dòng 61; giả lập `bv48.out`: góc 24 × 24 px của tệp 56, vẽ 12 × 12), nên từ sửa vòng 2 cũng cắt `12 · 56 / 28` = 24 px (`BattleUiSpec.Bag.FocusSrc` 12, `FocusImage` 28).
 
 ### Khác với remake (ảnh UiMock 30/11)
 

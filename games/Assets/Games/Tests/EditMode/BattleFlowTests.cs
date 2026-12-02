@@ -70,6 +70,7 @@ namespace Games.Tests
         {
             var flow = new BattleFlow(stage, start, new Random(1));
             flow.Begin();
+            flow.OnTurn(start.PlayerFirst);
             Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
             return flow;
         }
@@ -92,6 +93,7 @@ namespace Games.Tests
             (_, BattleStart start) = Open(3);
             var flow = new BattleFlow(stage, start, new Random(1));
             flow.Begin();
+            flow.OnTurn(true);
             Assert.AreEqual(BattleFlow.Fill, flow.State);
             Assert.AreEqual(BattleFlowSpec.FillWait, flow.Wait);
             Run(flow, BattleFlowSpec.FillWait + 1);
@@ -165,19 +167,24 @@ namespace Games.Tests
         }
 
         [Test]
-        public void The_mob_turn_requests_a_move_after_25_ticks_and_swaps_20_ticks_after_the_reply()
+        public void The_first_mob_turn_requests_a_move_25_ticks_after_the_turn_and_swaps_20_ticks_after_the_reply()
         {
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(9, false);
             var flow = new BattleFlow(stage, start, new Random(1));
             flow.Begin();
+            flow.OnTurn(false);
             Run(flow, BattleFlowSpec.FillWait + 1);
+            Assert.AreEqual(0, stage.Requests);
             flow.Tick();
             Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(0, stage.Requests, "lượt đầu trận: sqh.b = 25");
+            Assert.AreEqual(BattleFlowSpec.Mob.RequestDelay, flow.MobDelay);
             Run(flow, BattleFlowSpec.Mob.RequestDelay - 1);
             Assert.AreEqual(0, stage.Requests);
             flow.Tick();
             Assert.AreEqual(1, stage.Requests);
+            Run(flow, BattleFlowSpec.TurnWaitMob + 1);
             Assert.AreEqual(BattleFlow.Input, flow.State);
             Assert.IsFalse(flow.AcceptsInput);
             flow.OnResult(battle.MobMove());
@@ -274,17 +281,18 @@ namespace Games.Tests
             (OfflineBattle battle, BattleStart start) = Open(15, false);
             var flow = new BattleFlow(stage, start, new Random(1));
             flow.Begin();
+            flow.OnTurn(false);
             Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
             Assert.AreEqual(BattleFlow.Input, flow.State);
             start.Opponent.Mana = 100;
             MoveResult r = null;
-            for (int i = 0; i < 50 && (r == null || r.Skill == 0); i++)
+            for (int i = 0; i < 200 && (r == null || r.Skill != 4000); i++)
             {
                 var b = new OfflineBattle(new Random(100 + i));
                 b.Open("hero", 3, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 4, Button = false });
                 b.Start.Opponent.Mana = 100;
                 r = b.MobMove();
-                if (r.Skill > 0) battle = b;
+                if (r != null && r.Skill == 4000) battle = b;
             }
             Assert.AreEqual(4000, r.Skill);
             Assert.IsTrue(r.Cells.Count >= 4);

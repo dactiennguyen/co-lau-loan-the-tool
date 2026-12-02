@@ -21,6 +21,7 @@ namespace Games.EditorTools
         const string Pending = "UiMock.Pending", StartedPlay = "UiMock.StartedPlay", Deadline = "UiMock.Deadline";
         const double BatchTimeout = 600;
         const double FrozenSeconds = 100;
+        static readonly List<Action> AfterShot = new List<Action>();
         static bool _running;
         static double _readyAt;
 
@@ -114,6 +115,7 @@ namespace Games.EditorTools
             string output = OutputDir;
             Directory.CreateDirectory(output);
             Vector2Int size = Size();
+            Games.UI.StageSize.ScreenOverride = size;
             var report = new StringBuilder();
             int failures = 0;
             IAuthService previousAuth = app.Services.Auth;
@@ -148,12 +150,18 @@ namespace Games.EditorTools
                         report.AppendLine($"FAIL {name}: {ex.Message}");
                         Debug.LogException(ex);
                     }
+                    finally
+                    {
+                        foreach (Action restore in AfterShot) restore();
+                        AfterShot.Clear();
+                    }
                 }
             }
             finally
             {
                 GameClock.Unfreeze();
                 NetModeSwitch.Hidden = false;
+                Games.UI.StageSize.ScreenOverride = null;
                 app.Services.Auth = previousAuth;
                 app.Session = previousSession;
                 app.Character = previousCharacter;
@@ -250,8 +258,18 @@ namespace Games.EditorTools
                     return await WfxAt(app, auth, wfxName);
                 case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
+                case var skillTab when SkillTabScreens.Contains(skillTab):
+                    return await SkillTabAt(app, auth, skillTab);
+                case var board03Name when board03Name.StartsWith("b03-"):
+                    return await Board03At(app, auth, board03Name);
+                case var hud02Name when Hud02Screens.Contains(hud02Name):
+                    return await Hud02At(app, auth, hud02Name);
                 case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
                     return await HudAt(app, auth, hudName);
+                case var fix07 when fix07.StartsWith("fix07:"):
+                    return await Fix07At(app, auth, fix07);
+                case var fix08b when fix08b.StartsWith("fix08b:"):
+                    return await Fix08bAt(app, auth, fix08b);
                 default:
                 {
                     if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));
@@ -276,7 +294,7 @@ namespace Games.EditorTools
         {
             Transform t = root.Find(path);
             if (t == null) throw new InvalidOperationException($"Không thấy {root.name}/{path}");
-            return t.GetComponent<T>() ?? throw new InvalidOperationException($"{root.name}/{path} không có {typeof(T).Name}");
+            return t.TryGetComponent(out T c) ? c : throw new InvalidOperationException($"{root.name}/{path} không có {typeof(T).Name}");
         }
 
         static void Click(Button button) => ExecuteEvents.Execute(button.gameObject,
@@ -293,7 +311,7 @@ namespace Games.EditorTools
         static void ClickDeep(Transform root, string name)
         {
             Transform t = FindDeep(root, name) ?? throw new InvalidOperationException($"Không thấy {name} dưới {root.name}");
-            Click(t.GetComponent<Button>() ?? throw new InvalidOperationException($"{name} không bấm được"));
+            Click(t.TryGetComponent(out Button b) ? b : throw new InvalidOperationException($"{name} không bấm được"));
         }
     }
 }

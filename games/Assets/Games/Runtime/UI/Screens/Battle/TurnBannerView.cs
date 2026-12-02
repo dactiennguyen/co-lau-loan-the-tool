@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.UI.Specs;
@@ -9,12 +10,13 @@ namespace Games.UI.Screens
     sealed class TurnBannerView
     {
         readonly RectTransform _box, _root, _band;
-        readonly Image _bandLeft, _bandMid, _bandRight;
+        readonly List<Image> _columns = new List<Image>();
         readonly Image _image;
         readonly Image _countLeft, _countRight;
         readonly NumberView _count;
-        readonly CanvasGroup _group;
-        float _cx, _cy, _scale = 1, _imageH;
+        readonly CanvasGroup _group, _ink;
+        float _cx, _cy, _notice = 1, _imageH;
+        int _cell = (int)BattleLayoutSpec.Banner.Cell;
         int _side, _kind, _duration, _ticks;
 
         public TurnBannerView(Transform parent, string name)
@@ -23,15 +25,10 @@ namespace Games.UI.Screens
             _group = _box.gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
             _band = Bu.Node(_box, "Band");
-            Color ink = new Color(0, 0, 0, BattleLayoutSpec.Banner.BandAlpha);
-            _bandLeft = Bu.Sprite(_band, "Left", Fade(), 0, 0, 0, 0);
-            _bandMid = Bu.Sprite(_band, "Mid", null, 0, 0, 0, 0);
-            _bandRight = Bu.Sprite(_band, "Right", Fade(), 0, 0, 0, 0);
-            _bandRight.rectTransform.localScale = new Vector3(-1, 1, 1);
-            _bandRight.rectTransform.pivot = new Vector2(0.5f, 1);
-            _bandLeft.color = _bandMid.color = _bandRight.color = ink;
             _root = Bu.Node(_box, "Image Root");
             _root.pivot = new Vector2(0.5f, 0.5f);
+            _ink = _root.gameObject.AddComponent<CanvasGroup>();
+            _ink.blocksRaycasts = false;
             _image = Bu.Sprite(_root, "Image", null, 0, 0, 0, 0);
             _countLeft = Bu.Sprite(_root, "Con", null, 0, 0, 0, 0);
             _countRight = Bu.Sprite(_root, "Luot", null, 0, 0, 0, 0);
@@ -39,23 +36,12 @@ namespace Games.UI.Screens
             Hide();
         }
 
-        static Sprite _fade;
-
-        static Sprite Fade()
-        {
-            if (_fade != null) return _fade;
-            const int n = 32;
-            var tex = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            for (int i = 0; i < n; i++) tex.SetPixel(i, 0, new Color(1, 1, 1, i / (n - 1f)));
-            tex.Apply();
-            return _fade = Sprite.Create(tex, new Rect(0, 0, n, 1), new Vector2(0.5f, 0.5f));
-        }
-
-        public void Move(float cx, float cy, float scale, int boardSide)
+        public void Move(float cx, float cy, int cell, float notice, int boardSide)
         {
             _cx = cx;
             _cy = cy;
-            _scale = scale;
+            _cell = cell;
+            _notice = notice;
             _side = boardSide;
             if (_kind != BattleBannerSpec.None) Present(0);
         }
@@ -125,16 +111,25 @@ namespace Games.UI.Screens
         {
             if (_kind == BattleBannerSpec.None) return;
             float t = _ticks + alpha;
-            float s = BattleBanners.Scale(_kind, t) * _scale;
+            float factor = BattleGeometry.BannerFactor(_kind, _cell) * _notice;
+            float s = BattleBanners.Scale(_kind, t) * factor;
             _root.localScale = new Vector3(s, s, 1);
-            _group.alpha = BattleBanners.Alpha(_kind, t, _duration);
-            float cy = _cy - BattleBanners.Shift(_kind, t) * BattleViewSpec.Open.BannerRise;
+            float ink = BattleBanners.Alpha(_kind, t, _duration);
+            _ink.alpha = ink;
+            float cy = _cy - BattleBanners.Shift(_kind, t) * factor;
             Bu.At(_root, _cx, cy);
-            float h = BattleLayoutSpec.Banner.BandHeight * _imageH * s, edge = Mathf.Min(BattleGeometry.BandEdge(_side), _side / 2f);
-            float x = _cx - _side / 2f, top = cy - h / 2;
-            Bu.Box(_bandLeft.rectTransform, x, top, edge, h);
-            Bu.Box(_bandMid.rectTransform, x + edge, top, _side - 2 * edge, h);
-            Bu.Box(_bandRight.rectTransform, x + _side - edge / 2, top, edge, h);
+            float h = BattleLayoutSpec.Banner.BandHeight * _imageH * s;
+            int top = BattleGeometry.Round(cy - h / 2), height = BattleGeometry.Round(h);
+            List<(int x, int w, float alpha)> cols = BannerBand.Columns(BattleGeometry.Round(_cx - _side / 2f), _side, ink);
+            while (_columns.Count < cols.Count) _columns.Add(Bu.Sprite(_band, "Column " + _columns.Count, null, 0, 0, 0, 0));
+            for (int i = 0; i < _columns.Count; i++)
+            {
+                bool on = i < cols.Count && cols[i].w > 0;
+                _columns[i].gameObject.SetActive(on);
+                if (!on) continue;
+                _columns[i].color = new Color(0, 0, 0, cols[i].alpha);
+                Bu.Box(_columns[i].rectTransform, cols[i].x, top, cols[i].w, height);
+            }
         }
     }
 }

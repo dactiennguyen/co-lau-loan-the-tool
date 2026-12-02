@@ -33,13 +33,13 @@ namespace Games.UI.Specs
         {
             public const string Key = "ui/x1/panel_list";
             public const string Plain = "ui/x1/panel_plain";
-            public static readonly Vector4 Slice = new Vector4(8, 8, 8, 8);
+            public static readonly Vector4 Slice = new Vector4(14, 14, 14, 14);
         }
 
         public static class Button
         {
             public const string Blue = "ui/x1/btn_blue", Gray = "ui/x1/btn_gray", Yellow = "ui/x1/btn_yellow";
-            public static readonly Vector4 Slice = new Vector4(14, 14, 12, 12);
+            public static readonly Vector4 Slice = new Vector4(14, 14, 14, 14);
             public const float FontSize = 16;
         }
 

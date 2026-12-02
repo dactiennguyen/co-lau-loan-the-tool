@@ -8,12 +8,11 @@ namespace Games.Core.Specs
         public const int ElementDivisor = 2;
         public const int None = -1;
 
-        public const string Title = "Cộng điểm: ", PointsLine = "Điểm tiềm năng: ", StatLine = "Chỉ số: ", NowLine = "Hiện tại: ";
+        public const string PointsLine = "Điểm tiềm năng: ", StatLine = "Chỉ số: ", NowLine = "Hiện tại: ";
         public const string AddOne = "Cộng +1", AddMany = "Cộng nhiều", AddManyAsk = "Cộng ";
         public const string NoPoints = "Hết điểm tiềm năng!";
         public const string BadAmount = "Số lượng không chính xác!";
         public const int AddOneAmount = 1;
-        public const int AddManyMaxLength = 100;
 
         public const string Strength = "Cường lực = Tấn công", Inner = "Nội lực = Tấn công", Vitality = "Thể lực = HP";
         public const string AgilityGuard = "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng";

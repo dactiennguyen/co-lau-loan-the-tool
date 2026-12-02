@@ -15,8 +15,7 @@ namespace Games.UI.Screens
         BattleStage _stage;
         BattleController _controller;
         long _lastTick = long.MinValue;
-        bool _auto;
-        GameObject _dialog;
+        GameObject _dialog, _pick;
         BattleSettingsPanel _settings;
 
         public event Action Finished;
@@ -49,6 +48,7 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
+            AutoPlay.Clear();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Hero, StepTicks);
             t.Remove(TickPhase.Fx, Present);
@@ -57,6 +57,7 @@ namespace Games.UI.Screens
 
         void Open()
         {
+            ResultDialogView.CloseShown();
             Close();
             (int w, int h) = Bu.StageSize();
             if (StageWidth > 0) w = StageWidth;
@@ -66,13 +67,15 @@ namespace Games.UI.Screens
                 Bu.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng);
             _controller.Left += OnLeft;
+            _controller.Ended += ClosePick;
+            _controller.DialogsHidden += ClosePick;
             _stage.Buttons.Skill += () => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
             _stage.Buttons.Bag += () => Gate(BattleViewSpec.Buttons.Bag, OpenBag);
             _stage.Buttons.Chat += OpenChat;
             _stage.Buttons.Settings += ToggleSettings;
             _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
-            _stage.Buttons.Auto += ToggleAuto;
-            _auto = false;
+            _stage.Buttons.Auto += StopAuto;
+            _controller.SetAuto(_start.AutoFight);
             _lastTick = long.MinValue;
             _controller.Begin();
             _controller.Present(0);
@@ -93,11 +96,14 @@ namespace Games.UI.Screens
         {
             if (_dialog != null) UnityEngine.Object.Destroy(_dialog);
             _dialog = null;
+            ClosePick();
             if (_settings != null) UnityEngine.Object.Destroy(_settings.gameObject);
             _settings = null;
             if (_controller != null)
             {
                 _controller.Left -= OnLeft;
+                _controller.Ended -= ClosePick;
+                _controller.DialogsHidden -= ClosePick;
                 _controller.Detach();
             }
             _controller = null;
@@ -114,12 +120,25 @@ namespace Games.UI.Screens
             else if (ButtonBar.Toasts(button, mode)) Toast(BattleViewSpec.Buttons.NotYourTurn);
         }
 
-        void OpenBag() => _dialog = BagDialog.Open(Root, _start.Items, slot => _controller != null && _controller.Use(slot));
+        void ClosePick()
+        {
+            if (_pick != null) UnityEngine.Object.Destroy(_pick);
+            _pick = null;
+        }
+
+        void OpenBag() => _pick = BagDialog.Open(Root, _start.Items, slot => _controller != null && _controller.Use(slot));
 
         void OpenChat()
         {
             if (_controller == null) return;
-            _dialog = ChatDialog.Open(Root, text => _source?.Say(text));
+            _dialog = ChatDialog.Open(Root, Say);
+        }
+
+        // docs/app/battle-ui.md#bong-bóng-chat-commhsqch
+        void Say(string text)
+        {
+            _source?.Say(text);
+            _stage?.Chat.Say(text, 0);
         }
 
         void ToggleSettings()
@@ -135,24 +154,47 @@ namespace Games.UI.Screens
             _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, () => _settings = null);
         }
 
-        void OpenSkills() => _dialog = SkillDialog.Open(Root, _start.Player, id => _controller != null && _controller.Cast(id));
+        void OpenSkills()
+        {
+            if (_start.Kind == BattleSkillSpec.Kind.NoSkills)
+            {
+                Toast(BattleSkillSpec.Kind.NoSkillsText);
+                return;
+            }
+            _pick = SkillDialog.Open(Root, _start.Player, SkillTreeData.Tree, id => _controller != null && _controller.Cast(id));
+        }
 
         // docs/app/battle-screen.md#hộp-đầu-hàng
         void AskSurrender() =>
             _dialog = UiKit.Ask(Root, BattleViewSpec.Buttons.ConfirmBody, () => _controller?.Surrender(), null, BattleViewSpec.Buttons.Yes, BattleViewSpec.Buttons.No);
 
-        void ToggleAuto()
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        void StopAuto()
         {
-            if (_controller == null) return;
-            _auto = !_auto;
-            _controller.SetAuto(_auto);
-            if (_auto) Toast(BattleViewSpec.Buttons.AutoOn);
+            if (_controller == null || !_controller.Flow.AutoActive) return;
+            _controller.StopAutoThisBattle();
+            _source?.StopAuto(BattleFlowSpec.AutoStop.First, BattleFlowSpec.AutoStop.Second);
+            MapAutoFarm.Stop(GameClock.UtcNowMs);
+            _stage.Buttons.SetAuto(false);
+            Toast(BattleViewSpec.Buttons.AutoStopped);
         }
 
         void OnLeft()
         {
+            BattleReward reward = _controller?.Reward;
+            int kind = _start != null ? _start.Kind : 0;
             _start = null;
             Finished?.Invoke();
+            ShowResult(reward, kind);
+        }
+
+        // docs/app/battle-ui.md#khi-nào-hộp-hiện
+        void ShowResult(BattleReward reward, int kind)
+        {
+            if (!ResultRules.Shows(kind, reward) || App == null || App.Screens == null) return;
+            UiScreen now = App.Screens.Current;
+            if (now == null || now == this) return;
+            ResultDialogView.Open(now.Root, reward);
         }
 
         internal void ShowSkills() => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
@@ -165,6 +207,8 @@ namespace Games.UI.Screens
 
         internal void ShowChat() => OpenChat();
 
+        internal void SayChat(string text) => Say(text);
+
         internal void ShowSettings() => ToggleSettings();
 
         internal void StepOnce()
@@ -175,7 +219,7 @@ namespace Games.UI.Screens
         void StepTicks()
         {
             if (_controller == null) return;
-            long now = GameTicker.Main.Tick;
+            long now = GameTicker.LogicTick;
             if (_lastTick == long.MinValue) _lastTick = now;
             long steps = Math.Min(now - _lastTick, BattleFlowSpec.MaxStepsPerFrame);
             _lastTick = now;
@@ -186,8 +230,7 @@ namespace Games.UI.Screens
         {
             if (_controller == null) return;
             Relayout();
-            float exact = GameTicker.Main.Now / PhysicsSpec.Tick;
-            float alpha = GameClock.Frozen ? 0 : Mathf.Clamp01(exact - Mathf.Floor(exact));
+            float alpha = GameClock.Frozen ? 0 : GameTicker.Main.Alpha;
             _controller.Present(alpha);
         }
     }

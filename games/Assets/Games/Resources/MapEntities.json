@@ -348,7 +348,7 @@
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
      "sprite": 100070,
-     "kind": 0,
+     "kind": 2,
      "count": 7,
      "element": 2,
      "mapSprite": 100070,
@@ -645,7 +645,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -656,7 +656,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -667,7 +667,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -678,7 +678,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -689,7 +689,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -700,7 +700,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -711,7 +711,7 @@
     {
      "name": "Chỉ Huy Sơn Tặc",
      "level": 10,
-     "kind": 0,
+     "kind": 2,
      "element": 2,
      "mapSprite": 100070,
      "sprite": 100070,
@@ -725,11 +725,12 @@
      "name": "Thủ Lĩnh Sơn Tặc",
      "level": 11,
      "sprite": 100070,
-     "kind": 2,
+     "kind": 1,
      "col": 133,
      "row": 19
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 2,
@@ -802,7 +803,7 @@
      "name": "Hào Trưởng phía Nam",
      "level": 21,
      "sprite": 100660,
-     "kind": 2,
+     "kind": 0,
      "col": 58,
      "row": 12
     },
@@ -810,11 +811,12 @@
      "name": "Hào Trưởng phía Bắc",
      "level": 21,
      "sprite": 100660,
-     "kind": 2,
+     "kind": 0,
      "col": 60,
      "row": 12
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 4,
@@ -1229,11 +1231,12 @@
      "name": "Tướng Xích Vũ",
      "level": 35,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 1,
      "col": 15,
      "row": 12
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 5,
@@ -1296,11 +1299,12 @@
      "name": "Tướng Hùng Liệt",
      "level": 55,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 0,
      "col": 111,
      "row": 13
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 6,
@@ -1388,7 +1392,8 @@
     }
    ],
    "spawns": [],
-   "bosses": []
+   "bosses": [],
+   "vortices": []
   },
   {
    "id": 7,
@@ -1933,11 +1938,12 @@
      "name": "Thạch Khôi",
      "level": 120,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 1,
      "col": 48,
      "row": 20
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 8,
@@ -2010,11 +2016,12 @@
      "name": "Tướng Thiết Kích",
      "level": 65,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 1,
      "col": 88,
      "row": 25
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 10,
@@ -2077,11 +2084,12 @@
      "name": "Tướng Thiết Hổ",
      "level": 45,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 0,
      "col": 130,
      "row": 18
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 11,
@@ -2540,11 +2548,12 @@
      "name": "Tướng Vũ Kình",
      "level": 85,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 1,
      "col": 139,
      "row": 11
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 12,
@@ -3355,11 +3364,12 @@
      "name": "Tướng Nham Hổ",
      "level": 95,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 1,
      "col": 50,
      "row": 30
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 13,
@@ -3442,11 +3452,12 @@
      "name": "Tướng Trấn Vũ",
      "level": 75,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 0,
      "col": 46,
      "row": 23
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 14,
@@ -3519,18 +3530,26 @@
      "name": "Đàm Xuyên",
      "level": 105,
      "sprite": 101050,
-     "kind": 2,
+     "kind": 0,
      "col": 120,
      "row": 5
     }
-   ]
+   ],
+   "vortices": []
   },
   {
    "id": 15,
    "code": "M15",
    "mobs": [],
    "spawns": [],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1006
+   ]
   },
   {
    "id": 18,
@@ -3714,7 +3733,10 @@
      "iq": 11
     }
    ],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    17
+   ]
   },
   {
    "id": 19,
@@ -3898,7 +3920,10 @@
      "iq": 11
     }
    ],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    18
+   ]
   },
   {
    "id": 20,
@@ -4082,7 +4107,10 @@
      "iq": 11
     }
    ],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    19
+   ]
   },
   {
    "id": 21,
@@ -4266,21 +4294,26 @@
      "iq": 11
     }
    ],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    20
+   ]
   },
   {
    "id": 22,
    "code": "M22",
    "mobs": [],
    "spawns": [],
-   "bosses": []
+   "bosses": [],
+   "vortices": []
   },
   {
    "id": 23,
    "code": "M23",
    "mobs": [],
    "spawns": [],
-   "bosses": []
+   "bosses": [],
+   "vortices": []
   },
   {
    "id": 24,
@@ -4299,14 +4332,18 @@
      "iq": 11
     }
    ],
-   "bosses": []
+   "bosses": [],
+   "vortices": [
+    23
+   ]
   },
   {
    "id": 25,
    "code": "M25",
    "mobs": [],
    "spawns": [],
-   "bosses": []
+   "bosses": [],
+   "vortices": []
   }
  ]
 }

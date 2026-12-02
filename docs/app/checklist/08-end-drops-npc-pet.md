@@ -304,3 +304,74 @@ chat trận (#29, #30).
 
 Cần quay video thêm: một trận thắng và một trận thua đánh quái, quay tới khi hộp “Thưởng”/“Điểm Phạt” hiện và đóng (#5, #6); chạm
 ảnh “i” trên đầu NPC **đang chọn** (#22, đối chiếu với ghi chú P5).
+
+## Sửa (bước 4, phần bản đồ)
+
+Ngày 01/12, cây `integ-gameplay` (chưa commit). Phần trận (#5, #6, #28, #36–#40) làm sau khu 03. Đường dẫn tính từ `games/Assets/Games/`.
+Tài liệu: [Đồ rơi trên bản đồ](../map-entities.md#đồ-rơi-trên-bản-đồ), [Bóng chat trên bản đồ](../map-players.md#bóng-chat-trên-bản-đồ).
+
+1. **#9, #10, #11, #13, #14** `Core/World/GroundDrop.cs` + `Core/Specs/DropSpec.cs` (mới): đáy hòm ở y (`B = y − 18`), nảy
+   −4, −3, −2, −1, 0 rồi +1, +2, +3, +4 (trần 4) như giả lập `hg.py`; giây ≥ `u` thì đảo hiện/ẩn mỗi tick, ≥ `u + 1` thì xoá; dấu chọn đáy-giữa
+   `(A + C/2, B − 6)`, vẽ cả lúc nháy tắt.
+2. **#12** `MapEntityLayer.DropRoot` (nút "Drops" giữa "Places" và "Mobs"); `Runtime/UI/Screens/World/MapView.Drops.cs` (mới) vẽ ảnh
+   `itemchest` 25 × 18 và `iconfocus` (`Resources/MapExtraArt.asset`, `AttackArt`).
+3. **#15, #16** chạm hòm chưa chọn thì chọn, chạm lần nữa mở hộp món "Nhặt" / "Bỏ qua" (`Hud/HudWindows.Pickup.cs` mới, `ItemInfo`
+   nhận danh sách nút); "Nhặt" → `IMapEventSource.Pick` → hòm mất ngay, không âm; hòm hết hạn hay bị xoá thì đóng hộp đang mở cho nó.
+4. 01 #87: `MapView.SwitchTarget` xoay người chơi → NPC → quái → đồ rơi (điểm của hòm là `(A, B)` như quái).
+5. Bản offline: `Dev/MockMapEvents.cs` (mới) thả một hòm (món 415, 600 s) ở chỗ con quái sau mỗi trận (`WorldScreen.LeaveBattle`).
+6. **#20, #21** đã có từ 01 (`NpcView.Tick`, `BubbleBottom`): kiểm lại, đúng 20/20 tick và B − 35 / B − 15. **#22** nút "SelectHit"
+   36 × 36 đáy-giữa theo ảnh chọn, chỉ bật khi NPC đang chọn (`MapEntitySpec.Npc.SelectHit`).
+7. **#26, #27, #29–#34** `Core/World/ChatBubble.cs` + `Core/Specs/ChatBubbleSpec.cs` (mới), `Runtime/UI/Screens/World/ChatBubbleView.cs`,
+   `MapView.Chat.cs` (mới): NinePatch lề 10 theo biến thể (mình `_me`, cùng sứ quân `_clan`, còn lại thường), đuôi 20 × 12 ở (x, y − 3);
+   rộng 200, xuống dòng ở 184, cao = dòng × 20 + 12; chữ đen ở (trái + 8, đỉnh + 6) căn giữa (giả lập `knd3b.py`: lệnh vẽ chữ
+   `sqd.a(sql, chữ, 184, 408, 277, 1)` với khung (400, 271)); 65 tick, mất ngay, hàng đợi 5. Gửi chat trên bản đồ (`WorldHud.ChatSent`)
+   hiện bóng của mình; người chơi giả nói qua `IMapEventSource.Chat`.
+
+Không làm / còn mở:
+
+- **#35 điểm neo** vẫn ❓: Unity tạm neo ở giữa khung hình, trên dòng tên (trên hàng sứ quân nếu có). Chưa chứng minh.
+- **#17 chạm đất, trôi ngang** vẫn ❓: Unity dừng hòm khi đáy qua đỉnh ô đất ở cột giữa, không trôi.
+- **Cỡ `iconfocus`** checklist ghi 18 × 13 (bảng ảnh `sqh`), nhưng ảnh trên máy đo ≈ 31 × 21 cho cùng ảnh trên quái
+  (`AttackViewSpec.FocusSize` 32,5 × 23,5). Unity dùng cùng cỡ với quái; cần ảnh một hòm thật để chốt (cả cỡ vẽ `itemchest`).
+- #18 (chữ báo `s2c/1256`), #23 (chạm thân NPC): ❓ như cũ.
+
+Kiểm: EditMode 411/411 (thêm `Tests/EditMode/MapDropsFix08Tests.cs`: nảy, chạm đất, nháy và hết hạn, dấu chọn, bố cục bóng, 65 tick và
+hàng đợi, biến thể). Kịch bản mock `fix07:drop:`, `fix07:pickup:`, `fix07:chat:` trong `Editor/UiMock.Fix07.cs`.
+
+## Sửa (bước 4, phần trận)
+
+Ngày 01/12, cây `integ-gameplay` (chưa commit). Đường dẫn tính từ `games/Assets/Games/`. Giả lập và trace ở scratchpad `fix08b/` (`emu/`, `jni/`).
+Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sau-trận-commhsqdn), [Thú cưng trong trận](../battle-fighters.md#thú-cưng-trong-trận-commhzsqc).
+
+1. **#5, #6 hộp `sqdn`** `Core/Battle/BattleResult.cs` + `Core/Specs/BattleResultSpec.cs` (mới), `Runtime/UI/Screens/Battle/ResultDialogView.cs`
+   (mới). Bố cục từ hàm dựng Java + giả lập `sqdn.b` 0xa7bc20 (hộp 242 × 269 ở (413, 115) trên 1068 × 500, khung `panel_plain` lề 20 rộng
+   thêm 15 mỗi bên, ba thanh HP / EXP / hạt đậu `x1/hud_bar_*`, vạch 26 đoạn `sqds.a`, "Điểm Thu Thập", dòng hạt đậu và EXP, "Thưởng" /
+   "Điểm Phạt", dòng thưởng, dấu `9213`/`9214` động tác 0 đáy-phải). Đếm `sqeh` (chờ 25 tick, dịu 25 tick, "+N" giảm về 0, thanh chạy lên),
+   lên cấp `sqdn.a(J)`, quấn thanh 3 `sqdn.b(J)`, lấp lánh `sqdd` (máy trạng thái đủ, kể cả gọi lại sau khi dừng). Ánh xạ gói `sqnc.a48`:
+   `k = won ? exp − thưởng : 0`, `R` = i32 thứ 2, `S` = i32 thứ 3.
+2. Khi nào hiện: `sqlf.D()` khi `sqmb.g != 9`, sau khi về bản đồ. `MoveResult.Reward` (Core), `BattleController.Reward`, `BattleScreen.OnLeft`
+   mở hộp trên màn đang hiện sau `Finished` (không sửa `WorldScreen`). Nút "Đóng" 140 × 42 giữa đáy cách 20 (`com.g.t.sqag.layout`), bấm thì
+   đóng hộp (`sqlf.d(x, 113)`); không có nút trong hộp, không tự đóng.
+3. Bản offline: `Dev/OfflineReward.cs` (mới; số trận run4) và `OfflineBattle.Finish` gắn `Reward`. `Resources/BattleArt.asset` thêm tấm 9213, 9214.
+4. **#36–#40 thú trong trận** `Core/Battle/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
+   `z.sqc.a()` với `sqi` thật và `sqp` = null: thú đi sau lưng 48 (chủ có cánh 96), thú bay 75 (108) và cao 20; đứng yên, động tác 0, yên,
+   đứngĐất = không bay; hướng = bên 1. Dùng lại `PetView`, `Pet`, `PetFollow.Distance`, `PetAnimator` của bản đồ (không sửa file bản đồ).
+   Không dùng `PetFollow.Step` vì với bản đồ null nó coi chủ trên không, khác binary.
+
+Kiểm: EditMode 435/435 (thêm `Tests/EditMode/BattleResultFix08Tests.cs`, 13 test: bảng `sqeh`, ánh xạ `a48`, bố cục, bề rộng thanh và chữ,
+đếm dần, lên cấp, quấn thanh, lấp lánh, điều kiện hiện, chỗ đặt / hướng / không theo cú lao của thú). Mock `fix08b:win:<tick>`,
+`fix08b:lose:<tick>`, `fix08b:up:<tick>`, `fix08b:pet:<mã>`, `fix08b:pet-wing:<mã>` (`Editor/UiMock.Fix08b.cs`; một dòng chuyển trong `UiMock.cs`).
+
+Kiểm lại bóng chat trận (không sửa, chờ phân xử), giả lập 01/12 (`fix08b/emu/chd.py`, `y35.py`, `cha.py`, `kb2.py`):
+
+- **Ảnh**: `sqch.a_3` gọi `sqkn.a(sql, 0, x, y, w, h)`; khi `sqkn.i[0]` (`bubble_chat`) có NinePatch thì vẽ nó và trả đúng; chỉ khi trả sai mới
+  vẽ `sqk.aI`. Gọi hàm tĩnh của `sqkn` luôn chạy clinit nạp `bubble_chat`, nên ảnh thường là `bubble_chat` lề 10 (khu 03 đúng; #28 chỉ là nhánh
+  dự phòng). Thêm: `sqk.aI` = NinePatch(`ui/chat_bubble.png`, 6, 6, 4, 5); nhánh dự phòng đặt đuôi `sqk.aJ` ở `(A + 50, B − 1)`.
+- **Rộng**: `sqmx.y35` dựng `sqch(i.x, i.y, (h.x + h.w − i.x)/2, 20)`; với hộp (232, …, 84) và (860, …, 84) ra 356, không phải 200 (khu 03 đúng).
+- **Hàng đợi**: `sqch.a(chữ, bên)` → `a(chữ, bên, 100, 20)` ghi đè `a = 100`, `c = bên`, gói chữ ở `e − 12`; không có danh sách (khu 03 đúng;
+  hàng đợi 5 câu chỉ ở `sqkq` bản đồ).
+- **Chỗ đặt**: khung `(max(4, min(W − C − 4, A − C/2)), B − D)`, đuôi `(A + 56, B)` bên 0 / `(A − 64, B)` bên khác, đúng công thức của khu 03
+  trong battle-ui.md.
+
+Còn mở: xem "Còn mở (hộp kết quả)" trong battle-ui.md (`sqey.c.a()` của lấp lánh cấp, độ dày vạch, âm lên cấp, ô `won` trong `w69`, nhịp tick
+của bộ quản lý hộp). Chưa so ảnh máy (không dùng điện thoại).

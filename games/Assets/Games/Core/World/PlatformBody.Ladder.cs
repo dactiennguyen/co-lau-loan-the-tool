@@ -28,13 +28,31 @@ namespace Games.Core.World
             }
         }
 
+        bool LadderAtMid() => Is((int)Math.Floor((Y - PhysicsSpec.Height / 2) / MapSpec.ClientTile), Col(X), TileSpec.Ladder);
+
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        void ReleaseSides()
+        {
+            _keys[PhysicsSpec.Keys.Right] = _keys[PhysicsSpec.Keys.Left] = false;
+            JumpBuffer = 0;
+        }
+
         bool TryGrabUp()
         {
-            int col = Col(X);
-            if (!Is((int)Math.Floor((Y - PhysicsSpec.Height / 2) / MapSpec.ClientTile), col, TileSpec.Ladder)) return false;
-            X = CenterOn(col);
+            if (!LadderAtMid()) return false;
+            X = CenterOn(Col(X));
+            ReleaseSides();
             LadderDir = PhysicsSpec.DirUp;
             Set(MoveState.GrabLadder);
+            return true;
+        }
+
+        bool StopAtLadder()
+        {
+            if (!LadderAtMid()) return false;
+            X = CenterOn(Col(X));
+            ReleaseSides();
+            Set(MoveState.Stand);
             return true;
         }
 
@@ -65,14 +83,14 @@ namespace Games.Core.World
                 {
                     _leaveStep = (int)(Y - (upper + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
                     ClampTop();
-                    Set(MoveState.LeaveLadder);
+                    Leave(dir);
                     return;
                 }
                 int feet = Row(Y), top = Row(Y - PhysicsSpec.Height);
                 if (Is(top, col, TileSpec.Ladder) && Is(feet, col, TileSpec.Ground))
                 {
                     _leaveStep = (int)(Y - (feet + 1) * MapSpec.ClientTile) / LadderSpec.LeaveDivisor;
-                    Set(MoveState.LeaveLadder);
+                    Leave(dir);
                     return;
                 }
             }
@@ -87,20 +105,33 @@ namespace Games.Core.World
                     Y = feet * MapSpec.ClientTile;
                     _leaveStep = 0;
                     ClampBottom();
-                    Set(MoveState.LeaveLadder);
+                    Leave(dir);
                     return;
                 }
             }
             ClampTop();
             ClampBottom();
-            if (dir != 0)
-            {
-                X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X + dir * LadderSpec.StepOff));
-                FacingRight = dir > 0;
-                StartFall();
-            }
+            if (dir != 0) StepOff(dir);
         }
 
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        void Leave(int dir)
+        {
+            Set(MoveState.LeaveLadder);
+            if (dir != 0) StepOff(dir);
+        }
+
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        void StepOff(int dir)
+        {
+            X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X + dir * LadderSpec.StepOff));
+            FacingRight = dir > 0;
+            _keys[PhysicsSpec.Keys.Up] = _keys[PhysicsSpec.Keys.Down] = false;
+            _dirBits = Bit(dir);
+            StartFall();
+        }
+
+        // docs/app/events/06-map-mobs.md#cờ-phím
         void LeaveLadderTick()
         {
             if (LadderDir == PhysicsSpec.DirUp) Y -= _leaveStep;
@@ -110,6 +141,8 @@ namespace Games.Core.World
             float top = Row(Y - PhysicsSpec.Height) * MapSpec.ClientTile;
             Y = top + PhysicsSpec.Height;
             Set(MoveState.Stand);
+            ClearKeys();
+            ClearKeyTable();
             if (!Is(Row(Y), Col(X), TileSpec.Ground)) StartFall();
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Battle;
+using Games.Core.Skills;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,7 @@ namespace Games.UI.Screens
 {
     static class SkillDialog
     {
-        public static GameObject Open(Transform parent, Fighter player, Func<int, bool> use)
+        public static GameObject Open(Transform parent, Fighter player, SkillTree tree, Func<int, bool> use)
         {
             var learned = new List<int>();
             foreach (int id in player.Skills) if (id > 0) learned.Add(id);
@@ -62,6 +63,9 @@ namespace Games.UI.Screens
             float textY = gy + D.Pitch * rows + K.Open.NameGap;
             Text name = Hu.Txt(pane, "Name", "", D.NameFont, UiColor.Of(D.NameColor), false, TextAnchor.UpperLeft, 0, textY, D.PaneW, K.Open.LineH);
             Text cost = Hu.Txt(pane, "Cost", "", D.InfoFont, UiColor.Of(D.InfoColor), false, TextAnchor.UpperLeft, 0, textY + K.Open.LineH, D.PaneW, K.Open.LineH);
+            float descY = textY + 2 * K.Open.LineH;
+            Text desc = Hu.Para(pane, "Description", "", D.DescFont, UiColor.Of(D.DescColor), false, TextAnchor.UpperLeft, 0, descY, D.PaneW,
+                Mathf.Max(K.Open.LineH, pane.sizeDelta.y / HudStageSpec.Scale - descY));
             Image focus = Hu.Img(pane, "Focus", "", 0, 0, D.Pitch, D.Pitch);
             focus.sprite = Bu.Art != null ? Bu.Art.Get(D.Focus) : null;
             focus.color = Color.white;
@@ -73,6 +77,7 @@ namespace Games.UI.Screens
                 int id = learned[i];
                 name.text = K.Name(id);
                 cost.text = D.CostPrefix + K.Cost(id) / K.ManaPerStep + D.CostSuffix;
+                desc.text = tree != null ? tree.Description(id, player.SkillLevel(id)) : "";
                 Hu.Put(focus.rectTransform, gx + i % columns * D.Pitch - (D.Pitch - D.Cell) / 2f, gy + i / columns * D.Pitch - (D.Pitch - D.Cell) / 2f, D.Pitch, D.Pitch);
             }
 
@@ -84,17 +89,25 @@ namespace Games.UI.Screens
                 Image icon = Hu.Img(pane, "Skill " + id, "", gx + i % columns * D.Pitch, gy + i / columns * D.Pitch, D.Cell, D.Cell);
                 icon.sprite = Bu.Art != null ? Bu.Art.Cell(key, D.Strip, 1, K.Index(id) % D.Strip, 0) : null;
                 icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-                Hu.Click(icon, () =>
-                {
-                    if (selected != k) { Select(k); return; }
-                    if (player.Mana < K.Cost(id)) return;
-                    if (use != null && use(id)) UnityEngine.Object.Destroy(go);
-                });
+                Hu.Click(icon, () => Press(selected == k, player.Mana >= K.Cost(id), () => Select(k), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go)));
             }
             focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);
             else focus.enabled = false;
             return go;
+        }
+
+        // docs/app/checklist/05-skill-select-logic.md#đối-chiếu-codex-bước-3
+        internal static void Press(bool same, bool enough, Action select, Action use, Action close)
+        {
+            if (!same)
+            {
+                select();
+                return;
+            }
+            if (!enough) return;
+            use();
+            close();
         }
     }
 }

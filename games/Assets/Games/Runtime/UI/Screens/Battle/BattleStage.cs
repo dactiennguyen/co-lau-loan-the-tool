@@ -27,6 +27,7 @@ namespace Games.UI.Screens
         public readonly EffectsLayer Effects;
         public readonly SkillCaster Skills;
         public readonly EndBannerView End;
+        public readonly BattleBubbleView Chat;
         public readonly RectTransform Root;
         public readonly BarHold Hold = new BarHold();
         public readonly HitCount Count = new HitCount();
@@ -78,10 +79,11 @@ namespace Games.UI.Screens
             Effects = new EffectsLayer(root, rng);
             Skills = new SkillCaster(root, this, rng, icons);
             Clock = new ClockView(root, 0, 0);
+            Chat = new BattleBubbleView(root);
             Effects.Numbers.SetAsLastSibling();
             End = new EndBannerView(root, 0, 0);
             Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset);
-            Buttons.SetLeave(false);
+            Buttons.SetKind(start.Kind);
             Layout(width, height, scalePercent, safeInset);
         }
 
@@ -117,14 +119,16 @@ namespace Games.UI.Screens
             }
             (int ccx, int ccy) = BattleGeometry.BoardCenter(bx, by, Cell);
             _notice = HudPrefs.NoticeScale;
-            float bannerScale = BattleGeometry.BannerScale(Cell) * BattleGeometry.NoticeScale(_notice);
-            Notice.Move(ccx, ccy, bannerScale, BattleBoardSpec.Grid * Cell);
-            TurnBanner.Move(ccx, ccy, bannerScale, BattleBoardSpec.Grid * Cell);
+            float notice = BattleGeometry.NoticeScale(_notice);
+            Notice.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
+            TurnBanner.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
             (int kx, int ky) = BattleGeometry.Clock(height, bx, by, Cell);
             Clock.Move(kx, ky);
             (int ex, int ey) = BattleGeometry.BannerCenter(width, height);
             End.Move(ex, ey);
             Buttons.Layout(width, height, safeInset);
+            FighterMotion me = _fighters[0].Motion, them = _fighters[1].Motion;
+            Chat.Move(me.HomeX, me.HomeY - me.H, them.HomeX, them.W, width);
         }
 
         static RectTransform Group(RectTransform root, string name, float anchorX, float shift)
@@ -180,6 +184,7 @@ namespace Games.UI.Screens
             ManaSparks.Step();
             TurnBanner.Step();
             Notice.Step();
+            Chat.Step();
             End.Step();
         }
 
@@ -205,6 +210,7 @@ namespace Games.UI.Screens
             TurnBanner.Present(alpha);
             Notice.Present(alpha);
             Clock.Present();
+            Chat.Present();
             End.Present();
         }
     }

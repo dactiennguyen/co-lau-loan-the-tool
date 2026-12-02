@@ -49,7 +49,7 @@ namespace Games.Dev
 
         int GroundTop(int serverX, int serverY)
         {
-            float cx = MapPlayer.FeetX(serverX), cy = serverY * MapSpec.ClientPerServer;
+            float cx = MapPlayer.FeetX(MapPlayer.Client(serverX)), cy = MapPlayer.Client(serverY);
             int ground = PetPlacement.GroundBelow(_map.layout, (int)cx, (int)cy);
             if (ground == PetPlacement.NoGround) return serverY;
             return (int)System.Math.Floor((ground - PhysicsSpec.Height) / MapSpec.ClientPerServer);

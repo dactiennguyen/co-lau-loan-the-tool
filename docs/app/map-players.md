@@ -46,8 +46,22 @@
   - Cập nhật có thời điểm t chỉ bắt đầu chạy lúc t + 200 ms. `sqmu.r` = 200 là hằng `sqmu.a` = 200 trong jadx.
   - Giữa hai cập nhật, x, y đi **thẳng đều**: 300 → 304 → 308 → 312 qua các bước 40 ms.
   - Trạng thái và hướng đổi khi tới cập nhật mới.
-- Unity: `PlayerTrack` (Core/World) giữ các cập nhật, vẽ ở `now − 200 ms`, nội suy thẳng x, y, lấy trạng thái và hướng của cập nhật trước (`PlayerTrackSpec.DelayMs`). Test: `MapPlayersTests`.
-- **Còn mở:** cách `sqmu.b` chỉnh thời điểm (hằng 120, 60, 16, 40 trong jadx `sqmu`). Mô phỏng: thời điểm đến 1000, 1100, …, 1500 thành 1000, 1118, 1235, 1350, 1464, 1504. Unity dùng thẳng thời điểm của gói.
+- Unity: `PlayerTrack` (Core/World) giữ các cập nhật, vẽ ở `now − 200 ms`, nội suy thẳng x, y, lấy trạng thái và hướng của cập nhật trước (`PlayerTrackSpec.DelayMs`). Test: `MapPlayersTests`, `MapFix01Tests`.
+
+<a id="chỉnh-thời-điểm"></a>
+
+- **Cắt về số nguyên** (xác minh lần 2, 01/12): mỗi tick `sqmu.a11` tính `x = (int)(a.x + k·(b.x − a.x))`, y cũng vậy (`scvtf; fmul; fadd; fcvtzs` 0x13bb720–0x13bb730, 0x13bbcfc–0x13bbd04), cắt về 0, rồi `sqmu.a(IIII)` đặt `sqmv.c/d`. Unity: `PlayerTrack.Sample` trả `PlayerPose.X/Y` kiểu `int` đã cắt; `PlayerView` vẽ từ số nguyên đó. Toạ độ đó đã là toạ độ client, xem [Toạ độ client](#toạ-độ-client).
+- <a id="toạ-độ-client"></a>**Toạ độ client** (xác minh lần 3, 01/12): `com.mh.sque.a` 0x19a9820 đọc x, y của gói rồi đổi qua
+  `com.mh.sqjp.c` 0x10204d4 trước khi dựng `sqkj` (giả lập `captures/evidence-verify3-0105/claude/s/settle_que.py`: 404 → 606, 505 → 758).
+  `sqjp.c(n)` = `sqev.a(3n + 1, 2)` khi `sqjp.a()` = `sqfe.n && sqk.b(sqk.b())`, không thì giữ n. `sqfe.n` = true ở clinit 0xc4d660;
+  `sqk.b(int)` 0x6f507c đúng với bậc tài nguyên 1, 2, 4 (máy thử bậc 2). Đây là nhánh của bản đồ 1,5× mà remake dùng (`MapSpec.ClientTile` 48).
+  `sqev.a` chia làm tròn xuống: −10 → −15, −2 → −3, −1 → −1, 1 → 2, 101 → 152 (giả lập `captures/evidence-fixv3/s/jpc.py`, `kb.py`,
+  `fe_clinit.py`). Unity: `MapPlayer.Client` (hằng `PlayerTrackSpec.Client` 3, 1, 2); `PlayerView` đổi mọi `PlayerMove` lúc nhận
+  (`PlayerTrack.ToClient`), nên `PlayerTrack` giữ, nội suy và cắt trên toạ độ client; `MapPlayer.FeetX/FeetY` chỉ cộng nửa bề rộng hộp
+  (12,5) và chiều cao (48), không nhân 1,5 nữa. Test `VerifyFixV3Tests`.
+- **Chỉnh thời điểm** (`sqmu.b(sqkj)` 0x13bd714, giả lập `mu.py`, `mu2.py`; checklist 01 #100): p = thời điểm (đã chỉnh) của cập nhật trước, gap = e − p. Trạng thái `c` = 0: `e' = max(e, p + 40)` (`Math.max(JJ)J` 0x13c0018). Trạng thái khác 0 và gap ≤ 180: `e' = p + 120 + kẹp(gap − 120, −60, 60) / 10` (chia cắt về 0, hằng −60 ở 0x13be7e4): gap ≤ 60 → +114, 100 → +118, 119–121 → +120, 150 → +123, 180 → +126. Gap > 180: giữ nguyên. Ví dụ 1000, 1100, …, 1500 (cái cuối đứng yên) thành 1000, 1118, 1235, 1350, 1464, 1504. Unity: `PlayerTrack.Retime` trong `Push`, hằng `PlayerTrackSpec.Retime`. **Phần tử đang chờ** (verify 01-100, giả lập `sqmu.b` có hook `ArrayDeque.size`/`peekLast`, `v0105/settle/t100s.py`): khi gap > 180 và hàng `ArrayDeque` còn đúng một phần tử chưa tới, phần tử đó đặt `e = max(e, t − X)` với t là thời điểm gốc của cập nhật mới, X = 40 nếu trạng thái **của phần tử chờ** ∈ {0, 2, 4, 7} (mặt nạ 0x95), không thì 120; không phụ thuộc trạng thái cập nhật mới (giả lập: chờ trạng thái 1, mới 0 hay 1, gap 300 → 1180; chờ 0/2/4/7 → 1260). Unity: `PlayerTrack.Push`, `PlayerTrack.Queued` (phần tử chưa tới so với lần lấy mẫu cuối), `QueueLead`, hằng `PlayerTrackSpec.Retime.QueueLead*`.
+- **Lấy mẫu theo tick, làm mượt khi vẽ** (checklist 01 #104): `sqir.K` (0xf18388) ghi vị trí cũ của mọi `sqlp` đầu tick (`sqlp.a(J)` 0x123483c), `sqlp.a(sqt)` (0x1261110) lấy mẫu `sqmu` một lần mỗi tick bằng giờ hệ thống, vòng vẽ cộng `sqsp.a(cũ, mới, α, 96)` (0x1005480 / 0x1005678). Unity: `MapPlayerLayer.Update` đếm tick (tối đa 2 mỗi khung), `PlayerView.Tick` lấy mẫu, `PlayerView.Draw` vẽ ở `mới + rint((1 − α)(cũ − mới))`, bước > 96 vẽ ngay; độ lệch x tính từ góc trái hộp làm tròn (`PlayerView.SmoothedX`: chân − 12,5, verify 01-104) vì binary ghi `m.a` nguyên, còn y dùng chân (đỉnh + 48 nguyên); vị trí tick (`Feet`) dùng cho đổi mục tiêu và thú cưng.
+- **Thang** (checklist 01 #101): trạng thái 2 và 8 dùng `sqcq` động tác 1 = {1,2,3,1,2,3} (`MotionSpec.LadderClimb`). Có lặp bảng này hay giữ bước cuối thì chưa đọc (cờ lặp của bảng `sqcq`); Unity giữ bước cuối như trước.
 
 ## Unity
 
@@ -72,14 +86,48 @@
   - cửa sổ Bản thân `self=1`;
   - chém `attack:4:<cảnh>`.
 
+## Bóng chat trên bản đồ
+
+Đọc trong 1.1.2 (checklist [08](checklist/08-end-drops-npc-pet.md) #26–#34), giả lập `knd3.py` (bản sửa `fix07/knd3b.py` giả thêm
+`sqd.setColor` để chạy tới lệnh vẽ chữ). [Đo code + giả lập]
+
+| Phần | Code | Địa chỉ |
+|---|---|---|
+| Lớp | mỗi `sqlp` có `v` = `sqkq`, giữ `sqkn(0, 0, 200, 20)` (`sqkn extends sqch`); bóng trận là `sqch` gốc, ảnh khác (chưa làm, đi cùng khu 03) | `sqkq` jadx, `sqkn.a_8` 0x1087390 |
+| Ảnh | NinePatch `bubble_chat` / `bubble_chat_me` / `bubble_chat_clan` (bảng ảnh 64 × 28; tệp trong `unclassified/` là bản ×2), lề 10; đuôi `bubble_chat_tail` / `_me_tail` / `_clan_tail` (20 × 12) theo `sqkn.h` | clinit `sqkn` 0x108a3a4, `com.mh.d.sqa.b3` 0x1bb5830 |
+| Cỡ | rộng `e` = 200; xuống dòng ở `e − 16` = 184; cao = số dòng × `sqey.I.b()` + 12 (`sqey.I.b()` = 20, Frida) | `sqkn.a7` 0x1085998 |
+| Chỗ | khung `(x − C/2, y − D + k, C, D)` với `(x, y)` điểm neo đáy-giữa; đuôi vẽ sau khung bằng `sql.a(Texture, x, y + k − 1, 0)`, neo 0 = **góc trên-trái** ([đuôi](#đuôi-bóng-chat)); chữ cũng `+ k`. `k = 1` chỉ khi `sqkn.c == 1` **và** `sqkn.g == 1`; người chơi khác có `c = 1` (`sqlp.u`) nhưng `g` luôn 0, vì `sqch.a(I)` 0x94ee28 chỉ ghi `g` khi `i ≤ 0` (giả lập `captures/evidence-fix789c/b10/sqch_a.out`: a(1), a(2), a(5) không ghi). Vậy **không ai bị hạ 1**. Neo `(x, y)` = đỉnh khung nhân vật (chân − 71, [neo](character-sprites.md#neo-trên-bản-đồ)), x = mép trái khung + 42 | `sqkn.a_8` 0x1087390; chuỗi thật `sqir.a(sqcc)` → `sqlp.a(String)` → `sqkq(1)` → `sqch.a(1)` → `sqkn.a_`: khung 268, đuôi 299 cho mình và người khác (`captures/evidence-fix789c/b10/chain.out`). Bản sửa vòng 2 ép `g = 1` (đầu vào tự đặt) nên ra 269. Unity: gốc bóng không dời theo loại bóng |
+| Chữ | `sqey.I` (regular16), `Color.BLACK`, `sqd.a(sql, chữ, 184, trái + 8, đỉnh + 6, 1)` (rộng, x, y, căn giữa), rồi `WHITE` | 0x1088cdc, 0x1089e74, 0x108a2d8 |
+| Thời gian | `sqkq` gọi `kn.a(chữ, d, 65)`: 65 tick (2,6 s), mỗi tick `a −= 1`, về 0 thì mất ngay, không mờ | `sqkq.a3` 0x1094c30, tick 0x1085020 |
+| Hàng đợi | `sqkq.a(chữ)` thêm vào danh sách tối đa 5 câu (đầy thì bỏ câu đầu); câu kế hiện khi bóng trống | `sqkq.a1` 0x1092290, `a3` 0x109329c |
+| Biến thể | mình (`sqlp.u`) 1 = `_me`; người khác 0; người khác cùng sứ quân (`sqcc.f.ag` và `p.ag` cùng mã dương) 2 = `_clan` | `sqlp.a38` 0x126cf6c, `sqlp.a_12` 0x123a410…0x123b8d0 |
+
+Unity (bước 4, 01/12): `Core/World/ChatBubble.cs` (hàng đợi, 65 tick, `Wrap`, `Frame`, `Tail`, `TextBox`, `Variant`), hằng
+`Core/Specs/ChatBubbleSpec.cs`; `Runtime/UI/Screens/World/ChatBubbleView.cs` (khung NinePatch 2 điểm ảnh tệp = 1 đơn vị, đuôi, mỗi dòng
+một `Text` căn giữa); `MapView.Say(người, chữ)` (−1 = mình), tick theo bản đồ. Gửi chat trên bản đồ (`WorldHud.ChatSent`) hiện bóng của
+mình; bản offline cho người chơi giả nói qua `IMapEventSource.Chat`. Kịch bản mock: `fix07:chat:M1+x=400+y=600+players=3+tag=0`
+(`+clan=1` cho người nói cùng sứ quân).
+
+<a id="đuôi-bóng-chat"></a>**Đuôi** (sửa vòng 4, 02/12): `sqkn.a_` 0x1087390 tới 0x1089768 làm `sub w8, w28, 1` (y − 1), ghi x (`w21`), neo 0
+(`str wzr`) và y − 1 làm đối số của `sql.a(Texture, III)`. Chạy lại chuỗi thật (`captures/evidence-fix789-r5/bubble/chain.py`, `chain.out`): neo
+(500, 300) cho khung `(400, 268, 200, 32)` và đuôi `sql.a(Texture, 500, 299, 0)`, cả mình (`u` = 0) và người khác (`u` = 1). Chạy
+`sql.a(Texture, III)` 0x2580be0 (`bubble/tail.py`, `tail.out`): neo 0 → `Batch.draw(t, 500, −(299 + 12))`, tức góc trên-trái ở (500, 299);
+neo 17 mới trừ nửa rộng (490). Trước vòng 4 remake đặt đuôi ở (x − 10, y − 3). Unity: `ChatBubble.Tail(x, y)` = `(x, y − TailRaise)`,
+`ChatBubbleSpec.TailRaise` = 1; `ChatBubbleView` ghim góc trên-trái đuôi ở đó. Neo y của bóng (chân − 71) không đổi.
+
+**Điểm neo** (08 #35, sửa sau xác minh 07/08/09): giả lập `sqlp.a_(sql, II)` 0x1237ff4 (`captures/evidence-fix789/08-35-chat-anchor-native.out`)
+cho cùng một `(x, y)` = góc trên-trái khung hình đi vào thân `sqlp.b(sql, x, y)` (0x123a0dc) và bóng `v.a(sql, x + sqci.C/2, y)` (0x123bf58);
+`sqkq.a` 0x1092dcc chuyển nguyên. Neo = **giữa khung, đỉnh khung**, không nâng qua dòng tên hay hàng sứ quân. Unity:
+`ChatBubbleView.AnchorAbove(rig)` = `rig.FrameTopAbove`, x = `FrameCenterX`.
+
 ## Hiệu ứng bản đồ
 
 | Hiệu ứng | Có trong 1.1.2? | Đọc được |
 |---|---|---|
 | Lên cấp trên nhân vật | Không tìm thấy hình | Chuỗi `ui_level_up` là âm thanh, chỉ do `com.mh.sqkc.b()` phát (`sqkc.a` = `ui_item_use`). Chuỗi `LEVEL_UP` thuộc bảng sự kiện thưởng `com.g.g.sqa`. `player_level_up` là sự kiện làm thú cưng chơi emote "love" (`z.sqy`). Không có lớp hay `.fx` nào khác nhắc tới lên cấp trên bản đồ. Chưa dựng. |
 | Vào/ra cổng | Chưa đọc | Vòng xoáy cổng 9206 đã có ([Cổng](map-entities.md)). Hiệu ứng lúc dịch chuyển chưa tìm. Chưa dựng. |
-| Đồ rơi trên đất | Có | Hòm trên đất là `com.mh.sqck` (con của `sqfa`). Ảnh lấy từ `sqgp.a().d` (`sqdx[]`), nếu không có thì từ `sqgp.a().c` (ảnh chia 7 khung). Bản ghi ở `s2c/1182/1183/1184` ([13](events/13-drops-items.md)). Chưa đọc `sqgp` nạp mã nào, nên chưa dựng. |
-| Nhặt đồ | Có (gói) | `c2s/1188` → `s2c/1183`. Hình lúc nhặt chưa đọc. |
+| Đồ rơi trên đất | Có | Hòm là `com.mh.sqhf` (`itemchest`), dựng ở `sqir.a71`/`a73` từ `s2c/1182`/`1184` (checklist 08 #9–#16; `sqck` là hòm thử của nhà phát triển). Đã dựng: [Đồ rơi trên bản đồ](map-entities.md#đồ-rơi-trên-bản-đồ). |
+| Nhặt đồ | Có | `c2s/1188` → `s2c/1183`: hòm biến mất ngay, không bay, không âm. Đã dựng: [Đồ rơi trên bản đồ](map-entities.md#đồ-rơi-trên-bản-đồ). |
 
 <a id="còn-mở"></a>
 
@@ -87,10 +135,7 @@
 
 - **Hàm đọc `s2c/1212`**: vẫn chưa biết nó ghi vào đâu. Đã chắc: nó không gọi `sqlp.h(int)` (chỉ `sqlp.h()` gọi, với hằng gỡ lỗi `sqq.c`/`sqq.d` = 0) và không ghi `sqcc.au` (chỉ `sqpv.e` 0x186012c ghi, trong gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ). Lần sau: tìm bộ đọc `sqpv` có dạng `i32 id; u8 kiểu; …` của `1212`.
 - **Thú cưng:** [Còn mở (thú cưng)](character-sprites.md#thú-cưng-còn-mở).
-- **Chỉnh thời điểm** trong `sqmu.b(sqkj)` (0x13bd714), xem [Nội suy vị trí](#nội-suy-vị-trí).
-- **Hòm đồ rơi:**
-  - mã ảnh trong `com.mh.sqgp` (`d`, `c`);
-  - cách `sqck.a_` (draw) đặt hình;
-  - hiệu ứng nhặt.
+- **Cờ lặp** của bảng thang `sqcq` cho người khác (xem [Chỉnh thời điểm](#chỉnh-thời-điểm), mục Thang).
+- **Hòm đồ rơi:** chạm đất và trôi ngang (`sqhg`), cỡ vẽ thật của `itemchest`: xem [Đồ rơi trên bản đồ](map-entities.md#đồ-rơi-trên-bản-đồ).
 - **Hiệu ứng vào/ra cổng.**
 - **Lớp vẽ:** người chơi khác nằm trên hay dưới quái. Unity: trên.

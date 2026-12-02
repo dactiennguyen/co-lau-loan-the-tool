@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2317fa112ccf436b930fd3e7c5466a5e, type: 3}
+  m_Name: MapExtraArt
+  m_EditorClassIdentifier: 
+  chest: {fileID: 2800000, guid: 5a84c86e7ee124a7995ab2db55996332, type: 3}
+  bubbles:
+  - {fileID: 2800000, guid: 0841b1adf15d8432997c0ed9fbcd2d03, type: 3}
+  - {fileID: 2800000, guid: 68ac67c0e722c4e089dc980fadc890b0, type: 3}
+  - {fileID: 2800000, guid: 7734cd38a4f5a464f9d3935ff9772974, type: 3}
+  tails:
+  - {fileID: 2800000, guid: d4111964a30ce4ea2b13f75288138864, type: 3}
+  - {fileID: 2800000, guid: 762fdef3a6d2d4834b09f7addaf446cb, type: 3}
+  - {fileID: 2800000, guid: 5ac921616276242aea57b9cce82404ff, type: 3}
+  sounds:
+  - key: move_fall
+    clips:
+    - {fileID: 8300000, guid: 5d48840ea82a04d569b8f436d6f729ff, type: 3}
+  - key: move_land
+    clips:
+    - {fileID: 8300000, guid: 9c50d6944ca3a42769aa11cd3ce2d50d, type: 3}
+    - {fileID: 8300000, guid: 3d381233169374f6195f17cf88e41fe7, type: 3}
+    - {fileID: 8300000, guid: ed2f55ac4752b47fe988ce97a4a71363, type: 3}
+  - key: move_land_heavy
+    clips:
+    - {fileID: 8300000, guid: 0a651d623f07940f4a85800d9d674be9, type: 3}
+    - {fileID: 8300000, guid: d4922b7249e404258b2a6630deac6851, type: 3}

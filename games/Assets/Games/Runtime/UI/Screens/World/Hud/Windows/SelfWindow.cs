@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Items;
+using Games.Core.Skills;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using SelfSpec = Games.UI.Specs.HudSelfSpec;
+using SkillTab = Games.UI.Specs.HudSkillTabSpec;
 
 namespace Games.UI.Screens
 {
@@ -61,22 +65,29 @@ namespace Games.UI.Screens
             string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
             var tabs = new Image[names.Length];
             var pages = new RectTransform[names.Length];
+            int shown = tab;
+            Action enterSkills = null;
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
                 pages[i] = Hu.Node(f, names[i] + " Page", SelfSpec.Page);
                 tabs[i] = Tab(f, names[i], i == tab, SelfSpec.TabX + SelfSpec.TabStep * i, SelfSpec.TabY, SelfSpec.TabW, SelfSpec.TabH, () =>
                 {
+                    if (k == shown) return;
+                    shown = k;
                     _selfTab = k;
                     for (int j = 0; j < names.Length; j++) { SetTab(tabs[j], j == k); pages[j].gameObject.SetActive(j == k); }
+                    if (k == SkillsTab) enterSkills?.Invoke();
                 });
             }
             BagPage(pages[0], s);
             BagItems(pages[0], s);
             StatsPage(pages[1], s);
-            SkillsPage(pages[2], s);
+            enterSkills = SkillsPage(pages[SkillsTab], s);
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
         }
+
+        const int SkillsTab = 2;
 
         static void EquipSlot(RectTransform f, int kind, float x, float y)
         {
@@ -158,7 +169,7 @@ namespace Games.UI.Screens
                 int slot = i;
                 ItemSlot(grid, "Item " + i, it, x, y, SelfSpec.Bag.Cell, () => ItemInfo(it, -1, slot));
             }
-            Btn(page, "Sắp xếp", true, SelfSpec.Bag.SortButton, null);
+            Pressed(Btn(page, "Sắp xếp", true, SelfSpec.Bag.SortButton, null));
         }
 
         void BagItems(RectTransform page, HudState s)
@@ -206,34 +217,322 @@ namespace Games.UI.Screens
             }
         }
 
-        void SkillsPage(RectTransform page, HudState s)
+        static void Pressed(Button b)
+        {
+            Sprite down = Hu.Sliced(SkillTab.ButtonPressed, HudFrameSpec.Button.Slice);
+            if (b == null || down == null) return;
+            b.transition = Selectable.Transition.SpriteSwap;
+            b.spriteState = new SpriteState { pressedSprite = down };
+        }
+
+        // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
+        Action SkillsPage(RectTransform page, HudState s)
         {
             Panel(page, "Tree", SelfSpec.Skills.Tree);
             Panel(page, "Detail", SelfSpec.Skills.Detail);
-            Label(page, "Points", "Điểm kỹ năng: " + s.SkillPoints, SelfSpec.Skills.TextSize, Color.black, false,
-                TextAnchor.MiddleLeft, SelfSpec.Skills.Points);
-            Label(page, "Hint", "Chọn kỹ năng để xem chi tiết.", SelfSpec.Skills.TextSize, Color.black, false, TextAnchor.MiddleCenter, SelfSpec.Skills.Hint);
-            Color gold = UiColor.Of(HudColorSpec.SkillLink);
-            void Line(float x, float y, float w, float h)
+            Text points = Label(page, "Points", "", SelfSpec.Skills.TextSize, Color.black, false, TextAnchor.MiddleLeft, SelfSpec.Skills.Points);
+            CharacterRecord c = _hud.Character;
+            int element = c != null && Array.IndexOf(BattleSkillSpec.Elements, c.element) >= 0 ? c.element : BattleSkillSpec.Elements[0];
+            List<SkillDef> tree = SkillTreeData.Tree.Tree(element);
+            var state = new SkillTabState();
+            int[] levels = SkillRules.Levels(tree, s.Skills);
+
+            RectTransform view = Scroll(page, "TreeView", SkillTab.View, out ScrollRect treeScroll);
+            SkillTreeView treeView = null;
+
+            RectTransform text = Scroll(page, "DetailText", SkillTab.Text, out _);
+            Text hint = Label(page, "Hint", SkillTreeSpec.Detail.Hint, SelfSpec.Skills.TextSize, Color.black, false, TextAnchor.MiddleCenter, SelfSpec.Skills.Hint);
+            Button upgrade = Btn(page, SkillTreeSpec.Detail.Upgrade, true, SkillTab.Upgrade, Upgrade);
+            Pressed(upgrade);
+            treeView = new SkillTreeView(view, tree, element, treeScroll, Pick);
+
+            void DrawTree()
             {
-                Image l = UiKit.Image("Link", page, gold);
-                l.raycastTarget = false;
-                Hu.Put(l.rectTransform, x, y, w, h);
+                levels = SkillRules.Levels(tree, s.Skills);
+                points.text = SkillTreeSpec.Detail.Points + Dots(s.SkillPoints);
+                treeView.Draw(levels);
             }
-            float[] cols = SelfSpec.Skills.Cols;
-            foreach (Rect r in SelfSpec.Skills.Links) Line(r.x, r.y, r.width, r.height);
-            float[][] rows = SelfSpec.Skills.Rows;
-            const float link = SelfSpec.Skills.LinkW, slotSize = SelfSpec.Skills.SlotSize;
-            Color slotColor = UiColor.Of(HudColorSpec.SkillSlot);
-            for (int ci = 0; ci < cols.Length; ci++)
-                for (int ri = 0; ri < rows[ci].Length; ri++)
+
+            void DrawDetail()
+            {
+                int sel = state.Selected;
+                hint.gameObject.SetActive(sel < 0);
+                Clear(text);
+                if (sel < 0)
                 {
-                    float cy = rows[ci][ri];
-                    if (ri < rows[ci].Length - 1) Line(cols[ci] - link / 2, cy + slotSize / 2, link, rows[ci][ri + 1] - cy - slotSize);
-                    Image slot = UiKit.Image("Skill " + ci + ri, page, slotColor);
-                    slot.raycastTarget = false;
-                    Hu.Put(slot.rectTransform, cols[ci] - slotSize / 2, cy - slotSize / 2, slotSize, slotSize);
+                    ContentHeight(text, SkillTab.Text.height);
+                    return;
                 }
+                List<DetailLine> lines = SkillRules.DetailLines(tree[sel], levels[sel], tree);
+                var rows = new Text[lines.Count];
+                var wrapped = new int[lines.Count];
+                for (int n = 0; n < lines.Count; n++)
+                {
+                    DetailLine l = lines[n];
+                    rows[n] = Hu.Para(text, "Line " + n, l.Text, l.Size, UiColor.Of((uint)l.Color), false, TextAnchor.UpperLeft, 0, 0, SkillTab.Text.width, l.Height * SkillTab.K);
+                    rows[n].verticalOverflow = VerticalWrapMode.Overflow;
+                    rows[n].lineSpacing = l.Height * SkillTab.K / (l.Size * SkillTab.LineFactor);
+                    wrapped[n] = WrappedLines(rows[n], SkillTab.Text.width);
+                }
+                int[] tops = SkillRules.DetailTops(lines, wrapped, out int bottom);
+                for (int n = 0; n < lines.Count; n++)
+                    Hu.Put(rows[n].rectTransform, 0, tops[n] * SkillTab.K, SkillTab.Text.width, lines[n].Height * wrapped[n] * SkillTab.K);
+                ContentHeight(text, Mathf.Max(SkillTab.Text.height, bottom * SkillTab.K));
+            }
+
+            void Pick(int k)
+            {
+                state.Pick(k, tree, levels);
+                upgrade.gameObject.SetActive(state.UpgradeShown);
+                DrawDetail();
+            }
+
+            void Enter()
+            {
+                state.Enter();
+                treeView.Unselect();
+                upgrade.gameObject.SetActive(state.UpgradeShown);
+                DrawTree();
+                DrawDetail();
+            }
+
+            void Upgrade()
+            {
+                int sel = state.Selected;
+                if (sel < 0) return;
+                int code = SkillRules.Check(tree, levels, sel, c != null ? c.level : 0, s.SkillPoints);
+                if (code != SkillTreeSpec.Check.Ok)
+                {
+                    HudToast(SkillRules.Message(code, tree, levels, sel));
+                    return;
+                }
+                int id = tree[sel].Id;
+                SkillWait.Open(_hudRoot, () => WorldData.Source?.UpgradeSkill(s, id, SkillTreeSpec.Check.UpgradeCount), reply =>
+                {
+                    HudToast(reply);
+                    if (view == null) return;
+                    DrawTree();
+                    DrawDetail();
+                });
+            }
+
+            Enter();
+            return Enter;
+        }
+
+        static int WrappedLines(Text t, float width)
+        {
+            TextGenerationSettings settings = t.GetGenerationSettings(new Vector2(width * HudStageSpec.Scale, 0));
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            TextGenerator gen = t.cachedTextGeneratorForLayout;
+            gen.Populate(t.text, settings);
+            return Mathf.Max(1, gen.lineCount);
+        }
+
+        // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
+        internal sealed class SkillTreeView
+        {
+            readonly List<SkillDef> _tree;
+            readonly int _element;
+            readonly Image[] _icons;
+            readonly Text[] _marks;
+            readonly int[] _slots;
+            internal readonly SkillFocus Focus;
+
+            public SkillTreeView(Transform view, List<SkillDef> tree, int element, ScrollRect scroll, Action<int> picked)
+            {
+                _tree = tree;
+                _element = element;
+                _icons = new Image[tree.Count];
+                _marks = new Text[tree.Count];
+                _slots = new int[tree.Count];
+                Hu.Img(view, "TreeBg", SkillTab.TreeBg, SkillTab.Background);
+                for (int i = 0; i < SkillTab.SlotTable.Length; i++)
+                {
+                    int k = SkillRules.IndexOf(tree, element * BattleSkillSpec.Stride + i);
+                    if (k < 0) continue;
+                    _slots[k] = i;
+                    _icons[k] = Hu.Img(view, "Icon " + tree[k].Id, "", SkillTab.SlotRect(i));
+                    _marks[k] = Hu.Txt(_icons[k].transform, "Level", "", SkillTab.LevelSize * SkillTab.K, Color.white, true, TextAnchor.LowerRight, SkillTab.Level,
+                        Edge.TL, HudFontSpec.Outline, Color.black);
+                    SkillTap.On(_icons[k], scroll, () =>
+                    {
+                        Select(k);
+                        picked?.Invoke(k);
+                    });
+                }
+                Focus = SkillFocus.Make(view);
+            }
+
+            internal Image Icon(int k) => k >= 0 && k < _icons.Length ? _icons[k] : null;
+
+            public void Select(int k) => Focus.At(SkillTab.SlotRect(_slots[k]));
+
+            public void Unselect() => Focus.Hide();
+
+            public void Draw(int[] levels)
+            {
+                for (int k = 0; k < _tree.Count; k++)
+                {
+                    if (_icons[k] == null) continue;
+                    string key = SkillTab.IconPrefix + _element + (levels[k] >= 1 ? "" : SkillTab.GreySuffix);
+                    _icons[k].sprite = Bu.Art != null ? Bu.Art.Cell(key, SkillTab.IconStrip, 1, _slots[k], 0) : null;
+                    _icons[k].color = _icons[k].sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                    _marks[k].text = levels[k] >= 1 ? levels[k].ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+                }
+            }
+        }
+
+        // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
+        internal sealed class SkillTap : MonoBehaviour, IPointerClickHandler
+        {
+            public ScrollRect Scroll;
+            public Action Tap;
+
+            public static SkillTap On(Image image, ScrollRect scroll, Action tap)
+            {
+                image.raycastTarget = true;
+                SkillTap t = image.gameObject.AddComponent<SkillTap>();
+                t.Scroll = scroll;
+                t.Tap = tap;
+                return t;
+            }
+
+            public void OnPointerClick(PointerEventData e)
+            {
+                bool flinging = Scroll != null && Scroll.velocity.sqrMagnitude > 0;
+                if (SkillRules.AcceptTap(e != null && e.dragging, flinging)) Tap?.Invoke();
+            }
+        }
+
+        // docs/app/hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần
+        internal sealed class SkillFocus : MonoBehaviour
+        {
+            readonly Image[] _corners = new Image[4];
+            Rect _box;
+
+            public static SkillFocus Make(Transform parent)
+            {
+                RectTransform root = Hu.Node(parent, "Focus", 0, 0, SkillTab.Slot, SkillTab.Slot);
+                SkillFocus f = root.gameObject.AddComponent<SkillFocus>();
+                Vector2 size = Bu.Art != null ? Bu.Art.Size(SkillTab.Focus) : Vector2.zero;
+                float src = SkillTab.FocusSrc * size.x / SkillTab.FocusImage;
+                for (int i = 0; i < 4; i++)
+                {
+                    float sx = i % 2 == 0 ? 0 : size.x - src, sy = i < 2 ? 0 : size.y - src;
+                    f._corners[i] = Hu.Img(root, "Corner " + i, "", 0, 0, SkillTab.FocusSize, SkillTab.FocusSize);
+                    f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(SkillTab.Focus, new Rect(sx, sy, src, src)) : null;
+                    f._corners[i].color = f._corners[i].sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                }
+                root.gameObject.SetActive(false);
+                return f;
+            }
+
+            public static float Offset(long tick) => (Math.Max(0, tick) / SkillTab.FocusTicks) % 2 == 1 ? -SkillTab.FocusBounce : 0;
+
+            public void At(Rect box)
+            {
+                _box = box;
+                gameObject.SetActive(true);
+                transform.SetAsLastSibling();
+                Place();
+            }
+
+            public void Hide() => gameObject.SetActive(false);
+
+            void Update() => Place();
+
+            void Place()
+            {
+                float off = Offset(GameTicker.LogicTick);
+                float near = off, far = _box.width - (SkillTab.FocusSize + off);
+                Hu.Put((RectTransform)transform, _box.x, _box.y, _box.width, _box.height);
+                for (int i = 0; i < 4; i++)
+                    Hu.Put(_corners[i].rectTransform, i % 2 == 0 ? near : far, i < 2 ? near : far, SkillTab.FocusSize, SkillTab.FocusSize);
+            }
+        }
+
+        // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
+        internal sealed class SkillWait : MonoBehaviour
+        {
+            Func<string> _send;
+            Action<string> _reply;
+            bool _done;
+            readonly WaitSpinner _spinner = new WaitSpinner();
+            readonly List<FxView> _stars = new List<FxView>();
+            FxAction _action;
+            float _centre;
+
+            internal WaitSpinner Spinner => _spinner;
+
+            public static SkillWait Open(Transform parent, Func<string> send, Action<string> reply)
+            {
+                Image block = UiKit.Image("Waiting", UiKit.Overlay(parent), new Color(0, 0, 0, 0));
+                UiKit.Stretch(block.rectTransform);
+                block.raycastTarget = true;
+                block.gameObject.AddComponent<UiModal>();
+                Text label = Hu.Txt(block.transform, "Label", SkillTreeSpec.Detail.Waiting, SkillTab.Wait.LabelSize, UiColor.Of(SkillTab.Wait.LabelColor), true,
+                    TextAnchor.MiddleCenter, 0, 0, SkillTab.Wait.LabelW, SkillTab.Wait.LabelSize);
+                float labelH = label.preferredHeight / HudStageSpec.Scale;
+                const float pad = SkillTab.Wait.Pad + SkillTab.Wait.TablePad;
+                float w = Mathf.Max(SkillTab.Wait.Spinner, SkillTab.Wait.LabelW) + 2 * pad;
+                float h = SkillTab.Wait.Spinner + SkillTab.Wait.LabelGap + labelH + 2 * pad;
+                float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+                Image frame = Hu.Nine(block.transform, "Box", SkillTab.Wait.Frame, SkillTab.Wait.Slice, x, y, w, h, Edge.C);
+                frame.transform.SetAsFirstSibling();
+                RectTransform spinner = Hu.Node(block.transform, "Spinner", x + (w - SkillTab.Wait.Spinner) / 2, y + pad, SkillTab.Wait.Spinner, SkillTab.Wait.Spinner, Edge.C);
+                Hu.Put(label.rectTransform, Edge.C, x + (w - SkillTab.Wait.LabelW) / 2, y + pad + SkillTab.Wait.Spinner + SkillTab.Wait.LabelGap, SkillTab.Wait.LabelW, labelH);
+                SkillWait wait = block.gameObject.AddComponent<SkillWait>();
+                wait._send = send;
+                wait._reply = reply;
+                wait.BuildSpinner(spinner);
+                return wait;
+            }
+
+            void BuildSpinner(RectTransform node)
+            {
+                FxSheet sheet = Bu.Art != null ? Bu.Art.Fx(WaitSpinnerSpec.Sheet) : null;
+                Texture2D tex = Bu.Art != null ? Bu.Art.Picture(WaitSpinnerSpec.Sheet) : null;
+                _action = sheet?.Action(WaitSpinnerSpec.Action);
+                _centre = Mathf.Floor(SkillTab.Wait.Spinner / 2);
+                if (_action == null || tex == null) return;
+                for (int i = 0; i < _spinner.Count; i++) _stars.Add(new FxView("Star " + i, node, sheet, tex, HudStageSpec.Scale));
+                ShowSpinner();
+            }
+
+            public void ShowSpinner()
+            {
+                for (int i = 0; i < _stars.Count; i++)
+                {
+                    (int dx, int dy, int step) = _spinner.Piece(i);
+                    (int ox, int oy) = _action.Origin((int)_centre + dx, (int)_centre + dy, MapEntitySpec.Npc.SheetDivisor);
+                    _stars[i].Show(_action, step, false);
+                    _stars[i].Place(ox, oy);
+                }
+            }
+
+            internal bool Done => _done;
+
+            void Update()
+            {
+                _spinner.Advance(GameClock.UnscaledDeltaTime);
+                ShowSpinner();
+                Step();
+            }
+
+            public void Step()
+            {
+                if (_done) return;
+                _done = true;
+                string answer;
+                try { answer = _send?.Invoke(); }
+                finally
+                {
+                    if (Application.isPlaying) Destroy(gameObject);
+                    else DestroyImmediate(gameObject);
+                }
+                _reply?.Invoke(answer);
+            }
         }
     }
 }

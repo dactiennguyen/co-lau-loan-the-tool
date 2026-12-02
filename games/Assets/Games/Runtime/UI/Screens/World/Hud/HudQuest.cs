@@ -18,21 +18,24 @@ namespace Games.UI.Screens
         HudState _state;
 
         public event Action PathFind;
+        public GameObject Root { get; }
 
         public HudQuest(RectTransform parent)
         {
             RectTransform root = Hu.Node(parent, "Quest", Spec.Root);
+            Root = root.gameObject;
             _body = Hu.Node(root, "Body", Spec.Body);
             _home = _body.anchoredPosition;
             _slide = _body.gameObject.AddComponent<HudSlide>();
             _slide.seconds = HudStageSpec.SlideSeconds;
+            Hu.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, Spec.Backing);
 
             _mainTab = Tab(_body, "Chính", Spec.MainTabX, () => Select(false));
             _sideTab = Tab(_body, "Phụ", Spec.SideTabX, () => Select(true));
 
             _title = Hu.Txt(_body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, Spec.Title);
             _goal = Hu.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
-            _hint = Hu.Txt(_body, "Hint", "Ấn để tìm đường", Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
+            _hint = Hu.Txt(_body, "Hint", Spec.HintIdle, Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
             Image tap = Hu.Hit(_body, "Tap", Spec.Tap);
             Hu.Click(tap, () => PathFind?.Invoke());
 
@@ -71,10 +74,14 @@ namespace Games.UI.Screens
 
         void Place(bool instant)
         {
-            _slide.Go(_home + new Vector2(_open ? 0 : -Spec.CollapseShift * HudStageSpec.Scale, 0), instant);
+            _slide.open = _home;
+            _slide.closed = _home - new Vector2((Spec.CollapseShift + LeftInset()) * HudStageSpec.Scale, 0);
+            _slide.Go(_open, instant);
             Hu.Put(_arrow.rectTransform, Spec.ArrowRect);
             Hu.FlipX(_arrow.rectTransform, _open);
         }
+
+        static float LeftInset() => Screen.height > 0 ? Screen.safeArea.xMin * Bu.StageSize().h / Screen.height : 0;
 
         public void Show(HudState s)
         {
@@ -86,6 +93,8 @@ namespace Games.UI.Screens
             _title.text = has ? t : "Chưa có nhiệm vụ";
             _goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
             _hint.gameObject.SetActive(has);
+            _hint.text = s.PathFinding ? Spec.HintFinding : Spec.HintIdle;
+            _hint.color = s.PathFinding ? UiColor.Of(Palette.Name.Gold) : UiColor.Of(HudColorSpec.QuestHint);
         }
     }
 }

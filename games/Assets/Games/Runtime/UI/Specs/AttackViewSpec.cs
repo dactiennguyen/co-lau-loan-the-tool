@@ -7,7 +7,7 @@ namespace Games.UI.Specs
     {
         public const string ArtResource = "AttackArt";
 
-        public static readonly Vector2 FocusSize = new Vector2(32.5f, 23.5f);
-        public const float FocusGap = 9;
+        public static readonly Vector2 FocusSize = new Vector2(32, 23);
+        public const float FocusLift = 15;
     }
 }

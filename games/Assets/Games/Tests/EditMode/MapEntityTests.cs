@@ -293,8 +293,8 @@ namespace Games.Tests
         [Test]
         public void Mob_name_colour_follows_kind_then_level_gap()
         {
-            Assert.AreEqual(MobSpec.NameColor.Red, MobNameColor.Of(2, 11, 50), "boss");
-            Assert.AreEqual(MobSpec.NameColor.Gold, MobNameColor.Of(1, 1, 50));
+            Assert.AreEqual(MobSpec.NameColor.Red, MobNameColor.Of(1, 11, 50), "boss: g 1");
+            Assert.AreEqual(MobSpec.NameColor.Gold, MobNameColor.Of(2, 1, 50));
             Assert.AreEqual(MobSpec.NameColor.Cyan, MobNameColor.Of(0, 15, 10));
             Assert.AreEqual(MobSpec.NameColor.White, MobNameColor.Of(0, 14, 10));
             Assert.AreEqual(MobSpec.NameColor.White, MobNameColor.Of(0, 7, 32), "Heo Mọi với nhân vật cấp 32 (ảnh g1/c2)");

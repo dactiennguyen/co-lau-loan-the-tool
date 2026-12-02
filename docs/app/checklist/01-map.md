@@ -48,7 +48,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 22 | Hình thang của mình (động tác 5, bước 1–3 khi leo, 0 khi rời) | `PlatformBody.Ladder.cs:11`, `Runtime/UI/Screens/World/MapView.cs:108-112` | `sqcq.g[1]` = {1,2,3,1,2,3}, `g[0]` = {0,0,0} | 0x9a96bc | giả lập | ✅ |
 | 23 | Bay bằng cánh: bật khi có món loại 4, 8 hướng bằng tốc độ chạy, không rơi | `Core/World/PlatformBody.Fly.cs:9-81` (`Flying = wing ≠ 0`) | `sqcc.b()` đặt `ak` (0x8cdd28); `sqlp.t` chép `ak` (0x124b738); trạng thái 1 `sqlp.e(b[k]·i, c[k]·i)` (0x926bc8); chỉ `f(6)` khi `!t` (0x905c38) | như cột binary | r2 | ✅ |
 | 24 | Bay: nhả hết phím | `PlatformBody.Fly.cs:27-32` về đứng (trạng thái 0) | chưa đọc nhánh này | `sqcf.a` 0x8fcb48…0x8ff090 | — | ❓ |
-| 25 | Cờ lên giữ tới tick sau, xoá sau nhảy (`sqcf.e[0]`) | `PlatformBody.cs:58-66` (`_upLatch`) | nhả phím xoá cờ ở `sqcf.a(int)` 0x93d550; nhảy xoá ở 0x8f54fc. Bước 3: bấm lên còn đặt bộ đệm 6 tick `sqcf.l` (`sqmi.a()`), nhảy xét `sqcf.b(sqlp)` = `!sqlp.t && l.b()` | như cột binary; `sqcf.a(int, sqlp)` 0x938f14, `sqcf.b(sqlp)` 0x942ac0, gọi ở 0x901de0 | r2 + giả lập (bước 3) | ✅ → ❌ (sửa sau bước 3) |
+| 25 | Cờ lên giữ tới tick sau, xoá sau nhảy (`sqcf.e[0]`) | `PlatformBody.Keys.cs` (`KeyDown`, `KeyUp`), `PlatformBody.Walk.cs` (`ConsumeUp`) (vòng 6; trước là `_upLatch`) | nhả phím xoá cờ ở `sqcf.a(int)` 0x93d550; nhảy xoá ở 0x8f54fc. Bước 3: bấm lên còn đặt bộ đệm 6 tick `sqcf.l` (`sqmi.a()`), nhảy xét `sqcf.b(sqlp)` = `!sqlp.t && l.b()` | như cột binary; `sqcf.a(int, sqlp)` 0x938f14, `sqcf.b(sqlp)` 0x942ac0, gọi ở 0x901de0 | r2 + giả lập (bước 3) | ✅ → ❌ (sửa sau bước 3) |
 | 26 | Joystick 8 cung | `Core/Specs/StickSpec.cs:10-12` bắt đầu {330,30,70,110,150,210,250,290}, rộng {60,40,40,40,60,40,40,40}, phím {8,9,1,5,4,6,2,10} | `sqct.i/j/k` cùng số; phím ảo `D` = {−1,−2,−3,−4} | clinit `com.g.t.sqct` 0x37c3ccc | giả lập | ✅ |
 | 27 | Chỗ xuất hiện: rơi xuống từ y của gói Map | `Runtime/UI/Screens/World/MapView.cs:72-74` chạy tới 500 tick ngay lúc dựng (`MapViewSpec.SettleSteps`), nên hiện ra đã đứng trên đất | chưa thấy vòng "đặt sẵn" nào; nhân vật bắt đầu ở trạng thái rơi | `sqir.J` 0xee3c40 | — | ❓ (ở M7, M24 gói cho y = 5: game có thể cho thấy cú rơi) |
 
@@ -377,3 +377,164 @@ Lưu ý khi sửa dòng 44 và 46 cùng lúc: hộp trúng của quái phải l�
 ### Còn mở sau bước 3
 
 Giữ nguyên danh sách "Còn mở" ở trên, trừ các dòng 44, 86, 93, 100 và 104 (đã giải). Lượt 01/12 không thêm mục mở; các ❓ của Codex ở lượt này đều là "chưa đọc hết", không phản bác.
+
+## Sửa (bước 4)
+
+Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Đường dẫn tính từ `games/Assets/Games/`. Test mới: `Tests/EditMode/MapFix01Tests.cs`.
+
+| # | Đã sửa | File |
+|---|---|---|
+| 79 | Quái ghi `PrevA/PrevB` đầu tick (`MobWalker.Record`, như `sqir.K`), vẽ hình, nhãn và `iconfocus` ở `cũ + sqsp.a(cũ, mới, α, 96)` (`PetSmoothing.Offset`); α = `PlatformBody.Alpha` khi quái chạy theo tick của nhân vật | `Core/World/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapView.cs` |
+| 82 | `MobSpec.NameColor.RedKind = 1, GoldKind = 2`. Kiểm lại bằng r2 trước khi sửa: nhánh g 1 đọc `RED` (0x10497c8), g 2 đọc `GOLD` (0x1049a20); `sqkh.g` = byte `d` của bản ghi `s2c/43`/`s2c/1177` (`sqki.a` ghi `g` ở 0x106b3dc). Export lấy `kind` từ byte này; boss chưa bắt gói giữ 0. `map-entities.md` ghi ngược màu, đã sửa | `Core/Specs/MobSpec.cs`, `Core/World/MapEntities.cs`, `src/cli/export-map-entities.ts`, `Resources/MapEntities.json` |
+| 101 | Trạng thái 2, 8 của người khác: `MotionSpec.LadderClimb` {1,2,3,1,2,3}. Cờ lặp của bảng `sqcq` chưa đọc, giữ không lặp | `Core/World/PlayerTrack.cs` |
+| 100 | `PlayerTrack.Retime` trong `Push`: c = 0 → `max(e, p + 40)`; gap ≤ 180 → `p + 120 + kẹp(gap − 120, ±60)/10`; gap > 180 giữ | `Core/World/PlayerTrack.cs`, `Core/Specs/DecorSpec.cs` (`PlayerTrackSpec.Retime`) |
+| 104 | Người khác lấy mẫu một lần mỗi tick (tối đa 2 tick/khung), vẽ `mới + sqsp.a(cũ, mới, α, 96)`; `Feet` là vị trí tick | `Runtime/UI/Screens/World/MapPlayers.cs` |
+| 44 | Hộp quái = (A trước bước đi + `(C − (C − 18)) >> 1`, B + D − 30, C − 18, 30), không theo hướng; bỏ `MobHitRight/Left` | `Core/World/MapEntities.cs` (`HitShift`, `HitLeft`, `Tick`), `Core/World/MapAttack.cs`, `Core/Specs/AttackSpec.cs` |
+| 46 | Quái đi trong `PlatformBody.BeforeStep` (sau khi lưu vị trí cũ, trước `sqlp.a_()` và vật lý), thử hộp trong `AfterStep`; bộ đếm riêng của quái chỉ còn khi nhân vật không chạy tick (camera tự do của mock) | `Core/World/PlatformBody.cs`, `MapView.cs`, `MapView.Motion.cs`, `Runtime/UI/Screens/World/MapEntities.cs` |
+| 98 | `VortexView` (9206, `PortalPlacement.Box`, tên vàng `B − 64`) cho chỗ `type` 1 hoặc có mã trong `maps[].vortices` của `MapEntities.json` (export đọc chỗ loại 1 của `s2c/11`). Gói Map giữ nguyên định dạng | `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityArt.cs`, `Core/World/MapData.cs` (`MapPlace.Vortex`), `Runtime/UI/Specs/MapEntityViewSpec.cs`, export |
+| 96 | Dấu `quest` 25 × 25 đáy-giữa `(A + C/2, B − 10)` khi `o && đích nhiệm vụ`; `o` đổi mỗi 20 tick, bắt đầu tắt (hàm dựng `o = false`); ảnh chọn ở B − 35 / B − 15 theo dấu. Đích là `MapEntityLayer.QuestTarget` (mã chỗ); nối từ `HudState` còn chờ (thư mục `Hud/**` thuộc khu 02) | `Runtime/UI/Screens/World/MapEntities.cs`, `Core/Specs/MapEntitySpec.cs` |
+| 76, 77 | `MobWalker.Frame`: 0 lúc sinh, +1 mỗi tick (`kf.a_`), về 0 mỗi lần quay đầu; bỏ lệch `chỉSố × 7` (`MobPhase`) | `Core/World/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityViewSpec.cs` |
+| 83 | Đáy `iconfocus` ở `B + J − 15` (`AttackViewSpec.FocusLift` = 15 thay `FocusGap` 9), x = A + C/2 | `MapView.Attack.cs`, `Runtime/UI/Specs/AttackViewSpec.cs` |
+| 19 | `CharacterRig.TickSource`: bước hình theo tick (nhân vật mình `Body.Steps`, người khác bộ đếm của `MapPlayerLayer`) | `Runtime/UI/Common/CharacterRig.cs`, `MapView.cs`, `MapPlayers.cs` |
+| 31 | `MapCamera.BelowMap`: ngang 110, dọc `140 + max(0, round(H·60/889) − 60)` theo `HudPrefs.Orientation` | `Runtime/UI/Screens/World/MapCamera.cs`, `MapView.cs`, `MapViewSpec.cs` |
+| 25 | `PlatformBody.JumpBuffer` = 6 lúc bấm, trừ 1 đầu tick, nhảy khi > 0 rồi về 0; nhả không xoá, giữ không đặt lại; chém xoá | `Core/World/PlatformBody*.cs`, `Core/Specs/PhysicsSpec.cs` |
+| 92 | `GameText.Grouped`: số < 1000 (kể cả âm) trả nguyên | `Core/World/GameText.cs`, `Core/Specs/GameTextSpec.cs` |
+| 93 | Chọn và giữ trong `|dx| ≤ 80`, `|dy| ≤ 30`, gần nhất theo `max`; bỏ `DeselectAfter` | `Core/World/MapAttack.cs`, `Core/Specs/AttackSpec.cs` |
+| 58 | Đã đúng trong cây này (khu 06): `PlayerView.WeaponFx` xét `HudPrefs.OtherWeaponFx` mỗi khung | — |
+
+Không sửa: 72 (hệ số 0,75 giữ theo yêu cầu), 87 (chưa có đồ rơi, khu 08), các mục sinh/đặt xuống/hướng sau trận/bay (khu 07).
+
+Test cũ đổi theo binary: `AttackTests` (tự chọn ±80; lần chém không bấm lên), `MapEntityTests` (màu g 1/g 2), `MapPlayersTests` (mốc 1100 → 1118), `MapReviewFixTests` (hộp quái `HitShift`).
+
+Còn mở thêm: số Frida 54/102 của tự chọn chưa khớp khung ±80 (chưa đọc ai gọi `sqlp.o()`); cờ lặp bảng thang `sqcq` của người khác; nguồn mã chỗ của bước nhiệm vụ cho dấu hỏi.
+
+Ảnh mock (scratchpad `fix01/render-1400x700`, `fix01/render-2307x1080`): `world:M1+cx=200+cy=480+x=500+y=640+players=3+quest=102+questticks=20+ladcol=15+ladrow=12+ladticks=1` (dấu hỏi, người khác leo thang, `iconfocus` trên Gà Điên), `world:M1+cx=5600+cy=380+x=4100+y=600` (Chỉ Huy Sơn Tặc vàng, Thủ Lĩnh Sơn Tặc đỏ), `world:M15+cx=60+cy=110+x=300+y=400` (vòng xoáy 9206).
+
+
+<a id="sửa-sau-xác-minh-hai-bên"></a>
+
+## Sửa sau xác minh hai bên
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify-01-02-03-05.md` (cây chính, chưa commit) (01/12, Claude + Codex, phân xử bằng giả lập). Test: `Tests/EditMode/VerifyFix0105Tests.cs`.
+
+- **#93 tự chọn**: chỉ chạy ở tick có `Body.Steps % 4 == 0` (`MapAttack.SelectTick`, `AttackSpec.SelectEvery`; `sqla.f % 4` 0x127e0e4), gọi
+  từ `MapView.HeroStepped` (`SelectTick`) thay vì mỗi khung. Bỏ chọn tay khi bấm phím hướng mới (`WorldScreen.LatchInput` →
+  `MapView.DirectionPressed`) hoặc khi mục tiêu ra khỏi khung màn trừ lề 10 (`MapAttack.OnScreen`, dùng chung với đổi mục tiêu). Tự chọn
+  remake chỉ xét quái, nên bỏ chọn tay cũng bỏ NPC / người chơi / đồ rơi đang chọn. [events/06-map-mobs](../events/06-map-mobs.md#tự-chọn-mục-tiêu)
+- **#100 hàng chờ người khác**: `PlayerTrack.Push` thêm nhánh gap > 180 và đúng một phần tử chưa tới → `e = max(e, t − X)`, X = 40 khi
+  trạng thái phần tử chờ ∈ (0, 2, 4, 7), không thì 120 (`QueueLead`, `Queued`, `PlayerTrackSpec.Retime.QueueLead*`). Giả lập lại
+  `settle/t100s.py` với trạng thái chờ 0…8 xác nhận X theo phần tử chờ, không theo cập nhật mới. [map-players](../map-players.md#chỉnh-thời-điểm)
+- **#104 làm mượt người khác**: `PlayerView.SmoothedX` tính độ lệch từ góc trái hộp làm tròn (chân − 12,5); y giữ.
+- **#44 hộp quái: không sửa, cần xem lại.** Hai bên đọc hàm dựng `sqkf` (`b(A, B, C − 12, 20)`, 0x1048a40 / 0x1048b2c), nhưng chính mục
+  #43 ở trên ghi `sqir.a18` (sinh quái, 0xf129c0 `mov w8, 0xc`, 0xf12b30 `mov w9, 0x14`, gọi 0xf12ddc) đặt lại
+  `kf.b(A, B, C − d(12), d(20))` = C − 18, cao 30, và Frida `selwatch2.out` đo trên máy hộp Heo Mọi (C = 82) rộng 64 = C − 18, cao 30,
+  lệch +3/+15 (= 9 ∓ 6). Đổi sang 12/20 sẽ trái với số đo thật, nên giữ `HitboxTrim` 18, `MobHitHeight` 30 tới khi có lượt đọc `sqir.a18`.
+- **#98 vòng xoáy: không sửa, thiếu dữ liệu.** Binary căn hộp trong `jn.f × jn.g` của bản ghi chỗ. Gói Map của server (`MapData.cs`
+  đọc `id, tên, x, y`) và `src/cli/export-maps.ts` (`offlinePacket`) bỏ `w`, `h`, và chỉ gửi loại 2 và 0 (không gửi loại 1); thêm vào cần
+  sửa `game-server/` và `data/`, ngoài phạm vi. Mọi bản ghi loại 1 đã bắt trong `captures/` (10 chỗ: M15 1000–1003, 1006; M18–M21, M24
+  "Cổng Luyện Ngục") đều 32 × 32 server = 48 × 48 client, nên `PortalPlacement.Box` cố định 48 cho cùng kết quả với dữ liệu đã biết.
+- Không đổi: #83 `iconfocus` (phân xử: remake đúng).
+
+<a id="sửa-sau-xác-minh-lần-2"></a>
+
+## Sửa sau xác minh lần 2
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify2-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify2-0105/`).
+Test: `Tests/EditMode/VerifyFixV2Tests.cs`, `MapPlayersTests`.
+
+- **#93a nhịp tự chọn**: bộ đếm chung `MapAttack.Frame` như `sqla.f`: `MapAttack.AdvanceFrame()` đầu mỗi tick logic (`MapView.WorldTick`),
+  về 0 khi giá trị mới ≥ `AttackSpec.TickWrap` = 10001 (0x10ec19c, 0x10ec394 `cmp 0x2711`); `MapView.SelectTick` gác bằng
+  `MapAttack.SelectTick(MapAttack.Frame)`, bỏ `Body.Steps`. 10000 và 0 cùng qua, liền nhau.
+- **#93b bỏ chọn tay**: `WorldScreen.LatchInput` đổi mỗi bit hướng mới của joystick sang mã phím (`MapAttack.KeyCode`: phải 96, trái 97,
+  xuống 98, lên 99, như `sqcf.a` [code-sources](../code-sources.md#coreworldmapattackcs)) rồi gọi `MapView.KeyPressed(mã)`; bỏ chọn khi
+  `MapAttack.DropsManual(mã, WalkingTo)` = mã thuộc `AttackSpec.Key.DropManual` {96–99, 149–152, 154, 156} và `sqcf.h` sai
+  (0x93a884–0x93ad70). `MapView.WalkingTo` là `sqcf.h`; remake chưa có chế độ tự đi nên luôn tắt. Bàn phím số (149–156) chưa có đầu vào.
+- **#104 làm mượt người khác**: `PlayerTrack.Sample` cắt `X = (int)(a.X + (b.X − a.X)·k)`, Y cũng vậy (`fcvtzs` 0x13bb730, 0x13bbd04);
+  `PlayerPose.X/Y` kiểu `int`, `PlayerView` vẽ từ đó. **Còn mở:** `sqkj` giữ toạ độ server hay client chưa rõ (`sqir.a(int, sqkj)`
+  0xf96c4c chuyển nguyên cho `sqlp.a(sqkj)`, giả lập; hàm đọc gói dựng `sqkj` chưa tìm ra). Remake cắt trên toạ độ server mà
+  `PlayerTrack` giữ.
+- Không đổi: #44 (18 / 30, hai bên PASS), #98 (48).
+
+## Sửa sau xác minh lần 3
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify3-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify3-0105/`).
+Giả lập lại trước khi sửa: `captures/evidence-fixv3/s/` (kịch bản và `.out`), trace JNI `captures/evidence-fixv3/jo/`. Test:
+`Tests/EditMode/VerifyFixV3Tests.cs`; EditMode 500/500 (trước 491), `captures/evidence-fixv3/editmode-r3.xml`.
+
+- **#93a nhịp tự chọn**: bỏ `MapAttack.AdvanceFrame()` khỏi `MapView.WorldTick` (thân nhân vật). `GameTicker.Main` dựng với
+  `MapAttack.AdvanceFrame(long)`: mỗi `Advance` lấy số tick logic mới (`TickAt(now)` − tick trước, bỏ qua lần đầu và khi đồng hồ lùi) và cộng
+  vào bộ đếm một lần, **trước** các pha (nhân vật bước ở pha Hero), như `sqla.l()` 0x10ebd84 tăng `f` trước `z.j_()` trong vòng của
+  `sqla.render` (gọi ở 0x10e5748). Chạy trên mọi màn vì `GameApp.Update` luôn gọi `GameTicker.Main.Advance()`; không đặt lại khi đổi màn.
+  Phần tăng, quay vòng (`(f + n) mod 10001`, bằng n lần tăng đơn) và cổng `% 4` giữ nguyên. Còn lệch pha nhỏ: thân nhân vật có bộ tích
+  luỹ riêng (`FrameTicks`), nên trong một khung bước của thân có thể lệch một tick so với tick chung.
+- **#104 làm mượt người khác**: đã xác nhận điều kiện trước khi sửa. `sqjp.c` 0x10204d4 = `sqev.a(3n + 1, 2)` khi `sqjp.a()` =
+  `sqfe.n && sqk.b(sqk.b())`; `sqfe.n` = 1 ở clinit 0xc4d660 (`fe_clinit.py`), `sqk.b(int)` 0x6f507c đúng với bậc 1, 2, 4 (`kb.py`; máy
+  thử bậc 2), tức nhánh bản đồ 1,5× của remake. `sqev.a` chia làm tròn xuống, không cắt về 0: −10 → −15, −2 → −3 (`jpc.py`), nên
+  `MapPlayer.Client` dùng chia sàn (hằng `PlayerTrackSpec.Client` 3, 1, 2). `PlayerView` đổi mọi `PlayerMove` sang client lúc nhận
+  (`PlayerTrack.ToClient`, cả cập nhật đầu khi người chơi vào); `PlayerTrack` giữ khoá, nội suy và cắt (`fcvtzs` 0x13bb730, 0x13bbd04)
+  trên toạ độ client; `MapPlayer.FeetX/FeetY` chỉ cộng 12,5 / 48, bỏ nhân `ClientPerServer`. Ví dụ 100 → 101 ở k = 0,5: 151 (trước 150).
+  Mock `MockPlayers.GroundTop` dùng `MapPlayer.Client`. [map-players](../map-players.md#toạ-độ-client).
+
+<a id="sửa-sau-xác-minh-lần-4"></a>
+
+## Sửa sau xác minh lần 4
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify4-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify4-0105/`).
+Xác nhận lại trước khi sửa (`captures/evidence-fix789b/v4/`): `sqla.render` 0x10e3fc8 gọi `a(F)I` (`sqes`) ở 0x10e4f78 rồi `l()` ở 0x10e5748
+trong vòng `n` lần (`sqla_render.trace`); `sqla.l` 0x10ebd84 đọc/ghi `f` (tăng, quấn) rồi lấy `z` (màn đang hiện) gọi bước của màn
+(`sqla_l.short`); `sqes.py` chạy lại (`sqes.out`). Test: `Tests/EditMode/Fix789bTests.cs`, `GameTickerTests.cs`, `VerifyFixV3Tests.cs`;
+EditMode 526/526 (`captures/evidence-fix789b/editmode.xml`).
+
+- **01-93a, một đồng hồ logic chung.**
+  - `Core/World/FrameTicks.cs:15` làm đúng `sqes.a` 0xbdbbe0: dt ≤ 0 bỏ qua, cộng `min(dt, 0,25)`, `n = floor(acc / 0,04)`, `acc −= n·0,04`,
+    trả `min(n, 2)`. So 615 khung (cả dt 0, âm, lớn) với native: trùng từng giá trị (`captures/evidence-fix789b/steps-native.out` =
+    `steps-remake.out`).
+  - `Runtime/App/GameTicker.cs:54` giữ một `FrameTicks`, thôi lấy `floor(Time.time / 0,04)`. Mỗi khung: pha `Input`; rồi mỗi bước
+    `Tick++`, `MapAttack.AdvanceFrame()` (f++, quấn 10001), rồi pha mới `TickPhase.Step`; sau đó `Hero`, `Mobs`, `Fx`.
+    `GameTicker.Steps` là số bước của khung, `Alpha` là phần dư. `Tick` đếm bước của đồng hồ chung, chạy trên mọi màn, không đặt lại.
+  - Nhân vật bước trong `TickPhase.Step`: `WorldScreen.StepHero` → `MapView.StepHero` → `PlatformBody.Step()` (một tick mỗi bước, chỉ đọc
+    4 cờ phím). Phím đến mỗi khung trong `LatchInput`: cần và nút nhảy qua `KeyFeed` thành nhấn/nhả 96–99 → `MapView.KeyDown` / `KeyUp` →
+    `PlatformBody.KeyDown` / `KeyUp`, như `sqla.c/d` → `sqcf.a(int, sqlp)` 0x938f14 / `sqcf.a(int)` 0x93d550 (vòng 6, thay `StepLatched` và
+    `PressJump` của vòng 4; xem [cờ phím](../events/06-map-mobs.md#cờ-phím), [phím ảo](../events/06-map-mobs.md#phím-ảo)). `Body.AlphaSource` = `GameTicker.Main.Alpha`. Cổng `% 4`
+    (`SelectTick`) vì thế đọc `Frame` cùng nhịp với bước nhân vật, như `f++` rồi `z.j_()`. Từ sửa vòng 3 (02/12) `SelectTick` chạy đầu
+    `WorldTick` (`Body.BeforeStep`), trước quái và trước vật lý nhân vật, như `sqlp.o()` qua `hero.g()` 0xf20ba0 trước quái 0xf24110,
+    `hero.a_()` 0xf28cc4 và `sqcf.a` 0xf293ec trong `sqir.e_` ([verify 07/08/09](verify-07-08-09.md#sửa-sau-xác-minh-vòng-3)).
+  - Hoạt ảnh vật bản đồ, người khác, thú và ô vật phẩm lấy `GameTicker.LogicTick` / `LogicAlpha` (đồng hồ chung; khi `GameClock` bị
+    đóng băng cho mock thì theo thời gian đóng băng). `PlatformBody.Update(seconds, …)` vẫn có `FrameTicks` riêng cho mock và test.
+  - Hộp kết quả bước `GameTicker.Main.Steps` lần mỗi khung (B19 của 07/08/09).
+  - Test: `Fix789bTests.Shared_clock_matches_sqes_and_steps_the_body_in_lockstep`, `GameTickerTests.Tick_counts_the_shared_sqes_steps`,
+    `VerifyFixV3Tests.Select_counter_advances_once_per_logic_tick_before_the_phases` (viết lại: tối đa 2 bước mỗi khung, f tăng trước
+    từng bước).
+
+<a id="sửa-sau-review-integ"></a>
+
+## Sửa sau review integ (02/12)
+
+Theo `captures/evidence-verify789-r3/review/integ-review.md` mục B–E, sau khi gộp `main` vào nhánh integ. Bằng chứng:
+`captures/evidence-integ-merge/`.
+
+- **Một alpha cho mọi màn (B1).** `sqla.render` gọi `sqes.a(F)I` rồi `sqes.a()F` và ghi kết quả vào tĩnh `sqla.b` (trace
+  `captures/evidence-fix789b/v4/sqla_render.short`, 0x10e608c → 0x10e62b4). Giả lập `sqes.a()F` 0xbdcccc (`emu/sqes_alpha.py`,
+  `sqes_alpha.out`): trả đúng `phần dư / 0,04` sau mỗi `a(F)I`, kể cả dt 0, âm, quá 0,25. `BattleScreen.Present` thôi tính
+  `frac(Now / 0,04)` và lấy `GameTicker.Main.Alpha` (0 khi đóng băng), cùng pha với các bước `StepTicks`.
+  Test `GameTickerTests.Steps_tick_and_alpha_match_native_sqes`.
+- **Đóng băng không bước (B2).** `GameTicker.Advance()` dùng `FrameSeconds(dt)` = 0 khi `GameClock.Frozen`; các chỗ còn đọc
+  `Main.Tick`/`Main.Alpha` (`BattleScreen`, `BattleTransition`, `BagDialog`, `HudTicks`, `SkillFocus`, `BattlePoses`, `Body.AlphaSource`)
+  đọc `GameTicker.LogicTick`/`LogicAlpha`. Lúc chạy thật hai giá trị trùng nhau; chỉ ảnh mock đổi (không còn ~10 bước trong 400 ms chờ chụp).
+- **Một lần cập nhật quái/NPC mỗi khung (B3).** `WorldScreen` thôi gọi `Entities.Update(Main.Tick)` ở pha `Mobs`; chỉ còn
+  `MapView.Layout` (pha `Fx`) với `LogicTick`.
+- **Mở bản đồ không bước trước (B5).** Hàm dựng `MapEntityLayer` chỉ vẽ (`Animate(0, 0)`), không ghi mốc tick 0, nên lần `Update`
+  đầu chỉ ghi mốc. Bản cũ cho mọi quái/NPC 2 bước thừa mỗi lần vào bản đồ (đăng nhập, sau trận, qua cổng); game chỉ bước thực thể trong
+  `sqla.l`. Test `IntegReviewFixTests.Opening_a_map_does_not_step_its_mobs_and_npcs_ahead`.
+- **Đường bước của mock (C).** `MapView.Move(giây, …)` (chỉ `Games.Dev` dùng) nay chạy đúng vòng của lúc chạy: mỗi bước
+  `MapAttack.AdvanceFrame()` rồi `StepHero`, nên cổng `% 4` của tự chọn mục tiêu cũng chạy trong mock.
+- **Hộp kết quả (B4).** `ResultDialogView.Open` đóng hộp còn mở trước khi mở hộp mới; `WorldScreen.OnHide` (vào trận, đăng xuất) và
+  `GameApp.EndSession` (gọi trong `Logout`) đóng nó; `BattleScreen.Open` cũng đóng.
+- **Nút chơi hiện lại (B6).** `WorldScreen.DropTransition` gọi `SetPlayVisible(true)` khi còn màn chuyển cảnh dở (đăng xuất giữa lúc vào trận).
+- **Cánh của thú người khác (B10): không đổi.** Trong trận cờ cánh của thú là `sqew != null` (`sqeb.java:79`) với `sqew.f(sqcc.ao)`;
+  giả lập `sqew.f(I)` 0xbf3cd0 (`emu/sqew_f.py`): 0 → null, khác 0 → `new sqew`. Người khác trên bản đồ: `sqcc.ak = (ao ≠ 0)`
+  (`sqpv.aa70`, `emu/sqpv_ak.dis`: `GetIntField` 0x18f1334, `cbz`/`mov w8, 1` 0x18f13bc, `SetBooleanField` 0x18f16a4). Vậy `look.wing ≠ 0`
+  là đúng binary cho người khác và cho trận; `PlatformBody.Flies` (thêm món loại 4 không hình) chỉ áp cho nhân vật mình (`sqcc.b()`).
+- **Biến tĩnh qua đăng xuất (B11): không đổi.** `sqir.c` là `public static byte` (jadx `sqir.java:20`), không có chỗ Java nào đặt lại khi
+  đăng xuất; `MapSpawn` giữ như game. Cài đặt tự đánh cũng giữ (chưa thấy binary xoá).
+

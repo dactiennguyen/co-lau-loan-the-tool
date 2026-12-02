@@ -526,3 +526,112 @@ Còn ❓ nhưng đã thu hẹp:
 30. **#119** `Runtime/UI/Specs/BattleUiSpec.cs:50` (600) → `max(100, min(600, W − 60))` (`sqau.a(F)F`).
 31. **#38** `Runtime/UI/Screens/Battle/TurnBannerView.cs:44-52` (dốc liền) → mép dải đen theo bậc 2 đơn vị (0x1cb6fe0).
 32. **#54** `Core/Battle/PieceMotion.cs:176` (`Math.Round`) → làm tròn nửa lên như Java `Math.round(F)` (`sqck.c` 0x97c5e4).
+
+## Sửa (bước 4)
+
+Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `games/Assets/Games/`. Giả lập thêm trong scratchpad `fix03emu/`
+(`chat1.py`, `y35.py`, `fk.py`, `ch2.py`, `ch3.py`, `ch6.py`, `e32.py`, `sqc.py`, `band.py`, `dp.py`, `rot3.py`). Test mới:
+`Tests/EditMode/BattleBoardFix03Tests.cs` (20 test); cả bộ EditMode 411/411 đạt; sửa `BattleFlowTests` (gói lượt), `BattleMathTests` (đồng hồ làm tròn lên), một dòng
+`SkillSelectTests` (gọi `OnTurn` sau `Begin`). Ảnh: `Editor/UiMock.Board03.cs` + `Dev/Board03Poses.cs` (cảnh `b03-*`).
+
+1. **#122** Bong bóng chat trận: `Core/Battle/BoardFx.cs` `BattleBubble`, `Runtime/UI/Screens/Battle/BattleBubbleView.cs`,
+   `BattleLayoutSpec.Bubble`, `BattleUiSpec.Bubble`; `BattleScreen.Say` gửi rồi hiện bong bóng bên 0; lớp vẽ đồng hồ → bong bóng → số →
+   banner (`BattleStage`). Số đọc lại bằng giả lập (`sqmx.a1`, `y35`, `sqch.a1`, `a_3`, `sqkn.a0/a1`), chi tiết ở
+   [battle-ui](../battle-ui.md#bong-bóng-chat-commhsqch). **Khác đề bài** (đề lấy từ dòng 08 #26–#35): rộng không phải 200 mà
+   `e = (h.x + h.w − i.x)/2` (200 là `sqkn` bản đồ); khung vẽ trước hết bằng `bubble_chat` lề 10 / đuôi `bubble_chat_tail`
+   (`sqkn.a0` trả true khi ảnh đã nạp), `ui/chat_bubble*.png` chỉ là nhánh thiếu ảnh nên remake không dựng nhánh đó; trận **không có hàng
+   đợi** (một `sqmx.S`, câu mới thay câu cũ; hàng đợi 5 là `sqkq` bản đồ). Gói xuống dòng `e − 12`, cao `dòng × 20 + 12`, chữ đen, 100 tick
+   không mờ đúng như đề.
+2. **#41** `BattleFlow.TurnBanner(changed, kind)`; `BattleController.ShowTurn` chỉ hiện biển khi đổi bên và `Kind ∉ {1, 9}`
+   (`BattleFlowSpec.NoBannerKinds`).
+3. **#26** `BattleClock.Seconds` = ⌈ms/1000⌉; đỏ áp vào số đã làm tròn lên.
+4. **#71** `BattleFlow.TakeTurn`: lượt quái xin nước ngay khi đã có gói lượt (`_turnKnown`), chỉ chờ 25 khi chưa có (nghĩa `z2`, `z3`, `m`
+   của `sqh.a` chưa gỡ: coi là đúng).
+5. **#72, #73** `BoardView.LastCell` (khởi `Cursor.StartCell` = hàng 4 cột 3), `MobTurn()` hiện con trỏ đỏ ở ô cũ khi vào lượt quái
+   (`BattleController.ShowTurn`), `Glide(bên, đích)` lướt từ ô cũ; bỏ `_mobCell`.
+6. **#43** `BattleFlow`: lượt chỉ tới từ `OnTurn` (gói lượt); hết Fill mà chưa có thì `Waiting(true)` → `BattleController` hiện
+   "Đang đợi đối thủ!" (`txt_waiting`, không tự tắt); `OnTurn` gọi `Waiting(false)`. Bỏ hai lời gọi `Waiting` cũ ở trạng thái Swap.
+7. **#96** `BattleFlow.TurnWait`: quái 15, mình 5 chỉ khi đổi bên, thêm lượt cùng bên 0.
+8. **#110** `BagDialog`: chạm lần hai chỉ gọi `use`; `BattleFlow.Entered` → `BattleController.DialogsHidden` khi vào Idle (15) hoặc End (9)
+   → `BattleScreen.ClosePick`.
+9. **#33, #98** `ButtonBar.SetAuto`, `BattleScreen.StopAuto`: trận mở tự đánh theo `BattleStart.AutoFight`; bấm "Tự chơi" tắt một chiều,
+   ô về "Kỹ năng", báo "Bạn tự đánh tiếp trận này." (phần mạng `sqnh.d(sqd.b(2))`, `sqb.i()` bỏ qua: không có mã mạng).
+10. **#121, #120, #119** `ChatDialog`: rộng `BattleGeometry.ChatWidth(W)`, neo đáy cách đáy 30, focus ô nhập khi mở. (Hàm dùng chung với
+    `AddPointWindow`.)
+11. **#69, #68** `BoardView.PlaceHint` vẽ khung động tác 0 bước 0 của 9241 qua `DrawRegion.Place` (phép 5/3/6/0, neo 6/17/10/33 cho
+    phải/xuống/trái/lên, lệch ±8/9, neo tính bằng `w × h` chưa xoay như `sql.a47`); không đặt lại pha khi hiện gợi ý.
+12. **#75** `BoardView.Drag`: `|Δcột| > |Δhàng|` mới ngang, bằng nhau thì dọc.
+13. **#13** `BoardFlash`, `BoardView` thêm `mb_board_frame_flash` / `mb_board_frame_red_flash` (thêm vào `BattleArt.asset`), chớp 18 tick
+    từ đầu trận và mỗi lần đổi bên; α = 1 bỏ khung thường.
+14. **#66** `ComboStars`: bán kính 3 + 3·tuổi, tắt khi ≥ 30 + 5(N − 1).
+15. **#113** `BattleGeometry.SliderValue` (bội 5 rồi kẹp) cho kéo/chạm rãnh của `BattleSettingsPanel`.
+16. **#32** `ButtonBar.SetKind`: kiểu 9 ẩn nút 0, 1, chữ nút 2 "Thoát".
+17. **#40** `BattleGeometry.ShiftScale` (`kẹp(u/52; 0,8; 1,3)`) × "Chữ thông báo" nhân vào độ dời; bỏ `BattleViewSpec.Open.BannerRise`.
+18. **#38** `BannerBand.Columns`: dải đen vẽ bằng cột 2 đơn vị như `o.sqe.a6` (giả lập `band.py`), thay ảnh dốc liền.
+19. **#18** `BattleViewSpec.Side.PanelSlice` = (11, 63, 0, 0) (NinePatch riêng trong `SidePanelView`); bỏ `Open.PanelSlice`.
+20. **#116** `HudPrefs.CritVibrate` mặc định tắt.
+21. **#14** thứ tự đồng hồ → bong bóng → số → banner (`BattleStage`; số sau đồng hồ đã có từ khu 04).
+22. **#55** biên độ nảy số thực `v·0,25` (`BattleBoardSpec.BounceGain`).
+23. **#19** `BattleGeometry.HpWidth`.
+24. **#54** `BattleGeometry.Round` (nửa lên) thay `Math.Round` ở `PieceMotion`, `BattleFx`, `EffectsLayer`, `BattleGeometry.Cell`.
+
+Không sửa:
+
+- **#5** đã do khu 02 sửa (`BattleUi.cs` `Bu.StageSize` chia nguyên, #34 của 02); không đụng lại.
+- **#88, #90** quy tắc chọn âm trong `sqfq` (`a4` 0xc75818, `c6`, `b7`) cần bảng `sqfp` (clinit `LinkedHashMap`): chưa gỡ, giữ ❓.
+- **#89** `board_upgrade`: `Z` của `sqnc.a11(Z)` = 1 ở hai nhánh nâng cấp viên trong `a10` (sau `baload` bảng tĩnh `c` / `b` theo
+  `sqkt.f`, 0x14e62d0, 0x14e7a28), nhưng remake chưa mô phỏng viên lên cấp (`Wave` không có thông tin nâng cấp) nên không có chỗ phát.
+- **#102, #105, #106** khu 05 đã sửa.
+- Cảnh mock `battle-bag-use` hỏng từ trước (cả lượt chạy của khu 05: "Không thấy ô 0"), không do khu này.
+
+
+<a id="sửa-sau-xác-minh-hai-bên"></a>
+
+## Sửa sau xác minh hai bên
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify-01-02-03-05.md` (cây chính, chưa commit). Test: `Tests/EditMode/VerifyFix0105Tests.cs`, `BattleBoardFix03Tests`. Ảnh: `captures/evidence-fixv/`
+(`*-battle-turn.png`, `*-battle-turnshift.png` biển đang mờ và dời lên, ở 2307 × 1080, 1920 × 1080, 1400 × 700, 722 × 367).
+
+- **#75 kéo chéo**: bằng nhau thì ngang; dọc chỉ khi `|dr| > |dc|` (`BoardView.DragMove`). [battle-screen](../battle-screen.md#máy-trạng-thái-sqnc)
+- **#40 dời biển**: một hệ số cho cỡ ảnh và dời: Lượt của bạn / đối thủ `kẹp(u/52; 0,6; 1,3)`, biển khác `kẹp(u/52; 0,8; 1,3)`, nhân thanh
+  "Chữ thông báo" (`BattleGeometry.BannerFactor`; `TurnBannerView.Move` nhận ô và hệ số chữ).
+- **#68 pha mũi tên gợi ý**: chỉ tăng khi đang hiện.
+- **#72 bước lướt con trỏ quái**: `GlideMin` 2 → 1; `StartCell` giữ (hàng 4, cột 3).
+- **#98 bấm Tự chơi**: gửi thêm `IBattleSource.StopAuto(2, 2)` = `c2s/1276 [2][2]` (`BattleFlowSpec.AutoStop`); mock ghi
+  `OfflineBattleSource.AutoStop`, chưa có mã mạng.
+- **#26 đồng hồ**: thời gian còn âm thì giữ số đã hiện (`BattleClock.Shown`); `BattleController` đưa `BattleFlow.TurnRemainingMs` (không kẹp 0).
+- Chờ Codex: #71.
+
+<a id="sửa-sau-xác-minh-lần-2"></a>
+
+## Sửa sau xác minh lần 2
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify2-01-02-03-05.md`. Test: `Tests/EditMode/VerifyFixV2Tests.cs`, `BattleFlowTests`.
+
+- **#98 bấm Tự chơi**: sau `StopAuto(2, 2)`, `BattleScreen.StopAuto` gọi `MapAutoFarm.Stop()` như `sqb.i()` → `sqb.j()` (0x19ba818):
+  quái mục tiêu `G` = null (`TargetMob` −1), `Q` = null, `b(0)` (`Phase` 0). **Còn mở:** `sqb.m()`, `com.mh.b.sqa.e()`, nghĩa của `Q`
+  (String) và trường mà `b(int)` ghi; remake chưa có tự đánh bản đồ nên chưa ai đọc `MapAutoFarm`.
+- **#71 `c2s/14`**: `OnTurn` lưu `_firstTurn = !_turnKnown` trước khi đặt `_turnKnown` và xoá `MobDelay`; `TakeTurn` lượt quái đặt
+  `MobDelay = 25` chỉ khi `_firstTurn`, các lượt sau gọi `RequestMobMove` ngay (`sqma.a8` 0x12c9e74 lưu `h` trước `super.a(ZZ)`,
+  `sqh.a2` 0x6e3efc). Test `BattleFlowTests` lượt quái đầu sửa theo: chờ 25 tick.
+
+## Sửa sau xác minh lần 3
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify3-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify3-0105/`).
+Giả lập lại trước khi sửa: `captures/evidence-fixv3/s/` (kịch bản và `.out`), trace JNI `captures/evidence-fixv3/jo/`. Test:
+`Tests/EditMode/VerifyFixV3Tests.cs`; EditMode 500/500 (trước 491), `captures/evidence-fixv3/editmode-r3.xml`.
+
+- **#98 bấm Tự chơi**, giả lập lại: `sqa.c()` 0x19ad780 chỉ đúng khi g = 1, i = 0; `sqa.h()` khi `c()` sai không làm gì (`fix98.out`).
+  - Cổng: `BattleScreen.StopAuto` chỉ chạy khi `BattleFlow.AutoActive` = `Auto && !AutoStopped` (thay cho `ButtonBar.AutoOn`).
+  - Cờ dừng trong trận: `BattleController.StopAutoThisBattle()` → `BattleFlow.AutoStopped = true`, `AutoDelay = 0`; `Auto` (`g`) giữ nguyên,
+    bỏ `SetAuto(false)`. `BattleFlow.Begin` đặt lại `AutoStopped = false` (`sqa.a(Z)` của `sqpv.k`). Nước tự chơi cũng tắt: `sqma.c13`
+    0x12d0b48 chỉ gọi `q()` khi `sqa.c()` (giả lập `c13d.out`: c = 1, x = 0 → `q()`; c = 0 → không), nên `BattleFlow` chỉ hẹn `AutoDelay`
+    khi `AutoActive` (`Change(Input)`, `SetAuto`).
+  - `MapAutoFarm.Stop(nowMs)`: `I = nowMs` (`GameClock.UtcNowMs`). **Không thêm `S = 0`**: `sqb.b(n)` 0x19ceba4 chỉ ghi `C = n` và
+    `I = now`, không ghi `S` (`sqbb.py`, n = 0, 1, 2; kịch bản `stopauto2.py` của bên mù cũng không có `S`); `C` là `Phase` đã về 0.
+  - Nhả phím 95 và tắt đi đường: `sqb.m()` 0x19cdf04 khi `L` gọi `sqir.e_(95)` rồi `L = false` (`sqbm.out`); `com.mh.b.sqa.e()` chỉ khi
+    `b()`. Remake chưa có các hệ đó, thêm móc `MapAutoFarm.HoldingKey`, `KeyUp` (nhận `BattleFlowSpec.AutoStop.HeldKey` = 95),
+    `PathWalking`, `StopPathWalk`; chưa nối.
+  - Thông báo "Bạn tự đánh tiếp trận này." **giữ**: có trong binary, do `sqad.a1(3000)` hiện sau `sqa.h()` (`ad_a1.out`:
+    `com.g.o.sqr.a("Bạn tự đánh tiếp trận này.")`), không phải `sqa.h()`.
+  - Gói `c2s/1276 [2][2]` giữ nguyên. [battle-screen](../battle-screen.md#nút-trong-trận-comgtsqad).

@@ -20,6 +20,9 @@ namespace Games.UI.Screens
         readonly LegacyImages _slash;
         readonly Image _shadow;
         readonly float _shadowH;
+        readonly RectTransform _petNode;
+        readonly PetView _petView;
+        readonly BattlePet _pet;
         readonly bool _right;
         int _rageTick = -1, _shieldTick = -1, _textTick = -1, _slashTick = -1;
         float _slashX, _slashY;
@@ -39,6 +42,7 @@ namespace Games.UI.Screens
                 _shadow = Bu.Img(_group, "Shadow", F.Shadow.Key, 0, 0);
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(F.Shadow.Key) : Vector2.zero;
                 _shadowH = size.x > 0 ? F.Shadow.W * size.y / size.x : 0;
+                (_petNode, _petView, _pet) = MakePet(look, side);
             }
             _node = Bu.Node(_group, "Body");
             if (f.IsMob)
@@ -87,8 +91,25 @@ namespace Games.UI.Screens
             Motion.Sound += Bu.Play;
             Motion.Effect += OnEffect;
             Motion.Text += OnText;
+            PlacePet();
             Place();
         }
+
+        // docs/app/battle-fighters.md#thú-cưng-trong-trận-commhzsqc
+        (RectTransform, PetView, BattlePet) MakePet(CharacterRecord look, int side)
+        {
+            if (look == null || !PetSpec.Valid(look.pet)) return (null, null, null);
+            RectTransform node = Bu.Node(_group, "Pet");
+            var view = new PetView(node, look.pet, Bu.S, 0);
+            if (view.Model == null || !view.Drawn)
+            {
+                Object.Destroy(node.gameObject);
+                return (null, null, null);
+            }
+            return (node, view, new BattlePet(view.Model, side, look.wing != WingSpec.None));
+        }
+
+        void PlacePet() => _pet?.Place(BattlePet.OwnerPoint(Motion.HomeX, Motion.W), Motion.HomeY);
 
         public bool Busy => Motion.Busy;
 
@@ -105,6 +126,7 @@ namespace Games.UI.Screens
         {
             int home = _right ? x - Motion.W : x;
             Motion.Shift(home - Motion.HomeX, y - Motion.HomeY);
+            PlacePet();
             Place();
         }
 
@@ -139,6 +161,7 @@ namespace Games.UI.Screens
         public void Step()
         {
             Motion.Step();
+            _pet?.Step();
             _rig?.DecorStep();
             if (_rageTick >= 0) _rageTick++;
             if (_slashTick >= 0 && ++_slashTick >= F.SlashMark.Ticks.Length) _slashTick = -1;
@@ -164,6 +187,7 @@ namespace Games.UI.Screens
             {
                 float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = F.Shadow.W * k;
                 Bu.Box(_shadow.rectTransform, m.X + m.W / 2f - w / 2, m.Y + (m.HomeY - F.Shadow.Drop - m.Y) * k, w, _shadowH * k);
+                ShowPet(m, k);
             }
             if (_rig != null)
             {
@@ -207,6 +231,16 @@ namespace Games.UI.Screens
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(_text.name.Substring(5)) : Vector2.zero;
                 Bu.Box(_text.rectTransform, m.X + m.W / 2f - size.x / 2, m.Y - m.H + F.Fx.TextDrop - _textTick - size.y / 2, size.x, size.y);
             }
+        }
+
+        void ShowPet(FighterMotion m, float k)
+        {
+            if (_pet == null) return;
+            float cx = m.X + m.W / 2f;
+            Bu.At(_petNode, cx, m.Y);
+            _petNode.localScale = new Vector3(k, k, 1);
+            _petView.Render(1);
+            _petView.Place(_pet.Pet.DrawX(1) - cx, _pet.Pet.DrawY(1) - m.Y);
         }
 
         void ShowRage(float x, float y)

@@ -11,7 +11,16 @@ namespace Games.Core.World
         public int Hp, HpMax;
         public bool FacingRight;
 
-        public static float FeetX(float serverLeft) => serverLeft * MapSpec.ClientPerServer + PhysicsSpec.Width / 2;
-        public static float FeetY(float serverTop) => serverTop * MapSpec.ClientPerServer + PhysicsSpec.Height;
+        // docs/app/map-players.md#toạ-độ-client
+        public static int Client(int server)
+        {
+            long n = (long)PlayerTrackSpec.Client.Num * server + PlayerTrackSpec.Client.Add;
+            long q = n / PlayerTrackSpec.Client.Den;
+            if (n % PlayerTrackSpec.Client.Den != 0 && n < 0) q--;
+            return (int)q;
+        }
+
+        public static float FeetX(float clientLeft) => clientLeft + PhysicsSpec.Width / 2;
+        public static float FeetY(float clientTop) => clientTop + PhysicsSpec.Height;
     }
 }

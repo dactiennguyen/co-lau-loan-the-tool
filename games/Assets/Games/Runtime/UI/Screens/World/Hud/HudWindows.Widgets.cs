@@ -266,7 +266,9 @@ namespace Games.UI.Screens
             return img;
         }
 
-        public static string Dots(long v) => v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
+        public static string Dots(long v) =>
+            v < HudCommonSpec.GroupFrom ? v.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : v.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
 
         void HudToast(string text)
         {

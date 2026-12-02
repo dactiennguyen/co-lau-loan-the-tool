@@ -26,6 +26,17 @@ namespace Games.Core.Controls
             return (x, y);
         }
 
+        public static (float x, float y) Float(float centerX, float centerY, float touchX, float touchY, float beyond, float half, float width, float height)
+        {
+            float dx = touchX - centerX, dy = touchY - centerY;
+            if (dx * dx + dy * dy <= beyond * beyond) return (centerX, centerY);
+            return (Math.Max(half, Math.Min(width - half, touchX)), Math.Max(half, Math.Min(height - half, touchY)));
+        }
+
+        public static bool Dragged(float knobX, float knobY, float slop) => knobX * knobX + knobY * knobY > slop * slop;
+
+        public static bool IsTap(bool dragged, long heldMs, long tapMs) => !dragged && heldMs <= tapMs;
+
         public static (float x, float y) Clamp(float dx, float dy, float radius)
         {
             float m = (float)Math.Sqrt(dx * dx + dy * dy);

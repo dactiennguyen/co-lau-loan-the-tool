@@ -1,0 +1,128 @@
+using System;
+using Games.UI.Specs;
+using UnityEngine;
+
+namespace Games.UI.Screens
+{
+    // docs/app/hud-windows.md#hud-bản-đồ-sửa-bước-4
+    static class HudLogic
+    {
+        public static float ChatButtonX(float stageWidth) =>
+            Mathf.Max((stageWidth - HudChatSpec.ButtonPanelWidth) / 2 - HudChatSpec.ButtonRect.width - HudChatSpec.ButtonGap, HudChatSpec.ButtonMinX);
+
+        public static float Ease(float q)
+        {
+            float k = 1 - Mathf.Clamp01(q);
+            return 1 - k * k;
+        }
+
+        public static string Ellipsize(string text, Func<string, float> width, float max, string ellipsis)
+        {
+            if (string.IsNullOrEmpty(text) || width(text) <= max) return text ?? "";
+            float room = max - width(ellipsis);
+            int n = 0;
+            while (n < text.Length && width(text.Substring(0, n + 1)) <= room) n++;
+            return text.Substring(0, n) + ellipsis;
+        }
+
+        public static bool InfoTapHits(float x, float y)
+        {
+            Rect area = HudInfoSpec.TapArea;
+            if (x < area.xMin || x >= area.xMax || y < area.yMin || y >= area.yMax) return false;
+            return x < HudInfoSpec.TapNotch || y < HudInfoSpec.TapNotch;
+        }
+
+        // docs/app/hud-windows.md#nút-nạp-ẩn
+        public static float MailX(bool topupShown) => topupShown ? HudClusterSpec.Round.MailX : HudClusterSpec.Round.MailXNoTopup;
+
+        public static Rect MailDot(bool topupShown) =>
+            new Rect(MailX(topupShown) + HudClusterSpec.Round.DotDx, HudClusterSpec.Round.Y + HudClusterSpec.Round.DotDy, HudClusterSpec.BadgeSize, HudClusterSpec.BadgeSize);
+
+        // docs/app/hud-windows.md#mũi-tên-ô-khu
+        public static bool ZoneArrow(bool specialScene, int[] noZoneMaps, int mapId) =>
+            !specialScene && (noZoneMaps == null || Array.IndexOf(noZoneMaps, mapId) < 0);
+
+        public static int SelectedX(int stageWidth) =>
+            Math.Max(Math.Min((stageWidth - HudInfoSpec.Selected.Half) / 2, stageWidth - HudInfoSpec.Selected.RightGap), HudInfoSpec.Selected.MinX);
+    }
+
+    // docs/app/hud-windows.md#hud-bản-đồ-sửa-bước-4
+    sealed class HudHpLag
+    {
+        int _hold;
+
+        public int Live { get; private set; }
+        public int Lag { get; private set; }
+        public int Shown => Lag > Live ? Lag : 0;
+
+        public void Set(int width)
+        {
+            if (width < Live)
+            {
+                Lag = Math.Max(Lag, Live);
+                _hold = HudInfoSpec.LagHold;
+            }
+            Live = width;
+            if (Lag <= Live) Lag = 0;
+        }
+
+        public void Reset(int width)
+        {
+            Live = width;
+            Lag = 0;
+            _hold = 0;
+        }
+
+        public void Step()
+        {
+            if (_hold > 0)
+            {
+                _hold--;
+                return;
+            }
+            if (Lag <= 0) return;
+            Lag -= HudInfoSpec.LagStep;
+            if (Lag <= Live) Lag = 0;
+        }
+    }
+
+    sealed class HudTicks : MonoBehaviour
+    {
+        public Action step;
+        long _last = long.MinValue;
+
+        void Update()
+        {
+            long now = GameTicker.LogicTick;
+            if (_last == long.MinValue || now < _last) _last = now;
+            int n = (int)Math.Min(now - _last, HudStageSpec.MaxCatchUpTicks);
+            _last = now;
+            for (int i = 0; i < n; i++) step?.Invoke();
+        }
+    }
+
+    sealed class HudLiveX : MonoBehaviour
+    {
+        public Func<float, float> x;
+
+        void LateUpdate()
+        {
+            if (x == null) return;
+            var rt = (RectTransform)transform;
+            float v = x(Bu.StageSize().w) * HudStageSpec.Scale;
+            if (!Mathf.Approximately(rt.anchoredPosition.x, v)) rt.anchoredPosition = new Vector2(v, rt.anchoredPosition.y);
+        }
+    }
+
+    sealed class HudStickArea : MonoBehaviour
+    {
+        void LateUpdate()
+        {
+            var rt = (RectTransform)transform;
+            (int sw, int sh) = Bu.StageSize();
+            float w = HudControlsSpec.Stick.AreaWidth(sw) * HudStageSpec.Scale, h = HudControlsSpec.Stick.AreaHeight(sh) * HudStageSpec.Scale;
+            if (!Mathf.Approximately(rt.sizeDelta.x, w) || !Mathf.Approximately(rt.sizeDelta.y, h)) rt.sizeDelta = new Vector2(w, h);
+            if (!Mathf.Approximately(rt.anchoredPosition.y, h)) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, h);
+        }
+    }
+}

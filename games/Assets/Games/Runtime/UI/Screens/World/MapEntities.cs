@@ -18,9 +18,12 @@ namespace Games.UI.Screens
         readonly float _unit;
         readonly List<NpcView> _npcs = new List<NpcView>();
         readonly List<GateView> _gates = new List<GateView>();
+        readonly List<VortexView> _vortices = new List<VortexView>();
         readonly List<MobView> _mobs = new List<MobView>();
         readonly MobLanes _lanes;
         long _tick = -1;
+        long _ticks;
+        bool _driven;
         int _playerLevel = 1;
         NpcView _selected;
         NpcDialog _dialog;
@@ -47,19 +50,26 @@ namespace Games.UI.Screens
             _root.sizeDelta = Vector2.zero;
             if (map.layout != null) _lanes = new MobLanes(map.layout);
 
+            DropRoot = UiKit.Node("Drops", world);
+            DropRoot.anchorMin = DropRoot.anchorMax = DropRoot.pivot = new Vector2(0, 1);
+            DropRoot.anchoredPosition = drop;
+            DropRoot.sizeDelta = Vector2.zero;
+
             RectTransform mobRoot = UiKit.Node("Mobs", world);
             mobRoot.anchorMin = mobRoot.anchorMax = mobRoot.pivot = new Vector2(0, 1);
             mobRoot.anchoredPosition = drop;
             mobRoot.sizeDelta = Vector2.zero;
+            MapEntityArt.MapMobs listed = _art != null ? _art.FindMap(map.id) : null;
             foreach (MapPlace p in map.places)
             {
                 if (p.type == MapPlace.Npc) _npcs.Add(new NpcView(this, p));
+                else if (p.type == MapPlace.Vortex || listed != null && System.Array.IndexOf(listed.vortices, (int)p.id) >= 0) _vortices.Add(new VortexView(this, p));
                 else _gates.Add(new GateView(this, p));
             }
             _mobRoot = mobRoot;
             if (serverMobs != null) SetServerMobs(serverMobs);
             else SpawnMobs(mobRoot);
-            Update(0);
+            Animate(0, 0);
         }
 
         public static RectTransform OverlayRoot(Transform from)
@@ -71,7 +81,12 @@ namespace Games.UI.Screens
         }
 
         public RectTransform Root => _root;
+        public readonly RectTransform DropRoot;
         public IReadOnlyList<NpcView> Npcs => _npcs;
+        public IReadOnlyList<VortexView> Vortices => _vortices;
+        public long Ticks => _ticks;
+        public bool Driven => _driven;
+        public long QuestTarget = -1;
         public IReadOnlyList<MobView> Mobs => _mobs;
         public int MobCount => _mobs.Count;
         public NpcDialog Dialog => _dialog;
@@ -86,16 +101,36 @@ namespace Games.UI.Screens
             }
         }
 
-        public void Update(long t)
+        public void Tick()
         {
-            if (t == _tick) return;
-            long steps = _tick < 0 ? 0 : System.Math.Min(t - _tick, MapEntityViewSpec.Ticks.MaxPerUpdate);
-            _tick = t;
-            for (long i = 0; i < steps; i++)
-                foreach (MobView m in _mobs) m.Step();
+            _driven = true;
+            Advance();
+        }
+
+        void Advance()
+        {
+            _ticks++;
+            foreach (MobView m in _mobs) m.Tick();
+            foreach (NpcView n in _npcs) n.Tick();
+        }
+
+        public void Update(long t, float alpha = 0)
+        {
+            if (t != _tick)
+            {
+                long steps = _tick < 0 || _driven ? 0 : System.Math.Min(t - _tick, MapEntityViewSpec.Ticks.MaxPerUpdate);
+                _tick = t;
+                for (long i = 0; i < steps; i++) Advance();
+            }
+            Animate(t, alpha);
+        }
+
+        void Animate(long t, float alpha)
+        {
             foreach (NpcView n in _npcs) n.Animate(t);
             foreach (GateView g in _gates) g.Animate(t);
-            foreach (MobView m in _mobs) m.Animate(t);
+            foreach (VortexView v in _vortices) v.Animate(t);
+            foreach (MobView m in _mobs) m.Animate(alpha);
         }
 
         public void Talk(NpcView npc)
@@ -245,7 +280,9 @@ namespace Games.UI.Screens
             readonly FxView _sprite;
             readonly FxAction _idle;
             readonly Text _name;
-            readonly RawImage _bubble;
+            readonly RawImage _bubble, _quest;
+            int _blinkCount;
+            bool _blinkOn;
             public readonly MapPlace Place;
             public readonly MapEntityArt.Npc Look;
             public readonly int Left, Top, CenterX;
@@ -280,34 +317,91 @@ namespace Games.UI.Screens
 
                 _name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.Name.Gold));
                 layer.PutText(_name, CenterX, NpcPlacement.NameTop(Top));
+                _quest = layer.Icon("Quest " + p.id, layer._art != null ? layer._art.quest : null);
+                _quest.rectTransform.SetParent(node, false);
+                _quest.rectTransform.sizeDelta = new Vector2(MapEntitySpec.Npc.QuestWidth, MapEntitySpec.Npc.QuestHeight) * layer._unit;
+                _quest.rectTransform.anchoredPosition = new Vector2(CenterX, -(Top - MapEntitySpec.Npc.QuestGap)) * layer._unit;
+                _quest.enabled = false;
                 _bubble = layer.Icon("Select " + p.id, layer._art != null ? layer._art.bubble : null);
                 _bubble.rectTransform.SetParent(node, false);
-                _bubble.rectTransform.anchoredPosition = new Vector2(CenterX, -NpcPlacement.BubbleBottom(Top, false, 0)) * layer._unit;
                 _bubble.enabled = false;
+                _selectHit = UiKit.Image("SelectHit " + p.id, node, new Color(0, 0, 0, 0));
+                _selectHit.rectTransform.anchorMin = _selectHit.rectTransform.anchorMax = new Vector2(0, 1);
+                _selectHit.rectTransform.pivot = new Vector2(0, 1);
+                Button select = _selectHit.gameObject.AddComponent<Button>();
+                select.transition = Selectable.Transition.None;
+                select.onClick.AddListener(() => { if (Selected) layer.Talk(this); });
+                _selectHit.gameObject.SetActive(false);
+                PlaceBubble();
             }
+
+            readonly Image _selectHit;
+
+            bool _selected;
 
             public bool Selected
             {
-                get => _bubble.enabled;
-                set => _bubble.enabled = value && _bubble.texture != null;
+                get => _selected;
+                set
+                {
+                    _selected = value;
+                    _bubble.enabled = value && _bubble.texture != null;
+                    _selectHit.gameObject.SetActive(value);
+                }
             }
+
+            public bool QuestTarget => _layer.QuestTarget >= 0 && _layer.QuestTarget == Place.id;
+
+            public bool QuestShown => _blinkOn && QuestTarget;
+
+            public int BubbleBottom => NpcPlacement.BubbleBottom(Top, QuestShown, MapEntitySpec.Npc.QuestHeight);
+
+            public void Tick()
+            {
+                if (++_blinkCount < MapEntitySpec.Npc.QuestBlinkTicks) return;
+                _blinkCount = 0;
+                _blinkOn = !_blinkOn;
+            }
+
+            void PlaceBubble()
+            {
+                _bubble.rectTransform.anchoredPosition = new Vector2(CenterX, -BubbleBottom) * _layer._unit;
+                (int left, int top, int w, int h) = NpcPlacement.SelectHit(CenterX, BubbleBottom);
+                _selectHit.rectTransform.anchoredPosition = new Vector2(left, -top) * _layer._unit;
+                _selectHit.rectTransform.sizeDelta = new Vector2(w, h) * _layer._unit;
+            }
+
+            public bool SelectHitAt(int x, int y) => Selected && NpcPlacement.SelectHits(CenterX, BubbleBottom, x, y);
 
             public void Animate(long tick)
             {
                 if (_sprite != null) _sprite.Show(_idle, _idle.StepAt(tick), false);
+                _quest.enabled = QuestShown && _quest.texture != null;
+                PlaceBubble();
             }
         }
 
+        public IReadOnlyList<GateView> Gates => _gates;
+
         public sealed class GateView
         {
+            public readonly MapPlace Place;
+            public readonly int Left, Top, Width, Height;
+            public readonly int Dir;
+            public readonly (int left, int top, int width, int height) Record;
+
             public GateView(MapEntityLayer layer, MapPlace p)
             {
+                Place = p;
+                Record = PortalPlacement.Record(p);
+                Dir = PortalPlacement.Dir(p, layer._map.layout?.cols ?? 0);
                 RectTransform node = UiKit.Node("Portal " + p.id, layer._root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
                 node.sizeDelta = Vector2.zero;
                 Texture2D tex = layer._art != null ? layer._art.signpost : null;
                 int w = tex != null ? tex.width / 2 : MapEntityViewSpec.Gate.SignWidth, h = tex != null ? tex.height / 2 : MapEntityViewSpec.Gate.SignHeight;
                 (int left, int top, bool pointsLeft) = PortalPlacement.Sign(p.x, p.y, w, h, layer._map.layout?.cols ?? 0);
+                (Left, Top, Width, Height) = (left, top, w, h);
                 if (tex != null)
                 {
                     RawImage img = new GameObject("Sign", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
@@ -324,6 +418,39 @@ namespace Games.UI.Screens
             }
 
             public void Animate(long tick) { }
+        }
+
+        public sealed class VortexView
+        {
+            readonly FxView _sprite;
+            readonly FxAction _spin;
+            public readonly MapPlace Place;
+            public readonly int Left, Top, Width;
+
+            public VortexView(MapEntityLayer layer, MapPlace p)
+            {
+                Place = p;
+                FxSheet fx = layer._art != null ? layer._art.Fx(MapEntitySpec.Portal.Sheet) : null;
+                _spin = fx?.Action(0);
+                int boxW = _spin?.Width ?? MapEntityViewSpec.Vortex.BoxWidth, boxH = _spin?.Height ?? MapEntityViewSpec.Vortex.BoxHeight;
+                (Left, Top) = PortalPlacement.Box(p.x, p.y, boxW, boxH);
+                Width = boxW / MapEntitySpec.Npc.SheetDivisor;
+                RectTransform node = UiKit.Node("Vortex " + p.id, layer._root);
+                node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
+                node.sizeDelta = Vector2.zero;
+                if (fx != null)
+                {
+                    _sprite = new FxView("Sprite", node, fx, layer._art.Picture(MapEntitySpec.Portal.Sheet), layer._unit);
+                    _sprite.Place(Left, Top);
+                }
+                Text name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.Name.Gold));
+                layer.PutText(name, PortalPlacement.NameX(Left, boxW), Top - MapEntitySpec.Portal.NameGap);
+            }
+
+            public void Animate(long tick)
+            {
+                if (_sprite != null) _sprite.Show(_spin, _spin.StepAt(tick), false);
+            }
         }
 
         public sealed class MobView
@@ -407,22 +534,32 @@ namespace Games.UI.Screens
 
             public void Recolor() => _name.color = UiKit.FromArgb(MobNameColor.Of(_kind.kind, _kind.level, _layer._playerLevel));
 
-            public void Step()
+            public int DrawnA { get; private set; }
+            public int DrawnB { get; private set; }
+
+            public void Tick()
             {
-                if (_walker.Speed > 0) _walker.Step(_layer._lanes);
+                _walker.Record();
+                if (_fighting) return;
+                _walker.Tick(_layer._lanes);
             }
 
-            public void Animate(long tick)
+            public void Animate(float alpha)
             {
+                DrawnA = _walker.A + PetSmoothing.Offset(_walker.PrevA, _walker.A, alpha, PetSpec.Smooth.Limit);
+                DrawnB = _walker.B + PetSmoothing.Offset(_walker.PrevB, _walker.B, alpha, PetSpec.Smooth.Limit);
+                long tick = _layer._ticks;
                 if (_sprite != null)
                 {
-                    _sprite.Place(_walker.A, _walker.B + MobSpec.Label.SpriteDrop);
+                    _sprite.Place(DrawnA, DrawnB + MobSpec.Label.SpriteDrop);
                     if (_fighting && _fightFrom == long.MinValue) _fightFrom = tick;
                     if (_fighting) _sprite.Show(_hit, _hit.StepAt(tick - _fightFrom), _walker.FacingRight);
-                    else _sprite.Show(_walk, _walk.StepAt(tick + _walker.Index * MapEntityViewSpec.Ticks.MobPhase), _walker.FacingRight);
+                    else _sprite.Show(_walk, _walk.StepAt(_walker.Frame), _walker.FacingRight);
                 }
                 float nameWidth = _name.preferredWidth / _layer._unit;
                 (float left, float top, float width) = MobLabel.Box(_walker, nameWidth, _kind.element);
+                left += DrawnA - _walker.A;
+                top += DrawnB - _walker.B;
                 _label.anchoredPosition = new Vector2(left, -top) * _layer._unit;
                 _box.rectTransform.anchoredPosition = Vector2.zero;
                 _box.rectTransform.sizeDelta = new Vector2(width, MobSpec.Label.Height) * _layer._unit;

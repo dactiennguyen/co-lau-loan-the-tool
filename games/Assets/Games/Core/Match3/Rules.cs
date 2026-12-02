@@ -29,13 +29,22 @@ namespace Games.Core.Match3
     public sealed class Outcome
     {
         public readonly int[] Cleared = new int[Piece.Kinds.Length];
+        public readonly int[] InRuns = new int[Piece.Kinds.Length];
+        public readonly int[] BySkill = new int[Piece.Kinds.Length];
+        public readonly List<(short kind, int length)> Runs = new List<(short, int)>();
         public readonly List<Wave> Waves = new List<Wave>();
         public bool ExtraTurn;
 
-        public int Count(short kind)
+        public int Count(short kind) => Of(Cleared, kind);
+
+        public int RunCount(short kind) => Of(InRuns, kind);
+
+        public int SkillCount(short kind) => Of(BySkill, kind);
+
+        static int Of(int[] counts, short kind)
         {
             int i = Piece.KindIndex(kind);
-            return i < 0 ? 0 : Cleared[i];
+            return i < 0 ? 0 : counts[i];
         }
 
         public int Total
@@ -51,7 +60,9 @@ namespace Games.Core.Match3
 
     public static class Rules
     {
-        public static bool[] FindRuns(Board b, out int longest)
+        public static bool[] FindRuns(Board b, out int longest) => FindRuns(b, out longest, null);
+
+        public static bool[] FindRuns(Board b, out int longest, List<(short kind, int length)> runs)
         {
             int n = b.Size;
             bool[] hit = new bool[n * n];
@@ -70,6 +81,7 @@ namespace Games.Core.Match3
                     {
                         for (int k = c; k < end; k++) hit[r * n + k] = true;
                         if (len > longest) longest = len;
+                        runs?.Add((Piece.Kind(v), len));
                     }
                     c = end;
                 }
@@ -88,6 +100,7 @@ namespace Games.Core.Match3
                     {
                         for (int k = r; k < end; k++) hit[k * n + c] = true;
                         if (len > longest) longest = len;
+                        runs?.Add((Piece.Kind(v), len));
                     }
                     r = end;
                 }
@@ -136,10 +149,12 @@ namespace Games.Core.Match3
             bool first = true;
             while (true)
             {
-                bool[] hit = FindRuns(b, out int longest);
+                bool[] hit = FindRuns(b, out int longest, o.Runs);
+                bool[] inRun = (bool[])hit.Clone();
+                bool[] bySkill = new bool[hit.Length];
                 if (first && removed != null)
                     foreach (int i in removed)
-                        if (i >= 0 && i < hit.Length && b[i] >= 0) hit[i] = true;
+                        if (i >= 0 && i < hit.Length && b[i] >= 0 && !hit[i]) hit[i] = bySkill[i] = true;
                 first = false;
 
                 bool any = false;
@@ -154,7 +169,12 @@ namespace Games.Core.Match3
                 {
                     if (!hit[i]) continue;
                     int k = Piece.KindIndex(b[i]);
-                    if (k >= 0) o.Cleared[k]++;
+                    if (k >= 0)
+                    {
+                        o.Cleared[k]++;
+                        if (inRun[i]) o.InRuns[k]++;
+                        if (bySkill[i]) o.BySkill[k]++;
+                    }
                     wave.Cleared.Add(i);
                     b[i] = Piece.Empty;
                 }

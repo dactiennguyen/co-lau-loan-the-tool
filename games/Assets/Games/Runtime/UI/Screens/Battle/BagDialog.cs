@@ -72,7 +72,7 @@ namespace Games.UI.Screens
                 {
                     bool same = selected == k;
                     Select(k);
-                    if (same && use != null && use(list[k].Slot)) UnityEngine.Object.Destroy(go);
+                    if (same) use?.Invoke(list[k].Slot);
                 });
             }
             focus.transform.SetAsLastSibling();
@@ -112,11 +112,12 @@ namespace Games.UI.Screens
                 RectTransform root = Hu.Node(parent, "Focus", 0, 0, B.Cell, B.Cell);
                 FocusCorners f = root.gameObject.AddComponent<FocusCorners>();
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(B.Focus) : Vector2.zero;
+                float src = B.FocusSrc * size.x / B.FocusImage;
                 for (int i = 0; i < 4; i++)
                 {
-                    float sx = i % 2 == 0 ? 0 : size.x - B.FocusSrc, sy = i < 2 ? 0 : size.y - B.FocusSrc;
+                    float sx = i % 2 == 0 ? 0 : size.x - src, sy = i < 2 ? 0 : size.y - src;
                     f._corners[i] = Hu.Img(root, "Corner " + i, "", 0, 0, B.FocusSize, B.FocusSize);
-                    f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(B.Focus, new Rect(sx, sy, B.FocusSrc, B.FocusSrc)) : null;
+                    f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(B.Focus, new Rect(sx, sy, src, src)) : null;
                     f._corners[i].color = f._corners[i].sprite != null ? Color.white : HudColorSpec.MissingSprite;
                     f._corners[i].raycastTarget = false;
                 }
@@ -134,7 +135,7 @@ namespace Games.UI.Screens
 
             void Place()
             {
-                long t = Math.Max(0, GameTicker.Main.Tick);
+                long t = GameTicker.LogicTick;
                 float off = (t / B.FocusTicks) % 2 == 1 ? -B.FocusBounce : 0;
                 float left = off, right = B.Cell - (B.FocusSize + off);
                 Hu.Put((RectTransform)transform, _x, _y, B.Cell, B.Cell);

@@ -406,3 +406,123 @@ Theo mức thấy rõ. Toạ độ stage y xuống trừ khi ghi "y lên". Đư�
 25. **#78** `Runtime/UI/Specs/HudChatSpec.cs:33` x 304,6 → **305** (= `sqag.a()` 293 + 12), không theo W khi W ≤ 1178: `sqci.act` 0x377981c,
     `sqag.a8` 0x36af8f8.
 26. **#66** `HudQuestSpec.cs:24-25` (0,2; 178,7) → **(0, 179)**.
+
+<a id="sửa-bước-4"></a>
+
+## Sửa (bước 4)
+
+Ngày 01/12, cây `integ-gameplay` (`.claude/worktrees/integ`), chưa commit. Đường dẫn tính từ `games/Assets/Games/`. Giả lập thêm trong
+phiên này (scratchpad `fix02/`, không đưa lên git): `a5.py`, `sqle.py`, `sqi.py`, `sqid.py`, `sqv.py` (#45), `squ2.py` (#37), `aq.py`
+(#77), `fd2.py` (#60, #68), `kve.py` (dấu hỏi nhiệm vụ). Chi tiết: [hud-windows](../hud-windows.md#hud-bản-đồ-sửa-bước-4).
+
+1. **#72** `HudControls.cs`: bỏ neo giữa của vòng; vòng đặt (199 − 87,5; 378 − 250 − 87,5) trong vùng chạm → tâm (199, 378)
+   (`HudControlsSpec.Stick.CenterX` 198,5 → 199).
+2. **#2, #3, #4** `WorldScreen.Attack.cs`: `WorldHud.SetPlayVisible(false/true)` thay cho tắt cả nút `Hud`; chỉ ẩn nhiệm vụ, cụm phải,
+   nút điều khiển, chat (cả nút chat). Khung nhân vật, 18+, thẻ mục tiêu, FPS còn hiện (ảnh `battle-vs`).
+3. **#63** `HudQuest.cs`: NinePatch `ui/dim_overlay` lề 4 ở (26, 179) 234 × 106 trong nhóm thân (trượt theo) (`HudQuestSpec.Backing`).
+4. **#74** `HudControlsSpec.Stick`: `KnobTravel` = 0,3 × 175 = 52,5, `DeadZone` = 0,06 × 175 = 10,5. Đường remake giữ vùng chết
+   `StickSpec.DeadZone` 0,2 × bán kính nên vùng chết thật = 10,5 (thử: lệch 10 không hướng, 11 có hướng).
+5. **#37** `HudHpLag` (`Hud/HudLogic.cs`), `HudInfo.cs`: thanh trễ giữ 12 lần cập nhật rồi giảm 3; lần cập nhật = tick 40 ms
+   (`HudTicks`). Nhịp gọi `squ.a()` trong game còn mở một phần (xem hud-windows).
+6. **#82** `WorldHud.ShowTarget`: `iconfocus` (AttackArt.focus) ở (2, 137) 18 × 13 (`WorldHudSpec.Card.Focus`; cỡ theo
+   `sqc("iconfocus", 18, 13)`).
+7. **#83** cùng chỗ: NinePatch `ui/dim_overlay` lề 4 ở (0, 134, rộng chữ + 22, 17). Thẻ đặt dưới mọi phần HUD. Ảnh chồng `s0.png`
+   khớp dấu, nền, chữ.
+8. **#45** `HudInfo(…, selected: true)`, `WorldHud.ShowSelected`, `WorldScreen.SyncSelected`: khung thứ hai ở
+   x = max(min((W − 248)/2, W − 548), 256), y 4; phần HP thấp 11, không EXP, chân dung không lật. Dòng 18+ chuyển xuống dưới hai
+   khung (game vẽ 18+ trước `sqir.U.a(g)`).
+9. **#65** `HudQuest.Show`: "Đang tìm đường..." GOLD khi `HudState.PathFinding` (`WorldHud.SetPathFinding`), không thì "Ấn để tìm
+   đường" xám. Remake chưa có tìm đường nên chưa ai đặt cờ trong lúc chơi.
+10. **#49** `HudCluster.Show` + `HudLogic.Ellipsize`: tên map cắt "..." ở 142, hộp (W − 146, 24) 142 × 22 căn giữa. Tên trong khung nhân
+    vật dùng cùng hàm.
+11. **#77** `HudControls.Cell`: hai ô chạm (105, 350), (227, 350) 66 × 66 dưới các nút; giữ = lên + trái / lên + phải (`sqaq` nhấn −1
+    rồi −3/−4). Hướng giữ đếm theo số ngón (`Hold`), nhả một nút không làm mất hướng của nút khác.
+12. **#68, #60** `HudSlide` (`HudUi.cs`): `q` thẳng theo thời gian, vị trí theo `1 − (1 − q)²` cả hai chiều; bảng nhiệm vụ dời 260 + lề
+    trái an toàn (`HudQuestSpec.CollapseShift` 290 → 260), hàng sự kiện 280.
+13. **#57** `HudCluster.Show`: `HudState.QuickRowFull` (cờ `P`, mặc định bật) tắt thì ẩn ô thứ năm (Tự động) và nhãn của nó.
+14. **#46** `HudInfo.TapShape` + `HudLogic.InfoTapHits`: vùng (6, 4) 248 × 100 trừ x ≥ 80 và y ≥ 80.
+15. **#75** `HudStickArea`: bề rộng vùng chạm W/2 − 85 theo `Bu.StageSize().w` mỗi khung.
+16. **#55** `HudClusterSpec.Round.MailDot` (750, 12) 14 × 14 (W − 318).
+17. **#61** chấm Phúc lợi (x icon + 32, 86) 14 × 14.
+18. **#50** ô Khu (W − 150, 52) 150 × 26, hai nửa 150 × 13.
+19. **#56, #48** nền hàng (W − 280, 82) 280 × 64; nền tên map và nền hàng vẽ `Hu.Nine` lề 4 (`HudClusterSpec.DimSlice`).
+20. **#52** mũi tên ô Khu 14 × 10 (chỗ giữ như cũ: đỉnh 62,5, trái W − 25; số (W − 26, 62) của Codex chưa tự kiểm).
+21. **#51** chữ "Khu N" tâm W − 82 (`Zone.Text` x 42,5 trong hộp; y giữ chỗ tuyệt đối cũ).
+22. **#80** `WorldHudSpec.AgeBannerRect` x 254.
+23. **#34** `Runtime/UI/Screens/Battle/BattleUi.cs` (`Bu.StageSize`, không thuộc khu vực nào khác giữ): chia nguyên
+    `500 × rộng / cao` → 983 ở 722 × 367. HUD vẫn neo theo canvas (983,65 đơn vị ở 722 × 367, lệch < 1 điểm ảnh); các công thức theo W
+    (vùng chạm joystick, khung thứ hai) đọc `Bu.StageSize`.
+24. **#76** tâm nút (133, 444), (265, 444), (199, 444).
+25. **#78** `HudChatSpec.ButtonRect` x 305.
+26. **#66** `HudQuestSpec.ArrowRect` (0, 29) trong gốc y 150 → (0, 179).
+
+Thêm theo yêu cầu điều phối: **dấu hỏi nhiệm vụ trên NPC**. Giả lập: `sqmj.a()` (0x134af2c) trả `f[h].e` (trường `e` của bước `sqpo`
+hiện tại), −1 khi `h` ngoài mảng; `sqkv.e()` (0x10ac52c) đúng khi `o` (nhịp nháy), `sqin.r != null` và `sqjn.c` (mã chỗ NPC) bằng
+`sqin.r.a()`. Remake: `HudState.QuestStep.Place`, `HudState.QuestTarget`, `WorldScreen.SyncQuestTarget` → `MapEntityLayer.QuestTarget`
+(không sửa `MapEntities.cs`). Chưa có gói nhiệm vụ nào điền `Place` trong bản offline.
+
+Không đổi: các dòng ❓ (#7, #21, #25, #27, #29, #32, #33, #62, #67, #84) và các dòng giữ ✅ trước Codex (phông thay, nhánh chơi dọc,
+lề trên).
+
+Kiểm: EditMode 370/370 (thêm `Tests/EditMode/HudFix02Tests.cs`, 12 bài: joystick, vùng chạm joystick, ô 4 nút, thanh trễ ×2, cắt tên,
+đường cong thu, vùng chạm khung, chỗ khung thứ hai, đích nhiệm vụ, số cụm phải). Ảnh `hud`, `hud-dpad`, `hud-collapsed`, `battle-vs`,
+`hud02-target`, `hud02-state` (kịch bản mới `Editor/UiMock.Hud02.cs`, một dòng gọi trong `UiMock.cs`) ở 722 × 367, 1400 × 700,
+2307 × 1080; ảnh chồng với `00-map.png`, `12-4buttons.png`, `s0.png`: vòng joystick, 4 nút, cụm phải, thẻ mục tiêu không bóng ma.
+
+
+<a id="sửa-sau-xác-minh-hai-bên"></a>
+
+## Sửa sau xác minh hai bên
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify-01-02-03-05.md` (cây chính, chưa commit). Test: `Tests/EditMode/VerifyFix0105Tests.cs`, `HudFix02Tests`. Ảnh: `captures/evidence-fixv/`
+(`*-hud02-fixv.png`: joystick dời tới (380, 60) y lên rồi bị kẹp về y 87,5, hàng 4 icon, ô Khu không mũi tên; `*-hud02-fixv-full.png`: 5 icon,
+có mũi tên, joystick ở tâm nghỉ).
+
+- **#72 joystick nổi**: `Stick.Float` (Core) + `VirtualJoystick.Recenter` / `PressAt`; vòng neo trái-dưới vùng chạm, tâm nghỉ (199, 122)
+  y lên; chạm xa hơn 94,5 thì dời tâm, kẹp 87,5 từ mép stage; nhả thì về tâm nghỉ. Vòng có pivot giữa nên giá trị cần gạt tính từ tâm vòng.
+  Vùng chạm cao H/2 (`HudControlsSpec.Stick.AreaHeight`, `HudStickArea`). [hud-windows](../hud-windows.md#hud-bản-đồ-sửa-bước-4)
+- **#34 cỡ stage**: `StageSize.Of` (500w ≥ 960h → (⌊500w/h⌋, 500), không thì (960, ⌊960h/w⌋)), `Bu.StageSize` dùng nó; `StageCanvas` đặt
+  chiều cao tham chiếu canvas = H × 1,2; `SafeInset`, lề trái bảng nhiệm vụ theo H; mock (`UiMock`) đặt `StageSize.ScreenOverride` theo cỡ
+  chụp và `scaleFactor` = cao ảnh / (H × 1,2). Đã chụp trận và HUD ở 1920 × 1080 (960 × 540), 1400 × 700 (1000 × 500), 2307 × 1080,
+  trận ở 722 × 367: bố cục giữ đúng, hộp chat cách đáy 30. [hud-windows](../hud-windows.md#cỡ-stage)
+- **#78 nút chat**: x = max((W − 464)/2 − 52, 305) (`HudLogic.ChatButtonX`, `HudLiveX`).
+- **#57 / #60 / #56 hàng sự kiện**: `QuickRowFull` mặc định tắt; n = 4 hoặc 5, w = 54n + 10; icon, nhãn, chấm Phúc lợi, nền, mũi tên thu
+  và khoảng thu theo n (`HudClusterSpec.Row.Width/IconX/Backing/Toggle`, `HudCluster.LayoutRow`). Mũi tên thu nay ở (W − w − 26, 82), bỏ
+  phần lẻ 0,25 cũ.
+- **#52 / #51 ô Khu**: mũi tên (124, 10, 14, 10), chỉ hiện khi `HudState.ZoneArrow` (= `j()`; mặc định bật vì chưa có dữ liệu máy chủ);
+  tắt thì chữ "Khu N" về giữa ô (tâm 993, `Zone.TextNoArrow`).
+- Không đổi: #77 ô chéo (phân xử đúng). Chờ Codex: #49, #55.
+
+<a id="sửa-sau-xác-minh-lần-2"></a>
+
+## Sửa sau xác minh lần 2
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify2-01-02-03-05.md`. Test: `Tests/EditMode/VerifyFixV2Tests.cs`. Ảnh:
+`captures/evidence-fixv2/` (toast 1, 3, cao ở 1920 × 1080 và 1400 × 700; HUD bản đồ 1920 × 1080).
+
+- **#72b chạm nhanh**: `VirtualJoystick` ghi giờ chạm và cờ kéo (`Stick.Dragged`: lệch núm > `HudControlsSpec.Stick.DeadZone` 10,5);
+  nhả mà chưa kéo và giữ ≤ `TapMs` 250 ms (`Stick.IsTap`, như `sqct.a(ZJ)Z` 0x37b894c) thì phát `Tapped(điểm màn)` →
+  `HudControls.MapTap` → `WorldHud.MapTap` → `MapView.Tap`, đổi sang toạ độ stage rồi phát `MapView.Tapped`. Binary: `sqla.a(II)`
+  (0x10c8280) unproject rồi `sqaf.c(x, y)` của lớp hộp thoại. **Còn mở:** `sqaf.c` làm gì và unproject theo camera nào; chưa ai nghe
+  `MapView.Tapped`.
+- **#52 mũi tên ô Khu**: `HudLogic.ZoneArrow(SpecialScene, NoZoneMaps, mã bản đồ)` = `sqfq.j()` (0x39304c0): tắt khi `sqae.a().o()` khác
+  null hoặc mã có trong danh sách "Không thể đổi khu" (`sqai.a` 0x2241acc → `com.mh.ad.sqm.a(int)` 0x21eea9c = có trong mảng `p`, giả lập
+  01/12); `WorldHud.Show` tính lại mỗi lần đổi bản đồ. **Còn mở:** danh sách đến từ gói cấu hình máy chủ (`sqm.a(com.mh.x.sqm)`), remake
+  chưa có nên `HudState.NoZoneMaps` trống; `SpecialScene` chưa có nguồn.
+- **#49 tên map**: `HudClusterSpec.MapNameSize` 16,5 → 16 (`sqey.I` regular16). Chỗ dọc còn mở.
+- **Toast**: `UiKit.ToastBottoms` theo `com.g.o.sqv.a5` (0x3309024): mới nhất tâm 0,58·H (H = `StageSize.Current().h`), cũ hơn chồng lên
+  cách 6, rồi trừ `min(đỉnh cũ nhất − (H − 146), đáy mới nhất − 8)` khi dương (`ToastSpec.TopMargin` 146, `BottomMargin` 8); đặt bằng
+  `Hu.Put(Edge.C)` cộng `(500 − H)/2`. Khớp giả lập `settle/toast.py` (H 500/540, 1–3 toast, toast cao 200/300/400).
+- Không đổi: #72a, #56, #60, #55 (chỉ một bên).
+
+## Sửa sau xác minh lần 3
+
+Theo mục "Cần sửa" của `docs/app/checklist/verify3-01-02-03-05.md` (cây chính, chưa commit; bằng chứng `captures/evidence-verify3-0105/`).
+Giả lập lại trước khi sửa: `captures/evidence-fixv3/s/` (kịch bản và `.out`), trace JNI `captures/evidence-fixv3/jo/`. Test:
+`Tests/EditMode/VerifyFixV3Tests.cs`; EditMode 500/500 (trước 491), `captures/evidence-fixv3/editmode-r3.xml`.
+
+- **#55 chấm thư khi ẩn nút nạp**: chạy lại layout 0x39198f0 (`fqlay_s01.out`): `sqfq.e()` = 1 → thư 718, nạp 768; = 0 → ô nạp rỗng, thư
+  768. Thêm cờ `HudState.TopUpButton` (= `sqfq.S` = `IapController.gI().a()`, 0x391806c), mặc định **true** vì remake chưa có nguồn.
+  `HudCluster.Show` ẩn nút nạp khi cờ tắt và đặt thư ở `HudLogic.MailX` (718 / `HudClusterSpec.Round.MailXNoTopup` 768), chấm đỏ ở
+  `HudLogic.MailDot` = (thư.x + `DotDx` 32, `Y` + `DotDy` −2, 14, 14) theo badge 0x393544c: (750, 12) khi hiện, (800, 12) khi ẩn.
+  [hud-windows](../hud-windows.md#nút-nạp-ẩn).

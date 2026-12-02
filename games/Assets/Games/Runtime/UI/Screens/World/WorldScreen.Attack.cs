@@ -16,25 +16,54 @@ namespace Games.UI.Screens
 
         internal BattleTransition Transition => _transition;
 
+        MapPlayer _shownPlayer;
+        int _shownPlayerHp = -1, _shownPlayerMax = -1;
+        MapEntityLayer _questLayer;
+        long _questTarget = -1;
+
         void SyncTarget()
         {
+            SyncSelected();
+            SyncQuestTarget();
             string text = _view?.TargetLabel ?? "";
             if (text == _shownTarget) return;
             _shownTarget = text;
             _hud.ShowTarget(text);
         }
 
-        RectTransform HudRoot => (RectTransform)Root.Find("Hud");
+        void SyncSelected()
+        {
+            MapPlayer p = _view != null && _view.TargetPlayer >= 0 ? _view.Roster?.Find(_view.TargetPlayer) : null;
+            if (p == _shownPlayer && (p == null || (p.Hp == _shownPlayerHp && p.HpMax == _shownPlayerMax))) return;
+            _shownPlayer = p;
+            _shownPlayerHp = p?.Hp ?? -1;
+            _shownPlayerMax = p?.HpMax ?? -1;
+            _hud.ShowSelected(p?.Look, p?.Hp ?? 0, p?.HpMax ?? 0);
+        }
+
+        void SyncQuestTarget()
+        {
+            MapEntityLayer layer = _view?.Entities;
+            long target = _hud.State.QuestTarget;
+            if (layer == null || (layer == _questLayer && target == _questTarget)) return;
+            bool fresh = layer != _questLayer;
+            _questLayer = layer;
+            _questTarget = target;
+            if (!fresh || target >= 0) layer.QuestTarget = target;
+        }
 
         void OnFight(int mob)
         {
             if (_transition != null || _view?.Entities == null || mob < 0 || mob >= _view.Entities.Mobs.Count) return;
             MapEntityArt.Mob kind = _view.Entities.Mobs[mob].Kind;
+            if (_view.Body != null) MapSpawn.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
+            MobWalker walker = _view.Entities.Mobs[mob].Walker;
+            _fightAt = (walker.A + walker.C / 2 - DropSpec.Width / 2, walker.B + walker.D);
             var target = new BattleTarget
             {
                 MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
             };
-            HudRoot.gameObject.SetActive(false);
+            _hud.SetPlayVisible(false);
             (int w, int h) = Bu.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
                 App != null ? App.CharacterOptions : null, target, BattleData.Source, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
@@ -45,7 +74,7 @@ namespace Games.UI.Screens
         void CancelFight()
         {
             _transition = null;
-            HudRoot.gameObject.SetActive(true);
+            _hud.SetPlayVisible(true);
             _view?.EndFight();
         }
 
@@ -62,13 +91,13 @@ namespace Games.UI.Screens
         void LeaveBattle()
         {
             App.Get<BattleScreen>().Finished -= LeaveBattle;
-            HudRoot.gameObject.SetActive(true);
+            _hud.SetPlayVisible(true);
             if (_view != null)
             {
                 MapData map = _view.Map;
-                map.x = Mathf.RoundToInt(_view.Feet.x / MapSpec.ClientPerServer);
-                map.y = Mathf.RoundToInt(_view.Feet.y / MapSpec.ClientPerServer);
+                (map.x, map.y) = MapSpawn.Packet(_view.Feet.x, _view.Feet.y);
                 _view = null;
+                MapEvents.Source?.AfterFight(map, _fightAt.x, _fightAt.y, _pendingDrops);
                 Enter(MapPacket.Write(map));
             }
             App.Show<WorldScreen>();
@@ -76,8 +105,10 @@ namespace Games.UI.Screens
 
         void DropTransition()
         {
-            _transition?.Dispose();
+            if (_transition == null) return;
+            _transition.Dispose();
             _transition = null;
+            _hud.SetPlayVisible(true);
         }
     }
 }

@@ -4,6 +4,7 @@ namespace Games.Core.Specs
     public static class GameTextSpec
     {
         public const int Group = 3;
+        public const long GroupFrom = 1000;
         public const int Dots = 3;
         public const char Dot = '.';
     }

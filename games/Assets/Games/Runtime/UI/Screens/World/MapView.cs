@@ -69,20 +69,24 @@ namespace Games.UI.Screens
             Roster = roster?.Roster;
             Players = new MapPlayerLayer(_world, map, roster, HudStageSpec.Scale);
 
-            Feet = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
+            (float feetX, float feetY) = MapSpawn.Feet(map.x, map.y);
+            Feet = new Vector2(feetX, feetY);
             if (layout != null)
             {
-                Body = new PlatformBody(layout, Feet.x, Feet.y);
-                for (int i = 0; i < MapViewSpec.SettleSteps && !Body.Grounded; i++) Body.Step(0, false);
-                Feet = new Vector2(Body.X, Body.Y);
+                Body = PlatformBody.Spawn(layout, Feet.x, Feet.y, MapSpawn.StartState);
+                Body.FacingRight = MapSpawn.FacingRight;
+                Body.BeforeStep = WorldTick;
                 Body.AfterStep = HeroStepped;
+                Body.Sound = MapSounds.Play;
             }
+            BuildDrops(world: _world);
             _stage = UiKit.Node("Hero", _world);
             _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
             _stage.sizeDelta = Vector2.zero;
             if (characterArt != null)
             {
-                _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = true };
+                _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = Body?.FacingRight ?? MapSpawn.FacingRight };
+                if (Body != null) _hero.TickSource = () => Body.Steps;
                 _hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             }
         }
@@ -95,6 +99,8 @@ namespace Games.UI.Screens
             Players.Options = options;
             Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight, Body != null ? HeroFlies : PlatformBody.Flies(character));
             if (Entities != null) Entities.PlayerLevel = character.level;
+            _heroClan = character.clan?.id ?? 0;
+            PoseHero();
         }
 
         /// <summary>Đưa nhân vật về chỗ chân <paramref name="feet"/> (đơn vị client): server từ chối Move (gói Position).</summary>
@@ -114,10 +120,44 @@ namespace Games.UI.Screens
         public void Move(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
             if (Body == null) return;
-            Body.Update(seconds, dir, vertical, jump, upHeld);
+            Body.Hold(dir, vertical, jump, upHeld);
+            for (int n = _moveTicks.Advance(seconds); n > 0; n--)
+            {
+                MapAttack.AdvanceFrame();
+                StepHero();
+            }
             Feet = new Vector2(Body.X, Body.Y);
-            if (_hero == null) return;
+            PoseHero();
+        }
+
+        readonly FrameTicks _moveTicks = new FrameTicks();
+
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        public void KeyDown(int code) => Body?.KeyDown(code);
+
+        public void KeyUp(int code) => Body?.KeyUp(code);
+
+        public void StepHero()
+        {
+            if (Body == null) return;
+            Body.AlphaSource ??= () => GameTicker.LogicAlpha;
+            Body.Step();
+            Feet = new Vector2(Body.X, Body.Y);
+            PoseHero();
+        }
+
+        internal static void AnchorRig(CharacterRig rig, int state)
+        {
+            bool ladder = state == (int)MoveState.Ladder || state == (int)MoveState.LeaveLadder || state == (int)MoveState.GrabLadder;
+            if (ladder) rig.SetAnchor(MapViewSpec.Anchor.LadderLeft, MapViewSpec.Anchor.LadderRight);
+            else rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
+        }
+
+        void PoseHero()
+        {
+            if (_hero == null || Body == null) return;
             _hero.FacingRight = Body.FacingRight;
+            AnchorRig(_hero, (int)Body.State);
             switch (Body.State)
             {
                 case MoveState.GrabLadder:
@@ -191,7 +231,7 @@ namespace Games.UI.Screens
             if (x + viewW > Map.Width) x = Map.Width - viewW;
             if (x < 0) x = 0;
             float y = top - Mathf.Floor(viewH / 2);
-            float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapViewSpec.BelowMap;
+            float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapCamera.BelowMap(HudPrefs.Orientation == MapViewSpec.PortraitOrientation, viewH);
             if (y > low) y = low;
             else if (y < -Mathf.Floor(viewH / 2)) y = -Mathf.Floor(viewH / 2);
             return new Vector2(x, y);
@@ -230,10 +270,12 @@ namespace Games.UI.Screens
             _world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
             Vector2 drawn = DrawnFeet;
             _stage.anchoredPosition = new Vector2(drawn.x, -drawn.y) * HudStageSpec.Scale;
-            Entities?.Update(GameTicker.TickAt(GameClock.Time));
+            Entities?.Update(GameTicker.LogicTick, Entities.Driven && Body != null ? Body.Alpha : GameTicker.LogicAlpha);
             Players?.SetHero(Feet, Body != null ? (int)Body.State : 0, _hero == null || _hero.FacingRight, Body?.Alpha ?? 1);
             Players?.Update((long)(GameClock.UnscaledTimeAsDouble * 1000));
             UpdateTarget();
+            PlaceDrops();
+            PlaceBubbles();
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             _sky.enabled = band > 0;
             _sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);

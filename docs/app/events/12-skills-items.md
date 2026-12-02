@@ -53,6 +53,7 @@ Trên máy: Bản thân → tab Kỹ năng → chạm một kỹ năng → bấm
 - **Bố cục `c2s/1191`** đo trên dây ở K1. Trước đó đã suy ra từ hàm dựng: `e52` gọi `sqi.c(I)` hai lần, như `sqlq.d50` dựng `c2s/10` ([c2s-builders](../c2s-builders.md#cách-đọc-ra)). [Đo]
 - **E1 có 3 lần nâng cấp, nhưng chỉ 1 lần do script.** Script ADB chạm nút "Nâng cấp" đúng một lần (lời gọi hàm dựng lúc 887,8 s). Hai lời gọi kia (882,7 s và 895,2 s) xảy ra khi script không chạm màn hình, nhiều khả năng do người cầm máy. Kết quả: Hỏa Cầu Thuật cấp 1 → 4, điểm kỹ năng 19 → 18 → 17 → 16. [Đo]
 - Hỏa Cầu Thuật cấp 5 cần nhân vật cấp 22 ([bảng](#bảng-kỹ-năng)), nên cấp 4 là mức cao nhất manina nâng được ở cấp 21.
+- **Remake** (verify 05-A5, `sqnh.e` 0x161fae8 `new sqm(0x4a7)` ghi `[mã][1]`, hộp "Vui lòng chờ...", không hỏi lại): nút Nâng cấp gọi `IWorldDataSource.UpgradeSkill(s, mã, SkillTreeSpec.Check.UpgradeCount)`, tức đủ hai số của `c2s/1191 [i32 mã][i32 1]`. Chưa có nguồn mạng; nguồn mạng sau này gửi đúng hai số đó và chờ `s2c/10` kiểu 32 + `s2c/1191`. Mock `MockSkills.Upgrade(s, mã, số)` lên `số` cấp tại chỗ và ghi `MockSkills.LastUpgrade`.
 
 **Bot TS** ([quest-bot](../../integration/nodejs/quest-bot.md)) làm bước "Sử dụng điểm kỹ năng" như sau:
 - Chọn kỹ năng đầu tiên trong cây `s2c/30` lên được một cấp ngay: đã học kỹ năng đứng trước, đủ cấp nhân vật, đủ điểm. Với nhân vật mới đó là kỹ năng gốc (Hỏa Cầu Thuật 1000, Băng Tiễn Thuật 4000).

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Games.Core.Skills;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,31 +37,41 @@ namespace Games.UI.Screens
             }
             L("SkillTitle", "Kỹ năng tự dùng khi đủ nội lực (chọn 1):", AutoSpec.SkillTitleY);
             Text skillNote = null;
+            SkillTree tree = SkillTreeData.Tree;
+            List<OwnedSkill> learned = s.AutoSkills;
             var boxes = new List<Image>();
-            for (int i = 0; i < s.AutoSkillIds.Count; i++)
+            for (int i = 0; i < learned.Count; i++)
             {
-                int k = i, id = s.AutoSkillIds[i];
+                int id = learned[i].Id;
                 string sheet = AutoSpec.SkillSheet + Mathf.Clamp(id / AutoSpec.SkillSheetDivisor, 1, AutoSpec.SkillSheetCount);
                 Image icon = Hu.Img(c, "Skill " + i, sheet, AutoSpec.SkillStep * i, AutoSpec.SkillY, AutoSpec.SkillSize, AutoSpec.SkillSize);
                 if (Hu.Art != null && Hu.Art.Cell(sheet, AutoSpec.SkillCells, id % AutoSpec.SkillSheetDivisor) is Sprite cell) icon.sprite = cell;
-                Image box = Hu.Img(c, "SkillCheck " + i, s.AutoSkill == i ? CommonSpec.Check.On : CommonSpec.Check.Off, AutoSpec.SkillStep * i + AutoSpec.SkillCheckDx,
+                Image box = Hu.Img(c, "SkillCheck " + i, s.AutoSkill == id ? CommonSpec.Check.On : CommonSpec.Check.Off, AutoSpec.SkillStep * i + AutoSpec.SkillCheckDx,
                     AutoSpec.SkillCheckY, AutoSpec.SkillCheckSize, AutoSpec.SkillCheckSize);
                 boxes.Add(box);
                 void Pick()
                 {
-                    s.AutoSkill = s.AutoSkill == k ? -1 : k;
-                    for (int j = 0; j < boxes.Count; j++) Hu.SetSprite(boxes[j], s.AutoSkill == j ? CommonSpec.Check.On : CommonSpec.Check.Off);
-                    if (skillNote != null) skillNote.text = SkillNote(s.AutoSkill);
+                    s.AutoSkill = SkillRules.Toggle(s.AutoSkill, id);
+                    for (int j = 0; j < boxes.Count; j++) Hu.SetSprite(boxes[j], s.AutoSkill == learned[j].Id ? CommonSpec.Check.On : CommonSpec.Check.Off);
+                    if (skillNote != null) skillNote.text = SkillRules.Note(s.Skills, tree, s.AutoSkill);
                 }
                 Hu.Click(icon, Pick);
                 Hu.Click(box, Pick);
             }
-            if (s.AutoSkillIds.Count == 0) L("NoSkill", "Chưa học kỹ năng nào.", AutoSpec.NoSkillY);
-            skillNote = L("SkillNote", SkillNote(s.AutoSkill), AutoSpec.SkillNoteY);
+            if (learned.Count == 0)
+            {
+                s.AutoSkill = SkillTreeSpec.Auto.None;
+                L("NoSkill", SkillTreeSpec.Auto.NoneLearned, AutoSpec.NoSkillY);
+            }
+            skillNote = L("SkillNote", SkillRules.Note(s.Skills, tree, s.AutoSkill), AutoSpec.SkillNoteY);
             CheckBox(c, "Dùng bình máu khi HP dưới", s.AutoPotion, 0, AutoSpec.PotionY, v => s.AutoPotion = v);
             InputField pct = TextField(c, "Percent", "", AutoSpec.PercentMax, AutoSpec.Percent);
             pct.text = s.AutoPotionPct.ToString();
             pct.characterValidation = InputField.CharacterValidation.Integer;
+            pct.onEndEdit.AddListener(v =>
+            {
+                if (int.TryParse(v, out int n)) s.AutoPotionPct = n;
+            });
             L("PercentSign", "%", AutoSpec.PercentSignY, AutoSpec.PercentSignX, AutoSpec.TextH);
             L("PieceTitle", "Thứ tự ưu tiên ăn quân:", AutoSpec.PieceTitleY);
             PieceOrder(c, s, w);
@@ -94,9 +106,6 @@ namespace Games.UI.Screens
                 UiKit.Toast(f, any ? "Chưa nối máy chủ" : "Hãy chọn ít nhất một loại quái.");
             });
         }
-
-        static string SkillNote(int skill) =>
-            skill < 0 ? "Không dùng kỹ năng (chạm vào một kỹ năng để chọn)." : "Đã chọn: kỹ năng " + (skill + 1);
 
         void PieceOrder(RectTransform c, HudState s, float w)
         {

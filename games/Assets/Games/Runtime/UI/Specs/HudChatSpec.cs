@@ -30,7 +30,8 @@ namespace Games.UI.Specs
         public static readonly Rect SendRect = new Rect(410, 120, 44, 44);
 
         public const string Button = "unclassified/iconchat";
-        public static readonly Rect ButtonRect = new Rect(304.6f, 438, 44, 44);
+        public static readonly Rect ButtonRect = new Rect(305, 438, 44, 44);
+        public const float ButtonPanelWidth = 464, ButtonGap = 8, ButtonMinX = 305;
 
         public const int MaxLines = 100;
         public const float ColumnSpacing = 1.5f;

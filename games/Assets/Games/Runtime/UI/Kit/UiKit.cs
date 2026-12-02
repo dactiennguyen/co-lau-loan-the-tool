@@ -115,6 +115,7 @@ namespace Games.UI
             scaler.referenceResolution = UiSpec.Reference;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = UiSpec.MatchHeight;
+            go.AddComponent<StageCanvas>().Apply();
             return canvas;
         }
 
@@ -406,5 +407,40 @@ namespace Games.UI
             Color32 k = c;
             return ((uint)k.a << 24) | ((uint)k.r << 16) | ((uint)k.g << 8) | k.b;
         }
+    }
+
+    public static class StageSize
+    {
+        internal static Vector2Int? ScreenOverride;
+
+        public static (int w, int h) Of(int screenWidth, int screenHeight)
+        {
+            if (screenWidth <= 0 || screenHeight <= 0) return ((int)HudStageSpec.Width, (int)HudStageSpec.Height);
+            long w = screenWidth, h = screenHeight, mw = HudStageSpec.MinWidth, mh = HudStageSpec.MinHeight;
+            return mh * w >= mw * h ? ((int)(mh * w / h), (int)mh) : ((int)mw, (int)(mw * h / w));
+        }
+
+        public static (int w, int h) Current()
+        {
+            Vector2Int s = ScreenOverride ?? new Vector2Int(Screen.width, Screen.height);
+            return Of(s.x, s.y);
+        }
+
+        public static float CanvasHeight() => Current().h * HudStageSpec.Scale;
+    }
+
+    sealed class StageCanvas : MonoBehaviour
+    {
+        CanvasScaler _scaler;
+
+        public void Apply()
+        {
+            if (_scaler == null) _scaler = GetComponent<CanvasScaler>();
+            if (_scaler == null) return;
+            float h = StageSize.CanvasHeight();
+            if (!Mathf.Approximately(_scaler.referenceResolution.y, h)) _scaler.referenceResolution = new Vector2(UiSpec.Reference.x, h);
+        }
+
+        void Update() => Apply();
     }
 }

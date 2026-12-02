@@ -16,7 +16,7 @@ namespace Games.UI.Specs
             public const int FirstSelected = 0;
             public const int UseCode = 1008;
             public const string Focus = "slot-focus";
-            public const float FocusSrc = 10, FocusSize = 12, FocusBounce = 3;
+            public const float FocusImage = 28, FocusSrc = 12, FocusSize = 12, FocusBounce = 3;
             public const int FocusTicks = 5;
         }
 
@@ -42,12 +42,19 @@ namespace Games.UI.Specs
             public const float CheckGap = 6, CheckBottom = 8;
         }
 
+        // docs/app/battle-ui.md#bong-bóng-chat-commhsqch
+        public static class Bubble
+        {
+            public const string Box = "bubble_chat", Tail = "bubble_chat_tail";
+            public const float Slice = 10, Font = 16;
+        }
+
         // docs/app/battle-ui.md#chat-trong-trận-comgesqbq
         public static class Chat
         {
             public const string Label = "Chat", Ok = "OK", Close = "Đóng";
             public const int MaxLength = 100;
-            public const float LabelW = 600, LabelFont = 18;
+            public const float LabelFont = 18;
             public const float FieldH = 36, FieldTop = 5, FieldFont = 16;
             public const float ButtonW = 100, ButtonH = 36, ButtonGap = 10, ButtonTop = 10;
             public const float TablePad = 5, DialogPad = 10;

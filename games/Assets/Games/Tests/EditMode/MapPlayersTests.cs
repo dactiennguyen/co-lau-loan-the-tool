@@ -55,7 +55,7 @@ namespace Games.Tests
             t.Push(new PlayerMove { Id = 1, X = 300, Y = 600, State = 1, FacingRight = true, TimeMs = 1000 });
             t.Push(new PlayerMove { Id = 1, X = 312, Y = 600, State = 1, FacingRight = true, TimeMs = 1100 });
             Assert.AreEqual(300, t.Sample(1150).X, 0.01f);
-            Assert.AreEqual(306, t.Sample(1250).X, 0.01f);
+            Assert.AreEqual((int)(300 + 12 * 50 / 118f), t.Sample(1250).X, "cắt về số nguyên như fcvtzs");
             PlayerPose end = t.Sample(1400);
             Assert.AreEqual(312, end.X, 0.01f);
             Assert.IsFalse(end.Moving);
@@ -76,8 +76,8 @@ namespace Games.Tests
         [Test]
         public void Server_top_left_turns_into_client_feet()
         {
-            Assert.AreEqual(12.5f + 150, MapPlayer.FeetX(100), 0.001f);
-            Assert.AreEqual(48 + 960, MapPlayer.FeetY(640), 0.001f);
+            Assert.AreEqual(12.5f + 150, MapPlayer.FeetX(MapPlayer.Client(100)), 0.001f);
+            Assert.AreEqual(48 + 960, MapPlayer.FeetY(MapPlayer.Client(640)), 0.001f);
         }
 
         [Test]

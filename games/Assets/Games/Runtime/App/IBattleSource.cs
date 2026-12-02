@@ -19,6 +19,7 @@ namespace Games
         void Say(string text);
         void RequestMobMove();
         void Surrender();
+        void StopAuto(int first, int second);
         void Tick();
     }
 }

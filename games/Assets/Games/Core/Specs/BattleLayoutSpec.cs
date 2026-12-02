@@ -72,8 +72,28 @@ namespace Games.Core.Specs
         {
             public const float Cell = 52f, Min = 0.6f, Max = 1.3f;
             public const float BandAlpha = 0.45f, BandHeight = 1.6f, BandEdge = 0.09f;
-            public const int BandEdgeMin = 2;
+            public const int BandEdgeMin = 2, BandStep = 2;
+            public const float ShiftMin = 0.8f;
         }
+
+        // docs/app/battle-ui.md#bong-bóng-chat-commhsqch
+        public static class Bubble
+        {
+            public const int Life = 100;
+            public const int WrapTrim = 12, Pad = 12, LineH = 20;
+            public const int Outside = 50, Margin = 4;
+            public const int TailMine = 56, TailTheirs = -64, TailLift = 3;
+            public const int TextX = 6, TextY = 4;
+        }
+
+        // docs/app/battle-ui.md#chat-trong-trận-comgesqbq
+        public static class ChatBox
+        {
+            public const int Min = 100, Max = 600, Trim = 60, Bottom = 30;
+        }
+
+        // docs/app/battle-ui.md#cài-đặt-trận-comgesqeu
+        public const int SliderRound = 5;
 
         // docs/app/battle-screen.md#banner-thắngthua
         public const int BannerRaise = 15;

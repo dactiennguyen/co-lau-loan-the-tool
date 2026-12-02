@@ -125,7 +125,7 @@ namespace Games.UI.Screens
         public static Button Click(Graphic g, Action click)
         {
             g.raycastTarget = true;
-            Button b = g.gameObject.GetComponent<Button>() ?? g.gameObject.AddComponent<Button>();
+            Button b = g.TryGetComponent(out Button found) ? found : g.gameObject.AddComponent<Button>();
             b.targetGraphic = g;
             ColorBlock c = b.colors;
             c.highlightedColor = Color.white;
@@ -215,26 +215,36 @@ namespace Games.UI.Screens
     sealed class HudSlide : MonoBehaviour
     {
         public float seconds = HudStageSpec.SlideSeconds;
-        Vector2 _from, _to;
-        float _t = 1;
+        public Vector2 open, closed;
+        float _q = 1;
+        bool _open = true;
         RectTransform _rt;
 
-        void Awake() => _rt = (RectTransform)transform;
-
-        public void Go(Vector2 target, bool instant)
+        public void Go(bool isOpen, bool instant)
         {
             if (_rt == null) _rt = (RectTransform)transform;
-            _from = _rt.anchoredPosition;
-            _to = target;
-            _t = instant ? 1 : 0;
-            if (instant) _rt.anchoredPosition = _to;
+            _open = isOpen;
+            if (instant) _q = isOpen ? 1 : 0;
+            Apply();
+        }
+
+        public void Advance(float dt)
+        {
+            float step = dt / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds);
+            _q = _open ? Mathf.Min(1, _q + step) : Mathf.Max(0, _q - step);
+            Apply();
+        }
+
+        void Apply()
+        {
+            if (_rt == null) _rt = (RectTransform)transform;
+            _rt.anchoredPosition = Vector2.LerpUnclamped(closed, open, HudLogic.Ease(_q));
         }
 
         void Update()
         {
-            if (_t >= 1) return;
-            _t = Mathf.Min(1, _t + GameClock.UnscaledDeltaTime / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds));
-            _rt.anchoredPosition = Vector2.Lerp(_from, _to, _t);
+            if (_q == (_open ? 1 : 0)) return;
+            Advance(GameClock.UnscaledDeltaTime);
         }
     }
 

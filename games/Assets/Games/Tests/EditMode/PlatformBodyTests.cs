@@ -36,10 +36,14 @@ namespace Games.Tests
             var b = new PlatformBody(Field(), 30, 6 * 48);
             Assert.AreEqual(MoveState.Stand, b.State);
             b.Step(1, false);
-            Assert.AreEqual((MoveState.Run, 43f, true), (b.State, b.X, b.FacingRight), "13 đơn vị client mỗi tick 40 ms");
+            Assert.AreEqual((MoveState.Run, 30f, true), (b.State, b.X, b.FacingRight), "tick bắt đầu chạy chỉ đổi trạng thái (fix789c run_start_stop)");
+            b.Step(1, false);
+            Assert.AreEqual(43f, b.X, "13 đơn vị client mỗi tick 40 ms");
+            b.Step(0, false);
+            Assert.AreEqual((MoveState.Stand, 43f), (b.State, b.X), "nhả hướng: đứng ngay, không đi");
             float ground = b.Y, top = b.Y;
             b.Step(0, true);
-            Assert.AreEqual(MoveState.Jump, b.State);
+            Assert.AreEqual((MoveState.Jump, ground), (b.State, b.Y), "tick bắt đầu nhảy chưa lên");
             int ticks = 1;
             while (b.State != MoveState.Land && ticks < 500) { b.Step(0, false); top = Math.Min(top, b.Y); ticks++; }
             Assert.AreEqual(ground, b.Y, 0.001);
@@ -172,12 +176,16 @@ namespace Games.Tests
         {
             var b = new PlatformBody(Field(), 30, 6 * 48) { Flying = true };
             b.Step(0, -1, false);
-            Assert.AreEqual((MoveState.Run, 1, 6 * 48 - 13f), (b.State, b.FlyDir, b.Y), "sqlp.d(1, 1): đi (b[1], c[1]) × i");
+            Assert.AreEqual((MoveState.Run, 1, 6 * 48f), (b.State, b.FlyDir, b.Y), "sqlp.d(1, 1); tick bắt đầu bay chưa đi (fix789c fly_stand)");
+            b.Step(0, -1, false);
+            Assert.AreEqual(6 * 48 - 13f, b.Y, "đi (b[1], c[1]) × i");
             b.Step(1, -1, false);
-            Assert.AreEqual((9, 43f, 6 * 48 - 26f), (b.FlyDir, b.X, b.Y), "lên phải: hướng 9");
+            Assert.AreEqual((9, 43f, 6 * 48 - 26f), (b.FlyDir, b.X, b.Y), "lên phải: hướng 9 (fix789c fly_u_ur)");
             b.Step(0, 0, false);
             b.Step(0, 0, false);
             Assert.AreEqual((MoveState.Stand, 6 * 48 - 26f), (b.State, b.Y), "đeo cánh: đứng giữa trời không rơi");
+            b.Step(0, 1, false);
+            Assert.AreEqual((MoveState.Run, 2, 6 * 48 - 26f), (b.State, b.FlyDir, b.Y), "đứng giữa trời bấm xuống: k = 2, chưa đi (fix789c fly_hover_down)");
             b.Step(0, 1, false);
             b.Step(0, 1, false);
             Assert.AreEqual(6 * 48, b.Y, 0.001);
@@ -217,7 +225,7 @@ namespace Games.Tests
             Assert.AreEqual(MoveState.Stand, b.State, "chưa tới tick");
             b.Update(1 / 60f, 1, 0, false, false);
             b.Update(1 / 60f, 1, 0, false, false);
-            Assert.AreEqual(MoveState.Jump, b.State, "cờ sqcf.e[0] còn tới tick đầu tiên");
+            Assert.AreEqual(MoveState.Jump, b.State, "nhả trước tick xoá e[0] (0x93e2ac) nhưng đệm sqcf.l còn tới tick đầu tiên");
             float x = b.X;
             for (int i = 0; i < 6; i++) b.Update(1 / 60f, 1, 0, false, false);
             Assert.Greater(b.X, x, "đi ngang trên không");
@@ -291,8 +299,11 @@ namespace Games.Tests
             var b = new PlatformBody(f, 170, 250);
             Assert.AreEqual(MoveState.Fall, b.State);
             b.Step(1, false);
+            Assert.AreEqual(170, b.X, 0.001, "tick đầu bấm phải trên không chỉ đổi sqlp.k (fix789c jump_late_r)");
+            b.Step(1, false);
             Assert.AreEqual(170, b.X, 0.001, "ô 26 ở hàng chân (hàng 5), giữa thân ở hàng 4 (không khí): vẫn bị chặn, không dồn");
             var c = new PlatformBody(f, 170, 230);
+            c.Step(1, false);
             c.Step(1, false);
             Assert.AreEqual(183, c.X, 0.001, "chân ở hàng 4: đi được");
         }

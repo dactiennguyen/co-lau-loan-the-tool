@@ -35,6 +35,7 @@ namespace Games.UI.Specs
         public static class Side
         {
             public const string PanelTall = "bhud_panel_tall", PanelShort = "hud_panel";
+            public static readonly Vector4 PanelSlice = new Vector4(11, 0, 63, 0);
             public const string Trough = "hud_bar_trough", HpFill = "hud_bar_fill_hp";
             public const string ManaTrough = "bhud_mp_trough", ManaFill = "bhud_mp_fill";
             public const string PowerTrough = "bhud_power_trough", PowerFill = "bhud_power_fill";
@@ -55,7 +56,7 @@ namespace Games.UI.Specs
             public const int LabelFont = 16;
             public const float DisabledInk = 0.62f;
             public const string NotYourTurn = "Chưa tới lượt của bạn.";
-            public const string AutoOn = "Bạn tự đánh tiếp trận này.";
+            public const string AutoStopped = "Bạn tự đánh tiếp trận này.";
             public const string ConfirmBody = "Bạn muốn thoát khỏi trận đấu", Yes = "OK", No = "Hủy";
             public const int Skill = 0, Bag = 1, Surrender = 2;
         }
@@ -77,8 +78,6 @@ namespace Games.UI.Specs
         // docs/app/battle-screen.md#còn-mở-bố-cục
         public static class Open
         {
-            public const int PanelSlice = 20;
-            public const float BannerRise = 1f;
             public const float EndDensity = 1f;
         }
     }

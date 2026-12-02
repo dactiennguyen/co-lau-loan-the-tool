@@ -42,8 +42,8 @@ namespace Games.Tests
             Assert.AreEqual((1, 4, 2, 3, 14, 2), (m.Look.appearance.gender, m.Look.appearance.face, m.Look.appearance.hair, m.Look.appearance.skin,
                 m.Look.appearance.hairTint, m.Look.appearance.element));
             // Chỗ chân server → góc trái, đỉnh: đổi ngược lại ra đúng chỗ chân (sai số dưới nửa đơn vị server).
-            Assert.AreEqual(300 * 1.5f, MapPlayer.FeetX(m.X), 0.75f);
-            Assert.AreEqual(600 * 1.5f, MapPlayer.FeetY(m.Y), 0.001f);
+            Assert.AreEqual(300 * 1.5f, MapPlayer.FeetX(MapPlayer.Client(m.X)), 0.75f);
+            Assert.AreEqual(600 * 1.5f, MapPlayer.FeetY(MapPlayer.Client(m.Y)), 0.001f);
             Assert.IsEmpty(Poll(feed, 120).Entered, "không đổi thì không báo lại");
 
             router.Dispatch(new Frame(Opcodes.S2C.PlayerMove, PlayerMessages.PlayerMove(1001, 330, 600, 1, false)));

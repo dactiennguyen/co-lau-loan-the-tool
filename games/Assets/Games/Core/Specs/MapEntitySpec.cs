@@ -12,8 +12,11 @@ namespace Games.Core.Specs
             public const int NameGap = 20;
             public const int BubbleGap = 15, QuestBubbleGap = 10;
             public const int QuestGap = 10;
+            public const int QuestWidth = 21, QuestHeight = 29;
+            public const int QuestBlinkTicks = 20;
             public const int BottomLift = 16;
             public const int SheetDivisor = 2;
+            public const int SelectHitWidth = 35, SelectHitHeight = 38;
         }
 
         // docs/app/map-entities.md
@@ -23,6 +26,8 @@ namespace Games.Core.Specs
             public const int NameGap = 64;
             public const int SignTextScale = 11;
             public const float SignTextUnit = 1 / 32f;
+            public const int FacesLeft = 0, FacesRight = 1;
+            public const int KeyReach = 10;
         }
     }
 }

@@ -397,6 +397,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 58442c7bbc7374e86968001f9d7b5348, type: 3}
   - key: skills/skill1
     sprite: {fileID: 21300000, guid: 4fc4e1968b8f34dbdaba7aa63e2575f8, type: 3}
+  - key: skills/x1/skill_tree_bg
+    sprite: {fileID: 21300000, guid: e69f3abe9562d46389ddec1f4de9d602, type: 3}
   - key: skills/skill2
     sprite: {fileID: 21300000, guid: 0185a8f2554c34216b0a667bfb318703, type: 3}
   - key: skills/skill4

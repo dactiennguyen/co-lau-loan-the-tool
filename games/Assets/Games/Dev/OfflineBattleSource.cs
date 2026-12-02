@@ -31,7 +31,8 @@ namespace Games.Dev
             _live = false;
             _battle = new OfflineBattle(new System.Random(Seed));
             int element = player != null && Array.IndexOf(BattleSkillSpec.Elements, player.element) >= 0 ? player.element : BattleSkillSpec.Elements[0];
-            BattleStart start = _battle.Open(player?.name ?? "", player?.level ?? 1, target, element);
+            List<Games.Core.Skills.OwnedSkill> learned = MockSkills.Current.Count > 0 && MockSkills.Current[0].Id / BattleSkillSpec.Stride == element ? MockSkills.Current : null;
+            BattleStart start = _battle.Open(player?.name ?? "", player?.level ?? 1, target, element, learned);
             Later(OfflineBattleSpec.StartTicks, () => Started?.Invoke(Copy(start)));
         }
 
@@ -40,9 +41,9 @@ namespace Games.Dev
             var c = new BattleStart
             {
                 Uuid = s.Uuid, Player = s.Player.Clone(), Opponent = s.Opponent.Clone(), Board = (short[])s.Board.Clone(), TurnSeconds = s.TurnSeconds,
-                PlayerFirst = s.PlayerFirst, AutoFight = s.AutoFight,
+                PlayerFirst = s.PlayerFirst, AutoFight = s.AutoFight, Kind = s.Kind,
             };
-            foreach (BattleItem it in s.Items) c.Items.Add(new BattleItem { Slot = it.Slot, ItemId = it.ItemId, Quantity = it.Quantity });
+            foreach (BattleItem it in s.Items) c.Items.Add(new BattleItem { Slot = it.Slot, ItemId = it.ItemId, Quantity = it.Quantity, Potion = it.Potion });
             return c;
         }
 
@@ -88,6 +89,10 @@ namespace Games.Dev
             Later(1, () => Moved?.Invoke(r));
             if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
         }
+
+        public void StopAuto(int first, int second) => AutoStop = (first, second);
+
+        public (int first, int second)? AutoStop { get; private set; }
 
         public void Surrender()
         {

@@ -3,6 +3,7 @@ using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using Games.Core.Specs;
 using B = Games.UI.Specs.BattleViewSpec.Buttons;
 using L = Games.Core.Specs.BattleLayoutSpec.Buttons;
 using M = Games.UI.Specs.BattleViewSpec.ButtonMode;
@@ -14,7 +15,7 @@ namespace Games.UI.Screens
         readonly Image[] _main = new Image[3];
         readonly Text[] _labels = new Text[3];
         readonly Image _chat, _settings;
-        readonly bool _auto;
+        bool _auto;
         int _mode = -1;
 
         public event Action Skill, Bag, Surrender, Auto, Chat, Settings;
@@ -76,15 +77,33 @@ namespace Games.UI.Screens
 
         public static bool Toasts(int button, int mode) => !Enabled(button, mode) && mode == M.Theirs;
 
-        void Paint(int i, bool on)
+        void Paint(int i, bool on, string key = null)
         {
-            Sprite s = Bu.Art != null ? Bu.Art.Get(on ? B.Main[i] : B.Disabled[i]) : null;
+            Sprite s = Bu.Art != null ? Bu.Art.Get(key ?? (on ? B.Main[i] : B.Disabled[i])) : null;
             if (s != null) _main[i].sprite = s;
             float ink = on ? 1 : B.DisabledInk;
             _labels[i].color = new Color(ink, ink, ink, 1);
         }
 
-        public void SetLeave(bool leave) => _labels[2].text = leave ? B.Leave : B.Labels[2];
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public void SetAuto(bool on)
+        {
+            _auto = on;
+            _labels[0].text = on ? B.AutoLabel : B.Labels[0];
+            if (on) Paint(0, true, B.Auto);
+            else Paint(0, Enabled(0, Mode));
+        }
+
+        public void SetKind(int kind)
+        {
+            bool leave = kind == BattleSkillSpec.Kind.NoSkills;
+            _labels[2].text = leave ? B.Leave : B.Labels[2];
+            for (int i = 0; i < 2; i++)
+            {
+                _main[i].gameObject.SetActive(!leave);
+                _labels[i].gameObject.SetActive(!leave);
+            }
+        }
 
     }
 }

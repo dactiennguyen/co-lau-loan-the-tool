@@ -22,7 +22,8 @@ namespace Games.Core.Battle
         public int Delay;
         public int Sheet = -1;
         public int Code = -1;
-        int _clearAt, _velocity, _bounce = -1, _amplitude, _box;
+        int _clearAt, _velocity, _bounce = -1, _box;
+        float _amplitude;
         int _morphCode = -1, _morphIn;
 
         public bool Busy => _morphIn > 0 || Delay > 0 || Row == BattleBoardSpec.RowClear || Row == BattleBoardSpec.RowFall ||
@@ -134,7 +135,7 @@ namespace Games.Core.Battle
                     {
                         B = Q;
                         Row = BattleBoardSpec.RowIdle;
-                        _amplitude = Math.Min(BattleBoardSpec.BounceMax, _velocity / BattleBoardSpec.BounceDivisor);
+                        _amplitude = Math.Min(BattleBoardSpec.BounceMax, _velocity * BattleBoardSpec.BounceGain);
                         _bounce = 0;
                         _velocity = 0;
                     }
@@ -173,7 +174,7 @@ namespace Games.Core.Battle
             {
                 if (Delay > 0) return d;
                 d.Shift = Math.Min(Q - B, (_velocity + BattleBoardSpec.FallStep) * alpha);
-                d.ScaleY = Stretch((int)Math.Round(_velocity + BattleBoardSpec.FallStep * alpha));
+                d.ScaleY = Stretch(BattleGeometry.Round(_velocity + BattleBoardSpec.FallStep * alpha));
                 d.ScaleX = Widen(d.ScaleY);
                 d.PivotY = B;
                 return d;

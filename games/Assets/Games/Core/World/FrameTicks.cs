@@ -3,6 +3,7 @@ using Games.Core.Specs;
 
 namespace Games.Core.World
 {
+    // docs/app/checklist/01-map.md#sửa-sau-xác-minh-lần-4
     public sealed class FrameTicks
     {
         float _pending;
@@ -13,15 +14,11 @@ namespace Games.Core.World
 
         public int Advance(float seconds)
         {
-            if (seconds > 0) _pending += Math.Min(seconds, PhysicsSpec.MaxFrameSeconds);
-            int n = 0;
-            while (_pending >= PhysicsSpec.Tick && n < PhysicsSpec.MaxTicksPerFrame)
-            {
-                _pending -= PhysicsSpec.Tick;
-                n++;
-            }
-            if (_pending >= PhysicsSpec.Tick) _pending %= PhysicsSpec.Tick;
-            return n;
+            if (seconds <= 0) return 0;
+            _pending += Math.Min(seconds, PhysicsSpec.MaxFrameSeconds);
+            int n = (int)Math.Floor(_pending / PhysicsSpec.Tick);
+            _pending -= n * PhysicsSpec.Tick;
+            return Math.Min(n, PhysicsSpec.MaxTicksPerFrame);
         }
 
         public void Reset() => _pending = 0;

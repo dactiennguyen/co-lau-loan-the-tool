@@ -13,7 +13,7 @@ namespace Games.UI.Screens
     {
         readonly RectTransform _root;
         readonly GameApp _app;
-        readonly HudInfo _info;
+        readonly HudInfo _info, _selected;
         readonly HudQuest _quest;
         readonly HudCluster _cluster;
         readonly HudControls _controls;
@@ -24,6 +24,7 @@ namespace Games.UI.Screens
         CharacterRecord _character;
 
         public event Action SwitchTarget;
+        public event Action<Vector2> MapTap;
         public event Action QuestPathFind;
         public event Action<int> ZoneSelected;
         public event Action<string> ChatSent;
@@ -35,6 +36,8 @@ namespace Games.UI.Screens
             _root = root;
             _app = app;
             _info = new HudInfo(root, () => OpenSelf(0));
+            _selected = new HudInfo(root, null, true);
+            _selected.Visible = false;
             _quest = new HudQuest(root);
             _quest.PathFind += () => QuestPathFind?.Invoke();
             _windows = new HudWindows(root, this);
@@ -53,11 +56,12 @@ namespace Games.UI.Screens
             });
             _controls = new HudControls(root);
             _controls.SwitchTarget += () => SwitchTarget?.Invoke();
+            _controls.MapTap += p => MapTap?.Invoke(p);
             _chat = new HudChat(root);
             _chat.Send = text => Say(HudState.ChatNear, text);
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
 
-            Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect);
+            Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect).transform.SetSiblingIndex(0);
             _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
             root.gameObject.AddComponent<FpsTicker>().hud = this;
         }
@@ -79,6 +83,7 @@ namespace Games.UI.Screens
         {
             _character = character;
             _map = map;
+            State.ZoneArrow = HudLogic.ZoneArrow(State.SpecialScene, State.NoZoneMaps, map != null ? map.id : -1);
             Refresh();
         }
 
@@ -164,23 +169,53 @@ namespace Games.UI.Screens
 
         public void SetQuickRowOpen(bool open, bool instant = false) => _cluster.SetOpen(open, instant);
 
+        public void SetPlayVisible(bool visible)
+        {
+            _quest.Root.SetActive(visible);
+            _cluster.Root.SetActive(visible);
+            _controls.Root.SetActive(visible);
+            _chat.Root.SetActive(visible);
+        }
+
+        public void SetPathFinding(bool finding)
+        {
+            State.PathFinding = finding;
+            _quest.Show(State);
+        }
+
+        RectTransform _targetCard;
+        Image _targetBacking;
         Text _targetLabel;
 
         public void ShowTarget(string text)
         {
-            if (_targetLabel == null)
+            if (_targetCard == null)
             {
                 if (string.IsNullOrEmpty(text)) return;
-                _targetLabel = Hu.Txt(_root, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
-                    Spec.TargetX, Spec.TargetY - CharacterLabelSpec.TextRaise, Spec.TargetW, Spec.TargetH);
+                _targetCard = Hu.Fill(_root, "TargetCard");
+                _targetCard.SetSiblingIndex(0);
+                _targetBacking = Hu.Nine(_targetCard, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, 0, Spec.Card.Y, 0, Spec.Card.BackingH);
+                AttackArt art = AttackArt.Load();
+                Image focus = UiKit.Image("Focus", _targetCard, Color.white, art != null ? art.focus : null);
+                focus.raycastTarget = false;
+                Hu.Put(focus.rectTransform, Spec.Card.Focus);
+                _targetLabel = Hu.Txt(_targetCard, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
+                    Spec.Card.TextX, Spec.Card.TextY - CharacterLabelSpec.TextRaise, Spec.TargetW, Spec.TargetH);
                 Shadow shadow = _targetLabel.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = Color.black;
                 shadow.effectDistance = new Vector2(CharacterLabelSpec.ShadowOffset, -CharacterLabelSpec.ShadowOffset) * HudStageSpec.Scale;
                 _targetLabel.raycastTarget = false;
-                _targetLabel.transform.SetSiblingIndex(0);
             }
             _targetLabel.text = text ?? "";
-            _targetLabel.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            float w = HudInfo.Width(_targetLabel, _targetLabel.text) + Spec.Card.BackingPad;
+            _targetBacking.rectTransform.sizeDelta = new Vector2(w, Spec.Card.BackingH) * HudStageSpec.Scale;
+            _targetCard.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        }
+
+        public void ShowSelected(CharacterRecord look, long hp, long maxHp)
+        {
+            _selected.Visible = look != null;
+            if (look != null) _selected.Show(look, CharacterOptionSet.Default(), hp, maxHp, 0, false);
         }
 
         public void AddChat(string channel, string name, string text, Color? channelColor = null) => _chat.Add(channel, name, text, channelColor);
@@ -236,6 +271,15 @@ namespace Games.UI.Screens
 
         /// <summary>Mỗi khung hình: vẽ lại cửa sổ đã hoãn ở <see cref="ServerUpdated"/> khi popup vừa đóng.</summary>
         public void RetryWindows() => _windows.RetrySelf();
+
+        public void ShowPickup(Games.Core.Items.ItemStack it, Action pick) => _windows.Pickup(it, pick);
+
+        public bool PickupOpen => _windows.PickupOpen;
+
+        public void ClosePickup()
+        {
+            if (_windows.PickupOpen) _windows.Close();
+        }
 
         public void CloseAll()
         {

@@ -20,15 +20,10 @@ namespace Games.UI.Screens
             return rt;
         }
 
-        public static (int w, int h) StageSize()
-        {
-            int h = (int)HudStageSpec.Height;
-            int w = Screen.height > 0 ? Mathf.RoundToInt(h * Screen.width / (float)Screen.height) : (int)HudStageSpec.Width;
-            return (w, h);
-        }
+        public static (int w, int h) StageSize() => Games.UI.StageSize.Current();
 
         public static float SafeInset() =>
-            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * HudStageSpec.Height / Screen.height : 0;
+            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * StageSize().h / Screen.height : 0;
 
         public static void At(RectTransform rt, float x, float y) => rt.anchoredPosition = new Vector2(x, -y) * S;
 

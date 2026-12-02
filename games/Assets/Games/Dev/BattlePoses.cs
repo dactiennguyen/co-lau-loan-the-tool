@@ -223,7 +223,7 @@ namespace Games.Dev
             v.ShowAttackPose();
             v.Fight(mob);
             if (w.Transition == null) return false;
-            long tick = GameTicker.Main.Tick;
+            long tick = GameTicker.LogicTick;
             v.Entities?.Update(tick);
             BattleScreen b = app.Get<BattleScreen>();
             for (int i = 0; i < ticks; i++)

@@ -222,6 +222,8 @@ namespace Games
         public string ClaimMail(HudState s, HudState.Mail m) => NotConnected;
         public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
 
+        public string UpgradeSkill(HudState s, int skill, int amount) => NotConnected;
+
         public string EnterRegion(HudState s, int region) => _mock?.EnterRegion(s, region) ?? NotConnected;
 
         public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id) : _mock?.Players(map);

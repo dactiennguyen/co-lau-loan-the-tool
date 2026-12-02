@@ -16,18 +16,28 @@ namespace Games.UI.Screens
         readonly RectTransform _portrait;
         CharacterRig _rig;
         readonly Image _fallback;
+        readonly HudHpLag _lag = new HudHpLag();
+        CharacterRecord _subject;
+        readonly bool _exp, _mirrored;
+        readonly RectTransform _root;
 
-        public HudInfo(RectTransform parent, Action open)
+        public HudInfo(RectTransform parent, Action open, bool selected = false)
         {
-            RectTransform root = Hu.Node(parent, "Info", Spec.Root);
+            _exp = !selected;
+            _mirrored = selected ? Spec.Selected.Mirrored : Spec.CaptureMirrored;
+            float dy = selected ? Spec.Selected.NoExpShift : 0;
+            RectTransform root = _root = Hu.Node(parent, selected ? "Selected" : "Info", Spec.Root);
             Hu.Img(root, "Panel", Spec.Panel, Spec.PanelRect);
-            Hu.Img(root, "HpTrough", Spec.Trough, Spec.HpTrough);
-            _lagFill = Hu.Nine(root, "HpLag", Spec.HpLag, Spec.HpSlice, Spec.HpBar);
-            _hpFill = Hu.Nine(root, "Hp", Spec.HpFill, Spec.HpSlice, Spec.HpBar);
-            Hu.Nine(root, "ExpTrough", Spec.Trough, Spec.ExpTroughSlice, Spec.ExpTrough);
-            _expFill = Hu.Nine(root, "Exp", Spec.ExpFill, Spec.ExpSlice, Spec.ExpBar);
-            _hpText = Hu.Txt(root, "HpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.HpText, Edge.TL, Spec.BarTextOutline, Color.black);
-            _expText = Hu.Txt(root, "ExpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.ExpText, Edge.TL, Spec.BarTextOutline, Color.black);
+            Hu.Img(root, "HpTrough", Spec.Trough, Down(Spec.HpTrough, dy));
+            _lagFill = Hu.Nine(root, "HpLag", Spec.HpLag, Spec.HpSlice, Down(Spec.HpBar, dy));
+            _hpFill = Hu.Nine(root, "Hp", Spec.HpFill, Spec.HpSlice, Down(Spec.HpBar, dy));
+            if (_exp)
+            {
+                Hu.Nine(root, "ExpTrough", Spec.Trough, Spec.ExpTroughSlice, Spec.ExpTrough);
+                _expFill = Hu.Nine(root, "Exp", Spec.ExpFill, Spec.ExpSlice, Spec.ExpBar);
+            }
+            _hpText = Hu.Txt(root, "HpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Down(Spec.HpText, dy), Edge.TL, Spec.BarTextOutline, Color.black);
+            if (_exp) _expText = Hu.Txt(root, "ExpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.ExpText, Edge.TL, Spec.BarTextOutline, Color.black);
             Hu.Img(root, "PortraitBg", Spec.PortraitBg, Spec.PortraitBox);
             Image mask = UiKit.Image("Portrait", root, Color.white, UiKit.Circle);
             Hu.Put(mask.rectTransform, CircleRect());
@@ -43,8 +53,57 @@ namespace Games.UI.Screens
             _broken = Hu.Img(root, "Broken", Spec.Broken, Spec.BrokenRect);
             _broken.gameObject.SetActive(false);
 
-            Image hit = Hu.Hit(root, "Tap", Spec.Tap);
+            root.gameObject.AddComponent<HudTicks>().step = StepLag;
+            if (selected)
+            {
+                root.gameObject.AddComponent<SelectedPlace>();
+                return;
+            }
+            Image hit = Hu.Hit(root, "Tap", Spec.TapArea);
+            hit.gameObject.AddComponent<TapShape>();
             Hu.Click(hit, open);
+        }
+
+        static Rect Down(Rect r, float dy) => new Rect(r.x, r.y + dy, r.width, r.height);
+
+        public bool Visible
+        {
+            get => _root.gameObject.activeSelf;
+            set { if (_root.gameObject.activeSelf != value) _root.gameObject.SetActive(value); }
+        }
+
+        void StepLag()
+        {
+            _lag.Step();
+            ApplyLag();
+        }
+
+        void ApplyLag()
+        {
+            int shown = _lag.Shown;
+            SetWidth(_lagFill, shown);
+            _lagFill.enabled = shown > 0;
+        }
+
+        sealed class TapShape : MonoBehaviour, ICanvasRaycastFilter
+        {
+            public bool IsRaycastLocationValid(Vector2 screen, Camera cam)
+            {
+                var rt = (RectTransform)transform;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, cam, out Vector2 local)) return false;
+                Rect r = rt.rect;
+                return HudLogic.InfoTapHits(Spec.TapArea.x + (local.x - r.xMin) / HudStageSpec.Scale, Spec.TapArea.y + (r.yMax - local.y) / HudStageSpec.Scale);
+            }
+        }
+
+        sealed class SelectedPlace : MonoBehaviour
+        {
+            void LateUpdate()
+            {
+                var rt = (RectTransform)transform;
+                Vector2 p = new Vector2(HudLogic.SelectedX(Bu.StageSize().w) - Spec.X, -(Spec.Selected.Y - Spec.Y)) * HudStageSpec.Scale;
+                if (rt.anchoredPosition != p) rt.anchoredPosition = p;
+            }
         }
 
         static Rect CircleRect()
@@ -53,18 +112,26 @@ namespace Games.UI.Screens
             return new Rect(box.center.x - Spec.CircleRadius, box.center.y - Spec.CircleRadius, Spec.CircleRadius * 2, Spec.CircleRadius * 2);
         }
 
-        public void Show(CharacterRecord c, CharacterOptionSet options, HudState s)
+        public void Show(CharacterRecord c, CharacterOptionSet options, HudState s) => Show(c, options, s.Hp, s.MaxHp, s.ExpPercent, s.BrokenEquip);
+
+        public void Show(CharacterRecord c, CharacterOptionSet options, long hp, long maxHp, float expPercent, bool broken)
         {
-            _nameText.text = c != null ? Fit(_nameText, c.name, Spec.NameMaxWidth * HudStageSpec.Scale) : "";
+            _nameText.text = c != null ? Fit(_nameText, c.name, Spec.NameMaxWidth) : "";
             _levelText.text = c != null ? c.level.ToString() : "";
-            int hpWidth = BarWidth(s.Hp, s.MaxHp, (int)Spec.HpBar.width, Spec.HpBarMin);
+            int hpWidth = BarWidth(hp, maxHp, (int)Spec.HpBar.width, Spec.HpBarMin);
             SetWidth(_hpFill, hpWidth);
-            SetWidth(_lagFill, hpWidth);
-            _hpText.text = $"{s.Hp}/{s.MaxHp}";
-            int perMille = Mathf.Clamp(Mathf.FloorToInt(s.ExpPercent * Spec.PercentDigits), 0, Spec.PerMille);
-            SetWidth(_expFill, BarWidth(perMille, Spec.PerMille, (int)Spec.ExpBar.width, Spec.ExpBarMin));
-            _expText.text = Percent(s.ExpPercent);
-            _broken.gameObject.SetActive(s.BrokenEquip);
+            if (c != _subject) _lag.Reset(hpWidth);
+            else _lag.Set(hpWidth);
+            _subject = c;
+            ApplyLag();
+            _hpText.text = $"{hp}/{maxHp}";
+            if (_exp)
+            {
+                int perMille = Mathf.Clamp(Mathf.FloorToInt(expPercent * Spec.PercentDigits), 0, Spec.PerMille);
+                SetWidth(_expFill, BarWidth(perMille, Spec.PerMille, (int)Spec.ExpBar.width, Spec.ExpBarMin));
+                _expText.text = Percent(expPercent);
+            }
+            _broken.gameObject.SetActive(broken);
             ShowPortrait(c, options ?? CharacterOptionSet.Default());
         }
 
@@ -83,7 +150,7 @@ namespace Games.UI.Screens
                 _rig = new CharacterRig(_portrait, sheets, zoom);
                 var foot = new Vector2(Spec.CaptureLeft + Spec.CaptureSize / 2, Spec.CaptureTop + Spec.CaptureSize / 2) * CharacterRigSpec.SheetScale;
                 _rig.SetAnchor(foot, foot);
-                _rig.FacingRight = Spec.CaptureMirrored;
+                _rig.FacingRight = _mirrored;
                 _rig.DrawnLayers = Spec.CaptureLayers;
                 _rig.Pose(Spec.CaptureMotion, Spec.CaptureStep);
             }
@@ -109,21 +176,13 @@ namespace Games.UI.Screens
             rt.sizeDelta = new Vector2(width * HudStageSpec.Scale, rt.sizeDelta.y);
         }
 
-        static string Fit(Text label, string text, float max)
-        {
-            if (string.IsNullOrEmpty(text) || Width(label, text) <= max) return text ?? "";
-            for (int n = text.Length - 1; n > 0; n--)
-            {
-                string cut = text.Substring(0, n) + Spec.NameEllipsis;
-                if (Width(label, cut) <= max) return cut;
-            }
-            return Spec.NameEllipsis;
-        }
+        public static string Fit(Text label, string text, float max) =>
+            HudLogic.Ellipsize(text, t => Width(label, t), max, Spec.NameEllipsis);
 
-        static float Width(Text label, string text)
+        public static float Width(Text label, string text)
         {
             var settings = label.GetGenerationSettings(new Vector2(float.MaxValue, float.MaxValue));
-            return label.cachedTextGeneratorForLayout.GetPreferredWidth(text, settings) / label.pixelsPerUnit;
+            return label.cachedTextGeneratorForLayout.GetPreferredWidth(text, settings) / label.pixelsPerUnit / HudStageSpec.Scale;
         }
 
         public static string Percent(float p) => (Mathf.Floor(p * 10) / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + "%";

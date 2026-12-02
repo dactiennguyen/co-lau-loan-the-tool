@@ -28,17 +28,28 @@ namespace Games.Core.World
         public bool FacingRight = true;
         public int StateTicks;
         public long Steps;
-        public Action AfterStep;
+        public Action BeforeStep, AfterStep;
+        public int JumpBuffer { get; private set; }
 
-        public float Alpha => _ticks.Alpha;
+        public Func<float> AlphaSource;
+        public float Alpha => AlphaSource?.Invoke() ?? _ticks.Alpha;
 
-        public PlatformBody(MapLayout layout, float x, float y)
+        PlatformBody(MapLayout layout, float x, float y, MoveState state)
         {
             _layout = layout;
             _width = layout.cols * MapSpec.ClientTile;
             _height = layout.rows * MapSpec.ClientTile;
             X = PrevX = x;
             Y = PrevY = y;
+            State = state;
+            if (state == MoveState.Fall) _airV = PhysicsSpec.FallStart;
+        }
+
+        // docs/app/events/06-map-mobs.md#vào-bản-đồ-và-cú-rơi
+        public static PlatformBody Spawn(MapLayout layout, float feetX, float feetY, MoveState state) => new PlatformBody(layout, feetX, feetY, state);
+
+        public PlatformBody(MapLayout layout, float x, float y) : this(layout, x, y, MoveState.Stand)
+        {
             float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
             if (s.HasValue) Y = PrevY = s.Value;
             else
@@ -61,7 +72,8 @@ namespace Games.Core.World
             AttackElapsed = 0;
             LadderMode = LadderFrame = _leaveStep = 0;
             Climbing = false;
-            _upLatch = _upUsed = false;
+            JumpBuffer = 0;
+            _fallCount = 0;
             StateTicks = 0;
             State = MoveState.Stand;
             if (Flying) return;
@@ -83,38 +95,41 @@ namespace Games.Core.World
 
         public void Update(float seconds, int dir, int vertical, bool jump, bool upHeld)
         {
-            if (jump) _upLatch = true;
-            for (int n = _ticks.Advance(seconds); n > 0; n--)
-            {
-                Step(dir, vertical, _upLatch);
-                if (_upUsed || !upHeld) _upLatch = false;
-            }
+            Hold(dir, vertical, jump, upHeld);
+            for (int n = _ticks.Advance(seconds); n > 0; n--) Step();
         }
-
-        bool _upLatch;
-        bool _upUsed;
 
         public void Step(int dir, bool jump) => Step(dir, 0, jump);
 
         public void Step(int dir, int vertical, bool jump)
         {
+            Hold(dir, vertical, jump, jump || vertical < 0);
+            Step();
+        }
+
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        public void Step()
+        {
             MoveState before = State;
             PrevX = X;
             PrevY = Y;
-            _upUsed = false;
+            BeforeStep?.Invoke();
             LadderAnim();
             AttackAnim();
-            if (!BufferedAttack()) Physics(dir, vertical, jump);
+            if (JumpBuffer > 0) JumpBuffer--;
+            CountFall();
+            if (!BufferedAttack()) Physics(KeyDir, KeyVertical);
+            if (State != before) _fallCount = 0;
             StateTicks = State == before ? StateTicks + 1 : 0;
             Steps++;
             AfterStep?.Invoke();
         }
 
-        void Physics(int dir, int vertical, bool jump)
+        void Physics(int dir, int vertical)
         {
-            if (Flying && (Grounded || State == MoveState.Jump || State == MoveState.Fall))
+            if (Flying && (State == MoveState.Stand || State == MoveState.Run))
             {
-                Fly(dir, vertical, jump);
+                Fly(dir, vertical);
                 return;
             }
             switch (State)
@@ -123,7 +138,7 @@ namespace Games.Core.World
                 case MoveState.GrabLadder: break;
                 case MoveState.LeaveLadder: LeaveLadderTick(); break;
                 case MoveState.Attack: break;
-                default: Walk(dir, vertical, jump); break;
+                default: Walk(dir, vertical); break;
             }
         }
 

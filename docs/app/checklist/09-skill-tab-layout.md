@@ -265,3 +265,102 @@ bảng `sqfb.f`, ô 42, font và màu các dòng chi tiết). Phân xử bằng 
 14. **#34** `SW:283` luôn hiện → chỉ hiện khi đã chọn ô và cấp < `sqoo.c.length`, tính lại khi chọn ô và khi vào tab (`sqik.a(int)`, `sqik.a(sqff)`, `reset`), **không** tính lại sau gói nâng cấp (giữ nguyên tới lần chọn sau): `sqik.j` 0x2cec07c.
 15. **#35** `SW:283-294` → khi đủ điều kiện: mở hộp modal "Vui lòng chờ..." (`com.g.e.sqjk`) rồi gửi `c2s/1191 (mã, 1)`; không toast khi thành công: `sqik.a()` 0x2cedd68 → `com.f.sqa.z()` 0x24c71e0 → `sqjk.a(Stage)`, `sqnh.e(II)` gọi ở 0x2cf0c48. Gói thuộc lớp nguồn dữ liệu (`Runtime/App/IWorldDataSource.cs:22`, hiện chỉ có `Dev/MockWorldSource.cs:30`).
 16. **#36** `SW:66-70, 228-230` giữ `SkillSelected` → vào tab Kỹ năng (và mở cửa sổ mới) thì `SkillSelected = −1`, chi tiết về lời nhắc, ẩn nút: `sqca.c(I)` 0x2a2459c, `sqik.reset` 0x2cf4df4. Ràng buộc với #41: sau khi nâng cấp phải **giữ** ô đang chọn và trạng thái nút, nên `SW:293` không được gọi `OpenSelf(2)` theo đường có reset; chỉ cập nhật cấp, chi tiết và số điểm (`com.f.sqa.a(sqon[])` 0x2512e28 chỉ thay `sqin.f.L`).
+
+## Sửa (bước 4)
+
+Ngày 01/12, worktree `integ` (chưa commit). Đường dẫn tính từ `games/Assets/Games/`. Toạ độ remake theo công thức ở "Cách làm"
+(số Frida trong `t-self-skills.log` là toạ độ stage đã thu: `x_remake = X − 102`, `y_remake = 500 − (Y + h·k) − 7`).
+
+1. **#2 khung cây**: `HSS` `Skills.Tree` tính từ `Bag.PaneBatchX/Y/PaneH` và `TreeW` = 230 + 14 + 14 → (276,11; 73,32; 255,37 × 349,40).
+2. **#4 lề `panel_list`**: `Runtime/UI/Specs/HudFrameSpec.cs` `Panel.Slice` 8 → **14** (cả bốn phía). Dùng chung cho mọi cửa sổ có
+   `Panel(...)`; đã chụp trước/sau 16 cửa sổ (Hòm thư, Chợ trời Mua/Bán, Nhiệm vụ, Tự động, Bạn bè, Sứ quân, Sự kiện, BXH, Khu vực,
+   Trò chuyện, Sổ danh hiệu, Bạch Hổ, Bảo Điển, Cẩm nang, Bản thân ba tab, bảng vật phẩm): không có khung nào vỡ; góc bo của khung túi
+   và khung danh sách thư khớp ảnh máy `t-self.png`, `t-mail.png` hơn trước.
+3. **#5, #30 vùng chữ**: `HST.Text` = batch (659; 85) 284 × 300 → (550,29; 111,92; 281,11 × 296,94); ngắt dòng theo 281,11.
+4. **#6, #7 ảnh nền**: bỏ đường vàng, ô vuông, `Cols/Rows/Links/LinkW/SlotSize`. Cây nằm trong một `ScrollRect` đúng hộp `sqfb`
+   (`HST.View` = batch (396; 85) 230 × 325 → (289,97; 87,18; 227,66 × 321,69)), ảnh `skills/x1/skill_tree_bg` (`HST.TreeBg`, thêm vào
+   `Resources/HudArt.asset`) cỡ 230·k × 277·k ở đỉnh, giữa theo ngang.
+5. **#9, #10 chỗ ô**: `HST.SlotTable` = bảng `sqfb.f`, `HST.SlotRect(i)` = ((115 + fx)·k; (−fy − 42)·k) trong `View`; `SlotOnPage(i)` ra
+   x 383,00 / 292,93 / 472,09, y 90,15 / 212,89 / 282,17 / 178,24 / 248,52 / 317,80.
+6. **#11 cỡ biểu tượng**: `HST.Slot` = 42·k = 41,57.
+7. **#37 vùng chạm và kéo**: biểu tượng là vùng chạm (41,57). `SelfWindow.SkillTap` (IPointerClickHandler) bỏ chạm khi
+   `PointerEventData.dragging` hoặc `ScrollRect` cây còn vận tốc (`SkillRules.AcceptTap`); `ScrollRect` cha cũng làm Unity huỷ click
+   khi bắt đầu kéo. Không có hiệu ứng bấm trên ô.
+8. **#14 số cấp**: khi cấp ≥ 1, chelthm (đậm) 14·k trắng viền đen, căn phải-dưới trong hộp `HST.Level` = (0; 24·k; 41·k × 17·k) của ô;
+   `String.valueOf`, không dấu chấm.
+9. **#15 dấu chọn** (sửa sau xác minh 07/08/09: cắt **12** × 12 logic = 24 px của tệp 56 px, giả lập `t_bv2.py`, `HST.FocusSrc` = 12): `SelfWindow.SkillFocus` vẽ bốn góc 12·k cắt 10 × 10 từ `slot-focus`, nhảy −3·k khi (tick / 5) lẻ, vẽ sau mọi ô.
+   Ảnh `slot-focus` trong `BattleArt` là bản 56 px của ảnh 28 × 28 (`sqh.bk`), nên vùng cắt là 10 · 56 / 28 = 20 px (`HST.FocusImage`).
+   Viết riêng trong `SelfWindow.cs` (không sửa `BagDialog.cs`). **`BagDialog.FocusCorners` cắt 10 px của ảnh 56 px** (một phần tư góc
+   thật): lỗi cùng loại ở túi đồ trong trận, thuộc khu vực trận, chưa sửa.
+10. **#17 số điểm**: `"Điểm kỹ năng: " + Dots(s.SkillPoints)`. `Dots` in thẳng số < 1000 (cả số âm, `"-1000"`), từ 1000 mới nhóm bằng
+    dấu chấm (`sqaa.a(J)` 0x2618420, giả lập `t_dots.py`; sửa sau xác minh 07/08/09).
+11. **#19–#27, #29 chữ chi tiết**: `SkillRules.DetailLines` trả `DetailLine` (chữ, font, màu, khoảng thêm) theo `SkillTreeSpec.Line`;
+    `SkillRules.DetailTops` cộng khoảng thêm rồi `b() × số dòng ngắt` (22/20/17, nhân k khi vẽ). Mỗi dòng một `Text`, `lineSpacing`
+    = b·k / (cỡ · 1,16), số dòng ngắt đo bằng `TextGenerator`. "Đã đạt cấp tối đa" thay dòng "Cấp hiện tại" (`FOREST`, thêm 11), sau đó mô tả
+    và nội lực của cấp tối đa. `SkillRules.Detail` (chuỗi) giữ lại, lấy từ `DetailLines`.
+12. **#31 nút**: `HudFrameSpec.Button.Slice` (14, 14, 12, 12) → **(14, 14, 14, 14)**. Nút "Nâng cấp" và "Sắp xếp" đổi sang
+    `ui/x1/btn_blue_pressed` khi bấm (`Selectable.Transition.SpriteSwap`, `SelfWindow.Pressed`). `Button.Slice` dùng chung cho mọi nút
+    (`btn_blue`, `btn_gray`, `btn_yellow`, `btn_red`); cả 15 NinePatch nút trong `sqk.b2` đều là `NinePatch(TextureRegion, 14, 14, 14, 14)`
+    (trace `sqk.b2`: `ab`…`ad` = `btn_blue`/`_pressed`/`_disabled`, `ae`…`ag` = `btn_yellow`…, `ah`…`aj` = `btn_gray`…, `ak`…`am` = `btn_red`…,
+    `an`…`ap` = `btn_green`…; mỗi lệnh gọi `<init>(TextureRegion;IIII)` có `w5` = 14, `w6` = ô ngăn xếp ghi 14 (ví dụ 0x24286fc),
+    `w7` = 14, `[sp]` = 14, ví dụ 0x2428844 cho `ab`, 0x2429fe4 cho `ae`, 0x242b784 cho `ah`, 0x242cf24 cho `ak`).
+13. **#32 hộp nút**: `HST.Upgrade` = (706,6; 426,7; 140·k × 42·k); `HSS.Bag.SortButton` = cùng hộp (cùng widget `sqff`).
+14. **#34 hiện nút**: `SkillRules.ShowUpgrade` (đã chọn, trong cây, cấp < số cấp). `SkillTabState.Pick` tính lại khi chọn ô, `Enter` ẩn;
+    sau gói trả lời nâng cấp **không** tính lại (nút còn hiện cả khi vừa lên tối đa, tới lần chọn sau hoặc vào lại tab).
+15. **#35 hộp chờ rồi nâng cấp**: đủ điều kiện thì `SelfWindow.SkillWait` mở hộp modal (`UiModal`) "Vui lòng chờ..." ngay; khung sau gọi
+    `WorldData.Source.UpgradeSkill` (bản giả `MockSkills.Upgrade`, chưa có mạng), đóng hộp, toast chuỗi trả về nếu khác rỗng, vẽ lại
+    cây, số điểm, chi tiết. Hộp theo `sqjk()` (jadx): `Dialog(skin, "default")` = `ui/x1/window_bg` lề 30, tiêu đề ẩn, `pad(10)`, bảng
+    `pad(6)`, ô quay `sqbt` 45 × 45 (`getPrefWidth/Height` trả 45: `mov w8, 0x42340000` ở 0x374f75c và 0x374f8e4), nhãn `lb-white-18`
+    (chelthm18) màu `sqb.p` 0b1b59, căn giữa, rộng 260, cách trên 12; `sqjk.show` 0x2dae314 đặt giữa stage (`setPosition((W − w)·0,5, (H − h)·0,5)`).
+16. **#36 bỏ chọn**: mở cửa sổ Bản thân (mọi tab) và bấm sang tab Kỹ năng (khác tab đang mở) thì `SkillTabState.Enter`: bỏ chọn,
+    về lời nhắc, ẩn nút. Bấm lại tab đang mở thì thôi (`sqca.c(I)`). Sau nâng cấp không gọi lại `OpenSelf(2)`, ô vẫn chọn.
+
+Ngoài danh sách: `Tests/EditMode/SkillSelectTests.cs` sửa một dòng (ca tối đa: "Đã đạt cấp tối đa" ở dòng 3, không phải dòng cuối).
+Kịch bản mock trong `Editor/UiMock.SkillTab.cs`: `selfskill` (cấp như ảnh máy {20, 10, 2, 10, 2, 0, 14, 2, 0}, 0 điểm), `selfskill-pick`
+(ô 3), `selfskill-need` (ô 5, chưa học, có học trước), `selfskill-maxed` (ô 0), `selfskill-wait` (giữ hộp chờ), `selfskill-upgrade`;
+ô được chạm bằng `pointerClick` sau khi mở cửa sổ (đặt `SkillSelected` trước khi mở không còn tác dụng).
+
+### Còn mở sau bước 4
+
+- **Ô quay `sqbt`**: đã giải, xem [Ô quay sqbt](#ô-quay-sqbt).
+- **Cao nhãn `lb-white-18`** trong hộp chờ: libGDX lấy từ số đo font (capHeight, descent) chưa đọc; remake dùng `preferredHeight` của Unity.
+- `HudColorSpec.SkillLink`, `SkillSlot` không còn ai dùng (tệp dùng chung, để nguyên).
+
+Kiểm: EditMode 420/420 (thêm `Tests/EditMode/SkillTabFix09Tests.cs`: chỗ ô, khung/ảnh nền/vùng chữ/nút, dấu chọn, chạm sau kéo, hiện nút,
+bỏ chọn, bố cục dòng chi tiết, dấu chấm, hộp chờ rồi nâng cấp). Overlay ảnh `selfskill` lên `t-self-skills.png`: 9 ô, số cấp, ảnh nền và
+khung trùng ảnh máy, lời nhắc lệch ≤ 1 px.
+
+**Kiểm lại dấu chọn (01/12, sau báo cáo).** Ảnh `selfskill-pick` chọn ô `sqfb.f` 3 (cột trái, hàng trên, 2003 Lôi Tiễn Công cấp 10);
+góc dưới-phải của dấu chọn đè số "0" nên số cấp trông như "1" (game cũng vẽ dấu chọn sau số cấp). Ô 1 (cột giữa) cũng cấp 10 theo dữ liệu
+giả {20, 10, 2, 10, …}. Không lệch. Để chắc, phần cây tách thành `SelfWindow.SkillTreeView` (chạm ô → đặt dấu chọn và báo chỉ số cho
+chi tiết), test `Marker_and_detail_use_the_same_slot_for_every_index` chạm từng ô 0–8 của widget thật và so hộp dấu chọn, hộp ô và
+kỹ năng của chi tiết. EditMode 422/422.
+
+<a id="phán-quyết-a5-hộp-chờ"></a>
+
+## Phán quyết hộp chờ khi nâng cấp (01/12)
+
+Lượt 2 khu 05 (`verify2-01-02-03-05.md`, 05-A5) ghi "không có hộp chờ"; bước 3 khu này (dòng #35, #41) ghi có. Giả lập lại toàn đường
+nút Nâng cấp: **có hộp chờ, giữ `SkillWait`**. `sqca.w()` 0x2a26678 (tab `I` = 2) → `sqik.a()` 0x2cedd68 (r2 gọi là `sqik.a5`, cùng
+hàm) → `sqom.a` = 0 → `com.f.sqa.q().z()` 0x24c71e0 → `sqla.b().d()` → `com.g.e.sqjk.a(Stage)` 0x2db47a4 → `com.d.sqar.b(new
+sqjl(stage))` → `sqjl.run()` 0x2da86b4 → `sqjk.a("Vui lòng chờ...")` + `sqjk.show(stage)` 0x2dae314; rồi `sqnh.e(mã, 1)` 0x161f7d0
+gửi `c2s/1191`. Chi tiết và kịch bản: [05 A5](05-skill-select-logic.md#a5-phán-quyết-hộp-chờ). Dòng #35, #41 giữ nguyên.
+
+<a id="ô-quay-sqbt"></a>
+
+## Ô quay sqbt (sửa sau xác minh 07/08/09)
+
+Giả lập (`captures/evidence-fix789/sqbt.py`, `sqbtact.py`, `sqdf.py`; ra `09-spinner-*.out`):
+
+- `sqdf.a(delta, chu kỳ)` 0xa42300: `delta ≤ 0` thì bỏ qua; cộng `delta` vào `a`; `a ≥ chu kỳ` thì `a −= chu kỳ`, còn ≥ chu kỳ thì `a = 0`, trả `true` (sửa vòng 2: giữ phần dư; so 615 khung với native trùng hết, `captures/evidence-fix789b/steps-native.out`).
+- `act(float)` 0x374ec58: `super.act`, rồi nếu `c.a(delta, 0.04)` thì `d = (d + 1) % 9` (một bước mỗi lượt dù `delta` lớn).
+- `draw(Batch, float)` 0x374f92c: `sqdw.a(9212)`; tâm `(floor(x + w/2), floor(y + h/2))`; vẽ **bốn** mảnh `sqdx.a(batch, 0, bước, x, y)` của
+  tấm 9212 động tác 0 ở ô `(d + j) % 9`, `j` = 0…3, bước 0, 0, 1, 2 (sao nhỏ, nhỏ, vừa, lớn: tấm chỉ có ba bước, không phải 9 khung). Ô
+  quanh tâm. Sửa vòng 2: số cũ lệch (−1, −2) vì giả lập trả sai `sqdx.c/d`; chạy lại với tấm 9212 thật (`a13full.out`), ô theo y xuống
+  trong `WaitSpinnerSpec`: X {−13, −15, −10, 0, 9, 14, 12, 5, −6}, Y {7, −3, −12, −15, −12, −3, 7, 14, 14}; cả 36 mảnh trùng native
+  (`captures/evidence-fix789b/a13/cmp_cs.out`).
+  Không xoay ảnh. Số “9 khung, 0,04 s” của Codex đúng ở số ô và chu kỳ; “hiệu ứng 9 khung” thì sai.
+
+Unity: `Core/Art/WaitSpinner.cs` (`Advance`, `Piece`), hằng `Core/Specs/WaitSpinnerSpec.cs` (ô đổi sang y xuống); `SelfWindow.SkillWait`
+vẽ bốn `FxView` "Star i" trong nút "Spinner" 45 × 45, gốc theo neo của động tác (`FxAction.Origin`, chia 2), cập nhật mỗi khung bằng
+`GameClock.UnscaledDeltaTime`. Còn mở: `sqdx.a(Batch, IIFF)` chưa giả lập riêng (Unity dùng neo giữa và chia 2 như các tấm khác).

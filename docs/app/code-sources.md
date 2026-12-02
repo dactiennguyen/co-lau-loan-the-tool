@@ -1566,9 +1566,9 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > quay phải được lật quanh gốc, nên điểm (fx, fy) của khung lật nằm ở x = fx − 168 tính từ mép phải.
 - `public float FrameCenterX => FacingRight` (dòng 125)
   > Giữa khung trên màn so với gốc (đơn vị stage, sang phải dương). Quay trái: (84 − fx)/2; quay phải khung lật nên
-  > (fx − 84)/2. Với neo bản đồ (89, 142) / (97, 142) ra −2,5 / +6,5: tên lệch khỏi giữa hitbox như game.
+  > (fx − 84)/2. Với neo bản đồ (89, 148) / (97, 148) ra −2,5 / +6,5: tên lệch khỏi giữa hitbox như game.
 - `public float FrameTopAbove => (FacingRight ? footRight.y : footLeft.y) / 2f;` (dòng 130)
-  > Đỉnh khung cao hơn gốc bao nhiêu đơn vị stage (neo bản đồ: 142/2 = 71).
+  > Đỉnh khung cao hơn gốc bao nhiêu đơn vị stage (neo bản đồ: 148/2 = 74).
 - `public void Show(Appearance a, CharacterOptionSet options) => Show(new CharacterRecord { appearance = a }, options);` (dòng 133)
   > Nhân vật mới ở màn tạo nhân vật: chưa mặc gì, tóc và mặt theo lựa chọn.
 - `public void Show(CharacterRecord c, CharacterOptionSet options) => Show(Look(c, options),` (dòng 139)
@@ -2123,8 +2123,8 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 
 - `public sealed class AttackArt : ScriptableObject` (dòng 8)
   > Ảnh của nút chém trên bản đồ (Resources/AttackArt.asset): dấu iconfocus (com.mh.q.sqh.q, tam giác đỏ viền vàng) vẽ trên nhãn con quái đang chọn (sqlp.I; docs/app/map-entities.md#quái).
-- `public static readonly Vector2 FocusSize = new Vector2(32.5f, 23.5f);` (dòng 17)
-  > Cỡ vẽ của iconfocus (đơn vị stage): ảnh 65 × 47 là bản ×2 như các ảnh unclassified/, nên 32,5 × 23,5. Ảnh điện thoại 30/11
+- `public static readonly Vector2 FocusSize = new Vector2(32, 23);` (dòng 10; sửa sau xác minh 07/08/09: `sqj.e2` chia nguyên tệp / bậc 2 = 32 × 23, map-entities.md#cỡ-vẽ-theo-bậc-tài-nguyên)
+  > (Ghi chú cũ) Cỡ vẽ của iconfocus (đơn vị stage): ảnh 65 × 47 là bản ×2 như các ảnh unclassified/, nên 32,5 × 23,5. Ảnh điện thoại 30/11
   > (captures/atk1-2026-11-30/s11.png) đo ~67 × 45 điểm ảnh = 31 × 21 đơn vị. Bảng ảnh sqh ghi iconfocus:18x13 (cỡ bản x1, không
   > khớp ảnh đang vẽ). [Đo ảnh]
 - `public const float FocusGap = 9;` (dòng 19)
@@ -2337,12 +2337,10 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Game đặt nhân vật ở chỗ gói Map nói rồi cho rơi (M7, M24: y = 5; M15: y = 32).
 - `for (int i = 0; i < 500 && !Body.Grounded; i++) Body.Step(0, false);` (dòng 97)
   > Vào bản đồ thì đứng xuống đất ngay (không cho xem cảnh rơi lúc mở màn).
-- `public static readonly Vector2 MapAnchorLeft = new Vector2(89, 142), MapAnchorRight = new Vector2(97, 142);` (dòng 117)
-  > Neo khung nhân vật trên bản đồ, đọc trong code (sqjl.a → sqlp.a_ → sqci.a; docs/app/character-sprites.md#neo-trên-bản-đồ):
-  > góc trên-trái khung ở (m.a + d(−17 + am), m.b + 10 + ai) với hitbox 25 × 48 có góc trên-trái (m.a, m.b) = (X − 12,5,
-  > mặt đất − 48), ai = −33, am = −4 khi quay trái, +2 khi quay phải. Vậy khung ở mặt đất − 71, và cách giữa hitbox −44,5
-  > (quay trái) hoặc −35,5 (quay phải, khung lật). Tính ra điểm ảnh của khung (×2): (89, 142) và (168 − 71, 142) = (97, 142).
-  > Đáy thân (điểm ảnh 164) vì thế nằm dưới mặt đất 11 đơn vị: chân lún vào nền như trong game.
+- `public static readonly Vector2 MapAnchorLeft = new Vector2(89, 148), MapAnchorRight = new Vector2(97, 148);` (nay `MapViewSpec.Anchor`, thêm `LadderLeft/LadderRight` (83, 148) / (85, 148))
+  > Neo khung nhân vật trên bản đồ (docs/app/character-sprites.md#neo-trên-bản-đồ): góc trên-trái khung ở (m.a + d(−17 + am), m.b + 7 + ai),
+  > +7 = `sqjp.a(5)` của `sqjl.a` (0x1006260), ai = −33, am = −4 / +2 / −2 (thang). Khung ở mặt đất − 74; cách giữa hitbox −44,5 (quay trái),
+  > −35,5 (quay phải), −41,5 (thang). Sửa vòng 2 07/08/09 (trước ghi +10 → 142).
 - `public void ShowHero(CharacterRecord character, CharacterOptionSet options)` (dòng 120)
   > Nhân vật của mình: năm lớp, hiệu ứng vũ khí, tên CYAN và thẻ sứ quân (sqlp.b, docs/app/character-sprites.md#tên-và-thẻ).
 - `public void Move(float seconds, int dir, int vertical, bool jump) => Move(seconds, dir, vertical, jump, jump || vertical < 0);` (dòng 133)

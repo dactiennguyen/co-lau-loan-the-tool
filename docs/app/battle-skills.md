@@ -563,8 +563,51 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 - **Chữ dưới lưới**: tên (regular18, #0b1b59); "Tiêu hao nội lực: " + nội lực/25 + " thành nội lực" (regular16, #416cae;
   `sqol.b`, 0x1718a90); mô tả cấp hiện tại (regular16, đen). [bin-native]
 - **Chọn và dùng**: mở hộp thì chọn sẵn kỹ năng đầu. Chạm một ô khác → hiện thông tin; chạm lại ô đang chọn → dùng (`sqv.e()`,
-  0x288f99c): nếu `sqcc.v < sqon.e` thì không làm gì (không báo), không thì đóng hộp và gọi `listener.d(mã, 999999)`. Không có bước
-  xác nhận, không chọn mục tiêu, không có thời gian hồi. [bin-native]
+  0x288f99c): nếu `sqcc.v < sqon.e` thì không làm gì (không báo), không thì gọi `listener.d(mã, 999999)` **trước** rồi `f()` đóng hộp
+  (giả lập `sqv.e8`, LR 0x2890980 rồi 0x28904fc), đóng cả khi lời gọi không gửi được gì. Không có bước xác nhận, không chọn mục tiêu,
+  không có thời gian hồi. [bin-native + giả lập] Remake: `SkillDialog.Press` (gọi `use` rồi đóng, không phụ thuộc kết quả).
+- **Kiểu trận 9**: `BattleStart.Kind` (= `sqmb.g`); kiểu 9 thì nút Kỹ năng (sau cổng "Chưa tới lượt") chỉ hiện toast, không mở hộp
+  (`BattleScreen.OpenSkills`, `BattleSkillSpec.Kind`). Nguồn offline luôn để kiểu 0; gói nào mang `sqmb.g`: chưa nối mạng.
+- **Hết trận**: trạng thái 9 của `sqnc` ẩn `sqv` và `sqm` ([battle-screen](battle-screen.md#máy-trạng-thái-sqnc)). Remake:
+  `BattleController.Ended` → `BattleScreen.ClosePick` đóng hộp Kỹ năng hoặc Túi đồ (một chỗ cho cả mục 05-C14 và 03-102). Luật
+  "trạng thái 15 ẩn khi `sqmb.g == 1`" chưa làm (cần móc trạng thái 15 vào `IBattleStage`).
+
+<a id="tab-kỹ-năng-còn-mở"></a>
+
+## Tab Kỹ năng, Tự động và máy chủ giả (sửa bước 4, 01/12)
+
+Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
+
+- **Dữ liệu cây**: `Resources/SkillTree.txt` (dòng `S mã tên`, `L mã cấp mô tả`) chép từ `data/skills.json` (`s2c/30` của ba hệ):
+  ```bash
+  python3 - <<'PY'   # chạy ở gốc repo, ghi games/Assets/Games/Resources/SkillTree.txt
+  import json; d=json.load(open('data/skills.json')); out=[]
+  for e in '124':
+      for s in d['trees'][e]:
+          out.append(f"S\t{s['id']}\t{s['name']}")
+          out += [f"L\t{s['id']}\t{l['level']}\t{l['description']}" for l in s['levels']]
+  open('games/Assets/Games/Resources/SkillTree.txt','w').write('\n'.join(out)+'\n')
+  PY
+  ```
+  Điểm, cấp nhân vật, nội lực, học trước của từng cấp lấy từ bảng theo đuôi mã `SkillTreeSpec` (giống nhau ở cả ba hệ; test
+  `SkillSelectTests` so với số của `data/skills.json`). Cây hiện trong tab là cây của **hệ nhân vật**; client xin hệ nào vẫn ❓ (A9).
+- **Luật nâng cấp** `SkillRules.Check` = `sqom.a` 0x1719f30: 1 → 2 (chỉ khi chưa học) → 3 → 4 → 5, câu báo `SkillRules.Message`.
+  Đủ điều kiện thì `WorldData.Source.UpgradeSkill(s, mã)` (thay cho `c2s/1191 (mã, 1)`; bản mock `MockSkills.Upgrade` tăng cấp, trừ điểm).
+- **Chi tiết** `SkillRules.Detail` theo thứ tự [bảng chi tiết](events/12-skills-items.md#bảng-chi-tiết-kỹ-năng), thêm dòng
+  "Đã đạt cấp tối đa" (chuỗi cs[13] của `com.g.a.sqm.a2` 0x275138c) khi đã tối đa.
+- **Tự động**: dải kỹ năng = `HudState.Skills` có cấp ≥ 1; `AutoSkill` lưu mã (`AutoPlay.Settings`, một cấu hình chung như `com.mh.a.sqc`);
+  dòng chú thích `SkillRules.Note`. Tự chơi trong trận (`BattleFlow.PlayAuto`) theo `sqma.q`: kỹ năng → bình (ngưỡng + cờ đã uống
+  `sqa.j`) → đổi viên.
+
+### Còn mở
+
+| Mục | Đã thử | Hướng tiếp |
+|---|---|---|
+| Bố cục tab Kỹ năng (khung, ảnh nền, chỗ ô, số cấp, dấu chọn, chữ chi tiết, nút, hộp chờ) | | Đã sửa theo [checklist 09](checklist/09-skill-tab-layout.md#sửa-bước-4); còn mở ở đó: ô quay `sqbt` của hộp chờ |
+| Bình nào được tự uống: `sqa.a(Array)` 0x19b1ce4 đọc `sqf.p.a` (mã món) và `sqf.s` (số lượng), so với gì chưa giải (mã bị làm phẳng) | trace `sqa_a16` | Giả lập `sqa.a(Array)` với vài mã bình. Remake: cờ `BattleItem.Potion` do nguồn đặt |
+| Ai đặt lại cờ đã tự uống (`sqa.a(Z)` 0x19ac548, `sqa.a()` 0x19acdfc) | | Remake chưa đặt lại (`AutoPlayConfig.PotionTaken`) |
+| Nước đổi viên khi tự chơi: `com.mh.a.sqi` với thứ tự quân, `Z, Z` | | Remake vẫn dùng `MobAi` trọng số mặc định, chưa dùng thứ tự quân |
+| Cấp kỹ năng của người chơi trong trận (`sqon.f`, khối `s2c/22` chỉ có mã) | | Remake: `Fighter.SkillLevels`, nguồn offline lấy từ `MockSkills` |
 
 ## Tài sản
 

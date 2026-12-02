@@ -20,7 +20,7 @@ namespace Games.Core.Battle
         {
             int d = CellAt100(w, h);
             int s = ClampScale(percent);
-            return Math.Max(1, Math.Min(MaxCell(w, h, safeInset), (int)Math.Round(d * s / 100.0, MidpointRounding.AwayFromZero)));
+            return Math.Max(1, Math.Min(MaxCell(w, h, safeInset), Round(d * s / 100.0)));
         }
 
         public static int MaxScale(int w, int h, int safeInset = 0)
@@ -110,5 +110,28 @@ namespace Games.Core.Battle
         public static (int x, int y) BoardCenter(int boardX, int boardY, int u) => (boardX + G * u / 2, boardY + G * u / 2);
 
         public static int Round(double v) => (int)Math.Floor(v + 0.5);
+
+        public static float ShiftScale(int u) =>
+            Math.Max(BattleLayoutSpec.Banner.ShiftMin, Math.Min(BattleLayoutSpec.Banner.Max, u / BattleLayoutSpec.Banner.Cell));
+
+        public static float BannerFactor(int kind, int u) => BattleBanners.PopStyle(kind) ? BannerScale(u) : ShiftScale(u);
+
+        public static int HpWidth(int hp, int max)
+        {
+            if (hp <= 0 || max <= 0) return 0;
+            int w = (int)((long)BattleLayoutSpec.Side.HpW * Math.Min(hp, max) / max);
+            return Math.Max(BattleLayoutSpec.Side.HpMinW, Math.Min(BattleLayoutSpec.Side.HpW, w));
+        }
+
+        public static int SliderValue(int min, int max, float t)
+        {
+            int step = BattleLayoutSpec.SliderRound;
+            int v = Round(min + (max - min) * t);
+            v = (int)Math.Floor(v / (double)step + 0.5) * step;
+            return Math.Max(min, Math.Min(max, v));
+        }
+
+        public static int ChatWidth(int stageWidth) =>
+            Math.Max(BattleLayoutSpec.ChatBox.Min, Math.Min(BattleLayoutSpec.ChatBox.Max, stageWidth - BattleLayoutSpec.ChatBox.Trim));
     }
 }

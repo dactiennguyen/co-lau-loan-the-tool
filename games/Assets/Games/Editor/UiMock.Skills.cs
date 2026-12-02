@@ -22,7 +22,7 @@ namespace Games.EditorTools
             app.Character = new CharacterRecord { name = "NhanVat", level = 15, serverId = app.Server.id, element = 1 };
             app.Character.appearance.gender = 1;
             Vector2Int size = Size();
-            int stageWidth = Mathf.RoundToInt(Games.UI.Specs.HudStageSpec.Height * size.x / (float)size.y);
+            int stageWidth = Games.UI.StageSize.Of(size.x, size.y).w;
             BattleScreen s = BattlePoses.Open(app, BattleSeed, stageWidth);
             await Task.Delay(50);
             Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput), "input");

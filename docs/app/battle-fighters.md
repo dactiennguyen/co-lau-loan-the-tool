@@ -128,6 +128,24 @@ của kỹ năng kiếm: vùng `(0,0,95,11 | 0,54)`, `(0,11,95,19 | 0,43)`, `(0,
 (`captures/evidence-lunge/settle/o_b_int.out`). Bản cũ của mục này (động tác 1 cho vung) sai vì truyền theo thứ tự gọi (sửa 02/12,
 checklist 12). Test `FighterRigTests` chạy từng tick và xác nhận rig vẽ đủ 4 khung khi vung.
 
+### Thú cưng trong trận (`com.mh.z.sqc`)
+
+Giả lập 01/12 (scratchpad `fix08b/emu/zca2.py`, `sqi.py`), chạy thật `z.sqc.a(II)` 0x2073668, `z.sqc.a()` 0x2074cbc và `z.sqi.a(sqj, sqp, Z)`
+0x209dec0 với `sqp` = null, `sqjp.a()` = đúng (bậc 2) [bin-native, giả lập]:
+
+- **Dựng** khi `com.mh.z.sqq.a(sqcc.au)` (mã thú): `new z.sqc(mã, idChủ, bên == 1, cánh)` (jadx): `sqj.g` = quay trái = `bên == 1`, `sqj.e` = chủ
+  có cánh, `sqj.d = 0` (đứng), tốc độ `sqjp.a(4)`, tầm `536870911` (không bao giờ dịch chuyển vì xa).
+- **Đặt** chỉ ở `sqeb.a_(x, y)` 0xb4fb90: `P.a(x + G.w/2, y)` (giữa hộp, chân). Cú lao đổi `G` trong `sqeb.a1` mà không gọi `a_(II)` nên
+  thú không theo.
+- **Vị trí** (chủ (300, 400)): thú đi x = 300 ∓ 48 (chủ có cánh ∓ 96), y = 400; thú bay x = 300 ∓ 75 (có cánh ∓ 108), y = 380 (chân − 20).
+  Sau lưng chủ: bên 0 lùi sang trái. Đứng yên mọi tick (dx = 0 vì chủ không đổi).
+- **Mỗi tick** `z.sqd.a(động tác 0, yên = 1, đứngĐất = !thú bay)`; hướng = `sqj.g`. Không dò đất (`sqp` = null).
+- **Vẽ** trong `sqeb.a_13`: bóng → thú → nhân vật, cùng ma trận phóng của `sqll.a11` như bóng.
+
+Remake: `Core/Battle/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
+`FighterView` dựng `PetView` của bản đồ trong nút "Pet" giữa "Shadow" và "Body", phóng `k` quanh chân như bóng. Thú trên bản đồ giữ nguyên.
+Chạy `PetFollow.Step` với bản đồ null không dùng được: hàm đó coi chủ là "trên không" (đất = MaxValue) nên lệch với binary.
+
 ## Lớp và dữ liệu
 
 ### `com.mh.sqa` (cha chung)
@@ -688,7 +706,6 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, r
 | Nghĩa `flags[2]` = 3 (vết chém `sqee` trước khi lao) và đòn `sqnc.w69` "attack reverse" (`n = 14`, thanh 4 tick) | `sqnc.a8`, `w69` 0x156b884…0x156bc80 | Đếm `flags[2]` trong `captures/**/*.jsonl` |
 | `sqnc.d39` gọi `reset()` hai bên lúc nào | 0x151e9e8, 0x151eb08 | Đọc `d39` quanh các địa chỉ đó |
 | Nhân vật có động tác thắng không | Không thấy `b(n)` nào ngoài 0–8 trong các hàm đã đọc | Frida `sqeb.b(I)` lúc hết trận |
-| Thú cưng theo vào trận (`sqeb.P = new com.mh.z.sqc(mã, long, z, z)` khi `com.mh.z.sqq.a(sqcc.au)` đúng; đặt `P.a(x + G.w/2, y)` trong `a_12`, tick `P.a()`, vẽ trước `G`) | jadx hàm dựng `z.sqc` (dựng `sqj` riêng, `sqj.h = sqjp.a(4)`, `i = j = 536870911`); các hàm native `a()`, `a(II)`, `a(sql, II)` chưa đọc nên chưa biết động tác, hướng, neo, có theo khi lao không | Đọc/giả lập ba hàm native của `z.sqc`; remake chưa dựng thú trong trận (checklist 04 E3) |
 | Cờ `jr` khi kỹ năng kiếm cho người dùng lao (`sqll.a34` truyền `jr.a, jr.e, jr.f, jr.g, jr.h` còn lại từ gói trước) | remake truyền 0 (không trượt, không đỡ, không nộ). Đã biết (01/12): `sqnc.a8` ghi cả bốn cờ ở mọi gói đòn (`a(Z)` 0x14c0c8c…, `g` 0x14c1b94…, `a` 0x14c2aa8…, `h` 0x14c39ac…); `sqll.a34` xoá `e`, `f` sau mỗi đòn; giá trị đầu trong jadx `sqjr`: `h = true`, còn lại `false`. Vậy remake chỉ đúng khi đòn trước có `flags[2]` ∉ {2, 3, 4}; còn thiếu: có ai khác ghi `sqjr.a/g/h` giữa hai lần không | Tìm mọi `SetBooleanField` lên `sqjr.a/g/h` (sqll, sqtg, sqma, sqmx, sqmb), rồi lưu cờ đòn trước trong remake |
 | Ai ghi `sqfr.w` (âm lượng chung, clinit = 80) và cờ bật/tắt âm, `sound_effects` | chỉ thấy clinit `sqfr` (`captures/evidence-lunge2/rea/r_sqfr.out`) | Tìm `SetStaticIntField` lên `sqfr.w` (màn Cài đặt `com.g.e.sqfr`); remake giữ `SoundSpec.Master = 80` |
 | `sqeb.b(n)` xoá `i` ở trạng thái 4, 6, 8 | đã giả lập 0, 1, 2, 3, 5, 7 (`r_b.out`) | Chạy `r_b.py` với 4, 6, 8 |

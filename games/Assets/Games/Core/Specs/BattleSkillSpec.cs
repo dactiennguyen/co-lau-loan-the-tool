@@ -48,15 +48,15 @@ namespace Games.Core.Specs
             public const string Title = "Kỹ năng";
             public const int PaneW = 300, PaneH = 222;
             public const string Focus = "slot-focus", IconPrefix = "skill", GreySuffix = "grey";
+            public const int DescFont = 16;
+            public const uint DescColor = 0x000000;
         }
 
-        // docs/app/events/05-battle.md#s2c-20
-        public static class Offline
+        // docs/app/checklist/05-skill-select-logic.md#c-trong-trận-nút-và-hộp-kỹ-năng-hành-vi
+        public static class Kind
         {
-            public const int PlayerDamage = 62, MobDamage = 29;
-            public const int Blocks = 2, Block = 2;
-            public const int RandomMin = 1, RandomMax = 3;
-            public const int FireMin = 5, FireMax = 7;
+            public const int NoSkills = 9;
+            public const string NoSkillsText = "Kiểu quyết đấu: Không chơi Tuyệt Chiêu";
         }
 
         // docs/app/battle-skills.md#còn-mở

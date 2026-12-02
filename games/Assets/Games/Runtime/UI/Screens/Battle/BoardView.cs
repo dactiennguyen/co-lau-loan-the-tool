@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Specs;
@@ -16,13 +17,17 @@ namespace Games.UI.Screens
         const int Cell = BattleBoardSpec.Cell;
 
         readonly RectTransform _root, _grid, _pieces, _checker;
-        readonly Image _frame, _frameRed;
+        readonly Image _frame, _frameRed, _flash, _flashRed;
+        readonly BoardFlash _flashTimer = new BoardFlash();
+        readonly RawImage _hintImage;
+        readonly FxFrame _hintFrame;
+        readonly bool _hintReady;
         readonly PieceView[] _cells = new PieceView[N * N];
         readonly List<PieceView> _all = new List<PieceView>();
-        readonly SheetView _cursor, _arrow, _hint, _cursorTheirs, _arrowTheirs;
-        readonly RectTransform _arrowPivot, _hintPivot;
+        readonly SheetView _cursor, _arrow, _cursorTheirs, _arrowTheirs;
+        readonly RectTransform _arrowPivot;
         readonly BoardInput _input;
-        int _cursorSide, _cursorX, _cursorY, _glideX, _glideY, _cursorTick, _hintTick;
+        int _cursorSide, _cursorX, _cursorY, _glideX, _glideY, _cursorTick, _hintTick, _lastCell = BattleBoardSpec.Cursor.StartCell;
         bool _cursorOn, _gliding, _arrowOn;
         int _hintDir;
         Move _hintMove;
@@ -48,6 +53,10 @@ namespace Games.UI.Screens
             _frame = Bu.Nine(parent, "Frame", BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
             _frameRed = Bu.Nine(parent, "Frame Red", BattleViewSpec.BoardFrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
             _frameRed.gameObject.SetActive(false);
+            _flash = Bu.Nine(parent, "Frame Flash", BattleBoardSpec.Flash.Frame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _flashRed = Bu.Nine(parent, "Frame Red Flash", BattleBoardSpec.Flash.FrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _flash.gameObject.SetActive(false);
+            _flashRed.gameObject.SetActive(false);
             _root = Bu.Node(parent, "Board");
             _root.gameObject.AddComponent<RectMask2D>();
             Image hit = UiKit.Image("Hit", _root, new Color(0, 0, 0, 0));
@@ -62,11 +71,23 @@ namespace Games.UI.Screens
             _arrow = new SheetView(_arrowPivot, "Arrow", BattleViewSpec.ArrowMine, BattleViewSpec.SheetDivisor);
             _cursorTheirs = new SheetView(_grid, "Cursor Theirs", BattleViewSpec.CursorSheetTheirs, BattleViewSpec.SheetDivisor);
             _arrowTheirs = new SheetView(_arrowPivot, "Arrow Theirs", BattleViewSpec.ArrowTheirs, BattleViewSpec.SheetDivisor);
-            _hintPivot = Bu.Node(_grid, "HintPivot");
-            _hint = new SheetView(_hintPivot, "Hint", BattleViewSpec.ArrowMine, BattleViewSpec.SheetDivisor);
+            _hintImage = UiKit.Node("Hint", _grid).gameObject.AddComponent<RawImage>();
+            _hintImage.raycastTarget = false;
+            _hintImage.rectTransform.anchorMin = _hintImage.rectTransform.anchorMax = _hintImage.rectTransform.pivot = new Vector2(0, 1);
+            FxSheet hintSheet = Bu.Art != null ? Bu.Art.Fx(BattleViewSpec.ArrowMine) : null;
+            FxAction hintAction = hintSheet?.Action(0);
+            Texture2D hintTex = Bu.Art != null ? Bu.Art.Picture(BattleViewSpec.ArrowMine) : null;
+            if (hintAction != null && hintAction.Steps.Length > 0 && hintAction.Steps[0].Length > 0 && hintTex != null)
+            {
+                _hintFrame = hintSheet.Frames[hintAction.Steps[0][0].Frame];
+                _hintReady = true;
+                _hintImage.texture = hintTex;
+                _hintImage.uvRect = new Rect(_hintFrame.X / (float)hintTex.width, 1 - (_hintFrame.Y + _hintFrame.Height) / (float)hintTex.height,
+                    _hintFrame.Width / (float)hintTex.width, _hintFrame.Height / (float)hintTex.height);
+            }
+            _hintImage.gameObject.SetActive(false);
             _cursor.Hide();
             _arrow.Hide();
-            _hint.Hide();
             _cursorTheirs.Hide();
             _arrowTheirs.Hide();
             Layout(x, y, u, pad);
@@ -80,6 +101,8 @@ namespace Games.UI.Screens
             float side = N * u;
             Bu.Box(_frame.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
             Bu.Box(_frameRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            Bu.Box(_flash.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            Bu.Box(_flashRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
             Bu.Box(_root, x, y, side, side);
             _grid.localScale = new Vector3(Zoom, Zoom, 1);
             Bu.At(_checker, x, y);
@@ -209,11 +232,19 @@ namespace Games.UI.Screens
             _arrowOn = false;
             _cursorX = _glideX = PieceMotion.CellX(cell % N);
             _cursorY = _glideY = PieceMotion.CellY(cell / N);
+            _lastCell = cell;
         }
 
-        public void Glide(int side, int from, int to)
+        public int LastCell => _lastCell;
+
+        public void MobTurn() => CursorAt(1, _lastCell);
+
+        public void Flash(int side) => _flashTimer.Restart(side);
+
+        public void Glide(int side, int to)
         {
-            if (!_cursorOn) CursorAt(side, from);
+            if (!_cursorOn) CursorAt(side, _lastCell);
+            _lastCell = to;
             _cursorSide = side;
             _gliding = true;
             _arrowOn = false;
@@ -232,18 +263,20 @@ namespace Games.UI.Screens
         {
             _hintMove = m;
             _hintOn = true;
-            _hintTick = 0;
         }
 
         public void HideHint() => _hintOn = false;
+
+        internal int HintPhase => _hintTick;
 
         static int Direction(Move m) => m.C2 > m.C1 ? 0 : m.C2 < m.C1 ? 2 : m.R2 > m.R1 ? 1 : 3;
 
         public void Step()
         {
             foreach (PieceView p in _all) p.Motion.Step();
+            _flashTimer.Step();
             _cursorTick = (_cursorTick + 1) % BattleBoardSpec.Cursor.Loop;
-            _hintTick = (_hintTick + 1) % BattleBoardSpec.Cursor.HintCycle;
+            if (_hintOn) _hintTick = (_hintTick + 1) % BattleBoardSpec.Cursor.HintCycle;
             if (_gliding)
             {
                 _cursorX = GlideStep(_cursorX, _glideX);
@@ -252,7 +285,7 @@ namespace Games.UI.Screens
             }
         }
 
-        static int GlideStep(int a, int b)
+        internal static int GlideStep(int a, int b)
         {
             int d = Math.Abs(b - a);
             if (d == 0) return a;
@@ -263,8 +296,13 @@ namespace Games.UI.Screens
         public void Present(float alpha)
         {
             foreach (PieceView p in _all) p.Present(alpha);
-            _frameRed.gameObject.SetActive(_cursorSide != 0);
-            _frame.gameObject.SetActive(_cursorSide == 0);
+            float flash = _flashTimer.Alpha;
+            _frameRed.gameObject.SetActive(_cursorSide != 0 && flash < 1);
+            _frame.gameObject.SetActive(_cursorSide == 0 && flash < 1);
+            Image glow = _cursorSide == 0 ? _flash : _flashRed;
+            (_cursorSide == 0 ? _flashRed : _flash).gameObject.SetActive(false);
+            glow.gameObject.SetActive(flash > 0);
+            glow.color = new Color(1, 1, 1, flash);
             SheetView cursor = _cursorSide == 0 ? _cursor : _cursorTheirs, arrow = _cursorSide == 0 ? _arrow : _arrowTheirs;
             (_cursorSide == 0 ? _cursorTheirs : _cursor).Hide();
             (_cursorSide == 0 ? _arrowTheirs : _arrow).Hide();
@@ -272,12 +310,25 @@ namespace Games.UI.Screens
             else cursor.Hide();
             if (_cursorOn && _arrowOn) PlaceArrow(_arrowPivot, arrow, _cursorX, _cursorY, _hintDir, _cursorTick);
             else arrow.Hide();
-            if (_hintOn)
+            if (_hintOn && _hintReady)
             {
                 int from = _hintMove.From(N);
-                PlaceArrow(_hintPivot, _hint, PieceMotion.CellX(from % N), PieceMotion.CellY(from / N), Direction(_hintMove), _hintTick);
+                PlaceHint(PieceMotion.CellX(from % N), PieceMotion.CellY(from / N), Direction(_hintMove), _hintTick);
             }
-            else _hint.Hide();
+            else _hintImage.gameObject.SetActive(false);
+        }
+
+        void PlaceHint(int x, int y, int dir, int tick)
+        {
+            int nudge = tick < BattleBoardSpec.Cursor.HintSwitch ? BattleBoardSpec.Cursor.HintNear : BattleBoardSpec.Cursor.HintFar;
+            float w = _hintFrame.Width / (float)BattleViewSpec.SheetDivisor, h = _hintFrame.Height / (float)BattleViewSpec.SheetDivisor;
+            (float px, float py, float angle) = DrawRegion.Place(x + BattleBoardSpec.Cursor.HintDx[dir] * nudge, y + BattleBoardSpec.Cursor.HintDy[dir] * nudge, w, h,
+                BattleBoardSpec.Cursor.HintTransform[dir], BattleBoardSpec.Cursor.HintAnchor[dir]);
+            RectTransform rt = _hintImage.rectTransform;
+            rt.sizeDelta = new Vector2(w, h) * Bu.S;
+            rt.anchoredPosition = new Vector2(px, -py) * Bu.S;
+            rt.localEulerAngles = new Vector3(0, 0, angle);
+            _hintImage.gameObject.SetActive(true);
         }
 
         static readonly float[] Angles = { 0, -90, 180, 90 };
@@ -316,13 +367,18 @@ namespace Games.UI.Screens
         internal void Drag(int cell)
         {
             if (Selected < 0 || cell < 0 || cell == Selected || CanTouch == null || !CanTouch()) return;
-            int dr = cell / N - Selected / N, dc = cell % N - Selected % N;
-            int r2 = Selected / N, c2 = Selected % N;
-            if (Math.Abs(dc) >= Math.Abs(dr)) c2 += Math.Sign(dc);
-            else r2 += Math.Sign(dr);
-            Move m = new Move(Selected / N, Selected % N, r2, c2);
+            Move m = DragMove(Selected, cell);
             Deselect();
             Swiped?.Invoke(m);
+        }
+
+        internal static Move DragMove(int from, int to)
+        {
+            int dr = to / N - from / N, dc = to % N - from % N;
+            int r2 = from / N, c2 = from % N;
+            if (Math.Abs(dr) > Math.Abs(dc)) r2 += Math.Sign(dr);
+            else c2 += Math.Sign(dc);
+            return new Move(from / N, from % N, r2, c2);
         }
 
         static bool Adjacent(int a, int b) => Math.Abs(a / N - b / N) + Math.Abs(a % N - b % N) == 1;

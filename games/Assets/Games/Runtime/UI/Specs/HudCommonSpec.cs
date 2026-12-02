@@ -5,6 +5,8 @@ namespace Games.UI.Specs
     // docs/app/hud-windows.md#khung-chung-nhóm-a
     public static class HudCommonSpec
     {
+        public const long GroupFrom = 1000;
+
         public static class Button
         {
             public const string Prefix = "ui/x1/btn_";

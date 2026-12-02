@@ -13,13 +13,14 @@ namespace Games.UI.Screens
         readonly IBattleSource _source;
         readonly BattleStage _view;
         readonly System.Random _rng;
-        int _mobCell = -1;
         int _clockStart = -1;
         bool _left;
 
         public readonly BattleFlow Flow;
         public event Action Left;
+        public event Action Ended, DialogsHidden;
         public bool Finished { get; private set; }
+        public BattleReward Reward { get; private set; }
 
         public BattleController(BattleStart start, IBattleSource source, BattleStage view, System.Random rng)
         {
@@ -28,6 +29,7 @@ namespace Games.UI.Screens
             _view = view;
             _rng = rng;
             Flow = new BattleFlow(this, start, rng);
+            Flow.Entered += OnEntered;
             view.Board.Swiped += m => Flow.TryMove(m);
             view.Board.CanTouch = () => Flow.AcceptsInput;
             if (source != null)
@@ -38,6 +40,11 @@ namespace Games.UI.Screens
         }
 
         public BattleStart Start => _start;
+
+        void OnEntered(int state)
+        {
+            if (state == BattleFlow.Idle || state == BattleFlow.End) DialogsHidden?.Invoke();
+        }
 
         void OnTurn(bool mine) => Flow.OnTurn(mine);
 
@@ -51,6 +58,7 @@ namespace Games.UI.Screens
                 _flag[r.Side] = r.ColorFlag;
                 _view.MoveFlag = r.ColorFlag;
             }
+            if (r != null && r.End) Reward = r.Reward;
             Flow.OnResult(r);
         }
 
@@ -73,7 +81,7 @@ namespace Games.UI.Screens
             _source?.Tick();
             Flow.Tick();
             _view.Step();
-            if (_clockStart >= 0) _view.Clock.Run(Flow.TurnLeftMs);
+            if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
         }
 
         public void Present(float alpha)
@@ -88,6 +96,8 @@ namespace Games.UI.Screens
         public bool HasLeft => _left;
 
         public void SetAuto(bool on) => Flow.SetAuto(on);
+
+        public void StopAutoThisBattle() => Flow.StopAutoThisBattle();
 
         public bool Cast(int skill) => Flow.TryCast(skill);
 
@@ -138,14 +148,16 @@ namespace Games.UI.Screens
 
         public void ShowTurn(int side, bool changed)
         {
-            _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
+            if (BattleFlow.TurnBanner(changed, Flow.Kind)) _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
             if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
+            _view.Board.Flash(side);
+            if (side == 1) _view.Board.MobTurn();
         }
 
         public void ClockStarted(int startTick, int turnMs)
         {
             _clockStart = startTick;
-            _view.Clock.Run(Flow.TurnLeftMs);
+            _view.Clock.Run(Flow.TurnRemainingMs);
         }
 
         public void ClockStopped()
@@ -200,6 +212,7 @@ namespace Games.UI.Screens
         public void ShowEnd(bool won)
         {
             Finished = true;
+            Ended?.Invoke();
             _view.End.Show(won);
         }
 
@@ -213,17 +226,15 @@ namespace Games.UI.Screens
             Left?.Invoke();
         }
 
-        public void MobGlide(Move move)
-        {
-            int from = move.From(BattleBoardSpec.Grid);
-            if (_mobCell < 0) _mobCell = from;
-            _view.Board.Glide(1, _mobCell, from);
-            _mobCell = from;
-        }
+        public void MobGlide(Move move) => _view.Board.Glide(1, move.From(BattleBoardSpec.Grid));
 
         public void MobCursor(Move move) => _view.Board.Point(1, move);
 
-        public void Waiting(bool on) { }
+        public void Waiting(bool on)
+        {
+            if (on) _view.Notice.Show(BattleBannerSpec.Waiting);
+            else if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
+        }
 
         public void Sound(string key) => Bu.Play(key);
 

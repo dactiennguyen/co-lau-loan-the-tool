@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Match3;
@@ -14,14 +15,22 @@ namespace Games.Core.Battle
         public int Element = -1;
         public int Iq;
         public int[] Skills = new int[0];
+        public int[] SkillLevels = new int[0];
         public CharacterRecord Look;
 
         public bool PowerFull => PowerMax > 0 && Power >= PowerMax;
+
+        public int SkillLevel(int id)
+        {
+            int i = Array.IndexOf(Skills, id);
+            return i >= 0 && i < SkillLevels.Length ? SkillLevels[i] : 0;
+        }
 
         public Fighter Clone()
         {
             var f = (Fighter)MemberwiseClone();
             f.Skills = (int[])Skills.Clone();
+            f.SkillLevels = (int[])SkillLevels.Clone();
             return f;
         }
     }
@@ -41,6 +50,7 @@ namespace Games.Core.Battle
     public sealed class BattleItem
     {
         public int Slot, ItemId, Quantity;
+        public bool Potion;
     }
 
     public sealed class BattleStart
@@ -52,6 +62,7 @@ namespace Games.Core.Battle
         public int TurnSeconds;
         public bool PlayerFirst = true;
         public bool AutoFight;
+        public int Kind;
 
         public Fighter Side(int side) => side == 0 ? Player : Opponent;
     }
@@ -88,5 +99,6 @@ namespace Games.Core.Battle
         public bool ExtraTurn;
         public bool End;
         public bool Won;
+        public BattleReward Reward;
     }
 }

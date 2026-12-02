@@ -17,6 +17,11 @@ namespace Games.UI.Screens
         public int[] ZoneStatus = new int[0];
 
         public bool MailDot, WelfareDot;
+        public bool QuickRowFull;
+        public bool ZoneArrow = true;
+        public bool SpecialScene;
+        public int[] NoZoneMaps;
+        public bool PathFinding;
         public bool BrokenEquip;
 
         public long Xu, XuLock, Luong;

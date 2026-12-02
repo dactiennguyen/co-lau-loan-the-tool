@@ -13,12 +13,17 @@ namespace Games.UI.Specs
         {
             public const int MaxPerUpdate = 2;
             public const float MobSpeedScale = 0.75f;
-            public const int MobPhase = 7;
         }
 
         public static class Npc
         {
             public const int BoxWidth = 94, BoxHeight = 138;
+        }
+
+        // docs/app/map-entities.md#cổng-biển-sqfu-loại-0-và-vòng-xoáy-sqij-loại-1
+        public static class Vortex
+        {
+            public const int BoxWidth = 82, BoxHeight = 82;
         }
 
         public static class Gate

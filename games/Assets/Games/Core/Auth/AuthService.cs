@@ -31,6 +31,7 @@ namespace Games.Core.Auth
         public bool hideHat;
         public int weaponLevel, weaponElement;
         public int wing, aura, pet;
+        public bool flies;
         public Games.Core.Art.ClanTag clan;
 
         public CharacterRecord Clone()

@@ -121,6 +121,20 @@ namespace Games.Core.Specs
     public static class PlayerTrackSpec
     {
         public const long DelayMs = 200;
+
+        // docs/app/map-players.md#toạ-độ-client
+        public static class Client
+        {
+            public const int Num = 3, Add = 1, Den = 2;
+        }
         public const int Stand = 0, Run = 1, Ladder = 2, Slash = 4, Jump = 5, Fall = 6, Land = 7, LadderMove = 8;
+
+        // docs/app/map-players.md#chỉnh-thời-điểm
+        public static class Retime
+        {
+            public const long MaxGap = 180, Step = 120, Clamp = 60, Divisor = 10, StandGap = 40;
+            public const long QueueLeadShort = 40, QueueLeadLong = 120;
+            public const int QueueLeadShortStates = 0x95, QueueLeadStateBits = 31;
+        }
     }
 }

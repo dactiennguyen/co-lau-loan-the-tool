@@ -60,7 +60,7 @@ namespace Games.UI.Screens
         {
             public readonly List<SheetView> Views = new List<SheetView>();
             public float X, Y;
-            public int Age;
+            public int Age, Combo;
         }
 
         readonly RectTransform _root, _numbers;
@@ -99,8 +99,8 @@ namespace Games.UI.Screens
             Floating f = _damage[side] ??= new Floating { View = new NumberView(_numbers, "Damage " + side) };
             f.Text = text;
             f.Row = row;
-            f.X = (int)Math.Round(centerX);
-            f.Y = (int)Math.Round(top);
+            f.X = BattleGeometry.Round(centerX);
+            f.Y = BattleGeometry.Round(top);
             f.Age = 0;
             f.Life = BattleNumberSpec.Life;
             f.Rises = true;
@@ -112,11 +112,11 @@ namespace Games.UI.Screens
             _combo ??= new Floating { View = new NumberView(_root, "Combo") };
             _combo.Text = "x" + n;
             _combo.Row = BattleNumberSpec.RowCream;
-            _combo.X = (int)Math.Round(x);
-            _combo.Y = (int)Math.Round(y - BattleNumberSpec.GlyphH / 2f);
+            _combo.X = BattleGeometry.Round(x);
+            _combo.Y = BattleGeometry.Round(y - BattleNumberSpec.GlyphH / 2f);
             _combo.Age = 0;
             _combo.Life = BattleParticleSpec.ComboLife;
-            var s = new Stars { X = x, Y = y };
+            var s = new Stars { X = x, Y = y, Combo = n };
             for (int i = 0; i < BattleParticleSpec.Stars; i++)
                 s.Views.Add(new SheetView(_root, "Star", BattleParticleSpec.StarSheet, BattleViewSpec.SmallSheetDivisor));
             _stars.Add(s);
@@ -202,7 +202,7 @@ namespace Games.UI.Screens
             for (int i = _stars.Count - 1; i >= 0; i--)
             {
                 Stars s = _stars[i];
-                if (++s.Age >= BattleParticleSpec.ComboLife)
+                if (!ComboStars.Alive(++s.Age, s.Combo))
                 {
                     foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
                     _stars.RemoveAt(i);
@@ -235,7 +235,7 @@ namespace Games.UI.Screens
             }
             foreach (Stars s in _stars)
             {
-                float r = BattleParticleSpec.StarSpread * s.Age / (float)BattleParticleSpec.ComboLife;
+                float r = ComboStars.Radius(s.Age);
                 for (int k = 0; k < s.Views.Count; k++)
                 {
                     double a = k * BattleParticleSpec.StarStep * Math.PI / 180;

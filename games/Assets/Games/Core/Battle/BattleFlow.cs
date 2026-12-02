@@ -42,6 +42,7 @@ namespace Games.Core.Battle
         public const string SoundFill = "board_fill", SoundFail = "board_swap_fail", SoundTurn = "board_turn", SoundSwap = "board_swap";
 
         readonly IBattleStage _stage;
+        readonly BattleStart _start;
         readonly Random _rng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
         readonly int _turnMs;
@@ -52,21 +53,24 @@ namespace Games.Core.Battle
         int _wave;
         int? _pendingTurn;
         int _bannerSide = -1;
-        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast;
+        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn;
         int _turnStart;
 
         public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null)
         {
             _stage = stage;
+            _start = start;
             _rng = rng ?? new Random();
             _board = new Board(start.Board);
             _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleClockSpec.SecondMs;
             Side = start.PlayerFirst ? 0 : 1;
-            _pendingTurn = Side;
+            Kind = start.Kind;
             State = Gone;
         }
 
+        public event Action<int> Entered;
         public int State { get; private set; }
+        public int Kind { get; }
         public int Wait { get; private set; }
         public int Side { get; private set; }
         public int Now { get; private set; }
@@ -74,18 +78,22 @@ namespace Games.Core.Battle
         public int AutoDelay { get; private set; }
         public int Pause { get; private set; }
         public bool Auto { get; private set; }
+        public bool AutoStopped { get; private set; }
+        public bool AutoActive => Auto && !AutoStopped;
         public bool Ended { get; private set; }
         public bool Won { get; private set; }
         public Board Board => _board;
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
-        public int TurnLeftMs => Math.Max(0, _turnMs - TurnElapsedMs);
+        public int TurnRemainingMs => _turnMs - TurnElapsedMs;
         public bool AcceptsInput => State == Input && Side == 0 && !Ended;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
 
         public void Begin()
         {
+            AutoPlay.Clear();
+            AutoStopped = false;
             if (BattleFlowSpec.Open.OpenWithFill) Change(Fill);
             else Change(Idle);
         }
@@ -93,13 +101,28 @@ namespace Games.Core.Battle
         public void SetAuto(bool on)
         {
             Auto = on;
-            AutoDelay = on && AcceptsInput ? BattleFlowSpec.Open.AutoDelay : 0;
+            AutoDelay = AutoActive && AcceptsInput ? BattleFlowSpec.Open.AutoDelay : 0;
+        }
+
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public void StopAutoThisBattle()
+        {
+            AutoStopped = true;
+            AutoDelay = 0;
         }
 
         public void OnTurn(bool playerTurn)
         {
             if (Ended) return;
             _pendingTurn = playerTurn ? 0 : 1;
+            _firstTurn = !_turnKnown;
+            _turnKnown = true;
+            MobDelay = 0;
+            if (_waiting)
+            {
+                _waiting = false;
+                _stage.Waiting(false);
+            }
             if (State == Input && _active == null && _pendingMob == null) TakeTurn();
         }
 
@@ -177,15 +200,15 @@ namespace Games.Core.Battle
             switch (State)
             {
                 case Fill:
+                    if (!_turnKnown)
+                    {
+                        _waiting = true;
+                        _stage.Waiting(true);
+                    }
                     Change(Idle);
                     break;
                 case Swap:
-                    if (_awaiting && _active == null)
-                    {
-                        _stage.Waiting(true);
-                        return;
-                    }
-                    _stage.Waiting(false);
+                    if (_awaiting && _active == null) return;
                     _awaiting = false;
                     if (_active != null)
                     {
@@ -307,8 +330,11 @@ namespace Games.Core.Battle
             _turnOpen = true;
             _hinted = false;
             _turnStart = Now;
-            if (side == 1) MobDelay = BattleFlowSpec.Mob.RequestDelay;
             Change(Turn);
+            if (side != 1) return;
+            if (_firstTurn) MobDelay = BattleFlowSpec.Mob.RequestDelay;
+            else _stage.RequestMobMove();
+            _firstTurn = false;
         }
 
         void BeginMobMove()
@@ -332,6 +358,23 @@ namespace Games.Core.Battle
 
         void PlayAuto()
         {
+            AutoPlayConfig cfg = AutoPlay.Settings;
+            Fighter me = _start.Player;
+            int skill = AutoPlay.SkillToUse(me, cfg.Skill);
+            if (skill >= 0)
+            {
+                TryCast(skill);
+                return;
+            }
+            if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
+            {
+                int slot = AutoPlay.PotionSlot(_start.Items);
+                if (slot >= 0)
+                {
+                    cfg.PotionTaken = true;
+                    if (TryItem(slot)) return;
+                }
+            }
             var w = new MobAiWeights();
             Move? m = MobAi.Choose(_board, w, _rng);
             if (m.HasValue) TryMove(m.Value);
@@ -421,12 +464,12 @@ namespace Games.Core.Battle
                     if (changed) _stage.Sound(SoundTurn);
                     _bannerSide = Side;
                     _stage.ShowTurn(Side, changed);
-                    Wait = Side == 1 ? BattleFlowSpec.TurnWaitMob : BattleFlowSpec.TurnWaitPlayer;
+                    Wait = TurnWait(Side, changed);
                     break;
                 case Input:
                     _stage.ClockStarted(_turnStart, _turnMs);
-                    if (Auto && Side == 0 && !keep) AutoDelay = BattleFlowSpec.Open.AutoDelay;
-                    if (Auto && Side == 0 && keep) AutoDelay = 1;
+                    if (AutoActive && Side == 0 && !keep) AutoDelay = BattleFlowSpec.Open.AutoDelay;
+                    if (AutoActive && Side == 0 && keep) AutoDelay = 1;
                     break;
                 case End:
                     _stage.ShowEnd(Won);
@@ -449,6 +492,14 @@ namespace Games.Core.Battle
                     Wait = BattleSkillSpec.Open.CastWait;
                     break;
             }
+            Entered?.Invoke(s);
         }
+
+        // docs/app/battle-screen.md#máy-trạng-thái-sqnc
+        public static int TurnWait(int side, bool changed) =>
+            side == 1 ? BattleFlowSpec.TurnWaitMob : changed ? BattleFlowSpec.TurnWaitPlayer : 0;
+
+        // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
+        public static bool TurnBanner(bool changed, int kind) => changed && Array.IndexOf(BattleFlowSpec.NoBannerKinds, kind) < 0;
     }
 }

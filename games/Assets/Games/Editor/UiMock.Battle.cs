@@ -14,7 +14,7 @@ namespace Games.EditorTools
         public static readonly string[] BattleScreens =
         {
             "battle-vs", "battle-vs-wing", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
-            "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
+            "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-turnshift", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
             "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
@@ -58,7 +58,7 @@ namespace Games.EditorTools
             }
             BattleScreen s;
             Vector2Int size = Size();
-            int stageWidth = Mathf.RoundToInt(Games.UI.Specs.HudStageSpec.Height * size.x / (float)size.y);
+            int stageWidth = Games.UI.StageSize.Of(size.x, size.y).w;
             int seed = parts[0] == "battle-gem" && parts.Length > 3 && int.TryParse(parts[3], out int sd) ? sd : parts[0] == "battle-fill" ? BattlePeachSeed : BattleSeed;
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
@@ -79,6 +79,10 @@ namespace Games.EditorTools
                 case "battle-turn":
                     Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Turn), "turn");
                     BattlePoses.Step(s, 4);
+                    break;
+                case "battle-turnshift":
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Turn), "turn");
+                    BattlePoses.Step(s, 28);
                     break;
                 case "battle-swap":
                     Require(BattlePoses.StepUntil(s, Input), "input");

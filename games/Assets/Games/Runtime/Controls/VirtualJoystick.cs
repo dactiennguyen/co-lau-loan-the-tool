@@ -18,8 +18,15 @@ namespace Games.Controls
 
         Vector2 _home;
         int _pointer = int.MinValue;
+        long _downMs;
+        bool _dragged;
 
         public Vector2 Value { get; private set; }
+
+        public System.Func<Vector2, Vector2, Vector2> Recenter;
+        public System.Action<Vector2> Tapped;
+        public float TapSlop;
+        public long TapMs;
 
         public void Setup(RectTransform ring, RectTransform knob, float radius, bool floating)
         {
@@ -39,10 +46,20 @@ namespace Games.Controls
         {
             if (_pointer != int.MinValue) return;
             _pointer = e.pointerId;
+            _downMs = NowMs();
+            _dragged = false;
             var area = (RectTransform)ring.parent;
-            if (floating && RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out Vector2 local))
-                ring.anchoredPosition = local - area.rect.center;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out Vector2 local))
+            {
+                if (Recenter != null) PressAt(local - area.rect.min);
+                else if (floating) ring.anchoredPosition = local - area.rect.center;
+            }
             OnDrag(e);
+        }
+
+        internal void PressAt(Vector2 fromBottomLeft)
+        {
+            if (Recenter != null) ring.anchoredPosition = Recenter(ring.anchoredPosition, fromBottomLeft);
         }
 
         public void OnDrag(PointerEventData e)
@@ -52,6 +69,7 @@ namespace Games.Controls
                 return;
             (float kx, float ky) = Stick.Clamp(local.x, local.y, radius);
             knob.anchoredPosition = new Vector2(kx, ky);
+            if (Stick.Dragged(kx, ky, TapSlop)) _dragged = true;
             (float x, float y) = Stick.Value(local.x, local.y, radius, deadZone);
             Value = new Vector2(x, y);
             GameInput.SetStick(Value);
@@ -59,8 +77,13 @@ namespace Games.Controls
 
         public void OnPointerUp(PointerEventData e)
         {
-            if (e.pointerId == _pointer) Release();
+            if (e.pointerId != _pointer) return;
+            bool tap = Tapped != null && Stick.IsTap(_dragged, NowMs() - _downMs, TapMs);
+            Release();
+            if (tap) Tapped?.Invoke(e.position);
         }
+
+        static long NowMs() => (long)(GameClock.UnscaledTimeAsDouble * 1000);
 
         void OnDisable() => Release();
 

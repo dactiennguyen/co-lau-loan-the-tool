@@ -13,7 +13,7 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void ItemInfo(ItemStack it, int wornKind, int bagSlot)
+        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null)
         {
             if (_current == null || it == null) return;
             HudState s = _hud.State;
@@ -149,6 +149,7 @@ namespace Games.UI.Screens
             if (wornKind >= 0 || bagSlot >= 0)
                 foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, maxDurability, d.hammers)))
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
+            if (custom != null) buttons = custom;
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
         }
 
@@ -162,7 +163,7 @@ namespace Games.UI.Screens
             Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject popup = block.gameObject;
-            Hu.Click(block, () => UnityEngine.Object.Destroy(popup)).transition = Selectable.Transition.None;
+            Hu.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
             float iw = DetailWidth(Application.isMobilePlatform, Bu.StageSize().w);
             float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
             float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
@@ -172,7 +173,7 @@ namespace Games.UI.Screens
             Corners(f, w, h);
             Image inner = Hu.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
             Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
-            Hu.Click(close, () => UnityEngine.Object.Destroy(popup));
+            Hu.Click(close, () => ClosePopup(popup));
             return (popup, f, inner.rectTransform, w);
         }
 

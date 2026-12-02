@@ -91,6 +91,24 @@ MonoBehaviour:
   - key: mb_board_frame_red
     sprite: {fileID: 21300000, guid: 1f166c21e3cc047b69b097797f0e3e2b, type: 3}
     density: 2
+  - key: mb_board_frame_flash
+    sprite: {fileID: 21300000, guid: d673094d8175d42dbbee27957a19aba3, type: 3}
+    density: 2
+  - key: mb_board_frame_red_flash
+    sprite: {fileID: 21300000, guid: a387bb4a329f140f2b9abb00426736ba, type: 3}
+    density: 2
+  - key: bubble_chat
+    sprite: {fileID: 21300000, guid: 0841b1adf15d8432997c0ed9fbcd2d03, type: 3}
+    density: 2
+  - key: bubble_chat_tail
+    sprite: {fileID: 21300000, guid: d4111964a30ce4ea2b13f75288138864, type: 3}
+    density: 2
+  - key: chat_bubble
+    sprite: {fileID: 21300000, guid: 639bd1c973344465ab0d0d2a3a9da192, type: 3}
+    density: 1
+  - key: chat_bubble_tail
+    sprite: {fileID: 21300000, guid: 802ccd8ed7b2d4e08b4357f63d02bf6f, type: 3}
+    density: 1
   - key: turn_mine
     sprite: {fileID: 21300000, guid: 0986b807dfd6d4094aea0e41bc0c3ddb, type: 3}
     density: 2
@@ -254,6 +272,12 @@ MonoBehaviour:
   - id: 9212
     image: {fileID: 2800000, guid: 4fea587329f2048fa8f0226da5bc199a, type: 3}
     fx: {fileID: 4900000, guid: fafdfffa86e534d22a43c2ffe900965b, type: 3}
+  - id: 9213
+    image: {fileID: 2800000, guid: 4e53661f3a83247029c8f81cc40ae121, type: 3}
+    fx: {fileID: 4900000, guid: 61c07a348b2d546968f71a2f2a202158, type: 3}
+  - id: 9214
+    image: {fileID: 2800000, guid: 0bda61cc4a470437cbb749f48e397715, type: 3}
+    fx: {fileID: 4900000, guid: 518bed9da72684dd2900187b85ced031, type: 3}
   - id: 9215
     image: {fileID: 2800000, guid: defc0e0bb7fa54259a3f92c979d746a4, type: 3}
     fx: {fileID: 4900000, guid: 2759b4ae097e046e98c874fa4d7da22b, type: 3}
@@ -379,6 +403,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 35d056c916b7148b4afa784e705c5fd8, type: 3}
   - key: skill_cast_ice
     clip: {fileID: 8300000, guid: e78296701f05c4a7ea6501e6c64ddcb5, type: 3}
+  - key: ui_level_up
+    clip: {fileID: 8300000, guid: 6d9d1da62a9da4be19877d07376a388b, type: 3}
   - key: skill_slash_fire
     clip: {fileID: 8300000, guid: a8748a305db244120bbd15270ef5c745, type: 3}
   - key: skill_slash_lightning

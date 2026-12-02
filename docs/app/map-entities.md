@@ -27,7 +27,7 @@ y = B + 3 + 17 (Heo Mọi B 131 → 151, Kẻ Gây Rối 302 → 322, Heo Mọi 
 | Neo NPC? | `A = jn.d + (48 − C)/2`, `B = jn.e + 16 + 48 − D` với C × D = hộp ÷ 2 và `jn.d = ceil(3x/2) − d(w)/2`, `jn.e = ceil(3y/2) − d(h)/2` từ bản ghi s2c/11 (x, y, w, h). Frida: 7/7 NPC M1 khớp (Hương Lão A 480, B 835, C 47, D 69). [Đo code + Frida] |
 | Tên NPC? | Phông `sqey.p` = chelthmsd14 (bóng `sqb.v` = (0, 0, 0, 0,75), lệch (2, 2) ở cỡ 48), màu `Color.GOLD` = (1; 0,8431; 0; 1) = #FFD700, căn giữa hộp, đỉnh dòng cao hơn đỉnh hộp 20. [Đo code + ảnh] |
 | Tên quái? | NinePatch `ui/dim_plate.png` (đen độ đục 77/255, lề 4) cao 17 + ô hệ (`elementsicon`) + tên chelthmsd12 căn trái, đỉnh hộp ở B − 16; màu `Color.RED` (1, 0, 0) boss, `GOLD` loại 1, `CYAN` (0, 1, 1) khi cấp quái ≥ cấp nhân vật + 5, còn lại `WHITE` (Frida: Chỉ Huy Sơn Tặc GOLD, Thủ Lĩnh Sơn Tặc RED, còn lại WHITE). [Đo code + Frida] |
-| Dấu trên đầu? | Dấu hỏi `quest` (25 × 25) khi `sqkv.e()` (NPC là đích bước nhiệm vụ), ảnh `i-npc-action-normal` (36 × 36) trên NPC đang chọn (`sqlp.H`). [Đo code] |
+| Dấu trên đầu? | Dấu hỏi `quest` (vẽ 21 × 29 ở bậc 2; bảng `sqh` ghi 25 × 25) khi `sqkv.e()` (NPC là đích bước nhiệm vụ), ảnh `i-npc-action-normal` (35 × 38 ở bậc 2; bảng ghi 36 × 36) trên NPC đang chọn (`sqlp.H`). [Đo code] |
 | Cổng? | Cổng loại 0 là **biển gỗ** `com.mh.sqfu` (`gate.png`, nửa cỡ 96 × 48) sát mép trái (mũi tên chỉ trái) hay phải của bản đồ, tên trắng trên tấm biển ở `B + round(D·11/32) − 11` = B + 6; nút "Bản đồ" cũng là biển này. Frida M1: Cổ Phong (0, 480), Lạc Cốc (7392, 480), Vân Sơn (7392, 960), Bản đồ (0, 960). Vòng xoáy **9206** (`new sqii(new sqij(), sqjn)`, C × D = 41 × 41) là của loại 1 (Luyện Ngục). [Đo code + Frida] |
 | Quái đặt ở đâu, đi thế nào? | Server (s2c/43 0.0.7) gửi ô (cột, hàng) của từng quái = các ô 2 của **lớp 3** (`sqir.M`). Hộp hình đặt ở `(cột·48 + 48 − C, hàng·48 + 48 − D)`, rồi mỗi tick 40 ms đi ngang `i = d(2…4)` = 3, 4, 6 đơn vị, **không nghỉ**, quay đầu khi mép hitbox sang ô đóng hay chạm mép bản đồ. Video: Gà Điên 4,0 đơn vị/tick, đi liền, qua cả ô 2. [Đo code + video] |
 | Hộp thoại? | `s2c/57` → `sqlf.a(String, String, Array)` (0x1163eb0) → `com.g.e.sqey` (scene2d): hộp NinePatch `ui/npc_talk_box.png` (lề 8) ở `g = 0,2·W`, rộng `0,6·W`, cao `J.b() + I.b()·dòng + 40` = 22 + 20·dòng + 40, đáy `sqg.b() + 114` = 116 từ đáy; tên regular18 đen ở +20; lời regular16 đen căn giữa; chân dung +8, lún 6 (hộp vẽ đè lên chân dung); nút `ui/btn_blue.png` / `btn_blue_pressed.png` (lề 14) 114 × 114 bước 120. [Đo code + Frida] |
@@ -84,7 +84,13 @@ Mọi dòng khớp công thức trên (chia nguyên kiểu Java: Lái Buôn (48 
 5. Nếu `f()`: `c(g, x, y)` = `sqj.b(g, sqh.p, g() + x, h() + y, 33)`, ảnh `i-npc-action-normal`.
 
 - `f()` (0x10ad038) = `sqlp.H != null && sqlp.H.equals(this)`: NPC đang được chọn. [Đo code]
-- `e()` (0x10ac52c) = `!sqkv.o && sqin.r != null && sqkv.e.c == sqin.r.a()`: `sqin.r` là nhiệm vụ đang theo (`com.mh.sqmj(id, tên, mô tả, hạn)`), `sqmj.a()` (0x134af2c) = `f[h].e`, trường `e` của bước hiện tại `h` (`com.mh.sqpo`); so với mã chỗ `sqjn.c` của NPC. Bản Unity offline không có nhiệm vụ nên không vẽ dấu hỏi. [Đo code]
+- `e()` (0x10ac52c) = `sqkv.o && sqin.r != null && sqkv.e.c == sqin.r.a()` (không có dấu phủ định: giả lập `kve.py`, checklist 08 #20): `sqin.r` là nhiệm vụ đang theo (`com.mh.sqmj(id, tên, mô tả, hạn)`), `sqmj.a()` (0x134af2c) = `f[h].e`, trường `e` của bước hiện tại `h` (`com.mh.sqpo`); so với mã chỗ `sqjn.c` của NPC. `o` đổi trong `sqkv.a_()` (0x10b0258): `n += 1`, `n ≥ 20` thì `n = 0`, `o = !o`; hàm dựng Java đặt `n = 0`, `o = false`, nên dấu hỏi tắt 20 tick đầu rồi hiện 20, tắt 20 (chu kỳ 1,6 s). Ảnh `quest` vẽ bằng `sqj.b(sql, sqh.r, …)` (0x10aae94) nên cỡ = `sqj.d × sqj.e` = 21 × 29 ở bậc 2 ([Cỡ vẽ theo bậc](#cỡ-vẽ-theo-bậc-tài-nguyên)). [Đo code + giả lập]
+- Chạm ảnh chọn (`sqkv.c(x, y)` 0x10ae228, gọi từ `sqir.g` 0xfcf4a0 qua `sqlp.H.c`): chỉ khi NPC đang chọn, trúng trong ô
+  `sqj.c(sqh.p) × sqj.d(sqh.p)` (0x10ae74c, 0x10ae950) = 35 × 38 ở bậc 2, đáy-giữa ở `(g(), h())`. Unity: nút trong suốt "SelectHit"
+  chỉ bật khi `Selected` (`MapEntitySpec.Npc.SelectHitWidth/SelectHitHeight`). Ô thử tính cả bốn cạnh: x ∈ [g − 17, g − 17 + 35] =
+  [g − 17, g + 18], y ∈ [h − 38, h] (giả lập `kv_c.py`, `captures/evidence-fix789b/rerun/kv_c.out`). Unity (sửa vòng 2): nút mép trái
+  g − 17, rộng 36, cao 39 (`NpcPlacement.SelectHit`, `SelectHits`); chạm thân NPC vẫn như cũ (08 #23 còn mở).
+- Unity (bước 4, 01/12): `NpcView.Tick` đếm `n`, `o` theo tick của bản đồ; dấu `quest` 21 × 29 (`MapEntitySpec.Npc.QuestWidth/QuestHeight`, sửa sau xác minh 07/08/09) đáy-giữa ở `(A + C/2, B − 10)` khi `o` và NPC là `MapEntityLayer.QuestTarget`; ảnh chọn ở `NpcPlacement.BubbleBottom` = B − 39 / B − 15 tính lại mỗi khung. Bản offline chưa có nhiệm vụ nên `QuestTarget` = −1; mock đặt bằng `quest=<mã chỗ>+questticks=20` (`Games.Dev.MapPoses`). Từ 01/12 (checklist 02, bước 4): mỗi `HudState.QuestStep` có `Place` (= `sqpo.e`), `HudState.QuestTarget` = `Place` của bước `QuestStepIndex` (−1 khi ngoài mảng, như `sqmj.a()`; giả lập `fix02/kve.py`: `sqmj.a()` 0x134af2c đọc `f[h].e`, −1 khi `h` ≥ số bước; `sqkv.e()` 0x10ac52c = `o && sqin.r != null && sqjn.c == sqin.r.a()`), `WorldScreen.SyncQuestTarget` đẩy nó vào `MapEntityLayer.QuestTarget` khi đổi giá trị hay đổi bản đồ (lớp mới chỉ nhận giá trị ≥ 0, để mock `quest=` không bị ghi đè). Bản offline chưa có gói nhiệm vụ nên `Place` vẫn −1 trừ khi nguồn dữ liệu đặt.
 - `g()` = `A + C/2`; `h()` = `B − (e() ? d() + 10 : 15)`, `d()` = `sqj.d(sqh.r)` = cao ảnh quest (0x10adb90, 0x10ac160). [Đo code]
 
 **Đối chiếu ảnh s0s** (M1, camera (0, 604)): khung 0 của `110020` nửa cỡ ở **(480,5; 842)**; code cho A = 480, B + 7 (lớp vật) = 842,
@@ -112,6 +118,7 @@ tấm thì `new sqkv(sqpt.a(jn.i, …), jn, 1)`. Vậy `sqjn.a` là loại, `sqj
 - **Vòng xoáy** `sqii(sqij, sqjn)`: `A = (jn.f − W)/2 + jn.d`, `B = (jn.g − H)/2 + jn.e` với W × H = C × D của `sqij` (Frida: 41 × 41,
   hộp 82 × 82 ÷ 2); tên vàng ở `A + sqij.C/2` (0xe7d51c), đỉnh `B − sqii.c` (64, 0xe7d840); tấm 9206 (4 bước × 2 nhịp) hay
   `magic_gate.png`. Dùng cho chỗ loại 1 (M15 Luyện Ngục), gói Map của bản Unity chưa gửi. [Đo code + Frida]
+- Unity (bước 4, 01/12): gói Map của remake chỉ có hai danh sách (NPC, cổng), nên `npm run export:entities` ghi mã các chỗ loại 1 của mọi `s2c/11` đã bắt vào `maps[].vortices` của `MapEntities.json` (M15: 1000–1003, 1006; M18–M21: 17–20; M24: 23). `MapEntityLayer` dựng `VortexView` (tấm 9206, động tác 0, `PortalPlacement.Box`, tên vàng ở `B − 64`) cho chỗ có `type` = 1 hoặc có mã trong danh sách đó. Server remake cần gửi các chỗ này trong danh sách cổng.
 
 ## Quái (`sqkf`, `sqkg`)
 
@@ -153,9 +160,10 @@ rồi `setColor(WHITE)`; con đang chọn (`sqlp.I`) có thêm `iconfocus` (`sqh
 O = `sqey.o.b()` + 2 = (int)(12,5·1,2) + 2 = 17 (Frida: getLineHeight() 12,5, `sqkf.O` 17); ảnh chụp 30/11: hộp cao 37 điểm ảnh
 = 17,1 đơn vị. Hình lật khi đi sang phải: drawhook.js thấy cờ của `sqdx.a` = 2 khi A tăng, 0 khi A giảm. [Đo code + Frida]
 
-**Màu tên** (init 0x10480a0, cố định cho cả đời quái): `kh.g` = 2 → `Color.RED` (1, 0, 0, 1); = 1 → `Color.GOLD` (1; 0,8431; 0; 1);
+**Màu tên** (init 0x10480a0, cố định cho cả đời quái; sửa 01/12 theo r2: nhánh `cmp w8, 1` 0x1049680 đọc `RED` ở 0x10497c8, nhánh `cmp w8, 2` 0x1049678 đọc `GOLD` ở 0x1049a20): `kh.g` = 1 → `Color.RED` (1, 0, 0, 1); = 2 → `Color.GOLD` (1; 0,8431; 0; 1);
 không thì `kh.d − sqcc.M` ≥ 5 → `Color.CYAN` (0, 1, 1, 1), còn lại (cả ≤ −10 lẫn −9…4) `Color.WHITE`. Phông `sqey.o` = chelthmsd12,
 bóng `sqb.v` (0, 0, 0, 0,75). [Đo code]
+`kh.g` là byte `d` của bản ghi quái trong `s2c/43` / `s2c/1177` (`sqki.a` ghi a, b, d, c, e, f rồi `g` ở 0x106b3dc). Gói đã bắt: Chỉ Huy Sơn Tặc g 2 (vàng); Thủ Lĩnh Sơn Tặc, Tướng Xích Vũ, Tướng Thiết Kích, Tướng Vũ Kình, Tướng Nham Hổ, Thạch Khôi g 1 (đỏ); mọi quái thường g 0. Export lấy `kind` từ byte này; boss chưa bắt được gói nào (Tướng Thiết Hổ, Tướng Trấn Vũ, Đàm Xuyên, Hào Trưởng phía Bắc/Nam, Tướng Hùng Liệt) để `kind` 0. Unity `MobSpec.NameColor.RedKind = 1, GoldKind = 2`.
 
 Unity: `MobWalker` (sinh, bước, quay đầu), `MobLabel` (nhãn, ô hệ, tấm quả cầu) trong `Core/World/MapEntities.cs`; `MobView` trong
 `Runtime/UI/Screens/World/MapEntities.cs`. Bản đồ có ô của server trong `MapEntities.json` (M1, M4, M7, M11, M12, M18–M21) dùng đúng
@@ -186,6 +194,51 @@ phải `com.f.sqa`/`sqcs` như ghi trước: `sqlf.a(String, String, Array)` (0x
 bước 120, chân dung lệch 8 và lún 6; cao hộp 82/102 cho J.b() + I.b() = 42, I.b() = 20. Phần xanh của nút trên ảnh hẹp hơn
 `Rectangle` (113 × 107) vì ảnh `btn_blue.png` có viền trong suốt. [Đo code + Frida; ảnh để đối chiếu]
 
+## Đồ rơi trên bản đồ
+
+Đọc trong 1.1.2, kiểm bằng giả lập (checklist [08](checklist/08-end-drops-npc-pet.md) #9–#16). [Đo code + giả lập]
+
+| Phần | Code | Địa chỉ |
+|---|---|---|
+| Lớp, hình | `com.mh.sqhf extends sqhj`: ảnh `sqh.d` = `itemchest` (bảng ảnh: 25 × 18, nhưng cỡ vẽ ở bậc tài nguyên 2 = tệp 76 × 55 / 2 = **38 × 27**, xem [Cỡ vẽ theo bậc](#cỡ-vẽ-theo-bậc-tài-nguyên)), 1 khung, không vẽ chữ hay số lượng | `sqhf` jadx; `sqir.a71` 0xfa8160 |
+| Tạo | `s2c/1182`/`1184` → `sqir.a71`/`a73` với bản ghi `sqhl(món, giây còn lại, x, y)`: `u` = giây còn lại, `a_(x, y − D)` (đáy hòm ở y), `f = ±1` ngẫu nhiên (`sqtf.a(2)`), thêm vào `sqjl.i` | 0xfa53ec, 0xfae9e0 |
+| Nảy | mỗi tick `sqhg.a`: pha 1 `y −= b; b −= 1`, `b` về 0 thì sang pha 2 ngay tick đó; pha 2 `y += b` rồi `b += 1`, trần 4 (`b` đầu = `sqjp.a(3)` = 4). Đáy: −4, −7, −9, −10 (pha 2), −10, −9, −7, −4, rồi +4 mỗi tick | `sqhg.a4` 0xdb4b8c |
+| Chạm đất | mỗi tick pha 2, chỉ ở **hàng `đáy mới / 48`**: ô cột mép phải `(A + C)/48` dốc lên (`(t & 0x41) == 0x41`) → dừng ở `đỉnh hàng + 48 − C − (A − mép ô)`; không thì ô cột mép trái `A/48` dốc xuống (`(t & 0x42) == 0x42`) → `đỉnh hàng + (A − mép ô)`; không thì đất `t & 0x10` ở cột giữa `(A + C/2)/48` → đỉnh hàng, **kể cả khi đáy đã nằm sâu trong hàng đất** (bật lên đỉnh hàng; M12 x 629 đáy 255 → 240). Ô ngoài lưới là 0. **Không có sàn ở đáy bản đồ**: hòm rơi mãi (`captures/evidence-fix789b/a4_bottom.out`) | `sqhg.a3` 0xdb3b9c, `sqt.d/e/f` 0x73794c / 0x737bec / 0x737d44 |
+| Kẹp ngang | mỗi tick (pha 1 hai lần, pha 2 và 0 một lần) `sqhg.b` 0xdba67c: kẹp A vào [0, cột·48 − C]; nếu `f ≠ 0`, dò ô hàng `(B + D/2)/48`, cột `(A + C)/48` (f = 1) hoặc `A/48` (f = −1); `sqt.h(t)` = `(t & 0x42) == 0` thì A = (cột − 1)·48 (f = 1) hoặc (cột + 1)·48 (f = −1) và `f = 0`. M12 x 4300: A 4272 (f = 1) / 4282 (f = −1) | `sqhg.b` 0xdba67c, `sqt.h` 0x7381f0 |
+| Thứ tự vẽ | `sqjl.i` vẽ sau NPC, trước quái và người chơi | 0xfffab4 |
+| Hết hạn | `g.h()` = giây từ lúc tạo; `h ≥ u` thì đảo hiện/ẩn mỗi tick; `h ≥ u + 1` thì xoá, đóng hộp Nhặt của hòm đó, bỏ chọn | `sqhf.b_3` 0xdafd04, `sqir.L25` 0xf529a8 |
+| Dấu chọn | hòm đang chọn (`sqlp.J`): `iconfocus` neo 33 (đáy-giữa) ở `(A + C/2, B − sqjp.a(4))` = B − 6, vẽ cả lúc nháy tắt | `sqhf.a_4` 0xdb0f2c |
+| Nhặt | chọn hòm rồi chạm → `sqir.c(sqhj)`: hộp món với hai nút "Nhặt" / "Bỏ qua"; "Nhặt" gửi `c2s/1188 (uuid)`. `s2c/1183` xoá hòm ngay (không bay, không âm), đóng hộp nếu đang mở | `sqir.c81` 0xfca2d8, `sqir.b72` 0xfa9edc |
+| Đổi mục tiêu | `sqlp.i()` duyệt người chơi → NPC → quái → đồ rơi (`sqjl.d, f, g, i`) | 0x126dcb8 |
+
+Unity (bước 4, 01/12): `Core/World/GroundDrop.cs` (nảy, hết hạn, nháy, `Focus`), hằng `Core/Specs/DropSpec.cs`; vẽ ở
+`MapView.Drops.cs` trong nút "Drops" của `MapEntityLayer` (giữa "Places" và "Mobs", cùng lớp vật +7); chạm hòm chưa chọn thì chọn, chạm
+lần nữa mở hộp món (`HudWindows.Pickup`, `ItemInfo` với hai nút); "Nhặt" → `IMapEventSource.Pick` → `MapView.RemoveDrop`. `SwitchTarget`
+xoay thêm qua đồ rơi sau quái. Còn mở (không đoán):
+
+- **Trôi ngang:** không có (`c` = 0 sau hàm dựng, `A += c·f`); `f` chỉ dùng cho kẹp ngang ở bảng trên.
+- Unity (sửa vòng 2, 02/12): `GroundDrop.Move` theo đúng bảng trên: chuyển pha cùng tick, dò một hàng `đáy / 48` (dốc phải, dốc trái,
+  đất giữa) không loại hàng đã vào, không sàn đáy bản đồ, `Side` kẹp ngang + bật khỏi tường mỗi tick (`DropSpec.SideOpen` = 0x42),
+  `Dir` về 0 sau khi bật. So từng tick 255 ca ngẫu nhiên (M1, M7, M12, M24; cạnh tường, trong hàng đất, ngoài bản đồ), 120 tick mỗi ca:
+  trùng hết (`captures/evidence-fix789b/drop-native.out` = `drop-remake.out`; 54 ca có bật tường). `DropSpec.Width/Height` = 38 × 27.
+- Unity (sửa sau xác minh vòng 3, 02/12): pha lên gọi `Side` **hai lần** như game (`sqhg.b` ở 0xdb7094 trong nhánh lên và 0xdb7204 chung),
+  nên hòm sinh sát cột biên bị chặn được kẹp lại ngay tick đầu (M24 x 8 hướng +1: A = 0 chứ không −48; x 2112 hướng −1: 2122 chứ không
+  2160). So lại 4 ca cạnh biên và 59 ca của vòng 3 với native: trùng hết (`captures/evidence-fix789c/a4/cmp.out`).
+- Hộp món hiện ở giữa như cửa sổ thông tin vật phẩm; bố cục riêng của hộp Nhặt chưa đọc.
+
+### Cỡ vẽ theo bậc tài nguyên
+
+`com.mh.q.sqh` giữ cỡ “logic” của ảnh, nhưng `sqj.e2` 0x1e060dc dựng ảnh đã nạp với `d = sqh.a(Z, max(1, tệp / bậc), logic)`
+(`sqh.a(II)` 0x1d633d0 chia nguyên, `sqh.a(ZII)` 0x1d643c4 = `Z ? số đo : logic`, `Z = sqk.b(bậc)` 0x6f507c đúng với bậc 1, 2, 4), và
+`sqj.b(sql, sqc, x, y, neo)` 0x1e20a3c vẽ `sql.a(tex, x, y, sqj.d, sqj.e, neo)`. Ở bậc 2 (máy đo): `itemchest` 38 × 27, `iconfocus` 32 × 23,
+`quest` 21 × 29, `i-npc-action-normal` 35 × 38 (giả lập `captures/evidence-fix789/qje2t.py`, `sqjb.py`).
+
+### Đồ rơi trong bản offline
+
+`Games.Dev.MockMapEvents` (`IMapEventSource`, đăng ký ở `MapEvents.Source`): sau mỗi trận đánh quái thả một hòm (món 415, 600 s) ở chỗ
+con quái, `Pick` luôn nhận, thỉnh thoảng cho người chơi giả nói (bóng chat). Kịch bản mock: `fix07:drop:M1+x=400+y=600+dropticks=3+select=1`,
+`fix07:pickup:M1+x=400+y=600`.
+
 ## Unity
 
 | File | Việc |
@@ -213,7 +266,7 @@ Gói Map của server Unity không có `p`, `q` của NPC, nên client tra theo 
   chưa tìm thấy: `sqjo.a(sqm, sqjn[])` 0x101dcc4 chỉ gán `k`; `sqne`/`sqjh` không đụng `sqjn`.
 - **Thứ tự vẽ** (vật sau lớp ô, trước nhân vật): đo trên ảnh, chưa đọc vòng vẽ của `sqt`.
 - **Ngưỡng chọn đích** của `sqlp.o()` (0x127dea0) chưa đọc; Unity chọn NPC bằng chạm.
-- **`iconfocus` (`sqh.q`)**: focushook.js (hook `sqj.b` 0x1e20a3c/0x1e21510 3 s) không bắt được lần vẽ nào vì lúc đó không quái nào
+- **`iconfocus` (`sqh.q`)** (vị trí đã giải ở checklist 01 #83: đáy-giữa `(A + C/2, B + J − 15)`, không phụ thuộc O; Unity `MapView.FocusBottom`, vẽ theo vị trí đã làm mượt của quái): focushook.js (hook `sqj.b` 0x1e20a3c/0x1e21510 3 s) không bắt được lần vẽ nào vì lúc đó không quái nào
   được chọn (`sqlp.I` null); không chạm quái được (tài khoản bị cấm EXP), nên nhịp nhún của ảnh này chưa đo.
 - **Hộp thoại trên máy** (npcdialog.js đọc `com.g.e.sqey` đang mở): chưa chạy vì phải chạm NPC; bố cục đã đọc đủ trong code.
 - Quái sinh lại sau trận ở đâu.

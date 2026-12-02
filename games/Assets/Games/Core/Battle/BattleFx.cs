@@ -49,7 +49,7 @@ namespace Games.Core.Battle
                 if (g < 0) continue;
                 float adv = BattleNumberSpec.Advance[g];
                 float mid = pen + adv / 2;
-                list.Add((g, (int)Math.Round(mid - BattleNumberSpec.GlyphW / 2f, MidpointRounding.AwayFromZero)));
+                list.Add((g, BattleGeometry.Round(mid - BattleNumberSpec.GlyphW / 2f)));
                 pen += adv - 1;
             }
             return list;
@@ -123,6 +123,10 @@ namespace Games.Core.Battle
 
 
         public static bool Red(int remainingMs) => Seconds(remainingMs) < BattleClockSpec.RedBelow;
+
+        public static int Shown(int remainingMs, int previous) => remainingMs >= 0 ? Seconds(remainingMs) : previous;
+
+        public static bool RedSeconds(int seconds) => seconds < BattleClockSpec.RedBelow;
 
         public static float Scale(int remainingMs)
         {

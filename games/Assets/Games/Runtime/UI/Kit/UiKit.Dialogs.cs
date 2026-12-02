@@ -179,14 +179,31 @@ namespace Games.UI
             toast.W = w;
             toast.H = h;
             live.Add(toast);
-            float top = HudStageSpec.Height * (1 - ToastSpec.CenterFromBottom) - h / 2;
-            for (int i = live.Count - 1; i >= 0; i--)
+            int sh = StageSize.Current().h;
+            var heights = new float[live.Count];
+            for (int i = 0; i < live.Count; i++) heights[i] = live[i].H;
+            float[] bottom = ToastBottoms(sh, heights);
+            for (int i = 0; i < live.Count; i++)
             {
-                if (i < live.Count - 1) top -= live[i].H + ToastSpec.StackGap;
-                Games.UI.Screens.Hu.Put((RectTransform)live[i].transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - live[i].W) / 2, top,
-                    live[i].W, live[i].H);
+                float top = sh - bottom[i] - live[i].H;
+                Games.UI.Screens.Hu.Put((RectTransform)live[i].transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - live[i].W) / 2,
+                    top + (HudStageSpec.Height - sh) / 2f, live[i].W, live[i].H);
             }
             return toast;
+        }
+
+        // docs/app/hud-windows.md#toast-và-hộp-thông-báo
+        public static float[] ToastBottoms(float stageHeight, System.Collections.Generic.IReadOnlyList<float> heights)
+        {
+            int n = heights.Count;
+            var bottom = new float[n];
+            if (n == 0) return bottom;
+            bottom[n - 1] = stageHeight * ToastSpec.CenterFromBottom - heights[n - 1] / 2;
+            for (int i = n - 2; i >= 0; i--) bottom[i] = bottom[i + 1] + heights[i + 1] + ToastSpec.StackGap;
+            float shift = Mathf.Min(bottom[0] + heights[0] - (stageHeight - ToastSpec.TopMargin), bottom[n - 1] - ToastSpec.BottomMargin);
+            if (shift > 0)
+                for (int i = 0; i < n; i++) bottom[i] -= shift;
+            return bottom;
         }
 
         public static float Duration(string text)

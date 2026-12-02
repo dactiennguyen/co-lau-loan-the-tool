@@ -1,0 +1,65 @@
+using System.Threading.Tasks;
+using Games.Core.Auth;
+using Games.UI.Screens;
+
+namespace Games.EditorTools
+{
+    public static partial class UiMock
+    {
+        public static readonly string[] Hud02Screens = { "hud02-target", "hud02-state", "hud02-fixv", "hud02-fixv-full" };
+
+        static async Task<bool> Hud02At(GameApp app, LocalAuthService auth, string name)
+        {
+            await HudAt(app, auth, "hud");
+            WorldScreen screen = app.Get<WorldScreen>();
+            var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+            switch (name)
+            {
+                case "hud02-target":
+                {
+                    var other = new CharacterRecord { name = "NguoiChoiA", level = 57, element = 1 };
+                    other.appearance.gender = 0;
+                    hud.ShowTarget("NguoiChoiA lv57: 1.234/2.000");
+                    hud.ShowSelected(other, 1234, 2000);
+                    return true;
+                }
+                case "hud02-state":
+                {
+                    bool row = hud.State.QuickRowFull, finding = hud.State.PathFinding;
+                    AfterShot.Add(() =>
+                    {
+                        hud.State.QuickRowFull = row;
+                        hud.Refresh();
+                        hud.SetPathFinding(finding);
+                    });
+                    hud.State.QuickRowFull = false;
+                    hud.Refresh();
+                    hud.SetPathFinding(true);
+                    return true;
+                }
+                case "hud02-fixv":
+                case "hud02-fixv-full":
+                {
+                    const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
+                    bool full = name == "hud02-fixv-full";
+                    bool row = hud.State.QuickRowFull, arrow = hud.State.ZoneArrow;
+                    AfterShot.Add(() =>
+                    {
+                        hud.State.QuickRowFull = row;
+                        hud.State.ZoneArrow = arrow;
+                        hud.Refresh();
+                    });
+                    hud.State.QuickRowFull = full;
+                    hud.State.ZoneArrow = full;
+                    hud.Refresh();
+                    typeof(WorldHud).GetMethod("SetControlMode", any).Invoke(hud, new object[] { false });
+                    object controls = typeof(WorldHud).GetField("_controls", any).GetValue(hud);
+                    var stick = (Games.Controls.VirtualJoystick)controls.GetType().GetProperty("Joystick", any).GetValue(controls);
+                    if (!full) stick.PressAt(new UnityEngine.Vector2(380, 60) * Games.UI.Specs.HudStageSpec.Scale);
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}

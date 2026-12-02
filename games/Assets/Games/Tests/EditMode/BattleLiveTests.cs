@@ -364,7 +364,7 @@ namespace Games.Tests
                 {
                     Tick();
                     most = Math.Max(most, Visible(_host.transform.Find("Stage/Center/Skills")) + Visible(_host.transform.Find("Stage/Center/Sword Slashes")) +
-                        Visible(_host.transform.Find("Stage/Center/Sword Bursts")) + VisibleEffects());
+                        Visible(_host.transform.Find("Stage/Center/Sword Bursts")) + Visible(_host.transform.Find("Stage/Center/Buff Icons")) + VisibleEffects());
                 }
                 if (most == 0) silent.Add(id);
             }

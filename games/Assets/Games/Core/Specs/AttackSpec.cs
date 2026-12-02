@@ -7,12 +7,21 @@ namespace Games.Core.Specs
         public const int Motion = 2;
 
         public const float BoxWidth = 39, BoxHeight = 48;
-        public const float MobHitRight = 3, MobHitLeft = 15, MobHitHeight = 30;
+        public const float MobHitHeight = 30;
 
-        public const float SelectRangeX = 60;
+        // docs/app/events/06-map-mobs.md#tự-chọn-mục-tiêu
+        public const float SelectRangeX = 80;
         public const float SelectRangeY = 30;
-        public const float DeselectAfter = 96;
         public const float SwitchInset = 10;
+        public const int SelectEvery = 4;
+        public const int TickWrap = 10001;
+
+        // docs/app/events/06-map-mobs.md#bỏ-chọn-tay-phím-hướng
+        public static class Key
+        {
+            public const int Right = 96, Left = 97, Down = 98, Up = 99;
+            public static readonly int[] DropManual = { 96, 97, 98, 99, 149, 150, 151, 152, 154, 156 };
+        }
 
         public const int NpcPointLeft = 32, NpcPointUp = 48;
 

@@ -8,7 +8,8 @@ namespace Games.Core.World
     {
         public bool Flying;
 
-        public static bool Flies(CharacterRecord c) => c != null && c.wing != 0;
+        // docs/app/events/06-map-mobs.md#cánh-lúc-vào-bản-đồ
+        public static bool Flies(CharacterRecord c) => c != null && (c.flies || c.wing != WingSpec.None);
 
         public void Apply(CharacterRecord c)
         {
@@ -19,28 +20,46 @@ namespace Games.Core.World
 
         public int FlyDir;
 
-        void Fly(int dir, int vertical, bool up)
+        bool GroundBelow()
         {
-            int k = (vertical < 0 || up ? PhysicsSpec.DirUp : 0) | (vertical > 0 ? PhysicsSpec.DirDown : 0) | (dir < 0 ? PhysicsSpec.DirLeft : dir > 0 ? PhysicsSpec.DirRight : 0);
-            if (k == (PhysicsSpec.DirUp | PhysicsSpec.DirDown) || k == (PhysicsSpec.DirLeft | PhysicsSpec.DirRight)
-                || k == (PhysicsSpec.DirUp | PhysicsSpec.DirDown | PhysicsSpec.DirLeft | PhysicsSpec.DirRight)) k = 0;
+            int below = Row(Y + Server(PhysicsSpec.BelowProbe));
+            return Is(below, Col(X), TileSpec.Ground) && !Is(below, Col(X), TileSpec.Ladder);
+        }
+
+        // docs/app/events/06-map-mobs.md#cờ-lên-khi-bay
+        void Fly(int dir, int vertical)
+        {
+            int k = (vertical < 0 ? PhysicsSpec.DirUp : vertical > 0 ? PhysicsSpec.DirDown : 0) | (dir < 0 ? PhysicsSpec.DirLeft : dir > 0 ? PhysicsSpec.DirRight : 0);
             if (k == 0)
             {
                 FlyDir = 0;
                 Set(MoveState.Stand);
                 return;
             }
-            int dx = PhysicsSpec.FlyDirX[k], dy = PhysicsSpec.FlyDirY[k];
             if (dir != 0) FacingRight = dir > 0;
-            if (dy > 0)
+            if (State == MoveState.Stand)
             {
-                int below = Row(Y + Server(PhysicsSpec.BelowProbe));
-                if (Is(below, Col(X), TileSpec.Ground) && !Is(below, Col(X), TileSpec.Ladder))
-                {
-                    FlyDir = 0;
-                    Set(MoveState.Stand);
-                    return;
-                }
+                int start = (k & PhysicsSpec.DirUp) != 0 ? PhysicsSpec.DirUp
+                    : (k & PhysicsSpec.DirDown) != 0 && !GroundBelow() ? PhysicsSpec.DirDown
+                    : k & (PhysicsSpec.DirLeft | PhysicsSpec.DirRight);
+                FlyDir = start;
+                if (start == 0) return;
+                _dirBits = start;
+                Set(MoveState.Run);
+                return;
+            }
+            if ((k == PhysicsSpec.DirLeft || k == PhysicsSpec.DirRight) && (_dirBits & k) == 0)
+            {
+                _dirBits = FlyDir = k;
+                return;
+            }
+            _dirBits = k;
+            int dx = PhysicsSpec.FlyDirX[k], dy = PhysicsSpec.FlyDirY[k];
+            if (dy > 0 && GroundBelow())
+            {
+                FlyDir = 0;
+                Set(MoveState.Stand);
+                return;
             }
             int mid = Row(Y - PhysicsSpec.Height / 2);
             if (dx < 0)

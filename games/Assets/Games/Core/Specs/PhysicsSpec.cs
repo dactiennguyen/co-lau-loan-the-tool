@@ -26,10 +26,20 @@ namespace Games.Core.Specs
         public static readonly int[] FlyDirX = { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };
         public static readonly int[] FlyDirY = { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
 
+        // docs/app/events/06-map-mobs.md#cờ-phím
+        public static class Keys
+        {
+            public const int Count = 4;
+            public const int Up = 0, Down = 1, Left = 2, Right = 3;
+            public static int Index(int code) => AttackSpec.Key.Up - code;
+            public static int Opposite(int index) => index ^ 1;
+        }
+
         // docs/app/events/06-map-mobs.md#chém-đệm
         public static class Buffer
         {
             public const int AttackTicks = 6;
+            public const int JumpTicks = 6;
         }
     }
 }
