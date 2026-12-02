@@ -30,7 +30,7 @@ namespace Games.EditorTools
     {
         public const string ProductName = "Anh Hùng Loạn Thế";
         public const string CompanyName = "Anh Hung Loan The";
-        public const string BundleId = "com.anhhungloanthe.game";
+        public const string BundleId = "com.anh.hung.loan.the.org";
         public const string NetConfigPath = "Assets/Games/Resources/NetConfig.json";
 
         public static void Build()

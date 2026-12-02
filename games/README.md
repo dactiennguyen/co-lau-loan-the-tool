@@ -141,7 +141,7 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
-- tên game `Anh Hùng Loạn Thế`, bundle id `com.anhhungloanthe.game`, phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
+- tên game `Anh Hùng Loạn Thế`, bundle id `com.anh.hung.loan.the.org` (mọi nền tảng; ProjectSettings cũng đặt id này cho Android, iOS, Standalone nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
   hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
 - `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
 - Android: IL2CPP, ARM64 + ARMv7, APK, versionCode = số lần chạy, ký bằng keystore riêng của game (không dùng chung khoá
