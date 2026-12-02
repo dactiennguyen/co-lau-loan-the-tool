@@ -67,7 +67,7 @@ function stepOf(kind: StepKind, old: QuestStep, ids: { npc: number; mob: number;
     case 'damage':
       return { ...base, mob: old.mob ?? ids.mob, amount: old.amount ?? 1000 }
     case 'duel':
-      return { ...base, npc: old.npc ?? ids.npc, mob: old.mob ?? ids.mob }
+      return { ...base, npc: old.npc ?? ids.npc, mob: old.mob ?? ids.mob, count: old.count ?? 1 }
     case 'open':
       return { ...base, panel: old.panel ?? 'guide' }
     default:
@@ -126,8 +126,8 @@ function StepCard({
         {(step.kind === 'kill' || step.kind === 'damage' || step.kind === 'duel') &&
           field('Quái', <Select showSearch={searchLabel} value={step.mob} options={refs.mobOptions} onChange={(v) => set({ mob: v })} style={{ width: 280 }} />)}
         {step.kind === 'give' && field('Món', <ItemSelect names={names} value={step.item ?? null} onChange={(v) => set({ item: v })} style={{ width: 260 }} />)}
-        {(step.kind === 'give' || step.kind === 'kill') &&
-          field('Số lượng', <InputNumber min={1} max={100_000} value={step.count} onChange={(v) => set({ count: Number(v ?? 1) })} />)}
+        {(step.kind === 'give' || step.kind === 'kill' || step.kind === 'duel') &&
+          field(step.kind === 'duel' ? 'Số lần thắng' : 'Số lượng', <InputNumber min={1} max={100_000} value={step.count} onChange={(v) => set({ count: Number(v ?? 1) })} />)}
         {step.kind === 'damage' &&
           field('Tổng sát thương', <InputNumber min={1} max={2_000_000_000} value={step.amount} onChange={(v) => set({ amount: Number(v ?? 1) })} style={{ width: 150 }} />)}
         {step.kind === 'level' && field('Cấp', <InputNumber min={1} max={150} value={step.level} onChange={(v) => set({ level: Number(v ?? 1) })} />)}
