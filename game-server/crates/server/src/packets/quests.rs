@@ -2,6 +2,24 @@
 
 use crate::prelude::*;
 
+pub(crate) fn npc_say_body(npc: u32, name: &str, text: &str) -> Vec<u8> {
+    Writer::new().u32(npc).str(name).str(text).into_bytes()
+}
+
+pub(crate) fn quest_done_body(id: u32, name: &str, rewards: &[String]) -> Vec<u8> {
+    rewards
+        .iter()
+        .fold(
+            Writer::new().u32(id).str(name).u8(rewards.len() as u8),
+            |w, l| w.str(l),
+        )
+        .into_bytes()
+}
+
+pub(crate) fn notice_body(text: &str) -> Vec<u8> {
+    Writer::new().str(text).into_bytes()
+}
+
 pub(crate) fn quests_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let active: Vec<_> = p
         .quests

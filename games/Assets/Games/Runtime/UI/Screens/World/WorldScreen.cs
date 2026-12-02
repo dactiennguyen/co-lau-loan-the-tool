@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Games.Controls;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
@@ -20,6 +22,13 @@ namespace Games.UI.Screens
         MapData _pending;
         Vector2? _cameraAt;
         bool _free;
+        RemoteWorld _remote;
+        byte[] _shownMap;
+
+        const string NoMap = "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes";
+
+        /// <summary>Phần bản đồ của server (chế độ Online); null ở Offline.</summary>
+        RemoteWorld Remote => App != null ? App.Services.World : null;
 
         protected override void Build(RectTransform root)
         {
@@ -32,7 +41,7 @@ namespace Games.UI.Screens
             {
                 if (_view != null && App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
             };
-            _waiting = UiKit.Label("Waiting", hudRoot, "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes", WorldScreenSpec.WaitingFont, Theme.muted,
+            _waiting = UiKit.Label("Waiting", hudRoot, NoMap, WorldScreenSpec.WaitingFont, Theme.muted,
                 TextAnchor.MiddleCenter);
             UiKit.Stretch(_waiting.rectTransform);
         }
@@ -53,8 +62,21 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             Listen();
-            if (_pending == null && _view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
-                _pending = MapPacket.Read(offline.bytes);
+            Attach(Remote);
+            if (_remote != null)
+            {
+                // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
+                // đồ cũ (phiên trước, chế độ Offline) và chờ.
+                if (_remote.MapPayload == null && _pending == null) DropView("Đang chờ bản đồ từ server…");
+                else if (_remote.MapPayload != null && !ReferenceEquals(_remote.MapPayload, _shownMap)) ShowServerMap(_remote.MapPayload, false);
+                foreach (string text in _remote.TakeBacklog()) Toast(text);
+            }
+            else
+            {
+                if (_shownMap != null) DropView(NoMap); // bản đồ của server còn từ lần chơi Online trước
+                if (_pending == null && _view == null && Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap) is TextAsset offline)
+                    _pending = MapPacket.Read(offline.bytes);
+            }
             if (_pending != null) Open();
             if (_view == null) _waiting.gameObject.SetActive(true);
             Place();
@@ -66,9 +88,19 @@ namespace Games.UI.Screens
             _pending = null;
             foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
-            _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load());
+            _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs);
             _view.FightStarted += OnFight;
+            if (_remote != null)
+            {
+                RemoteWorld remote = _remote;
+                _view.Entities.TalkOverride = npc =>
+                {
+                    remote.TalkNpc(npc.Place.id); // không gửi được (mất kết nối) thì không mở lời có sẵn của Offline
+                    return true;
+                };
+            }
             WorldData.Source?.Fill(_hud.State, App.Character);
+            if (_remote != null) ApplyQuests(_remote.Quests);
             _hud.Show(App.Character, map);
             _waiting.text = "Server không gửi lưới cho bản đồ này.";
             _waiting.gameObject.SetActive(map.layout == null);
@@ -86,6 +118,7 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
+            Attach(null);
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
@@ -140,7 +173,123 @@ namespace Games.UI.Screens
         {
             if (_view == null || _free) return;
             _view.Move(GameTicker.Main.Delta, _moveDir, _moveVertical, _moveJump, _moveUpHeld);
+            if (_remote != null && _view.Body != null)
+                _remote.ReportMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
             ClearHeldKeys();
+        }
+
+        // Chế độ Online (bước 2 của docs/remake/client-server-plan.md): nghe gói bản đồ khi màn đang hiện.
+        void Attach(RemoteWorld remote)
+        {
+            if (_remote == remote) return;
+            if (_remote != null)
+            {
+                _remote.MapEntered -= OnServerMap;
+                _remote.PositionCorrected -= OnPositionCorrected;
+                _remote.MobsChanged -= OnMobs;
+                _remote.NpcSaid -= OnNpcSay;
+                _remote.QuestsChanged -= OnQuests;
+                _remote.Announced -= OnAnnounce;
+            }
+            _remote = remote;
+            if (_remote == null) return;
+            _remote.MapEntered += OnServerMap;
+            _remote.PositionCorrected += OnPositionCorrected;
+            _remote.MobsChanged += OnMobs;
+            _remote.NpcSaid += OnNpcSay;
+            _remote.QuestsChanged += OnQuests;
+            _remote.Announced += OnAnnounce;
+        }
+
+        /// <summary>
+        /// Chế độ Online: gửi UsePortal cho cổng gần nhân vật nhất (server kiểm khoảng cách và cấp; được thì gửi Map mới,
+        /// không thì Notice). Trả tên cổng, null khi không gửi được. Chưa có nút trong game (checklist 07 mục 17b: nút "Vào"
+        /// theo binary); tạm gọi từ menu Editor Games › Mạng.
+        /// </summary>
+        public string UseNearestPortal()
+        {
+            if (_remote == null || _view == null) return null;
+            MapPlace best = null;
+            float bestD = float.MaxValue;
+            foreach (MapPlace p in _view.Map.places)
+            {
+                if (p.type != MapPlace.Portal) continue;
+                float d = (new Vector2(p.x, p.y) * MapSpec.ClientPerServer - _view.Feet).sqrMagnitude;
+                if (d < bestD) (best, bestD) = (p, d);
+            }
+            return best != null && _remote.UsePortal(best.id) ? best.name : null;
+        }
+
+        void OnServerMap(byte[] payload) => ShowServerMap(payload, true);
+
+        void ShowServerMap(byte[] payload, bool open)
+        {
+            _shownMap = payload;
+            _view = null;
+            if (open) Enter(payload);
+            else _pending = MapPacket.Read(payload);
+        }
+
+        void OnPositionCorrected(int x, int y) => _view?.Teleport(new Vector2(x, y) * MapSpec.ClientPerServer);
+
+        void OnMobs(IReadOnlyList<MobInfo> mobs) => _view?.SetServerMobs(mobs);
+
+        uint _sayNpc;
+        int _sayFrame = -1;
+        string _sayText;
+
+        // Một lần nói chuyện có thể ra nhiều gói NpcSay liền nhau (báo cáo rồi giao bước mới): gộp các câu cùng NPC trong
+        // cùng khung hình thay vì chỉ hiện câu cuối.
+        void OnNpcSay(uint npc, string name, string text)
+        {
+            int frame = Time.frameCount;
+            _sayText = _sayNpc == npc && _sayFrame == frame && !string.IsNullOrEmpty(_sayText) ? _sayText + "\n" + text : text;
+            _sayNpc = npc;
+            _sayFrame = frame;
+            _view?.Entities?.ShowSay(npc, name, _sayText);
+        }
+
+        void OnQuests(IReadOnlyList<QuestInfo> quests)
+        {
+            ApplyQuests(quests);
+            _hud.Refresh();
+        }
+
+        void OnAnnounce(string text) => Toast(text);
+
+        void DropView(string waiting)
+        {
+            foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
+            _view = null;
+            _shownMap = null;
+            _pending = null;
+            if (waiting != null) _waiting.text = waiting;
+        }
+
+        /// <summary>Nhiệm vụ đầu trong gói Quests là nhiệm vụ chính của bảng nhiệm vụ trên HUD.</summary>
+        void ApplyQuests(IReadOnlyList<QuestInfo> quests)
+        {
+            HudState s = _hud.State;
+            QuestInfo q = quests.Count > 0 ? quests[0] : null;
+            s.QuestSteps = new List<HudState.QuestStep>();
+            if (q == null)
+            {
+                s.QuestId = s.QuestStepIndex = s.QuestProgress = 0;
+                s.QuestName = s.QuestDescription = s.QuestTitle = s.QuestGoal = "";
+                return;
+            }
+            foreach (QuestStepInfo st in q.Steps) s.QuestSteps.Add(new HudState.QuestStep { Text = st.Text, Required = (int)Math.Max(1, st.Need) });
+            s.QuestId = (int)q.Id;
+            s.QuestStepIndex = q.Step;
+            s.QuestProgress = (int)q.Progress;
+            s.QuestName = s.QuestTitle = q.Name;
+            s.QuestDescription = q.Description;
+            if (q.Step >= q.Steps.Count) s.QuestGoal = "Chờ nhận thưởng";
+            else
+            {
+                QuestStepInfo st = q.Steps[q.Step];
+                s.QuestGoal = st.Need > 1 ? $"{st.Text} ({q.Progress}/{st.Need})" : st.Text;
+            }
         }
 
         void StepMobs() => _view?.Entities?.Update(GameTicker.Main.Tick);

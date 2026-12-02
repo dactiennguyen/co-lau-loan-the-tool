@@ -2,6 +2,10 @@
 
 use crate::prelude::*;
 
+pub(crate) fn position_body(x: u16, y: u16) -> Vec<u8> {
+    Writer::new().u16(x).u16(y).into_bytes()
+}
+
 pub(crate) fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u8> {
     let (name, width, height) = cat.map(c.map).map_or((String::new(), 0, 0), |m| {
         (m.name.clone(), m.width, m.height)

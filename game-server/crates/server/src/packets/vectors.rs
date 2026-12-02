@@ -7,7 +7,11 @@ use std::path::PathBuf;
 
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
+use super::battle::mobs_body;
 use super::character::{character, info_body};
+use super::map::client as map;
+use super::map::{map_body, position_body};
+use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
 use super::snapshots::player;
 use crate::prelude::*;
 
@@ -34,6 +38,18 @@ fn frame(opcode: u16, payload: &[u8]) -> Vec<u8> {
 fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let cat = Catalog::sample();
     let p = player(&cat);
+    let layouts = Layouts::builtin();
+    let mut no_layout = p.character.clone();
+    no_layout.map = 999;
+    let shared = Shared::with_today(
+        std::sync::Arc::new(game_storage::MemoryStore::default()),
+        || Date {
+            year: 2026,
+            month: 11,
+            day: 30,
+        },
+    )
+    .with_catalog(cat.clone());
     let account = |name: &str| Account {
         username: name.into(),
         full_name: FULL_NAME.into(),
@@ -142,6 +158,43 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "CharacterInfo",
             s2c::CHARACTER_INFO,
             info_body(&cat, &p),
+        ),
+        // Bản đồ (bước 2).
+        ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
+        ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),
+        ("c2s", "TalkNpc", c2s::TALK_NPC, map::talk(2001)),
+        ("s2c", "Position", s2c::POSITION, position_body(300, 200)),
+        (
+            "s2c",
+            "Map(layout)",
+            s2c::MAP,
+            map_body(&cat, &layouts, &p.character),
+        ),
+        (
+            "s2c",
+            "Map(no layout)",
+            s2c::MAP,
+            map_body(&cat, &layouts, &no_layout),
+        ),
+        ("s2c", "Mobs", s2c::MOBS, mobs_body(&shared, 2, 0)),
+        (
+            "s2c",
+            "NpcSay",
+            s2c::NPC_SAY,
+            npc_say_body(2001, "Trưởng Làng", "Chào con.\nHãy giúp ta."),
+        ),
+        ("s2c", "Quests", s2c::QUESTS, quests_body(&cat, &p)),
+        (
+            "s2c",
+            "QuestDone",
+            s2c::QUEST_DONE,
+            quest_done_body(7, "Ngày Đầu", &["100 kinh nghiệm".into(), "500 Xu".into()]),
+        ),
+        (
+            "s2c",
+            "Notice",
+            s2c::NOTICE,
+            notice_body("Chưa lại gần NPC"),
         ),
     ]
 }

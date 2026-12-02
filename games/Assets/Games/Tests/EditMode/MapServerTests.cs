@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using Games.Core.Net;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.UI.Screens;
+using Games.UI.Specs;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Games.Tests
+{
+    /// <summary>Bản đồ dựng từ dữ liệu server (bước 2, chế độ Online): quái theo gói Mobs, Position kéo về, lời NPC.</summary>
+    public class MapServerTests
+    {
+        static MapData OfflineMap()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            return MapPacket.Read(offline.bytes);
+        }
+
+        static MobInfo Mob(uint spawn, string name, int x, int state = MobInfo.Ready) =>
+            new MobInfo { Spawn = spawn, MobId = 1, Name = name, Level = 3, Element = 2, X = x, Y = 608, State = state };
+
+        static void WithView(MapData map, IReadOnlyList<MobInfo> mobs, System.Action<MapView> body)
+        {
+            var go = new GameObject("Viewport", typeof(RectTransform));
+            try
+            {
+                var rt = (RectTransform)go.transform;
+                rt.sizeDelta = new Vector2(1068, 500) * HudStageSpec.Scale;
+                body(new MapView(rt, map, null, null, mobs));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Server_mobs_replace_the_local_spawns_and_follow_each_Mobs_packet()
+        {
+            MapData map = OfflineMap();
+            var first = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(2, "Không Có Hình", 600), Mob(3, "Gà Điên", 900, MobInfo.Dead) };
+            WithView(map, first, view =>
+            {
+                Assume.That(view.Entities, Is.Not.Null);
+                IReadOnlyList<MapEntityLayer.MobView> mobs = view.Entities.Mobs;
+                Assert.AreEqual(3, mobs.Count, "chỉ quái của server, không thêm quái có sẵn");
+                Assert.AreEqual(new uint[] { 1, 2, 3 }, new[] { mobs[0].Spawn, mobs[1].Spawn, mobs[2].Spawn });
+                Assert.AreEqual("Gà Điên", mobs[0].Kind.name);
+                Assert.Greater(mobs[0].Kind.sprite, 0, "tên có trong dữ liệu bản đồ: lấy hình đó");
+                Assert.AreEqual(0, mobs[1].Kind.sprite, "tên lạ: hình tròn theo hệ");
+                Assert.IsFalse(mobs[2].Node.gameObject.activeSelf, "chưa hồi sinh thì ẩn");
+                int col = Mathf.FloorToInt(300 * MapSpec.ClientPerServer / MapSpec.ClientTile);
+                Assert.AreEqual(col, Mathf.FloorToInt((mobs[0].Walker.A + mobs[0].Walker.C - 1) / MapSpec.ClientTile), "đứng ở cột server đặt");
+
+                MapEntityLayer.MobView keep = mobs[0];
+                view.Entities.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300, MobInfo.Fighting), Mob(3, "Gà Điên", 900), Mob(4, "Gà Điên", 1200) });
+                mobs = view.Entities.Mobs;
+                Assert.AreEqual(new uint[] { 1, 3, 4 }, new[] { mobs[0].Spawn, mobs[1].Spawn, mobs[2].Spawn }, "bỏ con 2, thêm con 4");
+                Assert.AreSame(keep, mobs[0], "con cũ giữ nguyên (không đặt lại chỗ đi)");
+                Assert.IsTrue(mobs[0].Fighting, "đang bị đánh");
+                Assert.IsTrue(mobs[1].Node.gameObject.activeSelf, "đã hồi sinh thì hiện");
+            });
+        }
+
+        [Test]
+        public void A_Mobs_packet_keeps_the_target_by_spawn_and_drops_a_dead_one()
+        {
+            var mobs = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(2, "Gà Điên", 600), Mob(3, "Gà Điên", 900) };
+            WithView(OfflineMap(), mobs, view =>
+            {
+                view.Fight(2);
+                Assert.AreEqual(2, view.Fighting);
+                view.SetServerMobs(new List<MobInfo> { Mob(2, "Gà Điên", 600), Mob(3, "Gà Điên", 900) });
+                Assert.AreEqual(1, view.Fighting, "con 3 giờ ở chỉ số 1");
+                Assert.AreEqual(3u, view.Entities.Mobs[view.Fighting].Spawn);
+                Assert.IsTrue(view.Entities.Mobs[view.Fighting].Fighting, "trận trên máy: giữ tư thế đánh dù server báo sẵn sàng");
+                view.EndFight();
+                Assert.IsFalse(view.Entities.Mobs[1].Fighting);
+
+                view.Fight(0);
+                view.EndFight();
+                Assert.AreEqual(0, view.Target);
+                view.SetServerMobs(new List<MobInfo> { Mob(2, "Gà Điên", 600, MobInfo.Dead), Mob(3, "Gà Điên", 900) });
+                Assert.AreEqual(-1, view.Target, "con đang nhắm chưa hồi sinh: bỏ nhắm");
+                Assert.AreEqual("", view.TargetLabel);
+            });
+        }
+
+        [Test]
+        public void Placing_the_body_drops_a_jump_in_progress()
+        {
+            MapData map = OfflineMap();
+            WithView(map, new List<MobInfo>(), view =>
+            {
+                PlatformBody b = view.Body;
+                Assume.That(b, Is.Not.Null);
+                var at = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
+                b.Place(at.x, at.y);
+                int guard = 0;
+                while (b.State != MoveState.Stand && guard++ < 200) b.Step(0, false);
+                Assume.That(b.State, Is.EqualTo(MoveState.Stand));
+                float groundY = b.Y;
+                b.Step(0, true);
+                b.Step(0, false);
+                Assume.That(b.State, Is.EqualTo(MoveState.Jump));
+                view.Teleport(new Vector2(b.X, groundY));
+                Assert.AreEqual(MoveState.Stand, b.State, "về mặt đứng, hết đà nhảy");
+                b.Step(0, false);
+                Assert.AreEqual(groundY, b.Y, 0.01f, "bước sau không bay lên tiếp");
+            });
+        }
+
+        [Test]
+        public void Without_server_mobs_the_map_keeps_its_local_spawns()
+        {
+            WithView(OfflineMap(), null, view =>
+            {
+                Assert.Greater(view.Entities.Mobs.Count, 0);
+                foreach (MapEntityLayer.MobView m in view.Entities.Mobs) Assert.AreEqual(0u, m.Spawn);
+            });
+        }
+
+        [Test]
+        public void Position_moves_the_hero_back_and_npc_talk_goes_to_the_server()
+        {
+            MapData map = OfflineMap();
+            WithView(map, new List<MobInfo>(), view =>
+            {
+                Assume.That(view.Body, Is.Not.Null);
+                var at = new Vector2(map.x, map.y) * MapSpec.ClientPerServer;
+                view.Teleport(at);
+                Assert.AreEqual(at.x, view.Feet.x, 0.01f);
+                Assert.AreEqual(at.x, view.Body.X, 0.01f);
+                Assert.AreEqual(at.x, view.Body.PrevX, 0.01f, "không nội suy từ chỗ cũ");
+
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                uint asked = 0;
+                view.Entities.TalkOverride = n =>
+                {
+                    asked = n.Place.id;
+                    return true;
+                };
+                view.Entities.Talk(npc);
+                Assert.AreEqual(npc.Place.id, asked);
+                Assert.IsTrue(npc.Selected || npc.Look == null, "chọn NPC ngay khi bấm");
+                Assert.IsTrue(view.Entities.Dialog == null || !view.Entities.Dialog.Open, "chưa mở lời có sẵn: chờ server");
+
+                view.Entities.ShowSay(npc.Place.id, npc.Place.name, "Chào con.\nHãy giúp ta.");
+                Assert.IsNotNull(view.Entities.Dialog);
+                Assert.IsTrue(view.Entities.Dialog.Open, "lời server hiện trong hộp thoại");
+            });
+        }
+    }
+}

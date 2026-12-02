@@ -111,6 +111,7 @@ namespace Games
             _notice = notice;
             Session = null;
             Character = null;
+            Services.World?.Reset();
             Show<LoginScreen>();
         }
 

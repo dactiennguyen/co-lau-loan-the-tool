@@ -7,7 +7,7 @@ use crate::packets::character::{
     bag_body, bag_slots_body, durability_body, effects_body, equipment_body, info_body,
     skills_body, BAG_SLOTS_MAX,
 };
-use crate::packets::quests::quests_body;
+use crate::packets::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
 use crate::prelude::*;
 use crate::presence::Presence;
 use game_core::history::{self, Holdings};
@@ -368,7 +368,7 @@ where
 }
 
 pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Result<(), String> {
-    send(w, s2c::NOTICE, &Writer::new().str(text).into_bytes()).await
+    send(w, s2c::NOTICE, &notice_body(text)).await
 }
 
 pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
@@ -400,22 +400,14 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     for (npc, text) in &out.says {
         let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
-        let body = Writer::new().u32(*npc).str(name).str(text).into_bytes();
-        send(w, s2c::NPC_SAY, &body).await?;
+        send(w, s2c::NPC_SAY, &npc_say_body(*npc, name, text)).await?;
     }
     for (id, lines) in &out.completed {
         let name = cat.quest(*id).map_or("", |q| q.name.as_str());
-        let body = lines
-            .iter()
-            .fold(
-                Writer::new().u32(*id).str(name).u8(lines.len() as u8),
-                |w, l| w.str(l),
-            )
-            .into_bytes();
-        send(w, s2c::QUEST_DONE, &body).await?;
+        send(w, s2c::QUEST_DONE, &quest_done_body(*id, name, lines)).await?;
     }
     for n in &out.notices {
-        send(w, s2c::NOTICE, &Writer::new().str(n).into_bytes()).await?;
+        send(w, s2c::NOTICE, &notice_body(n)).await?;
     }
     for d in &out.daily {
         send(

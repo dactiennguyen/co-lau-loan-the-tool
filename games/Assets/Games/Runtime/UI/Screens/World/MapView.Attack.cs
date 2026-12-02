@@ -22,7 +22,7 @@ namespace Games.UI.Screens
             {
                 if (TargetPlayer >= 0) return MapAttack.PlayerLabel(Roster?.Find(TargetPlayer));
                 if (TargetNpc != null) return TargetNpc.Place.name;
-                if (Entities == null || Target < 0 || Target >= Entities.Mobs.Count) return "";
+                if (!MobShown(Target)) return "";
                 MapEntityArt.Mob k = Entities.Mobs[Target].Kind;
                 return k != null ? k.name + " lv" + k.level : "";
             }
@@ -34,10 +34,15 @@ namespace Games.UI.Screens
         float _fightUntil = float.PositiveInfinity;
         Image _focus;
 
+        static readonly MobWalker Offscreen = new MobWalker { A = -100000, B = -100000, C = 1, D = 1 };
+
         List<MobWalker> Walkers()
         {
             var list = new List<MobWalker>();
-            if (Entities != null) foreach (MapEntityLayer.MobView m in Entities.Mobs) list.Add(m.Walker);
+            // Quái server báo chưa hồi sinh (ẩn): giữ chỗ trong danh sách để chỉ số khớp Entities.Mobs, nhưng ở ngoài bản đồ.
+            if (Entities != null)
+                foreach (MapEntityLayer.MobView m in Entities.Mobs)
+                    list.Add(m.Node.gameObject.activeSelf ? m.Walker : Offscreen);
             return list;
         }
 
@@ -140,9 +145,40 @@ namespace Games.UI.Screens
             PlaceFocus();
         }
 
+        bool MobShown(int index) =>
+            Entities != null && index >= 0 && index < Entities.Mobs.Count && Entities.Mobs[index].Node.gameObject.activeSelf;
+
+        /// <summary>
+        /// Gói Mobs của server (chế độ Online): cập nhật quái rồi tìm lại con đang nhắm và con đang đánh theo mã spawn (danh
+        /// sách có thể bớt con nên chỉ số đổi). Con đang nhắm bị ẩn (chưa hồi sinh) thì bỏ nhắm.
+        /// </summary>
+        public void SetServerMobs(IReadOnlyList<Games.Core.Net.MobInfo> mobs)
+        {
+            if (Entities == null) return;
+            uint target = Target >= 0 && Target < Entities.Mobs.Count ? Entities.Mobs[Target].Spawn : 0;
+            uint fighting = Fighting >= 0 && Fighting < Entities.Mobs.Count ? Entities.Mobs[Fighting].Spawn : 0;
+            Entities.SetServerMobs(mobs, fighting);
+            Target = IndexOfSpawn(target);
+            Fighting = fighting != 0 ? IndexOfSpawn(fighting) : Fighting;
+            if (!MobShown(Target))
+            {
+                Target = -1;
+                _manualTarget = false;
+            }
+            PlaceFocus();
+        }
+
+        int IndexOfSpawn(uint spawn)
+        {
+            if (spawn == 0 || Entities == null) return -1;
+            for (int i = 0; i < Entities.Mobs.Count; i++)
+                if (Entities.Mobs[i].Spawn == spawn) return i;
+            return -1;
+        }
+
         void PlaceFocus()
         {
-            bool show = Entities != null && Target >= 0 && Target < Entities.Mobs.Count;
+            bool show = MobShown(Target);
             if (!show)
             {
                 if (_focus != null) _focus.enabled = false;

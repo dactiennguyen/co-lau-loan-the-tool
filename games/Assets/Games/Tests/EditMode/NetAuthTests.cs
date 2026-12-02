@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Net;
@@ -16,50 +14,11 @@ namespace Games.Tests
     /// </summary>
     public class NetAuthTests
     {
-        /// <summary>Chạy như trong Unity: tiếp nối của <c>await</c> và handler gói cùng chạy trên luồng test.</summary>
-        sealed class PumpContext : SynchronizationContext
-        {
-            readonly ConcurrentQueue<(SendOrPostCallback, object)> _queue = new ConcurrentQueue<(SendOrPostCallback, object)>();
-            public override void Post(SendOrPostCallback d, object state) => _queue.Enqueue((d, state));
-            public void Drain()
-            {
-                while (_queue.TryDequeue(out var item)) item.Item1(item.Item2);
-            }
-        }
+        static T Run<T>(NetClient net, Func<Task<T>> start, int seconds = 15) => NetKit.Run(net, start, seconds);
 
-        static T Run<T>(NetClient net, Func<Task<T>> start, int seconds = 15)
-        {
-            SynchronizationContext old = SynchronizationContext.Current;
-            var ctx = new PumpContext();
-            SynchronizationContext.SetSynchronizationContext(ctx);
-            try
-            {
-                Task<T> task = start();
-                DateTime until = DateTime.UtcNow.AddSeconds(seconds);
-                while (!task.IsCompleted)
-                {
-                    if (DateTime.UtcNow > until) Assert.Fail("Quá giờ chờ server");
-                    ctx.Drain();
-                    net.Pump();
-                    Thread.Sleep(2);
-                }
-                ctx.Drain();
-                return task.GetAwaiter().GetResult();
-            }
-            finally
-            {
-                SynchronizationContext.SetSynchronizationContext(old);
-            }
-        }
+        static ServerUri LiveUri() => NetKit.LiveUri();
 
-        static ServerUri LiveUri()
-        {
-            string text = Environment.GetEnvironmentVariable("GAME_SERVER_URI");
-            if (string.IsNullOrEmpty(text)) Assert.Ignore("Chưa đặt GAME_SERVER_URI: bỏ qua đăng nhập trên server thật");
-            return ServerUri.Parse(text);
-        }
-
-        static string NewUser() => "t" + Guid.NewGuid().ToString("N").Substring(0, 12);
+        static string NewUser() => NetKit.NewUser();
 
         [Test]
         public void An_unreachable_server_is_reported_on_the_form()

@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Specs;
+
+namespace Games.Core.Net
+{
+    /// <summary>
+    /// Phần bản đồ của chế độ Online (bước 2 của docs/remake/client-server-plan.md): nhận Map, Position, Mobs, NpcSay,
+    /// Quests, QuestDone, Notice và giữ bản mới nhất; gửi Move, UsePortal, TalkNpc. Đăng ký gói ngay khi dựng (trước
+    /// EnterGame) vì server gửi Map, Mobs, Quests liền sau EnterResult. Event chạy trên luồng gọi Pump (Unity: luồng chính).
+    /// </summary>
+    public sealed class RemoteWorld
+    {
+        /// <summary>Gửi Move không dày hơn mỗi 100 ms (server giới hạn 30 gói/giây; luật đi lại cần ít nhất mỗi giây).</summary>
+        public const int MoveIntervalMs = 100;
+
+        readonly Func<int, byte[], bool> _send;
+        bool _hasLast;
+        int _lastX, _lastY, _lastState;
+        bool _lastFacing;
+        long _lastAt;
+
+        public RemoteWorld(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
+
+        /// <summary>Dựng trên router và hàm gửi bất kỳ (test).</summary>
+        public RemoteWorld(PacketRouter r, Func<int, byte[], bool> send)
+        {
+            _send = send ?? throw new ArgumentNullException(nameof(send));
+            r.On(Opcodes.S2C.Map, f =>
+            {
+                MapPayload = f.Payload;
+                Mobs = Array.Empty<MobInfo>(); // server gửi Mobs của bản đồ mới ngay sau Map
+                _hasLast = false;
+                MapEntered?.Invoke(f.Payload);
+            });
+            r.On(Opcodes.S2C.Position, f =>
+            {
+                (int x, int y) = WorldMessages.Position(f.Payload);
+                _lastX = x;
+                _lastY = y;
+                _hasLast = true;
+                PositionCorrected?.Invoke(x, y);
+            });
+            r.On(Opcodes.S2C.Mobs, f =>
+            {
+                Mobs = WorldMessages.Mobs(f.Payload);
+                MobsChanged?.Invoke(Mobs);
+            });
+            r.On(Opcodes.S2C.NpcSay, f =>
+            {
+                (uint npc, string name, string text) = WorldMessages.NpcSay(f.Payload);
+                NpcSaid?.Invoke(npc, name, text);
+            });
+            r.On(Opcodes.S2C.Quests, f =>
+            {
+                Quests = WorldMessages.Quests(f.Payload);
+                QuestsChanged?.Invoke(Quests);
+            });
+            r.On(Opcodes.S2C.QuestDone, f =>
+            {
+                (uint id, string name, string[] rewards) = WorldMessages.QuestDone(f.Payload);
+                QuestCompleted?.Invoke(id, name, rewards);
+                Announce(rewards.Length > 0 ? $"Hoàn thành {name}: {string.Join(", ", rewards)}" : $"Hoàn thành {name}");
+            });
+            r.On(Opcodes.S2C.Notice, f =>
+            {
+                string text = WorldMessages.Notice(f.Payload);
+                Noticed?.Invoke(text);
+                Announce(text);
+            });
+        }
+
+        /// <summary>Gói Map gần nhất (vào game, qua cổng); null khi chưa vào game.</summary>
+        public byte[] MapPayload { get; private set; }
+
+        public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
+        public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
+
+        public event Action<byte[]> MapEntered;
+
+        /// <summary>Server từ chối Move: đưa nhân vật về (x, y) đơn vị server.</summary>
+        public event Action<int, int> PositionCorrected;
+
+        public event Action<IReadOnlyList<MobInfo>> MobsChanged;
+        public event Action<uint, string, string> NpcSaid;
+        public event Action<IReadOnlyList<QuestInfo>> QuestsChanged;
+        public event Action<uint, string, string[]> QuestCompleted;
+        public event Action<string> Noticed;
+
+        /// <summary>
+        /// Câu cần báo người chơi (Notice, QuestDone đã ghép chữ). Không ai nghe (đang trong trận, đang tải) thì giữ lại tối
+        /// đa <see cref="BacklogMax"/> câu cho <see cref="TakeBacklog"/>.
+        /// </summary>
+        public event Action<string> Announced;
+
+        public const int BacklogMax = 20;
+        readonly List<string> _backlog = new List<string>();
+
+        void Announce(string text)
+        {
+            if (Announced != null)
+            {
+                Announced(text);
+                return;
+            }
+            _backlog.Add(text);
+            if (_backlog.Count > BacklogMax) _backlog.RemoveAt(0);
+        }
+
+        /// <summary>Lấy và xoá các câu báo chưa ai nghe.</summary>
+        public List<string> TakeBacklog()
+        {
+            var list = new List<string>(_backlog);
+            _backlog.Clear();
+            return list;
+        }
+
+        /// <summary>Đăng xuất, mất kết nối: quên bản đồ cũ (lần vào game sau server gửi lại).</summary>
+        public void Reset()
+        {
+            MapPayload = null;
+            Mobs = Array.Empty<MobInfo>();
+            Quests = Array.Empty<QuestInfo>();
+            _backlog.Clear();
+            _hasLast = false;
+        }
+
+        public static int ToServer(float client) => (int)Math.Round(client / MapSpec.ClientPerServer, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// Báo vị trí chân (đơn vị client) và trạng thái sau mỗi bước vật lý. Chỉ gửi khi có thay đổi và đã qua
+        /// <see cref="MoveIntervalMs"/> từ lần gửi trước; thay đổi chưa gửi sẽ đi ở lần gọi sau. Trạng thái đánh (4) gửi là
+        /// đứng (server không có trạng thái này). <paramref name="nowMs"/> nên là đồng hồ đơn điệu. Trả true khi đã gửi.
+        /// </summary>
+        public bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs)
+        {
+            int x = ToServer(feetX), y = ToServer(feetY);
+            if (state == 4 || state < 0 || state > 8) state = 0;
+            bool changed = !_hasLast || x != _lastX || y != _lastY || state != _lastState || facingRight != _lastFacing;
+            if (!changed) return false;
+            long since = nowMs - _lastAt;
+            if (_hasLast && since >= 0 && since < MoveIntervalMs) return false; // đồng hồ lùi: coi như đã đủ giờ
+            if (!_send(Opcodes.C2S.Move, WorldMessages.Move(x, y, state, facingRight))) return false;
+            (_lastX, _lastY, _lastState, _lastFacing, _lastAt, _hasLast) = (x, y, state, facingRight, nowMs, true);
+            return true;
+        }
+
+        public bool UsePortal(uint portal) => _send(Opcodes.C2S.UsePortal, WorldMessages.UsePortal(portal));
+
+        public bool TalkNpc(uint npc) => _send(Opcodes.C2S.TalkNpc, WorldMessages.TalkNpc(npc));
+    }
+}

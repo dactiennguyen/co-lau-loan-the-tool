@@ -11,8 +11,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
 - **Bước 1 xong 02/12** (chưa thử bằng tay trong Play mode, chỉ qua test với server thật): `RemoteAuthService` đăng ký,
   đăng nhập, tạo nhân vật, vào game trên server; lỗi luật server hiện trên form; Online thì `skipValidation` không có
   tác dụng; mất kết nối khi đã đăng nhập thì về màn Đăng nhập kèm lý do; Đăng xuất đóng kết nối. Bảng lựa chọn nhân
-  vật của server sửa cho cùng số lựa chọn với Unity (5 khuôn mặt, 3 kiểu tóc, 15 màu tóc). Sau EnterGame server gửi
-  Map, túi đồ… nhưng client chưa dùng (bước 2, 3): vào game vẫn là bản đồ M1 offline và HUD giả.
+  vật của server sửa cho cùng số lựa chọn với Unity (5 khuôn mặt, 3 kiểu tóc, 15 màu tóc).
+- **Bước 2 phần lớn xong 02/12** (chưa thử bằng tay trong Play mode; test với server thật và test giao diện):
+  `RemoteWorld` nhận Map (vào game, qua cổng), Position, Mobs, NpcSay, Quests, QuestDone, Notice; gửi Move (khi đổi,
+  tối đa mỗi 100 ms), TalkNpc, UsePortal. Online: bản đồ và chỗ đứng theo server, server từ chối Move thì kéo nhân vật
+  về, quái theo gói Mobs (mã spawn, ẩn khi chưa hồi sinh; hình theo tên, vẫn tự đi qua lại như Offline), bấm NPC gửi
+  TalkNpc rồi hiện lời server, nhiệm vụ đầu của gói Quests lên bảng nhiệm vụ HUD, Notice và QuestDone hiện toast.
+  **Còn:** nút qua cổng trong game (checklist gameplay 07 mục 17b: nút "Vào" theo binary; tạm có menu Editor
+  Games › Mạng › Qua cổng gần nhất), nhiệm vụ phụ/nhiều nhiệm vụ trên HUD, chỗ đứng của quái trong `world.toml` (đang
+  tạm). Trận vẫn là trận giả (bước 4).
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 
@@ -29,8 +36,8 @@ Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết
 | Phần | Lấy dữ liệu từ | Đã có interface? |
 |---|---|---|
 | Đăng nhập, đăng ký, tạo nhân vật | Offline: `LocalAuthService` + `FileAccountStore`; Online: `RemoteAuthService` (bước 1) | có: `IAuthService` |
-| Bản đồ, NPC, cổng | `Resources/OfflineMap.bytes` đọc bằng `MapPacket.Read` (đúng gói 14 của server) trong `WorldScreen.OnShow`; `WorldScreen.Enter(byte[])` đã nhận được gói Map | chưa (nhưng gần xong) |
-| Quái trên bản đồ, hình NPC, lời thoại | `MapEntityArt` + `System.Random(map.id)` trong `MapEntities.cs` | chưa |
+| Bản đồ, NPC, cổng | Offline: `Resources/OfflineMap.bytes`; Online: gói Map qua `RemoteWorld` (bước 2) | có: `RemoteWorld` |
+| Quái trên bản đồ, hình NPC, lời thoại | Offline: `MapEntityArt` + `System.Random(map.id)`; Online: gói Mobs, NpcSay (hình vẫn từ `MapEntityArt`) | có: `MapEntityLayer.SetServerMobs`, `TalkOverride` |
 | Người chơi khác | `Dev/MockPlayers` qua `IPlayerFeed` | có |
 | HUD (chỉ số, trang bị, túi, nhiệm vụ, thư, chợ, danh hiệu, phúc lợi, xếp hạng, bạn bè…) | `Dev/MockWorldSource` ghi vào `HudState` | có: `IWorldDataSource` |
 | Trận đấu | `Dev/OfflineBattleSource` + `Dev/OfflineBattle` (tự tính sát thương, máu, nước của quái) | có: `IBattleSource` |

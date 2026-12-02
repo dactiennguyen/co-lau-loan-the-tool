@@ -1,5 +1,7 @@
 using Games.Core.Art;
+using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
@@ -25,7 +27,8 @@ namespace Games.UI.Screens
         public readonly MapEntityLayer Entities;
         public readonly MapPlayerLayer Players;
 
-        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt)
+        /// <param name="serverMobs">quái của server (chế độ Online); null thì quái theo dữ liệu có sẵn.</param>
+        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt, IReadOnlyList<MobInfo> serverMobs = null)
         {
             _viewport = viewport;
             Map = map;
@@ -60,7 +63,7 @@ namespace Games.UI.Screens
                 tiles.Show(layout.tiles, layout.rows, layout.cols, tileset, MapSpec.ClientTile * HudStageSpec.Scale);
             }
 
-            Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale);
+            Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale, serverMobs);
             IPlayerFeed feed = WorldData.Source?.Players(map);
             RosterFeed roster = feed != null ? new RosterFeed(feed) : null;
             Roster = roster?.Roster;
@@ -92,6 +95,18 @@ namespace Games.UI.Screens
             Players.Options = options;
             Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight, Body != null ? HeroFlies : PlatformBody.Flies(character));
             if (Entities != null) Entities.PlayerLevel = character.level;
+        }
+
+        /// <summary>Đưa nhân vật về chỗ chân <paramref name="feet"/> (đơn vị client): server từ chối Move (gói Position).</summary>
+        public void Teleport(Vector2 feet)
+        {
+            if (Body == null)
+            {
+                Feet = feet;
+                return;
+            }
+            Body.Place(feet.x, feet.y);
+            Feet = new Vector2(Body.X, Body.Y);
         }
 
         public void Move(float seconds, int dir, int vertical, bool jump) => Move(seconds, dir, vertical, jump, jump || vertical < 0);

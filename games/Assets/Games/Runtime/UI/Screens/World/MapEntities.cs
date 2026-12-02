@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
@@ -22,8 +24,16 @@ namespace Games.UI.Screens
         int _playerLevel = 1;
         NpcView _selected;
         NpcDialog _dialog;
+        RectTransform _mobRoot;
 
-        public MapEntityLayer(RectTransform world, RectTransform overlayParent, MapData map, float unit)
+        /// <summary>
+        /// Chế độ Online: bấm NPC thì gọi hàm này (gửi TalkNpc) thay cho mở lời có sẵn; trả true khi đã gửi. Lời của server
+        /// về qua <see cref="ShowSay"/>.
+        /// </summary>
+        public Func<NpcView, bool> TalkOverride;
+
+        /// <param name="serverMobs">quái server gửi (gói Mobs, chế độ Online); null thì đặt quái theo dữ liệu có sẵn.</param>
+        public MapEntityLayer(RectTransform world, RectTransform overlayParent, MapData map, float unit, IReadOnlyList<MobInfo> serverMobs = null)
         {
             _map = map;
             _unit = unit;
@@ -46,7 +56,9 @@ namespace Games.UI.Screens
                 if (p.type == MapPlace.Npc) _npcs.Add(new NpcView(this, p));
                 else _gates.Add(new GateView(this, p));
             }
-            SpawnMobs(mobRoot);
+            _mobRoot = mobRoot;
+            if (serverMobs != null) SetServerMobs(serverMobs);
+            else SpawnMobs(mobRoot);
             Update(0);
         }
 
@@ -91,9 +103,84 @@ namespace Games.UI.Screens
             if (_selected != null && _selected != npc) _selected.Selected = false;
             _selected = npc;
             npc.Selected = true;
+            if (TalkOverride != null && TalkOverride(npc)) return;
             if (_overlayParent == null || npc.Look == null) return;
             _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
             _dialog.Show(npc.Look);
+        }
+
+        /// <summary>Lời NPC từ server (gói NpcSay): mở hộp thoại với ảnh của NPC đó (nếu có) và chữ của server.</summary>
+        public void ShowSay(uint npcId, string name, string text)
+        {
+            if (_overlayParent == null) return;
+            NpcView view = _npcs.Find(n => n.Place.id == npcId);
+            MapEntityArt.Npc look = view?.Look;
+            var said = new MapEntityArt.Npc
+            {
+                id = (int)npcId,
+                name = string.IsNullOrEmpty(name) ? look?.name ?? "" : name,
+                sheet = look?.sheet ?? 0,
+                portrait = look?.portrait ?? 0,
+                text = text ?? "",
+                options = look?.options ?? new string[0],
+            };
+            _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
+            _dialog.Show(said);
+        }
+
+        /// <summary>
+        /// Quái theo gói Mobs của server: giữ con đã có (theo mã spawn), thêm con mới, bỏ con không còn; con chưa hồi sinh
+        /// thì ẩn, con đang bị đánh thì hiện tư thế đánh. Hình lấy theo tên trong dữ liệu của bản đồ; không có thì hình
+        /// tròn theo hệ. Quái vẫn tự đi qua lại quanh chỗ server đặt như ở chế độ Offline.
+        /// </summary>
+        /// <param name="localFight">mã spawn của con đang đánh trên máy (trận giả): giữ tư thế đánh, không theo server.</param>
+        public void SetServerMobs(IReadOnlyList<MobInfo> mobs, uint localFight = 0)
+        {
+            if (_mobRoot == null) return;
+            var keep = new HashSet<uint>();
+            foreach (MobInfo m in mobs)
+            {
+                keep.Add(m.Spawn);
+                MobView view = _mobs.Find(v => v.Spawn == m.Spawn);
+                if (view == null && _lanes != null)
+                {
+                    var rng = new System.Random((int)m.Spawn);
+                    int col = Mathf.FloorToInt(m.X * MapSpec.ClientPerServer / MapSpec.ClientTile);
+                    int row = Mathf.FloorToInt(m.Y * MapSpec.ClientPerServer / MapSpec.ClientTile) - 1;
+                    view = new MobView(this, _mobRoot, ServerKind(m), col, row, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), _mobs.Count) { Spawn = m.Spawn };
+                    _mobs.Add(view);
+                }
+                if (view == null) continue;
+                view.Node.gameObject.SetActive(m.State != MobInfo.Dead);
+                bool fighting = m.State == MobInfo.Fighting;
+                if (m.Spawn != localFight && view.Fighting != fighting) view.Fighting = fighting;
+            }
+            for (int i = _mobs.Count - 1; i >= 0; i--)
+            {
+                if (_mobs[i].Spawn == 0 || keep.Contains(_mobs[i].Spawn)) continue;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_mobs[i].Node.gameObject);
+                else UnityEngine.Object.DestroyImmediate(_mobs[i].Node.gameObject);
+                _mobs.RemoveAt(i);
+            }
+        }
+
+        MapEntityArt.Mob ServerKind(MobInfo m)
+        {
+            MapEntityArt.MapMobs list = _art != null ? _art.FindMap(_map.id) : null;
+            MapEntityArt.Mob art = null;
+            if (list != null)
+                foreach (MapEntityArt.Mob[] group in new[] { list.mobs, list.bosses, list.spawns })
+                    art ??= Array.Find(group, k => k.name == m.Name);
+            return new MapEntityArt.Mob
+            {
+                name = m.Name,
+                level = m.Level,
+                element = art?.element ?? m.Element,
+                sprite = art?.sprite ?? 0,
+                mapSprite = art?.mapSprite ?? -1,
+                kind = art?.kind ?? 0,
+                iq = art?.iq ?? 0,
+            };
         }
 
         void SpawnMobs(RectTransform parent)
@@ -259,6 +346,7 @@ namespace Games.UI.Screens
                 _layer = layer;
                 _kind = kind;
                 RectTransform node = UiKit.Node("Mob " + index + " " + kind.name, parent);
+                Node = node;
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
                 node.sizeDelta = Vector2.zero;
                 int baseSheet = kind.mapSprite > 0 ? kind.mapSprite : kind.sprite;
@@ -302,6 +390,10 @@ namespace Games.UI.Screens
 
             public MobWalker Walker => _walker;
             public MapEntityArt.Mob Kind => _kind;
+            public RectTransform Node { get; }
+
+            /// <summary>Mã spawn của server (gói Mobs) để thách đấu ở bước 4; 0 ở chế độ Offline.</summary>
+            public uint Spawn { get; set; }
 
             public bool Fighting
             {

@@ -100,6 +100,22 @@ namespace Games.EditorTools
             EditorApplication.Exit(result.Contains(": OK.") ? 0 : 1);
         }
 
+        [MenuItem("Games/Mạng/Qua cổng gần nhất (đang chơi Online)", false, 40)]
+        static void UsePortal()
+        {
+            GameApp app = Application.isPlaying ? UnityEngine.Object.FindObjectOfType<GameApp>() : null;
+            if (app == null || app.Services.World == null)
+            {
+                Debug.LogWarning("Chỉ dùng khi đang Play ở chế độ Online và đã vào bản đồ");
+                return;
+            }
+            string name = app.Get<Games.UI.Screens.WorldScreen>().UseNearestPortal();
+            Debug.Log(name != null ? $"Đã gửi UsePortal: {name}" : "Không gửi được UsePortal (chưa vào bản đồ, bản đồ không có cổng hay mất kết nối)");
+        }
+
+        [MenuItem("Games/Mạng/Qua cổng gần nhất (đang chơi Online)", true)]
+        static bool CanUsePortal() => Application.isPlaying;
+
         static void Set(NetMode mode, string uri)
         {
             NetConfig.SaveOverride(mode, uri);

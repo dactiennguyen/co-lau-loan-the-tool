@@ -163,6 +163,10 @@ async fn pay(shared: &Shared, spawn: u32, session: u32, id: i64, award: Award) {
     for m in &sent {
         push(shared, id, m);
         let text = format!("{} đã gửi vào hộp thư", m.title);
-        pr.send_to(&[id], s2c::NOTICE, &Writer::new().str(&text).into_bytes());
+        pr.send_to(
+            &[id],
+            s2c::NOTICE,
+            &crate::packets::quests::notice_body(&text),
+        );
     }
 }

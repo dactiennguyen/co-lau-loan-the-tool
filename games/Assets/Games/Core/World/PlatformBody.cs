@@ -48,6 +48,32 @@ namespace Games.Core.World
             }
         }
 
+        /// <summary>
+        /// Đặt lại chân ở (x, y) như lúc dựng (server kéo về bằng gói Position): bỏ đà nhảy/rơi, thang, đánh đang chờ; có
+        /// mặt đứng trong tầm <see cref="PhysicsSpec.Snap"/> thì đứng lên đó, không thì bắt đầu rơi. Đang bay thì đứng yên tại chỗ.
+        /// </summary>
+        public void Place(float x, float y)
+        {
+            X = PrevX = x;
+            Y = PrevY = y;
+            _airH = _airV = 0;
+            AttackBuffer = 0;
+            AttackElapsed = 0;
+            LadderMode = LadderFrame = _leaveStep = 0;
+            Climbing = false;
+            _upLatch = _upUsed = false;
+            StateTicks = 0;
+            State = MoveState.Stand;
+            if (Flying) return;
+            float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
+            if (s.HasValue) Y = PrevY = s.Value;
+            else
+            {
+                State = MoveState.Fall;
+                _airV = PhysicsSpec.FallStart;
+            }
+        }
+
         public bool Grounded => State == MoveState.Stand || State == MoveState.Run || State == MoveState.Land;
         public bool OnLadder => State == MoveState.Ladder || State == MoveState.GrabLadder || State == MoveState.LeaveLadder;
 

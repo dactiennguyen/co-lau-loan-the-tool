@@ -1,6 +1,6 @@
 //! Đi lại trên bản đồ, nói chuyện với NPC, qua cổng (`docs/rules/movement.md`).
 
-use crate::packets::map::map_body;
+use crate::packets::map::{map_body, position_body};
 use crate::prelude::*;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -91,12 +91,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 }
                 presence::moved(shared, conn, x, y, state, facing, now);
             } else {
-                send(
-                    w,
-                    s2c::POSITION,
-                    &Writer::new().u16(pos.x).u16(pos.y).into_bytes(),
-                )
-                .await?;
+                send(w, s2c::POSITION, &position_body(pos.x, pos.y)).await?;
             }
         }
         c2s::USE_PORTAL => {

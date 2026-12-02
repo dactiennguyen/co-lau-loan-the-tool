@@ -24,8 +24,9 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 ## Kết nối server
 
 Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/remake/client-server-plan.md). Đã xong (02/12):
-bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte) và bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
-trên server). Bản đồ, HUD, trận vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 2 trở đi.
+bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
+trên server) và phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
+cổng trong game). HUD nhân vật, túi đồ, trận vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 3 trở đi.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -68,6 +69,18 @@ EnterGame (có nhân vật thì server vào game luôn, client đọc khối nh�
 gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số lựa chọn mỗi hàng), xong thì màn Tạo nhân vật gọi
 `GameApp.EnterGame` như lúc đăng nhập.
 
+`Games.Core.Net.RemoteWorld` (bước 2, dựng cùng `NetClient` nên nghe được Map/Mobs/Quests gửi ngay sau EnterGame):
+
+| Gói | Client làm gì (chế độ Online) |
+|---|---|
+| Map 14 | `WorldScreen` dựng bản đồ và chỗ đứng theo server (vào game, qua cổng) |
+| Move 9 | `WorldScreen.StepHero` báo chỗ chân (đơn vị client / 1,5), trạng thái (`MoveState`, đánh gửi là đứng), hướng; chỉ khi đổi, tối đa mỗi 100 ms |
+| Position 15 | server từ chối Move: `MapView.Teleport` → `PlatformBody.Place` đưa nhân vật về, bỏ đà nhảy/rơi, thang |
+| Mobs 16 | `MapEntityLayer.SetServerMobs`: quái theo mã spawn (giữ con cũ, thêm/bỏ), chưa hồi sinh thì ẩn, đang bị đánh thì tư thế đánh; hình theo tên trong `MapEntities.json`, không có thì hình tròn theo hệ |
+| TalkNpc 8 → NpcSay 11 | bấm NPC gửi TalkNpc (`TalkOverride`), lời server hiện trong hộp thoại của NPC đó |
+| Quests 10, QuestDone 12, Notice 13 | nhiệm vụ đầu lên bảng nhiệm vụ HUD và cửa sổ Nhiệm vụ; QuestDone, Notice hiện toast (đến lúc đang trong trận thì giữ lại tối đa 20 câu, hiện khi về bản đồ); nhiều NpcSay liền nhau của một NPC gộp vào một hộp thoại |
+| UsePortal 10 | `WorldScreen.UseNearestPortal()`; chưa có nút trong game (checklist 07 mục 17b), tạm dùng menu **Games › Mạng › Qua cổng gần nhất** khi đang Play |
+
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.
 
@@ -82,8 +95,10 @@ GAME_SERVER_URI=tcp://127.0.0.1:7777 /Volumes/D/dotnet/dotnet test games/dotnet/
 `NetConnectionTests` dựng một server giả trong test (bắt tay, Ping/Pong, gói cắt từng byte, Error, Kicked);
 `NetVectorTests` so gói C# với vector byte server Rust sinh ra (`game-server/tests/vectors/protocol.txt`: giải mã đúng
 giá trị mẫu, mã hoá lại đúng byte, mỗi vector phải có ca bên C#; server đổi gói mà quên client thì đỏ);
-`NetLiveTests`, `NetAuthTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào game, sai mật khẩu,
-lỗi luật; server cần `GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào).
+`NetLiveTests`, `NetAuthTests`, `NetWorldTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào
+game, sai mật khẩu, lỗi luật; nhận Map/Mobs/Quests, Move bị kéo về, nói chuyện NPC, qua cổng; server cần
+`GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào). `MapServerTests` (chỉ Unity)
+dựng `MapView` từ dữ liệu kiểu server: quái theo gói Mobs, Position, lời NPC.
 
 ## Build trên CI
 
