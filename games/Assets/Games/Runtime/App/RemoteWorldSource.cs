@@ -240,7 +240,7 @@ namespace Games
 
         public void HideHat(CharacterRecord c)
         {
-            if (c != null) _ch.HideHat(c.hideHat);
+            if (c != null && !_ch.HideHat(c.hideHat)) c.hideHat = !c.hideHat;
         }
 
         public string UpgradeSkill(HudState s, int skill, int amount)

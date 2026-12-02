@@ -271,6 +271,8 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh.
 - ❓ Chỉ số cộng: Cẩm nang ghi cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (1 lần mỗi trận, sống lại 30% máu), nhưng chưa
   bắt được bản ghi nào của món loại 4 nên chưa biết số: không cộng gì.
+- ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
+  (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
 - ❓ Sửa chữa: bảng ghi `g` = 5 búa (popup "Cần 5 búa để sửa chữa"); server vẫn lấy 1 búa như mọi món.
 - Thợ Rèn chưa nhận cánh ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`): game gốc nâng cánh tới +16 nhưng phí, đá cần và
   giá trị Tách đá của cánh chưa đo. Chợ trời xếp vào "Vật Phẩm Khác".
@@ -298,7 +300,7 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   0x1646960) = **`c2s/7 u8 0; u8 ẩn`**; sau đó `com.f.sqa.q().z()`. Ô lấy trạng thái từ `sqin.f.ae` (bản ghi của mình,
   `setChecked` 0x308d9b0 trong `sqp.j()`), `ae` đọc từ gói (`sqpv.a12` 0x187a0f8; người khác `sqpv.aa70` 0x18ee390), nên game
   gốc lưu Ẩn Nón ở server [Đo code].
-- Project: `c2s/25 HideHat u8 ẩn` (opcode của project), lưu `characters.hide_hat` (migration 0031), trả CharacterInfo (`u8 Ẩn
+- Project: `c2s/25 HideHat u8 ẩn` (opcode của project), lưu `characters.hide_hat` (migration 0033), trả CharacterInfo (`u8 Ẩn
   Nón` ở cuối), cả khu nhận PlayerLook. Dùng được trong trận. Nón vẫn mặc và vẫn cộng chỉ số.
 - ❓ Gói trả lời của game gốc sau `c2s/7` (chưa bắt), `com.f.sqa.z()` làm gì, byte 0 của `c2s/7` có dùng cho cài đặt khác không.
 
