@@ -25,6 +25,7 @@ namespace Games
         readonly int _map;
         readonly Dictionary<ulong, MapPlayer> _shown = new Dictionary<ulong, MapPlayer>();
         readonly List<ulong> _gone = new List<ulong>();
+        readonly Dictionary<ulong, PlayerLook> _looks = new Dictionary<ulong, PlayerLook>();
         int _version = int.MinValue;
 
         public RemotePlayerFeed(RemotePlayers remote, int map)
@@ -51,6 +52,7 @@ namespace Games
             foreach (ulong id in _gone)
             {
                 _shown.Remove(id);
+                _looks.Remove(id);
                 left.Add((int)id);
             }
             foreach (PlayerInfo p in _remote.Players.Values)
@@ -61,14 +63,19 @@ namespace Games
                 {
                     m = Make(p, x, y);
                     _shown[p.Id] = m;
+                    _looks[p.Id] = p.Look;
                     entered.Add(m);
                     continue;
                 }
-                CharacterRecord look = Look(p);
-                if (!SameLook(m.Look, look))
+                if (!_looks.TryGetValue(p.Id, out PlayerLook seen) || !ReferenceEquals(seen, p.Look))
                 {
-                    m.Look = look;
-                    entered.Add(m);
+                    _looks[p.Id] = p.Look;
+                    CharacterRecord look = Look(p);
+                    if (!SameLook(m.Look, look))
+                    {
+                        m.Look = look;
+                        entered.Add(m);
+                    }
                 }
                 m.Look.level = p.Level;
                 if (m.X == x && m.Y == y && m.State == p.State && m.FacingRight == p.FacingRight) continue;
