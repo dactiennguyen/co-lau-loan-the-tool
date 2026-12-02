@@ -20,6 +20,7 @@ namespace Games.EditorTools
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
             "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
+            "battle-surrender", "battle-surrender:1", "battle-surrender:2",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
@@ -117,6 +118,11 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.End(s, parts[0] == "battle-win");
                     BattlePoses.Step(s, 10);
+                    break;
+                case "battle-surrender":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    Require(BattlePoses.Surrender(s, arg) != null, "surrender");
                     break;
                 case "battle-skills":
                     Require(BattlePoses.StepUntil(s, Input), "input");

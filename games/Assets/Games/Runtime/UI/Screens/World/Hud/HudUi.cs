@@ -139,6 +139,14 @@ namespace Games.UI.Screens
             return b;
         }
 
+        public static HudDown Down(Graphic g, Action down)
+        {
+            g.raycastTarget = true;
+            HudDown d = g.gameObject.GetComponent<HudDown>() ?? g.gameObject.AddComponent<HudDown>();
+            d.down = down;
+            return d;
+        }
+
         public static Image Hit(Transform parent, string name, float x, float y, float w, float h, Edge e = Edge.TL)
         {
             Image img = UiKit.Image(name, parent, new Color(0, 0, 0, 0));
@@ -155,6 +163,13 @@ namespace Games.UI.Screens
             rt.anchoredPosition += new Vector2((0.5f - p.x) * size.x, (0.5f - p.y) * size.y);
             rt.localScale = new Vector3(flip ? -1 : 1, 1, 1);
         }
+    }
+
+    sealed class HudDown : MonoBehaviour, IPointerDownHandler
+    {
+        public Action down;
+
+        public void OnPointerDown(PointerEventData e) => down?.Invoke();
     }
 
     sealed class HudPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler

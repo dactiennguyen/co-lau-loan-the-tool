@@ -34,11 +34,25 @@ namespace Games.UI.Specs
             public const float ButtonOutline = 1;
         }
 
-        // docs/app/hud-windows.md#hộp-hỏi-comgesqam
+        // docs/app/battle-screen.md#hộp-đầu-hàng
         public static class Ask
         {
             public const string Yes = "OK", No = "Hủy";
             public const float ButtonSide = 10;
+            public const float DialogPad = 10, Space = 6, TablePad = 5, ButtonTop = 10;
+            public const float BodyMax = 600, BodyMin = 100, BodyMargin = 60;
+            public const float ButtonMin = 100, ButtonExtra = 24, ButtonH = 36, ButtonPad = 14;
+            public const float FrameMin = 100;
+            public const float YesUp = 124, YesDown = 105, NoUp = 110, NoDown = 98;
+            public const string YesDownKey = "ui/x1/btn_blue_pressed", NoDownKey = "ui/x1/btn_gray_pressed";
+            public const KeyCode FocusYes = KeyCode.LeftArrow, FocusNo = KeyCode.RightArrow, Enter = KeyCode.Return, PadEnter = KeyCode.KeypadEnter;
+
+            // docs/app/battle-screen.md#hộp-đầu-hàng
+            public static class Font
+            {
+                public const float Size = 16, Base = 48;
+                public const float CapHeight = 35, Descent = -8, LineHeight = 50;
+            }
         }
 
         /// <summary>

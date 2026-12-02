@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using B = Games.UI.Specs.BattleViewSpec.Buttons;
 using L = Games.Core.Specs.BattleLayoutSpec.Buttons;
+using M = Games.UI.Specs.BattleViewSpec.ButtonMode;
 
 namespace Games.UI.Screens
 {
@@ -14,7 +15,7 @@ namespace Games.UI.Screens
         readonly Text[] _labels = new Text[3];
         readonly Image _chat, _settings;
         readonly bool _auto;
-        bool _enabled = true;
+        int _mode = -1;
 
         public event Action Skill, Bag, Surrender, Auto, Chat, Settings;
 
@@ -29,7 +30,7 @@ namespace Games.UI.Screens
                 bool auto = i == 0 && _auto;
                 string key = auto ? B.Auto : B.Main[i];
                 _main[i] = Bu.Img(root, key, key, 0, 0, L.Size, L.Size);
-                Hu.Click(_main[i], () => Press(k));
+                Hu.Down(_main[i], () => Press(k));
                 _labels[i] = Bu.Txt(root, key + " Label", auto ? B.AutoLabel : B.Labels[i], B.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * L.Size,
                     L.Size / 2f, Bu.Title, 1);
             }
@@ -62,13 +63,18 @@ namespace Games.UI.Screens
             else Surrender?.Invoke();
         }
 
-        public bool Enabled => _enabled;
+        public int Mode => _mode < 0 ? M.Theirs : _mode;
 
-        public void SetEnabled(bool all)
+        public void SetMode(int mode)
         {
-            _enabled = all;
-            for (int i = _auto ? 1 : 0; i < 2; i++) Paint(i, all);
+            if (mode == _mode) return;
+            _mode = mode;
+            for (int i = _auto ? 1 : 0; i < _main.Length; i++) Paint(i, Enabled(i, mode));
         }
+
+        public static bool Enabled(int button, int mode) => button == B.Surrender ? mode != M.Off : mode == M.Mine;
+
+        public static bool Toasts(int button, int mode) => !Enabled(button, mode) && mode == M.Theirs;
 
         void Paint(int i, bool on)
         {

@@ -95,6 +95,7 @@ namespace Games.UI
             string yes = DialogSpec.Yes, string no = DialogSpec.No) =>
             Dialog(parent, title, body, new DialogButton(yes, onYes, true), new DialogButton(no, onNo));
 
+        // docs/app/battle-screen.md#hộp-đầu-hàng
         public static GameObject Ask(Transform parent, string body, Action onYes, Action onNo = null, string yes = DialogSpec.Ask.Yes,
             string no = DialogSpec.Ask.No)
         {
@@ -102,29 +103,51 @@ namespace Games.UI
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
-            const float pad = DialogSpec.Notice.Pad, bodyW = DialogSpec.Notice.BodyW, buttonW = DialogSpec.Notice.ButtonW, buttonH = DialogSpec.Notice.ButtonH;
-            const float side = DialogSpec.Ask.ButtonSide;
-            Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.UpperCenter, 0, 0,
+            const float stageW = HudStageSpec.Width, stageH = HudStageSpec.Height;
+            const Games.UI.Screens.Edge centre = Games.UI.Screens.Edge.C;
+            float bodyW = AskLayout.BodyWidth(stageW);
+            Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.MiddleCenter, 0, 0,
                 bodyW, DialogSpec.Notice.BodyMaxHeight);
-            float bodyH = b.preferredHeight / HudStageSpec.Scale;
-            float w = bodyW + pad * 2, h = pad + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
-            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
-            Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
-                DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, x, y, w, h, Games.UI.Screens.Edge.C);
+            float bodyH = AskLayout.BodyHeight(AskLayout.Lines(b, bodyW));
+            Text ButtonLabel(string text) => Games.UI.Screens.Hu.Txt(block.transform, "Label", text, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true,
+                TextAnchor.MiddleCenter, 0, 0, 0, DialogSpec.Ask.ButtonH, Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
+            Text yesText = ButtonLabel(yes), noText = ButtonLabel(no);
+            float yesW = AskLayout.ButtonWidth(yesText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
+            float noW = AskLayout.ButtonWidth(noText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.NoUp, DialogSpec.Ask.NoDown);
+            AskBox box = AskLayout.Layout(stageW, stageH, bodyH, yesW, noW);
+            const int frameBorder = DialogSpec.Notice.FrameBorder, buttonBorder = DialogSpec.Notice.ButtonBorder;
+            Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, frameBorder, frameBorder, frameBorder, frameBorder,
+                box.Frame.x, box.Frame.y, box.Frame.width, box.Frame.height, centre);
             frame.raycastTarget = true;
             frame.transform.SetAsFirstSibling();
-            Games.UI.Screens.Hu.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, bodyH);
-            float by = y + pad + bodyH + DialogSpec.Notice.ButtonGap, bx = x + (w - (buttonW * 2 + side * 2)) / 2;
-            void Button(string label, string key, float left, Action click)
+            Games.UI.Screens.Hu.Put(b.rectTransform, centre, box.Body);
+            b.transform.SetAsLastSibling();
+            var slice = new Vector4(buttonBorder, buttonBorder, buttonBorder, buttonBorder);
+            void Choose(bool pickYes)
             {
-                Image btn = Games.UI.Screens.Hu.Nine(block.transform, label, key, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
-                    DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, left, by, buttonW, buttonH, Games.UI.Screens.Edge.C);
-                Games.UI.Screens.Hu.Txt(btn.transform, "Label", label, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
-                    buttonW, buttonH, Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
-                Games.UI.Screens.Hu.Click(btn, () => { UnityEngine.Object.Destroy(go); click?.Invoke(); });
+                UnityEngine.Object.Destroy(go);
+                (pickYes ? onYes : onNo)?.Invoke();
             }
-            Button(yes, HudFrameSpec.Button.Blue, bx, onYes);
-            Button(no, HudFrameSpec.Button.Gray, bx + buttonW + side * 2, onNo);
+            Image MakeButton(string name, string key, string downKey, Rect r, Text label, bool pickYes)
+            {
+                Image btn = Games.UI.Screens.Hu.Nine(block.transform, name, key, slice, r, centre);
+                label.transform.SetParent(btn.transform, false);
+                Games.UI.Screens.Hu.Put(label.rectTransform, 0, 0, r.width, r.height);
+                Button button = Games.UI.Screens.Hu.Click(btn, () => Choose(pickYes));
+                button.transition = Selectable.Transition.SpriteSwap;
+                button.spriteState = new SpriteState { pressedSprite = Games.UI.Screens.Hu.Sliced(downKey, slice) };
+                return btn;
+            }
+            Image yesButton = MakeButton(yes, HudFrameSpec.Button.Blue, DialogSpec.Ask.YesDownKey, box.Yes, yesText, true);
+            Image noButton = MakeButton(no, HudFrameSpec.Button.Gray, DialogSpec.Ask.NoDownKey, box.No, noText, false);
+            UiAskKeys keys = go.AddComponent<UiAskKeys>();
+            keys.Yes = yesButton;
+            keys.No = noButton;
+            keys.YesUp = yesButton.sprite;
+            keys.NoUp = noButton.sprite;
+            keys.YesDown = Games.UI.Screens.Hu.Sliced(DialogSpec.Ask.YesDownKey, slice);
+            keys.NoDown = Games.UI.Screens.Hu.Sliced(DialogSpec.Ask.NoDownKey, slice);
+            keys.Choose = Choose;
             return go;
         }
 
@@ -201,6 +224,99 @@ namespace Games.UI
     }
 
     public sealed class UiModal : MonoBehaviour { }
+
+    internal readonly struct AskBox
+    {
+        public readonly Rect Frame, Body, Yes, No;
+
+        public AskBox(Rect frame, Rect body, Rect yes, Rect no)
+        {
+            Frame = frame;
+            Body = body;
+            Yes = yes;
+            No = no;
+        }
+    }
+
+    // docs/app/battle-screen.md#hộp-đầu-hàng
+    internal static class AskLayout
+    {
+        public static float BodyWidth(float stageW) =>
+            Mathf.Max(DialogSpec.Ask.BodyMin, Mathf.Min(DialogSpec.Ask.BodyMax, stageW - DialogSpec.Ask.BodyMargin));
+
+        public static float BodyHeight(int lines)
+        {
+            float scale = DialogSpec.Ask.Font.Size / DialogSpec.Ask.Font.Base;
+            float cap = DialogSpec.Ask.Font.CapHeight * scale, descent = DialogSpec.Ask.Font.Descent * scale, step = DialogSpec.Ask.Font.LineHeight * scale;
+            float y = 0;
+            for (int i = 1; i < lines; i++) y -= step;
+            float glyphs = Mathf.Abs(y) + cap;
+            float twice = descent * 2f;
+            return Mathf.Ceil(glyphs - twice);
+        }
+
+        public static float ButtonWidth(float labelW, float up, float down) =>
+            Mathf.Max(DialogSpec.Ask.ButtonMin, Mathf.Max(Mathf.Ceil(labelW) + DialogSpec.Ask.ButtonPad * 2, Mathf.Max(up, down)) + DialogSpec.Ask.ButtonExtra);
+
+        static float Round(float v) => Mathf.Floor(v + 0.5f);
+
+        public static AskBox Layout(float stageW, float stageH, float bodyH, float yesW, float noW)
+        {
+            float bodyW = BodyWidth(stageW);
+            float row = yesW + noW + DialogSpec.Ask.ButtonSide * 2;
+            float column = Mathf.Max(bodyW, row);
+            float innerW = column + DialogSpec.Ask.TablePad * 2;
+            float innerH = DialogSpec.Ask.TablePad + bodyH + DialogSpec.Ask.ButtonTop + DialogSpec.Ask.ButtonH + DialogSpec.Ask.TablePad;
+            float needW = DialogSpec.Ask.DialogPad + DialogSpec.Ask.Space + innerW + DialogSpec.Ask.DialogPad;
+            float needH = DialogSpec.Ask.DialogPad + DialogSpec.Ask.Space + innerH + DialogSpec.Ask.DialogPad;
+            float w = Mathf.Max(DialogSpec.Ask.FrameMin, needW), h = Mathf.Max(DialogSpec.Ask.FrameMin, needH);
+            float x = Round((stageW - w) * 0.5f), top = stageH - Round((stageH - h) * 0.5f) - h;
+            float innerX = Mathf.Floor(DialogSpec.Ask.DialogPad + (w - needW) / 2 + DialogSpec.Ask.Space);
+            float innerTop = h - Mathf.Floor(h - (DialogSpec.Ask.DialogPad + (h - needH) / 2 + DialogSpec.Ask.Space) - innerH) - innerH;
+            float bodyX = innerX + Mathf.Floor(DialogSpec.Ask.TablePad + (column - bodyW) / 2), bodyTop = innerTop + DialogSpec.Ask.TablePad;
+            float rowX = innerX + Mathf.Floor(DialogSpec.Ask.TablePad + (column - row) / 2), rowTop = bodyTop + bodyH + DialogSpec.Ask.ButtonTop;
+            return new AskBox(new Rect(x, top, w, h), new Rect(x + bodyX, top + bodyTop, bodyW, bodyH),
+                new Rect(x + rowX, top + rowTop, yesW, DialogSpec.Ask.ButtonH),
+                new Rect(x + rowX + yesW + DialogSpec.Ask.ButtonSide * 2, top + rowTop, noW, DialogSpec.Ask.ButtonH));
+        }
+
+        public static int Lines(Text t, float width)
+        {
+            if (string.IsNullOrEmpty(t.text) || t.font == null) return 1;
+            TextGenerationSettings settings = t.GetGenerationSettings(new Vector2(width * HudStageSpec.Scale, 0));
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            TextGenerator gen = t.cachedTextGeneratorForLayout;
+            gen.Populate(t.text, settings);
+            return Mathf.Max(1, gen.lineCount);
+        }
+    }
+
+    // docs/app/battle-screen.md#hộp-đầu-hàng
+    public sealed class UiAskKeys : MonoBehaviour
+    {
+        internal Image Yes, No;
+        internal Sprite YesUp, YesDown, NoUp, NoDown;
+        internal Action<bool> Choose;
+        internal bool Focused;
+        internal bool OnYes = true;
+
+        internal void Focus(bool yes)
+        {
+            Focused = true;
+            OnYes = yes;
+            if (Yes != null && YesDown != null) Yes.sprite = OnYes ? YesDown : YesUp;
+            if (No != null && NoDown != null) No.sprite = OnYes ? NoUp : NoDown;
+        }
+
+        internal void Confirm() => Choose?.Invoke(OnYes);
+
+        void Update()
+        {
+            if (Input.GetKeyDown(DialogSpec.Ask.FocusYes)) Focus(true);
+            else if (Input.GetKeyDown(DialogSpec.Ask.FocusNo)) Focus(false);
+            else if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Confirm();
+        }
+    }
 
     public sealed class UiToast : MonoBehaviour
     {

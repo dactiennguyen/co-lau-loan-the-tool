@@ -1386,11 +1386,12 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
 (`sqam.java:56-81`) [Đo code]. Remake: `UiKit.Ask`. Bảng chi tiết vật phẩm đóng trước khi chạy nút (`com.g.l.sqe.a2` 0x3229230 → `sqcl.a`).
 
 - **Cỡ lúc hiện** (`sqam.a`, Codex 01/12, chưa giả lập): nút rộng `max(100, rộng chữ + 24)` (0x28e3fdc–0x28e49e4); lời rộng
-  `sqau.a(stage.getWidth())` = `min(600, W − 60)` (giả lập `sqau.a` 0x2900e04: 300 → 240, 660 → 600, 1068 → 600). Ở stage 1068 và nhãn
-  "OK"/"Hủy" thì vẫn là 100 và 600 như remake.
+  `sqau.a(stage.getWidth())` = `max(100, min(600, W − 60))` (giả lập `sqau.a` 0x2900e04: 300 → 240, 660 → 600, 1068 → 600). Pref của
+  nút gồm bề rộng ảnh nền (`btn_blue` 124, `btn_gray` 110), nên OK rộng **148**, Hủy **134**, không phải 100; hộp 636 × max(100, L + 82)
+  tại x 216: bảng từng phần ở [battle-screen › Hộp Đầu hàng](battle-screen.md#hộp-đầu-hàng) (02/12, remake đã theo).
 - **Các hộp hỏi khác cũng OK/Có bên trái** (đọc 01/12): đăng xuất = `sqam.a(stage, "Bạn có muốn đăng xuất không?", sqbn)` (`com.g.e.sqbl.a2`
   0x2954660, chuỗi cs[15] 0x29546ac); xoá bạn = `sqam.a(stage, "Xóa " + tên + " khỏi danh sách bạn bè?", …)` (`com.g.e.sqbe.b12` 0x2949a7c);
-  thoát trận = hộp kiểu cũ `com.f.sqa.a57` (0x24e8aa8), nút [0] "Có" qua `sqag.a(sqd, Z)` = ô lệnh 0 (trái, 0x790128), nút [1] "Không" qua
+  thoát trận qua menu cũ (lệnh 11111, không phải nút HUD: nút HUD dùng `sqam` OK/Hủy, xem [Hộp Đầu hàng](battle-screen.md#hộp-đầu-hàng)) = hộp kiểu cũ `com.f.sqa.a57` (0x24e8aa8), nút [0] "Có" qua `sqag.a(sqd, Z)` = ô lệnh 0 (trái, 0x790128), nút [1] "Không" qua
   `sqag.b(sqd, Z)` = ô 2 (phải, 0x790d90). Nên `UiKit.Confirm` đặt nút đồng ý bên trái cho mọi chỗ gọi là đúng. Hộp đăng xuất của game là
   `sqam` (không tiêu đề, nút "OK"), remake vẫn có tiêu đề "Đăng xuất" và nút "Đồng ý": Còn mở.
 - **Sửa chữa** (`com.g.l.sqh.run` 0x322329c): `if (com.f.sqa.q().a("Đang sửa chữa...", 15f)) sqnh.b().c(a, b)`: hiện hộp chờ rồi **gửi

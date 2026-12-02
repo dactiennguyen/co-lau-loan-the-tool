@@ -4,7 +4,9 @@ using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Specs;
 using Games.Core.World;
+using Games.UI;
 using Games.UI.Screens;
+using UnityEngine;
 
 namespace Games.Dev
 {
@@ -129,6 +131,14 @@ namespace Games.Dev
             if (s.Source is OfflineBattleSource src && src.Battle != null) src.Battle.Start.Player.Hp = hp;
             s.Stage.Panel(0).Set(p, true);
             s.ShowBag();
+        }
+
+        public static GameObject Surrender(BattleScreen s, int focus)
+        {
+            s.ShowSurrender();
+            UiAskKeys keys = s.Dialog != null ? s.Dialog.GetComponent<UiAskKeys>() : null;
+            if (keys != null && focus > 0) keys.Focus(focus == 1);
+            return s.Dialog;
         }
 
         public static void Wound(BattleScreen s, int hp)

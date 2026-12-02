@@ -76,7 +76,16 @@ namespace Games.UI.Screens
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnLeftMs);
         }
 
-        public void Present(float alpha) => _view.Present(alpha);
+        public void Present(float alpha)
+        {
+            _view.Buttons.SetMode(ButtonMode);
+            _view.Present(alpha);
+        }
+
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public int ButtonMode => _left ? BattleViewSpec.ButtonMode.Off : Flow.AcceptsInput ? BattleViewSpec.ButtonMode.Mine : BattleViewSpec.ButtonMode.Theirs;
+
+        public bool HasLeft => _left;
 
         public void SetAuto(bool on) => Flow.SetAuto(on);
 
@@ -84,11 +93,13 @@ namespace Games.UI.Screens
 
         public bool Use(int slot) => Flow.TryItem(slot);
 
+        // docs/app/battle-screen.md#hết-trận
         public void Surrender()
         {
-            if (Finished) return;
-            _source?.Surrender();
+            if (_left) return;
+            Detach();
             Leave();
+            _source?.Surrender();
         }
 
         public void FillBoard(Board board) => _view.Board.Fill(board);
@@ -129,7 +140,6 @@ namespace Games.UI.Screens
         {
             _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
             if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
-            _view.Buttons.SetEnabled(side == 0);
         }
 
         public void ClockStarted(int startTick, int turnMs)

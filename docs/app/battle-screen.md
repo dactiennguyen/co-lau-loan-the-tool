@@ -122,9 +122,26 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
   "Đã hoàn thành nhiệm vụ") và `com.mh.sqlf` (menu); `"Bạn vừa nhận được "` thuộc `com.g.f.sqc`. `sqmx` có chuỗi `"+"`, `"-"` và
   vẽ số bằng `mb_numbers` (`a63`), nhưng chỗ gọi duy nhất đã thấy là số sát thương trong `sqnc.a3` (xem
   [Chữ nổi](#chữ-nổi-sát-thương-hồi-máu)); EXP/xu hiện ở đâu: Còn mở.
-- **Thoát / Đầu hàng.** `sqnc.a38` (0x150f9fc) mở hộp `"Chú ý"` / `"Bạn muốn thoát khỏi trận đấu"` / `"Có"` / `"Không"`
-  [bin-native]. Đồng ý thì game gửi `c2s/11` + `c2s/40` cùng lúc ([#c2s-40](events/05-battle.md#c2s-40)) [gói]. Nút ghi
-  `"Đầu hàng"` hay `"Thoát"` (cả hai trong `sqdk`): điều kiện Còn mở.
+- **Thoát / Đầu hàng** (REA hai bên 02/12, `captures/evidence-battle-end/surrender*/`) [bin-native]:
+  - Nút HUD (`sqdk` mã 3002) chạy `sqnc.a38` (0x150f9fc), nhánh 3002 (0x150ff80…0x15102a4): `com.g.sqa.h()` lấy hộp **`com.g.e.sqam`**
+    rồi `sqam.a(stage, "Bạn muốn thoát khỏi trận đấu", new sqnd(this))` (0x1512470). Hộp **không tiêu đề, không làm tối nền**, nút
+    **"OK"** / **"Hủy"**: xem [Hộp Đầu hàng](#hộp-đầu-hàng).
+  - Hộp `"Chú ý"` / `"Có"` / `"Không"` (`sqla.c().a(…)` → `sqfg`, 0x150ff54) chỉ thuộc mã 11111 của menu phím mềm cũ `sqmb.d()`
+    (0x12f48b4), nút HUD không mở hộp này.
+  - Hộp mở thì trận **vẫn chạy**: `sqmb.e_()` (0x1308dcc) = `if (!x) { sqnc.p(); sqnc.a(); sqmx.j(); }`, không xét hộp; `sqam` không chạm
+    `sqnc`, `sqmb` hay đồng hồ.
+  - **Hủy:** `hide(null)`, trận chạy tiếp.
+  - **OK:** `sqam.a5` (0x28e737c) `hide(null)` rồi chạy `sqnd.run` (0x14a4484), theo thứ tự:
+    1. `sqnc.d(15)` (0x14c4cf0): ẩn gợi ý, dừng đồng hồ (`sqcz.d()`), ẩn hộp Kỹ năng/Túi đồ, `f = 15`.
+    2. `sqnc.o()` (0x153367c): `sqnh.a(null)` gỡ bộ nghe gói trận, rồi `sqmb.v()` exitGame (0x1313794): `sqmb.B()` destroyall
+       (`x = true`), `sqne.a(bản đồ)` (0x15889e0) nạp bản đồ và gửi **`c2s/11`** (`sqnh.a75` 0x1628d14), `sqmb.x()`.
+    3. Sau khi dỡ xong mới gửi gói: `sqmb.g ≠ 9` → `sqnh.w()` (0x163391c) **`c2s/40`** (uuid trận), `squd.e = true`;
+       `sqmb.g == 9` (xem trận) → `sqnh.v()` (0x162f090) `c2s/49`.
+  - Không banner, không chờ gói trả lời: trận dỡ ngay trong cùng runnable.
+  - Remake: `BattleController.Surrender` = `Detach()` (gỡ nghe nguồn trận) → `Leave()` (màn trận đóng, `WorldScreen.LeaveBattle`
+    dựng lại bản đồ, chỗ của `sqne.a`) → `IBattleSource.Surrender()` (chỗ của `c2s/40`). Remake chưa có `c2s/40`/`c2s/49` qua mạng:
+    nguồn trận hiện có là `OfflineBattleSource`.
+  - Chữ **"Thoát"** và việc ẩn Kỹ năng/Túi đồ thuộc chế độ xem trận (`sqmb.g == 9`, q = 3), remake chưa có chế độ này.
 - **Huỷ trận.** `"Trận đấu bị huỷ."` khi nhận lệnh huỷ (`sqnc.a50`, log `receive cancel game`) [bin-native].
 - **Về bản đồ.** `sqmb.B24` huỷ màn (`"[PlayingChess]====destroyall===="`). Game chờ 2,4–4,7 s sau `s2c/19` end=1 rồi gửi
   `c2s/11` (map, khu, số thứ tự), `s2c/11` về, rồi `c2s/43` ([#sau-trận](events/05-battle.md#sau-trận)) [gói].
@@ -141,7 +158,7 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
 | Kỹ năng | `c2s/20` | [05#c2s-20](events/05-battle.md#c2s-20) |
 | Bình trong trận | `c2s/44` | [12#c2s-44](events/12-skills-items.md#c2s-44) |
 | Hết trận | `s2c/19` end=1, `s2c/10`, `s2c/36`, `s2c/1214` | [05#battle-end](events/05-battle.md#battle-end) |
-| Đầu hàng | `c2s/11` + `c2s/40` | [05#c2s-40](events/05-battle.md#c2s-40) |
+| Đầu hàng | `c2s/11` (nạp bản đồ trong exitGame) rồi `c2s/40` | [05#c2s-40](events/05-battle.md#c2s-40), [Hết trận](#hết-trận) |
 | Về bản đồ | `c2s/11` → `s2c/11` → `c2s/43` | [05#sau-trận](events/05-battle.md#sau-trận) |
 
 ## Bố cục màn trận
@@ -350,6 +367,91 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
 - `sqad.layout` (0x3683964) đặt hình chữ nhật chạm `j` = (W − 105 − 44, H − 44, 44, 44) với W, H là `getWidth/getHeight` của
   nhóm cha (0x3684594–0x3684884) [bin-native, đọc tuyến tính]. Hàm có nhánh theo một boolean tĩnh `g` ở đầu, các hình `k`, `l` và
   ô 52×70 chưa gỡ hết nhánh: Còn mở.
+- **Chạm** (REA 02/12): nút chạy ở **touchDown**. `sqae.touchDown` (0x367ca0c) dò ô bằng `sqdk.a(FFFZF)I` (0x367f2ec), lấy q
+  (`sqad.e(sqad)` 0x367f76c), bỏ qua nút ẩn (`sqdk.a(II)Z` 0x367f860), rồi gọi `sqad.a(sqad, I)` (0x367fc30); hàm đó (`a16`
+  0x3692f1c) gọi thẳng `sqad.a(I)` (`a1` 0x3681a2c, `CallNonvirtualVoidMethod` 0x36930c8). `sqae.touchUp` (0x367fce8) chỉ lo nút Cài
+  đặt (`sqet.b(Z)`, `sqeu.a(Stage)`). Không có hình nhấn: `sqad.a10` chỉ vẽ `f[i]` hay `g[i]`. Remake: `Hu.Down` (`IPointerDownHandler`)
+  cho ba nút chính.
+- **Chế độ q** (mỗi khung): `sqad.act` (0x3686c8c) → `sqad.a2` (0x3682a64): nhóm HUD `sqlf.v` ẩn → q = 0, không thì
+  q = `sqmb.t()` (0x130f8bc) = `sqdk.a(z1, z2, sqmb.g)` (0x3816390), với z1 = `w != null && !sqmb.x` (`x` bật ở `sqmb.B()` destroyall) và
+  z2 = z1 && `sqma.e()` (0x12dc394) = `j == 0 && f == 8 && !A`:
+
+  | Điều kiện | q | Kỹ năng / Túi đồ (`sqdk.b` 0x38166d8) | Đầu hàng | Chữ (`sqdk.c` 0x38184c8) |
+  |---|---:|---|---|---|
+  | z1 sai (đang dỡ trận) | 0 | tắt | **tắt** (ảnh `g[2]`, chữ 0,62) | "Đầu hàng" |
+  | z1, `g ≠ 9`, z2 sai | 1 | tắt, chạm thì toast "Chưa tới lượt của bạn." | bật | "Đầu hàng" |
+  | z1, `g ≠ 9`, z2 đúng | 2 | bật | bật | "Đầu hàng" |
+  | z1, `g == 9` (xem trận) | 3 | **ẩn** (`sqdk.a(II)Z` 0x3816554) | bật | **"Thoát"** |
+
+  - Chạm nút đang hiện mà tắt: `sqad.a1` hiện toast chỉ khi q == 1 (0x36828b0); q 0 thì không làm gì.
+  - `sqnc.j` = bên đang đi (0 = mình), `f` = trạng thái máy `sqnc` (8 = chờ chạm, xem [Máy trạng thái](#máy-trạng-thái-sqnc)).
+  - `sqnc.A` chỉ được ghi ở hai chỗ: `sqnc.e61` (xử lý gói kết quả `sqsz`) ghi `A = sqsy.a(sqsz.d, sqsz.e, sqsz.H, sqmb.g)` (0x154e248,
+    0x154e394), và `sqnc.a44` (bàn mới từ server) ghi `A = false` (0x152642c, 0x152650c). `sqsy.a(IZZI)Z` (0x19595a0) =
+    `e && !(sqsy.a(d) || H) && (g | 2) == 2`, với `sqsy.a(I)Z` (0x19592cc) = `d ∉ {3, 4, 5}`. `sqsz.e` là cờ thắng do bộ đọc `s2c/19`
+    ghi khi hết trận (`sqpv.a50` 0x18c8a68; không hàm `sqpv` nào khác ghi `sqsz.e`). Nghĩa của `d ∈ {3, 4, 5}` và `H`: Còn mở.
+  - Remake (`BattleController.ButtonMode`, gọi mỗi khung trong `Present`): q 0 khi đã `Leave`; q 2 khi `Flow.AcceptsInput`
+    (`State == Input(8) && Side == 0 && !Ended`); còn lại q 1. `A` chỉ bật sau một kết quả hết trận, mà remake rời trạng thái 8 sang
+    `End` (9) ngay khi có kết quả hết trận, nên `!Ended` đã gồm `!A`. Kỹ năng/Túi đồ xám cả trong lúc hoạt ảnh nước của mình (trạng
+    thái 1–5, 15). Đầu hàng vẫn bật khi banner hết trận đang hiện (game không xét "hết trận", chỉ xét destroyall).
+  - Chế độ xem trận (q 3: chữ "Thoát", ẩn Kỹ năng/Túi đồ, gửi `c2s/49`) remake chưa có.
+
+### Hộp Đầu hàng
+
+Hộp `com.g.e.sqam` (singleton `com.g.sqa.h()`, cmd 3002). Dựng: `super("", skin, "default")`, modal, không kéo, không đổi cỡ, tiêu đề ẩn;
+lời Label `lb-regular-16` màu BLACK, giữa (`setAlignment(1)`), xuống dòng; nút `sqac("OK", "blue-bd-2-16")` và `sqac("Hủy",
+"btn-gray-bd-16")`; bảng trong: `add(lời).width(600).center()`, hàng nút `width(100).height(36)` `padRight(10)` / `padLeft(10)`,
+hàng `padTop(10)`, bảng `pad(5)`, Dialog `pad(10)` (jadx `sqam.java:55-85`). `Dialog.initialize` đã thêm `contentTable` (hàng 0, cột 0)
+và `buttonTable` (hàng 1, cột 0) rỗng với `defaults().space(6)`, nên bảng của `sqam` nằm ở hàng 1, cột 1 và cột 0 rộng 6, hàng 0 cao 6
+(khoảng cách không cộng dồn: `computedPadLeft = padLeft + max(0, spaceLeft − spaceRightLast)`).
+
+Mở (`sqam.a3` 0x28e30c0): `setText` hai nút (0x28e36d0, 0x28e3b40), ô nút rộng `max(100, getPrefWidth() + 24)` (0x28e3fdc, 0x28e40b4,
+0x28e425c), lời rộng `sqau.a(stage.getWidth())` (0x28e5948), `pack()` (0x28e5ac0), `show(stage, null)` (0x28e5c44, gọi `pack()` lần nữa sau
+`addActor`), `setPosition(round((W − w)·0,5), round((H − h)·0,5))` (0x28e5dcc…0x28e661c), `setKeyboardFocus` (0x28e6a98). Đóng:
+`hide(null)` (0x28e75b0). Không hoạt ảnh, không làm tối nền (WindowStyle `default` không có `stageBackground`).
+
+**Cao một dòng lời L.** `regular16` = `sqc.a("regular16", sqb(msdf/chelthm_regular.fnt, 48, 8), WHITE, 16, 0)` (`sqey.<init>`, jadx
+`sqey.java:163,192`); mỗi cỡ có `BitmapFont` riêng; `com.a.sqa.a(int n)` (0x6b6a6c) gọi `getData().setScale(n / sqb.b())` (`scvtf`,
+`fdiv` 0x6b6ffc) = 16/48. Từ `chelthm_regular.fnt` (cỡ 48, `padding=4,4,4,4`, `lineHeight=50`, `base=37`) theo `BitmapFontData` của game
+(jadx `BitmapFont.java:456-711`): `capHeight = M.height − (padTop + padBottom) = 43 − 8 = 35`, `descent = min(yoffset + base) +
+padBottom = −12 + 4 = −8` (chữ `j`). Nhân 16/48 (float): cap 11,666667, descent −2,6666667, line 16,666668 (khớp Frida `getLineHeight`
+16,67). `GlyphLayout.height = |y dòng cuối| + capHeight`; `Label.getPrefHeight = height − 2·descent` (jadx `Label.java:145-155`); bảng
+làm tròn lên (`Table.round`, `Math.ceil`): **L = 17** (1 dòng), 34 (2), 51 (3). Remake dùng số dòng Unity đếm (`AskLayout.Lines`) rồi
+công thức này; `Text.preferredHeight` của Unity cho 19,17 nên không dùng.
+
+**Rộng nút.** `Button.getPrefWidth = max(Table pref, up.minWidth, down.minWidth)` (jadx `Button.java:212`); `NinePatchDrawable.minWidth`
+= cả bề rộng ảnh (`NinePatchDrawable.java:26`); skin không gọi `setMinSize` cho hai kiểu nút này (chỉ `window_bg` 100 × 100, 0x2684470).
+Ảnh (Frida, khớp file `ui/x1`): `btn_blue` 124, `btn_blue_pressed` 105; `btn_gray` 110, `btn_gray_pressed` 98. Nên OK =
+`max(100, max(28 + chữ, 124, 105) + 24)` = **148**, Hủy = `max(100, max(28 + chữ, 110, 98) + 24)` = **134** (hai REA trước ghi 100 là
+suy ra, không đọc pref).
+
+**Cao Dialog.** `Table.getPrefHeight = max(tablePrefHeight, background.minHeight)` (jadx `Table.java:793`), nền `window_bg` min 100 →
+H = `max(100, L + 82)`. Dư cao chia đôi theo `align` giữa rồi `floor` trên toạ độ y-up (`Table.layout`), nên một dòng (99 → 100) đẩy
+nội dung xuống 1.
+
+Bảng vị trí, stage 1068 × 500, y tính từ trên, lời một dòng (L = 17):
+
+| Phần | Công thức | Địa chỉ | Giá trị |
+|---|---|---|---|
+| Nền | `window_bg` 9 mảnh 30, không dim | `sqk.aF` 0x2437a3c, WindowStyle 0x2684514… | — |
+| Tiêu đề | ẩn | `sqam.<init>` | — |
+| Rộng W | 10 + 6 + (5 + max(600, hàng nút) + 5) + 10 | Table + `Dialog.initialize` | **636** |
+| Cao H | max(100, 10 + 6 + (5 + L + 10 + 36 + 5) + 10) | `Table.getPrefHeight` | **100** (2 dòng 116, 3 dòng 133) |
+| x | round((1068 − 636) · 0,5) | 0x28e5dcc…0x28e5fb8 | **216** |
+| y (trên) | 500 − round((500 − H) · 0,5) − H | 0x28e61f4…0x28e661c | **200** (192, 183) |
+| Bảng trong | x + 10 + 6; trên = H − floor(H − (10 + (H − cần)/2 + 6) − cao trong) − cao trong | `Table.layout` | (232, 217) 610 × 73 |
+| Lời | bảng trong + 5, giữa cột | `add(lời).width(600).center()` | (237, 222) 600 × 17, đen, giữa |
+| Hàng nút | rộng 148 + 20 + 134 = 302, giữa cột 600: + floor(5 + 149) | `table.add(table2).center().padTop(10)` | x 386, trên 249 |
+| OK | `blue-bd-2-16`, chữ chelthmbd16 trắng viền đen | 0x28e425c | (386, 249) 148 × 36 |
+| Hủy | `btn-gray-bd-16`, `padLeft 10` + `padRight 10` của OK | 0x28e49e4 | (554, 249) 134 × 36 |
+| Nhấn / chọn phím | ảnh `down` (`btn_*_pressed`) khi nhấn hoặc khi `sqaq` đang chọn nút | `sqac.getBackgroundDrawable` 0x289c8c8 | — |
+| Phím | ← chọn OK, → chọn Hủy, ENTER/NUMPAD_ENTER chạy nút đang chọn (mở ra là OK, chưa sáng); BACK bỏ qua | `sqap.keyDown` 0x28e11a4 | — |
+| Chạm ngoài | bị nuốt (modal) | `Window.hit` | — |
+| Nút bấm | `ChangeListener` (`sqan`, `sqao`): chạy khi nhả tay trong nút | jadx | — |
+
+Remake: `UiKit.Ask` + `AskLayout` (`UiKit.Dialogs.cs`), hằng trong `DialogSpec.Ask`; đặt theo tâm stage 1068 × 500 (`Edge.C`), giống
+`sqt.a(F,F)` (0x28e7f80) căn giữa lại khi đổi cỡ. Các chỗ khác gọi `UiKit.Ask` (bảng vật phẩm: Vứt bỏ, Sửa chữa, Mặc khoá, Đập) cũng là
+`sqam` (`com.g.l.sqe.a2` → `sqa.h()`), nên dùng chung hình học. Chưa làm: chữ nút lệch −1 khi nhấn (`pressedOffsetY`). Mock:
+`battle-surrender`, `battle-surrender:1` (← chọn OK), `battle-surrender:2` (→ chọn Hủy).
 
 ### Banner thắng/thua
 

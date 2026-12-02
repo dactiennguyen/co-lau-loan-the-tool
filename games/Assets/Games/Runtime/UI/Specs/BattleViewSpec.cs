@@ -56,7 +56,14 @@ namespace Games.UI.Specs
             public const float DisabledInk = 0.62f;
             public const string NotYourTurn = "Chưa tới lượt của bạn.";
             public const string AutoOn = "Bạn tự đánh tiếp trận này.";
-            public const string ConfirmTitle = "Chú ý", ConfirmBody = "Bạn muốn thoát khỏi trận đấu", Yes = "Có", No = "Không";
+            public const string ConfirmBody = "Bạn muốn thoát khỏi trận đấu", Yes = "OK", No = "Hủy";
+            public const int Skill = 0, Bag = 1, Surrender = 2;
+        }
+
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        public static class ButtonMode
+        {
+            public const int Off = 0, Theirs = 1, Mine = 2;
         }
 
         // docs/app/battle-transition.md#hộp-đối-đầu-commhsqdm

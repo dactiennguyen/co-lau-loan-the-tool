@@ -26,6 +26,11 @@ Cột "Ai đọc":
 | 6 | Kéo giãn viên rơi khi đúng nửa | `Math.Round` (làm tròn về số chẵn) | Java `Math.round` (nửa làm tròn lên), 0x97c258 | Codex: `sqck.c` 0x97c168…0x97c348 | chờ REA (lệch 0,06 điểm ảnh) |
 | 7 | Khung đứng đầu của nhân vật | luôn khung 0 | `nextInt(18)` | Codex + Claude | **đã sửa** (da1d950d) |
 | 8 | Rung máy khi đòn mạnh | một lần `Handheld.Vibrate()` | 4 nhịp (120, 255), (60, 179), (60, 115), (60, 64) | Codex + Claude | **đã sửa** (da1d950d) |
+| 9 | Hộp Đầu hàng | `UiKit.Confirm`: "Chú ý", "Có"/"Không", nền tối 0,45, khung 758 × 167, nút 117 × 40 | `com.g.e.sqam`: không tiêu đề, không tối nền, "OK"/"Hủy", `window_bg` 636 × max(100, L + 82) tại (216, 200), lời regular16 đen 600 × 17, OK 148 × 36 tại 386, Hủy 134 × 36 tại 554, ←/→/ENTER | Claude + REA mù: 0x1512470, `sqam.a3` 0x28e30c0, [bảng](../battle-screen.md#hộp-đầu-hàng) | **đã sửa** (`fix-battle-end`) |
+| 10 | Rộng nút OK/Hủy | 100 (cả hai REA trước suy ra) | `max(100, pref + 24)` với pref ≥ bề rộng ảnh nền (124 / 110) → 148 / 134 | Claude: `Button.getPrefWidth`, `NinePatchDrawable.setPatch`, Frida cỡ ảnh | **đã sửa** |
+| 11 | Thứ tự khi bấm OK | `Surrender()` của nguồn trận rồi mới `Leave()` | dỡ trận (exitGame, `c2s/11`) rồi mới `c2s/40` | Claude + REA mù: `sqnd.run` 0x14a4484 | **đã sửa** |
+| 12 | Lúc nút trong trận chạy | `Button.onClick` (nhả tay) | touchDown: `sqae.touchDown` → `sqad.a(sqad,I)` 0x367fc30 → `sqad.a1` | Claude: `a16` 0x36930c8 | **đã sửa** (`Hu.Down`) |
+| 13 | Bật/tắt nút | Kỹ năng/Túi đồ bật cả lượt mình; Đầu hàng không bao giờ tắt, không chạy khi `Finished` | q mỗi khung (`sqdk.a(ZZI)` 0x3816390): Kỹ năng/Túi đồ chỉ bật ở q 2 (trạng thái 8, lượt mình, `!A`); Đầu hàng tắt chỉ ở q 0 (dỡ trận), vẫn bật lúc banner hết trận; toast chỉ khi q 1 | Claude: 0x38166d8, 0x36828b0, `sqnc.A` 0x154e394 / 0x152650c | **đã sửa** |
 
 ## Chưa rõ (❓)
 
@@ -36,8 +41,10 @@ Cột "Ai đọc":
 | Tâm phóng nhịp đập của số đỏ | `translate(A, f(B…))`, `Method a(FF)F` ở 0xa08e18 | Đọc `f`. Remake phóng quanh tâm đĩa |
 | Điểm A/B của viên cờ | remake: tâm ô; game: góc ô (0x809844…0x809850) | Neo vẽ của viên: chưa chắc có lệch trên màn |
 | Banner thắng/thua, màn kết quả, về bản đồ | `text_win`/`text_lose` (`sqmx.java:159–169`) | Bảng khung, vị trí, thời lượng |
-| Khung hộp Kỹ năng/Túi đồ/Cài đặt/Chat/Đầu hàng | xem mục Khớp | Vị trí khung, lưới, hoạt ảnh mở/đóng |
-| Trận có chạy tiếp dưới hộp thoại không | remake chạy tiếp (`BattleScreen.cs:176`) | Điều kiện ở 0x1308dcc, 0x76f9ac |
+| Khung hộp Kỹ năng/Túi đồ/Cài đặt/Chat | xem mục Khớp | Vị trí khung, lưới, hoạt ảnh mở/đóng |
+| Nghĩa `sqsz.d ∈ {3, 4, 5}` và `sqsz.H` trong `sqnc.A` | `A = e && d ∈ {3,4,5} && !H && g ∈ {0,2}`, `e` = cờ thắng của `s2c/19` | Đọc bộ dựng `sqsz` theo từng gói |
+| Chế độ xem trận (q 3) | "Thoát", ẩn Kỹ năng/Túi đồ, `c2s/49` | Remake chưa có chế độ xem trận |
+| Gói `c2s/40` qua mạng | remake chỉ có `OfflineBattleSource.Surrender` | Nguồn trận mạng |
 | Vùng A, B, C | Codex mới rà một phần | Các mục còn lại trong `A.md`, `B.md`, `C.md` |
 
 ## Khớp (✅)
@@ -48,4 +55,6 @@ Cột "Ai đọc":
 | Vùng cuộn hộp Kỹ năng | 300×222 | 0x2884e74, 0x2885000 |
 | Vùng cuộn hộp Túi đồ | 323×200 | 0x2854e48…0x2854e54, 0x2854fd8 |
 | Nút đóng hộp Kỹ năng/Túi đồ | đóng ngay, không hoạt ảnh (`hide(null)`) | 0x2890f34, 0x285ec40 |
-| Chữ hộp Đầu hàng | "Chú ý", "Bạn muốn thoát khỏi trận đấu", "Có", "Không" | 0x150ff54 |
+| Chữ hộp Đầu hàng | "Bạn muốn thoát khỏi trận đấu", "OK", "Hủy" (hộp "Chú ý"/"Có"/"Không" ở 0x150ff54 là mã 11111 của menu cũ) | 0x1512470, 0x28e2fd0 |
+| Trận chạy tiếp dưới hộp Đầu hàng | `sqmb.e_()` không xét hộp; remake `StepTicks` chạy tiếp | 0x1308dcc |
+| Hủy / không hoạt ảnh / chạm ngoài | `hide(null)`; `show(stage, null)`; modal | 0x28e75b0, 0x28e5c44 |

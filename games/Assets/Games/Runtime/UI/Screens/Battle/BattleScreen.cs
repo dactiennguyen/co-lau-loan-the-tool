@@ -66,11 +66,11 @@ namespace Games.UI.Screens
                 Bu.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng);
             _controller.Left += OnLeft;
-            _stage.Buttons.Skill += () => Gate(OpenSkills);
-            _stage.Buttons.Bag += () => Gate(OpenBag);
+            _stage.Buttons.Skill += () => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
+            _stage.Buttons.Bag += () => Gate(BattleViewSpec.Buttons.Bag, OpenBag);
             _stage.Buttons.Chat += OpenChat;
             _stage.Buttons.Settings += ToggleSettings;
-            _stage.Buttons.Surrender += AskSurrender;
+            _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
             _stage.Buttons.Auto += ToggleAuto;
             _auto = false;
             _lastTick = long.MinValue;
@@ -105,15 +105,13 @@ namespace Games.UI.Screens
             foreach (Transform child in _host) UnityEngine.Object.Destroy(child.gameObject);
         }
 
-        void Gate(Action open)
+        // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+        void Gate(int button, Action open)
         {
             if (_controller == null) return;
-            if (!_stage.Buttons.Enabled)
-            {
-                Toast(BattleViewSpec.Buttons.NotYourTurn);
-                return;
-            }
-            open();
+            int mode = _stage.Buttons.Mode;
+            if (ButtonBar.Enabled(button, mode)) open();
+            else if (ButtonBar.Toasts(button, mode)) Toast(BattleViewSpec.Buttons.NotYourTurn);
         }
 
         void OpenBag() => _dialog = BagDialog.Open(Root, _start.Items, slot => _controller != null && _controller.Use(slot));
@@ -139,12 +137,9 @@ namespace Games.UI.Screens
 
         void OpenSkills() => _dialog = SkillDialog.Open(Root, _start.Player, id => _controller != null && _controller.Cast(id));
 
-        void AskSurrender()
-        {
-            if (_controller == null || _controller.Finished) return;
-            _dialog = UiKit.Confirm(Root, BattleViewSpec.Buttons.ConfirmTitle, BattleViewSpec.Buttons.ConfirmBody, () => _controller?.Surrender(), null,
-                BattleViewSpec.Buttons.Yes, BattleViewSpec.Buttons.No);
-        }
+        // docs/app/battle-screen.md#hộp-đầu-hàng
+        void AskSurrender() =>
+            _dialog = UiKit.Ask(Root, BattleViewSpec.Buttons.ConfirmBody, () => _controller?.Surrender(), null, BattleViewSpec.Buttons.Yes, BattleViewSpec.Buttons.No);
 
         void ToggleAuto()
         {
@@ -160,9 +155,13 @@ namespace Games.UI.Screens
             Finished?.Invoke();
         }
 
-        internal void ShowSkills() => Gate(OpenSkills);
+        internal void ShowSkills() => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
 
-        internal void ShowBag() => Gate(OpenBag);
+        internal void ShowBag() => Gate(BattleViewSpec.Buttons.Bag, OpenBag);
+
+        internal void ShowSurrender() => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
+
+        internal GameObject Dialog => _dialog;
 
         internal void ShowChat() => OpenChat();
 
