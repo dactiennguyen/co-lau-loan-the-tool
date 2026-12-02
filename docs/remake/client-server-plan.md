@@ -24,8 +24,9 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   `RemoteCharacter` giữ CharacterInfo, Bag (+ BagSlots), Equipment, Durability, Effects; `RemoteWorldSource` thay nguồn
   giả của HUD ở chế độ Online: HP, EXP, tiền, điểm tiềm năng/kỹ năng, tiềm năng, bảng chỉ số, túi (đúng ô), đồ mặc, độ
   bền, hình đồ trên người theo server; Mặc, Cởi, Dùng, Vứt, Sửa, Xếp túi, Cộng điểm gửi gói 15, 16, 14, 41, 40, 42, 17
-  (kết quả về bằng gói server, lỗi bằng Notice); cửa sổ Bản thân tự vẽ lại khi server gửi. **Còn:** cây kỹ năng
-  (Skills 24, LearnSkill 21) và cửa hàng NPC (OpenShop 18/Shop 22, Buy 19, Sell 20) vì bản làm lại chưa có giao diện;
+  (kết quả về bằng gói server, lỗi bằng Notice); cửa sổ Bản thân tự vẽ lại khi server gửi. Cây kỹ năng nối 02/12:
+  Skills 24 vào tab Kỹ năng (cấp đã học, kỹ năng chưa học cấp 0), "Nâng cấp" gửi LearnSkill 21 (một gói một cấp), giữ ô
+  đang chọn khi cửa sổ vẽ lại; vector `c2s LearnSkill`, `s2c Skills`. **Còn:** cửa hàng NPC (OpenShop 18/Shop 22, Buy 19, Sell 20) vì bản làm lại chưa có giao diện;
   Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag); Mở vật phẩm, thư, chợ báo "Chưa nối
   máy chủ" (bước 6). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:

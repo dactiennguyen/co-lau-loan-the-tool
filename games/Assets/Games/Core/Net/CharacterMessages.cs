@@ -64,6 +64,22 @@ namespace Games.Core.Net
         }
     }
 
+    /// <summary>Một kỹ năng của hệ nhân vật (gói Skills): cấp đã học (0 chưa học) và cái cần để lên cấp sau.</summary>
+    public sealed class SkillRow
+    {
+        public uint Id;
+        public string Name = "";
+        /// <summary>Kỹ năng phải học trước; 0 không cần.</summary>
+        public uint Requires;
+        public int Level, MaxLevel;
+        /// <summary>Cấp nhân vật và điểm kỹ năng cần cho cấp sau; 0 khi đã tối đa.</summary>
+        public int NextLevel, NextPoints;
+        /// <summary>Nội lực, sát thương ở cấp đang có (cấp 1 khi chưa học).</summary>
+        public uint Mana, Damage;
+        public bool Usable;
+        public string Text = "", NextText = "";
+    }
+
     /// <summary>
     /// Gói nhân vật và túi đồ (bước 3 của docs/remake/client-server-plan.md). Bố cục: game-server/README.md; vector byte:
     /// game-server/tests/vectors/protocol.txt.
@@ -209,6 +225,37 @@ namespace Games.Core.Net
             foreach (EffectRow e in rows) w.U8(e.Kind).U16(e.Percent).U64(e.MsLeft);
             return w.ToArray();
         }
+
+        /// <summary>
+        /// Skills (S2C 24): <c>u16 n</c>; mỗi kỹ năng <c>u32 mã, str tên, u32 học trước, u8 cấp, u8 cấp tối đa, u16 cấp nhân vật
+        /// cần, u8 điểm cần, u32 nội lực, u32 sát thương, u8 dùng được, str mô tả, str mô tả cấp sau</c>.
+        /// </summary>
+        public static List<SkillRow> Skills(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U16();
+            var list = new List<SkillRow>(n);
+            for (int i = 0; i < n; i++)
+                list.Add(new SkillRow
+                {
+                    Id = r.U32(), Name = r.Str(), Requires = r.U32(), Level = r.U8(), MaxLevel = r.U8(), NextLevel = r.U16(), NextPoints = r.U8(),
+                    Mana = r.U32(), Damage = r.U32(), Usable = r.U8() == 1, Text = r.Str(), NextText = r.Str(),
+                });
+            r.End();
+            return list;
+        }
+
+        public static byte[] Skills(IReadOnlyList<SkillRow> rows)
+        {
+            var w = new PacketWriter().U16(rows.Count);
+            foreach (SkillRow k in rows)
+                w.U32(k.Id).Str(k.Name).U32(k.Requires).U8(k.Level).U8(k.MaxLevel).U16(k.NextLevel).U8(k.NextPoints)
+                    .U32(k.Mana).U32(k.Damage).U8(k.Usable ? 1 : 0).Str(k.Text).Str(k.NextText);
+            return w.ToArray();
+        }
+
+        /// <summary>LearnSkill (C2S 21): <c>u32 mã kỹ năng</c>; mỗi gói lên một cấp.</summary>
+        public static byte[] LearnSkill(int skill) => new PacketWriter().U32((uint)skill).ToArray();
 
         public static byte[] Equip(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
         public static byte[] Unequip(int equipSlot) => new PacketWriter().U8(equipSlot).ToArray();

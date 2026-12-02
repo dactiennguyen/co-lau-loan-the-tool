@@ -23,6 +23,8 @@ namespace Games.UI.Screens
             RectTransform f = Dialog("Self", "Bản thân", SelfSpec.Box, SelfSpec.Grow);
             _selfTab = tab;
             _addPointStat = -1;
+            _skillPick = -1;
+            _repickSkill = null;
 
             Panel(f, "Left", SelfSpec.LeftPanel);
             int[] codes = CharacterOptionSpec.ElementIds;
@@ -283,6 +285,7 @@ namespace Games.UI.Screens
             void Pick(int k)
             {
                 state.Pick(k, tree, levels);
+                _skillPick = tree[k].Id;
                 upgrade.gameObject.SetActive(state.UpgradeShown);
                 DrawDetail();
             }
@@ -290,6 +293,7 @@ namespace Games.UI.Screens
             void Enter()
             {
                 state.Enter();
+                _skillPick = -1;
                 treeView.Unselect();
                 upgrade.gameObject.SetActive(state.UpgradeShown);
                 DrawTree();
@@ -317,6 +321,13 @@ namespace Games.UI.Screens
             }
 
             Enter();
+            _repickSkill = id =>
+            {
+                int k = tree.FindIndex(d => d.Id == id);
+                if (k < 0) return;
+                treeView.Select(k);
+                Pick(k);
+            };
             return Enter;
         }
 

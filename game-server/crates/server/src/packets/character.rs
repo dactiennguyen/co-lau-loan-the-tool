@@ -305,6 +305,11 @@ pub mod client {
         Writer::new().u8(stat).u16(count).into_bytes()
     }
 
+    /// LearnSkill: `u32 mã kỹ năng`, mỗi gói lên một cấp.
+    pub fn learn_skill(skill: u32) -> Vec<u8> {
+        Writer::new().u32(skill).into_bytes()
+    }
+
     pub fn sell(npc: u32, slot: u8, qty: u16) -> Vec<u8> {
         Writer::new().u32(npc).u8(slot).u16(qty).into_bytes()
     }

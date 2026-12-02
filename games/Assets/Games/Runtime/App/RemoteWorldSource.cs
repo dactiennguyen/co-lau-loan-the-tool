@@ -4,6 +4,7 @@ using System.Globalization;
 using Games.Core.Auth;
 using Games.Core.Items;
 using Games.Core.Net;
+using Games.Core.Skills;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI;
@@ -13,8 +14,8 @@ namespace Games
 {
     /// <summary>
     /// Nguồn dữ liệu HUD của chế độ Online (bước 3 của docs/remake/client-server-plan.md). Chỉ số, tiền, túi đồ, đồ đang
-    /// mặc, độ bền lấy từ <see cref="RemoteCharacter"/>; mặc, cởi, dùng, vứt, sửa, xếp túi, cộng điểm gửi lên server và
-    /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo, lỗi về bằng Notice). Người chơi khác lấy từ
+    /// mặc, độ bền lấy từ <see cref="RemoteCharacter"/>; mặc, cởi, dùng, vứt, sửa, xếp túi, cộng điểm, học kỹ năng gửi lên server và
+    /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo/Skills, lỗi về bằng Notice). Người chơi khác lấy từ
     /// <see cref="RemotePlayers"/> (bước 5). Phần chưa nối (thư, chợ, bản đồ thế giới) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
     /// "Chưa nối máy chủ".
     /// </summary>
@@ -135,6 +136,13 @@ namespace Games
                     c.element = info.Character.Element;
                 }
             }
+            if (_ch.Skills != null)
+            {
+                // Cây kỹ năng của hệ, kể cả kỹ năng chưa học (cấp 0) như nguồn giả; nội lực chỉ có khi đã học.
+                var skills = new List<OwnedSkill>(_ch.Skills.Count);
+                foreach (SkillRow k in _ch.Skills) skills.Add(new OwnedSkill((int)k.Id, k.Level, k.Level >= 1 ? (int)k.Mana : 0));
+                s.Skills = skills;
+            }
             if (_ch.Capacity > 0)
             {
                 s.BagOpen = _ch.Capacity;
@@ -222,7 +230,14 @@ namespace Games
         public string ClaimMail(HudState s, HudState.Mail m) => NotConnected;
         public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
 
-        public string UpgradeSkill(HudState s, int skill, int amount) => NotConnected;
+        /// <summary>Mỗi gói LearnSkill lên một cấp; server kiểm hệ, kỹ năng trước, cấp nhân vật, điểm, rồi trả Skills và
+        /// CharacterInfo (không được thì Notice).</summary>
+        public string UpgradeSkill(HudState s, int skill, int amount)
+        {
+            bool ok = true;
+            for (int i = 0; i < amount && ok; i++) ok = _ch.LearnSkill(skill);
+            return Sent(ok);
+        }
 
         public string EnterRegion(HudState s, int region) => _mock?.EnterRegion(s, region) ?? NotConnected;
 

@@ -11,6 +11,7 @@ use super::battle::mobs_body;
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
+    skills_body,
 };
 use super::giftcode::client as gift_client;
 use super::giftcode::result_body as gift_result_body;
@@ -280,6 +281,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             durability_body(&cat, &p),
         ),
         ("s2c", "Effects", s2c::EFFECTS, effects_body(&x2, 1_000_000)),
+        (
+            "c2s",
+            "LearnSkill",
+            c2s::LEARN_SKILL,
+            character_client::learn_skill(1001),
+        ),
+        ("s2c", "Skills", s2c::SKILLS, skills_body(&cat, &p)),
         // Bước 5: nhiều người, chat, khu, đồ trên đất.
         (
             "s2c",

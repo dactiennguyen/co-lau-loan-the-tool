@@ -5,7 +5,7 @@ namespace Games.Core.Net
 {
     /// <summary>
     /// Nhân vật và túi đồ của chế độ Online (bước 3 của docs/remake/client-server-plan.md): giữ bản mới nhất của
-    /// CharacterInfo, Bag (cộng các BagSlots sau đó), Equipment, Durability, Effects; gửi Equip, Unequip, UseItem, AddPoints,
+    /// CharacterInfo, Bag (cộng các BagSlots sau đó), Equipment, Durability, Effects, Skills; gửi Equip, Unequip, UseItem, AddPoints, LearnSkill,
     /// Repair, DropItem, SortBag. Server trả kết quả bằng chính các gói trên (và Notice khi không được), nên các lệnh
     /// không chờ trả lời. Đăng ký gói ngay khi dựng (trước EnterGame). <see cref="Changed"/> chạy trên luồng gọi Pump.
     /// </summary>
@@ -56,6 +56,11 @@ namespace Games.Core.Net
                 Effects = CharacterMessages.Effects(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.Skills, f =>
+            {
+                Skills = CharacterMessages.Skills(f.Payload);
+                Changed?.Invoke();
+            });
         }
 
         /// <summary>CharacterInfo gần nhất; null khi chưa vào game.</summary>
@@ -73,6 +78,9 @@ namespace Games.Core.Net
         public IReadOnlyList<DurabilityRow> Durability { get; private set; } = Array.Empty<DurabilityRow>();
         public IReadOnlyList<EffectRow> Effects { get; private set; } = Array.Empty<EffectRow>();
 
+        /// <summary>Kỹ năng của hệ nhân vật (gói Skills); null khi chưa nhận.</summary>
+        public IReadOnlyList<SkillRow> Skills { get; private set; }
+
         /// <summary>Một gói nhân vật hay túi đồ vừa tới.</summary>
         public event Action Changed;
 
@@ -85,6 +93,7 @@ namespace Games.Core.Net
             Equipment = Array.Empty<ItemRow>();
             Durability = Array.Empty<DurabilityRow>();
             Effects = Array.Empty<EffectRow>();
+            Skills = null;
         }
 
         /// <summary>Độ bền hiện tại của món ở (nơi, ô); null khi món không có độ bền.</summary>
@@ -101,6 +110,7 @@ namespace Games.Core.Net
         public bool Drop(int bagSlot) => _send(Opcodes.C2S.DropItem, CharacterMessages.DropItem(bagSlot));
         public bool Sort() => _send(Opcodes.C2S.SortBag, Array.Empty<byte>());
         public bool AddPoints(int stat, int amount) => _send(Opcodes.C2S.AddPoints, CharacterMessages.AddPoints(stat, amount));
+        public bool LearnSkill(int skill) => _send(Opcodes.C2S.LearnSkill, CharacterMessages.LearnSkill(skill));
         public bool Repair(int place, int slot) => _send(Opcodes.C2S.Repair, CharacterMessages.Repair(place, slot));
     }
 }

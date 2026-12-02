@@ -45,7 +45,14 @@ namespace Games.Tests
                 sent.Select(s => s.op));
             CollectionAssert.AreEqual(new byte[] { 2, 0, 3 }, sent[2].payload);
 
+            router.Dispatch(new Frame(Opcodes.S2C.Skills, CharacterMessages.Skills(new[] { new SkillRow { Id = 1000, Name = "Hỏa Cầu Thuật", Level = 3, MaxLevel = 20 } })));
+            Assert.AreEqual((1000u, 3), (ch.Skills[0].Id, ch.Skills[0].Level));
+            Assert.IsTrue(ch.LearnSkill(1001));
+            Assert.AreEqual(Opcodes.C2S.LearnSkill, sent[sent.Count - 1].op);
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 3, 0xE9 }, sent[sent.Count - 1].payload);
+
             ch.Reset();
+            Assert.IsNull(ch.Skills);
             Assert.IsNull(ch.Info);
             Assert.AreEqual(0, ch.Capacity);
             Assert.IsEmpty(ch.Bag);

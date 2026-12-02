@@ -260,7 +260,12 @@ Trên máy: Bản thân → tab Chỉ số → bấm "+" cạnh một tiềm nă
 - **Hai thứ tự khác nhau.** `c2s/10` đánh số theo nút "+" trên bảng, đọc theo hàng: 0 Cường Lực, 1 Nội Lực, 2 Thân Pháp, 3 Thể Lực. Còn `stats` của `s2c/9` và `s2c/10` kiểu 2 xếp Cường Lực, Thân Pháp, Nội Lực, Thể Lực. Cộng Thân Pháp là `c2s/10 (2, 1)` nhưng số đổi là `stats[1]`. Đã đo: Cường Lực (L1) và Thân Pháp (P1). Nội Lực là số còn lại ở cả hai phía [Suy luận mạnh]. Thể Lực là `stats[3]`, bằng 10 + cấp − 1 ở cả ba mẫu `s2c/9` [Suy luận mạnh]. Bảng đầy đủ ở [user-data](../user-data.md#đuôi-s2c9).
 - **Chỉ số của đồ vừa sửa được tính từ lần cập nhật này**: chiếc nón sửa ở E2 (+4 phòng thủ, +58 sinh lực) giờ mới đưa HP tối đa 180 → 238 và P.Thủ 5 → 9. Một điểm Thân Pháp cho +3 Chính Xác, +2 Né Tránh. [Đo]
 - Câu gợi ý trong hộp tuỳ hệ: với manina (hệ Hỏa) Nội Lực ghi "Không cần tăng nội lực"; Thân Pháp ghi "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng". [Đo]
-- "Cộng nhiều" chưa bấm. Có lẽ nó gửi `c2s/10 (chỉSố, n)` một lần, nhưng chưa đo. [Chưa rõ]
+- "Cộng nhiều" mở hộp nhập "Cộng Thân Pháp" (ô nhập, nút **OK** và **Đóng**). Để trống bấm OK: toast "Số lượng không
+  chính xác!", hộp nhập đóng, hộp cộng điểm vẫn mở, không mất điểm [Đo 02/12, nhân vật Lôi phamnguyen cấp 2, 4 điểm:
+  `captures/pn1-2026-12-02/addpoint/a00–a02.png`]. Với hệ Lôi, "Chỉ số: Thân Pháp" tô đỏ (chỉ số chính) và câu gợi ý là
+  "Thân pháp = Tấn công, phòng thủ, chính xác, né tránh, chí mạng". Gói gửi khi nhập số hợp lệ chưa đo (có lẽ
+  `c2s/10 (chỉSố, n)` một lần) [Chưa rõ]; chưa thử số lớn hơn số điểm trên máy vì nếu game tự hạ xuống thì mất điểm thật
+  (code `com.g.e.sqe.run` báo "Số lượng không chính xác!" khi `n > Q`: [hud-windows](../hud-windows.md)).
 - P1 tốn 1 điểm, manina còn 67.
 
 Cẩm nang (C1):

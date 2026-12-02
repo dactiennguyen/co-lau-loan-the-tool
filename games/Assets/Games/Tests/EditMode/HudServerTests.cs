@@ -161,5 +161,32 @@ namespace Games.Tests
                 CollectionAssert.AreEqual(want[i].Item2, rig.Sent[i].payload, $"dữ liệu gói {i}");
             }
         }
+
+        [Test]
+        public void Server_skills_fill_the_tree_and_upgrade_sends_learn_skill()
+        {
+            var rig = new Rig();
+            var s = new HudState();
+            s.Skills.Add(new Games.Core.Skills.OwnedSkill(2000, 5, 9));
+            rig.Source.Apply(s, null);
+            Assert.AreEqual(2000, s.Skills[0].Id, "chưa có gói Skills: giữ nguyên");
+
+            rig.Push(Opcodes.S2C.Skills, CharacterMessages.Skills(new[]
+            {
+                new SkillRow { Id = 1000, Level = 2, MaxLevel = 20, Mana = 12 },
+                new SkillRow { Id = 1001, Requires = 1000, Level = 0, MaxLevel = 20, Mana = 15 },
+            }));
+            rig.Source.Apply(s, null);
+            Assert.AreEqual(2, s.Skills.Count);
+            Assert.AreEqual((1000, 2, 12), (s.Skills[0].Id, s.Skills[0].Level, s.Skills[0].Mana));
+            Assert.AreEqual((1001, 0, 0), (s.Skills[1].Id, s.Skills[1].Level, s.Skills[1].Mana), "chưa học: không có nội lực");
+
+            Assert.AreEqual("", rig.Source.UpgradeSkill(s, 1001, 1));
+            Assert.AreEqual(1, rig.Sent.Count, "một gói một cấp");
+            Assert.AreEqual(Opcodes.C2S.LearnSkill, rig.Sent[0].op);
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 3, 0xE9 }, rig.Sent[0].payload);
+            Assert.AreEqual(1001, s.Skills[1].Id);
+            Assert.AreEqual(0, s.Skills[1].Level, "cấp chỉ đổi khi server gửi Skills");
+        }
     }
 }

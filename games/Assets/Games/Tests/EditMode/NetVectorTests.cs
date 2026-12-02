@@ -101,7 +101,7 @@ namespace Games.Tests
             "c2s Move", "c2s UsePortal", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "s2c Bag", "s2c BagSlots",
-            "s2c Equipment", "s2c Durability", "s2c Effects",
+            "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
@@ -277,6 +277,20 @@ namespace Games.Tests
             Same(V("c2s Repair", Opcodes.C2S.Repair).Bytes, CharacterMessages.Repair(1, 3), "Repair");
             Same(V("c2s DropItem", Opcodes.C2S.DropItem).Bytes, CharacterMessages.DropItem(4), "DropItem");
             Assert.IsEmpty(V("c2s SortBag", Opcodes.C2S.SortBag).Bytes);
+        }
+
+        [Test]
+        public void Skills_and_learn_skill()
+        {
+            Same(V("c2s LearnSkill", Opcodes.C2S.LearnSkill).Bytes, CharacterMessages.LearnSkill(1001), "LearnSkill");
+            byte[] bytes = V("s2c Skills", Opcodes.S2C.Skills).Bytes;
+            List<SkillRow> rows = CharacterMessages.Skills(bytes);
+            Assert.AreEqual(9, rows.Count, "cây Hỏa: 9 kỹ năng");
+            Assert.AreEqual((1000u, 2, 20, 0u), (rows[0].Id, rows[0].Level, rows[0].MaxLevel, rows[0].Requires), "kỹ năng đầu đã học cấp 2");
+            Assert.IsNotEmpty(rows[0].Name);
+            Assert.IsTrue(rows.TrueForAll(k => k.Id / 1000 == 1), "mã = hệ × 1000 + ô, như cây kỹ năng của client");
+            Assert.AreEqual(0, rows[1].Level, "chưa học");
+            Same(bytes, CharacterMessages.Skills(rows), "Skills mã hoá lại");
         }
 
         [Test]

@@ -37,6 +37,9 @@ namespace Games.UI.Screens
         public string Current => _current != null ? _currentName : null;
 
         int _selfTab, _addPointStat = -1;
+        // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
+        int _skillPick = -1;
+        Action<int> _repickSkill;
         bool _selfStale;
 
         /// <summary>
@@ -61,8 +64,10 @@ namespace Games.UI.Screens
             if (t.Find("ItemInfo") != null || UiKit.ModalOpen(t)) return;
             _selfStale = false;
             int stat = t.Find("AddPoint") != null ? _addPointStat : -1;
+            int pick = _skillPick;
             Self(_selfTab);
             if (stat >= 0) AddPoint(stat);
+            if (pick >= 0 && _selfTab == SkillsTab) _repickSkill?.Invoke(pick);
         }
 
         public void Close()
