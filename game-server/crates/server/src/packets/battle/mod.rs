@@ -87,6 +87,7 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
             .str(&m.name)
             .u16(m.level)
             .u8(m.element)
+            .u32(m.sprite)
             .u16(x)
             .u16(y)
             .u8(if MapBosses::is_map_boss(cat, s.id) {
@@ -118,7 +119,8 @@ pub(crate) fn start_body(spawn_id: u32, mob: &MobDef, battle: &Battle, turn_secs
         .u32(mob.id)
         .str(&mob.name)
         .u16(mob.level)
-        .u8(mob.element);
+        .u8(mob.element)
+        .u32(mob.sprite);
     let body = fighters(body, battle)
         .u8(turn_secs)
         .u8(side_code(battle.turn));
@@ -388,6 +390,7 @@ pub mod client {
         pub name: String,
         pub level: u16,
         pub element: u8,
+        pub sprite: u32,
         pub x: u16,
         pub y: u16,
         /// 0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh.
@@ -404,6 +407,7 @@ pub mod client {
                     name: rd.str()?,
                     level: rd.u16()?,
                     element: rd.u8()?,
+                    sprite: rd.u32()?,
                     x: rd.u16()?,
                     y: rd.u16()?,
                     state: rd.u8()?,
@@ -475,6 +479,7 @@ pub mod client {
         pub name: String,
         pub level: u16,
         pub element: u8,
+        pub sprite: u32,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         pub turn_secs: u8,
@@ -491,6 +496,7 @@ pub mod client {
             name: rd.str()?,
             level: rd.u16()?,
             element: rd.u8()?,
+            sprite: rd.u32()?,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             turn_secs: rd.u8()?,

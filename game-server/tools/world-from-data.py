@@ -249,6 +249,41 @@ NPC_DIALOGS = {
 }
 
 
+# Tấm hình (`sprite` của [[mob]]): hình trận N, hình đi trên bản đồ N + 8. Thứ tự: đo từ s2c/22 của các trận đã ghi
+# (data/mob-sprites.json, tools/sprites-from-battles.ts), rồi sprite của data/maps.json (bot quét), rồi SPRITE_RULES,
+# rồi luật chung bên dưới. Không có thì bỏ trống (client vẽ quả cầu theo hệ).
+SPRITE_RULES = {
+    # Có tấm đi trên bản đồ 100620 (s2c/43 loại 62); mọi loại đã đo có hình trận = tấm đi (101/101, MapEntities.json).
+    'Báo Nâu': (100620, 'suy ra: tấm đi trên bản đồ 100620, mọi loại đã đo có hình trận bằng tấm đi'),
+    # Bịa cho nhiệm vụ 53 (FILL): tướng tỷ thí đã đo là 101060 hay 101070.
+    'Đội Trưởng Hà Bá': (101060, 'suy ra: tướng tỷ thí đã đo là 101060/101070'),
+    # Boss lang thang (ROAMING): chưa đánh trận nào, chọn trong các tấm chưa loại nào dùng theo hình vẽ.
+    'Hổ Tinh': (100180, 'đoán theo hình: hổ trắng mặc giáp, tấm chưa loại nào dùng'),
+    'Tam Đầu Ma Cẩu': (101030, 'đoán theo hình: chó đen ba đầu, tấm chưa loại nào dùng'),
+}
+
+
+def sprite_for(name, boss, maps):
+    """(tấm, ghi chú) của một loại quái; (None, None) khi không biết."""
+    got = SPRITES.get(name)
+    if got:
+        return got['sprite'], f'hình đo {got["battles"]} trận'
+    for m in maps['maps'].values():
+        for x in m.get('mobs', []) + m.get('bosses', []):
+            if x['name'] == name and x.get('sprite'):
+                return x['sprite'], 'hình của data/maps.json'
+    if name in SPRITE_RULES:
+        return SPRITE_RULES[name]
+    if name.startswith('Lính '):
+        return 100660, 'suy ra: mọi "Lính …" tỷ thí đã đo là 100660'
+    if boss:
+        return 101050, 'suy ra: mọi boss bản đồ từ M4 đã đo là 101050'
+    return None, None
+
+
+SPRITES = json.loads((ROOT / 'data/mob-sprites.json').read_text())['sprites']
+
+
 def menu_lines(rows, table='npc.menu'):
     out = []
     for r in rows:
@@ -428,7 +463,9 @@ def main():
 
     out.append('# Quái. Chỉ số đo trên các trận đã ghi (data/mobs.json); EXP gốc, AI theo cấp như mặc định của [battle].')
     for mid, name, lv, el, hp, atk, df, boss, note in mobs:
-        out += [f'# {note}', '[[mob]]', f'id = {mid}', f'name = {s(name)}', f'level = {lv}', f'element = {el}',
+        sprite, how = sprite_for(name, boss, maps)
+        out += [f'# {note}' + (f'; {how}' if how else ''), '[[mob]]', f'id = {mid}', f'name = {s(name)}', f'level = {lv}',
+                f'element = {el}'] + ([f'sprite = {sprite}'] if sprite else []) + [
                 f'hp = {hp}', f'attack = {atk}', f'defense = {df}']
         if boss:
             out.append('boss = true')

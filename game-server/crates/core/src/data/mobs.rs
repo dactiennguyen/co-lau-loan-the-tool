@@ -14,6 +14,10 @@ pub struct MobDef {
     /// 1 Hỏa, 2 Lôi, 4 Thủy; 0 không hệ; chỉ để hiện.
     #[serde(default)]
     pub element: u8,
+    /// Tấm hình của quái (mã tấm trong `mobs/` của game gốc: hình trận N, hình đi trên bản đồ N + 8) như `i32` sau cấp
+    /// trong khối quái của `s2c/22` gốc; 0 là chưa biết (client vẽ quả cầu theo hệ).
+    #[serde(default)]
+    pub sprite: u32,
     pub hp: u32,
     pub attack: u32,
     #[serde(default)]
