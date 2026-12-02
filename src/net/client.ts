@@ -42,7 +42,8 @@ export interface ClientOptions {
   session?: WorldSession;
 }
 export interface SessionApi { send(opcode: number, payload: Uint8Array): void; close(): void; user: UserInfo }
-export interface WorldSession { onPacket(opcode: number, payload: Buffer): void; onReady(api: SessionApi): void }
+/** onClose: the connection is over (closed by either side, failed, or taken over): the session stops its timers. */
+export interface WorldSession { onPacket(opcode: number, payload: Buffer): void; onReady(api: SessionApi): void; onClose?(): void }
 export interface UserInfo {
   account: string;
   character?: ReturnType<typeof characterPrefix>;
@@ -100,7 +101,7 @@ export function runClient(options: ClientOptions = {}): Promise<ClientResult> {
     function finish(diagnostic?: Record<string, unknown>) {
       if (done) return;
       done = true; clearTimeout(heartbeat); clearTimeout(gap); clearTimeout(stepTimer); clearTimeout(settleTimer); clearTimeout(snapshotTimer); clearTimeout(overall);
-      socket.destroy(); resolve({ ok: !diagnostic, state, diagnostic, packets, user });
+      socket.destroy(); options.session?.onClose?.(); resolve({ ok: !diagnostic, state, diagnostic, packets, user });
     }
     function fail(code: string, reason: string, details: Record<string, unknown> = {}) {
       if (done) return;
