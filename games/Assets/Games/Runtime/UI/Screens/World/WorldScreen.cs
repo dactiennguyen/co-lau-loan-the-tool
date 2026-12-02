@@ -65,6 +65,7 @@ namespace Games.UI.Screens
             Attach(Remote);
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
             AttachPlayers(App != null ? App.Services.Players : null);
+            AttachWelfare(App != null ? App.Services.Welfare : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -130,6 +131,7 @@ namespace Games.UI.Screens
             Attach(null);
             AttachCharacter(null);
             AttachPlayers(null);
+            AttachWelfare(null);
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
@@ -369,6 +371,29 @@ namespace Games.UI.Screens
         }
 
         void RequestZones() => _players?.RequestZones();
+
+        RemoteWelfare _welfare;
+        int _welfareGeneration = -1;
+
+        // Chế độ Online (bước 6): mã quà tặng của tab Giftcode. Kết quả tới lúc màn ẩn (trong trận) thì lấy lại khi hiện.
+        void AttachWelfare(RemoteWelfare welfare)
+        {
+            if (_welfare == welfare) return;
+            if (_welfare != null) _welfare.GiftCodeResult -= OnGiftResult;
+            _welfare = welfare;
+            _hud.GiftHandler = null;
+            if (_welfare == null) return;
+            GiftCodeBox box = _hud.State.Gift;
+            if (_welfareGeneration != _welfare.Generation) box.Reset(); // phiên mới: bỏ lần chờ của phiên cũ
+            _welfareGeneration = _welfare.Generation;
+            _welfare.GiftCodeResult += OnGiftResult;
+            RemoteWelfare w = _welfare;
+            _hud.GiftHandler = code => w.SendGiftCode(code) ? "" : RemoteWorldSource.Lost;
+            (bool ok, string text)? missed = _welfare.TakeGiftResult();
+            if (missed.HasValue) OnGiftResult(missed.Value.ok, missed.Value.text);
+        }
+
+        void OnGiftResult(bool ok, string text) => _hud.State.Gift.Result(ok, text);
 
         void OnChat(ChatMessage m)
         {

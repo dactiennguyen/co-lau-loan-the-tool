@@ -105,6 +105,7 @@ namespace Games.Tests
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
+            "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)",
         };
 
         [Test]
@@ -393,6 +394,20 @@ namespace Games.Tests
             byte[] remove = V("s2c GroundRemove", Opcodes.S2C.GroundRemove).Bytes;
             Assert.AreEqual((2, 77ul, GroundMessages.Expired), GroundMessages.Remove(remove));
             Same(remove, GroundMessages.Remove(2, 77, GroundMessages.Expired), "GroundRemove");
+        }
+
+        [Test]
+        public void Gift_code_packets()
+        {
+            byte[] code = V("c2s GiftCode", Opcodes.C2S.GiftCode).Bytes;
+            Assert.AreEqual("TANTHU", GiftMessages.GiftCode(code));
+            Same(code, GiftMessages.GiftCode("TANTHU"), "GiftCode");
+            byte[] ok = V("s2c GiftCodeResult", Opcodes.S2C.GiftCodeResult).Bytes;
+            Assert.AreEqual((true, "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư"), GiftMessages.GiftCodeResult(ok));
+            Same(ok, GiftMessages.GiftCodeResult(true, "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư"), "GiftCodeResult");
+            byte[] bad = V("s2c GiftCodeResult(error)", Opcodes.S2C.GiftCodeResult).Bytes;
+            Assert.AreEqual((false, "Mã không tồn tại"), GiftMessages.GiftCodeResult(bad));
+            Same(bad, GiftMessages.GiftCodeResult(false, "Mã không tồn tại"), "GiftCodeResult lỗi");
         }
 
         /// <summary>Client gửi chỉ số trong bảng lựa chọn của nó nên số lựa chọn mỗi hàng phải khớp bảng của server.</summary>

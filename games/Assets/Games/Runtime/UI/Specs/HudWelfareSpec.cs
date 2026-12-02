@@ -161,6 +161,10 @@ namespace Games.UI.Specs
             public static readonly Rect Warn1 = new Rect(19.8f, 293, 378, 18);
             public static readonly Rect Warn2 = new Rect(19.8f, 311, 378, 18);
             public static readonly Rect Mail = new Rect(19.8f, 331, 378, 18);
+            /// <summary>Lời kết quả thay dòng <see cref="Mail"/>: cùng y, lùi 12 mỗi bên (<c>sqn.draw</c>: x 12, rộng máng − 24, căn giữa,
+            /// xuống dòng); cao đủ hai dòng.</summary>
+            public const float MessageInset = 12;
+            public static readonly Rect Message = new Rect(19.8f + MessageInset, 331, 378 - 2 * MessageInset, 36);
             public static readonly Rect Confirm = new Rect(137.6f, 358.8f, 140.5f, 34);
             public static readonly Rect ListHeader = new Rect(546, 82.7f, 228, 29);
             public const float ListHeaderSize = 16;

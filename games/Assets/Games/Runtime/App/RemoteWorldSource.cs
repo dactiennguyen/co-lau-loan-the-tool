@@ -93,6 +93,8 @@ namespace Games
                 s.ChatLines.Clear();
                 s.ChatLines.AddRange(chat);
             }
+            // Tab Giftcode đã nối server (bước 6) nhưng server chưa gửi danh sách mã: không hiện mã mẫu của nguồn giả.
+            s?.GiftCodes.Clear();
             Apply(s, c);
         }
 

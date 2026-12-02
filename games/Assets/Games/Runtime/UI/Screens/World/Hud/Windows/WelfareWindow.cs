@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -427,7 +428,8 @@ namespace Games.UI.Screens
             }
         }
 
-        static void WelfareGiftcode(RectTransform page, HudState s)
+        // docs/app/hud-windows.md#giftcode-nhập-mã
+        void WelfareGiftcode(RectTransform page, HudState s)
         {
             Hu.Nine(page, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Left);
             Hu.Nine(page, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Right);
@@ -455,11 +457,17 @@ namespace Games.UI.Screens
                 WelfareSpec.Giftcode.Warn1);
             Hu.Txt(page, "Warn2", "không thể nhập tiếp trong vòng 24h.", WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
                 WelfareSpec.Giftcode.Warn2);
-            Hu.Txt(page, "Mail", "Phần thưởng sẽ được gửi vào hộp thư.", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.MiddleCenter,
-                WelfareSpec.Giftcode.Mail);
-            Transform host = page;
-            GiftBtn(page, "Xác nhận", true, WelfareSpec.Giftcode.Confirm,
-                () => UiKit.Toast(host, input.text.Trim().Length == 0 ? "Bạn chưa nhập mã quà tặng." : Offline));
+            Text mail = Hu.Txt(page, "Mail", "Phần thưởng sẽ được gửi vào hộp thư.", WelfareSpec.Giftcode.NoteSize, GiftMuted, true,
+                TextAnchor.MiddleCenter, WelfareSpec.Giftcode.Mail);
+            // Lời kết quả thay dòng trên, cùng chữ, lùi 12 mỗi bên và xuống dòng khi dài (sqn.draw).
+            Text message = Hu.Para(page, "Message", "", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.UpperCenter,
+                WelfareSpec.Giftcode.Message);
+            GiftCodeBox gift = s.Gift;
+            Button confirm = GiftBtn(page, "Xác nhận", true, WelfareSpec.Giftcode.Confirm,
+                () => gift.Submit(input.text, code => _hud.GiftHandler != null ? _hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
+            GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>(); // trên ô (trang giữ qua các tab, ô thì không)
+            (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
+            view.Sync();
 
             Image plate = Hu.Img(page, "ListHeader", WelfareSpec.Header.Gold, WelfareSpec.Giftcode.ListHeader);
             Hu.Txt(plate.transform, "Text", "Danh sách mã quà", WelfareSpec.Giftcode.ListHeaderSize, GiftInk, true, TextAnchor.MiddleCenter, 0, 0,
@@ -479,6 +487,44 @@ namespace Games.UI.Screens
                 if (code.Used)
                     Hu.Txt(row.transform, "Used", "Đã nhập", WelfareSpec.Giftcode.NoteSize, GiftGray, true, TextAnchor.MiddleRight, WelfareSpec.Giftcode.Used);
             }
+        }
+    }
+
+    /// <summary>Tab Giftcode đang mở: vẽ theo <see cref="GiftCodeBox"/> mỗi khung hình (lời kết quả, nút mờ khi chờ hay còn
+    /// khoá, xoá ô khi nhập được) và trừ thời gian khoá nút như <c>sqn.act</c>.</summary>
+    sealed class GiftCodeView : MonoBehaviour
+    {
+        public GiftCodeBox box;
+        public InputField input;
+        public Text mail, message;
+        public Button confirm;
+        int _cleared;
+        static readonly Color Ok = UiColor.Of(GiftCodeSpec.OkInk), Error = UiColor.Of(GiftCodeSpec.ErrorInk);
+
+        void Awake() => _cleared = -1;
+
+        void Update()
+        {
+            box?.Tick(GameClock.UnscaledDeltaTime);
+            Sync();
+        }
+
+        public void Sync()
+        {
+            if (box == null) return;
+            if (_cleared < 0) _cleared = box.Cleared;
+            if (box.Cleared != _cleared && input != null) input.text = "";
+            _cleared = box.Cleared;
+            bool shown = box.Message.Length > 0;
+            if (mail != null) mail.enabled = !shown;
+            if (message != null)
+            {
+                message.text = box.Message;
+                message.color = box.Ok ? Ok : Error;
+            }
+            // Nút mờ như GiftBtn dim; vẫn bấm được vì sqn.f tự bỏ qua khi đang chờ (GiftCodeBox.Submit).
+            if (confirm != null && confirm.targetGraphic != null)
+                confirm.targetGraphic.color = box.CanPress ? Color.white : HudColorSpec.Gdx.Gray;
         }
     }
 }

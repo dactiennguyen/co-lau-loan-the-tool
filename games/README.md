@@ -27,8 +27,8 @@ Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/rema
 bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
 trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
 cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server) và phần lớn bước 5
-(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất). Trận, thư, chợ… vẫn là dữ liệu giả ở
-cả hai chế độ cho tới bước 4 và 6.
+(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất); bước 6 mới có mã quà tặng (tab Giftcode
+của Phúc lợi). Trận, thư, chợ… vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 4 và 6.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -105,6 +105,11 @@ gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sá
 | Chat | `WorldHud.ChatHandler`: Lân cận → kênh 0, Thế giới → kênh 1 (Chat 50); tin hiện khi server gửi lại (Chat 55), kênh 2 của server vào tab Hệ thống; tin tới lúc không ở bản đồ thì giữ lại tối đa 50 tin. Sứ quân, Riêng: "Chưa nối máy chủ" |
 | Khu vực | mở cửa sổ thì gửi ZoneList 180, Zones 180 điền dân số và độ đông (2 là chữ đỏ); bấm khu thì `WorldHud.ZoneHandler` gửi ZoneSwitch 181, khu đổi khi server trả Zone 181 (cũng tới ngay sau Map) |
 | Đồ trên đất | GroundList 100 / GroundAdd 101 / GroundRemove 102 vào `RemotePlayers.Ground`, `PickUp(id)` gửi PickUp 100; chưa vẽ lên bản đồ |
+
+`Games.Core.Net.RemoteWelfare` (bước 6) gửi mã quà tặng (GiftCode 123) và nhận kết quả (GiftCodeResult 123). Tab Giftcode
+chạy theo `GiftCodeBox` (luật của `com.g.g.sqn` game gốc, [hud-windows.md](../docs/app/hud-windows.md#giftcode-nhập-mã)):
+ô trống báo lời đỏ, đang chờ hay 2 s sau kết quả thì nút mờ, lời server thay dòng "Phần thưởng…" (xanh khi được, đỏ khi
+không), được thì xoá ô; quà vào hòm thư (hòm thư chưa nối).
 
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.

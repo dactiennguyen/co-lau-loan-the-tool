@@ -54,11 +54,7 @@ namespace Games.UI.Screens
             _controls = new HudControls(root);
             _controls.SwitchTarget += () => SwitchTarget?.Invoke();
             _chat = new HudChat(root);
-            _chat.Send += text =>
-            {
-                string error = Say(HudState.ChatNear, text);
-                if (!string.IsNullOrEmpty(error)) UiKit.Toast(_root, error);
-            };
+            _chat.Send = text => Say(HudState.ChatNear, text);
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
 
             Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect);
@@ -105,6 +101,10 @@ namespace Games.UI.Screens
         public event Action ZonesWanted;
 
         internal const string NotConnected = "Chưa nối máy chủ";
+
+        /// <summary>Chế độ Online: gửi mã quà tặng đã chuẩn hoá, trả câu lỗi hay "" khi đã gửi; kết quả về
+        /// <see cref="HudState.Gift"/>. null: Offline, báo chưa nối máy chủ.</summary>
+        public Func<string, string> GiftHandler;
 
         /// <summary>Gửi một tin chat; trả câu lỗi để báo người chơi, "" khi đã gửi.</summary>
         internal string Say(int channel, string text)

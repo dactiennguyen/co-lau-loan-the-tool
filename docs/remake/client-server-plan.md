@@ -38,6 +38,19 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thì gửi ZoneSwitch, khu đổi khi server trả Zone. **Còn:** vẽ đồ trên đất và nhặt (`RemotePlayers.Ground`, `PickUp` đã
   có; chờ REA hình đồ rơi của game gốc và trận bước 4 để có đồ rơi); đồ mặc, cánh, thú cưng của người khác (server chưa
   gửi); game gốc mở cửa sổ Khu vực trước hay chờ danh sách rồi mới mở: OPEN.
+  **Sẽ làm (người dùng dặn 02/12): bong bóng chat trên đầu.** Game gốc: người trong khu nói (`s2c/1174` id + chữ đã
+  che) thì hiện bong bóng trên đầu người đó 65 tick (2,6 s), hàng đợi 5 câu, ba kiểu mình / người khác / cùng sứ quân;
+  bóng của mình cũng vẽ từ chữ server gửi lại ([09-players-chat](../app/events/09-players-chat.md#c2s-1174),
+  `docs/app/map-players.md` › Bóng chat trên bản đồ ở nhánh integ-gameplay). Phần vẽ (`ChatBubble`, `ChatBubbleView`,
+  `MapView.Say`) chỉ có ở nhánh integ-gameplay, lấy tin từ `WorldHud.ChatSent` và người giả. Khi integ-gameplay vào
+  main: `WorldScreen.OnChat` kênh Map gọi `MapView.Say(id người nói, chữ)`, tin của mình thì `MapView.HeroSpeaker`;
+  Online bỏ bóng hiện ngay từ chữ đã gõ. OPEN: bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không (đo 01/11 thấy không
+  vào bảng Tin nhắn).
+
+- **Bước 6, mã quà tặng xong 02/12** (test với server thật: mã không có bị từ chối): `RemoteWelfare` gửi GiftCode 123,
+  nhận GiftCodeResult 123; tab Giftcode theo `com.g.g.sqn` của game gốc (REA 02/12,
+  [hud-windows.md](../app/hud-windows.md#giftcode-nhập-mã)). **Còn:** gói 1277 game gốc gửi sau khi nhập được (chưa rõ);
+  danh sách mã bên phải (game gốc có trang `< n / N >`, server chưa có gói); quà vào hòm thư nhưng hòm thư chưa nối.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 

@@ -787,6 +787,28 @@ Toạ độ trong bảng là toạ độ của trang Phúc lợi (= stage − (1
 
 G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy.
 
+<a id="giftcode-nhập-mã"></a>
+
+#### Giftcode: nhập mã (`com.g.g.sqn`, 1.1.2)
+
+Đọc 02/12 bằng JNI trace (`scripts/jni/trace.sh`) và giả lập (`jni/emu`) các hàm native của `sqn` (lớp 1305); kịch bản và trace ở
+`captures/evidence-gift-0212/` (`draw.py`, `a8.py`, `f10b.py`, `btn.py`, `gift_*.trace`). [Đo code + giả lập]
+
+| Phần | Game gốc | Địa chỉ |
+|---|---|---|
+| Ô mã | `TextField` tối đa 32 ký tự, gợi ý "Nhập mã tại đây", căn giữa; chữ `sqd.a`, gợi ý `sqd.c` | hàm dựng `sqn` (jadx) |
+| Chuẩn hoá | `trim()` rồi `toUpperCase(Locale.ROOT)` | `sqn.a(String)` 0x2f5bf38 |
+| Xác nhận | Mã trống: `o` = "Bạn chưa nhập mã quà tặng.", `p` = 0 (chữ đỏ), không gửi. Có mã và không đang chờ (`sqn.a(String, Z, F)` 0x2f5c5b8 trả 1 khi mã khác rỗng và `m` = 0): `m` = 1 (đang chờ), `o` = "", tiếng bấm, `sqnh.v(mã)` gửi `c2s/1223` | `sqn.f` 0x2f613b0 |
+| Kết quả | `m` = 0, `n` = 2,0 (khoá nút 2 s, `act` trừ dần), `o` = lời server, `p` = được; được thì xoá ô (`setText("")`) và gửi thêm gói 1277 (chưa rõ là gì) | `sqn.a(Z, String)` 0x2f5f2cc |
+| Lời | `o` trống: vẽ "Phần thưởng sẽ được gửi vào hộp thư." (`sqey.q`, `sqd.c`) ở y + 222. `o` có chữ: vẽ `o` **thay dòng đó**, cùng chữ `sqey.q`, x + 12, rộng = máng − 24, căn giữa, xuống dòng; màu `sqb.t` 165526 khi được, `sqb.r` fe0000 khi không. Lời giữ tới lần bấm sau | `sqn.draw` 0x2f680b8 |
+| Nút | `sqd.a(Batch, 0, "Xác nhận", −71, 240, 142, 36, Z)`: Z = 0 (mờ) khi `m` = 1 hay `n` > 0 | `sqn.draw` |
+
+Bản làm lại: `Core/World/GiftCodeBox.cs` (luật trên), `Core/Specs/GiftCodeSpec.cs`, `GiftCodeView` trong
+`Runtime/UI/Screens/World/Hud/Windows/WelfareWindow.cs` (vẽ mỗi khung hình, nút mờ bằng màu như `GiftBtn`); Online gửi qua
+`WorldHud.GiftHandler` → `RemoteWelfare` (gói 123 của server), Offline báo "Chưa nối máy chủ" bằng lời đỏ. Server lỗi thì gửi
+thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau khi nhập được chưa làm (server không có gói tương ứng).
+
+
 **Trường mới trong `HudState`** (chỉ thêm, không đổi tên trường cũ):
 
 - `Milestone.note`;

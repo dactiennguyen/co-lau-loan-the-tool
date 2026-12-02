@@ -21,12 +21,13 @@ namespace Games.Core.Net
         public RemotePlayers(PacketRouter r, Func<int, byte[], bool> send)
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
-            // Bản đồ mới: người và đồ của bản đồ cũ hết hiệu lực; server gửi Zone, Players, GroundList của chỗ mới ngay sau.
+            // Bản đồ mới: người, đồ và danh sách khu của bản đồ cũ hết hiệu lực; server gửi Zone, Players, GroundList của chỗ mới ngay sau.
             r.On(Opcodes.S2C.Map, f =>
             {
                 Map = -1;
                 _players.Clear();
                 _ground.Clear();
+                Zones = Array.Empty<ZoneRow>(); // danh sách khu của bản đồ cũ: xin lại khi mở cửa sổ Khu vực
                 Version++;
                 GroundChanged?.Invoke();
             });

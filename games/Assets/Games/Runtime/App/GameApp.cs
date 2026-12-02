@@ -125,6 +125,7 @@ namespace Games
             Services.World?.Reset();
             Services.RemoteCharacter?.Reset();
             Services.Players?.Reset();
+            Services.Welfare?.Reset();
             if (Services.Network != null) Show<SplashScreen>();
             else Show<LoginScreen>();
         }

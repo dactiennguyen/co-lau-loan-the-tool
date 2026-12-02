@@ -17,7 +17,8 @@ namespace Games.UI.Screens
         readonly InputField _input;
         readonly Transform _toastHost;
 
-        public event Action<string> Send;
+        /// <summary>Gửi một tin: trả câu lỗi (giữ chữ đã gõ, báo bằng toast) hay "" khi đã gửi (xoá ô nhập).</summary>
+        public Func<string, string> Send;
 
         public HudChat(RectTransform parent)
         {
@@ -104,8 +105,14 @@ namespace Games.UI.Screens
                 UiKit.Toast(_toastHost, "Chưa nhập nội dung chat.");
                 return;
             }
+            // WorldHud.Say: Offline thì thêm dòng ngay, Online thì chờ server gửi lại. Gửi hỏng thì giữ chữ để gửi lại.
+            string error = Send?.Invoke(text);
+            if (!string.IsNullOrEmpty(error))
+            {
+                UiKit.Toast(_toastHost, error);
+                return;
+            }
             _input.text = "";
-            Send?.Invoke(text); // WorldHud.Say: Offline thì thêm dòng ngay, Online thì chờ server gửi lại
         }
 
         public void Add(string channel, string name, string text, Color? channelColor = null)

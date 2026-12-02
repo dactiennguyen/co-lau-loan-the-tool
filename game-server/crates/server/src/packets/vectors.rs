@@ -12,6 +12,8 @@ use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
 };
+use super::giftcode::client as gift_client;
+use super::giftcode::result_body as gift_result_body;
 use super::ground::client as ground_client;
 use super::ground::{items_body, remove_body};
 use super::map::client as map;
@@ -342,6 +344,27 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "GroundRemove",
             s2c::GROUND_REMOVE,
             remove_body(2, 77, 1),
+        ),
+        (
+            "c2s",
+            "GiftCode",
+            c2s::GIFT_CODE,
+            gift_client::gift_code("TANTHU"),
+        ),
+        (
+            "s2c",
+            "GiftCodeResult",
+            s2c::GIFT_CODE_RESULT,
+            gift_result_body(
+                true,
+                "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư",
+            ),
+        ),
+        (
+            "s2c",
+            "GiftCodeResult(error)",
+            s2c::GIFT_CODE_RESULT,
+            gift_result_body(false, "Mã không tồn tại"),
         ),
     ]
 }

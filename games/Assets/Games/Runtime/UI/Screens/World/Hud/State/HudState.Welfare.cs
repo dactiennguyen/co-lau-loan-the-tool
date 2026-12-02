@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.World;
 
 namespace Games.UI.Screens
 {
@@ -48,6 +49,9 @@ namespace Games.UI.Screens
         }
 
         public List<GiftCode> GiftCodes = new List<GiftCode>();
+
+        /// <summary>Ô nhập mã của tab Giftcode: lời kết quả, đang chờ, khoá nút.</summary>
+        public readonly GiftCodeBox Gift = new GiftCodeBox();
         public List<Reward> CheckinRewards = new List<Reward>();
         public int CheckinRewardIndex = -1;
         public int CheckinYear = 2026, CheckinMonth = 11, CheckinMask, CheckinDaysInMonth = 30;
