@@ -71,7 +71,7 @@ namespace Games
                 _offlineWorld = WorldData.Source;
                 _offlineWorldKept = true;
             }
-            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) : _offlineWorld;
+            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) { Opener = Services.Open } : _offlineWorld;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
         }
@@ -145,6 +145,12 @@ namespace Games
             Services.RemoteCharacter?.Reset();
             Services.Players?.Reset();
             Services.Welfare?.Reset();
+            Services.MailMarket?.Reset();
+            Services.Shop?.Reset();
+            Services.Open?.Reset();
+            Services.Friends?.Reset();
+            Services.LuckyFlip?.Reset();
+            Services.Smith?.Reset();
             if (Services.Network != null) Show<SplashScreen>();
             else Show<LoginScreen>();
         }

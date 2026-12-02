@@ -360,7 +360,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (0, "Vũ khí [Xu]", 26),
             (7, "Vũ khí [Xu khóa]", 26),
             (6, "Dược phẩm", 6),
-            (8, "Cửa hàng [Lượng]", 14)
+            (8, "Cửa hàng [Lượng]", 15)
         ]
     );
     let drugs = &list.shops[2].rows;

@@ -1,0 +1,235 @@
+//! Lật hình may mắn qua TCP (`docs/rules/lucky.md`): Chọn, Lật x10, các lần từ chối, giới hạn ngày, cả trên PostgreSQL.
+
+mod common;
+
+use std::sync::Arc;
+
+use common::*;
+use game_core::data::Catalog;
+use game_core::lucky::{self, Card, LuckyPrize, LuckyRules, BATCH, PICK, SINGLE, TICKET};
+use game_core::model::BagItem;
+use game_core::rng::Rng;
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client;
+use game_server::client::lucky as lc;
+use game_storage::{MemoryStore, PgStore, Store};
+
+const SEED: u64 = 7;
+
+/// Bảng hai quà cố định cho test: Xu khóa 100–300 và Bình máu nhỏ (món 1) ×1–2; giới hạn 11 lượt một ngày.
+fn world() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.welfare = Default::default();
+    cat.lucky_flip = LuckyRules {
+        ticket: TICKET,
+        batch: 10,
+        daily_max: 11,
+        prizes: vec![
+            LuckyPrize {
+                weight: 1,
+                item: 41,
+                min: 100,
+                max: 300,
+                locked: true,
+            },
+            LuckyPrize {
+                weight: 1,
+                item: 1,
+                min: 1,
+                max: 2,
+                locked: true,
+            },
+        ],
+    };
+    cat
+}
+
+fn notices(got: &[Frame]) -> Vec<String> {
+    all(got, s2c::NOTICE)
+        .into_iter()
+        .map(|p| client::notice(p).unwrap())
+        .collect()
+}
+
+fn result(got: &[Frame]) -> lc::LuckyResult {
+    lc::lucky_result(find(got, s2c::LUCKY_RESULT)).unwrap()
+}
+
+async fn give(store: &Arc<dyn Store>, user: &str, tickets: u16) {
+    let id = store.character(user).await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                p.bag = vec![BagItem {
+                    slot: 3,
+                    item_id: TICKET,
+                    qty: tickets,
+                    locked: true,
+                    ..Default::default()
+                }];
+                p.character.xu_khoa = 0;
+            }),
+        )
+        .await
+        .unwrap();
+}
+
+/// Lưới server sẽ chia cho lần bấm tiếp theo: mỗi lần bấm lấy một số của bộ sinh của kết nối làm hạt.
+fn boards(cat: &Catalog, conn: &mut Rng, flips: u32) -> Vec<Vec<Card>> {
+    let mut rng = Rng::new(conn.next_u64());
+    (0..flips)
+        .map(|_| lucky::deal(&cat.lucky_flip, &mut rng))
+        .collect()
+}
+
+fn row(c: &Card) -> (u32, u32, bool) {
+    (c.item, c.qty, c.locked)
+}
+
+async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
+    let cat = world();
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s.with_seed(SEED)).await;
+    let (mut r, mut w) = new_player(addr, user, name).await;
+    // Kết nối đầu tiên của server: Rng::new(SEED ^ 1).
+    let mut conn = Rng::new(SEED ^ 1);
+
+    // Không có vé: Notice + LuckyResult không được, không đổi gì.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 4)).await;
+    conn.next_u64();
+    assert_eq!(notices(&got), ["Bạn không có Vé may mắn"]);
+    let res = result(&got);
+    assert!(!res.ok && res.board.is_empty());
+    assert_eq!(res.text, "Bạn không có Vé may mắn");
+
+    give(&store, user, 12).await;
+    // Ô ngoài lưới.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 9)).await;
+    conn.next_u64();
+    assert_eq!(notices(&got), [PICK]);
+
+    // Chọn ô 4: một vé, quà của ô 4 của lưới.
+    let b = boards(&cat, &mut conn, 1);
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 4)).await;
+    let res = result(&got);
+    assert!(res.ok);
+    assert_eq!((res.mode, res.cell), (SINGLE, 4));
+    assert_eq!(
+        res.board
+            .iter()
+            .map(|c| (c.0, c.2, c.3))
+            .collect::<Vec<_>>(),
+        b[0].iter().map(row).collect::<Vec<_>>()
+    );
+    let prize = b[0][4];
+    assert_eq!(
+        res.rewards
+            .iter()
+            .map(|c| (c.0, c.2, c.3))
+            .collect::<Vec<_>>(),
+        [row(&prize)]
+    );
+    assert_eq!(res.text, lucky::received_text(&cat, &[prize]));
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
+    let ticket = slots.iter().find(|(s, _)| *s == 3).unwrap();
+    assert_eq!(ticket.1.as_ref().unwrap().qty, 11);
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    let mut xu = if prize.item == 41 {
+        prize.qty as u64
+    } else {
+        0
+    };
+    assert_eq!(info.character.xu_khoa, xu);
+
+    // Lật x10 ô 2: mười vé, mười quà, lưới của lượt cuối.
+    let b = boards(&cat, &mut conn, 10);
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(BATCH, 2)).await;
+    let res = result(&got);
+    assert!(res.ok);
+    let won: Vec<Card> = b.iter().map(|g| g[2]).collect();
+    assert_eq!(
+        res.rewards
+            .iter()
+            .map(|c| (c.0, c.2, c.3))
+            .collect::<Vec<_>>(),
+        won.iter().map(row).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        res.board
+            .iter()
+            .map(|c| (c.0, c.2, c.3))
+            .collect::<Vec<_>>(),
+        b[9].iter().map(row).collect::<Vec<_>>()
+    );
+    assert_eq!(res.text, lucky::received_text(&cat, &won));
+    xu += won
+        .iter()
+        .filter(|c| c.item == 41)
+        .map(|c| c.qty as u64)
+        .sum::<u64>();
+    let c = store.character(user).await.unwrap().unwrap();
+    assert_eq!(c.xu_khoa, xu);
+    let bag = store.bag(c.id).await.unwrap();
+    assert_eq!(bag.iter().find(|b| b.slot == 3).unwrap().qty, 1);
+    let potions: u32 = std::iter::once(prize)
+        .chain(won.iter().copied())
+        .filter(|c| c.item == 1)
+        .map(|c| c.qty)
+        .sum();
+    let held: u32 = bag
+        .iter()
+        .filter(|b| b.item_id == 1)
+        .map(|b| b.qty as u32)
+        .sum();
+    assert_eq!(held, potions);
+    assert!(bag.iter().filter(|b| b.item_id == 1).all(|b| b.locked));
+
+    // Còn 1 vé: Lật x10 cần 10.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(BATCH, 2)).await;
+    conn.next_u64();
+    assert_eq!(notices(&got), ["Cần ít nhất 10 Vé may mắn để lật x10"]);
+    assert!(!result(&got).ok);
+
+    // Đã lật 11 lượt hôm nay (giới hạn 11): còn vé vẫn bị từ chối, vé giữ nguyên.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 0)).await;
+    assert_eq!(notices(&got), [lucky::daily_full(11)]);
+    let c = store.character(user).await.unwrap().unwrap();
+    let bag = store.bag(c.id).await.unwrap();
+    assert_eq!(bag.iter().find(|b| b.slot == 3).unwrap().qty, 1);
+    let mut flips = 0;
+    store
+        .update_player(c.id, Box::new(|p| flips = p.welfare.lucky_flips))
+        .await
+        .unwrap();
+    assert_eq!(flips, 11);
+}
+
+#[tokio::test]
+async fn tickets_flip_for_the_cell_prize() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    flip_flow(store, "lucky_01", "Lật Hình").await;
+}
+
+#[tokio::test]
+async fn tickets_flip_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    flip_flow(Arc::new(pg), &format!("lk_{tag}"), &format!("Lật {tag}")).await;
+}
+
+#[tokio::test]
+async fn a_bad_flip_packet_closes_the_connection() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store, world(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, "lucky_02", "Lật Hình Hai").await;
+    let f = call(&mut r, &mut w, c2s::LUCKY_FLIP, &[0, 1, 2]).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+}

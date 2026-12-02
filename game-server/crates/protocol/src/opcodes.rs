@@ -85,6 +85,9 @@ pub mod c2s {
     /// Khu của bản đồ (`docs/rules/zones.md`): danh sách khu (rỗng); đổi khu `u8 khu`. Không trong trận.
     pub const ZONE_LIST: u16 = 180;
     pub const ZONE_SWITCH: u16 = 181;
+    /// Lật hình may mắn (`docs/rules/lucky.md`, như `c2s/1189`): `u8 chế độ (0 Chọn, 1 Lật x10), u8 ô (0–8)`.
+    /// Không trong trận.
+    pub const LUCKY_FLIP: u16 = 200;
 }
 
 pub mod s2c {
@@ -180,5 +183,7 @@ pub mod s2c {
     /// Khu: danh sách khu của bản đồ đang đứng; khu đang đứng (sau Map, sau khi đổi khu).
     pub const ZONES: u16 = 180;
     pub const ZONE: u16 = 181;
+    /// Kết quả Lật hình may mắn (như `s2c/1189`): `u8 được, u8 chế độ, u8 ô, u8 n, n × thẻ, u8 m, m × thẻ, str chữ`.
+    pub const LUCKY_RESULT: u16 = 200;
     pub const ERROR: u16 = 255;
 }

@@ -101,7 +101,7 @@ namespace Games.UI.Screens
             Hu.Click(shut, close);
         }
 
-        sealed class FocusCorners : MonoBehaviour
+        internal sealed class FocusCorners : MonoBehaviour
         {
             readonly Image[] _corners = new Image[4];
             float _x, _y;

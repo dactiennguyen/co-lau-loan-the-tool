@@ -10,6 +10,7 @@ pub(crate) mod friends;
 pub(crate) mod gear;
 pub(crate) mod giftcode;
 pub(crate) mod ground;
+pub(crate) mod lucky;
 pub(crate) mod mail;
 pub(crate) mod mailsend;
 pub(crate) mod map;

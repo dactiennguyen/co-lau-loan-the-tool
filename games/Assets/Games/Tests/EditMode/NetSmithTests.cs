@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
+using Games.Core.Auth;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.World;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    /// <summary>
+    /// Pháp sư trên game server thật (bước 6): cần <c>GAME_SERVER_URI</c>, <c>GAME_ADMIN_URI</c> (cổng quản trị, ví dụ
+    /// http://127.0.0.1:7780) , <c>GAME_ADMIN_USER</c>, <c>GAME_ADMIN_PASSWORD</c> để đặt đồ, tiền vào túi bằng API quản trị
+    /// (game-server/docs/rules/admin.md). Thiếu biến thì bỏ qua.
+    /// </summary>
+    public class NetSmithTests
+    {
+        const int Hat = 63, Stone1 = 411, Stone3 = 413;
+        const string Pass = "matkhau-12345";
+
+        internal static HttpClient Admin()
+        {
+            string uri = Environment.GetEnvironmentVariable("GAME_ADMIN_URI");
+            string user = Environment.GetEnvironmentVariable("GAME_ADMIN_USER"), pass = Environment.GetEnvironmentVariable("GAME_ADMIN_PASSWORD");
+            if (string.IsNullOrEmpty(uri) || string.IsNullOrEmpty(user) || string.IsNullOrEmpty(pass))
+                Assert.Ignore("Chưa đặt GAME_ADMIN_URI, GAME_ADMIN_USER, GAME_ADMIN_PASSWORD: bỏ qua Pháp sư trên server thật");
+            string auth = user + ":" + pass;
+            var http = new HttpClient { BaseAddress = new Uri(uri.TrimEnd('/') + "/api/v1/admin/") };
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(auth)));
+            return http;
+        }
+
+        internal static string Send(HttpClient http, HttpMethod method, string path, string json = null)
+        {
+            var req = new HttpRequestMessage(method, path);
+            if (json != null) req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            HttpResponseMessage res = http.SendAsync(req).GetAwaiter().GetResult();
+            string body = res.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(res.IsSuccessStatusCode, $"{method} {path}: {(int)res.StatusCode} {body}");
+            return body;
+        }
+
+        static (RemoteCharacter ch, RemoteSmith smith, List<string> notices) Enter(NetClient net, string user)
+        {
+            var ch = new RemoteCharacter(net);
+            var smith = new RemoteSmith(net);
+            var world = new RemoteWorld(net);
+            var notices = new List<string>();
+            world.Noticed += notices.Add;
+            var auth = new RemoteAuthService(net, "s1");
+            AuthResult login = NetKit.Run(net, () => auth.Login(user, Pass));
+            Assert.IsTrue(login.Ok, login.Error);
+            Assert.AreEqual(1, NetKit.Run(net, () => auth.Characters(login.Session)).Count);
+            NetKit.Until(net, () => ch.Info != null && ch.Capacity > 0, "CharacterInfo và Bag sau EnterGame");
+            return (ch, smith, notices);
+        }
+
+        static ItemRow Find(RemoteCharacter ch, int id) => ch.Bag.FirstOrDefault(r => r.ItemId == id);
+
+        [Test]
+        public void Upgrade_and_fuse_on_the_server()
+        {
+            ServerUri uri = NetKit.LiveUri();
+            HttpClient http = Admin();
+            string user = NetKit.NewUser();
+            using (var net = new NetClient(uri))
+            {
+                var auth = new RemoteAuthService(net, "s1");
+                AuthResult reg = NetKit.Run(net, () => auth.Register(new RegisterForm
+                {
+                    Username = user, Password = Pass, Confirm = Pass, FullName = "Nguyễn Văn An", BirthDate = new DateTime(2000, 1, 31), Email = user + "@gmail.com",
+                }));
+                Assert.IsTrue(reg.Ok, reg.Error);
+                Assert.IsEmpty(NetKit.Run(net, () => auth.Characters(reg.Session)));
+                var c = new CharacterRecord
+                {
+                    name = "Thợ " + user.Substring(1, 6).ToUpperInvariant(), serverId = "s1",
+                    appearance = new Appearance { gender = 0, face = 1, hair = 1, skin = 1, hairTint = 1, element = 0 },
+                };
+                Assert.IsNull(NetKit.Run(net, () => auth.CreateCharacter(reg.Session, c)));
+            }
+
+            // Nhân vật ra khỏi game khi đóng kết nối: sửa túi không cần đẩy ra (kick vẫn bật cho chắc). Đứng cạnh Pháp sư (M1, 712, 512):
+            // server chỉ báo giá khi ở trong tầm nói chuyện ("Hãy lại gần Pháp sư").
+            Match m = Regex.Match(Send(http, HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
+            Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
+            string id = m.Groups[1].Value;
+            Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":60,\"map\":1,\"x\":712,\"y\":512,\"xuKhoa\":100000,\"luong\":100,\"kick\":true}");
+            Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Hat},\"qty\":1,\"kick\":true}}");
+            Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Stone3},\"qty\":2,\"kick\":true}}");
+            Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Stone1},\"qty\":4,\"kick\":true}}");
+
+            using (var net = new NetClient(uri))
+            {
+                (RemoteCharacter ch, RemoteSmith smith, List<string> notices) = Enter(net, user);
+                ItemRow hat = Find(ch, Hat), stones = Find(ch, Stone3), small = Find(ch, Stone1);
+                Assert.NotNull(hat, "nón trong túi");
+                Assert.NotNull(stones, "Đá cấp 3 trong túi");
+                Assert.NotNull(small, "Đá cấp 1 trong túi");
+
+                // Nâng cấp [Cẩn thận] nón +0 với một Đá cấp 3: R = 16/6 vượt trần 80%, ×1,5 = 100%.
+                // Cửa sổ dựng yêu cầu như khi người chơi bấm Chọn: nón vào ô trái, một Đá cấp 3 vào lưới.
+                var bench = new SmithBench(SmithMode.Careful, i => new ItemDef { id = i, type = i == Hat ? 0 : 99 });
+                var quotes = new List<SmithQuote>();
+                var results = new List<SmithResult>();
+                var previews = new List<SmithPreview>();
+                smith.Quoted += quotes.Add;
+                smith.Finished += results.Add;
+                smith.Previewed += previews.Add;
+                Assert.IsNull(bench.Put(hat.Slot, new ItemStack { ItemId = Hat, Plus = hat.Plus }, 1));
+                Assert.IsNull(bench.Put(stones.Slot, new ItemStack { ItemId = Stone3, Quantity = stones.Quantity }, 1));
+                SmithRequest ask = bench.Request(false);
+                Assert.IsTrue(smith.Send(ask));
+                NetKit.Until(net, () => quotes.Count > 0, "SmithQuote");
+                TestContext.Out.WriteLine("Báo giá: " + quotes[0].Text.Replace("\n", " | "));
+                Assert.IsTrue(quotes[0].Ready, quotes[0].Text);
+                bench.Quote(quotes[0]);
+                Assert.IsTrue(bench.StartLit, "nút Bắt đầu sáng sau báo giá");
+                Assert.AreEqual(100, quotes[0].Rate);
+                NetKit.Until(net, () => previews.Count > 0, "UpgradePreview");
+                Assert.AreEqual(1, previews[0].Plus);
+
+                Assert.IsNull(bench.StartCheck());
+                Assert.IsTrue(smith.Send(bench.Request(true)));
+                NetKit.Until(net, () => results.Count > 0, "SmithResult nâng cấp");
+                TestContext.Out.WriteLine("Kết quả: " + results[0].Text);
+                Assert.IsTrue(results[0].Success, results[0].Text);
+                Assert.AreEqual(1, results[0].Items[0].Plus);
+                NetKit.Until(net, () => Find(ch, Hat)?.Plus == 1, "túi có nón +1");
+
+                // Luyện đá [Xu khóa]: 4 Đá cấp 1.
+                var fuse = new SmithRequest { Job = SmithJob.Fuse, Stones = { (small.Slot, 4) } };
+                int q0 = quotes.Count;
+                Assert.IsTrue(smith.Send(fuse));
+                NetKit.Until(net, () => quotes.Count > q0, "SmithQuote luyện đá");
+                TestContext.Out.WriteLine("Báo giá luyện: " + quotes[q0].Text.Replace("\n", " | "));
+                Assert.IsTrue(quotes[q0].Ready, quotes[q0].Text);
+                fuse.Start = true;
+                int r0 = results.Count;
+                Assert.IsTrue(smith.Send(fuse));
+                NetKit.Until(net, () => results.Count > r0, "SmithResult luyện đá");
+                TestContext.Out.WriteLine("Kết quả luyện: " + results[r0].Text);
+                Assert.AreEqual(SmithJob.Fuse, results[r0].Job);
+                if (results[r0].Success) NetKit.Until(net, () => Find(ch, Stone1 + 1) != null, "Đá cấp 2 trong túi");
+                Assert.IsTrue(net.Connected);
+                Assert.IsEmpty(notices.Where(n => n.Contains("chưa mở")), "server mở Pháp sư");
+            }
+        }
+    }
+}

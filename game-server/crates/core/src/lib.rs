@@ -15,6 +15,7 @@ pub mod history;
 pub mod inventory;
 pub mod items;
 pub mod layout;
+pub mod lucky;
 pub mod mail;
 pub mod market;
 pub mod match3;

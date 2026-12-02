@@ -6,7 +6,10 @@ namespace Games.UI.Screens
     {
         public sealed class Friend
         {
-            public int Id, Level;
+            /// <summary>Mã nhân vật (server: u64).</summary>
+            public long Id;
+
+            public int Level;
             public string Name = "";
             public bool Online;
         }

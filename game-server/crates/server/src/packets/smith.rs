@@ -129,6 +129,11 @@ pub mod client {
         rd.done().then_some(ShopList { npc, name, shops })
     }
 
+    /// OpenShop: mã NPC.
+    pub fn open_shop(npc: u32) -> Vec<u8> {
+        Writer::new().u32(npc).into_bytes()
+    }
+
     pub fn buy(npc: u32, shop: u16, slot: u32, qty: u16) -> Vec<u8> {
         Writer::new()
             .u32(npc)

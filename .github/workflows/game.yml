@@ -80,9 +80,11 @@ jobs:
         run: |
           set -euo pipefail
           # Build server của chính commit này (không phải image trên Docker Hub) để đổi gói hai phía test cùng nhau.
-          # Không DATABASE_URL: lưu trong bộ nhớ; không GAME_ADMIN_ADDR: không mở cổng quản trị.
+          # Không DATABASE_URL: lưu trong bộ nhớ. Cổng quản trị chỉ trên máy chạy CI, tài khoản thử dùng một lần: NetMailMarketTests
+          # gửi vốn (Xu, món) cho nhân vật mới qua POST /mails.
           cargo build --locked --bin game-server
           GAME_SERVER_ADDR=127.0.0.1:7777 GAME_DATA="$PWD/data/world.toml" \
+            GAME_ADMIN_ADDR=127.0.0.1:7780 GAME_ADMIN_USER=ci-tester GAME_ADMIN_PASSWORD=ci-local-only-password \
             GAME_CONNS_PER_IP=0 GAME_REGISTERS_PER_IP=0 \
             nohup target/debug/game-server > "$RUNNER_TEMP/game-server.log" 2>&1 &
           for _ in $(seq 1 60); do
@@ -94,6 +96,9 @@ jobs:
       - name: Test
         env:
           GAME_SERVER_URI: tcp://127.0.0.1:7777
+          GAME_ADMIN_URI: http://127.0.0.1:7780
+          GAME_ADMIN_USER: ci-tester
+          GAME_ADMIN_PASSWORD: ci-local-only-password
         run: dotnet test games/dotnet/NetTests/Games.Net.Tests.csproj --logger "console;verbosity=normal"
 
       - name: Log server

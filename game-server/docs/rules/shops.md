@@ -23,7 +23,7 @@ rows = [
 | Lái Buôn | Vũ khí [Xu] (0), Vũ khí [Xu khóa] (7), Dược phẩm (6), Cửa hàng [Lượng] (8) | 26, 26, 6, 14 |
 | Bà Tư Hạnh | Nón Nam, Nón Nữ, Giáp Nam, Giáp Nữ, Nhẫn, mỗi loại [Xu] (1–5) và [Xu khóa] (9–13) | 12, 11, 11, 11, 12 mỗi bản |
 
-- **Giá, ô, loại tiền** đúng từng dòng đo được (186 dòng bán). Dòng chưa bán vì server chưa có công dụng (danh sách `SKIP` của `tools/shops-from-docs.py`): Bình Huyết Linh (Rỗng), Băng Tâm ở Dược phẩm và 9 dòng của Cửa hàng [Lượng] (mục dưới). Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải bán từ 01/12 khi đã dùng được ([Túi vải](items.md#túi-vải), [Tẩy điểm](characters.md#tẩy-điểm)).
+- **Giá, ô, loại tiền** đúng từng dòng đo được (187 dòng bán). Dòng chưa bán vì server chưa có công dụng (danh sách `SKIP` của `tools/shops-from-docs.py`): Bình Huyết Linh (Rỗng), Băng Tâm ở Dược phẩm và 8 dòng của Cửa hàng [Lượng] (mục dưới). Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải bán từ 01/12 khi đã dùng được ([Túi vải](items.md#túi-vải), [Tẩy điểm](characters.md#tẩy-điểm)); Vé may mắn bán từ 02/12 ([Lật hình may mắn](lucky.md)).
 - **Khoá**: món mua bằng **Xu khóa** bị khoá giao dịch; bằng Xu hay Lượng thì không [Đo, Cẩm nang]. Trang bị mua về mang **hệ của người mua** [Cẩm nang: "luôn đúng hệ của người mua"; đo 1 món].
 - **Trang bị** mua từng cái: số lượng khác 1 thì "Số lượng không chính xác!" (game gốc trả đúng câu này khi mua 10 Đá cấp 6 lúc đá chưa chồng được, O1). Món chồng được mua tới 999 một lần.
 - Câu báo như game: "Bạn vừa mua thành công! 1 Nhẫn Trơn", "Không đủ Xu để thực hiện" (P5; với Xu khóa, Lượng là đoán theo câu đó), "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (J3).

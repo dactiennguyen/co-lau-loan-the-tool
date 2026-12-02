@@ -896,3 +896,28 @@ fn zone_packets() {
     );
     check("Zone", &zone_body((1, 20)), "00011464");
 }
+
+#[test]
+fn lucky_packets() {
+    use super::lucky::{refused_body, result_body};
+    use game_core::lucky::{Card, Flipped};
+    let cat = Catalog::builtin();
+    let c = |item, qty| Card {
+        item,
+        qty,
+        locked: true,
+    };
+    let f = Flipped {
+        mode: 0,
+        cell: 2,
+        board: vec![c(415, 1); 9],
+        rewards: vec![c(415, 1)],
+        text: "Bạn nhận được: Đá cấp 5 x1".into(),
+    };
+    check("LuckyResult", &result_body(&cat, &f), "010002090000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa57020350000000101010000019f000cc490c3a12063e1baa57020350000000101002642e1baa16e206e68e1baad6e20c491c6b0e1bba3633a20c490c3a12063e1baa5702035207831");
+    check(
+        "LuckyResult(refused)",
+        &refused_body(0, 9, "Vui lòng chọn 1 ô để lật"),
+        "00000900000021567569206cc3b26e67206368e1bb8d6e203120c3b420c491e1bb83206ce1baad74",
+    );
+}

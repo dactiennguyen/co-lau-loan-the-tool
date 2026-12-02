@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Net;
+using Games.Core.Specs;
+
+namespace Games.Core.World
+{
+    /// <summary>
+    /// Menu của Pháp sư (NPC 161) ở phía client. Online: menu do server gửi (data/world.toml), client chỉ bắt các nút lá mở
+    /// cửa sổ (server trả "chức năng này chưa mở" cho các nút đó). Offline: dựng lại đúng cây nút đó cho nguồn giả.
+    /// </summary>
+    public static class SmithMenu
+    {
+        public const string Greeting = "Cậu muốn ta giúp việc gì.";
+
+        const byte UpgradeMenu = 1, FuseMenu = 2, SplitRow = 3, UpgradeBase = 10, FuseBase = 20;
+
+        /// <summary>Nút lá mở cửa sổ nào; null: không phải nút của cửa sổ Pháp sư.</summary>
+        public static SmithMode? ModeOf(string label)
+        {
+            if (string.IsNullOrEmpty(label)) return null;
+            label = label.Trim();
+            if (label == SmithSpec.MenuUpgrade[0]) return SmithMode.Upgrade;
+            if (label == SmithSpec.MenuUpgrade[1]) return SmithMode.Careful;
+            if (label == SmithSpec.MenuUpgrade[2]) return SmithMode.Transmute;
+            if (label == SmithSpec.MenuFuse[0]) return SmithMode.FuseLock;
+            if (label == SmithSpec.MenuFuse[1]) return SmithMode.FuseXu;
+            if (label == SmithSpec.MenuSplit) return SmithMode.Split;
+            return null;
+        }
+
+        /// <summary>Nhãn của dòng <paramref name="id"/> trong các nút đang hiện; "" khi không có.</summary>
+        public static string LabelOf(IReadOnlyList<NpcRow> rows, byte id)
+        {
+            if (rows == null) return "";
+            foreach (NpcRow r in rows)
+                if (r.Id == id) return r.Label;
+            return "";
+        }
+
+        /// <summary>Nút gốc Offline (chỉ các việc có cửa sổ ở bản làm lại).</summary>
+        public static IReadOnlyList<NpcRow> Root { get; } = new[]
+        {
+            new NpcRow(UpgradeMenu, "Nâng cấp"), new NpcRow(FuseMenu, "Luyện đá"), new NpcRow(SplitRow, SmithSpec.MenuSplit),
+        };
+
+        /// <summary>Menu con Offline của dòng <paramref name="id"/>; null khi dòng đó không có menu con.</summary>
+        public static IReadOnlyList<NpcRow> Sub(byte id) => id switch
+        {
+            UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
+            FuseMenu => Rows(FuseBase, SmithSpec.MenuFuse),
+            _ => null,
+        };
+
+        static NpcRow[] Rows(byte first, string[] labels)
+        {
+            var rows = new NpcRow[labels.Length];
+            for (int i = 0; i < labels.Length; i++) rows[i] = new NpcRow((byte)(first + i), labels[i]);
+            return rows;
+        }
+    }
+}

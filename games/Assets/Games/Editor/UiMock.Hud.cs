@@ -70,7 +70,10 @@ namespace Games.EditorTools
             if (part != null && part.StartsWith("clan-")) MockClan.Fill(s);
             if (part == "clan-member") part = "clan";
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
+            string lucky = part != null && part.StartsWith("events-") ? part : null;
+            if (lucky != null) part = "events";
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
+            if (lucky != null) LuckyAt(hud, lucky);
             if (name == "hud-chat")
             {
                 Color clan = UiColor.Of(Palette.Chat.Clan);
@@ -86,7 +89,7 @@ namespace Games.EditorTools
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
             "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
-            "hud-welfare-online-end", "hud-welfare-giftcode-used",
+            "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
         };
 
         static void FillHudLists(HudState s)

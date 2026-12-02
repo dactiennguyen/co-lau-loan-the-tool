@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.World;
+using Games.UI;
+using Games.UI.Screens;
+using UnityEngine;
+
+namespace Games.Dev
+{
+    /// <summary>
+    /// Pháp sư giả cho chế độ Offline: tính như server (game-server/crates/core/src/smith, docs/rules/smith.md: bảng R, trần,
+    /// phí, Luyện đá, Tách đá, Chuyển hoá) trên túi của <see cref="HudState"/>, trả lời ngay trong <see cref="Send"/>.
+    /// </summary>
+    sealed class MockSmith : ISmithService
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Register() => SmithSource.Offline = state => new MockSmith(state);
+
+        /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
+        static readonly long[] Need = { 6, 9, 50, 128, 256, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
+        static readonly int[] Cap = { 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 10 };
+        static readonly long[] FeeRing = { 10, 23, 83, 395, 500, 800, 1625, 3856, 8608, 17215, 30988, 51646, 82633, 123950, 172152, 258228 };
+        static readonly long[] FeeArmor = { 8, 18, 50, 210, 290, 405, 1300, 3085, 6885, 13770, 24785, 41308, 66092, 99138, 137692, 206539 };
+        static readonly long[] FeeWeapon = { 30, 70, 205, 975, 1350, 2100, 4300, 10204, 22776, 45553, 81996, 136660, 218656, 327984, 455533, 683300 };
+        static readonly long[] Luong = { 5, 5, 5, 5, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60 };
+        static readonly long[] SplitRing = { 3, 10, 35, 163, 323, 579, 1091 };
+        static readonly long[] SplitArmor = { 2, 6, 23, 89, 177, 305, 633 };
+        static readonly long[] SplitWeapon = { 9, 30, 96, 409, 841, 1521, 2929 };
+
+        readonly HudState _s;
+        readonly System.Random _rng = new System.Random(161);
+
+        public MockSmith(HudState s) => _s = s;
+
+        public event Action<SmithQuote> Quoted;
+        public event Action<SmithResult> Finished;
+        public event Action<SmithPreview> Previewed;
+        public event Action<string> Refused;
+
+        static ItemCatalog Cat => ItemArt.Catalog;
+
+        ItemStack At(int slot) => slot >= 0 && slot < _s.BagItems.Count ? _s.BagItems[slot] : null;
+
+        static int Kind(ItemStack it) => Cat?.Get(it.ItemId)?.type ?? -1;
+
+        static int Level(ItemStack it) => Cat?.Get(it.ItemId)?.level ?? 1;
+
+        static string Name(int id) => Cat?.Get(id)?.name ?? "Vật phẩm " + id;
+
+        static long StoneValue(int k) => 1L << (2 * (Math.Max(1, k) - 1));
+
+        static int PlusCap(int level) => level <= 20 ? 4 : level <= 50 ? 8 : level <= 100 ? 12 : 16;
+
+        static long NeedFor(int kind, int plus)
+        {
+            long r = Need[plus];
+            if (plus < 6 || kind == 3 || kind == 9) return r;
+            return kind == 2 ? r * 11 / 4 : r * 16 / 25;
+        }
+
+        static long FeeFor(int kind, int plus) => kind == 3 || kind == 9 ? FeeRing[plus] : kind == 2 ? FeeWeapon[plus] : FeeArmor[plus];
+
+        long Stones(List<(int slot, int qty)> stones, out string error)
+        {
+            error = null;
+            long v = 0;
+            foreach ((int slot, int qty) in stones)
+            {
+                ItemStack it = At(slot);
+                if (it == null || !SmithBench.IsStone(it.ItemId)) { error = SmithBench.NotSuitable; return 0; }
+                v += StoneValue(it.ItemId - 410) * qty;
+            }
+            return v;
+        }
+
+        public bool Send(SmithRequest q)
+        {
+            string error;
+            switch (q.Job)
+            {
+                case SmithJob.Upgrade: error = Upgrade(q); break;
+                case SmithJob.Fuse: error = Fuse(q); break;
+                case SmithJob.Split: error = Split(q); break;
+                default: error = Transmute(q); break;
+            }
+            if (error != null)
+            {
+                if (q.Start) Refused?.Invoke(error);
+                else Quoted?.Invoke(new SmithQuote { Job = q.Job, Text = error });
+            }
+            return true;
+        }
+
+        /// <summary>Dòng chỉ số của bản xem trước: nguồn giả không có công thức cộng theo cấp của server, giữ chỉ số hiện có.</summary>
+        static List<SmithStatLine> StatLines(ItemStack it)
+        {
+            var lines = new List<SmithStatLine>();
+            foreach (KeyValuePair<int, int> kv in it.Stats) lines.Add(new SmithStatLine(kv.Key, "", (uint)Math.Max(0, kv.Value), 0));
+            return lines;
+        }
+
+        string Upgrade(SmithRequest q)
+        {
+            ItemStack it = At(q.Item);
+            if (it == null) return SmithSpecText.NeedItem;
+            int kind = Kind(it);
+            if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9) return SmithBench.NotSuitable;
+            int cap = PlusCap(Level(it));
+            if (it.Plus >= cap) return $"{Name(it.ItemId)} đã đạt cấp cường hoá tối đa (+{cap})";
+            long v = Stones(q.Stones, out string bad);
+            if (bad != null) return bad;
+            int rate = (int)Math.Min(Cap[it.Plus], v * 100 / NeedFor(kind, it.Plus));
+            if (q.Careful) rate = Math.Min(100, rate * 3 / 2);
+            long fee = FeeFor(kind, it.Plus), luong = q.Careful ? Luong[it.Plus] : 0;
+            ItemStack charm = At(q.Charm);
+            if (!q.Start)
+            {
+                string text = $"Cần: {fee} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {luong} Lượng\nTỉ lệ thành công: {rate}%";
+                bool ready = v > 0;
+                if (!ready) text = SmithSpecText.NeedItem;
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, FeeCurrency = 1, Luong = (ulong)luong });
+                Previewed?.Invoke(new SmithPreview { Place = 1, Slot = q.Item, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quality = it.Quality, Plus = it.Plus + 1, Lines = StatLines(it) });
+                return null;
+            }
+            if (v <= 0) return SmithSpecText.NeedItem;
+            if (_s.Luong < luong) return "Không đủ Lượng để thực hiện";
+            if (_s.XuLock + _s.Xu < fee) return "Không đủ Xu khóa và Xu để thực hiện";
+            _s.Luong -= luong;
+            Pay(fee);
+            foreach ((int slot, int qty) in q.Stones) Take(slot, qty);
+            if (charm != null) Take(q.Charm, 1);
+            bool ok = _rng.Next(100) < rate;
+            if (ok)
+            {
+                it.Plus++;
+                it.Locked = true;
+            }
+            else if (charm == null)
+            {
+                foreach (int m in new[] { 14, 12, 8, 4 })
+                    if (it.Plus >= m) { it.Plus = m; break; }
+            }
+            var r = new SmithResult { Job = SmithJob.Upgrade, Success = ok, Text = ok ? $"Nâng cấp thành công! {Name(it.ItemId)} +{it.Plus}" : "Nâng cấp thất bại!" };
+            r.Items.Add(Row(q.Item, it));
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        string Fuse(SmithRequest q)
+        {
+            long v = Stones(q.Stones, out string bad);
+            if (bad != null) return bad;
+            int count = 0;
+            foreach ((int _, int qty) in q.Stones) count += qty;
+            if (count < 2 || count > 24) return "Cần chọn đá số lượng 2 đến 24";
+            int t = 1;
+            while (t < 12 && StoneValue(t) < v) t++;
+            if (StoneValue(t) < v) return "Không luyện được đá cao hơn Đá cấp 12";
+            int rate = (int)Math.Min(100, v * 100 / StoneValue(t));
+            long fee = (StoneValue(t) * 2 + 4) / 5;
+            bool unlocked = q.XuMode && q.Stones.TrueForAll(s => !At(s.slot).Locked);
+            string text = $"Luyện thành Đá cấp {t}{(unlocked ? "" : " Khóa")}\nCần: {fee} {(unlocked ? "Xu" : "Xu khóa (không đủ sẽ sử dụng cả Xu)")}\nTỉ lệ thành công: {rate}%";
+            if (!q.Start)
+            {
+                bool ready = rate > 40;
+                Quoted?.Invoke(new SmithQuote
+                {
+                    Job = SmithJob.Fuse, Ready = ready, Text = ready ? text : text + "\nTỉ lệ trên 40% mới có thể thực hiện", Rate = rate, Fee = (ulong)fee,
+                    FeeCurrency = unlocked ? 0 : 1,
+                });
+                return null;
+            }
+            if (rate <= 40) return "Tỉ lệ trên 40% mới có thể thực hiện";
+            if (unlocked) { if (_s.Xu < fee) return "Không đủ Xu để thực hiện"; _s.Xu -= fee; }
+            else Pay(fee);
+            (int slot, int qty) best = q.Stones[0];
+            foreach ((int slot, int qty) s in q.Stones) if (At(s.slot).ItemId > At(best.slot).ItemId) best = s;
+            ItemStack keep = At(best.slot).Clone();
+            foreach ((int slot, int qty) in q.Stones) Take(slot, qty);
+            bool ok = _rng.Next(100) < rate;
+            var r = new SmithResult { Job = SmithJob.Fuse, Success = ok };
+            ItemStack got = ok ? new ItemStack { ItemId = 410 + t, Quantity = 1, Locked = !unlocked, Durability = -1 } : keep;
+            got.Quantity = 1;
+            int at = Give(got);
+            r.Text = ok ? $"Luyện đá thành công! Nhận được 1 {Name(got.ItemId)}" : $"Luyện đá thất bại! Mất {count - 1} viên đá, còn lại 1 {Name(got.ItemId)}";
+            if (at >= 0) r.Items.Add(Row(at, At(at)));
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        static long SplitValue(int kind, int plus)
+        {
+            long[] table = kind == 3 || kind == 9 ? SplitRing : kind == 2 ? SplitWeapon : SplitArmor;
+            long v = plus <= 0 ? 0 : table[Math.Min(plus, 7) - 1];
+            for (int k = 7; k < plus; k++) v += (NeedFor(kind, k) + 1) / 2;
+            return v;
+        }
+
+        static List<(int level, long n)> StonesFor(long v)
+        {
+            var list = new List<(int, long)>();
+            for (int k = 12; k >= 1; k--)
+            {
+                long n = v / StoneValue(k);
+                if (n <= 0) continue;
+                list.Insert(0, (k, n));
+                v -= n * StoneValue(k);
+            }
+            return list;
+        }
+
+        string Split(SmithRequest q)
+        {
+            ItemStack it = At(q.Item);
+            if (it == null || Cat?.Get(it.ItemId)?.IsEquipment != true) return SmithBench.NotSuitable;
+            if (it.Plus <= 0) return "Cần chọn trang bị đã nâng cấp";
+            List<(int level, long n)> stones = StonesFor(SplitValue(Kind(it), it.Plus));
+            string text = "Nhận được: ";
+            foreach ((int level, long n) in stones) text += $"{n} {Name(410 + level)}, ";
+            if (!q.Start)
+            {
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Split, Ready = true, Text = text });
+                return null;
+            }
+            it.Plus = 0;
+            var r = new SmithResult { Job = SmithJob.Split, Success = true, Text = "Tách đá thành công! " + text };
+            r.Items.Add(Row(q.Item, it));
+            foreach ((int level, long n) in stones)
+            {
+                int at = Give(new ItemStack { ItemId = 410 + level, Quantity = (int)n, Locked = true, Durability = -1 });
+                if (at >= 0) r.Items.Add(Row(at, At(at)));
+            }
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        string Transmute(SmithRequest q)
+        {
+            ItemStack src = At(q.Item), dst = At(q.Target), tool = At(q.Transmuter);
+            if (src == null || dst == null || tool == null || src.Plus <= 0 || dst.Plus != 0)
+                return SmithBench.TransmuteNeed;
+            if (Kind(src) != Kind(dst)) return "Trang bị đích phải cùng loại với trang bị nguồn";
+            int max = tool.ItemId == 616 ? 10 : tool.ItemId == 617 ? 13 : 16;
+            if (src.Plus > max) return $"{Name(tool.ItemId)} chỉ chuyển được trang bị tới +{max}";
+            int plus = Math.Min(src.Plus, PlusCap(Level(dst)));
+            string text = $"Nguồn: {Name(src.ItemId)} +{src.Plus}\nĐích: {Name(dst.ItemId)}\nVật phẩm: {Name(tool.ItemId)} (tối đa +{max})\n" +
+                $"Sau khi chuyển: {Name(dst.ItemId)} +{plus} và bị khoá giao dịch, {Name(src.ItemId)} về +0";
+            if (!q.Start)
+            {
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Transmute, Ready = true, Text = text });
+                return null;
+            }
+            src.Plus = 0;
+            dst.Plus = plus;
+            dst.Locked = true;
+            Take(q.Transmuter, 1);
+            var r = new SmithResult { Job = SmithJob.Transmute, Success = true, Text = $"Chuyển hoá thành công! {Name(dst.ItemId)} +{plus}, {Name(src.ItemId)} về +0" };
+            r.Items.Add(Row(q.Item, src));
+            r.Items.Add(Row(q.Target, dst));
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        void Pay(long fee)
+        {
+            long fromLock = Math.Min(_s.XuLock, fee);
+            _s.XuLock -= fromLock;
+            _s.Xu -= fee - fromLock;
+        }
+
+        void Take(int slot, int qty)
+        {
+            ItemStack it = At(slot);
+            if (it == null) return;
+            it.Quantity -= qty;
+            if (it.Quantity <= 0) _s.BagItems[slot] = null;
+        }
+
+        int Give(ItemStack it)
+        {
+            for (int i = 0; i < _s.BagItems.Count; i++)
+                if (_s.BagItems[i] is ItemStack b && b.ItemId == it.ItemId && b.Locked == it.Locked)
+                {
+                    b.Quantity += it.Quantity;
+                    return i;
+                }
+            for (int i = 0; i < _s.BagOpen; i++)
+            {
+                if (i < _s.BagItems.Count && _s.BagItems[i] != null) continue;
+                while (_s.BagItems.Count <= i) _s.BagItems.Add(null);
+                _s.BagItems[i] = it;
+                return i;
+            }
+            return -1;
+        }
+
+        static ItemRow Row(int slot, ItemStack it) => new ItemRow
+        {
+            Slot = slot, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element,
+            Quality = Math.Max(0, it.Quality),
+        };
+
+        static class SmithSpecText
+        {
+            public const string NeedItem = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)";
+        }
+    }
+}

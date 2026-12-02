@@ -131,13 +131,15 @@ def span(bands) -> str:
     return ', '.join(parts)
 
 
-def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None) -> str:
+def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=None) -> str:
     if item is None:
         return 'chưa có'
     used = []
     if opens and sid in opens:
         o = opens[sid]
         used.append(f'đập được ({o["fee"]:,} {["Xu", "Xu khóa", "Lượng"][o["currency"]]})'.replace(',', '.'))
+    if lucky and sid == lucky:
+        used.append('lật hình may mắn')
     if 'equip' in item:
         used.append('mặc được')
     if 'use' in item:
@@ -172,6 +174,8 @@ def main():
     feats = feature_map(features)
     drops = drop_levels(world)
     opens = {o['item']: o for o in world.get('open', [])}
+    lf = world.get('lucky_flip', {})
+    lucky = lf.get('ticket', 39) if lf.get('prizes') else None
     welfare_ids = set()
     for part in ('month', 'level', 'online'):
         for m in world.get('welfare', {}).get(part, []):
@@ -262,7 +266,7 @@ def main():
                                   if k not in ('slot', 'level', 'gender', 'durability'))
                 desc = f' — {g["desc"]}' if g['desc'] else ''
                 lines.append(f'| {sid} | {cell(g["name"] + desc)} | {g["level"]} | {GENDER.get(g["gender"], "")} | '
-                             f'{g["durability"]} | {cell(stats)} | {ICON[status[g["id"]][0]]} {cell(status[g["id"]][1])} | {cell(server_status(sid, it, drops, welfare_ids, shop_ids, opens))} |')
+                             f'{g["durability"]} | {cell(stats)} | {ICON[status[g["id"]][0]]} {cell(status[g["id"]][1])} | {cell(server_status(sid, it, drops, welfare_ids, shop_ids, opens, lucky))} |')
         else:
             lines += ['| Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |',
                       '|---|---|---|---|---|---|---|---|']
@@ -274,7 +278,7 @@ def main():
                 if g['id'] in (40, 41, 42):
                     srv = 'tiền (ví), không phải món trong túi'
                 else:
-                    srv = server_status(sid, items.get(sid), drops, welfare_ids, shop_ids, opens)
+                    srv = server_status(sid, items.get(sid), drops, welfare_ids, shop_ids, opens, lucky)
                 lines.append(f'| {sid} | {cell(g["name"])} | {g["stack"]} | {cell(meaning)} {label} | '
                              f'{cell(m.get("obtain", ""))} | {cell(m.get("system", ""))} | '
                              f'{ICON[status[g["id"]][0]]} {cell(status[g["id"]][1])} | {cell(srv)} |')

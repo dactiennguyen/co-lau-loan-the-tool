@@ -28,5 +28,17 @@ namespace Games.UI.Specs
             public const float ItemX = 8, ItemW = 184, ItemH = 44, ItemSize = 15;
             public const float ChatY = 8, DeleteY = 52;
         }
+
+        // Hộp "Chat với X" (ô chữ, OK, Đóng) [Đo PL1, docs/app/events/18-players-checkin.md#bạn-bè-và-chat-riêng]. Kích thước,
+        // chỗ đặt chưa REA: tạm theo khung Notice (ui/x1/window_bg) và nút xanh/xám của cửa sổ HUD.
+        public static class Whisper
+        {
+            public const string Ok = "OK", Close = "Đóng";
+            public const float W = 520, H = 170, Pad = 20, TitleH = 30, TitleSize = 18;
+            public const float FieldY = 62, FieldH = 38;
+            public const float ButtonW = 100, ButtonH = 36, ButtonY = 116, ButtonGap = 20;
+            /// <summary>Server cắt 120 ký tự (game-server/docs/rules/chat.md).</summary>
+            public const int Max = 120;
+        }
     }
 }

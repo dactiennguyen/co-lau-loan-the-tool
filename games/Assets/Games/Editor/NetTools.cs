@@ -116,6 +116,23 @@ namespace Games.EditorTools
         [MenuItem("Games/Mạng/Qua cổng gần nhất (đang chơi Online)", true)]
         static bool CanUsePortal() => Application.isPlaying;
 
+        // Game gốc kết bạn từ menu ô mục tiêu ("Kết bạn", c2s/1197); bản làm lại chưa có menu đó.
+        [MenuItem("Games/Mạng/Kết bạn với người gần nhất (đang chơi Online)", false, 41)]
+        static void AddNearestFriend()
+        {
+            GameApp app = Application.isPlaying ? UnityEngine.Object.FindObjectOfType<GameApp>() : null;
+            if (app == null || app.Services.Friends == null)
+            {
+                Debug.LogWarning("Chỉ dùng khi đang Play ở chế độ Online và đã vào bản đồ");
+                return;
+            }
+            string name = app.Get<Games.UI.Screens.WorldScreen>().AddNearestPlayerAsFriend();
+            Debug.Log(name != null ? $"Đã gửi FriendAdd: {name}" : "Không gửi được FriendAdd (không có ai trong khu hay mất kết nối)");
+        }
+
+        [MenuItem("Games/Mạng/Kết bạn với người gần nhất (đang chơi Online)", true)]
+        static bool CanAddNearestFriend() => Application.isPlaying;
+
         static void Set(NetMode mode, string uri)
         {
             NetConfig.SaveOverride(mode, uri);

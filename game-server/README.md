@@ -238,7 +238,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 | Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -247,7 +247,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -347,6 +347,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 173 | Whisper | `u64 mã người nhận, str chữ`: chat riêng. Người nhận và người gửi cùng nhận Whisper. Tin trống, dài quá, gửi quá nhanh, người nhận không trong game, chính mình: chỉ Notice |
 | 180 | ZoneList | rỗng: số người từng khu của bản đồ đang đứng. Trả Zones. Dùng được trong trận. Xem [Khu](docs/rules/zones.md) |
 | 181 | ZoneSwitch | `u8 khu`: đổi khu trong cùng bản đồ. Được: Zone, Mobs, Players, GroundList (khi có đồ). Không (đầy, đang ở đó, không có khu): chỉ Notice. Không trong trận |
+| 200 | LuckyFlip | `u8 chế độ (0 Chọn: 1 lượt, 1 Lật x10: 10 lượt), u8 ô (0–8)` (như `c2s/1189` của game gốc): lật hình may mắn, mỗi lượt trừ một Vé may mắn (món 39) trong túi. Được: LuckyResult, CharacterInfo, BagSlots (Notice "… Đã dừng sau N lượt" khi Lật x10 dừng sớm vì túi hay ví đầy). Không (thiếu vé, ô lạ, đủ lượt trong ngày, sự kiện tắt, túi đầy ở lượt đầu): Notice rồi LuckyResult không được, không mất gì. Không trong trận. Xem [Lật hình may mắn](docs/rules/lucky.md) |
 
 ### Server → Client
 
@@ -430,6 +431,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 171 | Whisper | `u64 mã người gửi, str tên người gửi, u64 mã người nhận, str tên người nhận, str chữ` (chữ đã làm sạch) |
 | 180 | Zones | `u8 n, n × {u8 khu, u8 độ đông (0 vắng, 1 vừa, 2 đông), u8 số người, u8 tối đa}` |
 | 181 | Zone | `u16 bản đồ, u8 khu, u8 số khu`: khu đang đứng. Gửi ngay sau Map (vào game, qua cổng) và sau khi đổi khu; client bỏ người, quái, đồ trên đất của khu cũ |
+| 200 | LuckyResult | trả lời LuckyFlip (như `s2c/1189`): `u8 được, u8 chế độ, u8 ô, u8 n, n ×` **thẻ** (9 thẻ của lưới lượt cuối; 0 khi không được), `u8 m, m ×` **thẻ** (quà đã nhận, mỗi lượt một), `str chữ` ("Bạn nhận được: Xu khóa x1.500, Đá cấp 5 x2"; không được thì là lời từ chối). **Thẻ**: `u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -439,7 +441,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -478,6 +480,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Phúc lợi: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ | [welfare.md](docs/rules/welfare.md) |
 | Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
+| Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà đặt tạm | [lucky.md](docs/rules/lucky.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
@@ -495,8 +498,8 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
 8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
-9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, lật hình, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
+9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 11. Hòm thư, gửi thư giữa người chơi, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; đo trên game gốc các lời từ chối khi gửi thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
-13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu, trò lật hình dùng Vé may mắn; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.
+13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu; lật hình dùng Vé may mắn đã có ([Lật hình may mắn](docs/rules/lucky.md)) nhưng bảng quà, Lật x10, câu báo và giới hạn ngày là số đặt tạm, cần đo trên game gốc; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

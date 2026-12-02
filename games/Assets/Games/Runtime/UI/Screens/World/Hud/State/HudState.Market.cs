@@ -16,6 +16,11 @@ namespace Games.UI.Screens
             public int ItemId, Icon = -1, Price, Quantity = 1, Quality = ItemSpec.Quality.None, Plus;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";
+            /// <summary>Mã tin của server (chế độ Online); 0 với món giả.</summary>
+            public ulong Id;
+            public int Element;
+            /// <summary>Độ bền; -1 khi món không có độ bền.</summary>
+            public int Durability = -1, MaxDurability;
         }
 
         public List<MarketCategory> MarketCategories = new List<MarketCategory>();
@@ -25,5 +30,9 @@ namespace Games.UI.Screens
         public long MarketListFee = -1;
         public int MarketListHours;
         public string MarketSellNote = "";
+        /// <summary>Trang của tab Đang bán (Online: MarketPage mục 255).</summary>
+        public int MarketSellingPage = 1, MarketSellingPages = 1;
+        /// <summary>Tab đang mở của Chợ trời (0 Mua, 1 Bán, 2 Đang bán): giữ khi cửa sổ vẽ lại vì gói server.</summary>
+        public int MarketTab;
     }
 }

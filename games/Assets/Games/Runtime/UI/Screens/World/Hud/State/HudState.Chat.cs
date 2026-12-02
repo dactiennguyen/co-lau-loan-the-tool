@@ -11,6 +11,11 @@ namespace Games.UI.Screens
         {
             public int Channel;
             public string Name = "", Text = "";
+
+            /// <summary>Tin riêng: mã và tên người để trả lời (người gửi, hay người nhận nếu là tin của mình); 0 với kênh khác.</summary>
+            public long PeerId;
+
+            public string PeerName = "";
         }
 
         public List<ChatLine> ChatLines = new List<ChatLine>();

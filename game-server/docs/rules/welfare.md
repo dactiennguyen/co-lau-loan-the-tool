@@ -23,7 +23,7 @@ Nhãn: **[Đo]** đo trên game gốc, **[Suy luận]** suy ra từ số đo, **
 - **Bốc đều** 10 món [Đoán: 2 byte sau mỗi quà ngày của `s2c/1236` là 0 ở PL1, có lẽ là trọng số]. Món của một ngày cố định theo mã nhân vật, ngày và seed của server (`welfare::day_pick`, như cách bốc nhiệm vụ ngày): túi đầy thì điểm danh bị từ chối, **chưa tính là đã điểm danh**, dọn túi rồi điểm danh lại vẫn ra đúng món đó, không bốc lại được [Đoán].
 - Lưu **mặt nạ ngày** trong tháng: bit `ngày − 1` (ngày 20 là `0x00080000`) [Đo]. Sang tháng mới mặt nạ và các mốc tháng đã nhận về 0.
 - **Mốc tháng** theo số ngày đã điểm danh trong tháng [Đo]: 299 = 7 ngày → 1 Vé may mắn; 300 = 14 ngày → 1 Đá cấp 7; 301 = 21 ngày → 1 Bùa bảo vệ sơ cấp; 302 = 28 ngày → 1 Tăng Kinh Nghiệm + 1 Vé may mắn. Nhận bằng WelfareClaim phần 1 [Suy luận: game gốc có lẽ dùng `c2s/1232 (64, mãMốc)`, chưa đo].
-- Vé may mắn (mã 39) chưa dùng được: server chưa có trò lật hình may mắn.
+- Vé may mắn (mã 39) dùng để lật hình ở cửa sổ Sự kiện ([Lật hình may mắn](lucky.md)).
 
 ## Quà thăng cấp (sự kiện 65)
 

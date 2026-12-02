@@ -450,6 +450,16 @@ const defaults: Record<ConfigKey, unknown> = {
     { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, luong: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
     { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28", until: "2027-02-05" },
   ] satisfies GiftCode[],
+  lucky_flip: {
+    ticket: 39,
+    batch: 10,
+    daily_max: 0,
+    prizes: [
+      { weight: 300, item: 41, min: 1_000, max: 3_000, locked: true },
+      { weight: 120, item: 415, min: 1, max: 2, locked: true },
+      { weight: 20, item: 417, min: 1, max: 1, locked: true },
+    ],
+  },
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -477,6 +487,7 @@ const LABELS: Record<ConfigKey, string> = {
   spawns: "Chỗ quái đứng",
   quests: "Nhiệm vụ",
   gift_codes: "Mã quà tặng",
+  lucky_flip: "Lật hình may mắn",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [

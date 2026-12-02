@@ -1,6 +1,6 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
-//! Đổi Lượng, boss bản đồ, mã quà tặng. `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
+//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn. `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động.
 
 use std::collections::BTreeMap;
@@ -16,6 +16,7 @@ use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, Sp
 use crate::gear::QualityBand;
 use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
+use crate::lucky::LuckyRules;
 use crate::shops::{ExchangeRules, ShopDef};
 
 pub const DROP_BANDS: &str = "drop_bands";
@@ -31,10 +32,11 @@ pub const MOBS: &str = "mobs";
 pub const SPAWNS: &str = "spawns";
 pub const QUESTS: &str = "quests";
 pub const GIFT_CODES: &str = "gift_codes";
+pub const LUCKY_FLIP: &str = "lucky_flip";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (NPC trước nhiệm
 /// vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 13] = [
+pub const KEYS: [&str; 14] = [
     MAPS,
     NPCS,
     PORTALS,
@@ -48,6 +50,7 @@ pub const KEYS: [&str; 13] = [
     LUONG_EXCHANGE,
     MAP_BOSSES,
     GIFT_CODES,
+    LUCKY_FLIP,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -139,6 +142,7 @@ pub enum Patch {
     Spawns(Vec<SpawnDef>),
     Quests(Vec<QuestDef>),
     GiftCodes(Vec<GiftCode>),
+    LuckyFlip(LuckyRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -177,6 +181,7 @@ impl Patch {
             SPAWNS => Self::Spawns(read(value)?),
             QUESTS => Self::Quests(read(value)?),
             GIFT_CODES => Self::GiftCodes(read(value)?),
+            LUCKY_FLIP => Self::LuckyFlip(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -196,6 +201,7 @@ impl Patch {
             Self::Spawns(_) => SPAWNS,
             Self::Quests(_) => QUESTS,
             Self::GiftCodes(_) => GIFT_CODES,
+            Self::LuckyFlip(_) => LUCKY_FLIP,
         }
     }
 
@@ -214,6 +220,7 @@ impl Patch {
             Self::Spawns(s) => serde_json::to_value(s),
             Self::Quests(q) => serde_json::to_value(q),
             Self::GiftCodes(g) => serde_json::to_value(g),
+            Self::LuckyFlip(l) => serde_json::to_value(l),
         };
         v.unwrap_or(Value::Null)
     }
@@ -295,6 +302,7 @@ impl Patch {
             Self::Spawns(s) => cat.spawns = s.clone(),
             Self::Quests(q) => cat.quests = q.clone(),
             Self::GiftCodes(g) => cat.gift_codes = g.clone(),
+            Self::LuckyFlip(l) => cat.lucky_flip = l.clone(),
         }
         Ok(())
     }
@@ -321,6 +329,7 @@ impl Patch {
             SPAWNS => Self::Spawns(cat.spawns.clone()),
             QUESTS => Self::Quests(cat.quests.clone()),
             GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
+            LUCKY_FLIP => Self::LuckyFlip(cat.lucky_flip.clone()),
             _ => return None,
         })
     }

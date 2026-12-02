@@ -39,6 +39,7 @@ const ACTION_GROUPS = [
   { value: 'config.npcs.', label: 'Cấu hình: NPC' },
   { value: 'config.portals.', label: 'Cấu hình: cổng' },
   { value: 'config.gift_codes.', label: 'Cấu hình: mã quà tặng' },
+  { value: 'config.lucky_flip.', label: 'Cấu hình: Lật hình may mắn' },
 ]
 
 const PAGE = 50
@@ -81,6 +82,7 @@ const CONFIG_NAME: Record<string, string> = {
   npcs: 'NPC',
   portals: 'cổng',
   gift_codes: 'mã quà tặng',
+  lucky_flip: 'Lật hình may mắn',
 }
 
 function actionName(v: string): string {

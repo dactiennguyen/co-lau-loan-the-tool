@@ -185,6 +185,7 @@ namespace Games.EditorTools
             MockWorld.HeroPet = 0;
             foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
             UiWait.Hide();
+            UiTimedWait.Hide();
             switch (name)
             {
                 case "splash":
@@ -256,6 +257,8 @@ namespace Games.EditorTools
                     return await AttackAt(app, auth, attackName);
                 case var wfxName when wfxName.StartsWith("wfx"):
                     return await WfxAt(app, auth, wfxName);
+                case var smithName when IsSmithScreen(smithName):
+                    return await SmithAt(app, auth, smithName);
                 case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
                 case var skillTab when SkillTabScreens.Contains(skillTab):
@@ -268,10 +271,14 @@ namespace Games.EditorTools
                     return await NewbieAt(app, auth, newbieName);
                 case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
                     return await HudAt(app, auth, hudName);
+                case var openName when OpenScreens.Contains(openName):
+                    return await OpenAt(app, auth, openName);
                 case var fix07 when fix07.StartsWith("fix07:"):
                     return await Fix07At(app, auth, fix07);
                 case var fix08b when fix08b.StartsWith("fix08b:"):
                     return await Fix08bAt(app, auth, fix08b);
+                case var shopName when ShopScreens.Contains(shopName):
+                    return await ShopAt(app, auth, shopName);
                 default:
                 {
                     if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));

@@ -346,6 +346,10 @@ namespace Games.Dev
                 Thing(0, 5), Thing(1, 5), Thing(2, 5), Thing(415, 10), Thing(416, 10), Thing(417, 10), Thing(419, 3), Thing(7, 1));
             Mail(s, "Bảo trì máy chủ", "Hệ Thống", "5 ngày trước",
                 "Máy chủ bảo trì từ 9:00 đến 10:00 sáng nay. Mong bạn thông cảm.", true, false);
+            s.SentMails.Clear();
+            s.SentMails.Add(new HudState.SentMail { To = "NguoiChoiA", Title = "Gửi đá", Body = "Tặng bạn ít đá.", Time = "2 giờ trước", Received = true,
+                Items = { Thing(415, 10, false) } });
+            s.SentMails.Add(new HudState.SentMail { To = "NguoiChoiB", Title = "Trả bình máu", Time = "Hôm qua", Items = { Thing(0, 5, false) } });
         }
 
         public static string EnterRegion(HudState s, int region) =>

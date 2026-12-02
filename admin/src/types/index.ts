@@ -503,7 +503,8 @@ export type ConfigKey =
   | "shops"
   | "luong_exchange"
   | "map_bosses"
-  | "gift_codes";
+  | "gift_codes"
+  | "lucky_flip";
 
 export interface ConfigInfo {
   key: ConfigKey;

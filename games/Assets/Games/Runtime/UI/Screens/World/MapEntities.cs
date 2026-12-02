@@ -41,6 +41,12 @@ namespace Games.UI.Screens
         /// </summary>
         public Func<uint, byte, bool> ChooseOverride;
 
+        /// <summary>
+        /// Bấm một nút hộp thoại NPC (cả Offline), trước <see cref="ChooseOverride"/>: (mã NPC, chữ của nút) → null thì xử lý như
+        /// cũ; có giá trị là đã xử lý (true: hộp thoại hiện hộp chờ). Cửa hàng NPC dùng để gửi OpenShop thay cho NpcChoose.
+        /// </summary>
+        public Func<uint, string, bool?> PickOverride;
+
         /// <param name="serverMobs">quái server gửi (gói Mobs, chế độ Online); null thì đặt quái theo dữ liệu có sẵn.</param>
         public MapEntityLayer(RectTransform world, RectTransform overlayParent, MapData map, float unit, IReadOnlyList<MobInfo> serverMobs = null)
         {
@@ -147,7 +153,16 @@ namespace Games.UI.Screens
             if (TalkOverride != null && TalkOverride(npc)) return;
             if (_overlayParent == null || npc.Look == null) return;
             _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
-            _dialog.Show(npc.Look);
+            if (PickOverride == null)
+            {
+                _dialog.Show(npc.Look);
+                return;
+            }
+            string[] labels = npc.Look.options ?? new string[0];
+            var rows = new NpcRow[labels.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)i, labels[i]);
+            uint id = (uint)npc.Place.id;
+            _dialog.Show(npc.Look, rows, row => row < labels.Length && (PickOverride?.Invoke(id, labels[row]) ?? false));
         }
 
         /// <summary>
@@ -171,7 +186,22 @@ namespace Games.UI.Screens
             _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
             Func<uint, byte, bool> choose = ChooseOverride;
             if (rows == null) _dialog.Show(said);
-            else _dialog.Show(said, rows, choose == null ? null : row => choose(npcId, row));
+            else
+            {
+                Func<uint, string, bool?> pick = PickOverride;
+                _dialog.Show(said, rows, choose == null && pick == null ? null : row =>
+                {
+                    bool? handled = pick?.Invoke(npcId, LabelOf(rows, row));
+                    return handled ?? (choose != null && choose(npcId, row));
+                });
+            }
+        }
+
+        static string LabelOf(IReadOnlyList<NpcRow> rows, byte id)
+        {
+            foreach (NpcRow r in rows)
+                if (r.Id == id) return r.Label;
+            return "";
         }
 
         /// <summary>

@@ -1,0 +1,87 @@
+namespace Games.Core.Specs
+{
+    /// <summary>
+    /// Cửa sổ Pháp sư của game gốc 1.1.2: <c>com.g.e.sqjf</c> (Nâng cấp, Chuyển hoá, Tách đá), <c>com.g.e.sqad</c> (Luyện đá),
+    /// trạng thái ở các trường tĩnh của <c>com.d.sqk</c> (captures/evidence-smith-0212/README.md).
+    /// </summary>
+    public static class SmithSpec
+    {
+        /// <summary>Đá cấp 1…12: <c>com.mh.sqx.a(I)Z</c> 0x1efce78 đúng với mã 411–422.</summary>
+        public const int StoneFirst = 411, StoneLast = 422;
+
+        /// <summary>Bùa bảo vệ sơ, trung, cao, siêu cấp (data/items.json, game-server data/world.toml <c>charm</c>).</summary>
+        public const int CharmFirst = 35, CharmLast = 38;
+
+        /// <summary>Chuyển hoá trang bị sơ, trung, cao cấp (game-server <c>transmute</c>).</summary>
+        public const int TransmuterFirst = 616, TransmuterLast = 618;
+
+        /// <summary>
+        /// Số ô của lưới: <c>sqjf.m</c> = n &gt; 0 ? n : 18 (<c>sqjf.a(S,S,I)</c> 0x2d777b4), Nâng cấp và Chuyển hoá 18, Tách đá 0
+        /// (<c>s2c/96</c> n = 0, không có lưới); Luyện đá 24 (<c>sqad</c>, <c>s2c/99</c>).
+        /// </summary>
+        public const int UpgradeSlots = 18, FuseSlots = 24;
+
+        /// <summary>Nhãn tab: <c>sqjf.l</c> "Nâng cấp", Chuyển hoá khi key "TRANSMUTE", <c>sqad.l</c> "Kết hợp"; tab 1 "Hành trang".</summary>
+        public const string TabUpgrade = "Nâng cấp", TabTransmute = "Chuyển hoá", TabFuse = "Kết hợp", TabBag = "Hành trang";
+
+        /// <summary>Nút dưới phải: <c>sqjf.b5</c> "Bắt đầu", <c>sqad.b3</c> "Kết hợp".</summary>
+        public const string StartUpgrade = "Bắt đầu", StartFuse = "Kết hợp";
+
+        /// <summary>Nút của bảng chi tiết: <c>com.g.l.sqo</c> (túi) 20 "Chọn", 21 "Chọn nhiều"; <c>com.g.l.sqq</c> (ô cửa sổ) 10 "Bỏ ra", 11 "Bắt đầu".</summary>
+        public const string Pick = "Chọn", PickMany = "Chọn nhiều", TakeOut = "Bỏ ra", Begin = "Bắt đầu";
+
+        /// <summary>Hộp số lượng <c>com.g.e.sqhz</c> của "Chọn nhiều": "Đặt " + tên + " vào lưới", nút "Đặt" / "Hủy".</summary>
+        public const string PlacePrefix = "Đặt ", PlaceSuffix = " vào lưới", Place = "Đặt", Cancel = "Hủy";
+
+        /// <summary>Lời của client (<c>sqo</c>, <c>sqq</c>, <c>sqhz</c>, <c>com.d.sqk.f</c>).</summary>
+        public const string NotEnough = "Chưa đủ nguyên liệu. Vui lòng thử lại!";
+        public const string BadQuantity = "Số lượng không chính xác!";
+        public const string ItemChanged = "Vật phẩm đã thay đổi, vui lòng chọn lại.";
+        public const string NoItem = "Vật phẩm không tồn tại!";
+
+        /// <summary>Bảng chi tiết của ô kết quả (<c>sqbm.o</c> 0x315d12c): tiêu đề "Cấp kế tiếp", không có nút.</summary>
+        public const string NextLevel = "Cấp kế tiếp";
+
+        /// <summary>Hộp bận khi bấm Bắt đầu: "Đang " + chữ thường của tiêu đề + "..." (<c>sqjf.f()</c> = <c>sqaz.a(tiêu đề, "Nâng cấp")</c>).</summary>
+        public const string BusyPrefix = "Đang ", BusySuffix = "...";
+
+        /// <summary>Hộp bận tự đóng sau 60 s không trả lời (<c>com.f.sqa.a(String, F)</c> → <c>sqav.a(Stage, chữ, 60f)</c>).</summary>
+        public const float BusyTimeout = 60f;
+
+        /// <summary>
+        /// Chữ kết quả trong bảng chữ bên phải (<c>sqk.sqr.run</c>, <c>squ.run</c>); "|n|" chọn màu ở <see cref="TextColors"/>:
+        /// 2 FOREST thành công, 1 RED thất bại.
+        /// </summary>
+        public const string UpgradeOk = "|2|Nâng cấp thành công", UpgradeFail = "|1|Nâng cấp thất bại";
+        public const string TransmuteOk = "|2|Chuyển hoá thành công", TransmuteFail = "|1|Chuyển hoá thất bại";
+        public const string FuseOk = "|2|Kết hợp thành công", FuseFail = "|1|Kết hợp thất bại";
+
+        /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
+        public static readonly uint[] TextColors =
+        {
+            0x000000, 0xFF0000, 0x228B22, 0x0000FF, 0xFFA500, 0xFFD700, 0x00FFFF, 0xFFFFFF,
+        };
+
+        /// <summary>
+        /// Tiêu đề và lời nhắc của từng cửa sổ: chuỗi thứ tư và thứ ba của <c>s2c/96</c> / <c>s2c/99</c> đo trên game gốc
+        /// (docs/app/events/16-upgrade.md#cửa-sổ). Server của bản làm lại không gửi gói mở cửa sổ nên client giữ các chuỗi này.
+        /// </summary>
+        public static class Window
+        {
+            public const string Upgrade = "Nâng cấp [thường]", Careful = "Nâng cấp [cẩn thận]", Transmute = "Chuyển hoá trang bị",
+                Split = "Tách đá trang bị", FuseLock = "Luyện đá [Xu khóa]", FuseXu = "Luyện đá [Xu]";
+
+            public const string UpgradePrompt = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)";
+            public const string TransmutePrompt =
+                "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16)";
+            public const string SplitPrompt = "Cần chọn trang bị đã nâng cấp";
+            public const string FusePrompt = "Cần chọn đá số lượng 2 đến 24";
+        }
+
+        /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
+        public const int Npc = 161;
+        public static readonly string[] MenuUpgrade = { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
+        public static readonly string[] MenuFuse = { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
+        public const string MenuSplit = "Tách đá";
+    }
+}

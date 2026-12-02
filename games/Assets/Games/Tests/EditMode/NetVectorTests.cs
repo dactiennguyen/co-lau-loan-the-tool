@@ -15,7 +15,7 @@ namespace Games.Tests
     /// game-server/crates/server/src/packets/vectors.rs): giải mã đúng giá trị mẫu, mã hoá lại ra đúng byte. Server đổi
     /// gói hay thêm vector mà client chưa theo thì test này đỏ.
     /// </summary>
-    public class NetVectorTests
+    public partial class NetVectorTests
     {
         // Cùng giá trị mẫu với vectors.rs.
         const string User = "tester01";
@@ -106,12 +106,18 @@ namespace Games.Tests
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
             "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)",
+            "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop",
+            "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)",
+            "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
+            "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
+            "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute",
+            "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
         };
 
         [Test]
         public void Every_vector_has_a_client_case()
         {
-            CollectionAssert.AreEquivalent(Covered, Vectors.Keys.ToArray());
+            CollectionAssert.AreEquivalent(Covered.Concat(MailMarketCovered), Vectors.Keys.ToArray());
         }
 
         [Test]
@@ -437,6 +443,114 @@ namespace Games.Tests
             byte[] bad = V("s2c GiftCodeResult(error)", Opcodes.S2C.GiftCodeResult).Bytes;
             Assert.AreEqual((false, "Mã không tồn tại"), GiftMessages.GiftCodeResult(bad));
             Same(bad, GiftMessages.GiftCodeResult(false, "Mã không tồn tại"), "GiftCodeResult lỗi");
+        }
+
+        [Test]
+        public void Shop_packets()
+        {
+            byte[] open = V("c2s OpenShop", Opcodes.C2S.OpenShop).Bytes;
+            Assert.AreEqual(4u, ShopMessages.OpenShop(open));
+            Same(open, ShopMessages.OpenShop(4), "OpenShop");
+            byte[] buy = V("c2s Buy", Opcodes.C2S.Buy).Bytes;
+            Assert.AreEqual((4u, 65535, 2u, 3), ShopMessages.Buy(buy));
+            Same(buy, ShopMessages.Buy(4, 65535, 2, 3), "Buy");
+            byte[] sell = V("c2s Sell", Opcodes.C2S.Sell).Bytes;
+            Assert.AreEqual((4u, 1, 2), ShopMessages.Sell(sell));
+            Same(sell, ShopMessages.Sell(4, 1, 2), "Sell");
+
+            byte[] bytes = V("s2c Shop", Opcodes.S2C.Shop).Bytes;
+            ShopList list = ShopMessages.Shop(bytes);
+            Assert.AreEqual(4u, list.Npc);
+            Assert.AreEqual("Bà Bán Thuốc", list.NpcName);
+            Assert.AreEqual(1, list.Shops.Count);
+            ShopTab tab = list.Shops[0];
+            Assert.AreEqual(65535, tab.Id);
+            Assert.AreEqual("Cửa hàng", tab.Name);
+            Assert.AreEqual(2, tab.Rows.Count);
+            ShopRow row = tab.Rows[0];
+            Assert.AreEqual((1u, 1u, "Bình máu nhỏ", 0, 20ul, 5ul), (row.Slot, row.ItemId, row.Name, row.Currency, row.Price, row.SellPrice));
+            Assert.AreEqual("Bình nội lực nhỏ", tab.Rows[1].Name);
+            Same(bytes, ShopMessages.Shop(list), "Shop mã hoá lại");
+        }
+
+        [Test]
+        public void Open_packets()
+        {
+            byte[] item = V("c2s OpenItem", Opcodes.C2S.OpenItem).Bytes;
+            Assert.AreEqual(5, OpenMessages.OpenItem(item));
+            Same(item, OpenMessages.OpenItem(5), "OpenItem");
+            Assert.IsEmpty(V("c2s OpenFees", Opcodes.C2S.OpenFees).Bytes);
+            byte[] fees = V("s2c OpenFees", Opcodes.S2C.OpenFees).Bytes;
+            List<OpenFeeRow> rows = OpenMessages.OpenFees(fees);
+            CollectionAssert.AreEqual(new[]
+            {
+                new OpenFeeRow { Item = 10003, Fee = 500, Currency = OpenFeeRow.XuLock },
+                new OpenFeeRow { Item = 5, Fee = 5000, Currency = OpenFeeRow.Xu },
+            }, rows);
+            Same(fees, OpenMessages.OpenFees(rows), "OpenFees");
+            byte[] xu = V("s2c OpenResult", Opcodes.S2C.OpenResult).Bytes;
+            var gotXu = new OpenResultRow { Item = 10003, Gift = 41, Quantity = 326, Fee = 500, Currency = OpenFeeRow.XuLock };
+            Assert.AreEqual(gotXu, OpenMessages.OpenResult(xu));
+            Same(xu, OpenMessages.OpenResult(gotXu), "OpenResult");
+            byte[] stone = V("s2c OpenResult(item)", Opcodes.S2C.OpenResult).Bytes;
+            var gotItem = new OpenResultRow { Item = 5, Gift = 10002, Quantity = 1, Fee = 5000, Currency = OpenFeeRow.Xu };
+            Assert.AreEqual(gotItem, OpenMessages.OpenResult(stone));
+            Same(stone, OpenMessages.OpenResult(gotItem), "OpenResult món");
+        }
+
+        [Test]
+        public void Friend_packets()
+        {
+            Assert.IsEmpty(V("c2s FriendList", Opcodes.C2S.FriendList).Bytes);
+            byte[] add = V("c2s FriendAdd", Opcodes.C2S.FriendAdd).Bytes;
+            Assert.AreEqual(1001UL, FriendMessages.FriendId(add));
+            Same(add, FriendMessages.FriendId(1001), "FriendAdd");
+            Same(V("c2s FriendRemove", Opcodes.C2S.FriendRemove).Bytes, FriendMessages.FriendId(1001), "FriendRemove");
+            byte[] send = V("c2s Whisper", Opcodes.C2S.Whisper).Bytes;
+            Assert.AreEqual((1001UL, "Chào cả nhà"), FriendMessages.WhisperSend(send));
+            Same(send, FriendMessages.Whisper(1001, "Chào cả nhà"), "Whisper gửi");
+
+            byte[] list = V("s2c Friends", Opcodes.S2C.Friends).Bytes;
+            List<FriendRow> rows = FriendMessages.Friends(list);
+            Assert.AreEqual(2, rows.Count);
+            Assert.AreEqual((1001UL, CharName, 12, true), (rows[0].Id, rows[0].Name, rows[0].Level, rows[0].Online));
+            Assert.AreEqual((1002UL, "Tiểu Long", 7, false), (rows[1].Id, rows[1].Name, rows[1].Level, rows[1].Online));
+            Same(list, FriendMessages.Friends(rows), "Friends");
+            byte[] none = V("s2c Friends(empty)", Opcodes.S2C.Friends).Bytes;
+            Assert.IsEmpty(FriendMessages.Friends(none));
+            Same(none, FriendMessages.Friends(new List<FriendRow>()), "Friends trống");
+
+            byte[] heard = V("s2c Whisper", Opcodes.S2C.Whisper).Bytes;
+            WhisperMessage m = FriendMessages.Whisper(heard);
+            Assert.AreEqual((1002UL, "Tiểu Long", 1001UL, CharName, "Chào cả nhà"), (m.From, m.FromName, m.To, m.ToName, m.Text));
+            Same(heard, FriendMessages.Whisper(m), "Whisper nhận");
+        }
+
+        [Test]
+        public void Lucky_flip_packets()
+        {
+            byte[] flip = V("c2s LuckyFlip", Opcodes.C2S.LuckyFlip).Bytes;
+            Assert.AreEqual((LuckyMessages.Single, 4), LuckyMessages.Flip(flip));
+            Same(flip, LuckyMessages.Flip(LuckyMessages.Single, 4), "LuckyFlip");
+
+            byte[] ok = V("s2c LuckyResult", Opcodes.S2C.LuckyResult).Bytes;
+            LuckyResult r = LuckyMessages.Result(ok);
+            Assert.AreEqual((true, LuckyMessages.Single, 4), (r.Ok, r.Mode, r.Cell));
+            Assert.AreEqual(9, r.Board.Count);
+            Assert.AreEqual((1u, 2u, true), (r.Board[0].ItemId, r.Board[0].Quantity, r.Board[0].Locked));
+            Assert.AreEqual((2u, 1u, false), (r.Board[4].ItemId, r.Board[4].Quantity, r.Board[4].Locked));
+            Assert.AreEqual((41u, "Xu khóa", 1500u), (r.Board[2].ItemId, r.Board[2].Name, r.Board[2].Quantity));
+            Assert.AreEqual(1, r.Rewards.Count);
+            Assert.AreEqual(r.Board[4].Name, r.Rewards[0].Name);
+            Assert.AreEqual("Bạn nhận được: " + r.Board[4].Name + " x1", r.Text);
+            Assert.AreEqual(r.Text, LuckyBoard.ReceivedText(new[] { new LuckyBoard.Card(2, r.Rewards[0].Name, 1, false) }), "client ghép chữ như server");
+            Same(ok, LuckyMessages.Result(r), "LuckyResult");
+
+            byte[] refused = V("s2c LuckyResult(refused)", Opcodes.S2C.LuckyResult).Bytes;
+            LuckyResult no = LuckyMessages.Result(refused);
+            Assert.AreEqual((false, LuckyMessages.Batch, 8, 0, 0), (no.Ok, no.Mode, no.Cell, no.Board.Count, no.Rewards.Count));
+            Assert.AreEqual("Cần ít nhất 10 Vé may mắn để lật x10", no.Text);
+            Same(refused, LuckyMessages.Result(no), "LuckyResult không được");
         }
 
         /// <summary>Client gửi chỉ số trong bảng lựa chọn của nó nên số lựa chọn mỗi hàng phải khớp bảng của server.</summary>

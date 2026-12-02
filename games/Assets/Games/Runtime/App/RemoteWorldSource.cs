@@ -82,7 +82,11 @@ namespace Games
             }
         }
 
-        public void Seed(HudState s) => _mock?.Seed(s);
+        public void Seed(HudState s)
+        {
+            _mock?.Seed(s);
+            s?.Friends.Clear(); // bạn bè từ server (bước 6, gói Friends), không dùng bạn mẫu của nguồn giả
+        }
 
         public void Fill(HudState s, CharacterRecord c)
         {
@@ -96,6 +100,12 @@ namespace Games
             }
             // Tab Giftcode đã nối server (bước 6) nhưng server chưa gửi danh sách mã: không hiện mã mẫu của nguồn giả.
             s?.GiftCodes.Clear();
+            // Bảng phí đập của nguồn giả không dùng ở Online: hỏi server (một lần mỗi phiên), Apply đổ vào khi có.
+            if (Opener != null)
+            {
+                s?.OpenFees.Clear();
+                Opener.EnsureFees();
+            }
             Apply(s, c);
         }
 
@@ -167,9 +177,10 @@ namespace Games
             }
             s.BrokenEquip = Array.Exists(s.Equipped, e => e != null && e.Durability == 0);
             Dress(s, c);
+            ApplyFees(s);
         }
 
-        static ItemStack Stack(ItemRow row, DurabilityRow? durability)
+        internal static ItemStack Stack(ItemRow row, DurabilityRow? durability)
         {
             int id = ClientItemId(row.ItemId);
             ItemDef d = Cat?.Get(id);
@@ -218,6 +229,51 @@ namespace Games
 
         public string Drop(HudState s, int slot) => Sent(_ch.Drop(slot));
 
+        RemoteOpen _opener;
+        HudState _feeState;
+
+        /// <summary>Đập trứng, mở rương trên server (bước 6); null thì nút Mở báo "Chưa nối máy chủ". Bảng phí tới sau
+        /// <see cref="Fill"/> thì đổ ngay vào HudState đã đổ gần nhất (bảng chỉ đọc lúc bấm Mở).</summary>
+        public RemoteOpen Opener
+        {
+            get => _opener;
+            set
+            {
+                if (_opener != null) _opener.FeesChanged -= OnFees;
+                _opener = value;
+                if (_opener != null) _opener.FeesChanged += OnFees;
+            }
+        }
+
+        void OnFees()
+        {
+            if (_feeState != null) ApplyFees(_feeState);
+        }
+
+        /// <summary>Gửi OpenItem; kết quả về bằng Notice, CharacterInfo, BagSlots (<see cref="RemoteOpen"/>).</summary>
+        public string Open(HudState s, int slot) => Opener == null ? NotConnected : Sent(Opener.Open(slot));
+
+        /// <summary>Đã gửi OpenItem, server chưa trả lời: cửa sổ vật phẩm giữ hộp chờ (docs/remake/client-server-plan.md, bước 6).</summary>
+        public bool OpenWaiting => Opener != null && Opener.Waiting;
+
+        /// <summary>
+        /// Bảng phí của server vào <see cref="HudState.OpenFees"/> theo mã và loại tiền của client (<c>com.mh.i.sqb</c>: 1 Xu,
+        /// 0 Xu khóa). Lượng (server 2, game gốc không có) giữ mã 2: <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi,
+        /// server tự kiểm.
+        /// </summary>
+        void ApplyFees(HudState s)
+        {
+            _feeState = s;
+            IReadOnlyList<OpenFeeRow> fees = Opener?.Fees;
+            if (fees == null) return;
+            s.OpenFees.Clear();
+            foreach (OpenFeeRow f in fees)
+                s.OpenFees[ClientItemId(f.Item)] = new HudState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
+        }
+
+        public static int ClientCurrency(int server) => server == OpenFeeRow.Xu ? ItemActionSpec.OpenFee.CurrencyXu
+            : server == OpenFeeRow.XuLock ? ItemActionSpec.OpenFee.CurrencyXuLock : server;
+
         public void Sort(HudState s) => _ch.Sort();
 
         public string AddPoints(HudState s, int stat, int amount)
@@ -228,7 +284,6 @@ namespace Games
         }
 
         // Mở vật phẩm, thư, chợ: bước 6. Không gọi nguồn giả ở đây vì nó sửa túi đồ trên máy, lệch với túi của server.
-        public string Open(HudState s, int slot) => NotConnected;
         public string ClaimMail(HudState s, HudState.Mail m) => NotConnected;
         public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
 

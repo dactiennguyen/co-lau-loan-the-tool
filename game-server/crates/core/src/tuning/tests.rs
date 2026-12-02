@@ -183,6 +183,7 @@ fn exported_toml_reads_back() {
             DROP_QUALITY => t["gear"]["drop_quality"].clone(),
             SHOPS => t["shop"].clone(),
             LUONG_EXCHANGE => t["luong_exchange"].clone(),
+            LUCKY_FLIP => t["lucky_flip"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];

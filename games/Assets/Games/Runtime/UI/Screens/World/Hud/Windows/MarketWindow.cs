@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Items;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,9 +16,20 @@ namespace Games.UI.Screens
     {
         public void Market() => Market(0);
 
+        /// <summary>Người chơi mở Chợ trời ở tab <paramref name="tab"/> (Online: MarketOpen rồi xin trang của tab).</summary>
         public void Market(int tab)
         {
             HudState s = _hud.State;
+            s.MarketTab = tab;
+            _hud.Market.Opened(s, tab, true);
+            MarketView(tab);
+        }
+
+        /// <summary>Dựng cửa sổ ở tab <paramref name="tab"/> (mở, bấm, gói server về).</summary>
+        void MarketView(int tab)
+        {
+            HudState s = _hud.State;
+            s.MarketTab = tab;
             RectTransform f = Dialog("Market", "Chợ trời", MarketSpec.Box);
             RectTransform page = Hu.Node(f, "Page", 0, 0, MarketSpec.Box.width, MarketSpec.Box.height);
 
@@ -40,9 +52,22 @@ namespace Games.UI.Screens
             {
                 int k = i;
                 tabs[i] = IconTab(f, names[i], icons[i], i == tab, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i], MarketSpec.TabH,
-                    () => { for (int j = 0; j < names.Length; j++) SetTab(tabs[j], j == k); Show(k); }, MarketSpec.TabIconSize);
+                    () =>
+                    {
+                        for (int j = 0; j < names.Length; j++) SetTab(tabs[j], j == k);
+                        s.MarketTab = k;
+                        _hud.Market.Opened(s, k, false);
+                        Show(k);
+                    }, MarketSpec.TabIconSize);
             }
             Show(tab);
+        }
+
+        /// <summary>Vẽ lại Chợ trời ở tab đang mở, giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm.</summary>
+        void MarketAct(string msg)
+        {
+            KeepScroll(() => MarketView(_hud.State.MarketTab));
+            HudToast(msg);
         }
 
         static void Money(Transform parent, string icon, string value, float x)
@@ -94,25 +119,27 @@ namespace Games.UI.Screens
             {
                 Rect r = MarketSpec.Chips.Row;
                 ChipRow(page, cats, Mathf.Clamp(s.MarketCategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
-                    MarketSpec.Chips.Step, k => { s.MarketCategoryIndex = k; UiKit.Toast(page, Offline); });
+                    MarketSpec.Chips.Step, k => MarketAct(_hud.Market.Page(s, k, 1)));
             }
             MarketList(page, s.MarketItems, MarketSpec.BuyTop, MarketSpec.BuyH, "Chưa có vật phẩm nào.");
-            PageRow(page, s);
+            PageRow(page, s, false);
         }
 
-        void PageRow(RectTransform page, HudState s)
+        /// <summary>"Trang p/N", mũi tên trang trước / sau và "Làm mới" (xin lại trang đang xem) của tab Mua hay Đang bán.</summary>
+        void PageRow(RectTransform page, HudState s, bool selling)
         {
-            Label(page, "PageNo", $"Trang {s.MarketPage}/{Mathf.Max(1, s.MarketPages)}", MarketSpec.Pages.NumberSize, GdxRed, false,
-                TextAnchor.MiddleCenter, MarketSpec.Pages.Number);
-            if (s.MarketPage > 1)
+            int at = selling ? s.MarketSellingPage : s.MarketPage, pages = Mathf.Max(1, selling ? s.MarketSellingPages : s.MarketPages);
+            void Go(int p) => MarketAct(selling ? _hud.Market.SellingPage(s, p) : _hud.Market.Page(s, s.MarketCategoryIndex, p));
+            Label(page, "PageNo", $"Trang {at}/{pages}", MarketSpec.Pages.NumberSize, GdxRed, false, TextAnchor.MiddleCenter, MarketSpec.Pages.Number);
+            if (at > 1)
             {
                 Image prev = Hu.Img(page, "Prev", MarketSpec.Pages.Arrow, MarketSpec.Pages.Prev);
                 Hu.FlipX(prev.rectTransform);
-                Hu.Click(prev, () => UiKit.Toast(page, Offline));
+                Hu.Click(prev, () => Go(at - 1));
             }
-            if (s.MarketPage < s.MarketPages)
-                Hu.Click(Hu.Img(page, "Next", MarketSpec.Pages.Arrow, MarketSpec.Pages.Next), () => UiKit.Toast(page, Offline));
-            Btn(page, "Làm mới", true, MarketSpec.Pages.Refresh, () => UiKit.Toast(page, Offline));
+            if (at < pages)
+                Hu.Click(Hu.Img(page, "Next", MarketSpec.Pages.Arrow, MarketSpec.Pages.Next), () => Go(at + 1));
+            Btn(page, "Làm mới", true, MarketSpec.Pages.Refresh, () => Go(at));
         }
 
         void MarketSell(RectTransform page, HudState s)
@@ -137,6 +164,8 @@ namespace Games.UI.Screens
                 ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
                 if (it == null) continue;
                 int slot = i;
+                // Món khoá: server từ chối bằng Notice "Vật phẩm không thể rao bán!" (bản 1.1.x báo ngay trên máy ở nút Chọn; hộp Rao bán
+                // com.g.e.sqee của bản mới có kiểm trước không thì chưa đo).
                 ItemSlot(grid, "Item " + i, it, x, y, cell, () => SellDialog(s, slot));
             }
         }
@@ -219,10 +248,9 @@ namespace Games.UI.Screens
             SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 if (!long.TryParse(price.text, out long value) || value < 1) return;
-                string msg = WorldData.Source?.Sell(s, slot, quantity, value);
+                string msg = _hud.Market.Sell(s, slot, quantity, value);
                 CloseDialog();
-                Market(1);
-                HudToast(msg);
+                MarketAct(msg);
             }, SellSpec.ButtonSize);
             SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y7, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
                 SellSpec.ButtonSize);
@@ -238,8 +266,29 @@ namespace Games.UI.Screens
         void MarketSelling(RectTransform page, HudState s)
         {
             MarketList(page, s.MarketSelling, MarketSpec.SellingTop, MarketSpec.SellingH, "Bạn chưa ký gửi vật phẩm nào.", true);
-            PageRow(page, s);
+            PageRow(page, s, true);
         }
+
+        /// <summary>Chạm một món: bảng chi tiết với nút Mua (tab Mua) hay Gia hạn, Thu hồi (Đang bán), hỏi lại như game gốc
+        /// (docs/app/events/14-npc.md: Mua, Thu hồi; câu Gia hạn là của project).</summary>
+        void MarketDetail(HudState.MarketItem it, bool mine)
+        {
+            HudState s = _hud.State;
+            var buttons = new List<(string label, Action act)>();
+            if (mine)
+            {
+                buttons.Add(("Gia hạn", () => UiKit.Ask(_current.transform,
+                    MailMarketText.ExtendAsk(it.Name, Math.Max(0, s.MarketListFee), s.MarketListHours > 0 ? s.MarketListHours : 24),
+                    () => MarketAct(_hud.Market.Extend(s, it)), null)));
+                buttons.Add(("Thu hồi", () => AskCancel(it)));
+            }
+            else
+                buttons.Add(("Mua", () => UiKit.Ask(_current.transform, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(_hud.Market.Buy(s, it)), null)));
+            ItemInfo(OfflineMailMarket.Stack(it), -1, -1, buttons);
+        }
+
+        void AskCancel(HudState.MarketItem it) =>
+            UiKit.Ask(_current.transform, MailMarketText.CancelAsk(it.Name), () => MarketAct(_hud.Market.Cancel(_hud.State, it)), null);
 
         void MarketList(RectTransform page, List<HudState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
         {
@@ -264,7 +313,8 @@ namespace Games.UI.Screens
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
                 string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? "Hết hạn, sẽ về hộp thư" : it.TimeLeft;
                 Label(row.transform, "Time", time, MarketSpec.List.TextSize, SqbOrange, false, TextAnchor.MiddleRight, MarketSpec.List.Time);
-                if (mine) Btn(row.transform, "Rút về", false, MarketSpec.List.Withdraw, () => UiKit.Toast(page, Offline));
+                if (mine) Btn(row.transform, "Rút về", false, MarketSpec.List.Withdraw, () => AskCancel(it));
+                Hu.Click(row, () => MarketDetail(it, mine));
             }
             ContentHeight(rows, Mathf.Max(h, MarketSpec.List.ContentPad + MarketSpec.List.Step * ((items.Count + cols - 1) / cols)));
         }

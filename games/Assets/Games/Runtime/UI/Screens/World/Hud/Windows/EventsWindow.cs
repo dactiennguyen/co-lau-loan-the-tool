@@ -1,32 +1,246 @@
+using System;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using Spec = Games.UI.Specs.HudEventsSpec;
 
 namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
+        /// <summary>Nút Sự kiện: cửa sổ "Lật hình may mắn" (<c>com.g.e.sqcp</c>). Mở cửa sổ thì đặt lại như <c>sqcp.show</c> → <c>d()</c>.</summary>
         public void Events()
         {
+            LuckyBoard board = _hud.State.Lucky;
+            if (!board.Waiting) board.Reset();
+            EventsBuild();
+        }
+
+        /// <summary>Vẽ lại cửa sổ Sự kiện đang mở theo <see cref="HudState.Lucky"/> (không đặt lại).</summary>
+        internal void EventsRefresh()
+        {
+            if (Current == "Events") EventsBuild();
+        }
+
+        /// <summary>Số lượt còn lại: Online là số Vé may mắn trong túi (<c>sqin.a(39)</c>), Offline là số của nguồn giả.</summary>
+        int LuckyTickets() => _hud.LuckyHandler != null ? LuckyBoard.Tickets(_hud.State.BagItems) : _hud.State.LuckyFlips;
+
+        void EventsBuild()
+        {
             HudState s = _hud.State;
-            RectTransform f = Dialog("Events", "Lật hình may mắn", HudEventsSpec.Box, HudEventsSpec.Grow);
-            Panel(f, "Cards", HudEventsSpec.Cards);
-            Panel(f, "Info", HudEventsSpec.Info);
-            Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", HudEventsSpec.TextSize, Color.black, false,
-                TextAnchor.MiddleCenter, HudEventsSpec.Text);
-            for (int r = 0; r < HudEventsSpec.Rows; r++)
-                for (int c = 0; c < HudEventsSpec.Columns; c++)
+            LuckyBoard board = s.Lucky;
+            RectTransform f = Dialog("Events", "Lật hình may mắn", Spec.Box, Spec.Grow);
+            Panel(f, "Cards", Spec.Cards);
+            Panel(f, "Info", Spec.Info);
+            LuckyInfo(f, board);
+            for (int r = 0; r < Spec.Rows; r++)
+                for (int c = 0; c < Spec.Columns; c++)
                 {
-                    Image card = Card(f, $"Card {r}{c}", HudCommonSpec.RowCard, HudEventsSpec.CardX + HudEventsSpec.CardStepX * c,
-                        HudEventsSpec.CardY + HudEventsSpec.CardStepY * r, HudEventsSpec.CardSize, HudEventsSpec.CardSize);
-                    card.color = UiColor.Of(HudColorSpec.LuckyCard);
-                    Hu.Img(card.transform, "Mark", HudEventsSpec.Mark, HudEventsSpec.MarkRect);
-                    Hu.Click(card, null);
+                    int cell = r * Spec.Columns + c;
+                    float x = Spec.CardX + Spec.CardStepX * c, y = Spec.CardY + Spec.CardStepY * r;
+                    Graphic hit = LuckyCell(f, $"Card {r}{c}", board.Cards[cell], x, y);
+                    Hu.Click(hit, () =>
+                    {
+                        board.Select(cell);
+                        EventsRefresh();
+                    });
                 }
-            Label(f, "Flips", "Số lượt lật còn lại của bạn là: " + s.LuckyFlips, HudEventsSpec.TextSize, Color.black, false, TextAnchor.MiddleCenter,
-                HudEventsSpec.Flips);
-            Btn(f, "Chọn", true, HudEventsSpec.Choose, () => UiKit.Toast(f, "Chưa nối máy chủ"));
-            Btn(f, "Lật x10", true, HudEventsSpec.Flip10, () => UiKit.Toast(f, "Chưa nối máy chủ"));
+            if (board.Selected >= 0)
+            {
+                int sr = board.Selected / Spec.Columns, sc = board.Selected % Spec.Columns;
+                LuckyFocus.Make(f).At(new Rect(Spec.CardX + Spec.CardStepX * sc, Spec.CardY + Spec.CardStepY * sr, Spec.CardSize, Spec.CardSize));
+            }
+
+            // Phần dưới hàng trên theo thứ tự của sqcp.b(): hai hàng quà, chữ kết quả, số lượt, hàng nút; cửa sổ lớn thêm ở giữa màn.
+            float y0 = Spec.BodyBottom, extra = 0;
+            int rows = Math.Min(Spec.RewardRows, (board.Rewards.Count + Spec.RewardPerRow - 1) / Spec.RewardPerRow);
+            if (rows > 0)
+            {
+                extra += Spec.RewardPad;
+                for (int row = 0; row < rows; row++)
+                {
+                    extra += Spec.RewardRowPad;
+                    int from = row * Spec.RewardPerRow, n = Math.Min(Spec.RewardPerRow, board.Rewards.Count - from);
+                    float x0 = (Spec.Box.width - (n * Spec.RewardStep - (Spec.RewardStep - Spec.RewardCell))) / 2;
+                    for (int i = 0; i < n; i++)
+                    {
+                        LuckyBoard.Card it = board.Rewards[from + i];
+                        ItemDef d = Items.Get(it.ItemId);
+                        ItemCell(f, $"Reward {from + i}", d?.icon ?? -1, it.Name, it.Quantity, d?.Stackable ?? true, it.Locked,
+                            x0 + Spec.RewardStep * i, y0 + extra, Spec.RewardCell);
+                    }
+                    extra += Spec.RewardRowH;
+                }
+            }
+            if (board.Text.Length > 0)
+            {
+                extra += Spec.ResultPad;
+                float rx = (Spec.Box.width - Spec.ResultW) / 2;
+                Text result = Hu.Para(f, "Result", board.Text, Spec.ResultSize, UiColor.Of(Spec.ResultInk), false, TextAnchor.UpperCenter,
+                    rx, y0 + extra, Spec.ResultW, Spec.Flips.height);
+                float h = Math.Max(Spec.Flips.height, result.preferredHeight / HudStageSpec.Scale);
+                Hu.Put(result.rectTransform, rx, y0 + extra, Spec.ResultW, h);
+                extra += h;
+            }
+            Rect flips = Spec.Flips, choose = Spec.Choose, flip10 = Spec.Flip10;
+            flips.y += extra;
+            choose.y += extra;
+            flip10.y += extra;
+            Label(f, "Flips", LuckyBoard.FlipsLabel + LuckyTickets(), Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, flips);
+            Btn(f, board.ChooseLabel, true, choose, () => LuckyPress(LuckyMessages.Single));
+            Btn(f, LuckyBoard.Flip10, true, flip10, () => LuckyPress(LuckyMessages.Batch));
+            GrowDialog(f, extra);
+
+            LuckyView view = f.gameObject.AddComponent<LuckyView>();
+            (view.board, view.tickets, view.rebuild) = (board, LuckyTickets, EventsRefresh);
+            view.Sync();
+        }
+
+        /// <summary>Ô của lưới: chưa lật là thẻ úp (ảnh đo trên máy), có món là <c>slot_empty</c> 48 rồi icon (<c>sqfs</c>). Trả
+        /// vùng chạm.</summary>
+        Graphic LuckyCell(RectTransform f, string name, LuckyBoard.Card card, float x, float y)
+        {
+            if (card.Empty)
+            {
+                Image back = Card(f, name, HudCommonSpec.RowCard, x, y, Spec.CardSize, Spec.CardSize);
+                back.color = UiColor.Of(HudColorSpec.LuckyCard);
+                Hu.Img(back.transform, "Mark", Spec.Mark, Spec.MarkRect);
+                return back;
+            }
+            RectTransform node = Hu.Node(f, name, x, y, Spec.CardSize, Spec.CardSize);
+            ItemDef d = Items.Get(card.ItemId);
+            ItemCell(node, "Item", d?.icon ?? -1, card.Name, card.Quantity, d?.Stackable ?? true, card.Locked, 0, 0, Spec.CardSize);
+            Image hit = UiKit.Image("Hit", node, new Color(0, 0, 0, 0));
+            UiKit.Stretch(hit.rectTransform);
+            return hit;
+        }
+
+        /// <summary>Khung chi tiết (<c>sqcn</c>): ô đang chọn có món thì tên và mô tả, không thì lời nhắc.</summary>
+        void LuckyInfo(RectTransform f, LuckyBoard board)
+        {
+            LuckyBoard.Card card = board.Selected >= 0 ? board.Cards[board.Selected] : LuckyBoard.Card.None;
+            if (card.Empty)
+            {
+                Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, Spec.Text);
+                return;
+            }
+            ItemDef d = Items.Get(card.ItemId);
+            string name = (d != null && d.name.Length > 0 ? d.name : card.Name) + (card.Quantity > 1 ? " x" + LuckyBoard.Amount(card.Quantity) : "");
+            Hu.Para(f, "Name", name, Spec.TextSize, Color.black, true, TextAnchor.MiddleCenter, Spec.InfoName);
+            Hu.Para(f, "Text", d?.description ?? "", Spec.TextSize, Color.black, false, TextAnchor.UpperCenter, Spec.InfoDesc);
+        }
+
+        /// <summary>Chọn (<c>sqcp.h</c>) / Lật x10 (<c>sqcp.i</c>).</summary>
+        void LuckyPress(int mode)
+        {
+            HudState s = _hud.State;
+            LuckyBoard board = s.Lucky;
+            LuckyOutcome offline = null;
+            Func<int, int, string> send = _hud.LuckyHandler;
+            if (send == null && WorldHud.OfflineLucky != null)
+                send = (m, c) =>
+                {
+                    offline = WorldHud.OfflineLucky(s, m, c, out string error);
+                    return offline != null ? "" : string.IsNullOrEmpty(error) ? LuckyBoard.NotConnected : error;
+                };
+            string say = board.Press(mode, send);
+            if (offline != null) board.Result(true, offline.Cell, offline.Board, offline.Rewards, offline.Text);
+            else if (board.Waiting) UiWait.Show(_hudRoot); // màn chờ com.f.sqa.q().z(), tắt khi có trả lời
+            HudToast(say);
+            EventsRefresh();
+        }
+
+        /// <summary>Cửa sổ lớn thêm <paramref name="extra"/> theo chiều dọc, giữ tâm (bảng fill-parent canh giữa re-pack,
+        /// <c>sqcp</c> 0x2a5c070): khung, nội dung, hai góc dưới.</summary>
+        static void GrowDialog(RectTransform content, float extra)
+        {
+            if (extra <= 0) return;
+            float k = extra * HudStageSpec.Scale;
+            var frame = (RectTransform)content.parent;
+            frame.sizeDelta += new Vector2(0, k);
+            frame.anchoredPosition += new Vector2(0, k / 2);
+            content.sizeDelta += new Vector2(0, k);
+            foreach (string corner in new[] { "CornerBL", "CornerBR" })
+                if (frame.Find(corner) is RectTransform rt) rt.anchoredPosition -= new Vector2(0, k);
+        }
+    }
+
+    /// <summary>Cửa sổ Sự kiện đang mở: vẽ lại khi <see cref="LuckyBoard"/> đổi (kết quả, đặt lại) hay số vé đổi; tắt màn chờ khi
+    /// server trả lời.</summary>
+    sealed class LuckyView : MonoBehaviour
+    {
+        public LuckyBoard board;
+        public Func<int> tickets;
+        public Action rebuild;
+        int _version = -1, _tickets = -1;
+        bool _waiting;
+
+        public void Sync()
+        {
+            if (board == null) return;
+            _version = board.Version;
+            _tickets = tickets != null ? tickets() : 0;
+            _waiting = board.Waiting;
+        }
+
+        void Update()
+        {
+            if (board == null) return;
+            if (_waiting && !board.Waiting) UiWait.Hide();
+            int t = tickets != null ? tickets() : 0;
+            if (board.Version != _version || t != _tickets)
+            {
+                Sync();
+                rebuild?.Invoke();
+            }
+            _waiting = board.Waiting;
+        }
+    }
+
+    /// <summary>Dấu chọn ô <c>com.g.t.sqbv</c> trên ô 48 của lưới: 4 góc <c>slot-focus</c>, nảy vào trong mỗi 5 nhịp.</summary>
+    sealed class LuckyFocus : MonoBehaviour
+    {
+        readonly Image[] _corners = new Image[4];
+        Rect _box;
+
+        public static LuckyFocus Make(Transform parent)
+        {
+            RectTransform root = Hu.Node(parent, "Focus", 0, 0, Spec.CardSize, Spec.CardSize);
+            LuckyFocus f = root.gameObject.AddComponent<LuckyFocus>();
+            Vector2 size = Bu.Art != null ? Bu.Art.Size(Spec.Focus) : Vector2.zero;
+            float src = Spec.FocusSrc * size.x / Spec.FocusImage;
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = i % 2 == 0 ? 0 : size.x - src, sy = i < 2 ? 0 : size.y - src;
+                f._corners[i] = Hu.Img(root, "Corner " + i, "", 0, 0, Spec.FocusSize, Spec.FocusSize);
+                f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(Spec.Focus, new Rect(sx, sy, src, src)) : null;
+                f._corners[i].color = f._corners[i].sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                f._corners[i].raycastTarget = false;
+            }
+            return f;
+        }
+
+        public static float Offset(long tick) => (Math.Max(0, tick) / Spec.FocusTicks) % 2 == 1 ? -Spec.FocusBounce : 0;
+
+        public void At(Rect box)
+        {
+            _box = box;
+            transform.SetAsLastSibling();
+            Place();
+        }
+
+        void Update() => Place();
+
+        void Place()
+        {
+            float off = Offset(GameTicker.LogicTick);
+            float near = off, far = _box.width - (Spec.FocusSize + off);
+            Hu.Put((RectTransform)transform, _box.x, _box.y, _box.width, _box.height);
+            for (int i = 0; i < 4; i++)
+                Hu.Put(_corners[i].rectTransform, i % 2 == 0 ? near : far, i < 2 ? near : far, Spec.FocusSize, Spec.FocusSize);
         }
     }
 }

@@ -27,8 +27,10 @@ Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/rema
 bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
 trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
 cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server) và phần lớn bước 5
-(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất); bước 6 mới có mã quà tặng (tab Giftcode
-của Phúc lợi). Trận, thư, chợ… vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 4 và 6.
+(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất); bước 6 có mã quà tặng (tab Giftcode
+của Phúc lợi), Hòm thư, Chợ trời, cửa hàng NPC, mở vật phẩm, bạn bè và chat riêng, Lật hình may mắn, Pháp sư (nâng cấp,
+chuyển hoá, tách đá, luyện đá). Trận và các hệ thống còn lại (xếp hạng, nhiệm vụ ngày, điểm danh, chế tạo, boss…) vẫn là
+dữ liệu giả ở cả hai chế độ cho tới bước 4 và 6.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -94,8 +96,10 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), không hình; độ bền tối đa lấy của server |
 | Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
-| Mở vật phẩm, nhận thư, rao bán ở chợ | "Chưa nối máy chủ" (bước 6) |
-| Kỹ năng, cửa hàng NPC | chưa có giao diện trong bản làm lại nên chưa nối (Skills 24, LearnSkill 21, OpenShop 18, Buy 19, Sell 20) |
+| Kỹ năng | Skills 24 vào tab Kỹ năng, "Nâng cấp" gửi LearnSkill 21 |
+| Mở vật phẩm (đập trứng, mở rương) | `RemoteOpen` (bước 6, bảng dưới) |
+| Hòm thư, Chợ trời | `RemoteMailMarket` (bước 6, bảng dưới) |
+| Cửa hàng NPC, Pháp sư, Lật hình | `RemoteShop`, `RemoteSmith`, `RemoteLuckyFlip` (bước 6, bảng dưới) |
 
 `Games.Core.Net.RemotePlayers` (bước 5) giữ người chơi khác trong khu, khu đang đứng, danh sách khu và đồ trên đất;
 gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sách mới (vào bản đồ, qua cổng, đổi khu):
@@ -103,7 +107,7 @@ gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sá
 | Phần | Online |
 |---|---|
 | Người chơi khác trên bản đồ | `RemoteWorldSource.Players` trả `RemotePlayerFeed`: so danh sách mỗi khung hình ra vào/đi/ra cho `MapPlayerLayer` (Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54, PlayerLook 57). Server gửi chỗ chân, đổi sang góc trái/đỉnh của `MapPlayer`; người đang trong trận bị ẩn (như game gốc); hình theo ngoại hình, đồ và thú đang mặc, đổi đồ thì dựng lại hình tại chỗ ([Đồ người khác](../docs/app/map-players.md#đồ-người-khác)) |
-| Chat | `WorldHud.ChatHandler`: Lân cận → kênh 0, Thế giới → kênh 1 (Chat 50); tin hiện khi server gửi lại (Chat 55), kênh 2 của server vào tab Hệ thống; tin tới lúc không ở bản đồ thì giữ lại tối đa 50 tin. Sứ quân, Riêng: "Chưa nối máy chủ" |
+| Chat | `WorldHud.ChatHandler`: Lân cận → kênh 0, Thế giới → kênh 1 (Chat 50); tin hiện khi server gửi lại (Chat 55), kênh 2 của server vào tab Hệ thống; tin tới lúc không ở bản đồ thì giữ lại tối đa 50 tin. Sứ quân: "Chưa nối máy chủ"; Riêng: xem `RemoteFriends` dưới |
 | Khu vực | mở cửa sổ thì gửi ZoneList 180, Zones 180 điền dân số và độ đông (2 là chữ đỏ); bấm khu thì `WorldHud.ZoneHandler` gửi ZoneSwitch 181, khu đổi khi server trả Zone 181 (cũng tới ngay sau Map) |
 | Đồ trên đất | GroundList 100 / GroundAdd 101 / GroundRemove 102 vào `RemotePlayers.Ground`, `PickUp(id)` gửi PickUp 100; chưa vẽ lên bản đồ |
 
@@ -111,6 +115,41 @@ gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sá
 chạy theo `GiftCodeBox` (luật của `com.g.g.sqn` game gốc, [hud-windows.md](../docs/app/hud-windows.md#giftcode-nhập-mã)):
 ô trống báo lời đỏ, đang chờ hay 2 s sau kết quả thì nút mờ, lời server thay dòng "Phần thưởng…" (xanh khi được, đỏ khi
 không), được thì xoá ô; quà vào hòm thư (hòm thư chưa nối).
+
+`Games.Core.Net.RemoteMail`, `RemoteMarket` (bước 6) giữ thư, nội dung thư đã mở, chấm Thư, Thư đã gửi, luật và trang của Chợ trời;
+`RemoteMailMarket` (Runtime/App) biến việc của cửa sổ thành gói và đổ dữ liệu server vào `HudState` (`WorldScreen.ApplyMailMarket`
+mỗi khung hình khi có gói mới, cửa sổ đang mở vẽ lại giữ tab, thư đang chọn, chỗ cuộn; đang có hộp hỏi, bảng chi tiết hay đang gõ thì
+chờ). Offline: `OfflineMailMarket` chạy trên dữ liệu giả của `Games.Dev` (nhận quà, rao bán vẫn qua `IWorldDataSource`).
+
+| Cửa sổ | Online |
+|---|---|
+| Hòm thư, Danh sách thư | mở: MailList 80; chọn thư: MailOpen 81, chưa có MailContent thì "Đang tải nội dung…"; Nhận 82, Nhận hết 83; Xóa 84 (hỏi "Bạn có muốn xóa thư này không?"; thư còn quà thì báo luôn lời của server, không gửi); **Xóa hết 85 = MailDeleteSpent**, chỉ xoá thư không còn gì để nhận (khác `c2s/1221` của game gốc). MailNew: toast "Bạn có thư mới: <tiêu đề>"; MailUnread: chấm đỏ nút Thư |
+| Thư đã gửi | mở tab: MailSentList 87; "chưa nhận" / dấu ĐÃ NHẬN |
+| Gửi thư | người nhận, chủ đề, nội dung, 6 ô đính kèm chọn từ túi bên phải (món xếp chồng hỏi số lượng; món khoá "Vật phẩm không thể gửi!"), phí 1.000 Xu; hỏi "Gửi thư cho X kèm N món, phí 1.000 Xu?" rồi MailSend 86. MailSendResult 0: toast, xoá các ô, xin lại Thư đã gửi; lỗi: Notice của server. Bố cục tab chưa đo game gốc (`HudMailSendSpec`) |
+| Chợ trời, Mua | mở: MarketOpen 90 rồi MarketPage 91 của mục đang chọn; chip mục, mũi tên trang, Làm mới: MarketPage; chạm món: bảng chi tiết, Mua (hỏi "Mua X với giá N Xu?") → MarketBuy 93, MarketBought: toast "Mua vật phẩm thành công!" |
+| Bán | hộp Rao bán → MarketSell 92 (phí, giờ, luật từ MarketInfo); MarketListed thì xin lại Đang bán |
+| Đang bán | mở tab: MarketPage 255; chạm món: Gia hạn 95, Thu hồi 94 ("Thu hồi X về hành trang?"); nút "Rút về" = Thu hồi |
+
+`Games.Core.Net.RemoteFriends` (bước 6, [friends.md](../game-server/docs/rules/friends.md)) giữ danh sách bạn của gói
+Friends 170 gần nhất và tin chat riêng Whisper 171 (tới lúc không ở bản đồ thì giữ lại tối đa 50 tin). HUD đi qua
+`IFriendHandler` (`WorldHud.FriendHandler`; Online là `RemoteFriendHandler`, Offline null: sửa trên máy như trước):
+
+| Phần | Online |
+|---|---|
+| Mở cửa sổ Bạn bè | gửi FriendList 170 (như `c2s/1196`); cửa sổ vẽ lại khi Friends 170 về. Bạn mẫu của nguồn giả không hiện (`RemoteWorldSource.Seed`) |
+| Xóa (popup của dòng bạn) | hỏi lại rồi gửi FriendRemove 172; server trả Notice và Friends |
+| Kết bạn | FriendAdd 171 (như `c2s/1197`); server trả Notice "Đã thêm X vào danh sách bạn bè." và Friends. Game gốc kết bạn từ menu ô mục tiêu, bản làm lại chưa có menu đó: tạm dùng **Games › Mạng › Kết bạn với người gần nhất** khi đang Play |
+| Chat với X (popup của dòng bạn), chạm một tin ở tab Riêng | hộp "Chat với X" (ô chữ, OK, Đóng), OK gửi Whisper 173. Server gửi Whisper cho cả hai bên; tin vào tab Riêng của cửa sổ Trò chuyện (tên người gửi; tin của mình "mình → người nhận"), lỗi (không trực tuyến, chat quá nhanh) bằng Notice |
+
+Các hệ thống khác của bước 6 (mỗi hệ một lớp `Games.Core.Net.Remote*`, một thuộc tính của `Services`, xoá khi đổi phiên
+trong `GameApp`, gắn vào HUD trong `WorldScreen`; Offline chạy bản giả trong `Games.Dev`):
+
+| Hệ | Online | Offline |
+|---|---|---|
+| Cửa hàng NPC | bấm dòng cửa hàng của NPC (Lái Buôn, Bà Tư Hạnh…; server trả "chưa mở" cho NpcChoose nên `MapEntityLayer.PickOverride` chặn lại) → OpenShop 18; Shop 22 mở `ShopWindow` (theo `com.g.e.sqhr`); Mua: trang bị 1 cái, món chồng hỏi số lượng, gửi Buy 19, hộp chờ 10 s tới Notice. Sell 20 chỉ có gói (game gốc không có cửa sổ bán cho NPC) | `MockShopSource` chép hàng từ world.toml |
+| Mở vật phẩm | `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên; nút Mở của `ItemInfoWindow` hỏi phí như `com.mh.i.sqa` rồi gửi OpenItem 140; hộp chờ `UiTimedWait` ("Vui lòng chờ...", quá 10 s toast "Máy chủ chưa phản hồi") tắt khi có OpenResult hay Notice | `MockWorld.Open` trên dữ liệu giả |
+| Lật hình may mắn (Sự kiện) | `EventsWindow` theo `com.g.e.sqcp`: chọn một ô rồi Chọn (1 lượt) hay Lật x10 (10 lượt) gửi LuckyFlip 200, LuckyResult 200 lật ô và hiện quà; mỗi lượt tốn 1 Vé may mắn (cửa hàng Lượng bán 5 Lượng). Luật và bảng quà tạm: [lucky.md](../game-server/docs/rules/lucky.md) | `MockLuckyFlip` |
+| Pháp sư | nút lá của menu NPC Pháp sư mở `SmithWindow` ở client (`WorldScreen.HookSmith`): Nâng cấp [Thường]/[Cẩn thận], Chuyển hoá, Tách đá (`com.g.e.sqjf`), Luyện đá (`com.g.e.sqad`); mỗi lần đặt / bỏ món gửi lại đủ ô (110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151 | `MockSmith` |
 
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.
@@ -131,7 +170,12 @@ game, sai mật khẩu, lỗi luật; nhận Map/Mobs/Quests, Move bị kéo v�
 `GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào). `NetCharacterTests` ghép túi
 từ Bag/BagSlots và trên server thật: nhân vật mới tay trắng, mặc từ ô trống, xếp túi, cộng điểm khi hết điểm đều có trả lời. `MapServerTests`,
 `HudServerTests` (chỉ Unity) dựng `MapView` và `HudState` từ dữ liệu kiểu server: quái theo gói Mobs, Position, lời NPC;
-chỉ số, túi, đồ mặc, độ bền, và thao tác HUD thành gói.
+chỉ số, túi, đồ mặc, độ bền, và thao tác HUD thành gói. `NetMailMarketTests` (gói thư, chợ; trên server thật hai nhân vật nhận quà
+quản trị, gửi thư kèm món cho nhau, Xóa hết không xoá thư còn quà, rao bán, mua, gia hạn, thu hồi) cần thêm trang quản trị để gửi vốn:
+`GAME_ADMIN_URI=http://127.0.0.1:7780 GAME_ADMIN_USER=… GAME_ADMIN_PASSWORD=…`, không có thì bỏ qua. `HudMailMarketTests` (chỉ Unity):
+thư, chợ của server vào `HudState`, việc của cửa sổ thành gói, Offline trên dữ liệu giả. `NetShopTests`, `NetOpenTests`,
+`NetFriendsTests`, `NetLuckyTests`, `NetSmithTests` chạy trên server thật cùng cách (cổng quản trị đặt tiền, chỗ đứng, bỏ
+đồ vào túi rồi mở cửa hàng, mua bán, đập trứng, kết bạn và chat riêng hai nhân vật, lật hình, nâng cấp, luyện đá).
 
 ## Build trên CI
 

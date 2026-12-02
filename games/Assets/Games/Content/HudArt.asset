@@ -633,6 +633,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 7adbb55b09ae44ebb81362857c334e35, type: 3}
   - key: unclassified/scroll-d
     sprite: {fileID: 21300000, guid: b88922d5996594985aea306b634195e3, type: 3}
+  - key: unclassified/pointer_arrow
+    sprite: {fileID: 21300000, guid: 7da3c95149b6c4ff1ae84a54bf1ad86c, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

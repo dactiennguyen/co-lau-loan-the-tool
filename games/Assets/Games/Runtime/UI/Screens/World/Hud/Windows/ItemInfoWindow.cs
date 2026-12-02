@@ -96,6 +96,14 @@ namespace Games.UI.Screens
                 Done(msg);
             }
 
+            // docs/remake/client-server-plan.md bước 6: Online thì hộp chờ com.g.e.sqjk(sqjp) tới khi server trả lời (com.g.l.sqa.b).
+            void SendOpen()
+            {
+                Done(WorldData.Source?.Open(s, bagSlot));
+                if (WorldData.Source is RemoteWorldSource remote && remote.OpenWaiting)
+                    UiTimedWait.Show(_hudRoot, () => !remote.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
+            }
+
             void OpenItem()
             {
                 bool listed = s.OpenFees.TryGetValue(it.ItemId, out HudState.OpenFee fee);
@@ -103,7 +111,7 @@ namespace Games.UI.Screens
                 switch (ItemSlotRules.OpenCheck(amount, currency, s.Xu, s.XuLock))
                 {
                     case ActionSpec.OpenFee.Enough:
-                        Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), () => Done(WorldData.Source?.Open(s, bagSlot)),
+                        Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), SendOpen,
                             ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXuLock:
@@ -113,7 +121,7 @@ namespace Games.UI.Screens
                         Ask(ActionSpec.OpenFee.NoXuText, TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     default:
-                        Done(WorldData.Source?.Open(s, bagSlot));
+                        SendOpen();
                         break;
                 }
             }

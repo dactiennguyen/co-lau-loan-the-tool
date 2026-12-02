@@ -32,6 +32,10 @@ pub mod open {
     pub use crate::packets::open::client::*;
 }
 
+pub mod lucky {
+    pub use crate::packets::lucky::client::*;
+}
+
 pub mod ranking {
     pub use crate::packets::ranking::client::*;
 }

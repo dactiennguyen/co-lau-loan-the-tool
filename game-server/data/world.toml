@@ -390,8 +390,8 @@ name = "Bùa bảo vệ siêu cấp"
 stack = 999
 charm = 16
 
-# Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới). Game gốc dùng để "lật hình may mắn"
-# (Cửa hàng [Lượng], 5 Lượng); server chưa có trò lật hình nên vé chỉ nằm trong túi.
+# Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới), vé của trò Lật hình may mắn
+# ([lucky_flip] bên dưới, 1 vé mỗi lượt). Game gốc bán ở Cửa hàng [Lượng], 5 Lượng.
 [[item]]
 id = 39
 name = "Vé may mắn"
@@ -1281,6 +1281,29 @@ gift = { xu_khoa = 10000 }
 id = 50
 need = 180
 gift = { items = [[416, 1]] }
+
+# Lật hình may mắn (docs/rules/lucky.md, captures/evidence-luckyflip-0212): nút Sự kiện của game gốc (c2s/1189).
+# Mỗi lượt tốn 1 ticket (39 Vé may mắn, game gốc đếm số lượt còn lại bằng số vé trong túi) [Đo code]; lưới 9 ô
+# [Đo code]. Lật x10 lật liền batch lượt cùng ô. daily_max: số lượt tối đa mỗi ngày, 0 không giới hạn.
+# CẢNH BÁO: bảng quà, weight, số lượng, batch và daily_max dưới đây là SỐ ĐẶT TẠM CỦA PROJECT, chưa đo trên game gốc
+# (CÒN MỞ: chỉ server gốc biết). Sửa lúc chạy ở trang quản trị, mục lucky_flip. Mã: 41 Xu khóa, 0 Hoàn Linh Dược,
+# 10001 Kim Đan Dược, 10002 Búa Sửa Chữa, 415–417 Đá cấp 5–7, 7 Tăng Kinh Nghiệm, 35 Bùa bảo vệ sơ cấp, 39 Vé may mắn.
+[lucky_flip]
+ticket = 39
+batch = 10
+daily_max = 0
+prizes = [
+  { weight = 300, item = 41, min = 1000, max = 3000 },
+  { weight = 150, item = 0, min = 3, max = 5 },
+  { weight = 150, item = 10001, min = 3, max = 5 },
+  { weight = 100, item = 10002, min = 2, max = 3 },
+  { weight = 120, item = 415, min = 1, max = 2 },
+  { weight = 60, item = 416 },
+  { weight = 20, item = 417 },
+  { weight = 40, item = 7 },
+  { weight = 30, item = 35 },
+  { weight = 30, item = 39 },
+]
 
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
 # 1 Xu khóa, 2 Lượng), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
@@ -10843,6 +10866,7 @@ rows = [
   { slot = 302, item = 36, price = 45 },
   { slot = 303, item = 37, price = 75 },
   { slot = 304, item = 38, price = 250 },
+  { slot = 306, item = 39, price = 5 },
   { slot = 307, item = 432, price = 10 },
   { slot = 403, item = 433, price = 10 },
   { slot = 569, item = 620, price = 10 },
@@ -11057,8 +11081,8 @@ rows = [
 ]
 
 # Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Khai Linh Đan (ô 565), Bùa Tự
-# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566), Vé may mắn (ô
-# 306), Hỏa Linh Châu (ô 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
+# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566), Hỏa Linh Châu (ô
+# 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
 
 # ---- Cửa hàng của game gốc: hết ----
 

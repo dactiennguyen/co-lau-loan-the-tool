@@ -1,0 +1,46 @@
+using Games.Core.Specs;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+using DialogSpecs = Games.UI.Specs.DialogSpec;
+using Spec = Games.UI.Specs.HudFriendsSpec.Whisper;
+
+namespace Games.UI.Screens
+{
+    sealed partial class HudWindows
+    {
+        /// <summary>
+        /// Hộp "Chat với X" của game gốc (ô chữ, OK, Đóng; mở từ "Chat với X" của cửa sổ Bạn bè và từ một tin ở tab Riêng). OK
+        /// gửi tin riêng (<see cref="WorldHud.Whisper"/>): Online gửi Whisper 173, tin hiện ở tab Riêng khi server gửi lại; lỗi
+        /// của server tới bằng Notice. Hộp đóng sau khi gửi.
+        /// </summary>
+        internal GameObject WhisperBox(Transform parent, long id, string name)
+        {
+            Image block = UiKit.Image("Whisper", UiKit.Overlay(parent), new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            GameObject go = block.gameObject;
+            go.AddComponent<UiModal>();
+            float x = (HudStageSpec.Width - Spec.W) / 2, y = (HudStageSpec.Height - Spec.H) / 2;
+            RectTransform box = Hu.Node(block.transform, "Box", x, y, Spec.W, Spec.H, Edge.C);
+            const int border = DialogSpecs.Notice.FrameBorder;
+            Image frame = Hu.Nine(box, "Frame", DialogSpecs.Notice.Frame, border, border, border, border, 0, 0, Spec.W, Spec.H);
+            frame.raycastTarget = true;
+            Hu.Txt(box, "Title", "Chat với " + (name ?? ""), Spec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleCenter, Spec.Pad, Spec.Pad,
+                Spec.W - Spec.Pad * 2, Spec.TitleH);
+            InputField input = Field(box, "Input", "", Spec.Max, Spec.Pad, Spec.FieldY, Spec.W - Spec.Pad * 2, Spec.FieldH);
+            float bx = (Spec.W - Spec.ButtonW * 2 - Spec.ButtonGap) / 2;
+            Btn(box, Spec.Ok, true, bx, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, Send);
+            Btn(box, Spec.Close, false, bx + Spec.ButtonW + Spec.ButtonGap, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, () => UnityEngine.Object.Destroy(go));
+
+            void Send()
+            {
+                string text = input.text.Trim();
+                if (text.Length == 0) { UiKit.Toast(parent, "Chưa nhập nội dung chat."); return; }
+                string error = _hud.Whisper(id, name, text);
+                if (!string.IsNullOrEmpty(error)) { UiKit.Toast(parent, error); return; }
+                UnityEngine.Object.Destroy(go);
+            }
+            return go;
+        }
+    }
+}

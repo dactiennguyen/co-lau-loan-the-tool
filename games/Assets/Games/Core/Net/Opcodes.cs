@@ -83,6 +83,7 @@ namespace Games.Core.Net
             public const int Whisper = 173;
             public const int ZoneList = 180;
             public const int ZoneSwitch = 181;
+            public const int LuckyFlip = 200;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -168,6 +169,7 @@ namespace Games.Core.Net
             public const int Whisper = 171;
             public const int Zones = 180;
             public const int Zone = 181;
+            public const int LuckyResult = 200;
             public const int Error = 255;
         }
     }

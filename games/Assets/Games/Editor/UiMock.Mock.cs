@@ -18,7 +18,7 @@ namespace Games.EditorTools
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall",
-            "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many",
+            "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
         };
 
         const int SlotFxTicks = 6;
@@ -145,6 +145,22 @@ namespace Games.EditorTools
                 case "mock-mail-many":
                     hud.Open("mail");
                     ClickDeep(root, hud.State.Mails.Find(m => m.Title == "Quà sự kiện mẫu").Title);
+                    break;
+                case "mock-mail-sent":
+                    hud.Open("mail");
+                    ClickDeep(root, "Thư đã gửi");
+                    await Task.Delay(100);
+                    if (hud.State.SentMails.Count > 0) ClickDeep(root, hud.State.SentMails[0].Title);
+                    break;
+                case "mock-mail-send":
+                    hud.State.MailTo = "NguoiChoiA";
+                    hud.State.MailSubject = "Gửi đá";
+                    hud.State.MailBody = "Tặng bạn ít đá để nâng đồ.";
+                    hud.State.MailAttach.Clear();
+                    hud.State.MailAttach.Add((4, 10));
+                    hud.State.MailAttach.Add((3, 3));
+                    hud.Open("mail");
+                    ClickDeep(root, "Gửi thư");
                     break;
                 case "mock-market-raoban":
                 case "mock-market-raoban-one":

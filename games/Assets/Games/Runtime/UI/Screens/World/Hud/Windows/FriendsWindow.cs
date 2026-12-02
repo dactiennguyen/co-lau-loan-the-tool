@@ -10,6 +10,14 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
+        Action _friendsRefill;
+
+        /// <summary>Danh sách bạn vừa đổi (gói Friends, hay thêm trên máy): vẽ lại cửa sổ Bạn bè đang mở.</summary>
+        public void FriendsChanged()
+        {
+            if (Current == "Friends") _friendsRefill?.Invoke();
+        }
+
         public void Friends()
         {
             HudState s = _hud.State;
@@ -20,6 +28,8 @@ namespace Games.UI.Screens
             RectTransform popup = null;
             void Draw()
             {
+                if (popup != null) UnityEngine.Object.Destroy(popup.gameObject);
+                popup = null;
                 DestroyChildren(rows);
                 if (s.Friends.Count == 0)
                     Label(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, HudFriendsSpec.Empty);
@@ -54,14 +64,22 @@ namespace Games.UI.Screens
                     Label(it.transform, "Label", text, PopupSpec.ItemSize, SlateInk, false, TextAnchor.MiddleCenter, 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
                     Hu.Click(it, act);
                 }
-                Item("Chat với " + fr.Name, PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); UiKit.Toast(f, "Chưa nối máy chủ"); });
+                Item("Chat với " + fr.Name, PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); WhisperBox(f, fr.Id, fr.Name); });
                 Item("Xóa", PopupSpec.DeleteY, () =>
                 {
                     UnityEngine.Object.Destroy(popup.gameObject);
-                    UiKit.Confirm(f, "Bạn bè", "Xóa " + fr.Name + " khỏi danh sách bạn bè?", () => { s.Friends.Remove(fr); Draw(); }, null, "Xóa", "Hủy");
+                    UiKit.Confirm(f, "Bạn bè", "Xóa " + fr.Name + " khỏi danh sách bạn bè?", () =>
+                    {
+                        // Online: gửi FriendRemove, server trả Notice rồi Friends (vẽ lại qua FriendsChanged). Offline: xoá trên máy.
+                        string error = _hud.RemoveFriend(fr);
+                        if (!string.IsNullOrEmpty(error)) UiKit.Toast(f, error);
+                        else if (_hud.FriendHandler == null) Draw();
+                    }, null, "Xóa", "Hủy");
                 });
             }
+            _friendsRefill = Draw;
             Draw();
+            _hud.FriendsOpened(); // Online: xin danh sách (c2s/1196 của game gốc); cửa sổ vẽ lại khi server trả Friends
         }
     }
 }

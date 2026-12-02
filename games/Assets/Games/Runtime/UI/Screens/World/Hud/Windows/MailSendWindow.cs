@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Items;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.UI;
+using MailRowSpec = Games.UI.Specs.HudMailSpec.Row;
+using SendSpec = Games.UI.Specs.HudMailSendSpec;
+using SellSpec = Games.UI.Specs.HudMarketSpec.SellDialog;
+
+namespace Games.UI.Screens
+{
+    // Tab Thư đã gửi và Gửi thư của Hòm thư (bước 6). Bố cục của game gốc chưa đo: xem HudMailSendSpec.
+    sealed partial class HudWindows
+    {
+        void MailSentTab(RectTransform f, HudState s)
+        {
+            if (s.SentSelected != null && !s.SentMails.Contains(s.SentSelected)) s.SentSelected = null;
+            RectTransform list = Scroll(f, "Rows", HudMailSpec.List, out _);
+            for (int i = 0; i < s.SentMails.Count; i++)
+            {
+                HudState.SentMail m = s.SentMails[i];
+                Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i, MailRowSpec.W,
+                    MailRowSpec.H);
+                Hu.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
+                Label(row.transform, "Title", m.Title, MailRowSpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, MailRowSpec.Title);
+                Label(row.transform, "To", SendSpec.SentTo + m.To, MailRowSpec.SmallSize, Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
+                Label(row.transform, "Time", m.Time, MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleRight,
+                    m.Received ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
+                if (m.Received)
+                {
+                    Image stamp = Hu.Img(row.transform, "Claimed", MailRowSpec.Stamp, MailRowSpec.StampRect);
+                    stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
+                }
+                else
+                    Label(row.transform, "Waiting", SendSpec.Waiting, MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight,
+                        MailRowSpec.Gift);
+                Hu.Click(row, () =>
+                {
+                    s.SentSelected = m;
+                    KeepScroll(MailView);
+                });
+            }
+            ContentHeight(list, Mathf.Max(HudMailSpec.List.height, HudMailSpec.RowTop + HudMailSpec.RowStep * s.SentMails.Count));
+            if (s.SentMails.Count == 0)
+                Label(f, "Empty", SendSpec.NoSent, HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.List);
+            Label(f, "Pick", "Chọn thư để xem nội dung.", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Pick);
+            Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
+            line.raycastTarget = false;
+            Hu.Put(line.rectTransform, HudMailSpec.Line);
+            Label(f, "NoItem", "(Không có vật phẩm)", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.NoItem);
+            HudState.SentMail sel = s.SentSelected;
+            if (sel != null)
+                MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
+                    sel.Body, sel.Items, sel.Received, true);
+        }
+
+        /// <summary>Món đính kèm còn đúng với túi (ô còn món, số lượng không quá chồng): bỏ món đã đổi, giới hạn số lượng.</summary>
+        internal static List<(int slot, int quantity)> Attachments(HudState s)
+        {
+            var keep = new List<(int slot, int quantity)>();
+            foreach ((int slot, int quantity) in s.MailAttach)
+            {
+                ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+                if (it == null || it.Locked || keep.Exists(a => a.slot == slot) || keep.Count >= MailMarketText.SendItemsMax) continue;
+                if (s.MailAttachItem.TryGetValue(slot, out int id) && id != it.ItemId) continue; // ô đã thành món khác
+                keep.Add((slot, Mathf.Clamp(quantity, 1, Mathf.Max(1, it.Quantity))));
+            }
+            s.MailAttach.Clear();
+            s.MailAttach.AddRange(keep);
+            var gone = new List<int>();
+            foreach (int slot in s.MailAttachItem.Keys)
+                if (!keep.Exists(a => a.slot == slot)) gone.Add(slot);
+            foreach (int slot in gone) s.MailAttachItem.Remove(slot);
+            return keep;
+        }
+
+        void MailSendTab(RectTransform f, HudState s)
+        {
+            List<(int slot, int quantity)> attach = Attachments(s);
+            Rect lr = HudMailSpec.List;
+            RectTransform form = Hu.Node(f, "Form", lr);
+            InputField Row(string label, string name, string hint, int max, float y, string value, Action<string> changed)
+            {
+                Label(form, label, label, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, y, SendSpec.LabelW, SendSpec.RowH);
+                InputField input = TextField(form, name, hint, max, SendSpec.FieldX, y, SendSpec.FieldW, SendSpec.RowH);
+                input.text = value ?? "";
+                input.onValueChanged.AddListener(t => changed(t));
+                return input;
+            }
+            Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.MailTo, t => s.MailTo = t);
+            Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.MailSubject, t => s.MailSubject = t);
+            Label(form, SendSpec.BodyLabel, SendSpec.BodyLabel, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, SendSpec.BodyLabelY,
+                SendSpec.LabelW, SendSpec.RowH);
+            InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, SendSpec.Body);
+            body.lineType = InputField.LineType.MultiLineNewline;
+            body.textComponent.alignment = TextAnchor.UpperLeft;
+            body.text = s.MailBody ?? "";
+            body.onValueChanged.AddListener(t => s.MailBody = t);
+
+            Label(form, SendSpec.Attach, SendSpec.Attach, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, SendSpec.AttachLabelY,
+                SendSpec.LabelW, SendSpec.RowH);
+            for (int i = 0; i < MailMarketText.SendItemsMax; i++)
+            {
+                float x = SendSpec.AttachX + SendSpec.AttachStep * i;
+                EmptySlot(form, "Attach " + i, x, SendSpec.AttachY, SendSpec.AttachSize);
+                if (i >= attach.Count) continue;
+                (int slot, int quantity) = attach[i];
+                ItemStack shown = s.BagItems[slot].Clone();
+                shown.Quantity = quantity;
+                ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => ItemInfo(shown, -1, -1,
+                    new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); KeepScroll(MailView); }) }));
+            }
+            Label(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, SendSpec.LabelSize,
+                UiColor.Of(SellSpec.FeeInk), true, TextAnchor.MiddleLeft, SendSpec.Fee);
+
+            MailSendBag(f, s, attach);
+
+            Btn(f, SendSpec.Send, true, HudMailSpec.ClaimAll, () =>
+            {
+                List<(int slot, int quantity)> items = Attachments(s);
+                string to = (s.MailTo ?? "").Trim(), title = (s.MailSubject ?? "").Trim();
+                if (MailMarketText.CheckSend(to, title, items) is string bad)
+                {
+                    HudToast(bad);
+                    return;
+                }
+                UiKit.Ask(_current.transform, MailMarketText.SendAsk(to, items.Count), () => MailAct(_hud.Mail.Send(s, to, title, s.MailBody ?? "", items)), null);
+            });
+        }
+
+        /// <summary>Túi bên phải của tab Gửi thư: chạm một món → "Chọn" (món xếp chồng hỏi số lượng); món đã đính mờ đi, chạm → "Bỏ ra".</summary>
+        void MailSendBag(RectTransform f, HudState s, List<(int slot, int quantity)> attach)
+        {
+            Rect dr = HudMailSpec.Detail;
+            const float cell = SendSpec.Cell, step = SendSpec.Step, pad = SendSpec.GridPad;
+            const int cols = SendSpec.Cols;
+            RectTransform grid = Scroll(f, "BagGrid", dr.x, dr.y + pad, dr.width, dr.height - pad * 2, out _);
+            int slots = ItemSlotRules.Rows(s.BagOpen, cols) * cols;
+            ContentHeight(grid, Mathf.Max(dr.height - pad * 2, step * (slots / cols)));
+            for (int i = 0; i < slots; i++)
+            {
+                float x = pad + step * (i % cols), y = step * (i / cols);
+                if (ItemSlotRules.Locked(i, s.BagOpen))
+                {
+                    Hu.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
+                    continue;
+                }
+                EmptySlot(grid, "Cell " + i, x, y, cell);
+                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
+                if (it == null) continue;
+                int slot = i;
+                bool attached = attach.Exists(a => a.slot == slot);
+                Image img = ItemSlot(grid, "Item " + i, it, x, y, cell, () =>
+                {
+                    if (attached)
+                    {
+                        ItemInfo(it, -1, -1, new List<(string label, Action act)>
+                            { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); KeepScroll(MailView); }) });
+                        return;
+                    }
+                    ItemInfo(it, -1, -1, new List<(string label, Action act)> { (SendSpec.Choose, () => ChooseAttachment(s, slot)) });
+                });
+                if (attached) Tint(img.transform, HudMailSpec.Content.ClaimedTint);
+            }
+        }
+
+        /// <summary>Nút "Chọn" của món trong túi (game gốc <c>com.g.l.sqk</c>): món khoá báo "Vật phẩm không thể gửi!", món xếp chồng hỏi
+        /// số lượng (tối đa cả chồng), rồi món vào ô đính kèm.</summary>
+        void ChooseAttachment(HudState s, int slot)
+        {
+            Transform info = _current != null ? _current.transform.Find("ItemInfo") : null;
+            if (info != null) UnityEngine.Object.Destroy(info.gameObject);
+            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            if (it == null) return;
+            if (it.Locked)
+            {
+                HudToast(MailMarketText.LockedItem);
+                return;
+            }
+            if (Attachments(s).Count >= MailMarketText.SendItemsMax)
+            {
+                HudToast(MailMarketText.TooMany);
+                return;
+            }
+            void Put(int quantity)
+            {
+                s.MailAttach.RemoveAll(a => a.slot == slot);
+                s.MailAttach.Add((slot, quantity));
+                s.MailAttachItem[slot] = it.ItemId;
+                KeepScroll(MailView);
+            }
+            if (it.Quantity > 1) QuantityDialog(it, SendSpec.Choose, SendSpec.Set, Put);
+            else Put(1);
+        }
+
+        /// <summary>Hộp chọn số lượng (−, ô số, +, Tối đa; như hàng số lượng của Rao bán <c>com.g.e.sqee</c>).</summary>
+        void QuantityDialog(ItemStack it, string title, string ok, Action<int> done)
+        {
+            if (_current == null || it == null) return;
+            ItemDef d = Items.Get(it.ItemId);
+            int stack = Mathf.Max(1, it.Quantity), quantity = stack;
+            Transform old = _current.transform.Find("QuantityDialog");
+            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            Image block = UiKit.Image("QuantityDialog", _current.transform, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            GameObject go = block.gameObject;
+            go.AddComponent<UiModal>();
+            void CloseDialog() => UnityEngine.Object.Destroy(go);
+
+            float y1 = SellSpec.ItemTop, y2 = y1 + SellSpec.ItemSize + SellSpec.RowTop, y3 = y2 + SellSpec.RowH + SellSpec.ButtonsTop;
+            float contentH = y3 + SellSpec.ButtonH;
+            float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
+            float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
+            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
+            Image plate = Hu.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop,
+                plateW, plateH);
+            Hu.Txt(plate.transform, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
+                Edge.TL, HudFontSpec.Outline, Color.black);
+            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize,
+                HudFrameSpec.Dialog.CloseSize), CloseDialog);
+            RectTransform c = Hu.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
+            EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
+            ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
+            Label(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft,
+                SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
+
+            RectTransform row = Hu.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
+            float fixedW = SellSpec.StepW * 2 + SellSpec.FieldPad * 2 + SellSpec.FieldW + SellSpec.MaxPad + SellSpec.MaxW;
+            float labelW = SellSpec.ContentW - fixedW;
+            Label(row, "QuantityLabel", SellSpec.Quantity, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, 0, labelW, SellSpec.RowH);
+            InputField count = Field(row, "Quantity", "", stack.ToString().Length, labelW + SellSpec.StepW + SellSpec.FieldPad, 0, SellSpec.FieldW, SellSpec.RowH);
+            count.textComponent.alignment = TextAnchor.MiddleCenter;
+            count.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
+            count.contentType = InputField.ContentType.IntegerNumber;
+            void SetQuantity(int n)
+            {
+                quantity = SellQuantity(n, stack);
+                count.text = quantity.ToString();
+            }
+            SetQuantity(stack);
+            count.onEndEdit.AddListener(t => SetQuantity(int.TryParse(t, out int n) ? n : quantity));
+            SkinBtn(row, SellSpec.Minus, HudFrameSpec.Button.Blue, labelW, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity - 1), SellSpec.ButtonSize);
+            float plusX = labelW + SellSpec.StepW + SellSpec.FieldPad * 2 + SellSpec.FieldW;
+            SkinBtn(row, SellSpec.Plus, HudFrameSpec.Button.Blue, plusX, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity + 1), SellSpec.ButtonSize);
+            SkinBtn(row, SellSpec.Max, HudFrameSpec.Button.Blue, plusX + SellSpec.StepW + SellSpec.MaxPad, 0, SellSpec.MaxW, SellSpec.RowH, () => SetQuantity(stack),
+                SellSpec.ButtonSize);
+
+            float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
+            SkinBtn(c, ok, HudFrameSpec.Button.Yellow, bx, y3, SellSpec.ButtonW, SellSpec.ButtonH, () =>
+            {
+                SetQuantity(int.TryParse(count.text, out int n) ? n : quantity);
+                CloseDialog();
+                done?.Invoke(quantity);
+            }, SellSpec.ButtonSize);
+            SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y3, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
+                SellSpec.ButtonSize);
+        }
+    }
+}

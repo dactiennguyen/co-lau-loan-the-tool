@@ -68,6 +68,9 @@ pub struct Catalog {
     pub opens: Vec<crate::open::OpenDef>,
     #[serde(default, rename = "gift_code")]
     pub gift_codes: Vec<crate::giftcode::GiftCode>,
+    /// Lật hình may mắn (docs/rules/lucky.md).
+    #[serde(default)]
+    pub lucky_flip: crate::lucky::LuckyRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -239,6 +242,7 @@ impl Catalog {
         crate::gear::problems(self, &mut out);
         crate::craft::problems(self, &mut out);
         crate::giftcode::problems(self, &mut out);
+        crate::lucky::problems(self, &mut out);
         out
     }
 }

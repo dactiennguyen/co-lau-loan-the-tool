@@ -168,6 +168,10 @@ pub struct Welfare {
     /// Giây online đã cộng; phần của phiên đang chạy server giữ riêng tới lúc cộng (`welfare::credit`).
     pub online_secs: u32,
     pub online_claimed: Vec<u32>,
+    /// Ngày của `lucky_flips` (Lật hình may mắn, `crate::lucky`); khác hôm nay thì coi như 0.
+    pub lucky_day: Option<Date>,
+    /// Số lượt đã lật trong `lucky_day`.
+    pub lucky_flips: u32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

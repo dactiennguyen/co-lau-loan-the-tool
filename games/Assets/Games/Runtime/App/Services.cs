@@ -31,6 +31,19 @@ namespace Games
         /// <summary>Phúc lợi từ server (bước 6: mã quà tặng); null ở chế độ Offline.</summary>
         public RemoteWelfare Welfare { get; private set; }
 
+        /// <summary>Hòm thư và Chợ trời từ server (bước 6); null ở chế độ Offline.</summary>
+        public RemoteMailMarket MailMarket { get; private set; }
+        /// <summary>Cửa hàng NPC từ server (bước 3: OpenShop, Buy, Sell); null ở chế độ Offline.</summary>
+        public RemoteShop Shop { get; private set; }
+        /// <summary>Đập trứng, mở rương trên server (bước 6); null ở chế độ Offline.</summary>
+        public RemoteOpen Open { get; private set; }
+        /// <summary>Bạn bè và chat riêng từ server (bước 6); null ở chế độ Offline.</summary>
+        public RemoteFriends Friends { get; private set; }
+        /// <summary>Online: Lật hình may mắn của cửa sổ Sự kiện (bước 6). Offline: null.</summary>
+        public RemoteLuckyFlip LuckyFlip { get; private set; }
+        /// <summary>Pháp sư trên server (bước 6: nâng cấp, luyện đá, tách đá, chuyển hoá); null ở chế độ Offline.</summary>
+        public RemoteSmith Smith { get; private set; }
+
         public Services(IAuthService auth) => Auth = auth;
 
         /// <summary>
@@ -48,9 +61,14 @@ namespace Games
                 services = new Services(null)
                 {
                     Network = network, World = new RemoteWorld(network.Client), RemoteCharacter = new RemoteCharacter(network.Client),
-                    Players = new RemotePlayers(network.Client), Welfare = new RemoteWelfare(network.Client),
+                    Players = new RemotePlayers(network.Client), Welfare = new RemoteWelfare(network.Client), Shop = new RemoteShop(network.Client),
+                    Open = new RemoteOpen(network.Client),
+                    Friends = new RemoteFriends(network.Client),
+                    LuckyFlip = new RemoteLuckyFlip(network.Client),
+                    Smith = new RemoteSmith(network.Client),
                 };
                 services.Auth = new RemoteAuthService(network.Client, services.Server.id);
+                services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }
             else
             {

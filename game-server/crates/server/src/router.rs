@@ -103,7 +103,8 @@ where
             || (c2s::CRAFT_LIST..=c2s::CRAFT).contains(&frame.opcode)
             || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
             || frame.opcode == c2s::GIFT_CODE
-            || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode);
+            || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode)
+            || frame.opcode == c2s::LUCKY_FLIP;
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -244,6 +245,9 @@ where
             }
             c2s::OPEN_ITEM | c2s::OPEN_FEES => {
                 handlers::open::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
+            }
+            c2s::LUCKY_FLIP => {
+                handlers::lucky::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
         }

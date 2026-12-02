@@ -54,7 +54,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, "Vũ khí [Xu]".to_string(), 26),
             (7, "Vũ khí [Xu khóa]".to_string(), 26),
             (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 14),
+            (8, "Cửa hàng [Lượng]".to_string(), 15),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -66,8 +66,8 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 186,
-        "186 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 9 món server chưa dùng được"
+        total, 187,
+        "187 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 8 món server chưa dùng được"
     );
     let drugs = &of_npc(&cat, 106)[2];
     assert_eq!(

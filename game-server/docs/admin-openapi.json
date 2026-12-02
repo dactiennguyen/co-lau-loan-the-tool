@@ -1501,7 +1501,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes",
+            "description": "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip",
             "required": true,
             "schema": {
               "type": "string"

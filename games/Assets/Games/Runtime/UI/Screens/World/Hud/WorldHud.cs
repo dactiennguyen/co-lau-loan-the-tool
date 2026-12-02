@@ -128,13 +128,18 @@ namespace Games.UI.Screens
 
         /// <summary>Thêm một tin vào kênh <paramref name="channel"/> (của <see cref="HudState"/>): vào lịch sử, dòng chat trên màn
         /// chơi (trừ chat thế giới khi đã ẩn) và cửa sổ Trò chuyện đang mở.</summary>
-        public void Hear(int channel, string name, string text)
+        public void Hear(int channel, string name, string text) =>
+            Hear(new HudState.ChatLine { Channel = channel, Name = name ?? "", Text = text ?? "" });
+
+        /// <summary>Thêm một dòng đã dựng sẵn (tin riêng có người để trả lời: <see cref="HudState.ChatLine.PeerId"/>).</summary>
+        public void Hear(HudState.ChatLine line)
         {
-            State.ChatLines.Add(new HudState.ChatLine { Channel = channel, Name = name ?? "", Text = text ?? "" });
+            int channel = line.Channel;
+            State.ChatLines.Add(line);
             if (!(channel == HudState.ChatWorld && State.HideWorldChat))
             {
                 string ch = channel >= 0 && channel < HudState.ChatChannels.Length ? HudState.ChatChannels[channel] : "";
-                _chat.Add(ch, name ?? "", text ?? "", HudWindows.ChannelColor(channel));
+                _chat.Add(ch, line.Name ?? "", line.Text ?? "", HudWindows.ChannelColor(channel));
             }
             _windows.ChatChanged();
         }
@@ -280,6 +285,7 @@ namespace Games.UI.Screens
         {
             Refresh();
             _windows.RefreshFromServer();
+            _windows.RefreshSmith();
             AppearanceChanged?.Invoke();
         }
 

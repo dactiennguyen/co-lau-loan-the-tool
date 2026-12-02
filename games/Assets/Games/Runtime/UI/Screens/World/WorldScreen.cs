@@ -71,6 +71,10 @@ namespace Games.UI.Screens
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
             AttachPlayers(App != null ? App.Services.Players : null);
             AttachWelfare(App != null ? App.Services.Welfare : null);
+            AttachMailMarket(App != null ? App.Services.MailMarket : null);
+            AttachShop(App != null ? App.Services.Shop : null);
+            AttachFriends(App != null ? App.Services.Friends : null);
+            AttachLucky(App != null ? App.Services.LuckyFlip : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -100,6 +104,7 @@ namespace Games.UI.Screens
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
             _view.FightStarted += OnFight;
             HookMapEvents();
+            HookShop();
             if (_remote != null)
             {
                 RemoteWorld remote = _remote;
@@ -110,13 +115,18 @@ namespace Games.UI.Screens
                 };
                 _view.Entities.ChooseOverride = (npc, row) => remote.ChooseNpc(npc, row); // đã gửi thì hộp thoại hiện hộp chờ
             }
-            if (!ReferenceEquals(_filledBy, WorldData.Source))
+            HookSmith();
+            string who = App.Character != null ? App.Character.name ?? "" : "";
+            if (!ReferenceEquals(_filledBy, WorldData.Source) || who != _filledFor)
             {
                 // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
+                // Đổi nhân vật (đăng xuất rồi vào nick khác): không để tin riêng, thư đang soạn của nhân vật trước sót lại.
                 if (_filledBy != null) _hud.NewState();
                 _filledBy = WorldData.Source;
+                _filledFor = who;
             }
             WorldData.Source?.Fill(_hud.State, App.Character);
+            ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
             if (_remote != null) ApplyQuests(_remote.Quests);
             if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
@@ -141,6 +151,10 @@ namespace Games.UI.Screens
             AttachCharacter(null);
             AttachPlayers(null);
             AttachWelfare(null);
+            AttachMailMarket(null);
+            AttachShop(null);
+            AttachFriends(null);
+            AttachLucky(null);
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -239,6 +253,7 @@ namespace Games.UI.Screens
         RemoteCharacter _character;
         bool _characterDirty;
         IWorldDataSource _filledBy;
+        string _filledFor = "";
 
         // Chế độ Online (bước 3): gói nhân vật/túi đồ tới thì đánh dấu, mỗi khung hình đổ vào HUD một lần (lúc vào game server
         // gửi liền nhiều gói).
@@ -444,6 +459,7 @@ namespace Games.UI.Screens
         void Present()
         {
             ApplyCharacter();
+            ApplyMailMarket();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || _transition != null);
             if (_view == null) return;
             if (_free) _view.Layout();

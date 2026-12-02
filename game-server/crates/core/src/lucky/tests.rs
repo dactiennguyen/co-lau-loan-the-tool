@@ -1,0 +1,324 @@
+use super::*;
+use crate::items::BAG_CAPACITY;
+use crate::model::{BagItem, Character};
+use crate::welfare::DAY_MS;
+
+/// 02/12/2026 10:00 giờ Việt Nam.
+const T: u64 = 1_796_180_400_000;
+
+/// Bảng nhỏ, cố định cho test (không theo số đặt tạm của world.toml).
+fn cat_with(prizes: Vec<LuckyPrize>, daily_max: u32) -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.lucky_flip = LuckyRules {
+        ticket: TICKET,
+        batch: 10,
+        daily_max,
+        prizes,
+    };
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    cat
+}
+
+fn prize(weight: u32, item: u32, min: u32, max: u32) -> LuckyPrize {
+    LuckyPrize {
+        weight,
+        item,
+        min,
+        max,
+        locked: true,
+    }
+}
+
+fn stones() -> Catalog {
+    cat_with(vec![prize(1, 415, 1, 1), prize(1, 416, 2, 2)], 0)
+}
+
+fn player(tickets: u16) -> Player {
+    let mut p = Player {
+        character: Character {
+            id: 7,
+            name: "lucky".into(),
+            level: 30,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    if tickets > 0 {
+        p.bag.push(BagItem {
+            slot: 0,
+            item_id: TICKET,
+            qty: tickets,
+            locked: true,
+            ..Default::default()
+        });
+    }
+    p
+}
+
+fn count(p: &Player, item: u32) -> u32 {
+    items::count(&p.bag, item)
+}
+
+#[test]
+fn builtin_table_is_valid_and_sells_tickets() {
+    let cat = Catalog::builtin();
+    let r = &cat.lucky_flip;
+    assert!(r.enabled());
+    assert_eq!(r.ticket, 39);
+    assert_eq!(cat.item_name(39), "Vé may mắn");
+    let luong = cat.shops.iter().find(|s| s.id == 8).unwrap();
+    let row = luong.rows.iter().find(|row| row.item == 39).unwrap();
+    assert_eq!((row.slot, row.price), (306, 5));
+}
+
+#[test]
+fn deal_is_nine_cards_from_the_table() {
+    let cat = stones();
+    let mut rng = Rng::new(1);
+    let board = deal(&cat.lucky_flip, &mut rng);
+    assert_eq!(board.len(), CELLS as usize);
+    for c in &board {
+        assert!(matches!((c.item, c.qty), (415, 1) | (416, 2)), "{c:?}");
+        assert!(c.locked);
+    }
+}
+
+#[test]
+fn single_flip_costs_one_ticket_and_gives_the_chosen_card() {
+    let cat = stones();
+    let mut p = player(3);
+    let mut out = Outcome::default();
+    let mut rng = Rng::new(5);
+    let mut again = rng.clone();
+    let want = deal(&cat.lucky_flip, &mut again);
+    let f = flip(&cat, &mut p, SINGLE, 4, T, &mut rng, &mut out).unwrap();
+    assert_eq!(f.board, want);
+    assert_eq!(f.rewards, vec![want[4]]);
+    assert_eq!(count(&p, TICKET), 2);
+    assert_eq!(count(&p, want[4].item), want[4].qty);
+    let got = p.bag.iter().find(|b| b.item_id == want[4].item).unwrap();
+    assert!(got.locked);
+    let name = cat.item_name(want[4].item);
+    assert_eq!(f.text, format!("Bạn nhận được: {name} x{}", want[4].qty));
+    assert!(out.bag_changed && out.character_changed);
+    assert_eq!(flips_today(&p.welfare, T), 1);
+}
+
+#[test]
+fn batch_flips_ten_times_on_the_same_cell() {
+    let cat = stones();
+    let mut p = player(12);
+    let mut out = Outcome::default();
+    let mut rng = Rng::new(9);
+    let mut again = rng.clone();
+    let boards: Vec<Vec<Card>> = (0..10).map(|_| deal(&cat.lucky_flip, &mut again)).collect();
+    let f = flip(&cat, &mut p, BATCH, 8, T, &mut rng, &mut out).unwrap();
+    assert_eq!(f.rewards.len(), 10);
+    assert_eq!(f.board, boards[9]);
+    for (r, b) in f.rewards.iter().zip(&boards) {
+        assert_eq!(*r, b[8]);
+    }
+    assert_eq!(count(&p, TICKET), 2);
+    let ones = f.rewards.iter().filter(|c| c.item == 415).count() as u32;
+    let twos = f.rewards.iter().filter(|c| c.item == 416).count() as u32;
+    assert_eq!(count(&p, 415), ones);
+    assert_eq!(count(&p, 416), twos * 2);
+    assert_eq!(flips_today(&p.welfare, T), 10);
+}
+
+#[test]
+fn not_enough_tickets_is_refused_without_change() {
+    let cat = stones();
+    for (tickets, mode, text) in [
+        (0, SINGLE, "Bạn không có Vé may mắn"),
+        (9, BATCH, "Cần ít nhất 10 Vé may mắn để lật x10"),
+    ] {
+        let mut p = player(tickets);
+        let before = p.clone();
+        let e = flip(
+            &cat,
+            &mut p,
+            mode,
+            0,
+            T,
+            &mut Rng::new(1),
+            &mut Outcome::default(),
+        )
+        .unwrap_err();
+        assert_eq!(e, text);
+        assert_eq!(p, before);
+    }
+}
+
+#[test]
+fn bad_cell_mode_and_closed_event() {
+    let cat = stones();
+    let mut p = player(5);
+    let mut out = Outcome::default();
+    assert_eq!(
+        flip(&cat, &mut p, SINGLE, 9, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        PICK
+    );
+    assert_eq!(
+        flip(&cat, &mut p, 2, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        BAD_MODE
+    );
+    let closed = cat_with(Vec::new(), 0);
+    assert_eq!(
+        flip(&closed, &mut p, SINGLE, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        CLOSED
+    );
+    assert_eq!(count(&p, TICKET), 5);
+}
+
+#[test]
+fn full_bag_refuses_the_first_flip_and_stops_a_batch() {
+    let cat = cat_with(vec![prize(1, 415, 1, 1)], 0);
+    // Túi đầy món khác, chỉ ô vé: lượt đầu không nhận được Đá (vé còn nên không trống ô).
+    let mut p = player(20);
+    p.bag.extend((1..BAG_CAPACITY).map(|slot| BagItem {
+        slot,
+        item_id: 3,
+        qty: 1,
+        ..Default::default()
+    }));
+    let before = p.clone();
+    let e = flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        T,
+        &mut Rng::new(1),
+        &mut Outcome::default(),
+    )
+    .unwrap_err();
+    assert_eq!(e, FULL_BAG);
+    assert_eq!(p, before);
+
+    // Còn một ô trống: Đá cấp 5 chồng lên nhau nên cả 10 lượt vào một ô.
+    p.bag.retain(|b| b.slot != 41);
+    let mut out = Outcome::default();
+    let f = flip(&cat, &mut p, BATCH, 0, T, &mut Rng::new(1), &mut out).unwrap();
+    assert_eq!(f.rewards.len(), 10);
+    assert_eq!(count(&p, 415), 10);
+    assert!(out.notices.is_empty());
+}
+
+#[test]
+fn batch_stops_when_items_stop_fitting() {
+    // Trang bị không chồng: mỗi lượt một ô. Còn 3 ô trống → 3 lượt rồi dừng.
+    let cat = cat_with(vec![prize(1, 48, 1, 1)], 0);
+    assert_eq!(cat.stack(48), 1);
+    let mut p = player(10);
+    p.bag.extend((1..BAG_CAPACITY - 3).map(|slot| BagItem {
+        slot,
+        item_id: 3,
+        qty: 1,
+        ..Default::default()
+    }));
+    let mut out = Outcome::default();
+    let f = flip(&cat, &mut p, BATCH, 2, T, &mut Rng::new(3), &mut out).unwrap();
+    assert_eq!(f.rewards.len(), 3);
+    assert_eq!(count(&p, TICKET), 7);
+    assert_eq!(count(&p, 48), 3);
+    assert_eq!(out.notices, [format!("{FULL_BAG}. Đã dừng sau 3 lượt")]);
+    assert_eq!(flips_today(&p.welfare, T), 3);
+}
+
+#[test]
+fn money_prizes_go_to_the_wallet() {
+    let cat = cat_with(vec![prize(1, 41, 1500, 1500)], 0);
+    let mut p = player(2);
+    let f = flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        T,
+        &mut Rng::new(1),
+        &mut Outcome::default(),
+    )
+    .unwrap();
+    assert_eq!(p.character.xu_khoa, 1500);
+    assert_eq!(f.text, "Bạn nhận được: Xu khóa x1.500");
+    assert_eq!(count(&p, TICKET), 1);
+    assert!(p.bag.iter().all(|b| b.item_id == TICKET));
+}
+
+#[test]
+fn daily_limit_counts_vietnam_days() {
+    let cat = cat_with(vec![prize(1, 415, 1, 1)], 3);
+    let mut p = player(30);
+    let mut out = Outcome::default();
+    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(1), &mut out).unwrap();
+    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(2), &mut out).unwrap();
+    assert_eq!(
+        flip(&cat, &mut p, BATCH, 0, T, &mut Rng::new(3), &mut out).unwrap_err(),
+        daily_full(3)
+    );
+    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(4), &mut out).unwrap();
+    assert_eq!(
+        flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(5), &mut out).unwrap_err(),
+        daily_full(3)
+    );
+    // 00:00 giờ Việt Nam hôm sau: về 0.
+    let tomorrow = crate::welfare::next_reset(T);
+    assert_eq!(flips_today(&p.welfare, tomorrow), 0);
+    assert_eq!(flips_today(&p.welfare, tomorrow - 1), 3);
+    flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        tomorrow + DAY_MS / 2,
+        &mut Rng::new(6),
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(flips_today(&p.welfare, tomorrow + DAY_MS / 2), 1);
+}
+
+#[test]
+fn received_text_merges_names_like_the_client() {
+    let cat = Catalog::builtin();
+    let c = |item, qty| Card {
+        item,
+        qty,
+        locked: true,
+    };
+    assert_eq!(received_text(&cat, &[]), "");
+    assert_eq!(
+        received_text(&cat, &[c(415, 1), c(41, 1000), c(415, 2), c(41, 2000)]),
+        "Bạn nhận được: Đá cấp 5 x3, Xu khóa x3.000"
+    );
+}
+
+#[test]
+fn config_problems() {
+    let mut cat = stones();
+    cat.lucky_flip.batch = 0;
+    cat.lucky_flip.prizes.push(prize(1, 999_999, 1, 1));
+    cat.lucky_flip.prizes.push(prize(1, 415, 3, 2));
+    cat.lucky_flip.prizes.push(prize(1, 41, 1, 2_000_000));
+    let p = cat.problems();
+    assert!(
+        p.contains(&"lucky_flip: batch cần 1–10".to_string()),
+        "{p:?}"
+    );
+    assert!(
+        p.contains(&"lucky_flip: quà 999999 không có".to_string()),
+        "{p:?}"
+    );
+    assert!(
+        p.contains(&"lucky_flip: quà 415 cần 1 ≤ min ≤ max ≤ 999".to_string()),
+        "{p:?}"
+    );
+    assert!(
+        p.contains(&"lucky_flip: quà 41 cần 1 ≤ min ≤ max ≤ 1000000".to_string()),
+        "{p:?}"
+    );
+    let mut zero = stones();
+    zero.lucky_flip.prizes = vec![prize(0, 415, 1, 1)];
+    assert_eq!(zero.problems(), ["lucky_flip: tổng weight phải > 0"]);
+}

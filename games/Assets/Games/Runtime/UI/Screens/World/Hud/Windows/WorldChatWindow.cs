@@ -55,6 +55,14 @@ namespace Games.UI.Screens
                     Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
                         TextAnchor.UpperLeft, ChatSpec.LineX, y, w - ChatSpec.LineInset, ChatSpec.LineH);
                     float hgt = WrapHeight(t, ChatSpec.LineX, y, w - ChatSpec.LineInset);
+                    if (k == HudState.ChatPrivate && line.PeerId != 0)
+                    {
+                        // "Chọn một tin riêng để trả lời": chạm tin thì mở hộp "Chat với X" (cách game gốc chọn tin: chưa đo).
+                        long peer = line.PeerId;
+                        string peerName = line.PeerName;
+                        t.raycastTarget = true;
+                        Hu.Click(t, () => WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
+                    }
                     y += hgt + ChatSpec.LineGap;
                     n++;
                 }

@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.UI.Screens;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    /// <summary>Cửa sổ Pháp sư: trạng thái <see cref="SmithBench"/>, menu NPC 161, <see cref="RemoteSmith"/> (captures/evidence-smith-0212).</summary>
+    public class SmithTests
+    {
+        const int Sword = 6, Hat = 7, Stone1 = 411, Stone3 = 413, Charm = 35, Transmuter = 616, Potion = 1;
+
+        static ItemDef Def(int id) => id switch
+        {
+            Sword => new ItemDef { id = id, type = 2, name = "Kiếm sắt" },
+            Hat => new ItemDef { id = id, type = 0, name = "Nón" },
+            _ => new ItemDef { id = id, type = 99, name = "Vật phẩm " + id, stack = 999 },
+        };
+
+        static SmithBench Bench(SmithMode mode) => new SmithBench(mode, Def);
+
+        static ItemStack It(int id, int qty = 1, int plus = 0) => new ItemStack { ItemId = id, Quantity = qty, Plus = plus };
+
+        [Test]
+        public void Window_labels_follow_the_menu_button()
+        {
+            Assert.AreEqual("Nâng cấp [thường]", Bench(SmithMode.Upgrade).Title);
+            Assert.AreEqual("Nâng cấp [cẩn thận]", Bench(SmithMode.Careful).Title);
+            Assert.AreEqual("Luyện đá [Xu khóa]", Bench(SmithMode.FuseLock).Title);
+            Assert.AreEqual("Kết hợp", Bench(SmithMode.FuseXu).StartLabel);
+            Assert.AreEqual("Bắt đầu", Bench(SmithMode.Split).StartLabel);
+            Assert.AreEqual(SmithSpec.UpgradeSlots, Bench(SmithMode.Upgrade).GridSize);
+            Assert.AreEqual(SmithSpec.FuseSlots, Bench(SmithMode.FuseLock).GridSize);
+            Assert.AreEqual(0, Bench(SmithMode.Split).GridSize);
+            Assert.IsFalse(Bench(SmithMode.Split).HasRightSlot);
+            Assert.IsFalse(Bench(SmithMode.FuseXu).HasRightSlot);
+            Assert.IsTrue(Bench(SmithMode.Transmute).HasRightSlot);
+            Assert.AreEqual(Bench(SmithMode.Upgrade).Prompt, Bench(SmithMode.Upgrade).Text);
+            Assert.AreEqual("Đang nâng cấp [thường]...", Bench(SmithMode.Upgrade).BusyText);
+        }
+
+        [Test]
+        public void Upgrade_puts_gear_left_stones_and_one_charm_in_the_grid()
+        {
+            SmithBench b = Bench(SmithMode.Careful);
+            ItemStack sword = It(Sword, 1, 2), stones = It(Stone3, 5), charms = It(Charm, 3);
+            Assert.IsNull(b.Put(7, sword, 1));
+            Assert.AreEqual(7, b.Main.Slot);
+            Assert.IsNull(b.Shown(7, sword), "món đã đặt biến khỏi túi");
+            Assert.AreEqual(SmithSpec.ItemChanged, b.Put(7, sword, 1), "không đặt một món hai lần");
+
+            Assert.IsTrue(b.CanPickMany(12, stones));
+            Assert.AreEqual(5, b.MaxMore(12, stones));
+            Assert.IsNull(b.Put(12, stones, 3));
+            Assert.AreEqual(3, b.GridUnits);
+            Assert.AreEqual(2, b.Shown(12, stones).Quantity, "đá trừ từng viên");
+            Assert.AreEqual(5, stones.Quantity, "túi không đổi");
+            Assert.IsNull(b.Put(12, stones, 1));
+            Assert.AreEqual(1, b.Shown(12, stones).Quantity);
+            Assert.IsFalse(b.CanPickMany(12, stones), "còn 1 viên: không có Chọn nhiều");
+
+            Assert.IsNull(b.Put(20, charms, 1));
+            Assert.IsNull(b.Put(21, It(Charm + 1, 2), 1));
+            Assert.AreEqual(1, b.Grid.FindAll(p => p.Role == SmithRole.Charm).Count, "bùa mới thay bùa cũ");
+            Assert.AreEqual(SmithBench.NotSuitable, b.Put(30, It(Potion, 1), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, b.Put(31, It(Transmuter), 1));
+
+            SmithRequest q = b.Request(false);
+            Assert.AreEqual(SmithJob.Upgrade, q.Job);
+            Assert.IsTrue(q.Careful);
+            Assert.IsFalse(q.Start);
+            Assert.AreEqual(7, q.Item);
+            Assert.AreEqual(21, q.Charm);
+            CollectionAssert.AreEqual(new[] { (12, 4) }, q.Stones, "đá cùng ô gộp lại");
+        }
+
+        [Test]
+        public void Upgrade_grid_holds_at_most_18_stones()
+        {
+            SmithBench b = Bench(SmithMode.Upgrade);
+            ItemStack many = It(Stone1, 30);
+            Assert.AreEqual(18, b.MaxMore(3, many));
+            Assert.IsNull(b.Put(3, many, 18));
+            Assert.AreEqual(0, b.MaxMore(3, many));
+            Assert.IsNotNull(b.Put(3, many, 1));
+            Assert.AreEqual(18, b.GridUnits);
+        }
+
+        [Test]
+        public void Transmute_split_and_fuse_rules()
+        {
+            SmithBench t = Bench(SmithMode.Transmute);
+            Assert.IsNull(t.Put(1, It(Sword, 1, 9), 1));
+            Assert.IsNull(t.Put(2, It(Sword, 1, 0), 1));
+            Assert.AreEqual(1, t.Main.Slot);
+            Assert.AreEqual(2, t.Target.Slot);
+            Assert.AreSame(t.Target.Item, t.RightItem);
+            Assert.AreEqual(SmithBench.TransmuteNeed, t.Put(3, It(Stone1, 2), 1));
+            Assert.IsNull(t.Put(4, It(Transmuter), 1));
+            SmithRequest q = t.Request(true);
+            Assert.AreEqual(SmithJob.Transmute, q.Job);
+            Assert.AreEqual((1, 2, 4), (q.Item, q.Target, q.Transmuter));
+
+            SmithBench s = Bench(SmithMode.Split);
+            Assert.AreEqual(SmithSpec.Window.SplitPrompt, s.Put(1, It(Hat), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, s.Put(2, It(Stone1, 2), 1));
+            Assert.IsNull(s.Put(3, It(Hat, 1, 4), 1));
+            Assert.AreEqual(SmithJob.Split, s.Request(false).Job);
+            Assert.AreEqual(3, s.Request(false).Item);
+
+            SmithBench f = Bench(SmithMode.FuseXu);
+            Assert.AreEqual(SmithBench.NotSuitable, f.Put(1, It(Sword), 1));
+            Assert.IsFalse(f.StartLit);
+            Assert.AreEqual("", f.StartCheck());
+            Assert.IsNull(f.Put(5, It(Stone1, 30), 24));
+            Assert.AreEqual(SmithSpec.Window.FusePrompt, f.Put(6, It(Stone1, 3), 1));
+            Assert.IsTrue(f.StartLit, "Luyện đá: nút sáng khi lưới có đá");
+            Assert.AreEqual(SmithSpec.NotEnough, f.StartCheck(), "chưa có báo giá sẵn sàng");
+            SmithRequest fq = f.Request(true);
+            Assert.IsTrue(fq.XuMode);
+            CollectionAssert.AreEqual(new[] { (5, 24) }, fq.Stones);
+        }
+
+        [Test]
+        public void Start_needs_left_item_and_a_ready_quote()
+        {
+            SmithBench b = Bench(SmithMode.Upgrade);
+            Assert.AreEqual("", b.StartCheck(), "không có món ô trái: nút không làm gì");
+            b.Put(7, It(Sword, 1, 2), 1);
+            Assert.IsFalse(b.StartLit);
+            Assert.AreEqual(SmithSpec.NotEnough, b.StartCheck());
+            b.Quote(new SmithQuote { Ready = true, Text = "Tỉ lệ thành công: 80%" });
+            Assert.IsTrue(b.StartLit);
+            Assert.IsNull(b.StartCheck());
+            Assert.AreEqual("Tỉ lệ thành công: 80%", b.Text);
+            b.TakeOut(b.Main);
+            Assert.IsTrue(b.Empty);
+            b.ShowPrompt();
+            Assert.IsFalse(b.Ready);
+            Assert.AreEqual(b.Prompt, b.Text);
+        }
+
+        [Test]
+        public void Upgrade_result_replaces_left_item_and_flashes_when_plus_rises()
+        {
+            SmithBench b = Bench(SmithMode.Upgrade);
+            b.Put(7, It(Sword, 1, 2), 1);
+            b.Put(12, It(Stone3, 3), 3);
+            b.Quote(new SmithQuote { Ready = true });
+            b.Previewed(new SmithPreview { Slot = 7, Plus = 3, Quality = 1, Lines = { new SmithStatLine(4, "Tấn công", 25, 12) } });
+            Assert.AreEqual(3, b.RightItem.Plus);
+            Assert.AreEqual(37, b.RightItem.Stats[0].Value);
+            b.Previewed(new SmithPreview { Slot = 8, Plus = 9 });
+            Assert.AreEqual(3, b.RightItem.Plus, "xem trước của ô khác bỏ qua");
+
+            b.Result(new SmithResult
+            {
+                Job = SmithJob.Upgrade, Success = true,
+                Items = { new ItemRow { Slot = 7, ItemId = Sword, Plus = 3 } },
+            }, null);
+            Assert.AreEqual(SmithSpec.UpgradeOk, b.Text);
+            Assert.AreEqual(3, b.Main.Item.Plus);
+            Assert.AreEqual((2, 3), b.MainFlash);
+            Assert.IsFalse(b.Ready);
+            Assert.AreEqual(0, b.Grid.Count, "đá đã dùng");
+            Assert.IsNull(b.RightItem);
+            Assert.IsTrue(b.WantsPreviewAfterResult);
+            b.QuietNextQuote();
+            b.Quote(new SmithQuote { Ready = true, Text = "khác" });
+            Assert.AreEqual(SmithSpec.UpgradeOk, b.Text, "lần hỏi lấy xem trước giữ chữ kết quả");
+            b.ClearFlash();
+            Assert.AreEqual((-1, -1), b.MainFlash);
+        }
+
+        [Test]
+        public void Fuse_result_lists_received_items_and_turns_start_off()
+        {
+            SmithBench f = Bench(SmithMode.FuseLock);
+            f.Put(5, It(Stone1, 4), 4);
+            f.Quote(new SmithQuote { Ready = true });
+            f.Result(new SmithResult
+            {
+                Job = SmithJob.Fuse, Success = true,
+                Items = { new ItemRow { Slot = 9, ItemId = Stone1 + 1, Quantity = 1, Locked = true } },
+            }, null);
+            Assert.AreEqual(SmithSpec.FuseOk, f.Text);
+            Assert.AreEqual(1, f.Grid.Count);
+            Assert.AreEqual(SmithRole.Received, f.Grid[0].Role);
+            Assert.IsFalse(f.StartLit, "món nhận được đã về túi");
+            Assert.IsTrue(f.Empty);
+            Assert.IsNull(f.Put(5, It(Stone1, 4), 2));
+            Assert.AreEqual(2, f.Grid.Count, "đặt món mới thì bỏ món nhận được");
+        }
+
+        [Test]
+        public void Quantity_box_parses_like_the_game()
+        {
+            Assert.AreEqual(5, SmithBench.ParseQuantity("5", 10));
+            Assert.AreEqual(10, SmithBench.ParseQuantity(" 99 ", 10));
+            Assert.AreEqual(0, SmithBench.ParseQuantity("abc", 10));
+            Assert.AreEqual(0, SmithBench.ParseQuantity("-3", 10));
+            Assert.AreEqual(0, SmithBench.ParseQuantity("", 10));
+        }
+
+        [Test]
+        public void Result_text_colours()
+        {
+            Assert.AreEqual("<color=#228B22>Nâng cấp thành công</color>", HudWindows.SmithRich(SmithSpec.UpgradeOk));
+            Assert.AreEqual("<color=#FF0000>Kết hợp thất bại</color>", HudWindows.SmithRich(SmithSpec.FuseFail));
+            Assert.AreEqual("Tỉ lệ |x| 5", HudWindows.SmithRich("Tỉ lệ |x| 5"));
+        }
+
+        [Test]
+        public void Npc_menu_leaves_open_windows()
+        {
+            Assert.AreEqual(SmithMode.Upgrade, SmithMenu.ModeOf("Nâng cấp [Thường]"));
+            Assert.AreEqual(SmithMode.Careful, SmithMenu.ModeOf("Nâng cấp [Cẩn thận]"));
+            Assert.AreEqual(SmithMode.Transmute, SmithMenu.ModeOf("Chuyển hoá trang bị"));
+            Assert.AreEqual(SmithMode.FuseLock, SmithMenu.ModeOf("Luyện đá [Xu khóa]"));
+            Assert.AreEqual(SmithMode.FuseXu, SmithMenu.ModeOf("Luyện đá [Xu]"));
+            Assert.AreEqual(SmithMode.Split, SmithMenu.ModeOf("Tách đá"));
+            Assert.IsNull(SmithMenu.ModeOf("Nâng cấp"));
+            Assert.IsNull(SmithMenu.ModeOf("Chế tạo cánh"));
+            Assert.AreEqual(3, SmithMenu.Root.Count);
+            IReadOnlyList<NpcRow> up = SmithMenu.Sub(SmithMenu.Root[0].Id);
+            Assert.AreEqual(3, up.Count);
+            Assert.AreEqual(SmithMode.Careful, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[1].Id)));
+            Assert.IsNull(SmithMenu.Sub(SmithMenu.Root[2].Id));
+            Assert.AreEqual("", SmithMenu.LabelOf(null, 1));
+        }
+
+        [Test]
+        public void Remote_smith_sends_and_routes_replies()
+        {
+            var router = new PacketRouter();
+            var sent = new List<(int op, byte[] body)>();
+            var smith = new RemoteSmith(router, (op, body) => { sent.Add((op, body)); return true; });
+            SmithQuote quote = null;
+            SmithResult result = null;
+            SmithPreview preview = null;
+            string refused = null;
+            smith.Quoted += q => quote = q;
+            smith.Finished += r => result = r;
+            smith.Previewed += p => preview = p;
+            smith.Refused += t => refused = t;
+
+            byte[] notice = new PacketWriter().Str("Không đủ Xu").ToArray();
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, notice));
+            Assert.IsNull(refused, "Notice khi không chờ Pháp sư: không phải lời từ chối");
+
+            Assert.IsTrue(smith.Send(new SmithRequest { Job = SmithJob.Split, Item = 4 }));
+            Assert.AreEqual(Opcodes.C2S.SmithSplit, sent[0].op);
+            CollectionAssert.AreEqual(new byte[] { 0, 4 }, sent[0].body);
+            Assert.AreEqual(1, smith.Pending);
+            router.Dispatch(new Frame(Opcodes.S2C.SmithQuote, SmithMessages.Quote(new SmithQuote { Job = SmithJob.Split, Ready = true, Text = "ok" })));
+            Assert.AreEqual("ok", quote.Text);
+            Assert.AreEqual(0, smith.Pending);
+
+            smith.Send(new SmithRequest { Job = SmithJob.Fuse, Start = true, Stones = { (1, 2) } });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, notice));
+            Assert.AreEqual("Không đủ Xu", refused);
+
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.SmithResult, SmithMessages.Result(new SmithResult { Job = SmithJob.Upgrade, Success = true, Text = "x" })));
+            router.Dispatch(new Frame(Opcodes.S2C.UpgradePreview, SmithMessages.Preview(new SmithPreview { Slot = 1, Plus = 5 })));
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual(5, preview.Plus);
+            smith.Send(new SmithRequest { Job = SmithJob.Split, Item = 4 });
+            smith.Reset();
+            Assert.AreEqual(0, smith.Pending);
+        }
+    }
+}

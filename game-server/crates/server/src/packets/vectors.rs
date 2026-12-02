@@ -13,24 +13,51 @@ use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
     skills_body,
 };
+use super::friends::client as friends_client;
+use super::friends::{friends_body, whisper_body};
+use super::gear::detail_body;
 use super::giftcode::client as gift_client;
 use super::giftcode::result_body as gift_result_body;
 use super::ground::client as ground_client;
 use super::ground::{items_body, remove_body};
+use super::lucky::client as lucky_client;
+use super::lucky::{refused_body as lucky_refused_body, result_body as lucky_result_body};
+use super::mail::client as mail_client;
+use super::mail::{
+    content_body, list_body, new_body, result_body as mail_result_body, unread_body,
+};
+use super::mailsend::client as mailsend_client;
+use super::mailsend::{result_body as send_result_body, sent_list_body};
 use super::map::client as map;
 use super::map::{map_body, position_body};
+use super::market::client as market_client;
+use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
+use super::open::client as open_client;
+use super::open::{fees_body as open_fees_body, result_body as open_result_body};
 use super::players::client as players_client;
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
 use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
+use super::smith::client as smith_client;
+use super::smith::shop_body;
+use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
 use super::zones::client as zones_client;
 use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
 use crate::presence::PlayerInfo;
 use game_core::chat::Channel;
+use game_core::friends::Friend;
+use game_core::gear::{Detail, Line, Stat};
 use game_core::ground::{Ground, GroundItem, GroundRules};
+use game_core::items::Grant;
 use game_core::items::Look;
+use game_core::mail::send::Sent;
+use game_core::mail::{Mail, MailItem};
+use game_core::market::{Listing, Page, MINE};
+use game_core::open::{OpenDef, Opened};
+use game_core::smith::{Done, Job, Quote};
+use game_core::wallet::Currency;
 
 /// Giá trị mẫu; bên C# dùng đúng các giá trị này (`NetVectorTests`).
 const USER: &str = "tester01";
@@ -129,7 +156,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         birth_date: BIRTH.into(),
         email: EMAIL.into(),
     };
-    vec![
+    let mut v = vec![
         // Bắt tay, Ping, đóng kết nối (bước 0).
         ("c2s", "Hello", c2s::HELLO, auth::hello()),
         ("s2c", "Welcome", s2c::WELCOME, welcome_body()),
@@ -406,7 +433,515 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::GIFT_CODE_RESULT,
             gift_result_body(false, "Mã không tồn tại"),
         ),
+        // Pháp sư (bước 6, docs/rules/smith.md): hỏi giá / bắt đầu, báo giá, kết quả, chỉ số cấp sau.
+        (
+            "c2s",
+            "SmithUpgrade",
+            c2s::SMITH_UPGRADE,
+            smith_client::smith_upgrade(false, true, 7, Some(9), &[(12, 2), (15, 1)]),
+        ),
+        (
+            "c2s",
+            "SmithUpgrade(start)",
+            c2s::SMITH_UPGRADE,
+            smith_client::smith_upgrade(true, false, 7, None, &[(12, 3)]),
+        ),
+        (
+            "c2s",
+            "SmithFuse",
+            c2s::SMITH_FUSE,
+            smith_client::smith_fuse(true, true, &[(20, 4), (21, 1)]),
+        ),
+        (
+            "c2s",
+            "SmithSplit",
+            c2s::SMITH_SPLIT,
+            smith_client::smith_split(false, 7),
+        ),
+        (
+            "c2s",
+            "SmithTransmute",
+            c2s::SMITH_TRANSMUTE,
+            smith_client::smith_transmute(true, 7, 8, 26),
+        ),
+        (
+            "s2c",
+            "SmithQuote",
+            s2c::SMITH_QUOTE,
+            quote_body(&cat, Job::Upgrade, &smith_quote()),
+        ),
+        (
+            "s2c",
+            "SmithQuote(fuse)",
+            s2c::SMITH_QUOTE,
+            quote_body(
+                &cat,
+                Job::Fuse,
+                &Quote {
+                    ready: true,
+                    text: "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%".into(),
+                    rate: 100,
+                    fee: 7,
+                    fee_currency: Currency::XuKhoa,
+                    luong: 0,
+                    preview: vec![Grant {
+                        locked: true,
+                        ..Grant::new(413, 1)
+                    }],
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "SmithResult",
+            s2c::SMITH_RESULT,
+            smith_result_body(
+                &cat,
+                Job::Upgrade,
+                &Done {
+                    success: true,
+                    text: "Nâng cấp thành công! Kiếm sắt +3".into(),
+                    items: vec![BagItem {
+                        slot: 7,
+                        item_id: 6,
+                        qty: 1,
+                        durability: 40,
+                        locked: true,
+                        plus: 3,
+                        element: 1,
+                        quality: 2,
+                        roll: 0,
+                    }],
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "SmithResult(fail)",
+            s2c::SMITH_RESULT,
+            smith_result_body(
+                &cat,
+                Job::Fuse,
+                &Done {
+                    success: false,
+                    text: "Luyện đá thất bại! Mất 1 viên đá, còn lại 1 Đá cấp 5".into(),
+                    items: vec![BagItem {
+                        slot: 20,
+                        item_id: 415,
+                        qty: 3,
+                        locked: true,
+                        ..Default::default()
+                    }],
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "UpgradePreview",
+            s2c::UPGRADE_PREVIEW,
+            detail_body(
+                &cat,
+                &Detail {
+                    place: 1,
+                    slot: 7,
+                    item_id: 6,
+                    quality: 2,
+                    plus: 4,
+                    element: 1,
+                    tier: 21,
+                    lines: vec![
+                        Line {
+                            stat: Stat::Attack,
+                            base: 25,
+                            plus: 12,
+                        },
+                        Line {
+                            stat: Stat::Crit,
+                            base: 2,
+                            plus: 1,
+                        },
+                    ],
+                },
+            ),
+        ),
+        (
+            "c2s",
+            "LuckyFlip",
+            c2s::LUCKY_FLIP,
+            lucky_client::lucky_flip(0, 4),
+        ),
+        (
+            "s2c",
+            "LuckyResult",
+            s2c::LUCKY_RESULT,
+            lucky_result_body(&cat, &lucky_sample()),
+        ),
+        (
+            "s2c",
+            "LuckyResult(refused)",
+            s2c::LUCKY_RESULT,
+            lucky_refused_body(1, 8, "Cần ít nhất 10 Vé may mắn để lật x10"),
+        ),
+        ("c2s", "FriendList", c2s::FRIEND_LIST, Vec::new()),
+        (
+            "c2s",
+            "FriendAdd",
+            c2s::FRIEND_ADD,
+            friends_client::friend_id(other.id),
+        ),
+        (
+            "c2s",
+            "FriendRemove",
+            c2s::FRIEND_REMOVE,
+            friends_client::friend_id(other.id),
+        ),
+        (
+            "c2s",
+            "Whisper",
+            c2s::WHISPER,
+            friends_client::whisper(other.id, CHAT_TEXT),
+        ),
+        (
+            "s2c",
+            "Friends",
+            s2c::FRIENDS,
+            friends_body(
+                &[
+                    Friend {
+                        id: other.id,
+                        name: CHAR_NAME.into(),
+                        level: 12,
+                    },
+                    Friend {
+                        id: 1002,
+                        name: "Tiểu Long".into(),
+                        level: 7,
+                    },
+                ],
+                |id| id == other.id,
+            ),
+        ),
+        (
+            "s2c",
+            "Friends(empty)",
+            s2c::FRIENDS,
+            friends_body(&[], |_| false),
+        ),
+        (
+            "s2c",
+            "Whisper",
+            s2c::WHISPER,
+            whisper_body(1002, "Tiểu Long", other.id, CHAR_NAME, CHAT_TEXT).to_vec(),
+        ),
+        ("c2s", "OpenItem", c2s::OPEN_ITEM, open_client::open_item(5)),
+        ("c2s", "OpenFees", c2s::OPEN_FEES, Vec::new()),
+        (
+            "s2c",
+            "OpenFees",
+            s2c::OPEN_FEES,
+            open_fees_body(&open_cat()),
+        ),
+        (
+            "s2c",
+            "OpenResult",
+            s2c::OPEN_RESULT,
+            open_result_body(&Opened {
+                item: 10003,
+                gift: 41,
+                qty: 326,
+                fee: 500,
+                currency: Currency::XuKhoa,
+            }),
+        ),
+        (
+            "s2c",
+            "OpenResult(item)",
+            s2c::OPEN_RESULT,
+            open_result_body(&Opened {
+                item: 5,
+                gift: 10002,
+                qty: 1,
+                fee: 5000,
+                currency: Currency::Xu,
+            }),
+        ),
+        (
+            "c2s",
+            "OpenShop",
+            c2s::OPEN_SHOP,
+            smith_client::open_shop(4),
+        ),
+        ("c2s", "Buy", c2s::BUY, smith_client::buy(4, 65535, 2, 3)),
+        ("c2s", "Sell", c2s::SELL, character_client::sell(4, 1, 2)),
+        ("s2c", "Shop", s2c::SHOP, shop_body(&cat, 4)),
+    ];
+    v.extend(mail_market_vectors(&cat));
+    v
+}
+
+/// Giờ mẫu (ms Unix) của thư và Chợ trời: byte không phụ thuộc đồng hồ.
+const MAIL_NOW: u64 = 1_764_000_100_000;
+
+fn mail_items() -> Vec<MailItem> {
+    vec![
+        MailItem {
+            item_id: 1,
+            qty: 5,
+            locked: true,
+            ..Default::default()
+        },
+        MailItem {
+            item_id: 3,
+            qty: 1,
+            durability: 55,
+            plus: 2,
+            element: 1,
+            quality: 1,
+            ..Default::default()
+        },
     ]
+}
+
+fn sample_mail() -> Mail {
+    Mail {
+        id: 6280,
+        title: "Quà tham gia Bạch Hổ".into(),
+        body: "Cảm ơn bạn đã tham gia.".into(),
+        sender: "Hệ Thống".into(),
+        sent_at: 1_764_000_000_000,
+        expires_at: None,
+        read: false,
+        claimed: false,
+        xu: 0,
+        xu_khoa: 5_000,
+        luong: 0,
+        items: mail_items(),
+    }
+}
+
+/// Hòm thư (gói 80–87) và Chợ trời (90–95), bước 6 của client.
+fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    let mail = sample_mail();
+    let old = Mail {
+        id: 6273,
+        title: "Bảo trì".into(),
+        body: String::new(),
+        read: true,
+        claimed: true,
+        expires_at: Some(1_000),
+        xu_khoa: 0,
+        items: Vec::new(),
+        ..sample_mail()
+    };
+    let sent = Sent {
+        id: 6290,
+        to: CHAR_NAME.into(),
+        title: "Gửi đá".into(),
+        body: "Tặng bạn".into(),
+        sent_at: 1_764_000_050_000,
+        claimed: true,
+        items: mail_items(),
+    };
+    let listing = Listing {
+        id: 501,
+        seller_id: 1001,
+        seller: CHAR_NAME.into(),
+        category: 0,
+        item: mail_items()[1],
+        price: 240_000,
+        listed_at: 1_764_000_000_000,
+        expires_at: 1_764_086_400_000,
+    };
+    let page = Page {
+        category: 0,
+        pages: 9,
+        page: 2,
+        rows: vec![listing],
+    };
+    let mine = Page {
+        category: MINE,
+        pages: 1,
+        page: 1,
+        rows: Vec::new(),
+    };
+    vec![
+        ("c2s", "MailList", c2s::MAIL_LIST, Vec::new()),
+        (
+            "c2s",
+            "MailOpen",
+            c2s::MAIL_OPEN,
+            mail_client::mail_id(6280),
+        ),
+        (
+            "c2s",
+            "MailClaim",
+            c2s::MAIL_CLAIM,
+            mail_client::mail_id(6280),
+        ),
+        ("c2s", "MailClaimAll", c2s::MAIL_CLAIM_ALL, Vec::new()),
+        (
+            "c2s",
+            "MailDelete",
+            c2s::MAIL_DELETE,
+            mail_client::mail_id(6273),
+        ),
+        ("c2s", "MailDeleteSpent", c2s::MAIL_DELETE_SPENT, Vec::new()),
+        (
+            "c2s",
+            "MailSend",
+            c2s::MAIL_SEND,
+            mailsend_client::mail_send(CHAR_NAME, "Gửi đá", "Tặng bạn", &[(4, 5), (7, 1)]),
+        ),
+        ("c2s", "MailSentList", c2s::MAIL_SENT_LIST, Vec::new()),
+        (
+            "s2c",
+            "MailList",
+            s2c::MAIL_LIST,
+            list_body(&[mail.clone(), old.clone()], MAIL_NOW),
+        ),
+        (
+            "s2c",
+            "MailContent",
+            s2c::MAIL_CONTENT,
+            content_body(cat, &mail, MAIL_NOW),
+        ),
+        (
+            "s2c",
+            "MailClaimed",
+            s2c::MAIL_CLAIMED,
+            mail_result_body(6280, true),
+        ),
+        ("s2c", "MailNew", s2c::MAIL_NEW, new_body(&mail, MAIL_NOW)),
+        (
+            "s2c",
+            "MailDeleted(no)",
+            s2c::MAIL_DELETED,
+            mail_result_body(6280, false),
+        ),
+        ("s2c", "MailUnread", s2c::MAIL_UNREAD, unread_body(true)),
+        (
+            "s2c",
+            "MailSendResult",
+            s2c::MAIL_SEND_RESULT,
+            send_result_body(true, "Đã gửi thư cho Kiếm Khách"),
+        ),
+        (
+            "s2c",
+            "MailSendResult(error)",
+            s2c::MAIL_SEND_RESULT,
+            send_result_body(false, "Không đủ Xu để thực hiện"),
+        ),
+        (
+            "s2c",
+            "MailSentList",
+            s2c::MAIL_SENT_LIST,
+            sent_list_body(cat, &[sent]),
+        ),
+        ("c2s", "MarketOpen", c2s::MARKET_OPEN, Vec::new()),
+        (
+            "c2s",
+            "MarketPage",
+            c2s::MARKET_PAGE,
+            market_client::market_page_of(0, 2),
+        ),
+        (
+            "c2s",
+            "MarketSell",
+            c2s::MARKET_SELL,
+            market_client::market_sell(4, 3, 240_000),
+        ),
+        (
+            "c2s",
+            "MarketBuy",
+            c2s::MARKET_BUY,
+            market_client::listing_id(501),
+        ),
+        (
+            "c2s",
+            "MarketCancel",
+            c2s::MARKET_CANCEL,
+            market_client::listing_id(501),
+        ),
+        (
+            "c2s",
+            "MarketExtend",
+            c2s::MARKET_EXTEND,
+            market_client::listing_id(501),
+        ),
+        (
+            "s2c",
+            "MarketInfo",
+            s2c::MARKET_INFO,
+            market_info_body(&[169, 102, 9, 50, 9, 77, 139, 16, 23]),
+        ),
+        ("s2c", "MarketPage", s2c::MARKET_PAGE, page_body(cat, &page)),
+        (
+            "s2c",
+            "MarketPage(mine)",
+            s2c::MARKET_PAGE,
+            page_body(cat, &mine),
+        ),
+        (
+            "s2c",
+            "MarketListed",
+            s2c::MARKET_LISTED,
+            listed_body(501, 4, 3),
+        ),
+        ("s2c", "MarketBought", s2c::MARKET_BOUGHT, id_body(501)),
+        (
+            "s2c",
+            "MarketCancelled",
+            s2c::MARKET_CANCELLED,
+            id_body(501),
+        ),
+    ]
+}
+
+/// Bảng phí mẫu (như `docs/rules/open.md`): Trứng Gà 500 Xu khóa, Trứng Thần Ưng 5.000 Xu.
+fn open_cat() -> Catalog {
+    let fee = |item, fee, currency| OpenDef {
+        item,
+        fee,
+        currency,
+        gifts: Vec::new(),
+    };
+    let mut cat = Catalog::sample();
+    cat.opens = vec![fee(10003, 500, 1), fee(5, 5000, 0)];
+    cat
+}
+
+/// Một lần Chọn ô 4: lưới 9 thẻ (Bình máu nhỏ, Bình nội lực nhỏ, Xu khóa), nhận thẻ ô 4.
+fn lucky_sample() -> game_core::lucky::Flipped {
+    use game_core::lucky::{Card, Flipped};
+    let card = |item, qty, locked| Card { item, qty, locked };
+    let board: Vec<Card> = (0..9u32)
+        .map(|i| match i % 3 {
+            0 => card(1, 2 + i, true),
+            1 => card(2, 1, false),
+            _ => card(41, 1500, true),
+        })
+        .collect();
+    Flipped {
+        mode: 0,
+        cell: 4,
+        rewards: vec![board[4]],
+        board,
+        text: "Bạn nhận được: Bình nội lực nhỏ x1".into(),
+    }
+}
+
+/// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).
+fn smith_quote() -> Quote {
+    Quote {
+        ready: true,
+        text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Lượng\nTỉ lệ thành công: 96%"
+            .into(),
+        rate: 96,
+        fee: 83,
+        fee_currency: Currency::XuKhoa,
+        luong: 5,
+        preview: Vec::new(),
+    }
 }
 
 const CHAT_TEXT: &str = "Chào cả nhà";

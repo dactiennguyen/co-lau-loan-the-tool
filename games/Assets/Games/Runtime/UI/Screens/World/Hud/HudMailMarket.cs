@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Items;
+using Games.Core.World;
+
+namespace Games.UI.Screens
+{
+    /// <summary>
+    /// Việc của cửa sổ Hòm thư. Trả câu cần báo người chơi (toast), "" hay null khi không có gì. Online
+    /// (<c>RemoteMailMarket</c>): gửi gói rồi trả "" (kết quả về bằng gói server, cửa sổ tự vẽ lại; lỗi bằng Notice). Offline
+    /// (<see cref="OfflineMailMarket"/>): đổi ngay <see cref="HudState"/>.
+    /// </summary>
+    public interface IHudMail
+    {
+        /// <summary>Người chơi mở cửa sổ ở tab Danh sách thư (Online: xin MailList).</summary>
+        void ListOpened(HudState s);
+        /// <summary>Chọn một thư (Online: MailOpen, nội dung tới sau).</summary>
+        string Open(HudState s, HudState.Mail m);
+        string Claim(HudState s, HudState.Mail m);
+        string ClaimAll(HudState s);
+        /// <summary>Xoá một thư không còn quà (cửa sổ đã hỏi lại).</summary>
+        string Delete(HudState s, HudState.Mail m);
+        /// <summary>Xóa hết: chỉ thư không còn gì để nhận, không bao giờ xoá thư còn quà.</summary>
+        string DeleteSpent(HudState s);
+        /// <summary>Người chơi mở tab Thư đã gửi (Online: xin MailSentList).</summary>
+        void SentOpened(HudState s);
+        /// <summary>Gửi thư kèm món (ô túi, số lượng); cửa sổ đã kiểm tra trên máy và hỏi lại.</summary>
+        string Send(HudState s, string to, string title, string body, IReadOnlyList<(int slot, int quantity)> items);
+    }
+
+    /// <summary>Việc của cửa sổ Chợ trời; cùng quy ước trả lời như <see cref="IHudMail"/>.</summary>
+    public interface IHudMarket
+    {
+        /// <summary>Người chơi mở cửa sổ (<paramref name="first"/>) hay đổi sang tab <paramref name="tab"/> (0 Mua, 1 Bán, 2 Đang bán).</summary>
+        void Opened(HudState s, int tab, bool first);
+        /// <summary>Trang <paramref name="page"/> (từ 1) của mục thứ <paramref name="category"/> (chỉ số trong <see cref="HudState.MarketCategories"/>).</summary>
+        string Page(HudState s, int category, int page);
+        /// <summary>Trang của tab Đang bán.</summary>
+        string SellingPage(HudState s, int page);
+        string Sell(HudState s, int slot, int quantity, long price);
+        string Buy(HudState s, HudState.MarketItem it);
+        /// <summary>Thu hồi món đang bán về túi.</summary>
+        string Cancel(HudState s, HudState.MarketItem it);
+        string Extend(HudState s, HudState.MarketItem it);
+    }
+
+    /// <summary>
+    /// Hòm thư và Chợ trời của chế độ Offline: chạy trên dữ liệu giả trong <see cref="HudState"/>. Nhận quà và rao bán đi qua
+    /// nguồn giả (<see cref="WorldData.Source"/>, Games.Dev) như trước; các việc khác đổi danh sách ngay trên máy.
+    /// </summary>
+    public sealed class OfflineMailMarket : IHudMail, IHudMarket
+    {
+        public static readonly OfflineMailMarket Instance = new OfflineMailMarket();
+
+        public void ListOpened(HudState s) { }
+
+        public string Open(HudState s, HudState.Mail m)
+        {
+            if (m != null) m.Read = true;
+            s.MailDot = s.Mails.Exists(x => !x.Read);
+            return null;
+        }
+
+        public string Claim(HudState s, HudState.Mail m)
+        {
+            if (m == null || !m.Claimable) return null;
+            string msg = WorldData.Source?.ClaimMail(s, m);
+            s.MailDot = s.Mails.Exists(x => !x.Read);
+            return msg;
+        }
+
+        public string ClaimAll(HudState s)
+        {
+            int n = 0;
+            string last = null;
+            foreach (HudState.Mail m in new List<HudState.Mail>(s.Mails))
+            {
+                if (!m.Claimable) continue;
+                last = WorldData.Source?.ClaimMail(s, m);
+                if (m.Claimed) n++;
+            }
+            return n > 0 ? $"Đã nhận quà của {n} thư" : last ?? "Không có quà nào để nhận";
+        }
+
+        public string Delete(HudState s, HudState.Mail m)
+        {
+            if (m == null) return null;
+            if (m.Claimable) return MailMarketText.DeleteGift;
+            s.Mails.Remove(m);
+            s.MailExtras.Remove(m);
+            if (s.MailSelected == m) s.MailSelected = null;
+            s.MailDot = s.Mails.Exists(x => !x.Read);
+            return null;
+        }
+
+        public string DeleteSpent(HudState s)
+        {
+            int n = s.Mails.RemoveAll(m => !m.Claimable);
+            foreach (HudState.Mail m in new List<HudState.Mail>(s.MailExtras.Keys))
+                if (!s.Mails.Contains(m)) s.MailExtras.Remove(m);
+            if (s.MailSelected != null && !s.Mails.Contains(s.MailSelected)) s.MailSelected = null;
+            s.MailDot = s.Mails.Exists(x => !x.Read);
+            return n > 0 ? $"Đã xoá {n} thư" : "Không có thư nào để xoá (thư còn quà không bị xoá)";
+        }
+
+        public void SentOpened(HudState s) { }
+
+        public string Send(HudState s, string to, string title, string body, IReadOnlyList<(int slot, int quantity)> items)
+        {
+            if (MailMarketText.CheckSend(to, title, items) is string bad) return bad;
+            if (s.Xu < MailMarketText.SendFee) return "Không đủ Xu để thực hiện";
+            var sent = new HudState.SentMail { To = to.Trim(), Title = title.Trim(), Body = body ?? "", Time = "Vừa xong" };
+            foreach ((int slot, int quantity) in items)
+            {
+                ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+                if (it == null || quantity < 1 || quantity > it.Quantity) return "Không đủ số lượng để gửi";
+                if (it.Locked) return MailMarketText.LockedItem;
+            }
+            foreach ((int slot, int quantity) in items)
+            {
+                ItemStack it = s.BagItems[slot];
+                ItemStack copy = it.Clone();
+                copy.Quantity = quantity;
+                sent.Items.Add(copy);
+                it.Quantity -= quantity;
+                if (it.Quantity <= 0) s.BagItems[slot] = null;
+            }
+            s.Xu -= MailMarketText.SendFee;
+            s.SentMails.Insert(0, sent);
+            s.ClearMailForm();
+            return "Đã gửi thư cho " + sent.To;
+        }
+
+        public void Opened(HudState s, int tab, bool first) { }
+
+        public string Page(HudState s, int category, int page)
+        {
+            s.MarketCategoryIndex = category;
+            s.MarketPage = Math.Max(1, Math.Min(page, Math.Max(1, s.MarketPages)));
+            return null;
+        }
+
+        public string SellingPage(HudState s, int page)
+        {
+            s.MarketSellingPage = Math.Max(1, Math.Min(page, Math.Max(1, s.MarketSellingPages)));
+            return null;
+        }
+
+        public string Sell(HudState s, int slot, int quantity, long price) => WorldData.Source?.Sell(s, slot, quantity, price);
+
+        public string Buy(HudState s, HudState.MarketItem it)
+        {
+            if (it == null || !s.MarketItems.Contains(it)) return "Vật phẩm không còn trên chợ";
+            if (s.Xu < it.Price) return "Không đủ Xu để thực hiện";
+            int free = FreeSlot(s);
+            if (free < 0) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+            s.Xu -= it.Price;
+            Put(s, free, Stack(it));
+            s.MarketItems.Remove(it);
+            return Games.Core.Net.RemoteMarket.BoughtText;
+        }
+
+        public string Cancel(HudState s, HudState.MarketItem it)
+        {
+            if (it == null || !s.MarketSelling.Contains(it)) return null;
+            int free = FreeSlot(s);
+            if (free < 0) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+            Put(s, free, Stack(it));
+            s.MarketSelling.Remove(it);
+            return "Đã nhận lại vật phẩm " + it.Name;
+        }
+
+        public string Extend(HudState s, HudState.MarketItem it)
+        {
+            if (it == null || !s.MarketSelling.Contains(it)) return null;
+            long fee = Math.Max(0, s.MarketListFee);
+            if (s.Xu < fee) return "Không đủ Xu để thực hiện";
+            s.Xu -= fee;
+            return MailMarketText.Extended;
+        }
+
+        /// <summary>Món trên chợ thành món trong túi (Bảng chi tiết, Mua, Thu hồi).</summary>
+        public static ItemStack Stack(HudState.MarketItem it) => new ItemStack
+        {
+            ItemId = it.ItemId, Quantity = Math.Max(1, it.Quantity), Plus = it.Plus, Element = it.Element, Quality = it.Quality,
+            Durability = it.Durability, MaxDurability = it.MaxDurability, Uid = it.Uuid ?? "",
+        };
+
+        static int FreeSlot(HudState s)
+        {
+            for (int i = 0; i < s.BagOpen; i++)
+                if (i >= s.BagItems.Count || s.BagItems[i] == null) return i;
+            return -1;
+        }
+
+        static void Put(HudState s, int slot, ItemStack it)
+        {
+            while (s.BagItems.Count <= slot) s.BagItems.Add(null);
+            s.BagItems[slot] = it;
+        }
+    }
+}

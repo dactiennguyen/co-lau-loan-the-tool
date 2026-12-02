@@ -36,6 +36,7 @@ pub fn label(key: &str) -> &'static str {
         tuning::SPAWNS => "Chỗ quái đứng",
         tuning::QUESTS => "Nhiệm vụ",
         tuning::GIFT_CODES => "Mã quà tặng",
+        tuning::LUCKY_FLIP => "Lật hình may mắn",
         _ => "",
     }
 }
@@ -126,7 +127,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes")),
+    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),

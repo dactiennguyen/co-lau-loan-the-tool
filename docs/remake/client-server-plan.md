@@ -26,9 +26,14 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   bền, hình đồ trên người theo server; Mặc, Cởi, Dùng, Vứt, Sửa, Xếp túi, Cộng điểm gửi gói 15, 16, 14, 41, 40, 42, 17
   (kết quả về bằng gói server, lỗi bằng Notice); cửa sổ Bản thân tự vẽ lại khi server gửi. Cây kỹ năng nối 02/12:
   Skills 24 vào tab Kỹ năng (cấp đã học, kỹ năng chưa học cấp 0), "Nâng cấp" gửi LearnSkill 21 (một gói một cấp), giữ ô
-  đang chọn khi cửa sổ vẽ lại; vector `c2s LearnSkill`, `s2c Skills`. **Còn:** cửa hàng NPC (OpenShop 18/Shop 22, Buy 19, Sell 20) vì bản làm lại chưa có giao diện;
-  Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag); Mở vật phẩm, thư, chợ báo "Chưa nối
-  máy chủ" (bước 6). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
+  đang chọn khi cửa sổ vẽ lại; vector `c2s LearnSkill`, `s2c Skills`. Cửa hàng NPC nối 02/12 (chưa thử bằng tay): cửa sổ
+  `com.g.e.sqhr` theo REA (captures/evidence-shop-0212/README.md, `HudShopSpec`, `ShopWindow`); bấm dòng cửa hàng của Lái
+  Buôn, Bà Tư Hạnh (server trả "chưa mở" cho NpcChoose) thì client gửi OpenShop 18, gói Shop 22 mở đúng cửa hàng vừa bấm
+  với tên bảng của game gốc; Mua: trang bị mua 1 cái luôn, món chồng được hỏi số lượng (`sqhz`, tối đa
+  `max(1, min(chồng, tiền ÷ giá))`), gửi Buy 19, hộp chờ 10 giây tới Notice; tiền vẽ theo HUD; Offline bán hàng giả chép
+  từ world.toml. Vector `c2s OpenShop`, `c2s Buy`, `c2s Sell`, `s2c Shop`. **Còn:** Sell 20 chỉ có gói (game gốc không có
+  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag). Mở vật phẩm,
+  thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
 - **Bước 5 phần lớn xong 02/12** (thử trong Play mode với một bot cùng khu trên server Local; test với server thật hai
@@ -51,7 +56,51 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
 - **Bước 6, mã quà tặng xong 02/12** (test với server thật: mã không có bị từ chối): `RemoteWelfare` gửi GiftCode 123,
   nhận GiftCodeResult 123; tab Giftcode theo `com.g.g.sqn` của game gốc (REA 02/12,
   [hud-windows.md](../app/hud-windows.md#giftcode-nhập-mã)). **Còn:** gói 1277 game gốc gửi sau khi nhập được (chưa rõ);
-  danh sách mã bên phải (game gốc có trang `< n / N >`, server chưa có gói); quà vào hòm thư nhưng hòm thư chưa nối.
+  danh sách mã bên phải (game gốc có trang `< n / N >`, server chưa có gói).
+- **Bước 6, Hòm thư và Chợ trời xong 02/12** (test với server thật hai nhân vật, `NetMailMarketTests`; chưa thử bằng tay trong
+  Play mode): `RemoteMail` (gói 80–87), `RemoteMarket` (90–95), `RemoteMailMarket` thay `OfflineMailMarket` của cửa sổ ở chế độ
+  Online. Hòm thư: danh sách, mở thư (nội dung, quà tiền vẽ như vật phẩm #40–#42), Nhận, Nhận hết, Xóa, **Xóa hết = MailDeleteSpent**
+  (không bao giờ xoá thư còn quà), chấm Thư theo MailUnread, toast thư mới, tab Thư đã gửi và Gửi thư (người nhận, chủ đề, nội dung,
+  6 món, phí 1.000 Xu). Chợ trời: mục, trang, Làm mới, Mua (hỏi lại), Rao bán, Đang bán, Gia hạn, Thu hồi. Vector byte đủ 29 gói
+  hai phía. **Còn:** bố cục tab Thư đã gửi, Gửi thư của game gốc chưa đo (vị trí trong `HudMailSendSpec` là của project); câu hỏi
+  trước Gia hạn và phần sau "Bạn có thư mới:" chưa đo; bảng chi tiết món ở Chợ trời chưa hiện giá, người bán, thời gian còn (game gốc
+  có); tìm theo tên, xếp theo giá (server chưa có).
+- **Bước 6, mở vật phẩm (đập trứng, mở rương) xong 02/12** (test với server thật: bỏ 2 Trứng Gà và 1.200 Xu khóa bằng
+  cổng quản trị, hỏi phí, đập, nhận OpenResult, Xu khóa và ô túi đổi đúng, Notice "Đập Trứng Gà thành công, trừ 500 Xu
+  khóa"): `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên (game gốc nhận `s2c/1272` lúc vào game), bảng phí vào
+  `HudState.OpenFees` theo mã và loại tiền của client (server 0 Xu → 1, 1 Xu khóa → 0); nút Mở giữ luồng hỏi phí của game
+  gốc (`com.mh.i.sqa`) rồi gửi OpenItem 140. Sau khi gửi, hộp chờ `UiTimedWait` như `com.g.e.sqjk(sqjp)` của
+  `com.g.l.sqa.b` (chữ "Vui lòng chờ..." kiểu `lb-while-bd-18`, quá 10 s thì toast "Máy chủ chưa phản hồi. Vui lòng thử
+  lại!"); quà hiện bằng Notice của server như `s2c/1256` (game gốc không có hộp quà riêng). REA:
+  `captures/evidence-open-0212/README.md`; mock `open-wait`. **Còn (OPEN):** gói nào của game gốc tắt hộp chờ khi đập
+  được hay bị từ chối (remake tắt khi có OpenResult hay Notice, hai câu trả lời duy nhất của server này); phí Lượng
+  (server có, game gốc không) gửi luôn không hỏi; bảng phí chưa tới mà bấm Mở thì gửi không hỏi (server vẫn trừ phí).
+- **Bước 6, bạn bè và chat riêng xong 02/12** (test với server thật hai nhân vật: danh sách, kết bạn, thêm lại, một
+  chiều, chat riêng hai phía, xoá, người nhận đã thoát; chưa thử bằng tay trong Play mode): `RemoteFriends` gửi FriendList
+  170 (mở cửa sổ Bạn bè), FriendAdd 171, FriendRemove 172, Whisper 173, nhận Friends 170, Whisper 171. Cửa sổ Bạn bè và tab
+  Riêng đi qua `IFriendHandler` (`WorldHud.FriendHandler`), không sửa thẳng `HudState`; Offline vẫn sửa trên máy. "Chat
+  với X" mở hộp "Chat với X" (ô chữ, OK, Đóng, theo PL1); tin riêng vào tab Riêng, chạm tin để trả lời. **Còn (OPEN):**
+  menu ô mục tiêu của người chơi trên bản đồ (game gốc: Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat) chưa có
+  trong bản làm lại, tạm kết bạn bằng menu Editor Games › Mạng › Kết bạn với người gần nhất; kích thước, chỗ của hộp "Chat
+  với X" và cách game gốc ghi tin riêng của mình ("Tin nhắn riêng @") chưa REA; game gốc mở cửa sổ Bạn bè trước hay chờ
+  `s2c/1196`: chưa đo (bản làm lại mở ngay rồi vẽ lại); chặn chat (`c2s/1284`), báo cáo (`1285`) server chưa có.
+
+- **Bước 6, Lật hình may mắn xong 02/12** (test với server thật: tặng 11 Vé may mắn qua API quản trị, Chọn ô 4, Lật x10, hết
+  vé bị từ chối): `RemoteLuckyFlip` gửi LuckyFlip 200 (như `c2s/1189`), nhận LuckyResult 200 (như `s2c/1189`); cửa sổ Sự kiện
+  theo `com.g.e.sqcp` (REA tĩnh 02/12, `captures/evidence-luckyflip-0212/README.md`, luật
+  [lucky.md](../../game-server/docs/rules/lucky.md)); Offline lật bằng `Games.Dev.MockLuckyFlip`. **Còn:** bảng quà, Lật x10,
+  câu báo và giới hạn ngày của server là số đặt tạm (cần đo trên game gốc); hình thẻ úp và khung chi tiết `sqcn` chưa đọc.
+- **Bước 6, Pháp sư xong 03/12** (chưa thử bằng tay trong Play mode; test với server thật: Nâng cấp [Cẩn thận] +0 → +1 và
+  Luyện đá 4 Đá cấp 1 qua `RemoteSmith`): cửa sổ Nâng cấp [Thường] / [Cẩn thận], Chuyển hoá, Tách đá (`com.g.e.sqjf`) và
+  Luyện đá (`com.g.e.sqad`) theo REA ở captures/evidence-smith-0212/README.md; client giữ cửa sổ, mỗi lần đặt / bỏ món gửi
+  lại đủ ô (c2s 110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151. Nút lá của menu NPC 161
+  mở cửa sổ ở client (server vẫn trả "chưa mở" nếu gửi). Offline: `Games.Dev.MockSmith`. **Còn:** cỡ chữ dòng tiền,
+  hộp "Chọn nhiều", ảnh tab, chữ nút tắt (OPEN trong README đó).
+- **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, điểm danh và nhận quà Phúc lợi,
+  chế tạo, Đổi lượng (LuongMenu 114/115), bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
+  vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các
+  dòng này (chưa làm). Pháp sư và Mở vật phẩm coi Notice tới lúc đang chờ là lời từ chối (server không có gói từ chối
+  riêng); Notice không liên quan (thư quà boss) tới đúng lúc đó thì hộp chờ tắt sớm.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 
@@ -73,7 +122,7 @@ Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết
 | Người chơi khác | `Dev/MockPlayers` qua `IPlayerFeed` | có |
 | HUD (chỉ số, trang bị, túi, nhiệm vụ, thư, chợ, danh hiệu, phúc lợi, xếp hạng, bạn bè…) | Offline: `Dev/MockWorldSource`; Online: `RemoteWorldSource` (chỉ số, túi, đồ mặc từ server, phần còn lại từ nguồn giả) | có: `IWorldDataSource` |
 | Trận đấu | `Dev/OfflineBattleSource` + `Dev/OfflineBattle` (tự tính sát thương, máu, nước của quái) | có: `IBattleSource` |
-| Chat thế giới, xoá bạn, đeo danh hiệu | sửa thẳng `HudState` trong cửa sổ, không qua interface | chưa |
+| Chat thế giới, xoá bạn, đeo danh hiệu | chat: `WorldHud.ChatHandler` (bước 5); bạn bè, chat riêng: `IFriendHandler` (bước 6); danh hiệu vẫn sửa thẳng `HudState` | một phần |
 | Mạng | `Games.Core.Net` (bước 0): `GameConnection`, `NetClient`, `PacketRouter`, `NetRequests` | có |
 
 Hai chỗ cần sửa trước:
@@ -139,7 +188,7 @@ quái, lời thoại NPC, danh sách NPC lấy từ server thay cho `System.Rand
 | **3. Nhân vật, túi đồ** | `RemoteWorldSource` cho phần nhân vật của HUD; cộng điểm, mặc/cởi, dùng đồ, cửa hàng, học kỹ năng | CharacterInfo 8, Bag 9, Equipment 21, Skills 24, Effects 40, Durability 41, BagSlots 42; AddPoints 17, Equip 15, Unequip 16, UseItem 14, OpenShop 18/Shop 22, Buy 19, Sell 20, LearnSkill 21, Repair 40, DropItem 41, SortBag 42 | chỉ số, túi, trang bị khớp với admin |
 | **4. Trận đấu** | `RemoteBattleSource : IBattleSource`; client chỉ hoạt cảnh | Challenge 11, BattleMove 12, BattleSkill 22, Flee 13 → BattleStart 17, BattleTurn 18, BattleSkip 19, BattleEnd 20, BattleItem 23, BattleCast 25 | đánh quái, thắng/thua, nhận EXP và đồ rơi; kết quả khớp lịch sử trận trong admin |
 | **5. Nhiều người** | `RemotePlayerFeed : IPlayerFeed`; chat thế giới qua interface (bỏ sửa thẳng `HudState`); đồ trên đất; chia khu | Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54, Chat 50/55, GroundList 100–102, PickUp 100, ZoneList 180/ZoneSwitch 181 | hai client thấy nhau đi, chat, nhặt đồ, đổi khu |
-| **6. Các hệ thống** | mỗi hệ một commit: thư, chợ, bạn bè (xoá bạn qua interface), xếp hạng, phúc lợi, mã quà, hằng ngày, boss, thợ rèn, chế tạo, mở vật phẩm, xem chi tiết đồ | 60–61, 70–72, 80–87, 90–95, 110–115, 120–123, 130–131, 140–141, 150–152, 160–161, 170–173 | từng cửa sổ hết toast "Chưa nối máy chủ" |
+| **6. Các hệ thống** | mỗi hệ một commit: thư, chợ, bạn bè (xoá bạn qua interface), xếp hạng, phúc lợi, mã quà, hằng ngày, boss, thợ rèn, chế tạo, mở vật phẩm, xem chi tiết đồ, lật hình may mắn | 60–61, 70–72, 80–87, 90–95, 110–115, 120–123, 130–131, 140–141, 150–152, 160–161, 170–173, 200 | từng cửa sổ hết toast "Chưa nối máy chủ" |
 | **7. Phát hành** | TLS cho cổng game; tự nối lại khi rớt mạng; bản production bỏ `LocalAuthService`; màn tải asset và kiểm phiên bản (Addressables, roadmap mục 13) | | người chơi ngoài Internet vào được an toàn |
 
 Mỗi bước: thêm interface (nếu chưa có), thêm bản Remote, **giữ và cập nhật bản giả trong `Games.Dev`** cho khớp gói mới,
