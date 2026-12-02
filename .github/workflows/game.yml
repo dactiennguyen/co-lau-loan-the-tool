@@ -130,6 +130,20 @@ jobs:
           key: Library-${{ matrix.platform }}-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
           restore-keys: Library-${{ matrix.platform }}-
 
+      - name: Khoá dữ liệu tải sau
+        # Khoá AES của gói dữ liệu (ContentCrypto) lấy từ secret GAME_CONTENT_KEY (32 ký tự hex), sinh vào code trước khi
+        # Unity chạy: Editor mã hoá gói và bản cài giải mã cùng một khoá. File này không commit (games/.gitignore).
+        env:
+          KEY: ${{ secrets.GAME_CONTENT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "Chưa có secret GAME_CONTENT_KEY: dùng khoá dev"; exit 0; fi
+          [[ "$KEY" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "GAME_CONTENT_KEY phải là đúng 32 ký tự hex"; exit 1; }
+          {
+            echo 'namespace Games { public static partial class ContentCrypto { static partial void BuildKey(byte[] key) {'
+            for i in $(seq 0 15); do echo "key[$i] = 0x${KEY:$((i*2)):2};"; done
+            echo '} } }'
+          } > games/Assets/Games/Runtime/App/ContentKey.Build.cs
+
       - name: Build
         uses: game-ci/unity-builder@v4
         env:

@@ -41,8 +41,8 @@ MonoBehaviour:
   m_ContentStateBuildPathProfileVariableName: 
   m_CustomContentStateBuildPath: 
   m_ContentStateBuildPath: 
-  m_BuildAddressablesWithPlayerBuild: 0
-  m_overridePlayerVersion: g1
+  m_BuildAddressablesWithPlayerBuild: 2
+  m_overridePlayerVersion: g2
   m_GroupAssets:
   - {fileID: 11400000, guid: c4bb50e3e9f2f4435badea39e360d49b, type: 2}
   - {fileID: 11400000, guid: fd68d8bf114964d31ae2929435911826, type: 2}

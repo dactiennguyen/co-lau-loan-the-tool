@@ -39,7 +39,7 @@ MonoBehaviour:
     m_Id: 9a521564f231a42ce95adb3bed56d87c
   m_BundleMode: 1
   m_AssetBundleProviderType:
-    m_AssemblyName: Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
-    m_ClassName: UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider
+    m_AssemblyName: Games.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    m_ClassName: Games.EncryptedBundleProvider
   m_BundleNaming: 0
   m_AssetLoadMode: 0

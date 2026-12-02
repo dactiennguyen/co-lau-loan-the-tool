@@ -101,11 +101,17 @@ namespace Games.UI.Screens
             {
                 _loading.Progress(Content.Percent(_content.Done, _content.Bytes), Content.PercentText(_content.Done, _content.Bytes));
             }
+            else if (phase == ContentUpdater.Phase.Loading)
+            {
+                int total = _content.LoadTotal;
+                _loading.Progress(total <= 0 ? 0 : _content.LoadedCount * 100 / total, Content.LoadText(_content.LoadedCount, total));
+            }
             if (phase == _shown) return;
             _shown = phase;
             CloseDialog();
-            // Như game gốc: chỉ lúc tải mới hiện khung (chữ, thanh, phần trăm); các bước khác chỉ còn nền.
-            _loading.Visible = phase == ContentUpdater.Phase.Downloading;
+            // Như game gốc: lúc tải mới hiện khung (chữ, thanh, phần trăm); hỏi danh mục, hỏi tải, lỗi chỉ còn nền. Thêm bước
+            // nạp (game gốc không có): nạp mười bộ ảnh mất vài giây, để trống thì trông như treo.
+            _loading.Visible = phase == ContentUpdater.Phase.Downloading || phase == ContentUpdater.Phase.Loading;
             switch (phase)
             {
                 case ContentUpdater.Phase.Checking:
@@ -126,7 +132,8 @@ namespace Games.UI.Screens
                     _dialog = UiKit.Ask(Root, FailText(), _content.Retry, Application.Quit, Content.Retry, Content.Quit);
                     break;
                 case ContentUpdater.Phase.Loading:
-                    _loading.HideProgress();
+                    _loading.Status = Content.LoadingData;
+                    _loading.Progress(0, Content.LoadText(0, _content.LoadTotal));
                     break;
                 case ContentUpdater.Phase.Ready:
                     _loading.HideProgress();

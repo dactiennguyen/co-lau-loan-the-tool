@@ -96,7 +96,31 @@ namespace Games.EditorTools
                     importer.alphaIsTransparency = false;
                 }
                 importer.wrapMode = TextureWrapMode.Clamp;
+                if (CompressArt && !assetPath.StartsWith("Assets/GameAssets/fonts/"))
+                {
+                    // Nén theo định dạng GPU (ảnh nằm nén cả trong RAM): Android ASTC 4×4 (8 bit/điểm ảnh, không cần cạnh chia
+                    // hết cho 4), máy tính BC7 (8 bit/điểm ảnh; ảnh có cạnh không chia hết cho 4 thì Unity để nguyên RGBA32).
+                    // Font (msdf, bitmap) giữ không nén.
+                    importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                    {
+                        name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_4x4,
+                        compressionQuality = (int)UnityEditor.TextureCompressionQuality.Best,
+                    });
+                    importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                    {
+                        name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.BC7,
+                        compressionQuality = (int)UnityEditor.TextureCompressionQuality.Normal,
+                    });
+                }
+                else
+                {
+                    importer.ClearPlatformTextureSettings("Android");
+                    importer.ClearPlatformTextureSettings("Standalone");
+                }
             }
         }
+
+        /// <summary>Nén ảnh GameAssets theo định dạng GPU (games/README.md mục "Dữ liệu tải sau"); tắt thì mọi ảnh RGBA32 không nén.</summary>
+        public const bool CompressArt = true;
     }
 }

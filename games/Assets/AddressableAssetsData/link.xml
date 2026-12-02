@@ -1,5 +1,6 @@
 <linker>
   <assembly fullname="Games.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Games.EncryptedBundleProvider" preserve="all" />
     <type fullname="Games.UI.CharacterExtraArt" preserve="all" />
     <type fullname="Games.UI.CharacterFxArt" preserve="all" />
     <type fullname="Games.UI.CharacterSheets" preserve="all" />

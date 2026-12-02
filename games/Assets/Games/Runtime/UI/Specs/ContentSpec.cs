@@ -16,7 +16,7 @@ namespace Games.UI.Specs
         /// Đời dữ liệu. App chỉ đọc dữ liệu cùng đời: đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi tên trường, bỏ trường
         /// đang dùng) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
         /// </summary>
-        public const string Generation = "g1";
+        public const string Generation = "g2"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache
 
         /// <summary>
         /// Chỗ để dữ liệu: mỗi nền tảng một release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;</c> trong repo tải game.
@@ -65,6 +65,19 @@ namespace Games.UI.Specs
 
         /// <summary>Chữ trên thanh tiến trình lúc tải.</summary>
         public const string Downloading = "Đang tải dữ liệu...";
+
+        /// <summary>
+        /// Chữ lúc nạp các bộ ảnh đã tải vào game (<c>ContentUpdater.Phase.Loading</c>). Game gốc không có bước này (nạp
+        /// từng ảnh khi cần), nên chữ này là của bản làm lại, không lấy từ lib.
+        /// </summary>
+        public const string LoadingData = "Đang nạp dữ liệu...";
+
+        /// <summary>Chữ dưới thanh lúc nạp: "N%  (đã nạp/tổng)", cùng kiểu với <see cref="PercentText"/>.</summary>
+        public static string LoadText(int done, int total)
+        {
+            int n = total <= 0 ? 0 : System.Math.Min(100, done * 100 / total);
+            return $"{n}%  ({done}/{total})";
+        }
 
         /// <summary>Đầu hộp hỏi tải: chưa có dữ liệu cùng đời trên máy, hay đã có (bản cập nhật).</summary>
         public const string NeedData = "Cần tải dữ liệu game!", NewUpdate = "Phát hiện có bản cập nhật mới!";

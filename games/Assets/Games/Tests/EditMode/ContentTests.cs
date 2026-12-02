@@ -74,6 +74,97 @@ namespace Games.Tests
             Assert.AreEqual(AddressableAssetSettings.kRemoteLoadPath, bundled.LoadPath.GetName(settings));
             Assert.IsTrue(settings.BuildRemoteCatalog);
             Assert.AreEqual(ContentSpec.Generation, settings.OverridePlayerVersion);
+            Assert.AreEqual(AddressableAssetSettings.PlayerBuildOption.DoNotBuildWithPlayer, settings.BuildAddressablesWithPlayerBuild);
+            Assert.AreEqual(typeof(EncryptedBundleProvider), bundled.AssetBundleProviderType.Value);
+        }
+
+        [Test]
+        public void CryptoRoundTripsAndChangesEveryFile()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ahlt-crypto-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var data = new byte[100_003];
+                new System.Random(7).NextBytes(data);
+                for (int i = 0; i < 4096; i++) data[i] = 0; // khối giống nhau: CTR không được lộ hình mẫu như ECB
+                string plain = Path.Combine(dir, "a"), enc = Path.Combine(dir, "b"), back = Path.Combine(dir, "c");
+                File.WriteAllBytes(plain, data);
+                ContentCrypto.Transform(plain, enc, "x_abc.bundle");
+                byte[] e = File.ReadAllBytes(enc);
+                Assert.AreEqual(data.Length, e.Length, "CTR không thêm byte");
+                CollectionAssert.AreNotEqual(e.Take(16).ToArray(), e.Skip(16).Take(16).ToArray());
+                ContentCrypto.Transform(enc, back, "x_abc.bundle");
+                CollectionAssert.AreEqual(data, File.ReadAllBytes(back));
+
+                ContentCrypto.Transform(plain, back, "x_khac.bundle");
+                CollectionAssert.AreNotEqual(e, File.ReadAllBytes(back), "tên khác thì nonce khác");
+
+                using (var s = new ContentCrypto.DecryptStream(enc, "x_abc.bundle"))
+                {
+                    var buf = new byte[37];
+                    foreach (long at in new long[] { 99_000, 5, 4090, 0, 65_530 })
+                    {
+                        s.Position = at;
+                        int n = s.Read(buf, 0, buf.Length);
+                        CollectionAssert.AreEqual(data.Skip((int)at).Take(n).ToArray(), buf.Take(n).ToArray(), $"đọc ở {at}");
+                    }
+                    Assert.AreEqual(data.Length, s.Length);
+                }
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Test]
+        public void KeyStreamMatchesAesCtrBlockByBlock()
+        {
+            // Dòng khoá sinh theo đoạn phải trùng AES-CTR từng khối (nonce ‖ chỉ số khối, big-endian), kể cả qua ranh giới đoạn.
+            var key = (byte[])typeof(ContentCrypto).GetMethod("Key", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                .Invoke(null, null);
+            const string name = "x_abc.bundle";
+            ulong nonce = ContentCrypto.Nonce(name);
+            var stream = new byte[600 * ContentCrypto.Block + 5];
+            using (var ks = new ContentCrypto.KeyStream(name)) ks.Apply(stream, 0, stream.Length, 0);
+            // Đọc từng mẩu nhỏ, nhảy lùi nhảy tới (như Unity đọc gói) phải ra cùng dòng khoá.
+            var pieces = new byte[stream.Length];
+            using (var ks = new ContentCrypto.KeyStream(name))
+            {
+                var spans = new (int at, int n)[] { (4000, 7), (5, 3), (4090, 20), (0, 5), (8, 3992), (4110, 700), (4007, 83), (4810, stream.Length - 4810) };
+                foreach ((int at, int n) in spans) ks.Apply(pieces, at, n, at);
+            }
+            CollectionAssert.AreEqual(stream, pieces, "đọc từng mẩu");
+            using (var aes = System.Security.Cryptography.Aes.Create())
+            {
+                aes.Mode = System.Security.Cryptography.CipherMode.ECB;
+                aes.Padding = System.Security.Cryptography.PaddingMode.None;
+                aes.Key = key;
+                using (var enc = aes.CreateEncryptor())
+                {
+                    var counter = new byte[16];
+                    var block = new byte[16];
+                    foreach (long index in new long[] { 0, 1, 255, 256, 257, 299, 556, 599 })
+                    {
+                        for (int i = 0; i < 8; i++)
+                        {
+                            counter[i] = (byte)(nonce >> (56 - 8 * i));
+                            counter[8 + i] = (byte)(index >> (56 - 8 * i));
+                        }
+                        enc.TransformBlock(counter, 0, 16, block, 0);
+                        CollectionAssert.AreEqual(block, stream.Skip((int)index * 16).Take(16).ToArray(), $"khối {index}");
+                    }
+                }
+            }
+            StringAssert.IsMatch("^[0-9a-f]{8}$", ContentCrypto.KeyId);
+        }
+
+        [Test]
+        public void CacheFileNameDropsFolderAndQuery()
+        {
+            Assert.AreEqual("a_1.bundle", ContentCache.FileName("https://h/x/assets-Android-g1/a_1.bundle"));
+            Assert.AreEqual("a_1.bundle", ContentCache.FileName("http://127.0.0.1:8765/StandaloneOSX/a_1.bundle?t=1"));
         }
 
         // Ví dụ chạy giả lập com.mh.c.sqi.a(long) trong lib.
@@ -94,6 +185,13 @@ namespace Games.Tests
         [TestCase(2000, 1000, "100%  (1000/1000 B)")]
         public void PercentTextReadsLikeTheGame(long done, long total, string text) =>
             Assert.AreEqual(text, ContentSpec.PercentText(done, total));
+
+        [TestCase(0, 10, "0%  (0/10)")]
+        [TestCase(3, 10, "30%  (3/10)")]
+        [TestCase(10, 10, "100%  (10/10)")]
+        [TestCase(0, 0, "0%  (0/0)")]
+        public void LoadTextCountsArtSets(int done, int total, string text) =>
+            Assert.AreEqual(text, ContentSpec.LoadText(done, total));
 
         [Test]
         public void AskTextHasHeadingSizeAndQuestion()
