@@ -21,7 +21,8 @@ name: Game
 #     download/<file>. Trước đó đăng dữ liệu tải sau vào release assets-<nền tảng>-<đời> (không xoá, game tự tải khi
 #     mở). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua hai bước này.
 # Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
-# GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD.
+# GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD. Firebase (Crashlytics, không bắt
+# buộc): GAME_FIREBASE_ANDROID_JSON (google-services.json), GAME_FIREBASE_SERVICE_ACCOUNT (tải symbols).
 
 on:
   push:
@@ -144,6 +145,19 @@ jobs:
             echo '} } }'
           } > games/Assets/Games/Runtime/App/ContentKey.Build.cs
 
+      - name: Firebase (Crashlytics)
+        # Bản thường Android có Crashlytics: google-services.json lấy từ secret GAME_FIREBASE_ANDROID_JSON (games/README.md
+        # mục "Báo crash"), không commit. Bản dev (bundle id .dev chưa đăng ký) và bản PC (Crashlytics không chạy) không có.
+        if: matrix.platform == 'Android' && matrix.flavor == 'production'
+        env:
+          JSON: ${{ secrets.GAME_FIREBASE_ANDROID_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$JSON" ]; then echo "::warning::Chưa có secret GAME_FIREBASE_ANDROID_JSON: bản Android không có Crashlytics"; exit 0; fi
+          printf '%s' "$JSON" > games/Assets/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "com.anh.hung.loan.the.org")' \
+            games/Assets/google-services.json > /dev/null || { echo "google-services.json không có app com.anh.hung.loan.the.org"; exit 1; }
+
       - name: Build
         uses: game-ci/unity-builder@v4
         env:
@@ -199,6 +213,25 @@ jobs:
             tar -C "games/ServerData/${{ matrix.platform }}" -cf "content/content-${{ matrix.platform }}.tar" .
             ls -la "games/ServerData/${{ matrix.platform }}"
           fi
+
+      - name: "Crashlytics: tải symbols"
+        # File symbols IL2CPP (CiBuild, *.symbols.zip cạnh APK) lên Crashlytics để crash native có tên hàm. Cần secret
+        # GAME_FIREBASE_SERVICE_ACCOUNT (khoá JSON của service account có quyền Firebase Crashlytics); chưa có thì bỏ qua.
+        if: matrix.platform == 'Android' && matrix.flavor == 'production'
+        env:
+          SA: ${{ secrets.GAME_FIREBASE_SERVICE_ACCOUNT }}
+          JSON: ${{ secrets.GAME_FIREBASE_ANDROID_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SA" ] || [ -z "$JSON" ]; then echo "::warning::Chưa có secret GAME_FIREBASE_SERVICE_ACCOUNT: không tải symbols lên Crashlytics"; exit 0; fi
+          zip=$(ls build/Android/*.symbols.zip 2>/dev/null | head -1 || true)
+          if [ -z "$zip" ]; then echo "::warning::Không thấy file *.symbols.zip"; exit 0; fi
+          app=$(jq -r '.client[] | select(.client_info.android_client_info.package_name == "com.anh.hung.loan.the.org") | .client_info.mobilesdk_app_id' <<<"$JSON")
+          mkdir -p symbols
+          unzip -q "$zip" -d symbols
+          printf '%s' "$SA" > "$RUNNER_TEMP/firebase-sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" npx -y firebase-tools crashlytics:symbols:upload --app="$app" symbols
+          rm -f "$RUNNER_TEMP/firebase-sa.json"
 
       - name: Artifact
         uses: actions/upload-artifact@v4

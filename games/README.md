@@ -151,8 +151,9 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 - tên game `Anh Hùng Loạn Thế`, bundle id `com.anh.hung.loan.the.org` (mọi nền tảng; ProjectSettings cũng đặt id này cho Android, iOS, Standalone nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
   hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
 - `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
-- Android: IL2CPP, ARM64 + ARMv7, APK, versionCode = số lần chạy, ký bằng keystore riêng của game (không dùng chung khoá
-  của app Tauri). Thiếu keystore thì ký bằng khoá debug và ghi cảnh báo;
+- Android: IL2CPP, ARM64 + ARMv7, API 24 (Android 7.0) trở lên vì Firebase, APK, versionCode = số lần chạy, ký bằng
+  keystore riêng của game (không dùng chung khoá của app Tauri), kèm file symbols IL2CPP cho Crashlytics. Thiếu keystore
+  thì ký bằng khoá debug và ghi cảnh báo;
 - Windows, macOS: Mono, cửa sổ 1280×720 như **Games → Build macOS**. Bản macOS chưa notarize: lần đầu mở phải chuột phải ›
   Open;
 - trước bản cài, build dữ liệu tải sau (`ContentBuild.Build`) ra `ServerData/<nền tảng>`; `-contentUrl <url>` đổi chỗ để
@@ -212,7 +213,38 @@ Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Uni
 Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
 `UNITY_PASSWORD`, `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`,
 `GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/ahlt-game-release.jks` trên máy tạo, cần sao lưu),
-`GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ).
+`GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ). Firebase (mục [Báo crash](#báo-crash)):
+`GAME_FIREBASE_ANDROID_JSON`, `GAME_FIREBASE_IOS_PLIST`, `GAME_FIREBASE_SERVICE_ACCOUNT` (không bắt buộc).
+
+## Báo crash
+
+Bản thường trên Android gửi crash về **Firebase Crashlytics** (project Firebase `anh-hung-loan-the`, app
+`com.anh.hung.loan.the.org`). Editor, bản Dev và bản Windows/macOS không gửi (Crashlytics không chạy trên PC; bundle id
+`.dev` chưa đăng ký trong Firebase).
+
+- Gói: Firebase Unity SDK 14.2.0 (`com.google.firebase.app`, `com.google.firebase.crashlytics`) và EDM4U 1.2.190
+  (`com.google.external-dependency-manager`) nhúng trong `Packages/`, tải từ `dl.google.com/games/registry/unity/`. Đã bỏ
+  thư viện native desktop (`Firebase/Plugins/x86_64`, khoảng 190 MB) và tvOS, để bản PC không mang thêm; bỏ cả
+  `m2repository`: phần Android của hai gói (`firebase-app-unity`, `firebase-crashlytics-unity`, `.srcaar` đổi thành
+  `.aar`) nằm ở `AndroidMaven/`, ngoài `Assets` nên Unity không import.
+- Gradle: `Assets/Plugins/Android/mainTemplate.gradle`, `settingsTemplate.gradle`, `gradleTemplate.properties` là mẫu
+  của Unity 2022.3.62f3 thêm dòng Firebase (khối `Android Resolver …`), viết tay theo `*Dependencies.xml` của hai gói.
+  EDM4U không tự resolve hay sửa các file này (`ProjectSettings/GvhProjectSettings.xml`), vì chạy batch trên CI dễ hỏng.
+  Đổi bản Firebase: thay ba gói, chép lại `m2repository` vào `AndroidMaven/` (đổi `.srcaar` thành `.aar`), sửa số phiên
+  bản trong `mainTemplate.gradle`.
+- `google-services.json` không commit: CI ghi từ secret `GAME_FIREBASE_ANDROID_JSON` vào `Assets/` trước khi build bản
+  thường Android. Firebase Editor tự sinh `Assets/Plugins/Android/FirebaseApp.androidlib` (cần `python3`, image GameCI có
+  sẵn) và Crashlytics Editor sinh `FirebaseCrashlytics.androidlib` (build id); đều trong `.gitignore`.
+- Code: `Runtime/App/CrashReports.cs`. `GameApp` gọi `Init` lúc mở game; ngữ cảnh gửi kèm: `flavor`, `server`,
+  `content` (đời dữ liệu), `level`, user id = tên nhân vật. Lỗi C# không bắt và crash native Crashlytics tự gửi; ghi thêm
+  dòng log khi tải dữ liệu lỗi, khi mất kết nối, và báo non-fatal khi gói dữ liệu không mở được.
+- Thử đường gửi mà không làm game crash: `adb shell am start -n com.anh.hung.loan.the.org/com.unity3d.player.UnityPlayerActivity --es crashlytics_test 1`
+  gửi một lỗi non-fatal "Crashlytics test"; Firebase console › Crashlytics thấy sau vài phút.
+- Symbols: `CiBuild` xuất `*.symbols.zip` (IL2CPP, public) cạnh APK; CI tải lên bằng `firebase crashlytics:symbols:upload`
+  nếu có secret `GAME_FIREBASE_SERVICE_ACCOUNT` (khoá JSON của service account có vai trò Firebase Crashlytics Admin),
+  không có thì crash native chỉ có địa chỉ, lỗi C# vẫn đủ stack trace.
+- iOS: đã có `GoogleService-Info.plist` (secret `GAME_FIREBASE_IOS_PLIST`) và phần iOS của gói, chưa có job build iOS
+  (cần tài khoản Apple Developer, runner macOS, Xcode; Firebase 14 dùng Swift Package Manager).
 
 ## Các màn hình hiện có
 

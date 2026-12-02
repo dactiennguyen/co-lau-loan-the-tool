@@ -33,7 +33,15 @@ namespace Games
         public ServerInfo Server => Services.Server;
         public CharacterOptionSet CharacterOptions => Services.CharacterOptions;
         public Session Session { get => Services.Session; set => Services.Session = value; }
-        public CharacterRecord Character { get => Services.Character; set => Services.Character = value; }
+        public CharacterRecord Character
+        {
+            get => Services.Character;
+            set
+            {
+                Services.Character = value;
+                CrashReports.SetCharacter(value);
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -46,7 +54,9 @@ namespace Games
             Application.targetFrameRate = AppSpec.TargetFrameRate;
             ThemeLoader.Apply(UiKit.Theme);
             _skipValidationWanted = skipValidation;
-            BuildServices(NetConfig.Load());
+            NetConfig net = NetConfig.Load();
+            CrashReports.Init(net);
+            BuildServices(net);
             Screens = new ScreenRouter(this, UiRoot.Build(transform));
         }
 
@@ -143,6 +153,7 @@ namespace Games
         {
             if (Session == null) return; // chưa đăng nhập: lần đăng nhập sau tự nối lại
             UiWait.Hide(); // hộp chờ của nút NPC: game gốc cũng tắt khi mất kết nối (com.f.sqa.a())
+            CrashReports.Log($"Mất kết nối máy chủ: {reason}");
             BackToLogin($"Mất kết nối máy chủ: {reason}");
         }
 
