@@ -28,9 +28,9 @@ namespace Games
         /// server (Cường Lực, Thân Pháp, Nội Lực, Thể Lực).</summary>
         static readonly int[] ServerAttribute = { 0, 2, 1, 3 };
 
-        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền) → ô của client
-        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền), khi catalog không biết món.</summary>
-        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9 };
+        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng) → ô của client
+        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền, 7 thú), khi catalog không biết món.</summary>
+        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9, 7 };
 
         readonly RemoteCharacter _ch;
         readonly RemotePlayers _players;
@@ -198,7 +198,9 @@ namespace Games
             c.weapon = Sheet(4);
             c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
             c.weaponElement = s.Equipped[4]?.Element ?? 0;
-            if (Cat != null) WornLook.ApplyWing(s.Equipped, Cat, c);
+            if (Cat == null) return;
+            WornLook.ApplyWing(s.Equipped, Cat, c);
+            c.pet = WornLook.Pet(s.Equipped, Cat);
         }
 
         static string Sent(bool ok) => ok ? "" : Lost;

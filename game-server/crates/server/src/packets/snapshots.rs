@@ -266,16 +266,17 @@ fn mobs_and_players() {
     let p = player(&cat);
     let me = PlayerInfo::of(&p.character, false);
     let mut other = PlayerInfo::of(&p.character, true);
-    (other.id, other.name, other.state, other.facing) = (9, "Người Khác".into(), 5, 0);
+    (other.id, other.name, other.state, other.facing, other.pet) =
+        (9, "Người Khác".into(), 5, 0, 9300);
     check(
         "Players",
         &players_body(&[me.clone(), other.clone()]),
-        "00020000000000000007000d4b69e1babf6d204b68c3a16368000c01010203040501012c00c80000010000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c8010500",
+        "00020000000000000007000d4b69e1babf6d204b68c3a16368000c01010203040501012c00c800000100000000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454",
     );
     check(
         "PlayerEnter",
         &other.write(Writer::new()).into_bytes(),
-        "0000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c8010500",
+        "0000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454",
     );
     check(
         "PlayerMove",
@@ -284,8 +285,8 @@ fn mobs_and_players() {
     );
     check(
         "PlayerUpdate",
-        &update_body(9, 13, true),
-        "0000000000000009000d01",
+        &update_body(9, 13, true, 9300),
+        "0000000000000009000d012454",
     );
     check("PlayerLeave", &leave_body(9), "0000000000000009");
     check(

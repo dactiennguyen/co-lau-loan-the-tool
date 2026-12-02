@@ -10,7 +10,7 @@ export const LIMITS = {
 } as const
 
 /** Thứ tự `EquipSlot::index` của game-server. */
-export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền']
+export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền', 'Thú cưng']
 
 export const ELEMENTS: Record<number, { label: string; color: string }> = {
   1: { label: 'Hỏa', color: 'volcano' },

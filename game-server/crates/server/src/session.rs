@@ -344,7 +344,8 @@ where
             ..pos
         }
     });
-    presence::update(shared, conn, Some(c.level));
+    let pet = game_core::items::worn_pet(&shared.cat(), &p.equipment);
+    presence::update(shared, conn, Some(c.level), Some(pet));
     crate::handlers::welfare::seen(shared, conn, &p);
     if let Some(e) = refused {
         notice(w, &e).await?;

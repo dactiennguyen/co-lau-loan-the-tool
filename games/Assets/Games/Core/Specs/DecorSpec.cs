@@ -36,6 +36,7 @@ namespace Games.Core.Specs
     public static class PetSpec
     {
         public const int First = 9300, Last = 9399;
+        public const int ItemType = 5;
         public const int SpawnBehind = 48;
         public const int GroundProbeUp = 48;
         public const int StandBit = 0x10;

@@ -15,7 +15,8 @@ namespace Games
     /// game-server/docs/rules/multiplayer.md).</item>
     /// <item>Server gửi chỗ chân (đơn vị server); <see cref="MapPlayer"/> giữ góc trên trái nên đổi bằng
     /// <see cref="Left"/>/<see cref="Top"/>.</item>
-    /// <item>Server chưa gửi đồ mặc của người khác: hình chỉ theo ngoại hình (giới, mặt, tóc, da, màu tóc).</item>
+    /// <item>Server chưa gửi đồ mặc của người khác: hình chỉ theo ngoại hình (giới, mặt, tóc, da, màu tóc) và thú cưng
+    /// đang mặc. Thú đổi (PlayerUpdate) thì dựng lại người đó như vừa vào.</item>
     /// </list>
     /// </summary>
     public sealed class RemotePlayerFeed : IPlayerFeed
@@ -56,7 +57,7 @@ namespace Games
             {
                 if (!Visible(p)) continue;
                 int x = Left(p.X), y = Top(p.Y);
-                if (!_shown.TryGetValue(p.Id, out MapPlayer m))
+                if (!_shown.TryGetValue(p.Id, out MapPlayer m) || m.Look.pet != PetOf(p))
                 {
                     m = Make(p, x, y);
                     _shown[p.Id] = m;
@@ -70,13 +71,14 @@ namespace Games
             }
         }
 
+        static int PetOf(PlayerInfo p) => PetSpec.Valid(p.Pet) ? p.Pet : 0;
+
         static MapPlayer Make(PlayerInfo p, int x, int y)
         {
             var block = new CharacterBlock { Name = p.Name, Element = p.Element, Level = p.Level, Appearance = p.Appearance };
-            return new MapPlayer
-            {
-                Id = (int)p.Id, Look = RemoteAuthService.ToRecord(block, ""), X = x, Y = y, State = p.State, FacingRight = p.FacingRight,
-            };
+            CharacterRecord look = RemoteAuthService.ToRecord(block, "");
+            look.pet = PetOf(p);
+            return new MapPlayer { Id = (int)p.Id, Look = look, X = x, Y = y, State = p.State, FacingRight = p.FacingRight };
         }
     }
 }

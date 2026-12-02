@@ -1500,6 +1500,7 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         battle,
         state: 0,
         facing: 1,
+        pet: 0,
     }
 }
 
@@ -1559,10 +1560,10 @@ async fn players_see_each_other_walk_fight_and_leave() {
     let got = exchange(&mut rb, &mut wb, c2s::CHALLENGE, &client::challenge(1)).await;
     assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
     let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
-    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, true)));
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, true, 0)));
     exchange(&mut rb, &mut wb, c2s::FLEE, &[]).await;
     let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
-    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, false)));
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, false, 0)));
 
     drop((rb, wb));
     let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;

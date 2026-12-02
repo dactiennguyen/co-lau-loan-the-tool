@@ -158,6 +158,8 @@ namespace Games.Dev
             c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
             c.weaponElement = s.Equipped[4]?.Element ?? 0;
             WornLook.ApplyWing(s.Equipped, Cat, c);
+            int worn = WornLook.Pet(s.Equipped, Cat);
+            c.pet = HeroPet == 0 ? 0 : worn != 0 ? worn : HeroPet;
         }
 
         static int FreeSlot(HudState s)

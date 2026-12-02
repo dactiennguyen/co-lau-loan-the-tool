@@ -18,6 +18,8 @@ namespace Games.Core.Net
         /// <summary>Trạng thái di chuyển như Move (<c>PlayerTrackSpec</c>).</summary>
         public int State;
         public bool FacingRight;
+        /// <summary>Mã hình thú cưng đang mặc (9300…9399), 0 là không có.</summary>
+        public int Pet;
     }
 
     /// <summary>Một tin chat server gửi (S2C 55).</summary>
@@ -47,15 +49,16 @@ namespace Games.Core.Net
             p.Battle = r.U8() == 1;
             p.State = r.U8();
             p.FacingRight = r.U8() == 1;
+            p.Pet = r.U16();
             return p;
         }
 
         static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
             w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
-                .U8(p.FacingRight ? 1 : 0);
+                .U8(p.FacingRight ? 1 : 0).U16(p.Pet);
 
         /// <summary>Players (S2C 50): <c>u16 n</c>, n người (<c>u64 mã, str tên, u16 cấp, u8 hệ, 6 × u8 ngoại hình, u16 x,
-        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng</c>). Cả danh sách người trong khu lúc vào bản đồ, qua cổng, đổi khu
+        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng, u16 thú cưng</c>). Cả danh sách người trong khu lúc vào bản đồ, qua cổng, đổi khu
         /// (không có mình).</summary>
         public static List<PlayerInfo> Players(byte[] payload)
         {
@@ -108,16 +111,17 @@ namespace Games.Core.Net
         public static byte[] PlayerMove(ulong id, int x, int y, int state, bool facingRight) =>
             new PacketWriter().U64(id).U16(x).U16(y).U8(state).U8(facingRight ? 1 : 0).ToArray();
 
-        /// <summary>PlayerUpdate (S2C 54): <c>u64 mã, u16 cấp, u8 trong trận</c>.</summary>
-        public static (ulong id, int level, bool battle) PlayerUpdate(byte[] payload)
+        /// <summary>PlayerUpdate (S2C 54): <c>u64 mã, u16 cấp, u8 trong trận, u16 thú cưng</c>.</summary>
+        public static (ulong id, int level, bool battle, int pet) PlayerUpdate(byte[] payload)
         {
             var r = new PacketReader(payload);
-            var v = (r.U64(), r.U16(), r.U8() == 1);
+            var v = (r.U64(), r.U16(), r.U8() == 1, r.U16());
             r.End();
             return v;
         }
 
-        public static byte[] PlayerUpdate(ulong id, int level, bool battle) => new PacketWriter().U64(id).U16(level).U8(battle ? 1 : 0).ToArray();
+        public static byte[] PlayerUpdate(ulong id, int level, bool battle, int pet) =>
+            new PacketWriter().U64(id).U16(level).U8(battle ? 1 : 0).U16(pet).ToArray();
 
         /// <summary>Chat (C2S 50): <c>u8 kênh (0 bản đồ, 1 thế giới), str nội dung</c>.</summary>
         public static byte[] SendChat(int channel, string text) => new PacketWriter().U8(channel).Str(text ?? "").ToArray();

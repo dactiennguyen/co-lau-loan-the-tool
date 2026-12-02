@@ -479,3 +479,39 @@ fn tay_kinh_dan_resets_skills_and_refunds_what_they_cost() {
         "Chưa học kỹ năng nào"
     );
 }
+
+#[test]
+fn pets_go_in_their_own_slot_and_show_their_picture() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    p.bag.clear();
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(424, 1), (423, 1)]);
+    assert_eq!(items::worn_pet(&cat, &p.equipment), 0);
+    let mut out = Outcome::default();
+    equip(&cat, &mut p, 0, &mut out).unwrap();
+    assert!(out.equipment_changed);
+    let pet = EquipSlot::Pet.index();
+    assert_eq!((pet, EquipSlot::Pet.label()), (6, "thú cưng"));
+    assert_eq!(p.equipment.len(), 1);
+    assert_eq!((p.equipment[0].slot, p.equipment[0].item_id), (pet, 424));
+    assert_eq!(items::worn_pet(&cat, &p.equipment), 9300);
+    assert!(!items::broken(&cat, 424, 0), "thú cưng không có độ bền");
+    let slot = p.bag.iter().find(|b| b.item_id == 423).unwrap().slot;
+    equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+    assert_eq!(items::worn_pet(&cat, &p.equipment), 9302);
+    unequip(&cat, &mut p, pet, &mut Outcome::default()).unwrap();
+    assert_eq!(items::worn_pet(&cat, &p.equipment), 0);
+}
+
+#[test]
+fn a_pet_item_needs_a_pet_picture() {
+    let bad = |equip: &str| {
+        let text = format!(
+            "{}\n[[item]]\nid = 9999\nname = \"Thú thử\"\nequip = {{ {equip} }}\n",
+            crate::data::SAMPLE
+        );
+        Catalog::parse(&text).unwrap_err()
+    };
+    assert!(bad("slot = \"pet\", level = 1").contains("ô pet cần equip.pet trong 9300..=9399"));
+    assert!(bad("slot = \"ring\", level = 1, pet = 9300").contains("ô pet cần equip.pet"));
+}

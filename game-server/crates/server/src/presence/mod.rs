@@ -49,6 +49,8 @@ pub struct PlayerInfo {
     /// Trạng thái di chuyển (`movement::state`) và hướng nhìn (0 trái, 1 phải).
     pub state: u8,
     pub facing: u8,
+    /// Mã hình thú cưng đang mặc (`items::worn_pet`), 0 là không có.
+    pub pet: u16,
 }
 
 impl PlayerInfo {
@@ -70,6 +72,7 @@ impl PlayerInfo {
             battle,
             state: game_core::movement::state::STAND,
             facing: 1,
+            pet: 0,
         }
     }
 }
@@ -122,6 +125,7 @@ pub struct Session {
     move_due: Option<Instant>,
     level: u16,
     battle: bool,
+    pet: u16,
     map_chat: RateLimit,
     world_chat: RateLimit,
     whisper_chat: RateLimit,
@@ -348,6 +352,7 @@ impl Presence {
             move_due: None,
             level: 0,
             battle: false,
+            pet: 0,
             map_chat: RateLimit::map(),
             world_chat: RateLimit::world(),
             whisper_chat: RateLimit::map(),
@@ -475,7 +480,7 @@ impl Presence {
         None
     }
 
-    fn update(&self, s: &Session, level: u16, battle: bool) {
+    fn update(&self, s: &Session, level: u16, battle: bool, pet: u16) {
         let id = s.char_id;
         let mut players = self.lock();
         let Some(sh) = players
@@ -485,9 +490,9 @@ impl Presence {
         else {
             return;
         };
-        (sh.me.level, sh.me.battle) = (level, battle);
+        (sh.me.level, sh.me.battle, sh.me.pet) = (level, battle, pet);
         let room = sh.me.room();
-        let b = update_body(id, level, battle);
+        let b = update_body(id, level, battle, pet);
         send_map(&mut players, room, Some(id), s2c::PLAYER_UPDATE, &b);
     }
 
@@ -584,19 +589,24 @@ pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
     c: &Character,
+    pet: Option<u16>,
     zone: Option<u8>,
 ) -> Result<Vec<PlayerInfo>, &'static str> {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
         return Ok(Vec::new());
     };
-    let me = PlayerInfo::of(c, battle);
-    let (level, prev) = (me.level, (s.level, s.battle, s.move_due));
-    (s.level, s.battle, s.move_due) = (level, battle, None);
+    let pet = pet.unwrap_or(s.pet);
+    let me = PlayerInfo {
+        pet,
+        ..PlayerInfo::of(c, battle)
+    };
+    let (level, prev) = (me.level, (s.level, s.battle, s.pet, s.move_due));
+    (s.level, s.battle, s.pet, s.move_due) = (level, battle, pet, None);
     match shared.presence.show(s, me, zone, Instant::now()) {
         Ok((_, others)) => Ok(others),
         Err(e) => {
-            (s.level, s.battle, s.move_due) = prev;
+            (s.level, s.battle, s.pet, s.move_due) = prev;
             Err(e)
         }
     }
@@ -645,17 +655,19 @@ pub(crate) fn flush(shared: &Shared, conn: &mut Conn, now: Instant) {
     }
 }
 
-pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>) {
+/// `level`, `pet` `None` là giữ giá trị đã báo.
+pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, pet: Option<u16>) {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
         return;
     };
     let level = level.unwrap_or(s.level);
-    if (level, battle) == (s.level, s.battle) {
+    let pet = pet.unwrap_or(s.pet);
+    if (level, battle, pet) == (s.level, s.battle, s.pet) {
         return;
     }
-    (s.level, s.battle) = (level, battle);
-    shared.presence.update(s, level, battle);
+    (s.level, s.battle, s.pet) = (level, battle, pet);
+    shared.presence.update(s, level, battle, pet);
 }
 
 pub(crate) async fn chat<W: AsyncWrite + Unpin>(

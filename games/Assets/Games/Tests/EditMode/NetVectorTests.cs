@@ -354,7 +354,7 @@ namespace Games.Tests
             PlayerInfo a = list[0];
             Assert.AreEqual((1001ul, CharName, 12, 2), (a.Id, a.Name, a.Level, a.Element));
             CollectionAssert.AreEqual(Look, a.Appearance);
-            Assert.AreEqual((1234, 608, false, 5, true), (a.X, a.Y, a.Battle, a.State, a.FacingRight));
+            Assert.AreEqual((1234, 608, false, 5, true, 9301), (a.X, a.Y, a.Battle, a.State, a.FacingRight, a.Pet));
             PlayerInfo b = list[1];
             Assert.AreEqual((1002ul, "Bạn Đồng Hành", true, 0, false), (b.Id, b.Name, b.Battle, b.State, b.FacingRight));
             Same(listBytes, PlayerMessages.Players(list), "Players mã hoá lại");
@@ -371,8 +371,8 @@ namespace Games.Tests
             Same(move, PlayerMessages.PlayerMove(1001, 1300, 600, 1, true), "PlayerMove");
 
             byte[] update = V("s2c PlayerUpdate", Opcodes.S2C.PlayerUpdate).Bytes;
-            Assert.AreEqual((1001ul, 13, true), PlayerMessages.PlayerUpdate(update));
-            Same(update, PlayerMessages.PlayerUpdate(1001, 13, true), "PlayerUpdate");
+            Assert.AreEqual((1001ul, 13, true, 9301), PlayerMessages.PlayerUpdate(update));
+            Same(update, PlayerMessages.PlayerUpdate(1001, 13, true, 9301), "PlayerUpdate");
 
             Same(V("c2s Chat", Opcodes.C2S.Chat).Bytes, PlayerMessages.SendChat(ChatMessage.World, "Chào cả nhà"), "Chat gửi");
             byte[] chat = V("s2c Chat", Opcodes.S2C.Chat).Bytes;

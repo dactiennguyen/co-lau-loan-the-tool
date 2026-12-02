@@ -51,8 +51,8 @@ namespace Games.Tests
             Assert.AreEqual(1, b.Moved.Count);
             Assert.AreEqual((1001, RemotePlayerFeed.Left(330), 1, false, 200L), (b.Moved[0].Id, b.Moved[0].X, b.Moved[0].State, b.Moved[0].FacingRight, b.Moved[0].TimeMs));
 
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 11, false)));
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 12, true)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 11, false, 0)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 12, true, 0)));
             Polled c = Poll(feed, 300);
             CollectionAssert.AreEqual(new[] { 1001 }, c.Left, "vào trận thì ẩn");
             Assert.AreEqual(new[] { 1002 }, c.Entered.Select(e => e.Id).ToArray(), "hết trận thì hiện");
@@ -67,6 +67,30 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.Map, new byte[] { 1 }));
             CollectionAssert.AreEqual(new[] { 1003 }, Poll(feed, 600).Left);
             Assert.IsEmpty(players.Players);
+        }
+
+        [Test]
+        public void Feed_gives_other_players_their_worn_pet()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 0, 100)));
+            var feed = new RemotePlayerFeed(players, 2);
+            PlayerInfo withPet = P(1001, 300, 600);
+            withPet.Pet = 9300;
+            router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { withPet, P(1002, 400, 600) })));
+            Polled a = Poll(feed, 100);
+            Assert.AreEqual(new[] { 9300, 0 }, a.Entered.OrderBy(e => e.Id).Select(e => e.Look.pet).ToArray());
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 10, false, 9301)));
+            Polled b = Poll(feed, 200);
+            Assert.AreEqual(1, b.Entered.Count, "đổi thú: dựng lại người đó");
+            Assert.AreEqual((1002, 9301), (b.Entered[0].Id, b.Entered[0].Look.pet));
+            Assert.IsEmpty(b.Left);
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 10, false, 0)));
+            Assert.AreEqual(0, Poll(feed, 300).Entered.Single().Look.pet, "cởi thú");
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 10, false, 77)));
+            Assert.IsEmpty(Poll(feed, 400).Entered, "mã ngoài 9300…9399 như không có thú");
         }
 
         [Test]

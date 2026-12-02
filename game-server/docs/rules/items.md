@@ -242,7 +242,18 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 - Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống (ô trống nhỏ nhất).
 - Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
 - Độ bền đi theo món: mặc món hỏng vẫn được, như game gốc, nhưng nó không cộng gì; cởi món hỏng rồi mặc lại vẫn hỏng.
-- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền.
+- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng.
+
+## Thú cưng
+
+- Món loại 5 có hình (Slime 423, Chồn nhỏ 424, Dơi nhỏ 425: `graphic` 9302, 9300, 9301) mặc ở ô `pet`, cấp 1, cả hai giới,
+  không độ bền (bảng vật phẩm của game ghi 0) nên không hỏng, không sửa. `equip.pet` là mã hình, phải trong 9300…9399
+  (`com.mh.z.sqq.a(int)` của game gốc chỉ nhận dải này); món ô khác để 0.
+- Chỉ số: Chồn nhỏ cường lực 19 [Đo một món của Tiheo1]; Slime, Dơi nhỏ chưa đo nên không cộng gì [chưa đo].
+- Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
+- Thợ Rèn không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc]. Chợ trời xếp vào "Vật Phẩm Khác".
+- Người cùng khu thấy thú: mã hình đi trong khối người chơi (Players, PlayerEnter) và PlayerUpdate khi mặc/cởi, như
+  `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md)).
 
 ## Bán cho NPC
 

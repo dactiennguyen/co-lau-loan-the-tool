@@ -99,7 +99,7 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 41 | Thú đi theo trên bản đồ | `Runtime/UI/Screens/World/PetView.cs`, `Core/World/PetFollow.cs`, `MapView.cs:93` (giữ theo yêu cầu người dùng) | 1.1.2 có mã: `sqlp.w` (`z.sqa`), đi theo `z.sqi`, động tác `z.sqd`; hạt giống, làm mượt, đi theo đã khớp ở [01 #106–#108](01-map.md); gói bật thú (`s2c/1212`) còn mở ([character-sprites](../character-sprites.md#thú-cưng-còn-mở)) | `sqlp.h34` 0x1266db8; `z.sqi.a` 0x209dec0 | trace | ✅ (giữ thú trên bản đồ là chủ ý, không tính lệch) |
+| 41 | Thú đi theo trên bản đồ | `Runtime/UI/Screens/World/PetView.cs`, `Core/World/PetFollow.cs`, `MapView.cs:93` (giữ theo yêu cầu người dùng) | 1.1.2 có mã: `sqlp.w` (`z.sqa`), đi theo `z.sqi`, động tác `z.sqd`; hạt giống, làm mượt, đi theo đã khớp ở [01 #106–#108](01-map.md); gói bật thú `s2c/1212` đã đọc 02/12: `sqiw.run` gọi `sqlp.h(mã)` ([character-sprites](../character-sprites.md#thú-cưng-trên-bản-đồ)); game-server gửi mã thú trong Players/PlayerUpdate | `sqlp.h34` 0x1266db8; `z.sqi.a` 0x209dec0 | trace | ✅ (giữ thú trên bản đồ là chủ ý, không tính lệch) |
 
 ## Tóm tắt
 

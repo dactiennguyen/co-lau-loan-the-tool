@@ -294,7 +294,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 13 | Flee | rỗng. Bỏ chạy: không thưởng |
 | 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận), Tăng Kinh Nghiệm bật x2 EXP (rồi Effects), Túi vải mở thêm 6 ô (rồi CharacterInfo và cả Bag với sức chứa mới, [Túi vải](docs/rules/items.md#túi-vải)), Tẩy Tủy Đan trả điểm tiềm năng, Tẩy Kinh Đan trả điểm kỹ năng (rồi CharacterInfo, Skills, BagSlots; [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)). Trong trận, ở lượt mình: chỉ bình, hồi HP/nội lực rồi mất lượt |
 | 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
-| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền): cởi vào túi |
+| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng): cởi vào túi |
 | 17 | AddPoints | `u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm` |
 | 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng. Trả Shop (mọi cửa hàng của NPC) |
 | 19 | Buy | `u32 mã NPC, u16 mã cửa hàng, u32 ô cửa hàng, u16 số lượng` (1–999; trang bị chỉ 1). Đứng gần, đủ tiền của dòng đó, túi đủ chỗ. Xem [Cửa hàng](docs/rules/shops.md) |
@@ -381,11 +381,11 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 40 | Effects | hiệu ứng có hạn giờ đang có. `u8 n`; mỗi hiệu ứng: `u8 loại (1 x2 EXP), u16 phần trăm (200 là ×2), u64 ms còn lại`. Gửi lúc vào game và khi dùng Tăng Kinh Nghiệm; client tự đếm lùi |
 | 41 | Durability | độ bền mọi món có độ bền, đang mặc trước rồi trong túi. `u8 n`; mỗi món: `u8 nơi (0 đang mặc, 1 túi), u8 ô, u32 độ bền, u32 độ bền tối đa` (0 là hỏng). Gửi lúc vào game và sau mỗi lần túi, đồ đang mặc hay độ bền đổi (sau gói Quests) |
 | 42 | BagSlots | chỉ các ô túi vừa đổi, thay cho Bag sau một thao tác: `u8 n`; mỗi ô: `u8 ô, u8 có đồ`, có đồ thì tiếp `u32 mã, str tên, u16 số lượng` và thuộc tính món như Bag; `có đồ` 0 là ô vừa trống. Đổi quá 8 ô hay sức chứa đổi (Túi vải) thì server gửi lại cả Bag |
-| 50 | Players | người chơi khác ở bản đồ vừa vào (không có mình). `u16 n`, n **khối người chơi**: `u64 mã nhân vật, str tên, u16 cấp, u8 hệ, u8×6 ngoại hình (như khối nhân vật), u16 x, u16 y, u8 đang trong trận, u8 trạng thái, u8 hướng` (như Move). Gửi sau Mobs lúc vào game và sau khi qua cổng; thay cả danh sách. Quá 400 người thì phần còn lại đến bằng PlayerEnter |
+| 50 | Players | người chơi khác ở bản đồ vừa vào (không có mình). `u16 n`, n **khối người chơi**: `u64 mã nhân vật, str tên, u16 cấp, u8 hệ, u8×6 ngoại hình (như khối nhân vật), u16 x, u16 y, u8 đang trong trận, u8 trạng thái, u8 hướng, u16 thú cưng` (trạng thái, hướng như Move; thú cưng là mã hình thú đang mặc, 0 không có, như `s2c/1212` của game gốc). Gửi sau Mobs lúc vào game và sau khi qua cổng; thay cả danh sách. Quá 400 người thì phần còn lại đến bằng PlayerEnter |
 | 51 | PlayerEnter | một khối người chơi: người đó vừa tới bản đồ (vào game, qua cổng tới) |
 | 52 | PlayerLeave | `u64 mã nhân vật`: người đó rời bản đồ (qua cổng, thoát, mất kết nối, bị đẩy ra) |
 | 53 | PlayerMove | `u64 mã nhân vật, u16 x, u16 y, u8 trạng thái, u8 hướng`: để client vẽ đúng tư thế (chạy, nhảy, rơi, leo thang). Mỗi người tối đa một gói mỗi 100 ms (game gốc gửi c2s/1169 khoảng 100–145 ms một gói), mang vị trí và tư thế mới nhất |
-| 54 | PlayerUpdate | `u64 mã nhân vật, u16 cấp, u8 đang trong trận`: khi người đó lên cấp, vào trận, hết trận |
+| 54 | PlayerUpdate | `u64 mã nhân vật, u16 cấp, u8 đang trong trận, u16 thú cưng`: khi người đó lên cấp, vào trận, hết trận, mặc/cởi thú |
 | 55 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 2 server), u64 mã người gửi (0 là server), str tên (rỗng với server), str nội dung` (chữ đã làm sạch). Người gửi cũng nhận tin của mình |
 | 56 | Kicked | `str lý do` ("Nhân vật đã vào game ở nơi khác", "Kết nối quá chậm, server đã ngắt"). Server đóng kết nối ngay sau gói này |
 | 60 | DailyMenu | `u32 mã NPC, str tên NPC, str lời ("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày."), u8 đã nhận hôm nay, u8 tối đa, u8 n, n × {u8 việc, str chữ}`. Việc như DailyAction, theo thứ tự hiện: chưa giữ nhiệm vụ thì Nhận; đang giữ thì Hủy, đã đủ tiến độ thì Hoàn thành đứng trước |

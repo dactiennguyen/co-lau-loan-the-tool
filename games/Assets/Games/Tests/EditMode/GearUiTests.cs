@@ -35,6 +35,22 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Own_pet_is_the_graphic_of_the_worn_pet_item()
+        {
+            var worn = new ItemStack[10];
+            Assert.AreEqual(0, WornLook.Pet(worn, Catalog), "không mặc thú");
+            worn[6] = new ItemStack { ItemId = 396 };
+            Assert.AreEqual(0, WornLook.Pet(worn, Catalog), "cánh không phải thú");
+            worn[7] = new ItemStack { ItemId = 424 };
+            Assert.AreEqual(9300, WornLook.Pet(worn, Catalog), "Chồn nhỏ");
+            worn[7] = new ItemStack { ItemId = 423 };
+            Assert.AreEqual(9302, WornLook.Pet(worn, Catalog), "Slime");
+            Assert.AreEqual(5, Catalog.Get(424).type);
+            Assert.AreEqual(7, ItemCatalog.EquipKind(PetSpec.ItemType), "ô Thú");
+            Assert.AreEqual(0, WornLook.Pet(null, Catalog));
+        }
+
+        [Test]
         public void Element_icon_falls_back_to_the_template_element()
         {
             Assert.AreEqual(2, ItemSlotRules.Element(2, 7));

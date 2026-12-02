@@ -81,6 +81,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         battle: false,
         state: 5,
         facing: 1,
+        pet: 9301,
     };
     let other_battle = PlayerInfo {
         id: 1002,
@@ -324,7 +325,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "PlayerUpdate",
             s2c::PLAYER_UPDATE,
-            update_body(other.id, 13, true).to_vec(),
+            update_body(other.id, 13, true, other.pet).to_vec(),
         ),
         ("c2s", "Chat", c2s::CHAT, players_client::chat(1, CHAT_TEXT)),
         (

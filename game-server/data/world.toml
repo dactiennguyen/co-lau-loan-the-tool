@@ -11456,17 +11456,22 @@ id = 408
 name = "Luyện Ngục Tầng 4"
 equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150 }
 
+# Thú cưng: ô pet, cấp 1, không độ bền (durability 0 trong bảng vật phẩm), pet = graphic (docs/rules/items.md#thú-cưng).
+# Chồn nhỏ cường lực 19 [Đo một món của Tiheo1, s2c/10 kiểu 4]; Slime, Dơi nhỏ chưa đo chỉ số.
 [[item]]
 id = 423
 name = "Thú cưng Slime"
+equip = { slot = "pet", level = 1, pet = 9302, fixed = true, durability = 0 }
 
 [[item]]
 id = 424
 name = "Thú cưng Chồn nhỏ"
+equip = { slot = "pet", level = 1, pet = 9300, power = 19, fixed = true, durability = 0 }
 
 [[item]]
 id = 425
 name = "Thú cưng Dơi nhỏ"
+equip = { slot = "pet", level = 1, pet = 9301, fixed = true, durability = 0 }
 
 [[item]]
 id = 427

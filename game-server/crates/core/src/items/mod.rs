@@ -1,8 +1,8 @@
 //! Túi đồ (42 ô, Túi vải mở tới 90) và độ bền của trang bị.
 //! Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#túi-vải, docs/rules/items.md#độ-bền
 
-use crate::data::{Catalog, EquipSlot};
-use crate::model::{BagItem, Character, Player};
+use crate::data::Catalog;
+use crate::model::{BagItem, Character, Equipped, Player};
 
 /// Sức chứa của túi lúc tạo nhân vật.
 pub const BAG_CAPACITY: u8 = 42;
@@ -232,11 +232,21 @@ pub fn normalize(cat: &Catalog, p: &mut Player) {
     }
 }
 
+/// Mã hình thú cưng đang mặc (`equip.pet`), 0 khi không mặc: người khác thấy thú này đi theo
+/// (docs/rules/items.md#thú-cưng).
+pub fn worn_pet(cat: &Catalog, equipment: &[Equipped]) -> u16 {
+    equipment
+        .iter()
+        .filter_map(|e| cat.item(e.item_id)?.equip.as_ref())
+        .find(|eq| eq.slot == crate::data::EquipSlot::Pet)
+        .map_or(0, |eq| eq.pet)
+}
+
 pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {
     durability == 0 && cat.max_durability(item_id) > 0
 }
 
-pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32; EquipSlot::ALL.len()]) -> Vec<String> {
+pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<String> {
     let mut notices = Vec::new();
     for e in &mut p.equipment {
         let max = cat.max_durability(e.item_id);

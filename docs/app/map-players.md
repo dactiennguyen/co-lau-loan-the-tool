@@ -13,7 +13,7 @@
 | Rời khu | `s2c/1170` | id |
 | Di chuyển | `s2c/1262` mỗi 100 ms | id, x, y (góc trên-trái hitbox, đơn vị server), trạng thái, cờ hướng |
 | Đổi đồ | `s2c/1166` | 6 số `trangBị` |
-| Hiệu ứng | `s2c/1212` | 9300…9302: đúng dải mã thú cưng, nhưng client 1.1.2 không dùng cho thú trên bản đồ ([Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ)) |
+| Thú cưng | `s2c/1212` | 9300…9302: mã thú; `sqiw.run` gọi `sqlp.h(mã)` nên người khác thấy thú đi theo ([Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ)) |
 
 - Bộ đọc bản ghi: `sqpv.aa70` (0x18e9474). Thứ tự `trangBị` đọc lại bằng `trace.sh`: `al`, `am`, `an`, (bỏ một số), `ao`, `ap`. [Đo code]
 - Toạ độ: x, y của gói là góc trên-trái hitbox ở đơn vị server ([Neo trên bản đồ](character-sprites.md#neo-trên-bản-đồ)). Chân ở client = (x·1,5 + 12,5, y·1,5 + 48) (`MapPlayer.FeetX/FeetY`).
@@ -133,7 +133,7 @@ cho cùng một `(x, y)` = góc trên-trái khung hình đi vào thân `sqlp.b(s
 
 ## Còn mở
 
-- **Hàm đọc `s2c/1212`**: vẫn chưa biết nó ghi vào đâu. Đã chắc: nó không gọi `sqlp.h(int)` (chỉ `sqlp.h()` gọi, với hằng gỡ lỗi `sqq.c`/`sqq.d` = 0) và không ghi `sqcc.au` (chỉ `sqpv.e` 0x186012c ghi, trong gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ). Lần sau: tìm bộ đọc `sqpv` có dạng `i32 id; u8 kiểu; …` của `1212`.
+- **Hàm đọc `s2c/1212`** (đã đọc 02/12): `sqpv.as` → `sqpv.a(int, sqm)` → `sqir.a(IBIBI)` → `sqiw.run` → `sqlp.h(mãThú)`. Ghi chú cũ "không gọi `sqlp.h(int)`" sai: lời gọi đi qua JNI. Không ghi `sqcc.au` (thú trong trận vẫn từ gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ).
 - **Thú cưng:** [Còn mở (thú cưng)](character-sprites.md#thú-cưng-còn-mở).
 - **Cờ lặp** của bảng thang `sqcq` cho người khác (xem [Chỉnh thời điểm](#chỉnh-thời-điểm), mục Thang).
 - **Hòm đồ rơi:** chạm đất và trôi ngang (`sqhg`), cỡ vẽ thật của `itemchest`: xem [Đồ rơi trên bản đồ](map-entities.md#đồ-rơi-trên-bản-đồ).

@@ -20,6 +20,7 @@ impl PlayerInfo {
             .u8(self.battle as u8)
             .u8(self.state)
             .u8(self.facing)
+            .u16(self.pet)
     }
 }
 
@@ -52,8 +53,14 @@ pub(crate) fn move_body(id: i64, at: (u16, u16, u8, u8)) -> Arc<[u8]> {
     )
 }
 
-pub(crate) fn update_body(id: i64, level: u16, battle: bool) -> Arc<[u8]> {
-    body(Writer::new().u64(id as u64).u16(level).u8(battle as u8))
+pub(crate) fn update_body(id: i64, level: u16, battle: bool, pet: u16) -> Arc<[u8]> {
+    body(
+        Writer::new()
+            .u64(id as u64)
+            .u16(level)
+            .u8(battle as u8)
+            .u16(pet),
+    )
 }
 
 pub(crate) fn players_body(list: &[PlayerInfo]) -> Vec<u8> {
@@ -89,6 +96,7 @@ pub mod client {
             battle: rd.u8()? == 1,
             state: rd.u8()?,
             facing: rd.u8()?,
+            pet: rd.u16()?,
         })
     }
 
@@ -124,10 +132,10 @@ pub mod client {
         rd.done().then_some(v)
     }
 
-    /// PlayerUpdate: `(mã nhân vật, cấp, đang trong trận)`.
-    pub fn player_update(payload: &[u8]) -> Option<(i64, u16, bool)> {
+    /// PlayerUpdate: `(mã nhân vật, cấp, đang trong trận, mã hình thú cưng)`.
+    pub fn player_update(payload: &[u8]) -> Option<(i64, u16, bool, u16)> {
         let mut rd = Reader::new(payload);
-        let v = (rd.u64()? as i64, rd.u16()?, rd.u8()? == 1);
+        let v = (rd.u64()? as i64, rd.u16()?, rd.u8()? == 1, rd.u16()?);
         rd.done().then_some(v)
     }
 

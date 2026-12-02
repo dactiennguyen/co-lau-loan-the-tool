@@ -202,18 +202,21 @@ Người chơi NhinCaiGi lên cấp: `1253` đổi từ `(cấp 11, 216/216)` th
 
 <a id="s2c-1212"></a>
 
-### s2c/1212: hiệu ứng
+### s2c/1212: thú cưng (và trường `w`)
 
 | Thuộc tính | Điều tra được |
 |---|---|
-| Xuất hiện khi | Thường ngay sau `1167` của một người, và nối vào cuối mỗi mục của `1263` |
-| Bố cục | `i32 id; u8 kiểu`. Kiểu 2: `u8 n; n × {u8; i32 hiệuỨng; u8}; u8`. Kiểu khác (0): `{u8; i32 hiệuỨng; u8}` |
-| Giá trị | `hiệuỨng` chỉ thấy 9300, 9301, 9302 [Chưa rõ, có thể là danh hiệu hoặc hào quang] |
+| Xuất hiện khi | Thường ngay sau `1167` của một người, khi người đó mặc/cởi thú (`c2s/1186`), và nối vào cuối mỗi mục của `1263` |
+| Bố cục | `i32 id; u8 kiểu`. Kiểu 0: `u8 có; nếu có ≠ 0: i32 mãThú; u8 cờ`. Kiểu 1: `i32 w`. Kiểu 2: `bool A; nếu A: {u8 có; i32 mãThú; u8 cờ}; bool B; nếu B: i32 w` |
+| Bộ đọc | `sqpv.c` 0x1804f88 (opcode ở `sqm.a`) → `sqpv.as` 0x190dd6c (`i32 id`) → `sqpv.a(int, sqm)` 0x190e228 → `sqgb.a(id, có, mãThú, cờ, w)`; thiếu phần nào thì `có` = −1, `mãThú` = −1, `cờ` = 0, `w` = −1 [giả lập 02/12] |
+| Tác dụng | Trên bản đồ: `sqir.a(IBIBI)` 0xfb415c → `sqiw.run` 0xec4e7c: `có ≥ 0` thì `sqlp.h(mãThú)` của người có `id` (−1 bỏ thú), rồi `sqlp.x = sqls.a(x, w)`. Xem [Thú cưng trên bản đồ](../character-sprites.md#thú-cưng-trên-bản-đồ) |
+| Giá trị | `mãThú` chỉ thấy 9300, 9301, 9302 (= `graphic` của Chồn nhỏ, Dơi nhỏ, Slime). `cờ` luôn 1 khi có thú; nghĩa ❓ (`sqiw` không đọc). `w` ❓ |
 
 ```text
-00000534 02 01 {01 00002456 01} 00     13 byte: id 1332, 1 mục, hiệu ứng 9302
-000001ca 00 {01 00002455 01}           11 byte: id 458, hiệu ứng 9301
-00000506 02 00 00                      7 byte trong 1263: không có hiệu ứng
+00000534 02 01 {01 00002456 01} 00     13 byte: id 1332, kiểu 2, A = 1, có thú 9302, B = 0
+000001ca 00 {01 00002455 01}           11 byte: id 458, kiểu 0, có thú 9301
+000001d3 00 00                          6 byte: kiểu 0, cởi thú (có = 0)
+00000506 02 00 00                      7 byte trong 1263: kiểu 2, A = 0, B = 0 (không thú)
 ```
 
 <a id="chat"></a>

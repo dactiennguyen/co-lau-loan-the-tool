@@ -240,8 +240,8 @@ fn split_returns_the_measured_stones() {
     );
     assert_eq!(stones_for(split_value(Weapon, 3)), [(3, 2), (4, 1)]);
     assert_eq!(stones_for(split_value(Shoes, 6)), [(1, 1), (3, 3), (5, 1)]);
-    // Bước +6→+7 đo được bằng ⌈R/2⌉ của từng loại: cùng luật cho từ +8.
-    for slot in EquipSlot::ALL {
+    // Bước +6→+7 đo được bằng ⌈R/2⌉ của từng loại: cùng luật cho từ +8. Thú cưng không qua lò rèn.
+    for slot in EquipSlot::ALL.into_iter().filter(|&s| s != EquipSlot::Pet) {
         assert_eq!(
             split_value(slot, 7) - split_value(slot, 6),
             need_for(slot, 6).div_ceil(2),

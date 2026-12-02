@@ -56,9 +56,9 @@ namespace Games.Core.Net
             });
             r.On(Opcodes.S2C.PlayerUpdate, f =>
             {
-                (ulong id, int level, bool battle) = PlayerMessages.PlayerUpdate(f.Payload);
+                (ulong id, int level, bool battle, int pet) = PlayerMessages.PlayerUpdate(f.Payload);
                 if (!_players.TryGetValue(id, out PlayerInfo p)) return;
-                (p.Level, p.Battle) = (level, battle);
+                (p.Level, p.Battle, p.Pet) = (level, battle, pet);
                 Version++;
             });
             r.On(Opcodes.S2C.Chat, f => Hear(PlayerMessages.Chat(f.Payload)));
@@ -95,7 +95,7 @@ namespace Games.Core.Net
         /// <summary>Người chơi khác trong khu đang đứng, theo mã nhân vật (server không gửi chính mình).</summary>
         public IReadOnlyDictionary<ulong, PlayerInfo> Players => _players;
 
-        /// <summary>Tăng mỗi khi danh sách người chơi hay vị trí, cấp, trạng thái trận của ai đó đổi.</summary>
+        /// <summary>Tăng mỗi khi danh sách người chơi hay vị trí, cấp, trạng thái trận, thú cưng của ai đó đổi.</summary>
         public int Version { get; private set; }
 
         /// <summary>Bản đồ, khu đang đứng (gói Zone); <see cref="Map"/> là -1 từ lúc nhận Map tới lúc nhận Zone.</summary>

@@ -8,7 +8,7 @@ Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-p
 
 ## Danh sách người chơi
 
-`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, khu, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển và hướng.
+`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, khu, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển, hướng và thú cưng đang mặc.
 
 Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người khác (`mpsc`, tối đa `QUEUE` = 256 gói) và kênh lệnh đẩy ra (`oneshot`). Vòng chính của kết nối (`router::run`) chờ cả gói từ client, hai kênh này, đồng hồ lượt và phiên boss, và là nơi duy nhất ghi ra socket, nên gói không chen nhau. Gói của người khác được ghi trước khi xử lý gói mới của client (`select!` có `biased`).
 
@@ -17,7 +17,7 @@ Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người
 | Vào game, qua cổng tới | mình: Players (những người đang ở đó, tối đa `PLAYERS_PER_PACKET` = 400 người một gói, còn lại bằng PlayerEnter); người ở bản đồ đó: PlayerEnter |
 | Qua cổng đi, thoát, mất kết nối, bị đẩy ra | người ở bản đồ cũ: PlayerLeave |
 | Đi (Move được nhận) | người cùng bản đồ: PlayerMove kèm trạng thái, hướng (xem dưới). Move bị từ chối thì không gửi |
-| Vào trận, hết trận, lên cấp | người cùng bản đồ: PlayerUpdate. Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
+| Vào trận, hết trận, lên cấp, mặc/cởi thú cưng | người cùng bản đồ: PlayerUpdate (kèm mã hình thú, như `s2c/1212` của game gốc). Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
 
 Vị trí người khác thấy là vị trí server đã kiểm (như Position), không phải vị trí client khai.
 

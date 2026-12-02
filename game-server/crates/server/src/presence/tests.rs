@@ -1,4 +1,5 @@
 use super::*;
+use crate::packets::players::client as players_client;
 
 fn character(id: i64, name: &str, map: u16, x: u16) -> Character {
     Character {
@@ -180,4 +181,37 @@ async fn zones_split_a_map_and_fill_in_order() {
     drain(&mut sessions[0]);
     p.step(&sessions[20], Some((300, 100, 0, 1)), now + MOVE_EVERY);
     assert!(drain(&mut sessions[0]).is_empty());
+}
+
+#[tokio::test]
+async fn others_see_the_pet_on_entry_and_when_it_changes() {
+    let p = Arc::new(Presence::default());
+    let now = Instant::now();
+    let mut a = p.claim(1).await.unwrap();
+    show(&p, &mut a, info(1, "An", 1, 100), now);
+    let mut b = p.claim(2).await.unwrap();
+    let with_pet = PlayerInfo {
+        pet: 9300,
+        ..info(2, "Bình", 1, 200)
+    };
+    show(&p, &mut b, with_pet.clone(), now);
+    let got = drain(&mut a);
+    assert_eq!(got[0].1, with_pet.write(Writer::new()).0);
+    assert_eq!(
+        players_client::read_player(&mut Reader::new(&got[0].1)),
+        Some(PlayerInfo { map: 0, ..with_pet })
+    );
+
+    p.update(&b, 1, false, 9302);
+    let got = drain(&mut a);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].0, s2c::PLAYER_UPDATE);
+    assert_eq!(
+        players_client::player_update(&got[0].1),
+        Some((2, 1, false, 9302))
+    );
+    assert_eq!(
+        p.on_map(1).iter().find(|o| o.id == 2).map(|o| o.pet),
+        Some(9302)
+    );
 }
