@@ -50,6 +50,7 @@ namespace Games.Core.Battle
         public readonly List<SkillHit> Hits = new List<SkillHit>();
         public readonly List<SkillIcon> Icons = new List<SkillIcon>();
         public SkillSword Sword;
+        public int Wait;
     }
 
     public struct SkillBox
@@ -109,6 +110,7 @@ namespace Games.Core.Battle
             int w24 = side == 0 ? P.Diagonal : -P.Diagonal;
             int tx = s.D(t, tb.Cx), ty = s.E(t, tb.Cy), tf = s.E(t, tb.Foot);
             float sT = tb.Scale, sC = cb.Scale, o = s.Zoom;
+            p.Wait = FixedWait(code);
             switch (code)
             {
                 case 1000:
@@ -119,12 +121,14 @@ namespace Games.Core.Battle
                     int sheet = code == P.Meteor ? P.MeteorSheet : code;
                     Add(p, sheet, SkillFx.Projectile, tx - w24, ty - P.Diagonal, tx, ty, P.FirstDelay, sT, tx, ty);
                     if (code == 2003) break;
-                    int spread = code == P.Meteor ? P.MeteorDelayRandom : P.CellDelayRandom;
+                    int spread = code == P.Meteor ? P.MeteorDelayRandom : P.CellDelayRandom, most = Math.Max(P.Wait.MeteorFloor, P.FirstDelay);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n) + half, y = s.CellY(c / n) + half;
-                        Add(p, sheet, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, rand(spread) + P.CellDelayBase, o, x, y);
+                        int x = s.CellX(c % n) + half, y = s.CellY(c / n) + half, delay = rand(spread) + P.CellDelayBase;
+                        Add(p, sheet, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    p.Wait = most - P.Wait.Back;
                     break;
                 }
                 case 1001:
@@ -133,6 +137,7 @@ namespace Games.Core.Battle
                         int x = s.CellX(broken[i] % n), y = s.CellY(broken[i] / n);
                         Add(p, code, SkillFx.Ring, x, y, x, y, P.RingDelayBase + P.RingDelayStep * i, o, x, y);
                     }
+                    p.Wait = P.RingDelayBase + P.RingDelayStep * (broken.Count - 1) - P.Wait.Back;
                     break;
                 case 1004:
                     Add(p, code, SkillFx.Lion, tx, tf, tx, tf, 0, sT, tx, tf);
@@ -149,21 +154,31 @@ namespace Games.Core.Battle
                     break;
                 }
                 case 1006:
+                {
+                    int most = Math.Max(P.Wait.ColumnFloor, P.FirstDelay);
                     Add(p, code, SkillFx.Projectile, tx - w24, tf - P.Diagonal, tx, tf, P.FirstDelay, sT, tx, tf);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1);
-                        Add(p, code, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, rand(P.ColumnDelayRandom) + P.ColumnDelayBase, o, x, y);
+                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1), delay = rand(P.ColumnDelayRandom) + P.ColumnDelayBase;
+                        Add(p, code, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    p.Wait = most - P.Wait.Back;
                     break;
+                }
                 case 1007:
+                {
+                    int most = Math.Max(P.Wait.ColumnFloor, P.FirstDelay);
                     Add(p, code, SkillFx.Drop, tx, tf, tx, tf, P.FirstDelay, sT, tx, tf);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1) + half, y = s.CellY(c / n + 3) + half;
-                        Add(p, code, SkillFx.Drop, x, y, x, y, rand(P.ColumnDelayRandom) + P.LavaDelayBase, o, x, y);
+                        int x = s.CellX(c % n + 1) + half, y = s.CellY(c / n + 3) + half, delay = rand(P.ColumnDelayRandom) + P.LavaDelayBase;
+                        Add(p, code, SkillFx.Drop, x, y, x, y, delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    p.Wait = most - P.Wait.Back;
                     break;
+                }
                 case 4007:
                 {
                     int most = P.LateHitFloor;
@@ -174,16 +189,22 @@ namespace Games.Core.Battle
                         most = Math.Max(most, delay);
                     }
                     LateHit(p, t, most);
+                    p.Wait = most - P.Wait.Back;
                     break;
                 }
                 case 4006:
+                {
+                    int most = P.Wait.ColumnFloor;
                     Add(p, code, SkillFx.Projectile, tx, ty - P.Diagonal, tx, ty, 0, sT, tx, ty);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1);
-                        Add(p, code, SkillFx.Projectile, x, y - P.Diagonal, x, y, rand(P.SnowDelayRandom) + P.SnowDelayBase, o, x, y);
+                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1), delay = rand(P.SnowDelayRandom) + P.SnowDelayBase;
+                        Add(p, code, SkillFx.Projectile, x, y - P.Diagonal, x, y, delay, o, x, y);
+                        most = Math.Max(most, delay);
                     }
+                    p.Wait = most - P.Wait.Back;
                     break;
+                }
                 case 1008:
                     if (aimed.Count > 0)
                     {
@@ -199,7 +220,7 @@ namespace Games.Core.Battle
                     break;
                 }
                 case 2000:
-                    Chain(p, s, t, tx, ty, broken);
+                    p.Wait = Chain(p, s, t, tx, ty, broken) - P.Wait.Back;
                     break;
                 case 2004:
                 {
@@ -233,6 +254,7 @@ namespace Games.Core.Battle
                     int by = s.E(t, tb.Foot - P.PillarBodyRaise);
                     Add(p, code, SkillFx.Pillar, tx, by, tx, SkillStage.Toward(0, by, sT), most - P.PillarBodyLead, sT, tx, by);
                     LateHit(p, t, most);
+                    p.Wait = most - P.Wait.Back;
                     break;
                 }
                 case 2008:
@@ -264,6 +286,17 @@ namespace Games.Core.Battle
             return p;
         }
 
+        static int FixedWait(int code)
+        {
+            foreach (int[] row in P.Wait.Fixed)
+                if (row[0] == code) return row[1];
+            return P.Wait.Unknown;
+        }
+
+        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
+        public static int CastWait(int code, int a74) =>
+            StepPacer.Ticks(Math.Max(a74, code == P.Wait.Phoenix ? P.Wait.PhoenixFloor : 0) + P.Wait.Add);
+
         static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - P.LateHitBars));
 
         public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch
@@ -281,7 +314,7 @@ namespace Games.Core.Battle
             return Array.IndexOf(P.SkillSounds.Codes, code) >= 0 ? P.SkillSounds.Prefix + code : null;
         }
 
-        static void Chain(SkillPlan p, SkillStage s, int t, int tx, int ty, IReadOnlyList<int> points)
+        static int Chain(SkillPlan p, SkillStage s, int t, int tx, int ty, IReadOnlyList<int> points)
         {
             int n = BattleBoardSpec.Grid, count = points.Count + 1;
             var xs = new int[count];
@@ -298,6 +331,7 @@ namespace Games.Core.Battle
             SkillSpawn chain = Add(p, 2000, SkillFx.Chain, tx, ty, tx, ty, life, s.Zoom, tx, ty);
             chain.Xs = xs;
             chain.Ys = ys;
+            return life;
         }
 
         static void Bolts(SkillPlan p, SkillStage s, int side, int tx, IReadOnlyList<int> rows, Func<int, int> rand)

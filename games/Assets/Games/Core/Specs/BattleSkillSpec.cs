@@ -62,7 +62,6 @@ namespace Games.Core.Specs
         // docs/app/battle-skills.md#còn-mở
         public static class Open
         {
-            public const int CastWait = 20;
             public const int NameGap = 8, LineH = 22;
         }
 

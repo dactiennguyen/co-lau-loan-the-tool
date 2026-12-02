@@ -71,8 +71,8 @@ namespace Games.UI.Screens
             CharacterSheets sheets = CharacterSheets.Load();
             if (sheets == null || player == null) return null;
             int frameW = (int)(SpriteSpec.CanvasWidth * MapViewSpec.PictureScale), frameH = (int)(SpriteSpec.CanvasHeight * MapViewSpec.PictureScale);
-            int x = boxX + V.PortraitW / 2 + V.PortraitShift - frameW / 2;
-            int y = V.PortraitInset + V.PortraitH / 2 - frameH / 2;
+            int x = VsDialogModel.PortraitX(boxX, frameW);
+            int y = VsDialogModel.PortraitY(frameH);
             Vector2 foot = facingRight ? MapViewSpec.Anchor.Right : MapViewSpec.Anchor.Left;
             RectTransform at = Bu.Node(content, "Hero", x + foot.x * MapViewSpec.PictureScale, y + foot.y * MapViewSpec.PictureScale);
             var rig = new CharacterRig(at, sheets, MapViewSpec.PictureScale * Bu.S);
@@ -97,7 +97,7 @@ namespace Games.UI.Screens
             if (idle == null) return (null, null);
             int w = idle.Width / 2, h = idle.Height / 2;
             var view = new FxView("Mob", content, fx, art.Picture(sheet), Bu.S);
-            view.Place(boxX + V.PortraitW / 2 + V.PortraitShift - w / 2, V.PortraitInset + V.PortraitH / 2 - h / 2 + MobSpec.Label.SpriteDrop);
+            view.Place(VsDialogModel.PortraitX(boxX, w), VsDialogModel.PortraitY(h, MobSpec.Label.SpriteDrop));
             return (view, idle);
         }
 

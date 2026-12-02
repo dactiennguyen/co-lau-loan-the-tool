@@ -32,7 +32,7 @@ namespace Games.Core.Battle
         void SendSwap(Move move);
         void SendSkill(int skill);
         void SendItem(int slot);
-        void CastSkill(MoveResult result);
+        int CastSkill(MoveResult result);
         void RequestMobMove();
     }
 
@@ -509,8 +509,7 @@ namespace Games.Core.Battle
                     Wait = BattleFlowSpec.End.LeaveTicks;
                     break;
                 case Skill:
-                    _stage.CastSkill(_active);
-                    Wait = BattleSkillSpec.Open.CastWait;
+                    Wait = SkillScript.CastWait(_active.Skill, _stage.CastSkill(_active));
                     break;
             }
             Entered?.Invoke(s);

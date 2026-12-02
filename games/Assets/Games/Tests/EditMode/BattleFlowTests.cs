@@ -56,7 +56,13 @@ namespace Games.Tests
             public void RequestMobMove() => Requests++;
             public void SendSkill(int skill) => Sent++;
             public void SendItem(int slot) => Sent++;
-            public void CastSkill(MoveResult result) => Log.Add("cast" + result.Skill);
+            public int CastReturn = 7;
+
+            public int CastSkill(MoveResult result)
+            {
+                Log.Add("cast" + result.Skill);
+                return CastReturn;
+            }
         }
 
         static (OfflineBattle battle, BattleStart start) Open(int seed, bool playerFirst = true)
@@ -343,9 +349,10 @@ namespace Games.Tests
             flow.OnResult(r);
             flow.Tick();
             Assert.AreEqual(BattleFlow.Skill, flow.State);
-            Assert.AreEqual(BattleSkillSpec.Open.CastWait, flow.Wait);
+            int wait = SkillScript.CastWait(skill, stage.CastReturn);
+            Assert.AreEqual(wait, flow.Wait);
             Assert.Contains("cast" + skill, stage.Log);
-            Run(flow, BattleSkillSpec.Open.CastWait + 1);
+            Run(flow, wait + 1);
             Assert.AreEqual(BattleFlow.Clear, flow.State);
             Run(flow, 400);
             Assert.AreEqual(1, stage.Units);
@@ -367,7 +374,8 @@ namespace Games.Tests
             flow.Tick();
             Assert.AreEqual(BattleFlow.Skill, flow.State);
             Assert.IsTrue(flow.PacedPieces, "d(11) → sqmx.a(true) 0x14cb5e0");
-            for (int i = 0; i < BattleSkillSpec.Open.CastWait; i++)
+            int wait = SkillScript.CastWait(skill, stage.CastReturn);
+            for (int i = 0; i < wait; i++)
             {
                 flow.Tick();
                 Assert.IsTrue(flow.PacedPieces, "N giữ suốt trạng thái 11");

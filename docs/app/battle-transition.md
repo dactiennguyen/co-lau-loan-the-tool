@@ -85,12 +85,16 @@ Thứ tự lời gọi, số ở W = 1068 sau khi trượt:
    68, 48, neo)`, [giả lập `sqja.py`]):
    - tấm trên: biến đổi 2 (lật ngang), neo 40 (dưới-phải) ở (`j.a + 291`, `j.b + 91`);
    - tấm dưới: không lật, neo 36 (dưới-trái) ở (`l.a + 9`, `l.b + 91`).
-4. Bên của mình: `q` thì khung `o` của tấm trên, không thì `p` của tấm dưới. Hình vẽ bằng `sqci.a_(g, x, y)` với
-   `x = khung.a + khung.c/2 + 4 − C/2`, `y = khung.b + khung.d/2 − D/2` (thử C, D = 0, 10, 20, 100 ra đúng công thức), tức góc trên-trái
-   khung hình 84 × 81 ở (`khung.a − 9`, `khung.b + 6`).
+4. <a id="chân-dung-trong-hộp"></a>Bên của mình: `q` thì khung `o` của tấm trên, không thì `p` của tấm dưới. Hình vẽ bằng
+   `sqci.a_(g, x, y)` với **`x = khung.a + (58 − C)/2 + 4`**, **`y = khung.b + (khung.d − D)/2`**, chia nguyên cắt về 0 (giả lập lại
+   `sqdm.b` 0xa67740 ngày 02/12, `captures/evidence-audit-battle/r2/C-claude/emu/vsdraw.py` với `CC`/`DD`: `o` = (368, 172) → C×D
+   84×81 ở (359, **177**), 85×81 (359, 177), 57×83 (**372**, 176), 56×80 (373, 178); quái 40×50 ở `p` = (642, 300) → (655, 321)). Bản cũ
+   ghi `khung.c/2 + 4 − C/2`, `khung.d/2 − D/2` chỉ đúng với C, D chẵn: hình 84 × 81 nằm ở (`khung.a − 9`, `khung.b + 5`), không phải
+   `+ 6`. Remake: `VsDialogModel.PortraitX/PortraitY`.
 5. Chữ bên mình: `sqdm.a(g, khung, hệ, cấp, tên, ±1, dòng 3)` (`a5` 0xa73ab8). `+1` khi ở tấm trên, `−1` ở tấm dưới.
 6. Bên đối thủ: quái vẽ bằng `sqkf.b(g, x, y)` cùng công thức x, y (C, D của quái = hộp động tác ÷ 2); `sqkf.b` vẽ hình ở
-   (`A + x`, `B + 3 + y`) (0x1053374 [giả lập]) mà bản sao có A = B = 0, nên hộp quái ở (x, y + 3).
+   (`A + x`, `B + 3 + y`) (0x1053374 [giả lập]) mà bản sao có A = B = 0, nên hộp quái ở (x, y + 3): `+ 3` cộng **sau** phép chia nguyên
+   (`PortraitY(h, MobSpec.Label.SpriteDrop)`).
 7. Chữ bên đối thủ: `"IQ: " + G` ở dòng 3.
 8. Lấp lánh `F.a(g)` → `sqeo.a_(g, 0, 0)`.
 

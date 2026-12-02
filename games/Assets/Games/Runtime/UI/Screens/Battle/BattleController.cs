@@ -147,8 +147,11 @@ namespace Games.UI.Screens
 
         public void ShowTurn(int side, bool changed)
         {
-            if (BattleFlow.TurnBanner(changed, Flow.Kind)) _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
-            if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
+            if (BattleFlow.TurnBanner(changed, Flow.Kind))
+            {
+                _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
+                if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
+            }
             _view.Board.Flash(side);
             if (side == 1) _view.Board.MobTurn();
         }
@@ -193,8 +196,8 @@ namespace Games.UI.Screens
             _view.Panel(1).Set(_start.Opponent);
             if (dealt >= 1)
             {
-                (float x, float y, float w, float h) box = _view.Fighter(1 - r.Side).Box;
-                _view.Effects.Damage(1 - r.Side, BattleNumbers.Damage(dealt), BattleNumbers.ColorRow(r.ColorFlag, full, -dealt), box.x + box.w / 2, box.y);
+                FighterMotion hit = _view.Fighter(1 - r.Side).Motion;
+                _view.Effects.Damage(1 - r.Side, BattleNumbers.Damage(dealt), BattleNumbers.ColorRow(r.ColorFlag, full, -dealt), () => (hit.X, hit.Y - hit.H, hit.W));
             }
         }
 
@@ -252,15 +255,16 @@ namespace Games.UI.Screens
 
         public void SendItem(int slot) => _source?.UseItem(slot);
 
-        public void CastSkill(MoveResult result)
+        public int CastSkill(MoveResult result)
         {
             string sound = SkillScript.CastSound(result.Skill);
             if (sound != null) Bu.Play(sound);
             string second = SkillScript.SkillSound(result.Skill);
             if (second != null) Bu.Play(second);
             _view.Fighter(result.Side).Cast();
-            _view.Skills.Cast(result, _start.Side(result.Side).Element);
+            SkillPlan plan = _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);
+            return plan.Wait;
         }
 
         public void RequestMobMove() => _source?.RequestMobMove();

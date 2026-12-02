@@ -31,6 +31,22 @@ namespace Games.Core.Specs
 
         public const int HealBars = 10;
 
+        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
+        public static class Wait
+        {
+            public const int Back = 3, Add = 10;
+            public const int Phoenix = 1008, PhoenixFloor = 16;
+            public const int MeteorFloor = 15, ColumnFloor = 10;
+            public const int Unknown = -3;
+
+            public static readonly int[][] Fixed =
+            {
+                new[] { 1002, 7 }, new[] { 2001, 7 }, new[] { 2002, 7 }, new[] { 1004, 7 }, new[] { 1005, 7 }, new[] { 1008, 7 },
+                new[] { 2004, 7 }, new[] { 4005, 7 }, new[] { 1003, 37 }, new[] { 2005, 37 }, new[] { 4004, 37 },
+                new[] { 2003, 11 }, new[] { 4001, 11 }, new[] { 4002, 12 }, new[] { 4003, 10 }, new[] { 2006, 2 }, new[] { 2008, -3 },
+            };
+        }
+
         // docs/app/battle-skills.md#sqob-2006-bách-lôi-uy-vũ
         public static class Bolt
         {

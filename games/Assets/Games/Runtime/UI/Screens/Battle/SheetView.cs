@@ -22,10 +22,10 @@ namespace Games.UI.Screens
 
         public static (float x, float y) Origin(FxAction a, int anchor, float x, float y, int divisor)
         {
-            float w = a.Width / (float)divisor, h = a.Height / (float)divisor;
-            if ((anchor & FxAction.HCenter) != 0) x -= w / 2;
+            int w = a.Width / divisor, h = a.Height / divisor;
+            if ((anchor & FxAction.HCenter) != 0) x -= w >> 1;
             else if ((anchor & FxAction.Right) != 0) x -= w;
-            if ((anchor & FxAction.VCenter) != 0) y -= h / 2;
+            if ((anchor & FxAction.VCenter) != 0) y -= h >> 1;
             else if ((anchor & FxAction.Bottom) != 0) y -= h;
             return (x, y);
         }

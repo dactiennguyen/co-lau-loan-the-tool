@@ -13,5 +13,9 @@ namespace Games.Core.Battle
             _carry = sum % BattleFlowSpec.Pace.Ticks;
             return sum / BattleFlowSpec.Pace.Ticks;
         }
+
+        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
+        public static int Ticks(int steps) =>
+            steps < 1 ? steps : (BattleFlowSpec.Pace.Ticks * steps + BattleFlowSpec.Pace.Ticks) / BattleFlowSpec.Pace.Steps;
     }
 }

@@ -208,9 +208,9 @@ Chưa làm / còn mở:
   theo `_left`; `Finished` đặt ở `TakeEnd` không chặn gì. Gói hết trận chưa lấy (đầu hàng trước T) thì `a48` chưa chạy nên `sqdn` không
   được ghi; remake: `Flow.Reward` (= `BattleController.Reward`) chỉ có từ T, đầu hàng trước T thì không có hộp thưởng. Game khi đó vẫn
   đặt `sqlf.l = (g ≠ 9)` và có thể dựng `sqdn` từ số còn lại của trận trước (`sqlf.D` cần `sqdn.m`, `n` khác null): chưa kiểm.
-- **Chờ của kỹ năng.** `sqnc.a46` (0x1532854…0x15334ac): `E = sqmx.a74(…)` (độ dài theo bước `A()`), `E < m` thì `E = m` (`m` = 16 ở
-  nhánh 0x1530024 có `w21 = 1`, còn lại 0), `E += 10` (0x1532f3c), rồi `E = sqjv.a(E)` = `E < 1 ? E : (2E + 2) / 3` (0x1533364). Remake
-  vẫn `BattleSkillSpec.Open.CastWait` = 20 cố định: cần giá trị trả của `a74` cho từng mã kỹ năng (còn mở).
+- **Chờ của kỹ năng.** `sqnc.a46` (0x1532854…0x15334ac): `E = sqmx.a74(…)` (độ dài theo bước `A()`), `E < m` thì `E = m` (`m` = 16 chỉ
+  ở lối ra vòng của nhánh 1008, 0x1530024; còn lại 0), `E += 10` (0x1532f3c), rồi `E = sqjv.a(E)` = `E < 1 ? E : (2E + 2) / 3`
+  (0x1533364). Giá trị `a74` từng mã và remake (`SkillScript.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
 
 #### Dữ liệu gói hết trận
 
@@ -504,7 +504,12 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 
   Remake: `BattleClock.PlateTop`, `BattleClock.DigitTop`, `ClockView.Move`. Trước 02/12 remake đặt số ở `B − 14` và đĩa ở
   `B − 39,5`, nên số nằm cao hơn vòng tròn 8 đơn vị (ảnh `captures/evidence-battle-ui/mock/clock-zoom.png` trước,
-  `mock-after/clock-zoom.png` sau). Tâm phóng của nhịp đập (`translate(A, f(B…))`, kết quả `Method a(FF)F` ở 0xa08e18): Còn mở.
+  `mock-after/clock-zoom.png` sau). Tâm phóng của nhịp đập: `(A, B)` (giả lập `r2/C-claude/emu/clock.py`: `translate(100, 459)` với
+  A = 100, B = 41, `459 = 500 − 41` qua `sql.a(FF)F` 0xa08e18).
+- **Nhịp đập phóng cả đĩa lẫn số** (`a10`, giả lập `clock.py`): còn ≥ 6 s thì không đặt ma trận, vẽ đĩa `sqj.a(eP, A − 39, pT)` rồi số;
+  dưới 6 s thì `translate(A, B) · scale(s) · translate(−A, −B)` (0xa09418…0xa0974c), `setTransformMatrix` (0xa09a28), vẽ **cả đĩa** và
+  số dưới ma trận đó rồi trả lại ở 0xa0c294. Remake: `ClockView` phóng cả nút gốc (đĩa + số) quanh `(A, B)`; lúc dừng đặt lại 1 (lúc
+  đồng hồ dừng game có vẽ không và theo tỉ lệ nào: chưa đọc).
 - **Số giây làm tròn lên**: `sqcz.a_()` (`a_11` 0xa0c9d4) tính `rem = c + a − now` rồi `e = rem / 1000` (`smulh` hằng
   `0x20c49ba5e353f7cf`, `asr 7`) cộng **1 nếu `rem mod 1000 ≠ 0`** (`msub` 0xa0d15c, `cbz` 0xa0d160, `mov w22, 1` 0xa0d164,
   `add x3, x22, x21` 0xa0d28c), ghi vào `sqcz.e` (`SetLongField` 0xa0d29c); `rem < 0` thì không ghi (0xa0d120 → 0xa0d374).
@@ -723,19 +728,30 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
   (= `kind`: 0 xanh lá, 1 tím, 2 đỏ, 3 xanh dương, 4 cam, 5 vàng, 6 kem; màu đo trên file). Bước tiến `o.sqf.f` = {20.33, 13.81,
   19.75, 19.75, 20.52, 18.22, 18.79, 18.79, 19.37, 18.79, 21.0, 18.0, 21.25} (clinit 0x1cbac68); tổng = Σbước − (n − 1), bắt đầu
   `x − tổng/2`, mỗi ô vẽ ở `(round(tâm − 11), y)`, neo 0 (`o.sqf.a(String, x)` 0x1cb96d0) [bin-native].
-- **Chuyển động** (`sqeu`, một đối tượng mỗi bên trong `sqmx.R`; số mới thay số cũ) [bin-native]: bắt đầu `x = sprite.A +
-  sprite.C/2`, `y = sprite.B` (`sqeu.a(String, x, y)` 0xbe76f0); mỗi tick `e += 1` (`sqeu.a()` 0xbe8070), **`e ≥ 30` thì ẩn**
-  (`cmp 0x1e` 0xbe89f0) → sống **30 tick = 1,2 s**; vẽ (0xbe8d38) ở `y − e`: **bay lên 1 đơn vị mỗi tick**, không mờ, không phóng.
+- **Chuyển động** (`sqeu`, một đối tượng mỗi bên trong `sqmx.R`; số mới thay số cũ) [bin-native]: `sqeu.a(String, x, y)` 0xbe76f0
+  ghi `(a, b)`, rồi `sqeu.a(sqfk)` 0xbe73b4 giữ **hình bên bị đánh** ở `i`; mỗi tick `e += 1` (`sqeu.a()` 0xbe8070), **`e ≥ 30` thì
+  ẩn** (`cmp 0x1e` 0xbe89f0) → sống **30 tick = 1,2 s**. Vẽ (`a4` 0xbe8d38) **tính lại mỗi lần từ hình đang sống**:
+  `x = i.d_() + i.m()/2`, `y = i.l() − e` (chia nguyên; `i` null thì `(a, b − e)`): bay lên 1 đơn vị mỗi tick và đi theo người khi người
+  lùi, né, lao; không mờ, không phóng (giả lập `r2/C-claude/forkA/eu.py spr`: hình (300, 200, 84) → (342, 200 − e)). Remake:
+  `EffectsLayer.Damage` nhận hàm đọc `FighterMotion` (X, Y − H, W), `BattleNumbers.Anchor`; trước 02/12 remake cố định điểm lúc tạo.
 - **Câu kêu của quái.** Trong `a63`: bên 1 là quái, số < 0 và `sqcc.M ≤ 50` → một câu ngẫu nhiên của `sqmx.W` ("Đại hiệp tha
   mạng!!"…) qua `sqmx.a(String, 50)` (0x1450ef4) [bin-native]. Bộ `{"Xem đây!!!", "Tiếp chiêu!!!", "Đỡ nè!!!"}` (`sqnc.ae[1]`)
   nói trong `sqnc.a2` (ghi đoạn ăn) khi đối thủ là quái, bit 0 của `sqkt.g` bật, `sqtf.a(3) == 1` và `sqnc.j == 1`
   (0x14a84d0…0x14a956c) [bin-native].
 - **Ảnh chữ Xí Hụt / Đỡ đòn / Hồi sinh** (`com.mh.sqnn`, trường `sqa.p` của mỗi nhân vật) [bin-native]: `sqnn.a(String)`
   (0x169c278): `"Xí Hụt"` → `txt_miss` 77×34, `"Đỡ đòn"` → `txt_block` 87×29, `"Hồi sinh"` → `txt_revive` 98×33. Vẽ (0x169cd38) ở
-  `(a + px, b + py − e)`, ảnh nhân tỉ lệ `i` kẹp [0,1; 1,3]; sống `f = 10` tick (400 ms), bay lên 1 đơn vị mỗi tick
-  (`sqpr.a()` 0x17bedd8). "Hồi sinh" do `sqnc.a3` (0x14ad358); "Xí Hụt" do `sqeb.a(ZZ)` (0xb44a5c → 0xb48380); "Đỡ đòn" do
-  nhánh đỡ của `sqeb.a(ZZ)` (cùng hàm, khi cờ thứ hai đúng; quái không có nhánh này), xem
-  [battle-fighters](battle-fighters.md#bị-đánh). Âm `atk_miss`, `atk_block`, `atk_hit`, `atk_hit_heavy`, `atk_revive` (`sqfp`) [bin-native].
+  `(a + px, b + py − e)`, ảnh nhân tỉ lệ `i` kẹp [0,1; 1,3]; bay lên 1 đơn vị mỗi bước (`sqpr.a()` 0x17bedd8), hiện ở `e` = 0…`f`
+  rồi tắt (giả lập `forkA/nn.py`). `sqnn()` để `f = 10` nhưng hàm dựng của nhân vật gọi `p.a(20)` (`sqeb.java:89`, `sqed.java:77`,
+  `sqpr.a1` 0x17bd7e8 ghi `f` ở 0x17bd9fc), nên chữ trong trận **sống 20 bước** (21 lần vẽ, `e` 0…20). Bước là bước `A()` của người.
+  - **Điểm neo ghi một lần lúc đặt** (`sqpr.a5` 0x17be454 ghi `a, b`): `(G.d_() + G.m()/2, G.l() + 20)` của hình lúc đó; người di chuyển
+    sau đó thì chữ vẫn ở chỗ cũ (giả lập `evidence-lunge2` `L`: người (232, 339, 84) → `('Xí Hụt', 274, 359)`).
+  - **Ai đặt, có chờ chữ cũ không** (giả lập 02/12 `captures/evidence-audit-battle/r2/fix-c/guard.py`, `sqnn.b()` giả trả đúng/sai): "Xí Hụt" của người và quái,
+    "Đỡ đòn" của người chỉ ghi khi `!p.b()` (chữ cũ đã tắt): `sqeb.a(ZZ)` 0xb44a5c (cbnz 0xb477a4), `sqed.a(ZZ)` 0xb77a18 (0xb78b40);
+    chữ còn hiện thì bỏ, chuyển động né vẫn chạy. "Hồi sinh" do `sqnc.a3` (0x14ad358) gọi `sqa.a(String)` (`a18` 0x6d9cc8): cùng neo
+    `(d_ + m/2, l + 20)` (`add w8, w8, 0x14` 0x6da478) và **không** xét `p.b()`, nên thay chữ đang hiện.
+  - Remake: `FighterText` (`Set(…, replace)`, `Step`, `DrawY`), `FighterView.OnText`; `BattleFighterSpec.Fx.TextTicks` = 20. Trước 02/12
+    remake sống 10, tính neo lại từ người mỗi khung và luôn thay chữ cũ.
+  - "Đỡ đòn" chỉ có ở nhánh đỡ của `sqeb.a(ZZ)` (quái không có nhánh này), xem [battle-fighters](battle-fighters.md#bị-đánh). Âm `atk_miss`, `atk_block`, `atk_hit`, `atk_hit_heavy`, `atk_revive` (`sqfp`) [bin-native].
 
 ### Biểu tượng trạng thái
 
@@ -981,7 +997,9 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
 - **Đổi lượt.** Vào trạng thái 7, `v()` gọi `sqmx.f(j)` (`f33` 0x13f6ad8): luôn `y.b(j)` (ánh chớp khung); `Q != j` (và `sqmb.g != 9`) thì
   phát `board_turn`; chỉ khi `Q != j` và `sqmb.g ∉ {1, 9}` mới `P.a(j == 0 ? 1 : 2, 30)` rồi `Q = j` (giả lập `f33`, sửa 01/12; remake
   `BattleFlow.TurnBanner`) (0x13f7b64 `mov w4, 0x1e`): `turn_mine` khi bên 0 (mình), `turn_theirs`
-  khi bên 1, **30 tick = 1,2 s**; đang hiện "Đang đợi đối thủ!" (`O.b() == 5`) thì `O.hide()` [bin-native]. Rồi `E` 15 hoặc 5
+  khi bên 1, **30 tick = 1,2 s**; đang hiện "Đang đợi đối thủ!" (`O.b() == 5`) thì `O.hide()` [bin-native]. `O.hide()` chỉ nằm
+  trong nhánh biển lượt này (`f33` 0x13f6ad8); đổi lượt mà không hiện biển (cùng bên, hay `g ∈ {1, 9}`) thì biển chờ giữ nguyên. Remake
+  (02/12): `BattleController.ShowTurn` chỉ tắt biển chờ trong nhánh `BattleFlow.TurnBanner`; trước đó tắt ở mọi lần đổi lượt. Rồi `E` 15 hoặc 5
   (bảng trên), trạng thái 8 bật đồng hồ.
 - **Quái** (`sqnc.m = true`, đặt trong hàm dựng khi `sqjr.a(1, 0).b()`): `sqma.a(ZZ)` (`a8` 0x12c9e74, log `receiveTurn = `)
   gọi `J.a(…)` (`com.mh.sqh.a(ZZZZI)`): trả true thì gửi ngay, không thì đặt `sqh.b = 25`; `sqmx.a(1, k, l)` (`a41`) đặt con trỏ
