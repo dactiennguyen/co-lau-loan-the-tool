@@ -86,7 +86,7 @@ namespace Games.EditorTools
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
             "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
-            "hud-welfare-online-end",
+            "hud-welfare-online-end", "hud-welfare-giftcode-used",
         };
 
         static void FillHudLists(HudState s)

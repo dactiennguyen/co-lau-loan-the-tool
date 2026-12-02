@@ -18,6 +18,10 @@ namespace Games.UI.Screens
                 case "world": World(); return true;
                 case "firstcharge": FirstCharge(); return true;
                 case "welfare-calendar": Welfare(); return ScrollToEnd("Fit/Window/Page/Scroll");
+                case "welfare-giftcode-used": // mock: kết quả server trả sau khi bấm Xác nhận (so với game gốc)
+                    _hud.State.Gift.Result(false, "Nhân vật này đã dùng mã rồi");
+                    Welfare();
+                    return Press("Fit/Window/Giftcode");
                 case "welfare-online-end": Welfare(); Press("Fit/Window/Online"); return ScrollToEnd("Fit/Window/Page/Scroll");
                 case "chat-near": Chat(HudState.ChatNear); return true;
                 case "community": Community(); return true;
