@@ -238,7 +238,10 @@ fn the_sample_chain_runs_until_the_battle_step() {
             ]
         )]
     );
-    assert_eq!((p.character.level, p.character.xu, p.character.xu_khoa), (2, 0, 500));
+    assert_eq!(
+        (p.character.level, p.character.xu, p.character.xu_khoa),
+        (2, 0, 500)
+    );
     let max = crate::stats::of(&cat, &p).max_hp;
     assert_eq!(p.character.hp, hp, "lên cấp không hồi máu");
     assert!(hp < max, "HP tối đa tăng: {hp}/{max}");
