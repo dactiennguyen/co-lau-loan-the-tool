@@ -25,7 +25,7 @@ import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConf
 import { nextId, searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
-import type { QuestDef, QuestStep, StepKind } from '@/types'
+import type { PanelKind, QuestDef, QuestStep, StepKind } from '@/types'
 
 const STEPS_MAX = 20
 const TEXT_MAX = 500
@@ -40,6 +40,14 @@ const KINDS: { value: StepKind; label: string; help: string }[] = [
   { value: 'duel', label: 'Tỷ thí', help: 'Thắng quái tỷ thí của NPC (quái không đứng trên bản đồ)' },
   { value: 'stat', label: 'Cộng điểm', help: 'Cộng điểm tiềm năng' },
   { value: 'skill', label: 'Học kỹ năng', help: 'Học một kỹ năng' },
+  { value: 'open', label: 'Mở bảng', help: 'Mở một bảng của game (Nhiệm vụ tân thủ)' },
+]
+
+const PANELS: { value: PanelKind; label: string }[] = [
+  { value: 'guide', label: 'Cẩm nang' },
+  { value: 'character', label: 'Bản thân' },
+  { value: 'stats', label: 'Bản thân, tab Chỉ số' },
+  { value: 'skills', label: 'Bản thân, tab Kỹ năng' },
 ]
 
 /** Bước mới loại `kind`, giữ lời dẫn và lời NPC. */
@@ -60,6 +68,8 @@ function stepOf(kind: StepKind, old: QuestStep, ids: { npc: number; mob: number;
       return { ...base, mob: old.mob ?? ids.mob, amount: old.amount ?? 1000 }
     case 'duel':
       return { ...base, npc: old.npc ?? ids.npc, mob: old.mob ?? ids.mob }
+    case 'open':
+      return { ...base, panel: old.panel ?? 'guide' }
     default:
       return base
   }
@@ -121,6 +131,8 @@ function StepCard({
         {step.kind === 'damage' &&
           field('Tổng sát thương', <InputNumber min={1} max={2_000_000_000} value={step.amount} onChange={(v) => set({ amount: Number(v ?? 1) })} style={{ width: 150 }} />)}
         {step.kind === 'level' && field('Cấp', <InputNumber min={1} max={150} value={step.level} onChange={(v) => set({ level: Number(v ?? 1) })} />)}
+        {step.kind === 'open' &&
+          field('Bảng', <Select value={step.panel} options={PANELS} onChange={(v) => set({ panel: v })} style={{ width: 220 }} />)}
         {step.kind === 'reach' &&
           field('Bản đồ', <Select showSearch={searchLabel} value={step.map} options={refs.mapOptions} onChange={(v) => set({ map: v })} style={{ width: 260 }} />)}
       </Space>

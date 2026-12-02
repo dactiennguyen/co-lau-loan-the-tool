@@ -8,8 +8,8 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 
 ## Dữ liệu
 
-Bộ hiện có là **nhiệm vụ chính 2–45 của game gốc** (Trở Về Thanh Khê … Hạ Thành Vọng Nguyệt), dựng lại từ dữ liệu đã
-ghi:
+Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2–45 của game gốc** (Trở Về Thanh Khê … Hạ Thành Vọng
+Nguyệt). Nhiệm vụ 2–45 dựng lại từ dữ liệu đã ghi:
 
 - `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
   tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
@@ -20,6 +20,30 @@ ghi:
   15: ra cấp 24 đúng như tài liệu.
 - Lời NPC sau mỗi bước (`say`) là lời game gốc (`s2c/34`) [Đo]: lời của NPC trong bước (nói chuyện, đưa đồ, tỷ thí),
   không thì của người giao nhiệm vụ.
+
+## Nhiệm vụ tân thủ
+
+Nhiệm vụ đầu tiên của nhân vật mới trong game 1.2.0, đi kèm lớp hướng dẫn của client. "Trở Về Thanh Khê" chỉ mở khi
+xong nhiệm vụ này.
+
+| Bước | Chữ trên khung nhiệm vụ | Xong khi (client gửi OpenPanel) |
+|---|---|---|
+| 0 | "Mở bảng thông tin hướng dẫn" [Đo] | mở Cẩm nang (`panel = "guide"`, byte 0) |
+| 1 | "Mở bảng thông tin nhân vật" [Đo] | mở bảng Bản thân (`character`, 1) |
+| 2 | "Mở bảng t…" (ảnh chỉ thấy chừng này; đang ghi "Mở bảng thông tin nhân vật") | bảng Bản thân ở tab Chỉ số (`stats`, 2) |
+| 3 | "Mở bảng t…" (như trên) | bảng Bản thân ở tab Kỹ năng (`skills`, 3) |
+
+- **Thưởng 88 kinh nghiệm, 630 Xu khóa, không có đồ** [Đo 02/12, nick phamnguyen, `captures/pn1-2026-12-02/t10.png`:
+  "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ"]. Nhân vật cấp 1 lên cấp 2.
+- Bốn bước và điều kiện từng bước: REA 1.2.0 (`com.g.u.sqe` chọn bước, `sqe.c` 0x37880ac là điều kiện xong;
+  `captures/evidence-newbie-guide/report.md`). Client gốc gửi **`c2s/1194` rỗng** một lần mỗi bước (cờ bit `sqa.v`);
+  bản làm lại gửi gói riêng **OpenPanel `u8 bảng`** để server kiểm đúng bảng của bước. Bảng khác bước hiện tại, mở
+  lại bảng cũ hay nhiệm vụ đã xong: không đổi gì.
+- Project đặt: mã nhiệm vụ 1, người giao Hương Lão Trần Bá (102). Thưởng của "Trở Về Thanh Khê" vẫn là 88 kinh
+  nghiệm, 630 Xu khóa và một vũ khí, đo ở các bản trước 1.2.0 (log 14 nick: "Xong nhiệm vụ Trở Về Thanh Khê: 88 kinh
+  nghiệm, 630 Xu khóa, 1 Ngư Tinh Kiếm"); bản 1.2.0 có đổi thưởng này không thì chưa đo.
+- **Còn mở:** chữ đầy đủ của bước 2, 3; server gốc trả gì sau mỗi `c2s/1194` (chưa bắt gói nhiệm vụ 1); EXP trên máy
+  là 37,6% sau khi lên cấp 2, còn bảng EXP của server (cấp 2: 50 → 150) cho 38/100 = 38%.
 
 ## Phần thưởng
 
@@ -44,6 +68,7 @@ ghi:
 | `stat` | "Nâng điểm tiềm năng" | cộng ít nhất 1 điểm tiềm năng |
 | `skill` | "Sử dụng điểm kỹ năng" | học hay nâng một kỹ năng; như game gốc, đã học kỹ năng nào từ trước thì xong ngay [Đo] |
 | `damage` | "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc" | gây đủ `amount` sát thương lên quái `mob`, cộng dồn qua các trận, thắng hay thua. Boss chưa dùng chung HP giữa nhiều người như game gốc |
+| `open` | "Mở bảng thông tin hướng dẫn" | client báo đã mở bảng `panel` (gói OpenPanel); chỉ Nhiệm vụ tân thủ dùng |
 | `duel` | "Tỷ thí với Võ Quan Đinh Mộc", "Đánh bại X" | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng là xong. Game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
 
 Quái tỷ thí không được đứng trên bản đồ: thắng quái đó ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước
@@ -51,7 +76,7 @@ diệt quái).
 
 ## Cách tính
 
-Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UsePortal), không bao giờ báo "đã xong".
+Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UsePortal, OpenPanel), không bao giờ báo "đã xong".
 
 1. Mỗi sự kiện (nói chuyện, thắng trận, vào bản đồ, lên cấp, cộng điểm, học kỹ năng) đi qua các nhiệm vụ đang làm:
    bước hiện tại khớp thì cộng tiến độ, đủ thì sang bước sau.

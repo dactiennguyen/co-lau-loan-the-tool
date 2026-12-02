@@ -67,6 +67,40 @@ pub enum Step {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
     },
+    /// Mở một bảng của client (Nhiệm vụ tân thủ: Cẩm nang, bảng Bản thân, tab Chỉ số, tab Kỹ năng). Client báo bằng gói
+    /// OpenPanel, như `c2s/1194` của game gốc gửi một lần mỗi bước.
+    Open {
+        panel: Panel,
+        text: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        say: Option<String>,
+    },
+}
+
+/// Bảng của bước `open`; số là byte của gói OpenPanel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Panel {
+    /// Cẩm nang (Menu → Cẩm nang).
+    Guide = 0,
+    /// Bảng Bản thân (chạm khung nhân vật).
+    Character = 1,
+    /// Bảng Bản thân ở tab Chỉ số.
+    Stats = 2,
+    /// Bảng Bản thân ở tab Kỹ năng.
+    Skills = 3,
+}
+
+impl Panel {
+    pub fn from_u8(v: u8) -> Option<Panel> {
+        match v {
+            0 => Some(Panel::Guide),
+            1 => Some(Panel::Character),
+            2 => Some(Panel::Stats),
+            3 => Some(Panel::Skills),
+            _ => None,
+        }
+    }
 }
 
 impl Step {
@@ -80,7 +114,8 @@ impl Step {
             | Step::Stat { text, .. }
             | Step::Skill { text, .. }
             | Step::Damage { text, .. }
-            | Step::Duel { text, .. } => text,
+            | Step::Duel { text, .. }
+            | Step::Open { text, .. } => text,
         }
     }
 
@@ -94,7 +129,8 @@ impl Step {
             | Step::Stat { say, .. }
             | Step::Skill { say, .. }
             | Step::Damage { say, .. }
-            | Step::Duel { say, .. } => say.as_deref(),
+            | Step::Duel { say, .. }
+            | Step::Open { say, .. } => say.as_deref(),
         }
     }
 
@@ -247,7 +283,7 @@ pub(crate) fn check_quests(cat: &Catalog, out: &mut Vec<String>) {
                         out.push(format!("{at}: bản đồ {map} không có"));
                     }
                 }
-                Step::Stat { .. } | Step::Skill { .. } => {}
+                Step::Stat { .. } | Step::Skill { .. } | Step::Open { .. } => {}
                 Step::Damage { mob, amount, .. } => {
                     if !mobs.contains(mob) {
                         out.push(format!("{at}: quái {mob} không có"));

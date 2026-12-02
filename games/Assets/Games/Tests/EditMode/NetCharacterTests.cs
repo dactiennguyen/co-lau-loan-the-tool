@@ -50,6 +50,9 @@ namespace Games.Tests
             Assert.IsTrue(ch.LearnSkill(1001));
             Assert.AreEqual(Opcodes.C2S.LearnSkill, sent[sent.Count - 1].op);
             CollectionAssert.AreEqual(new byte[] { 0, 0, 3, 0xE9 }, sent[sent.Count - 1].payload);
+            Assert.IsTrue(ch.OpenPanel(Panels.Skills));
+            Assert.AreEqual(Opcodes.C2S.OpenPanel, sent[sent.Count - 1].op);
+            CollectionAssert.AreEqual(new byte[] { 3 }, sent[sent.Count - 1].payload);
 
             ch.Reset();
             Assert.IsNull(ch.Skills);

@@ -28,6 +28,7 @@ namespace Games.Dev
         public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
         public string AddPoints(HudState s, int stat, int amount) => MockWorld.AddPoints(s, stat, amount);
         public string UpgradeSkill(HudState s, int skill, int amount) => MockSkills.Upgrade(s, skill, amount);
+        public void OpenedPanel(int panel) { }
         public string Sell(HudState s, int slot, int quantity, long price) => MockWorld.Sell(s, slot, quantity, price);
         public IPlayerFeed Players(MapData map) => MockPlayers.Count > 0 ? new MockPlayers(map) : null;
     }

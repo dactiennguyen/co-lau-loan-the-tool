@@ -25,6 +25,10 @@ pub mod c2s {
     pub const BATTLE_SKILL: u16 = 22;
     /// Bấm một nút của hộp thoại NPC (như `c2s/57`, `docs/rules/npc-menu.md`): `u32 mã NPC, u8 mã dòng`. Không trong trận.
     pub const NPC_CHOOSE: u16 = 23;
+    /// Đã mở một bảng của client, cho bước `open` của nhiệm vụ (Nhiệm vụ tân thủ, `docs/rules/quests.md#nhiệm-vụ-tân-thủ`):
+    /// `u8 bảng` (0 Cẩm nang, 1 Bản thân, 2 tab Chỉ số, 3 tab Kỹ năng). Game gốc gửi `c2s/1194` rỗng một lần mỗi bước;
+    /// bản làm lại ghi rõ bảng để server kiểm. Trong trận server bỏ qua, không trả lời.
+    pub const OPEN_PANEL: u16 = 24;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;

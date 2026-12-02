@@ -257,6 +257,9 @@ namespace Games.Core.Net
         /// <summary>LearnSkill (C2S 21): <c>u32 mã kỹ năng</c>; mỗi gói lên một cấp.</summary>
         public static byte[] LearnSkill(int skill) => new PacketWriter().U32((uint)skill).ToArray();
 
+        /// <summary>OpenPanel (C2S 24): <c>u8 bảng</c>, số trong <see cref="Panels"/>.</summary>
+        public static byte[] OpenPanel(int panel) => new PacketWriter().U8((byte)panel).ToArray();
+
         public static byte[] Equip(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
         public static byte[] Unequip(int equipSlot) => new PacketWriter().U8(equipSlot).ToArray();
         public static byte[] UseItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();

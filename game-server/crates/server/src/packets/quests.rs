@@ -111,6 +111,11 @@ pub mod client {
         rd.done().then_some((id, name, lines))
     }
 
+    /// OpenPanel: `u8 bảng` (0 Cẩm nang, 1 Bản thân, 2 tab Chỉ số, 3 tab Kỹ năng).
+    pub fn open_panel(panel: u8) -> Vec<u8> {
+        Writer::new().u8(panel).into_bytes()
+    }
+
     pub fn notice(payload: &[u8]) -> Option<String> {
         let mut rd = Reader::new(payload);
         let s = rd.str()?;

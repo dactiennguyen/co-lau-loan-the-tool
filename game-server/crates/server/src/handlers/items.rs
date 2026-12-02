@@ -1,6 +1,7 @@
 //! Túi đồ, trang bị, điểm, kỹ năng, bán cho NPC, sửa, vứt, sắp xếp túi (`docs/rules/items.md`).
 
 use crate::prelude::*;
+use game_core::data::Panel;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -72,6 +73,20 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::learn_skill(cat, p, skill, out)?;
                 quests::learned_skill(cat, p, out);
+                Ok(())
+            })
+            .await?;
+        }
+        c2s::OPEN_PANEL => {
+            let Some(panel) = rd.u8().filter(|_| rd.done()).and_then(Panel::from_u8) else {
+                return fail(w, "Gói OpenPanel sai bố cục").await;
+            };
+            // Trong trận thì bỏ qua, không báo: mở bảng không phải thao tác của người chơi cần trả lời.
+            if conn.fight.is_some() {
+                return Ok(());
+            }
+            plain(w, shared, conn, peer, |cat, p, out| {
+                quests::opened(cat, p, panel, out);
                 Ok(())
             })
             .await?;

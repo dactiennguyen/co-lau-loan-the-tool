@@ -29,6 +29,26 @@ MAPS = {'M1': (4992, 736), 'M2': (2880, 1120), 'M25': (1536, 768), 'M4': (3840, 
         'M14': (4992, 736), 'M6': (3200, 1120), 'M7': (3200, 864)}
 QUESTS = range(2, 46)  # nhiệm vụ 2–45 (46 còn thiếu bước)
 
+# Nhiệm vụ tân thủ của game 1.2.0: không có trong log bot (data/quests.json), viết tay theo ảnh máy 02/12.
+NEWBIE_QUEST = [
+    '# Nhiệm vụ tân thủ của game 1.2.0 (docs/rules/quests.md#nhiệm-vụ-tân-thủ): tên bước, thưởng đo trên máy 02/12',
+    '# (captures/pn1-2026-12-02 t01–t10: "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ / 88 kinh nghiệm / 630 Xu khóa").',
+    '# Bốn bước theo REA 1.2.0 (com.g.u.sqe/sqa: Cẩm nang, Bản thân, tab Chỉ số, tab Kỹ năng; client gửi c2s/1194 mỗi bước).',
+    '# Người giao (Hương Lão Trần Bá) do project đặt.',
+    '[[quest]]',
+    'id = 1',
+    'name = "Nhiệm vụ tân thủ"',
+    'giver = 102',
+    'steps = [',
+    '  { kind = "open", panel = "guide", text = "Mở bảng thông tin hướng dẫn" },',
+    '  { kind = "open", panel = "character", text = "Mở bảng thông tin nhân vật" },',
+    '  { kind = "open", panel = "stats", text = "Mở bảng thông tin nhân vật" },  # chữ: ảnh t08 chỉ thấy "Mở bảng t…"',
+    '  { kind = "open", panel = "skills", text = "Mở bảng thông tin nhân vật" },  # chữ: ảnh t09 chỉ thấy "Mở bảng t…"',
+    ']',
+    'reward = { exp = 88, xu = 630 }',
+    '',
+]
+
 # Mã loại quái của game gốc (tham số bước diệt quái của s2c/39) chưa có trong data/quests.json: suy ra (Kẻ Quấy Phá
 # theo dãy 4, 5, 6 của M2; Hào Trưởng nằm giữa 87 Võ Quan và 90 Tiên phong Hồng Giang).
 EXTRA_TYPES = {'Kẻ Quấy Phá': 7, 'Hào Trưởng phía Bắc': 88, 'Hào Trưởng phía Nam': 89}
@@ -284,6 +304,7 @@ def main():
             return map_by_name[st['place']]
         return min((c for n, c in map_by_name.items() if st['place'] in n), key=lambda c: len(maps['maps'][c]['name']))
 
+    out += NEWBIE_QUEST
     out.append('# Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.')
     for qid in QUESTS:
         q = quests[qid]
@@ -328,8 +349,7 @@ def main():
         if q.get('description'):
             out.append(f'description = {s(q["description"])}')
         out.append(f'giver = {giver}')
-        if qid > QUESTS.start:
-            out.append(f'requires = {{ quest = {qid - 1} }}')
+        out.append(f'requires = {{ quest = {qid - 1} }}')  # nhiệm vụ 2 sau Nhiệm vụ tân thủ (1)
         out += ['steps = [', *steps, ']', 'reward = { ' + ', '.join(reward) + ' }', '']
     out.append(END)
 

@@ -120,7 +120,7 @@ fn stat_skill_damage_and_duel_steps() {
 }
 
 #[test]
-fn the_original_main_chain_runs_from_2_to_45() {
+fn the_original_main_chain_runs_from_1_to_45() {
     let cat = Catalog::builtin();
     for female in [false, true] {
         let mut p = player();
@@ -128,7 +128,7 @@ fn the_original_main_chain_runs_from_2_to_45() {
         p.bag.clear();
         let mut out = Outcome::default();
         refresh(&cat, &mut p, &mut out);
-        assert_eq!(out.accepted, [2]);
+        assert_eq!(out.accepted, [1], "nhân vật mới: Nhiệm vụ tân thủ");
         let mut gifts: Vec<(u32, Vec<String>)> = Vec::new();
         for _ in 0..2000 {
             let Some(i) = p.quests.iter().position(|s| !s.done) else {
@@ -167,6 +167,7 @@ fn the_original_main_chain_runs_from_2_to_45() {
                 Step::Stat { .. } => added_points(&cat, &mut p, &mut out),
                 Step::Skill { .. } => learned_skill(&cat, &mut p, &mut out),
                 Step::Reach { map, .. } => entered_map(&cat, &mut p, *map, 100, 100, &mut out),
+                Step::Open { panel, .. } => opened(&cat, &mut p, *panel, &mut out),
             }
             gifts.extend(out.completed);
         }
@@ -176,7 +177,7 @@ fn the_original_main_chain_runs_from_2_to_45() {
             .filter(|s| s.done)
             .map(|s| s.quest_id)
             .collect();
-        assert_eq!(done, (2..=45).collect::<Vec<_>>(), "nữ: {female}");
+        assert_eq!(done, (1..=45).collect::<Vec<_>>(), "nữ: {female}");
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
         assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");
@@ -190,6 +191,76 @@ fn the_original_main_chain_runs_from_2_to_45() {
         assert_eq!(q4, ["1 Nhẫn Trơn", "1 Dây Chuyền Trơn"]);
         assert!(p.character.level >= 90, "cấp {}", p.character.level);
     }
+}
+
+// Đo trên máy 02/12 (captures/pn1-2026-12-02 t01–t10) và REA 1.2.0 (com.g.u.sqe): Cẩm nang, bảng Bản thân, tab Chỉ
+// số, tab Kỹ năng; xong được 88 kinh nghiệm, 630 Xu khóa, không có đồ, cấp 1 lên cấp 2; sau đó mới có "Trở Về Thanh Khê".
+#[test]
+fn the_newbie_quest_walks_the_guide_and_the_character_panel() {
+    let cat = Catalog::builtin();
+    let mut p = player();
+    p.bag.clear();
+    let mut out = Outcome::default();
+    refresh(&cat, &mut p, &mut out);
+    assert_eq!(out.accepted, [1]);
+    assert_eq!(cat.quest(1).unwrap().name, "Nhiệm vụ tân thủ");
+
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, Panel::Character, &mut out);
+    assert_eq!(
+        state(&p, 1),
+        Some((0, 0, false)),
+        "chưa tới bước bảng nhân vật"
+    );
+    assert!(!out.quests_changed);
+
+    opened(&cat, &mut p, Panel::Guide, &mut Outcome::default());
+    assert_eq!(state(&p, 1), Some((1, 0, false)));
+    opened(&cat, &mut p, Panel::Guide, &mut Outcome::default());
+    assert_eq!(
+        state(&p, 1),
+        Some((1, 0, false)),
+        "mở lại Cẩm nang không tính"
+    );
+
+    opened(&cat, &mut p, Panel::Character, &mut Outcome::default());
+    opened(&cat, &mut p, Panel::Skills, &mut Outcome::default());
+    assert_eq!(
+        state(&p, 1),
+        Some((2, 0, false)),
+        "Kỹ năng trước Chỉ số không tính"
+    );
+    opened(&cat, &mut p, Panel::Stats, &mut Outcome::default());
+    assert_eq!(state(&p, 1), Some((3, 0, false)));
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, Panel::Skills, &mut out);
+    assert_eq!(state(&p, 1), Some((4, 0, true)));
+    assert_eq!(
+        out.completed,
+        [(
+            1,
+            vec!["88 kinh nghiệm".to_string(), "630 Xu khóa".to_string()]
+        )]
+    );
+    assert_eq!(out.accepted, [2], "xong thì mở Trở Về Thanh Khê");
+    assert_eq!(
+        (
+            p.character.level,
+            p.character.exp,
+            p.character.xu_khoa,
+            p.character.xu
+        ),
+        (2, 38, 630, 0),
+        "EXP tính trong cấp: 88 − 50"
+    );
+    assert!(p.bag.is_empty() && !out.bag_changed);
+
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, Panel::Skills, &mut out);
+    assert!(
+        out.completed.is_empty() && out.accepted.is_empty(),
+        "không nhận hai lần"
+    );
 }
 
 fn state(p: &Player, id: u32) -> Option<(u8, u32, bool)> {

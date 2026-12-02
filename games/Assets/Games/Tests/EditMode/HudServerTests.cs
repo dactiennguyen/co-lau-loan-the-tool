@@ -188,5 +188,17 @@ namespace Games.Tests
             Assert.AreEqual(1001, s.Skills[1].Id);
             Assert.AreEqual(0, s.Skills[1].Level, "cấp chỉ đổi khi server gửi Skills");
         }
+
+        [Test]
+        public void Opening_a_panel_tells_the_server_for_the_newbie_quest()
+        {
+            var rig = new Rig();
+            rig.Source.OpenedPanel(Panels.Guide);
+            rig.Source.OpenedPanel(Panels.Stats);
+            Assert.AreEqual(2, rig.Sent.Count);
+            Assert.AreEqual((Opcodes.C2S.OpenPanel, Opcodes.C2S.OpenPanel), (rig.Sent[0].op, rig.Sent[1].op));
+            CollectionAssert.AreEqual(new byte[] { 0 }, rig.Sent[0].payload);
+            CollectionAssert.AreEqual(new byte[] { 2 }, rig.Sent[1].payload);
+        }
     }
 }

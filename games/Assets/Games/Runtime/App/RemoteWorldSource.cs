@@ -232,6 +232,8 @@ namespace Games
 
         /// <summary>Mỗi gói LearnSkill lên một cấp; server kiểm hệ, kỹ năng trước, cấp nhân vật, điểm, rồi trả Skills và
         /// CharacterInfo (không được thì Notice).</summary>
+        public void OpenedPanel(int panel) => _ch.OpenPanel(panel);
+
         public string UpgradeSkill(HudState s, int skill, int amount)
         {
             bool ok = true;

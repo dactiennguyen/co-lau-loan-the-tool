@@ -36,6 +36,8 @@ namespace Games.Core.Net
             public const int BattleSkill = 22;
             /// <summary>Bấm một nút của hộp thoại NPC (như c2s/57): <c>u32 mã NPC, u8 mã dòng</c>.</summary>
             public const int NpcChoose = 23;
+            /// <summary>Đã mở một bảng, cho Nhiệm vụ tân thủ: <c>u8 bảng</c> (<see cref="Panels"/>). Game gốc gửi c2s/1194 rỗng mỗi bước.</summary>
+            public const int OpenPanel = 24;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;

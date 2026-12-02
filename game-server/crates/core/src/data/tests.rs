@@ -17,7 +17,8 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (2..=45).collect::<Vec<_>>()
+        (1..=45).collect::<Vec<_>>(),
+        "1 là Nhiệm vụ tân thủ"
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));

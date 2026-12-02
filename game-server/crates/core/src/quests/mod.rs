@@ -1,8 +1,9 @@
-//! Nhiệm vụ: server quyết định hết (client không bao giờ báo "đã xong"). Luật: docs/rules/quests.md
+//! Nhiệm vụ: server quyết định hết (client không bao giờ báo "đã xong"; riêng bước `open` client báo đã mở bảng nào).
+//! Luật: docs/rules/quests.md
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
 use crate::characters;
-use crate::data::{Catalog, QuestDef, Step};
+use crate::data::{Catalog, Panel, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 
@@ -272,6 +273,24 @@ pub fn added_points(cat: &Catalog, p: &mut Player, out: &mut Outcome) {
 
 pub fn learned_skill(cat: &Catalog, p: &mut Player, out: &mut Outcome) {
     did(cat, p, out, |s| matches!(s, Step::Skill { .. }));
+}
+
+/// Gói OpenPanel: xong bước `open` của đúng bảng đó; bảng khác hay không có bước nào thì không đổi gì.
+pub fn opened(cat: &Catalog, p: &mut Player, panel: Panel, out: &mut Outcome) {
+    for i in 0..p.quests.len() {
+        if p.quests[i].done {
+            continue;
+        }
+        let Some(q) = cat.quest(p.quests[i].quest_id) else {
+            continue;
+        };
+        if let Some(Step::Open { panel: want, .. }) = q.steps.get(p.quests[i].step as usize) {
+            if *want == panel {
+                finish_step(p, i, q, out);
+            }
+        }
+    }
+    refresh(cat, p, out);
 }
 
 pub fn entered_map(cat: &Catalog, p: &mut Player, map: u16, x: u16, y: u16, out: &mut Outcome) {

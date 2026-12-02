@@ -84,6 +84,7 @@ where
                 | c2s::BUY
                 | c2s::SELL
                 | c2s::LEARN_SKILL
+                | c2s::OPEN_PANEL
                 | c2s::BATTLE_SKILL
                 | c2s::REPAIR
                 | c2s::DROP_ITEM
@@ -176,6 +177,7 @@ where
             | c2s::ADD_POINTS
             | c2s::SELL
             | c2s::LEARN_SKILL
+            | c2s::OPEN_PANEL
             | c2s::REPAIR
             | c2s::DROP_ITEM
             | c2s::SORT_BAG => {

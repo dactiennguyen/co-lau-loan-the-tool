@@ -13,6 +13,8 @@
 #   give   : đưa `count` vật phẩm `item` cho NPC `npc` (nói chuyện với NPC khi trong túi đủ; vật phẩm bị trừ)
 #   kill   : thắng `count` trận với quái `mob`
 #   reach  : vào bản đồ `map`
+#   open   : mở bảng `panel` của client ("guide" Cẩm nang, "character" bảng Bản thân, "stats"/"skills" tab Chỉ số/Kỹ
+#            năng của bảng Bản thân); client báo bằng gói OpenPanel
 # `say` (không bắt buộc): lời NPC khi bước talk/give xong.
 # Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
 
@@ -6776,11 +6778,28 @@ x = 1536
 y = 640
 respawn_secs = 60
 
+# Nhiệm vụ tân thủ của game 1.2.0 (docs/rules/quests.md#nhiệm-vụ-tân-thủ): tên bước, thưởng đo trên máy 02/12
+# (captures/pn1-2026-12-02 t01–t10: "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ / 88 kinh nghiệm / 630 Xu khóa").
+# Bốn bước theo REA 1.2.0 (com.g.u.sqe/sqa: Cẩm nang, Bản thân, tab Chỉ số, tab Kỹ năng; client gửi c2s/1194 mỗi bước).
+# Người giao (Hương Lão Trần Bá) do project đặt.
+[[quest]]
+id = 1
+name = "Nhiệm vụ tân thủ"
+giver = 102
+steps = [
+  { kind = "open", panel = "guide", text = "Mở bảng thông tin hướng dẫn" },
+  { kind = "open", panel = "character", text = "Mở bảng thông tin nhân vật" },
+  { kind = "open", panel = "stats", text = "Mở bảng thông tin nhân vật" },  # chữ: ảnh t08 chỉ thấy "Mở bảng t…"
+  { kind = "open", panel = "skills", text = "Mở bảng thông tin nhân vật" },  # chữ: ảnh t09 chỉ thấy "Mở bảng t…"
+]
+reward = { exp = 88, xu = 630 }
+
 # Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
 [[quest]]
 id = 2
 name = "Trở Về Thanh Khê"
 giver = 102
+requires = { quest = 1 }
 steps = [
   { kind = "talk", npc = 102, text = "Nói chuyện với Hương Lão Trần Bá", say = "Ta nghe tin con đã trở về sau nhiều năm phiêu bạt.\nLàng Thanh Khê vẫn bình yên như thuở trước, nhưng thiên hạ ngoài kia đang dần loạn lạc.\nTrước tiên hãy đi chà" },
   { kind = "talk", npc = 103, text = "Nói chuyện với Bà Tư Hạnh", say = "Ôi chà, cuối cùng con cũng trở về rồi.\nMọi người trong làng vẫn thường nhắc tới con đấy.\nNếu cần mua trang phục thì hãy tới tìm ta." },

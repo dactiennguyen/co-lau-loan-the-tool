@@ -822,7 +822,7 @@ export interface SpawnDef {
   respawn_secs: number;
 }
 
-export type StepKind = "level" | "talk" | "give" | "kill" | "reach" | "stat" | "skill" | "damage" | "duel";
+export type StepKind = "level" | "talk" | "give" | "kill" | "reach" | "stat" | "skill" | "damage" | "duel" | "open";
 
 export interface QuestStep {
   kind: StepKind;
@@ -835,7 +835,11 @@ export interface QuestStep {
   mob?: number;
   map?: number;
   amount?: number;
+  /** Bước `open`: bảng của client (Nhiệm vụ tân thủ). */
+  panel?: PanelKind;
 }
+
+export type PanelKind = "guide" | "character" | "stats" | "skills";
 
 /** `[mã vật phẩm, số lượng]`. */
 export type ItemQty = [number, number];

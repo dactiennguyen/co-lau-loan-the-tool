@@ -20,6 +20,8 @@ namespace Games
         string EnterRegion(HudState s, int region);
         string AddPoints(HudState s, int stat, int amount);
         string UpgradeSkill(HudState s, int skill, int amount);
+        /// <summary>Người chơi vừa mở một bảng (<see cref="Games.Core.Net.Panels"/>), cho Nhiệm vụ tân thủ. Không trả lời.</summary>
+        void OpenedPanel(int panel);
         string Sell(HudState s, int slot, int quantity, long price);
         IPlayerFeed Players(MapData map);
     }

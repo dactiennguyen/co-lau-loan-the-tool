@@ -21,6 +21,7 @@ use super::map::client as map;
 use super::map::{map_body, position_body};
 use super::players::client as players_client;
 use super::players::{chat_body, leave_body, move_body, players_body, update_body};
+use super::quests::client as quests_client;
 use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
 use super::snapshots::player;
 use super::zones::client as zones_client;
@@ -288,6 +289,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             character_client::learn_skill(1001),
         ),
         ("s2c", "Skills", s2c::SKILLS, skills_body(&cat, &p)),
+        (
+            "c2s",
+            "OpenPanel",
+            c2s::OPEN_PANEL,
+            quests_client::open_panel(1),
+        ),
         // Bước 5: nhiều người, chat, khu, đồ trên đất.
         (
             "s2c",

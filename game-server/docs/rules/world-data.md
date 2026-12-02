@@ -244,7 +244,7 @@ reward = { exp = 400, xu = 800, items = [[2, 5]] }   # [mã vật phẩm, số l
 # description = "...": mô tả
 ```
 
-Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, `damage`, `duel`) và trường của mỗi loại:
+Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, `damage`, `duel`, `open`) và trường của mỗi loại:
 [quests.md](quests.md#các-bước). Bước nào cũng có thể có `say`.
 
 ## Phần của các tính năng khác

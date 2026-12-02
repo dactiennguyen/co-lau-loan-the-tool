@@ -39,6 +39,8 @@ namespace Games.UI.Screens
         int _selfTab, _addPointStat = -1;
         // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
         int _skillPick = -1;
+        /// <summary>Self() đang dựng lại vì dữ liệu server đổi, không phải người chơi mở: không gửi OpenPanel.</summary>
+        bool _selfRebuild;
         Action<int> _repickSkill;
         bool _selfStale;
 
@@ -65,7 +67,9 @@ namespace Games.UI.Screens
             _selfStale = false;
             int stat = t.Find("AddPoint") != null ? _addPointStat : -1;
             int pick = _skillPick;
-            Self(_selfTab);
+            _selfRebuild = true;
+            try { Self(_selfTab); }
+            finally { _selfRebuild = false; }
             if (stat >= 0) AddPoint(stat);
             if (pick >= 0 && _selfTab == SkillsTab) _repickSkill?.Invoke(pick);
         }

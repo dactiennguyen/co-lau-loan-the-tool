@@ -22,6 +22,11 @@ namespace Games.UI.Screens
             HudState s = _hud.State;
             RectTransform f = Dialog("Self", "Bản thân", SelfSpec.Box, SelfSpec.Grow);
             _selfTab = tab;
+            if (!_selfRebuild)
+            {
+                WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Character);
+                OpenedTab(tab);
+            }
             _addPointStat = -1;
             _skillPick = -1;
             _repickSkill = null;
@@ -78,6 +83,7 @@ namespace Games.UI.Screens
                     if (k == shown) return;
                     shown = k;
                     _selfTab = k;
+                    OpenedTab(k);
                     for (int j = 0; j < names.Length; j++) { SetTab(tabs[j], j == k); pages[j].gameObject.SetActive(j == k); }
                     if (k == SkillsTab) enterSkills?.Invoke();
                 });
@@ -89,7 +95,15 @@ namespace Games.UI.Screens
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
         }
 
+        const int StatsTab = 1;
         const int SkillsTab = 2;
+
+        /// <summary>Tab Chỉ số, Kỹ năng: bước 3, 4 của Nhiệm vụ tân thủ (OpenPanel).</summary>
+        static void OpenedTab(int tab)
+        {
+            if (tab == StatsTab) WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Stats);
+            else if (tab == SkillsTab) WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Skills);
+        }
 
         static void EquipSlot(RectTransform f, int kind, float x, float y)
         {
