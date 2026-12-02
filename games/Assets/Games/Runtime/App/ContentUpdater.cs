@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceLocations;
 using Object = UnityEngine.Object;
 
 namespace Games
@@ -25,7 +27,17 @@ namespace Games
     {
         public enum Phase { Checking, Ask, Downloading, Failed, Loading, Ready }
 
-        public Phase State { get; private set; } = Phase.Checking;
+        Phase _state = Phase.Checking;
+
+        public Phase State
+        {
+            get => _state;
+            private set
+            {
+                _state = value;
+                if (value == Phase.Failed || value == Phase.Ready) RestoreLoading();
+            }
+        }
         /// <summary>Dung lượng cần tải (byte) khi ở <see cref="Phase.Ask"/>, <see cref="Phase.Downloading"/>.</summary>
         public long Bytes { get; private set; }
         public long Done { get; private set; }
@@ -54,6 +66,8 @@ namespace Games
         }
 
         AsyncOperationHandle _op;
+        List<ContentCache.Bundle> _bundles = new List<ContentCache.Bundle>();
+        ContentCache.Downloader _downloader;
         Action<AsyncOperationHandle> _then;
         readonly List<(string address, AsyncOperationHandle<Object> handle)> _loads =
             new List<(string, AsyncOperationHandle<Object>)>();
@@ -65,6 +79,8 @@ namespace Games
                 State = Phase.Ready;
                 return;
             }
+            _downloader?.Abort();
+            _downloader = null;
             State = Phase.Checking;
             Error = null;
             ErrorHttp = 0;
@@ -73,22 +89,52 @@ namespace Games
 
         public void Retry() => Begin();
 
+        // Lúc tải (chuyển LZ4) và nạp gói, cho Unity dành nhiều thời gian mỗi khung hình cho việc nạp nền; xong thì trả lại.
+        ThreadPriority? _priority;
+
+        void BoostLoading()
+        {
+            _priority ??= Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = ThreadPriority.High;
+        }
+
+        void RestoreLoading()
+        {
+            if (_priority is ThreadPriority p) Application.backgroundLoadingPriority = p;
+            _priority = null;
+        }
+
         public void Download()
         {
             if (State != Phase.Ask) return;
             State = Phase.Downloading;
             Done = 0;
+            BoostLoading();
             if (OnDevice != Saved.Ready) Save(Saved.Partial);
-            Wait(Addressables.DownloadDependenciesAsync((object)ContentSpec.Label, false), OnDownloaded);
+            _downloader = new ContentCache.Downloader(_bundles.Where(b => !b.Cached));
         }
 
         public void Tick()
         {
-            if (State == Phase.Downloading && _op.IsValid())
+            if (State == Phase.Downloading && _downloader != null)
             {
-                DownloadStatus s = _op.GetDownloadStatus();
-                Done = s.DownloadedBytes;
-                if (s.TotalBytes > 0) Bytes = s.TotalBytes;
+                _downloader.Tick();
+                Done = Math.Max(Done, _downloader.Downloaded); // thanh không lùi khi tải lại một gói
+                if (_downloader.Failed)
+                {
+                    Error = _downloader.Error;
+                    ErrorHttp = _downloader.ErrorHttp;
+                    FailedAt = FailStep.Download;
+                    State = Phase.Failed;
+                    _downloader = null;
+                }
+                else if (_downloader.Done)
+                {
+                    _downloader = null;
+                    Done = Bytes;
+                    StartLoads();
+                }
+                return;
             }
             if (State == Phase.Loading)
             {
@@ -145,42 +191,37 @@ namespace Games
             Measure();
         }
 
-        void Measure() => Wait(Addressables.GetDownloadSizeAsync((object)ContentSpec.Label), OnMeasured);
+        /// <summary>Các gói mà nhãn <see cref="ContentSpec.Label"/> cần theo danh mục; còn thiếu trong kho thì phải tải.</summary>
+        void Measure() => Wait(Addressables.LoadResourceLocationsAsync((object)ContentSpec.Label), OnMeasured);
 
         void OnMeasured(AsyncOperationHandle h)
         {
-            if (h.Status != AsyncOperationStatus.Succeeded)
+            if (h.Status != AsyncOperationStatus.Succeeded || !(h.Result is IList<IResourceLocation> locations))
             {
                 Fail(h, FailStep.Check);
                 return;
             }
-            Bytes = (long)h.Result;
+            _bundles = ContentCache.Wanted(locations);
+            Bytes = _bundles.Where(b => !b.Cached).Sum(b => b.Size);
             Done = 0;
             if (Bytes > 0) State = Phase.Ask;
             else StartLoads();
-        }
-
-        void OnDownloaded(AsyncOperationHandle h)
-        {
-            if (h.Status != AsyncOperationStatus.Succeeded)
-            {
-                Fail(h, FailStep.Download);
-                return;
-            }
-            Done = Bytes;
-            StartLoads();
         }
 
         void StartLoads()
         {
             State = Phase.Loading;
             LoadedCount = 0;
+            BoostLoading();
+            _loadStarted = Time.realtimeSinceStartup;
             _loads.Clear();
             foreach (string address in ContentSpec.Addresses)
             {
                 _loads.Add((address, Addressables.LoadAssetAsync<Object>(address)));
             }
         }
+
+        float _loadStarted;
 
         void TickLoads()
         {
@@ -206,7 +247,9 @@ namespace Games
             foreach ((string address, AsyncOperationHandle<Object> handle) in _loads) GameContent.Put(address, handle.Result);
             _loads.Clear();
             GameContent.MarkReady();
+            Debug.Log($"ContentUpdater: nạp {LoadTotal} bộ ảnh trong {Time.realtimeSinceStartup - _loadStarted:0.0}s");
             Save(Saved.Ready);
+            ContentCache.Prune(_bundles);
             State = Phase.Ready;
         }
 

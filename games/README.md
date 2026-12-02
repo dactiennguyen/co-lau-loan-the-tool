@@ -155,7 +155,7 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 - Windows, macOS: Mono, cửa sổ 1280×720 như **Games → Build macOS**. Bản macOS chưa notarize: lần đầu mở phải chuột phải ›
   Open;
 - trước bản cài, build dữ liệu tải sau (`ContentBuild.Build`) ra `ServerData/<nền tảng>`; `-contentUrl <url>` đổi chỗ để
-  dữ liệu (thử trên máy, `http://` thì bản đó cho tải không mã hoá).
+  dữ liệu (thử trên máy, `http://` thì bản đó cho phép tải qua http thường).
 
 ## Dữ liệu tải sau
 
@@ -170,10 +170,22 @@ mở game, bằng Addressables (`com.unity.addressables`).
 - Code đọc qua `GameContent.Load<T>(địa chỉ)`. Trong Editor (Play, test, UiMock) đọc thẳng file trong project, không cần
   build dữ liệu.
 - `ContentBuild` (`Assets/Games/Editor/ContentBuild.cs`, menu **Games → Dữ liệu tải sau**) đặt lại cấu hình từ code:
-  nhóm `GameArt`, mỗi bộ ảnh một gói, nén **LZMA** (nhỏ nhất khi tải; máy giải nén một lần rồi giữ trong cache), danh
-  mục từ xa `catalog_<đời>.json`. `Assets/AddressableAssetsData/` là file nó sinh ra, không sửa tay.
+  nhóm `GameArt`, mỗi bộ ảnh một gói, nén **LZMA** (nhỏ nhất khi tải), danh mục từ xa `catalog_<đời>.json`, không để
+  Addressables tự build lại lúc build bản cài (sẽ ghi đè gói đã mã hoá). `Assets/AddressableAssetsData/` là file nó sinh
+  ra, không sửa tay.
+- Ảnh trong gói nén cho GPU (`ProjectTools`, `CompressArt`): **ASTC 4×4** cho Android, **BC7** cho Windows/macOS (font
+  để nguyên). Bản PC tải 164 MB thay vì 218 MB, ảnh chiếm RAM ít hơn khoảng 4 lần.
+- Gói được mã hoá **AES-128-CTR** (`ContentCrypto`; nonce từ tên gói, không thêm byte, đọc nhảy chỗ được) ngay sau khi
+  build, như game gốc mã hoá ảnh bằng AES với khoá trong lib: chỉ chặn công cụ đọc gói có sẵn, không chặn người dịch
+  ngược app. Khoá: secret `GAME_CONTENT_KEY` (32 ký tự hex), CI sinh `Runtime/App/ContentKey.Build.cs` (không commit)
+  trước khi build; không có secret thì dùng khoá dev trong code (ai đọc repo cũng thấy).
+- App tự tải gói vào kho riêng (`ContentCache`, `persistentDataPath/content/<đời>-<mã khoá>`) chứ không qua cache của
+  Addressables: mỗi gói tải về, giải mã, chuyển sang **LZ4** kèm kiểm CRC (`AssetBundle.RecompressAssetBundleAsync`), mã
+  hoá lại rồi mới đổi tên vào kho; kho chiếm khoảng gấp đôi lúc tải (LZ4) nhưng nạp nhanh. Nạp bằng
+  `EncryptedBundleProvider` qua luồng giải mã (`ContentCrypto.DecryptStream`), không bung gói ra đĩa. Gói nạp không được
+  thì bị xoá để Thử lại tải lại. Log ghi thời gian từng bước mỗi gói (`ContentCache: … tải …s, giải mã …s, LZ4 …s`).
 - Chỗ để: release `assets-<nền tảng>-<đời>` (`Android`, `StandaloneWindows64`, `StandaloneOSX`) của repo tải game,
-  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g1`): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
+  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g2`: gói mã hoá): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
   trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
 - Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
   đọc từ lib, docs/app/loading-screen.md):
@@ -182,10 +194,13 @@ mở game, bằng Addressables (`com.unity.addressables`).
   - Thiếu thì hộp hỏi kiểu `sqam` (như hộp OK/Hủy): "Cần tải dữ liệu game!" (hay "Phát hiện có bản cập nhật mới!" khi
     máy đã có dữ liệu cùng đời), "Dung lượng cần tải: 12,04 MB", nút **Đồng ý** / **Từ chối**; từ chối thì thoát game.
   - Đang tải: khung tải (`UiLoadingBox`) có chữ "Đang tải dữ liệu...", thanh tiến trình rộng 360 (viên xanh `scroll-e`,
-    núm và phần còn lại xanh nhạt `scroll-d`) và chữ cam `33%  (0,33/1,00 MB)` (`ContentSpec.PercentText`).
+    núm và phần còn lại xanh nhạt `scroll-d`) và chữ cam `33%  (0,33/1,00 MB)` (`ContentSpec.PercentText`). Thanh tính cả
+    phần xử lý sau khi tải mỗi gói (tải 60%, giải mã 10%, LZ4 20%, mã hoá lại 10%), nên vẫn nhích lúc đang chuyển LZ4.
+    Không nhận thêm byte nào trong 30 giây thì tính một lần tải hỏng (thử lại tối đa 3 lần).
   - Lỗi: hộp "Không thể kết nối tới máy chủ…" kèm mã lỗi (`M-H404`, `M-DNS`, `M-TO`, `M-CONN`, `M-SSL`, `M-NET`), hay
     "Tải dữ liệu thất bại…", nút **Thử lại** / **Thoát**. Gói đã tải xong được giữ, Thử lại chỉ tải phần còn thiếu.
-  - Xong thì nạp mười bộ ảnh vào bộ nhớ rồi sang màn đăng nhập. Lần sau chỉ tải gói đã đổi (tên gói có mã băm).
+  - Xong thì nạp mười bộ ảnh vào bộ nhớ (khung tải "Đang nạp dữ liệu..." và `3/10`; game gốc không có bước này nên chữ
+    là của bản làm lại) rồi sang màn đăng nhập. Lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
     `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
   - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã
@@ -195,7 +210,8 @@ mở game, bằng Addressables (`com.unity.addressables`).
 Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Unity/Unity_lic.ulf` sau khi Unity Hub ›
 Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
 `UNITY_PASSWORD`, `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`,
-`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/ahlt-game-release.jks` trên máy tạo, cần sao lưu).
+`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/ahlt-game-release.jks` trên máy tạo, cần sao lưu),
+`GAME_CONTENT_KEY` (khoá mã hoá dữ liệu tải sau; đổi khoá thì máy người chơi tải lại toàn bộ).
 
 ## Các màn hình hiện có
 

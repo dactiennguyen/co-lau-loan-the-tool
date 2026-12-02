@@ -21,6 +21,18 @@ namespace Games.EditorTools
     /// </summary>
     public static class ContentBuild
     {
+        /// <summary>Mã hoá tại chỗ mọi gói <c>.bundle</c> trong <paramref name="folder"/> (danh mục <c>.json</c>, <c>.hash</c> để nguyên).</summary>
+        public static void Encrypt(string folder)
+        {
+            foreach (string file in Directory.GetFiles(folder, "*.bundle"))
+            {
+                string tmp = file + ".enc";
+                ContentCrypto.Transform(file, tmp, Path.GetFileName(file));
+                File.Delete(file);
+                File.Move(tmp, file);
+            }
+        }
+
         public const string GroupName = "GameArt";
         public const string ServerData = "ServerData";
 
@@ -41,6 +53,8 @@ namespace Games.EditorTools
             settings.OverridePlayerVersion = ContentSpec.Generation;
             // Màn splash tự kiểm tra danh mục mới (ContentUpdater), để còn hỏi người chơi trước khi tải.
             settings.DisableCatalogUpdateOnStartup = true;
+            // Build() tự build dữ liệu rồi mã hoá; để Addressables build lại lúc build bản cài sẽ ghi đè gói mã hoá bằng gói thường.
+            settings.BuildAddressablesWithPlayerBuild = AddressableAssetSettings.PlayerBuildOption.DoNotBuildWithPlayer;
 
             AddressableAssetProfileSettings profiles = settings.profileSettings;
             string profile = settings.activeProfileId;
@@ -60,6 +74,12 @@ namespace Games.EditorTools
             bundled.UseAssetBundleCache = true;
             bundled.UseAssetBundleCrc = true;
             bundled.RetryCount = 3;
+            // Gói mã hoá (ContentCrypto): app tự tải vào kho riêng (ContentCache) rồi nạp qua provider này.
+            // Setter của AssetBundleProviderType là internal: ghi thẳng trường được lưu.
+            typeof(BundledAssetGroupSchema)
+                .GetField("m_AssetBundleProviderType", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(bundled, new UnityEngine.ResourceManagement.Util.SerializedType { Value = typeof(EncryptedBundleProvider) });
+            EditorUtility.SetDirty(bundled);
             bundled.IncludeInBuild = true;
             var update = group.GetSchema<ContentUpdateGroupSchema>() ?? group.AddSchema<ContentUpdateGroupSchema>();
             update.StaticContent = false;
@@ -123,6 +143,7 @@ namespace Games.EditorTools
             AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult result);
             error = result.Error;
             if (!string.IsNullOrEmpty(error)) return false;
+            Encrypt(output);
             long bytes = Directory.Exists(output) ? Directory.GetFiles(output).Sum(f => new FileInfo(f).Length) : 0;
             Debug.Log($"ContentBuild {EditorUserBuildSettings.activeBuildTarget}: {bytes / (1024 * 1024)} MB trong {output}");
             return true;

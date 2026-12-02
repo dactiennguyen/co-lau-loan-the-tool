@@ -26,3 +26,5 @@
 # Chế độ và URI server do CiBuild ghi lúc build (Editor không có file này: Offline, server Local)
 /Assets/Games/Resources/NetConfig.json
 /Assets/Games/Resources/NetConfig.json.meta
+/Assets/Games/Runtime/App/ContentKey.Build.cs
+/Assets/Games/Runtime/App/ContentKey.Build.cs.meta
