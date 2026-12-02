@@ -96,6 +96,34 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 
 `data/world.toml` khai cả 15 boss bản đồ (Thủ Lĩnh Sơn Tặc … Nguyễn Bá Dực, Vệ Xích của M3 từ 02/12) với mặc định và `spots`, do `tools/world-from-data.py` sinh. Trang quản trị: màn **Boss bản đồ** sửa bảng lúc chạy, xem khu đang có con, máu, người đánh, cho con đang chờ ra ngay ([admin.md](admin.md#boss-bản-đồ)).
 
+## Boss lang thang
+
+Boss thế giới lang thang theo mô tả của chủ game (02/12): **Hổ Tinh** (cấp 75, 4.000.000 máu) ở Bạch Nham, Phong Nguyên, Tiên Cốc, Tam Khê; **Tam Đầu Ma Cẩu** (cấp 110, 10.000.000 máu) ở Nguyệt Đàm, Tân Trạch. Cả server một con mỗi loại; con xuất hiện thì toàn server được báo; bị hạ thì 30 phút sau ra lại ở nơi khác; kết liễu rớt ngẫu nhiên 1 món (Đá cấp 6, Xu không khóa, Trứng Linh Điểu / Thần Ưng, Nhẫn Luyện Ngục, trang bị cấp 51 / 101, Rương Đá Nâng Cấp). Server gốc báo bằng `s2c/45`: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52", "Tam Đầu Ma Cẩu vẫn đang ở Nguyệt Đàm khu 11" [Đo: captures/hb1-2026-12-02, tq-2026-12-02]; chưa đánh trận nào.
+
+Server làm bằng boss bản đồ: mỗi bản đồ một `[[spawn]]` + `[[map_boss]]`, cùng tên `roam`:
+
+```toml
+[[map_boss]]
+spawn = 622           # Hổ Tinh, Bạch Nham
+roam = "Hổ Tinh"      # mọi [[map_boss]] cùng roam là một con của cả server
+hp = 4000000
+zones = [0, 1, …, 99] # khu được ra (server gốc báo khu 79, 52, 11)
+respawn_secs = 1800   # chết thì 30 phút sau con mới ra
+spots = [[4224, 480], …]  # chỗ đứng: các ô boss bản đồ của bản đồ đó
+```
+
+| Luật | Server [project] |
+|---|---|
+| Một con | Cả nhóm `roam` lúc nào cũng đúng một con sống, ở một khu bốc trong `zones` của một spawn; `count` bỏ qua. Đổi cấu hình để lại hơn một con thì giữ con đầu, bỏ phần còn lại |
+| Ra lại | Bị hạ thì sau `respawn_secs` của spawn vừa chết con mới ra ở **spawn khác** lần trước (nhóm chỉ một spawn thì chỗ cũ), khu và chỗ đứng ngẫu nhiên. Khởi động server thì ra ngay (nhịp đầu báo "vẫn đang ở"); đổi cấu hình làm mất con đang sống cũng ra ngay ở spawn khác, người đang đánh con bị bỏ thắng không thưởng |
+| Báo | Ra: cả server "<tên> đã xuất hiện tại <bản đồ> khu N". Còn sống: cứ 10 phút (`ROAM_REMIND_MS`) báo "<tên> vẫn đang ở <bản đồ> khu N" [Đoán: nhịp gốc chưa đo] |
+| Đánh, máu, hạ | Như boss bản đồ (máu chung, người kết liễu có thưởng, người khác thắng không thưởng) |
+| Rớt | Quái khai `drop_one = true`: rớt **đúng một** món của `drops`, bốc theo trọng số `chance`, không bốc thêm theo `[[drop_band]]`. Mỗi nhóm (Đá cấp 6, Xu, trứng, nhẫn Luyện Ngục, trang bị, Rương) trọng số 1; trứng, nhẫn, trang bị chia đều trong nhóm. Xu rớt là Xu (mã 40, nhặt lên vào ví) |
+| Admin | "Ra ngay" trên một spawn của nhóm cho con kế tiếp ra ngay, có thể ở spawn khác trong nhóm (trả spawn và khu nơi nó ra); giờ ra kế tiếp và số chờ là của cả nhóm; số con muốn có luôn 1. Màn rơi đồ tính `drop_one` theo trọng số (Hổ Tinh: mỗi nhóm khoảng 1/6) |
+| Chỗ đứng | Các ô boss bản đồ của bản đồ đó, nên có thể trùng chỗ với boss bản đồ thường cùng khu [Đoán: chỗ gốc chưa đo] |
+
+Số đoán (`ROAMING` của `tools/world-from-data.py`): Tấn công, P.Thủ (ước theo cấp như boss), hình (Hổ Tinh 100180, Tam Đầu Ma Cẩu 101030, chọn theo hình vẽ trong các tấm chưa loại nào dùng), Xu mỗi lần (30.000 / 60.000), nhẫn (Hổ Tinh: Luyện Ngục Tầng 2, 3; Tam Đầu Ma Cẩu: Tầng 4), trang bị (Hổ Tinh cấp 51, Tam Đầu Ma Cẩu cấp 101; 12 món mỗi cấp), trọng số các nhóm.
+
 ## Chưa có
 
 Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công của boss (ước theo cấp); **cân bằng chênh cấp**: với công thức hiện tại người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp) và boss đánh mạnh gấp ~2,5 lần, mà game gốc mỗi nước khoảng 130 sát thương, boss đánh nhân vật cấp 68 mất 239 máu (BH2) — cần luật riêng cho boss thế giới; Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

@@ -109,11 +109,19 @@ fn xu_khoa_avg(rates: Rates, min: u32, max: u32) -> f64 {
 /// Kỳ vọng mỗi trận thắng `mob` (đã được phép rơi đồ), cùng luật với `roll_with`.
 pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     let mut rows = Vec::new();
+    // `drop_one`: đúng một món theo trọng số, không nhân tỉ lệ sự kiện, không bốc bảng nhóm cấp (như `roll_with`).
+    let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum();
     for d in &mob.drops {
         let only_xk = d.item == MONEY_XU_KHOA;
         rows.push(ExpectRow {
             source: "mob",
-            chance: rates.chance(d.chance, only_xk),
+            chance: if !mob.drop_one {
+                rates.chance(d.chance, only_xk)
+            } else if total > 0.0 {
+                d.chance.max(0.0) / total
+            } else {
+                0.0
+            },
             items: vec![d.item],
             min: d.qty as u32,
             max: d.qty as u32,
@@ -121,7 +129,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             quality: 1,
         });
     }
-    let b = band(cat, mob.level);
+    let b = band(cat, mob.level).filter(|_| !mob.drop_one);
     if let Some(b) = b {
         for r in b.rolls.iter().filter(|r| !r.items.is_empty()) {
             let only_xk = r.items.iter().all(|&i| i == MONEY_XU_KHOA);
@@ -152,6 +160,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
         gear_by_quality: [0.0; 4],
     };
     let mut none = 1.0;
+    let mut one_item = 0.0;
     for row in &rows {
         let n = row.items.len() as f64;
         let mut p_item = 0.0;
@@ -183,8 +192,10 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             }
         }
         none *= 1.0 - p_item;
+        one_item += p_item;
     }
-    out.any_item = 1.0 - none;
+    // Các dòng `drop_one` loại trừ nhau: xác suất có vật phẩm là tổng, không phải 1 − tích.
+    out.any_item = if mob.drop_one { one_item } else { 1.0 - none };
     out.rows = rows;
     out
 }

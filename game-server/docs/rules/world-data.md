@@ -23,9 +23,9 @@ Bộ hiện có là **thế giới thật của game gốc**:
   M6 Tân Trạch, M7 Nguyệt Đàm), M9 Lam Lĩnh, M15 Cổng Luyện Ngục, M18–M23 Luyện Ngục 1–6, M24 Hang Bạch Hổ. Mã bản đồ = số sau "M", kích
   thước theo lưới `s2c/11`.
 - NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích (cổng 1010 M1 → M3 cấp 130).
-- 114 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
-  `MEASURED_EXTRA`); loại chưa gặp trận nào (NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp. M3 đủ 8 loại và Vệ Xích đo từ trận tối 02/12 (`data/mobs-bot.json`), P.Thủ vẫn ước.
-- 621 chỗ quái, ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
+- 116 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
+  `MEASURED_EXTRA`); loại chưa gặp trận nào (NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp. M3 đủ 8 loại và Vệ Xích đo từ trận tối 02/12 (`data/mobs-bot.json`), P.Thủ vẫn ước. Tấm hình (`sprite`) của cả 116 loại: đo từ `s2c/22` (`data/mob-sprites.json`, `tools/sprites-from-battles.ts`), còn lại suy ra hay đoán theo `SPRITE_RULES` của `tools/world-from-data.py` (ghi chú trên từng `[[mob]]`).
+- 627 chỗ quái (6 của boss lang thang Hổ Tinh, Tam Đầu Ma Cẩu, [boss.md](boss.md#boss-lang-thang)), ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
 - Boss thế giới Bạch Hổ Thống Lĩnh ở Hang Bạch Hổ, ô (17, 10), 21:00 mỗi ngày, mở 60 phút ([boss.md](boss.md)). Máu chung
   5,4 triệu là ước lượng từ bảng công trạng phiên 21/11 (game gốc giấu máu thật) [Đoán]; Tấn công ước theo cấp.
 - Nhiệm vụ chính 2–50 ([quests.md](quests.md)).
@@ -171,6 +171,8 @@ id = 1
 name = "Lợn Rừng"
 level = 1
 element = 1           # hệ, chỉ để hiện (game gốc không có luật khắc hệ nào đo được); 0 không hệ
+sprite = 100010       # tấm hình trong mobs/ của game gốc: hình trận N, hình đi trên bản đồ N + 8; gửi trong gói Mobs và
+                      # BattleStart; 0 / không khai: chưa biết (client vẽ quả cầu theo hệ)
 hp = 50
 attack = 7            # Tấn công, P.Thủ: tính như của người chơi
 defense = 5
@@ -182,6 +184,7 @@ heart = 4.4           # HP mỗi viên tim (mặc định 5); yin, peach: nội 
 # ai = { piece = [...7 số], cascade, extra_turn, first_found }: không khai thì theo bậc cấp hay ai_boss.
 # skills = [1000, ...]: kỹ năng dùng trong trận; không khai thì mọi kỹ năng cùng hệ; [] là không dùng.
 drops = [{ item = 1, qty = 1, chance = 0.3 }]   # rơi xuống đất, thêm vào bảng [[drop_band]] (drops.md)
+# drop_one = true: rớt đúng một món của drops bốc theo trọng số chance, không bốc [[drop_band]] (boss lang thang).
 
 [[spawn]]
 id = 1

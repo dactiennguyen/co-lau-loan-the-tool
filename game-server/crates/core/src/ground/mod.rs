@@ -87,6 +87,24 @@ pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
 /// đổi ngưỡng so, không đổi số lần bốc ngẫu nhiên.
 pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Vec<Drop> {
     let mut out = Vec::new();
+    if mob.drop_one {
+        let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum();
+        if total > 0.0 {
+            let mut at = rng.next_f64() * total;
+            let pick = mob
+                .drops
+                .iter()
+                .find(|d| {
+                    at -= d.chance.max(0.0);
+                    at < 0.0
+                })
+                .or_else(|| mob.drops.iter().rev().find(|d| d.chance > 0.0));
+            if let Some(d) = pick {
+                out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));
+            }
+        }
+        return out;
+    }
     for d in &mob.drops {
         if rng.next_f64() < rates.chance(d.chance, d.item == crate::wallet::MONEY_XU_KHOA) {
             out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));

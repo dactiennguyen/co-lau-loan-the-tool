@@ -13,6 +13,8 @@ namespace Games.Core.Net
         public string Name = "";
         public int Level;
         public int Element;
+        /// <summary>Tấm hình server gửi (hình trận N, hình đi trên bản đồ N + 8); 0 là chưa biết.</summary>
+        public int Sprite;
         public int X, Y;
         public int State;
     }
@@ -83,7 +85,7 @@ namespace Games.Core.Net
 
         public static byte[] Position(int x, int y) => new PacketWriter().U16(x).U16(y).ToArray();
 
-        /// <summary>Mobs (S2C 16): <c>u16 n</c>; mỗi con <c>u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u16 x, u16 y,
+        /// <summary>Mobs (S2C 16): <c>u16 n</c>; mỗi con <c>u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u32 tấm hình, u16 x, u16 y,
         /// u8 trạng thái</c>.</summary>
         public static List<MobInfo> Mobs(byte[] payload)
         {
@@ -93,7 +95,7 @@ namespace Games.Core.Net
             for (int i = 0; i < n; i++)
                 list.Add(new MobInfo
                 {
-                    Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), X = r.U16(), Y = r.U16(), State = r.U8(),
+                    Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), Sprite = (int)r.U32(), X = r.U16(), Y = r.U16(), State = r.U8(),
                 });
             r.End();
             return list;
@@ -103,7 +105,7 @@ namespace Games.Core.Net
         {
             var w = new PacketWriter().U16(mobs.Count);
             foreach (MobInfo m in mobs)
-                w.U32(m.Spawn).U32(m.MobId).Str(m.Name).U16(m.Level).U8(m.Element).U16(m.X).U16(m.Y).U8(m.State);
+                w.U32(m.Spawn).U32(m.MobId).Str(m.Name).U16(m.Level).U8(m.Element).U32((uint)m.Sprite).U16(m.X).U16(m.Y).U8(m.State);
             return w.ToArray();
         }
 
