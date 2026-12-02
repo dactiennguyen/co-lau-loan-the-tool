@@ -22,6 +22,8 @@ namespace Games
 
         bool _skipValidationWanted;
         string _notice;
+        IWorldDataSource _offlineWorld;
+        bool _offlineWorldKept;
 
         public Services Services { get; private set; }
         public ScreenRouter Screens { get; private set; }
@@ -51,6 +53,14 @@ namespace Games
         {
             skipValidation = _skipValidationWanted && net.Mode == NetMode.Offline;
             Services = Services.Create(net, fakeNetworkDelayMs, skipValidation);
+            // Nguồn dữ liệu HUD: Offline là nguồn giả của Games.Dev (nếu bản build có); Online là server, phần chưa nối dùng
+            // nguồn giả đó (bước 3 của docs/remake/client-server-plan.md).
+            if (!_offlineWorldKept)
+            {
+                _offlineWorld = WorldData.Source;
+                _offlineWorldKept = true;
+            }
+            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld) : _offlineWorld;
             if (Services.Network != null)
             {
                 Services.Network.Closed += OnNetworkClosed;
@@ -112,6 +122,7 @@ namespace Games
             Session = null;
             Character = null;
             Services.World?.Reset();
+            Services.RemoteCharacter?.Reset();
             Show<LoginScreen>();
         }
 

@@ -100,6 +100,8 @@ namespace Games.Tests
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo",
             "c2s Move", "c2s UsePortal", "c2s TalkNpc", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
             "s2c NpcSay", "s2c Quests", "s2c QuestDone", "s2c Notice",
+            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "s2c Bag", "s2c BagSlots",
+            "s2c Equipment", "s2c Durability", "s2c Effects",
         };
 
         [Test]
@@ -255,6 +257,69 @@ namespace Games.Tests
             Same(done, WorldMessages.QuestDone(id, name, rewards), "QuestDone mã hoá lại");
 
             Assert.AreEqual("Chưa lại gần NPC", WorldMessages.Notice(V("s2c Notice", Opcodes.S2C.Notice).Bytes));
+        }
+
+        [Test]
+        public void Character_step_client_packets()
+        {
+            Same(V("c2s Equip", Opcodes.C2S.Equip).Bytes, CharacterMessages.Equip(3), "Equip");
+            Same(V("c2s Unequip", Opcodes.C2S.Unequip).Bytes, CharacterMessages.Unequip(0), "Unequip");
+            Same(V("c2s UseItem", Opcodes.C2S.UseItem).Bytes, CharacterMessages.UseItem(5), "UseItem");
+            Same(V("c2s AddPoints", Opcodes.C2S.AddPoints).Bytes, CharacterMessages.AddPoints(2, 7), "AddPoints");
+            Same(V("c2s Repair", Opcodes.C2S.Repair).Bytes, CharacterMessages.Repair(1, 3), "Repair");
+            Same(V("c2s DropItem", Opcodes.C2S.DropItem).Bytes, CharacterMessages.DropItem(4), "DropItem");
+            Assert.IsEmpty(V("c2s SortBag", Opcodes.C2S.SortBag).Bytes);
+        }
+
+        [Test]
+        public void Character_info_bag_equipment_durability_effects()
+        {
+            byte[] infoBytes = V("s2c CharacterInfo", Opcodes.S2C.CharacterInfo).Bytes;
+            CharacterInfo info = CharacterMessages.Info(infoBytes);
+            Assert.AreEqual("Kiếm Khách", info.Character.Name);
+            Assert.AreEqual(12, info.Character.Level);
+            Assert.AreEqual(1234ul, info.Exp);
+            Assert.AreEqual(98_765ul, info.Xu);
+            Assert.AreEqual(4_321ul, info.XuLock);
+            Assert.AreEqual(55ul, info.Luong);
+            Assert.AreEqual((1, 300, 200), (info.Map, info.X, info.Y));
+            Assert.AreEqual(3u, info.Potential);
+            CollectionAssert.AreEqual(new[] { 4, 3, 2, 1 }, info.Allocated);
+            Assert.AreEqual(2u, info.SkillPoints);
+            Same(infoBytes, CharacterMessages.Info(info), "CharacterInfo mã hoá lại");
+
+            byte[] bagBytes = V("s2c Bag", Opcodes.S2C.Bag).Bytes;
+            (int cap, List<ItemRow> bag) = CharacterMessages.Bag(bagBytes);
+            Assert.AreEqual(42, cap);
+            Assert.AreEqual(2, bag.Count);
+            Assert.AreEqual((0, 1u, 5), (bag[0].Slot, bag[0].ItemId, bag[0].Quantity));
+            Assert.AreEqual((3, 3u, true, 2, 4, 1), (bag[1].Slot, bag[1].ItemId, bag[1].Locked, bag[1].Plus, bag[1].Element, bag[1].Quality));
+            Same(bagBytes, CharacterMessages.Bag(cap, bag), "Bag mã hoá lại");
+
+            byte[] slotBytes = V("s2c BagSlots", Opcodes.S2C.BagSlots).Bytes;
+            List<(int slot, ItemRow item)> slots = CharacterMessages.BagSlots(slotBytes);
+            Assert.AreEqual(2, slots.Count);
+            Assert.AreEqual(1u, slots[0].item.ItemId);
+            Assert.AreEqual((1, (ItemRow)null), slots[1]);
+            Same(slotBytes, CharacterMessages.BagSlots(slots), "BagSlots mã hoá lại");
+
+            byte[] eqBytes = V("s2c Equipment", Opcodes.S2C.Equipment).Bytes;
+            List<ItemRow> eq = CharacterMessages.Equipment(eqBytes);
+            Assert.AreEqual(1, eq.Count);
+            Assert.AreEqual((0, 3u, 1, 2, 3), (eq[0].Slot, eq[0].ItemId, eq[0].Plus, eq[0].Element, eq[0].Quality));
+            Same(eqBytes, CharacterMessages.Equipment(eq), "Equipment mã hoá lại");
+
+            byte[] durBytes = V("s2c Durability", Opcodes.S2C.Durability).Bytes;
+            List<DurabilityRow> dur = CharacterMessages.Durability(durBytes);
+            Assert.AreEqual(2, dur.Count);
+            Assert.AreEqual((DurabilityRow.Worn, 0, 55u, 60u), (dur[0].Place, dur[0].Slot, dur[0].Current, dur[0].Max));
+            Assert.AreEqual((DurabilityRow.Bag, 3, 40u, 60u), (dur[1].Place, dur[1].Slot, dur[1].Current, dur[1].Max));
+            Same(durBytes, CharacterMessages.Durability(dur), "Durability mã hoá lại");
+
+            byte[] fxBytes = V("s2c Effects", Opcodes.S2C.Effects).Bytes;
+            List<EffectRow> fx = CharacterMessages.Effects(fxBytes);
+            Assert.AreEqual((1, 200, 3_600_000ul), (fx[0].Kind, fx[0].Percent, fx[0].MsLeft));
+            Same(fxBytes, CharacterMessages.Effects(fx), "Effects mã hoá lại");
         }
 
         /// <summary>Client gửi chỉ số trong bảng lựa chọn của nó nên số lựa chọn mỗi hàng phải khớp bảng của server.</summary>

@@ -62,7 +62,14 @@ namespace Games.UI.Screens
             root.gameObject.AddComponent<FpsTicker>().hud = this;
         }
 
-        public HudState State { get; } = new HudState();
+        public HudState State { get; private set; } = new HudState();
+
+        /// <summary>Nguồn dữ liệu HUD vừa đổi (Offline ↔ Online): bỏ dữ liệu của nguồn cũ, đóng cửa sổ đang mở.</summary>
+        public void NewState()
+        {
+            _windows.Close();
+            State = new HudState();
+        }
 
         public CharacterRecord Character => _character;
         public CharacterOptionSet Options => _app != null ? _app.CharacterOptions : CharacterOptionSet.Default();
@@ -162,6 +169,17 @@ namespace Games.UI.Screens
             Refresh();
             AppearanceChanged?.Invoke();
         }
+
+        /// <summary>Gói nhân vật/túi đồ của server vừa đổi <see cref="State"/> (chế độ Online): vẽ lại HUD, cửa sổ đang mở, hình nhân vật.</summary>
+        public void ServerUpdated()
+        {
+            Refresh();
+            _windows.RefreshFromServer();
+            AppearanceChanged?.Invoke();
+        }
+
+        /// <summary>Mỗi khung hình: vẽ lại cửa sổ đã hoãn ở <see cref="ServerUpdated"/> khi popup vừa đóng.</summary>
+        public void RetryWindows() => _windows.RetrySelf();
 
         public void CloseAll()
         {

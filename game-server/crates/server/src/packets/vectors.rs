@@ -8,7 +8,10 @@ use std::path::PathBuf;
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
 use super::battle::mobs_body;
-use super::character::{character, info_body};
+use super::character::client as character_client;
+use super::character::{
+    bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
+};
 use super::map::client as map;
 use super::map::{map_body, position_body};
 use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
@@ -39,6 +42,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let cat = Catalog::sample();
     let p = player(&cat);
     let layouts = Layouts::builtin();
+    let mut x2 = p.character.clone();
+    x2.exp_x2_until = 1_000_000 + 3_600_000;
     let mut no_layout = p.character.clone();
     no_layout.map = 999;
     let shared = Shared::with_today(
@@ -196,6 +201,44 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::NOTICE,
             notice_body("Chưa lại gần NPC"),
         ),
+        // Nhân vật, túi đồ (bước 3).
+        ("c2s", "Equip", c2s::EQUIP, vec![3]),
+        ("c2s", "Unequip", c2s::UNEQUIP, vec![0]),
+        (
+            "c2s",
+            "UseItem",
+            c2s::USE_ITEM,
+            character_client::use_item(5),
+        ),
+        (
+            "c2s",
+            "AddPoints",
+            c2s::ADD_POINTS,
+            character_client::add_points(2, 7),
+        ),
+        ("c2s", "Repair", c2s::REPAIR, character_client::repair(1, 3)),
+        (
+            "c2s",
+            "DropItem",
+            c2s::DROP_ITEM,
+            character_client::drop_item(4),
+        ),
+        ("c2s", "SortBag", c2s::SORT_BAG, Vec::new()),
+        ("s2c", "Bag", s2c::BAG, bag_body(&cat, 42, &p.bag)),
+        (
+            "s2c",
+            "BagSlots",
+            s2c::BAG_SLOTS,
+            bag_slots_body(&cat, &[(0, Some(p.bag[0])), (1, None)]),
+        ),
+        ("s2c", "Equipment", s2c::EQUIPMENT, equipment_body(&cat, &p)),
+        (
+            "s2c",
+            "Durability",
+            s2c::DURABILITY,
+            durability_body(&cat, &p),
+        ),
+        ("s2c", "Effects", s2c::EFFECTS, effects_body(&x2, 1_000_000)),
     ]
 }
 

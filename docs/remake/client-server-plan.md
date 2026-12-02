@@ -20,6 +20,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   **Còn:** nút qua cổng trong game (checklist gameplay 07 mục 17b: nút "Vào" theo binary; tạm có menu Editor
   Games › Mạng › Qua cổng gần nhất), nhiệm vụ phụ/nhiều nhiệm vụ trên HUD, chỗ đứng của quái trong `world.toml` (đang
   tạm). Trận vẫn là trận giả (bước 4).
+- **Bước 3 phần lớn xong 02/12** (chưa thử bằng tay trong Play mode; test với server thật và test HUD):
+  `RemoteCharacter` giữ CharacterInfo, Bag (+ BagSlots), Equipment, Durability, Effects; `RemoteWorldSource` thay nguồn
+  giả của HUD ở chế độ Online: HP, EXP, tiền, điểm tiềm năng/kỹ năng, tiềm năng, bảng chỉ số, túi (đúng ô), đồ mặc, độ
+  bền, hình đồ trên người theo server; Mặc, Cởi, Dùng, Vứt, Sửa, Xếp túi, Cộng điểm gửi gói 15, 16, 14, 41, 40, 42, 17
+  (kết quả về bằng gói server, lỗi bằng Notice); cửa sổ Bản thân tự vẽ lại khi server gửi. **Còn:** cây kỹ năng
+  (Skills 24, LearnSkill 21) và cửa hàng NPC (OpenShop 18/Shop 22, Buy 19, Sell 20) vì bản làm lại chưa có giao diện;
+  Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag); Mở vật phẩm, thư, chợ báo "Chưa nối
+  máy chủ" (bước 6). Đồ mẫu mã 1–4 của server (túi khởi đầu: Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có
+  trong bảng vật phẩm của game: client hiện tên server gửi, không có hình.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 
@@ -39,7 +48,7 @@ Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết
 | Bản đồ, NPC, cổng | Offline: `Resources/OfflineMap.bytes`; Online: gói Map qua `RemoteWorld` (bước 2) | có: `RemoteWorld` |
 | Quái trên bản đồ, hình NPC, lời thoại | Offline: `MapEntityArt` + `System.Random(map.id)`; Online: gói Mobs, NpcSay (hình vẫn từ `MapEntityArt`) | có: `MapEntityLayer.SetServerMobs`, `TalkOverride` |
 | Người chơi khác | `Dev/MockPlayers` qua `IPlayerFeed` | có |
-| HUD (chỉ số, trang bị, túi, nhiệm vụ, thư, chợ, danh hiệu, phúc lợi, xếp hạng, bạn bè…) | `Dev/MockWorldSource` ghi vào `HudState` | có: `IWorldDataSource` |
+| HUD (chỉ số, trang bị, túi, nhiệm vụ, thư, chợ, danh hiệu, phúc lợi, xếp hạng, bạn bè…) | Offline: `Dev/MockWorldSource`; Online: `RemoteWorldSource` (chỉ số, túi, đồ mặc từ server, phần còn lại từ nguồn giả) | có: `IWorldDataSource` |
 | Trận đấu | `Dev/OfflineBattleSource` + `Dev/OfflineBattle` (tự tính sát thương, máu, nước của quái) | có: `IBattleSource` |
 | Chat thế giới, xoá bạn, đeo danh hiệu | sửa thẳng `HudState` trong cửa sổ, không qua interface | chưa |
 | Mạng | `Games.Core.Net` (bước 0): `GameConnection`, `NetClient`, `PacketRouter`, `NetRequests` | có |

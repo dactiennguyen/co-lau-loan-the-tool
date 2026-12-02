@@ -240,7 +240,7 @@ namespace Games.UI.Screens
             }
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
-            if (ItemSlotRules.Broken(it.Durability, d?.durability ?? 0))
+            if (ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d)))
                 Hu.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;

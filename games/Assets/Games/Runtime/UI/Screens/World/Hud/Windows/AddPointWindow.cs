@@ -15,6 +15,7 @@ namespace Games.UI.Screens
         public void AddPoint(int stat)
         {
             if (_current == null || stat < 0 || stat >= AttributeSpec.Names.Length) return;
+            _addPointStat = stat;
             HudState s = _hud.State;
             CharacterRecord c = _hud.Character;
             int element = c != null ? c.element : AttributeSpec.None;

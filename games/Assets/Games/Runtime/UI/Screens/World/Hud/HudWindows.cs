@@ -36,6 +36,35 @@ namespace Games.UI.Screens
 
         public string Current => _current != null ? _currentName : null;
 
+        int _selfTab, _addPointStat = -1;
+        bool _selfStale;
+
+        /// <summary>
+        /// Dữ liệu server vừa đổi (chế độ Online): vẽ lại cửa sổ Bản thân đang mở ở đúng thẻ, kể cả ô cộng điểm nếu còn mở.
+        /// Đang xem một món hay đang có hộp hỏi thì để tới khi đóng (<see cref="RetrySelf"/> mỗi khung hình), khỏi mất popup.
+        /// </summary>
+        public void RefreshFromServer()
+        {
+            _selfStale = Current == "Self";
+            RetrySelf();
+        }
+
+        public void RetrySelf()
+        {
+            if (!_selfStale) return;
+            if (Current != "Self")
+            {
+                _selfStale = false;
+                return;
+            }
+            Transform t = _current.transform;
+            if (t.Find("ItemInfo") != null || UiKit.ModalOpen(t)) return;
+            _selfStale = false;
+            int stat = t.Find("AddPoint") != null ? _addPointStat : -1;
+            Self(_selfTab);
+            if (stat >= 0) AddPoint(stat);
+        }
+
         public void Close()
         {
             if (_current != null) UnityEngine.Object.Destroy(_current);

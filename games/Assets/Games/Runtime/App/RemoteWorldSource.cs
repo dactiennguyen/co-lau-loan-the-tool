@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Games.Core.Auth;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.Specs;
+using Games.Core.World;
+using Games.UI;
+using Games.UI.Screens;
+
+namespace Games
+{
+    /// <summary>
+    /// Nguồn dữ liệu HUD của chế độ Online (bước 3 của docs/remake/client-server-plan.md). Chỉ số, tiền, túi đồ, đồ đang
+    /// mặc, độ bền lấy từ <see cref="RemoteCharacter"/>; mặc, cởi, dùng, vứt, sửa, xếp túi, cộng điểm gửi lên server và
+    /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo, lỗi về bằng Notice). Phần chưa nối
+    /// (thư, chợ, bản đồ thế giới, người chơi khác) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
+    /// "Chưa nối máy chủ".
+    /// </summary>
+    public sealed class RemoteWorldSource : IWorldDataSource
+    {
+        public const string NotConnected = "Chưa nối máy chủ";
+        public const string Lost = "Mất kết nối máy chủ";
+
+        /// <summary>Thứ tự tiềm năng của client (<see cref="AttributeSpec.Names"/>: Cường Lực, Nội Lực, Thân Pháp, Thể Lực) → của
+        /// server (Cường Lực, Thân Pháp, Nội Lực, Thể Lực).</summary>
+        static readonly int[] ServerAttribute = { 0, 2, 1, 3 };
+
+        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền) → ô của client
+        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền), khi catalog không biết món.</summary>
+        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9 };
+
+        readonly RemoteCharacter _ch;
+        readonly IWorldDataSource _mock;
+        readonly Dictionary<int, int> _wornSlot = new Dictionary<int, int>();
+
+        public RemoteWorldSource(RemoteCharacter character, IWorldDataSource mock)
+        {
+            _ch = character ?? throw new ArgumentNullException(nameof(character));
+            _mock = mock;
+        }
+
+        static ItemCatalog Cat => ItemArt.Catalog;
+
+        /// <summary>Mã client cho món chỉ server có (đồ mẫu 1–4 của server): <see cref="ServerOnlyBase"/> + mã server.</summary>
+        public const int ServerOnlyBase = 900000;
+
+        /// <summary>
+        /// Mã vật phẩm server → client (game-server/docs/rules/items.md): server để 1–4 cho đồ mẫu riêng (client không có,
+        /// đổi sang <see cref="ServerOnlyBase"/> + mã) và dời 4 món gốc mang mã đó sang 10001–10004 (đổi về 1–4); còn lại trùng
+        /// mã của game.
+        /// </summary>
+        public static int ClientItemId(uint id) =>
+            id >= 10001 && id <= 10004 ? (int)(id - 10000) : id >= 1 && id <= 4 ? ServerOnlyBase + (int)id : (int)id;
+
+        /// <summary>Độ bền tối đa mặc định của trang bị bên server (game-server/docs/rules/items.md#độ-bền).</summary>
+        const int ServerDurability = 60;
+
+        /// <summary>
+        /// Đồ mẫu 1–4 của server (data/world.toml, [[item]] 1–4): bảng của game không có nên dựng ở đây cho cửa sổ túi biết
+        /// món nào dùng, món nào mặc. Loại theo <see cref="ItemSpec.TypeNames"/> (20 bình, 2 vũ khí, 1 áo); sửa bằng 1 búa
+        /// như luật Repair của server.
+        /// </summary>
+        static ItemDef ServerTemplate(int id, string name)
+        {
+            switch (id - ServerOnlyBase)
+            {
+                case 1:
+                case 2:
+                    return new ItemDef { id = id, type = 20, name = name ?? "", stack = 99 };
+                case 3:
+                    return new ItemDef { id = id, type = 2, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                case 4:
+                    return new ItemDef { id = id, type = 1, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                default:
+                    return null;
+            }
+        }
+
+        public void Seed(HudState s) => _mock?.Seed(s);
+
+        public void Fill(HudState s, CharacterRecord c)
+        {
+            _mock?.Fill(s, c);
+            Apply(s, c);
+        }
+
+        /// <summary>Đổ bản mới nhất của server vào <paramref name="s"/> và nhân vật <paramref name="c"/> (cấp, tên, hình đồ mặc).</summary>
+        public void Apply(HudState s, CharacterRecord c)
+        {
+            if (s == null) return;
+            CharacterInfo info = _ch.Info;
+            if (info != null)
+            {
+                s.Hp = info.Hp;
+                s.MaxHp = info.MaxHp;
+                s.ExpPercent = info.ExpNext > 0 ? (float)(info.Exp * 100.0 / info.ExpNext) : 0;
+                s.Xu = (long)info.Xu;
+                s.XuLock = (long)info.XuLock;
+                s.Luong = (long)info.Luong;
+                s.Potential = (int)info.Potential;
+                s.SkillPoints = (int)info.SkillPoints;
+                s.Attributes = new int[4];
+                for (int i = 0; i < 4; i++) s.Attributes[i] = (int)info.Attributes[ServerAttribute[i]];
+                s.Stats.Clear();
+                void Stat(string name, string value) => s.Stats.Add(new KeyValuePair<string, string>(name, value));
+                string N(uint v) => v.ToString(CultureInfo.InvariantCulture);
+                Stat("Cường Lực", N(info.Attributes[0]));
+                Stat("Thân Pháp", N(info.Attributes[1]));
+                Stat("Tấn Công", N(info.Attack));
+                Stat("Chính Xác", N(info.Accuracy));
+                Stat("Sinh Lực", N(info.MaxHp));
+                Stat("Nội Lực", N(info.Attributes[2]));
+                Stat("Thể Lực", N(info.Attributes[3]));
+                Stat("P.Thủ", N(info.Defense));
+                Stat("Né Tránh", N(info.Evasion));
+                Stat("Chí Mạng", N(info.Crit) + "%");
+                if (c != null)
+                {
+                    c.name = info.Character.Name;
+                    c.level = info.Character.Level;
+                    c.element = info.Character.Element;
+                }
+            }
+            if (_ch.Capacity > 0)
+            {
+                s.BagOpen = _ch.Capacity;
+                s.BagItems.Clear();
+                foreach (ItemRow row in _ch.Bag)
+                {
+                    while (s.BagItems.Count < row.Slot) s.BagItems.Add(null);
+                    s.BagItems.Add(Stack(row, _ch.DurabilityOf(DurabilityRow.Bag, row.Slot)));
+                }
+            }
+            Array.Clear(s.Equipped, 0, s.Equipped.Length);
+            _wornSlot.Clear();
+            foreach (ItemRow row in _ch.Equipment)
+            {
+                ItemStack it = Stack(row, _ch.DurabilityOf(DurabilityRow.Worn, row.Slot));
+                ItemDef d = Cat?.Get(it.ItemId);
+                int kind = d != null ? ItemCatalog.EquipKind(d.type) : -1;
+                if (kind < 0 && row.Slot >= 0 && row.Slot < FallbackKind.Length) kind = FallbackKind[row.Slot];
+                if (kind < 0 || kind >= s.Equipped.Length) continue;
+                s.Equipped[kind] = it;
+                _wornSlot[kind] = row.Slot;
+            }
+            s.BrokenEquip = Array.Exists(s.Equipped, e => e != null && e.Durability == 0);
+            Dress(s, c);
+        }
+
+        static ItemStack Stack(ItemRow row, DurabilityRow? durability)
+        {
+            int id = ClientItemId(row.ItemId);
+            ItemDef d = Cat?.Get(id);
+            if (Cat != null) // món bảng của game không có: đồ mẫu của server, hay món lạ hiện bằng tên server gửi
+                d = d == null && ServerTemplate(id, row.Name) is ItemDef t ? Cat.Remember(t) : Cat.Remember(id, row.Name, row.Quantity > 1);
+            return new ItemStack
+            {
+                ItemId = id,
+                Quantity = Math.Max(1, row.Quantity),
+                Locked = row.Locked,
+                Plus = row.Plus,
+                Element = row.Element,
+                Quality = d != null && d.IsEquipment ? row.Quality : ItemSpec.Quality.None,
+                Durability = durability.HasValue ? (int)durability.Value.Current : -1,
+                MaxDurability = durability.HasValue ? (int)durability.Value.Max : 0,
+            };
+        }
+
+        /// <summary>Hình trên người theo đồ đang mặc (như <c>MockWorld.Dress</c>).</summary>
+        static void Dress(HudState s, CharacterRecord c)
+        {
+            if (c == null) return;
+            int Sheet(int kind) => s.Equipped[kind] is ItemStack it && Cat?.Get(it.ItemId) is ItemDef d && d.graphic > 0 ? d.graphic : 0;
+            c.hat = Sheet(0);
+            c.clothing = Sheet(1);
+            c.weapon = Sheet(4);
+            c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
+            c.weaponElement = s.Equipped[4]?.Element ?? 0;
+            if (Cat != null) WornLook.ApplyWing(s.Equipped, Cat, c);
+        }
+
+        static string Sent(bool ok) => ok ? "" : Lost;
+
+        public string Equip(HudState s, CharacterRecord c, int slot) => Sent(_ch.Equip(slot));
+
+        public string Unequip(HudState s, CharacterRecord c, int kind) => _wornSlot.TryGetValue(kind, out int slot) ? Sent(_ch.Unequip(slot)) : "";
+
+        public string Repair(HudState s, int kind) =>
+            _wornSlot.TryGetValue(kind, out int slot) ? Sent(_ch.Repair(DurabilityRow.Worn, slot)) : "";
+
+        public string RepairBag(HudState s, int slot) => Sent(_ch.Repair(DurabilityRow.Bag, slot));
+
+        public string Use(HudState s, int slot) => Sent(_ch.UseItem(slot));
+
+        public string Drop(HudState s, int slot) => Sent(_ch.Drop(slot));
+
+        public void Sort(HudState s) => _ch.Sort();
+
+        public string AddPoints(HudState s, int stat, int amount)
+        {
+            if (stat < 0 || stat >= ServerAttribute.Length || amount < 1) return "";
+            if (s.Potential < amount) return AttributeSpec.NoPoints;
+            return Sent(_ch.AddPoints(ServerAttribute[stat], amount));
+        }
+
+        // Mở vật phẩm, thư, chợ: bước 6. Không gọi nguồn giả ở đây vì nó sửa túi đồ trên máy, lệch với túi của server.
+        public string Open(HudState s, int slot) => NotConnected;
+        public string ClaimMail(HudState s, HudState.Mail m) => NotConnected;
+        public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
+
+        public string EnterRegion(HudState s, int region) => _mock?.EnterRegion(s, region) ?? NotConnected;
+
+        public IPlayerFeed Players(MapData map) => _mock?.Players(map);
+    }
+}

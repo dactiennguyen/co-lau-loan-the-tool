@@ -17,9 +17,14 @@ namespace Games.Core.Items
     public sealed class ItemStack
     {
         public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality = ItemSpec.Quality.None;
+        /// <summary>Độ bền tối đa server gửi (chế độ Online); 0 thì theo bảng của game (<see cref="ItemDef.durability"/>).</summary>
+        public int MaxDurability;
         public bool Locked;
         public string Uid = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+
+        /// <summary>Độ bền tối đa của món: của server nếu có, không thì của bảng vật phẩm.</summary>
+        public int MaxDurabilityOf(ItemDef d) => MaxDurability > 0 ? MaxDurability : d?.durability ?? 0;
 
         public ItemStack Clone()
         {
@@ -51,6 +56,35 @@ namespace Games.Core.Items
         public ItemDef Get(int id) => _items.TryGetValue(id, out ItemDef d) ? d : null;
 
         public string Name(int id) => Get(id)?.name ?? "Vật phẩm " + id;
+
+        readonly HashSet<int> _remembered = new HashSet<int>();
+
+        /// <summary>
+        /// Ghi một món bảng của game không có (đồ mẫu, món mới của server) để cửa sổ hiện đúng tên server gửi. Món đã có thì
+        /// giữ nguyên.
+        /// </summary>
+        public ItemDef Remember(ItemDef def)
+        {
+            if (def == null) return null;
+            if (_items.TryGetValue(def.id, out ItemDef d)) return d;
+            _items[def.id] = def;
+            _remembered.Add(def.id);
+            return def;
+        }
+
+        /// <summary>
+        /// Như <see cref="Remember(ItemDef)"/> cho món không rõ loại: không icon, không hình, không phải trang bị. Món đã ghi
+        /// bằng hàm này mà nay thấy cả chồng thì cho xếp chồng.
+        /// </summary>
+        public ItemDef Remember(int id, string name, bool stackable)
+        {
+            if (_items.TryGetValue(id, out ItemDef d))
+            {
+                if (stackable && d.stack <= 1 && _remembered.Contains(id)) d.stack = 999;
+                return d;
+            }
+            return Remember(new ItemDef { id = id, type = -1, name = name ?? "", stack = stackable ? 999 : 1 });
+        }
 
         public string StatText(int stat, int value)
         {

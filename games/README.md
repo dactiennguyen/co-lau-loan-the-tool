@@ -25,8 +25,9 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 
 Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/remake/client-server-plan.md). Đã xong (02/12):
 bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
-trên server) và phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
-cổng trong game). HUD nhân vật, túi đồ, trận vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 3 trở đi.
+trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
+cổng trong game) và phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server). Trận, người chơi
+khác, thư, chợ… vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 4 trở đi.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -81,6 +82,19 @@ gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số 
 | Quests 10, QuestDone 12, Notice 13 | nhiệm vụ đầu lên bảng nhiệm vụ HUD và cửa sổ Nhiệm vụ; QuestDone, Notice hiện toast (đến lúc đang trong trận thì giữ lại tối đa 20 câu, hiện khi về bản đồ); nhiều NpcSay liền nhau của một NPC gộp vào một hộp thoại |
 | UsePortal 10 | `WorldScreen.UseNearestPortal()`; chưa có nút trong game (checklist 07 mục 17b), tạm dùng menu **Games › Mạng › Qua cổng gần nhất** khi đang Play |
 
+`Games.Core.Net.RemoteCharacter` (bước 3) giữ bản mới nhất của CharacterInfo, Bag (cộng các BagSlots), Equipment,
+Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source = RemoteWorldSource` (Offline: nguồn giả của
+`Games.Dev`), nên các cửa sổ HUD không phải sửa:
+
+| HUD | Online |
+|---|---|
+| Thanh HP/EXP, tiền, cửa sổ Bản thân (chỉ số, tiềm năng, điểm) | CharacterInfo 8. Tiềm năng của server theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực; client là Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`RemoteWorldSource` đổi) |
+| Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server (túi khởi đầu) không có trong bảng của game nên hiện tên server gửi (`ItemCatalog.Remember`), không hình |
+| Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
+| Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
+| Mở vật phẩm, nhận thư, rao bán ở chợ | "Chưa nối máy chủ" (bước 6) |
+| Kỹ năng, cửa hàng NPC | chưa có giao diện trong bản làm lại nên chưa nối (Skills 24, LearnSkill 21, OpenShop 18, Buy 19, Sell 20) |
+
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.
 
@@ -95,10 +109,12 @@ GAME_SERVER_URI=tcp://127.0.0.1:7777 /Volumes/D/dotnet/dotnet test games/dotnet/
 `NetConnectionTests` dựng một server giả trong test (bắt tay, Ping/Pong, gói cắt từng byte, Error, Kicked);
 `NetVectorTests` so gói C# với vector byte server Rust sinh ra (`game-server/tests/vectors/protocol.txt`: giải mã đúng
 giá trị mẫu, mã hoá lại đúng byte, mỗi vector phải có ca bên C#; server đổi gói mà quên client thì đỏ);
-`NetLiveTests`, `NetAuthTests`, `NetWorldTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào
+`NetLiveTests`, `NetAuthTests`, `NetWorldTests`, `NetCharacterTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào
 game, sai mật khẩu, lỗi luật; nhận Map/Mobs/Quests, Move bị kéo về, nói chuyện NPC, qua cổng; server cần
-`GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào). `MapServerTests` (chỉ Unity)
-dựng `MapView` từ dữ liệu kiểu server: quái theo gói Mobs, Position, lời NPC.
+`GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào). `NetCharacterTests` ghép túi
+từ Bag/BagSlots và trên server thật: túi khởi đầu, mặc, cởi, xếp túi, cộng điểm khi hết điểm. `MapServerTests`,
+`HudServerTests` (chỉ Unity) dựng `MapView` và `HudState` từ dữ liệu kiểu server: quái theo gói Mobs, Position, lời NPC;
+chỉ số, túi, đồ mặc, độ bền, và thao tác HUD thành gói.
 
 ## Build trên CI
 

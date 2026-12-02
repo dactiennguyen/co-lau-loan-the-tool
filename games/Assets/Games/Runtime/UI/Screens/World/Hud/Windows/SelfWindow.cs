@@ -17,6 +17,8 @@ namespace Games.UI.Screens
             CharacterRecord c = _hud.Character;
             HudState s = _hud.State;
             RectTransform f = Dialog("Self", "Bản thân", SelfSpec.Box, SelfSpec.Grow);
+            _selfTab = tab;
+            _addPointStat = -1;
 
             Panel(f, "Left", SelfSpec.LeftPanel);
             int[] codes = CharacterOptionSpec.ElementIds;
@@ -65,6 +67,7 @@ namespace Games.UI.Screens
                 pages[i] = Hu.Node(f, names[i] + " Page", SelfSpec.Page);
                 tabs[i] = Tab(f, names[i], i == tab, SelfSpec.TabX + SelfSpec.TabStep * i, SelfSpec.TabY, SelfSpec.TabW, SelfSpec.TabH, () =>
                 {
+                    _selfTab = k;
                     for (int j = 0; j < names.Length; j++) { SetTab(tabs[j], j == k); pages[j].gameObject.SetActive(j == k); }
                 });
             }

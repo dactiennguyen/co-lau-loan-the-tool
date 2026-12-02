@@ -60,8 +60,9 @@ namespace Games.UI.Screens
                 cy += step;
             }
             Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
-            if (d.durability >= 1)
-                Line("Durability", $"Độ bền: {it.Durability}/{d.durability}", it.Durability * 100 / d.durability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
+            int maxDurability = it.MaxDurabilityOf(d);
+            if (maxDurability >= 1)
+                Line("Durability", $"Độ bền: {it.Durability}/{maxDurability}", it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             if (d.description.Length > 0)
             {
@@ -71,7 +72,7 @@ namespace Games.UI.Screens
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
             if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
-            if (d.durability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
+            if (maxDurability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
             ScrollBody(b, cy, ih);
 
             void Done(string msg)
@@ -146,7 +147,7 @@ namespace Games.UI.Screens
 
             var buttons = new List<(string label, Action act)>();
             if (wornKind >= 0 || bagSlot >= 0)
-                foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, d.durability, d.hammers)))
+                foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, maxDurability, d.hammers)))
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
         }

@@ -26,6 +26,7 @@ namespace Games.Core.Net
         public int U8() { byte[] b = Take(1); return b[0]; }
         public int U16() { byte[] b = Take(2); return (b[0] << 8) | b[1]; }
         public uint U32() { byte[] b = Take(4); return ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3]; }
+        public ulong U64() => ((ulong)U32() << 32) | U32();
         public string Str() => Encoding.UTF8.GetString(Take(U16()));
         public byte[] Raw(int n) => Take(n);
 
@@ -46,6 +47,8 @@ namespace Games.Core.Net
             _bytes.Add((byte)(v >> 24)); _bytes.Add((byte)(v >> 16)); _bytes.Add((byte)(v >> 8)); _bytes.Add((byte)v);
             return this;
         }
+        public PacketWriter U64(ulong v) => U32((uint)(v >> 32)).U32((uint)v);
+
         public PacketWriter Str(string s)
         {
             byte[] b = Encoding.UTF8.GetBytes(s ?? "");

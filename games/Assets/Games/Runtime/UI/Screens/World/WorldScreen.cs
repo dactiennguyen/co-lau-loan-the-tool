@@ -63,6 +63,7 @@ namespace Games.UI.Screens
         {
             Listen();
             Attach(Remote);
+            AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -99,6 +100,12 @@ namespace Games.UI.Screens
                     return true;
                 };
             }
+            if (!ReferenceEquals(_filledBy, WorldData.Source))
+            {
+                // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
+                if (_filledBy != null) _hud.NewState();
+                _filledBy = WorldData.Source;
+            }
             WorldData.Source?.Fill(_hud.State, App.Character);
             if (_remote != null) ApplyQuests(_remote.Quests);
             _hud.Show(App.Character, map);
@@ -119,6 +126,7 @@ namespace Games.UI.Screens
         public override void OnHide()
         {
             Attach(null);
+            AttachCharacter(null);
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
@@ -220,6 +228,37 @@ namespace Games.UI.Screens
             return best != null && _remote.UsePortal(best.id) ? best.name : null;
         }
 
+        RemoteCharacter _character;
+        bool _characterDirty;
+        IWorldDataSource _filledBy;
+
+        // Chế độ Online (bước 3): gói nhân vật/túi đồ tới thì đánh dấu, mỗi khung hình đổ vào HUD một lần (lúc vào game server
+        // gửi liền nhiều gói).
+        void AttachCharacter(RemoteCharacter character)
+        {
+            if (_character == character) return;
+            if (_character != null) _character.Changed -= MarkCharacter;
+            _character = character;
+            if (_character == null) return;
+            _character.Changed += MarkCharacter;
+            _characterDirty = true;
+        }
+
+        void MarkCharacter() => _characterDirty = true;
+
+        void ApplyCharacter()
+        {
+            if (!_characterDirty)
+            {
+                _hud.RetryWindows();
+                return;
+            }
+            _characterDirty = false;
+            if (!(WorldData.Source is RemoteWorldSource source)) return;
+            source.Apply(_hud.State, App.Character);
+            _hud.ServerUpdated();
+        }
+
         void OnServerMap(byte[] payload) => ShowServerMap(payload, true);
 
         void ShowServerMap(byte[] payload, bool open)
@@ -296,6 +335,7 @@ namespace Games.UI.Screens
 
         void Present()
         {
+            ApplyCharacter();
             if (_view == null) return;
             if (_free) _view.Layout();
             else _view.Follow();
