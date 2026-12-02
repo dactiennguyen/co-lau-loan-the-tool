@@ -264,32 +264,34 @@ namespace Games.UI.Screens
             };
             _busy = true;
             _close.interactable = _submitButton.interactable = false;
-            _submitButton.GetComponentInChildren<Text>().text = "Đang tạo…";
-            AuthResult r;
+            UiWait.Show(Root, ""); // vòng quay tới khi server trả lời, như màn Đăng nhập
             try
             {
-                r = await App.Auth.Register(form);
-            }
-            catch (Exception error)
-            {
-                Debug.LogException(error);
-                _message.text = "Chưa thể tạo tài khoản. Vui lòng thử lại.";
-                return;
+                AuthResult r;
+                try
+                {
+                    r = await App.Auth.Register(form);
+                }
+                catch (Exception error)
+                {
+                    Debug.LogException(error);
+                    _message.text = "Chưa thể tạo tài khoản. Vui lòng thử lại.";
+                    return;
+                }
+                if (!r.Ok)
+                {
+                    _message.text = r.Error;
+                    return;
+                }
+                // Đăng ký xong không vào game ngay: về màn Đăng nhập, đăng nhập rồi mới tạo nhân vật.
+                App.Show<LoginScreen>().Registered(r.Session.Username);
             }
             finally
             {
                 _busy = false;
                 _close.interactable = _submitButton.interactable = true;
-                _submitButton.GetComponentInChildren<Text>().text = "Đăng ký ngay";
+                UiWait.Hide();
             }
-            if (!r.Ok)
-            {
-                _message.text = r.Error;
-                return;
-            }
-            App.Session = r.Session;
-            AppPrefs.LastUser = r.Session.Username;
-            await App.EnterGame();
         }
     }
 }

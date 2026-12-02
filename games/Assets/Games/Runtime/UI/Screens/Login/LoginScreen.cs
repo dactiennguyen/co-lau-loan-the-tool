@@ -51,6 +51,16 @@ namespace Games.UI.Screens
             Focus(string.IsNullOrEmpty(_username.text) ? _username : _password);
         }
 
+        /// <summary>Vừa đăng ký xong (màn Đăng ký đóng về đây): điền tên tài khoản, chờ nhập mật khẩu để đăng nhập; tạo nhân vật
+        /// sau khi đăng nhập.</summary>
+        public void Registered(string username)
+        {
+            _username.text = username ?? "";
+            _password.text = "";
+            Say(_message, "Đăng ký thành công, mời bạn đăng nhập", true);
+            Focus(_password);
+        }
+
         protected override void Update()
         {
             _fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(GameClock.FpsSmoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
@@ -88,11 +98,14 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>Bận: hộp chờ không chữ, chỉ vòng quay (như game gốc khi bấm Đăng nhập lúc đã nối server), tới khi có trả lời
+        /// hay đã vào game.</summary>
         void SetBusy(bool on)
         {
             _submitButton.interactable = !on;
-            _submitButton.GetComponentInChildren<Text>().text = on ? "ĐANG VÀO…" : "ĐĂNG NHẬP";
             _username.interactable = _password.interactable = !on;
+            if (on) UiWait.Show(Root, "");
+            else UiWait.Hide();
         }
 
         new void Say(Text target, string text, bool ok = false)
