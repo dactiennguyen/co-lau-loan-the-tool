@@ -133,7 +133,7 @@ pub(crate) fn use_portal(
         .portal(id)
         .ok_or_else(|| format!("Không có cổng {id}"))?;
     let c = &p.character;
-    if portal.map != c.map || !near(c.x, c.y, portal.x, portal.y, PORTAL_RANGE) {
+    if portal.map != c.map || !portal.reaches(c.x, c.y, PORTAL_RANGE) {
         return Err(format!("Hãy lại gần {} để đi qua", portal.name));
     }
     if c.level < portal.min_level {

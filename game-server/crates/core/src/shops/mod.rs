@@ -4,7 +4,7 @@ mod config;
 
 pub use config::*;
 
-use crate::data::{near, Catalog, TALK_RANGE};
+use crate::data::{Catalog, TALK_RANGE};
 use crate::inventory::{shop_near, TRADE_MAX};
 use crate::items::{self, Grant};
 use crate::model::Player;
@@ -172,7 +172,7 @@ pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Excha
         return Err(format!("{} không đổi lượng", npc.name));
     }
     let c = &p.character;
-    if npc.map != c.map || !near(c.x, c.y, npc.x, npc.y, TALK_RANGE) {
+    if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(format!("Hãy lại gần {}", npc.name));
     }
     Ok([(0, Currency::Xu, r.xu), (1, Currency::XuKhoa, r.xu_khoa)]

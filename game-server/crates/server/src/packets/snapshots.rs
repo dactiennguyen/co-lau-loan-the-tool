@@ -238,7 +238,7 @@ fn map_with_and_without_layout() {
     check(
         "Map(layout)",
         &map_body(&cat, &layouts, &p.character),
-        "len:10947 head:000100134cc3a06e67204b68e1bb9f6920c490e1baa77506400320012c00c800 fnv:d4438520661f6798",
+        "len:10947 head:000100134cc3a06e67204b68e1bb9f6920c490e1baa77506400320012c00c800 fnv:8412f5dfda943848",
     );
     let mut c = p.character.clone();
     c.map = 999;

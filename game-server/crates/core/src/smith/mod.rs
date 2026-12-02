@@ -5,7 +5,7 @@ mod config;
 
 pub use config::*;
 
-use crate::data::{near, Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
+use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::quests::Outcome;
@@ -269,7 +269,7 @@ pub fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
         .filter(|_| cat.smith.npc != 0)
         .ok_or("Không có Pháp sư")?;
     let c = &p.character;
-    if npc.map != c.map || !near(c.x, c.y, npc.x, npc.y, TALK_RANGE) {
+    if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(format!("Hãy lại gần {}", npc.name));
     }
     Ok(())

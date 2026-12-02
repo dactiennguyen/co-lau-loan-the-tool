@@ -728,8 +728,9 @@ async fn whole_chain_through_the_portal() {
         (map.id, map.name.as_str(), map.x, map.y),
         (2, "Rừng Tre", 96, 400)
     );
-    assert_eq!(map.npcs, [(3, "Người Đốn Củi".to_string(), 500, 400)]);
-    assert_eq!(map.portals, [(2, "Đường về Làng".to_string(), 32, 400)]);
+    // Gói Map mang chỗ chân (giữa đáy ô): ô (500, 400) của world.toml thành (516, 432).
+    assert_eq!(map.npcs, [(3, "Người Đốn Củi".to_string(), 516, 432)]);
+    assert_eq!(map.portals, [(2, "Đường về Làng".to_string(), 48, 432)]);
     let quests = client::quests(find(&got, s2c::QUESTS)).unwrap();
     assert_eq!(
         quests.iter().map(|q| (q.id, q.step)).collect::<Vec<_>>(),
@@ -773,7 +774,10 @@ async fn movement_is_checked_by_the_server() {
         Some((200, 400))
     );
 
-    walk(&mut r, &mut w, 224, 400).await;
+    // Trưởng Làng ở ô (320, 400), chân (336, 432): từ (256, 400) cách khoảng 86, trong 3 ô. Đi 56 đơn vị ở tốc độ 160
+    // cần hơn 0,35 s.
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    walk(&mut r, &mut w, 256, 400).await;
     let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(1)).await;
     assert!(
         got.iter().any(|f| f.opcode == s2c::NPC_SAY),

@@ -273,14 +273,15 @@ fn the_sample_chain_runs_until_the_battle_step() {
 #[test]
 fn no_reporting_from_afar() {
     let cat = Catalog::sample();
-    let mut p = player(); // đứng ở (200, 400), Trưởng Làng ở (320, 400): cách 120 > 96
+    // Đứng ở (200, 400); Trưởng Làng ở ô (320, 400), chân (336, 432): cách hơn 96.
+    let mut p = player();
     refresh(&cat, &mut p, &mut Outcome::default());
     assert_eq!(
         talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
         "Hãy lại gần Trưởng Làng để nói chuyện"
     );
     assert_eq!(state(&p, 1), Some((0, 0, false)));
-    p.character.x = 224; // cách 96: vừa đủ gần
+    (p.character.x, p.character.y) = (240, 432); // cách chân NPC đúng 96: vừa đủ gần
     talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap();
     assert_eq!(state(&p, 1), Some((1, 0, false)));
 }

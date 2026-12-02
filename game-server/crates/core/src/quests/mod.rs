@@ -2,7 +2,7 @@
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
 use crate::characters;
-use crate::data::{near, Catalog, QuestDef, Step, TALK_RANGE};
+use crate::data::{Catalog, QuestDef, Step, TALK_RANGE};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 use crate::stats;
@@ -170,7 +170,7 @@ pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Re
             npc.name
         ));
     }
-    if !near(c.x, c.y, npc.x, npc.y, TALK_RANGE) {
+    if !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
     }
     let mut matched = false;

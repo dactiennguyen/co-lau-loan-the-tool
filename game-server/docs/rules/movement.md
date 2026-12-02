@@ -23,10 +23,14 @@ vị trí client khai:
 
 | Việc | Điều kiện |
 |---|---|
-| Nói chuyện với NPC (TalkNpc), kể cả báo cáo, đưa vật phẩm, nhận thưởng, mua bán | cùng bản đồ, cách NPC tối đa 3 ô (96) |
-| Qua cổng (UsePortal) | cùng bản đồ, cách cổng tối đa 2 ô (64), đủ `min_level` |
+| Nói chuyện với NPC (TalkNpc), kể cả báo cáo, đưa vật phẩm, nhận thưởng, mua bán | cùng bản đồ, cách chân NPC tối đa 3 ô (96) |
+| Qua cổng (UsePortal) | cùng bản đồ, cách chân cổng tối đa 2 ô (64), đủ `min_level` |
 | Thách đấu quái | cách quái tối đa 3 ô (96) |
 | Đổi bản đồ | chỉ qua cổng |
+
+Khoảng cách đo từ chân nhân vật tới chân NPC, chân cổng: giữa đáy ô của chúng, `(x + 16, y + 32)` với `x, y` của
+`world.toml` (góc trên-trái ô, như bản ghi `s2c/11`). Gói Map cũng gửi chỗ chân đó, để client đặt NPC đứng trên bục như
+game gốc ([map-entities](../../../docs/app/map-entities.md)).
 
 Game gốc không kiểm khoảng cách khi nói chuyện, nên bot gửi gói từ xa vẫn được [Đo]; ở đây không.
 

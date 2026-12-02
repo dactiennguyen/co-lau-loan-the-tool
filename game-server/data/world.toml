@@ -3,7 +3,9 @@
 # sai thì server báo lỗi và không chạy. Sửa xong thì khởi động lại server. Nội dung dưới đây là bộ mẫu của project.
 #
 # Toạ độ là đơn vị server, 32 đơn vị = 1 ô. Toạ độ hợp lệ: 0 ≤ x < width, 0 ≤ y < height.
-# Nói chuyện với NPC phải đứng trong 3 ô (96) quanh NPC; qua cổng phải đứng trong 2 ô (64) quanh cổng.
+# x, y của NPC và cổng là góc trên-trái ô của nó, như bản ghi s2c/11 của game gốc; chỗ chân là (x + 16, y + 32). Gói Map
+# gửi chỗ chân. Nói chuyện với NPC phải đứng trong 3 ô (96) quanh chân NPC; qua cổng phải đứng trong 2 ô (64) quanh chân
+# cổng. Chỗ nhân vật (start, to_x/to_y của cổng) là chỗ chân.
 #
 # Loại bước (kind):
 #   level  : đạt cấp `level`                       (tự xong khi đủ cấp)
