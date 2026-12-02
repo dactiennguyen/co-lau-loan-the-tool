@@ -138,6 +138,9 @@ namespace Games.Core.Battle
 
         public bool Busy => State != F.Idle && State != F.Down;
 
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
+        public bool Settled => State == F.Idle || State == F.Cast;
+
         public static int Speed(int a, int b, int n) => Math.Abs(b - a) <= n ? 1 : Math.Abs(b - a) / n;
 
         // docs/app/battle-fighters.md#đổi-trạng-thái
@@ -247,7 +250,12 @@ namespace Games.Core.Battle
             else if (_motions >= F.MobHurtMinMotions) Set(F.Hurt);
         }
 
-        public void Die() => Set(F.Down);
+        // docs/app/battle-fighters.md#thua
+        public void Die()
+        {
+            if (IsMob && _motions < F.MobDownMinMotions) return;
+            Set(F.Down);
+        }
 
         public void Cast()
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using Games.Core.Net;
 using S = Games.Core.Specs.BattleResultSpec;
 
 namespace Games.Core.Battle
@@ -18,6 +19,23 @@ namespace Games.Core.Battle
         public int Exp, Money, Bonus, Extra;
         public int[] From = new int[0], To = new int[0];
         public ResultStats Before, Now;
+
+        public int Gain => Won ? Exp - Bonus : 0;
+
+        // docs/app/battle-screen.md#dữ-liệu-gói-hết-trận
+        public static BattleReward Read(bool won, PacketReader r)
+        {
+            var w = new BattleReward { Won = won, Exp = (int)r.U32(), Money = (int)r.U32(), Bonus = (int)r.U32() };
+            int n = (int)r.U32();
+            w.From = new int[n];
+            w.To = new int[n];
+            for (int k = 0; k < n; k++)
+            {
+                w.From[k] = (int)r.U32();
+                w.To[k] = (int)r.U32();
+            }
+            return w;
+        }
     }
 
     // docs/app/battle-ui.md#đếm-dần-commhsqeh
@@ -145,7 +163,7 @@ namespace Games.Core.Battle
             Won = r.Won;
             _from = r.From ?? new int[0];
             _to = r.To ?? new int[0];
-            int k = r.Won ? r.Exp - r.Bonus : 0;
+            int k = r.Gain;
             Q = k;
             R = r.Money;
             S0 = r.Bonus;

@@ -20,7 +20,7 @@ namespace Games.UI.Screens
         public event Action Left;
         public event Action Ended, DialogsHidden;
         public bool Finished { get; private set; }
-        public BattleReward Reward { get; private set; }
+        public BattleReward Reward => Flow.Reward;
 
         public BattleController(BattleStart start, IBattleSource source, BattleStage view, System.Random rng)
         {
@@ -58,7 +58,6 @@ namespace Games.UI.Screens
                 _flag[r.Side] = r.ColorFlag;
                 _view.MoveFlag = r.ColorFlag;
             }
-            if (r != null && r.End) Reward = r.Reward;
             Flow.OnResult(r);
         }
 
@@ -173,7 +172,7 @@ namespace Games.UI.Screens
         public void ApplyUnits(MoveResult r)
         {
             if (r.Item >= 0) SpendItem(r.Item);
-            Fighter actor = _start.Side(r.Side), target = _start.Side(1 - r.Side);
+            Fighter actor = _start.Side(r.Side);
             bool full = actor.PowerFull;
             int dealt = 0;
             foreach (UnitChange u in r.Units)
@@ -197,8 +196,6 @@ namespace Games.UI.Screens
                 (float x, float y, float w, float h) box = _view.Fighter(1 - r.Side).Box;
                 _view.Effects.Damage(1 - r.Side, BattleNumbers.Damage(dealt), BattleNumbers.ColorRow(r.ColorFlag, full, -dealt), box.x + box.w / 2, box.y);
             }
-            if (r.End && target.Hp <= 0) _view.Fighter(1 - r.Side).Die();
-            else if (r.End && actor.Hp <= 0) _view.Fighter(r.Side).Die();
         }
 
         void SpendItem(int slot)
@@ -209,11 +206,22 @@ namespace Games.UI.Screens
             if (it.Quantity <= 0) _start.Items.Remove(it);
         }
 
-        public void ShowEnd(bool won)
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
+        public bool FightersSettled => _view.Fighter(0).Motion.Settled && _view.Fighter(1).Motion.Settled;
+
+        public void TakeEnd(bool won)
         {
             Finished = true;
+            _view.Effects.ClearEnd();
+            _view.Skills.ClearEnd();
+            _view.Board.Deselect();
             Ended?.Invoke();
+        }
+
+        public void ShowEnd(bool won)
+        {
             _view.End.Show(won);
+            _view.Fighter(won ? 1 : 0).Die();
         }
 
         public void ShowNoMoves() => _view.Notice.Show(BattleBannerSpec.NoMove);

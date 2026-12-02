@@ -20,6 +20,8 @@ namespace Games.Core.Battle
         void ShowHint(Move move);
         void HideHint();
         void ApplyUnits(MoveResult result);
+        bool FightersSettled { get; }
+        void TakeEnd(bool won);
         void ShowEnd(bool won);
         void ShowNoMoves();
         void Leave();
@@ -48,7 +50,7 @@ namespace Games.Core.Battle
         readonly int _turnMs;
         Board _board;
         Move _move;
-        MoveResult _active, _pendingMob;
+        MoveResult _active, _pendingMob, _end;
         List<Wave> _waves = new List<Wave>();
         int _wave;
         int? _pendingTurn;
@@ -82,6 +84,7 @@ namespace Games.Core.Battle
         public bool AutoActive => Auto && !AutoStopped;
         public bool Ended { get; private set; }
         public bool Won { get; private set; }
+        public BattleReward Reward { get; private set; }
         public Board Board => _board;
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
@@ -240,6 +243,7 @@ namespace Games.Core.Battle
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
                 case End:
+                    _stage.ShowEnd(Won);
                     Change(Leave);
                     break;
                 case NewBoard:
@@ -272,6 +276,11 @@ namespace Games.Core.Battle
 
         void RunIdle()
         {
+            if (_end != null)
+            {
+                TryEnd();
+                return;
+            }
             if (_awaiting && _active == null) return;
             if (_active != null && _active.Skill > 0 && !_cast)
             {
@@ -293,7 +302,8 @@ namespace Games.Core.Battle
                 {
                     Ended = true;
                     Won = r.Won;
-                    Change(End);
+                    _end = r;
+                    TryEnd();
                     return;
                 }
                 if (r.Reshuffle != null)
@@ -320,6 +330,16 @@ namespace Games.Core.Battle
                 _keepTimer = true;
                 Change(Input);
             }
+        }
+
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
+        void TryEnd()
+        {
+            if (!_stage.FightersSettled) return;
+            Reward = _end.Reward;
+            _end = null;
+            _stage.TakeEnd(Won);
+            Change(End);
         }
 
         void TakeTurn()
@@ -472,8 +492,7 @@ namespace Games.Core.Battle
                     if (AutoActive && Side == 0 && keep) AutoDelay = 1;
                     break;
                 case End:
-                    _stage.ShowEnd(Won);
-                    Wait = BattleFlowSpec.End.BannerTicks;
+                    Wait = BattleFlowSpec.End.PauseTicks;
                     break;
                 case NewBoard:
                     _stage.Sound(SoundFill);

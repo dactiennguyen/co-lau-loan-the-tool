@@ -251,6 +251,9 @@ namespace Games.Tests
             try
             {
                 Assert.IsTrue(StepUntil(() => _ctl.Flow.AcceptsInput));
+                _ctl.TakeEnd(true);
+                _ctl.Present(0);
+                Assert.IsTrue(ButtonBar.Enabled(B.Surrender, _ctl.ButtonMode), "T: sqdk q ≠ 0 tới destroyall");
                 _ctl.ShowEnd(true);
                 _ctl.Present(0);
                 Assert.IsTrue(_ctl.Finished);

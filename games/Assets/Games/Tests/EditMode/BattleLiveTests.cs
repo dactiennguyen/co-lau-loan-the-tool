@@ -6,6 +6,7 @@ using Games.Core.Match3;
 using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
@@ -158,7 +159,7 @@ namespace Games.Tests
             int lunge = -1;
             for (int t = 1; t <= 40 && lunge < 0; t++)
             {
-                _stage.Step();
+                _stage.Advance();
                 if (_stage.Fighter(0).Motion.State == BattleFighterSpec.Lunge) lunge = t;
             }
             Assert.AreEqual(SkillScriptSpec.Sword.HitDelay, lunge, "sqef: sqmx.a(1 − bên, 34, 24, true) 0xb8ffac");
@@ -215,7 +216,7 @@ namespace Games.Tests
                         Assert.AreEqual(leftAt, ((RectTransform)left).anchoredPosition, "thanh nút com.g.t.sqad là scene2d, không rung");
                         Assert.AreEqual(rightAt, ((RectTransform)right).anchoredPosition, "thanh nút com.g.t.sqad là scene2d, không rung");
                     }
-                    Assert.AreEqual(5, hit, "trúng lần đầu T5");
+                    Assert.AreEqual(3, hit, "trúng ở bước A() thứ 5: sqjv 1, 2, 1, 2 → tick 3");
                     var expected = on
                         ? new[] { (hit, 120, 255), (hit + 5, 60, 179), (hit + 10, 60, 115), (hit + 15, 60, 64) }
                         : new (int, int, int)[0];
@@ -341,8 +342,8 @@ namespace Games.Tests
             for (int t = 0; t < 200; t++)
             {
                 Tick();
-                if (firstRage < 0 && Visible(rage) > 0) firstRage = t;
-                if (firstLunge < 0 && _stage.Fighter(0).Motion.State == BattleFighterSpec.Lunge) firstLunge = t;
+                if (firstRage < 0 && Visible(rage) > 0) firstRage = _stage.Steps;
+                if (firstLunge < 0 && _stage.Fighter(0).Motion.State == BattleFighterSpec.Lunge) firstLunge = _stage.Steps;
             }
             Assert.GreaterOrEqual(firstRage, 0, "lửa giận 9200 hiện (sqa.h 0x6d7604)");
             Assert.GreaterOrEqual(firstLunge - firstRage, BattleFighterSpec.Delay - 1, "lao sau 13 tick (i = 13)");
@@ -388,6 +389,100 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_end_banner_steps_3_per_2_ticks_and_sits_at_integer_halves()
+        {
+            foreach (bool won in new[] { true, false })
+            {
+                Open(7);
+                _stage.End.Show(won);
+                Assert.AreEqual(won ? (448, 203, 172, 65) : (461, 207, 146, 56), _stage.End.Box, "sqdr.a8 0xacfbbc neo 3: (534 − C/2, 235 − D/2) chia nguyên");
+                var frames = new System.Collections.Generic.List<int>();
+                for (int t = 0; t < 16; t++)
+                {
+                    _stage.Step();
+                    frames.Add(_stage.End.Frame);
+                }
+                CollectionAssert.AreEqual(new[] { 0, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 }, frames, "sqmx.j: A() × sqjv.a() = 1, 2, 1, 2");
+                Assert.AreEqual(24, _stage.Steps, "16 tick = 24 bước, chưa tới bước 51");
+                _stage.Present(0);
+                Assert.AreEqual(won ? (448, 203, 172, 65) : (461, 207, 146, 56), _stage.End.Box);
+            }
+        }
+
+        [Test]
+        public void A_killing_blow_waits_for_both_fighters_then_the_banner_shows_at_T31_and_the_battle_leaves_at_T47()
+        {
+            Assert.IsTrue(Until(() => _ctl.Flow.AcceptsInput));
+            Tick(40);
+            _ctl.Start.Opponent.Hp = 1;
+            _src.Battle.Start.Opponent.Hp = 1;
+            bool left = false;
+            _ctl.Left += () => left = true;
+            Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
+            bool waited = false;
+            Assert.IsTrue(Until(() =>
+            {
+                if (_ctl.Flow.Ended && _ctl.Flow.State == BattleFlow.Idle && !_ctl.FightersSettled) waited = true;
+                return _ctl.Flow.State == BattleFlow.End;
+            }, 400), "lấy gói hết trận");
+            Assert.IsTrue(waited, "đòn kết liễu còn đang chạy khi kết quả áp: sqnc.w chờ");
+            Assert.IsTrue(_stage.Fighter(0).Motion.Settled && _stage.Fighter(1).Motion.Settled, "T: cả hai sqa.f()");
+            Assert.AreNotEqual(BattleFighterSpec.Down, _stage.Fighter(1).Motion.State, "máu về 0 không có tư thế chết");
+            Assert.AreEqual(0, _stage.Effects.Live, "sqmx.c(true) xoá G, F, I");
+            Assert.AreEqual(0, _stage.Skills.Live, "sqmx.c(true) xoá H");
+            Assert.IsTrue(_ctl.Finished);
+            Assert.IsTrue(_ctl.Flow.Reward.Won);
+            for (int t = 1; t <= 30; t++)
+            {
+                Tick();
+                Assert.IsFalse(_stage.End.Showing, "T+" + t);
+            }
+            Tick();
+            Assert.IsTrue(_stage.End.Showing, "T+31");
+            Assert.AreEqual(0, _stage.End.Frame);
+            for (int t = 32; t <= 46; t++)
+            {
+                Tick();
+                Assert.IsFalse(left, "T+" + t);
+                Assert.IsTrue(_stage.End.Showing);
+            }
+            Tick();
+            Assert.IsTrue(left, "T+47: rời trận");
+        }
+
+        [Test]
+        public void Surrender_still_works_while_the_end_waits_for_the_fighters()
+        {
+            Assert.IsTrue(Until(() => _ctl.Flow.AcceptsInput));
+            Tick(40);
+            _ctl.Start.Opponent.Hp = 1;
+            _src.Battle.Start.Opponent.Hp = 1;
+            bool left = false;
+            _ctl.Left += () => left = true;
+            Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
+            Assert.IsTrue(Until(() => _ctl.Flow.Ended && _ctl.Flow.State == BattleFlow.Idle && !_ctl.FightersSettled, 400), "đang chờ hai người rảnh");
+            _ctl.Present(0);
+            Assert.IsTrue(ButtonBar.Enabled(BattleViewSpec.Buttons.Surrender, _ctl.ButtonMode), "sqdk.a(ZZI) 0x3816390: q ≠ 0 tới destroyall");
+            _ctl.Surrender();
+            Assert.IsTrue(left, "sqnd.run: d(15), sqnc.o() exitGame");
+            Assert.IsNull(_ctl.Reward, "a48 chưa chạy: chưa có số thưởng");
+            Assert.AreEqual(BattleViewSpec.ButtonMode.Off, _ctl.ButtonMode);
+        }
+
+        [Test]
+        public void The_last_result_no_longer_drops_the_loser_and_the_banner_tick_does()
+        {
+            Fighter mob = _ctl.Start.Opponent;
+            var r = new MoveResult { Side = 0, End = true, Won = true };
+            r.Units.Add(new UnitChange(mob.Id, 50, 0, UnitChange.Same, UnitChange.Same));
+            _ctl.ApplyUnits(r);
+            Assert.AreEqual(BattleFighterSpec.Idle, _stage.Fighter(1).Motion.State, "sqnc.a3 chỉ cập nhật thanh");
+            _ctl.ShowEnd(false);
+            Assert.AreEqual(BattleFighterSpec.Down, _stage.Fighter(0).Motion.State, "sqll.h(0): H[*].d() → b(4)");
+            Assert.IsTrue(_stage.End.Showing);
+        }
+
+        [Test]
         public void Breaking_a_fire_sword_piece_draws_no_board_explosion()
         {
             _stage.Board.Morph(new[] { 0 }, Piece.FireSword);
@@ -426,12 +521,12 @@ namespace Games.Tests
                 for (int t = 1; t <= 10; t++)
                 {
                     var other = _stage.Panel(1 - hit).Shown;
-                    _stage.Step();
+                    _stage.Advance();
                     Assert.AreEqual(still, _stage.Panel(hit).Shown, "gate.out: T" + t + " ba thanh bên " + hit + " đứng yên");
                     Assert.AreNotEqual(other, _stage.Panel(1 - hit).Shown, "T" + t + " bên kia vẫn chạy");
                     Assert.AreEqual(10 - t, _stage.Hold.Ticks);
                 }
-                _stage.Step();
+                _stage.Advance();
                 Assert.AreEqual((834, 834, 834), _stage.Panel(hit).Shown, "T11: bên " + hit + " chạy tiếp từ giá trị đang hiện (1000 → 834)");
             }
         }
@@ -458,7 +553,7 @@ namespace Games.Tests
                 Assert.AreEqual(h, (_stage.Sparks[i].X, _stage.Sparks[i].Y), "struck_origin.out: a33(q[3], true, m(), l())");
             for (int t = 1; t <= 10; t++)
             {
-                _stage.Step();
+                _stage.Advance();
                 for (int i = 0; i < _stage.ManaSparks.Size; i++)
                 {
                     HitSpark s = _stage.ManaSparks[i];
@@ -466,7 +561,7 @@ namespace Games.Tests
                     Assert.AreEqual(t == 10, s.Visible);
                 }
             }
-            _stage.Step();
+            _stage.Advance();
             for (int i = 0; i < _stage.ManaSparks.Size; i++)
             {
                 HitSpark s = _stage.ManaSparks[i];
@@ -492,7 +587,7 @@ namespace Games.Tests
             _stage.Struck(0, 15, 10);
             Assert.AreEqual(BattleFighterSpec.Spark.Pool, _stage.Sparks.Live, "struck_pool.out: còn trống bao nhiêu thì bắn bấy nhiêu");
             Assert.AreEqual(BattleFighterSpec.ManaSpark.Pool, _stage.ManaBurst(1));
-            for (int i = 0; i < 4; i++) _stage.Step();
+            for (int i = 0; i < 4; i++) _stage.Advance();
             HitSpark[] live = Enumerable.Range(0, _stage.ManaSparks.Size).Select(i => _stage.ManaSparks[i]).ToArray();
             Assert.AreEqual(0, _stage.ManaBurst(0), "tia còn sống chiếm chỗ: không còn chỗ trống");
             Assert.AreEqual(BattleFighterSpec.ManaSpark.Pool, _stage.ManaSparks.Live);
@@ -513,15 +608,20 @@ namespace Games.Tests
         public void Eating_a_sword_holds_the_struck_sides_bars_26_ticks()
         {
             Assert.IsTrue(Until(() => _ctl.Flow.AcceptsInput));
-            Tick(40);
-            Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
-            int most = 0;
-            for (int t = 0; t < 200; t++)
+            Board b = _ctl.Flow.Board;
+            int cell = -1;
+            for (int i = 0; i < b.Size * b.Size && cell < 0; i++)
+                if (Piece.Kind(b[i]) == Piece.Sword) cell = i;
+            Assert.GreaterOrEqual(cell, 0, "bàn có ô kiếm");
+            var wave = new Wave();
+            wave.Cleared.Add(cell);
+            _ctl.ClearWave(wave, 0, 0);
+            Assert.AreEqual((1, BattleFighterSpec.Flags.SwordHold), (_stage.Hold.Side, _stage.Hold.Ticks), "a56: a(1 − j, 36, 26, true) → d = 1 − j, g(26)");
+            for (int k = 1; k <= 3; k++)
             {
-                Tick();
-                if (_stage.Hold.Side == 1) most = Math.Max(most, _stage.Hold.Ticks);
+                _stage.Advance();
+                Assert.AreEqual(BattleFighterSpec.Flags.SwordHold - k, _stage.Hold.Ticks, "mỗi bước A() trừ 1 (sqll.a_ 0x11eb848), dù tick chạy 1 hay 2 bước");
             }
-            Assert.AreEqual(BattleFighterSpec.Flags.SwordHold - 1, most, "a56: a(1 − j, 36, 26, true) → d = 1 − j, g(26); tick đó đã trừ 1");
         }
 
         [Test]
@@ -531,9 +631,9 @@ namespace Games.Tests
             FighterMotion caster = _stage.Fighter(0).Motion;
             _stage.Fighter(0).Cast();
             _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 1003 }, 1);
-            for (int t = 1; t < SkillScriptSpec.Sword.HitDelay; t++) _stage.Step();
+            for (int t = 1; t < SkillScriptSpec.Sword.HitDelay; t++) _stage.Advance();
             Assert.AreEqual(caster.HomeX, caster.X);
-            _stage.Step();
+            _stage.Advance();
             Assert.AreEqual(BattleFighterSpec.Lunge, caster.State);
             Assert.AreNotEqual(caster.HomeX, caster.X, "sqmx.A: U (sqef → a66 → b(2)) rồi sqll.a_ → H/I a_() cùng tick");
         }
@@ -547,7 +647,7 @@ namespace Games.Tests
             for (int t = 1; t <= 6; t++)
             {
                 Assert.AreEqual(BattleFighterSpec.Idle, target.State, "T" + t);
-                _stage.Step();
+                _stage.Advance();
             }
             Assert.AreEqual(BattleFighterSpec.Hurt, target.State, "react_e2e.out #0: T6 e = 9 → a[d].a(jr.a, jr.h) → b(3)");
         }
@@ -558,7 +658,7 @@ namespace Games.Tests
             FighterMotion target = _stage.Fighter(0).Motion;
             _stage.MoveFlag = BattleFighterSpec.Flags.Miss;
             _stage.Struck(0, 10, 4);
-            _stage.Step();
+            _stage.Advance();
             Assert.AreEqual(BattleFighterSpec.Dodge, target.State, "a(jr.a = trượt, jr.h) → lùi né");
         }
 
@@ -572,7 +672,7 @@ namespace Games.Tests
                 _stage.Fighter(side).Die();
                 Assert.AreEqual(BattleFighterSpec.Down, target.State);
                 _stage.Struck(side, 10, 4);
-                _stage.Step();
+                _stage.Advance();
                 Assert.AreEqual(BattleFighterSpec.Hurt, target.State,
                     "react_dead_" + (target.IsMob ? "sqed" : "sqeb") + ".out: r = 4 → b(3); e_probe_r.out: a[d].e() = 4 vẫn gọi a(ZZ)");
             }
@@ -585,7 +685,7 @@ namespace Games.Tests
             _stage.Struck(1, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
             for (int t = 1; t <= BattleFighterSpec.Flags.SwordHits; t++)
             {
-                _stage.Step();
+                _stage.Advance();
                 Assert.AreNotEqual(BattleFighterSpec.Hurt, target.State, "aa = 1: T" + t);
             }
         }

@@ -35,6 +35,9 @@ namespace Games.UI.Screens
         public readonly SparkPool Sparks, ManaSparks;
         public readonly ScreenShake Shake = new ScreenShake();
         public readonly CritVibration Rumble = new CritVibration();
+        public readonly StepPacer Pacer = new StepPacer();
+        public int Steps { get; private set; }
+        public int LastSteps { get; private set; }
 
         // docs/app/battle-fighters.md#chuỗi-xung-rung-máy
         public static Action<int, int> Vibrate = (ms, amplitude) =>
@@ -166,25 +169,35 @@ namespace Games.UI.Screens
 
         public int ManaBurst(int side) => ManaSparks.Spawn(_panels[side].ManaEdge, BattleFighterSpec.ManaSpark.Wait, BattleFighterSpec.ManaSpark.Pool);
 
+        // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
         public void Step()
         {
             Shake.Step();
             Rumble.Step();
             _center.anchoredPosition = CenterAt(Width) + new Vector2(Shake.X * Bu.S, -Shake.Y * Bu.S);
             Board.Step();
+            Effects.StepTick();
+            Skills.Icons.Step();
+            LastSteps = Pacer.Next();
+            for (int i = 0; i < LastSteps; i++) Advance();
+            if (_fighters[1].Leading) _fighters[1].ToFront();
+            else _fighters[0].ToFront();
+            TurnBanner.Step();
+            Notice.Step();
+            Chat.Step();
+        }
+
+        public void Advance()
+        {
+            Steps++;
             Effects.Step();
             Skills.Step();
             foreach (FighterView f in _fighters) f.Step();
             if (Count.Step()) React(_fighters[Hold.Side].Motion);
-            if (_fighters[1].Leading) _fighters[1].ToFront();
-            else _fighters[0].ToFront();
             for (int side = 0; side < _panels.Length; side++)
                 if (!Hold.Consume(side)) _panels[side].Step();
             Sparks.Step();
             ManaSparks.Step();
-            TurnBanner.Step();
-            Notice.Step();
-            Chat.Step();
             End.Step();
         }
 

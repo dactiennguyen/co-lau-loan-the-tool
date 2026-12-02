@@ -3,7 +3,8 @@
 Cách game gốc vẽ một lần dùng kỹ năng trong trận, để bên Unity (`games/`) dựng lại từng hiệu ứng. Nguồn duy nhất là binary 1.1.2:
 jadx (`captures/apk-1.1.2-vc9/jadx`), mã arm64 trong `libgdx-flashds.so` (`.claude/skills/mock-ui/scripts/native.py`,
 `jni/trace.sh`) và các tấm `.fx` trong `games/Assets/GameAssets/vfx/`. Chưa đọc Frida trong trận nào (máy đang dùng để quay
-video). Đọc 30/11.
+video). Đọc 30/11. Các "tick" của hiệu ứng (`sqc`, `sqef`, `sqke`) trong tài liệu này đếm **bước** `sqmx.A()`; mỗi tick 40 ms chạy 1, 2, 1, 2 …
+bước ([nhịp `sqjv`](battle-screen.md#nhịp-bước-của-hình-sqjv), 02/12).
 
 Nhãn: **[bin-Java]** mã Java còn nguyên; **[bin-native]** đọc từ mã arm64 (địa chỉ kèm theo); **[file]** đọc từ tệp `.fx`/`.png`.
 Giá trị chưa đọc được nằm ở **Còn mở**, không đoán. Các vị trí trong `a74` trước đây ghi "[đường đi]" (đi tuyến tính) đã đọc lại theo

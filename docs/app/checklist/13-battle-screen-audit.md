@@ -14,6 +14,33 @@ Cột "Ai đọc":
 - **Codex:** chỉ Codex đọc. Phải REA lại trước khi sửa.
 - **Claude:** đã tự đọc lại ở địa chỉ ghi kèm.
 
+## Hết trận (REA hai bên 02/12, nhánh `fix-battle-result`)
+
+Đầu vào: `captures/evidence-battle-end/result/report.md` (Claude), `captures/evidence-battle-end/result-blind/out.md` (REA mù), giả lập
+lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [Hết trận: dòng thời gian](../battle-screen.md#hết-trận-dòng-thời-gian),
+[Banner thắng/thua](../battle-screen.md#banner-thắngthua). Mục này thay dòng ❓ "Banner thắng/thua, màn kết quả, về bản đồ" ở dưới.
+
+| # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
+|---|---|---|---|---|---|
+| E1 | Chờ trước banner | banner ngay tick lấy kết quả cuối | `d(9)`: E = 30, banner ở T+31 | Claude + mù: 0x14c7c24, 0x14b4000 | **đã sửa** (`PauseTicks` 30) |
+| E2 | Banner và rời trận | chờ 51 rồi 15 (rời ở tick 68) | 51 của `sqdt.a` bị `d(16)` đè, E = 15; rời ở T+47 | Claude + mù: 0x14c83a8 | **đã sửa** |
+| E3 | Nhịp bước của hình | 1 bước mỗi tick (banner, người, thanh, tia, hiệu ứng) | `sqmx.j` gọi `A()` × `sqjv.a()` = 1, 2, 1, 2 | Claude + mù + giả lập lại `j37`, `jv.py` | **đã sửa** (`StepPacer`, `BattleStage.Advance`) |
+| E4 | Tư thế người thua | `Die()` lúc áp kết quả cuối, theo máu | `sqll.h(won)` ở T+31, theo `won` | Claude + mù: 0x11fe9d0 | **đã sửa** (`ShowEnd`) |
+| E5 | Chờ hai người rảnh | lấy kết quả cuối khi người còn chạy | `sqnc.w()` chờ `sqa.f()` cả hai: `r == 0 || r == 6` (Claude ghi `r == 0`: thiếu) | giả lập `fix-result/sqa_f.py`: chỉ 0 và 6 | **đã sửa** (`FighterMotion.Settled`) |
+| E6 | Hộp đang mở | không đóng | `d(9)` ẩn `sqv` (Kỹ năng), `sqm` (Túi đồ); ẩn gợi ý, con trỏ | Claude + mù | **đã sửa** (hộp Chat, Cài đặt, Đầu hàng giữ nguyên) |
+| E9 | Góc banner thắng | y 202,5 | (448, 203): nửa chia nguyên | Claude + mù: `sqdr.a8` 0xacfbbc | **đã sửa** |
+| E10 | Hiệu ứng lúc hết trận | không xoá | `sqmx.c(true)` xoá G `sqdc`, F `sqel`, I `sqld`, H `sqc` | Claude: `c91` 0x149c2f4, `tst w21` 0x149cd54 | **đã sửa** (nổ `sqke` con của H chưa xoá theo) |
+| E11 | Quái < 5 động tác | luôn vào Down | `sqea`/`sqed.d()`: `b(4)` khi ≥ 5 | Claude + mù: 0xb2d85c | **đã sửa** |
+| Dữ liệu | Gói hết trận | chỉ `End`, `Won` | won, w (EXP), y (tiền), x, n, n cặp; `sqdn.k = won ? w − x : 0` | Claude: `sqpv.a53` 0x18cdac4, thanh ghi đọc → ô | **đã thêm** (`BattleReward.Read`, dùng chung với hộp thưởng) |
+| E7 | Hộp thưởng `sqdn` | không có | trên bản đồ sau trận | — | có ở main (`ResultDialogView`), lấy số từ `Flow.Reward` |
+| E8 | Về bản đồ | dựng lại bản đồ tại chỗ | `c2s/11`, chờ dữ liệu bản đồ | — | giữ cách remake, rời ở T+47 |
+| R1 | Hai mô hình gói hết trận | nhánh này có `BattleReward` riêng (`Exp`, `Money`, `X`, `A`, `B`) song song với `BattleReward` của hộp thưởng | một mô hình: `sqdn` đọc `k, l, m, n, o, p, q` từ `a48` | rebase 02/12 | **đã gộp** vào `BattleReward` của `BattleResult.cs` (`Bonus` = x, `Extra` = z, `From`/`To`), thêm `Read`, `Gain`; `BattleController.Reward` = `Flow.Reward` (lấy lúc T) |
+| R2 | `z` của gói | REA mù: `z = sz.c` | `z = 0` (`stur wzr` 0x18cf330); `seq` vào `sqsz.c` qua hàm dựng | giả lập lại `pv.py` seq 0/55, `w69.py` | **khớp** (`Extra` = 0) |
+| R3 | Hộp đóng ở T | đóng hộp theo tên | `sqaf.dispose` 0x7744f0 chỉ đóng hộp họ `sqfg` (`c` và ngăn `h`); `d(9)` ẩn `sqv`, `sqm` | trace `sqaf_dispose` | **đã sửa**: dùng `_pick` + `Ended`/`DialogsHidden` của main, bỏ so tên |
+| R4 | Phần mới của main theo nhịp | — | `o.sqc`, `sqex`, `sqdp`, `sqel`, `sqch`, `o.sqd` mỗi tick; thú cưng `z.sqc` trong `sqeb.a_` (0xb59458) ← `A()` | trace `j37`, `A38`, `sqeb_a_14` | **khớp** ([bảng](../battle-screen.md#nhịp-bước-của-hình-sqjv)) |
+| R5 | Đầu hàng lúc chờ rảnh | — | nút còn bật tới destroyall (q ≠ 0) | `sqdk.a(ZZI)` 0x3816390 | **khớp** (`Surrender` chỉ chặn khi `_left`) |
+| R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`, `m` = 16 hay 0 | `sqnc.a46` 0x1532854…0x15334ac | ❓ cần `a74` trả gì cho từng mã |
+
 ## Lệch (❌)
 
 | # | Phần | Remake trước | Game | Ai đọc | Trạng thái |

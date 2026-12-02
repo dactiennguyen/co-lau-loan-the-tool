@@ -16,6 +16,42 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Only_actions_0_and_6_count_as_settled_for_the_end_wait()
+        {
+            (FighterMotion p, FighterMotion m) = Duel();
+            Assert.IsTrue(p.Settled && m.Settled, "sqa.f() 0x6d6d70: r == 0");
+            p.Cast();
+            Assert.AreEqual(F.Cast, p.State);
+            Assert.IsTrue(p.Settled, "sqa.f(): r == 6 cũng là rảnh (fix-result/sqa_f.py)");
+            p.Attack(m, Hits, false, false, false, false, false);
+            Assert.IsFalse(p.Settled, "r = 2");
+            (p, m) = Duel();
+            p.Hit(false, false);
+            Assert.IsFalse(p.Settled, "r = 3");
+            (p, m) = Duel();
+            p.Hit(true, false);
+            Assert.IsFalse(p.Settled, "r = 7");
+            (p, m) = Duel();
+            p.Die();
+            Assert.IsFalse(p.Settled, "r = 4");
+        }
+
+        [Test]
+        public void The_loser_pose_is_action_4_for_players_and_for_mobs_with_at_least_5_actions()
+        {
+            var player = new FighterMotion(false, 0, 232, 420, F.Player.FrameW, F.Player.FrameH);
+            player.Die();
+            Assert.AreEqual(F.Down, player.State, "sqeb.d() 0xb48668: b(4)");
+            Assert.AreEqual(F.Player.DownMotion, player.Motion);
+            var four = new FighterMotion(true, 1, 743, 420, 117, 71, a => 8, 4);
+            four.Die();
+            Assert.AreEqual(F.Idle, four.State, "sqea.d() 0xb2d85c: cmp len, 5; b.ge → không b(4)");
+            var five = new FighterMotion(true, 1, 743, 420, 117, 71, a => 8, 5);
+            five.Die();
+            Assert.AreEqual(F.Down, five.State, "sqea.d() 0xb2d988 / sqed.d() 0xb72714: b(4)");
+        }
+
+        [Test]
         public void One_v_one_stands_in_slots_two_and_five()
         {
             Assert.AreEqual((232, 420), BattleGeometry.Spot(2, 1068, 500, 48));

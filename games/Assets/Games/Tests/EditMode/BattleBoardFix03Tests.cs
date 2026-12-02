@@ -29,6 +29,8 @@ namespace Games.Tests
             public void ShowHint(Move move) { }
             public void HideHint() { }
             public void ApplyUnits(MoveResult result) { }
+            public bool FightersSettled => true;
+            public void TakeEnd(bool won) { }
             public void ShowEnd(bool won) { }
             public void ShowNoMoves() { }
             public void Leave() { }

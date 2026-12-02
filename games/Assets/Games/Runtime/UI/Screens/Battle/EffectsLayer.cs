@@ -173,10 +173,24 @@ namespace Games.UI.Screens
             _bursts.Add(b);
         }
 
-        public void Step()
+        // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
+        public void StepTick()
         {
             foreach (Floating f in _damage) if (f != null && f.Age < f.Life) f.Age++;
             if (_combo != null && _combo.Age < _combo.Life) _combo.Age++;
+            for (int i = _stars.Count - 1; i >= 0; i--)
+            {
+                Stars s = _stars[i];
+                if (!ComboStars.Alive(++s.Age, s.Combo))
+                {
+                    foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
+                    _stars.RemoveAt(i);
+                }
+            }
+        }
+
+        public void Step()
+        {
             for (int i = _crystals.Count - 1; i >= 0; i--)
             {
                 _crystals[i].Path.Tick();
@@ -199,16 +213,23 @@ namespace Games.UI.Screens
                 else b.Age++;
                 if (b.Age >= b.Length) Drop(b.View, () => _bursts.RemoveAt(i));
             }
-            for (int i = _stars.Count - 1; i >= 0; i--)
-            {
-                Stars s = _stars[i];
-                if (!ComboStars.Alive(++s.Age, s.Combo))
-                {
-                    foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
-                    _stars.RemoveAt(i);
-                }
-            }
         }
+
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
+        public void ClearEnd()
+        {
+            foreach (Crystal c in _crystals) UnityEngine.Object.Destroy(c.View.Root.gameObject);
+            _crystals.Clear();
+            foreach (GemSpray p in _sprays)
+                foreach (SheetView v in p.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
+            _sprays.Clear();
+            foreach (Stars s in _stars)
+                foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
+            _stars.Clear();
+            if (_combo != null) _combo.Age = _combo.Life;
+        }
+
+        internal int Live => _crystals.Count + _sprays.Count + _stars.Count + (_combo != null && _combo.Age < _combo.Life ? 1 : 0);
 
         static void Drop(SheetView v, Action remove)
         {

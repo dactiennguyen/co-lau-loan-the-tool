@@ -30,6 +30,10 @@ namespace Games.UI.Screens
 
         public bool Showing => _tick >= 0 && _tick < BattleEndBanner.Length;
 
+        public int Frame => BattleEndBanner.Frame(_tick);
+
+        public (int x, int y, int w, int h) Box { get; private set; }
+
         public void Show(bool won)
         {
             _key = won ? BattleViewSpec.Win : BattleViewSpec.Lose;
@@ -51,8 +55,10 @@ namespace Games.UI.Screens
             _image.sprite = s;
             _image.color = Color.white;
             if (s == null) return;
-            float w = s.rect.width / BattleViewSpec.Open.EndDensity, h = s.rect.height / BattleViewSpec.Open.EndDensity;
-            Bu.Box(_image.rectTransform, _cx - w / 2, _cy - h / 2, w, h);
+            int w = Mathf.RoundToInt(s.rect.width / BattleViewSpec.Open.EndDensity), h = Mathf.RoundToInt(s.rect.height / BattleViewSpec.Open.EndDensity);
+            (int x, int y) = BattleGeometry.BannerTopLeft(Mathf.RoundToInt(_cx), Mathf.RoundToInt(_cy), w, h);
+            Box = (x, y, w, h);
+            Bu.Box(_image.rectTransform, x, y, w, h);
         }
     }
 }

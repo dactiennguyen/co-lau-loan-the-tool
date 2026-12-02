@@ -5,7 +5,8 @@ trúng đòn, tư thế niệm chú, nhịp của một lần ăn kiếm. Nguồ
 `--decompilation-mode fallback` cho hàm dựng `sqll`), mã arm64 trong `libgdx-flashds.so` đọc bằng `scripts/jni/trace.sh` (chuỗi lời
 gọi JNI), `r2 pdg` (r2ghidra) và disassembly; bảng động tác đọc từ file `.fx` trong `games/Assets/GameAssets`. Không vào trận nào
 trên máy, không Frida: mọi giá trị là đọc tĩnh. Tick = 40 ms (`com.mh.sqes`, xem
-[battle-screen](battle-screen.md#máy-trạng-thái-sqnc)). Toạ độ kiểu J2ME (y xuống).
+[battle-screen](battle-screen.md#máy-trạng-thái-sqnc)). Toạ độ kiểu J2ME (y xuống). Các bảng "tick" của người, thanh và tia trong tài liệu
+này đếm **bước** `sqmx.A()`; mỗi tick 40 ms chạy 1, 2, 1, 2 … bước ([nhịp `sqjv`](battle-screen.md#nhịp-bước-của-hình-sqjv), 02/12).
 
 Nhãn: **[bin-Java]** mã Java còn nguyên; **[bin-native]** đọc từ mã arm64 (địa chỉ kèm theo); **[file]** đọc từ file asset; **[gói]**
 theo `docs/app/events/`. Giá trị chưa đọc được nằm ở **Còn mở**, không đoán.
@@ -36,7 +37,7 @@ kỹ năng), [character-sprites](character-sprites.md) (lớp ghép và động 
   (cùng bóng, cánh, động tác). Remake: `Fighter.Look`, `BattleStage` truyền cho `FighterView` bên phải khi `!IsMob` (sửa 30/11). [bin-Java,
   bin-native]
 - **Thua**: `sqll.h(bên)` gọi `d()` của cả đội: nhân vật vào động tác 8 (một khung, đứng yên), quái chạy `b(4)` (động tác 4 nháy
-  rồi tắt). Ai gọi `sqll.h`: Còn mở. [bin-native]
+  rồi tắt). Gọi ở trạng thái 9 của `sqnc`, 31 tick sau khi lấy gói hết trận, cùng lúc banner ([Thua](#thua)). [bin-native]
 
 ## Kiểm lại bằng trình giả lập (30/11 tối)
 
@@ -497,7 +498,12 @@ một khung, không tự thoát. `sqed.d()` (`d9` 0xb72104) chạy `b(4)` khi t�
 không lặp) [bin-native, file]. `sqfa.a_30` (0xc31af4) đọc cờ lặp `c` của động tác: cờ 0 thì dừng ở ô cuối (động tác 4: `−1` = ẩn),
 cờ 1 thì quay vòng (giả lập `fa4.py`). Remake: `FighterMotion.Advance` theo cờ lặp của tấm quái (sửa 30/11; bản trước luôn quay vòng nên
 quái chết nháy mãi). Ai gọi
-`sqll.h`: Còn mở. Không thấy đổi độ đục của nhân vật; chiến thắng không có động tác riêng trong các hàm đã đọc.
+`sqll.h`: trạng thái 9 của `sqnc` ở T+31 với `i = won` (`sqnc.i`), ngay sau `sqmx.g(i)` (REA hai bên 02/12,
+[dòng thời gian](battle-screen.md#hết-trận-dòng-thời-gian)): thắng (`i = 1`) thì đội `I` (bên 1) đổi, thua thì đội `H` (bên 0). Máu về
+0 **không** đổi tư thế (`sqnc.a3` chỉ cập nhật thanh). `sqea.d()` cũng chỉ `b(4)` khi tấm có ≥ 5 động tác (`cmp w8, 5; b.ge`
+0xb2d85c). Remake: `BattleController.ShowEnd` gọi `FighterView.Die` của bên thua; `FighterMotion.Die` bỏ qua quái có < 5 động tác
+(`BattleFighterSpec.MobDownMinMotions`); `ApplyUnits` không còn gọi `Die` (sửa 02/12). Không thấy đổi độ đục của nhân vật; chiến thắng
+không có động tác riêng trong các hàm đã đọc.
 
 ## Ăn kiếm: từ bàn cờ tới nhân vật
 
@@ -626,7 +632,7 @@ Khi va chạm mà `k` (đòn nặng) đúng, sau âm va chạm [bin-native, gi�
   (`Stage.draw()` tự `camera.update()` với vị trí đã trả).
 - **Xung rung máy đầu tiên lệch +5 tick** (`r_ltick.py`, `r_jtick.py`) [bin-native]: `sqla.l()` 0x10ebd84 chỉ gọi `sqaf.j_()`
   (`r_ltick.out`); trong `sqaf.j_()` 0x75b420 thứ tự là `e()` (0x75b2b0, không gọi JNI nào), bước rung màn, **`sqdb.b()`**, rồi mới tới màn
-  (`b.d(true)`, `sqkd.c()`) (`r_jtick.out`). Người chạy trong cập nhật màn (`sqmb.e_` → `sqnc.a` → `sqmx.A` 0x1407844 → `sqll.a_`,
+  (`b.d(true)`, `sqkd.c()`) (`r_jtick.out`). Người chạy trong cập nhật màn (`sqmb.e_` → `sqmx.j` 0x13fe63c → `sqjv.a()` × `sqmx.A` 0x1407844 → `sqll.a_`,
   [battle-screen](battle-screen.md#giữ-thanh-khi-bị-đánh-sqlld-sqlll)), tức luôn **sau** `sqdb.b()` của cùng tick: trúng ở tick N →
   `sqdb.a()` xung 0 ở N; `sqdb.b()` đầu tick N+1…N+5 đưa `d` lên 5 → xung 1 ở N+5. Chưa giả lập trọn lời gọi từ `b.d(true)` tới
   `sqmb.e_`, nhưng trước `sqdb.b()` trong tick chỉ có `e()` nên thứ tự không đổi.
@@ -695,7 +701,6 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, r
 
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
-| Ai gọi `sqll.h(bên)` (tư thế thua) | Không thấy trong các trace `sqnc`, `sqmx`, `sqma` đã có | Tìm chỗ giải `methodID` `"h" "(I)V"` của `com.mh.sqll`; Frida hook 0x11fe9d0 khi có trận được phép |
 | Loại quái nào ra `sqea`, loại nào ra `sqed`; `sqea.v` (động tác 5) vẽ ở đâu | Chuỗi so `sqcc.ad` trong `sqll.b5` (0x1174150…0x1176458), 14 chỗ `sqea`, 12 chỗ `sqed` | Gỡ từng nhánh `b5` theo `w27`; đọc `sqea.a_13` 0xb35404 |
 | Cỡ hộp `m()` của nhân vật trong trận (84 × 81 = khung 168 × 162 / `i5`) | `sqci(sqbm[], sqp[], i2, i3, i4, i5)`: `C = i3/i5`, `D = i4/i5` (jadx); `sqbr.a24` đọc `i3, i4` từ `sqbt.f/g` (0x85538c, 0x8555a0); `i5` chưa gỡ | Giả lập `sqbr.a24` với `.meta` thật |
 | `sqh.c(4, 26, w)` (lệch ngang của bóng) | giả lập trả 0 với `w` = 26 | Giả lập với `sqj.c` thật (cỡ ảnh tầng 2) |

@@ -35,11 +35,18 @@ namespace Games.Core.Specs
             public const int GlidePause = 20;
         }
 
-        // docs/app/battle-transition.md#hết-trận-và-về-bản-đồ
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
         public static class End
         {
-            public const int BannerTicks = 51;
+            public const int PauseTicks = 30;
             public const int LeaveTicks = 15;
+        }
+
+        // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
+        public static class Pace
+        {
+            public const int Steps = 3;
+            public const int Ticks = 2;
         }
 
         // docs/app/battle-screen.md#trong-trận

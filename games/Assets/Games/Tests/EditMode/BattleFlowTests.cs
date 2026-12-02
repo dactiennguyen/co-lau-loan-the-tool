@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.Core.Match3;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Dev;
 using NUnit.Framework;
@@ -27,6 +28,7 @@ namespace Games.Tests
             public readonly List<string> Log = new List<string>();
             public int Requests, Sent, Units, Leaves;
             public Move? Hint;
+            public bool Settled = true;
 
             public void FillBoard(Board board) => Log.Add("fill");
             public void ClearBoard(Board board) => Log.Add("clearboard");
@@ -40,6 +42,8 @@ namespace Games.Tests
             public void ShowHint(Move move) => Hint = move;
             public void HideHint() { }
             public void ApplyUnits(MoveResult result) => Units++;
+            public bool FightersSettled => Settled;
+            public void TakeEnd(bool won) => Log.Add("take");
             public void ShowEnd(bool won) => Log.Add(won ? "win" : "lose");
             public void ShowNoMoves() => Log.Add("nomove");
             public void Leave() => Leaves++;
@@ -224,10 +228,9 @@ namespace Games.Tests
             Assert.IsTrue(Rules.IsLegal(flow.Board, stage.Hint.Value));
         }
 
-        [Test]
-        public void A_winning_result_shows_the_banner_for_51_ticks_then_leaves_15_ticks_later()
+        static (Stage stage, BattleFlow flow, MoveResult r) Ending(bool won, bool settled)
         {
-            var stage = new Stage();
+            var stage = new Stage { Settled = settled };
             (OfflineBattle battle, BattleStart start) = Open(12);
             BattleFlow flow = Ready(stage, start);
             start.Opponent.Hp = 1;
@@ -235,17 +238,91 @@ namespace Games.Tests
             flow.TryMove(m);
             MoveResult r = battle.PlayerMove(m);
             r.End = true;
-            r.Won = true;
+            r.Won = won;
+            r.Reward = new BattleReward { Won = won, Exp = 8, Money = 4, Bonus = 3 };
             flow.OnResult(r);
             int guard = 0;
-            while (flow.State != BattleFlow.End && guard++ < 500) flow.Tick();
-            Assert.AreEqual(BattleFlowSpec.End.BannerTicks, flow.Wait);
-            Assert.Contains("win", stage.Log);
-            Run(flow, BattleFlowSpec.End.BannerTicks + 1);
-            Assert.AreEqual(BattleFlow.Leave, flow.State);
-            Assert.AreEqual(0, stage.Leaves);
-            Run(flow, BattleFlowSpec.End.LeaveTicks + 1);
-            Assert.AreEqual(1, stage.Leaves);
+            while (stage.Units == 0 && guard++ < 500) flow.Tick();
+            Assert.AreEqual(1, stage.Units, "kết quả cuối đã áp");
+            return (stage, flow, r);
+        }
+
+        [Test]
+        public void The_end_is_taken_at_T_shows_the_banner_at_T31_and_leaves_at_T47()
+        {
+            foreach (bool won in new[] { true, false })
+            {
+                (Stage stage, BattleFlow flow, MoveResult r) = Ending(won, false);
+                flow.Tick();
+                stage.Settled = true;
+                flow.Tick();
+                Assert.AreEqual(BattleFlow.End, flow.State, "T: sqnc.w lấy gói hết trận, a48 → d(9)");
+                Assert.AreEqual(BattleFlowSpec.End.PauseTicks, flow.Wait, "d(9): E = 30 (0x14c7c24)");
+                Assert.AreEqual(1, stage.Log.FindAll(x => x == "take").Count);
+                Assert.AreSame(r.Reward, flow.Reward);
+                string banner = won ? "win" : "lose";
+                for (int t = 1; t <= 30; t++)
+                {
+                    flow.Tick();
+                    Assert.IsFalse(stage.Log.Contains(banner), "T+" + t + ": chưa banner");
+                    Assert.AreEqual(BattleFlow.End, flow.State);
+                }
+                flow.Tick();
+                Assert.Contains(banner, stage.Log, "T+31: sqmx.g(i), sqll.h(i)");
+                Assert.AreEqual(BattleFlow.Leave, flow.State, "T+31: d(16) cùng lần");
+                Assert.AreEqual(BattleFlowSpec.End.LeaveTicks, flow.Wait, "d(16): E = 15 đè lên 51 (0x14c83a8)");
+                for (int t = 32; t <= 46; t++)
+                {
+                    flow.Tick();
+                    Assert.AreEqual(0, stage.Leaves, "T+" + t);
+                }
+                flow.Tick();
+                Assert.AreEqual(1, stage.Leaves, "T+47: sqma.b() → sqnc.o() → exitGame");
+                Assert.AreEqual(BattleFlow.Gone, flow.State);
+            }
+        }
+
+        [Test]
+        public void The_end_waits_in_idle_while_a_fighter_is_still_moving()
+        {
+            (Stage stage, BattleFlow flow, MoveResult _) = Ending(true, false);
+            Assert.IsTrue(flow.Ended);
+            Assert.IsFalse(flow.AcceptsInput);
+            for (int t = 0; t < 200; t++)
+            {
+                flow.Tick();
+                Assert.AreEqual(BattleFlow.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0: a[0].f() và a[1].f() phải đúng");
+            }
+            Assert.IsFalse(stage.Log.Contains("take"));
+            Assert.IsFalse(stage.Log.Contains("win"));
+            stage.Settled = true;
+            flow.Tick();
+            Assert.AreEqual(BattleFlow.End, flow.State);
+            Assert.Contains("take", stage.Log);
+        }
+
+        [Test]
+        public void With_both_fighters_idle_the_end_is_taken_on_the_tick_the_last_result_is_applied()
+        {
+            (Stage stage, BattleFlow flow, MoveResult _) = Ending(true, true);
+            Assert.AreEqual(BattleFlow.End, flow.State);
+            Assert.AreEqual(BattleFlowSpec.End.PauseTicks, flow.Wait);
+            Assert.Contains("take", stage.Log);
+        }
+
+        [Test]
+        public void The_end_packet_carries_exp_money_x_and_n_pairs_and_the_gain_is_exp_minus_x_when_won()
+        {
+            byte[] data = new PacketWriter().U32(8).U32(4).U32(3).U32(2).U32(10).U32(20).U32(30).U32(40).ToArray();
+            BattleReward w = BattleReward.Read(true, new PacketReader(data));
+            Assert.AreEqual((8, 4, 3, 0), (w.Exp, w.Money, w.Bonus, w.Extra), "sqpv.a53 0x18cdac4: w (w28), y ([sp,0x14]), x ([sp,0x10]), z = 0 (stur wzr 0x18cf330)");
+            CollectionAssert.AreEqual(new[] { 10, 30 }, w.From);
+            CollectionAssert.AreEqual(new[] { 20, 40 }, w.To);
+            Assert.AreEqual(5, new ResultDialogModel(w, ResultLayout.At(1068, 500), 0).Q, "hộp thưởng lấy Q = sqdn.k từ cùng mô hình");
+            Assert.AreEqual(5, w.Gain, "sqnc.a48: sqdn.k = w − x khi thắng");
+            BattleReward l = BattleReward.Read(false, new PacketReader(data));
+            Assert.AreEqual(0, l.Gain, "thua: sqdn.k = 0");
+            Assert.AreEqual(4, l.Money);
         }
 
         [Test]

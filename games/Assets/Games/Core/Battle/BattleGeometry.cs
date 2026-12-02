@@ -107,6 +107,9 @@ namespace Games.Core.Battle
 
         public static (int x, int y) BannerCenter(int w, int h) => (w / 2, h / 2 - BattleLayoutSpec.BannerRaise);
 
+        // docs/app/battle-screen.md#banner-thắngthua
+        public static (int x, int y) BannerTopLeft(int cx, int cy, int w, int h) => (cx - (w >> 1), cy - (h >> 1));
+
         public static (int x, int y) BoardCenter(int boardX, int boardY, int u) => (boardX + G * u / 2, boardY + G * u / 2);
 
         public static int Round(double v) => (int)Math.Floor(v + 0.5);

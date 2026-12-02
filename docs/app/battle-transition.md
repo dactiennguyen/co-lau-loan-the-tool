@@ -182,12 +182,12 @@ dựng `c = rộng/3`, `d = cao`, phát `atk_vs` [bin-Java]. `sqdm` đặt tâm 
 
 | Bước | Việc | Nguồn |
 |---|---|---|
-| `s2c/19` end = 1 | `sqnc.a4` gọi `sqmx.g(thắng/thua)` (0x14b4000) rồi ghi `sqnc.E` (0x14b476c) | [bin-native] |
-| Banner | `sqdt.a(text_win | text_lose)` (0xafa964) trả `45 + 6` = 51; `sqdt.b_` (0xafb780) chạy `{0,0,0,2,1,2}` rồi giữ khung 2, 51 tick = 2,04 s | [bin-native, `r2 pdg`] |
-| Trạng thái 9 → 16 | trạng thái 16 chờ 15 tick rồi `sqma.b()` → `sqnc.o()` | [battle-screen](battle-screen.md#máy-trạng-thái-sqnc) |
+| `s2c/19` end = 1 | mục `sqsz` loại 8 riêng; `sqnc.w()` chỉ lấy khi cả hai người rảnh (động tác 0 hay 6), tick T; `d(9)`: E = 30 | [battle-screen](battle-screen.md#hết-trận-dòng-thời-gian) |
+| Banner | T+31, trạng thái 9: `sqmx.g(i)` (0x14b4000) → `sqdt.a` trả 51 (ghi `sqnc.E` 0x14b476c), `sqll.h(i)`, rồi `d(16)` đè E = 15; banner chạy 1, 2, 1, 2 bước mỗi tick, hiện 16 tick (24 bước, không tới bước 51) | [bin-native, giả lập hai bên 02/12] |
+| Trạng thái 16 | T+47: `sqma.b()` → `sqnc.o()` | [battle-screen](battle-screen.md#máy-trạng-thái-sqnc) |
 | Rời trận | `sqnc.o()` (0x153367c): `sqmb.v()` (0x1313794) xin lại bản đồ (`sqne.b().a(sqin.o, sqlf)`) | [bin-native] |
 | Đổi màn | `sqiq.e(1)`: `sqmb.s()` ẩn `sqlf.v`; luồng nạp `new sqir(1, …)`, `sqir.r()` **hiện lại HUD** `sqlf.p` (0xee3530), `Thread.sleep(100)` | [bin-native] |
-| Gói | `c2s/11` 2,4–4,7 s sau end = 1, `s2c/11`, `c2s/43`, `s2c/43` | [gói] |
+| Gói | `c2s/11` 2,4–4,7 s sau end = 1 (= đòn cuối + chờ rảnh + 47 tick), `s2c/11`, `c2s/43`, `s2c/43` | [gói] |
 
 Cảnh bản đồ là cảnh mới dựng từ `s2c/11`, `s2c/43`; không có hiệu ứng quái chết hay số EXP trên bản đồ. Remake: `WorldScreen.LeaveBattle`
 dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD.

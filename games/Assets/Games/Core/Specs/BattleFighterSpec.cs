@@ -12,6 +12,7 @@ namespace Games.Core.Specs
         public const int ImpactFromEnd = 6, SpeedStep = 2, SpeedFloor = 3;
         public static readonly int[] Hop = { -10, -10, 10, 10, 0, 0, 0, 0, 0 };
         public const int MobHurtMinMotions = 4;
+        public const int MobDownMinMotions = 5;
 
         // docs/app/battle-fighters.md#người-chơi-commhsqeb
         public static class Player

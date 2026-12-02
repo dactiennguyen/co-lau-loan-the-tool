@@ -99,8 +99,20 @@ namespace Games.UI.Screens
                 _live[i].Destroy();
                 _live.RemoveAt(i);
             }
-            Icons.Step();
         }
+
+        // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
+        public void ClearEnd()
+        {
+            for (int i = _live.Count - 1; i >= 0; i--)
+            {
+                if (_live[i] is SwordEffect) continue;
+                _live[i].Destroy();
+                _live.RemoveAt(i);
+            }
+        }
+
+        internal int Live => _live.Count;
 
         public void Present()
         {
