@@ -422,9 +422,14 @@ Kết quả:
   - bước 1 "Đến vùng đất Cổ Phong" là nhiệm vụ mở M3 (trước đó server từ chối "Bạn cần hoàn thành nhiệm vụ trước khi tới đây");
   - bước "Đạt cấp độ 131" không chuyển khi nhân vật đã cấp 146, chỉ chuyển sau khi đăng nhập lại.
 - Tiheo1 (cấp 124) đang ở nhiệm vụ 55 "Khảo Sát Thành Lam Lĩnh". Nhiệm vụ 53, 54 nick đã làm mà không có nhật ký.
+- Tối 02/12 hoangbt làm tiếp:
+  - 60: 10.100 EXP, 4.270 Xu khóa;
+  - 61 "Phá Tuyến Tiên Phong" (cấp 133, 20 "Lão Thỏ Tinh", 20 Tê Giác Tinh): 10.000 EXP, 4.320 Xu khóa. Bước "Tiêu diệt Lão Thỏ Tinh" có tham số 50 và đếm **Thỏ Tím** của M3 (mã loại 51): tham số bước diệt quái = loại − 1 (như Tiểu Mã Diện 43/44 của 60), và tên trong nhiệm vụ có thể khác tên quái trên bản đồ. Bot TS cần `--alias="Lão Thỏ Tinh=Thỏ Tím"`;
+  - 62 "Công Thành Cổ Phong" (cấp 135, 20 Thủy Linh, 20 Tê Giác Yêu Vương, báo cáo Lê Viễn): xong 20 Thủy Linh, thua liền 4 trận Tê Giác Yêu Vương (cấp 202) khi Nón Thần Long, Nhẫn Tử Thần đã hỏng.
+  - Bước "Đạt cấp độ N" ở đầu 61, 62 cũng chỉ chuyển sau khi đăng nhập lại.
 - Danh sách đầy đủ, sinh lại mỗi lần chạy script: [quest-list.md](../quest-list.md).
 
-Server Unity remake đã nạp nhiệm vụ 2–50 ([game-server/docs/rules/quests.md](../../../game-server/docs/rules/quests.md)).
+Server Unity remake đã nạp nhiệm vụ 2–62 ([game-server/docs/rules/quests.md](../../../game-server/docs/rules/quests.md)); 51–58 có phần điền (51, 52, 55 đoán; 53, 54, 56–58 bịa) tới khi bắt được bản thật.
 
 ## Chưa rõ
 

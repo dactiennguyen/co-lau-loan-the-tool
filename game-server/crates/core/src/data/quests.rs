@@ -63,6 +63,9 @@ pub enum Step {
     Duel {
         npc: u32,
         mob: u32,
+        /// Số lần phải thắng (nhiệm vụ 59 "Đánh bại Lính Lam Lĩnh" 3 lần); không khai: 1.
+        #[serde(default = "one", skip_serializing_if = "is_one")]
+        count: u32,
         text: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         say: Option<String>,
@@ -143,7 +146,7 @@ impl Step {
 
     pub fn need(&self) -> u32 {
         match self {
-            Step::Give { count, .. } | Step::Kill { count, .. } => *count,
+            Step::Give { count, .. } | Step::Kill { count, .. } | Step::Duel { count, .. } => *count,
             Step::Damage { amount, .. } => *amount,
             _ => 1,
         }
@@ -292,7 +295,10 @@ pub(crate) fn check_quests(cat: &Catalog, out: &mut Vec<String>) {
                         out.push(format!("{at}: amount phải lớn hơn 0"));
                     }
                 }
-                Step::Duel { npc, mob, .. } => {
+                Step::Duel { npc, mob, count, .. } => {
+                    if *count == 0 {
+                        out.push(format!("{at}: count phải lớn hơn 0"));
+                    }
                     if !npcs.contains(npc) {
                         out.push(format!("{at}: NPC {npc} không có"));
                     }
@@ -344,4 +350,12 @@ pub(crate) fn check_quests(cat: &Catalog, out: &mut Vec<String>) {
             at = next;
         }
     }
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn is_one(v: &u32) -> bool {
+    *v == 1
 }

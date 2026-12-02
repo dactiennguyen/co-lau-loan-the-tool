@@ -1,0 +1,235 @@
+{
+ "source": "captures/battles/2026-12-02 (bot TS: hoangbt, Tiheo1); game-server/tools/mobs-from-battles.ts",
+ "mobs": {
+  "Báo Xanh": {
+   "battles": 6,
+   "level": 143,
+   "hp": 3917,
+   "element": 4,
+   "attack": 1225,
+   "attackHits": 4,
+   "defense": 52,
+   "defenseHits": 2
+  },
+  "Cam Xà": {
+   "battles": 19,
+   "level": 125,
+   "hp": 3647,
+   "element": 4,
+   "attack": 1128,
+   "attackHits": 21,
+   "defense": -27,
+   "defenseHits": 25
+  },
+  "Heo Tinh": {
+   "battles": 23,
+   "level": 154,
+   "hp": 4377,
+   "element": 4,
+   "attack": 1393,
+   "attackHits": 30,
+   "defense": 64,
+   "defenseHits": 28
+  },
+  "Hỏa Hồng Trư": {
+   "battles": 2,
+   "level": 110,
+   "hp": 3169,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Khỉ Đầu Đàn": {
+   "battles": 5,
+   "level": 137,
+   "hp": 4900,
+   "element": 1,
+   "attack": 768,
+   "attackHits": 4,
+   "defense": 54,
+   "defenseHits": 7
+  },
+  "Lính Lam Lĩnh": {
+   "battles": 3,
+   "level": 130,
+   "hp": 3722,
+   "element": 4,
+   "attack": 1061,
+   "attackHits": 2,
+   "defense": 58,
+   "defenseHits": 1
+  },
+  "Ma Binh Nhất Cấp": {
+   "battles": 2,
+   "level": 30,
+   "hp": 786,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ma Binh Nhị Cấp": {
+   "battles": 2,
+   "level": 40,
+   "hp": 820,
+   "element": 2,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ma Binh Tam Cấp": {
+   "battles": 2,
+   "level": 60,
+   "hp": 1802,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ma Binh Tứ Cấp": {
+   "battles": 2,
+   "level": 70,
+   "hp": 1615,
+   "element": 2,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ma Tướng Nhất Cấp": {
+   "battles": 2,
+   "level": 50,
+   "hp": 1030,
+   "element": 4,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ma Tướng Nhị Cấp": {
+   "battles": 2,
+   "level": 80,
+   "hp": 1686,
+   "element": 4,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Nguyễn Bá Dực": {
+   "battles": 5,
+   "level": 135,
+   "hp": 185000,
+   "element": 2,
+   "attack": 1809,
+   "attackHits": 28,
+   "defense": 32,
+   "defenseHits": 8
+  },
+  "Ngưu Ma Thống Lĩnh": {
+   "battles": 2,
+   "level": 150,
+   "hp": 5491,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Thỏ Tím": {
+   "battles": 21,
+   "level": 167,
+   "hp": 4785,
+   "element": 2,
+   "attack": 734,
+   "attackHits": 44,
+   "defense": 80,
+   "defenseHits": 17
+  },
+  "Tiểu Mã Diện": {
+   "battles": 41,
+   "level": 125,
+   "hp": 4630,
+   "element": 1,
+   "attack": 765,
+   "attackHits": 38,
+   "defense": 58,
+   "defenseHits": 53
+  },
+  "Tê Giác Tinh": {
+   "battles": 26,
+   "level": 185,
+   "hp": 4842,
+   "element": 4,
+   "attack": 1302,
+   "attackHits": 33,
+   "defense": -64,
+   "defenseHits": 26
+  },
+  "Tướng Quân Lam Lĩnh": {
+   "battles": 1,
+   "level": 133,
+   "hp": 3767,
+   "element": 4,
+   "attack": 1105,
+   "attackHits": 2,
+   "defense": 276,
+   "defenseHits": 2
+  },
+  "Ác Ma Nhất Cấp": {
+   "battles": 2,
+   "level": 90,
+   "hp": 2022,
+   "element": 2,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ác Ma Nhị Cấp": {
+   "battles": 2,
+   "level": 100,
+   "hp": 2164,
+   "element": 4,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ác Ma Tam Cấp": {
+   "battles": 2,
+   "level": 120,
+   "hp": 2617,
+   "element": 2,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Ác Ma Tứ Cấp": {
+   "battles": 2,
+   "level": 130,
+   "hp": 3722,
+   "element": 4,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  },
+  "Đại Địa Cự Hùng": {
+   "battles": 2,
+   "level": 140,
+   "hp": 4966,
+   "element": 1,
+   "attack": null,
+   "attackHits": 0,
+   "defense": null,
+   "defenseHits": 0
+  }
+ }
+}

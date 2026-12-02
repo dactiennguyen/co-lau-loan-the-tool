@@ -52,7 +52,112 @@ MEASURED_EXTRA = {
 # 24 người, top 10 = 335 nghìn; bậc 2: 53 người, top 10 = 2,56 triệu, hạng 50 = 15 nghìn; nội suy các hạng giữa) [Đoán].
 # 4 bậc, ngưỡng và quà tham gia: mặc định của server (bach_ho_tiers) = số đo BH2.
 BACH_HO = ('M24', 'Bạch Hổ Thống Lĩnh', 17, 10, 5_400_000)
-QUESTS = range(2, 51)  # nhiệm vụ 2–50 (51, 52 còn thiếu bước; 53–58 chưa thấy)
+QUESTS = range(2, 63)  # nhiệm vụ 2–62; 51–58 có phần điền ở FILL
+
+# Nhiệm vụ 51–58 chưa bắt đủ (không nick nào đang ở đoạn đó: Tiheo1 qua 51–54 không có nhật ký, dừng ở 55): người dùng
+# cho điền (02/12 tối "bịa 53 54 luôn và xem các nhiệm vụ trước mà bịa"). data/quests.json chỉ giữ dữ liệu thật; ở đây
+# là phần điền, bắt được bản thật thì xoá mục tương ứng.
+# - steps: {chỉ số bước: bước} thay bước thiếu, hay 'all': cả danh sách bước. Bước cùng dạng data/quests.json; 'mob' là
+#   tên quái trên bản đồ, 'text' có thể khác (tên trong nhiệm vụ khác tên quái: "Lão Thỏ Tinh" của 61 là Thỏ Tím).
+# - reward: nội suy theo nhiệm vụ đã biết. Nhiệm vụ thường: EXP = 7.370 + 88 × (cấp − 103), Xu khóa = 3.480 + 28 × (cấp −
+#   103) (47, 48, 49, 60, 61 lệch dưới 3%); nhiệm vụ kết thúc một vùng (45, 50, 59) ≈ 2,48 lần. Làm tròn chục như game.
+# [Đoán] 51, 52, 55: phần thiếu theo khuôn các nhiệm vụ cùng vùng (bước cuối "Báo cáo với Tướng Quân Lê Viễn" như 44–50,
+#   55, 59–62; mỗi loại quái 20 con như 51, 55, 60–62; "Mầm Xanh" của 52 không có trên bản đồ nào đã quét: Mầm Yêu M6).
+# [Bịa] 53, 54 (kết vùng Tân Trạch như 49–50 kết Nguyệt Đàm: tỷ thí lính, đội trưởng, hạ boss Lôi Tướng), 56–58 (Lam Lĩnh
+#   trước 59 "Sau nhiều ngày quan sát, Nguyễn Bá Dực đã đưa ra quyết định cuối cùng").
+LE_VIEN = {'text': 'Báo cáo với Tướng Quân Lê Viễn', 'kind': 'talk', 'npc': 162, 'npc_name': 'Tướng Quân Lê Viễn'}
+
+
+def _reward(level, final=False):
+    k = 2.48 if final else 1
+    return {'exp': int(round(k * (7370 + 88 * (level - 103)), -1)), 'xu_khoa': int(round(k * (3480 + 28 * (level - 103)), -1)),
+            'item_sets': []}
+
+
+def _level(n):
+    return {'text': f'Đạt cấp độ {n}', 'kind': 'level', 'level': n}
+
+
+def _kill(mob, n, text=None):
+    return {'text': text or f'Tiêu diệt {mob}', 'kind': 'kill', 'mob': mob, 'count': n}
+
+
+def _duel(npc, mob, n=1):
+    return {'text': f'Đánh bại {mob}', 'kind': 'duel', 'npc': npc, 'mob': mob, 'count': n}
+
+
+def _talk(npc, name, say=None):
+    return {'text': f'Nói chuyện với {name}', 'kind': 'talk', 'npc': npc, 'npc_name': name, **({'say': say} if say else {})}
+
+
+FILL = {
+    51: {'steps': {3: LE_VIEN}, 'reward': _reward(113)},
+    52: {'steps': {0: _level(115), 1: _kill('Mầm Xanh', 20), 2: _kill('Tiểu Mã Diện', 20),
+                   3: LE_VIEN}, 'reward': _reward(115)},
+    53: {'name': 'Phá Thủy Trại Tân Trạch',
+         'description': 'Kho lương bị đốt, quân Thủy trại Tân Trạch kéo ra phản công. Hãy đánh tan lính canh và hạ Đội '
+                        'Trưởng Hà Bá để mở đường vào sâu trong Tân Trạch.',
+         'steps': {'all': [_level(117), _kill('Thủy Xà', 20), _duel(139, 'Lính Tân Trạch', 3),
+                           _duel(157, 'Đội Trưởng Hà Bá'), LE_VIEN]}, 'reward': _reward(117)},
+    54: {'name': 'Lôi Tướng Tân Trạch',
+         'description': 'Đội Trưởng Hà Bá khai ra kẻ cầm đầu Thủy quân là Lôi Tướng. Hạ được hắn, Tân Trạch sẽ yên ổn.',
+         'steps': {'all': [_level(119), _kill('Cam Xà', 20), _kill('Lôi Tướng', 1, 'Đánh bại Lôi Tướng'),
+                           _talk(128, 'Thống Lĩnh Thiết Phong',
+                                 'Lôi Tướng đã ngã, Thủy quân tan rã.\nTân Trạch nguyện theo Long Uyên.\n'
+                                 'Phía tây còn thành Lam Lĩnh, hãy cẩn trọng.'),
+                           dict(LE_VIEN, say='Tân Trạch đã yên.\nGiờ chỉ còn Lam Lĩnh và Cổ Phong.\n'
+                                             'Hãy nghỉ ngơi rồi lên đường.')]},
+         'reward': _reward(119, final=True)},
+    55: {'reward': _reward(121)},
+    56: {'name': 'Lòng Dân Lam Lĩnh',
+         'description': 'Người dân Lam Lĩnh nhắc tới Nguyễn Bá Dực bằng sự kính trọng. Hãy gặp Trưởng Làng Trần Phúc để '
+                        'hiểu vì sao.',
+         'steps': {'all': [_level(123), _talk(163, 'Trưởng Làng Trần Phúc',
+                                              'Nguyễn Bá Dực không thu thuế nặng, không bắt lính.\n'
+                                              'Năm mất mùa, chính hắn mở kho phát gạo.\n'
+                                              'Nếu ngươi đến để gây chiến, dân làng sẽ không theo ngươi.'),
+                           _kill('Báo Nâu', 20), LE_VIEN]}, 'reward': _reward(123)},
+    57: {'name': 'Thú Dữ Núi An Viễn',
+         'description': 'Bầy thú dữ trên núi An Viễn quấy nhiễu dân làng. Giúp dân trừ hại để Nguyễn Bá Dực thấy thành ý '
+                        'của Long Uyên.',
+         'steps': {'all': [_level(125), _kill('Khỉ Đầu Đàn', 20), _kill('Báo Xanh', 15),
+                           _talk(163, 'Trưởng Làng Trần Phúc', 'Đa tạ ngươi.\nTa sẽ kể chuyện này với Nguyễn Bá Dực.'),
+                           LE_VIEN]}, 'reward': _reward(125)},
+    58: {'name': 'Người Đứng Đầu Lam Lĩnh',
+         'description': 'Nguyễn Bá Dực đã nghe chuyện. Hắn muốn tận mắt xem người của Long Uyên là ai.',
+         'steps': {'all': [_level(127), _talk(116, 'Nguyễn Bá Dực',
+                                              'Ngươi giúp dân ta, ta ghi nhận.\n'
+                                              'Nhưng quy thuận là chuyện lớn, ta cần thêm thời gian quan sát.'),
+                           _kill('Báo Xanh', 20), LE_VIEN]}, 'reward': _reward(127)},
+    62: {'reward': _reward(135)},
+}
+
+
+def filled(quests):
+    """data/quests.json với phần điền của FILL (bản thật đủ bước, đủ thưởng thì giữ nguyên)."""
+    out = dict(quests)
+    for qid, f in FILL.items():
+        q = dict(out.get(qid) or {'id': qid, 'name': f['name'], 'steps': []})
+        for k in ('name', 'description'):
+            if f.get(k) and not q.get(k):
+                q[k] = f[k]
+        steps = list(f['steps']['all']) if 'all' in f.get('steps', {}) else list(q['steps'])
+        for i, st in f.get('steps', {}).items():
+            if i != 'all':
+                steps += [{'kind': 'unknown'}] * (i + 1 - len(steps))
+                steps[i] = st
+        q['steps'] = steps
+        q.setdefault('giver', 162)  # Tướng Quân Lê Viễn giao mọi nhiệm vụ của đoạn này (bước cuối báo cáo ông)
+        if not q.get('reward') and f.get('reward'):
+            q['reward'] = f['reward']
+        q['filled'] = True
+        out[qid] = q
+    for qid, q in out.items():
+        if any(st.get('mob') in QUEST_MOB for st in q['steps']):
+            q = out[qid] = dict(q)
+            q['steps'] = [dict(st, mob=QUEST_MOB[st['mob']], mob_type=None) if st.get('mob') in QUEST_MOB else st
+                          for st in q['steps']]
+    return out
 
 # Nhiệm vụ tân thủ của game 1.2.0: không có trong log bot (data/quests.json), viết tay theo ảnh máy 02/12.
 NEWBIE_QUEST = [
@@ -83,7 +188,10 @@ ATTACK = {'Sơn Tặc': 15}
 # NPC tỷ thí chưa đánh trận nào: (cấp, hệ) đoán. Cấp theo bước "Đạt cấp độ" của nhiệm vụ (49: 107, 50: ~110), hệ như
 # Lính thành Vọng Nguyệt (4) gần đó [Đoán].
 GUESS = {'Lính canh Hồng Giang': (29, 2), 'Lính Nguyệt Đàm': (107, 4), 'Phó tướng Trác Nham': (108, 4),
-         'Tướng Quân Nguyệt Đàm': (110, 4)}
+         'Tướng Quân Nguyệt Đàm': (110, 4), 'Lính Tân Trạch': (116, 4), 'Đội Trưởng Hà Bá': (118, 4)}  # 2 cuối: nhiệm vụ 53 bịa
+# Tên quái trong bước nhiệm vụ khác tên trên bản đồ: tham số bước diệt quái là loại − 1 (61 "Lão Thỏ Tinh" tham số 50 =
+# Thỏ Tím loại 51, như Tiểu Mã Diện 43/44 của 60) [Đo]; "Mầm Xanh" của 52 không có trên bản đồ nào: Mầm Yêu [Đoán].
+QUEST_MOB = {'Lão Thỏ Tinh': 'Thỏ Tím', 'Mầm Xanh': 'Mầm Yêu'}
 # Bản đồ chưa bắt được ô sinh (s2c/43 0.0.7) thì đặt tạm: M1, M2 theo bảng này (tên, x từ, x tới, y); bản đồ khác chia đều
 # theo bề ngang, đứng ở hàng của boss (không có boss thì hàng NPC cao nhất). Nay mọi bản đồ của MAPS đều có ô sinh.
 SPAWNS = {}
@@ -169,6 +277,12 @@ def power_fit(points):
 def mob_table(maps, quests):
     """(mã, tên, cấp, hệ, HP, Tấn công, P.Thủ, boss, ghi chú) của mọi quái trên các bản đồ đưa vào và quái tỷ thí."""
     measured = json.loads((ROOT / 'data/mobs.json').read_text())['mobs']
+    # Trận của bot TS (data/mobs-bot.json: tools/mobs-from-battles.ts trên captures/battles/2026-12-02, hoangbt và
+    # Tiheo1 ở M3, M6, M9): loại chưa có trong cllt.db, hay có nhiều trận hơn ở đây.
+    bot = ROOT / 'data/mobs-bot.json'
+    for name, v in (json.loads(bot.read_text())['mobs'] if bot.exists() else {}).items():
+        if name not in measured or v['battles'] > measured[name]['battles']:
+            measured[name] = v
     for name, v in MEASURED_EXTRA.items():
         b, lv, hp, el, atk, ah, df, dh = (v + (None, 0, None, 0))[:8]
         measured.setdefault(name, {'battles': b, 'level': lv, 'hp': hp, 'element': el, 'attack': atk,
@@ -252,7 +366,7 @@ def main():
     entities = json.loads((ROOT / 'games/Assets/Games/Resources/MapEntities.json').read_text())
     global SPAWNS
     SPAWNS = {e['code']: [(x['name'], x['col'], x['row']) for x in e['spawns']] for e in entities['maps'] if e['spawns']}
-    quests = {q['id']: q for q in json.loads((ROOT / 'data/quests.json').read_text())['quests']}
+    quests = filled({q['id']: q for q in json.loads((ROOT / 'data/quests.json').read_text())['quests']})
     items = {i['id']: i for i in json.loads((ROOT / 'data/items.json').read_text())['items']}
     by_name = {}
     for i in items.values():
@@ -432,14 +546,15 @@ def main():
             elif k == 'damage':
                 steps.append(f'  {{ kind = "damage", mob = {mob_id[st["mob"]]}, amount = {st["amount"]}, text = {s(text)}{say} }},')
             elif k == 'duel':
-                steps.append(f'  {{ kind = "duel", npc = {st["npc"]}, mob = {mob_id[st["mob"]]}, text = {s(text)}{say} }},')
+                count = f', count = {st["count"]}' if st.get('count', 1) != 1 else ''
+                steps.append(f'  {{ kind = "duel", npc = {st["npc"]}, mob = {mob_id[st["mob"]]}{count}, text = {s(text)}{say} }},')
             elif k in ('stat', 'skill'):
                 steps.append(f'  {{ kind = "{k}", text = {s(text)}{say} }},')
             elif k == 'reach':
                 steps.append(f'  {{ kind = "reach", map = {map_id[place_map(st)]}, text = {s(text)}{say} }},')
             else:
                 raise SystemExit(f'nhiệm vụ {qid}, bước {i + 1}: chưa biết làm loại {k}')
-        giver = next(st['npc'] for st in q['steps'] if st['kind'] == 'talk')
+        giver = q.get('giver') or next(st['npc'] for st in q['steps'] if st['kind'] == 'talk')
         r = q['reward']
         sets = [x['items'] for x in r['item_sets']]
         names = lambda xs: [re.sub(r'^\d+ ', '', x) for x in xs]
@@ -452,6 +567,8 @@ def main():
             reward.append('one_of = [' + ', '.join(f'[{by_name[names(x)[0]]}, 1]' for x in sets) + ']')
         elif sets and sets[0]:
             reward.append('items = [' + ', '.join(f'[{by_name[n]}, 1]' for n in names(sets[0])) + ']')
+        if q.get('filled'):
+            out.append(f'# Có phần điền (FILL của tools/world-from-data.py): {"bịa" if qid in (53, 54, 56, 57, 58) else "đoán"}.')
         out += ['[[quest]]', f'id = {qid}', f'name = {s(q["name"])}']
         if q.get('description'):
             out.append(f'description = {s(q["description"])}')

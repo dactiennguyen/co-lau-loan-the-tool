@@ -2607,6 +2607,100 @@
      "text": "Báo cáo với Tướng Quân Lê Viễn",
      "kind": "talk",
      "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn",
+     "say": "Vệ Xích đã gom toàn bộ tàn quân.\nHắn quyết tử thủ đến cùng."
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 0
+   },
+   "reward": {
+    "exp": 10100,
+    "xu_khoa": 4270,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 61,
+   "name": "Phá Tuyến Tiên Phong",
+   "description": "Muốn tiến tới nội thành, trước tiên phải đánh tan các cánh quân bảo vệ bên ngoài của Vệ Xích.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 133",
+     "kind": "level",
+     "level": 133
+    },
+    {
+     "text": "Tiêu diệt Lão Thỏ Tinh",
+     "kind": "kill",
+     "mob": "Lão Thỏ Tinh",
+     "count": 20,
+     "mob_type": 50
+    },
+    {
+     "text": "Tiêu diệt Tê Giác Tinh",
+     "kind": "kill",
+     "mob": "Tê Giác Tinh",
+     "count": 20,
+     "mob_type": 51
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn",
+     "say": "Tuyến phòng thủ ngoài cùng đã sụp đổ.\nQuân địch bắt đầu rút về nội thành."
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 0
+   },
+   "reward": {
+    "exp": 10000,
+    "xu_khoa": 4320,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 62,
+   "name": "Công Thành Cổ Phong",
+   "description": "Sau nhiều năm chinh chiến, trận đánh cuối cùng đã bắt đầu. Hãy cùng đại quân công phá Thành Cổ Phong.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 135",
+     "kind": "level",
+     "level": 135
+    },
+    {
+     "text": "Tiêu diệt Thủy Linh",
+     "kind": "kill",
+     "mob": "Thủy Linh",
+     "count": 20,
+     "mob_type": 27
+    },
+    {
+     "text": "Tiêu diệt Tê Giác Yêu Vương",
+     "kind": "kill",
+     "mob": "Tê Giác Yêu Vương",
+     "count": 20,
+     "mob_type": 84
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
      "npc_name": "Tướng Quân Lê Viễn"
     }
    ],

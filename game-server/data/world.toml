@@ -3,9 +3,7 @@
 # sai thì server báo lỗi và không chạy. Sửa xong thì khởi động lại server. Nội dung dưới đây là bộ mẫu của project.
 #
 # Toạ độ là đơn vị server, 32 đơn vị = 1 ô. Toạ độ hợp lệ: 0 ≤ x < width, 0 ≤ y < height.
-# x, y của NPC và cổng là góc trên-trái ô của nó, như bản ghi s2c/11 của game gốc; chỗ chân là (x + 16, y + 32). Gói Map
-# gửi chỗ chân. Nói chuyện với NPC phải đứng trong 3 ô (96) quanh chân NPC; qua cổng phải đứng trong 2 ô (64) quanh chân
-# cổng. Chỗ nhân vật (start, to_x/to_y của cổng) là chỗ chân.
+# Nói chuyện với NPC phải đứng trong 3 ô (96) quanh NPC; qua cổng phải đứng trong 2 ô (64) quanh cổng.
 #
 # Loại bước (kind):
 #   level  : đạt cấp `level`                       (tự xong khi đủ cấp)
@@ -13,8 +11,6 @@
 #   give   : đưa `count` vật phẩm `item` cho NPC `npc` (nói chuyện với NPC khi trong túi đủ; vật phẩm bị trừ)
 #   kill   : thắng `count` trận với quái `mob`
 #   reach  : vào bản đồ `map`
-#   open   : mở bảng `panel` của client ("guide" Cẩm nang, "character" bảng Bản thân, "stats"/"skills" tab Chỉ số/Kỹ
-#            năng của bảng Bản thân); client báo bằng gói OpenPanel
 # `say` (không bắt buộc): lời NPC khi bước talk/give xong.
 # Vật phẩm: mã trong [[item]] bên dưới (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải, 5 Nón lá, 6 Kiếm sắt).
 
@@ -3501,6 +3497,26 @@ defense = 53
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
 [[mob]]
+id = 284
+name = "Lính Tân Trạch"
+level = 116
+element = 4
+hp = 2772
+attack = 557
+defense = 65
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 285
+name = "Đội Trưởng Hà Bá"
+level = 118
+element = 4
+hp = 2822
+attack = 570
+defense = 66
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
 id = 253
 name = "Mầm Yêu"
 level = 120
@@ -3530,25 +3546,35 @@ hp = 2617
 attack = 584
 defense = 66
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 19 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 255
 name = "Cam Xà"
 level = 125
-element = 0
-hp = 2996
-attack = 618
+element = 4
+hp = 3647
+attack = 1128
 defense = 68
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 41 trận; mã của project
 [[mob]]
 id = 256
 name = "Tiểu Mã Diện"
 level = 125
-element = 0
-hp = 2996
-attack = 618
-defense = 68
+element = 1
+hp = 4630
+attack = 765
+defense = 58
+
+# đo 3 trận; P.Thủ ước lượng theo cấp
+[[mob]]
+id = 120
+name = "Lính Lam Lĩnh"
+level = 130
+element = 4
+hp = 3722
+attack = 1061
+defense = 69
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
 [[mob]]
@@ -3581,7 +3607,17 @@ hp = 3171
 attack = 667
 defense = 70
 
-# đo 3 trận; P.Thủ ước lượng theo cấp; mã của project
+# đo 1 trận; P.Thủ ước lượng theo cấp
+[[mob]]
+id = 121
+name = "Tướng Quân Lam Lĩnh"
+level = 133
+element = 4
+hp = 3767
+attack = 1105
+defense = 70
+
+# đo 5 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 270
 name = "Nguyễn Bá Dực"
@@ -3643,15 +3679,15 @@ attack = 1857
 defense = 39
 boss = true
 
-# chưa có trận nào: chỉ số ước lượng theo cấp
+# đo 23 trận
 [[mob]]
 id = 83
 name = "Heo Tinh"
 level = 154
-element = 0
-hp = 3722
-attack = 827
-defense = 76
+element = 4
+hp = 4377
+attack = 1393
+defense = 64
 
 # đo 81 trận; Tấn công suy luận; mã của project
 [[mob]]
@@ -3664,24 +3700,24 @@ attack = 1962
 defense = 2315
 boss = true
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 21 trận; mã của project
 [[mob]]
 id = 277
 name = "Thỏ Tím"
 level = 167
-element = 0
-hp = 4049
-attack = 926
-defense = 79
+element = 2
+hp = 4785
+attack = 734
+defense = 80
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 26 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 278
 name = "Tê Giác Tinh"
 level = 185
-element = 0
-hp = 4504
-attack = 1068
+element = 4
+hp = 4842
+attack = 1302
 defense = 83
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
@@ -4024,13 +4060,13 @@ x = 4768
 y = 672
 respawn_secs = 15
 
-# boss, ô (143, 12) của s2c/1177
+# boss, ô (108, 19) của s2c/1177
 [[spawn]]
 id = 34
 mob = 85
 map = 1
-x = 4576
-y = 416
+x = 3456
+y = 640
 respawn_secs = 60
 
 # Heo Mọi, ô (1, 24)
@@ -4321,13 +4357,13 @@ x = 832
 y = 480
 respawn_secs = 60
 
-# boss, ô (66, 5) của s2c/1177
+# boss, ô (14, 3) của s2c/1177
 [[spawn]]
 id = 67
 mob = 88
 map = 2
-x = 2112
-y = 192
+x = 448
+y = 128
 respawn_secs = 60
 
 # Sơn Tặc, ô (14, 5)
@@ -9325,7 +9361,7 @@ respawn_secs = 60
 # số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).
 [[map_boss]]
 spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
-spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640], [4576, 416]]
+spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640], [4576, 416], [3456, 640]]
 
 [[map_boss]]
 spawn = 66    # Hào Trưởng phía Nam, Trại Vân Sơn
@@ -9333,7 +9369,7 @@ spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 
 
 [[map_boss]]
 spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
-spots = [[1952, 416], [1216, 224], [1888, 256], [1632, 480], [1024, 800], [2208, 960], [1856, 416], [832, 928], [704, 192], [384, 128], [416, 704], [992, 128], [1920, 416], [2112, 192]]
+spots = [[1952, 416], [1216, 224], [1888, 256], [1632, 480], [1024, 800], [2208, 960], [1856, 416], [832, 928], [704, 192], [384, 128], [416, 704], [992, 128], [1920, 416], [2112, 192], [448, 128]]
 
 [[map_boss]]
 spawn = 99    # Tướng Xích Vũ, Hồng Giang
@@ -9407,7 +9443,7 @@ steps = [
 ]
 reward = { exp = 88, xu = 630 }
 
-# Nhiệm vụ chính 2–50 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
+# Nhiệm vụ chính 2–62 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
 [[quest]]
 id = 2
 name = "Trở Về Thanh Khê"
@@ -10088,6 +10124,188 @@ steps = [
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
 ]
 reward = { exp = 19900, xu = 9130 }
+
+# Có phần điền (FILL của tools/world-from-data.py): đoán.
+[[quest]]
+id = 51
+name = "Thám Sát Thủy Quân"
+giver = 162
+requires = { quest = 50 }
+steps = [
+  { kind = "reach", map = 6, text = "Đến vùng đất Tân Trạch", say = "Bạn đã tới Tân Trạch" },
+  { kind = "level", level = 113, text = "Đạt cấp độ 113" },
+  { kind = "kill", mob = 252, count = 20, text = "Tiêu diệt Hồng Xà" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8250, xu = 3760 }
+
+# Có phần điền (FILL của tools/world-from-data.py): đoán.
+[[quest]]
+id = 52
+name = "Phá Kho Lương"
+giver = 162
+requires = { quest = 51 }
+steps = [
+  { kind = "level", level = 115, text = "Đạt cấp độ 115" },
+  { kind = "kill", mob = 253, count = 20, text = "Tiêu diệt Mầm Xanh" },
+  { kind = "kill", mob = 256, count = 20, text = "Tiêu diệt Tiểu Mã Diện" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8430, xu = 3820 }
+
+# Có phần điền (FILL của tools/world-from-data.py): bịa.
+[[quest]]
+id = 53
+name = "Phá Thủy Trại Tân Trạch"
+description = "Kho lương bị đốt, quân Thủy trại Tân Trạch kéo ra phản công. Hãy đánh tan lính canh và hạ Đội Trưởng Hà Bá để mở đường vào sâu trong Tân Trạch."
+giver = 162
+requires = { quest = 52 }
+steps = [
+  { kind = "level", level = 117, text = "Đạt cấp độ 117" },
+  { kind = "kill", mob = 251, count = 20, text = "Tiêu diệt Thủy Xà" },
+  { kind = "duel", npc = 139, mob = 284, count = 3, text = "Đánh bại Lính Tân Trạch" },
+  { kind = "duel", npc = 157, mob = 285, text = "Đánh bại Đội Trưởng Hà Bá" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8600, xu = 3870 }
+
+# Có phần điền (FILL của tools/world-from-data.py): bịa.
+[[quest]]
+id = 54
+name = "Lôi Tướng Tân Trạch"
+description = "Đội Trưởng Hà Bá khai ra kẻ cầm đầu Thủy quân là Lôi Tướng. Hạ được hắn, Tân Trạch sẽ yên ổn."
+giver = 162
+requires = { quest = 53 }
+steps = [
+  { kind = "level", level = 119, text = "Đạt cấp độ 119" },
+  { kind = "kill", mob = 255, count = 20, text = "Tiêu diệt Cam Xà" },
+  { kind = "kill", mob = 257, count = 1, text = "Đánh bại Lôi Tướng" },
+  { kind = "talk", npc = 128, text = "Nói chuyện với Thống Lĩnh Thiết Phong", say = "Lôi Tướng đã ngã, Thủy quân tan rã.\nTân Trạch nguyện theo Long Uyên.\nPhía tây còn thành Lam Lĩnh, hãy cẩn trọng." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Tân Trạch đã yên.\nGiờ chỉ còn Lam Lĩnh và Cổ Phong.\nHãy nghỉ ngơi rồi lên đường." },
+]
+reward = { exp = 21770, xu = 9740 }
+
+# Có phần điền (FILL của tools/world-from-data.py): đoán.
+[[quest]]
+id = 55
+name = "Khảo Sát Thành Lam Lĩnh"
+description = "Thành An Viễn là lãnh địa của Nguyễn Bá Dực. Không giống các lãnh chúa khác, hắn được người dân trong vùng hết sức kính trọng. Hãy tìm hiểu sự thật."
+giver = 162
+requires = { quest = 54 }
+steps = [
+  { kind = "reach", map = 9, text = "Đến vùng đất Lam Lĩnh" },
+  { kind = "level", level = 121, text = "Đạt cấp độ 121" },
+  { kind = "kill", mob = 256, count = 20, text = "Tiêu diệt Tiểu Mã Diện" },
+  { kind = "kill", mob = 255, count = 20, text = "Tiêu diệt Cam Xà" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8950, xu = 3980 }
+
+# Có phần điền (FILL của tools/world-from-data.py): bịa.
+[[quest]]
+id = 56
+name = "Lòng Dân Lam Lĩnh"
+description = "Người dân Lam Lĩnh nhắc tới Nguyễn Bá Dực bằng sự kính trọng. Hãy gặp Trưởng Làng Trần Phúc để hiểu vì sao."
+giver = 162
+requires = { quest = 55 }
+steps = [
+  { kind = "level", level = 123, text = "Đạt cấp độ 123" },
+  { kind = "talk", npc = 163, text = "Nói chuyện với Trưởng Làng Trần Phúc", say = "Nguyễn Bá Dực không thu thuế nặng, không bắt lính.\nNăm mất mùa, chính hắn mở kho phát gạo.\nNếu ngươi đến để gây chiến, dân làng sẽ không theo ngươi." },
+  { kind = "kill", mob = 258, count = 20, text = "Tiêu diệt Báo Nâu" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 9130, xu = 4040 }
+
+# Có phần điền (FILL của tools/world-from-data.py): bịa.
+[[quest]]
+id = 57
+name = "Thú Dữ Núi An Viễn"
+description = "Bầy thú dữ trên núi An Viễn quấy nhiễu dân làng. Giúp dân trừ hại để Nguyễn Bá Dực thấy thành ý của Long Uyên."
+giver = 162
+requires = { quest = 56 }
+steps = [
+  { kind = "level", level = 125, text = "Đạt cấp độ 125" },
+  { kind = "kill", mob = 271, count = 20, text = "Tiêu diệt Khỉ Đầu Đàn" },
+  { kind = "kill", mob = 273, count = 15, text = "Tiêu diệt Báo Xanh" },
+  { kind = "talk", npc = 163, text = "Nói chuyện với Trưởng Làng Trần Phúc", say = "Đa tạ ngươi.\nTa sẽ kể chuyện này với Nguyễn Bá Dực." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 9310, xu = 4100 }
+
+# Có phần điền (FILL của tools/world-from-data.py): bịa.
+[[quest]]
+id = 58
+name = "Người Đứng Đầu Lam Lĩnh"
+description = "Nguyễn Bá Dực đã nghe chuyện. Hắn muốn tận mắt xem người của Long Uyên là ai."
+giver = 162
+requires = { quest = 57 }
+steps = [
+  { kind = "level", level = 127, text = "Đạt cấp độ 127" },
+  { kind = "talk", npc = 116, text = "Nói chuyện với Nguyễn Bá Dực", say = "Ngươi giúp dân ta, ta ghi nhận.\nNhưng quy thuận là chuyện lớn, ta cần thêm thời gian quan sát." },
+  { kind = "kill", mob = 273, count = 20, text = "Tiêu diệt Báo Xanh" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 9480, xu = 4150 }
+
+[[quest]]
+id = 59
+name = "Lời Hứa Thành Lam Lĩnh"
+description = "Sau nhiều ngày quan sát, Nguyễn Bá Dực đã đưa ra quyết định cuối cùng. Cuộc gặp này có thể thay đổi cục diện toàn bộ cuộc chiến."
+giver = 116
+requires = { quest = 58 }
+steps = [
+  { kind = "level", level = 129, text = "Đạt cấp độ 129" },
+  { kind = "duel", npc = 118, mob = 120, count = 3, text = "Đánh bại Lính Lam Lĩnh" },
+  { kind = "duel", npc = 158, mob = 121, text = "Đánh bại Tướng Quân Lam Lĩnh" },
+  { kind = "kill", mob = 270, count = 1, text = "Đánh bại Nguyễn Bá Dực" },
+  { kind = "talk", npc = 116, text = "Nói chuyện với Nguyễn Bá Dực", say = "Ta đã quan sát đủ lâu.\nNgươi và Long Uyên không giống những thế lực từng tranh giành quyền lực trước đây.\nThành Lam Lĩnh xin quy thuận.\nMong các ngươi bảo vệ dân chúng nơi đây." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Rất tốt. Lam Lĩnh đã an, thành Lam Lĩnh đã cúi đầu quy thuận.\nKhông cần gươm đao, chỉ cần chính nghĩa và lòng khoan dung, ta đã thắng thêm một trận lớn." },
+]
+reward = { exp = 23800, xu = 10530 }
+
+[[quest]]
+id = 60
+name = "Bóng Tối Cuối Cùng"
+description = "Sau khi Lam Lĩnh quy thuận, chỉ còn lại Vệ Xích."
+giver = 162
+requires = { quest = 59 }
+steps = [
+  { kind = "reach", map = 3, text = "Đến vùng đất Cổ Phong", say = "Bạn đã tới Cổ Phong" },
+  { kind = "level", level = 131, text = "Đạt cấp độ 131" },
+  { kind = "kill", mob = 256, count = 20, text = "Tiêu diệt Tiểu Mã Diện" },
+  { kind = "kill", mob = 83, count = 20, text = "Tiêu diệt Heo Tinh" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Vệ Xích đã gom toàn bộ tàn quân.\nHắn quyết tử thủ đến cùng." },
+]
+reward = { exp = 10100, xu = 4270 }
+
+[[quest]]
+id = 61
+name = "Phá Tuyến Tiên Phong"
+description = "Muốn tiến tới nội thành, trước tiên phải đánh tan các cánh quân bảo vệ bên ngoài của Vệ Xích."
+giver = 162
+requires = { quest = 60 }
+steps = [
+  { kind = "level", level = 133, text = "Đạt cấp độ 133" },
+  { kind = "kill", mob = 277, count = 20, text = "Tiêu diệt Lão Thỏ Tinh" },
+  { kind = "kill", mob = 278, count = 20, text = "Tiêu diệt Tê Giác Tinh" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Tuyến phòng thủ ngoài cùng đã sụp đổ.\nQuân địch bắt đầu rút về nội thành." },
+]
+reward = { exp = 10000, xu = 4320 }
+
+# Có phần điền (FILL của tools/world-from-data.py): đoán.
+[[quest]]
+id = 62
+name = "Công Thành Cổ Phong"
+description = "Sau nhiều năm chinh chiến, trận đánh cuối cùng đã bắt đầu. Hãy cùng đại quân công phá Thành Cổ Phong."
+giver = 162
+requires = { quest = 61 }
+steps = [
+  { kind = "level", level = 135, text = "Đạt cấp độ 135" },
+  { kind = "kill", mob = 279, count = 20, text = "Tiêu diệt Thủy Linh" },
+  { kind = "kill", mob = 280, count = 20, text = "Tiêu diệt Tê Giác Yêu Vương" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 10190, xu = 4380 }
 
 # ---- Thế giới thật: hết ----
 

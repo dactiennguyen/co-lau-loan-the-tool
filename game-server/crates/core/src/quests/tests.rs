@@ -67,6 +67,7 @@ fn stat_skill_damage_and_duel_steps() {
             Step::Duel {
                 npc,
                 mob,
+                count: 1,
                 text: "Tỷ thí".into(),
                 say: say("Khá lắm."),
             },
@@ -120,7 +121,7 @@ fn stat_skill_damage_and_duel_steps() {
 }
 
 #[test]
-fn the_original_main_chain_runs_from_1_to_50() {
+fn the_original_main_chain_runs_from_1_to_62() {
     let cat = Catalog::builtin();
     for female in [false, true] {
         let mut p = player();
@@ -130,7 +131,8 @@ fn the_original_main_chain_runs_from_1_to_50() {
         refresh(&cat, &mut p, &mut out);
         assert_eq!(out.accepted, [1], "nhân vật mới: Nhiệm vụ tân thủ");
         let mut gifts: Vec<(u32, Vec<String>)> = Vec::new();
-        for _ in 0..2000 {
+        let mut duels_53 = 0;
+        for _ in 0..3000 {
             let Some(i) = p.quests.iter().position(|s| !s.done) else {
                 break;
             };
@@ -162,6 +164,9 @@ fn the_original_main_chain_runs_from_1_to_50() {
                     p.character.map = cat.npc(*npc).unwrap().map;
                     talk_near(&cat, &mut p, *npc, &mut out).unwrap();
                     assert_eq!(out.duel, Some((*npc, *mob)));
+                    if *npc == 139 {
+                        duels_53 += 1;
+                    }
                     battle_over(&cat, &mut p, *mob, 0, true, &mut out);
                 }
                 Step::Stat { .. } => added_points(&cat, &mut p, &mut out),
@@ -177,7 +182,8 @@ fn the_original_main_chain_runs_from_1_to_50() {
             .filter(|s| s.done)
             .map(|s| s.quest_id)
             .collect();
-        assert_eq!(done, (1..=50).collect::<Vec<_>>(), "nữ: {female}");
+        assert_eq!(done, (1..=62).collect::<Vec<_>>(), "nữ: {female}");
+        assert_eq!(duels_53, 3, "nhiệm vụ 53: thắng Lính Tân Trạch 3 lần (count = 3)");
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
         assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");

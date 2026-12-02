@@ -8,17 +8,27 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 
 ## Dữ liệu
 
-Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2–50 của game gốc** (Trở Về Thanh Khê … Chúa Tể Nguyệt
-Đàm). Nhiệm vụ 2–50 dựng lại từ dữ liệu đã ghi:
+Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2–62** (Trở Về Thanh Khê … Công Thành Cổ Phong):
+2–50, 59–62 của game gốc, 51–58 có phần điền (dưới), dựng lại từ dữ liệu đã ghi:
 
 - `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
   tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
   `data/quests.json`: 45 nhiệm vụ, 204 bước, 25 bước chưa biết (phần lớn là bước 1 "Đạt cấp độ N" mà server gốc bỏ qua
   vì bot đã đủ cấp).
 - 02/12: thêm `cllt.db` của app desktop (nhật ký tới nhiệm vụ 52) và trace của bot TS (`s2c/39` 0.0.7, lời NPC `s2c/34`,
-  thưởng `s2c/35`); `data/quests.json` có 2–52, 55, 59, 60; danh sách đọc được: `docs/app/quest-list.md`.
-- `tools/world-from-data.py` nạp nhiệm vụ 2–50 (51, 52 còn thiếu bước; 53, 54, 56–58 chưa thấy nên 59 trở đi chưa nạp:
-  chuỗi phải liền). NPC tỷ thí chưa đánh (Lính Nguyệt Đàm, Phó tướng Trác Nham, Tướng Quân Nguyệt Đàm) có cấp, hệ đoán
+  thưởng `s2c/35`); `data/quests.json` có 2–52, 55, 59–62; danh sách đọc được: `docs/app/quest-list.md`.
+- `tools/world-from-data.py` nạp nhiệm vụ 2–62. Chuỗi phải liền mà 51–58 chưa bắt đủ (không nick nào đang ở đoạn đó),
+  nên người dùng cho điền (02/12 tối): `FILL` của tool, `data/quests.json` vẫn chỉ có dữ liệu thật; trong `world.toml`
+  mỗi nhiệm vụ có điền mang dòng chú thích "Có phần điền … bịa/đoán". Bắt được bản thật thì xoá mục trong `FILL`.
+  - [Đoán] 51 (bước cuối "Báo cáo với Tướng Quân Lê Viễn"), 52 (bước 1 cấp 115, mỗi loại 20 con, bước cuối báo cáo),
+    thưởng của 51, 52, 55, 62: theo khuôn các nhiệm vụ cùng vùng. Thưởng thường EXP = 7.370 + 88 × (cấp − 103), Xu khóa
+    = 3.480 + 28 × (cấp − 103); nhiệm vụ kết vùng (45, 50, 59) ≈ 2,48 lần.
+  - [Bịa] 53 "Phá Thủy Trại Tân Trạch", 54 "Lôi Tướng Tân Trạch" (kết vùng Tân Trạch như 49–50 kết Nguyệt Đàm: tỷ thí
+    Lính Tân Trạch ×3 và Đội Trưởng Hà Bá, hạ boss Lôi Tướng, gặp Thống Lĩnh Thiết Phong), 56 "Lòng Dân Lam Lĩnh", 57 "Thú
+    Dữ Núi An Viễn", 58 "Người Đứng Đầu Lam Lĩnh" (dẫn vào 59 "Sau nhiều ngày quan sát, Nguyễn Bá Dực…").
+  - Tên quái trong bước khác tên trên bản đồ: `QUEST_MOB` ("Lão Thỏ Tinh" của 61 là Thỏ Tím [Đo: tham số = loại − 1];
+    "Mầm Xanh" của 52 là Mầm Yêu [Đoán]).
+- NPC tỷ thí chưa đánh (Lính Nguyệt Đàm, Phó tướng Trác Nham, Tướng Quân Nguyệt Đàm) có cấp, hệ đoán
   trong `GUESS`. Mã quái đã có trong `world.toml` được giữ khi nhiệm vụ mới cho mã thật của game. Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
   lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy) [Suy luận]; kiểm lại được với nhiệm vụ
   15: ra cấp 24 đúng như tài liệu.
@@ -73,7 +83,7 @@ xong nhiệm vụ này.
 | `skill` | "Sử dụng điểm kỹ năng" | học hay nâng một kỹ năng; như game gốc, đã học kỹ năng nào từ trước thì xong ngay [Đo] |
 | `damage` | "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc" | gây đủ `amount` sát thương lên quái `mob`, cộng dồn qua các trận, thắng hay thua. Boss chưa dùng chung HP giữa nhiều người như game gốc |
 | `open` | "Mở bảng thông tin hướng dẫn" | client báo đã mở bảng `panel` (gói OpenPanel); chỉ Nhiệm vụ tân thủ dùng |
-| `duel` | "Tỷ thí với Võ Quan Đinh Mộc", "Đánh bại X" | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng là xong. Game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
+| `duel` | "Tỷ thí với Võ Quan Đinh Mộc", "Đánh bại X" | nói chuyện với NPC `npc` thì vào trận với quái `mob` của NPC (BattleStart có mã spawn 0); thắng `count` lần là xong (mặc định 1; nhiệm vụ 59 "Đánh bại Lính Lam Lĩnh" 3 lần [Đo]). Game gốc hỏi "Cậu đã sẵn sàng chiến đấu chưa." trước, ở đây vào trận ngay |
 
 Quái tỷ thí không được đứng trên bản đồ: thắng quái đó ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước
 diệt quái).
