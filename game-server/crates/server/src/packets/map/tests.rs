@@ -63,3 +63,26 @@ fn layout_is_written_after_its_header() {
 fn layout_frame_limit_is_the_protocols() {
     assert_eq!(game_core::layout::MAX_FRAME, game_protocol::MAX_FRAME);
 }
+
+#[test]
+fn npcs_and_portals_are_sent_at_their_feet() {
+    // Hương Lão Trần Bá: bản ghi s2c/11 của game gốc là ô (336, 576); game gốc vẽ chân ở (352, 608), đứng trên bục.
+    let cat = Catalog::builtin();
+    let c = Character {
+        map: 1,
+        ..Default::default()
+    };
+    let map = client::map(&map_body(&cat, &Layouts::default(), &c)).unwrap();
+    let npc = cat.npcs.iter().find(|n| n.id == 102).unwrap();
+    assert_eq!((npc.x, npc.y), (336, 576));
+    assert!(map
+        .npcs
+        .iter()
+        .any(|(id, _, x, y)| (*id, *x, *y) == (102, 352, 608)));
+    for p in cat.portals.iter().filter(|p| p.map == 1) {
+        assert!(map
+            .portals
+            .iter()
+            .any(|(id, _, x, y)| (*id, *x, *y) == (p.id, p.x + 16, p.y + 32)));
+    }
+}

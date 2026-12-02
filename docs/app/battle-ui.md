@@ -208,12 +208,13 @@ lấp lánh, `sqds2.py` vạch, `lfD.py`/`lfd.py` mở và đóng, `gag.py` nút
 - Về bản đồ, `sqiq.m_` → `sqlf.a(IZ)` → `sqli.run` → `sqlf.D()` (0x1139a14): khi `l`, `sqdn.n`, `sqdn.m` khác null và cảnh là `sqir` (bản đồ):
   `sqir.s = true`, tạo lệnh `sqmf("Đóng", 113)` gắn vào thanh điều khiển `com.g.t.sqag` (`a(sqd)`, `a(sqfx, sqd)`), dựng `new sqdn(1, sqin.f)`,
   `C.a(dn)` hiện hộp. Vậy hộp hiện **sau** banner thắng/thua (51 + 15 tick) và sau khi bản đồ nạp xong.
-- Nút "Đóng": `com.g.t.sqag.layout` (0x36a2698) đặt ô `c` = `((W − 140)/2, 20, 140, 42)` (y lên, đáy cách 20), nút `com.g.c.sqa`
-  (`btn_blue` lề 14, chữ `sqey.r` chelthm 16 trắng). Bấm → `sqlf.d(x, 113)`: `sqir.s = false`, trả lệnh cũ của bản đồ cho thanh
-  điều khiển, `C.e(−241219)` đóng hộp, `sqlf.v()`, `sqlf.E()`. Hộp không tự đóng; không có nút trong hộp (`a(null, true)`, `b(null, true)`).
+- Nút "Đóng" **không thuộc hộp**: là nút lệnh của HUD bản đồ (`com.g.t.sqag.a`, một `com.g.c.sqa`), xem
+  [Nút lệnh của HUD](#nút-lệnh-của-hud-comgtsqag) và [Đóng hộp](#đóng-hộp-commhsqlfd-113). Hộp không tự đóng; không có nút trong hộp
+  (`a(null, true)`, `b(null, true)`). Cảnh không phải `sqir` thì hộp vẫn hiện nhưng không có nút đóng (giả lập REA mù).
 
-Remake: `BattleController.Reward` (lấy từ `MoveResult.Reward` khi `End`), `BattleScreen.OnLeft` gọi `Finished` rồi
-`ResultDialogView.Open(App.Screens.Current.Root, …)` khi `ResultRules.Shows(Kind, reward)`.
+Remake: `BattleController.Reward` (lấy từ `MoveResult.Reward` khi `End`), `BattleScreen.OnLeft` gọi `Finished` rồi, khi
+`ResultRules.Shows(Kind, reward)`: màn đang hiện là `WorldScreen` (= cảnh `sqir`) thì `WorldScreen.ShowResult` (mở hộp, đặt hộp **dưới** lớp
+HUD vì `sqdn` vẽ bằng `sql` trước `Stage.draw`, đổi nút lệnh HUD thành "Đóng"); màn khác thì chỉ `ResultDialogView.Open`, không có nút đóng.
 
 ### Dữ liệu của hộp
 
@@ -267,6 +268,101 @@ Màn 1068 × 500, `sqey.J.b()` = 22, `sqey.I.b()` = 20, `info/icon_exp` cao 20 �
 | Dòng thưởng | `i-star` ở `(X + 17, Y + 241)`, `"+V"` ở `(X + 29, Y + 224)` |
 | Lấp lánh | `ah`, `ag`, `ai` |
 
+### Vị trí từng phần
+
+Ví dụ trên màn 1068 × 500 (hộp ở `X = 413`, `Y = 115`, cao 269), y xuống từ mép trên. Cột "Địa chỉ" là lệnh vẽ của từng phần trong
+`sqdn.b(sql)` (0xa7bc20) hay `sqag`; remake: `ResultLayout`, `ResultDialogView`, `HudActionButton`.
+
+| Phần | Công thức | Địa chỉ | Ví dụ |
+|---|---|---|---|
+| Khung `panel_plain` lề 20 | `(X − 15, Y, 242 + 30, H)` | 0xa7cc20 | (398, 115, 272, 269) |
+| Dấu 9213/9214 | neo 40 ở `(X + 242 − 5, Y + H − 5)` | sau khung | (650, 379) |
+| "Cấp: N" `sqey.J` đen | trái `(X + 8, Y + 7)` | 0xa81030 | (421, 122) |
+| Rãnh HP / EXP / thanh 3 | `(X + 30, Y + 34 / 60 / 86)`, 202 × 22 | 0xa82618 (HP) | (443, 149 / 175 / 201) |
+| Thanh HP / EXP / 3 | `(X + 30, rãnh + 1)`, `w × 20` | 0xa84114 (HP), `sdiv` 0xa830a8 / 0xa8ed34 | (443, 150 / 176 / 202) |
+| Chữ thanh `sqey.t` | giữa `X + 131`, trên `rãnh + 1` | | (544, 150 / 176 / 202) |
+| Biểu tượng tim / sao / đậu | neo 33 ở `(X + 17, đáy rãnh)` | | (430, 171 / 197 / 223) |
+| Vạch 26 đoạn | `(X + 3, Y + 116)`, dài 236 | `sqds.a` | (416, 231) |
+| "Điểm Thu Thập" | `(X + 8, Y + 122)` | | (421, 237) |
+| Dòng đậu: hình / số `U` | hình đáy `(X + 17, Y + 164)`; số `(X + 29, Y + 147)` | số 0xa960cc… (`d(int)`) | (430, 279) / (442, 262) |
+| Dòng EXP: hình / số `T` | `(X + 17, Y + 189)`; `(X + 29, Y + 172)` | | (430, 304) / (442, 287) |
+| "Thưởng" / "Điểm Phạt" | `(X + 8, Y + 199)` | | (421, 314) |
+| Dòng thưởng: hình / số `V` | `(X + 17, Y + 241)`; `(X + 29, Y + 224)` | | (430, 356) / (442, 339) |
+| Nút "Đóng" (HUD) | `x = (int)((W − 140)·0,5)`, đáy cách 20 (y lên), 140 × 42; dọc `272 + R` khi `Q` | `sqag.layout` 0x36a3158, vẽ 0x36aa72c | (464, 438) |
+| Chữ "Đóng" chelthm16 trắng | giữa `x + 70`; bấm thì thấp 2 | `sqa.a(Batch,…)` 0x27e5ccc | giữa 534; bấm +2 |
+
+Kiểm mock 02/12 (`captures/evidence-battle-end/mock-reward/`, 2307 × 1080 = 2,16 điểm ảnh mỗi đơn vị): mép trái nút ở 1002 (464 × 2,16),
+chữ giữa ở 1151,5 (giữa nút 1153), chữ bấm thấp 4 điểm ảnh (2 đơn vị).
+
+### Số của ba dòng (`com.mh.sqdn.d`)
+
+`sqdn.d(int)` (0xa9ee34), gọi cho `T`, `U`, `V` ở 0xa960cc, 0xa9841c, 0xa9bfec (`sqey.I` đen):
+
+- `n ≥ 1` (`cmp w21, 1; b.lt` 0xa9eecc): `"+" + n` (0xa9f458, 0xa9f628, 0xa9f7a0);
+- `n == 0`: hằng `cs[25]` = `20 20 20 30` = **ba dấu cách rồi `0`** (0xa9f190);
+- `n < 0` (`tbnz w21, #31` 0xa9f168): `String.valueOf(n)` = `"-N"` (0xa9f2c0).
+
+Ba số đếm lùi về 0 nên mọi dòng kết thúc ở `"   0"`. Remake: `ResultText.Row` (`BattleResultSpec.Text.Zero`), số theo `CultureInfo.InvariantCulture`.
+
+### Nút lệnh của HUD (`com.g.t.sqag`)
+
+- **Chủ nút.** `com.g.t.sqag` là thanh điều khiển cảm ứng của bản đồ (phím ảo, nhảy, chém, đổi mục tiêu); trường `a` là nút lệnh
+  `new com.g.c.sqa("Chọn", sqey.r)` (hàm dựng Java). `sqag.a(sqd)` (0x36b1fc4) đặt `b = lệnh != null && lệnh != com.f.sqa.o` rồi, nếu lệnh là
+  `sqmf`, đổi chữ nút. `draw` (0x36aa72c) chỉ vẽ nút khi `b`. Lệnh riêng của bản đồ `sqir.a` = `com.f.sqa.o` (hàm dựng `sqir`), nên bình
+  thường nút **ẩn**.
+- **Ảnh.** `com.d.sqk.ab` = NinePatch(`ui/btn_blue.png`, 14, 14, 14, 14), bấm `com.d.sqk.ac` = `ui/btn_blue_pressed.png` (0x24289ac,
+  0x242918c); `sqa.a(Batch, x, y, bấm)` (0x27e5ccc) vẽ `bấm ? ac : ab` ở `(x, y, rect.w, rect.h)`. Rect vẽ là `max(140, chữ + 30) × 42` của
+  hàm dựng với "Chọn"; `a(String)` không tính lại, nên "Đóng" vẫn 140 × 42.
+- **Ô bấm.** `sqag.layout` (0x36a2698): `c = ((W − 140)·0,5, Q ? 272 + R : 20, 140, 42)` (y lên); `draw` cắt `(int)(c.x + getX)`, `(int)(c.y +
+  getY)`, `sqag` đặt ở (0, 0). Remake `HudActionButton.At`.
+- **`Q`, `R`.** Ghi trong `sqag.a(FFZ)` (0x36a468c): `Q` = đối số thứ ba, `R = sqag.a(F)(H)` (0x36a1db8) = `max(0, round(H·60/889) − 60)`
+  (`fmul`/`fdiv` 0x36a1f3c–0x36a1f44, `sub w4, w21, 0x3c` 0x36a2040, 60 = `sqag.m`, 889 = `sqag.n`). `sqag.a(FFZ)` chỉ được gọi từ
+  `sqlf.a(IIZ)` (0x112dc4c, giả lập), mà `sqai.show` (0x7b1f30, giả lập) gọi với `com.tlgdx.twelvelord.sqo.g`; `sqo.a(ZII)` (0x25b5e28) ghi
+  `g` = đối số đầu, lấy từ `OrientationPolicy.b()` (`sqo.e` 0x25b5374) = chế độ **dọc**. Màn ngang (điện thoại): `Q` sai, `R` = 0, đáy cách 20.
+  Remake: `Q` = `HudPrefs.Orientation == MapViewSpec.PortraitOrientation`, `R` = `HudActionButton.PortraitLift` (phép tính float như binary).
+- **Chữ.** `sqey.r` = chelthm16, `setColor(WHITE)`, rồi `sqd.a(sqb.p)` (#0b1b59); như các nút `com.g.c.sqa` khác (Vào game/Thoát,
+  [bảng màu](ui-colors.md)) không có viền thấy được. Giữa `x + w/2`, đỉnh chữ `y + h/2 + sqd.b()/2` (y lên), bấm thì thấp 2 (giả lập 230 so
+  với 228). Remake: chữ `Art.heading` 16 trắng, `MiddleCenter`, bấm dịch xuống `PressDrop` = 2.
+- **Bấm.** `com.g.t.sqap.touchDown` (0x369ae50) trong ô `c` khi `b` thì `button.a(true)`; `touchUp` (0x369e2d4) `button.a(false)` và **chỉ khi
+  còn trong ô** gọi `sqag.b()` (0x36b33c8) = `x.d(−1, y.a())`. Remake: `HudActionPress` (nhấn đổi ảnh và hạ chữ, nhả trong ô mới bắn).
+- Remake: `HudActionButton` thuộc `HudControls` (lớp HUD, không thuộc hộp), `WorldHud.SetAction` / `ClearAction`; hằng
+  `HudControlsSpec.Action`. Remake chưa có lệnh riêng nào của bản đồ cho nút này ("Vào", "Nói Chuyện", "Nhặt" của `sqir`), nên trả nút là ẩn.
+
+### Đóng hộp (`com.mh.sqlf.d`, 113)
+
+`sqlf.D()` (0x1139a14) chỉ chạy khi `sqlf.l`, `sqdn.m`, `sqdn.n` khác null; nhánh HUD chỉ khi `sqlf.m.p instanceof sqir`: `sqir.s = true`,
+`new sqmf("Đóng", 113)` (0x113b928, mã `mov w10, 0x71` 0x113b82c), `t.a(sqd)` (0x113bfb0), `t.a(sqlf, sqd)` (0x113c324), rồi dựng và hiện hộp
+(`C.a(sqfg)` 0x113bd20). Bấm nút → `sqlf.d(−1, 113)` (0x113f2d4, `cmp` 0x113f3f8), theo thứ tự (giả lập hai bên, `d113.log`):
+
+1. `((sqir) m.p).s = false`. Không tìm được chỗ đọc `s` (trace `sqir` không ra tên trường); remake: `WorldScreen._result != null`.
+2. `t.a(sqir.a)`, `t.a(sqlf, sqir.a)`: trả lệnh và bộ nghe của bản đồ (`sqa.o` → nút ẩn). Remake `WorldHud.ClearAction`.
+3. `C.e(−241219)` (0x114534c → `sqaf.e` 0x76e964): hộp đang trên cùng thì `a_(false)`, không thì gỡ khỏi ngăn. Remake `ResultDialogView.Close`.
+4. `sqlf.v()` (0x1150828, giả lập): ghi log "[QUEST] Check complete quests", **`sqcf.b()` rồi `sqfr.d()`** (xoá cờ phím, hai đệm và bảng phím
+   của nhân vật), rồi hỏi `sqmo.a()` (nhiệm vụ xong → "[QUEST] Has completed quest …", có thể mở hộp và đặt `B`), `sqmo.b()` (→ `h(mã)`),
+   `sqmo.c()`. Remake: `PlatformBody.ReleaseKeys` (= `ClearKeys` + `ClearKeyTable`, như đường ra khỏi thang); phần nhiệm vụ còn mở.
+5. `if (!B)`: `sqlf.E()` (0x1160f60, giả lập): `sqin.n` (danh sách món nhận) có phần tử thì mở `com.mh.s.sqb("Bạn nhận được: ", sqin.n)` với nút
+   `sqmf("Đóng", 120)`; rồi `sqcc.M != sqdn.i` (cấp đổi) thì `sqnh.B()` (0x164231c) xếp **`c2s/31` không thân** (0x1642628) và `sqdn.i = M`
+   (0x11472d0). Remake: chưa có (xem Còn mở).
+6. `sqir.x()` (0xf5d810, giả lập): `P` sai thì về ngay; `P` đúng thì duyệt `sqjl.h` và ép kiểu từng `sqhj`, không ghi trường, không gọi hàm:
+   **không có tác dụng thấy được**. Remake: không cần.
+7. `sqdn.i()` (0xaac4c4): `m = n = null`. Remake: dữ liệu đi theo `ResultDialogView`, huỷ cùng hộp.
+
+Remake: `WorldScreen.CloseResult` (2 → 3 → 4). Hộp đóng bằng đường khác (`ResultDialogView.CloseShown` khi rời màn, vào trận mới, hết phiên)
+thì `ResultDialogView.Closed` cũng trả nút HUD (không để nút "Đóng" mồ côi) nhưng không xoá phím.
+
+### Khi mức tối đa bằng 0
+
+- **HP max = 0** (`sqcc.s`, 32 bit): `cbz w8` 0xa830a4 ném `ArithmeticException` ở bề rộng thanh HP; khung, dấu, "Cấp", rãnh HP đã vẽ.
+- **Thanh 3 max = 0** (`sqcc.O`): ném ở 0xa8ed40 trước thanh 3; mọi thứ trước đó (tới biểu tượng đậu) đã vẽ.
+- **Thanh 3 max < 0**: không chặn: bề rộng âm đi vào `sql.b` (0xa90538) → `sql.a(Texture, 0, 0, w, 20)` rồi `SpriteBatch.draw(vùng, …, w, 20, …)`
+  với `w` âm (giả lập `sql.b55` 0x258d61c), và chữ `ab/O` vẫn vẽ (0xa926c8).
+- `b(long)` (0xaa9200) **không** quấn khi `O < 1`: `cmp w8, 1; b.lt` ở 0xaa9660 (giả lập lại 02/12: `O` = 0, −5 với `v` = 0, 50, −3 không quấn,
+  không lấp lánh; `O` = 1, `v` = 1 quấn). REA mù đúng, báo cáo Claude (quấn khi `J ≥ O` không chặn) sai.
+
+Remake (chọn): không chép lỗi, chép **hình thấy được**: `ResultDialogModel.HpStops` / `PointsStops` (so `(int)max == 0` như `cbz w8`), và
+`ResultDialogView.Cut` ẩn mọi phần vẽ sau chỗ ném (theo thứ tự con của hộp = thứ tự vẽ). Hộp vẫn tick và nút HUD vẫn đóng được. `O < 0`: chữ
+`ab/O` hiện; dải âm bên trái thanh không vẽ (còn mở).
+
 ### Lấp lánh (`com.mh.sqdd`)
 
 Ảnh `crystal_blue` 3 ô 15 × 15, 8 hạt neo giữa. Trạng thái: ô `c`, bán kính `e` (đầu 1), `f` (đang thu), `g` (dừng), `h` = 3 lần lặp, `i`.
@@ -286,7 +382,15 @@ Còn mở (hộp kết quả):
 - Vạch: đoạn ngược chiều (x2 < x1) theo luật GL_LINES có thể lệch 1 điểm ảnh màn so với `min(x)`; remake đặt từ `min(x)`, chưa đo.
 - Gói `won` của `a48` đọc từ ô `[x29 − 0x50]` dùng chung nhiều chỗ trong `w69` (giả lập `w69` chưa chạy tới `a48`); nghĩa `o = (won == 1)` đã chứng minh trong `a48`.
 - Nhịp: `sqdn.h()` chạy trong `sqla.l` của đồng hồ chung `sqes.a` 0xbdbbe0 (bước 0,04 s, dt kẹp 0,25, tối đa 2 bước mỗi khung, phần dư giữ). Remake: `ResultDialogView` bước `GameTicker.Main.Steps` lần mỗi khung (đồng hồ chung `FrameTicks`, [checklist 01](checklist/01-map.md#sửa-sau-xác-minh-lần-4)).
-- `O = 0`: binary chia cho 0; remake vẽ thanh 3 rỗng.
+- `O < 0`: game vẽ dải rộng `|w|` về bên trái gốc thanh 3; màu dải tuỳ chế độ quấn ảnh (`setWrap` có trong `com.d.sqa.a` 0x23d3558, chưa đọc),
+  nên remake chưa vẽ dải này.
+- Lỗi chia cho 0 trong `sqdn.b`: chưa trace nơi bắt ngoại lệ (nếu không bắt thì cả khung hình sau đó, kể cả HUD, không vẽ).
+- `c2s/31` khi đổi cấp (bước 5 của [Đóng hộp](#đóng-hộp-commhsqlfd-113)): `IWorldDataSource` / `IBattleSource` không có chỗ, nghĩa gói chưa rõ.
+- `sqlf.v()` phần nhiệm vụ (`sqmo.a/b/c`, hộp "nhiệm vụ đã xong") và `sqlf.E()` hộp "Bạn nhận được: " (`sqin.n`): remake chưa có.
+- Ai đọc `sqir.s`: remake không chặn nhân vật khi hộp mở.
+- Lệnh riêng của bản đồ trên nút HUD ("Vào" 101, "Nói Chuyện" 107, "Nhặt" 110/2000 trong hàm dựng `sqir`): khi nào gắn vào `sqag`.
+- `sqte.a` với số âm (chữ `ab/O` khi `O < 0`): remake `ResultText.Group` in `-N` không nhóm.
+- Đỉnh chữ "Đóng" theo `sqd.b()` của chelthm16 (MSDF): remake căn giữa dọc, chưa so ảnh máy.
 
 ## Còn mở
 

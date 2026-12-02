@@ -3,7 +3,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::data::{near, Catalog, EquipSlot, NpcDef, TALK_RANGE};
+use crate::data::{Catalog, EquipSlot, NpcDef, TALK_RANGE};
 use crate::items;
 use crate::model::{BagItem, Character, Equipped, Player, STATS};
 use crate::quests::Outcome;
@@ -388,7 +388,7 @@ pub fn shop_near<'a>(cat: &'a Catalog, p: &Player, npc_id: u32) -> Result<&'a Np
         return Err(format!("{} không bán hàng", npc.name));
     }
     let c = &p.character;
-    if npc.map != c.map || !near(c.x, c.y, npc.x, npc.y, TALK_RANGE) {
+    if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(format!("Hãy lại gần {} để mua bán", npc.name));
     }
     Ok(npc)

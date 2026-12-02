@@ -86,7 +86,7 @@ namespace Games.Tests
             Assert.AreEqual("-5000", ResultText.Group(-5000));
             Assert.AreEqual("0,5%", ResultText.Percent(5));
             Assert.AreEqual("100,0%", ResultText.Percent(1000));
-            Assert.AreEqual("+8", ResultText.Plus(8));
+            Assert.AreEqual("+8", ResultText.Row(8));
         }
 
         [Test]

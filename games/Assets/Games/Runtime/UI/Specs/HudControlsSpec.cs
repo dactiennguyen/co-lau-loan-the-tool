@@ -43,5 +43,15 @@ namespace Games.UI.Specs
         public static readonly Rect TargetRect = new Rect(968, 336, 44, 44);
         public const string Attack = "unclassified/a04", AttackDown = "unclassified/a09";
         public static readonly Rect AttackRect = new Rect(863, 380, 100, 100);
+
+        // docs/app/battle-ui.md#nút-lệnh-của-hud-comgtsqag
+        public static class Action
+        {
+            public const int W = 140, H = 42, Bottom = 20, PortraitBottom = 272;
+            public const int PortraitPer = 60, PortraitHeight = 889, PortraitFrom = 60;
+            public const float Half = 0.5f, Round = 0.5f;
+            public const float Slice = 14, FontSize = 16, PressDrop = 2;
+            public const string Up = "ui/x1/btn_blue", Down = "ui/x1/btn_blue_pressed";
+        }
     }
 }

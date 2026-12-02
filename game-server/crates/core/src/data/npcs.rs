@@ -20,6 +20,7 @@ pub struct NpcDef {
     pub id: u32,
     pub name: String,
     pub map: u16,
+    /// Góc trên-trái ô của NPC như bản ghi `s2c/11` của game gốc (ô 32 × 32). Chỗ chân là [`NpcDef::feet`].
     pub x: u16,
     pub y: u16,
     /// Có thì NPC là cửa hàng, cũng mua lại đồ của người chơi.
@@ -33,6 +34,8 @@ pub struct PortalDef {
     pub id: u32,
     pub name: String,
     pub map: u16,
+    /// Góc trên-trái ô của cổng như bản ghi `s2c/11` (ô 32 × 32). Chỗ chân là [`PortalDef::feet`]. `to_x`, `to_y` là
+    /// chỗ chân của nhân vật sau khi qua cổng.
     pub x: u16,
     pub y: u16,
     pub to_map: u16,
@@ -41,6 +44,37 @@ pub struct PortalDef {
     /// 0 là không cần.
     #[serde(default)]
     pub min_level: u16,
+}
+
+/// Chỗ chân của một ô từ góc trên-trái: giữa đáy ô. Game gốc đặt NPC theo bản ghi `s2c/11` (góc ô, rộng = cao = 32)
+/// sao cho chân ở `(x + 16, y + 32)` (docs/app/map-entities.md). Gói Map gửi chỗ chân, client đặt hình theo chân; khoảng
+/// cách nói chuyện và qua cổng cũng đo từ chân nhân vật tới chân NPC, chân cổng.
+pub fn cell_feet(x: u16, y: u16) -> (u16, u16) {
+    (x.saturating_add(TILE / 2), y.saturating_add(TILE))
+}
+
+impl NpcDef {
+    pub fn feet(&self) -> (u16, u16) {
+        cell_feet(self.x, self.y)
+    }
+
+    /// Chỗ `(x, y)` (chân nhân vật) có trong `range` quanh chân NPC không.
+    pub fn reaches(&self, x: u16, y: u16, range: u32) -> bool {
+        let (fx, fy) = self.feet();
+        near(x, y, fx, fy, range)
+    }
+}
+
+impl PortalDef {
+    pub fn feet(&self) -> (u16, u16) {
+        cell_feet(self.x, self.y)
+    }
+
+    /// Chỗ `(x, y)` (chân nhân vật) có trong `range` quanh chân cổng không.
+    pub fn reaches(&self, x: u16, y: u16, range: u32) -> bool {
+        let (fx, fy) = self.feet();
+        near(x, y, fx, fy, range)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

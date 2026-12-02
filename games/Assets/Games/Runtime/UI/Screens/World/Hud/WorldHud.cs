@@ -159,6 +159,15 @@ namespace Games.UI.Screens
 
         internal void SetControlMode(bool fourButtons) => _controls.SetMode(fourButtons);
 
+        // docs/app/battle-ui.md#nút-lệnh-của-hud-comgtsqag
+        public void SetAction(string label, Action fire) => _controls.ActionButton.Set(label, fire);
+
+        public void ClearAction() => _controls.ActionButton.Clear();
+
+        internal HudActionButton ActionButton => _controls.ActionButton;
+
+        internal Transform Root => _root;
+
         internal void OpenSelf(int tab) => _windows.Self(tab);
 
         internal void AskLogout()

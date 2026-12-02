@@ -32,7 +32,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | E10 | Hiệu ứng lúc hết trận | không xoá | `sqmx.c(true)` xoá G `sqdc`, F `sqel`, I `sqld`, H `sqc` | Claude: `c91` 0x149c2f4, `tst w21` 0x149cd54 | **đã sửa** (nổ `sqke` con của H chưa xoá theo) |
 | E11 | Quái < 5 động tác | luôn vào Down | `sqea`/`sqed.d()`: `b(4)` khi ≥ 5 | Claude + mù: 0xb2d85c | **đã sửa** |
 | Dữ liệu | Gói hết trận | chỉ `End`, `Won` | won, w (EXP), y (tiền), x, n, n cặp; `sqdn.k = won ? w − x : 0` | Claude: `sqpv.a53` 0x18cdac4, thanh ghi đọc → ô | **đã thêm** (`BattleReward.Read`, dùng chung với hộp thưởng) |
-| E7 | Hộp thưởng `sqdn` | không có | trên bản đồ sau trận | — | có ở main (`ResultDialogView`), lấy số từ `Flow.Reward` |
+| E7 | Hộp thưởng `sqdn` | không có | trên bản đồ sau trận | — | có ở main (`ResultDialogView`), lấy số từ `Flow.Reward`; sửa theo REA hai bên ở [Hộp thưởng](#hộp-thưởng-rea-hai-bên-0212-nhánh-fix-reward) |
 | E8 | Về bản đồ | dựng lại bản đồ tại chỗ | `c2s/11`, chờ dữ liệu bản đồ | — | giữ cách remake, rời ở T+47 |
 | R1 | Hai mô hình gói hết trận | nhánh này có `BattleReward` riêng (`Exp`, `Money`, `X`, `A`, `B`) song song với `BattleReward` của hộp thưởng | một mô hình: `sqdn` đọc `k, l, m, n, o, p, q` từ `a48` | rebase 02/12 | **đã gộp** vào `BattleReward` của `BattleResult.cs` (`Bonus` = x, `Extra` = z, `From`/`To`), thêm `Read`, `Gain`; `BattleController.Reward` = `Flow.Reward` (lấy lúc T) |
 | R2 | `z` của gói | REA mù: `z = sz.c` | `z = 0` (`stur wzr` 0x18cf330); `seq` vào `sqsz.c` qua hàm dựng | giả lập lại `pv.py` seq 0/55, `w69.py` | **khớp** (`Extra` = 0) |
@@ -85,3 +85,21 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | Chữ hộp Đầu hàng | "Bạn muốn thoát khỏi trận đấu", "OK", "Hủy" (hộp "Chú ý"/"Có"/"Không" ở 0x150ff54 là mã 11111 của menu cũ) | 0x1512470, 0x28e2fd0 |
 | Trận chạy tiếp dưới hộp Đầu hàng | `sqmb.e_()` không xét hộp; remake `StepTicks` chạy tiếp | 0x1308dcc |
 | Hủy / không hoạt ảnh / chạm ngoài | `hide(null)`; `show(stage, null)`; modal | 0x28e75b0, 0x28e5c44 |
+
+## Hộp thưởng (REA hai bên 02/12, nhánh `fix-reward`)
+
+Đầu vào: `captures/evidence-battle-end/reward/report.md` (Claude), `captures/evidence-battle-end/reward-blind/out.md` (REA mù); giả lập lại
+và trace trong `captures/evidence-battle-end/fix-reward/` (`run_*.py`, `jni/`, `b_long.out`). Bảng đủ: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sau-trận-commhsqdn).
+
+| # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
+|---|---|---|---|---|---|
+| T1 | Số ba dòng | luôn `"+" + n` | `n ≥ 1` "+N", 0 "   0" (3 dấu cách), âm "-N" | Claude + mù: `sqdn.d` 0xa9ee34 | **đã sửa** (`ResultText.Row`) |
+| T2 | Nút "Đóng" | nút con của hộp, ảnh không đổi khi bấm | nút lệnh `com.g.t.sqag.a` của HUD bản đồ, đổi nhãn bởi `sqlf.D` (0x113b928, 0x113bfb0, 0x113c324); `btn_blue` / `btn_blue_pressed` lề 14, 140 × 42, `x = (int)((W − 140)·0,5)`, đáy 20 hay `272 + R` khi dọc; chữ chelthm16 trắng, bấm thấp 2; bắn khi nhả trong ô | Claude + mù; `Q`, `R` tự giải 02/12: `sqo.g` = chế độ dọc, `R = max(0, round(H·60/889) − 60)` (0x36a1db8, 0x36a2040) | **đã sửa** (`HudActionButton` trong `HudControls`, `WorldScreen.ShowResult`) |
+| T3 | Đóng hộp | chỉ huỷ hộp | `sqlf.d(−1, 113)` 0x113f2d4: `sqir.s = false`, trả nút HUD, `sqaf.e(−241219)`, `v()` (xoá phím `sqcf.b()` + `sqfr.d()`, kiểm nhiệm vụ), `!B` → `E()` + `c2s/31` khi đổi cấp, `sqir.x()`, `sqdn.i()` | Claude + mù; `v`, `E`, `sqir.x` giả lập 02/12 | **đã sửa** phần làm được (trả nút, đóng hộp, `ReleaseKeys`); `c2s/31`, nhiệm vụ, "Bạn nhận được" còn mở |
+| T4 | Thanh 3 quấn khi max ≤ 0 | không quấn (`PointsMax >= 1`) | Claude: quấn không chặn; mù: không quấn | **giả lập phân xử**: `cmp w8, 1; b.lt` 0xaa9660, `O` = 0 / −5 không quấn | **khớp** (giữ) |
+| T5 | HP max = 0, thanh 3 max = 0 | thanh rỗng, chữ vẫn hiện | `ArithmeticException` 0xa830a4 / 0xa8ed40: chỉ vẽ tới rãnh HP / biểu tượng đậu | Claude + mù | **đã sửa**: ẩn phần sau chỗ ném (`ResultDialogView.Cut`), không chép lỗi |
+| T6 | Thanh 3 max < 0 | chữ ẩn | chữ `ab/O` vẫn vẽ, bề rộng âm không kẹp | mù; `sql.b55` giả lập 02/12 | **đã sửa** chữ; dải âm còn mở (chế độ quấn ảnh) |
+
+Kiểm: EditMode 764 (757 qua, 0 lỗi, 7 bỏ qua), thêm `Tests/EditMode/RewardDialogFixTests.cs` (8 test). Mock `fix08b:win:60`,
+`fix08b:win:60:pressed`, `fix08b:lose:10`, `fix08b:up:40` trong `captures/evidence-battle-end/mock-reward/`.
+

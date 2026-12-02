@@ -61,6 +61,13 @@ namespace Games.Core.World
 
         public void PressJump() => KeyDown(AttackSpec.Key.Up);
 
+        // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113
+        public void ReleaseKeys()
+        {
+            ClearKeys();
+            ClearKeyTable();
+        }
+
         void ClearKeys()
         {
             Array.Clear(_keys, 0, _keys.Length);

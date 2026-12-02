@@ -9,7 +9,7 @@ mod config;
 
 pub use config::*;
 
-use crate::data::{near, Catalog, MobDef, TALK_RANGE};
+use crate::data::{Catalog, MobDef, TALK_RANGE};
 use crate::model::{DailyQuest, Player};
 
 /// `c2s` DailyAction.
@@ -67,7 +67,7 @@ fn at_npc(cat: &Catalog, p: &Player, npc_id: u32) -> Result<(), String> {
             npc.name
         ));
     }
-    if !near(c.x, c.y, npc.x, npc.y, TALK_RANGE) {
+    if !npc.reaches(c.x, c.y, TALK_RANGE) {
         return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
     }
     Ok(())

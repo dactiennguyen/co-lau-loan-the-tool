@@ -194,7 +194,8 @@ namespace Games.UI.Screens
             if (!ResultRules.Shows(kind, reward) || App == null || App.Screens == null) return;
             UiScreen now = App.Screens.Current;
             if (now == null || now == this) return;
-            ResultDialogView.Open(now.Root, reward);
+            if (now is WorldScreen world) world.ShowResult(reward);
+            else ResultDialogView.Open(now.Root, reward);
         }
 
         internal void ShowSkills() => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);

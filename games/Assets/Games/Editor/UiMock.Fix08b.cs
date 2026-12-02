@@ -32,8 +32,10 @@ namespace Games.EditorTools
                     OfflineReward.BeforeExp = OfflineRewardSpec.Exp;
                     (int w, int h) = Games.UI.StageSize.Of(Size().x, Size().y);
                     var view = new ResultDialogView(screen.Root, reward, w, h, false);
+                    screen.AttachResult(view);
                     AfterShot.Add(view.Close);
                     view.Step(arg);
+                    if (parts.Length > 3 && parts[3] == "pressed") screen.Hud.ActionButton.Press(true);
                     return true;
                 }
                 case "pet":

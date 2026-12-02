@@ -20,12 +20,15 @@ pub(crate) fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u
         .u16(c.x)
         .u16(c.y)
         .u16(npcs.len() as u16);
+    // Chỗ chân, không phải góc ô của world.toml: client đặt hình NPC, cổng theo chân như game gốc.
     for n in npcs {
-        w = w.u32(n.id).str(&n.name).u16(n.x).u16(n.y);
+        let (x, y) = n.feet();
+        w = w.u32(n.id).str(&n.name).u16(x).u16(y);
     }
     w = w.u16(portals.len() as u16);
     for p in portals {
-        w = w.u32(p.id).str(&p.name).u16(p.x).u16(p.y);
+        let (x, y) = p.feet();
+        w = w.u32(p.id).str(&p.name).u16(x).u16(y);
     }
     match layouts.get(c.map) {
         Some(layout) => write_layout(w.u8(1), layout).into_bytes(),

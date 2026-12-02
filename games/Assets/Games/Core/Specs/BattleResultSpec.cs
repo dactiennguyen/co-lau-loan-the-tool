@@ -48,16 +48,17 @@ namespace Games.Core.Specs
             public static readonly int[] Sin = { -16384, -11585, 0, 11585, 16384, 11585, 0, -11585 };
         }
 
+        // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113
         public static class Close
         {
-            public const int W = 140, H = 42, Bottom = 20, Slice = 14, FontSize = 16;
+            public const int Command = 113;
             public const string Label = "Đóng";
         }
 
         public static class Text
         {
             public const string Level = "Cấp: ", Collected = "Điểm Thu Thập", Reward = "Thưởng", Penalty = "Điểm Phạt";
-            public const string Plus = "+", Slash = "/", Group = ".", Decimal = ",", Percent = "%";
+            public const string Plus = "+", Zero = "   0", Slash = "/", Group = ".", Decimal = ",", Percent = "%";
             public const int GroupSize = 3, GroupFrom = 1000;
             public const int TitleSize = 18, BodySize = 16, BarSize = 14, BarOutline = 1;
         }
@@ -67,7 +68,6 @@ namespace Games.Core.Specs
             public const string Frame = "panel_plain", Spark = "crystal_blue", Win = "text_win", Lose = "text_lose";
             public const string Trough = "ui/x1/hud_bar_trough", Hp = "ui/x1/hud_bar_hp", Exp = "ui/x1/hud_bar_exp", Points = "ui/x1/hud_bar_gold";
             public const string HpIcon = "unclassified/i-heart", ExpIcon = "unclassified/i-star", PointsIcon = "unclassified/i-bean";
-            public const string Button = "ui/x1/btn_blue";
         }
     }
 }
