@@ -20,7 +20,7 @@ fn codes_are_matched_without_case_or_outer_spaces() {
 fn a_code_becomes_a_locked_gift_mail_with_a_key_per_code() {
     let cat = Catalog::sample();
     let g = find(&cat, "TANTHU").unwrap();
-    let m = redeem(&cat, g, 1, day(29)).unwrap();
+    let m = redeem(&cat, g, 7, 1, day(29)).unwrap();
     assert_eq!(
         (m.title.as_str(), m.sender.as_str()),
         ("Quà Tân Thủ", crate::mail::SYSTEM)
@@ -39,13 +39,70 @@ fn expired_and_low_level_codes_are_refused() {
     let cat = Catalog::sample();
     let old = find(&cat, "HETHAN").unwrap();
     assert!(
-        redeem(&cat, old, 1, day(28)).is_ok(),
+        redeem(&cat, old, 7, 1, day(28)).is_ok(),
         "ngày cuối vẫn dùng được"
     );
-    assert_eq!(redeem(&cat, old, 1, day(29)).unwrap_err(), EXPIRED);
+    assert_eq!(redeem(&cat, old, 7, 1, day(29)).unwrap_err(), EXPIRED);
     let lv = find(&cat, "CAP10").unwrap();
-    assert_eq!(redeem(&cat, lv, 9, day(29)).unwrap_err(), LOW_LEVEL);
-    assert!(redeem(&cat, lv, 10, day(29)).is_ok());
+    assert_eq!(redeem(&cat, lv, 7, 9, day(29)).unwrap_err(), LOW_LEVEL);
+    assert!(redeem(&cat, lv, 7, 10, day(29)).is_ok());
+}
+
+#[test]
+fn start_date_and_named_characters_are_checked() {
+    let cat = Catalog::sample();
+    let mut g = find(&cat, "TANTHU").unwrap().clone();
+    g.from = Some("2026-11-29".into());
+    assert_eq!(redeem(&cat, &g, 7, 1, day(28)).unwrap_err(), NOT_YET);
+    assert!(
+        redeem(&cat, &g, 7, 1, day(29)).is_ok(),
+        "ngày đầu dùng được"
+    );
+    g.characters = vec![3, 9];
+    assert_eq!(redeem(&cat, &g, 7, 1, day(29)).unwrap_err(), NOT_YOURS);
+    assert!(redeem(&cat, &g, 9, 1, day(29)).is_ok());
+}
+
+#[test]
+fn template_problems_cover_dates_and_characters() {
+    let cat = Catalog::sample();
+    let mut g = find(&cat, "TANTHU").unwrap().clone();
+    let mut out = Vec::new();
+    gift_problems(&cat, "x", &g, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+    g.from = Some("2026-12-31".into());
+    g.until = Some("2026-12-01".into());
+    g.characters = vec![0];
+    gift_problems(&cat, "x", &g, &mut out);
+    assert_eq!(
+        out,
+        [
+            "x: from phải trước hay bằng until",
+            "x: mã nhân vật phải lớn hơn 0"
+        ]
+    );
+}
+
+#[test]
+fn batch_codes_use_the_prefix_and_an_unambiguous_alphabet() {
+    let mut rng = crate::rng::Rng::new(1);
+    let a = random_code("TET-", 10, &mut rng);
+    let b = random_code("TET-", 10, &mut rng);
+    assert_eq!(a.len(), 14);
+    assert!(a.starts_with("TET-") && a[4..].bytes().all(|c| ALPHABET.contains(&c)));
+    assert_ne!(a, b);
+    assert!(!a[4..].contains(['0', 'O', '1', 'I', 'L']));
+    assert_eq!(batch_shape_problem("TET-", 10), None);
+    assert!(batch_shape_problem("tet", 10).is_some());
+    assert!(batch_shape_problem("", 5).is_some());
+    assert_eq!(
+        batch_shape_problem("ABCDEFGHIJKL", 20),
+        None,
+        "vừa 32 ký tự"
+    );
+    assert!(batch_shape_problem("ABCDEFGHIJKLM", 6).is_some());
+    assert_eq!(batch_key(4, true, "TET-X"), "gift-batch:4");
+    assert_eq!(batch_key(4, false, "TET-X"), "gift-batch:4:TET-X");
 }
 
 #[test]

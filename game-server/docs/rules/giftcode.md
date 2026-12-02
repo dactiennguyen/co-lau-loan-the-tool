@@ -1,10 +1,16 @@
 # Mã quà tặng
 
-Luật thuần ở `crates/core/src/giftcode/`; gói ở `crates/server/src/handlers/giftcode.rs`. Mã khai trong
-`data/world.toml` (`[[gift_code]]`; thêm, sửa, bỏ lúc chạy ở màn Mã quà tặng của trang quản trị, mục cấu hình `gift_codes`,
-[admin.md](admin.md#dữ-liệu-thế-giới)), quà gửi vào [hòm thư](mail.md). Không có bảng riêng cho mã quà: mỗi thư quà có khoá
-chống trùng `gift:<MÃ>` theo nhân vật (cột `mails.dedup_key`, lưu mãi trong bảng `mail_keys`), nên mỗi nhân vật nhận mỗi mã
-đúng một lần, kể cả khi hai lần nhập chạy cùng lúc hay đã nhận quà rồi xoá thư.
+Luật thuần ở `crates/core/src/giftcode/`; gói ở `crates/server/src/handlers/giftcode.rs`; lưu trữ ở
+`crates/storage/src/gift.rs`. Có hai loại mã, quà đều gửi vào [hòm thư](mail.md):
+
+- **Mã dùng chung** khai trong `data/world.toml` (`[[gift_code]]`; thêm, sửa, bỏ lúc chạy ở màn Mã quà tặng của trang quản
+  trị, mục cấu hình `gift_codes`, [admin.md](admin.md#dữ-liệu-thế-giới)): một mã cho nhiều người.
+- **[Lô mã](#lô-mã)** dùng một lần, trong database (migration 0028): tạo hàng loạt mã ngẫu nhiên cùng một phần quà.
+
+Mỗi thư quà có khoá chống trùng theo nhân vật (cột `mails.dedup_key`, lưu mãi trong bảng `mail_keys`): `gift:<MÃ>` với mã
+dùng chung, `gift-batch:<lô>` hay `gift-batch:<lô>:<MÃ>` với lô. Nên mỗi nhân vật nhận mỗi mã đúng một lần, kể cả khi hai
+lần nhập chạy cùng lúc hay đã nhận quà rồi xoá thư. Mỗi tài khoản chỉ có một nhân vật, nên "mỗi nhân vật một lần" cũng là
+"mỗi tài khoản một lần".
 
 Mẫu là game gốc, phiên G1 ([14-npc](../../../docs/app/events/14-npc.md#mã-quà-tặng)): `c2s/1223 str mã` →
 `s2c/1223 u8 ok; str lời`, lỗi thì thêm `s2c/1256` cùng lời. Giao thức (c2s 123 GiftCode, s2c 123 GiftCodeResult)
@@ -22,11 +28,15 @@ xu_khoa = 5000
 luong = 0
 items = [[1, 3]]            # [mã vật phẩm, số lượng]; món quà luôn khoá
 until = "2026-12-31"        # ngày cuối còn dùng (giờ Việt Nam, tính cả ngày đó); bỏ trống là không hết hạn
+from = "2026-12-01"         # ngày đầu dùng được; bỏ trống là dùng được ngay (project)
 min_level = 0               # cấp tối thiểu (project)
+max_uses = 100              # tổng số lượt của cả server, ai nhập trước được trước; 0 hay bỏ trống là không giới hạn (project)
+characters = [12, 15]       # chỉ các nhân vật này dùng được; bỏ trống là mọi người (project)
 ```
 
-Kiểm lúc khởi động: mã trùng, mã có chữ thường hay dấu cách, quá 32 ký tự, thiếu tiêu đề, ngày sai, vật phẩm không có,
-số lượng 0, quá 20 món, tiền quá `XU_MAX`, mã không có quà. `data/world.toml` hiện chưa có mã nào (nội dung do chủ
+Kiểm lúc khởi động: mã trùng, mã có chữ thường hay dấu cách, quá 32 ký tự, thiếu tiêu đề, ngày sai, `from` sau `until`,
+quá 200 nhân vật hay mã nhân vật ≤ 0, vật phẩm không có, số lượng 0, quá 20 món, tiền quá `XU_MAX`, mã không có quà.
+Không kiểm nhân vật trong `characters` có thật không. `data/world.toml` hiện chưa có mã nào (nội dung do chủ
 project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
 
 ## Luật
@@ -39,14 +49,30 @@ project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
 | Đã dùng | "Nhân vật này đã dùng mã rồi". Tính theo nhân vật | [Đo G1] |
 | Mã không có (hay dài hơn 32 ký tự) | "Mã không tồn tại" | [Đo G1] |
 | Hết hạn | "Mã đã hết hạn" | hạn dùng: Cẩm nang; câu: project |
+| Chưa tới ngày (`from`) | "Mã chưa đến ngày dùng" | project |
+| Không có trong `characters` | "Mã không dành cho nhân vật này" | project |
 | Chưa đủ cấp | "Chưa đủ cấp để dùng mã này" | project |
+| Đủ `max_uses` | "Mã đã hết lượt dùng". Đếm số nhân vật có khoá `gift:<MÃ>` (cả người đã nhận trước khi đặt giới hạn) | project |
+| Thứ tự kiểm | Hết hạn, chưa tới ngày, không dành cho mình, chưa đủ cấp (luật thuần); rồi trong database: đã dùng, hết lượt, mã của lô đã có người dùng | project |
 | Sai liền | 10 lần "Mã không tồn tại" liền thì chặn 5 phút: mọi mã (kể cả mã thật) nhận "Bạn nhập mã quá nhanh, vui lòng thử lại sau". Thử lúc bị chặn không kéo dài thời gian chặn | [Đo G1] |
 | Đếm "liền" | Theo một lần đăng nhập (một kết nối). Một mã có thật (dùng được, đã dùng, hết hạn, chưa đủ cấp) đưa số đếm về 0 | theo lần đăng nhập [Đo G1]; về 0: project (G1 chưa phân biệt) |
 | Khoảng tối thiểu | Hai lần nhập cách nhau dưới 3 giây: "Bạn nhập mã quá nhanh, vui lòng thử lại sau" | game gốc chặn ở 1,5 s, cho qua ở 8 s [Đo 1 lần]; 3 s là project |
 | Lỗi | GiftCodeResult với `ok` 0, rồi Notice cùng lời | [Đo G1] |
 | Trong trận | Dùng được | project |
 
-## Chưa có
+## Lô mã
 
-Mã tính theo tài khoản (Cẩm nang: "có mã tính theo tài khoản"), giới hạn tổng số lượt của một mã, thêm và sửa mã từ
-trang quản trị không cần khởi động lại.
+Tạo ở màn Mã quà tặng, tab Lô mã dùng một lần ([admin.md](admin.md#lô-mã-quà-tặng)). Một lô có tên, phần quà như một mã
+dùng chung (tiêu đề, nội dung, tiền, vật phẩm, `from`, `until`, `min_level`, `characters`; không có `max_uses`) và tới
+10.000 mã.
+
+- **Mã**: tiền tố (0–12 ký tự `A–Z 0–9 -`) rồi 6–20 chữ ngẫu nhiên (mặc định 10) của `ABCDEFGHJKMNPQRSTUVWXYZ23456789`
+  (bỏ 0, O, 1, I, L cho khỏi nhầm), tối đa 32 ký tự như ô nhập của client. Không trùng mã nào đã có (mã của lô khác, mã
+  dùng chung lúc tạo); trùng thì sinh lại. Mã dùng chung thêm sau mà trùng mã của lô thì mã dùng chung thắng.
+- **Mỗi mã một lần cả server**: dùng rồi thì người khác nhận "Mã đã được sử dụng" (project). Nhân vật dùng mã bị xoá thì
+  mã vẫn là đã dùng.
+- **Mỗi nhân vật một mã của lô** (`per_character`, mặc định có): khoá thư `gift-batch:<lô>`, nên nhập mã thứ hai của cùng lô
+  là "Nhân vật này đã dùng mã rồi". Bỏ chọn thì khoá là `gift-batch:<lô>:<MÃ>`, một người dùng được nhiều mã của lô.
+- **Ngừng lô**: mã chưa dùng nhận "Mã đã ngừng sử dụng" (project); mở lại được. Không xoá lô hay mã.
+- **Tìm mã**: server tìm trong mã dùng chung trước, không có mới hỏi database. Mã không có ở cả hai là "Mã không tồn tại"
+  và tính một lần sai như trên; mã của lô (kể cả đã dùng, đã ngừng) đưa số lần sai về 0.

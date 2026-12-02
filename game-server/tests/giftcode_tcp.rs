@@ -1,5 +1,6 @@
 //! Mã quà tặng qua TCP, trên bộ nhớ và PostgreSQL (`docs/rules/giftcode.md`): quà vào hòm thư, mỗi nhân vật một
-//! lần, chữ thường và dấu cách được bỏ qua, mã sai, nhập quá nhanh, hết hạn, chưa đủ cấp.
+//! lần, chữ thường và dấu cách được bỏ qua, mã sai, nhập quá nhanh, hết hạn, chưa đủ cấp, chưa tới ngày, không dành
+//! cho mình, hết lượt, lô mã dùng một lần.
 
 mod common;
 
@@ -10,7 +11,7 @@ use game_core::data::Catalog;
 use game_core::giftcode as gc;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, giftcode as gcc};
-use game_storage::{AdminStore, MemoryStore, PgStore, Store};
+use game_storage::{AdminStore, GiftBatch, MemoryStore, PgStore, Store};
 
 async fn redeem(
     c: &mut (
@@ -69,6 +70,14 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
     let got = redeem(&mut a, "   ").await;
     assert_eq!(said(&got), (false, gc::EMPTY.into()));
 
+    tokio::time::sleep(gc::GAP).await;
+    let got = redeem(&mut a, "SAPTOI").await;
+    assert_eq!(said(&got), (false, gc::NOT_YET.into()));
+
+    tokio::time::sleep(gc::GAP).await;
+    let got = redeem(&mut a, "RIENG").await;
+    assert_eq!(said(&got), (false, gc::NOT_YOURS.into()));
+
     // Chỉ một thư quà trong hòm thư.
     let got = exchange(&mut a.0, &mut a.1, c2s::MAIL_LIST, &[]).await;
     let list = client::mail_list(find(&got, s2c::MAIL_LIST)).unwrap();
@@ -86,11 +95,99 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
     assert!(all(&got, s2c::MAIL_NEW).is_empty());
 }
 
+/// Mã một lượt và lô mã: hai người chơi cùng nhập. Lô `per_character` thì mỗi người một mã của lô.
+async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
+    let mut a = new_player(addr, &format!("luot_a_{tag}"), &format!("Lượt A {tag}")).await;
+    let mut b = new_player(addr, &format!("luot_b_{tag}"), &format!("Lượt B {tag}")).await;
+
+    // MOTLUOT: chỉ người đầu tiên (trên PostgreSQL có thể đã có người dùng từ lần chạy trước).
+    let first = said(&redeem(&mut a, "MOTLUOT").await);
+    let second = said(&redeem(&mut b, "MOTLUOT").await);
+    assert_eq!(second, (false, gc::SOLD_OUT.into()), "{first:?}");
+
+    let template = gc::find(&Catalog::sample(), "TANTHU").unwrap().clone();
+    let batch = store
+        .gift_batch_insert(GiftBatch {
+            id: 0,
+            name: format!("Lô {tag}"),
+            template: gc::GiftCode {
+                code: format!("L{}-", tag.to_uppercase()),
+                ..template
+            },
+            per_character: true,
+            disabled: false,
+            created_by: "test".into(),
+            created_at: 1,
+            total: 0,
+            used: 0,
+        })
+        .await
+        .unwrap();
+    let codes: Vec<String> = (1..=3)
+        .map(|i| format!("L{}-{i}", tag.to_uppercase()))
+        .collect();
+    let added = store
+        .gift_batch_add_codes(batch.id, codes.clone())
+        .await
+        .unwrap();
+    assert_eq!(added.len(), 3);
+    assert!(store
+        .gift_batch_add_codes(batch.id, codes.clone())
+        .await
+        .unwrap()
+        .is_empty());
+
+    tokio::time::sleep(gc::GAP).await;
+    let got = redeem(&mut a, &codes[0].to_lowercase()).await;
+    assert_eq!(said(&got), (true, gc::OK.into()));
+    let mail = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
+    assert_eq!(mail.title, "Quà Tân Thủ");
+    // Mã đã dùng; mã khác của cùng lô thì nhân vật này đã dùng lô rồi.
+    tokio::time::sleep(gc::GAP).await;
+    assert_eq!(
+        said(&redeem(&mut b, &codes[0]).await),
+        (false, gc::TAKEN.into())
+    );
+    tokio::time::sleep(gc::GAP).await;
+    assert_eq!(
+        said(&redeem(&mut a, &codes[1]).await),
+        (false, gc::USED.into())
+    );
+    tokio::time::sleep(gc::GAP).await;
+    assert_eq!(
+        said(&redeem(&mut b, &codes[1]).await),
+        (true, gc::OK.into())
+    );
+    // Ngừng lô: mã còn lại không dùng được nữa.
+    store.gift_batch_set_disabled(batch.id, true).await.unwrap();
+    let mut c = new_player(addr, &format!("luot_c_{tag}"), &format!("Lượt C {tag}")).await;
+    assert_eq!(
+        said(&redeem(&mut c, &codes[2]).await),
+        (false, gc::DISABLED.into())
+    );
+
+    let b = store.gift_batch(batch.id).await.unwrap().unwrap();
+    assert_eq!((b.total, b.used), (3, 2));
+    let (used, total) = store
+        .gift_batch_codes(batch.id, Some(true), 10, 0)
+        .await
+        .unwrap();
+    assert_eq!(total, 2);
+    assert_eq!(used[0].code, codes[0]);
+    assert_eq!(
+        used[0].used_name.as_deref(),
+        Some(format!("Lượt A {tag}").as_str())
+    );
+    let found = store.gift_batch_of_code(&codes[2]).await.unwrap().unwrap();
+    assert_eq!((found.0.id, found.1.used_at), (batch.id, None));
+}
+
 #[tokio::test]
 async fn gift_codes_over_tcp() {
     let store = Arc::new(MemoryStore::default());
-    let addr = start(store, Catalog::sample(), fixed_day, |s| s).await;
+    let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
     flow(addr, "mem").await;
+    limited(addr, store.as_ref(), "mem").await;
 }
 
 #[tokio::test]
@@ -122,6 +219,7 @@ async fn gift_codes_on_postgres() {
     let tag = format!("{}", ms % 100_000);
     let addr = start(pg, Catalog::sample(), fixed_day, |s| s).await;
     flow(addr, &tag).await;
+    limited(addr, store.as_ref(), &tag).await;
     // Trang quản trị đếm và liệt kê người đã nhận từ `mail_keys` (docs/rules/admin.md#bạn-bè-thư-bảng-xếp-hạng).
     let counts = store.mail_key_counts(&gc::mail_key("")).await.unwrap();
     let used = counts
@@ -138,8 +236,15 @@ async fn gift_codes_on_postgres() {
         holders.iter().any(|h| h.name == format!("Quà {tag}")),
         "{holders:?}"
     );
-    sqlx::query("DELETE FROM accounts WHERE username = $1")
-        .bind(format!("qua_{tag}"))
+    for user in ["qua", "luot_a", "luot_b", "luot_c"] {
+        sqlx::query("DELETE FROM accounts WHERE username = $1")
+            .bind(format!("{user}_{tag}"))
+            .execute(store.pool())
+            .await
+            .unwrap();
+    }
+    sqlx::query("DELETE FROM gift_batches WHERE name = $1")
+        .bind(format!("Lô {tag}"))
         .execute(store.pool())
         .await
         .unwrap();

@@ -850,6 +850,46 @@ export interface GiftCode {
   /** Ngày cuối còn dùng được, `yyyy-MM-dd`. */
   until?: string;
   min_level: number;
+  /** Ngày đầu dùng được, `yyyy-MM-dd`. */
+  from?: string;
+  /** Tổng số lượt của cả server; 0 hay không có là không giới hạn. */
+  max_uses?: number;
+  /** Chỉ các nhân vật này dùng được; trống là mọi người. */
+  characters?: number[];
+}
+
+/** Phần quà của một lô mã: như `GiftCode`, không có `code`, `max_uses`. */
+export type GiftTemplate = Omit<GiftCode, 'code' | 'max_uses'>
+
+/** `GET /gift-batches`: lô mã dùng một lần. */
+export interface GiftBatch {
+  id: number
+  name: string
+  prefix: string
+  /** Mỗi nhân vật chỉ một mã của lô. */
+  perCharacter: boolean
+  disabled: boolean
+  createdBy: string
+  createdAt: number
+  total: number
+  used: number
+  template: GiftTemplate
+}
+
+export interface GiftBatchCreate {
+  name: string
+  prefix: string
+  length: number
+  count: number
+  perCharacter: boolean
+  template: GiftTemplate
+}
+
+export interface GiftBatchCode {
+  code: string
+  usedBy: number | null
+  usedName: string | null
+  usedAt: number | null
 }
 
 export interface GiftUsage {

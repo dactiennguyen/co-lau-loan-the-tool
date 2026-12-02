@@ -6,7 +6,6 @@ import {
   App,
   Button,
   Card,
-  DatePicker,
   Drawer,
   Form,
   Input,
@@ -14,6 +13,7 @@ import {
   Modal,
   Space,
   Table,
+  Tabs,
   Tag,
   Typography,
   type TableColumnsType,
@@ -21,7 +21,6 @@ import {
 import { DeleteOutlined, EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { ConfigBar } from '@/components/config/ConfigBar'
-import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { OnlineTag } from '@/components/GameCells'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
@@ -30,23 +29,12 @@ import { AdminWorldService } from '@/services/adminWorld.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount } from '@/lib/format'
 import type { GiftCode } from '@/types'
+import { GiftBatchesTab } from './GiftBatchesTab'
+import { GiftFields, GiftSummary, templateErrors, today } from './GiftFields'
 
 const CODE_MAX = 32
-const MONEY_MAX = 2_000_000_000
-const today = () => dayjs().format('YYYY-MM-DD')
 
 const empty = (): GiftCode => ({ code: '', title: '', body: '', xu: 0, xu_khoa: 0, luong: 0, items: [], min_level: 0 })
-
-/** Tóm tắt quà: tiền rồi vật phẩm. */
-function GiftSummary({ g, names }: { g: GiftCode; names: Map<number, { name: string }> }) {
-  const parts = [
-    g.xu ? `${formatCount(g.xu)} Xu` : '',
-    g.xu_khoa ? `${formatCount(g.xu_khoa)} Xu khóa` : '',
-    g.luong ? `${formatCount(g.luong)} Lượng` : '',
-    ...g.items.map(([id, qty]) => `${names.get(id)?.name ?? `#${id}`} ×${qty}`),
-  ].filter(Boolean)
-  return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="danger">không có quà</Typography.Text>
-}
 
 function CodeModal({
   value,
@@ -71,21 +59,7 @@ function CodeModal({
         : taken.includes(code)
           ? 'Mã đã có'
           : ''
-  const noGift = !g.xu && !g.xu_khoa && !g.luong && g.items.length === 0
-  const bad = !!codeError || !g.title.trim() || noGift || g.items.some(([, q]) => q <= 0)
-  const money = (key: 'xu' | 'xu_khoa' | 'luong', label: string) => (
-    <Form.Item label={label} style={{ marginBottom: 0 }}>
-      <InputNumber
-        min={0}
-        max={MONEY_MAX}
-        value={g[key]}
-        onChange={(v) => setG({ ...g, [key]: Number(v ?? 0) })}
-        formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
-        parser={(v) => Number((v ?? '').replace(/\./g, ''))}
-        style={{ width: 160 }}
-      />
-    </Form.Item>
-  )
+  const bad = !!codeError || templateErrors(g).bad
   return (
     <Modal
       title={value?.index === -1 ? 'Thêm mã quà' : `Sửa mã ${value?.code.code ?? ''}`}
@@ -94,7 +68,17 @@ function CodeModal({
       okText="Đưa vào nháp"
       cancelText="Thôi"
       okButtonProps={{ disabled: bad }}
-      onOk={() => onSave({ ...g, code, title: g.title.trim(), until: g.until || undefined })}
+      onOk={() =>
+        onSave({
+          ...g,
+          code,
+          title: g.title.trim(),
+          until: g.until || undefined,
+          from: g.from || undefined,
+          max_uses: g.max_uses || undefined,
+          characters: g.characters?.length ? g.characters : undefined,
+        })
+      }
       width={680}
       destroyOnHidden
     >
@@ -110,33 +94,11 @@ function CodeModal({
               spellCheck={false}
             />
           </Form.Item>
-          <Form.Item label="Hạn dùng" help="Dùng được hết ngày này (giờ Việt Nam); trống là không hết hạn">
-            <DatePicker
-              value={g.until ? dayjs(g.until) : null}
-              onChange={(d) => setG({ ...g, until: d ? d.format('YYYY-MM-DD') : undefined })}
-              format="DD/MM/YYYY"
-              style={{ width: 160 }}
-            />
-          </Form.Item>
-          <Form.Item label="Cấp tối thiểu">
-            <InputNumber min={0} max={150} value={g.min_level} onChange={(v) => setG({ ...g, min_level: Number(v ?? 0) })} />
+          <Form.Item label="Tổng lượt" help="Cả server, ai nhập trước được trước; 0 là không giới hạn">
+            <InputNumber min={0} max={1_000_000} precision={0} value={g.max_uses ?? 0} onChange={(v) => setG({ ...g, max_uses: Number(v ?? 0) })} style={{ width: 160 }} />
           </Form.Item>
         </Space>
-        <Form.Item label="Tiêu đề thư quà" validateStatus={g.title.trim() ? undefined : 'error'} help={g.title.trim() ? undefined : 'Nhập tiêu đề'}>
-          <Input value={g.title} maxLength={100} onChange={(e) => setG({ ...g, title: e.target.value })} />
-        </Form.Item>
-        <Form.Item label="Nội dung thư">
-          <Input.TextArea value={g.body} maxLength={1000} rows={2} onChange={(e) => setG({ ...g, body: e.target.value })} />
-        </Form.Item>
-        <Space wrap style={{ marginBottom: 16 }}>
-          {money('xu', 'Xu')}
-          {money('xu_khoa', 'Xu khóa')}
-          {money('luong', 'Lượng')}
-        </Space>
-        <Form.Item label="Vật phẩm (luôn khoá, tối đa 20)" style={{ marginBottom: 8 }}>
-          <ItemQtyList value={g.items} onChange={(items) => setG({ ...g, items })} />
-        </Form.Item>
-        {noGift && <Alert type="error" showIcon title="Mã phải có ít nhất một món quà (tiền hay vật phẩm)" />}
+        <GiftFields g={g} setG={setG} />
       </Form>
     </Modal>
   )
@@ -169,7 +131,7 @@ function RedeemersDrawer({ code, onClose }: { code: string | null; onClose: () =
   )
 }
 
-export function GiftCodesPage() {
+function SharedCodesTab() {
   const { modal } = App.useApp()
   const cfg = useConfigDraft<GiftCode[]>('gift_codes')
   useLeaveGuard(cfg.dirty)
@@ -217,13 +179,28 @@ export function GiftCodesPage() {
     },
     { title: 'Cấp từ', dataIndex: 'min_level', width: 80, align: 'right', render: (v: number) => v || '—' },
     {
+      title: 'Giới hạn',
+      key: 'limits',
+      render: (_, g) => (
+        <Space size={4} wrap>
+          {g.from && g.from > today() && <Tag color="blue">từ {dayjs(g.from).format('DD/MM/YYYY')}</Tag>}
+          {g.characters?.length ? <Tag color="purple">{g.characters.length} nhân vật</Tag> : null}
+          {!g.from && !g.characters?.length && !g.max_uses && <Typography.Text type="secondary">—</Typography.Text>}
+          {g.max_uses ? (
+            <Tag color={(used.get(g.code) ?? 0) >= g.max_uses ? 'red' : undefined}>{formatCount(g.max_uses)} lượt</Tag>
+          ) : null}
+        </Space>
+      ),
+    },
+    {
       title: 'Đã nhận',
       key: 'used',
-      width: 100,
+      width: 120,
       align: 'right',
       render: (_, g) => (
         <Button type="link" size="small" icon={<TeamOutlined />} onClick={() => setViewing(g.code)} style={{ padding: 0 }}>
           {formatCount(used.get(g.code) ?? 0)}
+          {g.max_uses ? ` / ${formatCount(g.max_uses)}` : ''}
         </Button>
       ),
     },
@@ -256,19 +233,17 @@ export function GiftCodesPage() {
   ]
 
   return (
-    <Card
-      title="Mã quà tặng"
-      extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ index: -1, code: empty() })}>
-          Thêm mã
-        </Button>
-      }
-    >
+    <>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <ConfigBar cfg={cfg} />
+        <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
+          <ConfigBar cfg={cfg} />
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ index: -1, code: empty() })}>
+            Thêm mã
+          </Button>
+        </Space>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Người chơi nhập mã ở NPC, quà gửi vào hòm thư. Mỗi nhân vật nhận mỗi mã một lần (kể cả khi đã xoá thư quà). 10 lần
-          nhập sai liền thì bị chặn 5 phút.
+          Một mã cho nhiều người: mỗi nhân vật nhận mỗi mã một lần (kể cả khi đã xoá thư quà). Có thể giới hạn tổng lượt (ai
+          nhập trước được trước), ngày bắt đầu, hay chỉ cho vài nhân vật. 10 lần nhập sai liền thì bị chặn 5 phút.
         </Typography.Paragraph>
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được mã quà')} />}
         <Table
@@ -307,6 +282,19 @@ export function GiftCodesPage() {
         }}
       />
       <RedeemersDrawer code={viewing} onClose={() => setViewing(null)} />
+    </>
+  )
+}
+
+export function GiftCodesPage() {
+  return (
+    <Card title="Mã quà tặng">
+      <Tabs
+        items={[
+          { key: 'shared', label: 'Mã dùng chung', children: <SharedCodesTab /> },
+          { key: 'batches', label: 'Lô mã dùng một lần', children: <GiftBatchesTab /> },
+        ]}
+      />
     </Card>
   )
 }

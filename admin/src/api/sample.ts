@@ -2,6 +2,7 @@
 
 import type {
   ApplyResult,
+  GiftBatch,
   GiftCode,
   MapDef,
   MobStats,
@@ -446,8 +447,22 @@ const defaults: Record<ConfigKey, unknown> = {
   gift_codes: [
     { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10]], min_level: 0 },
     { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, luong: 20, items: [], until: "2026-11-30", min_level: 5 },
+    { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, luong: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
+    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28", until: "2027-02-05" },
   ] satisfies GiftCode[],
 };
+const giftBatches: GiftBatch[] = [
+  {
+    id: 2, name: "Phát ở fanpage tháng 12", prefix: "FANPAGE-", perCharacter: true, disabled: false, createdBy: "quantri",
+    createdAt: Date.now() - 2 * 86_400_000, total: 120, used: 40,
+    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, luong: 0, items: [[1, 3]], min_level: 10, until: "2026-12-31" },
+  },
+  {
+    id: 1, name: "Bồi thường bảo trì 28/11", prefix: "BT-", perCharacter: true, disabled: true, createdBy: "quantri",
+    createdAt: Date.now() - 6 * 86_400_000, total: 500, used: 312,
+    template: { title: "Quà bồi thường", body: "", xu: 0, xu_khoa: 10_000, luong: 5, items: [], min_level: 0 },
+  },
+];
 const LABELS: Record<ConfigKey, string> = {
   drop_bands: "Đồ rơi theo cấp quái",
   mob_drops: "Đồ rơi riêng của quái",
@@ -971,6 +986,27 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     ];
     const list = tabs[tab]?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
     return { tabs, tab, rows: list.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: tab === 3 ? 30 - i * 2 : r.level, at: now - (i + 1) * 5 * H, online: r.online })) };
+  }
+  if (p === "/gift-codes/usage") return [{ code: "TANTHU", used: 128 }, { code: "ALPHA1", used: 41 }, { code: "NGUOIDAU", used: 100 }, { code: "THUNGHIEM", used: 3 }];
+  if (p === "/gift-batches" && method === "POST") {
+    const b = body as { name: string; prefix: string; count: number; perCharacter: boolean; template: GiftBatch["template"] };
+    return { ...giftBatches[0], id: 3, name: b.name, prefix: b.prefix, total: b.count, used: 0, perCharacter: b.perCharacter, template: b.template };
+  }
+  if (p === "/gift-batches") return giftBatches;
+  m = p.match(/^\/gift-batches\/(\d+)$/);
+  if (m) return { ...giftBatches.find((b) => b.id === Number(m![1])), ...(body as object) };
+  m = p.match(/^\/gift-batches\/(\d+)\/(codes|export)$/);
+  if (m) {
+    const all = Array.from({ length: 120 }, (_, i) => {
+      const code = `FANPAGE-${(0x5a3c1 * (i + 7)).toString(36).toUpperCase().padStart(8, "K").slice(-8)}`;
+      const usedAt = i % 3 === 0 ? now - i * 37 * 60_000 : null;
+      const who = rows[i % rows.length];
+      return { code, usedBy: usedAt ? who.id : null, usedName: usedAt ? who.name : null, usedAt };
+    }).sort((a, b) => a.code.localeCompare(b.code));
+    const used = q.get("used");
+    const list = all.filter((c) => used == null || (c.usedAt != null) === (used === "true"));
+    if (m[2] === "export") return { codes: list.map((c) => c.code) };
+    return page(list, q);
   }
   if (p === "/gift-codes/usage") return [{ code: "TANTHU", used: 128 }, { code: "ALPHA1", used: 41 }, { code: "THUNGHIEM", used: 3 }];
   m = p.match(/^\/gift-codes\/([^/]+)\/players$/);

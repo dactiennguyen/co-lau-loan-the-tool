@@ -142,8 +142,8 @@ Bảng `admin_audit` (migration 0018):
 | `id` | BIGSERIAL |
 | `at` | ms Unix |
 | `actor` | tên đăng nhập của admin (cả khi gọi bằng Basic); lần đăng nhập sai ghi tên đã gõ (cắt 40 ký tự); `system` cho việc server tự làm (`admin.bootstrap`). Dòng cũ trước 01/12 có `token`, `session:<8 ký tự>` |
-| `action` | `admin.login`, `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore` |
-| `target` | `admin:phong`, `character:123`, `characters:5`, `all`, `account:abc`, `listing:9`, `spawn:6`, `config:shops`, `event:2` |
+| `action` | `admin.login`, `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `gift_batch.create`, `gift_batch.edit`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore` |
+| `target` | `admin:phong`, `character:123`, `gift_batch:4`, `characters:5`, `all`, `account:abc`, `listing:9`, `spawn:6`, `config:shops`, `event:2` |
 | `request` | thân request (JSONB); không bao giờ có mật khẩu |
 | `result` | kết quả, hay `{status, error}` khi bị từ chối |
 | `ok` | |
@@ -210,7 +210,7 @@ Các mục còn lại của world.toml mà vận hành hay sửa, cùng cơ ch�
 | `mobs` | chỉ số `[[mob]]` (`tuning::MobStats`: tên, cấp, hệ, hp, attack, defense, accuracy, evasion, crit, heart, yin, peach, boss, exp, xu, skills) | không thêm, bớt quái (client vẽ quái theo mã): lỗi `không thêm được quái`. Quái thiếu trong bản sửa về chỉ số world.toml. `drops` sửa ở `mob_drops`, `ai` không sửa được | Quái |
 | `spawns` | cả `[[spawn]]` | bỏ chỗ đứng của boss bản đồ hay boss thế giới, hay đặt quái tỷ thí lên bản đồ thì bị từ chối | Bản đồ, tab Quái |
 | `quests` | cả `[[quest]]` | như lúc khởi động (NPC, quái, món, bản đồ có thật; không vòng yêu cầu). Cảnh báo khi bỏ nhiệm vụ (người đang làm giữ tiến độ nhưng không làm tiếp được) hay bớt bước (tiến độ lưu theo số thứ tự bước: người đang ở bước bị bỏ được tính xong và nhận thưởng ngay) | Nhiệm vụ |
-| `gift_codes` | cả `[[gift_code]]` ([giftcode.md](giftcode.md)) | mã chữ hoa không dấu cách, tối đa 32 ký tự, không trùng; phải có quà | Mã quà tặng |
+| `gift_codes` | cả `[[gift_code]]` ([giftcode.md](giftcode.md)), cả `from`, `max_uses`, `characters` | mã chữ hoa không dấu cách, tối đa 32 ký tự, không trùng; phải có quà; `from` ≤ `until`; ≤ 200 nhân vật | Mã quà tặng (tab Mã dùng chung) |
 
 - Sửa `mobs` hay `spawns` xong, server gửi lại gói Mobs cho mọi khu đang có người (`admin_support::resend_mobs`), nên tên, cấp, chỗ quái đứng đổi ngay; trận đang đánh giữ chỉ số cũ. Tên bản đồ, NPC, cổng nằm trong gói Map: người chơi thấy khi vào lại bản đồ.
 - Mã quà đã nhận không mất khi bỏ mã khỏi bản sửa: mỗi nhân vật giữ khoá `gift:<MÃ>` mãi (bảng `mail_keys`), nên thêm lại mã cũ cũng không ai nhận được hai lần.
@@ -229,6 +229,21 @@ Chỉ đọc (`crates/admin/src/social.rs`).
 | `GET /skills` | `[{id, name, element}]` (ô chọn kỹ năng của quái) |
 
 Trang nhân vật có thêm tab **Bạn bè** và **Thư** (Hòm thư, Thư đã gửi); menu có **Bảng xếp hạng**.
+
+## Lô mã quà tặng
+
+Mã dùng một lần tạo hàng loạt ([giftcode.md](giftcode.md#lô-mã), `crates/admin/src/gift_batches.rs`), ở màn Mã quà tặng,
+tab **Lô mã dùng một lần**. Lưu thẳng trong database (không qua nháp và Áp dụng như mã dùng chung). Mã dùng chung có thêm
+`from`, `max_uses`, `characters` trong mục cấu hình `gift_codes`.
+
+| | Request | Luật, lỗi | `data` |
+|---|---|---|---|
+| `GET /gift-batches` | | | mỗi lô `{id, name, prefix, perCharacter, disabled, createdBy, createdAt, total, used, template}`, mới trước; `template` là phần quà snake_case như `[[gift_code]]` (`title, body, xu, xu_khoa, luong, items, from, until, min_level, characters`) |
+| `POST /gift-batches` | `{name, prefix, length?, count, perCharacter (mặc định true), template}` | tên 1–100 ký tự; tiền tố 0–12 ký tự A–Z 0–9 - (chữ thường đổi thành hoa); `length` 6–20 (mặc định 10); `count` 1–10.000; quà như mã dùng chung (`gift_problems`). Sinh lại tối đa 5 lượt khi trùng; vẫn thiếu thì 409 (lô đã tạo với số mã có được) | một lô như trên |
+| `GET /gift-batches/{id}` | | 404 | một lô |
+| `PATCH /gift-batches/{id}` | `{disabled}` | 404 | một lô |
+| `GET /gift-batches/{id}/codes?used=&limit=&offset=` | | `used` `true` chỉ mã đã dùng, `false` chưa dùng; `limit` tối đa 200; 404 | trang `{code, usedBy, usedName, usedAt}` theo thứ tự chữ |
+| `GET /gift-batches/{id}/export?used=` | | 404 | `{codes}`: cả danh sách (nút tải `.txt` mã chưa dùng) |
 
 ## Lịch sử trận và đồ
 

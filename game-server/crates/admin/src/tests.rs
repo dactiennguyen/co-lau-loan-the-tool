@@ -925,6 +925,175 @@ async fn items_can_be_added_to_and_removed_from_a_bag() {
 }
 
 #[tokio::test]
+async fn gift_batches_are_created_listed_exported_and_disabled() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let id = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let app = app_with(shared_with(store.clone()), None);
+    let item = cat.items[0].id;
+    let body = json!({
+        "name": "Fanpage Tết", "prefix": "tet-", "length": 8, "count": 25,
+        "template": { "title": "Quà Tết", "xu_khoa": 500, "items": [[item, 2]], "until": "2027-02-28" },
+    });
+    let r = post(&app, "/api/v1/admin/gift-batches", body.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let b = r.json();
+    let bid = b["id"].as_i64().unwrap();
+    assert_eq!(
+        (b["prefix"].clone(), b["total"].clone(), b["used"].clone()),
+        (json!("TET-"), json!(25), json!(0))
+    );
+    assert_eq!(b["perCharacter"], true);
+    assert_eq!(b["createdBy"], ADMIN);
+    assert_eq!(b["template"]["xu_khoa"], 500);
+
+    let codes = get(&app, &format!("/api/v1/admin/gift-batches/{bid}/export"))
+        .await
+        .json()["codes"]
+        .clone();
+    let codes: Vec<String> = serde_json::from_value(codes).unwrap();
+    assert_eq!(codes.len(), 25);
+    assert!(codes.iter().all(|c| c.len() == 12 && c.starts_with("TET-")));
+    assert_eq!(
+        codes.iter().collect::<std::collections::HashSet<_>>().len(),
+        25
+    );
+
+    // Dùng một mã (như handler nhập mã), rồi lọc đã dùng / chưa dùng.
+    let (batch, _) = store.gift_batch_of_code(&codes[3]).await.unwrap().unwrap();
+    let mail = game_core::giftcode::redeem(&cat, &batch.template, id, 1, day())
+        .unwrap()
+        .with_key(game_core::giftcode::batch_key(bid, true, &codes[3]));
+    let claim = game_storage::GiftClaim {
+        to: id,
+        mail,
+        max_uses: 0,
+        batch_code: Some(codes[3].clone()),
+    };
+    assert!(matches!(
+        store.claim_gift(claim, 5).await.unwrap(),
+        game_storage::Claimed::Sent(_)
+    ));
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/gift-batches/{bid}/codes?used=true"),
+    )
+    .await;
+    assert_eq!(r.json()["total"], 1, "{}", r.text);
+    assert_eq!(r.json()["items"][0]["code"], codes[3].as_str());
+    assert_eq!(r.json()["items"][0]["usedName"], "Lý Công Uẩn");
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/gift-batches/{bid}/codes?used=false&limit=10&offset=20"),
+    )
+    .await;
+    assert_eq!(
+        (
+            r.json()["total"].clone(),
+            r.json()["items"].as_array().unwrap().len()
+        ),
+        (json!(24), 4)
+    );
+    let unused = get(
+        &app,
+        &format!("/api/v1/admin/gift-batches/{bid}/export?used=false"),
+    )
+    .await
+    .json();
+    assert_eq!(unused["codes"].as_array().unwrap().len(), 24);
+    let list = get(&app, "/api/v1/admin/gift-batches").await.json();
+    assert_eq!(
+        (list[0]["id"].as_i64(), list[0]["used"].clone()),
+        (Some(bid), json!(1))
+    );
+
+    // Ngừng rồi mở lại.
+    let path = format!("/api/v1/admin/gift-batches/{bid}");
+    let r = patch(&app, &path, json!({ "disabled": true })).await;
+    assert_eq!(r.json()["disabled"], true, "{}", r.text);
+    assert_eq!(get(&app, &path).await.json()["disabled"], true);
+    assert_eq!(
+        patch(&app, &path, json!({ "disabled": false }))
+            .await
+            .json()["disabled"],
+        false
+    );
+    assert_eq!(
+        patch(
+            &app,
+            "/api/v1/admin/gift-batches/999",
+            json!({ "disabled": true })
+        )
+        .await
+        .status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/gift-batches/999/codes")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Kiểm request.
+    let bad = |patch: Value| {
+        let mut b = body.clone();
+        for (k, v) in patch.as_object().unwrap() {
+            if k == "template" {
+                for (tk, tv) in v.as_object().unwrap() {
+                    b["template"][tk] = tv.clone();
+                }
+            } else {
+                b[k] = v.clone();
+            }
+        }
+        b
+    };
+    for (b, err) in [
+        (bad(json!({ "name": " " })), "Tên lô cần"),
+        (bad(json!({ "prefix": "tết" })), "Tiền tố cần"),
+        (bad(json!({ "length": 3 })), "Phần ngẫu nhiên cần"),
+        (bad(json!({ "count": 0 })), "Số mã cần 1–10000"),
+        (bad(json!({ "count": 10001 })), "Số mã cần"),
+        (
+            bad(json!({ "template": { "title": "" } })),
+            "thiếu tiêu đề thư",
+        ),
+        (
+            bad(json!({ "template": { "items": [[999999, 1]] } })),
+            "không có vật phẩm 999999",
+        ),
+        (
+            bad(json!({ "template": { "from": "2027-03-01" } })),
+            "from phải trước hay bằng until",
+        ),
+    ] {
+        let r = post(&app, "/api/v1/admin/gift-batches", b).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+        assert!(r.error().contains(err), "{} / {err}", r.error());
+    }
+    let rows = get(&app, "/api/v1/admin/logs?action=gift_batch.")
+        .await
+        .json()["items"]
+        .clone();
+    let actions: Vec<&str> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap())
+        .collect();
+    assert!(
+        actions.contains(&"gift_batch.create") && actions.contains(&"gift_batch.edit"),
+        "{actions:?}"
+    );
+    assert!(rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|e| e["target"] == format!("gift_batch:{bid}")));
+}
+
+#[tokio::test]
 async fn items_market_bosses_events_and_sim() {
     let app = app();
     let cat = Catalog::sample();
@@ -1167,7 +1336,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 60, "{ops:#?}");
+    assert_eq!(ops.len(), 66, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

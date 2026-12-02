@@ -376,6 +376,9 @@ fn world_lists_are_checked_against_each_other() {
         items: Vec::new(),
         until: Some("2027-02-28".into()),
         min_level: 0,
+        from: None,
+        max_uses: 0,
+        characters: Vec::new(),
     };
     assert!(patched(&c, &c, &Patch::GiftCodes(vec![g.clone()])).is_err());
     g.code = "TET2027".into();

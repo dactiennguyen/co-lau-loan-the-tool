@@ -1,5 +1,6 @@
-//! Mã quà tặng (`docs/rules/giftcode.md`): mã khai trong `world.toml` (`[[gift_code]]`), quà gửi vào hòm thư,
-//! mỗi nhân vật một lần (khoá chống trùng của thư `gift:<MÃ>`).
+//! Mã quà tặng (`docs/rules/giftcode.md`): mã dùng chung khai trong `world.toml` (`[[gift_code]]`) và lô mã dùng một
+//! lần (trong database), quà gửi vào hòm thư, mỗi nhân vật một lần (khoá chống trùng của thư `gift:<MÃ>`,
+//! `gift-batch:<lô>`).
 //!
 //! Đo trên game gốc (G1, `docs/app/events/14-npc.md#mã-quà-tặng`): mã không phân biệt hoa thường và bỏ dấu cách hai
 //! đầu, tối đa 32 ký tự; 10 lần sai liền thì chặn 5 phút; giữa hai lần nhập có khoảng tối thiểu (1,5–8 giây).
@@ -30,6 +31,25 @@ pub const TOO_FAST: &str = "Bạn nhập mã quá nhanh, vui lòng thử lại s
 pub const EMPTY: &str = "Bạn chưa nhập mã quà tặng."; // [Đo G1: câu của client]
 pub const EXPIRED: &str = "Mã đã hết hạn"; // [project]
 pub const LOW_LEVEL: &str = "Chưa đủ cấp để dùng mã này"; // [project]
+pub const NOT_YET: &str = "Mã chưa đến ngày dùng"; // [project]
+pub const SOLD_OUT: &str = "Mã đã hết lượt dùng"; // [project]
+pub const NOT_YOURS: &str = "Mã không dành cho nhân vật này"; // [project]
+/// Mã của lô (dùng một lần) đã có người dùng.
+pub const TAKEN: &str = "Mã đã được sử dụng"; // [project]
+pub const DISABLED: &str = "Mã đã ngừng sử dụng"; // [project]
+
+/// Số nhân vật tối đa trong `characters` của một mã.
+pub const CHARACTERS_MAX: usize = 200;
+/// Số mã tối đa của một lô.
+pub const BATCH_MAX: u32 = 10_000;
+/// Tiền tố của mã trong lô: 0–12 ký tự `A–Z 0–9 -`.
+pub const PREFIX_MAX: usize = 12;
+/// Phần ngẫu nhiên của mã trong lô: 6–20 ký tự.
+pub const RANDOM_MIN: usize = 6;
+pub const RANDOM_MAX: usize = 20;
+/// Chữ của phần ngẫu nhiên: bỏ 0, O, 1, I, L cho khỏi nhầm khi đọc.
+pub const ALPHABET: &[u8] = b"ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const _: () = assert!(PREFIX_MAX + RANDOM_MAX <= CODE_MAX);
 
 /// Một mã trong `world.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -56,6 +76,19 @@ pub struct GiftCode {
     /// Cấp tối thiểu. [project]
     #[serde(default)]
     pub min_level: u16,
+    /// Ngày đầu dùng được (giờ Việt Nam, `yyyy-MM-dd`). Không khai là dùng được ngay. [project]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Tổng số lượt của cả server (ai nhập trước được trước); 0 là không giới hạn. [project]
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub max_uses: u32,
+    /// Chỉ các nhân vật này dùng được (mã nhân vật); trống là mọi người. [project]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub characters: Vec<i64>,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 /// Mã người chơi gõ, đưa về dạng so sánh: bỏ dấu cách hai đầu, chữ hoa.
@@ -72,10 +105,50 @@ pub fn mail_key(code: &str) -> String {
     format!("gift:{code}")
 }
 
-/// Kiểm mã còn dùng được với nhân vật này; `Ok` là thư quà cần gửi.
+/// Khoá thư quà của lô `batch`: mỗi nhân vật một mã của lô (`per_character`), hay mỗi mã một khoá (một nhân vật
+/// dùng được nhiều mã của lô, mỗi mã vẫn chỉ một lần).
+pub fn batch_key(batch: i64, per_character: bool, code: &str) -> String {
+    if per_character {
+        format!("gift-batch:{batch}")
+    } else {
+        format!("gift-batch:{batch}:{code}")
+    }
+}
+
+/// Mã ngẫu nhiên của lô: tiền tố rồi `len` chữ của `ALPHABET`.
+pub fn random_code(prefix: &str, len: usize, rng: &mut crate::rng::Rng) -> String {
+    let mut s = String::with_capacity(prefix.len() + len);
+    s.push_str(prefix);
+    for _ in 0..len {
+        s.push(ALPHABET[rng.below(ALPHABET.len())] as char);
+    }
+    s
+}
+
+/// Kiểm tiền tố và độ dài phần ngẫu nhiên của lô.
+pub fn batch_shape_problem(prefix: &str, len: usize) -> Option<String> {
+    if prefix.chars().count() > PREFIX_MAX
+        || !prefix
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')
+    {
+        return Some(format!("Tiền tố cần 0–{PREFIX_MAX} ký tự A–Z, 0–9, dấu -"));
+    }
+    if !(RANDOM_MIN..=RANDOM_MAX).contains(&len) {
+        return Some(format!(
+            "Phần ngẫu nhiên cần {RANDOM_MIN}–{RANDOM_MAX} ký tự"
+        ));
+    }
+    // PREFIX_MAX + RANDOM_MAX = CODE_MAX: mã của lô luôn vừa ô nhập của client.
+    None
+}
+
+/// Kiểm mã còn dùng được với nhân vật này (hạn, ngày bắt đầu, người được dùng, cấp); `Ok` là thư quà cần gửi, khoá
+/// `gift:<MÃ>`. Tổng số lượt và mã đã dùng chưa thì database kiểm lúc gửi (`GiftStore::claim_gift`).
 pub fn redeem(
     cat: &Catalog,
     g: &GiftCode,
+    character_id: i64,
     level: u16,
     today: Date,
 ) -> Result<NewMail, &'static str> {
@@ -85,6 +158,16 @@ pub fn redeem(
         .is_some_and(|end| today > end)
     {
         return Err(EXPIRED);
+    }
+    if g.from
+        .as_deref()
+        .and_then(Date::parse)
+        .is_some_and(|start| today < start)
+    {
+        return Err(NOT_YET);
+    }
+    if !g.characters.is_empty() && !g.characters.contains(&character_id) {
+        return Err(NOT_YOURS);
     }
     if level < g.min_level {
         return Err(LOW_LEVEL);
@@ -156,32 +239,53 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if !seen.insert(g.code.clone()) {
             out.push(format!("{at}: mã bị trùng"));
         }
-        if g.title.trim().is_empty() {
-            out.push(format!("{at}: thiếu tiêu đề thư"));
+        gift_problems(cat, &at, g, out);
+    }
+}
+
+/// Phần quà, ngày, giới hạn của một mã (cả mẫu của lô; mã không kiểm ở đây).
+pub fn gift_problems(cat: &Catalog, at: &str, g: &GiftCode, out: &mut Vec<String>) {
+    if g.title.trim().is_empty() {
+        out.push(format!("{at}: thiếu tiêu đề thư"));
+    }
+    let until = g.until.as_deref().map(Date::parse);
+    let from = g.from.as_deref().map(Date::parse);
+    if until.is_some_and(|d| d.is_none()) {
+        out.push(format!("{at}: until phải là ngày yyyy-MM-dd"));
+    }
+    if from.is_some_and(|d| d.is_none()) {
+        out.push(format!("{at}: from phải là ngày yyyy-MM-dd"));
+    }
+    if let (Some(Some(a)), Some(Some(b))) = (from, until) {
+        if a > b {
+            out.push(format!("{at}: from phải trước hay bằng until"));
         }
-        if g.until.as_deref().is_some_and(|d| Date::parse(d).is_none()) {
-            out.push(format!("{at}: until phải là ngày yyyy-MM-dd"));
+    }
+    if g.characters.len() > CHARACTERS_MAX {
+        out.push(format!("{at}: tối đa {CHARACTERS_MAX} nhân vật"));
+    }
+    if g.characters.iter().any(|&id| id <= 0) {
+        out.push(format!("{at}: mã nhân vật phải lớn hơn 0"));
+    }
+    if g.items.len() > crate::mail::ITEMS_MAX {
+        out.push(format!("{at}: tối đa {} vật phẩm", crate::mail::ITEMS_MAX));
+    }
+    for &(id, qty) in &g.items {
+        if cat.item(id).is_none() {
+            out.push(format!("{at}: không có vật phẩm {id}"));
         }
-        if g.items.len() > crate::mail::ITEMS_MAX {
-            out.push(format!("{at}: tối đa {} vật phẩm", crate::mail::ITEMS_MAX));
+        if qty == 0 {
+            out.push(format!("{at}: số lượng vật phẩm {id} phải lớn hơn 0"));
         }
-        for &(id, qty) in &g.items {
-            if cat.item(id).is_none() {
-                out.push(format!("{at}: không có vật phẩm {id}"));
-            }
-            if qty == 0 {
-                out.push(format!("{at}: số lượng vật phẩm {id} phải lớn hơn 0"));
-            }
-        }
-        if [g.xu, g.xu_khoa, g.luong]
-            .iter()
-            .any(|&v| v > crate::data::XU_MAX)
-        {
-            out.push(format!("{at}: tiền tối đa {}", crate::data::XU_MAX));
-        }
-        if g.xu == 0 && g.xu_khoa == 0 && g.luong == 0 && g.items.is_empty() {
-            out.push(format!("{at}: mã không có quà"));
-        }
+    }
+    if [g.xu, g.xu_khoa, g.luong]
+        .iter()
+        .any(|&v| v > crate::data::XU_MAX)
+    {
+        out.push(format!("{at}: tiền tối đa {}", crate::data::XU_MAX));
+    }
+    if g.xu == 0 && g.xu_khoa == 0 && g.luong == 0 && g.items.is_empty() {
+        out.push(format!("{at}: mã không có quà"));
     }
 }
 

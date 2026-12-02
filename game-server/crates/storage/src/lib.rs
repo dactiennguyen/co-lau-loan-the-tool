@@ -3,6 +3,7 @@
 mod admin;
 mod config;
 mod friends;
+mod gift;
 mod history;
 mod mail;
 mod market;
@@ -19,6 +20,7 @@ pub use admin::{
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
+pub use gift::{BatchCode, Claimed, GiftBatch, GiftClaim, GiftStore};
 pub use history::{
     BattleRow, DropRow, DropStat, HistoryPage, HistoryStore, ItemRow, ItemStat, HISTORY_PAGE_MAX,
     RESULT_FLED, RESULT_LOST, RESULT_WON,

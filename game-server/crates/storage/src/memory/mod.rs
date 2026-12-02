@@ -3,6 +3,7 @@
 mod admin;
 mod config;
 mod friends;
+mod gift;
 mod history;
 mod mail;
 mod market;
@@ -26,6 +27,8 @@ pub struct MemoryStore {
     pub(crate) market: Mutex<market::MemoryMarket>,
     /// Lịch sử trận và đồ (`history.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) history: Mutex<history::MemoryHistory>,
+    /// Lô mã quà tặng (`gift.rs`). Thứ tự khoá: `inner` → `gift` → `mail`.
+    pub(crate) gift: Mutex<gift::MemoryGift>,
 }
 
 #[derive(Default)]

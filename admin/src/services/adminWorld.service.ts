@@ -1,5 +1,15 @@
 import http from '@/api/http'
-import type { CharacterRef, GiftUsage, Page, PlayerMails, Ranking, SkillRow } from '@/types'
+import type {
+  CharacterRef,
+  GiftBatch,
+  GiftBatchCode,
+  GiftBatchCreate,
+  GiftUsage,
+  Page,
+  PlayerMails,
+  Ranking,
+  SkillRow,
+} from '@/types'
 
 /** Chỉ đọc: bạn bè, thư, bảng xếp hạng, mã quà đã nhận, kỹ năng. */
 export const AdminWorldService = {
@@ -18,6 +28,29 @@ export const AdminWorldService = {
   async giftUsage(): Promise<GiftUsage[]> {
     const { data } = await http.get<GiftUsage[]>('/gift-codes/usage')
     return data
+  },
+  async giftBatches(): Promise<GiftBatch[]> {
+    const { data } = await http.get<GiftBatch[]>('/gift-batches')
+    return data
+  },
+  async createGiftBatch(body: GiftBatchCreate): Promise<GiftBatch> {
+    const { data } = await http.post<GiftBatch>('/gift-batches', body)
+    return data
+  },
+  async setGiftBatchDisabled(id: number, disabled: boolean): Promise<GiftBatch> {
+    const { data } = await http.patch<GiftBatch>(`/gift-batches/${id}`, { disabled })
+    return data
+  },
+  /** `used`: true chỉ mã đã dùng, false chỉ mã chưa dùng, undefined cả hai. */
+  async giftBatchCodes(id: number, used: boolean | undefined, page: number, limit = 50): Promise<Page<GiftBatchCode>> {
+    const { data } = await http.get<Page<GiftBatchCode>>(`/gift-batches/${id}/codes`, {
+      params: { used, limit, offset: (page - 1) * limit },
+    })
+    return data
+  },
+  async exportGiftBatch(id: number, used?: boolean): Promise<string[]> {
+    const { data } = await http.get<{ codes: string[] }>(`/gift-batches/${id}/export`, { params: { used } })
+    return data.codes
   },
   async giftPlayers(code: string, page: number, limit = 50): Promise<Page<CharacterRef>> {
     const { data } = await http.get<Page<CharacterRef>>(`/gift-codes/${encodeURIComponent(code)}/players`, {

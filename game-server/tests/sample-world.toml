@@ -786,3 +786,21 @@ code = "CAP10"
 title = "Quà cấp 10"
 luong = 10
 min_level = 10
+
+[[gift_code]]
+code = "MOTLUOT"
+title = "Quà người đầu tiên"
+xu = 1
+max_uses = 1
+
+[[gift_code]]
+code = "SAPTOI"
+title = "Quà tháng sau"
+xu = 1
+from = "2026-12-01"
+
+[[gift_code]]
+code = "RIENG"
+title = "Quà riêng"
+xu = 1
+characters = [999999999]

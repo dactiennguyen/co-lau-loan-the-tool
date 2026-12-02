@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0025_account_email.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0028_gift_batches.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -32,6 +32,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0023 ([Hòm thư](mail.md)): `mail_keys` (`character_id`, `dedup_key`), mọi khoá chống trùng thư đã dùng, không xoá theo thư. Trước đây chỉ có chỉ mục `mails_dedup`, xoá thư là mất khoá nên mã quà tặng nhập lại được sau khi xoá thư. Migration chép khoá của các thư đang có.
 - 0024 ([Túi vải](items.md#túi-vải)): ràng buộc `bag_extra` là bội của 6.
 - 0025 ([Tài khoản](accounts.md)): đổi cột `accounts.phone` thành `email` (đăng ký bằng Gmail). Tài khoản có trước giữ giá trị cũ.
+- 0028 ([Lô mã quà tặng](giftcode.md#lô-mã)): `gift_batches` (`name`, `template` JSONB là `GiftCode` với `code` là tiền tố, `per_character`, `disabled`, `created_by`, `created_at`) và `gift_batch_codes` (`code` khoá chính, `batch_id` `ON DELETE CASCADE`, `used_by` `ON DELETE SET NULL`, `used_at`; đã dùng là `used_at` khác NULL). Chỉ mục `mail_keys (dedup_key)` để đếm tổng lượt của một mã. Nhận quà (`GiftStore::claim_gift`) chạy trong một transaction có `pg_advisory_xact_lock` theo khoá thư: mọi lần nhận cùng mã chạy lần lượt, đếm rồi thêm không bị chen giữa; mã của lô thì khoá thêm dòng mã (`FOR UPDATE`).
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 
