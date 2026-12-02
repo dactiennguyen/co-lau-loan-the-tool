@@ -188,11 +188,19 @@ namespace Games.UI.Screens
             {
                 keep.Add(m.Spawn);
                 MobView view = _mobs.Find(v => v.Spawn == m.Spawn);
+                int col = Mathf.FloorToInt(m.X * MapSpec.ClientPerServer / MapSpec.ClientTile);
+                int row = Mathf.FloorToInt(m.Y * MapSpec.ClientPerServer / MapSpec.ClientTile) - 1;
+                // Boss ra lại ở ô khác: game gốc gỡ con cũ (s2c/1177 field 1) rồi dựng con mới ở ô mới, bốc lại tốc độ và
+                // hướng (sqir.a(String) 0xfa1a10, sqir.a(sqkh, cột, hàng) 0xf9e388; docs/app/mob-paths.md#boss).
+                if (view != null && m.State != MobInfo.Dead && m.Spawn != localFight && (view.Col != col || view.Row != row))
+                {
+                    DestroyNode(view.Node.gameObject);
+                    _mobs.Remove(view);
+                    view = null;
+                }
                 if (view == null && _lanes != null)
                 {
-                    var rng = new System.Random((int)m.Spawn);
-                    int col = Mathf.FloorToInt(m.X * MapSpec.ClientPerServer / MapSpec.ClientTile);
-                    int row = Mathf.FloorToInt(m.Y * MapSpec.ClientPerServer / MapSpec.ClientTile) - 1;
+                    var rng = new System.Random(unchecked((int)m.Spawn * 7919 + col * 131 + row));
                     view = new MobView(this, _mobRoot, ServerKind(m), col, row, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), _mobs.Count) { Spawn = m.Spawn };
                     _mobs.Add(view);
                 }
@@ -204,10 +212,15 @@ namespace Games.UI.Screens
             for (int i = _mobs.Count - 1; i >= 0; i--)
             {
                 if (_mobs[i].Spawn == 0 || keep.Contains(_mobs[i].Spawn)) continue;
-                if (Application.isPlaying) UnityEngine.Object.Destroy(_mobs[i].Node.gameObject);
-                else UnityEngine.Object.DestroyImmediate(_mobs[i].Node.gameObject);
+                DestroyNode(_mobs[i].Node.gameObject);
                 _mobs.RemoveAt(i);
             }
+        }
+
+        static void DestroyNode(GameObject node)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(node);
+            else UnityEngine.Object.DestroyImmediate(node);
         }
 
         MapEntityArt.Mob ServerKind(MobInfo m)
@@ -248,8 +261,10 @@ namespace Games.UI.Screens
             for (int i = 0; i < placed.Count; i++)
                 _mobs.Add(new MobView(this, parent, placed[i].kind, placed[i].col, placed[i].row,
                     MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), i));
+            // Boss đi qua lại trên làn như quái thường: cùng hàm dựng, cùng danh sách đi mỗi tick (sqir.a(sqkh, cột, hàng)
+            // 0xf9e388 → 0xf0fbf4, sqjl.g; docs/app/mob-paths.md#boss).
             foreach (MapEntityArt.Mob b in list.bosses)
-                _mobs.Add(new MobView(this, parent, b, b.col, b.row, 0, MobSpec.Walker.DirLeft, _mobs.Count));
+                _mobs.Add(new MobView(this, parent, b, b.col, b.row, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), _mobs.Count));
         }
 
         Text Label(string name, Transform parent, string text, int size, Color color)
@@ -478,10 +493,14 @@ namespace Games.UI.Screens
             readonly RawImage _icon;
             readonly Text _name;
             readonly int _iconIndex;
+            /// <summary>Ô sinh (cột, hàng) con này được dựng ở đó.</summary>
+            public readonly int Col, Row;
 
             public MobView(MapEntityLayer layer, RectTransform parent, MapEntityArt.Mob kind, int col, int row, int speed, int dir, int index)
             {
                 _layer = layer;
+                Col = col;
+                Row = row;
                 _kind = kind;
                 RectTransform node = UiKit.Node("Mob " + index + " " + kind.name, parent);
                 Node = node;

@@ -32,6 +32,10 @@ pub struct MapBossDef {
     /// Một con chết thì bao lâu sau con mới xuất hiện; không khai thì `respawn_secs` của spawn.
     #[serde(default)]
     pub respawn_secs: Option<u32>,
+    /// Chỗ đứng (x, y) bốc ngẫu nhiên mỗi lần một con xuất hiện; không khai thì x, y của spawn. Game gốc cho boss ra lại
+    /// ở ô khác sau mỗi lần bị hạ (docs/app/mob-paths.md#boss).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spots: Vec<[u16; 2]>,
 }
 
 fn yes() -> bool {
@@ -94,6 +98,13 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
         if b.zones.iter().collect::<HashSet<_>>().len() != b.zones.len() {
             out.push(format!("{at}: zones có khu trùng"));
         }
+        if let Some(s) = cat.spawn(b.spawn) {
+            for &[x, y] in &b.spots {
+                if !cat.inside(s.map, x, y) {
+                    out.push(format!("{at}: chỗ ({x}, {y}) nằm ngoài bản đồ {}", s.map));
+                }
+            }
+        }
         if b.count as usize > b.zones.len() {
             out.push(format!("{at}: count lớn hơn số khu của zones"));
         }
@@ -115,6 +126,9 @@ pub struct Instance {
     pub hp: u32,
     pub max_hp: u32,
     pub fighters: HashSet<i64>,
+    /// Chỗ đứng của lần xuất hiện này (một trong `spots`, hay x, y của spawn).
+    pub x: u16,
+    pub y: u16,
 }
 
 #[derive(Debug, Default)]
@@ -202,6 +216,7 @@ impl MapBosses {
         for spawn in spawns {
             let def = wanted[&spawn];
             let max_hp = def.max_hp(cat);
+            let home = cat.spawn(spawn).map_or((0, 0), |s| (s.x, s.y));
             let boss = self.bosses.entry(spawn).or_default();
             if boss.def.as_ref() != Some(def) {
                 boss.def = Some(def.clone());
@@ -260,6 +275,13 @@ impl MapBosses {
                 }
                 boss.pending.remove(0);
                 let zone = free[self.rng.below(free.len())];
+                let (x, y) = match def.spots.len() {
+                    0 => home,
+                    n => {
+                        let [x, y] = def.spots[self.rng.below(n)];
+                        (x, y)
+                    }
+                };
                 let gen = self.next_gen;
                 self.next_gen = self.next_gen.wrapping_add(1).max(1);
                 boss.live.insert(
@@ -269,6 +291,8 @@ impl MapBosses {
                         hp: max_hp,
                         max_hp,
                         fighters: HashSet::new(),
+                        x,
+                        y,
                     },
                 );
                 out.push(Change::Spawned { spawn, zone });
@@ -279,6 +303,11 @@ impl MapBosses {
 
     pub fn alive(&self, spawn: u32, zone: u8) -> Option<&Instance> {
         self.bosses.get(&spawn)?.live.get(&zone)
+    }
+
+    /// Chỗ đứng của con đang ở khu này.
+    pub fn position(&self, spawn: u32, zone: u8) -> Option<(u16, u16)> {
+        self.alive(spawn, zone).map(|i| (i.x, i.y))
     }
 
     /// Các khu đang có con của spawn này.

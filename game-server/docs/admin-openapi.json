@@ -11795,7 +11795,9 @@
           "zone",
           "hp",
           "maxHp",
-          "fighters"
+          "fighters",
+          "x",
+          "y"
         ],
         "properties": {
           "fighters": {
@@ -11810,6 +11812,17 @@
             "minimum": 0
           },
           "maxHp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "x": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Chỗ đứng của lần xuất hiện này.",
+            "minimum": 0
+          },
+          "y": {
             "type": "integer",
             "format": "int32",
             "minimum": 0

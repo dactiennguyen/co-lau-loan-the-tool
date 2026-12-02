@@ -67,6 +67,28 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_boss_back_on_another_cell_is_built_again_there()
+        {
+            var mobs = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 600) };
+            WithView(OfflineMap(), mobs, view =>
+            {
+                MapEntityLayer.MobView boss = view.Entities.Mobs[1];
+                MapEntityLayer.MobView mob = view.Entities.Mobs[0];
+                view.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 600, MobInfo.Dead) });
+                Assert.AreSame(boss, view.Entities.Mobs[1], "đang chờ ra lại: giữ con cũ (ẩn)");
+                view.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 1200) });
+                Assert.AreEqual(2, view.Entities.Mobs.Count);
+                Assert.AreSame(mob, view.Entities.Mobs[0], "quái cùng ô giữ nguyên");
+                MapEntityLayer.MobView back = view.Entities.Mobs[1];
+                Assert.AreNotSame(boss, back, "ô mới: dựng con mới như s2c/1177");
+                Assert.AreEqual(9u, back.Spawn);
+                Assert.AreEqual(Mathf.FloorToInt(1200 * MapSpec.ClientPerServer / MapSpec.ClientTile), back.Col);
+                Assert.IsTrue(back.Node.gameObject.activeSelf);
+                Assert.IsTrue(boss.Node == null || !boss.Node, "con cũ đã gỡ");
+            });
+        }
+
+        [Test]
         public void A_Mobs_packet_keeps_the_target_by_spawn_and_drops_a_dead_one()
         {
             var mobs = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(2, "Gà Điên", 600), Mob(3, "Gà Điên", 900) };

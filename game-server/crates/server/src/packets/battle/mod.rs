@@ -74,14 +74,21 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
         .collect();
     let mut body = Writer::new().u16(here.len() as u16);
     for (s, m) in here {
+        // Boss bản đồ đứng ở chỗ của lần xuất hiện này (bốc trong `spots` của [[map_boss]]).
+        let (x, y) = shared
+            .map_bosses
+            .lock()
+            .unwrap()
+            .position(s.id, zone)
+            .unwrap_or((s.x, s.y));
         body = body
             .u32(s.id)
             .u32(m.id)
             .str(&m.name)
             .u16(m.level)
             .u8(m.element)
-            .u16(s.x)
-            .u16(s.y)
+            .u16(x)
+            .u16(y)
             .u8(if MapBosses::is_map_boss(cat, s.id) {
                 // Boss bản đồ: có con ở khu này thì đánh được (nhiều người cùng lúc), không thì như đang chờ xuất hiện.
                 match shared.map_bosses.lock().unwrap().alive(s.id, zone) {

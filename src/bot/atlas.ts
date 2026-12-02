@@ -12,9 +12,10 @@ export interface MapRecord {
   /** Mob kinds in s2c/43 order, with the ids of each zone seen (ids change with the zone, the kinds do not), and the
    * sprite sheet the s2c/22 of a battle named (recordSprite). */
   mobs: { name: string; level: number; ids: Record<string, string[]>; sprite?: number }[];
-  /** Bosses of s2c/1177: id of each zone seen, the last tile (column, row; tiles of 32) with its zone, and the sprite
-   * sheet as for mobs. */
-  bosses: { name: string; level: number; ids: Record<string, string>; tile?: { zone: number; at: [number, number] }; sprite?: number }[];
+  /** Bosses of s2c/1177: id of each zone seen, the last tile (column, row; tiles of 32) with its zone, every tile seen
+   * (the boss comes back on another tile after each kill; the game server picks among these), and the sprite sheet as
+   * for mobs. */
+  bosses: { name: string; level: number; ids: Record<string, string>; tile?: { zone: number; at: [number, number] }; cells?: [number, number][]; sprite?: number }[];
   /** Day of the last visit, YYYY-MM-DD. */
   seen: string;
 }
@@ -58,6 +59,7 @@ export function recordBoss(atlas: Atlas, mapId: string, zone: number, mob: Mob, 
   let b = m.bosses.find(b => b.name === mob.name);
   if (!b) m.bosses.push(b = { name: mob.name, level: mob.level, ids: {} });
   b.level = mob.level; b.ids[zone] = mob.id; b.tile = { zone, at: tile };
+  if (!b.cells?.some(([c, r]) => c === tile[0] && r === tile[1])) (b.cells ??= []).push([tile[0], tile[1]]);
 }
 /** The sprite sheet of a mob or boss, from its block of s2c/22 (mobBlock), on every kind of that name in the atlas: a
  * name has one sheet wherever it is (06-map-mobs.md#tấm-ảnh-của-quái). Returns whether the atlas changed. */

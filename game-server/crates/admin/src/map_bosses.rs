@@ -26,6 +26,9 @@ pub struct LiveOut {
     pub max_hp: u32,
     /// Số người đang đánh con này.
     pub fighters: u16,
+    /// Chỗ đứng của lần xuất hiện này.
+    pub x: u16,
+    pub y: u16,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -106,6 +109,8 @@ fn rows(a: &Admin) -> Vec<MapBossOut> {
                             hp: i.hp,
                             max_hp: i.max_hp,
                             fighters: i.fighters.len().min(u16::MAX as usize) as u16,
+                            x: i.x,
+                            y: i.y,
                         })
                     })
                     .collect(),

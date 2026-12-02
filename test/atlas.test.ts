@@ -19,11 +19,13 @@ test('atlas: places of s2c/11, mob ids of s2c/43 by zone, bosses of s2c/1177; sa
   recordMobs(atlas, 'M2', 0, mapEntities(mobsPacket('M2', [['mob80', 'Kẻ Quấy Phá', 20], ['mob81', 'Kẻ Quấy Phá', 20], ['mob51500', 'Sói Xám', 11]])).mobs);
   recordMobs(atlas, 'M2', 1, mapEntities(mobsPacket('M2', [['mob85', 'Kẻ Quấy Phá', 20], ['mob86', 'Kẻ Quấy Phá', 20], ['mob51506', 'Sói Xám', 11]])).mobs);
   recordBoss(atlas, 'M2', 1, { ...boss, id: 'mob89100102' }, [57, 12]);
+  recordBoss(atlas, 'M2', 1, { ...boss, id: 'mob89100102' }, [31, 3]);
+  recordBoss(atlas, 'M2', 1, { ...boss, id: 'mob89100102' }, [57, 12]);
   const m = atlas.maps.M2;
   assert.equal(m.name, 'Trại Vân Sơn');
   assert.deepEqual(m.places.filter(p => p.type === 2).map(p => p.id), [127, 141, 142]);
   assert.deepEqual(m.mobs, [{ name: 'Kẻ Quấy Phá', level: 20, ids: { 0: ['mob80', 'mob81'], 1: ['mob85', 'mob86'] } }, { name: 'Sói Xám', level: 11, ids: { 0: ['mob51500'], 1: ['mob51506'] } }]);
-  assert.deepEqual(m.bosses, [{ name: 'Hào Trưởng phía Bắc', level: 21, ids: { 1: 'mob89100102' }, tile: { zone: 1, at: [57, 12] } }]);
+  assert.deepEqual(m.bosses, [{ name: 'Hào Trưởng phía Bắc', level: 21, ids: { 1: 'mob89100102' }, tile: { zone: 1, at: [57, 12] }, cells: [[57, 12], [31, 3]] }], 'every tile seen once, last one in tile');
   const path = join(mkdtempSync(join(tmpdir(), 'atlas-')), 'maps.json');
   saveAtlas(path, atlas);
   assert.deepEqual(loadAtlas(path), atlas);
