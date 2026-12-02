@@ -369,6 +369,13 @@ fn items_are_the_original_games() {
             id
         }
     };
+    // Bản làm lại đổi tên game thành "Anh Hùng Loạn Thế": danh hiệu mang tên game đổi theo (RENAME của
+    // tools/items-from-data.py).
+    let renamed = |id: u32| match id {
+        427 => Some("Tân binh Anh Hùng"),
+        430 => Some("Anh Hùng Loạn Thế"),
+        _ => None,
+    };
     let mut checked = 0;
     let mut wrong = Vec::new();
     for g in game {
@@ -393,7 +400,7 @@ fn items_are_the_original_games() {
                 wrong.push(format!("{id} {name}: {what}"));
             }
         };
-        bad("tên", it.name == name);
+        bad("tên", it.name == renamed(id).unwrap_or(name));
         bad("xếp chồng", it.stack as u64 == g["stack"].as_u64().unwrap());
         let slot = match ty {
             0 => Some(EquipSlot::Hat),
@@ -434,7 +441,10 @@ fn items_are_the_original_games() {
         } else {
             it.id
         };
-        if !sample && names.get(&gid) != Some(&it.name.as_str()) {
+        if !sample
+            && renamed(gid) != Some(it.name.as_str())
+            && names.get(&gid) != Some(&it.name.as_str())
+        {
             wrong.push(format!(
                 "{} {} không có trong bảng của game",
                 it.id, it.name

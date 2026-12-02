@@ -27,6 +27,11 @@ const data = JSON.parse(readFileSync(join(root, 'data/items.json'), 'utf8')) as
   { version: number; stats: Record<string, string>; items: Item[] };
 const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\n');
 
+// The remake renames the game "Cờ Lau Loạn Thế" to "Anh Hùng Loạn Thế" (user's choice 02/12): titles named after the game
+// follow; data/items.json keeps the original. The title animations (9260, 9263) still draw "Cờ Lau".
+const RENAME: Record<number, string> = { 427: 'Tân binh Anh Hùng', 430: 'Anh Hùng Loạn Thế' };
+const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Anh Hùng Loạn Thế').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
+
 const lines = [
   `# Bảng vật phẩm của game (data/items.json, bảng it1 bản ${data.version}) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.`,
   '# S <mã chỉ số> <mẫu, # là chỗ của số>',
@@ -35,7 +40,7 @@ const lines = [
 for (const [k, v] of Object.entries(data.stats)) lines.push(`S\t${k}\t${clean(v)}`);
 for (const it of data.items)
   lines.push(['I', it.id, it.type, it.icon, it.graphic, it.elementBits, it.level, it.gender, it.stack, it.durability,
-    clean(it.name), clean(it.desc), it.g].join('\t'));
+    clean(RENAME[it.id] ?? it.name), clean(renameGame(it.desc)), it.g].join('\t'));
 writeFileSync(join(resources, 'ItemCatalog.txt'), lines.join('\n') + '\n');
 const textMeta = join(resources, 'ItemCatalog.txt.meta');
 if (!existsSync(textMeta))

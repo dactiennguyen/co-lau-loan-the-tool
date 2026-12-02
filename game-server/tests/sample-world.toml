@@ -782,7 +782,7 @@ reward = { exp = 300, xu = 1200, items = [[3, 1]] }
 [[gift_code]]
 code = "TANTHU"
 title = "Quà Tân Thủ"
-body = "Chào mừng tới Cờ Lau Loạn Thế"
+body = "Chào mừng tới Anh Hùng Loạn Thế"
 xu_khoa = 5000
 items = [[1, 3]]
 

@@ -459,10 +459,10 @@ I	423	5	241	9302	7	1	2	1	0	Thú cưng Slime	Vật phẩm sự kiện	0
 I	424	5	239	9300	7	1	2	1	0	Thú cưng Chồn nhỏ	Vật phẩm sự kiện	0
 I	425	5	240	9301	7	1	2	1	0	Thú cưng Dơi nhỏ	Vật phẩm sự kiện	0
 I	426	5	241	9302	4	1	2	1	0	Ngừng dùng	Vật phẩm sự kiện	0
-I	427	7	210	9260	7	1	2	1	0	Tân binh Cờ Lau	Danh hiệu dành cho tân thủ Cờ Lau Loạn Thế.	0
-I	428	7	211	9261	7	1	2	1	0	Fan Cứng	Danh hiệu dành cho Fan Cứng của fanpage Cờ Lau Loạn Thế.	0
-I	429	7	213	9262	1	1	2	1	0	Streamer	Danh hiệu dành cho streamer của Cờ Lau Loạn Thế (colauloanthe.vn).	0
-I	430	7	214	9263	1	1	2	1	0	Cờ Lau Loạn Thế	Danh hiệu mang tên game Cờ Lau Loạn Thế.	0
+I	427	7	210	9260	7	1	2	1	0	Tân binh Anh Hùng	Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế.	0
+I	428	7	211	9261	7	1	2	1	0	Fan Cứng	Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế.	0
+I	429	7	213	9262	1	1	2	1	0	Streamer	Danh hiệu dành cho streamer của Anh Hùng Loạn Thế (anhhungloanthe.com).	0
+I	430	7	214	9263	1	1	2	1	0	Anh Hùng Loạn Thế	Danh hiệu mang tên game Anh Hùng Loạn Thế.	0
 I	431	7	187	8	1	1	2	1	0	Danh hiệu 'Top 3' (ngừng dùng)	Danh hiệu cũ — ngừng dùng từ V37, không cấp nữa.	0
 I	432	22	192	-1	0	1	2	999	0	Túi vải cấp 1	Sử dụng để mở rộng hành trang thêm 6 ô trống	-1
 I	433	22	193	-1	0	1	2	999	0	Túi vải cấp 2	Sử dụng để mở rộng hành trang thêm 6 ô trống	-1
