@@ -218,6 +218,42 @@ Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0�
 
 **Phụ thuộc:** không chặn việc gì. Nên làm sau trận Online (bước 4 của [client-server-plan.md](client-server-plan.md)), vì Pháp sư chưa nối máy chủ.
 
+### 15. Phẩm chất Truyền Thuyết (TODO, thiết kế riêng của bản làm lại) (M)
+
+Game gốc có 4 phẩm chất: 0 Thường `0b1b59`, 1 Hiếm `0f7a24`, 2 Quý `1565c0`, 3 Sử Thi `8e24aa` ([hud-windows.md › Phẩm chất của món](../app/hud-windows.md#phẩm-chất-của-món), [items.md › Chỉ số riêng từng món](../../game-server/docs/rules/items.md#chỉ-số-riêng-từng-món)). Thêm mức **4 Truyền Thuyết**: không có trong binary, do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Bốn mức cũ giữ đúng số đo. Số liệu đánh dấu "đề xuất" cần chủ project duyệt trước khi code.
+
+**Công thức dòng chỉ số** (nối tiếp luật đo được: phẩm chất nhân cả khoảng chính, phụ và phần cường hoá, làm tròn):
+
+| | Thường | Hiếm | Quý | Sử Thi | **Truyền Thuyết** (đề xuất) |
+|---|---|---|---|---|---|
+| Hệ số khoảng (`quality_percent`) | 100 | 100 | 115 | 130 | **150** |
+| Dòng chính | bốc đều `min..=max` × hệ số | như trên | như trên | như trên | như trên |
+| Số dòng phụ | theo bậc món (bậc 1, 21, 51: 1; Vũ khí 51: 2; bậc 101: 2, Vũ khí 3) | như trên | như trên | như trên | **theo bậc + 1** |
+| Phần cường hoá `[[gear.plus]]` | × hệ số | × hệ số | × hệ số | × hệ số | **× 1,50** |
+| "Đúng hệ nhân vật +x %" (`element_match_percent`) | 0 | 0 | 5 | 5 | **8** |
+| Dòng Truyền Thuyết | không | không | không | không | **một dòng riêng, luôn có** |
+
+- **Dòng phụ thêm**: bốc từ đúng bộ phụ của loại món theo `weight`, không trùng chỉ số với các dòng đã có, giá trị = khoảng phụ Hiếm của loại và bậc × 1,50.
+- **Dòng Truyền Thuyết** (đề xuất): Vũ khí, Nhẫn, Dây chuyền **+3…6 % tấn công**; Nón, Áo, Giày **+3…6 % sinh lực tối đa**. Bốc đều theo mã bốc của món, không nhân cường hoá, cộng như thưởng bộ cùng hệ (cùng cơ chế `attack_percent`, `hp_percent` của `[[gear.sets]]`). Món hỏng (độ bền 0) không cộng.
+- **Bộ cùng hệ**: Truyền Thuyết tính như Quý trở lên (`min_quality` 2).
+- **Ví dụ**, Vũ khí bậc 51: chính Hiếm 20–34 → Truyền Thuyết 30–51; phụ thuộc tính 10–18 → 15–27; 3 dòng phụ thay vì 2; +6 tấn công 37 → 56; thêm +3…6 % tấn công.
+
+**Nguồn** (đề xuất, chủ project chốt tỉ lệ): không rơi từ quái thường; boss nhiều người (như Bạch Hổ) rơi rất hiếm cho top sát thương; chế tạo Bậc III có 1 % ra Truyền Thuyết; chuyển hoá ở Pháp sư nâng Sử Thi → Truyền Thuyết với tỉ lệ thấp và chi phí cao; mã quà, admin.
+
+**Hiển thị** (giữ nguyên giao diện, chỉ thêm màu như 4 mức cũ):
+
+- Màu tên món và chữ phẩm chất: cam đậm **`E65100`**, khác hẳn tím Sử Thi và đọc rõ trên nền cửa sổ sáng. Tên món có ánh lướt mảnh từ trái sang phải mỗi 3 s (độ sáng +25 %, 0,4 s), chỉ ở cửa sổ thông tin vật phẩm.
+- Dòng "Phẩm chất: Truyền Thuyết" như các mức cũ. Dòng Truyền Thuyết ghi `★ +5% Tấn công` màu `E65100`, ngay dưới các dòng phụ.
+- Ô vật phẩm: không đổi. Nền ô nằm trong ảnh icon theo loại món, game không vẽ gì theo phẩm chất trên ô; viền động vẫn chỉ theo cấp cường hoá.
+
+**Code:**
+
+- Client: `ItemSpec.Quality.Max` 3 → 4, `Names` thêm "Truyền Thuyết", màu phẩm chất thêm `E65100`, `ItemSlotRules.HasQuality` nhận 0…4, cửa sổ thông tin vẽ dòng Truyền Thuyết, `UiMock` có kịch bản món Truyền Thuyết.
+- Server: kiểm `quality` 0..=4 ở `gear/config.rs` (`quality_percent`, `element_match_percent` thành 5 số, `shop_quality`, `sets.min_quality`), `craft/config.rs`, admin (thêm vào túi, lô quà), Chợ trời (lọc theo phẩm chất); `gear` bốc thêm dòng phụ và dòng Truyền Thuyết từ cùng mã bốc; thưởng % tính trong `stats`. Giao thức và database không đổi (`quality` là `u8`).
+- **Phụ thuộc:** client cần server gửi các dòng chỉ số riêng của món (hiện Bag chưa gửi, [client-server-plan.md](client-server-plan.md) bước 3 "Còn") thì mới hiện được dòng Truyền Thuyết.
+
+**Test:** khoảng × 1,50 và làm tròn, đủ số dòng theo bậc + 1, không trùng chỉ số, dòng Truyền Thuyết đúng khoảng và cộng đúng vào tấn công/sinh lực, món hỏng không cộng, cùng mã bốc ra cùng chỉ số.
+
 ## Lộ trình đề xuất
 
 **Quyết định (29/11): làm backend trước, nối Unity sau.** Các mốc 1–4 chỉ làm ở `game-server/`, thử bằng test và client mẫu (`examples/try_client.rs`); mục 1, 2 (phía Unity) để tới mốc 5.
