@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { GAME, NAV } from "@/lib/game";
-import { Emblem } from "./Emblem";
+import { GameIcon } from "./GameIcon";
 import { SocialLinks } from "./InfoIcons";
 
 /** Thanh trên cùng: trong suốt trên hero, đặc lại khi cuộn; menu gập trên điện thoại. */
@@ -19,7 +19,7 @@ export function SiteHeader() {
     <header className={`site-header${solid || open ? " is-solid" : ""}`}>
       <div className="wrap header-row">
         <a href="#top" className="brand" aria-label={`${GAME.name}, về đầu trang`}>
-          <Emblem size={44} className="brand-emblem" />
+          <GameIcon size={44} className="brand-icon" />
           <span className="brand-name">{GAME.name}</span>
         </a>
         <nav aria-label="Mục lục" className={`nav${open ? " is-open" : ""}`}>

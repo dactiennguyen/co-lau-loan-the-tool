@@ -46,7 +46,8 @@ Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đ�
 - `public/art/`: ảnh Codex vẽ theo phong cách assets. `hero-game.png` (ngang) và `hero-game-portrait.png` (dọc): bình minh
   nơi sơn môn với bảy nhân vật của game (ghép từ sprite thân, mặt, tóc/mũ, áo, vũ khí trong `game-assets/characters`
   rồi đưa Codex vẽ lại; mã từng lớp ghi ở CONCEPT.md mục 7), dùng cho hero. Các nền còn lại (đêm thành, ba miền Hỏa / Lôi / Thủy, làng ban
-  ngày, huy hiệu) không chữ, không nhân vật. Tiêu đề luôn là chữ HTML.
+  ngày) không chữ, không nhân vật. Tiêu đề luôn là chữ HTML.
+- `public/art/game-icon.png`: icon của game, 512 px đã bo góc (từ `design/app-icon/app-icon-1024.png`), dùng ở thanh trên và giữa hero.
 - `scripts/compose-character.mjs`: ghép một nhân vật từ các lớp sprite trong `game-assets/characters` (ví dụ ở đầu file).
 - Biểu tượng nút tải, mạng xã hội và nhãn tuổi là SVG tự vẽ trong `src/components/InfoIcons.tsx`.
 

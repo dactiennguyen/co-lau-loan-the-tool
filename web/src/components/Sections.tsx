@@ -2,7 +2,7 @@ import Image, { getImageProps } from "next/image";
 import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, STATS } from "@/lib/game";
 import { CountUp } from "./CountUp";
 import { ElementIcon } from "./ElementIcon";
-import { Emblem } from "./Emblem";
+import { GameIcon } from "./GameIcon";
 import { FreeTags, GiftIcon, ScamNotice } from "./FreePlay";
 import { GemBoard } from "./GemBoard";
 import { HeroFx } from "./HeroFx";
@@ -46,7 +46,7 @@ export function Hero() {
       <div className="hero-veil" aria-hidden />
       <HeroFx />
       <div className="wrap hero-inner">
-        <Emblem size={112} className="hero-emblem rise" preload />
+        <GameIcon size={112} className="hero-icon rise" preload />
         <h1 id="hero-title" className="title-gold hero-title rise" style={{ "--i": 1 } as React.CSSProperties}>
           {GAME.name}
         </h1>

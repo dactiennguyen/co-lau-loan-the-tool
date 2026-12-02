@@ -15,5 +15,12 @@ namespace Games.UI.Specs
         public static readonly Vector2 StatusSize = new Vector2(500, 26);
         public static readonly Vector2 StatusOffset = new Vector2(0, -118);
         public const float LoadingDataUntil = 0.5f;
+
+        // Khi có ảnh nền (LoginArt.splash): tên game sát mép trên, thanh tải và chữ trạng thái sát mép dưới, để
+        // không che nhân vật và boss ở giữa tranh.
+        public const int ArtTitleFont = 42;
+        public static readonly Vector2 ArtTitleMargin = new Vector2(0, 34);
+        public static readonly Vector2 ArtBarMargin = new Vector2(0, 64);
+        public static readonly Vector2 ArtStatusMargin = new Vector2(0, 30);
     }
 }

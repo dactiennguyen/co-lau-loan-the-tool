@@ -4,7 +4,7 @@ namespace Games.UI.Specs
     public static class AppSpec
     {
         public const string Version = "0.1.0";
-        public const string DefaultTitle = "Tên Game";
+        public const string DefaultTitle = "Anh Hùng Loạn Thế";
         public const int FakeNetworkDelayMs = 350;
         public const int TargetFrameRate = 60;
         public const string AccountsFile = "accounts.json";

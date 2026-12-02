@@ -22,6 +22,7 @@ MonoBehaviour:
   checkOn: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
   age: {fileID: 21300000, guid: bdc5fec6f242d48caa41f49b8b839ac0, type: 3}
   blue: {fileID: 21300000, guid: fbe86387bdd0444699d73026149b8e42, type: 3}
+  splash: {fileID: 21300000, guid: 5b664b18c7636465f91bee5c24783be4, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   field: {fileID: 12800000, guid: def89f96f47c848328e438d59acec74e, type: 3}

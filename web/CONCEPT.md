@@ -193,7 +193,7 @@ Nhịp cuộn: **đêm mở hội → ngày khám phá → ba miền nguyên t�
 | [web/public/art/realm-thunder.png](public/art/realm-thunder.png) | 1664 × 936 px | 16:9 | PNG RGB, nền kín | Hệ Lôi |
 | [web/public/art/realm-water.png](public/art/realm-water.png) | 1664 × 936 px | 16:9 | PNG RGB, nền kín | Hệ Thủy, nền phần Boss |
 | [web/public/art/world-day.png](public/art/world-day.png) | 1664 × 936 px | 16:9 | PNG RGB, nền kín | Thế giới, Tính năng |
-| [web/public/art/emblem.png](public/art/emblem.png) | 1024 × 1024 px | 1:1 | PNG RGBA, nền trong suốt | Huy hiệu trang trí |
+| [web/public/art/emblem.png](public/art/emblem.png) | 1024 × 1024 px | 1:1 | PNG RGBA, nền trong suốt | Huy hiệu trang trí (đã bỏ: trang dùng icon của game) |
 
 ## 7. Ảnh hero
 

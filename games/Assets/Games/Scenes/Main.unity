@@ -151,7 +151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 336b9b29c0cae49cbb6350e1c684af79, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: "T\xEAn Game"
+  title: "Anh H\xF9ng Lo\u1EA1n Th\u1EBF"
   fakeNetworkDelayMs: 350
 --- !u!4 &1568225045
 Transform:
