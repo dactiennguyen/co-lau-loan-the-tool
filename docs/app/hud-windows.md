@@ -1227,7 +1227,7 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 |---|---|---|
 | `draw-bg-5` (nền bảng chi tiết) | NinePatchDrawable(`sqk.Y`) = `ui/panel_plain` | 20, 20, 20, 20 (nạp 0x2426144) |
 | `draw-bg-dlg-white` | `sqk.X` = `ui/panel_dialog_white` | 20, 20, 44, 20 |
-| `draw-title-bg` | TextureRegion(`sqk.W` = `ui/title_plate`) | |
+| `draw-title-bg` | NinePatch(TextureRegion(`sqk.W` = `ui/title_plate`), 24, 24, 20, 20) (0x2686dd0…0x2686f24, sửa 02/12; remake `HudFrameSpec.Dialog.PlateSlice` dùng cho mọi tấm tiêu đề) | 24, 24, 20, 20 |
 | WindowStyle `default` (hộp Thông báo) | NinePatchDrawable(`sqk.aF`) = `ui/window_bg`, tiêu đề chelthmbd18 | 30, 30, 30, 30 |
 | `inventory`, `inventory-no-bar`, `inventory-detail` (ScrollPane) | nền `sqk.aB` = `ui/panel_list` | 14, 14, 14, 14 (nạp 0x24355a0) |
 | góc `sqas(S, T, U, V, 36)` | `ui/frame_corner_tl/tr/bl/br` | |

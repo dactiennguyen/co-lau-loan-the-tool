@@ -312,14 +312,14 @@ jobs:
             gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Game $VERSION" --notes-file notes.md --latest=false
           fi
           # Tạo bản mới xong mới xoá bản cũ, để lúc nào cũng còn một bản.
-          gh release list -L 200 --json tagName --jq '.[].tagName' | grep '^game-v' | grep -vxF "$tag" |
+          gh release list -L 200 --json tagName --jq '.[].tagName' | grep '^game-v' | { grep -vxF "$tag" || true; } |
             while read -r old; do
               echo "Xoá $old"
               # Bản cũ có thể đã bị run khác xoá trước: không coi là lỗi.
               gh release delete "$old" --yes --cleanup-tag || echo "Không xoá được $old (có thể đã bị xoá)"
             done
           git ls-remote --tags "https://github.com/$GH_REPO" 'refs/tags/game-v*' | awk '{print $2}' | sed 's#refs/tags/##' |
-            grep -vxF "$tag" | while read -r old; do
+            { grep -vxF "$tag" || true; } | while read -r old; do
               echo "Xoá tag lẻ $old"
               gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$old" || true
             done
@@ -400,7 +400,7 @@ jobs:
             gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
               --notes-file public-notes.md --latest
           fi
-          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | grep -vxF "$tag" |
+          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | { grep -vxF "$tag" || true; } |
             while read -r old; do
               echo "Xoá $old"
               gh release delete "$old" -R "$PUBLIC_REPO" --yes --cleanup-tag || echo "Không xoá được $old (có thể đã bị xoá)"

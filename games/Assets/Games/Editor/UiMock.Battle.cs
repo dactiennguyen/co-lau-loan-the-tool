@@ -20,7 +20,7 @@ namespace Games.EditorTools
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
             "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
-            "battle-surrender", "battle-surrender:1", "battle-surrender:2",
+            "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
@@ -152,6 +152,11 @@ namespace Games.EditorTools
                     BattlePoses.Bag(s, BattleBagHp);
                     ClickBagSlot(0);
                     BattlePoses.Step(s, 12);
+                    break;
+                case "battle-hpbonus":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.HpBonus(s, arg);
                     break;
                 case "battle-settings":
                     Require(BattlePoses.StepUntil(s, Input), "input");

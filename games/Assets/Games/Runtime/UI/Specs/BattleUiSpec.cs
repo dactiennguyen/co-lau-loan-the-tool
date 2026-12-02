@@ -2,6 +2,12 @@ namespace Games.UI.Specs
 {
     public static class BattleUiSpec
     {
+        // docs/app/battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ
+        public static class Frame
+        {
+            public const float TitleRise = 14;
+        }
+
         // docs/app/battle-ui.md#túi-đồ-trong-trận-comgesqm
         public static class Bag
         {
@@ -24,7 +30,7 @@ namespace Games.UI.Specs
         public static class Settings
         {
             public const string Title = "Cài đặt trận";
-            public const float Width = 296, TitleW = 200, TitleH = 24, TitleLift = 10;
+            public const float Width = 296, TitleW = 200, TitleLift = 10;
             public const float Right = 8, Top = 48, MinY = 8;
             public const float CornerSize = 30;
             public const float BodyTop = 4, BodyBottom = 6;
@@ -54,7 +60,7 @@ namespace Games.UI.Specs
         {
             public const string Label = "Chat", Ok = "OK", Close = "Đóng";
             public const int MaxLength = 100;
-            public const float LabelFont = 18;
+            public const float LabelFont = 18, LabelH = 20;
             public const float FieldH = 36, FieldTop = 5, FieldFont = 16;
             public const float ButtonW = 100, ButtonH = 36, ButtonGap = 10, ButtonTop = 10;
             public const float TablePad = 5, DialogPad = 10;
@@ -66,11 +72,9 @@ namespace Games.UI.Specs
         // docs/app/battle-ui.md#còn-mở
         public static class Open
         {
-            public const float BagPad = 20, BagTop = 44;
             public const float LabelH = 22, MarkH = 15, MarkFont = 14, RowGap = 4;
             public const float ChatBoxH = 120;
             public const float NameX = 5;
-            public const float FramePad = 12;
         }
     }
 }

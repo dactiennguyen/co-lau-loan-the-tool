@@ -32,6 +32,7 @@ namespace Games.Core.Specs
             public const int PanelHeight = 60;
             public const int TroughX = 12, TroughY = 29, TroughW = 183, TroughH = 18;
             public const int HpX = 15, HpY = 32, HpW = 177, HpH = 12, HpMinW = 12;
+            public const int HpBonusTop = 4;
             public const int BarW = 183, BarH = 14, FillW = 179, FillH = 10, FillInset = 2;
             public const int ManaY = 49, PowerY = 65;
             public const int BadgeLeftX = 32, BadgeRightX = 175, LineY = 13;

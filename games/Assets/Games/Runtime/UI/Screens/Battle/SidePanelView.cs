@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
@@ -9,11 +10,11 @@ namespace Games.UI.Screens
     sealed class SidePanelView
     {
         readonly RectTransform _root;
-        readonly Image _hp, _mana, _power;
+        readonly Image _hpUnder, _hp, _mana, _power;
         readonly Text _name, _level;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         int _x, _y;
-        int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax;
+        int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus;
 
         public readonly bool Right;
 
@@ -30,7 +31,8 @@ namespace Games.UI.Screens
             }
             Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, L.PanelTop, L.Width, L.PanelHeight);
             Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY, L.TroughW, L.TroughH);
-            _hp = Bu.Img(back, "Hp", BattleViewSpec.Side.HpFill, L.HpX, L.HpY, L.HpW, L.HpH);
+            _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
+            _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
             _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
             _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
             float badgeX = right ? L.BadgeRightX : L.BadgeLeftX;
@@ -50,20 +52,41 @@ namespace Games.UI.Screens
             Present();
         }
 
-        static Sprite _panel;
+        static readonly Dictionary<string, Sprite> _sliced = new Dictionary<string, Sprite>();
+
+        static Sprite Sliced(string key, Vector4 border)
+        {
+            Sprite src = Bu.Art != null ? Bu.Art.Get(key) : null;
+            if (src == null) return null;
+            string id = key + "|" + border;
+            if (_sliced.TryGetValue(id, out Sprite s) && s != null && s.texture == src.texture) return s;
+            s = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * Bu.Art.Density(key));
+            _sliced[id] = s;
+            return s;
+        }
 
         static Image Nine(Transform parent, string name, string key, Vector4 border, float x, float y, float w, float h)
         {
             Image img = Bu.Img(parent, name, key, x, y, w, h);
-            Sprite src = Bu.Art != null ? Bu.Art.Get(key) : null;
-            if (src == null) return img;
-            float d = Bu.Art.Density(key);
-            if (_panel == null || _panel.texture != src.texture)
-                _panel = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * d);
-            img.sprite = _panel;
+            Sprite s = Sliced(key, border);
+            if (s == null) return img;
+            img.sprite = s;
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = d / Bu.S;
+            img.pixelsPerUnitMultiplier = Bu.Art.Density(key) / Bu.S;
             return img;
+        }
+
+        static void Layer(Image img, int layer, int width)
+        {
+            string key = BattleViewSpec.Side.HpFills[layer];
+            Sprite s = Sliced(key, BattleViewSpec.Side.HpSlice);
+            if (s != null && img.sprite != s)
+            {
+                img.sprite = s;
+                img.pixelsPerUnitMultiplier = Bu.Art.Density(key) / Bu.S;
+            }
+            img.rectTransform.sizeDelta = new Vector2(width, L.HpH) * Bu.S;
+            img.enabled = true;
         }
 
         static Image Bar(Transform back, string name, string trough, string fill, float y)
@@ -107,6 +130,7 @@ namespace Games.UI.Screens
             _powerNow = f.Power;
             _hpMax = f.HpMax;
             _manaMax = f.ManaMax;
+            _hpBonus = f.HpBonus;
         }
 
         public bool Moving => _hpBar.Moving || _manaBar.Moving || _powerBar.Moving;
@@ -122,8 +146,9 @@ namespace Games.UI.Screens
 
         public void Present()
         {
-            int hp = BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max);
-            _hp.rectTransform.sizeDelta = new Vector2(hp, L.HpH) * Bu.S;
+            var layers = BattleGeometry.HpLayers(_hpBonus, BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max));
+            _hpUnder.enabled = _hp.enabled = false;
+            for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
             _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
             _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
         }

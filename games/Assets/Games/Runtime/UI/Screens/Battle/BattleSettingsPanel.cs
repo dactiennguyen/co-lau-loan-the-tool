@@ -27,9 +27,10 @@ namespace Games.UI.Screens
 
         void Build(RectTransform root, float stageW, float stageH)
         {
-            float rowH = O.LabelH + S.SliderH + O.MarkH + O.RowGap;
-            float bodyH = S.BodyTop + S.Rows.Length * rowH + S.DefaultTop + S.DefaultH + S.BodyBottom;
-            float h = S.TitleH - S.TitleLift + bodyH + SetSpec.Check.Size + S.CheckBottom + 2 * O.FramePad;
+            float rowH = O.LabelH + S.SliderH + O.MarkH + O.RowGap, rowW = 2 * S.Button + 2 * S.SliderPad + S.SliderW;
+            float top = BattleDialogLayout.SettingsContentTop, inner = BattleDialogLayout.SettingsInnerWidth, left = HudFrameSpec.Dialog.FrameSlice.x;
+            float by = top + S.Rows.Length * rowH + S.DefaultTop, cy = by + S.DefaultH + S.BodyBottom;
+            float h = BattleDialogLayout.SettingsHeight(cy, SetSpec.Check.Size);
             float x = Mathf.Max(0, stageW - S.Width - S.Right);
             float y = stageH - Mathf.Max(S.MinY, stageH - S.Top - h) - h;
             Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, S.Width, h);
@@ -40,29 +41,26 @@ namespace Games.UI.Screens
             Hu.Img(frame.transform, "TR", HudFrameSpec.Corner.TR, S.Width - c, 0, c, c);
             Hu.Img(frame.transform, "BL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
             Hu.Img(frame.transform, "BR", HudFrameSpec.Corner.BR, S.Width - c, h - c, c, c);
-            float plateX = (S.Width - S.TitleW) / 2, plateY = -S.TitleLift;
+            float plateX = left + (inner - S.TitleW) / 2, plateY = BattleDialogLayout.SettingsPlateTop;
             Hu.Nine(frame.transform, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateX, plateY, S.TitleW, HudFrameSpec.Dialog.PlateH);
             Hu.Txt(frame.transform, "Title", S.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, S.TitleW,
                 HudFrameSpec.Dialog.PlateH, Edge.TL, 0.5f, Color.black);
-            float inner = S.Width - 2 * O.FramePad, top = O.FramePad + S.TitleH - S.TitleLift + S.BodyTop;
             int[] values = { HudPrefs.BoardScale, HudPrefs.CharacterScale, HudPrefs.NoticeScale };
             int[] max = { BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(Bu.SafeInset())), S.Max[1], S.Max[2] };
             string[] maxMarks = { S.MaxPrefix + max[0] + S.Percent, S.MaxMark[1], S.MaxMark[2] };
             for (int i = 0; i < S.Rows.Length; i++)
             {
                 int k = i;
-                Row(frame.transform, S.Rows[i], O.FramePad, top + i * rowH, inner, S.Min[i], max[i], Mathf.Min(values[i], max[i]), S.MinMark[i], maxMarks[i], v => Store(k, v));
+                Row(frame.transform, S.Rows[i], left + (inner - rowW) / 2, top + i * rowH, rowW, S.Min[i], max[i], Mathf.Min(values[i], max[i]), S.MinMark[i], maxMarks[i], v => Store(k, v));
             }
-            float by = top + S.Rows.Length * rowH + S.DefaultTop;
             Image def = Hu.Nine(frame.transform, S.Default, HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, (S.Width - S.DefaultW) / 2, by, S.DefaultW, S.DefaultH);
             Hu.Txt(def.transform, "Label", S.Default, HudFrameSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, S.DefaultW, S.DefaultH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
-            float cy = by + S.DefaultH + S.BodyBottom;
             bool vibrate = HudPrefs.CritVibrate;
-            Image check = Hu.Img(frame.transform, "Check Vibrate", vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, O.FramePad, cy, SetSpec.Check.Size,
+            Image check = Hu.Img(frame.transform, "Check Vibrate", vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, left, cy, SetSpec.Check.Size,
                 SetSpec.Check.Size);
             Hu.Txt(frame.transform, "Vibrate Label", S.Vibrate, SetSpec.LabelSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleLeft,
-                O.FramePad + SetSpec.Check.Size + S.CheckGap, cy, inner - SetSpec.Check.Size - S.CheckGap, SetSpec.Check.Size);
+                left + SetSpec.Check.Size + S.CheckGap, cy, inner - SetSpec.Check.Size - S.CheckGap, SetSpec.Check.Size);
             Hu.Click(check, () =>
             {
                 vibrate = !vibrate;

@@ -63,7 +63,7 @@ namespace Games.Core.Specs
         public static class Open
         {
             public const int CastWait = 20;
-            public const int DialogPad = 20, DialogTop = 44, NameGap = 8, LineH = 22;
+            public const int NameGap = 8, LineH = 22;
         }
 
         public static int Index(int id) => id % Stride;

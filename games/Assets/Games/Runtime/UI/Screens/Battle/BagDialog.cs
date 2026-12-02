@@ -23,11 +23,10 @@ namespace Games.UI.Screens
             go.AddComponent<UiModal>();
             Hu.Click(block, () => UnityEngine.Object.Destroy(go));
 
-            float w = B.PaneW + 2 * O.BagPad, h = B.PaneH + O.BagTop + O.BagPad;
-            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
-            Shell(block.transform, B.Title, x, y, w, h, () => UnityEngine.Object.Destroy(go));
+            BattleDialogLayout.Boxed box = BattleDialogLayout.Box(B.PaneW, B.PaneH);
+            Shell(block.transform, B.Title, box, () => UnityEngine.Object.Destroy(go));
 
-            RectTransform view = Hu.Node(block.transform, "Pane", x + O.BagPad, y + O.BagTop, B.PaneW, B.PaneH, Edge.C);
+            RectTransform view = Hu.Node(block.transform, "Pane", box.Pane.x, box.Pane.y, B.PaneW, B.PaneH, Edge.C);
             view.gameObject.AddComponent<Image>().color = Color.clear;
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform pane = UiKit.Node("Content", view);
@@ -85,8 +84,9 @@ namespace Games.UI.Screens
             return go;
         }
 
-        internal static void Shell(Transform parent, string title, float x, float y, float w, float h, Action close)
+        internal static void Shell(Transform parent, string title, BattleDialogLayout.Boxed box, Action close)
         {
+            float x = box.Frame.x, y = box.Frame.y, w = box.Frame.width, h = box.Frame.height;
             Image frame = Hu.Nine(parent, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, w, h, Edge.C);
             Hu.Click(frame, () => { });
             float c = B.CornerSize;
@@ -94,10 +94,9 @@ namespace Games.UI.Screens
             Hu.Img(parent, "TR", HudFrameSpec.Corner.TR, x + w - c, y, c, c, Edge.C);
             Hu.Img(parent, "BL", HudFrameSpec.Corner.BL, x, y + h - c, c, c, Edge.C);
             Hu.Img(parent, "BR", HudFrameSpec.Corner.BR, x + w - c, y + h - c, c, c, Edge.C);
-            float plateX = x + (w - HudFrameSpec.Dialog.PlateW) / 2, plateY = y + HudFrameSpec.Dialog.PlateTop;
-            Hu.Nine(parent, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateX, plateY, HudFrameSpec.Dialog.PlateW, HudFrameSpec.Dialog.PlateH, Edge.C);
-            Hu.Txt(parent, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, HudFrameSpec.Dialog.PlateW,
-                HudFrameSpec.Dialog.PlateH, Edge.C, 0.5f, Color.black);
+            Hu.Nine(parent, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, box.Plate, Edge.C);
+            Hu.Txt(parent, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, box.Plate.x, box.Plate.y, box.Plate.width,
+                box.Plate.height, Edge.C, 0.5f, Color.black);
             Image shut = Hu.Img(parent, "Close", HudFrameSpec.Dialog.Close, x + w - B.CloseSize, y, B.CloseSize, B.CloseSize, Edge.C);
             Hu.Click(shut, close);
         }

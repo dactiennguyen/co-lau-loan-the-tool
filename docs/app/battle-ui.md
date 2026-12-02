@@ -3,7 +3,9 @@
 Phần còn lại của giao diện trận: hộp **Túi đồ**, nút **Cài đặt** và **Chat** trên khung trận, hiệu ứng vũ khí trên người đánh. Đọc
 tĩnh ngày 30/11 từ `captures/apk-1.1.2-vc9` (jadx, `libgdx-flashds.so` qua `scripts/jni/trace.sh` và disassembly); không Frida, không
 máy. Nhãn như [battle-screen](battle-screen.md): **[bin-Java]**, **[bin-native]** (địa chỉ kèm theo), **[gói]**. Toạ độ scene2d (y lên)
-trừ khi ghi khác. Giá trị chưa đọc được nằm ở [Còn mở](#còn-mở), trong code là nhóm `BattleUiSpec.Open`.
+trừ khi ghi khác. Giá trị chưa đọc được nằm ở [Còn mở](#còn-mở), trong code là nhóm `BattleUiSpec.Open`. Khung hộp Kỹ năng, Túi đồ,
+Cài đặt và Chat tính ở [BattleDialogLayout.cs](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleDialogLayout.cs) theo các bảng
+vị trí bên dưới (sửa vùng A, 02/12).
 
 Remake: [BagDialog.cs](../../games/Assets/Games/Runtime/UI/Screens/Battle/BagDialog.cs),
 [BattleSettingsPanel.cs](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleSettingsPanel.cs),
@@ -37,6 +39,39 @@ Mở bằng `sqmx.b82` (0x1498244): tạo một lần, giữ ở `sqmx.i`, rồi
 - Nút đóng `Button(skin, "btn-close")` 36 × 36, `g13` đặt ở `(e.x + e.w − 36, e.y + e.h − 36)` (góc trên phải trong bảng); `sqp`
   (`clicked`) → `sqm.e` → `f9` đóng [bin-native].
 - `show` (0x285ed18) gọi `com.g.e.sqau.a(Window, Stage, Actor)` (đặt giữa) [bin-native].
+
+### Khung hộp Kỹ năng và Túi đồ
+
+`sqv.a1` (Kỹ năng) và `sqm.a1` (Túi đồ) dựng khung giống hệt nhau (REA vùng A 02/12, `captures/evidence-audit-battle/r2/A-claude/`;
+kiểm lại 02/12 khi sửa) [bin-native, bin-Java]:
+
+- Bảng `e` có nền `draw-bg-dlg-white` = NinePatch(`panel_dialog_white`, 20, 20, 44, 20). Table lấy lề từ nền: **trái 20, phải 20,
+  trên 44, dưới 20**.
+- Hàng 0 là một Table con chứa `sqiu` ở `center()`; ô của Table con `growX().padTop(−14 − nền.getTopHeight())`: `fmov s1, −14;
+  fsub s0, s1, s0` ở 0x2854828…0x2854834 (Túi đồ), 0x28834e4 (Kỹ năng). `sqiu.getPrefHeight` = `draw-title-bg.getMinHeight()`
+  (0x2d29fac) = 20 + 20 = **40**; `sqiu.draw` vẽ nền ở `(x, y, getWidth(), minHeight)` (0x2d2ada4). Vì `sqiu` nằm giữa Table con
+  (không giãn), tấm rộng `max(240, chữ)` = 240.
+- Hàng 1 là ScrollPane `width/height` = ô cuộn (Kỹ năng 300 × 222, Túi đồ 323 × 200).
+- Cao khung = 44 + (40 − 58) + ô + 20 = **ô + 46**; rộng = 20 + max(240, ô) + 20. Kỹ năng **340 × 268**, Túi đồ **363 × 246**.
+- Dialog `dlg-no-bg` (không nền, lề 0) bị `sqat.a12` (0x28f8760) `setBounds(0, 0, W, H)` (0x28f8db0) và `padTop(squ.e())`
+  (lề an toàn trên, 0 khi màn ngang). `contentTable` (hàng 0, `expand().fill()`) có `spaceBottom 6` vì `buttonTable` rỗng ở
+  hàng 1 (`Dialog.defaults().space(6)`), nên vùng chứa khung cao **H − 6 = 494** và bắt đầu cách đáy 6. Khung nằm giữa vùng đó
+  (Table con `setFillParent`, `center()`, ô `size(prefW, prefH)`): tâm khung cao hơn tâm màn **3**.
+- Làm tròn của Table: vị trí (y lên) lấy sàn. `x = ⌊(W − rộng)/2⌋`, đáy (y lên) `= 6 + ⌊(494 − cao)/2⌋`, đỉnh (y xuống)
+  `= 500 − đáy − cao`; tấm tiêu đề `x + 20 + ⌊(max(240, ô) − 240)/2⌋`.
+
+| Phần | Công thức (y xuống, đỉnh khung = y) | Địa chỉ | Kỹ năng (W 1068) | Túi đồ (W 1068) |
+|---|---|---|---|---|
+| Khung `draw-bg-dlg-white` | `(⌊(W − w)/2⌋, 500 − 6 − ⌊(494 − h)/2⌋ − h, ô + 40, ô + 46)` | 0x2854834, 0x28f8db0 | (364, 113, 340, 268) | (352, 124, 363, 246) |
+| Góc `sqas` 36 | bốn góc của khung | `sqas` `setFillParent` | (364, 113) … (668, 345) | (352, 124) … (679, 334) |
+| Tấm tiêu đề `draw-title-bg` (24, 24, 20, 20) | `(x + 20 + ⌊(ô − 240)/2⌋, y − 14, 240, 40)` | 0x2854834, 0x2d29fac | (414, 99, 240, 40) | (413, 110, 240, 40) |
+| Chữ tiêu đề chelthmbd18 | giữa tấm | `sqiu.draw` 0x2d2b844 | giữa (414, 99, 240, 40) | giữa (413, 110, 240, 40) |
+| Ô cuộn | `(x + 20, y + 26, ô)` | 0x2854f84, 0x2855110 | (384, 139, 300, 222) | (372, 150, 323, 200) |
+| Nút đóng 36 | `(x + w − 36, y)` | `g13` 0x285fcb8 | (668, 113) | (679, 124) |
+
+Remake: `BattleDialogLayout.Box(ô)` trả ba hình chữ nhật trên; `BagDialog.Shell` vẽ khung, góc, tấm, chữ, nút đóng cho cả hai hộp.
+Trước khi sửa: khung cao hơn 18 (`ô + 64`), ô cuộn thấp hơn 18, tấm thấp hơn 9 (đỉnh −5), lề tấm (20, 20, 8, 8), khung đặt ở
+`(500 − h)/2`.
 
 ### Lưới `com.g.t.sqco`
 
@@ -96,6 +131,26 @@ bảng [bin-native].
 Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`HudSettingsSpec.Slider`), lưu "Bảng ghép"/"Nhân vật" vào
 `HudPrefs`; bấm ngoài bảng (trừ nút Cài đặt) là đóng, không chặn chạm.
 
+### Vị trí từng phần: Cài đặt trận
+
+Hàm dựng `sqeu` (jadx, Java đủ): nền `draw-bg-dlg-white` cho lề **20 / 20 / 44 / 20** (trái, phải, trên, dưới); tiêu đề
+`padTop(−44 − 10)` nên hàng tiêu đề từ **−10 tới 30**; `sqah` rộng `296 − 20 − 20 = 256`, `padTop 4`, `padBottom 6` nên nội dung bắt
+đầu ở **34**; CheckBox `left().padBottom(8)`; lề dưới 20; `pack()` rồi `setWidth(296)` [bin-Java]. Toạ độ y xuống, gốc là góc trên
+trái khung:
+
+| Phần | Công thức | Nguồn | Giá trị |
+|---|---|---|---|
+| Khung | rộng 296, cao `34 + sqah + 6 + ô rung + 8 + 20` | `sqeu.<init>` | x = W − 304, đỉnh 48 (khi đủ chỗ) |
+| Tấm tiêu đề (24, 24, 20, 20) | `(20 + (256 − 200)/2, −10, 200, 40)` | `padTop(−top − 10)` | (48, −10, 200, 40) |
+| Cột nội dung | `(20, 34, 256)` | `width(296 − trái − phải).padTop(4)` | (20, 34) |
+| Ba hàng `sqah` | 32 + 4 + 200 + 4 + 32 = 272 > 256, vẽ giữa cột: x = 20 + (256 − 272)/2 | cỡ trong `sqah.a1` | x = 12 (bên trong `sqah` còn mở) |
+| Nút "Mặc định" 140 × 36 | giữa khung, `padTop 6` sau hàng 3 | `sqah.<init>` | x = 78 |
+| Ô "Rung máy khi chí mạng" | `(20, đáy sqah + 6)`, `padBottom 8` | `add(checkBox).left().padBottom(8)` | x = 20 |
+| Lề dưới | 20 | `draw-bg-dlg-white` | |
+
+Remake: `BattleDialogLayout.SettingsPlateTop` (−10), `SettingsContentTop` (34), `SettingsInnerWidth` (256), `SettingsHeight`. Trước
+khi sửa: lề 12 mọi phía, cột 272, nội dung từ 30, lề dưới 12.
+
 - **Kéo/chạm rãnh** làm tròn giá trị tới **bội 5** rồi kẹp (`o.sqo.a2` 0x1cd8fcc, giả lập 52 → 50, 53 → 55, 58 → 60; chuỗi `sqeu.a7`
   0x38affc8 `round` → `c(I)` → `d(I)` → `a(v, min, max)`) [bin-native]. Remake: `BattleGeometry.SliderValue` (`BattleLayoutSpec.SliderRound`
   = 5); nút trừ/cộng vẫn bước 10 (`HudSettingsSpec.Slider.Step`, chưa đọc nút của trận).
@@ -124,7 +179,29 @@ Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`Hud
 
 Remake (sửa 01/12, bước 4): `ChatDialog` rộng `BattleGeometry.ChatWidth(W)`, neo đáy (`Edge.B`) cách đáy `BattleLayoutSpec.ChatBox.Bottom`
 = 30, focus ô nhập ngay khi mở (`EventSystem.SetSelectedGameObject` + `ActivateInputField`). OK gọi `IBattleSource.Say(chữ)` (giữ như cũ,
-remake không có cờ `U`) và hiện bong bóng bên 0 (`BattleScreen.Say`). Nền hộp tạm là `panel_dialog_white` (Còn mở).
+remake không có cờ `U`) và hiện bong bóng bên 0 (`BattleScreen.Say`).
+
+### Vị trí từng phần: Chat trong trận
+
+- **Nền** là WindowStyle `default` của skin: `background` = NinePatchDrawable(`sqk.aF`) = `ui/window_bg` 30, 30, 30, 30, có
+  `setMinSize` (skin 0x2684470, 0x2684898…0x2684fc4) [bin-native]. `sqbq` gọi `super("", skin, "default")` [bin-Java].
+- **Lề:** `sqbq` gọi `add(table)` trên chính Dialog, nên bảng vào hàng 1, cột 1 (`contentTable` ở hàng 0 cột 0, `buttonTable` hàng 1
+  cột 0, `defaults().space(6)`): +6 trái, +6 trên dù các ô kia rỗng. Cộng `pad(10)` của Dialog và `table.pad(5)`: nội dung cách
+  trái và trên **21**, cách phải và dưới **15** (5 + 10).
+- **Nhãn** `lb-while-bd-18` (chelthm 18): cao một dòng `cap − 2·descent` = 19,875 → Table làm tròn lên **20**
+  (`scripts/gdx_layout.py font chelthm.fnt 18`). Ô rộng 600 `center()`, nhãn không gọi `setAlignment` nên chữ **căn trái** (mặc định
+  của Label) [bin-Java].
+
+| Phần | Công thức (y xuống) | Nguồn | W 1068 (nhãn 600) |
+|---|---|---|---|
+| Khung `window_bg` | rộng `21 + nhãn + 15`, cao `21 + 20 + 5 + 36 + 10 + 36 + 15` = 143; `x = round((W − rộng)/2)`, đáy cách đáy màn 30 | 0x29bf0b8, `sqbq.c()` | (216, 327, 636, 143) |
+| Nhãn "Chat" | `(x + 21, y + 21, nhãn, 20)`, căn trái | `table.add(label).width(600)` | (237, 348, 600, 20) |
+| Ô nhập `khung-12` | `(x + 21, y + 46, nhãn, 36)` | `padTop(5).height(36).growX()` | (237, 373, 600, 36) |
+| Nút OK 100 × 36 | hàng nút 220 rộng giữa cột: `x + 21 + (nhãn − 220)/2`, `y + 92` | `padTop(10)`, `padRight(10)` | (427, 419) |
+| Nút Đóng 100 × 36 | OK + 120 | `padLeft(10)` | (547, 419) |
+
+Remake: `BattleDialogLayout.Chat(nhãn)`, `ChatInsetStart` (21), `ChatInsetEnd` (15), nền `DialogSpec.Notice.Frame` (`window_bg`, 30),
+`BattleUiSpec.Chat.LabelH` = 20. Trước khi sửa: nền `panel_dialog_white`, 630 × 139 tại (219, 331), nhãn cao 22 căn giữa.
 
 ## Bong bóng chat (`com.mh.sqch`)
 
@@ -397,14 +474,12 @@ Còn mở (hộp kết quả):
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Chỗ `sqcc.K` (món dùng trong trận) trong `s2c/22` | `sqmb.A3` đọc `team[0].K` | Tìm bộ đọc khối nhân vật trận (`sqpv`) gán `SetObjectField K` |
-| Lề quanh bảng `sqm` (remake 20 hai bên, 44 trên: chép từ hộp Kỹ năng, `BattleUiSpec.Open.BagPad/BagTop`) | Chỉ có `padTop(−14 − top)` và ô 323 × 200 | Kích thước padding của `draw-bg-dlg-white` (NinePatch trong `com.g.sqe.a()`) |
 | x của dòng tên/mô tả, bề rộng xuống dòng của mô tả (`w21 − w25` trong `sqco.draw`) | Đọc tuyến tính 0x37a6304, 0x37a77b0 | Gỡ thanh ghi `w21`, `w25` trước 0x37a6324 |
 | Chạm bàn phím `sqq.keyDown`, cuộn tới hàng `⌈c·0,25⌉` (`sqm.a3`) | Thấy `ceil`, `0.25` | Không cần cho cảm ứng |
-| Padding nền `draw-bg-dlg-white` trong `sqeu` (remake 12 mỗi phía, `Open.FramePad`; khớp 32 + 4 + 200 + 4 + 32 = 272 = 296 − 24 nhưng chưa đọc) | `getLeftWidth/RightWidth` | Đọc NinePatch của style trong skin |
+| Bên trong `sqah` khi hàng (272) rộng hơn cột 256: Table co ô theo cỡ tối thiểu hay tràn, căn giữa hay trái | Lề khung đã đọc (20/20/44/20), remake vẽ hàng giữa cột (x 12) | Đọc `getMinWidth` của thanh `com.g.h.sqeu` và `sqah.a1` |
 | Cao nhãn, khoảng dòng, cao mốc trong `sqah` (`Open.LabelH`, `MarkH`, `RowGap`) và vị trí ô giá trị | Thứ tự `add`/`row` của `sqah.a1` | Gỡ hằng float còn lại của `sqah.a1` |
 | Giá trị "Mặc định" (`sqal` → `sqah.a`), cập nhật bàn/nhân vật ngay khi kéo (`sqai`, `sqaj`, `sqak`) | Remake đặt 100 % và chỉ lưu, chưa vẽ lại bàn trong trận | Trace `sqal`, `sqai`, `sqah.d6` |
 | `sqo.d()` (có hiện "Rung máy khi chí mạng") và `sqo.g`/`squ.b()`/`squ.e()` (lề an toàn) | Tên hàm | Đọc `com.tlgdx.twelvelord.sqo` |
-| Nền Window `default` của `sqbq` (bề rộng, chỗ đặt đã đọc 01/12) | Remake: `panel_dialog_white` | Đọc style Window `default` trong skin |
 | Bong bóng chat: bên nào khi nhận chat của đối thủ (`sqmx.a3` qua `com.mh.w.sqe.a(Z)` / `a(String, String, String)`), opcode `sqnh.k`, nghĩa cờ `sqmx.U`, lề 4 cạnh của NinePatch dự phòng `sqk.aI` | Giả lập `sqmx.a1`, `y35`, `sqch.a1`/`a_3` (01/12) | Giả lập `sqmx.a3` với tên hai bên |
 | Bóng `99099` dưới chân, vết chém `sqee` (cờ 3), vị trí quả cầu `9210` (remake: góc dưới-trái hộp), chữ `sqnn` neo thế nào | battle-fighters | Đọc `sqcg.a1`, `sqee`, `sqnm`, `sqnn` |
 | Bảng bước của động tác 6 (niệm) của nhân vật (`BattleFighterSpec.Open.CastSteps`, remake giữ bước 0) | battle-fighters chỉ có 11 tick của `9210` | Đọc bảng tick tĩnh của `sqnm` |

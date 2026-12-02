@@ -41,6 +41,23 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | R5 | Đầu hàng lúc chờ rảnh | — | nút còn bật tới destroyall (q ≠ 0) | `sqdk.a(ZZI)` 0x3816390 | **khớp** (`Surrender` chỉ chặn khi `_left`) |
 | R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`, `m` = 16 hay 0 | `sqnc.a46` 0x1532854…0x15334ac | ❓ cần `a74` trả gì cho từng mã |
 
+## Vùng A: bố cục tĩnh và khung hộp (REA Claude r2 02/12, nhánh `fix-area-a`)
+
+Đầu vào: `captures/evidence-audit-battle/r2/A-claude/report.md` (script `s/`, trace `jni/`). Mỗi giá trị đọc lại trước khi sửa
+(trace JNI, disassembly, giả lập `panel.py`/`hpfill.py`, jadx `sqeu`/`sqbq`). Diff: `captures/evidence-audit-battle/r2/fix-area-a.diff`;
+mock: `captures/evidence-audit-battle/r2/mock-a/`.
+
+| # | Phần | Remake trước | Game | Kiểm lại | Trạng thái |
+|---|---|---|---|---|---|
+| A1 | Khung Kỹ năng/Túi đồ | cao ô + 64, ô từ +44, tấm từ −5 | cao **ô + 46**, ô từ **+26**, tấm **−14…26** (lề 20/20/44/20, `padTop(−14 − 44)`, tấm cao 40) | `fsub` 0x2854834, 0x28834e4; `sqiu` 0x2d29fac; tấm nằm giữa Table con | **đã sửa** ([bảng](../battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ)) |
+| A2 | Nền Chat | `panel_dialog_white` | `window_bg` (WindowStyle `default`, 30 mỗi phía) | jadx `super("", skin, "default")`, skin 0x2684898…0x2684fc4 | **đã sửa** |
+| A3 | Cỡ Chat | 630 × 139 tại (219, 331), nhãn 22 giữa | **636 × 143 tại (216, 327)**, lề 21 / 15, nhãn 20 căn trái | jadx `add(table)`, `pad(10)`, `table.pad(5)`; `gdx_layout.py` chelthm 18 → 20 | **đã sửa** ([bảng](../battle-ui.md#vị-trí-từng-phần-chat-trong-trận)) |
+| A4 | Đặt giữa theo dọc | `(500 − h)/2` | giữa vùng 494 cách đáy 6 (hàng `buttonTable` rỗng, `space(6)`), sàn y lên: Kỹ năng đỉnh 113, Túi đồ 124 | `sqat.a12` `setBounds(0, 0, W, H)` 0x28f8db0, `padTop(squ.e())` | **đã sửa**; x cũng lấy sàn `⌊(W − w)/2⌋` |
+| A5 | Cài đặt trận | lề 12, cột 272, nội dung từ 30, dưới 12 | lề **20/20/44/20**, cột **256**, nội dung từ **34**, ô rung `padBottom 8`, dưới **20** | jadx `sqeu.<init>` | **đã sửa** ([bảng](../battle-ui.md#vị-trí-từng-phần-cài-đặt-trận)); trong `sqah` (hàng 272 > cột 256) còn mở, vẽ giữa cột |
+| A6 | Thanh máu | ảnh giãn thẳng | 9 mảnh `sql(…, 6, 6, 0, 0)` tại `(x + 15, y + 32, w, 12)` | 0x1cbbc88, 0x1c9a960; giả lập `panel.py` | **đã sửa** ([bảng](../battle-screen.md#thanh-máu-và-lớp-thưởng)) |
+| A7 | Lề tấm tiêu đề | (20, 20, 8, 8) | NinePatch **(24, 24, 20, 20)** | `mov w8, 0x18; mov w9, 0x14` 0x2686dd0, `NinePatch.<init>(TextureRegion;IIII)` 0x2686f24 | **đã sửa**; `HudFrameSpec.Dialog.PlateSlice` dùng chung nên các cửa sổ HUD bản đồ (Guide, BaoDien, Market, HudWindows) cũng đổi |
+| A8 | Lớp máu thưởng | một lớp | `P ≥ 1`: `f[min(4, P) − 1]` 177 rồi `f[min(4, P)]` rộng w; lớp trên chỉ khi w > 0 | giả lập `hpfill.py` thêm w = 0; `P` = `sqoy.c` (0x11e3308), hàm dựng `sqll` gửi `sqce.d()` | **đã sửa** cách vẽ; remake chưa có nguồn `P` → `Fighter.HpBonus` = 0 |
+
 ## Lệch (❌)
 
 | # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
@@ -68,7 +85,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | Tâm phóng nhịp đập của số đỏ | `translate(A, f(B…))`, `Method a(FF)F` ở 0xa08e18 | Đọc `f`. Remake phóng quanh tâm đĩa |
 | Điểm A/B của viên cờ | remake: tâm ô; game: góc ô (0x809844…0x809850) | Neo vẽ của viên: chưa chắc có lệch trên màn |
 | Banner thắng/thua, màn kết quả, về bản đồ | `text_win`/`text_lose` (`sqmx.java:159–169`) | Bảng khung, vị trí, thời lượng |
-| Khung hộp Kỹ năng/Túi đồ/Cài đặt/Chat | xem mục Khớp | Vị trí khung, lưới, hoạt ảnh mở/đóng |
+| Lưới hộp Kỹ năng căn ngang (`sqex.draw`), làm tròn hàng biểu tượng trạng thái nhiều ô, HP "hp/max" và nút `i-rank` (`sqmb.q`) | vùng A đã sửa khung ([trên](#vùng-a-bố-cục-tĩnh-và-khung-hộp-rea-claude-r2-0212-nhánh-fix-area-a)) | ❓ của báo cáo A-claude |
 | Nghĩa `sqsz.d ∈ {3, 4, 5}` và `sqsz.H` trong `sqnc.A` | `A = e && d ∈ {3,4,5} && !H && g ∈ {0,2}`, `e` = cờ thắng của `s2c/19` | Đọc bộ dựng `sqsz` theo từng gói |
 | Chế độ xem trận (q 3) | "Thoát", ẩn Kỹ năng/Túi đồ, `c2s/49` | Remake chưa có chế độ xem trận |
 | Gói `c2s/40` qua mạng | remake chỉ có `OfflineBattleSource.Surrender` | Nguồn trận mạng |
