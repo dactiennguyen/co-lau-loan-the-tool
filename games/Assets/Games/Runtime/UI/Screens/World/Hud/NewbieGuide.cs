@@ -2,7 +2,7 @@ using Spec = Games.UI.Specs.NewbieGuideSpec;
 
 namespace Games.UI.Screens
 {
-    /// <summary>Bước hướng dẫn (enum <c>com.g.u.sqg</c>, phần của nhiệm vụ 1). Bước của nhiệm vụ 3 còn mở: docs/app/newbie-guide.md.</summary>
+    /// <summary>Bước hướng dẫn (enum <c>com.g.u.sqg</c>): nhiệm vụ 1 và các bước cộng tiềm năng, dùng điểm kỹ năng của nhiệm vụ 3. docs/app/newbie-guide.md</summary>
     public enum GuideStep
     {
         None,
@@ -17,6 +17,21 @@ namespace Games.UI.Screens
         HudGauge,
         TabStats,
         TabSkills,
+        /// <summary>Nhiệm vụ 3 bước 2: Bản thân mở ở thẻ khác thẻ Chỉ số.</summary>
+        PotentialTab,
+        /// <summary>Nút "+" của chỉ số chính.</summary>
+        PotentialPlus,
+        /// <summary>Bảng cộng điểm mở đúng chỉ số chính: nút "Cộng +1".</summary>
+        PotentialAddOne,
+        /// <summary>Bảng cộng điểm mở chỉ số khác: nút đóng.</summary>
+        PotentialWrongStat,
+        /// <summary>Nhiệm vụ 3 bước 3 mà bảng cộng điểm còn mở: nút đóng.</summary>
+        PotentialClose,
+        SkillTab,
+        /// <summary>Thẻ Kỹ năng, chưa chọn kỹ năng đầu (ô 0 của cây).</summary>
+        SkillFirst,
+        /// <summary>Đã chọn kỹ năng đầu: nút "Nâng cấp".</summary>
+        SkillUpgrade,
     }
 
     /// <summary>Trạng thái <c>sqf</c> mà <c>sqa.a(sqk)</c> điền mỗi khung hình (các trường của nhiệm vụ 1).</summary>
@@ -42,6 +57,17 @@ namespace Games.UI.Screens
         public bool SelfOpen;
         /// <summary><c>k</c>: thẻ đang chọn của Bản thân, −1 khi đóng.</summary>
         public int Tab;
+        /// <summary><c>l</c>: điểm tiềm năng còn (<c>sqcd.Q</c>).</summary>
+        public int Potential;
+        /// <summary><c>m</c>: chỉ số chính của hệ (<c>sqax.a(sqcd.h)</c> = <see cref="Games.Core.Auth.AttributeRules.Main"/>), −1 khi không có.</summary>
+        public int MainStat;
+        /// <summary><c>n</c>: bảng "Cộng điểm tiềm năng" đang mở; <c>o</c>: chỉ số của bảng (−1 không có).</summary>
+        public bool AddPointOpen;
+        public int AddPointStat;
+        /// <summary><c>p</c>: kỹ năng đầu của cây học hay nâng được ngay (<c>sqoo.a(cây, đã học, 0, cấp, điểm) == 0</c>).</summary>
+        public bool FirstSkillReady;
+        /// <summary><c>q</c>: ô đang chọn của cây kỹ năng (<c>sqip.h()</c>), −1 khi chưa chọn.</summary>
+        public int SkillPick;
     }
 
     public static class NewbieGuide
@@ -50,10 +76,11 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// <c>sqe.a(sqf)</c> 0x3781e44 cho nhiệm vụ 1 (giả lập toàn bộ không gian trạng thái, captures/evidence-newbie-guide/report.md).
-        /// Nhiệm vụ khác: <see cref="GuideStep.None"/> (nhiệm vụ 3 còn mở).
+        /// Nhiệm vụ 3: <see cref="PickQuest3"/>. Nhiệm vụ khác: <see cref="GuideStep.None"/>.
         /// </summary>
         public static GuideStep Pick(in GuideFacts f)
         {
+            if (f.Enabled && f.Quest == Spec.Quest3) return PickQuest3(f);
             if (!f.Enabled || f.Quest != Spec.Quest || f.Step < 0 || f.Step >= Spec.Steps) return GuideStep.None;
             if ((f.Reported & (1 << f.Step)) != 0) return GuideStep.None;
             if (!f.HudVisible) return GuideStep.None;
@@ -78,6 +105,32 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>
+        /// Nhánh nhiệm vụ 3 của <c>sqe.a(sqf)</c> (giả lập mọi nhánh, captures/evidence-newbie-guide/quest3.md). Không bao giờ ra
+        /// <see cref="GuideStep.Complete"/> (không gửi gì, không dùng <see cref="GuideFacts.Reported"/>): hướng dẫn tắt khi hết điểm tiềm
+        /// năng (bước 2) hay kỹ năng đầu hết nâng được (bước 3), hoặc khi server chuyển bước.
+        /// </summary>
+        static GuideStep PickQuest3(in GuideFacts f)
+        {
+            if (!f.HudVisible) return GuideStep.None;
+            if (f.Step == Spec.PotentialStep)
+            {
+                if (f.Potential <= 0 || f.MainStat < 0) return GuideStep.None;
+                if (f.AddPointOpen) return f.AddPointStat == f.MainStat ? GuideStep.PotentialAddOne : GuideStep.PotentialWrongStat;
+                if (!f.SelfOpen) return GuideStep.HudGauge;
+                return f.Tab == StatsTab ? GuideStep.PotentialPlus : GuideStep.PotentialTab;
+            }
+            if (f.Step == Spec.SkillStep)
+            {
+                if (!f.FirstSkillReady) return GuideStep.None;
+                if (f.AddPointOpen) return GuideStep.PotentialClose;
+                if (!f.SelfOpen) return GuideStep.HudGauge;
+                if (f.Tab != SkillsTab) return GuideStep.SkillTab;
+                return f.SkillPick == 0 ? GuideStep.SkillUpgrade : GuideStep.SkillFirst;
+            }
+            return GuideStep.None;
+        }
+
         /// <summary><c>sqe.c</c> 0x37880ac: bước 0 Cẩm nang mở, 1 Bản thân mở, 2 thẻ Chỉ số, 3 thẻ Kỹ năng.</summary>
         public static bool Done(in GuideFacts f) => f.Step switch
         {
@@ -91,8 +144,17 @@ namespace Games.UI.Screens
         /// <summary>Chế độ lớp phủ: 1 = hộp có nút Tiếp tục (ba màn giới thiệu, <c>sqa.a13</c>), 0 = chạm vào chỗ sáng (<c>sqa.a15</c>).</summary>
         public static int Mode(GuideStep s) => s == GuideStep.IntroControls || s == GuideStep.IntroQuest || s == GuideStep.IntroMenu ? 1 : 0;
 
-        public static string Text(GuideStep s) => s switch
+        /// <summary>Chữ của bước; <paramref name="mainStat"/> là <see cref="GuideFacts.MainStat"/> cho các bước cộng tiềm năng.</summary>
+        public static string Text(GuideStep s, int mainStat = -1) => s switch
         {
+            GuideStep.PotentialTab => Spec.PotentialTab,
+            GuideStep.PotentialPlus => Spec.PotentialPlus(StatName(mainStat)),
+            GuideStep.PotentialAddOne => Spec.PotentialAddOne(StatName(mainStat)),
+            GuideStep.PotentialWrongStat => Spec.PotentialWrongStat(StatName(mainStat)),
+            GuideStep.PotentialClose => Spec.PotentialClose,
+            GuideStep.SkillTab => Spec.SkillTab,
+            GuideStep.SkillFirst => Spec.SkillFirst,
+            GuideStep.SkillUpgrade => Spec.SkillUpgrade,
             GuideStep.IntroControls => Spec.Intro[0],
             GuideStep.IntroQuest => Spec.Intro[1],
             GuideStep.IntroMenu => Spec.Intro[2],
@@ -104,16 +166,26 @@ namespace Games.UI.Screens
             _ => "",
         };
 
+        // sqax.a[]; sqa.a/b/c(−1) cho chuỗi tên rỗng.
+        static string StatName(int stat) =>
+            stat >= 0 && stat < Games.Core.Specs.AttributeSpec.Names.Length ? Games.Core.Specs.AttributeSpec.Names[stat] : "";
+
+        /// <summary>Đối số side của <c>sqa.a15</c>: chỉ bước Nâng cấp là 1 (0x375c4d4); a14 và các bước khác 0.</summary>
+        public static int Side(GuideStep s) => s == GuideStep.SkillUpgrade ? Spec.SideAbove : Spec.SideBelow;
+
         /// <summary>
         /// Chỗ đặt hộp chữ (<c>sqh.a</c> 0x378ff7c) với <paramref name="target"/> chưa nới (y xuống): giữa theo x, lề 10; thử dưới đích cách 20,
         /// không vừa thì lên trên; rồi kẹp trong màn. Ảnh t02 (hộp dưới bảng nhiệm vụ dù trên còn chỗ) cho thấy tọa độ của hàm này là y xuống.
+        /// <paramref name="side"/> 1 (<see cref="Spec.SideAbove"/>): thử trên đích trước rồi mới xuống dưới.
         /// </summary>
-        public static (float x, float y) PlaceBox(float tx, float ty, float tw, float th, float bw, float bh, float stageW, float stageH)
+        public static (float x, float y) PlaceBox(float tx, float ty, float tw, float th, float bw, float bh, float stageW, float stageH, int side = Spec.SideBelow)
         {
             float cx = tx + tw / 2;
             float x = Clamp(cx - bw / 2, Spec.BoxMargin, stageW - bw - Spec.BoxMargin);
-            float y = ty + th + Spec.BoxGap;
-            if (y + bh > stageH - Spec.BoxMargin) y = ty - Spec.BoxGap - bh;
+            float below = ty + th + Spec.BoxGap, above = ty - Spec.BoxGap - bh;
+            float y;
+            if (side == Spec.SideAbove) y = above < Spec.BoxMargin ? below : above;
+            else y = below + bh > stageH - Spec.BoxMargin ? above : below;
             y = Clamp(y, Spec.BoxMargin, stageH - bh - Spec.BoxMargin);
             return (x, y);
         }

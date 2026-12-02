@@ -1,8 +1,9 @@
 # Hướng dẫn tân thủ (NewbieGuide)
 
 Lớp hướng dẫn của game gốc 1.2.0 vc10 (`com.g.u.*`). Nó chạy cùng Nhiệm vụ tân thủ (nhiệm vụ 1, xem
-[game-server/docs/rules/quests.md](../../game-server/docs/rules/quests.md#nhiệm-vụ-tân-thủ)). Số liệu lấy từ REA (giả lập, JNI trace,
-jadx). Báo cáo đầy đủ: `captures/evidence-newbie-guide/report.md` (không có trong git). Ảnh điện thoại để so: `captures/pn1-2026-12-02/t01`–`t09`.
+[game-server/docs/rules/quests.md](../../game-server/docs/rules/quests.md#nhiệm-vụ-tân-thủ)) và hai bước của nhiệm vụ 3 "Những Việc Đầu
+Tiên" (cộng tiềm năng, dùng điểm kỹ năng). Số liệu lấy từ REA (giả lập, JNI trace,
+jadx). Báo cáo đầy đủ: `captures/evidence-newbie-guide/report.md` và `quest3.md` (không có trong git). Ảnh điện thoại để so: `captures/pn1-2026-12-02/t01`–`t09`.
 
 ## Cách chạy
 
@@ -40,6 +41,40 @@ Theo thứ tự kiểm tra:
   - đích có trên màn và không bị gì đè (`sqa.a(Actor, Rect)`, `sqa.b(Group, sqk, Rect)`).
 - Remake kiểm tra "không bị đè" như sau: đích trên HUD cần không có cửa sổ nào mở; đích trong cửa sổ cần đúng cửa sổ đó đang mở; không được có hộp `UiModal`.
 
+## Chọn bước (nhiệm vụ 3)
+
+Giả lập mọi nhánh của `sqe.a(sqf)` cho nhiệm vụ 3 (`quest3.md`). Các trường thêm của `sqf`:
+
+- `l` điểm tiềm năng còn (`sqcd.Q`); `m` chỉ số chính của hệ, `sqax.a(sqcd.h)` = `c[h/2]`, c = {0, 2, 1, 0} (Hỏa → Cường Lực, Lôi → Nội Lực,
+  Băng → Thân Pháp; như `AttributeRules.Main`).
+- `n` hộp "Cộng điểm tiềm năng" (`com.g.e.sqa`) đang mở, `o` chỉ số của hộp (−1 không có).
+- `p = (sqoo.a(cây, đã học, 0, cấp, điểm kỹ năng) == 0)` (0x374f734): kỹ năng đầu của cây học hay nâng được ngay (như `SkillRules.Check`
+  với ô 0). `q = sqip.h()`: ô đang chọn của cây, −1 khi chưa chọn.
+
+Nhiệm vụ 3 **không bao giờ ra COMPLETE** nên không gửi gì và không dùng bit `v`. Hướng dẫn tắt khi `l` về 0 (bước 2) hay `p` sai (bước 3),
+tức là khi server ghi nhận cộng điểm / nâng kỹ năng và chuyển bước.
+
+| Bước | Điều kiện | Bước hướng dẫn | Chữ | Đích |
+|---|---|---|---|---|
+| 2 | `l == 0` hay `m == −1` | NONE | | |
+| 2 | hộp mở, `o == m` | POTENTIAL_ADD_ONE | "Bấm "Cộng +1" để cộng 1 điểm\nvào " + tên (`o[m]`) | nút id 1 "Cộng +1" của hộp (`com.g.h.sqn.a(1, Rect)`) |
+| 2 | hộp mở, `o != m` | POTENTIAL_WRONG_STAT | "Đóng bảng này để cộng vào\n" + tên + ", chỉ số chính của hệ" (`p[m]`) | nút đóng `esqa.d()` (btn-close) |
+| 2 | Bản thân đóng | HUD_GAUGE | như nhiệm vụ 1 | khung nhân vật |
+| 2 | thẻ Chỉ số | POTENTIAL_PLUS | "Bấm "+" để cộng điểm vào\n" + tên + ", chỉ số chính của hệ" (`n[m]`) | nút "+" của chỉ số `m` (`sqax.a(m, Rect)`, 24 × 24) |
+| 2 | thẻ khác | POTENTIAL_TAB | "Chọn "Chỉ số" để cộng\nđiểm tiềm năng" | thẻ Chỉ số |
+| 3 | `!p` | NONE | | |
+| 3 | hộp còn mở | POTENTIAL_CLOSE | "Đóng bảng cộng điểm để tiếp tục" | nút đóng của hộp |
+| 3 | Bản thân đóng | HUD_GAUGE | như nhiệm vụ 1 | khung nhân vật |
+| 3 | thẻ khác thẻ Kỹ năng | SKILL_TAB | "Chọn "Kỹ năng" để dùng\nđiểm kỹ năng" | thẻ Kỹ năng |
+| 3 | thẻ Kỹ năng, `q != 0` | SKILL_FIRST | "Chọn kỹ năng đầu tiên" | ô kỹ năng 0 (`sqff.a(0, Rect)`) |
+| 3 | thẻ Kỹ năng, `q == 0` | SKILL_UPGRADE | "Bấm "Nâng cấp" để cộng\n1 điểm kỹ năng" | nút Nâng cấp (`sqcb.g()`, `com.g.v.sqfj`); `a15` side 1: hộp trên nút trước |
+
+Bước khác của nhiệm vụ 3: NONE. Tên chỉ số theo `sqax.a[]`: Cường Lực, Nội Lực, Thân Pháp, Thể Lực.
+
+**Remake:** hộp cộng điểm là ô `AddPoint` trong cửa sổ Bản thân ([AddPointWindow.cs](../../games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/AddPointWindow.cs)),
+mở bằng nút "+" của một chỉ số, có nút "Cộng +1", "Cộng nhiều" và nút đóng `Close` như hộp gốc. `n` = ô `AddPoint` đang có, `o` = chỉ số
+của ô. Server ghi bước "stat" khi nhận AddPoints, bước "skill" khi nhận LearnSkill.
+
 ## Vị trí các đích (stage 1068 × 500, y xuống)
 
 | Đích | Nguồn | Giá trị |
@@ -51,6 +86,9 @@ Theo thứ tự kiểm tra:
 | ô Cẩm nang | `sqbm.a().a(9, r)` | ảnh "Cẩm nang" của bảng Menu và nhãn của nó |
 | khung nhân vật | `sqis.a(Rect)` | gốc `Info` của `HudInfo` |
 | thẻ Chỉ số, Kỹ năng | `sqcb.a(1)`, `sqcb.a(2)` | nút thẻ của Bản thân |
+| nút "+" của chỉ số | `sqax.a(m, Rect)` (24 × 24) | ảnh `<tên chỉ số> Plus` của thẻ Chỉ số |
+| "Cộng +1", nút đóng của hộp cộng điểm | `com.g.h.sqn.a(1, Rect)`, `esqa.d()` | nút `Cộng +1` và `Close` trong `AddPoint/Frame` |
+| ô kỹ năng đầu, Nâng cấp | `sqff.a(0, Rect)`, `sqcb.g()` | ảnh `Icon <mã kỹ năng 0>` của cây, nút `Nâng cấp` |
 
 ## Lớp phủ `sqk` (vẽ 0x37a4524)
 
@@ -62,7 +100,8 @@ Theo thứ tự kiểm tra:
   - Chữ trắng, căn giữa, lề 10.
 - **Chỗ đặt hộp** (`sqh.a` 0x378ff7c):
   - x lấy giữa đích, kẹp lề 10.
-  - Trước hết thử đặt dưới đích, cách 20; không vừa thì đặt trên. Sau đó kẹp trong màn, lề 10.
+  - Side 0 (mọi bước trừ Nâng cấp): trước hết thử đặt dưới đích, cách 20; không vừa thì đặt trên. Side 1 (Nâng cấp): thử trên trước, rồi
+    dưới. Sau đó kẹp trong màn, lề 10.
   - Hàm viết `p.y + p.h + 20` trước. Ảnh t02 (hộp nằm dưới bảng nhiệm vụ dù phía trên còn chỗ) cho thấy hệ tọa độ ở đây là y xuống. Với t01
     và t04, hai cách hiểu cho cùng kết quả.
 - **Nút Tiếp tục** (chế độ 1): `com.g.c.sqa("Tiếp tục", chelthm16)`, 140 × 42, giữa hộp, đáy cách đáy hộp 10, ảnh `ui/btn_blue`.
@@ -82,17 +121,16 @@ Theo thứ tự kiểm tra:
 | lớp phủ | [HudGuideOverlay.cs](../../games/Assets/Games/Runtime/UI/Screens/World/Hud/HudGuideOverlay.cs) |
 | điền trạng thái, tìm đích, lời chào | [WorldHud.Guide.cs](../../games/Assets/Games/Runtime/UI/Screens/World/Hud/WorldHud.Guide.cs), gọi mỗi khung hình từ `WorldScreen.Present` |
 | hằng số | [NewbieGuideSpec.cs](../../games/Assets/Games/Runtime/UI/Specs/NewbieGuideSpec.cs) |
-| test | `Tests/EditMode/NewbieGuideTests.cs`; mock `newbie-*` trong `Editor/UiMock.Newbie.cs` |
+| test | `Tests/EditMode/NewbieGuideTests.cs`; mock `newbie-*` (nhiệm vụ 1), `newbie3-*` (nhiệm vụ 3) trong `Editor/UiMock.Newbie.cs` |
 
 ## Còn mở
 
-1. **Nhiệm vụ 3 "Những Việc Đầu Tiên"**, bước 2 (cộng tiềm năng) và bước 3 (điểm kỹ năng). REA đã có bảng bước, nhưng còn thiếu:
-   - chữ của HUD_GAUGE cho nhiệm vụ 3;
-   - vị từ `p` (`sqoo.a`);
-   - đích của SKILL_UPGRADE.
-
-   Ngoài ra, ô Cộng điểm của remake là một ngăn trong Bản thân, không phải hộp riêng có nút đóng như `com.g.e.sqa`. Remake chưa làm hướng dẫn
-   cho nhiệm vụ 3.
+1. **Nhiệm vụ 3**, những gì giả lập chưa bắt được (lần chạy cuối bị dừng):
+   - side của POTENTIAL_TAB/PLUS/ADD_ONE/WRONG_STAT/CLOSE và SKILL_TAB (remake dùng 0, như `a14`);
+   - chữ nào đi với bước nào lấy theo thứ tự đọc trong trace và nội dung chữ: chỉ thấy `n[m]`, `p[m]` được đọc theo tên; `o[m]` (0x375c668)
+     chưa giải được; lời gọi hiện "Đóng bảng cộng điểm để tiếp tục" chưa bắt được (chỉ thấy nạp chuỗi ở 0x37553ec);
+   - điều kiện "không vừa" của side 1 (remake: đỉnh hộp nhỏ hơn lề 10 thì xuống dưới);
+   - vị trí thật của các đích trên điện thoại (giả lập dùng rect giả).
 2. Hệ tọa độ trong `sqd.a` khi vẽ chữ (`sqfs.f − y − 4`). Remake đặt dòng đầu cách đỉnh hộp 10.
 3. Hai hình `D` và `G` mà `sqfu.a(Rect)` gộp vào. Remake gộp bốn nút tròn và hàng nhanh. Trên t03, khung kéo sang trái tới nút Thư.
 4. Hình chữ nhật thật của `sqis.a(Rect)` (khung nhân vật). Remake dùng gốc `Info`.

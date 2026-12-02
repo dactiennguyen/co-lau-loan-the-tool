@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Skills;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,8 +12,9 @@ namespace Games.UI.Screens
 {
     /// <summary>
     /// Hướng dẫn tân thủ (<c>com.g.u.sqa.a(sqk)</c> 0x3749284, chạy mỗi khung hình): chọn bước bằng <see cref="NewbieGuide.Pick"/>, rồi hiện
-    /// lời chào, lớp phủ hay ẩn. Máy không lưu gì: bước luôn lấy từ nhiệm vụ server gửi; server xong bước khi nhận gói OpenPanel
-    /// (Cẩm nang, Bản thân, thẻ Chỉ số, thẻ Kỹ năng gửi lúc mở). docs/app/newbie-guide.md
+    /// lời chào, lớp phủ hay ẩn. Máy không lưu gì: bước luôn lấy từ nhiệm vụ server gửi; nhiệm vụ 1 xong bước khi server nhận gói
+    /// OpenPanel (Cẩm nang, Bản thân, thẻ Chỉ số, thẻ Kỹ năng gửi lúc mở), nhiệm vụ 3 khi cộng điểm tiềm năng, nâng kỹ năng.
+    /// docs/app/newbie-guide.md
     /// </summary>
     public sealed partial class WorldHud
     {
@@ -49,6 +55,7 @@ namespace Games.UI.Screens
                 SelfOpen = _windows.Current == "Self",
                 Tab = _windows.SelfTab,
             };
+            if (f.Enabled && f.Quest == Spec.Quest3) Quest3Facts(ref f);
             GuideStep step = NewbieGuide.Pick(f);
             bool restart = step != GuideStep;
             GuideStep = step;
@@ -76,11 +83,36 @@ namespace Games.UI.Screens
                 _guide.Hide();
                 return;
             }
-            _guide.Show(NewbieGuide.Mode(step), target, NewbieGuide.Text(step), restart);
+            _guide.Show(NewbieGuide.Mode(step), target, NewbieGuide.Text(step, f.MainStat), restart, NewbieGuide.Side(step));
             _guide.Tick();
         }
 
         void GuideContinue() => _guideIntro++;
+
+        /// <summary>Các trường l–q của <c>sqf</c> (quest3.md): chỉ tính cho nhiệm vụ 3.</summary>
+        void Quest3Facts(ref GuideFacts f)
+        {
+            f.Potential = State.Potential;
+            int element = Character != null ? Character.element : AttributeSpec.None;
+            f.MainStat = AttributeRules.Main(element);
+            f.AddPointOpen = _windows.AddPointOpen;
+            f.AddPointStat = _windows.AddPointStat;
+            f.SkillPick = -1;
+            if (f.Step != Spec.SkillStep) return;
+            List<SkillDef> tree = SkillTree();
+            if (tree == null || tree.Count == 0) return;
+            int[] levels = SkillRules.Levels(tree, State.Skills);
+            f.FirstSkillReady = SkillRules.Check(tree, levels, 0, Character != null ? Character.level : 0, State.SkillPoints) == SkillTreeSpec.Check.Ok;
+            int pick = _windows.SkillPickId;
+            f.SkillPick = pick < 0 ? -1 : tree.FindIndex(d => d.Id == pick);
+        }
+
+        /// <summary>Cây kỹ năng của hệ nhân vật, như thẻ Kỹ năng (<c>sqio.j</c>).</summary>
+        List<SkillDef> SkillTree()
+        {
+            int element = Character != null && Array.IndexOf(BattleSkillSpec.Elements, Character.element) >= 0 ? Character.element : BattleSkillSpec.Elements[0];
+            return SkillTreeData.Tree?.Tree(element);
+        }
 
         /// <summary>Đích của bước (stage, y xuống), null khi đích bị che hay không có trên màn (<c>sqa.a(Actor, Rect)</c>, <c>sqa.b</c>).</summary>
         Rect? GuideTarget(GuideStep step, bool restart)
@@ -131,13 +163,48 @@ namespace Games.UI.Screens
                 }
                 case GuideStep.TabStats:
                 case GuideStep.TabSkills:
+                case GuideStep.PotentialTab:
+                case GuideStep.SkillTab:
                 {
                     if (_windows.Current != "Self") return null;
-                    string tab = step == GuideStep.TabStats ? "Chỉ số" : "Kỹ năng";
+                    string tab = step == GuideStep.TabStats || step == GuideStep.PotentialTab ? "Chỉ số" : "Kỹ năng";
                     return Deep(_windows.CurrentRoot, tab, true) is RectTransform t ? StageRect(t) : (Rect?)null;
                 }
+                case GuideStep.PotentialPlus:
+                {
+                    // Nút "+" của chỉ số chính (sqax.a(m, Rect) 0x390689c, 24 × 24 ở game gốc).
+                    int m = AttributeRules.Main(Character != null ? Character.element : AttributeSpec.None);
+                    if (_windows.Current != "Self" || m < 0 || _windows.AddPointOpen) return null;
+                    return Deep(_windows.CurrentRoot, AttributeSpec.Names[m] + " Plus") is RectTransform plus ? StageRect(plus) : (Rect?)null;
+                }
+                case GuideStep.PotentialAddOne:
+                    // Nút id 1 "Cộng +1" của bảng (com.g.h.sqn.a(1, Rect)).
+                    return AddPointChild(AttributeSpec.AddOne);
+                case GuideStep.PotentialWrongStat:
+                case GuideStep.PotentialClose:
+                    // Nút "btn-close" của bảng (esqa.d()); remake: nút Close của ô AddPoint.
+                    return AddPointChild("Close");
+                case GuideStep.SkillFirst:
+                {
+                    // Ô kỹ năng 0 của cây (sqff.a(0, Rect)).
+                    List<SkillDef> tree = SkillTree();
+                    if (_windows.Current != "Self" || tree == null || tree.Count == 0) return null;
+                    return Deep(_windows.CurrentRoot, "Icon " + tree[0].Id) is RectTransform cell ? StageRect(cell) : (Rect?)null;
+                }
+                case GuideStep.SkillUpgrade:
+                    // Nút "Nâng cấp" (sqcb.g(), com.g.v.sqfj).
+                    if (_windows.Current != "Self") return null;
+                    return Deep(_windows.CurrentRoot, SkillTreeSpec.Detail.Upgrade, true) is RectTransform up ? StageRect(up) : (Rect?)null;
             }
             return null;
+        }
+
+        /// <summary>Con của khung bảng cộng điểm (ô <c>AddPoint</c> của Bản thân).</summary>
+        Rect? AddPointChild(string name)
+        {
+            if (!_windows.AddPointOpen) return null;
+            Transform frame = _windows.CurrentRoot.Find("AddPoint/Frame");
+            return frame != null && frame.Find(name) is RectTransform rt && rt.gameObject.activeInHierarchy ? StageRect(rt) : (Rect?)null;
         }
 
         /// <summary>Ô Menu: ảnh và nhãn dưới nó.</summary>
