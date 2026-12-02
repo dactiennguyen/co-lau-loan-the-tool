@@ -26,7 +26,7 @@ use super::ground::{items_body, remove_body};
 use super::mail::{content_body, list_body, new_body, result_body, unread_body};
 use super::map::map_body;
 use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
-use super::players::{chat_body, leave_body, move_body, players_body, update_body};
+use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::quests_body;
 use super::smith::{luong_menu_body, quote_body, result_body as smith_result_body, shop_body};
 use crate::prelude::*;
@@ -266,17 +266,23 @@ fn mobs_and_players() {
     let p = player(&cat);
     let me = PlayerInfo::of(&p.character, false);
     let mut other = PlayerInfo::of(&p.character, true);
-    (other.id, other.name, other.state, other.facing, other.pet) =
-        (9, "Người Khác".into(), 5, 0, 9300);
+    (other.id, other.name, other.state, other.facing) = (9, "Người Khác".into(), 5, 0);
+    other.look = game_core::items::Look {
+        pet: 9300,
+        weapon: 400700,
+        weapon_plus: 5,
+        weapon_element: 4,
+        ..game_core::items::Look::NONE
+    };
     check(
         "Players",
         &players_body(&[me.clone(), other.clone()]),
-        "00020000000000000007000d4b69e1babf6d204b68c3a16368000c01010203040501012c00c800000100000000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454",
+        "00020000000000000007000d4b69e1babf6d204b68c3a16368000c01010203040501012c00c80000010000000000000000000000000000000000000000000000ff000000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454000000000000000000061d3c0000000000000000050400",
     );
     check(
         "PlayerEnter",
         &other.write(Writer::new()).into_bytes(),
-        "0000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454",
+        "0000000000000009000e4e67c6b0e1bb9d69204b68c3a163000c01010203040501012c00c80105002454000000000000000000061d3c0000000000000000050400",
     );
     check(
         "PlayerMove",
@@ -285,8 +291,13 @@ fn mobs_and_players() {
     );
     check(
         "PlayerUpdate",
-        &update_body(9, 13, true, 9300),
-        "0000000000000009000d012454",
+        &update_body(9, 13, true),
+        "0000000000000009000d01",
+    );
+    check(
+        "PlayerLook",
+        &look_body(9, &other.look),
+        "00000000000000092454000000000000000000061d3c0000000000000000050400",
     );
     check("PlayerLeave", &leave_body(9), "0000000000000009");
     check(

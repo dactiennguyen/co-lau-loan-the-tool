@@ -252,8 +252,8 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 - Chỉ số: Chồn nhỏ cường lực 19 [Đo một món của Tiheo1]; Slime, Dơi nhỏ chưa đo nên không cộng gì [chưa đo].
 - Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
 - Thợ Rèn không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc]. Chợ trời xếp vào "Vật Phẩm Khác".
-- Người cùng khu thấy thú: mã hình đi trong khối người chơi (Players, PlayerEnter) và PlayerUpdate khi mặc/cởi, như
-  `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md)).
+- Người cùng khu thấy thú: mã hình đi trong khối đồ của người chơi (Players, PlayerEnter) và PlayerLook khi mặc/cởi, như
+  `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
 
 ## Bán cho NPC
 

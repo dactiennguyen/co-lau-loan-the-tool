@@ -125,6 +125,8 @@ namespace Games.Core.Net
             public const int PlayerUpdate = 54;
             public const int Chat = 55;
             public const int Kicked = 56;
+            /// <summary>Người cùng khu đổi đồ hay thú cưng (như <c>s2c/1166</c> của game gốc).</summary>
+            public const int PlayerLook = 57;
             public const int DailyMenu = 60;
             public const int DailyQuest = 61;
             public const int BossHp = 70;

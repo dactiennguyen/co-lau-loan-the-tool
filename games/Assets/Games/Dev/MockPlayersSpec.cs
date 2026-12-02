@@ -18,6 +18,8 @@ namespace Games.Dev
         public static readonly int[] Hat = { 0, 91100, 0, 0 };
         public static readonly int[] Clothing = { 77400, 71300, 70300, 0 };
         public static readonly int[] Weapon = { 83100, 80000, 400300, 0 };
+        public static readonly int[] WeaponPlus = { 12, 5, 16, 0 };
+        public static readonly int[] WeaponElement = { 2, 1, 4, -1 };
         public static readonly bool[] Walks = { false, true, false, false };
         public const int WalkRange = 96, WalkStep = 12, MoveEveryMs = 100;
     }

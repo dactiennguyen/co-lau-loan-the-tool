@@ -11,11 +11,11 @@ namespace Games.UI.Screens
 {
     sealed class PlayerView
     {
-        readonly RectTransform _stage;
+        readonly RectTransform _stage, _petParent;
         readonly CharacterRig _rig;
-        readonly PetView _pet;
         readonly PlayerTrack _track = new PlayerTrack();
         readonly float _unit;
+        PetView _pet;
         int _state = -1;
         bool _facingRight, _wings;
         CharacterLook _look;
@@ -25,30 +25,51 @@ namespace Games.UI.Screens
         {
             Id = p.Id;
             _unit = unit;
+            _petParent = petParent;
             _stage = UiKit.Node("Player " + p.Id, parent);
             _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
             _stage.sizeDelta = Vector2.zero;
             CharacterSheets sheets = CharacterSheets.Load();
-            CharacterRecord look = p.Look ?? new CharacterRecord();
-            _wings = look.wing != WingSpec.None;
             if (sheets != null)
             {
                 _rig = new CharacterRig(_stage, sheets, MapViewSpec.PictureScale * unit) { FacingRight = p.FacingRight, TickSource = ticks };
                 _rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
-                CharacterLook l = _look = CharacterRig.Look(look, options);
-                _rig.Show(l, options.Get(CharacterOptionSet.HairColor, look.appearance.hairTint), options.Get(CharacterOptionSet.Skin, look.appearance.skin), HudPrefs.OtherWeaponFx);
-                _rig.ShowLabel(look.name, false, look.clan);
             }
             PlayerMove first = PlayerTrack.ToClient(new PlayerMove { Id = p.Id, X = p.X, Y = p.Y, State = p.State, FacingRight = p.FacingRight, TimeMs = long.MinValue / 2 });
             _track.Push(first);
             Feet = _prev = _cur = new Vector2(MapPlayer.FeetX(first.X), MapPlayer.FeetY(first.Y));
             Place(_cur.x, _cur.y);
+            Dress(p.Look, options);
             Pose(p.State, p.FacingRight);
-            if (PetSpec.Valid(look.pet))
-            {
-                _pet = new PetView(petParent, look.pet, unit, p.Id);
-                _pet.Spawn(Owner(), layout);
-            }
+            ShowPet(p.Id, layout);
+        }
+
+        public CharacterRecord Look { get; private set; }
+
+        public void Restyle(MapPlayer p, MapLayout layout, CharacterOptionSet options)
+        {
+            int pet = Look.pet;
+            Dress(p.Look, options);
+            if (Look.pet != pet) ShowPet(p.Id, layout);
+        }
+
+        void Dress(CharacterRecord look, CharacterOptionSet options)
+        {
+            Look = look = look ?? new CharacterRecord();
+            _wings = look.wing != WingSpec.None;
+            if (_rig == null) return;
+            CharacterLook l = _look = CharacterRig.Look(look, options);
+            _rig.Show(l, options.Get(CharacterOptionSet.HairColor, look.appearance.hairTint), options.Get(CharacterOptionSet.Skin, look.appearance.skin), HudPrefs.OtherWeaponFx);
+            _rig.ShowLabel(look.name, false, look.clan);
+        }
+
+        void ShowPet(int id, MapLayout layout)
+        {
+            _pet?.Destroy();
+            _pet = null;
+            if (!PetSpec.Valid(Look.pet)) return;
+            _pet = new PetView(_petParent, Look.pet, _unit, id);
+            _pet.Spawn(Owner(), layout);
         }
 
         public int Id { get; }
@@ -249,8 +270,8 @@ namespace Games.UI.Screens
                 }
             foreach (MapPlayer p in _entered)
             {
-                if (_players.TryGetValue(p.Id, out PlayerView old)) old.Destroy();
-                _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit, () => _ticks);
+                if (_players.TryGetValue(p.Id, out PlayerView old)) old.Restyle(p, _map.layout, Options);
+                else _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit, () => _ticks);
             }
             foreach (PlayerMove m in _moved)
                 if (_players.TryGetValue(m.Id, out PlayerView v)) v.Push(m);

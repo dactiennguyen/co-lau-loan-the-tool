@@ -519,7 +519,7 @@ từng hàm native [bin-native, giả lập]:
   chưa đo (server bản làm lại chặn). ❓ `w` (kiểu 1, hay khối thứ hai của kiểu 2) ghép vào `sqlp.x` qua `sqls.a(II)`:
   chưa đọc nghĩa.
 - Unity: `CharacterRecord.pet`. Nhân vật mình: `WornLook.Pet` (món loại 5 đang mặc, `PetSpec.ItemType`); người khác:
-  trường `pet` của Players / PlayerEnter / PlayerUpdate của game-server (đóng vai `s2c/1212`, `s2c/1263`). Dev vẫn mặc
+  trường `pet` trong khối đồ của Players / PlayerEnter / PlayerLook của game-server (đóng vai `s2c/1212`, `s2c/1263`). Dev vẫn mặc
   định Chồn nhỏ khi không mặc thú (`MockPlayersSpec.HeroPet`).
 <a id="thú-cưng-tệp"></a>
 

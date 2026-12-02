@@ -14,7 +14,7 @@ Mẫu là game gốc ([08-server-map-zone](../../../docs/app/events/08-server-ma
 |---|---|---|
 | Số khu | 100 khu mỗi bản đồ (`ZONES`), khu 0–99 | [Đo M1, M2]; các bản đồ khác chưa đo, dùng cùng số |
 | Người mỗi khu | Tối đa 20 (`ZONE_MAX`) | [Đo M1, M2] |
-| Thấy nhau | Chỉ người cùng bản đồ, cùng khu: Players, PlayerEnter, PlayerLeave, PlayerMove, PlayerUpdate, chat kênh bản đồ | [Đo: `s2c/1263` là người trong khu] |
+| Thấy nhau | Chỉ người cùng bản đồ, cùng khu: Players, PlayerEnter, PlayerLeave, PlayerMove, PlayerUpdate, PlayerLook, chat kênh bản đồ | [Đo: `s2c/1263` là người trong khu] |
 | Quái | Mỗi khu một bản của mọi con quái trên bản đồ (cùng loại, cùng số con, cùng mã spawn); đánh, chết, hồi sinh riêng từng khu | [Đo: cùng loại, cùng số con mỗi khu]; giữ mã spawn thay cho mã quái theo khu: project |
 | Đồ trên đất | Riêng từng khu; mỗi khu tối đa `max_per_map` món | [Đo P3: danh sách `s2c/1184` riêng từng khu] |
 | Vào bản đồ (đăng nhập, qua cổng) | Khu đầu tiên còn chỗ (từ khu 0); mọi khu đầy thì khu ít người nhất. Không nhớ khu giữa hai lần đăng nhập | [Đo: đăng nhập lại về khu 0; qua cổng vào khu 1 khi khu 0 đông]; "khu đầu còn chỗ" là suy từ hai lần đó |

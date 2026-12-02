@@ -96,7 +96,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 55 | Nhịp quầng (bậc ô 4, 5) | `WeaponFxSpec.cs:15-22` (48 số, làm tròn 3 chữ số) | `q.sqe.l` = {F,F,F,F,T,T}; `q.sqe.m` 48 số, lệch tối đa 0,0004 so với remake | 0x1d4c700 | giả lập | ✅ |
 | 56 | Tên hệ | `WeaponFxSpec.cs:7` | `af.sqh.a` = {"fire", "lightning", "frost"} | 0x235dd80 | giả lập | ✅ |
 | 57 | Sao +16: pha, nhịp, cỡ | `WeaponFx.cs:39-52` | `af.sqh.a(T,trễ,2,4,0,5)`: (1,0) → −1, (0,3; 0) → 0,6, T − trễ âm thì cộng chu kỳ; `a(p)` = sin(πp) (0,25 → 0,70711); cỡ (46; 1; 1) → 46, (46; 0,5; 0) → 8,05 | 0x235afe4, 0x235b1a8, 0x235b488 | giả lập | ✅ |
-| 58 | Hiệu ứng vũ khí của người khác theo cài đặt | `Runtime/UI/Screens/World/MapPlayers.cs:37` (`HudPrefs.OtherWeaponFx`) | `af.sqi.a(sqcc)` chỉ bật cho người khác khi `sqlr.l()`; hàm này được gọi **mỗi lần vẽ** (`sqci.a(sql,FFIZI)` 0x95fccc) | 0x235f1b0 | r2 (đọc 30/11) + trace (bước 3) | ✅ → ❌ nhẹ (sửa sau bước 3) |
+| 58 | Hiệu ứng vũ khí của người khác theo cài đặt | `Runtime/UI/Screens/World/MapPlayers.cs` (`MapPlayerLayer.Update` đọc `HudPrefs.OtherWeaponFx` mỗi khung, `PlayerView.WeaponFx` đổi mã ngay; đồ đổi thì `PlayerView.Restyle`); test `MapPlayersTests.Others_weapon_fx_follows_the_setting_every_draw_and_a_gear_change_restyles_in_place` | `af.sqi.a(sqcc)` chỉ bật cho người khác khi `sqlr.l()`; hàm này được gọi **mỗi lần vẽ** (`sqci.a(sql,FFIZI)` 0x95fccc); mình luôn bật | 0x235f1b0 | r2 (đọc 30/11) + trace (bước 3) + REA 02/12 | ✅ (sửa 02/12: áp dụng ngay cho người đang có, đồ thật từ server) |
 
 ## 5. Cánh, hào quang
 

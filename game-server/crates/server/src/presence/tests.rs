@@ -191,7 +191,10 @@ async fn others_see_the_pet_on_entry_and_when_it_changes() {
     show(&p, &mut a, info(1, "An", 1, 100), now);
     let mut b = p.claim(2).await.unwrap();
     let with_pet = PlayerInfo {
-        pet: 9300,
+        look: Look {
+            pet: 9300,
+            ..Look::NONE
+        },
         ..info(2, "Bình", 1, 200)
     };
     show(&p, &mut b, with_pet.clone(), now);
@@ -202,16 +205,75 @@ async fn others_see_the_pet_on_entry_and_when_it_changes() {
         Some(PlayerInfo { map: 0, ..with_pet })
     );
 
-    p.update(&b, 1, false, 9302);
+    let pet = Look {
+        pet: 9302,
+        ..Look::NONE
+    };
+    p.restyle(&b, pet);
     let got = drain(&mut a);
     assert_eq!(got.len(), 1);
-    assert_eq!(got[0].0, s2c::PLAYER_UPDATE);
+    assert_eq!(got[0].0, s2c::PLAYER_LOOK);
+    assert_eq!(players_client::player_look(&got[0].1), Some((2, pet)));
     assert_eq!(
-        players_client::player_update(&got[0].1),
-        Some((2, 1, false, 9302))
-    );
-    assert_eq!(
-        p.on_map(1).iter().find(|o| o.id == 2).map(|o| o.pet),
+        p.on_map(1).iter().find(|o| o.id == 2).map(|o| o.look.pet),
         Some(9302)
+    );
+}
+
+#[tokio::test]
+async fn others_see_the_gear_on_entry_and_when_it_changes() {
+    let p = Arc::new(Presence::default());
+    let now = Instant::now();
+    let mut a = p.claim(1).await.unwrap();
+    show(&p, &mut a, info(1, "An", 1, 100), now);
+    let mut c = p.claim(3).await.unwrap();
+    show(&p, &mut c, info(3, "Cường", 2, 100), now);
+    let mut b = p.claim(2).await.unwrap();
+    let dressed = Look {
+        hat: 91100,
+        clothing: 71300,
+        weapon: 400700,
+        wing: 130000,
+        aura: 1,
+        weapon_plus: 12,
+        weapon_element: 4,
+        hide_hat: true,
+        pet: 9301,
+    };
+    let me = PlayerInfo {
+        look: dressed,
+        ..info(2, "Bình", 1, 200)
+    };
+    show(&p, &mut b, me.clone(), now);
+    let got = drain(&mut a);
+    assert_eq!(
+        players_client::player_enter(&got[0].1),
+        Some(PlayerInfo { map: 0, ..me })
+    );
+    let tail = &got[0].1[got[0].1.len() - 25..];
+    assert_eq!(
+        tail,
+        [
+            0x24, 0x55, 0, 1, 0x63, 0xdc, 0, 1, 0x16, 0x84, 0, 6, 0x1d, 0x3c, 0, 1, 0xfb, 0xd0, 0,
+            0, 0, 1, 12, 4, 1
+        ]
+    );
+
+    let bare = Look {
+        weapon: 0,
+        weapon_plus: 0,
+        weapon_element: -1,
+        ..dressed
+    };
+    p.restyle(&b, bare);
+    let got = drain(&mut a);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].0, s2c::PLAYER_LOOK);
+    assert_eq!(players_client::player_look(&got[0].1), Some((2, bare)));
+    assert_eq!(&got[0].1[got[0].1.len() - 3..], [0, 0xff, 1]);
+    assert!(drain(&mut c).is_empty());
+    assert_eq!(
+        p.on_map(1).iter().find(|o| o.id == 2).map(|o| o.look),
+        Some(bare)
     );
 }

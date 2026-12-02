@@ -127,6 +127,8 @@ pub mod s2c {
     pub const PLAYER_UPDATE: u16 = 54;
     pub const CHAT: u16 = 55;
     pub const KICKED: u16 = 56;
+    /// Người cùng khu đổi đồ hay thú cưng (như `s2c/1166` của game gốc): `u64 mã` rồi đuôi đồ của PlayerInfo.
+    pub const PLAYER_LOOK: u16 = 57;
     pub const DAILY_MENU: u16 = 60;
     pub const DAILY_QUEST: u16 = 61;
     pub const BOSS_HP: u16 = 70;

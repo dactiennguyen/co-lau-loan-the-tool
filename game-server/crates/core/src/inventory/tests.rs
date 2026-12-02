@@ -515,3 +515,38 @@ fn a_pet_item_needs_a_pet_picture() {
     assert!(bad("slot = \"pet\", level = 1").contains("ô pet cần equip.pet trong 9300..=9399"));
     assert!(bad("slot = \"ring\", level = 1, pet = 9300").contains("ô pet cần equip.pet"));
 }
+
+#[test]
+fn others_see_the_hat_clothing_and_weapon_pictures_with_the_weapon_plus_and_element() {
+    let cat = Catalog::builtin();
+    assert_eq!(items::look(&cat, &[]), items::Look::NONE);
+    assert_eq!(items::Look::NONE.weapon_element, -1, "không cầm vũ khí");
+    let worn = |slot: EquipSlot, item_id, plus, element| Equipped {
+        slot: slot.index(),
+        item_id,
+        durability: 60,
+        plus,
+        element,
+        ..Default::default()
+    };
+    let gear = [
+        worn(EquipSlot::Hat, 48, 0, 1),
+        worn(EquipSlot::Armor, 147, 0, 1),
+        worn(EquipSlot::Weapon, 246, 7, 4),
+        worn(EquipSlot::Pet, 424, 0, 0),
+    ];
+    let l = items::look(&cat, &gear);
+    assert_eq!(
+        (l.hat, l.clothing, l.weapon, l.weapon_plus, l.weapon_element),
+        (90200, 70100, 80000, 7, 4)
+    );
+    assert_eq!((l.pet, l.wing, l.aura, l.hide_hat), (9300, 0, 0, false));
+    let sample = items::look(&cat, &[worn(EquipSlot::Weapon, 3, 2, 0)]);
+    assert_eq!(
+        (sample.weapon, sample.weapon_plus, sample.weapon_element),
+        (0, 2, 0),
+        "món mẫu không có hình: kiếm gỗ mặc định"
+    );
+    let unknown = items::look(&cat, &[worn(EquipSlot::Weapon, 999_999, 3, 2)]);
+    assert_eq!(unknown, items::Look::NONE);
+}

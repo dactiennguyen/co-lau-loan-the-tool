@@ -35,6 +35,8 @@ namespace Games.Dev
                 hat = MockPlayersSpec.Hat[i],
                 clothing = MockPlayersSpec.Clothing[i],
                 weapon = MockPlayersSpec.Weapon[i],
+                weaponLevel = MockPlayersSpec.WeaponPlus[i],
+                weaponElement = MockPlayersSpec.WeaponElement[i],
                 wing = MockPlayersSpec.Wing[i],
                 aura = MockPlayersSpec.Aura[i],
                 pet = MockPlayersSpec.Pet[i],

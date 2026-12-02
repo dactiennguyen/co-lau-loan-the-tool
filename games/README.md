@@ -102,7 +102,7 @@ gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sá
 
 | Phần | Online |
 |---|---|
-| Người chơi khác trên bản đồ | `RemoteWorldSource.Players` trả `RemotePlayerFeed`: so danh sách mỗi khung hình ra vào/đi/ra cho `MapPlayerLayer` (Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54). Server gửi chỗ chân, đổi sang góc trái/đỉnh của `MapPlayer`; người đang trong trận bị ẩn (như game gốc); hình chỉ theo ngoại hình (server chưa gửi đồ mặc của người khác) |
+| Người chơi khác trên bản đồ | `RemoteWorldSource.Players` trả `RemotePlayerFeed`: so danh sách mỗi khung hình ra vào/đi/ra cho `MapPlayerLayer` (Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54, PlayerLook 57). Server gửi chỗ chân, đổi sang góc trái/đỉnh của `MapPlayer`; người đang trong trận bị ẩn (như game gốc); hình theo ngoại hình, đồ và thú đang mặc, đổi đồ thì dựng lại hình tại chỗ ([Đồ người khác](../docs/app/map-players.md#đồ-người-khác)) |
 | Chat | `WorldHud.ChatHandler`: Lân cận → kênh 0, Thế giới → kênh 1 (Chat 50); tin hiện khi server gửi lại (Chat 55), kênh 2 của server vào tab Hệ thống; tin tới lúc không ở bản đồ thì giữ lại tối đa 50 tin. Sứ quân, Riêng: "Chưa nối máy chủ" |
 | Khu vực | mở cửa sổ thì gửi ZoneList 180, Zones 180 điền dân số và độ đông (2 là chữ đỏ); bấm khu thì `WorldHud.ZoneHandler` gửi ZoneSwitch 181, khu đổi khi server trả Zone 181 (cũng tới ngay sau Map) |
 | Đồ trên đất | GroundList 100 / GroundAdd 101 / GroundRemove 102 vào `RemotePlayers.Ground`, `PickUp(id)` gửi PickUp 100; chưa vẽ lên bản đồ |

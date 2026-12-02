@@ -3,6 +3,8 @@
 use game_core::chat::Channel;
 
 use crate::prelude::*;
+use game_core::items::Look;
+
 use crate::presence::PlayerInfo;
 
 impl PlayerInfo {
@@ -12,16 +14,31 @@ impl PlayerInfo {
             .str(&self.name)
             .u16(self.level)
             .u8(self.element);
-        self.appearance
+        let w = self
+            .appearance
             .iter()
             .fold(w, |w, &v| w.u8(v))
             .u16(self.x)
             .u16(self.y)
             .u8(self.battle as u8)
             .u8(self.state)
-            .u8(self.facing)
-            .u16(self.pet)
+            .u8(self.facing);
+        write_look(w, &self.look)
     }
+}
+
+/// Đuôi của PlayerInfo và PlayerLook: `u16 thú cưng, i32 nón, i32 áo, i32 vũ khí, i32 cánh, i32 hào quang,
+/// u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón`.
+fn write_look(w: Writer, l: &Look) -> Writer {
+    w.u16(l.pet)
+        .u32(l.hat as u32)
+        .u32(l.clothing as u32)
+        .u32(l.weapon as u32)
+        .u32(l.wing as u32)
+        .u32(l.aura as u32)
+        .u8(l.weapon_plus)
+        .u8(l.weapon_element as u8)
+        .u8(l.hide_hat as u8)
 }
 
 pub(crate) fn body(w: Writer) -> Arc<[u8]> {
@@ -53,14 +70,12 @@ pub(crate) fn move_body(id: i64, at: (u16, u16, u8, u8)) -> Arc<[u8]> {
     )
 }
 
-pub(crate) fn update_body(id: i64, level: u16, battle: bool, pet: u16) -> Arc<[u8]> {
-    body(
-        Writer::new()
-            .u64(id as u64)
-            .u16(level)
-            .u8(battle as u8)
-            .u16(pet),
-    )
+pub(crate) fn update_body(id: i64, level: u16, battle: bool) -> Arc<[u8]> {
+    body(Writer::new().u64(id as u64).u16(level).u8(battle as u8))
+}
+
+pub(crate) fn look_body(id: i64, look: &Look) -> Arc<[u8]> {
+    body(write_look(Writer::new().u64(id as u64), look))
 }
 
 pub(crate) fn players_body(list: &[PlayerInfo]) -> Vec<u8> {
@@ -96,7 +111,21 @@ pub mod client {
             battle: rd.u8()? == 1,
             state: rd.u8()?,
             facing: rd.u8()?,
+            look: read_look(rd)?,
+        })
+    }
+
+    fn read_look(rd: &mut Reader) -> Option<Look> {
+        Some(Look {
             pet: rd.u16()?,
+            hat: rd.u32()? as i32,
+            clothing: rd.u32()? as i32,
+            weapon: rd.u32()? as i32,
+            wing: rd.u32()? as i32,
+            aura: rd.u32()? as i32,
+            weapon_plus: rd.u8()?,
+            weapon_element: rd.u8()? as i8,
+            hide_hat: rd.u8()? == 1,
         })
     }
 
@@ -132,10 +161,17 @@ pub mod client {
         rd.done().then_some(v)
     }
 
-    /// PlayerUpdate: `(mã nhân vật, cấp, đang trong trận, mã hình thú cưng)`.
-    pub fn player_update(payload: &[u8]) -> Option<(i64, u16, bool, u16)> {
+    /// PlayerUpdate: `(mã nhân vật, cấp, đang trong trận)`.
+    pub fn player_update(payload: &[u8]) -> Option<(i64, u16, bool)> {
         let mut rd = Reader::new(payload);
-        let v = (rd.u64()? as i64, rd.u16()?, rd.u8()? == 1, rd.u16()?);
+        let v = (rd.u64()? as i64, rd.u16()?, rd.u8()? == 1);
+        rd.done().then_some(v)
+    }
+
+    /// PlayerLook: `(mã nhân vật, thú cưng và đồ đang mặc)`.
+    pub fn player_look(payload: &[u8]) -> Option<(i64, Look)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u64()? as i64, read_look(&mut rd)?);
         rd.done().then_some(v)
     }
 

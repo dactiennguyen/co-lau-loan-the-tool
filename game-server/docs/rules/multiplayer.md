@@ -4,11 +4,11 @@ Mọi chỗ ghi "cùng bản đồ" dưới đây là cùng bản đồ **và c�
 
 Thay mục "Nhiều người chơi" của README cũ (trừ phần luật chat, nay ở [chat.md](chat.md)), cùng các dòng "nhân vật vào game ở kết nối khác" và "client không đọc kịp" của "Server đóng kết nối khi". Code ở `crates/server/src/presence/` (ai đang trong game, gửi chéo giữa các kết nối), `crates/server/src/router.rs` (vòng chính của kết nối), `crates/server/src/session.rs` (`leave_game`).
 
-Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-players-chat.md)): danh sách người trong khu lúc vào (`s2c/1263`), vào/ra (`1167`/`1170`), vị trí (`1262`, mỗi 100 ms), cấp (`1253`), chat. Giao thức là của project (gói 50–56, README, bảng giao thức).
+Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-players-chat.md)): danh sách người trong khu lúc vào (`s2c/1263`), vào/ra (`1167`/`1170`), vị trí (`1262`, mỗi 100 ms), cấp (`1253`), chat. Giao thức là của project (gói 50–57, README, bảng giao thức).
 
 ## Danh sách người chơi
 
-`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, khu, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển, hướng và thú cưng đang mặc.
+`Shared::presence` giữ mỗi nhân vật đang trong game trong một `Mutex` chung cho cả server: bản đồ, khu, chỗ đứng, tên, cấp, hệ, ngoại hình, đang trong trận hay không, trạng thái di chuyển, hướng, thú cưng và đồ đang mặc.
 
 Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người khác (`mpsc`, tối đa `QUEUE` = 256 gói) và kênh lệnh đẩy ra (`oneshot`). Vòng chính của kết nối (`router::run`) chờ cả gói từ client, hai kênh này, đồng hồ lượt và phiên boss, và là nơi duy nhất ghi ra socket, nên gói không chen nhau. Gói của người khác được ghi trước khi xử lý gói mới của client (`select!` có `biased`).
 
@@ -17,11 +17,35 @@ Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người
 | Vào game, qua cổng tới | mình: Players (những người đang ở đó, tối đa `PLAYERS_PER_PACKET` = 400 người một gói, còn lại bằng PlayerEnter); người ở bản đồ đó: PlayerEnter |
 | Qua cổng đi, thoát, mất kết nối, bị đẩy ra | người ở bản đồ cũ: PlayerLeave |
 | Đi (Move được nhận) | người cùng bản đồ: PlayerMove kèm trạng thái, hướng (xem dưới). Move bị từ chối thì không gửi |
-| Vào trận, hết trận, lên cấp, mặc/cởi thú cưng | người cùng bản đồ: PlayerUpdate (kèm mã hình thú, như `s2c/1212` của game gốc). Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
+| Vào trận, hết trận, lên cấp | người cùng bản đồ: PlayerUpdate. Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
+| Mặc, cởi đồ hay thú cưng, cường hoá vũ khí | người cùng bản đồ: PlayerLook ([dưới](#đồ-người-khác-thấy)) |
 
 Vị trí người khác thấy là vị trí server đã kiểm (như Position), không phải vị trí client khai.
 
 **Bản đồ cũ.** Mỗi lần nhân vật hiện lên một bản đồ (vào game, qua cổng) thì `epoch` của nó tăng. Gói theo bản đồ mang `epoch` của người nhận lúc gửi; kết nối bỏ các gói có `epoch` cũ còn nằm trong kênh, để người ở bản đồ cũ không hiện lên bản đồ mới. Gói không theo bản đồ (chat thế giới, tin của server, boss, thư) không mang `epoch` và luôn tới.
+
+<a id="đồ-người-khác-thấy"></a>
+
+## Đồ người khác thấy
+
+Game gốc gửi đồ trong bản ghi người chơi `s2c/1167` (6 i32 `graphic` nón, áo, vũ khí, ô 3 bỏ, cánh, loại hào quang; rồi cấp cường
+hoá và hệ của **vũ khí**, Ẩn Nón), đổi đồ bằng `s2c/1166`, thú cưng riêng bằng `s2c/1212`
+([09-players-chat](../../../docs/app/events/09-players-chat.md#s2c-1166)). Project gộp cả vào một khối đồ (`items::Look`): cuối mỗi
+khối người chơi (Players, PlayerEnter) và trong PlayerLook. Mọi thao tác đổi đồ đi qua `session::act`, nên sau mỗi thao tác server
+tính lại `items::look` từ đồ đang mặc; khác bản đã báo thì gửi PlayerLook (`presence::update`). PlayerUpdate chỉ còn cấp và trận.
+
+| Trường | Nguồn ở server |
+|---|---|
+| thú cưng | `equip.pet` của món ô thú (`items::worn_pet`) |
+| nón, áo, vũ khí | `equip.graphic` của món đang mặc (bằng `graphic` trong `data/items.json`, test `items_are_the_original_games`); món mẫu, món không có trong dữ liệu: 0 |
+| cánh | luôn 0: server chưa có ô cánh (Cánh Tiên, Cánh Quỷ chưa mặc được) |
+| hào quang | luôn 0: server chưa có nguồn hào quang |
+| cường hoá, hệ vũ khí | `plus`, `element` của vũ khí đang cầm; không cầm thì 0 và −1 (game gốc gửi 255) |
+| Ẩn Nón | luôn 0: server chưa lưu (client chỉ bật tắt cho mình) |
+
+Ô 3 của game gốc (−1 hay 0, mọi bộ đọc bỏ qua) không gửi. Game gốc chỉ có cấp cường hoá và hệ khi cờ tính năng bit 3 của `s2c/1259`
+bật; project luôn gửi. **Trận với người chơi** (chưa có) cần cùng các trường này trong bản ghi đối thủ (`sqpv.e` của game gốc đọc
+`al`…`ap`, `aq`/`ar` và thú `au`).
 
 ## Nhịp PlayerMove
 

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use game_core::data::{Catalog, Start};
+use game_core::items::Look;
 use game_core::match3::{self, Board};
 use game_core::model::Player;
 use game_core::rules::{Date, RegisterForm};
@@ -204,7 +205,12 @@ async fn too_many_wrong_passwords_close_the_connection() {
 fn from_others(opcode: u16) -> bool {
     matches!(
         opcode,
-        s2c::PLAYER_ENTER | s2c::PLAYER_LEAVE | s2c::PLAYER_MOVE | s2c::PLAYER_UPDATE | s2c::CHAT
+        s2c::PLAYER_ENTER
+            | s2c::PLAYER_LEAVE
+            | s2c::PLAYER_MOVE
+            | s2c::PLAYER_UPDATE
+            | s2c::PLAYER_LOOK
+            | s2c::CHAT
     )
 }
 
@@ -1500,7 +1506,7 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         battle,
         state: 0,
         facing: 1,
-        pet: 0,
+        look: Look::NONE,
     }
 }
 
@@ -1560,10 +1566,19 @@ async fn players_see_each_other_walk_fight_and_leave() {
     let got = exchange(&mut rb, &mut wb, c2s::CHALLENGE, &client::challenge(1)).await;
     assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
     let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
-    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, true, 0)));
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, true)));
     exchange(&mut rb, &mut wb, c2s::FLEE, &[]).await;
     let f = wait_for(&mut ra, s2c::PLAYER_UPDATE).await;
-    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, false, 0)));
+    assert_eq!(client::player_update(&f.payload), Some((b_id, 1, false)));
+
+    exchange(&mut rb, &mut wb, c2s::EQUIP, &[2]).await;
+    let f = wait_for(&mut ra, s2c::PLAYER_LOOK).await;
+    let (id, look) = client::player_look(&f.payload).unwrap();
+    assert_eq!((id, look.weapon, look.weapon_plus), (b_id, 0, 0));
+    assert!(look.weapon_element >= 0, "cầm vũ khí: hệ của vũ khí");
+    exchange(&mut rb, &mut wb, c2s::UNEQUIP, &[0]).await;
+    let f = wait_for(&mut ra, s2c::PLAYER_LOOK).await;
+    assert_eq!(client::player_look(&f.payload), Some((b_id, Look::NONE)));
 
     drop((rb, wb));
     let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;

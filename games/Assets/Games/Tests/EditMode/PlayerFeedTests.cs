@@ -51,8 +51,8 @@ namespace Games.Tests
             Assert.AreEqual(1, b.Moved.Count);
             Assert.AreEqual((1001, RemotePlayerFeed.Left(330), 1, false, 200L), (b.Moved[0].Id, b.Moved[0].X, b.Moved[0].State, b.Moved[0].FacingRight, b.Moved[0].TimeMs));
 
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 11, false, 0)));
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 12, true, 0)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 11, false)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 12, true)));
             Polled c = Poll(feed, 300);
             CollectionAssert.AreEqual(new[] { 1001 }, c.Left, "vào trận thì ẩn");
             Assert.AreEqual(new[] { 1002 }, c.Entered.Select(e => e.Id).ToArray(), "hết trận thì hiện");
@@ -76,21 +76,56 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 0, 100)));
             var feed = new RemotePlayerFeed(players, 2);
             PlayerInfo withPet = P(1001, 300, 600);
-            withPet.Pet = 9300;
+            withPet.Look.Pet = 9300;
             router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { withPet, P(1002, 400, 600) })));
             Polled a = Poll(feed, 100);
             Assert.AreEqual(new[] { 9300, 0 }, a.Entered.OrderBy(e => e.Id).Select(e => e.Look.pet).ToArray());
 
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 10, false, 9301)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1002, new PlayerLook { Pet = 9301 })));
             Polled b = Poll(feed, 200);
             Assert.AreEqual(1, b.Entered.Count, "đổi thú: dựng lại người đó");
             Assert.AreEqual((1002, 9301), (b.Entered[0].Id, b.Entered[0].Look.pet));
             Assert.IsEmpty(b.Left);
 
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 10, false, 0)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, new PlayerLook())));
             Assert.AreEqual(0, Poll(feed, 300).Entered.Single().Look.pet, "cởi thú");
-            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 10, false, 77)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, new PlayerLook { Pet = 77 })));
             Assert.IsEmpty(Poll(feed, 400).Entered, "mã ngoài 9300…9399 như không có thú");
+        }
+
+        [Test]
+        public void Feed_dresses_other_players_and_restyles_them_when_their_gear_changes()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 0, 100)));
+            var feed = new RemotePlayerFeed(players, 2);
+            PlayerInfo dressed = P(1001, 300, 600);
+            dressed.Look = new PlayerLook
+            {
+                Hat = 91100, Clothing = 71300, Weapon = 400700, Wing = 130000, Aura = 1, WeaponPlus = 12, WeaponElement = 4, HideHat = true,
+            };
+            router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { dressed, P(1002, 400, 600) })));
+            Polled a = Poll(feed, 100);
+            MapPlayer m = a.Entered.Single(e => e.Id == 1001);
+            Assert.AreEqual((91100, 71300, 400700, 130000, 1), (m.Look.hat, m.Look.clothing, m.Look.weapon, m.Look.wing, m.Look.aura));
+            Assert.AreEqual((12, 4, true), (m.Look.weaponLevel, m.Look.weaponElement, m.Look.hideHat));
+            MapPlayer bare = a.Entered.Single(e => e.Id == 1002);
+            Assert.AreEqual((0, 0, 0, 0, -1), (bare.Look.hat, bare.Look.weapon, bare.Look.wing, bare.Look.weaponLevel, bare.Look.weaponElement));
+
+            var unarmed = new PlayerLook { Hat = 91100, Clothing = 71300, Wing = 130000, Aura = 1, HideHat = true };
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, unarmed)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerMove, PlayerMessages.PlayerMove(1001, 330, 600, 1, true)));
+            Polled b = Poll(feed, 200);
+            Assert.AreEqual(1, b.Entered.Count, "cởi vũ khí: báo lại người đó");
+            Assert.AreSame(m, b.Entered[0], "giữ người đang hiện, chỉ thay hình");
+            Assert.AreEqual((0, 0, -1, 91100), (m.Look.weapon, m.Look.weaponLevel, m.Look.weaponElement, m.Look.hat));
+            Assert.AreEqual(1, b.Moved.Count, "vẫn đi tiếp trong cùng lần hỏi");
+            Assert.IsEmpty(b.Left);
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, unarmed)));
+            Assert.IsEmpty(Poll(feed, 300).Entered, "đồ như cũ thì không dựng lại");
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(4242, unarmed)));
+            Assert.IsEmpty(Poll(feed, 400).Entered, "người không có trong khu: bỏ qua");
         }
 
         [Test]

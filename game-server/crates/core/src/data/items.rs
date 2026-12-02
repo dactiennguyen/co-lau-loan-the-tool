@@ -131,6 +131,9 @@ pub struct EquipDef {
     pub fixed: bool,
     /// Mã hình thú cưng (`PET_FIRST..=PET_LAST`, như `graphic` của game gốc); chỉ ô `pet`, 0 ở ô khác.
     pub pet: u16,
+    /// Mã tấm hình nón, áo, vũ khí (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định
+    /// (docs/rules/multiplayer.md#đồ-người-khác-thấy).
+    pub graphic: i32,
 }
 
 /// Mã hình thú cưng game gốc nhận (`com.mh.z.sqq.a(int)` 0x20b8278).
