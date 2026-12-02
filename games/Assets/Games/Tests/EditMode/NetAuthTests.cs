@@ -29,7 +29,7 @@ namespace Games.Tests
                 var auth = new RemoteAuthService(net, "s1");
                 AuthResult r = Run(net, () => auth.Login("tester01", "matkhau-12345"));
                 Assert.IsFalse(r.Ok);
-                StringAssert.StartsWith("Không kết nối được máy chủ", r.Error);
+                Assert.AreEqual(RemoteAuthService.UnreachableText, r.Error, "không lộ địa chỉ server");
             }
         }
 

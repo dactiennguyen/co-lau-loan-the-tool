@@ -61,11 +61,8 @@ namespace Games
                 _offlineWorldKept = true;
             }
             WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld) : _offlineWorld;
-            if (Services.Network != null)
-            {
-                Services.Network.Closed += OnNetworkClosed;
-                _ = Services.Network.ConnectAsync();
-            }
+            // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
+            if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
         }
 
         void Start() => Show<SplashScreen>();
@@ -116,6 +113,10 @@ namespace Games
             BackToLogin(null);
         }
 
+        /// <summary>
+        /// Về màn Đăng nhập (đăng xuất, mất kết nối, đổi chế độ). Online thì đi qua màn tải để nối lại server trước: màn
+        /// Đăng nhập chỉ đăng nhập.
+        /// </summary>
         void BackToLogin(string notice)
         {
             _notice = notice;
@@ -123,7 +124,8 @@ namespace Games
             Character = null;
             Services.World?.Reset();
             Services.RemoteCharacter?.Reset();
-            Show<LoginScreen>();
+            if (Services.Network != null) Show<SplashScreen>();
+            else Show<LoginScreen>();
         }
 
         void OnNetworkClosed(string reason)

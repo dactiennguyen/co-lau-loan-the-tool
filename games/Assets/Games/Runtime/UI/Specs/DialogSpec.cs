@@ -41,6 +41,25 @@ namespace Games.UI.Specs
             public const float ButtonSide = 10;
         }
 
+        /// <summary>
+        /// Hộp chờ <c>com.g.e.sqjk</c> (hàm dựng Java, docs/app/loading-screen.md): Dialog kiểu <c>default</c> (nền
+        /// <c>window_bg</c>), modal, không tiêu đề, không làm tối nền; hàng 1 vòng sao <c>com.g.t.sqbt</c> 45 × 45; hàng 2 chữ
+        /// <c>lb-white-18</c> tô <c>sqb.p</c> (navy), căn giữa, rộng 260, cách trên 12; bảng pad 6, Dialog pad 10; nằm giữa màn.
+        /// </summary>
+        public static class Wait
+        {
+            public const string Text = "Vui lòng chờ...";
+            public const float DialogPad = 10, TablePad = 6;
+            /// <summary>Ô vòng quay <c>com.g.t.sqbt</c> 45 × 45; tâm (22, 22) tính từ góc trên trái
+            /// (<c>floor(x + (w − 1)/2)</c>, <c>floor(y + (h + 1)/2)</c> trong toạ độ y lên của libGDX).</summary>
+            public const float Spinner = 45;
+            public const int SpinnerCentre = 22;
+            /// <summary>Tấm 9212 vẽ ở divisor 2 (<c>sqdx.a</c> trong <c>sqbt.draw</c>, REA 02/12).</summary>
+            public const int SpinnerDivisor = 2;
+            public const float LabelTop = 12, LabelWidth = 260;
+            public const int LabelFont = 18;
+        }
+
         public static class Loading
         {
             public const string Text = "Đang tải...";

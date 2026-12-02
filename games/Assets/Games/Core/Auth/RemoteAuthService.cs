@@ -133,7 +133,10 @@ namespace Games.Core.Auth
             if (!_net.Connected) throw new IOException("Mất kết nối máy chủ, hãy đăng nhập lại");
         }
 
-        string Unreachable() => $"Không kết nối được máy chủ ({_net.LastError ?? _net.Uri.ToString()})";
+        /// <summary>Chữ lỗi nối của game (luồng khởi động <c>com.mh.c.sqd</c>); không hiện địa chỉ server cho người chơi.</summary>
+        public const string UnreachableText = "Không thể kết nối tới máy chủ.\nVui lòng kiểm tra kết nối mạng rồi thử lại.";
+
+        static string Unreachable() => UnreachableText;
 
         /// <summary>Lựa chọn ngoại hình theo thứ tự gói: giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ.</summary>
         public static byte[] Choices(Appearance a)

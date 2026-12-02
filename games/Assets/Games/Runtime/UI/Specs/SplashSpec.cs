@@ -1,26 +1,25 @@
-using UnityEngine;
-
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreenssplashsplashscreencs
+    /// <summary>Màn tải lúc mở game như <c>com.d.sqa</c> của game gốc (docs/app/loading-screen.md). Khung giữa màn: <see cref="LoadingBoxSpec"/>.</summary>
     public static class SplashSpec
     {
-        public const float Duration = 1.4f;
-        public static readonly Vector2 LogoOffset = new Vector2(0, 60);
-        public const int TitleFont = 52;
-        public static readonly Vector2 TitleSize = new Vector2(900, 100);
-        public static readonly Vector2 BarSize = new Vector2(360, 12);
-        public static readonly Vector2 BarOffset = new Vector2(0, -90);
-        public const int StatusFont = 17;
-        public static readonly Vector2 StatusSize = new Vector2(500, 26);
-        public static readonly Vector2 StatusOffset = new Vector2(0, -118);
-        public const float LoadingDataUntil = 0.5f;
+        /// <summary>
+        /// <c>sqa.render</c> (0x23e8ce4) cộng thời gian khung hình vào <c>j</c>; <c>j ≥ sqa.a = 0.5f</c> lần đầu thì mới chạy luồng
+        /// khởi động. Trạng thái DONE tới khi <c>j</c> đã quá 0,5 nên sang màn Đăng nhập ngay trong khung hình đó (không chờ
+        /// thêm, không mờ dần).
+        /// </summary>
+        public const float StartDelay = 0.5f;
 
-        // Khi có ảnh nền (LoginArt.splash): tên game sát mép trên, thanh tải và chữ trạng thái sát mép dưới, để
-        // không che nhân vật và boss ở giữa tranh.
-        public const int ArtTitleFont = 42;
-        public static readonly Vector2 ArtTitleMargin = new Vector2(0, 34);
-        public static readonly Vector2 ArtBarMargin = new Vector2(0, 64);
-        public static readonly Vector2 ArtStatusMargin = new Vector2(0, 30);
+        /// <summary>Chữ đầu tiên của luồng khởi động (<c>com.mh.c.sqd.run</c>).</summary>
+        public const string Checking = "Đang kiểm tra phiên bản...";
+
+        /// <summary>
+        /// Nối server game. Game gốc nối khi màn Đăng nhập hiện và hiện hộp chờ khi bấm Đăng nhập lúc chưa nối xong
+        /// (<c>com.mh.x.sqk</c>); project đặt (02/12) nối ngay ở màn tải, màn Đăng nhập chỉ đăng nhập. Chữ lấy của game:
+        /// <c>sqk.b</c> "Đang kết nối máy chủ...", lỗi nối của luồng khởi động <c>sqd.e()</c>.
+        /// </summary>
+        public const string Connecting = "Đang kết nối máy chủ...";
+        public const string ConnectFailed = Games.Core.Auth.RemoteAuthService.UnreachableText;
+        public const string Retry = "Thử lại";
     }
 }

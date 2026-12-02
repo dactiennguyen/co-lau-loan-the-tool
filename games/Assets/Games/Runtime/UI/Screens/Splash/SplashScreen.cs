@@ -1,80 +1,100 @@
-using Games.Core.Auth;
-using Games.UI.Specs;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.SplashSpec;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// Màn tải (game gốc: <c>com.d.sqa</c>, docs/app/loading-screen.md): nền như màn Đăng nhập, giữa màn khung tải
+    /// <see cref="UiLoadingBox"/> có chữ trạng thái.
+    /// <list type="number">
+    /// <item>Hiện màn rồi chờ 0,5 s mới bắt đầu (<see cref="Spec.StartDelay"/>, như <c>sqa.render</c>).</item>
+    /// <item>Lần đầu: "Đang kiểm tra phiên bản...", nạp ảnh và bảng vật phẩm trên máy. Game gốc kiểm tra phiên bản và tải
+    /// dữ liệu mới qua CDN ở đây; bản làm lại chưa có (làm sau).</item>
+    /// <item>Chế độ Online: "Đang kết nối máy chủ...", nối server game (project đặt 02/12, game gốc nối ở màn Đăng nhập).
+    /// Không nối được thì hộp báo có nút Thử lại.</item>
+    /// <item>Xong thì sang màn Đăng nhập ngay. Đăng xuất, mất kết nối, đổi chế độ cũng quay lại đây để nối lại (bỏ phần
+    /// nạp).</item>
+    /// </list>
+    /// </summary>
     public sealed class SplashScreen : UiScreen
     {
-        Image _fill;
-        Text _status;
-        float _started;
+        enum Step { Wait, Load, Connecting, Failed, Done }
 
-        static readonly Vector2 Top = new Vector2(0.5f, 1), Bottom = new Vector2(0.5f, 0);
+        UiLoadingBox _loading;
+        Step _step;
+        float _shownAt;
+        static bool _loaded; // chỉ nạp và hiện "Đang kiểm tra phiên bản..." lần đầu
+        Task<bool> _connect;
 
-        /// <summary>
-        /// Có ảnh nền (LoginArt.splash): ảnh phủ kín màn (cắt mép, không méo), tên game là chữ riêng sát mép trên, thanh tải
-        /// và chữ trạng thái sát mép dưới. Không có: logo hoặc tên game, thanh tải và chữ ở giữa màn như cũ.
-        /// </summary>
         protected override void Build(RectTransform root)
         {
+            // Cùng nền với màn Đăng nhập (AuthArtwork.Chrome: LoginArt.background phủ kín màn).
             LoginArt art = LoginArt.Load();
-            Sprite splash = art != null ? art.splash : null;
-
-            if (splash != null)
-            {
-                Image background = UiKit.Image("Background", root, Color.white, splash);
-                background.raycastTarget = false;
-                AspectRatioFitter fit = background.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = splash.rect.width / splash.rect.height;
-
-                Text title = AuthArtwork.ArtText("Title", root, App.title.ToUpperInvariant(), art.heading, Spec.ArtTitleFont,
-                    Color.white, TextAnchor.MiddleCenter, true);
-                UiKit.Corner(title.rectTransform, Top, Spec.TitleSize, Spec.ArtTitleMargin);
-            }
-            else if (Theme.logo != null)
-            {
-                Image logo = UiKit.Image("Logo", root, Color.white, Theme.logo);
-                logo.preserveAspect = true;
-                UiKit.Center(logo.rectTransform, UiSpec.Native.Logo, Spec.LogoOffset);
-            }
-            else
-            {
-                Text t = UiKit.Label("Title", root, App.title.ToUpperInvariant(), Spec.TitleFont, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
-                UiKit.Center(t.rectTransform, Spec.TitleSize, Spec.LogoOffset);
-            }
-
-            Image bar = UiKit.Image("Bar", root, Theme.field, UiKit.Rounded);
-            if (splash != null) UiKit.Corner(bar.rectTransform, Bottom, Spec.BarSize, Spec.ArtBarMargin);
-            else UiKit.Center(bar.rectTransform, Spec.BarSize, Spec.BarOffset);
-            _fill = UiKit.Image("Fill", bar.transform, Theme.primary, UiKit.Rounded);
-            _fill.rectTransform.anchorMin = Vector2.zero;
-            _fill.rectTransform.anchorMax = new Vector2(0, 1);
-            _fill.rectTransform.offsetMin = _fill.rectTransform.offsetMax = Vector2.zero;
-
-            if (splash != null)
-            {
-                _status = AuthArtwork.ArtText("Status", root, "Đang tải…", art.body, Spec.StatusFont, Color.white, TextAnchor.MiddleCenter, true);
-                UiKit.Corner(_status.rectTransform, Bottom, Spec.StatusSize, Spec.ArtStatusMargin);
-            }
-            else
-            {
-                _status = UiKit.Label("Status", root, "Đang tải…", Spec.StatusFont, Theme.muted, TextAnchor.MiddleCenter);
-                UiKit.Center(_status.rectTransform, Spec.StatusSize, Spec.StatusOffset);
-            }
+            Sprite bg = art != null ? art.background : null;
+            Image background = UiKit.Image("Background", root, bg != null ? Color.white : Color.black, bg);
+            UiKit.Stretch(background.rectTransform);
+            background.raycastTarget = false;
+            _loading = UiLoadingBox.Build(root);
         }
 
-        public override void OnShow() => _started = GameClock.Time;
+        public override void OnShow()
+        {
+            _connect = null;
+            _step = Step.Wait;
+            _shownAt = GameClock.UnscaledTime;
+            _loading.Status = _loaded && App.Services.Network != null ? Spec.Connecting : Spec.Checking;
+        }
 
         protected override void Update()
         {
-            float p = Mathf.Clamp01((GameClock.Time - _started) / Spec.Duration);
-            _fill.rectTransform.anchorMax = new Vector2(p, 1);
-            _status.text = p < Spec.LoadingDataUntil ? "Đang tải dữ liệu…" : p < 1 ? "Đang kết nối…" : "Xong";
-            if (p >= 1) App.Show<LoginScreen>();
+            switch (_step)
+            {
+                case Step.Wait:
+                    if (GameClock.UnscaledTime - _shownAt >= Spec.StartDelay) _step = Step.Load;
+                    break;
+                case Step.Load:
+                    if (!_loaded)
+                    {
+                        HudArt.Load();
+                        _ = ItemArt.Catalog;
+                        _loaded = true;
+                    }
+                    Connect();
+                    break;
+                case Step.Connecting:
+                    if (!_connect.IsCompleted) break;
+                    if (_connect.Status == TaskStatus.RanToCompletion && _connect.Result) Done();
+                    else Fail();
+                    break;
+            }
+        }
+
+        void Connect()
+        {
+            NetSession net = App.Services.Network;
+            if (net == null || net.State == Games.Core.Net.ConnectionState.Connected)
+            {
+                Done();
+                return;
+            }
+            _loading.Status = Spec.Connecting;
+            _connect = net.ConnectAsync();
+            _step = Step.Connecting;
+        }
+
+        void Done()
+        {
+            _step = Step.Done;
+            App.Show<LoginScreen>();
+        }
+
+        void Fail()
+        {
+            _step = Step.Failed;
+            // Không hiện địa chỉ hay lý do kỹ thuật cho người chơi; lý do đã có trong log (NetSession.ConnectAsync).
+            UiKit.Notice(Root, "", Spec.ConnectFailed, Spec.Retry, Connect);
         }
     }
 }

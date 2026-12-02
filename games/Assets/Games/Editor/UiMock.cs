@@ -25,7 +25,7 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
+            { "splash", "login", "wait", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
 
         static UiMock()
         {
@@ -176,6 +176,7 @@ namespace Games.EditorTools
             MockWorld.Enabled = name.StartsWith("mock-");
             MockWorld.HeroPet = 0;
             foreach (UiModal m in UnityEngine.Object.FindObjectsOfType<UiModal>()) UnityEngine.Object.Destroy(m.gameObject);
+            UiWait.Hide();
             switch (name)
             {
                 case "splash":
@@ -185,6 +186,13 @@ namespace Games.EditorTools
                     app.Session = null;
                     app.Show<LoginScreen>();
                     return true;
+                case "wait":
+                {
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    UiWait.Show(login.Root, Games.UI.Specs.SplashSpec.Connecting);
+                    return true;
+                }
                 case "register":
                 {
                     app.Session = null;
