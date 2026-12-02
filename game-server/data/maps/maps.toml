@@ -3,7 +3,7 @@
 # Mã bản đồ của world.toml là số sau "M" của game gốc. M6 Tân Trạch, M9 Lam Lĩnh, M22, M23 bắt ngày 02/12 (captures/hb1-2026-12-02);
 # M3 Cổ Phong bắt tối 02/12 khi hoangbt làm tới nhiệm vụ 60 (captures/hb1-2026-12-02/quest/q59.jsonl).
 # Bản đồ không có ở đây thì gói Map không kèm lưới và server chỉ kiểm biên, tốc độ khi đi (src/movement.rs).
-# M22, M23 (Luyện Ngục 5, 6), M24 Hang Bạch Hổ có lưới nhưng chưa có trong world.toml.
+# M22, M23 (Luyện Ngục 5, 6, không quái), M24 Hang Bạch Hổ (boss Bạch Hổ 21:00) vào world.toml tối 02/12.
 # M21, M22, M23 giống hệt nhau từng byte. Chưa có lưới: M16, M17 (server gốc báo "chưa mở").
 [maps]
 1 = "M1"
@@ -25,4 +25,7 @@
 19 = "M19"
 20 = "M20"
 21 = "M21"
+22 = "M22"
+23 = "M23"
+24 = "M24"
 25 = "M25"

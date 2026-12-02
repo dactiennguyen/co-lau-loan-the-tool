@@ -24,12 +24,14 @@ END = '# ---- Thế giới thật: hết ----'
 # Bản đồ đưa vào server: mã gốc -> (rộng, cao); mã server = số sau "M". Kích thước = số cột, số hàng của lưới s2c/11
 # × 32. Bản đồ mới thêm vào cuối để mã chỗ quái (spawn) cũ không đổi: [[map_boss]] ngoài vùng sinh trỏ tới mã đó.
 # M15 Cổng Luyện Ngục và M18–M21 Luyện Ngục 1–4: server chưa có bản đồ thế giới (game gốc vào M15 từ đó) và chưa kiểm
-# Nhẫn Luyện Ngục, nên chỉ tới được bằng dịch chuyển của admin. Chưa đưa: M22, M23 (chưa thấy quái), M24 Hang Bạch Hổ.
+# Nhẫn Luyện Ngục, nên chỉ tới được bằng dịch chuyển của admin. M22, M23 (Luyện Ngục 5, 6): không có quái ở cả hai lần
+# vào (MP1 22/11 05:03, HB1 02/12 11:24), cổng ra 21, 22 chưa biết dẫn đi đâu nên chưa có cổng. M24 Hang Bạch Hổ: không có
+# quái thường, chỉ boss Bạch Hổ lúc 21:00 (BACH_HO); cổng 23 ↔ 1006 của M15.
 MAPS = {'M1': (4992, 736), 'M2': (2880, 1120), 'M25': (1536, 768), 'M4': (3840, 768), 'M10': (4992, 736),
         'M5': (4992, 736), 'M8': (4800, 960), 'M13': (4800, 960), 'M11': (4992, 736), 'M12': (2880, 1120),
         'M14': (4992, 736), 'M6': (3200, 1120), 'M7': (3200, 864),
         'M9': (5024, 960), 'M15': (1056, 640), 'M18': (960, 1504), 'M19': (960, 1504), 'M20': (960, 1504),
-        'M21': (960, 1504), 'M3': (4800, 768)}
+        'M21': (960, 1504), 'M3': (4800, 768), 'M22': (960, 1504), 'M23': (960, 1504), 'M24': (1440, 480)}
 # Bản đồ có trước ngày 02/12: quái của chúng giữ mã của project (200…) như cũ, quái chỉ có ở bản đồ mới lấy mã sau.
 OLD_MAPS = ('M1', 'M2', 'M25', 'M4', 'M10', 'M5', 'M8', 'M13', 'M11', 'M12', 'M14', 'M6', 'M7')
 # Trận của hoangbt ngày 02/12 (captures/hb1-2026-12-02/mob-stats.json, công thức của tools/mobs-from-battles.ts; không có
@@ -44,6 +46,12 @@ MEASURED_EXTRA = {
     'Ác Ma Tam Cấp': (2, 120, 2617, 2), 'Ác Ma Tứ Cấp': (2, 130, 3722, 4), 'Đại Địa Cự Hùng': (2, 140, 4966, 1),
     'Ngưu Ma Thống Lĩnh': (2, 150, 5491, 1),
 }
+# Bạch Hổ Thống Lĩnh (docs/app/events/17-bach-ho.md, docs/rules/boss.md): (bản đồ, tên, cột, hàng, máu chung). Đến trong
+# s2c/43 với ô (−1, −1): client đặt vào ô 2 còn trống, M24 chỉ có (17, 10) [Đo BH2, docs/app/mob-paths.md#m24]. Máu thật
+# bị giấu (s2c/21 gửi −1, s2c/1275 phần nghìn): 5,4 triệu là tổng sát thương ước từ bảng công trạng phiên 21/11 (bậc 1:
+# 24 người, top 10 = 335 nghìn; bậc 2: 53 người, top 10 = 2,56 triệu, hạng 50 = 15 nghìn; nội suy các hạng giữa) [Đoán].
+# 4 bậc, ngưỡng và quà tham gia: mặc định của server (bach_ho_tiers) = số đo BH2.
+BACH_HO = ('M24', 'Bạch Hổ Thống Lĩnh', 17, 10, 5_400_000)
 QUESTS = range(2, 51)  # nhiệm vụ 2–50 (51, 52 còn thiếu bước; 53–58 chưa thấy)
 
 # Mã loại quái của game gốc (tham số bước diệt quái của s2c/39) chưa có trong data/quests.json: suy ra (Kẻ Quấy Phá
@@ -156,6 +164,8 @@ def mob_table(maps, quests):
             listed[x['name']] = (x['level'], False)
         for x in maps['maps'][code]['bosses']:
             listed[x['name']] = (x['level'], True)
+    if BACH_HO[0] in MAPS:
+        listed[BACH_HO[1]] = (measured[BACH_HO[1]]['level'], True)
     for q in quests.values():
         if q['id'] in QUESTS:
             for st in q['steps']:
@@ -300,6 +310,8 @@ def main():
         cells = SPAWNS.get(code)
         if cells:
             for name, col, row in cells:
+                if col < 0 or row < 0:
+                    continue  # ô (−1, −1): client tự chọn ô (Bạch Hổ của M24, đặt ở BACH_HO)
                 out += [f'# {name}, ô ({col}, {row})', '[[spawn]]', f'id = {spawn}', f'mob = {mob_id[name]}',
                         f'map = {map_id[code]}', f'x = {col * 32}', f'y = {(row + 1) * 32}', 'respawn_secs = 15', '']
                 spawn += 1
@@ -333,6 +345,15 @@ def main():
             bosses.append((spawn, b['name'], m['name'], spots))
             spawn += 1
 
+    world_boss = None
+    if BACH_HO[0] in MAPS:
+        code, name, col, row, hp = BACH_HO
+        out += [f'# {name}, ô ({col}, {row}) của M24 (s2c/43 gửi (−1, −1), client chọn ô 2 duy nhất)', '[[spawn]]',
+                f'id = {spawn}', f'mob = {mob_id[name]}', f'map = {map_id[code]}', f'x = {col * 32}',
+                f'y = {(row + 1) * 32}', 'respawn_secs = 60', '']
+        world_boss = (spawn, name, hp)
+        spawn += 1
+
     out.append('# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng')
     out.append('# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,')
     out.append('# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs')
@@ -343,6 +364,13 @@ def main():
     for sid, name, map_name, spots in bosses:
         out += ['[[map_boss]]', f'spawn = {sid}    # {name}, {map_name}',
                 'spots = [' + ', '.join(f'[{x}, {y}]' for x, y in spots) + ']', '']
+
+    if world_boss:
+        sid, name, hp = world_boss
+        out.append('# Boss thế giới (docs/rules/boss.md): 21:00 mỗi ngày, mở 60 phút, mọi người đánh chung một thanh máu; hp của')
+        out.append('# [[mob]] không dùng. Máu chung: xem BACH_HO của tools/world-from-data.py [Đoán]. Bậc và quà: mặc định (BH2).')
+        out += ['[[world_boss]]', f'spawn = {sid}    # {name}, Hang Bạch Hổ', f'hp = {hp}', 'daily = "21:00"',
+                'open_mins = 60', '']
 
     # Cấp của bước 1 "Đạt cấp độ N" chưa thấy: nội suy giữa các nhiệm vụ đã biết cấp.
     known = sorted((q['id'], st['level']) for q in quests.values() for st in q['steps'] if st['kind'] == 'level')

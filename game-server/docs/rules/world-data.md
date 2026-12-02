@@ -18,17 +18,20 @@ vậy). Server gửi chỗ chân `(x + 16, y + 32)` trong gói Map và đo kho�
 
 Bộ hiện có là **thế giới thật của game gốc**:
 
-- 20 bản đồ (cập nhật 02/12): 14 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M3 Cổ Phong, M25 Rìa Hồng Giang,
+- 23 bản đồ (cập nhật tối 02/12): 14 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M3 Cổ Phong, M25 Rìa Hồng Giang,
   M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc, M8 Bạch Nham, M13 Phong Nguyên, M11 Tiên Cốc, M12 Tam Khê, M14 Huyền Hồ,
-  M6 Tân Trạch, M7 Nguyệt Đàm), M9 Lam Lĩnh, M15 Cổng Luyện Ngục, M18–M21 Luyện Ngục 1–4. Mã bản đồ = số sau "M", kích
+  M6 Tân Trạch, M7 Nguyệt Đàm), M9 Lam Lĩnh, M15 Cổng Luyện Ngục, M18–M23 Luyện Ngục 1–6, M24 Hang Bạch Hổ. Mã bản đồ = số sau "M", kích
   thước theo lưới `s2c/11`.
 - NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích (cổng 1010 M1 → M3 cấp 130).
-- 109 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
+- 110 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
   `MEASURED_EXTRA`); loại chưa gặp trận nào (6 loại M3, NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp.
-- 620 chỗ quái, ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
+- 621 chỗ quái, ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
+- Boss thế giới Bạch Hổ Thống Lĩnh ở Hang Bạch Hổ, ô (17, 10), 21:00 mỗi ngày, mở 60 phút ([boss.md](boss.md)). Máu chung
+  5,4 triệu là ước lượng từ bảng công trạng phiên 21/11 (game gốc giấu máu thật) [Đoán]; Tấn công ước theo cấp.
 - Nhiệm vụ chính 2–50 ([quests.md](quests.md)).
-- Chưa có: M22, M23 (Luyện Ngục 5, 6, chưa thấy quái), Hang Bạch Hổ M24; NPC lính canh có nhiều chỗ đứng cùng mã thì
-  chỉ giữ chỗ đầu.
+- M22, M23 (Luyện Ngục 5, 6) không có quái, như cả hai lần vào game gốc (22/11 05:03, 02/12 11:24); cổng ra 21, 22 chưa
+  biết dẫn đi đâu nên chưa có cổng (chỉ tới, rời bằng dịch chuyển của admin). M24 có cổng 23 ↔ 1006 của M15.
+- Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.

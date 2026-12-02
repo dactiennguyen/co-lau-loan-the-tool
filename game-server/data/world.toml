@@ -1993,6 +1993,27 @@ map = 3
 x = 1264
 y = 352
 
+# M22 Luyện Ngục 5: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 22
+name = "Luyện Ngục 5"
+width = 960
+height = 1504
+
+# M23 Luyện Ngục 6: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 23
+name = "Luyện Ngục 6"
+width = 960
+height = 1504
+
+# M24 Hang Bạch Hổ: lưới 45 × 15 ô của s2c/11.
+[[map]]
+id = 24
+name = "Hang Bạch Hổ"
+width = 1440
+height = 480
+
 [[portal]]
 id = 101001
 name = "Cổ Phong"
@@ -2509,6 +2530,17 @@ to_y = 200
 min_level = 30
 
 [[portal]]
+id = 100615
+name = "Hang Bạch Hổ"
+map = 15
+x = 129
+y = 425
+to_map = 24
+to_x = 161
+to_y = 328
+min_level = 30
+
+[[portal]]
 id = 1718
 name = "Cổng Luyện Ngục"
 map = 18
@@ -2561,6 +2593,17 @@ y = 144
 to_map = 1
 to_x = 98
 to_y = 336
+
+[[portal]]
+id = 2324
+name = "Cổng Luyện Ngục"
+map = 24
+x = 97
+y = 328
+to_map = 15
+to_x = 193
+to_y = 425
+min_level = 30
 
 # Quái. Chỉ số đo trên các trận đã ghi (data/mobs.json); EXP gốc, AI theo cấp như mặc định của [battle].
 # đo 14 trận
@@ -3608,6 +3651,17 @@ hp = 3722
 attack = 827
 defense = 76
 
+# đo 81 trận; Tấn công suy luận; mã của project
+[[mob]]
+id = 283
+name = "Bạch Hổ Thống Lĩnh"
+level = 155
+element = 1
+hp = 1000
+attack = 1962
+defense = 2315
+boss = true
+
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
 [[mob]]
 id = 277
@@ -3968,13 +4022,13 @@ x = 4768
 y = 672
 respawn_secs = 15
 
-# boss, ô (109, 19) của s2c/1177
+# boss, ô (143, 12) của s2c/1177
 [[spawn]]
 id = 34
 mob = 85
 map = 1
-x = 3488
-y = 640
+x = 4576
+y = 416
 respawn_secs = 60
 
 # Heo Mọi, ô (1, 24)
@@ -4256,13 +4310,13 @@ x = 2816
 y = 576
 respawn_secs = 15
 
-# boss, ô (53, 7) của s2c/1177
+# boss, ô (26, 14) của s2c/1177
 [[spawn]]
 id = 66
 mob = 89
 map = 2
-x = 1696
-y = 256
+x = 832
+y = 480
 respawn_secs = 60
 
 # boss, ô (66, 5) của s2c/1177
@@ -9251,6 +9305,15 @@ x = 4384
 y = 448
 respawn_secs = 60
 
+# Bạch Hổ Thống Lĩnh, ô (17, 10) của M24 (s2c/43 gửi (−1, −1), client chọn ô 2 duy nhất)
+[[spawn]]
+id = 621
+mob = 283
+map = 24
+x = 544
+y = 352
+respawn_secs = 60
+
 # Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng
 # một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
 # 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
@@ -9260,11 +9323,11 @@ respawn_secs = 60
 # số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).
 [[map_boss]]
 spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
-spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640]]
+spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640], [4576, 416]]
 
 [[map_boss]]
 spawn = 66    # Hào Trưởng phía Nam, Trại Vân Sơn
-spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 480], [992, 992], [800, 928], [1280, 224], [960, 128], [480, 352], [2464, 224], [1280, 672], [1792, 416], [1856, 416], [1696, 256]]
+spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 480], [992, 992], [800, 928], [1280, 224], [960, 128], [480, 352], [2464, 224], [1280, 672], [1792, 416], [1856, 416], [1696, 256], [832, 480]]
 
 [[map_boss]]
 spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
@@ -9317,6 +9380,14 @@ spots = [[96, 576], [352, 800]]
 [[map_boss]]
 spawn = 620    # Vệ Xích, Cổ Phong
 spots = [[4384, 448]]
+
+# Boss thế giới (docs/rules/boss.md): 21:00 mỗi ngày, mở 60 phút, mọi người đánh chung một thanh máu; hp của
+# [[mob]] không dùng. Máu chung: xem BACH_HO của tools/world-from-data.py [Đoán]. Bậc và quà: mặc định (BH2).
+[[world_boss]]
+spawn = 621    # Bạch Hổ Thống Lĩnh, Hang Bạch Hổ
+hp = 5400000
+daily = "21:00"
+open_mins = 60
 
 # Nhiệm vụ chính 2–50 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
 [[quest]]

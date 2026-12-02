@@ -98,4 +98,4 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 
 ## Chưa có
 
-Bạch Hổ thật trong `data/world.toml` (Hang Bạch Hổ M24 chưa có trong thế giới; chỉ số trận của boss cấp 155 chưa đo: với công thức chênh cấp hiện tại, người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp), mà game gốc mỗi nước khoảng 130 sát thương (app, 21/11)); Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).
+Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công của boss (ước theo cấp); **cân bằng chênh cấp**: với công thức hiện tại người cấp 30–100 đánh quái cấp 155 chỉ còn 10% sức đánh (sàn của hệ số cấp) và boss đánh mạnh gấp ~2,5 lần, mà game gốc mỗi nước khoảng 130 sát thương, boss đánh nhân vật cấp 68 mất 239 máu (BH2) — cần luật riêng cho boss thế giới; Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

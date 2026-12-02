@@ -100,7 +100,7 @@ Việc chỉ làm được bằng đăng nhập nick thật (bot TS, `scratchpad
 | **Nhiệm vụ 53, 54, 56–58 và từ 61** | Nick đang ở các nhiệm vụ đó | Danh sách: [quest-list.md](quest-list.md). 53, 54: Tiheo1 đã làm qua mà không có nhật ký; 56–58: Tiheo1 đang làm (từ 55); từ 61: hoangbt làm tiếp sau 60 |
 | **Luyện Ngục 1–4**: Tấn công, P.Thủ của 13 loại quái | Nick đeo Nhẫn Luyện Ngục còn độ bền | Máu, hệ đã đo; Tấn công, P.Thủ trong `world.toml` đang ước theo cấp (`MEASURED_EXTRA` của `tools/world-from-data.py`). Đo xong thì thay số ở đó |
 | **Luật vào Luyện Ngục**: nhẫn mất bao nhiêu độ bền mỗi lần/mỗi trận, giờ mở, thua bị gì | Như trên, bắt gói lúc vào xoáy M15 và lúc đánh | Server chưa kiểm nhẫn, chưa có bản đồ thế giới nên chưa vào được M15 |
-| **M22, M23 (Luyện Ngục 5, 6)**: có quái không | Vào bằng xoáy của M15 (không phải nhảy bản đồ thế giới), có thể cần cấp/nhẫn riêng | Nhảy bản đồ thế giới tới được nhưng `s2c/43` rỗng |
+| **M22, M23 (Luyện Ngục 5, 6)**: có quái không, cổng ra 21, 22 dẫn đi đâu | Vào lúc khác giờ (có thể quái theo giờ/sự kiện), đi qua cổng ra | Hai lần vào (22/11 05:03, 02/12 11:24) `s2c/43` rỗng. Đã nạp vào server (tối 02/12) không quái, không cổng |
 | **M16, M17** | Không: server gốc báo "Khu vực này hiện tại chưa mở" | Thử lại khi game cập nhật |
 | **P.Thủ của Khỉ Đầu Đàn, Báo Xanh, Nguyễn Bá Dực** | Thêm trận ở M9 (nick không bị cấm EXP) | Mẫu ít và lệch (7, 2, 3 mẫu): đang ước theo cấp |
 | **Thêm ô boss** (nhất là Lôi Tướng M6 mới 1 ô, Nguyễn Bá Dực M9 2 ô, Thạch Khôi M7 3 ô) và **luật chọn ô** của server gốc | Đứng trong map nhiều lần boss ra lại, ghi `s2c/1177` | Bot quét (`recordBoss`) tự thêm ô mới vào `data/maps.json` `bosses[].cells`; chạy lại `tools/world-from-data.py` để vào `spots` |
