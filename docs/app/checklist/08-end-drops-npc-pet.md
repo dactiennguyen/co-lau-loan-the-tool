@@ -352,6 +352,9 @@ Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sa
 2. Khi nào hiện: `sqlf.D()` khi `sqmb.g != 9`, sau khi về bản đồ. `MoveResult.Reward` (Core), `BattleController.Reward`, `BattleScreen.OnLeft`
    mở hộp trên màn đang hiện sau `Finished` (không sửa `WorldScreen`). Nút "Đóng" 140 × 42 giữa đáy cách 20 (`com.g.t.sqag.layout`), bấm thì
    đóng hộp (`sqlf.d(x, 113)`); không có nút trong hộp, không tự đóng.
+   Sửa 02/12 (nhánh `fix-reward`, [checklist 13](13-battle-screen-audit.md#hộp-thưởng-rea-hai-bên-0212-nhánh-fix-reward)): nút "Đóng" là nút
+   lệnh của HUD (`HudActionButton`, có ảnh bấm), `WorldScreen.ShowResult` mở hộp dưới lớp HUD; đóng thì trả nút và xoá phím; số "+N" theo
+   `sqdn.d` (0 là "   0").
 3. Bản offline: `Dev/OfflineReward.cs` (mới; số trận run4) và `OfflineBattle.Finish` gắn `Reward`. `Resources/BattleArt.asset` thêm tấm 9213, 9214.
 4. **#36–#40 thú trong trận** `Core/Battle/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
    `z.sqc.a()` với `sqi` thật và `sqp` = null: thú đi sau lưng 48 (chủ có cánh 96), thú bay 75 (108) và cao 20; đứng yên, động tác 0, yên,

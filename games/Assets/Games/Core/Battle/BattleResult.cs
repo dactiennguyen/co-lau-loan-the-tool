@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 using Games.Core.Net;
 using S = Games.Core.Specs.BattleResultSpec;
@@ -236,6 +237,10 @@ namespace Games.Core.Battle
             PointsValue = Math.Max(0, v);
         }
 
+        // docs/app/battle-ui.md#khi-mức-tối-đa-bằng-0
+        public bool HpStops => unchecked((int)HpMax) == 0;
+        public bool PointsStops => unchecked((int)PointsMax) == 0;
+
         public int ExpPerMille => ResultBars.PerMille(ExpValue, K, L);
         public int HpWidth => ResultBars.Width32(Hp, HpMax, Trough);
         public int ExpWidth => unchecked(Trough * ExpPerMille) / S.PerMille;
@@ -295,7 +300,8 @@ namespace Games.Core.Battle
 
         public static string Percent(int perMille) => perMille / 10 + S.Text.Decimal + perMille % 10 + S.Text.Percent;
 
-        public static string Plus(int n) => S.Text.Plus + n;
+        // docs/app/battle-ui.md#số-của-ba-dòng-commhsqdnd
+        public static string Row(int n) => n >= 1 ? S.Text.Plus + n.ToString(CultureInfo.InvariantCulture) : n == 0 ? S.Text.Zero : n.ToString(CultureInfo.InvariantCulture);
 
         public static string Level(int level) => S.Text.Level + level;
     }

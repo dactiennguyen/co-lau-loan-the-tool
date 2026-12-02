@@ -48,6 +48,8 @@ independent review again.
 | `com.mh.sqss` / `sqt` | tile layer / ground test | `sqss.c` 0x8f4c28, `sqt.d` 0x8f5690 |
 | `com.g.t.sqct` | joystick: sectors 0x37bc94c, `f()` 0x37b981c sends U, D, L, R | |
 | `com.mh.sqfr` | engine key table `d[]`, clear `d()` 0xc8b954 | |
+| `com.g.t.sqag` / `com.g.c.sqa` | map touch HUD (`sqlf.t`) and its command button `a` ("Chọn", hidden while the map command is `sqa.o`; "Đóng" 113 for the reward dialog). Fires on touch-up inside (`sqap`) | `layout` 0x36a2698, `draw` 0x36aa72c, `a(sqd)` 0x36b1fc4, `b()` 0x36b33c8, `sqa.a(Batch,…)` 0x27e5ccc |
+| `com.mh.sqlf` | map screen controller: shows the reward dialog `D()` 0x1139a14, closes it `d(?, 113)` 0x113f2d4 | `v()` 0x1150828, `E()` 0x1160f60, resize `a(IIZ)` 0x112dc4c |
 
 Add a row whenever you prove a new class.
 

@@ -56,11 +56,13 @@ namespace Games.UI.Screens
             HudPress.On(target, Spec.Target, Spec.TargetDown, () => SwitchTarget?.Invoke(), null);
             Image attack = Hu.Img(root, "Attack", Spec.Attack, Spec.AttackRect, Edge.BR);
             HudPress.On(attack, Spec.Attack, Spec.AttackDown, () => GameInput.ButtonDown(GameAction.Attack), () => GameInput.ButtonUp(GameAction.Attack));
+            ActionButton = new HudActionButton(root);
 
             SetMode(HudPrefs.Dpad);
         }
 
         internal VirtualJoystick Joystick { get; }
+        internal HudActionButton ActionButton { get; }
 
         static Vector2 Float(Vector2 center, Vector2 touch)
         {

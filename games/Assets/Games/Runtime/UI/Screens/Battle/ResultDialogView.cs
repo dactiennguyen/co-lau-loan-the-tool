@@ -1,3 +1,4 @@
+using System;
 using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
@@ -15,9 +16,11 @@ namespace Games.UI.Screens
         readonly Text _level, _hpText, _expText, _pointsText, _t, _u, _v;
         readonly Image[][] _sparks = new Image[3][];
         bool _closed;
+        int _hpCut, _pointsCut;
         static ResultDialogView _shown;
 
         public readonly ResultDialogModel Model;
+        public event Action Closed;
 
         internal static ResultDialogView Shown => _shown;
 
@@ -44,6 +47,7 @@ namespace Games.UI.Screens
             Stamp(l);
             _level = Line("Level", ResultText.Level(Model.Level), S.Text.TitleSize, S.TitleLine, l.X + S.LevelX, l.Y + S.LevelY, false);
             Hu.Img(_root, "Hp Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.HpY, S.TroughW, S.TroughH);
+            _hpCut = _root.childCount;
             _hpFill = Fill("Hp", S.Art.Hp, l.HpY);
             Hu.Img(_root, "Exp Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.ExpY, S.TroughW, S.TroughH);
             Hu.Img(_root, "Points Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.PointsY, S.TroughW, S.TroughH);
@@ -53,6 +57,7 @@ namespace Games.UI.Screens
             Icon("Exp Icon", S.Art.ExpIcon, S.StarW, l.Y + l.ExpY + S.BarH);
             Icon("Hp Icon", S.Art.HpIcon, S.HeartW, l.Y + l.HpY + S.BarH);
             Icon("Points Icon", S.Art.PointsIcon, S.BeanW, l.Y + l.PointsY + S.BarH);
+            _pointsCut = _root.childCount;
             _pointsFill = Fill("Points", S.Art.Points, l.PointsY);
             _pointsText = BarText("Points Text", l.PointsY);
             Rule(l.X + S.RuleX, l.Y + l.RuleY);
@@ -70,7 +75,7 @@ namespace Games.UI.Screens
                 for (int i = 0; i < S.Spark.Count; i++)
                     _sparks[k][i] = Bu.Sprite(_root, "Spark " + k + "." + i, null, 0, 0, S.Spark.Cell, S.Spark.Cell);
             }
-            CloseButton(stageW, stageH);
+            Cut();
             if (ticked) GameTicker.Main.Add(TickPhase.Fx, OnTick);
             Present();
         }
@@ -136,13 +141,11 @@ namespace Games.UI.Screens
             }
         }
 
-        void CloseButton(int stageW, int stageH)
+        // docs/app/battle-ui.md#khi-mức-tối-đa-bằng-0
+        void Cut()
         {
-            float x = (stageW - S.Close.W) / 2f, y = stageH - S.Close.Bottom - S.Close.H;
-            RectTransform node = Bu.Node(_root, "Close", x, y, S.Close.W, S.Close.H);
-            Image bg = Hu.Nine(node, "Background", S.Art.Button, S.Close.Slice, S.Close.Slice, S.Close.Slice, S.Close.Slice, 0, 0, S.Close.W, S.Close.H);
-            Hu.Txt(node, "Label", S.Close.Label, S.Close.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, S.Close.W, S.Close.H);
-            Hu.Click(bg, Close);
+            int cut = Model.HpStops ? _hpCut : Model.PointsStops ? _pointsCut : _root.childCount;
+            for (int i = cut; i < _root.childCount; i++) _root.GetChild(i).gameObject.SetActive(false);
         }
 
         void OnTick()
@@ -171,10 +174,10 @@ namespace Games.UI.Screens
             _pointsFill.fillAmount = Mathf.Clamp01(Model.PointsWidth / (float)S.TroughW);
             _hpText.text = Model.HpText;
             _expText.text = Model.ExpText;
-            _pointsText.text = Model.PointsMax > 0 ? Model.PointsText : "";
-            _t.text = ResultText.Plus(Model.T);
-            _u.text = ResultText.Plus(Model.U);
-            _v.text = ResultText.Plus(Model.V);
+            _pointsText.text = Model.PointsText;
+            _t.text = ResultText.Row(Model.T);
+            _u.text = ResultText.Row(Model.U);
+            _v.text = ResultText.Row(Model.V);
             ShowSpark(_sparks[0], Model.ExpSpark);
             ShowSpark(_sparks[1], Model.PointsSpark);
             ShowSpark(_sparks[2], Model.LevelSpark);
@@ -200,9 +203,12 @@ namespace Games.UI.Screens
             _closed = true;
             if (_shown == this) _shown = null;
             GameTicker.Main.Remove(TickPhase.Fx, OnTick);
-            if (_root == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(_root.gameObject);
-            else UnityEngine.Object.DestroyImmediate(_root.gameObject);
+            if (_root != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_root.gameObject);
+                else UnityEngine.Object.DestroyImmediate(_root.gameObject);
+            }
+            Closed?.Invoke();
         }
     }
 }
