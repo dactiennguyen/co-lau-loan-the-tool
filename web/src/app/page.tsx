@@ -1,3 +1,4 @@
+import { Faq, Pledge } from "@/components/FreePlay";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Bosses, Download, Features, Footer, Gameplay, Hero, Realms, World } from "@/components/Sections";
 
@@ -15,6 +16,8 @@ export default function Home() {
         <Gameplay />
         <Bosses />
         <Features />
+        <Pledge />
+        <Faq />
         <Download />
       </main>
       <Footer />

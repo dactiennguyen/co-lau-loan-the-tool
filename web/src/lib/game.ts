@@ -32,6 +32,52 @@ export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
   { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL ?? "" },
 ];
 
+/** Nút "Nhận mã quà": mã đăng ở nhóm cộng đồng, nên dẫn tới nhóm đầu tiên có link; chưa có thì tới câu hỏi về mã quà. */
+export const GIFT_URL = SOCIALS.find((s) => s.key === "zalo" && s.url)?.url ?? SOCIALS.find((s) => s.url)?.url ?? "#hoi-ma-qua";
+
+/** Game miễn phí, phi thương mại: không có nạp tiền (server không có cổng nạp; Lượng chỉ đến qua thư quà). */
+export const FREE_TAGS = ["Miễn phí 100%", "Không nạp tiền", "Phi thương mại"];
+
+export type PledgeIcon = "no-pay" | "no-ads" | "gift" | "fair";
+export const PLEDGES: { icon: PledgeIcon; title: string; text: string }[] = [
+  { icon: "no-pay", title: "Không nạp tiền", text: "Không có cổng nạp. Không bán Lượng, vật phẩm hay tài khoản dưới bất kỳ hình thức nào." },
+  { icon: "no-ads", title: "Không quảng cáo", text: "Không chen quảng cáo vào trận đấu hay trên trang. Bạn vào game chỉ để chơi." },
+  {
+    icon: "gift",
+    title: "Lượng có trong game",
+    text: "Lượng được tặng qua thư: mã quà tặng và quà ban quản trị gửi trong các dịp sự kiện. Phúc lợi hằng ngày tặng thêm Xu khóa và vật phẩm.",
+  },
+  { icon: "fair", title: "Ai cũng như nhau", text: "Không VIP, không đặc quyền mua bằng tiền. Mạnh lên nhờ luyện cấp, cường hoá và bạn đồng hành." },
+];
+
+export const FAQ: { id: string; q: string; a: string }[] = [
+  {
+    id: "hoi-mien-phi",
+    q: "Vì sao game miễn phí?",
+    a: "Anh Hùng Loạn Thế là dự án phi thương mại, làm vì yêu thích một tựa game tuổi thơ. Chúng tôi không thu tiền nạp, không bán vật phẩm và không nhận tiền ủng hộ.",
+  },
+  {
+    id: "hoi-luong",
+    q: "Không nạp thì lấy Lượng ở đâu?",
+    a: "Lượng đến qua hòm thư trong game: nhập mã quà tặng, hoặc nhận quà ban quản trị gửi trong các dịp sự kiện. Lượng dùng ở cửa hàng Lượng, nâng cấp trang bị và đổi ra Xu.",
+  },
+  {
+    id: "hoi-ma-qua",
+    q: "Mã quà tặng lấy ở đâu?",
+    a: "Mã được đăng trên Fanpage và các nhóm cộng đồng của game. Nhập mã ở NPC trong game, quà gửi vào hòm thư; mỗi nhân vật nhận mỗi mã một lần. Mã quà luôn miễn phí: ai bán mã là lừa đảo.",
+  },
+  {
+    id: "hoi-mua-ban",
+    q: "Mua bán vật phẩm, tài khoản bằng tiền thật có được không?",
+    a: "Không nên. Chợ trời trong game chỉ dùng tiền trong game. Giao dịch bằng tiền thật ở bên ngoài không được ban quản trị hỗ trợ, và là cách kẻ gian hay dùng để lừa người chơi.",
+  },
+  {
+    id: "hoi-may-chu",
+    q: "Ai trả tiền máy chủ?",
+    a: "Nhóm phát triển tự lo chi phí máy chủ. Vì không thu tiền của người chơi nên game không có gói trả phí nào, kể cả gói ủng hộ.",
+  },
+];
+
 /** Phân loại độ tuổi hiển thị trên trang (game gốc ghi 18+); đổi theo kết quả phân loại khi phát hành. */
 export const AGE_RATING = 18;
 
@@ -147,4 +193,6 @@ export const NAV = [
   { href: "#loi-choi", label: "Lối chơi" },
   { href: "#boss", label: "Boss" },
   { href: "#tinh-nang", label: "Tính năng" },
+  { href: "#cam-ket", label: "Miễn phí" },
+  { href: "#hoi-dap", label: "Hỏi đáp" },
 ];

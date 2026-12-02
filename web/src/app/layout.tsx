@@ -16,7 +16,7 @@ const body = Be_Vietnam_Pro({
 });
 
 const description =
-  "Anh Hùng Loạn Thế: nhập vai kiếm hiệp, đánh trận bằng bàn xếp kim cương. Ba hệ Hỏa, Lôi, Thủy, 13 vùng đất, boss thế giới và boss bản đồ.";
+  "Anh Hùng Loạn Thế: nhập vai kiếm hiệp miễn phí, không nạp tiền, đánh trận bằng bàn xếp kim cương. Ba hệ Hỏa, Lôi, Thủy, 13 vùng đất, boss thế giới và boss bản đồ.";
 
 export const metadata: Metadata = {
   // Đặt NEXT_PUBLIC_SITE_URL khi triển khai để ảnh chia sẻ (Open Graph) có địa chỉ tuyệt đối đúng.

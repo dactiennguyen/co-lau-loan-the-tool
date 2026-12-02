@@ -20,7 +20,7 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_GROUP_URL`, `NEXT_PUBLIC_ZALO_URL` | link ô Facebook, Cộng đồng, Zalo |
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 
-Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì tới link cộng đồng đầu tiên có, chưa có link nào thì tới câu hỏi về mã quà ở phần Hỏi đáp. Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
 
 ## Docker và deploy
 
@@ -49,6 +49,10 @@ Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đ�
 - Biểu tượng nút tải, mạng xã hội và nhãn tuổi là SVG tự vẽ trong `src/components/InfoIcons.tsx`.
 
 ## Nội dung
+
+Game miễn phí, phi thương mại: nhãn ở hero, phần Cam kết (`PLEDGES`), cảnh báo lừa đảo và Hỏi đáp (`FAQ`) ở
+`src/lib/game.ts`, giao diện ở `src/components/FreePlay.tsx`. Nội dung bám đúng server: không có cổng nạp, Lượng chỉ đến qua
+thư quà (mã quà tặng, thư ban quản trị), Phúc lợi tặng Xu khóa và vật phẩm.
 
 Số liệu (13 vùng đất, 82 loại quái, 44 nhiệm vụ chính, 326 vật phẩm, 13 boss bản đồ) và mô tả ba hệ lấy từ
 `game-server/data/world.toml` và `game-server/docs/rules/`; sửa ở `src/lib/game.ts`. Thẻ quái chỉ ghi vai trò tả theo hình

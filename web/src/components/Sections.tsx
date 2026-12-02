@@ -1,8 +1,9 @@
 import Image, { getImageProps } from "next/image";
-import { ELEMENTS, FEATURES, GAME, MAPS, MOBS, STATS } from "@/lib/game";
+import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, STATS } from "@/lib/game";
 import { CountUp } from "./CountUp";
 import { ElementIcon } from "./ElementIcon";
 import { Emblem } from "./Emblem";
+import { FreeTags, GiftIcon, ScamNotice } from "./FreePlay";
 import { GemBoard } from "./GemBoard";
 import { HeroFx } from "./HeroFx";
 import { AgeBadge, SocialLinks, StoreButtons } from "./InfoIcons";
@@ -54,6 +55,9 @@ export function Hero() {
           {GAME.tagline}
           <span aria-hidden className="tag-line" />
         </p>
+        <div className="rise" style={{ "--i": 2.5 } as React.CSSProperties}>
+          <FreeTags />
+        </div>
         <p className="hero-sub rise" style={{ "--i": 3 } as React.CSSProperties}>
           Bước vào giang hồ chibi, nơi những trận chiến diễn ra trên bàn xếp kim cương. Chọn một trong ba hệ Hỏa, Lôi, Thủy và thử
           sức trước những boss đầy thách thức.
@@ -61,9 +65,15 @@ export function Hero() {
         <div className="rise" style={{ "--i": 4 } as React.CSSProperties}>
           <StoreButtons className="hero-stores" />
         </div>
-        <a href="#loi-choi" className="btn-ghost rise" style={{ "--i": 5 } as React.CSSProperties}>
-          Chơi thử bàn cờ ngay trên web
-        </a>
+        <div className="hero-cta rise" style={{ "--i": 5 } as React.CSSProperties}>
+          <a href={GIFT_URL} className="btn-gold gift-btn" {...(GIFT_URL.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
+            <GiftIcon size={20} />
+            Nhận mã quà
+          </a>
+          <a href="#loi-choi" className="btn-ghost">
+            Chơi thử bàn cờ ngay trên web
+          </a>
+        </div>
       </div>
       <AgeBadge className="hero-age rise" />
       <a href="#the-gioi" className="scroll-cue" aria-label="Cuộn xuống phần Thế giới">
@@ -242,9 +252,14 @@ export function Footer() {
         </div>
         <SocialLinks />
       </div>
-      <div className="wrap footer-age">
+      <div className="wrap footer-notes">
         <AgeBadge />
+        <ScamNotice compact />
       </div>
+      <p className="wrap footer-legal">
+        {GAME.name} là dự án phi thương mại, không thu phí người chơi dưới bất kỳ hình thức nào. Hình ảnh và tài nguyên game thuộc
+        quyền sở hữu của chủ dự án.
+      </p>
     </footer>
   );
 }
