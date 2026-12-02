@@ -261,6 +261,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: f11bfed6f3e854510a1f8ad8b1ed3b60, type: 3}
   - key: unclassified/set_slider_trough
     sprite: {fileID: 21300000, guid: 7e3040e96310942f38ed3f4f0627c8c2, type: 3}
+  - key: unclassified/pointer
+    sprite: {fileID: 21300000, guid: 84325d0dd4cf14811984f0bc7e58abee, type: 3}
   - key: unclassified/stamp_claimed
     sprite: {fileID: 21300000, guid: baff7cb80f3224b0d9f326cd3ddc6029, type: 3}
   - key: ui/x1/input_bg

@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace Games.UI.Specs
+{
+    /// <summary>
+    /// Lớp hướng dẫn tân thủ của game gốc 1.2.0 (<c>com.g.u.sqa</c>/<c>sqe</c>/<c>sqk</c>): docs/app/newbie-guide.md.
+    /// Đơn vị stage (1068 × 500), y xuống.
+    /// </summary>
+    public static class NewbieGuideSpec
+    {
+        /// <summary>Hướng dẫn chỉ chạy cho nhiệm vụ 1 (Nhiệm vụ tân thủ), bước 0–3 (<c>sqe.a</c> 0x3781e44).</summary>
+        public const int Quest = 1, Steps = 4;
+
+        // Chữ: chuỗi tĩnh của com.g.u.sqa (clinit) và các nhánh của sqa.a(sqk) 0x3749284. Lời chào gốc ghi "Cờ Lau Loạn Thế";
+        // remake dùng tên "Anh Hùng Loạn Thế" (người dùng chọn 02/12).
+        public const string Welcome = "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!";
+        public const string WelcomeTitle = "Thông báo", WelcomeClose = "Đóng";
+        public static readonly string[] Intro =
+        {
+            "Đây là khu vực điều khiển.\nDi chuyển nhân vật và tấn công.",
+            "Tiếp theo là khu vực hiển thị nhiệm vụ hiện tại của bạn.",
+            "Cuối cùng là khu vực menu.\nGồm menu chính và các phím chức năng.",
+        };
+        public const string FunctionButton = "Chạm vào nút \"Menu\"";
+        public const string GuideTile = "Chọn \"Cẩm nang\" để mở bảng cẩm nang";
+        public const string HudGauge = "Chạm vào khung nhân vật để mở bảng thông tin nhân vật";
+        public const string TabStats = "Chọn \"Chỉ số\" để xem thông tin tiềm năng";
+        public const string TabSkills = "Chọn \"Kỹ năng\" để xem thông tin kỹ năng";
+        public const string Continue = "Tiếp tục";
+
+        /// <summary>Vùng điều khiển <c>com.g.v.sqag</c>: hàm dựng <c>setBounds(0, 0, W, 150)</c> (y lên) = 150 đáy màn.</summary>
+        public const float ControlsH = 150;
+        /// <summary>Bảng nhiệm vụ <c>com.g.v.sqef</c>: <c>setSize(260, 106)</c>, <c>setPosition(0, H − 285)</c> (màn ngang) → đỉnh 179.
+        /// Remake: lệch theo ảnh nền <c>Quest/Body/Backing</c> (x 26, đỉnh 179) để đi theo lúc bảng trượt.</summary>
+        public const float QuestW = 260, QuestH = 106, QuestBackingX = 26;
+        /// <summary>Cụm menu <c>com.g.v.sqfu</c>: <c>setBounds(W − 300, H − 150, 300, 150)</c>; <c>sqfu.a(Rect)</c> gộp thêm
+        /// <c>D</c> và (hàng nhanh mở) <c>G</c>.</summary>
+        public const float MenuAreaW = 300, MenuAreaH = 150;
+
+        // Lớp phủ sqk.draw 0x37a4524.
+        public const float HolePad = 6;
+        public static readonly Color Dim = new Color(0, 0, 0, 0.65f);
+        public static readonly Color Frame = new Color(1, 0.85f, 0.1f, 1);
+        public const float FrameThickness = 2;
+
+        // Hộp chữ sqk.a12 0x37aacb8, chỗ đặt sqh.a 0x378ff7c.
+        public const float BoxMaxW = 300, BoxShare = 0.7f, TextInset = 10, LineH = 20;
+        public const float BoxPadTap = 20, BoxPadContinue = 72;
+        public const float BoxGap = 20, BoxMargin = 10;
+        public const float TextSize = 16;
+
+        // Nút Tiếp tục: com.g.c.sqa("Tiếp tục", chelthm16), 140 × 42, đáy cách đáy hộp 10.
+        public const float ButtonW = 140, ButtonH = 42, ButtonBottom = 10;
+
+        // Bàn tay: com.mh.r.sqh.o = "pointer" 48 × 288 (6 khung dọc), 0,1 s/khung, vẽ (cx − 17, cy − 28, 48, 48) y lên.
+        public const string Hand = "unclassified/pointer";
+        public const int HandFrames = 6;
+        public const float HandFrameSeconds = 0.1f, HandSize = 48, HandDx = 17, HandDy = 28;
+    }
+}

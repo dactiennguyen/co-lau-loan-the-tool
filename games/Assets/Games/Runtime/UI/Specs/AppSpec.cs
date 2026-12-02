@@ -3,7 +3,8 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeappgameappcs
     public static class AppSpec
     {
-        public const string Version = "0.1.0";
+        /// <summary>Phiên bản bản build (<c>PlayerSettings.bundleVersion</c>, CiBuild ghi <c>0.1.&lt;số lần chạy&gt;</c>), hiện ở màn Đăng nhập.</summary>
+        public static string Version => UnityEngine.Application.version;
         public const string DefaultTitle = "Anh Hùng Loạn Thế";
         public const int FakeNetworkDelayMs = 350;
         public const int TargetFrameRate = 60;

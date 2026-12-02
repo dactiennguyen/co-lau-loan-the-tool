@@ -36,6 +36,11 @@ namespace Games.UI.Screens
 
         public string Current => _current != null ? _currentName : null;
 
+        internal Transform CurrentRoot => _current != null ? _current.transform : null;
+
+        /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
+        internal int SelfTab => Current == "Self" ? _selfTab : -1;
+
         int _selfTab, _addPointStat = -1;
         // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
         int _skillPick = -1;

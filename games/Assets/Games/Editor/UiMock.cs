@@ -264,6 +264,8 @@ namespace Games.EditorTools
                     return await Board03At(app, auth, board03Name);
                 case var hud02Name when Hud02Screens.Contains(hud02Name):
                     return await Hud02At(app, auth, hud02Name);
+                case var newbieName when NewbieScreens.Contains(newbieName):
+                    return await NewbieAt(app, auth, newbieName);
                 case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
                     return await HudAt(app, auth, hudName);
                 case var fix07 when fix07.StartsWith("fix07:"):

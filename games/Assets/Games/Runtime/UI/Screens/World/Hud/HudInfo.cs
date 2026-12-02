@@ -64,6 +64,8 @@ namespace Games.UI.Screens
             Hu.Click(hit, open);
         }
 
+        internal RectTransform Root => _root;
+
         static Rect Down(Rect r, float dy) => new Rect(r.x, r.y + dy, r.width, r.height);
 
         public bool Visible

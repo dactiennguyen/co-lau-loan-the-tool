@@ -9,7 +9,7 @@ using Spec = Games.UI.Specs.WorldHudSpec;
 
 namespace Games.UI.Screens
 {
-    public sealed class WorldHud
+    public sealed partial class WorldHud
     {
         readonly RectTransform _root;
         readonly GameApp _app;
@@ -63,6 +63,8 @@ namespace Games.UI.Screens
 
             Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect).transform.SetSiblingIndex(0);
             _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
+            _guide = new HudGuideOverlay(root);
+            _guide.Continue += GuideContinue;
             // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
             FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Ping);
         }
@@ -74,6 +76,7 @@ namespace Games.UI.Screens
         {
             _windows.Close();
             State = new HudState();
+            ResetGuide();
         }
 
         public CharacterRecord Character => _character;
@@ -82,6 +85,7 @@ namespace Games.UI.Screens
 
         public void Show(CharacterRecord character, MapData map)
         {
+            if (!ReferenceEquals(character, _character)) ResetGuide();
             _character = character;
             _map = map;
             State.ZoneArrow = HudLogic.ZoneArrow(State.SpecialScene, State.NoZoneMaps, map != null ? map.id : -1);

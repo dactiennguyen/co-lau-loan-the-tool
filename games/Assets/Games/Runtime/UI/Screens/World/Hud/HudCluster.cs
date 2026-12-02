@@ -108,6 +108,8 @@ namespace Games.UI.Screens
 
         public bool Open => _open;
 
+        internal RectTransform QuickRow => _row;
+
         public void Toggle()
         {
             _open = !_open;
