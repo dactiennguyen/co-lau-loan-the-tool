@@ -54,6 +54,11 @@ pub mod client {
         npc.to_be_bytes().to_vec()
     }
 
+    /// NpcChoose: bấm nút `row` của hộp thoại NPC `npc`.
+    pub fn choose(npc: u32, row: u8) -> Vec<u8> {
+        Writer::new().u32(npc).u8(row).into_bytes()
+    }
+
     /// Move bản cũ: chỉ vị trí (server coi đi ngang là chạy, không thì đứng).
     pub fn move_to(x: u16, y: u16) -> Vec<u8> {
         Writer::new().u16(x).u16(y).into_bytes()

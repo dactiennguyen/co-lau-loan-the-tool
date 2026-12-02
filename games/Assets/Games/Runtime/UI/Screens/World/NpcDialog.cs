@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
@@ -15,6 +18,7 @@ namespace Games.UI.Screens
         readonly Font _bold, _regular;
         readonly float _unit;
         RectTransform _content;
+        Func<byte, bool> _choose;
 
         public NpcDialog(RectTransform parent, MapEntityArt art, float unit)
         {
@@ -40,19 +44,47 @@ namespace Games.UI.Screens
                 if (old.name != "NpcDialog") continue;
                 old.name = "NpcDialog (cũ)";
                 old.gameObject.SetActive(false);
-                Object.Destroy(old.gameObject);
+                UnityEngine.Object.Destroy(old.gameObject);
             }
         }
 
         public bool Open => _root.gameObject.activeSelf;
         public RectTransform Root => _root;
-        public string[] Options { get; private set; } = new string[0];
+        /// <summary>Các nút đang hiện (mã dòng, chữ).</summary>
+        public IReadOnlyList<NpcRow> Rows { get; private set; } = new NpcRow[0];
+
+        public string[] Options
+        {
+            get
+            {
+                var labels = new string[Rows.Count];
+                for (int i = 0; i < labels.Length; i++) labels[i] = Rows[i].Label;
+                return labels;
+            }
+        }
 
         public void Close() => _root.gameObject.SetActive(false);
 
-        public void Show(MapEntityArt.Npc npc)
+        /// <summary>Lời và nút có sẵn của NPC (Offline): bấm nút nào cũng đóng hộp thoại.</summary>
+        public void Show(MapEntityArt.Npc npc) => Show(npc, Indexed(npc.options), null);
+
+        /// <summary>
+        /// Hiện lời và các nút. <paramref name="choose"/> null: bấm nút thì đóng. Có: bấm nút thì gọi với mã dòng (Online:
+        /// gửi NpcChoose, trả true khi đã gửi); server trả NpcSay mới thì gọi lại hàm này, các nút được vẽ lại trong cùng
+        /// hộp thoại. Gọi hàm này cũng tắt hộp chờ của <see cref="Pick"/>, như <c>s2c/57</c> gọi <c>sqjk.a()</c> trước
+        /// khi hiện hộp NPC.
+        /// </summary>
+        public void Show(MapEntityArt.Npc npc, IReadOnlyList<NpcRow> rows, Func<byte, bool> choose)
         {
-            if (_content != null) Object.Destroy(_content.gameObject);
+            Replied();
+            _choose = choose;
+            if (_content != null)
+            {
+                // Vẽ lại nút trong cùng hộp thoại (menu con): bỏ nút cũ ngay để không bấm nhầm trong khung này.
+                _content.gameObject.SetActive(false);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_content.gameObject);
+                else UnityEngine.Object.DestroyImmediate(_content.gameObject);
+            }
             _root.SetAsLastSibling();
             _root.gameObject.SetActive(true);
             _content = UiKit.Stretch(UiKit.Node("Content", _root));
@@ -96,14 +128,41 @@ namespace Games.UI.Screens
                 rt.offsetMax = new Vector2(-NpcDialogSpec.TextInset, lineTop) * _unit;
             }
 
-            Options = npc.options ?? new string[0];
-            int n = Options.Length;
+            Rows = rows ?? new NpcRow[0];
+            int n = Rows.Count;
             for (int i = 0; i < n; i++)
-                OptionButton(i, Options[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogSpec.ButtonPad + NpcDialogSpec.ButtonPitch * i);
+                OptionButton(i, Rows[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogSpec.ButtonPad + NpcDialogSpec.ButtonPitch * i);
         }
 
-        void OptionButton(int i, string label, float x)
+        static NpcRow[] Indexed(string[] labels)
         {
+            labels ??= new string[0];
+            var rows = new NpcRow[labels.Length];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)i, labels[i]);
+            return rows;
+        }
+
+        /// <summary>
+        /// Bấm nút có mã dòng <paramref name="id"/>, như <c>com.mh.sqlf.g</c>: ẩn hộp thoại trước, gửi lựa chọn, rồi hiện
+        /// hộp "Vui lòng chờ..." (<c>com.g.e.sqjk</c>, không hẹn giờ) tới khi server trả lời (<see cref="Replied"/>).
+        /// Offline (không có hàm gửi) hay không gửi được thì chỉ đóng.
+        /// </summary>
+        public void Pick(byte id)
+        {
+            Func<byte, bool> choose = _choose;
+            Close();
+            if (choose != null && choose(id)) UiWait.Show(_root.parent, DialogSpec.Wait.Text);
+        }
+
+        /// <summary>
+        /// Server đã trả lời lựa chọn (NpcSay, Notice, NpcClose; game gốc: <c>s2c/57</c>, <c>s2c/1256</c>) hay mất kết
+        /// nối: tắt hộp chờ.
+        /// </summary>
+        public static void Replied() => UiWait.Hide();
+
+        void OptionButton(int i, NpcRow row, float x)
+        {
+            string label = row.Label;
             Image outer = Patch("Option " + i, _content, _art != null ? _art.button : null, NpcDialogViewSpec.ButtonInset);
             Put(outer.rectTransform, x, NpcDialogSpec.RowBottom, Vector2.one * NpcDialogSpec.ButtonSize);
             outer.rectTransform.anchorMin = outer.rectTransform.anchorMax = new Vector2(0.5f, 0);
@@ -120,7 +179,8 @@ namespace Games.UI.Screens
                 b.transition = Selectable.Transition.SpriteSwap;
                 b.spriteState = new SpriteState { pressedSprite = pressed };
             }
-            b.onClick.AddListener(Close);
+            byte id = row.Id;
+            b.onClick.AddListener(() => Pick(id));
         }
 
         Image Patch(string name, Transform parent, Texture2D texture, int inset)

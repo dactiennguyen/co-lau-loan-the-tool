@@ -141,6 +141,7 @@ namespace Games
         void OnNetworkClosed(string reason)
         {
             if (Session == null) return; // chưa đăng nhập: lần đăng nhập sau tự nối lại
+            UiWait.Hide(); // hộp chờ của nút NPC: game gốc cũng tắt khi mất kết nối (com.f.sqa.a())
             BackToLogin($"Mất kết nối máy chủ: {reason}");
         }
 

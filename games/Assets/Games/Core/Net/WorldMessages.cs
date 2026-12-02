@@ -35,6 +35,24 @@ namespace Games.Core.Net
         public List<QuestStepInfo> Steps = new List<QuestStepInfo>();
     }
 
+    /// <summary>Một nút của hộp thoại NPC (gói NpcSay): mã dòng gửi lại trong NpcChoose và chữ trên nút.</summary>
+    public readonly struct NpcRow : IEquatable<NpcRow>
+    {
+        public readonly byte Id;
+        public readonly string Label;
+
+        public NpcRow(byte id, string label)
+        {
+            Id = id;
+            Label = label ?? "";
+        }
+
+        public bool Equals(NpcRow o) => Id == o.Id && Label == o.Label;
+        public override bool Equals(object o) => o is NpcRow r && Equals(r);
+        public override int GetHashCode() => Id * 397 ^ Label.GetHashCode();
+        public override string ToString() => Id + " " + Label;
+    }
+
     /// <summary>
     /// Gói bản đồ (bước 2 của docs/remake/client-server-plan.md). Bố cục: game-server/README.md; vector byte:
     /// game-server/tests/vectors/protocol.txt. Gói Map đọc bằng <c>Games.Core.World.MapPacket</c>.
@@ -50,6 +68,9 @@ namespace Games.Core.Net
 
         /// <summary>TalkNpc (C2S 8): <c>u32 mã NPC</c>.</summary>
         public static byte[] TalkNpc(uint npc) => new PacketWriter().U32(npc).ToArray();
+
+        /// <summary>NpcChoose (C2S 23): <c>u32 mã NPC, u8 mã dòng</c> của nút vừa bấm trong hộp thoại đang mở.</summary>
+        public static byte[] NpcChoose(uint npc, byte row) => new PacketWriter().U32(npc).U8(row).ToArray();
 
         /// <summary>Position (S2C 15): <c>u16 x, u16 y</c>, vị trí server giữ khi Move bị từ chối.</summary>
         public static (int x, int y) Position(byte[] payload)
@@ -86,16 +107,23 @@ namespace Games.Core.Net
             return w.ToArray();
         }
 
-        /// <summary>NpcSay (S2C 11): <c>u32 mã NPC, str tên NPC, str lời</c>.</summary>
-        public static (uint npc, string name, string text) NpcSay(byte[] payload)
+        /// <summary>NpcSay (S2C 11): <c>u32 mã NPC, str tên NPC, str lời, u8 n, n × {u8 mã dòng, str chữ trên nút}</c>.</summary>
+        public static (uint npc, string name, string text, NpcRow[] rows) NpcSay(byte[] payload)
         {
             var r = new PacketReader(payload);
-            var v = (r.U32(), r.Str(), r.Str());
+            (uint npc, string name, string text) = (r.U32(), r.Str(), r.Str());
+            var rows = new NpcRow[r.U8()];
+            for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)r.U8(), r.Str());
             r.End();
-            return v;
+            return (npc, name, text, rows);
         }
 
-        public static byte[] NpcSay(uint npc, string name, string text) => new PacketWriter().U32(npc).Str(name).Str(text).ToArray();
+        public static byte[] NpcSay(uint npc, string name, string text, IReadOnlyList<NpcRow> rows)
+        {
+            var w = new PacketWriter().U32(npc).Str(name).Str(text).U8(rows.Count);
+            foreach (NpcRow row in rows) w.U8(row.Id).Str(row.Label);
+            return w.ToArray();
+        }
 
         /// <summary>Quests (S2C 10): <c>u16 n</c>; mỗi nhiệm vụ <c>u32 mã, str tên, str mô tả, u8 bước, u32 tiến độ, u8 số
         /// bước</c>; mỗi bước <c>str nội dung, u32 cần</c>.</summary>

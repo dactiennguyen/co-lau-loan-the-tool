@@ -765,6 +765,17 @@ export interface NpcDef {
   x: number;
   y: number;
   shop: number[];
+  /** Lời của hộp thoại (game-server/docs/rules/npc-menu.md); mặc định "Xin chào". */
+  text?: string;
+  /** Các nút của hộp thoại; không có là một nút OK. Màn Bản đồ giữ nguyên khi lưu. */
+  menu?: NpcMenuRow[];
+}
+
+export interface NpcMenuRow {
+  label: string;
+  /** Lời của menu con; không có thì giữ lời của menu cha. */
+  text?: string;
+  menu?: NpcMenuRow[];
 }
 
 export interface PortalDef {

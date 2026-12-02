@@ -58,6 +58,7 @@ map = 1
 x = 320
 y = 400
 # shop = [3, 4, 5, 6]: NPC là cửa hàng bộ mẫu, bán các món này bằng Xu theo price, mua lại đồ của người chơi
+# text = "Xin chào" và [[npc.menu]] label = "...": lời và các nút của hộp thoại (npc-menu.md)
 
 [[portal]]
 id = 1

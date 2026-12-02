@@ -69,6 +69,40 @@ MALE = {'Áo Hào Kiệt': 147, 'Giày Hào Kiệt': 670, 'Nón Lá': 48}
 FEMALE = {'Áo Lụa': 198, 'Giày Lụa': 672, 'Khăn Vòng': 99}
 
 
+# Hộp thoại NPC như s2c/57 của game gốc (captures n1-2026-11-01, docs/app/events/14-npc.md;
+# docs/rules/npc-menu.md): mã NPC -> (lời, các nút). Một nút là chữ, hay (chữ, lời của menu con hoặc None, các nút
+# con). Nút không có nút con là việc chưa có ở bản này. NPC không có ở đây nói "Xin chào" với một nút OK.
+NPC_DIALOGS = {
+    102: ('Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.',
+          ['Mã quà tặng', 'Đổi lượng', 'Nhiệm vụ hàng ngày', 'Điểm năng động']),
+    103: ('Nếu con cần mua trang phục hãy tới tìm ta.',
+          [('Nón', None, ['Nón Nam\n[Xu]', 'Nón Nữ\n[Xu]', 'Nón Nam\n[Xu khóa]', 'Nón Nữ\n[Xu khóa]']),
+           ('Giáp', None, ['Giáp Nam\n[Xu]', 'Giáp Nữ\n[Xu]', 'Giáp Nam\n[Xu khóa]', 'Giáp Nữ\n[Xu khóa]']),
+           ('Nhẫn', None, ['Nhẫn\n[Xu]', 'Nhẫn\n[Xu khóa]'])]),
+    106: ('Ở chỗ ta có rất nhiều món đồ tốt.',
+          [('Vũ khí', None, ['Vũ khí\n[Xu]', 'Vũ khí\n[Xu khóa]']), 'Dược phẩm', 'Cửa hàng [Lượng]']),
+    161: ('Cậu muốn ta giúp việc gì.',
+          [('Nâng cấp', None, ['Nâng cấp [Thường]', 'Nâng cấp [Cẩn thận]', 'Chuyển hoá trang bị']),
+           ('Luyện đá', None, ['Luyện đá [Xu khóa]', 'Luyện đá [Xu]']),
+           'Tách đá',
+           ('Chế tạo', None, ['Chế tạo cánh',
+                              ('Chế tạo trang bị', 'Cậu muốn chế tạo món gì?', ['Nón', 'Áo', 'Vũ khí', 'Nhẫn']),
+                              'Chế Băng Kiếm', 'Đổi Băng Tâm lấy bình rỗng'])]),
+    104: ('Xin chào.', ['Chợ trời', 'Bán\nvật phẩm', 'Đang bán']),
+}
+
+
+def menu_lines(rows, table='npc.menu'):
+    out = []
+    for r in rows:
+        label, text, sub = (r, None, []) if isinstance(r, str) else r
+        out += [f'[[{table}]]', f'label = {s(label)}']
+        if text is not None:
+            out.append(f'text = {s(text)}')
+        out += menu_lines(sub, table + '.menu')
+    return out
+
+
 def s(v: str) -> str:
     return json.dumps(v, ensure_ascii=False)
 
@@ -171,6 +205,9 @@ def main():
             npc_seen.add(p['id'])
             out += ['[[npc]]', f'id = {p["id"]}', f'name = {s(p["name"])}', f'map = {map_id[code]}',
                     f'x = {min(p["x"], w - 1)}', f'y = {min(p["y"], h - 1)}']
+            if p['id'] in NPC_DIALOGS:
+                text, rows = NPC_DIALOGS[p['id']]
+                out += [f'text = {s(text)}'] + menu_lines(rows)
             out.append('')
 
     # Cổng giữa các bản đồ có trong server: tới chỗ cổng ngược lại, lệch vào trong bản đồ 64 đơn vị. Mã cổng của game

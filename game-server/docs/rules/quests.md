@@ -61,7 +61,7 @@ Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UseP
 4. Sau đó tự nhận các nhiệm vụ vừa đủ điều kiện (cấp, nhiệm vụ trước), như nhiệm vụ chính trong game; lặp tới khi
    không còn gì đổi (tối đa 64 vòng, phòng dữ liệu có chuỗi nhiệm vụ tự xong quá dài).
 5. Nói chuyện với NPC thì phải đứng gần NPC ([movement.md](movement.md#không-có-báo-cáo-từ-xa)). Nói chuyện mà không
-   khớp bước nào thì NPC chào "Chào cậu. Hôm nay trời đẹp nhỉ." [project đặt].
+   khớp bước nào thì NPC trả lời và menu của mình như game gốc ([npc-menu.md](npc-menu.md)); lời nhiệm vụ có một nút OK.
 6. Nhiệm vụ đã bị xoá khỏi dữ liệu thì giữ nguyên tiến độ, không làm gì.
 
 Mỗi thao tác chạy trong `Store::update_player`: đọc nhân vật, túi, tiến độ nhiệm vụ, xử lý, rồi lưu phần đã đổi

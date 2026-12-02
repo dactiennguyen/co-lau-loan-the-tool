@@ -79,7 +79,8 @@ gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số 
 | Move 9 | `WorldScreen.StepHero` báo chỗ chân (đơn vị client / 1,5), trạng thái (`MoveState`, đánh gửi là đứng), hướng; chỉ khi đổi, tối đa mỗi 100 ms |
 | Position 15 | server từ chối Move: `MapView.Teleport` → `PlatformBody.Place` đưa nhân vật về, bỏ đà nhảy/rơi, thang |
 | Mobs 16 | `MapEntityLayer.SetServerMobs`: quái theo mã spawn (giữ con cũ, thêm/bỏ), chưa hồi sinh thì ẩn, đang bị đánh thì tư thế đánh; hình theo tên trong `MapEntities.json`, không có thì hình tròn theo hệ |
-| TalkNpc 8 → NpcSay 11 | bấm NPC gửi TalkNpc (`TalkOverride`), lời server hiện trong hộp thoại của NPC đó |
+| TalkNpc 8 → NpcSay 11 | bấm NPC gửi TalkNpc (`TalkOverride`), lời và các nút của server hiện trong hộp thoại của NPC đó |
+| NpcChoose 23 → NpcSay 11, Notice 13, NpcClose 26 | bấm nút của hộp thoại: hộp thoại ẩn, gửi NpcChoose (`ChooseOverride`, mã dòng của nút), hiện "Vui lòng chờ..." (`UiWait`) như game gốc; NpcSay tắt hộp chờ và vẽ lại nút trong cùng hộp thoại, Notice và NpcClose chỉ tắt hộp chờ ([npc-menu.md](../game-server/docs/rules/npc-menu.md#client)) |
 | Quests 10, QuestDone 12, Notice 13 | nhiệm vụ đầu lên bảng nhiệm vụ HUD và cửa sổ Nhiệm vụ; QuestDone, Notice hiện toast (đến lúc đang trong trận thì giữ lại tối đa 20 câu, hiện khi về bản đồ); nhiều NpcSay liền nhau của một NPC gộp vào một hộp thoại |
 | UsePortal 10 | `WorldScreen.UseNearestPortal()`; chưa có nút trong game (checklist 07 mục 17b), tạm dùng menu **Games › Mạng › Qua cổng gần nhất** khi đang Play |
 

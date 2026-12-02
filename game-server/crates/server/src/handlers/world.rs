@@ -1,7 +1,9 @@
 //! Đi lại trên bản đồ, nói chuyện với NPC, qua cổng (`docs/rules/movement.md`).
 
 use crate::packets::map::{map_body, position_body};
+use crate::packets::quests::npc_say_body;
 use crate::prelude::*;
+use game_core::npc_menu::{self, Open, Picked};
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -17,16 +19,36 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(npc) = rd.u32().filter(|_| rd.done()) else {
                 return fail(w, "Gói TalkNpc sai bố cục").await;
             };
+            // Nói chuyện lại thì bỏ menu cũ (như `c2s/13` của game gốc đặt về menu gốc).
+            conn.npc_menu = None;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
                 quests::talk(cat, p, npc, out)
             })
             .await?
             {
                 send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                // Hộp thoại client đang hiện là gói NpcSay cuối: menu gốc khi NPC chỉ chào, không thì lời nhiệm vụ với nút OK.
+                conn.npc_menu = if out.greeted.is_some() {
+                    out.greeted.map(|npc| Open {
+                        npc,
+                        path: Some(Vec::new()),
+                    })
+                } else {
+                    out.says.last().map(|&(npc, _)| Open { npc, path: None })
+                };
                 if let Some((_, mob)) = out.duel {
                     super::fight::duel(w, shared, conn, peer, &p, mob).await?;
                 }
             }
+        }
+        c2s::NPC_CHOOSE => {
+            let (Some(npc), Some(row)) = (rd.u32(), rd.u8()) else {
+                return fail(w, "Gói NpcChoose sai bố cục").await;
+            };
+            if !rd.done() {
+                return fail(w, "Gói NpcChoose sai bố cục").await;
+            }
+            choose(w, shared, conn, npc, row).await?;
         }
         c2s::MOVE => {
             let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
@@ -143,5 +165,50 @@ pub(crate) fn use_portal(
         ));
     }
     quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
+    Ok(())
+}
+
+/// NpcChoose (`docs/rules/npc-menu.md`): chỉ làm nút của hộp thoại đang mở (đúng NPC, đúng mã dòng). Lần nào cũng trả
+/// một gói (NpcSay, Notice hay NpcClose) vì client chờ trả lời với hộp "Vui lòng chờ..." không hẹn giờ. Không đổi gì
+/// của nhân vật nên không cần `act`.
+async fn choose<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    npc: u32,
+    row: u8,
+) -> Result<(), String> {
+    let Some(open) = conn.npc_menu.clone().filter(|o| o.npc == npc) else {
+        return send(w, s2c::NPC_CLOSE, &[]).await;
+    };
+    let Some(pos) = conn.pos else {
+        return fail(w, "Chưa vào game").await;
+    };
+    let cat = shared.cat();
+    let def = match npc_menu::reach(&cat, pos.map, pos.x, pos.y, npc) {
+        Ok(d) => d,
+        Err(e) => {
+            conn.npc_menu = None;
+            return notice(w, &e).await;
+        }
+    };
+    match npc_menu::pick(def, &open, row) {
+        None => send(w, s2c::NPC_CLOSE, &[]).await?,
+        Some(Picked::Close) => {
+            conn.npc_menu = None;
+            send(w, s2c::NPC_CLOSE, &[]).await?;
+        }
+        Some(Picked::Unavailable(label)) => {
+            conn.npc_menu = None;
+            notice(w, &npc_menu::unavailable_notice(&label)).await?;
+        }
+        Some(Picked::Menu { path, text, rows }) => {
+            send(w, s2c::NPC_SAY, &npc_say_body(npc, &def.name, &text, &rows)).await?;
+            conn.npc_menu = Some(Open {
+                npc,
+                path: Some(path),
+            });
+        }
+    }
     Ok(())
 }

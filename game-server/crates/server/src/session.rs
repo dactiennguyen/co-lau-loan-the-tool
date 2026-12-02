@@ -11,6 +11,7 @@ use crate::packets::quests::{notice_body, npc_say_body, quest_done_body, quests_
 use crate::prelude::*;
 use crate::presence::Presence;
 use game_core::history::{self, Holdings};
+use game_core::npc_menu;
 
 /// Không nhận gói nào trong chừng này thì đóng kết nối (client nên Ping mỗi ~20 giây).
 pub const IDLE: Duration = Duration::from_secs(60);
@@ -174,6 +175,8 @@ pub(crate) struct Conn {
     /// Đồ đang có sau lần `act` gần nhất. Lần sau thấy khác thì phần khác đã đổi ngoài `act` (Chợ trời, nhận thư
     /// đổi túi ngay trong database rồi mới gọi `act`), ghi lịch sử với nguồn của gói đang xử lý.
     pub(crate) held: Option<Holdings>,
+    /// Hộp thoại NPC đang mở (`npc_menu`): TalkNpc đặt, NpcChoose đi tiếp hay xoá.
+    pub(crate) npc_menu: Option<game_core::npc_menu::Open>,
 }
 
 pub(crate) struct Fight {
@@ -400,7 +403,16 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     for (npc, text) in &out.says {
         let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
-        send(w, s2c::NPC_SAY, &npc_say_body(*npc, name, text)).await?;
+        send(
+            w,
+            s2c::NPC_SAY,
+            &npc_say_body(*npc, name, text, &npc_menu::ok()),
+        )
+        .await?;
+    }
+    if let Some(n) = out.greeted.and_then(|id| cat.npc(id)) {
+        let (text, rows) = npc_menu::root(n);
+        send(w, s2c::NPC_SAY, &npc_say_body(n.id, &n.name, &text, &rows)).await?;
     }
     for (id, lines) in &out.completed {
         let name = cat.quest(*id).map_or("", |q| q.name.as_str());

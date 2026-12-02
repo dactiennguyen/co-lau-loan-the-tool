@@ -19,9 +19,9 @@ namespace Games.Tests
         [Test]
         public void HelloHasTheBytesOfTheProtocol()
         {
-            // [u32 N = 4][u16 opcode 1][u16 phiên bản 1]
+            // [u32 N = 4][u16 opcode 1][u16 phiên bản 2]
             byte[] bytes = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello());
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 4, 0, 1, 0, 1 }, bytes);
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 4, 0, 1, 0, 2 }, bytes);
         }
 
         [Test]

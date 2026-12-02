@@ -14,7 +14,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   vật của server sửa cho cùng số lựa chọn với Unity (5 khuôn mặt, 3 kiểu tóc, 15 màu tóc).
 - **Bước 2 phần lớn xong 02/12** (chưa thử bằng tay trong Play mode; test với server thật và test giao diện):
   `RemoteWorld` nhận Map (vào game, qua cổng), Position, Mobs, NpcSay, Quests, QuestDone, Notice; gửi Move (khi đổi,
-  tối đa mỗi 100 ms), TalkNpc, UsePortal. Online: bản đồ và chỗ đứng theo server, server từ chối Move thì kéo nhân vật
+  tối đa mỗi 100 ms), TalkNpc, NpcChoose (nút của hộp thoại NPC, menu con vẽ lại trong cùng hộp thoại), UsePortal. Online: bản đồ và chỗ đứng theo server, server từ chối Move thì kéo nhân vật
   về, quái theo gói Mobs (mã spawn, ẩn khi chưa hồi sinh; hình theo tên, vẫn tự đi qua lại như Offline), bấm NPC gửi
   TalkNpc rồi hiện lời server, nhiệm vụ đầu của gói Quests lên bảng nhiệm vụ HUD, Notice và QuestDone hiện toast.
   **Còn:** nút qua cổng trong game (checklist gameplay 07 mục 17b: nút "Vào" theo binary; tạm có menu Editor

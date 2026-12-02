@@ -2,14 +2,17 @@
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
 use crate::characters;
-use crate::data::{Catalog, QuestDef, Step, TALK_RANGE};
+use crate::data::{Catalog, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 use crate::stats;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Outcome {
+    /// Lời NPC của nhiệm vụ `(mã NPC, lời)`; hộp thoại chỉ có nút OK.
     pub says: Vec<(u32, String)>,
+    /// NPC không có việc nhiệm vụ: server gửi lời và menu gốc của NPC này (`npc_menu::root`), sau các lời trong `says`.
+    pub greeted: Option<u32>,
     pub accepted: Vec<u32>,
     /// `(mã, các dòng phần thưởng)`.
     pub completed: Vec<(u32, Vec<String>)>,
@@ -159,20 +162,8 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
 }
 
 pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Result<(), String> {
-    let npc = cat
-        .npc(npc_id)
-        .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
     let c = &p.character;
-    if npc.map != c.map {
-        return Err(format!(
-            "Hãy đến {} để gặp {}",
-            cat.map_name(npc.map),
-            npc.name
-        ));
-    }
-    if !npc.reaches(c.x, c.y, TALK_RANGE) {
-        return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
-    }
+    crate::npc_menu::reach(cat, c.map, c.x, c.y, npc_id)?;
     let mut matched = false;
     for i in 0..p.quests.len() {
         if p.quests[i].done {
@@ -217,10 +208,7 @@ pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Re
         }
     }
     if !matched {
-        out.says.push((
-            npc_id,
-            format!("{}: Chào cậu. Hôm nay trời đẹp nhỉ.", npc.name),
-        ));
+        out.greeted = Some(npc_id);
     }
     refresh(cat, p, out);
     Ok(())

@@ -64,7 +64,10 @@ async fn hello_register_login_ping() {
 
     let f = call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     assert_eq!(f.opcode, s2c::WELCOME);
-    assert_eq!(Reader::new(&f.payload).u16(), Some(1));
+    assert_eq!(
+        Reader::new(&f.payload).u16(),
+        Some(game_protocol::PROTOCOL_VERSION)
+    );
 
     let f = call(
         &mut r,
@@ -576,10 +579,14 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     walk(r, w, 300, 400).await;
     let got = exchange(r, w, c2s::TALK_NPC, &client::talk(1)).await;
     assert_eq!(opcodes(&got), [s2c::NPC_SAY, s2c::QUESTS]);
-    let (npc, npc_name, text) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
+    let (npc, npc_name, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
     assert_eq!((npc, npc_name.as_str()), (1, "Trưởng Làng"));
     assert!(text.contains("Thợ Rèn"));
+    assert_eq!(rows, [(0, "OK".to_string())], "lời nhiệm vụ: một nút OK");
     assert_eq!(client::quests(find(&got, s2c::QUESTS)).unwrap()[0].step, 1);
+    // Bấm OK: server chỉ trả NpcClose để client tắt hộp chờ.
+    let got = exchange(r, w, c2s::NPC_CHOOSE, &client::choose(1, 0)).await;
+    assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);
 
     walk(r, w, 880, 400).await;
     exchange(r, w, c2s::TALK_NPC, &client::talk(2)).await;

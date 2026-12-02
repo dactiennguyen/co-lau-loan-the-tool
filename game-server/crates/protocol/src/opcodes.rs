@@ -23,6 +23,8 @@ pub mod c2s {
     pub const SELL: u16 = 20;
     pub const LEARN_SKILL: u16 = 21;
     pub const BATTLE_SKILL: u16 = 22;
+    /// Bấm một nút của hộp thoại NPC (như `c2s/57`, `docs/rules/npc-menu.md`): `u32 mã NPC, u8 mã dòng`. Không trong trận.
+    pub const NPC_CHOOSE: u16 = 23;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;
@@ -92,6 +94,7 @@ pub mod s2c {
     pub const CHARACTER_INFO: u16 = 8;
     pub const BAG: u16 = 9;
     pub const QUESTS: u16 = 10;
+    /// Hộp thoại NPC (như `s2c/57`): `u32 mã NPC, str tên, str lời, u8 n, n × {u8 mã dòng, str chữ trên nút}`.
     pub const NPC_SAY: u16 = 11;
     pub const QUEST_DONE: u16 = 12;
     pub const NOTICE: u16 = 13;
@@ -107,6 +110,9 @@ pub mod s2c {
     pub const BATTLE_ITEM: u16 = 23;
     pub const SKILLS: u16 = 24;
     pub const BATTLE_CAST: u16 = 25;
+    /// Trả lời NpcChoose không mở menu con và không báo gì (nút OK, nút không còn trong menu đang mở): rỗng. Client tắt
+    /// hộp "Vui lòng chờ..." (`docs/rules/npc-menu.md#client`).
+    pub const NPC_CLOSE: u16 = 26;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

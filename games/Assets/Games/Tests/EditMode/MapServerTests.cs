@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -153,6 +154,81 @@ namespace Games.Tests
                 Assert.IsNotNull(view.Entities.Dialog);
                 Assert.IsTrue(view.Entities.Dialog.Open, "lời server hiện trong hộp thoại");
             });
+        }
+
+        [Test]
+        public void Npc_menu_buttons_send_the_row_and_redraw_in_the_same_dialog()
+        {
+            WithView(OfflineMap(), new List<MobInfo>(), view =>
+            {
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                uint npc = view.Entities.Npcs[0].Place.id;
+                var picked = new List<(uint, byte)>();
+                view.Entities.ChooseOverride = (n, row) =>
+                {
+                    picked.Add((n, row));
+                    return true;
+                };
+                UiWait.Hide();
+
+                view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.",
+                    new[] { new NpcRow(0, "Nâng cấp"), new NpcRow(1, "Luyện đá"), new NpcRow(2, "Tách đá") });
+                NpcDialog dialog = view.Entities.Dialog;
+                Assert.IsTrue(dialog.Open);
+                CollectionAssert.AreEqual(new[] { "Nâng cấp", "Luyện đá", "Tách đá" }, dialog.Options);
+
+                Button(dialog, 1).onClick.Invoke();
+                CollectionAssert.AreEqual(new[] { (npc, (byte)1) }, picked, "bấm nút gửi mã dòng của nút");
+                // Như com.mh.sqlf.g: ẩn hộp thoại trước khi gửi, rồi hiện "Vui lòng chờ..." tới khi server trả lời.
+                Assert.IsFalse(dialog.Open, "hộp thoại ẩn khi chờ server");
+                Assert.IsNotNull(UiWait.Current, "hộp chờ sau khi gửi");
+                Assert.AreEqual("Vui lòng chờ...", UiWait.Current.Message);
+
+                view.Entities.ShowSay(npc, "Pháp sư", "Cậu muốn ta giúp việc gì.",
+                    new[] { new NpcRow(0, "Luyện đá [Xu khóa]"), new NpcRow(1, "Luyện đá [Xu]") });
+                Assert.AreSame(dialog, view.Entities.Dialog, "menu con vẽ trong cùng hộp thoại");
+                Assert.IsTrue(dialog.Open);
+                Assert.IsNull(UiWait.Current, "NpcSay tắt hộp chờ");
+                CollectionAssert.AreEqual(new[] { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" }, dialog.Options);
+                Assert.IsNull(Find(dialog.Root, "Option 2"), "nút cũ thứ ba đã bỏ");
+                Assert.AreEqual("Luyện đá [Xu]", Button(dialog, 1).GetComponentInChildren<UnityEngine.UI.Text>().text);
+
+                Button(dialog, 0).onClick.Invoke();
+                Assert.AreEqual((npc, (byte)0), picked[1]);
+                Assert.IsNotNull(UiWait.Current);
+                NpcDialog.Replied(); // Notice hay NpcClose
+                Assert.IsNull(UiWait.Current, "Notice, NpcClose tắt hộp chờ");
+                Assert.IsFalse(dialog.Open, "không mở lại hộp thoại");
+
+                // Không gửi được (mất kết nối): chỉ đóng, không chờ.
+                view.Entities.ChooseOverride = (n, row) => false;
+                view.Entities.ShowSay(npc, "Pháp sư", "Xin chào", new[] { new NpcRow(0, "OK") });
+                Button(dialog, 0).onClick.Invoke();
+                Assert.IsFalse(dialog.Open);
+                Assert.IsNull(UiWait.Current);
+
+                // Offline (không có ChooseOverride): bấm nút chỉ đóng hộp thoại.
+                view.Entities.ChooseOverride = null;
+                view.Entities.ShowSay(npc, "Pháp sư", "Xin chào", new[] { new NpcRow(0, "OK") });
+                Button(dialog, 0).onClick.Invoke();
+                Assert.IsFalse(dialog.Open);
+                Assert.IsNull(UiWait.Current);
+                Assert.AreEqual(2, picked.Count);
+            });
+        }
+
+        static Transform Find(Transform root, string name)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name && t.gameObject.activeInHierarchy) return t;
+            return null;
+        }
+
+        static UnityEngine.UI.Button Button(NpcDialog dialog, int i)
+        {
+            Transform t = Find(dialog.Root, "Option " + i);
+            Assert.IsNotNull(t, "không thấy Option " + i);
+            return t.GetComponent<UnityEngine.UI.Button>();
         }
     }
 }

@@ -202,6 +202,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
         ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),
         ("c2s", "TalkNpc", c2s::TALK_NPC, map::talk(2001)),
+        ("c2s", "NpcChoose", c2s::NPC_CHOOSE, map::choose(161, 2)),
         ("s2c", "Position", s2c::POSITION, position_body(300, 200)),
         (
             "s2c",
@@ -220,8 +221,14 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "NpcSay",
             s2c::NPC_SAY,
-            npc_say_body(2001, "Trưởng Làng", "Chào con.\nHãy giúp ta."),
+            npc_say_body(
+                2001,
+                "Trưởng Làng",
+                "Chào con.\nHãy giúp ta.",
+                &[(0, "Nón Nam\n[Xu]".into()), (1, "OK".into())],
+            ),
         ),
+        ("s2c", "NpcClose", s2c::NPC_CLOSE, Vec::new()),
         ("s2c", "Quests", s2c::QUESTS, quests_body(&cat, &p)),
         (
             "s2c",

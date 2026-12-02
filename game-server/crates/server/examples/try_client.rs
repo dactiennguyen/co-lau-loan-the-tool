@@ -282,8 +282,9 @@ fn show(f: &Frame) {
             }
         }
         s2c::NPC_SAY => {
-            let (_, name, text) = client::npc_say(&f.payload).unwrap();
-            println!("← {name}: {text}");
+            let (_, name, text, rows) = client::npc_say(&f.payload).unwrap();
+            let rows: Vec<String> = rows.iter().map(|(i, l)| format!("{i} {l}")).collect();
+            println!("← {name}: {text} [{}]", rows.join(", "));
         }
         s2c::QUEST_DONE => {
             let (_, name, lines) = client::quest_done(&f.payload).unwrap();

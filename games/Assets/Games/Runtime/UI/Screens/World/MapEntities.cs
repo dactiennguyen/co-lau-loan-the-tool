@@ -35,6 +35,12 @@ namespace Games.UI.Screens
         /// </summary>
         public Func<NpcView, bool> TalkOverride;
 
+        /// <summary>
+        /// Chế độ Online: bấm nút của hộp thoại server gửi thì gọi hàm này (mã NPC, mã dòng: gửi NpcChoose); trả true khi
+        /// đã gửi, hộp thoại hiện "Vui lòng chờ..." tới khi server trả lời.
+        /// </summary>
+        public Func<uint, byte, bool> ChooseOverride;
+
         /// <param name="serverMobs">quái server gửi (gói Mobs, chế độ Online); null thì đặt quái theo dữ liệu có sẵn.</param>
         public MapEntityLayer(RectTransform world, RectTransform overlayParent, MapData map, float unit, IReadOnlyList<MobInfo> serverMobs = null)
         {
@@ -144,8 +150,11 @@ namespace Games.UI.Screens
             _dialog.Show(npc.Look);
         }
 
-        /// <summary>Lời NPC từ server (gói NpcSay): mở hộp thoại với ảnh của NPC đó (nếu có) và chữ của server.</summary>
-        public void ShowSay(uint npcId, string name, string text)
+        /// <summary>
+        /// Lời NPC từ server (gói NpcSay): mở hộp thoại với ảnh của NPC đó (nếu có), chữ và các nút của server (menu con
+        /// thì vẽ lại nút trong cùng hộp thoại). <paramref name="rows"/> null: các nút có sẵn của NPC.
+        /// </summary>
+        public void ShowSay(uint npcId, string name, string text, IReadOnlyList<NpcRow> rows = null)
         {
             if (_overlayParent == null) return;
             NpcView view = _npcs.Find(n => n.Place.id == npcId);
@@ -160,7 +169,9 @@ namespace Games.UI.Screens
                 options = look?.options ?? new string[0],
             };
             _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
-            _dialog.Show(said);
+            Func<uint, byte, bool> choose = ChooseOverride;
+            if (rows == null) _dialog.Show(said);
+            else _dialog.Show(said, rows, choose == null ? null : row => choose(npcId, row));
         }
 
         /// <summary>

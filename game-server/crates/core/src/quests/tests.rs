@@ -211,7 +211,12 @@ fn the_sample_chain_runs_until_the_battle_step() {
     let mut out = Outcome::default();
     talk_near(&cat, &mut p, 2, &mut out).unwrap();
     assert_eq!(state(&p, 1), Some((0, 0, false)));
-    assert!(out.says[0].1.contains("Chào cậu"));
+    assert!(out.says.is_empty());
+    assert_eq!(
+        out.greeted,
+        Some(2),
+        "không có việc nhiệm vụ: lời và menu gốc của NPC"
+    );
 
     for npc in [1, 2] {
         talk_near(&cat, &mut p, npc, &mut Outcome::default()).unwrap();

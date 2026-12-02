@@ -213,6 +213,17 @@ name = "Hương Lão Trần Bá"
 map = 1
 x = 1200
 y = 400
+# Hộp thoại (docs/rules/npc-menu.md): lời gốc và các nút; nút có menu thì mở menu con trong cùng hộp thoại.
+text = "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta."
+[[npc.menu]]
+label = "Mã quà tặng"
+[[npc.menu]]
+label = "Đổi lượng"
+text = "Con muốn đổi gì."
+[[npc.menu.menu]]
+label = "50 lượng nhận 50.000 Xu"
+[[npc.menu.menu]]
+label = "50 lượng nhận 55.000 Xu khóa"
 
 [[npc]]
 id = 3

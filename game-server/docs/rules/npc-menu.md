@@ -1,0 +1,118 @@
+# Hộp thoại NPC có menu
+
+Luật thuần ở `crates/core/src/npc_menu.rs`; gói ở `crates/server/src/handlers/world.rs` (TalkNpc, NpcChoose). Dữ liệu ở
+`data/world.toml` (`[[npc]]`: `text`, `[[npc.menu]]`). NPC của phần thế giới thật được sinh từ bảng `NPC_DIALOGS` của
+`tools/world-from-data.py`: sửa ở đó rồi chạy lại script, đừng sửa tay trong `world.toml`.
+
+Mẫu là game gốc ([14-npc](../../../docs/app/events/14-npc.md#hộp-thoại)):
+
+- Nói chuyện với NPC (`c2s/13`) mà NPC không có việc nhiệm vụ thì server trả `s2c/57`: tên, lời và các dòng `{u8 mãDòng;
+  string nhãn}`.
+- Chọn một dòng là `c2s/57 (mãDòng, mapId, npcId)`; mã dòng là byte của dòng trong `s2c/57`, không phải thứ tự nút. Dòng
+  có menu con thì server trả `s2c/57` mới. Client vẽ lại các nút trong cùng hộp thoại.
+- Server nhớ menu đang mở, gói không nói tầng nào.
+
+Giao thức là của project: NpcSay (s2c 11) mang các nút, NpcChoose (c2s 23) là `u32 mã NPC, u8 mã dòng`, NpcClose (s2c 26)
+rỗng, phiên bản giao thức 2. Lời và nút lấy theo game gốc: bản ghi `captures/n1-2026-11-01` (J1, chỉ có trên máy).
+
+## Khai menu
+
+```toml
+[[npc]]
+id = 161
+name = "Pháp sư"
+map = 1
+x = 712
+y = 512
+text = "Cậu muốn ta giúp việc gì."   # lời của menu gốc; bỏ trống là "Xin chào"
+[[npc.menu]]
+label = "Nâng cấp"                   # chữ trên nút; "\n" xuống dòng ("Nón Nam\n[Xu]")
+[[npc.menu.menu]]                    # menu con của nút vừa khai
+label = "Nâng cấp [Thường]"
+[[npc.menu]]
+label = "Chế tạo"
+[[npc.menu.menu]]
+label = "Chế tạo trang bị"
+text = "Cậu muốn chế tạo món gì?"    # lời riêng của menu con; bỏ trống là giữ lời của menu cha
+[[npc.menu.menu.menu]]
+label = "Nón"
+```
+
+- Mã dòng là thứ tự nút trong menu: 0, 1, 2… như game gốc.
+- Giới hạn: tối đa 20 nút một menu và 4 tầng. Chữ trên nút không trống, tối đa 100 ký tự; lời tối đa 500 ký tự.
+- NPC không khai `menu` có một nút **OK**, như 15 NPC chỉ chào "Xin chào" của game gốc.
+- Sửa lúc chạy ở mục cấu hình `npcs` của trang quản trị ([admin.md](admin.md#dữ-liệu-thế-giới)).
+
+## Luật
+
+1. **TalkNpc**: NPC phải ở cùng bản đồ và trong 3 ô ([movement.md](movement.md#không-có-báo-cáo-từ-xa)).
+   - Khớp một bước nhiệm vụ: server gửi lời của nhiệm vụ, với một nút OK.
+   - Không khớp bước nào: server gửi lời `text` và các nút của menu gốc.
+
+   Nói chuyện lại luôn bỏ menu cũ, như `c2s/13` của game gốc đặt về menu gốc.
+2. **Menu đang mở** là gói NpcSay cuối cùng server gửi cho kết nối đó. Mỗi kết nối nhớ một menu, không nhớ riêng từng
+   NPC. Menu không còn khi đăng nhập lại.
+3. **NpcChoose** chỉ được làm khi đúng NPC của menu đang mở và đúng một mã dòng của menu đó. Sai thì server không làm gì,
+   chỉ trả NpcClose và giữ menu, vì có thể là gói cũ hay menu vừa bị admin sửa.
+
+   Mỗi NpcChoose đọc được có đúng một gói trả lời: NpcSay, Notice hay NpcClose. Client chờ trả lời với hộp "Vui lòng
+   chờ..." không hẹn giờ ([Client](#client)), nên thiếu trả lời là kẹt hộp chờ.
+
+   Game gốc thì khác: `c2s/57` cho NPC khác vẫn được hiểu theo tầng của menu cuối. Bản này không làm theo, để không bấm
+   nhầm việc của NPC khác.
+4. Trước khi làm, server kiểm lại cùng bản đồ và khoảng cách như TalkNpc. Đi xa thì báo "Hãy lại gần … để nói chuyện" và
+   đóng menu.
+5. Kết quả của một nút:
+
+   | Nút | Server làm |
+   |---|---|
+   | Có menu con | Gửi NpcSay với lời của menu con (không khai thì lời cha) và các nút mới; nhớ menu con |
+   | OK | Đóng menu, gửi NpcClose |
+   | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
+
+6. Không dùng trong trận ("Đang trong trận"). NpcChoose không đổi gì của nhân vật, nên không ghi database.
+
+## Client
+
+Theo game gốc, đọc ở bản 1.1.2 vc9 (`captures/evidence-npcmenu-0212/README.md`, chỉ có trên máy) [Đo code]:
+
+| Lúc | Game gốc | Remake |
+|---|---|---|
+| Bấm một nút | `com.mh.sqlf.g`: ẩn hộp thoại (`sqg.hide`: ẩn, xoá nút, gỡ khỏi màn) **trước khi gửi**, gửi `c2s/57`, rồi hiện hộp `com.g.e.sqjk` "Vui lòng chờ..." có vòng quay, modal, không hẹn giờ | `NpcDialog.Pick`: đóng hộp thoại, gửi NpcChoose, gửi được thì `UiWait` "Vui lòng chờ..." |
+| Server trả menu con | `s2c/57` tắt hộp chờ, rồi dựng lại toàn bộ nút trong **cùng** hộp thoại (`com.g.sqa.j()` là một đối tượng dùng chung) và hiện lại. Không có hiệu ứng | NpcSay tắt hộp chờ, vẽ lại nút trong cùng `NpcDialog` |
+| Server báo | `s2c/1256` tắt hộp chờ, hiện dải thông báo; hộp thoại không mở lại | Notice tắt hộp chờ, hiện thông báo |
+| Server không trả gì | Kẹt hộp chờ (đã gặp với "Đóng" của Điểm năng động, hơn 2 phút) | Không có: server luôn trả NpcClose, tắt hộp chờ |
+| Mất kết nối | `com.f.sqa.a()` tắt hộp chờ | `GameApp.OnNetworkClosed` tắt hộp chờ, về màn Đăng nhập |
+| Chạm ngoài hộp thoại, hay nền hàng nút | Chỉ đóng (`sqg.a()`; `sqlf.z()` rỗng): không gửi gói, không hộp chờ | Như vậy |
+| Offline | — | Không có server: bấm nút chỉ đóng |
+
+Còn mở:
+
+- Game gốc tắt hộp chờ khi nhận `s2c/96` (cửa sổ Nâng cấp) bằng hàm nào: chưa tìm ra.
+- `s2c/0` cũng tắt hộp chờ: mới đọc tay một lối, chưa chạy giả lập.
+- Nút "OK" của 15 NPC chỉ chào "Xin chào": server gốc có trả gói nào không thì chưa đo. Mã 9999 (bấm thì chỉ ẩn, không
+  gửi) đến từ đâu cũng chưa rõ.
+
+## Dữ liệu hiện có (M1)
+
+Đo ở J1 (`docs/app/events/14-npc.md`, `15-shops.md`, `16-upgrade.md`).
+
+| NPC | Lời | Menu |
+|---|---|---|
+| 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động |
+| 103 Bà Tư Hạnh | "Nếu con cần mua trang phục hãy tới tìm ta." | Nón → Nón Nam/Nữ [Xu], Nón Nam/Nữ [Xu khóa]; Giáp → 4 như Nón; Nhẫn → [Xu], [Xu khóa] |
+| 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → [Xu], [Xu khóa]; Dược phẩm; Cửa hàng [Lượng] |
+| 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → [Xu khóa], [Xu]; Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn), Chế Băng Kiếm, Đổi Băng Tâm lấy bình rỗng |
+| 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán |
+| NPC khác | "Xin chào" | OK |
+
+Các menu có lời thay đổi theo người chơi chưa khai, nên các nút đó hiện là việc chưa mở:
+
+- Đổi lượng: "Con muốn đổi gì.", giá lấy từ `luong_exchange`.
+- Nhiệm vụ hàng ngày: "Hôm nay con đã nhận N/3…".
+- Điểm năng động.
+- Công thức Chế tạo trang bị.
+- Đổi Băng Tâm: "Bạn đang có N Băng Tâm".
+
+Bước sau là nối các nút việc với các gói server đã có: OpenShop, DailyMenu, LuongMenu, Smith, CraftList, MarketOpen,
+GiftCode. Việc đó cần client có các cửa sổ tương ứng, và gói mở cửa sổ phải tắt hộp chờ (hay server gửi thêm NpcClose).

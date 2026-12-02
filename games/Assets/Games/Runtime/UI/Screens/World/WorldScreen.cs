@@ -107,6 +107,7 @@ namespace Games.UI.Screens
                     remote.TalkNpc(npc.Place.id); // không gửi được (mất kết nối) thì không mở lời có sẵn của Offline
                     return true;
                 };
+                _view.Entities.ChooseOverride = (npc, row) => remote.ChooseNpc(npc, row); // đã gửi thì hộp thoại hiện hộp chờ
             }
             if (!ReferenceEquals(_filledBy, WorldData.Source))
             {
@@ -197,6 +198,8 @@ namespace Games.UI.Screens
                 _remote.PositionCorrected -= OnPositionCorrected;
                 _remote.MobsChanged -= OnMobs;
                 _remote.NpcSaid -= OnNpcSay;
+                _remote.NpcClosed -= NpcDialog.Replied;
+                _remote.Noticed -= OnNotice;
                 _remote.QuestsChanged -= OnQuests;
                 _remote.Announced -= OnAnnounce;
             }
@@ -206,6 +209,8 @@ namespace Games.UI.Screens
             _remote.PositionCorrected += OnPositionCorrected;
             _remote.MobsChanged += OnMobs;
             _remote.NpcSaid += OnNpcSay;
+            _remote.NpcClosed += NpcDialog.Replied;
+            _remote.Noticed += OnNotice;
             _remote.QuestsChanged += OnQuests;
             _remote.Announced += OnAnnounce;
         }
@@ -280,14 +285,19 @@ namespace Games.UI.Screens
 
         // Một lần nói chuyện có thể ra nhiều gói NpcSay liền nhau (báo cáo rồi giao bước mới): gộp các câu cùng NPC trong
         // cùng khung hình thay vì chỉ hiện câu cuối.
-        void OnNpcSay(uint npc, string name, string text)
+        // Các nút là của gói cuối.
+        void OnNpcSay(uint npc, string name, string text, NpcRow[] rows)
         {
+            NpcDialog.Replied(); // tắt hộp chờ cả khi chưa có bản đồ để hiện hộp thoại
             int frame = Time.frameCount;
             _sayText = _sayNpc == npc && _sayFrame == frame && !string.IsNullOrEmpty(_sayText) ? _sayText + "\n" + text : text;
             _sayNpc = npc;
             _sayFrame = frame;
-            _view?.Entities?.ShowSay(npc, name, _sayText);
+            _view?.Entities?.ShowSay(npc, name, _sayText, rows);
         }
+
+        // Notice tắt hộp chờ của nút NPC như s2c/1256 của game gốc; lời vẫn hiện qua Announced.
+        static void OnNotice(string text) => NpcDialog.Replied();
 
         void OnQuests(IReadOnlyList<QuestInfo> quests)
         {

@@ -1426,6 +1426,15 @@ name = "Hương Lão Trần Bá"
 map = 1
 x = 336
 y = 576
+text = "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta."
+[[npc.menu]]
+label = "Mã quà tặng"
+[[npc.menu]]
+label = "Đổi lượng"
+[[npc.menu]]
+label = "Nhiệm vụ hàng ngày"
+[[npc.menu]]
+label = "Điểm năng động"
 
 [[npc]]
 id = 111
@@ -1447,6 +1456,33 @@ name = "Bà Tư Hạnh"
 map = 1
 x = 700
 y = 608
+text = "Nếu con cần mua trang phục hãy tới tìm ta."
+[[npc.menu]]
+label = "Nón"
+[[npc.menu.menu]]
+label = "Nón Nam\n[Xu]"
+[[npc.menu.menu]]
+label = "Nón Nữ\n[Xu]"
+[[npc.menu.menu]]
+label = "Nón Nam\n[Xu khóa]"
+[[npc.menu.menu]]
+label = "Nón Nữ\n[Xu khóa]"
+[[npc.menu]]
+label = "Giáp"
+[[npc.menu.menu]]
+label = "Giáp Nam\n[Xu]"
+[[npc.menu.menu]]
+label = "Giáp Nữ\n[Xu]"
+[[npc.menu.menu]]
+label = "Giáp Nam\n[Xu khóa]"
+[[npc.menu.menu]]
+label = "Giáp Nữ\n[Xu khóa]"
+[[npc.menu]]
+label = "Nhẫn"
+[[npc.menu.menu]]
+label = "Nhẫn\n[Xu]"
+[[npc.menu.menu]]
+label = "Nhẫn\n[Xu khóa]"
 
 [[npc]]
 id = 106
@@ -1454,6 +1490,17 @@ name = "Lái Buôn"
 map = 1
 x = 576
 y = 416
+text = "Ở chỗ ta có rất nhiều món đồ tốt."
+[[npc.menu]]
+label = "Vũ khí"
+[[npc.menu.menu]]
+label = "Vũ khí\n[Xu]"
+[[npc.menu.menu]]
+label = "Vũ khí\n[Xu khóa]"
+[[npc.menu]]
+label = "Dược phẩm"
+[[npc.menu]]
+label = "Cửa hàng [Lượng]"
 
 [[npc]]
 id = 161
@@ -1461,6 +1508,42 @@ name = "Pháp sư"
 map = 1
 x = 712
 y = 512
+text = "Cậu muốn ta giúp việc gì."
+[[npc.menu]]
+label = "Nâng cấp"
+[[npc.menu.menu]]
+label = "Nâng cấp [Thường]"
+[[npc.menu.menu]]
+label = "Nâng cấp [Cẩn thận]"
+[[npc.menu.menu]]
+label = "Chuyển hoá trang bị"
+[[npc.menu]]
+label = "Luyện đá"
+[[npc.menu.menu]]
+label = "Luyện đá [Xu khóa]"
+[[npc.menu.menu]]
+label = "Luyện đá [Xu]"
+[[npc.menu]]
+label = "Tách đá"
+[[npc.menu]]
+label = "Chế tạo"
+[[npc.menu.menu]]
+label = "Chế tạo cánh"
+[[npc.menu.menu]]
+label = "Chế tạo trang bị"
+text = "Cậu muốn chế tạo món gì?"
+[[npc.menu.menu.menu]]
+label = "Nón"
+[[npc.menu.menu.menu]]
+label = "Áo"
+[[npc.menu.menu.menu]]
+label = "Vũ khí"
+[[npc.menu.menu.menu]]
+label = "Nhẫn"
+[[npc.menu.menu]]
+label = "Chế Băng Kiếm"
+[[npc.menu.menu]]
+label = "Đổi Băng Tâm lấy bình rỗng"
 
 [[npc]]
 id = 104
@@ -1468,6 +1551,13 @@ name = "Ngọc Nga"
 map = 1
 x = 915
 y = 544
+text = "Xin chào."
+[[npc.menu]]
+label = "Chợ trời"
+[[npc.menu]]
+label = "Bán\nvật phẩm"
+[[npc.menu]]
+label = "Đang bán"
 
 # M2 Trại Vân Sơn: lưới 90 × 35 ô của s2c/11.
 [[map]]

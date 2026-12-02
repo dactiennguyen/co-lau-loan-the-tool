@@ -1,0 +1,123 @@
+//! Hộp thoại NPC có menu (`docs/rules/npc-menu.md`), như `s2c/57` / `c2s/57` của game gốc: NpcSay mang lời và các nút;
+//! bấm nút thì client gửi NpcChoose (mã NPC, mã dòng); nút có menu con thì server gửi NpcSay mới với các nút của menu
+//! con, client vẽ lại nút trong cùng hộp thoại. Server nhớ một menu đang mở cho mỗi kết nối, gói NpcChoose không nói
+//! tầng nào. Hàm ở đây không đổi `Player`.
+
+use crate::data::{Catalog, MenuRow, NpcDef, TALK_RANGE};
+
+/// Nút duy nhất của hộp thoại không có menu (lời nhiệm vụ, NPC chỉ chào).
+pub const OK: &str = "OK";
+
+/// Một nút gửi xuống client: `(mã dòng, chữ)`.
+pub type Row = (u8, String);
+
+/// Menu đang mở của một kết nối.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Open {
+    pub npc: u32,
+    /// Mã dòng đã chọn ở từng tầng (rỗng là menu gốc). `None`: hộp chỉ có nút OK (lời nhiệm vụ).
+    pub path: Option<Vec<u8>>,
+}
+
+/// Bấm một nút thì ra gì.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Picked {
+    /// Menu con: server gửi NpcSay với lời và nút này, nhớ `path`.
+    Menu {
+        path: Vec<u8>,
+        text: String,
+        rows: Vec<Row>,
+    },
+    /// Nút OK: đóng hộp thoại; server chỉ gửi NpcClose.
+    Close,
+    /// Việc của NPC mà bản này chưa có (chữ trên nút, đã bỏ xuống dòng).
+    Unavailable(String),
+}
+
+/// NPC `npc_id` nói chuyện được từ chỗ `(map, x, y)` (chân nhân vật) không: cùng bản đồ và trong `TALK_RANGE` quanh
+/// chân NPC ([`NpcDef::reaches`]).
+pub fn reach(cat: &Catalog, map: u16, x: u16, y: u16, npc_id: u32) -> Result<&NpcDef, String> {
+    let npc = cat
+        .npc(npc_id)
+        .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
+    if npc.map != map {
+        return Err(format!(
+            "Hãy đến {} để gặp {}",
+            cat.map_name(npc.map),
+            npc.name
+        ));
+    }
+    if !npc.reaches(x, y, TALK_RANGE) {
+        return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
+    }
+    Ok(npc)
+}
+
+/// Lời và các nút ở `path` của menu NPC; `None` khi đường đi không còn đúng (admin vừa sửa menu).
+pub fn at<'a>(npc: &'a NpcDef, path: &[u8]) -> Option<(&'a str, &'a [MenuRow])> {
+    let mut text = npc.text.as_str();
+    let mut rows = npc.menu.as_slice();
+    for &i in path {
+        let r = rows.get(i as usize)?;
+        if r.menu.is_empty() {
+            return None;
+        }
+        if let Some(t) = &r.text {
+            text = t;
+        }
+        rows = &r.menu;
+    }
+    Some((text, rows))
+}
+
+/// Nút gửi xuống cho các mục của một menu; menu rỗng là một nút OK. Mã dòng là thứ tự nút (0, 1, 2…) như game gốc.
+pub fn rows(items: &[MenuRow]) -> Vec<Row> {
+    if items.is_empty() {
+        return ok();
+    }
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (i as u8, r.label.clone()))
+        .collect()
+}
+
+pub fn ok() -> Vec<Row> {
+    vec![(0, OK.to_string())]
+}
+
+/// Lời và nút của menu gốc (NPC không có việc nhiệm vụ).
+pub fn root(npc: &NpcDef) -> (String, Vec<Row>) {
+    (npc.text.clone(), rows(&npc.menu))
+}
+
+/// Bấm nút `row` của menu đang mở `open` (cùng NPC). `None`: không có nút đó (gói cũ, admin vừa sửa menu): không làm gì.
+pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
+    let Some(path) = &open.path else {
+        return (row == 0).then_some(Picked::Close);
+    };
+    let (_, items) = at(npc, path)?;
+    if items.is_empty() {
+        return (row == 0).then_some(Picked::Close);
+    }
+    let item = items.get(row as usize)?;
+    if item.menu.is_empty() {
+        return Some(Picked::Unavailable(item.label.replace('\n', " ")));
+    }
+    let mut next = path.clone();
+    next.push(row);
+    let (text, sub) = at(npc, &next)?;
+    Some(Picked::Menu {
+        path: next,
+        text: text.to_string(),
+        rows: rows(sub),
+    })
+}
+
+/// Lời báo khi bấm một việc bản này chưa có.
+pub fn unavailable_notice(label: &str) -> String {
+    format!("{label}: chức năng này chưa mở.")
+}
+
+#[cfg(test)]
+mod tests;

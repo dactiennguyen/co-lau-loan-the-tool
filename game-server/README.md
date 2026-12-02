@@ -279,14 +279,14 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
-| 1 | Hello | `u16 phiên bản giao thức` (= 1). Phải là gói đầu tiên |
+| 1 | Hello | `u16 phiên bản giao thức` (= 2; 2 từ khi NpcSay có nút). Phải là gói đầu tiên |
 | 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
 | 5 | EnterGame | rỗng. Cần đăng nhập |
 | 6 | CharacterOptions | rỗng. Cần đăng nhập |
 | 7 | CreateCharacter | `str tên nhân vật, u8×6 chỉ số lựa chọn`. Cần đăng nhập |
-| 8 | TalkNpc | `u32 mã NPC`. Cần đã vào game (EnterGame có nhân vật). Phải đứng trong 3 ô quanh NPC |
+| 8 | TalkNpc | `u32 mã NPC`. Cần đã vào game (EnterGame có nhân vật). Phải đứng trong 3 ô quanh NPC. Trả NpcSay: lời nhiệm vụ với nút OK, hay lời và menu gốc của NPC ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
 | 9 | Move | `u16 x, u16 y, u8 trạng thái, u8 hướng`: chân ở vị trí mới, trạng thái như `c2s/1169` của game gốc (0 đứng, 1 chạy, 2 trên thang, 3 rời thang, 5 nhảy lên, 6 rơi, 7 chạm đất, 8 bám thang), hướng 0 trái, 1 phải. Bản cũ chỉ `u16 x, u16 y` vẫn nhận (đi ngang là chạy, không thì đứng). Trạng thái hay hướng lạ là sai giao thức. Cần đã vào game. Hợp lệ thì server không trả gì; không thì trả Position. Xem [Kiểm tra di chuyển](docs/rules/movement.md) |
 | 10 | UsePortal | `u32 mã cổng`. Cần đã vào game. Phải đứng trong 2 ô quanh cổng và đủ cấp |
 | 11 | Challenge | `u32 mã spawn` (con quái trong gói Mobs). Phải đứng trong 3 ô quanh quái; quái sẵn sàng |
@@ -301,6 +301,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng. Món chưa khoá bán ra Xu, món khoá ra Xu khóa (đồ khoá không đổi thành Xu được). Game gốc không có bán cho NPC; đây là của bản làm lại |
 | 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp (tốn điểm kỹ năng của cấp đó, 1–5) |
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
+| 23 | NpcChoose | `u32 mã NPC, u8 mã dòng`: bấm một nút của hộp thoại NPC đang mở (NpcSay cuối). Luôn trả đúng một gói: nút có menu con thì NpcSay mới; việc chưa có thì Notice; OK, sai NPC hay sai mã dòng thì NpcClose (không làm gì). Phải còn đứng gần NPC; không trong trận ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
 | 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn 1 búa (như `c2s/48` của game gốc). Không trong trận |
 | 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
 | 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
@@ -361,7 +362,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%), u64 Xu khóa, u64 Lượng`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
 | 9 | Bag | `u8 sức chứa` (42 + ô Túi vải đã mở, tối đa 90; như `sứcChứa` của `s2c/42`), `u8 số ô có đồ`; mỗi ô: `u8 ô (0..sức chứa − 1), u32 mã vật phẩm, str tên, u16 số lượng`, rồi **thuộc tính món**: `u8 khoá giao dịch (1 khoá), u8 cấp cường hoá (0..16), u8 hệ (1 Hỏa, 2 Lôi, 4 Thủy, 0 không), u8 phẩm chất (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi)` |
 | 10 | Quests | nhiệm vụ đang làm. `u16 số nhiệm vụ`; mỗi nhiệm vụ: `u32 mã, str tên, str mô tả, u8 bước đang làm (từ 0), u32 tiến độ, u8 số bước`; mỗi bước: `str nội dung, u32 cần`. Bước đang làm bằng số bước là chờ nhận thưởng (túi đầy) |
-| 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời` |
+| 11 | NpcSay | `u32 mã NPC, str tên NPC, str lời, u8 n, n × {u8 mã dòng, str chữ trên nút}` (như `s2c/57`); chữ có thể có `\n` |
 | 12 | QuestDone | `u32 mã, str tên, u8 n, n × str phần thưởng` ("100 kinh nghiệm", "500 Xu", "5 Bình máu nhỏ") |
 | 13 | Notice | `str thông báo` (lên cấp, túi đầy, chưa lại gần NPC, chưa đủ cấp qua cổng…) |
 | 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y` (x, y của NPC và cổng là chỗ chân: giữa đáy ô của `world.toml`, `(x + 16, y + 32)`, như game gốc đặt NPC), rồi `u8 có lưới`. Có lưới (1): `u16 tileset, u16 nền xa, u16 nền gần, u16 số hàng, u16 số cột`, rồi ba lớp, mỗi lớp `hàng × cột` byte (hình ô, loại ô, lớp 3), ô 32 đơn vị (`crates/core/src/layout/`). Client vẽ bản đồ hoàn toàn từ gói này, chỉ giữ ảnh. Gửi lúc vào game và sau khi qua cổng |
@@ -376,6 +377,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 23 | BattleItem | dùng bình trong trận: `u8 bên, u32 mã, str tên, u32 HP hồi, u32 nội lực hồi`, khối người chơi |
 | 24 | Skills | cây kỹ năng của hệ nhân vật. `u16 n`; mỗi kỹ năng: `u32 mã, str tên, u32 kỹ năng phải học trước (0 không cần), u8 cấp đã học (0 chưa học), u8 cấp tối đa, u16 cấp nhân vật cần cho cấp sau, u8 điểm kỹ năng cho cấp sau (hai số 0 khi đã tối đa), u32 nội lực tốn, u32 sát thương K, u8 dùng được trong trận, str mô tả, str mô tả cấp sau (rỗng khi tối đa)`. Nội lực, K, mô tả ở cấp đã học (chưa học: cấp 1); mô tả đúng chữ game gốc |
 | 25 | BattleCast | dùng kỹ năng trong trận (bên 0 người chơi, bên 1 quái): `u8 bên, u32 mã, str tên, u8 cấp, u32 nội lực tốn, u8 cách (0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa), u16 n, n × u8 ô (hàng × 8 + cột), u16 m, m × u8 viên mới, u16 × 7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt, u32 HP hút được (không gồm trong hồi máu), u32 nội lực đối phương bị trừ, u8 đối phương bị giảm P.Thủ`, khối người chơi, khối quái (đã có hiệu ứng vừa thêm), `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ 64 byte], u32 CRC`. Client chạy lại bằng `client::replay_cast` |
+| 26 | NpcClose | rỗng: trả lời NpcChoose không mở menu con và không báo gì (nút OK, nút không còn trong menu). Client tắt hộp "Vui lòng chờ..." ([Hộp thoại NPC](docs/rules/npc-menu.md#client)) |
 | 40 | Effects | hiệu ứng có hạn giờ đang có. `u8 n`; mỗi hiệu ứng: `u8 loại (1 x2 EXP), u16 phần trăm (200 là ×2), u64 ms còn lại`. Gửi lúc vào game và khi dùng Tăng Kinh Nghiệm; client tự đếm lùi |
 | 41 | Durability | độ bền mọi món có độ bền, đang mặc trước rồi trong túi. `u8 n`; mỗi món: `u8 nơi (0 đang mặc, 1 túi), u8 ô, u32 độ bền, u32 độ bền tối đa` (0 là hỏng). Gửi lúc vào game và sau mỗi lần túi, đồ đang mặc hay độ bền đổi (sau gói Quests) |
 | 42 | BagSlots | chỉ các ô túi vừa đổi, thay cho Bag sau một thao tác: `u8 n`; mỗi ô: `u8 ô, u8 có đồ`, có đồ thì tiếp `u32 mã, str tên, u16 số lượng` và thuộc tính món như Bag; `có đồ` 0 là ô vừa trống. Đổi quá 8 ô hay sức chứa đổi (Túi vải) thì server gửi lại cả Bag |

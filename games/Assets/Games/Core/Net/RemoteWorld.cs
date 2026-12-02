@@ -6,7 +6,7 @@ namespace Games.Core.Net
 {
     /// <summary>
     /// Phần bản đồ của chế độ Online (bước 2 của docs/remake/client-server-plan.md): nhận Map, Position, Mobs, NpcSay,
-    /// Quests, QuestDone, Notice và giữ bản mới nhất; gửi Move, UsePortal, TalkNpc. Đăng ký gói ngay khi dựng (trước
+    /// Quests, QuestDone, Notice và giữ bản mới nhất; gửi Move, UsePortal, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
     /// EnterGame) vì server gửi Map, Mobs, Quests liền sau EnterResult. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
     public sealed class RemoteWorld
@@ -48,9 +48,10 @@ namespace Games.Core.Net
             });
             r.On(Opcodes.S2C.NpcSay, f =>
             {
-                (uint npc, string name, string text) = WorldMessages.NpcSay(f.Payload);
-                NpcSaid?.Invoke(npc, name, text);
+                (uint npc, string name, string text, NpcRow[] rows) = WorldMessages.NpcSay(f.Payload);
+                NpcSaid?.Invoke(npc, name, text, rows);
             });
+            r.On(Opcodes.S2C.NpcClose, f => NpcClosed?.Invoke());
             r.On(Opcodes.S2C.Quests, f =>
             {
                 Quests = WorldMessages.Quests(f.Payload);
@@ -82,7 +83,10 @@ namespace Games.Core.Net
         public event Action<int, int> PositionCorrected;
 
         public event Action<IReadOnlyList<MobInfo>> MobsChanged;
-        public event Action<uint, string, string> NpcSaid;
+        /// <summary>Hộp thoại NPC: mã NPC, tên, lời, các nút (gói NpcSay).</summary>
+        public event Action<uint, string, string, NpcRow[]> NpcSaid;
+        /// <summary>Server trả lời NpcChoose mà không mở menu con, không báo gì (NpcClose).</summary>
+        public event Action NpcClosed;
         public event Action<IReadOnlyList<QuestInfo>> QuestsChanged;
         public event Action<uint, string, string[]> QuestCompleted;
         public event Action<string> Noticed;
@@ -148,5 +152,8 @@ namespace Games.Core.Net
         public bool UsePortal(uint portal) => _send(Opcodes.C2S.UsePortal, WorldMessages.UsePortal(portal));
 
         public bool TalkNpc(uint npc) => _send(Opcodes.C2S.TalkNpc, WorldMessages.TalkNpc(npc));
+
+        /// <summary>Bấm nút <paramref name="row"/> của hộp thoại NPC đang mở; server trả đúng một gói: NpcSay (menu con), Notice, hay NpcClose (OK, nút cũ).</summary>
+        public bool ChooseNpc(uint npc, byte row) => _send(Opcodes.C2S.NpcChoose, WorldMessages.NpcChoose(npc, row));
     }
 }

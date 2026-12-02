@@ -46,6 +46,17 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Npc_close_is_heard()
+        {
+            var router = new PacketRouter();
+            var world = new RemoteWorld(router, (op, payload) => true);
+            int closed = 0;
+            world.NpcClosed += () => closed++;
+            router.Dispatch(new Frame(Opcodes.S2C.NpcClose, new byte[0]));
+            Assert.AreEqual(1, closed);
+        }
+
+        [Test]
         public void Notices_wait_until_someone_listens_and_a_clock_step_back_does_not_stop_moves()
         {
             var router = new PacketRouter();
@@ -80,7 +91,7 @@ namespace Games.Tests
                 int maps = 0;
                 world.PositionCorrected += (x, y) => corrected.Add((x, y));
                 world.Noticed += n => notices.Add(n);
-                world.NpcSaid += (id, name, text) => says.Add(id);
+                world.NpcSaid += (id, name, text, rows) => says.Add(id);
                 world.MapEntered += _ => maps++;
 
                 NetKit.NewCharacterInGame(net, auth);

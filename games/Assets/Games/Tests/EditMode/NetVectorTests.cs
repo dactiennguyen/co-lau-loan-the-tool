@@ -98,8 +98,8 @@ namespace Games.Tests
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo",
-            "c2s Move", "c2s UsePortal", "c2s TalkNpc", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
-            "s2c NpcSay", "s2c Quests", "s2c QuestDone", "s2c Notice",
+            "c2s Move", "c2s UsePortal", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
+            "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "c2s Chat", "s2c Chat", "s2c Chat(server)",
@@ -242,8 +242,12 @@ namespace Games.Tests
             Same(mobsBytes, WorldMessages.Mobs(mobs), "Mobs mã hoá lại");
 
             byte[] say = V("s2c NpcSay", Opcodes.S2C.NpcSay).Bytes;
-            Assert.AreEqual((2001u, "Trưởng Làng", "Chào con.\nHãy giúp ta."), WorldMessages.NpcSay(say));
-            Same(say, WorldMessages.NpcSay(2001, "Trưởng Làng", "Chào con.\nHãy giúp ta."), "NpcSay mã hoá lại");
+            (uint npc, string npcName, string text, NpcRow[] rows) = WorldMessages.NpcSay(say);
+            Assert.AreEqual((2001u, "Trưởng Làng", "Chào con.\nHãy giúp ta."), (npc, npcName, text));
+            CollectionAssert.AreEqual(new[] { new NpcRow(0, "Nón Nam\n[Xu]"), new NpcRow(1, "OK") }, rows);
+            Same(say, WorldMessages.NpcSay(2001, "Trưởng Làng", "Chào con.\nHãy giúp ta.", rows), "NpcSay mã hoá lại");
+            Same(V("c2s NpcChoose", Opcodes.C2S.NpcChoose).Bytes, WorldMessages.NpcChoose(161, 2), "NpcChoose");
+            Assert.IsEmpty(V("s2c NpcClose", Opcodes.S2C.NpcClose).Bytes, "NpcClose rỗng");
 
             byte[] questBytes = V("s2c Quests", Opcodes.S2C.Quests).Bytes;
             List<QuestInfo> quests = WorldMessages.Quests(questBytes);

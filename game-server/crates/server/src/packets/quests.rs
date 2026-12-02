@@ -2,8 +2,17 @@
 
 use crate::prelude::*;
 
-pub(crate) fn npc_say_body(npc: u32, name: &str, text: &str) -> Vec<u8> {
-    Writer::new().u32(npc).str(name).str(text).into_bytes()
+pub(crate) fn npc_say_body(npc: u32, name: &str, text: &str, rows: &[(u8, String)]) -> Vec<u8> {
+    rows.iter()
+        .fold(
+            Writer::new()
+                .u32(npc)
+                .str(name)
+                .str(text)
+                .u8(rows.len() as u8),
+            |w, (id, label)| w.u8(*id).str(label),
+        )
+        .into_bytes()
 }
 
 pub(crate) fn quest_done_body(id: u32, name: &str, rewards: &[String]) -> Vec<u8> {
@@ -80,11 +89,16 @@ pub mod client {
         rd.done().then_some(rows)
     }
 
-    /// NpcSay: `(mã NPC, tên NPC, lời)`.
-    pub fn npc_say(payload: &[u8]) -> Option<(u32, String, String)> {
+    /// NpcSay: `(mã NPC, tên NPC, lời, các nút (mã dòng, chữ))`.
+    pub type NpcSay = (u32, String, String, Vec<(u8, String)>);
+
+    pub fn npc_say(payload: &[u8]) -> Option<NpcSay> {
         let mut rd = Reader::new(payload);
-        let v = (rd.u32()?, rd.str()?, rd.str()?);
-        rd.done().then_some(v)
+        let (npc, name, text) = (rd.u32()?, rd.str()?, rd.str()?);
+        let rows = (0..rd.u8()?)
+            .map(|_| Some((rd.u8()?, rd.str()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((npc, name, text, rows))
     }
 
     /// QuestDone: `(mã, tên, các dòng phần thưởng)`.

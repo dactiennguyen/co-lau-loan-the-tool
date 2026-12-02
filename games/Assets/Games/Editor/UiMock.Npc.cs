@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Screens;
@@ -12,7 +13,15 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104" };
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103" };
+
+        // Menu con như server gửi (s2c/57 của game gốc, captures n1-2026-11-01): Pháp sư → Nâng cấp, Bà Tư Hạnh → Nón.
+        static readonly System.Collections.Generic.Dictionary<uint, (string text, string[] rows)> SubMenus =
+            new System.Collections.Generic.Dictionary<uint, (string, string[])>
+            {
+                [161] = ("Cậu muốn ta giúp việc gì.", new[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" }),
+                [103] = ("Nếu con cần mua trang phục hãy tới tìm ta.", new[] { "Nón Nam\n[Xu]", "Nón Nữ\n[Xu]", "Nón Nam\n[Xu khóa]", "Nón Nữ\n[Xu khóa]" }),
+            };
 
         static async Task<bool> NpcAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -20,6 +29,17 @@ namespace Games.EditorTools
             if (name == "npc-mobs") return await WorldAt(app, auth, "M1+cx=1900+cy=520+x=2400+y=600+gender=1");
             if (name == "npc-phone") return await WorldAt(app, auth, "M1+cx=0+cy=230+x=110+y=320+gender=1");
             if (name.StartsWith("npc-world:")) return await WorldAt(app, auth, name.Substring(10));
+            if (name.StartsWith("npc-sub:") && uint.TryParse(name.Substring(8), out uint subId))
+            {
+                if (!await NpcAt(app, auth, "npc-talk:" + subId)) return false;
+                (string text, string[] labels) = SubMenus[subId];
+                var rows = labels.Select((l, i) => new NpcRow((byte)i, l)).ToArray();
+                WorldScreen ws = app.Get<WorldScreen>();
+                var view = (MapView)typeof(WorldScreen).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(ws);
+                MapEntityLayer.NpcView npcView = view.Entities.Npcs.First(n => n.Place.id == subId);
+                view.Entities.ShowSay(subId, npcView.Place.name, text, rows);
+                return true;
+            }
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;
             (int type, uint id, string name, int x, int y) place = M1Places.FirstOrDefault(p => p.type == MapPlace.Npc && p.id == id);
             if (place.id == 0) throw new ArgumentException("M1 không có NPC " + id);

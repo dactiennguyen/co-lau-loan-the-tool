@@ -6,7 +6,8 @@ namespace Games.Core.Net
     /// </summary>
     public static class Opcodes
     {
-        public const int ProtocolVersion = 1;
+        /// <summary>2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md).</summary>
+        public const int ProtocolVersion = 2;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -33,6 +34,8 @@ namespace Games.Core.Net
             public const int Sell = 20;
             public const int LearnSkill = 21;
             public const int BattleSkill = 22;
+            /// <summary>Bấm một nút của hộp thoại NPC (như c2s/57): <c>u32 mã NPC, u8 mã dòng</c>.</summary>
+            public const int NpcChoose = 23;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;
@@ -108,6 +111,8 @@ namespace Games.Core.Net
             public const int BattleItem = 23;
             public const int Skills = 24;
             public const int BattleCast = 25;
+            /// <summary>Trả lời NpcChoose không mở menu con, không báo gì (nút OK, nút cũ): rỗng. Tắt hộp chờ.</summary>
+            public const int NpcClose = 26;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

@@ -76,7 +76,7 @@ namespace Games.Tests
                 var q = new Queue<Frame>();
                 Frame hello = await ReadFrame(s, d, q);
                 Assert.AreEqual(Opcodes.C2S.Hello, hello.Opcode);
-                CollectionAssert.AreEqual(new byte[] { 0, 1 }, hello.Payload);
+                CollectionAssert.AreEqual(new byte[] { 0, Opcodes.ProtocolVersion }, hello.Payload);
                 await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
 
                 Frame ping = await ReadFrame(s, d, q);
@@ -97,7 +97,7 @@ namespace Games.Tests
                 Run(conn.ConnectAsync(server.Uri, Wait));
                 Assert.AreEqual(ConnectionState.Connected, conn.State);
                 Assert.AreEqual("Thử", conn.ServerName);
-                Assert.AreEqual(1, conn.ServerVersion);
+                Assert.AreEqual(Opcodes.ProtocolVersion, conn.ServerVersion);
 
                 uint nonce = conn.Ping();
                 Frame pongFrame = Run(conn.WaitForAsync(Opcodes.S2C.Pong, Wait));
