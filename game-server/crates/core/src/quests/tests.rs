@@ -183,7 +183,10 @@ fn the_original_main_chain_runs_from_1_to_62() {
             .map(|s| s.quest_id)
             .collect();
         assert_eq!(done, (1..=62).collect::<Vec<_>>(), "nữ: {female}");
-        assert_eq!(duels_53, 3, "nhiệm vụ 53: thắng Lính Tân Trạch 3 lần (count = 3)");
+        assert_eq!(
+            duels_53, 3,
+            "nhiệm vụ 53: thắng Lính Tân Trạch 3 lần (count = 3)"
+        );
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
         assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");

@@ -146,7 +146,9 @@ impl Step {
 
     pub fn need(&self) -> u32 {
         match self {
-            Step::Give { count, .. } | Step::Kill { count, .. } | Step::Duel { count, .. } => *count,
+            Step::Give { count, .. } | Step::Kill { count, .. } | Step::Duel { count, .. } => {
+                *count
+            }
             Step::Damage { amount, .. } => *amount,
             _ => 1,
         }
@@ -295,7 +297,9 @@ pub(crate) fn check_quests(cat: &Catalog, out: &mut Vec<String>) {
                         out.push(format!("{at}: amount phải lớn hơn 0"));
                     }
                 }
-                Step::Duel { npc, mob, count, .. } => {
+                Step::Duel {
+                    npc, mob, count, ..
+                } => {
                     if *count == 0 {
                         out.push(format!("{at}: count phải lớn hơn 0"));
                     }

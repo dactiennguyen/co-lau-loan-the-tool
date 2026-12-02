@@ -1381,6 +1381,7 @@ async fn a_duel_step_fights_the_npcs_own_mob() {
             Step::Duel {
                 npc: 3,
                 mob: 1,
+                count: 1,
                 text: "Tỷ thí với Người Đốn Củi".into(),
                 say: Some("Khá lắm!".into()),
             },
