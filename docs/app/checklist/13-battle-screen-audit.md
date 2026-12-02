@@ -24,8 +24,8 @@ Cột "Ai đọc":
 | 4 | Panel bảng VS trượt vào | bước 8, 7, rồi kẹp 5: dừng ở x 364 / 404 | bước 8, 7, 6: dừng ở x 365 / 403 | Codex: `sqdm.java:103–104`, 0xa60138, 0xa60f60, 0xa62ab0, 0xa63628 | chờ REA |
 | 5 | Mở ô chat trong trận | ô nhập không được chọn sẵn | `Stage.setKeyboardFocus(ô chat)` | Codex: 0x29bf858 | chờ REA |
 | 6 | Kéo giãn viên rơi khi đúng nửa | `Math.Round` (làm tròn về số chẵn) | Java `Math.round` (nửa làm tròn lên), 0x97c258 | Codex: `sqck.c` 0x97c168…0x97c348 | chờ REA (lệch 0,06 điểm ảnh) |
-| 7 | Khung đứng đầu của nhân vật | luôn khung 0 | `nextInt(18)` | Codex + Claude | sửa trong nhánh `fix-lunge2` |
-| 8 | Rung máy khi đòn mạnh | một lần `Handheld.Vibrate()` | 4 nhịp (120, 255), (60, 179), (60, 115), (60, 64) | Codex + Claude | sửa trong nhánh `fix-lunge2` |
+| 7 | Khung đứng đầu của nhân vật | luôn khung 0 | `nextInt(18)` | Codex + Claude | **đã sửa** (da1d950d) |
+| 8 | Rung máy khi đòn mạnh | một lần `Handheld.Vibrate()` | 4 nhịp (120, 255), (60, 179), (60, 115), (60, 64) | Codex + Claude | **đã sửa** (da1d950d) |
 
 ## Chưa rõ (❓)
 
