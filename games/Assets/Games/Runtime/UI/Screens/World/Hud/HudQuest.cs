@@ -65,6 +65,16 @@ namespace Games.UI.Screens
             if (_state != null) Show(_state);
         }
 
+        /// <summary>Bảng đang thu thì mở ra (<c>sqef.a(true)</c> của hướng dẫn tân thủ).</summary>
+        internal void Expand()
+        {
+            if (_open) return;
+            _open = true;
+            Place(false);
+        }
+
+        internal RectTransform Backing => (RectTransform)_body.Find("Backing");
+
         void Toggle()
         {
             _open = !_open;

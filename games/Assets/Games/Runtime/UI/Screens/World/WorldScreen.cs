@@ -444,6 +444,7 @@ namespace Games.UI.Screens
         void Present()
         {
             ApplyCharacter();
+            _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || _transition != null);
             if (_view == null) return;
             if (_free) _view.Layout();
             else _view.Follow();

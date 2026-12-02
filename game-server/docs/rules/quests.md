@@ -29,6 +29,7 @@ Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2�
 
 Nhiệm vụ đầu tiên của nhân vật mới trong game 1.2.0, đi kèm lớp hướng dẫn của client. "Trở Về Thanh Khê" chỉ mở khi
 xong nhiệm vụ này.
+Lớp hướng dẫn (lời chào, ba màn giới thiệu, bàn tay chỉ) chạy hoàn toàn trên client: [docs/app/newbie-guide.md](../../../docs/app/newbie-guide.md).
 
 | Bước | Chữ trên khung nhiệm vụ | Xong khi (client gửi OpenPanel) |
 |---|---|---|
