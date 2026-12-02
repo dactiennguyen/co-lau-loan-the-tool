@@ -285,3 +285,40 @@ async fn bag_cloth_and_resets_are_refused_in_battle() {
     assert_eq!((c.bag_extra, c.alloc), (0, [1, 0, 0, 0]));
     assert_eq!(store.bag(c.id).await.unwrap().len(), 3, "không mất món nào");
 }
+
+#[tokio::test]
+async fn a_worn_pet_is_saved_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 1_000_000;
+    let (user, name) = (format!("pet_{tag}"), format!("Thú Cưng {tag}"));
+    let store: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let addr = start(
+        store.clone(),
+        world((1, MERCHANT.1, MERCHANT.2)),
+        fixed_day,
+        |s| s,
+    )
+    .await;
+    let (mut r, mut w) = new_player(addr, &user, &name).await;
+    edit(&store, &user, |p| p.bag = vec![item(0, 424, 1)]).await;
+
+    exchange(&mut r, &mut w, c2s::EQUIP, &[0]).await;
+    let worn = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = worn.clone();
+    edit(&store, &user, move |p| {
+        *seen.lock().unwrap() = p.equipment.iter().map(|e| (e.slot, e.item_id)).collect()
+    })
+    .await;
+    assert_eq!(
+        *worn.lock().unwrap(),
+        vec![(6, 424)],
+        "Chồn nhỏ nằm ở ô 6 trong database"
+    );
+}

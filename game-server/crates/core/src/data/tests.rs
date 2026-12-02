@@ -403,7 +403,6 @@ fn items_are_the_original_games() {
             3 => Some(EquipSlot::Ring),
             8 => Some(EquipSlot::Shoes),
             9 => Some(EquipSlot::Necklace),
-            // Thú cưng có hình (`com.mh.z.sqq.a(int)` chỉ nhận 9300…9399); Linh Điểu… graphic −1 chưa mặc được.
             5 if (9300..=9399).contains(&g["graphic"].as_i64().unwrap()) => Some(EquipSlot::Pet),
             _ => None,
         };
