@@ -717,6 +717,214 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
 }
 
 #[tokio::test]
+async fn items_can_be_added_to_and_removed_from_a_bag() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let id = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let app = app_with(shared_with(store.clone()), None);
+    let path = format!("/api/v1/admin/players/{id}/items");
+    let stack = cat
+        .items
+        .iter()
+        .find(|i| i.equip.is_none() && i.stack >= 10)
+        .expect("món xếp chồng");
+    let gear = cat
+        .items
+        .iter()
+        .find(|i| i.equip.is_some() && i.stack <= 1)
+        .expect("trang bị");
+    let rollable = game_core::gear::rollable(&cat, gear.id);
+    let bag_before = store.player(id).await.unwrap().unwrap().1.bag;
+
+    // Món xếp chồng: một ô, khoá mặc định.
+    let r = post(&app, &path, json!({ "item": stack.id, "qty": 5 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    let got = p
+        .bag
+        .iter()
+        .find(|b| b.item_id == stack.id && b.locked)
+        .unwrap();
+    assert_eq!(got.qty, 5);
+    assert_eq!(r.json()["slots"][0]["slot"], got.slot);
+
+    // Trang bị: mỗi cái một ô (bốc chỉ số được thì mã bốc riêng), đúng cường hoá, hệ, phẩm chất.
+    let r = post(
+        &app,
+        &path,
+        json!({ "item": gear.id, "qty": 2, "locked": false, "plus": 7, "element": 4, "quality": 3 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["slots"].as_array().unwrap().len(), 2);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    let made: Vec<_> = p
+        .bag
+        .iter()
+        .filter(|b| b.item_id == gear.id && b.plus == 7)
+        .collect();
+    assert_eq!(made.len(), 2);
+    assert!(made
+        .iter()
+        .all(|b| (b.plus, b.element, b.quality) == (7, 4, 3)));
+    if rollable {
+        assert!(made.iter().all(|b| b.roll != 0));
+        assert_ne!(made[0].roll, made[1].roll);
+    }
+
+    // Kiểm request.
+    for (body, err) in [
+        (
+            json!({ "item": 999_999, "qty": 1 }),
+            "Không có vật phẩm 999999",
+        ),
+        (json!({ "item": stack.id, "qty": 0 }), "Số lượng cần 1–999"),
+        (
+            json!({ "item": stack.id, "qty": 1, "plus": 1 }),
+            "không phải trang bị",
+        ),
+        (
+            json!({ "item": gear.id, "qty": 1, "plus": 17 }),
+            "Cường hoá cần 0–16",
+        ),
+        (json!({ "item": gear.id, "qty": 1, "element": 3 }), "Hệ cần"),
+        (
+            json!({ "item": gear.id, "qty": 1, "quality": 4 }),
+            "Phẩm chất cần",
+        ),
+    ] {
+        let r = post(&app, &path, body).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+        assert!(r.error().contains(err), "{} / {err}", r.error());
+    }
+    // Túi không đủ ô: không thêm gì.
+    let r = post(&app, &path, json!({ "item": gear.id, "qty": 999 })).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    assert!(
+        r.error().starts_with("Túi không đủ ô trống"),
+        "{}",
+        r.error()
+    );
+    assert_eq!(
+        store.player(id).await.unwrap().unwrap().1.bag.len(),
+        bag_before.len() + 3
+    );
+    assert_eq!(
+        post(
+            &app,
+            "/api/v1/admin/players/999/items",
+            json!({ "item": stack.id, "qty": 1 })
+        )
+        .await
+        .status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Bớt 2 rồi bỏ cả ô.
+    let remove = format!("{path}/remove");
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "bag", "slot": got.slot, "item": stack.id, "qty": 2 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        (r.json()["removed"]["qty"].clone(), r.json()["left"].clone()),
+        (json!(2), json!(3))
+    );
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "bag", "slot": got.slot, "item": stack.id, "qty": 9 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "bag", "slot": got.slot, "item": gear.id }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "bag", "slot": got.slot, "item": stack.id }),
+    )
+    .await;
+    assert_eq!(r.json()["left"], 0, "{}", r.text);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert!(p.bag.iter().all(|b| b.slot != got.slot));
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "bag", "slot": got.slot, "item": stack.id }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.text);
+
+    // Bỏ món đang mặc.
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let b = *p
+                    .bag
+                    .iter()
+                    .find(|b| b.item_id == gear.id && b.plus == 7)
+                    .unwrap();
+                p.bag.retain(|x| x.slot != b.slot);
+                p.equipment.push(game_core::model::Equipped::worn(0, &b));
+            }),
+        )
+        .await
+        .unwrap();
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "worn", "slot": 0, "item": gear.id, "qty": 2 }),
+    )
+    .await;
+    assert_eq!(r.error(), "Đồ đang mặc chỉ bỏ được cả món");
+    let r = post(
+        &app,
+        &remove,
+        json!({ "place": "worn", "slot": 0, "item": gear.id }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["removed"]["plus"], 7);
+    assert!(store
+        .player(id)
+        .await
+        .unwrap()
+        .unwrap()
+        .1
+        .equipment
+        .is_empty());
+
+    // Lịch sử thao tác có cả lần bị từ chối.
+    let rows = get(&app, "/api/v1/admin/logs?action=player.items.&limit=200")
+        .await
+        .json()["items"]
+        .clone();
+    let rows = rows.as_array().unwrap();
+    assert!(rows
+        .iter()
+        .any(|e| e["action"] == "player.items.add" && e["ok"] == true));
+    assert!(rows
+        .iter()
+        .any(|e| e["action"] == "player.items.remove" && e["ok"] == false));
+    assert!(rows
+        .iter()
+        .any(|e| e["target"] == format!("character:{id}")));
+    assert!(rows
+        .iter()
+        .any(|e| e["target"] == "character:999" && e["ok"] == false));
+}
+
+#[tokio::test]
 async fn items_market_bosses_events_and_sim() {
     let app = app();
     let cat = Catalog::sample();
@@ -959,7 +1167,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 58, "{ops:#?}");
+    assert_eq!(ops.len(), 60, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

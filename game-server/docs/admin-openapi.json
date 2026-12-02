@@ -4275,6 +4275,210 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Người chơi"
+        ],
+        "summary": "Thêm đồ thẳng vào túi (khi offline, hay `kick: true` để đẩy ra rồi thêm).",
+        "operationId": "give",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã nhân vật",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Given"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang online mà không có kick, hay túi không đủ ô",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/players/{id}/items/remove": {
+      "post": {
+        "tags": [
+          "Người chơi"
+        ],
+        "summary": "Xoá một món (hay bớt số lượng) trong túi, hay bỏ món đang mặc (khi offline, hay `kick: true`).",
+        "operationId": "remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã nhân vật",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Removed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật, hay ô trống",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang online mà không có kick, hay ô đã đổi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/players/{id}/kick": {
@@ -5652,6 +5856,67 @@
               "toml": {
                 "type": "string",
                 "description": "TOML của các mục đang khác `world.toml`, kèm chú thích mục nào thay mục nào."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Given": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "slots",
+              "free",
+              "kicked"
+            ],
+            "properties": {
+              "free": {
+                "type": "integer",
+                "description": "Ô trống còn lại.",
+                "minimum": 0
+              },
+              "kicked": {
+                "type": "boolean"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ItemOut"
+                },
+                "description": "Các ô túi đã đổi, sau khi thêm."
               }
             }
           },
@@ -7194,6 +7459,65 @@
                 "items": {
                   "$ref": "#/components/schemas/RankTabOut"
                 }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Removed": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "removed",
+              "left",
+              "kicked"
+            ],
+            "properties": {
+              "kicked": {
+                "type": "boolean"
+              },
+              "left": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Số còn lại trong ô (0 là ô trống).",
+                "minimum": 0
+              },
+              "removed": {
+                "$ref": "#/components/schemas/ItemOut",
+                "description": "Món đã bỏ (số lượng là phần đã bỏ)."
               }
             }
           },
@@ -10039,6 +10363,78 @@
           }
         }
       },
+      "GiveReq": {
+        "type": "object",
+        "required": [
+          "item",
+          "qty"
+        ],
+        "properties": {
+          "element": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 không hệ, 1 Hỏa, 2 Lôi, 4 Thủy; chỉ trang bị.",
+            "minimum": 0
+          },
+          "item": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã vật phẩm (`GET /items`).",
+            "minimum": 0
+          },
+          "kick": {
+            "type": "boolean",
+            "description": "Đang online thì đẩy ra rồi thêm (không có thì 409)."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Khoá (không bán, không giao dịch được); mặc định có."
+          },
+          "plus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cường hoá 0–16, chỉ trang bị.",
+            "minimum": 0
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1–999; nhiều hơn một chồng thì sang ô khác.",
+            "minimum": 0
+          },
+          "quality": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi; chỉ trang bị.",
+            "minimum": 0
+          }
+        }
+      },
+      "Given": {
+        "type": "object",
+        "required": [
+          "slots",
+          "free",
+          "kicked"
+        ],
+        "properties": {
+          "free": {
+            "type": "integer",
+            "description": "Ô trống còn lại.",
+            "minimum": 0
+          },
+          "kicked": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "description": "Các ô túi đã đổi, sau khi thêm."
+          }
+        }
+      },
       "GroupStats": {
         "type": "object",
         "required": [
@@ -11225,6 +11621,14 @@
           }
         }
       },
+      "Place": {
+        "type": "string",
+        "description": "Chỗ của món cần xoá.",
+        "enum": [
+          "bag",
+          "worn"
+        ]
+      },
       "PlayerOut": {
         "type": "object",
         "required": [
@@ -11711,6 +12115,65 @@
             "format": "int64",
             "description": "Dòng đã ghi từ lúc server chạy.",
             "minimum": 0
+          }
+        }
+      },
+      "RemoveReq": {
+        "type": "object",
+        "required": [
+          "place",
+          "slot",
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã vật phẩm đang thấy ở ô đó: khác thì 409 (túi đã đổi từ lúc xem).",
+            "minimum": 0
+          },
+          "kick": {
+            "type": "boolean"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "qty": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số lượng bỏ đi (ô túi); không có là cả ô. Đồ đang mặc luôn bỏ cả món.",
+            "minimum": 0
+          },
+          "slot": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Removed": {
+        "type": "object",
+        "required": [
+          "removed",
+          "left",
+          "kicked"
+        ],
+        "properties": {
+          "kicked": {
+            "type": "boolean"
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số còn lại trong ô (0 là ô trống).",
+            "minimum": 0
+          },
+          "removed": {
+            "$ref": "#/components/schemas/ItemOut",
+            "description": "Món đã bỏ (số lượng là phần đã bỏ)."
           }
         }
       },

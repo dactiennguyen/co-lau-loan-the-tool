@@ -6,6 +6,7 @@ mod accounts;
 mod actions;
 pub mod api;
 mod auth;
+mod bag;
 mod config;
 mod drops;
 mod error;
@@ -253,6 +254,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::maps))
         .routes(routes!(view::players))
         .routes(routes!(view::player, actions::edit))
+        .routes(routes!(bag::give))
+        .routes(routes!(bag::remove))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))

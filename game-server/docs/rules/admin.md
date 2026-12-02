@@ -109,8 +109,16 @@ Lỗi: cùng các trường, `success: false`, `error` thay cho `data` (`"error"
 Kết nối giữ vị trí và HP chưa lưu (`Conn.pos`, `leave_game`), và client không biết khi database đổi sau lưng nó. Quy tắc:
 
 - **Thư** (tặng đồ, tiền): luôn được, kể cả khi online. Gửi bằng `send_mail` với khoá chống trùng `admin:<dedupKey>` (mỗi nhân vật một khoá, nên gửi lại cùng `dedupKey` không thành hai thư), rồi đẩy MailNew, MailUnread cho người online (`handlers::mail::push`, như thư Chợ trời, quà boss). Đây là cách mặc định để tặng đồ.
-- **Sửa thẳng** nhân vật (cấp, vị trí, tiền, tiến độ nhiệm vụ): chỉ khi **offline**. Online thì 409 `Người chơi đang online`, trừ khi request có `"kick": true`. Khi đó server đẩy người đó ra (Kicked `Bị quản trị viên đẩy ra khỏi game`), chờ kết nối rời game xong (`leave_game` đã lưu, tối đa 15 giây), rồi giữ chỗ của nhân vật trong `presence` (`claim`) suốt lúc chạy `update_player`. Người chơi vào game đúng lúc đó phải chờ sửa xong.
+- **Sửa thẳng** nhân vật (cấp, vị trí, tiền, tiến độ nhiệm vụ, [thêm, xoá đồ](#túi-đồ)): chỉ khi **offline**. Online thì 409 `Người chơi đang online`, trừ khi request có `"kick": true`. Khi đó server đẩy người đó ra (Kicked `Bị quản trị viên đẩy ra khỏi game`), chờ kết nối rời game xong (`leave_game` đã lưu, tối đa 15 giây), rồi giữ chỗ của nhân vật trong `presence` (`claim`) suốt lúc chạy `update_player`. Người chơi vào game đúng lúc đó phải chờ sửa xong.
 - **Đẩy ra** và **khoá**: khoá thì cũng đẩy ra nếu đang online, với câu báo khoá.
+
+## Túi đồ
+
+Thêm đồ thẳng vào túi và xoá đồ trong túi hay đang mặc (`crates/admin/src/bag.rs`). Đây là sửa thẳng nên theo luật [sửa người đang online](#sửa-người-đang-online) (online thì cần `kick`). Muốn tặng mà không đẩy người chơi ra thì vẫn dùng thư.
+
+- **Thêm** cả hay không gì (`items::give`): dồn vào chồng cùng loại, cùng cờ khoá, cường hoá, hệ, phẩm chất trước, rồi ô trống nhỏ nhất; nhiều hơn một chồng thì sang ô khác. Túi không đủ ô thì 409 `Túi không đủ ô trống (còn N ô)` và không thêm gì. Độ bền đầy. Trang bị bốc chỉ số được thì mỗi cái một mã bốc riêng (như đồ rơi), phẩm chất theo request. Cường hoá, hệ, phẩm chất chỉ cho trang bị; không kiểm giới tính hay cấp của nhân vật (mặc được hay không là việc của game).
+- **Xoá** theo ô: request kèm mã vật phẩm đang thấy ở ô đó, khác thì 409 (túi đã đổi từ lúc xem). Ô túi bớt được một phần; đồ đang mặc bỏ cả món, rồi HP giữ trong HP tối đa mới (`stats::clamp`).
+- Mỗi lệnh ghi lịch sử thao tác (`player.items.add`, `player.items.remove`) và lịch sử đồ nguồn `admin` (dòng + khi thêm, - khi xoá).
 
 ## Khoá tài khoản
 
@@ -134,7 +142,7 @@ Bảng `admin_audit` (migration 0018):
 | `id` | BIGSERIAL |
 | `at` | ms Unix |
 | `actor` | tên đăng nhập của admin (cả khi gọi bằng Basic); lần đăng nhập sai ghi tên đã gõ (cắt 40 ký tự); `system` cho việc server tự làm (`admin.bootstrap`). Dòng cũ trước 01/12 có `token`, `session:<8 ký tự>` |
-| `action` | `admin.login`, `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore` |
+| `action` | `admin.login`, `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore` |
 | `target` | `admin:phong`, `character:123`, `characters:5`, `all`, `account:abc`, `listing:9`, `spawn:6`, `config:shops`, `event:2` |
 | `request` | thân request (JSONB); không bao giờ có mật khẩu |
 | `result` | kết quả, hay `{status, error}` khi bị từ chối |
@@ -230,7 +238,7 @@ Server ghi mỗi trận và mỗi lần người chơi được, mất đồ hay
 - **Giữ** `GAME_LOG_DAYS` ngày (mặc định 60, tối thiểu 1); task dọn mỗi ngày (lúc khởi động cũng dọn một lần). Chỉ mục `(character_id, at DESC)` và `(at)`.
 - **Trận** (`battle_log`): lúc kết thúc, nhân vật, quái, spawn, bản đồ, cấp người chơi lúc vào trận, cấp quái, kết quả (1 thắng, 2 thua, 3 bỏ chạy; mất kết nối giữa trận ghi là bỏ chạy), số lượt của quái, thời gian, EXP (thua: số âm là EXP mất), Xu thưởng, các món thả ra đất `[{item, qty, quality}]`, `rolled` (có bốc đồ rơi: không với boss, chênh cấp quá xa), % tỉ lệ rơi và % Xu khóa của sự kiện lúc đó.
 - **Đồ** (`item_log`): mỗi dòng một món được (+) hay mất (-), tiền là món 40 Xu, 41 Xu khóa, 42 Lượng; `balance_after` là tổng món đó sau thao tác (tiền là số dư). So đồ đang có trước và sau (`core::history`): túi và đồ đang mặc tính chung (mặc, tháo không ra dòng); cùng món mà khác cấp cường hoá, phẩm chất hay mã bốc là hai dòng (nâng +4 lên +5 ra một dòng mất +4, một dòng được +5).
-- **Nguồn** theo gói đang xử lý (`history::source`): `battle`, `pickup`, `shop`, `sell`, `smith`, `exchange` (Đổi Lượng), `craft`, `open`, `use`, `repair`, `discard`, `mail`, `mail_send`, `market`, `quest` (nói chuyện NPC, đi qua cổng), `daily`, `welfare`, `giftcode`, `skill`, `equip`, `zone`, `login`, `admin` (quản trị viên sửa qua `PATCH /players/{id}`), `other`.
+- **Nguồn** theo gói đang xử lý (`history::source`): `battle`, `pickup`, `shop`, `sell`, `smith`, `exchange` (Đổi Lượng), `craft`, `open`, `use`, `repair`, `discard`, `mail`, `mail_send`, `market`, `quest` (nói chuyện NPC, đi qua cổng), `daily`, `welfare`, `giftcode`, `skill`, `equip`, `zone`, `login`, `admin` (quản trị viên sửa qua `PATCH /players/{id}`, thêm hay xoá đồ), `other`.
 - Mọi thay đổi qua `act` (mọi việc trong game) được so trong transaction. Chợ trời, nhận thư, gửi thư đổi túi ngay trong database rồi mới gọi `act`: mỗi kết nối nhớ đồ sau lần `act` gần nhất, lần sau thấy khác thì ghi phần khác với nguồn của gói đang xử lý. Quà vào hòm thư chưa nhận thì chưa ghi; nhận thì ghi `mail`.
 
 | | Request | Luật, lỗi | `data` |
@@ -287,6 +295,8 @@ Mọi đường dẫn dưới `/api/v1/admin`; bảng dưới chỉ ghi phần `
 |---|---|---|---|
 | `POST /players/{id}/kick` | `{}` | 409 `Người chơi không online`; 409 khi chưa rời game kịp | `{kicked: true}` |
 | `PATCH /players/{id}` | `{level?, map?, x?, y?, quest?: {id, step, progress}, xu?, xuKhoa?, luong?, kick?}` | cần ít nhất một trường; cấp 1–cấp tối đa của bảng EXP; đổi bản đồ thì cần cả x, y trong bản đồ; toạ độ được thả xuống chỗ đứng được (`land`); nhiệm vụ có thật, bước 0–số bước, tiến độ ≤ số cần của bước. Tăng cấp cộng điểm tiềm năng và điểm kỹ năng như lên cấp thường, EXP về 0, hồi đầy HP; hạ cấp không trả lại điểm đã cộng. Online: xem trên | `{before, after, kicked}` (cấp, EXP, vị trí, tiền, nhiệm vụ đã sửa) |
+| `POST /players/{id}/items` | `{item, qty, locked (mặc định true), plus, element, quality, kick?}` | món có thật; số lượng 1–999; `plus` 0–16, `element` 0, 1 Hỏa, 2 Lôi, 4 Thủy, `quality` 0–3, ba trường này chỉ cho trang bị; 409 khi túi không đủ ô. Xem [Túi đồ](#túi-đồ) | `{slots: [món như trong túi], free, kicked}` (`slots` là các ô đã đổi, `free` là ô trống còn lại) |
+| `POST /players/{id}/items/remove` | `{place: "bag" hay "worn", slot, item, qty?, kick?}` | `slot` của túi tính từ 0; 404 khi ô trống; 409 khi mã ở ô khác `item`; `qty` 1–số đang có (không có là cả ô), đồ đang mặc chỉ bỏ cả món | `{removed, left, kicked}` (`removed` là phần đã bỏ, `left` số còn lại trong ô) |
 | `POST /accounts/{username}/lock` | `{untilMs: số hay null (vĩnh viễn), reason}` | `untilMs` sau bây giờ; lý do 1–200 ký tự; 404 khi không có tài khoản. Đang online thì đẩy ra với câu khoá | `{account, kicked}` |
 | `POST /accounts/{username}/unlock` | `{}` | 404 khi không có | `{unlocked: true}` |
 | `POST /mails` | `{to: [id] hay "all", title, body, xu, xuKhoa, luong, items: [{item, qty, locked (mặc định true)}], dedupKey}` | tiêu đề 1–100 ký tự, nội dung ≤ 1000 (`mail::TITLE_MAX`, `BODY_MAX`); ≤ 20 món (`ITEMS_MAX`); món có thật, số lượng 1–min(xếp chồng, 999); mỗi loại tiền ≤ 1.000.000.000; `dedupKey` 1–64 ký tự `A–Z a–z 0–9 - _ : .`; danh sách ≤ 200 người và mọi mã phải có thật; `"all"` là mọi nhân vật (đọc theo trang 100). Trang bị bốc chỉ số được thì mỗi người nhận một mã bốc riêng | `{recipients, sent, duplicate, online, dedupKey}` |

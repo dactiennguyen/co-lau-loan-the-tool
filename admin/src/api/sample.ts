@@ -813,6 +813,15 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (m && method === "PATCH") return { before: { level: 50 }, after: body, kicked: false };
   if (m) return detail(Number(m[1]));
   if (/^\/players\/\d+\/battles$/.test(p)) return page(battles, q);
+  if (method === "POST" && /^\/players\/\d+\/items$/.test(p)) {
+    const b = body as { item: number; qty: number };
+    return { slots: [{ ...detail(103).bag[0], itemId: b.item, qty: b.qty }], free: 30, kicked: false };
+  }
+  if (method === "POST" && /^\/players\/\d+\/items\/remove$/.test(p)) {
+    const b = body as { qty?: number };
+    const it = detail(103).bag[0];
+    return { removed: { ...it, qty: b.qty ?? it.qty }, left: 0, kicked: false };
+  }
   if (/^\/players\/\d+\/items$/.test(p)) {
     const src = q.get("source");
     const it = Number(q.get("item")) || 0;

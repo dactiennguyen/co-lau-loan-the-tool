@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AdminPlayerService, type PlayerListParams } from '@/services/adminPlayer.service'
-import type { EditReq } from '@/types'
+import type { EditReq, GiveReq, RemoveReq } from '@/types'
 
 export const PLAYERS_KEY = 'admin-players'
 
@@ -37,6 +37,22 @@ export function useEditPlayer() {
   const invalidate = useInvalidatePlayers()
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: EditReq }) => AdminPlayerService.edit(id, body),
+    onSettled: invalidate,
+  })
+}
+
+export function useGiveItem() {
+  const invalidate = useInvalidatePlayers()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: GiveReq }) => AdminPlayerService.giveItem(id, body),
+    onSettled: invalidate,
+  })
+}
+
+export function useRemoveItem() {
+  const invalidate = useInvalidatePlayers()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: RemoveReq }) => AdminPlayerService.removeItem(id, body),
     onSettled: invalidate,
   })
 }

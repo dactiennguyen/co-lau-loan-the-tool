@@ -447,6 +447,42 @@ export interface EditResult {
   kicked: boolean
 }
 
+/** `POST /players/{id}/items`: thêm đồ thẳng vào túi. */
+export interface GiveReq {
+  item: number
+  qty: number
+  locked: boolean
+  /** Ba trường dưới chỉ cho trang bị. */
+  plus?: number
+  element?: number
+  quality?: number
+  kick?: boolean
+}
+
+export interface GiveResult {
+  /** Các ô túi đã đổi, sau khi thêm. */
+  slots: Item[]
+  free: number
+  kicked: boolean
+}
+
+/** `POST /players/{id}/items/remove`: `bag` ô túi (từ 0), `worn` ô trang bị đang mặc. */
+export interface RemoveReq {
+  place: 'bag' | 'worn'
+  slot: number
+  /** Mã vật phẩm đang thấy ở ô: khác thì server trả 409. */
+  item: number
+  /** Không có là bỏ cả ô. */
+  qty?: number
+  kick?: boolean
+}
+
+export interface RemoveResult {
+  removed: Item
+  left: number
+  kicked: boolean
+}
+
 // ---- Cấu hình sửa lúc chạy (GET/PUT /config/{key}, docs/rules/admin.md#cấu-hình) ----
 
 export type ConfigKey =

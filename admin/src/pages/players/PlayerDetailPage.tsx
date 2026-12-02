@@ -19,7 +19,7 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, EditOutlined, LockOutlined, LogoutOutlined, UnlockOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, LockOutlined, LogoutOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
@@ -28,6 +28,7 @@ import { ElementTag, ItemLinesCell, ItemNameCell, OnlineTag } from '@/components
 import type { Item, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { EditPlayerModal } from './EditPlayerModal'
+import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
 import { FriendsTab, MailsTab } from './SocialTabs'
 import { BRAND } from '@/theme'
@@ -249,8 +250,8 @@ function StatsTab({ d }: { d: PlayerDetail }) {
   )
 }
 
-function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
-  return [
+function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void): TableColumnsType<Item> {
+  const cols: TableColumnsType<Item> = [
     { title: 'Ô', key: 'slot', width: 100, render: (_, it) => slot(it) },
     { title: 'Món', key: 'name', render: (_, it) => <ItemNameCell it={it} /> },
     { title: 'Hệ', key: 'el', width: 80, render: (_, it) => <ElementTag element={it.element} /> },
@@ -271,21 +272,43 @@ function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
     },
     { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <Tag>Khoá</Tag> : '') },
   ]
+  if (onRemove)
+    cols.push({
+      title: '',
+      key: 'remove',
+      width: 56,
+      align: 'center',
+      render: (_, it) => (
+        <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={`Xoá ${it.name}`} title="Xoá món này" onClick={() => onRemove(it)} />
+      ),
+    })
+  return cols
 }
 
 function BagTab({ d }: { d: PlayerDetail }) {
+  const [giveOpen, setGiveOpen] = useState(false)
+  const [removing, setRemoving] = useState<RemoveTarget | null>(null)
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Typography.Title level={5} style={{ margin: 0 }}>
-        Đang mặc
-      </Typography.Title>
+      <Row justify="space-between" align="middle" gutter={[8, 8]}>
+        <Col>
+          <Typography.Title level={5} style={{ margin: 0 }}>
+            Đang mặc
+          </Typography.Title>
+        </Col>
+        <Col>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setGiveOpen(true)}>
+            Thêm đồ
+          </Button>
+        </Col>
+      </Row>
       <Table
         rowKey={(it) => `e${it.slot}`}
         size="small"
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.equipment}
-        columns={itemColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`)}
+        columns={itemColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`, (item) => setRemoving({ place: 'worn', item }))}
         locale={{ emptyText: 'Không mặc gì' }}
       />
       <Typography.Title level={5} style={{ margin: 0 }}>
@@ -297,9 +320,11 @@ function BagTab({ d }: { d: PlayerDetail }) {
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.bag}
-        columns={itemColumns((it) => String(it.slot + 1))}
+        columns={itemColumns((it) => String(it.slot + 1), (item) => setRemoving({ place: 'bag', item }))}
         locale={{ emptyText: 'Túi trống' }}
       />
+      <GiveItemModal open={giveOpen} player={d} onClose={() => setGiveOpen(false)} />
+      <RemoveItemModal target={removing} player={d} onClose={() => setRemoving(null)} />
     </Space>
   )
 }

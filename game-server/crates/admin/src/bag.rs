@@ -1,0 +1,311 @@
+//! Thêm đồ thẳng vào túi, xoá đồ trong túi hay đang mặc (`docs/rules/admin.md#túi-đồ`).
+//! Sửa thẳng nhân vật nên theo luật [sửa người đang online](../../../docs/rules/admin.md#sửa-người-đang-online);
+//! mỗi lệnh ghi lịch sử thao tác và lịch sử đồ (nguồn `admin`).
+
+use axum::extract::State;
+use axum::Extension;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+use game_core::data::Catalog;
+use game_core::items::{self, Grant};
+use game_core::model::Player;
+
+use super::actions::{done, update_offline, QTY_MAX};
+use super::api::{ApiErrorBody, ApiResponse};
+use super::auth::Actor;
+use super::error::{ApiError, ApiResult, Body, PathArg};
+use super::view::{bag_out, worn_out, ItemOut};
+use super::Admin;
+
+/// Hệ hợp lệ của trang bị: 0 không hệ, 1 Hỏa, 2 Lôi, 4 Thủy.
+const ELEMENTS: [u8; 4] = [0, 1, 2, 4];
+/// Phẩm chất cao nhất (3 Sử Thi).
+const QUALITY_MAX: u8 = 3;
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GiveReq {
+    /// Mã vật phẩm (`GET /items`).
+    item: u32,
+    /// 1–999; nhiều hơn một chồng thì sang ô khác.
+    qty: u16,
+    /// Khoá (không bán, không giao dịch được); mặc định có.
+    #[serde(default = "yes")]
+    locked: bool,
+    /// Cường hoá 0–16, chỉ trang bị.
+    #[serde(default)]
+    plus: u8,
+    /// 0 không hệ, 1 Hỏa, 2 Lôi, 4 Thủy; chỉ trang bị.
+    #[serde(default)]
+    element: u8,
+    /// 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi; chỉ trang bị.
+    #[serde(default)]
+    quality: u8,
+    /// Đang online thì đẩy ra rồi thêm (không có thì 409).
+    #[serde(default)]
+    kick: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Given {
+    /// Các ô túi đã đổi, sau khi thêm.
+    slots: Vec<ItemOut>,
+    /// Ô trống còn lại.
+    free: usize,
+    kicked: bool,
+}
+
+/// Kiểm phần không cần đọc nhân vật; trả các món cần thêm (trang bị bốc chỉ số được: mỗi cái một mã bốc riêng).
+pub(crate) fn check_give(
+    cat: &Catalog,
+    r: &GiveReq,
+    rng: &mut game_core::rng::Rng,
+) -> Result<Vec<Grant>, ApiError> {
+    let Some(def) = cat.item(r.item) else {
+        return Err(ApiError::invalid(format!("Không có vật phẩm {}", r.item)));
+    };
+    if r.qty == 0 || r.qty > QTY_MAX {
+        return Err(ApiError::invalid(format!("Số lượng cần 1–{QTY_MAX}")));
+    }
+    let gear = def.equip.is_some();
+    if !gear && (r.plus > 0 || r.element > 0 || r.quality > 0) {
+        return Err(ApiError::invalid(format!(
+            "{} không phải trang bị: không có cường hoá, hệ, phẩm chất",
+            def.name
+        )));
+    }
+    if r.plus > game_core::smith::PLUS_MAX {
+        return Err(ApiError::invalid(format!(
+            "Cường hoá cần 0–{}",
+            game_core::smith::PLUS_MAX
+        )));
+    }
+    if !ELEMENTS.contains(&r.element) {
+        return Err(ApiError::invalid(
+            "Hệ cần 0 (không hệ), 1 Hỏa, 2 Lôi, 4 Thủy",
+        ));
+    }
+    if r.quality > QUALITY_MAX {
+        return Err(ApiError::invalid(
+            "Phẩm chất cần 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi",
+        ));
+    }
+    let one = Grant {
+        item_id: r.item,
+        qty: r.qty,
+        locked: r.locked,
+        plus: r.plus,
+        element: r.element,
+        quality: r.quality,
+        roll: 0,
+    };
+    if game_core::gear::rollable(cat, r.item) {
+        return Ok((0..r.qty)
+            .map(|_| Grant {
+                qty: 1,
+                roll: game_core::gear::new_roll(rng),
+                ..one
+            })
+            .collect());
+    }
+    Ok(vec![one])
+}
+
+/// Thêm cả hay không gì; túi không đủ ô thì 409.
+pub(crate) fn apply_give(
+    cat: &Catalog,
+    p: &mut Player,
+    grants: &[Grant],
+) -> Result<Vec<u8>, ApiError> {
+    let before = p.bag.clone();
+    if !items::give(cat, p, grants) {
+        let cap = items::capacity(&p.character);
+        return Err(ApiError::conflict(format!(
+            "Túi không đủ ô trống (còn {} ô)",
+            items::free_slots(&p.bag, cap)
+        )));
+    }
+    Ok(items::changed_slots(&before, &p.bag)
+        .into_iter()
+        .map(|(slot, _)| slot)
+        .collect())
+}
+
+/// Thêm đồ thẳng vào túi (khi offline, hay `kick: true` để đẩy ra rồi thêm).
+#[utoipa::path(post, path = "/players/{id}/items", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    request_body = GiveReq,
+    responses(
+        (status = 200, body = ApiResponse<Given>),
+        (status = 404, description = "Không có nhân vật", body = ApiErrorBody),
+        (status = 409, description = "Đang online mà không có kick, hay túi không đủ ô", body = ApiErrorBody),
+    ))]
+pub(crate) async fn give(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<i64>,
+    Body(req): Body<GiveReq>,
+) -> ApiResult<Given> {
+    let r = async {
+        let cat = a.shared.cat();
+        let mut rng = game_core::rng::Rng::new(super::actions::seed());
+        let grants = check_give(&cat, &req, &mut rng)?;
+        let ((slots, free), kicked) = update_offline(&a, id, req.kick, |p| {
+            let changed = apply_give(&cat, p, &grants)?;
+            let slots = p
+                .bag
+                .iter()
+                .filter(|b| changed.contains(&b.slot))
+                .map(|b| bag_out(&cat, b))
+                .collect::<Vec<_>>();
+            let free = items::free_slots(&p.bag, items::capacity(&p.character));
+            Ok((slots, free))
+        })
+        .await?;
+        Ok(Given {
+            slots,
+            free,
+            kicked,
+        })
+    }
+    .await;
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    done(
+        &a,
+        &actor,
+        "player.items.add",
+        Some(format!("character:{id}")),
+        request,
+        r,
+    )
+    .await
+}
+
+/// Chỗ của món cần xoá.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Place {
+    /// Ô túi (từ 0).
+    Bag,
+    /// Ô trang bị đang mặc.
+    Worn,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RemoveReq {
+    place: Place,
+    slot: u8,
+    /// Số lượng bỏ đi (ô túi); không có là cả ô. Đồ đang mặc luôn bỏ cả món.
+    #[serde(default)]
+    qty: Option<u16>,
+    /// Mã vật phẩm đang thấy ở ô đó: khác thì 409 (túi đã đổi từ lúc xem).
+    item: u32,
+    #[serde(default)]
+    kick: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct Removed {
+    /// Món đã bỏ (số lượng là phần đã bỏ).
+    removed: ItemOut,
+    /// Số còn lại trong ô (0 là ô trống).
+    left: u16,
+    kicked: bool,
+}
+
+pub(crate) fn apply_remove(
+    cat: &Catalog,
+    p: &mut Player,
+    r: &RemoveReq,
+) -> Result<(ItemOut, u16), ApiError> {
+    let gone = || ApiError::conflict("Ô này đã đổi từ lúc xem; tải lại rồi thử lại");
+    match r.place {
+        Place::Bag => {
+            let i = p
+                .bag
+                .iter()
+                .position(|b| b.slot == r.slot)
+                .ok_or_else(|| ApiError::not_found(format!("Ô túi {} trống", r.slot + 1)))?;
+            let b = p.bag[i];
+            if b.item_id != r.item {
+                return Err(gone());
+            }
+            let qty = r.qty.unwrap_or(b.qty);
+            if qty == 0 || qty > b.qty {
+                return Err(ApiError::invalid(format!(
+                    "Số lượng bỏ cần 1–{} (ô đang có {})",
+                    b.qty, b.qty
+                )));
+            }
+            let left = b.qty - qty;
+            if left == 0 {
+                p.bag.remove(i);
+            } else {
+                p.bag[i].qty = left;
+            }
+            Ok((bag_out(cat, &game_core::model::BagItem { qty, ..b }), left))
+        }
+        Place::Worn => {
+            let i = p
+                .equipment
+                .iter()
+                .position(|e| e.slot == r.slot)
+                .ok_or_else(|| ApiError::not_found(format!("Ô trang bị {} trống", r.slot)))?;
+            let e = p.equipment[i];
+            if e.item_id != r.item {
+                return Err(gone());
+            }
+            if r.qty.is_some_and(|q| q != 1) {
+                return Err(ApiError::invalid("Đồ đang mặc chỉ bỏ được cả món"));
+            }
+            p.equipment.remove(i);
+            // Bỏ đồ cộng HP tối đa thì HP không vượt mức mới.
+            game_core::stats::clamp(cat, p);
+            Ok((worn_out(cat, &e), 0))
+        }
+    }
+}
+
+/// Xoá một món (hay bớt số lượng) trong túi, hay bỏ món đang mặc (khi offline, hay `kick: true`).
+#[utoipa::path(post, path = "/players/{id}/items/remove", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    request_body = RemoveReq,
+    responses(
+        (status = 200, body = ApiResponse<Removed>),
+        (status = 404, description = "Không có nhân vật, hay ô trống", body = ApiErrorBody),
+        (status = 409, description = "Đang online mà không có kick, hay ô đã đổi", body = ApiErrorBody),
+    ))]
+pub(crate) async fn remove(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<i64>,
+    Body(req): Body<RemoveReq>,
+) -> ApiResult<Removed> {
+    let r = async {
+        let cat = a.shared.cat();
+        let ((removed, left), kicked) =
+            update_offline(&a, id, req.kick, |p| apply_remove(&cat, p, &req)).await?;
+        Ok(Removed {
+            removed,
+            left,
+            kicked,
+        })
+    }
+    .await;
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    done(
+        &a,
+        &actor,
+        "player.items.remove",
+        Some(format!("character:{id}")),
+        request,
+        r,
+    )
+    .await
+}

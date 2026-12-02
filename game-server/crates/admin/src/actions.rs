@@ -362,7 +362,7 @@ pub(crate) fn check_mail(
     })
 }
 
-fn seed() -> u64 {
+pub(crate) fn seed() -> u64 {
     let mut b = [0u8; 8];
     let _ = getrandom::fill(&mut b);
     u64::from_le_bytes(b)
@@ -729,52 +729,14 @@ pub(crate) async fn edit(
     let r = async {
         let cat = a.shared.cat();
         check_edit(&cat, &req)?;
-        exists(&a, id).await?;
-        let pr = a.shared.presence.clone();
-        let mut kicked = false;
-        if pr.is_online(id) {
-            if !req.kick {
-                return Err(ApiError::conflict("Người chơi đang online"));
-            }
-            match pr.kick(id, KICK_ADMIN).await {
-                Some(false) => {
-                    return Err(ApiError::conflict(
-                        "Đã đẩy ra nhưng kết nối chưa rời game kịp, thử lại sau",
-                    ))
-                }
-                Some(true) => kicked = true,
-                None => {}
-            }
-        }
-        // Giữ chỗ trong presence lúc sửa: người chơi vào game lúc này phải chờ sửa xong.
-        let Some(_hold) = pr.claim(id).await else {
-            return Err(ApiError::conflict(BUSY));
-        };
         let layouts = a.shared.layouts.clone();
         let quest = req.quest.map(|q| q.id);
-        let mut outcome: Option<Result<(Summary, Summary), ApiError>> = None;
-        let mut deltas = Vec::new();
-        a.shared
-            .store
-            .update_player(
-                id,
-                Box::new(|p| {
-                    let before = p.clone();
-                    let r = apply_edit(&cat, &layouts, p, &req);
-                    if r.is_err() {
-                        *p = before.clone();
-                    } else {
-                        use game_core::history::{diff, Holdings};
-                        deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
-                    }
-                    outcome = Some(r.map(|()| (summary(&before, quest), summary(p, quest))));
-                }),
-            )
-            .await?;
-        a.shared
-            .history
-            .items(id, "admin", (a.shared.clock)(), deltas);
-        let (before, after) = outcome.expect("đã chạy")?;
+        let ((before, after), kicked) = update_offline(&a, id, req.kick, |p| {
+            let before = summary(p, quest);
+            apply_edit(&cat, &layouts, p, &req)?;
+            Ok((before, summary(p, quest)))
+        })
+        .await?;
         Ok(Edited {
             before,
             after,
@@ -792,6 +754,65 @@ pub(crate) async fn edit(
         r,
     )
     .await
+}
+
+/// Sửa thẳng một nhân vật (docs/rules/admin.md#sửa-người-đang-online): đang online thì cần `kick` (đẩy ra, chờ
+/// rời game); giữ chỗ trong presence suốt lúc sửa. `f` lỗi thì nhân vật giữ nguyên. Đồ, tiền đổi ghi lịch sử nguồn
+/// `admin`. Trả kết quả của `f` và có phải đẩy ra không.
+pub(crate) async fn update_offline<T: Send>(
+    a: &Admin,
+    id: i64,
+    kick: bool,
+    f: impl FnOnce(&mut Player) -> Result<T, ApiError> + Send,
+) -> Result<(T, bool), ApiError> {
+    exists(a, id).await?;
+    let pr = a.shared.presence.clone();
+    let mut kicked = false;
+    if pr.is_online(id) {
+        if !kick {
+            return Err(ApiError::conflict("Người chơi đang online"));
+        }
+        match pr.kick(id, KICK_ADMIN).await {
+            Some(false) => {
+                return Err(ApiError::conflict(
+                    "Đã đẩy ra nhưng kết nối chưa rời game kịp, thử lại sau",
+                ))
+            }
+            Some(true) => kicked = true,
+            None => {}
+        }
+    }
+    // Người chơi vào game lúc này phải chờ sửa xong.
+    let Some(_hold) = pr.claim(id).await else {
+        return Err(ApiError::conflict(BUSY));
+    };
+    let mut outcome: Option<Result<T, ApiError>> = None;
+    let mut deltas = Vec::new();
+    a.shared
+        .store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let before = p.clone();
+                match f(p) {
+                    Ok(v) => {
+                        use game_core::history::{diff, Holdings};
+                        deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
+                        outcome = Some(Ok(v));
+                    }
+                    Err(e) => {
+                        *p = before;
+                        outcome = Some(Err(e));
+                    }
+                }
+            }),
+        )
+        .await?;
+    a.shared
+        .history
+        .items(id, "admin", (a.shared.clock)(), deltas);
+    let v = outcome.ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))??;
+    Ok((v, kicked))
 }
 
 #[derive(Serialize, ToSchema)]

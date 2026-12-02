@@ -1,6 +1,18 @@
 import http from '@/api/http'
 import { PAGE_SIZE } from '@/lib/constants'
-import type { EditReq, EditResult, LockResult, Page, PlayerDetail, PlayerRow, StuckRow } from '@/types'
+import type {
+  EditReq,
+  EditResult,
+  GiveReq,
+  GiveResult,
+  LockResult,
+  Page,
+  PlayerDetail,
+  PlayerRow,
+  RemoveReq,
+  RemoveResult,
+  StuckRow,
+} from '@/types'
 
 export interface PlayerListParams {
   q?: string
@@ -31,6 +43,14 @@ export const AdminPlayerService = {
   },
   async edit(id: number, body: EditReq): Promise<EditResult> {
     const { data } = await http.patch<EditResult>(`/players/${id}`, body)
+    return data
+  },
+  async giveItem(id: number, body: GiveReq): Promise<GiveResult> {
+    const { data } = await http.post<GiveResult>(`/players/${id}/items`, body)
+    return data
+  },
+  async removeItem(id: number, body: RemoveReq): Promise<RemoveResult> {
+    const { data } = await http.post<RemoveResult>(`/players/${id}/items/remove`, body)
     return data
   },
   async lock(username: string, untilMs: number | null, reason: string): Promise<LockResult> {
