@@ -157,6 +157,21 @@ Toạ độ đổi về đơn vị server (= bộ nhớ ÷ 1,5). Đây là một
     | Đại Địa Cự Hùng | 140 | 4966 | 1 | — | — | 2 / 0 / 0 |
     | Ngưu Ma Thống Lĩnh | 150 | 5491 | 1 | — | — | 2 / 0 / 0 |
   - Hết HB1: Hhhhhh đứng ở M21 Luyện Ngục 4, HP đầy 5210/5210 (sau trận thua cuối, như mọi lần đăng nhập sau thua), EXP 24526528. Không có thông báo vi phạm mới (chỉ có "lần 1" lúc đăng nhập). Số đo gom ở `captures/hb1-2026-12-02/mob-stats.json`. Tấn công / P.Thủ của 13 loại Luyện Ngục còn thiếu: cần nhân vật đeo Nhẫn Luyện Ngục còn độ bền. [Đo]
+  - **M3 Cổ Phong (tối 02/12, hoangbt, nhiệm vụ 60–62, trace `captures/hb1-2026-12-02/quest/`)**: đánh đủ 8 loại quái và boss, mỗi loại ít nhất một trận (`npm run quest -- --farm=… --fights=1`). Số đo gom bằng `game-server/tools/mobs-from-battles.ts captures/battles/2026-12-02` vào `data/mobs-bot.json` [Đo]:
+
+    | Quái | Cấp | Máu | Hệ | Sprite | Trận |
+    |---|---:|---:|---:|---:|---|
+    | Tiểu Mã Diện | 125 | 4630 | 1 | 100430 | 41 |
+    | Heo Tinh | 154 | 4377 | 4 | 100470 | 23 |
+    | Thỏ Tím | 167 | 4785 | 2 | 100500 | 21 (nhiệm vụ gọi "Lão Thỏ Tinh") |
+    | Tê Giác Tinh | 185 | 4842 | 4 | 100510 | 26 |
+    | Thủy Linh | 190 | 5169 | 2 | 100270 | 23 (nhiệm vụ 62) |
+    | Tê Giác Yêu Vương | 202 | 5097 | 4 | 100510 | 4, thua cả 4 |
+    | Hỏa Linh Chiến Binh | 205 | 6733 | 1 | 100650 | 1, thắng (5 lượt) |
+    | Độc Xà | 209 | 5485 | 2 | 100520 | 1, thua (vào trận còn 410 HP) |
+    | Vệ Xích (boss, `mob126100015`) | 150 | 200000 | 2 | 101050 | 1, thua sau 10 lượt (gây 31062) |
+
+    Nick mặc đồ hỏng (Nón Thần Long, Nhẫn Tử Thần hết độ bền, máu tối đa còn 3314) nên Tấn công tính từ đòn quái có thể lệch, P.Thủ ra âm: `world-from-data.py` ước P.Thủ theo cấp. Thua không bị cấm thêm, 0 EXP (đang cấm tới 08/12).
 
 **Cấp trên bản đồ thế giới và cấp cổng đòi.** Ở S1 (cấp 19), `s2c/11 "M99"` ghi M25 cấp 20 mà không khoá, và cổng Rìa Hồng Giang vẫn cho vào; M4 (cấp 20) thì khoá vì nhiệm vụ. Ở S2 (cấp 42), M10 (30) và M4 hết khoá, M8 (50) còn khoá. Lạc Cốc (40), Tam Khê (80), Nguyệt Đàm (100), Tân Trạch (110), Cổ Phong (130): cấp trong lời từ chối của cổng bằng đúng cấp trên bản đồ thế giới. Vì vậy bot TS và app Rust không đi qua map mà bản đồ thế giới ghi cấp cao hơn cấp nhân vật quá 1. Cổng cũng giữ cấp nó từng đòi, cả khi nhân vật cấp cao hơn đã đi qua: atlas dùng chung cho mọi tài khoản, mà S2 đã xoá mất cấp 40 của Lạc Cốc (đã ghi lại vào [data/maps.json](../../../data/maps.json)). Hộp Đổi map hiện "Cần cấp N" cho những map đó ([features](../../integration/rust/features.md)). [Đo S1, S2; giới hạn "quá 1" chỉ dựa vào M25]
 

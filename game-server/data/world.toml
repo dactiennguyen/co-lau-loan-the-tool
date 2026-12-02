@@ -3668,14 +3668,14 @@ hp = 5491
 attack = 797
 defense = 75
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 276
 name = "Vệ Xích"
 level = 150
-element = 0
-hp = 216775
-attack = 1857
+element = 2
+hp = 200000
+attack = 1868
 defense = 39
 boss = true
 
@@ -3720,44 +3720,44 @@ hp = 4842
 attack = 1302
 defense = 83
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 23 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 279
 name = "Thủy Linh"
 level = 190
-element = 0
-hp = 4631
-attack = 1109
+element = 2
+hp = 5169
+attack = 559
 defense = 84
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 280
 name = "Tê Giác Yêu Vương"
 level = 202
-element = 0
-hp = 4935
-attack = 1208
+element = 4
+hp = 5097
+attack = 1058
 defense = 87
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 281
 name = "Hỏa Linh Chiến Binh"
 level = 205
-element = 0
-hp = 5011
-attack = 1233
+element = 1
+hp = 6733
+attack = 669
 defense = 88
 
-# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project
 [[mob]]
 id = 282
 name = "Độc Xà"
 level = 209
-element = 0
-hp = 5113
-attack = 1266
+element = 2
+hp = 5485
+attack = 484
 defense = 89
 
 # Quái đứng trên bản đồ: ô sinh (cột, hàng) server gốc gửi trong s2c/43 0.0.7, theo thứ tự gói (MapEntities.json,

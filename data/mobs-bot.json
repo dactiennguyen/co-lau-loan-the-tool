@@ -41,6 +41,16 @@
    "defense": null,
    "defenseHits": 0
   },
+  "Hỏa Linh Chiến Binh": {
+   "battles": 1,
+   "level": 205,
+   "hp": 6733,
+   "element": 1,
+   "attack": 669,
+   "attackHits": 5,
+   "defense": -157,
+   "defenseHits": 1
+  },
   "Khỉ Đầu Đàn": {
    "battles": 5,
    "level": 137,
@@ -151,6 +161,16 @@
    "defense": 80,
    "defenseHits": 17
   },
+  "Thủy Linh": {
+   "battles": 23,
+   "level": 190,
+   "hp": 5169,
+   "element": 2,
+   "attack": 559,
+   "attackHits": 57,
+   "defense": -94,
+   "defenseHits": 20
+  },
   "Tiểu Mã Diện": {
    "battles": 41,
    "level": 125,
@@ -171,6 +191,16 @@
    "defense": -64,
    "defenseHits": 26
   },
+  "Tê Giác Yêu Vương": {
+   "battles": 1,
+   "level": 202,
+   "hp": 5097,
+   "element": 4,
+   "attack": 1058,
+   "attackHits": 2,
+   "defense": null,
+   "defenseHits": 0
+  },
   "Tướng Quân Lam Lĩnh": {
    "battles": 1,
    "level": 133,
@@ -180,6 +210,16 @@
    "attackHits": 2,
    "defense": 276,
    "defenseHits": 2
+  },
+  "Vệ Xích": {
+   "battles": 1,
+   "level": 150,
+   "hp": 200000,
+   "element": 2,
+   "attack": 1868,
+   "attackHits": 7,
+   "defense": -39,
+   "defenseHits": 4
   },
   "Ác Ma Nhất Cấp": {
    "battles": 2,
@@ -230,6 +270,16 @@
    "attackHits": 0,
    "defense": null,
    "defenseHits": 0
+  },
+  "Độc Xà": {
+   "battles": 1,
+   "level": 209,
+   "hp": 5485,
+   "element": 2,
+   "attack": 484,
+   "attackHits": 2,
+   "defense": -153,
+   "defenseHits": 1
   }
  }
 }

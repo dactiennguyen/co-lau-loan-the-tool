@@ -59,7 +59,7 @@ từ code đã đọc ở [map-entities](map-entities.md#quái-sqkf-sqkg) (đị
 |---|---|---:|---|
 | M1 | 0, 1, 2, 14 | 33 | |
 | M2 | 0, 1 | 31 | |
-| M3 | 0 | 43 | 02/12 tối, trace `captures/hb1-2026-12-02/quest/q59.jsonl`; 8 loại cấp 125–209, boss Vệ Xích 150 ô (137, 13). Đường đi chưa vẽ: còn thiếu khung hình của 6 loại chưa đánh |
+| M3 | 0 | 43 | 02/12 tối, trace `captures/hb1-2026-12-02/quest/q59.jsonl`; 8 loại cấp 125–209, boss Vệ Xích 150 ô (137, 13). Đủ sprite cả 8 loại và Vệ Xích (101050) sau các trận tối 02/12 |
 | M4 | 0, 1, 2, 3 | 31 | |
 | M5 | 0, 1 | 26 | 5 ô 2 không quái; HB1 02/12 |
 | M6 | 0 | 36 | HB1 02/12 |
@@ -96,8 +96,8 @@ Việc chỉ làm được bằng đăng nhập nick thật (bot TS, `scratchpad
 
 | Việc | Cần gì | Ghi chú |
 |---|---|---|
-| **M3 Cổ Phong**: chỉ số và sprite của 6 loại quái (Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190, Tê Giác Yêu Vương 202, Hỏa Linh Chiến Binh 205, Độc Xà 209) và boss Vệ Xích 150; lời chào NPC M3 | Đánh mỗi loại ít nhất một trận (sprite đến ở `s2c/22`), nói chuyện với 4 NPC | Tối 02/12 hoangbt làm tới nhiệm vụ 60 "Bóng Tối Cuối Cùng" (bước 1: Đến vùng đất Cổ Phong) và vào được M3: đã có lưới (`M3.bin`, 150 × 24 ô), 43 ô sinh, 4 NPC, cổng, ô boss (137, 13); Tiểu Mã Diện, Heo Tinh đã đánh (sprite 100430, 100470). M3 đã vào `world.toml`; quái chưa đánh có chỉ số ước theo cấp |
-| **Nhiệm vụ 53, 54, 56–58 và từ 61** | Nick đang ở các nhiệm vụ đó | Danh sách: [quest-list.md](quest-list.md). 53, 54: Tiheo1 đã làm qua mà không có nhật ký; 56–58: Tiheo1 đang làm (từ 55); từ 61: hoangbt làm tiếp sau 60 |
+| **M3 Cổ Phong**: lời chào 4 NPC; P.Thủ của 8 loại quái và Vệ Xích | Nói chuyện với 4 NPC; thêm trận bằng nick mặc đồ còn độ bền | Tối 02/12 hoangbt đánh đủ 8 loại và Vệ Xích (thua Độc Xà, Vệ Xích nhưng vẫn có máu, hệ, sprite). Tấn công đo từ đòn quái lúc nick mặc đồ hỏng (Nón Thần Long, Nhẫn Tử Thần) nên có thể lệch; P.Thủ ra âm nên đang ước theo cấp. Vệ Xích 200.000 máu, hệ 2 |
+| **Nhiệm vụ 51–58 thật** (server đang dùng bản đoán/bịa trong `FILL` của `tools/world-from-data.py`) và **62 trở đi** | Nick đang ở các nhiệm vụ đó | Danh sách: [quest-list.md](quest-list.md). 51, 52, 55 đoán; 53, 54, 56–58 bịa. Tiheo1 ở 55 (Cam Xà 16/20, bị thiết bị khác đá ra 20:47 02/12); hoangbt ở 62 bước Tê Giác Yêu Vương 0/20 (thua 4 trận, đồ hỏng) |
 | **Luyện Ngục 1–4**: Tấn công, P.Thủ của 13 loại quái | Nick đeo Nhẫn Luyện Ngục còn độ bền | Máu, hệ đã đo; Tấn công, P.Thủ trong `world.toml` đang ước theo cấp (`MEASURED_EXTRA` của `tools/world-from-data.py`). Đo xong thì thay số ở đó |
 | **Luật vào Luyện Ngục**: nhẫn mất bao nhiêu độ bền mỗi lần/mỗi trận, giờ mở, thua bị gì | Như trên, bắt gói lúc vào xoáy M15 và lúc đánh | Server chưa kiểm nhẫn, chưa có bản đồ thế giới nên chưa vào được M15 |
 | **M22, M23 (Luyện Ngục 5, 6)**: có quái không, cổng ra 21, 22 dẫn đi đâu | Vào lúc khác giờ (có thể quái theo giờ/sự kiện), đi qua cổng ra | Hai lần vào (22/11 05:03, 02/12 11:24) `s2c/43` rỗng. Đã nạp vào server (tối 02/12) không quái, không cổng |

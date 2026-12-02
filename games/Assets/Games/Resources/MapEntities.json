@@ -993,8 +993,8 @@
      "level": 11,
      "sprite": 100070,
      "kind": 1,
-     "col": 109,
-     "row": 19
+     "col": 71,
+     "row": 7
     }
    ],
    "vortices": []
@@ -1413,16 +1413,16 @@
      "level": 21,
      "sprite": 100660,
      "kind": 1,
-     "col": 53,
-     "row": 7
+     "col": 26,
+     "row": 14
     },
     {
      "name": "Hào Trưởng phía Bắc",
      "level": 21,
      "sprite": 100660,
      "kind": 1,
-     "col": 66,
-     "row": 5
+     "col": 14,
+     "row": 3
     }
    ],
    "vortices": []
@@ -1430,7 +1430,88 @@
   {
    "id": 3,
    "code": "M3",
-   "mobs": [],
+   "mobs": [
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "sprite": 100430,
+     "kind": 0,
+     "count": 5,
+     "element": 0,
+     "mapSprite": 100430,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "sprite": 100470,
+     "kind": 0,
+     "count": 6,
+     "element": 4,
+     "mapSprite": 100470,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "sprite": 100500,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100500,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "sprite": 100510,
+     "kind": 0,
+     "count": 6,
+     "element": 4,
+     "mapSprite": 100510,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "sprite": 100270,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100270,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "sprite": 100510,
+     "kind": 0,
+     "count": 5,
+     "element": 4,
+     "mapSprite": 100510,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "sprite": 100650,
+     "kind": 0,
+     "count": 5,
+     "element": 0,
+     "mapSprite": 100650,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "sprite": 100520,
+     "kind": 0,
+     "count": 6,
+     "element": 2,
+     "mapSprite": 100520,
+     "iq": 9
+    }
+   ],
    "spawns": [
     {
      "name": "Tiểu Mã Diện",
@@ -1438,7 +1519,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 5,
      "row": 12,
      "iq": 9
@@ -1449,7 +1530,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 5,
      "row": 6,
      "iq": 9
@@ -1460,7 +1541,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 13,
      "row": 4,
      "iq": 9
@@ -1471,7 +1552,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 14,
      "row": 20,
      "iq": 9
@@ -1482,7 +1563,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 22,
      "row": 14,
      "iq": 9
@@ -1493,7 +1574,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 22,
      "row": 6,
      "iq": 9
@@ -1504,7 +1585,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 23,
      "row": 18,
      "iq": 9
@@ -1515,7 +1596,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 29,
      "row": 12,
      "iq": 9
@@ -1526,7 +1607,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 30,
      "row": 20,
      "iq": 9
@@ -1537,7 +1618,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 30,
      "row": 4,
      "iq": 9
@@ -1548,7 +1629,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 35,
      "row": 20,
      "iq": 9
@@ -1559,7 +1640,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100500,
-     "sprite": -1,
+     "sprite": 100500,
      "col": 40,
      "row": 6,
      "iq": 9
@@ -1570,7 +1651,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100500,
-     "sprite": -1,
+     "sprite": 100500,
      "col": 41,
      "row": 18,
      "iq": 9
@@ -1581,7 +1662,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100500,
-     "sprite": -1,
+     "sprite": 100500,
      "col": 46,
      "row": 20,
      "iq": 9
@@ -1592,7 +1673,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100500,
-     "sprite": -1,
+     "sprite": 100500,
      "col": 46,
      "row": 4,
      "iq": 9
@@ -1603,7 +1684,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100500,
-     "sprite": -1,
+     "sprite": 100500,
      "col": 47,
      "row": 9,
      "iq": 9
@@ -1614,7 +1695,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 48,
      "row": 16,
      "iq": 9
@@ -1625,7 +1706,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 57,
      "row": 19,
      "iq": 9
@@ -1636,7 +1717,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 58,
      "row": 15,
      "iq": 9
@@ -1647,7 +1728,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 65,
      "row": 16,
      "iq": 9
@@ -1658,7 +1739,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 66,
      "row": 20,
      "iq": 9
@@ -1669,7 +1750,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 72,
      "row": 20,
      "iq": 9
@@ -1680,7 +1761,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100270,
-     "sprite": -1,
+     "sprite": 100270,
      "col": 77,
      "row": 18,
      "iq": 9
@@ -1691,7 +1772,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100270,
-     "sprite": -1,
+     "sprite": 100270,
      "col": 84,
      "row": 16,
      "iq": 9
@@ -1702,7 +1783,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100270,
-     "sprite": -1,
+     "sprite": 100270,
      "col": 85,
      "row": 20,
      "iq": 9
@@ -1713,7 +1794,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100270,
-     "sprite": -1,
+     "sprite": 100270,
      "col": 87,
      "row": 10,
      "iq": 9
@@ -1724,7 +1805,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100270,
-     "sprite": -1,
+     "sprite": 100270,
      "col": 87,
      "row": 3,
      "iq": 9
@@ -1735,7 +1816,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 92,
      "row": 15,
      "iq": 9
@@ -1746,7 +1827,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 93,
      "row": 18,
      "iq": 9
@@ -1757,7 +1838,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 94,
      "row": 2,
      "iq": 9
@@ -1768,7 +1849,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 104,
      "row": 20,
      "iq": 9
@@ -1779,7 +1860,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100510,
-     "sprite": -1,
+     "sprite": 100510,
      "col": 106,
      "row": 12,
      "iq": 9
@@ -1790,7 +1871,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100650,
-     "sprite": -1,
+     "sprite": 100650,
      "col": 111,
      "row": 18,
      "iq": 9
@@ -1801,7 +1882,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100650,
-     "sprite": -1,
+     "sprite": 100650,
      "col": 116,
      "row": 20,
      "iq": 9
@@ -1812,7 +1893,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100650,
-     "sprite": -1,
+     "sprite": 100650,
      "col": 118,
      "row": 16,
      "iq": 9
@@ -1823,7 +1904,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100650,
-     "sprite": -1,
+     "sprite": 100650,
      "col": 122,
      "row": 20,
      "iq": 9
@@ -1834,7 +1915,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100650,
-     "sprite": -1,
+     "sprite": 100650,
      "col": 127,
      "row": 15,
      "iq": 9
@@ -1845,7 +1926,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 129,
      "row": 19,
      "iq": 9
@@ -1856,7 +1937,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 132,
      "row": 4,
      "iq": 9
@@ -1867,7 +1948,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 133,
      "row": 13,
      "iq": 9
@@ -1878,7 +1959,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 138,
      "row": 20,
      "iq": 9
@@ -1889,7 +1970,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 144,
      "row": 20,
      "iq": 9
@@ -1900,13 +1981,22 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100520,
-     "sprite": -1,
+     "sprite": 100520,
      "col": 147,
      "row": 13,
      "iq": 9
     }
    ],
-   "bosses": [],
+   "bosses": [
+    {
+     "name": "Vệ Xích",
+     "level": 150,
+     "sprite": 101050,
+     "kind": 1,
+     "col": 137,
+     "row": 13
+    }
+   ],
    "vortices": []
   },
   {
@@ -2767,6 +2857,26 @@
      "element": 2,
      "mapSprite": 100130,
      "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "sprite": 100550,
+     "kind": 0,
+     "count": 3,
+     "element": 4,
+     "mapSprite": 100550,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "sprite": 100430,
+     "kind": 0,
+     "count": 3,
+     "element": 0,
+     "mapSprite": 100430,
+     "iq": 9
     }
    ],
    "spawns": [
@@ -3062,7 +3172,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 75,
      "row": 32,
      "iq": 9
@@ -3073,7 +3183,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 75,
      "row": 27,
      "iq": 9
@@ -3084,7 +3194,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 78,
      "row": 18,
      "iq": 9
@@ -3095,7 +3205,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 81,
      "row": 32,
      "iq": 9
@@ -3106,7 +3216,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 81,
      "row": 25,
      "iq": 9
@@ -3117,7 +3227,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 87,
      "row": 23,
      "iq": 9
@@ -3714,8 +3824,8 @@
      "level": 120,
      "sprite": 101050,
      "kind": 1,
-     "col": 48,
-     "row": 20
+     "col": 56,
+     "row": 22
     }
    ],
    "vortices": []
@@ -4189,6 +4299,26 @@
    "code": "M9",
    "mobs": [
     {
+     "name": "Cam Xà",
+     "level": 125,
+     "sprite": 100550,
+     "kind": 0,
+     "count": 9,
+     "element": 4,
+     "mapSprite": 100550,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "sprite": 100430,
+     "kind": 0,
+     "count": 8,
+     "element": 0,
+     "mapSprite": 100430,
+     "iq": 9
+    },
+    {
      "name": "Khỉ Đầu Đàn",
      "level": 137,
      "sprite": 100150,
@@ -4359,7 +4489,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 35,
      "row": 13,
      "iq": 9
@@ -4370,7 +4500,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 37,
      "row": 23,
      "iq": 9
@@ -4381,7 +4511,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 37,
      "row": 20,
      "iq": 9
@@ -4392,7 +4522,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 40,
      "row": 13,
      "iq": 9
@@ -4403,7 +4533,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 42,
      "row": 23,
      "iq": 9
@@ -4414,7 +4544,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 43,
      "row": 20,
      "iq": 9
@@ -4425,7 +4555,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 49,
      "row": 4,
      "iq": 9
@@ -4436,7 +4566,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 51,
      "row": 26,
      "iq": 9
@@ -4447,7 +4577,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100550,
-     "sprite": -1,
+     "sprite": 100550,
      "col": 51,
      "row": 18,
      "iq": 9
@@ -4458,7 +4588,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 56,
      "row": 26,
      "iq": 9
@@ -4469,7 +4599,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 57,
      "row": 13,
      "iq": 9
@@ -4480,7 +4610,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 58,
      "row": 18,
      "iq": 9
@@ -4491,7 +4621,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 66,
      "row": 24,
      "iq": 9
@@ -4502,7 +4632,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 66,
      "row": 8,
      "iq": 9
@@ -4513,7 +4643,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 67,
      "row": 13,
      "iq": 9
@@ -4524,7 +4654,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 72,
      "row": 26,
      "iq": 9
@@ -4535,7 +4665,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100430,
-     "sprite": -1,
+     "sprite": 100430,
      "col": 73,
      "row": 8,
      "iq": 9
@@ -5718,8 +5848,8 @@
      "level": 85,
      "sprite": 101050,
      "kind": 1,
-     "col": 139,
-     "row": 11
+     "col": 29,
+     "row": 15
     }
    ],
    "vortices": []

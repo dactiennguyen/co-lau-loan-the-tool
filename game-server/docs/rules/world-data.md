@@ -23,8 +23,8 @@ Bộ hiện có là **thế giới thật của game gốc**:
   M6 Tân Trạch, M7 Nguyệt Đàm), M9 Lam Lĩnh, M15 Cổng Luyện Ngục, M18–M23 Luyện Ngục 1–6, M24 Hang Bạch Hổ. Mã bản đồ = số sau "M", kích
   thước theo lưới `s2c/11`.
 - NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích (cổng 1010 M1 → M3 cấp 130).
-- 110 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
-  `MEASURED_EXTRA`); loại chưa gặp trận nào (6 loại M3, NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp.
+- 114 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
+  `MEASURED_EXTRA`); loại chưa gặp trận nào (NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp. M3 đủ 8 loại và Vệ Xích đo từ trận tối 02/12 (`data/mobs-bot.json`), P.Thủ vẫn ước.
 - 621 chỗ quái, ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
 - Boss thế giới Bạch Hổ Thống Lĩnh ở Hang Bạch Hổ, ô (17, 10), 21:00 mỗi ngày, mở 60 phút ([boss.md](boss.md)). Máu chung
   5,4 triệu là ước lượng từ bảng công trạng phiên 21/11 (game gốc giấu máu thật) [Đoán]; Tấn công ước theo cấp.
