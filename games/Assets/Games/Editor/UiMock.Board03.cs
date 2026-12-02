@@ -15,6 +15,7 @@ namespace Games.EditorTools
         {
             "b03-chat:50", "b03-chat:100", "b03-chat:150", "b03-turn:50", "b03-turn:100", "b03-turn:150", "b03-wait:50", "b03-wait:100",
             "b03-wait:150", "b03-hint:50:0", "b03-hint:50:1", "b03-hint:50:2", "b03-hint:50:3", "b03-hint:100:0", "b03-hint:150:0",
+            "b03-arrow:150:0", "b03-arrow:150:1", "b03-arrow:150:2", "b03-arrow:150:3", "b03-arrow-far:150:0", "b03-arrow-theirs:150:3",
             "b03-combo:50", "b03-combo:100", "b03-combo:150", "b03-flash:50:0", "b03-flash:50:13", "b03-flash:100:0", "b03-flash:150:0",
         };
 
@@ -51,6 +52,12 @@ namespace Games.EditorTools
                 case "b03-hint":
                     if (!Board03Poses.Hint(s, arg)) throw new InvalidOperationException("Không có nước theo hướng " + arg);
                     BattlePoses.Step(s, 1);
+                    return true;
+                case "b03-arrow":
+                case "b03-arrow-far":
+                case "b03-arrow-theirs":
+                    Board03Poses.Arrow(s, parts[0] == "b03-arrow-theirs" ? 1 : 0, arg);
+                    BattlePoses.Step(s, parts[0] == "b03-arrow-far" ? 3 : 0);
                     return true;
                 case "b03-combo":
                     Board03Poses.Combo(s, 3);

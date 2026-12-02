@@ -41,7 +41,7 @@ namespace Games.Core.Battle
         public const int Fill = 0, Swap = 1, SwapBack = 2, Clear = 3, Drop = 4, Scan = 5, Turn = 7, Input = 8, Skill = 11,
             End = 9, NewBoard = 10, Idle = 15, Leave = 16, NoMove = 20, Gone = -1;
 
-        public const string SoundFill = "board_fill", SoundFail = "board_swap_fail", SoundTurn = "board_turn", SoundSwap = "board_swap";
+        public const string SoundFill = "board_fill", SoundFail = "board_swap_fail", SoundTurn = "board_turn";
 
         readonly IBattleStage _stage;
         readonly BattleStart _start;
@@ -92,6 +92,9 @@ namespace Games.Core.Battle
         public bool AcceptsInput => State == Input && Side == 0 && !Ended;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
+
+        // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
+        public bool PacedPieces => State == Skill;
 
         public void Begin()
         {
@@ -446,7 +449,6 @@ namespace Games.Core.Battle
                     Wait = BattleFlowSpec.FillWait;
                     break;
                 case Swap:
-                    _stage.Sound(SoundSwap);
                     _stage.SwapPieces(_move);
                     _board.Swap(_move);
                     Wait = BattleFlowSpec.SwapWait;

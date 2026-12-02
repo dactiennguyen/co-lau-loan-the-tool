@@ -170,15 +170,17 @@ namespace Games.UI.Screens
         public int ManaBurst(int side) => ManaSparks.Spawn(_panels[side].ManaEdge, BattleFighterSpec.ManaSpark.Wait, BattleFighterSpec.ManaSpark.Pool);
 
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
-        public void Step()
+        public void Step(bool pacedPieces = false)
         {
             Shake.Step();
             Rumble.Step();
             _center.anchoredPosition = CenterAt(Width) + new Vector2(Shake.X * Bu.S, -Shake.Y * Bu.S);
-            Board.Step();
+            LastSteps = Pacer.Next();
+            int pieceSteps = pacedPieces ? LastSteps : 1;
+            for (int i = 0; i < pieceSteps; i++) Board.StepPieces();
+            Board.StepMarks();
             Effects.StepTick();
             Skills.Icons.Step();
-            LastSteps = Pacer.Next();
             for (int i = 0; i < LastSteps; i++) Advance();
             if (_fighters[1].Leading) _fighters[1].ToFront();
             else _fighters[0].ToFront();

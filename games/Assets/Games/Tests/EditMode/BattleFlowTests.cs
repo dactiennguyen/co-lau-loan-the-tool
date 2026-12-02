@@ -50,7 +50,8 @@ namespace Games.Tests
             public void MobGlide(Move move) => Log.Add("glide");
             public void MobCursor(Move move) => Log.Add("cursor");
             public void Waiting(bool on) { }
-            public void Sound(string key) { }
+            public readonly List<string> Sounds = new List<string>();
+            public void Sound(string key) => Sounds.Add(key);
             public void SendSwap(Move move) => Sent++;
             public void RequestMobMove() => Requests++;
             public void SendSkill(int skill) => Sent++;
@@ -349,6 +350,51 @@ namespace Games.Tests
             Run(flow, 400);
             Assert.AreEqual(1, stage.Units);
             if (r.Reshuffle == null) CollectionAssert.AreEqual(battle.Board.Cells, flow.Board.Cells);
+        }
+
+        [Test]
+        public void Only_the_skill_state_paces_the_pieces_like_sqmx_N()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            Assert.IsFalse(flow.PacedPieces, "trạng thái 8: d(8) → sqmx.a(false)");
+            start.Player.Mana = 100;
+            int skill = start.Player.Skills[0];
+            Assert.IsTrue(flow.TryCast(skill));
+            Assert.IsFalse(flow.PacedPieces, "trạng thái 15");
+            flow.OnResult(battle.PlayerSkill(skill));
+            flow.Tick();
+            Assert.AreEqual(BattleFlow.Skill, flow.State);
+            Assert.IsTrue(flow.PacedPieces, "d(11) → sqmx.a(true) 0x14cb5e0");
+            for (int i = 0; i < BattleSkillSpec.Open.CastWait; i++)
+            {
+                flow.Tick();
+                Assert.IsTrue(flow.PacedPieces, "N giữ suốt trạng thái 11");
+            }
+            flow.Tick();
+            Assert.AreNotEqual(BattleFlow.Skill, flow.State);
+            Assert.IsFalse(flow.PacedPieces, "d(3)/d(5) → sqmx.a(false)");
+        }
+
+        [Test]
+        public void A_swap_plays_no_sound_and_only_the_swap_back_plays_swap_fail()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(5);
+            BattleFlow flow = Ready(stage, start);
+            stage.Sounds.Clear();
+            Move bad = Invalid(flow.Board);
+            Assert.IsTrue(flow.TryMove(bad));
+            CollectionAssert.IsEmpty(stage.Sounds, "d(1) 0x14c4cf0: không gọi sqnj; chuỗi board_swap chỉ có trong bảng sqfp");
+            Run(flow, 10);
+            CollectionAssert.AreEqual(new[] { BattleFlow.SoundFail }, stage.Sounds, "d(2) 0x14c7e44");
+            var stage2 = new Stage();
+            (_, BattleStart start2) = Open(7);
+            BattleFlow flow2 = Ready(stage2, start2);
+            stage2.Sounds.Clear();
+            Assert.IsTrue(flow2.TryMove(Rules.LegalMoves(flow2.Board)[0]));
+            CollectionAssert.IsEmpty(stage2.Sounds);
         }
 
         [Test]

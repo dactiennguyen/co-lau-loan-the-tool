@@ -62,6 +62,21 @@ mock: `captures/evidence-audit-battle/r2/mock-a/`.
 | A7 | Lề tấm tiêu đề | (20, 20, 8, 8) | NinePatch **(24, 24, 20, 20)** | `mov w8, 0x18; mov w9, 0x14` 0x2686dd0, `NinePatch.<init>(TextureRegion;IIII)` 0x2686f24 | **đã sửa**; `HudFrameSpec.Dialog.PlateSlice` dùng chung nên các cửa sổ HUD bản đồ (Guide, BaoDien, Market, HudWindows) cũng đổi |
 | A8 | Lớp máu thưởng | một lớp | `P ≥ 1`: `f[min(4, P) − 1]` 177 rồi `f[min(4, P)]` rộng w; lớp trên chỉ khi w > 0 | giả lập `hpfill.py` thêm w = 0; `P` = `sqoy.c` (0x11e3308), hàm dựng `sqll` gửi `sqce.d()` | **đã sửa** cách vẽ; remake chưa có nguồn `P` → `Fighter.HpBonus` = 0 |
 
+## Vùng B: hoạt ảnh bàn (REA Claude r2 02/12, nhánh `fix-area-b`)
+
+Đầu vào: `captures/evidence-audit-battle/r2/B-claude/report.md`; giả lập lại và trace trong `captures/evidence-audit-battle/r2/fix-area-b/`
+(`d_all.py`, `ex4.py`…`ex7.py`, `swap.py`, `ckswap.py`, `st1.py`, `a25.py`, `a50*.py`, `w69.py`, `jni/`, mock `mock/b03-arrow*.png`).
+
+| # | Phần | Remake trước | Game | Ai đọc | Trạng thái |
+|---|---|---|---|---|---|
+| B1 | Viên cờ trong trạng thái kỹ năng | `BoardView.Step` một lần mỗi tick, cùng con trỏ, chớp, gợi ý | `sqmx.N` đúng chỉ trong trạng thái 11 (`d(s)` gọi `sqmx.a(s == 11)` 0x14cb5e0 ở mọi nhánh; `a(Z)` 0x140d24c chỉ ghi `N`): `sqbl.a_` chạy n = `sqjv.a()` lần (một lần gọi `M.a()` 0x13fec1c cho cả viên và `A()`); con trỏ, chớp, gợi ý một lần | Claude: `mxj.py`, `d_all.py`, `a45` 0x1528258 | **đã sửa**: `BattleFlow.PacedPieces` (`State == Skill` = 11), `BattleStage.Step(paced)`, `BoardView.StepPieces`/`StepMarks`; [doc](../battle-screen.md#viên-cờ-trong-trạng-thái-kỹ-năng) |
+| B2 | Mũi tên con trỏ (`sqex` trạng thái 1) | xoay lệch 90°, lệch 8/9 của gợi ý, bộ đếm chạy mỗi tick | khung 0 của `9241`/`9244`, lệch/phép/neo theo hướng (trái (−14/−15, +1) 6/10; phải (+15/+16, −2) 5/6; lên (0, −17/−18) 0/33; xuống (0, +18/+19) 3/17); `e` tăng ở trạng thái 1 và 3 (cả tick tới nơi), đứng ở 0, 2, 4; chỉ `d(x, y)` đặt lại (0xc003f0) | Claude: `ex4.py`…`ex7.py` | **đã sửa**: `BoardView.ArrowAt`, `BattleBoardSpec.Cursor.Arrow*`, vẽ bằng `DrawRegion.Place`; `Deselect` dừng lướt. Chế độ `sqmb.g == 1` (con trỏ giữ qua trạng thái) remake không có; [doc](../battle-screen.md#mũi-tên-con-trỏ-sqex) |
+| B3 | Âm khi tráo | `board_swap` mỗi lần tráo | không âm: giả lập `a(IIIIZ)`, `d(1)`, `sqbl.a5`, `sqck.a5`/`b_`, tick trạng thái 1; chuỗi `board_swap` chỉ trong bảng `sqfp` | Claude | **đã sửa** (bỏ `SoundSwap`); [doc](../battle-screen.md#tráo-không-có-âm) |
+| B4 | Con trỏ đầu lượt (`sqnc.u()`) | không có | loại `sqsz.d == 9` → `sqnc.f(sqsz)` → `u()` khi `sqsz.e`; `sqsz.e` = `flags[3]` của `s2c/19` khi chưa hết trận (0x18c8a68) | Claude: `w69.py`, `a50.py` | ❓ chưa biết gói nào dựng loại 9; chưa làm |
+| B5 | Thứ tự đối số `sqex.a(III)` | doc ghi `(x, y, f)` | `(bit hướng, x, y)` (`a10` 0xbff6d8) | Claude | **đã sửa** doc |
+
+Kiểm: EditMode 791 (784 qua, 0 lỗi, 7 bỏ qua), thêm `Tests/EditMode/BoardPaceArrowTests.cs` (5 test) và 2 test trong `BattleFlowTests`. Mock `b03-arrow:150:0…3`, `b03-arrow-far:150:0`, `b03-arrow-theirs:150:3` trong `captures/evidence-audit-battle/r2/fix-area-b/mock/`.
+
 ## Lệch (❌)
 
 | # | Phần | Remake trước | Game | Ai đọc | Trạng thái |

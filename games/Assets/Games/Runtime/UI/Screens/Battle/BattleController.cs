@@ -79,7 +79,7 @@ namespace Games.UI.Screens
         {
             _source?.Tick();
             Flow.Tick();
-            _view.Step();
+            _view.Step(Flow.PacedPieces);
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
         }
 
