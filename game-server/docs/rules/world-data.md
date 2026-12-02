@@ -12,6 +12,10 @@ Nội dung thế giới ở **`data/world.toml`**, không ở database và khôn
 thức. Server đọc lúc khởi động và kiểm tra hết; sai thì liệt kê mọi chỗ sai và không chạy. Sửa file rồi khởi động lại
 server; muốn dùng file khác thì `--data`. Database chỉ lưu nhân vật đang ở bản đồ nào, toạ độ nào.
 
+`x, y` của NPC và cổng là góc trên-trái ô 32 × 32 của nó, như bản ghi `s2c/11` của game gốc (sửa ở trang quản trị cũng
+vậy). Server gửi chỗ chân `(x + 16, y + 32)` trong gói Map và đo khoảng cách từ đó
+([movement.md](movement.md#không-có-báo-cáo-từ-xa)). Chỗ của nhân vật (`start`, chỗ đến của cổng) là chỗ chân.
+
 Bộ hiện có là **thế giới thật của game gốc**:
 
 - 13 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M25 Rìa Hồng Giang, M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc,
