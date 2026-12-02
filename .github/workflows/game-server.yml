@@ -7,12 +7,14 @@ name: Game Server
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
 #   - Image: build ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile), mỗi image hai target, và ahlt-web
 #     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Push lên main (hay chạy tay
-#     trên main) thì đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-*: bản production tag `latest` + `sha-<7 ký tự>`, bản
-#     development tag `dev` + `dev-sha-<7 ký tự>`. Pull request, hay khi chưa có secret, chỉ build, không đẩy.
+#     trên main) thì đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-*: bản production tag `latest`, bản development tag `dev`
+#     (mỗi lần đẩy ghi đè tag cũ). Pull request, hay khi chưa có secret, chỉ build, không đẩy.
 #     Link trong trang giới thiệu lấy từ biến của repo (Settings › Secrets and variables › Actions › Variables) cùng tên
 #     NEXT_PUBLIC_* (web/README.md), nhúng lúc build: đổi biến thì chạy lại workflow.
 #     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
 #     (hay secret) DOCKERHUB_USERNAME trong Settings › Secrets and variables › Actions.
+#   - Dọn Docker Hub: sau khi đẩy, xoá mọi tag khác `latest`, `dev` của ahlt-server, ahlt-admin, ahlt-web (cần
+#     DOCKERHUB_TOKEN có quyền Delete; thiếu quyền thì chỉ cảnh báo).
 #   - Deploy: sau khi đẩy image trên main, SSH vào máy chủ (secret VPS_HOST, VPS_USER, VPS_PASSWORD; VPS_KNOWN_HOSTS,
 #     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh: chép compose mới vào /opt/ahlt/production và /opt/ahlt/development,
 #     pull image latest / dev rồi up -d --wait, cập nhật Caddy (deploy/Caddyfile) cho các tên miền. Chưa có secret thì bỏ
@@ -164,15 +166,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # production: tag latest + sha-<7>; development (môi trường dev trên máy chủ): tag dev + dev-sha-<7>.
+        # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
         # ahlt-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), chỉ khác địa chỉ trang (site).
         include:
-          - { name: ahlt-server, env: production, context: ., file: Dockerfile, target: production, latest: latest, prefix: "sha-" }
-          - { name: ahlt-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest, prefix: "sha-" }
-          - { name: ahlt-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, prefix: "sha-", site: "https://anhhungloanthe.com" }
-          - { name: ahlt-server, env: development, context: ., file: Dockerfile, target: development, latest: dev, prefix: "dev-sha-" }
-          - { name: ahlt-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev, prefix: "dev-sha-" }
-          - { name: ahlt-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, prefix: "dev-sha-", site: "https://dev.anhhungloanthe.com" }
+          - { name: ahlt-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
+          - { name: ahlt-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
+          - { name: ahlt-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
+          - { name: ahlt-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
+          - { name: ahlt-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
+          - { name: ahlt-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
@@ -222,8 +224,7 @@ jobs:
         with:
           images: ${{ steps.mode.outputs.image }}
           tags: |
-            type=raw,value=${{ matrix.latest }},enable={{is_default_branch}}
-            type=sha,format=short,prefix=${{ matrix.prefix }}
+            type=raw,value=${{ matrix.latest }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -247,6 +248,47 @@ jobs:
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  hub-cleanup:
+    name: "Docker Hub: xoá tag cũ"
+    needs: [image]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - name: Xoá mọi tag khác latest, dev
+        run: |
+          set -euo pipefail
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "::warning::Chưa có DOCKERHUB_USERNAME / DOCKERHUB_TOKEN: không dọn Docker Hub."
+            exit 0
+          fi
+          jwt=$(jq -n --arg u "$DOCKERHUB_USERNAME" --arg p "$DOCKERHUB_TOKEN" '{identifier: $u, secret: $p}' |
+            curl -sS -H 'Content-Type: application/json' -d @- https://hub.docker.com/v2/auth/token | jq -r '.access_token // empty')
+          if [ -z "$jwt" ]; then
+            jwt=$(jq -n --arg u "$DOCKERHUB_USERNAME" --arg p "$DOCKERHUB_TOKEN" '{username: $u, password: $p}' |
+              curl -sS -H 'Content-Type: application/json' -d @- https://hub.docker.com/v2/users/login | jq -r '.token // empty')
+          fi
+          if [ -z "$jwt" ]; then
+            echo "::warning::Không đăng nhập được Docker Hub API: không dọn tag."
+            exit 0
+          fi
+          echo "::add-mask::$jwt"
+          hub="https://hub.docker.com/v2/namespaces/$DOCKERHUB_USERNAME/repositories"
+          for repo in ahlt-server ahlt-admin ahlt-web; do
+            tags=$(curl -fsS -H "Authorization: Bearer $jwt" "$hub/$repo/tags?page_size=100" | jq -r '.results[].name')
+            for t in $tags; do
+              case "$t" in latest | dev) continue ;; esac
+              code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $jwt" "$hub/$repo/tags/$t")
+              case "$code" in
+                2??) echo "$repo:$t đã xoá" ;;
+                401 | 403) echo "::warning::DOCKERHUB_TOKEN không có quyền xoá ($repo:$t, HTTP $code): tạo token quyền Read, Write, Delete"; exit 0 ;;
+                *) echo "::warning::$repo:$t xoá lỗi HTTP $code" ;;
+              esac
+            done
+          done
 
   deploy:
     name: "Deploy: máy chủ (production + development, Caddy)"
