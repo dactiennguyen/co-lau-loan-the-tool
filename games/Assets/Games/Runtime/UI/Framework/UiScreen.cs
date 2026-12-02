@@ -36,9 +36,13 @@ namespace Games.UI
             _tabOrder.AddRange(inputs);
         }
 
+        /// <summary>
+        /// Đặt con trỏ vào ô nhập (máy tính: gõ ngay, Tab chuyển ô). Điện thoại thì không: bàn phím ảo sẽ tự bật và che gần
+        /// hết màn hình ngay khi mở màn; người chơi chạm vào ô mới gõ, như game gốc.
+        /// </summary>
         protected void Focus(InputField input)
         {
-            if (input == null) return;
+            if (input == null || Application.isMobilePlatform) return;
             input.Select();
             input.ActivateInputField();
         }
