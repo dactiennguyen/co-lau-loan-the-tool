@@ -115,8 +115,9 @@ test (vector byte, tích hợp với server, EditMode Offline), rồi cập nh�
 
 ## Cần quyết trước khi làm
 
-1. **Cổng game cho bản Dev:** hiện cổng 7777/17777 trên máy chủ chỉ nghe 127.0.0.1 và tường lửa chặn. Bước 1 thử với
-   server Local (`docker compose` trên máy) là đủ; muốn bản dev trên điện thoại nối Dev server thì phải mở 17777.
+1. **Cổng game:** đã mở (02/12): `.github/scripts/deploy-vps.sh` đặt `GAME_BIND_IP=0.0.0.0` và `GAME_PORT` (production
+   7777, dev 17777) trong `.env` của máy chủ, mở ufw/firewalld nếu đang bật. Chưa có TLS (mục 2): mật khẩu đi dạng chữ
+   thường.
 2. **TLS** (bước 7, nhưng ảnh hưởng `GameConnection`): giữ TCP và thêm TLS ở Caddy (`caddy-l4`), hay đổi sang WebSocket
    `wss://` qua Cloudflare (chống DDoS, giấu IP, chạy được WebGL). Lớp mạng viết sau một interface `ITransport` để đổi
    được mà không sửa phần gói.

@@ -76,6 +76,40 @@ add_web() {
   fi
 }
 
+# Cổng game mở ra ngoài cho bản Unity (NetConfig: game.anhhungloanthe.com:7777, game-dev.anhhungloanthe.com:17777):
+# GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
+# thường (docs/remake/client-server-plan.md, bước 7).
+set_env() {
+  local f="$1" key="$2" value="$3"
+  if grep -q "^$key=$value\$" "$f"; then return 0; fi
+  if grep -q "^$key=" "$f"; then
+    sed -i "s|^$key=.*|$key=$value|" "$f"
+  else
+    ensure_nl "$f"
+    printf '%s=%s\n' "$key" "$value" >>"$f"
+  fi
+  echo "  .env: $key=$value"
+}
+
+open_game_port() {
+  set_env "$1" GAME_BIND_IP 0.0.0.0
+  set_env "$1" GAME_PORT "$2"
+}
+
+# Tường lửa của máy chủ (ufw hay firewalld, nếu đang bật): mở cổng game. Docker tự mở cổng đã publish qua iptables,
+# đây chỉ cho chắc khi tường lửa chặn trước Docker. Tường lửa ở trang quản lý của nhà cung cấp VPS thì phải mở tay.
+open_firewall() {
+  local p
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+    for p in "$@"; do ufw allow "$p/tcp" >/dev/null && echo "  ufw: mở $p/tcp"; done
+  elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    for p in "$@"; do firewall-cmd -q --permanent --add-port="$p/tcp"; done
+    firewall-cmd -q --reload && echo "  firewalld: mở $*"
+  else
+    echo "  tường lửa: không thấy ufw/firewalld đang bật"
+  fi
+}
+
 # Sau khi up xong (chạy trong thư mục môi trường): database đã có tài khoản quản trị thì server bỏ qua GAME_ADMIN_USER /
 # GAME_ADMIN_PASSWORD, nên xoá cả hai khỏi .env (phải xoá cùng nhau: server từ chối khi chỉ đặt một biến) để mật khẩu
 # tạm không nằm lại trên đĩa. Không đọc được database thì để nguyên.
@@ -94,10 +128,10 @@ drop_seed() {
   esac
 }
 
-# deploy <tên thư mục> <cổng web> <file compose…> -- <cờ thêm cho up>
+# deploy <tên thư mục> <cổng web> <cổng game> <file compose…> -- <cờ thêm cho up>
 deploy() {
-  local name="$1" dir="$root/$1" web_port="$2"
-  shift 2
+  local name="$1" dir="$root/$1" web_port="$2" game_port="$3"
+  shift 3
   local files=() up=()
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do files+=("$1"); shift; done
   [ $# -gt 0 ] && shift
@@ -111,6 +145,7 @@ deploy() {
   for f in "${files[@]}"; do install -m 644 "$src/$f" "$dir/$f"; done
   fix_env "$dir/.env"
   add_web "$dir/.env" "$web_port"
+  open_game_port "$dir/.env" "$game_port"
   # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.
   (
     cd "$dir" &&
@@ -178,8 +213,9 @@ update_proxy() {
   fi
 }
 
-deploy production 3000 docker-compose.yml docker-compose.production.yml --
-deploy development 13000 docker-compose.yml -- --no-build
+open_firewall 7777 17777
+deploy production 3000 7777 docker-compose.yml docker-compose.production.yml --
+deploy development 13000 17777 docker-compose.yml -- --no-build
 ( update_proxy ) || failed=1
 
 # Image cũ (bản trước của ahlt-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume

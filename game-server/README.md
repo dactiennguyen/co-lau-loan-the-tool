@@ -63,7 +63,7 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   | Biến | Mặc định dev / prod | |
   |---|---|---|
   | `GAME_PORT` | `7777` | cổng TCP của game (client kết nối vào) |
-  | `GAME_BIND_IP` | — / `127.0.0.1` | chỉ production: địa chỉ mở cổng game |
+  | `GAME_BIND_IP` | — / `127.0.0.1` | địa chỉ mở cổng game; trên máy chủ `deploy-vps.sh` đặt `0.0.0.0` (production 7777, dev 17777) |
   | `GAME_ADMIN_PORT` | `7780` | trang quản trị; `/api/`, `/swagger` chuyển sang API quản trị của server |
   | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | (lần đầu) | tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản quản trị nào; mật khẩu ≥ 12 ký tự. Tạo xong thì xoá mật khẩu khỏi file env |
   | `SERVER_IMAGE`, `ADMIN_IMAGE` | `ahlt-server:dev`, `ahlt-admin:dev` / (bắt buộc) | production: `<user Docker Hub>/ahlt-server:latest` (hay `:sha-<7 ký tự>` để ghim) |
