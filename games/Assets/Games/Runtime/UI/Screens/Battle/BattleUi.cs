@@ -1,3 +1,5 @@
+using Games.Core.Battle;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -102,13 +104,34 @@ namespace Games.UI.Screens
         public static Font Heading => Hu.Art != null ? Hu.Art.heading : null;
         public static Font Body => Hu.Art != null ? Hu.Art.body : null;
 
+        static readonly SoundMixer Mixer = new SoundMixer();
+        static readonly AudioSource[] Voices = new AudioSource[SoundSpec.Voices];
+
+        // docs/app/battle-fighters.md#âm-thanh
         public static void Play(string key)
         {
-            AudioClip clip = Art != null ? Art.Sound(key) : null;
-            if (clip == null || Application.isBatchMode) return;
+            System.Collections.Generic.List<AudioClip> clips = Art != null ? Art.Sounds(key) : null;
+            if (clips == null || clips.Count == 0 || Application.isBatchMode) return;
+            long now = (long)(Time.realtimeSinceStartupAsDouble * 1000);
+            AudioClip Clip(int i) => clips[Mathf.Min(i, clips.Count - 1)];
+            if (!Mixer.Play(key, clips.Count, now, i => SoundMixer.LengthMs(Clip(i).samples, Clip(i).channels), () => Random.value, out SoundShot shot)) return;
+            AudioSource src = Voice(shot.Voice);
+            if (src == null) return;
+            src.clip = Clip(shot.Variant);
+            src.volume = shot.Volume;
+            src.pitch = shot.Pitch;
+            src.panStereo = SoundSpec.Pan;
+            src.Play();
+        }
+
+        static AudioSource Voice(int i)
+        {
+            if (Voices[i] != null) return Voices[i];
             Camera cam = Camera.main;
-            AudioSource src = cam != null ? cam.GetComponent<AudioSource>() ?? cam.gameObject.AddComponent<AudioSource>() : null;
-            if (src != null) src.PlayOneShot(clip);
+            if (cam == null) return null;
+            AudioSource src = cam.gameObject.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            return Voices[i] = src;
         }
     }
 }

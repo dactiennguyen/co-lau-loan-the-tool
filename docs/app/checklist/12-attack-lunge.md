@@ -393,3 +393,48 @@ Bên Claude: `verify/claude/` (`verdict.md`). Bên Opus: `verify/blind/out.md`.
    Âm lượng theo bảng `sqfp`: đo trên máy (hoặc giả lập thêm âm lượng tổng) trước khi áp.
 5. **Chuỗi xung rung máy** (mục 6b, nhỏ): trên Android gọi `Vibrator` với 120 ms/255 rồi 60 ms/179, 115, 64 cách nhau 5 tick (AndroidJavaObject), thay cho `Handheld.Vibrate()`.
 6. **Dáng đứng** (mục 11, 12, nhỏ): `b(0)` của người bắt đầu ở bước ngẫu nhiên `0…17`; quái né xong không đặt lại bước dáng đứng.
+
+### Đã sửa (02/12, worktree `fix-lunge2`, chưa commit)
+
+Claude tự giả lập lại từng mục (`captures/evidence-lunge2/rea/`), rồi sửa; diff đủ ở `captures/evidence-lunge2/full.diff`.
+
+| Mục | Binary | Remake |
+|---|---|---|
+| 9 | mọi `sqeb.b(n)` (0xb499a4) ghi `i = 0` (`r_b.out`) | `FighterMotion.Set` xoá `_delay`/`_pending` của người chơi ở mọi lần đổi trạng thái |
+| 8 | `sqed.b(n)` (0xb6dac4) cùng trạng thái giữ bước | `Set` của quái chỉ đặt `Tick = 0` khi khác trạng thái |
+| 10 | phần né chạy sau nhánh động tác; `f` dùng chung → tới nơi `b(0)`, đứng ở chỗ dừng, không va chạm (`r_dodge6.out`) | `StepDodge()` sau `switch` trong `StepMob` |
+| 11, 12 | `b(0)` = `G.g(sqtf.a(18))`, cả trong hàm dựng (jadx `sqeb.java:86`); né không đổi động tác quái | `StandStart()` = `rand(18)` từ `System.Random` của trận; bước đứng của quái đếm qua né |
+| 13 | 65 khoá `sqfp` (0xc7de2c), âm lượng × `sqfr.w` (80) / 100, biến thể `sqfp.a(IIF)` 0xc7b040, cao độ 0,97–1,03, chặn 50 ms, 6 kênh (`sqnj.a` 0x1689238) | `SoundSpec`, `SoundMixer`, `BattleUi.Play`, `_02` trong `BattleArt.asset` cho 6 khoá |
+| 6b | `sqdb.b()` 0xa2d72c: xung ở d = 0, 5, 10, 15; libGDX `AndroidHaptics` | `CritVibration` + `AndroidHaptics.cs` (Android), iOS `Handheld.Vibrate()` |
+| 5c | `sqla.render` 0x10e3fc8: `Stage.draw()` scene2d sau `k()`, camera đã trả lại → hộp thoại và thanh nút không rung | chỉ dời nút `Center` |
+
+EditMode: 449 / 445 qua / 4 bỏ qua / 0 lỗi (trước 438 / 434 / 4 / 0).
+
+So từng tick (`captures/evidence-lunge2/harness/runs2/`, `R = 7`; harness sửa để `sqtf` của hàm dựng cũng theo `R`, bộ chuẩn hoá chữ của
+`v_diff.py` sửa để dừng ở ` rand`): **Claude 186 kịch bản (174 cũ + 12 mới): sau 186/186 khớp, trước 5/186.** Opus 68 kịch bản
+(`captures/evidence-lunge2/opus/opus_results.txt`): sau 56/68 không lệch tick nào, trước 52/68; 12 cái còn lại chỉ lệch tên chữ nổi
+(game `'Xí Hụt'`/`'Đỡ đòn'`, remake `txt_miss`/`txt_block`, `compare.py` của Opus không chuẩn hoá, bên "trước" cũng lệch y như thế), và
+hai kịch bản quái ra đòn lúc đang né (đòn thêm ở t = 6, 8) ghi âm `atk_dash`/`atk_swing` vào sự kiện đòn ở bên game nhưng vào tick ở
+bên remake: cùng tick, cùng thứ tự, vị trí và trạng thái khớp.
+
+### Sửa theo bên kiểm Claude (`captures/evidence-lunge2-verify/claude/verdict.md`)
+
+Claude tự giả lập lại cả ba trước khi sửa [bin-native]:
+
+| Mục | Binary | Remake |
+|---|---|---|
+| 4b mốc hết kênh | `sqnj.a(String)` 0x1689238: mốc = bây giờ + `(int)(độ dài / cao độ)`, độ dài = `(bytes − 44) × 1000 / 88200` (số nguyên), ≤ 0 thì 1000 (`rea/r_endtime.out`: `atk_block_02` +618 / +582, `board_drop_02` +112 / +105; `rea/r_endtime_zero.out`) | `SoundMixer.EndAt`, `LengthMs` trả `SoundSpec.EmptyMs` khi ≤ 0; test `A_voice_stays_busy_for_the_length_divided_by_the_pitch` |
+| X2 hàng khi có đòn lúc lùi né (có từ trước) | `G` chỉ chọn trong `b(n)` 0xb499a4; `sqeb.a` chỉ ghi `c` | hàng người chơi chốt trong `Set`; test `An_attack_during_the_dodge_back_keeps_the_back_row_until_the_dodge_ends` |
+| X3 bước đứng đầu trận của quái (có từ trước) | `sqfa.a(sqdx, 0)` 0xc132bc → `o = −1`, `b(0)` giữ, tick đầu → 0 (`rea/r_mobinit.out`) | `Tick = MobStartTick` (−1); test `A_new_mob_shows_idle_step_0_on_its_first_tick` |
+
+
+### Vòng 3: theo bên kiểm Opus mù (`captures/evidence-lunge2-verify/blind/out.md`)
+
+Claude giả lập lại từng mục trước khi sửa [bin-native]:
+
+| Mục | Binary | Remake |
+|---|---|---|
+| 4b′ biến thể lần đầu | hàm dựng `sqnl()` ghi `d = −1`; `sqnj.c` 0x1689a2c gọi `sqfp.a(n, d, MathUtils.random())` 0xc7b040 → nhánh `last < 0` (`rea/r_first.out`). `r_slots.out` cũ sai (giả lập thiếu hàm dựng) | `SoundMixer.Entry.Last = SoundSpec.NoVariant` (−1); test `The_first_play_of_a_key_has_no_last_variant`, sửa `Sounds_alternate_…` |
+| X1 quái bị trượt khi đang né (có từ trước) | `sqed.a(ZZ)` 0xb77a18 với `G ≠ −1000` chỉ ghi `H = 1` (`rea/r_mobmiss.out`); người `sqeb.a(ZZ)` 0xb44a5c không đổi gì (`rea/r_plmiss.out`) | `FighterMotion.Hit` trả sớm cho cả hai bên; test `A_mob_missed_again_while_dodging_keeps_its_dodge_and_shows_no_second_text` |
+| 5d xung rung đầu | `sqla.l()` 0x10ebd84 → `sqaf.j_()` 0x75b420: `e()` (không JNI) → rung màn → `sqdb.b()` → màn (`rea/r_ltick.out`, `r_jtick.out`) ⇒ người luôn sau `sqdb.b()` ⇒ hit, +5, +10, +15 | đúng sẵn (`Rumble.Step()` trước người); test giữ nguyên |
+| 6′ cái gì rung | `sqla.k()` 0x10d93fc: batch nhận `camera.combined` đã dời rồi `sqaf.a(sql)`; `sqmx.a40` 0x140d550 vẽ nền, bàn, khung bên, nhân vật, biển lượt, hiệu ứng, đồng hồ, số nổi, banner bằng `sql` (`rea/r_sqla_k_full.out`) ⇒ tất cả rung; scene2d (`sqad`, hộp thoại) đứng yên | đúng sẵn; test `Everything_sqmx_draws_sits_under_the_shaking_center_and_the_buttons_do_not` |

@@ -33,11 +33,14 @@ namespace Games.UI.Screens
         public int MoveFlag;
         public readonly SparkPool Sparks, ManaSparks;
         public readonly ScreenShake Shake = new ScreenShake();
+        public readonly CritVibration Rumble = new CritVibration();
 
-        // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
-        public static Action<int[], int[]> Vibrate = (ms, strength) =>
+        // docs/app/battle-fighters.md#chuỗi-xung-rung-máy
+        public static Action<int, int> Vibrate = (ms, amplitude) =>
         {
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidHaptics.Vibrate(ms, amplitude, BattleFighterSpec.Shake.VibrateFallback);
+#elif UNITY_IOS && !UNITY_EDITOR
             Handheld.Vibrate();
 #endif
         };
@@ -63,9 +66,10 @@ namespace Games.UI.Screens
             RectTransform fighters = Bu.Node(root, "Fighters");
             (int px, int py) = BattleGeometry.Spot(BattleViewSpec.FighterSlotPlayer, width, height, Cell);
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
-            _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options);
-            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options);
+            _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options, rng);
+            _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options, rng);
             foreach (FighterView f in _fighters) f.Motion.Heavy += OnHeavy;
+            Rumble.Pulse += (ms, amplitude) => Vibrate?.Invoke(ms, amplitude);
             Sparks = new SparkPool(root, "Hit Sparks", BattleFighterSpec.Spark.Pool, BattleFighterSpec.Spark.Action, rng);
             ManaSparks = new SparkPool(root, "Mana Sparks", BattleFighterSpec.ManaSpark.Pool, BattleFighterSpec.ManaSpark.Action, rng);
             RectTransform icons = Bu.Node(root, "Buff Icons");
@@ -81,6 +85,11 @@ namespace Games.UI.Screens
             Layout(width, height, scalePercent, safeInset);
         }
 
+        public RectTransform Center => _center;
+
+        // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
+        public static Vector2 CenterAt(int width) => new Vector2(-width / 2f * Bu.S, 0);
+
         public bool Stale(int width, int height, int scalePercent, float safeInset) =>
             width != Width || height != Height || scalePercent != _scale || !Mathf.Approximately(safeInset, _inset) || HudPrefs.NoticeScale != _notice;
 
@@ -90,7 +99,7 @@ namespace Games.UI.Screens
             Height = height;
             _scale = scalePercent;
             _inset = safeInset;
-            _center.anchoredPosition = new Vector2(-width / 2f * Bu.S, 0);
+            _center.anchoredPosition = CenterAt(width);
             _rightEdge.anchoredPosition = new Vector2(-width * Bu.S, 0);
             Vector2 art = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
             (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
@@ -156,7 +165,8 @@ namespace Games.UI.Screens
         public void Step()
         {
             Shake.Step();
-            Root.anchoredPosition = new Vector2(Shake.X * Bu.S, -Shake.Y * Bu.S);
+            Rumble.Step();
+            _center.anchoredPosition = CenterAt(Width) + new Vector2(Shake.X * Bu.S, -Shake.Y * Bu.S);
             Board.Step();
             Effects.Step();
             Skills.Step();
@@ -176,7 +186,7 @@ namespace Games.UI.Screens
         void OnHeavy()
         {
             Shake.Start();
-            if (HudPrefs.CritVibrate) Vibrate?.Invoke(BattleFighterSpec.Shake.VibrateMs, BattleFighterSpec.Shake.VibrateStrength);
+            if (HudPrefs.CritVibrate) Rumble.Start();
         }
 
         void React(FighterMotion struck)

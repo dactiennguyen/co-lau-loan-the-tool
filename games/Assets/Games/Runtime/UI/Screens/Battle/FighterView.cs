@@ -27,7 +27,8 @@ namespace Games.UI.Screens
 
         public readonly FighterMotion Motion;
 
-        public FighterView(Transform parent, Fighter f, int x, int y, bool right, CharacterRecord look, CharacterOptionSet options)
+        public FighterView(Transform parent, Fighter f, int x, int y, bool right, CharacterRecord look, CharacterOptionSet options,
+            System.Random rng = null)
         {
             _right = right;
             int side = right ? 1 : 0;
@@ -61,7 +62,8 @@ namespace Games.UI.Screens
                     if (look != null) _rig.Show(look, options ?? CharacterOptionSet.Default());
                     _rig.BattleState(F.Idle);
                 }
-                Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH);
+                Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH,
+                    rand: rng != null ? new System.Func<int, int>(rng.Next) : null);
                 Motion.StateSet += state => _rig?.BattleState(state);
             }
             _ball = new SheetView(_group, "Ball", F.Ball.Sheet, F.Fx.SheetDivisor);

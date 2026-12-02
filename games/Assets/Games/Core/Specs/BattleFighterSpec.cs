@@ -5,6 +5,7 @@ namespace Games.Core.Specs
         // docs/app/battle-fighters.md#lớp-và-dữ-liệu
         public const int Idle = 0, Swing = 1, Lunge = 2, Hurt = 3, Down = 4, Back = 5, Cast = 6, Dodge = 7, Hurt2 = 8;
         public const int Away = -1000;
+        public const int MobStartTick = -1;
         public const int MinHits = 11, Delay = 13, Steps = 2, MobRiseSteps = 3;
         public const int PlayerMinSpeed = 5, PlayerDodge = 10, PlayerDodgeSpeed = 5;
         public const int MobDodge = 15, MobDodgeSpeed = 7, MobReach = 10;
@@ -58,6 +59,16 @@ namespace Games.Core.Specs
             public static readonly int[] Y = { 0, 0, 7, -7, 0 };
             public static readonly int[] VibrateMs = { 120, 60, 60, 60 };
             public static readonly int[] VibrateStrength = { 255, 179, 115, 64 };
+            public const int VibrateGap = 5;
+            public const bool VibrateFallback = true;
+        }
+
+        // docs/app/battle-fighters.md#chuỗi-xung-rung-máy
+        public static class Haptics
+        {
+            public const int OneShotSdk = 26, AmplitudeSdk = 29, ManagerSdk = 31;
+            public const int DefaultAmplitude = -1, MinAmplitude = 0, MaxAmplitude = 255;
+            public const string Vibrator = "vibrator", Manager = "vibrator_manager", Permission = "android.permission.VIBRATE";
         }
 
         // docs/app/battle-fighters.md#bóng-dưới-chân-commhsqcg

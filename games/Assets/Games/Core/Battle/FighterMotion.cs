@@ -9,10 +9,12 @@ namespace Games.Core.Battle
     {
         readonly Func<int, int> _length;
         readonly Func<int, bool> _loops;
+        readonly Func<int, int> _rand;
         readonly int _motions;
         int _homeX, _homeY;
         int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = F.Away;
         bool _forward, _miss, _block, _heavy, _dodging, _sounded;
+        int _playerMotion;
 
         public readonly bool IsMob;
         public readonly int Side;
@@ -29,9 +31,11 @@ namespace Games.Core.Battle
         public event Action<int> StateSet;
         public event Action Heavy;
 
-        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0, Func<int, bool> loops = null)
+        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0, Func<int, bool> loops = null,
+            Func<int, int> rand = null)
         {
             _loops = loops;
+            _rand = rand;
             IsMob = mob;
             Side = side;
             W = w;
@@ -39,6 +43,12 @@ namespace Games.Core.Battle
             _length = length;
             _motions = motions;
             Place(x, y);
+            if (mob) Tick = F.MobStartTick;
+            else
+            {
+                _playerMotion = PlayerMotion(State, _forward);
+                Tick = StandStart();
+            }
         }
 
         public void Place(int x, int y)
@@ -58,7 +68,8 @@ namespace Games.Core.Battle
         public int HomeX => _homeX;
         public int HomeY => _homeY;
 
-        public int Motion => IsMob ? State : PlayerMotion(State, _forward);
+        // docs/app/battle-fighters.md#đổi-trạng-thái
+        public int Motion => IsMob ? State : _playerMotion;
 
         public static int PlayerMotion(int state, bool forward) => state switch
         {
@@ -129,10 +140,20 @@ namespace Games.Core.Battle
 
         public static int Speed(int a, int b, int n) => Math.Abs(b - a) <= n ? 1 : Math.Abs(b - a) / n;
 
+        // docs/app/battle-fighters.md#đổi-trạng-thái
+        int StandStart() => _rand != null ? _rand(PlayerSteps(F.Player.StandMotion).Length) : 0;
+
         void Set(int state)
         {
+            if (!IsMob || state != State) Tick = 0;
             State = state;
-            Tick = 0;
+            if (!IsMob)
+            {
+                _playerMotion = PlayerMotion(state, _forward);
+                _delay = 0;
+                _pending = 0;
+                if (state == F.Idle) Tick = StandStart();
+            }
             StateSet?.Invoke(state);
         }
 
@@ -201,7 +222,11 @@ namespace Games.Core.Battle
         {
             if (miss)
             {
-                if (!IsMob && _dodgeX != F.Away) return;
+                if (_dodgeX != F.Away)
+                {
+                    _dodging |= IsMob;
+                    return;
+                }
                 Text?.Invoke(F.Fx.Miss);
                 int step = IsMob ? F.MobDodge : F.PlayerDodge;
                 _dodging |= IsMob;
@@ -346,20 +371,24 @@ namespace Games.Core.Battle
                 case F.Hurt:
                     if (AtEnd) Set(F.Idle);
                     break;
-                default:
-                    if (!_dodging) break;
-                    if (!_forward)
-                    {
-                        if (MoveX(_targetX, _speedX)) { _targetX = _dodgeX; _forward = true; _speedX = F.MobDodgeSpeed; }
-                        else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
-                    }
-                    else if (MoveX(_targetX, _speedX))
-                    {
-                        Set(F.Idle);
-                        _dodgeX = F.Away;
-                        _dodging = false;
-                    }
-                    break;
+            }
+            StepDodge();
+        }
+
+        // docs/app/battle-fighters.md#quái-né
+        void StepDodge()
+        {
+            if (!_dodging) return;
+            if (!_forward)
+            {
+                if (MoveX(_targetX, _speedX)) { _targetX = _dodgeX; _forward = true; _speedX = F.MobDodgeSpeed; }
+                else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
+            }
+            else if (MoveX(_targetX, _speedX))
+            {
+                Set(F.Idle);
+                _dodgeX = F.Away;
+                _dodging = false;
             }
         }
     }

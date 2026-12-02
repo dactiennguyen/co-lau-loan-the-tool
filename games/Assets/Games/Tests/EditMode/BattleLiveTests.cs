@@ -177,37 +177,56 @@ namespace Games.Tests
         }
 
         [Test]
-        public void A_heavy_hit_shakes_the_stage_root_and_vibrates_only_when_crit_vibrate_is_on()
+        public void Everything_sqmx_draws_sits_under_the_shaking_center_and_the_buttons_do_not()
+        {
+            Open(7);
+            foreach (string name in new[] { "Background", "Player Panel", "Opponent Panel", "Fighters", "Notice", "Turn Banner", "Effects", "Clock", "Numbers", "End Banner" })
+                Assert.IsNotNull(_stage.Center.Find(name), name + ": sqmx.a40 0x140d550 vẽ bằng sql trong sqla.k() 0x10d93fc (camera đã dời)");
+            Assert.IsNull(_stage.Center.Find("Left"), "com.g.t.sqad là scene2d, vẽ trong Stage.draw() sau k()");
+            Assert.IsNull(_stage.Center.Find("Right"));
+            Assert.AreSame(_stage.Root, _stage.Center.parent);
+        }
+
+        [Test]
+        public void A_heavy_hit_shakes_the_battle_center_not_the_buttons_and_vibrates_only_when_crit_vibrate_is_on()
         {
             bool keepVibrate = HudPrefs.CritVibrate;
-            Action<int[], int[]> keepHook = BattleStage.Vibrate;
+            Action<int, int> keepHook = BattleStage.Vibrate;
             try
             {
                 foreach (bool on in new[] { false, true })
                 {
                     Open(7);
                     HudPrefs.CritVibrate = on;
-                    int[] pulses = null;
-                    int buzz = 0, hit = -1, now = 0;
-                    BattleStage.Vibrate = (ms, strength) => { buzz++; pulses = ms; };
+                    var pulses = new System.Collections.Generic.List<(int, int, int)>();
+                    int hit = -1, now = 0;
+                    BattleStage.Vibrate = (ms, amplitude) => pulses.Add((now, ms, amplitude));
                     _stage.Fighter(0).Motion.Heavy += () => hit = now;
                     _stage.Fighter(0).Attack(_stage.Fighter(1), BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.Heavy, false);
                     var seen = new System.Collections.Generic.List<Vector2>();
+                    Vector2 rest = BattleStage.CenterAt(_stage.Width);
+                    Transform left = _stage.Root.Find("Left"), right = _stage.Root.Find("Right");
+                    Vector2 leftAt = ((RectTransform)left).anchoredPosition, rightAt = ((RectTransform)right).anchoredPosition;
                     for (now = 0; now < 40; now++)
                     {
                         _stage.Step();
-                        seen.Add(_stage.Root.anchoredPosition);
+                        seen.Add(_stage.Center.anchoredPosition - rest);
+                        Assert.AreEqual(Vector2.zero, _stage.Root.anchoredPosition, "sqla.render 0x10e3fc8: Stage.draw() sau k(), camera.update() bỏ độ lệch");
+                        Assert.AreEqual(leftAt, ((RectTransform)left).anchoredPosition, "thanh nút com.g.t.sqad là scene2d, không rung");
+                        Assert.AreEqual(rightAt, ((RectTransform)right).anchoredPosition, "thanh nút com.g.t.sqad là scene2d, không rung");
                     }
                     Assert.AreEqual(5, hit, "trúng lần đầu T5");
-                    Assert.AreEqual(on ? 1 : 0, buzz, "sqdb.a(): sqlr.m() && sqo.d()");
-                    if (on) CollectionAssert.AreEqual(new[] { 120, 60, 60, 60 }, pulses, "sqdb.a");
+                    var expected = on
+                        ? new[] { (hit, 120, 255), (hit + 5, 60, 179), (hit + 10, 60, 115), (hit + 15, 60, 64) }
+                        : new (int, int, int)[0];
+                    CollectionAssert.AreEqual(expected, pulses, "sqdb.a() 0xa2cf8c vibrate(120,255), sqdb.b() 0xa2d72c (60,179/115/64) ở d = 5/10/15");
                     var cycle = new[] { (0, 0), (0, -7), (0, 7), (7, 0), (-7, 0) };
                     for (int t = 0; t < 19; t++)
                     {
                         (int x, int y) = cycle[t % 5];
-                        Assert.AreEqual(new Vector2(x * Bu.S, -y * Bu.S), seen[hit + 1 + t], "camera sqla.i += (−k, l) trong sqla.k() 0x10d93fc, q = " + (19 - t));
+                        Assert.Less(Vector2.Distance(new Vector2(x * Bu.S, -y * Bu.S), seen[hit + 1 + t]), 1e-3f, "camera sqla.i += (−k, l) trong sqla.k() 0x10d93fc, q = " + (19 - t));
                     }
-                    Assert.AreEqual(Vector2.zero, seen[hit + 20]);
+                    Assert.Less(seen[hit + 20].magnitude, 1e-3f);
                 }
             }
             finally

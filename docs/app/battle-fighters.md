@@ -188,6 +188,8 @@ Các `sqci` do `sqll.c6` (0x11b2afc) dựng bằng `sqbr` (xem [battle-screen](b
 `sqnm` được dựng với hằng **6** ở đối số int đầu của hàm dựng `sqci` (`mov w8, 6` 0x855288 → `[x29, −0x78]`, `new sqnm` 0x855cc8 trong
 `sqbr.a24`), cùng chỗ các bộ dựng khác truyền số động tác [bin-native].
 
+#### Đổi trạng thái
+
 **Đổi trạng thái** `sqeb.b(n)` (`b7` 0xb499a4) [bin-native]: gán `i`, `r = n`, rồi chọn hình `G`:
 
 | `n` | `G` |
@@ -202,6 +204,29 @@ Các `sqci` do `sqll.c6` (0x11b2afc) dựng bằng `sqbr` (xem [battle-screen](b
 | còn lại (2, 5) | `c` đúng → `u`, sai → `v` |
 
 Sau đó hình mới nhận vị trí của hình cũ (`G.a_(x, y)`), `sqew` lật theo `G.v()`, và `G.g(…)` đặt lại bước đầu.
+
+Giả lập 02/12 (`captures/evidence-lunge2/rea/r_b.py`, `r_b.out`, `r_b0trace.out`; gọi `b(n)` từ mỗi trạng thái 0, 1, 2, 3, 5, 7 với
+`i = 5`) [bin-native]:
+
+- **Mọi** `b(n)` của `sqeb` ghi `i = 0`: nộ/chém đang chờ (`i > 0`, `h = 2`) bị huỷ khi trạng thái đổi. Vì thế đòn nộ hay chém tới
+  lúc đang nhảy về (`r = 5`, T38/T39) chỉ bật lửa giận / vết chém, còn `b(0)` lúc về tới nơi xoá `i` nên không lao.
+- `b(n)` cùng trạng thái vẫn đặt lại bước (`G.g(0)`), ví dụ `b(3)` khi đang `r = 3` → bước 0.
+- **`b(0)`** không đặt bước 0 mà `G.g(sqtf.a(sqci.a[0].length))` = `G.g(sqtf.a(18))` (`r_b0trace.out`: `LEN … = 18`, `CALL static
+  com.mh.sqtf.a(I)I(18)`, `g(I)V(7)` với stub trả 7). `sqtf.a(n)` = `sqtf.a.nextInt(n)` trên `java.util.Random` tĩnh (`r_sqtf.out`).
+  Tức mỗi lần đứng lại (sau trúng đòn, né, về) nhân vật bắt đầu ở một tick ngẫu nhiên 0–17 của bảng đứng.
+- `sqed.b(n)` (0xb6dac4) khác: không đụng `i`, không gọi `sqtf`; `b(n)` cùng trạng thái **không** đặt lại bước (`o` giữ 4), khác
+  trạng thái thì bước 0.
+
+- **Hàng chỉ chọn trong `b(n)`**: `sqeb.a(n, …)` (0xb3f6d4) chỉ ghi `c = true`, không gọi `b`, nên đòn tới lúc đang lùi né (`r = 7`,
+  `c` sai, `G = v` hàng 9) giữ hàng 9 cho tới `b(…)` sau, dù nhân vật đã đổi hướng đi tới đích mới (`evidence-lunge2-verify/claude/runs/
+  g_mob_31_10000_20_31_00100_pl.out` A20–T22: hàng 9, x 227 → 230, 233, 236, rồi `b(0)` ở 238).
+- **Quái lúc đầu trận**: `sqfa.a(sqdx, 0)` (0xc132bc) đặt `o = −1`; `b(0)` trong hàm dựng cùng trạng thái nên giữ; tick đầu `sqed.a_()`
+  → `o = 0` (`captures/evidence-lunge2/rea/r_mobinit.py`, `r_mobinit.out`).
+
+Remake: `FighterMotion.Set` (người chơi: `_delay = 0`, `_pending = 0`, hàng `_playerMotion` chốt theo `_forward` lúc gọi, `Idle` →
+`StandStart()` = `rand(18)`; quái: chỉ đặt `Tick = 0` khi khác trạng thái). Quái mới dựng có `Tick = BattleFighterSpec.MobStartTick` (−1);
+`FxSheet.StepAt` vẽ bước 0 nếu có khung vẽ trước tick đầu. `rand` là `System.Random` chung của trận (`BattleScreen.Open` → `BattleStage` → `FighterView`), nên chỉ giống
+phân bố, không giống dãy số của máy.
 
 **Mỗi tick** `sqeb.a_()` (`a_14` 0xb53794) [bin-native]:
 
@@ -269,6 +294,21 @@ tác đang chạy** `s.w()`:
 | khác | đang né (`H`): `c` sai thì `s.g(f, e)`, chưa tới mà `e ≥ 3` thì `e − 2`, tới thì `f = G`, `c = true`, `e = 7`; `c` đúng thì `s.g(f, e)`, tới thì `b(0)`, `G = −1000`, `H = false` |
 
 Sau đó `s.a_()`, `p.a()`, `q = (s.x, s.y)`.
+
+#### Quái né
+
+Giả lập 02/12 (`captures/evidence-lunge2/rea/r_dodge.py`, `r_dodge6.out`) [bin-native]: phần né (`H`) chạy **sau** nhánh theo động tác,
+mỗi tick, không thay nhánh đó; né chỉ dời `x` và không đổi động tác, nên bước đứng của quái vẫn đếm suốt lúc né. Quái né ở T5 (`G = 743`,
+`f = 758`, `e = 5`) rồi nhận lệnh lao ở T6: `sqed.a(n, …)` (0xb727c4) ghi `f = 749` (đích lao, **cùng ô `f` với né**), `e = 1`, `c = true`,
+`r = 2`. Tick T6: nhánh động tác 2 → `o()` → `s.c(749, 420, 1, 1)` tới nơi ngay → `b()` (`atk_swing`) + `b(1)`; rồi phần né với `c` đúng:
+`s.g(749, 1)` tới nơi → **`b(0)`**, `G = −1000`, `H = false`. Vậy quái đứng lại ở chỗ vừa dừng (749), không vung, không va chạm; `g`
+vẫn đếm xuống. Remake: `FighterMotion.StepDodge()` gọi sau `switch` trong `StepMob`.
+
+**Bị trượt lần nữa khi đang né** (`r_mobmiss.py`, `r_mobmiss.out`) [bin-native]: `sqed.a(ZZ)` (0xb77a18) lần đầu ghi `H = 1`, `G = x`,
+chữ `"Xí Hụt"`, `f = x ± 15`, `e = 7`, `c = false`; lần sau khi `G ≠ −1000` chỉ ghi `H = 1` rồi thôi: không chữ, không đổi đích, không
+đặt lại tốc độ; né chạy tiếp như cũ (x 750, 755, 758, 751, 744, 743, rồi `G = −1000`). Người chơi (`sqeb.a(ZZ)` 0xb44a5c,
+`r_plmiss.out`) lần sau khi đang né (`K ≠ −1000`) không đổi gì. Remake: `FighterMotion.Hit` trả về sớm khi `_dodgeX ≠ Away` cho cả hai
+bên (quái chỉ giữ `_dodging`).
 
 ### `com.mh.sqll`: đội, chỗ đứng, thứ tự vẽ
 
@@ -510,6 +550,35 @@ Tất cả qua `sqfp`/`sqnj` [bin-native]; file đều có trong `games/Assets/G
 | `atk_hit`, `atk_hit_heavy`, `atk_miss`, `atk_block` | **mọi** tick va chạm (`sqa.c()`, `s` được xoá mỗi vòng); chọn theo `sqfp.a(j, l, k)` 0xc7cc48: trượt > đỡ > nặng > thường; `k` xoá sau mỗi lần trúng nên `atk_hit_heavy` chỉ ở lần đầu (`f_hit_guard.out`, `f_heavy_trace.out`) | `sfx_atk_hit_01`, `sfx_atk_hit_heavy_01/02`, `sfx_atk_miss_01/02`, `sfx_atk_block_01/02` |
 | `skill_cast_fire`, `skill_cast_lightning`, `skill_cast_ice` | dùng kỹ năng (`sqnc.a46` 0x1531c24), theo `mã / 1000` | `sfx_skill_cast_fire_01`, `sfx_skill_cast_lightning_01`, `sfx_skill_cast_ice_01` |
 
+**Đường phát** (giả lập 02/12, `captures/evidence-lunge2/rea/r_snd.py`: clinit `sqfp` 0xc7e4e8, clinit `sqnj` 0x1691d28, rồi
+`sqnj.a(String)` 0x1689238 với `Sound.play(FFF)J` ghi lại) [bin-native]:
+
+- **Bảng âm lượng**: clinit `sqfp` gọi `sqfp.a(String, float[])` (0xc7de2c) **65 lần**, mỗi khoá một mảng âm lượng theo biến thể
+  (`r_sqfp.out`): ví dụ `atk_dash [0.69]`, `atk_swing [0.42]`, `atk_hit [0.68]`, `atk_hit_heavy [0.93, 0.71]`, `atk_miss`,
+  `atk_block`, `board_swap [1.0, 1.0]`, `board_swap_fail [1.0, 1.0]`, `board_drop [1.0, 0.95]`. Số mảng = số biến thể (`_01`, `_02`…).
+  Cả bảng ở `SoundSpec.Volumes`.
+- **Âm lượng** = `bảng[biến thể] × sqfr.w / 100`; `sqfr.w = 80` ở clinit `sqfr` (`r_sqfr.out`). Ai ghi `sqfr.w` sau đó (thanh âm lượng
+  trong Cài đặt): Còn mở.
+- **Chọn biến thể** `sqfp.a(n, last, r)` (0xc7b040, `r_pick.out`): `n ≤ 1` → 0; `last` ngoài `[0, n)` → `min(⌊r·n⌋, n − 1)`; còn lại
+  `i = min(⌊r·(n − 1)⌋, n − 2)`, trả `i + 1` nếu `i ≥ last`, không thì `i`. Tức không bao giờ lặp biến thể vừa phát; khoá hai biến thể
+  thì xen kẽ. `last` = `sqnl.d`, hàm dựng Java `sqnl()` ghi **−1** (jadx `com/mh/sqnl.java`), chỉ `sqnj.c` (0x1689a2c) ghi lại sau mỗi lần
+  phát; nên lần đầu của mỗi khoá đi nhánh `last < 0`: `min(⌊r·n⌋, n − 1)`. `r` = `MathUtils.random()` mỗi lần (không phải hằng)
+  (`r_first.py`, `r_first.out`: `r` = 0,25 → `sqfp.a(2, −1, 0.25)` → `_01`, rồi `_02`; `r` = 0,75 → `_02`, rồi `_01`). Bản ghi cũ
+  `r_slots.out` (lần đầu ra `_02`) sai vì giả lập không chạy hàm dựng `sqnl` nên `d` = 0.
+- **Cao độ**: khoá có hơn một biến thể thì `MathUtils.random(0.97, 1.03)`, không thì 1 (`r_pitch.out`); `sqnj.a(String, float)`
+  (0x16894ac) với `f ≠ 0` thay cao độ bằng `f` (`r_pan.out`), trong trận không thấy dùng. Pan luôn 0.
+- **Chặn lặp**: cùng khoá trong **50 ms** (`TimeUtils.millis()`) thì bỏ (`r_pitch.out`: `atk_vs` ở t = 100319 rồi 100320 → lần
+  hai không phát).
+- **6 kênh**: `sqnj` giữ 6 mốc hết giờ; lấy kênh đầu tiên đã rảnh (mốc ≤ bây giờ), không còn thì bỏ âm. Mốc = bây giờ + `(int)(độ dài / cao độ)`,
+  độ dài (ms, số nguyên trước) = `(FileHandle.length() − 44) × 1000 / 88200`, hoặc **1000** khi ra ≤ 0 (`r_endtime.out`: `atk_block_02`
+  52 964 byte = 600 ms → +618 ở cao độ 0,97, +582 ở 1,03; `board_drop_02` 109 ms → +112 / +105; `atk_hit_heavy_02` 880 ms → +907 / +854;
+  `atk_dash_01` 28 240 byte → +319; `r_endtime_zero.out`: độ dài 0, 44, 132 byte → +1000). Cả 80 tệp `sfx` đều có đầu WAV 44 byte, PCM
+  16 bit, nên `samples × channels × 2` của Unity đúng bằng `length − 44`.
+
+Remake: `Core/Battle/SoundMixer.cs` (chặn 50 ms, 6 kênh, `Variant`, `Volume`, `LengthMs`, `EndAt`; `Entry.Last` bắt đầu ở
+`SoundSpec.NoVariant` = −1), `BattleUi.Play` dùng 6 `AudioSource` trên
+`Camera.main`, `BattleArt.Sounds(key)` trả mọi biến thể theo thứ tự (`_01`, `_02`). Hằng ở `SoundSpec` (`Master = 80`, `Voices = 6`,
+`GapMs = 50`, `PitchSpread = 0.03`). Khoá không có trong bảng phát ở 0.8.
 ## Rung màn khi đòn nặng
 
 Khi va chạm mà `k` (đòn nặng) đúng, sau âm va chạm [bin-native, giả lập `captures/evidence-lunge/fix/`]:
@@ -526,11 +595,46 @@ Khi va chạm mà `k` (đòn nặng) đúng, sau âm va chạm [bin-native, gi�
   `y_thế_giới = −(y + h)` (`sql.a(II)I`, `f_draw_axis.out`), nên trong toạ độ game (y xuống) mọi thứ vẽ bằng batch dời **(+k, +l)**.
 - Rung máy `com.mh.sqdb.a()` 0xa2cf8c: chỉ khi `sqlr.m()` (`crit_vibrate` = "on"; chưa đặt = tắt) và `sqo.d()`; xung đầu
   `Gdx.input.vibrate(120, 255, true)`, bảng `sqdb.a = {120, 60, 60, 60}` ms, `sqdb.b = {255, 179, 115, 64}` cường độ
-  (`f_vibrate.out`; cách hẹn các xung sau qua `sqdb.d` chưa đọc).
+  (`f_vibrate.out`); các xung sau: xem [Chuỗi xung rung máy](#chuỗi-xung-rung-máy).
+- **Cái gì rung** (giả lập 02/12, `captures/evidence-lunge2/rea/r_render.py`, `r_sqla_k.py`, `r_sqla_k_full.out`) [bin-native]:
+  `sqla.render(float)` 0x10e3fc8 gọi `sqla.l()` (tick), rồi `sqla.k()` 0x10d93fc, **rồi** `Stage.act` và `Stage.draw()` của scene2d
+  (`sqla.j`). Trong `k()`: `camera.position.add(−k, l, 0)`, `camera.update()`, `add(k, −l, 0)` (trả vị trí nhưng `combined` vẫn là
+  ma trận đã dời), rồi batch `sql.x` nhận `setProjectionMatrix(camera.combined)`, `begin()`, `sqaf.a(sql, …)` vẽ màn hiện tại, `end()`
+  (`r_sqla_k_full.out` dòng 23–96). Mọi thứ vẽ bằng `sql` đều nằm trong đoạn này. Màn trận vẽ ở `sqmx.a40` 0x140d550 theo thứ tự nền →
+  ô cờ → khung → viên → con trỏ → `sqll` (nhân vật **và khung hai bên** `com.mh.o.sqa`) → biển lượt `O`, `P` (`com.mh.o.sqd`) → hiệu ứng,
+  hạt → **đồng hồ** (`sqcz`) → **số nổi** → **banner hết trận** (`sqdt`) ([battle-screen](battle-screen.md#kiểm-lại-bằng-binary-3011-tối));
+  các lớp này không phải actor scene2d (jadx: `o.sqa`, `o.sqd` là lớp thường, `sqcz`, `sqll` extends `sqfk`, `sqdt` extends `sqfa`) và
+  đều vẽ bằng `a(sql, …)` / `a_(sql, …)`. Vậy **tất cả rung**. Chỉ scene2d đứng yên: thanh nút `com.g.t.sqad` và các hộp thoại `com.g.e`
+  (`Stage.draw()` tự `camera.update()` với vị trí đã trả).
+- **Xung rung máy đầu tiên lệch +5 tick** (`r_ltick.py`, `r_jtick.py`) [bin-native]: `sqla.l()` 0x10ebd84 chỉ gọi `sqaf.j_()`
+  (`r_ltick.out`); trong `sqaf.j_()` 0x75b420 thứ tự là `e()` (0x75b2b0, không gọi JNI nào), bước rung màn, **`sqdb.b()`**, rồi mới tới màn
+  (`b.d(true)`, `sqkd.c()`) (`r_jtick.out`). Người chạy trong cập nhật màn (`sqmb.e_` → `sqnc.a` → `sqmx.A` 0x1407844 → `sqll.a_`,
+  [battle-screen](battle-screen.md#giữ-thanh-khi-bị-đánh-sqlld-sqlll)), tức luôn **sau** `sqdb.b()` của cùng tick: trúng ở tick N →
+  `sqdb.a()` xung 0 ở N; `sqdb.b()` đầu tick N+1…N+5 đưa `d` lên 5 → xung 1 ở N+5. Chưa giả lập trọn lời gọi từ `b.d(true)` tới
+  `sqmb.e_`, nhưng trước `sqdb.b()` trong tick chỉ có `e()` nên thứ tự không đổi.
 
-Remake: `FighterMotion.Heavy` → `BattleStage.OnHeavy` → `ScreenShake.Start()`; `BattleStage.Step` gọi `Shake.Step()` đầu tick và dời
-nút `Stage` (gốc màn trận: bàn, khung, nhân vật, nút) `(X·S, −Y·S)`. Hộp thoại mở trên màn trận không dời. Rung máy: hook
-`BattleStage.Vibrate(ms, cường độ)`, mặc định `Handheld.Vibrate()` trên Android/iOS.
+### Chuỗi xung rung máy
+
+Giả lập 02/12 (`captures/evidence-lunge2/rea/r_sqdb.py`, `r_sqdb.out`, `r_sqdb_restart.out`) [bin-native]: `sqdb.a()` 0xa2cf8c ghi
+`sqdb.d = 0` rồi `sqdb.b(0)` (0xa2e4e8) = `vibrate(a[0], b[0], true)`. Mỗi tick `sqdb.b()` (0xa2d72c): `d ≥ 0` thì `d + 1`, rồi
+`sqdb.a(d)` (0xa2cbe8) trả chỉ số xung khi `d % 5 == 0`; có thì `sqdb.b(i)` = `vibrate(a[i], b[i], true)`; sau xung cuối (`i = 3`)
+`d = −1`. Vậy xung ở `d` = 0, 5, 10, 15: (120 ms, 255), (60, 179), (60, 115), (60, 64). `sqdb.a()` lần mới giữa chừng (`r_sqdb_restart.out`,
+tick 7) đặt `d = 0` và bắt đầu lại từ xung đầu.
+
+`vibrate(int, int, boolean)` của `DefaultAndroidInput` → `AndroidHaptics.vibrate(ms, cường độ, fallback)` [bin-Java,
+`jadx/sources/com/badlogic/gdx/backends/android/AndroidHaptics.java`]: hàm dựng lấy bộ rung bằng
+`getSystemService("vibrator_manager").getDefaultVibrator()` (API ≥ 31) hay `getSystemService("vibrator")`; có và `hasVibrator()` thì
+`vibratorSupport`; API ≥ 29 và `hasAmplitudeControl()` thì `hapticsSupport`. `vibrate(ms, i, z)`: có `hapticsSupport` thì API ≥ 26 →
+`createOneShot(ms, clamp(i, 0, 255))`; không thì `z` đúng → `vibrate(ms)` = API ≥ 26 `createOneShot(ms, −1)`, dưới 26
+`Vibrator.vibrate(ms)` (chỉ khi `vibratorSupport`). Cần quyền `android.permission.VIBRATE`.
+
+Remake: `FighterMotion.Heavy` → `BattleStage.OnHeavy` → `ScreenShake.Start()` và, khi `HudPrefs.CritVibrate`, `CritVibration.Start()`;
+`BattleStage.Step` gọi `Shake.Step()`, `Rumble.Step()` (trước người, như `sqdb.b()` trước màn) rồi dời **chỉ** nút giữa (`Center`: nền,
+bàn cờ, khung hai bên, nhân vật, biển lượt, hiệu ứng, đồng hồ, số nổi, banner hết trận) `(X·S, −Y·S)` quanh `CenterAt(Width)`; gốc màn
+trận, thanh nút trái/phải và hộp thoại không dời. Mỗi xung gọi hook `BattleStage.Vibrate(ms, cường
+độ)`: Android = `AndroidHaptics.Vibrate` (`Runtime/App/AndroidHaptics.cs`, gương của libGDX ở trên, hằng ở
+`BattleFighterSpec.Haptics`; quyền thêm bằng `Editor/AndroidVibratePermission.cs`), iOS = `Handheld.Vibrate()` (iOS không có độ dài
+hay cường độ).
 
 ## Tài sản
 
@@ -565,6 +669,9 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, r
 | `sqll.a(IIZ)` | 0x11f743c | bên bị đánh, `n` |
 | `sqll.h(I)` | 0x11fe9d0 | ai gọi lúc hết trận |
 | `sqll.b(Z)` | 0x11be338 | tỉ lệ `O[bên]` |
+| `sqdb.a()` / `sqdb.b()` | 0xa2cf8c / 0xa2d72c | lúc rung máy, chỉ số xung |
+| `sqnj.a(String)` | 0x1689238 | mọi âm, khoá |
+| `sqfp.a(IIF)` | 0xc7b040 | biến thể được chọn |
 
 ## Còn mở
 
@@ -583,3 +690,6 @@ Lửa giận `sqec` (`a1` 0xb621c0, `b_2` 0xb627e0): bật ở động tác 0, r
 | Nhân vật có động tác thắng không | Không thấy `b(n)` nào ngoài 0–8 trong các hàm đã đọc | Frida `sqeb.b(I)` lúc hết trận |
 | Thú cưng theo vào trận (`sqeb.P = new com.mh.z.sqc(mã, long, z, z)` khi `com.mh.z.sqq.a(sqcc.au)` đúng; đặt `P.a(x + G.w/2, y)` trong `a_12`, tick `P.a()`, vẽ trước `G`) | jadx hàm dựng `z.sqc` (dựng `sqj` riêng, `sqj.h = sqjp.a(4)`, `i = j = 536870911`); các hàm native `a()`, `a(II)`, `a(sql, II)` chưa đọc nên chưa biết động tác, hướng, neo, có theo khi lao không | Đọc/giả lập ba hàm native của `z.sqc`; remake chưa dựng thú trong trận (checklist 04 E3) |
 | Cờ `jr` khi kỹ năng kiếm cho người dùng lao (`sqll.a34` truyền `jr.a, jr.e, jr.f, jr.g, jr.h` còn lại từ gói trước) | remake truyền 0 (không trượt, không đỡ, không nộ). Đã biết (01/12): `sqnc.a8` ghi cả bốn cờ ở mọi gói đòn (`a(Z)` 0x14c0c8c…, `g` 0x14c1b94…, `a` 0x14c2aa8…, `h` 0x14c39ac…); `sqll.a34` xoá `e`, `f` sau mỗi đòn; giá trị đầu trong jadx `sqjr`: `h = true`, còn lại `false`. Vậy remake chỉ đúng khi đòn trước có `flags[2]` ∉ {2, 3, 4}; còn thiếu: có ai khác ghi `sqjr.a/g/h` giữa hai lần không | Tìm mọi `SetBooleanField` lên `sqjr.a/g/h` (sqll, sqtg, sqma, sqmx, sqmb), rồi lưu cờ đòn trước trong remake |
+| Ai ghi `sqfr.w` (âm lượng chung, clinit = 80) và cờ bật/tắt âm, `sound_effects` | chỉ thấy clinit `sqfr` (`captures/evidence-lunge2/rea/r_sqfr.out`) | Tìm `SetStaticIntField` lên `sqfr.w` (màn Cài đặt `com.g.e.sqfr`); remake giữ `SoundSpec.Master = 80` |
+| `sqeb.b(n)` xoá `i` ở trạng thái 4, 6, 8 | đã giả lập 0, 1, 2, 3, 5, 7 (`r_b.out`) | Chạy `r_b.py` với 4, 6, 8 |
+| Rung máy và quyền `VIBRATE` trên máy thật | `AndroidHaptics.cs`, `AndroidVibratePermission.cs` dựng theo jadx; máy dev không có Android Build Support | Build Android (CI GameCI) và bật "Rung khi chí mạng" |

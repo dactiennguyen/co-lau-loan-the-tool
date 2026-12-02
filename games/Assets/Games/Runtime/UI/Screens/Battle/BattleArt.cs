@@ -125,5 +125,13 @@ namespace Games.UI.Screens
                 if (c != null && c.key == key) return c.clip;
             return null;
         }
+
+        public List<AudioClip> Sounds(string key)
+        {
+            var list = new List<AudioClip>();
+            foreach (Clip c in clips)
+                if (c != null && c.key == key && c.clip != null) list.Add(c.clip);
+            return list;
+        }
     }
 }

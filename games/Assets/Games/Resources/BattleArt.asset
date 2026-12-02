@@ -339,10 +339,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 4017a1a014a5746588b09d2f93bbe52b, type: 3}
   - key: atk_miss
     clip: {fileID: 8300000, guid: 648f579a3fa714433a9a5d76bea4c420, type: 3}
+  - key: atk_miss
+    clip: {fileID: 8300000, guid: c0a912ca8809f4907a07c9c5a0e9ab2b, type: 3}
   - key: atk_block
     clip: {fileID: 8300000, guid: 56cb52e8e10c74e2c9f2f29eb8679c7b, type: 3}
+  - key: atk_block
+    clip: {fileID: 8300000, guid: ce2b8db8531ab42eba3c4b4c9031e4c1, type: 3}
   - key: atk_hit_heavy
     clip: {fileID: 8300000, guid: 3556a0ecb4e5944cf8be734cf7ba680f, type: 3}
+  - key: atk_hit_heavy
+    clip: {fileID: 8300000, guid: 36cc0ba6bf2554d18b40a123e2831a00, type: 3}
   - key: atk_revive
     clip: {fileID: 8300000, guid: 1a8b10cedbbdb46baa62158334b486fc, type: 3}
   - key: atk_hit
@@ -353,14 +359,20 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 8d8fa38d823e748f9afca196d0dd19b4, type: 3}
   - key: board_swap
     clip: {fileID: 8300000, guid: 07e2dc6132b71493eb1b3d043367d832, type: 3}
+  - key: board_swap
+    clip: {fileID: 8300000, guid: 633d7b0bbe155450eb6653165cedef3a, type: 3}
   - key: board_swap_fail
     clip: {fileID: 8300000, guid: 9be3df366c0534e50b98ce6454924f52, type: 3}
+  - key: board_swap_fail
+    clip: {fileID: 8300000, guid: 80add80d30b2d42e6807d274fc953a1e, type: 3}
   - key: board_fill
     clip: {fileID: 8300000, guid: b89e13f0880f14aa88fffc123c564516, type: 3}
   - key: board_combo
     clip: {fileID: 8300000, guid: e58148cbaad2740d695f93e4fa0f80f6, type: 3}
   - key: board_drop
     clip: {fileID: 8300000, guid: 10020bf967e434f93881fd4f621f0eea, type: 3}
+  - key: board_drop
+    clip: {fileID: 8300000, guid: 6ed52d46a2f944da1ab75821dd175d9a, type: 3}
   - key: skill_cast_fire
     clip: {fileID: 8300000, guid: af2aee69f19c8469eadc5149dee19827, type: 3}
   - key: skill_cast_lightning
