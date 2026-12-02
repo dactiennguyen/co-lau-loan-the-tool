@@ -25,7 +25,9 @@ namespace Games.EditorTools
     /// Chế độ và URI ghi vào <c>Assets/Games/Resources/NetConfig.json</c> (chỉ trên máy build, không lên git).
     /// Thêm <c>-contentUrl</c> để đổi chỗ để dữ liệu tải sau (mặc định repo tải game, <see cref="ContentBuild"/>); dữ liệu
     /// build ra <c>ServerData/&lt;BuildTarget&gt;</c> cạnh bản cài.
-    /// Android: IL2CPP, ARM64 + ARMv7, file APK ký bằng keystore riêng của game. Windows, macOS: Mono, cửa sổ 1280×720
+    /// Android: IL2CPP, ARM64 + ARMv7, API 24 trở lên (Firebase), file APK ký bằng keystore riêng của game, kèm file
+    /// symbols cho Crashlytics. Bản thường có Crashlytics khi CI đặt <c>Assets/google-services.json</c> (secret
+    /// GAME_FIREBASE_ANDROID_JSON, games/README.md mục "Báo crash"). Windows, macOS: Mono, cửa sổ 1280×720
     /// như <see cref="ProjectTools.BuildMac"/>.
     /// </summary>
     public static class CiBuild
@@ -139,6 +141,10 @@ namespace Games.EditorTools
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             // Google Play bắt buộc có 64 bit.
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            // Firebase (Crashlytics, Assets/Plugins/Android/mainTemplate.gradle) cần Android 7.0 (API 24) trở lên.
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            // File symbols IL2CPP (*.symbols.zip cạnh APK): CI tải lên Crashlytics để crash native có tên hàm.
+            EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Public;
             EditorUserBuildSettings.buildAppBundle = false;
             if (args.TryGetValue("androidVersionCode", out string code) && int.TryParse(code, out int versionCode) &&
                 versionCode > 0)

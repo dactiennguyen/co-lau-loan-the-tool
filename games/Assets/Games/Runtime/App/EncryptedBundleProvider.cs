@@ -69,7 +69,9 @@ namespace Games
                 Unload();
                 // Gói trong kho hỏng (khoá khác, file cụt): xoá để Thử lại tải lại gói này thay vì lỗi mãi.
                 ContentCache.Discard(_name);
-                _handle.Complete<EncryptedBundle>(null, false, new InvalidDataException($"Không mở được gói {_name}"));
+                var error = new InvalidDataException($"Không mở được gói {_name}");
+                CrashReports.Report(error);
+                _handle.Complete<EncryptedBundle>(null, false, error);
             }
 
             public void Unload()

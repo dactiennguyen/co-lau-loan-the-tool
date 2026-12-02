@@ -36,6 +36,7 @@ namespace Games
             {
                 _state = value;
                 if (value == Phase.Failed || value == Phase.Ready) RestoreLoading();
+                if (value == Phase.Failed) CrashReports.Log($"ContentUpdater: lỗi ở bước {FailedAt} (HTTP {ErrorHttp}): {Error}");
             }
         }
         /// <summary>Dung lượng cần tải (byte) khi ở <see cref="Phase.Ask"/>, <see cref="Phase.Downloading"/>.</summary>

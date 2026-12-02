@@ -28,3 +28,18 @@
 /Assets/Games/Resources/NetConfig.json.meta
 /Assets/Games/Runtime/App/ContentKey.Build.cs
 /Assets/Games/Runtime/App/ContentKey.Build.cs.meta
+
+# Firebase (games/README.md mục "Báo crash"): file cấu hình do CI ghi từ secret, và các thư mục Firebase Editor tự sinh
+/Assets/google-services.json
+/Assets/google-services.json.meta
+/Assets/GoogleService-Info.plist
+/Assets/GoogleService-Info.plist.meta
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
+/Assets/Plugins/Android/FirebaseApp.androidlib/
+/Assets/Plugins/Android/FirebaseApp.androidlib.meta
+/Assets/Plugins/Android/FirebaseCrashlytics.androidlib/
+/Assets/Plugins/Android/FirebaseCrashlytics.androidlib.meta
+/Assets/GeneratedLocalRepo/
+/Assets/GeneratedLocalRepo.meta
+/ProjectSettings/AndroidResolverDependencies.xml
