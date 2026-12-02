@@ -148,6 +148,25 @@ Không có dòng thời hạn: các chuỗi "Đã hết hạn", "Còn dưới 1 
 
 Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2); dòng tiền và dòng "ID: " (`com.g.t.sqav`, icon `ui/ic_copy.png` 20, bấm để chép) [jadx]. Bố cục dòng tiền: Còn mở.
 
+## So sánh với đồ đang mặc: không có
+
+Đọc tĩnh 03/12 (game 1.1.2, JNI trace từng hàm bằng `scripts/jni/trace.sh`, không dùng máy). Câu hỏi: chạm một món trong túi, bảng chi tiết có so với món đang mặc cùng ô không (mũi tên xanh ↑ / đỏ ↓, "+N" / "−N", bảng thứ hai cho món đang mặc, số chỉ số tô màu); hộp xác nhận mặc đồ và tab Chỉ số sau khi mặc có hiện chênh lệch không. **Kết luận: không có ở chỗ nào.**
+
+| Chỗ | Game làm gì | Bằng chứng | |
+|---|---|---|---|
+| Mở bảng khi chạm ô | `sqca.v()` lấy **một** món: `r` = `sqca.a(K túi, J đang mặc, s ≠ 0, q)` (túi khi `s` = 0, ô trang bị khi `s` = 1), rồi gọi `sqcl.a(Stage, r, sqa.d (= com.g.a.sqe), new com.g.l.sqe(r, s, q))` một lần. Không mở bảng thứ hai, không truyền món đang mặc cho bảng | `v33` 0x2a1dd1c: `sqcc.K` 0x2a1e9b8, `sqcc.J` 0x2a1f194, `sqca.a(...)` 0x2a1fbc0, `sqcl.a` 0x2a203dc | ✅ |
+| Khung bảng | `com.g.e.sqcl` chỉ có một `ScrollPane` (`g`) và một hàng nút (`h`); `a6` đặt chữ tiêu đề, `setActor` một nội dung, `pack`, `show`. Không có ô thứ hai | jadx `sqcl` (trường `c…k`), `a6` 0x2a34f80 (`setActor` 0x2a36140) | ✅ |
+| Nội dung bảng | `com.g.a.sqe.a4` chỉ đọc trường của **món đang xem** (`p`, `q`, `r`, `v`, `E`) và của nhân vật: cấp `sqcc.M` (0x26df038, dòng "Yêu cầu cấp" đỏ), giới tính `sqcc.g` (0x26e91bc, dòng giới tính đỏ). Mọi chữ của lớp: " +", "Yêu cầu cấp: ", "Độ bền: ", "/", "Phẩm chất: ", "Cần ", " búa để sửa chữa", "Không thể sửa chữa". Màu dùng: `WHITE`, `BLACK`, `RED`, `BLUE` (dòng chỉ số), `sqb.u` (vạch), `sqb.t` / `sqb.a` (dòng bộ đồ), `sqm.b` (tên). Không có `GREEN`, không có chữ "+N"/"−N" ghép từ hai món, không có ảnh mũi tên: ảnh duy nhất là `sqk.aM` (ô `slot_empty`) và biểu tượng hệ | trace `a4` 0x26d997c (bảng chuỗi `strref.py table com_g_a_sqe_920::`) | ✅ |
+| Dòng chỉ số | `com.mh.s.sqj.a()` thay "#" trong mẫu bằng dấu ("+ " / "- ") và số `a` của chính món; không đọc món nào khác | trace `sqj.a1` 0x1ed4f60 | ✅ |
+| Chỗ duy nhất đọc đồ đang mặc | dòng **bộ đồ** `sqe.b(món)` (`b3` 0x26d9024): `com.mh.s.sqc.a(món, sqcc.J, sqcc.h, sqn.a())` trả danh sách `sqd(chữ, b)`; `b` = true tô `sqb.t` (165526), không thì `sqb.a` (666666). Đây là món nào của bộ đang mặc, không phải so chỉ số | `b3`: `sqcc.J` 0x26d944c, `sqc.a` 0x26d9848; `a4` 0x26e5640…0x26e5bec | ✅ |
+| Bảng J2ME cũ `com.mh.s.sqh` | cũng một món (`h`); chiều cao trong hàm dựng chỉ cộng dòng của món đó (số dòng chỉ số, mô tả, phẩm chất, giới tính); `b` 0x1ea66c0 không đọc `sqcc.J` | jadx `sqh(sqf)`, trace `sqh.b1` | ✅ |
+| Ảnh mũi tên trong game | `com.mh.q.sqh` có `t` = `arrow` (24 × 27), `i` = `marrow` (16 × 16), `s` = `pointer_arrow`; không hàm nào của `sqe`, `sqcl`, `sqh` (J2ME), `sqax` nạp chúng | `captures/cc1-2026-11-29/sqh-images.txt`; danh sách JNI của các hàm trên | ✅ |
+| Xác nhận khi mặc | chỉ khi món chưa khoá: "Sau khi sử dụng, X sẽ bị khóa. Bạn có muốn sử dụng không?" (OK / Hủy); không có chỉ số trong hộp (mục 4) | `com.g.l.sqe.a2` 0x3229aa8, `a3` 0x322e908 | ✅ |
+| Tab Chỉ số sau khi mặc | `com.g.t.sqax` không giữ chỉ số cũ hay bộ đếm giờ (trường: `h` sqaz, `i` boolean, `j` sqcc); `draw` 0x36dc9f0 chỉ đọc chỉ số hiện tại của `sqcc` (`E…I`, `Q`, `h…l`, `s`), màu `BLACK`, `WHITE`, `RED` (chỉ số chính của hệ), `sqb.p`, `sqb.u`. Gói chỉ số mới chỉ làm `sqca.b(I)` (0x2a00884) vẽ lại tab, không nháy, không hiện chênh lệch | jadx `sqax`, trace `sqax.draw13`, `sqca.b10` | ✅ |
+| Toast, chữ nổi khi mặc xong | chưa đọc bộ xử lý `s2c/1186`, `s2c/10` kiểu 4 (chưa tìm được bảng phân gói native) | | ❓ |
+
+Bản làm lại (`Hud/Windows/ItemInfoWindow.cs`) cũng không so sánh: khớp, không sửa code. Khác còn lại ở bảng (không thuộc câu hỏi này): remake chưa vẽ dòng bộ đồ `sqe.b(món)`.
+
 ## 5. Khác với bản làm lại
 
 So với `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/ItemInfoWindow.cs`, `SelfWindow.cs`, `HudWindows.Widgets.cs`, `Dev/MockWorld.cs` (trước khi sửa 30/11):
@@ -189,4 +208,4 @@ Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữ
 
 ## Đủ tài liệu
 
-Đã chắc từ binary: điều kiện tim vỡ (hết độ bền, không có hết hạn theo giờ); bộ nút theo nơi và loại, thứ tự, chữ, mã; gói của từng nút (84, 1186 với 0/1/2, 48, 51, 1257); chữ hỏi lại và nút OK/Hủy, Có/Không; luật phí đập trứng; hộp chờ và toast hết giờ; điều kiện từng dòng của bảng chi tiết; định dạng số lượng; chạm, phím mũi tên, cuộn; không có kéo thả, chọn nhiều, bộ lọc, mua ô. Còn mở: các mục ngay trên.
+Đã chắc từ binary: điều kiện tim vỡ (hết độ bền, không có hết hạn theo giờ); bộ nút theo nơi và loại, thứ tự, chữ, mã; gói của từng nút (84, 1186 với 0/1/2, 48, 51, 1257); chữ hỏi lại và nút OK/Hủy, Có/Không; luật phí đập trứng; hộp chờ và toast hết giờ; điều kiện từng dòng của bảng chi tiết; định dạng số lượng; chạm, phím mũi tên, cuộn; không có kéo thả, chọn nhiều, bộ lọc, mua ô; không có so sánh với đồ đang mặc ([mục trên](#so-sánh-với-đồ-đang-mặc-không-có)). Còn mở: các mục ngay trên.
