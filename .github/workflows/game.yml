@@ -38,7 +38,9 @@ on:
 
 concurrency:
   group: game-${{ github.ref }}
-  cancel-in-progress: true
+  # main: bản đang build chạy tới hết và phát hành; push sau chờ (GitHub chỉ giữ push mới nhất). Huỷ giữa chừng thì những
+  # đêm nhiều phiên push liền nhau không lần nào tới được job Release. Nhánh khác vẫn huỷ bản cũ cho đỡ tốn.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
