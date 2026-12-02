@@ -102,7 +102,6 @@ pub fn apply_result_with(
     }
     c.xu = c.xu.saturating_add(r.xu);
     if characters::gain_exp(c, r.exp, cat) > 0 {
-        stats::refill(cat, p);
         out.notices.push(format!("Lên cấp {}!", p.character.level));
     }
     quests::battle_over(cat, p, mob.id, b.dealt, true, out);

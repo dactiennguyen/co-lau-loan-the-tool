@@ -248,3 +248,17 @@ fn exp_percent_of_an_event_multiplies_the_win_exp_only() {
     let r = apply_result_with(&cat, &mut p, &b, &mob, 0, 100, &mut Outcome::default());
     assert_eq!(r.exp, 11);
 }
+
+// Đo Q3 (docs/app/events/10-quests.md): lên cấp 7 → 8 sau trận, s2c/10 báo HP 60/160.
+#[test]
+fn a_level_up_keeps_the_hp_left() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap().clone();
+    let mut p = player(1, 100);
+    p.character.exp = cat.exp_to_next(1) - 1;
+    let b = battle_with(&cat, BattleResult::Won, 42);
+    let mut out = Outcome::default();
+    apply_result(&cat, &mut p, &b, &mob, &mut out);
+    assert_eq!(p.character.level, 2);
+    assert_eq!(p.character.hp, 42);
+}

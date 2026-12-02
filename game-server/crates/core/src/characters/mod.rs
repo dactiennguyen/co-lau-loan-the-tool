@@ -123,7 +123,7 @@ pub fn check_appearance(a: &Appearance) -> Option<String> {
         .map(|row| format!("Chưa chọn {}", TITLES[row]))
 }
 
-/// Người gọi hồi đầy HP (`stats::refill`) vì mức tối đa còn tính cả đồ đang mặc.
+/// Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên như game gốc (docs/rules/characters.md).
 pub fn gain_exp(c: &mut Character, exp: u64, cat: &Catalog) -> u16 {
     let rules = &cat.character;
     let max = cat.max_level();

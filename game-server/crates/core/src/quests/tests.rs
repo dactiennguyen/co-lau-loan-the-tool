@@ -178,7 +178,7 @@ fn the_original_main_chain_runs_from_2_to_45() {
             .collect();
         assert_eq!(done, (2..=45).collect::<Vec<_>>(), "nữ: {female}");
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
-        assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu"]);
+        assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");
         let q3 = &gifts.iter().find(|g| g.0 == 3).unwrap().1[2..];
         if female {
@@ -222,6 +222,8 @@ fn the_sample_chain_runs_until_the_battle_step() {
         talk_near(&cat, &mut p, npc, &mut Outcome::default()).unwrap();
     }
     assert_eq!(state(&p, 1), Some((2, 0, false)));
+    crate::stats::refill(&cat, &mut p);
+    let hp = p.character.hp;
     let mut out = Outcome::default();
     talk_near(&cat, &mut p, 1, &mut out).unwrap();
     assert_eq!(state(&p, 1), Some((3, 0, true)));
@@ -231,12 +233,15 @@ fn the_sample_chain_runs_until_the_battle_step() {
             1,
             vec![
                 "100 kinh nghiệm".into(),
-                "500 Xu".into(),
+                "500 Xu khóa".into(),
                 "5 Bình máu nhỏ".into()
             ]
         )]
     );
-    assert_eq!((p.character.level, p.character.xu), (2, 500));
+    assert_eq!((p.character.level, p.character.xu, p.character.xu_khoa), (2, 0, 500));
+    let max = crate::stats::of(&cat, &p).max_hp;
+    assert_eq!(p.character.hp, hp, "lên cấp không hồi máu");
+    assert!(hp < max, "HP tối đa tăng: {hp}/{max}");
     assert_eq!(items::count(&p.bag, 1), 15);
     assert_eq!(out.accepted, [2]);
     assert_eq!(state(&p, 2), Some((1, 0, false)));

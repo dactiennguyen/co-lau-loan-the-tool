@@ -5,7 +5,6 @@ use crate::characters;
 use crate::data::{Catalog, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
-use crate::stats;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Outcome {
@@ -140,16 +139,16 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
     }
     if q.reward.exp > 0 {
         lines.push(format!("{} kinh nghiệm", q.reward.exp));
+        // Lên cấp không hồi máu: docs/rules/characters.md
         let up = characters::gain_exp(&mut p.character, q.reward.exp, cat);
         if up > 0 {
-            stats::refill(cat, p);
             out.notices.push(format!("Lên cấp {}!", p.character.level));
         }
         out.character_changed = true;
     }
     if q.reward.xu > 0 {
-        lines.push(format!("{} Xu", q.reward.xu));
-        p.character.xu = p.character.xu.saturating_add(q.reward.xu);
+        lines.push(format!("{} Xu khóa", q.reward.xu));
+        crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, q.reward.xu);
         out.character_changed = true;
     }
     for &(item, qty) in &gifts {

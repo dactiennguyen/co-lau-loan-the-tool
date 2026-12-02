@@ -4,7 +4,6 @@
 use crate::characters;
 use crate::quests::Outcome;
 use crate::rules::Date;
-use crate::stats;
 mod config;
 
 pub use config::*;
@@ -169,7 +168,6 @@ pub fn act(
             if exp > 0 {
                 lines.push(format!("{exp} kinh nghiệm"));
                 if characters::gain_exp(&mut p.character, exp, cat) > 0 {
-                    stats::refill(cat, p);
                     out.notices.push(format!("Lên cấp {}!", p.character.level));
                 }
             }

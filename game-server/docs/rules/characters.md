@@ -30,7 +30,7 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
   Không khai bảng thì `100 × cấp²` mỗi cấp, tối đa cấp 150 [project đặt].
 - EXP lưu trong cấp hiện tại (gói CharacterInfo gửi EXP trong cấp và EXP cần để qua cấp).
 - EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc. Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp.
-- Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1; lên cấp thì hồi đầy HP.
+- Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1. Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên: sau trận (Q3, cấp 7 → 8, `s2c/10` báo 60/160) và sau thưởng nhiệm vụ (nhân vật Lôi mới, cấp 1 → 2, 40/44, 02/12) [Đo]. Thưởng Xu của nhiệm vụ chính vào Xu khóa ("630 Xu khóa") [Đo 02/12].
 - Game gốc chỉ cho điểm khi lên cấp: điểm còn = 4 × (cấp − 1) − đã cộng; 1.373/1.392 lần tự cộng sau khi lên cấp là
   đúng 4; 620 lần trả nhiệm vụ đều chỉ có EXP, Xu khoá, đồ [Đo].
 - Thua trận thì mất EXP nhưng không xuống cấp: [battle.md](battle.md#thua).
@@ -67,7 +67,8 @@ hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + phần đ�
   phần chung ở `[character]`.
 - Tim, âm dương, đào: game đo theo một hàng 3 viên (hồi ≈ 0,35 × Thể Lực; ≈ 1,86 × √Nội Lực; ≈ 12,4 + Cường Lực /
   10,3), server chia 3 cho mỗi viên [Suy luận].
-- Tiềm năng khởi đầu suy từ chỉ số ở cấp 2–3 [Suy luận].
+- Tiềm năng khởi đầu suy từ chỉ số ở cấp 2–3 [Suy luận]. Lôi đã đo ở cấp 1: Cường Lực 10, Thân Pháp 10, Nội Lực 20, Thể
+  Lực 10, Tấn công 9, HP 40, Chính xác 30, Né 15, Chí mạng 6% [Đo 02/12, nhân vật mới tạo]. Hỏa, Thủy còn suy luận.
 - Độ khớp trên 78 lần chụp: Chính xác, Né tránh, HP, Chí mạng khớp hết; Tấn công lệch 3/78 (lúc đồ đổi giữa chừng);
   P.Thủ lệch 1/78. Tấn công Lôi khớp 36/36 (công thức F2 cũ `0,8125 × Thân Pháp + 3,5` sai ở Thân Pháp nhỏ: nhân vật
   Lôi cấp 3 có Tấn công 9, công thức cũ ra 12). Chí mạng Hỏa là `/8` (F2 ghi `/9`, sai ở Thân Pháp 16). Test
