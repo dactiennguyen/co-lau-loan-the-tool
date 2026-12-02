@@ -34,7 +34,7 @@ namespace Games.Core.Specs
         public const float Pulse = 0.08f, PulseMs = 250f;
         public const int SecondMs = 1000;
         public const float DigitCenter = 38.79f;
-        public const int DigitTop = -14;
+        public const float CircleY = 46.7f, DigitDrop = -14f;
         public const int DigitCount = 10;
     }
 

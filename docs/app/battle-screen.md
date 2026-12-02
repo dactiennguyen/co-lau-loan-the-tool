@@ -94,7 +94,7 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
   dựng bảng toạ độ glyph cho chuỗi "Còn N lượt" từ các hằng `1.638`, `8.6`, `91`. Hằng của `o.sqe`: `0.45f`, `1.6f`, `1.5f`,
   `0.09f`, `2`; chữ vẽ bằng `azukibd24` (`o.sqe.a1` 0x1cac800). Thời lượng, phóng và mờ của từng biển: xem
   [Biển báo lượt](#biển-báo-lượt-commhosqd); nghĩa các hằng khác của `o.sqd`/`o.sqe`: Còn mở.
-- **Đồng hồ lượt**: xem [Đồng hồ lượt](#đồng-hồ-lượt). Thời gian lượt 30 s đến từ byte cuối `s2c/22` [gói]; `sqmx.f = new
+- **Đồng hồ lượt**: xem [Đồng hồ lượt](#đồng-hồ-lượt). Thời gian lượt 30 s đến từ byte cuối `s2c/22` [gói], `sqnc.g(n)` gán `sqcz.a = n × 1000` (0x1535000); `sqmx.f = new
   sqdg(30, 30, 30, 10)` [bin-Java].
 - **Nước đi và kỹ năng**: `c2s/19`, `c2s/14`, `c2s/20`, kết quả `s2c/19`, `s2c/20`, `s2c/21` (trận tính giờ)
   ([05-battle](events/05-battle.md)) [gói]. `sqnc.a3` (0x14a9670, "convert attr buffer to attr player owner") áp danh sách đơn vị
@@ -294,11 +294,32 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
 ### Đồng hồ lượt
 
 `com.mh.sqcz` [bin-native trừ chỗ ghi khác]:
-- Đĩa `mb_clock_plate` 78×79 vẽ lệch tâm `−39, −39.5` (nửa cỡ) (`a10` 0xa06a4c, cũng vẽ ở `a_` 0xa053b4). `o.sqb.U = 78`,
-  `V = 79` [bin-Java].
-- Số giây = `round(thời gian còn / 1000)` (`0x3e8`), vẽ bằng sheet số `mb_digits` 220×28; **dưới 6 giây** (`o.sqf.a(long)` 0x1cba590:
-  `s < 6`) dùng `mb_digits_red` 220×28 (nhánh 0xa0ae88 → 0xa0b228). Glyph đặt bằng `o.sqf.a(String, 38.79f)` và lệch `−14`;
-  `o.sqb.W = 38.79f`.
+- **Vị trí từng phần** (toạ độ y xuống của game; `(A, B)` = tâm đặt bởi `sqcz.a_(cx, cy)`, xem bảng bố cục ở trên)
+  [bin-native, đọc lại 02/12]:
+
+  | Phần | Công thức | Địa chỉ | Ví dụ `B = 41` |
+  |---|---|---|---|
+  | Đĩa `mb_clock_plate` 78×79 | trái `A − 39`, đỉnh `pT = round(B − 39,5)` (`Math.round(float)`, nửa làm tròn lên → luôn `B − 39`) | `a10` 0xa0712c/0xa072b0 (A, −39), 0xa07470/0xa078f8/0xa0799c (B, −39,5, round) | đỉnh 2 |
+  | Tâm vòng tròn trên đĩa | `pT + 46,7` (`0x423acccd`); đĩa có mái ở trên nên vòng tròn **thấp hơn tâm đĩa 7,2** | 0xa082c4…0xa082dc (lưu `pT` vào `[sp+0x24]`, 46,7 vào `[x29−0x60]`) | 48,7 |
+  | Đỉnh dòng số | `round(pT + 46,7 − 14)` = **`B − 6`** (không phải `B − 14`) | 0xa0b6c4…0xa0b6ec (`scvtf` `pT`, `fadd` 46,7, `fadd` −14), round 0xa0b894 | 35 |
+  | x từng chữ số | `round(xs[i] − 11)`, `xs = o.sqf.a(chuỗi, 38,79f)` (giữa dòng ở `38,79` tính từ mép trái đĩa), chữ số 22×28 | 0xa0b4c8/0xa0b63c (38,79), 0xa0bc48 (`fadd` −11) | |
+
+  Remake: `BattleClock.PlateTop`, `BattleClock.DigitTop`, `ClockView.Move`. Trước 02/12 remake đặt số ở `B − 14` và đĩa ở
+  `B − 39,5`, nên số nằm cao hơn vòng tròn 8 đơn vị (ảnh `captures/evidence-battle-ui/mock/clock-zoom.png` trước,
+  `mock-after/clock-zoom.png` sau). Tâm phóng của nhịp đập (`translate(A, f(B…))`, kết quả `Method a(FF)F` ở 0xa08e18): Còn mở.
+- **Số giây làm tròn lên**: `sqcz.a_()` (`a_11` 0xa0c9d4) tính `rem = c + a − now` rồi `e = rem / 1000` (`smulh` hằng
+  `0x20c49ba5e353f7cf`, `asr 7`) cộng **1 nếu `rem mod 1000 ≠ 0`** (`msub` 0xa0d15c, `cbz` 0xa0d160, `mov w22, 1` 0xa0d164,
+  `add x3, x22, x21` 0xa0d28c), ghi vào `sqcz.e` (`SetLongField` 0xa0d29c); `rem < 0` thì không ghi (0xa0d120 → 0xa0d374).
+  `a10` vẽ `String.valueOf(max(…, e))` (0xa0a298) bằng sheet `mb_digits` 220×28, và chọn **`mb_digits_red`** khi
+  `o.sqf.a(e)` (0x1cba590: `s < 6`, nhánh 0xa0ae88 → 0xa0b228). Vậy còn 5,4 s hiện **6** và chưa đỏ; đỏ từ **≤ 5000 ms**. Đợt REA
+  trước ghi `round(…/1000)` là sai. `o.sqb.W = 38.79f` [bin-Java]. Remake: `BattleClock.Seconds`.
+- **Độ dài lượt**: `sqcz.a = 15000` trong hàm dựng [bin-Java] chỉ là giá trị đầu; `sqnc.g(int n)` (`g49` 0x1535000) gán
+  `sqjr.i = n` (0x15353c4) và **`sqcz.a = n × 1000`** (`mul w8, w21, 0x3e8` 0x153545c, `SetStaticIntField` 0x1535538).
+  `g(I)` được gọi từ `sqnc.a3` (0x14afaec, sau khi đọc khối nhân vật của gói mở trận), `sqnc.a4` (0x14b9204) và `sqnc.a73`
+  (0x1574954). Remake lấy `BattleStart.TurnSeconds` từ gói (30), thiếu thì `BattleFlowSpec.DefaultTurnSeconds`. Giá trị `n`
+  ở từng lời gọi: Còn mở (đọc từ giả lập `a3`).
+- **Nguồn thời gian**: game dùng giờ hệ thống (`c` = mốc đầu lượt, `now` qua `currentTimeMillis`); remake đếm tick 40 ms
+  (`BattleFlow.TurnLeftMs`). Chỉ khác khi khung hình bị bỏ bước (tối đa 2 bước mỗi khung): Còn mở, chưa sửa.
 - Có phóng to theo nhịp: `Matrix4.translate/scale/translate` với hệ số từ `o.sqf.a(rem, r)` (`a6` 0x1cba6e4) [bin-native]:
   còn ≥ 6 s thì tỉ lệ 1; dưới 6 s thì `u = min(1, max(0, (1000 − r)/250))` (`0x3e8`, `0x437a0000` = 250), tỉ lệ
   `1 + 0,08·(1 − u)`. `r = rem mod 1000`, bằng 0 thì lấy 1000 (`sqcz.a10`, `msub` 0xa0766c). Tức dưới 6 s, mỗi khi số giây

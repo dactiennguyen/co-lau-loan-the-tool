@@ -176,11 +176,27 @@ namespace Games.Tests
         public void The_clock_turns_red_under_six_seconds_and_pulses_for_250_ms()
         {
             Assert.AreEqual(30, BattleClock.Seconds(30000));
+            Assert.AreEqual(30, BattleClock.Seconds(29001));
+            Assert.AreEqual(6, BattleClock.Seconds(5400));
+            Assert.AreEqual(5, BattleClock.Seconds(5000));
+            Assert.AreEqual(1, BattleClock.Seconds(1));
+            Assert.AreEqual(0, BattleClock.Seconds(0));
+            Assert.AreEqual(0, BattleClock.Seconds(-40));
             Assert.IsFalse(BattleClock.Red(6000));
-            Assert.IsTrue(BattleClock.Red(5400));
+            Assert.IsFalse(BattleClock.Red(5400));
+            Assert.IsFalse(BattleClock.Red(5001));
+            Assert.IsTrue(BattleClock.Red(5000));
             Assert.AreEqual(1f, BattleClock.Scale(10000));
             Assert.AreEqual(1.08f, BattleClock.Scale(5000), 1e-4);
             Assert.AreEqual(1f, BattleClock.Scale(4700), 1e-4);
+        }
+
+        [Test]
+        public void The_clock_digits_sit_on_the_plate_circle_not_the_plate_centre()
+        {
+            Assert.AreEqual(2, BattleClock.PlateTop(41));
+            Assert.AreEqual(35, BattleClock.DigitTop(41));
+            Assert.AreEqual(-6, BattleClock.DigitTop(100) - 100);
         }
 
         [Test]

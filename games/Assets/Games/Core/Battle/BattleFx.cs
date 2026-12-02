@@ -113,7 +113,14 @@ namespace Games.Core.Battle
 
     public static class BattleClock
     {
-        public static int Seconds(int remainingMs) => (int)Math.Round(Math.Max(0, remainingMs) / (double)BattleClockSpec.SecondMs, MidpointRounding.AwayFromZero);
+        // docs/app/battle-screen.md#đồng-hồ-lượt
+        public static int Seconds(int remainingMs) =>
+            remainingMs <= 0 ? 0 : remainingMs / BattleClockSpec.SecondMs + (remainingMs % BattleClockSpec.SecondMs != 0 ? 1 : 0);
+
+        public static int PlateTop(int cy) => BattleGeometry.Round(cy - BattleClockSpec.PlateHalfH);
+
+        public static int DigitTop(int cy) => BattleGeometry.Round(PlateTop(cy) + BattleClockSpec.CircleY + BattleClockSpec.DigitDrop);
+
 
         public static bool Red(int remainingMs) => Seconds(remainingMs) < BattleClockSpec.RedBelow;
 

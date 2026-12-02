@@ -235,6 +235,10 @@ Binary first, then server data, then screenshots. Do not trust a reference that 
 - **Character sheets are ×2.** The game draws them at half size (body 82 × 158 px → 41 × 79 stage units). Never
   assume 1 sheet pixel = 1 stage unit; read the draw size (`sql.a(..., w/2, h/2, ...)`).
 - **Attaching Frida while the game is starting** killed it once (29/11): wait ~50 s after launch.
+- **A part placed by its parent's centre (02/12).** The battle clock's digits used the plate centre minus 14.
+  The binary uses the plate top + 46.7 (the circle under the roof) − 14, so they sat 8 units high. The seconds
+  were also rounded to the nearest second instead of up. The first REA had read only the plate position and
+  the constant −14. Fix: read every part's own draw call (checklist item 2).
 
 ## 3. Compare and measure
 
@@ -253,13 +257,30 @@ $P $K/zoom.py GAME.png MOCK.png X,Y,W,H OUT.png --zoom 3 [--col X | --row Y]
 1. **Asset**: the same image as the game, found by name or number in the binary (jadx field, `images.js`,
    `native.py find`, `sizes.tsv` in `captures/ui-assets-apk`), not a look-alike. Look-alikes found on 29/11: `arrow` vs `pointer_arrow`,
    `input_bg` vs `khung-12`, `createcs/bk` vs `lobby0`.
-2. **Position and size**: from the binary (constructor maths, native constants) or Frida layout,
-   converted to Unity units (below). A value measured on a screenshot is an estimate. The overlay must not
-   ghost.
+2. **Position and size of every drawn part**: from the binary (constructor maths, native constants) or Frida
+   layout, converted to Unity units (below). A value measured on a screenshot is an estimate. The overlay must
+   not ghost.
+   - **Part by part, not the container.** A composite element (clock plate + digits, panel + bars + texts,
+     button + label, icon + count) is several draw calls. Read the draw call of **each** part: its x and y
+     expressions, the constants added, the rounding, the anchor and the draw order.
+   - **Child offsets come from their own code.** Never derive a child's offset from the parent's centre or
+     size. The clock digits sit at `round(plateTop + 46.7 − 14)`, below the plate centre, because the plate has
+     a roof. Placing them by the plate centre put them 8 units too high (02/12).
+   - **Copy the rounding exactly.** `Math.round(float)` (half up), `(int)` (toward zero), integer division,
+     and rounding before or after an addition each give different pixels. The same goes for any value that
+     drives a threshold. The clock rounds the seconds **up**; rounding to the nearest second showed the
+     wrong number and turned red 0.5 s early.
+   - **Write a positions table** into the screen's `docs/app/` section, one row per part: part | formula |
+     address | worked example. The remake must cite that table. A part without a row is not done.
+   - **Zoom check per part:** after the mock, zoom each part against its art with `zoom.py`. Do the digits sit
+     in the circle? Is the label centred under the button? Does the bar fill start at the trough edge? A part
+     that looks off-centre on its own art is a missed offset, even when no game screenshot exists.
 3. **9-slice scale**: compare border and bar thickness in pixels with `zoom.py`, then set
    `pixelsPerUnitMultiplier` (new = old × mock px / game px).
-4. **Colours**: sample fills, borders and text with `zoom.py`. A colour difference usually means a
-   different asset, not a different tint.
+4. **Colours**: read every colour from the binary: `setColor`, `sqb.*` statics, `sql.a(colour, alpha)`,
+   and which sheet variant each state uses (for example `mb_digits` vs `mb_digits_red`). Also read the
+   condition that switches it, with its exact threshold and rounding. Then sample fills, borders and text with
+   `zoom.py`. A colour difference usually means a different asset, not a different tint.
 5. **Fonts**: the face (heading `chelthm` = bold, body `chelthm_regular`), the size (compare text widths in
    pixels), and outline or none.
 6. **Animation**: strips (frames stacked vertically) play with `UiKit.Frames(name, parent, sheet, seconds)`.
