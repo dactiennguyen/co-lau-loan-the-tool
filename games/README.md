@@ -59,7 +59,7 @@ Mã (namespace `Games.Core.Net`, không phụ thuộc Unity):
 | `FrameCodec`, `FrameDecoder` | khung `[u32 N][u16 opcode][dữ liệu]`, 2 ≤ N ≤ 65 536; ghép gói bị TCP cắt nhỏ, tách gói bị gộp |
 | `ServerUri` | đọc `tcp://host:port` (mặc định cổng 7777) |
 | `ITransport`, `TcpTransport` | mở luồng byte; sau này thêm TLS hay WebSocket ở đây |
-| `GameConnection` | bắt tay Hello/Welcome, luồng đọc riêng đưa gói vào hàng đợi, gửi an toàn nhiều luồng, Ping mỗi 20 s, đóng với lý do (Error 255, Kicked 56, đứt mạng) |
+| `GameConnection` | bắt tay Hello/Welcome, luồng đọc riêng đưa gói vào hàng đợi, gửi an toàn nhiều luồng, Ping như game gốc (`PingMeter`: ngoài bản đồ mỗi 2 s khi không có Ping đang chờ, trên bản đồ mỗi 30 s; số Ping trên màn = lần đo gần nhất, tăng dần khi trả lời trễ), đóng với lý do (Error 255, Kicked 56, đứt mạng) |
 | `PacketRouter` | gói → handler; gói chưa ai nhận thì bỏ qua (nối dần không làm lỗi phần khác) |
 | `SessionMessages` | Hello, Welcome, Ping, Pong, lý do của Error/Kicked |
 | `AuthMessages` | Register, Login, CreateCharacter; RegisterResult/LoginResult, EnterResult, CharacterOptions, CreateResult, khối nhân vật (đầu CharacterInfo) |

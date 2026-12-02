@@ -11,7 +11,7 @@ namespace Games.UI.Screens
     {
         void BuildArtwork(RectTransform root, LoginArt art)
         {
-            _fps = Chrome(root, App, art);
+            Chrome(root, App, art);
             RectTransform panel = Panel(root, art, "LoginPanel", "ĐĂNG NHẬP", LoginScreenSpec.ArtworkPanelSize, LoginScreenSpec.ArtworkPanelOffset);
             _username = ArtInput(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username, art);
             _password = ArtInput(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password, art);

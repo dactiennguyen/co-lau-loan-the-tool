@@ -42,6 +42,7 @@ namespace Games.UI.Screens
 
             Text fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, TextAnchor.LowerLeft, true);
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
+            FpsPingLabel.Attach(fps, () => app.Services?.Network?.Ping ?? -1);
             return fps;
         }
 

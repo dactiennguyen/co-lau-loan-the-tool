@@ -14,7 +14,7 @@ namespace Games
     {
         public NetSession(ServerUri uri)
         {
-            Client = new NetClient(uri ?? throw new ArgumentNullException(nameof(uri)));
+            Client = new NetClient(uri ?? throw new ArgumentNullException(nameof(uri)), () => new GameConnection { AutoPing = true });
             Client.Router.Unhandled += f => { if (Debug.isDebugBuild) Debug.Log($"Mạng: chưa xử lý {f}"); };
             Client.Router.Failed += (f, e) => Debug.LogError($"Mạng: lỗi khi xử lý {f}: {e}");
             Client.Closed += reason =>
@@ -30,6 +30,16 @@ namespace Games
         public ConnectionState State => Client.State;
         public string ServerName => Client.ServerName;
         public string LastError => Client.LastError;
+
+        /// <summary>Số Ping hiện trên màn (mili giây), -1 khi chưa nối hay chưa đo được.</summary>
+        public int Ping => Client.Ping;
+
+        /// <summary>Đang ở trên bản đồ (WorldScreen): Ping mỗi 30 s; ngoài bản đồ mỗi 2 s như game gốc.</summary>
+        public bool InWorld
+        {
+            get => Client.InWorld;
+            set => Client.InWorld = value;
+        }
 
         /// <summary>Kết nối đang mở bị đóng (đứt mạng, Error, Kicked); gọi trên luồng chính.</summary>
         public event Action<string> Closed;

@@ -18,6 +18,7 @@ namespace Games.Core.Net
         readonly Func<GameConnection> _factory;
         GameConnection _conn;
         Task<bool> _connecting;
+        volatile bool _inWorld;
         volatile string _closedReason;
         bool _closedReported;
 
@@ -38,6 +39,21 @@ namespace Games.Core.Net
         public string ServerName => _conn?.ServerName;
         public int ServerVersion => _conn?.ServerVersion ?? 0;
 
+        /// <summary>Đang ở trên bản đồ: Ping thưa ra (<see cref="GameConnection.InWorld"/>); giữ qua các lần nối lại.</summary>
+        public bool InWorld
+        {
+            get => _inWorld;
+            set
+            {
+                _inWorld = value;
+                GameConnection conn = _conn;
+                if (conn != null) conn.InWorld = value;
+            }
+        }
+
+        /// <summary>Số Ping hiện trên màn (mili giây), -1 khi chưa nối hay chưa đo được (<see cref="GameConnection.CurrentPing"/>).</summary>
+        public int Ping => _conn?.CurrentPing() ?? -1;
+
         /// <summary>Lý do lần nối gần nhất thất bại hoặc kết nối gần nhất đóng.</summary>
         public string LastError { get; private set; }
 
@@ -57,6 +73,7 @@ namespace Games.Core.Net
             _closedReported = false;
             _closedReason = null;
             var conn = _factory();
+            conn.InWorld = _inWorld;
             _conn = conn;
             conn.Closed += reason =>
             {

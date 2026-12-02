@@ -40,6 +40,7 @@ namespace Games.UI.Screens
 
             Text fps = UiKit.Label("Fps", root, "", UiSpec.Chrome.BottomFont, c, TextAnchor.LowerLeft, FontStyle.Bold);
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), Spec.FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
+            FpsPingLabel.Attach(fps, () => app.Services?.Network?.Ping ?? -1);
 
             ClearButton(root);
             return fps;

@@ -10,7 +10,6 @@ namespace Games.UI.Specs
 
         public const float FpsSize = 14;
         public static readonly Rect Fps = new Rect(11, 472, 260, 19);
-        public const float FpsStart = 60, FpsMinDelta = 0.0001f, FpsSmoothing = 0.1f, FpsInterval = 0.5f;
 
         public const float TargetSize = 14;
         public const float TargetW = 300, TargetH = 20;

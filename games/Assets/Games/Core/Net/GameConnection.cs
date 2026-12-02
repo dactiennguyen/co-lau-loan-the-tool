@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,14 +29,19 @@ namespace Games.Core.Net
     /// <item>Một luồng đọc riêng tách gói và đưa vào hàng đợi; luồng chính lấy ra bằng <see cref="TryReceive"/> hay
     /// <see cref="Pump"/> (Unity gọi mỗi khung hình) nên handler không bao giờ chạy trên luồng nền.</item>
     /// <item>Gửi bằng <see cref="Send"/>: an toàn khi gọi từ nhiều luồng, các gói đi đúng thứ tự gọi.</item>
-    /// <item>Tự gửi Ping mỗi <see cref="PingInterval"/> (server đóng kết nối sau 60 s không nhận gói nào).</item>
+    /// <item>Khi bật <see cref="AutoPing"/>: tự gửi Ping như game gốc (captures/evidence-ping-0212/README.md): ngoài bản đồ gửi khi không có Ping nào đang chờ
+    /// và đã qua 2 s (<see cref="PingMeter.ProbeGapMs"/>); trên bản đồ (<see cref="InWorld"/>) gửi mỗi <see cref="WorldPingInterval"/>.
+    /// Server đóng kết nối sau 60 s không nhận gói nào. <see cref="CurrentPing"/> là số Ping hiện trên màn.</item>
     /// <item>Gói Error (255) hay Kicked (56), server đóng, đứt mạng, gói sai khung: chuyển sang
     /// <see cref="ConnectionState.Closed"/> với <see cref="CloseReason"/>. Gói Error/Kicked vẫn được đưa vào hàng đợi.</item>
     /// </list>
     /// </summary>
     public sealed class GameConnection : IDisposable
     {
-        public static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(20);
+        /// <summary>Trên bản đồ gửi Ping mỗi chừng này (game gốc: gói giữ kết nối mỗi 30 s, sqe).</summary>
+        public static readonly TimeSpan WorldPingInterval = TimeSpan.FromSeconds(30);
+        /// <summary>Luồng gửi Ping thức dậy mỗi chừng này để xem đã tới lúc gửi chưa.</summary>
+        public static readonly TimeSpan PingPoll = TimeSpan.FromMilliseconds(100);
         public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
         readonly ITransport _transport;
@@ -43,8 +49,10 @@ namespace Games.Core.Net
         readonly BlockingCollection<byte[]> _outbox = new BlockingCollection<byte[]>();
         readonly CancellationTokenSource _cts = new CancellationTokenSource();
         readonly object _gate = new object();
+        readonly Stopwatch _clock = Stopwatch.StartNew();
         Stream _stream;
         int _pingNonce;
+        volatile bool _inWorld;
         int _closed;
 
         public GameConnection(ITransport transport = null) => _transport = transport ?? new TcpTransport();
@@ -57,6 +65,26 @@ namespace Games.Core.Net
 
         /// <summary>Gọi một lần khi kết nối đóng, trên luồng nền: Unity chỉ nên ghi cờ ở đây, xử lý trong luồng chính.</summary>
         public event Action<string> Closed;
+
+        /// <summary>Đo Ping của kết nối này (mỗi kết nối một bộ, bắt đầu từ "chưa đo").</summary>
+        public PingMeter Meter { get; } = new PingMeter();
+
+        /// <summary>Mili giây của đồng hồ đơn điệu dùng cho <see cref="Meter"/>.</summary>
+        public long NowMs => _clock.ElapsedMilliseconds;
+
+        /// <summary>Tự gửi Ping theo nhịp của game gốc (đặt trước <see cref="ConnectAsync"/>). Tắt thì chỉ gửi khi gọi
+        /// <see cref="Ping"/> (test, công cụ thử kết nối), để kịch bản server giả không gặp gói Ping lạ.</summary>
+        public bool AutoPing { get; set; }
+
+        /// <summary>Đang ở trên bản đồ: gửi Ping mỗi <see cref="WorldPingInterval"/> thay cho mỗi 2 s.</summary>
+        public bool InWorld
+        {
+            get => _inWorld;
+            set => _inWorld = value;
+        }
+
+        /// <summary>Số Ping hiện trên màn (mili giây), -1 khi chưa nối xong hay chưa đo được.</summary>
+        public int CurrentPing() => State == ConnectionState.Connected ? Meter.Current(NowMs) : -1;
 
         /// <summary>Số của Ping gửi gần nhất.</summary>
         public uint LastPingSent => unchecked((uint)Volatile.Read(ref _pingNonce));
@@ -107,7 +135,7 @@ namespace Games.Core.Net
 
                     _ = Task.Run(() => ReadLoop(decoder));
                     _ = Task.Run(WriteLoop);
-                    _ = Task.Run(PingLoop);
+                    if (AutoPing) _ = Task.Run(PingLoop);
                 }
                 catch (Exception e) when (linked.IsCancellationRequested && !ct.IsCancellationRequested && !_cts.IsCancellationRequested
                                           && !(e is ServerRejectedException))
@@ -156,6 +184,7 @@ namespace Games.Core.Net
                     decoder.Feed(buf, 0, n, frames);
                     foreach (Frame f in frames)
                     {
+                        if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
                         if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
                             CloseReason = SafeReason(f);
                         _inbox.Enqueue(f);
@@ -207,8 +236,10 @@ namespace Games.Core.Net
             {
                 while (!_cts.IsCancellationRequested)
                 {
-                    await Task.Delay(PingInterval, _cts.Token).ConfigureAwait(false);
-                    Ping();
+                    long now = NowMs;
+                    bool due = _inWorld ? Meter.SinceLastSent(now) >= (long)WorldPingInterval.TotalMilliseconds : Meter.CanProbe(now);
+                    if (due) Ping();
+                    await Task.Delay(PingPoll, _cts.Token).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -220,7 +251,7 @@ namespace Games.Core.Net
         public uint Ping()
         {
             uint nonce = unchecked((uint)Interlocked.Increment(ref _pingNonce));
-            Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce));
+            if (Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce))) Meter.Sent(NowMs);
             return nonce;
         }
 

@@ -71,6 +71,7 @@ namespace Games
         void Update()
         {
             Services.Network?.Pump();
+            Games.UI.FrameRate.Tick();
             Screens.Tick();
             GameTicker.Main.Advance();
         }

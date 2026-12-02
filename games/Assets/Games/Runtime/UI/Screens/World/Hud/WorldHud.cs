@@ -63,7 +63,8 @@ namespace Games.UI.Screens
 
             Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect).transform.SetSiblingIndex(0);
             _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
-            root.gameObject.AddComponent<FpsTicker>().hud = this;
+            // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
+            FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Ping);
         }
 
         public HudState State { get; private set; } = new HudState();
@@ -296,22 +297,5 @@ namespace Games.UI.Screens
             _chat.Close();
         }
 
-        void Tick(float smoothed) =>
-            _fps.text = $"FPS: {Mathf.RoundToInt(smoothed)} | Ping: {(State.Ping >= 0 ? State.Ping + "ms" : "--")}";
-
-        sealed class FpsTicker : MonoBehaviour
-        {
-            public WorldHud hud;
-            float _smoothed = Spec.FpsStart, _next;
-
-            void Update()
-            {
-                float dt = Mathf.Max(GameClock.FpsDeltaTime, Spec.FpsMinDelta);
-                _smoothed = Mathf.Lerp(_smoothed, 1f / dt, Spec.FpsSmoothing);
-                if (GameClock.WallTime < _next) return;
-                _next = GameClock.WallTime + Spec.FpsInterval;
-                hud?.Tick(_smoothed);
-            }
-        }
     }
 }

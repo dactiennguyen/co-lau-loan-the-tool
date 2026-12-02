@@ -35,8 +35,6 @@ namespace Games
 
         public static float FpsDeltaTime => _frozen ? AppSpec.Freeze.FrameSeconds : UnityEngine.Time.unscaledDeltaTime;
 
-        public static float FpsSmoothDeltaTime => _frozen ? AppSpec.Freeze.FrameSeconds : UnityEngine.Time.smoothDeltaTime;
-
         public static int FrameCount => UnityEngine.Time.frameCount;
 
         public static long UtcNowMs => _frozen ? _frozenUtcMs : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

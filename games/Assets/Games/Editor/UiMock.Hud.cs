@@ -57,6 +57,8 @@ namespace Games.EditorTools
             typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .Invoke(hud, new object[] { name == "hud-dpad" });
             hud.Refresh();
+            // Nhãn FPS | Ping tự đổi mỗi 0,5 s; ảnh mock chụp ngay nên đổi luôn theo Ping giả vừa đặt.
+            FindDeep(screen.Root, "Fps")?.GetComponent<Games.UI.FpsPingLabel>()?.Refresh();
             if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {
                 var a = new HudState();

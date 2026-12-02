@@ -65,6 +65,7 @@ namespace Games.UI.Screens
 
         public override void OnShow()
         {
+            if (App != null && App.Services.Network != null) App.Services.Network.InWorld = true;
             Listen();
             Attach(Remote);
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
@@ -135,6 +136,7 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
+            if (App != null && App.Services.Network != null) App.Services.Network.InWorld = false;
             Attach(null);
             AttachCharacter(null);
             AttachPlayers(null);

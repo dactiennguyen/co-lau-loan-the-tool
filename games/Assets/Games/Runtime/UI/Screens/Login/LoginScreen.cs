@@ -11,7 +11,7 @@ namespace Games.UI.Screens
         InputField _username, _password;
         Toggle _remember, _agree;
         Button _submitButton;
-        Text _message, _fps;
+        Text _message;
         bool _busy;
         bool _usesArtwork;
 
@@ -26,7 +26,7 @@ namespace Games.UI.Screens
                 Keyboard(Submit, _username, _password);
                 return;
             }
-            _fps = AuthChrome.Build(root, App);
+            AuthChrome.Build(root, App);
             RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
             _username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
             _password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
@@ -59,11 +59,6 @@ namespace Games.UI.Screens
             _password.text = "";
             Say(_message, "Đăng ký thành công, mời bạn đăng nhập", true);
             Focus(_password);
-        }
-
-        protected override void Update()
-        {
-            _fps.text = $"FPS: {Mathf.RoundToInt(1f / Mathf.Max(GameClock.FpsSmoothDeltaTime, WorldHudSpec.FpsMinDelta))} | Ping: --";
         }
 
         async void Submit()

@@ -106,7 +106,7 @@ Endpoint: Local 127.0.0.1:7777 | Dev game-dev.anhhungloanthe.com:17777 | Product
 - `FrameCodec`: khung `[u32 BE N][u16 BE opcode][N−2 byte]`, kiểm tra `2 ≤ N ≤ 65 536`, dùng lại
   `PacketReader`/`PacketWriter`.
 - `GameConnection`: `TcpClient` (sau này bọc `SslStream` hoặc đổi sang WebSocket, xem mục TLS), một luồng đọc riêng đẩy
-  gói vào hàng đợi, ghi qua một hàng đợi gửi, gửi `Hello` (phiên bản 1) đầu tiên, `Ping` mỗi 20 s (server đóng sau 60 s
+  gói vào hàng đợi, ghi qua một hàng đợi gửi, gửi `Hello` (phiên bản 1) đầu tiên, `Ping` như game gốc: ngoài bản đồ mỗi 2 s, trên bản đồ mỗi 30 s, đo Ping theo captures/evidence-ping-0212/README.md (server đóng sau 60 s
   im lặng), báo `Disconnected(lý do)` (gói `Kicked` 56, `Error` 255, đứt mạng).
 - `Messages/`: mỗi opcode một kiểu C# với `Read`/`Write`, tên giống bảng gói trong README server.
 - `PacketRouter`: opcode → handler. Phía Unity, `GameApp.Update` gọi `NetSession.Pump()` rút hàng đợi để mọi handler chạy
