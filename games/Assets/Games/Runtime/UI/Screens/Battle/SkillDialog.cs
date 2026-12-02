@@ -23,24 +23,9 @@ namespace Games.UI.Screens
             go.AddComponent<UiModal>();
             Hu.Click(block, () => UnityEngine.Object.Destroy(go));
 
-            float w = D.PaneW + 2 * K.Open.DialogPad, h = D.PaneH + K.Open.DialogTop + K.Open.DialogPad;
-            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
-            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, w, h, Edge.C);
-            Hu.Click(frame, () => { });
-            float c = HudFrameSpec.Corner.Size;
-            Hu.Img(block.transform, "TL", HudFrameSpec.Corner.TL, x, y, c, c, Edge.C);
-            Hu.Img(block.transform, "TR", HudFrameSpec.Corner.TR, x + w - c, y, c, c, Edge.C);
-            Hu.Img(block.transform, "BL", HudFrameSpec.Corner.BL, x, y + h - c, c, c, Edge.C);
-            Hu.Img(block.transform, "BR", HudFrameSpec.Corner.BR, x + w - c, y + h - c, c, c, Edge.C);
-            float plateX = x + (w - HudFrameSpec.Dialog.PlateW) / 2, plateY = y + HudFrameSpec.Dialog.PlateTop;
-            Hu.Nine(block.transform, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateX, plateY, HudFrameSpec.Dialog.PlateW, HudFrameSpec.Dialog.PlateH, Edge.C);
-            Hu.Txt(block.transform, "Title", D.Title, D.NameFont, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, HudFrameSpec.Dialog.PlateW,
-                HudFrameSpec.Dialog.PlateH, Edge.C, 0.5f, Color.black);
-            Image close = Hu.Img(block.transform, "Close", HudFrameSpec.Dialog.Close, x + w - HudFrameSpec.Dialog.CloseSize, y, HudFrameSpec.Dialog.CloseSize,
-                HudFrameSpec.Dialog.CloseSize, Edge.C);
-            Hu.Click(close, () => UnityEngine.Object.Destroy(go));
-
-            RectTransform view = Hu.Node(block.transform, "Pane", x + K.Open.DialogPad, y + K.Open.DialogTop, D.PaneW, D.PaneH, Edge.C);
+            BattleDialogLayout.Boxed box = BattleDialogLayout.Box(D.PaneW, D.PaneH);
+            BagDialog.Shell(block.transform, D.Title, box, () => UnityEngine.Object.Destroy(go));
+            RectTransform view = Hu.Node(block.transform, "Pane", box.Pane.x, box.Pane.y, D.PaneW, D.PaneH, Edge.C);
             view.gameObject.AddComponent<Image>().color = Color.clear;
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform pane = UiKit.Node("Content", view);

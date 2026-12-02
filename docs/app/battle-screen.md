@@ -419,6 +419,31 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
     `azukibd16` (`com.a.sqd.n`) căn giữa huy hiệu; **tên** font `chelthmbd14` (`com.a.sqd.t`), `WHITE`, ô rộng **135**, tại
     `x + 68` căn trái (`Align` 8) bên trái, `x + 4` căn phải (`Align` 16) bên phải, cắt đuôi khi dài. Cấp ≥ 1 mà không có ảnh huy
     hiệu thì tên thành `"Lv." + cấp + " " + tên`.
+#### Thanh máu và lớp thưởng
+
+Sửa vùng A (02/12). `o.sqa.a3(sql, x, y, w, P)` (0x1c93e48) vẽ thanh máu; giả lập `captures/evidence-audit-battle/r2/A-claude/s/hpfill.py`
+và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
+
+- Mỗi lớp là 9 mảnh `com.mh.q.sql(ảnh, 6, 6, 0, 0)` (0x1cbbc88 cho ảnh gốc `sqh.P`, 0x1c9a960 cho `bhud_hp_fill_bonus1..4`): hai đầu
+  **6** đơn vị, giữa giãn, trên/dưới 0. `sql.a3` (0x1e3178c) dựng NinePatch theo tỉ lệ ảnh (ảnh 300 × 24 cho cỡ 150 × 12) rồi
+  `NinePatch.scale`, nên 6 là đơn vị màn.
+- `f` = {`hud_bar_fill_hp`, `bhud_hp_fill_bonus1`, …, `bhud_hp_fill_bonus4`} (`o.sqa` clinit 0x1c9916c). Với `k = min(4, P)`:
+  `P ≥ 1` → vẽ `f[k − 1]` **đủ 177** trước, rồi `f[k]` rộng `w` lên trên; `P ≤ 0` → chỉ `f[0]` rộng `w`. Lớp trên chỉ vẽ khi `w > 0`;
+  lớp dưới đủ 177 vẫn vẽ khi `w = 0`.
+- `P` là `sqoy.c` của thanh máu bên đó: `sqll.a28` đọc `GetIntField c` (0x11e3308) vào `[x29 − 0x90]` rồi đưa cho `o.sqa.a` (0x11e3610).
+  `sqoy.a(từ, tới, tối đa, c)` (0x173bd58) ghi `c` từ đối số thứ tư (`mov w3, w20` 0x173c5e0). Hàm dựng `sqll` (smali) gọi
+  `V[bên].a(0, sqce.m(), sqce.l(), sqce.d())`: lúc mở trận `P = sqce.d()` (một byte của khối người đánh). Khi cập nhật thanh,
+  `sqll.a37` (0x11ff6e8) truyền đối số cuối của nó (`ldr w6, [sp, 0x10]` 0x120268c) vào `c`.
+- Remake: `Fighter.HpBonus` (mặc định 0), `BattleGeometry.HpLayers(P, w)`, `SidePanelView` vẽ hai ảnh `Hp Under`, `Hp` kiểu Sliced với
+  `BattleViewSpec.Side.HpSlice` (6, 0, 6, 0). **Chưa có nguồn `P`:** gói vào trận và gói cập nhật thanh của remake không mang byte
+  `sqce.d()` / đối số cuối của `a37`, nên `P = 0` (chỉ lớp gốc) tới khi đọc ra chỗ đó trong gói.
+
+| Phần | Công thức | Địa chỉ | Ví dụ khung trái (121, 77), máu 500/1000 |
+|---|---|---|---|
+| Lớp dưới (khi `P ≥ 1`) | `f[min(4, P) − 1]` tại `(x + 15, y + 32, 177, 12)` | 0x1c93e48 | P = 2: `bonus1` (136, 109, 177, 12) |
+| Lớp trên | `f[P ≥ 1 ? min(4, P) : 0]` tại `(x + 15, y + 32, w, 12)`, `w = HpWidth` | 0x1c93e48 | P = 0: gốc (136, 109, 88, 12); P = 2: `bonus2` |
+| Hai đầu | 6 mỗi bên, kéo phần giữa | `sql(…, 6, 6, 0, 0)` 0x1cbbc88 | |
+
 - **Chỗ đứng nhân vật** (`sqll.layout()` 0x11bb1b4, ghi `q[i + 6]` cho 6 chỗ; "phải" = i > 2; `x[i]` = chỗ đứng của hàm dựng)
   [bin-native]:
   - ngang: `X = x[i][0] + off + (phải ? i(p.c/8) + 52 : −i(p.c/8)) + (W − 360)/2`, `Y = x[i][1] + (H − 360)/2`, với
@@ -1269,8 +1294,7 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Lề 9 mảnh của `bhud_panel_tall` (remake để 20) | `o.sqa.d` là `sql` 9 mảnh, chưa đọc 4 số lề | Hàm dựng `sql` gọi trong `o.sqa` clinit 0x1c9916c |
-| Thanh máu `hud_bar_fill_hp` kéo 9 mảnh hay giãn thẳng (tối thiểu 12 = cao gợi ý có hai đầu tròn) | Độ rộng `o.sqh.a1` đã đọc | `o.sqa.a3` 0x1c93e48 (cách vẽ, lớp `bhud_hp_fill_bonus1..4` theo `P`) |
-| Nghĩa `P` (`sqll.V[bên].b`) chọn lớp thanh máu thưởng | | `o.sqa.a3` 0x1c93e48 |
+| Byte `sqce.d()` (số lớp máu thưởng `P`) nằm ở đâu trong gói vào trận, và đối số cuối của `sqll.a37` lấy từ gói nào | `P` = `sqoy.c` đã đọc ([Thanh máu và lớp thưởng](#thanh-máu-và-lớp-thưởng)); remake để 0 | Trace bộ dựng `sqce` và các chỗ gọi `sqll.a37` trong `sqnc` |
 | Ánh chớp `mb_board_frame_flash` / `_red_flash` (α = `sqmx.y.c()`) | Thấy lời vẽ trong `e32` | Đọc `com.mh.o.sqc` (ai đặt, nhịp) |
 | Nền nhuộm theo giờ trong ngày | `sqlm.a5` 0x1210ef8 → `sqst` → `sqks.a` → `sql.b` | Đọc `sqks.a`; remake chưa nhuộm |
 | Ai gọi `sqmb.g()` khi đổi cỡ | `sqla.resize` 0x10ed9c0 gọi `e()` tĩnh ở 0x10ef114 | Đọc hàm đó |
@@ -1278,7 +1302,6 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Ai đặt `sqad.q` (trạng thái 0…4 của cột nút) | Bảng `sqdk.a/b/c` đã đọc: q 1 = chỉ Đầu hàng sáng, q 2 = tất cả sáng, q 3 = ẩn Kỹ năng/Túi đồ, chữ "Thoát" | `sqad.a16` 0x3692f1c. Remake: sáng hết ở lượt mình, tắt Kỹ năng/Túi đồ ở lượt quái |
 | Con trỏ đỏ hiện ngay đầu lượt quái ở ô `(k, l)` (`sqmx.a41`), remake chỉ hiện khi lướt | `a41` gọi `sqex.b`, `sqbl.c(II)`, `sqex.c(II)` | Thứ tự `a41` với `sqmx.m()` (ẩn con trỏ) trong `changeState` |
 | Cỡ gốc `text_win`/`text_lose` (1× hay 2×) | | `sqfa.a(sql)` khi vẽ `sqdt` |
-| Lề bảng (Table pad) của hộp Kỹ năng/Túi đồ/Cài đặt/Chat (các giá trị `Open` của `BattleUiSpec`, `BattleSkillSpec`) | `sqv.a1` padTop 0x28834ac, `sqm.a1` 0x284f5bc | Đọc theo ngữ nghĩa Table của libgdx |
 | Dời của biển lượt (`f(ms)` 12 đơn vị) lên hay xuống (`BannerRise`) | Công thức `o.sqd.f` | Dấu ở `o.sqe.a1` khi cộng vào y |
 | Tâm phóng nhân vật theo thanh "Nhân vật" (`O = %/100`, `sqll.b9` 0x11be338); remake vẽ tỉ lệ 1 (mặc định 100 %) | | Chỗ dùng `sqll.O` trong `sqeb`/`sqed` vẽ |
 | Dải đen biển lượt: mép mờ theo cột 2 đơn vị (remake dùng dốc liền) | `o.sqe.a6` 0x1cb5fac | Đọc vòng cột |

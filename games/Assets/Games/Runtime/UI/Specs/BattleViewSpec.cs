@@ -37,6 +37,8 @@ namespace Games.UI.Specs
             public const string PanelTall = "bhud_panel_tall", PanelShort = "hud_panel";
             public static readonly Vector4 PanelSlice = new Vector4(11, 0, 63, 0);
             public const string Trough = "hud_bar_trough", HpFill = "hud_bar_fill_hp";
+            public static readonly string[] HpFills = { HpFill, "bhud_hp_fill_bonus1", "bhud_hp_fill_bonus2", "bhud_hp_fill_bonus3", "bhud_hp_fill_bonus4" };
+            public static readonly Vector4 HpSlice = new Vector4(6, 0, 6, 0);
             public const string ManaTrough = "bhud_mp_trough", ManaFill = "bhud_mp_fill";
             public const string PowerTrough = "bhud_power_trough", PowerFill = "bhud_power_fill";
             public const string Badge = "hud_level_badge";

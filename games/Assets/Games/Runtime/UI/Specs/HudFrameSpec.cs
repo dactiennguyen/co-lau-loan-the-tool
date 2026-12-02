@@ -10,7 +10,7 @@ namespace Games.UI.Specs
             public const string Frame = "ui/x1/panel_dialog_white";
             public static readonly Vector4 FrameSlice = new Vector4(20, 20, 44, 20);
             public const string Plate = "ui/x1/title_plate";
-            public static readonly Vector4 PlateSlice = new Vector4(20, 20, 8, 8);
+            public static readonly Vector4 PlateSlice = new Vector4(24, 24, 20, 20);
             public const float PlateW = 240, PlateH = 40, PlateTop = -5;
             public const float TitleSize = 18;
             public const string Close = "ui/x1/btn_close";

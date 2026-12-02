@@ -6,7 +6,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using C = Games.UI.Specs.BattleUiSpec.Chat;
-using O = Games.UI.Specs.BattleUiSpec.Open;
 
 namespace Games.UI.Screens
 {
@@ -20,14 +19,13 @@ namespace Games.UI.Screens
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
 
-            float pad = C.DialogPad + C.TablePad;
-            float labelW = BattleGeometry.ChatWidth(Bu.StageSize().w);
-            float w = labelW + 2 * pad;
-            float h = 2 * pad + O.LabelH + C.FieldTop + C.FieldH + C.ButtonTop + C.ButtonH;
-            float x = BattleGeometry.Round((HudStageSpec.Width - w) / 2), y = HudStageSpec.Height - BattleLayoutSpec.ChatBox.Bottom - h;
-            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, w, h, Edge.B);
+            float labelW = BattleGeometry.ChatWidth(Bu.StageSize().w), pad = BattleDialogLayout.ChatInsetStart;
+            Rect box = BattleDialogLayout.Chat(labelW);
+            float x = box.x, y = box.y, w = box.width, h = box.height;
+            const int border = DialogSpec.Notice.FrameBorder;
+            Image frame = Hu.Nine(block.transform, "Frame", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.B);
             frame.raycastTarget = true;
-            Hu.Txt(frame.transform, "Label", label, C.LabelFont, Color.white, true, TextAnchor.MiddleCenter, pad, pad, labelW, O.LabelH, Edge.TL,
+            Hu.Txt(frame.transform, "Label", label, C.LabelFont, Color.white, true, TextAnchor.MiddleLeft, pad, pad, labelW, C.LabelH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
             var style = new InputStyle
             {
@@ -40,9 +38,9 @@ namespace Games.UI.Screens
                 Transition = Selectable.Transition.None,
             };
             InputField field = UiKit.Input("Input", frame.transform, "", InputKind.Text, C.MaxLength, style);
-            float fy = pad + O.LabelH + C.FieldTop;
+            float fy = pad + C.LabelH + C.FieldTop;
             Hu.Put((RectTransform)field.transform, pad, fy, labelW, C.FieldH);
-            float by = fy + C.FieldH + C.ButtonTop, bx = (w - 2 * C.ButtonW - 2 * C.ButtonGap) / 2;
+            float by = fy + C.FieldH + C.ButtonTop, bx = pad + (labelW - 2 * C.ButtonW - 2 * C.ButtonGap) / 2;
             Button(frame.transform, C.Ok, HudFrameSpec.Button.Blue, bx, by, () =>
             {
                 string text = field.text;

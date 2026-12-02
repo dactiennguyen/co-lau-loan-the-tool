@@ -133,6 +133,17 @@ namespace Games.Dev
             s.ShowBag();
         }
 
+        public static void HpBonus(BattleScreen s, int bonus)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                Fighter f = s.Controller.Start.Side(side);
+                f.HpBonus = bonus;
+                f.Hp = Math.Max(1, f.HpMax / (side + 2));
+                s.Stage.Panel(side).Set(f, true);
+            }
+        }
+
         public static GameObject Surrender(BattleScreen s, int focus)
         {
             s.ShowSurrender();

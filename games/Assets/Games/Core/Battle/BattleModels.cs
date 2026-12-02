@@ -14,6 +14,7 @@ namespace Games.Core.Battle
         public int Sprite;
         public int Element = -1;
         public int Iq;
+        public int HpBonus;
         public int[] Skills = new int[0];
         public int[] SkillLevels = new int[0];
         public CharacterRecord Look;

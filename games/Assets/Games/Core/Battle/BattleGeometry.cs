@@ -126,6 +126,15 @@ namespace Games.Core.Battle
             return Math.Max(BattleLayoutSpec.Side.HpMinW, Math.Min(BattleLayoutSpec.Side.HpW, w));
         }
 
+        // docs/app/battle-screen.md#thanh-máu-và-lớp-thưởng
+        public static (int layer, int width)[] HpLayers(int bonus, int width)
+        {
+            int top = Math.Min(BattleLayoutSpec.Side.HpBonusTop, bonus);
+            (int, int) under = (top - 1, BattleLayoutSpec.Side.HpW), fill = (bonus >= 1 ? top : 0, width);
+            if (bonus < 1) return width > 0 ? new[] { fill } : new (int, int)[0];
+            return width > 0 ? new[] { under, fill } : new[] { under };
+        }
+
         public static int SliderValue(int min, int max, float t)
         {
             int step = BattleLayoutSpec.SliderRound;

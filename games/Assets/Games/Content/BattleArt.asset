@@ -193,6 +193,15 @@ MonoBehaviour:
   - key: bhud_hp_fill_bonus1
     sprite: {fileID: 21300000, guid: 1db36838a217147b182402f104cedac9, type: 3}
     density: 2
+  - key: bhud_hp_fill_bonus2
+    sprite: {fileID: 21300000, guid: e05cb5ad45729475d91e877059c6a201, type: 3}
+    density: 2
+  - key: bhud_hp_fill_bonus3
+    sprite: {fileID: 21300000, guid: ef2d34080480b4368b70df0664e9b955, type: 3}
+    density: 2
+  - key: bhud_hp_fill_bonus4
+    sprite: {fileID: 21300000, guid: 9dace7b454de641d2a4293e43c343b0c, type: 3}
+    density: 2
   - key: hud_panel
     sprite: {fileID: 21300000, guid: 7eab37c42d7ae4cbc8b75f0b10ebae9e, type: 3}
     density: 2
