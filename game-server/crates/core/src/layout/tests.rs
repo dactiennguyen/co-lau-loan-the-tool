@@ -33,7 +33,7 @@ fn real_maps_have_layouts_of_their_size() {
             None => missing.push(m.id),
         }
     }
-    assert_eq!(missing, [6]);
+    assert!(missing.is_empty(), "bản đồ chưa có lưới: {missing:?}");
 }
 
 #[test]

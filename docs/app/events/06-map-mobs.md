@@ -101,6 +101,62 @@ Toạ độ đổi về đơn vị server (= bộ nhớ ÷ 1,5). Đây là một
   - Cổng: 5 Bản đồ (32, 1040), 1013 Lạc Cốc (32, 208), 1015 Vân Sơn (32, 592), 1016 Hồng Giang (3168, 944), 1018 Nguyệt Đàm (3168, 272). NPC: 157 Đội Trưởng Hà Bá, 128 Thống Lĩnh Thiết Phong, 139 Lính Tân Trạch.
   - Quái: Gà Lửa 61, Báo Đen 62, Mãnh Hổ 73, Quái Điểu 80, Thanh Xà 89, Thủy Xà 108, Hồng Xà 114, Mầm Yêu 120, Cam Xà 125, Tiểu Mã Diện 125, Báo Nâu 132; boss Lôi Tướng 130 (`mob120100013`, ô 74, 27).
   - Ảnh (`npm run mobs -- --battles`, trận của minika trong app): Mầm Yêu `100130`; Cam Xà, Tiểu Mã Diện, Báo Nâu lấy tấm theo loại (55, 43, 61). Lôi Tướng chưa có ảnh (chưa trận nào đánh nó). Ảnh `.webp` giữ bản cũ từ `pc-a2`, chỉ `names.json` đổi.
+- **HB1 (02/12 11:24, hoangbt = Hhhhhh cấp 146, đứng ở M5, script nhảy qua Bản đồ thế giới, trace ở `captures/hb1-2026-12-02/`)**: lấy thêm lưới (`s2c/11`) của **M6 Tân Trạch, M9 Lam Lĩnh, M22 Luyện Ngục 5, M23 Luyện Ngục 6** cho `game-server/data/maps/` [Đo]:
+  - Nhảy qua Bản đồ thế giới là `c2s/11 ("M99", 0, -1)` rồi `c2s/13 ("M99", dòng)`, dòng = thứ tự map (M6 5, M9 8, M22 21, M23 22). Gửi `c2s/13 (map đang đứng, dòng)` thì server trả "Không thể thực hiện" cho mọi dòng.
+  - Từ chối: M3 Cổ Phong "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" (cấp 146, bản đồ thế giới ghi khoá, cấp 130); M16, M17 "Khu vực này hiện tại chưa mở".
+  - M9 Lam Lĩnh: Cá Sấu 31, Voi Điên 70… (12 con đầu của `s2c/43`); M22, M23 không có quái. Lưới M21, M22, M23 giống hệt nhau từng byte.
+  - Bản đồ thế giới chỉ có M1–M25; biển Sơn Vi (1008) mở Bản đồ thế giới chứ không dẫn tới map riêng. Còn thiếu lưới: M3, M16, M17.
+  - M9 đủ 7 loại (thêm Cam Xà 125, Tiểu Mã Diện 125, Báo Nâu 132, **Khỉ Đầu Đàn 137, Báo Xanh 143**) và boss **Nguyễn Bá Dực 135** (`mob123100014`, ô 3, 17); ghi vào atlas từ trace.
+  - 11:35 `npm run quest -- --farm="Khỉ Đầu Đàn" --fights=3 --no-pickup` ở M9: thắng 3/3, 0 EXP. Lúc đăng nhập server báo hoangbt **đang bị cấm nhận kinh nghiệm**: "Xử lý vi phạm lần 1 … Sử dụng phần mềm thứ 3 can thiệp trò chơi. Thời hạn: tới 18:01 08/12" (7 ngày, tức bắt đầu khoảng 18:01 01/12, trước lần đăng nhập đầu của HB1). Dừng đánh ở đây.
+  - Khỉ Đầu Đàn (3 trận, `captures/battles/2026-12-02/`, công thức của `game-server/tools/mobs-from-battles.ts`): HP 4900, hệ 1, Tấn công 768 (3 mẫu đều 768), P.Thủ khoảng 54 (5 mẫu 54, −59, 131, −31, 54: còn ít).
+  - 18:40–18:52 người dùng cho đánh tiếp trên hoangbt dù đang cấm EXP. M9: Khỉ Đầu Đàn thêm 2 (thắng 2/2), Báo Xanh 4 + 2 (thắng 6/6; 4 trận đầu với `--potions=300` nhưng bot không uống), boss Nguyễn Bá Dực 3 lần với `--potions=100` (thua, thắng, thua). Mọi trận 0 EXP. [Đo]
+  - Boss Nguyễn Bá Dực: **185000 HP**, máu boss giữ giữa các trận (trận 2 mở ở 178487/185000 sau 6513 sát thương của trận 1). Trận thắng dài 312 s, 47 kỹ năng, bot uống Hoàn Linh Dược khi HP xuống; thắng được 357 xu. Thắng xong boss có lại ngay, đủ 185000 (trận 3 mở ở 185000/185000). [Đo]
+  - Thua trận: `s2c/1256` "Thua trận, mất 542 kinh nghiệm" (EXP 24527612 → 24526528 sau 2 trận thua, tức vẫn bị trừ EXP lúc đang cấm nhận). Sau khi thua, HP về đầy (5210/5210) ở trận sau và lần đăng nhập sau. HP không tự hồi giữa các lần đăng nhập (1477 → 1477). [Đo]
+  - Bảng chỉ số đo (`captures/battles/2026-12-02/`, mob-stats theo công thức `mobs-from-battles.ts`; Tấn công tính từ đòn chém của quái, P.Thủ từ đòn chém của mình) [Đo]:
+
+    | Tên | Cấp | HP | Hệ | Tấn công | P.Thủ | Trận / mẫu công / mẫu thủ |
+    |---|---:|---:|---:|---:|---:|---|
+    | Khỉ Đầu Đàn | 137 | 4900 | 1 | 768 | 54 (54, −59, 131, −31, 54, −31, 54: tản) | 5 / 4 / 7 |
+    | Báo Xanh | 143 | 3917 | 4 | 1225 | 52? (−32, 52: quá ít) | 6 / 4 / 2 |
+    | Nguyễn Bá Dực (boss) | 135 | 185000 | 2 | 1809 (14/17 mẫu đúng 1809; lệch 727, 1296, 1852) | 32 (7, 32, 41) | 3 / 17 / 3 |
+  - Túi Hhhhhh (`s2c/42`) có 3 Nhẫn Luyện Ngục Tầng 4 (408), cả 3 **độ bền 0**, không đeo (đeo Nhẫn Tử Thần). Theo [19-luyen-nguc](19-luyen-nguc.md) không có nhẫn còn độ bền thì "vào trận là thua ngay". [Đo]
+  - 18:53 nhảy `c2s/13 ("M99", 17)` thẳng vào **M18 Luyện Ngục 1** (dòng 17 của Bản đồ thế giới vào được, không cần qua M15). Đánh thử Ma Binh Nhất Cấp không nhẫn: server gửi `s2c/1256` "Cần đeo Nhẫn Luyện Ngục 1 trở lên còn độ bền để đánh quái ở đây", trận mở bình thường (gói mở trận có HP và hệ quái) rồi kết thúc ngay ở nước 0: quái "đánh" 4803 = đúng HP của mình, HP về 0, thua, 0 lượt của mình. Thua kiểu này **không trừ EXP** (24526528 giữ nguyên, không có "Thua trận, mất … kinh nghiệm") và HP về đầy ở lần đăng nhập sau. Vì vậy ở Luyện Ngục chỉ đo được HP và hệ, không có mẫu Tấn công / P.Thủ. [Đo]
+  - M18 (mỗi loại 2 trận thua ngay, HP giống nhau ở cả 2 con) [Đo]:
+
+    | Tên | Cấp | HP | Hệ (gói mở trận) | Tấn công | P.Thủ | Trận / mẫu công / mẫu thủ |
+    |---|---:|---:|---:|---:|---:|---|
+    | Ma Binh Nhất Cấp | 30 | 786 | 1 | — | — | 2 / 0 / 0 |
+    | Ma Binh Nhị Cấp | 40 | 820 | 2 | — | — | 2 / 0 / 0 |
+    | Ma Tướng Nhất Cấp | 50 | 1030 | 4 | — | — | 2 / 0 / 0 |
+
+    Hệ của Ma Binh Nhất Cấp trong gói mở trận là 1, còn cột `a` của `s2c/43` ([19-luyen-nguc](19-luyen-nguc.md)) ghi 0; hai loại kia khớp (2, 4). [Đo]
+  - 18:57 **M19 Luyện Ngục 2** qua `c2s/13 ("M99", 18)`, server báo "Cần Nhẫn Luyện Ngục 2 trở lên…". Mỗi loại 2 trận thua ngay, không trừ EXP [Đo]:
+
+    | Tên | Cấp | HP | Hệ (gói mở trận) | Tấn công | P.Thủ | Trận / mẫu công / mẫu thủ |
+    |---|---:|---:|---:|---:|---:|---|
+    | Ma Binh Tam Cấp | 60 | 1802 | 1 | — | — | 2 / 0 / 0 |
+    | Ma Binh Tứ Cấp | 70 | 1615 | 2 | — | — | 2 / 0 / 0 |
+    | Ma Tướng Nhị Cấp | 80 | 1686 | 4 | — | — | 2 / 0 / 0 |
+
+    Ma Binh Tứ Cấp (70) ít HP hơn Ma Binh Tam Cấp (60): đúng như gói mở trận, cả 2 con mỗi loại. [Đo]
+  - 19:00 **M20 Luyện Ngục 3** qua `c2s/13 ("M99", 19)`. Mỗi loại 2 trận thua ngay, không trừ EXP [Đo]:
+
+    | Tên | Cấp | HP | Hệ (gói mở trận) | Tấn công | P.Thủ | Trận / mẫu công / mẫu thủ |
+    |---|---:|---:|---:|---:|---:|---|
+    | Ác Ma Nhất Cấp | 90 | 2022 | 2 | — | — | 2 / 0 / 0 |
+    | Ác Ma Nhị Cấp | 100 | 2164 | 4 | — | — | 2 / 0 / 0 |
+    | Hỏa Hồng Trư | 110 | 3169 | 1 | — | — | 2 / 0 / 0 |
+
+    Mọi loại mà `s2c/43` ghi `a` = 0 (Ma Binh Nhất, Tam Cấp, Hỏa Hồng Trư) thì gói mở trận ghi hệ 1; `a` 2, 4 thì giống nhau. [Đo]
+  - 19:02 **M21 Luyện Ngục 4** qua `c2s/13 ("M99", 20)` (dòng 17–20 đều vào thẳng, không cần cổng M15). Mỗi loại 2 trận thua ngay, không trừ EXP; Ngưu Ma Thống Lĩnh là `mob231500`, đánh bằng `c2s/15` như quái thường, cả 2 trận cùng con đó [Đo]:
+
+    | Tên | Cấp | HP | Hệ (gói mở trận) | Tấn công | P.Thủ | Trận / mẫu công / mẫu thủ |
+    |---|---:|---:|---:|---:|---:|---|
+    | Ác Ma Tam Cấp | 120 | 2617 | 2 | — | — | 2 / 0 / 0 |
+    | Ác Ma Tứ Cấp | 130 | 3722 | 4 | — | — | 2 / 0 / 0 |
+    | Đại Địa Cự Hùng | 140 | 4966 | 1 | — | — | 2 / 0 / 0 |
+    | Ngưu Ma Thống Lĩnh | 150 | 5491 | 1 | — | — | 2 / 0 / 0 |
+  - Hết HB1: Hhhhhh đứng ở M21 Luyện Ngục 4, HP đầy 5210/5210 (sau trận thua cuối, như mọi lần đăng nhập sau thua), EXP 24526528. Không có thông báo vi phạm mới (chỉ có "lần 1" lúc đăng nhập). Số đo gom ở `captures/hb1-2026-12-02/mob-stats.json`. Tấn công / P.Thủ của 13 loại Luyện Ngục còn thiếu: cần nhân vật đeo Nhẫn Luyện Ngục còn độ bền. [Đo]
 
 **Cấp trên bản đồ thế giới và cấp cổng đòi.** Ở S1 (cấp 19), `s2c/11 "M99"` ghi M25 cấp 20 mà không khoá, và cổng Rìa Hồng Giang vẫn cho vào; M4 (cấp 20) thì khoá vì nhiệm vụ. Ở S2 (cấp 42), M10 (30) và M4 hết khoá, M8 (50) còn khoá. Lạc Cốc (40), Tam Khê (80), Nguyệt Đàm (100), Tân Trạch (110), Cổ Phong (130): cấp trong lời từ chối của cổng bằng đúng cấp trên bản đồ thế giới. Vì vậy bot TS và app Rust không đi qua map mà bản đồ thế giới ghi cấp cao hơn cấp nhân vật quá 1. Cổng cũng giữ cấp nó từng đòi, cả khi nhân vật cấp cao hơn đã đi qua: atlas dùng chung cho mọi tài khoản, mà S2 đã xoá mất cấp 40 của Lạc Cốc (đã ghi lại vào [data/maps.json](../../../data/maps.json)). Hộp Đổi map hiện "Cần cấp N" cho những map đó ([features](../../integration/rust/features.md)). [Đo S1, S2; giới hạn "quá 1" chỉ dựa vào M25]
 

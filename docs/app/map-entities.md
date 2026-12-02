@@ -45,7 +45,7 @@ y = B + 3 + 17 (Heo Mọi B 131 → 151, Kẻ Gây Rối 302 → 322, Heo Mọi 
 | `com.mh.sqdx` | Tấm + `.fx` đã nạp: `a` = `sqdu` (khung), `b` ảnh, `c` số chia (≥ 1), `d, e` tỉ lệ. Cỡ hộp trả về đều chia `c` (`a(int)` 0xb0d6ec, `b(int)` 0xb0de0c) | jadx, native |
 | `com.mh.sqkf` (cha `sqfk`) | **Quái**: `h` hướng, `i` tốc độ, `j` hitbox `sqno`, `k` bản ghi s2c/43 (`sqkh`), `L` màu tên, `r` hình | init `a(sqkh, sqcc, Texture)` 0x10480a0, cập nhật `a_()` 0x10579dc, `d(dx, dy)` 0x105c880, `c(s, h)` 0x1057558, `e(h)` 0x105b7b4, `b(s)` 0x1055fc4 |
 | `com.mh.sqkg` (cha `sqfl`) | Bộ não quái: `a(sqkf, byte[][], sqt)` 0x1065edc | |
-| `com.mh.sqir` (cha `sqim`) | Cảnh bản đồ: sinh quái `a(x, y, sqkh, Texture, bool)` 0xf0fbf4, nhận danh sách quái `a(byte[], byte)` 0xef66c4 | |
+| `com.mh.sqir` (cha `sqim`) | Cảnh bản đồ: sinh quái `a(x, y, sqkh, Texture, bool)` 0xf0fbf4, nhận danh sách quái `a(sqkh[], boolean)` 0xef66c4 (ô của server đặt ở `sqir.b(List)` 0xf027f4) | |
 
 ## `.fx`: neo và cách vẽ
 
@@ -127,7 +127,7 @@ tấm thì `new sqkv(sqpt.a(jn.i, …), jn, 1)`. Vậy `sqjn.a` là loại, `sqj
 = 99 đơn vị/giây = d(3) ở 25 tick/giây). [Đo video]
 
 **Sinh.** s2c/43 của giao thức 0.0.7 có thêm `u8 e; i32 f; i16 cột; i16 hàng` cho mỗi quái (`mobRecord` trong `src/protocol/world.ts`):
-33 ô của M1 đúng là 33 ô 2 của lớp 3 (Gà Điên (5, 10), (15, 20), (19, 20)…). `sqir.a(byte[], byte)` (0xef66c4) gọi
+33 ô của M1 đúng là 33 ô 2 của lớp 3 (Gà Điên (5, 10), (15, 20), (19, 20)…). `sqir.a(sqkh[], boolean)` (0xef66c4) tách danh sách; `sqir.b(List)` (0xf027f4) gọi
 `sqir.a(cột·48, hàng·48, sqkh, Texture)` (`mul` với `sqjp.b()` ở 0xefe224). Trong `sqir.a(x, y, sqkh, Texture, bool)` (0xf0fbf4):
 
 - tấm: `sqdw.a(kh.i + 8)` (0xf10ea4); `kh.i` = `sqkh.a(e)` = `e·10 + 100000` (`madd` ở 0x1069828) với `e` là byte thứ hai sau ô hệ
@@ -135,7 +135,7 @@ tấm thì `new sqkv(sqpt.a(jn.i, …), jn, 1)`. Vậy `sqjn.a` là loại, `sqj
   Huy Sơn Tặc e 7 (f 86) → 100070, Thủ Lĩnh Sơn Tặc → 100070 (j 85). Trước đây xuất theo f (100860) là sai, đã sửa trong export;
   không có thì quả cầu `sqdw.a(9000 + kh.c >> 1)` (0xf10cec; 9000 lửa, 9001 sét, 9002 băng, như game 1.0.3 trên ảnh g1/c2), cuối cùng
   ảnh `monster`/`zap`/`ice` của `com.tlgdx.twelvelord.sqy`. [Đo code + Frida]
-- hitbox `kf.b(A, B, C − d(12), d(18))` (0xf12ddc); `kf.i = d(sqtf.a(2, 4))` (0xf13228); hộp `kf.a_(x + 48 − C, y + 48 − D)`
+- hitbox `kf.b(A, B, C − d(12), d(20))` (0xf12ddc; 0x14 ở 0xf12b30 = cao 30); `kf.i = d(sqtf.a(2, 4))` (0xf13228); hộp `kf.a_(x + 48 − C, y + 48 − D)`
   (0xf13574…0xf139b8); `kf.c(0, sqtf.a(2, 3))` (0xf13cb4): trạng thái 0, hướng ngẫu nhiên; nhãn `g(d(2))`, `f(d(2))` → K = 3,
   J = K − (3 + O/2). Frida (12 quái): K 3, J −8, O 17, `y` = C/2, hitbox.c = C − 18, hitbox ở đáy hộp cao 30, `i` ∈ {3, 4, 6}. [Đo code + Frida]
 - Frida: B của cả 34 quái M1 = `hàng·48 + 48 − D` đúng ô (`kh.k`, `kh.l`) (Gà Điên hàng 14 → 649, Heo Mọi hàng 21 → 995, Chỉ Huy hàng
@@ -168,6 +168,8 @@ bóng `sqb.v` (0, 0, 0, 0,75). [Đo code]
 Unity: `MobWalker` (sinh, bước, quay đầu), `MobLabel` (nhãn, ô hệ, tấm quả cầu) trong `Core/World/MapEntities.cs`; `MobView` trong
 `Runtime/UI/Screens/World/MapEntities.cs`. Bản đồ có ô của server trong `MapEntities.json` (M1, M4, M7, M11, M12, M18–M21) dùng đúng
 ô đó; bản đồ khác xáo các ô 2.
+
+Ô sinh, đường đi (cột, x từ…tới) của từng quái trên 17 bản đồ đã bắt ô, đối chiếu video/Frida, sinh lại sau trận: [mob-paths](mob-paths.md).
 
 ## Hộp thoại NPC
 
@@ -269,6 +271,7 @@ Gói Map của server Unity không có `p`, `q` của NPC, nên client tra theo 
 - **`iconfocus` (`sqh.q`)** (vị trí đã giải ở checklist 01 #83: đáy-giữa `(A + C/2, B + J − 15)`, không phụ thuộc O; Unity `MapView.FocusBottom`, vẽ theo vị trí đã làm mượt của quái): focushook.js (hook `sqj.b` 0x1e20a3c/0x1e21510 3 s) không bắt được lần vẽ nào vì lúc đó không quái nào
   được chọn (`sqlp.I` null); không chạm quái được (tài khoản bị cấm EXP), nên nhịp nhún của ảnh này chưa đo.
 - **Hộp thoại trên máy** (npcdialog.js đọc `com.g.e.sqey` đang mở): chưa chạy vì phải chạm NPC; bố cục đã đọc đủ trong code.
-- Quái sinh lại sau trận ở đâu.
+- Quái sinh lại sau trận: gói đã rõ ([mob-paths](mob-paths.md#sinh-lại-sau-trận): sau trận game nạp lại `s2c/11` + `s2c/43`, con vừa
+  đánh có mặt ngay ở đúng ô sinh cũ, 24/24 trận). Còn mở: `sqir.a(sqkh[], boolean)` dựng `sqkf` mới (về `A0`, bốc lại tốc độ, hướng) hay giữ con cũ.
 - Ảnh chụp vòng xoáy 9206 (cổng loại 1).
 - M24 Hang Bạch Hổ: tảng đá mắt đỏ, tượng sư tử vàng và lò lửa hiện trong mock `world:M24` từ lớp ô của bản đồ (không phải quái); boss Bạch Hổ Thống Lĩnh có ô (−1, −1) trong s2c/43, vẽ theo s2c/1275 chưa làm.

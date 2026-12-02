@@ -22,12 +22,29 @@ BEGIN = '# ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừ
 END = '# ---- Thế giới thật: hết ----'
 
 # Bản đồ đưa vào server: mã gốc -> (rộng, cao); mã server = số sau "M". Kích thước = số cột, số hàng của lưới s2c/11
-# × 32 (đã bắt được), riêng M6 chưa bắt được lưới nên lấy theo NPC, cổng xa nhất (suy luận). Chưa đưa các bản đồ sự
-# kiện (M15 Cổng Luyện Ngục, M18–M23 Luyện Ngục, M24 Hang Bạch Hổ).
+# × 32. Bản đồ mới thêm vào cuối để mã chỗ quái (spawn) cũ không đổi: [[map_boss]] ngoài vùng sinh trỏ tới mã đó.
+# M15 Cổng Luyện Ngục và M18–M21 Luyện Ngục 1–4: server chưa có bản đồ thế giới (game gốc vào M15 từ đó) và chưa kiểm
+# Nhẫn Luyện Ngục, nên chỉ tới được bằng dịch chuyển của admin. Chưa đưa: M22, M23 (chưa thấy quái), M24 Hang Bạch Hổ.
 MAPS = {'M1': (4992, 736), 'M2': (2880, 1120), 'M25': (1536, 768), 'M4': (3840, 768), 'M10': (4992, 736),
         'M5': (4992, 736), 'M8': (4800, 960), 'M13': (4800, 960), 'M11': (4992, 736), 'M12': (2880, 1120),
-        'M14': (4992, 736), 'M6': (3200, 1120), 'M7': (3200, 864)}
-QUESTS = range(2, 46)  # nhiệm vụ 2–45 (46 còn thiếu bước)
+        'M14': (4992, 736), 'M6': (3200, 1120), 'M7': (3200, 864),
+        'M9': (5024, 960), 'M15': (1056, 640), 'M18': (960, 1504), 'M19': (960, 1504), 'M20': (960, 1504),
+        'M21': (960, 1504), 'M3': (4800, 768)}
+# Bản đồ có trước ngày 02/12: quái của chúng giữ mã của project (200…) như cũ, quái chỉ có ở bản đồ mới lấy mã sau.
+OLD_MAPS = ('M1', 'M2', 'M25', 'M4', 'M10', 'M5', 'M8', 'M13', 'M11', 'M12', 'M14', 'M6', 'M7')
+# Trận của hoangbt ngày 02/12 (captures/hb1-2026-12-02/mob-stats.json, công thức của tools/mobs-from-battles.ts; không có
+# trong cllt.db nên không ở data/mobs.json). Luyện Ngục thua ngay lượt đầu (nhẫn hết độ bền): chỉ có HP, hệ; Tấn công,
+# P.Thủ ước lượng theo cấp như quái chưa đo. P.Thủ của M9 ít mẫu, lệch nhiều: cũng ước lượng theo cấp.
+MEASURED_EXTRA = {
+    'Khỉ Đầu Đàn': (5, 137, 4900, 1, 768, 4, 54, 7), 'Báo Xanh': (6, 143, 3917, 4, 1225, 4, 52, 2),
+    'Nguyễn Bá Dực': (3, 135, 185000, 2, 1809, 17, 32, 3),
+    'Ma Binh Nhất Cấp': (2, 30, 786, 1), 'Ma Binh Nhị Cấp': (2, 40, 820, 2), 'Ma Tướng Nhất Cấp': (2, 50, 1030, 4),
+    'Ma Binh Tam Cấp': (2, 60, 1802, 1), 'Ma Binh Tứ Cấp': (2, 70, 1615, 2), 'Ma Tướng Nhị Cấp': (2, 80, 1686, 4),
+    'Ác Ma Nhất Cấp': (2, 90, 2022, 2), 'Ác Ma Nhị Cấp': (2, 100, 2164, 4), 'Hỏa Hồng Trư': (2, 110, 3169, 1),
+    'Ác Ma Tam Cấp': (2, 120, 2617, 2), 'Ác Ma Tứ Cấp': (2, 130, 3722, 4), 'Đại Địa Cự Hùng': (2, 140, 4966, 1),
+    'Ngưu Ma Thống Lĩnh': (2, 150, 5491, 1),
+}
+QUESTS = range(2, 51)  # nhiệm vụ 2–50 (51, 52 còn thiếu bước; 53–58 chưa thấy)
 
 # Mã loại quái của game gốc (tham số bước diệt quái của s2c/39) chưa có trong data/quests.json: suy ra (Kẻ Quấy Phá
 # theo dãy 4, 5, 6 của M2; Hào Trưởng nằm giữa 87 Võ Quan và 90 Tiên phong Hồng Giang).
@@ -35,9 +52,13 @@ EXTRA_TYPES = {'Kẻ Quấy Phá': 7, 'Hào Trưởng phía Bắc': 88, 'Hào Tr
 # Sơn Tặc là trận tính giờ: không có đòn kiếm của quái để đo Tấn công.
 ATTACK = {'Sơn Tặc': 15}
 # Quái không có trận nào trong dữ liệu và không có trong danh sách quái của bản đồ: (cấp, hệ) suy luận.
-GUESS = {'Lính canh Hồng Giang': (29, 2)}
-# Chỗ đặt quái thường trên M1, M2 (game gốc cho quái đi lại; s2c/43 không có toạ độ): (tên, x từ, x tới, y). Các bản
-# đồ khác: chia đều theo bề ngang, đứng ở hàng của boss (không có boss thì hàng NPC cao nhất).
+# NPC tỷ thí chưa đánh trận nào: (cấp, hệ) đoán. Cấp theo bước "Đạt cấp độ" của nhiệm vụ (49: 107, 50: ~110), hệ như
+# Lính thành Vọng Nguyệt (4) gần đó [Đoán].
+GUESS = {'Lính canh Hồng Giang': (29, 2), 'Lính Nguyệt Đàm': (107, 4), 'Phó tướng Trác Nham': (108, 4),
+         'Tướng Quân Nguyệt Đàm': (110, 4)}
+# Bản đồ chưa bắt được ô sinh (s2c/43 0.0.7) thì đặt tạm: M1, M2 theo bảng này (tên, x từ, x tới, y); bản đồ khác chia đều
+# theo bề ngang, đứng ở hàng của boss (không có boss thì hàng NPC cao nhất). Nay mọi bản đồ của MAPS đều có ô sinh.
+SPAWNS = {}
 SPOTS = {
     'M1': [('Gà Điên', 1700, 2300, 608), ('Heo Mọi', 2300, 2900, 608), ('Kẻ Gây Rối', 2900, 3500, 608),
            ('Sơn Tặc', 3500, 4000, 608), ('Chỉ Huy Sơn Tặc', 4000, 4700, 608)],
@@ -120,6 +141,10 @@ def power_fit(points):
 def mob_table(maps, quests):
     """(mã, tên, cấp, hệ, HP, Tấn công, P.Thủ, boss, ghi chú) của mọi quái trên các bản đồ đưa vào và quái tỷ thí."""
     measured = json.loads((ROOT / 'data/mobs.json').read_text())['mobs']
+    for name, v in MEASURED_EXTRA.items():
+        b, lv, hp, el, atk, ah, df, dh = (v + (None, 0, None, 0))[:8]
+        measured.setdefault(name, {'battles': b, 'level': lv, 'hp': hp, 'element': el, 'attack': atk,
+                                   'attackHits': ah, 'defense': df, 'defenseHits': dh})
     types = dict(EXTRA_TYPES)
     for q in quests.values():
         for st in q['steps']:
@@ -137,11 +162,34 @@ def mob_table(maps, quests):
                 if st['kind'] in ('kill', 'damage', 'duel') and st['mob'] not in listed:
                     m = measured.get(st['mob'])
                     listed[st['mob']] = (m['level'] if m else GUESS[st['mob']][0], False)
+    old_names = {x['name'] for c in OLD_MAPS for k in ('mobs', 'bosses') for x in maps['maps'][c][k]} | (
+        set(listed) - {x['name'] for c in MAPS if c not in OLD_MAPS for k in ('mobs', 'bosses') for x in maps['maps'][c][k]})
+    order = sorted(listed, key=lambda n: (n not in old_names, listed[n][0], n))
+    # Mã đã nằm trong world.toml thì giữ (spawn, nhiệm vụ, dữ liệu người chơi trỏ tới mã quái): một nhiệm vụ mới nạp có
+    # thể cho mã thật của một quái đã mang mã project. Quái mới: mã thật nếu biết, không thì mã project kế tiếp.
+    text = WORLD.read_text()
+    region = text[text.index(BEGIN):text.index(END)] if BEGIN in text else ''
+    kept = {n: int(i) for i, n in re.findall(r'^\[\[mob\]\]\nid = (\d+)\nname = "(.+)"$', region, re.M)}
+    used = set(kept.values())
+    project_id, nxt = {}, 200
+    for n in order:
+        if n in kept:
+            project_id[n] = kept[n]
+        elif n in types and types[n] not in used:
+            project_id[n] = types[n]
+        else:
+            while nxt in used:
+                nxt += 1
+            project_id[n] = nxt
+        used.add(project_id[n])
+    if not kept:
+        project_id = {n: 200 + i for i, n in enumerate(x for x in order if x not in types)}
+        project_id.update({n: types[n] for n in order if n in types})
     good = [v for v in measured.values() if v['battles'] >= 50 and v['attack'] and (v['defense'] or 0) > 0]
     fits = {}
     for kind, rows in (('normal', [v for v in good if v['hp'] < 10000]), ('boss', [v for v in good if v['hp'] >= 10000])):
         fits[kind] = {k: power_fit([(v['level'], v[k]) for v in rows]) for k in ('hp', 'attack', 'defense')}
-    rows, next_id = [], 200
+    rows = []
     for name, (level, boss) in sorted(listed.items(), key=lambda kv: (kv[1][0], kv[0])):
         m = measured.get(name)
         e = fits['boss' if boss else 'normal']
@@ -161,10 +209,8 @@ def mob_table(maps, quests):
             lv, el = level, GUESS.get(name, (level, 0))[1]
             hp, atk, df = e['hp'](lv), e['attack'](lv), e['defense'](lv)
             notes.append('chưa có trận nào: chỉ số ước lượng theo cấp')
-        if name in types:
-            mid = types[name]
-        else:
-            mid, next_id = next_id, next_id + 1
+        mid = project_id[name]
+        if types.get(name) != mid:
             notes.append('mã của project')
         rows.append((mid, name, lv, el, hp, atk, df, boss, '; '.join(notes)))
     return rows
@@ -172,6 +218,10 @@ def mob_table(maps, quests):
 
 def main():
     maps = json.loads((ROOT / 'data/maps.json').read_text())
+    # Ô sinh của từng quái theo server gốc (s2c/43 0.0.7), bản đồ nào đã bắt được gói đó.
+    entities = json.loads((ROOT / 'games/Assets/Games/Resources/MapEntities.json').read_text())
+    global SPAWNS
+    SPAWNS = {e['code']: [(x['name'], x['col'], x['row']) for x in e['spawns']] for e in entities['maps'] if e['spawns']}
     quests = {q['id']: q for q in json.loads((ROOT / 'data/quests.json').read_text())['quests']}
     items = {i['id']: i for i in json.loads((ROOT / 'data/items.json').read_text())['items']}
     by_name = {}
@@ -195,7 +245,7 @@ def main():
     npc_seen = set()
     for code, (w, h) in MAPS.items():
         m = maps['maps'][code]
-        size = 'lưới chưa bắt được, theo NPC và cổng xa nhất' if code == 'M6' else f'lưới {w // 32} × {h // 32} ô của s2c/11'
+        size = f'lưới {w // 32} × {h // 32} ô của s2c/11'
         out += [f'# {code} {m["name"]}: {size}.', '[[map]]', f'id = {map_id[code]}', f'name = {s(m["name"])}',
                 f'width = {w}', f'height = {h}', '']
         for p in m['places']:
@@ -212,7 +262,8 @@ def main():
 
     # Cổng giữa các bản đồ có trong server: tới chỗ cổng ngược lại, lệch vào trong bản đồ 64 đơn vị. Mã cổng của game
     # gốc trùng giữa các bản đồ (mỗi bản đồ có cổng "Bản đồ"…), nên mã server = mã gốc × 100 + mã bản đồ.
-    portals = {code: [p for p in maps['maps'][code]['places'] if p['type'] == 0] for code in MAPS}
+    # Xoáy (loại 1: Cổng Luyện Ngục ↔ Luyện Ngục 1–4) cũng là cổng.
+    portals = {code: [p for p in maps['maps'][code]['places'] if p['type'] in (0, 1)] for code in MAPS}
     for code, ps in portals.items():
         for p in ps:
             to = maps['portals'].get(str(p['id']), {}).get('mapId')
@@ -240,11 +291,20 @@ def main():
         out.append('')
 
     spawn = 1
-    out.append('# Quái đứng trên bản đồ: số con một khu như game gốc (s2c/43); chỗ đứng là tạm.')
+    bosses = []  # (spawn, tên, tên bản đồ, chỗ đứng) cho [[map_boss]]
+    out.append('# Quái đứng trên bản đồ: ô sinh (cột, hàng) server gốc gửi trong s2c/43 0.0.7, theo thứ tự gói (MapEntities.json,')
+    out.append('# npm run export:entities; docs/app/mob-paths.md). x = cột·32, y = (hàng + 1)·32: client Online đọc lại cột = x/32,')
+    out.append('# hàng = y/32 − 1 (MapEntities.cs SetServerMobs) rồi tự cho quái đi qua lại trên làn của ô đó.')
     for code, (w, h) in MAPS.items():
         m = maps['maps'][code]
+        cells = SPAWNS.get(code)
+        if cells:
+            for name, col, row in cells:
+                out += [f'# {name}, ô ({col}, {row})', '[[spawn]]', f'id = {spawn}', f'mob = {mob_id[name]}',
+                        f'map = {map_id[code]}', f'x = {col * 32}', f'y = {(row + 1) * 32}', 'respawn_secs = 15', '']
+                spawn += 1
         counts = {x['name']: len(x['ids'].get('0', [])) for x in m['mobs']}
-        spots = SPOTS.get(code)
+        spots = [] if cells else SPOTS.get(code)
         if spots is None:
             npc_rows = [p['y'] for p in m['places'] if p['type'] == 2]
             row = m['bosses'][0]['tile']['at'][1] * 32 if m['bosses'] else min(npc_rows) if npc_rows else h * 2 // 3
@@ -260,10 +320,29 @@ def main():
                 spawn += 1
         for b in m['bosses']:
             col, row = b['tile']['at']
+            # Ô của s2c/1177 cùng nghĩa với ô sinh của quái (nằm trên làn, docs/app/mob-paths.md#boss): y như quái thường.
             out += [f'# boss, ô ({col}, {row}) của s2c/1177', '[[spawn]]', f'id = {spawn}', f'mob = {mob_id[b["name"]]}',
-                    f'map = {map_id[code]}', f'x = {min(col * 32, w - 1)}', f'y = {min(row * 32, h - 1)}',
+                    f'map = {map_id[code]}', f'x = {min(col * 32, w - 1)}', f'y = {min((row + 1) * 32, h - 1)}',
                     'respawn_secs = 60', '']
+            # Game gốc cho boss ra lại ở ô khác sau mỗi lần bị hạ: mọi ô đã thấy thành chỗ để server bốc.
+            spots = []
+            for c, r in b.get('cells') or [[col, row]]:
+                xy = [min(c * 32, w - 1), min((r + 1) * 32, h - 1)]
+                if xy not in spots:
+                    spots.append(xy)
+            bosses.append((spawn, b['name'], m['name'], spots))
             spawn += 1
+
+    out.append('# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng')
+    out.append('# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,')
+    out.append('# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs')
+    out.append('# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].')
+    out.append('# Mỗi lần ra, con mới đứng ở một chỗ bốc trong spots: các ô s2c/1177 đã thấy (data/maps.json bosses[].cells), x = cột·32,')
+    out.append('# y = (hàng + 1)·32 như quái [Đo: docs/app/mob-paths.md#boss]. Tắt một con: enabled = false. Đổi khu: zones = [...];')
+    out.append('# số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).')
+    for sid, name, map_name, spots in bosses:
+        out += ['[[map_boss]]', f'spawn = {sid}    # {name}, {map_name}',
+                'spots = [' + ', '.join(f'[{x}, {y}]' for x, y in spots) + ']', '']
 
     # Cấp của bước 1 "Đạt cấp độ N" chưa thấy: nội suy giữa các nhiệm vụ đã biết cấp.
     known = sorted((q['id'], st['level']) for q in quests.values() for st in q['steps'] if st['kind'] == 'level')
@@ -284,7 +363,7 @@ def main():
             return map_by_name[st['place']]
         return min((c for n, c in map_by_name.items() if st['place'] in n), key=lambda c: len(maps['maps'][c]['name']))
 
-    out.append('# Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.')
+    out.append(f'# Nhiệm vụ chính {QUESTS.start}–{QUESTS.stop - 1} của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.')
     for qid in QUESTS:
         q = quests[qid]
         steps = []

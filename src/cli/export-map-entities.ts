@@ -41,6 +41,13 @@ function* jsonl(dir: string): Generator<string> {
   }
 }
 
+/** A capture line as `{kind: 'c2s' | 's2c', op, hex}`: phone/Frida captures already are; traces of the TS bot (CLLT_TRACE,
+ * hb-maps, map-scan) write `{kind: 'send' | 'receive', opcode, payloadHex, hexTruncated}`. A truncated payload has no hex. */
+function asPacket(d: Record<string, unknown>): { kind?: string; op?: number; hex?: string } {
+  if (d.kind !== 'send' && d.kind !== 'receive') return d;
+  return { kind: d.kind === 'send' ? 'c2s' : 's2c', op: d.opcode as number, hex: d.hexTruncated ? undefined : d.payloadHex as string };
+}
+
 interface Npc { id: number; name: string; sheet: number; portrait: number; text: string; options: string[]; measured: boolean }
 const npcs = new Map<number, Npc>();
 const menus = new Map<string, { text: string; options: string[] }>();
@@ -56,9 +63,10 @@ const vortices = new Map<string, Set<number>>();
 for (const file of jsonl(join(root, 'captures'))) {
   let lastC2s = -1;
   for (const line of readFileSync(file, 'utf8').split('\n')) {
-    if (!line.includes('"op"')) continue;
+    if (!line.includes('"op"') && !line.includes('"opcode"')) continue;
     let d: { kind?: string; op?: number; hex?: string };
     try { d = JSON.parse(line); } catch { continue; }
+    d = asPacket(d);
     if (d.kind === 'c2s') { lastC2s = d.op ?? -1; continue; }
     if (d.kind !== 's2c' || !d.hex) continue;
     const payload = Buffer.from(d.hex, 'hex');

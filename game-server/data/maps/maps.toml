@@ -1,18 +1,28 @@
 # Bản đồ nào của world.toml dùng lưới nào trong thư mục này (src/layout.rs).
 # Mã bản đồ = tên file .bin, xuất từ gói s2c/11 của game gốc bằng `npm run export:maps` (M1 Làng Thanh Khê, M4 Hồng Giang…).
-# Mã bản đồ của world.toml là số sau "M" của game gốc. M6 Tân Trạch chưa bắt được gói s2c/11 nên chưa có lưới.
+# Mã bản đồ của world.toml là số sau "M" của game gốc. M6 Tân Trạch, M9 Lam Lĩnh, M22, M23 bắt ngày 02/12 (captures/hb1-2026-12-02);
+# M3 Cổ Phong bắt tối 02/12 khi hoangbt làm tới nhiệm vụ 60 (captures/hb1-2026-12-02/quest/q59.jsonl).
 # Bản đồ không có ở đây thì gói Map không kèm lưới và server chỉ kiểm biên, tốc độ khi đi (src/movement.rs).
-# M15, M18–M21, M24 (bản đồ sự kiện, Hang Bạch Hổ) có lưới nhưng chưa có trong world.toml.
+# M22, M23 (Luyện Ngục 5, 6), M24 Hang Bạch Hổ có lưới nhưng chưa có trong world.toml.
+# M21, M22, M23 giống hệt nhau từng byte. Chưa có lưới: M16, M17 (server gốc báo "chưa mở").
 [maps]
 1 = "M1"
 2 = "M2"
+3 = "M3"
 4 = "M4"
 5 = "M5"
+6 = "M6"
 7 = "M7"
 8 = "M8"
+9 = "M9"
 10 = "M10"
 11 = "M11"
 12 = "M12"
 13 = "M13"
 14 = "M14"
+15 = "M15"
+18 = "M18"
+19 = "M19"
+20 = "M20"
+21 = "M21"
 25 = "M25"

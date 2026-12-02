@@ -50,7 +50,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 15
+    "log_lines": 29
    },
    "reward": {
     "exp": 88,
@@ -60,43 +60,43 @@
       "items": [
        "1 Ngư Tinh Kiếm"
       ],
-      "seen": 4
+      "seen": 7
      },
      {
       "items": [
        "1 Kiếm Hào Kiệt"
       ],
-      "seen": 4
+      "seen": 7
      },
      {
       "items": [
        "1 Cành Gai"
       ],
-      "seen": 2
-     },
-     {
-      "items": [
-       "1 Đao Đại Hiệp"
-      ],
-      "seen": 1
-     },
-     {
-      "items": [
-       "1 Rìu Âu Lạc"
-      ],
-      "seen": 1
+      "seen": 4
      },
      {
       "items": [
        "1 Chùy Gỗ"
       ],
-      "seen": 1
+      "seen": 3
+     },
+     {
+      "items": [
+       "1 Đao Đại Hiệp"
+      ],
+      "seen": 2
+     },
+     {
+      "items": [
+       "1 Rìu Âu Lạc"
+      ],
+      "seen": 2
      },
      {
       "items": [
        "1 Muôi Sắt"
       ],
-      "seen": 1
+      "seen": 2
      }
     ]
    }
@@ -145,7 +145,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 19
+    "log_lines": 35
    },
    "reward": {
     "exp": 127,
@@ -157,7 +157,7 @@
        "1 Giày Hào Kiệt",
        "1 Nón Lá"
       ],
-      "seen": 10
+      "seen": 19
      },
      {
       "items": [
@@ -165,7 +165,7 @@
        "1 Giày Lụa",
        "1 Khăn Vòng"
       ],
-      "seen": 3
+      "seen": 7
      },
      {
       "items": [
@@ -211,7 +211,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 18
+    "log_lines": 35
    },
    "reward": {
     "exp": 216,
@@ -222,7 +222,7 @@
        "1 Nhẫn Trơn",
        "1 Dây Chuyền Trơn"
       ],
-      "seen": 13
+      "seen": 27
      },
      {
       "items": [
@@ -262,12 +262,13 @@
      "text": "Báo cáo với Vệ Binh Lê Dũng",
      "kind": "talk",
      "npc": 111,
-     "npc_name": "Vệ Binh Lê Dũng"
+     "npc_name": "Vệ Binh Lê Dũng",
+     "say": "Ngươi chiến đấu rất tốt.\nThành Chủ Nguyễn Khang đang muốn gặp ngươi."
     }
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 23
+    "log_lines": 43
    },
    "reward": {
     "exp": 314,
@@ -275,7 +276,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 15
+      "seen": 30
      }
     ]
    }
@@ -309,12 +310,13 @@
      "text": "Báo cáo với Thành Chủ Nguyễn Khang",
      "kind": "talk",
      "npc": 129,
-     "npc_name": "Thành Chủ Nguyễn Khang"
+     "npc_name": "Thành Chủ Nguyễn Khang",
+     "say": "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham."
     }
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 19
+    "log_lines": 35
    },
    "reward": {
     "exp": 419,
@@ -322,7 +324,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 15
+      "seen": 30
      }
     ]
    }
@@ -364,12 +366,13 @@
      "text": "Báo cáo với Thành Chủ Nguyễn Khang",
      "kind": "talk",
      "npc": 129,
-     "npc_name": "Thành Chủ Nguyễn Khang"
+     "npc_name": "Thành Chủ Nguyễn Khang",
+     "say": "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc."
     }
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 28
+    "log_lines": 53
    },
    "reward": {
     "exp": 1190,
@@ -377,7 +380,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 17
+      "seen": 32
      }
     ]
    }
@@ -417,12 +420,13 @@
      "text": "Báo cáo với Trại Chủ Phạm Hùng",
      "kind": "talk",
      "npc": 127,
-     "npc_name": "Trại Chủ Phạm Hùng"
+     "npc_name": "Trại Chủ Phạm Hùng",
+     "say": "Nếu muốn ở lại Vân Sơn, ngươi phải chứng minh thực lực.\nỞ đây không có chỗ cho kẻ yếu đuối."
     }
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 18
+    "log_lines": 34
    },
    "reward": {
     "exp": 808,
@@ -430,7 +434,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 18
+      "seen": 35
      }
     ]
    }
@@ -471,12 +475,13 @@
      "text": "Báo cáo với Võ Quan Đinh Mộc",
      "kind": "talk",
      "npc": 141,
-     "npc_name": "Võ Quan Đinh Mộc"
+     "npc_name": "Võ Quan Đinh Mộc",
+     "say": "Ngươi là người mới được tiến cử tới đây?\nTốt.\nTa sẽ cho ngươi một bài kiểm tra đơn giản."
     }
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 27
+    "log_lines": 47
    },
    "reward": {
     "exp": 797,
@@ -484,7 +489,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 18
+      "seen": 34
      }
     ]
    }
@@ -522,7 +527,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 25
+    "log_lines": 44
    },
    "reward": {
     "exp": 1130,
@@ -530,7 +535,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 20
+      "seen": 37
      }
     ]
    }
@@ -565,7 +570,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 31
+    "log_lines": 48
    },
    "reward": {
     "exp": 1050,
@@ -573,7 +578,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 20
+      "seen": 37
      }
     ]
    }
@@ -612,7 +617,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 36
+    "log_lines": 62
    },
    "reward": {
     "exp": 983,
@@ -620,7 +625,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 20
+      "seen": 37
      }
     ]
    }
@@ -663,7 +668,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 21
+    "log_lines": 39
    },
    "reward": {
     "exp": 3190,
@@ -671,7 +676,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 20
+      "seen": 37
      }
     ]
    }
@@ -704,7 +709,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 24
+    "log_lines": 41
    },
    "reward": {
     "exp": 1200,
@@ -712,7 +717,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 19
+      "seen": 36
      }
     ]
    }
@@ -746,7 +751,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 34
+    "log_lines": 59
    },
    "reward": {
     "exp": 1440,
@@ -754,7 +759,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 21
+      "seen": 39
      }
     ]
    }
@@ -792,7 +797,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 89
+    "log_lines": 124
    },
    "reward": {
     "exp": 1530,
@@ -800,7 +805,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 21
+      "seen": 41
      }
     ]
    }
@@ -840,7 +845,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 24
+    "log_lines": 45
    },
    "reward": {
     "exp": 1450,
@@ -848,7 +853,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 21
+      "seen": 41
      }
     ]
    }
@@ -901,7 +906,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 26
+    "log_lines": 51
    },
    "reward": {
     "exp": 4260,
@@ -909,7 +914,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 23
+      "seen": 45
      }
     ]
    }
@@ -941,7 +946,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 26
+    "log_lines": 48
    },
    "reward": {
     "exp": 1630,
@@ -949,7 +954,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 23
+      "seen": 45
      }
     ]
    }
@@ -983,7 +988,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 26
+    "log_lines": 51
    },
    "reward": {
     "exp": 1930,
@@ -991,7 +996,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 20
+      "seen": 39
      }
     ]
    }
@@ -1025,7 +1030,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 32
+    "log_lines": 59
    },
    "reward": {
     "exp": 1860,
@@ -1033,7 +1038,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 19
+      "seen": 38
      }
     ]
    }
@@ -1041,22 +1046,26 @@
   {
    "id": 22,
    "name": "Dẹp Loạn Cửu Phong III",
-   "description": "",
+   "description": "Thời cơ quyết định đã tới. Hãy cùng quân Long Uyên chấm dứt cuộc tranh giành quyền lực tại Cửu Phong.",
    "steps": [
     {
-     "kind": "unknown"
+     "text": "Đạt cấp độ 40",
+     "kind": "level",
+     "level": 40
     },
     {
      "text": "Đánh bại Tướng phe Thiết Hổ",
      "kind": "duel",
      "npc": 145,
-     "mob": "Tướng phe Thiết Hổ"
+     "mob": "Tướng phe Thiết Hổ",
+     "mob_type": 94
     },
     {
      "text": "Gây 1.000 sát thương lên Tướng Thiết Hổ",
      "kind": "damage",
      "mob": "Tướng Thiết Hổ",
-     "amount": 1000
+     "amount": 1000,
+     "mob_type": 95
     },
     {
      "text": "Báo cáo với Tướng Quân Lê Viễn",
@@ -1066,8 +1075,8 @@
     }
    ],
    "source": {
-    "s2c/39": false,
-    "log_lines": 31
+    "s2c/39": true,
+    "log_lines": 62
    },
    "reward": {
     "exp": 5700,
@@ -1075,7 +1084,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 18
+      "seen": 36
      }
     ]
    }
@@ -1117,7 +1126,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 42
+    "log_lines": 84
    },
    "reward": {
     "exp": 2160,
@@ -1125,7 +1134,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 15
+      "seen": 30
      }
     ]
    }
@@ -1159,7 +1168,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 22
+    "log_lines": 44
    },
    "reward": {
     "exp": 2570,
@@ -1167,7 +1176,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 28
      }
     ]
    }
@@ -1212,7 +1221,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 21
+    "log_lines": 41
    },
    "reward": {
     "exp": 7340,
@@ -1220,7 +1229,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 15
+      "seen": 29
      }
     ]
    }
@@ -1274,7 +1283,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 51
+    "log_lines": 102
    },
    "reward": {
     "exp": 3040,
@@ -1282,7 +1291,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 30
      }
     ]
    }
@@ -1316,7 +1325,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 27
+    "log_lines": 57
    },
    "reward": {
     "exp": 3320,
@@ -1324,7 +1333,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 30
      }
     ]
    }
@@ -1369,7 +1378,7 @@
    ],
    "source": {
     "s2c/39": true,
-    "log_lines": 21
+    "log_lines": 46
    },
    "reward": {
     "exp": 8830,
@@ -1377,7 +1386,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 30
      }
     ]
    }
@@ -1419,7 +1428,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 53
+    "log_lines": 115
    },
    "reward": {
     "exp": 3780,
@@ -1427,7 +1436,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 12
+      "seen": 26
      }
     ]
    }
@@ -1461,7 +1470,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 19
+    "log_lines": 41
    },
    "reward": {
     "exp": 3900,
@@ -1469,7 +1478,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 31
      }
     ]
    }
@@ -1503,7 +1512,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 20
+    "log_lines": 48
    },
    "reward": {
     "exp": 4040,
@@ -1511,7 +1520,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 31
      }
     ]
    }
@@ -1545,7 +1554,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 21
+    "log_lines": 45
    },
    "reward": {
     "exp": 10200,
@@ -1553,7 +1562,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 31
      }
     ]
    }
@@ -1593,7 +1602,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 14
+    "log_lines": 31
    },
    "reward": {
     "exp": 4270,
@@ -1601,7 +1610,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 31
      }
     ]
    }
@@ -1635,7 +1644,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 15
+    "log_lines": 35
    },
    "reward": {
     "exp": 4200,
@@ -1643,7 +1652,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 30
      }
     ]
    }
@@ -1651,22 +1660,26 @@
   {
    "id": 35,
    "name": "Phá Cổng Thành Đông",
-   "description": "",
+   "description": "Cánh cổng phía Đông là tuyến phòng thủ trọng yếu của Tiên Cốc. Nếu phá được nơi đây, đại quân sẽ tiến thẳng vào trung tâm chiến trường.",
    "steps": [
     {
-     "kind": "unknown"
+     "text": "Đạt cấp độ 74",
+     "kind": "level",
+     "level": 74
     },
     {
      "text": "Tiêu diệt Hỏa Điểu",
      "kind": "kill",
      "mob": "Hỏa Điểu",
-     "count": 10
+     "count": 10,
+     "mob_type": 30
     },
     {
      "text": "Tiêu diệt Mộc Linh",
      "kind": "kill",
      "mob": "Mộc Linh",
-     "count": 10
+     "count": 10,
+     "mob_type": 26
     },
     {
      "text": "Báo cáo với Tướng Quân Lê Viễn",
@@ -1676,8 +1689,8 @@
     }
    ],
    "source": {
-    "s2c/39": false,
-    "log_lines": 27
+    "s2c/39": true,
+    "log_lines": 56
    },
    "reward": {
     "exp": 4570,
@@ -1685,7 +1698,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 30
      }
     ]
    }
@@ -1696,7 +1709,9 @@
    "description": "",
    "steps": [
     {
-     "kind": "unknown"
+     "text": "Đạt cấp độ 76",
+     "kind": "level",
+     "level": 76
     },
     {
      "text": "Tiêu diệt Thanh Xà",
@@ -1719,7 +1734,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 16
+    "log_lines": 40
    },
    "reward": {
     "exp": 4610,
@@ -1727,7 +1742,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 13
+      "seen": 28
      }
     ]
    }
@@ -1767,7 +1782,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 30
+    "log_lines": 62
    },
    "reward": {
     "exp": 12200,
@@ -1775,7 +1790,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 14
+      "seen": 29
      }
     ]
    }
@@ -1817,7 +1832,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 50
+    "log_lines": 109
    },
    "reward": {
     "exp": 5700,
@@ -1825,7 +1840,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 11
+      "seen": 26
      }
     ]
    }
@@ -1859,7 +1874,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 12
+    "log_lines": 28
    },
    "reward": {
     "exp": 5740,
@@ -1867,7 +1882,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 10
+      "seen": 25
      }
     ]
    }
@@ -1901,7 +1916,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 10
+    "log_lines": 26
    },
    "reward": {
     "exp": 6040,
@@ -1909,7 +1924,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 9
+      "seen": 24
      }
     ]
    }
@@ -1949,7 +1964,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 14
+    "log_lines": 36
    },
    "reward": {
     "exp": 14900,
@@ -1957,7 +1972,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 8
+      "seen": 21
      }
     ]
    }
@@ -1965,12 +1980,13 @@
   {
    "id": 42,
    "name": "Hành Quân Đầm Lầy",
-   "description": "",
+   "description": "Sau chiến thắng tại Tam Khê, đại quân tiến về Huyền Hồ. Đây là vùng đất đầm lầy rộng lớn do Đàm Xuyên kiểm soát. Cuộc chiến mới lại bắt đầu.",
    "steps": [
     {
      "text": "Đến vùng đất Huyền Hồ",
      "kind": "reach",
      "place": "Huyền Hồ",
+     "map_index": 13,
      "say": "Bạn đã tới Huyền Hồ"
     },
     {
@@ -1982,13 +1998,15 @@
      "text": "Tiêu diệt Độc Hoa",
      "kind": "kill",
      "mob": "Độc Hoa",
-     "count": 10
+     "count": 10,
+     "mob_type": 33
     },
     {
      "text": "Tiêu diệt Huyết Độc Hoa",
      "kind": "kill",
      "mob": "Huyết Độc Hoa",
-     "count": 10
+     "count": 10,
+     "mob_type": 34
     },
     {
      "text": "Báo cáo với Tướng Quân Lê Viễn",
@@ -1998,8 +2016,8 @@
     }
    ],
    "source": {
-    "s2c/39": false,
-    "log_lines": 21
+    "s2c/39": true,
+    "log_lines": 103
    },
    "reward": {
     "exp": 6050,
@@ -2007,7 +2025,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 5
+      "seen": 14
      }
     ]
    }
@@ -2047,7 +2065,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 7
+    "log_lines": 35
    },
    "reward": {
     "exp": 6730,
@@ -2055,7 +2073,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 1
+      "seen": 8
      }
     ]
    }
@@ -2089,7 +2107,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 1
+    "log_lines": 8
    },
    "reward": {
     "exp": 6670,
@@ -2097,7 +2115,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 1
+      "seen": 8
      }
     ]
    }
@@ -2143,7 +2161,7 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 9
+    "log_lines": 36
    },
    "reward": {
     "exp": 17800,
@@ -2151,7 +2169,7 @@
     "item_sets": [
      {
       "items": [],
-      "seen": 1
+      "seen": 9
      }
     ]
    }
@@ -2174,7 +2192,243 @@
      "count": 20
     },
     {
+     "text": "Tiêu diệt Quái Điểu",
+     "kind": "kill",
+     "mob": "Quái Điểu",
+     "count": 15
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 37
+   },
+   "reward": {
+    "exp": 7050,
+    "xu_khoa": 3430,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": 47,
+   "name": "Trạm Canh Trên Núi",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 103",
+     "kind": "level",
+     "level": 103
+    },
+    {
+     "text": "Tiêu diệt Độc Hoa",
+     "kind": "kill",
+     "mob": "Độc Hoa",
+     "count": 15
+    },
+    {
+     "text": "Tiêu diệt Hổ Nanh Kiếm",
+     "kind": "kill",
+     "mob": "Hổ Nanh Kiếm",
+     "count": 15
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 14
+   },
+   "reward": {
+    "exp": 7370,
+    "xu_khoa": 3480,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": 48,
+   "name": "Cắt Đứt Tiếp Tế",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 105",
+     "kind": "level",
+     "level": 105
+    },
+    {
+     "text": "Tiêu diệt Huyết Độc Hoa",
+     "kind": "kill",
+     "mob": "Huyết Độc Hoa",
+     "count": 15
+    },
+    {
+     "text": "Tiêu diệt Thủy Xà",
+     "kind": "kill",
+     "mob": "Thủy Xà",
+     "count": 15
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 24
+   },
+   "reward": {
+    "exp": 7310,
+    "xu_khoa": 3540,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": 49,
+   "name": "Pháo Đài Đá Trắng",
+   "description": "Tuyến phòng thủ cuối cùng trước đại điện Nguyệt Đàm đã lộ diện. Hãy đánh bại các tướng lĩnh còn lại và mở đường đến Thạch Khôi.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 107",
+     "kind": "level",
+     "level": 107
+    },
+    {
+     "text": "Tiêu diệt Hồng Xà",
+     "kind": "kill",
+     "mob": "Hồng Xà",
+     "count": 10,
+     "mob_type": 54
+    },
+    {
+     "text": "Đánh bại Lính Nguyệt Đàm",
+     "kind": "duel",
+     "npc": 138,
+     "mob": "Lính Nguyệt Đàm",
+     "mob_type": 114
+    },
+    {
+     "text": "Đánh bại Phó tướng Trác Nham",
+     "kind": "duel",
+     "npc": 155,
+     "mob": "Phó tướng Trác Nham",
+     "mob_type": 115
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 37
+   },
+   "reward": {
+    "exp": 8030,
+    "xu_khoa": 3600,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": 50,
+   "name": "Chúa Tể Nguyệt Đàm",
+   "description": "",
+   "steps": [
+    {
      "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Mầm Yêu",
+     "kind": "kill",
+     "mob": "Mầm Yêu",
+     "count": 10
+    },
+    {
+     "text": "Đánh bại Tướng Quân Nguyệt Đàm",
+     "kind": "duel",
+     "npc": 156,
+     "mob": "Tướng Quân Nguyệt Đàm"
+    },
+    {
+     "text": "Đánh bại Thạch Khôi",
+     "kind": "kill",
+     "mob": "Thạch Khôi",
+     "count": 1
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 12
+   },
+   "reward": {
+    "exp": 19900,
+    "xu_khoa": 9130,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": 51,
+   "name": "Thám Sát Thủy Quân",
+   "description": "",
+   "steps": [
+    {
+     "text": "Đến vùng đất Tân Trạch",
+     "kind": "reach",
+     "place": "Tân Trạch",
+     "say": "Bạn đã tới Tân Trạch"
+    },
+    {
+     "text": "Đạt cấp độ 113",
+     "kind": "level",
+     "level": 113
+    },
+    {
+     "text": "Tiêu diệt Hồng Xà",
+     "kind": "kill",
+     "mob": "Hồng Xà",
+     "count": 20
     },
     {
      "kind": "unknown"
@@ -2182,7 +2436,183 @@
    ],
    "source": {
     "s2c/39": false,
-    "log_lines": 1
+    "log_lines": 11
+   }
+  },
+  {
+   "id": 52,
+   "name": "Phá Kho Lương",
+   "description": "",
+   "steps": [
+    {
+     "kind": "unknown"
+    },
+    {
+     "text": "Tiêu diệt Mầm Xanh",
+     "kind": "kill",
+     "mob": "Mầm Xanh",
+     "count": 1
+    },
+    {
+     "text": "Tiêu diệt Tiểu Mã Diện",
+     "kind": "kill",
+     "mob": "Tiểu Mã Diện",
+     "count": 1
+    },
+    {
+     "kind": "unknown"
+    }
+   ],
+   "source": {
+    "s2c/39": false,
+    "log_lines": 6
+   }
+  },
+  {
+   "id": 55,
+   "name": "Khảo Sát Thành Lam Lĩnh",
+   "description": "Thành An Viễn là lãnh địa của Nguyễn Bá Dực. Không giống các lãnh chúa khác, hắn được người dân trong vùng hết sức kính trọng. Hãy tìm hiểu sự thật.",
+   "steps": [
+    {
+     "text": "Đến vùng đất Lam Lĩnh",
+     "kind": "reach",
+     "place": "Lam Lĩnh",
+     "map_index": 8
+    },
+    {
+     "text": "Đạt cấp độ 121",
+     "kind": "level",
+     "level": 121
+    },
+    {
+     "text": "Tiêu diệt Tiểu Mã Diện",
+     "kind": "kill",
+     "mob": "Tiểu Mã Diện",
+     "count": 20,
+     "mob_type": 43
+    },
+    {
+     "text": "Tiêu diệt Cam Xà",
+     "kind": "kill",
+     "mob": "Cam Xà",
+     "count": 20,
+     "mob_type": 55
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 0
+   }
+  },
+  {
+   "id": 59,
+   "name": "Lời Hứa Thành Lam Lĩnh",
+   "description": "Sau nhiều ngày quan sát, Nguyễn Bá Dực đã đưa ra quyết định cuối cùng. Cuộc gặp này có thể thay đổi cục diện toàn bộ cuộc chiến.",
+   "steps": [
+    {
+     "text": "Đạt cấp độ 129",
+     "kind": "level",
+     "level": 129
+    },
+    {
+     "text": "Đánh bại Lính Lam Lĩnh",
+     "kind": "duel",
+     "npc": 118,
+     "mob": "Lính Lam Lĩnh",
+     "mob_type": 120,
+     "count": 3
+    },
+    {
+     "text": "Đánh bại Tướng Quân Lam Lĩnh",
+     "kind": "duel",
+     "npc": 158,
+     "mob": "Tướng Quân Lam Lĩnh",
+     "mob_type": 121
+    },
+    {
+     "text": "Đánh bại Nguyễn Bá Dực",
+     "kind": "kill",
+     "mob": "Nguyễn Bá Dực",
+     "count": 1,
+     "mob_type": 122
+    },
+    {
+     "text": "Nói chuyện với Nguyễn Bá Dực",
+     "kind": "talk",
+     "npc": 116,
+     "npc_name": "Nguyễn Bá Dực",
+     "say": "Ta đã quan sát đủ lâu.\nNgươi và Long Uyên không giống những thế lực từng tranh giành quyền lực trước đây.\nThành Lam Lĩnh xin quy thuận.\nMong các ngươi bảo vệ dân chúng nơi đây."
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn",
+     "say": "Rất tốt. Lam Lĩnh đã an, thành Lam Lĩnh đã cúi đầu quy thuận.\nKhông cần gươm đao, chỉ cần chính nghĩa và lòng khoan dung, ta đã thắng thêm một trận lớn."
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 0
+   },
+   "reward": {
+    "exp": 23800,
+    "xu_khoa": 10530,
+    "item_sets": [
+     {
+      "items": [],
+      "seen": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": 60,
+   "name": "Bóng Tối Cuối Cùng",
+   "description": "Sau khi Lam Lĩnh quy thuận, chỉ còn lại Vệ Xích.",
+   "steps": [
+    {
+     "text": "Đến vùng đất Cổ Phong",
+     "kind": "reach",
+     "place": "Cổ Phong",
+     "map_index": 2,
+     "say": "Bạn đã tới Cổ Phong"
+    },
+    {
+     "text": "Đạt cấp độ 131",
+     "kind": "level",
+     "level": 131
+    },
+    {
+     "text": "Tiêu diệt Tiểu Mã Diện",
+     "kind": "kill",
+     "mob": "Tiểu Mã Diện",
+     "count": 20,
+     "mob_type": 43
+    },
+    {
+     "text": "Tiêu diệt Heo Tinh",
+     "kind": "kill",
+     "mob": "Heo Tinh",
+     "count": 20,
+     "mob_type": 83
+    },
+    {
+     "text": "Báo cáo với Tướng Quân Lê Viễn",
+     "kind": "talk",
+     "npc": 162,
+     "npc_name": "Tướng Quân Lê Viễn"
+    }
+   ],
+   "source": {
+    "s2c/39": true,
+    "log_lines": 0
    }
   }
  ]

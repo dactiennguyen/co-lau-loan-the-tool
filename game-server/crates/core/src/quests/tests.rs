@@ -120,7 +120,7 @@ fn stat_skill_damage_and_duel_steps() {
 }
 
 #[test]
-fn the_original_main_chain_runs_from_2_to_45() {
+fn the_original_main_chain_runs_from_2_to_50() {
     let cat = Catalog::builtin();
     for female in [false, true] {
         let mut p = player();
@@ -176,7 +176,7 @@ fn the_original_main_chain_runs_from_2_to_45() {
             .filter(|s| s.done)
             .map(|s| s.quest_id)
             .collect();
-        assert_eq!(done, (2..=45).collect::<Vec<_>>(), "nữ: {female}");
+        assert_eq!(done, (2..=50).collect::<Vec<_>>(), "nữ: {female}");
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
         assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");

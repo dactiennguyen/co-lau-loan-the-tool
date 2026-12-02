@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 13);
+    assert_eq!(cat.maps.len(), 20);
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -17,7 +17,7 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (2..=45).collect::<Vec<_>>()
+        (2..=50).collect::<Vec<_>>()
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));

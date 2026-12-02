@@ -87,6 +87,17 @@
    "measured": false
   },
   {
+   "id": 116,
+   "name": "Nguyễn Bá Dực",
+   "sheet": 110160,
+   "portrait": 110161,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 117,
    "name": "Lính Tiên Cốc",
    "sheet": 110110,
@@ -98,10 +109,44 @@
    "measured": false
   },
   {
+   "id": 118,
+   "name": "Lính Lam Lĩnh",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Tới đây chiến đấu với ta.",
+   "options": [
+    "Đồng ý",
+    "Từ chối"
+   ],
+   "measured": true
+  },
+  {
+   "id": 119,
+   "name": "Vệ Xích",
+   "sheet": 110200,
+   "portrait": 110201,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 121,
    "name": "Tướng Xích Vũ",
    "sheet": 110190,
    "portrait": 110191,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 123,
+   "name": "Thống Lĩnh Thiết Kích",
+   "sheet": 110230,
+   "portrait": 110231,
    "text": "Xin chào",
    "options": [
     "OK"
@@ -131,6 +176,28 @@
    "measured": false
   },
   {
+   "id": 127,
+   "name": "Trại Chủ Phạm Hùng",
+   "sheet": 110180,
+   "portrait": 110181,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 128,
+   "name": "Thống Lĩnh Thiết Phong",
+   "sheet": 110220,
+   "portrait": 110221,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 129,
    "name": "Thành Chủ Nguyễn Khang",
    "sheet": 110280,
@@ -144,6 +211,28 @@
   {
    "id": 131,
    "name": "Lính Hồng Giang",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 132,
+   "name": "Lính Cửu Phong",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 133,
+   "name": "Lính Lạc Cốc",
    "sheet": 110110,
    "portrait": 110111,
    "text": "Xin chào",
@@ -175,6 +264,17 @@
    "measured": false
   },
   {
+   "id": 137,
+   "name": "Lính Huyền Hồ",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 138,
    "name": "Lính Nguyệt Đàm",
    "sheet": 110110,
@@ -186,10 +286,10 @@
    "measured": false
   },
   {
-   "id": 143,
-   "name": "Tiên phong Hồng Giang",
-   "sheet": 110090,
-   "portrait": 110091,
+   "id": 139,
+   "name": "Lính Tân Trạch",
+   "sheet": 110110,
+   "portrait": 110111,
    "text": "Xin chào",
    "options": [
     "OK"
@@ -197,10 +297,88 @@
    "measured": false
   },
   {
+   "id": 140,
+   "name": "Lính Cổ Phong",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 141,
+   "name": "Võ Quan Đinh Mộc",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 142,
+   "name": "Dân Phu Vân Sơn",
+   "sheet": 110080,
+   "portrait": 110081,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 143,
+   "name": "Tiên phong Hồng Giang",
+   "sheet": 110090,
+   "portrait": 110091,
+   "text": "Tới đây chiến đấu với ta.",
+   "options": [
+    "Đồng ý",
+    "Từ chối"
+   ],
+   "measured": true
+  },
+  {
    "id": 144,
    "name": "Phó Tướng Hồng Giang",
    "sheet": 110330,
    "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 145,
+   "name": "Tướng phe Thiết Hổ",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 146,
+   "name": "Tướng quân Lạc Cốc",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 147,
+   "name": "Hào trưởng địa phương",
+   "sheet": 110350,
+   "portrait": 110351,
    "text": "Xin chào",
    "options": [
     "OK"
@@ -252,6 +430,39 @@
    "measured": false
   },
   {
+   "id": 152,
+   "name": "Hà Văn Dực",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 153,
+   "name": "Lính thành Vọng Nguyệt",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 154,
+   "name": "Tướng Hoàng Nghị",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
    "id": 155,
    "name": "Phó tướng Trác Nham",
    "sheet": 110330,
@@ -265,6 +476,51 @@
   {
    "id": 156,
    "name": "Tướng Quân Nguyệt Đàm",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 157,
+   "name": "Đội Trưởng Hà Bá",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 158,
+   "name": "Tướng Quân Lam Lĩnh",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Tới đây chiến đấu với ta.",
+   "options": [
+    "Đồng ý",
+    "Từ chối"
+   ],
+   "measured": true
+  },
+  {
+   "id": 159,
+   "name": "Tướng Vệ Khôi",
+   "sheet": 110330,
+   "portrait": 110331,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 160,
+   "name": "Tướng Quân Chống Đối",
    "sheet": 110330,
    "portrait": 110331,
    "text": "Xin chào",
@@ -292,6 +548,17 @@
    "name": "Tướng Quân Lê Viễn",
    "sheet": 110340,
    "portrait": 110341,
+   "text": "Xin chào",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 163,
+   "name": "Trưởng Làng Trần Phúc",
+   "sheet": 110320,
+   "portrait": 110321,
    "text": "Xin chào",
    "options": [
     "OK"
@@ -726,7 +993,7 @@
      "level": 11,
      "sprite": 100070,
      "kind": 1,
-     "col": 133,
+     "col": 109,
      "row": 19
     }
    ],
@@ -742,9 +1009,9 @@
      "sprite": 100070,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100070,
+     "iq": 6
     },
     {
      "name": "Cua Càng",
@@ -752,9 +1019,9 @@
      "sprite": 100060,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100060,
+     "iq": 6
     },
     {
      "name": "Cóc Xanh",
@@ -762,9 +1029,9 @@
      "sprite": 100050,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100050,
+     "iq": 6
     },
     {
      "name": "Sói Xám",
@@ -772,9 +1039,9 @@
      "sprite": 100040,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 2,
+     "mapSprite": 100040,
+     "iq": 6
     },
     {
      "name": "Sơn Tặc",
@@ -782,8 +1049,8 @@
      "sprite": 100030,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 0,
+     "mapSprite": 100030,
      "iq": 11
     },
     {
@@ -792,30 +1059,854 @@
      "sprite": 100010,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100010,
      "iq": 3
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100010,
+     "sprite": 100010,
+     "col": 1,
+     "row": 24,
+     "iq": 3
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100010,
+     "sprite": 100010,
+     "col": 9,
+     "row": 14,
+     "iq": 3
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100010,
+     "sprite": 100010,
+     "col": 12,
+     "row": 30,
+     "iq": 3
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100010,
+     "sprite": 100010,
+     "col": 14,
+     "row": 3,
+     "iq": 3
+    },
+    {
+     "name": "Heo Mọi",
+     "level": 7,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100010,
+     "sprite": 100010,
+     "col": 16,
+     "row": 21,
+     "iq": 3
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100030,
+     "sprite": 100030,
+     "col": 18,
+     "row": 16,
+     "iq": 11
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100030,
+     "sprite": 100030,
+     "col": 18,
+     "row": 10,
+     "iq": 11
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100030,
+     "sprite": 100030,
+     "col": 22,
+     "row": 28,
+     "iq": 11
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100030,
+     "sprite": 100030,
+     "col": 24,
+     "row": 14,
+     "iq": 11
+    },
+    {
+     "name": "Sơn Tặc",
+     "level": 9,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100030,
+     "sprite": 100030,
+     "col": 24,
+     "row": 5,
+     "iq": 11
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 31,
+     "row": 30,
+     "iq": 6
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 31,
+     "row": 24,
+     "iq": 6
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 31,
+     "row": 3,
+     "iq": 6
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 34,
+     "row": 11,
+     "iq": 6
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 40,
+     "row": 20,
+     "iq": 6
+    },
+    {
+     "name": "Sói Xám",
+     "level": 11,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100040,
+     "sprite": 100040,
+     "col": 40,
+     "row": 6,
+     "iq": 6
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100050,
+     "sprite": 100050,
+     "col": 43,
+     "row": 30,
+     "iq": 6
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100050,
+     "sprite": 100050,
+     "col": 44,
+     "row": 16,
+     "iq": 6
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100050,
+     "sprite": 100050,
+     "col": 46,
+     "row": 30,
+     "iq": 6
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100050,
+     "sprite": 100050,
+     "col": 47,
+     "row": 4,
+     "iq": 6
+    },
+    {
+     "name": "Cóc Xanh",
+     "level": 13,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100050,
+     "sprite": 100050,
+     "col": 50,
+     "row": 14,
+     "iq": 6
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100060,
+     "sprite": 100060,
+     "col": 54,
+     "row": 7,
+     "iq": 6
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100060,
+     "sprite": 100060,
+     "col": 57,
+     "row": 30,
+     "iq": 6
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100060,
+     "sprite": 100060,
+     "col": 60,
+     "row": 12,
+     "iq": 6
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100060,
+     "sprite": 100060,
+     "col": 61,
+     "row": 30,
+     "iq": 6
+    },
+    {
+     "name": "Cua Càng",
+     "level": 15,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100060,
+     "sprite": 100060,
+     "col": 64,
+     "row": 5,
+     "iq": 6
+    },
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100070,
+     "sprite": 100070,
+     "col": 66,
+     "row": 17,
+     "iq": 6
+    },
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100070,
+     "sprite": 100070,
+     "col": 67,
+     "row": 29,
+     "iq": 6
+    },
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100070,
+     "sprite": 100070,
+     "col": 71,
+     "row": 21,
+     "iq": 6
+    },
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100070,
+     "sprite": 100070,
+     "col": 74,
+     "row": 6,
+     "iq": 6
+    },
+    {
+     "name": "Kẻ Quấy Phá",
+     "level": 20,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100070,
+     "sprite": 100070,
+     "col": 88,
+     "row": 17,
+     "iq": 6
+    }
+   ],
    "bosses": [
     {
      "name": "Hào Trưởng phía Nam",
      "level": 21,
      "sprite": 100660,
-     "kind": 0,
-     "col": 58,
-     "row": 12
+     "kind": 1,
+     "col": 53,
+     "row": 7
     },
     {
      "name": "Hào Trưởng phía Bắc",
      "level": 21,
      "sprite": 100660,
-     "kind": 0,
-     "col": 60,
-     "row": 12
+     "kind": 1,
+     "col": 66,
+     "row": 5
     }
    ],
+   "vortices": []
+  },
+  {
+   "id": 3,
+   "code": "M3",
+   "mobs": [],
+   "spawns": [
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 5,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 5,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 13,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 14,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 22,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 22,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 23,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 29,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 30,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 30,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tinh",
+     "level": 154,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100470,
+     "sprite": -1,
+     "col": 35,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100500,
+     "sprite": -1,
+     "col": 40,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100500,
+     "sprite": -1,
+     "col": 41,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100500,
+     "sprite": -1,
+     "col": 46,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100500,
+     "sprite": -1,
+     "col": 46,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Tím",
+     "level": 167,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100500,
+     "sprite": -1,
+     "col": 47,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 48,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 57,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 58,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 65,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 66,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Tinh",
+     "level": 185,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 72,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100270,
+     "sprite": -1,
+     "col": 77,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100270,
+     "sprite": -1,
+     "col": 84,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100270,
+     "sprite": -1,
+     "col": 85,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100270,
+     "sprite": -1,
+     "col": 87,
+     "row": 10,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Linh",
+     "level": 190,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100270,
+     "sprite": -1,
+     "col": 87,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 92,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 93,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 94,
+     "row": 2,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 104,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Tê Giác Yêu Vương",
+     "level": 202,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100510,
+     "sprite": -1,
+     "col": 106,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100650,
+     "sprite": -1,
+     "col": 111,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100650,
+     "sprite": -1,
+     "col": 116,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100650,
+     "sprite": -1,
+     "col": 118,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100650,
+     "sprite": -1,
+     "col": 122,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Hỏa Linh Chiến Binh",
+     "level": 205,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100650,
+     "sprite": -1,
+     "col": 127,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 129,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 132,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 133,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 138,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 144,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Độc Xà",
+     "level": 209,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100520,
+     "sprite": -1,
+     "col": 147,
+     "row": 13,
+     "iq": 9
+    }
+   ],
+   "bosses": [],
    "vortices": []
   },
   {
@@ -1232,8 +2323,8 @@
      "level": 35,
      "sprite": 101050,
      "kind": 1,
-     "col": 15,
-     "row": 12
+     "col": 98,
+     "row": 11
     }
    ],
    "vortices": []
@@ -1248,9 +2339,9 @@
      "sprite": 100560,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100560,
+     "iq": 9
     },
     {
      "name": "Báo Đốm",
@@ -1258,9 +2349,9 @@
      "sprite": 100440,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 2,
+     "mapSprite": 100440,
+     "iq": 9
     },
     {
      "name": "Voi Mập",
@@ -1268,8 +2359,8 @@
      "sprite": 100170,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100170,
      "iq": 9
     },
     {
@@ -1278,9 +2369,9 @@
      "sprite": 100400,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 2,
+     "mapSprite": 100400,
+     "iq": 9
     },
     {
      "name": "Heo Tím",
@@ -1288,18 +2379,305 @@
      "sprite": 100160,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 2,
+     "mapSprite": 100160,
+     "iq": 9
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 10,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 10,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 20,
+     "row": 2,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 22,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 23,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 37,
+     "row": 10,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100160,
+     "sprite": 100160,
+     "col": 43,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100160,
+     "sprite": 100160,
+     "col": 47,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100160,
+     "sprite": 100160,
+     "col": 49,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100160,
+     "sprite": 100160,
+     "col": 57,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Heo Tím",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100160,
+     "sprite": 100160,
+     "col": 63,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100560,
+     "sprite": 100560,
+     "col": 67,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100560,
+     "sprite": 100560,
+     "col": 74,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100560,
+     "sprite": 100560,
+     "col": 78,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100560,
+     "sprite": 100560,
+     "col": 86,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Vằn",
+     "level": 53,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100560,
+     "sprite": 100560,
+     "col": 91,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 97,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 100,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 104,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 107,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 113,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100400,
+     "sprite": 100400,
+     "col": 118,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100400,
+     "sprite": 100400,
+     "col": 126,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100400,
+     "sprite": 100400,
+     "col": 130,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100400,
+     "sprite": 100400,
+     "col": 136,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Yêu Dê",
+     "level": 58,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100400,
+     "sprite": 100400,
+     "col": 144,
+     "row": 20,
+     "iq": 9
+    }
+   ],
    "bosses": [
     {
      "name": "Tướng Hùng Liệt",
      "level": 55,
      "sprite": 101050,
-     "kind": 0,
+     "kind": 1,
      "col": 111,
      "row": 13
     }
@@ -1316,8 +2694,8 @@
      "sprite": 100190,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 0,
+     "mapSprite": 100190,
      "iq": 9
     },
     {
@@ -1326,8 +2704,8 @@
      "sprite": 100600,
      "kind": 0,
      "count": 4,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100600,
      "iq": 9
     },
     {
@@ -1336,9 +2714,9 @@
      "sprite": 100580,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100580,
+     "iq": 9
     },
     {
      "name": "Quái Điểu",
@@ -1346,8 +2724,8 @@
      "sprite": 100310,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100310,
      "iq": 9
     },
     {
@@ -1356,8 +2734,8 @@
      "sprite": 100280,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100280,
      "iq": 9
     },
     {
@@ -1366,8 +2744,8 @@
      "sprite": 100530,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100530,
      "iq": 9
     },
     {
@@ -1376,8 +2754,8 @@
      "sprite": 100540,
      "kind": 0,
      "count": 4,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100540,
      "iq": 9
     },
     {
@@ -1386,12 +2764,409 @@
      "sprite": 100130,
      "kind": 0,
      "count": 3,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100130,
      "iq": 9
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 10,
+     "row": 10,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 10,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 11,
+     "row": 30,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 15,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 16,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 16,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 17,
+     "row": 28,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 18,
+     "row": 8,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 19,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 23,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 26,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 32,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 32,
+     "row": 8,
+     "iq": 9
+    },
+    {
+     "name": "Thanh Xà",
+     "level": 89,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100280,
+     "sprite": 100280,
+     "col": 36,
+     "row": 29,
+     "iq": 9
+    },
+    {
+     "name": "Thanh Xà",
+     "level": 89,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100280,
+     "sprite": 100280,
+     "col": 39,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thanh Xà",
+     "level": 89,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100280,
+     "sprite": 100280,
+     "col": 41,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 42,
+     "row": 29,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 42,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 43,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 54,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 57,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 57,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 59,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Mầm Yêu",
+     "level": 120,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100130,
+     "sprite": 100130,
+     "col": 67,
+     "row": 30,
+     "iq": 9
+    },
+    {
+     "name": "Mầm Yêu",
+     "level": 120,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100130,
+     "sprite": 100130,
+     "col": 67,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Mầm Yêu",
+     "level": 120,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100130,
+     "sprite": 100130,
+     "col": 71,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 75,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 75,
+     "row": 27,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 78,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 81,
+     "row": 32,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 81,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 87,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 89,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 93,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 98,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 98,
+     "row": 16,
+     "iq": 9
+    }
+   ],
    "bosses": [],
    "vortices": []
   },
@@ -1955,8 +3730,8 @@
      "sprite": 100190,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 0,
+     "mapSprite": 100190,
      "iq": 9
     },
     {
@@ -1965,8 +3740,8 @@
      "sprite": 100600,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100600,
      "iq": 9
     },
     {
@@ -1975,8 +3750,8 @@
      "sprite": 100410,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100410,
      "iq": 9
     },
     {
@@ -1985,8 +3760,8 @@
      "sprite": 100210,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100210,
      "iq": 9
     },
     {
@@ -1995,8 +3770,8 @@
      "sprite": 100200,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100200,
      "iq": 9
     },
     {
@@ -2005,20 +3780,1083 @@
      "sprite": 100170,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100170,
      "iq": 9
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 7,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 9,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 15,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 24,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Voi Mập",
+     "level": 56,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100170,
+     "sprite": 100170,
+     "col": 26,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 32,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 34,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 41,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 44,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 49,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Lửa",
+     "level": 61,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100190,
+     "sprite": 100190,
+     "col": 49,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 53,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 60,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 70,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 78,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 83,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đen",
+     "level": 62,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100600,
+     "sprite": 100600,
+     "col": 89,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 89,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 92,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 98,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 103,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 104,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Đại Yêu Dê",
+     "level": 62,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100410,
+     "sprite": 100410,
+     "col": 105,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 106,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 109,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 114,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 114,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 123,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Gà Tinh",
+     "level": 65,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100200,
+     "sprite": 100200,
+     "col": 123,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 126,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 131,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 133,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 134,
+     "row": 21,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 140,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Gà Trống Yêu Tinh",
+     "level": 68,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100210,
+     "sprite": 100210,
+     "col": 146,
+     "row": 14,
+     "iq": 9
+    }
+   ],
    "bosses": [
     {
      "name": "Tướng Thiết Kích",
      "level": 65,
      "sprite": 101050,
      "kind": 1,
-     "col": 88,
-     "row": 25
+     "col": 80,
+     "row": 14
+    }
+   ],
+   "vortices": []
+  },
+  {
+   "id": 9,
+   "code": "M9",
+   "mobs": [
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "sprite": 100150,
+     "kind": 0,
+     "count": 8,
+     "element": 0,
+     "mapSprite": 100150,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "sprite": 100450,
+     "kind": 0,
+     "count": 10,
+     "element": 4,
+     "mapSprite": 100450,
+     "iq": 9
+    }
+   ],
+   "spawns": [
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 3,
+     "row": 17,
+     "iq": 6
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 6,
+     "row": 8,
+     "iq": 6
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 10,
+     "row": 8,
+     "iq": 6
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 11,
+     "row": 24,
+     "iq": 6
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 16,
+     "row": 6,
+     "iq": 6
+    },
+    {
+     "name": "Cá Sấu",
+     "level": 31,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100100,
+     "sprite": -1,
+     "col": 18,
+     "row": 14,
+     "iq": 6
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 20,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 23,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 24,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 25,
+     "row": 14,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 27,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 30,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": -1,
+     "col": 32,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 35,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 37,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 37,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 40,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 42,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 43,
+     "row": 20,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 49,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 51,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Cam Xà",
+     "level": 125,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100550,
+     "sprite": -1,
+     "col": 51,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 56,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 57,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 58,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 66,
+     "row": 24,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 66,
+     "row": 8,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 67,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 72,
+     "row": 26,
+     "iq": 9
+    },
+    {
+     "name": "Tiểu Mã Diện",
+     "level": 125,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100430,
+     "sprite": -1,
+     "col": 73,
+     "row": 8,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 75,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 77,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 80,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 81,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 83,
+     "row": 24,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 83,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 85,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 93,
+     "row": 22,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 93,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Báo Nâu",
+     "level": 132,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100620,
+     "sprite": -1,
+     "col": 96,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 101,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 102,
+     "row": 24,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 102,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 106,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 112,
+     "row": 24,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 112,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 113,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Khỉ Đầu Đàn",
+     "level": 137,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100150,
+     "sprite": 100150,
+     "col": 120,
+     "row": 22,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 120,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 120,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 127,
+     "row": 22,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 135,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 135,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 139,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 141,
+     "row": 24,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 142,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 143,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Báo Xanh",
+     "level": 143,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100450,
+     "sprite": 100450,
+     "col": 145,
+     "row": 24,
+     "iq": 9
+    }
+   ],
+   "bosses": [
+    {
+     "name": "Nguyễn Bá Dực",
+     "level": 135,
+     "sprite": 101050,
+     "kind": 1,
+     "col": 11,
+     "row": 24
     }
    ],
    "vortices": []
@@ -2033,9 +4871,9 @@
      "sprite": 100140,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100140,
+     "iq": 6
     },
     {
      "name": "Thỏ Xanh",
@@ -2043,9 +4881,9 @@
      "sprite": 100490,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100490,
+     "iq": 9
     },
     {
      "name": "Báo Đốm",
@@ -2053,9 +4891,9 @@
      "sprite": 100440,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 2,
+     "mapSprite": 100440,
+     "iq": 9
     },
     {
      "name": "Thỏ Hồng",
@@ -2063,9 +4901,9 @@
      "sprite": 100480,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100480,
+     "iq": 6
     },
     {
      "name": "Huyết Lang",
@@ -2073,20 +4911,351 @@
      "sprite": 100120,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 0,
+     "mapSprite": 100120,
      "iq": 6
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 3,
+     "row": 13,
+     "iq": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 11,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 19,
+     "row": 18,
+     "iq": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 23,
+     "row": 11,
+     "iq": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 31,
+     "row": 7,
+     "iq": 6
+    },
+    {
+     "name": "Thỏ Hồng",
+     "level": 39,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100480,
+     "sprite": 100480,
+     "col": 33,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 41,
+     "row": 12,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 42,
+     "row": 18,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 47,
+     "row": 4,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 50,
+     "row": 12,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 56,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Huyết Lang",
+     "level": 40,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100120,
+     "sprite": 100120,
+     "col": 60,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 65,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 78,
+     "row": 14,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 82,
+     "row": 2,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 87,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 94,
+     "row": 19,
+     "iq": 6
+    },
+    {
+     "name": "Heo Lửa",
+     "level": 46,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100140,
+     "sprite": 100140,
+     "col": 97,
+     "row": 4,
+     "iq": 6
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 99,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 100,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 106,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 108,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 109,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Báo Đốm",
+     "level": 51,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100440,
+     "sprite": 100440,
+     "col": 112,
+     "row": 13,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 118,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 121,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 131,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 133,
+     "row": 18,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 137,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Thỏ Xanh",
+     "level": 53,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100490,
+     "sprite": 100490,
+     "col": 141,
+     "row": 19,
+     "iq": 9
+    }
+   ],
    "bosses": [
     {
      "name": "Tướng Thiết Hổ",
      "level": 45,
      "sprite": 101050,
-     "kind": 0,
-     "col": 130,
-     "row": 18
+     "kind": 1,
+     "col": 140,
+     "row": 4
     }
    ],
    "vortices": []
@@ -3381,9 +6550,9 @@
      "sprite": 100610,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100610,
+     "iq": 9
     },
     {
      "name": "Dơi Tím",
@@ -3391,8 +6560,8 @@
      "sprite": 100230,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100230,
      "iq": 9
     },
     {
@@ -3401,9 +6570,9 @@
      "sprite": 100380,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100380,
+     "iq": 9
     },
     {
      "name": "Mãnh Hổ",
@@ -3411,9 +6580,9 @@
      "sprite": 100580,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 0,
+     "mapSprite": 100580,
+     "iq": 9
     },
     {
      "name": "Hoa Hồng Gai",
@@ -3421,9 +6590,9 @@
      "sprite": 100240,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100240,
+     "iq": 9
     },
     {
      "name": "Lam Linh",
@@ -3431,9 +6600,9 @@
      "sprite": 100250,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
-     "iq": 0
+     "element": 4,
+     "mapSprite": 100250,
+     "iq": 9
     },
     {
      "name": "Quái Điểu",
@@ -3441,18 +6610,415 @@
      "sprite": 100310,
      "kind": 0,
      "count": 5,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100310,
      "iq": 9
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": 100610,
+     "col": 11,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": 100610,
+     "col": 11,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": 100610,
+     "col": 16,
+     "row": 7,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": 100610,
+     "col": 18,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Voi Điên",
+     "level": 70,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100610,
+     "sprite": 100610,
+     "col": 23,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100230,
+     "sprite": 100230,
+     "col": 29,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100230,
+     "sprite": 100230,
+     "col": 34,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100230,
+     "sprite": 100230,
+     "col": 35,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100230,
+     "sprite": 100230,
+     "col": 42,
+     "row": 10,
+     "iq": 9
+    },
+    {
+     "name": "Dơi Tím",
+     "level": 71,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100230,
+     "sprite": 100230,
+     "col": 44,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 45,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 53,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 55,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 63,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 67,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Yêu Cáo Chiến Sĩ",
+     "level": 72,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100380,
+     "sprite": 100380,
+     "col": 72,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 73,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 84,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 87,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 95,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Mãnh Hổ",
+     "level": 73,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100580,
+     "sprite": 100580,
+     "col": 95,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100240,
+     "sprite": 100240,
+     "col": 97,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100240,
+     "sprite": 100240,
+     "col": 103,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100240,
+     "sprite": 100240,
+     "col": 105,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100240,
+     "sprite": 100240,
+     "col": 107,
+     "row": 6,
+     "iq": 9
+    },
+    {
+     "name": "Hoa Hồng Gai",
+     "level": 75,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100240,
+     "sprite": 100240,
+     "col": 113,
+     "row": 23,
+     "iq": 9
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100250,
+     "sprite": 100250,
+     "col": 114,
+     "row": 4,
+     "iq": 9
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100250,
+     "sprite": 100250,
+     "col": 115,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100250,
+     "sprite": 100250,
+     "col": 119,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100250,
+     "sprite": 100250,
+     "col": 122,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Lam Linh",
+     "level": 79,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100250,
+     "sprite": 100250,
+     "col": 123,
+     "row": 12,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 130,
+     "row": 25,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 130,
+     "row": 16,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 130,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 130,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Quái Điểu",
+     "level": 80,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100310,
+     "sprite": 100310,
+     "col": 140,
+     "row": 23,
+     "iq": 9
+    }
+   ],
    "bosses": [
     {
      "name": "Tướng Trấn Vũ",
      "level": 75,
      "sprite": 101050,
-     "kind": 0,
+     "kind": 1,
      "col": 46,
      "row": 23
     }
@@ -3469,8 +7035,8 @@
      "sprite": 100640,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100640,
      "iq": 9
     },
     {
@@ -3479,8 +7045,8 @@
      "sprite": 100330,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100330,
      "iq": 9
     },
     {
@@ -3489,8 +7055,8 @@
      "sprite": 100570,
      "kind": 0,
      "count": 7,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 2,
+     "mapSprite": 100570,
      "iq": 9
     },
     {
@@ -3499,8 +7065,8 @@
      "sprite": 100340,
      "kind": 0,
      "count": 7,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 0,
+     "mapSprite": 100340,
      "iq": 9
     },
     {
@@ -3509,8 +7075,8 @@
      "sprite": 100530,
      "kind": 0,
      "count": 7,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100530,
      "iq": 9
     },
     {
@@ -3519,18 +7085,448 @@
      "sprite": 100540,
      "kind": 0,
      "count": 6,
-     "element": -1,
-     "mapSprite": -1,
+     "element": 4,
+     "mapSprite": 100540,
      "iq": 9
     }
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 12,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 13,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 14,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 16,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 19,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Quái Nhân Đầu Trọc",
+     "level": 89,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100640,
+     "sprite": 100640,
+     "col": 20,
+     "row": 17,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 25,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 28,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 39,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 44,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 45,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Độc Hoa",
+     "level": 95,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100330,
+     "sprite": 100330,
+     "col": 45,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 48,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 53,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 53,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 54,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 63,
+     "row": 17,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 69,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Hổ Nanh Kiếm",
+     "level": 101,
+     "kind": 0,
+     "element": 2,
+     "mapSprite": 100570,
+     "sprite": 100570,
+     "col": 69,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 75,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 76,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 77,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 82,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 92,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 95,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Huyết Độc Hoa",
+     "level": 105,
+     "kind": 0,
+     "element": 0,
+     "mapSprite": 100340,
+     "sprite": 100340,
+     "col": 95,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 99,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 102,
+     "row": 17,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 104,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 107,
+     "row": 19,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 109,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 110,
+     "row": 15,
+     "iq": 9
+    },
+    {
+     "name": "Thủy Xà",
+     "level": 108,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100530,
+     "sprite": 100530,
+     "col": 115,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 117,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 125,
+     "row": 11,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 125,
+     "row": 3,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 131,
+     "row": 9,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 135,
+     "row": 5,
+     "iq": 9
+    },
+    {
+     "name": "Hồng Xà",
+     "level": 114,
+     "kind": 0,
+     "element": 4,
+     "mapSprite": 100540,
+     "sprite": 100540,
+     "col": 141,
+     "row": 3,
+     "iq": 9
+    }
+   ],
    "bosses": [
     {
      "name": "Đàm Xuyên",
      "level": 105,
      "sprite": 101050,
-     "kind": 0,
+     "kind": 1,
      "col": 120,
      "row": 5
     }
@@ -3554,7 +7550,38 @@
   {
    "id": 18,
    "code": "M18",
-   "mobs": [],
+   "mobs": [
+    {
+     "name": "Ma Binh Nhất Cấp",
+     "level": 30,
+     "sprite": 100680,
+     "kind": 0,
+     "count": 5,
+     "element": 0,
+     "mapSprite": 100680,
+     "iq": 11
+    },
+    {
+     "name": "Ma Binh Nhị Cấp",
+     "level": 40,
+     "sprite": 100710,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100710,
+     "iq": 11
+    },
+    {
+     "name": "Ma Tướng Nhất Cấp",
+     "level": 50,
+     "sprite": 100690,
+     "kind": 0,
+     "count": 6,
+     "element": 4,
+     "mapSprite": 100690,
+     "iq": 11
+    }
+   ],
    "spawns": [
     {
      "name": "Ma Binh Nhất Cấp",
@@ -3562,7 +7589,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100680,
-     "sprite": -1,
+     "sprite": 100680,
      "col": 3,
      "row": 15,
      "iq": 11
@@ -3573,7 +7600,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100680,
-     "sprite": -1,
+     "sprite": 100680,
      "col": 5,
      "row": 22,
      "iq": 11
@@ -3584,7 +7611,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100680,
-     "sprite": -1,
+     "sprite": 100680,
      "col": 4,
      "row": 27,
      "iq": 11
@@ -3595,7 +7622,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100680,
-     "sprite": -1,
+     "sprite": 100680,
      "col": 9,
      "row": 31,
      "iq": 11
@@ -3606,7 +7633,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100680,
-     "sprite": -1,
+     "sprite": 100680,
      "col": 2,
      "row": 36,
      "iq": 11
@@ -3617,7 +7644,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100710,
-     "sprite": -1,
+     "sprite": 100710,
      "col": 4,
      "row": 44,
      "iq": 11
@@ -3628,7 +7655,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100710,
-     "sprite": -1,
+     "sprite": 100710,
      "col": 25,
      "row": 3,
      "iq": 11
@@ -3639,7 +7666,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100710,
-     "sprite": -1,
+     "sprite": 100710,
      "col": 18,
      "row": 5,
      "iq": 11
@@ -3650,7 +7677,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100710,
-     "sprite": -1,
+     "sprite": 100710,
      "col": 23,
      "row": 11,
      "iq": 11
@@ -3661,7 +7688,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100710,
-     "sprite": -1,
+     "sprite": 100710,
      "col": 26,
      "row": 15,
      "iq": 11
@@ -3672,7 +7699,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 21,
      "row": 24,
      "iq": 11
@@ -3683,7 +7710,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 25,
      "row": 24,
      "iq": 11
@@ -3694,7 +7721,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 25,
      "row": 31,
      "iq": 11
@@ -3705,7 +7732,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 28,
      "row": 40,
      "iq": 11
@@ -3716,7 +7743,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 18,
      "row": 44,
      "iq": 11
@@ -3727,7 +7754,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100690,
-     "sprite": -1,
+     "sprite": 100690,
      "col": 26,
      "row": 44,
      "iq": 11
@@ -3741,7 +7768,38 @@
   {
    "id": 19,
    "code": "M19",
-   "mobs": [],
+   "mobs": [
+    {
+     "name": "Ma Binh Tam Cấp",
+     "level": 60,
+     "sprite": 100720,
+     "kind": 0,
+     "count": 5,
+     "element": 0,
+     "mapSprite": 100720,
+     "iq": 11
+    },
+    {
+     "name": "Ma Binh Tứ Cấp",
+     "level": 70,
+     "sprite": 100730,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100730,
+     "iq": 11
+    },
+    {
+     "name": "Ma Tướng Nhị Cấp",
+     "level": 80,
+     "sprite": 100700,
+     "kind": 0,
+     "count": 6,
+     "element": 4,
+     "mapSprite": 100700,
+     "iq": 11
+    }
+   ],
    "spawns": [
     {
      "name": "Ma Binh Tam Cấp",
@@ -3749,7 +7807,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100720,
-     "sprite": -1,
+     "sprite": 100720,
      "col": 3,
      "row": 15,
      "iq": 11
@@ -3760,7 +7818,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100720,
-     "sprite": -1,
+     "sprite": 100720,
      "col": 5,
      "row": 22,
      "iq": 11
@@ -3771,7 +7829,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100720,
-     "sprite": -1,
+     "sprite": 100720,
      "col": 4,
      "row": 27,
      "iq": 11
@@ -3782,7 +7840,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100720,
-     "sprite": -1,
+     "sprite": 100720,
      "col": 9,
      "row": 31,
      "iq": 11
@@ -3793,7 +7851,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100720,
-     "sprite": -1,
+     "sprite": 100720,
      "col": 2,
      "row": 36,
      "iq": 11
@@ -3804,7 +7862,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100730,
-     "sprite": -1,
+     "sprite": 100730,
      "col": 4,
      "row": 44,
      "iq": 11
@@ -3815,7 +7873,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100730,
-     "sprite": -1,
+     "sprite": 100730,
      "col": 25,
      "row": 3,
      "iq": 11
@@ -3826,7 +7884,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100730,
-     "sprite": -1,
+     "sprite": 100730,
      "col": 18,
      "row": 5,
      "iq": 11
@@ -3837,7 +7895,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100730,
-     "sprite": -1,
+     "sprite": 100730,
      "col": 23,
      "row": 11,
      "iq": 11
@@ -3848,7 +7906,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100730,
-     "sprite": -1,
+     "sprite": 100730,
      "col": 26,
      "row": 15,
      "iq": 11
@@ -3859,7 +7917,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 21,
      "row": 24,
      "iq": 11
@@ -3870,7 +7928,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 25,
      "row": 24,
      "iq": 11
@@ -3881,7 +7939,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 25,
      "row": 31,
      "iq": 11
@@ -3892,7 +7950,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 28,
      "row": 40,
      "iq": 11
@@ -3903,7 +7961,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 18,
      "row": 44,
      "iq": 11
@@ -3914,7 +7972,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100700,
-     "sprite": -1,
+     "sprite": 100700,
      "col": 26,
      "row": 44,
      "iq": 11
@@ -3928,7 +7986,38 @@
   {
    "id": 20,
    "code": "M20",
-   "mobs": [],
+   "mobs": [
+    {
+     "name": "Ác Ma Nhất Cấp",
+     "level": 90,
+     "sprite": 100750,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100750,
+     "iq": 11
+    },
+    {
+     "name": "Ác Ma Nhị Cấp",
+     "level": 100,
+     "sprite": 100760,
+     "kind": 0,
+     "count": 5,
+     "element": 4,
+     "mapSprite": 100760,
+     "iq": 11
+    },
+    {
+     "name": "Hỏa Hồng Trư",
+     "level": 110,
+     "sprite": 100470,
+     "kind": 0,
+     "count": 6,
+     "element": 0,
+     "mapSprite": 100470,
+     "iq": 11
+    }
+   ],
    "spawns": [
     {
      "name": "Ác Ma Nhất Cấp",
@@ -3936,7 +8025,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100750,
-     "sprite": -1,
+     "sprite": 100750,
      "col": 3,
      "row": 15,
      "iq": 11
@@ -3947,7 +8036,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100750,
-     "sprite": -1,
+     "sprite": 100750,
      "col": 5,
      "row": 22,
      "iq": 11
@@ -3958,7 +8047,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100750,
-     "sprite": -1,
+     "sprite": 100750,
      "col": 4,
      "row": 27,
      "iq": 11
@@ -3969,7 +8058,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100750,
-     "sprite": -1,
+     "sprite": 100750,
      "col": 9,
      "row": 31,
      "iq": 11
@@ -3980,7 +8069,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100750,
-     "sprite": -1,
+     "sprite": 100750,
      "col": 2,
      "row": 36,
      "iq": 11
@@ -3991,7 +8080,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100760,
-     "sprite": -1,
+     "sprite": 100760,
      "col": 4,
      "row": 44,
      "iq": 11
@@ -4002,7 +8091,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100760,
-     "sprite": -1,
+     "sprite": 100760,
      "col": 25,
      "row": 3,
      "iq": 11
@@ -4013,7 +8102,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100760,
-     "sprite": -1,
+     "sprite": 100760,
      "col": 18,
      "row": 5,
      "iq": 11
@@ -4024,7 +8113,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100760,
-     "sprite": -1,
+     "sprite": 100760,
      "col": 23,
      "row": 11,
      "iq": 11
@@ -4035,7 +8124,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100760,
-     "sprite": -1,
+     "sprite": 100760,
      "col": 26,
      "row": 15,
      "iq": 11
@@ -4046,7 +8135,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 21,
      "row": 24,
      "iq": 11
@@ -4057,7 +8146,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 25,
      "row": 24,
      "iq": 11
@@ -4068,7 +8157,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 25,
      "row": 31,
      "iq": 11
@@ -4079,7 +8168,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 28,
      "row": 40,
      "iq": 11
@@ -4090,7 +8179,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 18,
      "row": 44,
      "iq": 11
@@ -4101,7 +8190,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100470,
-     "sprite": -1,
+     "sprite": 100470,
      "col": 26,
      "row": 44,
      "iq": 11
@@ -4115,7 +8204,48 @@
   {
    "id": 21,
    "code": "M21",
-   "mobs": [],
+   "mobs": [
+    {
+     "name": "Ác Ma Tam Cấp",
+     "level": 120,
+     "sprite": 100770,
+     "kind": 0,
+     "count": 5,
+     "element": 2,
+     "mapSprite": 100770,
+     "iq": 11
+    },
+    {
+     "name": "Ác Ma Tứ Cấp",
+     "level": 130,
+     "sprite": 100780,
+     "kind": 0,
+     "count": 5,
+     "element": 4,
+     "mapSprite": 100780,
+     "iq": 11
+    },
+    {
+     "name": "Đại Địa Cự Hùng",
+     "level": 140,
+     "sprite": 100290,
+     "kind": 0,
+     "count": 5,
+     "element": 0,
+     "mapSprite": 100290,
+     "iq": 11
+    },
+    {
+     "name": "Ngưu Ma Thống Lĩnh",
+     "level": 150,
+     "sprite": 100220,
+     "kind": 0,
+     "count": 1,
+     "element": 0,
+     "mapSprite": 100220,
+     "iq": 11
+    }
+   ],
    "spawns": [
     {
      "name": "Ác Ma Tam Cấp",
@@ -4123,7 +8253,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100770,
-     "sprite": -1,
+     "sprite": 100770,
      "col": 3,
      "row": 15,
      "iq": 11
@@ -4134,7 +8264,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100770,
-     "sprite": -1,
+     "sprite": 100770,
      "col": 5,
      "row": 22,
      "iq": 11
@@ -4145,7 +8275,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100770,
-     "sprite": -1,
+     "sprite": 100770,
      "col": 4,
      "row": 27,
      "iq": 11
@@ -4156,7 +8286,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100770,
-     "sprite": -1,
+     "sprite": 100770,
      "col": 9,
      "row": 31,
      "iq": 11
@@ -4167,7 +8297,7 @@
      "kind": 0,
      "element": 2,
      "mapSprite": 100770,
-     "sprite": -1,
+     "sprite": 100770,
      "col": 2,
      "row": 36,
      "iq": 11
@@ -4178,7 +8308,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100780,
-     "sprite": -1,
+     "sprite": 100780,
      "col": 4,
      "row": 44,
      "iq": 11
@@ -4189,7 +8319,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100780,
-     "sprite": -1,
+     "sprite": 100780,
      "col": 25,
      "row": 3,
      "iq": 11
@@ -4200,7 +8330,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100780,
-     "sprite": -1,
+     "sprite": 100780,
      "col": 18,
      "row": 5,
      "iq": 11
@@ -4211,7 +8341,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100780,
-     "sprite": -1,
+     "sprite": 100780,
      "col": 23,
      "row": 11,
      "iq": 11
@@ -4222,7 +8352,7 @@
      "kind": 0,
      "element": 4,
      "mapSprite": 100780,
-     "sprite": -1,
+     "sprite": 100780,
      "col": 26,
      "row": 15,
      "iq": 11
@@ -4233,7 +8363,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100290,
-     "sprite": -1,
+     "sprite": 100290,
      "col": 21,
      "row": 24,
      "iq": 11
@@ -4244,7 +8374,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100290,
-     "sprite": -1,
+     "sprite": 100290,
      "col": 25,
      "row": 24,
      "iq": 11
@@ -4255,7 +8385,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100290,
-     "sprite": -1,
+     "sprite": 100290,
      "col": 25,
      "row": 31,
      "iq": 11
@@ -4266,7 +8396,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100290,
-     "sprite": -1,
+     "sprite": 100290,
      "col": 28,
      "row": 40,
      "iq": 11
@@ -4277,7 +8407,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100290,
-     "sprite": -1,
+     "sprite": 100290,
      "col": 18,
      "row": 44,
      "iq": 11
@@ -4288,7 +8418,7 @@
      "kind": 0,
      "element": 0,
      "mapSprite": 100220,
-     "sprite": -1,
+     "sprite": 100220,
      "col": 26,
      "row": 44,
      "iq": 11
@@ -4305,7 +8435,9 @@
    "mobs": [],
    "spawns": [],
    "bosses": [],
-   "vortices": []
+   "vortices": [
+    21
+   ]
   },
   {
    "id": 23,
@@ -4313,7 +8445,9 @@
    "mobs": [],
    "spawns": [],
    "bosses": [],
-   "vortices": []
+   "vortices": [
+    22
+   ]
   },
   {
    "id": 24,

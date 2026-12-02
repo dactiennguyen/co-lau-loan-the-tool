@@ -18,15 +18,16 @@ vậy). Server gửi chỗ chân `(x + 16, y + 32)` trong gói Map và đo kho�
 
 Bộ hiện có là **thế giới thật của game gốc**:
 
-- 13 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M25 Rìa Hồng Giang, M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc,
-  M8 Bạch Nham, M13 Phong Nguyên, M11 Tiên Cốc, M12 Tam Khê, M14 Huyền Hồ, M6 Tân Trạch, M7 Nguyệt Đàm), mã bản đồ =
-  số sau "M", kích thước theo lưới `s2c/11` (M6 chưa bắt được lưới nên theo NPC xa nhất).
-- NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích.
-- 82 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`;
-  7 loại chưa gặp trận nào thì ước lượng theo cấp).
-- 453 chỗ quái (số con một khu như game gốc; chỗ đứng là tạm vì game gốc cho quái đi lại).
-- Nhiệm vụ chính 2–45 ([quests.md](quests.md)).
-- Chưa có: các bản đồ sự kiện (Luyện Ngục M15, M18–M23, Hang Bạch Hổ M24); NPC lính canh có nhiều chỗ đứng cùng mã thì
+- 20 bản đồ (cập nhật 02/12): 14 bản đồ thường (M1 Làng Thanh Khê, M2 Trại Vân Sơn, M3 Cổ Phong, M25 Rìa Hồng Giang,
+  M4 Hồng Giang, M10 Cửu Phong, M5 Lạc Cốc, M8 Bạch Nham, M13 Phong Nguyên, M11 Tiên Cốc, M12 Tam Khê, M14 Huyền Hồ,
+  M6 Tân Trạch, M7 Nguyệt Đàm), M9 Lam Lĩnh, M15 Cổng Luyện Ngục, M18–M21 Luyện Ngục 1–4. Mã bản đồ = số sau "M", kích
+  thước theo lưới `s2c/11`.
+- NPC đúng mã, đúng chỗ; cổng nối các bản đồ này với cấp tối thiểu của bản đồ đích (cổng 1010 M1 → M3 cấp 130).
+- 109 loại quái, boss và quái tỷ thí, chỉ số đo trên các trận đã ghi (`data/mobs.json`, `tools/mobs-from-battles.ts`,
+  `MEASURED_EXTRA`); loại chưa gặp trận nào (6 loại M3, NPC tỷ thí Nguyệt Đàm…) ước lượng theo cấp.
+- 620 chỗ quái, ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
+- Nhiệm vụ chính 2–50 ([quests.md](quests.md)).
+- Chưa có: M22, M23 (Luyện Ngục 5, 6, chưa thấy quái), Hang Bạch Hổ M24; NPC lính canh có nhiều chỗ đứng cùng mã thì
   chỉ giữ chỗ đầu.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở

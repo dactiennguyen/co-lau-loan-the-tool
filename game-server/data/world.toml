@@ -1175,7 +1175,7 @@ rolls = [
 
 [[drop_band]]
 min_level = 121
-max_level = 150
+max_level = 250
 rolls = [
   { chance = 0.4, items = [41], min = 1166, max = 1426 },
   { chance = 0.2, items = [415] },
@@ -1825,7 +1825,7 @@ map = 14
 x = 2288
 y = 288
 
-# M6 Tân Trạch: lưới chưa bắt được, theo NPC và cổng xa nhất.
+# M6 Tân Trạch: lưới 100 × 35 ô của s2c/11.
 [[map]]
 id = 6
 name = "Tân Trạch"
@@ -1887,6 +1887,122 @@ name = "Thống Lĩnh Thạch Vệ"
 map = 7
 x = 1303
 y = 288
+
+# M9 Lam Lĩnh: lưới 157 × 30 ô của s2c/11.
+[[map]]
+id = 9
+name = "Lam Lĩnh"
+width = 5024
+height = 960
+
+[[npc]]
+id = 116
+name = "Nguyễn Bá Dực"
+map = 9
+x = 3727
+y = 544
+
+[[npc]]
+id = 118
+name = "Lính Lam Lĩnh"
+map = 9
+x = 3416
+y = 576
+
+[[npc]]
+id = 158
+name = "Tướng Quân Lam Lĩnh"
+map = 9
+x = 3895
+y = 544
+
+[[npc]]
+id = 163
+name = "Trưởng Làng Trần Phúc"
+map = 9
+x = 3536
+y = 512
+
+# M15 Cổng Luyện Ngục: lưới 33 × 20 ô của s2c/11.
+[[map]]
+id = 15
+name = "Cổng Luyện Ngục"
+width = 1056
+height = 640
+
+# M18 Luyện Ngục 1: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 18
+name = "Luyện Ngục 1"
+width = 960
+height = 1504
+
+# M19 Luyện Ngục 2: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 19
+name = "Luyện Ngục 2"
+width = 960
+height = 1504
+
+# M20 Luyện Ngục 3: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 20
+name = "Luyện Ngục 3"
+width = 960
+height = 1504
+
+# M21 Luyện Ngục 4: lưới 30 × 47 ô của s2c/11.
+[[map]]
+id = 21
+name = "Luyện Ngục 4"
+width = 960
+height = 1504
+
+# M3 Cổ Phong: lưới 150 × 24 ô của s2c/11.
+[[map]]
+id = 3
+name = "Cổ Phong"
+width = 4800
+height = 768
+
+[[npc]]
+id = 140
+name = "Lính Cổ Phong"
+map = 3
+x = 496
+y = 512
+
+[[npc]]
+id = 159
+name = "Tướng Vệ Khôi"
+map = 3
+x = 2000
+y = 256
+
+[[npc]]
+id = 160
+name = "Tướng Quân Chống Đối"
+map = 3
+x = 3568
+y = 192
+
+[[npc]]
+id = 119
+name = "Vệ Xích"
+map = 3
+x = 1264
+y = 352
+
+[[portal]]
+id = 101001
+name = "Cổ Phong"
+map = 1
+x = 34
+y = 336
+to_map = 3
+to_x = 4704
+to_y = 144
+min_level = 130
 
 [[portal]]
 id = 101301
@@ -2118,6 +2234,17 @@ to_y = 624
 min_level = 10
 
 [[portal]]
+id = 101908
+name = "Lam Lĩnh"
+map = 8
+x = 32
+y = 816
+to_map = 9
+to_x = 96
+to_y = 784
+min_level = 120
+
+[[portal]]
 id = 102008
 name = "Cửu Phong"
 map = 8
@@ -2138,6 +2265,17 @@ to_map = 5
 to_x = 4895
 to_y = 592
 min_level = 40
+
+[[portal]]
+id = 101913
+name = "Lam Lĩnh"
+map = 13
+x = 32
+y = 752
+to_map = 9
+to_x = 4928
+to_y = 784
+min_level = 120
 
 [[portal]]
 id = 102313
@@ -2303,6 +2441,126 @@ to_map = 4
 to_x = 3744
 to_y = 656
 min_level = 20
+
+[[portal]]
+id = 101109
+name = "Bạch Nham"
+map = 9
+x = 32
+y = 784
+to_map = 8
+to_x = 96
+to_y = 816
+min_level = 50
+
+[[portal]]
+id = 101209
+name = "Phong Nguyên"
+map = 9
+x = 4992
+y = 784
+to_map = 13
+to_x = 96
+to_y = 752
+min_level = 60
+
+[[portal]]
+id = 100015
+name = "Luyện Ngục 1"
+map = 15
+x = 225
+y = 169
+to_map = 18
+to_x = 161
+to_y = 200
+min_level = 30
+
+[[portal]]
+id = 100115
+name = "Luyện Ngục 2"
+map = 15
+x = 417
+y = 169
+to_map = 19
+to_x = 161
+to_y = 200
+min_level = 30
+
+[[portal]]
+id = 100215
+name = "Luyện Ngục 3"
+map = 15
+x = 609
+y = 169
+to_map = 20
+to_x = 161
+to_y = 200
+min_level = 30
+
+[[portal]]
+id = 100315
+name = "Luyện Ngục 4"
+map = 15
+x = 865
+y = 296
+to_map = 21
+to_x = 161
+to_y = 200
+min_level = 30
+
+[[portal]]
+id = 1718
+name = "Cổng Luyện Ngục"
+map = 18
+x = 97
+y = 200
+to_map = 15
+to_x = 289
+to_y = 169
+min_level = 30
+
+[[portal]]
+id = 1819
+name = "Cổng Luyện Ngục"
+map = 19
+x = 97
+y = 200
+to_map = 15
+to_x = 481
+to_y = 169
+min_level = 30
+
+[[portal]]
+id = 1920
+name = "Cổng Luyện Ngục"
+map = 20
+x = 97
+y = 200
+to_map = 15
+to_x = 545
+to_y = 169
+min_level = 30
+
+[[portal]]
+id = 2021
+name = "Cổng Luyện Ngục"
+map = 21
+x = 97
+y = 200
+to_map = 15
+to_x = 801
+to_y = 296
+min_level = 30
+
+[[portal]]
+id = 101403
+name = "Làng Thanh Khê"
+map = 3
+x = 4768
+y = 144
+to_map = 1
+to_x = 98
+to_y = 336
 
 # Quái. Chỉ số đo trên các trận đã ghi (data/mobs.json); EXP gốc, AI theo cấp như mặc định của [battle].
 # đo 14 trận
@@ -2478,6 +2736,16 @@ hp = 656
 attack = 80
 defense = 31
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 259
+name = "Ma Binh Nhất Cấp"
+level = 30
+element = 1
+hp = 786
+attack = 84
+defense = 32
+
 # đo 28 trận; mã của project
 [[mob]]
 id = 203
@@ -2539,6 +2807,16 @@ hp = 1080
 attack = 102
 defense = 26
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 260
+name = "Ma Binh Nhị Cấp"
+level = 40
+element = 2
+hp = 820
+attack = 126
+defense = 37
+
 # đo 26 trận; mã của project
 [[mob]]
 id = 206
@@ -2569,6 +2847,16 @@ element = 1
 hp = 1270
 attack = 125
 defense = 31
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 261
+name = "Ma Tướng Nhất Cấp"
+level = 50
+element = 4
+hp = 1030
+attack = 172
+defense = 42
 
 # đo 2017 trận; mã của project
 [[mob]]
@@ -2671,6 +2959,16 @@ hp = 1362
 attack = 181
 defense = 63
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 262
+name = "Ma Binh Tam Cấp"
+level = 60
+element = 1
+hp = 1802
+attack = 222
+defense = 46
+
 # đo 750 trận; mã của project
 [[mob]]
 id = 215
@@ -2731,6 +3029,16 @@ element = 2
 hp = 1583
 attack = 211
 defense = 64
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 263
+name = "Ma Binh Tứ Cấp"
+level = 70
+element = 2
+hp = 1615
+attack = 275
+defense = 50
 
 # đo 312 trận; mã của project
 [[mob]]
@@ -2822,6 +3130,16 @@ element = 4
 hp = 1671
 attack = 465
 defense = 48
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 264
+name = "Ma Tướng Nhị Cấp"
+level = 80
+element = 4
+hp = 1686
+attack = 331
+defense = 54
 
 # đo 7048 trận; mã của project
 [[mob]]
@@ -2934,6 +3252,16 @@ hp = 1914
 attack = 518
 defense = 49
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 265
+name = "Ác Ma Nhất Cấp"
+level = 90
+element = 2
+hp = 2022
+attack = 391
+defense = 57
+
 # đo 12 trận; mã của project
 [[mob]]
 id = 239
@@ -3015,6 +3343,16 @@ hp = 2164
 attack = 807
 defense = 60
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 266
+name = "Ác Ma Nhị Cấp"
+level = 100
+element = 4
+hp = 2164
+attack = 452
+defense = 60
+
 # đo 4417 trận; mã của project
 [[mob]]
 id = 247
@@ -3056,6 +3394,26 @@ attack = 1239
 defense = 36
 boss = true
 
+# chưa có trận nào: chỉ số ước lượng theo cấp
+[[mob]]
+id = 114
+name = "Lính Nguyệt Đàm"
+level = 107
+element = 4
+hp = 2549
+attack = 497
+defense = 62
+
+# chưa có trận nào: chỉ số ước lượng theo cấp
+[[mob]]
+id = 115
+name = "Phó tướng Trác Nham"
+level = 108
+element = 4
+hp = 2574
+attack = 504
+defense = 63
+
 # đo 17 trận; mã của project
 [[mob]]
 id = 251
@@ -3065,6 +3423,26 @@ element = 4
 hp = 2284
 attack = 844
 defense = 53
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 267
+name = "Hỏa Hồng Trư"
+level = 110
+element = 1
+hp = 3169
+attack = 517
+defense = 63
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 275
+name = "Tướng Quân Nguyệt Đàm"
+level = 110
+element = 4
+hp = 2623
+attack = 517
+defense = 63
 
 # đo 37 trận; mã của project
 [[mob]]
@@ -3097,6 +3475,16 @@ attack = 1279
 defense = 37
 boss = true
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 268
+name = "Ác Ma Tam Cấp"
+level = 120
+element = 2
+hp = 2617
+attack = 584
+defense = 66
+
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
 [[mob]]
 id = 255
@@ -3128,6 +3516,16 @@ attack = 1462
 defense = 38
 boss = true
 
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 269
+name = "Ác Ma Tứ Cấp"
+level = 130
+element = 4
+hp = 3722
+attack = 653
+defense = 69
+
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
 [[mob]]
 id = 258
@@ -3138,1258 +3536,1543 @@ hp = 3171
 attack = 667
 defense = 70
 
-# Quái đứng trên bản đồ: số con một khu như game gốc (s2c/43); chỗ đứng là tạm.
+# đo 3 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 270
+name = "Nguyễn Bá Dực"
+level = 135
+element = 2
+hp = 185000
+attack = 1809
+defense = 38
+boss = true
+
+# đo 5 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 271
+name = "Khỉ Đầu Đàn"
+level = 137
+element = 1
+hp = 4900
+attack = 768
+defense = 71
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 272
+name = "Đại Địa Cự Hùng"
+level = 140
+element = 1
+hp = 4966
+attack = 724
+defense = 72
+
+# đo 6 trận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 273
+name = "Báo Xanh"
+level = 143
+element = 4
+hp = 3917
+attack = 1225
+defense = 73
+
+# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project
+[[mob]]
+id = 274
+name = "Ngưu Ma Thống Lĩnh"
+level = 150
+element = 1
+hp = 5491
+attack = 797
+defense = 75
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 276
+name = "Vệ Xích"
+level = 150
+element = 0
+hp = 216775
+attack = 1857
+defense = 39
+boss = true
+
+# chưa có trận nào: chỉ số ước lượng theo cấp
+[[mob]]
+id = 83
+name = "Heo Tinh"
+level = 154
+element = 0
+hp = 3722
+attack = 827
+defense = 76
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 277
+name = "Thỏ Tím"
+level = 167
+element = 0
+hp = 4049
+attack = 926
+defense = 79
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 278
+name = "Tê Giác Tinh"
+level = 185
+element = 0
+hp = 4504
+attack = 1068
+defense = 83
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 279
+name = "Thủy Linh"
+level = 190
+element = 0
+hp = 4631
+attack = 1109
+defense = 84
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 280
+name = "Tê Giác Yêu Vương"
+level = 202
+element = 0
+hp = 4935
+attack = 1208
+defense = 87
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 281
+name = "Hỏa Linh Chiến Binh"
+level = 205
+element = 0
+hp = 5011
+attack = 1233
+defense = 88
+
+# chưa có trận nào: chỉ số ước lượng theo cấp; mã của project
+[[mob]]
+id = 282
+name = "Độc Xà"
+level = 209
+element = 0
+hp = 5113
+attack = 1266
+defense = 89
+
+# Quái đứng trên bản đồ: ô sinh (cột, hàng) server gốc gửi trong s2c/43 0.0.7, theo thứ tự gói (MapEntities.json,
+# npm run export:entities; docs/app/mob-paths.md). x = cột·32, y = (hàng + 1)·32: client Online đọc lại cột = x/32,
+# hàng = y/32 − 1 (MapEntities.cs SetServerMobs) rồi tự cho quái đi qua lại trên làn của ô đó.
+# Gà Điên, ô (5, 10)
 [[spawn]]
 id = 1
 mob = 0
 map = 1
-x = 1700
-y = 608
+x = 160
+y = 352
 respawn_secs = 15
 
+# Gà Điên, ô (15, 20)
 [[spawn]]
 id = 2
 mob = 0
 map = 1
-x = 1785
-y = 608
+x = 480
+y = 672
 respawn_secs = 15
 
+# Gà Điên, ô (19, 20)
 [[spawn]]
 id = 3
 mob = 0
 map = 1
-x = 1871
-y = 608
+x = 608
+y = 672
 respawn_secs = 15
 
+# Gà Điên, ô (23, 5)
 [[spawn]]
 id = 4
 mob = 0
 map = 1
-x = 1957
-y = 608
+x = 736
+y = 192
 respawn_secs = 15
 
+# Gà Điên, ô (32, 8)
 [[spawn]]
 id = 5
 mob = 0
 map = 1
-x = 2042
-y = 608
+x = 1024
+y = 288
 respawn_secs = 15
 
+# Gà Điên, ô (35, 14)
 [[spawn]]
 id = 6
 mob = 0
 map = 1
-x = 2128
-y = 608
+x = 1120
+y = 480
 respawn_secs = 15
 
+# Gà Điên, ô (35, 8)
 [[spawn]]
 id = 7
 mob = 0
 map = 1
-x = 2214
-y = 608
+x = 1120
+y = 288
 respawn_secs = 15
 
+# Gà Điên, ô (39, 14)
 [[spawn]]
 id = 8
 mob = 0
 map = 1
-x = 2300
-y = 608
+x = 1248
+y = 480
 respawn_secs = 15
 
+# Heo Mọi, ô (42, 20)
 [[spawn]]
 id = 9
 mob = 1
 map = 1
-x = 2300
-y = 608
+x = 1344
+y = 672
 respawn_secs = 15
 
+# Heo Mọi, ô (46, 20)
 [[spawn]]
 id = 10
 mob = 1
 map = 1
-x = 2420
-y = 608
+x = 1472
+y = 672
 respawn_secs = 15
 
+# Heo Mọi, ô (53, 21)
 [[spawn]]
 id = 11
 mob = 1
 map = 1
-x = 2540
-y = 608
+x = 1696
+y = 704
 respawn_secs = 15
 
+# Heo Mọi, ô (58, 9)
 [[spawn]]
 id = 12
 mob = 1
 map = 1
-x = 2660
-y = 608
+x = 1856
+y = 320
 respawn_secs = 15
 
+# Heo Mọi, ô (60, 19)
 [[spawn]]
 id = 13
 mob = 1
 map = 1
-x = 2780
-y = 608
+x = 1920
+y = 640
 respawn_secs = 15
 
+# Heo Mọi, ô (61, 3)
 [[spawn]]
 id = 14
 mob = 1
 map = 1
-x = 2900
-y = 608
+x = 1952
+y = 128
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (65, 19)
 [[spawn]]
 id = 15
 mob = 2
 map = 1
-x = 2900
-y = 608
+x = 2080
+y = 640
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (65, 7)
 [[spawn]]
 id = 16
 mob = 2
 map = 1
-x = 3020
-y = 608
+x = 2080
+y = 256
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (70, 7)
 [[spawn]]
 id = 17
 mob = 2
 map = 1
-x = 3140
-y = 608
+x = 2240
+y = 256
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (76, 3)
 [[spawn]]
 id = 18
 mob = 2
 map = 1
-x = 3260
-y = 608
+x = 2432
+y = 128
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (84, 21)
 [[spawn]]
 id = 19
 mob = 2
 map = 1
-x = 3380
-y = 608
+x = 2688
+y = 704
 respawn_secs = 15
 
+# Kẻ Gây Rối, ô (86, 5)
 [[spawn]]
 id = 20
 mob = 2
 map = 1
-x = 3500
-y = 608
+x = 2752
+y = 192
 respawn_secs = 15
 
+# Sơn Tặc, ô (88, 21)
 [[spawn]]
 id = 21
 mob = 3
 map = 1
-x = 3500
-y = 608
+x = 2816
+y = 704
 respawn_secs = 15
 
+# Sơn Tặc, ô (88, 13)
 [[spawn]]
 id = 22
 mob = 3
 map = 1
-x = 3600
-y = 608
+x = 2816
+y = 448
 respawn_secs = 15
 
+# Sơn Tặc, ô (100, 19)
 [[spawn]]
 id = 23
 mob = 3
 map = 1
-x = 3700
-y = 608
+x = 3200
+y = 640
 respawn_secs = 15
 
+# Sơn Tặc, ô (104, 6)
 [[spawn]]
 id = 24
 mob = 3
 map = 1
-x = 3800
-y = 608
+x = 3328
+y = 224
 respawn_secs = 15
 
+# Sơn Tặc, ô (111, 19)
 [[spawn]]
 id = 25
 mob = 3
 map = 1
-x = 3900
-y = 608
+x = 3552
+y = 640
 respawn_secs = 15
 
+# Sơn Tặc, ô (117, 8)
 [[spawn]]
 id = 26
 mob = 3
 map = 1
-x = 4000
-y = 608
+x = 3744
+y = 288
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (121, 20)
 [[spawn]]
 id = 27
 mob = 86
 map = 1
-x = 4000
-y = 608
+x = 3872
+y = 672
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (126, 12)
 [[spawn]]
 id = 28
 mob = 86
 map = 1
-x = 4116
-y = 608
+x = 4032
+y = 416
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (133, 19)
 [[spawn]]
 id = 29
 mob = 86
 map = 1
-x = 4233
-y = 608
+x = 4256
+y = 640
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (137, 8)
 [[spawn]]
 id = 30
 mob = 86
 map = 1
-x = 4350
-y = 608
+x = 4384
+y = 288
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (142, 20)
 [[spawn]]
 id = 31
 mob = 86
 map = 1
-x = 4466
-y = 608
+x = 4544
+y = 672
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (143, 12)
 [[spawn]]
 id = 32
 mob = 86
 map = 1
-x = 4583
-y = 608
+x = 4576
+y = 416
 respawn_secs = 15
 
+# Chỉ Huy Sơn Tặc, ô (149, 20)
 [[spawn]]
 id = 33
 mob = 86
 map = 1
-x = 4700
-y = 608
+x = 4768
+y = 672
 respawn_secs = 15
 
-# boss, ô (133, 19) của s2c/1177
+# boss, ô (109, 19) của s2c/1177
 [[spawn]]
 id = 34
 mob = 85
 map = 1
-x = 4256
-y = 608
+x = 3488
+y = 640
 respawn_secs = 60
 
+# Heo Mọi, ô (1, 24)
 [[spawn]]
 id = 35
 mob = 1
 map = 2
-x = 150
+x = 32
 y = 800
 respawn_secs = 15
 
+# Heo Mọi, ô (9, 14)
 [[spawn]]
 id = 36
 mob = 1
 map = 2
-x = 262
-y = 800
+x = 288
+y = 480
 respawn_secs = 15
 
+# Heo Mọi, ô (12, 30)
 [[spawn]]
 id = 37
 mob = 1
 map = 2
-x = 375
-y = 800
+x = 384
+y = 992
 respawn_secs = 15
 
+# Heo Mọi, ô (14, 3)
 [[spawn]]
 id = 38
 mob = 1
 map = 2
-x = 487
-y = 800
+x = 448
+y = 128
 respawn_secs = 15
 
+# Heo Mọi, ô (16, 21)
 [[spawn]]
 id = 39
 mob = 1
 map = 2
-x = 600
-y = 800
+x = 512
+y = 704
 respawn_secs = 15
 
+# Sơn Tặc, ô (18, 16)
 [[spawn]]
 id = 40
 mob = 3
 map = 2
-x = 600
-y = 800
+x = 576
+y = 544
 respawn_secs = 15
 
+# Sơn Tặc, ô (18, 10)
 [[spawn]]
 id = 41
 mob = 3
 map = 2
-x = 712
-y = 800
+x = 576
+y = 352
 respawn_secs = 15
 
+# Sơn Tặc, ô (22, 28)
 [[spawn]]
 id = 42
 mob = 3
 map = 2
-x = 825
-y = 800
+x = 704
+y = 928
 respawn_secs = 15
 
+# Sơn Tặc, ô (24, 14)
 [[spawn]]
 id = 43
 mob = 3
 map = 2
-x = 937
-y = 800
+x = 768
+y = 480
 respawn_secs = 15
 
+# Sơn Tặc, ô (24, 5)
 [[spawn]]
 id = 44
 mob = 3
 map = 2
-x = 1050
-y = 800
+x = 768
+y = 192
 respawn_secs = 15
 
+# Sói Xám, ô (31, 30)
 [[spawn]]
 id = 45
 mob = 4
 map = 2
-x = 1050
-y = 800
+x = 992
+y = 992
 respawn_secs = 15
 
+# Sói Xám, ô (31, 24)
 [[spawn]]
 id = 46
 mob = 4
 map = 2
-x = 1140
+x = 992
 y = 800
 respawn_secs = 15
 
+# Sói Xám, ô (31, 3)
 [[spawn]]
 id = 47
 mob = 4
 map = 2
-x = 1230
-y = 800
+x = 992
+y = 128
 respawn_secs = 15
 
+# Sói Xám, ô (34, 11)
 [[spawn]]
 id = 48
 mob = 4
 map = 2
-x = 1320
-y = 800
+x = 1088
+y = 384
 respawn_secs = 15
 
+# Sói Xám, ô (40, 20)
 [[spawn]]
 id = 49
 mob = 4
 map = 2
-x = 1410
-y = 800
+x = 1280
+y = 672
 respawn_secs = 15
 
+# Sói Xám, ô (40, 6)
 [[spawn]]
 id = 50
 mob = 4
 map = 2
-x = 1500
-y = 800
+x = 1280
+y = 224
 respawn_secs = 15
 
+# Cóc Xanh, ô (43, 30)
 [[spawn]]
 id = 51
 mob = 5
 map = 2
-x = 2000
-y = 384
+x = 1376
+y = 992
 respawn_secs = 15
 
+# Cóc Xanh, ô (44, 16)
 [[spawn]]
 id = 52
 mob = 5
 map = 2
-x = 2175
-y = 384
+x = 1408
+y = 544
 respawn_secs = 15
 
+# Cóc Xanh, ô (46, 30)
 [[spawn]]
 id = 53
 mob = 5
 map = 2
-x = 2350
-y = 384
+x = 1472
+y = 992
 respawn_secs = 15
 
+# Cóc Xanh, ô (47, 4)
 [[spawn]]
 id = 54
 mob = 5
 map = 2
-x = 2525
-y = 384
+x = 1504
+y = 160
 respawn_secs = 15
 
+# Cóc Xanh, ô (50, 14)
 [[spawn]]
 id = 55
 mob = 5
 map = 2
-x = 2700
-y = 384
+x = 1600
+y = 480
 respawn_secs = 15
 
+# Cua Càng, ô (54, 7)
 [[spawn]]
 id = 56
 mob = 6
 map = 2
-x = 2100
-y = 800
+x = 1728
+y = 256
 respawn_secs = 15
 
+# Cua Càng, ô (57, 30)
 [[spawn]]
 id = 57
 mob = 6
 map = 2
-x = 2275
-y = 800
+x = 1824
+y = 992
 respawn_secs = 15
 
+# Cua Càng, ô (60, 12)
 [[spawn]]
 id = 58
 mob = 6
 map = 2
-x = 2450
-y = 800
+x = 1920
+y = 416
 respawn_secs = 15
 
+# Cua Càng, ô (61, 30)
 [[spawn]]
 id = 59
 mob = 6
 map = 2
-x = 2625
-y = 800
+x = 1952
+y = 992
 respawn_secs = 15
 
+# Cua Càng, ô (64, 5)
 [[spawn]]
 id = 60
 mob = 6
 map = 2
-x = 2800
-y = 800
+x = 2048
+y = 192
 respawn_secs = 15
 
+# Kẻ Quấy Phá, ô (66, 17)
 [[spawn]]
 id = 61
 mob = 7
 map = 2
-x = 300
-y = 1056
+x = 2112
+y = 576
 respawn_secs = 15
 
+# Kẻ Quấy Phá, ô (67, 29)
 [[spawn]]
 id = 62
 mob = 7
 map = 2
-x = 575
-y = 1056
+x = 2144
+y = 960
 respawn_secs = 15
 
+# Kẻ Quấy Phá, ô (71, 21)
 [[spawn]]
 id = 63
 mob = 7
 map = 2
-x = 850
-y = 1056
+x = 2272
+y = 704
 respawn_secs = 15
 
+# Kẻ Quấy Phá, ô (74, 6)
 [[spawn]]
 id = 64
 mob = 7
 map = 2
-x = 1125
-y = 1056
+x = 2368
+y = 224
 respawn_secs = 15
 
+# Kẻ Quấy Phá, ô (88, 17)
 [[spawn]]
 id = 65
 mob = 7
 map = 2
-x = 1400
-y = 1056
+x = 2816
+y = 576
 respawn_secs = 15
 
-# boss, ô (58, 12) của s2c/1177
+# boss, ô (53, 7) của s2c/1177
 [[spawn]]
 id = 66
 mob = 89
 map = 2
-x = 1856
-y = 384
+x = 1696
+y = 256
 respawn_secs = 60
 
-# boss, ô (60, 12) của s2c/1177
+# boss, ô (66, 5) của s2c/1177
 [[spawn]]
 id = 67
 mob = 88
 map = 2
-x = 1920
-y = 384
+x = 2112
+y = 192
 respawn_secs = 60
 
+# Sơn Tặc, ô (14, 5)
 [[spawn]]
 id = 68
 mob = 3
 map = 4
-x = 256
-y = 384
+x = 448
+y = 192
 respawn_secs = 15
 
+# Sơn Tặc, ô (15, 12)
 [[spawn]]
 id = 69
 mob = 3
 map = 4
-x = 378
-y = 384
+x = 480
+y = 416
 respawn_secs = 15
 
+# Sơn Tặc, ô (19, 18)
 [[spawn]]
 id = 70
 mob = 3
 map = 4
-x = 501
-y = 384
+x = 608
+y = 608
 respawn_secs = 15
 
+# Sơn Tặc, ô (28, 20)
 [[spawn]]
 id = 71
 mob = 3
 map = 4
-x = 623
-y = 384
+x = 896
+y = 672
 respawn_secs = 15
 
+# Sơn Tặc, ô (32, 20)
 [[spawn]]
 id = 72
 mob = 3
 map = 4
-x = 746
-y = 384
+x = 1024
+y = 672
 respawn_secs = 15
 
+# Chim Điên, ô (33, 16)
 [[spawn]]
 id = 73
 mob = 200
 map = 4
-x = 810
-y = 384
+x = 1056
+y = 544
 respawn_secs = 15
 
+# Chim Điên, ô (40, 20)
 [[spawn]]
 id = 74
 mob = 200
 map = 4
-x = 932
-y = 384
+x = 1280
+y = 672
 respawn_secs = 15
 
+# Chim Điên, ô (40, 6)
 [[spawn]]
 id = 75
 mob = 200
 map = 4
-x = 1055
-y = 384
+x = 1280
+y = 224
 respawn_secs = 15
 
+# Chim Điên, ô (42, 11)
 [[spawn]]
 id = 76
 mob = 200
 map = 4
-x = 1177
+x = 1344
 y = 384
 respawn_secs = 15
 
+# Chim Điên, ô (47, 19)
 [[spawn]]
 id = 77
 mob = 200
 map = 4
-x = 1300
-y = 384
+x = 1504
+y = 640
 respawn_secs = 15
 
+# Hỏa Hầu, ô (50, 10)
 [[spawn]]
 id = 78
 mob = 201
 map = 4
-x = 1364
-y = 384
+x = 1600
+y = 352
 respawn_secs = 15
 
+# Hỏa Hầu, ô (53, 20)
 [[spawn]]
 id = 79
 mob = 201
 map = 4
-x = 1486
-y = 384
+x = 1696
+y = 672
 respawn_secs = 15
 
+# Hỏa Hầu, ô (56, 20)
 [[spawn]]
 id = 80
 mob = 201
 map = 4
-x = 1609
-y = 384
+x = 1792
+y = 672
 respawn_secs = 15
 
+# Hỏa Hầu, ô (58, 12)
 [[spawn]]
 id = 81
 mob = 201
 map = 4
-x = 1731
-y = 384
+x = 1856
+y = 416
 respawn_secs = 15
 
+# Hỏa Hầu, ô (59, 16)
 [[spawn]]
 id = 82
 mob = 201
 map = 4
-x = 1854
-y = 384
+x = 1888
+y = 544
 respawn_secs = 15
 
+# Cá Sấu, ô (68, 20)
 [[spawn]]
 id = 83
 mob = 10
 map = 4
-x = 1918
-y = 384
+x = 2176
+y = 672
 respawn_secs = 15
 
+# Cá Sấu, ô (69, 10)
 [[spawn]]
 id = 84
 mob = 10
 map = 4
-x = 2016
-y = 384
+x = 2208
+y = 352
 respawn_secs = 15
 
+# Cá Sấu, ô (75, 18)
 [[spawn]]
 id = 85
 mob = 10
 map = 4
-x = 2114
-y = 384
+x = 2400
+y = 608
 respawn_secs = 15
 
+# Cá Sấu, ô (76, 6)
 [[spawn]]
 id = 86
 mob = 10
 map = 4
-x = 2212
-y = 384
+x = 2432
+y = 224
 respawn_secs = 15
 
+# Cá Sấu, ô (77, 11)
 [[spawn]]
 id = 87
 mob = 10
 map = 4
-x = 2310
+x = 2464
 y = 384
 respawn_secs = 15
 
+# Cá Sấu, ô (86, 20)
 [[spawn]]
 id = 88
 mob = 10
 map = 4
-x = 2408
-y = 384
+x = 2752
+y = 672
 respawn_secs = 15
 
+# Cóc Tía, ô (86, 11)
 [[spawn]]
 id = 89
 mob = 11
 map = 4
-x = 2472
+x = 2752
 y = 384
 respawn_secs = 15
 
+# Cóc Tía, ô (87, 16)
 [[spawn]]
 id = 90
 mob = 11
 map = 4
-x = 2594
-y = 384
+x = 2784
+y = 544
 respawn_secs = 15
 
+# Cóc Tía, ô (92, 4)
 [[spawn]]
 id = 91
 mob = 11
 map = 4
-x = 2717
-y = 384
+x = 2944
+y = 160
 respawn_secs = 15
 
+# Cóc Tía, ô (93, 12)
 [[spawn]]
 id = 92
 mob = 11
 map = 4
-x = 2839
-y = 384
+x = 2976
+y = 416
 respawn_secs = 15
 
+# Cóc Tía, ô (94, 20)
 [[spawn]]
 id = 93
 mob = 11
 map = 4
-x = 2962
-y = 384
+x = 3008
+y = 672
 respawn_secs = 15
 
+# Huyết Lang, ô (99, 11)
 [[spawn]]
 id = 94
 mob = 12
 map = 4
-x = 3026
+x = 3168
 y = 384
 respawn_secs = 15
 
+# Huyết Lang, ô (101, 19)
 [[spawn]]
 id = 95
 mob = 12
 map = 4
-x = 3148
-y = 384
+x = 3232
+y = 640
 respawn_secs = 15
 
+# Huyết Lang, ô (109, 20)
 [[spawn]]
 id = 96
 mob = 12
 map = 4
-x = 3271
-y = 384
+x = 3488
+y = 672
 respawn_secs = 15
 
+# Huyết Lang, ô (109, 12)
 [[spawn]]
 id = 97
 mob = 12
 map = 4
-x = 3393
-y = 384
+x = 3488
+y = 416
 respawn_secs = 15
 
+# Huyết Lang, ô (117, 12)
 [[spawn]]
 id = 98
 mob = 12
 map = 4
-x = 3516
-y = 384
+x = 3744
+y = 416
 respawn_secs = 15
 
-# boss, ô (15, 12) của s2c/1177
+# boss, ô (98, 11) của s2c/1177
 [[spawn]]
 id = 99
 mob = 204
 map = 4
-x = 480
+x = 3136
 y = 384
 respawn_secs = 60
 
+# Thỏ Hồng, ô (3, 13)
 [[spawn]]
 id = 100
-mob = 208
+mob = 205
 map = 10
-x = 256
-y = 576
+x = 96
+y = 448
 respawn_secs = 15
 
+# Thỏ Hồng, ô (11, 19)
 [[spawn]]
 id = 101
-mob = 208
+mob = 205
 map = 10
-x = 422
-y = 576
+x = 352
+y = 640
 respawn_secs = 15
 
+# Thỏ Hồng, ô (19, 18)
 [[spawn]]
 id = 102
-mob = 208
+mob = 205
 map = 10
-x = 588
-y = 576
+x = 608
+y = 608
 respawn_secs = 15
 
+# Thỏ Hồng, ô (23, 11)
 [[spawn]]
 id = 103
-mob = 208
+mob = 205
 map = 10
-x = 755
-y = 576
+x = 736
+y = 384
 respawn_secs = 15
 
+# Thỏ Hồng, ô (31, 7)
 [[spawn]]
 id = 104
-mob = 208
+mob = 205
 map = 10
-x = 921
-y = 576
+x = 992
+y = 256
 respawn_secs = 15
 
+# Thỏ Hồng, ô (33, 19)
 [[spawn]]
 id = 105
-mob = 208
+mob = 205
 map = 10
-x = 1088
-y = 576
+x = 1056
+y = 640
 respawn_secs = 15
 
+# Huyết Lang, ô (41, 12)
 [[spawn]]
 id = 106
-mob = 213
+mob = 12
 map = 10
-x = 1152
-y = 576
+x = 1312
+y = 416
 respawn_secs = 15
 
+# Huyết Lang, ô (42, 18)
 [[spawn]]
 id = 107
-mob = 213
+mob = 12
 map = 10
-x = 1318
-y = 576
+x = 1344
+y = 608
 respawn_secs = 15
 
+# Huyết Lang, ô (47, 4)
 [[spawn]]
 id = 108
-mob = 213
+mob = 12
 map = 10
-x = 1484
-y = 576
+x = 1504
+y = 160
 respawn_secs = 15
 
+# Huyết Lang, ô (50, 12)
 [[spawn]]
 id = 109
-mob = 213
+mob = 12
 map = 10
-x = 1651
-y = 576
+x = 1600
+y = 416
 respawn_secs = 15
 
+# Huyết Lang, ô (56, 19)
 [[spawn]]
 id = 110
-mob = 213
+mob = 12
 map = 10
-x = 1817
-y = 576
+x = 1792
+y = 640
 respawn_secs = 15
 
+# Huyết Lang, ô (60, 19)
 [[spawn]]
 id = 111
-mob = 213
+mob = 12
 map = 10
-x = 1984
-y = 576
+x = 1920
+y = 640
 respawn_secs = 15
 
+# Heo Lửa, ô (65, 19)
 [[spawn]]
 id = 112
-mob = 209
+mob = 208
 map = 10
-x = 2048
-y = 576
+x = 2080
+y = 640
 respawn_secs = 15
 
+# Heo Lửa, ô (78, 14)
 [[spawn]]
 id = 113
-mob = 209
+mob = 208
 map = 10
-x = 2214
-y = 576
+x = 2496
+y = 480
 respawn_secs = 15
 
+# Heo Lửa, ô (82, 2)
 [[spawn]]
 id = 114
-mob = 209
+mob = 208
 map = 10
-x = 2380
-y = 576
+x = 2624
+y = 96
 respawn_secs = 15
 
+# Heo Lửa, ô (87, 19)
 [[spawn]]
 id = 115
-mob = 209
+mob = 208
 map = 10
-x = 2547
-y = 576
+x = 2784
+y = 640
 respawn_secs = 15
 
+# Heo Lửa, ô (94, 19)
 [[spawn]]
 id = 116
-mob = 209
+mob = 208
 map = 10
-x = 2713
-y = 576
+x = 3008
+y = 640
 respawn_secs = 15
 
+# Heo Lửa, ô (97, 4)
 [[spawn]]
 id = 117
-mob = 209
+mob = 208
 map = 10
-x = 2880
-y = 576
+x = 3104
+y = 160
 respawn_secs = 15
 
+# Báo Đốm, ô (99, 12)
 [[spawn]]
 id = 118
-mob = 205
+mob = 209
 map = 10
-x = 2944
-y = 576
+x = 3168
+y = 416
 respawn_secs = 15
 
+# Báo Đốm, ô (100, 19)
 [[spawn]]
 id = 119
-mob = 205
+mob = 209
 map = 10
-x = 3110
-y = 576
+x = 3200
+y = 640
 respawn_secs = 15
 
+# Báo Đốm, ô (106, 12)
 [[spawn]]
 id = 120
-mob = 205
+mob = 209
 map = 10
-x = 3276
-y = 576
+x = 3392
+y = 416
 respawn_secs = 15
 
+# Báo Đốm, ô (108, 7)
 [[spawn]]
 id = 121
-mob = 205
+mob = 209
 map = 10
-x = 3443
-y = 576
+x = 3456
+y = 256
 respawn_secs = 15
 
+# Báo Đốm, ô (109, 18)
 [[spawn]]
 id = 122
-mob = 205
+mob = 209
 map = 10
-x = 3609
-y = 576
+x = 3488
+y = 608
 respawn_secs = 15
 
+# Báo Đốm, ô (112, 13)
 [[spawn]]
 id = 123
-mob = 205
+mob = 209
 map = 10
-x = 3776
-y = 576
+x = 3584
+y = 448
 respawn_secs = 15
 
+# Thỏ Xanh, ô (118, 12)
 [[spawn]]
 id = 124
-mob = 12
+mob = 213
 map = 10
-x = 3840
-y = 576
+x = 3776
+y = 416
 respawn_secs = 15
 
+# Thỏ Xanh, ô (121, 19)
 [[spawn]]
 id = 125
-mob = 12
+mob = 213
 map = 10
-x = 4006
-y = 576
+x = 3872
+y = 640
 respawn_secs = 15
 
+# Thỏ Xanh, ô (131, 11)
 [[spawn]]
 id = 126
-mob = 12
+mob = 213
 map = 10
-x = 4172
-y = 576
+x = 4192
+y = 384
 respawn_secs = 15
 
+# Thỏ Xanh, ô (133, 18)
 [[spawn]]
 id = 127
-mob = 12
+mob = 213
 map = 10
-x = 4339
-y = 576
+x = 4256
+y = 608
 respawn_secs = 15
 
+# Thỏ Xanh, ô (137, 4)
 [[spawn]]
 id = 128
-mob = 12
+mob = 213
 map = 10
-x = 4505
-y = 576
+x = 4384
+y = 160
 respawn_secs = 15
 
+# Thỏ Xanh, ô (141, 19)
 [[spawn]]
 id = 129
-mob = 12
+mob = 213
 map = 10
-x = 4672
-y = 576
+x = 4512
+y = 640
 respawn_secs = 15
 
-# boss, ô (130, 18) của s2c/1177
+# boss, ô (140, 4) của s2c/1177
 [[spawn]]
 id = 130
 mob = 207
 map = 10
-x = 4160
-y = 576
+x = 4480
+y = 160
 respawn_secs = 60
 
+# Báo Đốm, ô (10, 20)
 [[spawn]]
 id = 131
-mob = 211
+mob = 209
 map = 5
-x = 256
-y = 416
+x = 320
+y = 672
 respawn_secs = 15
 
+# Báo Đốm, ô (10, 9)
 [[spawn]]
 id = 132
-mob = 211
+mob = 209
 map = 5
-x = 464
-y = 416
+x = 320
+y = 320
 respawn_secs = 15
 
+# Báo Đốm, ô (20, 2)
 [[spawn]]
 id = 133
-mob = 211
+mob = 209
 map = 5
-x = 672
-y = 416
+x = 640
+y = 96
 respawn_secs = 15
 
+# Báo Đốm, ô (22, 14)
 [[spawn]]
 id = 134
-mob = 211
+mob = 209
 map = 5
-x = 880
-y = 416
+x = 704
+y = 480
 respawn_secs = 15
 
+# Báo Đốm, ô (23, 20)
 [[spawn]]
 id = 135
-mob = 211
+mob = 209
 map = 5
-x = 1088
-y = 416
+x = 736
+y = 672
 respawn_secs = 15
 
+# Báo Đốm, ô (37, 10)
 [[spawn]]
 id = 136
 mob = 209
 map = 5
-x = 1152
-y = 416
+x = 1184
+y = 352
 respawn_secs = 15
 
+# Heo Tím, ô (43, 3)
 [[spawn]]
 id = 137
-mob = 209
+mob = 210
 map = 5
-x = 1318
-y = 416
+x = 1376
+y = 128
 respawn_secs = 15
 
+# Heo Tím, ô (47, 13)
 [[spawn]]
 id = 138
-mob = 209
+mob = 210
 map = 5
-x = 1484
-y = 416
+x = 1504
+y = 448
 respawn_secs = 15
 
+# Heo Tím, ô (49, 19)
 [[spawn]]
 id = 139
-mob = 209
+mob = 210
 map = 5
-x = 1651
-y = 416
+x = 1568
+y = 640
 respawn_secs = 15
 
+# Heo Tím, ô (57, 18)
 [[spawn]]
 id = 140
-mob = 209
+mob = 210
 map = 5
-x = 1817
-y = 416
+x = 1824
+y = 608
 respawn_secs = 15
 
+# Heo Tím, ô (63, 3)
 [[spawn]]
 id = 141
-mob = 209
+mob = 210
 map = 5
-x = 1984
-y = 416
+x = 2016
+y = 128
 respawn_secs = 15
 
+# Hổ Vằn, ô (67, 12)
 [[spawn]]
 id = 142
-mob = 214
+mob = 211
 map = 5
-x = 2048
+x = 2144
 y = 416
 respawn_secs = 15
 
+# Hổ Vằn, ô (74, 5)
 [[spawn]]
 id = 143
-mob = 214
+mob = 211
 map = 5
-x = 2256
-y = 416
+x = 2368
+y = 192
 respawn_secs = 15
 
+# Hổ Vằn, ô (78, 12)
 [[spawn]]
 id = 144
-mob = 214
+mob = 211
 map = 5
-x = 2464
+x = 2496
 y = 416
 respawn_secs = 15
 
+# Hổ Vằn, ô (86, 20)
 [[spawn]]
 id = 145
-mob = 214
+mob = 211
 map = 5
-x = 2672
-y = 416
+x = 2752
+y = 672
 respawn_secs = 15
 
+# Hổ Vằn, ô (91, 3)
 [[spawn]]
 id = 146
-mob = 214
+mob = 211
 map = 5
-x = 2880
-y = 416
+x = 2912
+y = 128
 respawn_secs = 15
 
+# Voi Mập, ô (97, 3)
 [[spawn]]
 id = 147
-mob = 40
+mob = 214
 map = 5
-x = 2944
-y = 416
+x = 3104
+y = 128
 respawn_secs = 15
 
+# Voi Mập, ô (100, 9)
 [[spawn]]
 id = 148
-mob = 40
+mob = 214
 map = 5
-x = 3152
-y = 416
+x = 3200
+y = 320
 respawn_secs = 15
 
+# Voi Mập, ô (104, 20)
 [[spawn]]
 id = 149
-mob = 40
+mob = 214
 map = 5
-x = 3360
-y = 416
+x = 3328
+y = 672
 respawn_secs = 15
 
+# Voi Mập, ô (107, 13)
 [[spawn]]
 id = 150
-mob = 40
+mob = 214
 map = 5
-x = 3568
-y = 416
+x = 3424
+y = 448
 respawn_secs = 15
 
+# Voi Mập, ô (113, 20)
 [[spawn]]
 id = 151
+mob = 214
+map = 5
+x = 3616
+y = 672
+respawn_secs = 15
+
+# Tiểu Yêu Dê, ô (118, 6)
+[[spawn]]
+id = 152
 mob = 40
 map = 5
 x = 3776
-y = 416
+y = 224
 respawn_secs = 15
 
-[[spawn]]
-id = 152
-mob = 210
-map = 5
-x = 3840
-y = 416
-respawn_secs = 15
-
+# Tiểu Yêu Dê, ô (126, 3)
 [[spawn]]
 id = 153
-mob = 210
+mob = 40
 map = 5
-x = 4048
-y = 416
+x = 4032
+y = 128
 respawn_secs = 15
 
+# Tiểu Yêu Dê, ô (130, 18)
 [[spawn]]
 id = 154
-mob = 210
+mob = 40
 map = 5
-x = 4256
-y = 416
+x = 4160
+y = 608
 respawn_secs = 15
 
+# Tiểu Yêu Dê, ô (136, 11)
 [[spawn]]
 id = 155
-mob = 210
+mob = 40
 map = 5
-x = 4464
-y = 416
+x = 4352
+y = 384
 respawn_secs = 15
 
+# Tiểu Yêu Dê, ô (144, 20)
 [[spawn]]
 id = 156
-mob = 210
+mob = 40
 map = 5
-x = 4672
-y = 416
+x = 4608
+y = 672
 respawn_secs = 15
 
 # boss, ô (111, 13) của s2c/1177
@@ -4398,584 +5081,655 @@ id = 157
 mob = 97
 map = 5
 x = 3552
-y = 416
+y = 448
 respawn_secs = 60
 
+# Voi Mập, ô (7, 16)
 [[spawn]]
 id = 158
-mob = 215
+mob = 214
 map = 8
-x = 256
-y = 800
+x = 224
+y = 544
 respawn_secs = 15
 
+# Voi Mập, ô (9, 25)
 [[spawn]]
 id = 159
-mob = 215
+mob = 214
 map = 8
-x = 386
-y = 800
+x = 288
+y = 832
 respawn_secs = 15
 
+# Voi Mập, ô (15, 7)
 [[spawn]]
 id = 160
-mob = 215
+mob = 214
 map = 8
-x = 516
-y = 800
+x = 480
+y = 256
 respawn_secs = 15
 
+# Voi Mập, ô (24, 6)
 [[spawn]]
 id = 161
-mob = 215
+mob = 214
 map = 8
-x = 646
-y = 800
+x = 768
+y = 224
 respawn_secs = 15
 
+# Voi Mập, ô (26, 25)
 [[spawn]]
 id = 162
-mob = 215
+mob = 214
 map = 8
-x = 776
-y = 800
+x = 832
+y = 832
 respawn_secs = 15
 
+# Gà Lửa, ô (32, 7)
 [[spawn]]
 id = 163
 mob = 215
 map = 8
-x = 906
-y = 800
+x = 1024
+y = 256
 respawn_secs = 15
 
+# Gà Lửa, ô (34, 25)
 [[spawn]]
 id = 164
-mob = 216
+mob = 215
 map = 8
-x = 970
-y = 800
+x = 1088
+y = 832
 respawn_secs = 15
 
+# Gà Lửa, ô (41, 7)
 [[spawn]]
 id = 165
-mob = 216
+mob = 215
 map = 8
-x = 1100
-y = 800
+x = 1312
+y = 256
 respawn_secs = 15
 
+# Gà Lửa, ô (44, 14)
 [[spawn]]
 id = 166
-mob = 216
+mob = 215
 map = 8
-x = 1230
-y = 800
+x = 1408
+y = 480
 respawn_secs = 15
 
+# Gà Lửa, ô (49, 25)
 [[spawn]]
 id = 167
-mob = 216
+mob = 215
 map = 8
-x = 1360
-y = 800
+x = 1568
+y = 832
 respawn_secs = 15
 
+# Gà Lửa, ô (49, 9)
 [[spawn]]
 id = 168
-mob = 216
+mob = 215
 map = 8
-x = 1490
-y = 800
+x = 1568
+y = 320
 respawn_secs = 15
 
+# Báo Đen, ô (53, 16)
 [[spawn]]
 id = 169
 mob = 216
 map = 8
-x = 1620
-y = 800
+x = 1696
+y = 544
 respawn_secs = 15
 
+# Báo Đen, ô (60, 25)
 [[spawn]]
 id = 170
-mob = 217
+mob = 216
 map = 8
-x = 1684
-y = 800
+x = 1920
+y = 832
 respawn_secs = 15
 
+# Báo Đen, ô (70, 23)
 [[spawn]]
 id = 171
-mob = 217
+mob = 216
 map = 8
-x = 1814
-y = 800
+x = 2240
+y = 768
 respawn_secs = 15
 
+# Báo Đen, ô (78, 25)
 [[spawn]]
 id = 172
-mob = 217
+mob = 216
 map = 8
-x = 1944
-y = 800
+x = 2496
+y = 832
 respawn_secs = 15
 
+# Báo Đen, ô (83, 14)
 [[spawn]]
 id = 173
-mob = 217
+mob = 216
 map = 8
-x = 2074
-y = 800
+x = 2656
+y = 480
 respawn_secs = 15
 
+# Báo Đen, ô (89, 25)
 [[spawn]]
 id = 174
-mob = 217
+mob = 216
 map = 8
-x = 2204
-y = 800
+x = 2848
+y = 832
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (89, 6)
 [[spawn]]
 id = 175
 mob = 217
 map = 8
-x = 2334
-y = 800
+x = 2848
+y = 224
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (92, 16)
 [[spawn]]
 id = 176
-mob = 21
+mob = 217
 map = 8
-x = 2398
-y = 800
+x = 2944
+y = 544
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (98, 7)
 [[spawn]]
 id = 177
-mob = 21
+mob = 217
 map = 8
-x = 2528
-y = 800
+x = 3136
+y = 256
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (103, 25)
 [[spawn]]
 id = 178
-mob = 21
+mob = 217
 map = 8
-x = 2658
-y = 800
+x = 3296
+y = 832
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (104, 20)
 [[spawn]]
 id = 179
-mob = 21
+mob = 217
 map = 8
-x = 2788
-y = 800
+x = 3328
+y = 672
 respawn_secs = 15
 
+# Đại Yêu Dê, ô (105, 13)
 [[spawn]]
 id = 180
-mob = 21
+mob = 217
 map = 8
-x = 2918
-y = 800
+x = 3360
+y = 448
 respawn_secs = 15
 
+# Gà Tinh, ô (106, 5)
 [[spawn]]
 id = 181
-mob = 21
+mob = 218
 map = 8
-x = 3048
-y = 800
+x = 3392
+y = 192
 respawn_secs = 15
 
+# Gà Tinh, ô (109, 25)
 [[spawn]]
 id = 182
 mob = 218
 map = 8
-x = 3112
-y = 800
+x = 3488
+y = 832
 respawn_secs = 15
 
+# Gà Tinh, ô (114, 12)
 [[spawn]]
 id = 183
 mob = 218
 map = 8
-x = 3242
-y = 800
+x = 3648
+y = 416
 respawn_secs = 15
 
+# Gà Tinh, ô (114, 6)
 [[spawn]]
 id = 184
 mob = 218
 map = 8
-x = 3372
-y = 800
+x = 3648
+y = 224
 respawn_secs = 15
 
+# Gà Tinh, ô (123, 14)
 [[spawn]]
 id = 185
 mob = 218
 map = 8
-x = 3502
-y = 800
+x = 3936
+y = 480
 respawn_secs = 15
 
+# Gà Tinh, ô (123, 7)
 [[spawn]]
 id = 186
 mob = 218
 map = 8
-x = 3632
-y = 800
+x = 3936
+y = 256
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (126, 25)
 [[spawn]]
 id = 187
-mob = 218
+mob = 21
 map = 8
-x = 3762
-y = 800
+x = 4032
+y = 832
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (131, 25)
 [[spawn]]
 id = 188
-mob = 214
+mob = 21
 map = 8
-x = 3826
-y = 800
+x = 4192
+y = 832
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (133, 14)
 [[spawn]]
 id = 189
-mob = 214
+mob = 21
 map = 8
-x = 3988
-y = 800
+x = 4256
+y = 480
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (134, 21)
 [[spawn]]
 id = 190
-mob = 214
+mob = 21
 map = 8
-x = 4151
-y = 800
+x = 4288
+y = 704
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (140, 14)
 [[spawn]]
 id = 191
-mob = 214
+mob = 21
 map = 8
-x = 4313
-y = 800
+x = 4480
+y = 480
 respawn_secs = 15
 
+# Gà Trống Yêu Tinh, ô (146, 14)
 [[spawn]]
 id = 192
-mob = 214
+mob = 21
 map = 8
-x = 4476
-y = 800
+x = 4672
+y = 480
 respawn_secs = 15
 
-# boss, ô (88, 25) của s2c/1177
+# boss, ô (80, 14) của s2c/1177
 [[spawn]]
 id = 193
 mob = 100
 map = 8
-x = 2816
-y = 800
+x = 2560
+y = 480
 respawn_secs = 60
 
+# Voi Điên, ô (11, 25)
 [[spawn]]
 id = 194
 mob = 219
 map = 13
-x = 256
-y = 736
+x = 352
+y = 832
 respawn_secs = 15
 
+# Voi Điên, ô (11, 12)
 [[spawn]]
 id = 195
 mob = 219
 map = 13
-x = 393
-y = 736
+x = 352
+y = 416
 respawn_secs = 15
 
+# Voi Điên, ô (16, 7)
 [[spawn]]
 id = 196
 mob = 219
 map = 13
-x = 530
-y = 736
+x = 512
+y = 256
 respawn_secs = 15
 
+# Voi Điên, ô (18, 25)
 [[spawn]]
 id = 197
 mob = 219
 map = 13
-x = 667
-y = 736
+x = 576
+y = 832
 respawn_secs = 15
 
+# Voi Điên, ô (23, 3)
 [[spawn]]
 id = 198
 mob = 219
 map = 13
-x = 804
-y = 736
+x = 736
+y = 128
 respawn_secs = 15
 
+# Dơi Tím, ô (29, 25)
 [[spawn]]
 id = 199
 mob = 220
 map = 13
-x = 868
-y = 736
+x = 928
+y = 832
 respawn_secs = 15
 
+# Dơi Tím, ô (34, 25)
 [[spawn]]
 id = 200
 mob = 220
 map = 13
-x = 1005
-y = 736
+x = 1088
+y = 832
 respawn_secs = 15
 
+# Dơi Tím, ô (35, 5)
 [[spawn]]
 id = 201
 mob = 220
 map = 13
-x = 1142
-y = 736
+x = 1120
+y = 192
 respawn_secs = 15
 
+# Dơi Tím, ô (42, 10)
 [[spawn]]
 id = 202
 mob = 220
 map = 13
-x = 1279
-y = 736
+x = 1344
+y = 352
 respawn_secs = 15
 
+# Dơi Tím, ô (44, 23)
 [[spawn]]
 id = 203
 mob = 220
 map = 13
-x = 1416
-y = 736
+x = 1408
+y = 768
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (45, 3)
 [[spawn]]
 id = 204
 mob = 222
 map = 13
-x = 1480
-y = 736
+x = 1440
+y = 128
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (53, 25)
 [[spawn]]
 id = 205
 mob = 222
 map = 13
-x = 1589
-y = 736
+x = 1696
+y = 832
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (55, 6)
 [[spawn]]
 id = 206
 mob = 222
 map = 13
-x = 1699
-y = 736
+x = 1760
+y = 224
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (63, 5)
 [[spawn]]
 id = 207
 mob = 222
 map = 13
-x = 1808
-y = 736
+x = 2016
+y = 192
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (67, 25)
 [[spawn]]
 id = 208
 mob = 222
 map = 13
-x = 1918
-y = 736
+x = 2144
+y = 832
 respawn_secs = 15
 
+# Yêu Cáo Chiến Sĩ, ô (72, 5)
 [[spawn]]
 id = 209
 mob = 222
 map = 13
-x = 2028
-y = 736
+x = 2304
+y = 192
 respawn_secs = 15
 
+# Mãnh Hổ, ô (73, 25)
 [[spawn]]
 id = 210
 mob = 223
 map = 13
-x = 2092
-y = 736
+x = 2336
+y = 832
 respawn_secs = 15
 
+# Mãnh Hổ, ô (84, 25)
 [[spawn]]
 id = 211
 mob = 223
 map = 13
-x = 2229
-y = 736
+x = 2688
+y = 832
 respawn_secs = 15
 
+# Mãnh Hổ, ô (87, 11)
 [[spawn]]
 id = 212
 mob = 223
 map = 13
-x = 2366
-y = 736
+x = 2784
+y = 384
 respawn_secs = 15
 
+# Mãnh Hổ, ô (95, 23)
 [[spawn]]
 id = 213
 mob = 223
 map = 13
-x = 2503
-y = 736
+x = 3040
+y = 768
 respawn_secs = 15
 
+# Mãnh Hổ, ô (95, 9)
 [[spawn]]
 id = 214
 mob = 223
 map = 13
-x = 2640
-y = 736
+x = 3040
+y = 320
 respawn_secs = 15
 
+# Hoa Hồng Gai, ô (97, 3)
 [[spawn]]
 id = 215
 mob = 224
 map = 13
-x = 2704
-y = 736
+x = 3104
+y = 128
 respawn_secs = 15
 
+# Hoa Hồng Gai, ô (103, 11)
 [[spawn]]
 id = 216
 mob = 224
 map = 13
-x = 2841
-y = 736
+x = 3296
+y = 384
 respawn_secs = 15
 
+# Hoa Hồng Gai, ô (105, 25)
 [[spawn]]
 id = 217
 mob = 224
 map = 13
-x = 2978
-y = 736
+x = 3360
+y = 832
 respawn_secs = 15
 
+# Hoa Hồng Gai, ô (107, 6)
 [[spawn]]
 id = 218
 mob = 224
 map = 13
-x = 3115
-y = 736
+x = 3424
+y = 224
 respawn_secs = 15
 
+# Hoa Hồng Gai, ô (113, 23)
 [[spawn]]
 id = 219
 mob = 224
 map = 13
-x = 3252
-y = 736
+x = 3616
+y = 768
 respawn_secs = 15
 
+# Lam Linh, ô (114, 4)
 [[spawn]]
 id = 220
 mob = 227
 map = 13
-x = 3316
-y = 736
+x = 3648
+y = 160
 respawn_secs = 15
 
+# Lam Linh, ô (115, 9)
 [[spawn]]
 id = 221
 mob = 227
 map = 13
-x = 3453
-y = 736
+x = 3680
+y = 320
 respawn_secs = 15
 
+# Lam Linh, ô (119, 25)
 [[spawn]]
 id = 222
 mob = 227
 map = 13
-x = 3590
-y = 736
+x = 3808
+y = 832
 respawn_secs = 15
 
+# Lam Linh, ô (122, 5)
 [[spawn]]
 id = 223
 mob = 227
 map = 13
-x = 3727
-y = 736
+x = 3904
+y = 192
 respawn_secs = 15
 
+# Lam Linh, ô (123, 12)
 [[spawn]]
 id = 224
 mob = 227
 map = 13
-x = 3864
-y = 736
+x = 3936
+y = 416
 respawn_secs = 15
 
+# Quái Điểu, ô (130, 25)
 [[spawn]]
 id = 225
 mob = 228
 map = 13
-x = 3928
-y = 736
+x = 4160
+y = 832
 respawn_secs = 15
 
+# Quái Điểu, ô (130, 16)
 [[spawn]]
 id = 226
 mob = 228
 map = 13
-x = 4065
-y = 736
+x = 4160
+y = 544
 respawn_secs = 15
 
+# Quái Điểu, ô (130, 9)
 [[spawn]]
 id = 227
 mob = 228
 map = 13
-x = 4202
-y = 736
+x = 4160
+y = 320
 respawn_secs = 15
 
+# Quái Điểu, ô (130, 3)
 [[spawn]]
 id = 228
 mob = 228
 map = 13
-x = 4339
-y = 736
+x = 4160
+y = 128
 respawn_secs = 15
 
+# Quái Điểu, ô (140, 23)
 [[spawn]]
 id = 229
 mob = 228
 map = 13
-x = 4476
-y = 736
+x = 4480
+y = 768
 respawn_secs = 15
 
 # boss, ô (46, 23) của s2c/1177
@@ -4984,832 +5738,934 @@ id = 230
 mob = 225
 map = 13
 x = 1472
-y = 736
+y = 768
 respawn_secs = 60
 
+# Quái Điểu, ô (2, 11)
 [[spawn]]
 id = 231
 mob = 228
 map = 11
-x = 256
-y = 352
+x = 64
+y = 384
 respawn_secs = 15
 
+# Quái Điểu, ô (11, 19)
 [[spawn]]
 id = 232
 mob = 228
 map = 11
-x = 392
-y = 352
+x = 352
+y = 640
 respawn_secs = 15
 
+# Quái Điểu, ô (12, 15)
 [[spawn]]
 id = 233
 mob = 228
 map = 11
-x = 528
-y = 352
+x = 384
+y = 512
 respawn_secs = 15
 
+# Quái Điểu, ô (12, 9)
 [[spawn]]
 id = 234
 mob = 228
 map = 11
-x = 665
-y = 352
+x = 384
+y = 320
 respawn_secs = 15
 
+# Quái Điểu, ô (13, 3)
 [[spawn]]
 id = 235
 mob = 228
 map = 11
-x = 801
-y = 352
+x = 416
+y = 128
 respawn_secs = 15
 
+# Quái Điểu, ô (18, 11)
 [[spawn]]
 id = 236
 mob = 228
 map = 11
-x = 938
-y = 352
+x = 576
+y = 384
 respawn_secs = 15
 
+# Yêu Cáo Chiến Binh, ô (19, 17)
 [[spawn]]
 id = 237
 mob = 230
 map = 11
-x = 1002
-y = 352
+x = 608
+y = 576
 respawn_secs = 15
 
+# Yêu Cáo Chiến Binh, ô (26, 15)
 [[spawn]]
 id = 238
 mob = 230
 map = 11
-x = 1172
-y = 352
+x = 832
+y = 512
 respawn_secs = 15
 
+# Yêu Cáo Chiến Binh, ô (28, 19)
 [[spawn]]
 id = 239
 mob = 230
 map = 11
-x = 1343
-y = 352
+x = 896
+y = 640
 respawn_secs = 15
 
+# Yêu Cáo Chiến Binh, ô (35, 3)
 [[spawn]]
 id = 240
 mob = 230
 map = 11
-x = 1513
-y = 352
+x = 1120
+y = 128
 respawn_secs = 15
 
+# Yêu Cáo Chiến Binh, ô (40, 9)
 [[spawn]]
 id = 241
 mob = 230
 map = 11
-x = 1684
-y = 352
+x = 1280
+y = 320
 respawn_secs = 15
 
+# Báo Hồng, ô (44, 5)
 [[spawn]]
 id = 242
 mob = 231
 map = 11
-x = 1748
-y = 352
+x = 1408
+y = 192
 respawn_secs = 15
 
+# Báo Hồng, ô (47, 19)
 [[spawn]]
 id = 243
 mob = 231
 map = 11
-x = 1884
-y = 352
+x = 1504
+y = 640
 respawn_secs = 15
 
+# Báo Hồng, ô (47, 15)
 [[spawn]]
 id = 244
 mob = 231
 map = 11
-x = 2020
-y = 352
+x = 1504
+y = 512
 respawn_secs = 15
 
+# Báo Hồng, ô (55, 15)
 [[spawn]]
 id = 245
 mob = 231
 map = 11
-x = 2157
-y = 352
+x = 1760
+y = 512
 respawn_secs = 15
 
+# Báo Hồng, ô (58, 19)
 [[spawn]]
 id = 246
 mob = 231
 map = 11
-x = 2293
-y = 352
+x = 1856
+y = 640
 respawn_secs = 15
 
+# Báo Hồng, ô (62, 17)
 [[spawn]]
 id = 247
 mob = 231
 map = 11
-x = 2430
-y = 352
+x = 1984
+y = 576
 respawn_secs = 15
 
+# Hỏa Điểu, ô (69, 19)
 [[spawn]]
 id = 248
 mob = 232
 map = 11
-x = 2494
-y = 352
+x = 2208
+y = 640
 respawn_secs = 15
 
+# Hỏa Điểu, ô (71, 15)
 [[spawn]]
 id = 249
 mob = 232
 map = 11
-x = 2630
-y = 352
+x = 2272
+y = 512
 respawn_secs = 15
 
+# Hỏa Điểu, ô (75, 19)
 [[spawn]]
 id = 250
 mob = 232
 map = 11
-x = 2766
-y = 352
+x = 2400
+y = 640
 respawn_secs = 15
 
+# Hỏa Điểu, ô (88, 3)
 [[spawn]]
 id = 251
 mob = 232
 map = 11
-x = 2903
-y = 352
+x = 2816
+y = 128
 respawn_secs = 15
 
+# Hỏa Điểu, ô (92, 9)
 [[spawn]]
 id = 252
 mob = 232
 map = 11
-x = 3039
-y = 352
+x = 2944
+y = 320
 respawn_secs = 15
 
+# Hỏa Điểu, ô (93, 19)
 [[spawn]]
 id = 253
 mob = 232
 map = 11
-x = 3176
-y = 352
+x = 2976
+y = 640
 respawn_secs = 15
 
+# Mộc Linh, ô (93, 15)
 [[spawn]]
 id = 254
 mob = 233
 map = 11
-x = 3240
-y = 352
+x = 2976
+y = 512
 respawn_secs = 15
 
+# Mộc Linh, ô (100, 17)
 [[spawn]]
 id = 255
 mob = 233
 map = 11
-x = 3376
-y = 352
+x = 3200
+y = 576
 respawn_secs = 15
 
+# Mộc Linh, ô (105, 19)
 [[spawn]]
 id = 256
 mob = 233
 map = 11
-x = 3512
-y = 352
+x = 3360
+y = 640
 respawn_secs = 15
 
+# Mộc Linh, ô (107, 15)
 [[spawn]]
 id = 257
 mob = 233
 map = 11
-x = 3649
-y = 352
+x = 3424
+y = 512
 respawn_secs = 15
 
+# Mộc Linh, ô (109, 5)
 [[spawn]]
 id = 258
 mob = 233
 map = 11
-x = 3785
-y = 352
+x = 3488
+y = 192
 respawn_secs = 15
 
+# Mộc Linh, ô (110, 19)
 [[spawn]]
 id = 259
 mob = 233
 map = 11
-x = 3922
-y = 352
+x = 3520
+y = 640
 respawn_secs = 15
 
+# Thanh Xà, ô (116, 3)
 [[spawn]]
 id = 260
 mob = 236
 map = 11
-x = 3986
-y = 352
+x = 3712
+y = 128
 respawn_secs = 15
 
+# Thanh Xà, ô (125, 11)
 [[spawn]]
 id = 261
 mob = 236
 map = 11
-x = 4122
-y = 352
+x = 4000
+y = 384
 respawn_secs = 15
 
+# Thanh Xà, ô (129, 19)
 [[spawn]]
 id = 262
 mob = 236
 map = 11
-x = 4258
-y = 352
+x = 4128
+y = 640
 respawn_secs = 15
 
+# Thanh Xà, ô (129, 15)
 [[spawn]]
 id = 263
 mob = 236
 map = 11
-x = 4395
-y = 352
+x = 4128
+y = 512
 respawn_secs = 15
 
+# Thanh Xà, ô (136, 17)
 [[spawn]]
 id = 264
 mob = 236
 map = 11
-x = 4531
-y = 352
+x = 4352
+y = 576
 respawn_secs = 15
 
+# Thanh Xà, ô (146, 19)
 [[spawn]]
 id = 265
 mob = 236
 map = 11
-x = 4668
-y = 352
+x = 4672
+y = 640
 respawn_secs = 15
 
-# boss, ô (139, 11) của s2c/1177
+# boss, ô (29, 15) của s2c/1177
 [[spawn]]
 id = 266
 mob = 234
 map = 11
-x = 4448
-y = 352
+x = 928
+y = 512
 respawn_secs = 60
 
+# Quái Nhân Đầu Trọc, ô (1, 31)
 [[spawn]]
 id = 267
 mob = 235
 map = 12
-x = 256
-y = 960
+x = 32
+y = 1024
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (1, 14)
 [[spawn]]
 id = 268
 mob = 235
 map = 12
-x = 289
-y = 960
+x = 32
+y = 480
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (3, 25)
 [[spawn]]
 id = 269
 mob = 235
 map = 12
-x = 322
-y = 960
+x = 96
+y = 832
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (6, 20)
 [[spawn]]
 id = 270
 mob = 235
 map = 12
-x = 355
-y = 960
+x = 192
+y = 672
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (7, 29)
 [[spawn]]
 id = 271
 mob = 235
 map = 12
-x = 388
+x = 224
 y = 960
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (8, 5)
 [[spawn]]
 id = 272
 mob = 235
 map = 12
-x = 421
-y = 960
+x = 256
+y = 192
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (9, 24)
 [[spawn]]
 id = 273
 mob = 235
 map = 12
-x = 454
-y = 960
+x = 288
+y = 800
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (11, 21)
 [[spawn]]
 id = 274
 mob = 235
 map = 12
-x = 487
-y = 960
+x = 352
+y = 704
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (11, 12)
 [[spawn]]
 id = 275
 mob = 235
 map = 12
-x = 520
-y = 960
+x = 352
+y = 416
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (13, 29)
 [[spawn]]
 id = 276
 mob = 235
 map = 12
-x = 553
+x = 416
 y = 960
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (14, 25)
 [[spawn]]
 id = 277
 mob = 235
 map = 12
-x = 586
-y = 960
+x = 448
+y = 832
 respawn_secs = 15
 
+# Quái Nhân, ô (14, 4)
 [[spawn]]
 id = 278
 mob = 237
 map = 12
-x = 650
-y = 960
+x = 448
+y = 160
 respawn_secs = 15
 
+# Quái Nhân, ô (16, 19)
 [[spawn]]
 id = 279
 mob = 237
 map = 12
-x = 683
-y = 960
+x = 512
+y = 640
 respawn_secs = 15
 
+# Quái Nhân, ô (17, 14)
 [[spawn]]
 id = 280
 mob = 237
 map = 12
-x = 716
-y = 960
+x = 544
+y = 480
 respawn_secs = 15
 
+# Quái Nhân, ô (19, 24)
 [[spawn]]
 id = 281
 mob = 237
 map = 12
-x = 749
-y = 960
+x = 608
+y = 800
 respawn_secs = 15
 
+# Quái Nhân, ô (20, 19)
 [[spawn]]
 id = 282
 mob = 237
 map = 12
-x = 782
-y = 960
+x = 640
+y = 640
 respawn_secs = 15
 
+# Quái Nhân, ô (20, 7)
 [[spawn]]
 id = 283
 mob = 237
 map = 12
-x = 815
-y = 960
+x = 640
+y = 256
 respawn_secs = 15
 
+# Quái Nhân, ô (24, 32)
 [[spawn]]
 id = 284
 mob = 237
 map = 12
-x = 848
-y = 960
+x = 768
+y = 1056
 respawn_secs = 15
 
+# Quái Nhân, ô (24, 27)
 [[spawn]]
 id = 285
 mob = 237
 map = 12
-x = 881
-y = 960
+x = 768
+y = 896
 respawn_secs = 15
 
+# Quái Nhân, ô (25, 22)
 [[spawn]]
 id = 286
 mob = 237
 map = 12
-x = 914
-y = 960
+x = 800
+y = 736
 respawn_secs = 15
 
+# Quái Nhân, ô (27, 9)
 [[spawn]]
 id = 287
 mob = 237
 map = 12
-x = 947
-y = 960
+x = 864
+y = 320
 respawn_secs = 15
 
+# Quái Nhân, ô (28, 22)
 [[spawn]]
 id = 288
 mob = 237
 map = 12
-x = 980
-y = 960
+x = 896
+y = 736
 respawn_secs = 15
 
+# Độc Điểu, ô (28, 16)
 [[spawn]]
 id = 289
 mob = 240
 map = 12
-x = 1044
-y = 960
+x = 896
+y = 544
 respawn_secs = 15
 
+# Độc Điểu, ô (30, 4)
 [[spawn]]
 id = 290
 mob = 240
 map = 12
-x = 1077
-y = 960
+x = 960
+y = 160
 respawn_secs = 15
 
+# Độc Điểu, ô (31, 27)
 [[spawn]]
 id = 291
 mob = 240
 map = 12
-x = 1110
-y = 960
+x = 992
+y = 896
 respawn_secs = 15
 
+# Độc Điểu, ô (31, 22)
 [[spawn]]
 id = 292
 mob = 240
 map = 12
-x = 1143
-y = 960
+x = 992
+y = 736
 respawn_secs = 15
 
+# Độc Điểu, ô (32, 32)
 [[spawn]]
 id = 293
 mob = 240
 map = 12
-x = 1176
-y = 960
+x = 1024
+y = 1056
 respawn_secs = 15
 
+# Độc Điểu, ô (32, 16)
 [[spawn]]
 id = 294
 mob = 240
 map = 12
-x = 1209
-y = 960
+x = 1024
+y = 544
 respawn_secs = 15
 
+# Độc Điểu, ô (33, 10)
 [[spawn]]
 id = 295
 mob = 240
 map = 12
-x = 1242
-y = 960
+x = 1056
+y = 352
 respawn_secs = 15
 
+# Độc Điểu, ô (36, 4)
 [[spawn]]
 id = 296
 mob = 240
 map = 12
-x = 1275
-y = 960
+x = 1152
+y = 160
 respawn_secs = 15
 
+# Độc Điểu, ô (39, 29)
 [[spawn]]
 id = 297
 mob = 240
 map = 12
-x = 1308
+x = 1248
 y = 960
 respawn_secs = 15
 
+# Độc Điểu, ô (39, 10)
 [[spawn]]
 id = 298
 mob = 240
 map = 12
-x = 1341
-y = 960
+x = 1248
+y = 352
 respawn_secs = 15
 
+# Độc Điểu, ô (42, 21)
 [[spawn]]
 id = 299
 mob = 240
 map = 12
-x = 1374
-y = 960
+x = 1344
+y = 704
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (46, 14)
 [[spawn]]
 id = 300
 mob = 241
 map = 12
-x = 1438
-y = 960
+x = 1472
+y = 480
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (49, 32)
 [[spawn]]
 id = 301
 mob = 241
 map = 12
-x = 1468
-y = 960
+x = 1568
+y = 1056
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (49, 22)
 [[spawn]]
 id = 302
 mob = 241
 map = 12
-x = 1498
-y = 960
+x = 1568
+y = 736
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (49, 5)
 [[spawn]]
 id = 303
 mob = 241
 map = 12
-x = 1528
-y = 960
+x = 1568
+y = 192
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (51, 30)
 [[spawn]]
 id = 304
 mob = 241
 map = 12
-x = 1558
-y = 960
+x = 1632
+y = 992
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (52, 12)
 [[spawn]]
 id = 305
 mob = 241
 map = 12
-x = 1588
-y = 960
+x = 1664
+y = 416
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (53, 17)
 [[spawn]]
 id = 306
 mob = 241
 map = 12
-x = 1618
-y = 960
+x = 1696
+y = 576
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (54, 32)
 [[spawn]]
 id = 307
 mob = 241
 map = 12
-x = 1648
-y = 960
+x = 1728
+y = 1056
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (54, 28)
 [[spawn]]
 id = 308
 mob = 241
 map = 12
-x = 1678
-y = 960
+x = 1728
+y = 928
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (54, 22)
 [[spawn]]
 id = 309
 mob = 241
 map = 12
-x = 1708
-y = 960
+x = 1728
+y = 736
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (55, 12)
 [[spawn]]
 id = 310
 mob = 241
 map = 12
-x = 1738
-y = 960
+x = 1760
+y = 416
 respawn_secs = 15
 
+# Lão Yêu Dê, ô (55, 6)
 [[spawn]]
 id = 311
 mob = 241
 map = 12
-x = 1768
-y = 960
+x = 1760
+y = 224
 respawn_secs = 15
 
+# Độc Hoa, ô (58, 17)
 [[spawn]]
 id = 312
 mob = 244
 map = 12
-x = 1832
-y = 960
+x = 1856
+y = 576
 respawn_secs = 15
 
+# Độc Hoa, ô (58, 12)
 [[spawn]]
 id = 313
 mob = 244
 map = 12
-x = 1865
-y = 960
+x = 1856
+y = 416
 respawn_secs = 15
 
+# Độc Hoa, ô (60, 22)
 [[spawn]]
 id = 314
 mob = 244
 map = 12
-x = 1898
-y = 960
+x = 1920
+y = 736
 respawn_secs = 15
 
+# Độc Hoa, ô (61, 32)
 [[spawn]]
 id = 315
 mob = 244
 map = 12
-x = 1931
-y = 960
+x = 1952
+y = 1056
 respawn_secs = 15
 
+# Độc Hoa, ô (62, 7)
 [[spawn]]
 id = 316
 mob = 244
 map = 12
-x = 1964
-y = 960
+x = 1984
+y = 256
 respawn_secs = 15
 
+# Độc Hoa, ô (65, 20)
 [[spawn]]
 id = 317
 mob = 244
 map = 12
-x = 1997
-y = 960
+x = 2080
+y = 672
 respawn_secs = 15
 
+# Độc Hoa, ô (65, 15)
 [[spawn]]
 id = 318
 mob = 244
 map = 12
-x = 2030
-y = 960
+x = 2080
+y = 512
 respawn_secs = 15
 
+# Độc Hoa, ô (65, 10)
 [[spawn]]
 id = 319
 mob = 244
 map = 12
-x = 2063
-y = 960
+x = 2080
+y = 352
 respawn_secs = 15
 
+# Độc Hoa, ô (65, 7)
 [[spawn]]
 id = 320
 mob = 244
 map = 12
-x = 2096
-y = 960
+x = 2080
+y = 256
 respawn_secs = 15
 
+# Độc Hoa, ô (68, 15)
 [[spawn]]
 id = 321
 mob = 244
 map = 12
-x = 2129
-y = 960
+x = 2176
+y = 512
 respawn_secs = 15
 
+# Độc Hoa, ô (70, 29)
 [[spawn]]
 id = 322
 mob = 244
 map = 12
-x = 2162
+x = 2240
 y = 960
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (70, 22)
 [[spawn]]
 id = 323
 mob = 247
 map = 12
-x = 2226
-y = 960
+x = 2240
+y = 736
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (73, 22)
 [[spawn]]
 id = 324
 mob = 247
 map = 12
-x = 2259
-y = 960
+x = 2336
+y = 736
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (74, 29)
 [[spawn]]
 id = 325
 mob = 247
 map = 12
-x = 2292
+x = 2368
 y = 960
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (78, 13)
 [[spawn]]
 id = 326
 mob = 247
 map = 12
-x = 2325
-y = 960
+x = 2496
+y = 448
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (79, 6)
 [[spawn]]
 id = 327
 mob = 247
 map = 12
-x = 2358
-y = 960
+x = 2528
+y = 224
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (81, 19)
 [[spawn]]
 id = 328
 mob = 247
 map = 12
-x = 2391
-y = 960
+x = 2592
+y = 640
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (82, 32)
 [[spawn]]
 id = 329
 mob = 247
 map = 12
-x = 2424
-y = 960
+x = 2624
+y = 1056
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (82, 6)
 [[spawn]]
 id = 330
 mob = 247
 map = 12
-x = 2457
-y = 960
+x = 2624
+y = 224
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (83, 25)
 [[spawn]]
 id = 331
 mob = 247
 map = 12
-x = 2490
-y = 960
+x = 2656
+y = 832
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (85, 15)
 [[spawn]]
 id = 332
 mob = 247
 map = 12
-x = 2523
-y = 960
+x = 2720
+y = 512
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (86, 25)
 [[spawn]]
 id = 333
 mob = 247
 map = 12
-x = 2556
-y = 960
+x = 2752
+y = 832
 respawn_secs = 15
 
 # boss, ô (50, 30) của s2c/1177
@@ -5818,319 +6674,358 @@ id = 334
 mob = 243
 map = 12
 x = 1600
-y = 960
+y = 992
 respawn_secs = 60
 
+# Quái Nhân Đầu Trọc, ô (12, 9)
 [[spawn]]
 id = 335
 mob = 235
 map = 14
-x = 256
-y = 160
+x = 384
+y = 320
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (13, 15)
 [[spawn]]
 id = 336
 mob = 235
 map = 14
-x = 392
-y = 160
+x = 416
+y = 512
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (14, 3)
 [[spawn]]
 id = 337
 mob = 235
 map = 14
-x = 528
-y = 160
+x = 448
+y = 128
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (16, 19)
 [[spawn]]
 id = 338
 mob = 235
 map = 14
-x = 665
-y = 160
+x = 512
+y = 640
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (19, 11)
 [[spawn]]
 id = 339
 mob = 235
 map = 14
-x = 801
-y = 160
+x = 608
+y = 384
 respawn_secs = 15
 
+# Quái Nhân Đầu Trọc, ô (20, 17)
 [[spawn]]
 id = 340
 mob = 235
 map = 14
-x = 938
-y = 160
+x = 640
+y = 576
 respawn_secs = 15
 
+# Độc Hoa, ô (25, 19)
 [[spawn]]
 id = 341
 mob = 244
 map = 14
-x = 1002
-y = 160
+x = 800
+y = 640
 respawn_secs = 15
 
+# Độc Hoa, ô (28, 15)
 [[spawn]]
 id = 342
 mob = 244
 map = 14
-x = 1138
-y = 160
+x = 896
+y = 512
 respawn_secs = 15
 
+# Độc Hoa, ô (39, 3)
 [[spawn]]
 id = 343
 mob = 244
 map = 14
-x = 1274
-y = 160
+x = 1248
+y = 128
 respawn_secs = 15
 
+# Độc Hoa, ô (44, 9)
 [[spawn]]
 id = 344
 mob = 244
 map = 14
-x = 1411
-y = 160
+x = 1408
+y = 320
 respawn_secs = 15
 
+# Độc Hoa, ô (45, 19)
 [[spawn]]
 id = 345
 mob = 244
 map = 14
-x = 1547
-y = 160
+x = 1440
+y = 640
 respawn_secs = 15
 
+# Độc Hoa, ô (45, 15)
 [[spawn]]
 id = 346
 mob = 244
 map = 14
-x = 1684
-y = 160
+x = 1440
+y = 512
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (48, 5)
 [[spawn]]
 id = 347
 mob = 247
 map = 14
-x = 1748
-y = 160
+x = 1536
+y = 192
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (53, 19)
 [[spawn]]
 id = 348
 mob = 247
 map = 14
-x = 1861
-y = 160
+x = 1696
+y = 640
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (53, 11)
 [[spawn]]
 id = 349
 mob = 247
 map = 14
-x = 1975
-y = 160
+x = 1696
+y = 384
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (54, 15)
 [[spawn]]
 id = 350
 mob = 247
 map = 14
-x = 2089
-y = 160
+x = 1728
+y = 512
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (63, 17)
 [[spawn]]
 id = 351
 mob = 247
 map = 14
-x = 2202
-y = 160
+x = 2016
+y = 576
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (69, 19)
 [[spawn]]
 id = 352
 mob = 247
 map = 14
-x = 2316
-y = 160
+x = 2208
+y = 640
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (69, 15)
 [[spawn]]
 id = 353
 mob = 247
 map = 14
-x = 2430
-y = 160
+x = 2208
+y = 512
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (75, 19)
 [[spawn]]
 id = 354
 mob = 248
 map = 14
-x = 2494
-y = 160
+x = 2400
+y = 640
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (76, 15)
 [[spawn]]
 id = 355
 mob = 248
 map = 14
-x = 2607
-y = 160
+x = 2432
+y = 512
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (77, 11)
 [[spawn]]
 id = 356
 mob = 248
 map = 14
-x = 2721
-y = 160
+x = 2464
+y = 384
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (82, 3)
 [[spawn]]
 id = 357
 mob = 248
 map = 14
-x = 2835
-y = 160
+x = 2624
+y = 128
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (92, 3)
 [[spawn]]
 id = 358
 mob = 248
 map = 14
-x = 2948
-y = 160
+x = 2944
+y = 128
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (95, 19)
 [[spawn]]
 id = 359
 mob = 248
 map = 14
-x = 3062
-y = 160
+x = 3040
+y = 640
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (95, 15)
 [[spawn]]
 id = 360
 mob = 248
 map = 14
-x = 3176
-y = 160
+x = 3040
+y = 512
 respawn_secs = 15
 
+# Thủy Xà, ô (99, 5)
 [[spawn]]
 id = 361
 mob = 251
 map = 14
-x = 3240
-y = 160
+x = 3168
+y = 192
 respawn_secs = 15
 
+# Thủy Xà, ô (102, 17)
 [[spawn]]
 id = 362
 mob = 251
 map = 14
-x = 3353
-y = 160
+x = 3264
+y = 576
 respawn_secs = 15
 
+# Thủy Xà, ô (104, 11)
 [[spawn]]
 id = 363
 mob = 251
 map = 14
-x = 3467
-y = 160
+x = 3328
+y = 384
 respawn_secs = 15
 
+# Thủy Xà, ô (107, 19)
 [[spawn]]
 id = 364
 mob = 251
 map = 14
-x = 3581
-y = 160
+x = 3424
+y = 640
 respawn_secs = 15
 
+# Thủy Xà, ô (109, 3)
 [[spawn]]
 id = 365
 mob = 251
 map = 14
-x = 3694
-y = 160
+x = 3488
+y = 128
 respawn_secs = 15
 
+# Thủy Xà, ô (110, 15)
 [[spawn]]
 id = 366
 mob = 251
 map = 14
-x = 3808
-y = 160
+x = 3520
+y = 512
 respawn_secs = 15
 
+# Thủy Xà, ô (115, 11)
 [[spawn]]
 id = 367
 mob = 251
 map = 14
-x = 3922
-y = 160
+x = 3680
+y = 384
 respawn_secs = 15
 
+# Hồng Xà, ô (117, 5)
 [[spawn]]
 id = 368
 mob = 252
 map = 14
-x = 3986
-y = 160
+x = 3744
+y = 192
 respawn_secs = 15
 
+# Hồng Xà, ô (125, 11)
 [[spawn]]
 id = 369
 mob = 252
 map = 14
-x = 4122
-y = 160
+x = 4000
+y = 384
 respawn_secs = 15
 
+# Hồng Xà, ô (125, 3)
 [[spawn]]
 id = 370
 mob = 252
 map = 14
-x = 4258
-y = 160
+x = 4000
+y = 128
 respawn_secs = 15
 
+# Hồng Xà, ô (131, 9)
 [[spawn]]
 id = 371
 mob = 252
 map = 14
-x = 4395
-y = 160
+x = 4192
+y = 320
 respawn_secs = 15
 
+# Hồng Xà, ô (135, 5)
 [[spawn]]
 id = 372
 mob = 252
 map = 14
-x = 4531
-y = 160
+x = 4320
+y = 192
 respawn_secs = 15
 
+# Hồng Xà, ô (141, 3)
 [[spawn]]
 id = 373
 mob = 252
 map = 14
-x = 4668
-y = 160
+x = 4512
+y = 128
 respawn_secs = 15
 
 # boss, ô (120, 5) của s2c/1177
@@ -6139,644 +7034,2291 @@ id = 374
 mob = 250
 map = 14
 x = 3840
-y = 160
+y = 192
 respawn_secs = 60
 
+# Gà Lửa, ô (10, 10)
 [[spawn]]
 id = 375
 mob = 215
 map = 6
-x = 256
-y = 864
+x = 320
+y = 352
 respawn_secs = 15
 
+# Gà Lửa, ô (10, 6)
 [[spawn]]
 id = 376
 mob = 215
 map = 6
-x = 346
-y = 864
+x = 320
+y = 224
 respawn_secs = 15
 
+# Gà Lửa, ô (11, 30)
 [[spawn]]
 id = 377
 mob = 215
 map = 6
-x = 436
-y = 864
+x = 352
+y = 992
 respawn_secs = 15
 
+# Báo Đen, ô (15, 16)
 [[spawn]]
 id = 378
 mob = 216
 map = 6
-x = 500
-y = 864
+x = 480
+y = 544
 respawn_secs = 15
 
+# Báo Đen, ô (16, 20)
 [[spawn]]
 id = 379
 mob = 216
 map = 6
-x = 560
-y = 864
+x = 512
+y = 672
 respawn_secs = 15
 
+# Báo Đen, ô (16, 4)
 [[spawn]]
 id = 380
 mob = 216
 map = 6
-x = 620
-y = 864
+x = 512
+y = 160
 respawn_secs = 15
 
+# Báo Đen, ô (17, 28)
 [[spawn]]
 id = 381
 mob = 216
 map = 6
-x = 680
-y = 864
+x = 544
+y = 928
 respawn_secs = 15
 
+# Mãnh Hổ, ô (18, 8)
 [[spawn]]
 id = 382
 mob = 223
 map = 6
-x = 744
-y = 864
+x = 576
+y = 288
 respawn_secs = 15
 
+# Mãnh Hổ, ô (19, 32)
 [[spawn]]
 id = 383
 mob = 223
 map = 6
-x = 834
-y = 864
+x = 608
+y = 1056
 respawn_secs = 15
 
+# Mãnh Hổ, ô (23, 32)
 [[spawn]]
 id = 384
 mob = 223
 map = 6
-x = 924
-y = 864
+x = 736
+y = 1056
 respawn_secs = 15
 
+# Quái Điểu, ô (26, 26)
 [[spawn]]
 id = 385
 mob = 228
 map = 6
-x = 988
+x = 832
 y = 864
 respawn_secs = 15
 
+# Quái Điểu, ô (32, 20)
 [[spawn]]
 id = 386
 mob = 228
 map = 6
-x = 1078
-y = 864
+x = 1024
+y = 672
 respawn_secs = 15
 
+# Quái Điểu, ô (32, 8)
 [[spawn]]
 id = 387
 mob = 228
 map = 6
-x = 1168
-y = 864
+x = 1024
+y = 288
 respawn_secs = 15
 
+# Thanh Xà, ô (36, 29)
 [[spawn]]
 id = 388
 mob = 236
 map = 6
-x = 1232
-y = 864
+x = 1152
+y = 960
 respawn_secs = 15
 
+# Thanh Xà, ô (39, 20)
 [[spawn]]
 id = 389
 mob = 236
 map = 6
-x = 1322
-y = 864
+x = 1248
+y = 672
 respawn_secs = 15
 
+# Thanh Xà, ô (41, 20)
 [[spawn]]
 id = 390
 mob = 236
 map = 6
-x = 1412
-y = 864
+x = 1312
+y = 672
 respawn_secs = 15
 
+# Thủy Xà, ô (42, 29)
 [[spawn]]
 id = 391
 mob = 251
 map = 6
-x = 1476
-y = 864
+x = 1344
+y = 960
 respawn_secs = 15
 
+# Thủy Xà, ô (42, 12)
 [[spawn]]
 id = 392
 mob = 251
 map = 6
-x = 1566
-y = 864
+x = 1344
+y = 416
 respawn_secs = 15
 
+# Thủy Xà, ô (43, 20)
 [[spawn]]
 id = 393
 mob = 251
 map = 6
-x = 1656
-y = 864
+x = 1376
+y = 672
 respawn_secs = 15
 
+# Hồng Xà, ô (54, 32)
 [[spawn]]
 id = 394
 mob = 252
 map = 6
-x = 1720
-y = 864
+x = 1728
+y = 1056
 respawn_secs = 15
 
+# Hồng Xà, ô (57, 25)
 [[spawn]]
 id = 395
 mob = 252
 map = 6
-x = 1780
-y = 864
+x = 1824
+y = 832
 respawn_secs = 15
 
+# Hồng Xà, ô (57, 18)
 [[spawn]]
 id = 396
 mob = 252
 map = 6
-x = 1840
-y = 864
+x = 1824
+y = 608
 respawn_secs = 15
 
+# Hồng Xà, ô (59, 32)
 [[spawn]]
 id = 397
 mob = 252
 map = 6
-x = 1900
-y = 864
+x = 1888
+y = 1056
 respawn_secs = 15
 
+# Mầm Yêu, ô (67, 30)
 [[spawn]]
 id = 398
 mob = 253
 map = 6
-x = 1964
-y = 864
+x = 2144
+y = 992
 respawn_secs = 15
 
+# Mầm Yêu, ô (67, 6)
 [[spawn]]
 id = 399
 mob = 253
 map = 6
-x = 2054
-y = 864
+x = 2144
+y = 224
 respawn_secs = 15
 
+# Mầm Yêu, ô (71, 6)
 [[spawn]]
 id = 400
 mob = 253
 map = 6
-x = 2144
-y = 864
+x = 2272
+y = 224
 respawn_secs = 15
 
+# Cam Xà, ô (75, 32)
 [[spawn]]
 id = 401
 mob = 255
 map = 6
-x = 2208
-y = 864
+x = 2400
+y = 1056
 respawn_secs = 15
 
+# Cam Xà, ô (75, 27)
 [[spawn]]
 id = 402
 mob = 255
 map = 6
-x = 2298
-y = 864
+x = 2400
+y = 896
 respawn_secs = 15
 
+# Cam Xà, ô (78, 18)
 [[spawn]]
 id = 403
 mob = 255
 map = 6
-x = 2388
-y = 864
+x = 2496
+y = 608
 respawn_secs = 15
 
+# Tiểu Mã Diện, ô (81, 32)
 [[spawn]]
 id = 404
 mob = 256
 map = 6
-x = 2452
-y = 864
+x = 2592
+y = 1056
 respawn_secs = 15
 
+# Tiểu Mã Diện, ô (81, 25)
 [[spawn]]
 id = 405
 mob = 256
 map = 6
-x = 2542
-y = 864
+x = 2592
+y = 832
 respawn_secs = 15
 
+# Tiểu Mã Diện, ô (87, 23)
 [[spawn]]
 id = 406
 mob = 256
 map = 6
-x = 2632
-y = 864
+x = 2784
+y = 768
 respawn_secs = 15
 
+# Báo Nâu, ô (89, 16)
 [[spawn]]
 id = 407
 mob = 258
 map = 6
-x = 2696
-y = 864
+x = 2848
+y = 544
 respawn_secs = 15
 
+# Báo Nâu, ô (93, 23)
 [[spawn]]
 id = 408
 mob = 258
 map = 6
-x = 2756
-y = 864
+x = 2976
+y = 768
 respawn_secs = 15
 
+# Báo Nâu, ô (98, 23)
 [[spawn]]
 id = 409
 mob = 258
 map = 6
-x = 2816
-y = 864
+x = 3136
+y = 768
 respawn_secs = 15
 
+# Báo Nâu, ô (98, 16)
 [[spawn]]
 id = 410
 mob = 258
 map = 6
-x = 2876
-y = 864
+x = 3136
+y = 544
 respawn_secs = 15
 
-# boss, ô (74, 27) của s2c/1177
+# boss, ô (16, 16) của s2c/1177
 [[spawn]]
 id = 411
 mob = 257
 map = 6
-x = 2368
-y = 864
+x = 512
+y = 544
 respawn_secs = 60
 
+# Dơi Tím, ô (4, 12)
 [[spawn]]
 id = 412
 mob = 220
 map = 7
-x = 256
-y = 640
+x = 128
+y = 416
 respawn_secs = 15
 
+# Dơi Tím, ô (7, 22)
 [[spawn]]
 id = 413
 mob = 220
 map = 7
-x = 346
-y = 640
+x = 224
+y = 736
 respawn_secs = 15
 
+# Dơi Tím, ô (7, 3)
 [[spawn]]
 id = 414
 mob = 220
 map = 7
-x = 437
-y = 640
+x = 224
+y = 128
 respawn_secs = 15
 
+# Dơi Tím, ô (8, 13)
 [[spawn]]
 id = 415
 mob = 220
 map = 7
-x = 528
-y = 640
+x = 256
+y = 448
 respawn_secs = 15
 
+# Quái Điểu, ô (13, 22)
 [[spawn]]
 id = 416
 mob = 228
 map = 7
-x = 592
-y = 640
+x = 416
+y = 736
 respawn_secs = 15
 
+# Quái Điểu, ô (14, 6)
 [[spawn]]
 id = 417
 mob = 228
 map = 7
-x = 660
-y = 640
+x = 448
+y = 224
 respawn_secs = 15
 
+# Quái Điểu, ô (15, 19)
 [[spawn]]
 id = 418
 mob = 228
 map = 7
-x = 728
+x = 480
 y = 640
 respawn_secs = 15
 
+# Quái Điểu, ô (16, 11)
 [[spawn]]
 id = 419
 mob = 228
 map = 7
-x = 796
-y = 640
+x = 512
+y = 384
 respawn_secs = 15
 
+# Quái Điểu, ô (18, 2)
 [[spawn]]
 id = 420
 mob = 228
 map = 7
-x = 864
-y = 640
+x = 576
+y = 96
 respawn_secs = 15
 
+# Độc Hoa, ô (21, 22)
 [[spawn]]
 id = 421
 mob = 244
 map = 7
-x = 928
-y = 640
+x = 672
+y = 736
 respawn_secs = 15
 
+# Độc Hoa, ô (21, 11)
 [[spawn]]
 id = 422
 mob = 244
 map = 7
-x = 996
-y = 640
+x = 672
+y = 384
 respawn_secs = 15
 
+# Độc Hoa, ô (27, 5)
 [[spawn]]
 id = 423
 mob = 244
 map = 7
-x = 1064
-y = 640
+x = 864
+y = 192
 respawn_secs = 15
 
+# Độc Hoa, ô (31, 20)
 [[spawn]]
 id = 424
 mob = 244
 map = 7
-x = 1132
-y = 640
+x = 992
+y = 672
 respawn_secs = 15
 
+# Độc Hoa, ô (32, 5)
 [[spawn]]
 id = 425
 mob = 244
 map = 7
-x = 1200
-y = 640
+x = 1024
+y = 192
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (34, 15)
 [[spawn]]
 id = 426
 mob = 247
 map = 7
-x = 1264
-y = 640
+x = 1088
+y = 512
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (36, 9)
 [[spawn]]
 id = 427
 mob = 247
 map = 7
-x = 1332
-y = 640
+x = 1152
+y = 320
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (38, 22)
 [[spawn]]
 id = 428
 mob = 247
 map = 7
-x = 1400
-y = 640
+x = 1216
+y = 736
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (43, 9)
 [[spawn]]
 id = 429
 mob = 247
 map = 7
-x = 1468
-y = 640
+x = 1376
+y = 320
 respawn_secs = 15
 
+# Hổ Nanh Kiếm, ô (45, 22)
 [[spawn]]
 id = 430
 mob = 247
 map = 7
-x = 1536
-y = 640
+x = 1440
+y = 736
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (48, 20)
 [[spawn]]
 id = 431
 mob = 248
 map = 7
-x = 1600
-y = 640
+x = 1536
+y = 672
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (51, 16)
 [[spawn]]
 id = 432
 mob = 248
 map = 7
-x = 1654
-y = 640
+x = 1632
+y = 544
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (52, 12)
 [[spawn]]
 id = 433
 mob = 248
 map = 7
-x = 1708
-y = 640
+x = 1664
+y = 416
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (55, 3)
 [[spawn]]
 id = 434
 mob = 248
 map = 7
-x = 1763
-y = 640
+x = 1760
+y = 128
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (56, 22)
 [[spawn]]
 id = 435
 mob = 248
 map = 7
-x = 1817
-y = 640
+x = 1792
+y = 736
 respawn_secs = 15
 
+# Huyết Độc Hoa, ô (59, 12)
 [[spawn]]
 id = 436
 mob = 248
 map = 7
-x = 1872
-y = 640
+x = 1888
+y = 416
 respawn_secs = 15
 
+# Thủy Xà, ô (61, 2)
 [[spawn]]
 id = 437
 mob = 251
 map = 7
-x = 1936
-y = 640
+x = 1952
+y = 96
 respawn_secs = 15
 
+# Thủy Xà, ô (64, 9)
 [[spawn]]
 id = 438
 mob = 251
 map = 7
-x = 2004
-y = 640
+x = 2048
+y = 320
 respawn_secs = 15
 
+# Thủy Xà, ô (66, 20)
 [[spawn]]
 id = 439
 mob = 251
 map = 7
-x = 2072
-y = 640
+x = 2112
+y = 672
 respawn_secs = 15
 
+# Thủy Xà, ô (68, 12)
 [[spawn]]
 id = 440
 mob = 251
 map = 7
-x = 2140
-y = 640
+x = 2176
+y = 416
 respawn_secs = 15
 
+# Thủy Xà, ô (72, 4)
 [[spawn]]
 id = 441
 mob = 251
 map = 7
-x = 2208
-y = 640
+x = 2304
+y = 160
 respawn_secs = 15
 
+# Hồng Xà, ô (73, 20)
 [[spawn]]
 id = 442
 mob = 252
 map = 7
-x = 2272
-y = 640
+x = 2336
+y = 672
 respawn_secs = 15
 
+# Hồng Xà, ô (73, 7)
 [[spawn]]
 id = 443
 mob = 252
 map = 7
-x = 2326
-y = 640
+x = 2336
+y = 256
 respawn_secs = 15
 
+# Hồng Xà, ô (78, 16)
 [[spawn]]
 id = 444
 mob = 252
 map = 7
-x = 2380
-y = 640
+x = 2496
+y = 544
 respawn_secs = 15
 
+# Hồng Xà, ô (82, 23)
 [[spawn]]
 id = 445
 mob = 252
 map = 7
-x = 2435
-y = 640
+x = 2624
+y = 768
 respawn_secs = 15
 
+# Hồng Xà, ô (83, 11)
 [[spawn]]
 id = 446
 mob = 252
 map = 7
-x = 2489
-y = 640
+x = 2656
+y = 384
 respawn_secs = 15
 
+# Hồng Xà, ô (84, 5)
 [[spawn]]
 id = 447
 mob = 252
 map = 7
-x = 2544
-y = 640
+x = 2688
+y = 192
 respawn_secs = 15
 
+# Mầm Yêu, ô (90, 23)
 [[spawn]]
 id = 448
 mob = 253
 map = 7
-x = 2608
-y = 640
+x = 2880
+y = 768
 respawn_secs = 15
 
+# Mầm Yêu, ô (92, 2)
 [[spawn]]
 id = 449
 mob = 253
 map = 7
-x = 2676
-y = 640
+x = 2944
+y = 96
 respawn_secs = 15
 
+# Mầm Yêu, ô (94, 15)
 [[spawn]]
 id = 450
 mob = 253
 map = 7
-x = 2744
-y = 640
+x = 3008
+y = 512
 respawn_secs = 15
 
+# Mầm Yêu, ô (95, 9)
 [[spawn]]
 id = 451
 mob = 253
 map = 7
-x = 2812
-y = 640
+x = 3040
+y = 320
 respawn_secs = 15
 
+# Mầm Yêu, ô (96, 18)
 [[spawn]]
 id = 452
 mob = 253
 map = 7
-x = 2880
-y = 640
+x = 3072
+y = 608
 respawn_secs = 15
 
-# boss, ô (48, 20) của s2c/1177
+# boss, ô (56, 22) của s2c/1177
 [[spawn]]
 id = 453
 mob = 254
 map = 7
-x = 1536
-y = 640
+x = 1792
+y = 736
 respawn_secs = 60
 
-# Nhiệm vụ chính 2–45 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
+# Cá Sấu, ô (3, 17)
+[[spawn]]
+id = 454
+mob = 10
+map = 9
+x = 96
+y = 576
+respawn_secs = 15
+
+# Cá Sấu, ô (6, 8)
+[[spawn]]
+id = 455
+mob = 10
+map = 9
+x = 192
+y = 288
+respawn_secs = 15
+
+# Cá Sấu, ô (10, 8)
+[[spawn]]
+id = 456
+mob = 10
+map = 9
+x = 320
+y = 288
+respawn_secs = 15
+
+# Cá Sấu, ô (11, 24)
+[[spawn]]
+id = 457
+mob = 10
+map = 9
+x = 352
+y = 800
+respawn_secs = 15
+
+# Cá Sấu, ô (16, 6)
+[[spawn]]
+id = 458
+mob = 10
+map = 9
+x = 512
+y = 224
+respawn_secs = 15
+
+# Cá Sấu, ô (18, 14)
+[[spawn]]
+id = 459
+mob = 10
+map = 9
+x = 576
+y = 480
+respawn_secs = 15
+
+# Voi Điên, ô (20, 26)
+[[spawn]]
+id = 460
+mob = 219
+map = 9
+x = 640
+y = 864
+respawn_secs = 15
+
+# Voi Điên, ô (23, 4)
+[[spawn]]
+id = 461
+mob = 219
+map = 9
+x = 736
+y = 160
+respawn_secs = 15
+
+# Voi Điên, ô (24, 26)
+[[spawn]]
+id = 462
+mob = 219
+map = 9
+x = 768
+y = 864
+respawn_secs = 15
+
+# Voi Điên, ô (25, 14)
+[[spawn]]
+id = 463
+mob = 219
+map = 9
+x = 800
+y = 480
+respawn_secs = 15
+
+# Voi Điên, ô (27, 4)
+[[spawn]]
+id = 464
+mob = 219
+map = 9
+x = 864
+y = 160
+respawn_secs = 15
+
+# Voi Điên, ô (30, 26)
+[[spawn]]
+id = 465
+mob = 219
+map = 9
+x = 960
+y = 864
+respawn_secs = 15
+
+# Voi Điên, ô (32, 5)
+[[spawn]]
+id = 466
+mob = 219
+map = 9
+x = 1024
+y = 192
+respawn_secs = 15
+
+# Cam Xà, ô (35, 13)
+[[spawn]]
+id = 467
+mob = 255
+map = 9
+x = 1120
+y = 448
+respawn_secs = 15
+
+# Cam Xà, ô (37, 23)
+[[spawn]]
+id = 468
+mob = 255
+map = 9
+x = 1184
+y = 768
+respawn_secs = 15
+
+# Cam Xà, ô (37, 20)
+[[spawn]]
+id = 469
+mob = 255
+map = 9
+x = 1184
+y = 672
+respawn_secs = 15
+
+# Cam Xà, ô (40, 13)
+[[spawn]]
+id = 470
+mob = 255
+map = 9
+x = 1280
+y = 448
+respawn_secs = 15
+
+# Cam Xà, ô (42, 23)
+[[spawn]]
+id = 471
+mob = 255
+map = 9
+x = 1344
+y = 768
+respawn_secs = 15
+
+# Cam Xà, ô (43, 20)
+[[spawn]]
+id = 472
+mob = 255
+map = 9
+x = 1376
+y = 672
+respawn_secs = 15
+
+# Cam Xà, ô (49, 4)
+[[spawn]]
+id = 473
+mob = 255
+map = 9
+x = 1568
+y = 160
+respawn_secs = 15
+
+# Cam Xà, ô (51, 26)
+[[spawn]]
+id = 474
+mob = 255
+map = 9
+x = 1632
+y = 864
+respawn_secs = 15
+
+# Cam Xà, ô (51, 18)
+[[spawn]]
+id = 475
+mob = 255
+map = 9
+x = 1632
+y = 608
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (56, 26)
+[[spawn]]
+id = 476
+mob = 256
+map = 9
+x = 1792
+y = 864
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (57, 13)
+[[spawn]]
+id = 477
+mob = 256
+map = 9
+x = 1824
+y = 448
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (58, 18)
+[[spawn]]
+id = 478
+mob = 256
+map = 9
+x = 1856
+y = 608
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (66, 24)
+[[spawn]]
+id = 479
+mob = 256
+map = 9
+x = 2112
+y = 800
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (66, 8)
+[[spawn]]
+id = 480
+mob = 256
+map = 9
+x = 2112
+y = 288
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (67, 13)
+[[spawn]]
+id = 481
+mob = 256
+map = 9
+x = 2144
+y = 448
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (72, 26)
+[[spawn]]
+id = 482
+mob = 256
+map = 9
+x = 2304
+y = 864
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (73, 8)
+[[spawn]]
+id = 483
+mob = 256
+map = 9
+x = 2336
+y = 288
+respawn_secs = 15
+
+# Báo Nâu, ô (75, 16)
+[[spawn]]
+id = 484
+mob = 258
+map = 9
+x = 2400
+y = 544
+respawn_secs = 15
+
+# Báo Nâu, ô (77, 19)
+[[spawn]]
+id = 485
+mob = 258
+map = 9
+x = 2464
+y = 640
+respawn_secs = 15
+
+# Báo Nâu, ô (80, 9)
+[[spawn]]
+id = 486
+mob = 258
+map = 9
+x = 2560
+y = 320
+respawn_secs = 15
+
+# Báo Nâu, ô (81, 19)
+[[spawn]]
+id = 487
+mob = 258
+map = 9
+x = 2592
+y = 640
+respawn_secs = 15
+
+# Báo Nâu, ô (83, 24)
+[[spawn]]
+id = 488
+mob = 258
+map = 9
+x = 2656
+y = 800
+respawn_secs = 15
+
+# Báo Nâu, ô (83, 16)
+[[spawn]]
+id = 489
+mob = 258
+map = 9
+x = 2656
+y = 544
+respawn_secs = 15
+
+# Báo Nâu, ô (85, 9)
+[[spawn]]
+id = 490
+mob = 258
+map = 9
+x = 2720
+y = 320
+respawn_secs = 15
+
+# Báo Nâu, ô (93, 22)
+[[spawn]]
+id = 491
+mob = 258
+map = 9
+x = 2976
+y = 736
+respawn_secs = 15
+
+# Báo Nâu, ô (93, 7)
+[[spawn]]
+id = 492
+mob = 258
+map = 9
+x = 2976
+y = 256
+respawn_secs = 15
+
+# Báo Nâu, ô (96, 12)
+[[spawn]]
+id = 493
+mob = 258
+map = 9
+x = 3072
+y = 416
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (101, 7)
+[[spawn]]
+id = 494
+mob = 271
+map = 9
+x = 3232
+y = 256
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (102, 24)
+[[spawn]]
+id = 495
+mob = 271
+map = 9
+x = 3264
+y = 800
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (102, 12)
+[[spawn]]
+id = 496
+mob = 271
+map = 9
+x = 3264
+y = 416
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (106, 7)
+[[spawn]]
+id = 497
+mob = 271
+map = 9
+x = 3392
+y = 256
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (112, 24)
+[[spawn]]
+id = 498
+mob = 271
+map = 9
+x = 3584
+y = 800
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (112, 12)
+[[spawn]]
+id = 499
+mob = 271
+map = 9
+x = 3584
+y = 416
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (113, 6)
+[[spawn]]
+id = 500
+mob = 271
+map = 9
+x = 3616
+y = 224
+respawn_secs = 15
+
+# Khỉ Đầu Đàn, ô (120, 22)
+[[spawn]]
+id = 501
+mob = 271
+map = 9
+x = 3840
+y = 736
+respawn_secs = 15
+
+# Báo Xanh, ô (120, 13)
+[[spawn]]
+id = 502
+mob = 273
+map = 9
+x = 3840
+y = 448
+respawn_secs = 15
+
+# Báo Xanh, ô (120, 7)
+[[spawn]]
+id = 503
+mob = 273
+map = 9
+x = 3840
+y = 256
+respawn_secs = 15
+
+# Báo Xanh, ô (127, 22)
+[[spawn]]
+id = 504
+mob = 273
+map = 9
+x = 4064
+y = 736
+respawn_secs = 15
+
+# Báo Xanh, ô (135, 18)
+[[spawn]]
+id = 505
+mob = 273
+map = 9
+x = 4320
+y = 608
+respawn_secs = 15
+
+# Báo Xanh, ô (135, 5)
+[[spawn]]
+id = 506
+mob = 273
+map = 9
+x = 4320
+y = 192
+respawn_secs = 15
+
+# Báo Xanh, ô (139, 5)
+[[spawn]]
+id = 507
+mob = 273
+map = 9
+x = 4448
+y = 192
+respawn_secs = 15
+
+# Báo Xanh, ô (141, 24)
+[[spawn]]
+id = 508
+mob = 273
+map = 9
+x = 4512
+y = 800
+respawn_secs = 15
+
+# Báo Xanh, ô (142, 18)
+[[spawn]]
+id = 509
+mob = 273
+map = 9
+x = 4544
+y = 608
+respawn_secs = 15
+
+# Báo Xanh, ô (143, 5)
+[[spawn]]
+id = 510
+mob = 273
+map = 9
+x = 4576
+y = 192
+respawn_secs = 15
+
+# Báo Xanh, ô (145, 24)
+[[spawn]]
+id = 511
+mob = 273
+map = 9
+x = 4640
+y = 800
+respawn_secs = 15
+
+# boss, ô (11, 24) của s2c/1177
+[[spawn]]
+id = 512
+mob = 270
+map = 9
+x = 352
+y = 800
+respawn_secs = 60
+
+# Ma Binh Nhất Cấp, ô (3, 15)
+[[spawn]]
+id = 513
+mob = 259
+map = 18
+x = 96
+y = 512
+respawn_secs = 15
+
+# Ma Binh Nhất Cấp, ô (5, 22)
+[[spawn]]
+id = 514
+mob = 259
+map = 18
+x = 160
+y = 736
+respawn_secs = 15
+
+# Ma Binh Nhất Cấp, ô (4, 27)
+[[spawn]]
+id = 515
+mob = 259
+map = 18
+x = 128
+y = 896
+respawn_secs = 15
+
+# Ma Binh Nhất Cấp, ô (9, 31)
+[[spawn]]
+id = 516
+mob = 259
+map = 18
+x = 288
+y = 1024
+respawn_secs = 15
+
+# Ma Binh Nhất Cấp, ô (2, 36)
+[[spawn]]
+id = 517
+mob = 259
+map = 18
+x = 64
+y = 1184
+respawn_secs = 15
+
+# Ma Binh Nhị Cấp, ô (4, 44)
+[[spawn]]
+id = 518
+mob = 260
+map = 18
+x = 128
+y = 1440
+respawn_secs = 15
+
+# Ma Binh Nhị Cấp, ô (25, 3)
+[[spawn]]
+id = 519
+mob = 260
+map = 18
+x = 800
+y = 128
+respawn_secs = 15
+
+# Ma Binh Nhị Cấp, ô (18, 5)
+[[spawn]]
+id = 520
+mob = 260
+map = 18
+x = 576
+y = 192
+respawn_secs = 15
+
+# Ma Binh Nhị Cấp, ô (23, 11)
+[[spawn]]
+id = 521
+mob = 260
+map = 18
+x = 736
+y = 384
+respawn_secs = 15
+
+# Ma Binh Nhị Cấp, ô (26, 15)
+[[spawn]]
+id = 522
+mob = 260
+map = 18
+x = 832
+y = 512
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (21, 24)
+[[spawn]]
+id = 523
+mob = 261
+map = 18
+x = 672
+y = 800
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (25, 24)
+[[spawn]]
+id = 524
+mob = 261
+map = 18
+x = 800
+y = 800
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (25, 31)
+[[spawn]]
+id = 525
+mob = 261
+map = 18
+x = 800
+y = 1024
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (28, 40)
+[[spawn]]
+id = 526
+mob = 261
+map = 18
+x = 896
+y = 1312
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (18, 44)
+[[spawn]]
+id = 527
+mob = 261
+map = 18
+x = 576
+y = 1440
+respawn_secs = 15
+
+# Ma Tướng Nhất Cấp, ô (26, 44)
+[[spawn]]
+id = 528
+mob = 261
+map = 18
+x = 832
+y = 1440
+respawn_secs = 15
+
+# Ma Binh Tam Cấp, ô (3, 15)
+[[spawn]]
+id = 529
+mob = 262
+map = 19
+x = 96
+y = 512
+respawn_secs = 15
+
+# Ma Binh Tam Cấp, ô (5, 22)
+[[spawn]]
+id = 530
+mob = 262
+map = 19
+x = 160
+y = 736
+respawn_secs = 15
+
+# Ma Binh Tam Cấp, ô (4, 27)
+[[spawn]]
+id = 531
+mob = 262
+map = 19
+x = 128
+y = 896
+respawn_secs = 15
+
+# Ma Binh Tam Cấp, ô (9, 31)
+[[spawn]]
+id = 532
+mob = 262
+map = 19
+x = 288
+y = 1024
+respawn_secs = 15
+
+# Ma Binh Tam Cấp, ô (2, 36)
+[[spawn]]
+id = 533
+mob = 262
+map = 19
+x = 64
+y = 1184
+respawn_secs = 15
+
+# Ma Binh Tứ Cấp, ô (4, 44)
+[[spawn]]
+id = 534
+mob = 263
+map = 19
+x = 128
+y = 1440
+respawn_secs = 15
+
+# Ma Binh Tứ Cấp, ô (25, 3)
+[[spawn]]
+id = 535
+mob = 263
+map = 19
+x = 800
+y = 128
+respawn_secs = 15
+
+# Ma Binh Tứ Cấp, ô (18, 5)
+[[spawn]]
+id = 536
+mob = 263
+map = 19
+x = 576
+y = 192
+respawn_secs = 15
+
+# Ma Binh Tứ Cấp, ô (23, 11)
+[[spawn]]
+id = 537
+mob = 263
+map = 19
+x = 736
+y = 384
+respawn_secs = 15
+
+# Ma Binh Tứ Cấp, ô (26, 15)
+[[spawn]]
+id = 538
+mob = 263
+map = 19
+x = 832
+y = 512
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (21, 24)
+[[spawn]]
+id = 539
+mob = 264
+map = 19
+x = 672
+y = 800
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (25, 24)
+[[spawn]]
+id = 540
+mob = 264
+map = 19
+x = 800
+y = 800
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (25, 31)
+[[spawn]]
+id = 541
+mob = 264
+map = 19
+x = 800
+y = 1024
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (28, 40)
+[[spawn]]
+id = 542
+mob = 264
+map = 19
+x = 896
+y = 1312
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (18, 44)
+[[spawn]]
+id = 543
+mob = 264
+map = 19
+x = 576
+y = 1440
+respawn_secs = 15
+
+# Ma Tướng Nhị Cấp, ô (26, 44)
+[[spawn]]
+id = 544
+mob = 264
+map = 19
+x = 832
+y = 1440
+respawn_secs = 15
+
+# Ác Ma Nhất Cấp, ô (3, 15)
+[[spawn]]
+id = 545
+mob = 265
+map = 20
+x = 96
+y = 512
+respawn_secs = 15
+
+# Ác Ma Nhất Cấp, ô (5, 22)
+[[spawn]]
+id = 546
+mob = 265
+map = 20
+x = 160
+y = 736
+respawn_secs = 15
+
+# Ác Ma Nhất Cấp, ô (4, 27)
+[[spawn]]
+id = 547
+mob = 265
+map = 20
+x = 128
+y = 896
+respawn_secs = 15
+
+# Ác Ma Nhất Cấp, ô (9, 31)
+[[spawn]]
+id = 548
+mob = 265
+map = 20
+x = 288
+y = 1024
+respawn_secs = 15
+
+# Ác Ma Nhất Cấp, ô (2, 36)
+[[spawn]]
+id = 549
+mob = 265
+map = 20
+x = 64
+y = 1184
+respawn_secs = 15
+
+# Ác Ma Nhị Cấp, ô (4, 44)
+[[spawn]]
+id = 550
+mob = 266
+map = 20
+x = 128
+y = 1440
+respawn_secs = 15
+
+# Ác Ma Nhị Cấp, ô (25, 3)
+[[spawn]]
+id = 551
+mob = 266
+map = 20
+x = 800
+y = 128
+respawn_secs = 15
+
+# Ác Ma Nhị Cấp, ô (18, 5)
+[[spawn]]
+id = 552
+mob = 266
+map = 20
+x = 576
+y = 192
+respawn_secs = 15
+
+# Ác Ma Nhị Cấp, ô (23, 11)
+[[spawn]]
+id = 553
+mob = 266
+map = 20
+x = 736
+y = 384
+respawn_secs = 15
+
+# Ác Ma Nhị Cấp, ô (26, 15)
+[[spawn]]
+id = 554
+mob = 266
+map = 20
+x = 832
+y = 512
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (21, 24)
+[[spawn]]
+id = 555
+mob = 267
+map = 20
+x = 672
+y = 800
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (25, 24)
+[[spawn]]
+id = 556
+mob = 267
+map = 20
+x = 800
+y = 800
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (25, 31)
+[[spawn]]
+id = 557
+mob = 267
+map = 20
+x = 800
+y = 1024
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (28, 40)
+[[spawn]]
+id = 558
+mob = 267
+map = 20
+x = 896
+y = 1312
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (18, 44)
+[[spawn]]
+id = 559
+mob = 267
+map = 20
+x = 576
+y = 1440
+respawn_secs = 15
+
+# Hỏa Hồng Trư, ô (26, 44)
+[[spawn]]
+id = 560
+mob = 267
+map = 20
+x = 832
+y = 1440
+respawn_secs = 15
+
+# Ác Ma Tam Cấp, ô (3, 15)
+[[spawn]]
+id = 561
+mob = 268
+map = 21
+x = 96
+y = 512
+respawn_secs = 15
+
+# Ác Ma Tam Cấp, ô (5, 22)
+[[spawn]]
+id = 562
+mob = 268
+map = 21
+x = 160
+y = 736
+respawn_secs = 15
+
+# Ác Ma Tam Cấp, ô (4, 27)
+[[spawn]]
+id = 563
+mob = 268
+map = 21
+x = 128
+y = 896
+respawn_secs = 15
+
+# Ác Ma Tam Cấp, ô (9, 31)
+[[spawn]]
+id = 564
+mob = 268
+map = 21
+x = 288
+y = 1024
+respawn_secs = 15
+
+# Ác Ma Tam Cấp, ô (2, 36)
+[[spawn]]
+id = 565
+mob = 268
+map = 21
+x = 64
+y = 1184
+respawn_secs = 15
+
+# Ác Ma Tứ Cấp, ô (4, 44)
+[[spawn]]
+id = 566
+mob = 269
+map = 21
+x = 128
+y = 1440
+respawn_secs = 15
+
+# Ác Ma Tứ Cấp, ô (25, 3)
+[[spawn]]
+id = 567
+mob = 269
+map = 21
+x = 800
+y = 128
+respawn_secs = 15
+
+# Ác Ma Tứ Cấp, ô (18, 5)
+[[spawn]]
+id = 568
+mob = 269
+map = 21
+x = 576
+y = 192
+respawn_secs = 15
+
+# Ác Ma Tứ Cấp, ô (23, 11)
+[[spawn]]
+id = 569
+mob = 269
+map = 21
+x = 736
+y = 384
+respawn_secs = 15
+
+# Ác Ma Tứ Cấp, ô (26, 15)
+[[spawn]]
+id = 570
+mob = 269
+map = 21
+x = 832
+y = 512
+respawn_secs = 15
+
+# Đại Địa Cự Hùng, ô (21, 24)
+[[spawn]]
+id = 571
+mob = 272
+map = 21
+x = 672
+y = 800
+respawn_secs = 15
+
+# Đại Địa Cự Hùng, ô (25, 24)
+[[spawn]]
+id = 572
+mob = 272
+map = 21
+x = 800
+y = 800
+respawn_secs = 15
+
+# Đại Địa Cự Hùng, ô (25, 31)
+[[spawn]]
+id = 573
+mob = 272
+map = 21
+x = 800
+y = 1024
+respawn_secs = 15
+
+# Đại Địa Cự Hùng, ô (28, 40)
+[[spawn]]
+id = 574
+mob = 272
+map = 21
+x = 896
+y = 1312
+respawn_secs = 15
+
+# Đại Địa Cự Hùng, ô (18, 44)
+[[spawn]]
+id = 575
+mob = 272
+map = 21
+x = 576
+y = 1440
+respawn_secs = 15
+
+# Ngưu Ma Thống Lĩnh, ô (26, 44)
+[[spawn]]
+id = 576
+mob = 274
+map = 21
+x = 832
+y = 1440
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (5, 12)
+[[spawn]]
+id = 577
+mob = 256
+map = 3
+x = 160
+y = 416
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (5, 6)
+[[spawn]]
+id = 578
+mob = 256
+map = 3
+x = 160
+y = 224
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (13, 4)
+[[spawn]]
+id = 579
+mob = 256
+map = 3
+x = 416
+y = 160
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (14, 20)
+[[spawn]]
+id = 580
+mob = 256
+map = 3
+x = 448
+y = 672
+respawn_secs = 15
+
+# Tiểu Mã Diện, ô (22, 14)
+[[spawn]]
+id = 581
+mob = 256
+map = 3
+x = 704
+y = 480
+respawn_secs = 15
+
+# Heo Tinh, ô (22, 6)
+[[spawn]]
+id = 582
+mob = 83
+map = 3
+x = 704
+y = 224
+respawn_secs = 15
+
+# Heo Tinh, ô (23, 18)
+[[spawn]]
+id = 583
+mob = 83
+map = 3
+x = 736
+y = 608
+respawn_secs = 15
+
+# Heo Tinh, ô (29, 12)
+[[spawn]]
+id = 584
+mob = 83
+map = 3
+x = 928
+y = 416
+respawn_secs = 15
+
+# Heo Tinh, ô (30, 20)
+[[spawn]]
+id = 585
+mob = 83
+map = 3
+x = 960
+y = 672
+respawn_secs = 15
+
+# Heo Tinh, ô (30, 4)
+[[spawn]]
+id = 586
+mob = 83
+map = 3
+x = 960
+y = 160
+respawn_secs = 15
+
+# Heo Tinh, ô (35, 20)
+[[spawn]]
+id = 587
+mob = 83
+map = 3
+x = 1120
+y = 672
+respawn_secs = 15
+
+# Thỏ Tím, ô (40, 6)
+[[spawn]]
+id = 588
+mob = 277
+map = 3
+x = 1280
+y = 224
+respawn_secs = 15
+
+# Thỏ Tím, ô (41, 18)
+[[spawn]]
+id = 589
+mob = 277
+map = 3
+x = 1312
+y = 608
+respawn_secs = 15
+
+# Thỏ Tím, ô (46, 20)
+[[spawn]]
+id = 590
+mob = 277
+map = 3
+x = 1472
+y = 672
+respawn_secs = 15
+
+# Thỏ Tím, ô (46, 4)
+[[spawn]]
+id = 591
+mob = 277
+map = 3
+x = 1472
+y = 160
+respawn_secs = 15
+
+# Thỏ Tím, ô (47, 9)
+[[spawn]]
+id = 592
+mob = 277
+map = 3
+x = 1504
+y = 320
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (48, 16)
+[[spawn]]
+id = 593
+mob = 278
+map = 3
+x = 1536
+y = 544
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (57, 19)
+[[spawn]]
+id = 594
+mob = 278
+map = 3
+x = 1824
+y = 640
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (58, 15)
+[[spawn]]
+id = 595
+mob = 278
+map = 3
+x = 1856
+y = 512
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (65, 16)
+[[spawn]]
+id = 596
+mob = 278
+map = 3
+x = 2080
+y = 544
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (66, 20)
+[[spawn]]
+id = 597
+mob = 278
+map = 3
+x = 2112
+y = 672
+respawn_secs = 15
+
+# Tê Giác Tinh, ô (72, 20)
+[[spawn]]
+id = 598
+mob = 278
+map = 3
+x = 2304
+y = 672
+respawn_secs = 15
+
+# Thủy Linh, ô (77, 18)
+[[spawn]]
+id = 599
+mob = 279
+map = 3
+x = 2464
+y = 608
+respawn_secs = 15
+
+# Thủy Linh, ô (84, 16)
+[[spawn]]
+id = 600
+mob = 279
+map = 3
+x = 2688
+y = 544
+respawn_secs = 15
+
+# Thủy Linh, ô (85, 20)
+[[spawn]]
+id = 601
+mob = 279
+map = 3
+x = 2720
+y = 672
+respawn_secs = 15
+
+# Thủy Linh, ô (87, 10)
+[[spawn]]
+id = 602
+mob = 279
+map = 3
+x = 2784
+y = 352
+respawn_secs = 15
+
+# Thủy Linh, ô (87, 3)
+[[spawn]]
+id = 603
+mob = 279
+map = 3
+x = 2784
+y = 128
+respawn_secs = 15
+
+# Tê Giác Yêu Vương, ô (92, 15)
+[[spawn]]
+id = 604
+mob = 280
+map = 3
+x = 2944
+y = 512
+respawn_secs = 15
+
+# Tê Giác Yêu Vương, ô (93, 18)
+[[spawn]]
+id = 605
+mob = 280
+map = 3
+x = 2976
+y = 608
+respawn_secs = 15
+
+# Tê Giác Yêu Vương, ô (94, 2)
+[[spawn]]
+id = 606
+mob = 280
+map = 3
+x = 3008
+y = 96
+respawn_secs = 15
+
+# Tê Giác Yêu Vương, ô (104, 20)
+[[spawn]]
+id = 607
+mob = 280
+map = 3
+x = 3328
+y = 672
+respawn_secs = 15
+
+# Tê Giác Yêu Vương, ô (106, 12)
+[[spawn]]
+id = 608
+mob = 280
+map = 3
+x = 3392
+y = 416
+respawn_secs = 15
+
+# Hỏa Linh Chiến Binh, ô (111, 18)
+[[spawn]]
+id = 609
+mob = 281
+map = 3
+x = 3552
+y = 608
+respawn_secs = 15
+
+# Hỏa Linh Chiến Binh, ô (116, 20)
+[[spawn]]
+id = 610
+mob = 281
+map = 3
+x = 3712
+y = 672
+respawn_secs = 15
+
+# Hỏa Linh Chiến Binh, ô (118, 16)
+[[spawn]]
+id = 611
+mob = 281
+map = 3
+x = 3776
+y = 544
+respawn_secs = 15
+
+# Hỏa Linh Chiến Binh, ô (122, 20)
+[[spawn]]
+id = 612
+mob = 281
+map = 3
+x = 3904
+y = 672
+respawn_secs = 15
+
+# Hỏa Linh Chiến Binh, ô (127, 15)
+[[spawn]]
+id = 613
+mob = 281
+map = 3
+x = 4064
+y = 512
+respawn_secs = 15
+
+# Độc Xà, ô (129, 19)
+[[spawn]]
+id = 614
+mob = 282
+map = 3
+x = 4128
+y = 640
+respawn_secs = 15
+
+# Độc Xà, ô (132, 4)
+[[spawn]]
+id = 615
+mob = 282
+map = 3
+x = 4224
+y = 160
+respawn_secs = 15
+
+# Độc Xà, ô (133, 13)
+[[spawn]]
+id = 616
+mob = 282
+map = 3
+x = 4256
+y = 448
+respawn_secs = 15
+
+# Độc Xà, ô (138, 20)
+[[spawn]]
+id = 617
+mob = 282
+map = 3
+x = 4416
+y = 672
+respawn_secs = 15
+
+# Độc Xà, ô (144, 20)
+[[spawn]]
+id = 618
+mob = 282
+map = 3
+x = 4608
+y = 672
+respawn_secs = 15
+
+# Độc Xà, ô (147, 13)
+[[spawn]]
+id = 619
+mob = 282
+map = 3
+x = 4704
+y = 448
+respawn_secs = 15
+
+# boss, ô (137, 13) của s2c/1177
+[[spawn]]
+id = 620
+mob = 276
+map = 3
+x = 4384
+y = 448
+respawn_secs = 60
+
+# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng
+# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
+# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
+# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].
+# Mỗi lần ra, con mới đứng ở một chỗ bốc trong spots: các ô s2c/1177 đã thấy (data/maps.json bosses[].cells), x = cột·32,
+# y = (hàng + 1)·32 như quái [Đo: docs/app/mob-paths.md#boss]. Tắt một con: enabled = false. Đổi khu: zones = [...];
+# số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).
+[[map_boss]]
+spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
+spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640]]
+
+[[map_boss]]
+spawn = 66    # Hào Trưởng phía Nam, Trại Vân Sơn
+spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 480], [992, 992], [800, 928], [1280, 224], [960, 128], [480, 352], [2464, 224], [1280, 672], [1792, 416], [1856, 416], [1696, 256]]
+
+[[map_boss]]
+spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
+spots = [[1952, 416], [1216, 224], [1888, 256], [1632, 480], [1024, 800], [2208, 960], [1856, 416], [832, 928], [704, 192], [384, 128], [416, 704], [992, 128], [1920, 416], [2112, 192]]
+
+[[map_boss]]
+spawn = 99    # Tướng Xích Vũ, Hồng Giang
+spots = [[3520, 672], [2656, 672], [1920, 672], [1216, 224], [3104, 672], [3008, 416], [480, 416], [960, 544], [3136, 384]]
+
+[[map_boss]]
+spawn = 130    # Tướng Thiết Hổ, Cửu Phong
+spots = [[4192, 608], [992, 640], [608, 608], [736, 384], [3136, 416], [1280, 416], [4160, 608], [4480, 160]]
+
+[[map_boss]]
+spawn = 157    # Tướng Hùng Liệt, Lạc Cốc
+spots = [[256, 672], [1312, 128], [3648, 224], [4224, 608], [4704, 672], [3264, 320], [2432, 192], [3552, 448]]
+
+[[map_boss]]
+spawn = 193    # Tướng Thiết Kích, Bạch Nham
+spots = [[4224, 480], [2432, 832], [1664, 544], [1312, 256], [2912, 224], [2816, 832], [2560, 480]]
+
+[[map_boss]]
+spawn = 230    # Tướng Trấn Vũ, Phong Nguyên
+spots = [[1664, 224], [3552, 832], [3392, 384], [3616, 768], [1472, 768]]
+
+[[map_boss]]
+spawn = 266    # Tướng Vũ Kình, Tiên Cốc
+spots = [[4800, 640], [3360, 640], [1600, 512], [3712, 128], [672, 576], [4448, 384], [928, 512]]
+
+[[map_boss]]
+spawn = 334    # Tướng Nham Hổ, Tam Khê
+spots = [[512, 480], [1472, 480], [1344, 960], [1600, 992]]
+
+[[map_boss]]
+spawn = 374    # Đàm Xuyên, Huyền Hồ
+spots = [[4448, 128], [672, 576], [2112, 512], [3840, 192]]
+
+[[map_boss]]
+spawn = 411    # Lôi Tướng, Tân Trạch
+spots = [[512, 544]]
+
+[[map_boss]]
+spawn = 453    # Thạch Khôi, Nguyệt Đàm
+spots = [[1920, 320], [1280, 320], [1536, 672], [1792, 736]]
+
+[[map_boss]]
+spawn = 512    # Nguyễn Bá Dực, Lam Lĩnh
+spots = [[96, 576], [352, 800]]
+
+[[map_boss]]
+spawn = 620    # Vệ Xích, Cổ Phong
+spots = [[4384, 448]]
+
+# Nhiệm vụ chính 2–50 của game gốc (data/quests.json). Nhiệm vụ sau mở khi xong nhiệm vụ trước.
 [[quest]]
 id = 2
 name = "Trở Về Thanh Khê"
@@ -6789,7 +9331,7 @@ steps = [
   { kind = "talk", npc = 161, text = "Nói chuyện với Pháp sư", say = "Cậu có trang bị tốt đó.\nNếu cần nâng cấp chúng, hãy tới chỗ ta." },
   { kind = "talk", npc = 102, text = "Báo cáo với Hương Lão Trần Bá" },
 ]
-reward = { exp = 88, xu = 630, one_of = [[273, 1], [255, 1], [252, 1], [246, 1], [261, 1], [249, 1], [264, 1]] }
+reward = { exp = 88, xu = 630, one_of = [[273, 1], [255, 1], [252, 1], [249, 1], [246, 1], [261, 1], [264, 1]] }
 
 [[quest]]
 id = 3
@@ -6831,7 +9373,7 @@ steps = [
   { kind = "level", level = 6, text = "Đạt cấp độ 6" },
   { kind = "talk", npc = 111, text = "Nói chuyện với Vệ Binh Lê Dũng", say = "Một nhóm lưu manh từ nơi khác kéo tới.\nChúng đánh đập dân lành và chiếm đoạt tài sản.\nChúng ta cần xử lý ngay." },
   { kind = "kill", mob = 2, count = 10, text = "Đánh bại Kẻ Gây Rối", say = "Quay về gặp Vệ Binh Lê Dũng" },
-  { kind = "talk", npc = 111, text = "Báo cáo với Vệ Binh Lê Dũng" },
+  { kind = "talk", npc = 111, text = "Báo cáo với Vệ Binh Lê Dũng", say = "Ngươi chiến đấu rất tốt.\nThành Chủ Nguyễn Khang đang muốn gặp ngươi." },
 ]
 reward = { exp = 314, xu = 770 }
 
@@ -6845,7 +9387,7 @@ steps = [
   { kind = "level", level = 8, text = "Đạt cấp độ 8" },
   { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham." },
   { kind = "kill", mob = 3, count = 10, text = "Đánh bại Sơn Tặc", say = "Quay về gặp Thành Chủ Nguyễn Khang" },
-  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang" },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Ta đã nghe về những việc ngươi làm cho Thanh Khê.\nNhưng những Kẻ Gây Rối kia chỉ là tay sai.\nPhía sau chúng là một nhóm Sơn Tặc đang hoạt động ở núi Hắc Nham." },
 ]
 reward = { exp = 419, xu = 820 }
 
@@ -6860,7 +9402,7 @@ steps = [
   { kind = "talk", npc = 129, text = "Bàn bạc với Thành Chủ Nguyễn Khang", say = "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc." },
   { kind = "kill", mob = 86, count = 4, text = "Đánh bại Chỉ Huy Sơn Tặc", say = "Thế lực sơn tặc đã suy yếu, tiến lên tiêu diệt thủ lĩnh sơn tặc" },
   { kind = "damage", mob = 85, amount = 500, text = "Gây 500 sát thương lên Thủ Lĩnh Sơn Tặc", say = "Các ngươi nghĩ giết ta là kết thúc sao?\nNgoài kia còn nhiều thế lực lớn hơn rất nhiều" },
-  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang" },
+  { kind = "talk", npc = 129, text = "Báo cáo với Thành Chủ Nguyễn Khang", say = "Đây sẽ là trận chiến quyết định.\nHãy phá tan bộ chỉ huy của bọn Sơn Tặc." },
 ]
 reward = { exp = 1190, xu = 2130 }
 
@@ -6875,7 +9417,7 @@ steps = [
   { kind = "talk", npc = 129, text = "Nói chuyện với Thành Chủ Nguyễn Khang", say = "Ngươi đã làm rất tốt tại Thanh Khê.\nNhưng nơi đây quá nhỏ để tài năng của ngươi được phát huy hết.\nTa có một bức thư gửi tới Trại Vân Sơn.\nHãy mang nó tới gặp T" },
   { kind = "talk", npc = 127, text = "Gặp Trại Chủ Phạm Hùng", say = "Ồ?\nNgươi chính là người được Nguyễn Khang tiến cử sao?\nTa đã nghe nói về việc ngươi tiêu diệt Sơn Tặc Hắc Nham." },
   { kind = "kill", mob = 4, count = 1, text = "Tiêu diệt 1 Sói Xám" },
-  { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng" },
+  { kind = "talk", npc = 127, text = "Báo cáo với Trại Chủ Phạm Hùng", say = "Nếu muốn ở lại Vân Sơn, ngươi phải chứng minh thực lực.\nỞ đây không có chỗ cho kẻ yếu đuối." },
 ]
 reward = { exp = 808, xu = 880 }
 
@@ -6890,7 +9432,7 @@ steps = [
   { kind = "talk", npc = 141, text = "Nói chuyện với Võ Quan Đinh Mộc", say = "Ngươi là người mới được tiến cử tới đây?\nTốt.\nTa sẽ cho ngươi một bài kiểm tra đơn giản." },
   { kind = "kill", mob = 4, count = 15, text = "Tiêu diệt Sói Xám", say = "Đàn Cóc Xanh phía bắc doanh trại đang trở nên hung dữ bất thường.\nHãy tiêu diệt chúng." },
   { kind = "kill", mob = 5, count = 15, text = "Tiêu diệt Cóc Xanh" },
-  { kind = "talk", npc = 141, text = "Báo cáo với Võ Quan Đinh Mộc" },
+  { kind = "talk", npc = 141, text = "Báo cáo với Võ Quan Đinh Mộc", say = "Ngươi là người mới được tiến cử tới đây?\nTốt.\nTa sẽ cho ngươi một bài kiểm tra đơn giản." },
 ]
 reward = { exp = 797, xu = 910 }
 
@@ -7037,7 +9579,7 @@ name = "Dẹp Loạn Cửu Phong I"
 giver = 162
 requires = { quest = 19 }
 steps = [
-  { kind = "level", level = 36, text = "Đạt cấp độ 36" },  # cấp suy luận
+  { kind = "level", level = 35, text = "Đạt cấp độ 35" },  # cấp suy luận
   { kind = "kill", mob = 12, count = 10, text = "Tiêu diệt Huyết Lang" },
   { kind = "kill", mob = 205, count = 10, text = "Tiêu diệt Thỏ Hồng" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7060,10 +9602,11 @@ reward = { exp = 1860, xu = 1640 }
 [[quest]]
 id = 22
 name = "Dẹp Loạn Cửu Phong III"
+description = "Thời cơ quyết định đã tới. Hãy cùng quân Long Uyên chấm dứt cuộc tranh giành quyền lực tại Cửu Phong."
 giver = 162
 requires = { quest = 21 }
 steps = [
-  { kind = "level", level = 40, text = "Đạt cấp độ 40" },  # cấp suy luận
+  { kind = "level", level = 40, text = "Đạt cấp độ 40" },
   { kind = "duel", npc = 145, mob = 206, text = "Đánh bại Tướng phe Thiết Hổ" },
   { kind = "damage", mob = 207, amount = 1000, text = "Gây 1.000 sát thương lên Tướng Thiết Hổ" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7189,7 +9732,7 @@ name = "Chặn Đánh Thôn Mai"
 giver = 162
 requires = { quest = 30 }
 steps = [
-  { kind = "level", level = 67, text = "Đạt cấp độ 67" },  # cấp suy luận
+  { kind = "level", level = 66, text = "Đạt cấp độ 66" },  # cấp suy luận
   { kind = "kill", mob = 223, count = 10, text = "Tiêu diệt Mãnh Hổ" },
   { kind = "kill", mob = 225, count = 1, text = "Đánh bại Tướng Trấn Vũ" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7202,7 +9745,7 @@ name = "Tro Tàn Loạn Thế"
 giver = 162
 requires = { quest = 31 }
 steps = [
-  { kind = "level", level = 69, text = "Đạt cấp độ 69" },  # cấp suy luận
+  { kind = "level", level = 68, text = "Đạt cấp độ 68" },  # cấp suy luận
   { kind = "kill", mob = 227, count = 10, text = "Tiêu diệt Lam Linh" },
   { kind = "kill", mob = 228, count = 10, text = "Tiêu diệt Quái Điểu" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7215,7 +9758,7 @@ name = "Tiến quân Tiên Cốc"
 giver = 162
 requires = { quest = 32 }
 steps = [
-  { kind = "level", level = 71, text = "Đạt cấp độ 71" },  # cấp suy luận
+  { kind = "level", level = 70, text = "Đạt cấp độ 70" },  # cấp suy luận
   { kind = "reach", map = 11, text = "Đến vùng đất Tiên Cốc", say = "Bạn đã tới Tiên Cốc" },
   { kind = "kill", mob = 228, count = 10, text = "Tiêu diệt Quái Điểu" },
   { kind = "duel", npc = 117, mob = 221, text = "Đánh bại Lính Tiên Cốc" },
@@ -7229,7 +9772,7 @@ name = "Vành Đai Thành Ngoại"
 giver = 162
 requires = { quest = 33 }
 steps = [
-  { kind = "level", level = 74, text = "Đạt cấp độ 74" },  # cấp suy luận
+  { kind = "level", level = 72, text = "Đạt cấp độ 72" },  # cấp suy luận
   { kind = "kill", mob = 230, count = 10, text = "Tiêu diệt Yêu Cáo Chiến Binh" },
   { kind = "kill", mob = 231, count = 10, text = "Tiêu diệt Báo Hồng" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7239,10 +9782,11 @@ reward = { exp = 4200, xu = 2620 }
 [[quest]]
 id = 35
 name = "Phá Cổng Thành Đông"
+description = "Cánh cổng phía Đông là tuyến phòng thủ trọng yếu của Tiên Cốc. Nếu phá được nơi đây, đại quân sẽ tiến thẳng vào trung tâm chiến trường."
 giver = 162
 requires = { quest = 34 }
 steps = [
-  { kind = "level", level = 76, text = "Đạt cấp độ 76" },  # cấp suy luận
+  { kind = "level", level = 74, text = "Đạt cấp độ 74" },
   { kind = "kill", mob = 232, count = 10, text = "Tiêu diệt Hỏa Điểu" },
   { kind = "kill", mob = 233, count = 10, text = "Tiêu diệt Mộc Linh" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7255,7 +9799,7 @@ name = "Chặt Đứt Cánh Tay Phải"
 giver = 162
 requires = { quest = 35 }
 steps = [
-  { kind = "level", level = 78, text = "Đạt cấp độ 78" },  # cấp suy luận
+  { kind = "level", level = 76, text = "Đạt cấp độ 76" },
   { kind = "kill", mob = 236, count = 10, text = "Tiêu diệt Thanh Xà" },
   { kind = "duel", npc = 148, mob = 226, text = "Đánh bại Phó Tướng Trịnh Mộc" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7268,7 +9812,7 @@ name = "Trận Chiến Hương Khê"
 giver = 162
 requires = { quest = 36 }
 steps = [
-  { kind = "level", level = 81, text = "Đạt cấp độ 81" },  # cấp suy luận
+  { kind = "level", level = 80, text = "Đạt cấp độ 80" },  # cấp suy luận
   { kind = "kill", mob = 236, count = 15, text = "Tiêu diệt Thanh Xà" },
   { kind = "duel", npc = 149, mob = 229, text = "Đánh bại Tướng hộ vệ" },
   { kind = "kill", mob = 234, count = 1, text = "Đánh bại Tướng Vũ Kình" },
@@ -7333,6 +9877,7 @@ reward = { exp = 14900, xu = 7730 }
 [[quest]]
 id = 42
 name = "Hành Quân Đầm Lầy"
+description = "Sau chiến thắng tại Tam Khê, đại quân tiến về Huyền Hồ. Đây là vùng đất đầm lầy rộng lớn do Đàm Xuyên kiểm soát. Cuộc chiến mới lại bắt đầu."
 giver = 162
 requires = { quest = 41 }
 steps = [
@@ -7364,7 +9909,7 @@ name = "Truy Kích Bên Bờ Đại Hà"
 giver = 162
 requires = { quest = 43 }
 steps = [
-  { kind = "level", level = 98, text = "Đạt cấp độ 98" },  # cấp suy luận
+  { kind = "level", level = 97, text = "Đạt cấp độ 97" },  # cấp suy luận
   { kind = "kill", mob = 251, count = 10, text = "Tiêu diệt Thủy Xà" },
   { kind = "duel", npc = 152, mob = 245, text = "Đánh bại Hà Văn Dực" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
@@ -7377,7 +9922,7 @@ name = "Hạ Thành Vọng Nguyệt"
 giver = 162
 requires = { quest = 44 }
 steps = [
-  { kind = "level", level = 100, text = "Đạt cấp độ 100" },  # cấp suy luận
+  { kind = "level", level = 99, text = "Đạt cấp độ 99" },  # cấp suy luận
   { kind = "duel", npc = 153, mob = 246, text = "Đánh bại Lính thành Vọng Nguyệt" },
   { kind = "kill", mob = 252, count = 10, text = "Tiêu diệt Hồng Xà" },
   { kind = "duel", npc = 154, mob = 249, text = "Đánh bại Tướng Hoàng Nghị" },
@@ -7385,6 +9930,74 @@ steps = [
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
 ]
 reward = { exp = 17800, xu = 8430 }
+
+[[quest]]
+id = 46
+name = "Đường Vào Nguyệt Đàm"
+giver = 162
+requires = { quest = 45 }
+steps = [
+  { kind = "reach", map = 7, text = "Đến vùng đất Nguyệt Đàm", say = "Bạn đã tới Nguyệt Đàm" },
+  { kind = "kill", mob = 220, count = 20, text = "Tiêu diệt Dơi Tím" },
+  { kind = "kill", mob = 228, count = 15, text = "Tiêu diệt Quái Điểu" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 7050, xu = 3430 }
+
+[[quest]]
+id = 47
+name = "Trạm Canh Trên Núi"
+giver = 162
+requires = { quest = 46 }
+steps = [
+  { kind = "level", level = 103, text = "Đạt cấp độ 103" },
+  { kind = "kill", mob = 244, count = 15, text = "Tiêu diệt Độc Hoa" },
+  { kind = "kill", mob = 247, count = 15, text = "Tiêu diệt Hổ Nanh Kiếm" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 7370, xu = 3480 }
+
+[[quest]]
+id = 48
+name = "Cắt Đứt Tiếp Tế"
+giver = 162
+requires = { quest = 47 }
+steps = [
+  { kind = "level", level = 105, text = "Đạt cấp độ 105" },
+  { kind = "kill", mob = 248, count = 15, text = "Tiêu diệt Huyết Độc Hoa" },
+  { kind = "kill", mob = 251, count = 15, text = "Tiêu diệt Thủy Xà" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 7310, xu = 3540 }
+
+[[quest]]
+id = 49
+name = "Pháo Đài Đá Trắng"
+description = "Tuyến phòng thủ cuối cùng trước đại điện Nguyệt Đàm đã lộ diện. Hãy đánh bại các tướng lĩnh còn lại và mở đường đến Thạch Khôi."
+giver = 162
+requires = { quest = 48 }
+steps = [
+  { kind = "level", level = 107, text = "Đạt cấp độ 107" },
+  { kind = "kill", mob = 252, count = 10, text = "Tiêu diệt Hồng Xà" },
+  { kind = "duel", npc = 138, mob = 114, text = "Đánh bại Lính Nguyệt Đàm" },
+  { kind = "duel", npc = 155, mob = 115, text = "Đánh bại Phó tướng Trác Nham" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 8030, xu = 3600 }
+
+[[quest]]
+id = 50
+name = "Chúa Tể Nguyệt Đàm"
+giver = 162
+requires = { quest = 49 }
+steps = [
+  { kind = "level", level = 110, text = "Đạt cấp độ 110" },  # cấp suy luận
+  { kind = "kill", mob = 253, count = 10, text = "Tiêu diệt Mầm Yêu" },
+  { kind = "duel", npc = 156, mob = 275, text = "Đánh bại Tướng Quân Nguyệt Đàm" },
+  { kind = "kill", mob = 254, count = 1, text = "Đánh bại Thạch Khôi" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
+]
+reward = { exp = 19900, xu = 9130 }
 
 # ---- Thế giới thật: hết ----
 
@@ -9630,46 +12243,3 @@ add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]
 
 # ---- Chỉ số riêng từng món: hết ----
 
-# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng một
-# thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
-# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
-# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].
-# Tắt một con: enabled = false. Đổi khu: zones = [...]; số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs.
-[[map_boss]]
-spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
-
-[[map_boss]]
-spawn = 67    # Hào Trưởng phía Bắc
-
-[[map_boss]]
-spawn = 66    # Hào Trưởng phía Nam
-
-[[map_boss]]
-spawn = 99    # Tướng Xích Vũ
-
-[[map_boss]]
-spawn = 130   # Tướng Thiết Hổ
-
-[[map_boss]]
-spawn = 157   # Tướng Hùng Liệt
-
-[[map_boss]]
-spawn = 193   # Tướng Thiết Kích
-
-[[map_boss]]
-spawn = 230   # Tướng Trấn Vũ
-
-[[map_boss]]
-spawn = 266   # Tướng Vũ Kình
-
-[[map_boss]]
-spawn = 334   # Tướng Nham Hổ
-
-[[map_boss]]
-spawn = 374   # Đàm Xuyên
-
-[[map_boss]]
-spawn = 453   # Thạch Khôi
-
-[[map_boss]]
-spawn = 411   # Lôi Tướng

@@ -8,14 +8,18 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 
 ## Dữ liệu
 
-Bộ hiện có là **nhiệm vụ chính 2–45 của game gốc** (Trở Về Thanh Khê … Hạ Thành Vọng Nguyệt), dựng lại từ dữ liệu đã
+Bộ hiện có là **nhiệm vụ chính 2–50 của game gốc** (Trở Về Thanh Khê … Chúa Tể Nguyệt Đàm), dựng lại từ dữ liệu đã
 ghi:
 
 - `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
   tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
   `data/quests.json`: 45 nhiệm vụ, 204 bước, 25 bước chưa biết (phần lớn là bước 1 "Đạt cấp độ N" mà server gốc bỏ qua
   vì bot đã đủ cấp).
-- `tools/world-from-data.py` nạp nhiệm vụ 2–45 (46 còn thiếu bước). Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
+- 02/12: thêm `cllt.db` của app desktop (nhật ký tới nhiệm vụ 52) và trace của bot TS (`s2c/39` 0.0.7, lời NPC `s2c/34`,
+  thưởng `s2c/35`); `data/quests.json` có 2–52, 55, 59, 60; danh sách đọc được: `docs/app/quest-list.md`.
+- `tools/world-from-data.py` nạp nhiệm vụ 2–50 (51, 52 còn thiếu bước; 53, 54, 56–58 chưa thấy nên 59 trở đi chưa nạp:
+  chuỗi phải liền). NPC tỷ thí chưa đánh (Lính Nguyệt Đàm, Phó tướng Trác Nham, Tướng Quân Nguyệt Đàm) có cấp, hệ đoán
+  trong `GUESS`. Mã quái đã có trong `world.toml` được giữ khi nhiệm vụ mới cho mã thật của game. Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
   lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy) [Suy luận]; kiểm lại được với nhiệm vụ
   15: ra cấp 24 đúng như tài liệu.
 - Lời NPC sau mỗi bước (`say`) là lời game gốc (`s2c/34`) [Đo]: lời của NPC trong bước (nói chuyện, đưa đồ, tỷ thí),
