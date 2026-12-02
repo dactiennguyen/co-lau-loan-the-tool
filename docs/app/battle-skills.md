@@ -556,7 +556,7 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
   - Lớp chạm toàn màn phía sau; chạm ngoài khung thì đóng (`sqw`, 0x287aac0).
   - Khung `draw-bg-dlg-white` với góc `com.g.e.sqas(frame_corner…, 36)`. Tiêu đề `sqiu(draw-title-bg, 240, 24)` chữ "Kỹ năng",
     font chelthmbd18 viền đen 0,5.
-    Khung 340 × 268 (ô + 46), tấm tiêu đề từ −14 tới 26, ô cuộn từ 26, khung cao hơn tâm màn 3: bảng vị trí ở
+    Khung 340 × 286 (ô + 64), tấm tiêu đề từ −5 tới 35, ô cuộn từ 44, khung cao hơn tâm màn 3: bảng vị trí ở
     [battle-ui](battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ).
   - Lưới `com.g.t.sqex` trong `ScrollPane("scroll-pane-none")`, ô 300 × 222, chỉ cuộn dọc.
   - Nút đóng `btn-close` 36 × 36 ở góc trên phải trong khung (`sqv.g()`, 0x2891cb8).

@@ -202,6 +202,18 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 
 Nhiệm vụ (`sqir`) và Bạn bè (`sqbe`) tự dựng `Dialog`, nhưng dùng cùng các chuỗi skin [Đo-bin bảng chuỗi].
 
+**Mọi chỗ dùng `draw-title-bg`** (`sqiu(…, 240, 24)`: luôn vẽ cao `minHeight` 40 (0x2d2a5f8), rộng max(chữ, 240); kiểm 02/12) [Đo-bin Java, bin-native]:
+
+| Lớp game | Cửa sổ | Hàng tiêu đề | Tấm (so với đỉnh khung) | Remake |
+|---|---|---|---|---|
+| `sqba` (Tự động, Sổ danh hiệu, Sứ quân…) | khung chung | `growX().padTop(−44 − 14)` | −5, hàng cao 0 ([cách tính](battle-ui.md#hàng-có-padtop-âm)) | `HudWindows.Dialog` (−5, 240 × 40) khớp; Frida treewalk cũng đo −5 |
+| `sqdi` (Chợ trời) | bảng mua bán | `growX().padTop(−top − 14)` (0x2aac12c) | −5 | `MarketWindow` (−5) khớp |
+| `sqcx` (Hòm thư) | thư | `growX().height(36).padTop(−top − 14)` | −3 cho ô 36, tấm 40 giữa ô: −5 | `MailWindow` qua `Dialog` (−5) khớp |
+| `sqm`, `sqv` (Túi đồ, Kỹ năng trong trận) | hộp trận | `growX().padTop(−top − 14)` | −5 | `BattleDialogLayout.Box` |
+| `sqeu` (Cài đặt trận) | bảng | `center().padTop(−top − 10)` | −3 | `BattleDialogLayout.SettingsPlateTop` |
+| `sqbw` (Cẩm nang), `sqr` (Bảo Điển), `sqfn` (Đặc quyền) | toàn màn | `growX().height(44).padTop(−4)` | (414, 0) | Cẩm nang, Bảo Điển: sửa 02/12; Đặc quyền: remake chưa có cửa sổ |
+| `sqa` (Cộng điểm tiềm năng), `sqcl` (Chi tiết vật phẩm) | khung `draw-bg-5` | `table2` chứa `sqiu` **không được add** vào bảng nào (jadx; `sqcl.a6` 0x2a34f80 chỉ đổi chữ) | không vẽ | `DetailShell` không vẽ tấm: khớp |
+
 Remake: `HudWindows.Win(tên, tiêu đề, trái, trên, rộng, cao)` đặt khung đúng hộp ngoài đo trên ảnh. Trên ảnh [Đo-ảnh p18, p10]:
 - **Thanh xanh:** cao 35,6 tính từ mép ngoài.
 - **Tấm tiêu đề:** thấy rộng 231 (vẽ 235 × 35), lồi 4 trên mép.
@@ -836,12 +848,12 @@ Remake chỉ dựng UI: Mua, lật trang, Làm mới, Rút về đều báo "Ch�
 
 ### Cẩm nang
 
-`com.g.e.sqbw` (lớp 1048), danh sách `com.g.i.sqh`, nội dung `com.g.i.sqd`, dữ liệu `offline/cam-nang.json` (`com.g.i.sqa.f4317a`; bản CDN chép vào `Resources/CamNang.json`, 6 tab, 30 mục) [Đo-bin]. Bố cục Java: toàn màn, danh sách rộng min(330, 0,42 × (W − 24)), nội dung rộng W − 24 − 330 − 8, cách nhau 8. Ảnh p20 khớp: panel trái 12…342, panel phải 351…1056, cả hai từ y 86 tới y 485 [Đo-bin + Đo ảnh].
+`com.g.e.sqbw` (lớp 1048), danh sách `com.g.i.sqh`, nội dung `com.g.i.sqd`, dữ liệu `offline/cam-nang.json` (`com.g.i.sqa.f4317a`; bản CDN chép vào `Resources/CamNang.json`, 6 tab, 30 mục) [Đo-bin]. Bố cục Java: toàn màn, danh sách rộng min(330, 0,42 × (W − 24)), nội dung rộng W − 24 − 330 − 8, cách nhau 8. Ảnh p20 khớp: panel trái 12…342, panel phải 351…1056, cả hai từ y 86 tới y 485 [Đo-bin + Đo ảnh]. Theo Java, hai cột bắt đầu ở 86 = 2 + 40 (hàng tiêu đề) + 32 (hàng tab) + 12 (pad), khi rỗng ô `draw-detail-bg` ở (12, 54, W − 24, H − 68); remake vẫn đặt khung nền cột ở 84 vì ảnh nền cột (Còn mở) có mép trong 2 đơn vị, đặt ở 86 thì mép thấy ở 88 thay vì 86 của p20 (mock 02/12). Bảo Điển (`com.g.e.sqr`) dựng hàng tiêu đề y hệt: tấm 240 × 40 ở (414, 0), remake `HudBaoDienSpec.PlateRect` [Đo-bin Java].
 
 | Phần | Giá trị | Nguồn |
 |---|---|---|
 | Nền | `ui/bg_fullscreen` phủ màn | [Đo ảnh] |
-| Tiêu đề | tấm 234 × 34 ở y 3, giữa màn; nút đóng 32 ở (1017, 21), không sát góc | [Đo ảnh] |
+| Tiêu đề | tấm `sqiu` **240 × 40 ở (414, 0)**: hàng tiêu đề `height(44).padTop(−4)` (nền `bg_fullscreen` không có lề) cao 40, cả bảng cao H − 4 nên dời xuống 2, tấm giữa ô 44 (sửa 02/12, đo lại p20: viền xanh 415,7…652,3 × 1,4…38); nút đóng 32 ở (1017, 21), không sát góc | [Đo-bin Java + Đo ảnh] |
 | Tab | 113 × 29, bước 118, cả hàng giữa màn, y 44,4 | [Đo ảnh] |
 | Dòng mục | thẻ `row_card` 268 × 44,4 cách mép panel 31, bước 52 từ y +23; đang chọn `row_card_selected` (vàng); icon 30 ở x 10,7, chữ đậm 0c1c5a 16 ở x 52,3 | [Đo ảnh] |
 | Nội dung | tiêu đề đậm 0c1c5a 22,5 ở x 27, tâm y 32,7; đường kẻ cbab74 rộng W − 54 ở y 56 với hình thoi e8bb5f giữa | [Đo ảnh] |

@@ -40,19 +40,36 @@ Mở bằng `sqmx.b82` (0x1498244): tạo một lần, giữ ở `sqmx.i`, rồi
   (`clicked`) → `sqm.e` → `f9` đóng [bin-native].
 - `show` (0x285ed18) gọi `com.g.e.sqau.a(Window, Stage, Actor)` (đặt giữa) [bin-native].
 
+### Hàng có padTop âm
+
+libGDX `Table.computeSize` (jadx `Table.java:259–261`) lấy cao hàng `= max(0, cao ô + padTop + padBottom)` (mảng cao hàng bắt
+đầu từ 0), nên một ô `padTop` âm lớn hơn chiều cao của nó làm hàng **cao 0**: hàng sau bắt đầu ngay ở lề trên của bảng. Khi xếp
+(`Table.layout`), ô có chỗ `cao hàng − padTop − padBottom` và actor không giãn nằm giữa chỗ đó: đỉnh = đỉnh hàng + padTop +
+⌈(chỗ − cao actor)/2⌉ (y xuống; game lấy sàn ở y lên). Frida `treewalk.js` trên máy (30/11, tám cửa sổ `sqba` và cùng kiểu, [hud-windows](hud-windows.md#bố-cục-đọc-lúc-chạy-treewalkjs-3011--thay-các-số-đo-ảnh-ở-trên))
+đo đúng điều này: tấm tiêu đề 240 × 40 cao hơn mép khung **5**, nội dung bắt đầu ở **44**.
+
+Remake: `BattleDialogLayout.PaddedRow(padTop, cao, padBottom)` trả (cao hàng, đỉnh actor so với đỉnh hàng).
+
+| Ô | padTop / padBottom | Cao actor | Cao hàng | Đỉnh actor so với đỉnh khung |
+|---|---|---|---|---|
+| Tiêu đề Kỹ năng / Túi đồ / `sqba` / Chợ trời | −14 − 44 = −58 | 40 | 0 | 44 − 58 + 9 = **−5** |
+| Tiêu đề Cài đặt trận | −44 − 10 = −54 | 40 | 0 | 44 − 54 + 7 = **−3** |
+| Mốc dưới thanh trượt (`sqah`) | −6 / 4 | 15 | 13 | đáy thanh trượt − 6 |
+| Tiêu đề Cẩm nang / Bảo Điển | −4, ô `height(44)` | 44 (tấm 40 ở giữa) | 40 | xem [hud-windows](hud-windows.md#cẩm-nang) |
+
 ### Khung hộp Kỹ năng và Túi đồ
 
 `sqv.a1` (Kỹ năng) và `sqm.a1` (Túi đồ) dựng khung giống hệt nhau (REA vùng A 02/12, `captures/evidence-audit-battle/r2/A-claude/`;
-kiểm lại 02/12 khi sửa) [bin-native, bin-Java]:
+sửa lại 02/12 tối theo [Hàng có padTop âm](#hàng-có-padtop-âm)) [bin-native, bin-Java, Frida trên `sqba`]:
 
 - Bảng `e` có nền `draw-bg-dlg-white` = NinePatch(`panel_dialog_white`, 20, 20, 44, 20). Table lấy lề từ nền: **trái 20, phải 20,
   trên 44, dưới 20**.
 - Hàng 0 là một Table con chứa `sqiu` ở `center()`; ô của Table con `growX().padTop(−14 − nền.getTopHeight())`: `fmov s1, −14;
   fsub s0, s1, s0` ở 0x2854828…0x2854834 (Túi đồ), 0x28834e4 (Kỹ năng). `sqiu.getPrefHeight` = `draw-title-bg.getMinHeight()`
   (0x2d29fac) = 20 + 20 = **40**; `sqiu.draw` vẽ nền ở `(x, y, getWidth(), minHeight)` (0x2d2ada4). Vì `sqiu` nằm giữa Table con
-  (không giãn), tấm rộng `max(240, chữ)` = 240.
-- Hàng 1 là ScrollPane `width/height` = ô cuộn (Kỹ năng 300 × 222, Túi đồ 323 × 200).
-- Cao khung = 44 + (40 − 58) + ô + 20 = **ô + 46**; rộng = 20 + max(240, ô) + 20. Kỹ năng **340 × 268**, Túi đồ **363 × 246**.
+  (không giãn), tấm rộng `max(240, chữ)` = 240. Hàng này **cao 0** (40 − 58 < 0), tấm đỉnh ở **−5**.
+- Hàng 1 là ScrollPane `width/height` = ô cuộn (Kỹ năng 300 × 222, Túi đồ 323 × 200), bắt đầu ở **44**.
+- Cao khung = 44 + 0 + ô + 20 = **ô + 64**; rộng = 20 + max(240, ô) + 20. Kỹ năng **340 × 286**, Túi đồ **363 × 264**.
 - Dialog `dlg-no-bg` (không nền, lề 0) bị `sqat.a12` (0x28f8760) `setBounds(0, 0, W, H)` (0x28f8db0) và `padTop(squ.e())`
   (lề an toàn trên, 0 khi màn ngang). `contentTable` (hàng 0, `expand().fill()`) có `spaceBottom 6` vì `buttonTable` rỗng ở
   hàng 1 (`Dialog.defaults().space(6)`), nên vùng chứa khung cao **H − 6 = 494** và bắt đầu cách đáy 6. Khung nằm giữa vùng đó
@@ -62,16 +79,16 @@ kiểm lại 02/12 khi sửa) [bin-native, bin-Java]:
 
 | Phần | Công thức (y xuống, đỉnh khung = y) | Địa chỉ | Kỹ năng (W 1068) | Túi đồ (W 1068) |
 |---|---|---|---|---|
-| Khung `draw-bg-dlg-white` | `(⌊(W − w)/2⌋, 500 − 6 − ⌊(494 − h)/2⌋ − h, ô + 40, ô + 46)` | 0x2854834, 0x28f8db0 | (364, 113, 340, 268) | (352, 124, 363, 246) |
-| Góc `sqas` 36 | bốn góc của khung | `sqas` `setFillParent` | (364, 113) … (668, 345) | (352, 124) … (679, 334) |
-| Tấm tiêu đề `draw-title-bg` (24, 24, 20, 20) | `(x + 20 + ⌊(ô − 240)/2⌋, y − 14, 240, 40)` | 0x2854834, 0x2d29fac | (414, 99, 240, 40) | (413, 110, 240, 40) |
+| Khung `draw-bg-dlg-white` | `(⌊(W − w)/2⌋, 500 − 6 − ⌊(494 − h)/2⌋ − h, ô + 40, ô + 64)` | 0x2854834, 0x28f8db0 | (364, 104, 340, 286) | (352, 115, 363, 264) |
+| Góc `sqas` 36 | bốn góc của khung | `sqas` `setFillParent` | (364, 104) … (668, 354) | (352, 115) … (679, 343) |
+| Tấm tiêu đề `draw-title-bg` (24, 24, 20, 20) | `(x + 20 + ⌊(ô − 240)/2⌋, y − 5, 240, 40)` | 0x2854834, 0x2d29fac | (414, 99, 240, 40) | (413, 110, 240, 40) |
 | Chữ tiêu đề chelthmbd18 | giữa tấm | `sqiu.draw` 0x2d2b844 | giữa (414, 99, 240, 40) | giữa (413, 110, 240, 40) |
-| Ô cuộn | `(x + 20, y + 26, ô)` | 0x2854f84, 0x2855110 | (384, 139, 300, 222) | (372, 150, 323, 200) |
-| Nút đóng 36 | `(x + w − 36, y)` | `g13` 0x285fcb8 | (668, 113) | (679, 124) |
+| Ô cuộn | `(x + 20, y + 44, ô)` | 0x2854f84, 0x2855110 | (384, 148, 300, 222) | (372, 159, 323, 200) |
+| Nút đóng 36 | `(x + w − 36, y)` | `g13` 0x285fcb8 | (668, 104) | (679, 115) |
 
 Remake: `BattleDialogLayout.Box(ô)` trả ba hình chữ nhật trên; `BagDialog.Shell` vẽ khung, góc, tấm, chữ, nút đóng cho cả hai hộp.
-Trước khi sửa: khung cao hơn 18 (`ô + 64`), ô cuộn thấp hơn 18, tấm thấp hơn 9 (đỉnh −5), lề tấm (20, 20, 8, 8), khung đặt ở
-`(500 − h)/2`.
+Lần sửa đầu (574bbb92) tính hàng tiêu đề cao 40 − 58 = −18 nên ra khung `ô + 46`, ô từ 26, tấm từ −14: **sai**, bản trước nữa
+(`ô + 64`, 44, −5) mới đúng; còn giữ của lần đó: lề tấm (24, 24, 20, 20) và đặt khung giữa vùng 494.
 
 ### Lưới `com.g.t.sqco`
 
@@ -134,22 +151,39 @@ Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`Hud
 ### Vị trí từng phần: Cài đặt trận
 
 Hàm dựng `sqeu` (jadx, Java đủ): nền `draw-bg-dlg-white` cho lề **20 / 20 / 44 / 20** (trái, phải, trên, dưới); tiêu đề
-`padTop(−44 − 10)` nên hàng tiêu đề từ **−10 tới 30**; `sqah` rộng `296 − 20 − 20 = 256`, `padTop 4`, `padBottom 6` nên nội dung bắt
-đầu ở **34**; CheckBox `left().padBottom(8)`; lề dưới 20; `pack()` rồi `setWidth(296)` [bin-Java]. Toạ độ y xuống, gốc là góc trên
-trái khung:
+`padTop(−44 − 10)`: hàng **cao 0**, tấm đỉnh ở **−3** ([Hàng có padTop âm](#hàng-có-padtop-âm)); `sqah` rộng `296 − 20 − 20 = 256`,
+`padTop 4`, `padBottom 6` nên nội dung bắt đầu ở 44 + 0 + 4 = **48**; CheckBox `left().padBottom(8)`; lề dưới 20; `pack()` rồi
+`setWidth(296)` [bin-Java].
+
+Một hàng của `sqah` (`sqah.a1` 0x30cd428, trận: f2 = 0, f4 = 0; giả lập `captures/evidence-audit-battle/r2/A-claude/s/sqah_row.py`)
+[bin-native, giả lập]. `sqah` gọi `defaults().left()`, mỗi phần là một hàng của cột duy nhất:
+1. Bảng đầu: nhãn tên `left().expandX()`, nhãn giá trị `right()` (`setAlignment(16)`); ô `growX().padLeft(0).padRight(0)`. Cả hai nhãn
+   style `default` = LabelStyle chelthm14 (`sqey.q`, `msdf/chelthm.fnt`, đậm) màu `sqb.p` 0b1b59 (skin 0x267ac0c…0x267b494):
+   cao `ceil(cap − 2·descent)` = ceil(15,46) = **16** (`gdx_layout.py font chelthm.fnt 14`).
+2. Bảng thanh: nút trừ `size(32)`, thanh `width(200).height(44).padLeft(4).padRight(4)`, nút cộng `size(32)`: cao **44**, rộng 272.
+3. Bảng mốc `width(200).padLeft(0).padTop(−6).padBottom(4)`: mốc min `left().expandX()`, mốc max `right()`. Nhãn mốc do
+   `sqah.a(String)` (0x30d3acc) dựng: `Label(chữ, skin, "lb-regular-14")` + `setColor(sqah.c)`, `sqah.c = new Color(0x5a6a80ff)`
+   (clinit 0x30db47c): regular14 (`chelthm_regular.fnt`) cao **15**. Hàng cao max(0, 15 − 6 + 4) = 13, mốc đỉnh ở đáy thanh − 6.
+
+Toạ độ y xuống, gốc là góc trên trái khung:
 
 | Phần | Công thức | Nguồn | Giá trị |
 |---|---|---|---|
-| Khung | rộng 296, cao `34 + sqah + 6 + ô rung + 8 + 20` | `sqeu.<init>` | x = W − 304, đỉnh 48 (khi đủ chỗ) |
-| Tấm tiêu đề (24, 24, 20, 20) | `(20 + (256 − 200)/2, −10, 200, 40)` | `padTop(−top − 10)` | (48, −10, 200, 40) |
-| Cột nội dung | `(20, 34, 256)` | `width(296 − trái − phải).padTop(4)` | (20, 34) |
-| Ba hàng `sqah` | 32 + 4 + 200 + 4 + 32 = 272 > 256, vẽ giữa cột: x = 20 + (256 − 272)/2 | cỡ trong `sqah.a1` | x = 12 (bên trong `sqah` còn mở) |
-| Nút "Mặc định" 140 × 36 | giữa khung, `padTop 6` sau hàng 3 | `sqah.<init>` | x = 78 |
-| Ô "Rung máy khi chí mạng" | `(20, đáy sqah + 6)`, `padBottom 8` | `add(checkBox).left().padBottom(8)` | x = 20 |
+| Khung | rộng 296, cao `48 + sqah + 6 + ô rung + 8 + 20` với `sqah` = 3 × 73 + 6 + 36 = 261 | `sqeu.<init>`, `sqah.<init>` | x = W − 304, đỉnh 48 (khi đủ chỗ), cao 375 với ô rung 32 |
+| Tấm tiêu đề (24, 24, 20, 20) | `(20 + (256 − 200)/2, −3, 200, 40)` | `padTop(−top − 10)` | (48, −3, 200, 40) |
+| Cột nội dung | `(20, 48, 256)` | `width(296 − trái − phải).padTop(4)` | (20, 48) |
+| Hàng `sqah` thứ i | đỉnh `48 + 73i`; rộng 272 > 256, vẽ giữa cột: x = 20 + (256 − 272)/2 | `sqah.a1` | x = 12; đỉnh 48, 121, 194 |
+| Nhãn tên / giá trị | `(12, đỉnh hàng, 272, 16)`, giá trị căn phải ở 284 | bảng đầu `growX` | |
+| Nút trừ / thanh / nút cộng | `(12, đỉnh + 16 + 6)` 32; thanh `(48, đỉnh + 16, 200, 44)`; cộng `(252, đỉnh + 22)` | bảng thanh | |
+| Mốc min / max | `(12, đỉnh + 54, 200, 15)`: min căn trái ở 12, max căn phải ở 212 | bảng mốc `width(200)`, `padTop(−6)` | |
+| Nút "Mặc định" 140 × 36 | giữa khung, `padTop 6` sau hàng 3 | `sqah.<init>` | (78, 273) |
+| Ô "Rung máy khi chí mạng" | `(20, 48 + 261 + 6)`, `padBottom 8` | `add(checkBox).left().padBottom(8)` | (20, 315) |
 | Lề dưới | 20 | `draw-bg-dlg-white` | |
 
-Remake: `BattleDialogLayout.SettingsPlateTop` (−10), `SettingsContentTop` (34), `SettingsInnerWidth` (256), `SettingsHeight`. Trước
-khi sửa: lề 12 mọi phía, cột 272, nội dung từ 30, lề dưới 12.
+Remake: `BattleDialogLayout.SettingsPlateTop` (−3), `SettingsContentTop` (48), `SettingsInnerWidth` (256), `SettingsRowH` (73),
+`SettingsMarkTop` (54), `SettingsHeight`; `BattleUiSpec.Settings.HeaderH` 16, `MarkH` 15, `MarkW` 200, `MarkTop` −6, `MarkBottom` 4.
+Trước khi sửa: lề 12, cột 272, nội dung từ 30 rồi 34, nhãn cao 22, mốc ở x hàng + 36 chia hai nửa 100 và thấp hơn 6, cộng
+khoảng 4 riêng.
 
 - **Kéo/chạm rãnh** làm tròn giá trị tới **bội 5** rồi kẹp (`o.sqo.a2` 0x1cd8fcc, giả lập 52 → 50, 53 → 55, 58 → 60; chuỗi `sqeu.a7`
   0x38affc8 `round` → `c(I)` → `d(I)` → `a(v, min, max)`) [bin-native]. Remake: `BattleGeometry.SliderValue` (`BattleLayoutSpec.SliderRound`
@@ -476,7 +510,7 @@ Còn mở (hộp kết quả):
 | Chỗ `sqcc.K` (món dùng trong trận) trong `s2c/22` | `sqmb.A3` đọc `team[0].K` | Tìm bộ đọc khối nhân vật trận (`sqpv`) gán `SetObjectField K` |
 | x của dòng tên/mô tả, bề rộng xuống dòng của mô tả (`w21 − w25` trong `sqco.draw`) | Đọc tuyến tính 0x37a6304, 0x37a77b0 | Gỡ thanh ghi `w21`, `w25` trước 0x37a6324 |
 | Chạm bàn phím `sqq.keyDown`, cuộn tới hàng `⌈c·0,25⌉` (`sqm.a3`) | Thấy `ceil`, `0.25` | Không cần cho cảm ứng |
-| Bên trong `sqah` khi hàng (272) rộng hơn cột 256: Table co ô theo cỡ tối thiểu hay tràn, căn giữa hay trái | Lề khung đã đọc (20/20/44/20), remake vẽ hàng giữa cột (x 12) | Đọc `getMinWidth` của thanh `com.g.h.sqeu` và `sqah.a1` |
+| `sqah` (rộng 272) trong cột 256: Table tràn và căn giữa (mốc ở x 12 theo REA kiểm lại) hay co ô | Cách xếp từng hàng đã đọc (`sqah.a1`), remake vẽ giữa cột | Đọc `getMinWidth` của thanh `com.g.h.sqeu` |
 | Cao nhãn, khoảng dòng, cao mốc trong `sqah` (`Open.LabelH`, `MarkH`, `RowGap`) và vị trí ô giá trị | Thứ tự `add`/`row` của `sqah.a1` | Gỡ hằng float còn lại của `sqah.a1` |
 | Giá trị "Mặc định" (`sqal` → `sqah.a`), cập nhật bàn/nhân vật ngay khi kéo (`sqai`, `sqaj`, `sqak`) | Remake đặt 100 % và chỉ lưu, chưa vẽ lại bàn trong trận | Trace `sqal`, `sqai`, `sqah.d6` |
 | `sqo.d()` (có hiện "Rung máy khi chí mạng") và `sqo.g`/`squ.b()`/`squ.e()` (lề an toàn) | Tên hàm | Đọc `com.tlgdx.twelvelord.sqo` |

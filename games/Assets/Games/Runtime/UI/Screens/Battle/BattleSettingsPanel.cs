@@ -4,7 +4,6 @@ using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using O = Games.UI.Specs.BattleUiSpec.Open;
 using S = Games.UI.Specs.BattleUiSpec.Settings;
 using SetSpec = Games.UI.Specs.HudSettingsSpec;
 
@@ -27,7 +26,7 @@ namespace Games.UI.Screens
 
         void Build(RectTransform root, float stageW, float stageH)
         {
-            float rowH = O.LabelH + S.SliderH + O.MarkH + O.RowGap, rowW = 2 * S.Button + 2 * S.SliderPad + S.SliderW;
+            float rowH = BattleDialogLayout.SettingsRowH, rowW = 2 * S.Button + 2 * S.SliderPad + S.SliderW;
             float top = BattleDialogLayout.SettingsContentTop, inner = BattleDialogLayout.SettingsInnerWidth, left = HudFrameSpec.Dialog.FrameSlice.x;
             float by = top + S.Rows.Length * rowH + S.DefaultTop, cy = by + S.DefaultH + S.BodyBottom;
             float h = BattleDialogLayout.SettingsHeight(cy, SetSpec.Check.Size);
@@ -90,9 +89,9 @@ namespace Games.UI.Screens
         static void Row(Transform parent, string label, float x, float y, float w, int min, int max, int value, string minMark, string maxMark, Action<int> set)
         {
             Color ink = UiColor.Of(Palette.Navy);
-            Hu.Txt(parent, label, label, SetSpec.LabelSize, ink, true, TextAnchor.MiddleLeft, x, y, w - S.ValueW, O.LabelH);
-            Text text = Hu.Txt(parent, label + " Value", "", SetSpec.LabelSize, ink, true, TextAnchor.MiddleRight, x + w - S.ValueW, y, S.ValueW, O.LabelH);
-            float sy = y + O.LabelH, by = sy + (S.SliderH - S.Button) / 2;
+            Hu.Txt(parent, label, label, SetSpec.LabelSize, ink, true, TextAnchor.MiddleLeft, x, y, w - S.ValueW, S.HeaderH);
+            Text text = Hu.Txt(parent, label + " Value", "", SetSpec.LabelSize, ink, true, TextAnchor.MiddleRight, x + w - S.ValueW, y, S.ValueW, S.HeaderH);
+            float sy = y + S.HeaderH, by = sy + (S.SliderH - S.Button) / 2;
             Image minus = Hu.Img(parent, label + " Minus", SetSpec.Slider.Minus, x, by, S.Button, S.Button);
             Image plus = Hu.Img(parent, label + " Plus", HudCommonSpec.IconPlus, x + S.Button + 2 * S.SliderPad + S.SliderW, by, S.Button, S.Button);
             float tx = x + S.Button + S.SliderPad, ty = sy + (S.SliderH - SetSpec.Slider.TroughH) / 2;
@@ -104,9 +103,9 @@ namespace Games.UI.Screens
             fill.fillMethod = Image.FillMethod.Horizontal;
             Image knob = Hu.Img(parent, label + " Knob", SetSpec.Slider.Knob, 0, sy + (S.SliderH - knobSize) / 2, knobSize, knobSize);
             Color markInk = UiColor.Of(HudColorSpec.SliderMark);
-            float my = sy + S.SliderH;
-            Hu.Txt(parent, label + " Min", minMark, O.MarkFont, markInk, false, TextAnchor.UpperLeft, tx, my, S.SliderW / 2, O.MarkH);
-            Hu.Txt(parent, label + " Max", maxMark, O.MarkFont, markInk, false, TextAnchor.UpperRight, tx + S.SliderW / 2, my, S.SliderW / 2, O.MarkH);
+            float my = y + BattleDialogLayout.SettingsMarkTop;
+            Hu.Txt(parent, label + " Min", minMark, S.MarkFont, markInk, false, TextAnchor.MiddleLeft, x, my, S.MarkW, S.MarkH);
+            Hu.Txt(parent, label + " Max", maxMark, S.MarkFont, markInk, false, TextAnchor.MiddleRight, x, my, S.MarkW, S.MarkH);
             int v = value;
             void Show()
             {

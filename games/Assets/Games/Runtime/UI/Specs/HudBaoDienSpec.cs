@@ -5,8 +5,8 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
     public static class HudBaoDienSpec
     {
-        public static readonly Rect PlateRect = new Rect(418, 5.5f, 230, 30);
-        public static readonly Rect Title = new Rect(0, 0, 230, 30);
+        public static readonly Rect PlateRect = new Rect(414, 0, 240, 40);
+        public static readonly Rect Title = new Rect(0, 0, 240, 40);
         public const float TitleSize = 18;
         public static readonly Rect Tabs = new Rect(0, 0, HudStageSpec.Width, 80);
         public static readonly Vector2 ContentMin = new Vector2(12.5f, 53.3f), ContentMax = new Vector2(-12.5f, -84.4f);
