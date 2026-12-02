@@ -1,7 +1,7 @@
 //! Hello, đăng ký, đăng nhập, Ping, vào game, tạo nhân vật (`docs/rules/accounts.md`).
 
 use crate::accounts;
-use crate::packets::auth::{auth_body, options_body};
+use crate::packets::auth::{auth_body, options_body, pong_body, welcome_body};
 use crate::packets::character::{
     bag_body, character, durability_body, effects_body, equipment_body, info_body, skills_body,
 };
@@ -28,15 +28,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 .await;
             }
             conn.hello = true;
-            send(
-                w,
-                s2c::WELCOME,
-                &Writer::new()
-                    .u16(PROTOCOL_VERSION)
-                    .str(SERVER_NAME)
-                    .into_bytes(),
-            )
-            .await?;
+            send(w, s2c::WELCOME, &welcome_body()).await?;
         }
         c2s::REGISTER => {
             let Some(form) = parse_register(&mut rd) else {
@@ -97,7 +89,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(token) = rd.u32().filter(|_| rd.done()) else {
                 return fail(w, "Gói Ping sai bố cục").await;
             };
-            send(w, s2c::PONG, &Writer::new().u32(token).into_bytes()).await?;
+            send(w, s2c::PONG, &pong_body(token)).await?;
         }
         c2s::ENTER_GAME => {
             if !rd.done() {

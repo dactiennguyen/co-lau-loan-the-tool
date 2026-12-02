@@ -358,7 +358,8 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         opts[5].1.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(),
         ["Hỏa", "Lôi", "Thủy"]
     );
-    assert_eq!(opts[4].1[0].1, vec![0xFF2B1B10]);
+    assert_eq!(opts[4].1.len(), 15);
+    assert_eq!(opts[4].1[1].1, vec![0xFFD1F9FF]);
 
     let f = call(
         &mut r,
@@ -375,13 +376,13 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create(name, [1, 2, 3, 4, 5, 2]),
+        &client::create(name, [1, 2, 2, 4, 5, 2]),
     )
     .await;
     assert_eq!(f.opcode, s2c::CREATE_RESULT);
     let c = client::create_result(&f.payload).unwrap().unwrap();
     assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
-    assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
+    assert_eq!(c.appearance, [1, 2, 2, 4, 5, 2]);
     let f = call(
         &mut r,
         &mut w,
@@ -421,7 +422,7 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         (13, 10, 40, 60, 7)
     );
     assert_eq!((c.xu, c.map, c.x, c.y), (0, 1, 200, 400));
-    assert_eq!(c.appearance, [1, 2, 3, 4, 5, 2]);
+    assert_eq!(c.appearance, [1, 2, 2, 4, 5, 2]);
     assert_eq!(
         bag.iter()
             .map(|b| (b.slot, b.name.as_str(), b.qty))
@@ -1424,7 +1425,7 @@ async fn new_player(
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create(name, [1, 2, 3, 4, 5, 2]),
+        &client::create(name, [1, 2, 2, 4, 5, 2]),
     )
     .await;
     let (info, _, _, players) = enter_seeing(&mut r, &mut w).await;
@@ -1476,7 +1477,7 @@ async fn players_see_each_other_walk_fight_and_leave() {
     let b_id = b_seen.id;
     assert_ne!(a_id, b_id);
     assert_eq!(b_seen, seen_as(b_id, &b, 200, 400, false));
-    assert_eq!(b_seen.appearance, [1, 2, 3, 4, 5, 2]);
+    assert_eq!(b_seen.appearance, [1, 2, 2, 4, 5, 2]);
     assert_eq!(presence.on_map(1).len(), 2);
 
     walk(&mut rb, &mut wb, 260, 400).await;

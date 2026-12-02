@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Games.Core.Net
+{
+    public enum ConnectionState
+    {
+        Idle,
+        Connecting,
+        Connected,
+        Closed,
+    }
+
+    /// <summary>Server từ chối khi bắt tay (gói Error thay cho Welcome, sai phiên bản…).</summary>
+    public sealed class ServerRejectedException : Exception
+    {
+        public ServerRejectedException(string message) : base(message) { }
+    }
+
+    /// <summary>
+    /// Một kết nối tới game server (games/README.md mục "Kết nối server").
+    /// <list type="bullet">
+    /// <item><see cref="ConnectAsync"/>: mở transport, gửi Hello, đợi Welcome (server là chuẩn về phiên bản).</item>
+    /// <item>Một luồng đọc riêng tách gói và đưa vào hàng đợi; luồng chính lấy ra bằng <see cref="TryReceive"/> hay
+    /// <see cref="Pump"/> (Unity gọi mỗi khung hình) nên handler không bao giờ chạy trên luồng nền.</item>
+    /// <item>Gửi bằng <see cref="Send"/>: an toàn khi gọi từ nhiều luồng, các gói đi đúng thứ tự gọi.</item>
+    /// <item>Tự gửi Ping mỗi <see cref="PingInterval"/> (server đóng kết nối sau 60 s không nhận gói nào).</item>
+    /// <item>Gói Error (255) hay Kicked (56), server đóng, đứt mạng, gói sai khung: chuyển sang
+    /// <see cref="ConnectionState.Closed"/> với <see cref="CloseReason"/>. Gói Error/Kicked vẫn được đưa vào hàng đợi.</item>
+    /// </list>
+    /// </summary>
+    public sealed class GameConnection : IDisposable
+    {
+        public static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(20);
+        public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+        readonly ITransport _transport;
+        readonly ConcurrentQueue<Frame> _inbox = new ConcurrentQueue<Frame>();
+        readonly BlockingCollection<byte[]> _outbox = new BlockingCollection<byte[]>();
+        readonly CancellationTokenSource _cts = new CancellationTokenSource();
+        readonly object _gate = new object();
+        Stream _stream;
+        int _pingNonce;
+        int _closed;
+
+        public GameConnection(ITransport transport = null) => _transport = transport ?? new TcpTransport();
+
+        public ConnectionState State { get; private set; } = ConnectionState.Idle;
+        public ServerUri Uri { get; private set; }
+        public string ServerName { get; private set; }
+        public int ServerVersion { get; private set; }
+        public string CloseReason { get; private set; }
+
+        /// <summary>Gọi một lần khi kết nối đóng, trên luồng nền: Unity chỉ nên ghi cờ ở đây, xử lý trong luồng chính.</summary>
+        public event Action<string> Closed;
+
+        /// <summary>Số của Ping gửi gần nhất.</summary>
+        public uint LastPingSent => unchecked((uint)Volatile.Read(ref _pingNonce));
+
+        public async Task ConnectAsync(ServerUri uri, TimeSpan? timeout = null, CancellationToken ct = default)
+        {
+            if (uri == null) throw new ArgumentNullException(nameof(uri));
+            lock (_gate)
+            {
+                if (State != ConnectionState.Idle) throw new InvalidOperationException("Mỗi GameConnection chỉ kết nối một lần");
+                State = ConnectionState.Connecting;
+                Uri = uri;
+            }
+            TimeSpan limit = timeout ?? DefaultTimeout;
+            using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token))
+            {
+                linked.CancelAfter(limit);
+                // Mono/IL2CPP chỉ xem token lúc bắt đầu ReadAsync: đóng luồng để server nhận TCP mà không gửi Welcome
+                // cũng không làm bắt tay treo mãi.
+                using (linked.Token.Register(() =>
+                {
+                    if (State == ConnectionState.Connected) return;
+                    try { _stream?.Dispose(); } catch (Exception) { }
+                }))
+                try
+                {
+                    _stream = await _transport.ConnectAsync(uri, linked.Token).ConfigureAwait(false);
+                    byte[] hello = FrameCodec.Encode(Opcodes.C2S.Hello, SessionMessages.Hello());
+                    await _stream.WriteAsync(hello, 0, hello.Length, linked.Token).ConfigureAwait(false);
+
+                    var decoder = new FrameDecoder();
+                    Frame first = await ReadOneAsync(decoder, linked.Token).ConfigureAwait(false);
+                    if (first.Opcode == Opcodes.S2C.Error)
+                        throw new ServerRejectedException(SessionMessages.Reason(first.Payload));
+                    if (first.Opcode != Opcodes.S2C.Welcome)
+                        throw new ServerRejectedException($"Server trả {first} thay cho Welcome");
+                    (int version, string name) = SessionMessages.Welcome(first.Payload);
+                    if (version != Opcodes.ProtocolVersion)
+                        throw new ServerRejectedException($"Server dùng giao thức {version}, client dùng {Opcodes.ProtocolVersion}");
+                    ServerVersion = version;
+                    ServerName = name;
+                    lock (_gate)
+                    {
+                        // Close() (đăng xuất, đổi chế độ) chạy trong lúc bắt tay: giữ trạng thái đóng.
+                        if (Volatile.Read(ref _closed) != 0) throw new OperationCanceledException("Kết nối đã đóng khi đang bắt tay");
+                        State = ConnectionState.Connected;
+                    }
+
+                    _ = Task.Run(() => ReadLoop(decoder));
+                    _ = Task.Run(WriteLoop);
+                    _ = Task.Run(PingLoop);
+                }
+                catch (Exception e) when (linked.IsCancellationRequested && !ct.IsCancellationRequested && !_cts.IsCancellationRequested
+                                          && !(e is ServerRejectedException))
+                {
+                    Close($"Không kết nối được {uri} sau {limit.TotalSeconds:0} s");
+                    throw new TimeoutException(CloseReason);
+                }
+                catch (Exception e)
+                {
+                    Close(e is ServerRejectedException ? e.Message : $"Không kết nối được {uri}: {e.Message}");
+                    throw;
+                }
+            }
+        }
+
+        async Task<Frame> ReadOneAsync(FrameDecoder decoder, CancellationToken ct)
+        {
+            var frames = new List<Frame>();
+            var buf = new byte[4096];
+            while (frames.Count == 0)
+            {
+                int n = await _stream.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
+                if (n == 0) throw new IOException("Server đóng kết nối khi bắt tay");
+                decoder.Feed(buf, 0, n, frames);
+            }
+            // Server chỉ gửi Welcome rồi đợi; gói thừa (nếu có) đưa vào hàng đợi để không mất.
+            for (int i = 1; i < frames.Count; i++) _inbox.Enqueue(frames[i]);
+            return frames[0];
+        }
+
+        async Task ReadLoop(FrameDecoder decoder)
+        {
+            var frames = new List<Frame>();
+            var buf = new byte[16384];
+            try
+            {
+                while (!_cts.IsCancellationRequested)
+                {
+                    int n = await _stream.ReadAsync(buf, 0, buf.Length, _cts.Token).ConfigureAwait(false);
+                    if (n == 0)
+                    {
+                        Close(CloseReason ?? "Server đã đóng kết nối");
+                        return;
+                    }
+                    frames.Clear();
+                    decoder.Feed(buf, 0, n, frames);
+                    foreach (Frame f in frames)
+                    {
+                        if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
+                            CloseReason = SafeReason(f);
+                        _inbox.Enqueue(f);
+                    }
+                }
+            }
+            catch (Exception e) when (!(e is OperationCanceledException) || !_cts.IsCancellationRequested)
+            {
+                Close(e is FormatException ? $"Gói từ server sai: {e.Message}" : CloseReason ?? $"Mất kết nối: {e.Message}");
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        static string SafeReason(Frame f)
+        {
+            try
+            {
+                return SessionMessages.Reason(f.Payload);
+            }
+            catch (FormatException)
+            {
+                return $"Server đóng kết nối ({f})";
+            }
+        }
+
+        async Task WriteLoop()
+        {
+            try
+            {
+                foreach (byte[] bytes in _outbox.GetConsumingEnumerable(_cts.Token))
+                {
+                    await _stream.WriteAsync(bytes, 0, bytes.Length, _cts.Token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception e)
+            {
+                Close($"Gửi gói lỗi: {e.Message}");
+            }
+        }
+
+        async Task PingLoop()
+        {
+            try
+            {
+                while (!_cts.IsCancellationRequested)
+                {
+                    await Task.Delay(PingInterval, _cts.Token).ConfigureAwait(false);
+                    Ping();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        /// <summary>Gửi Ping với số mới; Pong trả cùng số về hàng đợi. Trả số đã gửi.</summary>
+        public uint Ping()
+        {
+            uint nonce = unchecked((uint)Interlocked.Increment(ref _pingNonce));
+            Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce));
+            return nonce;
+        }
+
+        /// <summary>Đưa gói vào hàng gửi. Kết nối đã đóng thì bỏ qua và trả false.</summary>
+        public bool Send(int opcode, byte[] payload)
+        {
+            if (State != ConnectionState.Connected) return false;
+            byte[] bytes = FrameCodec.Encode(opcode, payload);
+            try
+            {
+                _outbox.Add(bytes);
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        public bool TryReceive(out Frame frame) => _inbox.TryDequeue(out frame);
+
+        /// <summary>Số gói đã nhận, chưa lấy ra.</summary>
+        public int Pending => _inbox.Count;
+
+        /// <summary>Lấy hết gói đang chờ (tối đa <paramref name="max"/>) và chuyển cho router, trên luồng gọi.</summary>
+        public int Pump(PacketRouter router, int max = 256)
+        {
+            int n = 0;
+            while (n < max && _inbox.TryDequeue(out Frame f))
+            {
+                router.Dispatch(f);
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Đợi gói có mã <paramref name="opcode"/>, bỏ qua gói khác. Chỉ dùng cho test và lệnh "Kết nối thử", không dùng
+        /// cùng lúc với <see cref="Pump"/>.
+        /// </summary>
+        public async Task<Frame> WaitForAsync(int opcode, TimeSpan timeout)
+        {
+            DateTime until = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < until)
+            {
+                while (_inbox.TryDequeue(out Frame f))
+                {
+                    if (f.Opcode == opcode) return f;
+                }
+                if (State == ConnectionState.Closed) throw new IOException(CloseReason ?? "Kết nối đã đóng");
+                await Task.Delay(10).ConfigureAwait(false);
+            }
+            throw new TimeoutException($"Không nhận được gói {opcode} sau {timeout.TotalSeconds:0} s");
+        }
+
+        public void Close(string reason = "Client đóng kết nối")
+        {
+            if (Interlocked.Exchange(ref _closed, 1) != 0) return;
+            CloseReason = CloseReason ?? reason;
+            lock (_gate) State = ConnectionState.Closed;
+            _cts.Cancel();
+            _outbox.CompleteAdding();
+            try
+            {
+                _stream?.Dispose();
+            }
+            catch (Exception)
+            {
+            }
+            Closed?.Invoke(CloseReason);
+        }
+
+        public void Dispose() => Close();
+    }
+}

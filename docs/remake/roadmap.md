@@ -55,7 +55,7 @@ Mỗi mục ghi phải làm gì và phụ thuộc vào gì. Thứ tự làm th�
 
 ### 1. Nối Unity với server (M)
 
-Để sau cùng (mốc 5). Khi làm thì cần:
+Để sau cùng (mốc 5). Plan chi tiết, nối dần từng phần và giữ chế độ Offline: [client-server-plan.md](client-server-plan.md) (02/12). Khi làm thì cần:
 
 - Lớp mạng C#: `TcpClient`, đọc/ghi khung `[u32 N][u16 opcode][dữ liệu]`, chuỗi `u16 + UTF-8`, một luồng đọc riêng, Ping mỗi ~20 s, tự báo khi rớt mạng.
 - Gói tin C# dựng từ bảng gói ở README server; thêm test đọc/ghi gói so với các ca của Rust.
@@ -159,6 +159,24 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - Vật phẩm, kỹ năng, cửa hàng, công thức chỉ số, luật trận: cũng trong `world.toml` (`[[item]]`, `[[skill]]`, `[character]`, `[battle]`). Số quá lớn bị từ chối lúc khởi động (`VALUE_MAX`, `XU_MAX` trong `world.rs`).
 - Hình, âm thanh: theo giấy phép. Repo đang công khai, nên tài nguyên có bản quyền không đưa lên git (`Assets/Licensed/` đã nằm trong `.gitignore`).
 
+### 13. Build game trên CI và tải asset sau khi cài (Addressables + CDN) (M–L)
+
+**Build trên CI.** Thử ngày 02/12: GameCI (`game-ci/unity-builder@v4`, image `unityci/editor:ubuntu-2022.3.62f3-linux-il2cpp-3`) kích hoạt được giấy phép Unity Personal và build `games/` cho Linux trong khoảng 4 phút (lần đầu, chưa có cache `Library`), rồi trả lại lượt kích hoạt. Secret đã có: `UNITY_LICENSE` (nội dung `Unity_lic.ulf`, hạn ghi trong file là 01/01/2027, có thể phải lấy lại định kỳ), `UNITY_EMAIL`, `UNITY_PASSWORD`, và keystore Android riêng cho game `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`, `GAME_ANDROID_KEY_PASSWORD`. Còn phải làm:
+
+- Workflow: **xong 02/12** (`.github/workflows/game.yml`, `Games.EditorTools.CiBuild`; [games/README.md › Build trên CI](../../games/README.md#build-trên-ci)): Android (APK, IL2CPP, ký bằng keystore trên), Windows, macOS (ký ad-hoc), mỗi nền tảng một bản production và một bản dev (có dữ liệu giả, chạy Offline). Còn: iOS và ký/notarize macOS khi có tài khoản Apple Developer; secret `GAME_RELEASE_TOKEN` để tạo release (GITHUB_TOKEN bị 403).
+- Đưa bản cài (APK, Windows, macOS) lên GitHub Releases: miễn phí, không tốn đĩa máy chủ; nút tải của web (`NEXT_PUBLIC_ANDROID_URL`…) trỏ vào đó. **Chỉ giữ bản mới nhất** (quyết định 02/12): ra bản mới thì CI xoá release và tag game cũ. Repo công khai: ai đăng nhập GitHub cũng tải được.
+
+**Tải asset sau khi cài.** Hiện mọi asset (322 MB) đóng vào bản build. Game gốc tải nội dung từ CDN theo `revision`, không cài lại APK ([artifact.md › Cơ chế cập nhật](../app/artifact.md#cơ-chế-cập-nhật)). Bản làm lại làm tương tự bằng Unity Addressables:
+
+- **Chia nhóm asset:** nhóm *local* đóng trong bản build gồm những gì cần trước khi có mạng: màn Khởi động, Đăng nhập, phông chữ, giao diện chung, lõi match-3. Nhóm *remote* tải sau: bản đồ (mỗi bản đồ một nhóm), quái, nhân vật, hiệu ứng kỹ năng, âm thanh. Bundle theo nhãn để tải dần: vào bản đồ nào tải bản đồ đó.
+- **Nơi để asset (quyết định 02/12: không tốn tiền, đơn giản nhất):** chính máy chủ. Caddy phát thư mục tĩnh ở `cdn.anhhungloanthe.com` (`file_server`), production `/opt/ahlt/cdn/production/`, dev `/opt/ahlt/cdn/development/`; không S3, không R2, không thêm container. CI đẩy file qua đúng kết nối SSH của job Deploy. Đường dẫn `/<nền tảng>/<revision>/` cho bundle và catalog. Không bật đám mây cam của Cloudflare cho tên miền này (điều khoản gói miễn phí hạn chế phát nhiều file nặng).
+- **Chỉ giữ bản mới nhất** (quyết định 02/12): mỗi nền tảng chỉ một revision trên máy chủ. Thứ tự: đẩy revision mới vào thư mục mới, đổi `version/<nền tảng>.json` sang revision đó, rồi xoá mọi revision khác. Ước tính đĩa: khoảng 300 MB × 3 nền tảng × 2 môi trường ≈ 2 GB (máy chủ 24 GB). Người chơi đang giữ catalog cũ mà gặp 404 thì client đọc lại `version/<nền tảng>.json` rồi tải catalog mới.
+- **Nén:** bundle remote nén LZMA lúc build (nhỏ nhất khi tải); Unity tự giải nén khi tải về và lưu trong cache dạng LZ4 để đọc nhanh. Tên bundle kèm hash nội dung: bundle không đổi giữa hai revision giữ nguyên tên, người chơi chỉ tải phần đổi, dù trên máy chủ chỉ còn revision mới. Không gộp cả bộ thành một file nén lớn (mỗi lần đổi một ảnh lại phải tải lại hết).
+- **Phiên bản:** một file kiểu `version/<nền tảng>.json` giống game gốc, gồm `minimumVersion` (bản client cũ hơn thì bắt tải bản mới), `revision` nội dung và đường dẫn catalog. Client đổi asset mà không đổi code thì chỉ cần build Addressables lại (Content Update), không ra bản cài mới.
+- **Client:** thêm màn tải sau Khởi động. Màn này kiểm tra phiên bản, báo dung lượng cần tải (hỏi trước khi tải bằng 4G), hiện tiến độ, tải lại khi lỗi. Asset đã tải nằm trong cache của Addressables, chạy được khi mất mạng nếu đã tải đủ. Có thể thêm hai mức chất lượng ảnh như `a1`/`a2` của game gốc.
+- **CI:** build Addressables cho từng nền tảng cùng lúc build game, đẩy bundle và catalog lên máy chủ rồi mới cập nhật `version/<nền tảng>.json` (để người chơi không thấy catalog trỏ tới bundle chưa có), sau cùng xoá revision cũ.
+- **Phụ thuộc:** nên làm cùng mục 1 (nối server), vì màn tải và kiểm tra phiên bản cũng là bước đầu khi mở game. Asset trên CDN là công khai, nên vẫn theo giấy phép ở mục 12.
+
 ## Lộ trình đề xuất
 
 **Quyết định (29/11): làm backend trước, nối Unity sau.** Các mốc 1–4 chỉ làm ở `game-server/`, thử bằng test và client mẫu (`examples/try_client.rs`); mục 1, 2 (phía Unity) để tới mốc 5.
@@ -170,6 +188,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 | 3 | Mục 6, 7 (phần server) | Nhiều người cùng bản đồ, chat, mỗi nhân vật một kết nối, va chạm. Mục 6 **xong 29/11**, lưới bản đồ và đồng bộ di chuyển **xong 30/11** (chat riêng **xong 30/11**, chia khu **xong 01/12**; còn lọc từ cấm) |
 | 4 | Mục 9, 10, 11 | Hằng ngày, quản trị, TLS và giới hạn. **Hằng ngày và giới hạn xong 29/11** (còn quản trị, TLS) |
 | 5 | Mục 1, 2, màn trận đấu Unity | Nối Unity với server: chơi được trên client |
+| 6 | Mục 13 | Build Android, Windows, macOS trên CI (bản cài trên GitHub Releases, chỉ giữ bản mới nhất); asset nén LZMA, tải từ `cdn.anhhungloanthe.com` trên máy chủ bằng Addressables, chỉ giữ revision mới nhất, cập nhật nội dung không cần bản cài mới. Kích hoạt Unity và build Linux trên CI đã thử được 02/12 |
 
 ## Những chỗ tạm cần nhớ
 

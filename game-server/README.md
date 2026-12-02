@@ -183,6 +183,10 @@ cargo fmt --all --check
 
 `cargo test -p game-core` chỉ chạy luật (nhanh, không cần mạng hay database).
 
+`tests/vectors/protocol.txt`: vector byte dùng chung với client Unity (giá trị mẫu → byte, sinh bởi
+`crates/server/src/packets/vectors.rs`; test C# `NetVectorTests` trong `games/` đọc cùng file). `cargo test` kiểm file
+khớp gói server đang gửi; đổi gói có chủ ý thì `WRITE_VECTORS=1 cargo test -p game-server vectors` rồi sửa client C#.
+
 ## Cấu trúc
 
 ```

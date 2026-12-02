@@ -24,3 +24,5 @@ pub(crate) mod zones;
 
 #[cfg(test)]
 mod snapshots;
+#[cfg(test)]
+mod vectors;

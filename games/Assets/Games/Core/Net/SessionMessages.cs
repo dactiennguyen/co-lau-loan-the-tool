@@ -1,0 +1,40 @@
+namespace Games.Core.Net
+{
+    /// <summary>Các gói của phiên kết nối (bắt tay, giữ kết nối, server đóng): Hello/Welcome, Ping/Pong, Error, Kicked.</summary>
+    public static class SessionMessages
+    {
+        /// <summary>Hello (C2S 1): <c>u16 phiên bản giao thức</c>. Phải là gói đầu tiên.</summary>
+        public static byte[] Hello(int version = Opcodes.ProtocolVersion) => new PacketWriter().U16(version).ToArray();
+
+        /// <summary>Welcome (S2C 1): <c>u16 phiên bản, str tên server</c>.</summary>
+        public static (int version, string serverName) Welcome(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int version = r.U16();
+            string name = r.Str();
+            r.End();
+            return (version, name);
+        }
+
+        /// <summary>Ping (C2S 4): <c>u32 số bất kỳ</c>; server trả Pong cùng số.</summary>
+        public static byte[] Ping(uint nonce) => new PacketWriter().U32(nonce).ToArray();
+
+        /// <summary>Pong (S2C 4): <c>u32</c> số của Ping.</summary>
+        public static uint Pong(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            uint nonce = r.U32();
+            r.End();
+            return nonce;
+        }
+
+        /// <summary>Error (S2C 255) và Kicked (S2C 56): <c>str lý do</c>; server đóng kết nối ngay sau gói này.</summary>
+        public static string Reason(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            string reason = r.Str();
+            r.End();
+            return reason;
+        }
+    }
+}

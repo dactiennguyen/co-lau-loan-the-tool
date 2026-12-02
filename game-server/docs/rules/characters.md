@@ -12,8 +12,10 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName` bên Unity (màn tạo nhân vật của game, bản
 1.1.1). Đổi luật thì đổi cả hai bên. Như trong game, server giữ bảng lựa chọn và gửi cho client (gói CharacterOptions).
 
-- Sáu hàng: Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ. Bộ lựa chọn hiện là bộ tạm, giống
-  `CharacterOptionSet.Default()` bên Unity.
+- Sáu hàng: Giới Tính, Khuôn Mặt, Kiểu Tóc, Màu Da, Màu Tóc, Hệ. Số lựa chọn mỗi hàng giống
+  `CharacterOptionSet.Default()` bên Unity (lấy từ màn tạo nhân vật của game): 2 giới tính, 5 khuôn mặt, 3 kiểu tóc
+  (nam, nữ khác hình nhưng cùng số lượng), 5 màu da, 15 màu tóc, 3 hệ. Client gửi chỉ số trong bảng của nó; server chỉ
+  kiểm chỉ số nằm trong khoảng.
 - Hàng Hệ: 1 Hỏa, 2 Lôi, 4 Thủy theo thứ tự, như byte hệ của nhân vật trong game. Hàng Giới Tính: 0 nam, 1 nữ.
 - Tên 5–15 ký tự (đếm UTF-16), bỏ khoảng trắng hai đầu, đưa về NFC (để "Lý" gõ kiểu dựng sẵn hay tổ hợp đều trùng
   nhau). Chỉ gồm chữ, số, dấu cách [project đặt: game chỉ báo độ dài].

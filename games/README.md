@@ -21,6 +21,70 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 4. Chạy test: **Window → General → Test Runner → EditMode → Run All**.
    - Dòng lệnh: thêm `-runTests -testPlatform EditMode -testResults results.xml`, bỏ `-quit`.
 
+## Kết nối server
+
+Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/remake/client-server-plan.md). Đã xong (02/12):
+bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte) và bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
+trên server). Bản đồ, HUD, trận vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 2 trở đi.
+
+| Chế độ | Dữ liệu | Khi nào |
+|---|---|---|
+| **Offline** | dữ liệu giả của `Games.Dev` (tài khoản lưu trên máy, HUD, trận), không cần server | mặc định trong Editor và bản build dev: thử giao diện, mock-ui, test EditMode |
+| **Online** | nối game server theo URI `tcp://host:port`: tài khoản và nhân vật trên server (luật do server kiểm, `skipValidation` không có tác dụng) | bản build production; Editor/bản dev chọn ở menu hay nút ở màn Đăng nhập |
+
+- Chọn trong Editor: menu **Games › Mạng**: Offline, server Local (`tcp://127.0.0.1:7777`, sau `docker compose up` ở gốc
+  repo hay `cargo run` trong `game-server/`), server Dev (`tcp://game-dev.anhhungloanthe.com:17777`), hay URI khác.
+  Lựa chọn lưu trong PlayerPrefs; đang Play thì đổi ngay (về màn Đăng nhập). Bản production bỏ qua
+  (`NetConfig.CanOverride`).
+- Màn Đăng nhập của Editor và bản dev có dòng chữ góc dưới bên trái "Chế độ: Offline ▸ bấm để đổi": mỗi lần bấm đổi
+  Offline → server ghi trong bản build (`-serverUri`; Editor: Local) → Dev → Local → Offline, bỏ mục trùng
+  (`NetModeSwitch`, không có trong game gốc; ẩn khi chụp mock-ui). Đang đăng nhập thì bấm không có tác dụng. Bản
+  production không có.
+- **Games › Mạng › Kết nối thử server**: Hello → Welcome rồi Ping → Pong, báo tên server và độ trễ. Dòng lệnh:
+  `Unity -batchmode -quit -projectPath games -executeMethod Games.EditorTools.NetTools.ProbeBatch -serverUri tcp://127.0.0.1:7777`.
+- Bản build: `CiBuild` ghi `Assets/Games/Resources/NetConfig.json` (không lên git) theo `-flavor` và `-serverUri`;
+  không có file thì Offline, server Local. Chạy Online thì `GameApp` nối server lúc mở game và ghi kết quả vào log; bấm
+  Đăng nhập khi chưa nối được thì nối lại, không được thì báo "Không kết nối được máy chủ (…)" trên form.
+- Online, đã đăng nhập mà mất kết nối (đứt mạng, Kicked, Error): về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối
+  (server lưu nhân vật); lần đăng nhập sau nối lại.
+
+Mã (namespace `Games.Core.Net`, không phụ thuộc Unity):
+
+| Lớp | Làm gì |
+|---|---|
+| `Opcodes` | mã gói, sinh từ hai bảng gói của game-server/README.md |
+| `FrameCodec`, `FrameDecoder` | khung `[u32 N][u16 opcode][dữ liệu]`, 2 ≤ N ≤ 65 536; ghép gói bị TCP cắt nhỏ, tách gói bị gộp |
+| `ServerUri` | đọc `tcp://host:port` (mặc định cổng 7777) |
+| `ITransport`, `TcpTransport` | mở luồng byte; sau này thêm TLS hay WebSocket ở đây |
+| `GameConnection` | bắt tay Hello/Welcome, luồng đọc riêng đưa gói vào hàng đợi, gửi an toàn nhiều luồng, Ping mỗi 20 s, đóng với lý do (Error 255, Kicked 56, đứt mạng) |
+| `PacketRouter` | gói → handler; gói chưa ai nhận thì bỏ qua (nối dần không làm lỗi phần khác) |
+| `SessionMessages` | Hello, Welcome, Ping, Pong, lý do của Error/Kicked |
+| `AuthMessages` | Register, Login, CreateCharacter; RegisterResult/LoginResult, EnterResult, CharacterOptions, CreateResult, khối nhân vật (đầu CharacterInfo) |
+| `NetClient` | một kết nối dùng chung: nối khi cần (lần đầu, sau khi rớt), `Pump()`, báo `Closed` trên luồng gọi Pump |
+| `NetRequests` | gửi rồi chờ gói trả lời theo mã; Error/Kicked/mất kết nối làm lần chờ thất bại kèm lý do; quá 10 s thì hết giờ |
+
+`Games.Core.Auth.RemoteAuthService` (bước 1) dùng `NetClient`: Đăng ký/Đăng nhập gửi gói 2/3; `Characters` gửi
+EnterGame (có nhân vật thì server vào game luôn, client đọc khối nhân vật ở đầu CharacterInfo); `CreateCharacter` gửi
+gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số lựa chọn mỗi hàng), xong thì màn Tạo nhân vật gọi
+`GameApp.EnterGame` như lúc đăng nhập.
+
+Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
+`GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.
+
+Test (`Tests/EditMode/Net*Tests.cs`, chạy cả trong Unity lẫn `dotnet`):
+
+```sh
+export DOTNET_ROOT=/Volumes/D/dotnet
+/Volumes/D/dotnet/dotnet test games/dotnet/NetTests/Games.Net.Tests.csproj                    # không cần server
+GAME_SERVER_URI=tcp://127.0.0.1:7777 /Volumes/D/dotnet/dotnet test games/dotnet/NetTests/Games.Net.Tests.csproj
+```
+
+`NetConnectionTests` dựng một server giả trong test (bắt tay, Ping/Pong, gói cắt từng byte, Error, Kicked);
+`NetVectorTests` so gói C# với vector byte server Rust sinh ra (`game-server/tests/vectors/protocol.txt`: giải mã đúng
+giá trị mẫu, mã hoá lại đúng byte, mỗi vector phải có ca bên C#; server đổi gói mà quên client thì đỏ);
+`NetLiveTests`, `NetAuthTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào game, sai mật khẩu,
+lỗi luật; server cần `GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào).
+
 ## Build trên CI
 
 Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push lên `main` có đổi `games/Assets`,
@@ -28,13 +92,16 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 
 | Job | Làm gì |
 |---|---|
-| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS. Cache `games/Library` theo nền tảng |
-| macOS | runner Linux không ký được: ký ad-hoc (`codesign --sign -`) trên runner macOS rồi nén bằng `ditto` |
-| Release | chỉ trên `main`: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-Android-<phiên bản>.apk`, `-Windows-<phiên bản>.zip`, `-macOS-<phiên bản>.zip`; tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất |
+| Net | `dotnet test games/dotnet/NetTests` (lớp mạng), gồm vector byte chung với server và đăng ký/đăng nhập/tạo nhân vật trên game server build từ chính commit (kho bộ nhớ) |
+| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng |
+| macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
+| Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
-- tên game `Anh Hùng Loạn Thế`, bundle id `com.anhhungloanthe.game`, phiên bản `0.1.<số lần chạy workflow>`;
+- tên game `Anh Hùng Loạn Thế`, bundle id `com.anhhungloanthe.game`, phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
+  hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
+- `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
 - Android: IL2CPP, ARM64 + ARMv7, APK, versionCode = số lần chạy, ký bằng keystore riêng của game (không dùng chung khoá
   của app Tauri). Thiếu keystore thì ký bằng khoá debug và ghi cảnh báo;
 - Windows, macOS: Mono, cửa sổ 1280×720 như **Games → Build macOS**. Bản macOS chưa notarize: lần đầu mở phải chuột phải ›
@@ -107,6 +174,7 @@ Assets/Games/
     Match3/                   Bàn cờ: đoạn ≥3, rơi, lấp, chuỗi, thêm lượt, kiếm lửa nổ 3×3, nước hợp lệ, CRC32
     Ai/                       Quái chọn nước bằng bốc thăm có trọng số (chưa nối vào trận)
     Auth/                     Luật tài khoản, đăng ký/đăng nhập/tạo nhân vật trên máy
+    Net/                      Lớp mạng: khung gói, GameConnection, PacketRouter, mã gói (mục "Kết nối server")
   Runtime/
     App/GameApp.cs            Điểm vào, chuyển màn, lưu tài khoản ra file
     UI/
@@ -115,7 +183,7 @@ Assets/Games/
       Common/                 Phần dùng chung giữa các màn (CharacterPreview)
       Screens/                Mỗi màn một thư mục: <Tên>Screen.cs, và <Tên>Spec.cs nếu có số đo riêng
         Splash/  Auth/ (khung, logo, nút thoát dùng chung cho đăng nhập/đăng ký)
-        Login/  Register/  ServerSelect/  CharacterCreate/  Lobby/
+        Login/  Register/  CharacterCreate/  Lobby/  World/  Battle/ …
   Editor/                     Menu Games: scene chính, build macOS; nhập hình Licensed
   Tests/EditMode/             Test bàn cờ và tài khoản
 dotnet/                       Chạy test Core không cần Unity

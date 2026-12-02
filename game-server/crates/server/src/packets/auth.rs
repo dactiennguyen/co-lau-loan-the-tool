@@ -3,6 +3,22 @@
 use crate::accounts::AuthResult;
 use crate::prelude::*;
 
+pub(crate) fn welcome_body() -> Vec<u8> {
+    Writer::new()
+        .u16(PROTOCOL_VERSION)
+        .str(SERVER_NAME)
+        .into_bytes()
+}
+
+pub(crate) fn pong_body(token: u32) -> Vec<u8> {
+    Writer::new().u32(token).into_bytes()
+}
+
+/// Error (255) và Kicked (56): chỉ một câu báo.
+pub(crate) fn reason_body(reason: &str) -> Vec<u8> {
+    Writer::new().str(reason).into_bytes()
+}
+
 pub(crate) fn auth_body(r: &AuthResult) -> Vec<u8> {
     match r {
         Ok(Account {

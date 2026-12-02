@@ -34,33 +34,64 @@ fn choice(name: &str, palette: &[u32]) -> Choice {
     }
 }
 
-/// Giống `CharacterOptionSet.Default()` bên Unity.
+/// Cùng số lựa chọn mỗi hàng với `CharacterOptionSet.Default()` bên Unity (`CharacterOptionSpec`, lấy từ màn tạo
+/// nhân vật của game): client gửi chỉ số theo bảng của nó. Khuôn mặt và kiểu tóc của nam, nữ khác nhau nhưng cùng số
+/// lượng nên ở đây chỉ đánh số. Lựa chọn đầu của Màu Da, Màu Tóc giữ màu gốc của hình (cả bảng màu).
 pub fn options() -> [Vec<Choice>; ROWS] {
     let numbered = |n: usize| {
         (1..=n)
             .map(|i| choice(&format!("Kiểu {i}"), &[]))
             .collect::<Vec<_>>()
     };
+    let colours = |names: &[&str], keep: &[u32], tints: &[u32]| {
+        names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                if i == 0 {
+                    choice(n, keep)
+                } else {
+                    choice(n, &[tints[i - 1]])
+                }
+            })
+            .collect::<Vec<_>>()
+    };
     [
         vec![choice("Nam", &[]), choice("Nữ", &[])],
-        numbered(4),
         numbered(5),
-        vec![
-            choice("Sáng", &[0xFFF6D7BC]),
-            choice("Hồng", &[0xFFF1C9A5]),
-            choice("Ngăm", &[0xFFE0AC84]),
-            choice("Nâu", &[0xFFC68B62]),
-            choice("Đậm", &[0xFF8D5A3B]),
-        ],
-        vec![
-            choice("Đen", &[0xFF2B1B10]),
-            choice("Nâu đậm", &[0xFF5A3A22]),
-            choice("Nâu", &[0xFF9C6B3C]),
-            choice("Vàng", &[0xFFD8C08A]),
-            choice("Đỏ", &[0xFF8E2F2F]),
-            choice("Lam", &[0xFF3A3F6B]),
-            choice("Bạc", &[0xFFB9B9C2]),
-        ],
+        numbered(3),
+        colours(
+            &["Vàng", "Trắng", "Đen", "Tái", "Đỏ"],
+            &[0xFFF2F2F2, 0xFFFED3BA, 0xFF963903, 0xFFFB650E, 0xFFFC9255],
+            &[0xFFFFE9D4, 0xFFA27A4B, 0xFFE2E1E6, 0xFFFF925C],
+        ),
+        colours(
+            &[
+                "Đen",
+                "Bạc",
+                "Xám",
+                "Đỏ",
+                "Cam",
+                "Vàng",
+                "Hồng",
+                "Nâu",
+                "Xanh dương",
+                "Xanh da trời",
+                "Xanh xám",
+                "Xanh ngọc lam",
+                "Xanh lá",
+                "Xanh neon",
+                "Tím",
+            ],
+            &[
+                0xFF525252, 0xFFBFBFBF, 0xFFFFFFFF, 0xFFA8A8A8, 0xFFBDC3FF, 0xFF3A3B59, 0xFF262640,
+                0xFF56566C, 0xFF77778D,
+            ],
+            &[
+                0xFFD1F9FF, 0xFF82817E, 0xFFCA1C19, 0xFFD35616, 0xFFD8CE27, 0xFFEA2783, 0xFF7D2909,
+                0xFF335AA3, 0xFF49D2FF, 0xFF355C52, 0xFF3BB4B2, 0xFF278821, 0xFF43D540, 0xFFB934B7,
+            ],
+        ),
         vec![choice("Hỏa", &[]), choice("Lôi", &[]), choice("Thủy", &[])],
     ]
 }

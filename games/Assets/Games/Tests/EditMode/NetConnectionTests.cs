@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
+using Games.Core.Net;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    /// <summary>
+    /// GameConnection với một server giả chạy trong test (TcpListener ở 127.0.0.1, cổng ngẫu nhiên): bắt tay, Ping/Pong,
+    /// gói bị cắt nhỏ, Error/Kicked, server đóng. Test viết đồng bộ vì Unity Test Framework 1.1 chưa chạy test async.
+    /// </summary>
+    public class NetConnectionTests
+    {
+        static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
+
+        /// <summary>Server giả: nhận một kết nối, chạy <paramref name="script"/> với luồng của nó.</summary>
+        sealed class FakeServer : IDisposable
+        {
+            readonly TcpListener _listener = new TcpListener(IPAddress.Loopback, 0);
+            public readonly Task Done;
+            public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+            public ServerUri Uri => ServerUri.Parse($"tcp://127.0.0.1:{Port}");
+
+            public FakeServer(Func<NetworkStream, Task> script)
+            {
+                _listener.Start();
+                Done = Task.Run(async () =>
+                {
+                    using (TcpClient c = await _listener.AcceptTcpClientAsync().ConfigureAwait(false))
+                    using (NetworkStream s = c.GetStream())
+                    {
+                        await script(s).ConfigureAwait(false);
+                    }
+                });
+            }
+
+            public void Dispose() => _listener.Stop();
+        }
+
+        static async Task<Frame> ReadFrame(Stream s, FrameDecoder d, Queue<Frame> pending)
+        {
+            var buf = new byte[1024];
+            while (pending.Count == 0)
+            {
+                int n = await s.ReadAsync(buf, 0, buf.Length).ConfigureAwait(false);
+                if (n == 0) throw new IOException("client đóng");
+                var got = new List<Frame>();
+                d.Feed(buf, 0, n, got);
+                foreach (Frame f in got) pending.Enqueue(f);
+            }
+            return pending.Dequeue();
+        }
+
+        static Task Write(Stream s, int opcode, byte[] payload)
+        {
+            byte[] b = FrameCodec.Encode(opcode, payload);
+            return s.WriteAsync(b, 0, b.Length);
+        }
+
+        static byte[] Welcome(string name) => new PacketWriter().U16(Opcodes.ProtocolVersion).Str(name).ToArray();
+
+        static T Run<T>(Task<T> t) => t.GetAwaiter().GetResult();
+        static void Run(Task t) => t.GetAwaiter().GetResult();
+
+        [Test]
+        public void HandshakePingAndServerClose()
+        {
+            using (var server = new FakeServer(async s =>
+            {
+                var d = new FrameDecoder();
+                var q = new Queue<Frame>();
+                Frame hello = await ReadFrame(s, d, q);
+                Assert.AreEqual(Opcodes.C2S.Hello, hello.Opcode);
+                CollectionAssert.AreEqual(new byte[] { 0, 1 }, hello.Payload);
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+
+                Frame ping = await ReadFrame(s, d, q);
+                Assert.AreEqual(Opcodes.C2S.Ping, ping.Opcode);
+                // Pong gửi từng byte: client phải tự ghép lại.
+                byte[] pong = FrameCodec.Encode(Opcodes.S2C.Pong, ping.Payload);
+                foreach (byte b in pong)
+                {
+                    await s.WriteAsync(new[] { b }, 0, 1);
+                    await s.FlushAsync();
+                }
+                await Write(s, Opcodes.S2C.Kicked, new PacketWriter().Str("Nhân vật đã vào game ở nơi khác").ToArray());
+            }))
+            using (var conn = new GameConnection())
+            {
+                string closedWith = null;
+                conn.Closed += r => closedWith = r;
+                Run(conn.ConnectAsync(server.Uri, Wait));
+                Assert.AreEqual(ConnectionState.Connected, conn.State);
+                Assert.AreEqual("Thử", conn.ServerName);
+                Assert.AreEqual(1, conn.ServerVersion);
+
+                uint nonce = conn.Ping();
+                Frame pongFrame = Run(conn.WaitForAsync(Opcodes.S2C.Pong, Wait));
+                Assert.AreEqual(nonce, SessionMessages.Pong(pongFrame.Payload));
+
+                Frame kicked = Run(conn.WaitForAsync(Opcodes.S2C.Kicked, Wait));
+                Assert.AreEqual("Nhân vật đã vào game ở nơi khác", SessionMessages.Reason(kicked.Payload));
+                Run(server.Done);
+                SpinWait.SpinUntil(() => conn.State == ConnectionState.Closed, Wait);
+                Assert.AreEqual(ConnectionState.Closed, conn.State);
+                Assert.AreEqual("Nhân vật đã vào game ở nơi khác", conn.CloseReason);
+                Assert.AreEqual(conn.CloseReason, closedWith);
+                Assert.IsFalse(conn.Send(Opcodes.C2S.Ping, SessionMessages.Ping(1)));
+            }
+        }
+
+        [Test]
+        public void ASilentServerTimesOut()
+        {
+            var release = new TaskCompletionSource<bool>();
+            using (var server = new FakeServer(async s =>
+            {
+                await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
+                await release.Task.ConfigureAwait(false); // nhận Hello rồi im lặng
+            }))
+            using (var conn = new GameConnection())
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var e = Assert.Throws<TimeoutException>(() => Run(conn.ConnectAsync(server.Uri, TimeSpan.FromSeconds(1))));
+                Assert.Less(watch.Elapsed.TotalSeconds, 4, "hết giờ đúng hạn, không treo");
+                StringAssert.Contains("sau 1 s", e.Message);
+                Assert.AreEqual(ConnectionState.Closed, conn.State);
+                release.SetResult(true);
+            }
+        }
+
+        [Test]
+        public void ARequestThatTimesOutDoesNotAnswerTheNextOne()
+        {
+            var router = new PacketRouter();
+            var requests = new NetRequests((op, payload) => true, router) { Timeout = TimeSpan.FromMilliseconds(50) };
+            Task<Frame> first = requests.Request(Opcodes.C2S.Login, new byte[0], Opcodes.S2C.LoginResult);
+            Assert.Throws<TimeoutException>(() => Run(first));
+            requests.Sweep();
+            requests.Timeout = TimeSpan.FromSeconds(5);
+            Task<Frame> second = requests.Request(Opcodes.C2S.Login, new byte[0], Opcodes.S2C.LoginResult);
+            int handlers = 0;
+            router.Unhandled += _ => handlers++;
+            router.Dispatch(new Frame(Opcodes.S2C.LoginResult, new byte[] { 0, 0, 0 }));
+            Assert.IsTrue(second.IsCompleted);
+            router.Dispatch(new Frame(Opcodes.S2C.LoginResult, new byte[] { 0, 0, 0 }));
+            Assert.AreEqual(1, handlers, "không còn handler cũ nào giữ mã LoginResult");
+        }
+
+        [Test]
+        public void ErrorInsteadOfWelcomeIsARejection()
+        {
+            using (var server = new FakeServer(async s =>
+            {
+                await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
+                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str("Phiên bản giao thức không hỗ trợ (server dùng 2)").ToArray());
+            }))
+            using (var conn = new GameConnection())
+            {
+                var e = Assert.Throws<ServerRejectedException>(() => Run(conn.ConnectAsync(server.Uri, Wait)));
+                StringAssert.Contains("server dùng 2", e.Message);
+                Assert.AreEqual(ConnectionState.Closed, conn.State);
+                Run(server.Done);
+            }
+        }
+
+        [Test]
+        public void PumpDeliversFramesInOrderOnTheCallingThread()
+        {
+            using (var server = new FakeServer(async s =>
+            {
+                await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                for (int i = 0; i < 50; i++) await Write(s, Opcodes.S2C.Notice, new PacketWriter().U32((uint)i).ToArray());
+                await Task.Delay(200);
+            }))
+            using (var conn = new GameConnection())
+            {
+                Run(conn.ConnectAsync(server.Uri, Wait));
+                var router = new PacketRouter();
+                var got = new List<uint>();
+                int thread = Environment.CurrentManagedThreadId;
+                router.On(Opcodes.S2C.Notice, f =>
+                {
+                    Assert.AreEqual(thread, Environment.CurrentManagedThreadId);
+                    got.Add(f.Reader().U32());
+                });
+                DateTime until = DateTime.UtcNow + Wait;
+                while (got.Count < 50 && DateTime.UtcNow < until)
+                {
+                    conn.Pump(router);
+                    Thread.Sleep(5);
+                }
+                Assert.AreEqual(50, got.Count);
+                for (int i = 0; i < 50; i++) Assert.AreEqual((uint)i, got[i]);
+                Run(server.Done);
+            }
+        }
+
+        [Test]
+        public void NothingListeningFailsQuickly()
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            int port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            using (var conn = new GameConnection())
+            {
+                Assert.Catch<Exception>(() => Run(conn.ConnectAsync(ServerUri.Parse($"tcp://127.0.0.1:{port}"), Wait)));
+                Assert.AreEqual(ConnectionState.Closed, conn.State);
+                StringAssert.Contains("Không kết nối được", conn.CloseReason);
+            }
+        }
+    }
+}

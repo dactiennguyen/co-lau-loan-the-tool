@@ -565,7 +565,7 @@ pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> Resu
     match ev {
         Event::Push(p) => send(w, p.opcode, &p.body).await,
         Event::Kick(reason) => {
-            let _ = send(w, s2c::KICKED, &Writer::new().str(&reason).into_bytes()).await;
+            let _ = send(w, s2c::KICKED, &crate::packets::auth::reason_body(&reason)).await;
             Err(format!("bị đẩy ra: {reason}"))
         }
     }

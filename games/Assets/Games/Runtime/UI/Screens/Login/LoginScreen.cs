@@ -22,6 +22,7 @@ namespace Games.UI.Screens
             {
                 _usesArtwork = true;
                 BuildArtwork(root, art);
+                NetModeSwitch.Build(root, App, () => _busy);
                 Keyboard(Submit, _username, _password);
                 return;
             }
@@ -36,12 +37,15 @@ namespace Games.UI.Screens
             _submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
             AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
             _agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
+            NetModeSwitch.Build(root, App, () => _busy);
             Keyboard(Submit, _username, _password);
         }
 
         public override void OnShow()
         {
-            Say(_message, "");
+            NetModeSwitch.Refresh(Root, App);
+            string notice = App.TakeNotice();
+            Say(_message, notice ?? "");
             _password.text = "";
             if (AppPrefs.Remember && string.IsNullOrEmpty(_username.text)) _username.text = AppPrefs.LastUser;
             Focus(string.IsNullOrEmpty(_username.text) ? _username : _password);
@@ -63,19 +67,25 @@ namespace Games.UI.Screens
             _busy = true;
             SetBusy(true);
             Say(_message, "");
-            AuthResult r = await App.Auth.Login(_username.text, _password.text);
-            _busy = false;
-            SetBusy(false);
-            if (!r.Ok)
+            try
             {
-                Say(_message, r.Error);
-                Focus(_password);
-                return;
+                AuthResult r = await App.Auth.Login(_username.text, _password.text);
+                if (!r.Ok)
+                {
+                    Say(_message, r.Error);
+                    Focus(_password);
+                    return;
+                }
+                AppPrefs.Remember = _remember.isOn;
+                AppPrefs.LastUser = _remember.isOn ? r.Session.Username : "";
+                App.Session = r.Session;
+                await App.EnterGame(); // vẫn bận tới khi vào game: không gửi Login hai lần, không đổi chế độ giữa chừng
             }
-            AppPrefs.Remember = _remember.isOn;
-            AppPrefs.LastUser = _remember.isOn ? r.Session.Username : "";
-            App.Session = r.Session;
-            await App.EnterGame();
+            finally
+            {
+                _busy = false;
+                SetBusy(false);
+            }
         }
 
         void SetBusy(bool on)

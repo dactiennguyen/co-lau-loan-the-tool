@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
@@ -16,8 +17,11 @@ namespace Games
         [Tooltip("Chờ giả như gọi server (ms), để thấy trạng thái đang xử lý")]
         public int fakeNetworkDelayMs = AppSpec.FakeNetworkDelayMs;
 
-        [Tooltip("Chế độ thử giao diện: bỏ mọi kiểm tra ở đăng ký, đăng nhập, tạo nhân vật và ô đồng ý điều khoản. Tắt trước khi phát hành")]
+        [Tooltip("Chế độ thử giao diện: bỏ mọi kiểm tra ở đăng ký, đăng nhập, tạo nhân vật và ô đồng ý điều khoản. Chỉ có tác dụng ở chế độ Offline (Online luôn kiểm, server là chuẩn)")]
         public bool skipValidation = true;
+
+        bool _skipValidationWanted;
+        string _notice;
 
         public Services Services { get; private set; }
         public ScreenRouter Screens { get; private set; }
@@ -38,25 +42,58 @@ namespace Games
         {
             Application.targetFrameRate = AppSpec.TargetFrameRate;
             ThemeLoader.Apply(UiKit.Theme);
-            Services = Services.Local(fakeNetworkDelayMs, skipValidation);
+            _skipValidationWanted = skipValidation;
+            BuildServices(NetConfig.Load());
             Screens = new ScreenRouter(this, UiRoot.Build(transform));
+        }
+
+        void BuildServices(NetConfig net)
+        {
+            skipValidation = _skipValidationWanted && net.Mode == NetMode.Offline;
+            Services = Services.Create(net, fakeNetworkDelayMs, skipValidation);
+            if (Services.Network != null)
+            {
+                Services.Network.Closed += OnNetworkClosed;
+                _ = Services.Network.ConnectAsync();
+            }
         }
 
         void Start() => Show<SplashScreen>();
 
         void Update()
         {
+            Services.Network?.Pump();
             Screens.Tick();
             GameTicker.Main.Advance();
         }
+
+        void OnDestroy() => Services?.Network?.Dispose();
 
         public T Get<T>() where T : UiScreen, new() => Screens.Get<T>();
 
         public T Show<T>() where T : UiScreen, new() => Screens.Show<T>();
 
+        /// <summary>Câu báo màn Đăng nhập hiện lần tới rồi xoá (mất kết nối, đổi chế độ…).</summary>
+        public string TakeNotice()
+        {
+            string n = _notice;
+            _notice = null;
+            return n;
+        }
+
         public async Task EnterGame()
         {
-            List<CharacterRecord> characters = await Auth.Characters(Session);
+            List<CharacterRecord> characters;
+            try
+            {
+                characters = await Auth.Characters(Session);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"Vào game lỗi: {e}");
+                BackToLogin(e.Message);
+                return;
+            }
             Character = characters.Find(c => c.serverId == Server.id);
             if (Character != null) Show<WorldScreen>();
             else Show<CharacterCreateScreen>();
@@ -64,9 +101,40 @@ namespace Games
 
         public void Logout()
         {
+            // Server giữ đăng nhập theo kết nối: đóng để server lưu và đưa nhân vật ra khỏi bản đồ.
+            Services.Network?.Disconnect("Đăng xuất");
+            BackToLogin(null);
+        }
+
+        void BackToLogin(string notice)
+        {
+            _notice = notice;
             Session = null;
             Character = null;
             Show<LoginScreen>();
+        }
+
+        void OnNetworkClosed(string reason)
+        {
+            if (Session == null) return; // chưa đăng nhập: lần đăng nhập sau tự nối lại
+            BackToLogin($"Mất kết nối máy chủ: {reason}");
+        }
+
+        /// <summary>
+        /// Đổi chế độ lúc chạy (nút ở màn Đăng nhập, chỉ Editor và bản dev): lưu lựa chọn, dựng lại dịch vụ, về màn Đăng
+        /// nhập.
+        /// </summary>
+        public void SwitchNet(NetMode mode, string uri)
+        {
+            if (!NetConfig.CanOverride) return;
+            NetConfig.SaveOverride(mode, uri);
+            if (Services.Network != null)
+            {
+                Services.Network.Closed -= OnNetworkClosed;
+                Services.Network.Dispose();
+            }
+            BuildServices(NetConfig.Load());
+            BackToLogin(null);
         }
     }
 }

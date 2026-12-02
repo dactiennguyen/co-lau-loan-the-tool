@@ -1,0 +1,185 @@
+//! Vector byte dùng chung với client Unity: `tests/vectors/protocol.txt` (giá trị mẫu → byte, mã hoá bằng đúng hàm
+//! server dùng). Test C# `NetVectorTests` đọc cùng file, giải mã rồi mã hoá lại phải ra đúng byte, nên đổi gói ở đây
+//! mà quên client thì test C# đỏ. Đổi gói có chủ ý: `WRITE_VECTORS=1 cargo test -p game-server vectors` rồi sửa C#.
+
+use std::fmt::Write as _;
+use std::path::PathBuf;
+
+use super::auth::client as auth;
+use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
+use super::character::{character, info_body};
+use super::snapshots::player;
+use crate::prelude::*;
+
+/// Giá trị mẫu; bên C# dùng đúng các giá trị này (`NetVectorTests`).
+const USER: &str = "tester01";
+const PASS: &str = "matkhau-12345";
+const FULL_NAME: &str = "Nguyễn Văn An";
+const BIRTH: &str = "2000-01-31";
+const EMAIL: &str = "nguyenvanan@gmail.com";
+const CHAR_NAME: &str = "Kiếm Khách";
+const APPEARANCE: [u8; 6] = [1, 4, 2, 3, 14, 2];
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|v| format!("{v:02x}")).collect()
+}
+
+fn frame(opcode: u16, payload: &[u8]) -> Vec<u8> {
+    let mut out = ((2 + payload.len()) as u32).to_be_bytes().to_vec();
+    out.extend_from_slice(&opcode.to_be_bytes());
+    out.extend_from_slice(payload);
+    out
+}
+
+fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    let cat = Catalog::sample();
+    let p = player(&cat);
+    let account = |name: &str| Account {
+        username: name.into(),
+        full_name: FULL_NAME.into(),
+        birth_date: BIRTH.into(),
+        email: EMAIL.into(),
+        salt: [0; 16],
+        hash: [0; 32],
+        iterations: 1,
+        locked_until: None,
+        lock_reason: None,
+    };
+    let created = Character {
+        name: CHAR_NAME.into(),
+        element: 4,
+        level: 1,
+        appearance: APPEARANCE,
+        ..Default::default()
+    };
+    let form = RegisterForm {
+        username: USER.into(),
+        password: PASS.into(),
+        confirm: PASS.into(),
+        full_name: FULL_NAME.into(),
+        birth_date: BIRTH.into(),
+        email: EMAIL.into(),
+    };
+    vec![
+        // Bắt tay, Ping, đóng kết nối (bước 0).
+        ("c2s", "Hello", c2s::HELLO, auth::hello()),
+        ("s2c", "Welcome", s2c::WELCOME, welcome_body()),
+        (
+            "c2s",
+            "Ping",
+            c2s::PING,
+            0xDEAD_BEEFu32.to_be_bytes().to_vec(),
+        ),
+        ("s2c", "Pong", s2c::PONG, pong_body(0xDEAD_BEEF)),
+        (
+            "s2c",
+            "Error",
+            s2c::ERROR,
+            reason_body("Gói Login sai bố cục"),
+        ),
+        (
+            "s2c",
+            "Kicked",
+            s2c::KICKED,
+            reason_body("Nhân vật vào game ở nơi khác"),
+        ),
+        (
+            "frame",
+            "Login",
+            c2s::LOGIN,
+            frame(c2s::LOGIN, &auth::login(USER, PASS)),
+        ),
+        // Tài khoản và nhân vật (bước 1).
+        ("c2s", "Register", c2s::REGISTER, auth::register(&form)),
+        ("c2s", "Login", c2s::LOGIN, auth::login(USER, PASS)),
+        ("c2s", "EnterGame", c2s::ENTER_GAME, Vec::new()),
+        (
+            "c2s",
+            "CharacterOptions",
+            c2s::CHARACTER_OPTIONS,
+            Vec::new(),
+        ),
+        (
+            "c2s",
+            "CreateCharacter",
+            c2s::CREATE_CHARACTER,
+            auth::create(CHAR_NAME, APPEARANCE),
+        ),
+        (
+            "s2c",
+            "RegisterResult(ok)",
+            s2c::REGISTER_RESULT,
+            auth_body(&Ok(account(USER))),
+        ),
+        (
+            "s2c",
+            "LoginResult(fail)",
+            s2c::LOGIN_RESULT,
+            auth_body(&Err("Sai tên tài khoản hoặc mật khẩu".into())),
+        ),
+        ("s2c", "EnterResult(none)", s2c::ENTER_RESULT, vec![0]),
+        ("s2c", "EnterResult(yes)", s2c::ENTER_RESULT, vec![1]),
+        (
+            "s2c",
+            "CharacterOptions",
+            s2c::CHARACTER_OPTIONS,
+            options_body(),
+        ),
+        (
+            "s2c",
+            "CreateResult(ok)",
+            s2c::CREATE_RESULT,
+            character(Writer::new().u8(1), &created).into_bytes(),
+        ),
+        (
+            "s2c",
+            "CreateResult(fail)",
+            s2c::CREATE_RESULT,
+            auth_body(&Err("Tên nhân vật đã có người dùng".into())),
+        ),
+        (
+            "s2c",
+            "CharacterInfo",
+            s2c::CHARACTER_INFO,
+            info_body(&cat, &p),
+        ),
+    ]
+}
+
+fn render() -> String {
+    let mut out = String::from(
+        "# Vector byte của giao thức, sinh bởi game-server/crates/server/src/packets/vectors.rs; đừng sửa tay.\n\
+         # Mỗi dòng: hướng (c2s, s2c, frame = cả khung trên dây) | tên | opcode | dữ liệu hex (- là rỗng).\n",
+    );
+    for (dir, name, op, bytes) in vectors() {
+        let data = if bytes.is_empty() {
+            "-".to_string()
+        } else {
+            hex(&bytes)
+        };
+        writeln!(out, "{dir} {name} {op} {data}").unwrap();
+    }
+    out
+}
+
+#[test]
+fn vectors_match_the_shared_file() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/vectors/protocol.txt");
+    let want = render();
+    if std::env::var_os("WRITE_VECTORS").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, &want).unwrap();
+        return;
+    }
+    let got = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        got == want,
+        "{} khác gói server đang gửi: chạy WRITE_VECTORS=1 cargo test -p game-server vectors rồi sửa client C#",
+        path.display()
+    );
+}
+
+#[test]
+fn the_sample_appearance_is_valid() {
+    assert_eq!(game_core::characters::check_appearance(&APPEARANCE), None);
+}

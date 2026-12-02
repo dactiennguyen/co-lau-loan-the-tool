@@ -33,7 +33,7 @@ fn six_rows_in_the_game_order() {
             "Hệ"
         ]
     );
-    assert_eq!(o.map(|r| r.len()), [2, 4, 5, 5, 7, 3]);
+    assert_eq!(o.map(|r| r.len()), [2, 5, 3, 5, 15, 3]);
     assert_eq!(check_appearance(&[0, 0, 0, 0, 0, 2]), None);
     assert_eq!(
         check_appearance(&[0, 0, 0, 0, 0, 3]).as_deref(),

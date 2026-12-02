@@ -78,6 +78,6 @@ pub(crate) async fn send<W: AsyncWrite + Unpin>(
 
 pub(crate) async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> Result<(), String> {
     // Qua `send` (có hạn giờ): client không đọc thì không treo phiên trong game mãi.
-    let _ = send(w, s2c::ERROR, &Writer::new().str(message).into_bytes()).await;
+    let _ = send(w, s2c::ERROR, &crate::packets::auth::reason_body(message)).await;
     Err(message.to_string())
 }

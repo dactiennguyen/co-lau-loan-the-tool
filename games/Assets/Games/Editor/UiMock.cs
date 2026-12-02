@@ -123,6 +123,7 @@ namespace Games.EditorTools
             string userBefore = AppPrefs.LastUser;
             try
             {
+                NetModeSwitch.Hidden = true; // dòng chọn chế độ không có trong game gốc
                 var local = new LocalAuthService(new MemoryAccountStore(), 0) { Relaxed = true };
                 app.Services.Auth = local;
                 if (Environment.GetEnvironmentVariable("CLLT_MOCK_SCREENS") == "list")
@@ -152,6 +153,7 @@ namespace Games.EditorTools
             finally
             {
                 GameClock.Unfreeze();
+                NetModeSwitch.Hidden = false;
                 app.Services.Auth = previousAuth;
                 app.Session = previousSession;
                 app.Character = previousCharacter;

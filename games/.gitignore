@@ -20,3 +20,7 @@
 # Hình, âm thanh, dữ liệu của game gốc: chỉ để trên máy, không lên repo công khai
 /Assets/Licensed/
 /Assets/Licensed.meta
+
+# Chế độ và URI server do CiBuild ghi lúc build (Editor không có file này: Offline, server Local)
+/Assets/Games/Resources/NetConfig.json
+/Assets/Games/Resources/NetConfig.json.meta

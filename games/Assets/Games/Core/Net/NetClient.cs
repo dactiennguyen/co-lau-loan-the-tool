@@ -1,0 +1,124 @@
+using System;
+using System.Threading.Tasks;
+
+namespace Games.Core.Net
+{
+    /// <summary>
+    /// Kết nối của chế độ Online, dùng chung cho mọi nguồn dữ liệu (đăng nhập, bản đồ, trận…):
+    /// <list type="bullet">
+    /// <item><see cref="EnsureConnectedAsync"/>: nối khi cần (lần đầu, sau khi rớt), dùng lại lần nối đang chạy.</item>
+    /// <item><see cref="Pump"/>: gọi đều trên một luồng (Unity: mỗi khung hình) để chuyển gói cho <see cref="Router"/>
+    /// và báo <see cref="Closed"/> trên chính luồng đó.</item>
+    /// <item><see cref="Requests"/>: gửi rồi chờ gói trả lời.</item>
+    /// </list>
+    /// Server giữ trạng thái đăng nhập theo kết nối: nối lại thì phải đăng nhập lại.
+    /// </summary>
+    public sealed class NetClient : IDisposable
+    {
+        readonly Func<GameConnection> _factory;
+        GameConnection _conn;
+        Task<bool> _connecting;
+        volatile string _closedReason;
+        bool _closedReported;
+
+        public NetClient(ServerUri uri, Func<GameConnection> factory = null)
+        {
+            Uri = uri ?? throw new ArgumentNullException(nameof(uri));
+            _factory = factory ?? (() => new GameConnection());
+            Requests = new NetRequests(Send, Router);
+        }
+
+        public ServerUri Uri { get; }
+        public PacketRouter Router { get; } = new PacketRouter();
+        public NetRequests Requests { get; }
+        public TimeSpan ConnectTimeout { get; set; } = GameConnection.DefaultTimeout;
+
+        public ConnectionState State => _conn?.State ?? ConnectionState.Idle;
+        public bool Connected => State == ConnectionState.Connected;
+        public string ServerName => _conn?.ServerName;
+        public int ServerVersion => _conn?.ServerVersion ?? 0;
+
+        /// <summary>Lý do lần nối gần nhất thất bại hoặc kết nối gần nhất đóng.</summary>
+        public string LastError { get; private set; }
+
+        /// <summary>Kết nối đang mở bị đóng (đứt mạng, Error, Kicked); gọi trên luồng gọi <see cref="Pump"/>.</summary>
+        public event Action<string> Closed;
+
+        public Task<bool> EnsureConnectedAsync()
+        {
+            if (Connected) return Task.FromResult(true);
+            if (_connecting != null && !_connecting.IsCompleted) return _connecting;
+            return _connecting = ConnectAsync();
+        }
+
+        async Task<bool> ConnectAsync()
+        {
+            _conn?.Dispose();
+            _closedReported = false;
+            _closedReason = null;
+            var conn = _factory();
+            _conn = conn;
+            conn.Closed += reason =>
+            {
+                if (ReferenceEquals(_conn, conn)) _closedReason = reason;
+            };
+            try
+            {
+                await conn.ConnectAsync(Uri, ConnectTimeout).ConfigureAwait(false);
+                if (!ReferenceEquals(_conn, conn)) return false; // Disconnect() trong lúc đang nối
+                LastError = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                LastError = conn.CloseReason ?? e.Message;
+                _closedReported = true;
+                return false;
+            }
+        }
+
+        public bool Send(int opcode, byte[] payload) => _conn != null && _conn.Send(opcode, payload);
+
+        public int Pump(int max = 256)
+        {
+            if (_conn == null)
+            {
+                Requests.Sweep();
+                return 0;
+            }
+            Requests.Sweep();
+            int n = _conn.Pump(Router, max);
+            string reason = _closedReason;
+            if (reason != null && !_closedReported && _conn.Pending == 0)
+            {
+                _closedReported = true;
+                LastError = reason;
+                Requests.FailAll(reason);
+                Closed?.Invoke(reason);
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Đóng kết nối (đăng xuất, server không trả lời…); lần gửi sau phải <see cref="EnsureConnectedAsync"/> lại.
+        /// <paramref name="notify"/>: báo <see cref="Closed"/> như khi rớt mạng (gọi trên luồng gọi Pump).
+        /// </summary>
+        public void Disconnect(string reason = "Client đóng kết nối", bool notify = false)
+        {
+            bool wasOpen = Connected;
+            GameConnection conn = _conn;
+            _conn = null;
+            _connecting = null;
+            _closedReason = null;
+            conn?.Close(reason);
+            Requests.FailAll(reason);
+            if (notify && wasOpen)
+            {
+                LastError = reason;
+                Closed?.Invoke(reason);
+            }
+        }
+
+        public void Dispose() => Disconnect();
+    }
+}

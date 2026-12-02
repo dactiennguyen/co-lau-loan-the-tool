@@ -1,0 +1,165 @@
+namespace Games.Core.Net
+{
+    /// <summary>
+    /// Mã gói của giao thức phiên bản 1 (game-server/README.md, mục "Giao thức"). Sinh từ hai bảng gói trong README đó:
+    /// đổi gói ở server thì cập nhật cả ở đây (test <c>NetOpcodeTests</c> kiểm tra trùng số).
+    /// </summary>
+    public static class Opcodes
+    {
+        public const int ProtocolVersion = 1;
+
+        /// <summary>Client gửi lên server.</summary>
+        public static class C2S
+        {
+            public const int Hello = 1;
+            public const int Register = 2;
+            public const int Login = 3;
+            public const int Ping = 4;
+            public const int EnterGame = 5;
+            public const int CharacterOptions = 6;
+            public const int CreateCharacter = 7;
+            public const int TalkNpc = 8;
+            public const int Move = 9;
+            public const int UsePortal = 10;
+            public const int Challenge = 11;
+            public const int BattleMove = 12;
+            public const int Flee = 13;
+            public const int UseItem = 14;
+            public const int Equip = 15;
+            public const int Unequip = 16;
+            public const int AddPoints = 17;
+            public const int OpenShop = 18;
+            public const int Buy = 19;
+            public const int Sell = 20;
+            public const int LearnSkill = 21;
+            public const int BattleSkill = 22;
+            public const int Repair = 40;
+            public const int DropItem = 41;
+            public const int SortBag = 42;
+            public const int Chat = 50;
+            public const int DailyMenu = 60;
+            public const int DailyAction = 61;
+            public const int BossBoard = 70;
+            public const int MailList = 80;
+            public const int MailOpen = 81;
+            public const int MailClaim = 82;
+            public const int MailClaimAll = 83;
+            public const int MailDelete = 84;
+            public const int MailDeleteSpent = 85;
+            public const int MailSend = 86;
+            public const int MailSentList = 87;
+            public const int MarketOpen = 90;
+            public const int MarketPage = 91;
+            public const int MarketSell = 92;
+            public const int MarketBuy = 93;
+            public const int MarketCancel = 94;
+            public const int MarketExtend = 95;
+            public const int PickUp = 100;
+            public const int SmithUpgrade = 110;
+            public const int SmithFuse = 111;
+            public const int SmithSplit = 112;
+            public const int SmithTransmute = 113;
+            public const int LuongMenu = 114;
+            public const int LuongExchange = 115;
+            public const int WelfareOpen = 120;
+            public const int WelfareCheckIn = 121;
+            public const int WelfareClaim = 122;
+            public const int GiftCode = 123;
+            public const int RankingOpen = 130;
+            public const int RankingTab = 131;
+            public const int OpenItem = 140;
+            public const int OpenFees = 141;
+            public const int ItemDetail = 150;
+            public const int CraftList = 160;
+            public const int Craft = 161;
+            public const int FriendList = 170;
+            public const int FriendAdd = 171;
+            public const int FriendRemove = 172;
+            public const int Whisper = 173;
+            public const int ZoneList = 180;
+            public const int ZoneSwitch = 181;
+        }
+
+        /// <summary>Server gửi xuống client.</summary>
+        public static class S2C
+        {
+            public const int Welcome = 1;
+            public const int RegisterResult = 2;
+            public const int LoginResult = 3;
+            public const int Pong = 4;
+            public const int EnterResult = 5;
+            public const int CharacterOptions = 6;
+            public const int CreateResult = 7;
+            public const int CharacterInfo = 8;
+            public const int Bag = 9;
+            public const int Quests = 10;
+            public const int NpcSay = 11;
+            public const int QuestDone = 12;
+            public const int Notice = 13;
+            public const int Map = 14;
+            public const int Position = 15;
+            public const int Mobs = 16;
+            public const int BattleStart = 17;
+            public const int BattleTurn = 18;
+            public const int BattleSkip = 19;
+            public const int BattleEnd = 20;
+            public const int Equipment = 21;
+            public const int Shop = 22;
+            public const int BattleItem = 23;
+            public const int Skills = 24;
+            public const int BattleCast = 25;
+            public const int Effects = 40;
+            public const int Durability = 41;
+            public const int BagSlots = 42;
+            public const int Players = 50;
+            public const int PlayerEnter = 51;
+            public const int PlayerLeave = 52;
+            public const int PlayerMove = 53;
+            public const int PlayerUpdate = 54;
+            public const int Chat = 55;
+            public const int Kicked = 56;
+            public const int DailyMenu = 60;
+            public const int DailyQuest = 61;
+            public const int BossHp = 70;
+            public const int BossBoard = 71;
+            public const int BossReward = 72;
+            public const int MailList = 80;
+            public const int MailContent = 81;
+            public const int MailClaimed = 82;
+            public const int MailNew = 83;
+            public const int MailDeleted = 84;
+            public const int MailUnread = 85;
+            public const int MailSendResult = 86;
+            public const int MailSentList = 87;
+            public const int MarketInfo = 90;
+            public const int MarketPage = 91;
+            public const int MarketListed = 92;
+            public const int MarketBought = 93;
+            public const int MarketCancelled = 94;
+            public const int GroundList = 100;
+            public const int GroundAdd = 101;
+            public const int GroundRemove = 102;
+            public const int SmithQuote = 110;
+            public const int SmithResult = 111;
+            public const int LuongMenu = 114;
+            public const int WelfareInfo = 120;
+            public const int WelfareResult = 121;
+            public const int WelfareDots = 122;
+            public const int GiftCodeResult = 123;
+            public const int RankingTabs = 130;
+            public const int RankingList = 131;
+            public const int OpenFees = 140;
+            public const int OpenResult = 141;
+            public const int ItemDetail = 150;
+            public const int UpgradePreview = 151;
+            public const int GearBonus = 152;
+            public const int CraftList = 160;
+            public const int CraftResult = 161;
+            public const int Friends = 170;
+            public const int Whisper = 171;
+            public const int Zones = 180;
+            public const int Zone = 181;
+            public const int Error = 255;
+        }
+    }
+}

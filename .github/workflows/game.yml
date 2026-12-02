@@ -1,13 +1,19 @@
 name: Game
 
 # Build bản cài của game Unity (games/), games/README.md mục "Build trên CI".
+#   - Net: test lớp mạng (Core/Net) bằng dotnet: vector byte chung với server Rust, đăng ký/đăng nhập/tạo nhân vật trên
+#     game server build từ chính commit này (kho bộ nhớ).
 #   - Build: GameCI (game-ci/unity-builder, Unity trong Docker trên runner Linux) gọi Games.EditorTools.CiBuild.Build cho
-#     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono). Phiên bản 0.1.<số lần chạy>,
+#     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono), mỗi nền tảng hai bản:
+#     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
+#     server Dev). Server lấy theo URI (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo, mặc định
+#     tcp://game.anhhungloanthe.com:7777 và tcp://game-dev.anhhungloanthe.com:17777). Phiên bản 0.1.<số lần chạy>,
 #     versionCode Android = số lần chạy.
 #   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
 #     phải › Open).
-#   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với ba file, rồi xoá mọi release và tag
-#     `game-v*` cũ: chỉ giữ bản mới nhất.
+#   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với sáu file, rồi xoá mọi release và tag
+#     `game-v*` cũ: chỉ giữ bản mới nhất. GITHUB_TOKEN của repo này bị từ chối tạo release (403) nên dùng secret
+#     GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
 # Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
 # GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD.
 
@@ -18,6 +24,8 @@ on:
       - "games/Assets/**"
       - "games/Packages/**"
       - "games/ProjectSettings/**"
+      - "games/dotnet/**"
+      - "game-server/tests/vectors/**"
       - ".github/workflows/game.yml"
   workflow_dispatch:
 
@@ -33,17 +41,71 @@ env:
   ARTIFACT: AnhHungLoanThe
 
 jobs:
+  net:
+    name: "Net: test lớp mạng + kết nối server thật"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.90.0"
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: game-server -> target
+
+      - name: Game server (từ commit này, kho bộ nhớ)
+        working-directory: game-server
+        run: |
+          set -euo pipefail
+          # Build server của chính commit này (không phải image trên Docker Hub) để đổi gói hai phía test cùng nhau.
+          # Không DATABASE_URL: lưu trong bộ nhớ; không GAME_ADMIN_ADDR: không mở cổng quản trị.
+          cargo build --locked --bin game-server
+          GAME_SERVER_ADDR=127.0.0.1:7777 GAME_DATA="$PWD/data/world.toml" \
+            GAME_CONNS_PER_IP=0 GAME_REGISTERS_PER_IP=0 \
+            nohup target/debug/game-server > "$RUNNER_TEMP/game-server.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if (exec 3<>/dev/tcp/127.0.0.1/7777) 2>/dev/null; then echo "server sẵn sàng"; break; fi
+            sleep 1
+          done
+          head -5 "$RUNNER_TEMP/game-server.log"
+
+      - name: Test
+        env:
+          GAME_SERVER_URI: tcp://127.0.0.1:7777
+        run: dotnet test games/dotnet/NetTests/Games.Net.Tests.csproj --logger "console;verbosity=normal"
+
+      - name: Log server
+        if: failure()
+        run: tail -50 "$RUNNER_TEMP/game-server.log"
+
   build:
-    name: "Build: ${{ matrix.name }}"
+    name: "Build: ${{ matrix.name }} ${{ matrix.flavor }}"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
+        name: [Android, Windows, macOS]
+        flavor: [production, dev]
         include:
           - { name: Android, platform: Android }
           - { name: Windows, platform: StandaloneWindows64 }
           - { name: macOS, platform: StandaloneOSX }
+          - { flavor: production, suffix: "", uri: "${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777' }}" }
+          - { flavor: dev, suffix: "-Dev", uri: "${{ vars.GAME_SERVER_URI_DEV || 'tcp://game-dev.anhhungloanthe.com:17777' }}" }
     steps:
       - name: Free disk space
         # Image Unity cho Android nặng; Unity mang SDK/NDK riêng nên bỏ được Android SDK của runner.
@@ -73,6 +135,7 @@ jobs:
           targetPlatform: ${{ matrix.platform }}
           buildName: ${{ env.ARTIFACT }}
           buildMethod: Games.EditorTools.CiBuild.Build
+          customParameters: -flavor ${{ matrix.flavor }} -serverUri ${{ matrix.uri }}
           versioning: Custom
           version: ${{ env.VERSION }}
           androidVersionCode: ${{ github.run_number }}
@@ -92,17 +155,17 @@ jobs:
           mkdir -p dist
           case "${{ matrix.name }}" in
             Android)
-              f="dist/$ARTIFACT-Android-$VERSION.apk"
+              f="dist/$ARTIFACT${{ matrix.suffix }}-Android-$VERSION.apk"
               cp "$out/$ARTIFACT.apk" "$f"
               ;;
             Windows)
-              f="dist/$ARTIFACT-Windows-$VERSION.zip"
+              f="dist/$ARTIFACT${{ matrix.suffix }}-Windows-$VERSION.zip"
               # Thư mục *_DoNotShip (ký hiệu debug của Burst / IL2CPP) không đưa cho người chơi.
               (cd "$out" && zip -qr -9 "$GITHUB_WORKSPACE/$f" . -x '*_DoNotShip/*')
               ;;
             macOS)
               # Chưa nén: job mac ký rồi mới nén (ditto giữ quyền chạy và chữ ký).
-              f="dist/$ARTIFACT-macOS-unsigned.tar"
+              f="dist/$ARTIFACT${{ matrix.suffix }}-macOS-unsigned.tar"
               tar -C "$out" -cf "$f" "$ARTIFACT.app"
               ;;
           esac
@@ -112,25 +175,30 @@ jobs:
       - name: Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: game-${{ matrix.name }}
+          name: game-${{ matrix.name }}-${{ matrix.flavor }}
           path: ${{ steps.pack.outputs.file }}
           if-no-files-found: error
           retention-days: 7
 
   mac:
-    name: "macOS: ký ad-hoc"
+    name: "macOS: ký ad-hoc ${{ matrix.flavor }}"
     needs: [build]
     runs-on: macos-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { flavor: production, suffix: "" }
+          - { flavor: dev, suffix: "-Dev" }
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: game-macOS
+          name: game-macOS-${{ matrix.flavor }}
 
       - name: Ký và nén
         run: |
           set -euo pipefail
-          tar -xf "$ARTIFACT-macOS-unsigned.tar"
+          tar -xf "$ARTIFACT${{ matrix.suffix }}-macOS-unsigned.tar"
           app="$ARTIFACT.app"
           plist="$app/Contents/Info.plist"
           # Unity đặt tên file chạy theo tên game có dấu ("Anh Hùng Loạn Thế"): codesign ký ra gói báo "sealed resource
@@ -148,25 +216,25 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           lipo -archs "$app/Contents/MacOS/$ARTIFACT"
           mkdir -p dist
-          ditto -c -k --keepParent "$app" "dist/$ARTIFACT-macOS-$VERSION.zip"
+          ditto -c -k --keepParent "$app" "dist/$ARTIFACT${{ matrix.suffix }}-macOS-$VERSION.zip"
           ls -la dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: game-macOS-signed
+          name: game-macOS-signed-${{ matrix.flavor }}
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 7
 
   release:
     name: "Release: game-v${{ github.run_number }}"
-    needs: [build, mac]
+    needs: [net, build, mac]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN || github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
@@ -187,6 +255,10 @@ jobs:
             echo "- Android: cài file .apk (bật cài từ nguồn không xác định)."
             echo "- Windows: giải nén file .zip, chạy $ARTIFACT.exe."
             echo "- macOS: giải nén file .zip; lần đầu chuột phải vào $ARTIFACT.app › Open (bản chưa notarize)."
+            echo
+            echo "Bản thường chỉ chạy Online tới server Production (đăng nhập, tạo nhân vật; bản đồ, HUD, trận chưa nối server)."
+            echo "Bản \`-Dev\` có dữ liệu giả: mặc định chạy không cần server (thử giao diện), nút \"Chế độ\" ở màn Đăng nhập"
+            echo "đổi sang server Dev; cài được cạnh bản thường (tên \"Anh Hùng Loạn Thế Dev\")."
             echo
             echo "Chỉ giữ bản mới nhất: bản cũ bị xoá khi có bản mới."
           } > notes.md

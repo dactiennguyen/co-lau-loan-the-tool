@@ -265,16 +265,22 @@ namespace Games.UI.Screens
                 element = CharacterOptionSpec.ElementIds[Mathf.Clamp(_look.element, 0, CharacterOptionSpec.ElementIds.Length - 1)],
                 appearance = _look.Clone(),
             };
-            string error = await App.Auth.CreateCharacter(App.Session, c);
-            _busy = false;
-            _enterButton.interactable = true;
-            if (error != null)
+            try
             {
-                Toast(error);
-                return;
+                string error = await App.Auth.CreateCharacter(App.Session, c);
+                if (error != null)
+                {
+                    Toast(error);
+                    return;
+                }
+                // Vào game qua Auth như lúc đăng nhập: Online cần gửi EnterGame để server đưa nhân vật vào bản đồ.
+                await App.EnterGame();
             }
-            App.Character = c;
-            App.Show<WorldScreen>();
+            finally
+            {
+                _busy = false;
+                _enterButton.interactable = true;
+            }
         }
     }
 }

@@ -12,7 +12,35 @@ namespace Games
         public CharacterOptionSet CharacterOptions { get; set; } = CharacterOptionSet.Default();
         public ServerInfo Server { get; } = new ServerInfo { id = AppSpec.Server.Id, name = AppSpec.Server.Name };
 
+        /// <summary>Chế độ đang chạy (Offline / Online) và server.</summary>
+        public NetConfig Net { get; private set; } = new NetConfig();
+
+        /// <summary>Kết nối tới server; null ở chế độ Offline.</summary>
+        public NetSession Network { get; private set; }
+
         public Services(IAuthService auth) => Auth = auth;
+
+        /// <summary>
+        /// Dựng dịch vụ theo chế độ (docs/remake/client-server-plan.md). Offline: tài khoản lưu trên máy và dữ liệu giả.
+        /// Online: đăng nhập, tạo nhân vật trên server (bước 1); bản đồ, HUD, trận vẫn giả cho tới các bước sau.
+        /// </summary>
+        public static Services Create(NetConfig net, int fakeNetworkDelayMs, bool relaxed)
+        {
+            Services services;
+            if (net.Mode == NetMode.Online)
+            {
+                var network = new NetSession(net.Uri);
+                services = new Services(null) { Network = network };
+                services.Auth = new RemoteAuthService(network.Client, services.Server.id);
+            }
+            else
+            {
+                services = Local(fakeNetworkDelayMs, relaxed);
+            }
+            services.Net = net;
+            Debug.Log($"Chế độ: {net}");
+            return services;
+        }
 
         public static Services Local(int fakeNetworkDelayMs, bool relaxed)
         {

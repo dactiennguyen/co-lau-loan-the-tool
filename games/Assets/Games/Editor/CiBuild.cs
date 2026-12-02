@@ -15,6 +15,14 @@ namespace Games.EditorTools
     /// GameCI giải mã vào thư mục project), <c>-androidKeystorePass</c>, <c>-androidKeyaliasName</c>,
     /// <c>-androidKeyaliasPass</c>.
     /// Tên game, bundle id, phiên bản và cách ký chỉ đặt trong lần build này (ProjectSettings trên máy không đổi).
+    /// Thêm <c>-flavor dev|production</c> và <c>-serverUri tcp://host:port</c> (qua <c>customParameters</c>):
+    /// <list type="bullet">
+    /// <item><c>production</c> (mặc định): chế độ Online tới <c>-serverUri</c>, không có dữ liệu giả.</item>
+    /// <item><c>dev</c>: thêm define <c>CLLT_MOCK</c> (có assembly Games.Dev: dữ liệu giả, chạy Offline để thử giao
+    /// diện), mặc định Offline, đổi được sang server <c>-serverUri</c>; tên và bundle id có hậu tố Dev để cài cạnh bản
+    /// production.</item>
+    /// </list>
+    /// Chế độ và URI ghi vào <c>Assets/Games/Resources/NetConfig.json</c> (chỉ trên máy build, không lên git).
     /// Android: IL2CPP, ARM64 + ARMv7, file APK ký bằng keystore riêng của game. Windows, macOS: Mono, cửa sổ 1280×720
     /// như <see cref="ProjectTools.BuildMac"/>.
     /// </summary>
@@ -23,6 +31,7 @@ namespace Games.EditorTools
         public const string ProductName = "Anh Hùng Loạn Thế";
         public const string CompanyName = "Anh Hung Loan The";
         public const string BundleId = "com.anhhungloanthe.game";
+        public const string NetConfigPath = "Assets/Games/Resources/NetConfig.json";
 
         public static void Build()
         {
@@ -39,10 +48,22 @@ namespace Games.EditorTools
                 return;
             }
 
+            string flavor = args.TryGetValue("flavor", out string f) && f == "dev" ? "dev" : "production";
+            string serverUri = args.TryGetValue("serverUri", out string u) && !string.IsNullOrEmpty(u)
+                ? u
+                : flavor == "dev" ? NetConfig.DevUri : NetConfig.ProductionUri;
+            if (!Games.Core.Net.ServerUri.TryParse(serverUri, out _, out string uriError))
+            {
+                Fail(uriError);
+                return;
+            }
+            WriteNetConfig(flavor, serverUri);
+            bool dev = flavor == "dev";
+
             BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(target);
-            PlayerSettings.productName = ProductName;
+            PlayerSettings.productName = dev ? ProductName + " Dev" : ProductName;
             PlayerSettings.companyName = CompanyName;
-            PlayerSettings.SetApplicationIdentifier(group, BundleId);
+            PlayerSettings.SetApplicationIdentifier(group, dev ? BundleId + ".dev" : BundleId);
             if (args.TryGetValue("buildVersion", out string version) && !string.IsNullOrEmpty(version) && version != "none")
             {
                 PlayerSettings.bundleVersion = version;
@@ -77,12 +98,27 @@ namespace Games.EditorTools
                 target = target,
                 targetGroup = group,
                 options = BuildOptions.None,
+                extraScriptingDefines = dev ? new[] { "CLLT_MOCK" } : new string[0],
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             BuildSummary summary = report.summary;
-            Debug.Log($"CiBuild {target} {PlayerSettings.bundleVersion}: {summary.result}, " +
+            Debug.Log($"CiBuild {target} {flavor} {serverUri} {PlayerSettings.bundleVersion}: {summary.result}, " +
                       $"{summary.totalSize / (1024 * 1024)} MB, {summary.totalErrors} lỗi, {path}");
             EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        /// <summary>Ghi chế độ mặc định và URI server vào Resources để <see cref="NetConfig.Load"/> đọc lúc chạy.</summary>
+        private static void WriteNetConfig(string flavor, string serverUri)
+        {
+            var cfg = new NetConfig
+            {
+                flavor = flavor,
+                mode = flavor == "dev" ? nameof(NetMode.Offline) : nameof(NetMode.Online),
+                serverUri = serverUri,
+            };
+            File.WriteAllText(NetConfigPath, JsonUtility.ToJson(cfg, true));
+            AssetDatabase.ImportAsset(NetConfigPath, ImportAssetOptions.ForceUpdate);
+            Debug.Log($"CiBuild: {NetConfigPath} = {cfg}");
         }
 
         private static bool ConfigureAndroid(Dictionary<string, string> args)
