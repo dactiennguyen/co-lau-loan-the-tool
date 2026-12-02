@@ -6,8 +6,7 @@
 #                                                           định, CI đẩy bản này cho cả tag latest lẫn dev)
 # NEXT_PUBLIC_* được nhúng lúc build: truyền bằng --build-arg (CI lấy từ biến của repo), đổi link phải build lại.
 
-# Alpine cho mọi stage: npm ci cài bản sharp (xử lý ảnh của next/image) cho musl, khớp với image chạy.
-FROM node:22-alpine AS deps
+FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 RUN chown node:node /app
 USER node
@@ -46,15 +45,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 RUN npm run build
 # server.js của standalone không tự phát public/ và .next/static: chép vào cạnh nó.
 RUN cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
-# npm cài kèm bản sharp cho glibc và wasm32; image chạy là Alpine (musl) nên chỉ giữ bản linuxmusl.
-RUN find .next/standalone/node_modules/@img -mindepth 1 -maxdepth 1 -name 'sharp-*' ! -name '*linuxmusl*' \
-      -exec rm -rf {} + 2>/dev/null || true
 
 # Target cuối là mặc định. Chỉ chép thư mục standalone (đã gồm node_modules cần thiết), chạy bằng user node.
-FROM node:22-alpine AS production
-# npm, corepack, yarn chỉ cần lúc build: bỏ khỏi image chạy cho nhẹ.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
-      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+FROM node:22-bookworm-slim AS production
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

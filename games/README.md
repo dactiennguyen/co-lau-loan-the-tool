@@ -21,6 +21,30 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 4. Chạy test: **Window → General → Test Runner → EditMode → Run All**.
    - Dòng lệnh: thêm `-runTests -testPlatform EditMode -testResults results.xml`, bỏ `-quit`.
 
+## Build trên CI
+
+Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push lên `main` có đổi `games/Assets`,
+`games/Packages`, `games/ProjectSettings`; chạy tay được (Run workflow).
+
+| Job | Làm gì |
+|---|---|
+| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS. Cache `games/Library` theo nền tảng |
+| macOS | runner Linux không ký được: ký ad-hoc (`codesign --sign -`) trên runner macOS rồi nén bằng `ditto` |
+| Release | chỉ trên `main`: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-Android-<phiên bản>.apk`, `-Windows-<phiên bản>.zip`, `-macOS-<phiên bản>.zip`; tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất |
+
+`CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
+
+- tên game `Anh Hùng Loạn Thế`, bundle id `com.anhhungloanthe.game`, phiên bản `0.1.<số lần chạy workflow>`;
+- Android: IL2CPP, ARM64 + ARMv7, APK, versionCode = số lần chạy, ký bằng keystore riêng của game (không dùng chung khoá
+  của app Tauri). Thiếu keystore thì ký bằng khoá debug và ghi cảnh báo;
+- Windows, macOS: Mono, cửa sổ 1280×720 như **Games → Build macOS**. Bản macOS chưa notarize: lần đầu mở phải chuột phải ›
+  Open.
+
+Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Unity/Unity_lic.ulf` sau khi Unity Hub ›
+Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
+`UNITY_PASSWORD`, `GAME_ANDROID_KEYSTORE_B64`, `GAME_ANDROID_KEYSTORE_PASSWORD`, `GAME_ANDROID_KEY_ALIAS`,
+`GAME_ANDROID_KEY_PASSWORD` (keystore gốc ở `~/.android-keys/ahlt-game-release.jks` trên máy tạo, cần sao lưu).
+
 ## Các màn hình hiện có
 
 | Màn | Làm gì |

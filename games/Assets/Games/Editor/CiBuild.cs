@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace Games.EditorTools
+{
+    /// <summary>
+    /// Build trên CI (.github/workflows/game.yml, games/README.md mục "Build trên CI"). GameCI (game-ci/unity-builder) gọi
+    /// <c>-executeMethod Games.EditorTools.CiBuild.Build</c> với các tham số <c>-customBuildTarget</c>,
+    /// <c>-customBuildPath</c>, <c>-buildVersion</c>, <c>-androidVersionCode</c>, <c>-androidKeystoreName</c> (file keystore
+    /// GameCI giải mã vào thư mục project), <c>-androidKeystorePass</c>, <c>-androidKeyaliasName</c>,
+    /// <c>-androidKeyaliasPass</c>.
+    /// Tên game, bundle id, phiên bản và cách ký chỉ đặt trong lần build này (ProjectSettings trên máy không đổi).
+    /// Android: IL2CPP, ARM64 + ARMv7, file APK ký bằng keystore riêng của game. Windows, macOS: Mono, cửa sổ 1280×720
+    /// như <see cref="ProjectTools.BuildMac"/>.
+    /// </summary>
+    public static class CiBuild
+    {
+        public const string ProductName = "Anh Hùng Loạn Thế";
+        public const string CompanyName = "Anh Hung Loan The";
+        public const string BundleId = "com.anhhungloanthe.game";
+
+        public static void Build()
+        {
+            Dictionary<string, string> args = ParseArgs(Environment.GetCommandLineArgs());
+            if (!args.TryGetValue("customBuildTarget", out string targetName) ||
+                !Enum.TryParse(targetName, out BuildTarget target))
+            {
+                Fail($"Thiếu hay sai -customBuildTarget: {targetName}");
+                return;
+            }
+            if (!args.TryGetValue("customBuildPath", out string path) || string.IsNullOrEmpty(path))
+            {
+                Fail("Thiếu -customBuildPath");
+                return;
+            }
+
+            BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(target);
+            PlayerSettings.productName = ProductName;
+            PlayerSettings.companyName = CompanyName;
+            PlayerSettings.SetApplicationIdentifier(group, BundleId);
+            if (args.TryGetValue("buildVersion", out string version) && !string.IsNullOrEmpty(version) && version != "none")
+            {
+                PlayerSettings.bundleVersion = version;
+            }
+
+            if (target == BuildTarget.Android)
+            {
+                if (!ConfigureAndroid(args))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                PlayerSettings.defaultIsNativeResolution = false;
+                PlayerSettings.defaultScreenWidth = 1280;
+                PlayerSettings.defaultScreenHeight = 720;
+                PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                PlayerSettings.resizableWindow = true;
+                PlayerSettings.runInBackground = true;
+            }
+
+            string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            if (scenes.Length == 0)
+            {
+                scenes = new[] { ProjectTools.MainScene };
+            }
+            var options = new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = path,
+                target = target,
+                targetGroup = group,
+                options = BuildOptions.None,
+            };
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary summary = report.summary;
+            Debug.Log($"CiBuild {target} {PlayerSettings.bundleVersion}: {summary.result}, " +
+                      $"{summary.totalSize / (1024 * 1024)} MB, {summary.totalErrors} lỗi, {path}");
+            EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        private static bool ConfigureAndroid(Dictionary<string, string> args)
+        {
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            // Google Play bắt buộc có 64 bit.
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            EditorUserBuildSettings.buildAppBundle = false;
+            if (args.TryGetValue("androidVersionCode", out string code) && int.TryParse(code, out int versionCode) &&
+                versionCode > 0)
+            {
+                PlayerSettings.Android.bundleVersionCode = versionCode;
+            }
+
+            if (!args.TryGetValue("androidKeystoreName", out string keystore) || string.IsNullOrEmpty(keystore))
+            {
+                // Không có keystore (pull request, chạy thử): Unity ký bằng khoá debug, chỉ dùng để thử.
+                PlayerSettings.Android.useCustomKeystore = false;
+                Debug.LogWarning("CiBuild: không có -androidKeystoreName, APK ký bằng khoá debug");
+                return true;
+            }
+            string keystorePath = Path.GetFullPath(keystore);
+            if (!File.Exists(keystorePath))
+            {
+                Fail($"Không thấy keystore {keystorePath}");
+                return false;
+            }
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = keystorePath;
+            PlayerSettings.Android.keystorePass = Get(args, "androidKeystorePass");
+            PlayerSettings.Android.keyaliasName = Get(args, "androidKeyaliasName");
+            PlayerSettings.Android.keyaliasPass = Get(args, "androidKeyaliasPass");
+            return true;
+        }
+
+        /// <summary>Tham số dạng <c>-ten giá_trị</c>; tham số không kèm giá trị (cờ) có giá trị rỗng.</summary>
+        public static Dictionary<string, string> ParseArgs(string[] argv)
+        {
+            var result = new Dictionary<string, string>();
+            for (int i = 0; i < argv.Length; i++)
+            {
+                string a = argv[i];
+                if (!a.StartsWith("-") || a.Length < 2)
+                {
+                    continue;
+                }
+                string name = a.TrimStart('-');
+                string value = i + 1 < argv.Length && !argv[i + 1].StartsWith("-") ? argv[++i] : "";
+                result[name] = value;
+            }
+            return result;
+        }
+
+        private static string Get(Dictionary<string, string> args, string name)
+        {
+            return args.TryGetValue(name, out string v) ? v : "";
+        }
+
+        private static void Fail(string message)
+        {
+            Debug.LogError("CiBuild: " + message);
+            EditorApplication.Exit(1);
+        }
+    }
+}

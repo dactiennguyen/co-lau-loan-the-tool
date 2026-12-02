@@ -1,0 +1,204 @@
+name: Game
+
+# Build bản cài của game Unity (games/), games/README.md mục "Build trên CI".
+#   - Build: GameCI (game-ci/unity-builder, Unity trong Docker trên runner Linux) gọi Games.EditorTools.CiBuild.Build cho
+#     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono). Phiên bản 0.1.<số lần chạy>,
+#     versionCode Android = số lần chạy.
+#   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
+#     phải › Open).
+#   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với ba file, rồi xoá mọi release và tag
+#     `game-v*` cũ: chỉ giữ bản mới nhất.
+# Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
+# GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "games/Assets/**"
+      - "games/Packages/**"
+      - "games/ProjectSettings/**"
+      - ".github/workflows/game.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VERSION: "0.1.${{ github.run_number }}"
+  ARTIFACT: AnhHungLoanThe
+
+jobs:
+  build:
+    name: "Build: ${{ matrix.name }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Android, platform: Android }
+          - { name: Windows, platform: StandaloneWindows64 }
+          - { name: macOS, platform: StandaloneOSX }
+    steps:
+      - name: Free disk space
+        # Image Unity cho Android nặng; Unity mang SDK/NDK riêng nên bỏ được Android SDK của runner.
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          large-packages: false
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Library cache
+        uses: actions/cache@v4
+        with:
+          path: games/Library
+          key: Library-${{ matrix.platform }}-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
+          restore-keys: Library-${{ matrix.platform }}-
+
+      - name: Build
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: games
+          targetPlatform: ${{ matrix.platform }}
+          buildName: ${{ env.ARTIFACT }}
+          buildMethod: Games.EditorTools.CiBuild.Build
+          versioning: Custom
+          version: ${{ env.VERSION }}
+          androidVersionCode: ${{ github.run_number }}
+          androidExportType: androidPackage
+          androidKeystoreName: ahlt-game-release.jks
+          androidKeystoreBase64: ${{ secrets.GAME_ANDROID_KEYSTORE_B64 }}
+          androidKeystorePass: ${{ secrets.GAME_ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.GAME_ANDROID_KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.GAME_ANDROID_KEY_PASSWORD }}
+
+      - name: Đóng gói
+        id: pack
+        run: |
+          set -euo pipefail
+          out="build/${{ matrix.platform }}"
+          sudo chown -R "$(id -u):$(id -g)" build
+          mkdir -p dist
+          case "${{ matrix.name }}" in
+            Android)
+              f="dist/$ARTIFACT-Android-$VERSION.apk"
+              cp "$out/$ARTIFACT.apk" "$f"
+              ;;
+            Windows)
+              f="dist/$ARTIFACT-Windows-$VERSION.zip"
+              # Thư mục *_DoNotShip (ký hiệu debug của Burst / IL2CPP) không đưa cho người chơi.
+              (cd "$out" && zip -qr -9 "$GITHUB_WORKSPACE/$f" . -x '*_DoNotShip/*')
+              ;;
+            macOS)
+              # Chưa nén: job mac ký rồi mới nén (ditto giữ quyền chạy và chữ ký).
+              f="dist/$ARTIFACT-macOS-unsigned.tar"
+              tar -C "$out" -cf "$f" "$ARTIFACT.app"
+              ;;
+          esac
+          ls -la dist
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-${{ matrix.name }}
+          path: ${{ steps.pack.outputs.file }}
+          if-no-files-found: error
+          retention-days: 7
+
+  mac:
+    name: "macOS: ký ad-hoc"
+    needs: [build]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-macOS
+
+      - name: Ký và nén
+        run: |
+          set -euo pipefail
+          tar -xf "$ARTIFACT-macOS-unsigned.tar"
+          app="$ARTIFACT.app"
+          plist="$app/Contents/Info.plist"
+          # Unity đặt tên file chạy theo tên game có dấu ("Anh Hùng Loạn Thế"): codesign ký ra gói báo "sealed resource
+          # is missing or invalid" (và có lúc Bus error). Đổi file chạy sang tên không dấu; tên hiện trên Dock và menu
+          # lấy từ CFBundleName nên vẫn có dấu.
+          exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$plist")
+          if [ "$exe" != "$ARTIFACT" ]; then
+            mv "$app/Contents/MacOS/$exe" "$app/Contents/MacOS/$ARTIFACT"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $ARTIFACT" "$plist"
+          fi
+          chmod +x "$app/Contents/MacOS/$ARTIFACT"
+          xattr -cr "$app"
+          # Ký ad-hoc (không cần tài khoản Apple): máy Apple silicon không chạy file arm64 chưa ký.
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo -archs "$app/Contents/MacOS/$ARTIFACT"
+          mkdir -p dist
+          ditto -c -k --keepParent "$app" "dist/$ARTIFACT-macOS-$VERSION.zip"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-macOS-signed
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: "Release: game-v${{ github.run_number }}"
+    needs: [build, mac]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: game-*
+          merge-multiple: true
+          path: dist
+
+      - name: Tạo release, xoá bản cũ
+        run: |
+          set -euo pipefail
+          rm -f dist/*-unsigned.tar
+          ls -la dist
+          tag="game-v$VERSION"
+          {
+            echo "Bản build game $VERSION từ commit ${GITHUB_SHA::7}."
+            echo
+            echo "- Android: cài file .apk (bật cài từ nguồn không xác định)."
+            echo "- Windows: giải nén file .zip, chạy $ARTIFACT.exe."
+            echo "- macOS: giải nén file .zip; lần đầu chuột phải vào $ARTIFACT.app › Open (bản chưa notarize)."
+            echo
+            echo "Chỉ giữ bản mới nhất: bản cũ bị xoá khi có bản mới."
+          } > notes.md
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "Game $VERSION" --notes-file notes.md --latest=false
+          # Tạo bản mới xong mới xoá bản cũ, để lúc nào cũng còn một bản.
+          gh release list -L 200 --json tagName --jq '.[].tagName' | grep '^game-v' | grep -vxF "$tag" |
+            while read -r old; do
+              echo "Xoá $old"
+              gh release delete "$old" --yes --cleanup-tag
+            done
+          git ls-remote --tags "https://github.com/$GH_REPO" 'refs/tags/game-v*' | awk '{print $2}' | sed 's#refs/tags/##' |
+            grep -vxF "$tag" | while read -r old; do
+              echo "Xoá tag lẻ $old"
+              gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$old" || true
+            done

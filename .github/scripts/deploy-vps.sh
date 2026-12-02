@@ -182,8 +182,7 @@ deploy production 3000 docker-compose.yml docker-compose.production.yml --
 deploy development 13000 docker-compose.yml -- --no-build
 ( update_proxy ) || failed=1
 
-# Image cũ (bản trước của ahlt-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume
-# (dữ liệu Postgres) hay container đang chạy.
-docker image prune -af | tail -1
+# Image cũ không còn tag (sau mỗi lần pull) chiếm đĩa; chỉ xoá image lơ lửng, không đụng volume.
+docker image prune -f >/dev/null
 
 exit "$failed"
