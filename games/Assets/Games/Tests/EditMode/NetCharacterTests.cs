@@ -7,7 +7,7 @@ namespace Games.Tests
 {
     /// <summary>
     /// <see cref="RemoteCharacter"/> (bước 3): túi đồ ghép từ Bag rồi các BagSlots; các lệnh gửi đúng gói. Ca nối server thật
-    /// (khi có <c>GAME_SERVER_URI</c>): vào game nhận CharacterInfo, Bag, Equipment; mặc, xếp túi, dùng đồ đều có trả lời.
+    /// (khi có <c>GAME_SERVER_URI</c>): nhân vật mới vào tay trắng; mặc từ ô trống, xếp túi, cộng điểm khi hết điểm đều có trả lời.
     /// </summary>
     public class NetCharacterTests
     {
@@ -52,7 +52,7 @@ namespace Games.Tests
         }
 
         [Test]
-        public void A_new_character_gets_its_sheet_and_bag_and_can_use_them()
+        public void A_new_character_starts_empty_handed_and_the_server_answers()
         {
             ServerUri uri = NetKit.LiveUri();
             using (var net = new NetClient(uri))
@@ -68,36 +68,27 @@ namespace Games.Tests
                 Assert.AreEqual(1, ch.Info.Character.Level);
                 Assert.Greater(ch.Info.MaxHp, 0u);
                 Assert.AreEqual(42, ch.Capacity);
-                Assert.IsNotEmpty(ch.Bag, "có túi khởi đầu");
-                TestContext.Out.WriteLine($"HP {ch.Info.Hp}/{ch.Info.MaxHp}, Xu {ch.Info.Xu}, túi: " +
-                    string.Join(", ", ch.Bag.Select(b => $"{b.Slot}:{b.Name}×{b.Quantity}")));
+                TestContext.Out.WriteLine($"HP {ch.Info.Hp}/{ch.Info.MaxHp}, Xu {ch.Info.Xu}, túi {ch.Bag.Count()} món");
+                Assert.IsEmpty(ch.Bag, "nhân vật mới vào tay trắng (start_items rỗng), đánh quái và boss cấp thấp để ra đồ");
+                Assert.IsEmpty(ch.Equipment);
 
-                // Mặc từng món trong túi tới khi có đồ mặc (món không mặc được thì server báo Notice).
-                foreach (ItemRow it in ch.Bag.ToList())
-                {
-                    int before = notices.Count;
-                    IReadOnlyList<ItemRow> wornBefore = ch.Equipment;
-                    Assert.IsTrue(ch.Equip(it.Slot));
-                    NetKit.Until(net, () => !ReferenceEquals(ch.Equipment, wornBefore) || notices.Count > before, "Equipment hay Notice sau Equip");
-                    if (ch.Equipment.Count > 0) break;
-                }
-                Assert.IsNotEmpty(ch.Equipment, "túi khởi đầu có món mặc được");
-                TestContext.Out.WriteLine("Đang mặc: " + string.Join(", ", ch.Equipment.Select(e => $"{e.Slot}:{e.Name}")));
+                // Mặc từ ô trống: server báo bằng Notice, nối vẫn giữ.
+                int before = notices.Count;
+                Assert.IsTrue(ch.Equip(0));
+                NetKit.Until(net, () => notices.Count > before, "Notice khi mặc từ ô trống");
+                TestContext.Out.WriteLine("Notice: " + notices[notices.Count - 1]);
 
-                // Cởi ra rồi xếp túi: server gửi lại túi.
-                int slots = ch.Bag.Count();
-                IReadOnlyList<ItemRow> worn = ch.Equipment;
-                Assert.IsTrue(ch.Unequip(worn[0].Slot));
-                NetKit.Until(net, () => ch.Equipment.Count < worn.Count, "Equipment sau Unequip");
-                Assert.AreEqual(slots + 1, ch.Bag.Count(), "món cởi về túi");
+                // Xếp túi: server gửi lại túi.
+                int changes = 0;
+                ch.Changed += () => changes++;
                 Assert.IsTrue(ch.Sort());
-                int[] want = Enumerable.Range(0, ch.Bag.Count()).ToArray();
-                NetKit.Until(net, () => ch.Bag.Select(b => b.Slot).SequenceEqual(want), "túi dồn về đầu sau SortBag");
+                NetKit.Until(net, () => changes > 0, "túi gửi lại sau SortBag");
+                Assert.IsEmpty(ch.Bag);
 
                 // Cộng điểm khi chưa có điểm: server báo, không đổi chỉ số.
                 if (ch.Info.Potential == 0)
                 {
-                    int before = notices.Count;
+                    before = notices.Count;
                     Assert.IsTrue(ch.AddPoints(0, 1));
                     NetKit.Until(net, () => notices.Count > before, "Notice khi không có điểm tiềm năng");
                     TestContext.Out.WriteLine("Notice: " + notices[notices.Count - 1]);

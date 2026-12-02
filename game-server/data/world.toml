@@ -16,8 +16,9 @@
 
 # Chỗ nhân vật mới xuất hiện.
 start = { map = 1, x = 90, y = 640 }
-# Túi đồ của nhân vật mới: [mã vật phẩm, số lượng].
-start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]
+# Túi đồ của nhân vật mới: [mã vật phẩm, số lượng]. Project đặt (02/12): nhân vật mới vào tay trắng, đi đánh quái và boss
+# cấp thấp để ra đồ (bảng [[drop_band]] cấp 1–20 rơi trang bị cấp 1; boss gần nhất: Thủ Lĩnh Sơn Tặc cấp 11 ngay M1, hồi sau 60 s).
+start_items = []
 
 # Mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), mốc cuối là chặn trên của cấp cao nhất (cấp 251). Bảng của game
 # gốc: 249 cặp gửi trong gói kết thúc trận (cấp 3 là 150 → 300), cấp 1, 2 lấy từ hồ sơ nhân vật (0 → 50 → 150).

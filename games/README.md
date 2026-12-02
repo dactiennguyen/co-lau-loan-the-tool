@@ -89,7 +89,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | HUD | Online |
 |---|---|
 | Thanh HP/EXP, tiền, cửa sổ Bản thân (chỉ số, tiềm năng, điểm) | CharacterInfo 8. Tiềm năng của server theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực; client là Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`RemoteWorldSource` đổi) |
-| Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server (túi khởi đầu) không có trong bảng của game nên hiện tên server gửi (`ItemCatalog.Remember`), không hình |
+| Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), không hình; độ bền tối đa lấy của server |
 | Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
 | Mở vật phẩm, nhận thư, rao bán ở chợ | "Chưa nối máy chủ" (bước 6) |
@@ -112,7 +112,7 @@ giá trị mẫu, mã hoá lại đúng byte, mỗi vector phải có ca bên C#
 `NetLiveTests`, `NetAuthTests`, `NetWorldTests`, `NetCharacterTests` nối server thật khi có `GAME_SERVER_URI` (đăng ký, tạo nhân vật, vào
 game, sai mật khẩu, lỗi luật; nhận Map/Mobs/Quests, Move bị kéo về, nói chuyện NPC, qua cổng; server cần
 `GAME_REGISTERS_PER_IP=0`. CI: job Net build game-server của chính commit rồi nối vào). `NetCharacterTests` ghép túi
-từ Bag/BagSlots và trên server thật: túi khởi đầu, mặc, cởi, xếp túi, cộng điểm khi hết điểm. `MapServerTests`,
+từ Bag/BagSlots và trên server thật: nhân vật mới tay trắng, mặc từ ô trống, xếp túi, cộng điểm khi hết điểm đều có trả lời. `MapServerTests`,
 `HudServerTests` (chỉ Unity) dựng `MapView` và `HudState` từ dữ liệu kiểu server: quái theo gói Mobs, Position, lời NPC;
 chỉ số, túi, đồ mặc, độ bền, và thao tác HUD thành gói.
 

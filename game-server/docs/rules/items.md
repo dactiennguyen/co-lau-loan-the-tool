@@ -12,7 +12,8 @@ của server này.
 
 - 42 ô như túi trong game (bản 1.1.1); Túi vải mở thêm tới 90 ô ([Túi vải](#túi-vải)). Sức chứa là của từng nhân vật,
   gửi ở byte đầu gói Bag như `sứcChứa` của `s2c/42`, `s2c/1187` [Đo]. Nhân vật mới có sẵn `start_items`, mỗi món một ô
-  từ ô 0.
+  từ ô 0; `data/world.toml` để rỗng (project đặt 02/12): nhân vật mới vào tay trắng, đánh quái và boss cấp thấp để
+  ra đồ.
 - **Thêm đồ**: dồn vào ô cùng loại còn chỗ trước (cùng mã, cùng cờ khoá, cấp cường hoá, hệ, phẩm chất; bình máu xếp
   tới 99), rồi sang ô trống nhỏ nhất trong sức chứa của nhân vật. Không đủ chỗ cho tất cả thì không thêm gì. Mọi đường
   thêm đồ (nhặt, mua, nhận thư, Chợ trời, chế tạo, Pháp sư, đập trứng, nhiệm vụ, Phúc lợi, cởi đồ) đều theo sức chứa

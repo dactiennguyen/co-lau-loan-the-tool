@@ -27,8 +27,9 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   (kết quả về bằng gói server, lỗi bằng Notice); cửa sổ Bản thân tự vẽ lại khi server gửi. **Còn:** cây kỹ năng
   (Skills 24, LearnSkill 21) và cửa hàng NPC (OpenShop 18/Shop 22, Buy 19, Sell 20) vì bản làm lại chưa có giao diện;
   Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag); Mở vật phẩm, thư, chợ báo "Chưa nối
-  máy chủ" (bước 6). Đồ mẫu mã 1–4 của server (túi khởi đầu: Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có
-  trong bảng vật phẩm của game: client hiện tên server gửi, không có hình.
+  máy chủ" (bước 6). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
+  Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
+  client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 
