@@ -46,6 +46,8 @@ namespace Games.Core.Battle
         public int Iq;
         public bool Boss;
         public bool Button = true;
+        /// <summary>Mã spawn của con quái trong gói Mobs (chế độ Online; 0 ở Offline và khi tỷ thí với NPC).</summary>
+        public uint Spawn;
     }
 
     public sealed class BattleItem
@@ -99,7 +101,12 @@ namespace Games.Core.Battle
         public bool Fire;
         public bool ExtraTurn;
         public bool End;
+        /// <summary>Hết trận không qua nước nào (chế độ Online: boss thế giới bị hạ hay tẩu thoát giữa trận, server chỉ gửi BattleEnd):
+        /// không có bàn, không có lượt; <c>BattleFlow</c> bỏ nước đang chờ và kết thúc ngay khi bàn đứng yên.</summary>
+        public bool Aborted;
         public bool Won;
         public BattleReward Reward;
+        /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattle</c>); −1 khi không có (Offline, hết trận).</summary>
+        public int NextSide = -1;
     }
 }

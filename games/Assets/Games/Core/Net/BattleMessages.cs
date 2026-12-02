@@ -1,0 +1,268 @@
+using System.Collections.Generic;
+using Games.Core.Match3;
+
+namespace Games.Core.Net
+{
+    /// <summary>Hiệu ứng đang có trên một bên (khối chỉ số của gói 17, 18, 23, 25).</summary>
+    public sealed class BattleEffectRow
+    {
+        public uint Skill;
+        /// <summary>0 Tấn công, 1 P.Thủ, 2 Né tránh.</summary>
+        public int Stat;
+        public bool Down;
+        public uint Amount;
+        /// <summary>Số nước còn tác dụng, gồm cả nước sắp tới.</summary>
+        public int Left;
+    }
+
+    /// <summary>Khối chỉ số một bên: <c>u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ, u8 n</c>, n hiệu ứng.</summary>
+    public sealed class BattleSideInfo
+    {
+        public uint Hp, MaxHp, Mp, MaxMp, Rage;
+        public List<BattleEffectRow> Effects = new List<BattleEffectRow>();
+    }
+
+    /// <summary>BattleStart (S2C 17).</summary>
+    public sealed class BattleStartInfo
+    {
+        /// <summary>Mã spawn của quái (0: tỷ thí với NPC, server tự mở sau TalkNpc).</summary>
+        public uint Spawn;
+        public uint MobId;
+        public string Name = "";
+        public int Level;
+        public int Element;
+        /// <summary>Tấm hình trận của quái (<c>sprite</c> trong world.toml; hình đi trên bản đồ là tấm + 8); 0 là server chưa biết.</summary>
+        public int Sprite;
+        public BattleSideInfo Player = new BattleSideInfo(), Mob = new BattleSideInfo();
+        public int TurnSeconds;
+        /// <summary>0 người chơi đi trước, 1 quái.</summary>
+        public int First;
+        public short[] Board = new short[0];
+    }
+
+    /// <summary>Phần chung của BattleTurn (18) và BattleCast (25): kết quả một lượt của một bên.</summary>
+    public class BattleOutcomeInfo
+    {
+        public const int Over = 255;
+
+        public int Side;
+        public short[] Spawns = new short[0];
+        /// <summary>Số viên đã ăn: kiếm, tim, âm dương, đào, giọt, sao, vàng.</summary>
+        public int[] Cleared = new int[BattleMessages.Kinds];
+        public uint Damage;
+        public bool Missed, Crit, Doubled;
+        public uint Heal, Mana;
+        public bool ExtraTurn;
+        public BattleSideInfo Player = new BattleSideInfo(), Mob = new BattleSideInfo();
+        /// <summary>Bên đi tiếp (0, 1), <see cref="Over"/> khi hết trận.</summary>
+        public int Next;
+        /// <summary>Bàn mới khi hết nước đi (xếp lại), null khi không.</summary>
+        public short[] Reshuffled;
+        public uint Crc;
+    }
+
+    /// <summary>BattleTurn (S2C 18): một nước đổi chỗ.</summary>
+    public sealed class BattleTurnInfo : BattleOutcomeInfo
+    {
+        public Move Move;
+    }
+
+    /// <summary>BattleCast (S2C 25): một lần dùng kỹ năng.</summary>
+    public sealed class BattleCastInfo : BattleOutcomeInfo
+    {
+        public const int NoBoard = 0, BreakCells = 1, FireSwords = 2;
+
+        public uint Skill;
+        public string Name = "";
+        public int Level;
+        public uint MpCost;
+        /// <summary>0 không đụng bàn, 1 phá ô, 2 biến thành kiếm lửa.</summary>
+        public int Mode;
+        public int[] Cells = new int[0];
+        public uint Drained, Sapped;
+        public bool Weakened;
+    }
+
+    /// <summary>BattleItem (S2C 23): dùng bình trong trận; chỉ có khối người chơi, server luôn chuyển lượt sau đó.</summary>
+    public sealed class BattleItemInfo
+    {
+        public int Side;
+        public uint ItemId;
+        public string Name = "";
+        public uint Hp, Mp;
+        public BattleSideInfo Player = new BattleSideInfo();
+    }
+
+    /// <summary>BattleEnd (S2C 20).</summary>
+    public sealed class BattleEndInfo
+    {
+        public const int Lost = 0, Won = 1, Fled = 2;
+
+        public int Result;
+        public ulong Exp, Xu;
+        /// <summary>Món vừa rơi xuống đất (không vào túi; sau đó là GroundAdd).</summary>
+        public List<(uint item, string name, int qty)> Drops = new List<(uint, string, int)>();
+    }
+
+    /// <summary>
+    /// Gói trận đấu (game-server/README.md, bảng giao thức: C2S 11, 12, 13, 22; S2C 17–20, 23, 25). Bàn 8 × 8, ô = hàng × 8 + cột,
+    /// hàng 0 ở trên; mỗi viên một byte có dấu (255 = ô trống −1). Vector byte: game-server/tests/vectors/protocol.txt.
+    /// </summary>
+    public static class BattleMessages
+    {
+        public const int Kinds = 7, Cells = 64;
+
+        /// <summary>Challenge (C2S 11): <c>u32 mã spawn</c> của con quái trong gói Mobs.</summary>
+        public static byte[] Challenge(uint spawn) => new PacketWriter().U32(spawn).ToArray();
+
+        /// <summary>BattleMove (C2S 12): <c>u8 r1, c1, r2, c2</c>.</summary>
+        public static byte[] BattleMove(Move m) => new PacketWriter().U8(m.R1).U8(m.C1).U8(m.R2).U8(m.C2).ToArray();
+
+        /// <summary>Flee (C2S 13): rỗng.</summary>
+        public static byte[] Flee() => new byte[0];
+
+        /// <summary>BattleSkill (C2S 22): <c>u32 mã kỹ năng</c>.</summary>
+        public static byte[] BattleSkill(uint skill) => new PacketWriter().U32(skill).ToArray();
+
+        public static uint Challenge(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            uint v = r.U32();
+            r.End();
+            return v;
+        }
+
+        public static Move BattleMove(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var m = new Move(r.U8(), r.U8(), r.U8(), r.U8());
+            r.End();
+            return m;
+        }
+
+        public static uint BattleSkill(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            uint v = r.U32();
+            r.End();
+            return v;
+        }
+
+        public static BattleStartInfo Start(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var s = new BattleStartInfo { Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), Sprite = (int)r.U32() };
+            s.Player = Side(r);
+            s.Mob = Side(r);
+            s.TurnSeconds = r.U8();
+            s.First = r.U8();
+            s.Board = Board(r);
+            r.End();
+            return s;
+        }
+
+        public static BattleTurnInfo Turn(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var t = new BattleTurnInfo { Side = r.U8() };
+            t.Move = new Move(r.U8(), r.U8(), r.U8(), r.U8());
+            t.Spawns = Pieces(r, r.U16());
+            ReadCleared(r, t);
+            t.Damage = r.U32();
+            t.Missed = r.U8() != 0;
+            t.Crit = r.U8() != 0;
+            t.Doubled = r.U8() != 0;
+            t.Heal = r.U32();
+            t.Mana = r.U32();
+            t.ExtraTurn = r.U8() != 0;
+            ReadTail(r, t);
+            r.End();
+            return t;
+        }
+
+        public static BattleCastInfo Cast(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var c = new BattleCastInfo { Side = r.U8(), Skill = r.U32(), Name = r.Str(), Level = r.U8(), MpCost = r.U32(), Mode = r.U8() };
+            int n = r.U16();
+            c.Cells = new int[n];
+            for (int i = 0; i < n; i++) c.Cells[i] = r.U8();
+            c.Spawns = Pieces(r, r.U16());
+            ReadCleared(r, c);
+            c.Damage = r.U32();
+            c.Missed = r.U8() != 0;
+            c.Crit = r.U8() != 0;
+            c.Doubled = r.U8() != 0;
+            c.Heal = r.U32();
+            c.Mana = r.U32();
+            c.ExtraTurn = r.U8() != 0;
+            c.Drained = r.U32();
+            c.Sapped = r.U32();
+            c.Weakened = r.U8() != 0;
+            ReadTail(r, c);
+            r.End();
+            return c;
+        }
+
+        public static BattleItemInfo Item(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var it = new BattleItemInfo { Side = r.U8(), ItemId = r.U32(), Name = r.Str(), Hp = r.U32(), Mp = r.U32() };
+            it.Player = Side(r);
+            r.End();
+            return it;
+        }
+
+        /// <summary>BattleSkip (S2C 19): <c>u8 bên</c> hết giờ, mất lượt.</summary>
+        public static int Skip(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int side = r.U8();
+            r.End();
+            return side;
+        }
+
+        public static BattleEndInfo End(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var e = new BattleEndInfo { Result = r.U8(), Exp = r.U64(), Xu = r.U64() };
+            int n = r.U8();
+            for (int i = 0; i < n; i++) e.Drops.Add((r.U32(), r.Str(), r.U16()));
+            r.End();
+            return e;
+        }
+
+        static BattleSideInfo Side(PacketReader r)
+        {
+            var s = new BattleSideInfo { Hp = r.U32(), MaxHp = r.U32(), Mp = r.U32(), MaxMp = r.U32(), Rage = r.U32() };
+            int n = r.U8();
+            for (int i = 0; i < n; i++)
+                s.Effects.Add(new BattleEffectRow { Skill = r.U32(), Stat = r.U8(), Down = r.U8() != 0, Amount = r.U32(), Left = r.U8() });
+            return s;
+        }
+
+        static void ReadCleared(PacketReader r, BattleOutcomeInfo o)
+        {
+            for (int i = 0; i < Kinds; i++) o.Cleared[i] = r.U16();
+        }
+
+        static void ReadTail(PacketReader r, BattleOutcomeInfo o)
+        {
+            o.Player = Side(r);
+            o.Mob = Side(r);
+            o.Next = r.U8();
+            o.Reshuffled = r.U8() != 0 ? Board(r) : null;
+            o.Crc = r.U32();
+        }
+
+        static short[] Board(PacketReader r) => Pieces(r, Cells);
+
+        // Một byte có dấu mỗi viên: 255 là ô trống (−1), như game_core::match3 đọc bằng `as i8`.
+        static short[] Pieces(PacketReader r, int n)
+        {
+            var v = new short[n];
+            for (int i = 0; i < n; i++) v[i] = (sbyte)(byte)r.U8();
+            return v;
+        }
+    }
+}

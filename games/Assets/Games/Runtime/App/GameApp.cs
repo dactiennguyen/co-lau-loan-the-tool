@@ -24,6 +24,7 @@ namespace Games
         bool _skipValidationWanted;
         string _notice;
         IWorldDataSource _offlineWorld;
+        IBattleSource _offlineBattle;
         bool _offlineWorldKept;
 
         public Services Services { get; private set; }
@@ -69,9 +70,12 @@ namespace Games
             if (!_offlineWorldKept)
             {
                 _offlineWorld = WorldData.Source;
+                _offlineBattle = BattleData.Source;
                 _offlineWorldKept = true;
             }
             WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) : _offlineWorld;
+            // Trận: Online theo server (bước 4), Offline là trận giả của Games.Dev.
+            BattleData.Source = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : _offlineBattle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
         }

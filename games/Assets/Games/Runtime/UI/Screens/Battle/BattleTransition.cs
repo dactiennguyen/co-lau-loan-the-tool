@@ -19,7 +19,7 @@ namespace Games.UI.Screens
         VsDialogView _dialog;
         BattleStart _start;
         long _lastTick = long.MinValue;
-        bool _done, _switching;
+        bool _done, _switching, _rejected;
 
         public int Wait { get; private set; } = BattleVsSpec.ShowAfter;
         public int Ticks { get; private set; }
@@ -43,6 +43,7 @@ namespace Games.UI.Screens
             if (_source != null)
             {
                 _source.Started += OnStarted;
+                _source.Rejected += OnRejected;
                 _source.Challenge(target, player);
             }
             GameTicker.Main.Add(TickPhase.Fx, Run);
@@ -52,6 +53,12 @@ namespace Games.UI.Screens
         {
             _start = s;
             if (_dialog != null) _dialog.Model.Ready = true;
+        }
+
+        // Online: server không mở trận (đứng xa quái, quái đang bị đánh…): hộp VS đóng như hết giờ chờ. Lời báo hiện qua Notice.
+        void OnRejected(string text)
+        {
+            if (_start == null) _rejected = true;
         }
 
         void Run()
@@ -80,6 +87,12 @@ namespace Games.UI.Screens
                 _dialog = new VsDialogView(_parent, _width, _height, _player, _options, _target, _mobSheet);
                 _dialog.Model.Ready = _start != null;
             }
+            if (_rejected && _start == null)
+            {
+                Finish();
+                Cancelled?.Invoke();
+                return;
+            }
             if (_dialog == null) return;
             _dialog.Step();
             if (_source == null && _dialog.Model.Ticks >= BattleViewSpec.DevTimeoutTicks) _dialog.Model.Expire();
@@ -97,7 +110,11 @@ namespace Games.UI.Screens
         {
             _done = true;
             GameTicker.Main.Remove(TickPhase.Fx, Run);
-            if (_source != null) _source.Started -= OnStarted;
+            if (_source != null)
+            {
+                _source.Started -= OnStarted;
+                _source.Rejected -= OnRejected;
+            }
             _dialog?.Destroy();
         }
 

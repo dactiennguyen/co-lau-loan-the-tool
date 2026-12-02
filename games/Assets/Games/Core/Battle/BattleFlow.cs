@@ -47,6 +47,7 @@ namespace Games.Core.Battle
         readonly BattleStart _start;
         readonly Random _rng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
+        MoveResult _abort;
         readonly int _turnMs;
         Board _board;
         Move _move;
@@ -55,7 +56,7 @@ namespace Games.Core.Battle
         int _wave;
         int? _pendingTurn;
         int _bannerSide = -1;
-        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn;
+        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
         int _turnStart;
 
         public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null)
@@ -135,12 +136,35 @@ namespace Games.Core.Battle
         public void OnResult(MoveResult r)
         {
             if (r == null || Ended) return;
+            if (r.Aborted)
+            {
+                // Không có nước nào để diễn: nước đổi chỗ đang chờ thì đổi lại; hết trận khi tới Idle/Input.
+                _abort = r;
+                if (_awaiting && _active == null)
+                {
+                    _awaiting = false;
+                    if (State == Swap) _rejected = true;
+                }
+                return;
+            }
             if (r.Side == 0 && _awaiting && _active == null)
             {
                 _active = r;
                 return;
             }
             _results.Enqueue(r);
+        }
+
+        /// <summary>
+        /// Server từ chối nước vừa gửi (chế độ Online: chỉ có Notice, như "Chưa tới lượt", "Không đủ nội lực"): thôi chờ, nước đổi chỗ thì
+        /// đổi lại, rồi trả lượt (hay nhận lượt server đã chuyển). Tự đánh không thử lại kỹ năng, bình trong lượt này.
+        /// </summary>
+        public void Reject()
+        {
+            if (!_awaiting || _active != null || Ended) return;
+            _awaiting = false;
+            _rejectedThisTurn = true;
+            if (State == Swap) _rejected = true;
         }
 
         public bool TryMove(Move m)
@@ -216,6 +240,12 @@ namespace Games.Core.Battle
                 case Swap:
                     if (_awaiting && _active == null) return;
                     _awaiting = false;
+                    if (_rejected)
+                    {
+                        _rejected = false;
+                        Change(SwapBack);
+                        break;
+                    }
                     if (_active != null)
                     {
                         Outcome o = Rules.Settle(_board, new ListRefill(_active.Refill));
@@ -241,7 +271,8 @@ namespace Games.Core.Battle
                     Change(Input);
                     break;
                 case Input:
-                    if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                    if (_abort != null) Change(Idle);
+                    else if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
                     else if (Side == 1 && _results.Count > 0) BeginMobMove();
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
@@ -283,6 +314,13 @@ namespace Games.Core.Battle
             {
                 TryEnd();
                 return;
+            }
+            if (_abort != null && _pendingMob == null)
+            {
+                _active = _abort;
+                _abort = null;
+                _awaiting = false;
+                _results.Clear();
             }
             if (_awaiting && _active == null) return;
             if (_active != null && _active.Skill > 0 && !_cast)
@@ -352,6 +390,7 @@ namespace Games.Core.Battle
             Side = side;
             _turnOpen = true;
             _hinted = false;
+            _rejectedThisTurn = false;
             _turnStart = Now;
             Change(Turn);
             if (side != 1) return;
@@ -383,13 +422,13 @@ namespace Games.Core.Battle
         {
             AutoPlayConfig cfg = AutoPlay.Settings;
             Fighter me = _start.Player;
-            int skill = AutoPlay.SkillToUse(me, cfg.Skill);
+            int skill = _rejectedThisTurn ? -1 : AutoPlay.SkillToUse(me, cfg.Skill);
             if (skill >= 0)
             {
                 TryCast(skill);
                 return;
             }
-            if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
+            if (!_rejectedThisTurn && AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
             {
                 int slot = AutoPlay.PotionSlot(_start.Items);
                 if (slot >= 0)

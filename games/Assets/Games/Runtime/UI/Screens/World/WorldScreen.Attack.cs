@@ -1,4 +1,5 @@
 using Games.Core.Battle;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using UnityEngine;
@@ -62,17 +63,51 @@ namespace Games.UI.Screens
             var target = new BattleTarget
             {
                 MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
+                Spawn = _view.Entities.Mobs[mob].Spawn,
             };
+            // Online: server so chỗ đứng với điểm sinh của quái theo vị trí Move gần nhất; gửi ngay chỗ đứng hiện tại.
+            if (_remote != null && _view.Body != null)
+                _remote.FlushMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
+            StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
+        }
+
+        void StartTransition(BattleTarget target, int mobSheet)
+        {
             _hud.SetPlayVisible(false);
             (int w, int h) = Bu.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
-                App != null ? App.CharacterOptions : null, target, BattleData.Source, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
+                App != null ? App.CharacterOptions : null, target, BattleData.Source, mobSheet);
             _transition.Entered += EnterBattle;
+            // Lời server khi không mở trận (Notice) đã hiện qua RemoteWorld.Noticed.
             _transition.Cancelled += CancelFight;
+        }
+
+        /// <summary>
+        /// Online: server tự mở trận (tỷ thí với NPC sau TalkNpc, spawn 0). Mở hộp VS như thách đấu thường; <see cref="RemoteBattle.Challenge"/>
+        /// nhận trận đã mở thay vì gửi gói.
+        /// </summary>
+        void OnBattleOffered(BattleStartInfo s)
+        {
+            if (_transition != null || _view?.Entities == null || BattleData.Source == null)
+            {
+                App?.Services.Battle?.Surrender();
+                return;
+            }
+            MapEntityArt.Mob kind = _view.Entities.KindOf(new MobInfo { Spawn = s.Spawn, MobId = s.MobId, Name = s.Name, Level = s.Level, Element = s.Element, Sprite = s.Sprite });
+            if (_view.Body != null) MapSpawn.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
+            _fightAt = (Mathf.RoundToInt(_view.Feet.x), Mathf.RoundToInt(_view.Feet.y));
+            var target = new BattleTarget
+            {
+                MobId = "spawn" + s.Spawn, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
+                Spawn = s.Spawn,
+            };
+            StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
         }
 
         void CancelFight()
         {
+            // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattle tự Flee. Bị từ chối thì đã Idle.
+            App?.Services.Battle?.Surrender();
             _transition = null;
             _hud.SetPlayVisible(true);
             _view?.EndFight();
@@ -97,7 +132,8 @@ namespace Games.UI.Screens
                 MapData map = _view.Map;
                 (map.x, map.y) = MapSpawn.Packet(_view.Feet.x, _view.Feet.y);
                 _view = null;
-                MapEvents.Source?.AfterFight(map, _fightAt.x, _fightAt.y, _pendingDrops);
+                // Online: đồ rơi là của server (GroundAdd); đồ rơi giả chỉ ở Offline.
+                if (App?.Services.Network == null) MapEvents.Source?.AfterFight(map, _fightAt.x, _fightAt.y, _pendingDrops);
                 Enter(MapPacket.Write(map));
             }
             App.Show<WorldScreen>();
@@ -106,6 +142,7 @@ namespace Games.UI.Screens
         void DropTransition()
         {
             if (_transition == null) return;
+            App?.Services.Battle?.Surrender();
             _transition.Dispose();
             _transition = null;
             _hud.SetPlayVisible(true);

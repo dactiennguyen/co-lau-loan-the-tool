@@ -136,14 +136,20 @@ namespace Games.Core.Net
         /// <see cref="MoveIntervalMs"/> từ lần gửi trước; thay đổi chưa gửi sẽ đi ở lần gọi sau. Trạng thái đánh (4) gửi là
         /// đứng (server không có trạng thái này). <paramref name="nowMs"/> nên là đồng hồ đơn điệu. Trả true khi đã gửi.
         /// </summary>
-        public bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs)
+        public bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, false);
+
+        /// <summary>Như <see cref="ReportMove(float, float, int, bool, long)"/> nhưng không chờ đủ 100 ms (trước khi thách đấu: server so
+        /// chỗ đứng gần nhất với điểm sinh của quái).</summary>
+        public bool FlushMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, true);
+
+        bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs, bool force)
         {
             int x = ToServer(feetX), y = ToServer(feetY);
             if (state == 4 || state < 0 || state > 8) state = 0;
             bool changed = !_hasLast || x != _lastX || y != _lastY || state != _lastState || facingRight != _lastFacing;
             if (!changed) return false;
             long since = nowMs - _lastAt;
-            if (_hasLast && since >= 0 && since < MoveIntervalMs) return false; // đồng hồ lùi: coi như đã đủ giờ
+            if (!force && _hasLast && since >= 0 && since < MoveIntervalMs) return false; // đồng hồ lùi: coi như đã đủ giờ
             if (!_send(Opcodes.C2S.Move, WorldMessages.Move(x, y, state, facingRight))) return false;
             (_lastX, _lastY, _lastState, _lastFacing, _lastAt, _hasLast) = (x, y, state, facingRight, nowMs, true);
             return true;

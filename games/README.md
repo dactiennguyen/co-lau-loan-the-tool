@@ -27,8 +27,9 @@ Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/rema
 bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
 trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
 cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server) và phần lớn bước 5
-(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất); bước 6 mới có mã quà tặng (tab Giftcode
-của Phúc lợi). Trận, thư, chợ… vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 4 và 6.
+(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất), phần lớn bước 4 (Online: trận đánh quái
+theo server, client chỉ hoạt cảnh); bước 6 mới có mã quà tặng (tab Giftcode của Phúc lợi). Thư, chợ… vẫn là dữ liệu giả
+ở cả hai chế độ cho tới bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -96,6 +97,22 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
 | Mở vật phẩm, nhận thư, rao bán ở chợ | "Chưa nối máy chủ" (bước 6) |
 | Kỹ năng, cửa hàng NPC | chưa có giao diện trong bản làm lại nên chưa nối (Skills 24, LearnSkill 21, OpenShop 18, Buy 19, Sell 20) |
+
+`Games.Core.Net.RemoteBattle` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
+`GameApp` đặt `BattleData.Source = RemoteBattleSource` (Offline: `OfflineBattleSource`), nên `BattleFlow` và màn trận
+không đổi cách chạy. Server là chuẩn: bàn, sát thương, nội lực, nộ, viên rơi, đồ rơi đều theo gói server; client chơi lại
+viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn client ra đúng CRC32 server gửi sau mỗi lượt.
+
+| Gói | Client làm gì (chế độ Online) |
+|---|---|
+| Challenge 11 → BattleStart 17 | bấm quái: gửi Move ngay (bỏ nhịp 100 ms, server so chỗ đứng với điểm sinh của quái, cách tối đa 96 đơn vị) rồi Challenge(mã spawn); hộp VS chờ BattleStart. Server từ chối thì chỉ có Notice: hộp VS tắt, Notice hiện toast. BattleStart tự tới (tỷ thí NPC, spawn 0) cũng mở hộp VS |
+| BattleMove 12, BattleSkill 22, UseItem 14 → BattleTurn 18, BattleCast 25, BattleItem 23 | đổi viên, kỹ năng, uống bình (ô túi bên server; bình máu mã 0, 1, bình nội lực 10001, 2). Server gửi lượt mình và mọi lượt quái liền một lúc; lượt quái được giữ và đưa ra từng lượt khi `BattleFlow` xin (`RequestMobMove`), để hoạt cảnh đi đúng thứ tự. Server từ chối (chỉ có Notice; Notice tới lúc chờ chỉ tính là từ chối nếu sau khoảng 0,75 s kết quả chưa về, vì Notice khác như thư thưởng boss cũng tới giữa trận) thì `BattleFlow.Reject()`: đổi viên trả về chỗ cũ, tự đánh không thử lại kỹ năng/bình trong lượt đó |
+| BattleSkip 19 | hết giờ lượt: lượt sang bên kia |
+| Flee 13 → BattleEnd 20 | Đầu hàng gửi Flee, bỏ các lượt còn lại |
+| BattleEnd 20, CharacterInfo 8 | kết quả trận giữ lại tới BattleEnd để có EXP, Xu, đồ rơi; hộp Thưởng lấy cấp/EXP mới từ CharacterInfo server gửi sau trận. Về bản đồ không rắc đồ rơi giả (đồ trên đất của server, bước 5) |
+
+Server chưa có: chat trong trận, điểm phạt khi thua (server không gửi EXP bị trừ), đồng hồ lượt theo giờ server (client
+đếm 30 s từ lúc nhận gói nên chậm hơn server một chút).
 
 `Games.Core.Net.RemotePlayers` (bước 5) giữ người chơi khác trong khu, khu đang đứng, danh sách khu và đồ trên đất;
 gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sách mới (vào bản đồ, qua cổng, đổi khu):

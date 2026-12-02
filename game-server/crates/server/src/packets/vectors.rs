@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
-use super::battle::mobs_body;
+use super::battle::client as battle_client;
+use super::battle::{cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body};
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
@@ -387,6 +388,132 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "GiftCodeResult(error)",
             s2c::GIFT_CODE_RESULT,
             gift_result_body(false, "Mã không tồn tại"),
+        ),
+    ]
+    .into_iter()
+    .chain(battle_vectors(&cat))
+    .collect()
+}
+
+/// Trận đấu (bước 4 của client): một chuỗi lượt liên tiếp trên cùng một bàn, để client chạy lại viên rơi và so CRC từng lượt.
+/// Lượt được ép (đổi `turn`) cho đủ các loại gói; bàn vẫn liền mạch.
+fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use game_core::battle::rewards::Rewards;
+    use game_core::battle::{BattleResult, Fighter, Side, SkillUse};
+    use game_core::match3::legal_moves;
+    use game_core::rng::Rng;
+    let rules = &cat.battle;
+    // Tấm hình khác 0 để client kiểm đúng chỗ của trường sprite trong BattleStart.
+    let mob = &game_core::data::MobDef {
+        sprite: 1234,
+        ..cat.mob(1).unwrap().clone()
+    };
+    let fighter = Fighter {
+        hp: 60,
+        max_hp: 80,
+        mp: 0,
+        max_mp: 100,
+        rage: 0,
+        level: 1,
+        attack: 20,
+        defense: 0,
+        accuracy: 0,
+        evasion: 0,
+        crit: 0,
+        heart: 3.0,
+        yin: 2.0,
+        peach: 5.0,
+    };
+    let mut b = game_core::battle::Battle::new(1, mob, fighter, Rng::new(7));
+    let start = start_body(1, mob, &b, 30);
+    let mv = legal_moves(&b.board)[0];
+    let first = b.play(Side::Player, mv, rules).unwrap();
+    let turn = turn_body(&first, &b);
+    b.turn = Side::Mob;
+    let mob_mv = legal_moves(&b.board)[0];
+    let t = b.play(Side::Mob, mob_mv, rules).unwrap();
+    let mob_turn = turn_body(&t, &b);
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    let d = cat.skill(1000).unwrap();
+    let k = SkillUse::of(d, 1);
+    let c = b.cast(Side::Player, &k, rules).unwrap();
+    let cast = cast_body(Side::Player, &k, &d.name, 1, &c, &b);
+    let item = item_body(1, "Bình máu nhỏ", 50, 0, &b);
+    b.turn = Side::Player;
+    let last = b
+        .play(Side::Player, legal_moves(&b.board)[0], rules)
+        .unwrap();
+    b.result = Some(BattleResult::Won);
+    let end_turn = turn_body(&last, &b);
+    let mut shuffled = last.clone();
+    shuffled.reshuffled = Some(b.board.clone());
+    let reshuffle = turn_body(&shuffled, &b);
+    let rewards = Rewards {
+        exp: 12,
+        xu: 7,
+        lost_exp: 0,
+    };
+    let drops = [
+        game_core::ground::Drop {
+            item_id: 41,
+            qty: 5,
+            element: 0,
+            quality: 0,
+            roll: 0,
+        },
+        game_core::ground::Drop {
+            item_id: 1,
+            qty: 1,
+            element: 0,
+            quality: 0,
+            roll: 0,
+        },
+    ];
+    vec![
+        (
+            "c2s",
+            "Challenge",
+            c2s::CHALLENGE,
+            battle_client::challenge(1),
+        ),
+        (
+            "c2s",
+            "BattleMove",
+            c2s::BATTLE_MOVE,
+            battle_client::battle_move(&mv),
+        ),
+        (
+            "c2s",
+            "BattleSkill",
+            c2s::BATTLE_SKILL,
+            1000u32.to_be_bytes().to_vec(),
+        ),
+        ("c2s", "Flee", c2s::FLEE, Vec::new()),
+        ("s2c", "BattleStart", s2c::BATTLE_START, start),
+        ("s2c", "BattleTurn", s2c::BATTLE_TURN, turn),
+        ("s2c", "BattleTurn(mob)", s2c::BATTLE_TURN, mob_turn),
+        ("s2c", "BattleCast", s2c::BATTLE_CAST, cast),
+        ("s2c", "BattleItem", s2c::BATTLE_ITEM, item),
+        ("s2c", "BattleTurn(end)", s2c::BATTLE_TURN, end_turn),
+        ("s2c", "BattleTurn(reshuffle)", s2c::BATTLE_TURN, reshuffle),
+        (
+            "s2c",
+            "BattleSkip",
+            s2c::BATTLE_SKIP,
+            skip_body(Side::Player),
+        ),
+        (
+            "s2c",
+            "BattleEnd",
+            s2c::BATTLE_END,
+            end_body(cat, BattleResult::Won, &rewards, &drops),
+        ),
+        (
+            "s2c",
+            "BattleEnd(fled)",
+            s2c::BATTLE_END,
+            end_body(cat, BattleResult::Fled, &Rewards::default(), &[]),
         ),
     ]
 }

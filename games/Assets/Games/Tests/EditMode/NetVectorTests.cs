@@ -15,7 +15,7 @@ namespace Games.Tests
     /// game-server/crates/server/src/packets/vectors.rs): giải mã đúng giá trị mẫu, mã hoá lại ra đúng byte. Server đổi
     /// gói hay thêm vector mà client chưa theo thì test này đỏ.
     /// </summary>
-    public class NetVectorTests
+    public partial class NetVectorTests
     {
         // Cùng giá trị mẫu với vectors.rs.
         const string User = "tester01";
@@ -106,6 +106,9 @@ namespace Games.Tests
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
             "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)",
+            "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
+            "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",
+            "s2c BattleEnd(fled)",
         };
 
         [Test]

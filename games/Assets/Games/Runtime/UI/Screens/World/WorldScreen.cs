@@ -71,6 +71,7 @@ namespace Games.UI.Screens
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
             AttachPlayers(App != null ? App.Services.Players : null);
             AttachWelfare(App != null ? App.Services.Welfare : null);
+            AttachBattle(App != null ? App.Services.Battle : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -141,6 +142,7 @@ namespace Games.UI.Screens
             AttachCharacter(null);
             AttachPlayers(null);
             AttachWelfare(null);
+            AttachBattle(null);
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -384,6 +386,17 @@ namespace Games.UI.Screens
         int _welfareGeneration = -1;
 
         // Chế độ Online (bước 6): mã quà tặng của tab Giftcode. Kết quả tới lúc màn ẩn (trong trận) thì lấy lại khi hiện.
+        RemoteBattle _battle;
+
+        // Chế độ Online (bước 4): trận server tự mở khi màn này đang hiện (tỷ thí với NPC).
+        void AttachBattle(RemoteBattle battle)
+        {
+            if (_battle == battle) return;
+            if (_battle != null) _battle.Offered -= OnBattleOffered;
+            _battle = battle;
+            if (_battle != null) _battle.Offered += OnBattleOffered;
+        }
+
         void AttachWelfare(RemoteWelfare welfare)
         {
             if (_welfare == welfare) return;

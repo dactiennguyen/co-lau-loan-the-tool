@@ -223,6 +223,9 @@ namespace Games.UI.Screens
             else UnityEngine.Object.DestroyImmediate(node);
         }
 
+        /// <summary>Hình, IQ của quái server theo tên trên bản đồ này (trận server tự mở: tỷ thí với NPC).</summary>
+        internal MapEntityArt.Mob KindOf(MobInfo m) => ServerKind(m);
+
         MapEntityArt.Mob ServerKind(MobInfo m)
         {
             MapEntityArt.MapMobs list = _art != null ? _art.FindMap(_map.id) : null;
