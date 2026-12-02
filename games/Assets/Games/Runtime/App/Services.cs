@@ -25,12 +25,15 @@ namespace Games
         /// <summary>Nhân vật, túi đồ từ server (bước 3); null ở chế độ Offline.</summary>
         public RemoteCharacter RemoteCharacter { get; private set; }
 
+        /// <summary>Người chơi khác, chat, khu, đồ trên đất từ server (bước 5); null ở chế độ Offline.</summary>
+        public RemotePlayers Players { get; private set; }
+
         public Services(IAuthService auth) => Auth = auth;
 
         /// <summary>
         /// Dựng dịch vụ theo chế độ (docs/remake/client-server-plan.md). Offline: tài khoản lưu trên máy và dữ liệu giả.
         /// Online: đăng nhập, tạo nhân vật (bước 1), bản đồ, vị trí, quái, NPC, nhiệm vụ (bước 2), chỉ số, túi đồ, đồ mặc
-        /// (bước 3) trên server; trận, người chơi khác, các hệ thống vẫn giả cho tới các bước sau.
+        /// (bước 3), người chơi khác, chat, khu, đồ trên đất (bước 5) trên server; trận, các hệ thống vẫn giả cho tới các bước sau.
         /// </summary>
         public static Services Create(NetConfig net, int fakeNetworkDelayMs, bool relaxed)
         {
@@ -42,6 +45,7 @@ namespace Games
                 services = new Services(null)
                 {
                     Network = network, World = new RemoteWorld(network.Client), RemoteCharacter = new RemoteCharacter(network.Client),
+                    Players = new RemotePlayers(network.Client),
                 };
                 services.Auth = new RemoteAuthService(network.Client, services.Server.id);
             }

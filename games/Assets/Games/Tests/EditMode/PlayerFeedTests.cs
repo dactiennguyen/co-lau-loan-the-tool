@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using System.Linq;
+using Games.Core.Net;
+using Games.Core.World;
+using NUnit.Framework;
+using static Games.Tests.NetPlayersTests;
+
+namespace Games.Tests
+{
+    /// <summary><see cref="RemotePlayerFeed"/> (bước 5): gói người chơi của server thành người vào, đi, ra trên bản đồ.</summary>
+    public class PlayerFeedTests
+    {
+        sealed class Polled
+        {
+            public readonly List<MapPlayer> Entered = new List<MapPlayer>();
+            public readonly List<PlayerMove> Moved = new List<PlayerMove>();
+            public readonly List<int> Left = new List<int>();
+        }
+
+        static Polled Poll(IPlayerFeed feed, long now)
+        {
+            var p = new Polled();
+            feed.Poll(now, p.Entered, p.Moved, p.Left);
+            return p;
+        }
+
+        [Test]
+        public void Feed_turns_server_packets_into_enter_move_and_leave()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            router.Dispatch(new Frame(Opcodes.S2C.Map, new byte[] { 1 }));
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 0, 100)));
+            var feed = new RemotePlayerFeed(players, 2);
+            Assert.IsEmpty(Poll(feed, 0).Entered, "chưa có Players");
+
+            router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { P(1001, 300, 600), P(1002, 400, 600, battle: true) })));
+            Polled a = Poll(feed, 100);
+            Assert.AreEqual(1, a.Entered.Count, "người đang trong trận bị ẩn như game gốc");
+            MapPlayer m = a.Entered[0];
+            Assert.AreEqual(1001, m.Id);
+            Assert.AreEqual("Người 1001", m.Look.name);
+            Assert.AreEqual((1, 4, 2, 3, 14, 2), (m.Look.appearance.gender, m.Look.appearance.face, m.Look.appearance.hair, m.Look.appearance.skin,
+                m.Look.appearance.hairTint, m.Look.appearance.element));
+            // Chỗ chân server → góc trái, đỉnh: đổi ngược lại ra đúng chỗ chân (sai số dưới nửa đơn vị server).
+            Assert.AreEqual(300 * 1.5f, MapPlayer.FeetX(m.X), 0.75f);
+            Assert.AreEqual(600 * 1.5f, MapPlayer.FeetY(m.Y), 0.001f);
+            Assert.IsEmpty(Poll(feed, 120).Entered, "không đổi thì không báo lại");
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerMove, PlayerMessages.PlayerMove(1001, 330, 600, 1, false)));
+            Polled b = Poll(feed, 200);
+            Assert.AreEqual(1, b.Moved.Count);
+            Assert.AreEqual((1001, RemotePlayerFeed.Left(330), 1, false, 200L), (b.Moved[0].Id, b.Moved[0].X, b.Moved[0].State, b.Moved[0].FacingRight, b.Moved[0].TimeMs));
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1002, 11, false)));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerUpdate, PlayerMessages.PlayerUpdate(1001, 12, true)));
+            Polled c = Poll(feed, 300);
+            CollectionAssert.AreEqual(new[] { 1001 }, c.Left, "vào trận thì ẩn");
+            Assert.AreEqual(new[] { 1002 }, c.Entered.Select(e => e.Id).ToArray(), "hết trận thì hiện");
+            Assert.AreEqual(11, c.Entered[0].Look.level);
+
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLeave, PlayerMessages.PlayerLeave(1002)));
+            CollectionAssert.AreEqual(new[] { 1002 }, Poll(feed, 400).Left);
+
+            // Qua cổng: gói Map xoá người của bản đồ cũ.
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerEnter, PlayerMessages.PlayerEnter(P(1003, 10, 10))));
+            Assert.AreEqual(1, Poll(feed, 500).Entered.Count);
+            router.Dispatch(new Frame(Opcodes.S2C.Map, new byte[] { 1 }));
+            CollectionAssert.AreEqual(new[] { 1003 }, Poll(feed, 600).Left);
+            Assert.IsEmpty(players.Players);
+        }
+
+        [Test]
+        public void Feed_of_another_map_shows_nobody()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(3, 0, 100)));
+            router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { P(1001, 300, 600) })));
+            Assert.IsEmpty(Poll(new RemotePlayerFeed(players, 2), 0).Entered);
+            Assert.AreEqual(1, Poll(new RemotePlayerFeed(players, 3), 0).Entered.Count);
+        }
+
+    }
+}

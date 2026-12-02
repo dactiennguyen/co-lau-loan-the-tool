@@ -1,3 +1,4 @@
+using System;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
@@ -9,6 +10,14 @@ namespace Games.UI.Screens
     sealed partial class HudWindows
     {
         public void World() => Chat(HudState.ChatWorld);
+
+        Action _chatRefill;
+
+        /// <summary>Có tin mới (<see cref="WorldHud.Hear"/>): vẽ lại danh sách của cửa sổ Trò chuyện đang mở, giữ chữ đang gõ.</summary>
+        public void ChatChanged()
+        {
+            if (Current == "World") _chatRefill?.Invoke();
+        }
 
         public void Chat(int channel)
         {
@@ -27,7 +36,9 @@ namespace Games.UI.Screens
             int shown = channel;
             Btn(f, "Gửi", true, ChatSpec.Send, () => Send());
 
-            void Fill(int k)
+            _chatRefill = () => Fill(shown, true);
+
+            void Fill(int k, bool keepInput = false)
             {
                 shown = k;
                 Clear(rows);
@@ -59,7 +70,7 @@ namespace Games.UI.Screens
                     HudState.ChatPrivate => "Chọn một tin riêng để trả lời",
                     _ => "Kênh Hệ thống chỉ để xem; chọn một kênh để chat",
                 };
-                input.text = "";
+                if (!keepInput) input.text = "";
                 if (input.placeholder is Text ph) ph.text = hint;
                 input.interactable = k == HudState.ChatNear || k == HudState.ChatWorld || k == HudState.ChatClan;
                 if (k == HudState.ChatWorld)
@@ -76,13 +87,9 @@ namespace Games.UI.Screens
                 string text = input.text.Trim();
                 if (!input.interactable) return;
                 if (text.Length == 0) { UiKit.Toast(f, "Chưa nhập nội dung chat."); return; }
-                if (shown == HudState.ChatNear)
-                {
-                    s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatNear, Name = _hud.Character != null ? _hud.Character.name : "", Text = text });
-                    _hud.AddChat("Lân cận", _hud.Character != null ? _hud.Character.name : "", text);
-                    Fill(shown);
-                }
-                else UiKit.Toast(f, Offline);
+                string error = _hud.Say(shown, text);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(f, error);
+                else input.text = "";
             }
 
             string[] icons = ChatSpec.ChannelIcons;
@@ -100,7 +107,7 @@ namespace Games.UI.Screens
             Fill(channel);
         }
 
-        static Color ChannelColor(int channel) => channel switch
+        internal static Color ChannelColor(int channel) => channel switch
         {
             HudState.ChatAll => UiColor.Of(Palette.Chat.Near),
             HudState.ChatNear => UiColor.Of(Palette.Chat.Near),

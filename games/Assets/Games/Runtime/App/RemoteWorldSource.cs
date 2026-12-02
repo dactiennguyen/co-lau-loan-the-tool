@@ -14,8 +14,8 @@ namespace Games
     /// <summary>
     /// Nguồn dữ liệu HUD của chế độ Online (bước 3 của docs/remake/client-server-plan.md). Chỉ số, tiền, túi đồ, đồ đang
     /// mặc, độ bền lấy từ <see cref="RemoteCharacter"/>; mặc, cởi, dùng, vứt, sửa, xếp túi, cộng điểm gửi lên server và
-    /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo, lỗi về bằng Notice). Phần chưa nối
-    /// (thư, chợ, bản đồ thế giới, người chơi khác) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
+    /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo, lỗi về bằng Notice). Người chơi khác lấy từ
+    /// <see cref="RemotePlayers"/> (bước 5). Phần chưa nối (thư, chợ, bản đồ thế giới) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
     /// "Chưa nối máy chủ".
     /// </summary>
     public sealed class RemoteWorldSource : IWorldDataSource
@@ -32,13 +32,16 @@ namespace Games
         static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9 };
 
         readonly RemoteCharacter _ch;
+        readonly RemotePlayers _players;
         readonly IWorldDataSource _mock;
         readonly Dictionary<int, int> _wornSlot = new Dictionary<int, int>();
 
-        public RemoteWorldSource(RemoteCharacter character, IWorldDataSource mock)
+        /// <param name="players">người chơi khác của server (bước 5); null thì dùng người giả của <paramref name="mock"/>.</param>
+        public RemoteWorldSource(RemoteCharacter character, IWorldDataSource mock, RemotePlayers players = null)
         {
             _ch = character ?? throw new ArgumentNullException(nameof(character));
             _mock = mock;
+            _players = players;
         }
 
         static ItemCatalog Cat => ItemArt.Catalog;
@@ -82,7 +85,14 @@ namespace Games
 
         public void Fill(HudState s, CharacterRecord c)
         {
+            // Chat lấy từ server (bước 5): giữ nguyên, không để tin mẫu của nguồn giả chen vào.
+            var chat = _players != null && s != null ? new List<HudState.ChatLine>(s.ChatLines) : null;
             _mock?.Fill(s, c);
+            if (chat != null)
+            {
+                s.ChatLines.Clear();
+                s.ChatLines.AddRange(chat);
+            }
             Apply(s, c);
         }
 
@@ -212,6 +222,6 @@ namespace Games
 
         public string EnterRegion(HudState s, int region) => _mock?.EnterRegion(s, region) ?? NotConnected;
 
-        public IPlayerFeed Players(MapData map) => _mock?.Players(map);
+        public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id) : _mock?.Players(map);
     }
 }

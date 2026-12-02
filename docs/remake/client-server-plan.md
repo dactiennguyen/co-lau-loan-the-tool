@@ -30,6 +30,14 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   máy chủ" (bước 6). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
+- **Bước 5 phần lớn xong 02/12** (thử trong Play mode với một bot cùng khu trên server Local; test với server thật hai
+  nhân vật): `RemotePlayers` giữ người chơi khác trong khu, chat, khu, đồ trên đất; `RemotePlayerFeed` thay người giả trên
+  bản đồ ở chế độ Online (người đang trong trận ẩn như game gốc; hình chỉ theo ngoại hình vì server chưa gửi đồ mặc của
+  người khác). Chat Lân cận và Thế giới gửi qua `WorldHud.ChatHandler` (không sửa thẳng `HudState`), tin hiện khi server
+  gửi lại; kênh 2 của server vào tab Hệ thống. Mở cửa sổ Khu vực thì xin danh sách (100 khu, dân số, độ đông), bấm khu
+  thì gửi ZoneSwitch, khu đổi khi server trả Zone. **Còn:** vẽ đồ trên đất và nhặt (`RemotePlayers.Ground`, `PickUp` đã
+  có; chờ REA hình đồ rơi của game gốc và trận bước 4 để có đồ rơi); đồ mặc, cánh, thú cưng của người khác (server chưa
+  gửi); game gốc mở cửa sổ Khu vực trước hay chờ danh sách rồi mới mở: OPEN.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
 

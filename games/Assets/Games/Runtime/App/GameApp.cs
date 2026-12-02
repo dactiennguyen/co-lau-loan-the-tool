@@ -60,7 +60,7 @@ namespace Games
                 _offlineWorld = WorldData.Source;
                 _offlineWorldKept = true;
             }
-            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld) : _offlineWorld;
+            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) : _offlineWorld;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
         }
@@ -124,6 +124,7 @@ namespace Games
             Character = null;
             Services.World?.Reset();
             Services.RemoteCharacter?.Reset();
+            Services.Players?.Reset();
             if (Services.Network != null) Show<SplashScreen>();
             else Show<LoginScreen>();
         }

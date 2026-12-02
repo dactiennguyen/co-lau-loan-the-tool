@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Net;
+using Games.Core.Specs;
+using Games.Core.World;
+
+namespace Games
+{
+    /// <summary>
+    /// Người chơi khác của server cho một bản đồ (chế độ Online, bước 5): mỗi lần <see cref="Poll"/> so danh sách của
+    /// <see cref="RemotePlayers"/> với lần trước để ra người vào, người ra, người đi (đóng dấu giờ lúc thấy).
+    /// <list type="bullet">
+    /// <item>Người đang trong trận coi như rời bản đồ, hết trận thì hiện lại (game gốc ẩn người trong trận,
+    /// game-server/docs/rules/multiplayer.md).</item>
+    /// <item>Server gửi chỗ chân (đơn vị server); <see cref="MapPlayer"/> giữ góc trên trái nên đổi bằng
+    /// <see cref="Left"/>/<see cref="Top"/>.</item>
+    /// <item>Server chưa gửi đồ mặc của người khác: hình chỉ theo ngoại hình (giới, mặt, tóc, da, màu tóc).</item>
+    /// </list>
+    /// </summary>
+    public sealed class RemotePlayerFeed : IPlayerFeed
+    {
+        readonly RemotePlayers _remote;
+        readonly int _map;
+        readonly Dictionary<ulong, MapPlayer> _shown = new Dictionary<ulong, MapPlayer>();
+        readonly List<ulong> _gone = new List<ulong>();
+        int _version = int.MinValue;
+
+        public RemotePlayerFeed(RemotePlayers remote, int map)
+        {
+            _remote = remote ?? throw new ArgumentNullException(nameof(remote));
+            _map = map;
+        }
+
+        /// <summary>Chỗ chân x của server → góc trái của <see cref="MapPlayer"/> (đơn vị server).</summary>
+        public static int Left(int feetX) => (int)Math.Round(feetX - PhysicsSpec.Width / 2 / MapSpec.ClientPerServer, MidpointRounding.AwayFromZero);
+
+        /// <summary>Chỗ chân y của server → đỉnh của <see cref="MapPlayer"/> (đơn vị server).</summary>
+        public static int Top(int feetY) => (int)Math.Round(feetY - PhysicsSpec.Height / MapSpec.ClientPerServer, MidpointRounding.AwayFromZero);
+
+        bool Visible(PlayerInfo p) => !p.Battle && p.Id <= int.MaxValue && (_remote.Map < 0 || _remote.Map == _map);
+
+        public void Poll(long nowMs, List<MapPlayer> entered, List<PlayerMove> moved, List<int> left)
+        {
+            if (_remote.Version == _version) return;
+            _version = _remote.Version;
+            _gone.Clear();
+            foreach (KeyValuePair<ulong, MapPlayer> kv in _shown)
+                if (!_remote.Players.TryGetValue(kv.Key, out PlayerInfo p) || !Visible(p)) _gone.Add(kv.Key);
+            foreach (ulong id in _gone)
+            {
+                _shown.Remove(id);
+                left.Add((int)id);
+            }
+            foreach (PlayerInfo p in _remote.Players.Values)
+            {
+                if (!Visible(p)) continue;
+                int x = Left(p.X), y = Top(p.Y);
+                if (!_shown.TryGetValue(p.Id, out MapPlayer m))
+                {
+                    m = Make(p, x, y);
+                    _shown[p.Id] = m;
+                    entered.Add(m);
+                    continue;
+                }
+                m.Look.level = p.Level;
+                if (m.X == x && m.Y == y && m.State == p.State && m.FacingRight == p.FacingRight) continue;
+                (m.X, m.Y, m.State, m.FacingRight) = (x, y, p.State, p.FacingRight);
+                moved.Add(new PlayerMove { Id = m.Id, X = x, Y = y, State = p.State, FacingRight = p.FacingRight, TimeMs = nowMs });
+            }
+        }
+
+        static MapPlayer Make(PlayerInfo p, int x, int y)
+        {
+            var block = new CharacterBlock { Name = p.Name, Element = p.Element, Level = p.Level, Appearance = p.Appearance };
+            return new MapPlayer
+            {
+                Id = (int)p.Id, Look = RemoteAuthService.ToRecord(block, ""), X = x, Y = y, State = p.State, FacingRight = p.FacingRight,
+            };
+        }
+    }
+}

@@ -12,11 +12,20 @@ use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
 };
+use super::ground::client as ground_client;
+use super::ground::{items_body, remove_body};
 use super::map::client as map;
 use super::map::{map_body, position_body};
+use super::players::client as players_client;
+use super::players::{chat_body, leave_body, move_body, players_body, update_body};
 use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
 use super::snapshots::player;
+use super::zones::client as zones_client;
+use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
+use crate::presence::PlayerInfo;
+use game_core::chat::Channel;
+use game_core::ground::{Ground, GroundItem, GroundRules};
 
 /// Giá trị mẫu; bên C# dùng đúng các giá trị này (`NetVectorTests`).
 const USER: &str = "tester01";
@@ -55,6 +64,29 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         },
     )
     .with_catalog(cat.clone());
+    let other = PlayerInfo {
+        id: 1001,
+        name: CHAR_NAME.into(),
+        level: 12,
+        element: 2,
+        appearance: APPEARANCE,
+        map: 2,
+        zone: 3,
+        x: 1234,
+        y: 608,
+        battle: false,
+        state: 5,
+        facing: 1,
+    };
+    let other_battle = PlayerInfo {
+        id: 1002,
+        name: "Bạn Đồng Hành".into(),
+        battle: true,
+        state: 0,
+        facing: 0,
+        ..other.clone()
+    };
+    let ground = Ground::new(GroundRules::default());
     let account = |name: &str| Account {
         username: name.into(),
         full_name: FULL_NAME.into(),
@@ -239,7 +271,97 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             durability_body(&cat, &p),
         ),
         ("s2c", "Effects", s2c::EFFECTS, effects_body(&x2, 1_000_000)),
+        // Bước 5: nhiều người, chat, khu, đồ trên đất.
+        (
+            "s2c",
+            "Players",
+            s2c::PLAYERS,
+            players_body(&[other.clone(), other_battle]),
+        ),
+        (
+            "s2c",
+            "PlayerEnter",
+            s2c::PLAYER_ENTER,
+            other.write(Writer::new()).into_bytes(),
+        ),
+        (
+            "s2c",
+            "PlayerLeave",
+            s2c::PLAYER_LEAVE,
+            leave_body(other.id).to_vec(),
+        ),
+        (
+            "s2c",
+            "PlayerMove",
+            s2c::PLAYER_MOVE,
+            move_body(other.id, (1300, 600, 1, 1)).to_vec(),
+        ),
+        (
+            "s2c",
+            "PlayerUpdate",
+            s2c::PLAYER_UPDATE,
+            update_body(other.id, 13, true).to_vec(),
+        ),
+        ("c2s", "Chat", c2s::CHAT, players_client::chat(1, CHAT_TEXT)),
+        (
+            "s2c",
+            "Chat",
+            s2c::CHAT,
+            chat_body(Channel::World, other.id, &other.name, CHAT_TEXT).to_vec(),
+        ),
+        (
+            "s2c",
+            "Chat(server)",
+            s2c::CHAT,
+            chat_body(Channel::Server, 0, "", "Bảo trì lúc 23:00").to_vec(),
+        ),
+        ("c2s", "ZoneList", c2s::ZONE_LIST, Vec::new()),
+        (
+            "c2s",
+            "ZoneSwitch",
+            c2s::ZONE_SWITCH,
+            zones_client::switch(3),
+        ),
+        ("s2c", "Zones", s2c::ZONES, zones_body(&[5, 9, 20])),
+        ("s2c", "Zone", s2c::ZONE, zone_body((2, 3))),
+        ("c2s", "PickUp", c2s::PICK_UP, ground_client::pick_up(77)),
+        (
+            "s2c",
+            "GroundList",
+            s2c::GROUND_LIST,
+            items_body(&cat, &ground, 2, &[old_item(41, 137), old_item(3, 1)]),
+        ),
+        (
+            "s2c",
+            "GroundAdd",
+            s2c::GROUND_ADD,
+            items_body(&cat, &ground, 2, &[old_item(41, 137)]),
+        ),
+        (
+            "s2c",
+            "GroundRemove",
+            s2c::GROUND_REMOVE,
+            remove_body(2, 77, 1),
+        ),
     ]
+}
+
+const CHAT_TEXT: &str = "Chào cả nhà";
+
+/// Món đã rơi từ lâu (`dropped_at` 0): còn giữ riêng và còn hạn đều là 0, nên byte không phụ thuộc đồng hồ.
+fn old_item(item_id: u32, qty: u32) -> GroundItem {
+    GroundItem {
+        id: 77,
+        item_id,
+        qty,
+        x: 320,
+        y: 576,
+        element: 2,
+        quality: 1,
+        roll: 0,
+        owner: 1001,
+        dropped_at: 0,
+    }
 }
 
 fn render() -> String {

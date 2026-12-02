@@ -26,8 +26,9 @@ Project Unity (2022.3 LTS, dùng được với Unity 6). Mở thư mục `games
 Plan nối dần từng phần: [docs/remake/client-server-plan.md](../docs/remake/client-server-plan.md). Đã xong (02/12):
 bước 0 (lớp mạng, chọn chế độ, kết nối thử, vector byte), bước 1 (Online: đăng ký, đăng nhập, tạo nhân vật, vào game
 trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi lại, quái, NPC, nhiệm vụ theo server; chưa có nút qua
-cổng trong game) và phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server). Trận, người chơi
-khác, thư, chợ… vẫn là dữ liệu giả ở cả hai chế độ cho tới bước 4 trở đi.
+cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server) và phần lớn bước 5
+(Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất). Trận, thư, chợ… vẫn là dữ liệu giả ở
+cả hai chế độ cho tới bước 4 và 6.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -94,6 +95,16 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
 | Mở vật phẩm, nhận thư, rao bán ở chợ | "Chưa nối máy chủ" (bước 6) |
 | Kỹ năng, cửa hàng NPC | chưa có giao diện trong bản làm lại nên chưa nối (Skills 24, LearnSkill 21, OpenShop 18, Buy 19, Sell 20) |
+
+`Games.Core.Net.RemotePlayers` (bước 5) giữ người chơi khác trong khu, khu đang đứng, danh sách khu và đồ trên đất;
+gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sách mới (vào bản đồ, qua cổng, đổi khu):
+
+| Phần | Online |
+|---|---|
+| Người chơi khác trên bản đồ | `RemoteWorldSource.Players` trả `RemotePlayerFeed`: so danh sách mỗi khung hình ra vào/đi/ra cho `MapPlayerLayer` (Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54). Server gửi chỗ chân, đổi sang góc trái/đỉnh của `MapPlayer`; người đang trong trận bị ẩn (như game gốc); hình chỉ theo ngoại hình (server chưa gửi đồ mặc của người khác) |
+| Chat | `WorldHud.ChatHandler`: Lân cận → kênh 0, Thế giới → kênh 1 (Chat 50); tin hiện khi server gửi lại (Chat 55), kênh 2 của server vào tab Hệ thống; tin tới lúc không ở bản đồ thì giữ lại tối đa 50 tin. Sứ quân, Riêng: "Chưa nối máy chủ" |
+| Khu vực | mở cửa sổ thì gửi ZoneList 180, Zones 180 điền dân số và độ đông (2 là chữ đỏ); bấm khu thì `WorldHud.ZoneHandler` gửi ZoneSwitch 181, khu đổi khi server trả Zone 181 (cũng tới ngay sau Map) |
+| Đồ trên đất | GroundList 100 / GroundAdd 101 / GroundRemove 102 vào `RemotePlayers.Ground`, `PickUp(id)` gửi PickUp 100; chưa vẽ lên bản đồ |
 
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.

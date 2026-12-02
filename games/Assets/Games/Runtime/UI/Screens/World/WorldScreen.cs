@@ -64,6 +64,7 @@ namespace Games.UI.Screens
             Listen();
             Attach(Remote);
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
+            AttachPlayers(App != null ? App.Services.Players : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -108,6 +109,7 @@ namespace Games.UI.Screens
             }
             WorldData.Source?.Fill(_hud.State, App.Character);
             if (_remote != null) ApplyQuests(_remote.Quests);
+            if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
             _waiting.text = "Server không gửi lưới cho bản đồ này.";
             _waiting.gameObject.SetActive(map.layout == null);
@@ -127,6 +129,7 @@ namespace Games.UI.Screens
         {
             Attach(null);
             AttachCharacter(null);
+            AttachPlayers(null);
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
@@ -329,6 +332,80 @@ namespace Games.UI.Screens
                 QuestStepInfo st = q.Steps[q.Step];
                 s.QuestGoal = st.Need > 1 ? $"{st.Text} ({q.Progress}/{st.Need})" : st.Text;
             }
+        }
+
+        RemotePlayers _players;
+
+        // Chế độ Online (bước 5): chat, khu của server khi màn đang hiện. Người chơi khác đi qua RemotePlayerFeed của MapView.
+        void AttachPlayers(RemotePlayers players)
+        {
+            if (_players == players) return;
+            if (_players != null)
+            {
+                _players.ChatReceived -= OnChat;
+                _players.ZonesReceived -= OnZones;
+                _players.ZoneChanged -= OnZoneChanged;
+                _hud.ZonesWanted -= RequestZones;
+            }
+            _players = players;
+            _hud.ChatHandler = null;
+            _hud.ZoneHandler = null;
+            if (_players == null) return;
+            _players.ChatReceived += OnChat;
+            _players.ZonesReceived += OnZones;
+            _players.ZoneChanged += OnZoneChanged;
+            _hud.ZonesWanted += RequestZones;
+            RemotePlayers p = _players;
+            _hud.ChatHandler = (channel, text) => channel switch
+            {
+                HudState.ChatNear => p.SendChat(ChatMessage.Map, text) ? "" : RemoteWorldSource.Lost,
+                HudState.ChatWorld => p.SendChat(ChatMessage.World, text) ? "" : RemoteWorldSource.Lost,
+                _ => RemoteWorldSource.NotConnected,
+            };
+            _hud.ZoneHandler = zone => p.SwitchZone(zone) ? "" : RemoteWorldSource.Lost;
+            foreach (ChatMessage m in _players.TakeBacklog()) OnChat(m);
+            ApplyZone();
+            if (_view != null) _hud.Refresh(); // chưa có bản đồ thì Open vẽ HUD sau
+        }
+
+        void RequestZones() => _players?.RequestZones();
+
+        void OnChat(ChatMessage m)
+        {
+            int channel = m.Channel == ChatMessage.Map ? HudState.ChatNear : m.Channel == ChatMessage.World ? HudState.ChatWorld : HudState.ChatSystem;
+            _hud.Hear(channel, m.From == 0 ? "" : m.Name, m.Text);
+        }
+
+        /// <summary>Khu đang đứng và số khu từ gói Zone; số người từng khu từ gói Zones gần nhất.</summary>
+        void ApplyZone()
+        {
+            HudState s = _hud.State;
+            if (_players.ZoneCount > 0) s.ZoneCount = _players.ZoneCount;
+            s.Zone = _players.Zone;
+            IReadOnlyList<ZoneRow> rows = _players.Zones;
+            int n = s.ZoneCount;
+            foreach (ZoneRow z in rows) n = Math.Max(n, z.Zone + 1);
+            s.ZoneCount = n;
+            s.ZonePopulation = new int[n];
+            s.ZoneStatus = new int[n];
+            foreach (ZoneRow z in rows)
+            {
+                s.ZonePopulation[z.Zone] = z.Count;
+                s.ZoneStatus[z.Zone] = z.Crowd;
+                s.ZoneCapacity = z.Max;
+            }
+        }
+
+        void OnZones(IReadOnlyList<ZoneRow> rows)
+        {
+            ApplyZone();
+            _hud.ZonesUpdated();
+        }
+
+        void OnZoneChanged(int zone)
+        {
+            ApplyZone();
+            if (_view != null) _hud.Refresh();
         }
 
         void StepMobs() => _view?.Entities?.Update(GameTicker.Main.Tick);

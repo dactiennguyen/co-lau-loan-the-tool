@@ -7,7 +7,16 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void Zone()
+        /// <summary>Danh sách khu vừa đổi (<see cref="WorldHud.ZonesUpdated"/>): vẽ lại cửa sổ Khu vực đang mở.</summary>
+        public void ZonesChanged()
+        {
+            if (Current == "Zone") Zone(false);
+        }
+
+        public void Zone() => Zone(true);
+
+        /// <param name="ask">mở bởi người chơi: xin danh sách khu mới (Online).</param>
+        void Zone(bool ask)
         {
             HudState s = _hud.State;
             RectTransform f = Dialog("Zone", "Khu vực", HudZoneSpec.Box, HudZoneSpec.Grow);
@@ -33,6 +42,7 @@ namespace Games.UI.Screens
                 Hu.Click(cell, () => { Close(); _hud.SelectZone(zone); });
             }
             ContentHeight(list, Mathf.Max(HudZoneSpec.Inner.height, HudZoneSpec.CellTop + HudZoneSpec.CellStep * rows));
+            if (ask) _hud.WantZones();
         }
     }
 }

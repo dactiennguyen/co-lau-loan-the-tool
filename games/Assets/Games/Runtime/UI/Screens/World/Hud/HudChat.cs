@@ -15,14 +15,12 @@ namespace Games.UI.Screens
         readonly RectTransform _list;
         readonly ScrollRect _scroll;
         readonly InputField _input;
-        readonly Func<string> _speaker;
         readonly Transform _toastHost;
 
         public event Action<string> Send;
 
-        public HudChat(RectTransform parent, Func<string> speaker)
+        public HudChat(RectTransform parent)
         {
-            _speaker = speaker;
             _toastHost = parent;
             RectTransform root = UiKit.Stretch(UiKit.Node("Chat", parent));
 
@@ -107,8 +105,7 @@ namespace Games.UI.Screens
                 return;
             }
             _input.text = "";
-            Add("Lân cận", _speaker?.Invoke() ?? "", text);
-            Send?.Invoke(text);
+            Send?.Invoke(text); // WorldHud.Say: Offline thì thêm dòng ngay, Online thì chờ server gửi lại
         }
 
         public void Add(string channel, string name, string text, Color? channelColor = null)

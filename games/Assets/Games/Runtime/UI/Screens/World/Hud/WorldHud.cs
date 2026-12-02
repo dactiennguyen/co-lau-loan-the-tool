@@ -53,8 +53,12 @@ namespace Games.UI.Screens
             });
             _controls = new HudControls(root);
             _controls.SwitchTarget += () => SwitchTarget?.Invoke();
-            _chat = new HudChat(root, () => _character != null ? _character.name : "");
-            _chat.Send += text => ChatSent?.Invoke(text);
+            _chat = new HudChat(root);
+            _chat.Send += text =>
+            {
+                string error = Say(HudState.ChatNear, text);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(_root, error);
+            };
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
 
             Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect);
@@ -89,11 +93,63 @@ namespace Games.UI.Screens
             _quest.Show(State);
         }
 
+        /// <summary>Chế độ Online: gửi chat lên server (kênh của <see cref="HudState"/>), trả câu lỗi hay "" khi đã gửi; tin hiện
+        /// khi server gửi lại (<see cref="Hear"/>). null: Offline, tin lân cận hiện ngay trên máy.</summary>
+        public Func<int, string, string> ChatHandler;
+
+        /// <summary>Chế độ Online: gửi đổi khu, trả câu lỗi hay "" khi đã gửi; khu đổi khi server trả gói Zone. null: Offline,
+        /// đổi ngay trên máy.</summary>
+        public Func<int, string> ZoneHandler;
+
+        /// <summary>Cửa sổ Khu vực vừa mở (Online: xin danh sách khu, server trả bằng gói Zones).</summary>
+        public event Action ZonesWanted;
+
+        internal const string NotConnected = "Chưa nối máy chủ";
+
+        /// <summary>Gửi một tin chat; trả câu lỗi để báo người chơi, "" khi đã gửi.</summary>
+        internal string Say(int channel, string text)
+        {
+            ChatSent?.Invoke(text);
+            if (ChatHandler != null) return ChatHandler(channel, text);
+            if (channel != HudState.ChatNear) return NotConnected;
+            Hear(HudState.ChatNear, _character != null ? _character.name : "", text);
+            return "";
+        }
+
+        /// <summary>Thêm một tin vào kênh <paramref name="channel"/> (của <see cref="HudState"/>): vào lịch sử, dòng chat trên màn
+        /// chơi (trừ chat thế giới khi đã ẩn) và cửa sổ Trò chuyện đang mở.</summary>
+        public void Hear(int channel, string name, string text)
+        {
+            State.ChatLines.Add(new HudState.ChatLine { Channel = channel, Name = name ?? "", Text = text ?? "" });
+            if (!(channel == HudState.ChatWorld && State.HideWorldChat))
+            {
+                string ch = channel >= 0 && channel < HudState.ChatChannels.Length ? HudState.ChatChannels[channel] : "";
+                _chat.Add(ch, name ?? "", text ?? "", HudWindows.ChannelColor(channel));
+            }
+            _windows.ChatChanged();
+        }
+
         internal void SelectZone(int zone)
         {
+            if (ZoneHandler != null)
+            {
+                string error = ZoneHandler(zone);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(_root, error);
+                else ZoneSelected?.Invoke(zone);
+                return;
+            }
             State.Zone = zone;
             Refresh();
             ZoneSelected?.Invoke(zone);
+        }
+
+        internal void WantZones() => ZonesWanted?.Invoke();
+
+        /// <summary>Danh sách khu trong <see cref="State"/> vừa đổi: vẽ lại cửa sổ Khu vực nếu đang mở.</summary>
+        public void ZonesUpdated()
+        {
+            Refresh();
+            _windows.ZonesChanged();
         }
 
         internal void SetControlMode(bool fourButtons) => _controls.SetMode(fourButtons);

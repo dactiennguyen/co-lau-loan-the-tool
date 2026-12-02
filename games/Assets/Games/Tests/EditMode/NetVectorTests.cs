@@ -102,6 +102,9 @@ namespace Games.Tests
             "s2c NpcSay", "s2c Quests", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects",
+            "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "c2s Chat", "s2c Chat", "s2c Chat(server)",
+            "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
+            "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
         };
 
         [Test]
@@ -320,6 +323,76 @@ namespace Games.Tests
             List<EffectRow> fx = CharacterMessages.Effects(fxBytes);
             Assert.AreEqual((1, 200, 3_600_000ul), (fx[0].Kind, fx[0].Percent, fx[0].MsLeft));
             Same(fxBytes, CharacterMessages.Effects(fx), "Effects mã hoá lại");
+        }
+
+        [Test]
+        public void Players_and_chat_packets()
+        {
+            byte[] listBytes = V("s2c Players", Opcodes.S2C.Players).Bytes;
+            List<PlayerInfo> list = PlayerMessages.Players(listBytes);
+            Assert.AreEqual(2, list.Count);
+            PlayerInfo a = list[0];
+            Assert.AreEqual((1001ul, CharName, 12, 2), (a.Id, a.Name, a.Level, a.Element));
+            CollectionAssert.AreEqual(Look, a.Appearance);
+            Assert.AreEqual((1234, 608, false, 5, true), (a.X, a.Y, a.Battle, a.State, a.FacingRight));
+            PlayerInfo b = list[1];
+            Assert.AreEqual((1002ul, "Bạn Đồng Hành", true, 0, false), (b.Id, b.Name, b.Battle, b.State, b.FacingRight));
+            Same(listBytes, PlayerMessages.Players(list), "Players mã hoá lại");
+
+            byte[] enter = V("s2c PlayerEnter", Opcodes.S2C.PlayerEnter).Bytes;
+            Assert.AreEqual(1001ul, PlayerMessages.PlayerEnter(enter).Id);
+            Same(enter, PlayerMessages.PlayerEnter(PlayerMessages.PlayerEnter(enter)), "PlayerEnter mã hoá lại");
+
+            Assert.AreEqual(1001ul, PlayerMessages.PlayerLeave(V("s2c PlayerLeave", Opcodes.S2C.PlayerLeave).Bytes));
+            Same(V("s2c PlayerLeave", Opcodes.S2C.PlayerLeave).Bytes, PlayerMessages.PlayerLeave(1001), "PlayerLeave");
+
+            byte[] move = V("s2c PlayerMove", Opcodes.S2C.PlayerMove).Bytes;
+            Assert.AreEqual((1001ul, 1300, 600, 1, true), PlayerMessages.PlayerMove(move));
+            Same(move, PlayerMessages.PlayerMove(1001, 1300, 600, 1, true), "PlayerMove");
+
+            byte[] update = V("s2c PlayerUpdate", Opcodes.S2C.PlayerUpdate).Bytes;
+            Assert.AreEqual((1001ul, 13, true), PlayerMessages.PlayerUpdate(update));
+            Same(update, PlayerMessages.PlayerUpdate(1001, 13, true), "PlayerUpdate");
+
+            Same(V("c2s Chat", Opcodes.C2S.Chat).Bytes, PlayerMessages.SendChat(ChatMessage.World, "Chào cả nhà"), "Chat gửi");
+            byte[] chat = V("s2c Chat", Opcodes.S2C.Chat).Bytes;
+            ChatMessage m = PlayerMessages.Chat(chat);
+            Assert.AreEqual((ChatMessage.World, 1001ul, CharName, "Chào cả nhà"), (m.Channel, m.From, m.Name, m.Text));
+            Same(chat, PlayerMessages.Chat(m), "Chat mã hoá lại");
+            ChatMessage server = PlayerMessages.Chat(V("s2c Chat(server)", Opcodes.S2C.Chat).Bytes);
+            Assert.AreEqual((ChatMessage.Server, 0ul, "", "Bảo trì lúc 23:00"), (server.Channel, server.From, server.Name, server.Text));
+        }
+
+        [Test]
+        public void Zone_and_ground_packets()
+        {
+            Assert.IsEmpty(V("c2s ZoneList", Opcodes.C2S.ZoneList).Bytes);
+            Same(V("c2s ZoneSwitch", Opcodes.C2S.ZoneSwitch).Bytes, ZoneMessages.ZoneSwitch(3), "ZoneSwitch");
+            byte[] zonesBytes = V("s2c Zones", Opcodes.S2C.Zones).Bytes;
+            List<ZoneRow> zones = ZoneMessages.Zones(zonesBytes);
+            Assert.AreEqual(3, zones.Count);
+            Assert.AreEqual((0, 0, 5, 20), (zones[0].Zone, zones[0].Crowd, zones[0].Count, zones[0].Max));
+            Assert.AreEqual((2, 2, 20, 20), (zones[2].Zone, zones[2].Crowd, zones[2].Count, zones[2].Max));
+            Same(zonesBytes, ZoneMessages.Zones(zones), "Zones mã hoá lại");
+            byte[] zone = V("s2c Zone", Opcodes.S2C.Zone).Bytes;
+            Assert.AreEqual((2, 3, 100), ZoneMessages.Zone(zone));
+            Same(zone, ZoneMessages.Zone(2, 3, 100), "Zone");
+
+            Same(V("c2s PickUp", Opcodes.C2S.PickUp).Bytes, GroundMessages.PickUp(77), "PickUp");
+            byte[] listBytes = V("s2c GroundList", Opcodes.S2C.GroundList).Bytes;
+            (int map, List<GroundItemInfo> items) = GroundMessages.Items(listBytes);
+            Assert.AreEqual(2, map);
+            Assert.AreEqual(2, items.Count);
+            GroundItemInfo it = items[0];
+            Assert.AreEqual((77ul, 41u, "Xu khóa", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
+            Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
+            Same(listBytes, GroundMessages.Items(map, items), "GroundList mã hoá lại");
+            byte[] add = V("s2c GroundAdd", Opcodes.S2C.GroundAdd).Bytes;
+            (int addMap, List<GroundItemInfo> added) = GroundMessages.Items(add);
+            Same(add, GroundMessages.Items(addMap, added), "GroundAdd mã hoá lại");
+            byte[] remove = V("s2c GroundRemove", Opcodes.S2C.GroundRemove).Bytes;
+            Assert.AreEqual((2, 77ul, GroundMessages.Expired), GroundMessages.Remove(remove));
+            Same(remove, GroundMessages.Remove(2, 77, GroundMessages.Expired), "GroundRemove");
         }
 
         /// <summary>Client gửi chỉ số trong bảng lựa chọn của nó nên số lựa chọn mỗi hàng phải khớp bảng của server.</summary>
