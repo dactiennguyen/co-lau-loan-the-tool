@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: GameArt
+  m_EditorClassIdentifier: 
+  m_GroupName: GameArt
+  m_Data:
+    m_SerializedData: []
+  m_GUID: 37d88d171590249d2ab20fd52ce4c5e4
+  m_SerializeEntries:
+  - m_GUID: 2418838e79ec1106c824653ec339755d
+    m_Address: HudArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 287d8ac1b55d46e9909f3d6460681d0e
+    m_Address: CharacterExtraArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33c46c8e59d72e68c981e00b78d792c8
+    m_Address: ItemArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5dd010d964c5620cc6217fe90ba61ef7
+    m_Address: CharacterFxArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f1fae0852566557b247825c53048cee
+    m_Address: MapArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd30ba90db344c97a99fb44f12f36a06
+    m_Address: CharacterCreateArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c9ed4f13ad756bd8b8976687ef127026
+    m_Address: AttackArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cebc75e41b534fd69fc8076db110450e
+    m_Address: BattleArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ed008fac6047bc4c2158b42bb77046de
+    m_Address: MapEntityArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f484e2c9074638a90d453770ef9d2cf6
+    m_Address: CharacterSheets
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 64a7aaa4745814c3d9c997f21d669c20, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 82fa629ab2ff645b7a0eed8d7937c03c, type: 2}
+    - {fileID: 11400000, guid: e180b390398e84ff29ee7460a0306ba4, type: 2}

@@ -32,6 +32,14 @@ namespace Games.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneOSX)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX);
+            if (!ContentBuild.Build(null, out string contentError))
+            {
+                Debug.LogError($"Build dữ liệu tải sau lỗi: {contentError}");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { MainScene },

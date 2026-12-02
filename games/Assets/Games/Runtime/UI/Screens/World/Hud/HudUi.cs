@@ -12,7 +12,8 @@ namespace Games.UI.Screens
     static class Hu
     {
         static HudArt _art;
-        public static HudArt Art => _art != null ? _art : _art = HudArt.Load();
+        /// <summary>Bộ ảnh HUD; chưa tải xong dữ liệu (màn tải) thì là bộ ảnh khởi động <see cref="HudArt.Boot"/>.</summary>
+        public static HudArt Art => _art != null ? _art : (_art = HudArt.Load()) != null ? _art : HudArt.Boot();
 
         static Vector2 Anchor(Edge e) => e switch
         {

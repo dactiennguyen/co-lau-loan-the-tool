@@ -143,6 +143,7 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 | Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng |
 | macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
 | Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
+| Repo tải game | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`): trước hết dữ liệu tải sau vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)), rồi ba bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest, và xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
@@ -152,7 +153,44 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 - Android: IL2CPP, ARM64 + ARMv7, APK, versionCode = số lần chạy, ký bằng keystore riêng của game (không dùng chung khoá
   của app Tauri). Thiếu keystore thì ký bằng khoá debug và ghi cảnh báo;
 - Windows, macOS: Mono, cửa sổ 1280×720 như **Games → Build macOS**. Bản macOS chưa notarize: lần đầu mở phải chuột phải ›
-  Open.
+  Open;
+- trước bản cài, build dữ liệu tải sau (`ContentBuild.Build`) ra `ServerData/<nền tảng>`; `-contentUrl <url>` đổi chỗ để
+  dữ liệu (thử trên máy, `http://` thì bản đó cho tải không mã hoá).
+
+## Dữ liệu tải sau
+
+Các bộ ảnh lớn (bản đồ, quái, nhân vật, hiệu ứng, HUD, vật phẩm: hơn 300 MB ảnh gốc) không nằm trong bản cài mà tải khi
+mở game, bằng Addressables (`com.unity.addressables`).
+
+- Mười bộ ảnh ở `Assets/Games/Content/` (`AttackArt`, `BattleArt`, `CharacterCreateArt`, `CharacterExtraArt`,
+  `CharacterFxArt`, `CharacterSheets`, `HudArt`, `ItemArt`, `MapArt`, `MapEntityArt`), liệt kê trong `ContentSpec.Addresses`;
+  địa chỉ Addressables là tên file, nhãn `game`. Ảnh màn khởi động, đăng nhập, đăng ký (`GameLogin`, `GameRegister`) và
+  dữ liệu nhỏ (`ItemCatalog.txt`, `MapEntities.json`, `OfflineMap.bytes`, `CamNang.json`) vẫn ở `Resources`, trong bản
+  cài. Thêm bộ ảnh mới vào `Content` thì thêm vào `ContentSpec.Addresses` (`ContentTests` kiểm tra).
+- Code đọc qua `GameContent.Load<T>(địa chỉ)`. Trong Editor (Play, test, UiMock) đọc thẳng file trong project, không cần
+  build dữ liệu.
+- `ContentBuild` (`Assets/Games/Editor/ContentBuild.cs`, menu **Games → Dữ liệu tải sau**) đặt lại cấu hình từ code:
+  nhóm `GameArt`, mỗi bộ ảnh một gói, nén **LZMA** (nhỏ nhất khi tải; máy giải nén một lần rồi giữ trong cache), danh
+  mục từ xa `catalog_<đời>.json`. `Assets/AddressableAssetsData/` là file nó sinh ra, không sửa tay.
+- Chỗ để: release `assets-<nền tảng>-<đời>` (`Android`, `StandaloneWindows64`, `StandaloneOSX`) của repo tải game,
+  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g1`): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
+  trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
+- Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
+  đọc từ lib, docs/app/loading-screen.md):
+  - Hỏi danh mục mới, tính phần còn thiếu; lúc này chỉ có nền, khung tải ẩn. Mất mạng mà máy đã nạp xong dữ liệu lần
+    nào thì chơi tiếp bằng dữ liệu đó.
+  - Thiếu thì hộp hỏi kiểu `sqam` (như hộp OK/Hủy): "Cần tải dữ liệu game!" (hay "Phát hiện có bản cập nhật mới!" khi
+    máy đã có dữ liệu cùng đời), "Dung lượng cần tải: 12,04 MB", nút **Đồng ý** / **Từ chối**; từ chối thì thoát game.
+  - Đang tải: khung tải (`UiLoadingBox`) có chữ "Đang tải dữ liệu...", thanh tiến trình rộng 360 (viên xanh `scroll-e`,
+    núm và phần còn lại xanh nhạt `scroll-d`) và chữ cam `33%  (0,33/1,00 MB)` (`ContentSpec.PercentText`).
+  - Lỗi: hộp "Không thể kết nối tới máy chủ…" kèm mã lỗi (`M-H404`, `M-DNS`, `M-TO`, `M-CONN`, `M-SSL`, `M-NET`), hay
+    "Tải dữ liệu thất bại…", nút **Thử lại** / **Thoát**. Gói đã tải xong được giữ, Thử lại chỉ tải phần còn thiếu.
+  - Xong thì nạp mười bộ ảnh vào bộ nhớ rồi sang màn đăng nhập. Lần sau chỉ tải gói đã đổi (tên gói có mã băm).
+  - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
+    `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
+  - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã
+    đổi, gói cũ không còn khớp).
+- CI đăng gói `.bundle` trước, danh mục `.json` rồi `.hash` sau cùng, rồi xoá gói không còn dùng.
 
 Secret của repo: `UNITY_LICENSE` (nội dung `/Library/Application Support/Unity/Unity_lic.ulf` sau khi Unity Hub ›
 Settings › Licenses › Add › Get a free personal license; hạn ghi trong file, hết hạn thì lấy lại), `UNITY_EMAIL`,
@@ -163,7 +201,7 @@ Settings › Licenses › Add › Get a free personal license; hạn ghi trong f
 
 | Màn | Làm gì |
 |---|---|
-| Khởi động | Tên game (hoặc logo), thanh tải |
+| Khởi động | Tên game (hoặc logo), thanh tải; hỏi và tải dữ liệu tải sau ([Dữ liệu tải sau](#dữ-liệu-tải-sau)) |
 | Đăng nhập | Tên tài khoản, mật khẩu, Ghi nhớ tài khoản, báo lỗi, Tab/Enter. Không có chọn máy chủ (game chỉ có một máy chủ) |
 | Đăng ký | Các ô như form đăng ký của game (lớp `com.g.e.sqfx`, bản 1.1.1): tên đăng nhập 6–50 ký tự, mật khẩu 6–50, nhập lại, họ và tên 3–100, ngày sinh chọn ngày/tháng/năm (năm từ năm nay lùi 100 năm, lưu `yyyy-MM-dd`), email (chỉ nhận Gmail: đuôi `@gmail.com`, phần trước 6–30 ký tự gồm chữ không dấu, số và dấu chấm, không có hai dấu chấm liền nhau hay dấu chấm ở đầu/cuối; lưu chữ thường), đồng ý điều khoản. Không có số điện thoại (game gốc có, remake thay bằng email). Câu báo lỗi lấy từ game, trừ câu của ô email. Vị trí các ô là ước lượng |
 | Chọn máy chủ | Danh sách máy chủ, tình trạng (vắng/đông/bảo trì), nhân vật đã có ở từng máy chủ |

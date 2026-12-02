@@ -1,6 +1,6 @@
 // Write what the Unity client needs to draw NPCs, portals and mobs on a map (docs/app/map-entities.md):
 //   games/Assets/Games/Resources/MapEntities.json  NPC looks and greetings, mobs and bosses per map (mock data of the offline client)
-//   games/Assets/Games/Resources/MapEntityArt.asset every NPC and mob sheet (png + .fx), the portal swirl 9206, the quest and
+//   games/Assets/Games/Content/MapEntityArt.asset every NPC and mob sheet (png + .fx), the portal swirl 9206, the quest and
 //                                                   NPC-select icons, the name font, and the JSON above, with fixed GUIDs.
 //   npm run export:entities
 //
@@ -26,6 +26,8 @@ import { mapData, mapEntities, mapBoss, npcMenu } from '../protocol/world.ts';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const assets = join(root, 'games/Assets/GameAssets');
 const resources = join(root, 'games/Assets/Games/Resources');
+// Large art sets are downloaded after install (Addressables, games/README.md "Dữ liệu tải sau"); small data stays in Resources.
+const content = join(root, 'games/Assets/Games/Content');
 const guid = (name: string) => createHash('md5').update(name).digest('hex');
 const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path, 'utf8'))![1];
 const ref = (fileID: number, path: string) => existsSync(path + '.meta') ? `{fileID: ${fileID}, guid: ${metaGuid(path + '.meta')}, type: 3}` : '{fileID: 0}';
@@ -161,8 +163,8 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  button: ${ref(TEXTURE, join(assets, 'ui/x1/btn_blue.png'))}`,
   `  buttonPressed: ${ref(TEXTURE, join(assets, 'ui/x1/btn_blue_pressed.png'))}`,
   '  sheets:', ...sheets, ''].join('\n');
-writeFileSync(join(resources, 'MapEntityArt.asset'), asset);
-if (!existsSync(join(resources, 'MapEntityArt.asset.meta')))
-  writeFileSync(join(resources, 'MapEntityArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapEntityArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+writeFileSync(join(content, 'MapEntityArt.asset'), asset);
+if (!existsSync(join(content, 'MapEntityArt.asset.meta')))
+  writeFileSync(join(content, 'MapEntityArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapEntityArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
 console.log(`MapEntities.json: ${npcs.size} NPCs (${[...npcs.values()].filter(n => n.measured).length} with a captured greeting), ${maps.length} maps`);
 console.log(`MapEntityArt.asset: ${sheets.length / 3} sheets`);

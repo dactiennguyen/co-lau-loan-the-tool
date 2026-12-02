@@ -23,10 +23,31 @@ namespace Games.UI.Specs
         public const float LabelSize = HudWorldMapSpec.NameSize, LabelLine = HudWorldMapSpec.NameH, LabelOutline = HudWorldMapSpec.NameOutline;
 
         /// <summary>
-        /// Lúc đang tải (<c>i()</c> 0x23e2d90), chưa dựng: thanh <c>ProgressBar(0, 100, 1)</c> kiểu mặc định của skin rộng 360,
-        /// cách trên 14; dưới là chữ phần trăm <c>lb-azuki-bd-24</c> màu <c>Color.ORANGE</c>, căn giữa, cách trên 6, dạng
-        /// <c>"NN%  (…)"</c> (<c>j()</c>). Còn mở: ảnh của kiểu ProgressBar mặc định trong skin <c>com.g.sqe</c>.
+        /// Lúc đang tải (<c>i()</c>): dưới chữ là thanh <c>ProgressBar(0, 100, 1)</c> rộng 360, cách trên 14; dưới thanh là chữ
+        /// phần trăm căn giữa, cách trên 6 (<see cref="Percent"/>).
         /// </summary>
         public const float BarWidth = 360, BarTop = 14, PercentTop = 6;
+
+        /// <summary>
+        /// Kiểu ProgressBar duy nhất của skin <c>com.g.sqe</c> ("default-horizontal", 1.1.2 0x26916d0–0x26928b4):
+        /// <list type="bullet">
+        /// <item>background "scroll-h": NinePatch <c>ui/scroll_knob_h</c> lề 8/8/7/7, bọc bằng ảnh ×2 <c>scroll-e</c> 24 × 15
+        /// (viên xanh đậm);</item>
+        /// <item>knob và knobAfter "kscroll-h": <c>ui/scroll_track_h</c>, bọc bằng ảnh ×2 <c>scroll-d</c> 24 × 15, lề 8/8/7/7
+        /// (viên xanh nhạt);</item>
+        /// <item>knobBefore không có.</item>
+        /// </list>
+        /// Còn mở: lớp bọc <c>com.mh.q.sqk</c>/<c>sql</c> vẽ ảnh ×2 thế nào; ở đây dùng ảnh ×2 làm 9 mảnh lề 8/8/7/7.
+        /// </summary>
+        public const string BarBack = "unclassified/scroll-e", BarKnob = "unclassified/scroll-d";
+        public const float BarLeft = 8, BarRight = 8, BarCapTop = 7, BarCapBottom = 7;
+
+        /// <summary>Cỡ tối thiểu của mỗi ảnh thanh (không đặt minSize nên bằng cả ảnh): 24 × 15.</summary>
+        public const float BarKnobWidth = 24, BarHeight = 15;
+
+        /// <summary>
+        /// Chữ phần trăm (<c>j()</c>): <c>lb-azuki-bd-24</c> màu <c>Color.ORANGE</c> của libGDX (1, 0.647, 0), căn giữa.
+        /// </summary>
+        public static readonly UnityEngine.Color Percent = new UnityEngine.Color(1f, 0xa5 / 255f, 0f);
     }
 }

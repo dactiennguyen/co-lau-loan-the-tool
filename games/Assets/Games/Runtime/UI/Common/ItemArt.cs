@@ -19,7 +19,7 @@ namespace Games.UI
             if (_loaded == null && !_tried)
             {
                 _tried = true;
-                _loaded = Resources.Load<ItemArt>(ItemArtSpec.Resource);
+                _loaded = GameContent.Load<ItemArt>(ItemArtSpec.Resource);
             }
             return _loaded;
         }

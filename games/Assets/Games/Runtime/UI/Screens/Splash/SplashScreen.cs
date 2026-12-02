@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
+using Content = Games.UI.Specs.ContentSpec;
 using Spec = Games.UI.Specs.SplashSpec;
 
 namespace Games.UI.Screens
@@ -10,23 +11,31 @@ namespace Games.UI.Screens
     /// <see cref="UiLoadingBox"/> có chữ trạng thái.
     /// <list type="number">
     /// <item>Hiện màn rồi chờ 0,5 s mới bắt đầu (<see cref="Spec.StartDelay"/>, như <c>sqa.render</c>).</item>
-    /// <item>Lần đầu: "Đang kiểm tra phiên bản...", nạp ảnh và bảng vật phẩm trên máy. Game gốc kiểm tra phiên bản và tải
-    /// dữ liệu mới qua CDN ở đây; bản làm lại chưa có (làm sau).</item>
+    /// <item>Lần đầu: dữ liệu tải sau (<see cref="ContentUpdater"/>, games/README.md mục "Dữ liệu tải sau"), như bước cập
+    /// nhật dữ liệu của luồng khởi động <c>com.mh.c.sqd.e()</c>: hỏi danh mục mới; thiếu dữ liệu thì hộp hỏi kiểu
+    /// <c>sqam</c> với dung lượng (Đồng ý / Từ chối, từ chối thì thoát), đồng ý thì khung tải có thanh tiến trình và phần trăm
+    /// (<c>sqa.i()</c>, <c>sqa.j()</c>); lỗi thì hộp hỏi Thử lại / Thoát. Ngoài lúc tải, khung ẩn (như <c>sqb.a</c>). Rồi nạp
+    /// ảnh và bảng vật phẩm.</item>
     /// <item>Chế độ Online: "Đang kết nối máy chủ...", nối server game (project đặt 02/12, game gốc nối ở màn Đăng nhập).
     /// Không nối được thì hộp báo có nút Thử lại.</item>
     /// <item>Xong thì sang màn Đăng nhập ngay. Đăng xuất, mất kết nối, đổi chế độ cũng quay lại đây để nối lại (bỏ phần
     /// nạp).</item>
     /// </list>
+    /// Trước khi tải xong, khung tải và các hộp chỉ dùng bộ ảnh khởi động trong bản cài (<see cref="HudArt.Boot"/>).
     /// </summary>
     public sealed class SplashScreen : UiScreen
     {
-        enum Step { Wait, Load, Connecting, Failed, Done }
+        enum Step { Wait, Content, Load, Connecting, Failed, Done }
 
         UiLoadingBox _loading;
         Step _step;
         float _shownAt;
-        static bool _loaded; // chỉ nạp và hiện "Đang kiểm tra phiên bản..." lần đầu
+        static bool _loaded; // chỉ tải, nạp và hiện "Đang kiểm tra phiên bản..." lần đầu
         Task<bool> _connect;
+
+        readonly ContentUpdater _content = new ContentUpdater();
+        ContentUpdater.Phase _shown;
+        GameObject _dialog;
 
         protected override void Build(RectTransform root)
         {
@@ -44,7 +53,9 @@ namespace Games.UI.Screens
             _connect = null;
             _step = Step.Wait;
             _shownAt = GameClock.UnscaledTime;
+            _loading.Visible = true;
             _loading.Status = _loaded && App.Services.Network != null ? Spec.Connecting : Spec.Checking;
+            _loading.HideProgress();
         }
 
         protected override void Update()
@@ -52,7 +63,18 @@ namespace Games.UI.Screens
             switch (_step)
             {
                 case Step.Wait:
-                    if (GameClock.UnscaledTime - _shownAt >= Spec.StartDelay) _step = Step.Load;
+                    if (GameClock.UnscaledTime - _shownAt < Spec.StartDelay) break;
+                    if (_loaded)
+                    {
+                        _step = Step.Load;
+                        break;
+                    }
+                    _step = Step.Content;
+                    _shown = (ContentUpdater.Phase)(-1);
+                    _content.Begin();
+                    break;
+                case Step.Content:
+                    TickContent();
                     break;
                 case Step.Load:
                     if (!_loaded)
@@ -69,6 +91,71 @@ namespace Games.UI.Screens
                     else Fail();
                     break;
             }
+        }
+
+        void TickContent()
+        {
+            _content.Tick();
+            ContentUpdater.Phase phase = _content.State;
+            if (phase == ContentUpdater.Phase.Downloading)
+            {
+                _loading.Progress(Content.Percent(_content.Done, _content.Bytes), Content.PercentText(_content.Done, _content.Bytes));
+            }
+            if (phase == _shown) return;
+            _shown = phase;
+            CloseDialog();
+            // Như game gốc: chỉ lúc tải mới hiện khung (chữ, thanh, phần trăm); các bước khác chỉ còn nền.
+            _loading.Visible = phase == ContentUpdater.Phase.Downloading;
+            switch (phase)
+            {
+                case ContentUpdater.Phase.Checking:
+                    _loading.HideProgress();
+                    _loading.Status = Content.CheckingData;
+                    break;
+                case ContentUpdater.Phase.Ask:
+                    _dialog = UiKit.Ask(Root, Content.AskText(_content.Bytes, ContentUpdater.OnDevice == ContentUpdater.Saved.Ready),
+                        _content.Download, Application.Quit, Content.Download, Content.Refuse);
+                    break;
+                case ContentUpdater.Phase.Downloading:
+                    _loading.Status = Content.Downloading;
+                    _loading.Progress(0, Content.PercentText(0, _content.Bytes));
+                    break;
+                case ContentUpdater.Phase.Failed:
+                    Debug.LogWarning($"SplashScreen: tải dữ liệu lỗi ({_content.FailedAt}): {_content.Error}");
+                    _loading.HideProgress();
+                    _dialog = UiKit.Ask(Root, FailText(), _content.Retry, Application.Quit, Content.Retry, Content.Quit);
+                    break;
+                case ContentUpdater.Phase.Loading:
+                    _loading.HideProgress();
+                    break;
+                case ContentUpdater.Phase.Ready:
+                    _loading.HideProgress();
+                    _loading.Visible = true;
+                    _loading.Status = Spec.Checking;
+                    _step = Step.Load;
+                    break;
+            }
+        }
+
+        /// <summary>Chữ hộp lỗi theo bước hỏng và dữ liệu trên máy (<c>sqd.e()</c>); lý do kỹ thuật chỉ ở log.</summary>
+        string FailText()
+        {
+            switch (_content.FailedAt)
+            {
+                case ContentUpdater.FailStep.Check:
+                    string code = Content.ErrorCode(_content.ErrorHttp, _content.Error);
+                    return (ContentUpdater.OnDevice == ContentUpdater.Saved.Partial ? Content.Unfinished : Content.Unreachable) + code;
+                case ContentUpdater.FailStep.Download:
+                    return Content.DownloadFailed;
+                default:
+                    return Content.BootFailed;
+            }
+        }
+
+        void CloseDialog()
+        {
+            if (_dialog != null) Object.Destroy(_dialog);
+            _dialog = null;
         }
 
         void Connect()

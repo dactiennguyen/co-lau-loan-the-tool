@@ -23,6 +23,8 @@ namespace Games.EditorTools
     /// production.</item>
     /// </list>
     /// Chế độ và URI ghi vào <c>Assets/Games/Resources/NetConfig.json</c> (chỉ trên máy build, không lên git).
+    /// Thêm <c>-contentUrl</c> để đổi chỗ để dữ liệu tải sau (mặc định repo tải game, <see cref="ContentBuild"/>); dữ liệu
+    /// build ra <c>ServerData/&lt;BuildTarget&gt;</c> cạnh bản cài.
     /// Android: IL2CPP, ARM64 + ARMv7, file APK ký bằng keystore riêng của game. Windows, macOS: Mono, cửa sổ 1280×720
     /// như <see cref="ProjectTools.BuildMac"/>.
     /// </summary>
@@ -84,6 +86,17 @@ namespace Games.EditorTools
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.resizableWindow = true;
                 PlayerSettings.runInBackground = true;
+            }
+
+            // Dữ liệu tải sau (ContentBuild): build trước bản cài, vì bản cài mang danh mục của nó. -contentUrl đổi chỗ để
+            // dữ liệu (thử trên máy); http:// thì cho phép tải không mã hoá trong bản này.
+            if (EditorUserBuildSettings.activeBuildTarget != target) EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
+            string contentUrl = args.TryGetValue("contentUrl", out string c) && !string.IsNullOrEmpty(c) ? c : null;
+            if (contentUrl != null && contentUrl.StartsWith("http://")) PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+            if (!ContentBuild.Build(contentUrl, out string contentError))
+            {
+                Fail($"Build dữ liệu tải sau lỗi: {contentError}");
+                return;
             }
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();

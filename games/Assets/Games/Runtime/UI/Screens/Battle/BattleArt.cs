@@ -42,7 +42,7 @@ namespace Games.UI.Screens
 
         static BattleArt _loaded;
 
-        public static BattleArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<BattleArt>(BattleViewSpec.ArtResource);
+        public static BattleArt Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<BattleArt>(BattleViewSpec.ArtResource);
 
         public Entry Find(string key)
         {

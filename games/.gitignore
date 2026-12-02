@@ -7,6 +7,8 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
+# Dữ liệu tải sau (Addressables) build ra, CI đăng lên repo tải game
+/ServerData/
 /*.csproj
 /*.sln
 *.suo

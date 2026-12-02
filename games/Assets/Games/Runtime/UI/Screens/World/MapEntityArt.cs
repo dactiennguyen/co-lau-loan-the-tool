@@ -124,6 +124,6 @@ namespace Games.UI.Screens
 
         static MapEntityArt _loaded;
 
-        public static MapEntityArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<MapEntityArt>(MapEntityViewSpec.ArtResource);
+        public static MapEntityArt Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<MapEntityArt>(MapEntityViewSpec.ArtResource);
     }
 }

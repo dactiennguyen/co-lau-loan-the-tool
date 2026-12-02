@@ -1,7 +1,7 @@
 // Write the item catalog and item icons for the Unity remake (games/), so any item can be shown by id at runtime:
 //   games/Assets/Games/Resources/ItemCatalog.txt  every item of data/items.json (the game's it1 table) plus the stat
 //                                                 formats of it0, one tab-separated line each (Games.Core.Items.ItemCatalog)
-//   games/Assets/Games/Resources/ItemArt.asset    the icon sprite of every games/Assets/GameAssets/items/i<N>.png by N,
+//   games/Assets/Games/Content/ItemArt.asset    the icon sprite of every games/Assets/GameAssets/items/i<N>.png by N,
 //                                                 and a reference to ItemCatalog.txt (Games.UI.ItemArt)
 //   npm run export:items
 // Run again after data/items.json or the icon set changes. Icons are referenced by the GUID in each PNG's .meta, as
@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const icons = join(root, 'games/Assets/GameAssets/items');
 const resources = join(root, 'games/Assets/Games/Resources');
+// Large art sets are downloaded after install (Addressables, games/README.md "Dữ liệu tải sau"); small data stays in Resources.
+const content = join(root, 'games/Assets/Games/Content');
 const guid = (name: string) => createHash('md5').update(name).digest('hex');
 const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path, 'utf8'))![1];
 
@@ -55,7 +57,7 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   '  m_GameObject: {fileID: 0}', '  m_Enabled: 1', '  m_EditorHideFlags: 0',
   `  m_Script: {fileID: 11500000, guid: ${guid('cllt-ItemArt')}, type: 3}`, '  m_Name: ItemArt', '  m_EditorClassIdentifier: ',
   '  icons:', ...rows, `  catalog: {fileID: 4900000, guid: ${guid('cllt-ItemCatalog-txt')}, type: 3}`, ''].join('\n');
-writeFileSync(join(resources, 'ItemArt.asset'), asset);
-if (!existsSync(join(resources, 'ItemArt.asset.meta')))
-  writeFileSync(join(resources, 'ItemArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-ItemArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+writeFileSync(join(content, 'ItemArt.asset'), asset);
+if (!existsSync(join(content, 'ItemArt.asset.meta')))
+  writeFileSync(join(content, 'ItemArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-ItemArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
 console.log(`ItemCatalog.txt: ${data.items.length} items, ${Object.keys(data.stats).length} stat formats; ItemArt.asset: ${byIcon.size} icons (0…${max}), ${missing} items without icon file`);

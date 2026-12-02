@@ -34,6 +34,6 @@ namespace Games.UI
 
         static CharacterSheets _loaded;
 
-        public static CharacterSheets Load() => _loaded != null ? _loaded : _loaded = Resources.Load<CharacterSheets>(CharacterRigSpec.SheetsResource);
+        public static CharacterSheets Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<CharacterSheets>(CharacterRigSpec.SheetsResource);
     }
 }

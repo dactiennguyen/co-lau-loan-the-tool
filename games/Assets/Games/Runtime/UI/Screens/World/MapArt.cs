@@ -16,7 +16,7 @@ namespace Games.UI.Screens
 
         public List<Picture> pictures = new List<Picture>();
 
-        public static MapArt Load() => Resources.Load<MapArt>(MapViewSpec.ArtResource);
+        public static MapArt Load() => GameContent.Load<MapArt>(MapViewSpec.ArtResource);
 
         public Texture2D Texture(int id) => pictures.Find(p => p.id == id)?.texture;
     }

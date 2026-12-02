@@ -1,0 +1,156 @@
+namespace Games.UI.Specs
+{
+    /// <summary>
+    /// Dữ liệu game tải sau (Addressables, games/README.md mục "Dữ liệu tải sau"). Các bộ ảnh lớn nằm ở
+    /// <see cref="Folder"/>, không vào bản cài; lần đầu mở game, màn splash hỏi rồi tải về từ <see cref="RemoteUrl"/>.
+    /// </summary>
+    public static class ContentSpec
+    {
+        /// <summary>Thư mục các bộ ảnh tải sau trong project (mỗi file là một mục Addressables, địa chỉ là tên file).</summary>
+        public const string Folder = "Assets/Games/Content";
+
+        /// <summary>Nhãn chung của mọi mục: màn splash tính dung lượng và tải theo nhãn này.</summary>
+        public const string Label = "game";
+
+        /// <summary>
+        /// Đời dữ liệu. App chỉ đọc dữ liệu cùng đời: đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi tên trường, bỏ trường
+        /// đang dùng) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
+        /// </summary>
+        public const string Generation = "g1";
+
+        /// <summary>
+        /// Chỗ để dữ liệu: mỗi nền tảng một release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;</c> trong repo tải game.
+        /// <c>[BuildTarget]</c> được Addressables thay lúc build (Android, StandaloneWindows64, StandaloneOSX).
+        /// </summary>
+        public const string RemoteUrl =
+            "https://github.com/anhhungloanthe/anhhungloanthe-release/releases/download/assets-[BuildTarget]-" + Generation;
+
+        /// <summary>Mọi bộ ảnh tải sau (tên file trong <see cref="Folder"/>, cũng là địa chỉ Addressables).</summary>
+        public static readonly string[] Addresses =
+        {
+            AttackViewSpec.ArtResource,
+            BattleViewSpec.ArtResource,
+            CharacterCreateSpec.ArtResource,
+            CharacterRigSpec.ExtraArtResource,
+            CharacterRigSpec.FxArtResource,
+            CharacterRigSpec.SheetsResource,
+            HudArtSpec.Resource,
+            ItemArtSpec.Resource,
+            MapViewSpec.ArtResource,
+            MapEntityViewSpec.ArtResource,
+        };
+
+        /// <summary>
+        /// Bộ ảnh khởi động (Resources, trong bản cài): một <c>HudArt</c> nhỏ chỉ gồm các ảnh màn tải và hộp thoại cần trước
+        /// khi tải xong (<see cref="BootKeys"/>), cùng ba font. <c>ContentBuild</c> chép từ <c>Content/HudArt</c>.
+        /// </summary>
+        public const string BootArt = "BootArt";
+
+        public static readonly string[] BootKeys =
+        {
+            LoadingBoxSpec.Box,
+            LoadingBoxSpec.BarBack,
+            LoadingBoxSpec.BarKnob,
+            DialogSpec.Notice.Frame,
+            HudFrameSpec.Button.Blue,
+            HudFrameSpec.Button.Gray,
+            DialogSpec.Ask.YesDownKey,
+            DialogSpec.Ask.NoDownKey,
+        };
+
+        // Chữ của bước tải dữ liệu trong luồng khởi động com.mh.c.sqd và com.d.sqa (đọc từ lib, docs/app/loading-screen.md).
+
+        /// <summary>Bước hỏi danh mục (<c>sqb.a</c>: khung tải ẩn, chỉ còn nền).</summary>
+        public const string CheckingData = "Đang tải thông tin dữ liệu...";
+
+        /// <summary>Chữ trên thanh tiến trình lúc tải.</summary>
+        public const string Downloading = "Đang tải dữ liệu...";
+
+        /// <summary>Đầu hộp hỏi tải: chưa có dữ liệu cùng đời trên máy, hay đã có (bản cập nhật).</summary>
+        public const string NeedData = "Cần tải dữ liệu game!", NewUpdate = "Phát hiện có bản cập nhật mới!";
+
+        /// <summary>Nút hộp hỏi tải (<c>sqa.c()</c>): trái nút xanh, phải nút xám; Từ chối thì thoát game.</summary>
+        public const string Download = "Đồng ý", Refuse = "Từ chối";
+
+        /// <summary>Nút hộp lỗi (<c>sqa.g()</c>, Android): Thử lại kiểm tra lại từ đầu, Thoát thì thoát game.</summary>
+        public const string Retry = "Thử lại", Quit = "Thoát";
+
+        const string CheckNetwork = "\nVui lòng kiểm tra kết nối mạng rồi thử lại.";
+
+        /// <summary>Không hỏi được danh mục, máy chưa có dữ liệu (kèm <see cref="ErrorCode"/>).</summary>
+        public const string Unreachable = "Không thể kết nối tới máy chủ." + CheckNetwork;
+
+        /// <summary>Không hỏi được danh mục, đang tải dở (kèm <see cref="ErrorCode"/>).</summary>
+        public const string Unfinished = "Dữ liệu game đang dở dang và không kết nối được máy chủ." + CheckNetwork;
+
+        /// <summary>Tải hỏng (game gốc ghép chữ lỗi của bộ tải, mặc định "Tải dữ liệu thất bại").</summary>
+        public const string DownloadFailed = "Tải dữ liệu thất bại." + CheckNetwork;
+
+        /// <summary>Lỗi khác (ở đây: nạp bộ ảnh hỏng).</summary>
+        public const string BootFailed = "Không khởi động được dữ liệu game.\nVui lòng thử lại.";
+
+        /// <summary>Nội dung hộp hỏi tải: đầu hộp + "\nDung lượng cần tải: " + <see cref="Size"/> + "\nBạn có muốn tải về không?".</summary>
+        public static string AskText(long bytes, bool update) =>
+            (update ? NewUpdate : NeedData) + "\nDung lượng cần tải: " + Size(bytes) + "\nBạn có muốn tải về không?";
+
+        /// <summary>
+        /// Mã lỗi (<c>"\n(Mã lỗi: M-" + X + ")"</c>): <c>H&lt;mã&gt;</c> khi có mã HTTP, không thì theo chữ lỗi: DNS
+        /// (unknownhost, unable to resolve), TO (timeout, timed out), CONN (refused, connectexception, noroutetohost), SSL
+        /// (ssl, handshake, certificate), còn lại NET.
+        /// </summary>
+        public static string ErrorCode(long http, string error)
+        {
+            string e = (error ?? "").ToLowerInvariant();
+            string x = http > 0 ? "H" + http
+                : Has(e, "unknownhost", "unable to resolve", "cannot resolve") ? "DNS"
+                : Has(e, "timeout", "timed out") ? "TO"
+                : Has(e, "refused", "connectexception", "noroutetohost") ? "CONN"
+                : Has(e, "ssl", "handshake", "certificate") ? "SSL"
+                : "NET";
+            return "\n(Mã lỗi: M-" + x + ")";
+        }
+
+        static bool Has(string text, params string[] words)
+        {
+            foreach (string w in words)
+                if (text.Contains(w)) return true;
+            return false;
+        }
+
+        const long Kb = 1024, Mb = 1024 * 1024;
+
+        /// <summary>Một dung lượng (<c>com.mh.c.sqi.a(long)</c>): "512 B", "1 KB", "1,00 MB", "12,04 MB" (cắt, không làm tròn).</summary>
+        public static string Size(long bytes) =>
+            bytes >= Mb ? Mbs(bytes) + " MB" : bytes >= Kb ? bytes / Kb + " KB" : bytes + " B";
+
+        /// <summary>
+        /// Đã tải / cần tải (<c>sqi.a(done, total)</c>): đơn vị theo tổng, đã tải kẹp trong 0..tổng, "0,33/1,00 MB",
+        /// "1/1023 KB", "999/1000 B"; tổng ≤ 0 thì null.
+        /// </summary>
+        public static string Detail(long done, long total)
+        {
+            if (total <= 0) return null;
+            done = done < 0 ? 0 : done > total ? total : done;
+            if (total >= Mb) return Mbs(done) + "/" + Mbs(total) + " MB";
+            if (total >= Kb) return done / Kb + "/" + total / Kb + " KB";
+            return done + "/" + total + " B";
+        }
+
+        /// <summary>Số phần trăm (<c>sqb.h()</c>): -1 khi tổng ≤ 0, không thì <c>min(100, đã tải × 100 / tổng)</c> cắt số nguyên.</summary>
+        public static int Percent(long done, long total) => total <= 0 ? -1 : (int)System.Math.Min(100, done * 100 / total);
+
+        /// <summary>Chữ dưới thanh (<c>sqa.j()</c>): "N%" hay "N%  (đã tải/cần tải)"; số âm hiện 0.</summary>
+        public static string PercentText(long done, long total)
+        {
+            int n = System.Math.Max(0, Percent(done, total));
+            string detail = Detail(done, total);
+            return detail == null ? n + "%" : n + "%  (" + detail + ")";
+        }
+
+        static string Mbs(long bytes)
+        {
+            long hundredths = bytes * 100 / Mb;
+            return hundredths / 100 + "," + (hundredths % 100).ToString("00");
+        }
+    }
+}

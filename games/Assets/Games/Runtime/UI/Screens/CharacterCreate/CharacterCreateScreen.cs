@@ -29,7 +29,7 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
-            _art = Resources.Load<CharacterCreateArt>(Spec.ArtResource);
+            _art = GameContent.Load<CharacterCreateArt>(Spec.ArtResource);
             if (_art != null && _art.background != null)
             {
                 Image background = UiKit.Image("Background", root, Color.white, _art.background);

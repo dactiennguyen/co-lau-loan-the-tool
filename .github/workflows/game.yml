@@ -8,7 +8,8 @@ name: Game
 #     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
 #     server Dev). Server lấy theo URI (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo, mặc định
 #     tcp://game.anhhungloanthe.com:7777 và tcp://game-dev.anhhungloanthe.com:17777). Phiên bản 0.1.<số lần chạy>,
-#     versionCode Android = số lần chạy.
+#     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
+#     LZMA, games/README.md mục "Dữ liệu tải sau"); bản thường đưa nó lên artifact content-<nền tảng>.
 #   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
 #     phải › Open).
 #   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với sáu file, rồi xoá mọi release và tag
@@ -16,8 +17,9 @@ name: Game
 #     GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
 #   - Repo tải game: cũng trên main, đăng ba bản thường (Android, Windows, macOS; không có -Dev) lên repo công khai
 #     anhhungloanthe/anhhungloanthe-release, tên file cố định (AnhHungLoanThe-Android.apk…), đánh dấu Latest, rồi xoá
-#     mọi release cũ ở đó. Link trên web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/
-#     download/<file>. Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua bước này.
+#     mọi release v* cũ ở đó. Link trên web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/
+#     download/<file>. Trước đó đăng dữ liệu tải sau vào release assets-<nền tảng>-<đời> (không xoá, game tự tải khi
+#     mở). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua hai bước này.
 # Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
 # GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD.
 
@@ -175,12 +177,29 @@ jobs:
           esac
           ls -la dist
           echo "file=$f" >> "$GITHUB_OUTPUT"
+          # Dữ liệu tải sau (Addressables, games/README.md mục "Dữ liệu tải sau"): CiBuild build ra games/ServerData/<nền
+          # tảng>. Chỉ lấy của bản thường: bản -Dev có cùng dữ liệu, đọc chung một chỗ.
+          if [ "${{ matrix.flavor }}" = production ]; then
+            sudo chown -R "$(id -u):$(id -g)" games/ServerData
+            mkdir -p content
+            tar -C "games/ServerData/${{ matrix.platform }}" -cf "content/content-${{ matrix.platform }}.tar" .
+            ls -la "games/ServerData/${{ matrix.platform }}"
+          fi
 
       - name: Artifact
         uses: actions/upload-artifact@v4
         with:
           name: game-${{ matrix.name }}-${{ matrix.flavor }}
           path: ${{ steps.pack.outputs.file }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: "Artifact: dữ liệu tải sau"
+        if: matrix.flavor == 'production'
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-${{ matrix.platform }}
+          path: content/content-${{ matrix.platform }}.tar
           if-no-files-found: error
           retention-days: 7
 
@@ -247,6 +266,12 @@ jobs:
           merge-multiple: true
           path: dist
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: content-*
+          merge-multiple: true
+          path: content
+
       - name: Tạo release, xoá bản cũ
         run: |
           set -euo pipefail
@@ -279,9 +304,51 @@ jobs:
               gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$old" || true
             done
 
+      # Dữ liệu tải sau ở repo tải game: mỗi nền tảng một release assets-<nền tảng>-<đời> (ContentSpec.RemoteUrl), không
+      # bao giờ là Latest và không bị xoá theo bản cài (app cũ cùng đời vẫn đọc). Đăng gói trước, danh mục .json rồi .hash
+      # sau cùng, để app không thấy danh mục mới khi gói chưa lên; xong mới xoá gói không còn dùng.
+      - name: "Repo tải game: dữ liệu tải sau"
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng dữ liệu lên $PUBLIC_REPO."
+            exit 0
+          fi
+          for platform in Android StandaloneWindows64 StandaloneOSX; do
+            dir="content/$platform"
+            mkdir -p "$dir"
+            tar -C "$dir" -xf "content/content-$platform.tar"
+            catalog=$(cd "$dir" && ls catalog_*.json)
+            gen=${catalog#catalog_}
+            gen=${gen%.json}
+            tag="assets-$platform-$gen"
+            if ! gh release view "$tag" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
+              gh release create "$tag" -R "$PUBLIC_REPO" --latest=false --title "Dữ liệu game $platform ($gen)" \
+                --notes "Dữ liệu game tải sau (hình ảnh, bản đồ, hiệu ứng) cho $platform, đời $gen. Game tự tải khi mở, không tải tay."
+            fi
+            have=$(gh release view "$tag" -R "$PUBLIC_REPO" --json assets --jq '.assets[].name')
+            for f in "$dir"/*.bundle; do
+              n=$(basename "$f")
+              # Tên gói có mã băm nội dung: đã có thì giống hệt, khỏi tải lên lại.
+              if ! grep -qxF "$n" <<<"$have"; then gh release upload "$tag" "$f" -R "$PUBLIC_REPO" --clobber; fi
+            done
+            gh release upload "$tag" "$dir/$catalog" -R "$PUBLIC_REPO" --clobber
+            gh release upload "$tag" "$dir/catalog_$gen.hash" -R "$PUBLIC_REPO" --clobber
+            gh release view "$tag" -R "$PUBLIC_REPO" --json assets --jq '.assets[].name' | while read -r n; do
+              if [ ! -e "$dir/$n" ]; then
+                echo "Xoá gói cũ $n"
+                gh release delete-asset "$tag" "$n" -R "$PUBLIC_REPO" --yes
+              fi
+            done
+            echo "$tag: $(ls "$dir" | wc -l) file, $(du -sh "$dir" | cut -f1)"
+          done
+
       # Bản cho người chơi tải ở repo công khai riêng (link trên web): chỉ ba bản thường (không có -Dev), tên file không
       # kèm phiên bản, đánh dấu Latest, nên link releases/latest/download/<file> không bao giờ đổi. Tạo bản mới xong mới
-      # xoá bản cũ.
+      # xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).
       - name: "Repo tải game: anhhungloanthe/anhhungloanthe-release"
         env:
           GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
@@ -304,10 +371,12 @@ jobs:
             echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
             echo "- Windows: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
             echo "- macOS: giải nén $ARTIFACT-macOS.zip; lần đầu chuột phải vào $ARTIFACT.app › Open."
+            echo
+            echo "Lần đầu mở game sẽ hỏi tải thêm dữ liệu (hình ảnh, bản đồ, hiệu ứng); lần sau chỉ tải phần mới."
           } > public-notes.md
           gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
             --notes-file public-notes.md --latest
-          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep -vxF "$tag" |
+          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | grep -vxF "$tag" |
             while read -r old; do
               echo "Xoá $old"
               gh release delete "$old" -R "$PUBLIC_REPO" --yes --cleanup-tag

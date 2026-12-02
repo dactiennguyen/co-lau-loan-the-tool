@@ -1,4 +1,4 @@
-// Write games/Assets/Games/Resources/CharacterFxArt.asset: what the Unity rig draws around a map character besides its five layers
+// Write games/Assets/Games/Content/CharacterFxArt.asset: what the Unity rig draws around a map character besides its five layers
 // (docs/app/character-sprites.md#tên-và-thẻ, #hiệu-ứng-vũ-khí):
 //   - the name font (chelthm, the game's "chelthmsd14") and the 8 tag icons sq_tag_0..7 (com.mh.q.sqh.bB, s2c/1267);
 //   - every weapon effect wfx_<meta>.dat of games/Assets/GameAssets/vfx/world with its glow, near, fire, lightning, frost pages;
@@ -15,6 +15,8 @@ import { decodeAsset } from '../protocol/items.ts';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const assets = join(root, 'games/Assets/GameAssets');
 const resources = join(root, 'games/Assets/Games/Resources');
+// Large art sets are downloaded after install (Addressables, games/README.md "Dữ liệu tải sau"); small data stays in Resources.
+const content = join(root, 'games/Assets/Games/Content');
 const shaders = join(root, 'games/Assets/Games/Runtime/UI/Shaders');
 const guid = (name: string) => createHash('md5').update(name).digest('hex');
 const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path, 'utf8'))![1];
@@ -45,7 +47,7 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  fxShader: ${ref(SHADER, join(shaders, 'UiWeaponFx.shader'))}`,
   `  glint: ${ref(SPRITE, join(assets, 'unclassified/slotfx_glint.png'))}`,
   `  starShader: ${ref(SHADER, join(shaders, 'UiWeaponStar.shader'))}`, ''].join('\n');
-writeFileSync(join(resources, 'CharacterFxArt.asset'), asset);
-if (!existsSync(join(resources, 'CharacterFxArt.asset.meta')))
-  writeFileSync(join(resources, 'CharacterFxArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-CharacterFxArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+writeFileSync(join(content, 'CharacterFxArt.asset'), asset);
+if (!existsSync(join(content, 'CharacterFxArt.asset.meta')))
+  writeFileSync(join(content, 'CharacterFxArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-CharacterFxArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
 console.log(`CharacterFxArt.asset: ${tags.length} tag icons, ${weapons.length / 7} weapon effects`);

@@ -1,0 +1,48 @@
+<linker>
+  <assembly fullname="Games.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Games.UI.CharacterExtraArt" preserve="all" />
+    <type fullname="Games.UI.CharacterFxArt" preserve="all" />
+    <type fullname="Games.UI.CharacterSheets" preserve="all" />
+    <type fullname="Games.UI.ItemArt" preserve="all" />
+    <type fullname="Games.UI.Screens.AttackArt" preserve="all" />
+    <type fullname="Games.UI.Screens.BattleArt" preserve="all" />
+    <type fullname="Games.UI.Screens.CharacterCreateArt" preserve="all" />
+    <type fullname="Games.UI.Screens.HudArt" preserve="all" />
+    <type fullname="Games.UI.Screens.MapArt" preserve="all" />
+    <type fullname="Games.UI.Screens.MapEntityArt" preserve="all" />
+    <type fullname="Games.UI.Screens.HudArt/Entry" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.CharacterExtraArt/Effect" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.CharacterExtraArt/Pet" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.CharacterFxArt/Weapon" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.Screens.MapArt/Picture" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.Screens.BattleArt/Clip" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.Screens.BattleArt/Entry" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.Screens.BattleArt/Sheet" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.Screens.MapEntityArt/Sheet" preserve="nothing" serialized="true" />
+    <type fullname="Games.UI.CharacterSheets/Sheet" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.Addressables, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.AddressableAssets.Addressables" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.LegacyResourcesProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.SceneProvider" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.AudioModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.AudioClip" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Material" preserve="all" />
+    <type fullname="UnityEngine.Object" preserve="all" />
+    <type fullname="UnityEngine.Shader" preserve="all" />
+    <type fullname="UnityEngine.Sprite" preserve="all" />
+    <type fullname="UnityEngine.TextAsset" preserve="all" />
+    <type fullname="UnityEngine.Texture2D" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Font" preserve="all" />
+  </assembly>
+</linker>

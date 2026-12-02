@@ -7,7 +7,7 @@
 //   then three layers of rows × cols bytes, row by row from the top, one byte per tile of 32 server units:
 //   tiles (layer 1: code n = cell n−1 of tileset <tileset>.png counted row by row, 96 px cells; 0 nothing),
 //   types (layer 2: tile type, the most common code is air), extra (layer 3: meaning open).
-// See docs/app/events/06-map-mobs.md#vẽ-bản-đồ. Also rewrites games/Assets/Games/Resources/MapArt.asset: every picture of
+// See docs/app/events/06-map-mobs.md#vẽ-bản-đồ. Also rewrites games/Assets/Games/Content/MapArt.asset: every picture of
 // games/Assets/GameAssets/maps by number (tilesets 1–17, backgrounds 10000…), with fixed GUIDs.
 import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -98,11 +98,13 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   '  m_EditorClassIdentifier: ', '  pictures:',
   ...pics.flatMap(p => [`  - id: ${p.id}`, `    texture: {fileID: 2800000, guid: ${p.g}, type: 3}`]), ''].join('\n');
 const resources = join(root, 'games/Assets/Games/Resources');
-writeFileSync(join(resources, 'MapArt.asset'), asset);
+// Large art sets are downloaded after install (Addressables, games/README.md "Dữ liệu tải sau"); small data stays in Resources.
+const content = join(root, 'games/Assets/Games/Content');
+writeFileSync(join(content, 'MapArt.asset'), asset);
 if (offline) {
   writeFileSync(join(resources, 'OfflineMap.bytes'), offline);
   if (!existsSync(join(resources, 'OfflineMap.bytes.meta'))) writeFileSync(join(resources, 'OfflineMap.bytes.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-OfflineMap')}\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
   console.log(`OfflineMap.bytes: ${OFFLINE}, ${offline.length} bytes`);
 }
-if (!existsSync(join(resources, 'MapArt.asset.meta'))) writeFileSync(join(resources, 'MapArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+if (!existsSync(join(content, 'MapArt.asset.meta'))) writeFileSync(join(content, 'MapArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-MapArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
 console.log(`MapArt.asset: ${pics.length} pictures`);

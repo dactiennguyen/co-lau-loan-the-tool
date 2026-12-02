@@ -27,7 +27,12 @@ namespace Games.UI.Screens
 
         static HudArt _loaded;
 
-        public static HudArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<HudArt>(HudArtSpec.Resource);
+        public static HudArt Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<HudArt>(HudArtSpec.Resource);
+
+        static HudArt _boot;
+
+        /// <summary>Bộ ảnh khởi động trong bản cài (<see cref="ContentSpec.BootArt"/>): màn tải, hộp thoại trước khi tải xong.</summary>
+        public static HudArt Boot() => _boot != null ? _boot : _boot = Resources.Load<HudArt>(ContentSpec.BootArt);
 
         public Sprite Get(string key)
         {

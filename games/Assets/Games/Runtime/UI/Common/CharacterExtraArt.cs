@@ -60,6 +60,6 @@ namespace Games.UI
 
         static CharacterExtraArt _loaded;
 
-        public static CharacterExtraArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<CharacterExtraArt>(CharacterRigSpec.ExtraArtResource);
+        public static CharacterExtraArt Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<CharacterExtraArt>(CharacterRigSpec.ExtraArtResource);
     }
 }

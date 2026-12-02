@@ -65,6 +65,6 @@ namespace Games.UI
 
         static CharacterFxArt _loaded;
 
-        public static CharacterFxArt Load() => _loaded != null ? _loaded : _loaded = Resources.Load<CharacterFxArt>(CharacterRigSpec.FxArtResource);
+        public static CharacterFxArt Load() => _loaded != null ? _loaded : _loaded = GameContent.Load<CharacterFxArt>(CharacterRigSpec.FxArtResource);
     }
 }
