@@ -4,6 +4,11 @@ This file lists what has already been proven and what went wrong before, so you 
 
 ## 0. The flow (user rule)
 
+**Current default (user, 02/12 evening):** Claude REA → fix right away → one Claude verifier re-REAs the fix with
+its own emulation → commit/merge. Run the blind second side (steps 2 and 5 below) only when the user asks for an
+independent review again.
+
+
 1. **Claude REA.** Write a "part | formula | address | value" table for every drawn part.
 2. **Blind second side.** Use Codex, or a blind Opus 5.5 agent when Codex is out of quota. The blind side reads only the remake C#, the binary and jadx. No `docs/`, no `*.md`, no `captures/` other than the APK, no `Tests/`, no git history.
 3. **Settle by emulation.** Where the two sides disagree, the emulator decides. A disagreement is never resolved by vote or by "looks right".
