@@ -36,8 +36,12 @@ namespace Games.UI.Screens
             {
                 source.Turn += OnTurn;
                 source.Moved += OnMoved;
+                source.Rejected += OnRejected;
             }
         }
+
+        // Online: server từ chối nước vừa gửi (chỉ có Notice): trả lượt lại thay vì chờ mãi.
+        void OnRejected(string text) => Flow.Reject();
 
         public BattleStart Start => _start;
 
@@ -73,6 +77,7 @@ namespace Games.UI.Screens
             if (_source == null) return;
             _source.Turn -= OnTurn;
             _source.Moved -= OnMoved;
+            _source.Rejected -= OnRejected;
         }
 
         public void Step()

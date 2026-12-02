@@ -253,6 +253,9 @@ namespace Games.UI.Screens
             else UnityEngine.Object.DestroyImmediate(node);
         }
 
+        /// <summary>Hình, IQ của quái server theo tên trên bản đồ này (trận server tự mở: tỷ thí với NPC).</summary>
+        internal MapEntityArt.Mob KindOf(MobInfo m) => ServerKind(m);
+
         MapEntityArt.Mob ServerKind(MobInfo m)
         {
             MapEntityArt.MapMobs list = _art != null ? _art.FindMap(_map.id) : null;
@@ -265,8 +268,10 @@ namespace Games.UI.Screens
                 name = m.Name,
                 level = m.Level,
                 element = art?.element ?? m.Element,
-                sprite = art?.sprite ?? 0,
-                mapSprite = art?.mapSprite ?? -1,
+                // Tấm của server trước (quái tỷ thí, boss lang thang không có trong MapEntities.json); hình đi trên bản đồ
+                // là tấm đó + 8 như mọi loại đã đo.
+                sprite = m.Sprite > 0 ? m.Sprite : art?.sprite ?? 0,
+                mapSprite = m.Sprite > 0 ? m.Sprite : art?.mapSprite ?? -1,
                 kind = art?.kind ?? 0,
                 iq = art?.iq ?? 0,
             };

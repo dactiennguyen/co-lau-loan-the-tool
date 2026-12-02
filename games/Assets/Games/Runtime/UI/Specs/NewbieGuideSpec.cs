@@ -8,8 +8,10 @@ namespace Games.UI.Specs
     /// </summary>
     public static class NewbieGuideSpec
     {
-        /// <summary>Hướng dẫn chỉ chạy cho nhiệm vụ 1 (Nhiệm vụ tân thủ), bước 0–3 (<c>sqe.a</c> 0x3781e44).</summary>
+        /// <summary>Nhiệm vụ 1 (Nhiệm vụ tân thủ), bước 0–3, và nhiệm vụ 3 (Những Việc Đầu Tiên), bước 2 (cộng tiềm năng) và 3 (dùng
+        /// điểm kỹ năng) (<c>sqe.a</c> 0x3781e44).</summary>
         public const int Quest = 1, Steps = 4;
+        public const int Quest3 = 3, PotentialStep = 2, SkillStep = 3;
 
         // Chữ: chuỗi tĩnh của com.g.u.sqa (clinit) và các nhánh của sqa.a(sqk) 0x3749284. Lời chào gốc ghi "Cờ Lau Loạn Thế";
         // remake dùng tên "Anh Hùng Loạn Thế" (người dùng chọn 02/12).
@@ -27,6 +29,18 @@ namespace Games.UI.Specs
         public const string TabStats = "Chọn \"Chỉ số\" để xem thông tin tiềm năng";
         public const string TabSkills = "Chọn \"Kỹ năng\" để xem thông tin kỹ năng";
         public const string Continue = "Tiếp tục";
+
+        // Nhiệm vụ 3 (captures/evidence-newbie-guide/quest3.md): chữ các thẻ (sqa.a(sqg) 0x375d3d8), kỹ năng (sqa.e() 0x375d974, nhánh 18),
+        // đóng bảng (cs[38], 0x37553ec). Ba chuỗi theo chỉ số chính m (clinit, tên sqax.a[]): n[m] (sqa.a(I) 0x3743a40) cho bước "+",
+        // o[m] (sqa.b(I) 0x3744558) cho "Cộng +1", p[m] (sqa.c(I) 0x3744ee8) cho bước chọn nhầm chỉ số.
+        public const string PotentialTab = "Chọn \"Chỉ số\" để cộng\nđiểm tiềm năng";
+        public const string SkillTab = "Chọn \"Kỹ năng\" để dùng\nđiểm kỹ năng";
+        public const string SkillFirst = "Chọn kỹ năng đầu tiên";
+        public const string SkillUpgrade = "Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng";
+        public const string PotentialClose = "Đóng bảng cộng điểm để tiếp tục";
+        public static string PotentialPlus(string stat) => "Bấm \"+\" để cộng điểm vào\n" + stat + ", chỉ số chính của hệ";
+        public static string PotentialAddOne(string stat) => "Bấm \"Cộng +1\" để cộng 1 điểm\nvào " + stat;
+        public static string PotentialWrongStat(string stat) => "Đóng bảng này để cộng vào\n" + stat + ", chỉ số chính của hệ";
 
         /// <summary>Vùng điều khiển <c>com.g.v.sqag</c>: hàm dựng <c>setBounds(0, 0, W, 150)</c> (y lên) = 150 đáy màn.</summary>
         public const float ControlsH = 150;
@@ -47,6 +61,8 @@ namespace Games.UI.Specs
         public const float BoxMaxW = 300, BoxShare = 0.7f, TextInset = 10, LineH = 20;
         public const float BoxPadTap = 20, BoxPadContinue = 72;
         public const float BoxGap = 20, BoxMargin = 10;
+        /// <summary>Đối số <c>side</c> của <c>sqa.a15</c>: 0 hộp dưới đích trước (a14 và phần lớn các bước), 1 hộp trên trước (Nâng cấp, 0x375c4d4).</summary>
+        public const int SideBelow = 0, SideAbove = 1;
         public const float TextSize = 16;
 
         // Nút Tiếp tục: com.g.c.sqa("Tiếp tục", chelthm16), 140 × 42, đáy cách đáy hộp 10.

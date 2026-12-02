@@ -20,6 +20,7 @@ namespace Games.UI.Screens
         readonly Text _text, _buttonLabel;
         Sprite[] _handFrames;
         float _shownAt, _laidW;
+        int _side;
         int _shownFrame = -1;
 
         public event Action Continue;
@@ -73,17 +74,18 @@ namespace Games.UI.Screens
         float StageW => _root.rect.width > 0 ? _root.rect.width / HudStageSpec.Scale : HudStageSpec.Width;
 
         /// <summary><c>sqk.a(mode, rect, actor, text)</c> 0x379f368. <paramref name="target"/>: đích chưa nới, đơn vị stage, y xuống.
-        /// Cùng bước gọi lại mỗi khung hình: đồng hồ bàn tay chỉ đặt lại khi bước đổi.</summary>
-        public void Show(int mode, Rect target, string text, bool restart)
+        /// Cùng bước gọi lại mỗi khung hình: đồng hồ bàn tay chỉ đặt lại khi bước đổi. <paramref name="side"/>: đối số side của <c>sqa.a15</c>.</summary>
+        public void Show(int mode, Rect target, string text, bool restart, int side = Spec.SideBelow)
         {
             if (restart || !Visible) _shownAt = GameClock.UnscaledTime;
             float w = StageW, h = HudStageSpec.Height;
-            if (Visible && mode == Mode && target == Target && text == _text.text && w == _laidW)
+            if (Visible && mode == Mode && target == Target && text == _text.text && w == _laidW && side == _side)
             {
                 if (_root.GetSiblingIndex() != _root.parent.childCount - 1) _root.SetAsLastSibling();
                 return;
             }
             _laidW = w;
+            _side = side;
             Mode = mode;
             Target = target;
             _root.gameObject.SetActive(true);
@@ -105,7 +107,7 @@ namespace Games.UI.Screens
             if (_text.text != text) _text.text = text;
             int lines = Lines(_text, bw - 2 * Spec.TextInset);
             float bh = NewbieGuide.BoxHeight(mode, lines);
-            (float bx, float by) = NewbieGuide.PlaceBox(target.x, target.y, target.width, target.height, bw, bh, w, h);
+            (float bx, float by) = NewbieGuide.PlaceBox(target.x, target.y, target.width, target.height, bw, bh, w, h, side);
             BoxRect = new Rect(bx, by, bw, bh);
             Hu.Put(_box.rectTransform, bx, by, bw, bh);
             Hu.Put(_text.rectTransform, bx + Spec.TextInset, by + Spec.TextInset, bw - 2 * Spec.TextInset, Spec.LineH * lines);

@@ -112,6 +112,9 @@ namespace Games.Tests
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
             "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute",
             "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
+            "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
+            "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",
+            "s2c BattleEnd(fled)",
         };
 
         [Test]

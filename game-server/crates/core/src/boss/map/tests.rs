@@ -216,3 +216,98 @@ fn each_appearance_stands_on_one_of_the_spots() {
     }
     assert_eq!(seen.len(), spots.len(), "ra lại ở chỗ khác nhau");
 }
+
+/// Hai chỗ của một boss lang thang: spawn 7 (bản đồ 2) và spawn 8 (bản đồ 1), cùng quái 4.
+fn roaming() -> Catalog {
+    cat_with(
+        r#"
+[[spawn]]
+id = 8
+mob = 4
+map = 1
+x = 300
+y = 400
+respawn_secs = 40
+
+[[map_boss]]
+spawn = 7
+roam = "Hổ"
+zones = [3, 4]
+hp = 100
+respawn_secs = 1800
+
+[[map_boss]]
+spawn = 8
+roam = "Hổ"
+zones = [5]
+hp = 100
+respawn_secs = 1800
+"#,
+    )
+}
+
+#[test]
+fn a_roaming_boss_lives_once_and_comes_back_on_another_map_after_respawn() {
+    let cat = roaming();
+    let mut problems = Vec::new();
+    map_problems(&cat, &mut problems);
+    assert!(problems.is_empty(), "{problems:?}");
+    let mut b = MapBosses::new(11);
+    let ch = b.sync(&cat, 0);
+    assert_eq!(ch.len(), 1, "cả nhóm một con: {ch:?}");
+    let Change::Spawned { spawn, zone } = ch[0] else {
+        panic!("{ch:?}")
+    };
+    assert!(b.roams(7) && b.roams(8));
+    assert!(b.sync(&cat, 1).is_empty(), "đang sống thì không thêm con");
+    assert_eq!((b.pending(spawn), b.next_spawn(spawn)), (0, None));
+    let a = b.join(spawn, zone, 1).unwrap();
+    assert!(b.hit(&cat, spawn, zone, a.gen, 1000, 100).unwrap().killed);
+    assert_eq!(b.next_spawn(7), Some(100 + 1_800_000));
+    assert_eq!(b.pending(8), 1);
+    assert!(b.sync(&cat, 1_800_099).is_empty(), "chưa tới 30 phút");
+    let ch = b.sync(&cat, 1_800_100);
+    let [Change::Spawned {
+        spawn: again,
+        zone: z2,
+    }] = ch[..]
+    else {
+        panic!("{ch:?}")
+    };
+    assert_ne!(again, spawn, "ra lại ở bản đồ khác");
+    assert!(cat.map_boss(again).unwrap().zones.contains(&z2));
+    assert_eq!(b.zones_of(spawn), Vec::<u8>::new());
+}
+
+#[test]
+fn a_living_roaming_boss_is_reminded_every_ten_minutes_and_admin_can_bring_it_back() {
+    let cat = roaming();
+    let mut b = MapBosses::new(4);
+    let Change::Spawned { spawn, zone } = b.sync(&cat, 0)[0] else {
+        panic!()
+    };
+    assert!(b.reminders(ROAM_REMIND_MS - 1).is_empty());
+    assert_eq!(b.reminders(ROAM_REMIND_MS), vec![(spawn, zone)]);
+    assert!(b.reminders(ROAM_REMIND_MS + 1).is_empty(), "vừa báo");
+    let a = b.join(spawn, zone, 9).unwrap();
+    b.hit(&cat, spawn, zone, a.gen, 100, 5);
+    assert!(
+        b.reminders(10 * ROAM_REMIND_MS).is_empty(),
+        "chết rồi thì không báo"
+    );
+    assert_eq!(b.respawn_now(spawn), 1);
+    assert_eq!(b.sync(&cat, 6).len(), 1, "Ra ngay");
+}
+
+#[test]
+fn an_empty_roam_name_is_a_problem() {
+    let err = Catalog::parse(&format!(
+        "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\nroam = \" \"\n"
+    ))
+    .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("map_boss 7: roam không được trống"),
+        "{err}"
+    );
+}

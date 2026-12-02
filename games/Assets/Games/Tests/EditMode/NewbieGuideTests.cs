@@ -102,6 +102,92 @@ namespace Games.Tests
             Assert.AreEqual((10f, 305f), NewbieGuide.PlaceBox(0, 179, 260, 106, 300, 112, 1068, 500));
         }
 
+        // Hệ Hỏa: chỉ số chính 0 (Cường Lực).
+        static GuideFacts Quest3(int step) => new GuideFacts
+        {
+            Enabled = true, Quest = 3, Step = step, HudVisible = true, Tab = -1, Potential = 5, MainStat = 0, AddPointStat = -1,
+            FirstSkillReady = true, SkillPick = -1,
+        };
+
+        [Test]
+        public void Quest_3_step_2_leads_to_the_main_stat_plus_then_add_one()
+        {
+            GuideFacts f = Quest3(2);
+            Assert.AreEqual(GuideStep.HudGauge, NewbieGuide.Pick(f));
+            f.SelfOpen = true;
+            f.Tab = 0;
+            Assert.AreEqual(GuideStep.PotentialTab, NewbieGuide.Pick(f));
+            f.Tab = 2;
+            Assert.AreEqual(GuideStep.PotentialTab, NewbieGuide.Pick(f));
+            f.Tab = 1;
+            Assert.AreEqual(GuideStep.PotentialPlus, NewbieGuide.Pick(f));
+            f.AddPointOpen = true;
+            f.AddPointStat = 2;
+            Assert.AreEqual(GuideStep.PotentialWrongStat, NewbieGuide.Pick(f));
+            f.AddPointStat = 0;
+            Assert.AreEqual(GuideStep.PotentialAddOne, NewbieGuide.Pick(f));
+            f.Potential = 0;
+            Assert.AreEqual(GuideStep.None, NewbieGuide.Pick(f), "hết điểm tiềm năng: hướng dẫn tắt");
+            f.Potential = 5;
+            f.MainStat = -1;
+            Assert.AreEqual(GuideStep.None, NewbieGuide.Pick(f), "không có chỉ số chính");
+        }
+
+        [Test]
+        public void Quest_3_step_3_closes_the_add_point_pane_then_leads_to_the_first_skill_and_upgrade()
+        {
+            GuideFacts f = Quest3(3);
+            f.SelfOpen = true;
+            f.Tab = 1;
+            f.AddPointOpen = true;
+            f.AddPointStat = 0;
+            Assert.AreEqual(GuideStep.PotentialClose, NewbieGuide.Pick(f));
+            f.AddPointOpen = false;
+            Assert.AreEqual(GuideStep.SkillTab, NewbieGuide.Pick(f));
+            f.Tab = 2;
+            Assert.AreEqual(GuideStep.SkillFirst, NewbieGuide.Pick(f));
+            f.SkillPick = 3;
+            Assert.AreEqual(GuideStep.SkillFirst, NewbieGuide.Pick(f));
+            f.SkillPick = 0;
+            Assert.AreEqual(GuideStep.SkillUpgrade, NewbieGuide.Pick(f));
+            f.FirstSkillReady = false;
+            Assert.AreEqual(GuideStep.None, NewbieGuide.Pick(f), "kỹ năng đầu hết nâng được: hướng dẫn tắt");
+            f = Quest3(3);
+            Assert.AreEqual(GuideStep.HudGauge, NewbieGuide.Pick(f));
+        }
+
+        [Test]
+        public void Quest_3_ignores_quest_1_reports_never_completes_and_skips_other_steps()
+        {
+            GuideFacts f = Quest3(2);
+            f.Reported = 0b1111;
+            Assert.AreEqual(GuideStep.HudGauge, NewbieGuide.Pick(f), "bit đã xong của nhiệm vụ 1 không chặn nhiệm vụ 3");
+            f.SelfOpen = true;
+            f.Tab = 1;
+            Assert.AreNotEqual(GuideStep.Complete, NewbieGuide.Pick(f));
+            foreach (int step in new[] { 0, 1, 4, 5 })
+                Assert.AreEqual(GuideStep.None, NewbieGuide.Pick(Quest3(step)), "bước " + step);
+            f = Quest3(2);
+            f.HudVisible = false;
+            Assert.AreEqual(GuideStep.None, NewbieGuide.Pick(f));
+        }
+
+        [Test]
+        public void Quest_3_texts_name_the_main_stat_and_upgrade_box_goes_above()
+        {
+            Assert.AreEqual("Bấm \"+\" để cộng điểm vào\nCường Lực, chỉ số chính của hệ", NewbieGuide.Text(GuideStep.PotentialPlus, 0));
+            Assert.AreEqual("Bấm \"Cộng +1\" để cộng 1 điểm\nvào Nội Lực", NewbieGuide.Text(GuideStep.PotentialAddOne, 1));
+            Assert.AreEqual("Đóng bảng này để cộng vào\nThân Pháp, chỉ số chính của hệ", NewbieGuide.Text(GuideStep.PotentialWrongStat, 2));
+            Assert.AreEqual("Chọn \"Chỉ số\" để cộng\nđiểm tiềm năng", NewbieGuide.Text(GuideStep.PotentialTab));
+            Assert.AreEqual("Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng", NewbieGuide.Text(GuideStep.SkillUpgrade));
+            Assert.AreEqual(0, NewbieGuide.Mode(GuideStep.SkillUpgrade));
+            Assert.AreEqual(1, NewbieGuide.Side(GuideStep.SkillUpgrade));
+            Assert.AreEqual(0, NewbieGuide.Side(GuideStep.SkillFirst));
+            // Side 1: trên đích trước (nút ở (706, 426, 140, 42) → đỉnh hộp 426 − 20 − 40 = 366); sát mép trên thì xuống dưới.
+            Assert.AreEqual((626f, 366f), NewbieGuide.PlaceBox(706, 426, 140, 42, 300, 40, 1068, 500, 1));
+            Assert.AreEqual((10f, 75f), NewbieGuide.PlaceBox(0, 15, 40, 40, 300, 40, 1068, 500, 1));
+        }
+
         [Test]
         public void Hand_loops_six_frames_at_a_tenth_of_a_second()
         {

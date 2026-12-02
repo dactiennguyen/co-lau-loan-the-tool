@@ -41,6 +41,15 @@ namespace Games.UI.Screens
         /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
         internal int SelfTab => Current == "Self" ? _selfTab : -1;
 
+        /// <summary>Bảng "Cộng điểm tiềm năng" (ô <c>AddPoint</c> trong Bản thân) đang mở.</summary>
+        internal bool AddPointOpen => Current == "Self" && _current.transform.Find("AddPoint") != null;
+
+        /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
+        internal int AddPointStat => AddPointOpen ? _addPointStat : -1;
+
+        /// <summary>Mã kỹ năng đang chọn ở thẻ Kỹ năng, −1 khi chưa chọn hay thẻ khác.</summary>
+        internal int SkillPickId => Current == "Self" && _selfTab == SkillsTab ? _skillPick : -1;
+
         int _selfTab, _addPointStat = -1;
         // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
         int _skillPick = -1;

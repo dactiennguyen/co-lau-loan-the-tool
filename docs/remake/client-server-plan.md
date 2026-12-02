@@ -19,7 +19,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   TalkNpc rồi hiện lời server, nhiệm vụ đầu của gói Quests lên bảng nhiệm vụ HUD, Notice và QuestDone hiện toast.
   **Còn:** nút qua cổng trong game (checklist gameplay 07 mục 17b: nút "Vào" theo binary; tạm có menu Editor
   Games › Mạng › Qua cổng gần nhất), nhiệm vụ phụ/nhiều nhiệm vụ trên HUD, chỗ đứng của quái trong `world.toml` (đang
-  tạm). Trận vẫn là trận giả (bước 4).
+  tạm).
 - **Bước 3 phần lớn xong 02/12** (chưa thử bằng tay trong Play mode; test với server thật và test HUD):
   `RemoteCharacter` giữ CharacterInfo, Bag (+ BagSlots), Equipment, Durability, Effects; `RemoteWorldSource` thay nguồn
   giả của HUD ở chế độ Online: HP, EXP, tiền, điểm tiềm năng/kỹ năng, tiềm năng, bảng chỉ số, túi (đúng ô), đồ mặc, độ
@@ -36,6 +36,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
+- **Bước 4 phần lớn xong 02/12** (test với server thật: đánh hết một trận với Gà Điên, 107 lượt kết quả, 51 lần CRC bàn
+  khớp; bị từ chối kỹ năng chưa học; Đầu hàng; chưa thử bằng tay trong Play mode): `RemoteBattle` + `RemoteBattleSource`
+  thay trận giả ở chế độ Online, `BattleFlow`/màn trận không đổi. Vector byte cho 14 gói trận (chuỗi lượt liên tiếp trên
+  cùng một bàn: lượt mình, lượt quái, kỹ năng phá ô, lượt cuối, xếp lại bàn), client chơi lại viên rơi ra đúng CRC của
+  server. **Còn / cần quyết:** server chỉ cho thách đấu khi đứng cách điểm sinh cố định của quái tối đa 96 đơn vị, còn
+  quái trên client tự đi qua lại theo làn nên bấm quái ở xa điểm sinh bị từ chối ("quá xa"): server nên so theo làn của
+  quái, hay nới khoảng cách; điểm phạt khi thua (server không gửi EXP bị trừ); đồng hồ lượt (server tính từ lúc gửi);
+  chat trong trận; lên nhiều cấp trong một trận thì hộp Thưởng chỉ có mốc EXP của cấp cuối; đồ rơi trên đất chưa vẽ
+  (bước 5).
 - **Bước 5 phần lớn xong 02/12** (thử trong Play mode với một bot cùng khu trên server Local; test với server thật hai
   nhân vật): `RemotePlayers` giữ người chơi khác trong khu, chat, khu, đồ trên đất; `RemotePlayerFeed` thay người giả trên
   bản đồ ở chế độ Online (người đang trong trận ẩn như game gốc; hình chỉ theo ngoại hình vì server chưa gửi đồ mặc của

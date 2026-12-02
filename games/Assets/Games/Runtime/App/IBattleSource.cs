@@ -10,6 +10,8 @@ namespace Games
         event Action<BattleStart> Started;
         event Action<bool> Turn;
         event Action<MoveResult> Moved;
+        /// <summary>Lời thách đấu hay nước vừa gửi bị từ chối (chế độ Online: server chỉ gửi Notice); kèm lời báo.</summary>
+        event Action<string> Rejected;
 
         void Challenge(BattleTarget target, CharacterRecord player);
         void Join();

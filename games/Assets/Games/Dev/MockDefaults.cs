@@ -27,10 +27,10 @@ namespace Games.Dev
             };
             s.Titles = new List<HudState.TitleEntry>
             {
-                new HudState.TitleEntry { ItemId = 427, Name = "Tân binh Cờ Lau", Icon = 210, Graphic = 9260, Group = 0, Source = "Tân thủ nhận khi vào game", Desc = "Danh hiệu dành cho tân thủ Cờ Lau Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 428, Name = "Fan Cứng", Icon = 211, Graphic = 9261, Group = 0, Source = "Sự kiện của fanpage.", Desc = "Danh hiệu dành cho Fan Cứng của fanpage Cờ Lau Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 429, Name = "Streamer", Icon = 213, Graphic = 9262, Group = 0, Source = "Dành cho streamer của game.", Desc = "Danh hiệu dành cho streamer của Cờ Lau Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 430, Name = "Cờ Lau Loạn Thế", Icon = 214, Graphic = 9263, Group = 0, Source = "Sự kiện của game.", Desc = "Danh hiệu mang tên game Cờ Lau Loạn Thế." },
+                new HudState.TitleEntry { ItemId = 427, Name = "Tân binh Anh Hùng", Icon = 210, Graphic = 9260, Group = 0, Source = "Tân thủ nhận khi vào game", Desc = "Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế." },
+                new HudState.TitleEntry { ItemId = 428, Name = "Fan Cứng", Icon = 211, Graphic = 9261, Group = 0, Source = "Sự kiện của fanpage.", Desc = "Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế." },
+                new HudState.TitleEntry { ItemId = 429, Name = "Streamer", Icon = 213, Graphic = 9262, Group = 0, Source = "Dành cho streamer của game.", Desc = "Danh hiệu dành cho streamer của Anh Hùng Loạn Thế." },
+                new HudState.TitleEntry { ItemId = 430, Name = "Anh Hùng Loạn Thế", Icon = 214, Graphic = 9263, Group = 0, Source = "Sự kiện của game.", Desc = "Danh hiệu mang tên game Anh Hùng Loạn Thế." },
                 new HudState.TitleEntry { ItemId = 723, Name = "Vô địch Đấu trường", Icon = 332, Graphic = 9288, Group = 0, Source = "Hạng 1 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần." },
                 new HudState.TitleEntry { ItemId = 724, Name = "Á quân Đấu trường", Icon = 333, Graphic = 9289, Group = 0, Source = "Hạng 2 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần." },
                 new HudState.TitleEntry { ItemId = 646, Name = "Bá Chủ Hồng Giang", Icon = 246, Graphic = 9264, Group = 1, Source = "Chủ soái sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang." },

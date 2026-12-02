@@ -24,7 +24,7 @@ Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi 
 
 ## Bảng đồ rơi
 
-`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm.
+`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Lượng 42) dù không có trong bảng vật phẩm.
 
 Hai nguồn đo:
 

@@ -43,13 +43,15 @@ namespace Games
         public RemoteLuckyFlip LuckyFlip { get; private set; }
         /// <summary>Pháp sư trên server (bước 6: nâng cấp, luyện đá, tách đá, chuyển hoá); null ở chế độ Offline.</summary>
         public RemoteSmith Smith { get; private set; }
+        /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
+        public RemoteBattle Battle { get; private set; }
 
         public Services(IAuthService auth) => Auth = auth;
 
         /// <summary>
         /// Dựng dịch vụ theo chế độ (docs/remake/client-server-plan.md). Offline: tài khoản lưu trên máy và dữ liệu giả.
         /// Online: đăng nhập, tạo nhân vật (bước 1), bản đồ, vị trí, quái, NPC, nhiệm vụ (bước 2), chỉ số, túi đồ, đồ mặc
-        /// (bước 3), người chơi khác, chat, khu, đồ trên đất (bước 5), mã quà tặng (bước 6) trên server; trận, các hệ thống vẫn giả cho tới các bước sau.
+        /// (bước 3), trận đấu (bước 4), người chơi khác, chat, khu, đồ trên đất (bước 5), mã quà tặng (bước 6) trên server; các hệ thống còn lại vẫn giả cho tới các bước sau.
         /// </summary>
         public static Services Create(NetConfig net, int fakeNetworkDelayMs, bool relaxed)
         {
@@ -67,6 +69,8 @@ namespace Games
                     LuckyFlip = new RemoteLuckyFlip(network.Client),
                     Smith = new RemoteSmith(network.Client),
                 };
+                RemoteCharacter character = services.RemoteCharacter;
+                services.Battle = new RemoteBattle(network.Client, () => character.Info);
                 services.Auth = new RemoteAuthService(network.Client, services.Server.id);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }

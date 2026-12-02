@@ -12,6 +12,8 @@ use crate::zones::ZONES;
 /// Khu mặc định: boss của game gốc báo "khu 0, 1, …, 9" [Đo 08-server-map-zone].
 pub const DEFAULT_ZONES: u8 = 10;
 pub const RESPAWN_MAX_SECS: u32 = 7 * 86_400;
+/// Boss lang thang đang sống: cứ chừng này lại báo cả server "… vẫn đang ở …" (s2c/45 gốc báo định kỳ; nhịp gốc chưa đo).
+pub const ROAM_REMIND_MS: u64 = 10 * 60_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +38,11 @@ pub struct MapBossDef {
     /// ở ô khác sau mỗi lần bị hạ (docs/app/mob-paths.md#boss).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spots: Vec<[u16; 2]>,
+    /// Boss lang thang (docs/rules/boss.md#boss-lang-thang): mọi `[[map_boss]]` cùng tên `roam` là một con duy nhất của
+    /// cả server, mỗi spawn là một bản đồ nó có thể đứng. Lúc nào cũng chỉ một con sống (ở một khu của một spawn, `count`
+    /// bỏ qua); bị hạ thì sau `respawn_secs` của spawn vừa chết, con mới ra ở spawn khác (khi nhóm có hơn một spawn).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roam: Option<String>,
 }
 
 fn yes() -> bool {
@@ -47,7 +54,11 @@ fn default_zones() -> Vec<u8> {
 }
 
 impl MapBossDef {
+    /// Số con muốn có; boss lang thang luôn 1 (cả nhóm chung một con, `count` không dùng).
     pub fn count(&self) -> usize {
+        if self.roam.is_some() {
+            return 1;
+        }
         match self.count {
             0 => self.zones.len(),
             n => (n as usize).min(self.zones.len()),
@@ -105,6 +116,9 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
                 }
             }
         }
+        if b.roam.as_deref().is_some_and(|r| r.trim().is_empty()) {
+            out.push(format!("{at}: roam không được trống"));
+        }
         if b.count as usize > b.zones.len() {
             out.push(format!("{at}: count lớn hơn số khu của zones"));
         }
@@ -139,6 +153,17 @@ struct Boss {
     def: Option<MapBossDef>,
 }
 
+/// Một nhóm boss lang thang (`roam`).
+#[derive(Debug, Default)]
+struct Roam {
+    /// Lúc con kế tiếp xuất hiện (ms); `None` khi đang có con sống hay chưa từng đồng bộ.
+    pending: Option<u64>,
+    /// Spawn của lần xuất hiện trước: lần sau tránh nó.
+    last: Option<u32>,
+    /// Lần báo "vẫn đang ở" gần nhất (ms).
+    reminded: u64,
+}
+
 /// Thay đổi cần báo cho người chơi trong khu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Change {
@@ -167,6 +192,7 @@ pub const NOT_HERE: &str = "chưa xuất hiện ở khu này";
 /// Mọi boss bản đồ; giữ trong một `Mutex` của server, không giữ qua `.await`.
 pub struct MapBosses {
     bosses: HashMap<u32, Boss>,
+    roams: HashMap<String, Roam>,
     next_gen: u32,
     rng: Rng,
 }
@@ -175,6 +201,7 @@ impl MapBosses {
     pub fn new(seed: u64) -> MapBosses {
         MapBosses {
             bosses: HashMap::new(),
+            roams: HashMap::new(),
             next_gen: 1,
             rng: Rng::new(seed),
         }
@@ -231,6 +258,11 @@ impl MapBosses {
             for zone in outside {
                 boss.live.remove(&zone);
                 out.push(Change::Removed { spawn, zone });
+            }
+            // Boss lang thang: cả nhóm một con, xử lý sau vòng này.
+            if def.roam.is_some() {
+                boss.pending.clear();
+                continue;
             }
             let count = def.count();
             // Thừa: bỏ lượt chờ trước, rồi con không ai đánh ở khu cao nhất.
@@ -298,7 +330,143 @@ impl MapBosses {
                 out.push(Change::Spawned { spawn, zone });
             }
         }
+        self.sync_roams(cat, &wanted, now, &mut out);
         out
+    }
+
+    /// Mỗi nhóm `roam`: đúng một con sống; chưa có thì đến giờ cho ra ở một spawn khác lần trước, khu và chỗ ngẫu nhiên.
+    fn sync_roams(
+        &mut self,
+        cat: &Catalog,
+        wanted: &HashMap<u32, &MapBossDef>,
+        now: u64,
+        out: &mut Vec<Change>,
+    ) {
+        let mut groups: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+        for (&spawn, def) in wanted {
+            if let Some(r) = &def.roam {
+                groups.entry(r.clone()).or_default().push(spawn);
+            }
+        }
+        self.roams.retain(|name, _| groups.contains_key(name));
+        for (name, mut members) in groups {
+            members.sort_unstable();
+            let mut alive: Vec<(u32, u8)> = Vec::new();
+            for s in &members {
+                if let Some(b) = self.bosses.get(s) {
+                    alive.extend(b.live.keys().map(|&z| (*s, z)));
+                }
+            }
+            // Đổi cấu hình (gộp hai nhóm…) có thể để lại hơn một con: giữ con đầu, bỏ phần còn lại.
+            for &(spawn, zone) in alive.iter().skip(1) {
+                if let Some(b) = self.bosses.get_mut(&spawn) {
+                    b.live.remove(&zone);
+                }
+                out.push(Change::Removed { spawn, zone });
+            }
+            let roam = self.roams.entry(name).or_default();
+            if !alive.is_empty() {
+                roam.pending = None;
+                continue;
+            }
+            if *roam.pending.get_or_insert(now) > now {
+                continue;
+            }
+            let others: Vec<u32> = members
+                .iter()
+                .copied()
+                .filter(|&s| Some(s) != roam.last)
+                .collect();
+            let pool = if others.is_empty() { &members } else { &others };
+            let spawn = pool[self.rng.below(pool.len())];
+            let def = wanted[&spawn];
+            let zone = def.zones[self.rng.below(def.zones.len())];
+            let (x, y) = match def.spots.len() {
+                0 => cat.spawn(spawn).map_or((0, 0), |s| (s.x, s.y)),
+                n => {
+                    let [x, y] = def.spots[self.rng.below(n)];
+                    (x, y)
+                }
+            };
+            let max_hp = def.max_hp(cat);
+            let gen = self.next_gen;
+            self.next_gen = self.next_gen.wrapping_add(1).max(1);
+            self.bosses.entry(spawn).or_default().live.insert(
+                zone,
+                Instance {
+                    gen,
+                    hp: max_hp,
+                    max_hp,
+                    fighters: HashSet::new(),
+                    x,
+                    y,
+                },
+            );
+            roam.pending = None;
+            roam.last = Some(spawn);
+            roam.reminded = now;
+            out.push(Change::Spawned { spawn, zone });
+        }
+    }
+
+    /// Spawn này thuộc một nhóm boss lang thang.
+    pub fn roams(&self, spawn: u32) -> bool {
+        self.roam_of(spawn).is_some()
+    }
+
+    fn roam_of(&self, spawn: u32) -> Option<&str> {
+        self.bosses.get(&spawn)?.def.as_ref()?.roam.as_deref()
+    }
+
+    /// Con đang sống (spawn, khu) của cả nhóm lang thang chứa `spawn`; boss thường thì của riêng spawn đó.
+    pub fn live_in_group(&self, spawn: u32) -> Vec<(u32, u8)> {
+        let Some(name) = self.roam_of(spawn) else {
+            return self
+                .zones_of(spawn)
+                .into_iter()
+                .map(|z| (spawn, z))
+                .collect();
+        };
+        let mut out: Vec<(u32, u8)> = self
+            .bosses
+            .iter()
+            .filter(|(_, b)| b.def.as_ref().and_then(|d| d.roam.as_deref()) == Some(name))
+            .flat_map(|(&s, b)| b.live.keys().map(move |&z| (s, z)))
+            .collect();
+        out.sort_unstable();
+        out
+    }
+
+    /// Lần gọi `reminders` kế tiếp báo ngay mọi boss lang thang đang sống (sau khi khởi động, con ra lúc `fresh`
+    /// chưa được báo).
+    pub fn remind_soon(&mut self) {
+        for r in self.roams.values_mut() {
+            r.reminded = 0;
+        }
+    }
+
+    /// Boss lang thang đang sống đã quá `ROAM_REMIND_MS` từ lần báo trước: (spawn, khu) để báo "vẫn đang ở".
+    pub fn reminders(&mut self, now: u64) -> Vec<(u32, u8)> {
+        let mut due = Vec::new();
+        let mut live: Vec<(&u32, &Boss)> = self
+            .bosses
+            .iter()
+            .filter(|(_, b)| !b.live.is_empty())
+            .collect();
+        live.sort_unstable_by_key(|(s, _)| **s);
+        for (spawn, b) in live {
+            let Some(name) = b.def.as_ref().and_then(|d| d.roam.as_ref()) else {
+                continue;
+            };
+            let Some(r) = self.roams.get_mut(name) else {
+                continue;
+            };
+            if now.saturating_sub(r.reminded) >= ROAM_REMIND_MS {
+                r.reminded = now;
+                due.extend(b.live.keys().map(|&z| (*spawn, z)));
+            }
+        }
+        due
     }
 
     pub fn alive(&self, spawn: u32, zone: u8) -> Option<&Instance> {
@@ -359,8 +527,12 @@ impl MapBosses {
         };
         if hit.killed {
             boss.live.remove(&zone);
-            let respawn = cat.map_boss(spawn).map_or(60_000, |d| d.respawn_ms(cat));
-            boss.pending.push(now + respawn);
+            let def = cat.map_boss(spawn);
+            let respawn = def.map_or(60_000, |d| d.respawn_ms(cat));
+            match def.and_then(|d| d.roam.as_ref()) {
+                Some(r) => self.roams.entry(r.clone()).or_default().pending = Some(now + respawn),
+                None => boss.pending.push(now + respawn),
+            }
         }
         Some(hit)
     }
@@ -378,16 +550,34 @@ impl MapBosses {
 
     /// Lúc con kế tiếp xuất hiện (ms), cho admin và lời báo.
     pub fn next_spawn(&self, spawn: u32) -> Option<u64> {
+        if let Some(r) = self.roam_of(spawn) {
+            return self.roams.get(r)?.pending;
+        }
         self.bosses.get(&spawn)?.pending.iter().min().copied()
     }
 
     /// Số con đã chết đang chờ xuất hiện lại.
     pub fn pending(&self, spawn: u32) -> usize {
+        if let Some(r) = self.roam_of(spawn) {
+            return self
+                .roams
+                .get(r)
+                .map_or(0, |r| r.pending.is_some() as usize);
+        }
         self.bosses.get(&spawn).map_or(0, |b| b.pending.len())
     }
 
     /// "Ra ngay" của admin: mọi con đang chờ xuất hiện ở lần `sync` kế tiếp (còn khu trống). Trả số con đó.
     pub fn respawn_now(&mut self, spawn: u32) -> usize {
+        if let Some(r) = self.roam_of(spawn).map(str::to_owned) {
+            return match self.roams.get_mut(&r).and_then(|r| r.pending.as_mut()) {
+                Some(t) => {
+                    *t = 0;
+                    1
+                }
+                None => 0,
+            };
+        }
         let Some(b) = self.bosses.get_mut(&spawn) else {
             return 0;
         };

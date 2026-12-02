@@ -14,6 +14,8 @@ pub const TICK: Duration = Duration::from_millis(500);
 pub(crate) fn fresh(cat: &Catalog) -> Arc<Mutex<MapBosses>> {
     let mut b = MapBosses::new(inventory::now_ms());
     b.sync(cat, inventory::now_ms());
+    // Boss lang thang ra lúc khởi động không qua `report`: nhịp đầu báo "vẫn đang ở" cho cả server.
+    b.remind_soon();
     Arc::new(Mutex::new(b))
 }
 
@@ -30,11 +32,20 @@ pub(crate) async fn run(shared: Shared) {
 /// ngay sau khi đổi cấu hình hay "Ra ngay" để không chờ nhịp kế tiếp; trả các thay đổi.
 pub fn refresh(shared: &Shared) -> Vec<Change> {
     let cat = shared.cat();
-    let changes = {
+    let now = inventory::now_ms();
+    let (changes, reminders) = {
         let mut b = shared.map_bosses.lock().unwrap();
-        b.sync(&cat, inventory::now_ms())
+        let changes = b.sync(&cat, now);
+        (changes, b.reminders(now))
     };
     report(shared, &cat, &changes);
+    for (spawn, zone) in reminders {
+        let (boss, _, map_name) = crate::handlers::boss::names(&cat, spawn);
+        // Như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
+        shared
+            .presence
+            .announce(&format!("{boss} vẫn đang ở {map_name} khu {zone}"));
+    }
     changes
 }
 
@@ -55,6 +66,15 @@ pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
     }
     for (spawn, zones) in spawned {
         let (boss, _, map_name) = crate::handlers::boss::names(cat, spawn);
+        if cat.map_boss(spawn).is_some_and(|d| d.roam.is_some()) {
+            // Boss lang thang, như s2c/45 gốc: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
+            for z in zones {
+                shared
+                    .presence
+                    .announce(&format!("{boss} đã xuất hiện tại {map_name} khu {z}"));
+            }
+            continue;
+        }
         let list: Vec<String> = zones.iter().map(|z| z.to_string()).collect();
         // Câu như s2c/45 của game gốc ("BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …"), báo lúc xuất hiện.
         shared.presence.announce(&format!(
