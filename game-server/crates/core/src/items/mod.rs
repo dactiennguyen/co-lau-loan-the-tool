@@ -1,8 +1,8 @@
 //! Túi đồ (42 ô, Túi vải mở tới 90) và độ bền của trang bị.
 //! Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#túi-vải, docs/rules/items.md#độ-bền
 
-use crate::data::{Catalog, EquipSlot};
-use crate::model::{BagItem, Character, Player};
+use crate::data::Catalog;
+use crate::model::{BagItem, Character, Equipped, Player};
 
 /// Sức chứa của túi lúc tạo nhân vật.
 pub const BAG_CAPACITY: u8 = 42;
@@ -232,11 +232,82 @@ pub fn normalize(cat: &Catalog, p: &mut Player) {
     }
 }
 
+/// Mã hình thú cưng đang mặc (`equip.pet`), 0 khi không mặc: người khác thấy thú này đi theo
+/// (docs/rules/items.md#thú-cưng).
+pub fn worn_pet(cat: &Catalog, equipment: &[Equipped]) -> u16 {
+    equipment
+        .iter()
+        .filter_map(|e| cat.item(e.item_id)?.equip.as_ref())
+        .find(|eq| eq.slot == crate::data::EquipSlot::Pet)
+        .map_or(0, |eq| eq.pet)
+}
+
+/// Đồ người khác thấy trên người mình (docs/rules/multiplayer.md#đồ-người-khác-thấy). Như bản ghi `s2c/1167` của game
+/// gốc: mã tấm hình nón, áo, vũ khí, cánh, loại hào quang, cấp cường hoá và hệ của vũ khí, Ẩn Nón.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Look {
+    pub pet: u16,
+    /// ≤ 0 là không mặc (client vẽ tóc, áo 79899/79999, kiếm gỗ 89999).
+    pub hat: i32,
+    pub clothing: i32,
+    pub weapon: i32,
+    /// 0 là không cánh: server chưa có ô cánh nên luôn 0.
+    pub wing: i32,
+    /// Loại hào quang 0..=4: server chưa có nguồn nên luôn 0.
+    pub aura: i32,
+    pub weapon_plus: u8,
+    /// Hệ của vũ khí (1 Hỏa, 2 Lôi, 4 Thủy, 0 không hệ), −1 khi không cầm vũ khí.
+    pub weapon_element: i8,
+    /// Server chưa lưu Ẩn Nón (client tự bật tắt cho mình) nên luôn `false`.
+    pub hide_hat: bool,
+}
+
+impl Look {
+    pub const NONE: Look = Look {
+        pet: 0,
+        hat: 0,
+        clothing: 0,
+        weapon: 0,
+        wing: 0,
+        aura: 0,
+        weapon_plus: 0,
+        weapon_element: -1,
+        hide_hat: false,
+    };
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self::NONE
+    }
+}
+
+/// `Look` theo đồ đang mặc; món không có trong dữ liệu coi như không mặc.
+pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
+    use crate::data::EquipSlot;
+    let worn = |slot: EquipSlot| equipment.iter().find(|e| e.slot == slot.index());
+    let graphic = |slot: EquipSlot| {
+        worn(slot)
+            .and_then(|e| cat.item(e.item_id)?.equip.as_ref())
+            .map_or(0, |eq| eq.graphic.max(0))
+    };
+    let weapon = worn(EquipSlot::Weapon).filter(|e| cat.item(e.item_id).is_some());
+    Look {
+        pet: worn_pet(cat, equipment),
+        hat: graphic(EquipSlot::Hat),
+        clothing: graphic(EquipSlot::Armor),
+        weapon: graphic(EquipSlot::Weapon),
+        weapon_plus: weapon.map_or(0, |e| e.plus),
+        weapon_element: weapon.map_or(-1, |e| e.element as i8),
+        ..Look::NONE
+    }
+}
+
 pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {
     durability == 0 && cat.max_durability(item_id) > 0
 }
 
-pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32; EquipSlot::ALL.len()]) -> Vec<String> {
+pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<String> {
     let mut notices = Vec::new();
     for e in &mut p.equipment {
         let max = cat.max_durability(e.item_id);

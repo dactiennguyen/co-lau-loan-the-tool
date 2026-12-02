@@ -18,7 +18,7 @@ where
     let mut idle_at = Instant::now() + IDLE;
     let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
     loop {
-        presence::update(shared, conn, None);
+        presence::update(shared, conn, None, None);
         handlers::welfare::watch(w, shared, conn).await?;
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
         let wake = [turn_at, presence::due(conn)]

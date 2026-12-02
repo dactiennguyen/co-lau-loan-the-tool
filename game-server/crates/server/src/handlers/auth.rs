@@ -159,7 +159,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
             send(w, s2c::ENTER_RESULT, &[1]).await?;
             send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
-            let others = presence::join(shared, conn, &p.character, None).unwrap_or_default();
+            let look = items::look(cat, &p.equipment);
+            let others =
+                presence::join(shared, conn, &p.character, Some(look), None).unwrap_or_default();
             let room = (p.character.map, presence::zone(conn));
             send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
             super::zones::send_zone(w, room).await?;

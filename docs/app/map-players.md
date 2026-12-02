@@ -12,8 +12,8 @@
 | Một người vào / làm mới | `s2c/1167` | tên, id, cấp, x/y, `trangBị[0..2]` (mũ, áo, vũ khí), `trangBị[4]` cánh, `trangBị[5]` hào quang, khối ngoại hình, sứ quân |
 | Rời khu | `s2c/1170` | id |
 | Di chuyển | `s2c/1262` mỗi 100 ms | id, x, y (góc trên-trái hitbox, đơn vị server), trạng thái, cờ hướng |
-| Đổi đồ | `s2c/1166` | 6 số `trangBị` |
-| Hiệu ứng | `s2c/1212` | 9300…9302: đúng dải mã thú cưng, nhưng client 1.1.2 không dùng cho thú trên bản đồ ([Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ)) |
+| Đổi đồ | `s2c/1166` | 6 số `trangBị`, cường hoá và hệ vũ khí |
+| Thú cưng | `s2c/1212` | 9300…9302: mã thú; `sqiw.run` gọi `sqlp.h(mã)` nên người khác thấy thú đi theo ([Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ)) |
 
 - Bộ đọc bản ghi: `sqpv.aa70` (0x18e9474). Thứ tự `trangBị` đọc lại bằng `trace.sh`: `al`, `am`, `an`, (bỏ một số), `ao`, `ap`. [Đo code]
 - Toạ độ: x, y của gói là góc trên-trái hitbox ở đơn vị server ([Neo trên bản đồ](character-sprites.md#neo-trên-bản-đồ)). Chân ở client = (x·1,5 + 12,5, y·1,5 + 48) (`MapPlayer.FeetX/FeetY`).
@@ -32,7 +32,19 @@
 
   Trạng thái 5 (lên), 6 (rơi), 7 (chạm đất) theo bảng `c2s/1169` ([09](events/09-players-chat.md#own-move)). [Đo code; 5/6/7: Đo gói]
 - **Tên:** đã đọc ở [Tên và thẻ](character-sprites.md#tên-và-thẻ). `sqlp.u` = true với người khác nên tên vẽ màu trắng; của mình xanh `CYAN`. Thẻ sứ quân vẽ như nhau.
-- **Hiệu ứng vũ khí** của người khác chỉ bật khi cài đặt `sqlr.l()` bật (`af.sqi.a(sqcc)`, [Hiệu ứng vũ khí](character-sprites.md#hiệu-ứng-vũ-khí)). Unity nối vào `HudPrefs.OtherWeaponFx` (khoá `weapon_fx_others`).
+- **Hiệu ứng vũ khí** của người khác chỉ bật khi cài đặt `sqlr.l()` bật (`af.sqi.a(sqcc)`, [Hiệu ứng vũ khí](character-sprites.md#hiệu-ứng-vũ-khí)), mặc định BẬT; game xét cài đặt **mỗi lần vẽ** (`sqci.a` 0x95fccc), nhân vật mình luôn bật. Unity: `HudPrefs.OtherWeaponFx` (khoá `weapon_fx_others`), `MapPlayerLayer.Update` đọc mỗi khung và `PlayerView.WeaponFx` đổi mã ngay, nên đổi cài đặt áp dụng liền cho người đang có trên bản đồ (test `MapPlayersTests`).
+
+<a id="đồ-người-khác"></a>
+
+## Đồ người khác
+
+Client: `PlayerMessages` đọc khối đồ (`PlayerLook`: thú, nón, áo, vũ khí, cánh, hào quang, cường hoá, hệ vũ khí, Ẩn Nón) cuối mỗi
+người của Players/PlayerEnter và gói PlayerLook (57, như `s2c/1166` + `s2c/1212`); `RemotePlayers` thay `PlayerInfo.Look`.
+`RemotePlayerFeed.Look` đổi ra `CharacterRecord` (`hat`, `clothing`, `weapon`, `wing`, `aura`, `weaponLevel`, `weaponElement`, `hideHat`,
+`pet`); đồ khác lần trước thì báo lại người đó trong danh sách vào (cùng `MapPlayer`), `MapPlayerLayer` gọi `PlayerView.Restyle`: dựng
+lại lớp hình, cánh, hào quang, hiệu ứng vũ khí trên cùng rig, giữ chỗ đang đi; thú chỉ dựng lại khi mã thú đổi. Server: [Đồ người khác
+thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy) (cánh, hào quang, Ẩn Nón hiện luôn 0). Trận với người chơi chưa có
+(`RemoteBattleSource`): bản ghi đối thủ cần cùng các trường khi làm.
 
 <a id="nội-suy-vị-trí"></a>
 
@@ -75,7 +87,7 @@
 ### Người chơi giả trong Dev
 
 - `Games.Dev.MockPlayers` (bảng `MockPlayersSpec`) sinh 3 người ở hai bên chỗ xuất hiện, đặt trên mặt đất của lưới.
-- Tên giả: NguoiChoiA (Cánh Tiên, Slime), NguoiChoiB (Cánh Quỷ, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ). Thú của họ và của nhân vật mình đi cùng một đường: `PetView` + `Pet` (Core/World), chạy theo tick ở `MapPlayerLayer`.
+- Tên giả: NguoiChoiA (Cánh Tiên, Slime, vũ khí +12 Lôi), NguoiChoiB (Cánh Quỷ, +5 Hỏa, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ, +16 Thủy). Thú của họ và của nhân vật mình đi cùng một đường: `PetView` + `Pet` (Core/World), chạy theo tick ở `MapPlayerLayer`.
 - Nhân vật mình ở Play mode có thú Chồn nhỏ (`MockPlayersSpec.HeroPet` = 9300, đặt trong `MockWorld`); mock UI tắt nó (`MockWorld.HeroPet` = 0) trừ khi cảnh có `pet=`.
 - Mock UI tắt người giả, trừ khi cảnh có `players=N`.
 - Cảnh mock:
@@ -133,7 +145,7 @@ cho cùng một `(x, y)` = góc trên-trái khung hình đi vào thân `sqlp.b(s
 
 ## Còn mở
 
-- **Hàm đọc `s2c/1212`**: vẫn chưa biết nó ghi vào đâu. Đã chắc: nó không gọi `sqlp.h(int)` (chỉ `sqlp.h()` gọi, với hằng gỡ lỗi `sqq.c`/`sqq.d` = 0) và không ghi `sqcc.au` (chỉ `sqpv.e` 0x186012c ghi, trong gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ). Lần sau: tìm bộ đọc `sqpv` có dạng `i32 id; u8 kiểu; …` của `1212`.
+- **Hàm đọc `s2c/1212`** (đã đọc 02/12): `sqpv.as` → `sqpv.a(int, sqm)` → `sqir.a(IBIBI)` → `sqiw.run` → `sqlp.h(mãThú)`. Ghi chú cũ "không gọi `sqlp.h(int)`" sai: lời gọi đi qua JNI. Không ghi `sqcc.au` (thú trong trận vẫn từ gói chuẩn bị trận). Xem [Thú cưng trên bản đồ](character-sprites.md#thú-cưng-trên-bản-đồ).
 - **Thú cưng:** [Còn mở (thú cưng)](character-sprites.md#thú-cưng-còn-mở).
 - **Cờ lặp** của bảng thang `sqcq` cho người khác (xem [Chỉnh thời điểm](#chỉnh-thời-điểm), mục Thang).
 - **Hòm đồ rơi:** chạm đất và trôi ngang (`sqhg`), cỡ vẽ thật của `itemchest`: xem [Đồ rơi trên bản đồ](map-entities.md#đồ-rơi-trên-bản-đồ).

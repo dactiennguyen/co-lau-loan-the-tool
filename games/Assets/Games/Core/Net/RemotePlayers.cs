@@ -5,7 +5,7 @@ namespace Games.Core.Net
 {
     /// <summary>
     /// Phần nhiều người chơi của chế độ Online (bước 5 của docs/remake/client-server-plan.md): người chơi khác trong khu
-    /// (Players, PlayerEnter, PlayerLeave, PlayerMove, PlayerUpdate), chat, khu (Zones, Zone) và đồ trên đất (GroundList,
+    /// (Players, PlayerEnter, PlayerLeave, PlayerMove, PlayerUpdate, PlayerLook), chat, khu (Zones, Zone) và đồ trên đất (GroundList,
     /// GroundAdd, GroundRemove). Giữ bản mới nhất để màn bản đồ dựng sau vẫn đọc được; gửi Chat, ZoneList, ZoneSwitch,
     /// PickUp. Đăng ký gói ngay khi dựng (trước EnterGame). Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
@@ -61,6 +61,13 @@ namespace Games.Core.Net
                 (p.Level, p.Battle) = (level, battle);
                 Version++;
             });
+            r.On(Opcodes.S2C.PlayerLook, f =>
+            {
+                (ulong id, PlayerLook look) = PlayerMessages.PlayerLookOf(f.Payload);
+                if (!_players.TryGetValue(id, out PlayerInfo p)) return;
+                p.Look = look;
+                Version++;
+            });
             r.On(Opcodes.S2C.Chat, f => Hear(PlayerMessages.Chat(f.Payload)));
             r.On(Opcodes.S2C.Zones, f =>
             {
@@ -95,7 +102,7 @@ namespace Games.Core.Net
         /// <summary>Người chơi khác trong khu đang đứng, theo mã nhân vật (server không gửi chính mình).</summary>
         public IReadOnlyDictionary<ulong, PlayerInfo> Players => _players;
 
-        /// <summary>Tăng mỗi khi danh sách người chơi hay vị trí, cấp, trạng thái trận của ai đó đổi.</summary>
+        /// <summary>Tăng mỗi khi danh sách người chơi hay vị trí, cấp, trạng thái trận, đồ, thú cưng của ai đó đổi.</summary>
         public int Version { get; private set; }
 
         /// <summary>Bản đồ, khu đang đứng (gói Zone); <see cref="Map"/> là -1 từ lúc nhận Map tới lúc nhận Zone.</summary>

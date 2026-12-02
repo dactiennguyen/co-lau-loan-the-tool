@@ -30,5 +30,15 @@ namespace Games.Core.Items
             c.wing = Wing(worn, catalog);
             c.flies = Flies(worn, catalog);
         }
+
+        // docs/app/character-sprites.md#thú-cưng-trên-bản-đồ
+        public static int Pet(IReadOnlyList<ItemStack> worn, ItemCatalog catalog)
+        {
+            if (worn == null || catalog == null) return 0;
+            foreach (ItemStack it in worn)
+                if (it != null && catalog.Get(it.ItemId) is ItemDef d && d.type == PetSpec.ItemType && PetSpec.Valid(d.graphic))
+                    return d.graphic;
+            return 0;
+        }
     }
 }

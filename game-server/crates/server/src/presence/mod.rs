@@ -11,7 +11,11 @@ use game_core::friends;
 use game_core::zones::{self, Room};
 
 use crate::packets::friends::whisper_body;
-use crate::packets::players::{body, chat_body, leave_body, move_body, players_body, update_body};
+use game_core::items::Look;
+
+use crate::packets::players::{
+    body, chat_body, leave_body, look_body, move_body, players_body, update_body,
+};
 use crate::prelude::*;
 
 /// Tối đa một PlayerMove mỗi người mỗi khoảng này; các bước ở giữa gộp lại.
@@ -49,6 +53,8 @@ pub struct PlayerInfo {
     /// Trạng thái di chuyển (`movement::state`) và hướng nhìn (0 trái, 1 phải).
     pub state: u8,
     pub facing: u8,
+    /// Thú cưng và đồ đang mặc (`items::look`): người khác vẽ theo đây, đổi thì nhận PlayerLook.
+    pub look: Look,
 }
 
 impl PlayerInfo {
@@ -70,6 +76,7 @@ impl PlayerInfo {
             battle,
             state: game_core::movement::state::STAND,
             facing: 1,
+            look: Look::NONE,
         }
     }
 }
@@ -122,6 +129,7 @@ pub struct Session {
     move_due: Option<Instant>,
     level: u16,
     battle: bool,
+    look: Look,
     map_chat: RateLimit,
     world_chat: RateLimit,
     whisper_chat: RateLimit,
@@ -348,6 +356,7 @@ impl Presence {
             move_due: None,
             level: 0,
             battle: false,
+            look: Look::NONE,
             map_chat: RateLimit::map(),
             world_chat: RateLimit::world(),
             whisper_chat: RateLimit::map(),
@@ -476,6 +485,22 @@ impl Presence {
     }
 
     fn update(&self, s: &Session, level: u16, battle: bool) {
+        self.tell(s, s2c::PLAYER_UPDATE, |me| {
+            (me.level, me.battle) = (level, battle);
+            update_body(me.id, level, battle)
+        });
+    }
+
+    /// Đổi đồ hay thú cưng: cả khu nhận PlayerLook (như `s2c/1166` của game gốc).
+    fn restyle(&self, s: &Session, look: Look) {
+        self.tell(s, s2c::PLAYER_LOOK, |me| {
+            me.look = look;
+            look_body(me.id, &look)
+        });
+    }
+
+    /// Sửa bản ghi đang hiện của `s` rồi gửi gói `opcode` cho người khác cùng khu; chưa hiện thì thôi.
+    fn tell(&self, s: &Session, opcode: u16, f: impl FnOnce(&mut PlayerInfo) -> Arc<[u8]>) {
         let id = s.char_id;
         let mut players = self.lock();
         let Some(sh) = players
@@ -485,10 +510,9 @@ impl Presence {
         else {
             return;
         };
-        (sh.me.level, sh.me.battle) = (level, battle);
+        let b = f(&mut sh.me);
         let room = sh.me.room();
-        let b = update_body(id, level, battle);
-        send_map(&mut players, room, Some(id), s2c::PLAYER_UPDATE, &b);
+        send_map(&mut players, room, Some(id), opcode, &b);
     }
 
     /// Chat riêng: người nhận và người gửi cùng nhận gói Whisper. `Err` khi người nhận không trong game.
@@ -584,19 +608,24 @@ pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
     c: &Character,
+    look: Option<Look>,
     zone: Option<u8>,
 ) -> Result<Vec<PlayerInfo>, &'static str> {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
         return Ok(Vec::new());
     };
-    let me = PlayerInfo::of(c, battle);
-    let (level, prev) = (me.level, (s.level, s.battle, s.move_due));
-    (s.level, s.battle, s.move_due) = (level, battle, None);
+    let look = look.unwrap_or(s.look);
+    let me = PlayerInfo {
+        look,
+        ..PlayerInfo::of(c, battle)
+    };
+    let (level, prev) = (me.level, (s.level, s.battle, s.look, s.move_due));
+    (s.level, s.battle, s.look, s.move_due) = (level, battle, look, None);
     match shared.presence.show(s, me, zone, Instant::now()) {
         Ok((_, others)) => Ok(others),
         Err(e) => {
-            (s.level, s.battle, s.move_due) = prev;
+            (s.level, s.battle, s.look, s.move_due) = prev;
             Err(e)
         }
     }
@@ -645,17 +674,21 @@ pub(crate) fn flush(shared: &Shared, conn: &mut Conn, now: Instant) {
     }
 }
 
-pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>) {
+/// `level`, `look` `None` là giữ giá trị đã báo. Cấp, trận đổi thì gửi PlayerUpdate; đồ, thú cưng đổi thì PlayerLook.
+pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, look: Option<Look>) {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
         return;
     };
     let level = level.unwrap_or(s.level);
-    if (level, battle) == (s.level, s.battle) {
-        return;
+    if (level, battle) != (s.level, s.battle) {
+        (s.level, s.battle) = (level, battle);
+        shared.presence.update(s, level, battle);
     }
-    (s.level, s.battle) = (level, battle);
-    shared.presence.update(s, level, battle);
+    if let Some(look) = look.filter(|l| *l != s.look) {
+        s.look = look;
+        shared.presence.restyle(s, look);
+    }
 }
 
 pub(crate) async fn chat<W: AsyncWrite + Unpin>(

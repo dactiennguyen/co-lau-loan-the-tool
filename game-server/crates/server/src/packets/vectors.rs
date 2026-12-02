@@ -21,7 +21,7 @@ use super::ground::{items_body, remove_body};
 use super::map::client as map;
 use super::map::{map_body, position_body};
 use super::players::client as players_client;
-use super::players::{chat_body, leave_body, move_body, players_body, update_body};
+use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
 use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
 use super::snapshots::player;
@@ -31,6 +31,7 @@ use crate::prelude::*;
 use crate::presence::PlayerInfo;
 use game_core::chat::Channel;
 use game_core::ground::{Ground, GroundItem, GroundRules};
+use game_core::items::Look;
 
 /// Giá trị mẫu; bên C# dùng đúng các giá trị này (`NetVectorTests`).
 const USER: &str = "tester01";
@@ -82,6 +83,17 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         battle: false,
         state: 5,
         facing: 1,
+        look: Look {
+            pet: 9301,
+            hat: 91100,
+            clothing: 71300,
+            weapon: 400700,
+            wing: 130000,
+            aura: 1,
+            weapon_plus: 12,
+            weapon_element: 4,
+            hide_hat: false,
+        },
     };
     let other_battle = PlayerInfo {
         id: 1002,
@@ -326,6 +338,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "PlayerUpdate",
             s2c::PLAYER_UPDATE,
             update_body(other.id, 13, true).to_vec(),
+        ),
+        (
+            "s2c",
+            "PlayerLook",
+            s2c::PLAYER_LOOK,
+            look_body(other.id, &other.look).to_vec(),
         ),
         ("c2s", "Chat", c2s::CHAT, players_client::chat(1, CHAT_TEXT)),
         (

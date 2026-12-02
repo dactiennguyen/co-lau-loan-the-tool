@@ -493,12 +493,34 @@ Gói `com.mh.z` (thẻ log "Pet"). Đọc tĩnh 30/11 bằng cách chạy chính
 
 #### Bản 1.1.2 có hiện thú trên bản đồ không
 
-**Không, với người chơi thật.** `sqlp.h()` (0x1266db8, mỗi tick) chỉ gọi `sqlp.h(mã)` khi mã khác 0, và mã lấy từ hai hằng gỡ lỗi: `sqq.c` cho mình (`u` = false), `sqq.d` cho người khác (`u` = true). Chạy hàm với `c, d` = 0 thì không có lời gọi; với `c` = 9300, `d` = 9301 thì gọi `h(9300)` / `h(9301)`. `sqq.c`, `sqq.d` là `private static final` = 0, clinit 0x20bb55c đặt 0, và chỉ các hàm của `sqq` đọc chúng (`a()` 0x20baa6c, `b()` 0x20bac90, `a(I,Z)` 0x20baeb4). Ngoài `sqlp.h()` không chỗ nào gọi `sqlp.h(I)` (đã quét mọi hàm của `sqir`, `sqiq`, `sqt`, `sqlp`, `sqll`). `sqq.a(mã, z, c, d)` (0x20bb39c) = `z && d ≠ 0 ? d : !z && c ≠ 0 ? c : mã`.
+**Có, theo `s2c/1212`.** Ghi chú cũ (30/11) kết luận "không" vì quét tĩnh chỉ thấy `sqlp.h()` gọi `sqlp.h(I)`; lời gọi thật đi
+qua JNI nên quét tĩnh không thấy. Giả lập 02/12 (scratchpad `pet/c9.py`, `disp.py`, `fsqa.py`, `ir.py`, `iw.py`, `lph.py`) chạy
+từng hàm native [bin-native, giả lập]:
 
-- Mã thú thật của nhân vật là `sqcc.au`. Nó chỉ được ghi ở `sqpv.e(sqm)` (0x186012c), bộ đọc bản ghi người đánh của gói chuẩn bị trận (`sqpv.k22` "processPrepareData" và `sqpv.K49`): `i32` ngay sau 6 `i32 trangBị` (và 2 byte `aq`, `ar` khi có cờ, rồi cờ `ak`). Trận dùng nó: `sqll.c` (0x11b2afc) gọi `sqq.a(au, z)`. Bản đồ không đọc `au`.
-- Số 9300…9302 trong `s2c/1212` / đuôi `s2c/1263` không đi tới `sqlp.h(I)` và không ghi `au` (không bộ đọc nào của `sqpv` ghi `au` ngoài `e`).
-- Unity: thú trên bản đồ lấy `CharacterRecord.pet`, đóng vai `sqq.c`/`sqq.d`. Dữ liệu Dev đặt nó (nhân vật mình: `MockPlayersSpec.HeroPet` = 9300). Không có server nào gửi mã này cho bản đồ.
+1. `sqpv.c(sqm)` (0x1804f88) đọc opcode ở trường `sqm.a`; 1212 → `sqpv.as(sqm)` (0x190dd6c): `i32 id`, rồi
+   `sqpv.a(id, sqm)` (0x190e228) đọc phần còn lại ([bố cục](events/09-players-chat.md#s2c-1212)) và gọi
+   `sqgb.a(id, có, mã, cờ, w)` (giao diện `sqgb` = `com.f.sqa`, 0x2533c1c).
+2. `com.f.sqa` chỉ chuyển tiếp khi màn đang là bản đồ (`sqai.f_()` = 1, `sqlf.m.p` là `sqir`): `sqir.a(IBIBI)` (0xfb415c).
+3. `sqir.a(IBIBI)`: mã hợp lệ (`z.sqq.a(int)`, 9300…9399) thì nạp trước tấm thú (`z.sqs.a().a(mã, sqfr.c)`); rồi
+   `new sqiw(sqir, id, 0, nhânVậtMình, có, mã, w)` chạy sau trên luồng game.
+4. `sqiw.run` (0xec4e7c): `sqjl.a(id, 0, nhânVậtMình)` tìm người có mã đó (cả chính mình); `có ≥ 0` thì
+   `sqlp.h(mã)` (`có` = 0 thì `mã` = −1: bỏ thú); rồi `sqlp.x = sqls.a(x, w)` (trường `w` của gói, không phải thú).
+5. `sqlp.h(I)` (0x126ad50): `mã' = sqq.a(mã, u)` (hằng gỡ lỗi `c`/`d` = 0 nên `mã' = mã`); hợp lệ thì giữ thú cũ nếu
+   cùng mã, không thì `sqlp.w = new z.sqa(mã, sqcc.e)`; không hợp lệ (−1, 0) thì `sqlp.w = null`.
 
+- Vậy người chơi mặc thú (`c2s/1186`, [Mặc và cởi đồ](events/12-skills-items.md#c2s-1186)) thì cả khu nhận `s2c/1212` và thấy
+  thú đi theo; vào khu thì đuôi mỗi mục của `s2c/1263` mang thú của người đó.
+- Mã thú trong trận vẫn là `sqcc.au`, chỉ ghi ở `sqpv.e(sqm)` (0x186012c), bộ đọc bản ghi người đánh của gói chuẩn bị
+  trận (`sqpv.k22` "processPrepareData" và `sqpv.K49`): `i32` ngay sau 6 `i32 trangBị`. Trận dùng nó: `sqll.c`
+  (0x11b2afc) gọi `sqq.a(au, z)`.
+- Thú là món loại 5, mặc ở ô 5 của game gốc (`c2s/1186 01 00000005` khi cởi), độ bền 0 trong bảng vật phẩm (không hỏng,
+  không sửa), không có dòng "Phẩm chất" (`sqm.a` chỉ loại 0–3, 8, 9; [hud-windows](hud-windows.md)).
+- ❓ Chỉ số: chỉ đo được một món Chồn nhỏ (+19 cường lực, Tiheo1); Slime, Dơi nhỏ chưa đo. ❓ Nâng cấp thú ở Thợ Rèn
+  chưa đo (server bản làm lại chặn). ❓ `w` (kiểu 1, hay khối thứ hai của kiểu 2) ghép vào `sqlp.x` qua `sqls.a(II)`:
+  chưa đọc nghĩa.
+- Unity: `CharacterRecord.pet`. Nhân vật mình: `WornLook.Pet` (món loại 5 đang mặc, `PetSpec.ItemType`); người khác:
+  trường `pet` trong khối đồ của Players / PlayerEnter / PlayerLook của game-server (đóng vai `s2c/1212`, `s2c/1263`). Dev vẫn mặc
+  định Chồn nhỏ khi không mặc thú (`MockPlayersSpec.HeroPet`).
 <a id="thú-cưng-tệp"></a>
 
 #### Tệp `.pet` (`z.sqy`, nạp bằng `sqy.a(byte[], mã)` 0x214b588)

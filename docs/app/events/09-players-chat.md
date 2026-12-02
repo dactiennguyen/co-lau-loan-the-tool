@@ -141,7 +141,8 @@ Ví dụ `s2c/1167` của boy2Nghin, 300 byte:
 | 45 | `00000000 00000064` | `i32 s1; i32 s1Max` | 0/100. Giống cặp `0, 100` trong s2c/22 [Chưa rõ, có thể là nội lực] |
 | 53 | `0000` | `u16` | 0; thấy 256 ở 2 mẫu [Chưa rõ] |
 | 55 | `00000236 000001a0` | `i32 x; i32 y` | 566, 416 |
-| 63 | `000163dc 00011684 00013880 ffffffff 00000000 00000000` | `i32 trangBị[6]` | 91100, 71300, 80000, -1, 0, 0. Cùng 6 số với `s2c/1166` |
+| 63 | `000163dc 00011684 00013880 ffffffff 00000000 00000000` | `i32 trangBị[6]` | 91100, 71300, 80000, -1, 0, 0. Cùng 6 số với `s2c/1166`. Là `graphic` (mã tấm), không phải mã vật phẩm: nón `al`, áo `am`, vũ khí `an`, ô 3 bỏ, cánh `ao` (0 không cánh), loại hào quang `ap` 0–4 (`sqpv.aa70` 0x18e9474, đọc 02/12) [Đo code] |
+| (87) | `0c 04` | `u8 cườngHoá; i8 hệVũKhí` | Chỉ khi bit 3 byte đầu `s2c/1259` bật (phiên `7f` từ 20/11): cấp cường hoá và hệ **của vũ khí** (1, 2, 4; 255 khi không cầm), `sqpv.a69` → `aq`, `ar`. Rồi mới tới khối ngoại hình [Đo code + gói] |
 | 87 | … 203 byte | khối ngoại hình | 3 `i32`; hai lớp bảng màu ARGB `{slot; i32 độDài; byte}`; `i32` mã (60300); `u8`; 2 nhóm 5 `i32`; `i32 99000`; `u8 m; m × {i32 slot; i32 độDài; byte}`. Đọc được ranh giới, chưa đặt tên [Đo cấu trúc] |
 | 290 | `00000000 00000000 00 00` | `i32 id; string sứQuân; u8 icon; u8 chức` | 0, "", 0, 0 khi chưa vào sứ quân. `u8` đầu là số biểu tượng `sq_tag_N`, `u8` sau là chức (0 Quân sĩ, 1 Tinh binh, 2 Thống lĩnh, 3 Quân sư; đọc vào `com.mh.ad.sqaf` ở `sqpv.a12` 0x18816a0, xem [character-sprites](../character-sprites.md)). Đây cũng là thẻ sứ quân vẽ trên đầu nhân vật. Hai người có `4, "WATER7"`: WATER7 là một sứ quân trong bảng Sứ quân ([10](11-panels.md)) [Đo] |
 
@@ -186,7 +187,7 @@ TypeScript: `ZonePlayers` trong [src/protocol/world.ts](../../../src/protocol/wo
 
 | Gói | Bố cục | Căn cứ |
 |---|---|---|
-| `s2c/1166` | `i32 id; i32 trangBị[6]` (28 byte) | 6 số trùng `trangBị` của bản ghi người chơi [Đo] |
+| `s2c/1166` | `i32 id; i32 trangBị[6]`, rồi `u8 cườngHoá; i8 hệVũKhí` khi bit 3 của `s2c/1259` bật (28 hay 30 byte) | 6 số trùng `trangBị` của bản ghi người chơi [Đo]; nơi nhận `sqir.a65` 0xf98568 ghi `al`…`ar` (02/12) [Đo code]. Remake: PlayerLook (game-server, gói 57) gộp đồ và thú cưng ([Đồ người khác thấy](../../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy)) |
 | `s2c/1253` | `i32 id; i32 cấp; i32 hp; i32 hpMax; u8` (17 byte) | Xem chuỗi dưới [Đo] |
 
 boy2Nghin tháo đồ từng món một. Mỗi lần server gửi `1166` rồi `1253` cách 2–3 ms:
@@ -202,18 +203,21 @@ Người chơi NhinCaiGi lên cấp: `1253` đổi từ `(cấp 11, 216/216)` th
 
 <a id="s2c-1212"></a>
 
-### s2c/1212: hiệu ứng
+### s2c/1212: thú cưng (và trường `w`)
 
 | Thuộc tính | Điều tra được |
 |---|---|
-| Xuất hiện khi | Thường ngay sau `1167` của một người, và nối vào cuối mỗi mục của `1263` |
-| Bố cục | `i32 id; u8 kiểu`. Kiểu 2: `u8 n; n × {u8; i32 hiệuỨng; u8}; u8`. Kiểu khác (0): `{u8; i32 hiệuỨng; u8}` |
-| Giá trị | `hiệuỨng` chỉ thấy 9300, 9301, 9302 [Chưa rõ, có thể là danh hiệu hoặc hào quang] |
+| Xuất hiện khi | Thường ngay sau `1167` của một người, khi người đó mặc/cởi thú (`c2s/1186`), và nối vào cuối mỗi mục của `1263` |
+| Bố cục | `i32 id; u8 kiểu`. Kiểu 0: `u8 có; nếu có ≠ 0: i32 mãThú; u8 cờ`. Kiểu 1: `i32 w`. Kiểu 2: `bool A; nếu A: {u8 có; i32 mãThú; u8 cờ}; bool B; nếu B: i32 w` |
+| Bộ đọc | `sqpv.c` 0x1804f88 (opcode ở `sqm.a`) → `sqpv.as` 0x190dd6c (`i32 id`) → `sqpv.a(int, sqm)` 0x190e228 → `sqgb.a(id, có, mãThú, cờ, w)`; thiếu phần nào thì `có` = −1, `mãThú` = −1, `cờ` = 0, `w` = −1 [giả lập 02/12] |
+| Tác dụng | Trên bản đồ: `sqir.a(IBIBI)` 0xfb415c → `sqiw.run` 0xec4e7c: `có ≥ 0` thì `sqlp.h(mãThú)` của người có `id` (−1 bỏ thú), rồi `sqlp.x = sqls.a(x, w)`. Xem [Thú cưng trên bản đồ](../character-sprites.md#thú-cưng-trên-bản-đồ) |
+| Giá trị | `mãThú` chỉ thấy 9300, 9301, 9302 (= `graphic` của Chồn nhỏ, Dơi nhỏ, Slime). `cờ` luôn 1 khi có thú; nghĩa ❓ (`sqiw` không đọc). `w` ❓ |
 
 ```text
-00000534 02 01 {01 00002456 01} 00     13 byte: id 1332, 1 mục, hiệu ứng 9302
-000001ca 00 {01 00002455 01}           11 byte: id 458, hiệu ứng 9301
-00000506 02 00 00                      7 byte trong 1263: không có hiệu ứng
+00000534 02 01 {01 00002456 01} 00     13 byte: id 1332, kiểu 2, A = 1, có thú 9302, B = 0
+000001ca 00 {01 00002455 01}           11 byte: id 458, kiểu 0, có thú 9301
+000001d3 00 00                          6 byte: kiểu 0, cởi thú (có = 0)
+00000506 02 00 00                      7 byte trong 1263: kiểu 2, A = 0, B = 0 (không thú)
 ```
 
 <a id="chat"></a>

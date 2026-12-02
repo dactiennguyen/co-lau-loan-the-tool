@@ -350,7 +350,8 @@ fn numbers_too_big_for_the_database_are_rejected() {
 }
 
 // Đo: bảng `it1` của game gốc (`data/items.json` ở gốc repo, bản 33): mọi món còn dùng có trong world.toml với đúng
-// tên, xếp chồng, ô mặc, cấp mặc, giới tính, độ bền. Mã 1–4 của bộ mẫu chiếm chỗ nên món game mã 1–4 lấy 10000 + mã.
+// tên, xếp chồng, ô mặc, cấp mặc, giới tính, độ bền, mã hình thú cưng, mã tấm hình nón/áo/vũ khí. Mã 1–4 của bộ mẫu
+// chiếm chỗ nên món game mã 1–4 lấy 10000 + mã.
 #[test]
 fn items_are_the_original_games() {
     use crate::data::EquipSlot;
@@ -409,10 +410,28 @@ fn items_are_the_original_games() {
             3 => Some(EquipSlot::Ring),
             8 => Some(EquipSlot::Shoes),
             9 => Some(EquipSlot::Necklace),
+            5 if (9300..=9399).contains(&g["graphic"].as_i64().unwrap()) => Some(EquipSlot::Pet),
             _ => None,
         };
         bad("ô mặc", it.equip.as_ref().map(|e| e.slot) == slot);
         if let Some(e) = &it.equip {
+            bad(
+                "mã hình thú cưng",
+                slot != Some(EquipSlot::Pet) || e.pet as i64 == g["graphic"].as_i64().unwrap(),
+            );
+            let shown = matches!(
+                slot,
+                Some(EquipSlot::Hat | EquipSlot::Armor | EquipSlot::Weapon)
+            );
+            bad(
+                "mã tấm hình",
+                e.graphic as i64
+                    == if shown {
+                        g["graphic"].as_i64().unwrap().max(0)
+                    } else {
+                        0
+                    },
+            );
             bad("cấp mặc", e.level as u64 == g["level"].as_u64().unwrap());
             let gender = g["gender"].as_u64().unwrap();
             bad(

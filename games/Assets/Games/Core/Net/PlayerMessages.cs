@@ -18,6 +18,25 @@ namespace Games.Core.Net
         /// <summary>Trạng thái di chuyển như Move (<c>PlayerTrackSpec</c>).</summary>
         public int State;
         public bool FacingRight;
+        public PlayerLook Look = new PlayerLook();
+    }
+
+    /// <summary>
+    /// Thú cưng và đồ đang mặc của người chơi khác (đuôi của Players, PlayerEnter và gói PlayerLook), như bản ghi
+    /// <c>s2c/1167</c> của game gốc (docs/app/map-players.md#đồ-người-khác).
+    /// </summary>
+    public sealed class PlayerLook
+    {
+        /// <summary>Mã hình thú cưng (9300…9399), 0 là không có.</summary>
+        public int Pet;
+        /// <summary>Mã tấm hình nón, áo, vũ khí, cánh (<c>graphic</c>); ≤ 0 là không mặc.</summary>
+        public int Hat, Clothing, Weapon, Wing;
+        /// <summary>Loại hào quang 0…4.</summary>
+        public int Aura;
+        public int WeaponPlus;
+        /// <summary>Hệ của vũ khí (1, 2, 4; 0 không hệ), −1 khi không cầm vũ khí.</summary>
+        public int WeaponElement = -1;
+        public bool HideHat;
     }
 
     /// <summary>Một tin chat server gửi (S2C 55).</summary>
@@ -47,16 +66,28 @@ namespace Games.Core.Net
             p.Battle = r.U8() == 1;
             p.State = r.U8();
             p.FacingRight = r.U8() == 1;
+            p.Look = ReadLook(r);
             return p;
         }
 
+        static PlayerLook ReadLook(PacketReader r) => new PlayerLook
+        {
+            Pet = r.U16(), Hat = (int)r.U32(), Clothing = (int)r.U32(), Weapon = (int)r.U32(), Wing = (int)r.U32(), Aura = (int)r.U32(),
+            WeaponPlus = r.U8(), WeaponElement = (sbyte)r.U8(), HideHat = r.U8() == 1,
+        };
+
+        static PacketWriter WriteLook(PacketWriter w, PlayerLook l) =>
+            w.U16(l.Pet).U32((uint)l.Hat).U32((uint)l.Clothing).U32((uint)l.Weapon).U32((uint)l.Wing).U32((uint)l.Aura).U8(l.WeaponPlus)
+                .U8(l.WeaponElement).U8(l.HideHat ? 1 : 0);
+
         static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
-            w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
-                .U8(p.FacingRight ? 1 : 0);
+            WriteLook(w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
+                .U8(p.FacingRight ? 1 : 0), p.Look ?? new PlayerLook());
 
         /// <summary>Players (S2C 50): <c>u16 n</c>, n người (<c>u64 mã, str tên, u16 cấp, u8 hệ, 6 × u8 ngoại hình, u16 x,
-        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng</c>). Cả danh sách người trong khu lúc vào bản đồ, qua cổng, đổi khu
-        /// (không có mình).</summary>
+        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng</c>, rồi đồ như PlayerLook: <c>u16 thú cưng, i32 nón, i32 áo, i32 vũ khí,
+        /// i32 cánh, i32 hào quang, u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón</c>). Cả danh sách người trong khu lúc vào bản đồ,
+        /// qua cổng, đổi khu (không có mình).</summary>
         public static List<PlayerInfo> Players(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -118,6 +149,18 @@ namespace Games.Core.Net
         }
 
         public static byte[] PlayerUpdate(ulong id, int level, bool battle) => new PacketWriter().U64(id).U16(level).U8(battle ? 1 : 0).ToArray();
+
+        /// <summary>PlayerLook (S2C 57): <c>u64 mã</c> rồi đồ như đuôi của Players. Khi người đó mặc, cởi đồ hay thú cưng,
+        /// cường hoá vũ khí.</summary>
+        public static (ulong id, PlayerLook look) PlayerLookOf(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = (r.U64(), ReadLook(r));
+            r.End();
+            return v;
+        }
+
+        public static byte[] PlayerLookOf(ulong id, PlayerLook look) => WriteLook(new PacketWriter().U64(id), look).ToArray();
 
         /// <summary>Chat (C2S 50): <c>u8 kênh (0 bản đồ, 1 thế giới), str nội dung</c>.</summary>
         public static byte[] SendChat(int channel, string text) => new PacketWriter().U8(channel).Str(text ?? "").ToArray();

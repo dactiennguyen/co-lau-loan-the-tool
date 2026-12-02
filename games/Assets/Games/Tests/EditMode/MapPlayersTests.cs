@@ -1,16 +1,31 @@
 using System.Collections.Generic;
 using System.IO;
 using Games.Core.Art;
+using Games.Core.Auth;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.Dev;
+using Games.UI;
+using Games.UI.Screens;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
     public class MapPlayersTests
     {
-        static string Asset(string path) => Path.Combine(UnityEngine.Application.dataPath, "GameAssets", path);
+        static string Asset(string path) => Path.Combine(Application.dataPath, "GameAssets", path);
+
+        sealed class QueuedFeed : IPlayerFeed
+        {
+            public readonly List<MapPlayer> Next = new List<MapPlayer>();
+
+            public void Poll(long nowMs, List<MapPlayer> entered, List<PlayerMove> moved, List<int> left)
+            {
+                entered.AddRange(Next);
+                Next.Clear();
+            }
+        }
 
         static MapLayout Flat(int rows, int cols, int groundRow, int air = 15, int ground = 27)
         {
@@ -106,6 +121,51 @@ namespace Games.Tests
             finally
             {
                 MockPlayers.Count = before;
+            }
+        }
+
+        [Test]
+        public void Others_weapon_fx_follows_the_setting_every_draw_and_a_gear_change_restyles_in_place()
+        {
+            CharacterSheets sheets = CharacterSheets.Load();
+            Assume.That(sheets, Is.Not.Null);
+            bool before = HudPrefs.OtherWeaponFx;
+            var go = new GameObject("World", typeof(RectTransform));
+            try
+            {
+                HudPrefs.OtherWeaponFx = true;
+                var feed = new QueuedFeed();
+                var look = new CharacterRecord { name = "NguoiChoiA", weapon = 83100, weaponLevel = 15, weaponElement = 2 };
+                feed.Next.Add(new MapPlayer { Id = 7, Look = look, X = 100, Y = 100, FacingRight = true });
+                var map = new MapData { id = 1, x = 100, y = 100, layout = Flat(30, 60, 20) };
+                var layer = new MapPlayerLayer((RectTransform)go.transform, map, feed, 1);
+                layer.Update(0);
+                PlayerView v = layer.Players[7];
+                Assert.AreEqual(WeaponFx.Code(15, 2), v.Rig.WeaponFxCode);
+
+                HudPrefs.OtherWeaponFx = false;
+                layer.Update(40);
+                Assert.AreEqual(0, v.Rig.WeaponFxCode, "tắt cài đặt: người đang có trên bản đồ hết hiệu ứng ngay (sqlr.l() mỗi lần vẽ)");
+                var hero = new CharacterRig((RectTransform)go.transform, sheets, 1);
+                hero.Show(look, CharacterOptionSet.Default());
+                Assert.AreEqual(WeaponFx.Code(15, 2), hero.WeaponFxCode, "nhân vật mình luôn bật");
+
+                HudPrefs.OtherWeaponFx = true;
+                layer.Update(80);
+                Assert.AreEqual(WeaponFx.Code(15, 2), v.Rig.WeaponFxCode);
+
+                CharacterRecord stronger = look.Clone();
+                stronger.weaponLevel = 16;
+                feed.Next.Add(new MapPlayer { Id = 7, Look = stronger, X = 100, Y = 100, FacingRight = true });
+                layer.Update(120);
+                Assert.AreSame(v, layer.Players[7], "đổi đồ: dựng lại hình trên cùng người");
+                Assert.AreSame(stronger, v.Look);
+                Assert.AreEqual(WeaponFx.Code(16, 2), v.Rig.WeaponFxCode);
+            }
+            finally
+            {
+                HudPrefs.OtherWeaponFx = before;
+                Object.DestroyImmediate(go);
             }
         }
     }

@@ -83,7 +83,9 @@ async fn wear_plus(store: &dyn Store, id: i64, plus: u8) {
 /// Bỏ các gói về người chơi khác (PlayerEnter, PlayerMove…), đến xen giữa lúc nào cũng được.
 async fn ask(c: &mut Conn, opcode: u16, body: &[u8]) -> Vec<Frame> {
     let mut got = exchange(&mut c.0, &mut c.1, opcode, body).await;
-    got.retain(|f| !(s2c::PLAYERS..=s2c::PLAYER_UPDATE).contains(&f.opcode));
+    got.retain(|f| {
+        !(s2c::PLAYERS..=s2c::PLAYER_UPDATE).contains(&f.opcode) && f.opcode != s2c::PLAYER_LOOK
+    });
     got
 }
 

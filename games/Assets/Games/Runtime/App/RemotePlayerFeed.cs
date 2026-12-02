@@ -15,7 +15,8 @@ namespace Games
     /// game-server/docs/rules/multiplayer.md).</item>
     /// <item>Server gửi chỗ chân (đơn vị server); <see cref="MapPlayer"/> giữ góc trên trái nên đổi bằng
     /// <see cref="Left"/>/<see cref="Top"/>.</item>
-    /// <item>Server chưa gửi đồ mặc của người khác: hình chỉ theo ngoại hình (giới, mặt, tóc, da, màu tóc).</item>
+    /// <item>Hình theo ngoại hình (giới, mặt, tóc, da, màu tóc), đồ và thú cưng đang mặc (<see cref="PlayerLook"/>). Đồ hay
+    /// thú đổi (PlayerLook) thì báo lại người đó trong danh sách vào; <c>MapPlayerLayer</c> dựng lại hình, giữ chỗ đang đi.</item>
     /// </list>
     /// </summary>
     public sealed class RemotePlayerFeed : IPlayerFeed
@@ -24,6 +25,7 @@ namespace Games
         readonly int _map;
         readonly Dictionary<ulong, MapPlayer> _shown = new Dictionary<ulong, MapPlayer>();
         readonly List<ulong> _gone = new List<ulong>();
+        readonly Dictionary<ulong, PlayerLook> _looks = new Dictionary<ulong, PlayerLook>();
         int _version = int.MinValue;
 
         public RemotePlayerFeed(RemotePlayers remote, int map)
@@ -50,6 +52,7 @@ namespace Games
             foreach (ulong id in _gone)
             {
                 _shown.Remove(id);
+                _looks.Remove(id);
                 left.Add((int)id);
             }
             foreach (PlayerInfo p in _remote.Players.Values)
@@ -60,8 +63,19 @@ namespace Games
                 {
                     m = Make(p, x, y);
                     _shown[p.Id] = m;
+                    _looks[p.Id] = p.Look;
                     entered.Add(m);
                     continue;
+                }
+                if (!_looks.TryGetValue(p.Id, out PlayerLook seen) || !ReferenceEquals(seen, p.Look))
+                {
+                    _looks[p.Id] = p.Look;
+                    CharacterRecord look = Look(p);
+                    if (!SameLook(m.Look, look))
+                    {
+                        m.Look = look;
+                        entered.Add(m);
+                    }
                 }
                 m.Look.level = p.Level;
                 if (m.X == x && m.Y == y && m.State == p.State && m.FacingRight == p.FacingRight) continue;
@@ -70,13 +84,29 @@ namespace Games
             }
         }
 
-        static MapPlayer Make(PlayerInfo p, int x, int y)
+        // docs/app/map-players.md#đồ-người-khác
+        public static CharacterRecord Look(PlayerInfo p)
         {
             var block = new CharacterBlock { Name = p.Name, Element = p.Element, Level = p.Level, Appearance = p.Appearance };
-            return new MapPlayer
-            {
-                Id = (int)p.Id, Look = RemoteAuthService.ToRecord(block, ""), X = x, Y = y, State = p.State, FacingRight = p.FacingRight,
-            };
+            CharacterRecord c = RemoteAuthService.ToRecord(block, "");
+            PlayerLook l = p.Look ?? new PlayerLook();
+            c.pet = PetSpec.Valid(l.Pet) ? l.Pet : 0;
+            c.hat = Math.Max(0, l.Hat);
+            c.clothing = Math.Max(0, l.Clothing);
+            c.weapon = Math.Max(0, l.Weapon);
+            c.wing = Math.Max(WingSpec.None, l.Wing);
+            c.aura = l.Aura;
+            c.weaponLevel = l.WeaponPlus;
+            c.weaponElement = l.WeaponElement;
+            c.hideHat = l.HideHat;
+            return c;
         }
+
+        public static bool SameLook(CharacterRecord a, CharacterRecord b) =>
+            (a.pet, a.hat, a.clothing, a.weapon, a.wing, a.aura, a.weaponLevel, a.weaponElement, a.hideHat)
+            == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat);
+
+        static MapPlayer Make(PlayerInfo p, int x, int y) =>
+            new MapPlayer { Id = (int)p.Id, Look = Look(p), X = x, Y = y, State = p.State, FacingRight = p.FacingRight };
     }
 }

@@ -15,19 +15,21 @@ pub enum EquipSlot {
     Shoes,
     Ring,
     Necklace,
+    Pet,
 }
 
 impl EquipSlot {
-    pub const ALL: [EquipSlot; 6] = [
+    pub const ALL: [EquipSlot; 7] = [
         EquipSlot::Weapon,
         EquipSlot::Armor,
         EquipSlot::Hat,
         EquipSlot::Shoes,
         EquipSlot::Ring,
         EquipSlot::Necklace,
+        EquipSlot::Pet,
     ];
 
-    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền (gói tin và database).
+    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng (gói tin và database).
     pub fn index(self) -> u8 {
         self as u8
     }
@@ -44,6 +46,7 @@ impl EquipSlot {
             EquipSlot::Shoes => "giày",
             EquipSlot::Ring => "nhẫn",
             EquipSlot::Necklace => "dây chuyền",
+            EquipSlot::Pet => "thú cưng",
         }
     }
 }
@@ -126,7 +129,16 @@ pub struct EquipDef {
     pub gender: Option<u8>,
     /// Chỉ số cố định như trên, không bốc theo `[gear]` (nhẫn Luyện Ngục).
     pub fixed: bool,
+    /// Mã hình thú cưng (`PET_FIRST..=PET_LAST`, như `graphic` của game gốc); chỉ ô `pet`, 0 ở ô khác.
+    pub pet: u16,
+    /// Mã tấm hình nón, áo, vũ khí (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định
+    /// (docs/rules/multiplayer.md#đồ-người-khác-thấy).
+    pub graphic: i32,
 }
+
+/// Mã hình thú cưng game gốc nhận (`com.mh.z.sqq.a(int)` 0x20b8278).
+pub const PET_FIRST: u16 = 9300;
+pub const PET_LAST: u16 = 9399;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -223,6 +235,14 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
         }
         if it.stone > 0 && (it.equip.is_some() || it.use_effect.is_some() || it.repair) {
             out.push(format!("{at}: đá (stone) không thể mặc, dùng hay sửa đồ"));
+        }
+        if let Some(e) = &it.equip {
+            let is_pet = e.slot == EquipSlot::Pet;
+            if is_pet != (PET_FIRST..=PET_LAST).contains(&e.pet) {
+                out.push(format!(
+                    "{at}: ô pet cần equip.pet trong {PET_FIRST}..={PET_LAST}, ô khác để pet = 0"
+                ));
+            }
         }
         if it.equip.is_some() && it.stack != 1 {
             out.push(format!("{at}: trang bị phải có stack = 1"));
