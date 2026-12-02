@@ -335,6 +335,8 @@ MonoBehaviour:
   clips:
   - key: atk_dash
     clip: {fileID: 8300000, guid: 73c7e7b52a630474da024a97d6b40ef9, type: 3}
+  - key: atk_swing
+    clip: {fileID: 8300000, guid: 4017a1a014a5746588b09d2f93bbe52b, type: 3}
   - key: atk_miss
     clip: {fileID: 8300000, guid: 648f579a3fa714433a9a5d76bea4c420, type: 3}
   - key: atk_block

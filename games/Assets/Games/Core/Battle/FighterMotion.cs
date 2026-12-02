@@ -11,7 +11,7 @@ namespace Games.Core.Battle
         readonly Func<int, bool> _loops;
         readonly int _motions;
         int _homeX, _homeY;
-        int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _dodgeX = F.Away;
+        int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = F.Away;
         bool _forward, _miss, _block, _heavy, _dodging, _sounded;
 
         public readonly bool IsMob;
@@ -27,6 +27,7 @@ namespace Games.Core.Battle
         public event Action<int> Effect;
         public event Action<string> Text;
         public event Action<int> StateSet;
+        public event Action Heavy;
 
         public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0, Func<int, bool> loops = null)
         {
@@ -65,7 +66,8 @@ namespace Games.Core.Battle
             F.Hurt or F.Hurt2 => F.Player.HurtMotion,
             F.Down => F.Player.DownMotion,
             F.Cast => F.Player.CastMotion,
-            F.Lunge or F.Back or F.Dodge => forward ? F.Player.LungeMotion : F.Player.BackMotion,
+            F.Back => F.Player.BackMotion,
+            F.Lunge or F.Dodge => forward ? F.Player.LungeMotion : F.Player.BackMotion,
             _ => F.Player.StandMotion,
         };
 
@@ -138,6 +140,20 @@ namespace Games.Core.Battle
         {
             _sounded = false;
             Sound?.Invoke(F.Fx.Dash);
+        }
+
+        // docs/app/battle-fighters.md#âm-thanh
+        void SwingStart()
+        {
+            _sounded = false;
+            _lastStep = 0;
+            Sound?.Invoke(F.Fx.Swing);
+        }
+
+        void SwingStep()
+        {
+            if (Tick < _lastStep) SwingStart();
+            _lastStep = Tick;
         }
 
         public void Attack(FighterMotion target, int hits, bool miss, bool block, bool heavy, bool rage, bool slash)
@@ -222,6 +238,7 @@ namespace Games.Core.Battle
                 _sounded = true;
                 Sound?.Invoke(_miss ? F.Fx.HitMiss : _block ? F.Fx.HitBlock : _heavy ? F.Fx.HitHeavy : F.Fx.Hit);
             }
+            if (_heavy) Heavy?.Invoke();
             _heavy = false;
             Opponent?.Hit(_miss, _block);
         }
@@ -259,11 +276,12 @@ namespace Games.Core.Battle
             switch (State)
             {
                 case F.Swing:
+                    SwingStep();
                     if (Tick == Length(Motion) - F.ImpactFromEnd) Impact();
                     if (AtEnd && _g == 0) GoHome();
                     break;
                 case F.Lunge when _forward:
-                    if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { _sounded = false; Set(F.Swing); }
+                    if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(F.Swing); }
                     break;
                 case F.Lunge:
                 case F.Back:
@@ -309,6 +327,7 @@ namespace Games.Core.Battle
             switch (State)
             {
                 case F.Swing:
+                    SwingStep();
                     if (Tick == 0) Impact();
                     if (AtEnd && _g == 0) GoHome();
                     break;
@@ -316,7 +335,7 @@ namespace Games.Core.Battle
                 case F.Back:
                     if (_forward)
                     {
-                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { _sounded = false; Set(F.Swing); }
+                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(F.Swing); }
                     }
                     else if (MoveTo(_homeX, _homeY, _speedX, _speedY))
                     {

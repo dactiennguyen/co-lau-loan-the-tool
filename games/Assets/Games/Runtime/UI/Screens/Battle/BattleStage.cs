@@ -1,3 +1,4 @@
+using System;
 using Games.Core.Auth;
 using Games.Core.Battle;
 using Games.Core.Specs;
@@ -31,6 +32,15 @@ namespace Games.UI.Screens
         public readonly HitCount Count = new HitCount();
         public int MoveFlag;
         public readonly SparkPool Sparks, ManaSparks;
+        public readonly ScreenShake Shake = new ScreenShake();
+
+        // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
+        public static Action<int[], int[]> Vibrate = (ms, strength) =>
+        {
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+            Handheld.Vibrate();
+#endif
+        };
 
         public BattleStage(RectTransform root, BattleStart start, CharacterRecord look, CharacterOptionSet options, int width, int height, int scalePercent,
             System.Random rng, float safeInset = 0)
@@ -55,6 +65,7 @@ namespace Games.UI.Screens
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options);
             _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options);
+            foreach (FighterView f in _fighters) f.Motion.Heavy += OnHeavy;
             Sparks = new SparkPool(root, "Hit Sparks", BattleFighterSpec.Spark.Pool, BattleFighterSpec.Spark.Action, rng);
             ManaSparks = new SparkPool(root, "Mana Sparks", BattleFighterSpec.ManaSpark.Pool, BattleFighterSpec.ManaSpark.Action, rng);
             RectTransform icons = Bu.Node(root, "Buff Icons");
@@ -144,6 +155,8 @@ namespace Games.UI.Screens
 
         public void Step()
         {
+            Shake.Step();
+            Root.anchoredPosition = new Vector2(Shake.X * Bu.S, -Shake.Y * Bu.S);
             Board.Step();
             Effects.Step();
             Skills.Step();
@@ -158,6 +171,12 @@ namespace Games.UI.Screens
             TurnBanner.Step();
             Notice.Step();
             End.Step();
+        }
+
+        void OnHeavy()
+        {
+            Shake.Start();
+            if (HudPrefs.CritVibrate) Vibrate?.Invoke(BattleFighterSpec.Shake.VibrateMs, BattleFighterSpec.Shake.VibrateStrength);
         }
 
         void React(FighterMotion struck)

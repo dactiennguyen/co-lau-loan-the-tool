@@ -49,8 +49,8 @@ namespace Games.Tests
                     if (me.Motion.State == F.Swing) swing.Add(now);
                     if (me.Motion.State == F.Lunge && me.Motion.Motion == F.Player.LungeMotion) lunge.Add(now);
                 }
-                Assert.AreEqual(F.Player.Swing.Length / 3, swing.Count, "động tác 1: 6 bước, mỗi bước 3 tick (sqci.c)");
-                Assert.GreaterOrEqual(lunge.Count, 1, "lao tới vẽ động tác 2 (sqeb.u)");
+                Assert.AreEqual(new HashSet<int>(F.Player.Swing).Count, swing.Count, "vung = hàng 2 (sqeb.t), bảng 9 bước sqci.b: 4 khung 0…3");
+                Assert.GreaterOrEqual(lunge.Count, 1, "lao tới vẽ hàng 1 (sqeb.u)");
                 Assert.Greater(changes, 2 * swing.Count, "khung đổi theo tick khi vung đòn lặp");
                 Assert.AreEqual(F.Idle, me.Motion.State);
             }

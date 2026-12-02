@@ -71,7 +71,7 @@ namespace Games.UI.Screens
 
         public static bool CritVibrate
         {
-            get => Get("crit_vibrate", "on") == "on";
+            get => Get("crit_vibrate", "off") == "on";
             set => Set("crit_vibrate", value ? "on" : "off");
         }
 

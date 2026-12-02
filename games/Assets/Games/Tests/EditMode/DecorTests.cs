@@ -156,7 +156,7 @@ namespace Games.Tests
                 rig.BattleState(BattleFighterSpec.Idle);
                 for (int i = 0; i < 8; i++) rig.DecorStep();
                 Assert.AreEqual(1, rig.WingEntry, "giữ 8 tick rồi sang ô 1");
-                for (int step = 0; step < 6; step++) rig.Pose(BattleFighterSpec.Player.SwingMotion, step);
+                for (int step = 0; step < 4; step++) rig.Pose(BattleFighterSpec.Player.SwingMotion, step);
                 Assert.AreEqual(1, rig.WingEntry, "đổi khung thân không đặt lại cánh (#20)");
                 rig.BattleState(BattleFighterSpec.Hurt);
                 Assert.AreEqual(1, rig.WingEntry, "0 → 0: b_(0) cùng động tác, giữ o (sqfa.b_ 0xc307d0)");

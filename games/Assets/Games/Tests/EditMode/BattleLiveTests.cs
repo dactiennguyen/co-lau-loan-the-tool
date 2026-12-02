@@ -177,6 +177,75 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_heavy_hit_shakes_the_stage_root_and_vibrates_only_when_crit_vibrate_is_on()
+        {
+            bool keepVibrate = HudPrefs.CritVibrate;
+            Action<int[], int[]> keepHook = BattleStage.Vibrate;
+            try
+            {
+                foreach (bool on in new[] { false, true })
+                {
+                    Open(7);
+                    HudPrefs.CritVibrate = on;
+                    int[] pulses = null;
+                    int buzz = 0, hit = -1, now = 0;
+                    BattleStage.Vibrate = (ms, strength) => { buzz++; pulses = ms; };
+                    _stage.Fighter(0).Motion.Heavy += () => hit = now;
+                    _stage.Fighter(0).Attack(_stage.Fighter(1), BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.Heavy, false);
+                    var seen = new System.Collections.Generic.List<Vector2>();
+                    for (now = 0; now < 40; now++)
+                    {
+                        _stage.Step();
+                        seen.Add(_stage.Root.anchoredPosition);
+                    }
+                    Assert.AreEqual(5, hit, "trúng lần đầu T5");
+                    Assert.AreEqual(on ? 1 : 0, buzz, "sqdb.a(): sqlr.m() && sqo.d()");
+                    if (on) CollectionAssert.AreEqual(new[] { 120, 60, 60, 60 }, pulses, "sqdb.a");
+                    var cycle = new[] { (0, 0), (0, -7), (0, 7), (7, 0), (-7, 0) };
+                    for (int t = 0; t < 19; t++)
+                    {
+                        (int x, int y) = cycle[t % 5];
+                        Assert.AreEqual(new Vector2(x * Bu.S, -y * Bu.S), seen[hit + 1 + t], "camera sqla.i += (−k, l) trong sqla.k() 0x10d93fc, q = " + (19 - t));
+                    }
+                    Assert.AreEqual(Vector2.zero, seen[hit + 20]);
+                }
+            }
+            finally
+            {
+                HudPrefs.CritVibrate = keepVibrate;
+                BattleStage.Vibrate = keepHook;
+            }
+        }
+
+        [Test]
+        public void Crit_vibrate_is_off_until_the_player_turns_it_on()
+        {
+            const string key = "cllt.crit_vibrate";
+            bool had = PlayerPrefs.HasKey(key);
+            string keep = PlayerPrefs.GetString(key, "");
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                Assert.IsFalse(HudPrefs.CritVibrate, "sqlr.m() 0x12a983c: chưa có tệp → \"on\".equals(null) = false");
+                HudPrefs.CritVibrate = true;
+                Assert.IsTrue(HudPrefs.CritVibrate);
+            }
+            finally
+            {
+                if (had) PlayerPrefs.SetString(key, keep);
+                else PlayerPrefs.DeleteKey(key);
+            }
+        }
+
+        [Test]
+        public void Every_fighter_sound_key_has_a_clip()
+        {
+            foreach (string key in new[] { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock,
+                         BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit })
+                Assert.IsNotNull(Bu.Art.Sound(key), key);
+        }
+
+        [Test]
         public void The_shadow_scales_with_the_character_setting()
         {
             int keep = HudPrefs.CharacterScale;

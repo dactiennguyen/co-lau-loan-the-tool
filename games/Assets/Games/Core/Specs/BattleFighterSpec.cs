@@ -15,9 +15,9 @@ namespace Games.Core.Specs
         // docs/app/battle-fighters.md#người-chơi-commhsqeb
         public static class Player
         {
-            public const int StandMotion = 0, SwingMotion = 1, LungeMotion = 2, HurtMotion = 7, BackMotion = 9, DownMotion = 8, CastMotion = 6;
-            public static readonly int[] Swing = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
-            public static readonly int[] Lunge = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
+            public const int StandMotion = 0, SwingMotion = 2, LungeMotion = 1, HurtMotion = 7, BackMotion = 9, DownMotion = 8, CastMotion = 6;
+            public static readonly int[] Swing = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
+            public static readonly int[] Lunge = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
             public static readonly int[] Hurt = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
             public static readonly int[] Back = { 0, 0, 0, 0, 0 };
             public static readonly int[] Down = { 0 };
@@ -47,7 +47,17 @@ namespace Games.Core.Specs
             public const int Side = 5, Below = 11;
             public const int TextDrop = 20, TextTicks = 10;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
-            public const string Dash = "atk_dash", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
+            public const string Dash = "atk_dash", Swing = "atk_swing", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
+        }
+
+        // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
+        public static class Shake
+        {
+            public const int Ticks = 20;
+            public static readonly int[] X = { -7, 7, 0, 0, 0 };
+            public static readonly int[] Y = { 0, 0, 7, -7, 0 };
+            public static readonly int[] VibrateMs = { 120, 60, 60, 60 };
+            public static readonly int[] VibrateStrength = { 255, 179, 115, 64 };
         }
 
         // docs/app/battle-fighters.md#bóng-dưới-chân-commhsqcg
