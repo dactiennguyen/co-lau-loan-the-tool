@@ -309,9 +309,10 @@ a {
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* Trời bình minh sáng: phủ đậm sau khối chữ để tiêu đề và đoạn mô tả đủ tương phản. */
   background:
-    radial-gradient(ellipse 60% 45% at 50% 30%, rgba(18, 15, 41, 0.55), transparent 70%),
-    linear-gradient(180deg, rgba(18, 15, 41, 0.55) 0%, transparent 30%, transparent 62%, var(--night-900) 100%);
+    radial-gradient(ellipse 46% 40% at 50% 46%, rgba(18, 15, 41, 0.62), rgba(18, 15, 41, 0.28) 60%, transparent 80%),
+    linear-gradient(180deg, rgba(18, 15, 41, 0.6) 0%, rgba(18, 15, 41, 0.12) 30%, transparent 62%, var(--night-900) 100%);
 }
 .hero-inner {
   padding-top: clamp(96px, 14vh, 150px);
@@ -950,7 +951,8 @@ a {
 }
 @media (max-width: 759px) {
   .hero {
-    min-height: max(100svh, 900px);
+    /* Đủ dài để khung chữ không che nhóm nhân vật ở đáy ảnh dọc. */
+    min-height: max(100svh, 1240px);
   }
   .hero-bg {
     object-position: center bottom;
@@ -1293,10 +1295,13 @@ a.social:hover svg {
   position: absolute;
   left: -4%;
   width: var(--size);
-  height: var(--size);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 28%, rgba(255, 246, 220, 0.45) 45%, transparent 70%);
-  animation: fluff var(--time) linear var(--delay) infinite;
+  height: calc(var(--size) * 0.7);
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #ffe1ec, #ff9cc0);
+  box-shadow: 0 0 6px rgba(255, 170, 205, 0.55);
+  animation:
+    fluff var(--time) linear var(--delay) infinite,
+    petal-spin 3.2s linear var(--delay) infinite;
 }
 .ember {
   position: absolute;
@@ -1427,6 +1432,11 @@ a.social:hover svg {
   100% {
     translate: -12px -95vh;
     opacity: 0;
+  }
+}
+@keyframes petal-spin {
+  to {
+    rotate: 360deg;
   }
 }
 @keyframes rise {
@@ -1838,3 +1848,4 @@ a.social:hover svg {
     display: none;
   }
 }
+

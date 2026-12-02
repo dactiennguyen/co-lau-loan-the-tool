@@ -19,17 +19,17 @@ function Heading({ id, kicker, title, children }: { id: string; kicker: string; 
   );
 }
 
-/** Hero: key art Codex vẽ (hoàng hôn đồi cờ lau, các anh hùng của game), bản ngang trên màn rộng và bản dọc trên điện thoại. */
+/** Hero: key art Codex vẽ (bình minh nơi sơn môn, bảy nhân vật ghép từ sprite trong game-assets/characters), bản ngang trên màn rộng và bản dọc trên điện thoại. */
 const [HERO_W, HERO_H, HERO_PW, HERO_PH] = [1664, 936, 936, 1664];
 
 function HeroArt() {
   const common = { alt: "", sizes: "100vw", fetchPriority: "high" as const };
   const {
     props: { srcSet: wide },
-  } = getImageProps({ ...common, src: "/art/hero-key.png", width: HERO_W, height: HERO_H });
+  } = getImageProps({ ...common, src: "/art/hero-game.png", width: HERO_W, height: HERO_H });
   const {
     props: { srcSet: tall, ...rest },
-  } = getImageProps({ ...common, src: "/art/hero-key-portrait.png", width: HERO_PW, height: HERO_PH });
+  } = getImageProps({ ...common, src: "/art/hero-game-portrait.png", width: HERO_PW, height: HERO_PH });
   return (
     <picture>
       <source media="(min-width: 760px)" srcSet={wide} />

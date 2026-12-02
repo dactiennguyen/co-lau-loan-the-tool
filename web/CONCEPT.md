@@ -195,6 +195,26 @@ Nhịp cuộn: **đêm mở hội → ngày khám phá → ba miền nguyên t�
 | [web/public/art/world-day.png](public/art/world-day.png) | 1664 × 936 px | 16:9 | PNG RGB, nền kín | Thế giới, Tính năng |
 | [web/public/art/emblem.png](public/art/emblem.png) | 1024 × 1024 px | 1:1 | PNG RGBA, nền trong suốt | Huy hiệu trang trí |
 
-## 7. Ảnh hero mới
+## 7. Ảnh hero
 
-Tạo bằng công cụ `image_gen` tích hợp, bám thiết kế sáu anh hùng trong assets gốc. Chỉ dẫn tạo ảnh: hoàng hôn cam tím trên đồi cờ lau, lau trắng bay trong gió, mây cuộn, núi xa mờ, chùa mái cong và cổng gỗ đỏ trên vách núi với đèn lồng vừa thắp; sáu nhân vật chibi xuất chiêu Hỏa / Lôi / Thủy, nét sạch, màu tươi, ánh sáng mềm, không chữ, logo, giao diện hay chữ ký. [hero-key.png](public/art/hero-key.png) — **1664 × 936 px (16:9)**: hai cụm nhân vật lệch cao độ ở hai bên, chừa khoảng 40% chiều ngang giữa từ đỉnh xuống 70% chiều cao cho tiêu đề. [hero-key-portrait.png](public/art/hero-key-portrait.png) — **936 × 1664 px (9:16)**: cùng cảnh và nhân vật, dồn hành động trong 45% dưới, nửa trên là trời thoáng. Đã xem kiểm tra bố cục và đo kích thước thực tế của hai PNG sau khi cắt nhẹ mép ảnh công cụ trả về, không phóng lớn hay kéo giãn; đây là bộ hero mới thay cho hướng cảnh đăng nhập ban đêm ở phần mô tả trước.
+Hero dùng [hero-game.png](public/art/hero-game.png) (1664 × 936 px, 16:9) trên màn rộng và
+[hero-game-portrait.png](public/art/hero-game-portrait.png) (936 × 1664 px, 9:16) trên điện thoại. Cảnh "Bình minh nơi sơn
+môn": quảng trường đá trên núi, biển mây, thác nước, hoa đào, cầu đỏ, cổng tam quan, hạc bay, bốn viên kiếm, tim, âm dương,
+đào phát sáng lơ lửng. Bản ngang chia nhân vật hai cụm (ba trái, bốn phải), chừa 40% chiều ngang ở giữa cho tiêu đề; bản dọc
+dồn cả nhóm xuống 45% dưới ảnh.
+
+Bảy nhân vật là nhân vật của game: ghép từ sprite trong `game-assets/characters` bằng `node scripts/compose-character.mjs`
+(động tác đứng, khung đầu), rồi đưa Codex làm mẫu để vẽ lại thành tranh, giữ màu tóc, áo và vũ khí:
+
+| Nhân vật | Mặt | Tóc / mũ (màu tóc) | Áo | Vũ khí |
+|---|---|---|---|---|
+| Nam hệ Hỏa | 60300 | 92400 (`#d84a2a`) | 74300 | 89300 |
+| Nữ hệ Lôi | 60100 | 97400 (`#8a4ae8`) | 78200 | 82600 |
+| Nam hệ Thủy | 60200 | 94000 (`#40406a`) | 74000 | 83100 |
+| Nữ hệ Thủy | 60000 | 96100 (`#2a9ad8`) | 76200 | 83200 |
+| Nữ hệ Hỏa | 60800 | 95800 (`#e8742a`) | 75800 | 81100 |
+| Nam tóc tím có sừng | 60700 | 94100 (`#4a3a7a`) | 74100 | 80900 |
+| Du hiệp nón lá | 60500 | 90200 (`#8a6a3a`) | 71600 | 81800 |
+
+Hai bản trước đã thay: hoàng hôn đồi cờ lau với sáu anh hùng của màn đăng nhập, và bình minh với nhân vật tự thiết kế (không
+phải nhân vật của game).

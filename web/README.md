@@ -43,9 +43,11 @@ Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đ�
 - `public/game/`: chép từ `game-assets/` (quyền sở hữu: `game-assets/LICENSE.txt`): hang băng (phần Boss), ảnh nữ hiệp (phần Tải game), viên kim cương `chess_piece_*` (bàn chơi thử), icon giao diện.
 - `public/game/mobs/`: dải khung quái do `node scripts/sprite-strips.mjs` cắt từ `game-assets/mobs` (dò khung theo vùng
   trong suốt, đặt chân cùng một chỗ); số khung và kích thước ô ghi trong `src/lib/game.ts` (`MOBS`).
-- `public/art/`: ảnh Codex vẽ theo phong cách assets. `hero-key.png` (ngang) và `hero-key-portrait.png` (dọc): hoàng hôn
-  đồi cờ lau với các anh hùng của game, dùng cho hero. Các nền còn lại (đêm thành, ba miền Hỏa / Lôi / Thủy, làng ban
+- `public/art/`: ảnh Codex vẽ theo phong cách assets. `hero-game.png` (ngang) và `hero-game-portrait.png` (dọc): bình minh
+  nơi sơn môn với bảy nhân vật của game (ghép từ sprite thân, mặt, tóc/mũ, áo, vũ khí trong `game-assets/characters`
+  rồi đưa Codex vẽ lại; mã từng lớp ghi ở CONCEPT.md mục 7), dùng cho hero. Các nền còn lại (đêm thành, ba miền Hỏa / Lôi / Thủy, làng ban
   ngày, huy hiệu) không chữ, không nhân vật. Tiêu đề luôn là chữ HTML.
+- `scripts/compose-character.mjs`: ghép một nhân vật từ các lớp sprite trong `game-assets/characters` (ví dụ ở đầu file).
 - Biểu tượng nút tải, mạng xã hội và nhãn tuổi là SVG tự vẽ trong `src/components/InfoIcons.tsx`.
 
 ## Nội dung

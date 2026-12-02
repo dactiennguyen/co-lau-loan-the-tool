@@ -1,4 +1,4 @@
-/** Bông lau bay ngang và đom đóm bay lên trên nền hero: chỉ CSS, vị trí cố định theo hạt giống để server và client giống nhau. */
+/** Cánh hoa đào bay ngang và ánh lấp lánh bay lên trên nền hero: chỉ CSS, vị trí cố định theo hạt giống để server và client giống nhau. */
 function rand(seed: number) {
   let s = seed;
   return () => {
