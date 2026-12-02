@@ -25,7 +25,7 @@ namespace Games.EditorTools
         public static void BuildMac()
         {
             EnsureMainScene();
-            PlayerSettings.productName = "Game";
+            PlayerSettings.productName = "Anh Hùng Loạn Thế";
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
