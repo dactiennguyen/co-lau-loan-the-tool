@@ -552,28 +552,33 @@ const defaults: Record<ConfigKey, unknown> = {
   crafts: [
     ...(
       [
-        ["Nón", "hat", 592, 610], ["Áo", "armor", 592, 604], ["Vũ khí", "weapon", 598, 604], ["Nhẫn", "ring", 598, 610],
+        ["Nón", 1, "hat", 592, 610, [1_710, 18_900, 64_300]],
+        ["Áo", 4, "armor", 592, 604, [1_890, 20_800, 70_700]],
+        ["Vũ khí", 7, "weapon", 598, 604, [2_400, 26_500, 90_000]],
+        ["Nhẫn", 10, "ring", 598, 610, [2_140, 23_700, 80_400]],
+        ["Giày", 17, "shoes", 592, 604, [1_890, 20_800, 70_700]],
+        ["Dây chuyền", 20, "necklace", 598, 610, [2_140, 23_700, 80_400]],
       ] as const
-    ).flatMap(([name, slot, a, b], k) =>
-      ([[21, 2_400], [51, 26_500], [101, 90_000]] as const).map(([level, xu], t) => ({
-        id: k * 3 + t + 1,
+    ).flatMap(([name, first, slot, a, b, fees]) =>
+      ([21, 51, 101] as const).map((level, t) => ({
+        id: first + t,
         group: 0,
         name: `${name} Bậc ${"I".repeat(t + 1)}`,
         inputs: [[a + t, 24], [b + t, 24]] as ItemQty[],
-        xu,
+        xu: fees[t],
+        xu_khoa: t === 0,
         level,
         rate: 100,
         output: { item: 0, slot, level, qty: 1 },
         fail_lose: [],
         quality: 2,
         locked: false,
-        repeat: false,
+        lock_from: [],
       })),
     ),
-    { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, locked: false, repeat: false },
-    { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, locked: false, repeat: false },
-    { id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 20], [9, 30], [10, 30]], xu: 0, level: 0, rate: 100, output: { item: 292, slot: null, level: 0, qty: 1 }, fail_lose: [], quality: 0, locked: false, repeat: false },
-    { id: 16, group: 3, name: "Đổi Bình Huyết Linh (Rỗng)", inputs: [[21, 8]], xu: 0, level: 0, rate: 100, output: { item: 16, slot: null, level: 0, qty: 1 }, fail_lose: [], quality: 0, locked: true, repeat: true },
+    { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, locked: false, lock_from: [9, 10] },
+    { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, locked: false, lock_from: [9, 10] },
+    { id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 20], [9, 30], [10, 30]], xu: 0, xu_khoa: false, level: 0, rate: 100, output: { item: 292, slot: null, level: 0, qty: 1 }, fail_lose: [], quality: 0, locked: false, lock_from: [9, 10] },
   ] satisfies CraftDef[],
   welfare: {
     day: [

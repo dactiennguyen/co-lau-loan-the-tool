@@ -1,4 +1,4 @@
-//! Chế tạo qua TCP (`docs/rules/craft.md`): bảng công thức, chế trang bị, đổi Băng Tâm, từ chối, cả trên PostgreSQL.
+//! Chế tạo qua TCP (`docs/rules/craft.md`): bảng công thức, chế trang bị bằng Xu và Xu khóa, từ chối, cả trên PostgreSQL.
 
 mod common;
 
@@ -58,8 +58,16 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .update_player(
             id,
             Box::new(|p| {
-                (p.character.level, p.character.xu) = (31, 15_103_600);
-                p.bag = bag(&[(598, 86), (610, 43), (21, 17)]);
+                (p.character.level, p.character.xu, p.character.xu_khoa) = (31, 15_103_600, 0);
+                p.bag = bag(&[
+                    (598, 86),
+                    (610, 43),
+                    (21, 2),
+                    (9, 30),
+                    (10, 30),
+                    (592, 24),
+                    (604, 24),
+                ]);
             }),
         )
         .await
@@ -67,11 +75,23 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
-    assert_eq!(list.len(), 16);
+    assert_eq!(list.len(), 21);
     let ring = list.iter().find(|c| c.name == "Nhẫn Bậc I").unwrap();
     assert_eq!(
-        (ring.xu, ring.level, ring.rate, ring.slot, ring.out_level),
-        (2_400, 21, 100, EquipSlot::Ring.index(), 21)
+        (
+            ring.xu,
+            ring.xu_khoa,
+            ring.level,
+            ring.rate,
+            ring.slot,
+            ring.out_level
+        ),
+        (2_140, true, 21, 100, EquipSlot::Ring.index(), 21)
+    );
+    let shoes2 = list.iter().find(|c| c.name == "Giày Bậc II").unwrap();
+    assert_eq!(
+        (shoes2.xu, shoes2.xu_khoa, shoes2.slot),
+        (20_800, false, EquipSlot::Shoes.index())
     );
     assert_eq!(
         ring.inputs,
@@ -89,7 +109,11 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         [format!("Bạn vừa nhận được {}", cat.item_name(items[0]))]
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    assert_eq!(info.character.xu, 15_101_200);
+    assert_eq!(
+        info.character.xu,
+        15_103_600 - 2_140,
+        "không có Xu khóa: trả Xu"
+    );
     let c = store.character(user).await.unwrap().unwrap();
     let b = store.bag(c.id).await.unwrap();
     let made = b.iter().find(|x| x.item_id == items[0]).unwrap();
@@ -99,18 +123,29 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     );
     assert_eq!(b.iter().find(|x| x.item_id == 598).unwrap().qty, 62);
 
-    // Đổi hết Băng Tâm: 17 viên → 2 bình, còn 1.
-    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 0)).await;
+    // Giày Bậc I khi có Xu khóa: trả Xu khóa, giày ra khoá giao dịch.
+    store
+        .update_player(id, Box::new(|p| p.character.xu_khoa = 5_000))
+        .await
+        .unwrap();
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(17, 1)).await;
+    let (_, _, ok, shoes) = cc::read_craft_result(find(&got, s2c::CRAFT_RESULT)).unwrap();
+    assert_eq!(ok, 1);
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
     assert_eq!(
-        notices(&got),
-        ["Đã đổi 16 Băng Tâm lấy 2 Bình Huyết Linh (Rỗng)"]
+        (info.character.xu_khoa, info.character.xu),
+        (5_000 - 1_890, 15_103_600 - 2_140)
     );
-    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
+    let b = store.bag(c.id).await.unwrap();
+    assert!(b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
+
+    // Băng Kiếm thiếu Băng Tâm [Đo CR1].
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(15, 1)).await;
     assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
-    assert_eq!(
-        notices(&got),
-        ["Cần 8 Băng Tâm để đổi 1 Bình Huyết Linh (Rỗng)"]
-    );
+    assert_eq!(notices(&got), ["Cần 20 Băng Tâm (đang có 2)"]);
+    // Đổi Băng Tâm (16) không còn.
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
+    assert_eq!(notices(&got), ["Không có công thức này"]);
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(2, 1)).await;
     assert_eq!(
         notices(&got),

@@ -1,55 +1,96 @@
 # Chế tạo
 
 Luật thuần ở `crates/core/src/craft/` (bảng `[[craft]]`), gói ở `crates/server/src/packets/craft/`, nối với kết nối ở
-`crates/server/src/handlers/craft.rs`. Điều tra: [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo).
+`crates/server/src/handlers/craft.rs`. Điều tra: [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1)
+(bản game gốc sau cập nhật, đo CR1 ngày 03/12; các bảng J3, O1 phía trên trong file đó là bản cũ tháng 11).
 
-Nhãn: **[Đo]** số đo trên game gốc, **[Đoán]**; "project đặt" là luật riêng của server này.
+Nhãn: **[Đo CR1]** đọc trên game gốc ngày 03/12 (menu, phí, chữ cửa sổ, lời từ chối; **chưa chế thật**), **[Đo O1]**
+chế thật tháng 11 (trước cập nhật), **[Đoán]**; **project đặt** / **OPEN** là luật riêng của server này khi game gốc chưa
+đo được.
 
-> **Game gốc đã đổi (CR1, 03/12), server chưa theo.** Bảng dưới theo số đo tháng 11 (J3, O1). Ngày 03/12 game gốc có
-> thêm Giày, Dây chuyền; phí khác theo loại (Nón 1.710/18.900/64.300, Áo và Giày 1.890/20.800/70.700, Vũ khí
-> 2.400/26.500/90.000, Nhẫn và Dây chuyền 2.140/23.700/80.400); Bậc I trả bằng Xu khóa hoặc Xu, dùng Xu khóa thì món ra
-> khoá giao dịch; cánh, Băng Kiếm dùng Kim, Huyết khoá trước và khi đó món ra khoá; menu Chế tạo bỏ dòng Đổi Băng Tâm,
-> thêm Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú. Chi tiết:
-> [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
+## Menu
+
+Pháp sư → 3 Chế tạo: Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây
+chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng Kiếm [Đo CR1]. Menu ở `data/world.toml` (NPC 161);
+client bắt các nút lá, tự hiện menu bậc và mở cửa sổ từ bảng CraftList.
+
+Chưa làm (ngoài phạm vi lần sửa CR1, tính năng riêng): ba dòng mới của game gốc **Đổi hệ trang bị**, **Ghép Nhẫn Luyện
+Ngục**, **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh). Server không hiện dòng giả cho chúng. Lời cửa sổ đã đo ở
+[16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
+
+**Đổi Băng Tâm lấy bình rỗng** (8 Băng Tâm → 1 Bình Huyết Linh (Rỗng), công thức 16 cũ) không còn ở menu Chế tạo của game
+gốc [Đo CR1] nên đã bỏ khỏi server và client. Chưa biết game gốc chuyển việc này đi đâu hay bỏ hẳn (OPEN). Mã 16 để trống:
+client cũ gửi Craft 16 thì nhận "Không có công thức này".
 
 ## Công thức
 
-| Mã | Món | Nguyên liệu mỗi lần | Phí | Cấp cần | Tỉ lệ | Món ra |
+| Mã | Món | Nguyên liệu mỗi lần | Phí Bậc I / II / III | Cấp cần | Tỉ lệ | Món ra |
 |---|---|---|---|---|---|---|
-| 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 2.400, 26.500, 90.000 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
-| 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | như trên | như trên | 100% | một Áo |
-| 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | như trên | như trên | 100% | một Vũ khí |
-| 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | như trên | như trên | 100% | một Nhẫn |
+| 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 1.710 Xu khóa hoặc Xu / 18.900 Xu / 64.300 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
+| 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
+| 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
+| 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
+| 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
+| 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
 | 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 50% | Cánh Tiên / Cánh Quỷ |
 | 15 | Băng Kiếm | 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch | không | | 100% | Băng Kiếm |
-| 16 | Đổi Bình Huyết Linh (Rỗng) | 8 Băng Tâm | không | | 100% | 1 Bình Huyết Linh (Rỗng), đã khoá; làm 1, nhiều hay hết lần |
 
-- Trang bị [Đo menu J3, chế thật O1 (Nhẫn Bậc I, cấp 31)]: phí và nguyên liệu đúng như bảng; cấp 51, 101 của Bậc II,
-  III đo được ("Cần đạt cấp 51 mới chế tạo được Áo Bậc II"), cấp 21 của Bậc I [Đoán]. Server lấy đúng 24 mỗi loại.
-  Phí trả bằng **Xu** (O1: 15.103.600 → 15.101.200).
-- Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, chưa
-  khoá [Đo O1], phẩm chất **Quý** [Đoán: một mẫu O1 Quý], có mã bốc chỉ số riêng
-  ([items.md](items.md#chỉ-số-riêng-từng-món)). Game gốc: "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang]
-  (O1: "+5% chỉ số trang bị" đúng hệ): server chưa có hai thưởng này.
-- Cánh [Đo lời cửa sổ]: thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch (thay cho cả nguyên liệu). Cánh mặc vào ô
-  cánh (ô `wing`, [items.md](items.md)).
-- Băng Kiếm [Đo lời cửa sổ], ra chưa khoá; chỉ số cố định của bảng vật phẩm.
-- Đổi Băng Tâm [Đo O1]: "Đã đổi 8 Băng Tâm lấy 1 Bình Huyết Linh (Rỗng)"; thiếu: "Cần 8 Băng Tâm để đổi 1 Bình Huyết Linh
-  (Rỗng)" [Đo J3]. Game có Đổi 1, 5 hay hết: gói Craft gửi số lần (0 là hết, tối đa 999).
+Mã nguyên liệu: Da 592–594, Quặng 598–600, Gỗ 604–606, Linh Thạch 610–612 (Bậc 1, 2, 3); Kim Thạch 9, Huyết Thạch 10,
+Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
+
+- Trang bị [Đo CR1 menu]: 6 loại, phí khác theo loại như bảng (Áo và Giày cùng phí, Nhẫn và Dây chuyền cùng phí), nguyên
+  liệu Giày như Áo, Dây chuyền như Nhẫn. Cấp 51, 101 của Bậc II, III đo được khi chế (O1: "Cần đạt cấp 51 mới chế tạo được
+  Áo Bậc II"); Bậc I chỉ có nhãn "Bậc I (Lv 21)" [Đo CR1], lời từ chối dưới cấp 21 chưa đo. Server lấy đúng 24 mỗi loại,
+  cộng mọi chồng trong túi.
+- **Phí Bậc I**: "Xu khóa hoặc Xu" [Đo CR1 menu và cửa sổ]; Bậc II, III chỉ Xu. **Project đặt (OPEN)**: trả bằng Xu khóa
+  nếu Xu khóa đủ cả phí, không thì bằng Xu (như "khoá dùng trước" của cánh, Băng Kiếm); không trộn hai loại, nên thiếu
+  cả hai (mỗi loại không đủ một mình) thì từ chối. CR1 chưa chế nên chưa biết game gốc trả loại nào trước hay có trộn không.
+- **Khoá**: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch" [Đo CR1 menu] → trả Xu khóa thì món ra khoá. Trả Xu thì món
+  ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
+- Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
+  chất **Quý** [Đoán: một mẫu O1 Quý], có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
+  dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
+  676–699, Dây chuyền 703–715). Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
+  "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ): server chưa có hai
+  thưởng này.
+- Cánh [Đo CR1 lời cửa sổ]: thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch (thay cho cả nguyên liệu). "Kim, Huyết
+  khoá dùng trước, có dùng thì cánh khoá giao dịch": server lấy bản khoá trước (mọi nguyên liệu, `items::remove`), lấy phải
+  Kim Thạch hay Huyết Thạch khoá thì cánh ra khoá. Cánh mặc vào ô cánh (ô `wing`, [items.md](items.md)).
+- Băng Kiếm [Đo CR1 lời cửa sổ]: "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", như cánh. Băng Tâm
+  khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). Chỉ số cố định của bảng vật phẩm.
 
 ## Luật
 
 | Luật | Server |
 |---|---|
 | Chỗ | Đứng gần Pháp sư (như mọi việc của Pháp sư), không trong trận |
-| Thiếu nguyên liệu hay Xu | Trang bị: "Cần chọn đủ 2 loại nguyên liệu và Xu" [Đo O1, phần sau dấu … chưa đọc được]; Đổi Băng Tâm như trên; cánh, Băng Kiếm: "Cần … để chế tạo …" (project đặt). Không mất gì |
-| Thiếu cấp | "Cần đạt cấp N mới chế tạo được X" [Đo], không mất gì |
+| Số lần | Mỗi gói Craft một lần (`số lần` phải là 1, số khác: "Không có công thức này") |
+| Thiếu nguyên liệu hay phí | Trang bị: "Cần chọn đủ 2 loại nguyên liệu và Xu" [Đo O1, phần sau dấu … chưa đọc được]; Băng Kiếm thiếu Băng Tâm: "Cần 20 Băng Tâm (đang có 2)" [Đo CR1, số là Băng Tâm cả túi]; Băng Kiếm thiếu Kim, Huyết và cánh: "Cần … để chế tạo …" (project đặt). Không mất gì |
+| Thiếu cấp | "Cần đạt cấp N mới chế tạo được X" [Đo O1], không mất gì |
 | Thành công | Mất nguyên liệu và phí, món vào túi; "Bạn vừa nhận được Nhẫn Thái Cực" [Đo O1] |
-| Thất bại | Mất `fail_lose` (rỗng thì mất nguyên liệu) và phí; "Chế tạo X thất bại, mất …" (project đặt) |
+| Thất bại | Mất `fail_lose` (rỗng thì mất nguyên liệu); "Chế tạo X thất bại, mất …" (project đặt; lời game gốc chưa đo) |
 | Túi đầy | Nguyên liệu lấy ra trước, rồi mới thêm món: hết chỗ thì "Rương đồ không đủ ô trống" và không đổi gì |
 
 Mọi bước chạy trong transaction của nhân vật (`act`). Số ngẫu nhiên: một số từ `Rng` của kết nối làm seed cho cả lần
 chế (tỉ lệ, chọn món, hệ, mã bốc), chỉ lấy khi công thức cần (tỉ lệ dưới 100% hay ra trang bị ngẫu nhiên).
+
+## Cửa sổ ở client
+
+Game gốc giữ cửa sổ ở server (`c2s/97` đặt chồng, `s2c/92` trả chữ và cờ sẵn sàng); server này chỉ có CraftList và
+Craft, nên client (`games/…/Core/World/CraftBench.cs`) tự dựng chữ và cờ theo luật game gốc:
+
+- Số ô [Đo CR1]: trang bị 2, cánh 5, Băng Kiếm 5.
+- Chữ lúc mở đếm **tổng mọi chồng** trong túi ("Nón Bậc II\nDa Bậc 2: 2997/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900");
+  Bậc I ghi "Xu khóa hoặc Xu: 1.710". Sau khi đặt một chồng, nguyên liệu đó ghi số của **chồng đã đặt** ("Da Bậc 2:
+  999/24"), nguyên liệu chưa đặt vẫn ghi tổng [Đo CR1, cửa sổ trang bị]. Cánh, Băng Kiếm dùng cùng cách (OPEN: CR1 chỉ
+  đặt chồng ở cửa sổ trang bị).
+- Đặt thêm một chồng cùng loại khi các chồng đã đặt đủ số: "Đã đủ nguyên liệu cần thiết\n" + chữ cửa sổ [Đo CR1]. Khi chồng
+  đã đặt còn thiếu thì client cho đặt thêm và cộng dồn (project đặt, OPEN: CR1 chưa đo trường hợp này).
+- Cửa sổ Băng Kiếm: đặt Băng Tâm khi cả túi chưa đủ 20 thì "Cần 20 Băng Tâm (đang có 2)" [Đo CR1 lời] và không đặt
+  (project đặt: CR1 chỉ thấy `s2c/1256`, không biết chồng có vào ô không).
+- Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ phí (Bậc I: Xu khóa hoặc Xu, mỗi loại đủ một mình).
+- Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc
+  II: … 23.700 Xu\nBậc III: … 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch".
 
 ## Cấu hình
 
@@ -58,15 +99,22 @@ Sửa lúc chạy: khoá cấu hình `crafts` của trang quản trị (cả dan
 ```toml
 [[craft]]
 id = 10
-group = 0                                  # 0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm
+group = 0                                  # 0 trang bị, 1 cánh, 2 Băng Kiếm
 name = "Nhẫn Bậc I"
 inputs = [[598, 24], [610, 24]]            # [mã, số] mỗi lần
-xu = 2400                                  # phí mỗi lần, Xu
+xu = 2140                                  # phí mỗi lần
+xu_khoa = true                             # phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)
 level = 21                                 # cấp nhân vật cần
 output = { slot = "ring", level = 21 }     # hay { item = 393, qty = 1 }
 quality = 2                                # phẩm chất trang bị ngẫu nhiên
-# rate = 50, fail_lose = [[13, 1], [9, 50]], locked = true, repeat = true
+# rate = 50, fail_lose = [[13, 1], [9, 50]], locked = true, lock_from = [9, 10]
 ```
 
-Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=3, 1–8 nguyên liệu có thật (×1–999), phí ≤ `XU_MAX`, tỉ lệ
-1–100, phẩm chất 0..=3, món ra đúng một trong `item` (có thật) và `slot` (có trang bị không cố định của ô và cấp đó).
+- `locked = true`: món ra luôn khoá.
+- `lock_from = [mã, …]`: lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết
+  Thạch 10).
+
+Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=2, 1–8 nguyên liệu có thật (×1–999), phí ≤ `XU_MAX`,
+`xu_khoa` cần phí > 0, `lock_from` phải là nguyên liệu của công thức, tỉ lệ 1–100, phẩm chất 0..=3, món ra đúng một trong
+`item` (có thật) và `slot` (có trang bị không cố định của ô và cấp đó). Bản sửa `crafts` đã lưu từ trước bản CR1 (có
+trường `repeat`) không còn đọc được: server bỏ qua, chạy bảng của world.toml và báo ở `GET /config` (`invalid`).

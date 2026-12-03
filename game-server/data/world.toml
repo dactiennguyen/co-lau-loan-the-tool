@@ -839,18 +839,25 @@ count = 1
 [smith]
 npc = 161
 
-# Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo): Pháp sư → 3 Chế tạo.
-# Trang bị Bậc I, II, III [Đo menu J3, chế thật O1]: 24 + 24 nguyên liệu Bậc 1, 2, 3 và 2.400, 26.500, 90.000 Xu; cần cấp
-# 21, 51, 101 ("Cần đạt cấp 51 mới chế tạo được Áo Bậc II"; cấp 21 của Bậc I là [Đoán]); ra một trang bị ngẫu nhiên
-# của ô đó ở cấp 21, 51, 101, hệ ngẫu nhiên, chưa khoá. Phẩm chất Quý theo một mẫu O1 (Nhẫn Thái Cực) [Đoán].
-# Cánh 50%, thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch; Băng Kiếm 100% [Đo lời cửa sổ]. Đổi Băng Tâm: 8 viên
-# lấy 1 Bình Huyết Linh (Rỗng), đã khoá, không tốn Xu [Đo O1].
+# Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1): Pháp sư → 3 Chế tạo.
+# Theo game gốc sau cập nhật [Đo CR1, 03/12; menu, phí, chữ cửa sổ, chưa chế thật]:
+# - Trang bị 6 loại (Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), mỗi loại Bậc I, II, III cần cấp 21, 51, 101 và 24 + 24 nguyên
+#   liệu Bậc 1, 2, 3. Phí theo loại: Nón 1.710/18.900/64.300; Áo, Giày 1.890/20.800/70.700; Vũ khí 2.400/26.500/90.000;
+#   Nhẫn, Dây chuyền 2.140/23.700/80.400. Bậc I trả "Xu khóa hoặc Xu" (xu_khoa = true), Bậc II, III chỉ Xu. Dùng Xu khóa thì
+#   trang bị ra khoá giao dịch [Đo CR1 lời menu]. Trả Xu khóa trước (khi đủ) rồi mới tới Xu: project đặt (CR1 chưa chế).
+# - Ra một trang bị ngẫu nhiên của ô đó ở cấp 21, 51, 101, hệ ngẫu nhiên; chưa khoá khi trả Xu [Đo O1]. Phẩm chất Quý theo
+#   một mẫu O1 (Nhẫn Thái Cực) [Đoán]. Cấp 21 của Bậc I: nút "Bậc I (Lv 21)" [Đo CR1], lời từ chối chưa đo.
+# - Cánh 50%, thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch; Băng Kiếm 100%. Kim, Huyết khoá dùng trước, có dùng thì
+#   món ra khoá giao dịch (lock_from) [Đo CR1 lời cửa sổ].
+# - Dòng Đổi Băng Tâm lấy bình rỗng không còn ở menu Chế tạo của game gốc [Đo CR1] nên đã bỏ (công thức 16 cũ).
+#   Mã 16 để trống: client cũ gửi 16 thì nhận "Không có công thức này".
 [[craft]]
 id = 1
 group = 0
 name = "Nón Bậc I"
 inputs = [[592, 24], [610, 24]]
-xu = 2400
+xu = 1710
+xu_khoa = true
 level = 21
 output = { slot = "hat", level = 21 }
 quality = 2
@@ -860,7 +867,7 @@ id = 2
 group = 0
 name = "Nón Bậc II"
 inputs = [[593, 24], [611, 24]]
-xu = 26500
+xu = 18900
 level = 51
 output = { slot = "hat", level = 51 }
 quality = 2
@@ -870,7 +877,7 @@ id = 3
 group = 0
 name = "Nón Bậc III"
 inputs = [[594, 24], [612, 24]]
-xu = 90000
+xu = 64300
 level = 101
 output = { slot = "hat", level = 101 }
 quality = 2
@@ -880,7 +887,8 @@ id = 4
 group = 0
 name = "Áo Bậc I"
 inputs = [[592, 24], [604, 24]]
-xu = 2400
+xu = 1890
+xu_khoa = true
 level = 21
 output = { slot = "armor", level = 21 }
 quality = 2
@@ -890,7 +898,7 @@ id = 5
 group = 0
 name = "Áo Bậc II"
 inputs = [[593, 24], [605, 24]]
-xu = 26500
+xu = 20800
 level = 51
 output = { slot = "armor", level = 51 }
 quality = 2
@@ -900,7 +908,7 @@ id = 6
 group = 0
 name = "Áo Bậc III"
 inputs = [[594, 24], [606, 24]]
-xu = 90000
+xu = 70700
 level = 101
 output = { slot = "armor", level = 101 }
 quality = 2
@@ -911,6 +919,7 @@ group = 0
 name = "Vũ khí Bậc I"
 inputs = [[598, 24], [604, 24]]
 xu = 2400
+xu_khoa = true
 level = 21
 output = { slot = "weapon", level = 21 }
 quality = 2
@@ -940,7 +949,8 @@ id = 10
 group = 0
 name = "Nhẫn Bậc I"
 inputs = [[598, 24], [610, 24]]
-xu = 2400
+xu = 2140
+xu_khoa = true
 level = 21
 output = { slot = "ring", level = 21 }
 quality = 2
@@ -950,7 +960,7 @@ id = 11
 group = 0
 name = "Nhẫn Bậc II"
 inputs = [[599, 24], [611, 24]]
-xu = 26500
+xu = 23700
 level = 51
 output = { slot = "ring", level = 51 }
 quality = 2
@@ -960,9 +970,71 @@ id = 12
 group = 0
 name = "Nhẫn Bậc III"
 inputs = [[600, 24], [612, 24]]
-xu = 90000
+xu = 80400
 level = 101
 output = { slot = "ring", level = 101 }
+quality = 2
+
+[[craft]]
+id = 17
+group = 0
+name = "Giày Bậc I"
+inputs = [[592, 24], [604, 24]]
+xu = 1890
+xu_khoa = true
+level = 21
+output = { slot = "shoes", level = 21 }
+quality = 2
+
+[[craft]]
+id = 18
+group = 0
+name = "Giày Bậc II"
+inputs = [[593, 24], [605, 24]]
+xu = 20800
+level = 51
+output = { slot = "shoes", level = 51 }
+quality = 2
+
+[[craft]]
+id = 19
+group = 0
+name = "Giày Bậc III"
+inputs = [[594, 24], [606, 24]]
+xu = 70700
+level = 101
+output = { slot = "shoes", level = 101 }
+quality = 2
+
+[[craft]]
+id = 20
+group = 0
+name = "Dây chuyền Bậc I"
+inputs = [[598, 24], [610, 24]]
+xu = 2140
+xu_khoa = true
+level = 21
+output = { slot = "necklace", level = 21 }
+quality = 2
+
+[[craft]]
+id = 21
+group = 0
+name = "Dây chuyền Bậc II"
+inputs = [[599, 24], [611, 24]]
+xu = 23700
+level = 51
+output = { slot = "necklace", level = 51 }
+quality = 2
+
+[[craft]]
+id = 22
+group = 0
+name = "Dây chuyền Bậc III"
+inputs = [[600, 24], [612, 24]]
+xu = 80400
+level = 101
+output = { slot = "necklace", level = 101 }
 quality = 2
 
 [[craft]]
@@ -973,6 +1045,7 @@ inputs = [[13, 1], [9, 100], [10, 100]]
 rate = 50
 output = { item = 393 }
 fail_lose = [[13, 1], [9, 50], [10, 50]]
+lock_from = [9, 10]
 
 [[craft]]
 id = 14
@@ -982,6 +1055,7 @@ inputs = [[14, 1], [9, 100], [10, 100]]
 rate = 50
 output = { item = 396 }
 fail_lose = [[14, 1], [9, 50], [10, 50]]
+lock_from = [9, 10]
 
 [[craft]]
 id = 15
@@ -989,15 +1063,7 @@ group = 2
 name = "Băng Kiếm"
 inputs = [[21, 20], [9, 30], [10, 30]]
 output = { item = 292 }
-
-[[craft]]
-id = 16
-group = 3
-name = "Đổi Bình Huyết Linh (Rỗng)"
-inputs = [[21, 8]]
-output = { item = 16 }
-locked = true
-repeat = true
+lock_from = [9, 10]
 
 # Đổi lượng ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa",
 # không giới hạn mỗi ngày (đo 41 lần liền).
@@ -1797,10 +1863,12 @@ label = "Áo"
 label = "Vũ khí"
 [[npc.menu.menu.menu]]
 label = "Nhẫn"
+[[npc.menu.menu.menu]]
+label = "Giày"
+[[npc.menu.menu.menu]]
+label = "Dây chuyền"
 [[npc.menu.menu]]
 label = "Chế Băng Kiếm"
-[[npc.menu.menu]]
-label = "Đổi Băng Tâm lấy bình rỗng"
 
 [[npc]]
 id = 104

@@ -830,8 +830,8 @@ fn gear_and_craft_packets() {
         }],
     };
     check("ItemDetail", &detail_body(&cat, &d), "010700000132000c4e68e1baab6e205472c6a16e02030400010105000b54e1baa56e2063c3b46e670000000800000006");
-    let one = &cat.crafts[15..16];
-    check("CraftList", &list_body(&cat, one), "00010010030022c490e1bb95692042c3ac6e6820487579e1babf74204c696e68202852e1bb976e67290000640000000000000000010100000015000a42c4836e672054c3a26d000800000010ff00000001");
+    let one = std::slice::from_ref(game_core::craft::def(&cat, 10).unwrap());
+    check("CraftList", &list_body(&cat, one), "0001000a00000e4e68e1baab6e2042e1baad632049001564000000000000085c010200000256000f5175e1bab76e672042e1baad63203100180000026200144c696e68205468e1baa163682042e1baad6320310018000000000400150001");
     let c = Crafted {
         id: 10,
         times: 1,

@@ -10,9 +10,9 @@ namespace Games.UI.Screens
     public sealed partial class WorldScreen
     {
         /// <summary>
-        /// Nút Chế tạo của Pháp sư (NPC 161). Online: menu của server tới Chế tạo cánh / Nón, Áo, Vũ khí, Nhẫn / Chế Băng Kiếm / Đổi Băng
-        /// Tâm, server trả "chưa mở" cho các nút lá đó nên client bắt lại: menu bậc và menu đổi do client hiện (như <c>s2c/57</c> game
-        /// gốc), bậc và cánh, Băng Kiếm mở cửa sổ (<c>s2c/99</c>), nút đổi gửi Craft ngay. Offline: cả cây menu ở client (nút gốc trong
+        /// Nút Chế tạo của Pháp sư (NPC 161). Online: menu của server tới Chế tạo cánh / Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền / Chế
+        /// Băng Kiếm, server trả "chưa mở" cho các nút lá đó nên client bắt lại: menu bậc do client hiện (như <c>s2c/57</c> game gốc, lời
+        /// đo CR1), bậc và cánh, Băng Kiếm mở cửa sổ (<c>s2c/99</c>). Offline: cả cây menu ở client (nút gốc trong
         /// <see cref="SmithMenu.Root"/>). Bảng công thức hỏi một lần khi chọn Chế tạo (hay lúc bấm nút lá nếu chưa có).
         /// </summary>
         void HookCraft()
@@ -106,20 +106,6 @@ namespace Games.UI.Screens
                 {
                     List<CraftRecipe> tiers = CraftMenu.Tiers(list, gearType);
                     if (index >= 0 && index < tiers.Count) _hud.OpenCraft(CraftKind.Gear, new[] { tiers[index] });
-                    break;
-                }
-                case CraftAction.ExchangeMenu:
-                {
-                    CraftRecipe r = CraftMenu.ExchangeRecipe(list);
-                    if (r == null) return;
-                    string outName = ItemArt.Catalog?.Get((int)r.Item)?.name ?? "";
-                    e.ShowSay(npc, "", CraftMenu.ExchangeText(r, outName, _hud.CountInBag(r.Inputs[0].Item)), CraftMenu.ExchangeMenuRows);
-                    break;
-                }
-                case CraftAction.Exchange:
-                {
-                    CraftRecipe r = CraftMenu.ExchangeRecipe(list);
-                    if (r != null) _hud.CraftNow(r.Id, index);
                     break;
                 }
             }

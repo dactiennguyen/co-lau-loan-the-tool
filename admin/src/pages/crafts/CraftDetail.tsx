@@ -1,4 +1,4 @@
-import { Radio, Select, Space, Switch, Typography } from 'antd'
+import { Checkbox, Radio, Select, Space, Switch, Typography } from 'antd'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
@@ -62,6 +62,27 @@ function OutputEditor({ value, onChange }: { value: CraftOutput; onChange: (v: C
   )
 }
 
+/** Nguyên liệu mà lấy phải bản khoá thì món ra khoá (`lock_from`), chọn trong các nguyên liệu của công thức. */
+function LockFrom({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
+  const names = useItemNames(craft.inputs.map((x) => x[0]))
+  const options = [...new Set(craft.inputs.map((x) => x[0]))].map((id) => ({ value: id, label: names.get(id)?.name ?? `#${id}` }))
+  const stray = craft.lock_from.filter((id) => !options.some((o) => o.value === id))
+  return (
+    <div style={{ marginTop: 10 }}>
+      <Typography.Text type="secondary">Dùng bản khoá của nguyên liệu này thì món ra khoá</Typography.Text>
+      <div style={{ marginTop: 4 }}>
+        <Checkbox.Group
+          aria-label="Nguyên liệu khoá làm món ra khoá"
+          options={options}
+          value={craft.lock_from}
+          onChange={(v) => onChange((c) => void (c.lock_from = v as number[]))}
+        />
+      </div>
+      {stray.length > 0 && <Hint danger>Không phải nguyên liệu: {stray.join(', ')}</Hint>}
+    </div>
+  )
+}
+
 /** Phần mở rộng của một công thức: nguyên liệu, món ra, món mất khi thất bại. */
 export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
   return (
@@ -91,10 +112,17 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
             <Typography.Text type="secondary">Khoá giao dịch</Typography.Text>
           </Space>
           <Space size={6}>
-            <Switch size="small" aria-label="Làm nhiều lần" checked={craft.repeat} onChange={(v) => onChange((c) => void (c.repeat = v))} />
-            <Typography.Text type="secondary">Làm nhiều lần (Đổi 1, 5, hết)</Typography.Text>
+            <Switch
+              size="small"
+              aria-label="Trả Xu khóa hoặc Xu"
+              checked={craft.xu_khoa}
+              disabled={craft.xu === 0}
+              onChange={(v) => onChange((c) => void (c.xu_khoa = v))}
+            />
+            <Typography.Text type="secondary">Phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)</Typography.Text>
           </Space>
         </Space>
+        <LockFrom craft={craft} onChange={onChange} />
       </div>
       <div>
         <Typography.Text strong>Thất bại thì mất</Typography.Text>

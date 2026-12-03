@@ -1,4 +1,4 @@
-//! Chế tạo ở Pháp sư: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm lấy Bình Huyết Linh. Luật: docs/rules/craft.md
+//! Chế tạo ở Pháp sư: trang bị Bậc I–III (6 loại), cánh, Băng Kiếm. Luật: docs/rules/craft.md
 
 mod config;
 
@@ -6,7 +6,7 @@ pub use config::*;
 
 use crate::data::Catalog;
 use crate::items::{self, Grant};
-use crate::model::Player;
+use crate::model::{BagItem, Player};
 use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
@@ -14,15 +14,14 @@ use crate::wallet::{self, amount_text, Currency};
 pub const NO_RECIPE: &str = "Không có công thức này";
 /// Game gốc, `s2c/0` khi thiếu nguyên liệu hay Xu ở cửa sổ Chế tạo trang bị [Đo O1, phần sau dấu … chưa đọc được].
 pub const LACK_GEAR: &str = "Cần chọn đủ 2 loại nguyên liệu và Xu";
-/// Đổi tối đa một lần gói (Đổi hết).
-pub const REPEAT_MAX: u16 = 999;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Crafted {
     pub id: u16,
+    /// Luôn 1 (gói CraftResult giữ chỗ cho số lần).
     pub times: u16,
     pub successes: u16,
-    /// Mã các món nhận được, mỗi mã một lần (Đổi hết 999 lần vẫn một mục), theo thứ tự nhận.
+    /// Mã các món nhận được, mỗi mã một lần, theo thứ tự nhận.
     pub items: Vec<u32>,
 }
 
@@ -41,49 +40,54 @@ pub fn list<'a>(cat: &'a Catalog, p: &Player) -> Result<&'a [CraftDef], String> 
     Ok(&cat.crafts)
 }
 
-fn list_text(cat: &Catalog, items: &[(u32, u16)], times: u32) -> String {
+fn list_text(cat: &Catalog, items: &[(u32, u16)]) -> String {
     items
         .iter()
-        .map(|&(id, q)| {
-            format!(
-                "{} {}",
-                amount_text(q as u64 * times as u64),
-                cat.item_name(id)
-            )
-        })
+        .map(|&(id, q)| format!("{} {}", amount_text(q as u64), cat.item_name(id)))
         .collect::<Vec<_>>()
         .join(", ")
 }
 
-/// Số lần làm được với nguyên liệu và Xu đang có.
-pub fn affordable(p: &Player, c: &CraftDef) -> u32 {
-    let by_items = c
-        .inputs
-        .iter()
-        .map(|&(id, q)| items::count(&p.bag, id) / q as u32)
-        .min()
-        .unwrap_or(0);
-    let by_xu = match c.xu {
-        0 => u32::MAX,
-        fee => (wallet::balance(&p.character, Currency::Xu) / fee).min(u32::MAX as u64) as u32,
-    };
-    by_items.min(by_xu)
+/// Loại tiền trả phí: Xu khóa khi công thức cho (`xu_khoa`) và đủ, không thì Xu (Xu khóa trước là project đặt, như
+/// "khoá dùng trước" của cánh, Băng Kiếm); `None` khi không đủ. Công thức không phí: Xu (không trừ gì).
+pub fn fee_currency(p: &Player, c: &CraftDef) -> Option<Currency> {
+    let ch = &p.character;
+    if c.xu_khoa && c.xu > 0 && wallet::balance(ch, Currency::XuKhoa) >= c.xu {
+        return Some(Currency::XuKhoa);
+    }
+    (wallet::balance(ch, Currency::Xu) >= c.xu).then_some(Currency::Xu)
 }
 
-fn lacking(cat: &Catalog, c: &CraftDef) -> String {
-    if c.repeat {
-        let (id, q) = c.inputs[0];
-        return format!(
-            "Cần {q} {} để đổi {} {}",
-            cat.item_name(id),
-            c.output.qty,
-            cat.item_name(c.output.item)
-        );
+/// Đủ nguyên liệu (cộng mọi chồng trong túi) và phí cho một lần.
+pub fn can_make(p: &Player, c: &CraftDef) -> bool {
+    c.inputs
+        .iter()
+        .all(|&(id, q)| items::count(&p.bag, id) >= q as u32)
+        && fee_currency(p, c).is_some()
+}
+
+fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> String {
+    let general = || format!("Cần {} để chế tạo {}", list_text(cat, &c.inputs), c.name);
+    match c.group {
+        GROUP_GEAR => LACK_GEAR.into(),
+        GROUP_ICE_SWORD => {
+            // [Đo CR1] "Cần 20 Băng Tâm (đang có 2)"; thiếu Kim, Huyết thì câu chung (project đặt).
+            let (id, q) = c.inputs[0];
+            let have = items::count(&p.bag, id);
+            if have < q as u32 {
+                return format!("Cần {q} {} (đang có {have})", cat.item_name(id));
+            }
+            general()
+        }
+        _ => general(),
     }
-    if c.inputs.len() == 2 && c.xu > 0 {
-        return LACK_GEAR.into();
-    }
-    format!("Cần {} để chế tạo {}", list_text(cat, &c.inputs, 1), c.name)
+}
+
+fn locked_count(bag: &[BagItem], ids: &[u32]) -> u32 {
+    bag.iter()
+        .filter(|b| b.locked && ids.contains(&b.item_id))
+        .map(|b| b.qty as u32)
+        .sum()
 }
 
 /// Trang bị ngẫu nhiên của ô và cấp món ra, đúng giới tính nhân vật [Đoán].
@@ -106,8 +110,9 @@ fn pick_gear(cat: &Catalog, p: &Player, c: &CraftDef, rng: &mut Rng) -> Option<u
     (!pool.is_empty()).then(|| pool[rng.below(pool.len())])
 }
 
-/// `times` 0 là làm hết số lần đủ nguyên liệu (chỉ công thức `repeat`). Mỗi lần: trả phí, bốc tỉ lệ; thành công thì
-/// mất `inputs` và nhận món, thất bại thì mất `fail_lose` (hay `inputs`). Thiếu chỗ cho món ra thì không làm gì.
+/// Chế một lần (`times` phải là 1): trả phí, bốc tỉ lệ; thành công thì mất `inputs` và nhận món, thất bại thì mất
+/// `fail_lose` (hay `inputs`). Nguyên liệu lấy bản khoá trước (`items::remove`). Món ra khoá khi `locked`, khi trả phí
+/// bằng Xu khóa, hay khi lấy phải bản khoá của `lock_from`. Thiếu chỗ cho món ra thì không làm gì.
 pub fn craft(
     cat: &Catalog,
     p: &mut Player,
@@ -124,50 +129,43 @@ pub fn craft(
             c.level, c.name
         ));
     }
-    if !c.repeat && times != 1 {
+    if times != 1 {
         return Err(NO_RECIPE.into());
     }
-    let can = affordable(p, c).min(REPEAT_MAX as u32) as u16;
-    let times = if times == 0 {
-        can
-    } else {
-        times.min(REPEAT_MAX)
+    let fee = match fee_currency(p, c) {
+        Some(fee) if can_make(p, c) => fee,
+        _ => return Err(lacking(cat, p, c)),
     };
-    if times == 0 || can < times {
-        return Err(lacking(cat, c));
-    }
     let mut rng = Rng::new(seed);
+    let ok = rng.below(100) < c.rate as usize;
+    let take = if ok || c.fail_lose.is_empty() {
+        &c.inputs
+    } else {
+        &c.fail_lose
+    };
+    let locked_before = locked_count(&p.bag, &c.lock_from);
+    for &(item, q) in take {
+        if !items::remove(&mut p.bag, item, q as u32) {
+            return Err(lacking(cat, p, c));
+        }
+    }
+    let used_locked = locked_count(&p.bag, &c.lock_from) < locked_before;
+    if c.xu > 0 {
+        wallet::pay(&mut p.character, fee, c.xu)?;
+    }
+    let locked = c.locked || used_locked || (c.xu > 0 && fee == Currency::XuKhoa);
     let mut made = Crafted {
         id,
-        times,
+        times: 1,
         successes: 0,
         items: Vec::new(),
     };
-    let mut grants = Vec::new();
-    for _ in 0..times {
-        let ok = rng.below(100) < c.rate as usize;
-        let take = if ok || c.fail_lose.is_empty() {
-            &c.inputs
-        } else {
-            &c.fail_lose
-        };
-        for &(item, q) in take {
-            if !items::remove(&mut p.bag, item, q as u32) {
-                return Err(lacking(cat, c));
-            }
-        }
-        if c.xu > 0 {
-            wallet::pay(&mut p.character, Currency::Xu, c.xu).map_err(|_| lacking(cat, c))?;
-        }
-        if !ok {
-            continue;
-        }
-        made.successes += 1;
+    if ok {
         let g = match c.output.slot {
             Some(_) => {
                 let item = pick_gear(cat, p, c, &mut rng).ok_or(NO_RECIPE)?;
                 Grant {
-                    locked: c.locked,
+                    locked,
                     element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
                     quality: c.quality,
                     roll: if crate::gear::rollable(cat, item) {
@@ -179,45 +177,25 @@ pub fn craft(
                 }
             }
             None => Grant {
-                locked: c.locked,
+                locked,
                 ..Grant::new(c.output.item, c.output.qty)
             },
         };
-        if !made.items.contains(&g.item_id) {
-            made.items.push(g.item_id);
+        if !items::give(cat, p, std::slice::from_ref(&g)) {
+            return Err(crate::ground::BAG_FULL.into());
         }
-        grants.push(g);
-    }
-    if !items::give(cat, p, &grants) {
-        return Err(crate::ground::BAG_FULL.into());
-    }
-    if c.repeat && made.successes > 0 {
-        out.notices.push(format!(
-            "Đã đổi {} lấy {} {}",
-            list_text(cat, &c.inputs, made.successes as u32),
-            made.successes as u32 * c.output.qty as u32,
-            cat.item_name(c.output.item)
-        ));
+        let name = cat.item_name(g.item_id);
+        out.notices.push(match g.qty {
+            1 => format!("Bạn vừa nhận được {name}"),
+            q => format!("Bạn vừa nhận được {q} {name}"),
+        });
+        made.successes = 1;
+        made.items.push(g.item_id);
     } else {
-        for g in &grants {
-            let name = cat.item_name(g.item_id);
-            out.notices.push(match g.qty {
-                1 => format!("Bạn vừa nhận được {name}"),
-                q => format!("Bạn vừa nhận được {q} {name}"),
-            });
-        }
-    }
-    let failed = (times - made.successes) as u32;
-    if failed > 0 {
-        let lost = if c.fail_lose.is_empty() {
-            &c.inputs
-        } else {
-            &c.fail_lose
-        };
         out.notices.push(format!(
             "Chế tạo {} thất bại, mất {}",
             c.name,
-            list_text(cat, lost, failed)
+            list_text(cat, take)
         ));
     }
     out.bag_changed = true;

@@ -20,10 +20,15 @@ namespace Games.Dev
         static void Register() => CraftSource.Offline = (state, who) => new MockCraft(state, who);
 
         const string LackGear = "Cần chọn đủ 2 loại nguyên liệu và Xu", BagFull = "Rương đồ không đủ ô trống", NoRecipe = "Không có công thức này";
-        const int RepeatMax = 999;
 
-        /// <summary>Ô trang bị của server (Weapon 0, Armor 1, Hat 2, Ring 4) → loại món của client (Nón 0, Áo 1, Vũ khí 2, Nhẫn 3).</summary>
-        static readonly Dictionary<int, int> SlotType = new Dictionary<int, int> { [0] = 2, [1] = 1, [2] = 0, [4] = 3 };
+        /// <summary>
+        /// Ô trang bị của server (Weapon 0, Armor 1, Hat 2, Shoes 3, Ring 4, Necklace 5) → loại món của client (Nón 0, Áo 1, Vũ khí 2,
+        /// Nhẫn 3, Giày 8, Dây chuyền 9).
+        /// </summary>
+        static readonly Dictionary<int, int> SlotType = new Dictionary<int, int> { [0] = 2, [1] = 1, [2] = 0, [3] = 8, [4] = 3, [5] = 9 };
+
+        /// <summary>Kim Thạch, Huyết Thạch: dùng bản khoá thì cánh, Băng Kiếm ra khoá (world.toml <c>lock_from</c>, đo CR1).</summary>
+        static readonly int[] LockFrom = { 9, 10 };
 
         /// <summary>Trang bị <c>fixed = true</c> của world.toml ở ô, cấp chế được (Luyện Ngục Tầng …): server không bốc các món này.</summary>
         static readonly HashSet<int> Fixed = new HashSet<int> { 375, 402, 405, 408 };
@@ -31,27 +36,36 @@ namespace Games.Dev
         /// <summary>Hệ của trang bị chế ra (server <c>ground::ELEMENTS</c>).</summary>
         static readonly int[] Elements = { 1, 2, 4 };
 
-        /// <summary>(mã, nhóm, tên, nguyên liệu, Xu, cấp, tỉ lệ, món ra, ô, cấp món ra, mất khi thất bại, khoá, nhiều lần) như world.toml.</summary>
-        static readonly (int id, int group, string name, (int item, int qty)[] inputs, ulong xu, int level, int rate, int item, int slot, int outLevel,
-            (int item, int qty)[] failLose, bool locked, bool repeat)[] Table =
+        /// <summary>(mã, nhóm, tên, nguyên liệu, Xu, Xu khóa hoặc Xu, cấp, tỉ lệ, món ra, ô, cấp món ra, mất khi thất bại, khoá theo Kim/Huyết) như world.toml.</summary>
+        static readonly (int id, int group, string name, (int item, int qty)[] inputs, ulong xu, bool xuKhoa, int level, int rate, int item, int slot,
+            int outLevel, (int item, int qty)[] failLose, bool lockFrom)[] Table = BuildTable();
+
+        static (int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)[] BuildTable()
         {
-            (1, 0, "Nón Bậc I", new[] { (592, 24), (610, 24) }, 2400, 21, 100, 0, 2, 21, null, false, false),
-            (2, 0, "Nón Bậc II", new[] { (593, 24), (611, 24) }, 26500, 51, 100, 0, 2, 51, null, false, false),
-            (3, 0, "Nón Bậc III", new[] { (594, 24), (612, 24) }, 90000, 101, 100, 0, 2, 101, null, false, false),
-            (4, 0, "Áo Bậc I", new[] { (592, 24), (604, 24) }, 2400, 21, 100, 0, 1, 21, null, false, false),
-            (5, 0, "Áo Bậc II", new[] { (593, 24), (605, 24) }, 26500, 51, 100, 0, 1, 51, null, false, false),
-            (6, 0, "Áo Bậc III", new[] { (594, 24), (606, 24) }, 90000, 101, 100, 0, 1, 101, null, false, false),
-            (7, 0, "Vũ khí Bậc I", new[] { (598, 24), (604, 24) }, 2400, 21, 100, 0, 0, 21, null, false, false),
-            (8, 0, "Vũ khí Bậc II", new[] { (599, 24), (605, 24) }, 26500, 51, 100, 0, 0, 51, null, false, false),
-            (9, 0, "Vũ khí Bậc III", new[] { (600, 24), (606, 24) }, 90000, 101, 100, 0, 0, 101, null, false, false),
-            (10, 0, "Nhẫn Bậc I", new[] { (598, 24), (610, 24) }, 2400, 21, 100, 0, 4, 21, null, false, false),
-            (11, 0, "Nhẫn Bậc II", new[] { (599, 24), (611, 24) }, 26500, 51, 100, 0, 4, 51, null, false, false),
-            (12, 0, "Nhẫn Bậc III", new[] { (600, 24), (612, 24) }, 90000, 101, 100, 0, 4, 101, null, false, false),
-            (13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, 0, 50, 393, CraftRecipe.NoSlot, 0, new[] { (13, 1), (9, 50), (10, 50) }, false, false),
-            (14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, 0, 50, 396, CraftRecipe.NoSlot, 0, new[] { (14, 1), (9, 50), (10, 50) }, false, false),
-            (15, 2, "Băng Kiếm", new[] { (21, 20), (9, 30), (10, 30) }, 0, 0, 100, 292, CraftRecipe.NoSlot, 0, null, false, false),
-            (16, 3, "Đổi Bình Huyết Linh (Rỗng)", new[] { (21, 8) }, 0, 0, 100, 16, CraftRecipe.NoSlot, 0, null, true, true),
-        };
+            // (loại, mã đầu, ô server, nguyên liệu Bậc 1 thứ nhất, thứ hai, phí ba bậc) — đo CR1.
+            var types = new (string name, int first, int slot, int a, int b, ulong[] fees)[]
+            {
+                ("Nón", 1, 2, 592, 610, new ulong[] { 1710, 18900, 64300 }),
+                ("Áo", 4, 1, 592, 604, new ulong[] { 1890, 20800, 70700 }),
+                ("Vũ khí", 7, 0, 598, 604, new ulong[] { 2400, 26500, 90000 }),
+                ("Nhẫn", 10, 4, 598, 610, new ulong[] { 2140, 23700, 80400 }),
+                ("Giày", 17, 3, 592, 604, new ulong[] { 1890, 20800, 70700 }),
+                ("Dây chuyền", 20, 5, 598, 610, new ulong[] { 2140, 23700, 80400 }),
+            };
+            int[] levels = { 21, 51, 101 };
+            string[] roman = { "I", "II", "III" };
+            var list = new List<(int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)>();
+            foreach (var t in types)
+                for (int k = 0; k < 3; k++)
+                    list.Add((t.first + k, 0, $"{t.name} Bậc {roman[k]}", new[] { (t.a + k, 24), (t.b + k, 24) }, t.fees[k], k == 0, levels[k], 100, 0,
+                        t.slot, levels[k], null, false));
+            list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 393, CraftRecipe.NoSlot, 0,
+                new[] { (13, 1), (9, 50), (10, 50) }, true));
+            list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 396, CraftRecipe.NoSlot, 0,
+                new[] { (14, 1), (9, 50), (10, 50) }, true));
+            list.Add((15, 2, "Băng Kiếm", new[] { (21, 20), (9, 30), (10, 30) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
+            return list.ToArray();
+        }
 
         readonly HudState _s;
         readonly Func<CharacterRecord> _who;
@@ -66,8 +80,8 @@ namespace Games.Dev
             {
                 var r = new CraftRecipe
                 {
-                    Id = t.id, Group = t.group, Name = t.name, Xu = t.xu, Level = t.level, Rate = t.rate, Item = (uint)t.item, Slot = t.slot,
-                    OutLevel = t.outLevel, Repeat = t.repeat,
+                    Id = t.id, Group = t.group, Name = t.name, Xu = t.xu, XuKhoa = t.xuKhoa, Level = t.level, Rate = t.rate, Item = (uint)t.item,
+                    Slot = t.slot, OutLevel = t.outLevel,
                 };
                 foreach ((int item, int qty) in t.inputs) r.Inputs.Add(new CraftInput((uint)item, Name(item), qty));
                 _recipes.Add(r);
@@ -98,17 +112,22 @@ namespace Games.Dev
             return n;
         }
 
-        void Remove(int id, long qty)
+        /// <summary>Bỏ <paramref name="qty"/> món mã này, chồng khoá trước (server <c>items::remove</c>); true khi có lấy bản khoá.</summary>
+        bool Remove(int id, long qty)
         {
-            for (int i = 0; i < _s.BagItems.Count && qty > 0; i++)
-            {
-                ItemStack it = _s.BagItems[i];
-                if (it == null || it.ItemId != id) continue;
-                long take = Math.Min(qty, it.Quantity);
-                it.Quantity -= (int)take;
-                qty -= take;
-                if (it.Quantity <= 0) _s.BagItems[i] = null;
-            }
+            bool usedLocked = false;
+            foreach (bool locked in new[] { true, false })
+                for (int i = 0; i < _s.BagItems.Count && qty > 0; i++)
+                {
+                    ItemStack it = _s.BagItems[i];
+                    if (it == null || it.ItemId != id || it.Locked != locked) continue;
+                    long take = Math.Min(qty, it.Quantity);
+                    it.Quantity -= (int)take;
+                    qty -= take;
+                    usedLocked |= locked && take > 0;
+                    if (it.Quantity <= 0) _s.BagItems[i] = null;
+                }
+            return usedLocked;
         }
 
         int FreeSlots()
@@ -139,18 +158,25 @@ namespace Games.Dev
             return -1;
         }
 
-        long Affordable(CraftRecipe c)
+        /// <summary>Loại tiền trả phí như server <c>fee_currency</c>: Xu khóa khi được và đủ, không thì Xu; null khi không đủ.</summary>
+        bool? PayLocked(CraftRecipe c)
         {
-            long n = long.MaxValue;
-            foreach (CraftInput i in c.Inputs) n = Math.Min(n, Count((int)i.Item) / Math.Max(1, i.Quantity));
-            if (c.Xu > 0) n = Math.Min(n, Math.Max(0, _s.Xu) / (long)c.Xu);
-            return n == long.MaxValue ? 0 : n;
+            if (c.XuKhoa && c.Xu > 0 && (ulong)Math.Max(0, _s.XuLock) >= c.Xu) return true;
+            return (ulong)Math.Max(0, _s.Xu) >= c.Xu ? false : (bool?)null;
+        }
+
+        bool CanMake(CraftRecipe c)
+        {
+            foreach (CraftInput i in c.Inputs)
+                if (Count((int)i.Item) < i.Quantity) return false;
+            return PayLocked(c) != null;
         }
 
         string Lacking(CraftRecipe c)
         {
-            if (c.Repeat) return $"Cần {c.Inputs[0].Quantity} {c.Inputs[0].Name} để đổi {c.Quantity} {Name((int)c.Item)}";
-            if (c.Inputs.Count == 2 && c.Xu > 0) return LackGear;
+            if (c.Group == CraftRecipe.Gear) return LackGear;
+            if (c.Group == CraftRecipe.IceSword && Count((int)c.Inputs[0].Item) < c.Inputs[0].Quantity)
+                return CraftSpec.IceLack(c.Inputs[0].Quantity, c.Inputs[0].Name, Count((int)c.Inputs[0].Item));
             return $"Cần {List(c.Inputs, 1)} để chế tạo {c.Name}";
         }
 
@@ -194,49 +220,45 @@ namespace Games.Dev
             if (c == null) return NoRecipe;
             int level = _who()?.level ?? 1;
             if (level < c.Level) return $"Cần đạt cấp {c.Level} mới chế tạo được {c.Name}";
-            if (!c.Repeat && times != 1) return NoRecipe;
-            long can = Math.Min(Affordable(c), RepeatMax);
-            long n = times == 0 ? can : Math.Min(times, RepeatMax);
-            if (n == 0 || can < n) return Lacking(c);
+            if (times != 1) return NoRecipe;
+            if (!CanMake(c)) return Lacking(c);
             // Thiếu chỗ: server lấy nguyên liệu trước rồi mới thêm món, thiếu thì không đổi gì; ở đây kiểm trước (đồ cũ cộng chồng được).
-            if (c.Item == 0 && FreeSlots() < n) return BagFull;
-            var row = (id: c.Id, times: (int)n, successes: 0, items: new List<uint>());
-            var got = new List<ItemStack>();
+            if (c.Item == 0 && FreeSlots() < 1) return BagFull;
             var table = Array.Find(Table, t => t.id == c.Id);
-            for (long k = 0; k < n; k++)
-            {
-                bool ok = _rng.Next(100) < c.Rate;
-                if (ok || table.failLose == null) foreach (CraftInput i in c.Inputs) Remove((int)i.Item, i.Quantity);
-                else foreach ((int item, int qty) in table.failLose) Remove(item, qty);
-                if (c.Xu > 0) _s.Xu -= (long)c.Xu;
-                if (!ok) continue;
-                row.successes++;
-                ItemStack it;
-                if (c.Item != 0) it = new ItemStack { ItemId = (int)c.Item, Quantity = c.Quantity, Locked = table.locked };
-                else
-                {
-                    ItemDef d = PickGear(c);
-                    if (d == null) return NoRecipe;
-                    it = new ItemStack
-                    {
-                        ItemId = d.id, Quantity = 1, Locked = table.locked, Element = Elements[_rng.Next(Elements.Length)], Quality = 2,
-                        Durability = d.durability > 0 ? d.durability : -1,
-                    };
-                }
-                if (!row.items.Contains((uint)it.ItemId)) row.items.Add((uint)it.ItemId);
-                got.Add(it);
-            }
-            foreach (ItemStack it in got)
-                if (Give(it) < 0) return BagFull;
-            if (c.Repeat && row.successes > 0)
-                said.Add($"Đã đổi {List(c.Inputs, row.successes)} lấy {row.successes * c.Quantity} {Name((int)c.Item)}");
+            bool payLocked = PayLocked(c) == true;
+            bool ok = _rng.Next(100) < c.Rate;
+            bool usedLocked = false;
+            if (ok || table.failLose == null)
+                foreach (CraftInput i in c.Inputs) usedLocked |= Remove((int)i.Item, i.Quantity) && Array.IndexOf(LockFrom, (int)i.Item) >= 0;
             else
-                foreach (ItemStack it in got)
-                    said.Add(it.Quantity == 1 ? $"Bạn vừa nhận được {Name(it.ItemId)}" : $"Bạn vừa nhận được {it.Quantity} {Name(it.ItemId)}");
-            long failed = n - row.successes;
-            if (failed > 0)
-                said.Add($"Chế tạo {c.Name} thất bại, mất {(table.failLose == null ? List(c.Inputs, failed) : ListPairs(table.failLose, failed))}");
-            done = new CraftResultRow { Id = row.id, Times = row.times, Successes = row.successes, Items = row.items };
+                foreach ((int item, int qty) in table.failLose) usedLocked |= Remove(item, qty) && Array.IndexOf(LockFrom, item) >= 0;
+            if (c.Xu > 0)
+            {
+                if (payLocked) _s.XuLock -= (long)c.Xu;
+                else _s.Xu -= (long)c.Xu;
+            }
+            bool locked = (payLocked && c.Xu > 0) || (table.lockFrom && usedLocked);
+            done = new CraftResultRow { Id = c.Id, Times = 1, Successes = ok ? 1 : 0 };
+            if (!ok)
+            {
+                said.Add($"Chế tạo {c.Name} thất bại, mất {(table.failLose == null ? List(c.Inputs, 1) : ListPairs(table.failLose, 1))}");
+                return null;
+            }
+            ItemStack it;
+            if (c.Item != 0) it = new ItemStack { ItemId = (int)c.Item, Quantity = c.Quantity, Locked = locked };
+            else
+            {
+                ItemDef d = PickGear(c);
+                if (d == null) return NoRecipe;
+                it = new ItemStack
+                {
+                    ItemId = d.id, Quantity = 1, Locked = locked, Element = Elements[_rng.Next(Elements.Length)], Quality = 2,
+                    Durability = d.durability > 0 ? d.durability : -1,
+                };
+            }
+            if (Give(it) < 0) return BagFull;
+            done.Items.Add((uint)it.ItemId);
+            said.Add(it.Quantity == 1 ? $"Bạn vừa nhận được {Name(it.ItemId)}" : $"Bạn vừa nhận được {it.Quantity} {Name(it.ItemId)}");
             return null;
         }
 

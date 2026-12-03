@@ -925,7 +925,7 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
     ]
 }
 
-/// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên, một món cố định đổi nhiều lần),
+/// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên trả Xu khóa hoặc Xu, một món cố định),
 /// chế, kết quả.
 fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     use super::craft::client as craft_client;
@@ -937,7 +937,8 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         group: 0,
         name: "Nhẫn Bậc I".into(),
         inputs: vec![(1, 24), (3, 24)],
-        xu: 2400,
+        xu: 2140,
+        xu_khoa: true,
         level: 21,
         rate: 100,
         output: CraftOutput {
@@ -949,14 +950,15 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         fail_lose: Vec::new(),
         quality: 2,
         locked: false,
-        repeat: false,
+        lock_from: Vec::new(),
     };
-    let swap = CraftDef {
-        id: 16,
-        group: 3,
-        name: "Đổi Bình Huyết Linh (Rỗng)".into(),
-        inputs: vec![(2, 8)],
+    let wing = CraftDef {
+        id: 13,
+        group: 1,
+        name: "Cánh Tiên".into(),
+        inputs: vec![(2, 1), (1, 100)],
         xu: 0,
+        xu_khoa: false,
         level: 0,
         rate: 50,
         output: CraftOutput {
@@ -965,29 +967,29 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
             level: 0,
             qty: 1,
         },
-        fail_lose: vec![(2, 4)],
+        fail_lose: vec![(2, 1), (1, 50)],
         quality: 0,
-        locked: true,
-        repeat: true,
+        locked: false,
+        lock_from: vec![1],
     };
     vec![
         ("c2s", "CraftList", c2s::CRAFT_LIST, Vec::new()),
-        ("c2s", "Craft", c2s::CRAFT, craft_client::craft(16, 0)),
+        ("c2s", "Craft", c2s::CRAFT, craft_client::craft(10, 1)),
         (
             "s2c",
             "CraftList",
             s2c::CRAFT_LIST,
-            craft_list_body(cat, &[gear, swap]),
+            craft_list_body(cat, &[gear, wing]),
         ),
         (
             "s2c",
             "CraftResult",
             s2c::CRAFT_RESULT,
             craft_result_body(&Crafted {
-                id: 16,
-                times: 5,
-                successes: 3,
-                items: vec![4, 60001],
+                id: 13,
+                times: 1,
+                successes: 1,
+                items: vec![4],
             }),
         ),
     ]

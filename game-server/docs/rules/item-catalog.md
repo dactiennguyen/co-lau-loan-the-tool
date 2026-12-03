@@ -412,7 +412,7 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 18 | Hỏa Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Hỏa [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
 | 19 | Lôi Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Lôi [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
 | 20 | Thủy Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Thủy [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
-| 21 | Băng Tâm | 999 | Nguyên liệu Băng Kiếm: Pháp sư → Chế tạo → Chế Băng Kiếm cần 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch (100%, mặc vào thì khoá giao dịch). Hoặc Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng) (Đổi 1, 5 bình hay hết; không tốn Xu). [Đo] | Lái Buôn → Dược phẩm 500 Xu (ô cửa hàng 487). | Pháp sư: chế tạo (Băng Kiếm, đổi bình) | ✅ Đã đo  | có dữ liệu, chưa dùng được |
+| 21 | Băng Tâm | 999 | Nguyên liệu Băng Kiếm: Pháp sư → Chế tạo → Chế Băng Kiếm cần 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch (100%; CR1 03/12: Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch). Trước CR1 còn Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng (8 Băng Tâm = 1 Bình Huyết Linh (Rỗng)); CR1: dòng này không còn ở menu Chế tạo, server đã bỏ. [Đo] | Lái Buôn → Dược phẩm 500 Xu (ô cửa hàng 487). | Pháp sư: chế tạo Băng Kiếm | ✅ Đã đo  | có dữ liệu, chưa dùng được |
 | 22 | Hộp Quà Noel | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
 | 23 | Tất Noel Đỏ | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
 | 24 | Tất Noel Xanh | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
@@ -635,12 +635,13 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 ### 292: Băng Kiếm
 
 - **Dữ liệu bảng**: vũ khí hệ Lôi (elementBits 2), cấp mặc 51, độ bền 60, graphic 83200, gender 2 [Mô tả game] (data/items.json 292)
-- **Công thức**: 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100%, mỗi loại đủ trong một ô, mặc vào thì khoá giao dịch (cửa sổ abcd1007); thiếu: 'Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch' [Đo] (16-upgrade.md dòng 107, 120)
+- **Công thức**: 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100% (cửa sổ abcd1007, 5 ô). CR1 (03/12): 'Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch'; thiếu Băng Tâm: 'Cần 20 Băng Tâm (đang có 2)'. Trước CR1 (J3): 'mỗi loại đủ trong một ô, mặc vào thì khoá giao dịch', thiếu 'Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch' [Đo] (16-upgrade.md#chế-tạo-sau-cập-nhật-cr1)
 - **Chỉ số**: chưa tìm thấy (chưa chế, không bản ghi) [Đo] (item-stats-observed.json không có 292)
 
-### Đổi Băng Tâm: Pháp sư → 3 Chế tạo → 3 Đổi Băng Tâm lấy bình rỗng
+### Đổi Băng Tâm: Pháp sư → 3 Chế tạo → 3 Đổi Băng Tâm lấy bình rỗng (đã bỏ từ CR1)
 
-- **Tỉ giá**: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng), bình ra đã khoá; Đổi 1 / 5 / hết; không tốn Xu [Đo] (16-upgrade.md (J3, O1))
+- **Tỉ giá (trước CR1)**: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng), bình ra đã khoá; Đổi 1 / 5 / hết; không tốn Xu [Đo] (16-upgrade.md (J3, O1))
+- **CR1 (03/12)**: dòng này không còn ở menu Chế tạo của game gốc; chưa biết chuyển đi đâu hay bỏ hẳn. Server đã bỏ công thức 16 ([craft.md](craft.md#menu))
 
 ### 9, 10, 21 (nguồn thêm): Kim Thạch, Huyết Thạch, Băng Tâm
 

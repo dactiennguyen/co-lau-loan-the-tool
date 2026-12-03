@@ -13,7 +13,7 @@ import type { CraftDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { CraftDetail, slotLabel } from './CraftDetail'
 
-const GROUPS = ['Trang bị', 'Cánh', 'Băng Kiếm', 'Đổi Băng Tâm']
+const GROUPS = ['Trang bị', 'Cánh', 'Băng Kiếm']
 const GROUP_OPTIONS = GROUPS.map((label, value) => ({ value, label }))
 
 /** Chế tạo ở Pháp sư (khoá `crafts`): mỗi dòng một công thức; mở dòng để sửa nguyên liệu, món ra, món mất khi thất bại. */
@@ -88,11 +88,12 @@ export function CraftsPage() {
             → {c.output.slot != null ? `${slotLabel(c.output.slot)} cấp ${c.output.level} ngẫu nhiên` : itemName(c.output.item)}
             {c.output.qty > 1 ? ` ×${c.output.qty}` : ''}
           </Typography.Text>
-          {(c.locked || c.repeat || (c.output.slot != null && c.quality > 0)) && (
+          {(c.locked || c.xu_khoa || c.lock_from.length > 0 || (c.output.slot != null && c.quality > 0)) && (
             <div>
               {c.output.slot != null && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
               {c.locked && <Tag>khoá</Tag>}
-              {c.repeat && <Tag>làm nhiều</Tag>}
+              {c.xu_khoa && <Tag>Xu khóa hoặc Xu</Tag>}
+              {c.lock_from.length > 0 && <Tag>khoá theo nguyên liệu</Tag>}
             </div>
           )}
         </div>
@@ -104,7 +105,7 @@ export function CraftsPage() {
       render: (_, c, i) => <IntInput size="small" aria-label="Cấp nhân vật cần" max={65535} width={64} value={c.level} onChange={(v) => set(i, (x) => void (x.level = v))} />,
     },
     {
-      title: 'Phí Xu',
+      title: 'Phí',
       key: 'xu',
       render: (_, c, i) => <IntInput size="small" aria-label="Phí Xu" max={XU_MAX} width={86} value={c.xu} onChange={(v) => set(i, (x) => void (x.xu = v))} />,
     },
@@ -180,13 +181,14 @@ export function CraftsPage() {
                 name: 'Công thức mới',
                 inputs: [[1, 1]],
                 xu: 0,
+                xu_khoa: false,
                 level: 0,
                 rate: 100,
                 output: { item: 1, slot: null, level: 0, qty: 1 },
                 fail_lose: [],
                 quality: 0,
                 locked: false,
-                repeat: false,
+                lock_from: [],
               }),
             )
             setExpanded((e) => [...e, String(rows.length)])
