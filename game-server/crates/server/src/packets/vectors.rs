@@ -1183,6 +1183,12 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         ),
         (
             "c2s",
+            "MarketSearch",
+            c2s::MARKET_SEARCH,
+            market_client::market_search_of(0, 2, 1, "kiếm gỗ"),
+        ),
+        (
+            "c2s",
             "MarketSell",
             c2s::MARKET_SELL,
             market_client::market_sell(4, 3, 240_000),

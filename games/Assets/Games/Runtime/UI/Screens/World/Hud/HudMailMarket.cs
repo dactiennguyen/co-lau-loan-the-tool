@@ -136,8 +136,35 @@ namespace Games.UI.Screens
         public string Page(HudState s, int category, int page)
         {
             s.MarketCategoryIndex = category;
+            Search(s);
             s.MarketPage = Math.Max(1, Math.Min(page, Math.Max(1, s.MarketPages)));
             return null;
+        }
+
+        /// <summary>Lọc theo tên, xếp theo giá mỗi cái trên danh sách giả, cùng luật với server (game-server/docs/rules/market.md#tìm-và-xếp):
+        /// giữ bản đầy đủ ở <see cref="HudState.MarketOfflineAll"/> để bỏ lọc thì món cũ hiện lại. Món giả không có mã tin, nên "Mới nhất"
+        /// giữ thứ tự của danh sách giả, giá bằng nhau cũng vậy (sắp xếp ổn định).</summary>
+        public static void Search(HudState s)
+        {
+            if (s.MarketOfflineAll == null)
+            {
+                if (s.MarketQuery.Trim().Length == 0 && s.MarketSort == 0) return;
+                s.MarketOfflineAll = new List<HudState.MarketItem>(s.MarketItems);
+                s.MarketOfflinePages = s.MarketPages;
+            }
+            var rows = s.MarketOfflineAll.FindAll(it => MailMarketText.NameMatches(it.Name, s.MarketQuery));
+            if (s.MarketSort != 0)
+            {
+                var keyed = new List<(long unit, int at, HudState.MarketItem it)>();
+                for (int i = 0; i < rows.Count; i++) keyed.Add((MailMarketText.UnitPrice(rows[i].Price, rows[i].Quantity), i, rows[i]));
+                int dir = s.MarketSort == 2 ? -1 : 1;
+                keyed.Sort((a, b) => a.unit != b.unit ? dir * a.unit.CompareTo(b.unit) : a.at.CompareTo(b.at));
+                rows = keyed.ConvertAll(k => k.it);
+            }
+            s.MarketItems.Clear();
+            s.MarketItems.AddRange(rows);
+            // Như Page::bounds của server: có lọc thì số trang theo số món khớp (20 món một trang).
+            s.MarketPages = s.MarketQuery.Trim().Length == 0 ? s.MarketOfflinePages : Math.Max(1, (rows.Count + Games.Core.Net.MarketMessages.PageSize - 1) / Games.Core.Net.MarketMessages.PageSize);
         }
 
         public string SellingPage(HudState s, int page)
@@ -157,6 +184,7 @@ namespace Games.UI.Screens
             s.Xu -= it.Price;
             Put(s, free, Stack(it));
             s.MarketItems.Remove(it);
+            s.MarketOfflineAll?.Remove(it);
             return Games.Core.Net.RemoteMarket.BoughtText;
         }
 

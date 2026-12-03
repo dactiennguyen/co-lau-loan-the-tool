@@ -25,6 +25,7 @@ namespace Games.EditorTools
     /// Chế độ và URI ghi vào <c>Assets/Games/Resources/NetConfig.json</c> (chỉ trên máy build, không lên git).
     /// Thêm <c>-contentUrl</c> để đổi chỗ để dữ liệu tải sau (mặc định repo tải game, <see cref="ContentBuild"/>); dữ liệu
     /// build ra <c>ServerData/&lt;BuildTarget&gt;</c> cạnh bản cài.
+    /// iOS: project Xcode chưa ký (<see cref="ConfigureIos"/>), CI build bằng xcodebuild trên macOS để kiểm biên dịch.
     /// Android: IL2CPP, ARM64 + ARMv7, API 24 trở lên (Firebase), file APK ký bằng keystore riêng của game, kèm file
     /// symbols cho Crashlytics. Bản thường có Crashlytics khi CI đặt <c>Assets/google-services.json</c> (secret
     /// GAME_FIREBASE_ANDROID_JSON, games/README.md mục "Báo crash"). Windows, macOS: Mono, cửa sổ 1280×720
@@ -80,6 +81,10 @@ namespace Games.EditorTools
                     return;
                 }
             }
+            else if (target == BuildTarget.iOS)
+            {
+                ConfigureIos(args);
+            }
             else
             {
                 PlayerSettings.defaultIsNativeResolution = false;
@@ -134,6 +139,25 @@ namespace Games.EditorTools
             File.WriteAllText(NetConfigPath, JsonUtility.ToJson(cfg, true));
             AssetDatabase.ImportAsset(NetConfigPath, ImportAssetOptions.ForceUpdate);
             Debug.Log($"CiBuild: {NetConfigPath} = {cfg}");
+        }
+
+        /// <summary>
+        /// iOS: ra project Xcode (Unity-iPhone), CI build tiếp trên máy macOS. Chưa ký (chưa có tài khoản Apple Developer):
+        /// đội ký (Team ID) và hồ sơ để trống, CI chỉ kiểm biên dịch. <c>-iosBuildNumber</c> là CFBundleVersion (số lần
+        /// chạy CI, như versionCode Android). Firebase Crashlytics iOS là Swift Package (EDM4U thêm vào project), cần iOS 15.
+        /// </summary>
+        private static void ConfigureIos(Dictionary<string, string> args)
+        {
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.iOS, ScriptingImplementation.IL2CPP);
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            // Game chỉ chơi màn ngang (ProjectSettings: chỉ xoay ngang trái/phải): không cần chia đôi màn hình iPad.
+            PlayerSettings.iOS.requiresFullScreen = true;
+            PlayerSettings.iOS.appleEnableAutomaticSigning = false;
+            PlayerSettings.iOS.buildNumber =
+                args.TryGetValue("iosBuildNumber", out string n) && int.TryParse(n, out int number) && number > 0
+                    ? number.ToString()
+                    : "1";
         }
 
         private static bool ConfigureAndroid(Dictionary<string, string> args)

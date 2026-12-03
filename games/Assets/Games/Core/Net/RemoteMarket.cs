@@ -5,7 +5,7 @@ namespace Games.Core.Net
 {
     /// <summary>
     /// Chợ trời của chế độ Online (bước 6 của docs/remake/client-server-plan.md; game-server/docs/rules/market.md): giữ luật
-    /// (MarketInfo), trang đang xem của tab Mua và trang Đang bán; gửi gói 90–95. Tiền và túi về bằng CharacterInfo, BagSlots
+    /// (MarketInfo), trang đang xem của tab Mua và trang Đang bán; gửi gói 90–96. Tiền và túi về bằng CharacterInfo, BagSlots
     /// của <see cref="RemoteCharacter"/>; lỗi bằng Notice. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
     public sealed class RemoteMarket
@@ -81,6 +81,23 @@ namespace Games.Core.Net
         /// <summary>Trang <paramref name="page"/> (từ 1) của mục 0–8, hay <see cref="MarketMessages.Mine"/>.</summary>
         public bool RequestPage(int category, int page) =>
             _send(Opcodes.C2S.MarketPage, MarketMessages.Page(category, Math.Max(1, Math.Min(page, ushort.MaxValue))));
+
+        /// <summary>Trang của mục, lọc theo tên <paramref name="name"/> và xếp theo <paramref name="sort"/>
+        /// (<see cref="MarketMessages.SortNewest"/>…): MarketSearch 96 khi có từ khoá hay xếp khác mới nhất, còn lại MarketPage 91 như
+        /// cũ. Game gốc không có tìm, xếp (yêu cầu người dùng 03/12, game-server/docs/rules/market.md#tìm-và-xếp).</summary>
+        public bool Search(int category, int page, int sort, string name)
+        {
+            string q = (name ?? "").Trim();
+            if (q.Length == 0 && sort == MarketMessages.SortNewest) return RequestPage(category, page);
+            if (q.Length > MarketMessages.QueryMax)
+            {
+                int cut = MarketMessages.QueryMax;
+                if (char.IsHighSurrogate(q[cut - 1])) cut--; // không cắt đôi một ký tự ngoài BMP
+                q = q.Substring(0, cut);
+            }
+            return _send(Opcodes.C2S.MarketSearch,
+                MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q));
+        }
 
         public bool Sell(int slot, int quantity, ulong price) => _send(Opcodes.C2S.MarketSell, MarketMessages.Sell(slot, quantity, price));
         public bool Buy(ulong id) => _send(Opcodes.C2S.MarketBuy, MarketMessages.ListingId(id));

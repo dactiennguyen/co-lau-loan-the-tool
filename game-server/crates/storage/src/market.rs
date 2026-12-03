@@ -2,21 +2,24 @@
 
 use game_core::data::Catalog;
 use game_core::mail::Mail;
-use game_core::market::{Done, Page};
+use game_core::market::{Done, Filter, Page};
 
 use crate::{BoxFuture, StoreError};
 
 /// Khoá dòng nhân vật rồi khoá dòng món (thứ tự này ở mọi đường), nên một món không bán được hai lần.
 pub trait MarketStore: Send + Sync {
     fn market_counts(&self, now: u64) -> BoxFuture<'_, Result<[u32; 9], StoreError>>;
-    /// Trang `page` của mục `category` (`MINE`: món đang bán của `viewer`, kể cả món vừa hết hạn chưa trả về).
-    fn market_page(
-        &self,
+    /// Trang `page` của mục `category` (`MINE`: món đang bán của `viewer`, kể cả món vừa hết hạn chưa trả về), sau khi
+    /// lọc theo `filter.items` và xếp theo `filter.sort` (`docs/rules/market.md#tìm-và-xếp`); `Filter::default()` là
+    /// không lọc, mới đăng trước.
+    fn market_page<'a>(
+        &'a self,
         category: u8,
         viewer: i64,
         page: u16,
+        filter: &'a Filter,
         now: u64,
-    ) -> BoxFuture<'_, Result<Page, StoreError>>;
+    ) -> BoxFuture<'a, Result<Page, StoreError>>;
     fn market_list<'a>(
         &'a self,
         cat: &'a Catalog,

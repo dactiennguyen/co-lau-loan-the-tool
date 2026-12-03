@@ -12,19 +12,23 @@ name: Game
 #     LZMA, games/README.md mục "Dữ liệu tải sau"); bản thường đưa nó lên artifact content-<nền tảng>.
 #   - Windows: ngoài file .zip còn bộ cài AnhHungLoanThe-Windows-Setup (NSIS chạy ngay trên runner Linux,
 #     games/installer, games/README.md mục "Bộ cài Windows"): cài cho người dùng hiện tại, không cần quyền admin.
+#   - iOS: GameCI ra project Xcode trên Linux (job ios-project), job ios biên dịch bằng xcodebuild trên runner macOS, tắt
+#     ký: chỉ kiểm biên dịch, chưa ký và chưa phát hành (chưa có tài khoản Apple Developer; sau này phát qua TestFlight).
+#     Không chặn Release.
 #   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
 #     phải › Open).
 #   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với tám file, rồi xoá mọi release và tag
 #     `game-v*` cũ: chỉ giữ bản mới nhất. GITHUB_TOKEN của repo này bị từ chối tạo release (403) nên dùng secret
 #     GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
-#   - Repo tải game: cũng trên main, đăng các bản thường (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo
-#     công khai anhhungloanthe/anhhungloanthe-release, tên file cố định (AnhHungLoanThe-Android.apk…), đánh dấu Latest, rồi xoá
-#     mọi release v* cũ ở đó. Link trên web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/
-#     download/<file>. Trước đó đăng dữ liệu tải sau vào release assets-<nền tảng>-<đời> (không xoá, game tự tải khi
-#     mở). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua hai bước này.
+#   - Dữ liệu tải sau: cũng trên main, đăng vào release assets-<nền tảng>-<đời> của repo công khai
+#     anhhungloanthe/anhhungloanthe-release (không xoá, game tự tải khi mở; người chơi bản cũ không bị ảnh hưởng vì mỗi
+#     bản đọc đời của nó). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua.
+#   - Bản cho người chơi tải KHÔNG tự đăng: thử bản game-v* ở trên xong thì chạy tay workflow "Game publish"
+#     (.github/workflows/game-publish.yml), nó chép đúng các file của bản game-v* đó sang repo tải công khai.
 # Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
 # GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD. Firebase (Crashlytics, không bắt
-# buộc): GAME_FIREBASE_ANDROID_JSON (google-services.json), GAME_FIREBASE_SERVICE_ACCOUNT (tải symbols).
+# buộc): GAME_FIREBASE_ANDROID_JSON (google-services.json), GAME_FIREBASE_IOS_PLIST (GoogleService-Info.plist),
+# GAME_FIREBASE_SERVICE_ACCOUNT (tải symbols).
 
 on:
   push:
@@ -311,6 +315,150 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # iOS (games/README.md mục "Build trên CI"): chỉ kiểm biên dịch, chưa ký, chưa phát hành (chưa có tài khoản Apple
+  # Developer). Không nằm trong `needs` của Release: iOS lỗi không chặn bản Android/Windows/macOS.
+  ios-project:
+    name: "iOS: project Xcode"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          large-packages: false
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Library cache
+        uses: actions/cache@v4
+        with:
+          path: games/Library
+          key: Library-iOS-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
+          restore-keys: Library-iOS-
+
+      - name: Khoá dữ liệu tải sau
+        # Như job Build: khoá AES của gói dữ liệu từ secret GAME_CONTENT_KEY, không commit.
+        env:
+          KEY: ${{ secrets.GAME_CONTENT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "Chưa có secret GAME_CONTENT_KEY: dùng khoá dev"; exit 0; fi
+          [[ "$KEY" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "GAME_CONTENT_KEY phải là đúng 32 ký tự hex"; exit 1; }
+          {
+            echo 'namespace Games { public static partial class ContentCrypto { static partial void BuildKey(byte[] key) {'
+            for i in $(seq 0 15); do echo "key[$i] = 0x${KEY:$((i*2)):2};"; done
+            echo '} } }'
+          } > games/Assets/Games/Runtime/App/ContentKey.Build.cs
+
+      - name: Firebase (Crashlytics)
+        # Như google-services.json của Android: GoogleService-Info.plist lấy từ secret GAME_FIREBASE_IOS_PLIST, không commit;
+        # Firebase Editor chép nó vào project Xcode. Bắt buộc: thiếu thì bước "Crashlytics Run Script" của Xcode lỗi (thử trên
+        # máy 03/12), nên dừng ngay ở đây cho rõ.
+        env:
+          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLIST" ]; then echo "::error::Chưa có secret GAME_FIREBASE_IOS_PLIST: xcodebuild sẽ lỗi ở Crashlytics Run Script"; exit 1; fi
+          printf '%s' "$PLIST" > games/Assets/GoogleService-Info.plist
+          grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q '<string>com.anh.hung.loan.the.org</string>' \
+            || { echo "GoogleService-Info.plist không phải của app com.anh.hung.loan.the.org"; exit 1; }
+
+      - name: Build
+        # GameCI build iOS ngay trên Linux: ra project Xcode (build/iOS/<ARTIFACT>), job ios biên dịch tiếp trên macOS.
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: games
+          targetPlatform: iOS
+          buildName: ${{ env.ARTIFACT }}
+          buildMethod: Games.EditorTools.CiBuild.Build
+          customParameters: -flavor production -serverUri ${{ vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777' }} -iosBuildNumber ${{ github.run_number }}
+          versioning: Custom
+          version: ${{ env.VERSION }}
+
+      - name: Đóng gói
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build
+          ls -la "build/iOS/$ARTIFACT"
+          tar -C build/iOS -czf ios-xcode.tar.gz "$ARTIFACT"
+          ls -la ios-xcode.tar.gz
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          # Không đặt tên game-*: job Release gom mọi artifact game-* vào release.
+          name: ios-xcode
+          path: ios-xcode.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  ios:
+    name: "iOS: xcodebuild (chưa ký)"
+    needs: [ios-project]
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-xcode
+
+      - name: Chọn Xcode mới nhất
+        # firebase-ios-sdk 13.2.0 (Crashlytics 14.2) cần Swift 6.2.3 = Xcode 26.2 trở lên; Xcode mặc định của runner có thể
+        # cũ hơn. Chọn bản ổn định mới nhất có trên máy (bỏ beta/RC), dưới 26.2 thì dừng luôn cho rõ lỗi.
+        run: |
+          set -euo pipefail
+          best=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|_rc|release.candidate' \
+            | sed -E 's#^/Applications/Xcode_([0-9.]+)\.app$#\1#' | grep -E '^[0-9.]+$' \
+            | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+          sudo xcode-select -s "/Applications/Xcode_$best.app"
+          ver=$(xcodebuild -version | head -1 | awk '{print $2}')
+          echo "Xcode $ver"
+          major=${ver%%.*}; rest=${ver#*.}; minor=${rest%%.*}; [ "$rest" = "$ver" ] && minor=0
+          if [ "$major" -lt 26 ] || { [ "$major" -eq 26 ] && [ "$minor" -lt 2 ]; }; then
+            echo "::error::Firebase cần Xcode 26.2 trở lên, runner chỉ có $ver: đổi runs-on sang image macOS mới hơn"
+            exit 1
+          fi
+
+      - name: Biên dịch
+        # Build cho máy iOS thật (arm64) nhưng tắt ký: kiểm C# (IL2CPP → C++), plugin và Swift Package Firebase biên dịch,
+        # liên kết được. Có tài khoản Apple thì thay bằng archive + ký + tải lên TestFlight (games/README.md).
+        run: |
+          set -euo pipefail
+          tar -xzf ios-xcode.tar.gz
+          cd "$ARTIFACT"
+          xcodebuild -version
+          if [ -f Podfile ]; then pod install --repo-update; fi
+          if [ -d Unity-iPhone.xcworkspace ]; then where=(-workspace Unity-iPhone.xcworkspace); else where=(-project Unity-iPhone.xcodeproj); fi
+          xcodebuild "${where[@]}" -list
+          log="$RUNNER_TEMP/xcodebuild.log"
+          if ! xcodebuild "${where[@]}" -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > "$log" 2>&1; then
+            grep -E "error:|BUILD FAILED" "$log" | head -60 || true
+            tail -80 "$log"
+            exit 1
+          fi
+          tail -5 "$log"
+          app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -1)
+          echo "Đã biên dịch: $app ($(du -sh "$app" | cut -f1))"
+          {
+            echo "### iOS: biên dịch được (chưa ký)"
+            echo "$(xcodebuild -version | head -1), $(du -sh "$app" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Artifact: log xcodebuild"
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 7
+
   release:
     name: "Release: game-v${{ github.run_number }}"
     needs: [net, build, mac]
@@ -414,46 +562,3 @@ jobs:
             done
             echo "$tag: $(ls "$dir" | wc -l) file, $(du -sh "$dir" | cut -f1)"
           done
-
-      # Bản cho người chơi tải ở repo công khai riêng (link trên web): chỉ các bản thường (không có -Dev), tên file không
-      # kèm phiên bản, đánh dấu Latest, nên link releases/latest/download/<file> không bao giờ đổi. Tạo bản mới xong mới
-      # xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).
-      - name: "Repo tải game: anhhungloanthe/anhhungloanthe-release"
-        env:
-          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
-          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
-        run: |
-          set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng lên $PUBLIC_REPO."
-            exit 0
-          fi
-          mkdir -p pub
-          cp "dist/$ARTIFACT-Android-$VERSION.apk" "pub/$ARTIFACT-Android.apk"
-          cp "dist/$ARTIFACT-Windows-Setup-$VERSION.exe" "pub/$ARTIFACT-Windows-Setup.exe"
-          cp "dist/$ARTIFACT-Windows-$VERSION.zip" "pub/$ARTIFACT-Windows.zip"
-          cp "dist/$ARTIFACT-macOS-$VERSION.zip" "pub/$ARTIFACT-macOS.zip"
-          ls -la pub
-          tag="v$VERSION"
-          {
-            echo "Anh Hùng Loạn Thế $VERSION."
-            echo
-            echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
-            echo "- Windows: tải $ARTIFACT-Windows-Setup.exe rồi chạy để cài (không cần quyền admin; có lối tắt ở Start Menu và"
-            echo "  Desktop, gỡ trong Settings › Apps). Windows có thể báo \"Windows protected your PC\": bấm More info › Run anyway."
-            echo "  Không muốn cài: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
-            echo "- macOS: giải nén $ARTIFACT-macOS.zip; lần đầu chuột phải vào $ARTIFACT.app › Open."
-            echo
-            echo "Lần đầu mở game sẽ hỏi tải thêm dữ liệu (hình ảnh, bản đồ, hiệu ứng); lần sau chỉ tải phần mới."
-          } > public-notes.md
-          if gh release view "$tag" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
-            gh release upload "$tag" pub/* -R "$PUBLIC_REPO" --clobber
-          else
-            gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
-              --notes-file public-notes.md --latest
-          fi
-          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | { grep -vxF "$tag" || true; } |
-            while read -r old; do
-              echo "Xoá $old"
-              gh release delete "$old" -R "$PUBLIC_REPO" --yes --cleanup-tag || echo "Không xoá được $old (có thể đã bị xoá)"
-            done

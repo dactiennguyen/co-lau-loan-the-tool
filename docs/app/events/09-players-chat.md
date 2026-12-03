@@ -272,6 +272,14 @@ c2s/1174  0000000e "chao moi nguoi"
 s2c/1174  0000009b 0000000e "chao mo****uoi"          id 155 = manina
 ```
 
+**REA 1.1.2 (03/12).** `s2c/1174` → `sqpv.c` 0x1804f88 → `com.f.sqa.b` 0x2527e74 → `com.f.sqaf.run` 0x24a2d1c: id khác mình
+(`sqin.f.e`) và bị chặn (`com.mh.d.sqb.b(id)`) thì bỏ hẳn; không thì `sqa.c` 0x25383e8 → `sqa.d(int,String)` 0x24e00d4 dựng dòng chat
+kênh 1 `sqh(1, id, tên, chữ, của mình, "")`, rồi chỉ khi màn hiện tại là bản đồ (`sqlf.f_()` 0x783440 trả `sqlf.a == 1`) mới gọi
+`sqir.a(int,String)` 0xf9d0c0: id của mình → `sqir.e`, người khác → `sqjl.b(id)`, rồi `sqlp.a(String)` (bóng). Vậy "Ai thấy" ở trên: người
+trong khu thấy bóng trên đầu người nói theo id [Đo code + giả lập]. `s2c/1205` (Thế giới) đi `sqpv.ao` → `com.d.sqk.a(int,String,String,Z)` →
+`com.d.sqaj.run`, giả lập dừng ở NPE, chưa biết có bóng không; remake chỉ cho Lân cận ra bóng (người dùng chốt 03/12). Remake:
+[map-players](../map-players.md#bóng-chat-online).
+
 Bot TS nói và nghe bằng `npm run chat` ([Nói trong khu](../../integration/nodejs/chat.md)): gửi `c2s/1174`, chờ `s2c/1174` mang id của mình, in chữ server trả lại. App Rust chưa có.
 
 <a id="chặn-chat-và-báo-cáo"></a>

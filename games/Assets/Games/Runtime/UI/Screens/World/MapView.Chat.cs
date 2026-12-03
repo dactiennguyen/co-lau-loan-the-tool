@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Net;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -16,12 +17,33 @@ namespace Games.UI.Screens
 
         public ChatBubbleView HeroBubble => _heroBubble;
 
+        internal ChatBubbleView PlayerBubble(int player) => _playerBubbles.TryGetValue(player, out ChatBubbleView v) ? v : null;
+
         public bool Say(int player, string text)
         {
             ChatBubbleView v = Bubble(player);
             if (v == null) return false;
             v.Bubble.Say(text);
             return true;
+        }
+
+        /// <summary>Người nói của một tin server cho bóng chat: chỉ kênh bản đồ (Lân cận); mã có trong người khác thì là người đó,
+        /// không có mà tên trùng tên mình thì là mình (server gửi lại cho người gửi, gói Players không có chính mình); null: không bóng.</summary>
+        internal static int? ChatSpeaker(ChatMessage m, IReadOnlyDictionary<ulong, PlayerInfo> others, string heroName)
+        {
+            if (m == null || m.Channel != ChatMessage.Map || m.From == 0) return null;
+            if (others != null && others.ContainsKey(m.From)) return (int)m.From;
+            if (!string.IsNullOrEmpty(heroName) && m.Name == heroName) return HeroSpeaker;
+            return (int)m.From;
+        }
+
+        /// <summary>Online: tin chat server gửi tới lúc đang ở bản đồ → bóng trên đầu người nói (sqaf.run 0x24a2d1c → sqir.a(int,String)
+        /// 0xf9d0c0). Trả true khi đã hiện bóng.</summary>
+        internal static bool SayFromServer(MapView view, RemotePlayers players, string heroName, ChatMessage m)
+        {
+            if (view == null || players == null) return false;
+            int? who = ChatSpeaker(m, players.Players, heroName);
+            return who.HasValue && view.Say(who.Value, m.Text);
         }
 
         ChatBubbleView Bubble(int player)

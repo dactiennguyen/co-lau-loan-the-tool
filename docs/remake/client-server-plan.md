@@ -32,7 +32,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   với tên bảng của game gốc; Mua: trang bị mua 1 cái luôn, món chồng được hỏi số lượng (`sqhz`, tối đa
   `max(1, min(chồng, tiền ÷ giá))`), gửi Buy 19, hộp chờ 10 giây tới Notice; tiền vẽ theo HUD; Offline bán hàng giả chép
   từ world.toml. Vector `c2s OpenShop`, `c2s Buy`, `c2s Sell`, `s2c Shop`. **Còn:** Sell 20 chỉ có gói (game gốc không có
-  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag). Mở vật phẩm,
+  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện. Chỉ số riêng của từng món: xong 03/12 (mọi bản ghi món mang dòng chỉ số, giao thức 3). Mở vật phẩm,
   thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
@@ -53,14 +53,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thì gửi ZoneSwitch, khu đổi khi server trả Zone. **Còn:** vẽ đồ trên đất và nhặt (`RemotePlayers.Ground`, `PickUp` đã
   có; chờ REA hình đồ rơi của game gốc và trận bước 4 để có đồ rơi); đồ mặc, cánh, thú cưng của người khác (server chưa
   gửi); game gốc mở cửa sổ Khu vực trước hay chờ danh sách rồi mới mở: OPEN.
-  **Sẽ làm (người dùng dặn 02/12): bong bóng chat trên đầu.** Game gốc: người trong khu nói (`s2c/1174` id + chữ đã
-  che) thì hiện bong bóng trên đầu người đó 65 tick (2,6 s), hàng đợi 5 câu, ba kiểu mình / người khác / cùng sứ quân;
-  bóng của mình cũng vẽ từ chữ server gửi lại ([09-players-chat](../app/events/09-players-chat.md#c2s-1174),
-  `docs/app/map-players.md` › Bóng chat trên bản đồ ở nhánh integ-gameplay). Phần vẽ (`ChatBubble`, `ChatBubbleView`,
-  `MapView.Say`) chỉ có ở nhánh integ-gameplay, lấy tin từ `WorldHud.ChatSent` và người giả. Khi integ-gameplay vào
-  main: `WorldScreen.OnChat` kênh Map gọi `MapView.Say(id người nói, chữ)`, tin của mình thì `MapView.HeroSpeaker`;
-  Online bỏ bóng hiện ngay từ chữ đã gõ. OPEN: bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không (đo 01/11 thấy không
-  vào bảng Tin nhắn).
+  **Xong (03/12): bong bóng chat trên đầu ở chế độ Online.** Chỉ tin kênh Map (Lân cận) ra bóng; Thế giới, tin riêng, tin
+  hệ thống không (người dùng chốt 03/12; REA kênh Thế giới chưa xong). `WorldScreen.OnChat` → `MapView.SayFromServer`:
+  mã người gửi có trong `RemotePlayers.Players` thì bóng trên đầu người đó, không có mà tên trùng tên mình thì
+  `MapView.HeroSpeaker` (server gửi lại cho cả người gửi, gói Players không có chính mình, tên không trùng). Online không
+  còn bóng hiện ngay từ chữ đã gõ (`WorldHud.ChatSent` chỉ bắn ở Offline Lân cận) và không còn người giả nói (`PollChat`
+  tắt khi có `RemotePlayers`). Không đổi giao thức. Chi tiết, địa chỉ REA:
+  [map-players](../app/map-players.md#bóng-chat-trên-bản-đồ). Còn: remake chưa có danh sách chặn chat (game gốc
+  người bị chặn không có dòng chat lẫn bóng); bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không: `sqa.d(int,String)`
+  0x24e00d4 dựng dòng `sqh` kênh 1 trước khi vẽ bóng, remake đã đưa vào tab Lân cận.
 
 - **Bước 6, mã quà tặng xong 02/12** (test với server thật: mã không có bị từ chối): `RemoteWelfare` gửi GiftCode 123,
   nhận GiftCodeResult 123; tab Giftcode theo `com.g.g.sqn` của game gốc (REA 02/12,
@@ -70,8 +71,8 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thật bằng tay): `RemoteWelfare` gửi WelfareOpen 120 khi cửa sổ mở và khi hiện tab Online / Điểm danh, WelfareCheckIn 121, WelfareClaim
   122; giữ WelfareInfo 120 và WelfareDots 122 mới nhất, `WelfareView` đổ vào `HudState` (thay dữ liệu mẫu), nút theo
   `com.g.g.sql` / `sqy.f()` của game gốc (`WelfareBox`), kết quả từ WelfareResult 121 (điểm danh được: toast) và Notice
-  ([hud-windows.md](../app/hud-windows.md#phúc-lợi-nối-máy-chủ)). **Còn:** mốc tháng (game gốc tự nhận khi điểm danh đủ ngày, server
-  bắt WelfareClaim phần 1 mà client không có nút), hộp "Mốc N ngày" (`com.g.e.sqaa`), chạm thẻ mốc để nhận một mốc, hiệu ứng xoay
+  ([hud-windows.md](../app/hud-windows.md#phúc-lợi-nối-máy-chủ)). Mốc tháng: server tự nhận lúc điểm danh đủ ngày như game gốc (03/12,
+  [welfare.md](../../game-server/docs/rules/welfare.md)). **Còn:** hộp "Mốc N ngày" (`com.g.e.sqaa`), chạm thẻ mốc để nhận một mốc, hiệu ứng xoay
   ô quà khi điểm danh; tab Tri ân, Mua chung, Nạp đầu vẫn dữ liệu giả.
 - **Bước 6, Hòm thư và Chợ trời xong 02/12** (test với server thật hai nhân vật, `NetMailMarketTests`; chưa thử bằng tay trong
   Play mode): `RemoteMail` (gói 80–87), `RemoteMarket` (90–95), `RemoteMailMarket` thay `OfflineMailMarket` của cửa sổ ở chế độ
@@ -80,7 +81,10 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   6 món, phí 1.000 Xu). Chợ trời: mục, trang, Làm mới, Mua (hỏi lại), Rao bán, Đang bán, Gia hạn, Thu hồi. Vector byte đủ 29 gói
   hai phía. **Còn:** bố cục tab Thư đã gửi, Gửi thư của game gốc chưa đo (vị trí trong `HudMailSendSpec` là của project); câu hỏi
   trước Gia hạn và phần sau "Bạn có thư mới:" chưa đo; bảng chi tiết món ở Chợ trời chưa hiện giá, người bán, thời gian còn (game gốc
-  có); tìm theo tên, xếp theo giá (server chưa có).
+  có). **Tìm theo tên, xếp theo giá: xong 03/12** (khác game gốc, yêu cầu người dùng 03/12): C2S MarketSearch 96, server lọc
+  không dấu và xếp theo giá mỗi cái trên cả Postgres lẫn bộ nhớ, trả MarketPage 91 cũ; tab Mua có ô tìm, nút "Tìm", nút xếp xoay
+  vòng Mới nhất / Giá tăng / Giá giảm ([market.md](../../game-server/docs/rules/market.md#tìm-và-xếp),
+  [hud-windows.md](../app/hud-windows.md#tìm-và-xếp-khác-game-gốc)); test live `NetMailMarketTests`, chưa thử bằng tay trong Play mode.
 - **Bước 6, mở vật phẩm (đập trứng, mở rương) xong 02/12** (test với server thật: bỏ 2 Trứng Gà và 1.200 Xu khóa bằng
   cổng quản trị, hỏi phí, đập, nhận OpenResult, Xu khóa và ô túi đổi đúng, Notice "Đập Trứng Gà thành công, trừ 500 Xu
   khóa"): `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên (game gốc nhận `s2c/1272` lúc vào game), bảng phí vào
@@ -140,6 +144,33 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   riêng); Notice không liên quan (thư quà boss) tới đúng lúc đó thì hộp chờ tắt sớm.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
+
+## Còn lại (soát code 03/12)
+
+Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần ở các bước trên).
+
+**Online còn thiếu ở client:**
+- Đồ rơi trên đất: client chỉ vẽ đồ rơi Offline (`WorldScreen.Attack`: `AfterFight` chỉ chạy khi không có mạng). Gói đồ trên đất
+  (`RemotePlayers.Ground`) và `PickUp` đã có nhưng chưa vẽ, chưa nhặt được.
+- Bong bóng chat trên đầu: `MapView.Say` chỉ nhận từ `Games.Dev.MockMapEvents`; chat của server chưa lên bong bóng.
+- Effects (x2 EXP) chưa hiện; đồ mặc, cánh, thú cưng của người khác (server chưa gửi).
+- Menu ô mục tiêu của người chơi khác (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat); server chưa có chặn chat, báo cáo.
+- Mã quà: danh sách mã bên phải, gói 1277. Phúc lợi: hộp "Mốc N ngày", tab Tri ân / Mua chung / Nạp đầu vẫn giả.
+- Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.
+- Nhiệm vụ phụ / nhiều nhiệm vụ trên HUD.
+
+**Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
+`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 3: bản cũ được báo "Phiên bản game đã cũ").
+
+**Bot chơi thử (NetJourneyTests, 03/12: tới nhiệm vụ 19 trong 56 phút, 527 trận) báo lỗi thật, chưa sửa:**
+- **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.
+  Server đo đầu ở chân − 26 (`movement/mod.rs` "nhảy xuyên trần"), client ở chân − 34 (`PlatformBody.HeadRow`), và tick "đụng
+  trần" của client (`PlatformBody.Walk` JumpTick) có đầu nằm trong ô trần. NetJourney assert 0 lần kéo về nên đỏ tới khi sửa.
+- **Server không gửi Mobs khi quái hồi sinh** (cũng không khi người khác đánh/thả quái): Mobs chỉ gửi lúc vào game, qua cổng, đổi
+  khu và sau trận của chính mình; client giấu quái chết tới gói Mobs sau (`MapEntities.cs`), nên quái hồi sinh không hiện.
+- Cần xem (chưa chắc là lỗi): tỷ thí NPC vào trận với HP đang có; thua tỷ thí vẫn mất EXP; ngoài trận HP không tự hồi.
+- Phòng thủ 5–25 là do bot để đồ hỏng không sửa (bot đã sửa), không phải lỗi chỉ số. Thua nhiều ở nhiệm vụ 17–20 vì quái cấp 40
+  và bot không dùng kỹ năng; nhiệm vụ 17 đòi Huyết Lang cấp 40 là đúng dữ liệu gốc.
 
 ## Mục tiêu
 

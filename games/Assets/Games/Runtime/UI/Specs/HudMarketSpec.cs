@@ -29,6 +29,17 @@ namespace Games.UI.Specs
             public const float ChipW = 120, Step = 122;
         }
 
+        // Ô tìm theo tên và nút xếp theo giá ở phần trống bên phải hàng tab, chỉ ở tab Mua. Game gốc không có (yêu cầu người dùng
+        // 03/12): vị trí, cỡ là đề xuất của project, cùng hàng (TabY, TabH) với tab; nút xếp chạm mép phải của danh sách (20 + 854).
+        // docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc
+        public static class Search
+        {
+            public static readonly Rect Field = new Rect(476, TabY, 200, TabH);
+            public static readonly Rect Find = new Rect(682, TabY, 66, TabH);
+            public static readonly Rect Sort = new Rect(754, TabY, 120, TabH);
+            public const float ButtonSize = 15;
+        }
+
         public const float BuyTop = 118, BuyH = 230;
         public const float SellingTop = 80, SellingH = 268;
 

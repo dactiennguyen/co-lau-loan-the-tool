@@ -19,7 +19,7 @@ namespace Games.EditorTools
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall",
             "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
-            "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine",
+            "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
         };
 
         const int SlotFxTicks = 6;
@@ -184,6 +184,16 @@ namespace Games.EditorTools
                     await Task.Delay(100);
                     UnityEngine.Object.DestroyImmediate(FindDeep(root, "ItemInfo").gameObject);
                     break;
+                case "mock-market-search":
+                {
+                    // Tìm, xếp (khác game gốc, yêu cầu người dùng 03/12): từ đầu của tên món giả đầu tiên, rồi bấm nút xếp một lần (Giá tăng).
+                    string first = hud.State.MarketItems.Count > 0 ? hud.State.MarketItems[0].Name : "";
+                    hud.State.MarketQuery = hud.State.MarketDraft = first.Split(' ')[0];
+                    hud.Open("market");
+                    await Task.Delay(100);
+                    ClickDeep(root, "SearchSort");
+                    break;
+                }
                 case "mock-market-detail":
                 case "mock-market-detail-mine":
                     hud.Open(name == "mock-market-detail" ? "market" : "market-selling");

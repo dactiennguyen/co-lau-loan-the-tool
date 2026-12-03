@@ -27,6 +27,7 @@ namespace Games.UI.Screens
         public event Action<Vector2> MapTap;
         public event Action QuestPathFind;
         public event Action<int> ZoneSelected;
+        /// <summary>Offline: vừa nói ở kênh Lân cận (bóng chat của mình). Online không bắn: bóng đi theo tin server gửi lại.</summary>
         public event Action<string> ChatSent;
         public event Action AppearanceChanged;
         GameObject _logoutDialog;
@@ -120,9 +121,9 @@ namespace Games.UI.Screens
         /// <summary>Gửi một tin chat; trả câu lỗi để báo người chơi, "" khi đã gửi.</summary>
         internal string Say(int channel, string text)
         {
-            ChatSent?.Invoke(text);
             if (ChatHandler != null) return ChatHandler(channel, text);
             if (channel != HudState.ChatNear) return NotConnected;
+            ChatSent?.Invoke(text);
             Hear(HudState.ChatNear, _character != null ? _character.name : "", text);
             return "";
         }

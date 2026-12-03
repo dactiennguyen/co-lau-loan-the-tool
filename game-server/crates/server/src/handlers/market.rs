@@ -1,6 +1,6 @@
 //! Chợ trời: bản đồ nào cũng được; đổi túi, tiền thì không trong trận (`docs/rules/market.md`).
 
-use game_core::market::{self, MINE};
+use game_core::market::{self, Filter, Sort, MINE};
 
 use super::mail::{db, push, refresh};
 use crate::packets::mail::{new_body, unread_body};
@@ -43,7 +43,30 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if category != MINE && category as usize >= market::CATEGORIES.len() {
                 return notice(w, "Không có mục này").await;
             }
-            send_page(w, shared, me, peer, category, page).await
+            send_page(w, shared, me, peer, category, page, &Filter::default()).await
+        }
+        // Tìm theo tên, xếp theo giá: game gốc không có (yêu cầu người dùng 03/12, docs/rules/market.md#tìm-và-xếp).
+        c2s::MARKET_SEARCH => {
+            let (Some(category), Some(page), Some(sort), Some(query)) =
+                (rd.u8(), rd.u16(), rd.u8(), rd.str())
+            else {
+                return fail(w, &bad()).await;
+            };
+            if !rd.done() {
+                return fail(w, &bad()).await;
+            }
+            if category != MINE && category as usize >= market::CATEGORIES.len() {
+                return notice(w, "Không có mục này").await;
+            }
+            let Some(sort) = Sort::from_u8(sort) else {
+                return notice(w, "Không có cách xếp này").await;
+            };
+            let items = match market::matching_items(&cat, &query) {
+                Ok(v) => v,
+                Err(e) => return notice(w, &e).await,
+            };
+            let filter = Filter { items, sort };
+            send_page(w, shared, me, peer, category, page, &filter).await
         }
         _ if trades && conn.fight.is_some() => {
             // Trong trận vẫn kiểm bố cục: gói sai thì đóng kết nối như ngoài trận.
@@ -107,7 +130,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     }
                 }
                 _ => {
-                    send_page(w, shared, me, peer, MINE, 1).await?;
+                    send_page(w, shared, me, peer, MINE, 1, &Filter::default()).await?;
                     notice(w, "Gia hạn vật phẩm thành công").await
                 }
             }
@@ -135,12 +158,16 @@ async fn send_page<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     category: u8,
     page: u16,
+    filter: &Filter,
 ) -> Result<(), String> {
     let now = inventory::now_ms();
     let p = db(
         w,
         peer,
-        shared.store.market_page(category, me, page, now).await,
+        shared
+            .store
+            .market_page(category, me, page, filter, now)
+            .await,
     )
     .await?;
     send(w, s2c::MARKET_PAGE, &page_body(&shared.cat(), &p)).await

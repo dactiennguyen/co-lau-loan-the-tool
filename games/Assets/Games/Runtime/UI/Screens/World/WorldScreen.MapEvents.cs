@@ -52,7 +52,7 @@ namespace Games.UI.Screens
 
         void PollChat()
         {
-            if (_view == null || MapEvents.Source == null) return;
+            if (_view == null || MapEvents.Source == null || _players != null) return; // Online: chỉ người thật nói (tin server)
             _chatLines.Clear();
             MapEvents.Source.Chat(_view.Map, (long)(GameClock.UnscaledTimeAsDouble * DropSpec.MillisPerSecond), _chatLines);
             foreach ((int player, string text) in _chatLines) _view.Say(player, text);

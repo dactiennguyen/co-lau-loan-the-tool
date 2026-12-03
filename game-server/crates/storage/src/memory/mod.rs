@@ -8,6 +8,7 @@ mod gift;
 mod history;
 mod mail;
 mod market;
+mod metrics;
 mod ranking;
 
 use std::collections::HashMap;
@@ -30,6 +31,8 @@ pub struct MemoryStore {
     pub(crate) history: Mutex<history::MemoryHistory>,
     /// Lô mã quà tặng (`gift.rs`). Thứ tự khoá: `inner` → `gift` → `mail`.
     pub(crate) gift: Mutex<gift::MemoryGift>,
+    /// Số liệu vận hành (`metrics.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) metrics: Mutex<metrics::MemoryMetrics>,
 }
 
 #[derive(Default)]

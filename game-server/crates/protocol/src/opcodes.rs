@@ -55,6 +55,10 @@ pub mod c2s {
     pub const MARKET_BUY: u16 = 93;
     pub const MARKET_CANCEL: u16 = 94;
     pub const MARKET_EXTEND: u16 = 95;
+    /// Tìm theo tên, xếp theo giá (`docs/rules/market.md#tìm-và-xếp`; game gốc không có, yêu cầu người dùng 03/12):
+    /// `u8 mục (0–8; 255 Đang bán), u16 trang (từ 1), u8 xếp (0 mới đăng trước, 1 giá mỗi cái tăng, 2 giảm), str tên`.
+    /// Trả MarketPage như MarketPage 91.
+    pub const MARKET_SEARCH: u16 = 96;
     pub const PICK_UP: u16 = 100;
     pub const SMITH_UPGRADE: u16 = 110;
     pub const SMITH_FUSE: u16 = 111;

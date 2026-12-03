@@ -419,6 +419,8 @@ namespace Games.Dev
                 s.MarketCategories.Add(new HudState.MarketCategory { Id = s.MarketCategories.Count, Name = c.Item1, Count = c.Item2 });
             s.MarketCategoryIndex = 0; s.MarketPage = 1; s.MarketPages = 3;
             s.MarketItems.Clear();
+            s.MarketOfflineAll = null;
+            s.MarketQuery = s.MarketDraft = ""; s.MarketSort = 0;
             s.MarketItems.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút", 13));
             s.MarketItems.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút", 7));
             s.MarketItems.Add(Sale(283, "NguoiChoiC", 240000, 1, 1, "18 giờ 45 phút"));

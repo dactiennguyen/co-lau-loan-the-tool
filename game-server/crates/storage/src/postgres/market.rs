@@ -98,20 +98,38 @@ impl MarketStore for PgStore {
         })
     }
 
-    fn market_page(
-        &self,
+    fn market_page<'a>(
+        &'a self,
         category: u8,
         viewer: i64,
         page: u16,
+        search: &'a Filter,
         now: u64,
-    ) -> BoxFuture<'_, Result<Page, StoreError>> {
+    ) -> BoxFuture<'a, Result<Page, StoreError>> {
         Box::pin(async move {
             // Đang bán của mình gồm cả món đã hết hạn mà chưa trả về.
             let mine = category == MINE;
-            let (filter, key) = if mine {
-                ("seller_id = $1", viewer)
+            let (mut filter, key) = if mine {
+                ("seller_id = $1".to_string(), viewer)
             } else {
-                ("category = $1 AND expires_at > $2", category as i64)
+                (
+                    "category = $1 AND expires_at > $2".to_string(),
+                    category as i64,
+                )
+            };
+            // Tìm theo tên: handler đã đổi từ khoá thành danh sách mã vật phẩm khớp (`market::matching_items`).
+            let items: Option<Vec<i32>> = search
+                .items
+                .as_ref()
+                .map(|v| v.iter().map(|&id| id.min(i32::MAX as u32) as i32).collect());
+            if items.is_some() {
+                filter += &format!(" AND item_id = ANY(${})", if mine { 2 } else { 3 });
+            }
+            // Giá mỗi cái làm tròn xuống trên bigint, bằng nhau thì mới trước (như `market::sort_listings`).
+            let order = match search.sort {
+                Sort::Newest => "id DESC",
+                Sort::PriceUp => "price / GREATEST(qty, 1) ASC, id DESC",
+                Sort::PriceDown => "price / GREATEST(qty, 1) DESC, id DESC",
             };
             let count_sql =
                 format!("SELECT count(*) FROM market_listings WHERE status = 0 AND {filter}");
@@ -119,15 +137,21 @@ impl MarketStore for PgStore {
             if !mine {
                 count = count.bind(big(now));
             }
+            if let Some(v) = &items {
+                count = count.bind(v.clone());
+            }
             let total = count.fetch_one(self.pool()).await.map_err(db)?;
             let (pages, page, skip) = Page::bounds(total.max(0) as usize, page);
             let rows_sql = format!(
                 "SELECT {LISTING_COLUMNS} FROM market_listings WHERE status = 0 AND {filter}
-                 ORDER BY id DESC LIMIT {PAGE_SIZE} OFFSET {skip}"
+                 ORDER BY {order} LIMIT {PAGE_SIZE} OFFSET {skip}"
             );
             let mut q = sqlx::query(&rows_sql).bind(key);
             if !mine {
                 q = q.bind(big(now));
+            }
+            if let Some(v) = items {
+                q = q.bind(v);
             }
             let rows = q.fetch_all(self.pool()).await.map_err(db)?;
             Ok(Page {
