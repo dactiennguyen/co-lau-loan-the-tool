@@ -237,6 +237,8 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | GD16 | Thư trên 6 quà, thư đã nhận; chữ chờ khi Sửa chữa; thứ tự nút Vứt bỏ; tab Bán Chợ trời, hộp Rao bán | Thấp | Chưa chụp | Ảnh từng cửa sổ | Hòm thư, Bản thân, Chợ trời | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD17 | Toast / chữ nổi sau khi mặc đồ (`s2c/1186`, `s2c/10` kiểu 4) | Thấp | Bộ xử lý chưa đọc | Video mặc một món | `HudWindows` | [inventory](inventory.md#so-sánh-với-đồ-đang-mặc-không-có) |
 | GD18 | Bóng chat trên bản đồ (mình, người khác) và trong trận: ảnh, chỗ, thời gian, dọc chữ ([verify2](checklist/verify2-07-08-09.md#còn-mở-chỉ-một-bên) B11) | Thấp | Công thức ✅ chỉ một bên | Video gõ chat | Bóng chat | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
+| UA1 | Đặc quyền: byte cuối `s2c/1209` trên máy chủ thật (nút HUD mở Đặc quyền hay Bảo Điển), nội dung thật của `RECHARGE_MONTHLY` (tên, hạn, mốc, quà, trạng thái) | Trung | Cờ `aa.sqa` và dữ liệu chỉ đến từ server; remake chưa có gói `c2s/1236`/`1239` với khoá này | Bot TS gửi `c2s/1236` và `c2s/1239` khoá `RECHARGE_MONTHLY`, ghi `s2c/1209` lúc vào game | `HudState.Privilege`, `PrivilegeWindow` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
+| UA2 | Đặc quyền: nhãn kết quả dưới cùng (`sqs.a(String, Z)`), dáng nút "Nhận tất cả" khi tắt, nền chọn `sqbv.a`, dọc chữ trên thanh tiến độ | Thấp | Chưa có ảnh máy của cửa sổ này | Ảnh điện thoại khi có mốc chờ nhận và sau khi nhận, hoặc Frida đọc vị trí nhãn | `PrivilegeWindow`, `HudPrivilegeSpec` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
 
 ## Người chơi khác, online, chat
 
