@@ -107,6 +107,9 @@ pub fn apply_result_with(
     quests::battle_over(cat, p, mob.id, b.dealt, true, out);
     let rewarded = d <= rules.reward_max_gap as i32;
     crate::daily::battle_won(cat, p, mob, rewarded, out);
+    // Điểm năng động: trận còn cho thưởng là "quái không quá thấp so với con" (docs/rules/activity.md).
+    let today = crate::welfare::day_of(now);
+    crate::activity::battle_won(&cat.activity, &mut p.welfare.activity, today, rewarded);
     r
 }
 

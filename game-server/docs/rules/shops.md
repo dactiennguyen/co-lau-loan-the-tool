@@ -38,7 +38,7 @@ rows = [
 
 ## Đổi lượng
 
-`[luong_exchange]`, Hương Lão Trần Bá 102: "50 lượng nhận 50.000 Xu" hoặc "50 lượng nhận 55.000 Xu khóa" (lời menu "Con muốn đổi gì."), chọn là đổi ngay, không hỏi lại, **không giới hạn mỗi ngày** (đo 41 lần liền, NP1). Báo "Bạn vừa nhận được 55.000 Xu khóa" [Đo J3, G1]; thiếu Lượng: "Không đủ Lượng để thực hiện" [Đoán, game gốc chưa đo]. Vượt mức tối đa của ví thì từ chối, không cắt bớt. Gói LuongMenu (114) và LuongExchange (115).
+`[luong_exchange]`, Hương Lão Trần Bá 102: "50 lượng nhận 50.000 Xu" hoặc "50 lượng nhận 55.000 Xu khóa" (lời menu "Con muốn đổi gì."), chọn là đổi ngay, không hỏi lại, **không giới hạn mỗi ngày** (đo 41 lần liền, NP1). Báo "Bạn vừa nhận được 55.000 Xu khóa" [Đo J3, G1]; thiếu Lượng: "Không đủ Lượng để thực hiện" [Đoán, game gốc chưa đo]. Vượt mức tối đa của ví thì từ chối, không cắt bớt. Trong hộp thoại NPC, dòng "Đổi lượng" của Hương Lão mở menu con này và chọn là đổi ngay ([Dòng server tự làm](npc-menu.md#dòng-server-tự-làm)); gói LuongMenu (114) và LuongExchange (115) vẫn có cho cửa sổ riêng.
 
 ```toml
 [luong_exchange]

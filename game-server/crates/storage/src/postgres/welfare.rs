@@ -1,9 +1,9 @@
-//! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030): đọc và ghi trong transaction
+//! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031): đọc và ghi trong transaction
 //! của `update_player`.
 
 use sqlx::{PgConnection, Row};
 
-use game_core::model::Welfare;
+use game_core::model::{Activity, Welfare};
 use game_core::rules::Date;
 
 use crate::StoreError;
@@ -25,7 +25,10 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
     let row = sqlx::query(
         "SELECT checkin_month, checkin_days, month_claimed, level_claimed,
                 to_char(online_day, 'YYYY-MM-DD') AS online_day, online_secs, online_claimed,
-                to_char(lucky_day, 'YYYY-MM-DD') AS lucky_day, lucky_flips
+                to_char(lucky_day, 'YYYY-MM-DD') AS lucky_day, lucky_flips,
+                to_char(activity_week, 'YYYY-MM-DD') AS activity_week, activity_points,
+                activity_exchanged, to_char(activity_day, 'YYYY-MM-DD') AS activity_day,
+                activity_quests, activity_wins, activity_boss
          FROM character_welfare WHERE character_id = $1",
     )
     .bind(character_id)
@@ -49,6 +52,19 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
             .get::<Option<String>, _>("lucky_day")
             .and_then(|d| Date::parse(&d)),
         lucky_flips: r.get::<i32, _>("lucky_flips").max(0) as u32,
+        activity: Activity {
+            week: r
+                .get::<Option<String>, _>("activity_week")
+                .and_then(|d| Date::parse(&d)),
+            points: r.get::<i32, _>("activity_points").max(0) as u32,
+            exchanged: r.get("activity_exchanged"),
+            day: r
+                .get::<Option<String>, _>("activity_day")
+                .and_then(|d| Date::parse(&d)),
+            quests: r.get::<i16, _>("activity_quests").clamp(0, u8::MAX as i16) as u8,
+            wins: r.get::<i32, _>("activity_wins").max(0) as u32,
+            boss: r.get("activity_boss"),
+        },
     })
 }
 
@@ -60,15 +76,21 @@ pub(crate) async fn save(
     let text = |d: Date| format!("{:04}-{:02}-{:02}", d.year, d.month, d.day);
     let day = w.online_day.map(text);
     let lucky_day = w.lucky_day.map(text);
+    let a = &w.activity;
     sqlx::query(
         "INSERT INTO character_welfare
              (character_id, checkin_month, checkin_days, month_claimed, level_claimed,
-              online_day, online_secs, online_claimed, lucky_day, lucky_flips)
-         VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10)
+              online_day, online_secs, online_claimed, lucky_day, lucky_flips,
+              activity_week, activity_points, activity_exchanged, activity_day, activity_quests,
+              activity_wins, activity_boss)
+         VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
+                 $11::date, $12, $13, $14::date, $15, $16, $17)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
-             lucky_flips = $10, updated_at = now()",
+             lucky_flips = $10, activity_week = $11::date, activity_points = $12,
+             activity_exchanged = $13, activity_day = $14::date, activity_quests = $15,
+             activity_wins = $16, activity_boss = $17, updated_at = now()",
     )
     .bind(character_id)
     .bind(w.month.min(i32::MAX as u32) as i32)
@@ -81,6 +103,13 @@ pub(crate) async fn save(
     .bind(ids(&w.online_claimed))
     .bind(lucky_day)
     .bind(w.lucky_flips.min(i32::MAX as u32) as i32)
+    .bind(a.week.map(text))
+    .bind(a.points.min(i32::MAX as u32) as i32)
+    .bind(a.exchanged)
+    .bind(a.day.map(text))
+    .bind(a.quests as i16)
+    .bind(a.wins.min(i32::MAX as u32) as i32)
+    .bind(a.boss)
     .execute(db_)
     .await
     .map_err(db)?;

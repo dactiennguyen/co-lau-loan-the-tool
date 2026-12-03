@@ -238,7 +238,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 | Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `activity_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -301,7 +301,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 20 | Sell | `u32 mã NPC, u8 ô túi, u16 số lượng`. Đứng gần NPC có cửa hàng. Món chưa khoá bán ra Xu, món khoá ra Xu khóa (đồ khoá không đổi thành Xu được). Game gốc không có bán cho NPC; đây là của bản làm lại |
 | 21 | LearnSkill | `u32 mã kỹ năng`: học hoặc nâng một cấp (tốn điểm kỹ năng của cấp đó, 1–5) |
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
-| 23 | NpcChoose | `u32 mã NPC, u8 mã dòng`: bấm một nút của hộp thoại NPC đang mở (NpcSay cuối). Luôn trả đúng một gói: nút có menu con thì NpcSay mới; việc chưa có thì Notice; OK, sai NPC hay sai mã dòng thì NpcClose (không làm gì). Phải còn đứng gần NPC; không trong trận ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
+| 23 | NpcChoose | `u32 mã NPC, u8 mã dòng`: bấm một nút của hộp thoại NPC đang mở (NpcSay cuối). Luôn trả đúng một gói: nút có menu con thì NpcSay mới; Đổi lượng, Điểm năng động của Hương Lão thì menu con server dựng, chọn là làm ngay (Notice, rồi CharacterInfo khi đổi được; [Dòng server tự làm](docs/rules/npc-menu.md#dòng-server-tự-làm)); việc chưa có thì Notice; OK, sai NPC hay sai mã dòng thì NpcClose (không làm gì). Phải còn đứng gần NPC; không trong trận ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
 | 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn 1 búa (như `c2s/48` của game gốc). Không trong trận |
 | 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
 | 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
@@ -481,6 +481,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà đặt tạm | [lucky.md](docs/rules/lucky.md) |
+| Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất | [activity.md](docs/rules/activity.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
@@ -492,7 +493,7 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
 2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo R, trần, phí nâng cấp từ +7→+8 (và R theo loại món dưới +6) để thay các số đoán (+6→+7 và Luyện đá thất bại đã đo 30/11).
-3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); còn điểm năng động, mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
+3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); điểm năng động đã có (03/12, [Điểm năng động](docs/rules/activity.md): còn đo trên game gốc lúc đổi được, luật quái quá thấp, hạn mức các cấp khác); còn mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, thêm `Secure` cho cookie quản trị.
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.

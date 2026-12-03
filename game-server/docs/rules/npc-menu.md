@@ -68,9 +68,29 @@ label = "Nón"
    |---|---|
    | Có menu con | Gửi NpcSay với lời của menu con (không khai thì lời cha) và các nút mới; nhớ menu con |
    | OK | Đóng menu, gửi NpcClose |
+   | Việc server tự làm (Đổi lượng, Điểm năng động) | Menu con server dựng theo người chơi, xem [dưới](#dòng-server-tự-làm) |
    | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
 
-6. Không dùng trong trận ("Đang trong trận"). NpcChoose không đổi gì của nhân vật, nên không ghi database.
+6. Không dùng trong trận ("Đang trong trận"). NpcChoose của menu khai trong dữ liệu không đổi gì của nhân vật, nên không
+   ghi database; dòng server tự làm đi qua transaction của nhân vật (`act`).
+
+<a id="dòng-server-tự-làm"></a>
+
+## Dòng server tự làm
+
+Dòng lá (không có menu con trong dữ liệu) mà server nhận ra thì không báo "chưa mở" nữa, mà mở menu con dựng theo người chơi
+trong cùng hộp thoại (`npc_menu::action`, `npc_menu::choose`; `crates/server/src/handlers/elder.rs`). Menu đang mở nhớ thêm
+loại menu con đó (`Open::dynamic`), nên các luật trên (đúng NPC, đúng mã dòng, còn đứng gần, một gói trả lời) vẫn giữ.
+Client không cần gói riêng: hộp thoại vẽ NpcSay như mọi menu con.
+
+| Dòng | Nhận ra khi | Menu con | Chọn |
+|---|---|---|---|
+| Đổi lượng | chữ "Đổi lượng", NPC là `npc` của `[luong_exchange]` | "Con muốn đổi gì." với một nút mỗi lựa chọn của `[luong_exchange]` ("50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa"), như `shops::exchange_menu` | đổi ngay, không hỏi lại (game gốc J3, G1): Notice "Bạn vừa nhận được 50.000 Xu" rồi CharacterInfo; thiếu Lượng, ví đầy: Notice. Admin đổi tỉ giá sau khi menu mở: "Cửa hàng vừa cập nhật, hãy mở lại", không đổi. Menu đóng sau khi chọn, như game gốc |
+| Điểm năng động | chữ `label`, NPC là `npc` của `[activity]` | lời điểm tuần, hạn mức, suất, với Đổi Xu, Cách tính điểm, Đóng ([activity.md](activity.md)) | Đổi Xu: Notice (rồi CharacterInfo khi đổi được); Cách tính điểm: NpcSay chữ cách tính với nút OK; Đóng: NpcClose |
+
+Mã quà tặng và Nhiệm vụ hàng ngày của Hương Lão vẫn là việc chưa mở ở menu NPC (client có tab Giftcode, gói DailyMenu).
+Menu khai sẵn trong dữ liệu thì giữ như khai (bộ mẫu `tests/sample-world.toml` khai menu con tĩnh cho Đổi lượng và không có
+`[luong_exchange]`). Gói LuongMenu 114 / LuongExchange 115 vẫn còn cho client nào muốn cửa sổ riêng.
 
 ## Client
 
@@ -84,7 +104,7 @@ Theo game gốc, đọc ở bản 1.1.2 vc9 (`captures/evidence-npcmenu-0212/REA
 | Server không trả gì | Kẹt hộp chờ (đã gặp với "Đóng" của Điểm năng động, hơn 2 phút) | Không có: server luôn trả NpcClose, tắt hộp chờ |
 | Mất kết nối | `com.f.sqa.a()` tắt hộp chờ | `GameApp.OnNetworkClosed` tắt hộp chờ, về màn Đăng nhập |
 | Chạm ngoài hộp thoại, hay nền hàng nút | Chỉ đóng (`sqg.a()`; `sqlf.z()` rỗng): không gửi gói, không hộp chờ | Như vậy |
-| Offline | — | Không có server: bấm nút chỉ đóng |
+| Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi lượng, Điểm năng động trong cùng hộp thoại) |
 
 Còn mở:
 
@@ -106,13 +126,12 @@ Còn mở:
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán |
 | NPC khác | "Xin chào" | OK |
 
-Các menu có lời thay đổi theo người chơi chưa khai, nên các nút đó hiện là việc chưa mở:
+Đổi lượng và Điểm năng động do server dựng ([Dòng server tự làm](#dòng-server-tự-làm)). Các menu có lời thay đổi theo
+người chơi còn chưa khai, nên các nút đó hiện là việc chưa mở:
 
-- Đổi lượng: "Con muốn đổi gì.", giá lấy từ `luong_exchange`.
 - Nhiệm vụ hàng ngày: "Hôm nay con đã nhận N/3…".
-- Điểm năng động.
 - Công thức Chế tạo trang bị.
 - Đổi Băng Tâm: "Bạn đang có N Băng Tâm".
 
-Bước sau là nối các nút việc với các gói server đã có: OpenShop, DailyMenu, LuongMenu, Smith, CraftList, MarketOpen,
+Bước sau là nối các nút việc với các gói server đã có: OpenShop, DailyMenu, Smith, CraftList, MarketOpen,
 GiftCode. Việc đó cần client có các cửa sổ tương ứng, và gói mở cửa sổ phải tắt hộp chờ (hay server gửi thêm NpcClose).

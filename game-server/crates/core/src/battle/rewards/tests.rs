@@ -262,3 +262,34 @@ fn a_level_up_keeps_the_hp_left() {
     assert_eq!(p.character.level, 2);
     assert_eq!(p.character.hp, 42);
 }
+
+#[test]
+fn rewarded_wins_count_for_the_activity_milestones() {
+    let mut cat = Catalog::sample();
+    cat.activity.npc = 102;
+    let mob = cat.mob(1).unwrap().clone();
+    // 03/12/2026 10:00 giờ Việt Nam.
+    let now = 1_796_266_800_000;
+    let mut p = player(1, 100);
+    for _ in 0..10 {
+        let b = battle_with(&cat, BattleResult::Won, 42);
+        apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default());
+    }
+    let a = p.welfare.activity;
+    assert_eq!((a.wins, a.points), (10, 2), "mốc 10 trận");
+    assert_eq!(
+        a.day,
+        Some(crate::rules::Date {
+            year: 2026,
+            month: 12,
+            day: 3
+        })
+    );
+    // Thua, hay cao hơn quái quá reward_max_gap cấp (không thưởng): không đếm.
+    let lost = battle_with(&cat, BattleResult::Lost, 42);
+    apply_result_at(&cat, &mut p, &lost, &mob, now, &mut Outcome::default());
+    p.character.level = mob.level + cat.battle.reward_max_gap + 1;
+    let won = battle_with(&cat, BattleResult::Won, 42);
+    apply_result_at(&cat, &mut p, &won, &mob, now, &mut Outcome::default());
+    assert_eq!(p.welfare.activity.wins, 10);
+}

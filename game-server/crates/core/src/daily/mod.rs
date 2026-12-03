@@ -176,6 +176,8 @@ pub fn act(
                 crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu);
             }
             p.daily.quest = None;
+            // Điểm năng động: mỗi lần nhận thưởng (docs/rules/activity.md).
+            crate::activity::quest_rewarded(&cat.activity, &mut p.welfare.activity, today);
             out.character_changed = true;
             out.daily.push(News::Done {
                 name,

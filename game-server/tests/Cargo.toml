@@ -30,6 +30,10 @@ name = "boss_tcp"
 path = "boss_tcp.rs"
 
 [[test]]
+name = "activity_tcp"
+path = "activity_tcp.rs"
+
+[[test]]
 name = "npcmenu_tcp"
 path = "npcmenu_tcp.rs"
 

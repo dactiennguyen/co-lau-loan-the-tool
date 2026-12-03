@@ -998,6 +998,24 @@ luong = 50
 xu = 50000
 xu_khoa = 55000
 
+# Điểm năng động ở Hương Lão Trần Bá (14-npc.md#điểm-năng-động, docs/rules/activity.md): tuần từ 00:00 thứ Hai giờ Việt
+# Nam; các số theo chữ "Cách tính điểm" và menu của game gốc (G1, J1, WT1). Hạn mức = ⌊cấp / 10⌋ × xu_per_10_levels, Xu
+# khóa cần × cost_percent / 100 suy từ 3 lần đo (cấp 31, 79, 105). Trận thắng chỉ đếm khi trận còn cho thưởng (không
+# cao hơn quái quá reward_max_gap cấp): [Đoán], game gốc chỉ nói "quái không quá thấp so với con".
+[activity]
+npc = 102
+label = "Điểm năng động"
+need = 100
+slots = 500
+quest_points = 5
+quest_max = 3
+win_steps = [10, 20, 30]
+win_points = 2
+boss_points = 3
+boss_level = 30
+xu_per_10_levels = 1000
+cost_percent = 110
+
 # Đồ rơi trên đất (crates/core/src/ground/, docs/app/events/13-drops-items.md): thắng quái thì đồ rơi xuống chỗ nhân vật đứng,
 # các món cách nhau spacing; protect_secs đầu chỉ người làm rơi nhặt được (K3: bị từ chối tới 16 s, nhặt được từ
 # 17 s); món mất sau expire_secs (P3: 601 s). max_per_map: số món tối đa trên một bản đồ (project đặt), đủ thì món cũ

@@ -29,12 +29,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 send_outcome(w, &shared.cat(), &p, &out, true).await?;
                 // Hộp thoại client đang hiện là gói NpcSay cuối: menu gốc khi NPC chỉ chào, không thì lời nhiệm vụ với nút OK.
                 conn.npc_menu = if out.greeted.is_some() {
-                    out.greeted.map(|npc| Open {
-                        npc,
-                        path: Some(Vec::new()),
-                    })
+                    out.greeted.map(|npc| Open::at(npc, Some(Vec::new())))
                 } else {
-                    out.says.last().map(|&(npc, _)| Open { npc, path: None })
+                    out.says.last().map(|&(npc, _)| Open::at(npc, None))
                 };
                 if let Some((_, mob)) = out.duel {
                     super::fight::duel(w, shared, conn, peer, &p, mob).await?;
@@ -48,7 +45,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return fail(w, "Gói NpcChoose sai bố cục").await;
             }
-            choose(w, shared, conn, npc, row).await?;
+            choose(w, shared, conn, peer, npc, row).await?;
         }
         c2s::MOVE => {
             let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
@@ -171,12 +168,13 @@ pub(crate) fn use_portal(
 }
 
 /// NpcChoose (`docs/rules/npc-menu.md`): chỉ làm nút của hộp thoại đang mở (đúng NPC, đúng mã dòng). Lần nào cũng trả
-/// một gói (NpcSay, Notice hay NpcClose) vì client chờ trả lời với hộp "Vui lòng chờ..." không hẹn giờ. Không đổi gì
-/// của nhân vật nên không cần `act`.
+/// một gói (NpcSay, Notice hay NpcClose) vì client chờ trả lời với hộp "Vui lòng chờ..." không hẹn giờ. Menu khai trong
+/// dữ liệu không đổi gì của nhân vật; dòng server tự làm (Đổi lượng, Điểm năng động) đi qua `elder`.
 async fn choose<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
+    peer: SocketAddr,
     npc: u32,
     row: u8,
 ) -> Result<(), String> {
@@ -194,8 +192,16 @@ async fn choose<W: AsyncWrite + Unpin>(
             return notice(w, &e).await;
         }
     };
-    match npc_menu::pick(def, &open, row) {
+    if let Some(dynamic) = open.dynamic.clone() {
+        let name = def.name.clone();
+        return super::elder::choose(w, shared, conn, peer, npc, &name, dynamic, row).await;
+    }
+    match npc_menu::choose(&cat, def, &open, row) {
         None => send(w, s2c::NPC_CLOSE, &[]).await?,
+        Some(Picked::Action(action)) => {
+            let name = def.name.clone();
+            super::elder::open(w, shared, conn, peer, npc, &name, action).await?;
+        }
         Some(Picked::Close) => {
             conn.npc_menu = None;
             send(w, s2c::NPC_CLOSE, &[]).await?;
@@ -206,10 +212,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         }
         Some(Picked::Menu { path, text, rows }) => {
             send(w, s2c::NPC_SAY, &npc_say_body(npc, &def.name, &text, &rows)).await?;
-            conn.npc_menu = Some(Open {
-                npc,
-                path: Some(path),
-            });
+            conn.npc_menu = Some(Open::at(npc, Some(path)));
         }
     }
     Ok(())

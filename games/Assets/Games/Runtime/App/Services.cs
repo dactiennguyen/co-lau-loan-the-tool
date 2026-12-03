@@ -43,6 +43,8 @@ namespace Games
         public RemoteLuckyFlip LuckyFlip { get; private set; }
         /// <summary>Pháp sư trên server (bước 6: nâng cấp, luyện đá, tách đá, chuyển hoá); null ở chế độ Offline.</summary>
         public RemoteSmith Smith { get; private set; }
+        /// <summary>Chế tạo ở Pháp sư trên server (bước 6); null ở chế độ Offline.</summary>
+        public RemoteCraft Craft { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattle Battle { get; private set; }
 
@@ -68,6 +70,7 @@ namespace Games
                     Friends = new RemoteFriends(network.Client),
                     LuckyFlip = new RemoteLuckyFlip(network.Client),
                     Smith = new RemoteSmith(network.Client),
+                    Craft = new RemoteCraft(network.Client),
                 };
                 RemoteCharacter character = services.RemoteCharacter;
                 services.Battle = new RemoteBattle(network.Client, () => character.Info);

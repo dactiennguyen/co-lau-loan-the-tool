@@ -172,6 +172,26 @@ pub struct Welfare {
     pub lucky_day: Option<Date>,
     /// Số lượt đã lật trong `lucky_day`.
     pub lucky_flips: u32,
+    /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
+    pub activity: Activity,
+}
+
+/// Điểm năng động của một nhân vật (`crate::activity`). Giờ Việt Nam; tuần khác hay ngày khác thì coi như 0.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Activity {
+    /// Thứ Hai của tuần chứa `points` và `exchanged`.
+    pub week: Option<Date>,
+    pub points: u32,
+    /// Đã đổi Xu khóa lấy Xu trong `week` (mỗi tuần một lần; số người đã đổi là số suất đã dùng).
+    pub exchanged: bool,
+    /// Ngày của ba bộ đếm dưới.
+    pub day: Option<Date>,
+    /// Lần nhận thưởng nhiệm vụ ngày đã tính điểm trong `day`.
+    pub quests: u8,
+    /// Trận thắng quái đã tính (quái không quá thấp) trong `day`.
+    pub wins: u32,
+    /// Đã tính điểm tham gia Bạch Hổ trong `day`.
+    pub boss: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

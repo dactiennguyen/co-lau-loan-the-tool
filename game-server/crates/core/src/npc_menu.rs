@@ -17,7 +17,45 @@ pub struct Open {
     pub npc: u32,
     /// Mã dòng đã chọn ở từng tầng (rỗng là menu gốc). `None`: hộp chỉ có nút OK (lời nhiệm vụ).
     pub path: Option<Vec<u8>>,
+    /// Menu server dựng theo người chơi (không khai trong `[[npc.menu]]`); có thì nút của menu này do server làm.
+    pub dynamic: Option<Dynamic>,
 }
+
+impl Open {
+    /// Menu khai trong dữ liệu ở `path`.
+    pub fn at(npc: u32, path: Option<Vec<u8>>) -> Open {
+        Open {
+            npc,
+            path,
+            dynamic: None,
+        }
+    }
+}
+
+/// Menu con server dựng (docs/rules/npc-menu.md#dòng-server-tự-làm).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Dynamic {
+    /// Đổi lượng: lựa chọn (`shops::Exchange::option`) của từng nút theo mã dòng, và tỉ giá lúc gửi menu (admin đổi
+    /// xen giữa thì không đổi theo tỉ giá người chơi chưa thấy).
+    Luong {
+        options: Vec<u8>,
+        rates: crate::shops::ExchangeRules,
+    },
+    /// Điểm năng động: `activity::ROWS` (Đổi Xu, Cách tính điểm, Đóng).
+    Activity,
+}
+
+/// Dòng lá server tự làm thay cho báo "chưa mở".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// "Đổi lượng" của NPC trong `[luong_exchange]`: menu con là các dòng đổi, chọn là đổi ngay.
+    Luong,
+    /// Dòng `label` của NPC trong `[activity]`: menu Điểm năng động.
+    Activity,
+}
+
+/// Chữ của dòng Đổi lượng (game gốc, J1).
+pub const LUONG_LABEL: &str = "Đổi lượng";
 
 /// Bấm một nút thì ra gì.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +70,8 @@ pub enum Picked {
     Close,
     /// Việc của NPC mà bản này chưa có (chữ trên nút, đã bỏ xuống dòng).
     Unavailable(String),
+    /// Việc server tự làm (`action`).
+    Action(Action),
 }
 
 /// NPC `npc_id` nói chuyện được từ chỗ `(map, x, y)` (chân nhân vật) không: cùng bản đồ và trong `TALK_RANGE` quanh
@@ -112,6 +152,53 @@ pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
         text: text.to_string(),
         rows: rows(sub),
     })
+}
+
+/// Dòng lá `label` của NPC `npc_id` có phải việc server tự làm không.
+pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
+    let luong = &cat.luong_exchange;
+    if luong.npc != 0 && luong.npc == npc_id && label == LUONG_LABEL {
+        return Some(Action::Luong);
+    }
+    let a = &cat.activity;
+    if a.enabled() && a.npc == npc_id && label == a.label {
+        return Some(Action::Activity);
+    }
+    None
+}
+
+/// Như `pick`, dòng lá là việc server tự làm thì ra `Picked::Action`.
+pub fn choose(cat: &Catalog, npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
+    match pick(npc, open, row)? {
+        Picked::Unavailable(label) => Some(match action(cat, npc.id, &label) {
+            Some(a) => Picked::Action(a),
+            None => Picked::Unavailable(label),
+        }),
+        other => Some(other),
+    }
+}
+
+/// Số ký tự tối đa một dòng lời server tự xuống dòng (`wrap`). Hộp thoại của client vẽ mỗi dòng một hàng, không tự xuống
+/// dòng; hộp rộng 60% màn hình, chữ cỡ 16 [project đặt].
+pub const LINE_MAX: usize = 56;
+
+/// Xuống dòng lời dài theo từ, mỗi dòng tối đa `width` ký tự (từ dài hơn thì để nguyên một dòng); giữ các `\n` có sẵn.
+pub fn wrap(text: &str, width: usize) -> String {
+    let mut out = Vec::new();
+    for para in text.split('\n') {
+        let mut line = String::new();
+        for word in para.split(' ').filter(|w| !w.is_empty()) {
+            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+                out.push(std::mem::take(&mut line));
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+        out.push(line);
+    }
+    out.join("\n")
 }
 
 /// Lời báo khi bấm một việc bản này chưa có.

@@ -115,6 +115,7 @@ namespace Games.Tests
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",
             "s2c BattleEnd(fled)",
+            "c2s CraftList", "c2s Craft", "s2c CraftList", "s2c CraftResult",
         };
 
         [Test]

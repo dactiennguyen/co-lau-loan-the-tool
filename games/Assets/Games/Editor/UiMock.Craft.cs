@@ -1,0 +1,69 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Games.Core.Auth;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.Core.World;
+using Games.UI.Screens;
+
+namespace Games.EditorTools
+{
+    /// <summary>
+    /// Cửa sổ Chế tạo (captures/evidence-craft-0312): trên túi giả của MockWorld thêm nguyên liệu như lần chế thật O1 (Quặng Bậc 1 ×86,
+    /// Linh Thạch Bậc 1 ×43) và nguyên liệu cánh / Băng Kiếm; Chế tạo giả <c>MockCraft</c>.
+    /// </summary>
+    public static partial class UiMock
+    {
+        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-bag", "craft-wings", "craft-ice" };
+
+        static async Task<bool> CraftAt(GameApp app, LocalAuthService auth, string name)
+        {
+            Games.Dev.MockWorld.Enabled = true;
+            await MockAt(app, auth, "mock-world");
+            if (app.Character != null) app.Character.level = 31; // O1: Ttuananh cấp 31
+            WorldScreen screen = app.Get<WorldScreen>();
+            var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", AnyMember).GetValue(screen);
+            object windows = typeof(WorldHud).GetField("_windows", AnyMember).GetValue(hud);
+            HudState s = hud.State;
+            int Add(int id, int qty)
+            {
+                int slot = s.BagItems.FindIndex(it => it == null);
+                if (slot < 0 || slot >= s.BagOpen)
+                {
+                    slot = s.BagItems.Count;
+                    s.BagItems.Add(null);
+                }
+                s.BagItems[slot] = new ItemStack { ItemId = id, Quantity = qty, Locked = true };
+                return slot;
+            }
+            void Put(int slot) => Call(windows, "CraftPut", slot, s.BagItems[slot]);
+            int ore = Add(598, 86), jade = Add(610, 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
+            ICraftService craft = hud.Craft;
+            CraftRecipe Recipe(int id) => craft.Recipes.First(r => r.Id == id);
+            switch (name)
+            {
+                case "craft-wings":
+                    hud.OpenCraft(CraftKind.Wings, craft.Recipes.Where(r => r.Group == CraftRecipe.Wings));
+                    Put(gold);
+                    break;
+                case "craft-ice":
+                    hud.OpenCraft(CraftKind.IceSword, craft.Recipes.Where(r => r.Group == CraftRecipe.IceSword));
+                    break;
+                default:
+                    hud.OpenCraft(CraftKind.Gear, new[] { Recipe(10) }); // Nhẫn Bậc I
+                    if (name != "craft-gear")
+                    {
+                        Put(ore);
+                        if (name != "craft-bag") Put(jade);
+                    }
+                    if (name == "craft-result") Call(windows, "CraftBegin");
+                    if (name == "craft-bag") Call(windows, "CraftTab", 1);
+                    break;
+            }
+            await Task.Delay(200);
+            return true;
+        }
+
+        static bool IsCraftScreen(string name) => CraftScreens.Contains(name);
+    }
+}

@@ -117,6 +117,8 @@ namespace Games.UI.Screens
                 _view.Entities.ChooseOverride = (npc, row) => remote.ChooseNpc(npc, row); // đã gửi thì hộp thoại hiện hộp chờ
             }
             HookSmith();
+            HookCraft();
+            HookElder();
             string who = App.Character != null ? App.Character.name ?? "" : "";
             if (!ReferenceEquals(_filledBy, WorldData.Source) || who != _filledFor)
             {
@@ -157,6 +159,7 @@ namespace Games.UI.Screens
             AttachFriends(null);
             AttachLucky(null);
             AttachBattle(null);
+            DropCraftWait();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;

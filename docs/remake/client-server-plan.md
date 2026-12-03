@@ -105,8 +105,25 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   lại đủ ô (c2s 110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151. Nút lá của menu NPC 161
   mở cửa sổ ở client (server vẫn trả "chưa mở" nếu gửi). Offline: `Games.Dev.MockSmith`. **Còn:** cỡ chữ dòng tiền,
   hộp "Chọn nhiều", ảnh tab, chữ nút tắt (OPEN trong README đó).
+- **Bước 6, Chế tạo ở Pháp sư xong 03/12** (chưa thử bằng tay trong Play mode; test với server thật `NetCraftTests`: cấp 31,
+  chế Nhẫn Bậc I từ 30 Quặng + 24 Linh Thạch Bậc 1, Bậc II bị từ chối "Cần đạt cấp 51…", Đổi hết 8 Băng Tâm lấy 1 Bình Huyết
+  Linh (Rỗng)): `RemoteCraft` gửi CraftList 160 (một lần mỗi phiên) và Craft 161, nhận CraftList 160, CraftResult 161. Cửa sổ là
+  `com.g.e.sqad` (cửa sổ Luyện đá) với n = 2 ô (trang bị) hay 3 ô (cánh, Băng Kiếm), REA ở captures/evidence-craft-0312/README.md;
+  client dựng chữ công thức ("Nhẫn Bậc I\nQuặng Bậc 1: 86/24…", đúng lời đo O1) và cờ sẵn sàng vì server không giữ cửa sổ. Nút lá
+  Chế tạo của menu NPC 161 do client bắt (menu bậc, menu đổi Băng Tâm như `s2c/57` game gốc). Offline: `Games.Dev.MockCraft`.
+  Notice tới lúc chờ Craft chỉ là lời từ chối khi CraftResult không về trong 0,75 s. **Còn:** số "có" trong chữ công thức là
+  tổng cả túi (game gốc có thể đếm một ô), server chưa có thưởng hệ / thưởng bộ của đồ chế, cánh chưa mặc được trên server.
+- **Bước 6, Đổi lượng và Điểm năng động của Hương Lão xong 03/12** (test với server thật: đổi 50 Lượng lấy 50.000 Xu, đọc lời
+  Điểm năng động, Đổi Xu khi chưa đủ điểm, `NetElderTests`; chưa thử bằng tay trong Play mode): cả hai là menu con trong hộp
+  thoại NPC như `s2c/57` của game gốc, **server định tuyến** (`npc_menu::action`, `handlers/elder.rs`,
+  [activity.md](../../game-server/docs/rules/activity.md), [npc-menu.md › Dòng server tự làm](../../game-server/docs/rules/npc-menu.md#dòng-server-tự-làm)),
+  nên client Online không thêm gói nào, chỉ vẽ NpcSay và Notice như mọi menu NPC. Offline: `Games.Dev.MockElder` qua
+  `WorldScreen.AttachElder` (đổi trên ví giả, lời điểm tĩnh 0/100). Server có điểm năng động theo tuần (nhiệm vụ ngày 5 điểm,
+  mốc 10/20/30 trận thắng 2 điểm, Bạch Hổ 3 điểm), Đổi Xu một lần mỗi tuần, 500 suất cả server, migration 0031. **Còn:**
+  Đổi Xu khi đủ điểm, câu báo đã đổi / hết suất, luật "quái không quá thấp", hạn mức các cấp khác chưa đo (số project đặt
+  ghi trong activity.md); Cách tính điểm hiện trong hộp thoại NPC (game gốc: hộp `s2c/0`); Bảo Điển chưa có.
 - **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, điểm danh và nhận quà Phúc lợi,
-  chế tạo, Đổi lượng (LuongMenu 114/115), bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
+  bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
   vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các
   dòng này (chưa làm). Pháp sư và Mở vật phẩm coi Notice tới lúc đang chờ là lời từ chối (server không có gói từ chối
   riêng); Notice không liên quan (thư quà boss) tới đúng lúc đó thì hộp chờ tắt sớm.

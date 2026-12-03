@@ -678,7 +678,76 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     ];
     v.extend(mail_market_vectors(&cat));
     v.extend(battle_vectors(&cat));
+    v.extend(craft_vectors(&cat));
     v
+}
+
+/// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên, một món cố định đổi nhiều lần),
+/// chế, kết quả.
+fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use super::craft::client as craft_client;
+    use super::craft::{list_body as craft_list_body, result_body as craft_result_body};
+    use game_core::craft::{CraftDef, CraftOutput, Crafted};
+    use game_core::data::EquipSlot;
+    let gear = CraftDef {
+        id: 10,
+        group: 0,
+        name: "Nhẫn Bậc I".into(),
+        inputs: vec![(1, 24), (3, 24)],
+        xu: 2400,
+        level: 21,
+        rate: 100,
+        output: CraftOutput {
+            item: 0,
+            slot: Some(EquipSlot::Ring),
+            level: 21,
+            qty: 1,
+        },
+        fail_lose: Vec::new(),
+        quality: 2,
+        locked: false,
+        repeat: false,
+    };
+    let swap = CraftDef {
+        id: 16,
+        group: 3,
+        name: "Đổi Bình Huyết Linh (Rỗng)".into(),
+        inputs: vec![(2, 8)],
+        xu: 0,
+        level: 0,
+        rate: 50,
+        output: CraftOutput {
+            item: 4,
+            slot: None,
+            level: 0,
+            qty: 1,
+        },
+        fail_lose: vec![(2, 4)],
+        quality: 0,
+        locked: true,
+        repeat: true,
+    };
+    vec![
+        ("c2s", "CraftList", c2s::CRAFT_LIST, Vec::new()),
+        ("c2s", "Craft", c2s::CRAFT, craft_client::craft(16, 0)),
+        (
+            "s2c",
+            "CraftList",
+            s2c::CRAFT_LIST,
+            craft_list_body(cat, &[gear, swap]),
+        ),
+        (
+            "s2c",
+            "CraftResult",
+            s2c::CRAFT_RESULT,
+            craft_result_body(&Crafted {
+                id: 16,
+                times: 5,
+                successes: 3,
+                items: vec![4, 60001],
+            }),
+        ),
+    ]
 }
 
 /// Giờ mẫu (ms Unix) của thư và Chợ trời: byte không phụ thuộc đồng hồ.

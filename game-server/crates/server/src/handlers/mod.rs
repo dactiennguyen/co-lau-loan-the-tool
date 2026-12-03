@@ -5,6 +5,7 @@ pub(crate) mod boss;
 pub(crate) mod chat;
 pub(crate) mod craft;
 pub(crate) mod daily;
+pub(crate) mod elder;
 pub(crate) mod fight;
 pub(crate) mod friends;
 pub(crate) mod gear;

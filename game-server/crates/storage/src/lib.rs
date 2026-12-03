@@ -1,5 +1,6 @@
 //! `Store`, `MemoryStore` (test), `PgStore`; bảng, transaction, thứ tự khoá: `docs/rules/storage.md`.
 
+mod activity;
 mod admin;
 mod config;
 mod friends;
@@ -12,6 +13,7 @@ pub mod postgres;
 mod ranking;
 mod store;
 
+pub use activity::ActivityStore;
 pub use admin::{
     like_prefix, removed_mail, AdminAccount, AdminStore, AuditEntry, AuditFilter, AuditPage,
     ListingFilter, ListingPage, ListingSort, PlayerFilter, PlayerSort, QuestStep, Removed,

@@ -121,7 +121,40 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
             .get(spawn_id)
             .map(|mut pool| pool.join(c.id, &c.name, c.level, inventory::now_ms()));
         return match joined {
-            Some(Ok(j)) => begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await,
+            Some(Ok(j)) => {
+                // Điểm năng động: vào trận boss thế giới (Bạch Hổ) một lần mỗi ngày (docs/rules/activity.md).
+                let today = (shared.today)();
+                let due = game_core::activity::boss_due(
+                    &cat.activity,
+                    &p.welfare.activity,
+                    today,
+                    p.character.level,
+                );
+                if due {
+                    // Chỉ đổi phúc lợi (không đụng túi, ví): ghi thẳng, lỗi database thì chỉ ghi log, trận vẫn bắt đầu
+                    // (không gửi thêm câu lỗi trước BattleStart).
+                    let rules = cat.activity.clone();
+                    let r = shared
+                        .store
+                        .update_player(
+                            p.character.id,
+                            Box::new(move |p| {
+                                let level = p.character.level;
+                                game_core::activity::boss_joined(
+                                    &rules,
+                                    &mut p.welfare.activity,
+                                    today,
+                                    level,
+                                );
+                            }),
+                        )
+                        .await;
+                    if let Err(e) = r {
+                        eprintln!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
+                    }
+                }
+                begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await
+            }
             Some(Err(JoinError::Closed { opens_at })) => {
                 let at = super::boss::clock_vn(opens_at);
                 notice(

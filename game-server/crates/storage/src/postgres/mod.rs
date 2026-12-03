@@ -3,6 +3,7 @@
 use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use sqlx::{PgConnection, Row};
 
+mod activity;
 mod admin;
 mod config;
 mod friends;

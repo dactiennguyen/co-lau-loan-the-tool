@@ -38,10 +38,11 @@ namespace Games.Core.World
             return "";
         }
 
-        /// <summary>Nút gốc Offline (chỉ các việc có cửa sổ ở bản làm lại).</summary>
+        /// <summary>Nút gốc Offline (như menu của server: Nâng cấp, Luyện đá, Tách đá, Chế tạo).</summary>
         public static IReadOnlyList<NpcRow> Root { get; } = new[]
         {
             new NpcRow(UpgradeMenu, "Nâng cấp"), new NpcRow(FuseMenu, "Luyện đá"), new NpcRow(SplitRow, SmithSpec.MenuSplit),
+            new NpcRow(CraftMenu.RootRow, CraftSpec.MenuRoot),
         };
 
         /// <summary>Menu con Offline của dòng <paramref name="id"/>; null khi dòng đó không có menu con.</summary>
@@ -49,6 +50,7 @@ namespace Games.Core.World
         {
             UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
             FuseMenu => Rows(FuseBase, SmithSpec.MenuFuse),
+            CraftMenu.RootRow => CraftMenu.Root,
             _ => null,
         };
 
