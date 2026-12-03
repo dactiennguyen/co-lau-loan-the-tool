@@ -138,7 +138,7 @@ namespace Games.UI.Screens
             State.ChatLines.Add(line);
             if (!(channel == HudState.ChatWorld && State.HideWorldChat))
             {
-                string ch = channel >= 0 && channel < HudState.ChatChannels.Length ? HudState.ChatChannels[channel] : "";
+                string ch = HudState.ChatChannelName(channel);
                 _chat.Add(ch, line.Name ?? "", line.Text ?? "", HudWindows.ChannelColor(channel));
             }
             _windows.ChatChanged();

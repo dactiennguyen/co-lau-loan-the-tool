@@ -19,9 +19,6 @@ namespace Games.UI.Specs
         public const uint BossRow = 0xE6EEF8;
         public const uint TownLocked = 0xFF7366;
 
-        public const uint GuideRule = 0xCBAB74;
-        public const uint GuideDiamond = 0xE8BB5F;
-
         public const uint GiftLockedCell = 0x50607A;
         public const uint GiftDimQuantity = 0x737373;
 

@@ -7,6 +7,10 @@ namespace Games.UI.Screens
         public static readonly string[] ChatChannels = { "Chung", "Lân cận", "Thế giới", "Sứ quân", "Riêng", "Hệ thống" };
         public const int ChatAll = 0, ChatNear = 1, ChatWorld = 2, ChatClan = 3, ChatPrivate = 4, ChatSystem = 5;
 
+        // docs/app/hud-windows.md#kênh-chat-đọc-tĩnh-0312
+        public static string ChatChannelName(int channel) =>
+            channel >= 0 && channel < ChatChannels.Length ? ChatChannels[channel] : ChatChannels[ChatAll];
+
         public sealed class ChatLine
         {
             public int Channel;
