@@ -682,6 +682,8 @@ pub(crate) fn apply_edit(
         }
         (c.map, c.x, c.y) = (map, x, y);
         game_server::admin_support::land(cat, layouts, c);
+        // Lần vào game sau đứng đúng chỗ này, không rơi từ mép trên bản đồ.
+        c.keep_spot = true;
     }
     if let Some(v) = r.xu {
         c.xu = v;

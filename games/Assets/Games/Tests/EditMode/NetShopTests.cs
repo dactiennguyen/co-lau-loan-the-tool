@@ -126,7 +126,6 @@ namespace Games.Tests
         /// Trên game server thật: mở cửa hàng Lái Buôn, bán, mua. Cần cổng quản trị (<c>GAME_ADMIN_URI</c>, <c>GAME_ADMIN_USER</c>,
         /// <c>GAME_ADMIN_PASSWORD</c>) để đặt nhân vật mới cạnh Lái Buôn (M1, 576, 416) và bỏ 99 Bình máu nhỏ vào túi; thiếu thì bỏ qua.
         /// </summary>
-        [Ignore("Tạm tắt 03/12: từ 4acf88c0 đăng nhập rơi từ mép trên bản đồ nên chỗ admin đặt cạnh NPC bị mất, server báo Hãy lại gần NPC; bật lại khi sửa")]
         [Test]
         public void Open_sell_buy_on_a_live_server()
         {

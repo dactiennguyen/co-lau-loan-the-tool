@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0036_admin_refresh_tokens.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0037_character_keep_spot.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -38,6 +38,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0033 ([Ẩn Nón](items.md#ẩn-nón)): `characters.hide_hat` (BOOLEAN, mặc định FALSE).
 - 0034 ([Thống kê mã quà tặng](admin.md#thống-kê-mã-quà-tặng)): `mail_keys.at` (BIGINT ms Unix, giờ dùng khoá; ghi lúc thêm thư có khoá). Dòng cũ lấy `created_at` của thư còn giữ, rồi `used_at` của mã lô; thư đã xoá thì để NULL. Chỉ mục `mail_keys (at)`.
 - 0036 ([Đăng nhập quản trị](admin.md#bảo-mật)): `admin_refresh_tokens` (`account_id` → `admin_accounts` xoá theo, `family` = một lần đăng nhập, `token_hash` sha256 hex duy nhất, `created_at`, `expires_at`, `used_at`), refresh token của trang quản trị; access token là JWT không lưu.
+- 0037 ([Vào bản đồ](movement.md#đáy-bản-đồ-vào-bản-đồ)): `characters.keep_spot` (BOOLEAN, mặc định FALSE), bật khi quản trị viên dời chỗ, lần đăng nhập kế tiếp đứng đúng chỗ đó rồi tắt.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

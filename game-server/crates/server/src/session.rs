@@ -252,10 +252,14 @@ pub fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
 }
 
 /// Lúc đăng nhập, như game gốc: giữ x, đặt y ở mép trên bản đồ để client rơi xuống mặt đứng đầu tiên của cột (chỗ lưu
-/// ở đáy bản đồ dưới nền, hay giữa không trung, không làm kẹt). Nhân vật chưa rời chỗ xuất hiện thì vẫn đứng ở đó.
+/// ở đáy bản đồ dưới nền, hay giữa không trung, không làm kẹt). Nhân vật chưa rời chỗ xuất hiện, hay vừa được quản trị
+/// viên dời chỗ (`keep_spot`, chỉ một lần), thì vẫn đứng ở đó.
 /// docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ
 pub fn enter(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
     land(cat, layouts, c);
+    if std::mem::take(&mut c.keep_spot) {
+        return;
+    }
     let s = cat.start;
     let start_y =
         physics(cat, layouts, s.map).map_or(s.y, |l| movement::drop_to_ground(l, s.x, s.y));

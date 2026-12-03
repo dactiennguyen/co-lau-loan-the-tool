@@ -82,6 +82,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         exp_x2_until: 0,
         bag_extra: 0,
         hide_hat: false,
+        keep_spot: false,
     };
     let quests = cat
         .quests
