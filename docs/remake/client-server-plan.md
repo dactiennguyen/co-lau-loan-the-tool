@@ -32,7 +32,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   với tên bảng của game gốc; Mua: trang bị mua 1 cái luôn, món chồng được hỏi số lượng (`sqhz`, tối đa
   `max(1, min(chồng, tiền ÷ giá))`), gửi Buy 19, hộp chờ 10 giây tới Notice; tiền vẽ theo HUD; Offline bán hàng giả chép
   từ world.toml. Vector `c2s OpenShop`, `c2s Buy`, `c2s Sell`, `s2c Shop`. **Còn:** Sell 20 chỉ có gói (game gốc không có
-  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện; chỉ số riêng của từng món (server không gửi trong Bag). Mở vật phẩm,
+  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện. Chỉ số riêng của từng món: xong 03/12 (mọi bản ghi món mang dòng chỉ số, giao thức 3). Mở vật phẩm,
   thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
@@ -140,6 +140,31 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   riêng); Notice không liên quan (thư quà boss) tới đúng lúc đó thì hộp chờ tắt sớm.
 
 Chi tiết: [games/README.md › Kết nối server](../../games/README.md#kết-nối-server).
+
+## Còn lại (soát code 03/12)
+
+Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần ở các bước trên).
+
+**Online còn thiếu ở client:**
+- Đồ rơi trên đất: client chỉ vẽ đồ rơi Offline (`WorldScreen.Attack`: `AfterFight` chỉ chạy khi không có mạng). Gói đồ trên đất
+  (`RemotePlayers.Ground`) và `PickUp` đã có nhưng chưa vẽ, chưa nhặt được.
+- Bong bóng chat trên đầu: `MapView.Say` chỉ nhận từ `Games.Dev.MockMapEvents`; chat của server chưa lên bong bóng.
+- Effects (x2 EXP) chưa hiện; đồ mặc, cánh, thú cưng của người khác (server chưa gửi).
+- Menu ô mục tiêu của người chơi khác (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat); server chưa có chặn chat, báo cáo.
+- Mã quà: danh sách mã bên phải, gói 1277. Phúc lợi: hộp "Mốc N ngày", tab Tri ân / Mua chung / Nạp đầu vẫn giả.
+- Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.
+- Nhiệm vụ phụ / nhiều nhiệm vụ trên HUD.
+
+**Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
+`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 3: bản cũ được báo "Phiên bản game đã cũ").
+
+**Bot chơi thử (NetJourneyTests, agent đang chạy 03/12, chờ xác nhận từng mục):**
+- Gói Mobs vẫn báo quái đã chết sau quá thời gian hồi sinh (Chỉ Huy Sơn Tặc 52 s, Cóc Xanh 34 s; hồi sinh 15 s): có thể server không
+  gửi Mobs khi quái hồi sinh, client không thấy quái sống lại.
+- Bản đồ 2: một con Kẻ Quấy Phá đứng chỗ không đi tới được; có lúc không còn Kẻ Quấy Phá nào thách đấu được sau 25 s.
+- Phòng thủ của nhân vật đứng ở 25 từ khoảng cấp 11 tới cấp 30 (công vẫn tăng): bot không mặc giáp mới hay lỗi tính chỉ số.
+- Thua nhiều lần ở nhiệm vụ 11, 15–18, 20 (Kẻ Quấy Phá, Hỏa Hầu, Cá Sấu, Cóc Tía, Huyết Lang) phải đánh quái lấy cấp: cân bằng độ
+  khó so với game gốc cần xem.
 
 ## Mục tiêu
 
