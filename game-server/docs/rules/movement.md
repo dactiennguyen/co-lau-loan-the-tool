@@ -30,7 +30,9 @@ vị trí client khai:
 
 Khoảng cách đo từ chân nhân vật tới chân NPC, chân cổng: giữa đáy ô của chúng, `(x + 16, y + 32)` với `x, y` của
 `world.toml` (góc trên-trái ô, như bản ghi `s2c/11`). Gói Map cũng gửi chỗ chân đó, để client đặt NPC đứng trên bục như
-game gốc ([map-entities](../../../docs/app/map-entities.md)).
+game gốc ([map-entities](../../../docs/app/map-entities.md)). Chỗ nhân vật trong gói Map cũng là chỗ chân (đơn vị
+server), khác `s2c/11` của game gốc (góc trên-trái hitbox 25 × 48): client đổi về kiểu game gốc bằng
+`MapSpawn.FromServerFeet` trước khi dựng bản đồ, không thì nhân vật đứng thấp hơn 48 đơn vị client và rơi xuyên sàn.
 
 Game gốc không kiểm khoảng cách khi nói chuyện, nên bot gửi gói từ xa vẫn được [Đo]; ở đây không.
 
@@ -64,8 +66,11 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
 ([06-map-mobs](../../../docs/app/events/06-map-mobs.md#đi-lại)) [Đo]:
 
 - Đi ngang không có tường, chỉ có biên bản đồ.
-- Đứng, chạy, chạm đất thì chân ở mặt đứng (mép trên ô đất, mặt dốc, lệch tối đa 6) dưới giữa hay hai mép hitbox,
-  hoặc ở đáy bản đồ.
+- Đứng, chạy, chạm đất thì chân ở mặt đứng (mép trên ô đất, mặt dốc, lệch tối đa 6) cách giữa hitbox tối đa 13 theo
+  chiều ngang, hoặc ở đáy bản đồ. 13 chứ không phải nửa hitbox (8): client xét đất rồi mới bước, nên tick đầu ra khỏi
+  mép bục vẫn là chạy (thả phím ngay đó thì là đứng) ở chỗ cách mép tối đa một bước 13 đơn vị client cộng phần chân thụt
+  vào 5,5 (`PlatformBody.RunTick`, `GroundInset` 7), tức ≈ 12,3 đơn vị server; tick sau mới rơi. Chỗ đứng gần nhất (cho
+  độ cao nhảy) vẫn tính theo nửa hitbox.
 - Rơi không xuyên qua mép trên một hàng ô đất phẳng có ở cả cột cũ lẫn cột mới. Nền chỉ chặn từ trên xuống; nhảy từ
   dưới lên xuyên nền được. Rơi chéo qua góc bục, hay qua dốc, thì client không đứng lại (client chỉ đứng lại khi mép
   hitbox ở trên ô đất lúc chân vừa qua mép ô), nên server không chặn.

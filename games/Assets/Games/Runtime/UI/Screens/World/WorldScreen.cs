@@ -293,8 +293,10 @@ namespace Games.UI.Screens
         {
             _shownMap = payload;
             _view = null;
-            if (open) Enter(payload);
-            else _pending = MapPacket.Read(payload);
+            MapData map = MapPacket.Read(payload);
+            (map.x, map.y) = MapSpawn.FromServerFeet(map.x, map.y);
+            _pending = map;
+            if (open && Root.gameObject.activeInHierarchy) Open();
         }
 
         void OnPositionCorrected(int x, int y) => _view?.Teleport(new Vector2(x, y) * MapSpec.ClientPerServer);

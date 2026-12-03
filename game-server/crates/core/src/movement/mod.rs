@@ -23,6 +23,10 @@ const FEET: i32 = 6;
 const HALF: i32 = 8;
 /// 48 đơn vị client, đổi ra đơn vị server.
 const BODY: i32 = 32;
+/// Client (như game gốc) xét đất rồi mới bước: tick đầu ra khỏi mép bục vẫn là chạy (thả phím ngay đó thì là đứng) ở
+/// chỗ cách mép tối đa một bước chạy 13 đơn vị client cộng phần chân thụt vào 12,5 − 7 = 5,5; tick sau mới rơi.
+/// (13 + 5,5) / 1,5 ≈ 12,3, làm tròn lên.
+const EDGE: i32 = 13;
 
 /// Như trường state của `c2s/1169`, `s2c/1262` và `sqlp.j` của game gốc.
 pub mod state {
@@ -114,7 +118,7 @@ impl Budget {
 /// `ground_y` là chân lúc đứng (hay ở thang) gần nhất. `Err` là lý do (để ghi log).
 pub fn check(layout: &MapLayout, from: Spot, ground_y: u16, to: Spot) -> Result<(), &'static str> {
     let (x, y) = (to.x as i32, to.y as i32);
-    if state::grounded(to.state) && !on_ground(layout, x, y) {
+    if state::grounded(to.state) && !near_ground(layout, x, y, EDGE) {
         return Err("đứng trên không");
     }
     if matches!(to.state, state::LADDER | state::GRAB_LADDER) && !near_ladder(layout, x, y, 0) {
@@ -227,11 +231,16 @@ fn surfaces(layout: &MapLayout, x: i32) -> Vec<i32> {
 }
 
 fn on_ground(layout: &MapLayout, x: i32, y: i32) -> bool {
+    near_ground(layout, x, y, HALF)
+}
+
+/// Mặt đứng dưới `x − reach ..= x + reach`; `reach` nhỏ hơn bề ngang ô nên ba điểm là đủ.
+fn near_ground(layout: &MapLayout, x: i32, y: i32, reach: i32) -> bool {
     let (_, height) = layout.size();
     if y >= height as i32 - FEET {
         return true;
     }
-    [x - HALF, x, x + HALF].into_iter().any(|cx| {
+    [x - reach, x, x + reach].into_iter().any(|cx| {
         (row(y - FEET - 1)..=row(y + FEET))
             .filter_map(|r| surface(layout, r, cx))
             .any(|s| (s - y).abs() <= FEET)
