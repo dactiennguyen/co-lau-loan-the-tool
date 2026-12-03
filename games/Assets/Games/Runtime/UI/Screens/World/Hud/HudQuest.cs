@@ -45,6 +45,13 @@ namespace Games.UI.Screens
 
             _arrow = Hu.Img(root, "Toggle", Spec.Arrow, Spec.ArrowRect);
             Hu.Click(_arrow, Toggle);
+            Image edge = Hu.Hit(root, "ToggleEdge", Spec.ToggleEdge);
+            Hu.Click(edge, () =>
+            {
+                bool open = _open;
+                Toggle();
+                if (open && !_side) PathFind?.Invoke();
+            });
             _open = HudPrefs.QuestPanelOpen;
             Place(true);
         }

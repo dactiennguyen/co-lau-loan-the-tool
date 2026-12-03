@@ -112,7 +112,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 59 | Mũi tên thu hàng | `HudClusterSpec.cs:43` (762,25; 82,25) 26 × 40, lật | `sqj.a(g, sqh.z, lật, 788, 418, 0)` y lên: `menu-tamgiac` lật, mép phải 788, đỉnh 82 | `draw` 0x39248e0 | giả lập + ảnh | ✅ |
 | 60 | Thu hàng: khoảng và thời gian | `HudClusterSpec.cs:41` 280; `HudStageSpec.cs:8` 0,25 s | `k()` = 280 khi `sqfd.c()` = 0, 0 khi = 1; `new sqfd(0.25f, …)` | `k` 0x393f728; `sqfq.java` | giả lập + jadx | ✅ (đường cong của `sqfd`: Còn mở) → **❌** (sửa sau bước 3): giả lập `sqfd.c()` 0x38eafb8: `c = 1 − (1 − q)²` (q 0,25 → 0,4375; 0,5 → 0,75); hàng dời `G.width·(1 − c)` → chậm dần. Remake `Vector2.Lerp` tuyến tính |
 | 61 | Chấm đỏ Phúc lợi | `HudClusterSpec.cs:51` | chưa đọc | — | ảnh | ❓ → **❌** (sửa sau bước 3): `sqfq.draw`: nếu `com.g.g.sqe.a()` (0x392cd90) thì `sqfq.a12(batch, K, x, y)` (0x392d09c) với `K` = ô Phúc lợi; `a12` vẽ `ui/badge_dot_red` ở (K.x + K.w − 12, K.y + K.h − 12) y lên, 14 × 14 → x icon + 32, đỉnh icon − 2. Remake 12 × 12 ở y 86,7 |
-| 62 | Vùng chạm các nút | ảnh của từng nút | `sqfq.hit` kiểm `contains` trên các `Rectangle` `G`, `D`, `z` và `E` (khi `S`); `sqfr.touchDown` chia việc bằng `contains` trên cùng các hình chữ nhật bố cục: vùng chạm = chỗ vẽ | 0x390d584, 0x3939c70 | trace JNI 03/12 | ✅ (03/12; trước: ❓) |
+| 62 | Vùng chạm các nút | ảnh của từng nút | `sqfq.hit` kiểm `contains` trên các `Rectangle` `G` (0x393ad70), mũi tên thu hàng `l()` (0x393b0c8), `D`, `z` và `E` (khi `S`); `l()` = `sqfq.l21` 0x393fefc: `I.set(H).setX(H.x + k())`, tức hình chữ nhật mũi tên `H` (vẽ ảnh `sqh.z` `menu-tamgiac` ở `H` trong `draw` 0x392a5c4) dời theo độ trượt hàng `k()`; `sqfr.touchDown` chia việc bằng `contains` trên cùng các hình chữ nhật bố cục: vùng chạm = chỗ vẽ | 0x390d584, 0x3939c70 | trace JNI 03/12 | ✅ (03/12; trước: ❓) |
 
 ## 4. Bảng nhiệm vụ (`com.g.t.sqeb`)
 
@@ -122,7 +122,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 64 | Tab Chính / Phụ | `HudQuestSpec.cs:12-16` x 30 / 112, y 157, 72 × 22 | nhóm tab `sqeg` (0, 157) 260 × 22; chỗ từng tab chưa đọc | log Frida t-menu | ảnh | ✅ (ảnh chồng lệch ≤ 1) |
 | 65 | Chữ nhiệm vụ | `HudQuestSpec.cs:18-21`, `HudQuest.cs:33-35` | tên chelthm16 ffd700, mục tiêu chelthm14 00ff00, "Ấn để tìm đường" chelthm14 d1d1d1 | log Frida t-menu | ảnh | ✅ → **❌** (sửa sau bước 3): `sqeb.k` 0x38751d8: khi đang tìm đường (`x`) đặt chữ "Đang tìm đường..." màu GOLD, không thì "Ấn để tìm đường" màu xám `v`; remake luôn "Ấn để tìm đường" (`HudQuest.cs:35`) |
 | 66 | Mũi tên thu | `HudQuestSpec.cs:24-25` (0,2; 178,7) 26 × 40 | Image (0, 179) 26 × 40 | log Frida t-menu | ảnh | ✅ → **❌** (sửa sau bước 3): nhỏ: game (0, 179); remake (0,2; 178,7) (`HudQuestSpec.cs:24-25`) |
-| 67 | Vùng chạm tìm đường | `HudQuestSpec.cs:22` (26, 179) 234 × 77, cả hai tab | `sqec.clicked` 0x3849db4 chỉ tìm đường khi tab `s == 0` (Chính; `sqeb.a18` 0x3887148 đọc `s`, id tab từ `sqdz` clinit 0x38455d4: 0 Chính, 1 Phụ) và chỗ chạm không thuộc nhóm tab `sqeg`, rồi `sqeb.b19` 0x3887404 → `j()`. Bộ nghe gắn vào thân `sqee` (rộng mũi tên, 0, g − rộng, 106) = (26, 179) 234 × 106. Bộ nghe `sqef` chỉ bắt ô nhỏ (`sqee.a3` 0x384f50c, x ≈ 200, y 6–34) | `sqec.clicked` 0x3849db4, `sqeb.b19` 0x3887404 | trace JNI + giả lập 03/12 | ❌ **đã sửa** 03/12 (`HudQuestSpec.Tap` cao 106, `HudQuest` bỏ qua khi tab Phụ; [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ)) |
+| 67 | Vùng chạm tìm đường | `HudQuestSpec.cs:22` (26, 179) 234 × 77, cả hai tab | `sqec.clicked` 0x3849db4 chỉ tìm đường khi tab `s == 0` (Chính; `sqeb.a18` 0x3887148 đọc `s`, id tab từ `sqdz` clinit 0x38455d4: 0 Chính, 1 Phụ) và chỗ chạm không thuộc nhóm tab `sqeg`, rồi `sqeb.b19` 0x3887404 → `j()`. Bộ nghe gắn vào nhóm `k` (0, 0, 260, 106, cả `sqeb`; thân `sqee` là con của `k` ở (26, 0, 234, 106)). Bộ nghe `sqef` chỉ bắt ô nhỏ (`sqee.a3` 0x384f50c, x ≈ 200, y 6–34) | `sqec.clicked` 0x3849db4, `sqeb.b19` 0x3887404 | trace JNI + giả lập 03/12 | ❌ **đã sửa** 03/12 (`HudQuestSpec.Tap` = (0, 29, 260, 106) như nhóm `k` của `sqec`, gồm dải dưới mũi tên; `ToggleEdge` x 26–40 vừa thu bảng vừa tìm đường như `sqed.touchDown` 0x384b244; `HudQuest` bỏ qua khi tab Phụ; [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ)) |
 | 68 | Thu bảng: khoảng | `HudQuestSpec.cs:10` 290 | `sqfd(0.25f, …)`; khoảng chưa đọc | `sqeb.act` 0x386cf5c | — | ❓ → **❌** (sửa sau bước 3): giả lập `sqeb.act` 0x386cf5c: nhóm thân dời `x = −(1 − c)·(260 + squ.b())` (c = 0 → −260 khi lề trái 0), `c` của `sqfd` chậm dần như #60; remake dời 290, tuyến tính (`HudQuestSpec.cs:10`) |
 
 ## 5. Nút điều khiển (`com.g.t.sqag`, joystick `com.g.t.sqct`)
@@ -537,9 +537,14 @@ Không có điện thoại, không đăng nhập. Bằng chứng: `captures/evid
 
 - **#7 ❌ đã sửa**: [battle-transition](../battle-transition.md#hộp-cập-nhật-từ-tick-sau). `BattleTransition` không bước hộp VS trong
   tick tạo nó.
-- **#62 ✅**: `sqfq.hit` 0x3939c70 kiểm `contains` trên `G`, `D`, `z`, `E` (khi `S`); `sqfr.touchDown` 0x390d584 dùng cùng các hình chữ
-  nhật bố cục. Vùng chạm trùng chỗ vẽ, như remake.
-- **#67 ❌ đã sửa**: [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ). Vùng chạm cao 106 (cả thân), chỉ tìm đường ở tab Chính.
+- **#62 ✅**: `sqfq.hit` 0x3939c70 kiểm `contains` trên `G` (0x393ad70), `l()` (0x393b0c8), `D` (0x393b43c), `z` (0x393b758), `E` (khi `S`,
+  0x393bc04); `sqfr.touchDown` 0x390d584 dùng cùng các hình chữ nhật bố cục. `l()` = `sqfq.l21` 0x393fefc trả `I.set(H).setX(H.x + k())`:
+  `H` là mũi tên thu hàng sự kiện (đặt trong `layout` 0x3921618 sát trái `G`, vẽ `sqh.z` = `menu-tamgiac` ở 0x392a5c4), `k()` là độ trượt
+  của hàng, nên vùng chạm mũi tên đi theo hàng. Remake: mũi tên `Toggle` là con của `QuickRow` (trượt cùng hàng). Vùng chạm trùng chỗ vẽ.
+- **#67 ❌ đã sửa**: [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ). `sqec` nằm trên nhóm `k` cỡ cả `sqeb` (0, 0, 260, 106), nên
+  vùng tìm đường là (0, 29, 260, 106) gồm cả dải dưới mũi tên; chạm chính mũi tên `m` (con của `sqeb`, `toFront`) không tới `sqec`, chỉ
+  `sqed` thu/mở bảng. `sqed` (trên `sqeb`) thu/mở khi 0 ≤ x ≤ `m.h` và y ≥ 106 − `m.h` (y lên), tức (0, 29, 40, 40): dải x 26–40 vừa thu
+  bảng vừa tìm đường. Chỉ tìm đường ở tab Chính.
 - **#84 ✅**: cỡ 32 × 23 (`sqj.e2` 0x1e060dc → `sqh.a(Z, …)` 0x1d643c4, bậc tài nguyên 2), neo giữa-đáy ở B + J − 15, khớp
   `AttackViewSpec`.
 - **#23 ❓**: `sqey.c` = `new sqbi()`, phông bitmap từ `font_black.png` (`sqbi`/`sqdh`). Bề rộng ký tự là `sqdh.a4` 0xa53944 (`a(char)`),

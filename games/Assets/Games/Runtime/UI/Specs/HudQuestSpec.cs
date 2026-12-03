@@ -21,9 +21,11 @@ namespace Games.UI.Specs
         public static readonly Rect Goal = new Rect(30, 48, 250, 18);
         public static readonly Rect Hint = new Rect(30, 65, 250, 18);
         public const string HintIdle = "Ấn để tìm đường", HintFinding = "Đang tìm đường...";
-        public static readonly Rect Tap = new Rect(26, 29, 234, 106);
+        public static readonly Rect Tap = new Rect(0, 29, 260, 106);
 
         public const string Arrow = "unclassified/menu-tamgiac";
         public static readonly Rect ArrowRect = new Rect(0, 29, 26, 40);
+        public static readonly Rect ToggleZone = new Rect(ArrowRect.x, ArrowRect.y, ArrowRect.height, ArrowRect.height);
+        public static readonly Rect ToggleEdge = new Rect(ArrowRect.xMax, ToggleZone.y, ToggleZone.xMax - ArrowRect.xMax, ToggleZone.height);
     }
 }

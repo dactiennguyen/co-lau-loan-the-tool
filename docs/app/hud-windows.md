@@ -174,7 +174,16 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   đọc `s`; tab 0 "Chính", 1 "Phụ" theo `sqdz` clinit 0x38455d4). Giả lập: `s` = 0 và ngoài tab thì tìm đường; `s` = 1, 2, −1 hay trong tab
   thì không. `sqee` có `ClickListener` riêng `sqef` (0x384da44) chỉ cho ô biểu tượng nhỏ gần (200, 6…34) y lên trong thân (`sqee.a3`
   0x384f50c), gọi `com.mh.t.sqb.d` rồi `com.g.m.sqe.c()/d()` (chức năng của ô đó chưa đọc, remake chưa có ô). Remake:
-  `HudQuestSpec.Tap` = (26, 29, 234, 106) trong thân (trước 03/12 cao 77), `HudQuest` chỉ phát `PathFind` ở tab Chính.
+  `HudQuestSpec.Tap` = (0, 29, 260, 106) trong thân (trước 03/12: (26, 29, 234, 77)), `HudQuest` chỉ phát `PathFind` ở tab Chính.
+  **Mũi tên và dải dưới nó** (`sqeb.e` 0x38657c0, `sqeb.f` 0x38688e4, `sqed.touchDown` 0x384b244; giả lập
+  `captures/evidence-static-rea/sr-hud/s/ed_td.py`): `sqec` gắn vào nhóm `k` (`addListener` 0x3868108), `k.setSize(sqeb.getWidth(),
+  sqeb.getHeight())` = 260 × 106 ở (0, 0), nên chạm dải x 0–26 dưới mũi tên (đích là `k`) cũng tìm đường. Mũi tên `m` (`sqh.z`
+  `menu-tamgiac`, 26 × 40, `setPosition(·, 106 − m.h)`) và `n` (ẩn) là con của `sqeb`, `toFront()` sau `k` (0x38683d8): chạm mũi tên thì
+  đích là `m`, sự kiện đi lên `sqeb`, không qua `k`, nên không tìm đường. `sqed` gắn vào chính `sqeb` (0x386b564) và thu/mở bảng
+  (`sqfd.a(Z)`, âm `sqlr.c`, `sqeb.e`) khi `0 ≤ x ≤ m.h` và `106 − m.h ≤ y ≤ 106` (y lên; giả lập: (10, 66) có, (10, 65,9) không, (40, 90)
+  có, (41, 90) không, (−1, 90) không). Đổi ra toạ độ remake: vùng thu/mở (0, 29, 40, 40) = `HudQuestSpec.ToggleZone`; phần x 26–40
+  (`ToggleEdge`) nằm trên thân `sqee` nên chạm ở đó vừa thu/mở vừa tìm đường (khi bảng đang mở, tab Chính). Remake: mũi tên `Toggle` chỉ
+  thu/mở; nút ẩn `ToggleEdge` thu/mở rồi tìm đường nếu bảng đang mở và ở tab Chính.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
   khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
