@@ -22,7 +22,10 @@ pub use admin::{
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
-pub use gift::{BatchCode, Claimed, GiftBatch, GiftClaim, GiftStore};
+pub use gift::{
+    stat_key, vn_day, BatchCode, Claimed, GiftBatch, GiftClaim, GiftKeyStat, GiftStats, GiftStore,
+    BATCH_KEY, GIFT_KEY,
+};
 pub use history::{
     BattleRow, DropRow, DropStat, HistoryPage, HistoryStore, ItemRow, ItemStat, HISTORY_PAGE_MAX,
     RESULT_FLED, RESULT_LOST, RESULT_WON,

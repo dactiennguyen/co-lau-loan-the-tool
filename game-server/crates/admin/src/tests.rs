@@ -1336,7 +1336,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 66, "{ops:#?}");
+    assert_eq!(ops.len(), 67, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2971,4 +2971,140 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
     assert_eq!(cat.crafts[0].xu, 4321);
     assert_eq!(cat.daily.per_day, 5);
     assert_eq!(cat.welfare.day[0].xu_khoa, 4321);
+}
+
+/// Thống kê mã quà tặng: lượt mã dùng chung (cả mã đã bỏ), lô, theo ngày, thư chưa bấm nhận, quà đã phát.
+#[tokio::test]
+async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
+    use game_core::giftcode::{batch_key, mail_key, redeem};
+    use game_core::mail::{NewMail, Pick};
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let app = app_with(shared_with(store.clone()), None);
+    let now = game_core::inventory::now_ms();
+
+    let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
+    for who in [a, b] {
+        let m = redeem(&cat, tanthu, who, 1, Date::today_vn()).unwrap();
+        store.send_mail(who, m, now).await.unwrap();
+    }
+    // Mã đã bỏ khỏi cấu hình mà có người nhận.
+    let mut old = NewMail::system("Quà cũ", "").with_key(mail_key("BOCU"));
+    old.xu = 1;
+    store.send_mail(a, old, now).await.unwrap();
+    // a bấm nhận hết; b chưa nhận.
+    store.claim_mail(&cat, a, Pick::All, now).await.unwrap();
+
+    let item = cat.items[0].id;
+    let r = post(
+        &app,
+        "/api/v1/admin/gift-batches",
+        json!({ "name": "Lô", "prefix": "L", "count": 2,
+                "template": { "title": "Quà lô", "luong": 7, "items": [[item, 2, false]] } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        r.json()["template"]["items"],
+        json!([[item, 2, false]]),
+        "món không khoá giữ nguyên"
+    );
+    let bid = r.json()["id"].as_i64().unwrap();
+    let codes: Vec<String> = serde_json::from_value(
+        get(&app, &format!("/api/v1/admin/gift-batches/{bid}/export"))
+            .await
+            .json()["codes"]
+            .clone(),
+    )
+    .unwrap();
+    let (batch, _) = store.gift_batch_of_code(&codes[0]).await.unwrap().unwrap();
+    let mail = redeem(&cat, &batch.template, b, 1, Date::today_vn())
+        .unwrap()
+        .with_key(batch_key(bid, true, &codes[0]));
+    assert!(!mail.items[0].locked);
+    let claim = game_storage::GiftClaim {
+        to: b,
+        mail,
+        max_uses: 0,
+        batch_code: Some(codes[0].clone()),
+    };
+    store.claim_gift(claim, now).await.unwrap();
+
+    let r = get(&app, "/api/v1/admin/gift-codes/stats?days=3").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let s = r.json();
+    let t = &s["totals"];
+    assert_eq!(
+        (
+            t["shared"].clone(),
+            t["batch"].clone(),
+            t["today"].clone(),
+            t["week"].clone()
+        ),
+        (json!(3), json!(1), json!(4), json!(4)),
+        "{s}"
+    );
+    // b chưa nhận TANTHU và thư của lô.
+    assert_eq!(t["unclaimed"], 2, "{s}");
+    // TANTHU, CAP10, MOTLUOT, SAPTOI, RIENG; HETHAN đã hết hạn.
+    assert_eq!(t["activeCodes"], 5, "{s}");
+    assert_eq!(
+        t["given"],
+        json!({ "xu": 0, "xuKhoa": 10000, "luong": 7, "items": 8 }),
+        "{s}"
+    );
+
+    let days = s["days"].as_array().unwrap();
+    assert_eq!(days.len(), 3);
+    let td = Date::today_vn();
+    assert_eq!(
+        days[2]["day"],
+        format!("{:04}-{:02}-{:02}", td.year, td.month, td.day)
+    );
+    assert_eq!(
+        (days[2]["shared"].clone(), days[2]["batch"].clone()),
+        (json!(3), json!(1))
+    );
+    assert_eq!(
+        (days[0]["shared"].clone(), days[0]["batch"].clone()),
+        (json!(0), json!(0))
+    );
+
+    let first = &s["codes"][0];
+    assert_eq!(
+        (
+            first["code"].clone(),
+            first["used"].clone(),
+            first["unclaimed"].clone()
+        ),
+        (json!("TANTHU"), json!(2), json!(1))
+    );
+    assert_eq!(first["active"], true);
+    assert_eq!(first["lastAt"], now);
+    let gone = s["codes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["code"] == "BOCU")
+        .unwrap();
+    assert_eq!(
+        (
+            gone["active"].clone(),
+            gone["used"].clone(),
+            gone["unclaimed"].clone()
+        ),
+        (json!(false), json!(1), json!(0))
+    );
+    let lo = &s["batches"][0];
+    assert_eq!(
+        (
+            lo["id"].clone(),
+            lo["used"].clone(),
+            lo["total"].clone(),
+            lo["unclaimed"].clone()
+        ),
+        (json!(bid), json!(1), json!(2), json!(1))
+    );
 }

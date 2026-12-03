@@ -875,7 +875,7 @@ export interface GiftCode {
   xu: number;
   xu_khoa: number;
   luong: number;
-  items: ItemQty[];
+  items: GiftItem[];
   /** Ngày cuối còn dùng được, `yyyy-MM-dd`. */
   until?: string;
   min_level: number;
@@ -886,6 +886,9 @@ export interface GiftCode {
   /** Chỉ các nhân vật này dùng được; trống là mọi người. */
   characters?: number[];
 }
+
+/** Món quà của mã: `[mã, số lượng]` là món khoá, `[mã, số lượng, false]` là món không khoá. */
+export type GiftItem = [number, number] | [number, number, boolean]
 
 /** Phần quà của một lô mã: như `GiftCode`, không có `code`, `max_uses`. */
 export type GiftTemplate = Omit<GiftCode, 'code' | 'max_uses'>
@@ -1144,4 +1147,47 @@ export interface Ranking {
   tabs: RankTab[];
   tab: number;
   rows: RankRow[];
+}
+
+// Thống kê mã quà tặng (GET /gift-codes/stats).
+export interface GiftMoney {
+  xu: number
+  xuKhoa: number
+  luong: number
+  /** Tổng số lượng vật phẩm. */
+  items: number
+}
+
+export interface GiftStats {
+  totals: {
+    shared: number
+    batch: number
+    today: number
+    week: number
+    unclaimed: number
+    activeCodes: number
+    given: GiftMoney
+  }
+  /** Mỗi ngày một dòng, cũ trước; `day` là `yyyy-MM-dd` giờ Việt Nam. */
+  days: { day: string; shared: number; batch: number }[]
+  codes: {
+    code: string
+    /** Còn trong cấu hình đang chạy. */
+    active: boolean
+    used: number
+    maxUses: number
+    unclaimed: number
+    lastAt: number | null
+    given: GiftMoney
+  }[]
+  batches: {
+    id: number
+    name: string
+    disabled: boolean
+    total: number
+    used: number
+    unclaimed: number
+    lastAt: number | null
+    given: GiftMoney
+  }[]
 }

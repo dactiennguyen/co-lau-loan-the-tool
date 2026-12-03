@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0033_character_hide_hat.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0034_mail_key_time.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -36,6 +36,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0029 ([Thú cưng](items.md#thú-cưng)): ô của `equipment` thành 0…6.
 - 0032 ([Cánh](items.md#cánh)): ô của `equipment` thành 0…7.
 - 0033 ([Ẩn Nón](items.md#ẩn-nón)): `characters.hide_hat` (BOOLEAN, mặc định FALSE).
+- 0034 ([Thống kê mã quà tặng](admin.md#thống-kê-mã-quà-tặng)): `mail_keys.at` (BIGINT ms Unix, giờ dùng khoá; ghi lúc thêm thư có khoá). Dòng cũ lấy `created_at` của thư còn giữ, rồi `used_at` của mã lô; thư đã xoá thì để NULL. Chỉ mục `mail_keys (at)`.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

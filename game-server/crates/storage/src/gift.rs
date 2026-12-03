@@ -53,7 +53,47 @@ pub struct BatchCode {
     pub used_at: Option<u64>,
 }
 
+/// Lượt nhận của một mã dùng chung (khoá `gift:<MÃ>`) hay một lô (`gift-batch:<lô>`, gộp cả khoá từng mã của lô).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GiftKeyStat {
+    /// `gift:<MÃ>` hay `gift-batch:<lô>`.
+    pub key: String,
+    /// Số lần nhập được (mỗi nhân vật một khoá), kể cả người đã xoá thư.
+    pub used: u64,
+    /// Thư quà còn trong hòm thư mà chưa bấm nhận.
+    pub unclaimed: u64,
+    /// Lần nhập gần nhất có giờ (khoá từ trước migration 0034 mà thư đã xoá thì không có giờ).
+    pub last_at: Option<u64>,
+}
+
+/// Thống kê mã quà tặng (`docs/rules/admin.md#thống-kê-mã-quà-tặng`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GiftStats {
+    pub keys: Vec<GiftKeyStat>,
+    /// `(ngày giờ Việt Nam tính từ 1970-01-01, là lô, số lượt)` từ `since`, theo ngày.
+    pub daily: Vec<(i64, bool, u64)>,
+}
+
+/// Lượt nhận mã quà là các khoá thư có tiền tố này.
+pub const GIFT_KEY: &str = "gift:";
+pub const BATCH_KEY: &str = "gift-batch:";
+/// Ngày giờ Việt Nam (UTC+7) của giờ `at` (ms Unix), tính từ 1970-01-01.
+pub fn vn_day(at: u64) -> i64 {
+    (at as i64 + 7 * 3_600_000).div_euclid(86_400_000)
+}
+
+/// Khoá thống kê của một khoá thư quà: `gift-batch:<lô>:<MÃ>` gộp về `gift-batch:<lô>`; khoá khác `None`.
+pub fn stat_key(key: &str) -> Option<&str> {
+    if let Some(rest) = key.strip_prefix(BATCH_KEY) {
+        let id = rest.split(':').next().unwrap_or(rest);
+        return Some(&key[..BATCH_KEY.len() + id.len()]);
+    }
+    key.starts_with(GIFT_KEY).then_some(key)
+}
+
 pub trait GiftStore: Send + Sync {
+    /// Lượt nhận từng mã, từng lô, và số lượt theo ngày từ `since` (ms Unix).
+    fn gift_stats(&self, since: u64) -> BoxFuture<'_, Result<GiftStats, StoreError>>;
     /// Một bước, khoá theo khoá thư: nhân vật đã có khoá thì `Used`; đủ tổng lượt thì `SoldOut`; mã của lô đã dùng thì
     /// `Taken`; không thì gửi thư và đánh dấu mã của lô. Lỗi thì không đổi gì.
     fn claim_gift(&self, claim: GiftClaim, now: u64) -> BoxFuture<'_, Result<Claimed, StoreError>>;

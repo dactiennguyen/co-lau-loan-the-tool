@@ -11,7 +11,7 @@ use game_core::data::Catalog;
 use game_core::giftcode as gc;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, giftcode as gcc};
-use game_storage::{AdminStore, GiftBatch, MemoryStore, PgStore, Store};
+use game_storage::{AdminStore, GiftBatch, GiftStore, MemoryStore, PgStore, Store};
 
 async fn redeem(
     c: &mut (
@@ -235,6 +235,36 @@ async fn gift_codes_on_postgres() {
     assert!(
         holders.iter().any(|h| h.name == format!("Quà {tag}")),
         "{holders:?}"
+    );
+    // Thống kê (docs/rules/admin.md#thống-kê-mã-quà-tặng): khoá có giờ, lô gộp về một khoá, đếm theo ngày.
+    let now = ms as u64;
+    let st = store.gift_stats(now - 86_400_000).await.unwrap();
+    let k = st
+        .keys
+        .iter()
+        .find(|k| k.key == gc::mail_key("TANTHU"))
+        .unwrap();
+    assert!(
+        k.used >= 1 && k.last_at.is_some_and(|t| t + 600_000 >= now),
+        "{k:?}"
+    );
+    assert!(
+        st.keys
+            .iter()
+            .filter(|k| k.key.starts_with("gift-batch:"))
+            .all(|k| k.key.matches(':').count() == 1),
+        "{st:?}"
+    );
+    let today = game_storage::vn_day(now);
+    assert!(
+        st.daily
+            .iter()
+            .any(|&(d, batch, n)| !batch && n >= 1 && d >= today - 1),
+        "{st:?}"
+    );
+    assert!(
+        st.daily.iter().any(|&(_, batch, n)| batch && n >= 1),
+        "{st:?}"
     );
     for user in ["qua", "luot_a", "luot_b", "luot_c"] {
         sqlx::query("DELETE FROM accounts WHERE username = $1")

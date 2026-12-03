@@ -2,6 +2,7 @@ import http from '@/api/http'
 import type {
   CharacterRef,
   GiftBatch,
+  GiftStats,
   GiftBatchCode,
   GiftBatchCreate,
   GiftUsage,
@@ -27,6 +28,10 @@ export const AdminWorldService = {
   },
   async giftUsage(): Promise<GiftUsage[]> {
     const { data } = await http.get<GiftUsage[]>('/gift-codes/usage')
+    return data
+  },
+  async giftStats(days: number): Promise<GiftStats> {
+    const { data } = await http.get<GiftStats>('/gift-codes/stats', { params: { days } })
     return data
   },
   async giftBatches(): Promise<GiftBatch[]> {

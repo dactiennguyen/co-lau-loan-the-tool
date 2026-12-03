@@ -12,6 +12,7 @@ mod drops;
 mod error;
 mod events;
 mod gift_batches;
+mod gift_stats;
 mod history;
 mod map_bosses;
 mod server_events;
@@ -262,6 +263,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(social::ranking))
         .routes(routes!(social::gift_usage))
         .routes(routes!(social::gift_players))
+        .routes(routes!(gift_stats::stats))
         .routes(routes!(gift_batches::list, gift_batches::create))
         .routes(routes!(gift_batches::get, gift_batches::edit))
         .routes(routes!(gift_batches::codes))

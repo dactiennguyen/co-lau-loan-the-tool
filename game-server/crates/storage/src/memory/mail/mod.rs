@@ -1,6 +1,6 @@
 //! Hòm thư của `MemoryStore`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use game_core::data::Catalog;
 use game_core::mail::send::{self, Draft, PostDone, Posted, Sent};
@@ -15,7 +15,8 @@ use crate::{BoxFuture, MailStore, Store, StoreError};
 pub struct MemoryMail {
     last_id: u64,
     by_character: HashMap<i64, Vec<Mail>>,
-    keys: HashSet<(i64, String)>,
+    /// Khoá chống trùng đã dùng `(nhân vật, khoá)` → (giờ dùng, mã thư).
+    keys: HashMap<(i64, String), (u64, u64)>,
     /// Thư đã gửi `(người gửi, thư)`, theo thứ tự gửi.
     sent: Vec<(i64, Sent)>,
 }
@@ -24,9 +25,10 @@ impl MemoryMail {
     pub(crate) fn insert(&mut self, to: i64, mail: NewMail, now: u64) -> Option<Mail> {
         let mail = mail.clamped();
         if let Some(k) = &mail.key {
-            if !self.keys.insert((to, k.clone())) {
+            if self.keys.contains_key(&(to, k.clone())) {
                 return None;
             }
+            self.keys.insert((to, k.clone()), (now, self.last_id + 1));
         }
         self.last_id += 1;
         let m = mail.into_mail(self.last_id, now);
@@ -36,7 +38,20 @@ impl MemoryMail {
 
     /// Mọi khoá chống trùng đã dùng `(nhân vật, khoá)`.
     pub(crate) fn keys(&self) -> impl Iterator<Item = &(i64, String)> {
+        self.keys.keys()
+    }
+
+    /// Khoá chống trùng kèm (giờ dùng, mã thư).
+    pub(crate) fn keys_with(&self) -> impl Iterator<Item = (&(i64, String), &(u64, u64))> {
         self.keys.iter()
+    }
+
+    /// Thư `id` của nhân vật còn trong hòm thư.
+    pub(crate) fn mail(&self, character_id: i64, id: u64) -> Option<&Mail> {
+        self.by_character
+            .get(&character_id)?
+            .iter()
+            .find(|m| m.id == id)
     }
 
     fn of(&mut self, character_id: i64) -> &mut Vec<Mail> {

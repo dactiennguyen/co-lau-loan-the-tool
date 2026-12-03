@@ -3,7 +3,11 @@
 use std::collections::BTreeMap;
 
 use super::MemoryStore;
-use crate::{BatchCode, BoxFuture, Claimed, GiftBatch, GiftClaim, GiftStore, StoreError};
+use crate::gift::{stat_key, vn_day};
+use crate::{
+    BatchCode, BoxFuture, Claimed, GiftBatch, GiftClaim, GiftKeyStat, GiftStats, GiftStore,
+    StoreError,
+};
 
 /// (lô, người dùng, lúc dùng) của một mã.
 type CodeRow = (i64, Option<i64>, Option<u64>);
@@ -46,6 +50,35 @@ impl MemoryStore {
 }
 
 impl GiftStore for MemoryStore {
+    fn gift_stats(&self, since: u64) -> BoxFuture<'_, Result<GiftStats, StoreError>> {
+        let mail = self.mail.lock().unwrap();
+        let mut keys = BTreeMap::<String, GiftKeyStat>::new();
+        let mut daily = BTreeMap::<(i64, bool), u64>::new();
+        for ((who, k), &(at, mail_id)) in mail.keys_with() {
+            let Some(sk) = stat_key(k) else { continue };
+            let batch = sk.starts_with(crate::gift::BATCH_KEY);
+            let e = keys.entry(sk.to_string()).or_insert_with(|| GiftKeyStat {
+                key: sk.to_string(),
+                used: 0,
+                unclaimed: 0,
+                last_at: None,
+            });
+            e.used += 1;
+            e.last_at = e.last_at.max(Some(at));
+            if mail.mail(*who, mail_id).is_some_and(|m| !m.claimed) {
+                e.unclaimed += 1;
+            }
+            if at >= since {
+                *daily.entry((vn_day(at), batch)).or_default() += 1;
+            }
+        }
+        let stats = GiftStats {
+            keys: keys.into_values().collect(),
+            daily: daily.into_iter().map(|((d, b), n)| (d, b, n)).collect(),
+        };
+        Box::pin(async move { Ok(stats) })
+    }
+
     fn claim_gift(&self, c: GiftClaim, now: u64) -> BoxFuture<'_, Result<Claimed, StoreError>> {
         let r = (|| {
             let Some(key) = c.mail.key.clone() else {

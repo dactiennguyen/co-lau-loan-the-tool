@@ -3029,6 +3029,80 @@
         }
       }
     },
+    "/gift-codes/stats": {
+      "get": {
+        "tags": [
+          "Thư và thông báo"
+        ],
+        "summary": "Thống kê mã quà tặng.",
+        "operationId": "stats",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Số ngày gần nhất của biểu đồ (mặc định 30, 1–90), tính cả hôm nay (giờ Việt Nam).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_GiftStatsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/gift-codes/usage": {
       "get": {
         "tags": [
@@ -6502,6 +6576,77 @@
                 "items": {
                   "type": "string"
                 }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_GiftStatsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "totals",
+              "days",
+              "codes",
+              "batches"
+            ],
+            "properties": {
+              "batches": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GiftBatchStatOut"
+                },
+                "description": "Lô mã, mới trước."
+              },
+              "codes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GiftCodeStatOut"
+                },
+                "description": "Mã dùng chung: mã đang có trong cấu hình rồi mã đã bỏ mà có người nhận; nhiều lượt trước."
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GiftDayOut"
+                },
+                "description": "Mỗi ngày một dòng (cả ngày không có lượt nào), cũ trước."
+              },
+              "totals": {
+                "$ref": "#/components/schemas/GiftTotalsOut"
               }
             }
           },
@@ -11304,6 +11449,252 @@
           }
         }
       },
+      "GiftBatchStatOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "disabled",
+          "total",
+          "used",
+          "unclaimed",
+          "given"
+        ],
+        "properties": {
+          "disabled": {
+            "type": "boolean"
+          },
+          "given": {
+            "$ref": "#/components/schemas/GiftMoneyOut"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "unclaimed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "GiftCodeStatOut": {
+        "type": "object",
+        "required": [
+          "code",
+          "active",
+          "used",
+          "maxUses",
+          "unclaimed",
+          "given"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Còn trong cấu hình đang chạy (mã đã bỏ thì `false`, quà không tính được)."
+          },
+          "code": {
+            "type": "string"
+          },
+          "given": {
+            "$ref": "#/components/schemas/GiftMoneyOut",
+            "description": "Quà đã phát = lượt × quà hiện tại của mã."
+          },
+          "lastAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Lần nhập gần nhất có giờ, ms Unix.",
+            "minimum": 0
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Tổng lượt của mã; 0 là không giới hạn.",
+            "minimum": 0
+          },
+          "unclaimed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Thư quà còn trong hòm thư mà chưa bấm nhận.",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số nhân vật đã nhập được, cả người đã xoá thư.",
+            "minimum": 0
+          }
+        }
+      },
+      "GiftDayOut": {
+        "type": "object",
+        "required": [
+          "day",
+          "shared",
+          "batch"
+        ],
+        "properties": {
+          "batch": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt nhập mã của lô.",
+            "minimum": 0
+          },
+          "day": {
+            "type": "string",
+            "description": "`yyyy-MM-dd` giờ Việt Nam."
+          },
+          "shared": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt nhập mã dùng chung.",
+            "minimum": 0
+          }
+        }
+      },
+      "GiftMoneyOut": {
+        "type": "object",
+        "description": "Tiền và số món một lần nhập được (theo quà hiện tại của mã hay lô).",
+        "required": [
+          "xu",
+          "xuKhoa",
+          "luong",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tổng số lượng vật phẩm.",
+            "minimum": 0
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "xu": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "xuKhoa": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "GiftStatsOut": {
+        "type": "object",
+        "required": [
+          "totals",
+          "days",
+          "codes",
+          "batches"
+        ],
+        "properties": {
+          "batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftBatchStatOut"
+            },
+            "description": "Lô mã, mới trước."
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftCodeStatOut"
+            },
+            "description": "Mã dùng chung: mã đang có trong cấu hình rồi mã đã bỏ mà có người nhận; nhiều lượt trước."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftDayOut"
+            },
+            "description": "Mỗi ngày một dòng (cả ngày không có lượt nào), cũ trước."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/GiftTotalsOut"
+          }
+        }
+      },
+      "GiftTotalsOut": {
+        "type": "object",
+        "required": [
+          "shared",
+          "batch",
+          "today",
+          "week",
+          "unclaimed",
+          "activeCodes",
+          "given"
+        ],
+        "properties": {
+          "activeCodes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã dùng chung đang chạy (chưa hết hạn, còn lượt).",
+            "minimum": 0
+          },
+          "batch": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt nhập mã của lô.",
+            "minimum": 0
+          },
+          "given": {
+            "$ref": "#/components/schemas/GiftMoneyOut"
+          },
+          "shared": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt nhập mã dùng chung (cả mã đã bỏ).",
+            "minimum": 0
+          },
+          "today": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "unclaimed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "week": {
+            "type": "integer",
+            "format": "int64",
+            "description": "7 ngày gần nhất, tính cả hôm nay.",
+            "minimum": 0
+          }
+        }
+      },
       "GiftUsageOut": {
         "type": "object",
         "required": [
@@ -13908,13 +14299,9 @@
             "type": "array",
             "items": {
               "type": "array",
-              "items": {
-                "type": "integer",
-                "format": "int32",
-                "minimum": 0
-              }
+              "items": {}
             },
-            "description": "`[mã vật phẩm, số lượng]`; món quà luôn khoá."
+            "description": "`[mã vật phẩm, số lượng]` là món khoá, `[mã, số lượng, false]` là món không khoá."
           },
           "luong": {
             "type": "integer",
