@@ -26,5 +26,7 @@ namespace Games.UI.Specs
 
         public const string MaskProperty = "_MaskTex";
         public const string RampProperty = "_RampTex";
+        // docs/app/texture-filter.md#ảnh-dựng-lúc-chạy
+        public const FilterMode RampFilter = FilterMode.Point;
     }
 }

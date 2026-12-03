@@ -1483,17 +1483,15 @@ file. Remake không có thư mục `x1/`, `x2/` theo bậc cho các ảnh trên.
 
 **Lọc ảnh (filter)** trên máy, theo lớp:
 
-| Lớp | Lọc | Nguồn | Remake (`LicensedTextureImporter`: Bilinear, không mipmap) |
+| Lớp | Lọc | Nguồn | Remake |
 |---|---|---|---|
-| `sqp` của tấm fx (`sqdw.d` đặt `sqp.c = true`) | Linear | `sqp.a9` 0x25c7940: `setFilter(c ? Linear : Nearest)` (GetStaticObjectField 0x25c8474 / 0x25c8708, gọi 0x25c8954) | khớp |
-| `sqp` thường `sqp.b("x.png")` (`c` để false): trong trận `skill_stat_updown`, `casting_ball`, `blood_throw`, `chess_crystal`, `star_blue`, `fire_rage*`, `barrier` (`sqgp`), `text_win/lose` (`sqmx` hàm dựng), `zoom_focus`; ngoài trận `magic_gate`, `blacksmith`, `font_*` | Nearest | như trên | Bilinear: **khác**, chưa đổi (dưới) |
-| TierImage `com.mh.q.sqj` | Linear khi `sqj.m` hoặc `sqc.d`, không thì Nearest | `sqj.a4` 0x1e0d294 (GetBooleanField `m` 0x1e0e384, `d` 0x1e0f480, setFilter 0x1e0fe34); giả lập `tierfilter.py`: (m, d) = (0, 0) → Nearest, (0, 1), (1, 0), (1, 1) → Linear | Bilinear: khác ở ảnh có `m = d = false`, chưa lập danh sách |
-| `com.mh.q.sqf` (SmallImage `sqg`, icon đồ `offline/i<n>.dat`) | Linear khi `sqk.b(sqk.b())` (bậc ∈ {1, 2, 4}), tức Linear ở bậc 2 | hàm dựng `sqf` [bin-Java] | khớp |
+| `sqp` của tấm fx (`sqdw.d` đặt `sqp.c = true`) | Linear | `sqp.a9` 0x25c7940: `setFilter(c ? Linear : Nearest)` (GetStaticObjectField 0x25c8474 / 0x25c8708, gọi 0x25c8954) | Bilinear, khớp |
+| `sqp` thường `sqp.b("x.png")` (`c` để false): trong trận `skill_stat_updown`, `casting_ball`, `blood_throw`, `chess_crystal`, `star_blue`, `fire_rage*`, `barrier` (`sqgp`), `text_win/lose` (`sqmx` hàm dựng), `zoom_focus`; ngoài trận `magic_gate`, `blacksmith`, `font_*` | Nearest | như trên | Point từ 03/12 (`TextureFilterSpec.PointFiles`) |
+| TierImage `com.mh.q.sqj` | Linear khi `sqj.m` hoặc `sqc.d`, không thì Nearest | `sqj.a4` 0x1e0d294 (GetBooleanField `m` 0x1e0e384, `d` 0x1e0f480, setFilter 0x1e0fe34); giả lập `tierfilter.py`: (m, d) = (0, 0) → Nearest, (0, 1), (1, 0), (1, 1) → Linear; `m` = `sqk.b(sqk.b())` đúng ở bậc 2 (`sqj.e2` 0x1e060dc) | Bilinear, khớp ở bậc 2 |
+| `com.mh.q.sqf` (SmallImage `sqg`, icon đồ `offline/i<n>.dat`) | Linear khi `sqk.b(sqk.b())` (bậc ∈ {1, 2, 4}), tức Linear ở bậc 2 | hàm dựng `sqf` [bin-Java] | Bilinear, khớp |
 
-Chưa đổi lọc trong importer: chưa chứng minh được ảnh `sqp` thường nào remake vẽ đúng bằng đường `sqp.b` đó (ví dụ banner Thắng/Thua:
-`sqmx` hàm dựng gọi `sqp.b("text_win.png")` nhưng `sqy` cũng nạp `sqgo.c("text_win")` qua lớp khác; remake không vẽ `blood_throw`,
-`casting_ball`, `skill_stat_updown`, `chess_crystal`, `star_blue`), và danh sách ảnh TierImage `m = d = false` chưa có. Việc đo:
-`TR16` ở [measure-todo](measure-todo.md#trận-đấu-và-bàn-cờ).
+Banner Thắng/Thua: `sqmx` gọi `sqp.b("text_win.png")`, `sqy` nạp `sqgo.c("text_win")`; cả hai Nearest. Bảng đủ mọi bộ nạp, ảnh remake
+nào đi đường nào và phần còn mở: [Lọc ảnh](texture-filter.md); `TR16` ở [measure-todo](measure-todo.md#trận-đấu-và-bàn-cờ).
 
 ### Lớp để hook bằng Frida
 

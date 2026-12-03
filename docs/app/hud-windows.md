@@ -234,6 +234,8 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - Thanh trễ HP: luật đã đọc ([sửa bước 4](#hud-bản-đồ-sửa-bước-4)); nhịp gọi `squ.a()` chưa giải hết: `sql.d3` gọi nó cho mục tiêu,
   `sqir.e_` (tick 40 ms) gọi một hàm void của `sqir.U` (`sql`) ở 0xf1c31c…0xf1c3a0 mà jtrace chưa ra tên. Remake bước theo tick 40 ms.
 - Mép mềm của vòng tròn (1 điểm ảnh FrameBuffer, k = `sqk.c()`): remake dùng `Mask` với ảnh tròn, mép cứng hơn.
+- Lọc: máy vẽ lớp Nearest vào FrameBuffer rồi phóng texture Linear; remake vẽ thẳng lớp nhân vật (Point từ 03/12) nên răng cưa hơn
+  ([Lọc ảnh](texture-filter.md#còn-mở)).
 - `sqcc.aa` (khoá thứ hai của bộ đệm) chưa rõ là lựa chọn ngoại hình nào; `sqk.b()` chưa đọc.
 - Đổi đồ có tạo `sqci` mới cho `sqlp.e` không (để game chụp lại) chưa đọc; tiếp: `sqlp.a(sqcc)` 0x121f800.
 - Ô chân dung thứ hai: đã làm ([khung chân dung thứ hai](#khung-chân-dung-thứ-hai)); dấu đồ hỏng của mục tiêu (cờ cuối của
@@ -436,11 +438,26 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 - **Thanh trạng thái trên HUD** (`com.g.b.sqj`, 320 × 52): "Đang tự động - còn ", "Tạm dừng - còn ", "Tiếp tục", "Dừng".
 - **Tên** [Đo-bin]: ô sửa đồ (`com.mh.a.sqo.f6863c`, bit `1 << i`): Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền. Quân
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
-  [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf) (remake `PieceIcon` từ 03/12, giữ vị trí và cỡ 36
-  của `HudAutoSpec.Pieces`; `sqv.draw` riêng chưa đọc).
+  [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf); cỡ, chỗ và dấu chọn ở
+  [Ô quân](#ô-quân-comgbsqv).
 - **Dữ liệu giả** `HudState.auto*`: 0 giờ, không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
 - **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
+
+### Ô quân (`com.g.b.sqv`)
+
+Hàng quân của khối `sqp` (`sqp.c()` 0x27db9ec, trace JNI 03/12) [Đo code]:
+
+| Phần | Công thức | Địa chỉ | Ví dụ (quân thứ i) |
+|---|---|---|---|
+| Cột | Table con `t`, `g.add(t).width(50).padLeft(i == 0 ? 0 : 4)` | width 0x27de3c8 (`0x42480000`), padLeft 0x27de600 (`cbz w22` 0x27de420, `fmov s8, 4`) | x = 54·i |
+| Ảnh quân | `t.add(new sqv(sqp, sqs.a(i), i)).size(44).row()`; `sqv` = `sqb("chess:" + quân, 44, 44)`, ô 44 giữa cột 50 | `<init>` 0x27dca9c, size 0x27dcd6c (`0x42300000`) | (54·i + 3, 0), 44 × 44 |
+| Số thứ tự | `Label(String.valueOf(…), "default")`, `setAlignment(1)` (giữa), cột width 50 | 0x27dd3e0, 0x27dd570, 0x27dd878 | dưới ảnh, rộng 50 |
+| Chạm | `t.setTouchable(enabled)` + listener `(sqp, i)`; `sqv` tự `Touchable.disabled` | 0x27ddb50, 0x27ddf44 | |
+| Dấu chọn | `sqv.draw` (0x27d9500): `super.draw(batch, a)`, rồi khi `b == sqp.e(sqp)` (ô đang chọn) gọi `sqbv.a(batch, getX, getY, getWidth, getHeight, a)` | so sánh 0x27d9c38, gọi 0x27da390 | bốn góc `slot-focus` 12 quanh ô 44 ([Dấu chọn ô](#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)) |
+
+Remake: `HudAutoSpec.Pieces` (`Column` 50, `Gap` 4, `ImageSize` 44, `ImageDx` 3), dấu chọn `SkillFocus` (trước 03/12: ảnh 36 lệch 7
+và thẻ `row_card_selected` 42). `sqv.draw` không đọc trạng thái chạm; remake vẫn làm tối ảnh quân khi bấm (`HudPressTint` tô mọi mảnh của `FxView`, vì hộp ảnh trong suốt).
 
 ## Sổ danh hiệu (com.g.r.sqa)
 
