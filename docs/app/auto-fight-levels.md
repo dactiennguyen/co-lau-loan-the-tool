@@ -37,7 +37,8 @@ cần chuyển; `Clamp` chỉ để phòng mã lạ.
 - Âm dương: nội lực thêm (tối đa tới đầy thanh) quy ra sát thương kỹ năng: × sát thương kỹ năng / giá kỹ năng. Không chọn kỹ năng tự
   dùng thì âm dương không đáng gì.
 - Đào: sức mạnh thêm (tối đa tới đầy thanh); đầy thanh đáng 3 kiếm.
-- Được đi tiếp: 1 kiếm (Thường). Ở Siêu cấp thay bằng nước tốt nhất sau nó.
+- Được đi tiếp: 1 kiếm. Ở Siêu cấp, nước của mình thay bằng nước tốt nhất sau nó; nước đáp của quái được thêm lượt vẫn tính 1 kiếm
+  (như `Strategy::win` giữ `extra_turn`).
 
 Bàn chỉ tính trên các ô đã biết: ô mới rơi xuống là ô trống (`Rules.Settle(b, null)`).
 

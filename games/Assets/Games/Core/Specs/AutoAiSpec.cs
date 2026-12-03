@@ -22,8 +22,9 @@ namespace Games.Core.Specs
         public const double Kill = 1e9;
         /// <summary>Kỹ năng hạ được quái: 0,85 × Kill, thua một nước đổi viên hạ được (cast_skill).</summary>
         public const double SkillKill = 0.85 * Kill;
-        /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm ở mức Thường (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo
-        /// kiếm để không lệch khi chỉ số lớn).</summary>
+        /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo kiếm để không lệch
+        /// khi chỉ số lớn). Thường: cho nước của mình. Siêu cấp: nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
+        /// quái được thêm lượt vẫn tính giá trị này (như Strategy::win giữ extra_turn).</summary>
         public const double ExtraTurnSwords = 1;
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
         public const double Reply = 1, Lookahead = 1;
