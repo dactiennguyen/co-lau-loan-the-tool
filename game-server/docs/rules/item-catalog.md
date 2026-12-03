@@ -395,7 +395,7 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 
 | Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 10002 | Búa Sửa Chữa | 999 | Sửa trang bị: 1 búa sửa 1 món về đầy độ bền (0/60 → 60/60), không tốn Xu (gói c2s/48). Món hết độ bền không cộng chỉ số nào cho tới khi sửa; dưới 10% độ bền game báo 'X sắp hỏng, hãy sửa'. Cửa sổ Tự động của game có ô 'Tự sửa đồ hỏng sau trận'. [Đo] | Lái Buôn → Dược phẩm: 73 Xu (ô 2) hoặc 80 Xu khóa (ô 6); quà ngày Điểm danh (×5); Quà Alpha Test Ngày 1 (×10). | sửa đồ | ✅ Đã đo  | sửa đồ (quà Phúc lợi; bán ở NPC) |
+| 10002 | Búa Sửa Chữa | 999 | Sửa trang bị về đầy độ bền, mỗi món tốn số búa riêng (`g` của bảng: thường 1, đồ cấp 101 và cánh 5, nhẫn Luyện Ngục 0 là không sửa được; món 1 búa: 0/60 → 60/60), không tốn Xu (gói c2s/48). Món hết độ bền không cộng chỉ số nào cho tới khi sửa; dưới 10% độ bền game báo 'X sắp hỏng, hãy sửa'. Cửa sổ Tự động của game có ô 'Tự sửa đồ hỏng sau trận'. [Đo] | Lái Buôn → Dược phẩm: 73 Xu (ô 2) hoặc 80 Xu khóa (ô 6); quà ngày Điểm danh (×5); Quà Alpha Test Ngày 1 (×10). | sửa đồ | ✅ Đã đo  | sửa đồ (quà Phúc lợi; bán ở NPC) |
 
 ## 22 Nguyên liệu, vật phẩm khác
 

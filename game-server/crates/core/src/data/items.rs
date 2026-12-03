@@ -108,6 +108,12 @@ fn default_durability() -> u32 {
     DEFAULT_DURABILITY
 }
 
+pub const DEFAULT_HAMMERS: u32 = 1;
+
+fn default_hammers() -> u32 {
+    DEFAULT_HAMMERS
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct EquipDef {
@@ -128,6 +134,9 @@ pub struct EquipDef {
     /// 0 là không bao giờ hỏng.
     #[serde(default = "default_durability")]
     pub durability: u32,
+    /// Số búa một lần sửa tốn (`g` của data/items.json); 0 là không sửa được. docs/app/inventory.md#theo-từng-loại-món
+    #[serde(default = "default_hammers")]
+    pub hammers: u32,
     /// Nam 0, nữ 1 (`appearance[0]`); `None` là cả hai.
     pub gender: Option<u8>,
     /// Chỉ số cố định như trên, không bốc theo `[gear]` (nhẫn Luyện Ngục).
@@ -187,6 +196,10 @@ impl ItemDef {
 impl ItemDef {
     pub fn max_durability(&self) -> u32 {
         self.equip.as_ref().map_or(0, |e| e.durability)
+    }
+
+    pub fn hammers(&self) -> u32 {
+        self.equip.as_ref().map_or(0, |e| e.hammers)
     }
 }
 

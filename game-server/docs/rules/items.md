@@ -223,7 +223,7 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 | Hoàn Linh Dược | `use = { hp_percent = 25 }`: hồi ⌊25% HP tối đa⌋ | Mô tả ghi 30% nhưng 344/344 lần dùng trong trận (F3) hồi đúng ⌊25%⌋: +36 ở 145, +140 ở 561, +170 ở 682 |
 | Kim Đan Dược | `use = { mp = 25 }` | +25 nội lực mỗi viên (A1), tức 25% của 100 |
 | Tăng Kinh Nghiệm | `use = { exp_hours = 24 }` | x2 EXP 24 giờ, trôi cả lúc offline (`s2c/84`: 86.400.000 ms); dùng thêm khi còn hiệu lực thì **cộng dồn**: monoko dùng lúc còn 8 giờ 23 phút thì thành 32 giờ 23 phút |
-| Búa Sửa Chữa | `repair = true` | 1 búa sửa 1 món về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
+| Búa Sửa Chữa | `repair = true` | Mỗi món tốn số búa riêng (`equip.hammers`, mục [Độ bền](#độ-bền)); món 1 búa: 1 búa sửa về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
 
 ## x2 EXP
 
@@ -273,7 +273,7 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   bắt được bản ghi nào của món loại 4 nên chưa biết số: không cộng gì.
 - ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
   (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
-- ❓ Sửa chữa: bảng ghi `g` = 5 búa (popup "Cần 5 búa để sửa chữa"); server vẫn lấy 1 búa như mọi món.
+- Sửa chữa tốn 5 búa (`hammers = 5`, `g` của bảng vật phẩm; popup "Cần 5 búa để sửa chữa"), như mục [Độ bền](#độ-bền).
 - Thợ Rèn chưa nhận cánh ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`): game gốc nâng cánh tới +16 nhưng phí, đá cần và
   giá trị Tách đá của cánh chưa đo. Chợ trời xếp vào "Vật Phẩm Khác".
 
@@ -326,9 +326,14 @@ Trang bị có `equip.durability` (mặc định 60 như 451/731 món của game
   ≥ 7 xuống ≤ 6); về 0 thì "**X đã hỏng**" (1.497/1.497 câu đến đúng trận về 0).
 - Món độ bền 0 **không cộng chỉ số** nào (HP bị giới hạn lại ngay) tới khi sửa [Đo Q6: món về 0 thì HP tối đa và sức
   đánh tụt ngay trận đó].
-- Sửa: gói Repair, 1 Búa Sửa Chữa (`repair = true`, lấy ở ô số lớn nhất) cho 1 món về đầy, không tốn Xu; `nơi` 0 là đồ
-  đang mặc (như `c2s/48 (0, ô)` của game gốc), 1 là món trong túi (game có biến thể `c2s/48` 3 tham số, chưa đo). Món
-  còn nguyên độ bền thì từ chối, khỏi mất búa (game chưa đo).
+- Sửa: gói Repair cho 1 món về đầy, không tốn Xu, tốn `equip.hammers` Búa Sửa Chữa (`repair = true`). Số búa là `m` của
+  mẫu món trong game gốc (`g` của `data/items.json`, client hiện "Cần m búa để sửa chữa",
+  [inventory.md](../../../docs/app/inventory.md#theo-từng-loại-món);
+  test `items_are_the_original_games` so từng món): mặc định 1; 5 cho đồ cấp 101 (nón, áo, vũ khí, nhẫn, giày, dây
+  chuyền), cánh; 0 cho 4 nhẫn Luyện Ngục, sửa thì từ chối "Không thể sửa chữa". Không đủ búa (cộng mọi ô) thì từ chối
+  "Cần m búa để sửa chữa", không trừ gì; đủ thì lấy từ ô số lớn nhất trước, hết ô thì sang ô kế dưới. `nơi` 0 là
+  đồ đang mặc (như `c2s/48 (0, ô)` của game gốc), 1 là món trong túi (game có biến thể `c2s/48` 3 tham số, chưa đo).
+  Món còn nguyên độ bền thì từ chối, khỏi mất búa (game chưa đo).
 - Database (migration `0008_durability_exp_x2.sql`): cột `durability` của `equipment`, `bag_items`; món có từ trước
   coi như đầy (server chặn về tối đa lúc vào game), món không có độ bền lưu 0. Món dữ liệu hiện không có thì giữ nguyên
   độ bền, để khi món được khai lại không bị coi là hỏng.

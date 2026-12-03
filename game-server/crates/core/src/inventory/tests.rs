@@ -171,6 +171,46 @@ fn repair_costs_one_hammer_and_fills_the_durability() {
 }
 
 #[test]
+fn repair_takes_the_items_own_hammer_count_across_stacks() {
+    let cat = Catalog::builtin();
+    assert_eq!(cat.hammers(393), 5, "Cánh Tiên");
+    assert_eq!(cat.hammers(375), 0, "Luyện Ngục Tầng 1");
+    assert_eq!(cat.hammers(54), 1, "Nón Âu Lạc");
+    let worn = |item_id, durability| BagItem {
+        slot: 0,
+        item_id,
+        qty: 1,
+        durability,
+        ..Default::default()
+    };
+    let mut p = real_player(&[(1, 10002, 3)]);
+    p.bag.insert(0, worn(393, 10));
+    let fix = |p: &mut Player| repair(&cat, p, 1, 0, &mut Outcome::default());
+    assert_eq!(fix(&mut p).unwrap_err(), "Cần 5 búa để sửa chữa");
+    assert_eq!(items::count(&p.bag, 10002), 3, "thiếu búa thì không trừ");
+    p.bag.push(BagItem {
+        slot: 2,
+        item_id: 10002,
+        qty: 4,
+        locked: true,
+        ..Default::default()
+    });
+    let mut out = Outcome::default();
+    repair(&cat, &mut p, 1, 0, &mut out).unwrap();
+    assert_eq!(out.notices, ["Đã sửa Cánh Tiên (300/300)"]);
+    assert_eq!(items::at(&p.bag, 0).unwrap().durability, 300);
+    assert_eq!(
+        (items::at(&p.bag, 1).map(|b| b.qty), items::at(&p.bag, 2)),
+        (Some(2), None),
+        "lấy từ ô số lớn nhất trước, hết ô thì sang ô kế dưới"
+    );
+    let mut p = real_player(&[(1, 10002, 9)]);
+    p.bag.insert(0, worn(375, 0));
+    assert_eq!(fix(&mut p).unwrap_err(), "Không thể sửa chữa");
+    assert_eq!(items::count(&p.bag, 10002), 9);
+}
+
+#[test]
 fn exp_x2_lasts_24_hours_and_stacks() {
     let cat = Catalog::sample();
     let mut p = player(&cat);

@@ -303,7 +303,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 22 | BattleSkill | `u32 mã kỹ năng`: dùng trong trận ở lượt mình |
 | 23 | NpcChoose | `u32 mã NPC, u8 mã dòng`: bấm một nút của hộp thoại NPC đang mở (NpcSay cuối). Luôn trả đúng một gói: nút có menu con thì NpcSay mới; việc chưa có thì Notice; OK, sai NPC hay sai mã dòng thì NpcClose (không làm gì). Phải còn đứng gần NPC; không trong trận ([Hộp thoại NPC](docs/rules/npc-menu.md)) |
 | 25 | HideHat | `u8 ẩn (0, 1)`: ô Ẩn Nón của Bản thân (như `c2s/7 u8 0; u8 ẩn` của game gốc). Lưu theo nhân vật, trả CharacterInfo, cả khu nhận PlayerLook. Dùng được trong trận. Xem [Ẩn Nón](docs/rules/items.md#ẩn-nón) |
-| 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn 1 búa (như `c2s/48` của game gốc). Không trong trận |
+| 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn `equip.hammers` búa của món (như `c2s/48` của game gốc). Không trong trận |
 | 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
 | 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
 | 50 | Chat | `u8 kênh (0 bản đồ, 1 thế giới), str nội dung`. Kênh khác là sai giao thức. Tin trống, dài quá, gửi quá nhanh: chỉ bị báo (Notice). Xem [Nhiều người chơi](docs/rules/multiplayer.md) |
