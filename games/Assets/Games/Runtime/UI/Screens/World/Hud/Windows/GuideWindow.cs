@@ -101,7 +101,7 @@ namespace Games.UI.Screens
             Hu.Txt(body, "Title", topic.name, GuideBodySpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, x, GuideBodySpec.TitleY, w, GuideBodySpec.TitleH);
             Hu.Img(body, "Rule", GuideBodySpec.Rule, x, GuideBodySpec.RuleY + (GuideBodySpec.RuleH - GuideBodySpec.RuleImageH) / 2, w,
                 GuideBodySpec.RuleImageH).raycastTarget = false;
-            Hu.Img(body, "RuleGem", GuideBodySpec.Gem, Mathf.Floor(x + w / 2 - GuideBodySpec.GemW / 2),
+            Hu.Img(body, "RuleGem", GuideBodySpec.Gem, Mathf.Floor(x + w / 2 - GuideBodySpec.GemW / 2 + 0.5f),
                 GuideBodySpec.RuleY + (GuideBodySpec.RuleH - GuideBodySpec.GemH) / 2, GuideBodySpec.GemW, GuideBodySpec.GemH).raycastTarget = false;
             float y = GuideBodySpec.Start;
             for (int b = 0; b < topic.blocks.Length; b++)

@@ -855,7 +855,7 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 | Tab Bán, Đang bán | "Chọn vật phẩm trong hành trang để rao bán", "Bạn chưa ký gửi vật phẩm nào.", dòng `com.g.a.sqi` "Rút về", "Hết hạn, sẽ về hộp thư" | [Đo-bin]; bố cục [Đo Frida walkall], xem mục Chợ trời dưới |
 | Gói | mở: `c2s/116` → `s2c/116`; trang: `c2s/1192 (u8 0; i32 mục; i32 trang)` (14-npc.md) | [Đo CT1] |
 
-Remake chỉ dựng UI: Mua, lật trang, Làm mới, Rút về đều báo "Chưa nối máy chủ".
+Remake: Online nối server từ bước 6 (960a2c8d): `MarketWindow` → `RemoteMailMarket` → `RemoteMarket` (gói 90–95, luật ở [market.md](../../game-server/docs/rules/market.md)); Offline/mock dùng dữ liệu giả.
 
 ### BXH: "Bảng xếp hạng"
 
@@ -887,7 +887,7 @@ Remake chỉ dựng UI: Mua, lật trang, Làm mới, Rút về đều báo "Ch�
 | Tab | 113 × 29, bước 118, cả hàng giữa màn, y 44,4 | [Đo ảnh] |
 | Dòng mục | thẻ `row_card` 268 × 44,4 cách mép panel 31, bước 52 từ y +23; đang chọn `row_card_selected` (vàng); icon 30 ở x 10,7, chữ đậm 0c1c5a 16 ở x 52,3 | [Đo ảnh] |
 | Nội dung | tiêu đề đậm 0c1c5a 22,5 ở x 27, tâm y 32,7 | [Đo ảnh] |
-| Đường kẻ | widget `com.g.i.sqe` cao max(9, 10) = 10 (`clinit` 0x31d1054); vẽ ảnh `guide_rule` (`sqh.ep`, 600 × 9) giãn đủ bề rộng ở y + (10 − 9)/2, rồi ảnh `guide_rule_gem` (`sqh.eq`, 12 × 10) cỡ thật ở x ⌊x + rộng/2 − 6⌋ (`draw` 0x31ce164, giả lập: x 27 rộng 650 → 346). Remake: widget đặt ở y 51 (tâm 56 như ảnh p20) | [Đo-bin + giả lập]; y [Đo ảnh] |
+| Đường kẻ | widget `com.g.i.sqe` cao max(9, 10) = 10 (`clinit` 0x31d1054); vẽ ảnh `guide_rule` (`sqh.ep`, 600 × 9) giãn đủ bề rộng ở y + (10 − 9)/2, rồi ảnh `guide_rule_gem` (`sqh.eq`, 12 × 10) cỡ thật ở x `Math.round(x + rộng/2 − 6)` = ⌊x + rộng/2 − 6 + 0,5⌋ (`draw` 0x31ce164, giả lập: x 27 rộng 650 → 346). Remake: widget đặt ở y 51 (tâm 56 như ảnh p20) | [Đo-bin + giả lập]; y [Đo ảnh] |
 | Chữ | 3e3e3e 17, bước dòng ~26; phần `**…**` cam đậm c45d13; dòng "- **X:** …" in cam cả "- X:"; dòng xuống không thụt; ngắt ở bề rộng W − 46 | [Đo ảnh] |
 | Lưới icon | luôn 4 cột chia đều bề rộng; icon 40; nhãn đậm 0c1c5a 14 dưới đỉnh icon 39; bước hàng 72 | [Đo ảnh] |
 | Hình mã icon | xem [bảng mã icon](#mã-icon-cẩm-nang-comgisqb--commhnsqf) | [Đo-bin + giả lập] |
