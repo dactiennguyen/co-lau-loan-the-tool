@@ -66,6 +66,7 @@ namespace Games.UI.Screens
 
         (int x, int y) _swordJitter;
         readonly int[] _flag = new int[2];
+        readonly ComboCounter _combos = new ComboCounter();
 
         void OnMoved(MoveResult r)
         {
@@ -144,26 +145,37 @@ namespace Games.UI.Screens
                 _view.Fighter(side).Attack(_view.Fighter(1 - side), BattleFighterSpec.Flags.SwordHits, _flag[side], _start.Side(side).PowerFull);
                 _view.Struck(1 - side, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
             }
-            float sx = 0, sy = 0;
             _swordJitter = (_rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter, _rng.Next(int.MinValue, int.MaxValue) % BattleParticleSpec.SwordJitter);
             foreach ((int cell, int code) in cleared)
             {
                 (float x, float y) = _view.Board.CellCenter(cell);
-                sx += x;
-                sy += y;
                 int kind = Piece.KindIndex((short)code);
                 GemTarget t = _view.TargetOf(side, kind);
                 if (kind == 0) _view.Effects.Fly(x, y, t.X + _swordJitter.x, t.Y + _swordJitter.y, _view.Width);
                 else _view.Effects.Spray(x, y, t, kind);
             }
-            if (cleared.Count > 0 && index + 1 >= BattleParticleSpec.ComboFirst)
-                _view.Effects.Combo(index + 1, sx / cleared.Count, sy / cleared.Count);
+            ShowCombos(cleared, wave);
+        }
+
+        // docs/app/battle-screen.md#combo-xn
+        void ShowCombos(List<(int cell, int code)> cleared, Wave wave)
+        {
+            var kinds = new List<(int cell, int kind)>();
+            foreach ((int cell, int code) in cleared)
+                if (!wave.Blasted.Contains(cell)) kinds.Add((cell, Piece.KindIndex((short)code)));
+            foreach ((ComboRun run, int n) in _combos.Wave(ComboCounter.Runs(kinds, BattleBoardSpec.Grid)))
+            {
+                (int x, int y) = ComboCounter.Place(run);
+                (float bx, float by) = _view.Board.BoardPoint(x, y);
+                _view.Effects.Combo(n, bx, by);
+            }
         }
 
         public void DropWave(Wave wave) => _view.Board.Drop(wave);
 
         public void ShowTurn(int side, bool changed)
         {
+            _combos.Reset();
             if (BattleFlow.TurnBanner(changed, Flow.Kind))
             {
                 _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);

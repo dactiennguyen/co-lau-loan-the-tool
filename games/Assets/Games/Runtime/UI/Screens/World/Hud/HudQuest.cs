@@ -17,6 +17,8 @@ namespace Games.UI.Screens
         bool _side, _open;
         HudState _state;
 
+        bool _edgeOpen;
+
         public event Action PathFind;
         public GameObject Root { get; }
 
@@ -43,14 +45,18 @@ namespace Games.UI.Screens
                 if (!_side) PathFind?.Invoke();
             });
 
+            // docs/app/hud-windows.md#chạm-bảng-nhiệm-vụ
             _arrow = Hu.Img(root, "Toggle", Spec.Arrow, Spec.ArrowRect);
-            Hu.Click(_arrow, Toggle);
+            Hu.Down(_arrow, Toggle);
             Image edge = Hu.Hit(root, "ToggleEdge", Spec.ToggleEdge);
+            Hu.Down(edge, () =>
+            {
+                _edgeOpen = _open;
+                Toggle();
+            });
             Hu.Click(edge, () =>
             {
-                bool open = _open;
-                Toggle();
-                if (open && !_side) PathFind?.Invoke();
+                if (_edgeOpen && !_side) PathFind?.Invoke();
             });
             _open = HudPrefs.QuestPanelOpen;
             Place(true);

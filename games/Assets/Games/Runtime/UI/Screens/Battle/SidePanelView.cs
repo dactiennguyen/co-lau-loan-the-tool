@@ -11,10 +11,10 @@ namespace Games.UI.Screens
     {
         readonly RectTransform _root;
         readonly Image _hpUnder, _hp, _mana, _power;
-        readonly Text _name, _level;
+        readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         int _x, _y;
-        int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus;
+        int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus, _textHp, _textMax;
 
         public readonly bool Right;
 
@@ -44,6 +44,9 @@ namespace Games.UI.Screens
                 right ? L.NameRightX : L.NameLeftX, L.LineY - L.BadgeH / 2f, L.NameW, L.BadgeH, Bu.Heading, HudFontSpec.Outline);
             _name.horizontalOverflow = HorizontalWrapMode.Wrap;
             _name.verticalOverflow = VerticalWrapMode.Truncate;
+            _hpText = Bu.Txt(_root, "Hp Text", "", BattleViewSpec.Side.NameFont, Color.white, TextAnchor.MiddleCenter,
+                L.HpTextX - L.HpTextW / 2f, L.HpTextMid - L.HpTextH / 2f, L.HpTextW, L.HpTextH, Bu.Heading, HudFontSpec.Outline);
+            _hpText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hpBar.Start(0, f.Hp, f.HpMax);
             _manaBar.Start(0, f.Mana, f.ManaMax);
             _powerBar.Start(0, f.Power, f.PowerMax);
@@ -151,6 +154,14 @@ namespace Games.UI.Screens
             for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
             _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
             _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+            if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
+            {
+                _textHp = _hpBar.Shown;
+                _textMax = _hpMax;
+                _hpText.text = BattleGeometry.HpText(_textHp, _textMax);
+            }
         }
+
+        internal string HpText => _hpText.text;
     }
 }

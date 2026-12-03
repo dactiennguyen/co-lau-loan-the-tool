@@ -2455,8 +2455,8 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 
 - `[RequireComponent(typeof(CanvasRenderer))]` (dòng 12)
   > Một lớp ô của bản đồ vẽ bằng một mesh: mỗi ô có mã khác 0 là một hình vuông lấy ô (mã − 1) của tileset 96 px.
-  > Gốc ở góc trên-trái (pivot 0, 1), y hướng xuống theo hàng. Toạ độ UV lùi vào nửa điểm ảnh để lọc bilinear không
-  > lấy màu ô bên cạnh.
+  > Gốc ở góc trên-trái (pivot 0, 1), y hướng xuống theo hàng. Toạ độ UV lùi vào 0,25 điểm ảnh mỗi mép như `sqz.a`
+  > của game (0x2611068, [Toạ độ UV của ô](events/06-map-mobs.md#toạ-độ-uv-của-ô)). [Đo-bin]
 - `public void Show(byte[] layer, int rows, int cols, Texture2D texture, float cellSize)` (dòng 23)
   > Vẽ lưới <paramref name="layer"/> (rows × cols mã) với mỗi ô rộng <paramref name="cellSize"/> đơn vị giao diện.
 
@@ -2551,14 +2551,18 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 - `static readonly Color NameColor = Hu.Hex(0x9fd3ff), NearColor = Hu.Hex(0xd6d6d6);` (dòng 18)
   > Màu com.g.t.sqba (clinit 1665): o 9fd3ff = tên; sqba.a(kênh): 2 d6d6d6 (Lân cận), 3 ffb347, 4 8fe07a (Sứ quân, ảnh 28), 5 ff9ac1,
   > khác ff7a6e. Số kênh ↔ tên: com.mh.d.sqf.a(int) lúc chạy (0 Chung … 5 Hệ thống). [Đo code + Đo Frida]
-- `Image outside = UiKit.Image("Outside", root, new Color(0, 0, 0, 0));` (dòng 36)
-  > Khung chat 302…766 × 317…491 (đo 28-chat; mép trái gần trùng nút chat). Chạm ra ngoài khung thì đóng: [Còn mở], chưa đọc listener.
-- `RectTransform view = Hu.Node(bg.transform, "Messages", 9, 5, 404, 110);` (dòng 44)
-  > Danh sách dòng, mới nhất ở dưới: 311…708 × 322…432 (chữ dài xuống dòng ở ~706). [Đo-ảnh]
-- `Image expand = Hu.Img(bg.transform, "Expand", "ui/chat_expand", 420, 7, 36, 36);` (dòng 65)
+- `RectTransform outside = UiKit.Stretch(UiKit.Node("Outside", root));` (dòng 30)
+  > Khung chat 302…766 × 317…491 (đo 28-chat; mép trái gần trùng nút chat). Không có tấm chắn toàn màn: chạm ra ngoài đóng khung lúc chạm
+  > xuống mà vật bị chạm vẫn nhận chạm ([Chạm ngoài khung chat](hud-windows.md#chạm-ngoài-khung-chat)). [Đo-bin + giả lập]
+- `RectTransform view = Hu.Node(bg.transform, "Messages", 10, 4, 404, 112);` (dòng 37)
+  > `sqba.layout` 0x3702884: `B.setBounds(10, 58, W − 60, H − 62)` (y lên) = (10, 4, 404, 112) y xuống (giả lập `fix/emu/ba.py`, 03/12;
+  > trước đo ảnh 9, 5, 404, 110). [Đo-bin]
+- `Image expand = Hu.Img(bg.transform, "Expand", "ui/chat_expand", 420, 6, 36, 36);` (dòng 56)
+  > `sqba.layout` 0x37023b0: `setBounds(W − 44, H − 42, 36, 36)` (y lên) = (420, 6) y xuống. [Đo-bin]
   > Nút mở rộng chat_expand 36 ở (722, 324): mở khung Trò chuyện (com.g.e.sqkb, chưa làm).
 - `Image channel = Hu.Nine(bg.transform, "Channel", "ui/chat_channel_btn", 12, 12, 0, 0, 10, 130, 76, 24);` (dòng 69)
-  > Hàng dưới, tâm y 459: kênh 76 × 24, ô nhập 312 × 42, gửi 44 × 44.
+  > Hàng dưới: kênh (10, 130, 76, 24), ô nhập (92, 120, 312, 44) (`sqba.layout` 0x3701ed8: `setBounds(92, 10, send.x − 98, 44)` y lên),
+  > gửi (410, 120, 44, 44) (giả lập `fix/emu/ba.py`, 03/12; trước ô nhập đo 92, 121, 312, 42). [Đo-bin]
 - `placeholder = new Color(0.75f, 0.75f, 0.75f, 1),` (dòng 78)
   > com.g.t.sqba: messageFontColor = Color.LIGHT_GRAY (Java) [Đo code]
 - `Image open = Hu.Img(root, "ChatButton", "unclassified/iconchat", 304.6f, 438, 44, 44, Edge.BL);` (dòng 90)

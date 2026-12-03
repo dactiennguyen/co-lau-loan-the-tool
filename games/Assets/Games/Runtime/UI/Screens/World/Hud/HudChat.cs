@@ -27,12 +27,11 @@ namespace Games.UI.Screens
             RectTransform root = UiKit.Stretch(UiKit.Node("Chat", parent));
             Root = root.gameObject;
 
-            Image outside = UiKit.Image("Outside", root, new Color(0, 0, 0, 0));
-            UiKit.Stretch(outside.rectTransform);
-            Hu.Click(outside, Close).transition = Selectable.Transition.None;
+            RectTransform outside = UiKit.Stretch(UiKit.Node("Outside", root));
             _panel = outside.gameObject;
-            Image bg = Hu.Nine(outside.transform, "Panel", Spec.Panel, Spec.PanelSlice, Spec.PanelRect, Edge.BL);
+            Image bg = Hu.Nine(outside, "Panel", Spec.Panel, Spec.PanelSlice, Spec.PanelRect, Edge.BL);
             bg.raycastTarget = true;
+            _bg = bg.transform;
 
             RectTransform view = Hu.Node(bg.transform, "Messages", Spec.Messages);
             view.gameObject.AddComponent<RectMask2D>();
@@ -82,6 +81,52 @@ namespace Games.UI.Screens
             open.gameObject.AddComponent<HudLiveX>().x = HudLogic.ChatButtonX;
             _button = open.gameObject;
             _panel.SetActive(false);
+            root.gameObject.AddComponent<OutsideTap>().Chat = this;
+        }
+
+        Transform _bg;
+
+        // docs/app/hud-windows.md#chạm-ngoài-khung-chat
+        public static bool ClosesOn(bool open, Transform target, Transform panel, Transform button)
+        {
+            if (!open) return false;
+            if (target == null) return true;
+            if (button != null && target.IsChildOf(button)) return false;
+            return panel == null || !target.IsChildOf(panel);
+        }
+
+        public void TouchDown(Transform target)
+        {
+            if (ClosesOn(IsOpen, target, _bg, _button.transform)) Close();
+        }
+
+        sealed class OutsideTap : MonoBehaviour
+        {
+            static readonly System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> Hits =
+                new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+
+            public HudChat Chat;
+
+            void Update()
+            {
+                if (Chat == null || !Chat.IsOpen) return;
+                for (int i = 0; i < Input.touchCount; i++)
+                    if (Input.GetTouch(i).phase == TouchPhase.Began) Down(Input.GetTouch(i).position);
+                if (Input.touchCount == 0 && Input.GetMouseButtonDown(0)) Down(Input.mousePosition);
+            }
+
+            void Down(Vector2 screen)
+            {
+                UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+                Transform target = null;
+                if (es != null)
+                {
+                    Hits.Clear();
+                    es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = screen }, Hits);
+                    if (Hits.Count > 0 && Hits[0].gameObject != null) target = Hits[0].gameObject.transform;
+                }
+                Chat.TouchDown(target);
+            }
         }
 
         public event Action Expand;

@@ -175,7 +175,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. T là tick `sqnc.w()` l�
 | Tick | Game | Remake |
 |---|---|---|
 | trước T | trạng thái 15, `w()` không lấy vì một người chưa rảnh (động tác ≠ 0, 6) | `BattleFlow.RunIdle`: kết quả cuối đã áp (`ApplyUnits`, `Ended`), giữ `_end` tới khi `IBattleStage.FightersSettled` (`FighterMotion.Settled`: trạng thái `Idle` 0 hay `Cast` 6) |
-| T | loại 8: `sqmx.c(true)`, `dispose`, `a48` → `d(9)`: ẩn gợi ý (`sqmx.l()`), `sqmb.g ≠ 1` thì ẩn con trỏ (`sqmx.m()` → `sqex.hide()`), dừng đồng hồ (`sqcz.d()`), **E = 30** (0x14c7c24), `sqmx.b(true)`, ẩn hộp Kỹ năng `sqv` và Túi đồ `sqm`, `f = 9` | `TryEnd` → `TakeEnd(won)`: `EffectsLayer.ClearEnd` (G, F, I), `SkillCaster.ClearEnd` (H, giữ `SwordEffect` = `sqef` của `U`), `BoardView.Deselect`, sự kiện `Ended` → `BattleScreen.ClosePick` (hộp Kỹ năng/Túi đồ, `_pick`); `Change(End)`: ẩn gợi ý, dừng đồng hồ, `Wait = 30`, `Flow.Entered(End)` → `DialogsHidden` (cũng `ClosePick`). Hộp Chat, Cài đặt, Đầu hàng giữ nguyên |
+| T | loại 8: `sqmx.c(true)`, `dispose`, `a48` → `d(9)`: ẩn gợi ý (`sqmx.l()`), `sqmb.g ≠ 1` thì ẩn con trỏ (`sqmx.m()` → `sqex.hide()`), dừng đồng hồ (`sqcz.d()`), **E = 30** (0x14c7c24), `sqmx.b(true)`, ẩn hộp Kỹ năng `sqv` và Túi đồ `sqm`, `f = 9` | `TryEnd` → `TakeEnd(won)`: `EffectsLayer.ClearEnd` (G, F, I), `SkillCaster.ClearEnd` (H, giữ `SwordEffect` = `sqef` của `U`), `BoardView.Deselect`, sự kiện `Ended` → `BattleScreen.ClosePick` (hộp Kỹ năng/Túi đồ, `_pick`); `Change(End)`: ẩn gợi ý, dừng đồng hồ, `Wait = 30`, `Flow.Entered(End)` → `DialogsHidden` (cũng `ClosePick`). Hộp Chat, Cài đặt, Đầu hàng giữ nguyên: ba lời `hide(Action)` của `d9` là `sqv` (0x14cf968, lớp nạp 0x14cf8e4), `sqm` (0x14d1264, nạp 0x14d11e0) và `sqv` (0x14d1390, nạp 0x14d130c); jtrace ghi bên nhận `X`/`e` là trường đọc trước, không phải bên nhận (REA 03/12). Không lời ẩn nào cho `sqbq`, `sqam`, `sqeu` |
 | T+1…T+30 | `E` 30 → 0, `a()` trả về sớm | `Wait` 30 → 0 |
 | T+31 | trạng thái 9: `E = sqmx.g(i)` (banner, trả 51, ghi ở 0x14b476c), `sqll.h(i)`, `d(16)`: **E = 15** (0x14c83a8) đè 51, `f = 16` | `Run(End)`: `ShowEnd(won)` = `EndBannerView.Show` + `Fighter(won ? 1 : 0).Die()`; `Change(Leave)`: `Wait = 15` |
 | T+31…T+46 | banner và hai người chạy `sqjv` 1, 2, 1, 2 bước mỗi tick ([nhịp bước](#nhịp-bước-của-hình-sqjv)) | `BattleStage.Step` → `Advance()` × `StepPacer.Next()` |
@@ -327,6 +327,7 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
 | Khung bên: loại | `TallPanel` mở | `sqll.a28` 0x11df098 truyền độ rộng nội lực ≥ 0 → luôn `bhud_panel_tall` 207×60; tham số giờ luôn −1 → hàng ba luôn là **nộ** | có |
 | Khung bên: thanh mỏng | hàng 49 / 65 (đo), thanh kéo giãn | `o.sqa.a1` 0x1c8c2b8: máng `bhud_mp_trough` / `bhud_power_trough` ở `(x + 12, y + 49)` / `(x + 12, y + 65)`, thanh `(x + 14, y + 51 | 67)` **cắt** (không giãn) theo độ rộng px | có (Image Filled) |
 | Khung bên: máu | rộng theo tỉ lệ | `o.sqh.a1` 0x1cbdaf0: `w = hp ≤ 0 ? 0 : max(12, ⌊177·hp/max⌋)` | có |
+| <a id="chữ-máu-khung-bên"></a>Khung bên: chữ máu | không có | `o.sqa.a1` 0x1c8c2b8: cờ thứ 13 (`[x29, 0x80]`, kiểm 0x1c8e810, bỏ qua 0x1c8e820) bật thì gọi `o.sqa.a5(sql, x, y + 29, hp, max)` (0x1c8e954). `sqll.a28` truyền cờ từ `[sp, 0x54]` (0x11e3620; `[sp, 0x6c]` 0x11e3638 là cờ thứ 12) = `!(sqmb.q && sqcc.U)` của bên đó (giả lập `fix/emu/a28*.py`: trận thường `sqmb.q` = 0 → luôn bật; Bạch Hổ `q` = 1 thì tắt cho người có `U`). `a5` (0x1c95518, `oa5.py`): `max(0, hp)`, `max(0, max)`, chuỗi `o.sqh.a(JJ)` (0x1cbeef4) = `hp + "/" + max`, phông `sqey.t` (chelthmbd14, trắng viền đen), `sqd.a(…, x + 103, round(y + 38 + v − 4), 1)` (0x1c95d98, giữa ngang). `hp`, `max` = `sqoy.a()`/`b()` = `e` (đang chạy), `g` (tối đa) của thanh máu. ❓ `v` của `sqv.a(sqd, F)` (số đo phông, như [tên khung nhân vật](hud-windows.md#còn-mở-khung-nhân-vật)): remake đặt tâm dòng ở y + 34 (= y + 38 − 4); `sqmb.q`/`sqcc.U` remake chưa có nên luôn hiện | có (03/12: `SidePanelView` "Hp Text", `BattleGeometry.HpText`, `BattleLayoutSpec.Side.HpTextX/HpTextMid`) |
 | Khung bên: tên, số cấp | chữ trắng không viền | `o.sqa.a6` 0x1c95f9c (trace): số cấp `com.a.sqd.n` = `azukibd16` (trắng, viền đen), tên vẽ bằng `com.a.sqd.t` = `chelthmbd14` (trắng, viền đen; lời gọi `a(sql, chuỗi, x, y, 135, căn, "...")` có bên nhận `t`). Khớp `s0.png`: tên và số đều trắng viền đen dày | có (viền đen) |
 | Khung bên phải | chỉ lật nền | ma trận lật quanh `x + 103,5` bọc nền **và** cả ba thanh; chỉ chữ vẽ không lật | có |
 | Chỗ đứng nhân vật (chỗ 2, 5) | `BattleGeometry.Spot` | giả lập `sqll.layout8` 0x11bb1b4: (232, 420), (860, 420) ở 1068×500, u 48, bậc 2 (fork B) | đúng sẵn |
@@ -335,7 +336,7 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
 | Nút Tự chơi | nút thứ 4 riêng ở trên | ô 0 đổi `battle_manual` + "Tự chơi" thay Kỹ năng khi `com.mh.a.sqa.c()` (tự đánh trên bản đồ, 0x19ad780) đúng, luôn sáng (`sqad.a10` 0x368f1c0). Remake: cờ `BattleStart.AutoFight` | có |
 | Chữ dưới nút | tâm thấp hơn tâm nút 34 (đo) | `com.a.sqd.a(Batch, chữ, x + 26, y + 2, căn 1)`: tâm x nút, mép trên dòng chữ ở **đáy nút + 2 (y lên)**, tức y xuống `H − đáy − 2` = 250 / 326 / 402; `azukibd16` | có |
 | Nút tắt | chỉ đổi ảnh | ảnh `*_disabled` và màu chữ (0,62; 0,62; 0,62) (`sqad.h`) | có |
-| Chat / Cài đặt / Xếp hạng | Cài đặt đo (W − 79, 22,5 tâm) | `sqad.layout3` 0x3683964: Chat `j = (W − 149, H − 44, 44, 44)`, Cài đặt `l = (j.x + 48, …)`, `i-rank` `k = (j.x − 48, …)` chỉ khi `sqmb.b()`; đỉnh y xuống 0 | có |
+| Chat / Cài đặt / Xếp hạng | Cài đặt đo (W − 79, 22,5 tâm) | `sqad.layout3` 0x3683964 (giả lập 03/12 `fix/emu/adl.py`: `sqo.g` = false là màn ngang; nhánh `sqo.g` = true, màn dọc, mới ghi `j = (0, −18, 52, 70)` ở 0x36844f4): Chat `j = (W − 149, H − 44, 44, 44)`, Cài đặt `l = (j.x + 48, …)`, `i-rank` `k = (j.x − 48, …)` chỉ khi `sqmb.b()`; đỉnh y xuống 0 | có |
 | Biển lượt, "Còn N lượt" | tâm `(W/2, H/2 − 15)`, tỉ lệ 1, không nền | `o.sqe.a1` 0x1cac800: tâm **giữa bàn** `(p.a + p.c/2, p.b + p.c/2)`; tỉ lệ `kẹp(u/52; 0,6; 1,3)` (`o.sqd.a(I)` 0x1ca9c08) cho hai biển lượt, `kẹp(u/52; 0,8; 1,3)` (`o.sqd.b(I)`) cho biển khác × thanh "Chữ thông báo" (`o.sqo.a(I)`, mặc định 100 %) × nhịp phóng; trước ảnh một **dải đen** α 0,45 × độ đục, rộng `p.c`, cao 1,6 × cao ảnh đã vẽ, hai mép mờ dần trong `max(2, round(0,09·p.c))` (`o.sqe.a6` 0x1cb5fac) | có |
 | Banner hết trận | `(W/2, H/2 − 15)` | như cũ (`sqmx.i` 0x13fa33c) | đúng sẵn |
 | Đổi cỡ màn giữa trận | cỡ ô cố định lúc mở | `sqmb.g()` 0x130bff0 chạy lại `sqmx.i()` (bàn, khung bên, chỗ đứng, đồng hồ, banner); nền, ô cờ, khung, biển đọc `p`/`sqfr` mỗi khung. Remake: `BattleStage.Layout` chạy lại khi cỡ stage, thanh "Bảng ghép" hoặc lề an toàn đổi | có |
@@ -1240,7 +1241,35 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
 - **Combo** (`sqmx.c64` 0x1451078, gọi từ `sqnc.a10` checkMixing): `com.mh.sqel(star_blue)` trong `sqmx.F`: 20 `sqfa` tấm `9204`
   (3 khung `{0, 1, 2}`, 1 tick mỗi khung [file]), bước góc 360/20 = 18°, `c = 100`, `e = 35` [bin-Java]; chữ `"x" + N` (hàng kem
   `kind` 6 của `mb_numbers`, font `sqey.A`, sống 12 tick) ở `x = (cột + dài/2)·42 − 84 − (6 | 21) + bàn.x`,
-  `y = (hàng + dài/2)·42 − 84 − (7 | 21) + bàn.y` [bin-native]. N đếm gì: Còn mở.
+  `y = (hàng + dài/2)·42 − 84 − (7 | 21) + bàn.y` [bin-native]. N đếm gì: xem [Combo "xN"](#combo-xn).
+- <a id="combo-xn"></a>**Combo "xN"** (REA 03/12 bằng giả lập, `captures/evidence-audit-play/fix/emu/`: `a10*.py`, `r15*.py`, `c64.py`,
+  `el.py`, `nn.py`, `v68F.py`):
+  - **Đếm.** `sqnc.F` = `int[21]` đếm theo loại viên `sqkt.f` (0…5; vàng `f = 70` chỉ phát âm, không đếm, không combo). Trong một lần
+    checkMixing (`sqnc.a10` 0x14d9f18, một đợt ăn) mỗi loại có đoạn được **+1 một lần** dù có mấy đoạn (mảng đánh dấu cục bộ
+    `NewIntArray` 0x14df684; đọc `F[f]` 0x14e0f48, cộng 0x14e0f94, ghi 0x14e1da4). Giả lập: hai đoạn kiếm cùng đợt, `F[0]` 0 → 1, không chữ;
+    `F[0]` 1 → 2 thì **cả hai đoạn** đều gọi `sqmx.c(2, …)`. Rồi mỗi đoạn: âm `sqfq.a(f, F[f])`; `F[f] ≥ 2` thì gọi
+    `sqmx.c(N = F[f], hàng, cột, dài dọc, dài ngang)` (0x14e2e54, 0x14e3d0c, 0x14e3e9c, 0x14e487c). Tức N = số đợt trong lượt có ăn loại đó.
+  - **Đặt lại.** `sqnc.v68` (vào trạng thái 7, mọi lần vào lượt kể cả thêm lượt) xoá cả 21 ô `F` ở mọi nhánh (giả lập `v68F.py`, F = 5
+    trước: K, I, G nào cũng về 0; vòng 0x155ce10…0x155d0a8). Bản ghi trước "chỉ khi `G == 0`" là sai.
+  - **Đoạn.** `sqnc.r15` (0x14feed0, quét bàn) lấy từng ô ứng viên `sqjr.r[i]` (byte 1 hàng, byte 0 cột, ô đã rơi/mới vào, ghi ở `q14`),
+    đo `a16`/`b17` (dải ngang/dọc qua ô) và gọi `a2(…, true, 0)` cho mỗi ô có dải ≥ 3: `sqcu` `b, c, d` = hàng, cột đầu, dài ngang;
+    `e, f, g` = hàng đầu, cột, dài dọc; dải dưới 3 ghi **1**. Nhiều ô của cùng một dải cho nhiều `sqcu` giống nhau; `a10` không lọc, nên
+    các chữ trùng chỗ, trùng số (nhìn như một).
+  - **Chỗ chữ.** Đoạn chỉ ngang: `c(N, b, c, 1, d)`; chỉ dọc: `c(N, e, f, g, 1)`; ô ở chỗ giao chữ L/T (cả hai dải ≥ 3):
+    **hai** lời gọi `c(N, e, f, g, d)` và `c(N, b, c, g, d)`. `sqmx.c64` (0x1451078): `x = (cột + ngang/2)·42 − 84 − (ngang lẻ ? 6 : 21) +
+    sqbl.d_()`, `y = (hàng + dọc/2)·42 − 84 − (dọc lẻ ? 7 : 21) + sqbl.l()` (chia nguyên, 84 = viền 2 ô). Giả lập (gốc 1000, 2000):
+    `c(2, 2, 3, 1, 3)` → (1078, 1979); dài 4 → 1105; dài 5 → 1120; dọc `c(3, 1, 4, 3, 1)` → (1063, 1993), dọc 4 → 2021.
+  - **Một hiệu ứng mỗi lời gọi.** `c64` tìm trong `sqmx.F` một `sqel` có `a()` sai (0x14514c8…0x1451cbc) để dùng lại, không có thì
+    `new sqel` (0x1452258) và thêm vào (0x145260c); giả lập: ô rảnh thì dùng lại, đang chạy thì tạo mới. `sqel.a(x, y, N − 1, "x" + N)`
+    (0xbc10ac): sao tâm `(x, y)`, chữ `sqnn.a("xN", x, y + 3)`.
+  - **Chữ.** `sqnn.a3` (0x169cd38, giả lập `nn.py`): `sqd.a(sql, "xN", a, b − e, 1)` (giữa ngang, đỉnh), `e` +1 mỗi tick (`sqel.a_4`
+    gọi `sqnn.a()` mỗi tick), sống 12 (`p.a(12)`); `sqel.a_3` chỉ vẽ khi `sqel.d` (sao còn sống), nên N = 2 chữ tắt cùng sao sau 11 tick.
+  - Remake (03/12): `ComboCounter` (đếm theo loại mỗi đợt, `Reset` trong `BattleController.ShowTurn`), `ComboCounter.Runs` (dải ≥ 3 của
+    các ô ăn, bỏ ô nổ), `ComboCounter.Place`, `ComboStars.LabelShown/LabelTop`; `EffectsLayer.Combo` mỗi lời gọi một bộ sao + chữ riêng
+    (dùng lại bộ đã tắt). Hằng `BattleParticleSpec.ComboKinds/ComboOddX/ComboEvenX/ComboOddY/ComboEvenY/ComboLabelDrop/ComboLabelRise`.
+    Test `PlayAuditFixTests.Combo_*`.
+  - ❓ Remake dựng đoạn theo dải (mỗi dải một chữ), chưa theo ô ứng viên: chữ thứ hai ở chỗ giao L/T (`c(N, b, c, g, d)`) và các bản
+    trùng chưa làm; ô ứng viên của đợt đầu sau khi tráo (`a25`) chưa giả lập.
 - **Âm theo loại viên.** `sqfp.a(int)` (0xc7b500) trả `board_sword`, `board_heart`, `board_yinyang`, `board_peach`, `board_water`,
   `board_star` cho 0…5, `board_gold` cho 70 (giả lập). Không hàm nào của `sqnc`, `sqbl`, `sqma`, `sqmx` gọi nó qua JNI; chỗ phát:
   Còn mở. Remake chưa phát các âm này.
@@ -1279,7 +1308,7 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
 
 - <a id="còn-n-lượt"></a>**Còn N lượt** (REA tĩnh 03/12, giả lập trong `captures/evidence-static-rea/sr-board/s/`): `sqnc.v68`
   (vào trạng thái 7) đặt bên mới `j = !K`; khi cờ `I` bật và `G > 0` thì gọi `sqmx.c(j, G)`, ghi `H = G` rồi `G − 1`; `G == 0` thì
-  xoá `F[0..20]` và không vẽ (`nc_v68.py`). `sqmx.c85` → `O.a(n, j)` → `o.sqd.a2(n, j)`: `H = n`, `I = j`, `a(3, 40)` (`mx_c85.py`).
+  không vẽ (`nc_v68.py`); `F[0..20]` bị xoá ở **mọi** nhánh, không chỉ khi `G == 0` (giả lập lại 03/12, [Combo "xN"](#combo-xn)). `sqmx.c85` → `O.a(n, j)` → `o.sqd.a2(n, j)`: `H = n`, `I = j`, `a(3, 40)` (`mx_c85.py`).
   `I` lấy từ `sqsy.b2` trong `sqnc.e61` (0x154eadc); `G += F[1]` trong `sqnc.a4` (0x14b9d00) chỉ khi `sqmb.g == 0` (`nc_a4G.py`).
   Vẽ `o.sqe.a5` (0x1cb4118, `oe_a5.py`): `j = 0` vàng: `sqh.fc` (`txt_con_gold`), số `mb_numbers` hàng y 140, `sqh.fe`
   (`txt_luot_gold`); `j = 1` đỏ: `sqh.fd`, hàng y 56, `sqh.ff`; cùng vị trí. Còn mở: `F[1]` và `sqsy.b2` ứng với trường nào của gói
@@ -1402,7 +1431,7 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Con trỏ đầu lượt `sqnc.u()` 0x1557020 (zoom `9215` rồi khung ở ô `(k, l)`, khi `sqmb.g ≠ 1`) | `sqnc.w()` 0x155f1a8 đưa mục loại `sqsz.d == 9` cho `sqnc.f(sqsz)` 0x1551944, hàm này gọi `u()` chỉ khi `sqsz.e` (giả lập `w69.py` d = 0…14: 0, 2 → `e(sqsz)`, 3 → `c`, 4 → `d`, 5/6 → `a(sqsz, Z)`, 9 → `f`); `sqsz.e` = `flags[3]` của `s2c/19` khi chưa hết trận (`a50.py`) | REA tĩnh 03/12: `new sqsz(seq, 9)` ở `sqnc.a59` (0x15453c4), do `s2c/1261` gọi: `sqjt.a` 0x10371dc đọc (u8, i32, u8, chuỗi) → `sqqf` 0x17c8f24 → `a59`, `e = sqjt.b(c)`. Không gói `s2c/1261` nào trong các bản bắt, nên trận thường không vẽ `9215`; remake không có gói này. Còn: lúc nào server gửi `s2c/1261` (cần máy) |
 | Âm `board_<loại>` khác (`board_drop`…) phát ở đâu (`sqfp.a(int)` 0xc7b500 trả tên). `board_swap`: không phát khi tráo ([Tráo không có âm](#tráo-không-có-âm)) | Quét JNI `sqnc`/`sqbl`/`sqma`/`sqmx`; giả lập đường tráo (02/12) | Tìm chỗ nạp id phương thức `sqfp.a(I)` trong bảng `cmethods` |
 | Pha 2 của `sqdc`: khung `i` khi tới đích bị đặt lại 1 (không ảnh hưởng vì đã ẩn); nhánh `sqo.g` (màn dọc) của `sqdc.a` | Giả lập 0xa300e4 với `sqo.g = 0` | Giả lập với `sqo.g = 1` |
-| `N` trong chữ combo "xN" | Thấy `N = 3` khi một biến ≤ 2 (`sqnc.a10`) | Đọc 0x14e24c8 → 0x14e3050 |
+| Ô ứng viên của đợt đầu sau khi tráo (`sqnc.a25` → `a2`) và chữ thứ hai ở chỗ giao L/T của [Combo "xN"](#combo-xn) | Đếm N, chỗ chữ, đặt lại đã giả lập (03/12) | Giả lập `a25` với bàn có chữ L |
 | Khi có tấm fx viên `9220 + i`, `sqck` chạy động tác ăn nào (12 tick trong file hay dãy 8 tick) | Giải `9220.fx.bytes` | Đọc `sqck.a7` / `sqfa.b_(I)` khi `x != null` |
 | Bộ đếm `K`, `J` của `sqck.b_` (hàng `l − 2`, 0x985180) | Thấy đếm, chưa thấy vẽ | Đọc nhánh bảng nhảy 0x985180 và các hàm vẽ dùng `J`/`K` |
 | Trận mới có đi qua trạng thái 0 (cả bàn rơi vào) lúc mở màn không | Ai đặt 0: tick 10 | Đọc chỗ `sqmb.a20` gọi bộ điều khiển; Frida `d9` khi có trận được phép |

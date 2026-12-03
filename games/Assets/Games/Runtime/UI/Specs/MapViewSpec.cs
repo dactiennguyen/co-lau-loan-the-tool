@@ -24,7 +24,7 @@ namespace Games.UI.Specs
         public const float FarScaleBase = 600f;
         public const float FarBase = 634;
 
-        public const float TileUvInset = 0.5f;
+        public const float TileUvInset = 0.25f;
 
         public const int PetCatchUpTicks = 25;
 

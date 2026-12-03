@@ -35,7 +35,8 @@ namespace Games.Dev
 
         public static void Combo(BattleScreen s, int n)
         {
-            (float x, float y) = s.Stage.Board.CellCenter(3 * BattleBoardSpec.Grid + 3);
+            (int px, int py) = ComboCounter.Place(new ComboRun(0, 3, 2, 1, 3));
+            (float x, float y) = s.Stage.Board.BoardPoint(px, py);
             s.Stage.Effects.Combo(n, x, y);
         }
 

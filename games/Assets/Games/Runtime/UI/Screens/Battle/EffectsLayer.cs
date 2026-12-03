@@ -59,6 +59,8 @@ namespace Games.UI.Screens
         sealed class Stars
         {
             public readonly List<SheetView> Views = new List<SheetView>();
+            public NumberView Label;
+            public string Text;
             public float X, Y;
             public int Age, Combo;
         }
@@ -70,7 +72,7 @@ namespace Games.UI.Screens
         readonly List<GemSpray> _sprays = new List<GemSpray>();
         readonly List<Burst> _bursts = new List<Burst>();
         readonly List<Stars> _stars = new List<Stars>();
-        Floating _combo;
+        readonly List<Stars> _idleStars = new List<Stars>();
 
         public EffectsLayer(Transform parent, System.Random rng)
         {
@@ -106,19 +108,35 @@ namespace Games.UI.Screens
             f.View.Root.SetAsLastSibling();
         }
 
+        // docs/app/battle-screen.md#combo-xn
         public void Combo(int n, float x, float y)
         {
-            _combo ??= new Floating { View = new NumberView(_root, "Combo") };
-            _combo.Text = "x" + n;
-            _combo.Row = BattleNumberSpec.RowCream;
-            _combo.X = BattleGeometry.Round(x);
-            _combo.Y = BattleGeometry.Round(y - BattleNumberSpec.GlyphH / 2f);
-            _combo.Age = 0;
-            _combo.Life = BattleParticleSpec.ComboLife;
-            var s = new Stars { X = x, Y = y, Combo = n };
-            for (int i = 0; i < BattleParticleSpec.Stars; i++)
-                s.Views.Add(new SheetView(_root, "Star", BattleParticleSpec.StarSheet, BattleViewSpec.SmallSheetDivisor));
+            Stars s;
+            if (_idleStars.Count > 0)
+            {
+                s = _idleStars[_idleStars.Count - 1];
+                _idleStars.RemoveAt(_idleStars.Count - 1);
+            }
+            else
+            {
+                s = new Stars { Label = new NumberView(_root, "Combo") };
+                for (int i = 0; i < BattleParticleSpec.Stars; i++)
+                    s.Views.Add(new SheetView(_root, "Star", BattleParticleSpec.StarSheet, BattleViewSpec.SmallSheetDivisor));
+            }
+            s.X = x;
+            s.Y = y;
+            s.Combo = n;
+            s.Age = 0;
+            s.Text = "x" + n;
             _stars.Add(s);
+        }
+
+        internal IEnumerable<(string text, float x, float y)> Combos
+        {
+            get
+            {
+                foreach (Stars s in _stars) yield return (s.Text, s.X, s.Y);
+            }
         }
 
         public void Fly(float x, float y, float toX, float toY, int stageWidth)
@@ -176,15 +194,10 @@ namespace Games.UI.Screens
         public void StepTick()
         {
             foreach (Floating f in _damage) if (f != null && f.Age < f.Life) f.Age++;
-            if (_combo != null && _combo.Age < _combo.Life) _combo.Age++;
             for (int i = _stars.Count - 1; i >= 0; i--)
             {
                 Stars s = _stars[i];
-                if (!ComboStars.Alive(++s.Age, s.Combo))
-                {
-                    foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
-                    _stars.RemoveAt(i);
-                }
+                if (!ComboStars.Alive(++s.Age, s.Combo)) Retire(i);
             }
         }
 
@@ -222,13 +235,19 @@ namespace Games.UI.Screens
             foreach (GemSpray p in _sprays)
                 foreach (SheetView v in p.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
             _sprays.Clear();
-            foreach (Stars s in _stars)
-                foreach (SheetView v in s.Views) UnityEngine.Object.Destroy(v.Root.gameObject);
-            _stars.Clear();
-            if (_combo != null) _combo.Age = _combo.Life;
+            for (int i = _stars.Count - 1; i >= 0; i--) Retire(i);
         }
 
-        internal int Live => _crystals.Count + _sprays.Count + _stars.Count + (_combo != null && _combo.Age < _combo.Life ? 1 : 0);
+        void Retire(int i)
+        {
+            Stars s = _stars[i];
+            foreach (SheetView v in s.Views) v.Hide();
+            s.Label.Hide();
+            _stars.RemoveAt(i);
+            _idleStars.Add(s);
+        }
+
+        internal int Live => _crystals.Count + _sprays.Count + _stars.Count;
 
         static void Drop(SheetView v, Action remove)
         {
@@ -239,7 +258,6 @@ namespace Games.UI.Screens
         public void Present()
         {
             foreach (Floating f in _damage) Show(f);
-            Show(_combo);
             foreach (Crystal c in _crystals) c.View.Show(c.Action, c.Path.Frame, c.Path.X, c.Path.Y, false, FxAnchorCenter);
             foreach (GemSpray p in _sprays)
                 for (int k = 0; k < p.Views.Count; k++)
@@ -261,6 +279,12 @@ namespace Games.UI.Screens
                     double a = k * BattleParticleSpec.StarStep * Math.PI / 180;
                     s.Views[k].ShowTick(0, s.Age, s.X + (float)Math.Cos(a) * r, s.Y + (float)Math.Sin(a) * r, false, FxAnchorCenter);
                 }
+                if (ComboStars.LabelShown(s.Age, s.Combo))
+                {
+                    s.Label.Root.SetAsLastSibling();
+                    s.Label.Show(s.Text, BattleNumberSpec.RowCream, s.X, ComboStars.LabelTop((int)s.Y, s.Age));
+                }
+                else s.Label.Hide();
             }
         }
 

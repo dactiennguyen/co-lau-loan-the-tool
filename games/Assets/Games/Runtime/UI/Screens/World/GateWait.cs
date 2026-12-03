@@ -8,7 +8,10 @@ namespace Games.UI.Screens
     {
         public bool Sent { get; private set; }
         public bool Waiting { get; private set; }
-        public UiTimedWait Box { get; private set; }
+        UiTimedWait _box;
+        bool _shown;
+
+        public UiTimedWait Box => _box != null && UiTimedWait.Current == _box ? _box : null;
 
         public Func<bool> OnGate;
         public Action Restored;
@@ -17,7 +20,8 @@ namespace Games.UI.Screens
         {
             if (Sent || send == null || !send()) return false;
             Waiting = true;
-            Box = UiTimedWait.Show(parent, null, TimedOut);
+            _box = UiTimedWait.Show(parent, null, TimedOut);
+            _shown = true;
             Sent = true;
             return true;
         }
@@ -40,7 +44,8 @@ namespace Games.UI.Screens
 
         void TimedOut()
         {
-            Box = null;
+            _box = null;
+            _shown = false;
             Restore();
         }
 
@@ -53,8 +58,9 @@ namespace Games.UI.Screens
 
         void Close()
         {
-            if (Box != null && UiTimedWait.Current == Box) UiTimedWait.Hide();
-            Box = null;
+            if (_shown && UiTimedWait.Current != null) UiTimedWait.Hide();
+            _box = null;
+            _shown = false;
         }
     }
 }

@@ -123,5 +123,82 @@ namespace Games.Core.Battle
         public static int End(int combo) => BattleParticleSpec.StarEndBase + BattleParticleSpec.StarEndStep * (combo - 1);
 
         public static bool Alive(int age, int combo) => Radius(age) < End(combo);
+
+        public static bool LabelShown(int age, int combo) => Alive(age, combo) && age <= BattleParticleSpec.ComboLife;
+
+        public static int LabelTop(int y, int age) => y + BattleParticleSpec.ComboLabelDrop - age * BattleParticleSpec.ComboLabelRise;
+    }
+
+    public readonly struct ComboRun
+    {
+        public readonly int Kind, Row, Col, Down, Across;
+
+        public ComboRun(int kind, int row, int col, int down, int across)
+        {
+            Kind = kind;
+            Row = row;
+            Col = col;
+            Down = down;
+            Across = across;
+        }
+    }
+
+    // docs/app/battle-screen.md#combo-xn
+    public sealed class ComboCounter
+    {
+        readonly int[] _waves = new int[BattleParticleSpec.ComboKinds];
+
+        public void Reset() => Array.Clear(_waves, 0, _waves.Length);
+
+        public int Count(int kind) => kind >= 0 && kind < _waves.Length ? _waves[kind] : 0;
+
+        public List<(ComboRun run, int n)> Wave(IReadOnlyList<ComboRun> runs)
+        {
+            var seen = new bool[_waves.Length];
+            var shown = new List<(ComboRun, int)>();
+            foreach (ComboRun r in runs)
+            {
+                if (r.Kind < 0 || r.Kind >= _waves.Length) continue;
+                if (!seen[r.Kind])
+                {
+                    seen[r.Kind] = true;
+                    _waves[r.Kind]++;
+                }
+                if (_waves[r.Kind] >= BattleParticleSpec.ComboFirst) shown.Add((r, _waves[r.Kind]));
+            }
+            return shown;
+        }
+
+        public static List<ComboRun> Runs(IReadOnlyList<(int cell, int kind)> cleared, int size)
+        {
+            var grid = new int[size * size];
+            for (int i = 0; i < grid.Length; i++) grid[i] = -1;
+            foreach ((int cell, int kind) in cleared)
+                if (cell >= 0 && cell < grid.Length) grid[cell] = kind;
+            var runs = new List<ComboRun>();
+            for (int r = 0; r < size; r++)
+                for (int c = 0; c < size;)
+                {
+                    int k = grid[r * size + c], end = c + 1;
+                    if (k >= 0)
+                        while (end < size && grid[r * size + end] == k) end++;
+                    if (k >= 0 && end - c >= Match3Spec.MinRun) runs.Add(new ComboRun(k, r, c, 1, end - c));
+                    c = end;
+                }
+            for (int c = 0; c < size; c++)
+                for (int r = 0; r < size;)
+                {
+                    int k = grid[r * size + c], end = r + 1;
+                    if (k >= 0)
+                        while (end < size && grid[end * size + c] == k) end++;
+                    if (k >= 0 && end - r >= Match3Spec.MinRun) runs.Add(new ComboRun(k, r, c, end - r, 1));
+                    r = end;
+                }
+            return runs;
+        }
+
+        public static (int x, int y) Place(ComboRun r) =>
+            ((r.Col + r.Across / 2) * BattleBoardSpec.Cell - (r.Across % 2 == 1 ? BattleParticleSpec.ComboOddX : BattleParticleSpec.ComboEvenX),
+             (r.Row + r.Down / 2) * BattleBoardSpec.Cell - (r.Down % 2 == 1 ? BattleParticleSpec.ComboOddY : BattleParticleSpec.ComboEvenY));
     }
 }

@@ -130,6 +130,13 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   tick 40 ms của `GameTicker` (`HudTicks`).
 - **Vùng chạm khung nhân vật** (`sql.a(II)` 0x1cccbe8): x 6…253, y 4…103, trừ x ≥ 80 và y ≥ 80 cùng lúc. Remake `HudInfoSpec.TapArea`,
   `TapNotch`, lọc bằng `HudLogic.InfoTapHits`.
+- **Đặt lại khi đổi cỡ** (`sqag.a(FFZ)` 0x36a468c, giả lập 03/12 `captures/evidence-audit-play/fix/emu/ag.py`, 1068 × 500): màn ngang
+  (`z` = `sqo.g` = false, `R` = 0) giữ vị trí hàm dựng: chém `L` (W − 205, 20) = (863, 380, 100, 100) y xuống, đổi mục tiêu `M` (W − 100, 120)
+  = (968, 336), nhảy `N` (W − 206, 129) = (862, 299), joystick `sqct.a(0, 0, W, H, 199, 122)` (tâm 199, 378); bốn nút và hai ô chéo `moveBy(0, 8)`
+  so với hàm dựng (joystick 114 → 122). Các giá trị (936, 340), (992, 288), (102, 364) là nhánh dọc `z` = true. Remake giữ nguyên.
+- **Dòng FPS** (`com.g.t.sqdo`, `lb-while-bd-14`): hộp Label `pack()` rồi `setPosition(10, 10)` (y lên, `sqdo` hàm dựng; `act` 0x3826f54 gọi
+  lại `pack()`). Remake đặt ô chữ (11, 472, 260, 19) theo nét chữ đo trên ảnh (mép trái 11, đáy 490). ❓ Đổi từ hộp Label (10, 10) ra chỗ nét
+  chữ cần số đo phông `chelthmbd14` (lề trái, đường chân), chưa giả lập; giữ giá trị đo.
 - **Joystick** (`sqct`): tâm nghỉ (199, 378), neo trái-dưới (y lên 122); núm đi xa nhất 0,3 × 175 = 52,5; vùng chết 0,06 × 175 = 10,5;
   vùng chạm rộng W/2 − 85, cao H/2 (`sqct.b`, `sqct.c`). **Vòng nổi** (`sqcu.touchDown` 0x37acbe8, verify 02-72): chạm cách tâm hiện
   tại ≤ 1,8 × 52,5 = 94,5 thì giữ tâm, xa hơn thì dời tâm tới chỗ chạm, kẹp trong [87,5; W − 87,5] × [87,5; H − 87,5] (toạ độ stage y
@@ -189,8 +196,23 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   có, (41, 90) không, (−1, 90) không). Đổi ra toạ độ remake: vùng thu/mở (0, 29, 40, 40) = `HudQuestSpec.ToggleZone`; phần x 26–40
   (`ToggleEdge`) nằm trên thân `sqee` nên chạm ở đó vừa thu/mở vừa tìm đường (khi bảng đang mở, tab Chính). Remake: mũi tên `Toggle` chỉ
   thu/mở; nút ẩn `ToggleEdge` thu/mở rồi tìm đường nếu bảng đang mở và ở tab Chính.
+  **Lúc nào** (REA 03/12, `sqed.touchDown` trace): `sqed` thu/mở ngay trong touchDown (`sqfd.a(Z)` 0x384cbf0) rồi trả true (0x384d48c, chỉ
+  thêm tiêu điểm chạm, không `stop()` sự kiện), còn `sqec` là `ClickListener`, tìm đường lúc nhả. Remake (03/12): mũi tên và `ToggleEdge`
+  thu/mở bằng `Hu.Down` (chạm xuống); `ToggleEdge` tìm đường lúc nhả nếu lúc chạm xuống bảng đang mở và ở tab Chính. ❓ `ClickListener` của
+  `sqec` chỉ bắn khi chỗ nhả còn trong ô vuông chạm theo toạ độ của `k`; bảng trượt đi trong lúc giữ thì nhả chậm có thể không tìm đường
+  (cần biết `sqfd` dời `k` thế nào), remake luôn tìm đường.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
   khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
+- <a id="chạm-ngoài-khung-chat"></a>**Chạm ngoài khung chat** (REA 03/12, giả lập `captures/evidence-audit-play/fix/emu/bb.py`):
+  `sqba.setStage` (0x370612c) gắn `sqbb` làm capture listener của stage. `sqbb.touchDown` (0x36ec490): đích `getTarget()` (0x36ec6c8);
+  đích là chính khung `sqba` hay con của nó (`isDescendantOf` 0x36ed200) hoặc là nút chat `sqlf.r` (`com.g.t.sqci`) thì bỏ qua; khung đang hiện
+  (`isVisible` 0x36ed370) thì `sqba.b()` (0x36ed7d4) ẩn khung; đích null cũng đóng. Luôn trả false (0x36ec524…0x36ec540), nên vật bị chạm
+  vẫn nhận touchDown như thường (chạm nút khác thì vừa đóng chat vừa bấm nút đó). Remake (03/12): bỏ tấm `Button` trong suốt toàn màn;
+  `HudChat.OutsideTap` dò chạm xuống mỗi khung (`EventSystem.RaycastAll`, vật trên cùng) rồi `HudChat.ClosesOn` (ngoài `Panel` và ngoài
+  nút chat thì đóng). Test `PlayAuditFixTests.Chat_closes_on_outside_touch_down_and_keeps_the_target`.
+- **Khung chat nhỏ** (`sqba.layout` 0x3700fd8, giả lập `fix/emu/ba.py`, 464 × 174, y xuống): danh sách (10, 4, 404, 112), nút mở rộng
+  (420, 6, 36, 36), kênh (10, 130, 76, 24), ô nhập (92, 120, 312, 44), gửi (410, 120, 44, 44). Remake `HudChatSpec` (sửa 03/12 ô nhập,
+  danh sách, nút mở rộng).
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
   W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
 - <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport

@@ -39,6 +39,7 @@ namespace Games.Core.Specs
             public const int BadgeW = 64, BadgeH = 26;
             public const int NameLeftX = 68, NameRightX = 4, NameW = 135;
             public const float FlipCenter = 103.5f;
+            public const int HpTextX = 103, HpTextMid = 34, HpTextW = 160, HpTextH = 20;
         }
 
         // docs/app/battle-screen.md#hai-bên-chân-dung-tên-thanh
