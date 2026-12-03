@@ -173,6 +173,8 @@ namespace Games.Core.Net
             public const int WelfareResult = 121;
             public const int WelfareDots = 122;
             public const int GiftCodeResult = 123;
+            /// <summary>Mở cửa sổ Phúc lợi ở tab Giftcode (như <c>s2c/1224</c> rỗng của game gốc, sau dòng "Mã quà tặng" của Hương Lão): rỗng.</summary>
+            public const int GiftCodeOpen = 124;
             public const int RankingTabs = 130;
             public const int RankingList = 131;
             public const int OpenFees = 140;

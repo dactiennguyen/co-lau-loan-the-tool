@@ -1257,6 +1257,48 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
 **người** (`FighterView.Step`) → `Count.Step()` (phản ứng) → thứ tự vẽ người → `SidePanelView.Step` (bỏ bên `Hold.Consume(bên)`, trả true thì đã trừ một tick giữ) → `Sparks`
 → `ManaSparks`. Test: `BarHoldTests`, `BattleLiveTests.A_struck_side_keeps_its_three_bars_still_for_m_ticks_while_the_other_side_runs`.
 
+#### Nộ đầy: thanh nộ chớp
+
+REA 03/12, giả lập unicorn `captures/evidence-bar-full/emu/` (`ns.py`, `a28n.py`, `a28v.py`, `bar.py`; kết quả `*.out`) [bin-native + giả lập]:
+
+- **Nộ đầy có tín hiệu, nội lực đầy thì không.** Tín hiệu duy nhất là ruột thanh nộ tắt/hiện xen kẽ. Không có chữ: bảng chuỗi native và jadx
+  không có "nộ đầy"/"đầy nộ" (chữ "đầy" chỉ ở "Túi đầy, ngừng tự nhặt", "Vật phẩm giao dịch đã đầy!"). Không có âm: `audio/sfx/` và bảng
+  tên âm chỉ có `atk_*`, `board_*`, `skill_*`, `move_*`. Nút Kỹ năng không sáng lên: `com.g.t.sqad.a10`, `draw`, `act`, `a7` không đọc
+  chỉ số của người đánh, ảnh nút chỉ theo `sqdk.b(mã, q)` ([Nút trong trận](#nút-trong-trận-comgtsqad)). Nhân vật cũng không có hiệu
+  ứng lúc đứng yên: lửa giận chỉ bật khi ra đòn ([battle-fighters](battle-fighters.md#lửa-giận-khi-nộ-đầy)). `sqmx.j`, `A`, `a40` không
+  đọc `sqce`/`sqcc`. Thanh nội lực: `sqll.a28` luôn truyền độ rộng thật, `sqll.a_` chỉ gọi `sqce.p()`, không có phép so nội lực với tối đa.
+- **Bộ đếm `sqll.n`, `sqll.S`.** Mỗi trường là `int[2]` (một ô mỗi bên), tạo 0 trong hàm dựng (smali `sqll.<init>`: `new-array … [I` →
+  `n`, `S`). Chỉ `sqll.a_` (0x11e6dc0) và `sqll.a28` đụng tới (đã trace các hàm khác của `sqll`). Mỗi lần `sqll.a_` chạy (mỗi bước `A()`,
+  3 bước mỗi 2 tick), với từng bên `i`, trong vòng bên và **trước** cổng giữ thanh, nên vẫn chạy khi bên đó đang bị giữ (`gate_v.out`
+  của [Giữ thanh](#giữ-thanh-khi-bị-đánh-sqlld-sqlll): ngoài ba lời gọi `c()`, hai nhánh giống hệt nhau):
+  - `n[i] ≥ 1` → `n[i]−−` (0x11e9580 `cmp 1`, 0x11e9998 `sub 1`). Không thì nếu `G[i][0].p()` (0x11e9c84) đúng thì `n[i] = 1` (0x11e9eac).
+  - `S[i] += 1` (0x11ea18c); `S[i] ≥ 3` → 0 (0x11ea438, 0x11ea628).
+  - `sqce.p()` (0x8d658c) là `sqcc.x ≥ sqcc.w` (`cmp`, `b.ge` 0x8d6cec): nộ của **mô hình** (`sqce.q()` đọc `x`, `r()` đọc `w`), không
+    phải thanh đang chạy. `0 ≥ 0` cũng là đầy.
+  - Giả lập `ns.out`: đầy → `n` = 1, 0, 1, 0, … từ bước đầu; không đầy → luôn 0; `n` = 5 lúc không đầy → 4, 3, 2, 1, 0; `S` 1, 2, 0, 1, ….
+- **Vẽ.** `sqll.a28` (0x11df098) đọc `n[i]` (0x11e020c). `n[i] ≥ 1` → độ rộng nộ đưa cho `o.sqa.a1` là **−1** (`a28n.out`: `n` = 1, 2, 3 →
+  −1; `n` = 0, −1 → độ rộng thật; cả hai bên như nhau). `o.sqa.a4` (0x1c94b94) luôn vẽ máng `bhud_power_trough`, chỉ vẽ ruột
+  `bhud_power_fill` khi độ rộng ≥ 1 (`bar.out`: −1 và 0 chỉ có máng). Vậy khi nộ đầy, ruột nộ tắt một bước, hiện một bước, cứ thế tới khi
+  nộ dưới tối đa; sau đó tối đa một bước nữa là thôi. Không đổi màu, không phóng, không mờ dần.
+- **Đối số `o.sqa.a1`** (`sql, x, y, lật, tên, cấp, J, J, P, z3, z4, i6, i7, i8`, giả lập `panel.py`): hai số `J` là máu cho chữ máu; `z3` = vẽ
+  ruột máu; `z4` = vẽ chữ máu; `i6` = độ rộng nội lực (−1 → khung thấp 207 × 52, không có hàng nội lực, nộ); `i7` = độ rộng nộ; `i8` = độ
+  rộng giờ (−1 → hàng ba là nộ `bhud_power_*` với `i7`).
+- **Máu gần 0** (cùng hàm, remake chưa làm): khi `V[i].b ≤ 1` (độ rộng thô của thanh máu; đọc 0x11dff70, so 0x11e0008) thì `a28` đọc
+  `S[i]`; `S == 2` → `z3 = 0`: ruột máu tắt một bước trong ba (`a28v_V.out`). Thanh nội lực nhỏ không làm gì (`a28v_W.out`).
+
+| Phần | Công thức | Địa chỉ | Ví dụ |
+|---|---|---|---|
+| Ruột nộ lúc `n[i] ≥ 1` | không vẽ (độ rộng −1), máng vẫn vẽ ở `(x + 12, y + 65)` | `sqll.a28` 0x11e020c, `o.sqa.a4` 0x1c94b94 | khung trái (121, 77): máng (133, 142) không ruột |
+| Ruột nộ lúc `n[i] = 0` | như cũ `(x + 14, y + 67)`, độ rộng `sqoy` | như trên | nộ đầy: 179 |
+
+Remake (03/12): `Core/Battle/PowerBlink.cs` (`Step(full)`, `Hidden`, `Full(power, max)` = `power ≥ max`, `BattleBarSpec.BlinkSet` = 1).
+`SidePanelView` giữ `_powerFull` từ `Fighter` lúc dựng và mỗi lần `Set` (gói đơn vị); `SidePanelView.Blink()` chạy trong
+`BattleStage.Advance` cho cả hai bên **trước** `Hold.Consume`; `Present` tắt ảnh `Power` khi `Hidden`. Test: `PowerBlinkTests`,
+`BattleLiveTests.Full_power_hides_the_power_fill_every_other_step_on_that_side_only_even_while_its_bars_are_held`,
+`BattleLiveTests.Power_dropping_below_max_stops_the_blink_within_one_step`. Mock: `battle-power-full:0` (bước hiện), `battle-power-full:1`
+(bước tắt), `battle-mana-full` (nội lực đầy, nộ chưa đầy: không có gì khác), ảnh ở `captures/evidence-bar-full/`. Trước 03/12 remake không
+có tín hiệu nào. ❓ Chưa có video game gốc lúc nộ đầy: [measure-todo TR19](measure-todo.md#trận-đấu-và-bàn-cờ).
+
 **Thứ tự trong một nước.** Hạt bắn cùng tick đoạn bắt đầu khung ăn; máy trạng thái không chờ hạt (`E` của trạng thái 3 vẫn là
 `8 + cu.j`), nên hạt còn bay khi bàn rơi và khi biển "Lượt của đối thủ" hiện. Thanh chỉ đổi khi `sqnc.a3` áp các dòng đơn vị của
 `s2c/19` (sau cả chuỗi), lúc đó hạt thường đã tới hoặc sắp tới.

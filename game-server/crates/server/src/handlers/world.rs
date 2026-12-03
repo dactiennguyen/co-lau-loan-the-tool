@@ -187,7 +187,8 @@ async fn arrive<W: AsyncWrite + Unpin>(
 
 /// NpcChoose (`docs/rules/npc-menu.md`): chỉ làm nút của hộp thoại đang mở (đúng NPC, đúng mã dòng). Lần nào cũng trả
 /// một gói (NpcSay, Notice hay NpcClose) vì client chờ trả lời với hộp "Vui lòng chờ..." không hẹn giờ. Menu khai trong
-/// dữ liệu không đổi gì của nhân vật; dòng server tự làm (Đổi lượng, Điểm năng động) đi qua `elder`.
+/// dữ liệu không đổi gì của nhân vật; dòng server tự làm (Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động)
+/// đi qua `elder`.
 async fn choose<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,

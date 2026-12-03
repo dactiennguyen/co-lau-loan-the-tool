@@ -4,14 +4,18 @@ using Games.Core.Net;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Hương Lão Trần Bá (NPC 102): Đổi lượng và Điểm năng động là menu con trong hộp thoại NPC, như <c>s2c/57</c> của game
-    /// gốc (docs/app/events/14-npc.md#hương-lão). Online: server dựng menu con và làm việc khi chọn (NpcSay, Notice;
-    /// game-server/docs/rules/activity.md), client không chặn gì. Offline: <see cref="OfflineElder"/> (Games.Dev.MockElder) trả
-    /// menu con hay lời báo theo chữ của nút.
+    /// Hương Lão Trần Bá (NPC 102), như game gốc (docs/app/events/14-npc.md#hương-lão): Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng
+    /// động là menu con trong hộp thoại NPC (<c>s2c/57</c>); Mã quà tặng mở cửa sổ Phúc lợi ở tab Giftcode (<c>s2c/1224</c>).
+    /// Online: server dựng menu con và làm việc khi chọn (NpcSay, Notice, NpcClose; game-server/docs/rules/npc-menu.md), gửi
+    /// GiftCodeOpen cho Mã quà tặng và DailyQuest cho nhiệm vụ ngày (tab Phụ của khung nhiệm vụ). Offline: <see cref="OfflineElder"/>
+    /// (Games.Dev.MockElder) trả menu con, lời báo hay cửa sổ cần mở theo chữ của nút.
     /// </summary>
     public sealed partial class WorldScreen
     {
         public const uint ElderNpc = 102;
+
+        /// <summary>Tên cửa sổ (<see cref="WorldHud.Open"/>) của Mã quà tặng: Phúc lợi, tab Giftcode.</summary>
+        public const string GiftTab = "welfare-giftcode";
 
         /// <summary>Chế độ Offline: (HUD, cấp nhân vật, chữ của nút) → việc phải làm; null là nút không phải của mock (giữ như cũ).</summary>
         public static Func<HudState, int, string, ElderReply> OfflineElder;
@@ -26,15 +30,15 @@ namespace Games.UI.Screens
             {
                 Toast(text);
                 _hud.ServerUpdated();
-            });
+            }, name => _hud.Open(name));
         }
 
         /// <summary>
         /// Gắn <paramref name="pick"/> (chữ của nút → việc, null là không phải nút của Hương Lão) vào trước
         /// <see cref="MapEntityLayer.PickOverride"/> đang có: menu con vẽ lại trong cùng hộp thoại, lời báo qua
-        /// <paramref name="toast"/> rồi đóng.
+        /// <paramref name="toast"/> rồi đóng, cửa sổ qua <paramref name="open"/> (hộp thoại đã đóng).
         /// </summary>
-        internal static void AttachElder(MapEntityLayer e, Func<string, ElderReply> pick, Action<string> toast)
+        internal static void AttachElder(MapEntityLayer e, Func<string, ElderReply> pick, Action<string> toast, Action<string> open = null)
         {
             Func<uint, string, bool?> inner = e.PickOverride;
             e.PickOverride = (npc, label) =>
@@ -47,20 +51,59 @@ namespace Games.UI.Screens
                     for (int i = 0; i < rows.Length; i++) rows[i] = new NpcRow((byte)i, r.Rows[i]);
                     e.ShowSay(npc, "", r.Text ?? "", rows);
                 }
-                else if (!string.IsNullOrEmpty(r.Toast)) toast?.Invoke(r.Toast);
+                else
+                {
+                    if (!string.IsNullOrEmpty(r.Toast)) toast?.Invoke(r.Toast);
+                    if (!string.IsNullOrEmpty(r.Open)) open?.Invoke(r.Open);
+                }
                 return false;
             };
+        }
+
+        /// <summary>Online: GiftCodeOpen (như <c>s2c/1224</c>) sau dòng Mã quà tặng.</summary>
+        void OnGiftCodeOpen() => OpenGiftTab(_view?.Entities, _hud.Open);
+
+        /// <summary>Đóng hộp thoại NPC và hộp chờ, rồi mở cửa sổ Phúc lợi ở tab Giftcode qua <paramref name="open"/>.</summary>
+        internal static void OpenGiftTab(MapEntityLayer e, Func<string, bool> open)
+        {
+            NpcDialog.Replied();
+            if (e?.Dialog != null && e.Dialog.Open) e.Dialog.Close();
+            open?.Invoke(GiftTab);
+        }
+
+        /// <summary>Online: DailyQuest vừa tới, vẽ lại tab Phụ của khung nhiệm vụ.</summary>
+        void OnDaily(DailyNews news)
+        {
+            if (_remote == null) return;
+            ApplyDaily(_hud.State, _remote.Daily);
+            _hud.Refresh();
+        }
+
+        /// <summary>
+        /// Nhiệm vụ ngày đang giữ vào tab Phụ của khung nhiệm vụ (game gốc: "Sử dụng 0/3 vật phẩm trong trận đấu",
+        /// docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): tên nhiệm vụ, dòng mục tiêu điền tiến độ/mục tiêu; null là không giữ.
+        /// </summary>
+        internal static void ApplyDaily(HudState s, DailyNews daily)
+        {
+            if (daily == null)
+            {
+                s.SideQuestTitle = s.SideQuestGoal = "";
+                return;
+            }
+            s.SideQuestTitle = daily.Name ?? "";
+            s.SideQuestGoal = DailyNews.Goal(daily.Text, daily.Progress, daily.Target);
         }
     }
 
     /// <summary>
     /// Việc của một nút Hương Lão ở chế độ Offline: <see cref="Rows"/> có thì hiện menu con (<see cref="Text"/> và các nút);
-    /// không thì <see cref="Toast"/> (nếu có) và đóng hộp thoại.
+    /// không thì <see cref="Toast"/> (nếu có), <see cref="Open"/> (tên cửa sổ, nếu có) và đóng hộp thoại.
     /// </summary>
     public sealed class ElderReply
     {
         public string Text;
         public string[] Rows;
         public string Toast;
+        public string Open;
     }
 }

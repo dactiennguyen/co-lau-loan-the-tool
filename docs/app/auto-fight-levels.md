@@ -5,6 +5,9 @@
 > **vẫn chưa gỡ** (G4 còn mở). Người dùng đã quyết (03/12): tự đánh không cần giống bản gốc nữa. Thuật toán dưới đây chuyển từ bot
 > Rust (`app/core/src/battle.rs`, bản v3: `move_value`, `answer_value`, `mob_move_odds`, `best_move`, `best_next`, `cast_skill`,
 > `Strategy::win`) và cách `app/core/src/runner_v3.rs` học giá trị từng viên.
+>
+> Nút Bắt đầu / Dừng, thanh "Đang tự động - còn …" trên HUD, tạm dừng và giờ tự động của game gốc: xem
+> [auto-fight-original.md](auto-fight-original.md).
 
 Trước đây `BattleFlow.PlayAuto` đổi viên bằng `MobAi` với trọng số 0, tức là chọn bừa một nước hợp lệ (thua 7/7 trận với Heo Mọi).
 

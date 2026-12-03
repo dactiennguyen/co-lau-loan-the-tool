@@ -141,3 +141,7 @@ path = "challenge_tcp.rs"
 [[test]]
 name = "effects_tcp"
 path = "effects_tcp.rs"
+
+[[test]]
+name = "elder_tcp"
+path = "elder_tcp.rs"

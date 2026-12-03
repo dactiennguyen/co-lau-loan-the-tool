@@ -553,6 +553,41 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Full_power_hides_the_power_fill_every_other_step_on_that_side_only_even_while_its_bars_are_held()
+        {
+            foreach (int full in new[] { 0, 1 })
+            {
+                Open(7);
+                Bars(full, 1000, 1000, true);
+                Bars(1 - full, 1000, 500, true);
+                _stage.Struck(full, BattleFighterSpec.Flags.SwordHits, 10);
+                _stage.Advance();
+                bool hidden = _stage.Panel(full).PowerHidden;
+                for (int t = 1; t <= 12; t++)
+                {
+                    _stage.Advance();
+                    Assert.AreEqual(!hidden, _stage.Panel(full).PowerHidden, "ns.out: n 1, 0, 1, 0 mỗi bước A(), cả khi bị giữ thanh (gate_v.out)");
+                    hidden = !hidden;
+                    Assert.IsFalse(_stage.Panel(1 - full).PowerHidden, "bên chưa đầy nộ không chớp");
+                }
+            }
+        }
+
+        [Test]
+        public void Power_dropping_below_max_stops_the_blink_within_one_step()
+        {
+            Bars(0, 1000, 1000, true);
+            for (int t = 0; t < 5; t++) _stage.Advance();
+            Bars(0, 1000, 999, true);
+            _stage.Advance();
+            for (int t = 0; t < 10; t++)
+            {
+                _stage.Advance();
+                Assert.IsFalse(_stage.Panel(0).PowerHidden, "p() sai → n chỉ đếm về 0, không đặt lại");
+            }
+        }
+
+        [Test]
         public void Skill_4003_bursts_the_mana_pool_from_the_fill_end_then_15_hp_sparks_and_holds_the_target_16_ticks()
         {
             Bars(1, 600, 300, true);

@@ -16,6 +16,7 @@ use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
     skills_body,
 };
+use super::daily::news_body as daily_news_body;
 use super::friends::client as friends_client;
 use super::friends::{friends_body, whisper_body};
 use super::gear::detail_body;
@@ -50,6 +51,7 @@ use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
 use crate::presence::PlayerInfo;
 use game_core::chat::Channel;
+use game_core::daily::News as DailyNews;
 use game_core::friends::Friend;
 use game_core::gear::{Detail, Line, Stat};
 use game_core::ground::{Ground, GroundItem, GroundRules};
@@ -58,6 +60,7 @@ use game_core::items::Look;
 use game_core::mail::send::Sent;
 use game_core::mail::{Mail, MailItem};
 use game_core::market::{Listing, Page, MINE};
+use game_core::model::DailyQuest;
 use game_core::open::{OpenDef, Opened};
 use game_core::smith::{Done, Job, Quote};
 use game_core::wallet::Currency;
@@ -463,6 +466,53 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "GiftCodeResult(error)",
             s2c::GIFT_CODE_RESULT,
             gift_result_body(false, "Mã không tồn tại"),
+        ),
+        // Hương Lão → Mã quà tặng (như `s2c/1224`): mở tab Giftcode.
+        ("s2c", "GiftCodeOpen", s2c::GIFT_CODE_OPEN, Vec::new()),
+        // Nhiệm vụ ngày (như `s2c/1195`): không giữ, đang giữ, vừa trả, tiến độ (G1, NP1).
+        (
+            "s2c",
+            "DailyQuest(none)",
+            s2c::DAILY_QUEST,
+            daily_news_body(&cat, &DailyNews::None),
+        ),
+        (
+            "s2c",
+            "DailyQuest",
+            s2c::DAILY_QUEST,
+            daily_news_body(
+                &cat,
+                &DailyNews::Quest(DailyQuest {
+                    quest_id: 116,
+                    level: 31,
+                    progress: 1,
+                    target: 3,
+                }),
+            ),
+        ),
+        (
+            "s2c",
+            "DailyQuest(done)",
+            s2c::DAILY_QUEST,
+            daily_news_body(
+                &cat,
+                &DailyNews::Done {
+                    name: "Nhặt xu".into(),
+                    rewards: vec!["727 kinh nghiệm".into(), "590 xu khóa".into()],
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "DailyQuest(progress)",
+            s2c::DAILY_QUEST,
+            daily_news_body(
+                &cat,
+                &DailyNews::Progress {
+                    progress: 218,
+                    target: 2100,
+                },
+            ),
         ),
         // Pháp sư (bước 6, docs/rules/smith.md): hỏi giá / bắt đầu, báo giá, kết quả, chỉ số cấp sau.
         (

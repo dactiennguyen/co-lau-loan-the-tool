@@ -7,6 +7,10 @@ Luật thuần ở `crates/core/src/giftcode/`; gói ở `crates/server/src/hand
   trị, mục cấu hình `gift_codes`, [admin.md](admin.md#dữ-liệu-thế-giới)): một mã cho nhiều người.
 - **[Lô mã](#lô-mã)** dùng một lần, trong database (migration 0028): tạo hàng loạt mã ngẫu nhiên cùng một phần quà.
 
+Nhập ở tab Giftcode của cửa sổ Phúc lợi. Như game gốc, dòng "Mã quà tặng" của Hương Lão Trần Bá mở đúng tab đó: server trả
+GiftCodeOpen (S2C 124, rỗng, như `s2c/1224`) rồi NpcClose ([npc-menu.md](npc-menu.md#dòng-server-tự-làm)). GiftCode không
+cần đứng gần NPC.
+
 Mỗi thư quà có khoá chống trùng theo nhân vật (cột `mails.dedup_key`, lưu mãi trong bảng `mail_keys`): `gift:<MÃ>` với mã
 dùng chung, `gift-batch:<lô>` hay `gift-batch:<lô>:<MÃ>` với lô. Nên mỗi nhân vật nhận mỗi mã đúng một lần, kể cả khi hai
 lần nhập chạy cùng lúc hay đã nhận quà rồi xoá thư. Mỗi tài khoản chỉ có một nhân vật, nên "mỗi nhân vật một lần" cũng là

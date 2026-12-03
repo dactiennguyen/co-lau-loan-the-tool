@@ -9,8 +9,9 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Hương Lão Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md): Đổi lượng và Điểm năng động là
-    /// menu con server gửi bằng NpcSay qua TalkNpc / NpcChoose như mọi menu NPC, client không cần gói riêng. Cần cổng quản trị
+    /// Hương Lão Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md, npc-menu.md): Đổi lượng, Nhiệm vụ hàng
+    /// ngày và Điểm năng động là menu con server gửi bằng NpcSay qua TalkNpc / NpcChoose như mọi menu NPC; Mã quà tặng là
+    /// GiftCodeOpen rồi NpcClose, nhiệm vụ vừa nhận đến bằng DailyQuest. Cần cổng quản trị
     /// (<c>GAME_ADMIN_URI</c>, <c>GAME_ADMIN_USER</c>, <c>GAME_ADMIN_PASSWORD</c>) để đặt nhân vật mới cấp 31 cạnh Hương Lão
     /// (M1, 336, 576) với 100 Lượng; thiếu thì bỏ qua.
     /// </summary>
@@ -48,6 +49,10 @@ namespace Games.Tests
             {
                 var ch = new RemoteCharacter(net);
                 var world = new RemoteWorld(net);
+                var welfare = new RemoteWelfare(net);
+                int giftOpened = 0, closed = 0;
+                welfare.GiftCodeOpened += () => giftOpened++;
+                world.NpcClosed += () => closed++;
                 var notices = new List<string>();
                 var says = new List<(string text, NpcRow[] rows)>();
                 world.Noticed += notices.Add;
@@ -92,6 +97,25 @@ namespace Games.Tests
                 Assert.IsTrue(world.ChooseNpc(102, 0));
                 NetKit.Until(net, () => notices.Count > 1, "Notice Đổi Xu");
                 StringAssert.StartsWith("Chưa đủ 100 điểm năng động (đang có ", notices[1]);
+
+                // Mã quà tặng: GiftCodeOpen (như s2c/1224) rồi NpcClose.
+                Assert.IsTrue(world.TalkNpc(102));
+                NetKit.Until(net, () => says.Count == 5, "NpcSay menu gốc lần ba");
+                Assert.IsTrue(world.ChooseNpc(102, 0));
+                NetKit.Until(net, () => giftOpened == 1 && closed == 1, "GiftCodeOpen và NpcClose");
+
+                // Nhiệm vụ hàng ngày: menu con trong cùng hộp thoại, Nhận thì Notice và DailyQuest.
+                Assert.IsTrue(world.TalkNpc(102));
+                NetKit.Until(net, () => says.Count == 6, "NpcSay menu gốc lần bốn");
+                Assert.IsTrue(world.ChooseNpc(102, 2));
+                NetKit.Until(net, () => says.Count == 7 || notices.Count > 2, "NpcSay Nhiệm vụ hàng ngày");
+                Assert.AreEqual(7, says.Count, notices.Count > 2 ? notices[2] : "");
+                Assert.AreEqual("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", says[6].text);
+                CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, Labels(says[6].rows));
+                Assert.IsTrue(world.ChooseNpc(102, 0));
+                NetKit.Until(net, () => notices.Count > 2 && world.Daily != null, "Notice và DailyQuest sau khi nhận");
+                Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", notices[2]);
+                StringAssert.Contains("%d", world.Daily.Text);
                 Assert.IsTrue(net.Connected);
             }
         }

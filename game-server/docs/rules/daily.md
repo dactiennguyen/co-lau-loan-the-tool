@@ -6,7 +6,8 @@ Như game gốc ([14-npc](../../../docs/app/events/14-npc.md#nhiệm-vụ-hàng-
 
 ## Luật
 
-- Nhận ở **Hương Lão Trần Bá** (NPC 102, Làng Thanh Khê): DailyMenu rồi DailyAction. Phải đứng gần NPC (3 ô) như nói chuyện, không trong trận.
+- Nhận ở **Hương Lão Trần Bá** (NPC 102, Làng Thanh Khê): dòng "Nhiệm vụ hàng ngày" của hộp thoại NPC (NpcChoose) mở menu con trong cùng hộp thoại như `s2c/57` của game gốc, chọn là làm ngay ([npc-menu.md](npc-menu.md#dòng-server-tự-làm)); client Unity đi lối này. Gói riêng DailyMenu rồi DailyAction làm cùng việc. Phải đứng gần NPC (3 ô) như nói chuyện, không trong trận.
+- Client Unity hiện nhiệm vụ đang giữ ở tab Phụ của khung nhiệm vụ (tên, dòng mục tiêu "Sử dụng 0/3 vật phẩm trong trận đấu" theo DailyQuest), và báo "Hoàn thành ‹tên›: ‹phần thưởng›" khi trả.
 - Menu như game gốc: chưa giữ nhiệm vụ thì Nhận nhiệm vụ; đang giữ thì Hủy nhiệm vụ hiện tại, và Hoàn thành nhiệm vụ đứng trước khi đã đủ tiến độ.
 - Tối đa **3 lượt mỗi ngày**, **hủy vẫn tính lượt**, mỗi lần giữ một nhiệm vụ. Ngày tính theo **giờ Việt Nam**, sang ngày mới lúc 0 giờ (`Date::today_vn`). Database lưu ngày của các lượt đã nhận, nên không cần việc chạy lúc 0 giờ. Nhiệm vụ đang giữ qua ngày vẫn giữ, chỉ số lượt về 0 (game gốc chưa đo).
 - Làm xong thì về Hương Lão chọn **Hoàn thành nhiệm vụ**: nhận EXP (có thể lên cấp) và **Xu khóa** (như game gốc, dòng thưởng "590 xu khóa" của `s2c/1195` loại 2), DailyQuest loại 2.

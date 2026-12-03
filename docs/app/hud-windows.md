@@ -513,7 +513,8 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - "Chỉ tự dừng khi hết giờ tự động." (8).
   - "Nhặt rương, sửa đồ (miễn phí):" (12), rồi khối `sql`: lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
-  - Nút "Bắt đầu" (`blue-bd-2-16`); đang chạy là "Dừng" (`btn-red-bd-16`).
+  - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải, cách 16;
+    tạm dừng thì nút trái là "Tiếp tục" ([auto-fight-original](auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act)).
 - **Đo trên ảnh p18** [Đo-ảnh]:
   - **Cột và vùng cuộn:** cột bắt đầu ở (20, 44) trong khung; vùng cuộn cao 349 nên ảnh dừng ngay dưới dải kỹ năng.
   - **Chữ:** cao dòng 16, đậm, màu `0c1c5a`; remake vẽ chelthm đậm cỡ 14,5 cho khớp bề rộng.
@@ -523,11 +524,14 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - **Nút "Bắt đầu":** 130 × 38 ở (184,8; 401,4).
 - **Dòng trạng thái** [Đo-bin bảng chuỗi `com.mh.a.sqf` + Đo-ảnh]:
   - Dòng một: "Giờ tự động còn: " + `H:MM:SS` (ảnh: "0:00:00").
-  - Dòng hai, một trong ba: "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.", hoặc "Miễn phí hôm nay: a / b (đặt lại lúc 0:00)",
-    hoặc "Đạt cấp n để dùng tự động.".
+  - Dòng hai: "Miễn phí hôm nay: a / b (đặt lại lúc 0:00)" (a, b dạng `H:MM:SS`) khi server cho hạn miễn phí, không thì "Mua thêm giờ:
+    Bùa Tự Động 1 giờ ở cửa hàng Lượng.". "Đạt cấp n để dùng tự động." chỉ là toast khi bấm Bắt đầu, không nằm ở dòng này (sửa 03/12,
+    [auto-fight-original](auto-fight-original.md#hết-giờ)).
 - **Chữ khác** [Đo-bin]: "Đã chọn: ", "Hãy chọn ít nhất một loại quái.", "Chưa học kỹ năng nào.",
   "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).", ", cần … thành nội lực".
-- **Thanh trạng thái trên HUD** (`com.g.b.sqj`, 320 × 52): "Đang tự động - còn ", "Tạm dừng - còn ", "Tiếp tục", "Dừng".
+- **Thanh trạng thái trên HUD** (`com.g.b.sqj`): "Đang tự động - còn ", "Tạm dừng - còn ", "Tiếp tục", "Dừng". 320 và 52 là hằng của
+  lớp nhưng không phải cỡ thanh: thanh cao 30, đỉnh y 54, giữa ngang, rộng theo chữ. Vị trí, ảnh, cách chạm, tạm dừng ở
+  [auto-fight-original](auto-fight-original.md#thanh-hud-comgbsqj).
 - **Tên** [Đo-bin]: ô sửa đồ (`com.mh.a.sqo.f6863c`, bit `1 << i`): Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền. Quân
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
   [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf); cỡ, chỗ và dấu chọn ở

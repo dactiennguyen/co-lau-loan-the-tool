@@ -55,8 +55,9 @@ label = "Nón"
 3. **NpcChoose** chỉ được làm khi đúng NPC của menu đang mở và đúng một mã dòng của menu đó. Sai thì server không làm gì,
    chỉ trả NpcClose và giữ menu, vì có thể là gói cũ hay menu vừa bị admin sửa.
 
-   Mỗi NpcChoose đọc được có đúng một gói trả lời: NpcSay, Notice hay NpcClose. Client chờ trả lời với hộp "Vui lòng
-   chờ..." không hẹn giờ ([Client](#client)), nên thiếu trả lời là kẹt hộp chờ.
+   Mỗi NpcChoose đọc được có một gói tắt hộp chờ: NpcSay, Notice hay NpcClose (các gói khác có thể đi kèm: CharacterInfo,
+   DailyQuest, GiftCodeOpen). Client chờ trả lời với hộp "Vui lòng chờ..." không hẹn giờ ([Client](#client)), nên thiếu
+   trả lời là kẹt hộp chờ.
 
    Game gốc thì khác: `c2s/57` cho NPC khác vẫn được hiểu theo tầng của menu cuối. Bản này không làm theo, để không bấm
    nhầm việc của NPC khác.
@@ -68,7 +69,7 @@ label = "Nón"
    |---|---|
    | Có menu con | Gửi NpcSay với lời của menu con (không khai thì lời cha) và các nút mới; nhớ menu con |
    | OK | Đóng menu, gửi NpcClose |
-   | Việc server tự làm (Đổi lượng, Điểm năng động) | Menu con server dựng theo người chơi, xem [dưới](#dòng-server-tự-làm) |
+   | Việc server tự làm (Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động) | Menu con server dựng theo người chơi, hay mở cửa sổ, xem [dưới](#dòng-server-tự-làm) |
    | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
 
 6. Không dùng trong trận ("Đang trong trận"). NpcChoose của menu khai trong dữ liệu không đổi gì của nhân vật, nên không
@@ -79,16 +80,20 @@ label = "Nón"
 ## Dòng server tự làm
 
 Dòng lá (không có menu con trong dữ liệu) mà server nhận ra thì không báo "chưa mở" nữa, mà mở menu con dựng theo người chơi
-trong cùng hộp thoại (`npc_menu::action`, `npc_menu::choose`; `crates/server/src/handlers/elder.rs`). Menu đang mở nhớ thêm
-loại menu con đó (`Open::dynamic`), nên các luật trên (đúng NPC, đúng mã dòng, còn đứng gần, một gói trả lời) vẫn giữ.
-Client không cần gói riêng: hộp thoại vẽ NpcSay như mọi menu con.
+trong cùng hộp thoại (`npc_menu::action`, `npc_menu::choose`; `crates/server/src/handlers/elder.rs`), hay bảo client mở cửa
+sổ (Mã quà tặng). Menu đang mở nhớ thêm loại menu con đó (`Open::dynamic`), nên các luật trên (đúng NPC, đúng mã dòng, còn
+đứng gần, một gói tắt hộp chờ) vẫn giữ. Menu con không cần gói riêng: hộp thoại vẽ NpcSay như mọi menu con.
 
 | Dòng | Nhận ra khi | Menu con | Chọn |
 |---|---|---|---|
 | Đổi lượng | chữ "Đổi lượng", NPC là `npc` của `[luong_exchange]` | "Con muốn đổi gì." với một nút mỗi lựa chọn của `[luong_exchange]` ("50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa"), như `shops::exchange_menu` | đổi ngay, không hỏi lại (game gốc J3, G1): Notice "Bạn vừa nhận được 50.000 Xu" rồi CharacterInfo; thiếu Lượng, ví đầy: Notice. Admin đổi tỉ giá sau khi menu mở: "Cửa hàng vừa cập nhật, hãy mở lại", không đổi. Menu đóng sau khi chọn, như game gốc |
 | Điểm năng động | chữ `label`, NPC là `npc` của `[activity]` | lời điểm tuần, hạn mức, suất, với Đổi Xu, Cách tính điểm, Đóng ([activity.md](activity.md)) | Đổi Xu: Notice (rồi CharacterInfo khi đổi được); Cách tính điểm: NpcSay chữ cách tính với nút OK; Đóng: NpcClose |
+| Mã quà tặng | chữ "Mã quà tặng", NPC nào cũng được (GiftCode gửi ở đâu cũng được, không cần NPC) | không có: server gửi GiftCodeOpen (S2C 124, rỗng) rồi NpcClose, đóng menu. Client đóng hộp thoại, mở cửa sổ Phúc lợi ở tab Giftcode; nhập mã là GiftCode như cũ ([giftcode.md](giftcode.md)) | — |
+| Nhiệm vụ hàng ngày | chữ "Nhiệm vụ hàng ngày", NPC là `npc` của `[daily]` | "Hôm nay con đã nhận N/3 nhiệm vụ hàng ngày." với các nút của `daily::menu`: Nhận nhiệm vụ; hay Hủy nhiệm vụ hiện tại; đủ tiến độ thì Hoàn thành nhiệm vụ, Hủy nhiệm vụ hiện tại ([daily.md](daily.md)) | làm ngay (`daily::act`), không hỏi lại, menu đóng (game gốc G1, NP1). Nhận: Notice "Nhận nhiệm vụ hàng ngày thành công." rồi DailyQuest; Hủy: Notice "Hủy nhiệm vụ thành công" rồi DailyQuest không giữ; Hoàn thành: DailyQuest vừa trả, CharacterInfo, rồi NpcClose (game gốc không có lời báo); không làm được (đã đủ 3/3…): Notice |
 
-Mã quà tặng và Nhiệm vụ hàng ngày của Hương Lão vẫn là việc chưa mở ở menu NPC (client có tab Giftcode, gói DailyMenu).
+Game gốc chỉ gửi `s2c/1224` cho Mã quà tặng; NpcClose theo sau là của bản làm lại, để client chưa biết GiftCodeOpen không
+kẹt hộp chờ. Tương tự, Hoàn thành nhiệm vụ của game gốc không có `s2c/1256`, nên server thêm NpcClose khi việc không có
+Notice nào. Gói DailyMenu 60 / DailyAction 61 vẫn còn cho client nào muốn cửa sổ riêng; client Unity đi qua NpcChoose.
 Menu khai sẵn trong dữ liệu thì giữ như khai (bộ mẫu `tests/sample-world.toml` khai menu con tĩnh cho Đổi lượng và không có
 `[luong_exchange]`). Gói LuongMenu 114 / LuongExchange 115 vẫn còn cho client nào muốn cửa sổ riêng.
 
@@ -104,7 +109,8 @@ Theo game gốc, đọc ở bản 1.1.2 vc9 (`captures/evidence-npcmenu-0212/REA
 | Server không trả gì | Kẹt hộp chờ (đã gặp với "Đóng" của Điểm năng động, hơn 2 phút) | Không có: server luôn trả NpcClose, tắt hộp chờ |
 | Mất kết nối | `com.f.sqa.a()` tắt hộp chờ | `GameApp.OnNetworkClosed` tắt hộp chờ, về màn Đăng nhập |
 | Chạm ngoài hộp thoại, hay nền hàng nút | Chỉ đóng (`sqg.a()`; `sqlf.z()` rỗng): không gửi gói, không hộp chờ | Như vậy |
-| Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi lượng, Điểm năng động trong cùng hộp thoại) |
+| Server bảo mở cửa sổ | `s2c/1224` (Mã quà tặng): mở Phúc lợi → Mã quà tặng | GiftCodeOpen: tắt hộp chờ, đóng hộp thoại, mở Phúc lợi ở tab Giftcode (`WorldScreen.OpenGiftTab`) |
+| Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động trong cùng hộp thoại, Mã quà tặng mở tab Giftcode) |
 
 Còn mở:
 
@@ -112,6 +118,11 @@ Còn mở:
 - `s2c/0` cũng tắt hộp chờ: mới đọc tay một lối, chưa chạy giả lập.
 - Nút "OK" của 15 NPC chỉ chào "Xin chào": server gốc có trả gói nào không thì chưa đo. Mã 9999 (bấm thì chỉ ẩn, không
   gửi) đến từ đâu cũng chưa rõ.
+- Mã quà tặng: game gốc mở tab bằng hàm nào khi nhận `s2c/1224`, và có tắt hộp chờ bằng chính gói đó không, chưa REA; bản
+  này tắt bằng GiftCodeOpen và cả NpcClose theo sau.
+- Nhiệm vụ hàng ngày: game gốc hiện gì khi nhận `s2c/1195` loại 2 (vừa trả) chưa REA (G1, NP1 chỉ có gói). Client Unity
+  báo "Hoàn thành ‹tên›: ‹phần thưởng›" như QuestDone; tab Phụ hiện tên nhiệm vụ và dòng mục tiêu ("Sử dụng 0/3 vật phẩm
+  trong trận đấu", như game gốc G1), cách chia tên và dòng mục tiêu trong khung nhiệm vụ của game gốc chưa đo.
 
 ## Dữ liệu hiện có (M1)
 
@@ -126,12 +137,10 @@ Còn mở:
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán |
 | NPC khác | "Xin chào" | OK |
 
-Đổi lượng và Điểm năng động do server dựng ([Dòng server tự làm](#dòng-server-tự-làm)). Các menu có lời thay đổi theo
+Cả bốn dòng của Hương Lão do server làm ([Dòng server tự làm](#dòng-server-tự-làm)). Các menu có lời thay đổi theo
 người chơi còn chưa khai, nên các nút đó hiện là việc chưa mở:
 
-- Nhiệm vụ hàng ngày: "Hôm nay con đã nhận N/3…".
 - Công thức Chế tạo trang bị.
 - Đổi Băng Tâm: "Bạn đang có N Băng Tâm".
 
-Bước sau là nối các nút việc với các gói server đã có: OpenShop, DailyMenu, Smith, CraftList, MarketOpen,
-GiftCode. Việc đó cần client có các cửa sổ tương ứng, và gói mở cửa sổ phải tắt hộp chờ (hay server gửi thêm NpcClose).
+Bước sau là nối các nút việc với các gói server đã có: OpenShop, Smith, CraftList, MarketOpen. Việc đó cần client có các cửa sổ tương ứng, và gói mở cửa sổ phải tắt hộp chờ (hay server gửi thêm NpcClose).

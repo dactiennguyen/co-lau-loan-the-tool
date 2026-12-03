@@ -13,6 +13,8 @@ namespace Games.UI.Screens
         readonly Image _hpUnder, _hp, _mana, _power;
         readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
+        readonly PowerBlink _blink = new PowerBlink();
+        bool _powerFull;
         int _x, _y;
         int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus, _textHp, _textMax;
 
@@ -134,11 +136,17 @@ namespace Games.UI.Screens
             _hpMax = f.HpMax;
             _manaMax = f.ManaMax;
             _hpBonus = f.HpBonus;
+            _powerFull = PowerBlink.Full(f.Power, f.PowerMax);
         }
 
         public bool Moving => _hpBar.Moving || _manaBar.Moving || _powerBar.Moving;
 
         internal (int hp, int mana, int power) Shown => (_hpBar.Shown, _manaBar.Shown, _powerBar.Shown);
+
+        internal bool PowerHidden => _blink.Hidden;
+
+        // docs/app/battle-screen.md#nộ-đầy-thanh-nộ-chớp
+        public void Blink() => _blink.Step(_powerFull);
 
         public void Step()
         {
@@ -154,6 +162,7 @@ namespace Games.UI.Screens
             for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
             _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
             _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+            _power.enabled = !_blink.Hidden;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
             {
                 _textHp = _hpBar.Shown;

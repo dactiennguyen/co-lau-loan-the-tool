@@ -182,6 +182,9 @@ pub mod s2c {
     pub const WELFARE_DOTS: u16 = 122;
     /// Kết quả nhập mã quà tặng: `u8 được, str lời` (như `s2c/1223`).
     pub const GIFT_CODE_RESULT: u16 = 123;
+    /// Mở cửa sổ Phúc lợi ở tab Giftcode (như `s2c/1224` rỗng của game gốc, sau dòng "Mã quà tặng" của Hương Lão): rỗng.
+    /// Server gửi NpcClose ngay sau, nên client chưa biết gói này vẫn tắt hộp "Vui lòng chờ..." (`docs/rules/npc-menu.md`).
+    pub const GIFT_CODE_OPEN: u16 = 124;
     /// Bảng xếp hạng: danh sách tab, một tab (top 100 và dòng của mình).
     pub const RANKING_TABS: u16 = 130;
     pub const RANKING_LIST: u16 = 131;

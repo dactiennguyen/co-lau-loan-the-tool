@@ -1,0 +1,274 @@
+# Tự động của game gốc: nút Bắt đầu / Dừng và giao diện lúc đang chạy
+
+Ngày 03/12/2026, APK 1.1.2 (`captures/apk-1.1.2-vc9/lib/libgdx-flashds.so`). Chỉ REA tĩnh: trace JNI (`trace.sh`), giả lập unicorn
+(`scripts/jni/emu`), jadx, một gói bắt sẵn. Không điện thoại, không đăng nhập, không Frida. Bằng chứng (kịch bản và kết quả giả lập,
+trace) ở `captures/evidence-auto-original/` (`s/*.py` + `s/*.out`, `jni/*.trace`).
+
+Nhãn: **[Đo-bin]** đọc hoặc giả lập từ binary; **[Đo-ảnh]** đo trên ảnh máy; **[Frida]** đọc lúc chạy; **[Suy luận]** chưa chứng minh.
+
+Phạm vi theo người dùng (03/12): chỉ nút **Bắt đầu / Dừng** và **giao diện khi đang tự động**. Bố cục cửa sổ, các ô cài đặt (quái, kỹ năng,
+bình máu, thứ tự quân, nhặt, sửa) đã có ở [hud-windows](hud-windows.md#tự-động-comgbsqa), không chép lại. Thuật toán chọn nước trong trận
+(G4) không thuộc tài liệu này; bản làm lại dùng thuật toán riêng ([auto-fight-levels](auto-fight-levels.md)).
+
+## Tóm tắt
+
+- Bấm **Bắt đầu** [Đo-bin]: kiểm theo thứ tự đang tạm dừng (thì chạy tiếp), đang chạy (thì thôi), chưa chọn quái, thiếu cấp, hết giờ. Qua hết
+  thì client ghi cài đặt, gửi **`c2s/1276 [u8 1][i16 n][i32 mã quái × n][u8 cờ]`**, rồi **đóng cửa sổ**. Server trả `s2c/1276`. Trả lời
+  thành công và giờ đang chạy thì client mới đi đánh, không thì tắt.
+- Đang chạy, hàng nút của cửa sổ có **hai nút**: "Bắt đầu" bị tắt (hoặc "Tiếp tục" khi tạm dừng) và "Dừng" đỏ bên phải. Không đổi chữ
+  "Bắt đầu" thành "Dừng" trên cùng một nút [Đo-bin].
+- **Dừng** gửi `c2s/1276 [u8 2][u8 0]`, cửa sổ vẫn mở [Đo-bin].
+- **Thanh trên HUD** (`com.g.b.sqj`) hiện suốt lúc tự động chạy, kể cả khi đang tạm dừng. Thanh nằm giữa theo chiều ngang, đỉnh cách mép
+  trên 54, cao 30. Rộng theo chữ, không cố định 320 [Đo-bin]. Trên thanh có nền vàng `quest-tab-active` lật đối xứng, vòng mũi tên `auto_spin`
+  quay 8 khung, chữ trắng "Đang tự động - còn H:MM:SS" / "Tạm dừng - còn H:MM:SS", và một chữ bấm được: "Dừng" vàng hoặc "Tiếp tục" xanh.
+  Chạm phần chữ bên trái thì mở cửa sổ Tự động.
+- **Tạm dừng** khi người chơi chạm vào màn bản đồ (trừ chính thanh) hoặc bấm phím bất kỳ, lúc không trong trận. Client gửi
+  `c2s/1276 [2][0]`. Chạy tiếp thì gửi lại gói bắt đầu. Đã đổi map hay đổi khu thì tự dừng, báo "Đã rời bản đồ, dừng tự động" [Đo-bin].
+- **Giờ tự động** do server giữ. `s2c/1276` mang số mili giây còn lại, đã dùng miễn phí hôm nay và hạn miễn phí. Client chỉ đếm lùi từ lúc
+  nhận gói và làm mới chữ mỗi khung hình [Đo-bin].
+- **Bản làm lại** chưa có phần nào trong số này: không gói, không thanh HUD, không tạm dừng; nút chỉ hiện toast (mục
+  [Khác với bản làm lại](#khác-với-bản-làm-lại)).
+
+## Bắt đầu / Dừng
+
+### Các lớp
+
+| Lớp | Vai trò | Địa chỉ |
+|---|---|---|
+| `com.g.b.sqa` | cửa sổ Tự động (extends `com.g.e.sqba`) | `j()` 0x27b12d4 (Bắt đầu), `k()` 0x27b4104 (hàng nút), `act` 0x27b648c, mở `a(Stage)` 0x279dbec |
+| `com.g.b.sqc` / `sqd` | Runnable của nút "Bắt đầu" / "Dừng" | `sqc.run` 0x2794e10 → `sqa.a(sqa)` 0x27b98b0 → `j()`; `sqd.run` 0x2795610 → `sqb.g()` rồi `sqa.b(sqa)` 0x27b9b3c → `k()` |
+| `com.g.b.sqg` | việc chạy khi qua hết kiểm tra | `run` 0x2798624 |
+| `com.g.q.sqc` | chạy Runnable sau khi đóng bàn phím máy | `a(Runnable)` 0x34c4890 |
+| `com.mh.a.sqb` | bộ điều khiển tự động ngoài bản đồ, trạng thái `C` | `a()` 0x19b4644, `b()` 0x19b48f0, `d()` 0x19b4fd0, `a(sqc)` 0x19b58e4, `resume()` 0x19b7444, `g()` 0x19b7d9c, `h()` 0x19b8784, `b(String)` 0x19b899c, `a(String)` 0x19b9a10, `j()` 0x19ba818, `a(sqe)` 0x19bb104, tick `a(sqir)` 0x19bd844 |
+| `com.mh.a.sqd` | gói 1276 (`0x4fc`) | `a()` 0x19e0b24, `a(int[], int)` 0x19e1090, `b(int)` 0x19e1d74, đọc `a(sqm, long)` 0x19dd100 |
+| `com.mh.a.sqe` / `sqg` | trả lời 1276 / số giờ | `sqe.a()` 0x19dca34 |
+| `com.mh.a.sqf` | giờ tự động phía client | `a(sqg, J)` 0x19e4a24, `b(J)` 0x19e3edc, `d(J)` 0x19e8154, `c(J)` 0x19e67e0, `a(J, J)` 0x19e7178, `a(I)` 0x19e5e24 |
+
+### Trạng thái `com.mh.a.sqb.C`
+
+Giả lập `a()`, `b()`, `d()` với C = 0…10 (`s/sqb_state.py`) [Đo-bin]:
+
+| C | Ý nghĩa | `a()` đang tự động | `b()` tạm dừng | `d()` bận (trong trận) |
+|---|---|---|---|---|
+| 0 | tắt | 0 | 0 | 0 |
+| 1 | đã gửi gói bắt đầu, chờ server | 1 | 0 | 0 |
+| 2, 3, 4, 6, 7, 10 | đang chạy (tìm quái, đi, thách đấu…) | 1 | 0 | 0 |
+| 5, 9 | trong trận | 1 | 0 | 1 |
+| 8 | tạm dừng | 1 | 1 | 0 |
+
+Tick (`a(sqir)`, `s/sqb_tick.py`): ở C = 2, khi `com.mh.a.sqa.b()` đúng thì nhả phím (`m()`) và chuyển C = 5. Ở C = 5, khi `sqa.b()` sai
+thì chuyển C = 6. Ở C = 4 thì chuyển C = 9. Tên từng trạng thái chạy là [Suy luận]; ba cột `a/b/d` là [Đo-bin].
+
+### Bấm "Bắt đầu" (`sqa.j()` 0x27b12d4)
+
+Giả lập `s/start_j7.py`, `s/start_j7b.py` [Đo-bin]:
+
+1. `sqb.b()` (C = 8, tạm dừng): `sqb.resume()`, rồi `k()`. Đây là nút "Tiếp tục".
+2. `sqb.a()` (đang chạy): không làm gì. Nút đang bị tắt nên không bấm được.
+3. Danh sách quái đã chọn (`sqc.d`) rỗng: toast **"Hãy chọn ít nhất một loại quái."** (`com.g.o.sqr.a`).
+4. Cấp nhân vật `sqin.f.M` nhỏ hơn `sqf.e()` (= `sqg.g`, cấp mở tự động do server gửi, mặc định 10, gói bắt được cũng là 10): toast
+   **"Đạt cấp n để dùng tự động."**. Đúng bằng cấp thì qua (giả lập cấp 9 / 10 / 11).
+5. Đã có số giờ (`sqf.b()`) mà `sqf.a(now)` ≤ 0: toast **"Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ."**. Còn 1 ms là qua.
+   Chưa nhận `s2c/1276` nào thì client bỏ qua bước này, để server quyết.
+6. Qua hết: `com.g.q.sqc.a(new sqg(this))`. Nếu bàn phím máy đang mở (ô % bình máu) thì đóng bàn phím trước
+   (`closeTextInputField(false, callback)`), rồi mới chạy `sqg.run`.
+
+`sqg.run` (0x2798624, `s/start_more.py`) [Đo-bin]:
+
+- Ghi ô tích bình máu vào `sqc.g` và số % vào `sqc.h` (`sqa.a(String, 30)`), viết lại số vào ô.
+- `sqb.a(sqc)` (bắt đầu, dưới đây).
+- `o_()` = `hide(null)` (0x291f968): **cửa sổ đóng ngay, không có hiệu ứng**.
+
+`sqb.a(sqc)` (0x19b58e4, `s/sqb_flow2.py`) [Đo-bin]:
+
+- `D = sqc` (cài đặt đang chạy), `E = squd.d` (mã map), `F = squd.c` (khu).
+- `sqlr.a(E, sqc.d())`: lưu chuỗi cài đặt vào prefs **theo mã map**. Mở cửa sổ khi chưa chạy thì đọc lại bằng `sqlr.f(map)` →
+  `sqc.a(String)` (`sqa.a(Stage)` 0x279dbec). Đang chạy thì cửa sổ hiện `sqb.e()`, tức cài đặt đang dùng.
+- Xoá bảng `H`, `M = false`, `O = 0`, `Q = null`; `C = 1`.
+- Gửi **`c2s/1276`: `u8 1; i16 n; i32 mã loại quái × n; u8 cờ`** (`sqd.a(int[], int)`, giả lập `s/sqb_state.py`). `cờ` = `sqc.a()`
+  (0x19d1ee0, `s/sqc_a.py`) = bit 0 khi đã chọn kỹ năng tự dùng (`f ≠ −1`), bit 1 khi bật bình máu. Ví dụ hai loại quái 101, 102, có kỹ
+  năng, có bình: `01 0002 00000065 00000066 03`.
+
+### Server trả `s2c/1276`
+
+`com.f.sqab.run` (0x24a0bcc) gọi `sqb.a(sqe)` (0x19bb104), giả lập ở `s/reply_1276.py` và `s/sqe_ok.py` [Đo-bin]:
+
+- Luôn lưu số giờ (`sqf.a(sqg)`). Nếu chuỗi `c` khác rỗng thì hiện toast `c`.
+- `a == 1` (trả lời gói bắt đầu) khi C = 1: `sqe.a()` (= `b == 0`) và giờ đang chạy (`sqf.c()` = `sqg.a`) thì C = 2, bắt đầu tìm quái.
+  Nếu không thì **C = 0**: tự động tắt, thanh HUD biến mất, chỉ còn toast (nếu server gửi chữ).
+- Gói mà server tự gửi (giả lập với `a = 100`) khi đang chạy, nếu giờ không còn chạy: `sqb.j()`, dừng ngay, không gửi gì.
+
+Bố cục `s2c/1276` (`sqd.a(sqm, long)` 0x19dd100), khớp gói bắt được ở `captures/bh2-2026-11-21/bh2.jsonl` (38 byte, mở cửa sổ khi còn 0
+giờ) [Đo-bin + bắt gói]:
+
+| Trường | Kiểu | Lưu vào | Gói bắt được |
+|---|---|---|---|
+| loại | u8 | `sqe.a` (0 trả lời mở cửa sổ, 1 trả lời bắt đầu, 2 trả lời dừng, 100: `sqd.a(int)` chỉ nhận 0, 1, 2, 100) | 0 |
+| mã kết quả | u8 | `sqe.b` (0 = được) | 0 |
+| lời báo | string (i32 dài + UTF-8) | `sqe.c` | rỗng |
+| giờ đang chạy | u8 | `sqg.a` | 0 |
+| còn lại | i64 ms, `max(0, …)` | `sqg.b` | 0 |
+| đã dùng miễn phí hôm nay | i64 ms, `max(0, …)` | `sqg.c` | 0 |
+| hạn miễn phí mỗi ngày | i64 ms, `max(0, …)` | `sqg.d` | 0 |
+| nhịp tự chơi trong trận | i32, `max` | `sqg.e` ([G5](checklist/05-skill-select-logic.md#g-tự-chơi-trong-trận-commhsqmaq-0x12d4684)) | 2500 |
+| ? | u8 | `sqg.f` (mặc định 5) | 127 |
+| cấp mở tự động | i16, `max` | `sqg.g` | 10 |
+| (giờ nhận gói) | không có trên dây | `sqg.h` = tham số `long` | |
+
+Mở cửa sổ gửi `c2s/1276 [u8 0]` (`sqd.a()`), như [apk-1.1.1](apk-1.1.1.md) đã ghi.
+
+### Hàng nút (`sqa.k()` 0x27b4104, gọi mỗi khung hình từ `act`)
+
+Giả lập `s/k_row.py` [Đo-bin]:
+
+| Trạng thái | Nút trái `w` | Nút phải `x` |
+|---|---|---|
+| Tắt (C = 0) | "Bắt đầu", bật, 130 × 40 | không có |
+| Đang chạy | "Bắt đầu", **`setDisabled(true)`**, 130 × 40 | "Dừng" (`btn-red-bd-16`), 130 × 40, `padLeft(16)` |
+| Tạm dừng | **"Tiếp tục"**, bật | "Dừng" |
+
+- `w` luôn mang kiểu `blue-bd-2-16`, chỉ đổi chữ ("Bắt đầu" / "Tiếp tục") và cờ tắt.
+- Bảng `y` chỉ dựng lại khi `z` (đang chạy) đổi.
+- Hàng ở giữa cửa sổ, nên khi có hai nút: rộng 276, nút trái lùi 73 so với một nút. Theo ảnh p18 (nút một mình ở x 184,8), "Bắt đầu" ở
+  khoảng 111,8 và "Dừng" ở 257,8 [Suy luận từ Đo-ảnh + Đo-bin].
+- Cửa sổ chỉ đóng khi Bắt đầu thành công. Mở lại cửa sổ lúc đang chạy thì thấy hai nút này.
+
+### Bấm "Dừng"
+
+- Trên cửa sổ: `sqd.run` gọi `sqb.g()` rồi `k()`. Cửa sổ **không đóng**; hàng nút về một nút "Bắt đầu" [Đo-bin].
+- `sqb.g()` (0x19b7d9c) [Đo-bin]: khi C ≠ 0, chạy `j()`: nhả phím, dừng đi đường (`com.mh.b.sqa.e()`), `G` (quái mục tiêu) = null,
+  `Q` = null, C = 0. Nếu trước đó **không** tạm dừng thì gửi **`c2s/1276 [u8 2][u8 0]`**. Đang tạm dừng thì gói này đã gửi lúc tạm dừng.
+- Dừng có lời báo `sqb.a(String)` (0x19b9a10): giống trên, nhưng gửi `[2][1]` và hiện toast lời báo. Dùng cho "Đã rời bản đồ, dừng tự
+  động" và tham chiếu "Không vào được trận, đã dừng tự động" trong tick.
+
+## Khi đang tự động
+
+### Thanh HUD (`com.g.b.sqj`)
+
+`com.mh.sqlf` tạo thanh khi dựng màn (`addActor` 0x112d0c8) và thêm vào nhóm HUD `sqlf.h`, cùng nhóm với nút trận `com.g.t.sqad`, trước
+lớp toast `com.g.o.sqi`. Vì vậy thanh cũng hiện trong trận [Đo-bin]. Hằng của lớp: 30, 12, 20, 6, 54, 320, 52, 2. Trong nhánh màn ngang
+không dùng 320 và 52.
+
+**`act` (0x27bf4f8), mỗi khung hình**. Giả lập `s/bar_act2.py`, `s/bar_act3.py`, `s/bar_act4.py` [Đo-bin]:
+
+- Thanh hiện khi `sqb.a()` (C ≠ 0), tắt ngay khi C = 0.
+- Nếu `com.mh.a.sqa.c()` (tự chơi trong trận đang bật) và `sqb.d()` (trong trận): `m = "Tự động"`, `n = ""`.
+- Nếu không: `m = ("Tạm dừng - còn " khi sqb.b(), không thì "Đang tự động - còn ") + sqf.d(sqf.a(now))`; `n = "Tiếp tục"` khi tạm dừng,
+  `"Dừng"` khi không.
+- Rộng: `o = rộng(m) + 44`; `w = o + 6` khi `n` rỗng, `w = o + rộng(n) + 20` khi có `n`. Rộng chữ đo bằng phông `sqey.t` (chelthmbd14,
+  `com.a.sqd.a(String)`). Không giới hạn 320.
+- Màn ngang: `setBounds(round((W − w)/2), H − 84, round(w), 30)` (y lên), tức đỉnh y-xuống = **54**, cao **30**, giữa ngang. Đã thử
+  W = 1068 / 983, H = 500 / 560. Nhánh màn dọc (`sqo.g`) khác, game Android chạy màn ngang nên không ghi.
+
+**Đếm giờ** (`sqf.d(J)` 0x19e8154, `s/sqf_timer.py`) [Đo-bin]:
+
+- `H:MM:SS`: giờ không đệm số 0, phút và giây hai chữ số; giây làm tròn xuống; số âm thành `0:00:00`.
+- Ví dụ: 3 723 000 ms → "1:02:03", 999 → "0:00:00", 36 000 000 → "10:00:00", 360 000 000 → "100:00:00".
+- Còn lại `sqf.a(sqg, now)` (0x19e4a24) = `max(0, b − (now − h))` khi `sqg.a` (giờ đang chạy), = `b` khi không, với `h` là giờ máy lúc nhận
+  gói.
+- Chữ được dựng lại mỗi khung hình, nên số đổi đúng mỗi giây theo đồng hồ máy. Tạm dừng thì `sqg.a` do server đặt lại qua gói trả lời; client
+  không tự ngừng đếm.
+
+**`draw` (0x27c4774)**. Giả lập `s/bar_draw.py` (`np` = có nền), `s/bar_draw_lh.py` [Đo-bin]:
+
+| Phần | Vẽ | Địa chỉ |
+|---|---|---|
+| Nền | 9 mảnh `com.mh.q.sql(sqh.bn = quest-tab-active, 20, 20, 9, 0)` vẽ nửa trên `(x, y + 15, w, 15)`, rồi lật quanh `y + 15` (`translate(0, y+15)`, `scale(1, −1)`, `translate(0, −(y+15))`) vẽ lần hai: một khối vàng cao 30 giống ô Khu ([02 #50](checklist/02-transition-hud.md)). Nếu `sql.a()` trả null thì vẽ `sqk.aA` (`ui/dim_overlay`, 9 mảnh lề 4) `(x, y, w, 30)` | 0x27c5ad8, 0x27c60e8, 0x27c5e28 |
+| Vòng quay | `com.mh.q.sqj.b(batch, sqh.cn, khung, 8, x + 12, y + 5, 0)`; `sqh.cn = new sqc("auto_spin", …, 20, true)` (`unclassified/auto_spin.png` 320 × 40 = 8 khung 20 × 20, mũi tên tròn vàng). Đang chạy: khung `(sqfr.c / 2) % 8`, đổi một khung mỗi 2 tick. Tạm dừng: khung 0, màu batch alpha 0,5 | 0x27c7d88; `sqh` clinit 0x1da5cd4 |
+| Chữ `m` | trắng (`Color.WHITE`), `sqey.t`, neo 8, ở `(x + 38, y + (30 + sqd.b())/2)` (chia nguyên; dòng 17 → y + 23, dòng 20 → y + 25) | 0x27c8e60 |
+| Chữ `n` | `Color.GOLD` cho "Dừng", `Color.GREEN` cho "Tiếp tục", ở `(x + o + 6, như trên)`, neo 8; rồi đặt lại trắng | 0x27ca004 |
+
+Ví dụ ở W 1068, H 500 với rộng chữ giả 7 đơn vị một ký tự: bounds (376, 416, 316, 30), vòng quay (388, 421), chữ (414, 439), "Dừng" ở 650.
+Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo (Còn mở).
+
+**Chạm thanh** (`sqk.clicked` 0x27bcc6c → `event.stop()` → `sqj.a(x)` 0x27bdf84, `s/bar_click.py`, `s/bar_click2.py`) [Đo-bin]:
+
+- Bỏ qua khi `!sqb.a()` hoặc `sqb.d()` (đang trong trận).
+- `n` không rỗng và `x ≥ o` (vùng chữ phải): tạm dừng thì `sqb.resume()`, không thì `sqb.g()` (Dừng, gói `[2][0]`).
+- Còn lại (phần chữ trái, hoặc thanh "Tự động" không có nút): mở cửa sổ Tự động, `sqa.a().a(getStage() hoặc sqla.b().d())`.
+- `sqj.a(Actor)` (0x27bd758) = actor là thanh hoặc nằm trong thanh: bộ nghe chạm bản đồ dùng hàm này để không coi chạm vào thanh là tự
+  điều khiển.
+
+### Tạm dừng
+
+- **Nguồn** [Đo-bin]: `com.mh.b.sqd`, một `InputAdapter` trên stage (giả lập `s/manual_input.py`).
+  - `touchDown`: khi `sqb.a()`, `!sqb.b()`, `!sqb.d()`, và `stage.hit` không trúng thanh (`sqj.a`), thì gọi `sqb.h()`. Chạm vào chỗ trống
+    cũng tính.
+  - `keyDown`: phím bất kỳ, khi `sqb.a()` và `!sqb.d()`, cũng gọi `sqb.h()`.
+  - Cả hai trả false, nên lần chạm hay phím đó vẫn đi tiếp tới HUD (nút, joystick) như thường.
+  - Riêng khi đang tự tìm đường nhiệm vụ (`com.mh.b.sqa.a()`) và chạm không trúng bảng nhiệm vụ `sqlf.o`, thì `com.mh.b.sqa.g()` dừng
+    tìm đường. Việc này không thuộc tự động.
+- `sqb.h()` = `sqb.b("Tự động đã tạm dừng")` (0x19b899c, `s/sqb_flow2.py`): chỉ chạy khi C ∉ {0, 5, 8, 9}. Nhả phím đang giữ, dừng đi
+  đường, `Q` = lời báo, **C = 8**, gửi **`c2s/1276 [u8 2][u8 0]`**. Trong hàm này không có toast. Ai hiện `Q` thì còn mở.
+- **Trong trận không tạm dừng được** (C = 5, 9): chạm, phím và nút thanh đều bị bỏ qua.
+- **Thanh khi tạm dừng**: "Tạm dừng - còn H:MM:SS", vòng quay đứng ở khung 0 với alpha 0,5, chữ "Tiếp tục" xanh. Cửa sổ có "Tiếp tục" và
+  "Dừng".
+- **Chạy tiếp** (`sqb.resume()` 0x19b7444): chỉ khi C = 8. Mã map hiện tại khác `E` thì `a("Đã rời bản đồ, dừng tự động")`. Nếu không thì
+  `a(D)`: gửi lại gói bắt đầu với cài đặt cũ, C = 1, chờ server trả lời như lần đầu.
+- **Đổi map hoặc đổi khu lúc đang chạy** (tick, C = 2 hay 6 với `squd.d ≠ E` hoặc `squd.c ≠ F`): `a("Đã rời bản đồ, dừng tự động")`,
+  gói `[2][1]` và toast.
+- Tick cũng có nhánh: hộp mã −240195 của màn bản đồ (`sqlf.t()` = `sqaf.c(−240195)`) mở quá 1,5 s (`com.mh.a.sqr`, 1500) thì
+  `sqlf.u()` đóng nó (`s/sqb_tick.py`). Đó là hộp nào thì còn mở.
+
+### HUD khác gì
+
+- **Ngoài bản đồ** [Đo-bin, trong phạm vi đã quét]:
+  - Trace mọi hàm của `com.g.t.sqag` (HUD chạm), `com.mh.sqcf` (điều khiển nhân vật), `com.g.t.sqct` (joystick), `com.g.c.sqa` (nút
+    lệnh), `com.mh.sqir`, `com.mh.sqlf`: không hàm nào đọc `com.mh.a.sqb` hay `com.g.b.sqj`, trừ `sqlf.j` (gọi tick) và `sqlf.create`
+    (tạo thanh). Nghĩa là joystick, nút chém và nút khác vẫn hiện như thường; không có dấu gì trên đầu nhân vật. Thứ duy nhất thêm vào là
+    thanh.
+  - Chạm hay bấm phím thì auto tạm dừng (mục trên). Khi tạm dừng hay dừng, `sqb.m()` nhả phím 95 nếu tự động đang giữ nó ([verify3](checklist/verify3-01-02-03-05.md)).
+  - Giới hạn: bảng chuỗi lớp (`cs[n]`) của vài trace không giải được tên (`None`), nên chưa loại trừ hết.
+- **Trong trận** (đã ghi ở [03 #33/#98](checklist/03-battle-board.md) và [battle-screen](battle-screen.md#nút-trong-trận-comgtsqad)):
+  - Nút "Tự chơi" thay nút Kỹ năng khi `sqa.c()`.
+  - Bấm "Tự chơi" thì `sqa.h()` gửi `c2s/1276 [2][2]`, gọi `sqb.i()` → `j()` (tắt tự động ngoài bản đồ, C = 0, thanh biến mất) và báo
+    "Bạn tự đánh tiếp trận này.".
+  - Thanh trong trận khi tự chơi còn bật: "[vòng quay] Tự động", rộng `rộng("Tự động") + 50`, không đếm giờ, không nút, chạm không làm gì.
+  - Nếu `sqa.c()` sai mà vẫn trong trận (C = 5/9), thanh hiện đủ chữ và nút nhưng chạm bị bỏ qua.
+
+### Hết giờ
+
+- Cửa sổ mỗi khung hình (`act` 0x27b648c, `s/window_act.py`) [Đo-bin]:
+  - Dòng một: "Giờ tự động còn: H:MM:SS" (`sqf.c`); chưa nhận `s2c/1276` thì "Giờ tự động còn: ...".
+  - Dòng hai: `sqf.a(đã dùng, hạn)` (0x19e7178) = "Miễn phí hôm nay: H:MM:SS / H:MM:SS (đặt lại lúc 0:00)" khi hạn miễn phí > 0, không thì
+    "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng."; chưa có số thì rỗng.
+  - "Đạt cấp n để dùng tự động." **không bao giờ** nằm ở dòng hai, chỉ hiện bằng toast khi bấm Bắt đầu (sửa ý ở hud-windows).
+  - "Đã dùng" = `sqf.b(now)` = `c + (now − h)` khi giờ đang chạy, = `c` khi không.
+- Hết giờ trước khi bắt đầu: Bắt đầu báo "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ." và không gửi gì.
+- Hết giờ lúc đang chạy: thanh đếm tới "0:00:00" rồi đứng ở đó (giá trị bị kẹp ở 0). Client không có lệnh tự dừng khi về 0 trong các hàm đã
+  giả lập. Việc tắt đến từ `s2c/1276` với giờ không còn chạy: `sqb.j()`, C = 0, thanh tắt ở khung sau (không có hiệu ứng), toast lời báo nếu
+  server gửi kèm [Đo-bin cho phía client; server có gửi đúng lúc hết giờ không là Suy luận].
+
+## Khác với bản làm lại
+
+Bản làm lại: `Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs`, `Runtime/UI/Screens/World/Hud/State/HudState.Auto.cs`,
+`Core/Battle/MapAutoFarm.cs`, `Core/Battle/AutoPlay.cs`. Chỉ ghi, chưa sửa.
+
+| # | Phần | Game gốc | Bản làm lại | Khớp? |
+|---|---|---|---|---|
+| 1 | Bấm Bắt đầu | kiểm tạm dừng → đang chạy → chưa chọn quái → cấp (`s2c/1276`) → hết giờ; gửi `c2s/1276 [1]…`; đóng cửa sổ | `AutoWindow.cs:108-113`: chưa chọn quái thì "Hãy chọn ít nhất một loại quái.", có thì toast "Chưa nối máy chủ"; không kiểm cấp, giờ; không gửi gói; không đóng | ❌ |
+| 2 | Hàng nút | tắt: một nút "Bắt đầu"; chạy: "Bắt đầu" bị tắt + "Dừng" đỏ (cách 16); tạm dừng: "Tiếp tục" + "Dừng"; dựng lại mỗi khung hình | một nút đổi giữa "Bắt đầu" xanh / "Dừng" đỏ theo `AutoRunning` (`AutoWindow.cs:108`), `AutoRunning` không ai đặt; `HudAutoSpec.Start` 130 × 40 ở (185, 400) | ❌ |
+| 3 | Dừng | `c2s/1276 [2][0]`, cửa sổ ở lại, về một nút | không có | ❌ |
+| 4 | Hai dòng trạng thái | dựng lại mỗi khung hình từ `s2c/1276`; dòng hai là H:MM:SS / H:MM:SS khi có hạn miễn phí; chưa có số thì "Giờ tự động còn: ..." và dòng hai rỗng | vẽ một lần từ `HudState.AutoSeconds`, `AutoFreeUsed`, `AutoFreeMax`; dòng hai in số nguyên thô, không định dạng giờ; không có trạng thái "..." | ❌ |
+| 5 | Thanh HUD `sqj` | có (mục trên) | không có | ❌ |
+| 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | không có (`MapAutoFarm` chỉ có `Stop`/`Reset` cho nút Tự chơi trong trận) | ❌ |
+| 7 | Gói `c2s/1276` mở cửa sổ `[0]`, bắt đầu `[1]…`, dừng `[2][0]`, `[2][1]`; `s2c/1276` | có | chỉ `[2][2]` của nút Tự chơi trong trận ([03 #98](checklist/03-battle-board.md)); server Rust chưa xử lý 1276 | ❌ |
+| 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu (`sqlr.a(map, chuỗi)`); mở cửa sổ đọc lại | giữ trong `AutoPlay.Settings` / `HudState` lúc chạy, không lưu theo map | ❌ |
+| 9 | Vào trận khi tự động | trận bật tự chơi theo vòng tự động ngoài bản đồ | chỉ theo cờ `BattleStart.AutoFight` của gói mở trận (`BattleScreen.cs:78`) | ❌ (không có vòng ngoài bản đồ) |
+
+## Còn mở
+
+Tĩnh (đọc tiếp được trong binary):
+
+- Ai hiện `sqb.Q` ("Tự động đã tạm dừng") sau khi tạm dừng (`sqb.f()` có thể là getter, chưa tìm nơi gọi).
+- Hộp mã −240195 mà tick tự đóng sau 1,5 s là hộp nào (`sqaf.c(−240195)`).
+- Ý nghĩa `sqg.f` (u8, gói bắt được 127, mặc định 5).
+- Nhánh còn lại của tick `a(sqir)`: đi tìm quái, thách đấu, chuỗi "Không thấy quái đã chọn", "Không vào được trận…", có nhánh tự dừng khi
+  `sqf.a(now)` về 0 hay không. Giả lập dừng sớm vì thiếu đối tượng.
+- Rộng thật của thanh: cần bảng glyph chelthmbd14 (không có file `.fnt` trong `games/`).
+
+Cần game chạy ([measure-todo GD22, GD23](measure-todo.md#giao-diện-hud-và-cửa-sổ)):
+
+- Server làm gì với `c2s/1276 [1]…` khi hết giờ, khi chưa đủ cấp (mã `b`, lời báo `c`); có tự gửi `s2c/1276` khi hết giờ hay khi qua 0:00;
+  Bùa Tự Động cộng vào `b` thế nào.
+- Ảnh thanh HUD khi chạy, khi tạm dừng, trong trận; ảnh hàng hai nút của cửa sổ.

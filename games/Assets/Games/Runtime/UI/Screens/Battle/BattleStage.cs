@@ -198,7 +198,10 @@ namespace Games.UI.Screens
             foreach (FighterView f in _fighters) f.Step();
             if (Count.Step()) React(_fighters[Hold.Side].Motion);
             for (int side = 0; side < _panels.Length; side++)
+            {
+                _panels[side].Blink();
                 if (!Hold.Consume(side)) _panels[side].Step();
+            }
             Sparks.Step();
             ManaSparks.Step();
             End.Step();
