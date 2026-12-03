@@ -299,6 +299,7 @@ where
     let mut deltas = Vec::new();
     let held = conn.held.take();
     let mut now_held = None;
+    let mut from_level = 0;
     let r = shared
         .store
         .update_player(
@@ -307,6 +308,7 @@ where
                 let c = &mut p.character;
                 (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
                 let before = p.clone();
+                from_level = before.character.level;
                 let start = Holdings::of_player(&before);
                 if let Some(h) = &held {
                     deltas = history::diff(h, &start);
@@ -360,6 +362,7 @@ where
         notice(w, &e).await?;
         return Ok(None);
     }
+    crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
     Ok(Some((p, out)))
 }
 

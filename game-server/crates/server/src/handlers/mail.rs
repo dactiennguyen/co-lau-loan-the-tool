@@ -170,6 +170,24 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     send_outcome(w, &shared.cat(), &p, &out, true).await
 }
 
+/// Thư quà đạt cấp của các mốc vừa vượt khi lên từ `from` tới `to` (docs/rules/mail.md#thư-quà-đạt-cấp). Khoá
+/// `level:<cấp>` giữ mỗi mốc một thư; lỗi database chỉ ghi log (thư mốc đó mất, như mọi lần lên cấp không gửi bù).
+pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u16, to: u16) {
+    if to <= from {
+        return;
+    }
+    let mails = mail::level::due(&shared.cat(), from, to);
+    let now = inventory::now_ms();
+    for m in mails {
+        let title = m.title.clone();
+        match shared.store.send_mail(id, m, now).await {
+            Ok(Some(m)) => push(shared, id, &m),
+            Ok(None) => {}
+            Err(e) => eprintln!("[{peer}] không gửi được thư {title} cho {id}: {e:?}"),
+        }
+    }
+}
+
 pub fn push(shared: &Shared, to: i64, m: &Mail) {
     let pr = &shared.presence;
     pr.send_to(&[to], s2c::MAIL_NEW, &new_body(m, inventory::now_ms()));

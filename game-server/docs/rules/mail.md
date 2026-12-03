@@ -55,6 +55,25 @@ Gói của project khác game gốc ở chỗ ô túi là `u8`, số lượng `u
 
 `send_player_mail` trên PostgreSQL: tìm người nhận theo `lower(name)` (không khoá), khoá dòng người gửi `FOR NO KEY UPDATE` (`lock_purse`), đọc túi, đếm thư đã gửi trong 24 giờ, chạy `send::take` (kiểm món, trừ phí, lấy món), thêm thư cho người nhận (`insert_mail`, chỉ lấy `KEY SHARE` trên dòng người nhận qua khoá ngoại), ghi `sent_mails` và `sent_mail_items`, lưu tiền và túi, rồi commit. Từ chối thì rollback, không đổi gì. Người gửi giữ `FOR NO KEY UPDATE` chứ không phải `FOR UPDATE`, nên hai người gửi cho nhau cùng lúc không thành khoá vòng; hai lần gửi cùng một ô cùng lúc thì lần sau chờ khoá rồi thấy ô đã trống (có test trên PostgreSQL). Nhận quà (`claim_mail`) đặt `sent_mails.claimed` trong cùng transaction, sau dòng thư.
 
+## Thư quà đạt cấp
+
+Luật ở `crates/core/src/mail/level.rs` (bảng `[[level_mail]]` của `data/world.toml`), gửi ở `handlers::mail::level_up`,
+gọi từ `session::act` sau mỗi việc làm nhân vật lên cấp (thắng trận, trả nhiệm vụ, dùng vật phẩm…).
+
+| Luật | Game gốc | Server |
+|---|---|---|
+| Mốc | Đạt cấp 20, 40, 60… tới 200 thì nhận quà qua Hòm thư [Đo, 12-skills-items.md "Quà cấp"] | mỗi `[[level_mail]]` một mốc `level`; bản đi kèm 20, 40… 200 |
+| Thư | "Quà đạt cấp 20", "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà.", người gửi Hệ Thống [Đo G1, thư 5118 của Ttuananh] | như vậy, N là cấp của mốc |
+| Quà | Mốc 20: Xu khóa 4.350, Tăng Kinh Nghiệm 1, Đá cấp 5, đã khoá [Đo G1]; các mốc khác chưa đo | `gift = { xu_khoa, items }`; món luôn khoá. Mốc 20 như đo, các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, Tăng Kinh Nghiệm 1–3, đá cấp 5 tới 10 |
+| Lúc gửi | lúc lên cấp | ngay sau khi lên qua mốc trong `act` (MailNew, MailUnread như mọi thư mới); lên nhiều mốc một lần thì một thư mỗi mốc, mốc thấp trước |
+| Một lần | | khoá `level:<cấp>` (`mail_keys`): kéo cấp xuống rồi lên lại, hay nhận rồi xoá thư, cũng không có thư thứ hai |
+| Gửi bù | | không (project chốt 03/12/2026): nhân vật đã quá mốc từ trước không nhận; cấp do trang quản trị sửa, sửa lúc đăng nhập (`gain_exp(c, 0)`) không gửi thư |
+| Lỗi database | | ghi log, thư mốc đó không gửi lại |
+
+Lúc khởi động và khi đọc dữ liệu, server kiểm (`level::problems`): `level` 2 tới cấp tối đa, không trùng mốc, quà không
+rỗng, tối đa 20 món, vật phẩm có thật, số lượng > 0. Chưa có khoá cấu hình trên trang quản trị (sửa world.toml rồi khởi
+động lại).
+
 ## Chưa có
 
-Thư quà đạt cấp; đo trên game gốc các trường hợp gửi thư bị từ chối (sai tên, thiếu Xu, món khoá) và giới hạn số thư mỗi ngày.
+Đo trên game gốc các trường hợp gửi thư bị từ chối (sai tên, thiếu Xu, món khoá) và giới hạn số thư mỗi ngày.

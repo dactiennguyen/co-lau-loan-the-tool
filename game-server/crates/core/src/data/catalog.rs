@@ -74,6 +74,9 @@ pub struct Catalog {
     /// Điểm năng động của Hương Lão (docs/rules/activity.md).
     #[serde(default)]
     pub activity: crate::activity::ActivityRules,
+    /// Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp).
+    #[serde(default, rename = "level_mail")]
+    pub level_mails: Vec<crate::mail::level::LevelMail>,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -251,6 +254,7 @@ impl Catalog {
         crate::giftcode::problems(self, &mut out);
         crate::lucky::problems(self, &mut out);
         crate::activity::problems(self, &mut out);
+        crate::mail::level::problems(self, &mut out);
         out
     }
 }
