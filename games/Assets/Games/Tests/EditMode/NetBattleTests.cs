@@ -535,6 +535,104 @@ namespace Games.Tests
         }
 
         /// <summary>
+        /// Dùng bình trong trận Online (Hoàn Linh Dược khi đã mất máu, Kim Đan Dược) rồi đánh tiếp tới hết trận. Trước đây cờ chờ của
+        /// BattleFlow không tắt sau kết quả bình: trận đứng im, client im lặng và server ngắt kết nối sau 60 s.
+        /// </summary>
+        [TestCase(0, "Hoàn Linh Dược")]
+        [TestCase(10001, "Kim Đan Dược")]
+        public void A_potion_in_a_server_battle_and_the_battle_goes_on_to_the_end(int potion, string label)
+        {
+            ServerUri uri = NetKit.LiveUri();
+            System.Net.Http.HttpClient http = NetSmithTests.Admin();
+            string user = NetKit.NewUser();
+            const string pass = "matkhau-12345";
+            using (var net = new NetClient(uri))
+            {
+                var auth = new RemoteAuthService(net, "s1");
+                AuthResult reg = NetKit.Run(net, () => auth.Register(new RegisterForm
+                {
+                    Username = user, Password = pass, Confirm = pass, FullName = "Nguyễn Văn An", BirthDate = new DateTime(2000, 1, 31), Email = user + "@gmail.com",
+                }));
+                Assert.IsTrue(reg.Ok, reg.Error);
+                var c = new CharacterRecord
+                {
+                    name = "Bình " + user.Substring(1, 6).ToUpperInvariant(), serverId = "s1",
+                    appearance = new Appearance { gender = 0, face = 1, hair = 1, skin = 1, hairTint = 1, element = 0 },
+                };
+                Assert.IsNull(NetKit.Run(net, () => auth.CreateCharacter(reg.Session, c)));
+            }
+            var m = System.Text.RegularExpressions.Regex.Match(NetSmithTests.Send(http, System.Net.Http.HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
+            Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
+            NetSmithTests.Send(http, System.Net.Http.HttpMethod.Post, $"players/{m.Groups[1].Value}/items", $"{{\"item\":{potion},\"qty\":5,\"kick\":true}}");
+
+            using (var net = new NetClient(uri))
+            {
+                var world = new RemoteWorld(net);
+                var character = new RemoteCharacter(net);
+                var battle = new RemoteBattle(net, () => character.Info);
+                var auth = new RemoteAuthService(net, "s1");
+                int itemPackets = 0;
+                BattleEndInfo end = null;
+                net.Router.On(Opcodes.S2C.BattleItem, f => itemPackets++);
+                net.Router.On(Opcodes.S2C.BattleEnd, f => end = BattleMessages.End(f.Payload));
+                AuthResult login = NetKit.Run(net, () => auth.Login(user, pass));
+                Assert.IsTrue(login.Ok, login.Error);
+                NetKit.Run(net, () => auth.Characters(login.Session));
+                NetKit.Until(net, () => world.MapPayload != null && world.Mobs.Count > 0 && character.Info != null && character.Capacity > 0, "vào game");
+                ItemRow row = character.Bag.FirstOrDefault(r => r.ItemId == potion);
+                Assert.NotNull(row, label + " trong túi");
+                MobInfo mob = WalkToNearestMob(net, world);
+
+                BattleStart start = null;
+                var rejected = new List<string>();
+                battle.Started += (s, _) => start = s;
+                battle.Rejected += t => rejected.Add(t);
+                Assert.IsTrue(battle.Challenge(mob.Spawn));
+                NetKit.Until(net, () =>
+                {
+                    battle.Tick();
+                    return start != null || rejected.Count > 0;
+                }, "BattleStart");
+                Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
+
+                var stage = new Stage(battle);
+                var flow = new BattleFlow(stage, start, new Random(3));
+                bool hurt = potion != 0, used = false;
+                int afterItem = 0;
+                battle.Turn += flow.OnTurn;
+                battle.Moved += r =>
+                {
+                    foreach (UnitChange u in r.Units)
+                        if (u.Id == RemoteBattle.PlayerId && (u.Damage > 0 || (u.Hp != UnitChange.Same && u.Hp < start.Player.HpMax))) hurt = true;
+                    if (used && r.Item < 0) afterItem++;
+                    flow.OnResult(r);
+                };
+                battle.Rejected += _ => flow.Reject();
+                flow.Begin();
+                battle.Join();
+
+                NetKit.Until(net, () =>
+                {
+                    battle.Tick();
+                    flow.Tick();
+                    if (flow.AcceptsInput)
+                    {
+                        if (!used && hurt) used = flow.TryItem(row.Slot);
+                        else flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
+                    }
+                    return flow.State == BattleFlow.Gone && flow.Ended;
+                }, "hết trận sau khi dùng " + label, 180);
+
+                Assert.IsTrue(used, "chưa dùng " + label);
+                Assert.AreEqual(1, itemPackets, "server trả BattleItem");
+                Assert.Greater(afterItem, 0, "trận phải đi tiếp sau khi dùng bình");
+                Assert.IsNotNull(end, "BattleEnd");
+                Assert.IsTrue(net.Connected);
+                TestContext.Out.WriteLine($"{label}: {afterItem} kết quả sau bình, {(flow.Won ? "thắng" : "thua")}");
+            }
+        }
+
+        /// <summary>
         /// Đi bộ (trạng thái đi, đúng tốc độ server) theo chiều ngang tới gần con quái sẵn sàng gần nhất cùng tầng với chỗ đứng, tới khi
         /// còn cách điểm sinh dưới 3 ô (luật thách đấu của server). Server kéo về (bản đồ có tường, hố) thì bỏ qua ca này.
         /// </summary>

@@ -191,6 +191,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   thu/mở; nút ẩn `ToggleEdge` thu/mở rồi tìm đường nếu bảng đang mở và ở tab Chính.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
   khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
+- **Khác game gốc (yêu cầu người dùng 03/12):** remake **bỏ dải 18+** (`ui/x1/age_banner`, x 254) khỏi màn bản đồ, và thêm chữ
+  **phiên bản** `v` + `Application.version` ở góc dưới-phải (`WorldHudSpec.Version`, mép phải 11, đáy 491, cỡ 14 trắng viền như dòng FPS).
+  Màn đăng nhập và tạo nhân vật vẫn giữ dải 18+.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
   W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
 - <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport
