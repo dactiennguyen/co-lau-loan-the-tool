@@ -630,3 +630,4 @@ MonoBehaviour:
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}
+  headingMetrics: {fileID: 4900000, guid: dc4e002749df64fb1b9f9dae3bed0f19, type: 3}

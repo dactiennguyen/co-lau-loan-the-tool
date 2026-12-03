@@ -20,7 +20,7 @@ namespace Games.Core.Battle
         public bool Potion = true;
         public int PotionPct = A.DefaultPotionPct;
         public int Level = AutoAiSpec.Levels.Default;
-        public int[] PieceOrder = { 0, 1, 2, 3, 4, 5, 6 };
+        public int[] PieceOrder = AutoPieces.Default();
 
         /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng, bit 1 khi bật bình máu.</summary>
         public int Flags => (Skill != A.None ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);

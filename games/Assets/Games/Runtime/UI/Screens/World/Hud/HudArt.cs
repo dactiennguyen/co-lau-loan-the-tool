@@ -21,6 +21,14 @@ namespace Games.UI.Screens
         public Font body;
         [Tooltip("azuki: tên vùng trên Bản đồ thế giới")]
         public Font title;
+        [Tooltip("msdf/chelthm.fnt: số đo glyph của chelthmbd14 để đo rộng chữ như GlyphLayout (thanh Tự động)")]
+        public TextAsset headingMetrics;
+
+        Games.Core.Art.BmFontWidth _headingWidth;
+
+        /// <summary>Rộng chữ của phông đậm theo <c>chelthm.fnt</c> của game; null khi chưa gắn tệp.</summary>
+        public Games.Core.Art.BmFontWidth HeadingWidth =>
+            _headingWidth != null ? _headingWidth : headingMetrics != null ? _headingWidth = Games.Core.Art.BmFontWidth.Parse(headingMetrics.text) : null;
 
         Dictionary<string, Sprite> _byKey;
         readonly Dictionary<string, Sprite> _sliced = new Dictionary<string, Sprite>();

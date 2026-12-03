@@ -81,6 +81,37 @@ namespace Games.UI.Screens
 
         public static void SaveAutoSettings(int map, string value) => Set("auto_map_" + map, value ?? "");
 
+        // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
+        /// <summary>Thứ tự quân và hai ô của nó, chung mọi bản đồ (<c>auto_piece_priority</c>, <c>sqs.d()</c> 0x1a19d44, ghi mỗi
+        /// lần đổi <c>sqs.a(sqs)</c> 0x1a1fbac).</summary>
+        public static string AutoPiecePriority
+        {
+            get => Get("auto_piece_priority", "");
+            set => Set("auto_piece_priority", value ?? "");
+        }
+
+        /// <summary>"Tự nhặt rương rơi trong tầm" (<c>sqlr.n()</c> 0x12aa8f8 / <c>m(Z)</c> 0x12ab40c, tệp <c>auto_pick</c>): "on" là bật,
+        /// chưa có tệp là tắt.</summary>
+        public static bool AutoPick
+        {
+            get => Get("auto_pick", "off") == "on";
+            set => Set("auto_pick", value ? "on" : "off");
+        }
+
+        /// <summary>"Tự sửa đồ hỏng sau trận" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>
+        public static bool AutoRepair
+        {
+            get => Get("auto_repair", "off") == "on";
+            set => Set("auto_repair", value ? "on" : "off");
+        }
+
+        /// <summary>Mặt nạ 7 ô sửa (<c>sqlr.p()</c> 0x12aca70 / <c>e(I)</c> 0x12ad258, tệp <c>auto_repair_slots</c>, số thập phân), mặc định 127.</summary>
+        public static int AutoRepairSlots
+        {
+            get => int.TryParse(Get("auto_repair_slots", ""), out int v) ? v : Games.Core.Specs.AutoFarmSpec.Window.RepairMaskDefault;
+            set => Set("auto_repair_slots", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         public static event Action Changed;
         internal static void Notify() => Changed?.Invoke();
     }
