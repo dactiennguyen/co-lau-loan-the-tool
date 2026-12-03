@@ -179,6 +179,23 @@ namespace Games.Tests
         }
 
         [Test]
+        public void First_tap_on_an_npc_body_only_selects_it_the_second_talks()
+        {
+            WithView(OfflineMap(), new List<MobInfo>(), view =>
+            {
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                int asked = 0;
+                view.Entities.TalkOverride = n => { asked++; return true; };
+                view.Entities.TapBody(npc);
+                Assert.IsTrue(npc.Selected);
+                Assert.AreEqual(0, asked, "sqir.g: chạm thân NPC chưa chọn chỉ chọn (sqlp.a(Object))");
+                view.Entities.TapBody(npc);
+                Assert.AreEqual(1, asked, "đã chọn thì chạm thân đi đường hành động sqir.G()");
+            });
+        }
+
+        [Test]
         public void Npc_menu_buttons_send_the_row_and_redraw_in_the_same_dialog()
         {
             WithView(OfflineMap(), new List<MobInfo>(), view =>

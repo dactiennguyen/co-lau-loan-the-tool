@@ -35,22 +35,22 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 9 | Lên: `q += l; y −= d(q) − d(q cũ); l −= 1`, l = 0 → rơi | `Walk.cs:48-56` | như cột remake | nhánh 5 0x8dc6ec | r2 | ✅ |
 | 10 | Rơi: bắt đầu 1, +2 mỗi tick, trần = lực nhảy | `Walk.cs:57-63`, `PhysicsSpec.cs:9-10` | `sqlp.f(6)` đặt `l = 1` (0x1253bdc); `m.b += d(l); l += 2; l = min(l, a)` | 0x8de020, 0x8e1b7c, 0x8e6098 | r2 | ✅ |
 | 11 | Chạm đất (dốc lên, dốc xuống, đất khi `rP ≠ rF`, dò `d(5)` = 7 từ hai mép) | `Walk.cs:75-88` | như cột remake | 0x8e852c…0x8ff574 | r2 | ✅ |
-| 12 | Đứng / chạy trên đất: dò ô ở hàng chân, cột `m.a + 7` và `m.a + m.c − 7` | `Walk.cs:33-46`: `Surface(...)` trong khoảng **±20** (`PhysicsSpec.Snap`) | không có khoảng bám ±20; xét ô hàng chân, rồi nhánh dốc riêng theo `i` | 0x8fa38c…0x9063c4, chạy phải 0x90c2b4 | r2 | ❓ (số 20 không có trong binary; chưa tìm ra trường hợp nào lệch thấy được) |
+| 12 | Đứng / chạy trên đất: dò ô ở hàng chân, cột `m.a + 7` và `m.a + m.c − 7` | `Walk.cs:33-46`: `Surface(...)` trong khoảng **±20** (`PhysicsSpec.Snap`) | không có khoảng bám ±20; xét ô hàng chân, rồi nhánh dốc riêng theo `i` | 0x8fa38c…0x9063c4, chạy phải 0x90c2b4 | r2 | ❌ ([REA tĩnh 03/12](#rea-tĩnh-0312)): lệch thấy được khi đi lên/xuống dốc; chưa sửa |
 | 13 | Chạm đất giữ 1 tick | `PhysicsSpec.cs:11` `LandTicks` = 1 | `sqlp.a_()` chạy trước vật lý, đổi 7 → 0 | `sqlp.a_` 0x123c048, `sqir.e_` gọi ở 0xf2676c trước `sqcf.a` 0xf293ec | r2 | ✅ |
 | 14 | Tường khi đi ngang (`sqt.h`/`sqt.g`, bit 0x01/0x02/0x40), trên không chỉ chặn | `Core/World/PlatformBody.Walls.cs:7-48` | `sqt.h` 0x7381f0, `sqt.g` 0x737e9c; trên không cờ đẩy = 0 (0x934758) | như cột binary | r2 | ✅ |
 | 15 | Bảng hình nhảy (động tác 3) | `Core/Specs/MotionSpec.cs:12` `JumpUp` {0,0,0,1}, giữ bước cuối | `sqhq.g` = {{0,0,0},{1}} | clinit `sqhq` 0xe22e4c | giả lập | ✅ |
 | 16 | Bảng hình rơi / chạm đất (động tác 4) | `MotionSpec.cs:12` `FallDown` {0,0,1}, `Landing` {2} | `sqem.g` = {{0,0},{1,1},{2,2}} | clinit `sqem` 0xbc5ddc | giả lập | ✅ |
-| 17 | Bảng hình đứng (thở) | `MotionSpec.cs:7` 10 × 0 rồi 8 × 1, lặp | `sqci.a` = {{10×0, 8×1}, {1}} | clinit `sqci` 0x96add8 | giả lập | ✅ (bảng); ❓ lặp hay giữ hàng {1} |
+| 17 | Bảng hình đứng (thở) | `MotionSpec.cs:7` 10 × 0 rồi 8 × 1, lặp | `sqci.a` = {{10×0, 8×1}, {1}} | clinit `sqci` 0x96add8 | giả lập | ✅ bảng và lặp ([REA tĩnh 03/12](#rea-tĩnh-0312)): hàng 0 quay vòng, không sang hàng {1} |
 | 18 | Bảng hình chạy | `MotionSpec.cs:8` 6 bước × 3 tick | `sqci.c` = {{0,0,0,1,1,1,…,5,5,5},{0}} | clinit `sqci` 0x96add8 | giả lập | ✅ |
 | 19 | Hình nhân vật chạy theo tick | `Runtime/UI/Common/CharacterRig.cs:189-221` lấy bước theo `GameClock.UnscaledTimeAsDouble` (giờ thực) | `sqfa.a_()` tăng bước trong vòng tick (tối đa 2 tick/khung) | `sqfa.a_` 0xc31af4 | r2 | ❌ nhẹ: khi máy giật, hình nhảy cóc nhiều bước; bước đổi lệch nhịp với vật lý tới 1 tick |
 | 20 | Thang: bám (6 tick), leo bằng tốc độ chạy, ra khỏi thang khi đầu hết thang (`d(10)` = 15), lùi `f/3` | `Core/World/PlatformBody.Ladder.cs:14-114`, `Core/Specs/LadderSpec.cs:6-10` | `sqcq.g` = {{0,0,0},{1,2,3,1,2,3}}; `sqlp.c_` 0x8eced8; nhánh 2 0x8dc3ec, nhánh 3 0x8dc574 | clinit `sqcq` 0x9a96bc | giả lập (bảng) + r2 (luồng) | ✅ |
 | 21 | Bước ra khỏi thang sang ngang: ±16 rồi rơi | `LadderSpec.cs:8` 16 | `sqlp.c_(m.a ∓ 16)`, `sqlp.d(6, 4/8)` | nhánh 2 0x8dc3ec | r2 | ✅ |
 | 22 | Hình thang của mình (động tác 5, bước 1–3 khi leo, 0 khi rời) | `PlatformBody.Ladder.cs:11`, `Runtime/UI/Screens/World/MapView.cs:108-112` | `sqcq.g[1]` = {1,2,3,1,2,3}, `g[0]` = {0,0,0} | 0x9a96bc | giả lập | ✅ |
 | 23 | Bay bằng cánh: bật khi có món loại 4, 8 hướng bằng tốc độ chạy, không rơi | `Core/World/PlatformBody.Fly.cs:9-81` (`Flying = wing ≠ 0`) | `sqcc.b()` đặt `ak` (0x8cdd28); `sqlp.t` chép `ak` (0x124b738); trạng thái 1 `sqlp.e(b[k]·i, c[k]·i)` (0x926bc8); chỉ `f(6)` khi `!t` (0x905c38) | như cột binary | r2 | ✅ |
-| 24 | Bay: nhả hết phím | `PlatformBody.Fly.cs:27-32` về đứng (trạng thái 0) | chưa đọc nhánh này | `sqcf.a` 0x8fcb48…0x8ff090 | — | ❓ |
+| 24 | Bay: nhả hết phím | `PlatformBody.Fly.cs:27-32` về đứng (trạng thái 0) | chưa đọc nhánh này | `sqcf.a` 0x8fcb48…0x8ff090 | — | ✅ ([REA tĩnh 03/12](#rea-tĩnh-0312), 07 #12): nhả hết phím thì về 0 ngay tick đó, giữ y |
 | 25 | Cờ lên giữ tới tick sau, xoá sau nhảy (`sqcf.e[0]`) | `PlatformBody.Keys.cs` (`KeyDown`, `KeyUp`), `PlatformBody.Walk.cs` (`ConsumeUp`) (vòng 6; trước là `_upLatch`) | nhả phím xoá cờ ở `sqcf.a(int)` 0x93d550; nhảy xoá ở 0x8f54fc. Bước 3: bấm lên còn đặt bộ đệm 6 tick `sqcf.l` (`sqmi.a()`), nhảy xét `sqcf.b(sqlp)` = `!sqlp.t && l.b()` | như cột binary; `sqcf.a(int, sqlp)` 0x938f14, `sqcf.b(sqlp)` 0x942ac0, gọi ở 0x901de0 | r2 + giả lập (bước 3) | ✅ → ❌ (sửa sau bước 3) |
 | 26 | Joystick 8 cung | `Core/Specs/StickSpec.cs:10-12` bắt đầu {330,30,70,110,150,210,250,290}, rộng {60,40,40,40,60,40,40,40}, phím {8,9,1,5,4,6,2,10} | `sqct.i/j/k` cùng số; phím ảo `D` = {−1,−2,−3,−4} | clinit `com.g.t.sqct` 0x37c3ccc | giả lập | ✅ |
-| 27 | Chỗ xuất hiện: rơi xuống từ y của gói Map | `Runtime/UI/Screens/World/MapView.cs:72-74` chạy tới 500 tick ngay lúc dựng (`MapViewSpec.SettleSteps`), nên hiện ra đã đứng trên đất | chưa thấy vòng "đặt sẵn" nào; nhân vật bắt đầu ở trạng thái rơi | `sqir.J` 0xee3c40 | — | ❓ (ở M7, M24 gói cho y = 5: game có thể cho thấy cú rơi) |
+| 27 | Chỗ xuất hiện: rơi xuống từ y của gói Map | `Runtime/UI/Screens/World/MapView.cs:72-74` chạy tới 500 tick ngay lúc dựng (`MapViewSpec.SettleSteps`), nên hiện ra đã đứng trên đất | chưa thấy vòng "đặt sẵn" nào; nhân vật bắt đầu ở trạng thái rơi | `sqir.J` 0xee3c40 | — | ❌ → đã sửa (07 #2–#4, verify2 B1 PASS; [REA tĩnh 03/12](#rea-tĩnh-0312)) |
 
 ## 2. Camera và làm mượt
 
@@ -170,7 +170,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 99 | Trễ 200 ms, nội suy thẳng | `Core/World/PlayerTrack.cs:36`, `DecorSpec.cs:116` | `sqmu.a` = 200 | jadx `sqmu.java:12,61` | jadx | ✅ |
 | 100 | Chỉnh thời điểm cập nhật (`sqmu.b`, hằng 120, 60, 16, 40) | dùng thẳng thời điểm gói | chưa đọc | `sqmu.b` 0x13bd714 | — | ❓ → ❌ (sửa sau bước 3) |
 | 101 | Hình khi người khác ở thang (trạng thái 2, 8) | `PlayerTrack.cs:72-73` dùng `LadderHold` {0,0,0}: luôn bước 0 | `sqlp.f(2)`, `f(8)` đặt `d = sqcq`, hàng `g[1]` = {1,2,3,1,2,3} | 0x124b1e0, 0x9a96bc | giả lập | ❌ thấy được: người khác trên thang đứng ở tư thế rời thang, không có tư thế leo |
-| 102 | Người khác ở trạng thái 3 (rời thang) | `PlayerTrack.cs:62,74`: rơi vào nhánh mặc định, hình đứng | `sqlp.f(3)`: giả lập dừng (thiếu dữ liệu `sqcq`) | 0x124b1e0 | — | ❓ |
+| 102 | Người khác ở trạng thái 3 (rời thang) | `PlayerTrack.cs:62,74`: rơi vào nhánh mặc định, hình đứng | `sqlp.f(3)`: giả lập dừng (thiếu dữ liệu `sqcq`) | 0x124b1e0 | — | ❌ → đã sửa ([REA tĩnh 03/12](#rea-tĩnh-0312)) |
 | 103 | Thứ tự vẽ: NPC → đồ rơi → vật trong khung camera (quái) → người khác → mình | `MapPlayers` nằm dưới nhân vật, trên lớp quái | `sqjl.a(sql,II,sqno)` duyệt `f`, `i`/`h`, `j`, `d`, rồi `c` | 0xfffab4 (0x1000258 … 0x10071d8) | trace | ✅ |
 | 104 | Làm mượt người khác (`sqlp.a/b(FIJ)` trong vòng vẽ) | không làm mượt (chỉ nội suy theo thời gian) | vòng vẽ có gọi `a(FIJ)`, `b(FIJ)` cho mỗi `sqlp` trong `sqjl.d` (0x1005480, 0x1005678); chưa biết `sqlp.a(long)` có ghi vị trí cũ cho người khác không | 0xfffab4 | trace | ❓ → ❌ nhẹ (sửa sau bước 3) |
 | 105 | Tên trắng, thẻ sứ quân như của mình | `MapPlayers.cs:38` (`ShowLabel(…, false, …)`) | xem dòng 66 | 0x1292fa4 | giả lập | ✅ |
@@ -215,6 +215,8 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 - Hệ số làm mượt `sqsp.a()` = 2 × cỡ ô = 96 (dòng 33).
 
 ### Còn mở (địa chỉ để đọc tiếp)
+
+Dòng 12, 17, 24, 27, 102 đã đọc ở [REA tĩnh 03/12](#rea-tĩnh-0312) (12 còn ❌ chưa sửa); 68, 70 vẫn mở.
 
 - Dòng 12: khoảng bám ±20 khi đứng/chạy: đọc hết nhánh dốc của `sqcf.a` (0x8fa38c…0x918d08) để xem có trường hợp nào remake bám
   mà game rơi.
@@ -538,3 +540,20 @@ Theo `captures/evidence-verify789-r3/review/integ-review.md` mục B–E, sau kh
 - **Biến tĩnh qua đăng xuất (B11): không đổi.** `sqir.c` là `public static byte` (jadx `sqir.java:20`), không có chỗ Java nào đặt lại khi
   đăng xuất; `MapSpawn` giữ như game. Cài đặt tự đánh cũng giữ (chưa thấy binary xoá).
 
+
+
+<a id="rea-tĩnh-0312"></a>
+
+## REA tĩnh 03/12
+
+Đọc tiếp các ❓ không cần game chạy. Bằng chứng ở `captures/evidence-static-rea/sr-map/` (`emu/`, `phys/`). Đường dẫn remake tính từ
+`games/Assets/Games/`.
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 12 | ❌ chưa sửa. Khoảng bám ±20 (`PhysicsSpec.Snap`) chỉ lộ trên dốc: bộ so từng tick của vòng 7 (`evidence-fix789-r8/harness/claude/cmp_after_s_claude.out`) còn lệch đúng các ca đi qua dốc: `c_off_right` M7 x 1150 hàng 528: native bước 1189 → 1214 (+25) và rơi theo mặt dốc 528, 542, 555 …; remake 1189 → 1202 (+13), y 529,5, 542,5 …; `c_off_right_rel`, `c_off_right_lr`, `d_fall_up_hold_m7`, `slope_up`, `slope_down` cùng gốc. Cần đọc nhánh dốc của `sqcf.a` (0x8fa38c…0x918d08, chạy phải 0x90c2b4: bước 27 rồi 13, `k` = 10 khi xuống dốc) rồi viết lại `Ground()`/bước trên dốc; việc lớn, để lượt riêng | file `.out` nêu |
+| 17 | ✅ Giả lập `sqfa.a_` 0xc31af4 trên một `sqci` với bảng đứng `{10 × 0, 8 × 1}, {1}`, đặt hàng bằng `sqfa.b_(0)` 0xc307d0: với `c` = true (khởi tạo Java `sqfa.java:51`, đọc ở `GetBooleanField c` 0xc33874) `o` đi 1 … 17 rồi về 0, `l` giữ 0 (không sang hàng `{1}`); với `c` = false thì đứng ở 17. Frida `captures/frida/hero3.out` (đứng yên): `l` 0, `o` … 17, 0, 1 … 17, 0. Remake lặp: khớp | `emu/stand_loop.py` |
+| 24 | ✅ Bộ so từng tick của vòng 7 (native theo khung, đường phím thật): `c_fly_up_stop`, `d_fly_tap_u`, `d_fly_u2_rel`, `d_fly_ur_rel_all`, `d_fly_r_rel`: nhả hết phím thì trạng thái 0 ngay tick đó, giữ y, không rơi; remake trùng (OK). Thêm 6 ca bay của 07 #14 (`phys/cmp_fly.out`) | `evidence-fix789-r8/harness/claude/cmp_after_s_claude*.out`, `phys/cmp_fly.out` |
+| 27 | ❌ → đã sửa ở 07 (#2–#4: không vòng đặt sẵn, trạng thái đầu `sqir.c`); [verify2](verify2-07-08-09.md) B1 PASS | 07 |
+| 102 | ❌ → đã sửa. Giả lập `sqlp.f(3)` 0x124b1e0 với thân dựng như `sqlp.a(sqcc)` và `sqcq.g` thật: cho cả người khác (`u` = 1) và nhân vật mình, `f(3)` chỉ ghi `t`, `ac`, `j = 3` rồi `g.b_(0)` (hàng `{0, 0, 0}` của tấm thang, động tác 5), không đổi `d`, nên hình vẫn là tấm thang của 2/8, bước 0. Với người khác, `sqlp.a_()` 0x123c048 tự đặt `j = 0` ở lần gọi thứ hai (nhân vật mình thì không; `sqcf.a` lo). Remake trước đây vẽ hình đứng ở trạng thái 3. Sửa: `PlayerTrack.Motion/Steps(3)` = động tác thang, `LadderHold`; `PlayerTrack.Shown` + `PlayerView.Tick`: tick thứ hai liên tiếp ở 3 thì vẽ đứng (`PlayerTrackSpec.LeaveTicks` = 2). **Còn mở:** `sqlp.a(sqt)` 0x1261110 so `j` với trạng thái gói `sqkj.c` trước khi gọi `f`; chưa giả lập nên chưa biết mẫu vẫn là 3 thì có gọi lại `f(3)` không (remake giữ đứng tới khi mẫu đổi). Test `StaticReaMapTests.Other_player_leaving_a_ladder_shows_ladder_frame_0_for_one_tick_then_stands` | `emu/other_f3c.py` |
+| 68, 70 | ❓ chưa đọc lượt này | — |

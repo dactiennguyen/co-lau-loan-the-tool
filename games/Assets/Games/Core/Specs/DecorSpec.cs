@@ -128,7 +128,9 @@ namespace Games.Core.Specs
         {
             public const int Num = 3, Add = 1, Den = 2;
         }
-        public const int Stand = 0, Run = 1, Ladder = 2, Slash = 4, Jump = 5, Fall = 6, Land = 7, LadderMove = 8;
+        public const int Stand = 0, Run = 1, Ladder = 2, LeaveLadder = 3, Slash = 4, Jump = 5, Fall = 6, Land = 7, LadderMove = 8;
+        // docs/app/checklist/01-map.md#rea-tĩnh-0312
+        public const int LeaveTicks = 2;
 
         // docs/app/map-players.md#chỉnh-thời-điểm
         public static class Retime

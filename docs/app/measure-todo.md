@@ -235,7 +235,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | GD15 | Bật/tắt "Hiệu ứng vũ khí người khác" khi có vũ khí +5 trở lên gần; đồ +13…+16 (nhịp quầng, sao) | Thấp | Máy chỉ có đồ +6 | Video ở khu đông, hoặc nick có đồ +13 trở lên | Vẽ vũ khí phát sáng | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD16 | Thư trên 6 quà, thư đã nhận; chữ chờ khi Sửa chữa; thứ tự nút Vứt bỏ; tab Bán Chợ trời, hộp Rao bán | Thấp | Chưa chụp | Ảnh từng cửa sổ | Hòm thư, Bản thân, Chợ trời | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD17 | Toast / chữ nổi sau khi mặc đồ (`s2c/1186`, `s2c/10` kiểu 4) | Thấp | Bộ xử lý chưa đọc | Video mặc một món | `HudWindows` | [inventory](inventory.md#so-sánh-với-đồ-đang-mặc-không-có) |
-| GD18 | Bóng chat trên bản đồ (mình, người khác) và trong trận: ảnh, chỗ, thời gian | Thấp | Công thức ✅ chỉ một bên | Video gõ chat | Bóng chat | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
+| GD18 | Bóng chat trên bản đồ (mình, người khác) và trong trận: ảnh, chỗ, thời gian, dọc chữ ([verify2](checklist/verify2-07-08-09.md#còn-mở-chỉ-một-bên) B11) | Thấp | Công thức ✅ chỉ một bên | Video gõ chat | Bóng chat | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
 
 ## Người chơi khác, online, chat
 
@@ -278,23 +278,23 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 
 | File | Còn mở (tĩnh) | Ví dụ |
 |---|---:|---|
-| [01-map](checklist/01-map.md#còn-mở-địa-chỉ-để-đọc-tiếp) | 5 | khoảng bám ±20 (nhánh dốc `sqcf.a`), hình đứng lặp hay giữ `{1}`, bay nhả hết phím, `sqlp.f(3)` của người khác |
+| [01-map](checklist/01-map.md#rea-tĩnh-0312) | 3 | đi trên dốc (nhánh dốc `sqcf.a`, thay khoảng bám ±20: ❌ chưa sửa), `sqg.a` nâng chữ, phần dọc thẻ sứ quân `sqag.c/d/e` |
 | [02-transition-hud](checklist/02-transition-hud.md#còn-mở-sau-bước-3) | 11 | bề rộng phông khi cắt tên (`sqb.a(char)`), danh hiệu `sqcc.V`, vùng chạm cụm phải, đường cong `sqfd` |
 | [03-battle-board](checklist/03-battle-board.md#còn-mở) | 16 | ai truyền `k` cho ruột thanh máu, ai phát `board_swap`, `sqmb.g` của trận quái, lề ba hộp, x dòng tên trong túi |
 | [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 26 | hộp 84 × 81 `sqbr.a24`, `sqll.h`, gốc tia `sqcc.s/t`, nhịp thanh máu `sqoy.c`, tia sét 2004 `a7`/`a8` |
 | [05-skill-select-logic](checklist/05-skill-select-logic.md#danh-sách-) | 5 | ai đặt `sqad.q`, chờ trước khi áp kết quả kỹ năng (`sqnc.w69`), nhịp tự chơi `com.mh.a.sqa`, cấp `sqon.f` |
 | [06-gear-visuals](checklist/06-gear-visuals.md#danh-sách--và-cách-chốt) | 12 | neo trái/phải `sqlp.a_`, `sqjp.a()` khi lệch hào quang, đồng hồ hiệu ứng `sqfr.c`, ô Chợ trời `sqq.a4` |
-| [07-spawn-move-mapchange](checklist/07-spawn-move-mapchange.md#-và-chỗ-đọc-tiếp) | 3 | joystick trong `sqcf.a` khi bay, `sqiq.a` lúc chờ gói, hiệu ứng trên đầu khi HP đổi |
-| [08-end-drops-npc-pet](checklist/08-end-drops-npc-pet.md#còn-mở--địa-chỉ-để-đọc-tiếp) | 5 | bộ đọc `s2c/1256`, `sqhg.a4` chạm đất của hòm, chạm thân NPC, neo bóng chat |
-| [09-skill-tab-layout](checklist/09-skill-tab-layout.md#còn-mở-sau-bước-4) | 1 | nơi ghi `sqo.g` (chế độ `z` = 0,72) |
+| [07-spawn-move-mapchange](checklist/07-spawn-move-mapchange.md#rea-tĩnh-0312) | 0 | (03/12: #14 ✅, #25 ✅; #16 ❌ hộp chờ khi qua cổng, chờ lớp mạng đổi sang chờ `s2c/11`) |
+| [08-end-drops-npc-pet](checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312) | 2 | bộ hiện `s2c/1256` (bảng nhảy `sqpv.c` là nhãn mã phẳng, cần Frida: GD9), ngưỡng khoảng cách trong `sqir.G()` khi chạm NPC đã chọn |
+| [09-skill-tab-layout](checklist/09-skill-tab-layout.md#cao-nhãn-chờ) | 1 | (03/12: nơi ghi `sqo.g` = `sqo.a(ZII)` từ `OrientationPolicy.b()`) còn: cây kỹ năng chơi dọc `z` = 0,72 (`sqfb.a18`, setter `OrientationPolicy.a(Z)`) |
 | [11-hoa-bang-skills](checklist/11-hoa-bang-skills.md#-còn-lại) | 9 | tick viên đổi thành Kiếm lửa (1001-4), hình tia động tác 2, `G[t][T[0]]` hay `G[t][T[t]]`, `HitSpark` |
 | [12-attack-lunge](checklist/12-attack-lunge.md#-còn-mở) | 4 | `a56` mỗi đoạn hay mỗi đợt, cờ `jr` của kỹ năng kiếm, hộp quái đổi theo động tác |
 | [13-battle-screen-audit](checklist/13-battle-screen-audit.md#chưa-rõ-) | 6 | độ dài lượt `n` (giả lập `sqnc.a3`), neo vẽ viên, nghĩa `sqsz.d`, phần còn lại vùng A/B/C |
 | [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 20 | "chỉ một bên": bước hình quái, bộ đệm nhảy, thanh trễ HP, tên map, chấm thư, mũi tên gợi ý |
-| [verify-07-08-09](checklist/verify-07-08-09.md) | 28 | "chỉ một bên": cờ bay, hòm nảy, `iconfocus` 32 × 23, vạch 1 px, y lấp lánh cấp, nhịp hộp kết quả |
-| [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 9 | chỗ nhóm `sqfq.a(float, float, boolean)`, `sqag.a5` cho 1068 × 500, ai gọi `sqb.reset()` |
+| [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
+| [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 6 | chỗ nhóm `sqfq.a(float, float, boolean)`, `sqag.a5` cho 1068 × 500, ai gọi `sqb.reset()` (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18) |
 | Luật server, `docs/app` | 8 | `items.md`: phần tĩnh của Ẩn Nón (`com.f.sqa.z()` nếu đọc được thân), `inventory.md`: `com.mh.sqhe` "Mua Ô Trống", lớp tab Trang bị; `character-sprites.md`: bảng `sqci` hàng hai, ba số đầu khối ngoại hình |
-| **Tổng** | **≈ 168** | |
+| **Tổng** | **≈ 129** | |
 
 ## Đã loại khỏi danh sách
 

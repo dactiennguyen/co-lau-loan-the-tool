@@ -86,14 +86,14 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 11 | Nhún khi bay đứng yên | không có | `sqlp.a_()` khi `t`: `aq++`; `aq` > 10 thì `ai += ao[ap]` (`ao` = {−1, 1}), đổi `ap`, `aq = 0`. Hình nhân vật nhún lên xuống 1 đơn vị (`ai` −33 ↔ −34) | `sqlp.a_` 0x123c048; clinit `sqlp` 0x1298f58 (`ao`) | giả lập (`wing3.py`) | ❌ nhẹ: nhân vật có cánh trong remake đứng im, game nhún 1 đơn vị (chu kỳ: Còn mở) |
 | 12 | Bay mà nhả hết phím (dòng 24 của 01-map) | `PlatformBody.Fly.cs:27-31`: về đứng (0) | giữ `sqcf.e[0]` 3 tick: trạng thái 1, đỉnh 200 → 187 → 174 (tốc độ chạy 13). Nhả: trạng thái 0 ngay tick đó, giữ 174, không rơi | `sqcf.a` 0x8da148 | giả lập (`wing4.py`) | ✅ |
 | 13 | Nút nhảy khi bay | `Core/World/KeyFeed.cs` `Jump` gửi 99 như cần lên (mỗi mã một trạng thái xuống); `PlatformBody.Keys.cs` `KeyDown` đặt cờ, xoá cờ ngược; `PlatformBody.Fly.cs` `Fly` lấy `k` từ cờ (vòng 6, [cờ lên khi bay](../events/06-map-mobs.md#cờ-lên-khi-bay)) | `sqcf.e[0]` (cờ lên/nhảy, dòng 25 của 01-map) khi bay: trạng thái 1, đi lên đúng tốc độ chạy; không vào trạng thái nhảy 5. Nhấn 99 xoá `e[1]`, nhấn 98 xoá `e[0]`: giữ nút nhảy rồi kéo xuống thì bay xuống, giữ xuống rồi bấm nút nhảy thì bay lên; hai nút 99 thì nút thứ hai bị `sqla.e` bỏ, nhả nút nào cũng xoá `e[0]` | `sqcf.a` 0x8da148; nhấn 0x938f14 (0x93b4bc, 0x93c470, 0x93b3f8, 0x93c3b0); nhả 0x93d550 (0x93e2ac); `sqla.e` 0x10c985c (0x10cb9d4), `sqla.f` 0x10cbf98 | giả lập (`wing4.py`; vòng 6 `evidence-fix789-r6/rea/keys_states.py`, `keytable.py`, `phys/s_r6.py`) | ✅ |
-| 14 | Bay xuống chạm đất, gặp thang | `PlatformBody.Fly.cs:35-44`: đi xuống mà dưới chân là đất (không phải thang) → đứng | chỉ chứng minh được là không có trọng lực khi `t`. Chưa chạy được bay xuống: giả lập không tìm ra chỗ game đọc hướng (`sqcf.e[1..4]`, `sqcf.f/g`, tĩnh `sqcf.a/b` đều không làm nhân vật đi) | `sqcf.a` 0x8fcb48…0x8ff090 | giả lập (thiếu đầu vào hướng) | ❓ |
+| 14 | Bay xuống chạm đất, gặp thang | `PlatformBody.Fly.cs:35-44`: đi xuống mà dưới chân là đất (không phải thang) → đứng | chỉ chứng minh được là không có trọng lực khi `t`. Chưa chạy được bay xuống: giả lập không tìm ra chỗ game đọc hướng (`sqcf.e[1..4]`, `sqcf.f/g`, tĩnh `sqcf.a/b` đều không làm nhân vật đi) | `sqcf.a` 0x8fcb48…0x8ff090 | giả lập (thiếu đầu vào hướng) | ✅ ([REA tĩnh 03/12](#rea-tĩnh-0312)): khi bay game bỏ qua thang, bay xuống tới đất thì đứng; 6/6 kịch bản trùng từng tick |
 
 ## 3. Đổi bản đồ (cổng, Bản đồ thế giới)
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | 15 | Thứ tự | `Runtime/UI/Screens/World/WorldScreen.cs:63-75` `Open()`: xoá cảnh cũ và dựng cảnh mới trong một lần gọi | `s2c/11` → `sqpv.h` dựng `sqjh` và ghi `as/at` → luồng nạp `sqne` (chuỗi "colau cacher tai tiep map sau khi da tai xong quai vat") → `sqlf.a(sqjh, [[B)`: ghi `sqlf.k/j`, `sqiq.d(1)` → `sqiq.e(I)` "[processChangeView]": cảnh mới từ `sqio`, `dispose()` cảnh cũ, trong cùng một lần gọi | `sqpv.h` 0x188e1e4; `sqne.run` 0x15a73c8 (0x15b3f88); `sqlf.a` 0x114e308; `sqiq.e` 0xeb0e38 (`dispose` 0xeb34cc) | trace | ✅ |
-| 16 | Hiệu ứng mờ, màn chờ | không có | trong `sqiq.e` 0xeb0e38 và `sqlf.a` 0x114e308 không có lệnh màu, alpha hay mờ nào. Chưa đọc game vẽ gì trong lúc chờ `s2c/11` sau khi bấm "Vào" (cảnh cũ đứng yên? khoá phím?) | `sqir.a(int)` 0xf70714 → `sqir.a(Z)` 0xf7a744 (gọi ở 0xf75a44) | trace | ❓ |
+| 16 | Hiệu ứng mờ, màn chờ | không có | trong `sqiq.e` 0xeb0e38 và `sqlf.a` 0x114e308 không có lệnh màu, alpha hay mờ nào. Chưa đọc game vẽ gì trong lúc chờ `s2c/11` sau khi bấm "Vào" (cảnh cũ đứng yên? khoá phím?) | `sqir.a(int)` 0xf70714 → `sqir.a(Z)` 0xf7a744 (gọi ở 0xf75a44) | trace | ❌ ([REA tĩnh 03/12](#rea-tĩnh-0312)): game hiện hộp chờ "Vui lòng chờ..." (10 s) và dừng hoạt ảnh nhân vật; remake vào ngay |
 | 17 | Chỗ hiện ra sau cổng | x, y của gói | x, y của `s2c/11` (dòng 1). Mã cổng `sqir.a(int)` ghi `sqir.b = sqmh(…)`, nhưng `J` chỉ đọc `sqir.b` để so null (0xef0d98) rồi xoá (0xef3614), không lấy làm chỗ đứng | `sqir.a(int)` 0xf758f0 / 0xf76360; `sqir.J` 0xef0d98, 0xef3614 | trace | ✅ nguồn (lệch toạ độ: dòng 1). Thêm sau bước 3: remake **không có hành động qua cổng** (mục 17b ở phần Đối chiếu Codex) |
 | 18 | Cú rơi lặp lại mỗi lần vào bản đồ mới (cổng, sau trận) | vòng đặt sẵn chạy lại ở mỗi `Open()` | mỗi bản đồ mới đi lại `sqiq.e` → `sqir` mới → `J`, cùng đường dòng 2–4; gói sau trận ở M12 cho (2784, 5), tức lại rơi từ mép trên | `sqiq.e` 0xeb0e38; `sqir.J` 0xee3c40 | trace + gói | ❌ (cùng cách sửa dòng 3) |
 
@@ -117,7 +117,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | 24 | Bình máu ngoài trận | server remake `game-server/crates/core/src/inventory/mod.rs:67-80`: hồi HP, trừ bình, báo `heal_text` | client gửi `c2s/84 (ô túi)`. Server gốc trả `s2c/1256` "**Vật phẩm không thể sử dụng!**", số bình không đổi (đo P4, docs/app/events/12-skills-items.md:561) | `sqnh.k` 0x1635440; `sqe.a2` 0x3229870 | gói (P4) | ❌ remake cho uống bình hồi máu ngoài trận, game từ chối |
-| 25 | Thanh HP chạy, hiệu ứng trên đầu nhân vật khi HP đổi | — | thanh trễ `sqg.b` và thanh HP `sqg.a` của HUD (02-transition-hud dòng 37: cách thanh trễ chạy còn mở); không thấy hiệu ứng trên đầu nhân vật | `sqv.a1` 0x1cfd974 | — | ❌ thanh trễ (sửa sau bước 3), ❓ hiệu ứng trên đầu: xem “Đối chiếu Codex” |
+| 25 | Thanh HP chạy, hiệu ứng trên đầu nhân vật khi HP đổi | — | thanh trễ `sqg.b` và thanh HP `sqg.a` của HUD (02-transition-hud dòng 37: cách thanh trễ chạy còn mở); không thấy hiệu ứng trên đầu nhân vật | `sqv.a1` 0x1cfd974 | — | ❌ thanh trễ (sửa sau bước 3); hiệu ứng trên đầu ✅ không có ([REA tĩnh 03/12](#rea-tĩnh-0312)) |
 
 ## Tóm tắt
 
@@ -141,6 +141,8 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 24 | `game-server/crates/core/src/inventory/mod.rs:67-80` (hồi HP ngoài trận) | ngoài trận từ chối bình máu bằng "Vật phẩm không thể sử dụng!", không trừ bình | gói P4 (12-skills-items.md:561) |
 
 ### ❓ và chỗ đọc tiếp
+
+Dòng 14, 16 và phần hiệu ứng trên đầu của dòng 25 đã đọc ở [REA tĩnh 03/12](#rea-tĩnh-0312).
 
 - Dòng 11 (chu kỳ nhún): `sqcf.a` tự gọi `((sqlp) fk).a_()` ở 0x8da568, và dòng 13 của 01-map cho rằng `sqir.e_` gọi `sqlp.a_()` thêm một lần ở
   0xf2676c. Lời gọi ở 0xf2676c lấy đối tượng từ biến cục bộ `[x29 − 0x48]`, chưa biết là `sqlp` hay vật khác. Nếu là `sqlp` thì `a_` chạy
@@ -295,3 +297,16 @@ rồi rơi/đứng theo lưới.
 
 Kiểm: EditMode 411/411 (thêm `Tests/EditMode/SpawnFix07Tests.cs`: đổi chỗ, trạng thái đầu và tick 2, 7 cú rơi, đứng yên, có cánh, âm
 thanh, mang trạng thái/hướng qua trận).
+
+<a id="rea-tĩnh-0312"></a>
+
+## REA tĩnh 03/12
+
+Đọc lại ba mục ❓ còn lại bằng giả lập và trace, không cần game chạy. Bằng chứng ở `captures/evidence-static-rea/sr-map/` (`phys/`, `emu/`,
+`jni/out/`). Phía remake chạy `Core/**/*.cs` của cây này bằng `dotnet` (`remake/`), lái như ứng dụng (`KeyFeed` → `KeyDown`/`KeyUp` → `Step`).
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 14 | ✅ Bộ chạy native theo khung (`nat_frames.py` của r7, đường phím thật `sqcf.a(int, sqlp)` 0x938f14 / `sqcf.a(int)` 0x93d550, bảng `sqfr.d`) trên M7, 6 kịch bản có cánh: giữ lên hay xuống ngay ở cột thang 50 thì bay thẳng 13 mỗi tick qua thang (trạng thái 1, không bám 2/8); từ đỉnh thang (y 192) giữ xuống thì bay xuyên thang; bay ngang qua thang không dừng; bay xuống tới mặt nền 576 thì về 0; giữ xuống + phải khi đã đứng thì đổi 0 ↔ 1 mỗi tick tại chỗ. Remake trùng từng tick cả 6 (`phys/cmp_fly.out`). Không sửa | `phys/s_fly.py`, `phys/nat_fly.json`, `phys/cmp_fly.out` |
+| 16 | ❌ Giả lập `sqir.a(I)Z` 0xf70714 (bộ của r4 `a3/keys.py`, cổng `sqfu` hướng 1, phím 96, nhân vật đã qua mép): theo thứ tự `sqir.b = null`, `sqir.a(Z)` với `false` → `sqlp.d(false)` = `sqfk.d(Z)` 0xc5fe24 ghi `F = false` (`sqfa.a_` 0xc31af4 đọc `F` đầu hàm, nên hình nhân vật đứng yên), gửi `sqnh.b(tên, 7)`, trả nút lệnh HUD (`sqag.a(sqd)`), `sqir.M()` (`aa = 1`), rồi mở hộp chờ `sqjk.a(Stage, sqjp)` với `sqjp.a(10)` (10 s) và `sqiz` làm việc khi hết giờ (`sqiz.run` 0xec9c10 gọi `sqir.z()`), cuối cùng `sqir.q = 1`. Hộp chờ là cùng lớp `com.g.e.sqjk` của tab Kỹ năng (ô quay 9212, chữ mặc định `sqjk.b`). Cảnh cũ vẫn vẽ (`sqiq.a(sql, II)` 0xead988 chỉ gọi `p.d(Z)` rồi `p.a(sql, II)` của cảnh hiện tại). Remake: `WorldScreen.EnterGate` lấy `MapData` đồng bộ từ nguồn rồi `Enter` ngay, không có hộp chờ. **Chưa sửa:** nguồn dữ liệu cổng của remake trả ngay (không có gói chờ), nên hộp chờ chỉ có nghĩa khi lớp mạng đổi sang chờ `s2c/11` | `emu/gate_wait.py`, `jni/out/sqir_aZ.short`, `sqfk_dZ.short`, `sqiq_a4.short`, `sqiz_run.short` |
+| 25 | ✅ (phần hiệu ứng trên đầu) Vòng vẽ bản đồ `sqjl.a(sql, II, sqno)` 0xfffab4 chỉ vẽ chỗ đặt `f`, đồ rơi `i`, hai danh sách vật `h`/`j` (`sqkm`), người khác `d`, nhân vật `c` và mũi tên nhiệm vụ `k` (`sqmk`, "QuestArrow"). Hàm vẽ nhân vật `sqlp.a_(sql, II)` 0x1237ff4 chỉ vẽ thú (`w`), bóng/khung `ah`, thân (`sqlp.b` 0x123a0dc) và bóng chat (`v` = `sqkq`). Không có lớp nào vẽ số hay hiệu ứng khi HP đổi; remake cũng không. Thanh trễ HP đã sửa trước đây | `jni/out/sqjl_draw.short`, `sqlp_draw.short` |

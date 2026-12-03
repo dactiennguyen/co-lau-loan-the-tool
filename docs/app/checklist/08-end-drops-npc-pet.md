@@ -38,8 +38,8 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch hoặc thiếu (ghi ngư�
 | 4 | Dữ liệu phần thưởng | không đọc (`BattleFlow.cs:431-434` chỉ hiện banner) | `s2c/19` end = 1: `sqpv.a50` đọc `won` vào `sqsz.e`, rồi `sqpv.a53` đọc 4 `i32` và hai mảng `n × {from, to}` (bảng mốc EXP) vào `sqsz` loại 8 (`v, x, w, y, z, A, B`); `sqnc.w69` chuyển sang `sqnc.a48(won, …, A, B)`, hàm này ghi tĩnh `sqdn.k, l, m, n` và ba tĩnh khác rồi `d(9)` | `sqpv.a50` 0x18c8718…0x18c9300, `sqpv.a53` 0x18cdac4, `sqnc.w69` 0x155f1a8 (0x156898c), `sqnc.a48` 0x1534078 | trace | ❓ (nghĩa từng `i32` và việc hiện ra: xem #5) |
 | 5 | Hộp kết quả sau trận | không có | `com.mh.sqdn` (hộp `sqfg` 242 × …, giữa màn): tiêu đề "Thưởng" (thắng) / "Điểm Phạt"; hình 9213 / 9214 (thiếu thì `sqy.p`/`sqy.q`); "Cấp: ", "Điểm Thu Thập", số `"+" + n` (`sqdn.d`), con số và thanh EXP đếm dần theo `N` (`sqdn.h`); nút "Đóng". Chỉ dựng ở `sqlf.D()` khi `sqlf.l && sqdn.n != null && sqdn.m != null`, rồi `sqir.a(sqfx)` hiện trên bản đồ. Không tìm thấy chỗ nào gán `sqlf.l` (clinit `sqlf` không gán; không có trong `sqnc`, `sqmx`, `sqlp`, `sqir`, `sqlf`, `com.f.sqa`, `sqdn`, `sqhr`) | `sqdn` jadx; `sqdn.b2` 0xa7bc20, `h5` 0xaa00fc, `d3` 0xa9ee34; `sqlf.D19` 0x1139a14 (0x1139c18, 0x113a520) | jadx + trace | ❌ thiếu (sửa sau bước 3): **không phải mã chết**. `sqlf.l` được ghi ở `sqmb.v` 0x1313b8c (`= sqmb.g != 9`, trận đánh quái `g` = 0) và `sqma.b` 0x12d0798 / 0x12d08b8; `D()` chạy qua `sqiq.m_` → `sqlf.a(IZ)` → `sqli.run` → `sqlf.D()`. Xem “Đối chiếu Codex” |
 | 6 | Số liệu trước trận cho hộp kết quả | không có | lúc vào trận `com.f.sqa.a46` ghi `sqdn.h = sqcc.P`, `sqdn.i = sqcc.M`, `sqdn.j = sqcc.N` của nhân vật | `com.f.sqa.a46` 0x24d8be8 (0x24d9520, 0x24da818, 0x24dac60) | trace | ❌ thiếu (sửa sau bước 3), cùng hộp #5 |
-| 7 | Câu "Thua trận, mất N kinh nghiệm" | server gửi (`game-server/crates/core/src/battle/rewards/mod.rs:70`); client hiện ra sao chưa rõ | chữ do server gửi trong `s2c/1256` ([10-quests](../events/10-quests.md)); lớp hiện `s2c/1256` trong 1.1.2 chưa đọc | — | gói | ❓ |
-| 8 | Màn chuyển khi về bản đồ | `Runtime/UI/Screens/World/WorldScreen.Attack.cs:62-75` dựng lại bản đồ ngay, hiện HUD | `sqnc.o()` → `sqmb.v()` xin bản đồ (`c2s/11`), chờ `s2c/11`; `sqiq.e(1)` ẩn `sqlf.v`, luồng nạp dựng `sqir`, `Thread.sleep(100)`; có màn nạp hay không chưa đọc | `sqnc.o47` 0x153367c, `sqmb.v` 0x1313794 | trace | ❓ |
+| 7 | Câu "Thua trận, mất N kinh nghiệm" | server gửi (`game-server/crates/core/src/battle/rewards/mod.rs:70`); client hiện ra sao chưa rõ | chữ do server gửi trong `s2c/1256` ([10-quests](../events/10-quests.md)); lớp hiện `s2c/1256` trong 1.1.2 chưa đọc | — | gói | ❓ ([REA tĩnh 03/12](#rea-tĩnh-0312): chưa tìm ra bộ hiện; đã đo: dải thông báo giữa màn) |
+| 8 | Màn chuyển khi về bản đồ | `Runtime/UI/Screens/World/WorldScreen.Attack.cs:62-75` dựng lại bản đồ ngay, hiện HUD | `sqnc.o()` → `sqmb.v()` xin bản đồ (`c2s/11`), chờ `s2c/11`; `sqiq.e(1)` ẩn `sqlf.v`, luồng nạp dựng `sqir`, `Thread.sleep(100)`; có màn nạp hay không chưa đọc | `sqnc.o47` 0x153367c, `sqmb.v` 0x1313794 | trace | ✅ ([REA tĩnh 03/12](#rea-tĩnh-0312)): không có màn nạp, hộp chờ hay hiệu ứng mờ |
 
 ## 2. Đồ rơi trên bản đồ và nhặt
 
@@ -55,8 +55,8 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 | 14 | Vẽ hòm và dấu chọn | thiếu | `sqhf.a_`: `t` đúng thì vẽ hòm (`sqhj.a_`); hòm đang chọn (`sqlp.J == this`) thì vẽ `iconfocus` (`sqh.q`, 18 × 13) neo 33 (đáy-giữa) ở `(A + C/2, B − sqjp.a(4))` (= B − 6 khi `sqfe.n`), vẽ cả lúc `t` tắt | `sqhf.a_4` 0xdb0f2c, `sqhj.a_2` 0xdbe434 | giả lập (`hfd.py`: (112, 96) với A 1000, C 25, B 600, gốc (−900, −500), không co giãn) | ❌ thiếu |
 | 15 | Nhặt: hộp hỏi | thiếu | chọn hòm rồi chạm → `sqir.c(sqhj)`: lưu `ae` = hòm, `af` = món, `ag` = true, mở hộp món với hai nút "Nhặt" / "Bỏ qua"; "Nhặt" gửi `c2s/1188 (uuid)` ([13-drops](../events/13-drops-items.md#nhặt-đồ)) | `sqir.c81` 0xfca2d8 (cs 146, 147) | trace | ❌ thiếu |
 | 16 | Nhặt: hình lúc mất hòm | thiếu | `s2c/1183` → `sqir.b`: tìm hòm theo uuid (`sqhj.d.equals`), `removeIndex` ngay: hòm biến mất tại chỗ, không bay về nhân vật, không có hiệu ứng; đóng hộp món nếu đang mở. Không gọi âm (`sqnj`) ở `c`, `b`, `L`; APK không có tệp âm nhặt đồ | `sqir.b72` 0xfa9edc (0xfaad00, 0xfab768) | trace + apk | ❌ thiếu |
-| 17 | Hướng ngang `f` và chạm đất | thiếu | `f = ±1` ngẫu nhiên, `c = 0` sau hàm dựng; mỗi tick dò ô 3 lần `sqt.a(II)`; cách đổi trạng thái khi chạm đất và có trôi ngang hay không chưa giải | `sqhg.a4` 0xdb4b8c, `sqhg.b5` 0xdba67c | giả lập (một phần) | ❓ |
-| 18 | Chữ báo khi nhặt | server gửi `s2c/1256` "Bạn vừa nhận được …" (`game-server/crates/core/src/ground/tests.rs:242`); client hiện thế nào chưa rõ | chữ của server ([13-drops P3](../events/13-drops-items.md#p3)); lớp hiện `s2c/1256` chưa đọc | — | gói | ❓ |
+| 17 | Hướng ngang `f` và chạm đất | thiếu | `f = ±1` ngẫu nhiên, `c = 0` sau hàm dựng; mỗi tick dò ô 3 lần `sqt.a(II)`; cách đổi trạng thái khi chạm đất và có trôi ngang hay không chưa giải | `sqhg.a4` 0xdb4b8c, `sqhg.b5` 0xdba67c | giả lập (một phần) | ❌ → đã sửa (verify-07-08-09 “Cần sửa” 3, vòng 2–3; verify4 #2 PASS; [REA tĩnh 03/12](#rea-tĩnh-0312)) |
+| 18 | Chữ báo khi nhặt | server gửi `s2c/1256` "Bạn vừa nhận được …" (`game-server/crates/core/src/ground/tests.rs:242`); client hiện thế nào chưa rõ | chữ của server ([13-drops P3](../events/13-drops-items.md#p3)); lớp hiện `s2c/1256` chưa đọc | — | gói | ❓ ([REA tĩnh 03/12](#rea-tĩnh-0312): như #7) |
 
 ## 3. NPC trên bản đồ
 
@@ -66,7 +66,7 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 | 20 | Dấu hỏi nhiệm vụ nháy | không vẽ dấu ([01 #96](01-map.md) ❌) | `sqkv.a_()`: `n += 1`; `n ≥ 20` thì `n = 0`, `o = !o`. `e()` = `o && sqin.r != null && jn.c == sqin.r.a()` (giả lập: `o` sai thì 0 dù khớp mã; `o` đúng và khớp thì 1). Dấu `quest` (25 × 25) hiện 20 tick, tắt 20 tick (chu kỳ 1,6 s). [map-entities](../map-entities.md#npc-sqkv) ghi `!sqkv.o`: giả lập cho thấy không có dấu phủ định | `sqkv.a_13` 0x10b0258 (`cmp w8, 0x14`), `sqkv.e7` 0x10ac52c | giả lập (`kvtick3.py`, `kve.py`) | ❌ thiếu: NPC giao nhiệm vụ không có dấu hỏi nhấp nháy |
 | 21 | Ảnh chọn nhảy theo dấu hỏi | `MapEntities.cs:198` `BubbleBottom(Top, false, 0)` cố định ở B − 15 | `h()` = `B − (e() ? cao quest + 10 : 15)`: khi NPC là đích nhiệm vụ, `i-npc-action-normal` đổi giữa B − 35 và B − 15 mỗi 20 tick | `sqkv.h10` 0x10adb90, `c5` 0x10ab9bc | trace + giả lập (`e()`) | ❌ ảnh chọn đứng yên, game nhảy lên xuống theo nhịp dấu hỏi |
 | 22 | Chạm ảnh chọn | `MapEntities.cs:186-192` nút chỉ phủ hộp hình NPC; ảnh chọn (trên đầu) không bấm được | `sqkv.c(x, y)`: chỉ khi `f()` (NPC đang chọn), trúng khi `g − 18 ≤ x ≤ g + 18` và `h − 36 ≤ y ≤ h` (ảnh 36 × 36 đáy-giữa ở `(g(), h())`) | `sqkv.c11` 0x10ae228 | giả lập (`kve.py`: g 100, h 200 → x 82–118, y 164–200; không chọn → không trúng) | ❌ chạm ảnh "i" trên đầu NPC không mở thoại |
-| 23 | Chạm vào thân NPC | `MapEntities.cs:192` chạm thân = nói chuyện | đường chạm thân NPC (chọn `sqlp.H` rồi mới bấm ảnh?) chưa đọc | — | — | ❓ |
+| 23 | Chạm vào thân NPC | `MapEntities.cs:192` chạm thân = nói chuyện | đường chạm thân NPC (chọn `sqlp.H` rồi mới bấm ảnh?) chưa đọc | — | — | ❌ → đã sửa ([REA tĩnh 03/12](#rea-tĩnh-0312)): chạm lần đầu chỉ chọn, đã chọn mới nói chuyện |
 | 24 | Cờ `h` và đếm ngược `i` | không có | `h` đúng: `i -= 1` mỗi tick, `i = 0` thì `h = false`. Ai bật `h` chưa tìm; `sqii.b()` trả `h` | `sqkv.a_13` 0x10b0710…0x10b10b0, `sqii.b9` 0xe7f14c | giả lập + `writers.sh` | ✅ (sửa sau bước 3): không chỗ nào bật `h` = true. Chỉ có hàm dựng `sqii` (jadx :50, :83, :107) và `sqkv.a_` 0x10b10b0 ghi `h` = false, nên bộ đếm không bao giờ chạy và không có gì hiện ra. Remake không có cũng khớp |
 | 25 | Bóng thoại NPC `sqdl` (`sqkv.m`) | không có | `sqkv.a_()` gọi `m.a_()`, `sqkv.b(sql, x, y)` vẽ `m`. `sqdl(chữ, x, y, rộng, cao, Z)`: xuống dòng ở `rộng − 20` (`sqey.a`), cao = `min(số dòng × cao sqey.b + 20, cao)`, đặt `(x − rộng/2, y − cao)`. Ai dựng `sqdl` cho NPC chưa tìm | `sqdl` jadx; `sqkv.b12` 0x10aeef8 | jadx + trace + `writers.sh` | ✅ (sửa sau bước 3): `sqkv.m` là `private`, jadx không gán, và trong 219 hàm của 7 lớp có tên `sqkv` chỉ có lệnh đọc (`sqkv.a_` 0x10af9a4 / 0x10afcc0, `sqkv.b` 0x10af138 / 0x10af380), nên `m` luôn null và bóng thoại NPC không bao giờ vẽ. `sqdl` chỉ được dựng ở `sqhe` (hướng dẫn sửa đồ, 0xd66194). Remake không có cũng khớp |
 
@@ -83,7 +83,7 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 | 32 | Thời gian, biến mất | thiếu | bản đồ 65 tick (2,6 s): `sqkq` gọi `kn.a(chữ, d, 65)`; trận 100 tick (4 s): `sqch.a(chữ, I)` → `a(chữ, I, 100, 20)`. Mỗi tick `a -= 1`; về 0 thì `b = null`: biến mất ngay, không mờ dần | `sqkq.a3` 0x1094c30, `sqch.a2` 0x94a81c, tick 0x1085020 / 0x94e4b0 | trace + giả lập (`ch.py`: a 1 → 0, chữ null) | ❌ thiếu |
 | 33 | Hàng đợi câu | thiếu | `sqkq.a(chữ)` thêm vào danh sách tối đa 5 câu (`size ≥ 5` thì bỏ câu đầu); câu kế hiện khi bóng đang trống | `sqkq.a1` 0x1092290 (`cmp w8, 5`), `sqkq.a3` 0x109329c | trace | ❌ thiếu |
 | 34 | Bóng của mình và người khác | thiếu | `sqlp.a(chữ)` dựng `sqkq(u ? 1 : 0)`; vẽ ghi `sqkn.h` theo `u` → của mình `bubble_chat_me`, người khác `bubble_chat` | `sqlp.a38` 0x126cf6c, `sqlp.a_12` 0x123b8d0 | giả lập (`lpa38.py`: u false → 0, true → 1) + trace | ❌ thiếu. Thêm sau bước 3: người khác cùng nhóm (so `sqcc.f.ag` với `p.ag`, số dương khớp; 0x123a410…0x123b354) dùng biến thể 2 `bubble_chat_clan` |
-| 35 | Điểm neo `sqlp` truyền cho bóng | thiếu | `v.a(sql, X, Y)` với `Y = w21 + sqci.C/2`, `X` từ `[sp, 0x40]`; chưa giải thành toạ độ trên đầu nhân vật | `sqlp.a_12` 0x123bf40 / 0x123bf58 | r2 | ❓ |
+| 35 | Điểm neo `sqlp` truyền cho bóng | thiếu | `v.a(sql, X, Y)` với `Y = w21 + sqci.C/2`, `X` từ `[sp, 0x40]`; chưa giải thành toạ độ trên đầu nhân vật | `sqlp.a_12` 0x123bf40 / 0x123bf58 | r2 | ❌ → đã sửa (A5, verify4 #1 PASS; [REA tĩnh 03/12](#rea-tĩnh-0312)) |
 
 ## 5. Thú cưng trong trận (phần E3 còn thiếu)
 
@@ -140,6 +140,8 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 | 40 | `FighterView.cs`: vẽ thú sau bóng, trước nhân vật | `sqeb.a_13` 0xb5276c, 0xb52908 |
 
 ### Còn mở (❓, địa chỉ để đọc tiếp)
+
+#8, #17, #23, #35 đã giải ở [REA tĩnh 03/12](#rea-tĩnh-0312); #7, #18 vẫn mở (ghi ở đó cách đã thử).
 
 - **#4, #5, #6 hộp kết quả `sqdn`**: tìm chỗ gán `sqlf.l` (`SetStaticBooleanField` trên lớp `sqlf`) ngoài các lớp đã trace; ứng viên: lớp cài đặt
   (`com.mh.sqlr`, `com.mh.sqfe`) và bộ đọc gói. Nghĩa 4 `i32` của `sqpv.a53` 0x18cdac4 (EXP, tiền, …) và 3 tĩnh `cfields 928/936/944` của
@@ -378,3 +380,19 @@ Kiểm lại bóng chat trận (không sửa, chờ phân xử), giả lập 01/
 
 Còn mở: xem "Còn mở (hộp kết quả)" trong battle-ui.md (`sqey.c.a()` của lấp lánh cấp, độ dày vạch, âm lên cấp, ô `won` trong `w69`, nhịp tick
 của bộ quản lý hộp). Chưa so ảnh máy (không dùng điện thoại).
+
+
+<a id="rea-tĩnh-0312"></a>
+
+## REA tĩnh 03/12
+
+Đọc tiếp các mục ❓ không cần game chạy. Bằng chứng ở `captures/evidence-static-rea/sr-map/` (`emu/`, `jni/out/`). Đường dẫn remake tính
+từ `games/Assets/Games/`.
+
+| # | Kết quả | Bằng chứng |
+|---|---|---|
+| 7, 18 | ❓ Bộ hiện `s2c/1256` chưa tìm ra. Đã thử: hằng 1256 chỉ có trong `com.mh.sqih.b()` 0xe64c98 (dựng một mảng mã gói bằng `SetIntArrayRegion`, không phải bộ phân loại) và `com.tlgdx.twelvelord.sqaa.b()` (bảng đổi mã); bảng nhảy `u16` ở 0x5c86c4 của `sqpv.c(sqm)` 0x1804f88 (`cmp w8, 0x507` 0x1805ac8) là nhãn của mã đã làm phẳng, không phải mã gói (mục 1257 trỏ 0x18072b4, chỉ là đoạn kiểm ngoại lệ). Cách hiện đã đo được ([14-npc G1](../events/14-npc.md#mã-quà-tặng): dải thông báo giữa màn); ghép lớp hiện cần Frida (measure-todo GD9) | `jni/out/pv_c_1256.s` |
+| 8 | ✅ `sqmb.v` 0x1313794 chỉ ghi `sqlf.l = (sqmb.g != 9)` (0x1313b8c), gửi xin bản đồ (`a(String, sqgg)` 0x1314524) và `x()`; không mở hộp chờ `sqjk`, không có lệnh màu/mờ. `sqiq.e` 0xeb0e38 đổi cảnh trong một lần gọi (07 #15). Không có màn nạp; remake dựng lại ngay | `jni/out/sqmb_v.short` |
+| 17 | ❌ → đã sửa: dốc, bật tường hai lần ở pha lên, không sàn đáy (verify-07-08-09 “Cần sửa” 3, vòng 2, vòng 3); [verify4](verify4-07-08-09.md) #2 PASS (227 ca native trùng) | như verify4 |
+| 23 | ❌ → đã sửa. Giả lập `sqir.g(II)` 0xfcd998 với một `sqkv` (bản ghi loại 2) chứa điểm chạm: NPC chưa chọn → `sqlp.a(Object)`: `H` = NPC, bỏ người chơi `G`, quái `I`, đồ rơi `J` đang chọn, `K` = 1, `L` = tên, rồi `sqlp.b(Object)`; **không mở hộp thoại**. NPC đã chọn → thử ảnh "i" `H.c(x, y)` trước, rồi chạm thân đi `sqir.G()` (đường phím hành động, có xét `|dx|`, `|dy|` tới nhân vật rồi `sqir.R()`). Remake trước đây chạm thân là nói chuyện ngay. Sửa: `MapEntityLayer.TapBody` (chưa chọn thì chỉ chọn, đã chọn thì `Talk`). Ngưỡng khoảng cách trong `sqir.G()` chưa đọc, remake vẫn nói chuyện không xét khoảng cách. Test `MapServerTests.First_tap_on_an_npc_body_only_selects_it_the_second_talks` | `emu/npc_tap.py`, `emu/npc_tap.out` |
+| 35 | ❌ → đã sửa: neo = giữa khung, đỉnh khung (`sqlp.a_(sql, II)` 0x1237ff4 → `v.a(sql, x + C/2, y)` 0x123bf58), y đỉnh khung = chân − 71 (A5); [verify4](verify4-07-08-09.md) #1 PASS | như verify4 |
