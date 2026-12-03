@@ -1,0 +1,107 @@
+import { Radio, Select, Space, Switch, Typography } from 'antd'
+import { Hint, IntInput } from '@/components/config/fields'
+import { ItemQtyList } from '@/components/config/ItemQtyList'
+import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { QUALITY_NAMES } from '@/lib/constants'
+import type { CraftDef, CraftOutput, EquipSlotName } from '@/types'
+
+const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
+
+export const SLOT_OPTIONS: { value: EquipSlotName; label: string }[] = [
+  { value: 'weapon', label: 'Vũ khí' },
+  { value: 'armor', label: 'Áo' },
+  { value: 'hat', label: 'Nón' },
+  { value: 'shoes', label: 'Giày' },
+  { value: 'ring', label: 'Nhẫn' },
+  { value: 'necklace', label: 'Dây chuyền' },
+  { value: 'pet', label: 'Thú cưng' },
+]
+export const slotLabel = (s: EquipSlotName | null) => SLOT_OPTIONS.find((o) => o.value === s)?.label ?? '—'
+
+/** Số nguyên liệu tối đa (`craft::INPUTS_MAX`) và số lượng mỗi món (`QTY_MAX`). */
+export const INPUTS_MAX = 8
+export const QTY_MAX = 999
+
+function OutputEditor({ value, onChange }: { value: CraftOutput; onChange: (v: CraftOutput) => void }) {
+  const names = useItemNames(value.item ? [value.item] : [])
+  const random = value.slot != null
+  return (
+    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+      <Radio.Group
+        value={random ? 'slot' : 'item'}
+        onChange={(e) =>
+          onChange(
+            e.target.value === 'slot'
+              ? { item: 0, slot: 'weapon', level: value.level || 21, qty: 1 }
+              : { item: value.item || 1, slot: null, level: 0, qty: value.qty || 1 },
+          )
+        }
+        options={[
+          { value: 'item', label: 'Món cố định' },
+          { value: 'slot', label: 'Trang bị ngẫu nhiên' },
+        ]}
+      />
+      {random ? (
+        <Space wrap>
+          <Select<EquipSlotName>
+            aria-label="Ô trang bị"
+            value={value.slot ?? 'weapon'}
+            onChange={(slot) => onChange({ ...value, slot })}
+            options={SLOT_OPTIONS}
+            style={{ width: 140 }}
+          />
+          <IntInput aria-label="Cấp mặc" prefix="cấp" min={0} max={65535} width={110} value={value.level} onChange={(level) => onChange({ ...value, level })} />
+        </Space>
+      ) : (
+        <ItemSelect names={names} value={value.item || null} onChange={(item) => onChange({ ...value, item })} style={{ width: 280 }} />
+      )}
+      <IntInput aria-label="Số lượng ra" prefix="×" min={1} max={QTY_MAX} width={110} value={value.qty} onChange={(qty) => onChange({ ...value, qty })} />
+      {random && <Hint>Một trang bị ngẫu nhiên của ô đó có đúng cấp mặc này (không tính món cố định), hệ ngẫu nhiên.</Hint>}
+    </Space>
+  )
+}
+
+/** Phần mở rộng của một công thức: nguyên liệu, món ra, món mất khi thất bại. */
+export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
+  return (
+    // width 0 + minWidth 100%: phần mở rộng không kéo rộng bảng, chỉ lấp đúng bề ngang đang có rồi xuống dòng.
+    <div style={{ width: 0, minWidth: '100%', boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap', gap: '16px 32px', padding: '4px 8px' }}>
+      <div>
+        <Typography.Text strong>Nguyên liệu mỗi lần</Typography.Text>
+        <div style={{ marginTop: 6 }}>
+          <ItemQtyList value={craft.inputs} max={INPUTS_MAX} qtyMax={QTY_MAX} selectWidth={260} onChange={(v) => onChange((c) => void (c.inputs = v))} />
+        </div>
+        {!craft.inputs.length && <Hint danger>Cần ít nhất một nguyên liệu</Hint>}
+      </div>
+      <div style={{ maxWidth: 340 }}>
+        <Typography.Text strong>Món ra</Typography.Text>
+        <div style={{ marginTop: 6 }}>
+          <OutputEditor value={craft.output} onChange={(v) => onChange((c) => void (c.output = v))} />
+        </div>
+        <Space wrap size={[16, 8]} style={{ marginTop: 10 }}>
+          {craft.output.slot != null && (
+            <Space size={6}>
+              <Typography.Text type="secondary">Phẩm chất</Typography.Text>
+              <Select size="small" aria-label="Phẩm chất trang bị ngẫu nhiên" value={craft.quality} options={QUALITY_OPTIONS} onChange={(v) => onChange((c) => void (c.quality = v))} style={{ width: 100 }} />
+            </Space>
+          )}
+          <Space size={6}>
+            <Switch size="small" aria-label="Món ra khoá giao dịch" checked={craft.locked} onChange={(v) => onChange((c) => void (c.locked = v))} />
+            <Typography.Text type="secondary">Khoá giao dịch</Typography.Text>
+          </Space>
+          <Space size={6}>
+            <Switch size="small" aria-label="Làm nhiều lần" checked={craft.repeat} onChange={(v) => onChange((c) => void (c.repeat = v))} />
+            <Typography.Text type="secondary">Làm nhiều lần (Đổi 1, 5, hết)</Typography.Text>
+          </Space>
+        </Space>
+      </div>
+      <div>
+        <Typography.Text strong>Thất bại thì mất</Typography.Text>
+        <div style={{ marginTop: 6 }}>
+          <ItemQtyList value={craft.fail_lose} max={INPUTS_MAX} qtyMax={QTY_MAX} selectWidth={260} onChange={(v) => onChange((c) => void (c.fail_lose = v))} />
+        </div>
+        <Hint>Trống: thất bại mất cả nguyên liệu. Tỉ lệ 100% thì không bao giờ thất bại.</Hint>
+      </div>
+    </div>
+  )
+}

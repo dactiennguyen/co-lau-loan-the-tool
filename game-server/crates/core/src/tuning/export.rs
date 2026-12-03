@@ -24,6 +24,11 @@ pub fn section(key: &str) -> &'static str {
         super::QUESTS => "[[quest]]",
         super::GIFT_CODES => "[[gift_code]]",
         super::LUCKY_FLIP => "[lucky_flip]",
+        super::SMITH => "[smith]",
+        super::CRAFTS => "[[craft]]",
+        super::WELFARE => "[welfare]",
+        super::DAILY => "[daily]",
+        super::WORLD_BOSSES => "[[world_boss]]",
         _ => "",
     }
 }
@@ -62,6 +67,11 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Quests(q) => table("quest", q),
         Patch::GiftCodes(g) => table("gift_code", g),
         Patch::LuckyFlip(l) => table("lucky_flip", l),
+        Patch::Smith(x) => table("smith", x),
+        Patch::Crafts(x) => table("craft", x),
+        Patch::Welfare(x) => table("welfare", x),
+        Patch::Daily(x) => table("daily", x),
+        Patch::WorldBosses(x) => table("world_boss", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

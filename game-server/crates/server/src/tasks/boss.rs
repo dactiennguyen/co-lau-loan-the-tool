@@ -56,6 +56,8 @@ pub(crate) async fn run(shared: Shared) {
     loop {
         every.tick().await;
         let now = inventory::now_ms();
+        // Bản sửa của quản trị viên (khoá `world_bosses`) chưa vào được phiên đang mở thì vào khi phiên đó hết.
+        shared.bosses.reconfigure(&shared.cat(), now, false);
         for &spawn in &spawns {
             let (events, due) = {
                 let Some(mut pool) = shared.bosses.get(spawn) else {

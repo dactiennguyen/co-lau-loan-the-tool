@@ -5,7 +5,7 @@ use serde::Deserialize;
 use super::*;
 use crate::items::{BAG_CAPACITY, BAG_LEVELS};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EquipSlot {
     #[default]

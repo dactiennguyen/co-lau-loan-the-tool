@@ -159,6 +159,9 @@ pub enum JoinError {
     TooLow { min_level: u16 },
 }
 
+/// Câu từ chối đổi cấu hình boss thế giới khi đang mở phiên.
+pub const BOSS_OPEN: &str = "Boss đang mở phiên, chờ phiên kết thúc rồi sửa";
+
 pub struct Pool {
     pub def: WorldBossDef,
     respawn_ms: u64,
@@ -266,6 +269,51 @@ impl Pool {
 
     pub fn last_ended(&self) -> u32 {
         self.ended
+    }
+
+    /// Đổi cấu hình (lệnh quản trị, docs/rules/admin.md#cấu-hình). Đang mở phiên thì từ chối, trừ `force` (lúc khởi
+    /// động, chưa ai vào game): khi đó chưa ai đánh thì tính lại từ đầu như `Pool::new`. Không mở phiên: máu của phiên
+    /// đã xong giữ nguyên (`open` lấy máu mới); đổi giờ mở hay số phút thì lần mở tới tính lại theo giờ mới (đang chờ
+    /// mà giờ mới đang trong khung thì mở luôn; bỏ lịch hằng ngày thì mở ngay, hay sau `respawn_secs` nếu vừa xong
+    /// phiên). `true` khi có đổi.
+    pub fn set_def(&mut self, def: &WorldBossDef, now: u64, force: bool) -> Result<bool, String> {
+        if *def == self.def {
+            return Ok(false);
+        }
+        if self.phase == Phase::Open {
+            if !force {
+                return Err(format!("{}: {BOSS_OPEN}", self.def.spawn));
+            }
+            self.def = def.clone();
+            if self.parts.is_empty() {
+                self.phase = Phase::Waiting;
+                self.ends = None;
+                self.hp = self.def.hp;
+                self.next_open = match self.minute() {
+                    Some(_) if self.window(now).is_none() => self.next_start_after(now),
+                    _ => now,
+                };
+                self.advance(now);
+                self.events.clear();
+            }
+            return Ok(true);
+        }
+        let moved = def.daily != self.def.daily
+            || (def.daily.is_some() && def.open_mins != self.def.open_mins);
+        self.def = def.clone();
+        let waiting = self.phase == Phase::Waiting;
+        if waiting {
+            self.hp = self.def.hp;
+        }
+        if moved {
+            self.next_open = match self.minute() {
+                Some(_) if waiting && self.window(now).is_some() => now,
+                Some(_) => self.next_start_after(now),
+                None if waiting => now,
+                None => now + self.respawn_ms,
+            };
+        }
+        Ok(true)
     }
 
     pub fn set_on_end(&mut self, f: OnEnd) {
@@ -685,6 +733,39 @@ impl Bosses {
         self.pools
             .get(&spawn)
             .map(|m| m.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Các boss đang mở phiên mà `cat` đổi cấu hình (không đổi được lúc này).
+    pub fn busy(&self, cat: &Catalog) -> Vec<u32> {
+        let mut out: Vec<u32> = cat
+            .world_bosses
+            .iter()
+            .filter(|d| {
+                self.get(d.spawn)
+                    .is_some_and(|p| p.phase == Phase::Open && p.def != **d)
+            })
+            .map(|d| d.spawn)
+            .collect();
+        out.sort_unstable();
+        out
+    }
+
+    /// Đưa cấu hình mỗi phiên về như `cat` (`Pool::set_def`). Trả spawn đã đổi; lỗi là các boss đang mở (không đổi gì
+    /// ở boss đó).
+    pub fn reconfigure(&self, cat: &Catalog, now: u64, force: bool) -> (Vec<u32>, Vec<String>) {
+        let (mut changed, mut errors) = (Vec::new(), Vec::new());
+        for d in &cat.world_bosses {
+            let Some(mut p) = self.get(d.spawn) else {
+                continue;
+            };
+            match p.set_def(d, now, force) {
+                Ok(true) => changed.push(d.spawn),
+                Ok(false) => {}
+                Err(e) => errors.push(e),
+            }
+        }
+        changed.sort_unstable();
+        (changed, errors)
     }
 
     pub fn is_boss(&self, spawn: u32) -> bool {

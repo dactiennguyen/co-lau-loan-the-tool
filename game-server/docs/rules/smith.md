@@ -94,7 +94,19 @@ Pháp sư → 3 Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đ�
 
 ## Dữ liệu
 
-`[smith] npc` (0: không có Pháp sư). Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
+`[smith] npc` (0: không có Pháp sư). Mọi số khác của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`SmithRules::default`, `core/src/smith/config.rs`) đúng các bảng trên, nên world.toml chỉ cần `npc`; quản trị viên sửa cả bảng lúc chạy (khoá cấu hình `smith`, màn **Pháp sư**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)), Xuất TOML ra đủ các trường để chép vào world.toml:
+
+| Trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `steps` | 16 dòng `{need, typed, cap, fee_ring, fee_armor, fee_weapon, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, Lượng của Cẩn thận |
+| `typed_weapon`, `typed_armor` | `[11, 4]`, `[16, 25]` | R của vũ khí, áo/nón/giày ở dòng `typed` = R × tử / mẫu |
+| `careful` | `[3, 2]` | Cẩn thận nhân tỉ lệ (tối đa 100%) |
+| `upgrade_stones` | 18 | số viên đá tối đa mỗi lần nâng (1–18: ô đá của client) |
+| `fuse_min`, `fuse_max`, `fuse_min_rate` | 2, 24, 40 | số viên mỗi lần luyện; tỉ lệ phải trên bấy nhiêu %. Câu từ chối ("Cần chọn đá số lượng 2 đến 24", "Tỉ lệ trên 40% mới…") theo số đang chạy |
+| `plus_cap` | `≤20 → +4, ≤50 → +8, ≤100 → +12, còn lại +16` | cấp + tối đa theo cấp mặc của món (cả Chuyển hoá) |
+| `split` | `ring`, `armor`, `weapon` 7 số | giá trị Tách đá +1 … +7; quá bảng mỗi cấp cộng ⌈R/2⌉ |
+
+Kiểm lúc khởi động và khi sửa: đúng 16 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16, bảng tách đá không giảm. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 
 ## Số đo open beta (log app 02–27/11)
 

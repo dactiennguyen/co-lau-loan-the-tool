@@ -14,6 +14,11 @@ import { EventsPage } from '@/pages/events/EventsPage'
 import { SimPage } from '@/pages/sim/SimPage'
 import { DropsPage } from '@/pages/drops/DropsPage'
 import { ShopsPage } from '@/pages/shops/ShopsPage'
+import { SmithPage } from '@/pages/smith/SmithPage'
+import { CraftsPage } from '@/pages/crafts/CraftsPage'
+import { LuckyFlipPage } from '@/pages/lucky/LuckyFlipPage'
+import { WelfarePage } from '@/pages/welfare/WelfarePage'
+import { DailyPage } from '@/pages/daily/DailyPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { DropStatsPage } from '@/pages/stats/DropStatsPage'
 import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
@@ -56,6 +61,11 @@ export const router = createBrowserRouter([
       { path: 'sim', element: <SimPage /> },
       { path: 'drops', element: <DropsPage /> },
       { path: 'shops', element: <ShopsPage /> },
+      { path: 'smith', element: <SmithPage /> },
+      { path: 'crafts', element: <CraftsPage /> },
+      { path: 'lucky-flip', element: <LuckyFlipPage /> },
+      { path: 'welfare', element: <WelfarePage /> },
+      { path: 'daily', element: <DailyPage /> },
       { path: 'mobs', element: <MobsPage /> },
       { path: 'quests', element: <QuestsPage /> },
       { path: 'maps', element: <MapsPage /> },

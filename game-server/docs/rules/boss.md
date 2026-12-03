@@ -8,7 +8,7 @@ Nhãn: [Đo] đo trên game gốc, [Cẩm nang] theo Cẩm nang trong game, [Suy
 
 ## Cấu hình
 
-Bảng `[[world_boss]]` trỏ vào một `[[spawn]]`:
+Bảng `[[world_boss]]` trỏ vào một `[[spawn]]`. Sửa lúc chạy: khoá cấu hình `world_bosses` của trang quản trị ([admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)): chỉ sửa số của boss đã có (không thêm, bớt, đổi spawn); boss đang mở phiên thì bị từ chối tới khi phiên hết.
 
 ```toml
 [[world_boss]]

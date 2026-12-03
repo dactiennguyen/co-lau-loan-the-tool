@@ -2820,3 +2820,134 @@ async fn world_lists_are_editable_through_config() {
         r.text
     );
 }
+
+/// Đợt 2 (docs/remake/admin-config-plan.md#đợt-2): Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ ngày, boss thế giới sửa qua
+/// `/config` như các mục khác; boss thế giới đang mở phiên thì chờ.
+#[tokio::test]
+async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session() {
+    let shared = shared_with(Arc::new(MemoryStore::default()));
+    let app = app_with(shared.clone(), None);
+    let r = get(&app, "/api/v1/admin/config").await;
+    let keys: Vec<String> = r
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| k["key"].as_str().unwrap().to_string())
+        .collect();
+    for k in [
+        "smith",
+        "crafts",
+        "welfare",
+        "daily",
+        "world_bosses",
+        "lucky_flip",
+    ] {
+        assert!(keys.iter().any(|x| x == k), "{keys:?}");
+    }
+
+    // Pháp sư: bảng mặc định đủ 16 dòng; đổi một phí thì catalog đang chạy thấy ngay.
+    let r = get(&app, "/api/v1/admin/config/smith").await;
+    let mut smith = r.json()["value"].clone();
+    assert_eq!(smith["steps"].as_array().unwrap().len(), 16, "{smith}");
+    smith["steps"][0]["fee_ring"] = json!(77);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/smith",
+        Some(json!({ "value": smith })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    assert_eq!(shared.cat().smith.steps[0].fee_ring, 77);
+    smith["steps"][3]["cap"] = json!(0);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/smith?dryRun=true",
+        Some(json!({ "value": smith })),
+    )
+    .await;
+    assert!(
+        r.json()["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("trần cap cần 1–100%"),
+        "{}",
+        r.text
+    );
+
+    // Boss thế giới mẫu mở ngay lúc chạy: sửa bị từ chối.
+    let spawn = shared.cat().world_bosses[0].spawn;
+    let r = get(&app, "/api/v1/admin/config/world_bosses").await;
+    let mut bosses = r.json()["value"].clone();
+    bosses[0]["hp"] = json!(999);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/world_bosses",
+        Some(json!({ "value": bosses })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.text.contains("Boss đang mở phiên"), "{}", r.text);
+    // Hạ boss (phiên hết, chờ ra lại): sửa được; boss đã chết giữ máu 0, phiên sau lấy máu mới.
+    {
+        let now = game_core::inventory::now_ms();
+        let mut pool = shared.bosses.get(spawn).unwrap();
+        let s = pool.join(1, "An", 10, now).unwrap();
+        pool.hit(s.session, 1, u64::MAX, now);
+        assert!(matches!(pool.phase, game_core::boss::Phase::Over(_)));
+    }
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/world_bosses",
+        Some(json!({ "value": bosses })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    {
+        let pool = shared.bosses.get(spawn).unwrap();
+        assert_eq!((pool.def.hp, pool.hp), (999, 0));
+    }
+    bosses[0]["spawn"] = json!(spawn + 1000);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/world_bosses?dryRun=true",
+        Some(json!({ "value": bosses })),
+    )
+    .await;
+    assert!(
+        r.text.contains("không thêm, bớt hay đổi spawn"),
+        "{}",
+        r.text
+    );
+
+    // Chế tạo (bản đồ mẫu chưa có công thức: thêm một), nhiệm vụ ngày, Phúc lợi: có hiệu lực ngay.
+    for (key, field) in [("crafts", "xu"), ("daily", "per_day"), ("welfare", "day")] {
+        let r = get(&app, &format!("/api/v1/admin/config/{key}")).await;
+        let mut v = r.json()["value"].clone();
+        match key {
+            "crafts" => {
+                v = json!([{ "id": 1, "group": 0, "name": "Thử", "inputs": [[1, 2]], "xu": 4321,
+                    "output": { "item": 1 } }])
+            }
+            "daily" => v[field] = json!(5),
+            _ => v[field] = json!([{ "xu_khoa": 4321 }]),
+        }
+        let r = call(
+            &app,
+            Method::PUT,
+            &format!("/api/v1/admin/config/{key}"),
+            Some(json!({ "value": v })),
+        )
+        .await;
+        assert_eq!(r.json()["applied"], true, "{key}: {}", r.text);
+    }
+    let cat = shared.cat();
+    assert_eq!(cat.crafts[0].xu, 4321);
+    assert_eq!(cat.daily.per_day, 5);
+    assert_eq!(cat.welfare.day[0].xu_khoa, 4321);
+}

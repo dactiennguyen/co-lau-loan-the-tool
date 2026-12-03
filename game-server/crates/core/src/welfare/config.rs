@@ -2,12 +2,12 @@
 
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, ID_MAX, REWARD_ITEMS_MAX, XU_MAX};
 
 /// Mọi món vào túi đã khoá giao dịch.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gift {
     pub xu_khoa: u64,
@@ -36,7 +36,7 @@ impl Gift {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Milestone {
     /// Mã của game gốc; 0 dành cho "mọi mốc" trong gói WelfareClaim.
@@ -46,7 +46,7 @@ pub struct Milestone {
     pub gift: Gift,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct WelfareRules {
     /// Quà ngày của Điểm danh tháng theo chỉ số; mỗi lần điểm danh bốc đều một món. Rỗng: không điểm danh được.

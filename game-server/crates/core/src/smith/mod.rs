@@ -13,95 +13,31 @@ use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
 
 pub const PLUS_MAX: u8 = 16;
-pub const UPGRADE_STONES_MAX: u32 = 18;
-pub const FUSE_MIN: u32 = 2;
-pub const FUSE_MAX: u32 = 24;
-/// Tỉ lệ phải **trên** bấy nhiêu %.
-pub const FUSE_MIN_RATE: u32 = 40;
-/// Nâng cấp [Cẩn thận] nhân tỉ lệ ×3/2 (tối đa 100%).
-pub const CAREFUL_NUM: u32 = 3;
-pub const CAREFUL_DEN: u32 = 2;
 
 pub const NEED_ITEM_AND_STONES: &str = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)";
 pub const NOT_SUITABLE: &str = "Vật phẩm không phù hợp";
-pub const NEED_FUSE_COUNT: &str = "Cần chọn đá số lượng 2 đến 24";
-pub const FUSE_RATE_TOO_LOW: &str = "Tỉ lệ trên 40% mới có thể thực hiện";
 pub const NEED_UPGRADED: &str = "Cần chọn trang bị đã nâng cấp";
 pub const BAG_NO_ROOM: &str = "Rương đồ không đủ ô trống";
 pub const NEED_TRANSMUTE: &str =
     "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá";
 pub const TRANSMUTE_SAME_KIND: &str = "Trang bị đích phải cùng loại với trang bị nguồn";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Step {
-    /// R: giá trị đá (tính bằng Đá cấp 1) cho 100% trước khi chặn trần, của nhẫn, dây chuyền (`need_for` theo loại món).
-    pub need: u64,
-    /// Từ +6→+7: R của nón, áo, giày = R × 16/25, vũ khí = R × 11/4 ([Đo MN1] ở +6→+7; cấp trên [Đoán] cùng tỉ lệ).
-    /// Dưới +6 mọi loại cùng R (chưa đo theo loại).
-    pub typed: bool,
-    /// %.
-    pub cap: u32,
-    /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
-    pub fee_ring: u64,
-    /// Áo, nón, giày.
-    pub fee_armor: u64,
-    /// Vũ khí.
-    pub fee_weapon: u64,
-    /// Lượng tốn thêm của [Cẩn thận].
-    pub luong: u64,
+/// "Cần chọn đá số lượng 2 đến 24" theo `fuse_min`, `fuse_max`.
+pub fn need_fuse_count(s: &SmithRules) -> String {
+    format!("Cần chọn đá số lượng {} đến {}", s.fuse_min, s.fuse_max)
 }
 
-const fn step(
-    need: u64,
-    cap: u32,
-    fee_ring: u64,
-    fee_armor: u64,
-    fee_weapon: u64,
-    luong: u64,
-) -> Step {
-    Step {
-        need,
-        typed: false,
-        cap,
-        fee_ring,
-        fee_armor,
-        fee_weapon,
-        luong,
-    }
+/// "Tỉ lệ trên 40% mới có thể thực hiện" theo `fuse_min_rate`.
+pub fn fuse_rate_too_low(s: &SmithRules) -> String {
+    format!("Tỉ lệ trên {}% mới có thể thực hiện", s.fuse_min_rate)
 }
 
-const fn typed(s: Step) -> Step {
-    Step { typed: true, ..s }
-}
-
-/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11), +6→+7
-/// đo 30/11 (MN1); từ +7→+8 lấy phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 / 9.440, …) [Đoán].
-pub const STEPS: [Step; PLUS_MAX as usize] = [
-    step(6, 80, 10, 8, 30, 5),
-    step(9, 75, 23, 18, 70, 5),
-    step(50, 70, 83, 50, 205, 5),
-    step(128, 65, 395, 210, 975, 5),
-    step(256, 60, 500, 290, 1_350, 5),
-    step(512, 55, 800, 405, 2_100, 10),
-    typed(step(1_024, 50, 1_625, 1_300, 4_300, 15)),
-    typed(step(5_120, 45, 3_856, 3_085, 10_204, 20)),
-    typed(step(10_240, 40, 8_608, 6_885, 22_776, 25)),
-    typed(step(20_480, 35, 17_215, 13_770, 45_553, 30)),
-    typed(step(40_960, 30, 30_988, 24_785, 81_996, 35)),
-    typed(step(81_920, 25, 51_646, 41_308, 136_660, 40)),
-    typed(step(163_840, 20, 82_633, 66_092, 218_656, 45)),
-    typed(step(327_680, 15, 123_950, 99_138, 327_984, 50)),
-    typed(step(655_360, 10, 172_152, 137_692, 455_533, 55)),
-    typed(step(1_310_720, 10, 258_228, 206_539, 683_300, 60)),
-];
-
-pub fn plus_cap(level: u16) -> u8 {
-    match level {
-        0..=20 => 4,
-        21..=50 => 8,
-        51..=100 => 12,
-        _ => PLUS_MAX,
-    }
+pub fn plus_cap(s: &SmithRules, level: u16) -> u8 {
+    s.plus_cap
+        .iter()
+        .find(|c| level <= c.max_level)
+        .or(s.plus_cap.last())
+        .map_or(PLUS_MAX, |c| c.plus)
 }
 
 pub fn tier_name(level: u16) -> &'static str {
@@ -123,35 +59,37 @@ pub fn fail_level(plus: u8) -> u8 {
 }
 
 /// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16).
-pub fn need_for(slot: EquipSlot, plus: u8) -> u64 {
-    STEPS
+pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
+    let scale = |need: u64, (num, den): (u32, u32)| (need * num as u64 / den.max(1) as u64).max(1);
+    s.steps
         .get(plus as usize)
-        .map_or(0, |s| match (s.typed, slot) {
-            (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => s.need,
-            (true, EquipSlot::Weapon) => s.need * 11 / 4,
-            (true, _) => s.need * 16 / 25,
+        .map_or(0, |st| match (st.typed, slot) {
+            (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => st.need,
+            (true, EquipSlot::Weapon) => scale(st.need, s.typed_weapon),
+            (true, _) => scale(st.need, s.typed_armor),
         })
 }
 
 /// %.
-pub fn upgrade_rate(slot: EquipSlot, plus: u8, value: u64, careful: bool) -> u32 {
-    let Some(s) = STEPS.get(plus as usize) else {
+pub fn upgrade_rate(s: &SmithRules, slot: EquipSlot, plus: u8, value: u64, careful: bool) -> u32 {
+    let Some(st) = s.steps.get(plus as usize) else {
         return 0;
     };
-    let need = need_for(slot, plus);
-    let raw = (value as u128 * 100 / need as u128).min(s.cap as u128) as u32;
+    let need = need_for(s, slot, plus).max(1);
+    let raw = (value as u128 * 100 / need as u128).min(st.cap as u128) as u32;
     if careful {
-        (raw * CAREFUL_NUM / CAREFUL_DEN).min(100)
+        let (num, den) = s.careful;
+        (raw as u64 * num as u64 / den.max(1) as u64).min(100) as u32
     } else {
         raw
     }
 }
 
-pub fn upgrade_fee(slot: EquipSlot, plus: u8) -> u64 {
-    STEPS.get(plus as usize).map_or(0, |s| match slot {
-        EquipSlot::Ring | EquipSlot::Necklace => s.fee_ring,
-        EquipSlot::Weapon => s.fee_weapon,
-        _ => s.fee_armor,
+pub fn upgrade_fee(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
+    s.steps.get(plus as usize).map_or(0, |st| match slot {
+        EquipSlot::Ring | EquipSlot::Necklace => st.fee_ring,
+        EquipSlot::Weapon => st.fee_weapon,
+        _ => st.fee_armor,
     })
 }
 
@@ -173,32 +111,24 @@ pub fn fuse_fee(t: u8) -> u64 {
     (stone_value(t) * 2).div_ceil(5)
 }
 
-/// Giá trị Tách đá (tính bằng Đá cấp 1) của món +1 … +7, đọc ở câu "Nhận được: …" của cửa sổ Tách đá trên game gốc
-/// (SP1 01/12, món bậc 51; docs/rules/smith.md#tách-đá). Không ngẫu nhiên, không tính lần thất bại: hai nhẫn, một dây
-/// chuyền nâng với số lần thất bại khác nhau ra cùng số.
-const SPLIT_RING: [u64; 7] = [3, 10, 35, 163, 323, 579, 1_091];
-const SPLIT_ARMOR: [u64; 7] = [2, 6, 23, 89, 177, 305, 633];
-const SPLIT_WEAPON: [u64; 7] = [9, 30, 96, 409, 841, 1_521, 2_929];
-/// Số cấp đo được trong các bảng trên.
-const SPLIT_MEASURED: u8 = 7;
-
-/// Giá trị Tách đá của món loại `slot` ở +`plus`. Tới +7 theo bảng đo; từ +8 mỗi cấp cộng ⌈R/2⌉ của lần nâng đó
-/// [Suy luận: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408)].
-pub fn split_value(slot: EquipSlot, plus: u8) -> u64 {
+/// Giá trị Tách đá của món loại `slot` ở +`plus`: theo bảng `split` (đo tới +7); quá bảng mỗi cấp cộng ⌈R/2⌉ của lần
+/// nâng đó (docs/rules/smith.md#tách-đá).
+pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     let table = match slot {
-        EquipSlot::Ring | EquipSlot::Necklace => &SPLIT_RING,
-        EquipSlot::Weapon => &SPLIT_WEAPON,
-        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes => &SPLIT_ARMOR,
+        EquipSlot::Ring | EquipSlot::Necklace => &s.split.ring,
+        EquipSlot::Weapon => &s.split.weapon,
+        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes => &s.split.armor,
         EquipSlot::Pet => return 0,
     };
     let plus = plus.min(PLUS_MAX);
-    let measured = match plus.min(SPLIT_MEASURED) {
+    let measured_to = (table.len() as u8).min(PLUS_MAX);
+    let measured = match plus.min(measured_to) {
         0 => 0,
         p => table[p as usize - 1],
     };
     measured
-        + (SPLIT_MEASURED..plus)
-            .map(|k| need_for(slot, k).div_ceil(2))
+        + (measured_to..plus)
+            .map(|k| need_for(s, slot, k).div_ceil(2))
             .sum::<u64>()
 }
 
@@ -427,7 +357,7 @@ pub struct UpgradePlan {
 pub fn plan_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Result<UpgradePlan, String> {
     at_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, r.item)?;
-    let cap = plus_cap(equip_level(def));
+    let cap = plus_cap(&cat.smith, equip_level(def));
     if item.plus >= cap {
         return Err(format!("{} đã đạt cấp cường hoá tối đa (+{cap})", def.name));
     }
@@ -450,15 +380,16 @@ pub fn plan_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Result<Upg
         return Err(NEED_ITEM_AND_STONES.into());
     }
     let stones = stones(cat, p, &r.stones)?;
-    if stones.count > UPGRADE_STONES_MAX {
-        return Err(format!("Tối đa {UPGRADE_STONES_MAX} viên đá"));
+    let sm = &cat.smith;
+    if stones.count > sm.upgrade_stones {
+        return Err(format!("Tối đa {} viên đá", sm.upgrade_stones));
     }
-    let step = STEPS[item.plus as usize];
+    let luong = sm.steps.get(item.plus as usize).map_or(0, |st| st.luong);
     Ok(UpgradePlan {
         item,
-        rate: upgrade_rate(equip_slot(def), item.plus, stones.value, r.careful),
-        fee: upgrade_fee(equip_slot(def), item.plus),
-        luong: if r.careful { step.luong } else { 0 },
+        rate: upgrade_rate(sm, equip_slot(def), item.plus, stones.value, r.careful),
+        fee: upgrade_fee(sm, equip_slot(def), item.plus),
+        luong: if r.careful { luong } else { 0 },
         fail_to: if charm.is_some() {
             item.plus
         } else {
@@ -570,8 +501,8 @@ pub struct FusePlan {
 pub fn plan_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Result<FusePlan, String> {
     at_smith(cat, p)?;
     let stones = stones(cat, p, &r.stones)?;
-    if !(FUSE_MIN..=FUSE_MAX).contains(&stones.count) {
-        return Err(NEED_FUSE_COUNT.into());
+    if !(cat.smith.fuse_min..=cat.smith.fuse_max).contains(&stones.count) {
+        return Err(need_fuse_count(&cat.smith));
     }
     let target = fuse_target(stones.value).ok_or("Không luyện được đá cao hơn Đá cấp 12")?;
     let unlocked = r.xu_mode && stones.all_unlocked;
@@ -621,10 +552,10 @@ pub fn quote_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Quote {
         luong: 0,
         preview,
     };
-    let enough = if plan.rate > FUSE_MIN_RATE {
+    let enough = if plan.rate > cat.smith.fuse_min_rate {
         Ok(())
     } else {
-        Err(FUSE_RATE_TOO_LOW.to_string())
+        Err(fuse_rate_too_low(&cat.smith))
     };
     finish(q, p, enough)
 }
@@ -637,8 +568,8 @@ pub fn fuse(
     out: &mut Outcome,
 ) -> Result<Done, String> {
     let plan = plan_fuse(cat, p, r)?;
-    if plan.rate <= FUSE_MIN_RATE {
-        return Err(FUSE_RATE_TOO_LOW.into());
+    if plan.rate <= cat.smith.fuse_min_rate {
+        return Err(fuse_rate_too_low(&cat.smith));
     }
     let id = stone_item(cat, plan.target).ok_or("Không có Đá cấp này trong dữ liệu")?;
     pay(p, plan.fee, plan.fee_currency, 0)?;
@@ -684,7 +615,7 @@ fn received(before: &[BagItem], after: &[BagItem]) -> Vec<BagItem> {
 }
 
 fn split_grants(cat: &Catalog, slot: EquipSlot, plus: u8) -> Vec<Grant> {
-    stones_for(split_value(slot, plus))
+    stones_for(split_value(&cat.smith, slot, plus))
         .into_iter()
         .filter_map(|(k, n)| {
             Some(Grant::locked(
@@ -807,7 +738,7 @@ pub fn plan_transmute(
         item: r.item,
         item_name: def.name.clone(),
         max: def.transmute,
-        plus: src.plus.min(plus_cap(equip_level(dst_def))),
+        plus: src.plus.min(plus_cap(&cat.smith, equip_level(dst_def))),
     })
 }
 

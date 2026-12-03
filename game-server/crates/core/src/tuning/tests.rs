@@ -167,6 +167,11 @@ fn exported_toml_reads_back() {
     c.mobs[1].hp += 7;
     c.mobs[1].exp = None;
     c.maps[0].name = "Bản đồ đổi tên".into();
+    c.smith.steps[2].cap = 66;
+    c.crafts[0].xu += 1;
+    c.welfare.day[0].xu_khoa += 1;
+    c.daily.per_day += 1;
+    c.world_bosses[0].hp += 1;
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         if key == MOBS {
@@ -184,6 +189,11 @@ fn exported_toml_reads_back() {
             SHOPS => t["shop"].clone(),
             LUONG_EXCHANGE => t["luong_exchange"].clone(),
             LUCKY_FLIP => t["lucky_flip"].clone(),
+            SMITH => t["smith"].clone(),
+            WELFARE => t["welfare"].clone(),
+            DAILY => t["daily"].clone(),
+            CRAFTS => t["craft"].clone(),
+            WORLD_BOSSES => t["world_boss"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];
@@ -409,4 +419,49 @@ fn keys_apply_referenced_lists_first() {
     assert!(at(NPCS) < at(QUESTS) && at(NPCS) < at(SHOPS));
     assert!(at(MOBS) < at(SPAWNS) && at(SPAWNS) < at(QUESTS));
     assert!(at(SPAWNS) < at(MAP_BOSSES));
+    assert!(at(NPCS) < at(SMITH) && at(NPCS) < at(DAILY));
+    assert!(at(SPAWNS) < at(WORLD_BOSSES));
+}
+
+/// Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ ngày, boss thế giới: bản sửa đúng thì thay mục, sai thì báo câu của
+/// `Catalog::problems`; boss thế giới không thêm, bớt được.
+#[test]
+fn round_two_keys_patch_and_check() {
+    let def = cat();
+    let mut smith = serde_json::to_value(&def.smith).unwrap();
+    smith["steps"][0]["fee_ring"] = json!(99);
+    let p = Patch::from_json(SMITH, &smith).unwrap();
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.smith.steps[0].fee_ring, 99);
+    let d = diff(
+        &Patch::current(SMITH, &def, &def).unwrap().to_json(),
+        &Patch::current(SMITH, &next, &def).unwrap().to_json(),
+    );
+    assert_eq!(d.len(), 1, "{d:?}");
+    assert_eq!(d[0].path, "steps[0].fee_ring");
+    smith["fuse_min"] = json!(1);
+    let e = patched(&def, &def, &Patch::from_json(SMITH, &smith).unwrap()).unwrap_err();
+    assert!(e.iter().any(|x| x.contains("fuse_min")), "{e:?}");
+
+    let mut crafts = def.crafts.clone();
+    crafts[0].inputs[0].0 = 999_999;
+    let e = patched(&def, &def, &Patch::Crafts(crafts)).unwrap_err();
+    assert!(e.iter().any(|x| x.starts_with("craft ")), "{e:?}");
+
+    let mut bosses = def.world_bosses.clone();
+    bosses[0].hp = 123;
+    let next = patched(&def, &def, &Patch::WorldBosses(bosses.clone())).unwrap();
+    assert_eq!(next.world_bosses[0].hp, 123);
+    bosses[0].spawn += 1;
+    let e = patched(&def, &def, &Patch::WorldBosses(bosses)).unwrap_err();
+    assert!(e[0].starts_with("world_bosses: không thêm"), "{e:?}");
+    let e = patched(&def, &def, &Patch::WorldBosses(Vec::new())).unwrap_err();
+    assert!(e[0].starts_with("world_bosses: không thêm"), "{e:?}");
+
+    let mut daily = def.daily.clone();
+    daily.npc = 999_999;
+    assert!(patched(&def, &def, &Patch::Daily(daily)).is_err());
+    let mut welfare = def.welfare.clone();
+    welfare.day[0].items = vec![(999_999, 1)];
+    assert!(patched(&def, &def, &Patch::Welfare(welfare)).is_err());
 }

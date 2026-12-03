@@ -85,6 +85,8 @@ Opcode 120–122 (README, bảng Giao thức):
 
 ## Cấu hình
 
+Sửa lúc chạy: khoá cấu hình `welfare` của trang quản trị (cả `[welfare]`, màn **Phúc lợi**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)). Tiến độ người chơi lưu theo mã mốc, nên đổi quà của một mốc không làm mất mốc đã nhận.
+
 ```toml
 [welfare]
 day = [{ xu_khoa = 1500 }, { items = [[0, 5]] }, …]   # quà ngày theo chỉ số; rỗng: không điểm danh được

@@ -26,6 +26,13 @@ import type {
   DropBand,
   Events,
   ExchangeRules,
+  CraftDef,
+  DailyRules,
+  ItemQty,
+  LuckyRules,
+  SmithRules,
+  WelfareRules,
+  WorldBossDef,
   Expect,
   MobDrops,
   MobDropsMap,
@@ -246,6 +253,40 @@ const itemDefs: ItemDef[] = [
   { id: 301, name: "Kiếm Đồng", kind: "Trang bị", stack: 1, level: 10, rollable: true, sell: 300 },
   { id: 305, name: "Kiếm Băng", kind: "Trang bị", stack: 1, level: 30, rollable: true, sell: 1_200 },
   { id: 331, name: "Giáp Da", kind: "Trang bị", stack: 1, level: 5, rollable: true, sell: 250 },
+  { id: 42, name: "Lượng", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
+  { id: 0, name: "Hoàn Linh Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 7, name: "Tăng Kinh Nghiệm", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 9, name: "Kim Thạch", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 10, name: "Huyết Thạch", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 13, name: "Lông Vũ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 14, name: "Vuốt Quỷ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 16, name: "Bình Huyết Linh (Rỗng)", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 21, name: "Băng Tâm", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 35, name: "Bùa bảo vệ sơ cấp", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 36, name: "Bùa bảo vệ trung cấp", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 39, name: "Vé may mắn", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 292, name: "Băng Kiếm", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 393, name: "Cánh Tiên", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 396, name: "Cánh Quỷ", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 415, name: "Đá cấp 5", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 416, name: "Đá cấp 6", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 417, name: "Đá cấp 7", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 419, name: "Đá cấp 9", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 592, name: "Da Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 593, name: "Da Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 594, name: "Da Bậc 3", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 598, name: "Quặng Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 599, name: "Quặng Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 600, name: "Quặng Bậc 3", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 604, name: "Gỗ Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 605, name: "Gỗ Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 606, name: "Gỗ Bậc 3", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 610, name: "Linh Thạch Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 611, name: "Linh Thạch Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 612, name: "Linh Thạch Bậc 3", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 617, name: "Chuyển hoá trang bị trung cấp", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 10001, name: "Kim Đan Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 10002, name: "Búa Sửa Chữa", kind: "Dùng được", stack: 999, level: 0, rollable: false },
 ];
 
 const mobs: MobDef[] = [
@@ -456,10 +497,141 @@ const defaults: Record<ConfigKey, unknown> = {
     daily_max: 0,
     prizes: [
       { weight: 300, item: 41, min: 1_000, max: 3_000, locked: true },
+      { weight: 150, item: 0, min: 3, max: 5, locked: true },
+      { weight: 150, item: 10001, min: 3, max: 5, locked: true },
+      { weight: 100, item: 10002, min: 2, max: 3, locked: true },
       { weight: 120, item: 415, min: 1, max: 2, locked: true },
+      { weight: 60, item: 416, min: 1, max: 1, locked: true },
       { weight: 20, item: 417, min: 1, max: 1, locked: true },
+      { weight: 40, item: 7, min: 1, max: 1, locked: true },
+      { weight: 30, item: 35, min: 1, max: 1, locked: true },
+      { weight: 30, item: 39, min: 1, max: 1, locked: true },
     ],
-  },
+  } satisfies LuckyRules,
+  smith: {
+    npc: 120,
+    steps: (
+      [
+        [6, 80, 10, 8, 30, 5], [9, 75, 23, 18, 70, 5], [50, 70, 83, 50, 205, 5], [128, 65, 395, 210, 975, 5],
+        [256, 60, 500, 290, 1_350, 5], [512, 55, 800, 405, 2_100, 10], [1_024, 50, 1_625, 1_300, 4_300, 15],
+        [5_120, 45, 3_856, 3_085, 10_204, 20], [10_240, 40, 8_608, 6_885, 22_776, 25], [20_480, 35, 17_215, 13_770, 45_553, 30],
+        [40_960, 30, 30_988, 24_785, 81_996, 35], [81_920, 25, 51_646, 41_308, 136_660, 40], [163_840, 20, 82_633, 66_092, 218_656, 45],
+        [327_680, 15, 123_950, 99_138, 327_984, 50], [655_360, 10, 172_152, 137_692, 455_533, 55], [1_310_720, 10, 258_228, 206_539, 683_300, 60],
+      ] as const
+    ).map(([need, cap, fee_ring, fee_armor, fee_weapon, luong], i) => ({ need, typed: i >= 6, cap, fee_ring, fee_armor, fee_weapon, luong })),
+    typed_weapon: [11, 4],
+    typed_armor: [16, 25],
+    careful: [3, 2],
+    upgrade_stones: 18,
+    fuse_min: 2,
+    fuse_max: 24,
+    fuse_min_rate: 40,
+    plus_cap: [
+      { max_level: 20, plus: 4 },
+      { max_level: 50, plus: 8 },
+      { max_level: 100, plus: 12 },
+      { max_level: 65535, plus: 16 },
+    ],
+    split: {
+      ring: [3, 10, 35, 163, 323, 579, 1_091],
+      armor: [2, 6, 23, 89, 177, 305, 633],
+      weapon: [9, 30, 96, 409, 841, 1_521, 2_929],
+    },
+  } satisfies SmithRules,
+  crafts: [
+    ...(
+      [
+        ["Nón", "hat", 592, 610], ["Áo", "armor", 592, 604], ["Vũ khí", "weapon", 598, 604], ["Nhẫn", "ring", 598, 610],
+      ] as const
+    ).flatMap(([name, slot, a, b], k) =>
+      ([[21, 2_400], [51, 26_500], [101, 90_000]] as const).map(([level, xu], t) => ({
+        id: k * 3 + t + 1,
+        group: 0,
+        name: `${name} Bậc ${"I".repeat(t + 1)}`,
+        inputs: [[a + t, 24], [b + t, 24]] as ItemQty[],
+        xu,
+        level,
+        rate: 100,
+        output: { item: 0, slot, level, qty: 1 },
+        fail_lose: [],
+        quality: 2,
+        locked: false,
+        repeat: false,
+      })),
+    ),
+    { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, locked: false, repeat: false },
+    { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, locked: false, repeat: false },
+    { id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 20], [9, 30], [10, 30]], xu: 0, level: 0, rate: 100, output: { item: 292, slot: null, level: 0, qty: 1 }, fail_lose: [], quality: 0, locked: false, repeat: false },
+    { id: 16, group: 3, name: "Đổi Bình Huyết Linh (Rỗng)", inputs: [[21, 8]], xu: 0, level: 0, rate: 100, output: { item: 16, slot: null, level: 0, qty: 1 }, fail_lose: [], quality: 0, locked: true, repeat: true },
+  ] satisfies CraftDef[],
+  welfare: {
+    day: [
+      { xu_khoa: 1_500, items: [] },
+      { xu_khoa: 3_000, items: [] },
+      { xu_khoa: 0, items: [[0, 5]] },
+      { xu_khoa: 0, items: [[10001, 5]] },
+      { xu_khoa: 0, items: [[10002, 5]] },
+      { xu_khoa: 0, items: [[415, 2]] },
+      { xu_khoa: 0, items: [[416, 1]] },
+      { xu_khoa: 0, items: [[417, 1]] },
+      { xu_khoa: 0, items: [[39, 1]] },
+      { xu_khoa: 0, items: [[7, 1]] },
+    ],
+    month: [
+      { id: 299, need: 7, gift: { xu_khoa: 0, items: [[39, 1]] } },
+      { id: 300, need: 14, gift: { xu_khoa: 0, items: [[417, 1]] } },
+      { id: 301, need: 21, gift: { xu_khoa: 0, items: [[35, 1]] } },
+      { id: 302, need: 28, gift: { xu_khoa: 0, items: [[7, 1], [39, 1]] } },
+    ],
+    level: [
+      { id: 303, need: 10, gift: { xu_khoa: 25_000, items: [] } },
+      { id: 304, need: 21, gift: { xu_khoa: 0, items: [[7, 1]] } },
+      { id: 305, need: 30, gift: { xu_khoa: 0, items: [[0, 10], [10001, 10]] } },
+      { id: 306, need: 40, gift: { xu_khoa: 0, items: [[7, 1]] } },
+      { id: 307, need: 51, gift: { xu_khoa: 0, items: [[617, 1]] } },
+      { id: 308, need: 75, gift: { xu_khoa: 0, items: [[419, 3]] } },
+      { id: 309, need: 101, gift: { xu_khoa: 0, items: [[36, 1]] } },
+    ],
+    online: [
+      { id: 47, need: 30, gift: { xu_khoa: 5_000, items: [] } },
+      { id: 48, need: 60, gift: { xu_khoa: 0, items: [[415, 1]] } },
+      { id: 49, need: 120, gift: { xu_khoa: 10_000, items: [] } },
+      { id: 50, need: 180, gift: { xu_khoa: 0, items: [[416, 1]] } },
+    ],
+  } satisfies WelfareRules,
+  daily: {
+    npc: 101,
+    per_day: 3,
+    reward_step: 10,
+    rewards: [
+      { level: 30, exp: 727, xu: 590 },
+      { level: 40, exp: 993, xu: 700 },
+      { level: 80, exp: 1_740, xu: 1_010 },
+    ],
+    quest: [
+      { id: 113, name: "Nhặt xu", text: "Thu thập %d xu khóa từ đánh quái", kind: "xu", count: 500, per_level: 50, enabled: true },
+      { id: 116, name: "Sử dụng vật phẩm", text: "Sử dụng %d vật phẩm trong trận đấu", kind: "use_item", count: 3, per_level: 0, enabled: true },
+      { id: 114, name: "Tiêu diệt Boss", text: "Tiêu diệt %d Boss", kind: "boss", count: 1, per_level: 0, enabled: true },
+      { id: 115, name: "Nâng cấp trang bị", text: "Nâng cấp thành công trang bị %d lần", kind: "upgrade", count: 1, per_level: 0, enabled: true },
+    ],
+  } satisfies DailyRules,
+  world_bosses: [6, 7].map((spawn) => ({
+    spawn,
+    hp: spawn === 6 ? 5_400_000 : 600_000,
+    daily: spawn === 6 ? "21:00" : "12:00",
+    open_mins: 60,
+    top: 5,
+    tier: (
+      [
+        [30, 50, 3_000],
+        [51, 100, 12_000],
+        [101, 150, 30_000],
+        [151, 65535, 30_000],
+      ] as const
+    ).map(([min_level, max_level, threshold]) => ({ min_level, max_level, threshold, reward: { xu: 0, xu_khoa: 5_000, items: [[415, 1]] as ItemQty[] } })),
+    top_reward: { xu: 0, xu_khoa: 0, items: [] },
+    killer_reward: { xu: 0, xu_khoa: 0, items: [] },
+  })) satisfies WorldBossDef[],
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -488,6 +660,11 @@ const LABELS: Record<ConfigKey, string> = {
   quests: "Nhiệm vụ",
   gift_codes: "Mã quà tặng",
   lucky_flip: "Lật hình may mắn",
+  smith: "Pháp sư",
+  crafts: "Chế tạo",
+  welfare: "Phúc lợi",
+  daily: "Nhiệm vụ hằng ngày",
+  world_bosses: "Boss thế giới",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -559,6 +736,12 @@ function applyConfig(key: ConfigKey, next: unknown, dryRun: boolean, note: strin
   };
   if (key === "shops" && (next as ShopDef[]).some((s) => !s.name.trim() || !s.rows.length))
     r.problems.push("cửa hàng: tên phải có, có ít nhất một dòng hàng");
+  if (key === "world_bosses") {
+    // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
+    const was = (current(key) as WorldBossDef[]).find((b) => b.spawn === 6);
+    const now6 = (next as WorldBossDef[]).find((b) => b.spawn === 6);
+    if (JSON.stringify(was) !== JSON.stringify(now6)) r.problems.push("6: Boss đang mở phiên, chờ phiên kết thúc rồi sửa");
+  }
   if (dryRun || r.problems.length) return { ...r, applied: false };
   versionSeq += 1;
   (saved[key] ??= []).unshift({ id: versionSeq, at: Date.now(), actor: "session:3fa9c2d1", note, reset, value: reset ? null : next });

@@ -1,6 +1,7 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
-//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn. `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
+//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới.
+//! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động.
 
 use std::collections::BTreeMap;
@@ -11,13 +12,17 @@ pub use export::{export, section, toml_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::boss::MapBossDef;
+use crate::boss::{MapBossDef, WorldBossDef};
+use crate::craft::CraftDef;
+use crate::daily::DailyRules;
 use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, SpawnDef};
 use crate::gear::QualityBand;
 use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
 use crate::lucky::LuckyRules;
 use crate::shops::{ExchangeRules, ShopDef};
+use crate::smith::SmithRules;
+use crate::welfare::WelfareRules;
 
 pub const DROP_BANDS: &str = "drop_bands";
 pub const MOB_DROPS: &str = "mob_drops";
@@ -33,10 +38,15 @@ pub const SPAWNS: &str = "spawns";
 pub const QUESTS: &str = "quests";
 pub const GIFT_CODES: &str = "gift_codes";
 pub const LUCKY_FLIP: &str = "lucky_flip";
+pub const SMITH: &str = "smith";
+pub const CRAFTS: &str = "crafts";
+pub const WELFARE: &str = "welfare";
+pub const DAILY: &str = "daily";
+pub const WORLD_BOSSES: &str = "world_bosses";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (NPC trước nhiệm
 /// vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 14] = [
+pub const KEYS: [&str; 19] = [
     MAPS,
     NPCS,
     PORTALS,
@@ -51,6 +61,11 @@ pub const KEYS: [&str; 14] = [
     MAP_BOSSES,
     GIFT_CODES,
     LUCKY_FLIP,
+    SMITH,
+    CRAFTS,
+    WELFARE,
+    DAILY,
+    WORLD_BOSSES,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -143,6 +158,12 @@ pub enum Patch {
     Quests(Vec<QuestDef>),
     GiftCodes(Vec<GiftCode>),
     LuckyFlip(LuckyRules),
+    Smith(SmithRules),
+    Crafts(Vec<CraftDef>),
+    Welfare(WelfareRules),
+    Daily(DailyRules),
+    /// Chỉ sửa được boss đã có: đồng hồ boss thế giới dựng các phiên lúc khởi động theo danh sách spawn.
+    WorldBosses(Vec<WorldBossDef>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -182,6 +203,11 @@ impl Patch {
             QUESTS => Self::Quests(read(value)?),
             GIFT_CODES => Self::GiftCodes(read(value)?),
             LUCKY_FLIP => Self::LuckyFlip(read(value)?),
+            SMITH => Self::Smith(read(value)?),
+            CRAFTS => Self::Crafts(read(value)?),
+            WELFARE => Self::Welfare(read(value)?),
+            DAILY => Self::Daily(read(value)?),
+            WORLD_BOSSES => Self::WorldBosses(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -202,6 +228,11 @@ impl Patch {
             Self::Quests(_) => QUESTS,
             Self::GiftCodes(_) => GIFT_CODES,
             Self::LuckyFlip(_) => LUCKY_FLIP,
+            Self::Smith(_) => SMITH,
+            Self::Crafts(_) => CRAFTS,
+            Self::Welfare(_) => WELFARE,
+            Self::Daily(_) => DAILY,
+            Self::WorldBosses(_) => WORLD_BOSSES,
         }
     }
 
@@ -221,6 +252,11 @@ impl Patch {
             Self::Quests(q) => serde_json::to_value(q),
             Self::GiftCodes(g) => serde_json::to_value(g),
             Self::LuckyFlip(l) => serde_json::to_value(l),
+            Self::Smith(x) => serde_json::to_value(x),
+            Self::Crafts(x) => serde_json::to_value(x),
+            Self::Welfare(x) => serde_json::to_value(x),
+            Self::Daily(x) => serde_json::to_value(x),
+            Self::WorldBosses(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -303,6 +339,24 @@ impl Patch {
             Self::Quests(q) => cat.quests = q.clone(),
             Self::GiftCodes(g) => cat.gift_codes = g.clone(),
             Self::LuckyFlip(l) => cat.lucky_flip = l.clone(),
+            Self::Smith(x) => cat.smith = x.clone(),
+            Self::Crafts(x) => cat.crafts = x.clone(),
+            Self::Welfare(x) => cat.welfare = x.clone(),
+            Self::Daily(x) => cat.daily = x.clone(),
+            Self::WorldBosses(list) => {
+                let spawns = |v: &[WorldBossDef]| {
+                    let mut s: Vec<u32> = v.iter().map(|b| b.spawn).collect();
+                    s.sort_unstable();
+                    s
+                };
+                if spawns(list) != spawns(&default.world_bosses) {
+                    return Err(vec![format!(
+                        "world_bosses: không thêm, bớt hay đổi spawn được (đang có spawn {:?}); chỉ sửa số của từng boss",
+                        spawns(&default.world_bosses)
+                    )]);
+                }
+                cat.world_bosses = list.clone();
+            }
         }
         Ok(())
     }
@@ -330,6 +384,11 @@ impl Patch {
             QUESTS => Self::Quests(cat.quests.clone()),
             GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
             LUCKY_FLIP => Self::LuckyFlip(cat.lucky_flip.clone()),
+            SMITH => Self::Smith(cat.smith.clone()),
+            CRAFTS => Self::Crafts(cat.crafts.clone()),
+            WELFARE => Self::Welfare(cat.welfare.clone()),
+            DAILY => Self::Daily(cat.daily.clone()),
+            WORLD_BOSSES => Self::WorldBosses(cat.world_bosses.clone()),
             _ => return None,
         })
     }

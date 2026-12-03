@@ -125,6 +125,11 @@ impl Shared {
     /// báo để ghi log.
     pub async fn apply_saved(&self) -> Result<Vec<String>, game_storage::StoreError> {
         let mut w = self.catalog.apply_saved(self.store.as_ref()).await?;
+        // Boss thế giới dựng phiên từ world.toml trước khi có bản sửa: đưa về bản đang chạy (chưa ai vào game).
+        let (_, errors) = self
+            .bosses
+            .reconfigure(&self.cat(), inventory::now_ms(), true);
+        w.extend(errors);
         w.extend(
             self.events
                 .load_saved(self.store.as_ref(), (self.clock)())

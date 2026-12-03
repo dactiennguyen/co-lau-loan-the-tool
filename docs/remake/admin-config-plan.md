@@ -340,3 +340,115 @@ cd ../admin && npm run build
 - Có cần báo cho người đang online khi giá cửa hàng đổi (thông báo chung), hay chỉ từ chối Buy như trên là đủ?
 - Sự kiện chồng giờ nhau thì lấy số lớn nhất (đề xuất) hay cộng dồn?
 - Làm luôn giai đoạn 5 (lịch sử và thống kê) hay để sau?
+
+## Đợt 2 (03/12): các mục world.toml admin chưa sửa được
+
+Giai đoạn 1–5 và Boss bản đồ ở trên đã xong. Đang sửa được lúc chạy 14 khoá `game_core::tuning::KEYS`: `maps`, `npcs`,
+`portals`, `mobs`, `spawns`, `quests`, `drop_bands`, `mob_drops`, `drop_quality`, `shops`, `luong_exchange`,
+`map_bosses`, `gift_codes`, `lucky_flip`. Đợt này thêm các phần còn lại, **cùng một khuôn**: một khoá mới trong `KEYS`,
+một nhánh `Patch`, `tuning::patched` thay đúng mục rồi chạy `Catalog::problems`, lưu trong `config_versions`, có dry run,
+lịch sử, quay lại, về mặc định, xuất TOML, audit `config.<key>.set`. Không đổi byte nào của gói game.
+
+**Tiến độ 03/12:** việc 1 (trừ tab thống kê đập đồ), 2, 3, 5 xong: khoá `smith`, `crafts`, `welfare`, `daily`,
+`world_bosses` và màn của chúng, cùng màn Lật hình ([admin.md](../../game-server/docs/rules/admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)).
+Còn: tab thống kê đập đồ (việc 1.5), việc 4, 6, 7.
+
+### Việc 1. Pháp sư: nâng cấp (đập đồ), luyện đá, tách đá (M) — làm trước
+
+**Hiện trạng:** `[smith]` chỉ có `npc`. Mọi số nằm trong code (`core/src/smith/mod.rs`): `STEPS` 16 dòng (R `need`, `typed`,
+trần `cap` %, phí Xu khóa nhẫn/áo/vũ khí, Lượng của Cẩn thận), `PLUS_MAX`, `UPGRADE_STONES_MAX`, `FUSE_MIN/MAX`,
+`FUSE_MIN_RATE`, `CAREFUL_NUM/DEN`, bảng Tách đá `SPLIT_*`, `plus_cap(level)`. Client Online hỏi giá server
+(`c2s/110` việc 0), nên đổi số ở server là client thấy ngay; chỉ `games/Assets/Games/Dev/MockSmith.cs` (offline) giữ bản
+chép, không cần đổi.
+
+1. **Đưa số ra `world.toml`:** `SmithRules` thêm `steps` (16 dòng như `Step`), `typed_factor` (16/25 áo, 11/4 vũ khí),
+   `careful` (3/2), `upgrade_stones_max`, `fuse` (`min`, `max`, `min_rate`), `split` (3 bảng 7 số và luật từ +8),
+   `plus_cap` (các khoảng cấp). `serde(default)` = đúng số hiện tại, để `world.toml` cũ vẫn chạy y nguyên; sinh lại bằng
+   `tools/world-from-data.py`. Mọi hàm `smith::*` đọc từ `cat.smith` thay vì hằng. `PLUS_MAX` vẫn là hằng (giao thức,
+   database, kiểm `plus` của admin dựa vào nó; +20 là việc 14 của roadmap).
+2. **Kiểm** (`smith/config.rs::problems`): đúng `PLUS_MAX` dòng; `need > 0`; `cap` 1..=100 và không tăng theo cấp; phí
+   ≤ 10⁹; `careful` > 1; `fuse.min ≤ fuse.max ≤ 24` (giới hạn ô của client); `min_rate` 0..=100; bảng tách đá không giảm.
+3. **Khoá `smith`** (`Patch::Smith(SmithRules)`). Giữa "hỏi giá" và "bắt đầu" mà admin đổi số: lúc bắt đầu server tính
+   lại theo bản mới (đã vậy vì mỗi gói `load()` một lần); test chứng minh.
+4. **Màn "Pháp sư"** (nhóm Kinh tế): bảng 16 dòng sửa tại chỗ (R, trần %, ba phí, Lượng), cột tính sẵn "số Đá cấp 1 cần
+   cho trần %" và "tỉ lệ với 1 viên Đá cấp N" để người sửa thấy hậu quả; khối luyện đá, tách đá, Cẩn thận. Xem trước
+   (dry run) như các màn khác.
+5. **Thống kê đập đồ** (cùng màn, tab thứ hai): từ `item_log` nguồn `smith` trong N ngày, theo từng +: số lần, thành
+   công thật so với tỉ lệ đã báo cho người chơi, Xu khóa và đá đã đốt. Cần kiểm trước: `item_log` hiện có ghi lần thất bại
+   và tỉ lệ lúc đập không; chưa có thì thêm cột vào dòng ghi (không đổi gói game).
+
+### Việc 2. Chế tạo (S–M)
+
+`[[craft]]` 16 công thức (nguyên liệu, Xu, cấp, `rate`, `output`, `fail_lose`, `quality`, `locked`, `repeat`). Client nhận
+bảng qua `CraftList` (`c2s/160`) nên đổi ở server là đủ.
+
+- Khoá `crafts` (`Patch::Crafts(Vec<CraftDef>)`), kiểm bằng `craft/config.rs::problems` sẵn có. Giữ `id` (client gửi mã
+  công thức); xoá một công thức thì `Craft` cũ trả Notice như món không có.
+- Màn "Chế tạo": bảng công thức, ô món (`GameCells`) cho nguyên liệu và kết quả, tỉ lệ, phí, cấp.
+- Test TCP: admin đổi Xu của một công thức, `CraftList` mới thấy giá mới, chế trừ đúng Xu.
+
+### Việc 3. Lật hình may mắn: màn hình (S)
+
+API đã có (khoá `lucky_flip`), chỉ thiếu màn: vé, số lá mỗi lần, giới hạn ngày, bảng giải (trọng số, món, min–max) kèm cột
+"% ra" tính từ trọng số và kỳ vọng mỗi vé.
+
+### Việc 4. Trang bị: chỉ số theo +, phẩm chất, bộ (M)
+
+`[gear]` (`quality_percent`, `shop_quality`, `element_match_percent`), `[[gear.plus]]` (32 dòng cộng chỉ số theo +),
+`[[gear.kinds]]`, `[[gear.sets]]`, `[[gear.drop_quality]]` (đã có khoá `drop_quality`).
+
+- Khoá `gear` thay cả `[gear]` trừ `drop_quality`. Kiểm bằng `gear/config.rs::problems`.
+- **Cần kiểm trước:** chỉ số món người chơi thấy là server gửi (CharacterInfo, khối món) hay client tự tính từ
+  `ItemCatalog.txt`. Client tự tính thì đổi ở đây làm số trên màn lệch với số thật: chỉ cho sửa phần server gửi, ghi rõ
+  trong màn.
+- Đổi xong, người đang online cần CharacterInfo mới (chỉ số đổi theo): gửi lại cho mọi người online, như `resend_mobs`.
+
+### Việc 5. Phúc lợi, nhiệm vụ ngày, boss thế giới (S–M)
+
+- Khoá `welfare` (`day`, `[[welfare.level]]`, `[[welfare.month]]`, `[[welfare.online]]`): quà điểm danh, thăng cấp,
+  online. Màn: từng bảng với ô món.
+- Khoá `daily` (`npc`, `per_day`, `reward_step`, `rewards`, `[[daily.quest]]`).
+- Khoá `world_boss` (Bạch Hổ: máu, giờ mở `daily`, bậc, thưởng). Màn Boss đã có "Gọi ra ngay"; thêm nút sửa. Không đổi
+  khi đang có phiên: từ chối 409 "Boss đang mở, chờ phiên kết thúc".
+
+### Việc 6. Vật phẩm và kỹ năng (M, cẩn thận)
+
+Client vẽ và mô tả món theo `ItemCatalog.txt` (tên, icon, mẫu chỉ số), kỹ năng theo `SkillTreeSpec`. Nên **không** cho
+thêm, xoá món hay kỹ năng, không đổi tên, icon, loại.
+
+- Khoá `items`: chỉ các trường server tự dùng: giá bán cho cửa hàng, xếp chồng tối đa (≤ số client chịu), `charm`,
+  `transmute`, `stone`, hiệu ứng dùng (`use`), có bán Chợ trời được không. Danh sách trường chốt sau khi đọc
+  `data/items.rs` và đối chiếu client.
+- Khoá `skills`: sát thương, mana, hồi chiêu, nếu client không tự tính các số đó (đối chiếu `SkillTreeSpec`); số client
+  hiện thì để chỉ xem.
+- Màn "Vật phẩm" đã có ô tìm (`GET /items`): thêm cột sửa cho các trường trên.
+
+### Việc 7. Công thức trận và nhân vật (chỉ xem + mô phỏng; sửa thì hỏi người dùng)
+
+`[battle]` (lượt, nộ, chênh cấp, phòng thủ, né, chí mạng, EXP mỗi giọt) và `[character]` (điểm mỗi cấp, chỉ số theo
+điểm) đổi cân bằng của cả game và của mọi bản ghi đã đo. Đề xuất: màn chỉ xem, và cho thử số nháp trong màn Mô phỏng
+(`POST /sim/battle` nhận thêm `battle`/`character` nháp) mà không áp dụng. Có cho áp dụng lúc chạy không: hỏi chủ
+project.
+
+### Thứ tự, kiểm tra
+
+1 Pháp sư → 3 Lật hình (nhỏ, xen vào) → 2 Chế tạo → 5 Phúc lợi/nhiệm vụ ngày/boss → 4 Trang bị → 6 Vật phẩm, kỹ năng →
+7. Mỗi việc một commit (khi người dùng bảo), gồm:
+
+- core: test `Serialize` rồi `Deserialize` ra đúng struct; `world.toml` không có mục mới vẫn ra đúng số cũ (test so với
+  hằng cũ trước khi xoá hằng); bản sửa sai bị từ chối với đúng câu của `problems`.
+- router test (`admin/tests.rs`): dry run không đổi gì, áp dụng thì `load()` thấy bản mới, audit có dòng, restore, về
+  mặc định; `the_openapi_file_lists_every_route_and_is_up_to_date` (chạy `UPDATE_OPENAPI=1`).
+- TCP (`tests/admin_config_http.rs`): một luồng người chơi thấy số mới (Pháp sư: hỏi giá ra phí mới; Chế tạo: giá mới;
+  Phúc lợi: quà mới).
+- `packets/snapshots.rs` và `tests/vectors/protocol.txt` không đổi.
+- Giao diện: `npm run build`, `npm run sample` chụp màn mới ở 1280 và 800; `admin/src/api/sample.ts` có dữ liệu mẫu.
+- Tài liệu: `docs/rules/admin.md` (khoá mới), luật của từng mục (`smith.md`, `craft.md`, `welfare.md`…: "số trong
+  `world.toml` là mặc định, admin sửa được"), `admin/README.md`.
+- Kiểm tra như mục "Kiểm tra trước khi xong mỗi giai đoạn" ở trên.
+
+### Câu hỏi cho người dùng (đợt 2)
+
+- Pháp sư: giữ trần % và phí hiện tại làm mặc định (đo từ game gốc) và chỉ cho admin chỉnh, hay muốn đổi luôn số mặc định?
+- Công thức trận, chỉ số nhân vật: chỉ xem + thử trong mô phỏng, hay cho áp dụng lúc chạy?
+- Có cần phân quyền (ví dụ chỉ một số tài khoản admin được sửa Pháp sư, trận) trước khi mở các khoá này không?

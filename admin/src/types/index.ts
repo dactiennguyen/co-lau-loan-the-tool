@@ -507,7 +507,12 @@ export type ConfigKey =
   | "luong_exchange"
   | "map_bosses"
   | "gift_codes"
-  | "lucky_flip";
+  | "lucky_flip"
+  | "smith"
+  | "crafts"
+  | "welfare"
+  | "daily"
+  | "world_bosses";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -957,6 +962,161 @@ export interface SentMailRow {
   sentAt: number;
   claimed: boolean;
   items: Item[];
+}
+
+// ---- Pháp sư, Chế tạo, Lật hình, Phúc lợi, Nhiệm vụ ngày, Boss thế giới (PUT /config/{key}), dạng world.toml ----
+
+/** `[tử, mẫu]`. */
+export type Ratio = [number, number];
+
+/** Một lần nâng +N→+N+1 (`smith::Step`). */
+export interface SmithStep {
+  /** R: giá trị đá (Đá cấp 1) cho 100% trước khi chặn trần, của nhẫn, dây chuyền. */
+  need: number;
+  /** R của vũ khí, áo, nón, giày nhân theo `typed_weapon`, `typed_armor`. */
+  typed: boolean;
+  cap: number;
+  fee_ring: number;
+  fee_armor: number;
+  fee_weapon: number;
+  /** Lượng tốn thêm của Cẩn thận. */
+  luong: number;
+}
+
+export interface PlusCap {
+  max_level: number;
+  plus: number;
+}
+
+export interface SmithRules {
+  npc: number;
+  /** Đúng 16 dòng: dòng N là lần nâng +N→+N+1. */
+  steps: SmithStep[];
+  typed_weapon: Ratio;
+  typed_armor: Ratio;
+  careful: Ratio;
+  upgrade_stones: number;
+  fuse_min: number;
+  fuse_max: number;
+  fuse_min_rate: number;
+  plus_cap: PlusCap[];
+  split: { ring: number[]; armor: number[]; weapon: number[] };
+}
+
+export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet";
+
+export interface CraftOutput {
+  /** Món cố định; 0 khi ra trang bị ngẫu nhiên theo `slot`. */
+  item: number;
+  slot: EquipSlotName | null;
+  level: number;
+  qty: number;
+}
+
+export interface CraftDef {
+  id: number;
+  /** 0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm. */
+  group: number;
+  name: string;
+  inputs: ItemQty[];
+  xu: number;
+  level: number;
+  rate: number;
+  output: CraftOutput;
+  /** Thất bại mất các món này thay cho `inputs` (rỗng: mất cả `inputs`). */
+  fail_lose: ItemQty[];
+  quality: number;
+  locked: boolean;
+  repeat: boolean;
+}
+
+export interface LuckyPrize {
+  weight: number;
+  item: number;
+  min: number;
+  max: number;
+  locked: boolean;
+}
+
+export interface LuckyRules {
+  ticket: number;
+  batch: number;
+  /** 0 là không giới hạn. */
+  daily_max: number;
+  prizes: LuckyPrize[];
+}
+
+export interface WelfareGift {
+  xu_khoa: number;
+  items: ItemQty[];
+}
+
+export interface WelfareMilestone {
+  id: number;
+  need: number;
+  gift: WelfareGift;
+}
+
+export interface WelfareRules {
+  day: WelfareGift[];
+  month: WelfareMilestone[];
+  level: WelfareMilestone[];
+  online: WelfareMilestone[];
+}
+
+export type DailyKind = "xu" | "use_item" | "boss" | "kill" | "upgrade";
+
+export interface DailyDef {
+  id: number;
+  name: string;
+  /** `%d` là chỗ của "tiến độ/mục tiêu". */
+  text: string;
+  kind: DailyKind;
+  count: number;
+  per_level: number;
+  enabled: boolean;
+}
+
+export interface DailyReward {
+  level: number;
+  exp: number;
+  /** Xu khóa. */
+  xu: number;
+}
+
+export interface DailyRules {
+  npc: number;
+  per_day: number;
+  reward_step: number;
+  rewards: DailyReward[];
+  /** Tên trường của server là `quest`. */
+  quest: DailyDef[];
+}
+
+export interface BossPrize {
+  xu: number;
+  xu_khoa: number;
+  items: ItemQty[];
+}
+
+export interface BossTier {
+  min_level: number;
+  /** 65535: không giới hạn trên. */
+  max_level: number;
+  threshold: number;
+  reward: BossPrize;
+}
+
+export interface WorldBossDef {
+  spawn: number;
+  hp: number;
+  /** "HH:MM" giờ Việt Nam; null là luôn mở, hồi sinh. */
+  daily: string | null;
+  open_mins: number;
+  top: number;
+  tier: BossTier[];
+  top_reward: BossPrize;
+  killer_reward: BossPrize;
 }
 
 export interface PlayerMails {

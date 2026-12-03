@@ -46,6 +46,8 @@ chế (tỉ lệ, chọn món, hệ, mã bốc), chỉ lấy khi công thức c�
 
 ## Cấu hình
 
+Sửa lúc chạy: khoá cấu hình `crafts` của trang quản trị (cả danh sách `[[craft]]`, màn **Chế tạo**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)). Giữ `id`: client gửi mã công thức; người đang mở bảng công thức cũ mà công thức bị bỏ thì nhận Notice như công thức không có.
+
 ```toml
 [[craft]]
 id = 10

@@ -1,11 +1,11 @@
 //! Bảng `[[world_boss]]` của `data/world.toml` và chỗ sai của bảng. Luật: docs/rules/boss.md#cấu-hình
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
 
 /// Vật phẩm vào thư đã khoá giao dịch.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Prize {
     pub xu: u64,
@@ -39,7 +39,7 @@ impl Prize {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BossTier {
     pub min_level: u16,
@@ -65,7 +65,7 @@ fn participation() -> Prize {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorldBossDef {
     pub spawn: u32,

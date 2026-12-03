@@ -33,6 +33,8 @@ Trên nhật ký app (`captures/f3-2026-11-23`, `app/cllt.db`), chi tiết ở [
 
 ## Cấu hình
 
+Sửa lúc chạy: khoá cấu hình `daily` của trang quản trị (cả `[daily]`, màn **Nhiệm vụ hằng ngày**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)); số dưới đây là mặc định.
+
 ```toml
 [daily]
 npc = 102                  # 0: không có nhiệm vụ ngày

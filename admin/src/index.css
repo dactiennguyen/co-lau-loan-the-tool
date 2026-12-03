@@ -58,6 +58,8 @@ tr.drop-target > td { box-shadow: inset 0 2px 0 var(--accent); }
 tr.dragging > td { opacity: 0.45; }
 /* Dòng đang tắt (Boss bản đồ): mờ đi, trừ cột công tắc. */
 tr.row-off > td:not(:nth-child(2)) { opacity: 0.55; }
+/* Cột tính sẵn (không sửa được) của bảng cấu hình: Pháp sư, Lật hình. */
+td.col-computed { background: rgba(148, 163, 184, 0.06); color: #CBD5E1; }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

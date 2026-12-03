@@ -1,0 +1,86 @@
+import { InputNumber, Space, Typography, type InputNumberProps } from 'antd'
+import { ItemQtyList } from './ItemQtyList'
+import type { ItemQty } from '@/types'
+
+/** Tiền, phí trên 1 tỉ của server (`XU_MAX`). */
+export const XU_MAX = 1_000_000_000_000
+
+/** Số lớn có dấu chấm ngăn hàng nghìn (1.000.000) như các trang cấu hình khác. */
+export const groupDigits: Pick<InputNumberProps<number>, 'formatter' | 'parser'> = {
+  formatter: (v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
+  parser: (v) => Number((v ?? '').replace(/\./g, '')),
+}
+
+export const fmt = (v: number) => v.toLocaleString('vi-VN')
+
+/** Ô số nguyên: không cho để trống (trống thì về `min`). */
+export function IntInput({
+  value,
+  onChange,
+  min = 0,
+  max,
+  width = 110,
+  status,
+  ...rest
+}: {
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  width?: number
+  status?: 'error' | 'warning'
+} & Omit<InputNumberProps<number>, 'value' | 'onChange' | 'min' | 'max' | 'status'>) {
+  return (
+    <InputNumber<number>
+      {...groupDigits}
+      {...rest}
+      min={min}
+      max={max}
+      precision={0}
+      value={value}
+      status={status}
+      onChange={(v) => onChange(Math.round(Number(v ?? min)))}
+      style={{ width, ...rest.style }}
+    />
+  )
+}
+
+/** Quà gồm Xu (tuỳ chọn), Xu khóa và danh sách vật phẩm: quà Phúc lợi, quà Boss thế giới. */
+export function PrizeFields<T extends { xu_khoa: number; items: ItemQty[]; xu?: number }>({
+  value,
+  onChange,
+  withXu,
+  itemsMax = 20,
+}: {
+  value: T
+  onChange: (v: T) => void
+  withXu?: boolean
+  itemsMax?: number
+}) {
+  return (
+    <Space wrap align="start" size={[16, 6]}>
+      <Space orientation="vertical" size={6}>
+        {withXu && (
+          <IntInput value={value.xu ?? 0} max={XU_MAX} prefix="Xu" width={140} onChange={(v) => onChange({ ...value, xu: v })} />
+        )}
+        <IntInput
+          value={value.xu_khoa}
+          max={XU_MAX}
+          prefix="Xu khóa"
+          width={150}
+          onChange={(v) => onChange({ ...value, xu_khoa: v })}
+        />
+      </Space>
+      <ItemQtyList value={value.items} max={itemsMax} qtyMax={65535} selectWidth={240} onChange={(items) => onChange({ ...value, items })} />
+    </Space>
+  )
+}
+
+/** Dòng chú thích nhỏ dưới ô. */
+export function Hint({ children, danger }: { children: React.ReactNode; danger?: boolean }) {
+  return (
+    <Typography.Text type={danger ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
+      {children}
+    </Typography.Text>
+  )
+}

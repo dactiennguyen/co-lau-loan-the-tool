@@ -1,22 +1,182 @@
 //! Bảng `[smith]` của `data/world.toml` và chỗ sai của bùa, Chuyển hoá trong vật phẩm. Luật: docs/rules/smith.md#dữ-liệu
+//!
+//! Mọi số của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`Default`, đúng số đo của game gốc); `world.toml` chỉ
+//! cần `npc`. Quản trị viên sửa cả bảng lúc chạy (khoá `smith`, docs/rules/admin.md#cấu-hình).
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::PLUS_MAX;
 use crate::data::Catalog;
 
+/// Một lần nâng +N→+N+1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Step {
+    /// R: giá trị đá (tính bằng Đá cấp 1) cho 100% trước khi chặn trần, của nhẫn, dây chuyền (`need_for` theo loại món).
+    pub need: u64,
+    /// R của nón, áo, giày và vũ khí nhân theo `typed_armor`, `typed_weapon` ([Đo MN1] ở +6→+7; cấp trên [Đoán] cùng
+    /// tỉ lệ). `false`: mọi loại cùng R (dưới +6, chưa đo theo loại).
+    #[serde(default)]
+    pub typed: bool,
+    /// Trần %.
+    pub cap: u32,
+    /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
+    pub fee_ring: u64,
+    /// Áo, nón, giày.
+    pub fee_armor: u64,
+    /// Vũ khí.
+    pub fee_weapon: u64,
+    /// Lượng tốn thêm của [Cẩn thận].
+    pub luong: u64,
+}
+
+const fn step(
+    need: u64,
+    cap: u32,
+    fee_ring: u64,
+    fee_armor: u64,
+    fee_weapon: u64,
+    luong: u64,
+) -> Step {
+    Step {
+        need,
+        typed: false,
+        cap,
+        fee_ring,
+        fee_armor,
+        fee_weapon,
+        luong,
+    }
+}
+
+const fn typed(s: Step) -> Step {
+    Step { typed: true, ..s }
+}
+
+/// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11), +6→+7
+/// đo 30/11 (MN1); từ +7→+8 lấy phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 / 9.440, …) [Đoán].
+pub const DEFAULT_STEPS: [Step; PLUS_MAX as usize] = [
+    step(6, 80, 10, 8, 30, 5),
+    step(9, 75, 23, 18, 70, 5),
+    step(50, 70, 83, 50, 205, 5),
+    step(128, 65, 395, 210, 975, 5),
+    step(256, 60, 500, 290, 1_350, 5),
+    step(512, 55, 800, 405, 2_100, 10),
+    typed(step(1_024, 50, 1_625, 1_300, 4_300, 15)),
+    typed(step(5_120, 45, 3_856, 3_085, 10_204, 20)),
+    typed(step(10_240, 40, 8_608, 6_885, 22_776, 25)),
+    typed(step(20_480, 35, 17_215, 13_770, 45_553, 30)),
+    typed(step(40_960, 30, 30_988, 24_785, 81_996, 35)),
+    typed(step(81_920, 25, 51_646, 41_308, 136_660, 40)),
+    typed(step(163_840, 20, 82_633, 66_092, 218_656, 45)),
+    typed(step(327_680, 15, 123_950, 99_138, 327_984, 50)),
+    typed(step(655_360, 10, 172_152, 137_692, 455_533, 55)),
+    typed(step(1_310_720, 10, 258_228, 206_539, 683_300, 60)),
+];
+
+/// Giá trị Tách đá (tính bằng Đá cấp 1) của món +1 … +N theo loại, đọc ở câu "Nhận được: …" của cửa sổ Tách đá trên game
+/// gốc (SP1 01/12, món bậc 51; docs/rules/smith.md#tách-đá). Không ngẫu nhiên, không tính lần thất bại. Quá +N thì mỗi
+/// cấp cộng ⌈R/2⌉ của lần nâng đó [Suy luận: bước +6→+7 của cả ba loại tăng đúng ⌈R/2⌉ (512, 328, 1.408)].
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SplitRules {
+    /// Nhẫn, dây chuyền.
+    pub ring: Vec<u64>,
+    /// Áo, nón, giày.
+    pub armor: Vec<u64>,
+    pub weapon: Vec<u64>,
+}
+
+impl Default for SplitRules {
+    fn default() -> Self {
+        Self {
+            ring: vec![3, 10, 35, 163, 323, 579, 1_091],
+            armor: vec![2, 6, 23, 89, 177, 305, 633],
+            weapon: vec![9, 30, 96, 409, 841, 1_521, 2_929],
+        }
+    }
+}
+
+/// Cấp + tối đa theo cấp mặc của món: món cấp ≤ `max_level` chỉ nâng tới +`plus`. Dòng cuối áp cho mọi cấp cao hơn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlusCap {
+    pub max_level: u16,
+    pub plus: u8,
+}
+
 /// `npc` 0 thì không có Pháp sư.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SmithRules {
     pub npc: u32,
+    /// Đúng `PLUS_MAX` dòng: dòng N là lần nâng +N→+N+1.
+    pub steps: Vec<Step>,
+    /// R của vũ khí ở dòng `typed` = R × tử / mẫu (11/4).
+    pub typed_weapon: (u32, u32),
+    /// R của nón, áo, giày ở dòng `typed` (16/25).
+    pub typed_armor: (u32, u32),
+    /// [Cẩn thận] nhân tỉ lệ × tử / mẫu (3/2), tối đa 100%.
+    pub careful: (u32, u32),
+    /// Số viên đá tối đa mỗi lần nâng.
+    pub upgrade_stones: u32,
+    /// Số viên đá mỗi lần luyện: từ `fuse_min` tới `fuse_max`.
+    pub fuse_min: u32,
+    pub fuse_max: u32,
+    /// Luyện đá cần tỉ lệ **trên** bấy nhiêu %.
+    pub fuse_min_rate: u32,
+    pub plus_cap: Vec<PlusCap>,
+    pub split: SplitRules,
 }
+
+impl Default for SmithRules {
+    fn default() -> Self {
+        Self {
+            npc: 0,
+            steps: DEFAULT_STEPS.to_vec(),
+            typed_weapon: (11, 4),
+            typed_armor: (16, 25),
+            careful: (3, 2),
+            upgrade_stones: 18,
+            fuse_min: 2,
+            fuse_max: 24,
+            fuse_min_rate: 40,
+            plus_cap: vec![
+                PlusCap {
+                    max_level: 20,
+                    plus: 4,
+                },
+                PlusCap {
+                    max_level: 50,
+                    plus: 8,
+                },
+                PlusCap {
+                    max_level: 100,
+                    plus: 12,
+                },
+                PlusCap {
+                    max_level: u16::MAX,
+                    plus: PLUS_MAX,
+                },
+            ],
+            split: SplitRules::default(),
+        }
+    }
+}
+
+/// Giới hạn ô đá của cửa sổ Luyện đá trên client.
+pub const FUSE_SLOTS: u32 = 24;
+/// Ô đá của cửa sổ Nâng cấp trên client (`SmithSpec.UpgradeSlots`).
+pub const UPGRADE_SLOTS: u32 = 18;
+const FEE_MAX: u64 = 1_000_000_000;
+const NEED_MAX: u64 = 1 << 40;
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let s = &cat.smith;
     if s.npc != 0 && cat.npc(s.npc).is_none() {
         out.push(format!("smith: NPC {} không có", s.npc));
     }
+    rule_problems(s, out);
     for it in &cat.items {
         let at = format!("vật phẩm {}", it.id);
         for (what, v) in [("charm", it.charm), ("transmute", it.transmute)] {
@@ -29,6 +189,92 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         if it.charm > 0 && it.transmute > 0 {
             out.push(format!("{at}: không thể vừa là bùa vừa là Chuyển hoá"));
+        }
+    }
+}
+
+fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
+    if s.steps.len() != PLUS_MAX as usize {
+        out.push(format!(
+            "smith: steps cần đúng {PLUS_MAX} dòng (+0→+1 … +{}→+{PLUS_MAX}), đang có {}",
+            PLUS_MAX - 1,
+            s.steps.len()
+        ));
+    }
+    for (i, st) in s.steps.iter().enumerate() {
+        let at = format!("smith: lần nâng +{i}→+{}", i + 1);
+        if !(1..=NEED_MAX).contains(&st.need) {
+            out.push(format!("{at}: need cần từ 1 tới {NEED_MAX}"));
+        }
+        if !(1..=100).contains(&st.cap) {
+            out.push(format!("{at}: trần cap cần 1–100%"));
+        }
+        if [st.fee_ring, st.fee_armor, st.fee_weapon, st.luong]
+            .iter()
+            .any(|&f| f > FEE_MAX)
+        {
+            out.push(format!("{at}: phí, Lượng tối đa {FEE_MAX}"));
+        }
+    }
+    for w in s.steps.windows(2) {
+        if w[1].cap > w[0].cap {
+            out.push(format!(
+                "smith: trần % không được tăng theo cấp + (một dòng {}% sau dòng {}%)",
+                w[1].cap, w[0].cap
+            ));
+            break;
+        }
+    }
+    for (what, (num, den)) in [
+        ("typed_weapon", s.typed_weapon),
+        ("typed_armor", s.typed_armor),
+        ("careful", s.careful),
+    ] {
+        if num == 0 || den == 0 || num > 1000 || den > 1000 {
+            out.push(format!("smith: {what} cần tử, mẫu từ 1 tới 1000"));
+        }
+    }
+    if s.careful.0 < s.careful.1 {
+        out.push("smith: careful phải tăng tỉ lệ (tử ≥ mẫu)".into());
+    }
+    if !(1..=UPGRADE_SLOTS).contains(&s.upgrade_stones) {
+        out.push(format!(
+            "smith: upgrade_stones cần 1–{UPGRADE_SLOTS} (ô đá của client)"
+        ));
+    }
+    if !(2..=FUSE_SLOTS).contains(&s.fuse_min) || s.fuse_min > s.fuse_max || s.fuse_max > FUSE_SLOTS
+    {
+        out.push(format!(
+            "smith: cần 2 ≤ fuse_min ≤ fuse_max ≤ {FUSE_SLOTS} (ô đá của client)"
+        ));
+    }
+    if s.fuse_min_rate > 99 {
+        out.push("smith: fuse_min_rate cần 0–99".into());
+    }
+    if s.plus_cap.is_empty() {
+        out.push("smith: plus_cap cần ít nhất một dòng".into());
+    }
+    for w in s.plus_cap.windows(2) {
+        if w[1].max_level <= w[0].max_level || w[1].plus < w[0].plus {
+            out.push("smith: plus_cap cần max_level tăng dần, plus không giảm".into());
+            break;
+        }
+    }
+    if s.plus_cap.iter().any(|c| c.plus > PLUS_MAX) {
+        out.push(format!("smith: plus_cap tối đa +{PLUS_MAX}"));
+    }
+    for (what, t) in [
+        ("ring", &s.split.ring),
+        ("armor", &s.split.armor),
+        ("weapon", &s.split.weapon),
+    ] {
+        if t.len() > PLUS_MAX as usize {
+            out.push(format!("smith: split.{what} tối đa {PLUS_MAX} số"));
+        }
+        if t.windows(2).any(|w| w[1] < w[0]) || t.iter().any(|&v| v > NEED_MAX) {
+            out.push(format!(
+                "smith: split.{what} cần không giảm, mỗi số ≤ {NEED_MAX}"
+            ));
         }
     }
 }

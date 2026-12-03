@@ -355,3 +355,64 @@ fn the_bach_ho_defaults_are_the_measured_tiers() {
     };
     assert!(bad.daily_minute().unwrap().is_err());
 }
+
+/// Lệnh quản trị đổi cấu hình: đang mở thì từ chối (trừ lúc khởi động), không mở thì máu và giờ mở theo bản mới.
+#[test]
+fn set_def_waits_for_the_open_session_and_moves_the_schedule() {
+    let mut d = def(1_000);
+    d.daily = Some("21:00".into());
+    let mut p = Pool::new(d.clone(), 30, NINE_PM + MIN);
+    assert_eq!(p.phase, Phase::Open);
+    let mut harder = d.clone();
+    harder.hp = 5_000;
+    assert_eq!(p.set_def(&d, NINE_PM + MIN, false), Ok(false));
+    assert!(p
+        .set_def(&harder, NINE_PM + MIN, false)
+        .unwrap_err()
+        .ends_with(BOSS_OPEN));
+    assert_eq!(p.def.hp, 1_000);
+    // Lúc khởi động: chưa ai đánh, máu theo bản mới.
+    assert_eq!(p.set_def(&harder, NINE_PM + MIN, true), Ok(true));
+    assert_eq!((p.phase, p.def.hp, p.hp), (Phase::Open, 5_000, 5_000));
+
+    let mut q = Pool::new(d.clone(), 30, NINE_PM - 120 * MIN);
+    assert_eq!((q.phase, q.next_open), (Phase::Waiting, NINE_PM));
+    let mut later = harder.clone();
+    later.daily = Some("22:00".into());
+    assert_eq!(q.set_def(&later, NINE_PM - 120 * MIN, false), Ok(true));
+    assert_eq!((q.next_open, q.hp), (NINE_PM + 60 * MIN, 5_000));
+    // Bỏ lịch hằng ngày lúc đang chờ: mở ngay.
+    let mut always = later.clone();
+    always.daily = None;
+    assert_eq!(q.set_def(&always, NINE_PM - 120 * MIN, false), Ok(true));
+    assert_eq!(q.next_open, NINE_PM - 120 * MIN);
+}
+
+#[test]
+fn set_def_opens_inside_the_new_window_and_keeps_a_finished_session() {
+    let mut d = def(1_000);
+    d.daily = Some("21:00".into());
+    // world.toml 21:00, bản đã lưu 20:00, server chạy lại lúc 20:10: mở luôn phiên hôm nay.
+    let mut p = Pool::new(d.clone(), 30, NINE_PM - 50 * MIN);
+    assert_eq!(p.phase, Phase::Waiting);
+    let mut early = d.clone();
+    early.daily = Some("20:00".into());
+    assert_eq!(p.set_def(&early, NINE_PM - 50 * MIN, true), Ok(true));
+    assert_eq!(p.next_open, NINE_PM - 50 * MIN);
+    p.advance(NINE_PM - 50 * MIN);
+    assert_eq!((p.phase, p.ends_at()), (Phase::Open, Some(NINE_PM)));
+
+    // Boss vừa chết: đổi máu không làm boss sống lại, cũng không dời lần mở tới.
+    let s = p.join(1, "An", 10, NINE_PM - 40 * MIN).unwrap().session;
+    p.hit(s, 1, 1_000, NINE_PM - 40 * MIN);
+    assert_eq!((p.phase, p.hp), (Phase::Over(End::Killed), 0));
+    let next = p.next_open;
+    let mut harder = early.clone();
+    harder.hp = 9_000;
+    assert_eq!(p.set_def(&harder, NINE_PM - 39 * MIN, false), Ok(true));
+    assert_eq!((p.hp, p.next_open), (0, next));
+    // Bỏ lịch sau khi xong phiên: hồi sinh sau respawn_secs.
+    harder.daily = None;
+    assert_eq!(p.set_def(&harder, NINE_PM - 39 * MIN, false), Ok(true));
+    assert_eq!(p.next_open, NINE_PM - 39 * MIN + 30_000);
+}

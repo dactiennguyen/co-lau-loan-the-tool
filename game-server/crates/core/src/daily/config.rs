@@ -1,10 +1,10 @@
 //! Bảng `[daily]` của `data/world.toml` và chỗ sai của bảng. Luật: docs/rules/daily.md#cấu-hình
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, ID_MAX, NAME_MAX, TEXT_MAX, XU_MAX};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DailyKind {
     Xu,
@@ -15,7 +15,7 @@ pub enum DailyKind {
     Upgrade,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DailyDef {
     pub id: u32,
@@ -47,7 +47,7 @@ impl DailyDef {
 }
 
 /// `xu` là **Xu khóa** (tên trường giữ là `xu`).
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DailyReward {
     pub level: u16,
@@ -55,7 +55,7 @@ pub struct DailyReward {
     pub xu: u64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct DailyRules {
     pub npc: u32,

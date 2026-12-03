@@ -1,5 +1,5 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
-//! Lượng, boss bản đồ, mã quà tặng. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -37,6 +37,11 @@ pub fn label(key: &str) -> &'static str {
         tuning::QUESTS => "Nhiệm vụ",
         tuning::GIFT_CODES => "Mã quà tặng",
         tuning::LUCKY_FLIP => "Lật hình may mắn",
+        tuning::SMITH => "Pháp sư",
+        tuning::CRAFTS => "Chế tạo",
+        tuning::WELFARE => "Phúc lợi",
+        tuning::DAILY => "Nhiệm vụ hằng ngày",
+        tuning::WORLD_BOSSES => "Boss thế giới",
         _ => "",
     }
 }
@@ -127,7 +132,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip")),
+    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, welfare, daily, world_bosses")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -256,6 +261,17 @@ pub(crate) async fn apply(
                 .and_then(|p| tuning::patched(&cat, &def, &p)),
             None => tuning::reset(&cat, &def, key).ok_or_else(|| vec!["Không về mặc định được".into()]),
         };
+        // Boss thế giới đang mở phiên: chờ phiên kết thúc (máu, bảng thưởng của phiên đang đánh không đổi giữa chừng).
+        let result = match result {
+            Ok(n) if key == tuning::WORLD_BOSSES => match a.shared.bosses.busy(&n)[..] {
+                [] => Ok(n),
+                ref busy => Err(vec![format!(
+                    "Boss thế giới spawn {busy:?}: {}",
+                    game_core::boss::BOSS_OPEN
+                )]),
+            },
+            r => r,
+        };
         let changes = match &result {
             Ok(n) => tuning::diff(&value_of(key, &cat, &def), &value_of(key, n, &def)),
             Err(_) => Vec::new(),
@@ -309,6 +325,11 @@ pub(crate) async fn apply(
         if key == tuning::MAP_BOSSES {
             // Đồng hồ boss bản đồ cũng tự đồng bộ mỗi 0,5 s; gọi luôn để bảng trạng thái đúng ngay.
             game_server::admin_support::map_boss_refresh(&a.shared);
+        }
+        if key == tuning::WORLD_BOSSES {
+            // Mỗi phiên boss giữ bản cấu hình riêng: đưa về bản vừa lưu ngay (đã kiểm không boss nào đang mở). Boss vừa
+            // mở xen vào giữa thì đồng hồ boss đưa về sau khi phiên đó hết (`tasks::boss::run`).
+            a.shared.bosses.reconfigure(&a.shared.cat(), game_core::inventory::now_ms(), false);
         }
         if key == tuning::MOBS || key == tuning::SPAWNS {
             // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.

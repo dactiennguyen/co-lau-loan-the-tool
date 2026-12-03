@@ -1,6 +1,8 @@
 use super::*;
 use crate::model::Character;
 
+static D: std::sync::LazyLock<SmithRules> = std::sync::LazyLock::new(SmithRules::default);
+
 fn player(cat: &Catalog) -> Player {
     let npc = cat.npc(161).unwrap();
     Player {
@@ -79,16 +81,16 @@ fn upgrade_rates_match_every_measured_window() {
     for &(plus, st, careful, want) in cases {
         let v: u64 = st.iter().map(|&k| stone_value(k)).sum();
         assert_eq!(
-            upgrade_rate(EquipSlot::Ring, plus, v, careful),
+            upgrade_rate(&D, EquipSlot::Ring, plus, v, careful),
             want,
             "+{plus} đá {st:?} cẩn thận {careful}"
         );
     }
     // Đo O1: 65/97, 60/90, 55/82, 50/75.
     for p in 3..=6 {
-        let s = STEPS[p as usize];
+        let s = DEFAULT_STEPS[p as usize];
         assert_eq!(
-            upgrade_rate(EquipSlot::Ring, p, u64::MAX / 200, true),
+            upgrade_rate(&D, EquipSlot::Ring, p, u64::MAX / 200, true),
             s.cap * 3 / 2
         );
     }
@@ -123,35 +125,50 @@ fn from_plus_6_each_kind_of_gear_needs_its_own_value() {
         let mut v = 0;
         for (i, k) in [3, 3, 5, 5, 5, 5].into_iter().enumerate() {
             v += stone_value(k);
-            assert_eq!(upgrade_rate(slot, 6, v, false), normal[i], "{slot:?} {i}");
-            assert_eq!(upgrade_rate(slot, 6, v, true), careful[i], "{slot:?} {i}");
+            assert_eq!(
+                upgrade_rate(&D, slot, 6, v, false),
+                normal[i],
+                "{slot:?} {i}"
+            );
+            assert_eq!(
+                upgrade_rate(&D, slot, 6, v, true),
+                careful[i],
+                "{slot:?} {i}"
+            );
         }
     }
     assert_eq!(
-        [EquipSlot::Ring, EquipSlot::Armor, EquipSlot::Weapon].map(|s| need_for(s, 6)),
+        [EquipSlot::Ring, EquipSlot::Armor, EquipSlot::Weapon].map(|s| need_for(&D, s, 6)),
         [1_024, 655, 2_816]
     );
     // Dưới +6 chưa đo theo loại: cùng R.
-    assert_eq!(need_for(EquipSlot::Weapon, 5), need_for(EquipSlot::Ring, 5));
+    assert_eq!(
+        need_for(&D, EquipSlot::Weapon, 5),
+        need_for(&D, EquipSlot::Ring, 5)
+    );
 }
 
 #[test]
 fn fees_and_luong_match_the_measured_numbers() {
-    let ring: Vec<u64> = (0..7).map(|p| upgrade_fee(EquipSlot::Ring, p)).collect();
+    let ring: Vec<u64> = (0..7)
+        .map(|p| upgrade_fee(&D, EquipSlot::Ring, p))
+        .collect();
     assert_eq!(ring, [10, 23, 83, 395, 500, 800, 1_625], "open beta");
-    let armor: Vec<u64> = (0..7).map(|p| upgrade_fee(EquipSlot::Hat, p)).collect();
+    let armor: Vec<u64> = (0..7).map(|p| upgrade_fee(&D, EquipSlot::Hat, p)).collect();
     assert_eq!(armor, [8, 18, 50, 210, 290, 405, 1_300]);
-    let weapon: Vec<u64> = (0..7).map(|p| upgrade_fee(EquipSlot::Weapon, p)).collect();
+    let weapon: Vec<u64> = (0..7)
+        .map(|p| upgrade_fee(&D, EquipSlot::Weapon, p))
+        .collect();
     assert_eq!(
         weapon,
         [30, 70, 205, 975, 1_350, 2_100, 4_300],
         "+6→+7: MN1"
     );
-    assert_eq!(upgrade_fee(EquipSlot::Necklace, 6), 1_625);
-    assert_eq!(upgrade_fee(EquipSlot::Shoes, 6), 1_300);
-    let luong: Vec<u64> = STEPS[..7].iter().map(|s| s.luong).collect();
+    assert_eq!(upgrade_fee(&D, EquipSlot::Necklace, 6), 1_625);
+    assert_eq!(upgrade_fee(&D, EquipSlot::Shoes, 6), 1_300);
+    let luong: Vec<u64> = DEFAULT_STEPS[..7].iter().map(|s| s.luong).collect();
     assert_eq!(luong, [5, 5, 5, 5, 5, 10, 15]);
-    for w in STEPS.windows(2) {
+    for w in DEFAULT_STEPS.windows(2) {
         assert!(w[0].need < w[1].need && w[0].cap >= w[1].cap);
         assert!(
             w[0].fee_ring < w[1].fee_ring
@@ -160,7 +177,7 @@ fn fees_and_luong_match_the_measured_numbers() {
         );
         assert!(w[0].luong <= w[1].luong);
     }
-    assert!(STEPS
+    assert!(DEFAULT_STEPS
         .iter()
         .all(|s| s.fee_armor < s.fee_ring && s.fee_ring < s.fee_weapon));
 }
@@ -168,7 +185,7 @@ fn fees_and_luong_match_the_measured_numbers() {
 #[test]
 fn caps_failures_and_tiers() {
     assert_eq!(
-        [1, 20, 21, 50, 51, 100, 101, 200].map(plus_cap),
+        [1, 20, 21, 50, 51, 100, 101, 200].map(|l| plus_cap(&D, l)),
         [4, 4, 8, 8, 12, 12, 16, 16]
     );
     // Đo O1: +7 thất bại về +4.
@@ -222,41 +239,50 @@ fn fuse_rules_match_every_measured_window() {
 fn split_returns_the_measured_stones() {
     use EquipSlot::*;
     // J3: giáp +1 → 2 Đá cấp 1. SP1 (01/12): câu "Nhận được" ở +7 của nhẫn, nón, vũ khí bậc 51.
-    assert_eq!(stones_for(split_value(Armor, 1)), [(1, 2)]);
-    assert_eq!(stones_for(split_value(Ring, 7)), [(1, 3), (4, 1), (6, 1)]);
+    assert_eq!(stones_for(split_value(&D, Armor, 1)), [(1, 2)]);
     assert_eq!(
-        stones_for(split_value(Hat, 7)),
+        stones_for(split_value(&D, Ring, 7)),
+        [(1, 3), (4, 1), (6, 1)]
+    );
+    assert_eq!(
+        stones_for(split_value(&D, Hat, 7)),
         [(1, 1), (2, 2), (3, 3), (4, 1), (5, 2)]
     );
     assert_eq!(
-        stones_for(split_value(Weapon, 7)),
+        stones_for(split_value(&D, Weapon, 7)),
         [(1, 1), (3, 3), (4, 1), (5, 3), (6, 2)]
     );
     // Vài mức giữa: nhẫn +4 (3 Đá 1, 2 Đá 3, 2 Đá 4), vũ khí +3 (2 Đá 3, 1 Đá 4), nón +6 (1 Đá 1, 3 Đá 3, 1 Đá 5).
-    assert_eq!(stones_for(split_value(Ring, 4)), [(1, 3), (3, 2), (4, 2)]);
     assert_eq!(
-        stones_for(split_value(Necklace, 4)),
+        stones_for(split_value(&D, Ring, 4)),
         [(1, 3), (3, 2), (4, 2)]
     );
-    assert_eq!(stones_for(split_value(Weapon, 3)), [(3, 2), (4, 1)]);
-    assert_eq!(stones_for(split_value(Shoes, 6)), [(1, 1), (3, 3), (5, 1)]);
+    assert_eq!(
+        stones_for(split_value(&D, Necklace, 4)),
+        [(1, 3), (3, 2), (4, 2)]
+    );
+    assert_eq!(stones_for(split_value(&D, Weapon, 3)), [(3, 2), (4, 1)]);
+    assert_eq!(
+        stones_for(split_value(&D, Shoes, 6)),
+        [(1, 1), (3, 3), (5, 1)]
+    );
     // Bước +6→+7 đo được bằng ⌈R/2⌉ của từng loại: cùng luật cho từ +8.
     for slot in EquipSlot::ALL.into_iter().filter(|&s| s != EquipSlot::Pet) {
         assert_eq!(
-            split_value(slot, 7) - split_value(slot, 6),
-            need_for(slot, 6).div_ceil(2),
+            split_value(&D, slot, 7) - split_value(&D, slot, 6),
+            need_for(&D, slot, 6).div_ceil(2),
             "{slot:?}"
         );
         assert_eq!(
-            split_value(slot, 8) - split_value(slot, 7),
-            need_for(slot, 7).div_ceil(2)
+            split_value(&D, slot, 8) - split_value(&D, slot, 7),
+            need_for(&D, slot, 7).div_ceil(2)
         );
         let mut last = 0;
         for p in 1..=PLUS_MAX {
-            assert!(split_value(slot, p) > last);
-            last = split_value(slot, p);
+            assert!(split_value(&D, slot, p) > last);
+            last = split_value(&D, slot, p);
         }
-        assert_eq!(split_value(slot, 0), 0);
+        assert_eq!(split_value(&D, slot, 0), 0);
     }
 }
 
@@ -388,11 +414,11 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
     assert!(!q.preview[0].locked);
     assert_eq!(
         quote_fuse(&cat, &p, &req(false, &[(0, 1)])).text,
-        NEED_FUSE_COUNT
+        "Cần chọn đá số lượng 2 đến 24"
     );
     // Đo J3 Y1: 31%.
     let q = quote_fuse(&cat, &p, &req(true, &[(2, 1), (3, 1)]));
-    assert!(!q.ready && q.text.ends_with(FUSE_RATE_TOO_LOW));
+    assert!(!q.ready && q.text.ends_with("Tỉ lệ trên 40% mới có thể thực hiện"));
     assert_eq!(
         fuse(
             &cat,
@@ -402,7 +428,7 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
             &mut Outcome::default()
         )
         .unwrap_err(),
-        FUSE_RATE_TOO_LOW
+        "Tỉ lệ trên 40% mới có thể thực hiện"
     );
     let q = quote_fuse(&cat, &p, &req(true, &[(1, 4)]));
     assert_eq!(
@@ -546,4 +572,69 @@ fn split_and_transmute() {
         quote_transmute(&cat, &p, &req(0, 1, 2)).text,
         "Chuyển hoá trang bị sơ cấp chỉ chuyển được trang bị tới +10"
     );
+}
+
+#[test]
+fn rules_from_the_catalog_change_rate_fee_and_limits() {
+    let mut cat = Catalog::builtin();
+    // world.toml chỉ khai npc: mọi số khác là mặc định đo từ game gốc.
+    assert_eq!(
+        SmithRules {
+            npc: cat.smith.npc,
+            ..SmithRules::default()
+        },
+        cat.smith
+    );
+    cat.smith.steps[0].need = 3;
+    cat.smith.steps[0].fee_ring = 77;
+    cat.smith.careful = (2, 1);
+    cat.smith.fuse_min = 3;
+    cat.smith.fuse_min_rate = 10;
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 0, false); // Nhẫn Trơn
+    put(&mut p, 1, stone(1), 3, 0, true);
+    let up = |careful| UpgradeRequest {
+        careful,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 1)],
+    };
+    let q = quote_upgrade(&cat, &p, &up(false));
+    // 1 Đá cấp 1 / R 3 = 33%, phí mới.
+    assert_eq!((q.rate, q.fee), (33, 77));
+    assert_eq!(quote_upgrade(&cat, &p, &up(true)).rate, 66);
+    let fuse = FuseRequest {
+        xu_mode: false,
+        stones: vec![(1, 2)],
+    };
+    assert_eq!(
+        quote_fuse(&cat, &p, &fuse).text,
+        "Cần chọn đá số lượng 3 đến 24"
+    );
+    cat.smith.plus_cap[0].plus = 0;
+    assert!(quote_upgrade(&cat, &p, &up(false))
+        .text
+        .contains("đã đạt cấp cường hoá tối đa (+0)"));
+}
+
+#[test]
+fn bad_rules_are_reported() {
+    let mut cat = Catalog::builtin();
+    cat.smith.steps.pop();
+    cat.smith.steps[3].cap = 0;
+    cat.smith.steps[5].cap = 90;
+    cat.smith.careful = (1, 2);
+    cat.smith.fuse_max = 30;
+    cat.smith.split.ring[2] = 0;
+    let p = cat.problems();
+    for want in [
+        "smith: steps cần đúng 16 dòng",
+        "smith: lần nâng +3→+4: trần cap cần 1–100%",
+        "smith: trần % không được tăng",
+        "smith: careful phải tăng tỉ lệ",
+        "smith: cần 2 ≤ fuse_min ≤ fuse_max ≤ 24",
+        "smith: split.ring cần không giảm",
+    ] {
+        assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
+    }
 }

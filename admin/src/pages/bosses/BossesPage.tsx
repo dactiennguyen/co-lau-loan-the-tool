@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Progress, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { App, Button, Card, Progress, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
-import type { Boss } from '@/types'
+import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
+import type { Boss, WorldBossDef } from '@/types'
+import { WorldBossConfig } from './WorldBossConfig'
 import { BRAND } from '@/theme'
 
 const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
@@ -19,6 +21,8 @@ export function BossesPage() {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const { data, isLoading } = useQuery({ queryKey: ['admin-bosses'], queryFn: AdminEventsService.bosses, refetchInterval: LIVE_MS })
+  const cfg = useConfigDraft<WorldBossDef[]>('world_bosses')
+  useLeaveGuard(cfg.dirty)
   const start = useMutation({
     mutationFn: AdminEventsService.startBoss,
     onSettled: () => setTimeout(() => queryClient.invalidateQueries({ queryKey: ['admin-bosses'] }), 500),
@@ -89,15 +93,35 @@ export function BossesPage() {
   ]
 
   return (
-    <Card title="Boss thế giới" extra={<Typography.Text type="secondary">tự làm mới mỗi 5 giây</Typography.Text>}>
-      <Table
-        rowKey="spawn"
-        columns={columns}
-        dataSource={data}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 1100 }}
-        locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
+    <Card>
+      <Tabs
+        tabBarExtraContent={<Typography.Text type="secondary">trạng thái tự làm mới mỗi 5 giây</Typography.Text>}
+        items={[
+          {
+            key: 'live',
+            label: 'Trạng thái',
+            children: (
+              <Table
+                rowKey="spawn"
+                columns={columns}
+                dataSource={data}
+                loading={isLoading}
+                pagination={false}
+                scroll={{ x: 1100 }}
+                locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
+              />
+            ),
+          },
+          {
+            key: 'config',
+            label: (
+              <span>
+                Cấu hình {cfg.dirty ? <Tag color="blue">nháp</Tag> : cfg.info?.overridden ? <Tag color="gold">đã sửa</Tag> : null}
+              </span>
+            ),
+            children: <WorldBossConfig cfg={cfg} live={data} />,
+          },
+        ]}
       />
     </Card>
   )

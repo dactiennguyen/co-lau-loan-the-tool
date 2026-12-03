@@ -670,3 +670,82 @@ async fn disabling_a_map_boss_works_on_postgres() {
         % 100_000_000;
     map_boss_flow(pg, &format!("{tag:08}")).await;
 }
+
+/// Pháp sư (khoá `smith`, docs/remake/admin-config-plan.md#đợt-2): admin đổi R và phí của +0→+1, người đang đứng ở Pháp
+/// sư hỏi giá lần sau thấy tỉ lệ và phí mới, không cần vào lại game.
+#[tokio::test]
+async fn a_smith_change_shows_in_the_next_quote() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let mut cat = market_world();
+    cat.start = Start {
+        map: 1,
+        x: 712,
+        y: 512,
+    };
+    let user = "csmith01".to_string();
+    game_server::accounts::register(
+        store.as_ref(),
+        &tokio::sync::Semaphore::new(1),
+        form(&user),
+        fixed_day(),
+    )
+    .await
+    .unwrap();
+    let id = game_server::characters::create(store.as_ref(), &cat, &user, "Smith mem01", [0; 6])
+        .await
+        .unwrap()
+        .id;
+    let durability = cat.max_durability(306);
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                (p.character.level, p.character.xu_khoa) = (60, 100_000);
+                p.bag = vec![
+                    game_core::model::BagItem {
+                        slot: 0,
+                        item_id: 306, // Nhẫn Trơn +0
+                        qty: 1,
+                        durability,
+                        ..Default::default()
+                    },
+                    game_core::model::BagItem {
+                        slot: 1,
+                        item_id: 411, // Đá cấp 1
+                        qty: 5,
+                        locked: true,
+                        ..Default::default()
+                    },
+                ];
+            }),
+        )
+        .await
+        .unwrap();
+    let (game, admin) = start_with(store.clone(), cat, "smith_mem01").await;
+    let (mut r, mut w) = login(game, &user).await;
+    enter(&mut r, &mut w).await;
+    let ask = client::smith_upgrade(false, false, 0, None, &[(1, 1)]);
+    let quote = |got: &[game_protocol::Frame]| {
+        client::read_smith_quote(find(got, s2c::SMITH_QUOTE)).unwrap()
+    };
+    let q = quote(&exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await);
+    // Mặc định đo từ game gốc: 1 Đá cấp 1 / R 6 = 16%, phí nhẫn 10 Xu khóa.
+    assert_eq!((q.rate, q.fee), (16, 10));
+
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/smith", None).await;
+    let mut smith = cfg["value"].clone();
+    smith["steps"][0]["need"] = json!(2);
+    smith["steps"][0]["fee_ring"] = json!(55);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/smith",
+        Some(json!({ "value": smith, "version": cfg["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let q = quote(&exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await);
+    assert_eq!((q.rate, q.fee), (50, 55));
+    drop((r, w));
+    drop_admin(store.as_ref(), admin).await;
+}

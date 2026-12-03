@@ -9,11 +9,13 @@ export function ItemQtyList({
   onChange,
   max = 20,
   qtyMax = 9999,
+  selectWidth = 300,
 }: {
   value: ItemQty[]
   onChange: (v: ItemQty[]) => void
   max?: number
   qtyMax?: number
+  selectWidth?: number
 }) {
   const names = useItemNames(value.map((v) => v[0]))
   const set = (i: number, v: ItemQty) => onChange(value.map((x, j) => (j === i ? v : x)))
@@ -22,7 +24,7 @@ export function ItemQtyList({
       {value.length === 0 && <Typography.Text type="secondary">Không có vật phẩm</Typography.Text>}
       {value.map(([item, qty], i) => (
         <Space key={i} wrap>
-          <ItemSelect names={names} value={item} onChange={(v) => set(i, [v, qty])} style={{ width: 300 }} />
+          <ItemSelect names={names} value={item} onChange={(v) => set(i, [v, qty])} style={{ width: selectWidth }} />
           <InputNumber
             min={1}
             max={qtyMax}
