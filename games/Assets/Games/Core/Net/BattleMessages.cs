@@ -38,6 +38,8 @@ namespace Games.Core.Net
         /// <summary>0 người chơi đi trước, 1 quái.</summary>
         public int First;
         public short[] Board = new short[0];
+        // docs/app/battle-screen.md#hết-giờ-lượt
+        public int Kind;
     }
 
     /// <summary>Phần chung của BattleTurn (18) và BattleCast (25): kết quả một lượt của một bên.</summary>
@@ -157,6 +159,7 @@ namespace Games.Core.Net
             s.TurnSeconds = r.U8();
             s.First = r.U8();
             s.Board = Board(r);
+            s.Kind = r.U8();
             r.End();
             return s;
         }

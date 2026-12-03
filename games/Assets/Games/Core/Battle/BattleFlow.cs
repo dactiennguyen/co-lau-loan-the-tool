@@ -538,7 +538,7 @@ namespace Games.Core.Battle
                     break;
                 case Turn:
                     bool changed = Side != _bannerSide;
-                    if (changed) _stage.Sound(SoundTurn);
+                    if (TurnSound(changed, Kind)) _stage.Sound(SoundTurn);
                     _bannerSide = Side;
                     _stage.ShowTurn(Side, changed);
                     Wait = TurnWait(Side, changed);
@@ -586,5 +586,8 @@ namespace Games.Core.Battle
 
         // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
         public static bool TurnBanner(bool changed, int kind) => changed && Array.IndexOf(BattleFlowSpec.NoBannerKinds, kind) < 0;
+
+        // docs/app/battle-screen.md#lượt-của-đối-thủ
+        public static bool TurnSound(bool changed, int kind) => changed && kind != BattleFlowSpec.NoTurnSoundKind;
     }
 }

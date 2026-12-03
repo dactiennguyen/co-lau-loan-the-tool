@@ -18,6 +18,7 @@ namespace Games.Core.Specs
 
         public const int HintMs = 10000;
         public static readonly int[] NoBannerKinds = { 1, 9 };
+        public const int NoTurnSoundKind = 9;
         public const int DefaultTurnSeconds = 30;
         public const int TimeoutKind = 0;
 

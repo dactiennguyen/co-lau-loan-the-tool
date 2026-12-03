@@ -543,15 +543,49 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 - `sqcz.a = 15000` gán trong hàm dựng [bin-Java]. `sqcz.e()` (`e7` 0xa043c0) = `!g && now − c ≥ 15000`; chỗ gọi duy nhất là
   `sqma.c13` (0x12d1428): `if (sqcz.e() && sqmb.g == 0) changeState(15)` (0x12d1a68 `mov w8, 0xf`) [bin-native]. Tức 15 s sau
   mốc đầu lượt, khi `sqmb.g == 0`, bộ điều khiển sang trạng thái 15 (xem [Máy trạng thái](#máy-trạng-thái-sqnc)).
-  <a id="hết-giờ-lượt"></a>**Nghĩa `sqmb.g`** (REA tĩnh 03/12): byte thứ hai của `s2c/22` (`sqpv.k` 0x18af1b8; `com.f.sqa.a46`
-  0x24d8be8 ghi `sqmb.f` = byte 0, `sqmb.g` = byte 1): 0 quái thường (3 gói đã bắt), 1 Bạch Hổ (6 gói), 9 xem trận. Mốc so là
-  `sqcz.a` = độ dài lượt × 1000 (không phải 15 s cố định). Giả lập `sqma.c13` 0x12d0b48 (`captures/evidence-static-rea/sr-board/s/c13t.py`):
-  `j == 0`, `!A`, hết giờ và `g == 0` → `d(15)`; `g` 1 hay 9 không đổi trạng thái. Trạng thái 15 chỉ chờ gói (server chuyển lượt).
-  Remake: `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận, `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `_turnMs`) → `Idle`,
-  khoá chạm tới khi có gói lượt; trước 03/12 remake để trạng thái nhập mở sau khi hết giờ. **Lệch còn lại:** gói mở trận Online của
-  remake (`BattleMessages.Start`) không mang kiểu trận, `RemoteBattle.ToStart` không đặt `BattleStart.Kind`, nên mọi trận Online là
-  `Kind` 0; trận boss bản đồ (game: `g = 1`, không khoá) trong remake vẫn khoá chạm khi hết giờ. Cần thêm byte kiểu trận vào gói
-  mở trận của server (chưa làm, [03 Còn mở](checklist/03-battle-board.md#còn-mở)).
+  <a id="hết-giờ-lượt"></a>**Nghĩa `sqmb.g`** (REA tĩnh 03/12, kiểu trận 03/12): byte thứ hai của `s2c/22` (`sqpv.k` 0x18af1b8 đọc
+  byte, truyền qua `[sp, 0x30]` 0x18afc48; `com.f.sqa.a46` 0x24d8be8 ghi `sqmb.f` = byte 0, `sqmb.g` = byte 1 ở 0x24d9930). Chỗ ghi
+  khác duy nhất là `sqmb.a20` 0x13131c0 (đối số byte cuối). Mốc so là `sqcz.a` = độ dài lượt × 1000 (không phải 15 s cố định).
+  Giả lập `sqma.c13` 0x12d0b48 (`captures/evidence-static-rea/sr-board/s/c13t.py`, chạy lại 03/12 với g = 0, 1, 2, 9): lượt mình,
+  `!A`, hết giờ: chỉ `g == 0` gọi `d(15)`; `g` 1, 2, 9 sang nhánh gợi ý (`sqa.c()`, `sqcz.f()`), không đổi trạng thái. Trạng thái 15
+  chỉ chờ gói (server chuyển lượt).
+
+  **Trận nào mang `g` nào** (đếm byte 1 của mọi `s2c/22` trong `captures/**/*.jsonl`, 03/12): `g` do server gửi, client không tự suy.
+
+  | Trận (gói xin) | `g` | Gói | Bản bắt |
+  |---|---:|---:|---|
+  | Quái thường (`c2s/15`) | 0 | 164 | `hb1-2026-12-02` (116), `tq-2026-12-02` (40), `v111-2026-11-22` (8, game 1.1.1) |
+  | Boss bản đồ (`c2s/1178`: Thủ Lĩnh Sơn Tặc, Vệ Xích, Nguyễn Bá Dực) | 0 | 5 | `b6-2026-11-01`, `hb1-2026-12-02` |
+  | Tỷ thí NPC (`c2s/1181`: Tiên phong Hồng Giang, Lính / Tướng Quân Lam Lĩnh) | 0 | 5 | `q17-2026-11-01`, `hb1-2026-12-02` |
+  | Boss thế giới Bạch Hổ Thống Lĩnh (`c2s/15`, `mob800`) | 1 | 6 | `bh2-2026-11-21` |
+  | Xem trận (rời bằng `c2s/49`), PvP | 9 / ? | 0 | chưa bắt; 9 = xem trận theo `sqmb.v` 0x1313794 |
+
+  Trước 03/12 tài liệu ghi "boss bản đồ `g = 1`": sai, boss bản đồ là 0 và khoá chạm khi hết giờ như quái thường.
+
+  **Remake (03/12):** gói BattleStart (S2C 17) của `game-server` thêm `u8 kiểu trận` cuối gói: 1 cho boss thế giới (`[[world_boss]]`),
+  0 cho quái thường, boss bản đồ, tỷ thí (`packets::battle::Kind`, `handlers/fight` `begin`). Client đọc ở `BattleMessages.Start`
+  (`BattleStartInfo.Kind`), `RemoteBattle.ToStart` đặt `BattleStart.Kind`. `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận,
+  `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `_turnMs`) → `Idle`, khoá chạm tới khi có gói lượt; trận boss thế giới không khoá. Client
+  phát hành trước bản này gặp byte thừa thì `PacketReader.End` ném `FormatException`, trận không mở (giao thức vẫn là 2).
+
+  **Mọi chỗ đọc `sqmb.g`** (trace JNI toàn bộ hàm native của 20 lớp có `com/mh/sqmb` trong bảng lớp, `GetStaticByteField g` ngay sau
+  `cs = com.mh.sqmb`; 27 hàm). Hàng "Remake" là nơi remake theo `BattleStart.Kind`:
+
+  | Hàm | Phép so | Game làm gì | Remake |
+  |---|---|---|---|
+  | `sqma.c13` 0x12d159c, 0x12d17d0 | `== 0`; `sqa.a(g)` | hết giờ → `d(15)`; tự chơi `sqa.a(g)` | `BattleFlow.TimedOut` (✅ 0, 1, 9) |
+  | `sqmx.f33` 0x13f7154, 0x13f75a4, 0x13f76b0 | `== 9`; `== 1`, `== 9` | `board_turn` khi bên đổi và `g ≠ 9`; biển lượt khi `g ∉ {1, 9}` | `BattleFlow.TurnSound` (sửa 03/12: trước phát cả khi 9), `TurnBanner` (✅) |
+  | `sqmx.a81` 0x1497558 | `== 9` | không mở hộp Kỹ năng, báo "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" | `BattleScreen.OpenSkills` (✅) |
+  | `sqmb.v21` 0x1313994 | `== 9` | `sqlf.l = g ≠ 9` (hộp kết quả), `c2s/40` hay `c2s/49` | `ResultRules.Shows` (✅); `c2s/49` chưa có |
+  | `sqad.a2` → `sqmb.t()` → `sqdk.a(ZZI)` | `== 9` | q 3: chữ "Thoát", ẩn Kỹ năng/Túi đồ | `ButtonBar.SetKind` (✅) |
+  | `sqnc.d9` 0x14c6198, 0x14ca67c, 0x14cca7c, 0x14cf620 | `== 1`, `== 9`, `== 1`, `== 9` | `g ≠ 1` → `sqmx.m()` ẩn con trỏ ở mọi `d(s)`; các nhánh 9/1 khác trong bảng trạng thái | ẩn con trỏ chưa theo kiểu ([dưới](#máy-trạng-thái-sqnc)) |
+  | `sqll.<init>` (Java, `jadx --show-bad-code`) | `!= 1` | chỉ khi `g ≠ 1` mới tạo thanh thời gian `Y` (`sqoy(179, sqjr.i)`) và đồng hồ `sqll.c`; `sqll.a28` 0x11e0b9c (khung dọc) bỏ thanh khi `g == 1`. Đồng hồ lượt chính `sqmx.e` (dựng ở `sqmx.t10` 0x13e2e88) có ở mọi kiểu | remake chưa vẽ thanh thời gian ở kiểu nào (khớp với 1) |
+  | `sqma.a8` 0x12cb97c, `sqnc.e61` 0x154cd08, 0x154d608, 0x154e0fc | đối số | `sqh.a(…, g)` (xin nước ngay, #71); `sqsy.a(…, g)` ghi `A` | chưa theo kiểu |
+  | `sqnc.a4` 0x14b34cc, 0x14b989c | `== 1` | nhánh bàn mới / `G += F[1]` (`G` chỉ cộng khi `g == 0`) | chưa có ("Còn N lượt") |
+  | `sqma.a3` 0x12c4ddc, `sqma.b1` 0x12c2e50, `sqma.a22` 0x12e8d8c, `sqma.b17` 0x12de1d4, `sqmb.d4` 0x12f60d4, `sqnc.d60` 0x1548524, `sqnc.g29` 0x150dcf0, `sqnc.u66` 0x1557e1c, `sqnc.w69` 0x1560a74, 0x1566264, 0x15683bc, 0x156c3d4 | `== 1` | nhánh riêng của trận Bạch Hổ, chưa gỡ | Còn mở ([03](checklist/03-battle-board.md#còn-mở)) |
+  | `sqmb.A3` 0x12f2948, `sqmb.d4` 0x12facb8, `sqmx.a3` 0x13ccab4, `sqmx.b42` 0x142d688, `sqmx.t10` 0x13de158, `sqnc.e71` 0x1571494, `sqpv.K49` 0x18c46f8 | `== 9` | nhánh xem trận, chưa gỡ; server remake không gửi 9 | chưa có |
+  | `sqma.a23` 0x12e9b90, `sqma.b17` 0x12dcc84, `sqmb.d4` 0x12f5f78, `sqnc.w69` 0x156d22c | đối số / `cbz` | truyền `g` vào hàm khác | chưa gỡ |
+
 - `com.mh.sqdg(30, 30, 30, 10)`: 9 điểm quanh tâm, góc bắt đầu −90°, bước 40°, bán kính `30/2`, tâm `(15, ((30+30)/2 − 30) + 10)`
   (hàm dựng Java), hiệu ứng `sqdw.a(9212)` [bin-Java].
 

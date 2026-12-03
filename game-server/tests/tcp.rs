@@ -963,6 +963,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         "vào trận nội lực là 0"
     );
     assert_eq!((start.level, start.element), (1, 1));
+    assert_eq!(start.kind, 0, "quái thường: kiểu trận 0");
     assert_eq!((start.turn_secs, start.first), (30, 0));
     assert!(start.board.is_full() && !match3::has_run(&start.board));
 
@@ -1404,7 +1405,10 @@ async fn a_duel_step_fights_the_npcs_own_mob() {
     walk(&mut r, &mut w, 520, 400).await;
     let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(3)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
-    assert_eq!((start.spawn, start.name.as_str()), (0, "Lợn Rừng"));
+    assert_eq!(
+        (start.spawn, start.name.as_str(), start.kind),
+        (0, "Lợn Rừng", 0)
+    );
     let got = fight_to_the_end(&mut r, &mut w, start.board).await;
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
