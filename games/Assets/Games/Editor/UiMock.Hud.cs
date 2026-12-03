@@ -72,7 +72,14 @@ namespace Games.EditorTools
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
             string lucky = part != null && part.StartsWith("events-") ? part : null;
             if (lucky != null) part = "events";
+            string guideTopic = null;
+            if (part != null && part.StartsWith("guide-") && part.LastIndexOf('-') > "guide".Length)
+            {
+                guideTopic = "Topic " + part.Substring(part.LastIndexOf('-') + 1);
+                part = part.Substring(0, part.LastIndexOf('-'));
+            }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
+            if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
             if (lucky != null) LuckyAt(hud, lucky);
             if (name == "hud-chat")
             {
@@ -87,7 +94,7 @@ namespace Games.EditorTools
         public static readonly string[] HudExtraScreens =
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
-            "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
+            "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
         };

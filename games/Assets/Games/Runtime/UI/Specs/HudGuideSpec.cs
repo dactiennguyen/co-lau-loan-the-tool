@@ -8,14 +8,21 @@ namespace Games.UI.Specs
         public const string Resource = "CamNang";
         public const float PlateW = 240, PlateH = 40, PlateTop = 0;
         public const float TitleSize = 18;
-        public static readonly Rect CloseRect = new Rect(1017, 21, 32, 32);
+        public const float CloseSize = 36, CloseInset = 54, CloseTop = 18;
+        public static Rect CloseRect(float stageW) => new Rect(stageW - CloseInset, CloseTop, CloseSize, CloseSize);
 
-        public static readonly Rect Empty = new Rect(12, 52, HudStageSpec.Width - 24, HudStageSpec.Height - 64);
+        public const float EmptyTop = 54, EmptyBottom = 14;
+        public static Rect Empty(float stageW, float stageH, float inset) =>
+            new Rect(inset + Pad, EmptyTop, stageW - inset - 2 * Pad, stageH - EmptyTop - EmptyBottom);
         public const float EmptySize = 16;
 
-        public const float Pad = 12, Gap = 8, ContentW = HudStageSpec.Width - 24;
-        public const float ListMaxW = 330, ListRatio = 0.42f;
-        public const float Top = 40 + 32 + 12, BodyH = HudStageSpec.Height - 76 - 24;
+        public const float Pad = 12, Gap = 8;
+        public const int ListMaxW = 330;
+        public const float ListRatio = 0.42f;
+        public const float Top = 40 + 32 + 12, BodyBottom = 76 + 24;
+        public static float ContentW(float stageW, float inset) => stageW - inset - 2 * Pad;
+        public static float ListW(float contentW) => Mathf.Min(ListMaxW, (int)(contentW * ListRatio));
+        public static float BodyH(float stageH) => stageH - BodyBottom;
         public const float BodyInset = 54, BodyBottomPad = 10;
 
         public const float TabStep = 118, TabGap = 5, TabW = 113, TabY = 44.4f, TabH = 29;
@@ -34,8 +41,8 @@ namespace Games.UI.Specs
         {
             public const float X = 27;
             public const float TitleSize = 18 * 1.2222222f, TitleY = 18.2f, TitleH = 29;
-            public const float RuleY = 55.4f, RuleH = 1.2f;
-            public const float DiamondY = 53, DiamondSize = 6, DiamondAngle = 45;
+            public const float RuleY = 51, RuleH = 10, RuleImageH = 9, GemW = 12, GemH = 10;
+            public const string Rule = "unclassified/guide_rule", Gem = "unclassified/guide_rule_gem";
             public const float Start = 72, TextExtra = 8, BlockGap = 4;
             public const int IconsPerRow = 4;
             public const float IconSize = 40, IconCell = 162, IconX0 = 33, IconLabelInset = 4, IconRowStep = 72, IconsTop = 6;
@@ -51,7 +58,31 @@ namespace Games.UI.Specs
         {
             public const string Art = "art", Chess = "chess", Element = "element", Skill = "skill";
             public const string ArtPrefix = "unclassified/";
-            public const string BattleSkill = "unclassified/battle_skill";
+            public const int ChessCount = 9, ElementCount = 4;
+            public const string Skills = "skills/skill1";
+            public const int SkillCells = 9;
+
+            public static readonly string[] ArtNames =
+            {
+                "i-title-badge", "i-pet", "i-forge", "i-transmute", "i-wing", "i-tiger", "i-giftcode", "guide_rule", "guide_rule_gem",
+                "guide_fx_firesword",
+                "i-char", "i-task", "i-map", "i-mail-2", "i-ctg", "i-friend", "i-rank", "i-book", "i-clan", "i-tutorial", "i-config",
+                "i-logout", "i-social", "i-chest-1", "icon06", "icon02", "icon10", "i-setting", "i-loidai", "i-market", "iconmenu",
+                "iconchat", "a10", "a11", "battle_skill", "battle_skill_disabled", "battle_bag", "battle_bag_disabled", "battle_surrender",
+                "battle_surrender_disabled", "a04", "a09", "a00", "a01", "a02", "a03", "a05", "a06", "a07", "a08", "slot-focus",
+                "ic_action_friend", "map-hero", "quest-tab-active", "quest-tab-inactive",
+                "i-event", "stamp_claimed", "stamp_expired",
+                "m-xu", "m-xu-lock", "m-gold",
+            };
+
+            public static readonly System.Collections.Generic.Dictionary<string, string> ArtKeys =
+                new System.Collections.Generic.Dictionary<string, string> { { "i-wing", "pets-wings/i-wing" } };
+
+            public static string ArtKey(string name)
+            {
+                if (System.Array.IndexOf(ArtNames, name) < 0) return null;
+                return ArtKeys.TryGetValue(name, out string key) ? key : ArtPrefix + name;
+            }
         }
     }
 }

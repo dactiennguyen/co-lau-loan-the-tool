@@ -49,7 +49,7 @@ namespace Games.UI.Screens
                 {
                     if (k != HudState.ChatAll && line.Channel != k) continue;
                     if (k == HudState.ChatAll && s.HideWorldChat && line.Channel == HudState.ChatWorld) continue;
-                    string ch = line.Channel >= 0 && line.Channel < HudState.ChatChannels.Length ? HudState.ChatChannels[line.Channel] : "";
+                    string ch = HudState.ChatChannelName(line.Channel);
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
                     string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
                     Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
@@ -115,14 +115,14 @@ namespace Games.UI.Screens
             Fill(channel);
         }
 
+        // docs/app/hud-windows.md#kênh-chat-đọc-tĩnh-0312
         internal static Color ChannelColor(int channel) => channel switch
         {
-            HudState.ChatAll => UiColor.Of(Palette.Chat.Near),
-            HudState.ChatNear => UiColor.Of(Palette.Chat.Near),
             HudState.ChatWorld => UiColor.Of(Palette.Chat.World),
             HudState.ChatClan => UiColor.Of(Palette.Chat.Clan),
             HudState.ChatPrivate => UiColor.Of(Palette.Chat.Private),
-            _ => UiColor.Of(Palette.Chat.Other),
+            HudState.ChatSystem => UiColor.Of(Palette.Chat.Other),
+            _ => UiColor.Of(Palette.Chat.Near),
         };
     }
 }

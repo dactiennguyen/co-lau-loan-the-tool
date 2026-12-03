@@ -252,7 +252,8 @@ Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữ
   `sqff` ("Sắp xếp"), `com.g.h.sqp`, `sqck` (lưới túi), `com.g.h.sqg`, `sqik`, `com.g.f.sqa` ×2 (nút 40 × 40), `sqfj` (thanh tab),
   `sqax`, `sqav` (dòng "ID: ", gắn vào `sqp` qua `sqp.a(Actor)`), `sqiu`; `sqca.draw` 0x2a0da18, `sqck.draw` 0x3783b3c không vẽ chữ
   nào; `com.g.h.sqp.draw` 0x30943d8 vẽ ba thanh `hud_bar_trough` (chuỗi `n`, `o`, `p`), không phải tiền. Tên ảnh `m-gold`, `m-xu` chỉ
-  có trong `com.mh.q.sqh` (đăng ký 0x1df2200). Bước tiếp: tìm nơi đọc các trường tĩnh đó của `com.mh.q.sqh`.
+  có trong `com.mh.q.sqh` (đăng ký 0x1df2200). Bước tiếp: tìm nơi đọc các trường tĩnh đó của `com.mh.q.sqh`. Đã loại 03/12: clinit
+  `com.mh.n.sqf` (0x1c7748c) đọc `sqh.E/F/D` (m-xu, m-xu-lock, m-gold) cho mã icon `art:` của Cẩm nang ([hud-windows](hud-windows.md#mã-icon-cẩm-nang-comgisqb--commhnsqf)), không phải tab Trang bị.
 - ~~Biểu tượng hệ ở bảng~~ **Đã đọc**: `sqf.a6` (0x1e8cef4) = `w ≥ 1 ? w : mẫu.h` (giả lập, [06 V27](checklist/06-gear-visuals.md#xác-minh-hai-bên-claude--codex-rea)); ô hình = hệ >> 1 (`asr w5, w23, 1` 0xaf31d4).
 - **`e()Z` trong `com.mh.sqfr.b`**: không thấy ghi vào trường nào của `sqr`.
 - Kết quả server của Sử dụng cho từng loại 10, 21, 22, 24 chưa đo.
