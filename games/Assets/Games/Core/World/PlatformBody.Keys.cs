@@ -68,6 +68,9 @@ namespace Games.Core.World
             ClearKeyTable();
         }
 
+        // docs/app/events/06-map-mobs.md#chờ-qua-cổng
+        public void DropKeyFlags() => ClearKeys();
+
         void ClearKeys()
         {
             Array.Clear(_keys, 0, _keys.Length);
