@@ -64,6 +64,7 @@ namespace Games.UI.Screens
             }
 
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale, serverMobs);
+            Entities.NpcSelected += SelectNpc;
             IPlayerFeed feed = WorldData.Source?.Players(map);
             RosterFeed roster = feed != null ? new RosterFeed(feed) : null;
             Roster = roster?.Roster;

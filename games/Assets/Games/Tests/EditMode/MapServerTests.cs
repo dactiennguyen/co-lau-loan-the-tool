@@ -196,6 +196,54 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Npc_body_button_click_selects_through_the_map_target_and_clears_others()
+        {
+            WithView(OfflineMap(), new List<MobInfo> { Mob(1, "Gà Điên", 300) }, view =>
+            {
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(1));
+                MapEntityLayer.NpcView a = view.Entities.Npcs[0], b = view.Entities.Npcs[1];
+                int asked = 0;
+                view.Entities.TalkOverride = n => { asked++; return true; };
+                typeof(MapView).GetProperty(nameof(MapView.Target)).SetValue(view, 0);
+                Assume.That(view.Target, Is.EqualTo(0));
+
+                a.Button.onClick.Invoke();
+                Assert.AreSame(a, view.TargetNpc, "sqlp.a(Object): H = NPC");
+                Assert.AreEqual(-1, view.Target, "chọn NPC bỏ quái đang nhắm (I)");
+                Assert.AreEqual(a.Place.name, view.TargetLabel);
+                Assert.IsTrue(a.Selected);
+                Assert.AreEqual(0, asked);
+
+                b.Button.onClick.Invoke();
+                Assert.AreSame(b, view.TargetNpc);
+                Assert.IsFalse(a.Selected, "chỉ một NPC được chọn");
+                Assert.IsTrue(b.Selected);
+                Assert.AreEqual(0, asked, "NPC khác chưa chọn: chỉ chọn");
+                a.Button.onClick.Invoke();
+                Assert.AreEqual(0, asked, "A đã bị bỏ chọn nên chạm lại chỉ chọn, không nói");
+                Assert.AreSame(a, view.TargetNpc);
+                a.Button.onClick.Invoke();
+                Assert.AreEqual(1, asked, "chạm lần hai mới nói");
+
+                GroundDrop drop = view.AddDrop(new GroundDropRecord { Uid = "u", ItemId = 1, Seconds = 600, X = 300, Y = 600 }, 1);
+                view.SelectDrop(drop);
+                Assert.IsNull(view.TargetNpc);
+                Assert.IsFalse(a.Selected, "chọn đồ rơi bỏ chọn NPC");
+                b.Button.onClick.Invoke();
+                Assert.IsNull(view.TargetDrop, "chọn NPC bỏ đồ rơi (J)");
+                Assert.AreSame(b, view.TargetNpc);
+
+                view.SwitchTarget();
+                if (view.TargetNpc != b) Assert.IsFalse(b.Selected, "đổi mục tiêu sang thứ khác thì bỏ chọn NPC");
+                a.Button.onClick.Invoke();
+                Assume.That(view.TargetNpc, Is.SameAs(a));
+                view.KeyPressed(AttackSpec.Key.DropManual[0]);
+                Assert.IsNull(view.TargetNpc, "phím bỏ chọn tay: bỏ NPC");
+                foreach (MapEntityLayer.NpcView n in view.Entities.Npcs) Assert.IsFalse(n.Selected, "bỏ chọn: không NPC nào sáng");
+            });
+        }
+
+        [Test]
         public void Npc_menu_buttons_send_the_row_and_redraw_in_the_same_dialog()
         {
             WithView(OfflineMap(), new List<MobInfo>(), view =>

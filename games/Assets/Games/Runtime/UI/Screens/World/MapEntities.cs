@@ -25,7 +25,6 @@ namespace Games.UI.Screens
         long _ticks;
         bool _driven;
         int _playerLevel = 1;
-        NpcView _selected;
         NpcDialog _dialog;
         RectTransform _mobRoot;
 
@@ -152,11 +151,14 @@ namespace Games.UI.Screens
             else Select(npc);
         }
 
+        public event Action<NpcView> NpcSelected;
+
         void Select(NpcView npc)
         {
-            if (_selected != null && _selected != npc) _selected.Selected = false;
-            _selected = npc;
+            foreach (NpcView n in _npcs)
+                if (n != npc) n.Selected = false;
             npc.Selected = true;
+            NpcSelected?.Invoke(npc);
         }
 
         public void Talk(NpcView npc)

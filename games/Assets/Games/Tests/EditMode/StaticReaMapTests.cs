@@ -28,6 +28,19 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Other_player_entering_view_in_state_3_gets_no_extra_ladder_tick()
+        {
+            int ticks = 0, last = -1;
+            int[] shown = new int[3];
+            for (int t = 0; t < 3; t++)
+            {
+                shown[t] = PlayerTrack.Shown(PlayerTrackSpec.LeaveLadder, ref ticks, last);
+                last = PlayerTrackSpec.LeaveLadder;
+            }
+            CollectionAssert.AreEqual(new[] { PlayerTrackSpec.LeaveLadder, PlayerTrackSpec.Stand, PlayerTrackSpec.Stand }, shown);
+        }
+
+        [Test]
         public void Waiting_label_row_is_the_libgdx_label_height_of_chelthm18()
         {
             var root = new GameObject("root", typeof(RectTransform));

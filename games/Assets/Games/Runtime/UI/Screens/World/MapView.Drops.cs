@@ -76,6 +76,20 @@ namespace Games.UI.Screens
             PlaceFocus();
         }
 
+        // docs/app/checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312
+        public void SelectNpc(MapEntityLayer.NpcView npc)
+        {
+            if (TargetNpc != null && TargetNpc != npc) TargetNpc.Selected = false;
+            TargetNpc = npc;
+            if (npc != null) npc.Selected = true;
+            TargetPlayer = -1;
+            Target = -1;
+            TargetDrop = null;
+            _manualTarget = npc != null;
+            PlaceFocus();
+            PlaceDropFocus();
+        }
+
         public bool RemoveDrop(string uid)
         {
             DropView v = _drops.Find(d => d.Drop.Uid == uid);
