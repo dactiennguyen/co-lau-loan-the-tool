@@ -481,7 +481,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Phúc lợi: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ | [welfare.md](docs/rules/welfare.md) |
 | Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
-| Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà đặt tạm | [lucky.md](docs/rules/lucky.md) |
+| Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt | [lucky.md](docs/rules/lucky.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất | [activity.md](docs/rules/activity.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
@@ -504,4 +504,4 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 11. Hòm thư, gửi thư giữa người chơi, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)): thư quà đạt cấp gửi qua hòm thư; đo trên game gốc các lời từ chối khi gửi thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
 12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
-13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu; lật hình dùng Vé may mắn đã có ([Lật hình may mắn](docs/rules/lucky.md)) nhưng bảng quà, Lật x10, câu báo và giới hạn ngày là số đặt tạm, cần đo trên game gốc; đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.
+13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu; lật hình dùng Vé may mắn đã có ([Lật hình may mắn](docs/rules/lucky.md)) (bảng quà, Lật x10, câu báo và giới hạn ngày do project chốt 03/12/2026); đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

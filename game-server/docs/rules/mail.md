@@ -57,4 +57,4 @@ Gói của project khác game gốc ở chỗ ô túi là `u8`, số lượng `u
 
 ## Chưa có
 
-Thư quà đạt cấp; trang quản trị gửi thư; đo trên game gốc các trường hợp gửi thư bị từ chối (sai tên, thiếu Xu, món khoá) và giới hạn số thư mỗi ngày.
+Thư quà đạt cấp; đo trên game gốc các trường hợp gửi thư bị từ chối (sai tên, thiếu Xu, món khoá) và giới hạn số thư mỗi ngày.

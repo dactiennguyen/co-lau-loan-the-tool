@@ -6,7 +6,7 @@ vật nằm trong Phúc lợi (`Welfare::activity`, cột `activity_*` của `ch
 gói riêng, hộp thoại NPC vẽ NpcSay của server; Offline: `games/Assets/Games/Dev/MockElder.cs`.
 
 Nhãn: **[Đo]** từ game gốc (docs/app/events/14-npc.md#điểm-năng-động: G1 cấp 31, J1 cấp 79, WT1 cấp 105), **[Suy luận]**,
-**[Đoán]**; "project đặt" là luật riêng của server này, cần đo lại trên game gốc.
+**[Đoán]**; "project đặt" là luật riêng của server này. Các số project đặt đã chốt ngày 03/12/2026 (xem cuối trang).
 
 ## Luật
 
@@ -16,7 +16,7 @@ Nhãn: **[Đo]** từ game gốc (docs/app/events/14-npc.md#điểm-năng-độn
 | Lời | "Điểm năng động tuần này: 54/100\nHạn mức đổi (cấp 79): 7.000 Xu, cần 7.700 Xu khóa\nTuần này còn 500/500 suất. Hết tuần lúc 00:00 thứ Hai." [Đo] | cùng mẫu: điểm tuần này / `need`, hạn mức theo cấp hiện tại, `slots` − số người đã đổi tuần này / `slots` |
 | Tuần | "bắt đầu 00:00 thứ Hai" [Đo] | tuần từ 00:00 thứ Hai giờ Việt Nam (`week_of`); tuần khác thì điểm và lần đổi coi như 0, không cần việc chạy lúc 0 giờ |
 | Nhiệm vụ ngày | "Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 nhiệm vụ / ngày)" [Đo] | Hoàn thành nhiệm vụ ngày (DailyAction 1, [daily.md](daily.md)): `quest_points`, tối đa `quest_max` lần mỗi ngày |
-| Trận thắng | "Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp so với con)" [Đo]. NP1: điểm 16 → 23 lúc trả nhiệm vụ sau 22 trận thắng, mốc 20 không thấy cộng [Suy luận] | đếm trận thắng trong ngày khi trận còn cho thưởng (không cao hơn quái quá `reward_max_gap` = 20 cấp, như EXP, Xu và đồ rơi; [Đoán], project đặt); đủ mỗi mốc `win_steps` thì `win_points`. Thua, bỏ chạy, boss thế giới (thưởng theo sát thương) và boss bản đồ người khác hạ không đếm |
+| Trận thắng | "Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp so với con)" [Đo]. NP1: điểm 16 → 23 lúc trả nhiệm vụ sau 22 trận thắng, mốc 20 không thấy cộng [Suy luận] | đếm trận thắng trong ngày khi trận còn cho thưởng (không cao hơn quái quá `reward_max_gap` = 20 cấp, như EXP, Xu và đồ rơi; project chốt 03/12/2026); đủ mỗi mốc `win_steps` thì `win_points`. Thua, bỏ chạy, boss thế giới (thưởng theo sát thương) và boss bản đồ người khác hạ không đếm |
 | Bạch Hổ | "Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày" [Đo] | vào trận một boss thế giới (`[[world_boss]]`, hiện chỉ Bạch Hổ Thống Lĩnh) từ cấp `boss_level`: `boss_points` một lần mỗi ngày, tính lúc vào trận (Challenge được nhận) |
 | Bảo Điển | "Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày)" [Đo] | chưa có: server chưa có Bảo Điển (câu vẫn giữ trong Cách tính điểm như game gốc) |
 | Trần điểm | chưa đo có quá 100 không | không quá `need` (project đặt) |
@@ -70,7 +70,9 @@ Lúc khởi động và khi sửa dữ liệu, server kiểm (`activity::problem
 trống, các số trong khoảng ở trên, điểm mỗi lần tối đa 1.000. Chưa có khoá cấu hình riêng trên trang quản trị (sửa
 world.toml rồi khởi động lại); trang người chơi của quản trị chưa hiện điểm năng động.
 
-## Số đặt tạm (project, CÒN MỞ)
+## Số project chốt (03/12/2026)
+
+Người dùng duyệt giữ nguyên các số project đặt dưới đây; không còn là số tạm. Đo được game gốc khác thì mới sửa.
 
 - Trận thắng chỉ đếm khi không cao hơn quái quá 20 cấp (`reward_max_gap`): game gốc chỉ ghi "quái không quá thấp so với con".
 - Điểm không quá 100; điểm không bị trừ khi đổi.
