@@ -125,6 +125,10 @@ impl Catalog {
         self.item(id).map_or(0, ItemDef::max_durability)
     }
 
+    pub fn hammers(&self, id: u32) -> u32 {
+        self.item(id).map_or(0, ItemDef::hammers)
+    }
+
     pub fn stack(&self, id: u32) -> u16 {
         self.item(id).map_or(1, |i| i.stack.max(1))
     }

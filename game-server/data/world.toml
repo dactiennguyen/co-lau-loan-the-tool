@@ -109,8 +109,9 @@ crit_agility_divisor = 8.0
 # được). use: công dụng khi dùng (hp hồi máu; hp_percent hồi % HP tối đa; mp thêm nội lực, chỉ dùng được trong trận;
 # exp_hours: x2 EXP thắng trận thêm N giờ, chỉ dùng ngoài trận, cộng dồn). equip: trang bị (slot: weapon, armor, hat,
 # shoes, ring, necklace; level: cấp tối thiểu; cộng tiềm năng power, agility, inner, vitality; cộng thẳng attack,
-# defense, hp, accuracy, evasion, crit; durability: độ bền tối đa, mặc định 60, 0 là không hỏng). repair = true: búa,
-# gói Repair tốn 1 cái để sửa một món về đầy độ bền.
+# defense, hp, accuracy, evasion, crit; durability: độ bền tối đa, mặc định 60, 0 là không hỏng; hammers: số búa
+# một lần sửa tốn, mặc định 1, 0 là không sửa được). repair = true: búa, gói Repair tốn `hammers` cái để sửa một món về
+# đầy độ bền.
 [[item]]
 id = 1
 name = "Bình máu nhỏ"
@@ -11526,109 +11527,109 @@ stack = 999
 [[item]]
 id = 84
 name = "Tiên Mão"
-equip = { slot = "hat", level = 101, graphic = 94000, defense = 36, hp = 228, vitality = 10, durability = 300, gender = 0 }
+equip = { slot = "hat", level = 101, graphic = 94000, defense = 36, hp = 228, vitality = 10, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 218, power 10 (5 mẫu)
 [[item]]
 id = 87
 name = "Ma Ấn"
-equip = { slot = "hat", level = 101, graphic = 94100, defense = 36, hp = 218, power = 10, durability = 300, gender = 0 }
+equip = { slot = "hat", level = 101, graphic = 94100, defense = 36, hp = 218, power = 10, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 206, vitality 7 (5 mẫu)
 [[item]]
 id = 90
 name = "Mặt Nạ Tử Thần"
-equip = { slot = "hat", level = 101, graphic = 94200, defense = 36, hp = 206, vitality = 7, durability = 300, gender = 0 }
+equip = { slot = "hat", level = 101, graphic = 94200, defense = 36, hp = 206, vitality = 7, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 235, power 8 (6 mẫu)
 [[item]]
 id = 93
 name = "Nón Thần Long"
-equip = { slot = "hat", level = 101, graphic = 94300, defense = 36, hp = 235, power = 8, durability = 300, gender = 0 }
+equip = { slot = "hat", level = 101, graphic = 94300, defense = 36, hp = 235, power = 8, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng)
 [[item]]
 id = 135
 name = "Tiên Mão"
-equip = { slot = "hat", level = 101, graphic = 98000, defense = 36, durability = 300, gender = 1 }
+equip = { slot = "hat", level = 101, graphic = 98000, defense = 36, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 187, vitality 12 (1 mẫu)
 [[item]]
 id = 138
 name = "Ma Ấn"
-equip = { slot = "hat", level = 101, graphic = 98100, defense = 36, hp = 187, vitality = 12, durability = 300, gender = 1 }
+equip = { slot = "hat", level = 101, graphic = 98100, defense = 36, hp = 187, vitality = 12, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 274, vitality 12 (1 mẫu)
 [[item]]
 id = 141
 name = "Mặt Nạ Tử Thần"
-equip = { slot = "hat", level = 101, graphic = 98200, defense = 36, hp = 274, vitality = 12, durability = 300, gender = 1 }
+equip = { slot = "hat", level = 101, graphic = 98200, defense = 36, hp = 274, vitality = 12, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng); phụ: hp 232, inner 12 (1 mẫu)
 [[item]]
 id = 144
 name = "Nón Thần Long"
-equip = { slot = "hat", level = 101, graphic = 98300, defense = 36, hp = 232, inner = 12, durability = 300, gender = 1 }
+equip = { slot = "hat", level = 101, graphic = 98300, defense = 36, hp = 232, inner = 12, durability = 300, hammers = 5, gender = 1 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 195, vitality 4 (7 mẫu)
 [[item]]
 id = 183
 name = "Tiên Bào"
-equip = { slot = "armor", level = 101, graphic = 74000, defense = 51, hp = 195, vitality = 4, durability = 300, gender = 0 }
+equip = { slot = "armor", level = 101, graphic = 74000, defense = 51, hp = 195, vitality = 4, durability = 300, hammers = 5, gender = 0 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 188, power 4 (5 mẫu)
 [[item]]
 id = 186
 name = "Ma Giáp"
-equip = { slot = "armor", level = 101, graphic = 74100, defense = 51, hp = 188, power = 4, durability = 300, gender = 0 }
+equip = { slot = "armor", level = 101, graphic = 74100, defense = 51, hp = 188, power = 4, durability = 300, hammers = 5, gender = 0 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 157, power 7 (9 mẫu)
 [[item]]
 id = 189
 name = "Áo Tử Thần"
-equip = { slot = "armor", level = 101, graphic = 74200, defense = 51, hp = 157, power = 7, durability = 300, gender = 0 }
+equip = { slot = "armor", level = 101, graphic = 74200, defense = 51, hp = 157, power = 7, durability = 300, hammers = 5, gender = 0 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 201, vitality 6 (6 mẫu)
 [[item]]
 id = 192
 name = "Giáp Thần Long"
-equip = { slot = "armor", level = 101, graphic = 74300, defense = 51, hp = 201, vitality = 6, durability = 300, gender = 0 }
+equip = { slot = "armor", level = 101, graphic = 74300, defense = 51, hp = 201, vitality = 6, durability = 300, hammers = 5, gender = 0 }
 
 # defense 38–64 (giữa khoảng)
 [[item]]
 id = 234
 name = "Tiên Y"
-equip = { slot = "armor", level = 101, graphic = 78000, defense = 51, durability = 300, gender = 1 }
+equip = { slot = "armor", level = 101, graphic = 78000, defense = 51, durability = 300, hammers = 5, gender = 1 }
 
 # defense 38–64 (giữa khoảng)
 [[item]]
 id = 237
 name = "Ma Giáp"
-equip = { slot = "armor", level = 101, graphic = 78100, defense = 51, durability = 300, gender = 1 }
+equip = { slot = "armor", level = 101, graphic = 78100, defense = 51, durability = 300, hammers = 5, gender = 1 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 225, power 7 (1 mẫu)
 [[item]]
 id = 240
 name = "Áo Tử Thần"
-equip = { slot = "armor", level = 101, graphic = 78200, defense = 51, hp = 225, power = 7, durability = 300, gender = 1 }
+equip = { slot = "armor", level = 101, graphic = 78200, defense = 51, hp = 225, power = 7, durability = 300, hammers = 5, gender = 1 }
 
 # defense 38–64 (giữa khoảng); phụ: hp 236, vitality 5 (1 mẫu)
 [[item]]
 id = 243
 name = "Giáp Thần Long"
-equip = { slot = "armor", level = 101, graphic = 78300, defense = 51, hp = 236, vitality = 5, durability = 300, gender = 1 }
+equip = { slot = "armor", level = 101, graphic = 78300, defense = 51, hp = 236, vitality = 5, durability = 300, hammers = 5, gender = 1 }
 
 # attack 22–38 (giữa khoảng); phụ: inner 24, power 19, crit 4 (9 mẫu)
 [[item]]
 id = 282
 name = "Lôi Kiếm"
-equip = { slot = "weapon", level = 101, graphic = 400600, attack = 30, inner = 24, power = 19, crit = 4, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 400600, attack = 30, inner = 24, power = 19, crit = 4, durability = 300, hammers = 5 }
 
 # attack 22–38 (giữa khoảng); phụ: vitality 20, inner 20, power 22 (9 mẫu)
 [[item]]
 id = 288
 name = "Hỏa Kiếm"
-equip = { slot = "weapon", level = 101, graphic = 401100, attack = 30, vitality = 20, inner = 20, power = 22, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 401100, attack = 30, vitality = 20, inner = 20, power = 22, durability = 300, hammers = 5 }
 
 # attack 20–34 (giữa khoảng); phụ: vitality 16, inner 13 (1 mẫu)
 [[item]]
@@ -11640,87 +11641,87 @@ equip = { slot = "weapon", level = 51, graphic = 83200, attack = 27, vitality = 
 [[item]]
 id = 294
 name = "Ma Kiếm"
-equip = { slot = "weapon", level = 101, graphic = 89000, attack = 30, agility = 19, vitality = 22, inner = 21, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 89000, attack = 30, agility = 19, vitality = 22, inner = 21, durability = 300, hammers = 5 }
 
 # attack 22–38 (giữa khoảng); phụ: agility 21, vitality 23, inner 23 (8 mẫu)
 [[item]]
 id = 297
 name = "Tiên Kiếm"
-equip = { slot = "weapon", level = 101, graphic = 89100, attack = 30, agility = 21, vitality = 23, inner = 23, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 89100, attack = 30, agility = 21, vitality = 23, inner = 23, durability = 300, hammers = 5 }
 
 # attack 22–38 (giữa khoảng); phụ: power 20, inner 24, agility 20 (5 mẫu)
 [[item]]
 id = 300
 name = "Lưỡi Hái Tử Thần"
-equip = { slot = "weapon", level = 101, graphic = 89200, attack = 30, power = 20, inner = 24, agility = 20, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 89200, attack = 30, power = 20, inner = 24, agility = 20, durability = 300, hammers = 5 }
 
 # attack 22–38 (giữa khoảng); phụ: power 24, crit 5, agility 20 (6 mẫu)
 [[item]]
 id = 303
 name = "Đao Thần Long"
-equip = { slot = "weapon", level = 101, graphic = 89300, attack = 30, power = 24, crit = 5, agility = 20, durability = 300 }
+equip = { slot = "weapon", level = 101, graphic = 89300, attack = 30, power = 24, crit = 5, agility = 20, durability = 300, hammers = 5 }
 
 # sinh lực 50 [Đo 375, 402; 405, 408 Đoán]
 [[item]]
 id = 375
 name = "Luyện Ngục Tầng 1"
-equip = { slot = "ring", level = 21, hp = 50, fixed = true }
+equip = { slot = "ring", level = 21, hp = 50, fixed = true, hammers = 0 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, hp 397 (3 mẫu)
 [[item]]
 id = 381
 name = "Tiên Nhẫn"
-equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 397, durability = 300 }
+equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 397, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 3, hp 373 (5 mẫu)
 [[item]]
 id = 384
 name = "Ma Nhẫn"
-equip = { slot = "ring", level = 101, attack = 22, crit = 3, hp = 373, durability = 300 }
+equip = { slot = "ring", level = 101, attack = 22, crit = 3, hp = 373, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, hp 413 (6 mẫu)
 [[item]]
 id = 387
 name = "Nhẫn Tử Thần"
-equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 413, durability = 300 }
+equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 413, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, hp 417 (2 mẫu)
 [[item]]
 id = 390
 name = "Nhẫn Thần Long"
-equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 417, durability = 300 }
+equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 417, durability = 300, hammers = 5 }
 
 # Cánh: ô wing (ô 4 của game gốc, sqp.a(sqcc, int) 0x30a067c lấy J[loại]), cấp 101, độ bền 300, cả hai giới, graphic
 # như data/items.json (docs/rules/items.md#cánh). Chỉ số cộng (cản đòn, hồi sinh) chưa đo: không cộng gì.
 [[item]]
 id = 393
 name = "Cánh Tiên"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 394
 name = "Cánh Tiên cấp 2"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 395
 name = "Cánh Tiên cấp 3"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 396
 name = "Cánh Quỷ"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 397
 name = "Cánh Quỷ cấp 2"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 398
 name = "Cánh Quỷ cấp 3"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300 }
+equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
 
 [[item]]
 id = 399
@@ -11738,19 +11739,19 @@ name = "Huyết Châu"
 [[item]]
 id = 402
 name = "Luyện Ngục Tầng 2"
-equip = { slot = "ring", level = 51, hp = 100, fixed = true, durability = 80 }
+equip = { slot = "ring", level = 51, hp = 100, fixed = true, durability = 80, hammers = 0 }
 
 # sinh lực 150 [Đo 375, 402; 405, 408 Đoán]
 [[item]]
 id = 405
 name = "Luyện Ngục Tầng 3"
-equip = { slot = "ring", level = 51, hp = 150, fixed = true, durability = 120 }
+equip = { slot = "ring", level = 51, hp = 150, fixed = true, durability = 120, hammers = 0 }
 
 # sinh lực 200 [Đo 375, 402; 405, 408 Đoán]
 [[item]]
 id = 408
 name = "Luyện Ngục Tầng 4"
-equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150 }
+equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150, hammers = 0 }
 
 # Thú cưng: ô pet, cấp 1, không độ bền (durability 0 trong bảng vật phẩm), pet = graphic (docs/rules/items.md#thú-cưng).
 # Mỗi loài một dòng chỉ số, lấy số lớn nhất đã thấy (Chợ trời CT1 01/11, s2c/1192): Slime thể lực 19 (10–19, 53 tin),
@@ -12141,49 +12142,49 @@ equip = { slot = "shoes", level = 51, defense = 15, hp = 215, gender = 1 }
 [[item]]
 id = 692
 name = "Tiên Hài"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 9, hp = 187, durability = 300, gender = 0 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 9, hp = 187, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: agility 9, vitality 11 (5 mẫu)
 [[item]]
 id = 693
 name = "Ma Hài"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 9, vitality = 11, durability = 300, gender = 0 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 9, vitality = 11, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: agility 11, vitality 9 (7 mẫu)
 [[item]]
 id = 694
 name = "Giày Tử Thần"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 11, vitality = 9, durability = 300, gender = 0 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 11, vitality = 9, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng); phụ: agility 11, hp 240 (7 mẫu)
 [[item]]
 id = 695
 name = "Giày Thần Long"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 11, hp = 240, durability = 300, gender = 0 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 11, hp = 240, durability = 300, hammers = 5, gender = 0 }
 
 # defense 27–45 (giữa khoảng)
 [[item]]
 id = 696
 name = "Tiên Hài"
-equip = { slot = "shoes", level = 101, defense = 36, durability = 300, gender = 1 }
+equip = { slot = "shoes", level = 101, defense = 36, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng); phụ: agility 8, vitality 10 (1 mẫu)
 [[item]]
 id = 697
 name = "Ma Hài"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 8, vitality = 10, durability = 300, gender = 1 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 8, vitality = 10, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng); phụ: agility 8, inner 12 (1 mẫu)
 [[item]]
 id = 698
 name = "Giày Tử Thần"
-equip = { slot = "shoes", level = 101, defense = 36, agility = 8, inner = 12, durability = 300, gender = 1 }
+equip = { slot = "shoes", level = 101, defense = 36, agility = 8, inner = 12, durability = 300, hammers = 5, gender = 1 }
 
 # defense 27–45 (giữa khoảng)
 [[item]]
 id = 699
 name = "Giày Thần Long"
-equip = { slot = "shoes", level = 101, defense = 36, durability = 300, gender = 1 }
+equip = { slot = "shoes", level = 101, defense = 36, durability = 300, hammers = 5, gender = 1 }
 
 # attack 5–9 (giữa khoảng); phụ: inner 11 (4 mẫu)
 [[item]]
@@ -12255,25 +12256,25 @@ equip = { slot = "necklace", level = 51, attack = 15, crit = 3 }
 [[item]]
 id = 712
 name = "Tiên Liên"
-equip = { slot = "necklace", level = 101, attack = 22, crit = 3, power = 22, durability = 300 }
+equip = { slot = "necklace", level = 101, attack = 22, crit = 3, power = 22, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, hp 479 (3 mẫu)
 [[item]]
 id = 713
 name = "Ma Liên"
-equip = { slot = "necklace", level = 101, attack = 22, crit = 2, hp = 479, durability = 300 }
+equip = { slot = "necklace", level = 101, attack = 22, crit = 2, hp = 479, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 3, power 19 (3 mẫu)
 [[item]]
 id = 714
 name = "Dây Chuyền Tử Thần"
-equip = { slot = "necklace", level = 101, attack = 22, crit = 3, power = 19, durability = 300 }
+equip = { slot = "necklace", level = 101, attack = 22, crit = 3, power = 19, durability = 300, hammers = 5 }
 
 # attack 17–28 (giữa khoảng); phụ: crit 2, power 19 (3 mẫu)
 [[item]]
 id = 715
 name = "Dây Chuyền Thần Long"
-equip = { slot = "necklace", level = 101, attack = 22, crit = 2, power = 19, durability = 300 }
+equip = { slot = "necklace", level = 101, attack = 22, crit = 2, power = 19, durability = 300, hammers = 5 }
 
 [[item]]
 id = 716

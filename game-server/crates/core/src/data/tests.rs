@@ -443,6 +443,10 @@ fn items_are_the_original_games() {
                 "độ bền",
                 e.durability as u64 == g["durability"].as_u64().unwrap(),
             );
+            bad(
+                "số búa",
+                e.durability == 0 || e.hammers as i64 == g["g"].as_i64().unwrap(),
+            );
         }
     }
     let names: std::collections::HashMap<u32, &str> = game

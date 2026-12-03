@@ -135,6 +135,7 @@ equip = { slot = "weapon", level = 1, attack = 2 }
 # slot: weapon, armor, hat, shoes, ring, necklace. Cộng tiềm năng: power, agility, inner, vitality.
 # Cộng thẳng: attack, defense, hp, accuracy, evasion, crit (như các mã chỉ số của đồ trong game).
 # durability: độ bền tối đa, mặc định 60; 0 là không hỏng.
+# hammers: số búa một lần sửa tốn (`g` của data/items.json), mặc định 1; 0 là không sửa được.
 # gender = 0 / 1: chỉ nhân vật nam / nữ mặc được (lựa chọn Giới Tính lúc tạo nhân vật).
 ```
 
