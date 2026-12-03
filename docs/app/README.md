@@ -28,6 +28,7 @@ Mốc phân tích: file `colauloanthe.1.0.3.apk`, SHA-256 `f6173f90481980b4d81ad
 | APK 1.1.0 (20/11): server `plays1`, giao thức `0.0.7`, gói mới 1282 (trạng thái máy), 1284/1285 (chặn chat, báo cáo), PairIP | [APK 1.1.0](apk-1.1.0.md) |
 | Game 1.1.1 và server cập nhật (22/11): `s2c/9` thêm mã nhân vật, bot gửi `c2s/1282` máy sạch, `s2c/1266` lịch sử chat, tên lớp làm rối lại | [Game 1.1.1](apk-1.1.1.md) |
 | Captcha "Xác nhận người chơi" (25/11): server gửi `s2c/1283` (ảnh PNG 640 × 400, 60 s, 3 lần thử) ngay khi vào game; client trả `c2s/1283` toạ độ chạm | [Captcha 1283](events/02-login.md#captcha) |
+| Mọi việc của bản làm lại (`games/`, `game-server/`) chỉ chốt được khi chạy game gốc (điện thoại, bot TS, bắt gói, Frida, video), xếp theo khu vực và ưu tiên; số ❓ còn đọc tĩnh được | [Việc còn phải đo](measure-todo.md) |
 
 Mỗi lần điều tra Android, kết quả được ghi vào thư mục này trước. Sau đó phần mô phỏng TypeScript ([Tích hợp Node.js](../integration/nodejs/README.md)) mới dùng tới, rồi mới đến app Rust ([App Rust](../integration/rust/README.md)).
 
