@@ -991,6 +991,10 @@ export interface SmithStep {
   need: number;
   /** R của vũ khí, áo, nón, giày nhân theo `typed_weapon`, `typed_armor`. */
   typed: boolean;
+  /** R riêng của nón, áo, giày (0: theo `need` / `typed`). */
+  need_armor: number;
+  /** R riêng của vũ khí (0: theo `need` / `typed`). */
+  need_weapon: number;
   cap: number;
   fee_ring: number;
   fee_armor: number;

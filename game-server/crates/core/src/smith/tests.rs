@@ -141,11 +141,58 @@ fn from_plus_6_each_kind_of_gear_needs_its_own_value() {
         [EquipSlot::Ring, EquipSlot::Armor, EquipSlot::Weapon].map(|s| need_for(&D, s, 6)),
         [1_024, 655, 2_816]
     );
-    // Dưới +6 chưa đo theo loại: cùng R.
+    // Nón, áo, giày +5→+6 chưa đo theo loại: theo R của nhẫn.
     assert_eq!(
-        need_for(&D, EquipSlot::Weapon, 5),
+        need_for(&D, EquipSlot::Armor, 5),
         need_for(&D, EquipSlot::Ring, 5)
     );
+}
+
+/// Tỉ lệ Thường game gốc hiện khi app đặt 18 viên cùng cấp vào món bậc 51 (log app 02–27/11, dòng "18 viên Đá cấp k
+/// chỉ được X%"; docs/rules/smith.md#nâng-cấp), và các lần đo cũ J2, O1 (dưới trần).
+#[test]
+fn upgrade_rates_by_kind_match_app_log() {
+    use EquipSlot::*;
+    // (loại, cấp +, cấp đá, số viên, tỉ lệ)
+    let cases = [
+        (Ring, 2, 1, 18, 36),
+        (Ring, 3, 1, 18, 7),
+        (Ring, 3, 2, 18, 28),
+        (Necklace, 3, 2, 18, 28),
+        (Ring, 4, 1, 18, 5),
+        (Ring, 4, 2, 18, 22),
+        (Necklace, 4, 2, 18, 22),
+        (Hat, 3, 1, 18, 13),
+        (Hat, 3, 2, 18, 54),
+        (Armor, 3, 1, 18, 13),
+        (Armor, 3, 2, 18, 54),
+        (Hat, 4, 1, 18, 10),
+        (Hat, 4, 2, 18, 40),
+        (Weapon, 3, 1, 18, 2),
+        (Weapon, 3, 2, 18, 11),
+        (Weapon, 3, 3, 18, 45),
+        (Weapon, 4, 3, 18, 33),
+        (Weapon, 5, 3, 18, 21),
+        // J2: Giáp Đại Tướng +1, một và hai Đá 1; O1: nhẫn +2 Đá 3, +5 Đá 5.
+        (Armor, 1, 1, 1, 11),
+        (Armor, 1, 1, 2, 22),
+        (Ring, 2, 3, 1, 32),
+        (Ring, 5, 5, 1, 50),
+    ];
+    for (slot, plus, k, n, want) in cases {
+        assert_eq!(
+            upgrade_rate(&D, slot, plus, n * stone_value(k), false),
+            want,
+            "{slot:?} +{plus} {n} Đá {k}"
+        );
+    }
+    // Chạm trần như log: 18 Đá 5 ở nón +3 (65%), vũ khí +3 (65%), vũ khí +5 (55%).
+    for (slot, plus, cap) in [(Hat, 3, 65), (Weapon, 3, 65), (Weapon, 5, 55)] {
+        assert_eq!(
+            upgrade_rate(&D, slot, plus, 18 * stone_value(5), false),
+            cap
+        );
+    }
 }
 
 #[test]

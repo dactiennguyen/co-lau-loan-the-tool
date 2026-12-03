@@ -18,6 +18,12 @@ pub struct Step {
     /// tỉ lệ). `false`: mọi loại cùng R (dưới +6, chưa đo theo loại).
     #[serde(default)]
     pub typed: bool,
+    /// R riêng của nón, áo, giày (0: theo `need` / `typed`). Đo được ở +3→+4, +4→+5 (log app, xem `DEFAULT_STEPS`).
+    #[serde(default)]
+    pub need_armor: u64,
+    /// R riêng của vũ khí (0: theo `need` / `typed`). Đo được ở +3→+4 … +5→+6.
+    #[serde(default)]
+    pub need_weapon: u64,
     /// Trần %.
     pub cap: u32,
     /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
@@ -41,6 +47,8 @@ const fn step(
     Step {
         need,
         typed: false,
+        need_armor: 0,
+        need_weapon: 0,
         cap,
         fee_ring,
         fee_armor,
@@ -53,15 +61,30 @@ const fn typed(s: Step) -> Step {
     Step { typed: true, ..s }
 }
 
+/// R riêng của nón, áo, giày và vũ khí.
+const fn kinds(s: Step, need_armor: u64, need_weapon: u64) -> Step {
+    Step {
+        need_armor,
+        need_weapon,
+        ..s
+    }
+}
+
 /// Số đo và phần đoán: docs/rules/smith.md#nâng-cấp. Phí +0→+1 … +5→+6 đo trên open beta (log app 21–27/11), +6→+7
 /// đo 30/11 (MN1); từ +7→+8 lấy phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 / 9.440, …) [Đoán].
+///
+/// R từ +3→+4 tới +5→+6 theo loại món: tỉ lệ game gốc hiện khi app đặt 18 viên cùng cấp (log app 02–27/11, món bậc 51;
+/// docs/rules/smith.md#nâng-cấp). Mỗi số đo cho một khoảng (100·V/(tỉ lệ+1), 100·V/tỉ lệ], số chọn nằm trong mọi khoảng:
+/// nhẫn, dây chuyền +3 (248, 257] → 256, +4 (313, 327] → 320; nón, áo +3 (130, 133] → 132, +4 (175, 180] → 180;
+/// vũ khí +3 (626, 640] → 640, +4 (847, 872] → 864, +5 (1.309, 1.371] → 1.344. Nón, áo, giày +5 và mọi loại +2 khác
+/// nhẫn chưa đo: theo R của nhẫn [Đoán].
 pub const DEFAULT_STEPS: [Step; PLUS_MAX as usize] = [
     step(6, 80, 10, 8, 30, 5),
     step(9, 75, 23, 18, 70, 5),
     step(50, 70, 83, 50, 205, 5),
-    step(128, 65, 395, 210, 975, 5),
-    step(256, 60, 500, 290, 1_350, 5),
-    step(512, 55, 800, 405, 2_100, 10),
+    kinds(step(256, 65, 395, 210, 975, 5), 132, 640),
+    kinds(step(320, 60, 500, 290, 1_350, 5), 180, 864),
+    kinds(step(512, 55, 800, 405, 2_100, 10), 0, 1_344),
     typed(step(1_024, 50, 1_625, 1_300, 4_300, 15)),
     typed(step(5_120, 45, 3_856, 3_085, 10_204, 20)),
     typed(step(10_240, 40, 8_608, 6_885, 22_776, 25)),
@@ -205,6 +228,11 @@ fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
         let at = format!("smith: lần nâng +{i}→+{}", i + 1);
         if !(1..=NEED_MAX).contains(&st.need) {
             out.push(format!("{at}: need cần từ 1 tới {NEED_MAX}"));
+        }
+        if st.need_armor > NEED_MAX || st.need_weapon > NEED_MAX {
+            out.push(format!(
+                "{at}: need_armor, need_weapon tối đa {NEED_MAX} (0: theo need)"
+            ));
         }
         if !(1..=100).contains(&st.cap) {
             out.push(format!("{at}: trần cap cần 1–100%"));

@@ -30,26 +30,44 @@ Phí từ 21/11 (open beta) chỉ theo loại món, mọi bậc cùng phí [Đo 
 giày 1.300; vũ khí 4.300 (đã áp dụng). Từ +7→+8 là đoán: phí +6→+7 nhân theo bước của bảng phí bản alpha (22.400 /
 9.440, …).
 
-**R khác nhau theo loại món** [Đo MN1, +6→+7]: nón, áo, giày R trong (654, 670]; nhẫn, dây chuyền 1.024; vũ khí trong
-(2.779, 2.854]. Server (`need_for`): cột R dưới đây là của nhẫn, dây chuyền; từ +6→+7 nón, áo, giày lấy R × 16/25 (655 ở
-+6), vũ khí R × 11/4 (2.816 ở +6), khớp mọi tỉ lệ đo ở MN1; từ +7→+8 cùng tỉ lệ là [Đoán]. Dưới +6 mọi loại cùng R (chưa đo
-theo loại).
+**R khác nhau theo loại món** [Đo MN1, +6→+7; Đo log app ở +3→+4 … +5→+6]: nón, áo, giày R trong (654, 670] ở +6;
+nhẫn, dây chuyền 1.024; vũ khí trong (2.779, 2.854]. Server (`need_for`): cột R là của nhẫn, dây chuyền; cột "R nón, áo,
+giày" và "R vũ khí" khi có số thì dùng số đó (`need_armor`, `need_weapon`), không có thì từ +6→+7 nón, áo, giày lấy R × 16/25
+(655 ở +6), vũ khí R × 11/4 (2.816 ở +6), khớp mọi tỉ lệ đo ở MN1; từ +7→+8 cùng tỉ lệ là [Đoán]. Ô trống dưới +6 theo R của
+nhẫn [Đoán].
 
-| Lần nâng | R | Trần Thường | Phí nhẫn, dây chuyền | Phí nón, áo, giày | Phí vũ khí | Lượng (Cẩn thận) |
-|---|---:|---:|---:|---:|---:|---:|
-| +0→+1 | 6 [Đo] | 80% [Đo] | 10 [Đo] | 8 [Đo] | 30 [Đo] | 5 [Đo] |
-| +1→+2 | 9 [Đo] | 75% [Đo] | 23 [Đo] | 18 [Đo] | 70 [Đo] | 5 [Đo] |
-| +2→+3 | 50 [Đo: Đá 3 32%] | 70% | 83 [Đo] | 50 [Đo] | 205 [Đo] | 5 [Đo] |
-| +3→+4 | 128 | 65% [Đo] | 395 [Đo] | 210 [Đo] | 975 [Đo] | 5 [Đo] |
-| +4→+5 | 256 | 60% [Đo] | 500 [Đo] | 290 [Đo] | 1.350 [Đo] | 5 [Đo] |
-| +5→+6 | 512 [Đo: Đá 5 50%] | 55% [Đo] | 800 [Đo] | 405 [Đo] | 2.100 [Đo] | 10 [Đo] |
-| +6→+7 | 1.024 [Đo: Đá 5 25%] | 50% [Đo] | 1.625 [Đo] | 1.300 [Đo] | 4.300 [Đo] | 15 [Đo] |
-| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | 45% | 3.856 | 3.085 | 10.204 | 20 |
-| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | 40, 35, … 10, 10% | 8.608 … 258.228 | 6.885 … 206.539 | 22.776 … 683.300 | 25 … 60 |
+R theo loại ở +3→+4 … +5→+6 lấy từ log app desktop (02–27/11): khi đặt đủ 18 ô mà chưa tới tỉ lệ muốn đạt, app ghi "18 viên
+Đá cấp k chỉ được X%" (X là tỉ lệ Thường game gốc trả trong `s2c/90`), món bậc 51. Mỗi dòng cho R trong (100·V/(X+1),
+100·V/X] với V = 18 · 4^(k−1); số chọn nằm trong mọi khoảng của cùng loại và cấp (test `upgrade_rates_by_kind_match_app_log`):
+
+| Lần nâng | Nhẫn, dây chuyền | Nón, áo | Vũ khí |
+|---|---|---|---|
+| +2→+3 | 18 Đá 1 → 36% (nhẫn): R > 48,6 (khớp 50 của O1) | chưa đo | chưa đo |
+| +3→+4 | 18 Đá 1 → 7%, 18 Đá 2 → 28%: (248, 257] → **256** | 18 Đá 1 → 13%, 18 Đá 2 → 54% (7 lần): (130, 133] → **132** | 18 Đá 1 → 2%, Đá 2 → 11%, Đá 3 → 45% (9 lần, 4 món): (626, 640] → **640** |
+| +4→+5 | 18 Đá 1 → 5%, 18 Đá 2 → 22%: (313, 327] → **320** | 18 Đá 1 → 10%, 18 Đá 2 → 40%: (175, 180] → **180** | 18 Đá 3 → 33% (3 lần): (847, 872] → **864** |
+| +5→+6 | 512 (O1) | chưa đo | 18 Đá 3 → 21%: (1.309, 1.371] → **1.344** |
+
+Vài dòng log khác cao hơn khoảng trên (dây chuyền 18 Đá 1 → 42% ở +2, 8% ở +3; áo 18 Đá 2 → 60% ở +4): app ghi "18 viên Đá
+cấp k" theo viên rẻ nhất trong cửa sổ, nên ở các lần đó cửa sổ có cả đá cấp cao hơn; chúng chỉ cho cận dưới và đều khớp.
+Trước 03/12 server để R +3→+4 là 128, +4→+5 là 256 cho mọi loại (đoán), nên dễ hơn game gốc gấp đôi ở +3→+4.
+
+| Lần nâng | R (nhẫn, dây chuyền) | R nón, áo, giày | R vũ khí | Trần Thường | Phí nhẫn, dây chuyền | Phí nón, áo, giày | Phí vũ khí | Lượng (Cẩn thận) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| +0→+1 | 6 [Đo] | như nhẫn | như nhẫn | 80% [Đo] | 10 [Đo] | 8 [Đo] | 30 [Đo] | 5 [Đo] |
+| +1→+2 | 9 [Đo] | như nhẫn [Đo J2] | như nhẫn | 75% [Đo] | 23 [Đo] | 18 [Đo] | 70 [Đo] | 5 [Đo] |
+| +2→+3 | 50 [Đo: Đá 3 32%] | như nhẫn | như nhẫn | 70% | 83 [Đo] | 50 [Đo] | 205 [Đo] | 5 [Đo] |
+| +3→+4 | 256 [Đo log] | 132 [Đo log] | 640 [Đo log] | 65% [Đo] | 395 [Đo] | 210 [Đo] | 975 [Đo] | 5 [Đo] |
+| +4→+5 | 320 [Đo log] | 180 [Đo log] | 864 [Đo log] | 60% [Đo] | 500 [Đo] | 290 [Đo] | 1.350 [Đo] | 5 [Đo] |
+| +5→+6 | 512 [Đo: Đá 5 50%] | như nhẫn | 1.344 [Đo log] | 55% [Đo] | 800 [Đo] | 405 [Đo] | 2.100 [Đo] | 10 [Đo] |
+| +6→+7 | 1.024 [Đo: Đá 5 25%] | R × 16/25 (655) [Đo MN1] | R × 11/4 (2.816) [Đo MN1] | 50% [Đo] | 1.625 [Đo] | 1.300 [Đo] | 4.300 [Đo] | 15 [Đo] |
+| +7→+8 | 5.120 [Đo: Đá 5 5%, Đá 6 20%] | R × 16/25 | R × 11/4 | 45% | 3.856 | 3.085 | 10.204 | 20 |
+| +8→+9 … +15→+16 | 10.240, gấp đôi mỗi cấp tới 1.310.720 | R × 16/25 | R × 11/4 | 40, 35, … 10, 10% | 8.608 … 258.228 | 6.885 … 206.539 | 22.776 … 683.300 | 25 … 60 |
+
+"Như nhẫn" là [Đoán] trừ chỗ ghi [Đo]; "[Đo log]" là số chọn trong khoảng đo được ở bảng log bên trên.
 
 Bản alpha (31/10–02/11) thu phí khác: nhẫn 19, 49, 121, 280, 769, 2.910, 9.440, 22.400 [Đo], món khác ≈ 2/3 (giáp 12, 33).
 
-R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%); R của +3, +4 chỉ biết nằm giữa hai số đo, ≤ 393 (Đá 5 chạm trần). Đoán: trần giảm 5 mỗi cấp tới 10%; từ +8 R gấp đôi, Lượng +5 mỗi cấp.
+R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%) và từ log app (+3, +4, bảng trên). Đoán: trần giảm 5 mỗi cấp tới 10%; từ +8 R gấp đôi, Lượng +5 mỗi cấp.
 
 - **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 (và cánh) tới +16.
 - **Mọi viên đá đã đặt đều mất**, cả khi thừa [Đo J3]. Tối đa 18 viên một lần (`UPGRADE_STONES_MAX`: cửa sổ có 18 ô; mỗi ô một viên là đoán).
@@ -99,7 +117,7 @@ Pháp sư → 3 Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đ�
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `steps` | 16 dòng `{need, typed, cap, fee_ring, fee_armor, fee_weapon, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, Lượng của Cẩn thận |
+| `steps` | 16 dòng `{need, typed, need_armor, need_weapon, cap, fee_ring, fee_armor, fee_weapon, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, Lượng của Cẩn thận |
 | `typed_weapon`, `typed_armor` | `[11, 4]`, `[16, 25]` | R của vũ khí, áo/nón/giày ở dòng `typed` = R × tử / mẫu |
 | `careful` | `[3, 2]` | Cẩn thận nhân tỉ lệ (tối đa 100%) |
 | `upgrade_stones` | 18 | số viên đá tối đa mỗi lần nâng (1–18: ô đá của client) |

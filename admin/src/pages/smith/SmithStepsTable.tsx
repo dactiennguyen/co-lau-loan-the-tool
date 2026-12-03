@@ -59,6 +59,8 @@ export function SmithStepsTable({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
         <Switch size="small" aria-label={`R theo loại lần nâng +${i}`} checked={st.typed} onChange={(v) => set(i, (x) => void (x.typed = v))} />
       ),
     },
+    num('need_armor', 'R áo (0: theo nhẫn)', NEED_MAX, 96),
+    num('need_weapon', 'R vũ khí (0: theo nhẫn)', NEED_MAX, 96),
     {
       title: 'Trần %',
       key: 'cap',

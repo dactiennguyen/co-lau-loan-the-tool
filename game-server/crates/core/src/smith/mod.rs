@@ -64,6 +64,10 @@ pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     s.steps
         .get(plus as usize)
         .map_or(0, |st| match (st.typed, slot) {
+            (_, EquipSlot::Weapon) if st.need_weapon > 0 => st.need_weapon,
+            (_, EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes) if st.need_armor > 0 => {
+                st.need_armor
+            }
             (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => st.need,
             (true, EquipSlot::Weapon) => scale(st.need, s.typed_weapon),
             (true, _) => scale(st.need, s.typed_armor),

@@ -19,7 +19,7 @@ namespace Games.Dev
         static void Register() => SmithSource.Offline = state => new MockSmith(state);
 
         /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
-        static readonly long[] Need = { 6, 9, 50, 128, 256, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
+        static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
         static readonly int[] Cap = { 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 10 };
         static readonly long[] FeeRing = { 10, 23, 83, 395, 500, 800, 1625, 3856, 8608, 17215, 30988, 51646, 82633, 123950, 172152, 258228 };
         static readonly long[] FeeArmor = { 8, 18, 50, 210, 290, 405, 1300, 3085, 6885, 13770, 24785, 41308, 66092, 99138, 137692, 206539 };
@@ -53,9 +53,15 @@ namespace Games.Dev
 
         static int PlusCap(int level) => level <= 20 ? 4 : level <= 50 ? 8 : level <= 100 ? 12 : 16;
 
+        /// <summary>R riêng của nón, áo, giày và vũ khí (0: theo nhẫn), đo ở +3→+4 … +5→+6 (log app, <c>DEFAULT_STEPS</c>).</summary>
+        static readonly long[] NeedArmor = { 0, 0, 0, 132, 180, 0 };
+        static readonly long[] NeedWeapon = { 0, 0, 0, 640, 864, 1344 };
+
         static long NeedFor(int kind, int plus)
         {
             long r = Need[plus];
+            if (plus < NeedWeapon.Length && kind == 2 && NeedWeapon[plus] > 0) return NeedWeapon[plus];
+            if (plus < NeedArmor.Length && (kind == 0 || kind == 1 || kind == 8) && NeedArmor[plus] > 0) return NeedArmor[plus];
             if (plus < 6 || kind == 3 || kind == 9) return r;
             return kind == 2 ? r * 11 / 4 : r * 16 / 25;
         }
