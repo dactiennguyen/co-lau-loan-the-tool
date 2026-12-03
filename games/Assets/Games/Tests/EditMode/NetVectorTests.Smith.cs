@@ -93,6 +93,7 @@ namespace Games.Tests
             Assert.AreEqual(3, it.Plus);
             Assert.AreEqual(1, it.Element);
             Assert.AreEqual(2, it.Quality);
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 8) }, it.Stats, "Kiếm sắt +3: tấn công (it0 5)");
             Same(bytes, SmithMessages.Result(r), "SmithResult");
 
             bytes = V("s2c SmithResult(fail)", Opcodes.S2C.SmithResult).Bytes;
@@ -103,6 +104,7 @@ namespace Games.Tests
             Assert.AreEqual(20, r.Items[0].Slot);
             Assert.AreEqual(415u, r.Items[0].ItemId);
             Assert.AreEqual(3, r.Items[0].Quantity);
+            Assert.IsEmpty(r.Items[0].Stats, "đá: n = 0");
             Same(bytes, SmithMessages.Result(r), "SmithResult(fail)");
 
             bytes = V("s2c UpgradePreview", Opcodes.S2C.UpgradePreview).Bytes;
@@ -116,6 +118,8 @@ namespace Games.Tests
             Assert.AreEqual(1, p.Element);
             Assert.AreEqual(21, p.Tier);
             Assert.AreEqual(2, p.Lines.Count);
+            Assert.AreEqual(5, p.Lines[0].Stat, "mã it0 của sức tấn công");
+            Assert.AreEqual(8, p.Lines[1].Stat, "mã it0 của chí mạng");
             Assert.AreEqual("Tấn công", p.Lines[0].Name);
             Assert.AreEqual(25u, p.Lines[0].Base);
             Assert.AreEqual(12u, p.Lines[0].Plus);

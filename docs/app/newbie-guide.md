@@ -59,8 +59,8 @@ Theo thứ tự kiểm tra:
 
 Giả lập mọi nhánh của `sqe.a(sqf)` cho nhiệm vụ 3 (`quest3.md`). Các trường thêm của `sqf`:
 
-- `l` điểm tiềm năng còn (`sqcd.Q`); `m` chỉ số chính của hệ, `sqax.a(sqcd.h)` = `c[h/2]`, c = {0, 2, 1, 0} (Hỏa → Cường Lực, Lôi → Nội Lực,
-  Băng → Thân Pháp; như `AttributeRules.Main`).
+- `l` điểm tiềm năng còn (`sqcd.Q`); `m` chỉ số chính của hệ, `sqax.a(sqcd.h)` = `c[h/2]`, c = {0, 2, 1, 0} (Hỏa → Cường Lực, Lôi → Thân Pháp,
+  Băng → Nội Lực; như `AttributeRules.Main`).
 - `n` hộp "Cộng điểm tiềm năng" (`com.g.e.sqa`) đang mở, `o` chỉ số của hộp (−1 không có).
 - `p = (sqoo.a(cây, đã học, 0, cấp, điểm kỹ năng) == 0)` (0x374f734): kỹ năng đầu của cây học hay nâng được ngay (như `SkillRules.Check`
   với ô 0). `q = sqip.h()`: ô đang chọn của cây, −1 khi chưa chọn.

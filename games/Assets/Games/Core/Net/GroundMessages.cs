@@ -15,6 +15,8 @@ namespace Games.Core.Net
         public ulong Owner;
         /// <summary>Còn bao lâu thì người khác cũng nhặt được, và còn bao lâu thì món biến mất (ms, tính lúc server gửi).</summary>
         public uint ProtectMs, ExpireMs;
+        /// <summary>Chỉ số món (<see cref="ItemStatLines"/>): (mã it0, tổng); đồ trên đất luôn +0.</summary>
+        public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
 
     /// <summary>
@@ -31,7 +33,7 @@ namespace Games.Core.Net
 
         /// <summary>GroundList (S2C 100, cả danh sách của khu) và GroundAdd (S2C 101, món mới rơi): <c>u16 bản đồ, u16 n</c>,
         /// mỗi món <c>u64 mã, u32 mã vật phẩm, str tên, u32 số lượng, u16 x, u16 y, u8 hệ, u8 phẩm chất, u64 chủ, u32 ms còn
-        /// giữ cho chủ, u32 ms còn trên đất</c>.</summary>
+        /// giữ cho chủ, u32 ms còn trên đất</c> + chỉ số món (<see cref="ItemStatLines"/>).</summary>
         public static (int map, List<GroundItemInfo> items) Items(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -41,7 +43,7 @@ namespace Games.Core.Net
                 list.Add(new GroundItemInfo
                 {
                     Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Quantity = r.U32(), X = r.U16(), Y = r.U16(), Element = r.U8(), Quality = r.U8(),
-                    Owner = r.U64(), ProtectMs = r.U32(), ExpireMs = r.U32(),
+                    Owner = r.U64(), ProtectMs = r.U32(), ExpireMs = r.U32(), Stats = ItemStatLines.Read(r),
                 });
             r.End();
             return (map, list);
@@ -51,8 +53,8 @@ namespace Games.Core.Net
         {
             var w = new PacketWriter().U16(map).U16(items.Count);
             foreach (GroundItemInfo it in items)
-                w.U64(it.Id).U32(it.ItemId).Str(it.Name).U32(it.Quantity).U16(it.X).U16(it.Y).U8(it.Element).U8(it.Quality).U64(it.Owner)
-                    .U32(it.ProtectMs).U32(it.ExpireMs);
+                ItemStatLines.Write(w.U64(it.Id).U32(it.ItemId).Str(it.Name).U32(it.Quantity).U16(it.X).U16(it.Y).U8(it.Element).U8(it.Quality)
+                    .U64(it.Owner).U32(it.ProtectMs).U32(it.ExpireMs), it.Stats);
             return w.ToArray();
         }
 

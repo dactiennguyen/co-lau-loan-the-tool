@@ -61,12 +61,9 @@ namespace Games.Tests
 
         static ItemRow Find(RemoteCharacter ch, int id) => ch.Bag.FirstOrDefault(r => r.ItemId == id);
 
-        [Test]
-        public void Upgrade_and_fuse_on_the_server()
+        /// <summary>Tài khoản mới với một nhân vật, rồi đóng kết nối (nhân vật ra khỏi game).</summary>
+        static void Register(ServerUri uri, string user)
         {
-            ServerUri uri = NetKit.LiveUri();
-            HttpClient http = Admin();
-            string user = NetKit.NewUser();
             using (var net = new NetClient(uri))
             {
                 var auth = new RemoteAuthService(net, "s1");
@@ -83,6 +80,58 @@ namespace Games.Tests
                 };
                 Assert.IsNull(NetKit.Run(net, () => auth.CreateCharacter(reg.Session, c)));
             }
+        }
+
+        /// <summary>Mã chỉ số của bảng <c>it0</c> mà trang bị dùng (docs/app/events/13-drops-items.md#mã-chỉ-số-it0).</summary>
+        static readonly int[] It0Codes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 16 };
+
+        static List<KeyValuePair<int, int>> Totals(SmithPreview p) =>
+            p.Lines.Select(l => new KeyValuePair<int, int>(l.Stat, (int)(l.Base + l.Plus))).ToList();
+
+        [Test]
+        public void Bag_rows_carry_the_stats_of_item_detail()
+        {
+            ServerUri uri = NetKit.LiveUri();
+            HttpClient http = Admin();
+            string user = NetKit.NewUser();
+            Register(uri, user);
+            Match m = Regex.Match(Send(http, HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
+            Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
+            string id = m.Groups[1].Value;
+            // Nón +2 phẩm Quý: món bốc chỉ số, nên admin cấp mã bốc riêng.
+            Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Hat},\"qty\":1,\"plus\":2,\"quality\":2,\"kick\":true}}");
+            Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Stone1},\"qty\":3,\"kick\":true}}");
+
+            using (var net = new NetClient(uri))
+            {
+                (RemoteCharacter ch, _, _) = Enter(net, user);
+                ItemRow hat = Find(ch, Hat), stone = Find(ch, Stone1);
+                Assert.NotNull(hat, "nón trong túi");
+                Assert.AreEqual((2, 2), (hat.Plus, hat.Quality));
+                Assert.IsNotEmpty(hat.Stats, "bản ghi Bag mang sẵn chỉ số như game gốc");
+                Assert.IsTrue(hat.Stats.All(st => It0Codes.Contains(st.Key) && st.Value > 0), string.Join(", ", hat.Stats));
+                Assert.IsTrue(hat.Stats.Any(st => st.Key == 6), "nón có phòng thủ (mã it0 6)");
+                Assert.IsEmpty(stone.Stats, "đá: n = 0");
+
+                var details = new List<SmithPreview>();
+                using (net.Router.On(Opcodes.S2C.ItemDetail, f => details.Add(SmithMessages.Preview(f.Payload))))
+                {
+                    Assert.IsTrue(net.Send(Opcodes.C2S.ItemDetail, new byte[] { DurabilityRow.Bag, (byte)hat.Slot }));
+                    NetKit.Until(net, () => details.Count > 0, "ItemDetail");
+                }
+                Assert.AreEqual((hat.Slot, (uint)Hat, 2), (details[0].Slot, details[0].ItemId, details[0].Plus));
+                CollectionAssert.AreEqual(Totals(details[0]), hat.Stats, "Bag và ItemDetail cùng mã it0, cùng tổng");
+                TestContext.Out.WriteLine("Nón +2: " + string.Join(", ", hat.Stats));
+            }
+        }
+
+        [Test]
+        public void Upgrade_and_fuse_on_the_server()
+        {
+            ServerUri uri = NetKit.LiveUri();
+            HttpClient http = Admin();
+            string user = NetKit.NewUser();
+            Register(uri, user);
 
             // Nhân vật ra khỏi game khi đóng kết nối: sửa túi không cần đẩy ra (kick vẫn bật cho chắc). Đứng cạnh Pháp sư (M1, 712, 512):
             // server chỉ báo giá khi ở trong tầm nói chuyện ("Hãy lại gần Pháp sư").
@@ -130,6 +179,8 @@ namespace Games.Tests
                 TestContext.Out.WriteLine("Kết quả: " + results[0].Text);
                 Assert.IsTrue(results[0].Success, results[0].Text);
                 Assert.AreEqual(1, results[0].Items[0].Plus);
+                // Bản ghi món sau khi nâng mang chỉ số +1, đúng như bản xem trước (cùng mã bốc, mã it0).
+                CollectionAssert.AreEqual(Totals(previews[0]), results[0].Items[0].Stats, "SmithResult và UpgradePreview");
                 NetKit.Until(net, () => Find(ch, Hat)?.Plus == 1, "túi có nón +1");
 
                 // Luyện đá [Xu khóa]: 4 Đá cấp 1.

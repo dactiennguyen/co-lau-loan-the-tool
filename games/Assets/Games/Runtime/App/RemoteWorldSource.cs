@@ -200,6 +200,8 @@ namespace Games
                 Quality = d != null && d.IsEquipment ? row.Quality : ItemSpec.Quality.None,
                 Durability = durability.HasValue ? (int)durability.Value.Current : -1,
                 MaxDurability = durability.HasValue ? (int)durability.Value.Max : 0,
+                // Chỉ số món đi kèm bản ghi như game gốc (mã it0, tổng đã cộng cường hoá): xem chi tiết không cần hỏi server.
+                Stats = row.Stats != null ? new List<KeyValuePair<int, int>>(row.Stats) : new List<KeyValuePair<int, int>>(),
             };
         }
 
