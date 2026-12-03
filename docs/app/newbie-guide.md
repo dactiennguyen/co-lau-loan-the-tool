@@ -13,6 +13,20 @@ jadx). Báo cáo đầy đủ: `captures/evidence-newbie-guide/report.md` và `q
   hiện lớp phủ `sqk.a(...)` hoặc ẩn nó bằng `sqk.b()`.
 - **Không lưu.** `sqa.u/v/w/x` chỉ nằm trong bộ nhớ. Bước luôn lấy từ nhiệm vụ server gửi, nên vào lại game thì hướng dẫn chạy tiếp ở bước
   đó.
+- **Đăng xuất thì đặt lại** (REA 03/12, JNI trace 1.2.0): `com.f.sqa.v()` 0x25c1884 (hàm xoá trạng thái phiên) gọi `com.g.u.sqa.reset()`
+  0x3747ca8 tại `bl` 0x25c23f4; `reset` ghi `u = false, v = 0, w = false, x = 0` (4 lần `Set…Field` với `wzr`, 0x3747e28–0x3748128) rồi
+  `sqk.b()` ẩn lớp phủ. Người gọi `v()`:
+  - Menu → Đăng xuất: `com.d.sqk.g()` 0x25699dc hiện hộp "Bạn có muốn đăng xuất không?" (`com.g.e.sqan.a(Stage, String, Runnable)`
+    0x256f5ac) với `new com.d.sqak(this)`; Đồng ý → `sqak.run()` 0x250e47c gọi `com.f.sqa.v()`.
+  - `com.f.sqa.c(Z)` 0x25c075c: `true` gọi thẳng `v()` (0x25c0c40), `false` hiện cùng hộp đăng xuất với `com.f.sqb`, `sqb.run()` 0x258d32c
+    → `com.f.sqa.u()` 0x25c1238 → `v()`.
+  - Còn `com.f.sqa.G()` 0x25b448c, `d(II)` 0x25bcfd0, `com.f.sqar.run()` 0x25add20 (tạo trong `com.f.sqa.a(…)` 0x25cb8a0, 0x25f8d3c),
+    `com.f.sqp.run()` 0x2596ef0: chưa lần ra là đường nào (mất kết nối, đổi server…).
+
+  `u` bật lại khi nhận `s2c/39` (`sqa.a()` 0x3747a8c ghi `u = 1`). Vậy vào lại mà nhiệm vụ 1 còn bước 0 thì lời chào và ba màn giới thiệu
+  hiện lại; đã qua bước 0 (đã mở Cẩm nang) thì không chào nữa, hướng dẫn chạy tiếp ở bước server gửi (bước 1–3: bàn tay chỉ khung nhân
+  vật). Remake: mỗi lần vào game (`GameApp.EnterGame`) là một `CharacterRecord` mới nên `WorldHud.Show` gọi `ResetGuide()`; đổi bản đồ cùng
+  nhân vật thì không đặt lại, như game gốc (`v()` chỉ chạy khi hết phiên). Test `Relogin_replays_welcome_and_intros_but_map_change_does_not`.
 - **Gói tin.**
   - Game gốc gửi `c2s/1194` (rỗng) một lần cho mỗi bước, ở nhánh COMPLETE.
   - Remake gửi `c2s/24 OpenPanel` lúc mở bảng: Cẩm nang, Bản thân, thẻ Chỉ số, thẻ Kỹ năng ([SelfWindow.cs](../../games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs),
@@ -137,4 +151,7 @@ của ô. Server ghi bước "stat" khi nhận AddPoints, bước "skill" khi nh
 5. Ai cuộn bảng Menu tới ô Cẩm nang (t05). Remake cuộn hết xuống khi ô bị khung cuộn che.
 6. Ngưỡng lật bàn tay. Remake lật khi bàn tay lọt ra ngoài mép phải.
 7. Phím: game gốc cho mọi phím (trừ Shift, CapsLock, F1–F12) bấm Tiếp tục, hoặc chạm giả vào đích ở chế độ 0. Remake chưa làm.
-8. Ai gọi `com.f.sqa.v()` (đặt lại `u/v/w/x`). Remake giữ `v/w/x` trong `WorldHud` suốt phiên.
+8. ~~Ai gọi `com.f.sqa.v()`~~: đã REA 03/12 (mục "Đăng xuất thì đặt lại" ở trên): hộp đăng xuất gọi `v()` → `sqa.reset()`. Còn mở: bốn
+   người gọi khác của `v()` (`G`, `d(II)`, `sqar.run`, `sqp.run`) là đường nào; server gốc có giữ bước của nhiệm vụ 1 qua lần đăng nhập sau
+   không (chưa bắt gói nhiệm vụ 1). Remake cũng chưa có phím Back/Esc mở hộp đăng xuất như `com.f.sqa.c(false)` (chưa lần ra ai gọi
+   `c(Z)`).
