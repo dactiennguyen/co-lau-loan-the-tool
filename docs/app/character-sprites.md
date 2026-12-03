@@ -130,7 +130,7 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 
 - Mọi nhân vật trên bản đồ có đúng 5 lớp, theo thứ tự vẽ: **thân 99000 → mặt → mũ hoặc tóc → áo → vũ khí**. Bộ dựng là `sqbr.a(sqcc, int, sqbr×4)` (0x838ac0): ô 0 thân, ô 1 mặt, ô 2 `r[0]`, ô 3 áo (`79899 | 100·giới` khi trống), ô 4 vũ khí (89999 khi trống).
 - **Mũ thay hẳn lớp tóc**: `r[0] = (mũ ≥ 1 && !Ẩn Nón) ? mũ : tóc` (0x876ebc). Tóc không vẽ bên dưới mũ. Nhân vật thử: 99000, 60100, **97400** (mũ), 77400, 83100.
-- **Ẩn Nón** (ô đánh dấu trong cửa sổ Bản thân, `sqcc.ae`, byte 53 của `s2c/1167`) vẽ lại tóc dù đang đội mũ.
+- **Ẩn Nón** (ô đánh dấu trong cửa sổ Bản thân, `sqcc.ae`, byte 53 của `s2c/1167`) vẽ lại tóc dù đang đội mũ. Bấm ô gửi `c2s/7 u8 0; u8 ẩn` (`sqnh.b(Z)` 0x16460a4); `ae` của mình cũng đến từ gói (`sqpv.a12` 0x187a0f8), nên server lưu và báo người khác ([Ẩn Nón](../../game-server/docs/rules/items.md#ẩn-nón)). Remake: `IWorldDataSource.HideHat` → `c2s/25`, CharacterInfo trả `hideHat`.
 - Ô trống là số < 1 (0 hay −1): áo mặc định 79800 nam / 79900 nữ, vũ khí kiếm gỗ 89900. Tấm không nạp được thì dùng đồ mặc định của ô đó (`sqbr.a(sqbr, int)`, 0x83c0fc).
 - Đổi màu theo **ô**, không theo `kind` của tấm: `com.mh.ac.sqa.a(ô)` (0x2179834) trả 1 (da) cho ô 0, 1 (thân, mặt), 2 (tóc) cho ô 2 (tóc hoặc mũ), 0 cho ô 3, 4. Lớp vẽ `sqci.a(…)` (0x95b030) gọi nó theo chỉ số lớp rồi lấy bảng màu bằng `sqci.f(kênh)` (0x96a360): kênh 2 trả `sqcc.Z`, kênh 1 trả `sqcc.ab` (hai lựa chọn `sqeq` có bảng màu của chính nhân vật đó, từ khối ngoại hình). Mũ ở ô 2 nên ăn màu tóc (đuôi tóc của 97400 có màu tóc của nhân vật); `kind` 2 của tấm mũ chỉ trùng với điều đó. Áo, vũ khí không đổi màu. [Đo]
 - Byte của `s2c/1167`: byte 32 giới tính, byte 53 Ẩn Nón, `trangBị[0..2]` (byte 63, 67, 71) là tấm mũ, áo, vũ khí. `trangBị[4]` là tấm cánh và `trangBị[5]` là kiểu hào quang; cả hai không thuộc 5 lớp ([Cánh, hào quang và thú cưng](#cánh-sau-lưng)). Hiệu ứng sáng của vũ khí (sét quanh 83100 trên ảnh) cũng không phải lớp: xem [Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí).
@@ -435,6 +435,7 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
 - **Tấm nào.** Vật phẩm loại 4 ("Cánh" trong `data/items.json`): Cánh Tiên (393–395) có `graphic` 130000, Cánh Quỷ (396–398) có 130100.
   - Nhân vật của mình: `sqew.a(sqcc)` (0xbf40d0) gọi `sqcc.b()` (0x8ccd50). Hàm này duyệt `sqcc.J` (đồ đang mặc), lấy món đầu tiên có `sqr.d` (loại) = 4 và đặt `sqcc.ak` = true. Rồi nó dựng `new sqew(sqr.f)`, với `sqr.f` = `graphic`.
   - Người khác: `sqlp.b(sqcc)` (0x1228778) gọi `sqew.f(sqcc.ao)`. `sqew.f(n)` (0xbf3cd0) trả null khi n = 0, không thì `new sqew(n)`.
+  - Mặc ở ô 4 của game gốc (ô = loại món, `sqp.a(sqcc, int)` 0x30a067c), riêng với ô thú (5): đeo cánh và thú cùng lúc. Remake: ô `wing` (7) của game-server ([Cánh](../../game-server/docs/rules/items.md#cánh)); hào quang `trangBị[5]` server tính theo cấp cường hoá ([Hào quang](../../game-server/docs/rules/items.md#hào-quang)).
   - `ao` là **`trangBị[4]`** của `s2c/1167`. Bộ đọc `sqpv.aa70` (0x18e9474) ghi lần lượt `al`, `am`, `an` (mũ, áo, vũ khí), đọc bỏ `trangBị[3]`, rồi ghi `ao`, `ap`.
 - **Dữ liệu.** Hàm dựng `sqew(n)` (Java) gọi `sqdw.a(n + 99)`: cánh dùng `.fx` 130099 / 130199 (định dạng `.fx` v2 như quái), ảnh 130000 / 130100. Không có `.fx` thì dùng đường cũ: ảnh `n` chia 4 khung, bảng `{0,1},{2,3},{3,3,3,3}`.
   - Số chia của `sqdx` = `sqdw.a(mã, sqk.b())` (0xb246e8). Hàm trả thẳng tầng ảnh `sqk.b()`, trừ 39 mã trong `sqdw.d`, dựng ở clinit 0xb24b6c; 130099, 130199, 9110…9112 không có trong đó. Vậy cánh vẽ cùng tỉ lệ với thân (tấm ×2 vẽ ×0,5).
@@ -515,7 +516,7 @@ từng hàm native [bin-native, giả lập]:
   (0x11b2afc) gọi `sqq.a(au, z)`.
 - Thú là món loại 5, mặc ở ô 5 của game gốc (`c2s/1186 01 00000005` khi cởi), độ bền 0 trong bảng vật phẩm (không hỏng,
   không sửa), không có dòng "Phẩm chất" (`sqm.a` chỉ loại 0–3, 8, 9; [hud-windows](hud-windows.md)).
-- ❓ Chỉ số: chỉ đo được một món Chồn nhỏ (+19 cường lực, Tiheo1); Slime, Dơi nhỏ chưa đo. ❓ Nâng cấp thú ở Thợ Rèn
+- Chỉ số (bản alpha, Chợ trời CT1 01/11): mỗi loài một dòng, Slime thể lực 10–19, Chồn nhỏ cường lực 10–19, Dơi nhỏ thân pháp 10–16; game-server lấy số lớn nhất ([Thú cưng](../../game-server/docs/rules/items.md#thú-cưng)). ❓ Nâng cấp thú ở Thợ Rèn
   chưa đo (server bản làm lại chặn). ❓ `w` (kiểu 1, hay khối thứ hai của kiểu 2) ghép vào `sqlp.x` qua `sqls.a(II)`:
   chưa đọc nghĩa.
 - Unity: `CharacterRecord.pet`. Nhân vật mình: `WornLook.Pet` (món loại 5 đang mặc, `PetSpec.ItemType`); người khác:

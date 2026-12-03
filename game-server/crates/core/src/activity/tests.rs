@@ -99,7 +99,10 @@ fn points_from_quests_wins_and_boss() {
     }
     assert_eq!(got, 6, "mốc 10, 20, 30");
     assert_eq!(battle_won(&r, &mut a, mon, false), 0);
-    assert_eq!(a.wins, 30, "quá mốc cuối thì thôi đếm; trận quái quá thấp không đếm");
+    assert_eq!(
+        a.wins, 30,
+        "quá mốc cuối thì thôi đếm; trận quái quá thấp không đếm"
+    );
 
     assert!(!boss_due(&r, &a, mon, 29), "dưới cấp 30");
     assert_eq!(boss_joined(&r, &mut a, mon, 29), 0);

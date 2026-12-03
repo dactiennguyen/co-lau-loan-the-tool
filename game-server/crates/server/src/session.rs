@@ -348,7 +348,7 @@ where
             ..pos
         }
     });
-    let look = items::look(&shared.cat(), &p.equipment);
+    let look = items::look_of(&shared.cat(), &p);
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
     if let Some(e) = refused {

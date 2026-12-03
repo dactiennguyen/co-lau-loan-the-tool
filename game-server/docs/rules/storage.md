@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0031_activity.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0033_character_hide_hat.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -33,6 +33,9 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0024 ([Túi vải](items.md#túi-vải)): ràng buộc `bag_extra` là bội của 6.
 - 0025 ([Tài khoản](accounts.md)): đổi cột `accounts.phone` thành `email` (đăng ký bằng Gmail). Tài khoản có trước giữ giá trị cũ.
 - 0028 ([Lô mã quà tặng](giftcode.md#lô-mã)): `gift_batches` (`name`, `template` JSONB là `GiftCode` với `code` là tiền tố, `per_character`, `disabled`, `created_by`, `created_at`) và `gift_batch_codes` (`code` khoá chính, `batch_id` `ON DELETE CASCADE`, `used_by` `ON DELETE SET NULL`, `used_at`; đã dùng là `used_at` khác NULL). Chỉ mục `mail_keys (dedup_key)` để đếm tổng lượt của một mã. Nhận quà (`GiftStore::claim_gift`) chạy trong một transaction có `pg_advisory_xact_lock` theo khoá thư: mọi lần nhận cùng mã chạy lần lượt, đếm rồi thêm không bị chen giữa; mã của lô thì khoá thêm dòng mã (`FOR UPDATE`).
+- 0029 ([Thú cưng](items.md#thú-cưng)): ô của `equipment` thành 0…6.
+- 0032 ([Cánh](items.md#cánh)): ô của `equipment` thành 0…7.
+- 0033 ([Ẩn Nón](items.md#ẩn-nón)): `characters.hide_hat` (BOOLEAN, mặc định FALSE).
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

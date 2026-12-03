@@ -377,8 +377,8 @@ Bảng **Bản thân → Trang bị** (31/10) có 8 ô quanh nhân vật:
 | Hình đầu người | Cánh (hình đôi cánh) |
 | Huy hiệu ngôi sao (danh hiệu?) | Thú cưng (hình con vật) |
 
-- Số ô = `loại` của bảng vật phẩm. manina có ô 0 (nón) và 2 (vũ khí). symap (Tiheo1, R3) có ô 0 Nón Hào Kiệt, 1 Áo Thuật Sĩ, 2 Chiến Đao, 3 Nhẫn Đại Hiệp, 5 Thú cưng Chồn nhỏ (+19 cường lực). Ô 4 có lẽ là cánh, 7 là danh hiệu. Ô 6 (hình đầu người) không có loại nào trong `it1`. [Đo ô 0, 1, 2, 3, 5; còn lại Suy luận]
-- Ô "Ẩn Nón" dưới nhân vật chỉ ẩn nón khi vẽ, món vẫn mặc. [Đo]
+- Số ô = `loại` của bảng vật phẩm. manina có ô 0 (nón) và 2 (vũ khí). symap (Tiheo1, R3) có ô 0 Nón Hào Kiệt, 1 Áo Thuật Sĩ, 2 Chiến Đao, 3 Nhẫn Đại Hiệp, 5 Thú cưng Chồn nhỏ (+19 cường lực). Ô 4 là cánh: `sqp.a(sqcc, int)` (0x30a067c) trả `J[loại]`, ô Cánh của Bản thân giữ loại 4 [Đo code 03/12]; 7 là danh hiệu. Ô 6 (hình đầu người) không có loại nào trong `it1`. [Đo ô 0, 1, 2, 3, 5; ô 4 Đo code; còn lại Suy luận]
+- Ô "Ẩn Nón" dưới nhân vật chỉ ẩn nón khi vẽ, món vẫn mặc. [Đo] Bấm ô gửi `c2s/7 u8 0; u8 ẩn` (`sqnh.b(boolean)` 0x16460a4, gọi từ `com.g.h.sqr.touchUp` 0x30856a8); trạng thái ô lấy từ bản ghi của mình (`sqcc.ae`), nên server lưu. [Đo code 03/12; gói trả lời chưa bắt] ([Ẩn Nón](../../../game-server/docs/rules/items.md#ẩn-nón))
 
 <a id="hiển-thị-vật-phẩm"></a>
 

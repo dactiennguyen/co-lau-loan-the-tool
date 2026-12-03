@@ -97,10 +97,10 @@ namespace Games.Tests
             "c2s Hello", "s2c Welcome", "c2s Ping", "s2c Pong", "s2c Error", "s2c Kicked", "frame Login",
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
-            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo",
+            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)",
             "c2s Move", "c2s UsePortal", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestDone", "s2c Notice",
-            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "s2c Bag", "s2c BagSlots",
+            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
@@ -319,7 +319,13 @@ namespace Games.Tests
             Assert.AreEqual(3u, info.Potential);
             CollectionAssert.AreEqual(new[] { 4, 3, 2, 1 }, info.Allocated);
             Assert.AreEqual(2u, info.SkillPoints);
+            Assert.AreEqual((0, false), (info.Aura, info.HideHat));
             Same(infoBytes, CharacterMessages.Info(info), "CharacterInfo mã hoá lại");
+            byte[] hiddenBytes = V("s2c CharacterInfo(hide hat)", Opcodes.S2C.CharacterInfo).Bytes;
+            CharacterInfo hidden = CharacterMessages.Info(hiddenBytes);
+            Assert.AreEqual((0, true), (hidden.Aura, hidden.HideHat));
+            Same(hiddenBytes, CharacterMessages.Info(hidden), "CharacterInfo(hide hat) mã hoá lại");
+            Same(V("c2s HideHat", Opcodes.C2S.HideHat).Bytes, CharacterMessages.HideHat(true), "HideHat");
 
             byte[] bagBytes = V("s2c Bag", Opcodes.S2C.Bag).Bytes;
             (int cap, List<ItemRow> bag) = CharacterMessages.Bag(bagBytes);

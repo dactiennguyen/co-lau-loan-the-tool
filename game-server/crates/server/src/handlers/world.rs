@@ -122,7 +122,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?
             {
-                let look = items::look(&shared.cat(), &p.equipment);
+                let look = items::look_of(&shared.cat(), &p);
                 let others = presence::join(shared, conn, &p.character, Some(look), None)
                     .unwrap_or_default();
                 let room = (p.character.map, presence::zone(conn));

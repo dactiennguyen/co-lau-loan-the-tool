@@ -83,6 +83,8 @@ fn frame(opcode: u16, payload: &[u8]) -> Vec<u8> {
 fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let cat = Catalog::sample();
     let p = player(&cat);
+    let mut hidden = p.clone();
+    hidden.character.hide_hat = true;
     let layouts = Layouts::builtin();
     let mut x2 = p.character.clone();
     x2.exp_x2_until = 1_000_000 + 3_600_000;
@@ -240,6 +242,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::CHARACTER_INFO,
             info_body(&cat, &p),
         ),
+        (
+            "s2c",
+            "CharacterInfo(hide hat)",
+            s2c::CHARACTER_INFO,
+            info_body(&cat, &hidden),
+        ),
         // Bản đồ (bước 2).
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
         ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),
@@ -307,6 +315,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             character_client::drop_item(4),
         ),
         ("c2s", "SortBag", c2s::SORT_BAG, Vec::new()),
+        (
+            "c2s",
+            "HideHat",
+            c2s::HIDE_HAT,
+            character_client::hide_hat(true),
+        ),
         ("s2c", "Bag", s2c::BAG, bag_body(&cat, 42, &p.bag)),
         (
             "s2c",

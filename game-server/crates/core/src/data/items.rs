@@ -16,10 +16,11 @@ pub enum EquipSlot {
     Ring,
     Necklace,
     Pet,
+    Wing,
 }
 
 impl EquipSlot {
-    pub const ALL: [EquipSlot; 7] = [
+    pub const ALL: [EquipSlot; 8] = [
         EquipSlot::Weapon,
         EquipSlot::Armor,
         EquipSlot::Hat,
@@ -27,9 +28,10 @@ impl EquipSlot {
         EquipSlot::Ring,
         EquipSlot::Necklace,
         EquipSlot::Pet,
+        EquipSlot::Wing,
     ];
 
-    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng (gói tin và database).
+    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh (gói tin và database).
     pub fn index(self) -> u8 {
         self as u8
     }
@@ -47,6 +49,7 @@ impl EquipSlot {
             EquipSlot::Ring => "nhẫn",
             EquipSlot::Necklace => "dây chuyền",
             EquipSlot::Pet => "thú cưng",
+            EquipSlot::Wing => "cánh",
         }
     }
 }
@@ -131,8 +134,8 @@ pub struct EquipDef {
     pub fixed: bool,
     /// Mã hình thú cưng (`PET_FIRST..=PET_LAST`, như `graphic` của game gốc); chỉ ô `pet`, 0 ở ô khác.
     pub pet: u16,
-    /// Mã tấm hình nón, áo, vũ khí (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định
-    /// (docs/rules/multiplayer.md#đồ-người-khác-thấy).
+    /// Mã tấm hình nón, áo, vũ khí, cánh (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định, ở ô cánh
+    /// bắt buộc khác 0 (docs/rules/multiplayer.md#đồ-người-khác-thấy).
     pub graphic: i32,
 }
 
@@ -242,6 +245,9 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!(
                     "{at}: ô pet cần equip.pet trong {PET_FIRST}..={PET_LAST}, ô khác để pet = 0"
                 ));
+            }
+            if e.slot == EquipSlot::Wing && e.graphic <= 0 {
+                out.push(format!("{at}: ô wing cần equip.graphic (mã tấm cánh)"));
             }
         }
         if it.equip.is_some() && it.stack != 1 {
