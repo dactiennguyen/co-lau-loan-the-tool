@@ -6,7 +6,7 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] Hud02Screens = { "hud02-target", "hud02-state", "hud02-fixv", "hud02-fixv-full" };
+        public static readonly string[] Hud02Screens = { "hud02-target", "hud02-state", "hud02-fixv", "hud02-fixv-full", "hud02-x2", "hud02-x2-min" };
 
         static async Task<bool> Hud02At(GameApp app, LocalAuthService auth, string name)
         {
@@ -35,6 +35,20 @@ namespace Games.EditorTools
                     hud.State.QuickRowFull = false;
                     hud.Refresh();
                     hud.SetPathFinding(true);
+                    return true;
+                }
+                case "hud02-x2":
+                case "hud02-x2-min":
+                {
+                    // docs/app/hud-windows.md#ngôi-sao-x2-exp: ms của symap ở đuôi s2c/9 (P4) → "3h"; bản "-min" 59 phút 59 giây → "59m".
+                    long ms = name == "hud02-x2" ? 13_257_567 : 3_599_999;
+                    AfterShot.Add(() =>
+                    {
+                        hud.State.SetEffects(null);
+                        hud.Refresh();
+                    });
+                    hud.State.SetEffects(new[] { new HudState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.X2ExpKind, MsLeft = ms } });
+                    hud.Refresh();
                     return true;
                 }
                 case "hud02-fixv":

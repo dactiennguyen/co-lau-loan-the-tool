@@ -182,6 +182,20 @@ namespace Games
             s.BrokenEquip = Array.Exists(s.Equipped, e => e != null && e.Durability == 0);
             Dress(s, c);
             ApplyFees(s);
+            ApplyEffects(s);
+        }
+
+        /// <summary>Gói Effects mới (đăng nhập, dùng Tăng Kinh Nghiệm) thành danh sách của HUD, chỉ khi gói đổi: ngôi sao x2 dựng
+        /// lại với ms của gói như <c>s2c/84</c> → <c>sqir.a(sqho[])</c> của game gốc (docs/app/hud-windows.md#ngôi-sao-x2-exp).</summary>
+        void ApplyEffects(HudState s)
+        {
+            IReadOnlyList<EffectRow> rows = _ch.Effects;
+            if (ReferenceEquals(s.EffectsFrom, rows)) return;
+            s.EffectsFrom = rows;
+            var list = new List<HudState.TimedEffect>(rows.Count);
+            foreach (EffectRow e in rows)
+                list.Add(new HudState.TimedEffect { Kind = e.Kind, MsLeft = e.MsLeft > long.MaxValue ? long.MaxValue : (long)e.MsLeft });
+            s.SetEffects(list);
         }
 
         internal static ItemStack Stack(ItemRow row, DurabilityRow? durability)

@@ -31,7 +31,7 @@ namespace Games.EditorTools
             "unclassified/broken_heart", "unclassified/slotlock", "unclassified/gate", "unclassified/_corner", "unclassified/monster",
             "unclassified/zap", "unclassified/ice", "unclassified/chess_focus_1", "unclassified/crystal_blue", "unclassified/notifygtmicon",
             "unclassified/tab", "unclassified/notificationnewsicon", "unclassified/questnotifyicon", "unclassified/focustab",
-            "unclassified/push", "unclassified/avatardownloadscreen", "skills/skill_icons_legacy", "skills/skill_stat_updown",
+            "unclassified/push", "unclassified/avatardownloadscreen", "unclassified/200000", "skills/skill_icons_legacy", "skills/skill_stat_updown",
             "fonts/font_version",
         };
 

@@ -14,6 +14,7 @@ namespace Games.UI.Screens
         readonly RectTransform _root;
         readonly GameApp _app;
         readonly HudInfo _info, _selected;
+        readonly HudEffects _effects;
         readonly HudQuest _quest;
         readonly HudCluster _cluster;
         readonly HudControls _controls;
@@ -39,6 +40,7 @@ namespace Games.UI.Screens
             _info = new HudInfo(root, () => OpenSelf(0));
             _selected = new HudInfo(root, null, true);
             _selected.Visible = false;
+            _effects = new HudEffects(root);
             _quest = new HudQuest(root);
             _quest.PathFind += () => QuestPathFind?.Invoke();
             _windows = new HudWindows(root, this);
@@ -78,6 +80,7 @@ namespace Games.UI.Screens
         {
             _windows.Close();
             State = new HudState();
+            _effects.Rebuild(State);
             ResetGuide();
         }
 
@@ -91,12 +94,14 @@ namespace Games.UI.Screens
             _character = character;
             _map = map;
             State.ZoneArrow = HudLogic.ZoneArrow(State.SpecialScene, State.NoZoneMaps, map != null ? map.id : -1);
+            _effects.Rebuild(State);
             Refresh();
         }
 
         public void Refresh()
         {
             _info.Show(_character, Options, State);
+            _effects.Sync(State);
             _cluster.Show(MapName, State);
             _quest.Show(State);
         }
@@ -111,6 +116,8 @@ namespace Games.UI.Screens
 
         /// <summary>Cửa sổ Khu vực vừa mở (Online: xin danh sách khu, server trả bằng gói Zones).</summary>
         public event Action ZonesWanted;
+
+        internal HudEffects Effects => _effects;
 
         internal const string NotConnected = "Chưa nối máy chủ";
 

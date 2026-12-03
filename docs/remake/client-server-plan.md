@@ -32,7 +32,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   với tên bảng của game gốc; Mua: trang bị mua 1 cái luôn, món chồng được hỏi số lượng (`sqhz`, tối đa
   `max(1, min(chồng, tiền ÷ giá))`), gửi Buy 19, hộp chờ 10 giây tới Notice; tiền vẽ theo HUD; Offline bán hàng giả chép
   từ world.toml. Vector `c2s OpenShop`, `c2s Buy`, `c2s Sell`, `s2c Shop`. **Còn:** Sell 20 chỉ có gói (game gốc không có
-  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối; Effects (x2 EXP) chưa hiện. Chỉ số riêng của từng món: xong 03/12 (mọi bản ghi món mang dòng chỉ số, giao thức 3). Mở vật phẩm,
+  cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối. Effects (x2 EXP): ngôi sao "x2" và giờ còn lại dưới khung nhân vật từ 03/12 (`HudEffects`, [hud-windows](../app/hud-windows.md#ngôi-sao-x2-exp)). Chỉ số riêng của từng món: xong 03/12 (mọi bản ghi món mang dòng chỉ số, giao thức 3). Mở vật phẩm,
   thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
@@ -153,7 +153,8 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - Đồ rơi trên đất: client chỉ vẽ đồ rơi Offline (`WorldScreen.Attack`: `AfterFight` chỉ chạy khi không có mạng). Gói đồ trên đất
   (`RemotePlayers.Ground`) và `PickUp` đã có nhưng chưa vẽ, chưa nhặt được.
 - Bong bóng chat trên đầu: `MapView.Say` chỉ nhận từ `Games.Dev.MockMapEvents`; chat của server chưa lên bong bóng.
-- Effects (x2 EXP) chưa hiện; đồ mặc, cánh, thú cưng của người khác (server chưa gửi).
+- Đồ mặc, cánh, thú cưng của người khác (server chưa gửi). Effects (x2 EXP) đã hiện từ 03/12; server chưa gửi lại Effects lúc hết
+  giờ nên ngôi sao đếm xuống số âm tới lần vào game sau, như game gốc khi không có danh sách mới ([Còn mở](../app/hud-windows.md#ngôi-sao-x2-exp)).
 - Menu ô mục tiêu của người chơi khác (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat); server chưa có chặn chat, báo cáo.
 - Mã quà: danh sách mã bên phải, gói 1277. Phúc lợi: hộp "Mốc N ngày", tab Tri ân / Mua chung / Nạp đầu vẫn giả.
 - Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.

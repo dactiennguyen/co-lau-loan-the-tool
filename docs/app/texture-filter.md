@@ -52,7 +52,7 @@ Nén ASTC/BC7 giữ nguyên.
 | `maps/10052`, `10053`, `10054`, `10056` (tấm trang trí map) | Bilinear | `sqjk.a1` đặt `c = true` |
 | `unclassified/corner/`, `unclassified/info/`, `unclassified/play/`, `ui/info/` | Point | `sqgo.c` (`sqkp`, `sqft`, `sqds`, `sqy`, `sqlm`), `sqp.b` (`sqhe`) |
 | `fonts/libgdx/` | Point | `new BitmapFont()` |
-| 49 ảnh lẻ trong `TextureFilterSpec.PointFiles` (`unclassified/…`, `skills/skill_icons_legacy`, `skills/skill_stat_updown`, `fonts/font_version`) | Point | `sqp.b`, `sqp.a`, `sqgo.c`, `d.sqk.b` (bảng trên) |
+| 50 ảnh lẻ trong `TextureFilterSpec.PointFiles` (`unclassified/…`, `skills/skill_icons_legacy`, `skills/skill_stat_updown`, `fonts/font_version`) | Point | `sqp.b`, `sqp.a`, `sqgo.c`, `d.sqk.b` (bảng trên); `unclassified/200000` (ngôi sao x2) qua `sqgo.b([B)` → `sqp` (`sqir.a(sqho[])` 0xf921f0, [hud-windows](hud-windows.md#ngôi-sao-x2-exp)) |
 | `fonts/msdf/` | Bilinear + mipmap | `com.b.sqb` |
 | mọi ảnh khác (`ui/`, `ui/x1`, `skills/x1`, `mobs/`, `npcs/`, `items/`, `vfx/`, `pets-wings/`, …) | Bilinear | `sqdw` (c), TierImage, `sqf`, `d.sqk.a/h`, `af`, `z.sqn` |
 
@@ -76,7 +76,7 @@ không nguyên là đúng bản máy.
 - Chân dung HUD: máy trộn vào FrameBuffer bằng `(770, 771, 1, 771)` (kênh alpha riêng) rồi vẽ `(1, 771)`; remake trộn
   `SrcAlpha, OneMinusSrcAlpha` cả bốn kênh rồi vẽ thường, nên điểm ảnh nửa trong ở mép lớp có thể nhạt hơn một chút. Mép mềm vòng tròn
   vẫn là `Mask` (xem [khung nhân vật](hud-windows.md#còn-mở-khung-nhân-vật)).
-- Ảnh không thấy nơi nạp: `arrow_focus`, `chess_focus_2`; `unclassified/` `200000`, `200001`, `30098`, `30099`, `app_icon_128`,
+- Ảnh không thấy nơi nạp: `arrow_focus`, `chess_focus_2`; `unclassified/` `200001` (cùng đường với `200000` nếu server gửi số đó), `30098`, `30099`, `app_icon_128`,
   `focusname`, `i-shop`, `iconbt`, `iconfocus2/3`, `khung-13`, `l`, `olaicons`, `shoppingcarticon`, `smileys`, `staricon`, `stat8`,
   `stat8_online`, `stat9`, `ttt`; `ui/roomicon`, `ui/createcs/bk`, `ui/android/*`. Remake không vẽ ảnh nào trong số này; để Bilinear.
 - Kiểm bằng máy (khi được dùng điện thoại): Frida hook `sqp.a9`, `sqj.a4` liệt kê `getMinFilter()` theo tên file trong một trận và ở HUD.

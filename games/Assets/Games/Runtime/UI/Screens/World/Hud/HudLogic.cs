@@ -44,6 +44,46 @@ namespace Games.UI.Screens
 
         public static int SelectedX(int stageWidth) =>
             Math.Max(Math.Min((stageWidth - HudInfoSpec.Selected.Half) / 2, stageWidth - HudInfoSpec.Selected.RightGap), HudInfoSpec.Selected.MinX);
+
+        // docs/app/hud-windows.md#ngôi-sao-x2-exp
+        public static string EffectTime(long ms)
+        {
+            long s = ms / HudEffectSpec.MsPerSecond;
+            if (s <= HudEffectSpec.SecondsPerMinute) return N(s) + HudEffectSpec.Seconds;
+            long m = s / HudEffectSpec.SecondsPerMinute;
+            if (m <= HudEffectSpec.MinutesPerHour) return N(m) + HudEffectSpec.Minutes;
+            long h = m / HudEffectSpec.MinutesPerHour;
+            if (h <= HudEffectSpec.HoursPerDay) return N(h) + HudEffectSpec.Hours;
+            return N(h / HudEffectSpec.HoursPerDay) + HudEffectSpec.Days;
+            static string N(long v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        // docs/app/hud-windows.md#ngôi-sao-x2-exp
+        public static string EffectArt(int kind) => kind == HudEffectSpec.X2ExpKind ? HudEffectSpec.X2ExpArt : null;
+    }
+
+    // docs/app/hud-windows.md#ngôi-sao-x2-exp
+    sealed class HudEffectTimer
+    {
+        readonly long _msLeft, _startMs;
+        int _counter;
+
+        public HudEffectTimer(long msLeft, long nowMs)
+        {
+            _msLeft = msLeft;
+            _startMs = nowMs;
+            Text = HudLogic.EffectTime(msLeft);
+        }
+
+        public string Text { get; private set; }
+
+        public bool Step(long nowMs)
+        {
+            if (++_counter < HudEffectSpec.TextAt) return false;
+            _counter = HudEffectSpec.TextReset;
+            Text = HudLogic.EffectTime(_msLeft - (nowMs - _startMs));
+            return true;
+        }
     }
 
     // docs/app/hud-windows.md#hud-bản-đồ-sửa-bước-4

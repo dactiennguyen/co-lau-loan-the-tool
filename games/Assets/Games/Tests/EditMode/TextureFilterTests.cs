@@ -25,6 +25,7 @@ namespace Games.Tests
         [TestCase("unclassified/text_win.png", FilterMode.Point)]
         [TestCase("unclassified/crystal_blue.png", FilterMode.Point)]
         [TestCase("unclassified/tab.png", FilterMode.Point)]
+        [TestCase("unclassified/200000.png", FilterMode.Point)]
         [TestCase("unclassified/corner/corner_1.png", FilterMode.Point)]
         [TestCase("skills/skill_icons_legacy.png", FilterMode.Point)]
         [TestCase("fonts/libgdx/lsans-15.png", FilterMode.Point)]

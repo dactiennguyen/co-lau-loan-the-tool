@@ -731,6 +731,8 @@ string mã nhân vật   (từ server cập nhật 22/11 09:02, game 1.1.1: "100
 | manina, Tiheo2 | không có | không có |
 
 - Tỉ lệ tính theo 1/100000: 200000 là ×2. Quái trong `s2c/22` cũng có một số 100000 ở chỗ tương ứng. [Suy luận]
+- Client gốc không đọc số này như tỉ lệ: nó là **mã ảnh** của ngôi sao (`unclassified/200000`, sao xanh lá có chữ "x2"), khoá `"ef7"`
+  bị bỏ qua; cách vẽ, chữ giờ ("4h", "59m", "60s") và nhịp ở [hud-windows](../hud-windows.md#ngôi-sao-x2-exp). [Đo-bin]
 - Hiệu ứng đến từ vật phẩm **Tăng Kinh Nghiệm (mã 7)**. Mô tả trong bảng vật phẩm: "Tăng x2 kinh nghiệm trong 24 giờ kể từ lúc dùng, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian." Khoá `ef7` có lẽ là "hiệu ứng của món 7". [Suy luận mạnh]
 - Vậy không phải mặc định cho mọi nick: chỉ nick đã dùng món này mới có, và giờ vẫn trôi khi thoát game. [Đo 3 nick; giờ trôi theo mô tả]
 - App desktop đọc đuôi này bằng `items::character_tail` (port của `characterTail`) và hiện huy hiệu "x2 EXP" có giờ còn lại ở thẻ nhân vật ([x2 EXP](../../integration/rust/features.md#x2-exp)). Dùng Tăng Kinh Nghiệm giữa phiên: xem dưới.
