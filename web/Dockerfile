@@ -31,6 +31,7 @@ ARG NEXT_PUBLIC_MAC_URL=""
 ARG NEXT_PUBLIC_FACEBOOK_URL=""
 ARG NEXT_PUBLIC_GROUP_URL=""
 ARG NEXT_PUBLIC_ZALO_URL=""
+ARG NEXT_PUBLIC_CONTACT_EMAIL=""
 # next.config.ts bật output standalone khi NEXT_STANDALONE=1 (chạy tay `npm run build && npm start` thì không cần).
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_STANDALONE=1 \
@@ -42,7 +43,8 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_MAC_URL=$NEXT_PUBLIC_MAC_URL \
     NEXT_PUBLIC_FACEBOOK_URL=$NEXT_PUBLIC_FACEBOOK_URL \
     NEXT_PUBLIC_GROUP_URL=$NEXT_PUBLIC_GROUP_URL \
-    NEXT_PUBLIC_ZALO_URL=$NEXT_PUBLIC_ZALO_URL
+    NEXT_PUBLIC_ZALO_URL=$NEXT_PUBLIC_ZALO_URL \
+    NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL
 RUN npm run build
 # server.js của standalone không tự phát public/ và .next/static: chép vào cạnh nó.
 RUN cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/

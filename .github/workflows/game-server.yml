@@ -205,6 +205,7 @@ jobs:
         NEXT_PUBLIC_FACEBOOK_URL=${{ vars.NEXT_PUBLIC_FACEBOOK_URL }}
         NEXT_PUBLIC_GROUP_URL=${{ vars.NEXT_PUBLIC_GROUP_URL }}
         NEXT_PUBLIC_ZALO_URL=${{ vars.NEXT_PUBLIC_ZALO_URL }}
+        NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
     steps:
       - name: Build không
         id: want

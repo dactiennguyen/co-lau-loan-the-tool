@@ -18,6 +18,7 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |
 | `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_GROUP_URL`, `NEXT_PUBLIC_ZALO_URL` | link ô Facebook, Cộng đồng, Zalo |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | email liên hệ trên trang `/chinh-sach-rieng-tu` (yêu cầu xem, xoá dữ liệu); trống thì trang chỉ ghi các kênh cộng đồng có link |
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 
 Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì tới link cộng đồng đầu tiên có, chưa có link nào thì tới câu hỏi về mã quà ở phần Hỏi đáp. Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.

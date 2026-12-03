@@ -32,6 +32,15 @@ export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
   { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL ?? "" },
 ];
 
+/**
+ * Email nhận yêu cầu về dữ liệu (xem, xoá tài khoản) trên trang Chính sách quyền riêng tư. Trống thì trang chỉ dẫn tới các kênh
+ * cộng đồng có link.
+ */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
+
+/** Trang Chính sách quyền riêng tư (App Store Connect, Google Play cần link này). */
+export const PRIVACY_PATH = "/chinh-sach-rieng-tu";
+
 /** Nút "Nhận mã quà": mã đăng ở nhóm cộng đồng, nên dẫn tới nhóm đầu tiên có link; chưa có thì tới câu hỏi về mã quà. */
 export const GIFT_URL = SOCIALS.find((s) => s.key === "zalo" && s.url)?.url ?? SOCIALS.find((s) => s.url)?.url ?? "#hoi-ma-qua";
 

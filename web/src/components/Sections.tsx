@@ -1,5 +1,6 @@
 import Image, { getImageProps } from "next/image";
-import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, STATS } from "@/lib/game";
+import Link from "next/link";
+import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, PRIVACY_PATH, STATS } from "@/lib/game";
 import { CountUp } from "./CountUp";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
@@ -258,7 +259,7 @@ export function Footer() {
       </div>
       <p className="wrap footer-legal">
         {GAME.name} là dự án phi thương mại, không thu phí người chơi dưới bất kỳ hình thức nào. Hình ảnh và tài nguyên game thuộc
-        quyền sở hữu của chủ dự án.
+        quyền sở hữu của chủ dự án. <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>
       </p>
     </footer>
   );

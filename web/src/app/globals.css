@@ -849,6 +849,92 @@ a {
   align-items: center;
 }
 
+/* ---------- Trang pháp lý (Chính sách quyền riêng tư) ---------- */
+.legal-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(18, 15, 41, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.legal-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+}
+.legal-home {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .legal-header .brand-name {
+    font-size: 1rem;
+  }
+}
+.legal {
+  max-width: 760px;
+  padding-block: clamp(40px, 7vw, 72px);
+  line-height: 1.7;
+}
+.legal h1 {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+.legal-updated {
+  margin: 10px 0 28px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.legal section {
+  margin-top: 36px;
+}
+.legal h2 {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--gold-300);
+  line-height: 1.3;
+}
+.legal h3 {
+  margin-top: 18px;
+  font-weight: 700;
+  color: var(--cream);
+}
+.legal p,
+.legal ul {
+  margin-top: 10px;
+}
+.legal ul {
+  padding-left: 1.3em;
+  list-style: disc;
+}
+.legal li + li {
+  margin-top: 6px;
+}
+.legal li::marker {
+  color: var(--gold-500);
+}
+.legal a {
+  color: var(--gold-300);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.legal strong {
+  color: var(--cream);
+}
+.footer-legal a {
+  color: var(--gold-300);
+  text-underline-offset: 3px;
+}
+
 /* ---------- Chuyển động ---------- */
 @keyframes float {
   50% {
