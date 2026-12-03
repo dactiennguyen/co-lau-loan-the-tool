@@ -199,7 +199,7 @@ Remake (02/12, nhánh `fix-battle-result`): `Core/Battle/BattleFlow.cs` (`TryEnd
 
 Chưa làm / còn mở:
 - `sqmx.b(true)` đặt `sqll.h = true` (0x11fe8e0), đọc trong `sqll.a_` ở 0x11e7da8 và 0x11f0c34: tác dụng chưa đọc.
-- `sqmx.m()` ẩn con trỏ ở **mọi** `d(s)` khi `sqmb.g ≠ 1`; nghĩa `sqmb.g` còn mở, remake chỉ ẩn con trỏ lúc lấy gói hết trận.
+- `sqmx.m()` ẩn con trỏ ở **mọi** `d(s)` khi `sqmb.g ≠ 1` (`g` 1 = Bạch Hổ, xem [hết giờ lượt](#hết-giờ-lượt)), remake chỉ ẩn con trỏ lúc lấy gói hết trận.
 - Các nổ `sqke` do hiệu ứng kỹ năng `H` dựng (`EffectsLayer.Explode`) và các phản ứng chờ của `SkillCaster` không bị xoá theo `H`.
 - Màn hình giữa T+47 và lúc bản đồ về (`sqiq.d(1)` khi có dữ liệu bản đồ).
 - **Đầu hàng trong lúc chờ.** Nút Đầu hàng chỉ tắt ở chế độ q 0 (`sqdk.a(ZZI)` 0x3816390: `z1 = w != null && !sqmb.x`, `x` bật ở
@@ -347,7 +347,15 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   `bkplay_arena_v` 512×512 (màn dọc) cùng tấm nền bàn `mb_panel_fill` 96×96, `mb_panel_top_end` 56×25 (`mb_panel_top_mid` 4×25 có
   trong bảng ảnh) [bin-native]. Chọn bản thường hay `arena` theo byte tĩnh **`com.f.sqa.j`** (0x1209b6c, `cbz` 0x1209b94: 0 →
   một nhánh, khác 0 → nhánh kia), cũng là byte truyền vào hàm dựng `sqll`; không có mã bản đồ nào trong hàm, nên nền **không**
-  theo bản đồ [bin-native]. Byte này do gói nào đặt: Còn mở.
+  theo bản đồ [bin-native]. Byte quyết định là `sqmb.s` (REA tĩnh 03/12): bộ đọc `s2c/22` (`sqpv.k` 0x18af1b8) đọc sau khối bàn
+  byte lượt (`sqmb.p`), byte `q`, rồi byte `s`: khác 0 thì dùng, bằng 0 thì `s = (mã bản đồ == 28)` (0x18b19e4), ghi ở 0x18b1cb8;
+  `sqlm.a3` (0x120d05c) chọn `bkplay_arena`/`bkplay` theo đó. `com.f.sqa.j` chỉ được ghi trong `com.f.sqa.o` (0x24b0d74, nhánh màn
+  ngang ghi 0). Cả 9 gói `s2c/22` đã bắt (quái thường, Bạch Hổ) có byte `s = 0`. Remake không có trận đấu trường (không bản đồ 28 có
+  trận), luôn `bkplay`: khớp.
+- <a id="nền-nhuộm"></a>**Nhuộm theo giờ** (REA tĩnh 03/12): `sqfe.k = false` (clinit 0xc4e1cc) nên `sqlm.a2` đi nhánh `b = 0`, gọi
+  `sqlm.a5` (0x1210ef8) = `sql.b(sqks.a(sqst.a()))`: nền nhuộm cùng màu với bản đồ theo giờ trong ngày, không xét cấu hình máy; `a6`
+  trả màu trắng sau khi vẽ (giả lập `captures/evidence-static-rea/sr-board/s/lm_a2.py`). Remake: `BattleStage.TintBackground` với
+  `DayNight.BackdropTint(giờ, HudPrefs.TimeOfDay, true)` mỗi lần vẽ; trước 03/12 nền không nhuộm.
 - `sqlm` có hằng `d = 0.76f` (`com.mh.sqlm`, dùng trong `a4`) [bin-Java, bin-native].
 
 ### Khung và ô bàn
@@ -521,8 +529,9 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 - **Độ dài lượt**: `sqcz.a = 15000` trong hàm dựng [bin-Java] chỉ là giá trị đầu; `sqnc.g(int n)` (`g49` 0x1535000) gán
   `sqjr.i = n` (0x15353c4) và **`sqcz.a = n × 1000`** (`mul w8, w21, 0x3e8` 0x153545c, `SetStaticIntField` 0x1535538).
   `g(I)` được gọi từ `sqnc.a3` (0x14afaec, sau khi đọc khối nhân vật của gói mở trận), `sqnc.a4` (0x14b9204) và `sqnc.a73`
-  (0x1574954). Remake lấy `BattleStart.TurnSeconds` từ gói (30), thiếu thì `BattleFlowSpec.DefaultTurnSeconds`. Giá trị `n`
-  ở từng lời gọi: Còn mở (đọc từ giả lập `a3`).
+  (0x1574954). Remake lấy `BattleStart.TurnSeconds` từ gói (30), thiếu thì `BattleFlowSpec.DefaultTurnSeconds`. REA tĩnh 03/12:
+  hai lời gọi `g(I)` ở 0x14afaec và 0x1574954 là `sqce.g`, không phải `sqnc.g`; độ dài lượt đi từ byte lượt của `s2c/22`
+  (`com.f.sqa.a46` 0x24d8be8 ghi `sqmb.p`) vào hàm dựng `sqnc`: `g(sqmb.p)` (jadx `sqnc.java:197`). 9 gói đã bắt đều 30 (0x1e).
 - **Nguồn thời gian**: game dùng giờ hệ thống (`c` = mốc đầu lượt, `now` qua `currentTimeMillis`); remake đếm tick 40 ms
   (`BattleFlow.TurnRemainingMs`). Chỉ khác khi khung hình bị bỏ bước (tối đa 2 bước mỗi khung): Còn mở, chưa sửa.
 - Có phóng to theo nhịp: `Matrix4.translate/scale/translate` với hệ số từ `o.sqf.a(rem, r)` (`a6` 0x1cba6e4) [bin-native]:
@@ -533,8 +542,13 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 - Chữ phụ `chelthmbd16` (`a_` 0xa053b4) qua `sql.a(String, x, y, anchor)`.
 - `sqcz.a = 15000` gán trong hàm dựng [bin-Java]. `sqcz.e()` (`e7` 0xa043c0) = `!g && now − c ≥ 15000`; chỗ gọi duy nhất là
   `sqma.c13` (0x12d1428): `if (sqcz.e() && sqmb.g == 0) changeState(15)` (0x12d1a68 `mov w8, 0xf`) [bin-native]. Tức 15 s sau
-  mốc đầu lượt, khi `sqmb.g == 0`, bộ điều khiển sang trạng thái 15 (xem [Máy trạng thái](#máy-trạng-thái-sqnc)). Nghĩa của
-  `sqmb.g`: Còn mở.
+  mốc đầu lượt, khi `sqmb.g == 0`, bộ điều khiển sang trạng thái 15 (xem [Máy trạng thái](#máy-trạng-thái-sqnc)).
+  <a id="hết-giờ-lượt"></a>**Nghĩa `sqmb.g`** (REA tĩnh 03/12): byte thứ hai của `s2c/22` (`sqpv.k` 0x18af1b8; `com.f.sqa.a46`
+  0x24d8be8 ghi `sqmb.f` = byte 0, `sqmb.g` = byte 1): 0 quái thường (3 gói đã bắt), 1 Bạch Hổ (6 gói), 9 xem trận. Mốc so là
+  `sqcz.a` = độ dài lượt × 1000 (không phải 15 s cố định). Giả lập `sqma.c13` 0x12d0b48 (`captures/evidence-static-rea/sr-board/s/c13t.py`):
+  `j == 0`, `!A`, hết giờ và `g == 0` → `d(15)`; `g` 1 hay 9 không đổi trạng thái. Trạng thái 15 chỉ chờ gói (server chuyển lượt).
+  Remake: `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận, `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `_turnMs`) → `Idle`,
+  khoá chạm tới khi có gói lượt; trước 03/12 remake để trạng thái nhập mở sau khi hết giờ.
 - `com.mh.sqdg(30, 30, 30, 10)`: 9 điểm quanh tâm, góc bắt đầu −90°, bước 40°, bán kính `30/2`, tâm `(15, ((30+30)/2 − 30) + 10)`
   (hàm dựng Java), hiệu ứng `sqdw.a(9212)` [bin-Java].
 
@@ -1179,6 +1193,14 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
   | Đang đợi đối thủ! | `sqmx.q87` 0x149b110: `O.a(5, −1)` | không tự tắt; `f33` tắt khi hiện biển lượt (0x13f7ef8), `sqmx.r88` cũng `O.hide()` |
   | Còn N lượt | `sqmx.c85` → `o.sqd.a2` → `a(3, 40)` | 40 tick |
 
+- <a id="còn-n-lượt"></a>**Còn N lượt** (REA tĩnh 03/12, giả lập trong `captures/evidence-static-rea/sr-board/s/`): `sqnc.v68`
+  (vào trạng thái 7) đặt bên mới `j = !K`; khi cờ `I` bật và `G > 0` thì gọi `sqmx.c(j, G)`, ghi `H = G` rồi `G − 1`; `G == 0` thì
+  xoá `F[0..20]` và không vẽ (`nc_v68.py`). `sqmx.c85` → `O.a(n, j)` → `o.sqd.a2(n, j)`: `H = n`, `I = j`, `a(3, 40)` (`mx_c85.py`).
+  `I` lấy từ `sqsy.b2` trong `sqnc.e61` (0x154eadc); `G += F[1]` trong `sqnc.a4` (0x14b9d00) chỉ khi `sqmb.g == 0` (`nc_a4G.py`).
+  Vẽ `o.sqe.a5` (0x1cb4118, `oe_a5.py`): `j = 0` vàng: `sqh.fc` (`txt_con_gold`), số `mb_numbers` hàng y 140, `sqh.fe`
+  (`txt_luot_gold`); `j = 1` đỏ: `sqh.fd`, hàng y 56, `sqh.ff`; cùng vị trí. Còn mở: `F[1]` và `sqsy.b2` ứng với trường nào của gói
+  kết quả, nên remake chưa gọi `TurnBannerView` kiểu `Count`.
+
 ### Kỹ năng và hiệu ứng khác
 
 Chi tiết từng kỹ năng (lớp hiệu ứng, tấm, máy trạng thái, toạ độ, biểu tượng chỉ số, hộp Kỹ năng): [battle-skills.md](battle-skills.md).
@@ -1293,7 +1315,7 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Định nghĩa đúng của N (số hàng rơi) cho viên cũ trong `q()` | `[sp, 0x20] + w8` ở 0x14f9b58 | Đọc vòng viên cũ của `q14` |
 | Trạng thái 15, 16, 19, 20 làm gì trên màn; ai gọi `d(20)`; `E` của tick 9 (hàm tĩnh cmethods 240) | Nhánh `d9`/`a()` đã đọc như bảng | Gỡ tên cmethods 240 của `sqnc` (`res.py`); xử lý gói chờ `y` ở trạng thái 15 |
 | Khi nào `c2s/14` gửi ngay thay vì sau 25 tick | `sqh.a(ZZZZI)` 0x6e4224…0x6e43b0 (`z2`, `z3`, `z4`, `i != 1`) | Gỡ đối số ở 0x12cba94 (ô ngăn xếp dùng lại) |
-| Con trỏ đầu lượt `sqnc.u()` 0x1557020 (zoom `9215` rồi khung ở ô `(k, l)`, khi `sqmb.g ≠ 1`) | `sqnc.w()` 0x155f1a8 đưa mục loại `sqsz.d == 9` cho `sqnc.f(sqsz)` 0x1551944, hàm này gọi `u()` chỉ khi `sqsz.e` (giả lập `w69.py` d = 0…14: 0, 2 → `e(sqsz)`, 3 → `c`, 4 → `d`, 5/6 → `a(sqsz, Z)`, 9 → `f`); `sqsz.e` = `flags[3]` của `s2c/19` khi chưa hết trận (`a50.py`) | Gói nào dựng `sqsz` loại 9 rồi gọi `a50` (`L52` = `s2c/20` gọi `a50`; chưa thấy chỗ `new sqsz(seq, 9)`); nghĩa thật của `flags[3]` (05-battle chỉ ghi "1 khi actor là người chơi"). Remake chưa làm |
+| Con trỏ đầu lượt `sqnc.u()` 0x1557020 (zoom `9215` rồi khung ở ô `(k, l)`, khi `sqmb.g ≠ 1`) | `sqnc.w()` 0x155f1a8 đưa mục loại `sqsz.d == 9` cho `sqnc.f(sqsz)` 0x1551944, hàm này gọi `u()` chỉ khi `sqsz.e` (giả lập `w69.py` d = 0…14: 0, 2 → `e(sqsz)`, 3 → `c`, 4 → `d`, 5/6 → `a(sqsz, Z)`, 9 → `f`); `sqsz.e` = `flags[3]` của `s2c/19` khi chưa hết trận (`a50.py`) | REA tĩnh 03/12: `new sqsz(seq, 9)` ở `sqnc.a59` (0x15453c4), do `s2c/1261` gọi: `sqjt.a` 0x10371dc đọc (u8, i32, u8, chuỗi) → `sqqf` 0x17c8f24 → `a59`, `e = sqjt.b(c)`. Không gói `s2c/1261` nào trong các bản bắt, nên trận thường không vẽ `9215`; remake không có gói này. Còn: lúc nào server gửi `s2c/1261` (cần máy) |
 | Âm `board_<loại>` khác (`board_drop`…) phát ở đâu (`sqfp.a(int)` 0xc7b500 trả tên). `board_swap`: không phát khi tráo ([Tráo không có âm](#tráo-không-có-âm)) | Quét JNI `sqnc`/`sqbl`/`sqma`/`sqmx`; giả lập đường tráo (02/12) | Tìm chỗ nạp id phương thức `sqfp.a(I)` trong bảng `cmethods` |
 | Pha 2 của `sqdc`: khung `i` khi tới đích bị đặt lại 1 (không ảnh hưởng vì đã ẩn); nhánh `sqo.g` (màn dọc) của `sqdc.a` | Giả lập 0xa300e4 với `sqo.g = 0` | Giả lập với `sqo.g = 1` |
 | `N` trong chữ combo "xN" | Thấy `N = 3` khi một biến ≤ 2 (`sqnc.a10`) | Đọc 0x14e24c8 → 0x14e3050 |
@@ -1363,14 +1385,11 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Lề 9 mảnh của `bhud_panel_tall` (remake để 20) | `o.sqa.d` là `sql` 9 mảnh, chưa đọc 4 số lề | Hàm dựng `sql` gọi trong `o.sqa` clinit 0x1c9916c |
-| Byte `sqce.d()` (số lớp máu thưởng `P`) nằm ở đâu trong gói vào trận, và đối số cuối của `sqll.a37` lấy từ gói nào | `P` = `sqoy.c` đã đọc ([Thanh máu và lớp thưởng](#thanh-máu-và-lớp-thưởng)); remake để 0 | Trace bộ dựng `sqce` và các chỗ gọi `sqll.a37` trong `sqnc` |
+| Đối số cuối của `sqll.a37` (lớp máu thưởng khi cập nhật thanh) lấy từ gói nào | `P` lúc mở trận = byte `Y` của khối người đánh `s2c/22` (`sqpv.e` 0x1862c14 → `sqce.d` 0x8d0e08), 0 ở cả 9 gói đã bắt; remake để 0 | Các chỗ gọi `sqll.a37` trong `sqnc` |
 | Ánh chớp `mb_board_frame_flash` / `_red_flash` (α = `sqmx.y.c()`) | Thấy lời vẽ trong `e32` | Đọc `com.mh.o.sqc` (ai đặt, nhịp) |
-| Nền nhuộm theo giờ trong ngày | `sqlm.a5` 0x1210ef8 → `sqst` → `sqks.a` → `sql.b` | Đọc `sqks.a`; remake chưa nhuộm |
 | Ai gọi `sqmb.g()` khi đổi cỡ | `sqla.resize` 0x10ed9c0 gọi `e()` tĩnh ở 0x10ef114 | Đọc hàm đó |
-| `sqmb.b()` (hiện `i-rank`), `sqmb.s` (nền arena), `sqmb.q` | | Tìm `SetStaticBooleanField`/`ByteField` của `sqmb` |
-| Ai đặt `sqad.q` (trạng thái 0…4 của cột nút) | Bảng `sqdk.a/b/c` đã đọc: q 1 = chỉ Đầu hàng sáng, q 2 = tất cả sáng, q 3 = ẩn Kỹ năng/Túi đồ, chữ "Thoát" | `sqad.a16` 0x3692f1c. Remake: sáng hết ở lượt mình, tắt Kỹ năng/Túi đồ ở lượt quái |
+| Nút `i-rank` ở trận Bạch Hổ: chạm mở gì | `sqmb.q` = byte `q` sau byte lượt của `s2c/22` (`a(B)B` 0x18b14d8): 1 ở 6 gói Bạch Hổ, 0 ở quái thường; `sqmb.b()` trả `q` | Ô `i-rank` trong `sqae.touchDown` 0x367ca0c; remake chưa có nút |
 | Con trỏ đỏ hiện ngay đầu lượt quái ở ô `(k, l)` (`sqmx.a41`), remake chỉ hiện khi lướt | `a41` gọi `sqex.b`, `sqbl.c(II)`, `sqex.c(II)` | Thứ tự `a41` với `sqmx.m()` (ẩn con trỏ) trong `changeState` |
-| Cỡ gốc `text_win`/`text_lose` (1× hay 2×) | | `sqfa.a(sql)` khi vẽ `sqdt` |
 | Dời của biển lượt (`f(ms)` 12 đơn vị) lên hay xuống (`BannerRise`) | Công thức `o.sqd.f` | Dấu ở `o.sqe.a1` khi cộng vào y |
 | Tâm phóng nhân vật theo thanh "Nhân vật" (`O = %/100`, `sqll.b9` 0x11be338); remake vẽ tỉ lệ 1 (mặc định 100 %) | | Chỗ dùng `sqll.O` trong `sqeb`/`sqed` vẽ |
 | Dải đen biển lượt: mép mờ theo cột 2 đơn vị (remake dùng dốc liền) | `o.sqe.a6` 0x1cb5fac | Đọc vòng cột |
@@ -1379,7 +1398,6 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
-| Ý nghĩa tham số `sqmb.a20` so với `s2c/22`, và `sqmb.g` (0 → mốc 15 s đổi trạng thái 15; 1, 9 trong `sqmx.f33` và `d9`) | Chữ ký hàm; các chỗ so `sqmb.g` | Trace `sqmb.a20` (0x1311ae8) và chỗ `SetStaticByteField g` |
 | Tâm phóng `o = u/42` khi vẽ bàn | `sqmx.w` đặt `o`, `p` | Tìm chỗ đọc `sqmx.o` trong các hàm vẽ `sqmx` (`j37`, `A38`, `a40`) |
 | Lề an toàn `squ.b()` trên máy | `squ.b3` gọi `getSafeInset*`; chỉ ảnh hưởng cỡ ô tối đa | Frida khi được phép; với `P ≤ 113` cỡ ô 100 % vẫn là 48 |
 | Vòng dọc khi `N` false trong `sqll.c(Z)` | Thấy `o.sqb.a(IIZZ)`, `k`, `sqll.a([IIII)V` | Đi tiếp từ 0x11d0230 |

@@ -278,6 +278,7 @@ namespace Games.Core.Battle
                     if (_abort != null) Change(Idle);
                     else if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
                     else if (Side == 1 && _results.Count > 0) BeginMobMove();
+                    else if (TimedOut) TimeOut();
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
                 case End:
@@ -303,6 +304,15 @@ namespace Games.Core.Battle
                     _stage.Leave();
                     break;
             }
+        }
+
+        // docs/app/battle-screen.md#đồng-hồ-lượt
+        bool TimedOut => Side == 0 && !Ended && Kind == BattleFlowSpec.TimeoutKind && TurnElapsedMs >= _turnMs;
+
+        void TimeOut()
+        {
+            _turnOpen = false;
+            Change(Idle);
         }
 
         void BeginCast(MoveResult r)

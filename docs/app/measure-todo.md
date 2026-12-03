@@ -91,15 +91,15 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 
 | # | Cần đo | Ưu tiên | Vì sao chưa chứng minh được | Cách đo | Dùng ở đâu | Nguồn |
 |---|---|---|---|---|---|---|
-| TR1 | "Còn N lượt" có hiện không, điều kiện và cờ vàng/đỏ | Trung | Nhánh `v68` 0x155cec4 và các trường `F[]`, `G`, `H` của `sqnc` chưa gỡ hết | Video một trận dài; Frida đọc `sqnc.G/H` mỗi lượt | `TurnBannerView.cs:74-86` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
+| TR1 | "Còn N lượt" có hiện không, điều kiện và cờ vàng/đỏ | Trung | REA 03/12: vàng/đỏ theo bên mới `j` (`o.sqe.a5`), hiện khi `I && G > 0`, `G += F[1]` chỉ ở trận quái; `F[1]`, `sqsy.b2` chưa nối với gói | Video một trận dài; Frida đọc `sqnc.G/H` mỗi lượt | `TurnBannerView.cs:74-86` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
 | TR2 | Nút nào sáng ở lượt nào, có tắt khi bàn đang rơi (`sqad.q`, nơi ghi `sqmb.x`) | Trung | Nút Kỹ năng đã chốt tĩnh 03/12 (05 C2: `q == 2` ⇔ lượt mình, trạng thái 8, chưa hết trận; tắt khi bàn rơi); chưa tìm được nơi ghi `sqmb.x` ngoài `sqmb.B24` | Frida đọc `sqad.q` trong một trận, hoặc video mở hộp Kỹ năng khi bàn đang rơi | Nút trận, `BattleController` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại), [05](checklist/05-skill-select-logic.md#danh-sách-) |
 | TR3 | Combo "xN": N bắt đầu từ mấy, nhánh lệch 6/21 | Thấp | Công thức chỗ đã có, đối số từ `sqnc.a10` chưa nối | Video một nước dây chuyền ≥ 2 đợt | `EffectsLayer.cs:89-97`, `BattleController.cs:123-124` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
 | TR4 | Không có vụ nổ trên bàn khi phá viên Kiếm lửa (xác nhận bằng mắt) | Thấp | REA kết luận game không vẽ 9201 ở đường ăn viên; remake đã bỏ theo REA | Video ăn Kiếm lửa | `BC:120-121` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại), [11](checklist/11-hoa-bang-skills.md#-đã-giải) |
 | TR5 | Âm từng loại viên, viên lên cấp có tiếng không | Thấp | Quy tắc chọn `i` của `sqfq.a()` chưa gỡ | Video có tiếng một trận | `SoundMixer.cs` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
-| TR6 | Lượt quái: khung `9215`, vòng 9 chấm chờ (`sqdg`) có hiện không | Thấp | Trạng thái vẽ đã có, nơi bật chưa thấy | Video lượt quái, nhất là khi mạng chậm | Lớp con trỏ trận | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
-| TR7 | Trận boss: nút `i-rank`, "Kiểu quyết đấu" khi mở Kỹ năng/Túi đồ | Trung | Chưa tìm nơi ghi `sqmb.q`; giá trị `sqmb.g` ở trận boss chưa có | Điện thoại: trận boss bản đồ, mở Kỹ năng và Túi đồ; Frida đọc `sqmb.g`, `sqmb.q` | Nút trận boss | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại), [13](checklist/13-battle-screen-audit.md#chưa-rõ-) |
+| TR6 | Lượt quái: khung `9215`, vòng 9 chấm chờ (`sqdg`) có hiện không | Thấp | REA 03/12: `9215` chỉ vẽ khi có `s2c/1261` (chưa bắt được gói nào); nơi bật `sqdg` chưa thấy | Video lượt quái, nhất là khi mạng chậm | Lớp con trỏ trận | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
+| TR7 | Trận boss: nút `i-rank`, "Kiểu quyết đấu" khi mở Kỹ năng/Túi đồ | Trung | REA 03/12: `sqmb.q` và `sqmb.g` là byte của `s2c/22`; gói Bạch Hổ đã bắt có `g = 1`, `q = 1`; nút `i-rank` mở gì chưa gỡ | Điện thoại: trận boss bản đồ, mở Kỹ năng và Túi đồ; Frida đọc `sqmb.g`, `sqmb.q` | Nút trận boss | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại), [13](checklist/13-battle-screen-audit.md#chưa-rõ-) |
 | TR8 | Cỡ chữ banner Thắng/Thua, lề bảng Cài đặt trận | Thấp | Cỡ vẽ `text_win/text_lose` và lề `draw-bg-dlg-white` chưa chốt | Ảnh banner và bảng Cài đặt | `BattleResult`, `BattleSettingsPanel.cs` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
-| TR9 | Nền trận nhuộm theo giờ | Thấp | Cả hai bên REA để ❓ (`sqfe.k` mặc định false) | Ảnh trận lúc tối (sau 17 giờ) và ban ngày cùng map | Nền arena | [03](checklist/03-battle-board.md#còn-mở) |
+| TR9 | Nền trận nhuộm theo giờ | Thấp | REA 03/12: luôn nhuộm như bản đồ (`sqlm.a5`), remake đã sửa; chỉ còn đối chiếu ảnh | Ảnh trận lúc tối (sau 17 giờ) và ban ngày cùng map | Nền arena | [03](checklist/03-battle-board.md#còn-mở) |
 | TR10 | Bàn rơi vào lúc mở trận và chờ sau biển lượt (đối chiếu số tick đã sửa) | Thấp | Đã sửa theo REA, chưa đối chiếu máy | Video 60 khung/giây đầu một trận | `BattleFlow.cs` | [03](checklist/03-battle-board.md#cần-quay-videođiện-thoại) |
 | TR11 | Thứ tự trong một khung giữa xử lý gói (`sqnc`) và `sqmx.A()` (lệch 1 tick của đòn ăn kiếm, thanh máu) | Trung | Không thấy bằng mắt; hai bên REA chưa gỡ | Frida: đánh dấu thứ tự gọi `sqnc.a10` và `sqll.a_` trong cùng khung | `BattleController.cs:71-75` | [11](checklist/11-hoa-bang-skills.md#-còn-lại-1), [12](checklist/12-attack-lunge.md#-còn-mở) |
 | TR12 | Lúc `sqll.c` / `a34` đọc máu, nội lực thì `s2c/19` đã áp chưa | Thấp | Gốc chùm tia theo máu trước hay sau đòn chưa đo | Frida đọc `sqce.n/o` khi `sqll.c` chạy | `SidePanelView.Set`, `HitSpark.cs` | [11](checklist/11-hoa-bang-skills.md#-còn-lại-1) |
@@ -281,7 +281,7 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 |---|---:|---|
 | [01-map](checklist/01-map.md#rea-tĩnh-0312) | 3 | đi trên dốc (nhánh dốc `sqcf.a`, thay khoảng bám ±20: ❌ chưa sửa), `sqg.a` nâng chữ, phần dọc thẻ sứ quân `sqag.c/d/e` |
 | [02-transition-hud](checklist/02-transition-hud.md#rea-tĩnh-0312) | 3 | bề rộng phông khi cắt tên (bảng `sqbi.b3`), danh hiệu `sqcc.V` (`sqpv.a12/aa70/e11`), dòng y của tên (glyph '0' của `sqv.a6`) |
-| [03-battle-board](checklist/03-battle-board.md#còn-mở) | 16 | ai truyền `k` cho ruột thanh máu, ai phát `board_swap`, `sqmb.g` của trận quái, lề ba hộp, x dòng tên trong túi |
+| [03-battle-board](checklist/03-battle-board.md#còn-mở) | 9 | `F[1]`/`sqsy.b2` của "Còn N lượt", nơi gọi `sqnc.a44`, N combo (`sqnc.a10`), nút `i-rank` mở gì, âm từng viên `sqfq.a()` |
 | [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 12 | hộp 84 × 81 `sqbr.a24`, hộp quái theo động tác, `reset()` trong `sqnc.d`, loại `sqea`, tia sét 2004 `a7`/`a8` |
 | [05-skill-select-logic](checklist/05-skill-select-logic.md#rea-tĩnh-0312) | 0 | đã đóng 03/12 (C2, C13, E13, G5, `sqon.f`); phần còn lại cần máy (KN7) |
 | [06-gear-visuals](checklist/06-gear-visuals.md#rea-tĩnh-0312) | 1 | #66 chỗ nhân vật ở Bản thân: vị trí bảng `T` sau layout scene2d (11 mục khác chốt 03/12) |
@@ -290,12 +290,12 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [09-skill-tab-layout](checklist/09-skill-tab-layout.md#cao-nhãn-chờ) | 1 | (03/12: nơi ghi `sqo.g` = `sqo.a(ZII)` từ `OrientationPolicy.b()`) còn: cây kỹ năng chơi dọc `z` = 0,72 (`sqfb.a18`, setter `OrientationPolicy.a(Z)`) |
 | [11-hoa-bang-skills](checklist/11-hoa-bang-skills.md#-còn-lại) | 5 | tick viên đổi thành Kiếm lửa (1001-4), hình tia động tác 2, `HitSpark`, `blood_throw` |
 | [12-attack-lunge](checklist/12-attack-lunge.md#-còn-mở) | 4 | `a56` mỗi đoạn hay mỗi đợt, cờ `jr` của kỹ năng kiếm (đã biết người ghi, còn `sqjr` chung hay mỗi bên), hộp quái đổi theo động tác |
-| [13-battle-screen-audit](checklist/13-battle-screen-audit.md#chưa-rõ-) | 6 | độ dài lượt `n` (giả lập `sqnc.a3`), neo vẽ viên, nghĩa `sqsz.d`, phần còn lại vùng A/B/C |
-| [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 13 | "chỉ một bên": bước hình quái, bộ đệm nhảy, nhịp thanh trễ HP, cây kỹ năng của ai (A1), mũi tên gợi ý |
+| [13-battle-screen-audit](checklist/13-battle-screen-audit.md#chưa-rõ-) | 3 | neo vẽ viên (điểm A/B), `sqsz.d` 3/4/5, lưới hộp Kỹ năng căn ngang |
+| [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 6 | "chỉ một bên": bước hình quái, hình thang người khác, bộ đệm nhảy, nhịp thanh trễ HP, cây kỹ năng của ai (A1), hộp khi hết trận (C14) (khu 03 đóng 03/12) |
 | [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
-| [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 5 | chỗ dọc tên map (02-49), `sqaf.c` chạm bản đồ (02-72b), `PetSmoothing` (01-104), toast tự đánh (03-98) (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18) |
+| [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 4 | chỗ dọc tên map (02-49), `sqaf.c` chạm bản đồ (02-72b), `PetSmoothing` (01-104) (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18; 03-122, 03-98 đóng 03/12) |
 | Luật server, `docs/app` | 2 | [`inventory.md`](inventory.md#còn-mở): lệnh nào trong `sqlf.a37` dẫn tới `sqlf.w()` (màn `com.mh.sqhe` "Mua Ô Trống"), lớp vẽ dòng tiền tab Trang bị (`com.mh.q.sqh` `m-gold`/`m-xu`). Ẩn Nón `z()`, `sqci` hàng hai, đầu khối ngoại hình chốt 03/12 |
-| **Tổng** | **≈ 73** | |
+| **Tổng** | **55** | |
 
 ## Đã loại khỏi danh sách
 

@@ -102,6 +102,10 @@ Hằng `a = 48`, `b = 5`, `c = 6`, `d = 60` [bin-Java]. `sqco.a(Array)` (`a3` 0x
   (bốn góc `slot-focus`, nhảy ra 3 mỗi 5 tick, [hud-windows](hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)).
 - Dưới lưới: tên `n` font `sqey.J` (regular18) màu `sqb.p` **0b1b59**, căn trái (`Align 8`), dòng `y − 5` dưới hàng cuối; mô tả `o`
   font `sqey.I` (regular16) **đen**, xuống dòng theo bề rộng, ngay dưới (cao dòng J = 22, I = 20, [hud-windows](hud-windows.md)).
+  <a id="chữ-dưới-lưới-túi"></a>x và bề rộng (REA tĩnh 03/12, giả lập `captures/evidence-static-rea/sr-board/s/co_draw.py`): tên vẽ ở
+  `x = getX` (0x37a6324), mô tả `com.a.sqd.a13` (0x6cb5fc) → `sqg.a12` (0x256bbf8) nhận `(w = getWidth, x = getX, y − 4)` (0x37a77c8):
+  không lề trái, xuống dòng theo cả bề rộng widget. Kiểu `scroll-pane-none` rỗng (skin 0x268fb78…0x2690730) và không cuộn ngang nên
+  widget rộng bằng vùng cuộn **323**. Remake: `BattleUiSpec.Bag.NameX = 0`, bề rộng `PaneW − NameX`; trước 03/12 x = 5.
 - Chạm (`sqcp.clicked` → `sqco.b(i)` 0x37a2174) báo `sqcq.a(ô, mã)` cho `com.g.e.sqo` [bin-native].
 
 ### Chọn và dùng (`com.g.e.sqo.a` 0x284c1b8)
@@ -508,7 +512,6 @@ Còn mở (hộp kết quả):
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Chỗ `sqcc.K` (món dùng trong trận) trong `s2c/22` | `sqmb.A3` đọc `team[0].K` | Tìm bộ đọc khối nhân vật trận (`sqpv`) gán `SetObjectField K` |
-| x của dòng tên/mô tả, bề rộng xuống dòng của mô tả (`w21 − w25` trong `sqco.draw`) | Đọc tuyến tính 0x37a6304, 0x37a77b0 | Gỡ thanh ghi `w21`, `w25` trước 0x37a6324 |
 | Chạm bàn phím `sqq.keyDown`, cuộn tới hàng `⌈c·0,25⌉` (`sqm.a3`) | Thấy `ceil`, `0.25` | Không cần cho cảm ứng |
 | `sqah` (rộng 272) trong cột 256: Table tràn và căn giữa (mốc ở x 12 theo REA kiểm lại) hay co ô | Cách xếp từng hàng đã đọc (`sqah.a1`), remake vẽ giữa cột | Đọc `getMinWidth` của thanh `com.g.h.sqeu` |
 | Cao nhãn, khoảng dòng, cao mốc trong `sqah` (`Open.LabelH`, `MarkH`, `RowGap`) và vị trí ô giá trị | Thứ tự `add`/`row` của `sqah.a1` | Gỡ hằng float còn lại của `sqah.a1` |
