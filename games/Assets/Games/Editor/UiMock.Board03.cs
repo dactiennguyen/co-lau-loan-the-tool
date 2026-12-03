@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Battle;
+using Games.Core.Match3;
 using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
@@ -17,9 +18,11 @@ namespace Games.EditorTools
             "b03-wait:150", "b03-hint:50:0", "b03-hint:50:1", "b03-hint:50:2", "b03-hint:50:3", "b03-hint:100:0", "b03-hint:150:0",
             "b03-arrow:150:0", "b03-arrow:150:1", "b03-arrow:150:2", "b03-arrow:150:3", "b03-arrow-far:150:0", "b03-arrow-theirs:150:3",
             "b03-combo:50", "b03-combo:100", "b03-combo:150", "b03-flash:50:0", "b03-flash:50:13", "b03-flash:100:0", "b03-flash:150:0",
+            "b03-xt-play:100", "b03-xt-play:50", "b03-xt-play:150", "b03-xt-count:100:1:1", "b03-xt-count:100:0:12",
         };
 
         const string Board03Line = "Xin chào cả nhà, đánh nhanh lên nào!";
+        const int Board03FourSeeds = 60, Board03CountTicks = 8;
 
         static async Task<bool> Board03At(GameApp app, LocalAuthService auth, string name)
         {
@@ -34,6 +37,18 @@ namespace Games.EditorTools
             BattleScreen s = BattlePoses.Open(app, BattleSeed, stageWidth, null, scale);
             await Task.Delay(50);
             if (!BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput)) throw new InvalidOperationException("Trận không tới bước input");
+            if (parts[0] == "b03-xt-play")
+            {
+                Move? four = BattlePoses.FourMove(s);
+                for (int seed = 1; four == null && seed <= Board03FourSeeds; seed++)
+                {
+                    s = BattlePoses.Open(app, seed, stageWidth, null, scale);
+                    if (BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput)) four = BattlePoses.FourMove(s);
+                }
+                if (four == null || !BattlePoses.PlayUntilCount(s, four.Value)) throw new InvalidOperationException("Không có nước ăn 4 cho lượt thêm");
+                BattlePoses.Step(s, Board03CountTicks);
+                return true;
+            }
             switch (parts[0])
             {
                 case "b03-chat":
@@ -62,6 +77,11 @@ namespace Games.EditorTools
                 case "b03-combo":
                     Board03Poses.Combo(s, 3);
                     BattlePoses.Step(s, 5);
+                    return true;
+                case "b03-xt-count":
+                    BattlePoses.Step(s, BattleBannerSpec.TurnTicks);
+                    BattlePoses.Count(s, arg, parts.Length > 3 && int.TryParse(parts[3], out int n) ? n : 1);
+                    BattlePoses.Step(s, Board03CountTicks);
                     return true;
                 case "b03-flash":
                     Board03Poses.Flash(s, 1);

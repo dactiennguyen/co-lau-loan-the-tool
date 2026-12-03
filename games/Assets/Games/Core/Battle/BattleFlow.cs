@@ -15,6 +15,7 @@ namespace Games.Core.Battle
         void ClearWave(Wave wave, int index, int side);
         void DropWave(Wave wave);
         void ShowTurn(int side, bool changed);
+        void ShowCount(int side, int count);
         void ClockStarted(int startTick, int turnMs);
         void ClockStopped();
         void ShowHint(Move move);
@@ -56,6 +57,7 @@ namespace Games.Core.Battle
         int _wave;
         int? _pendingTurn;
         int _bannerSide = -1;
+        int _turnsLeft;
         bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
         int _turnStart;
         int _resultTick = NoResult;
@@ -385,6 +387,7 @@ namespace Games.Core.Battle
                 _settled = null;
                 _stage.ApplyUnits(r);
                 CheckCrc(r);
+                if (r.ExtraTurn && Kind != BattleCountSpec.SkipKind) _turnsLeft += BattleCountSpec.Added;
                 if (r.End)
                 {
                     Ended = true;
@@ -570,6 +573,7 @@ namespace Games.Core.Battle
                     Wait = PieceMotion.DropTicks(BattleBoardSpec.Cell * DropRows(w, _board.Size)) + BattleFlowSpec.DropExtra;
                     break;
                 case Turn:
+                    ShowCount();
                     bool changed = Side != _bannerSide;
                     if (TurnSound(changed, Kind)) _stage.Sound(SoundTurn);
                     _bannerSide = Side;
@@ -601,6 +605,17 @@ namespace Games.Core.Battle
             }
             Entered?.Invoke(s);
         }
+
+        // docs/app/battle-screen.md#còn-n-lượt
+        void ShowCount()
+        {
+            _turnsLeft = Math.Max(BattleCountSpec.Floor, _turnsLeft);
+            if (_turnsLeft < BattleCountSpec.MinShown) return;
+            _stage.ShowCount(Side, _turnsLeft);
+            _turnsLeft--;
+        }
+
+        public int TurnsLeft => _turnsLeft;
 
         // docs/app/battle-skills.md#nhịp-tự-chơi
         int AutoWait()

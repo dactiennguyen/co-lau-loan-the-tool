@@ -107,6 +107,38 @@ namespace Games.Dev
             return false;
         }
 
+        public static Move? FourMove(BattleScreen s)
+        {
+            BattleFlow f = Flow(s);
+            if (f == null || !f.AcceptsInput) return null;
+            foreach (Move m in Rules.LegalMoves(f.Board))
+            {
+                Board b = f.Board.Clone();
+                b.Swap(m);
+                Rules.FindRuns(b, out int longest);
+                if (longest >= Match3Spec.ExtraTurnRun) return m;
+            }
+            return null;
+        }
+
+        public static bool PlayUntilCount(BattleScreen s, Move m)
+        {
+            BattleFlow f = Flow(s);
+            if (f == null || !f.TryMove(m)) return false;
+            bool gained = false;
+            return StepUntil(s, x =>
+            {
+                if (x.TurnsLeft > 0) gained = true;
+                return gained && x.TurnsLeft == 0;
+            });
+        }
+
+        public static void Count(BattleScreen s, int side, int count)
+        {
+            s.Controller.ShowCount(side, count);
+            s.Controller.ShowTurn(side, false);
+        }
+
         public static void Damage(BattleScreen s, int side, int amount, int flag = 0)
         {
             BattleStart start = s.Controller.Start;
