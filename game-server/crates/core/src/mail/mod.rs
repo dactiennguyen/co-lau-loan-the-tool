@@ -7,6 +7,7 @@ use crate::items::{self, Grant};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, Currency};
 
+pub mod level;
 pub mod send;
 
 pub const LIST_MAX: usize = 50;

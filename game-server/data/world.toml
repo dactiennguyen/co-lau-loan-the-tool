@@ -1324,6 +1324,51 @@ prizes = [
   { weight = 30, item = 39 },
 ]
 
+# Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp): lên tới mốc level lúc chơi thì Hệ Thống gửi thư "Quà đạt cấp N"
+# ("Chúc mừng bạn đạt cấp N! Bấm nhận để lấy quà.") mang gift; món đã khoá. Mỗi mốc một lần, không gửi bù cho nhân vật
+# đã quá mốc từ trước. Mốc 20, 40… 200 như game gốc [Đo 12-skills-items.md]; quà mốc 20 [Đo G1: Xu khóa 4.350, Tăng Kinh
+# Nghiệm, Đá cấp 5], các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, đá cao dần. 7 Tăng Kinh Nghiệm,
+# 415–420 Đá cấp 5–10.
+[[level_mail]]
+level = 20
+gift = { xu_khoa = 4350, items = [[7, 1], [415, 1]] }
+
+[[level_mail]]
+level = 40
+gift = { xu_khoa = 8700, items = [[7, 1], [415, 2]] }
+
+[[level_mail]]
+level = 60
+gift = { xu_khoa = 13050, items = [[7, 1], [416, 1]] }
+
+[[level_mail]]
+level = 80
+gift = { xu_khoa = 17400, items = [[7, 1], [416, 2]] }
+
+[[level_mail]]
+level = 100
+gift = { xu_khoa = 21750, items = [[7, 2], [417, 1]] }
+
+[[level_mail]]
+level = 120
+gift = { xu_khoa = 26100, items = [[7, 2], [417, 2]] }
+
+[[level_mail]]
+level = 140
+gift = { xu_khoa = 30450, items = [[7, 2], [418, 1]] }
+
+[[level_mail]]
+level = 160
+gift = { xu_khoa = 34800, items = [[7, 2], [418, 2]] }
+
+[[level_mail]]
+level = 180
+gift = { xu_khoa = 39150, items = [[7, 3], [419, 1]] }
+
+[[level_mail]]
+level = 200
+gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
+
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
 # 1 Xu khóa, 2 Lượng), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
 # món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà đo trên log đập của app (31/10–23/11).
