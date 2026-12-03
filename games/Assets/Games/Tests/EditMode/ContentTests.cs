@@ -25,6 +25,19 @@ namespace Games.Tests
         }
 
         [Test]
+        public void SplashLoadsOnlyPreMapSetsTheRestLoadsInBackground()
+        {
+            CollectionAssert.IsSubsetOf(ContentSpec.BootLoad, ContentSpec.Addresses);
+            Assert.AreEqual(ContentSpec.BootLoad.Length, ContentSpec.BootLoad.Distinct().Count());
+            // Màn tải, hộp thoại, bảng vật phẩm, hộp chờ, màn tạo nhân vật: phải có trước màn Đăng nhập.
+            foreach (string pre in new[] { HudArtSpec.Resource, ItemArtSpec.Resource, BattleViewSpec.ArtResource, CharacterCreateSpec.ArtResource, CharacterRigSpec.SheetsResource })
+                CollectionAssert.Contains(ContentSpec.BootLoad, pre);
+            // Bộ lớn chỉ bản đồ dùng thì nạp nền.
+            foreach (string map in new[] { MapViewSpec.ArtResource, MapEntityViewSpec.ArtResource, CharacterRigSpec.FxArtResource })
+                CollectionAssert.DoesNotContain(ContentSpec.BootLoad, map);
+        }
+
+        [Test]
         public void ContentFolderHoldsOnlyListedSets()
         {
             string[] files = Directory.GetFiles(ContentSpec.Folder, "*.asset").Select(Path.GetFileNameWithoutExtension).ToArray();

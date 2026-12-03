@@ -120,7 +120,8 @@ Hàm `sqbt.draw` (0x374f92c):
 |---|---|
 | Ảnh nền | Cùng ảnh nền màn Đăng nhập (`LoginArt.background`), quyết định 02/12 |
 | Khung giữa màn | `UiLoadingBox`: `h()`, pad 18, `dim_overlay`, chữ azuki 24 rộng 560 |
-| Thanh tải, phần trăm | Chưa làm: chưa có tải dữ liệu qua CDN (làm sau) |
+| Thanh tải, phần trăm | Lúc tải dữ liệu tải sau và lúc nạp các bộ ảnh màn trước bản đồ cần (games/README.md "Dữ liệu tải sau") |
+| Khung lúc hỏi danh mục | Project đặt 03/12: khung hiện chữ "Đang tải thông tin dữ liệu..." suốt màn, trừ lúc có hộp; game gốc ẩn khung (`sqb.a`) |
 | Nhịp | Chờ 0,5 s rồi mới bắt đầu, xong là sang màn Đăng nhập ngay (như `render`) |
 | Chữ "Đang kiểm tra phiên bản..." | Lúc mở game, trong lúc nạp ảnh và bảng vật phẩm trên máy. Game gốc chỉ hiện khi cờ `sqb.f` bật (OPEN) |
 | Nối server game | Project đặt 02/12: nối ở màn tải ("Đang kết nối máy chủ..."); hỏng thì hộp báo `UiKit.Notice` với chữ lỗi nối của `sqd`, nút Thử lại, không hiện địa chỉ server. Màn Đăng nhập chỉ đăng nhập. Game gốc nối ở màn Đăng nhập và có `sqk` như trên |

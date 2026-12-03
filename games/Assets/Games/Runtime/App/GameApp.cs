@@ -106,10 +106,11 @@ namespace Games
 
         public async Task EnterGame()
         {
+            Session session = Session;
             List<CharacterRecord> characters;
             try
             {
-                characters = await Auth.Characters(Session);
+                characters = await Auth.Characters(session);
             }
             catch (Exception e)
             {
@@ -118,8 +119,16 @@ namespace Games
                 return;
             }
             Character = characters.Find(c => c.serverId == Server.id);
-            if (Character != null) Show<WorldScreen>();
-            else Show<CharacterCreateScreen>();
+            if (Character == null)
+            {
+                Show<CharacterCreateScreen>();
+                return;
+            }
+            // Các bộ ngoài ContentSpec.BootLoad (bản đồ, hiệu ứng nhân vật) còn nạp nền: chờ xong, hộp chờ của màn trước vẫn quay.
+            await GameContent.WhenBackgroundLoaded();
+            // Trong lúc chờ có thể đã mất kết nối hay đăng xuất (BackToLogin xoá Session): thôi, đừng mở bản đồ.
+            if (Session != session || Character == null) return;
+            Show<WorldScreen>();
         }
 
         internal static void EndSession(long nowMs)

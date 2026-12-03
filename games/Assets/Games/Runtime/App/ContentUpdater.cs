@@ -19,7 +19,8 @@ namespace Games
     /// <item><see cref="Phase.Ask"/>: còn thiếu <see cref="Bytes"/> byte; đợi người chơi bấm tải (<see cref="Download"/>).</item>
     /// <item><see cref="Phase.Downloading"/>: <see cref="Done"/> trên <see cref="Bytes"/>. Lỗi thì <see cref="Phase.Failed"/>,
     /// gói đã tải xong được giữ lại; <see cref="Retry"/> kiểm tra lại từ đầu và chỉ tải phần còn thiếu.</item>
-    /// <item><see cref="Phase.Loading"/>: nạp mọi bộ ảnh vào <see cref="GameContent"/>, rồi <see cref="Phase.Ready"/>.</item>
+    /// <item><see cref="Phase.Loading"/>: nạp các bộ ảnh màn trước bản đồ cần (<see cref="ContentSpec.BootLoad"/>) vào
+    /// <see cref="GameContent"/>, rồi <see cref="Phase.Ready"/>; các bộ còn lại nạp nền (<see cref="GameContent.LoadInBackground"/>).</item>
     /// </list>
     /// Trong Editor bỏ qua hết, <see cref="Phase.Ready"/> ngay (ảnh đọc thẳng từ project).
     /// </summary>
@@ -42,9 +43,9 @@ namespace Games
         /// <summary>Dung lượng cần tải (byte) khi ở <see cref="Phase.Ask"/>, <see cref="Phase.Downloading"/>.</summary>
         public long Bytes { get; private set; }
         public long Done { get; private set; }
-        /// <summary>Số bộ ảnh đã nạp ở <see cref="Phase.Loading"/>.</summary>
+        /// <summary>Số bộ ảnh đã nạp ở <see cref="Phase.Loading"/> (trên <see cref="LoadTotal"/> = <see cref="ContentSpec.BootLoad"/>).</summary>
         public int LoadedCount { get; private set; }
-        public int LoadTotal => ContentSpec.Addresses.Length;
+        public int LoadTotal => ContentSpec.BootLoad.Length;
         /// <summary>Lý do lỗi khi <see cref="Phase.Failed"/> (chỉ ghi log, không hiện cho người chơi).</summary>
         public string Error { get; private set; }
         /// <summary>Mã HTTP của lỗi (0 khi không có).</summary>
@@ -216,7 +217,7 @@ namespace Games
             BoostLoading();
             _loadStarted = Time.realtimeSinceStartup;
             _loads.Clear();
-            foreach (string address in ContentSpec.Addresses)
+            foreach (string address in ContentSpec.BootLoad)
             {
                 _loads.Add((address, Addressables.LoadAssetAsync<Object>(address)));
             }
@@ -249,6 +250,8 @@ namespace Games
             _loads.Clear();
             GameContent.MarkReady();
             Debug.Log($"ContentUpdater: nạp {LoadTotal} bộ ảnh trong {Time.realtimeSinceStartup - _loadStarted:0.0}s");
+            // Phần còn lại nạp nền lúc người chơi ở màn Đăng nhập; vào bản đồ thì chờ (GameApp.EnterGame).
+            GameContent.LoadInBackground(ContentSpec.Addresses.Except(ContentSpec.BootLoad));
             Save(Saved.Ready);
             ContentCache.Prune(_bundles);
             State = Phase.Ready;
