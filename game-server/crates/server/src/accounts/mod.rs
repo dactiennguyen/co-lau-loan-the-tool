@@ -86,6 +86,22 @@ pub async fn register(
     }
 }
 
+/// Câu báo khi quản trị viên vừa đặt lại mật khẩu: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
+pub const PASSWORD_CHANGED: &str = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại";
+
+/// Muối mới và băm của `password` (số vòng `ITERATIONS`), cho quản trị viên đặt lại mật khẩu (docs/rules/admin.md).
+/// Không kiểm độ dài: người gọi kiểm bằng `rules::check_password`.
+pub async fn new_password(
+    hashing: &Semaphore,
+    password: &str,
+) -> Result<([u8; 16], [u8; 32], u32), String> {
+    let mut salt = [0u8; 16];
+    getrandom::fill(&mut salt).map_err(|_| SERVER_ERROR.to_string())?;
+    let p = password.to_string();
+    let digest = hashed(hashing, move || hash(&p, &salt, ITERATIONS)).await?;
+    Ok((salt, digest, ITERATIONS))
+}
+
 /// Câu báo khi tài khoản đang khoá (`docs/rules/admin.md#khoá-tài-khoản`), giờ Việt Nam.
 pub fn locked_message(a: &Account) -> String {
     let reason = a.lock_reason.as_deref().unwrap_or("").trim();

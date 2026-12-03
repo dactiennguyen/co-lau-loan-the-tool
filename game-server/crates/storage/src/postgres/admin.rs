@@ -242,6 +242,28 @@ impl AdminStore for PgStore {
         })
     }
 
+    fn set_password<'a>(
+        &'a self,
+        username: &'a str,
+        salt: [u8; 16],
+        hash: [u8; 32],
+        iterations: u32,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query(
+                "UPDATE accounts SET salt = $2, hash = $3, iterations = $4 WHERE username = $1",
+            )
+            .bind(username)
+            .bind(&salt[..])
+            .bind(&hash[..])
+            .bind(iterations as i32)
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.rows_affected() > 0)
+        })
+    }
+
     fn quest_steps(&self) -> BoxFuture<'_, Result<Vec<QuestStep>, StoreError>> {
         Box::pin(async move {
             let rows = sqlx::query(

@@ -66,6 +66,17 @@ export function useLockAccount() {
   })
 }
 
+/** Kết quả (có thể chứa mật khẩu mới) không giữ trong cache sau khi modal đóng. */
+export function useResetPassword() {
+  const invalidate = useInvalidatePlayers()
+  return useMutation({
+    mutationFn: ({ username, password }: { username: string; password: string | null }) =>
+      AdminPlayerService.resetPassword(username, password),
+    onSettled: invalidate,
+    gcTime: 0,
+  })
+}
+
 export function useUnlockAccount() {
   const invalidate = useInvalidatePlayers()
   return useMutation({ mutationFn: (username: string) => AdminPlayerService.unlock(username), onSettled: invalidate })

@@ -21,6 +21,7 @@ import { WelfarePage } from '@/pages/welfare/WelfarePage'
 import { DailyPage } from '@/pages/daily/DailyPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { DropStatsPage } from '@/pages/stats/DropStatsPage'
+import { OpsMetricsPage } from '@/pages/stats/OpsMetricsPage'
 import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
 import { RankingPage } from '@/pages/ranking/RankingPage'
 import { MobsPage } from '@/pages/mobs/MobsPage'
@@ -71,6 +72,7 @@ export const router = createBrowserRouter([
       { path: 'maps', element: <MapsPage /> },
       { path: 'gift-codes', element: <GiftCodesPage /> },
       { path: 'ranking', element: <RankingPage /> },
+      { path: 'stats/ops', element: <OpsMetricsPage /> },
       { path: 'stats/drops', element: <DropStatsPage /> },
       { path: 'audit-logs', element: <AuditLogsPage /> },
     ],
