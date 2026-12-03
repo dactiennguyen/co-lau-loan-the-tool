@@ -91,7 +91,27 @@ Bàn 8×8 lưu theo hàng (`index = hàng × 8 + cột`), hàng 0 ở trên. To�
 3. **Rơi**: trong mỗi cột, viên còn lại rơi xuống đáy. [Đo]
 4. **Lấp**: các ô trống được lấp bằng danh sách `refill` của server, **từng cột từ trái sang phải; trong một cột, từ ô trống dưới cùng lên trên**. Thứ tự này là cách duy nhất trong 5 cách thử khớp mọi bước. [Đo]
 5. **Chuỗi**: sau khi lấp, nếu có đoạn ≥3 mới thì lặp lại bước 2–4. Một danh sách `refill` dùng cho cả chuỗi. Đã thấy tới 5 đợt. [Đo]
-6. **Thêm lượt**: có đoạn ≥4 ở **bất kỳ đợt nào** của nước đó. Server đánh dấu bằng `flags[1]=1`. Bước 7 của run3 là bằng chứng: đoạn 4 âm dương chỉ xuất hiện ở đợt 4 của chuỗi, và quái được đi tiếp. [Đo] Cẩm nang trong game nói thêm: hai hàng 3 viên cùng loại cắt nhau (L/T) cũng được thêm lượt. Chưa gặp trong capture; mô hình đã tính. [Cẩm nang]
+6. <a id="thêm-lượt"></a>**Thêm lượt**: mỗi đợt của nước đó cho bên vừa đi một số lượt thêm, cộng qua mọi đợt; server gửi tổng trong `flags[1]` và bên đó đi thêm đúng chừng ấy nước. [Đo, bộ F3 và 02/12]
+   - **Một đợt** cho: mỗi đoạn ≥ 4 một lượt, cộng mỗi **cặp hai đoạn đúng 3 viên chung một ô** một lượt, trừ khi ô chung nằm **giữa cả hai đoạn** (chữ thập "+"). Vậy: đoạn 4, 5, 6, 7 → 1; chữ L hay T 3 + 3 (5 viên) → 1; chữ thập 3 + 3 → 0; L/T 3 + 4, 3 + 5 → 1 (chỉ đoạn dài được tính); hai đoạn 4 hay 5 cắt nhau → 2; chữ U 3 + 3 + 3 hai góc → 2. Đoạn 3 đơn, nhiều đoạn 3 rời hay nằm sát nhau mà không chung ô → 0.
+   - Số đo: bộ F3 (`captures/f3-2026-11-23/data/cllt.db`, 78.687 trận 01–22/11, 1.280.576 nước đổi chỗ chưa hết trận; script và kết quả trong `captures/evidence-extra-turn/shapes/`, luật trong `rule4.ts`/`rule4.out`). Nước chỉ có đúng một hình (cả chuỗi):
+
+     | Hình | `flags[1]` |
+     |---|---|
+     | Một đoạn 4, ở đợt đầu, không gì thêm | 1: 163.795, 0: 171 |
+     | Một đoạn 5, ở đợt đầu, không gì thêm | 1: 8.269, 0: 4 |
+     | Chữ L/T 3 + 3, ô chung ở đầu ít nhất một đoạn | 1: 18.924, 0: 19 |
+     | Chữ thập 3 + 3, ô chung giữa cả hai đoạn | 0: 962 / 962 |
+     | Hai đoạn ≥ 4 cắt nhau (4 + 4: 51, 4 + 5: 6, 5 + 5: 1), kể cả cắt ở giữa cả hai | 2: 58 / 58 |
+     | Ba đoạn 3, hai chỗ chung đều có đầu đoạn (chữ U, chữ Z…) | 2: 117 / 117 |
+     | Ba đoạn 3, một chỗ chung là chữ thập | 1: 40 / 40 |
+     | Chỉ có đoạn 3 rời (một đoạn, nhiều đoạn, chuỗi rơi toàn đoạn 3 rời) | 0: 1.026.521 / 1.026.521 |
+
+     Luật trên khớp `flags[1]` ở 1.280.283 / 1.280.576 nước (99,977 %). 293 nước còn lệch đều là luật cho lượt mà `flags[1] = 0`, và 171 trong số đó bên đó vẫn đi tiếp (TR18). Cùng luật mà chỉ xét đợt đầu khớp 1.223.657, nên các đợt sau cũng tính (bước 7 của run3: đoạn 4 âm dương chỉ ở đợt 4, quái được đi tiếp). Các luật thử trước khớp kém hơn: mỗi cụm (các đoạn chung ô) một lượt 1.278.592 (sai ở chữ thập, hai đoạn 4 cắt nhau, chữ U); gom ô kề nhau 1.277.698. Chữ thập chỉ thành được trong chuỗi rơi (một nước đổi chỗ không tạo được), nên trước đây trông như "L/T trong chuỗi rơi có lúc không tính".
+     Sau 10.925 nước chữ L/T 3 + 3 ở đợt đầu có gói lượt ngay sau, cả 10.925 gói `s2c/24` đều vẫn là bên vừa đi.
+   - Sau bản 1.2.0 (01/12): 203 trận ngày 02/12 (`captures/battles/2026-12-02/`): chữ L/T 3 + 3 8/8 `flags[1] = 1` và bên đó đi tiếp, đoạn 4 313/313, đoạn 5 19/19 (`d0212.out`). Ví dụ: trận đầu có chữ L 5 kiếm (hàng 1 cột 4–6 và cột 4 hàng 1–3) sau nước `(1,3)↔(1,4)`, `flags[1] = 1`, gói lượt kế tiếp `playerTurn = 1` (`l5-example.out`; bàn chép vào test `captured_l_of_five_swords_keeps_the_turn` của server và `Captured_l_of_five_swords_keeps_the_turn` bên C#). Chữ thập: bộ F3 `battle_data` id 80 nước 9, đợt 2 thành chữ thập 5 giọt nước, `flags[1] = 0`, lượt sang quái (test `captured_plus_of_five_in_a_cascade_gives_nothing`).
+   - **Cộng dồn**: `flags[1]` tới 5. Mô hình "`G += flags[1]` ở mỗi kết quả, gói lượt kế tiếp cùng bên khi `G > 0` rồi `G − 1`, đổi bên thì `G = 0`" không sai lần nào ở các nước có `G > 0` (14.979 lần `s2c/19`, `s2c/20`); chỉ 302 lần bên đó đi tiếp khi `G = 0` (`gcount.out`). Client gốc chỉ đọc số này để hiện "Còn N lượt" ([battle-screen](../battle-screen.md#còn-n-lượt)), không tự tính.
+   - **Kỹ năng**: `flags[1]` = lượt thêm của chuỗi rơi sau kỹ năng theo luật trên (đợt phá không tính), + 1 nếu kỹ năng "đi tiếp" trúng. Mọi kỹ năng khác khớp đúng; Đại Lực Công 1002 25/25 là luật + 1, Hỏa Kiếm Thuật 1001 khi trúng cũng + 1 kể cả khi chuỗi rơi đã có lượt (165 lần) (`cast.out`).
+   - Cẩm nang trong game ghi hai hàng 3 cắt nhau được thêm lượt.
 7. **Viên đặc biệt**: mã `10..69` là loại `mã % 10` (mã `10` là kiếm) và ăn chung với viên thường cùng loại. Khi bị ăn, nó **phá thêm ô vuông 3×3 quanh nó**. Viên đặc biệt đến qua `refill` (run3 bước 7, run4 bước 2). [Đo với mã `10`: run3 và run4 chỉ khớp khi có luật 3×3. Các luật "phá cả hàng", "phá cả cột", "phá chữ thập", "viên hoàn hảo" đều lệch]
    - Mã 11–15: [Suy luận] theo quy luật `mã % 10`, chưa thấy.
    - Nổ dây chuyền giữa hai Kiếm lửa: có, theo Cẩm nang ("Kiếm lửa khác nằm trong vùng nổ cũng nổ theo"). Mô hình cho nổ lan.
@@ -147,7 +167,7 @@ Xu  = 2 × thỏi vàng   (±2)
 
 Phần cộng 26–30 có thể phụ thuộc cấp quái và cấp mình [Chưa rõ]. Bảng mốc EXP đủ 249 cặp (cấp 3 → 251) nằm trong mọi gói kết thúc trận; bản server làm lại dùng bảng này (`level_exp` trong `game-server/data/world.toml`). Thua thì EXP và tiền đều 0 (B1). Hệ quả: trận dài hơn, ăn nhiều sao hơn thì được nhiều EXP hơn, nên "thắng nhanh" và "nhiều EXP mỗi phút" là hai mục tiêu khác nhau (so sánh ở [10-quests](10-quests.md#đánh-nhanh-hay-ăn-sao)).
 
-Ăn ≥4 viên bất kỳ loại nào, hoặc hai hàng 3 cùng loại cắt nhau, được thêm lượt.
+Ăn ≥4 viên thẳng hàng, hoặc hai hàng 3 cùng loại chung một ô thành chữ L/T (không phải chữ thập), được thêm lượt; mỗi đoạn ≥ 4 và mỗi cặp L/T một lượt ([Thêm lượt](#thêm-lượt)).
 
 <a id="công-thức-sát-thương"></a>
 
@@ -172,7 +192,7 @@ Kỹ năng:      W × (3 + S) × 2 nếu sức mạnh = 100  +  K
   - 3 lần chí mạng ×1,5.
   - 3 lần lệch, chưa giải thích được.
 - Nước thường: 8,7% số nước có kiếm gây 0 (né). Khoảng 4% số nước chí mạng ×1,5. [Đo]
-- Dùng kỹ năng là hết lượt, như một nước đi. Lượt chỉ được giữ khi chuỗi rơi sau kỹ năng có đoạn ≥4: 3 trong 29 lần của manina. Cả manina lẫn 5 loại quái đều tốn đúng 25 nội lực mỗi lần. [Đo]
+- Dùng kỹ năng là hết lượt, như một nước đi. Lượt chỉ được giữ khi chuỗi rơi sau kỹ năng cho lượt thêm ([Thêm lượt](#thêm-lượt)): 3 trong 29 lần của manina. Cả manina lẫn 5 loại quái đều tốn đúng 25 nội lực mỗi lần. [Đo]
 - Nội lực mỗi viên âm dương: manina 2,08 ở mọi cấp từ 8 tới 20 (1,92–2,22 theo từng lượt chạy). Cóc Xanh 3,51, Sói Xám 2,74. [Đo]
 - Viên âm dương bị **kỹ năng phá** cho người dùng nhiều hơn viên ăn theo hàng. Nội lực manina mất khi dùng Hỏa Cầu Thuật, theo số âm dương trong các ô bị phá:
 

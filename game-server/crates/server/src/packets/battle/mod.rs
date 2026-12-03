@@ -159,7 +159,7 @@ pub(crate) fn turn_body(t: &Turn, b: &Battle, seq: u32) -> Vec<u8> {
         .u8(t.doubled as u8)
         .u32(t.heal)
         .u32(t.mana)
-        .u8(t.extra_turn as u8);
+        .u8(t.extra_turns);
     w = fighters(w, b);
     w = w.u8(if b.result.is_some() {
         255
@@ -207,7 +207,7 @@ pub(crate) fn cast_body(
         .u8(c.doubled as u8)
         .u32(c.heal)
         .u32(c.mana)
-        .u8(c.extra_turn as u8)
+        .u8(c.extra_turns)
         .u32(c.drained)
         .u32(c.sapped)
         .u8(c.weakened as u8);
@@ -314,7 +314,7 @@ pub mod client {
         pub doubled: bool,
         pub heal: u32,
         pub mana: u32,
-        pub extra_turn: bool,
+        pub extra_turns: u8,
         /// HP hút được (đã cộng vào HP người dùng, không gồm trong `heal`).
         pub drained: u32,
         pub sapped: u32,
@@ -364,7 +364,7 @@ pub mod client {
             doubled: rd.u8()? == 1,
             heal: rd.u32()?,
             mana: rd.u32()?,
-            extra_turn: rd.u8()? == 1,
+            extra_turns: rd.u8()?,
             drained: rd.u32()?,
             sapped: rd.u32()?,
             weakened: rd.u8()? == 1,
@@ -574,7 +574,7 @@ pub mod client {
         pub doubled: bool,
         pub heal: u32,
         pub mana: u32,
-        pub extra_turn: bool,
+        pub extra_turns: u8,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
@@ -606,7 +606,7 @@ pub mod client {
             doubled: rd.u8()? == 1,
             heal: rd.u32()?,
             mana: rd.u32()?,
-            extra_turn: rd.u8()? == 1,
+            extra_turns: rd.u8()?,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             next: rd.u8()?,

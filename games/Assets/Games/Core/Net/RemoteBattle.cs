@@ -404,7 +404,7 @@ namespace Games.Core.Net
                 Side = o.Side,
                 Refill = (short[])o.Spawns.Clone(),
                 Reshuffle = o.Reshuffled != null ? (short[])o.Reshuffled.Clone() : null,
-                ExtraTurn = o.ExtraTurn,
+                ExtraTurns = o.ExtraTurns,
                 End = o.Next == BattleOutcomeInfo.Over,
                 NextSide = o.Next == BattleOutcomeInfo.Over ? -1 : o.Next,
                 ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,

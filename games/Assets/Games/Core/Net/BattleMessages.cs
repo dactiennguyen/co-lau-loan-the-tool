@@ -54,7 +54,8 @@ namespace Games.Core.Net
         public uint Damage;
         public bool Missed, Crit, Doubled;
         public uint Heal, Mana;
-        public bool ExtraTurn;
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        public int ExtraTurns;
         public BattleSideInfo Player = new BattleSideInfo(), Mob = new BattleSideInfo();
         /// <summary>Bên đi tiếp (0, 1), <see cref="Over"/> khi hết trận.</summary>
         public int Next;
@@ -187,7 +188,7 @@ namespace Games.Core.Net
             t.Doubled = r.U8() != 0;
             t.Heal = r.U32();
             t.Mana = r.U32();
-            t.ExtraTurn = r.U8() != 0;
+            t.ExtraTurns = r.U8();
             ReadTail(r, t);
             r.End();
             return t;
@@ -208,7 +209,7 @@ namespace Games.Core.Net
             c.Doubled = r.U8() != 0;
             c.Heal = r.U32();
             c.Mana = r.U32();
-            c.ExtraTurn = r.U8() != 0;
+            c.ExtraTurns = r.U8();
             c.Drained = r.U32();
             c.Sapped = r.U32();
             c.Weakened = r.U8() != 0;

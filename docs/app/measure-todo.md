@@ -43,7 +43,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | Khu vực | Cao | Trung | Thấp | Tổng |
 |---|---:|---:|---:|---:|
 | [Bản đồ và di chuyển](#bản-đồ-và-di-chuyển) | 1 | 5 | 8 | 14 |
-| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 8 | 15 |
+| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 11 | 18 |
 | [Kỹ năng](#kỹ-năng) | 4 | 4 | 9 | 17 |
 | [Chỉ số, công thức trận, nhân vật](#chỉ-số-công-thức-trận-nhân-vật) | 5 | 3 | 1 | 9 |
 | [Trang bị và Thợ Rèn](#trang-bị-và-thợ-rèn) | 7 | 7 | 0 | 14 |
@@ -53,7 +53,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 17 | 20 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
-| **Tổng** | **37** | **64** | **50** | **151** |
+| **Tổng** | **37** | **64** | **53** | **154** |
 
 ### Mười việc nên làm trước
 
@@ -109,7 +109,8 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | TR15 | Đòn "attack reverse" (`sqmx.a(bên, 14, 4, true)`): gói nào bật | Trung | Nhánh tin nhắn trong `sqnc.w` 0x155f1a8 (chuỗi "--- process attack reverse:" 0x1563d68, lời gọi 0x156bc80) sau `sqnc.b([B)` / `a([B)`; không thấy mã gói trong nhánh | Bắt gói một trận dài, tìm gói ngay trước lần nhân vật lao 14 tick ngoài đòn thường | `BattleController`, `FighterMotion` | [04](checklist/04-fighters-skills.md#còn-mở) D14, [11](checklist/11-hoa-bang-skills.md#-còn-lại-1) |
 | TR14 | Hết giờ khi hộp Kỹ năng đang mở: hộp có tự đóng | Trung | Đã đọc trạng thái 9/15 ẩn hộp; chưa thấy trên máy | Video mở hộp Kỹ năng, để hết giờ lượt | Hộp Kỹ năng trận | [05](checklist/05-skill-select-logic.md#cần-quay-videođiện-thoại) |
 | TR16 | Lọc ảnh (Nearest/Linear) của từng texture remake vẽ | Thấp | Chốt tĩnh 03/12: bảng bộ nạp → lọc có địa chỉ, 310 ảnh đổi sang Point, chân dung HUD chụp vào RenderTexture 112 Bilinear như FrameBuffer `o.sqr` ([Lọc ảnh](texture-filter.md)); còn các ảnh không thấy nơi nạp và cách trộn alpha của chân dung ([Còn mở](texture-filter.md#còn-mở)) | Frida: trong một trận và ở HUD, liệt kê `Texture` đang vẽ với `getMinFilter()` và tên file (hook `sqp.a9`, `sqj.a4`) | `TextureFilterSpec.cs`, `HudPortraitCapture.cs` | [texture-filter](texture-filter.md#luật-nhập-ảnh-của-remake) |
-| TR17 | Giá trị `flags[1]` của `s2c/19`/`s2c/20` ngoài 0/1 (ăn 5, ăn hai đoạn 4, kỹ năng cho đi tiếp) và "Còn N lượt" trên máy | Thấp | REA 03/12 đã chốt: N = tổng `flags[1]` (`sqsz.F`) cộng ở trạng thái 15, hiện ở gói lượt kế tiếp; các bản bắt chỉ có `flags[1] = 1` sau ăn 4, nên chưa biết server gốc có gửi 2 không (remake gửi u8 0/1, đếm +1) | Bot TS ghi `flags[1]` qua nhiều trận có ăn 5; video một nước ăn 4 để đối chiếu vị trí cụm chữ | `BattleFlow.TurnsLeft`, `BattleCountSpec.Added`, `TurnBannerView` | [battle-screen](battle-screen.md#còn-n-lượt) |
+| TR17 | "Còn N lượt" trên máy: vị trí cụm chữ | Thấp | REA 03/12 đã chốt: N = tổng `flags[1]` (`sqsz.F`) cộng ở trạng thái 15, hiện ở gói lượt kế tiếp. `flags[1]` đã đo 03/12: số lượt thêm (0–5), remake gửi đúng số này ([Thêm lượt](events/07-auto-battle.md#thêm-lượt)) | Video một nước ăn 4 và một nước được hai lượt để đối chiếu vị trí cụm chữ | `BattleFlow.TurnsLeft`, `TurnBannerView` | [battle-screen](battle-screen.md#còn-n-lượt) |
+| TR18 | Thêm lượt: 293 / 1.280.576 nước luật cho lượt mà `flags[1] = 0` (171 trong số đó bên đó vẫn đi tiếp); hết giờ hay dùng bình khi còn lượt thêm thì mất phần còn lại không | Thấp | Luật (đoạn ≥ 4, cặp L/T 3 + 3 trừ chữ thập, cộng mọi đợt) khớp 99,977 % bộ F3; chưa có mẫu hết giờ hay dùng bình khi `G > 0`. Remake bỏ lượt thêm còn lại khi BattleSkip | Bot TS: in bàn từng đợt của 293 nước lệch (`captures/evidence-extra-turn/shapes/rule4.ts`, nhóm `Emiss`); một trận cố ý hết giờ ngay sau nước được hai lượt | `match3::bonus_turns`, `Battle::skip`, `Rules.BonusTurns`, `OfflineBattle.PassTurn` | [07-auto-battle](events/07-auto-battle.md#thêm-lượt), [battle](../../game-server/docs/rules/battle.md#thêm-lượt) |
 
 ## Kỹ năng
 

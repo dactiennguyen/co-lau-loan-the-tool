@@ -1,7 +1,7 @@
 // 8×8 board of the mob battle (docs/app/events/07-auto-battle.md). Rules come from replaying captured battles:
 // runs of ≥3 (gold 0x46 included) clear, columns fall, new pieces fill column by column left→right and
 // bottom→top within a column, cascades repeat; a run ≥4 in any wave grants an extra turn, and so do two runs of the
-// same piece crossing (the in-game guide "Cẩm nang"; never seen in the captured battles).
+// same piece crossing (L/T; the server skips a centre "+", which this model still counts: docs/app/events/07-auto-battle.md#thêm-lượt).
 // Codes 10..69 are special pieces of type code%10 ("Kiếm lửa") that also clear their 3×3 neighbourhood.
 // The packet readers at the end follow docs/app/events/05-battle.md; cells go on the wire as row+2, col+2.
 import { ProtocolError, Reader } from '../protocol/protocol.ts';

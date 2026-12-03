@@ -334,7 +334,14 @@ namespace Games.Tests
             Assert.AreEqual(20, b.LastCell);
         }
 
-        static BattleFlow ExtraTurnFlow(Stage stage, int kind, int side)
+        static short[] CountRefill()
+        {
+            var refill = new short[200];
+            for (int i = 0; i < refill.Length; i++) refill[i] = (short)(i * 5 % 6);
+            return refill;
+        }
+
+        static BattleFlow ExtraTurnFlow(Stage stage, int kind, int side, int extra = 1)
         {
             var flow = new BattleFlow(stage, Start(true, kind));
             flow.Begin();
@@ -342,9 +349,7 @@ namespace Games.Tests
             Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
             Move m = Rules.LegalMoves(flow.Board)[0];
             if (side == 0) Assert.IsTrue(flow.TryMove(m));
-            var refill = new short[200];
-            for (int i = 0; i < refill.Length; i++) refill[i] = (short)(i * 5 % 6);
-            flow.OnResult(new MoveResult { Side = side, Move = m, ExtraTurn = true, Refill = refill });
+            flow.OnResult(new MoveResult { Side = side, Move = m, ExtraTurns = extra, Refill = CountRefill() });
             for (int i = 0; i < 400 && flow.TurnsLeft == 0; i++) flow.Tick();
             return flow;
         }
@@ -366,6 +371,29 @@ namespace Games.Tests
             flow.OnTurn(false);
             Run(flow, 60);
             Assert.AreEqual(1, stage.Log.FindAll(x => x.StartsWith("count")).Count);
+        }
+
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        [Test]
+        public void Two_extra_turns_show_con_2_luot_then_con_1_luot_after_a_plain_move()
+        {
+            var stage = new Stage();
+            BattleFlow flow = ExtraTurnFlow(stage, 0, 0, 2);
+            Assert.AreEqual(2, flow.TurnsLeft);
+            Run(flow, 60);
+            flow.OnTurn(true);
+            Run(flow, 2);
+            Assert.Contains("count0x2", stage.Log);
+            Assert.AreEqual(1, flow.TurnsLeft);
+            for (int i = 0; i < 400 && !flow.AcceptsInput; i++) flow.Tick();
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            Assert.IsTrue(flow.TryMove(m));
+            flow.OnResult(new MoveResult { Side = 0, Move = m, ExtraTurns = 0, Refill = CountRefill() });
+            Run(flow, 400);
+            flow.OnTurn(true);
+            Run(flow, 2);
+            Assert.Contains("count0x1", stage.Log);
+            Assert.AreEqual(0, flow.TurnsLeft);
         }
 
         [Test]

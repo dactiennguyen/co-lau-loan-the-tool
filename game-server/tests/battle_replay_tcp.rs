@@ -18,7 +18,7 @@ use game_storage::MemoryStore;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 /// Mầm của server cho trận ghi lại: trận ngắn nhất (trong 300 mầm) đủ các loại xếp lại bàn với `starving_move`.
-const SEED: u64 = 22;
+const SEED: u64 = 43;
 
 /// Kỹ năng của quái: phá vùng 2×2, kiếm lửa, tăng tấn công (không đụng bàn), phá ngẫu nhiên, phá hàng, phá cột.
 const MOB_SKILLS: [u32; 6] = [1000, 1001, 1002, 2000, 2006, 1008];

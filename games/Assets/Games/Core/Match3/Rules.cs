@@ -33,7 +33,9 @@ namespace Games.Core.Match3
         public readonly int[] BySkill = new int[Piece.Kinds.Length];
         public readonly List<(short kind, int length)> Runs = new List<(short, int)>();
         public readonly List<Wave> Waves = new List<Wave>();
-        public bool ExtraTurn;
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        public int ExtraTurns;
+        public bool ExtraTurn => ExtraTurns > 0;
 
         public int Count(short kind) => Of(Cleared, kind);
 
@@ -108,6 +110,46 @@ namespace Games.Core.Match3
             return hit;
         }
 
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        public static int BonusTurns(Board b)
+        {
+            int n = b.Size, turns = 0;
+            int[,] len = new int[n * n, 2];
+            bool[,] atEnd = new bool[n * n, 2];
+            for (int dir = 0; dir < 2; dir++)
+                for (int line = 0; line < n; line++)
+                {
+                    int i = 0;
+                    while (i < n)
+                    {
+                        short v = dir == 0 ? b[line * n + i] : b[i * n + line];
+                        int end = i + 1;
+                        if (v >= 0)
+                            while (end < n)
+                            {
+                                short w = dir == 0 ? b[line * n + end] : b[end * n + line];
+                                if (w < 0 || Piece.Kind(w) != Piece.Kind(v)) break;
+                                end++;
+                            }
+                        int run = end - i;
+                        if (v >= 0 && run >= Match3Spec.MinRun)
+                        {
+                            if (run >= Match3Spec.ExtraTurnRun) turns++;
+                            for (int k = i; k < end; k++)
+                            {
+                                int cell = dir == 0 ? line * n + k : k * n + line;
+                                len[cell, dir] = run;
+                                atEnd[cell, dir] = k == i || k == end - 1;
+                            }
+                        }
+                        i = end;
+                    }
+                }
+            for (int cell = 0; cell < n * n; cell++)
+                if (len[cell, 0] == Match3Spec.MinRun && len[cell, 1] == Match3Spec.MinRun && (atEnd[cell, 0] || atEnd[cell, 1])) turns++;
+            return turns;
+        }
+
         public static bool HasRun(Board b)
         {
             FindRuns(b, out int longest);
@@ -162,7 +204,7 @@ namespace Games.Core.Match3
                 if (!any) break;
 
                 var wave = new Wave { LongestRun = longest };
-                if (longest >= Match3Spec.ExtraTurnRun) o.ExtraTurn = true;
+                o.ExtraTurns += BonusTurns(b);
                 wave.Blasted.AddRange(Blast(b, hit));
 
                 for (int i = 0; i < hit.Length; i++)

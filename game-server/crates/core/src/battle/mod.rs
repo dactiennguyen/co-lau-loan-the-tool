@@ -99,7 +99,8 @@ pub struct Turn {
     pub doubled: bool,
     pub heal: u32,
     pub mana: u32,
-    pub extra_turn: bool,
+    /// Số lượt thêm của nước này (`flags[1]` của game gốc): docs/rules/battle.md#thêm-lượt
+    pub extra_turns: u8,
     pub reshuffled: Option<Board>,
     pub crc: u32,
 }
@@ -231,7 +232,8 @@ pub struct Cast {
     pub doubled: bool,
     pub heal: u32,
     pub mana: u32,
-    pub extra_turn: bool,
+    /// Số lượt thêm của nước này (`flags[1]` của game gốc): docs/rules/battle.md#thêm-lượt
+    pub extra_turns: u8,
     /// Đã cộng vào HP người dùng, không gồm trong `heal`.
     pub drained: u32,
     pub sapped: u32,
@@ -306,6 +308,8 @@ pub struct Battle {
     pub no_reward: bool,
     /// docs/rules/battle.md#đầu-hàng
     pub surrendered: bool,
+    /// Lượt thêm còn lại của bên đang đi: docs/rules/battle.md#thêm-lượt
+    pub bonus: u8,
 }
 
 impl Battle {
@@ -328,6 +332,7 @@ impl Battle {
             result: None,
             no_reward: false,
             surrendered: false,
+            bonus: 0,
         }
     }
 
@@ -453,10 +458,15 @@ impl Battle {
         }
     }
 
-    fn end_turn(&mut self, side: Side, extra_turn: bool) -> Option<Board> {
+    fn end_turn(&mut self, side: Side, extra_turns: u8) -> Option<Board> {
         self.tick();
-        if self.result.is_none() && !extra_turn {
-            self.turn = side.other();
+        if self.result.is_none() {
+            self.bonus = self.bonus.saturating_add(extra_turns);
+            if self.bonus > 0 {
+                self.bonus -= 1;
+            } else {
+                self.turn = side.other();
+            }
         }
         if self.result.is_none() && match3::legal_moves(&self.board).is_empty() {
             match3::reshuffle(&mut self.board, &mut self.rng);
@@ -489,8 +499,12 @@ impl Battle {
         let o = match3::settle(&mut self.board, Some(&mut refill));
         let spawns = refill.drawn;
         let g = self.gain(side, &o, Strike::Swords, 0, rules);
-        let extra_turn = o.extra_turn && self.result.is_none();
-        let reshuffled = self.end_turn(side, extra_turn);
+        let extra_turns = if self.result.is_none() {
+            o.extra_turns
+        } else {
+            0
+        };
+        let reshuffled = self.end_turn(side, extra_turns);
         Ok(Turn {
             side,
             mv,
@@ -502,7 +516,7 @@ impl Battle {
             doubled: g.doubled,
             heal: g.heal,
             mana: g.mana,
-            extra_turn,
+            extra_turns,
             reshuffled,
             crc: self.board.crc32(),
         })
@@ -656,8 +670,12 @@ impl Battle {
             None => false,
         };
         let lucky = k.keep_turn > 0 && self.rng.next_f64() * 100.0 < k.keep_turn as f64;
-        let extra_turn = (o.extra_turn || lucky) && self.result.is_none();
-        let reshuffled = self.end_turn(side, extra_turn);
+        let extra_turns = if self.result.is_none() {
+            o.extra_turns.saturating_add(lucky as u8)
+        } else {
+            0
+        };
+        let reshuffled = self.end_turn(side, extra_turns);
         // Hiệu ứng mới thêm sau `end_turn`: chưa bớt nước nào, tác dụng từ nước kế tiếp.
         if let (true, Some(w)) = (weakened, k.weaken) {
             self.apply(side.other(), k.id, w.stat, -(w.amount as i64), w.turns);
@@ -676,7 +694,7 @@ impl Battle {
             doubled: g.doubled,
             heal: g.heal,
             mana: g.mana,
-            extra_turn,
+            extra_turns,
             drained,
             sapped,
             weakened,
@@ -697,6 +715,7 @@ impl Battle {
     pub fn skip(&mut self) -> Side {
         let side = self.turn;
         if self.result.is_none() {
+            self.bonus = 0;
             self.turn = side.other();
             self.tick();
         }

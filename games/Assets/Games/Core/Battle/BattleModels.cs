@@ -99,7 +99,9 @@ namespace Games.Core.Battle
         public readonly List<int> Targets = new List<int>();
         public readonly List<int> Cells = new List<int>();
         public bool Fire;
-        public bool ExtraTurn;
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        public int ExtraTurns;
+        public bool ExtraTurn => ExtraTurns > 0;
         public bool End;
         /// <summary>Hết trận không qua nước nào (chế độ Online: boss thế giới bị hạ hay tẩu thoát giữa trận, server chỉ gửi BattleEnd):
         /// không có bàn, không có lượt; <c>BattleFlow</c> bỏ nước đang chờ và kết thúc ngay khi bàn đứng yên.</summary>

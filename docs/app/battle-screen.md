@@ -1364,10 +1364,12 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
   | Cụm | | cao `H` = max đáy − min đỉnh = 59,25; đỉnh cụm ở `cy − H/2` | dải cao 88,875 |
 
   N = 12: con tâm x 453,233, số trái 503,833 và 524,816, luot tâm 611,267 (`oe_a5.out`). Các ô `s = 2` nhân đúng 2 (cùng file).
-  **Remake (03/12):** `BattleFlow` cộng `TurnsLeft` += 1 khi lấy kết quả có `ExtraTurn` và `Kind ≠ BattleCountSpec.SkipKind` (1); vào
+  **Remake (03/12):** `BattleFlow` cộng `TurnsLeft += MoveResult.ExtraTurns` (số lượt thêm, như `G += F`) khi `Kind ≠ BattleCountSpec.SkipKind` (1); vào
   `Turn` (luôn từ gói lượt `OnTurn` → `TakeTurn`, tức đường `e61`) gọi `IBattleStage.ShowCount(bên, N)` rồi `ShowTurn`. `BattleController`
   hiện `Notice` kiểu `Count`; `TurnBannerView` dựng các phần theo `BattleBanners.CountParts` (`BattleCountSpec`), màu theo bên, dải
-  `BattleCountSpec.BandHeight`. Cờ thêm lượt của server remake (`ExtraTurn`, u8 0/1 trong BattleTurn/BattleCast) đủ; server không đổi.
+  `BattleCountSpec.BandHeight`. Server remake gửi số lượt thêm (u8 `ExtraTurns` trong BattleTurn/BattleCast) theo luật đo được của server gốc
+  ([Thêm lượt](events/07-auto-battle.md#thêm-lượt): mỗi đoạn ≥ 4 và mỗi cặp L/T 3 + 3 một lượt, chữ thập không; trước 03/12 remake chỉ gửi 0/1
+  và chỉ tính đoạn ≥ 4).
   Mock `b03-xt-play:<ô>` (ăn 4 thật trong trận Offline), `b03-xt-count:<ô>:<bên>:<N>`; ảnh trong `captures/evidence-extra-turn/`.
 - <a id="âm-thêm-lượt"></a>**Âm thêm lượt** (`board_extra_turn`, REA tĩnh 03/12): chuỗi chỉ có một bản trong thư viện (0x3a24c4d), chỉ
   `register_methods` của `sqfp` (0xc881e0) nạp nó (`strref.py str board_extra_turn`), và chỉ `special_clinit` của `sqfp` dùng nó: đăng ký âm

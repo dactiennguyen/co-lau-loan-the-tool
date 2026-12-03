@@ -86,7 +86,7 @@ fn score(b: &Board, mv: &Move) -> u32 {
     let mut t = b.clone();
     t.swap(mv);
     let o = match3::settle(&mut t, None);
-    o.total() + if o.extra_turn { 8 } else { 0 }
+    o.total() + if o.extra_turn() { 8 } else { 0 }
 }
 
 pub fn best_move(b: &Board) -> Option<Move> {

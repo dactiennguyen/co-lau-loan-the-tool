@@ -69,8 +69,90 @@ namespace Games.Tests
             var m = new Move(0, 3, 1, 3);
             b.Swap(m);
             Outcome o = Rules.Settle(b, null);
-            Assert.IsTrue(o.ExtraTurn);
+            Assert.AreEqual(1, o.ExtraTurns);
             Assert.AreEqual(4, o.Count(Piece.Sword));
+        }
+
+        const string E = "........";
+
+        static int Turns(params string[] rows) => Rules.BonusTurns(Parse(rows));
+
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        [Test]
+        public void Straight_four_and_five_give_one_turn_three_gives_none()
+        {
+            Assert.AreEqual(0, Turns("000.....", E, E, E, E, E, E, E));
+            Assert.AreEqual(1, Turns("0000....", E, E, E, E, E, E, E));
+            Assert.AreEqual(1, Turns("00000...", E, E, E, E, E, E, E));
+            Assert.AreEqual(1, Turns("1.......", "1.......", "1.......", "1.......", "1.......", E, E, E));
+        }
+
+        [Test]
+        public void L_t_and_a_crossing_with_a_four_give_one_turn()
+        {
+            Assert.AreEqual(1, Turns("222.....", "2.......", "2.......", E, E, E, E, E), "L");
+            Assert.AreEqual(1, Turns("333.....", ".3......", ".3......", E, E, E, E, E), "T");
+            Assert.AreEqual(1, Turns("5555....", "5.......", "5.......", E, E, E, E, E), "3 + 4");
+            Assert.AreEqual(1, Turns("..1.....", "..1.....", "11111...", E, E, E, E, E), "3 + 5");
+        }
+
+        [Test]
+        public void A_plus_crossing_at_both_middles_gives_nothing()
+        {
+            Assert.AreEqual(0, Turns(".4......", "444.....", ".4......", E, E, E, E, E));
+        }
+
+        [Test]
+        public void Two_fours_crossing_and_a_u_of_three_threes_give_two()
+        {
+            Assert.AreEqual(2, Turns("0000....", "0.......", "0.......", "0.......", E, E, E, E), "4 + 4");
+            Assert.AreEqual(2, Turns("3.3.....", "3.3.....", "333.....", E, E, E, E, E), "chữ U");
+        }
+
+        [Test]
+        public void Runs_that_only_touch_side_by_side_give_nothing()
+        {
+            Assert.AreEqual(0, Turns("000.....", "000.....", E, E, E, E, E, E));
+            Assert.AreEqual(0, Turns("000.111.", E, E, E, E, E, E, E));
+            Assert.AreEqual(0, Turns("000.....", "...0....", "...0....", "...0....", E, E, E, E));
+        }
+
+        [Test]
+        public void Every_shape_of_a_wave_counts()
+        {
+            Assert.AreEqual(2, Turns("0000.111", ".....1..", ".....1..", E, E, E, E, E));
+            Assert.AreEqual(3, Turns("0000....", E, "1111....", E, "222.....", "2.......", "2.......", E));
+        }
+
+        [Test]
+        public void Captured_l_of_five_swords_keeps_the_turn()
+        {
+            Board b = Parse(
+                "53254151", "04401001", "024G0402", "GG050345",
+                "53G25343", "14G41011", "334G34G0", "13055132");
+            var m = new Move(1, 3, 1, 4);
+            Assert.IsTrue(Rules.IsLegal(b, m));
+            b.Swap(m);
+            Assert.AreEqual(1, Rules.BonusTurns(b));
+            Outcome o = Rules.Settle(b, null);
+            Assert.AreEqual(5, o.Count(Piece.Sword));
+            Assert.AreEqual(1, o.ExtraTurns);
+        }
+
+        [Test]
+        public void Captured_plus_of_five_in_a_cascade_gives_nothing()
+        {
+            Board b = Parse(
+                "143025G4", "GF34323G", "G4412521", "15525335",
+                "2G4G2030", "344112G5", "5334FG13", "514G3210");
+            var m = new Move(5, 0, 6, 0);
+            Assert.IsTrue(Rules.IsLegal(b, m));
+            b.Swap(m);
+            Outcome o = Rules.Settle(b, null);
+            Assert.AreEqual(2, o.Waves.Count);
+            Assert.AreEqual(5, o.Count(Piece.Drop));
+            Assert.AreEqual(3, o.Count(Piece.Peach));
+            Assert.AreEqual(0, o.ExtraTurns);
         }
 
         [Test]

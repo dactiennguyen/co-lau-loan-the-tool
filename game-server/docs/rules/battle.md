@@ -18,7 +18,13 @@ nhau. Đổi luật thì đổi cả hai bên.
 3. Trong mỗi cột, viên còn lại rơi xuống đáy.
 4. Lấp ô trống từng cột trái → phải, trong cột từ ô trống dưới cùng lên.
 5. Còn đoạn mới thì lặp lại 2–4.
-6. Có đoạn ≥ 4 ở bất kỳ đợt nào thì được đi tiếp.
+6. <a id="thêm-lượt"></a>**Thêm lượt** (`match3::bonus_turns`, cộng qua mọi đợt): mỗi đợt cho bên vừa đi một lượt cho mỗi đoạn ≥ 4,
+   cộng một lượt cho mỗi cặp hai đoạn đúng 3 viên chung một ô, trừ khi ô chung nằm giữa cả hai đoạn (chữ thập). Vậy chữ L, T 5 viên → 1,
+   chữ thập 3 + 3 → 0, L/T 3 + 4 → 1, hai đoạn 4 cắt nhau → 2, chữ U ba đoạn 3 → 2, đoạn 3 rời → 0. Lượt thêm cộng dồn (`Battle::bonus`):
+   bên đó đi tiếp tới khi hết; BattleTurn, BattleCast gửi số lượt thêm của nước đó (u8, như `flags[1]` của game gốc). Kỹ năng: lượt thêm
+   của chuỗi rơi sau kỹ năng (đợt phá không tính) + 1 khi "đi tiếp" trúng. [Đo, khớp 1.280.283 / 1.280.576 nước bộ F3 và 203 trận ngày
+   02/12: [07-auto-battle](../../../docs/app/events/07-auto-battle.md#thêm-lượt)] Hết giờ hay dùng bình khi còn lượt thêm thì mất phần
+   còn lại [Đoán, chưa có mẫu: [measure-todo](../../../docs/app/measure-todo.md#trận-đấu-và-bàn-cờ) TR18].
 
 Hết nước thì server xếp lại bàn (tới khi không có đoạn sẵn và còn nước). Bàn mới không có viên đặc biệt.
 

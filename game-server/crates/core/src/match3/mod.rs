@@ -154,15 +154,20 @@ impl Refill for RandomRefill<'_> {
     }
 }
 
-/// `cleared` theo `piece::KINDS`, tính cả viên bị nổ.
+/// `cleared` theo `piece::KINDS`, tính cả viên bị nổ. `extra_turns`: lượt thêm cộng qua mọi đợt ([`bonus_turns`]), như
+/// `flags[1]` của game gốc.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub cleared: [u32; 7],
     pub waves: usize,
-    pub extra_turn: bool,
+    pub extra_turns: u8,
 }
 
 impl Outcome {
+    pub fn extra_turn(&self) -> bool {
+        self.extra_turns > 0
+    }
+
     pub fn count(&self, kind: i16) -> u32 {
         piece::kind_index(kind).map_or(0, |i| self.cleared[i])
     }
@@ -210,6 +215,55 @@ pub fn find_runs(b: &Board) -> ([bool; SIZE * SIZE], usize) {
         }
     }
     (hit, longest)
+}
+
+/// Lượt thêm của một đợt: mỗi đoạn ≥ 4 một lượt, mỗi cặp đoạn đúng 3 chung một ô nằm ở đầu ít nhất một đoạn (chữ L, T)
+/// một lượt; chữ thập chung ô giữa của cả hai đoạn thì không: docs/rules/battle.md#thêm-lượt
+pub fn bonus_turns(b: &Board) -> u8 {
+    let mut turns = 0usize;
+    let mut owner = [[None::<(usize, bool)>; 2]; SIZE * SIZE];
+    for (dir, vertical) in [false, true].into_iter().enumerate() {
+        for line in 0..SIZE {
+            let idx = |i: usize| {
+                if vertical {
+                    i * SIZE + line
+                } else {
+                    line * SIZE + i
+                }
+            };
+            let mut i = 0;
+            while i < SIZE {
+                let v = b.cells[idx(i)];
+                let mut end = i + 1;
+                if v >= 0 {
+                    while end < SIZE
+                        && b.cells[idx(end)] >= 0
+                        && piece::kind(b.cells[idx(end)]) == piece::kind(v)
+                    {
+                        end += 1;
+                    }
+                }
+                let len = end - i;
+                if v >= 0 && len >= MIN_RUN {
+                    if len >= EXTRA_TURN_RUN {
+                        turns += 1;
+                    }
+                    for k in i..end {
+                        owner[idx(k)][dir] = Some((len, k == i || k == end - 1));
+                    }
+                }
+                i = end;
+            }
+        }
+    }
+    for [h, v] in owner {
+        if let (Some((MIN_RUN, h_end)), Some((MIN_RUN, v_end))) = (h, v) {
+            if h_end || v_end {
+                turns += 1;
+            }
+        }
+    }
+    turns.min(u8::MAX as usize) as u8
 }
 
 pub fn has_run(b: &Board) -> bool {
@@ -280,13 +334,11 @@ pub fn fill(b: &mut Board, refill: &mut dyn Refill) {
 pub fn settle(b: &mut Board, mut refill: Option<&mut dyn Refill>) -> Outcome {
     let mut o = Outcome::default();
     loop {
-        let (mut hit, longest) = find_runs(b);
+        let (mut hit, _) = find_runs(b);
         if !hit.iter().any(|&h| h) {
             break;
         }
-        if longest >= EXTRA_TURN_RUN {
-            o.extra_turn = true;
-        }
+        o.extra_turns = o.extra_turns.saturating_add(bonus_turns(b));
         blast(b, &mut hit);
         for (i, h) in hit.iter().enumerate() {
             if !h {
@@ -306,7 +358,7 @@ pub fn settle(b: &mut Board, mut refill: Option<&mut dyn Refill>) -> Outcome {
     o
 }
 
-/// Đợt phá không tính vào `waves` và không cho thêm lượt; đoạn ≥ 4 trong chuỗi sau đó thì có.
+/// Đợt phá không tính vào `waves` và không cho thêm lượt; các đợt sau đó thì có.
 pub fn destroy(b: &mut Board, cells: &[usize], mut refill: Option<&mut dyn Refill>) -> Outcome {
     let mut hit = [false; SIZE * SIZE];
     for &i in cells {
@@ -434,7 +486,7 @@ pub fn mob_options(b: &Board, w: &AiWeights) -> Vec<(Move, f64)> {
             }
             let o = settle(&mut t, None);
             x += w.cascade * (o.total().saturating_sub(first_count)) as f64;
-            if o.extra_turn {
+            if o.extra_turn() {
                 x += w.extra_turn;
             }
             x

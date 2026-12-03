@@ -387,7 +387,7 @@ namespace Games.Core.Battle
                 _settled = null;
                 _stage.ApplyUnits(r);
                 CheckCrc(r);
-                if (r.ExtraTurn && Kind != BattleCountSpec.SkipKind) _turnsLeft += BattleCountSpec.Added;
+                if (Kind != BattleCountSpec.SkipKind) _turnsLeft += r.ExtraTurns;
                 if (r.End)
                 {
                     Ended = true;

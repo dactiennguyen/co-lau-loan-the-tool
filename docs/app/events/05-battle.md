@@ -38,7 +38,7 @@ Huỷ trận C→S 40 (uuid) + C→S 11/43; S→C 10
 - Luật rơi/lấp đã kiểm 52/52 bước [Đo]:
   - Đoạn ≥3 cùng loại bị xoá (nén vàng cũng vậy). Viên rơi xuống đáy cột.
   - Lấp **từng cột trái → phải, trong cột từ dưới lên**. Chuỗi ăn lặp lại với cùng danh sách.
-  - Có đoạn ≥4 ở bất kỳ đợt nào thì được thêm lượt.
+  - Mỗi đoạn ≥ 4 và mỗi cặp hai đoạn 3 chung ô thành chữ L/T (không phải chữ thập), ở bất kỳ đợt nào, cho một lượt thêm ([Thêm lượt](07-auto-battle.md#thêm-lượt)).
   - Mã `10` là kiếm đặc biệt, khi bị ăn thì phá thêm 3×3.
   - Chi tiết và ví dụ ở [07-auto-battle](07-auto-battle.md#luật-bàn-cờ). Mô hình chạy được: [src/battle/battle.ts](../../../src/battle/battle.ts).
 - Thời gian lượt là 30 s, khớp byte `0x1e` cuối s2c/22 và đồng hồ dưới bàn. [Đo]
@@ -54,9 +54,10 @@ Huỷ trận C→S 40 (uuid) + C→S 11/43; S→C 10
 | `0x46` (70) | Thỏi vàng | Ăn được như viên thường; không đổi `units`; +2 Xu khoá cuối trận mỗi viên [Đo Q6] | Đổi Xu khoá; đủ 10.000 vàng thì tự đổi thành 10.000 Xu khoá |
 | `0x0a` (10) | Kiếm lửa | Như kiếm, khi bị ăn thì phá thêm 3×3 quanh nó [Đo, 2 lần] | Mạnh hơn kiếm thường; nổ 8 ô quanh nó; nổ dây chuyền qua Kiếm lửa khác; viên bị nổ vẫn tính cho người ăn; đôi khi kiếm mới rơi xuống là Kiếm lửa, vài kỹ năng cũng tạo ra |
 
-Thêm lượt [Đo + Cẩm nang]:
-- Ăn ≥4 viên thẳng hàng, ở bất kỳ đợt nào của chuỗi. [Đo]
-- Hai hàng 3 viên cùng loại cắt nhau (hình L/T). Theo Cẩm nang; chưa gặp trong capture. [src/battle/battle.ts](../../../src/battle/battle.ts) đã tính luật này.
+Thêm lượt [Đo, [07-auto-battle](07-auto-battle.md#thêm-lượt)]:
+- Ăn ≥4 viên thẳng hàng, ở bất kỳ đợt nào của chuỗi.
+- Hai hàng 3 viên cùng loại chung một ô ở đầu ít nhất một hàng (hình L/T, 5 viên): 18.924 / 18.943 nước trong bộ F3 có `flags[1] = 1`, 8/8 ngày 02/12. Chữ thập (chung ô giữa cả hai hàng): `flags[1] = 0` 962/962.
+- Mỗi đoạn ≥ 4 và mỗi cặp L/T một lượt, cộng dồn qua mọi đợt: `flags[1]` là số lượt thêm (thấy tới 5); hai đoạn 4 cắt nhau → 2.
 
 Bàn bị **xếp lại** khi hết nước đi: bàn mới 64 ô đi kèm `s2c/19` (xem bố cục dưới). Thấy 3 lần trong Q1/Q2 của [10-quests](10-quests.md#hai-điều-q1-phát-hiện). [Đo]
 
@@ -314,7 +315,7 @@ nếu end = 1: u8 won; i32 exp; i32 tiền; 7 byte; u8 n; n × {i32; i32}   (xem
 - `end=1` ở nước làm một bên về HP 0. Ở mọi nước khác `end=0`.
 - `flags[3]=1` khi actor là người chơi.
 - Game đọc `flags[0..2]` vào `sqsz.D`, `F`, `C` và `flags[3]` vào `sqsz.e` (chỉ khi `end = 0`; `sqpv.a50` 0x18c8a68, giả lập 02/12, [battle-screen](../battle-screen.md#nút-trong-trận-comgtsqad)).
-- `flags[1]=1` đi kèm **thêm lượt**: sau nước ăn 4 tim, s2c/24 kế tiếp vẫn là `playerTurn=1`. Game cộng `flags[1]` (`sqsz.F`) vào bộ đếm `sqnc.G` (trừ trận Bạch Hổ `sqmb.g = 1`) và hiện **"Còn N lượt"** ở gói `s2c/24` kế tiếp ([battle-screen](../battle-screen.md#còn-n-lượt)).
+- `flags[1]` là **số lượt thêm** (0–5 đã thấy; [Thêm lượt](07-auto-battle.md#thêm-lượt)): sau nước ăn 4 tim, s2c/24 kế tiếp vẫn là `playerTurn=1`. Game cộng `flags[1]` (`sqsz.F`) vào bộ đếm `sqnc.G` (trừ trận Bạch Hổ `sqmb.g = 1`) và hiện **"Còn N lượt"** ở gói `s2c/24` kế tiếp ([battle-screen](../battle-screen.md#còn-n-lượt)).
 
 Ví dụ nước ăn 4 tim của người chơi, 90 byte:
 

@@ -86,7 +86,7 @@ fn three_swords_hit_and_the_turn_passes() {
     assert_eq!(b.mob.hp, mob.hp - t.damage);
     assert_eq!(t.crc, b.board.crc32());
     assert!(b.board.is_full());
-    if !t.extra_turn {
+    if t.extra_turns == 0 {
         assert_eq!(b.turn, Side::Mob);
         let Some(MobAction::Move(m)) = b.mob_turn(cat.mob_ai(mob), &[], &rules) else {
             panic!("không có kỹ năng thì quái đổi viên");
@@ -371,9 +371,9 @@ fn fire_swords_and_keeping_the_turn() {
         }
         if !c.cleared.iter().any(|&n| n > 0) {
             quiet += 1;
-            kept += c.extra_turn as u32;
+            kept += c.extra_turns as u32;
         }
-        assert_eq!(b.turn == Side::Player, c.extra_turn);
+        assert_eq!(b.turn == Side::Player, c.extra_turns > 0);
     }
     let rate = kept as f64 / quiet as f64;
     assert!((0.43..0.59).contains(&rate), "{rate} trên {quiet}");
@@ -411,7 +411,7 @@ fn a_buff_lasts_its_turns_counting_both_sides() {
     b.mob.mp = 50;
     let c = b.cast(Side::Mob, &k, &r).unwrap();
     assert_eq!((c.damage, c.heal, b.mob.mp), (0, 0, 0));
-    assert!(c.cells.is_empty() && !c.extra_turn);
+    assert!(c.cells.is_empty() && c.extra_turns == 0);
     assert_eq!(
         b.effects,
         [Effect {
@@ -430,8 +430,8 @@ fn a_buff_lasts_its_turns_counting_both_sides() {
     let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
     assert!(!t.missed);
     assert_eq!(t.damage, round(t.cleared[0] as f64 * buffed / 3.0).max(1));
-    let moves = 1 + t.extra_turn as u8;
-    if t.extra_turn {
+    let moves = 1 + t.extra_turns;
+    for _ in 0..t.extra_turns {
         b.skip();
     }
     for n in moves + 1..=6 {
@@ -451,7 +451,7 @@ fn an_attack_buff_keeps_the_turn_and_hits_harder() {
     let k = SkillUse::of(cat.skill(1002).unwrap(), 1);
     b.player.mp = 100;
     let c = b.cast(Side::Player, &k, &r).unwrap();
-    assert!(c.extra_turn && b.turn == Side::Player);
+    assert!(c.extra_turns > 0 && b.turn == Side::Player);
     assert_eq!(b.stats(Side::Player).attack, 207);
     b.board = sword_board();
     let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &r).unwrap();
@@ -661,4 +661,23 @@ fn a_move_that_leaves_no_legal_move_reshuffles_the_board_in_the_same_turn() {
         shuffled > 0,
         "có ít nhất một lần hết nước trong các trận thử"
     );
+}
+
+/// docs/rules/battle.md#thêm-lượt: `flags[1] = 2` cho bên đó đi thêm hai nước; hết giờ hay dùng bình thì mất phần còn lại.
+#[test]
+fn extra_turns_add_up_and_a_skip_drops_the_rest() {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(4));
+    b.end_turn(Side::Player, 2);
+    assert_eq!((b.turn, b.bonus), (Side::Player, 1));
+    b.end_turn(Side::Player, 1);
+    assert_eq!((b.turn, b.bonus), (Side::Player, 1));
+    b.end_turn(Side::Player, 0);
+    assert_eq!((b.turn, b.bonus), (Side::Player, 0));
+    b.end_turn(Side::Player, 0);
+    assert_eq!((b.turn, b.bonus), (Side::Mob, 0));
+    b.end_turn(Side::Mob, 3);
+    assert_eq!((b.turn, b.bonus), (Side::Mob, 2));
+    assert_eq!(b.skip(), Side::Mob);
+    assert_eq!((b.turn, b.bonus), (Side::Player, 0));
 }

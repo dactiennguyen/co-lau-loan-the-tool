@@ -31,7 +31,7 @@ namespace Games.Dev
         readonly RandomRefill _refill;
         readonly MobAiWeights _mobWeights;
         readonly SkillTree _tree;
-        int _seq;
+        int _seq, _bonus;
 
         public OfflineBattle(Random rng, MobAiWeights mobWeights = null, SkillTree tree = null)
         {
@@ -81,6 +81,7 @@ namespace Games.Dev
                     Potion = OfflineBattleSpec.Items.Ids[i] == OfflineBattleSpec.Items.Heal,
                 });
             Side = target.Button ? 0 : 1;
+            _bonus = 0;
             return Start;
         }
 
@@ -145,7 +146,8 @@ namespace Games.Dev
             else return null;
             var r = new MoveResult { Seq = ++_seq, Side = 0, Item = slot };
             r.Units.Add(new UnitChange(p.Id, OfflineBattleSpec.Items.NoDamage, p.Hp, p.Mana, p.Power));
-            Finish(r, 0, false);
+            _bonus = 0;
+            Finish(r, 0);
             return r;
         }
 
@@ -161,7 +163,9 @@ namespace Games.Dev
 
         public void PassTurn()
         {
-            if (!Over) Side = 1 - Side;
+            if (Over) return;
+            _bonus = 0;
+            Side = 1 - Side;
         }
 
         int? PickMobSkill(Fighter mob)
@@ -258,10 +262,10 @@ namespace Games.Dev
             int heal = OfflineSkillEffects.HealPercent(description);
             if (heal > 0) actor.Hp = Math.Min(actor.HpMax, actor.Hp + actor.HpMax * heal / OfflineBattleSpec.Percent);
             int chance = OfflineSkillEffects.ExtraChance(description);
-            r.ExtraTurn = o.ExtraTurn || chance > 0 && _rng.Next(OfflineBattleSpec.Percent) < chance;
+            r.ExtraTurns = o.ExtraTurns + (chance > 0 && _rng.Next(OfflineBattleSpec.Percent) < chance ? 1 : 0);
             r.Units.Add(new UnitChange(actor.Id, damage, actor.Hp, actor.Mana, actor.Power));
             r.Units.Add(new UnitChange(target.Id, UnitChange.Same, target.Hp, UnitChange.Same, UnitChange.Same));
-            Finish(r, side, r.ExtraTurn);
+            Finish(r, side);
             return r;
         }
 
@@ -303,7 +307,8 @@ namespace Games.Dev
             actor.Power = Math.Min(actor.PowerMax, actor.Power + power);
         }
 
-        void Finish(MoveResult r, int side, bool extra)
+        // docs/app/events/07-auto-battle.md#thêm-lượt
+        void Finish(MoveResult r, int side)
         {
             Fighter target = Start.Side(1 - side);
             if (target.Hp <= 0)
@@ -312,9 +317,12 @@ namespace Games.Dev
                 r.End = true;
                 r.Won = side == 0;
                 r.Reward = OfflineReward.For(r.Won);
-                r.ExtraTurn = false;
+                r.ExtraTurns = 0;
+                return;
             }
-            else if (!extra) Side = 1 - side;
+            _bonus += r.ExtraTurns;
+            if (_bonus > 0) _bonus--;
+            else Side = 1 - side;
         }
 
         MoveResult Apply(int side, Move m)
@@ -322,7 +330,7 @@ namespace Games.Dev
             var rec = new Recorder(_refill);
             Board.Swap(m);
             Outcome o = Rules.Settle(Board, rec);
-            var r = new MoveResult { Seq = ++_seq, Side = side, Move = m, Refill = rec.Drawn.ToArray(), ExtraTurn = o.ExtraTurn };
+            var r = new MoveResult { Seq = ++_seq, Side = side, Move = m, Refill = rec.Drawn.ToArray(), ExtraTurns = o.ExtraTurns };
             if (Rules.LegalMoves(Board).Count == 0)
             {
                 Rules.Reshuffle(Board, _rng);
@@ -340,7 +348,7 @@ namespace Games.Dev
             target.Hp = Math.Max(0, target.Hp - damage);
             r.Units.Add(new UnitChange(actor.Id, damage, actor.Hp, actor.Mana, actor.Power));
             r.Units.Add(new UnitChange(target.Id, UnitChange.Same, target.Hp, UnitChange.Same, UnitChange.Same));
-            Finish(r, side, o.ExtraTurn);
+            Finish(r, side);
             return r;
         }
     }
