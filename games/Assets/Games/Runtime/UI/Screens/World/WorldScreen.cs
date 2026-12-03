@@ -419,7 +419,7 @@ namespace Games.UI.Screens
                 _ => RemoteWorldSource.NotConnected,
             };
             _hud.ZoneHandler = zone => p.SwitchZone(zone) ? "" : RemoteWorldSource.Lost;
-            foreach (ChatMessage m in _players.TakeBacklog()) OnChat(m);
+            foreach (ChatMessage m in _players.TakeBacklog()) ShowChat(m, false); // tin tới lúc chưa ở bản đồ: không bóng (sqaf.run cần f_() == 1)
             ApplyZone();
             if (_view != null) _hud.Refresh(); // chưa có bản đồ thì Open vẽ HUD sau
         }
@@ -509,10 +509,14 @@ namespace Games.UI.Screens
             public string Claim(int part, uint id) => _w.Claim(part, id) ? "" : RemoteWorldSource.Lost;
         }
 
-        void OnChat(ChatMessage m)
+        void OnChat(ChatMessage m) => ShowChat(m, true);
+
+        // docs/app/map-players.md#bóng-chat-trên-bản-đồ
+        void ShowChat(ChatMessage m, bool bubble)
         {
             int channel = m.Channel == ChatMessage.Map ? HudState.ChatNear : m.Channel == ChatMessage.World ? HudState.ChatWorld : HudState.ChatSystem;
             _hud.Hear(channel, m.From == 0 ? "" : m.Name, m.Text);
+            if (bubble) MapView.SayFromServer(_view, _players, App != null && App.Character != null ? App.Character.name : null, m);
         }
 
         /// <summary>Khu đang đứng và số khu từ gói Zone; số người từng khu từ gói Zones gần nhất.</summary>

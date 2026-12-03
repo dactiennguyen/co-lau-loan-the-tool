@@ -53,14 +53,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thì gửi ZoneSwitch, khu đổi khi server trả Zone. **Còn:** vẽ đồ trên đất và nhặt (`RemotePlayers.Ground`, `PickUp` đã
   có; chờ REA hình đồ rơi của game gốc và trận bước 4 để có đồ rơi); đồ mặc, cánh, thú cưng của người khác (server chưa
   gửi); game gốc mở cửa sổ Khu vực trước hay chờ danh sách rồi mới mở: OPEN.
-  **Sẽ làm (người dùng dặn 02/12): bong bóng chat trên đầu.** Game gốc: người trong khu nói (`s2c/1174` id + chữ đã
-  che) thì hiện bong bóng trên đầu người đó 65 tick (2,6 s), hàng đợi 5 câu, ba kiểu mình / người khác / cùng sứ quân;
-  bóng của mình cũng vẽ từ chữ server gửi lại ([09-players-chat](../app/events/09-players-chat.md#c2s-1174),
-  `docs/app/map-players.md` › Bóng chat trên bản đồ ở nhánh integ-gameplay). Phần vẽ (`ChatBubble`, `ChatBubbleView`,
-  `MapView.Say`) chỉ có ở nhánh integ-gameplay, lấy tin từ `WorldHud.ChatSent` và người giả. Khi integ-gameplay vào
-  main: `WorldScreen.OnChat` kênh Map gọi `MapView.Say(id người nói, chữ)`, tin của mình thì `MapView.HeroSpeaker`;
-  Online bỏ bóng hiện ngay từ chữ đã gõ. OPEN: bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không (đo 01/11 thấy không
-  vào bảng Tin nhắn).
+  **Xong (03/12): bong bóng chat trên đầu ở chế độ Online.** Chỉ tin kênh Map (Lân cận) ra bóng; Thế giới, tin riêng, tin
+  hệ thống không (người dùng chốt 03/12; REA kênh Thế giới chưa xong). `WorldScreen.OnChat` → `MapView.SayFromServer`:
+  mã người gửi có trong `RemotePlayers.Players` thì bóng trên đầu người đó, không có mà tên trùng tên mình thì
+  `MapView.HeroSpeaker` (server gửi lại cho cả người gửi, gói Players không có chính mình, tên không trùng). Online không
+  còn bóng hiện ngay từ chữ đã gõ (`WorldHud.ChatSent` chỉ bắn ở Offline Lân cận) và không còn người giả nói (`PollChat`
+  tắt khi có `RemotePlayers`). Không đổi giao thức. Chi tiết, địa chỉ REA:
+  [map-players](../app/map-players.md#bóng-chat-trên-bản-đồ). Còn: remake chưa có danh sách chặn chat (game gốc
+  người bị chặn không có dòng chat lẫn bóng); bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không: `sqa.d(int,String)`
+  0x24e00d4 dựng dòng `sqh` kênh 1 trước khi vẽ bóng, remake đã đưa vào tab Lân cận.
 
 - **Bước 6, mã quà tặng xong 02/12** (test với server thật: mã không có bị từ chối): `RemoteWelfare` gửi GiftCode 123,
   nhận GiftCodeResult 123; tab Giftcode theo `com.g.g.sqn` của game gốc (REA 02/12,

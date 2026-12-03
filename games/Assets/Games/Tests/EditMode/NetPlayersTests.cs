@@ -102,6 +102,12 @@ namespace Games.Tests
                 NetKit.Until(netA, () => { netB.Pump(); return heardA.Count > 0 && heardB.Count > 0; }, "chat tới cả hai");
                 Assert.AreEqual((ChatMessage.Map, a.name, "chào bạn"), (heardB[0].Channel, heardB[0].Name, heardB[0].Text));
                 Assert.AreEqual("chào bạn", heardA[0].Text);
+                // Bóng chat (docs/app/map-players.md#bóng-chat-trên-bản-đồ): B thấy bóng trên đầu A, A thấy bóng của chính mình.
+                ulong idA = playersB.Players.Values.First(p => p.Name == a.name).Id;
+                Assert.AreEqual(idA, heardB[0].From);
+                Assert.AreEqual((int)idA, Games.UI.Screens.MapView.ChatSpeaker(heardB[0], playersB.Players, b.name));
+                Assert.AreEqual(Games.UI.Screens.MapView.HeroSpeaker, Games.UI.Screens.MapView.ChatSpeaker(heardA[0], playersA.Players, a.name));
+                Assert.AreEqual(1, heardA.Count(m => m.Channel == ChatMessage.Map), "người gửi nhận lại đúng một lần");
 
                 // Danh sách khu rồi đổi khu: B thấy A rời đi.
                 IReadOnlyList<ZoneRow> zones = null;

@@ -117,9 +117,32 @@ thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy)
 
 Unity (bước 4, 01/12): `Core/World/ChatBubble.cs` (hàng đợi, 65 tick, `Wrap`, `Frame`, `Tail`, `TextBox`, `Variant`), hằng
 `Core/Specs/ChatBubbleSpec.cs`; `Runtime/UI/Screens/World/ChatBubbleView.cs` (khung NinePatch 2 điểm ảnh tệp = 1 đơn vị, đuôi, mỗi dòng
-một `Text` căn giữa); `MapView.Say(người, chữ)` (−1 = mình), tick theo bản đồ. Gửi chat trên bản đồ (`WorldHud.ChatSent`) hiện bóng của
-mình; bản offline cho người chơi giả nói qua `IMapEventSource.Chat`. Kịch bản mock: `fix07:chat:M1+x=400+y=600+players=3+tag=0`
+một `Text` căn giữa); `MapView.Say(người, chữ)` (−1 = mình), tick theo bản đồ. Offline: gửi ở kênh Lân cận (`WorldHud.ChatSent`)
+hiện bóng của mình, người chơi giả nói qua `IMapEventSource.Chat`. Kịch bản mock: `fix07:chat:M1+x=400+y=600+players=3+tag=0`
 (`+clan=1` cho người nói cùng sứ quân).
+
+<a id="bóng-chat-online"></a>**Online** (03/12). Đường của game gốc 1.1.2, đọc bằng giả lập (`scratchpad/bubble-rea/` b113, c143, d52,
+run3, sqir_a; bộ chia gói `captures/evidence-ping-0212/sqpv_dispatch_emu.py 1174 1205`):
+
+| Bước | Code | Địa chỉ |
+|---|---|---|
+| Đọc gói | `s2c/1174` → `sqpv.c` đọc `i32 id` + chuỗi → `com.f.sqa.b(int,String)` dựng `com.f.sqaf(sqa, id, chữ)` chạy trên luồng game | 0x1804f88, 0x2527e74 |
+| Chặn | `sqaf.run`: id ≠ mình (`sqin.f.e`) thì hỏi `com.mh.d.sqb.b(id)`; bị chặn thì dừng: không dòng chat, không bóng | 0x24a2d1c |
+| Dòng chat | `sqa.c` → `sqa.d(int,String)` dựng `sqh(1, id, tên, chữ, của mình, "")`, kênh 1 (Lân cận) | 0x25383e8, 0x24e00d4 |
+| Chỉ ở bản đồ | lấy màn hiện tại `sqa.e(sqa).f_()`, chỉ đi tiếp khi `sqlf.a == 1`; rồi `sqa.f(sqa)` → `sqlf.m.p` (là `sqir`) | `sqlf.f_` 0x783440, 0x253892c, 0x2538bf8 |
+| Bóng | `sqir.a(int,String)`: id == `sqin.f.e` thì `sqir.e` (nhân vật mình), không thì `sqjl.b(id)` (người khác), rồi `sqlp.a(String)` → hàng đợi bóng ở trên | 0xf9d0c0 |
+
+Chỉ kênh Lân cận ra bóng: người dùng chốt 03/12 (REA kênh Thế giới chưa xong: `s2c/1205` đi `sqpv.ao` → `com.d.sqk.a(int,String,String,Z)`
+→ `com.d.sqaj.run`, giả lập dừng ở NPE; tin riêng `s2c/1199` và tin hệ thống chưa đọc).
+
+Unity: server gửi `Chat` (S2C 55, `u8 kênh, u64 mã người gửi, str tên, str chữ`) cho cả khu kể cả người gửi.
+`WorldScreen.OnChat` → `MapView.SayFromServer(view, RemotePlayers, tên mình, tin)` → `MapView.ChatSpeaker`: kênh khác `ChatMessage.Map` hay
+mã 0 → không bóng; mã có trong `RemotePlayers.Players` → bóng người đó (`(int)Id`, như `RemotePlayerFeed`); không có mà tên trùng tên
+mình → `HeroSpeaker` (client không biết mã của mình; gói Players không có chính mình, server chặn trùng tên). Tin tới lúc màn chưa ở bản
+đồ (`TakeBacklog`) chỉ vào HUD, không bóng (như `f_() == 1`). Online: bấm gửi không bật bóng (bóng của mình đúng một lần, lúc server
+gửi lại chữ đã làm sạch) và người giả không nói (`PollChat` tắt khi có `RemotePlayers`). Remake chưa có danh sách chặn chat (server
+[chat.md](../../game-server/docs/rules/chat.md) ghi "Còn"), nên chưa có luật bỏ bóng của người bị chặn; khi thêm thì bỏ cả dòng chat lẫn
+bóng như `sqaf.run`. Test: `ChatBubbleOnlineTests`, ca live trong `NetPlayersTests.Two_players_see_each_other_chat_and_switch_zone`.
 
 <a id="đuôi-bóng-chat"></a>**Đuôi** (sửa vòng 4, 02/12): `sqkn.a_` 0x1087390 tới 0x1089768 làm `sub w8, w28, 1` (y − 1), ghi x (`w21`), neo 0
 (`str wzr`) và y − 1 làm đối số của `sql.a(Texture, III)`. Chạy lại chuỗi thật (`captures/evidence-fix789-r5/bubble/chain.py`, `chain.out`): neo
