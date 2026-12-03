@@ -11,6 +11,7 @@ mod gift;
 mod history;
 mod mail;
 mod market;
+mod metrics;
 mod ranking;
 mod welfare;
 

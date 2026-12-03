@@ -16,6 +16,7 @@ mod gift_stats;
 mod history;
 pub mod jwt;
 mod map_bosses;
+mod metrics;
 mod server_events;
 mod shops;
 mod social;
@@ -298,6 +299,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(actions::kick))
         .routes(routes!(actions::lock))
         .routes(routes!(actions::unlock))
+        .routes(routes!(actions::reset_password))
+        .routes(routes!(metrics::metrics))
         .routes(routes!(view::stuck))
         .routes(routes!(view::logs))
         .routes(routes!(view::items))

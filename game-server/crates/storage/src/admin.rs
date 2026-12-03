@@ -182,6 +182,14 @@ pub trait AdminStore: Send + Sync {
         reason: &'a str,
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
     fn unlock<'a>(&'a self, username: &'a str) -> BoxFuture<'a, Result<bool, StoreError>>;
+    /// Đặt mật khẩu mới (muối, băm, số vòng PBKDF2 đã tính). `false` khi không có tài khoản.
+    fn set_password<'a>(
+        &'a self,
+        username: &'a str,
+        salt: [u8; 16],
+        hash: [u8; 32],
+        iterations: u32,
+    ) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Nhiều người trước.
     fn quest_steps(&self) -> BoxFuture<'_, Result<Vec<QuestStep>, StoreError>>;
     /// Tin đang bán (cả tin đã hết hạn mà chưa trả về) theo `filter`; bỏ `offset`, tối đa `limit` (≤ `LIST_MAX`).

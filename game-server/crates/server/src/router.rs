@@ -155,6 +155,7 @@ where
             continue;
         }
         conn.op = frame.opcode;
+        crate::tasks::metrics::still_active(shared, conn);
         match frame.opcode {
             c2s::HELLO
             | c2s::REGISTER

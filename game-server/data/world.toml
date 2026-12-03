@@ -11179,6 +11179,7 @@ rows = [
   { slot = 306, item = 39, price = 5 },
   { slot = 307, item = 432, price = 10 },
   { slot = 403, item = 433, price = 10 },
+  { slot = 567, item = 619, price = 10 },
   { slot = 569, item = 620, price = 10 },
   { slot = 570, item = 621, price = 20 },
   { slot = 480, item = 616, price = 30 },

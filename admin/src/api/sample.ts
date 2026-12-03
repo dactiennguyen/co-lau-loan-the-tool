@@ -44,6 +44,7 @@ import type {
   Listing,
   MapRow,
   MobDef,
+  OpsMetrics,
   Page,
   PlayerDetail,
   PlayerRow,
@@ -960,6 +961,42 @@ const adminAccounts: AdminAccountRow[] = [
   { id: 3, username: "vanhanh-cu", locked: true, createdAt: now - 60 * 24 * H, lastLoginAt: now - 20 * 24 * H, passwordChangedAt: now - 60 * 24 * H, sessions: 0, me: false },
 ];
 
+/** Ngày `yyyy-MM-dd` giờ Việt Nam (UTC+7, không đổi giờ). */
+const vnDay = (t: number) => new Date(t + 7 * H).toISOString().slice(0, 10);
+
+/** Số liệu vận hành mẫu: online cao nhất khoảng 21 giờ, cuối tuần đông hơn, vài giờ không có mẫu. */
+function opsMetrics(days: number): OpsMetrics {
+  const t = Date.now();
+  const noise = (i: number) => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
+  const lastHour = Math.floor(t / H) * H;
+  const hourly: OpsMetrics["hourly"] = [];
+  for (let i = 47; i >= 0; i--) {
+    const at = lastHour - i * H;
+    if (i === 30 || i === 31) continue; // server khởi động lại: không có mẫu
+    const hourVn = new Date(at + 7 * H).getUTCHours();
+    const wave = 0.5 + 0.5 * Math.cos(((hourVn - 21) / 24) * 2 * Math.PI);
+    const max = Math.round(8 + 52 * wave + 8 * noise(at / H));
+    hourly.push({ at, max, avg: Math.round(max * (0.7 + 0.15 * noise(at / H + 7)) * 10) / 10 });
+  }
+  const daily: OpsMetrics["daily"] = [];
+  const retention: OpsMetrics["retention"] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const at = t - i * 24 * H;
+    const day = vnDay(at);
+    const weekday = new Date(at + 7 * H).getUTCDay();
+    const weekend = weekday === 0 || weekday === 6 ? 1.25 : 1;
+    const n = noise(i + 3);
+    const signups = i === 12 ? 0 : Math.round((14 + 18 * n) * weekend);
+    const active = Math.round((150 + 40 * Math.sin(i / 6) + 30 * n) * weekend * (i === 0 ? 0.7 : 1));
+    daily.push({ day, active, signups, peakOnline: i > 40 ? null : Math.round(active * (0.32 + 0.06 * noise(i + 11))) });
+    const keep = (k: number, rate: number) => (i <= k ? null : Math.round(signups * rate * (0.8 + 0.4 * noise(i * k))));
+    retention.push({ day, size: signups, d1: keep(1, 0.45), d7: keep(7, 0.22), d30: keep(30, 0.1) });
+  }
+  const today = daily[daily.length - 1];
+  if (today) today.peakOnline = Math.max(today.peakOnline ?? 0, status.online);
+  return { now: t, online: status.online, hourly, daily, retention };
+}
+
 export async function sampleFetch(method: string, path: string, body?: unknown): Promise<unknown> {
   await wait(120);
   const url = new URL(path, "http://x");
@@ -1065,6 +1102,17 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (m) return { kicked: true };
   if (/^\/accounts\/[^/]+\/lock$/.test(p)) return { account: detail(103).account, kicked: true };
   if (/^\/accounts\/[^/]+\/unlock$/.test(p)) return { unlocked: true };
+  m = p.match(/^\/accounts\/([^/]+)\/password$/);
+  if (m && method === "POST") {
+    const username = decodeURIComponent(m[1]);
+    if (!rows.some((r) => r.username === username)) throw new Error(`Không có tài khoản ${username}`);
+    const pw = (body as { password?: string | null } | undefined)?.password || null;
+    if (pw !== null && (pw.length < 6 || pw.length > 50)) throw new Error("Mật khẩu từ 6 đến 50 ký tự");
+    const abc = "abcdefghjkmnpqrstuvwxyz23456789"; // như server (actions.rs GENERATED_CHARS)
+    const gen = pw === null ? Array.from({ length: 10 }, () => abc[Math.floor(Math.random() * abc.length)]).join("") : null;
+    return { username, password: gen, kicked: rows.find((r) => r.username === username)?.online ?? false };
+  }
+  if (p === "/metrics") return opsMetrics(Math.min(90, Math.max(1, Number(q.get("days") ?? 30) || 30)));
   if (p === "/quests/stuck") return stuck;
   if (p === "/logs") {
     const okq = q.get("ok");

@@ -1204,3 +1204,23 @@ export interface GiftStats {
     given: GiftMoney
   }[]
 }
+
+/** `POST /accounts/{username}/password`: `password` chỉ có khi server tự tạo (hiện một lần). */
+export interface ResetPasswordResult {
+  username: string
+  password: string | null
+  /** Người chơi đang online bị đẩy ra khỏi game. */
+  kicked: boolean
+}
+
+/** `GET /metrics?days=N`: số liệu vận hành. Giờ là ms Unix, `day` là `yyyy-MM-dd` giờ Việt Nam. */
+export interface OpsMetrics {
+  now: number
+  online: number
+  /** 48 giờ gần nhất, cũ trước; giờ không có mẫu thì không có dòng. */
+  hourly: { at: number; max: number; avg: number }[]
+  /** Đúng N ngày, kết thúc hôm nay, cũ trước. */
+  daily: { day: string; active: number; signups: number; peakOnline: number | null }[]
+  /** Cùng N ngày; `dK` = số người đăng ký ngày đó còn chơi sau K ngày, `null` khi chưa tới ngày đó. */
+  retention: { day: string; size: number; d1: number | null; d7: number | null; d30: number | null }[]
+}

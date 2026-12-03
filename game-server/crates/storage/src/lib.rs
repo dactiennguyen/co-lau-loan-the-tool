@@ -9,6 +9,7 @@ mod history;
 mod mail;
 mod market;
 pub mod memory;
+mod metrics;
 pub mod postgres;
 mod ranking;
 mod store;
@@ -33,6 +34,7 @@ pub use history::{
 pub use mail::MailStore;
 pub use market::MarketStore;
 pub use memory::MemoryStore;
+pub use metrics::{Cohort, DayCount, MetricsStore, ONLINE_KEEP_MS};
 pub use postgres::PgStore;
 pub use ranking::RankingStore;
 pub use store::{BoxFuture, Store, StoreError, Update};

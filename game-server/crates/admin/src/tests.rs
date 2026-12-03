@@ -1502,7 +1502,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 68, "{ops:#?}");
+    assert_eq!(ops.len(), 70, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -3254,5 +3254,196 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
             lo["unclaimed"].clone()
         ),
         (json!(bid), json!(1), json!(2), json!(1))
+    );
+}
+
+#[tokio::test]
+async fn player_password_is_reset_generated_or_typed_and_never_logged() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    new_player(store.as_ref(), &cat, "quenmk01", "Quên Mật Khẩu").await;
+    let app = app_with(shared_with(store.clone()), None);
+    let acc = || async { store.find_account("quenmk01").await.unwrap().unwrap() };
+
+    // Không gửi mật khẩu: server tạo 10 ký tự, mật khẩu cũ hết dùng.
+    let r = post(&app, "/api/v1/admin/accounts/QuenMK01/password", json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let generated = r.json()["password"].as_str().unwrap().to_string();
+    assert_eq!(generated.len(), actions::GENERATED_LEN);
+    assert!(
+        generated
+            .chars()
+            .all(|c| "abcdefghjkmnpqrstuvwxyz23456789".contains(c)),
+        "{generated}"
+    );
+    assert_eq!(
+        (r.json()["username"].clone(), r.json()["kicked"].clone()),
+        (json!("quenmk01"), json!(false))
+    );
+    let a = acc().await;
+    assert!(game_server::accounts::verify(&a, &generated));
+    assert!(!game_server::accounts::verify(&a, "secret1"));
+    let again = post(
+        &app,
+        "/api/v1/admin/accounts/quenmk01/password",
+        json!({ "password": null }),
+    )
+    .await;
+    assert_ne!(
+        again.json()["password"].as_str().unwrap(),
+        generated,
+        "mỗi lần một mật khẩu"
+    );
+
+    // Tự nhập: không trả lại mật khẩu.
+    let r = post(
+        &app,
+        "/api/v1/admin/accounts/quenmk01/password",
+        json!({ "password": "matkhau9" }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["password"], Value::Null);
+    assert!(game_server::accounts::verify(&acc().await, "matkhau9"));
+
+    let r = post(
+        &app,
+        "/api/v1/admin/accounts/quenmk01/password",
+        json!({ "password": "abc" }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(r.error(), "Mật khẩu từ 6 đến 50 ký tự!");
+    let r = post(
+        &app,
+        "/api/v1/admin/accounts/quenmk01/password",
+        json!({ "password": "matkhau10 " }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        r.error(),
+        "Mật khẩu không được có khoảng trắng ở đầu hay cuối"
+    );
+    assert!(
+        game_server::accounts::verify(&acc().await, "matkhau9"),
+        "lỗi thì không đổi"
+    );
+    let r = post(&app, "/api/v1/admin/accounts/khongco99/password", json!({})).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+
+    // Lịch sử thao tác có đủ lần, không có mật khẩu.
+    let logs = get(&app, "/api/v1/admin/logs?action=account.password&limit=50").await;
+    assert_eq!(logs.json()["total"], 6, "{}", logs.text);
+    assert!(
+        !logs.text.contains(&generated) && !logs.text.contains("matkhau9"),
+        "{}",
+        logs.text
+    );
+    assert_eq!(logs.json()["items"][0]["target"], "account:khongco99");
+}
+
+/// 10:30 giờ Việt Nam của `day()` (30/11/2026).
+fn metrics_clock() -> u64 {
+    (day().days() * 86_400_000 + 3 * 3_600_000 + 30 * 60_000) as u64
+}
+
+#[tokio::test]
+async fn metrics_count_active_signups_peak_online_and_retention() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone()).with_clock(metrics_clock);
+    let app = app_with(shared, None);
+    let today = day().days();
+    // a, b đăng ký 8 ngày trước; a vào lại sau 1 và 7 ngày (hôm qua), b chỉ sau 1 ngày. c đăng ký hôm qua: D1 của c là
+    // hôm nay, chưa hết ngày nên chưa tính.
+    for (user, signup) in [("a", today - 8), ("b", today - 8), ("c", today - 1)] {
+        store.mark_signup(user, signup).await.unwrap();
+        store.mark_active(user, signup).await.unwrap();
+    }
+    for (user, d) in [
+        ("a", today - 7),
+        ("b", today - 7),
+        ("a", today - 1),
+        ("c", today),
+        ("a", today),
+    ] {
+        store.mark_active(user, d).await.unwrap();
+    }
+    let now = metrics_clock();
+    let hour = 3_600_000;
+    // Hôm nay 2 mẫu trong giờ này, 1 mẫu giờ trước; mẫu 3 ngày trước (ngoài 48 giờ) vẫn tính đỉnh của ngày đó.
+    for (at, n) in [
+        (now - 20 * 60_000, 4),
+        (now - 5 * 60_000, 6),
+        (now - hour, 9),
+        (now - 72 * hour, 12),
+    ] {
+        store.sample_online(at, n).await.unwrap();
+    }
+
+    let r = get(&app, "/api/v1/admin/metrics?days=10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let m = r.json();
+    assert_eq!(m["now"], now);
+    assert_eq!(m["online"], 0);
+    let daily = m["daily"].as_array().unwrap();
+    assert_eq!(daily.len(), 10);
+    assert_eq!(
+        daily[9],
+        json!({"day": "2026-11-30", "active": 2, "signups": 0, "peakOnline": 9})
+    );
+    assert_eq!(
+        daily[8],
+        json!({"day": "2026-11-29", "active": 2, "signups": 1, "peakOnline": null})
+    );
+    assert_eq!(
+        daily[1],
+        json!({"day": "2026-11-22", "active": 2, "signups": 2, "peakOnline": null})
+    );
+    assert_eq!(daily[2]["active"], 2);
+    assert_eq!(daily[6]["peakOnline"], 12, "{daily:?}");
+    let ret = m["retention"].as_array().unwrap();
+    assert_eq!(
+        ret[1],
+        json!({"day": "2026-11-22", "size": 2, "d1": 2, "d7": 1, "d30": null})
+    );
+    assert_eq!(
+        ret[8],
+        json!({"day": "2026-11-29", "size": 1, "d1": null, "d7": null, "d30": null})
+    );
+    assert_eq!(
+        ret[9],
+        json!({"day": "2026-11-30", "size": 0, "d1": null, "d7": null, "d30": null})
+    );
+    let hourly = m["hourly"].as_array().unwrap();
+    assert_eq!(hourly.len(), 2, "{hourly:?}");
+    let this_hour = now - now % hour;
+    assert_eq!(hourly[1], json!({"at": this_hour, "max": 6, "avg": 5.0}));
+    assert_eq!(
+        hourly[0],
+        json!({"at": this_hour - hour, "max": 9, "avg": 9.0})
+    );
+
+    // Số ngày ngoài 1–90 bị kẹp lại.
+    assert_eq!(
+        get(&app, "/api/v1/admin/metrics?days=500").await.json()["daily"]
+            .as_array()
+            .unwrap()
+            .len(),
+        90
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/metrics?days=0").await.json()["daily"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/metrics").await.json()["daily"]
+            .as_array()
+            .unwrap()
+            .len(),
+        30
     );
 }

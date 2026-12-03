@@ -88,19 +88,25 @@ Workflow `.github/workflows/game-server.yml` ("Game Server" trong tab Actions) c
 request có đổi `game-server/`, `admin/`, `web/`, `deploy/`, `Dockerfile`, `.dockerignore`, `docker-compose*.yml`; chạy
 tay được.
 
+**Push lên `main` chỉ lên môi trường development** (`dev.anhhungloanthe.com`, `admin-dev.`, cổng game 17777).
+**Production** (`anhhungloanthe.com`, `admin.`, cổng game 7777) chỉ lên khi chạy tay: Actions › Game Server › Run
+workflow, chọn nhánh `main`, `environment` = `production`. Thường làm: push, thử trên dev, rồi chạy production.
+
 | Job | Làm gì |
 |---|---|
 | Backend | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.90.0; test PostgreSQL chạy với một Postgres dịch vụ của job qua `TEST_DATABASE_URL`) |
 | Admin | `npm ci`, `npm run build` (tsc + vite) |
 | Web | `npm ci`, `npm run lint`, `npm run build` (trang giới thiệu, Next.js) |
-| Image | sau ba job trên, build `ahlt-server`, `ahlt-admin` (mỗi image hai target) và `ahlt-web` (target `production` cho cả hai môi trường, khác `NEXT_PUBLIC_SITE_URL`); trên `main` đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-*`: bản production tag `latest`, bản development tag `dev`, ghi đè bản trước (pull request, hay khi chưa có secret, chỉ build) |
+| Image | sau ba job trên, build `ahlt-server`, `ahlt-admin` (mỗi image hai target) và `ahlt-web` (target `production` cho cả hai môi trường, khác `NEXT_PUBLIC_SITE_URL`); trên `main` chỉ build bản của môi trường đang chạy và đẩy lên Docker Hub `<DOCKERHUB_USERNAME>/ahlt-*`: production tag `latest`, development tag `dev`, ghi đè bản trước (pull request build cả hai, không đẩy; chưa có secret thì chỉ build) |
 | Docker Hub | sau Image, chỉ trên `main`: xoá mọi tag khác `latest`, `dev` của ba image (token cần quyền Delete; thiếu thì chỉ cảnh báo) |
-| Deploy | sau Image, chỉ trên `main`: một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml`, `deploy/Caddyfile` và `.github/scripts/deploy-vps.sh` rồi chạy; script chép compose vào `/opt/ahlt/production` và `/opt/ahlt/development`, `pull` rồi `up -d --wait` (dev thêm `--no-build`), xoá mọi image không container nào dùng (`docker image prune -af`, không đụng volume), rồi cập nhật Caddy ở `/opt/ahlt/proxy` (`caddy validate`, ghi đè, `caddy reload`; lỗi thì trả bản cũ). Thư mục chưa có `.env` thì bỏ qua |
+| Deploy | sau Image, chỉ trên `main`, một môi trường (GitHub Environment `development` hay `production`, xem ở Code › Deployments): một kết nối SSH (mật khẩu) vào máy chủ, gửi `docker-compose*.yml`, `deploy/Caddyfile` và `.github/scripts/deploy-vps.sh` rồi chạy `deploy-vps.sh <môi trường>`; script chép compose vào `/opt/ahlt/<môi trường>`, `pull` rồi `up -d --wait` (dev thêm `--no-build`), xoá mọi image không container nào dùng (`docker image prune -af`, không đụng volume). Chỉ lần production mới cập nhật Caddy ở `/opt/ahlt/proxy` (`caddy validate`, ghi đè, `caddy reload`; lỗi thì trả bản cũ): Caddyfile chung cho mọi tên miền, kể cả tên miền dev. Thư mục chưa có `.env` thì bỏ qua |
 
 Cần trong Settings › Secrets and variables › Actions của repo GitHub: secret `DOCKERHUB_TOKEN` (Docker Hub › Account
 settings › Personal access tokens, quyền Read & Write) và biến `DOCKERHUB_USERNAME`. Link trong trang giới thiệu: biến
 (Variables) cùng tên `NEXT_PUBLIC_*` như trong [web/README.md](../web/README.md), nhúng lúc build; đổi biến thì chạy lại
 workflow.
+
+Muốn bấm duyệt trước mỗi lần lên production: Settings › Environments › `production` › Required reviewers.
 
 Deploy cần thêm secret `VPS_HOST`, `VPS_USER`, `VPS_PASSWORD` và nên có `VPS_KNOWN_HOSTS` (dòng
 `ssh-keyscan -t ed25519 <máy chủ>`; thiếu thì job tin khoá lấy lúc chạy). Thiếu ba secret đầu thì job bỏ qua, không lỗi.
@@ -241,7 +247,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 | Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `activity_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `activity_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`, `metrics_tcp.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 

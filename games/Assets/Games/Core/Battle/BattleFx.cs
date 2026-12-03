@@ -115,6 +115,52 @@ namespace Games.Core.Battle
         };
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+        public const int CountCon = -1, CountLuot = -2;
+
+        public struct CountPart
+        {
+            public int Glyph;
+            public float X, Top, W, H, SrcX, SrcW;
+        }
+
+        // docs/app/battle-screen.md#còn-n-lượt
+        public static List<CountPart> CountParts(string digits, out float height)
+        {
+            var parts = new List<CountPart> { new CountPart { Glyph = CountCon, W = BattleCountSpec.ConW, H = BattleCountSpec.ConH } };
+            float x = BattleCountSpec.ConW + BattleCountSpec.Gap;
+            float digitTop = BattleCountSpec.Baseline - BattleCountSpec.DigitAscent * BattleCountSpec.DigitScale;
+            foreach (char c in digits)
+            {
+                int g = BattleNumbers.Glyph(c);
+                if (g < 0) continue;
+                float adv = BattleNumberSpec.Advance[g];
+                parts.Add(new CountPart
+                {
+                    Glyph = g, X = x, Top = digitTop, W = adv * BattleCountSpec.DigitScale, H = BattleNumberSpec.GlyphH * BattleCountSpec.DigitScale,
+                    SrcX = g * BattleNumberSpec.GlyphW + (BattleNumberSpec.GlyphW - adv) / 2, SrcW = adv,
+                });
+                x += (adv - BattleCountSpec.DigitOverlap) * BattleCountSpec.DigitScale;
+            }
+            if (parts.Count > 1) x += BattleCountSpec.DigitOverlap * BattleCountSpec.DigitScale;
+            x += BattleCountSpec.Gap;
+            parts.Add(new CountPart { Glyph = CountLuot, X = x, Top = BattleCountSpec.Baseline - BattleCountSpec.LuotAscent, W = BattleCountSpec.LuotW, H = BattleCountSpec.LuotH });
+            float width = x + BattleCountSpec.LuotW, top = float.MaxValue, bottom = float.MinValue;
+            foreach (CountPart p in parts)
+            {
+                top = Math.Min(top, p.Top);
+                bottom = Math.Max(bottom, p.Top + p.H);
+            }
+            height = bottom - top;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                CountPart p = parts[i];
+                p.X -= width / 2;
+                p.Top -= top + height / 2;
+                parts[i] = p;
+            }
+            return parts;
+        }
     }
 
     public static class BattleClock
