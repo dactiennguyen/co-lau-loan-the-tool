@@ -737,7 +737,7 @@ là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 
 - **Trạng thái chưa có trên máy:** chưa vào sứ quân, nút của Chủ soái, Đeo / Tháo khi đã có danh hiệu (chỗ nút lấy từ Java), bạn
   offline, thẻ HOT / đã mua / tặng thêm.
 - **Bản đồ thế giới 1.1.2:** đã dump (mục [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011)); remake dựng lại ở daf54fa9 (`WorldMapWindow`, rà 03/12).
-- **Bản thân:** đã dump (`t-self*.log`, thu 0,9898). Khung khớp số cũ, nhưng chưa đổi từng phần tử bên trong theo dump.
+- ~~**Bản thân:** đã dump (`t-self*.log`, thu 0,9898). Khung khớp số cũ, nhưng chưa đổi từng phần tử bên trong theo dump.~~ Đã đổi 03/12: mục [Bản thân: bố cục theo dump và giả lập](#bản-thân-bố-cục-theo-dump-và-giả-lập).
 - **Chuyển sang Còn mở (rà soát 30/11, chưa đọc được từ code hay Frida).** Mã giữ giá trị hiện có, có chú thích
   "CÒN MỞ" ở từng chỗ:
   - **Joystick:** núm đi tối đa 40 (cần hằng của `com.g.t.sqct`). Vùng chạm đã sửa theo Frida thành actor `sqct` 449 × 250 ở góc
@@ -860,6 +860,37 @@ Thứ tự đúng là: trái Nón, Áo, Giày, Tóc, Huy hiệu; phải Vũ khí
 huy hiệu, cánh, thú) khớp ảnh chờ. Mã trong `Hud/Windows/SelfWindow.cs` (`HudSelfSpec.Equip.Left = {0, 1, 8, 2, 3}`, `Right = {4, 5, 9, 6, 7}`,
 chỉ số ô của `equip_slot_placeholders`) đã đúng thứ tự này, nên không đổi mã. [Đo-ảnh + bảng vật phẩm] Chỉ còn ảnh chờ của các ô
 đang có đồ là chưa thấy trên máy.
+
+## Bản thân: bố cục theo dump và giả lập
+
+Đọc 03/12 (nhóm ui-b), không dùng máy. Ba nguồn: dump treewalk 30/11 (`captures/ui2-2026-11-30/tree/t-self*.log`, hộp actor), lệnh vẽ
+chữ Frida 30/11 (`captures/ui2-2026-11-30/frida/c8-self-n.log`, `com.a.sqd` a12/a14), và giả lập các hàm vẽ tay bằng `scripts/jni/emu`
+(kịch bản `scratchpad/emu/mk_sqp.py`, `mk_sqdn.py`, `mk_plus.py`). Giả lập `sqp.draw` với phông thật (`sqd.b()`: regular16 20, chelthm14 /
+chelthmbd14 17) cho lại đúng từng số Frida: tên (207, 155, 446), chữ ba thanh (259, 173 / 149 / 125), ô trang bị (132, 379). [Đo code + Frida]
+
+Gốc Dialog 1079 × 505,2 thu K = 1068/1079 = 0,9898 quanh gốc (0, 0) của stage, nên toạ độ Batch (y lên, trước khi thu) đổi sang remake:
+x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `HudSelfSpec.BoxX/BoxY`). Mọi số trong `Specs/HudSelfSpec.cs` theo bảng này.
+
+| Phần | Công thức (Batch, y lên) | Nguồn | Remake (nội dung, y xuống) |
+|---|---|---|---|
+| Khung trái `sqp` | NinePatch `panel_list` (`com.d.sqk.aB`, 14) ở hộp actor (122, 71) 250 × 385 | `sqp.draw` 0x30943d8 → `aB.draw` 0x3094df4; treewalk | `LeftPanel` (18,8; 41,6) 247,5 × 381,1 |
+| Biểu tượng hệ | `sqds.a(Batch, 132, đáy, hệ)`, cỡ `sqds.b()` = `sqds.c()` = 23 (ô của `elementsicon` 184 × 46, nửa cỡ); tâm dọc trùng tâm dòng tên: đáy 426 | 0x3095bfc; giả lập (đổi b/c thì tên dời theo) | `ElementRect` (28,7; 48,6) 22,8 |
+| Tên | `sqey.q` (chelthm14) màu `sqb.p`, `a(Batch, tên, 207, 155, 446, 8, "...")`: rộng 207, x = 132 + 23, đỉnh 446, căn trái, cắt "..." | 0x3097354; Frida a14 (207, 155, 446) | `Name` (51,4; 51,6) 204,9 × 16,8, cỡ 14·K, `Ellipsize` |
+| "ID: …" + nút chép | Label chelthm14 0b1b59 (184,1; 80,4 stage) 95 × 16; Image `ic_copy` 20 × 20 (282,1; 78,4) | treewalk `sqav` | `Id`, `CopyRect` |
+| Ẩn Nón | CheckBox: Image 26 × 26, Label chelthm14 0b1b59 47 × 16 | treewalk | `HideHat.Box` (26,7; 391,1), `Label` (56,4; 396) |
+| Thanh HP / EXP / thể lực | rãnh `hud_bar_trough` (`sqk.M`) 202 × 22 ở (158, 152 − 24n); thanh `sqk.N/O/P` cao 20 ở (158, 153 − 24n), rộng = phần đầy; icon `sqh.x/y/w` ở (132, 152 − 24n) đáy trùng đáy rãnh, cỡ nửa ảnh CDN (24 × 22, 23 × 22, 23 × 22); chữ chelthmbd14 trắng căn giữa x 259, đỉnh = đỉnh thanh | `sqp.draw` 0x309a8b0…0x309f2f8; giả lập; Frida (259, 173/149/125) | `Bar.*`, `StatBar(row)` |
+| Ô trang bị | `slot_empty` + `sqf.a` ở (132 / 314, 379 − 50n) | 0x3098670; Frida | `Equip.*` (không đổi) |
+| Dấu chọn ô trang bị | `sqbv.a(Batch, x, y, 48, 48, parentAlpha)` trên ô `sqp.c` | 0x3099644; giả lập (c = 3 → (132, 229)) | `_equipFocus` |
+| Ô tiền | `com.g.t.sqdn.a(Batch, x, y, w, Z)` 0x381c0c4 từ `sqca.draw`: ba ô `box_money` (`sqk.aV`, 12) rộng (w − 20) / 3, cao 32, cách 10; trên máy ô đầu (122, 30), rộng 160, bước 170 | giả lập `sqdn.a4/a12/a9`; khớp ba chữ Frida | `Money.X/Y/W/H/Step` |
+| Icon tiền | `sqj.b(Batch, sqh.E/F/D, x + 6, y + (32 − h) / 2)`; cỡ `sqj.c/d` = nửa ảnh CDN, cắt số: Xu 24 × 23, Xu khóa 26 × 25, Lượng 33 × 19 (ba chữ Frida 155 / 327 / 504 chỉ khớp với 24, 26, 33) | giả lập + Frida | `Money.XuIcon…` |
+| Số tiền | regular16 màu `sqdn.i` (Frida 000000), x = ô + 6 + rộng icon + 3, đỉnh = ô + 6 (giữa ô 32) | giả lập; Frida (155, 56) / (327, 56) / (504, 56) | `Money.ValueDx/Dy` |
+| Nút + | actor `com.g.f.sqa` 40 × 40 ở (phải ô − 26, …) (`a(F,F,F)` 0x2e80f2c: x = round(a0 − 26), y = round(a1 + a2/2 − 20)); ảnh `btn_coin_plus` 24 × 24 ở actor + 8 (`a(Batch)` 0x2e8169c) | giả lập; treewalk (253,4 / 421,6; 428,3) | ảnh (phải ô − 18, đỉnh ô − 2), vùng chạm 40 |
+| Tab | TextButton 116 × 32 ở x 487 + 116,8n (stage), y 48,6; chữ chelthmbd16 | treewalk | `TabX` 385, `TabStep` 116,8, `TabY` 41,6 |
+| Khung lưới / trang | ScrollPane (378,1; 80,3 stage) 575 × 353 | treewalk | `PagePanel` (276,1; 73,3) 569,1 × 349,4 |
+| Nút Sắp xếp | `sqff` 140 × 42 (808,6; 433,7); chữ chelthmbd16 tâm 887 | treewalk + Frida | đã khớp (`Bag.SortButton`) |
+
+Còn theo số cũ: chỗ nhân vật đứng (`CharacterFoot`, đo ảnh; nhân vật do `sqca.draw` vẽ qua `sqci`/`sqg`, chưa giả lập), tab Chỉ số và Kỹ năng
+(đã có mục riêng).
 
 <!-- Nhóm B thêm các mục của mình (Thế Giới, Cộng đồng, Bảo Các, BXH, Cẩm nang, Phúc lợi) bên dưới. -->
 
@@ -1279,6 +1310,32 @@ Game đang ở Làng Thanh Khê. Một phiên Frida không hook (`scratchpad/hud
 | Tab Đang bán | ScrollPane (107, 99) 854 × 268, sqar (121, 113); "Bạn chưa ký gửi vật phẩm nào." regular16 đen; hàng dưới như Mua |
 | Tên món | regular16 0b1b59 cho mọi món, cả đồ có phẩm chất; thêm " +N" khi cường hoá ≥ 1 (`com.g.a.sqi.a3`, xem [Phẩm chất của món](#phẩm-chất-của-món)). Remake bỏ màu theo phẩm chất |
 
+#### Bảng chi tiết món Chợ trời (`com.g.a.sqb`)
+
+Chạm một món ở tab Mua hay Đang bán mở bảng `com.g.e.sqcl` với nội dung `com.g.a.sqb` (lớp 917, `implements com.g.t.sqcm`, như `sqe` của túi).
+Đọc 03/12 bằng JNI trace từng hàm và giả lập (`scratchpad/emu/mk_a1.py`, `mk_b7.py`, `mk_a6.py`, `mk_ccy.py`, `mk_vsqb.py`). Toạ độ tính từ góc
+trên-trái vùng nội dung (x, đỉnh) của bảng, y xuống, rộng w. [Đo code]
+
+| Phần | Công thức | Địa chỉ | Remake (`HudMarketSpec.Detail`) |
+|---|---|---|---|
+| Ô món | `slot_empty` (`sqk.aM`) 48 × 48 ở (0, 0), rồi `sqq.a(Batch, x, y)` (icon, viền động, "+N") | `a1` 0x26b3b10, 0x26b3c48 | `EmptySlot` + `ItemSlot` |
+| Biểu tượng hệ | khi `sqq.a()` ≥ 1: `sqds.a(Batch, 58, (48 − c)/2, hệ)`, cỡ `sqds.b/c` (23, xem Bản thân) | `d(sqq)` 0x26b8008, `a1` 0x26b4970 | `ElementSize` |
+| Tên | regular18 (`sqey.J`), màu `sqm.b(sqr, sqq.y)` (phẩm chất), chữ `c(sqq)` = tên + " +" + x khi x ≥ 1; x = 58 (+ 23 khi có hệ), rộng w − x, xuống dòng, đỉnh = (48 − số dòng × 22)/2 | `a1` 0x26b5084, 0x26b53ec | `NameGap`, `NameLine` |
+| Vạch | `sqb.u` (b4cce0), (0, 52) w × 1 | 0x26b5d6c | `SepGap`, `SepH` |
+| Khung chợ | NinePatch `row_card` (`sqk.aW`, 14) ở (0, 57) w × (dòng × 22 + 10): 3 dòng có người bán, 2 dòng khi `sqq.u.trim()` rỗng (`sqb.a(sqq)` 0x26ca3a8) | `b7` 0x26c501c, `e9` | `BoxGap`, `BoxPad`, `BoxBottom` |
+| Nhãn | `h[]` = {"Giá bán", "Thời gian còn", "Người bán"} (clinit 0x26cff00/0x26cff68/0x26cffd0, bảng chuỗi chỉ số 33/34/35), regular16 màu `sqb.a` (666666), (6, 57 + 6 + 22n) | `b7` 0x26c5c18, 0x26c7778, 0x26c9150 | `Labels`, `LabelW` 120 |
+| Giá | `sqaa.a(sqq.d)` (dấu chấm) màu `RED`, x = 6 + 120; biểu tượng tiền `sqdn.b(Batch, sqq.c, x + rộng chữ + 4, đỉnh)`: icon theo loại tiền (0 Xu, 1 Xu khóa, 2 Lượng) đặt đáy (y lên) = đỉnh − (20 + cao)/2 | 0x26c665c, 0x26c6d30; `sqdn.b` 0x3822dc4 | `CoinGap`, `Coin` |
+| Thời gian còn | `com.mh.v.sqb.b(sqq.v, now)` ("…h:…m:…s", hết hạn "Hết hạn"), màu `RED` khi `v.sqb.a(v, now)` (hết hạn), không thì `sqb.s` (ff7f00) | 0x26c84e8, 0x26c7bcc | `Expired` |
+| Người bán | `sqq.u`, rộng w − 132, màu `sqb.t` (165526) khi `sqq.u.equals(sqin.f.b)` (của mình, `v.sqb.a(sqq, String)` 0x1f699b8), không thì `sqb.n` (416cae) | 0x26c9714, 0x26ca26c | `GroupInk` / `SqbTeal` |
+| Dòng món | bắt đầu ở 57 + khung + 6, bước 20 (regular16): phẩm chất (`sqe.a` dùng chung), "Yêu cầu cấp: " (RED khi cấp < yêu cầu), "Độ bền: w/l" khi l ≥ 1 (RED dưới 30 %), chỉ số `BLUE`, mô tả `BLACK` (xuống dòng), giới tính `RED`, "Cần m búa để sửa chữa" / "Không thể sửa chữa" `RED`. **Không có dòng bộ đồ** (khác `sqe`) | `a6` 0x26b9248 | `Line`, `LineSize` |
+
+Khác với bản trước của remake: bảng chi tiết Chợ trời dùng chung `ItemInfo` của túi (ô giữa, tên dưới ô, có dòng bộ đồ, không có giá, thời
+gian, người bán). Sửa 03/12: `HudWindows.MarketInfo` (`Hud/Windows/MarketWindow.cs`). Ảnh mock: `captures/evidence-static-rea/ui-b/crop-market-detail*.png`.
+Không có ảnh máy của bảng này.
+
+Còn mở: loại tiền `sqq.c` (remake chưa nhận, vẽ Xu); chuỗi thời gian còn của remake vẫn là `MailMarketText.TimeLeft` ("23 giờ 10 phút"), game
+dùng "…h:…m:…s" của `v.sqb.b` (chung với dòng danh sách, ngoài phạm vi lần này).
+
 #### Còn mở (nhóm B)
 
 - **Khung và cỡ của các cửa sổ**:
@@ -1454,7 +1511,7 @@ Hiển thị thêm của ô, tương tác, nút của bảng chi tiết theo lo�
 | Số ô khoá | luôn là phần còn lại của hàng cuối: n = 42 → 5 hàng, 8 ô khoá; n chia hết cho 10 → thêm cả một hàng khoá | suy từ công thức trên |
 | Chỗ lưới | ScrollPane (378,1; 76,7) 575 × 353, `sqck` (392; 90,9) 547 × 325 (treewalk `t-self.log`). Ô (0, 0) ở (315,1; 93,6) tính từ góc trên-trái khung (875 × 489 tại 101; 0,1): lưới 498 rộng nằm giữa `sqck` (lề 24), ô cách đỉnh hàng 2 | treewalk + Frida [Đo] |
 | Tỉ lệ thu | gốc Dialog Bản thân 1079 rộng, thu 1068/1079 = 0,9898 cho vừa stage; các số trên là số trước khi thu | treewalk (mục "Bố cục đọc lúc chạy") |
-| Dấu chọn | ô đang chọn (`sqck.j` ≥ 0): `sqck.a12` gọi `sqbv.draw(Batch, …, 48, …)` vẽ 4 góc `slot-focus`, nhảy ra 3 rồi về mỗi 5 tick (xem "Dấu chọn ô" dưới mục viền động) | trace `sqck.a12`, `sqbv.draw`, `sqbz.a` [Đo code; số nguồn ảnh Còn mở] |
+| Dấu chọn | ô đang chọn (`sqck.j` ≥ 0): `sqck.a12` gọi `sqbv.draw(Batch, …, 48, …)` vẽ 4 góc `slot-focus`, nhảy ra 3 rồi về mỗi 5 tick (xem "Dấu chọn ô" dưới mục viền động); remake `_bagFocus` | trace `sqck.a12`, `sqbv.draw`, `sqbz.a`; số nguồn ảnh giả lập `bv48.py` [Đo code] |
 
 ### Ô trang bị (`sqp`)
 
@@ -1557,7 +1614,8 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 **Nơi vẽ viền** (người gọi `sqd`) [Đo code, `strref.py`]:
 - `com.mh.s.sqf.a(Batch, x, y)`: túi (`sqck`), ô trang bị (`sqp`), bảng chi tiết, quà thư (thư đã nhận vẽ với màu Batch RGB × 0,45, alpha giữ nguyên, nên viền cũng tối theo).
 - `com.mh.s.sqq.a(Batch, I, I)` 0x1ee2f54: ô món trong **Chợ trời** (`com.g.e.sqdi`). Vẽ icon (`sqg.a`), rồi `sqd.a13(x, y, sqq.x, sqd.a8(sqq.t, sqq))`, rồi "+" + `sqq.x` màu GOLD.
-- `sqd.a(Batch, F, F, I, F, F)` (`a16` 0x1d48b28): chỉ quầng + khung, không sao chổi/tia; cỡ = `sqj.d` × tham số thứ 5, thoát khi tham số thứ 6 ≤ 0, alpha nhân theo tham số thứ 6 (chi tiết còn mở). Chỉ `com.g.h.sqbn.a` / `sqbo.a` gọi, tức cửa sổ `com.g.h.sqbm` ("Cấp kế tiếp", nâng cấp). Remake chưa có cửa sổ này.
+- `sqd.a(Batch, x, y, cấp, tỉ lệ, alpha)` (`a16` 0x1d48b28), giả lập 03/12 (`scratchpad/emu/mk_a16.py`): cấp → bậc qua `sqd.a(I)` (bảng `sqe.d`); bậc 0 hay alpha ≤ 0 thì thoát; S = 54 × tỉ lệ; `setColor(r, g, b, a × min(1, alpha))` (màu Batch), vẽ `glow_t<bậc>` (`sqh.ag[bậc − 1]`) rồi `frame_t<bậc>` (`sqh.ah[bậc − 1]`) ở (x + (48 − S)/2, y + (48 − S)/2) cỡ S × S, cả hai cùng một màu, không nhịp `m[]`, không sao chổi/tia; `setPackedColor` trả màu. Ví dụ cấp 5, tỉ lệ 1,25, alpha 0,5 → (x − 9,75; y − 9,75) 67,5 × 67,5, alpha 0,5.
+  Người gọi: `com.g.h.sqbn.a(Batch, x, y)` (0x314329c) và `sqbo.a` của tab Nâng cấp `com.g.h.sqbm`: khi `sqbl.a()` thì gọi `a16(Batch, x, y, sqbl.b(), sqbl.d(), sqbl.e())` **`sqbl.f()` lần** (giả lập `mk_sqbn.py`: f = 2 → hai lần). `com.g.h.sqbl` (giả lập `mk_sqbl.py`, hằng Java `b` 0,48, `c` 1,25, `d` 1,4): `a(từ, tới)` bật khi bậc của `tới` > 0 (cả khi `tới` ≤ `từ`), ghi `e` = tới, `f` = (bậc đổi); `act(dt)` cộng thời gian; `c()` = min(1, t / 0,48); `d()` = 1 + (bậc đổi ? 0,4 : 0,25) · c; `e()` = 1 − c; `f()` = bậc đổi ? 2 : 1; `a()` đúng khi t < 0,48. Remake `SmithFlashFx` (`HudSmithSpec.Flash`) khớp từng số: ✅.
 - `sqd.a(sql, I, I, I, I)` (`a14` 0x1d42248, bản J2ME): gọi lại `a13`; chưa tra ai gọi.
 
 #### Dấu chọn ô (`com.g.t.sqbv`, đọc tĩnh một phần)
@@ -1566,7 +1624,9 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 - lệch = `sqbz.a(−3)` = `sqbz.a(sqfr.c, −3)` (0x375a5b8): **−3 khi (sqfr.c / 5) lẻ, 0 khi chẵn**, tức 4 góc nhảy ra 3 rồi về chỗ cũ, đổi mỗi 5 tick (200 ms).
 - trái = max((int) x + lệch, ceil(kẹp trái)) (`sqbv.a1`); phải = min((int)(x + w) − (12 + lệch), floor(kẹp phải) − 12) (`sqbv.a2`); dưới, trên tính như vậy theo y, h.
 - `setColor(1, 1, 1, alpha)`; bốn lần `sql.b(Batch, tex slot-focus, srcX, srcY, 10, 10, 0, X, Y, 12, 12, 0)`: góc trên-trái nguồn (0, 0) ở (trái, trên), góc trên-phải nguồn (A − 10, 0) ở (phải, trên), dưới-trái (0, B − 10) ở (trái, dưới), dưới-phải (A − 10, B − 10) ở (phải, dưới); `setPackedColor`.
-- Còn mở: A (qua `sqbv.a3` → `sqh.c(12, ?, ?)`) và B (`getHeight`) tính theo pixel texture hay đơn vị gốc; cách `sql.b` (0x258e128) đổi src thành `TextureRegion`; alpha truyền vào. Remake chưa vẽ dấu chọn; chưa làm vì các số này cần một lần đọc sống.
+- Số nguồn ảnh đã giải bằng giả lập (`captures/evidence-fix789b/side/bv48.py`, `bv48.out`): góc 24 × 24 px của tệp `slot-focus` 56 px (= 12 đơn vị của `sqh.bk` 28), vẽ 12 × 12; alpha là `parentAlpha` (1). Remake dựng từ 03/12 cho túi và ô trang bị của Bản thân (mục dưới).
+- **Túi Bản thân** (`sqck.a12` 0x3787bcc → `sqbv.draw` có kẹp theo hộp widget `sqck`): `sqck.j` đặt khi chạm ô (`sqck.b(int)` 0x378a31c, rồi `sqt.a(II)` = `sqca.a`), xoá bằng `sqck.b()` (0x3788b5c). **Ô trang bị** (`sqp.draw` 0x3099644 → `sqbv.a(Batch, x, y, 48, 48, parentAlpha)`, không kẹp) trên ô `sqp.c` (đặt `c(int)`/`d(int)`, xoá `c()` 0x30a0e58). `sqca.c(s, q)` (0x2a1a088) chỉ giữ một dấu: chọn túi thì xoá dấu trang bị (`sqp.c()` 0x2a1b66c), chọn trang bị thì xoá dấu túi (`sqck.b()` 0x2a1b824); `sqca.u()` xoá cả hai; `sqca.show` và `sqca.b()` (vẽ lại túi) xoá dấu túi. Remake: `SelfWindow._bagFocus` / `_equipFocus` (`SkillFocus`, `Corners(box, kẹp, lệch, 12·K)` theo công thức trên, kẹp túi = hộp nội dung lưới), mở lại cửa sổ thì không còn dấu.
+- Còn mở: ai gọi `sqca.u()` (đóng bảng chi tiết có xoá dấu không), chạm ô trống có đặt dấu không (remake chỉ đặt dấu khi chạm ô có đồ), công thức `sqck.getPrefHeight` (chiều cao widget, chỉ đổi kẹp ở hàng cuối).
 - Tab Kỹ năng (01/12, [checklist 09](checklist/09-skill-tab-layout.md#sửa-bước-4)): `sqfb.b` → `sqbv.a(Batch, x, y, 42, 42, 1)`, không kẹp. Remake `SelfWindow.SkillFocus`: ảnh `slot-focus` của `BattleArt` là bản 56 px của `sqh.bk` 28 × 28, nên 10 đơn vị nguồn = 20 px. `BagDialog.FocusCorners` (túi đồ trong trận): `sqco.draw` 0x37a3274 cũng gọi `sqbv.a(Batch, x, y, 48, …)` (trace `captures/evidence-fix789b/side/sqco_draw.trace` dòng 61; giả lập `bv48.out`: góc 24 × 24 px của tệp 56, vẽ 12 × 12), nên từ sửa vòng 2 cũng cắt `12 · 56 / 28` = 24 px (`BattleUiSpec.Bag.FocusSrc` 12, `FocusImage` 28).
 
 ### Khác với remake (ảnh UiMock 30/11)
@@ -1583,15 +1643,15 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 | Viền động | đã có (`ItemSlotFx`, `SlotFx`, `SlotFxSpec`) | quầng + khung + sao chổi + tia theo bậc của `plus` (bảng trên) | khớp; so ảnh máy +6 ngày 30/11 |
 | Pha khi uuid rỗng | băm chuỗi mã món (đoán) | `System.identityHashCode(món)` | `SlotFx.Phase(uid, món)` dùng `RuntimeHelpers.GetHashCode` (đã sửa 30/11) |
 | Chợ trời | ô món không có viền, không "+N" | viền + "+N" GOLD (`sqq.a`) | `MarketItem.Plus`, `ItemCell(..., plus, phase)` (đã sửa 30/11) |
-| Cửa sổ nâng cấp (`sqbm`, `sqd.a16`) | không có cửa sổ | quầng + khung có tỉ lệ, alpha | chưa làm (chưa có cửa sổ) |
-| Dấu chọn ô (`sqbv`) | không có | 4 góc `slot-focus` nhảy ±3 mỗi 200 ms | chưa làm (Còn mở) |
+| Cửa sổ nâng cấp (`sqbm`, `sqd.a16`) | `SmithFlashFx` ở tab Nâng cấp của Lò rèn | quầng + khung có tỉ lệ, alpha, `sqbl.f()` lớp | khớp (giả lập 03/12, mục `sqd.a16` trên) |
+| Dấu chọn ô (`sqbv`) | túi, ô trang bị (Bản thân), tab Kỹ năng, túi trong trận, Cửa hàng, Lật hình | 4 góc `slot-focus` nhảy ±3 mỗi 200 ms | đã dựng 03/12 cho túi và ô trang bị (`SelfWindow`) |
 | Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
 | Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon, theo loại món) | không sửa |
 | Dòng "Phẩm chất" và màu tên | hiện cho mọi món đặt được vào ô trang bị (cả cánh, thú cưng, danh hiệu); phẩm chất ngoài 0…3 vẫn ghi "Thường" | chỉ loại 0, 1, 2, 3, 8, 9 **và** phẩm chất 0…3 (`sqm.a`); không thì không có dòng, tên màu 0b1b59 | `ItemSlotRules.HasQuality`, `ItemSpec.Quality`, `ItemInfoWindow` (đã sửa 30/11) |
 | Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `ItemSpec.Quality.None` (đã sửa 30/11) |
 | Tên món ở hàng Chợ trời | không có " +N" | `sqr.b + " +" + x` khi x ≥ 1 | `ItemSlotRules.Title` trong `MarketWindow` (đã sửa 30/11) |
 | Ô món ở hàng Chợ trời | thẻ trắng `RowCard`, icon thu 0,8 | `slot_empty` rồi icon cả ô (cùng `sqg.a` như túi) | `HudWindows.ItemCell` (đã sửa 30/11) |
-| Bảng chi tiết món Chợ trời (`com.g.a.sqb`, tên màu theo `sqq.y`) | chưa có | có | chưa làm |
+| Bảng chi tiết món Chợ trời (`com.g.a.sqb`, tên màu theo `sqq.y`) | dùng chung bảng túi `ItemInfo` (ô giữa, tên dưới ô, có dòng bộ đồ, không có ô giá/thời gian/người bán) | ô trái, tên bên phải, khung `row_card` Giá bán / Thời gian còn / Người bán, không có dòng bộ đồ | đã sửa 03/12: `MarketInfo`, mục [Bảng chi tiết món Chợ trời](#bảng-chi-tiết-món-chợ-trời-comgasqb) |
 | Thứ tự 10 ô | `Left` {0, 1, 8, 2, 3}, `Right` {4, 5, 9, 6, 7} (chỉ số ảnh chờ) | khớp `sqp.h` | không sửa |
 
 ### Còn mở (ô vật phẩm)
@@ -1600,8 +1660,8 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 - **Ô Chợ trời `sqq.a4`**: một `setColor(r, g, b, a)` trước icon theo `sqq.b(sqq)` và một lần vẽ `sqc` có `RED` ở cuối hàm chưa đọc nghĩa (không liên quan phẩm chất). Remake vẽ số lượng như túi.
 - **Đọc sống lần hai chưa làm** (30/11: game đang ở màn đánh với hộp "Mất kết nối với máy chủ!", rồi lead dừng mọi việc trên máy). Đã viết sẵn `captures/items-2026-11-30/fxprobe.js` + `fxdrive.py` (CModule, không Java): ghi `sqd.a3/a13/a15/a16`, các lệnh JNI vẽ từ `sqd`, `sqf.a11`, `sqbv.draw`, `sql.b`, và các lệnh GL ngay sau đó (`glBlendFuncSeparate`, `glUseProgram`, `glBindTexture`, `glDrawElements`, 1024 byte đầu của `glBufferData`: đỉnh, màu, UV của từng hình). Lần chạy đó sẽ xác nhận sống: hoà màu, UV khung sao chổi, và số của dấu chọn ô. Chưa quay `screenrecord`.
 - **Bậc 1, 3, 4, 5 chưa thấy sống**: máy chỉ có đồ +6 (bậc 2). Các bậc khác theo bảng `sqe` đọc tĩnh.
-- **Dấu chọn ô** (`sqbv`): xem mục trên (A, B, `sql.b`, alpha).
-- **`sqd.a16`**: thứ tự tham số và hàm kẹp alpha (gọi một hàm 2 tham số với (1,0, f5) ở 0x1d4ac1c, chưa tra tên); chỗ vẽ. Chưa cần vì remake chưa có cửa sổ `sqbm`.
+- ~~**Dấu chọn ô** (`sqbv`): xem mục trên (A, B, `sql.b`, alpha).~~ Đã giải và dựng 03/12; phần còn mở ở mục Dấu chọn ô.
+- ~~**`sqd.a16`**: thứ tự tham số và hàm kẹp alpha; chỗ vẽ.~~ Giải 03/12: hàm 2 tham số là `Math.min(1, alpha)`; xem mục `sqd.a16` trên.
 - **`sqd.a14`** (bản `sql`): chưa tra ai gọi.
 - **Lớp của hàm mod trong `sqd.a3`** (`b(JJ)J`, tên lớp bị giấu).
 - **Hệ số d của icon** (`com.mh.q.sqf.d`, cỡ vẽ = cỡ ảnh / d): chưa đọc sống. Ảnh máy cho icon phủ kín ô 48 (ảnh 96 px).

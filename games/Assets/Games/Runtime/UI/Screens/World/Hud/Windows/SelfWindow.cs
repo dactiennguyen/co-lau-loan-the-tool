@@ -36,10 +36,12 @@ namespace Games.UI.Screens
             int element = c == null ? 0 : c.element == codes[0] ? 0 : c.element == codes[1] ? 1 : c.element == codes[2] ? 2 : 3;
             Image icon = Hu.Img(f, "Element", HudCommonSpec.Elements, SelfSpec.ElementRect);
             if (Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, element) is Sprite cell) icon.sprite = cell;
-            Label(f, "Name", c != null ? c.name : "", SelfSpec.NameSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Name);
+            Text nameText = Label(f, "Name", c != null ? c.name : "", SelfSpec.NameSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Name);
+            nameText.text = Ellipsize(nameText, nameText.text, SelfSpec.Name.width);
             Label(f, "Id", "ID: " + s.Id, SelfSpec.IdSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.Id);
             Image copy = Hu.Img(f, "Copy", HudCommonSpec.Copy, SelfSpec.CopyRect);
             Hu.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, "Đã sao chép ID"); });
+            _equipFocus = SkillFocus.Make(f);
             WornItems(f, s);
             RectTransform stand = Hu.Node(f, "Character", SelfSpec.CharacterFoot);
             CharacterRig rig = null;
@@ -48,11 +50,11 @@ namespace Games.UI.Screens
                 rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
                 rig.Show(c, _hud.Options);
             }
-            StatBar(f, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, SelfSpec.Bar.HpY,
+            StatBar(f, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, 0,
                 s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}");
-            StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, SelfSpec.Bar.ExpIconSize, HudCommonSpec.BarExp, SelfSpec.Bar.ExpY,
+            StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, SelfSpec.Bar.ExpIconSize, HudCommonSpec.BarExp, 1,
                 s.ExpPercent / 100f, HudInfo.Percent(s.ExpPercent));
-            StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, SelfSpec.Bar.StaminaIconSize, SelfSpec.Bar.StaminaFill, SelfSpec.Bar.StaminaY,
+            StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, SelfSpec.Bar.StaminaIconSize, SelfSpec.Bar.StaminaFill, 2,
                 s.MaxStamina > 0 ? (float)s.Stamina / s.MaxStamina : 0, $"{s.Stamina}/{s.MaxStamina}");
             Image hide = Hu.Img(f, "HideHat", c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, SelfSpec.HideHat.Box);
             Label(f, "HideHatLabel", "Ẩn Nón", SelfSpec.HideHat.LabelSize, Ink, true, TextAnchor.MiddleLeft, SelfSpec.HideHat.Label);
@@ -66,9 +68,9 @@ namespace Games.UI.Screens
                 _hud.LookChanged();
             });
 
-            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuX, SelfSpec.Money.XuW, s.Xu, true);
-            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockX, SelfSpec.Money.XuLockW, s.XuLock, true);
-            Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldX, SelfSpec.Money.GoldW, s.Luong, false);
+            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, true);
+            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, true);
+            Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, s.Luong, false);
 
             string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
             var tabs = new Image[names.Length];
@@ -96,6 +98,8 @@ namespace Games.UI.Screens
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
         }
 
+        SkillFocus _bagFocus, _equipFocus;
+
         const int StatsTab = 1;
         const int SkillsTab = 2;
 
@@ -114,32 +118,54 @@ namespace Games.UI.Screens
 
         static void EmptySlot(Transform parent, string name, float x, float y, float size) => Hu.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
 
-        static void StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, float y, float ratio, string text)
+        // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
+        static void StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, int row, float ratio, string text)
         {
-            float iw = iconSize.x, ih = iconSize.y;
             const float x = SelfSpec.Bar.X, w = SelfSpec.Bar.W, h = SelfSpec.Bar.H;
-            Hu.Img(f, name + " Icon", iconKey, SelfSpec.Bar.IconCenterX - iw / 2, y + SelfSpec.Bar.IconCenterDy - ih / 2, iw, ih);
-            Hu.Img(f, name + " Trough", HudCommonSpec.Trough, x, y - SelfSpec.Bar.TroughRaise, w, SelfSpec.Bar.TroughH);
+            float trough = SelfSpec.Bar.HpTroughY + SelfSpec.Bar.Step * row, y = trough + SelfSpec.Bar.FillDy;
+            Hu.Img(f, name + " Icon", iconKey, SelfSpec.Bar.IconX, trough + SelfSpec.Bar.TroughH - iconSize.y, iconSize.x, iconSize.y);
+            Hu.Img(f, name + " Trough", HudCommonSpec.Trough, x, trough, w, SelfSpec.Bar.TroughH);
             Image fill = Hu.Img(f, name + " Fill", fillKey, x, y, w, h);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillAmount = Mathf.Clamp01(ratio);
-            Hu.Txt(f, name + " Text", text, SelfSpec.Bar.TextSize, Color.white, true, TextAnchor.MiddleCenter, x, y, w, h, Edge.TL, HudFontSpec.Outline, Color.black);
+            Hu.Txt(f, name + " Text", text, SelfSpec.Bar.TextSize, Color.white, true, TextAnchor.MiddleCenter, x, y, w, SelfSpec.Bar.TextH, Edge.TL,
+                HudFontSpec.Outline, Color.black);
         }
 
-        void Money(RectTransform f, string name, string iconKey, float x, float w, long value, bool plus)
+        // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
+        void Money(RectTransform f, string name, string iconKey, Vector2 icon, int slot, long value, bool plus)
         {
-            const float y = SelfSpec.Money.Y, h = SelfSpec.Money.H;
+            const float k = SelfSpec.K, y = SelfSpec.Money.Y, h = SelfSpec.Money.H, w = SelfSpec.Money.W;
+            float x = SelfSpec.Money.X + SelfSpec.Money.Step * slot;
             Hu.Nine(f, name, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, w, h);
-            Vector2 size = iconKey.EndsWith(SelfSpec.Money.GoldSuffix) ? SelfSpec.Money.GoldIcon
-                : iconKey.EndsWith(SelfSpec.Money.XuLockSuffix) ? SelfSpec.Money.XuLockIcon : SelfSpec.Money.XuIcon;
-            size *= SelfSpec.Money.IconScale;
-            Hu.Img(f, name + " Icon", iconKey, x + SelfSpec.Money.IconCenterDx - size.x / 2, SelfSpec.Money.IconCenterY - size.y / 2, size.x, size.y);
+            float iconTop = y + (SelfSpec.Money.BoxBatchH - (int)(SelfSpec.Money.BoxBatchH - icon.y) / 2 - icon.y) * k;
+            Hu.Img(f, name + " Icon", iconKey, x + SelfSpec.Money.IconDx * k, iconTop, icon.x * k, icon.y * k);
+            float vx = (SelfSpec.Money.IconDx + icon.x + SelfSpec.Money.ValueGap) * k;
             Label(f, name + " Value", Dots(value), SelfSpec.Money.ValueSize, Color.black, false,
-                TextAnchor.MiddleLeft, x + SelfSpec.Money.ValueDx, y, w - SelfSpec.Money.ValuePad, h);
-            if (plus)
-                Hu.Click(Hu.Img(f, name + " Plus", SelfSpec.Money.Plus, x + w - SelfSpec.Money.PlusInset, SelfSpec.Money.PlusY,
-                    SelfSpec.Money.PlusSize, SelfSpec.Money.PlusSize), TopUp);
+                TextAnchor.MiddleLeft, x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
+            if (!plus) return;
+            Image hit = Hu.Img(f, name + " Plus Hit", "", x + w - SelfSpec.Money.HitRight * k, y - SelfSpec.Money.HitRaise * k,
+                SelfSpec.Money.HitSize * k, SelfSpec.Money.HitSize * k);
+            hit.color = new Color(0, 0, 0, 0);
+            Image img = Hu.Img(f, name + " Plus", SelfSpec.Money.Plus, x + w - SelfSpec.Money.PlusRight * k, y - SelfSpec.Money.PlusRaise * k,
+                SelfSpec.Money.PlusSize * k, SelfSpec.Money.PlusSize * k);
+            img.raycastTarget = false;
+            Hu.Click(hit, TopUp);
+        }
+
+        static string Ellipsize(Text t, string s, float width)
+        {
+            if (string.IsNullOrEmpty(s) || Fits(t, s, width)) return s;
+            for (int n = s.Length - 1; n > 0; n--)
+                if (Fits(t, s.Substring(0, n) + SelfSpec.Ellipsis, width)) return s.Substring(0, n) + SelfSpec.Ellipsis;
+            return SelfSpec.Ellipsis;
+        }
+
+        static bool Fits(Text t, string s, float width)
+        {
+            TextGenerationSettings settings = t.GetGenerationSettings(new Vector2(float.MaxValue, 0));
+            return t.cachedTextGeneratorForLayout.GetPreferredWidth(s, settings) / t.pixelsPerUnit <= width * HudStageSpec.Scale;
         }
 
         void WornItems(RectTransform f, HudState s)
@@ -162,7 +188,14 @@ namespace Games.UI.Screens
             }
             EmptySlot(f, "Equip " + kind, x, y, SelfSpec.Equip.Size);
             bool title = kind == ItemCatalog.EquipKind(ItemActionSpec.TitleType);
-            ItemSlot(f, "Worn " + kind, it, x, y, SelfSpec.Equip.Size, () => { if (title) Titles(); else ItemInfo(it, kind, -1); });
+            var box = new Rect(x, y, SelfSpec.Equip.Size, SelfSpec.Equip.Size);
+            ItemSlot(f, "Worn " + kind, it, x, y, SelfSpec.Equip.Size, () =>
+            {
+                _bagFocus?.Hide();
+                _equipFocus?.At(box);
+                if (title) Titles();
+                else ItemInfo(it, kind, -1);
+            });
         }
 
         void BagPage(RectTransform page, HudState s)
@@ -171,7 +204,9 @@ namespace Games.UI.Screens
             RectTransform grid = Scroll(page, "BagGrid", SelfSpec.Bag.ViewX, SelfSpec.Bag.ViewY, SelfSpec.Bag.ViewW, SelfSpec.Bag.ViewH, out _);
             float x0 = SelfSpec.Bag.X - SelfSpec.Bag.ViewX, y0 = SelfSpec.Bag.Y - SelfSpec.Bag.ViewY;
             int rows = ItemSlotRules.Rows(s.BagOpen, SelfSpec.Bag.Cols);
-            ContentHeight(grid, Mathf.Max(SelfSpec.Bag.ViewH, y0 + SelfSpec.Bag.Step * rows));
+            float contentH = Mathf.Max(SelfSpec.Bag.ViewH, y0 + SelfSpec.Bag.Step * rows);
+            ContentHeight(grid, contentH);
+            var clip = new Rect(0, 0, SelfSpec.Bag.ViewW, contentH);
             for (int i = 0; i < rows * SelfSpec.Bag.Cols; i++)
             {
                 float x = x0 + SelfSpec.Bag.Step * (i % SelfSpec.Bag.Cols), y = y0 + SelfSpec.Bag.Step * (i / SelfSpec.Bag.Cols);
@@ -184,8 +219,15 @@ namespace Games.UI.Screens
                 ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
                 if (it == null) continue;
                 int slot = i;
-                ItemSlot(grid, "Item " + i, it, x, y, SelfSpec.Bag.Cell, () => ItemInfo(it, -1, slot));
+                var box = new Rect(x, y, SelfSpec.Bag.Cell, SelfSpec.Bag.Cell);
+                ItemSlot(grid, "Item " + i, it, x, y, SelfSpec.Bag.Cell, () =>
+                {
+                    _equipFocus?.Hide();
+                    _bagFocus?.At(box, clip);
+                    ItemInfo(it, -1, slot);
+                });
             }
+            _bagFocus = SkillFocus.Make(grid);
             Pressed(Btn(page, "Sắp xếp", true, SelfSpec.Bag.SortButton, null));
         }
 
@@ -449,6 +491,7 @@ namespace Games.UI.Screens
                     f._corners[i] = Hu.Img(root, "Corner " + i, "", 0, 0, SkillTab.FocusSize, SkillTab.FocusSize);
                     f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(SkillTab.Focus, new Rect(sx, sy, src, src)) : null;
                     f._corners[i].color = f._corners[i].sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                    f._corners[i].raycastTarget = false;
                 }
                 root.gameObject.SetActive(false);
                 return f;
@@ -456,13 +499,25 @@ namespace Games.UI.Screens
 
             public static float Offset(long tick) => (Math.Max(0, tick) / SkillTab.FocusTicks) % 2 == 1 ? -SkillTab.FocusBounce : 0;
 
-            public void At(Rect box)
+            Rect _clip = Unclipped;
+            static readonly Rect Unclipped = Rect.MinMaxRect(float.MinValue, float.MinValue, float.MaxValue, float.MaxValue);
+
+            public static Rect Corners(Rect box, Rect clip, float off, float size) => Rect.MinMaxRect(
+                Mathf.Max(box.xMin + off, clip.xMin), Mathf.Max(box.yMin + off, clip.yMin),
+                Mathf.Min(box.xMax - (size + off), clip.xMax - size), Mathf.Min(box.yMax - (size + off), clip.yMax - size));
+
+            public void At(Rect box) => At(box, Unclipped);
+
+            public void At(Rect box, Rect clip)
             {
                 _box = box;
+                _clip = clip;
                 gameObject.SetActive(true);
                 transform.SetAsLastSibling();
                 Place();
             }
+
+            internal Rect Box => _box;
 
             public void Hide() => gameObject.SetActive(false);
 
@@ -470,11 +525,11 @@ namespace Games.UI.Screens
 
             void Place()
             {
-                float off = Offset(GameTicker.LogicTick);
-                float near = off, far = _box.width - (SkillTab.FocusSize + off);
+                Rect c = Corners(_box, _clip, Offset(GameTicker.LogicTick), SkillTab.FocusSize);
                 Hu.Put((RectTransform)transform, _box.x, _box.y, _box.width, _box.height);
                 for (int i = 0; i < 4; i++)
-                    Hu.Put(_corners[i].rectTransform, i % 2 == 0 ? near : far, i < 2 ? near : far, SkillTab.FocusSize, SkillTab.FocusSize);
+                    Hu.Put(_corners[i].rectTransform, (i % 2 == 0 ? c.xMin : c.xMax) - _box.x, (i < 2 ? c.yMin : c.yMax) - _box.y,
+                        SkillTab.FocusSize, SkillTab.FocusSize);
             }
         }
 

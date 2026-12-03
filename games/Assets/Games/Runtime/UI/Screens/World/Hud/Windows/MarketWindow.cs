@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.Core.Auth;
 using Games.Core.Items;
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
@@ -284,7 +286,98 @@ namespace Games.UI.Screens
             }
             else
                 buttons.Add(("Mua", () => UiKit.Ask(_current.transform, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(_hud.Market.Buy(s, it)), null)));
-            ItemInfo(OfflineMailMarket.Stack(it), -1, -1, buttons);
+            MarketInfo(it, buttons);
+        }
+
+        // docs/app/hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb
+        void MarketInfo(HudState.MarketItem it, List<(string label, Action act)> buttons)
+        {
+            if (_current == null || it == null) return;
+            CharacterRecord c = _hud.Character;
+            ItemStack stack = OfflineMailMarket.Stack(it);
+            ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = it.Name };
+            const float ih = HudItemInfoSpec.IH, left = HudItemInfoSpec.Left;
+            (GameObject popup, RectTransform f, RectTransform b, float w) = DetailShell("MarketInfo", ih);
+            float cw = w - HudItemInfoSpec.FrameW - 2 * left;
+            const float cell = MarketSpec.Detail.Cell;
+            EmptySlot(b, "IconFrame", left, left, cell);
+            ItemSlot(b, "Icon", stack, left, left, cell, null);
+            float nx = cell + MarketSpec.Detail.NameGap;
+            int element = ItemSlotRules.Element(it.Element, d.elementBits);
+            if (element >= 1)
+            {
+                const float es = MarketSpec.Detail.ElementSize;
+                Image el = Hu.Img(b, "Element", HudCommonSpec.Elements, left + nx, left + (int)(cell - es) / 2, es, es);
+                if (Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ItemSlotRules.ElementCell(element)) is Sprite cellSprite)
+                    el.sprite = cellSprite;
+                nx += es;
+            }
+            bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
+            Text name = Hu.Para(b, "Name", ItemSlotRules.Title(string.IsNullOrEmpty(it.Name) ? d.name : it.Name, it.Plus), MarketSpec.Detail.NameSize,
+                quality ? QualityOf(it.Quality) : Ink, false, TextAnchor.UpperLeft, left + nx, left, cw - nx, cell);
+            int nameLines = WrappedLines(name, cw - nx);
+            float nameH = nameLines * MarketSpec.Detail.NameLine;
+            Hu.Put(name.rectTransform, left + nx, left + (int)(cell - nameH) / 2, cw - nx, nameH);
+            name.lineSpacing = MarketSpec.Detail.NameLine / (MarketSpec.Detail.NameSize * HudCommonSpec.LineFactor);
+            float sepY = left + cell + MarketSpec.Detail.SepGap;
+            Image sep = UiKit.Image("Line", b, SqbPale);
+            sep.raycastTarget = false;
+            Hu.Put(sep.rectTransform, left, sepY, cw, MarketSpec.Detail.SepH);
+
+            bool seller = !string.IsNullOrEmpty(it.Seller?.Trim());
+            int rows = seller ? 3 : 2;
+            const float step = MarketSpec.Detail.Line + MarketSpec.Detail.LineGap, pad = MarketSpec.Detail.BoxPad;
+            float boxTop = sepY + MarketSpec.Detail.SepH + MarketSpec.Detail.BoxGap;
+            float boxH = rows * step + pad + MarketSpec.Detail.BoxBottom;
+            Card(b, "MarketBox", HudCommonSpec.RowCard, left, boxTop, cw, boxH);
+            float vx = left + pad + MarketSpec.Detail.LabelW;
+            void Row(int n, string value, Color color, float valueW)
+            {
+                float y = boxTop + pad + step * n;
+                Label(b, "Label " + n, MarketSpec.Detail.Labels[n], MarketSpec.Detail.LineSize, SqbGray, false, TextAnchor.MiddleLeft, left + pad, y, cw,
+                    MarketSpec.Detail.Line);
+                Text v = Label(b, "Value " + n, value, MarketSpec.Detail.LineSize, color, false, TextAnchor.MiddleLeft, vx, y, valueW, MarketSpec.Detail.Line);
+                if (n != 0) return;
+                Vector2 coin = MarketSpec.Detail.Coin;
+                float top = y + (int)((MarketSpec.Detail.Line + coin.y) / 2) - coin.y;
+                Hu.Img(b, "Coin", HudCommonSpec.Xu, vx + v.preferredWidth / HudStageSpec.Scale + MarketSpec.Detail.CoinGap, top, coin.x, coin.y);
+            }
+            Row(0, Dots(it.Price), GdxRed, cw);
+            bool expired = string.IsNullOrEmpty(it.TimeLeft);
+            Row(1, expired ? MarketSpec.Detail.Expired : it.TimeLeft, expired ? GdxRed : SqbOrange, cw);
+            if (seller)
+                Row(2, it.Seller, c != null && it.Seller == c.name ? SqbTeal : GroupInk, cw - 2 * pad - MarketSpec.Detail.LabelW);
+
+            float cy = boxTop + boxH + MarketSpec.Detail.BoxAfter;
+            const float lh = MarketSpec.Detail.Line;
+            void Line(string nm, string text, Color color)
+            {
+                Label(b, nm, text, MarketSpec.Detail.LineSize, color, false, TextAnchor.MiddleLeft, left, cy, cw, lh);
+                cy += lh;
+            }
+            if (quality)
+            {
+                Text t = Label(b, "Quality", "Phẩm chất: ", MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy, HudItemInfoSpec.QualityW, lh);
+                Label(b, "QualityName", ItemSpec.Quality.Names[it.Quality], MarketSpec.Detail.LineSize, QualityOf(it.Quality), false,
+                    TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
+                cy += lh;
+            }
+            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
+            int maxDurability = stack.MaxDurabilityOf(d);
+            if (maxDurability >= 1)
+                Line("Durability", $"Độ bền: {stack.Durability}/{maxDurability}",
+                    stack.Durability * 100 / maxDurability < HudItemInfoSpec.RepairWarnPercent ? GdxRed : TextInk);
+            foreach (KeyValuePair<int, int> st in stack.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            if (d.description.Length > 0)
+            {
+                Text desc = Hu.Para(b, "Desc", d.description, MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy, cw, HudItemInfoSpec.DescH);
+                cy += lh * Mathf.Max(1, WrappedLines(desc, cw));
+            }
+            int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
+            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
+            if (maxDurability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
+            ScrollBody(b, cy, ih);
+            ButtonRow(f, w, HudItemInfoSpec.IY + ih + HudItemInfoSpec.ButtonsTop, buttons);
         }
 
         void AskCancel(HudState.MarketItem it) =>

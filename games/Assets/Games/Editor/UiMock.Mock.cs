@@ -19,6 +19,7 @@ namespace Games.EditorTools
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall",
             "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
+            "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine",
         };
 
         const int SlotFxTicks = 6;
@@ -174,6 +175,20 @@ namespace Games.EditorTools
                     hud.Open("market-sell");
                     await Task.Delay(100);
                     ClickDeep(FindDeep(root, "BagGrid"), name == "mock-market-raoban" ? "Item 4" : "Item 12");
+                    break;
+                case "mock-self-focus":
+                case "mock-self-focus-worn":
+                    hud.Open("self");
+                    await Task.Delay(100);
+                    ClickDeep(root, name == "mock-self-focus" ? "Item 13" : "Worn 4");
+                    await Task.Delay(100);
+                    UnityEngine.Object.DestroyImmediate(FindDeep(root, "ItemInfo").gameObject);
+                    break;
+                case "mock-market-detail":
+                case "mock-market-detail-mine":
+                    hud.Open(name == "mock-market-detail" ? "market" : "market-selling");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "Rows"), "Item 0");
                     break;
                 case "mock-self-add":
                     hud.Open("self-stats");

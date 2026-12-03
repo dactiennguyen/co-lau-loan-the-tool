@@ -146,7 +146,7 @@ Không có dòng thời hạn: các chuỗi "Đã hết hạn", "Còn dưới 1 
 
 "Xu khóa" (41) và các món tiền là loại 22 trong bảng nhưng server cộng thẳng vào ví khi nhận, không nằm trong túi [open.md].
 
-Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2); dòng tiền và dòng "ID: " (`com.g.t.sqav`, icon `ui/ic_copy.png` 20, bấm để chép) [jadx]. Bố cục dòng tiền: Còn mở.
+Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2); dòng tiền và dòng "ID: " (`com.g.t.sqav`, icon `ui/ic_copy.png` 20, bấm để chép) [jadx]. Bố cục dòng tiền (`com.g.t.sqdn.a`, giả lập 03/12): [hud-windows.md](hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập). Chạm ô túi hay ô trang bị vẽ dấu chọn 4 góc (`sqbv`, [Dấu chọn ô](hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)); bảng chi tiết món Chợ trời là `com.g.a.sqb`, không phải bảng túi ([mục riêng](hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb)).
 
 ## So sánh với đồ đang mặc: không có
 
