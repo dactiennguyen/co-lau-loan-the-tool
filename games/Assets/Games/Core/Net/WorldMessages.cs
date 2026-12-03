@@ -64,6 +64,22 @@ namespace Games.Core.Net
         public override string ToString() => Id + " " + Label;
     }
 
+    /// <summary>Một dòng của Bản đồ thế giới (gói WorldMap): cấp yêu cầu, khoá với nhân vật này.</summary>
+    public struct WorldMapRow
+    {
+        public int Level;
+        public bool Locked;
+    }
+
+    /// <summary>Gói WorldMap đã giải (docs/app/map-travel.md). <see cref="Current"/> −1: bản đồ đang đứng không có trên Bản đồ thế giới.</summary>
+    public sealed class WorldMapInfo
+    {
+        public const int NoRow = 255;
+        public bool Open;
+        public int Current = -1;
+        public readonly List<WorldMapRow> Rows = new List<WorldMapRow>();
+    }
+
     /// <summary>
     /// Gói bản đồ (bước 2 của docs/remake/client-server-plan.md). Bố cục: game-server/README.md; vector byte:
     /// game-server/tests/vectors/protocol.txt. Gói Map đọc bằng <c>Games.Core.World.MapPacket</c>.
@@ -76,6 +92,29 @@ namespace Games.Core.Net
 
         /// <summary>UsePortal (C2S 10): <c>u32 mã cổng</c>.</summary>
         public static byte[] UsePortal(uint portal) => new PacketWriter().U32(portal).ToArray();
+
+        /// <summary>EnterRegion (C2S 27): <c>u8 dòng</c> của Bản đồ thế giới (0 là bản đồ 1).</summary>
+        public static byte[] EnterRegion(int row) => new PacketWriter().U8(row).ToArray();
+
+        /// <summary>WorldMap (S2C 28): <c>u8 mở, u8 dòng đang đứng (255 không có), u8 n, n × {u16 cấp, u8 khoá}</c>.</summary>
+        public static WorldMapInfo WorldMap(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var info = new WorldMapInfo { Open = r.U8() == 1 };
+            int current = r.U8();
+            info.Current = current == WorldMapInfo.NoRow ? -1 : current;
+            int n = r.U8();
+            for (int i = 0; i < n; i++) info.Rows.Add(new WorldMapRow { Level = r.U16(), Locked = r.U8() == 1 });
+            r.End();
+            return info;
+        }
+
+        public static byte[] WorldMap(WorldMapInfo info)
+        {
+            var w = new PacketWriter().U8(info.Open ? 1 : 0).U8(info.Current < 0 ? WorldMapInfo.NoRow : info.Current).U8(info.Rows.Count);
+            foreach (WorldMapRow row in info.Rows) w.U16(row.Level).U8(row.Locked ? 1 : 0);
+            return w.ToArray();
+        }
 
         /// <summary>TalkNpc (C2S 8): <c>u32 mã NPC</c>.</summary>
         public static byte[] TalkNpc(uint npc) => new PacketWriter().U32(npc).ToArray();

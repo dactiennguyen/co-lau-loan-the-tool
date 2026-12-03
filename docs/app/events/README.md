@@ -170,7 +170,7 @@ Gói 9 chứa prefix nhân vật; 29 chứa mapId; 11 chứa bản đồ/khu v�
 | s2c/1271 | social_links | push | [Byte, bố cục, nguồn quan sát](04-push.md#s2c-1271) |
 | s2c/1272 | config_1272 | push | [Byte, bố cục, nguồn quan sát](04-push.md#s2c-1272) |
 | s2c/1279 | welfare_dots | push | [Điểm danh](18-players-checkin.md#điểm-danh), [APK 1.1.0](../apk-1.1.0.md#s2c1279-và-s2c1284-lúc-vào-thế-giới) |
-| s2c/1274 | config_1274 | push | [Vào game VG1](02-login.md#vg1) |
+| s2c/1274 | config_1274 | push | [Vào game VG1](02-login.md#vg1); nội dung: đồ thị cổng và cấp của 29 map ([map-travel](../map-travel.md#gói-s2c1274-đồ-thị-cổng-và-cấp-của-từng-map)) |
 | c2s/1282 | device_signals | world | [APK 1.1.0](../apk-1.1.0.md#c2s1282-trạng-thái-máy-chống-bot), [VG1](02-login.md#vg1) |
 | s2c/1283 | captcha | login | [Xác nhận người chơi](02-login.md#captcha) |
 | c2s/1283 | captcha_answer | login | [Xác nhận người chơi](02-login.md#c2s-1283) |

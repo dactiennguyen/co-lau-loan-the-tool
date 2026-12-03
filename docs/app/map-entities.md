@@ -264,7 +264,8 @@ Gói Map của server Unity không có `p`, `q` của NPC, nên client tra theo 
   0xed3e9c (gọi `sqir.b(sql, II)` với hằng 88/78/4 — HUD). Chưa xem: vòng vẽ vật trong `sqt.c(sql, II)` 0x728c70 / `sqt.b(sql, II)`
   0x726218 (lift có, chưa đọc hết). NPC chưa hook trực tiếp (không có NPC trong khung lúc hook); ảnh s0s cho +6…7.
 - **Bộ đọc s2c/11 → `sqjn`.** Công thức `ceil(3x/2) − d(w)/2` lấy từ Frida + gói (10/11 bản ghi M1). Bản ghi "Bản đồ" đã bắt có
-  x = 32, w = 64 mà `jn.d` lúc chạy = −48 (công thức cho 0): có thể server đã đổi chỗ này; chưa bắt s2c/11 cùng lúc với Frida. Hàm đọc
+  x = 32, w = 64 mà `jn.d` lúc chạy = −48. MT1 (03/12) bắt `s2c/11` cùng phiên: x = 0, w = 64, f = 96 → `ceil(0) − 96/2` = −48, khớp
+  công thức ([map-travel](map-travel.md#hộp-cổng-và-hộp-npc-bd1-frida-mt1)). Hàm đọc
   chưa tìm thấy: `sqjo.a(sqm, sqjn[])` 0x101dcc4 chỉ gán `k`; `sqne`/`sqjh` không đụng `sqjn`.
 - **Thứ tự vẽ** (vật sau lớp ô, trước nhân vật): đo trên ảnh, chưa đọc vòng vẽ của `sqt`.
 - **Ngưỡng chọn đích** của `sqlp.o()` (0x127dea0) chưa đọc; Unity chọn NPC bằng chạm.

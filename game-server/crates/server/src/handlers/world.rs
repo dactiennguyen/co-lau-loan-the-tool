@@ -1,9 +1,10 @@
-//! Đi lại trên bản đồ, nói chuyện với NPC, qua cổng (`docs/rules/movement.md`).
+//! Đi lại trên bản đồ, nói chuyện với NPC, qua cổng, Bản đồ thế giới (`docs/rules/movement.md`).
 
-use crate::packets::map::{map_body, position_body};
+use crate::packets::map::{map_body, position_body, world_map_body};
 use crate::packets::quests::npc_say_body;
 use crate::prelude::*;
 use game_core::npc_menu::{self, Open, Picked};
+use game_core::travel::{self, Passage};
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -117,26 +118,42 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(id) = rd.u32().filter(|_| rd.done()) else {
                 return fail(w, "Gói UsePortal sai bố cục").await;
             };
+            let mut passage = Passage::Moved;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                use_portal(cat, p, id, out)
+                passage = travel::use_portal(cat, p, id, out)?;
+                Ok(())
             })
             .await?
             {
-                let look = items::look_of(&shared.cat(), &p);
-                let others = presence::join(shared, conn, &p.character, Some(look), None)
-                    .unwrap_or_default();
-                let room = (p.character.map, presence::zone(conn));
-                send(
-                    w,
-                    s2c::MAP,
-                    &map_body(&shared.cat(), &shared.layouts, &p.character),
-                )
-                .await?;
-                super::zones::send_zone(w, room).await?;
-                super::fight::send_mobs(w, shared, room).await?;
-                presence::send_players(w, &others).await?;
-                super::ground::send_list(w, shared, room).await?;
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                match passage {
+                    // Biển "Bản đồ": game gốc trả s2c/13 ("M99", …) rồi client xin s2c/11 "M99"; ở đây một gói.
+                    Passage::WorldMap => {
+                        let body = world_map_body(&shared.cat(), &p, true);
+                        send(w, s2c::WORLD_MAP, &body).await?;
+                    }
+                    Passage::Moved => arrive(w, shared, conn, &p, &out).await?,
+                }
+            }
+        }
+        c2s::WORLD_MAP => {
+            if !rd.done() {
+                return fail(w, "Gói WorldMap sai bố cục").await;
+            }
+            // Chỉ đọc nhân vật (cấp, nhiệm vụ); `act` cũng lấy chỗ đứng của kết nối.
+            if let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? {
+                send(w, s2c::WORLD_MAP, &world_map_body(&shared.cat(), &p, false)).await?;
+            }
+        }
+        c2s::ENTER_REGION => {
+            let Some(row) = rd.u8().filter(|_| rd.done()) else {
+                return fail(w, "Gói EnterRegion sai bố cục").await;
+            };
+            if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                travel::enter_region(cat, p, row, out)
+            })
+            .await?
+            {
+                arrive(w, shared, conn, &p, &out).await?;
             }
         }
         other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
@@ -144,27 +161,28 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
-pub(crate) fn use_portal(
-    cat: &Catalog,
-    p: &mut Player,
-    id: u32,
-    out: &mut Outcome,
+/// Sau khi đổi bản đồ (cổng, Bản đồ thế giới): Map, Zone, Mobs, Players, GroundList rồi các gói của `out`.
+async fn arrive<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    p: &Player,
+    out: &Outcome,
 ) -> Result<(), String> {
-    let portal = cat
-        .portal(id)
-        .ok_or_else(|| format!("Không có cổng {id}"))?;
-    let c = &p.character;
-    if portal.map != c.map || !portal.reaches(c.x, c.y, PORTAL_RANGE) {
-        return Err(format!("Hãy lại gần {} để đi qua", portal.name));
-    }
-    if c.level < portal.min_level {
-        return Err(format!(
-            "Cần đạt cấp {} để đi qua {}",
-            portal.min_level, portal.name
-        ));
-    }
-    quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
-    Ok(())
+    let look = items::look_of(&shared.cat(), p);
+    let others = presence::join(shared, conn, &p.character, Some(look), None).unwrap_or_default();
+    let room = (p.character.map, presence::zone(conn));
+    send(
+        w,
+        s2c::MAP,
+        &map_body(&shared.cat(), &shared.layouts, &p.character),
+    )
+    .await?;
+    super::zones::send_zone(w, room).await?;
+    super::fight::send_mobs(w, shared, room).await?;
+    presence::send_players(w, &others).await?;
+    super::ground::send_list(w, shared, room).await?;
+    send_outcome(w, &shared.cat(), p, out, true).await
 }
 
 /// NpcChoose (`docs/rules/npc-menu.md`): chỉ làm nút của hộp thoại đang mở (đúng NPC, đúng mã dòng). Lần nào cũng trả

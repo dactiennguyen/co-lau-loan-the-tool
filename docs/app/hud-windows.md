@@ -877,7 +877,7 @@ Danh sách khác biệt cũ (11 mục, trước daf54fa9) đã sửa hết; rà 
 3. Cấp lấy từ dữ liệu `"M99"` (`WorldMapRules.LevelOf`), ẩn ở vùng đang đứng và cấp ≤ 1 (`LevelVisible`), màu ff7366 / đen.
 4. Ảnh `lock` theo byte khoá (`LockedOf`), dấu `map-hero` nhún (`WorldMapHeroBob`, `WorldMapRules.Bob`), hộp chạm 74/77 × 60 (`Hu.Hit`).
 5. Bàn tay 22 × 27 ở (x + w/2, y + h/2) hộp chạm (`HandTopLeft`); chạm lại vùng đang chọn thì vào thành (`WorldMapTap.Enter`).
-6. Nút "Vào thành" 140 × 42 đáy cách 10, tắt khi vùng khoá (`EnterEnabled`), bấm gửi qua `EnterRegion`; nút đóng 36 × 36 cách mép 18.
+6. Nút "Vào thành" 140 × 42 đáy cách 10, tắt khi vùng khoá (`EnterEnabled`), bấm gửi qua `EnterRegion` (Online: gói EnterRegion 27 lên server, server kiểm khoá rồi trả Map hay Notice, xem [map-travel](map-travel.md#bản-làm-lại-so-với-game-gốc); cấp, khoá lấy từ gói WorldMap 28); nút đóng 36 × 36 cách mép 18.
 7. Cuộn lúc mở đưa vùng đang chọn vào giữa (`WorldMapCentre`, `ScrollFor`); tên azuki 24 cao 26, cấp 14 cao 14,9.
 
 ### Còn mở (Bản đồ thế giới)

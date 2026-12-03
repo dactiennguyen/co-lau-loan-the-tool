@@ -73,6 +73,8 @@ where
                 | c2s::NPC_CHOOSE
                 | c2s::MOVE
                 | c2s::USE_PORTAL
+                | c2s::WORLD_MAP
+                | c2s::ENTER_REGION
                 | c2s::CHALLENGE
                 | c2s::BATTLE_MOVE
                 | c2s::FLEE
@@ -123,6 +125,7 @@ where
                 | c2s::NPC_CHOOSE
                 | c2s::MOVE
                 | c2s::USE_PORTAL
+                | c2s::ENTER_REGION
                 | c2s::CHALLENGE
                 | c2s::ENTER_GAME
                 | c2s::EQUIP
@@ -166,7 +169,12 @@ where
             | c2s::CREATE_CHARACTER => {
                 handlers::auth::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
-            c2s::TALK_NPC | c2s::NPC_CHOOSE | c2s::MOVE | c2s::USE_PORTAL => {
+            c2s::TALK_NPC
+            | c2s::NPC_CHOOSE
+            | c2s::MOVE
+            | c2s::USE_PORTAL
+            | c2s::WORLD_MAP
+            | c2s::ENTER_REGION => {
                 handlers::world::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }

@@ -29,6 +29,9 @@ pub struct Catalog {
     pub npcs: Vec<NpcDef>,
     #[serde(default, rename = "portal")]
     pub portals: Vec<PortalDef>,
+    /// Bản đồ thế giới: cấp, khoá theo nhiệm vụ, map chưa mở (docs/rules/movement.md#khoá-bản-đồ).
+    #[serde(default)]
+    pub world_map: WorldMapDef,
     #[serde(default, rename = "mob")]
     pub mobs: Vec<MobDef>,
     #[serde(default, rename = "spawn")]

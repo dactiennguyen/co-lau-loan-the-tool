@@ -81,6 +81,8 @@ Toạ độ đổi về đơn vị server (= bộ nhớ ÷ 1,5). Đây là một
 
 ## Bản đồ đã quét (S1, S2)
 
+Bảng gom mọi map, kiểu khoá và gói đi lại (đo lại MT1 03/12 với Tiheo2 cấp 105): [map-travel](../map-travel.md).
+
 **Kết luận: ở cấp 19 chỉ vào được 3 map: M1, M2, M25.** Mọi cổng khác bị server từ chối: hoặc vì cấp, hoặc vì chưa xong nhiệm vụ. Server cũng không trả dữ liệu của map mình chưa đứng trong đó, nên chưa lấy được NPC, cổng, quái của 22 map còn lại. [Đo S1]
 
 **Ở cấp 42 (symap, nhiệm vụ 23) vào được 6 map: M1, M2, M4, M5, M10, M25.** Atlas có thêm M4 Hồng Giang và M5 Lạc Cốc. Ba cổng còn khoá theo nhiệm vụ (Bạch Nham 1011, Phong Nguyên 1012, Tiên Cốc 1021), bốn cổng khoá theo cấp (Tam Khê 80, Nguyệt Đàm 100, Tân Trạch 110, Cổ Phong 130). Bot không thử lại cổng đã biết cần cấp cao hơn nhân vật. Quét mất 16 giây. [Đo S2]
@@ -103,7 +105,7 @@ Toạ độ đổi về đơn vị server (= bộ nhớ ÷ 1,5). Đây là một
   - Ảnh (`npm run mobs -- --battles`, trận của minika trong app): Mầm Yêu `100130`; Cam Xà, Tiểu Mã Diện, Báo Nâu lấy tấm theo loại (55, 43, 61). Lôi Tướng chưa có ảnh (chưa trận nào đánh nó). Ảnh `.webp` giữ bản cũ từ `pc-a2`, chỉ `names.json` đổi.
 - **HB1 (02/12 11:24, hoangbt = Hhhhhh cấp 146, đứng ở M5, script nhảy qua Bản đồ thế giới, trace ở `captures/hb1-2026-12-02/`)**: lấy thêm lưới (`s2c/11`) của **M6 Tân Trạch, M9 Lam Lĩnh, M22 Luyện Ngục 5, M23 Luyện Ngục 6** cho `game-server/data/maps/` [Đo]:
   - Nhảy qua Bản đồ thế giới là `c2s/11 ("M99", 0, -1)` rồi `c2s/13 ("M99", dòng)`, dòng = thứ tự map (M6 5, M9 8, M22 21, M23 22). Gửi `c2s/13 (map đang đứng, dòng)` thì server trả "Không thể thực hiện" cho mọi dòng.
-  - Từ chối: M3 Cổ Phong "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" (cấp 146, bản đồ thế giới ghi khoá, cấp 130); M16, M17 "Khu vực này hiện tại chưa mở".
+  - Từ chối: M3 Cổ Phong "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" (cấp 146, đang ở nhiệm vụ 59, bản đồ thế giới ghi khoá, cấp 130; nhận nhiệm vụ 60 thì vào được, [map-travel](../map-travel.md#map-nào-khoá-khoá-thế-nào)); M16, M17 "Khu vực này hiện tại chưa mở".
   - M9 Lam Lĩnh: Cá Sấu 31, Voi Điên 70… (12 con đầu của `s2c/43`); M22, M23 không có quái. Lưới M21, M22, M23 giống hệt nhau từng byte.
   - Bản đồ thế giới chỉ có M1–M25; biển Sơn Vi (1008) mở Bản đồ thế giới chứ không dẫn tới map riêng. Còn thiếu lưới: M3, M16, M17.
   - M9 đủ 7 loại (thêm Cam Xà 125, Tiểu Mã Diện 125, Báo Nâu 132, **Khỉ Đầu Đàn 137, Báo Xanh 143**) và boss **Nguyễn Bá Dực 135** (`mob123100014`, ô 3, 17); ghi vào atlas từ trace.
@@ -753,9 +755,11 @@ Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống l�
 - Bộ đọc bản ghi: `sqpv.h` (0x189c17c…0x189cdd0) đọc `a` = `readByte` (loại), rồi `d`, `e`, `f`, `g` = bốn `sqm.c()` (`readInt`) liền
   nhau, rồi một byte cờ (chuỗi tên trường giải bằng bảng chuỗi lúc chạy 0x3a23300 + 0x154 / 0x176c / 0xe9e / 0x1488). Số lúc chạy (Frida,
   10/11 bản ghi M1, cả 3 cổng thường): `d = ceil(3x/2) − f/2`, `e = ceil(3y/2) − g/2`, `f = g = 48` cho bản ghi 32 × 32. Chỗ đổi đơn vị
-  vẫn chưa tìm thấy; bản ghi “Bản đồ” (w = 64) không khớp công thức.
+  vẫn chưa tìm thấy. MT1 (03/12, game 1.2.0, Frida + `s2c/11` cùng phiên): **mọi** bản ghi, kể cả “Bản đồ” (w = 64 → f = 96, d = −48),
+  theo `d = ceil(1,5·x) − f/2`, `e = ceil(1,5·y) − g/2`, `f = 1,5·w`, `g = 1,5·h` ([map-travel](../map-travel.md#hộp-cổng-và-hộp-npc-bd1-frida-mt1)).
 - Phép giao `sqno.b(IIII)` 0x16a0eac là giao **ngặt** (giả lập `nob.py`: hộp chạm mép không tính).
-- Còn mở: game vẽ gì khi đứng ở cổng; đơn vị hộp bản ghi (A2) và cỡ biển trên điện thoại.
+- Đơn vị hộp bản ghi (A2): đơn vị client (1,5 × server), đo MT1. Đi bộ chạm biển khi đang giữ hướng thì client tự gửi `c2s/13` (MT1: "M1", 1010).
+- Còn mở: game vẽ gì khi đứng ở cổng.
 - Unity (sửa sau xác minh 07/08/09): `MapPlace.w`, `h` (đơn vị server, mặc định 32 vì gói Map của remake chưa mang hai số này);
   `PortalPlacement.Record(place)` = `(d, e, f, g)` như trên (với chân `x, y` của remake: `d = ceil(1,5·(x − w/2)) − f/2`,
   `e = ceil(1,5·(y − h)) − g/2`, `f = ceil(1,5·w)`, `g = ceil(1,5·h)`), `PortalPlacement.Touches` giao ngặt như `sqno.b`.

@@ -162,6 +162,17 @@ namespace Games.UI.Screens
 
         internal void WantZones() => ZonesWanted?.Invoke();
 
+        /// <summary>Bản đồ thế giới vừa mở bởi người chơi (Online: xin cấp, khoá từng dòng; server trả gói WorldMap).</summary>
+        public event Action WorldMapWanted;
+
+        internal void WantWorldMap() => WorldMapWanted?.Invoke();
+
+        /// <summary>Server bảo mở Bản đồ thế giới (biển "Bản đồ", "Trở Về", "Sơn Vi"): dữ liệu đã có trong <see cref="State"/>, không xin lại.</summary>
+        public void ShowWorldMap() => _windows.WorldMapShow();
+
+        /// <summary>Cấp, khoá trong <see cref="State"/> vừa đổi: vẽ lại Bản đồ thế giới nếu đang mở.</summary>
+        public void WorldMapUpdated() => _windows.WorldMapChanged();
+
         /// <summary>Danh sách khu trong <see cref="State"/> vừa đổi: vẽ lại cửa sổ Khu vực nếu đang mở.</summary>
         public void ZonesUpdated()
         {

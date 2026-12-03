@@ -6,7 +6,7 @@ namespace Games.Core.Net
 {
     /// <summary>
     /// Phần bản đồ của chế độ Online (bước 2 của docs/remake/client-server-plan.md): nhận Map, Position, Mobs, NpcSay,
-    /// Quests, QuestDone, Notice và giữ bản mới nhất; gửi Move, UsePortal, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
+    /// Quests, QuestDone, Notice, WorldMap và giữ bản mới nhất; gửi Move, UsePortal, WorldMap, EnterRegion, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
     /// EnterGame) vì server gửi Map, Mobs, Quests liền sau EnterResult. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
     public sealed class RemoteWorld
@@ -52,6 +52,11 @@ namespace Games.Core.Net
                 NpcSaid?.Invoke(npc, name, text, rows);
             });
             r.On(Opcodes.S2C.NpcClose, f => NpcClosed?.Invoke());
+            r.On(Opcodes.S2C.WorldMap, f =>
+            {
+                WorldMap = WorldMessages.WorldMap(f.Payload);
+                WorldMapReceived?.Invoke(WorldMap);
+            });
             r.On(Opcodes.S2C.Quests, f =>
             {
                 List<QuestInfo> quests = WorldMessages.Quests(f.Payload);
@@ -89,6 +94,15 @@ namespace Games.Core.Net
         Dictionary<uint, QuestStepInfo[]> _goals;
 
         public event Action<byte[]> MapEntered;
+
+        /// <summary>Gói WorldMap gần nhất (cấp, khoá từng dòng); null khi server chưa gửi.</summary>
+        public WorldMapInfo WorldMap { get; private set; }
+
+        /// <summary>Gói WorldMap tới: trả lời <see cref="RequestWorldMap"/>, hay sau biển "Bản đồ" (<see cref="WorldMapInfo.Open"/>).</summary>
+        public event Action<WorldMapInfo> WorldMapReceived;
+
+        /// <summary>Đã gửi EnterRegion: màn bản đồ hiện hộp chờ như khi qua cổng, tới khi có Map hay Notice.</summary>
+        public event Action RegionRequested;
 
         /// <summary>Server từ chối Move: đưa nhân vật về (x, y) đơn vị server.</summary>
         public event Action<int, int> PositionCorrected;
@@ -134,6 +148,7 @@ namespace Games.Core.Net
         public void Reset()
         {
             MapPayload = null;
+            WorldMap = null;
             Mobs = Array.Empty<MobInfo>();
             Quests = Array.Empty<QuestInfo>();
             _goals = null;
@@ -168,6 +183,17 @@ namespace Games.Core.Net
         }
 
         public bool UsePortal(uint portal) => _send(Opcodes.C2S.UsePortal, WorldMessages.UsePortal(portal));
+
+        /// <summary>Xin Bản đồ thế giới (WorldMap rỗng, như c2s/11 "M99" lúc mở bảng).</summary>
+        public bool RequestWorldMap() => _send(Opcodes.C2S.WorldMap, Array.Empty<byte>());
+
+        /// <summary>Vào thành ở dòng <paramref name="row"/> (như c2s/13 ("M99", dòng)): server kiểm khoá, được thì gửi Map.</summary>
+        public bool EnterRegion(int row)
+        {
+            if (row < 0 || row >= WorldMapInfo.NoRow || !_send(Opcodes.C2S.EnterRegion, WorldMessages.EnterRegion(row))) return false;
+            RegionRequested?.Invoke();
+            return true;
+        }
 
         public bool TalkNpc(uint npc) => _send(Opcodes.C2S.TalkNpc, WorldMessages.TalkNpc(npc));
 

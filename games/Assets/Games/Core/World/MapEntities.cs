@@ -56,11 +56,13 @@ namespace Games.Core.World
             return (x, top, left);
         }
 
-        // docs/app/events/06-map-mobs.md#qua-cổng
+        // docs/app/events/06-map-mobs.md#qua-cổng, docs/app/map-travel.md#hộp-cổng (Frida MT1 03/12, game 1.2.0): mọi bản ghi
+        // d = ceil(1,5·x) − f/2, e = ceil(1,5·y) − g/2 với (x, y) của s2c/11 (= chân − (16, 32)), f = 1,5·w, g = 1,5·h, kể cả biển
+        // "Bản đồ" rộng 64 (x 0 → d −48). Chỗ s2c/11 không đổi theo w, h nên lấy ô chân trừ nửa ô, không trừ w/2, h.
         public static (int left, int top, int width, int height) Record(MapPlace p)
         {
             int f = NpcPlacement.RecordClient(p.w), g = NpcPlacement.RecordClient(p.h);
-            return (NpcPlacement.RecordClient(p.x - p.w / 2) - f / 2, NpcPlacement.RecordClient(p.y - p.h) - g / 2, f, g);
+            return (NpcPlacement.RecordClient(p.x - MapSpec.ServerTile / 2) - f / 2, NpcPlacement.RecordClient(p.y - MapSpec.ServerTile) - g / 2, f, g);
         }
 
         // docs/app/events/06-map-mobs.md#qua-cổng

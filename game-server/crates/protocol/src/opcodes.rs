@@ -32,6 +32,12 @@ pub mod c2s {
     /// Ẩn Nón (ô đánh dấu ở cửa sổ Bản thân, như `c2s/7 u8 0; u8 ẩn` của game gốc, `docs/rules/items.md#ẩn-nón`):
     /// `u8 ẩn (0, 1)`. Server lưu, trả CharacterInfo, cả khu nhận PlayerLook. Dùng được trong trận.
     pub const HIDE_HAT: u16 = 25;
+    /// Xin Bản đồ thế giới (như `c2s/11 "M99"`, `docs/rules/movement.md#bản-đồ-thế-giới`): rỗng. Trả WorldMap. Dùng được
+    /// trong trận.
+    pub const WORLD_MAP: u16 = 26;
+    /// Vào thành trên Bản đồ thế giới (như `c2s/13 ("M99", dòng)`): `u8 dòng` (0 là bản đồ 1). Không trong trận. Được thì như
+    /// UsePortal (Map, Zone, Mobs…), không thì Notice với lời của game gốc.
+    pub const ENTER_REGION: u16 = 27;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;
@@ -131,6 +137,8 @@ pub mod s2c {
     /// `u32 mã, u8 số bước`, mỗi bước `u32 chỗ (ffffffff = không có), u8 loại đích, u32 đích`. Client cũ không đăng ký
     /// nên bỏ qua; Quests giữ nguyên bố cục.
     pub const QUEST_GOALS: u16 = 27;
+    /// Bản đồ thế giới của nhân vật (như `s2c/11 "M99"`): trả lời WorldMap (mở 0), hay sau UsePortal ở biển "Bản đồ" (mở 1).
+    pub const WORLD_MAP: u16 = 28;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

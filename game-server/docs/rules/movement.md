@@ -24,9 +24,9 @@ vị trí client khai:
 | Việc | Điều kiện |
 |---|---|
 | Nói chuyện với NPC (TalkNpc), kể cả báo cáo, đưa vật phẩm, nhận thưởng, mua bán | cùng bản đồ, cách chân NPC tối đa 3 ô (96) |
-| Qua cổng (UsePortal) | cùng bản đồ, cách chân cổng tối đa 2 ô (64), đủ `min_level` |
+| Qua cổng (UsePortal) | cùng bản đồ, cách chân cổng tối đa 2 ô (64), rồi các khoá của bản đồ đến ([Khoá bản đồ](#khoá-bản-đồ)) |
 | Thách đấu quái | cùng bản đồ, cách **đường đi** của quái tối đa 3 ô (96), không phải điểm sinh ([battle](battle.md#thách-đấu)) |
-| Đổi bản đồ | chỉ qua cổng |
+| Đổi bản đồ | qua cổng, hay Vào thành trên Bản đồ thế giới (EnterRegion: không cần đứng ở đâu, [Bản đồ thế giới](#bản-đồ-thế-giới)) |
 
 Khoảng cách đo từ chân nhân vật tới chân NPC, chân cổng: giữa đáy ô của chúng, `(x + 16, y + 32)` với `x, y` của
 `world.toml` (góc trên-trái ô, như bản ghi `s2c/11`). Gói Map cũng gửi chỗ chân đó, để client đặt NPC đứng trên bục như
@@ -35,6 +35,35 @@ server), khác `s2c/11` của game gốc (góc trên-trái hitbox 25 × 48): cli
 `MapSpawn.FromServerFeet` trước khi dựng bản đồ, không thì nhân vật đứng thấp hơn 48 đơn vị client và rơi xuyên sàn.
 
 Game gốc không kiểm khoảng cách khi nói chuyện, nên bot gửi gói từ xa vẫn được [Đo]; ở đây không.
+
+## Khoá bản đồ
+
+Như game gốc (số đo và gói của game gốc: [map-travel](../../../docs/app/map-travel.md)). Dữ liệu ở `[world_map]` của
+`world.toml` (một dòng mỗi bản đồ: `level`, `quest`, `closed`); code ở `crates/core/src/travel/`. Đi bằng cổng hay bằng
+Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp khoá nào thì dừng ở đó và gửi Notice với lời của game gốc
+(`s2c/1256`, đúng từng byte chữ, test `refusal_texts_are_the_bytes_of_the_original`):
+
+| Khoá | Khi nào | Lời |
+|---|---|---|
+| Chưa mở | `closed = true` (M16 Thiên Môn, M17 Mẫu Sơn) | "Khu vực này hiện tại chưa mở" |
+| Cấp | cấp < `min_level` của cổng (đi bằng cổng) hay `level` của dòng (Bản đồ thế giới); server bắt hai số bằng nhau | "Bạn phải đạt cấp N mới vào được X", X là tên bản đồ đến |
+| Nhiệm vụ | chưa nhận nhiệm vụ chính `quest` (đang làm hay đã xong đều được) | "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" |
+| Cổng bị chặn | cổng `kind = "closed"` (cổng ra Luyện Ngục 5, 6) | "Không thể chuyển khu vực" |
+
+Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
+Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh
+([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ. Test
+`quest_locks_never_block_the_main_story` bắt khoá không chặn được bước nào của nhiệm vụ chính.
+
+## Bản đồ thế giới
+
+- WorldMap (rỗng) → WorldMap: mỗi dòng `(cấp, khoá)` theo nhân vật, cùng luật khoá ở trên, và dòng đang đứng. Khớp cờ khoá
+  của 13 gói `s2c/11 "M99"` đã bắt (8 nhân vật; test `world_map_locks_match_every_captured_m99_packet`).
+- EnterRegion `u8 dòng` (dòng = mã bản đồ − 1): từ bất cứ bản đồ nào, kể cả bản đồ đang đứng. Được thì nhân vật tới chỗ đến
+  chung của mọi bản đồ (`arrive_x`, `arrive_y`: chân (108, 64), tức `s2c/11` (100, 32) của game gốc ở cả 22 bản đồ đã vào),
+  server thả xuống mặt đứng như khi qua cổng. Bước "Đến …" của nhiệm vụ xong ngay khi vào.
+- Biển "Bản đồ", "Trở Về", "Sơn Vi" (`kind = "world_map"`): UsePortal trả WorldMap với mở = 1, client mở bảng; không đổi chỗ.
+- Client không gửi EnterRegion cho dòng khoá (nút Vào thành mờ, như game gốc); server vẫn kiểm.
 
 ## Kiểm tra di chuyển
 

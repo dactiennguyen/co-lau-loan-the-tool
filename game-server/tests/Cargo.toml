@@ -99,6 +99,10 @@ name = "zones_tcp"
 path = "zones_tcp.rs"
 
 [[test]]
+name = "travel_tcp"
+path = "travel_tcp.rs"
+
+[[test]]
 name = "mapboss_tcp"
 path = "mapboss_tcp.rs"
 

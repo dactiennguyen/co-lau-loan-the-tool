@@ -12,6 +12,7 @@ Mốc phân tích: file `colauloanthe.1.0.3.apk`, SHA-256 `f6173f90481980b4d81ad
 | Quái của map, toạ độ, di chuyển, đổi khu, code va chạm | [Bản đồ và quái](events/06-map-mobs.md) |
 | Đánh quái online hay offline, luật rơi/lấp, thuật toán bot, dữ liệu mẫu trận thắng | [Đánh quái tự động](events/07-auto-battle.md) |
 | Danh sách máy chủ, kết nối, heartbeat, 25 map, 100 khu và số người mỗi khu | [Máy chủ, bản đồ, khu vực](events/08-server-map-zone.md) |
+| Đi lại giữa các map: gói của từng cách đi (cổng, nút Vào, Bản đồ thế giới, đổi khu), map nào khoá và khoá thế nào, đồ thị cổng `s2c/1274`, hộp cổng | [Đi lại giữa các bản đồ](map-travel.md) |
 | Di chuyển của mình, vị trí/vào/ra/trang bị/HP của người khác, chat Thế giới, vật phẩm rơi | [Người chơi và chat](events/09-players-chat.md) |
 | Nhiệm vụ, chuỗi nhiệm vụ đã thấy, kết quả bot TS tự làm nhiệm vụ | [Nhiệm vụ](events/10-quests.md) |
 | Các bảng chức năng: thư, bạn bè, xếp hạng, Bảo Điển, sứ quân | [Bảng chức năng](events/11-panels.md) |

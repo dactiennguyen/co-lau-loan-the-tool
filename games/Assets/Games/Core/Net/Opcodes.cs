@@ -43,6 +43,11 @@ namespace Games.Core.Net
             public const int OpenPanel = 24;
             /// <summary>Ẩn Nón (như c2s/7 <c>u8 0; u8 ẩn</c> của game gốc): <c>u8 ẩn</c>. Server trả CharacterInfo, cả khu nhận PlayerLook.</summary>
             public const int HideHat = 25;
+            /// <summary>Xin Bản đồ thế giới (như c2s/11 "M99", docs/app/map-travel.md): rỗng. Server trả WorldMap.</summary>
+            public const int WorldMap = 26;
+            /// <summary>Vào thành trên Bản đồ thế giới (như c2s/13 ("M99", dòng)): <c>u8 dòng</c> (0 là bản đồ 1). Được thì Map như
+            /// UsePortal, không thì Notice với lời của game gốc.</summary>
+            public const int EnterRegion = 27;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;
@@ -125,6 +130,9 @@ namespace Games.Core.Net
             public const int NpcClose = 26;
             /// <summary>Chỗ/loại đích/đích các bước nhiệm vụ, server gửi ngay sau Quests (client cũ bỏ qua).</summary>
             public const int QuestGoals = 27;
+            /// <summary>Bản đồ thế giới của nhân vật (như s2c/11 "M99"): <c>u8 mở, u8 dòng đang đứng (255 không có), u8 n,
+            /// n × {u16 cấp, u8 khoá}</c>. Mở = 1 sau UsePortal ở biển "Bản đồ" (client mở bảng).</summary>
+            public const int WorldMap = 28;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

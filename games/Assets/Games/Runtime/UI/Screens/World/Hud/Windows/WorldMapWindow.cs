@@ -8,7 +8,21 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void WorldMap()
+        public void WorldMap() => WorldMap(true);
+
+        /// <summary>Server bảo mở (biển "Bản đồ"): dữ liệu vừa tới, không xin lại.</summary>
+        public void WorldMapShow() => WorldMap(false);
+
+        /// <summary>Cấp, khoá vừa tới (gói WorldMap): vẽ lại Bản đồ thế giới đang mở.</summary>
+        public void WorldMapChanged()
+        {
+            if (Current == "WorldMap") WorldMap(false);
+        }
+
+        // docs/app/hud-windows.md#bản-đồ-thế-giới, docs/app/map-travel.md: game gốc mở bảng rồi mới xin "M99" (sqkm), khoá và cấp
+        // vẽ khi s2c/11 "M99" về.
+        /// <param name="ask">mở bởi người chơi: xin dữ liệu mới (Online).</param>
+        void WorldMap(bool ask)
         {
             RectTransform root = Begin("WorldMap", false);
             HudState s = _hud.State;
@@ -103,6 +117,7 @@ namespace Games.UI.Screens
             Refresh();
 
             scroll.gameObject.AddComponent<WorldMapCentre>().On(regions[selected].Hit);
+            if (ask) _hud.WantWorldMap();
         }
 
         static void WorldMapBlur(RectTransform root)

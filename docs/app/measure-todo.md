@@ -42,15 +42,15 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 
 | Khu vực | Cao | Trung | Thấp | Tổng |
 |---|---:|---:|---:|---:|
-| [Bản đồ và di chuyển](#bản-đồ-và-di-chuyển) | 1 | 5 | 8 | 14 |
+| [Bản đồ và di chuyển](#bản-đồ-và-di-chuyển) | 0 | 5 | 9 | 14 |
 | [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 11 | 18 |
 | [Kỹ năng](#kỹ-năng) | 4 | 4 | 9 | 17 |
 | [Chỉ số, công thức trận, nhân vật](#chỉ-số-công-thức-trận-nhân-vật) | 5 | 3 | 1 | 9 |
 | [Trang bị và Thợ Rèn](#trang-bị-và-thợ-rèn) | 7 | 7 | 0 | 14 |
 | [Thú cưng, Cánh, Hào quang, Ẩn Nón](#thú-cưng-cánh-hào-quang-ẩn-nón) | 6 | 3 | 1 | 10 |
 | [Rơi đồ, quái, boss](#rơi-đồ-quái-boss) | 9 | 6 | 0 | 15 |
-| [NPC, nhiệm vụ, cửa hàng, dùng vật phẩm](#npc-nhiệm-vụ-cửa-hàng-dùng-vật-phẩm) | 5 | 10 | 1 | 16 |
-| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 17 | 20 |
+| [NPC, nhiệm vụ, cửa hàng, dùng vật phẩm](#npc-nhiệm-vụ-cửa-hàng-dùng-vật-phẩm) | 5 | 9 | 1 | 15 |
+| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 4 | 19 | 23 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
 | **Tổng** | **37** | **64** | **53** | **154** |
@@ -66,14 +66,12 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 7. CS4: chỉ số cấp 1 của Hỏa và Thủy (tạo nhân vật mới).
 8. RQ1, RQ2: Tấn công, P.Thủ của quái Luyện Ngục, M3, M9 và luật vào Luyện Ngục.
 9. NV1: nhiệm vụ 51–58 thật và từ 62 trở đi.
-10. BD1: hộp cổng (`sqjn.d/e/f/g` bằng Frida), đang chặn bản sửa `PortalPlacement`.
+10. ~~BD1~~: xong ở MT1 (03/12), xem [map-travel](map-travel.md#hộp-cổng-và-hộp-npc-bd1-frida-mt1). BD2, NV14 cũng xong ở MT1.
 
 ## Bản đồ và di chuyển
 
 | # | Cần đo | Ưu tiên | Vì sao chưa chứng minh được | Cách đo | Dùng ở đâu | Nguồn |
 |---|---|---|---|---|---|---|
-| BD1 | Hộp va chạm của cổng: `sqjn.d/e/f/g` thật của một cổng (đơn vị khách hay máy chủ, có nhân 1,5 không) | Cao | Binary thử với (d, e, f, g) thô, nhưng `s2c/11` bot nhận ở bản 1× có cổng w = h = 32 trên lưới 90 cột; ghi chép Frida cũ cho `⌈3x/2⌉ − 24`, khác remake 24 đơn vị | Frida trên điện thoại: đứng ở M2, đọc `sqjn.d/e/f/g` của các cổng; đồng thời bắt `s2c/11` của cùng lần vào map | `Core/World/MapEntities.cs:50-54` (`PortalPlacement.Record`, `NpcPlacement.RecordLeft`) | [verify2-07-08-09](checklist/verify2-07-08-09.md#cần-đo-trước-khi-sửa) |
-| BD2 | Vào map có rơi từ mép trên không (nick không cánh, server lưu y = 5), số khung rơi, âm `move_fall` / `move_land_heavy` | Thấp | Giả lập cho 13 tick ở M7 (100, 5), 25 tick ở M24 (447, 5); chưa có ảnh máy | Video: đăng nhập nick ở M7/M24/M1 với y = 5, quay từ lúc bản đồ hiện | `MapView.cs:66-80` | [07](checklist/07-spawn-move-mapchange.md#cần-quay-video--điện-thoại), [01](checklist/01-map.md#cần-quay-video--điện-thoại) |
 | BD3 | Có cánh lúc vào map: lơ lửng mép trên, nhún 1 đơn vị, chu kỳ 22 tick | Thấp | Giả lập ra chu kỳ 22 tick; chưa đếm trên máy | Video như BD2 với nick đeo cánh (cấp ≥ 101 để mặc cánh) | `PlatformBody.Fly.cs` | [07](checklist/07-spawn-move-mapchange.md#cần-quay-video--điện-thoại), [verify-07-08-09](checklist/verify-07-08-09.md#còn-mở) |
 | BD4 | Đoạn từ lúc bấm "Vào" ở cổng tới khi map mới hiện (màn nạp hay không) | Thấp | Tĩnh 03/12: hộp chờ `sqjk(sqjp)` 10 s, cảnh cũ vẫn vẽ, không màn nạp ([Chờ qua cổng](events/06-map-mobs.md#chờ-qua-cổng)); video chỉ để đối chiếu | Video bấm một cổng | `WorldScreen` đổi map | [07](checklist/07-spawn-move-mapchange.md#cần-quay-video--điện-thoại) |
 | BD5 | Về bản đồ sau trận: hướng mặt (quay trái đánh quái), chỗ đứng, `s2c/11` `x, y` so với trước trận; quái trong `s2c/43` mới (con vừa đánh còn không) (02 #32, #33) | Trung | Luồng `c2s/11` → `s2c/11`, `s2c/43` đã đọc nhưng chưa so số thật | Bắt gói một trận thắng và một trận thua; video lúc về | `WorldScreen` sau trận | [02](checklist/02-transition-hud.md#cần-quay-video--điện-thoại), [07](checklist/07-spawn-move-mapchange.md#cần-quay-video--điện-thoại) |
@@ -188,7 +186,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 |---|---|---|---|---|---|---|
 | RQ1 | Tấn công, P.Thủ của 13 loại quái Luyện Ngục 1–4; P.Thủ 8 loại quái M3 và Vệ Xích; P.Thủ Khỉ Đầu Đàn, Báo Xanh, Nguyễn Bá Dực (M9) | Cao | Đang ước theo cấp (`MEASURED_EXTRA`); mẫu M3 có đồ hỏng | Bot TS đánh với nick mặc đồ còn độ bền (Luyện Ngục cần nhẫn Luyện Ngục, cấp ≥ 30) | `world.toml`, `tools/world-from-data.py` | [mob-paths](mob-paths.md#còn-cần-bot-ghi-02122026) |
 | RQ2 | Luật vào Luyện Ngục: nhẫn mất bao nhiêu độ bền, giờ mở, thua bị gì; EXP, đồ rơi ở đó | Cao | Server chưa kiểm nhẫn | Bot TS bắt gói lúc vào xoáy M15 và lúc đánh | server `movement`, `drops` | [mob-paths](mob-paths.md#còn-cần-bot-ghi-02122026), [19-luyen-nguc](events/19-luyen-nguc.md#luyện-ngục-2-3-4) |
-| RQ3 | M22, M23 (Luyện Ngục 5, 6): có quái theo giờ không, cổng ra 21, 22 dẫn đi đâu; biển Trở Về | Trung | Hai lần vào đều trống | Bot TS vào lúc khác giờ, đi qua cổng | `world.toml` | [mob-paths](mob-paths.md#còn-cần-bot-ghi-02122026) |
+| RQ3 | M22, M23 (Luyện Ngục 5, 6): có quái theo giờ không | Trung | Ba lần vào đều trống (MP1 05:03, HB1, MT1 18:30). Cổng ra 21, 22 và biển Trở Về đã xong ở MT1 (03/12): cổng ra trả "Không thể chuyển khu vực", Trở Về mở Bản đồ thế giới ([map-travel](map-travel.md#bản-làm-lại-so-với-game-gốc), remake đã làm) | Bot TS vào lúc khác giờ, đi qua cổng | `world.toml` | [mob-paths](mob-paths.md#còn-cần-bot-ghi-02122026) |
 | RQ4 | Boss bản đồ: thời gian ra lại sau khi bị hạ (server để 60 s), luật chọn ô, thêm ô | Cao | ~13 s đo là lúc đổi chỗ, chưa phải sau khi chết | Bot TS đứng trong map, hạ boss rồi đếm tới `s2c/1177` field 0 | `boss/map.rs`, `data/maps.json` | [mob-paths](mob-paths.md#còn-cần-bot-ghi-02122026), [boss](../../game-server/docs/rules/boss.md#boss-bản-đồ) |
 | RQ5 | Máu boss bản đồ chung giữa nhiều người, riêng từng khu hay chung cả map; hai boss cùng lúc | Cao | Chỉ biết máu giữ giữa các trận | Hai bot cùng đánh một boss ở hai khu; Frida/điện thoại xem `sqjl.g` | `boss/map.rs` | [boss](../../game-server/docs/rules/boss.md#boss-bản-đồ) |
 | RQ6 | Hạ boss ở cấp gần mình được gì (EXP, Xu, đồ) | Cao | Lần đo boss thấp hơn 68 cấp nên 0 | Bot TS hạ boss chênh ≤ 20 cấp | `battle/rewards` | [06-map-mobs](events/06-map-mobs.md) |
@@ -212,15 +210,14 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | NV4 | HP có hồi đầy trước trận không (luật hồi máu) | Cao | Có trận vào với HP như trên bản đồ | Bot TS ghi HP bản đồ (`s2c/1253`/`s2c/10`) và HP đầu trận nhiều lần | server `battle` bắt đầu trận | [10-quests](events/10-quests.md#kết-quả-q3q6-hp-lên-cấp-tiến-độ-các-lỗi-đã-gặp) |
 | NV5 | Nhiệm vụ ngày: lượt thứ 4, giờ sang ngày, nhiệm vụ giữ qua ngày, mã Tiêu diệt Boss và Nâng cấp trang bị, thưởng theo loại | Trung | Chưa đo | Bot TS qua 0 giờ với nhiệm vụ đang giữ | `game-server/crates/core/src/daily/` | [14-npc](events/14-npc.md#nhiệm-vụ-hàng-ngày) |
 | NV6 | Điểm năng động: đổi Xu khi đủ 100 điểm | Trung | Tốn Xu khóa, chưa đo | Bot TS khi đủ 100 điểm | server điểm năng động | [14-npc](events/14-npc.md#điểm-năng-động) |
-| NV7 | Nút "OK" của 15 NPC có gói trả không; mã menu 9999 từ đâu | Trung | Chưa đo | Bắt gói lúc bấm OK | `npc_menu` | [npc-menu](../../game-server/docs/rules/npc-menu.md#client) |
+| NV7 | Nút "OK" của 15 NPC có gói trả không; mã menu 9999 từ đâu | Trung | MT1 (03/12): OK của hộp thoại nhiệm vụ Hương Lão Trần Bá (`s2c/34`) không gửi gói nào ([map-travel](map-travel.md#các-cách-đổi-map-và-gói-của-từng-cách)); còn OK của menu 15 NPC và mã 9999 | Bắt gói lúc bấm OK | `npc_menu` | [npc-menu](../../game-server/docs/rules/npc-menu.md#client) |
 | NV8 | Cửa hàng: thiếu Xu khóa/Lượng, mua nhiều món trang bị một lần, túi đầy; dòng Vũ khí và Cửa hàng [Lượng] của Lái Buôn | Trung | Câu với Xu khóa, Lượng là đoán | Bot TS mua khi thiếu tiền / túi đầy | `shops` | [15-shops](events/15-shops.md#chưa-đo), [shops](../../game-server/docs/rules/shops.md#cửa-hàng-của-game-gốc) |
 | NV9 | Đồ cửa hàng: chỉ số chính bốc trong khoảng và một chỉ số phụ ngẫu nhiên (server lấy giữa khoảng); giá [Xu] và trang bị cấp khác 51 bản beta | Cao | Giá alpha chưa đo lại | Bot TS mua vài món giống nhau, đọc bản ghi; quét `s2c` cửa hàng | `shops`, `tools/shops-from-docs.py` | [shops](../../game-server/docs/rules/shops.md#cửa-hàng-của-game-gốc) |
 | NV10 | Bảng quà: Trứng Thần Ưng đủ, Trứng Phượng Hoàng, Thần Long, Rương nguyên liệu hiếm, Bảo Rương, Rương Đá Nâng Cấp, Bình Huyết Linh (Đầy) | Cao | Chưa mở được | Bot TS đập/mở khi có món | `open` | [open](../../game-server/docs/rules/open.md#bảng-quà-đã-đo) |
 | NV11 | Túi vải: dùng một cấp hai lần hay vượt cấp, câu báo; túi gốc 42 hay 48 ô, cấp 3–5 lấy ở đâu | Trung | Project đặt | Bot TS dùng Túi vải ở nick mới | `items` túi vải | [items](../../game-server/docs/rules/items.md#túi-vải) |
 | NV12 | Kết quả "Sử dụng" món loại 10, 21, 22, 24; Thẻ tuần, Thẻ tháng; Bùa Tự Động | Trung | Chưa đo | Bot TS gửi `c2s/84` với từng loại có trong túi | server dùng vật phẩm | [inventory](inventory.md#còn-mở), [item-catalog](../../game-server/docs/rules/item-catalog.md#câu-hỏi-còn-mở) |
 | NV13 | Danh hiệu có cộng chỉ số không, cách lấy 427–430; Lệnh bài Lôi Đài từ đâu | Trung | Chưa thấy | Điện thoại: mặc danh hiệu, chụp Bản thân trước/sau | `items` danh hiệu | [item-catalog](../../game-server/docs/rules/item-catalog.md#câu-hỏi-còn-mở) |
-| NV14 | "Ấn để tìm đường" trên máy chủ thật: bấm bảng nhiệm vụ thì nhân vật tự đi hay báo "Chức năng đang được cập nhật." (cờ `Z` của `sqpv.a(…, Z)`, cờ máy chủ `com.mh.s.sqn.f()`); toast lúc nào | Trung | Ảnh mới thấy chữ "Ấn để tìm đường", chưa ai bấm; nguồn hai cờ chưa đọc. Remake luôn cho tìm đường | Điện thoại: bấm bảng nhiệm vụ ở bước "nói chuyện với NPC" cùng bản đồ, quay video; Frida đọc `sqn.f()`, `sqf.b()` | `QuestPathDriver.cs`, `Core/World/QuestPath.cs` | [quest-pathfind](quest-pathfind.md#còn-mở) 3, 7 |
-| NV15 | Tìm đường qua cổng: gói `s2c/1274` (đồ thị `sqf`, 5 mảng int) và một `s2c/39` có phần thêm (`Z` bật, `sqpo.h` danh sách bản đồ) | Trung | Chưa bắt được `s2c/1274` lần nào; remake chỉ đi trong một bản đồ, bước ở bản đồ khác báo "Không tìm được đường tới đích" | Bắt gói lúc vào game và lúc nhận một bước nhiệm vụ ở bản đồ khác | server gói mới, `QuestPath` đi qua cổng | [quest-pathfind](quest-pathfind.md#còn-mở) 2 |
+| NV15 | Tìm đường qua cổng: gói `s2c/1274` (đồ thị `sqf`, 5 mảng int) và một `s2c/39` có phần thêm (`Z` bật, `sqpo.h` danh sách bản đồ) | Trung | MT1 (03/12) đã bắt và giải `s2c/1274`: `u16 n; n × {i32 map đi; i32 mã cổng; i32 map đến}` (54 cạnh), `u16 m; m × {i32 map; i32 cấp}` (29 map) ([map-travel](map-travel.md#gói-s2c1274-đồ-thị-cổng-và-cấp-của-từng-map)); còn `s2c/39` có phần thêm; remake chỉ đi trong một bản đồ, bước ở bản đồ khác báo "Không tìm được đường tới đích" | Bắt gói lúc vào game và lúc nhận một bước nhiệm vụ ở bản đồ khác | server gói mới, `QuestPath` đi qua cổng | [quest-pathfind](quest-pathfind.md#còn-mở) 2 |
 | NV16 | Đường game gốc tự đi tới NPC (chạy, nhảy, leo thang ở đâu), có bỏ đường khi vào trận, cờ `sqcf.h` lúc tự đi | Thấp | Thuật toán `sql`/`sqy` chưa đọc, remake tự thử thao tác nên đường có thể khác; đích và điều kiện tới nơi đã theo binary | Video 2–3 lần tự tìm đường ở M1 (nhân vật ở xa NPC, có bục và thang), cùng chỗ xuất phát chạy lại trên remake để so | `Core/World/PathPlanner.cs` | [quest-pathfind](quest-pathfind.md#còn-mở) 1, 5, 6 |
 
 ## Giao diện HUD và cửa sổ
@@ -239,7 +236,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | GD10 | Hòm đồ rơi: nảy 10 đơn vị, chạm đất, trôi ngang; hộp Nhặt, chữ báo; nháy giây cuối | Thấp | Giả lập ✅, chưa đối chiếu máy | Video trận thắng có đồ rơi, để một hòm hết hạn | `Core/World/GroundDrop.cs` | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
 | GD11 | NPC: dấu hỏi nháy 20/20 tick, ảnh chọn; chạm thân NPC và ảnh "i" | Thấp | Chưa có video | Video NPC giao nhiệm vụ đang theo | `MapEntities` NPC | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
 | GD12 | Tab Kỹ năng khi đã chọn ô (đã học, chưa học, tối đa): màu, khoảng dòng, ngắt dòng, nút; bốn góc nhảy; sau khi nâng cấp | Thấp | Ảnh hiện có không chọn ô | Ảnh và video tab Kỹ năng | `SelfWindow.SkillTreeView` | [09](checklist/09-skill-tab-layout.md#cần-quay-videođiện-thoại) |
-| GD13 | Cao nhãn "Vui lòng chờ..." (chelthm18) | Thấp | `Label.getPrefHeight` chưa giải | Frida đọc `getPrefHeight` hoặc ảnh hộp chờ | Hộp chờ | [09](checklist/09-skill-tab-layout.md#còn-mở-sau-bước-4), [verify-07-08-09](checklist/verify-07-08-09.md#còn-mở) |
+| GD13 | Cao nhãn "Vui lòng chờ..." (chelthm18) | Thấp | `Label.getPrefHeight` chưa giải. Video MT1 (03/12): hộp trắng 619 × 234 điểm ảnh, chữ V cao 31 điểm ảnh kể cả viền trên ảnh 2400 × 1080 ([map-travel](map-travel.md#hộp-chờ-và-nút-vào-video-mt1)): chỉ để đối chiếu | Frida đọc `getPrefHeight` hoặc ảnh hộp chờ | Hộp chờ | [09](checklist/09-skill-tab-layout.md#còn-mở-sau-bước-4), [verify-07-08-09](checklist/verify-07-08-09.md#còn-mở) |
 | GD14 | Cánh trên bản đồ (đứng → nhảy → đứng, chạy, chém, bay), trong trận, hộp VS, Bản thân (bóng, hướng) | Thấp | Chưa có video đeo cánh | Video nhân vật đeo cánh (cấp ≥ 101) | `WornLook.cs`, vẽ cánh | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD15 | Bật/tắt "Hiệu ứng vũ khí người khác" khi có vũ khí +5 trở lên gần; đồ +13…+16 (nhịp quầng, sao) | Thấp | Máy chỉ có đồ +6 | Video ở khu đông, hoặc nick có đồ +13 trở lên | Vẽ vũ khí phát sáng | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD16 | Thư trên 6 quà, thư đã nhận; chữ chờ khi Sửa chữa; thứ tự nút Vứt bỏ; tab Bán Chợ trời, hộp Rao bán | Thấp | Chưa chụp | Ảnh từng cửa sổ | Hòm thư, Bản thân, Chợ trời | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
@@ -309,7 +306,7 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 4 | chỗ dọc tên map (02-49), `sqaf.c` chạm bản đồ (02-72b), `PetSmoothing` (01-104) (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18; 03-122, 03-98 đóng 03/12) |
 | [quest-pathfind](quest-pathfind.md#còn-mở) | 3 | thuật toán chọn đường `sql` (A* 6000 nút, `sql.b/c`), `sqy`, `sqv`, `sqt`; hộp đích quái/boss `sqa.a(sqkf, sqlp)` 0x48c0c (`a`, `c`, `d`) và đích loại 4 (bản đồ); nguồn cờ `Z` của `sqpv.a` và `sqn.f()` |
 | Luật server, `docs/app` | 2 | [`inventory.md`](inventory.md#còn-mở): lệnh nào trong `sqlf.a37` dẫn tới `sqlf.w()` (màn `com.mh.sqhe` "Mua Ô Trống"), lớp vẽ dòng tiền tab Trang bị (`com.mh.q.sqh` `m-gold`/`m-xu`). Ẩn Nón `z()`, `sqci` hàng hai, đầu khối ngoại hình chốt 03/12 |
-| **Tổng** | **59** | |
+| **Tổng** | **36** | **64** | **56** | **156** |
 
 ## Đã loại khỏi danh sách
 
