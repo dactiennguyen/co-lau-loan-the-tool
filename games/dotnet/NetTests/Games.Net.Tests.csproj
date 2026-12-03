@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Games/Tests/EditMode/Net*Tests.cs" />
+    <!-- Dùng RemoteWelfare (Runtime/App) và HUD Unity: chỉ chạy trong bộ EditMode của Unity. -->
+    <Compile Remove="../../Assets/Games/Tests/EditMode/NetWelfareTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
