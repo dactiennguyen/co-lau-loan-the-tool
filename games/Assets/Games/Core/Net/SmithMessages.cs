@@ -9,6 +9,10 @@ namespace Games.Core.Net
         Fuse = 1,
         Split = 2,
         Transmute = 3,
+        /// <summary>Chế tạo → Đổi hệ trang bị.</summary>
+        Reelement = 4,
+        /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục.</summary>
+        RingMerge = 5,
     }
 
     /// <summary>
@@ -30,12 +34,16 @@ namespace Games.Core.Net
         public int Transmuter = -1;
         /// <summary>Đá: (ô túi, số viên). Cùng ô gửi nhiều lần thì server cộng dồn.</summary>
         public List<(int slot, int qty)> Stones = new List<(int, int)>();
+        /// <summary>Đổi hệ, Ghép Nhẫn: ô túi các món đặt vào cửa sổ 2 ô.</summary>
+        public List<int> Slots = new List<int>();
 
         public int Opcode => Job switch
         {
             SmithJob.Upgrade => Opcodes.C2S.SmithUpgrade,
             SmithJob.Fuse => Opcodes.C2S.SmithFuse,
             SmithJob.Split => Opcodes.C2S.SmithSplit,
+            SmithJob.Reelement => Opcodes.C2S.SmithReelement,
+            SmithJob.RingMerge => Opcodes.C2S.SmithRingMerge,
             _ => Opcodes.C2S.SmithTransmute,
         };
     }
@@ -91,7 +99,7 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Gói Pháp sư 110–113 và 151 (game-server/README.md, bảng giao thức; game-server/docs/rules/smith.md). Vector byte:
+    /// Gói Pháp sư 110–113, 116, 117 và 151 (game-server/README.md, bảng giao thức; game-server/docs/rules/smith.md). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
     /// </summary>
     public static class SmithMessages
@@ -104,7 +112,8 @@ namespace Games.Core.Net
         /// <summary>
         /// SmithUpgrade 110: <c>u8 việc, u8 chế độ, u8 ô món, u8 ô bùa (255 không có), u8 n, n × {u8 ô đá, u16 số viên}</c>;
         /// SmithFuse 111: <c>u8 việc, u8 cửa sổ, u8 n, n × đá</c>; SmithSplit 112: <c>u8 việc, u8 ô món</c>;
-        /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>.
+        /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>; SmithReelement 116, SmithRingMerge 117:
+        /// <c>u8 việc, u8 n, n × u8 ô</c>.
         /// </summary>
         public static byte[] Request(SmithRequest q)
         {
@@ -119,6 +128,11 @@ namespace Games.Core.Net
                     break;
                 case SmithJob.Split:
                     w.U8(Slot(q.Item));
+                    break;
+                case SmithJob.Reelement:
+                case SmithJob.RingMerge:
+                    w.U8(q.Slots.Count);
+                    foreach (int s in q.Slots) w.U8(s);
                     break;
                 default:
                     w.U8(Slot(q.Item)).U8(Slot(q.Target)).U8(Slot(q.Transmuter));
@@ -154,6 +168,11 @@ namespace Games.Core.Net
                 case Opcodes.C2S.SmithSplit:
                     q.Job = SmithJob.Split;
                     q.Item = Back(r.U8());
+                    break;
+                case Opcodes.C2S.SmithReelement:
+                case Opcodes.C2S.SmithRingMerge:
+                    q.Job = opcode == Opcodes.C2S.SmithReelement ? SmithJob.Reelement : SmithJob.RingMerge;
+                    for (int i = 0, n = r.U8(); i < n; i++) q.Slots.Add(r.U8());
                     break;
                 default:
                     q.Job = SmithJob.Transmute;

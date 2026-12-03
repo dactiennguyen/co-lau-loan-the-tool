@@ -360,7 +360,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (0, "Vũ khí [Xu]", 26),
             (7, "Vũ khí [Xu khóa]", 26),
             (6, "Dược phẩm", 6),
-            (8, "Cửa hàng [Lượng]", 16)
+            (8, "Cửa hàng [Lượng]", 19)
         ]
     );
     let drugs = &list.shops[2].rows;
@@ -467,4 +467,103 @@ async fn a_bad_smith_packet_closes_the_connection() {
     let (mut r, mut w) = new_player(addr, "smith_02", "Pháp Sư Hai").await;
     let f = call(&mut r, &mut w, c2s::SMITH_SPLIT, &[2, 0]).await;
     assert_eq!(f.opcode, s2c::ERROR);
+}
+
+/// Chế tạo → Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (gói 116, 117): hỏi giá, bắt đầu, túi đổi.
+#[tokio::test]
+async fn reelement_and_ring_merge() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| {
+        s.with_layouts(Layouts::default()).with_seed(SEED)
+    })
+    .await;
+    let (mut r, mut w) = new_player(addr, "smith_03", "Pháp Sư Ba").await;
+    let id = store.character("smith_03").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                p.character.level = 60;
+                let mut ring = item(0, 306, 1, 2, false); // Nhẫn Trơn +2 hệ Hỏa
+                ring.element = 1;
+                p.bag = vec![
+                    ring,
+                    item(1, 20, 3, 0, false), // Thủy Linh Châu ×3
+                    item(2, 375, 1, 0, false),
+                    item(3, 375, 1, 0, true),
+                ];
+            }),
+        )
+        .await
+        .unwrap();
+    let mut dice = Rng::new(SEED ^ 1);
+    walk(&mut r, &mut w, SMITH).await;
+
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_REELEMENT,
+        &client::smith_slots(false, &[0]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready), (4, false));
+    assert_eq!(q.text, "Đổi hệ: Nhẫn Trơn +2 (hệ Hỏa)\nCần 1 Linh Châu");
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_REELEMENT,
+        &client::smith_slots(false, &[0, 1]),
+    )
+    .await;
+    assert!(quote(&got).ready);
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_REELEMENT,
+        &client::smith_slots(true, &[0, 1]),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!((res.job, res.success), (4, true));
+    assert_eq!(res.text, "Đổi hệ thành công! Nhẫn Trơn +2 thành hệ Thủy");
+    assert_eq!(
+        res.items.iter().map(row).collect::<Vec<_>>(),
+        [(306, 1, 2, false), (20, 2, 0, false)]
+    );
+
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_RING_MERGE,
+        &client::smith_slots(false, &[2, 3]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready, q.rate), (5, true, 50));
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_RING_MERGE,
+        &client::smith_slots(true, &[2, 3]),
+    )
+    .await;
+    let res = result(&got);
+    assert_eq!(res.job, 5);
+    let won = smith::roll(&mut dice) < 50;
+    assert_eq!(res.success, won);
+    let bag = store.bag(id).await.unwrap();
+    let ids: Vec<_> = bag.iter().map(|b| (b.item_id, b.locked)).collect();
+    if won {
+        assert!(ids.contains(&(402, true)), "{ids:?}");
+        assert!(!ids.iter().any(|&(i, _)| i == 375), "{ids:?}");
+    } else {
+        // Mất nhẫn khoá trước.
+        assert!(
+            ids.contains(&(375, false)) && !ids.contains(&(375, true)),
+            "{ids:?}"
+        );
+    }
+    let el = bag.iter().find(|b| b.slot == 0).unwrap().element;
+    assert_eq!(el, 4);
 }

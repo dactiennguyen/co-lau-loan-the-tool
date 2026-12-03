@@ -17,7 +17,7 @@ namespace Games.EditorTools
         public static readonly string[] SmithScreens =
         {
             "smith-upgrade", "smith-careful", "smith-transmute", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
-            "smith-qty", "smith-empty",
+            "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -48,6 +48,8 @@ namespace Games.EditorTools
                 "smith-transmute" => SmithMode.Transmute,
                 "smith-split" => SmithMode.Split,
                 "smith-fuse" => SmithMode.FuseLock,
+                "smith-reelement" => SmithMode.Reelement,
+                "smith-ring" or "smith-ring-empty" => SmithMode.RingMerge,
                 _ => SmithMode.Upgrade,
             };
             hud.OpenSmith(mode);
@@ -72,6 +74,14 @@ namespace Games.EditorTools
                 case "smith-fuse":
                     Put(4, 4);
                     Put(5, 3);
+                    break;
+                case "smith-reelement":
+                    Put(12);
+                    Put(Add(new ItemStack { ItemId = 19, Quantity = 5 }));
+                    break;
+                case "smith-ring":
+                    Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60 }));
+                    Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60, Locked = true }));
                     break;
                 case "smith-bag":
                     Put(12);

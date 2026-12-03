@@ -78,6 +78,10 @@ namespace Games.Core.Net
             public const int SmithTransmute = 113;
             public const int LuongMenu = 114;
             public const int LuongExchange = 115;
+            /// <summary>Chế tạo → Đổi hệ trang bị: <c>u8 việc, u8 n, n × u8 ô</c> (1 trang bị, 1 chồng Linh Châu).</summary>
+            public const int SmithReelement = 116;
+            /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục: <c>u8 việc, u8 n, n × u8 ô</c> (2 nhẫn).</summary>
+            public const int SmithRingMerge = 117;
             public const int WelfareOpen = 120;
             public const int WelfareCheckIn = 121;
             public const int WelfareClaim = 122;

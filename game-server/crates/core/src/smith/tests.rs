@@ -755,3 +755,134 @@ fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
     }
     assert!(split_warnings(&low, &D).is_empty());
 }
+
+fn element_of(p: &Player, slot: u8) -> (u8, bool) {
+    let b = items::at(&p.bag, slot).unwrap();
+    (b.element, b.locked)
+}
+
+#[test]
+fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 306, 1, 3, false); // Nhẫn Trơn +3, cấp 1: 1 viên
+    p.bag[0].element = 1;
+    p.bag[0].roll = 42;
+    put(&mut p, 1, 19, 5, 0, true); // Lôi Linh Châu khoá
+    put(&mut p, 2, 18, 5, 0, false); // Hỏa Linh Châu
+    put(&mut p, 3, 357, 1, 0, false); // Anh Hùng Nhẫn, cấp 51: 3 viên
+    put(&mut p, 4, 375, 1, 0, false); // Luyện Ngục Tầng 1: chỉ số cố định
+    assert_eq!(quote_reelement(&cat, &p, &[]).text, REELEMENT_PROMPT);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0]).text,
+        "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa)\nCần 1 Linh Châu"
+    );
+    assert_eq!(quote_reelement(&cat, &p, &[1]).text, REELEMENT_PROMPT);
+    assert_eq!(quote_reelement(&cat, &p, &[4, 1]).text, NOT_SUITABLE);
+    assert_eq!(quote_reelement(&cat, &p, &[0, 3]).text, REELEMENT_PROMPT);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0, 2]).text,
+        "Nhẫn Trơn +3 đã là hệ Hỏa"
+    );
+    put(&mut p, 5, 20, 2, 0, false);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[3, 5]).text,
+        "Cần 3 Thủy Linh Châu (đang có 2)"
+    );
+    let q = quote_reelement(&cat, &p, &[1, 0]);
+    assert!(q.ready, "{}", q.text);
+    assert_eq!(
+        q.text,
+        "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa → Lôi)\nLôi Linh Châu: 5/1\nTỉ lệ thành công: 100%\nDùng Linh Châu khoá thì trang \
+         bị khoá giao dịch"
+    );
+    assert_eq!((q.preview[0].element, q.preview[0].locked), (2, true));
+    let d = reelement(&cat, &mut p, &[0, 1], &mut Outcome::default()).unwrap();
+    assert!(d.success);
+    assert_eq!(d.text, "Đổi hệ thành công! Nhẫn Trơn +3 thành hệ Lôi");
+    assert_eq!(element_of(&p, 0), (2, true));
+    let b = items::at(&p.bag, 0).unwrap();
+    assert_eq!((b.plus, b.roll), (3, 42));
+    assert_eq!(items::at(&p.bag, 1).unwrap().qty, 4);
+    assert_eq!(d.items.len(), 2);
+    // Cấp 51: 3 Hỏa Linh Châu, không khoá thì món giữ nguyên chưa khoá.
+    reelement(&cat, &mut p, &[3, 2], &mut Outcome::default()).unwrap();
+    assert_eq!(element_of(&p, 3), (1, false));
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 2);
+    assert_eq!(reelement_need(&cat, 21), 1);
+    assert_eq!(reelement_need(&cat, 101), 10);
+}
+
+#[test]
+fn ring_merge_takes_two_full_rings_of_one_tier() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    let full = |p: &mut Player, slot: u8, item: u32, locked: bool| {
+        put(p, slot, item, 1, 0, locked);
+        let max = cat.max_durability(item);
+        p.bag
+            .iter_mut()
+            .find(|b| b.slot == slot)
+            .unwrap()
+            .durability = max;
+    };
+    assert_eq!(quote_ring(&cat, &p, &[]).text, ring_prompt(50, 0));
+    full(&mut p, 0, 375, false);
+    assert!(quote_ring(&cat, &p, &[0]).text.contains("Nhẫn: 1/2"));
+    full(&mut p, 1, 402, false);
+    assert_eq!(quote_ring(&cat, &p, &[0, 1]).text, "Cần 2 nhẫn cùng tầng");
+    put(&mut p, 2, 306, 1, 0, false);
+    assert_eq!(quote_ring(&cat, &p, &[0, 2]).text, NOT_SUITABLE);
+    full(&mut p, 3, 375, true);
+    p.bag.iter_mut().find(|b| b.slot == 3).unwrap().durability -= 1;
+    assert_eq!(
+        quote_ring(&cat, &p, &[0, 3]).text,
+        "Luyện Ngục Tầng 1 chưa còn nguyên độ bền"
+    );
+    full(&mut p, 3, 375, true);
+    let q = quote_ring(&cat, &p, &[0, 3]);
+    assert!(q.ready, "{}", q.text);
+    assert_eq!(q.rate, 50);
+    assert!(q
+        .text
+        .ends_with("Thành công: Luyện Ngục Tầng 2 (khoá giao dịch)"));
+    // Thất bại: mất nhẫn khoá trước, nhẫn kia còn.
+    let d = ring_merge(&cat, &mut p, &[0, 3], 50, &mut Outcome::default()).unwrap();
+    assert!(!d.success);
+    assert_eq!(d.text, "Ghép thất bại, mất 1 Luyện Ngục Tầng 1");
+    assert!(items::at(&p.bag, 3).is_none());
+    assert!(items::at(&p.bag, 0).is_some());
+    // Thành công: nhận tầng kế, đầy độ bền, không khoá khi cả hai chưa khoá.
+    full(&mut p, 3, 375, false);
+    let d = ring_merge(&cat, &mut p, &[0, 3], 49, &mut Outcome::default()).unwrap();
+    assert!(d.success);
+    assert_eq!(d.text, "Ghép thành công! Nhận được Luyện Ngục Tầng 2");
+    assert_eq!(items::count(&p.bag, 375), 0);
+    let r = p.bag.iter().find(|b| b.item_id == 402).unwrap();
+    assert_eq!((r.durability, r.locked), (cat.max_durability(402), false));
+    assert_eq!(d.items, vec![*r]);
+    full(&mut p, 5, 408, false);
+    full(&mut p, 6, 408, false);
+    assert_eq!(
+        quote_ring(&cat, &p, &[5, 6]).text,
+        "Luyện Ngục Tầng 4 là tầng cao nhất"
+    );
+}
+
+#[test]
+fn bad_reelement_and_ring_rules_are_reported() {
+    let mut cat = Catalog::builtin();
+    cat.smith.reelement[1].min_level = 0;
+    cat.smith.linh_chau[1].element = 1;
+    cat.smith.ring_tiers = vec![375, 393];
+    cat.smith.ring_rate = 0;
+    let p = cat.problems();
+    for want in [
+        "smith: reelement cần",
+        "smith: linh_chau cần",
+        "smith: ring_tiers 393 không phải nhẫn",
+        "smith: ring_rate cần 1–100",
+    ] {
+        assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
+    }
+}

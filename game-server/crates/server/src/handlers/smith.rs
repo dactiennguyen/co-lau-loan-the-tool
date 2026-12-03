@@ -17,6 +17,13 @@ enum Request {
     Fuse(sm::FuseRequest),
     Split(u8),
     Transmute(sm::TransmuteRequest),
+    Reelement(Vec<u8>),
+    RingMerge(Vec<u8>),
+}
+
+/// `u8 n, n × u8 ô`.
+fn read_slots(rd: &mut Reader) -> Option<Vec<u8>> {
+    (0..rd.u8()?).map(|_| rd.u8()).collect()
 }
 
 /// `u8 n, n × {u8 ô, u16 số viên}`.
@@ -24,7 +31,7 @@ fn read_stones(rd: &mut Reader) -> Option<Vec<(u8, u16)>> {
     (0..rd.u8()?).map(|_| Some((rd.u8()?, rd.u16()?))).collect()
 }
 
-/// `(bắt đầu?, yêu cầu)` của gói 110–113; sai bố cục là `None`.
+/// `(bắt đầu?, yêu cầu)` của gói 110–113, 116, 117; sai bố cục là `None`.
 fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
     let mut rd = Reader::new(payload);
     let start = match rd.u8()? {
@@ -56,6 +63,8 @@ fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
             target: rd.u8()?,
             item: rd.u8()?,
         }),
+        c2s::SMITH_REELEMENT => Request::Reelement(read_slots(&mut rd)?),
+        c2s::SMITH_RING_MERGE => Request::RingMerge(read_slots(&mut rd)?),
         _ => return None,
     };
     rd.done().then_some((start, req))
@@ -83,6 +92,8 @@ where
         Request::Fuse(_) => Job::Fuse,
         Request::Split(_) => Job::Split,
         Request::Transmute(_) => Job::Transmute,
+        Request::Reelement(_) => Job::Reelement,
+        Request::RingMerge(_) => Job::RingMerge,
     };
     if !start {
         let mut quote = None;
@@ -96,6 +107,8 @@ where
                 Request::Fuse(r) => sm::quote_fuse(cat, p, r),
                 Request::Split(s) => sm::quote_split(cat, p, *s),
                 Request::Transmute(r) => sm::quote_transmute(cat, p, r),
+                Request::Reelement(s) => sm::quote_reelement(cat, p, s),
+                Request::RingMerge(s) => sm::quote_ring(cat, p, s),
             });
             Ok(())
         })
@@ -109,7 +122,7 @@ where
         return Ok(());
     }
     let dice = match job {
-        Job::Upgrade | Job::Fuse => roll(shared, conn),
+        Job::Upgrade | Job::Fuse | Job::RingMerge => roll(shared, conn),
         _ => 0,
     };
     let mut done = None;
@@ -119,6 +132,8 @@ where
             Request::Fuse(r) => sm::fuse(cat, p, r, dice, out)?,
             Request::Split(s) => sm::split(cat, p, *s, out)?,
             Request::Transmute(r) => sm::transmute(cat, p, r, out)?,
+            Request::Reelement(s) => sm::reelement(cat, p, s, out)?,
+            Request::RingMerge(s) => sm::ring_merge(cat, p, s, dice, out)?,
         });
         Ok(())
     })

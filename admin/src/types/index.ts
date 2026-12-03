@@ -1021,6 +1021,14 @@ export interface SmithRules {
   fuse_min_rate: number;
   plus_cap: PlusCap[];
   split: { ring: number[]; armor: number[]; weapon: number[] };
+  /** Đổi hệ trang bị: món cấp ≥ `min_level` cần `stones` Linh Châu (dòng cuối khớp). */
+  reelement: { min_level: number; stones: number }[];
+  /** Linh Châu và hệ đổi ra (1 Hỏa, 2 Lôi, 4 Thủy). */
+  linh_chau: { item: number; element: number }[];
+  /** Nhẫn Luyện Ngục theo tầng: 2 nhẫn tầng N ghép ra 1 nhẫn tầng N + 1. */
+  ring_tiers: number[];
+  /** % thành công của Ghép Nhẫn Luyện Ngục. */
+  ring_rate: number;
 }
 
 export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";

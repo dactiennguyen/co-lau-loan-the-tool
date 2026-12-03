@@ -678,10 +678,10 @@
     "evidence": "data/items.json"
    },
    {
-    "what": "Đổi ở đâu, phí",
-    "value": "chưa tìm thấy: client 1.1.2 không có chuỗi 'đổi hệ'/'Linh Châu'; menu Pháp sư 01/11 không có mục đổi hệ",
-    "label": "[Code]",
-    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; o1 probe s2c/57"
+    "what": "Đổi hệ ở đâu, luật",
+    "value": "Pháp sư → Chế tạo → Đổi hệ trang bị (cửa sổ 2 ô: 1 trang bị và Linh Châu); bậc 1, 21: 1 viên, bậc 51: 3 viên, bậc 101: 10 viên. Hệ mới theo loại Linh Châu, 100%, không tốn Xu là project đặt (CR1 chưa đổi thật lần nào)",
+    "label": "[Đo]",
+    "evidence": "captures/cr1-2026-12-03 (abcd1005); docs/rules/smith.md#đổi-hệ-trang-bị"
    }
   ]
  },

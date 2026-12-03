@@ -105,7 +105,7 @@ namespace Games.UI.Screens
             Tab(f, SmithSpec.TabBag, _smithTab == 1, Spec.Tab1, () => SmithTab(1));
             RectTransform stack = Hu.Node(f, "Stack", Spec.Stack);
             if (_smithTab == 1) SmithBag(stack);
-            else if (b.IsFuse) SmithFuse(stack);
+            else if (b.IsGrid) SmithFuse(stack);
             else SmithUpgrade(stack);
             if (_smithTab == 0) SmithStart(f);
             HudState s = _hud.State;

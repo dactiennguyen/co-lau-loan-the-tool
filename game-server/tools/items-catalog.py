@@ -131,6 +131,11 @@ def span(bands) -> str:
     return ', '.join(parts)
 
 
+# Món của Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục: số trong code (`SmithRules::default`, docs/rules/smith.md#chế-tạo).
+LINH_CHAU = {18, 19, 20}
+HELL_RINGS = {375, 402, 405, 408}
+
+
 def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=None) -> str:
     if item is None:
         return 'chưa có'
@@ -155,6 +160,10 @@ def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=Non
         used.append(f'Pháp sư (bùa tới +{item["charm"]})')
     if item.get('transmute'):
         used.append('Pháp sư (chuyển hoá)')
+    if sid in LINH_CHAU:
+        used.append('Pháp sư (đổi hệ)')
+    if sid in HELL_RINGS:
+        used.append('Pháp sư (ghép nhẫn Luyện Ngục)')
     src = []
     if sid in drops:
         src.append(f'rơi ở quái cấp {span(drops[sid])}')

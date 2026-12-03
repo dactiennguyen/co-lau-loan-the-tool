@@ -153,7 +153,68 @@ function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) 
   )
 }
 
-/** Hệ số theo loại, Cẩn thận, giới hạn đá và luyện đá, mốc cấp + tối đa, bảng tách đá. */
+const ELEMENT_NAMES: Record<number, string> = { 1: 'Hỏa', 2: 'Lôi', 4: 'Thủy' }
+
+/** Chế tạo → Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (docs/rules/smith.md#đổi-hệ-trang-bị). */
+function PairJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
+  const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
+  const rows = s.reelement ?? []
+  return (
+    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+      <Typography.Text strong>Đổi hệ trang bị: số Linh Châu theo cấp món</Typography.Text>
+      {rows.map((r, i) => (
+        <Space key={i} size={6} align="center">
+          <Typography.Text type="secondary">Món cấp từ</Typography.Text>
+          <IntInput
+            aria-label={`Đổi hệ dòng ${i + 1}: cấp từ`}
+            size="small"
+            min={0}
+            max={LEVEL_ANY}
+            width={80}
+            disabled={i === 0}
+            status={i > 0 && r.min_level <= rows[i - 1].min_level ? 'error' : undefined}
+            value={r.min_level}
+            onChange={(v) => set((d) => void (d.reelement[i].min_level = v))}
+          />
+          <Typography.Text type="secondary">cần</Typography.Text>
+          <IntInput
+            aria-label={`Đổi hệ dòng ${i + 1}: số Linh Châu`}
+            size="small"
+            min={1}
+            max={999}
+            width={80}
+            value={r.stones}
+            onChange={(v) => set((d) => void (d.reelement[i].stones = v))}
+          />
+          <Typography.Text type="secondary">Linh Châu</Typography.Text>
+        </Space>
+      ))}
+      <Hint>
+        Linh Châu: {(s.linh_chau ?? []).map((l) => `#${l.item} → hệ ${ELEMENT_NAMES[l.element] ?? l.element}`).join(', ')}. Đổi hệ 100%, không tốn
+        Xu, giữ cấp + và chỉ số; Linh Châu khoá thì món ra khoá (project đặt).
+      </Hint>
+      <Typography.Text strong>Ghép Nhẫn Luyện Ngục</Typography.Text>
+      <Space size={6} align="center">
+        <Typography.Text type="secondary">Tỉ lệ thành công</Typography.Text>
+        <IntInput
+          aria-label="Ghép Nhẫn Luyện Ngục: tỉ lệ"
+          min={1}
+          max={100}
+          width={90}
+          suffix="%"
+          value={s.ring_rate}
+          onChange={(v) => set((d) => void (d.ring_rate = v))}
+        />
+      </Space>
+      <Hint>
+        Tầng: {(s.ring_tiers ?? []).map((id) => `#${id}`).join(' → ')}. Miễn phí; 2 nhẫn cùng tầng còn nguyên độ bền; thất bại mất 1 nhẫn
+        (nhẫn khoá mất trước).
+      </Hint>
+    </Space>
+  )
+}
+
+/** Hệ số theo loại, Cẩn thận, giới hạn đá và luyện đá, mốc cấp + tối đa, bảng tách đá, Đổi hệ, Ghép Nhẫn. */
 export function SmithRulesForm({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
   const refs = useWorldRefs()
   const s = cfg.draft
@@ -213,6 +274,9 @@ export function SmithRulesForm({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
           </Card>
           <Card size="small" title="Tách đá">
             <SplitRows cfg={cfg} s={s} />
+          </Card>
+          <Card size="small" title="Đổi hệ, Ghép Nhẫn Luyện Ngục">
+            <PairJobs cfg={cfg} s={s} />
           </Card>
         </Space>
       </Col>

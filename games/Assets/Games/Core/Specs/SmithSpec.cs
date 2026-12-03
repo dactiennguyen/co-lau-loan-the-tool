@@ -15,6 +15,15 @@ namespace Games.Core.Specs
         /// <summary>Chuyển hoá trang bị sơ, trung, cao cấp (game-server <c>transmute</c>).</summary>
         public const int TransmuterFirst = 616, TransmuterLast = 618;
 
+        /// <summary>Hỏa, Lôi, Thủy Linh Châu: vật phẩm của Đổi hệ trang bị (game-server <c>smith.linh_chau</c>).</summary>
+        public const int LinhChauFirst = 18, LinhChauLast = 20;
+
+        /// <summary>Nhẫn Luyện Ngục Tầng 1–4: 2 nhẫn một tầng ghép ra tầng kế (game-server <c>smith.ring_tiers</c>).</summary>
+        public static readonly int[] RingTiers = { 375, 402, 405, 408 };
+
+        /// <summary>Ô của cửa sổ Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (đo CR1: <c>s2c/99</c> "abcd1005", "abcd1008", n = 2).</summary>
+        public const int PairSlots = 2;
+
         /// <summary>
         /// Số ô của lưới: <c>sqjf.m</c> = n &gt; 0 ? n : 18 (<c>sqjf.a(S,S,I)</c> 0x2d777b4), Nâng cấp và Chuyển hoá 18, Tách đá 0
         /// (<c>s2c/96</c> n = 0, không có lưới); Luyện đá 24 (<c>sqad</c>, <c>s2c/99</c>).
@@ -76,6 +85,12 @@ namespace Games.Core.Specs
                 "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16)";
             public const string SplitPrompt = "Cần chọn trang bị đã nâng cấp";
             public const string FusePrompt = "Cần chọn đá số lượng 2 đến 24";
+
+            /// <summary>Tiêu đề và lời lúc trống của hai cửa sổ 2 ô trong Chế tạo (đo CR1, captures/cr1-2026-12-03).</summary>
+            public const string Reelement = "Đổi hệ trang bị", RingMerge = "Ghép Nhẫn Luyện Ngục";
+            public const string ReelementPrompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên";
+            public const string RingMergePrompt =
+                "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)";
         }
 
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
@@ -83,5 +98,8 @@ namespace Games.Core.Specs
         public static readonly string[] MenuUpgrade = { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
         public static readonly string[] MenuFuse = { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
         public const string MenuSplit = "Tách đá";
+
+        /// <summary>Nút trong Chế tạo (đo CR1: dòng 3, 4 của menu Chế tạo) mở cửa sổ Pháp sư 2 ô.</summary>
+        public const string MenuReelement = "Đổi hệ trang bị", MenuRingMerge = "Ghép Nhẫn Luyện Ngục";
     }
 }

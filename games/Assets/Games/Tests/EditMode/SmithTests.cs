@@ -125,6 +125,57 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Reelement_and_ring_merge_open_from_craft_as_two_slot_windows()
+        {
+            Assert.AreEqual(SmithMode.Reelement, SmithMenu.ModeOf("Đổi hệ trang bị"));
+            Assert.AreEqual(SmithMode.RingMerge, SmithMenu.ModeOf("Ghép Nhẫn Luyện Ngục"));
+            CollectionAssert.Contains(new List<string>(System.Linq.Enumerable.Select(CraftMenu.Root, r => r.Label)), "Ghép Nhẫn Luyện Ngục");
+            SmithBench e = Bench(SmithMode.Reelement), m = Bench(SmithMode.RingMerge);
+            Assert.AreEqual("Đổi hệ trang bị", e.Title);
+            Assert.AreEqual("Ghép Nhẫn Luyện Ngục", m.Title);
+            Assert.AreEqual(SmithSpec.Window.ReelementPrompt, e.Text);
+            Assert.AreEqual(SmithSpec.Window.RingMergePrompt, m.Text);
+            Assert.AreEqual(2, e.GridSize);
+            Assert.IsTrue(e.IsGrid);
+            Assert.IsFalse(e.HasRightSlot);
+            Assert.AreEqual("Kết hợp", m.StartLabel);
+            Assert.AreEqual(SmithJob.Reelement, e.Job);
+            Assert.AreEqual(SmithJob.RingMerge, m.Job);
+
+            // Đổi hệ: 1 trang bị + 1 chồng Linh Châu; món cùng vai thì thay món cũ.
+            Assert.AreEqual(SmithBench.NotSuitable, e.Put(0, It(Potion), 1));
+            Assert.IsNull(e.Put(1, It(Sword, plus: 3), 1));
+            Assert.IsNull(e.Put(2, It(19, 5), 1));
+            Assert.IsNull(e.Put(3, It(20, 4), 1));
+            Assert.AreEqual(CraftSpec.AlreadyPicked, e.Put(3, It(20, 4), 1));
+            Assert.AreEqual(2, e.Grid.Count);
+            Assert.IsNull(e.Shown(3, It(20, 4)));
+            Assert.IsNotNull(e.Shown(2, It(19, 5)));
+            SmithRequest q = e.Request(false);
+            Assert.AreEqual(Opcodes.C2S.SmithReelement, q.Opcode);
+            CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
+            Assert.AreEqual("", Bench(SmithMode.Reelement).StartCheck());
+            Assert.AreEqual(SmithSpec.NotEnough, e.StartCheck());
+            e.Quote(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = "Đổi hệ: …" });
+            Assert.IsNull(e.StartCheck());
+            e.Result(new SmithResult { Job = SmithJob.Reelement, Success = true, Items = { new ItemRow { Slot = 1, ItemId = Sword, Quantity = 1, Element = 4 } } }, null);
+            Assert.AreEqual(SmithSpec.FuseOk, e.Text);
+            Assert.IsFalse(e.Ready);
+            Assert.AreEqual(SmithRole.Received, e.Grid[0].Role);
+            Assert.IsFalse(e.StartLit);
+
+            // Ghép Nhẫn: chỉ nhẫn Luyện Ngục, tối đa 2.
+            Assert.AreEqual(SmithBench.NotSuitable, m.Put(0, It(Sword), 1));
+            Assert.IsNull(m.Put(1, It(375), 1));
+            Assert.IsNull(m.Put(2, It(375), 1));
+            Assert.AreEqual(CraftSpec.Enough, m.Put(3, It(402), 1));
+            CollectionAssert.AreEqual(new[] { 1, 2 }, m.Request(true).Slots);
+            m.Result(new SmithResult { Job = SmithJob.RingMerge, Success = false }, null);
+            Assert.AreEqual(SmithSpec.FuseFail, m.Text);
+            Assert.AreEqual(0, m.Grid.Count);
+        }
+
+        [Test]
         public void Start_needs_left_item_and_a_ready_quote()
         {
             SmithBench b = Bench(SmithMode.Upgrade);

@@ -16,8 +16,9 @@ namespace Games.Core.Specs
         public const string TitleGear = "Chế tạo trang bị", TitleWings = "Chế tạo cánh", TitleIceSword = "Chế tạo Băng Kiếm";
 
         /// <summary>
-        /// Nhãn menu của server (game-server data/world.toml, Pháp sư → Chế tạo; đo CR1). Game gốc còn Đổi hệ trang bị, Ghép Nhẫn Luyện
-        /// Ngục, Linh thú: bản làm lại chưa có nên không hiện; dòng Đổi Băng Tâm lấy bình rỗng không còn ở menu này từ CR1.
+        /// Nhãn menu của server (game-server data/world.toml, Pháp sư → Chế tạo; đo CR1). Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục mở cửa sổ
+        /// Pháp sư 2 ô (<see cref="SmithSpec.MenuReelement"/>); Linh thú bản làm lại chưa có nên không hiện; dòng Đổi Băng Tâm lấy bình rỗng
+        /// không còn ở menu này từ CR1.
         /// </summary>
         public const string MenuRoot = "Chế tạo", MenuWings = "Chế tạo cánh", MenuGear = "Chế tạo trang bị", MenuIceSword = "Chế Băng Kiếm";
 

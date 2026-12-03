@@ -128,6 +128,23 @@ pub struct PlusCap {
     pub plus: u8,
 }
 
+/// Đổi hệ trang bị: món có cấp mặc từ `min_level` trở lên cần `stones` Linh Châu (dòng cuối có `min_level` ≤ cấp món).
+/// Game gốc "Bậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên" [Đo CR1 lời cửa sổ].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReelementCost {
+    pub min_level: u16,
+    pub stones: u16,
+}
+
+/// Một loại Linh Châu và hệ nó đổi ra (1 Hỏa, 2 Lôi, 4 Thủy).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinhChau {
+    pub item: u32,
+    pub element: u8,
+}
+
 /// `npc` 0 thì không có Pháp sư.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
@@ -150,6 +167,14 @@ pub struct SmithRules {
     pub fuse_min_rate: u32,
     pub plus_cap: Vec<PlusCap>,
     pub split: SplitRules,
+    /// Đổi hệ trang bị (Chế tạo → Đổi hệ trang bị): số Linh Châu theo cấp món, `min_level` tăng dần.
+    pub reelement: Vec<ReelementCost>,
+    /// Các loại Linh Châu dùng được để Đổi hệ.
+    pub linh_chau: Vec<LinhChau>,
+    /// Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự (2 nhẫn tầng N ghép ra 1 nhẫn tầng N + 1).
+    pub ring_tiers: Vec<u32>,
+    /// % thành công của một lần Ghép Nhẫn Luyện Ngục.
+    pub ring_rate: u8,
 }
 
 impl Default for SmithRules {
@@ -183,6 +208,36 @@ impl Default for SmithRules {
                 },
             ],
             split: SplitRules::default(),
+            reelement: vec![
+                ReelementCost {
+                    min_level: 0,
+                    stones: 1,
+                },
+                ReelementCost {
+                    min_level: 51,
+                    stones: 3,
+                },
+                ReelementCost {
+                    min_level: 101,
+                    stones: 10,
+                },
+            ],
+            linh_chau: vec![
+                LinhChau {
+                    item: 18,
+                    element: 1,
+                },
+                LinhChau {
+                    item: 19,
+                    element: 2,
+                },
+                LinhChau {
+                    item: 20,
+                    element: 4,
+                },
+            ],
+            ring_tiers: vec![375, 402, 405, 408],
+            ring_rate: 50,
         }
     }
 }
@@ -200,6 +255,26 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!("smith: NPC {} không có", s.npc));
     }
     rule_problems(s, out);
+    // Không có Pháp sư (thế giới thử nhỏ) thì không cần các món của Đổi hệ, Ghép Nhẫn.
+    if s.npc != 0 {
+        for l in &s.linh_chau {
+            if cat.item(l.item).is_none_or(|d| d.equip.is_some()) {
+                out.push(format!(
+                    "smith: linh_chau {} không có hay là trang bị",
+                    l.item
+                ));
+            }
+        }
+        for &r in &s.ring_tiers {
+            let ring = cat
+                .item(r)
+                .and_then(|d| d.equip.as_ref())
+                .is_some_and(|e| e.slot == crate::data::EquipSlot::Ring);
+            if !ring {
+                out.push(format!("smith: ring_tiers {r} không phải nhẫn"));
+            }
+        }
+    }
     for it in &cat.items {
         let at = format!("vật phẩm {}", it.id);
         for (what, v) in [("charm", it.charm), ("transmute", it.transmute)] {
@@ -290,6 +365,33 @@ fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
     }
     if s.plus_cap.iter().any(|c| c.plus > PLUS_MAX) {
         out.push(format!("smith: plus_cap tối đa +{PLUS_MAX}"));
+    }
+    if s.reelement.first().is_none_or(|c| c.min_level > 1)
+        || s.reelement
+            .windows(2)
+            .any(|w| w[1].min_level <= w[0].min_level)
+        || s.reelement.iter().any(|c| !(1..=999).contains(&c.stones))
+    {
+        out.push(
+            "smith: reelement cần dòng đầu min_level ≤ 1, min_level tăng dần, stones 1–999".into(),
+        );
+    }
+    let l = &s.linh_chau;
+    let dup = |i: usize| {
+        l[..i]
+            .iter()
+            .any(|o| o.item == l[i].item || o.element == l[i].element)
+    };
+    if l.iter().any(|c| ![1, 2, 4].contains(&c.element)) || (0..l.len()).any(dup) {
+        out.push("smith: linh_chau cần hệ 1, 2 hay 4, mỗi món và mỗi hệ một dòng".into());
+    }
+    if s.ring_tiers.len() == 1
+        || (1..s.ring_tiers.len()).any(|i| s.ring_tiers[..i].contains(&s.ring_tiers[i]))
+    {
+        out.push("smith: ring_tiers cần 0 hay từ 2 tầng, không trùng".into());
+    }
+    if !(1..=100).contains(&s.ring_rate) {
+        out.push("smith: ring_rate cần 1–100".into());
     }
     for (what, t) in [
         ("ring", &s.split.ring),
