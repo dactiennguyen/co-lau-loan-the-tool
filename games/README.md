@@ -254,8 +254,9 @@ mở game, bằng Addressables (`com.unity.addressables`).
   trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
 - Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
   đọc từ lib, docs/app/loading-screen.md):
-  - Hỏi danh mục mới, tính phần còn thiếu; lúc này chỉ có nền, khung tải ẩn. Mất mạng mà máy đã nạp xong dữ liệu lần
-    nào thì chơi tiếp bằng dữ liệu đó.
+  - Hỏi danh mục mới, tính phần còn thiếu; khung tải hiện chữ "Đang tải thông tin dữ liệu..." (game gốc ẩn khung lúc
+    này, chỉ còn nền; project đặt 03/12 hiện khung suốt màn, trừ lúc có hộp hỏi tải hay hộp lỗi). Mất mạng mà máy đã nạp
+    xong dữ liệu lần nào thì chơi tiếp bằng dữ liệu đó.
   - Thiếu thì hộp hỏi kiểu `sqam` (như hộp OK/Hủy): "Cần tải dữ liệu game!" (hay "Phát hiện có bản cập nhật mới!" khi
     máy đã có dữ liệu cùng đời), "Dung lượng cần tải: 12,04 MB", nút **Đồng ý** / **Từ chối**; từ chối thì thoát game.
   - Đang tải: khung tải (`UiLoadingBox`) có chữ "Đang tải dữ liệu...", thanh tiến trình rộng 360 (viên xanh `scroll-e`,
@@ -264,8 +265,14 @@ mở game, bằng Addressables (`com.unity.addressables`).
     Không nhận thêm byte nào trong 30 giây thì tính một lần tải hỏng (thử lại tối đa 3 lần).
   - Lỗi: hộp "Không thể kết nối tới máy chủ…" kèm mã lỗi (`M-H404`, `M-DNS`, `M-TO`, `M-CONN`, `M-SSL`, `M-NET`), hay
     "Tải dữ liệu thất bại…", nút **Thử lại** / **Thoát**. Gói đã tải xong được giữ, Thử lại chỉ tải phần còn thiếu.
-  - Xong thì nạp mười bộ ảnh vào bộ nhớ (khung tải "Đang nạp dữ liệu..." và `3/10`; game gốc không có bước này nên chữ
-    là của bản làm lại) rồi sang màn đăng nhập. Lần sau chỉ tải gói đã đổi (tên gói có mã băm).
+  - Xong thì nạp các bộ ảnh màn trước bản đồ cần (`ContentSpec.BootLoad`: HudArt, ItemArt, BattleArt có vòng quay hộp
+    chờ, CharacterCreateArt, CharacterSheets, CharacterExtraArt; khung tải "Đang nạp dữ liệu..." và `3/6`; game gốc
+    không có bước này nên chữ là của bản làm lại) rồi sang màn đăng nhập. Bốn bộ còn lại (bản đồ, vật thể bản đồ, hiệu
+    ứng nhân vật, đánh thường) nạp nền (`GameContent.LoadInBackground`) lúc người chơi ở màn Đăng nhập; vào bản đồ
+    (`GameApp.EnterGame`) chờ chúng xong trước khi gửi EnterGame, hộp chờ vẫn quay (project đặt 03/12); bộ nào lỗi thì nạp
+    lại một lần, vẫn lỗi thì ngắt kết nối, về màn tải với "Không nạp được dữ liệu game. Hãy thoát và mở lại game.".
+    Ưu tiên nạp cao giữ tới khi bốn bộ này xong. Mỗi lần mở app đều nạp lại (bộ nhớ),
+    nhưng không tải lại: lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
     `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
   - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã

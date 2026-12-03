@@ -41,6 +41,23 @@ namespace Games.UI.Specs
         };
 
         /// <summary>
+        /// Bộ ảnh màn splash nạp xong mới cho qua (có thanh tiến trình): những bộ các màn trước bản đồ dùng (khung, hộp
+        /// thoại, bảng vật phẩm; vòng quay hộp chờ trong BattleArt; màn tạo nhân vật và hình nhân vật). Các bộ còn lại của
+        /// <see cref="Addresses"/> (bản đồ, vật thể bản đồ, hiệu ứng nhân vật, đánh thường) nạp nền sau màn splash; vào
+        /// bản đồ (<c>GameApp.EnterGame</c>) chờ chúng xong, hộp chờ vẫn quay. Project đặt (03/12), game gốc nạp từng ảnh
+        /// khi cần.
+        /// </summary>
+        public static readonly string[] BootLoad =
+        {
+            HudArtSpec.Resource,
+            ItemArtSpec.Resource,
+            BattleViewSpec.ArtResource,
+            CharacterCreateSpec.ArtResource,
+            CharacterRigSpec.SheetsResource,
+            CharacterRigSpec.ExtraArtResource,
+        };
+
+        /// <summary>
         /// Bộ ảnh khởi động (Resources, trong bản cài): một <c>HudArt</c> nhỏ chỉ gồm các ảnh màn tải và hộp thoại cần trước
         /// khi tải xong (<see cref="BootKeys"/>), cùng ba font. <c>ContentBuild</c> chép từ <c>Content/HudArt</c>.
         /// </summary>
@@ -60,15 +77,18 @@ namespace Games.UI.Specs
 
         // Chữ của bước tải dữ liệu trong luồng khởi động com.mh.c.sqd và com.d.sqa (đọc từ lib, docs/app/loading-screen.md).
 
-        /// <summary>Bước hỏi danh mục (<c>sqb.a</c>: khung tải ẩn, chỉ còn nền).</summary>
+        /// <summary>
+        /// Bước hỏi danh mục. Game gốc ẩn khung tải lúc này (<c>sqb.a</c>, chỉ còn nền); bản làm lại vẫn hiện khung với chữ
+        /// này (project đặt 03/12), để màn splash lúc nào cũng có khung tải.
+        /// </summary>
         public const string CheckingData = "Đang tải thông tin dữ liệu...";
 
         /// <summary>Chữ trên thanh tiến trình lúc tải.</summary>
         public const string Downloading = "Đang tải dữ liệu...";
 
         /// <summary>
-        /// Chữ lúc nạp các bộ ảnh đã tải vào game (<c>ContentUpdater.Phase.Loading</c>). Game gốc không có bước này (nạp
-        /// từng ảnh khi cần), nên chữ này là của bản làm lại, không lấy từ lib.
+        /// Chữ lúc nạp các bộ ảnh <see cref="BootLoad"/> vào game (<c>ContentUpdater.Phase.Loading</c>). Game gốc không có
+        /// bước này (nạp từng ảnh khi cần), nên chữ này là của bản làm lại, không lấy từ lib.
         /// </summary>
         public const string LoadingData = "Đang nạp dữ liệu...";
 
