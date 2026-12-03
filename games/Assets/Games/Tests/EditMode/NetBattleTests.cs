@@ -598,13 +598,20 @@ namespace Games.Tests
 
                 var stage = new Stage(battle);
                 var flow = new BattleFlow(stage, start, new Random(3));
-                bool hurt = potion != 0, used = false;
-                int afterItem = 0;
+                // Hoàn Linh Dược chỉ dùng khi máu đang thiếu: ăn ô tim hồi đầy thì server từ chối "HP đã đầy" (đúng luật), nên theo dõi
+                // máu hiện tại thay vì chỉ "đã từng mất máu".
+                bool used = false;
+                int hp = start.Player.Hp, afterItem = 0;
+                bool Hurt() => potion != 0 || hp < start.Player.HpMax;
                 battle.Turn += flow.OnTurn;
                 battle.Moved += r =>
                 {
                     foreach (UnitChange u in r.Units)
-                        if (u.Id == RemoteBattle.PlayerId && (u.Damage > 0 || (u.Hp != UnitChange.Same && u.Hp < start.Player.HpMax))) hurt = true;
+                    {
+                        if (u.Id != RemoteBattle.PlayerId) continue;
+                        if (u.Hp != UnitChange.Same) hp = u.Hp;
+                        else if (u.Damage > 0) hp = Math.Max(0, hp - u.Damage);
+                    }
                     if (used && r.Item < 0) afterItem++;
                     flow.OnResult(r);
                 };
@@ -618,7 +625,7 @@ namespace Games.Tests
                     flow.Tick();
                     if (flow.AcceptsInput)
                     {
-                        if (!used && hurt) used = flow.TryItem(row.Slot);
+                        if (!used && Hurt()) used = flow.TryItem(row.Slot);
                         else flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
                     }
                     return flow.State == BattleFlow.Gone && flow.Ended;
