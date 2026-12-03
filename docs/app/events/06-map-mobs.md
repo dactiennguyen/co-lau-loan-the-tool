@@ -445,6 +445,10 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
 - <a id="vẽ-bản-đồ"></a>**Vẽ bản đồ** (29/11, đối chiếu ảnh chụp M1 `captures/a1-2026-10-31/screens/s0s.png` với bản Unity). [Đo]
   - Ba số nguyên sau lớp 3 là **số ảnh tileset** và **hai ảnh nền** trong `GameAssets/maps`: M1 `1, 10019, 10020`; M12 `3, 10042, 10041`; M8 `4, 10040, 10039`; M15, M18–M21, M24 `5, 10045, 10045`.
   - Tileset là ảnh ×2: ô 96 px vẽ thành 48 đơn vị client (như ảnh nhân vật vẽ ×0,5). Tileset 1 rộng 960 × 1344 = 10 × 14 ô; mã lớn nhất ở M1 là 140.
+  - <a id="toạ-độ-uv-của-ô"></a>**Toạ độ UV của ô** (REA 03/12): `sqss.a6` vẽ ô bằng `sql.a(Texture, 8 số nguyên)` (0x194d244) → `sql.a38`
+    (0x2583a2c) gọi `sqz.a(II)F` / `sqz.a(III)F` cho bốn mép (0x2583fd4, 0x25840e0, 0x25841ec, 0x25842f8) rồi `SpriteBatch.draw` (0x2584948).
+    `sqz.a(mép, cỡ ảnh)` = (mép + 0,25)/cỡ (0x2611068…0x2611078), `sqz.a(mép, dài, cỡ ảnh)` = (mép + dài − 0,25)/cỡ (0x2611108…0x261111c):
+    lùi **0,25** điểm ảnh mỗi mép. Remake `TileLayer` + `MapViewSpec.TileUvInset` = 0,25 (trước 0,5).
   - Nền xa (`10019`, trời mây) và nền gần (`10020`, đảo và biển) cũng vẽ ở nửa cỡ, lặp ngang.
   - Nền gần **bám đáy màn**: ở ba ảnh M1 với camera y 520, 568, 604, mép trên đều ở 500 − 528 = −28. Nó **trôi ~0,29** quãng camera đi ngang: camera x 524 → nền lệch 146, x 776 → 230 (camera tìm bằng `map-locate.py`, nền bằng so ảnh; sai số vài đơn vị). [Đo]
   - Ở M8 (ảnh `q26/a5.png`, camera x 6132 ở mép phải) nền lệch ~45 đơn vị so với công thức trên, và ảnh có lớp màu tối phủ (17h). Một ảnh chưa đủ để biết công thức ở xa mép trái là gì. [Chưa rõ]
@@ -783,7 +787,14 @@ Remake (Online): `WorldScreen.EnterServerGate` → `GateWait.Enter`: `RemoteWorl
 `UiTimedWait` (`sqjk(sqjp)`, `TimedWaitSpec.Seconds` = 10), `Sent` = `q`, `Waiting` = `aa`. `WorldScreen.TrackGate` (mỗi tick sau vật
 lý): `GateNear` = null thì `Left()` (`q` = 0). `ShowServerMap` → `Arrived()` (tắt hộp, không `z()`); Notice → `Noticed()` (`aa` thì
 `z()`, rồi tắt hộp); hết giờ → `z()`. `z()` của remake: `PlatformBody.DropKeyFlags` (`sqcf.b`) và `PlatformBody.Stand` (`sqlp.f(0)`).
-Không làm hình đứng yên (dòng `F`). Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
+Không làm hình đứng yên (dòng `F`).
+**Hộp chờ khác thay hộp cổng** (REA 03/12): `sqjk.a(Stage, sqjp)` (0x2db51d8) đăng `com.g.e.sqjn`; `sqjn.run` thấy `sqjk.a` còn cha thì
+`hide(Action)` (0x2dab084) rồi dựng và `show` hộp mới (0x2dab6e0). `sqjk.hide3/hide4` chỉ dọn `sqjk.m`; Runnable `l` chỉ chạy trong `g()`
+(0x2db381c, hết giờ). Nên hộp cũ tắt **không** gọi `sqiz.run`/`z()`: `q`, `aa` giữ tới `s2c/11` hay `s2c/1256`, hai đường này gọi
+`sqjk.a()` → `sqjo.run` ẩn hộp **đang hiện** `e()` = `sqjk.m` (0x2dac340), kể cả hộp thay thế. Remake: `UiTimedWait.Show` ẩn hộp cũ không
+gọi timeout (đúng như game); `GateWait.Box` chỉ trả hộp khi nó còn là `UiTimedWait.Current`; `Arrived`/`Noticed` ẩn hộp đang hiện nếu cổng
+đã mở hộp. Test `GateWaitTests.A_second_timed_wait_replaces_the_gate_box_without_its_timeout_like_sqjn`,
+`New_map_after_a_replaced_box_clears_the_gate`. Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
 Tự động đi đường của game). Offline giữ `IMapEventSource.EnterGate`.
 
 ## Đổi khu vực trong cùng map

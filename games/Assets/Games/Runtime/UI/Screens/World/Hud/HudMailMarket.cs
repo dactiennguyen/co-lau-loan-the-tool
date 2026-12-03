@@ -184,6 +184,7 @@ namespace Games.UI.Screens
         {
             ItemId = it.ItemId, Quantity = Math.Max(1, it.Quantity), Plus = it.Plus, Element = it.Element, Quality = it.Quality,
             Durability = it.Durability, MaxDurability = it.MaxDurability, Uid = it.Uuid ?? "",
+            Stats = it.Stats != null ? new List<KeyValuePair<int, int>>(it.Stats) : new List<KeyValuePair<int, int>>(),
         };
 
         static int FreeSlot(HudState s)

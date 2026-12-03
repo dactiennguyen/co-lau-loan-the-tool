@@ -91,6 +91,8 @@ namespace Games.UI.Screens
 
         public RectTransform Root => _root;
 
+        public (float x, float y) BoardPoint(int x, int y) => (X + x * Zoom, Y + y * Zoom);
+
         public (float x, float y) CellCenter(int cell) =>
             (X + (cell % N * Cell + BattleBoardSpec.Half) * Zoom, Y + (cell / N * Cell + BattleBoardSpec.Half) * Zoom);
 

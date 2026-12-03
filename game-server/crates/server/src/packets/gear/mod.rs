@@ -8,8 +8,28 @@ use crate::prelude::*;
 /// Dòng dài nhất: một món có tối đa 10 chỉ số.
 const LINES_MAX: usize = 10;
 
+/// **Chỉ số món** ở cuối mọi bản ghi món (Bag, BagSlots, Equipment, MailContent, MailSentList, MarketPage, GroundList,
+/// GroundAdd, SmithQuote, SmithResult): `u8 n, n × {u8 mã chỉ số, u32 giá trị}`. Mã theo bảng `it0` của game gốc
+/// ([`game_core::gear::Stat::code`]), giá trị là **tổng** (gốc đã nhân phẩm chất + cường hoá), như `n × {mã; giá trị}`
+/// cuối bản ghi món của game gốc. Chỉ số của chính món đó, không cộng thưởng đúng hệ, bộ, và vẫn gửi khi món hỏng.
+/// Món không phải trang bị: n = 0.
+pub(crate) fn stat_lines(
+    cat: &Catalog,
+    w: Writer,
+    item_id: u32,
+    roll: u32,
+    quality: u8,
+    plus: u8,
+) -> Writer {
+    let lines = game_core::gear::lines(cat, item_id, roll, quality, plus);
+    let lines = &lines[..lines.len().min(LINES_MAX)];
+    lines.iter().fold(w.u8(lines.len() as u8), |w, l| {
+        w.u8(l.stat.code()).u32(l.total())
+    })
+}
+
 /// ItemDetail: `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc, u8 n,
-/// n × {u8 mã chỉ số, str tên chỉ số, u32 gốc, u32 cường hoá}`.
+/// n × {u8 mã chỉ số (`it0`), str tên chỉ số, u32 gốc, u32 cường hoá}`.
 pub(crate) fn detail_body(cat: &Catalog, d: &Detail) -> Vec<u8> {
     let lines = &d.lines[..d.lines.len().min(LINES_MAX)];
     lines
@@ -54,6 +74,11 @@ pub(crate) fn bonus_body(b: &Bonus) -> Vec<u8> {
 
 pub mod client {
     use super::*;
+
+    /// Đọc khối [`stat_lines`]: `(mã chỉ số it0, tổng)`.
+    pub(crate) fn read_stat_lines(rd: &mut Reader) -> Option<Vec<(u8, u32)>> {
+        (0..rd.u8()?).map(|_| Some((rd.u8()?, rd.u32()?))).collect()
+    }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct DetailRow {
@@ -121,5 +146,72 @@ pub mod client {
             row.lines.push((rd.u8()?, rd.str()?, rd.u32()?, rd.u32()?));
         }
         rd.done().then_some(row)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::packets::character::client::{bag, equipment_rows};
+    use crate::packets::character::{bag_body, equipment_body};
+    use game_core::gear::{self, Stat};
+    use game_core::model::Equipped;
+
+    #[test]
+    fn every_item_record_carries_the_same_stats_as_item_detail() {
+        let cat = Catalog::builtin();
+        let id = cat
+            .items
+            .iter()
+            .find(|i| gear::rollable(&cat, i.id))
+            .expect("có món bốc chỉ số")
+            .id;
+        let p = Player {
+            bag: vec![
+                BagItem {
+                    slot: 5,
+                    item_id: id,
+                    qty: 1,
+                    plus: 3,
+                    quality: 2,
+                    roll: 4_242,
+                    ..Default::default()
+                },
+                BagItem {
+                    slot: 9,
+                    item_id: 1,
+                    qty: 2,
+                    ..Default::default()
+                },
+            ],
+            equipment: vec![Equipped {
+                slot: 0,
+                item_id: id,
+                plus: 3,
+                quality: 2,
+                roll: 4_242,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let d = gear::detail(&cat, &p, gear::BAG, 5).unwrap();
+        let want: Vec<(u8, u32)> = d.lines.iter().map(|l| (l.stat.code(), l.total())).collect();
+        assert!(!want.is_empty());
+        let detail = client::read_item_detail(&detail_body(&cat, &d)).unwrap();
+        assert_eq!(
+            detail
+                .lines
+                .iter()
+                .map(|l| (l.0, l.2 + l.3))
+                .collect::<Vec<_>>(),
+            want,
+            "ItemDetail"
+        );
+        let (_, rows) = bag(&bag_body(&cat, 42, &p.bag)).unwrap();
+        assert_eq!(rows[0].stats, want, "Bag");
+        assert!(rows[1].stats.is_empty(), "món không phải trang bị: n = 0");
+        let worn = equipment_rows(&equipment_body(&cat, &p)).unwrap();
+        assert_eq!(worn[0].stats, want, "Equipment");
+        assert!(want.iter().all(|&(c, _)| Stat::from_code(c).is_some()));
     }
 }

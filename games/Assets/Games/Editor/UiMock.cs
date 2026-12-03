@@ -123,6 +123,7 @@ namespace Games.EditorTools
             CharacterRecord previousCharacter = app.Character;
             bool rememberBefore = AppPrefs.Remember;
             string userBefore = AppPrefs.LastUser;
+            string passwordBefore = AppPrefs.LastPassword;
             try
             {
                 NetModeSwitch.Hidden = true; // dòng chọn chế độ không có trong game gốc
@@ -168,6 +169,7 @@ namespace Games.EditorTools
                 MockWorld.Enabled = true;
                 AppPrefs.Remember = rememberBefore;
                 AppPrefs.LastUser = userBefore;
+                AppPrefs.LastPassword = passwordBefore;
                 try { app.Show<LoginScreen>(); } catch (Exception ex) { Debug.LogException(ex); }
                 report.AppendLine(failures == 0 ? "ALL SCREENS CAPTURED" : $"{failures} SCREEN(S) FAILED");
                 File.WriteAllText(Path.Combine(output, "mock.txt"), report.ToString());

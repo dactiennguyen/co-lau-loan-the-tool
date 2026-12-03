@@ -3,7 +3,7 @@
 use game_core::shops::{self, Exchange};
 use game_core::smith::{Done, Job, Quote};
 
-use crate::packets::character::{bag_item, traits};
+use crate::packets::character::{bag_item, traits_and_stats};
 use crate::prelude::*;
 
 pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
@@ -40,7 +40,7 @@ pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote) -> Vec<u8> {
         .iter()
         .fold(w, |w, g| {
             let w = w.u32(g.item_id).str(&cat.item_name(g.item_id)).u16(g.qty);
-            traits(w, g.locked, g.plus, g.element, g.quality)
+            traits_and_stats(cat, w, g)
         })
         .into_bytes()
 }
@@ -78,7 +78,7 @@ pub(crate) fn luong_menu_body(cat: &Catalog, npc: u32, menu: &[Exchange]) -> Vec
 }
 
 pub mod client {
-    use crate::packets::character::client::BagRow;
+    use crate::packets::character::client::{read_bag_item as read_item, BagRow};
     use game_protocol::{Reader, Writer};
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -189,19 +189,6 @@ pub mod client {
 
     pub fn luong_exchange(npc: u32, option: u8) -> Vec<u8> {
         Writer::new().u32(npc).u8(option).into_bytes()
-    }
-
-    fn read_item(rd: &mut Reader, slot: u8) -> Option<BagRow> {
-        Some(BagRow {
-            slot,
-            item_id: rd.u32()?,
-            name: rd.str()?,
-            qty: rd.u16()?,
-            locked: rd.u8()? != 0,
-            plus: rd.u8()?,
-            element: rd.u8()?,
-            quality: rd.u8()?,
-        })
     }
 
     /// Món xem trước có `slot` 0.

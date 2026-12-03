@@ -73,8 +73,9 @@ Ba loại tiền như game gốc ([15-shops](../../../docs/app/events/15-shops.m
 
 ## Thuộc tính của món
 
-Mỗi món trong túi và trên người mang bốn thuộc tính riêng (migration 0012), gửi cuối bản ghi món trong Bag, BagSlots,
-Equipment, cùng mã bốc chỉ số (migration 0017, không gửi: xem [Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
+Mỗi món trong túi và trên người mang bốn thuộc tính riêng (migration 0012), gửi trong bản ghi món của Bag, BagSlots,
+Equipment, rồi tới chỉ số món ([Chỉ số trong bản ghi món](#chỉ-số-trong-bản-ghi-món)); mã bốc chỉ số (migration 0017)
+không gửi, chỉ dùng để tính chỉ số ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
 
 - **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi, quà, và **mọi món đã mặc** (game gốc
   khoá khi mặc lần đầu; đồ đang mặc từ trước migration coi như đã khoá). Món khoá không bán ở Chợ trời được. Cùng loại
@@ -156,8 +157,10 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   Cột +7 đo 30/11 [MN1]. `*` [Đoán]: +8 sinh lực theo bước +6→+7 (+65); +7, +8 còn lại theo bước +5→+6 (khớp biên khoảng đo: tấn công +7 46–54, +8 52–66; phòng thủ +7 38–45; thuộc
   tính +8 37–42); +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ 116–124, thuộc tính 89–97);
   sinh lực theo phòng thủ × 8,5. Bậc 21 (tới +8): tấn công 3, 6, 11, 17, 24, 31, 39, 47; thuộc tính 2, 4, 8, 12, 17, 23,
-  29, 35 (dãy của một Nhẫn alpha, khớp các ô đo +2, +5, +6); phòng thủ, sinh lực, chí mạng [Đoán]. Bậc 1 (tới +4) =
-  bậc 21 × 0,56 [Đoán]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
+  29, 35 (dãy của một Nhẫn alpha, khớp các ô đo +2, +5, +6); phòng thủ, sinh lực, chí mạng [Đoán]. Bậc 1 (tới +4):
+  tấn công 1, 3, 6, 10 và chí mạng 1, 1, 1, 1; ô +1, +2 của hai dòng này [Đo J3: Nhẫn Trơn Hiếm +0 tấn công 5, chí mạng 1;
+  +1 6, 2; +2 8, 2, [16-upgrade](../../../docs/app/events/16-upgrade.md#chỉ-số-sau-khi-nâng); test
+  `builtin_plus_table_matches_the_measured_tier_1_ring`], còn lại = bậc 21 × 0,56 [Đoán, OPEN bên dưới]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
   +41); còn lại bậc 51 × 1,2 [Đoán]. Không có số đo nào cho +9, +11, +13…+16.
 
   **Bước +6→+7 của bậc 51 đo 30/11** trên 6 món phẩm chất 1 (`s2c/9` +6 và `s2c/1258` +7) [Đo MN1,
@@ -165,8 +168,9 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   bảng cũ); **sinh lực +65** và **chí mạng +1** (bảng cũ +60, +0), như nhau cho dòng chính và phụ, mọi loại món. Đã sửa
   bảng: sinh lực +7 320, +8 385; chí mạng +7 5; bậc 101 sinh lực +7 384, +8 462, chí mạng +7 5. Khoảng sinh lực Giày bậc
   51 nới trần 215 → 228 (gốc của Giày Anh Hùng đo được). Test: `builtin_plus_table_matches_the_measured_tier_51_items`.
-- **Gói ItemDetail** (150): client hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã, tên, phần gốc
-  đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Bag, Equipment không đổi byte nào. Hỏi giá nâng cấp
+- **Gói ItemDetail** (150): hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã it0, tên, phần gốc
+  đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Client không cần gói này nữa (bản ghi món đã có chỉ số,
+  [dưới đây](#chỉ-số-trong-bản-ghi-món)); giữ cho công cụ và admin. Hỏi giá nâng cấp
   (SmithQuote) thì server gửi thêm **UpgradePreview** (151): cùng bố cục, chỉ số món ở cấp sau, để cửa sổ Nâng cấp
   hiện "chỉ số sau khi nâng" như game gốc (`s2c/1258`, `com.mh.sqta.a1` @0x195c810); món đã tới trần của bậc hay
   đứng xa Pháp sư thì không gửi.
@@ -180,6 +184,47 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   x = 0); `y`, `z`: bộ cùng hệ "Đủ l món: +y% tấn công, +z% sinh lực" (l = 4 trong `s2c/1259`); `B`, `C`: bậc bộ thứ
   hai (m = 6); `A`: mã bộ có tên. Chưa thấy `y`, `z`, `B`, `C` khác 0 trên đồ thật. Server: [thưởng đúng hệ và bộ cùng
   hệ](#thưởng-đúng-hệ-và-bộ-cùng-hệ).
+
+## Chỉ số trong bản ghi món
+
+Như game gốc (`n × {mã chỉ số; giá trị}` cuối mọi bản ghi món: túi `s2c/42`, `s2c/1187`, đồ mặc `s2c/9`, `s2c/37`, đất
+`s2c/1182`, `s2c/1184`, thư `s2c/1216`, Pháp sư `s2c/91`, `s2c/93`, `s2c/1258`, Chợ trời; xem chi tiết một món không gửi gói
+nào, [16-upgrade](../../../docs/app/events/16-upgrade.md#trên-máy)), từ giao thức 3 (03/12) mọi bản ghi món server gửi kết
+thúc bằng **chỉ số món**:
+
+`u8 n, n × {u8 mã chỉ số, u32 giá trị}`
+
+- Có ở: Bag, BagSlots, Equipment, MailContent, MailSentList, MarketPage, GroundList, GroundAdd, SmithQuote (món sẽ ra),
+  SmithResult. Code: `packets::gear::stat_lines`; client `ItemStatLines` (`games/Assets/Games/Core/Net/CharacterMessages.cs`).
+- Giá trị là **tổng** của dòng: gốc theo mã bốc và phẩm chất + phần cường hoá ở +N của món (`gear::lines`, `Line::total`),
+  không chia chính / phụ, như game gốc. Không cộng thưởng đúng hệ, bộ cùng hệ (đó là trường riêng, gói GearBonus). Món hỏng
+  (độ bền 0) vẫn gửi đủ chỉ số; cửa sổ chi tiết giữ cách hiện cũ. Đồ trên đất luôn +0. Món không phải trang bị: n = 0.
+- **Mã chỉ số** là mã của bảng `it0` của game gốc ([13-drops-items](../../../docs/app/events/13-drops-items.md#mã-chỉ-số-it0)),
+  để client vẽ bằng mẫu chữ của `it0` (`ItemCatalog.StatText`). Dùng chung cho ItemDetail 150 và UpgradePreview 151
+  (`Stat::code`; trước 03/12 hai gói này dùng số thứ tự 0–9 nên cửa sổ Nâng cấp ghi sai tên chỉ số):
+
+  | Chỉ số server | Mã it0 | Mẫu `it0` |
+  |---|---:|---|
+  | `power` Cường lực | 1 | # cường lực |
+  | `inner` Nội lực | 2 | # nội lực |
+  | `agility` Thân pháp | 3 | # thân pháp |
+  | `vitality` Thể lực | 4 | # thể lực |
+  | `attack` Tấn công | 5 | # sức tấn công |
+  | `defense` Phòng thủ | 6 | # phòng thủ |
+  | `evasion` Né tránh | 7 | # né tránh |
+  | `crit` Chí mạng | 8 | #% chí mạng |
+  | `hp` Sinh lực | 9 | # sinh lực |
+  | `accuracy` Chính xác | 16 | # chính xác |
+
+  Cả 10 chỉ số của server đều có mã trong `it0`. Mã 10–15 và 17–30 của `it0` (% hấp thu, % xuyên giáp…) server chưa có.
+- Bố cục khác game gốc ở độ rộng (`u8` mã, `u32` giá trị thay cho `i32`, `i32`) và chỗ đặt (cuối bản ghi của project). Client
+  giao thức 2 (game-v0.1.36 trở về trước) đọc lệch byte, nên server từ chối ngay ở Hello: "Phiên bản game đã cũ, vui lòng
+  cập nhật bản mới". Bản đã phát hành hiện hộp "không kết nối được" với nút Thử lại (không hiện lý do).
+
+**OPEN** (chưa có số đo; đo bằng `s2c/9` món +N và `s2c/1258` bản xem trước +N+1 của game gốc):
+
+- Cường hoá bậc 1: phòng thủ, thuộc tính, sinh lực ở mọi cấp; tấn công, chí mạng +3, +4 (đang là bậc 21 × 0,56).
+- Cường hoá bậc 21 ngoài các ô của Nhẫn alpha, bậc 51 từ +8, bậc 101 trừ hai bước tấn công đã đo (bảng ở mục trên).
 
 ## Thưởng đúng hệ và bộ cùng hệ
 

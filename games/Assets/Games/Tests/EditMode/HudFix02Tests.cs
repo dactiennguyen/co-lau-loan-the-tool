@@ -174,18 +174,22 @@ namespace Games.Tests
                 Click(go, "Tap");
                 Assert.AreEqual(1, paths);
                 Assert.IsTrue(HudPrefs.QuestPanelOpen);
-                Click(go, "Toggle");
+                Down(go, "Toggle");
+                Assert.IsFalse(HudPrefs.QuestPanelOpen, "sqed.touchDown 0x384cbf0: thu/mở lúc chạm xuống");
                 Assert.AreEqual(1, paths, "chạm mũi tên: đích là m, không tới sqec của k");
-                Assert.IsFalse(HudPrefs.QuestPanelOpen);
+                Down(go, "ToggleEdge");
                 Click(go, "ToggleEdge");
                 Assert.AreEqual(1, paths, "bảng đang thu: k không ở dưới ngón tay");
                 Assert.IsTrue(HudPrefs.QuestPanelOpen);
+                Down(go, "ToggleEdge");
+                Assert.IsFalse(HudPrefs.QuestPanelOpen, "thu ngay lúc chạm xuống");
+                Assert.AreEqual(1, paths, "tìm đường chỉ khi nhả (sqec.clicked)");
                 Click(go, "ToggleEdge");
                 Assert.AreEqual(2, paths, "x 26–40 của dải mũi tên: sqed thu bảng và sqec tìm đường");
-                Assert.IsFalse(HudPrefs.QuestPanelOpen);
-                Click(go, "Toggle");
+                Down(go, "Toggle");
                 Click(go, "Phụ");
                 Click(go, "Tap");
+                Down(go, "ToggleEdge");
                 Click(go, "ToggleEdge");
                 Assert.AreEqual(2, paths, "tab Phụ: sqec không tìm đường");
             }
@@ -205,6 +209,8 @@ namespace Games.Tests
         }
 
         static void Click(GameObject root, string name) => Find(root, name).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+
+        static void Down(GameObject root, string name) => Find(root, name).GetComponent<HudDown>().down();
 
         [Test]
         public void Selected_portrait_x_from_sqi_a()
@@ -244,7 +250,8 @@ namespace Games.Tests
             Assert.AreEqual(10, HudClusterSpec.Zone.ArrowRect.height);
             Assert.AreEqual(new Rect(788, 82, 280, 64), HudClusterSpec.Row.Backing(5));
             Assert.AreEqual(86, HudClusterSpec.Row.WelfareDotY);
-            Assert.AreEqual(254, WorldHudSpec.AgeBannerRect.x);
+            // Dải 18+ (x 254) đã bỏ khỏi màn bản đồ theo yêu cầu 03/12; chữ phiên bản ở góc dưới-phải đối xứng dòng FPS.
+            Assert.AreEqual(HudStageSpec.Width - WorldHudSpec.Fps.x, WorldHudSpec.Version.xMax, 1e-4f);
             Assert.AreEqual(305, HudChatSpec.ButtonRect.x);
             Assert.AreEqual(new Rect(0, 29, 26, 40), HudQuestSpec.ArrowRect);
             Assert.AreEqual(new Rect(2, 137, 18, 13), WorldHudSpec.Card.Focus);

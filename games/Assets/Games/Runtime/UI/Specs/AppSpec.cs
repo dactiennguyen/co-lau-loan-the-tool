@@ -20,6 +20,7 @@ namespace Games.UI.Specs
         {
             public const string Remember = "remember";
             public const string LastUser = "lastUser";
+            public const string LastPassword = "lastPassword";
         }
 
         public static class Freeze

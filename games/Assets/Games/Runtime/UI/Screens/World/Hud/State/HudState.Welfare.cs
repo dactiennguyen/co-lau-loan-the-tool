@@ -57,5 +57,11 @@ namespace Games.UI.Screens
         public int CheckinYear = 2026, CheckinMonth = 11, CheckinMask, CheckinDaysInMonth = 30;
 
         public List<Milestone> FirstChargeMilestones = new List<Milestone>();
+
+        /// <summary>Online: đã có WelfareInfo của server (như cờ <c>sqy.f</c> của game gốc); Offline luôn false.</summary>
+        public bool WelfareLoaded;
+
+        /// <summary>Online: nút Điểm danh, Nhận quà đang chờ trả lời.</summary>
+        public readonly WelfareBox Welfare = new WelfareBox();
     }
 }

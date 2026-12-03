@@ -53,6 +53,9 @@ namespace Games.Core.Specs
         public const int StarStart = 3, StarGrow = 3, StarEndBase = 30, StarEndStep = 5;
         public const int ComboLife = 12;
         public const int ComboFirst = 2;
+        public const int ComboKinds = 6;
+        public const int ComboOddX = 6, ComboEvenX = 21, ComboOddY = 7, ComboEvenY = 21;
+        public const int ComboLabelDrop = 3, ComboLabelRise = 1;
 
         // docs/app/battle-screen.md#chùm-6-hạt-commhsqld
         public static class Burst

@@ -118,6 +118,43 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_second_timed_wait_replaces_the_gate_box_without_its_timeout_like_sqjn()
+        {
+            _gate.Enter(_root.transform, Send);
+            int other = 0;
+            UiTimedWait next = UiTimedWait.Show(_root.transform, null, () => other++);
+            Assert.IsNull(_gate.Box, "sqjn.run 0x2dab084: sqjk.a.hide(Action), không chạy Runnable (chỉ g() 0x2db381c chạy)");
+            Assert.AreEqual(0, _restores, "sqiz.run không chạy");
+            Assert.IsTrue(_gate.Waiting, "aa vẫn 1 như sqir");
+            Assert.IsTrue(_gate.Sent, "q vẫn 1 như sqir");
+            next.Tick(TimedWaitSpec.Seconds);
+            Assert.AreEqual(1, other);
+            Assert.AreEqual(0, _restores, "hết giờ của hộp thay thế không gọi z() của cổng");
+            Assert.IsTrue(_gate.Waiting);
+
+            UiTimedWait third = UiTimedWait.Show(_root.transform, null, null);
+            _onGate = false;
+            _gate.Noticed();
+            Assert.AreEqual(1, _restores, "s2c/1256 → sqir.A: aa thì z()");
+            Assert.IsNull(UiTimedWait.Current, "rồi sqjk.a() → sqjo.run: ẩn hộp đang hiện e() = sqjk.m, cả hộp thay thế");
+            Assert.IsFalse(_gate.Waiting);
+            Assert.IsFalse(_gate.Sent);
+            Assert.IsTrue(_gate.Enter(_root.transform, Send), "không kẹt: gửi lại được");
+            Assert.IsTrue(third == null);
+        }
+
+        [Test]
+        public void New_map_after_a_replaced_box_clears_the_gate()
+        {
+            _gate.Enter(_root.transform, Send);
+            UiTimedWait.Show(_root.transform, null, null);
+            _gate.Arrived();
+            Assert.IsNull(UiTimedWait.Current, "com.f.sqa.x → sqjk.a(): ẩn hộp đang hiện");
+            Assert.IsFalse(_gate.Waiting);
+            Assert.IsFalse(_gate.Sent);
+        }
+
+        [Test]
         public void Restore_clears_the_key_flags_and_stands_like_z()
         {
             const int rows = 8, cols = 10;

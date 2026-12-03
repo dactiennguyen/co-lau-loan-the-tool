@@ -238,57 +238,70 @@ fn xu_khoa_over_the_cap_is_refused() {
 }
 
 #[test]
-fn month_milestones_at_7_14_21_28_days_and_reset_next_month() {
+fn month_milestones_at_7_14_21_28_days_come_with_the_check_in_and_reset_next_month() {
     let cat = cat();
     let mut p = player(10);
-    // Điểm danh ngày 1–28 tháng 11.
+    // Điểm danh ngày 1–28 tháng 11; mốc tháng tự nhận ngay lúc điểm danh đủ ngày (game gốc không có gói nhận mốc).
     let first = day_start(T) - 19 * DAY_MS;
     assert_eq!(day_of(first).day, 1);
-    let mut out = Outcome::default();
+    let mut tickets = 0;
     for d in 0..28 {
         let at = first + d * DAY_MS + 3_600_000;
-        assert!(check_in(&cat, &mut p, at, 0, &mut out).unwrap().ok);
+        let before = count(&p, 39);
+        let mut out = Outcome::default();
+        let done = check_in(&cat, &mut p, at, 0, &mut out).unwrap();
+        assert!(done.ok);
         let have = (d + 1) as u32;
+        let id = match have {
+            7 => Some(299),
+            14 => Some(300),
+            21 => Some(301),
+            28 => Some(302),
+            _ => None,
+        };
+        assert_eq!(
+            done.claimed,
+            id.into_iter().collect::<Vec<_>>(),
+            "ngày {have}"
+        );
+        if id.is_some() {
+            assert_eq!(out.notices.len(), 1, "ngày {have}: {:?}", out.notices);
+            assert!(out.notices[0].starts_with(&format!("Điểm danh đủ {have} ngày: nhận ")));
+        } else {
+            assert!(out.notices.is_empty());
+        }
+        if matches!(have, 7 | 28) {
+            tickets += 1;
+        }
+        // Vé may mắn của quà ngày (mã 8) cũng là món 39: chỉ kiểm phần của mốc.
+        let day_ticket = u32::from(done.pick == 8);
+        assert_eq!(
+            count(&p, 39) - before,
+            day_ticket + u32::from(matches!(have, 7 | 28))
+        );
         let st: Vec<u8> = statuses(&cat, MONTH, 10, &p.welfare, None, at)
             .iter()
             .map(|(_, s)| *s)
             .collect();
         let want: Vec<u8> = [7, 14, 21, 28]
             .iter()
-            .map(|&n| if have >= n { READY } else { NOT_YET })
+            .map(|&n| if have >= n { CLAIMED } else { NOT_YET })
             .collect();
         assert_eq!(st, want, "ngày {have}");
-        if have == 6 {
-            assert_eq!(dots(&cat, 10, &p.welfare, None, at) & DOT_MONTH, 0);
-        }
+        assert_eq!(
+            dots(&cat, 10, &p.welfare, None, at) & DOT_MONTH,
+            0,
+            "ngày {have}"
+        );
     }
+    assert!(tickets == 2);
     let at = first + 27 * DAY_MS + 3_600_000;
     assert_eq!(p.welfare.days, (1 << 28) - 1);
-    assert_eq!(dots(&cat, 10, &p.welfare, None, at) & DOT_MONTH, DOT_MONTH);
-    let mut p2 = p.clone();
-    p.bag.clear();
-    let mut out = Outcome::default();
-    let d = claim(&cat, &mut p, MONTH, ALL, None, at, &mut out).unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (true, "Đã nhận 4 phần thưởng"));
-    assert_eq!(d.claimed, [299, 300, 301, 302]);
-    assert_eq!(out.notices, ["Đã nhận 4 phần thưởng"]);
-    assert_eq!(count(&p, 39), 2, "Vé may mắn của mốc 7 và 28");
-    assert_eq!(count(&p, 417), 1);
-    assert_eq!(count(&p, 35), 1);
-    assert_eq!(count(&p, 7), 1);
+    assert_eq!(p.welfare.month_claimed, [299, 300, 301, 302]);
     assert!(p.bag.iter().all(|b| b.locked));
-    assert_eq!(dots(&cat, 10, &p.welfare, None, at) & DOT_MONTH, 0);
     let d = claim(&cat, &mut p, MONTH, ALL, None, at, &mut Outcome::default()).unwrap();
     assert_eq!((d.ok, d.text.as_str()), (false, NOTHING));
-
-    // Nhận một mốc theo mã.
-    p2.bag.clear();
-    let d = claim(&cat, &mut p2, MONTH, 300, None, at, &mut Outcome::default()).unwrap();
-    assert_eq!(
-        (d.text.as_str(), d.claimed.as_slice()),
-        ("Đã nhận 1 phần thưởng", &[300][..])
-    );
-    let d = claim(&cat, &mut p2, MONTH, 300, None, at, &mut Outcome::default()).unwrap();
+    let d = claim(&cat, &mut p, MONTH, 300, None, at, &mut Outcome::default()).unwrap();
     assert_eq!((d.ok, d.text.as_str()), (false, ALREADY));
 
     // Tháng 12: mặt nạ và mốc về 0.
@@ -306,6 +319,50 @@ fn month_milestones_at_7_14_21_28_days_and_reset_next_month() {
     assert_eq!(p.welfare.days, 1);
     assert_eq!(p.welfare.month, 202_612);
     assert!(p.welfare.month_claimed.is_empty());
+}
+
+#[test]
+fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
+    let cat = cat();
+    let first = day_start(T) - 19 * DAY_MS;
+    let day7 = first + 6 * DAY_MS + 3_600_000;
+    // Nhân vật có quà ngày 7 là Xu khóa (vào ví, không cần ô túi), để túi đầy chỉ chặn mốc 7 ngày.
+    let id = (1..)
+        .find(|&id| day_pick(10, id, day_of(day7), 0) < 2)
+        .unwrap();
+    let mut p = player(10);
+    p.character.id = id;
+    for d in 0..6 {
+        p.bag.clear();
+        let at = first + d * DAY_MS + 3_600_000;
+        assert!(
+            check_in(&cat, &mut p, at, 0, &mut Outcome::default())
+                .unwrap()
+                .ok
+        );
+    }
+    p.bag = full_bag();
+    let mut out = Outcome::default();
+    let d = check_in(&cat, &mut p, day7, 0, &mut out).unwrap();
+    assert!(d.ok, "điểm danh vẫn được: quà ngày là Xu khóa");
+    assert!(d.claimed.is_empty());
+    assert_eq!(out.notices, [FULL_BAG]);
+    assert_eq!(
+        statuses(&cat, MONTH, 10, &p.welfare, None, day7)[0].1,
+        READY
+    );
+    assert_eq!(
+        dots(&cat, 10, &p.welfare, None, day7) & DOT_MONTH,
+        DOT_MONTH
+    );
+    // Dọn túi: lần điểm danh sau trao tiếp.
+    p.bag.clear();
+    let day8 = day7 + DAY_MS;
+    let mut out = Outcome::default();
+    let d = check_in(&cat, &mut p, day8, 0, &mut out).unwrap();
+    assert_eq!(d.claimed, [299]);
+    assert!(out.notices[0].starts_with("Điểm danh đủ 7 ngày: nhận "));
+    assert_eq!(dots(&cat, 10, &p.welfare, None, day8) & DOT_MONTH, 0);
 }
 
 #[test]

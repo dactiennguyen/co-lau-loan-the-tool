@@ -20,12 +20,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::HELLO => {
-            if rd.u16().filter(|_| rd.done()) != Some(PROTOCOL_VERSION) {
-                return fail(
-                    w,
-                    &format!("Phiên bản giao thức không hỗ trợ (server dùng {PROTOCOL_VERSION})"),
-                )
-                .await;
+            let version = rd.u16().filter(|_| rd.done());
+            if version != Some(PROTOCOL_VERSION) {
+                // Client cũ hơn server (bố cục gói đã đổi): báo cập nhật như "Phiên bản game đã cũ" của game gốc.
+                let msg = match version {
+                    Some(v) if v < PROTOCOL_VERSION => format!(
+                        "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức {PROTOCOL_VERSION})"
+                    ),
+                    _ => format!("Phiên bản giao thức không hỗ trợ (server dùng {PROTOCOL_VERSION})"),
+                };
+                return fail(w, &msg).await;
             }
             conn.hello = true;
             send(w, s2c::WELCOME, &welcome_body()).await?;

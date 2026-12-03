@@ -536,6 +536,27 @@ namespace Games.Tests
         }
 
         [Test]
+        public void An_item_result_before_the_turn_packet_still_hands_the_turn_to_the_mob()
+        {
+            // Online (RemoteBattle.OnItem): kết quả bình diễn ở tick sau, lượt quái tới thêm một tick sau nữa. Trước đây cờ chờ
+            // không tắt nên trận đứng im ở Idle, không hỏi nước quái, và server ngắt kết nối khi client im lặng.
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(11);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Hp = 40;
+            int slot = start.Items[0].Slot;
+            Assert.IsTrue(flow.TryItem(slot));
+            MoveResult r = battle.PlayerItem(slot);
+            flow.OnResult(r);
+            Run(flow, 2);
+            Assert.AreEqual(1, stage.Units);
+            flow.OnTurn(false);
+            Run(flow, BattleFlowSpec.TurnWaitPlayer + BattleFlowSpec.TurnWaitMob + 40);
+            Assert.AreNotEqual(BattleFlow.Idle, flow.State, "trận đứng im sau khi dùng bình");
+            Assert.Greater(stage.Requests, 0, "lượt quái phải hỏi nước của quái");
+        }
+
+        [Test]
         public void The_offline_bag_holds_both_potions_and_refuses_an_empty_slot_or_the_mob_turn()
         {
             (OfflineBattle battle, BattleStart start) = Open(12);

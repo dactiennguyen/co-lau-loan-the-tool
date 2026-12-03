@@ -5,11 +5,12 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeuiscreensworldhudworldhudcs
     public static class WorldHudSpec
     {
-        public const string AgeBanner = "ui/x1/age_banner";
-        public static readonly Rect AgeBannerRect = new Rect(254, 0, 246, 48);
-
         public const float FpsSize = 14;
         public static readonly Rect Fps = new Rect(11, 472, 260, 19);
+
+        /// <summary>Phiên bản app ("v" + Application.version) ở góc dưới-phải, đối xứng dòng FPS (yêu cầu người dùng 03/12, game gốc
+        /// không có; dải 18+ ui/x1/age_banner của game gốc đã bỏ khỏi màn bản đồ theo yêu cầu).</summary>
+        public static readonly Rect Version = new Rect(HudStageSpec.Width - 11 - 260, 472, 260, 19);
 
         public const float TargetSize = 14;
         public const float TargetW = 300, TargetH = 20;

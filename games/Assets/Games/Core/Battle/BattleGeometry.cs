@@ -83,6 +83,9 @@ namespace Games.Core.Battle
 
         public static int LabelTop(int h, int slot) => h - BattleLayoutSpec.Buttons.Bottom[slot] - BattleLayoutSpec.Buttons.LabelLift;
 
+        // docs/app/battle-screen.md#chữ-máu-khung-bên
+        public static string HpText(long hp, long max) => Math.Max(0, hp) + "/" + Math.Max(0, max);
+
         public static int ChatX(int w) => w - BattleLayoutSpec.Buttons.ChatRight - BattleLayoutSpec.Buttons.Small;
 
         public static int SettingsX(int w) => ChatX(w) + BattleLayoutSpec.Buttons.Pitch;

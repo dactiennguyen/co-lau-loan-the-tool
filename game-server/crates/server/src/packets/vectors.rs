@@ -701,7 +701,122 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(mail_market_vectors(&cat));
     v.extend(battle_vectors(&cat));
     v.extend(craft_vectors(&cat));
+    v.extend(welfare_vectors(&cat));
     v
+}
+
+/// Phúc lợi (bước 6, docs/rules/welfare.md): bảng nhỏ dựng tay trên bộ mẫu (bộ mẫu không có `[welfare]`), kết quả điểm danh và
+/// nhận, chấm đỏ.
+fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use super::welfare::client as welfare_client;
+    use super::welfare::{dots_body, info_body, result_body};
+    use game_core::welfare::{self as wf, Done, Gift, Part, Row, View};
+    let gift = |xu_khoa: u64, items: Vec<(u32, u16)>| Gift { xu_khoa, items };
+    let row = |id: u32, need: u32, status: u8, g: Gift| Row {
+        id,
+        need,
+        status,
+        gift: g,
+    };
+    let view = View {
+        month: "2026-11".into(),
+        checked_today: true,
+        day: 20,
+        month_days: 30,
+        days: 0x0008_0000,
+        reset_at: 1_795_194_000_000,
+        gifts: vec![gift(1500, vec![]), gift(0, vec![(1, 5)])],
+        parts: vec![
+            Part {
+                part: wf::MONTH,
+                name: wf::part_name(wf::MONTH),
+                period: "2026-11".into(),
+                progress: 1,
+                rows: vec![row(299, 7, wf::NOT_YET, gift(0, vec![(2, 1)]))],
+            },
+            Part {
+                part: wf::LEVEL,
+                name: wf::part_name(wf::LEVEL),
+                period: "-".into(),
+                progress: 12,
+                rows: vec![
+                    row(303, 10, wf::CLAIMED, gift(25_000, vec![])),
+                    row(304, 21, wf::NOT_YET, gift(0, vec![(1, 10), (2, 10)])),
+                ],
+            },
+            Part {
+                part: wf::ONLINE,
+                name: wf::part_name(wf::ONLINE),
+                period: "2026-11-20".into(),
+                progress: 45,
+                rows: vec![row(47, 30, wf::READY, gift(5000, vec![]))],
+            },
+        ],
+    };
+    vec![
+        ("c2s", "WelfareOpen", c2s::WELFARE_OPEN, Vec::new()),
+        ("c2s", "WelfareCheckIn", c2s::WELFARE_CHECK_IN, Vec::new()),
+        (
+            "c2s",
+            "WelfareClaim",
+            c2s::WELFARE_CLAIM,
+            welfare_client::claim(wf::ONLINE, 47),
+        ),
+        (
+            "c2s",
+            "WelfareClaim(all)",
+            c2s::WELFARE_CLAIM,
+            welfare_client::claim(wf::LEVEL, wf::ALL),
+        ),
+        (
+            "s2c",
+            "WelfareInfo",
+            s2c::WELFARE_INFO,
+            info_body(cat, &view),
+        ),
+        (
+            "s2c",
+            "WelfareResult(check-in)",
+            s2c::WELFARE_RESULT,
+            result_body(&Done {
+                what: wf::CHECK_IN,
+                ok: true,
+                text: "Điểm danh ngày 20: nhận 5 Bình máu nhỏ".into(),
+                pick: 1,
+                claimed: Vec::new(),
+            }),
+        ),
+        (
+            "s2c",
+            "WelfareResult(claim)",
+            s2c::WELFARE_RESULT,
+            result_body(&Done {
+                what: wf::ONLINE,
+                ok: true,
+                text: "Đã nhận 1 phần thưởng".into(),
+                pick: wf::NO_PICK,
+                claimed: vec![47],
+            }),
+        ),
+        (
+            "s2c",
+            "WelfareResult(refused)",
+            s2c::WELFARE_RESULT,
+            result_body(&Done {
+                what: wf::CHECK_IN,
+                ok: false,
+                text: wf::CHECKED.into(),
+                pick: wf::NO_PICK,
+                claimed: Vec::new(),
+            }),
+        ),
+        (
+            "s2c",
+            "WelfareDots",
+            s2c::WELFARE_DOTS,
+            dots_body(wf::DOT_ONLINE | wf::DOT_CHECK_IN),
+        ),
+    ]
 }
 
 /// Chế tạo ở Pháp sư (bước 6, docs/rules/craft.md): bảng công thức (một trang bị ngẫu nhiên, một món cố định đổi nhiều lần),

@@ -94,6 +94,7 @@ namespace Games
         static ItemStack Stack(MailItem it) => RemoteWorldSource.Stack(new ItemRow
         {
             ItemId = it.ItemId, Name = it.Name, Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element, Quality = it.Quality,
+            Stats = it.Stats,
         }, null);
 
         static ItemStack Money(int itemId, ulong amount) =>
@@ -198,7 +199,7 @@ namespace Games
         {
             ItemStack st = RemoteWorldSource.Stack(new ItemRow
             {
-                ItemId = l.ItemId, Name = l.Name, Quantity = l.Quantity, Plus = l.Plus, Element = l.Element, Quality = l.Quality,
+                ItemId = l.ItemId, Name = l.Name, Quantity = l.Quantity, Plus = l.Plus, Element = l.Element, Quality = l.Quality, Stats = l.Stats,
             }, null);
             ItemDef d = Cat?.Get(st.ItemId);
             return new HudState.MarketItem
@@ -217,6 +218,7 @@ namespace Games
                 MaxDurability = (int)l.MaxDurability,
                 Uuid = "market-" + l.Id,
                 TimeLeft = MailMarketText.TimeLeft(l.ExpiresAt, now),
+                Stats = st.Stats,
             };
         }
 

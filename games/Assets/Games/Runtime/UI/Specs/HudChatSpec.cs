@@ -8,11 +8,11 @@ namespace Games.UI.Specs
         public const string Panel = "ui/chat_mini_bg";
         public static readonly Vector4 PanelSlice = new Vector4(4, 4, 4, 4);
         public static readonly Rect PanelRect = new Rect(302, 317, 464, 174);
-        public static readonly Rect Messages = new Rect(9, 5, 404, 110);
+        public static readonly Rect Messages = new Rect(10, 4, 404, 112);
         public const float LineSpacing = 2;
 
         public const string Expand = "ui/chat_expand";
-        public static readonly Rect ExpandRect = new Rect(420, 7, 36, 36);
+        public static readonly Rect ExpandRect = new Rect(420, 6, 36, 36);
 
         public const string Channel = "ui/chat_channel_btn";
         public static readonly Vector4 ChannelSlice = new Vector4(12, 12, 0, 0);
@@ -24,7 +24,7 @@ namespace Games.UI.Specs
         public const float InputFontSize = 15;
         public const float InputPadX = 8, InputPadY = 4;
         public const int MaxChars = 100;
-        public static readonly Rect InputRect = new Rect(92, 121, 312, 42);
+        public static readonly Rect InputRect = new Rect(92, 120, 312, 44);
 
         public const string Send = "ui/chat_send";
         public static readonly Rect SendRect = new Rect(410, 120, 44, 44);

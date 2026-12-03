@@ -2,10 +2,12 @@
 
 use game_core::ground::{name, Ground, GroundItem};
 
+use crate::packets::gear::stat_lines;
 use crate::prelude::*;
 
 fn write_item(cat: &Catalog, g: &Ground, w: Writer, it: &GroundItem, now: u64) -> Writer {
-    w.u64(it.id)
+    let w = w
+        .u64(it.id)
         .u32(it.item_id)
         .str(&name(cat, it.item_id))
         .u32(it.qty)
@@ -15,7 +17,9 @@ fn write_item(cat: &Catalog, g: &Ground, w: Writer, it: &GroundItem, now: u64) -
         .u8(it.quality)
         .u64(it.owner as u64)
         .u32(g.protect_left(it, now).min(u32::MAX as u64) as u32)
-        .u32(g.expires_in(it, now).min(u32::MAX as u64) as u32)
+        .u32(g.expires_in(it, now).min(u32::MAX as u64) as u32);
+    // Đồ trên đất luôn +0.
+    stat_lines(cat, w, it.item_id, it.roll, it.quality, 0)
 }
 
 pub(crate) fn items_body(cat: &Catalog, g: &Ground, map: u16, items: &[GroundItem]) -> Vec<u8> {
@@ -52,6 +56,8 @@ pub mod client {
         pub owner: i64,
         pub protect_ms: u32,
         pub expire_ms: u32,
+        /// `(mã chỉ số it0, tổng)`.
+        pub stats: Vec<(u8, u32)>,
     }
 
     /// Đọc GroundList hay GroundAdd: `(bản đồ, các món)`.
@@ -72,6 +78,7 @@ pub mod client {
                     owner: rd.u64()? as i64,
                     protect_ms: rd.u32()?,
                     expire_ms: rd.u32()?,
+                    stats: crate::packets::gear::client::read_stat_lines(&mut rd)?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;

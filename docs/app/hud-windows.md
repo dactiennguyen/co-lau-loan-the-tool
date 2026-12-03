@@ -130,6 +130,13 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   tick 40 ms của `GameTicker` (`HudTicks`).
 - **Vùng chạm khung nhân vật** (`sql.a(II)` 0x1cccbe8): x 6…253, y 4…103, trừ x ≥ 80 và y ≥ 80 cùng lúc. Remake `HudInfoSpec.TapArea`,
   `TapNotch`, lọc bằng `HudLogic.InfoTapHits`.
+- **Đặt lại khi đổi cỡ** (`sqag.a(FFZ)` 0x36a468c, giả lập 03/12 `captures/evidence-audit-play/fix/emu/ag.py`, 1068 × 500): màn ngang
+  (`z` = `sqo.g` = false, `R` = 0) giữ vị trí hàm dựng: chém `L` (W − 205, 20) = (863, 380, 100, 100) y xuống, đổi mục tiêu `M` (W − 100, 120)
+  = (968, 336), nhảy `N` (W − 206, 129) = (862, 299), joystick `sqct.a(0, 0, W, H, 199, 122)` (tâm 199, 378); bốn nút và hai ô chéo `moveBy(0, 8)`
+  so với hàm dựng (joystick 114 → 122). Các giá trị (936, 340), (992, 288), (102, 364) là nhánh dọc `z` = true. Remake giữ nguyên.
+- **Dòng FPS** (`com.g.t.sqdo`, `lb-while-bd-14`): hộp Label `pack()` rồi `setPosition(10, 10)` (y lên, `sqdo` hàm dựng; `act` 0x3826f54 gọi
+  lại `pack()`). Remake đặt ô chữ (11, 472, 260, 19) theo nét chữ đo trên ảnh (mép trái 11, đáy 490). ❓ Đổi từ hộp Label (10, 10) ra chỗ nét
+  chữ cần số đo phông `chelthmbd14` (lề trái, đường chân), chưa giả lập; giữ giá trị đo.
 - **Joystick** (`sqct`): tâm nghỉ (199, 378), neo trái-dưới (y lên 122); núm đi xa nhất 0,3 × 175 = 52,5; vùng chết 0,06 × 175 = 10,5;
   vùng chạm rộng W/2 − 85, cao H/2 (`sqct.b`, `sqct.c`). **Vòng nổi** (`sqcu.touchDown` 0x37acbe8, verify 02-72): chạm cách tâm hiện
   tại ≤ 1,8 × 52,5 = 94,5 thì giữ tâm, xa hơn thì dời tâm tới chỗ chạm, kẹp trong [87,5; W − 87,5] × [87,5; H − 87,5] (toạ độ stage y
@@ -189,8 +196,26 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   có, (41, 90) không, (−1, 90) không). Đổi ra toạ độ remake: vùng thu/mở (0, 29, 40, 40) = `HudQuestSpec.ToggleZone`; phần x 26–40
   (`ToggleEdge`) nằm trên thân `sqee` nên chạm ở đó vừa thu/mở vừa tìm đường (khi bảng đang mở, tab Chính). Remake: mũi tên `Toggle` chỉ
   thu/mở; nút ẩn `ToggleEdge` thu/mở rồi tìm đường nếu bảng đang mở và ở tab Chính.
+  **Lúc nào** (REA 03/12, `sqed.touchDown` trace): `sqed` thu/mở ngay trong touchDown (`sqfd.a(Z)` 0x384cbf0) rồi trả true (0x384d48c, chỉ
+  thêm tiêu điểm chạm, không `stop()` sự kiện), còn `sqec` là `ClickListener`, tìm đường lúc nhả. Remake (03/12): mũi tên và `ToggleEdge`
+  thu/mở bằng `Hu.Down` (chạm xuống); `ToggleEdge` tìm đường lúc nhả nếu lúc chạm xuống bảng đang mở và ở tab Chính. ❓ `ClickListener` của
+  `sqec` chỉ bắn khi chỗ nhả còn trong ô vuông chạm theo toạ độ của `k`; bảng trượt đi trong lúc giữ thì nhả chậm có thể không tìm đường
+  (cần biết `sqfd` dời `k` thế nào), remake luôn tìm đường.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
   khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
+- <a id="chạm-ngoài-khung-chat"></a>**Chạm ngoài khung chat** (REA 03/12, giả lập `captures/evidence-audit-play/fix/emu/bb.py`):
+  `sqba.setStage` (0x370612c) gắn `sqbb` làm capture listener của stage. `sqbb.touchDown` (0x36ec490): đích `getTarget()` (0x36ec6c8);
+  đích là chính khung `sqba` hay con của nó (`isDescendantOf` 0x36ed200) hoặc là nút chat `sqlf.r` (`com.g.t.sqci`) thì bỏ qua; khung đang hiện
+  (`isVisible` 0x36ed370) thì `sqba.b()` (0x36ed7d4) ẩn khung; đích null cũng đóng. Luôn trả false (0x36ec524…0x36ec540), nên vật bị chạm
+  vẫn nhận touchDown như thường (chạm nút khác thì vừa đóng chat vừa bấm nút đó). Remake (03/12): bỏ tấm `Button` trong suốt toàn màn;
+  `HudChat.OutsideTap` dò chạm xuống mỗi khung (`EventSystem.RaycastAll`, vật trên cùng) rồi `HudChat.ClosesOn` (ngoài `Panel` và ngoài
+  nút chat thì đóng). Test `PlayAuditFixTests.Chat_closes_on_outside_touch_down_and_keeps_the_target`.
+- **Khung chat nhỏ** (`sqba.layout` 0x3700fd8, giả lập `fix/emu/ba.py`, 464 × 174, y xuống): danh sách (10, 4, 404, 112), nút mở rộng
+  (420, 6, 36, 36), kênh (10, 130, 76, 24), ô nhập (92, 120, 312, 44), gửi (410, 120, 44, 44). Remake `HudChatSpec` (sửa 03/12 ô nhập,
+  danh sách, nút mở rộng).
+- **Khác game gốc (yêu cầu người dùng 03/12):** remake **bỏ dải 18+** (`ui/x1/age_banner`, x 254) khỏi màn bản đồ, và thêm chữ
+  **phiên bản** `v` + `Application.version` ở góc dưới-phải (`WorldHudSpec.Version`, mép phải 11, đáy 491, cỡ 14 trắng viền như dòng FPS).
+  Màn đăng nhập và tạo nhân vật vẫn giữ dải 18+.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
   W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
 - <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport
@@ -380,7 +405,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 ## Tự động (com.g.b.sqa)
 
 - **Mở từ:** nút "Tự động" của hàng sự kiện trên HUD. Remake: `HudWindows.Auto()`; mock `hud-auto` (so p18), `hud-auto-bottom`
-  (cuộn xuống cuối, chưa có ảnh).
+  (cuộn xuống cuối, chưa có ảnh), `hud-auto-level` (cuộn tới hàng "Mức tự đánh:").
+- **Phần thêm của bản làm lại:** hàng "Mức tự đánh:" (Thường / Khá / Giỏi) chen dưới khối thứ tự ăn quân, mọi thứ bên dưới lùi 152
+  ([auto-fight-levels.md](auto-fight-levels.md#cửa-sổ-tự-động)). Game gốc không có hàng này.
 - **Bố cục** theo hàm dựng Java `com.g.b.sqa`, `sqp`, `sql`, `sqi` [Đo-bin]. Một cột rộng 460 (`f2356c`) trong ScrollPane, từ trên
   xuống (số trong ngoặc là padTop):
   - Hai dòng trạng thái (10, 2).
@@ -408,7 +435,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).", ", cần … thành nội lực".
 - **Thanh trạng thái trên HUD** (`com.g.b.sqj`, 320 × 52): "Đang tự động - còn ", "Tạm dừng - còn ", "Tiếp tục", "Dừng".
 - **Tên** [Đo-bin]: ô sửa đồ (`com.mh.a.sqo.f6863c`, bit `1 << i`): Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền. Quân
-  (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng, ảnh `chess_piece_0…6` khung đầu.
+  (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
+  [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf) (remake `PieceIcon` từ 03/12, giữ vị trí và cỡ 36
+  của `HudAutoSpec.Pieces`; `sqv.draw` riêng chưa đọc).
 - **Dữ liệu giả** `HudState.auto*`: 0 giờ, không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
 - **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
@@ -1023,7 +1052,7 @@ không vẽ gì. Giả lập 03/12 (`captures/evidence-static-rea/ui-c/s/`: `sqf
 | Mã | `sqf` (kiểu, số, ảnh) | Hợp lệ | Vẽ (`sqb.draw` 0x31a94a8) | Remake |
 |---|---|---|---|---|
 | `art:tên` | 2, 0, `sqc` tìm theo tên trong `sqh.es`, `sqh.bp`, `sqh.eh`, rồi {`m-xu`, `m-xu-lock`, `m-gold`} (`sqf.b` 0x1c75f48, mảng `sqf.i` dựng ở clinit 0x1c7748c) | tên có trong bốn bảng (bảng dưới) | `a7` 0x31b0adc: cả ảnh, co theo tỉ lệ min(d/w, e/h), giữa hộp | `HudGuideSpec.Icon.ArtNames`, `ArtKey`: `unclassified/tên`, riêng `i-wing` ở `pets-wings/i-wing` |
-| `chess:n` | 1, n, `null` | 0…8 | `a5` 0x31ad53c: bậc tài nguyên `sqk.b()` ∈ {1, 2, 4} thì thử tấm `sqdw.a(9220 + n)` trước; không có tấm thì khung 0 của `chess_piece_n.png` (294 × 42, 7 khung 42 × 42, nạp ở `a6` 0x31af588) giãn đủ hộp | khung 0 của `chess_piece_n` (7 ô) |
+| `chess:n` | 1, n, `null` | 0…8 | `a5` 0x31ad53c: bậc tài nguyên `sqk.b()` ∈ {1, 2, 4} thì thử tấm `sqdw.a(9220 + n)` trước; không có tấm thì khung 0 của `chess_piece_n.png` (294 × 42, 7 khung 42 × 42, nạp ở `a6` 0x31af588) giãn đủ hộp. Có tấm (máy, bậc 2): `sqdx.a(Batch, 1, k[0], x, y, s)` với `s = sqb.a(d, 42)` = d/42 (giả lập 03/12 `captures/evidence-piece-art/chessfx.py`, hộp 30: `sqdw.a(9223)`, `(1, 0, 100, 230, 0,714)`); `sqdx.a11` 0xb13ea0 vẽ từng mảnh của bước ở góc trên-trái hộp + lệch × `s/c`, cỡ × `s/c` (c = 4), không dùng neo | từ 03/12 `PieceIcon`: bước 0 động tác 1 của tấm `9220 + n`, tỉ lệ `size/42/4` (`HudGuideSpec.Icon.ChessAction`); trước đó khung 0 `chess_piece_n` |
 | `skill:n` | 3, n, `sqh.br` = `skill1` 378 × 42 | 0…8 | `a8` 0x31b1b30: ô n của 9 ô ngang (`sqh.b(n, 9, w)` = n·w/9), co theo tỉ lệ | ô n của `skills/skill1` (9 ô); trước 03/12 remake vẽ nhầm `battle_skill` |
 | `element:n` | 4, n, `sqh.H` = `elementsicon` 60 × 15 | 0…3 | `a8`: ô n của 4 ô | ô n của `elementsicon` (4 ô) |
 
@@ -1065,7 +1094,7 @@ Toạ độ trong bảng là toạ độ của trang Phúc lợi (= stage − (1
 | Giftcode (`sqn`) | Máng trái 378 × 393, có vé `gift_ic_ma_qua` 64, "Nhập mã quà tặng của bạn:" 5c2e16 đậm 18, ô `gift_input` 330,6 × 54 (gợi ý 826450 16), hai dòng "Lưu ý…" 82321e đậm 14, "Phần thưởng…" 826450 14, nút vàng "Xác nhận" 140,5 × 34. Máng phải 497 × 393, có nhãn vàng "Danh sách mã quà" và dòng `gift_row_dim` 472 × 72; mã đã nhập ghi xám 96877d, "Đã nhập" bên phải | [Đo-bin sqn] | `c2s/1278 u8 0` lúc mở Phúc lợi; gói này có phải danh sách mã không: [Còn mở] |
 | Nạp đầu (`sqb`, hộp riêng) | khung `gift_frame` 996 × 450 ở (36, 44); nút đóng (1012, 28); mỗi mốc một cột `gift_column_red` 245,6 × 359, bước 290 từ x 121; nhãn `gift_price_tab` 188 × 43 ("20K", 5d2901 đậm 20); ô quà quanh giữa cột; nút vàng "Nạp" 140,5 × 34 | "Quà Nạp Đầu", "Nạp" [Đo-bin] | `FIRST_CHARGE` |
 
-G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy.
+G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Offline không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy. Online: Xác nhận (Giftcode), Điểm danh và Nhận quà (tab Online) gửi lên server ([Phúc lợi: nối máy chủ](#phúc-lợi-nối-máy-chủ)); Mở khoá, Nạp vẫn chỉ báo.
 
 <a id="giftcode-nhập-mã"></a>
 
@@ -1088,6 +1117,45 @@ Bản làm lại: `Core/World/GiftCodeBox.cs` (luật trên), `Core/Specs/GiftCo
 `WorldHud.GiftHandler` → `RemoteWelfare` (gói 123 của server), Offline báo "Chưa nối máy chủ" bằng lời đỏ. Server lỗi thì gửi
 thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau khi nhập được chưa làm (server không có gói tương ứng).
 
+<a id="phúc-lợi-nối-máy-chủ"></a>
+
+#### Phúc lợi: nối máy chủ (Điểm danh, Online; 03/12)
+
+Đọc 03/12 bằng JNI trace (`scripts/jni/trace.sh`) và giả lập (`jni/emu`, harness `captures/evidence-verify3-0105/harness/E.py`) trên
+`libgdx-flashds.so` 1.1.2; kịch bản ở scratchpad phiên (`wel-rea/sql_a7.py`, `sql_a28.py`, `sqy_f.py`, `sqy_b.py`, `sqy_a13.py`).
+Mỗi khoá sự kiện có một `com.g.g.sqy` (lớp 1314): `b` = định nghĩa (`sqbd`), `c` = tiến độ (`sqbe`), `d` = trạng thái từng mốc, `f` = đã
+có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điểm danh `sql` đặt `sqm`). [Đo code + giả lập]
+
+| Việc | Game gốc | Địa chỉ | Bản làm lại |
+|---|---|---|---|
+| Hiện tab | `sqc.a(I, Z)` gọi `sqab.b()` của tab; `sql.b()` → `sqy.b()` → `sqa.d(khoá)` → `sqnh.x` = `c2s/1239` (tiến độ) | `sqc.a6` 0x2eca7d4, `sql.b2` 0x2f2ad94, `sqy.b2` 0x2fc133c, `sqa.d4` 0x2eaabe0 | mở cửa sổ và mỗi lần hiện tab Online / Điểm danh gửi WelfareOpen (server trả cả bảng); đang chờ bảng thì không gửi lại (`RemoteWelfare.Opening`, 15 s) |
+| Nút Điểm danh | chạm nút 142 × 36 (`com.g.g.sqd.a(FFFFFF)Z`): `sqbe.i` (đã có tiến độ) và `sqbe.j` (hôm nay đã điểm danh) thì bỏ qua; `sqy.g` (đang chờ) thì bỏ qua; không thì `g` = 1, `sqnh.a(64, 0)` = `c2s/1232` | `sql.a28` 0x2f51244 | `WelfareBox.CheckIn` → WelfareCheckIn 121 |
+| Nút Nhận quà | `sqy.f()`: `g` hay chưa có tiến độ (`f` = 0) thì bỏ qua; không mốc nào trạng thái 1 thì toast "Chưa có mốc nào nhận được."; đúng một mốc thì `sqy.b(i)` (`g` = 1, `c2s/1232 (sựKiện, mãMốc)`); từ hai mốc thì `g` = 1, `sqnh.f(sựKiện)` = `c2s/1233` | `sqv.a9` 0x2fb9424 gọi `sqy.f` 0x2fcdd4c, `sqy.b11` 0x2fcc498 | `WelfareBox.Claim` → WelfareClaim 122 `(phần, mã mốc)` hay `(phần, 0)` |
+| Hết chờ | kết quả `sqy.a(J, Z, String, sqbf)` đặt `g` = 0; tiến độ mới `sqy.a(sqbe)` cũng đặt `g` = 0 | 0x2fcf1ec, 0x2fc50ec | WelfareResult, WelfareInfo; thêm Notice (server từ chối chỉ gửi Notice) và hạn 15 s (game gốc không có hạn) |
+| Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì toast lời (`com.g.o.sqr.a` → `sqt`), `k` = chỉ số quà ngày (`sqbf.b`, khung ô quà hôm nay), rồi chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: toast; không được: Notice của server đã báo. Chưa vẽ ô quà vừa nhận (xem Còn mở) |
+| Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
+| Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
+| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.WelfareDot`, chấm HUD và chấm trong cửa sổ) |
+
+Mã: `Core/Net/WelfareMessages.cs` (gói), `Core/Net/RemoteWelfare.cs`, `Core/World/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
+(WelfareInfo → `HudState`: quà ngày một ô mỗi quà, Xu khóa là món #41 không ổ khoá, vật phẩm có ổ khoá), `WorldHud.Welfare.cs`
+(`IWelfareHandler`), `WorldScreen.cs` (`AttachWelfare`, `ApplyWelfare`, `OnWelfareResult`), `WelfareWindow.cs` (vẽ lại đúng tab, giữ chỗ
+cuộn dọc). Offline (`WelfareHandler` null) giữ như cũ. Mock: `hud-welfare-net`, `hud-welfare-net-checked`, `hud-welfare-net-calendar`,
+`hud-welfare-net-online`, `hud-welfare-net-loading` (bảng giả lập như WelfareInfo của server). Test: `NetWelfareTests`, `NetVectorTests.Welfare_packets`.
+
+**Còn mở (Phúc lợi Online):**
+
+- **Mốc tháng.** Game gốc tự nhận khi điểm danh đủ ngày (chữ "Tự nhận khi điểm danh đủ N ngày trong tháng", chạm mốc không gửi gói).
+  Server làm lại bắt client gửi WelfareClaim phần 1, client không có nút nào cho việc đó: quà mốc tháng chưa nhận được từ client.
+- Hiệu ứng xoay ô quà khi điểm danh (`sql.f`, `g`, `h`, `com.mh.f.sqa.j(II)[I`, `sql.act` 0x2f2f878) và cách vẽ ô quà vừa nhận (`sql.k`):
+  chưa đọc. `sql.b26` (`a(Batch, sqbe)` 0x2f4439c, vẽ thẻ "Ngày N" với rương `sqh.de` = `checkin_chest`) đọc `k` của một đối tượng rồi lấy
+  một món quà ngày, và cuối hàm đọc `sqy.g` cùng `sql.f` (nút lúc đang chờ / đang xoay); chưa giả lập. Khung `ui/x1/slot_frame_gold` mà
+  remake vẽ khi `CheckinRewardIndex` ≥ 0 không có nguồn và che kín ô (ảnh mock 03/12), nên Online chưa đặt `CheckinRewardIndex`.
+- Chạm một thẻ mốc ở tab Online (`sqv.a9` gọi `sqad.a(FF…)Z` rồi `sqy.b(I)`): thứ tự và điều kiện chưa giả lập xong, chưa làm.
+- Nhận quà tab Online khi đang chờ có làm nút mờ không: chưa đọc nhánh vẽ.
+- Trạng thái lúc chưa có tiến độ (`sqbe` null) của tab Điểm danh: remake vẽ ô trống, ngày theo `HudState` cũ.
+- Ổ khoá ô Xu khóa: game gốc có byte khoá riêng từng ô (25.000 Xu khóa có ổ khoá, 5.000 / 10.000 không); WelfareInfo không có trường này,
+  remake vẽ Xu khóa không ổ khoá.
 
 **Trường mới trong `HudState`** (chỉ thêm, không đổi tên trường cũ):
 

@@ -31,6 +31,8 @@ namespace Games.Core.Ai
         public int[] FirstWave = new int[Match3Spec.KindCount];
         public int Cascade;
         public bool ExtraTurn;
+        /// <summary>Mọi viên nước này ăn trên các ô đã biết (cả các đợt rơi), cho AutoAi định giá.</summary>
+        public Outcome Outcome;
     }
 
     public static class MobAi
@@ -57,6 +59,7 @@ namespace Games.Core.Ai
                 Outcome outcome = Rules.Settle(t, null);
                 o.Cascade = outcome.Total - firstCount;
                 o.ExtraTurn = outcome.ExtraTurn;
+                o.Outcome = outcome;
                 double x = m == 0 ? w.firstFound : 0;
                 for (int k = 0; k < Match3Spec.KindCount; k++) x += w.piece[k] * o.FirstWave[k];
                 x += w.cascade * o.Cascade + (o.ExtraTurn ? w.extraTurn : 0);

@@ -116,6 +116,8 @@ namespace Games.Tests
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",
             "s2c BattleEnd(fled)",
             "c2s CraftList", "c2s Craft", "s2c CraftList", "s2c CraftResult",
+            "c2s WelfareOpen", "c2s WelfareCheckIn", "c2s WelfareClaim", "c2s WelfareClaim(all)", "s2c WelfareInfo", "s2c WelfareResult(check-in)",
+            "s2c WelfareResult(claim)", "s2c WelfareResult(refused)", "s2c WelfareDots",
         };
 
         [Test]
@@ -339,6 +341,9 @@ namespace Games.Tests
             Assert.AreEqual(2, bag.Count);
             Assert.AreEqual((0, 1u, 5), (bag[0].Slot, bag[0].ItemId, bag[0].Quantity));
             Assert.AreEqual((3, 3u, true, 2, 4, 1), (bag[1].Slot, bag[1].ItemId, bag[1].Locked, bag[1].Plus, bag[1].Element, bag[1].Quality));
+            Assert.IsEmpty(bag[0].Stats, "món không phải trang bị: n = 0");
+            // Kiếm gỗ +2: tấn công (mã it0 5) tổng 4 = gốc 3 + cường hoá 1.
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, bag[1].Stats);
             Same(bagBytes, CharacterMessages.Bag(cap, bag), "Bag mã hoá lại");
 
             byte[] slotBytes = V("s2c BagSlots", Opcodes.S2C.BagSlots).Bytes;
@@ -352,6 +357,7 @@ namespace Games.Tests
             List<ItemRow> eq = CharacterMessages.Equipment(eqBytes);
             Assert.AreEqual(1, eq.Count);
             Assert.AreEqual((0, 3u, 1, 2, 3), (eq[0].Slot, eq[0].ItemId, eq[0].Plus, eq[0].Element, eq[0].Quality));
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 3) }, eq[0].Stats);
             Same(eqBytes, CharacterMessages.Equipment(eq), "Equipment mã hoá lại");
 
             byte[] durBytes = V("s2c Durability", Opcodes.S2C.Durability).Bytes;
@@ -438,6 +444,8 @@ namespace Games.Tests
             GroundItemInfo it = items[0];
             Assert.AreEqual((77ul, 41u, "Xu khóa", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
             Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
+            Assert.IsEmpty(it.Stats);
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 2) }, items[1].Stats);
             Same(listBytes, GroundMessages.Items(map, items), "GroundList mã hoá lại");
             byte[] add = V("s2c GroundAdd", Opcodes.S2C.GroundAdd).Bytes;
             (int addMap, List<GroundItemInfo> added) = GroundMessages.Items(add);
@@ -459,6 +467,55 @@ namespace Games.Tests
             byte[] bad = V("s2c GiftCodeResult(error)", Opcodes.S2C.GiftCodeResult).Bytes;
             Assert.AreEqual((false, "Mã không tồn tại"), GiftMessages.GiftCodeResult(bad));
             Same(bad, GiftMessages.GiftCodeResult(false, "Mã không tồn tại"), "GiftCodeResult lỗi");
+        }
+
+        [Test]
+        public void Welfare_packets()
+        {
+            Assert.IsEmpty(V("c2s WelfareOpen", Opcodes.C2S.WelfareOpen).Bytes);
+            Assert.IsEmpty(V("c2s WelfareCheckIn", Opcodes.C2S.WelfareCheckIn).Bytes);
+            CollectionAssert.AreEqual(WelfareMessages.Empty(), V("c2s WelfareOpen", Opcodes.C2S.WelfareOpen).Bytes);
+            byte[] claim = V("c2s WelfareClaim", Opcodes.C2S.WelfareClaim).Bytes;
+            Assert.AreEqual((WelfareMessages.Online, 47u), WelfareMessages.Claim(claim));
+            Same(claim, WelfareMessages.Claim(WelfareMessages.Online, 47), "WelfareClaim");
+            byte[] all = V("c2s WelfareClaim(all)", Opcodes.C2S.WelfareClaim).Bytes;
+            Same(all, WelfareMessages.Claim(WelfareMessages.Level, WelfareMessages.All), "WelfareClaim tất cả");
+
+            byte[] info = V("s2c WelfareInfo", Opcodes.S2C.WelfareInfo).Bytes;
+            WelfareInfo w = WelfareMessages.Info(info);
+            Assert.AreEqual(("2026-11", true, 20, 30, 0x00080000u, 1795194000000ul), (w.Month, w.CheckedToday, w.Day, w.MonthDays, w.Days, w.ResetAt));
+            Assert.AreEqual(2, w.Gifts.Count);
+            Assert.AreEqual((1500ul, 0), (w.Gifts[0].XuLock, w.Gifts[0].Items.Count));
+            Assert.AreEqual((1u, "Bình máu nhỏ", 5), (w.Gifts[1].Items[0].ItemId, w.Gifts[1].Items[0].Name, w.Gifts[1].Items[0].Quantity));
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, w.Parts.Select(p => p.Part).ToArray());
+            WelfarePart month = w.Part(WelfareMessages.Month), level = w.Part(WelfareMessages.Level), online = w.Part(WelfareMessages.Online);
+            Assert.AreEqual(("Điểm danh tháng", "2026-11", 1u), (month.Name, month.Period, month.Progress));
+            Assert.AreEqual((299u, 7u, WelfareMessages.NotYet, "Bình nội lực nhỏ"), (month.Rows[0].Id, month.Rows[0].Need, month.Rows[0].Status, month.Rows[0].Gift.Items[0].Name));
+            Assert.AreEqual(("Quà thăng cấp", "-", 12u, 2), (level.Name, level.Period, level.Progress, level.Rows.Count));
+            Assert.AreEqual((303u, WelfareMessages.Claimed, 25000ul), (level.Rows[0].Id, level.Rows[0].Status, level.Rows[0].Gift.XuLock));
+            Assert.AreEqual(2, level.Rows[1].Gift.Items.Count);
+            Assert.AreEqual(("Online mỗi ngày", "2026-11-20", 45u), (online.Name, online.Period, online.Progress));
+            Assert.AreEqual((47u, 30u, WelfareMessages.Ready, 5000ul), (online.Rows[0].Id, online.Rows[0].Need, online.Rows[0].Status, online.Rows[0].Gift.XuLock));
+            Same(info, WelfareMessages.Info(w), "WelfareInfo");
+
+            byte[] checkIn = V("s2c WelfareResult(check-in)", Opcodes.S2C.WelfareResult).Bytes;
+            WelfareResult r = WelfareMessages.Result(checkIn);
+            Assert.AreEqual((WelfareMessages.CheckIn, true, "Điểm danh ngày 20: nhận 5 Bình máu nhỏ", 1, 0), (r.What, r.Ok, r.Text, r.Pick, r.Claimed.Count));
+            Same(checkIn, WelfareMessages.Result(r), "WelfareResult điểm danh");
+            byte[] claimed = V("s2c WelfareResult(claim)", Opcodes.S2C.WelfareResult).Bytes;
+            r = WelfareMessages.Result(claimed);
+            Assert.AreEqual((WelfareMessages.Online, true, "Đã nhận 1 phần thưởng", WelfareMessages.NoPick), (r.What, r.Ok, r.Text, r.Pick));
+            CollectionAssert.AreEqual(new[] { 47u }, r.Claimed);
+            Same(claimed, WelfareMessages.Result(r), "WelfareResult nhận");
+            byte[] refused = V("s2c WelfareResult(refused)", Opcodes.S2C.WelfareResult).Bytes;
+            r = WelfareMessages.Result(refused);
+            Assert.AreEqual((WelfareMessages.CheckIn, false, "Hôm nay bạn đã điểm danh", WelfareMessages.NoPick), (r.What, r.Ok, r.Text, r.Pick));
+            Same(refused, WelfareMessages.Result(r), "WelfareResult từ chối");
+
+            byte[] dots = V("s2c WelfareDots", Opcodes.S2C.WelfareDots).Bytes;
+            Assert.AreEqual(WelfareMessages.DotOnline | WelfareMessages.DotCheckIn, WelfareMessages.Dots(dots));
+            Same(dots, WelfareMessages.Dots(9), "WelfareDots");
+            Assert.Throws<FormatException>(() => WelfareMessages.Dots(new byte[] { 9, 0 }), "thừa byte: End() báo lỗi");
         }
 
         [Test]

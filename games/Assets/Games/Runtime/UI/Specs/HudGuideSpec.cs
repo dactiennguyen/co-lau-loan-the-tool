@@ -58,7 +58,7 @@ namespace Games.UI.Specs
         {
             public const string Art = "art", Chess = "chess", Element = "element", Skill = "skill";
             public const string ArtPrefix = "unclassified/";
-            public const int ChessCount = 9, ElementCount = 4;
+            public const int ChessCount = 9, ElementCount = 4, ChessAction = 1;
             public const string Skills = "skills/skill1";
             public const int SkillCells = 9;
 

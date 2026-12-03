@@ -61,8 +61,9 @@ namespace Games.UI.Screens
             _chat.Send = text => Say(HudState.ChatNear, text);
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
 
-            Hu.Img(root, "AgeBanner", Spec.AgeBanner, Spec.AgeBannerRect).transform.SetSiblingIndex(0);
             _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
+            Hu.Txt(root, "Version", "v" + AppSpec.Version, Spec.FpsSize, Color.white, true, TextAnchor.LowerRight, Spec.Version, Edge.BR,
+                HudFontSpec.Outline).raycastTarget = false;
             _guide = new HudGuideOverlay(root);
             _guide.Continue += GuideContinue;
             // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
@@ -279,6 +280,7 @@ namespace Games.UI.Screens
                 case "nap": _windows.TopUp(); return true;
                 case "auto": _windows.Auto(); return true;
                 case "auto-bottom": _windows.Auto(true); return true;
+                case "auto-level": _windows.Auto(false, true); return true;
                 case "titles": _windows.Titles(); return true;
                 case "quests": _windows.Quests(0); return true;
                 case "quests-side": _windows.Quests(1); return true;

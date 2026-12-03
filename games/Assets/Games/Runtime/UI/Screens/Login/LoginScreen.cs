@@ -47,7 +47,12 @@ namespace Games.UI.Screens
             string notice = App.TakeNotice();
             Say(_message, notice ?? "");
             _password.text = "";
-            if (AppPrefs.Remember && string.IsNullOrEmpty(_username.text)) _username.text = AppPrefs.LastUser;
+            if (AppPrefs.Remember)
+            {
+                if (string.IsNullOrEmpty(_username.text)) _username.text = AppPrefs.LastUser;
+                // Ghi nhớ đăng nhập: điền cả mật khẩu đã lưu khi tên trong ô đúng là tài khoản đã ghi nhớ.
+                if (_username.text == AppPrefs.LastUser) _password.text = AppPrefs.LastPassword;
+            }
             Focus(string.IsNullOrEmpty(_username.text) ? _username : _password);
         }
 
@@ -83,6 +88,7 @@ namespace Games.UI.Screens
                 }
                 AppPrefs.Remember = _remember.isOn;
                 AppPrefs.LastUser = _remember.isOn ? r.Session.Username : "";
+                AppPrefs.LastPassword = _remember.isOn ? _password.text : "";
                 App.Session = r.Session;
                 await App.EnterGame(); // vẫn bận tới khi vào game: không gửi Login hai lần, không đổi chế độ giữa chừng
             }
